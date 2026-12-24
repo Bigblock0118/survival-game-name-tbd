@@ -967,7 +967,13 @@ func _test_quality() -> void:
 func _test_inventory() -> void:
 	print("-- hotbar + basket inventory")
 	var inv := Inventory.create()
-	check(Inventory.hotbar_size(inv) == 6 and inv["back"][0] == null and Inventory.held(inv) == null, "6 hotbar slots, an empty back slot, bare hands")
+	check(Inventory.hotbar_size(inv) == 8 and inv["back"][0] == null and Inventory.held(inv) == null, "8 hotbar slots, an empty back slot, bare hands")
+	var six := Inventory.create()
+	(six["hotbar"] as Array).resize(6)
+	six["hotbar"][5] = Quality.make_stack("wooden_spade")
+	check(Inventory.ensure_areas(six) and Inventory.hotbar_size(six) == 8 and six["hotbar"][5]["item"] == "wooden_spade"
+		and six["hotbar"][6] == null and six["hotbar"][7] == null and not Inventory.ensure_areas(six),
+		"a 6-slot hotbar from an older save grows to 8 on load, keeping what it held, the new slots empty")
 	check(Inventory.add(inv, Quality.make_stack("bark_basket")) == 1 and inv["back"][0] != null and Inventory.pack(inv).size() == 6,
 		"a basket goes on the back and opens 6 basket slots")
 	check(Inventory.stack_limit("dirt") == 64 and Inventory.stack_limit("sand") == 64 and Inventory.stack_limit("dirt_block") == 16
@@ -978,7 +984,10 @@ func _test_inventory() -> void:
 	check(Inventory.add(inv, Quality.make_stack("dirt_block", 20)) == 20 and int(inv["hotbar"][2]["count"]) == 16
 		and int(inv["hotbar"][3]["count"]) == 4, "20 full blocks: 16 + 4 in the next hotbar slots")
 	check(Inventory.add(inv, Quality.make_stack("wooden_spade")) == 1 and inv["hotbar"][4]["item"] == "wooden_spade", "a tool goes to the next hotbar slot")
-	check(Inventory.add(inv, Quality.make_stack("sand", 10)) == 10 and inv["hotbar"][5]["item"] == "sand", "sand fills the last hotbar slot")
+	check(Inventory.add(inv, Quality.make_stack("sand", 10)) == 10 and inv["hotbar"][5]["item"] == "sand", "sand fills the sixth hotbar slot")
+	check(Inventory.add(inv, Quality.make_stack("clay", 4)) == 4 and inv["hotbar"][6]["item"] == "clay"
+		and Inventory.add(inv, Quality.make_stack("cut_grass", 4)) == 4 and inv["hotbar"][7]["item"] == "cut_grass",
+		"clay and cut grass fill the seventh and eighth (last) hotbar slots (8 slots: Block, 2026-12-24)")
 	check(Inventory.add(inv, Quality.make_stack("gravel", 10)) == 10 and Inventory.get_slot(inv, "pack:0")["item"] == "gravel",
 		"with the hotbar full, the basket takes the next new thing")
 	check(Inventory.add(inv, Quality.make_stack("sand", 5)) == 5 and int(inv["hotbar"][5]["count"]) == 15 and Inventory.get_slot(inv, "pack:1") == null,
@@ -1000,7 +1009,7 @@ func _test_inventory() -> void:
 	var full := Inventory.create()
 	Inventory.add(full, Quality.make_stack("bark_basket"))
 	var added := Inventory.add(full, Quality.make_stack("dirt", 2000))
-	check(added == 768, "hotbar + basket hold 12 stacks: 768 cells of dirt (%d added, %.0f kg, never refused for weight)" % [added, Inventory.weight(full)])
+	check(added == 896, "hotbar + basket hold 14 stacks: 896 cells of dirt (%d added, %.0f kg, never refused for weight)" % [added, Inventory.weight(full)])
 	var mixed := Inventory.create()
 	Inventory.add(mixed, Quality.make_stack("bark_basket"))
 	var all_in := true
@@ -1691,7 +1700,7 @@ func _test_items(site: Vector3i) -> void:
 	r = authority.request_drop(1, _addr_of("dirt"), 4, at)
 	var did: int = r.get("id", -1)
 	_hold("wooden_spade")
-	check(authority.give(1, "sand", 704) == 704, "11 stacks of 64 sand fill the basket and hotbar (%.0f kg: weight never refuses)" % authority.carry_kg(1))
+	check(authority.give(1, "sand", 832) == 832, "13 stacks of 64 sand fill the basket and hotbar (%.0f kg: weight never refuses)" % authority.carry_kg(1))
 	r = authority.request_interact(1, {"kind": "entity", "id": did})
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("No room"), "with every slot full, nothing more fits")
 	check(not authority.can_sprint(1) and _approx(_body_speed(), 0.5), "that much is heavy: no sprint, slowest speed (x%.2f)" % _body_speed())
