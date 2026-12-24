@@ -517,6 +517,7 @@ func _steps() -> Array:
 		["smoke_chunk_culling", func() -> void: load("res://tests/smoke_chunk_culling.gd").run(self)],
 		["smoke_far_nodes", func() -> void: load("res://tests/smoke_far_nodes.gd").run(self)],
 		["smoke_plant_looks", func() -> void: load("res://tests/smoke_plant_looks.gd").run(self)],
+		["smoke_stump_shoots", func() -> void: load("res://tests/smoke_stump_shoots.gd").run(self)],
 		["smoke_berries", func() -> void: load("res://tests/smoke_berries.gd").run(self)],
 		["smoke_mushrooms", func() -> void: load("res://tests/smoke_mushrooms.gd").run(self)],
 		["smoke_far_art", func() -> void: load("res://tests/smoke_far_art.gd").run(self)],
@@ -5676,6 +5677,8 @@ func _test_m4_foraging_plants() -> void:
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
 		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet"]:
 			continue   # grow only on a granite dome, beyond the test world's first map: tests/smoke_moor.gd counts them
+		if str(GameData.plant(sp).get("where", "")) == "stump":
+			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
 		return
