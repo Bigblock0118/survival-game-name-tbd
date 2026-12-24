@@ -83,7 +83,9 @@ static func _far_trees(t) -> void:
 	t.check(BlockTextures.far_trees("birch").is_empty(), "birch (a pack tree) has no built far views")
 	# Trees that drop their leaves have a bare atlas in the same frames
 	# (Kyle, 2026-12-23: far bare trees were a speckle of crown pixels).
-	for sp in ["elm", "alder"]:
+	for sp: String in SeasonLook.cfg()["deciduous"]:
+		if BlockTextures.far_trees(sp).is_empty():
+			continue   # a pack tree (oak, birch): smoke_tree_pack checks its bare atlas
 		var bare_ok := BlockTextures.far_trees(sp).size() == 3
 		for l in BlockTextures.far_trees(sp):
 			var bt: Texture2D = load(String(l["bare"])) if l.has("bare") else null
@@ -113,7 +115,7 @@ static func _far_trees(t) -> void:
 	var look := views._impostor_look("pine#1")
 	t.check(not look.is_empty() and look["material"] is ShaderMaterial, "a built tree's far look makes a material")
 	t.check((look["material"] as ShaderMaterial).get_shader_parameter("has_bare") != true, "a pine's far look shows no bare picture")
-	for key in ["elm#0", "alder#2", "oak", "birch"]:
+	for key in ["elm#0", "alder#2", "beech#1", "wild_cherry#0", "oak", "birch"]:
 		var bm: ShaderMaterial = views._impostor_look(key)["material"]
 		t.check(bm.get_shader_parameter("has_bare") == true and bm.get_shader_parameter("bare_tex") is Texture2D,
 			"%s's far look goes over to its bare picture as the leaves fall" % key)
