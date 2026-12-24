@@ -33,7 +33,7 @@ The plan and what is still to come are in `docs/roadmap/wildwood.md`; the open c
   Their textures are drawn by `tools/trees/wildwood_textures2.py`.
 - **Fruit trees:** where the wildwood's share is over 0.02 and it thins out (share under `WILDWOOD_EDGE`, 0.85, or the lowland wood's own canopy under `WILDWOOD_GLADE`, 0.4: a glade's rim), `WILDWOOD_FRUIT` (0.3) of the tree cells grow a crab apple (5 to 8 m) or a wild cherry (10 to 15 m), half each, with slight trunks; none stand in the deep wood.
   Fallen fruit are wild plants under them (`crab_apple_fall` where `under_crab_apple`, `cherry_fall` where `under_wild_cherry`, each with its own `place_salt` so no other plant moves), hidden out of season with `hidden_stage` as mushrooms are: cherries in months 3 and 4, crab apples in months 6 to 8.
-  They give `crab_apples` (keep for weeks) and `wild_cherries` (a day or two), eaten raw (question 3441).
+  They give `crab_apples` (keep for weeks) and `wild_cherries` (a day or two), eaten raw, dried, stewed or pressed (Block, question 3441 (b); see `docs/design/juicing.md`).
 - **Aurochs (asked for by Kyle, 2026-12-23):** species `aurochs` in `data/animals.json` with `"biome": "wildwood"`: `Animals.habitat_spot` gives no spot for a species outside its biome (`Wind.biome_at`), so it spawns only in the wildwood (Block, question 2507).
   Herds of 2 to 4, by day, in the trees; it charges like the boar (`charge`), harder (question 3442).
   Its carcass (`carcass.aurochs`) gives `aurochs_hide`, which is scraped, dehaired, dried to `aurochs_rawhide` or brain-tanned like a red deer's, in bigger amounts; its stock is `wild_cattle` (`WildStocks`).

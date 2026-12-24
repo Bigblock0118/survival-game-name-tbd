@@ -204,6 +204,8 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     - **Fish:** pike and perch spawn only in wide water (`wide_water`: the ponds and the river, not the narrow streams); trout anywhere; eels anywhere, out at night.
       The fish trap now also catches perch and eels, the net perch and pike, the gorge line pike, perch and eels.
       Gutting gives raw fish (pike 3 and a bone, eel 2 and fat).
+    - **River and lake fish (asked for by Kyle, 2026-12-24; he picked all six proposed):** the Atlantic salmon, grayling, roach, bream, tench and burbot, each keeping to the water and months its real counterpart does (`FishWaters`: `current` fast, slow or still, and `months`; the salmon in fresh water only on its late summer to late autumn run, the tench lying up through autumn and winter).
+      First draft on main (pull request 688), seen on Kyle's PC (2026-12-24); see `docs/design/river-fish.md`; open questions 3990 to 3993 (`docs/questions/q3990-river-fish.md`).
     - **Chum, fish ponds and stone tidal weirs (asked for by Kyle, 2026-12-24: "maybe fish farms as well", "fish traps", "with chum bait"; built in three pull requests, one per system):**
       Chum: raw fish or fish skins pounded in the mortar bait a basket fish trap or net, drawing every fish it catches 2.5 times as often for a day; first draft on branch `claude/fish-chum-1798110000` (draft pull request 771).
       A stocked fish pond (fish caught alive and let into a closed pond, breeding there) and a stone tidal weir on the shore (sea fish trapped behind it as the tide goes out) are planned next, each on its own branch.

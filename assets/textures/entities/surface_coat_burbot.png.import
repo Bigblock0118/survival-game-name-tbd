@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cihv4jw5pq76d"
+path="res://.godot/imported/surface_coat_burbot.png-c9e5dafecb606663f2648568a96d8575.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_burbot.png"
+dest_files=["res://.godot/imported/surface_coat_burbot.png-c9e5dafecb606663f2648568a96d8575.image"]
+
+[params]
+
