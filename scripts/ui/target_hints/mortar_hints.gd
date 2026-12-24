@@ -22,7 +22,7 @@ static func rmb_load(c: HintCtx, t: Dictionary, st: Dictionary, item: String, na
 		if Mortars.grinds(item):
 			var e := c.entities.get_entity(t["id"])
 			var why := Mortars.blocked_stock(e)
-			return ["RMB", why if why != "" else "Put the %s in the mortar" % name, why == "" and Mortars.loaded(e) < Mortars.MAX_LOAD]
+			return ["RMB", why if why != "" else "Put the %s in the mortar" % name, why == "" and Mortars.loaded(e) < Mortars.MAX_LOAD()]
 		return ["RMB", "Only acorns, dried cattail roots, grain, berries and red ochre grind in the mortar", false]
 	return null
 

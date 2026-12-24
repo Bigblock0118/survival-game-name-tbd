@@ -1515,6 +1515,9 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		if not sv.has(sec):
 			errors.append("survival: missing section '%s'" % sec)
 			return
+	var dry_stone: Dictionary = sv.get("dry_stone", {})
+	if float(dry_stone.get("fit_s", 0.0)) <= 0.0:
+		errors.append("survival dry_stone: missing fit_s above 0")
 	var need := {
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",
@@ -1760,6 +1763,11 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "dry_stone '%s' is not a voxel material" % d["dry_stone"])
 	if d.has("fit_with") and not items().has(str(d["fit_with"])):
 		_err.call(w, "fit_with '%s' is not an item" % d["fit_with"])
+	if iid == "mortar_stone":
+		if int(d.get("max_load", 0)) < 1:
+			_err.call(w, "max_load must be at least 1")
+		if float(d.get("swing_s", 0.0)) <= 0.0:
+			_err.call(w, "swing_s must be above 0")
 	var finishes = d.get("finish", [])
 	if typeof(finishes) != TYPE_ARRAY:
 		_err.call(w, "finish must be a list of {onto, makes, per_block}")

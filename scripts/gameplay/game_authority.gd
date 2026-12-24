@@ -432,7 +432,7 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 					return Uprooting.pull_seconds(e, tool_id, ht[1])
 				return Gathering.dig_plant_seconds(tool_id, ht[1], e) if Gathering.plant_dug(e) and Gathering.can_dig_plant(tool_id, e) else 0.0
 			"mortar":
-				return Mortars.SWING_S if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
+				return Mortars.SWING_S() if Mortars.is_pestle(tool_id) and Mortars.loaded(e) > 0 else 0.0
 			Lights.PLACED:
 				return Fires.stroke_seconds(tool_id, ht[1]) if Fires.can_ignite(tool_id) else 0.0
 			"animal":
