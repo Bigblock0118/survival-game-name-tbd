@@ -3205,7 +3205,8 @@
 				"leaf_litter",
 				"einkorn_grain",
 				"barley_grain",
-				"linseed_cake"
+				"linseed_cake",
+				"weeds"
 			],
 			"sheep": [
 				"cut_grass",
@@ -3214,7 +3215,8 @@
 				"nettle_tops",
 				"einkorn_grain",
 				"barley_grain",
-				"linseed_cake"
+				"linseed_cake",
+				"weeds"
 			]
 		},
 		"portion": 0.35,
