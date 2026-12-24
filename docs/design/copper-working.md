@@ -99,4 +99,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - **Taking back:** hold E picks them up whole only while nothing burns in front of them (`take_up_if`, a new registry hook read by `TakeUp.holds`); while a fire burns, hold E pumps.
     The curing pass keeps their `lit` flag current (`PotBellows.step`) for the target box and hold E.
   - Settings: `data/metal.json` `pot_bellows` (`keep_h`, `hot_c`, `smelt_mult`, `stroke_s`, `radius_m`).
-  - Models: `CopperModels` box `pot_bellows` (two pots, leather covers, sticks and the clay pipes), drawn as the placed thing too (`VoxelItems.mesh`); the art preview `previews/bronze/pot_bellows_v1.png` waits for Block's look.
+  - Models: `CopperModels` box `pot_bellows` (two pots, leather covers, sticks and the clay pipes), drawn as the placed thing too (`VoxelItems.mesh`); Block OK'd the art (2026-12-24: "good"; `previews/bronze/pot_bellows_v1.png` in the project files).

@@ -8,4 +8,4 @@ Asked for by Block ("Begin aging bronze to the world", 2026-12-23), with the blo
 - Hold E picks them up once nothing burns in front of them.
 - New registry hooks `hold_e` and `take_up_if`, a new forwarded call `request_hold_e`, co-op protocol 7.
 - Tested: `smoke_pot_bellows` (new), `smoke_systems`, `smoke_no_free_items` and `smoke_copper_tools` pass locally (287 checks, 0 failed).
-- Open: question 3973 (whether the mill bellows blow as hot); the art preview waits for Block's look.
+- Open: question 3973 (whether the mill bellows blow as hot); Block OK'd the art (2026-12-24: "good").
