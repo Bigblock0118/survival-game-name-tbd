@@ -62,7 +62,7 @@ Built from public knowledge of early kilns and lime burning only.
 ## Dehairing hides (`Liming`)
 
 - Both ways (Block, question 2033).
-- **Limewater:** lime putty stirred into a set-down tub or trough of water (0.1 putty a litre, at least 1) makes limewater (liquid `limewater`, not to drink).
+- **Limewater:** lime putty stirred into a set-down tub, trough or soaking jar of water (0.1 putty a litre, at least 1) makes limewater (liquid `limewater`, not to drink).
   A scraped hide right-clicked into it soaks there (5 l a hide).
   After 48 game hours, E lifts it out dehaired, its grain better than scraping (quality × 1.08), taking 1 l of limewater with it.
   Lifted out sooner it keeps its hours (`lime_h`) and can go back in.

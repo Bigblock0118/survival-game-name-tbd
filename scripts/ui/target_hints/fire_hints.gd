@@ -85,6 +85,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	var ov := OvenHints.rmb(c, fe, item, name)
 	if not ov.is_empty():
 		return ov   # the clay oven (question 2213)
+	if MeltControl.wants_skim(item, fe):
+		return ["RMB", "Skim the dross off the molten %s with the %s" % [Smelting.metal_word(Smelting.crucible_of(fe)), name], true]   # question 4411
 	var curds = DairyHints.rmb_strain(c, t, item, name)
 	if curds != null:
 		return curds

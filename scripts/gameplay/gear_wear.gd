@@ -17,15 +17,12 @@ extends RefCounted
 ## feet. Placed storage doesn't wear. Pouches hung on the belt wear the
 ## same way and spill when they break.
 
-const ACTIVE_MULT := 1.0     ## extra wear at full activity (1 = twice as fast)
-const WET_MULT := 0.5        ## extra clothing wear when soaked
-const FULL_MULT := 1.0       ## extra container wear when every slot is used
-
 
 ## Wear everything player pid wears by `hours` game hours at `activity` (0-1).
 static func step(a: GameAuthority, pid: int, hours: float, activity: float) -> void:
 	if hours <= 0.0:
 		return
+	var wear := GameData.survival_cfg("equipment")
 	var inv := a.inventory(pid)
 	var wet := float(a.vitals(pid).get("wet", 0.0))
 	var changed := false
@@ -36,7 +33,7 @@ static func step(a: GameAuthority, pid: int, hours: float, activity: float) -> v
 			continue
 		if not (st as Dictionary).has("dur"):
 			Durability.init(st)
-		var cost := hours * (1.0 + ACTIVE_MULT * activity) * (1.0 + WET_MULT * clampf(wet, 0.0, 100.0) / 100.0)
+		var cost := hours * (1.0 + float(wear["active_mult"]) * activity) * (1.0 + float(wear["wet_mult"]) * clampf(wet, 0.0, 100.0) / 100.0)
 		if Durability.wear(st, cost):
 			worn[i] = null
 			changed = true
@@ -52,7 +49,7 @@ static func step(a: GameAuthority, pid: int, hours: float, activity: float) -> v
 			continue
 		if not (pst as Dictionary).has("dur"):
 			Durability.init(pst)
-		if Durability.wear(pst, hours * (1.0 + ACTIVE_MULT * 0.5 * activity) * (1.0 + FULL_MULT * fill(pst))):
+		if Durability.wear(pst, hours * (1.0 + float(wear["active_mult"]) * 0.5 * activity) * (1.0 + float(wear["full_mult"]) * fill(pst))):
 			h[i] = null
 			changed = true
 			spill(a, pid, pst)
@@ -60,7 +57,7 @@ static func step(a: GameAuthority, pid: int, hours: float, activity: float) -> v
 	if back != null and Durability.has_durability(str(back["item"])):
 		if not (back as Dictionary).has("dur"):
 			Durability.init(back)
-		var cost := hours * (1.0 + ACTIVE_MULT * 0.5 * activity) * (1.0 + FULL_MULT * fill(back))
+		var cost := hours * (1.0 + float(wear["active_mult"]) * 0.5 * activity) * (1.0 + float(wear["full_mult"]) * fill(back))
 		if Durability.wear(back, cost):
 			spill(a, pid, back)
 			inv["back"][0] = null
