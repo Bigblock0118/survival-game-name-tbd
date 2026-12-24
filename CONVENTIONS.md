@@ -221,6 +221,10 @@ when this file and they disagree, they win. Keep this file in step with them
 - CI also exports the Windows build (`export_presets.cfg`, `.github/workflows/export-windows.yml`).
   A data file the game reads with `FileAccess` must be `.json` or `.txt` (or be named in the preset's
   `include_filter`), or it is missing from the build.
+- The weekly playtest is played from a tagged build: push a tag `playtest-YYYY-MM-DD` on a commit on `main`
+  and `.github/workflows/playtest-release.yml` publishes the Windows export as a GitHub prerelease. After the
+  playtest, fill in `docs/playtest/README.md`'s check sheet in `docs/playtest/results/` and update each
+  priority's `Played` line in `STATUS.md`.
 - The smoke test is a list of named steps (`_steps()` in
   `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
