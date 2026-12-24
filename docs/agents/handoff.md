@@ -38,7 +38,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
-(none open)
+- 2026-12-23 · review the cranberry and bog myrtle leaf ground models, replacing the fen and bog stand-ins with the approved item art · branch `codex/bog-item-ground-art` · Owner: Kyle · open
 
 ## Done
 
