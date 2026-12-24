@@ -67,4 +67,5 @@ Open: whether the load goes overboard too and whether fast river water tips it (
 - `request_board` and `request_steer` are forwarded to the host (`ReplicaAuthority.FORWARDED`).
 - A client's mirror moves its canoe under its own player between the host's updates (`ReplicaAuthority.update_player_position`), turns it at once on `request_steer`, and clears the seat at once on getting out, so the player isn't seated again before the host's state comes back.
 - A rider who leaves the game is got out first (`NetSync.leave_player` calls `Canoes.get_out`), so the canoe is left empty and afloat where it was, its target line no longer says someone sits in it, and another player can get in; the leaver comes back where they sat (Codex's review of pull request 658).
+- A rider who dies is got out where the canoe is (`PlayerSurvival.die` calls `Canoes.get_out`), so the seat is free even when no client steps them out of it (a player out of a one-life world; bug check, 2026-12-24).
 - A seat still held by a player who isn't in the game (an older save) is freed when someone tries to get in or hitch up (`Canoes.taken`), and clients are told at once.
