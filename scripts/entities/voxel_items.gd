@@ -344,30 +344,100 @@ static func scene_cell(key: String) -> float:
 
 ## One mesh of boxes (see the header), a surface per colour; null for none.
 static func _boxes_mesh(bx: Array) -> ArrayMesh:
-	var out: ArrayMesh = null
-	if not bx.is_empty():
-		var size := 0.0
-		var lo := Vector3(INF, INF, INF)
-		var hi := -lo
-		for b in bx:
-			lo = lo.min(Vector3(b[0], b[1], b[2]))
-			hi = hi.max(Vector3(b[3], b[4], b[5]))
-		size = maxf(hi.x - lo.x, maxf(hi.y - lo.y, hi.z - lo.z))
-		var by_col := {}   # Color -> SurfaceTool
-		for b in bx:
-			var c := Color8(int(b[6]), int(b[7]), int(b[8]))
-			if not by_col.has(c):
-				var st0 := SurfaceTool.new()
-				st0.begin(Mesh.PRIMITIVE_TRIANGLES)
-				by_col[c] = st0
-			_add_box(by_col[c], Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5]))
-		out = ArrayMesh.new()
-		for c in by_col:
-			var st: SurfaceTool = by_col[c]
-			st.index()   # corners shared (PACKED)
-			st.commit(out, PACKED)
-			out.surface_set_material(out.get_surface_count() - 1, material(c, size))
+	return _boxes_commit(_boxes_surfaces(bx))
+
+
+## The surfaces of a box model, worked out without touching the renderer or
+## anything shared, so `prewarm` can run it on worker threads:
+## [the model's longest side, [[colour, surface arrays], ...]], or [] for no
+## boxes. Corners are shared (PACKED).
+static func _boxes_surfaces(bx: Array) -> Array:
+	if bx.is_empty():
+		return []
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for b in bx:
+		lo = lo.min(Vector3(b[0], b[1], b[2]))
+		hi = hi.max(Vector3(b[3], b[4], b[5]))
+	var size := maxf(hi.x - lo.x, maxf(hi.y - lo.y, hi.z - lo.z))
+	var by_col := {}   # Color -> SurfaceTool
+	for b in bx:
+		var c := Color8(int(b[6]), int(b[7]), int(b[8]))
+		if not by_col.has(c):
+			var st0 := SurfaceTool.new()
+			st0.begin(Mesh.PRIMITIVE_TRIANGLES)
+			by_col[c] = st0
+		_add_box(by_col[c], Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5]))
+	var surfaces: Array = []
+	for c in by_col:
+		var st: SurfaceTool = by_col[c]
+		st.index()   # corners shared (PACKED)
+		surfaces.append([c, st.commit_to_arrays()])
+	return [size, surfaces]
+
+
+## The mesh of `_boxes_surfaces`' answer, with its shared materials (main
+## thread); null for none.
+static func _boxes_commit(made: Array) -> ArrayMesh:
+	if made.is_empty():
+		return null
+	var out := ArrayMesh.new()
+	for sf in made[1]:
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sf[1], [], {}, PACKED)
+		out.surface_set_material(out.get_surface_count() - 1, material(sf[0], float(made[0])))
 	return out
+
+
+## Build the meshes of these items now, behind the loading screen
+## (EntityViews.prewarm_models): the surfaces are worked out on every worker
+## thread and only handed to the renderer here. The 850 or so models are
+## about 4.4 million corners, added one call at a time, which took 3 s of a
+## 4 s loading step on one thread (the loading pass, asked for by Kyle,
+## 2026-12-24). The meshes are the same ones `mesh` builds one at a time.
+## `from` and `to`: this job's share of the loading step (LoadProgress).
+static func prewarm(item_ids: Array, from := 0.0, to := 1.0) -> void:
+	var meshes: Dictionary = _cache()["meshes"]
+	var jobs: Array = []   # [item id, true for a cell model, its boxes or cells]
+	var outs: Array = []   # a Dictionary per job, filled by its worker
+	for id in item_ids:
+		var item_id := String(id)
+		if meshes.has(item_id):
+			continue
+		if has_scene(item_id):
+			mesh(item_id)   # a scene's parts, merged (ModelMeshes)
+			continue
+		var cell_model := is_voxelized(item_id)
+		jobs.append([item_id, cell_model, cells(item_id) if cell_model else boxes(item_id)])
+		outs.append({})
+	if jobs.is_empty():
+		return
+	if jobs.size() > 1 and WorkerThreads.count() > 1:
+		var gid := WorkerThreadPool.add_group_task(_prewarm_job.bind(jobs, outs), jobs.size(), WorkerThreads.count(), true, "voxel items")
+		LoadProgress.wait_group(gid, jobs.size(), from, lerpf(from, to, 0.85))
+	else:
+		for i in jobs.size():
+			_prewarm_job(i, jobs, outs)
+	for i in jobs.size():
+		LoadProgress.at(lerpf(lerpf(from, to, 0.85), to, float(i) / jobs.size()))
+		var job: Array = jobs[i]
+		var made: Array = (outs[i] as Dictionary)["made"]
+		if job[1]:
+			meshes[job[0]] = _grid_commit(made, float((job[2] as Dictionary).get("v", 0.02)), false, "", true)
+		else:
+			meshes[job[0]] = _boxes_commit(made)
+
+
+## One of `prewarm`'s jobs, on a worker thread: reads its own job, fills its
+## own Dictionary.
+static func _prewarm_job(i: int, jobs: Array, outs: Array) -> void:
+	var job: Array = jobs[i]
+	var out: Dictionary = outs[i]
+	if job[1]:
+		var d: Dictionary = job[2]
+		var o_arr: Array = d.get("o", [0, 0, 0])
+		out["made"] = _grid_arrays(_cells_filled(d, true), float(d.get("v", 0.02)), Vector3(float(o_arr[0]), float(o_arr[1]), float(o_arr[2])), true)
+	else:
+		out["made"] = _boxes_surfaces(job[2])
 
 
 ## A new node showing item_id's model, or null.
@@ -410,11 +480,16 @@ static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "",
 	var v := float(d.get("v", 0.02))
 	var o_arr: Array = d.get("o", [0, 0, 0])
 	var o := Vector3(float(o_arr[0]), float(o_arr[1]), float(o_arr[2]))
+	return grid_mesh(_cells_filled(d, dim), v, o, standard, tag)
+
+
+## A cell model's cells as grid_mesh takes them (Vector3i -> Color, sRGB).
+static func _cells_filled(d: Dictionary, dim: bool) -> Dictionary:
 	var filled := {}
 	for c in d.get("c", []):
 		var col := Color8(int(c[3]), int(c[4]), int(c[5]))
 		filled[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = seen(col) if dim else col
-	return grid_mesh(filled, v, o, standard, tag)
+	return filled
 
 
 ## The mesh of a grid of cells (Vector3i -> Color, in sRGB) of size v from
@@ -422,8 +497,14 @@ static func _cells_mesh(d: Dictionary, standard: bool = false, tag: String = "",
 ## through it. Null when there are no cells. Without `pack` the faces come
 ## six points each, unpacked, for a caller that remakes them (TallGrassView).
 static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool = false, tag: String = "", pack: bool = true) -> Mesh:
+	return _grid_commit(_grid_arrays(filled, v, o, pack), v, standard, tag, pack)
+
+
+## grid_mesh's surface arrays, worked out without touching the renderer or
+## anything shared (`prewarm` runs it on worker threads); [] for no cells.
+static func _grid_arrays(filled: Dictionary, v: float, o: Vector3, pack: bool) -> Array:
 	if filled.is_empty():
-		return null
+		return []
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var dirs := [Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
@@ -441,10 +522,18 @@ static func grid_mesh(filled: Dictionary, v: float, o: Vector3, standard: bool =
 				st.set_color(col)
 				st.set_normal(f[0])
 				st.add_vertex(q[i])
-	var out := ArrayMesh.new()
 	if pack:   # corners shared and packed (PACKED); TallGrassView reads the faces as they are
 		st.index()
-	st.commit(out, PACKED if pack else 0)
+	return st.commit_to_arrays()
+
+
+## The mesh of `_grid_arrays`' answer with its material (main thread); null
+## for none.
+static func _grid_commit(arrays: Array, v: float, standard: bool, tag: String, pack: bool) -> Mesh:
+	if arrays.is_empty():
+		return null
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, PACKED if pack else 0)
 	if standard:
 		var sm := StandardMaterial3D.new()
 		sm.vertex_color_use_as_albedo = true

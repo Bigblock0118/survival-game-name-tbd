@@ -112,6 +112,8 @@ const PEEK_META := "save_system_peek"
 
 
 static func peek_player_pos(path: String) -> Variant:
+	if Engine.has_meta(PEEK_META):
+		Engine.remove_meta(PEEK_META)   # an earlier look nothing loaded
 	var actual := recoverable_path(path)
 	if actual == "":
 		return null
