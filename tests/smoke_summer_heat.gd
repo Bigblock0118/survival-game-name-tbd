@@ -70,6 +70,14 @@ static func run(t, site: Vector3i) -> void:
 	t.check(s_shade >= 1.0 and s_shade < s_day, "under a roof the warm summer air still dries them, less than in the sun (x%.2f)" % s_shade)
 	t.check(is_equal_approx(w_day, 1.0), "a winter day dries things as before (x%.2f)" % w_day)
 	t.check(SummerHeat.dry_mult(s_noon, where, true) > SummerHeat.dry_mult(s_noon + 12.0, where, true), "midday dries faster than midnight in summer")
+	# The average is kept for things catching up together; a kept one matches a fresh one.
+	Engine.remove_meta("summer_dry_memo")
+	t.check(is_equal_approx(SummerHeat.dry_over_at(where, true, s_noon - 12.0, s_noon + 12.0), s_day), "a freshly worked average matches the kept one")
+	var t0 := Time.get_ticks_usec()
+	SummerHeat.dry_over_at(where, false, s_noon - 48.0, s_noon + 48.0)
+	var t1 := Time.get_ticks_usec()
+	SummerHeat.dry_over_at(where, false, s_noon - 48.0, s_noon + 48.0)
+	t.check(Time.get_ticks_usec() - t1 < maxi(50, (t1 - t0) / 4), "a second thing catching up on the same days reads the kept average (%d us, then %d us)" % [t1 - t0, Time.get_ticks_usec() - t1])
 
 	# Weather.dry_share carries the heat to woodpiles, peat, cut grass and racks.
 	var spot := Vector3(site) + Vector3(0.5, float(a.world.ground_height_at(site.x + 0.5, site.z + 0.5, 64.0)) + 0.1, 0.5)
@@ -177,8 +185,12 @@ static func _body_heat(t, sun: float) -> void:
 	fire["warmth_c"] = 15.0
 	t.check(is_equal_approx(SummerHeat.heat_load_c(Survival.new_vitals(), fire), SummerHeat.heat_load_c(Survival.new_vitals(), hot)), "a fire's warmth doesn't count in the heat load")
 
+	var stroke_c := 0.0
+	for st in h["stages"]:
+		if st.has("health_per_hour"):
+			stroke_c = float(st["above"])
 	var vh := Survival.new_vitals()
-	vh["core"] = float(h["heatstroke_c"]) + 0.5
+	vh["core"] = stroke_c + 0.5
 	var health0 := Survival.health(vh)
 	Survival.step(vh, 0.5, hot)
 	t.check(Survival.health(vh) < health0, "heatstroke costs health (%.1f to %.1f)" % [health0, Survival.health(vh)])
@@ -189,4 +201,14 @@ static func _body_heat(t, sun: float) -> void:
 		if ev["kind"] == "death":
 			died = str(ev["cause"])
 	t.check(died == "heatstroke", "dying of it is heatstroke (%s)" % died)
+	# At the stage's edge the body isn't in Heatstroke, so a death there isn't labelled heatstroke (Grok's review of PR 652).
+	var edge := Survival.new_vitals()
+	edge["core"] = stroke_c
+	t.check(not SummerHeat.hot_stage(edge).has("health_per_hour"), "a core right at the Heatstroke stage's edge isn't in it yet")
+	edge["health"] = 0.0
+	var edge_cause := ""
+	for ev in Survival.step(edge, 0.01, {"air_c": 20.0}):
+		if ev["kind"] == "death":
+			edge_cause = str(ev["cause"])
+	t.check(edge_cause != "" and edge_cause != "heatstroke", "a death just under the Heatstroke stage isn't labelled heatstroke (%s)" % edge_cause)
 	t.check(float(vh["core"]) <= float(h["max_c"]), "the body never heats past its cap")

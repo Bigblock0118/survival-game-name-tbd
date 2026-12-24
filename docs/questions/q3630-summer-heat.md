@@ -20,3 +20,8 @@ Answered questions stay, marked answered, so their numbers are never reused.
       As built, the sun's heat reaches only food lying out in the open; food you carry feels the air (warmer in summer) and any fire you stand by, as before.
       Options: (a) no, as built; (b) yes, half the sun's heat while you stand in the open in daylight, so a long summer walk spoils meat in your pack faster.
       Claude's suggestion, not decided: (a), since summer's warm air already spoils carried food faster.
+3633. **Should the sun warm a cold body?**
+      As built, the sun's heat counts only above normal body heat (the heat load that can overheat you) and for drying a wet player; a chilled player standing in winter sunshine warms no faster than in shade.
+      Raised by Grok's review of pull request 652 (2026-12-24).
+      Options: (a) no, as built: only air, shelter, clothes and fires warm a cold body; (b) yes: the sun's heat out in the open counts as felt warmth in the cold too, so a clear winter noon (about 3 °C of sun) helps a little and a cold spring noon more.
+      Claude's suggestion, not decided: (b), since sunshine warming you is what players expect and the number is already worked out; it would make cold days in the open a little easier.

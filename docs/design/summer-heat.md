@@ -10,7 +10,7 @@ When a branch changes this system, it updates this file in the same pull request
     A fire's warmth doesn't count (standing by a fire doesn't overheat you).
   - **Heating and cooling:** above `from_c` (30 °C) the core warms `heat_per_c_hour` (0.08 °C) an hour for each degree over, up to `max_c` (42 °C); at or below it a core above normal cools back `cool_per_hour` (0.6 °C) plus `cool_per_c_hour` (0.05 °C) for each degree under, and faster in water (the same chill as in the cold).
     So shade, fewer clothes, rest, rain, wet clothes and a swim cool you; resting at a clear midsummer noon (about 27 °C air and 11 °C of sun) heats you to Hot in about an hour, and hard work about twice as fast.
-  - **Stages:** Hot above 37.5 °C (thirst 1.5 times), Overheating above 38.5 °C (thirst 2 times, slower, clumsier, tiring faster, no healing), Heatstroke above 40 °C (thirst 2.5 times, much slower, no sprinting, 6 health an hour); dying with the core above `heatstroke_c` (40 °C) is "heatstroke", with its own line on the death screen.
+  - **Stages:** Hot above 37.5 °C (thirst 1.5 times), Overheating above 38.5 °C (thirst 2 times, slower, clumsier, tiring faster, no healing), Heatstroke above 40 °C (thirst 2.5 times, much slower, no sprinting, 6 health an hour); dying while in the Heatstroke stage (its harm took the last health) is "heatstroke", with its own line on the death screen.
     They take the cold stages' place in the Body meter, the stage messages ("Cool down": get into shade, take off heavy clothes, rest, drink, get wet) and the effects on speed, crafting, sprinting and exhaustion.
   - **HUD:** a "Heating up" badge while the load is over `from_c` (the load is kept on the vitals as `heat_c`), and "Cooling down" while a hot body cools back.
   - A fixed climate (tests) is never hot enough to heat anyone.
@@ -23,12 +23,14 @@ When a branch changes this system, it updates this file in the same pull request
   The heat is the air (`Climate.air_c`), plus the sun's heat when nothing roofs the thing over (`Weather.exposed`).
   Air cooler than 15 °C changes nothing, so cool days and winter dry things as before; a summer day's average is about 1.5 times out in the sun and 1.3 times under a roof.
   `SummerHeat.dry_over` averages it over the hours being stepped (one sample a game hour, up to 96), so a catch-up after time away comes out the same.
+  Each average is kept (Engine metadata, up to 512) for the same span at nearly the same place (64 m, a hundredth of a degree of latitude, half a degree of height cooling, the F6 weather preset), so every woodpile, rack and pot in an active-area cell catching up together pays for one: 96 samples cost about 2 to 4.5 ms here, a kept one a few microseconds.
+  `Weather.dry_share` takes the sun's cloud from the same weather sample as its rain.
 - **What it dries:**
   - Everything that already used `Weather.dry_share` (woodpiles seasoning wood and brush, peat stacks, cut grass drying on the ground, birch bark on a drying rack): out in the open the heat joins the wind in dry weather, and under a roof the warm air alone speeds it.
   - Food drying on a drying rack (`DryingRacks.dry_food`, beside the sun and fire speed-ups), and wet fur and leather hung on a drying rack or a clothes rack (`Clothing.rack_dry`, `Clothing.dry_hung` with the hours scaled).
   - Greenware and wet mud bricks lying out (`Pottery.dry_item`, `dry_stack`'s `heat`), whose rain now comes from `Weather.wet_share` (the share of the hours rain falls on them) instead of one minus `dry_share`.
   - A finished clay oven's damp cob walls (`Oven.dry_heat`, passed to `Oven.step` by `Fires.step_all`).
-  - A wet player out in the open (not roofed over): the sun's heat counts as felt warmth for drying (`Survival.step` ctx `sun_c`), and for the worn fur and leather that dry with them (`Clothing.step_wet`); body warmth below normal ignores it, and the heat load above uses it.
+  - A wet player out in the open (not roofed over): the sun's heat counts as felt warmth for drying (`Survival.step` ctx `sun_c`), and for the worn fur and leather that dry with them (`Clothing.step_wet`); body warmth below normal ignores it (question 3633), and the heat load above uses it.
 - **Not touched:** greenware carried in the hands, retting fibre (rotting, not drying), salt boiling, ponds and troughs (water doesn't evaporate), crops.
 - **A fixed climate (tests)** keeps everything as before: `sun_c` is 0, `dry_mult` is 1 and food in the sun keeps the flat `sun_mult`.
 - **Nothing is saved:** it is all worked out from the game clock and the weather, so there is no save version change and co-op clients agree; the host steps every one of these.
