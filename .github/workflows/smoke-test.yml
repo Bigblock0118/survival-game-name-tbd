@@ -59,10 +59,14 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Runs the Godot jobs: $code"
-          # The walk waits until the pull request is ready for review.
+          # The walk waits until the pull request is ready for review. Its
+          # draft state is read now, not from the event, so a re-run of a run
+          # started while it was a draft walks once it is ready.
           walk=$code
-          if [ "${{ github.event.pull_request.draft }}" = "true" ]; then
-            walk=false
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "$code" = "true" ]; then
+            draft=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" --jq '.draft')
+            echo "Draft now: $draft"
+            [ "$draft" = "true" ] && walk=false
           fi
           echo "walk=$walk" >> "$GITHUB_OUTPUT"
           echo "Runs the walk: $walk"
