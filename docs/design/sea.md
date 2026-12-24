@@ -57,4 +57,4 @@ When a branch changes this system, it updates this file in the same pull request
   Most sea basins have none to three shoals (`Basins.shoals_of`, from the seed alone, on stretches of shore no other sheet of sea comes near): a sandbank running out from the mainland's beach, winding a little and narrowing, to a small islet 45 to 110 m out, sometimes with one or two smaller islets further along it.
   The bank is a run of discs (`Vector4(x, z, radius, -1)` in `seas_for`, never a sheet of sea in `sea_dist`); `Basins.shoal_lift` gives how much it lifts the bed, and the generator brings the sea bed up to a wade deep (`SHALLOW_DEPTH`, 0.5 m) over sand there, so the bank lies bare at a low spring tide.
   The islets are small islands (`Vector4(x, z, radius, peak)`, 10 to 28 m round, 1 to 2.5 m high), joined into `sea_dist` like the far islands, so a sand beach runs round each and the mainland's own shore (`with_isles = false`) leaves them out.
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 72).
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 77).

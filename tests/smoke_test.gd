@@ -441,6 +441,7 @@ func _steps() -> Array:
 		["smoke_oven", func() -> void: load("res://tests/smoke_oven.gd").run(self, _find_flat_site(342, 276))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
+		["smoke_wildwood", func() -> void: load("res://tests/smoke_wildwood.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
@@ -462,6 +463,7 @@ func _steps() -> Array:
 		["smoke_bronze", func() -> void: load("res://tests/smoke_bronze.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_working", func() -> void: load("res://tests/smoke_bronze_working.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_stock", func() -> void: load("res://tests/smoke_bronze_stock.gd").run(self, _find_flat_site(360, 210))],
+		["smoke_socketed_axe", func() -> void: load("res://tests/smoke_socketed_axe.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
@@ -606,8 +608,12 @@ func _test_generation() -> void:
 			species[e["species"]] = true
 	report["scatter"] = kinds
 	check(int(kinds.get("tree", 0)) > 300, "forest has trees (%d)" % int(kinds.get("tree", 0)))
-	# Alders grow only in the floodplains' carr, none of which is in the first map (smoke_floodplain).
-	check(species.size() == TreeLogic.SPECIES.size() - 1 and not species.has("alder"), "every tree species is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
+	# Beech and linden grow only in the wildwood, south of the first map (smoke_wildwood), alders only in the floodplains' carr (smoke_floodplain).
+	var missing: Array[String] = []
+	for sp in ["pine", "spruce", "yew", "oak", "birch", "elm"]:
+		if not species.has(sp):
+			missing.append(sp)
+	check(missing.is_empty(), "every tree species of the first map is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
 	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
@@ -940,6 +946,14 @@ func _test_quality() -> void:
 		"rotting pine haft + bad work: %s %d vs default %s %d" % [Quality.tier(poor["q"]), roundi(poor["q"]), Quality.tier(good["q"]), roundi(good["q"])])
 	var lines := Quality.describe(poor)
 	check(lines.size() >= 5 and "\n".join(lines).to_lower().contains("rotting"), "inspect text explains parts, cap and modifiers (%d lines)" % lines.size())
+	var axe := Quality.make_stack("hafted_stone_axe", 1, [{"material": "flint", "condition": "sound"}, {"material": "oak", "condition": "seasoned"}, {"material": "sinew", "condition": "retted"}])
+	var made := Quality.made_from(axe)
+	check(made == "Made from: flint head, oak haft, sinew binding" and Quality.describe(axe).has(made), "inspect shows the actual stone, haft and binding, not the recipe defaults")
+	var bronze := Quality.make_stack("copper_axe", 1, [{"material": "bronze", "condition": "work_hardened"}])
+	check(Quality.made_from(bronze).begins_with("Made from: bronze head") and not Quality.made_from(bronze).contains("malachite"), "a bronze tool shows bronze without inventing its ore origin")
+	check(Quality.made_from(Quality.make_stack("hammerstone")) == "Made from: granite", "a single-part tool names the material alone")
+	check(Quality.made_from(Quality.make_stack("arrow")).is_empty() and Quality.made_from(Quality.make_stack("haft")).is_empty(), "stock, parts and ammo do not gain tool summary lines")
+	check(Quality.made_from({"item": "copper_axe", "state": {}}).is_empty(), "an item without recorded parts does not invent a material")
 	report["default_tool_quality"] = {}
 	for id in GameData.items():
 		if ToolDefs.is_tool_item(id):
@@ -5678,6 +5692,8 @@ func _test_m4_foraging_plants() -> void:
 		if PlantGrowth.ready(pe, clock.hours):
 			by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
 	for sp in GameData.plants_cfg("species"):
+		if str(GameData.plant(sp)["where"]) in ["under_beech", "under_crab_apple", "under_wild_cherry"]:
+			continue   # beeches grow only in the wildwood, south of the first map (smoke_wildwood counts these)
 		if str(GameData.plant(sp)["where"]) == "floodplain":
 			continue   # the flood meadows lie outside the first map (smoke_floodplain counts these)
 		if str(GameData.plant(sp)["where"]).begins_with("sea_"):
