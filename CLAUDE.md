@@ -26,7 +26,7 @@ How to edit these files so parallel branches merge cleanly:
 - Put a change in the file for the part of the game it belongs to. Make a new file for a new system rather than growing an unrelated one.
 - Write one sentence per line. Markdown joins the lines into one paragraph, and git can then merge two branches that change different sentences.
 - Add new lines to a list in their sorted or plan-order place, not at the end.
-- Don't edit the header lines of `REPORT.md` (tests, save version) in a feature branch; the version history lives beside `SaveSystem.VERSION`.
+- Don't edit the header lines of `REPORT.md` (tests, save version) in a feature branch; why each save version was bumped is in `docs/design/save-versions.md` (up to 85) and in each later branch's own report file.
 
 ## Deciding what to do next: follow ROADMAP.md
 
@@ -87,7 +87,8 @@ Example: the 2026-12-18 docs split (moving and rewrapping `ROADMAP.md` and `CLAU
 
 The things to leave alone:
 
-- **The engine and language:** Godot 4.8 stable and pure GDScript. Another version or language breaks the project for the other developer.
+- **The engine and language:** Godot 4.8 stable, and GDScript for the game's own code. Another version or language breaks the project for the other developer.
+  A plugin is allowed when it is necessary (Block, 2026-12-24; see "Engine and code").
 - **The rules under "Engine and code" below.** Each one is there because breaking it caused parse errors, broken shared tables or slow threads.
 - **The rules under "Architecture" below.**
   - All changes go through `GameAuthority.request_*`.
@@ -116,7 +117,11 @@ The things to leave alone:
 ## Engine and code
 
 - **Godot 4.8 stable only.** No other version, and no beta builds.
-- **Pure GDScript.** No engine modules, GDExtensions, C# or plugins.
+- **GDScript for the game's own code; a plugin when it is necessary (changed by Block, 2026-12-24).** The game's own code stays GDScript: no C# and no engine modules, which need a custom build of the engine.
+  A plugin (a Godot add-on or a GDExtension) is allowed when it is necessary, especially when it can improve the game or is needed for core functionality (Block, 2026-12-24: "We can allow plugins when necessary", "Especially if they can improve the game or are needed for core functionality").
+  Before that the rule was no GDExtensions and no plugins at all.
+  A plugin is still new scope, like any feature the roadmap doesn't list: propose it to Block or Kyle before adding it, saying which plugin, what it is needed for and why GDScript alone can't do it, and record the answer in `ROADMAP.md`.
+  It goes in the repository whole, so the other developer's copy, the smoke test in CI and the Windows export all run with it.
   The voxel world is our own sparse implementation.
   Godot shader files (`.gdshader`, Godot's own shading language) are allowed, like scenes (agreed by Block and Kyle, question 19).
 - **Declare explicit types where `:=` can't infer them.** Several parse errors came from this. These are the patterns that have broken:
@@ -286,6 +291,7 @@ Systems, one file each:
 - [Rock and soil traits](docs/design/rock-and-soil.md): geology, faults, copper ore, soil traits.
 - [Rope ladders, bridges and hoists](docs/design/rope-works.md): rope ladders hung over an edge and climbing them (`RopeLadders`, `Climbing`, `LadderVoxels`), rope bridges strung between pairs of posts or trees (`RopeBridges`, `BridgeVoxels`), hoists with a hook and a block and tackle (`Hoists`, `HoistVoxels`).
 - [Salt springs, brine and salting](docs/design/salt.md): salt springs on region faults with their salt crust (`SaltSprings`), brine boiled down in clay pots into salt (`Salt`), salt rubbed into meat, fish and hides (`Salting`), salted food a little more filling and healing, kept salted when cooked (`Salting.meal`, `Salting.carry`).
+- [Save versions](docs/design/save-versions.md): why each `SaveSystem.VERSION` up to 85 was bumped, and where later bumps say why.
 - [The sea](docs/design/sea.md): sea basins placed by the seed (`Basins.is_sea`, `sea_dist`), the coast and beaches, rivers and lake outflows widening into it, salt water drawn as weak brine (`Sea`), waves on deep water growing with the wind that game code can read (`SeaWaves`).
 - [Sea life](docs/design/sea-life.md): cod, herring in schools and flounder at sea only (`waters`, `Animals.in_waters`), crabs and lobster on the bed (`bottom`), seaweed and shore crabs along the coast (`GenPlacement._place_sea`), eelgrass and bladderwrack.
 - [Seasons, climate and local weather](docs/design/seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.
@@ -309,7 +315,7 @@ Systems, one file each:
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting, lighting one set in the ground from a fire starter (`TorchLighting`).
 - [Trail markers](docs/design/trail-markers.md): cairns of stacked stones, marker sticks with a tie, blazes cut into bark, each pointing the way, a torch set in one for night, the live minimap pointing home (`TrailMarkers`, `MarkerVoxels`, `BlazeViews`).
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber, felled stumps sending up coppice shoots a few seasons later (`StumpShoots`).
-- [Updraft kiln and lime](docs/design/kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
+- [Updraft kiln and lime](docs/design/kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), its sealed dome keeping rain off the fire (`Weather.covers_fire`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
 - [Walls, doors and openings](docs/design/walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](docs/design/water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](docs/design/water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.
@@ -359,6 +365,9 @@ Two people work on this repository, each possibly with their own Claude session.
   - The smoke test compares what the seed generates with `tests/golden/generation.txt` (`tests/smoke_gen_fingerprint.gd`; Block, question 2201, 2026-12-22): the file holds a fingerprint of the test world's first 1024 m as generated (blocks by state name, generated entities by id, kind and place) and the `SaveSystem.VERSION` it was taken at.
     A branch that changes generation fails it until it bumps `SaveSystem.VERSION` and writes the file again: `godot --headless --path . -s res://tests/smoke_test.gd -- --only=smoke_gen_fingerprint --write-generation-golden`.
     Any other save version bump writes the file again the same way (only its version line changes); when two branches both change it, merge main and write it again rather than picking a side.
+    **Hold no save version numbers (decided by Block, question 4600, 2026-12-24).** `const VERSION := N` in `scripts/save/save_system.gd` is a bare number: a branch writes main's next number in its last merge of main before it is marked ready, and says why in its own report file (`docs/report/`) and pull request, never in a shared list or beside the number (the old history is in `docs/design/save-versions.md`).
+    Two branches that write the same next number merge without a conflict, so CI's `changes` job checks it instead (`.github/scripts/save_version.py`): a pull request that raises the version must raise it to exactly one above main's, and one whose number main has reached since fails until it merges main and takes the next.
+    A pull request that was already green when the other merged isn't tested again by itself: before merging one that bumps the version, check that main's number hasn't moved since its last run.
     New block states and data that generation doesn't use leave it alone; it fails only on Linux, since other platforms' maths may differ in the last digit (there it prints a note).
     Any other file, `.md` files under `assets/` included, runs every job.
   - **CI cancels outdated runs and tests a pull request only once it is ready (Block, 2026-12-24; `docs/roadmap/ci-speed.md`).** A newer push to a pull request cancels that pull request's older runs still going; on `main` only the newest push is tested (a run that has started finishes, and a newer push replaces the one waiting behind it).
