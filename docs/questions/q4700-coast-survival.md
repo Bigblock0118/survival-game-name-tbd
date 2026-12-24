@@ -32,11 +32,12 @@ See "Open questions" in `ROADMAP.md` for the rules.
 4707. **What are tide pools and sea caves?** Answered by Kyle, 2026-12-24 ("all recommended", with the rocky shores group).
       Tide pools on rock shelves with small shore life, and sea caves in sea cliffs whose mouths the high tide floods.
       Not built yet; how they look and what lives in them comes with their own pictures.
-4708. **Should shell beads be worn?** Open.
+4708. **Should shell beads be worn?** Open: built to the recommendation (a) for now, not yet confirmed by Kyle.
       There is no neck slot, so the string of beads is a trade good only for now.
       Options:
       (a) Leave them as trade goods until a jewellery slot is wanted for copper beads too (recommended: one slot for every ornament, added once).
       (b) Add a neck slot now, with the string drawn round the player's neck and no stats.
+      Planned for later (not built): one jewellery slot for every ornament, shell and copper beads alike, recorded in `docs/roadmap/hud-and-equipment.md`.
 4709. **Are the beachcombing and salt pan numbers right?** Open.
       As built: a gale is an hour with Weather's wind at 0.8 or more, about one every six game days; each 128 m of shore gets one wash per gale within three game days of it ending, of three to six driftwood, one to three sticks, two to four heaps of bladderwrack, one to three of kelp, a bone one time in three and a log three times in ten.
       A salt pan holds 4 l and boils off twice as fast as a pot; the sun takes 0.02 l a game hour from it in the open above 10 degrees, so a full pan of sea water takes about eight summer days and gives two portions of salt.
