@@ -38,6 +38,11 @@ when this file and they disagree, they win. Keep this file in step with them
   Number them from your pull request's number times 100: open the draft pull
   request first, and pull request 812's questions are 81201, 81202... in
   `docs/questions/q81200-<topic>.md` (parallel branches collided before).
+- A question that only asks about a number (how long, how much, how often,
+  where the mechanic itself is decided) is not asked on a card: write it in
+  the question file, end it with the line
+  `**As built until a playtest (Block's rule, 2026-12-24).**` and keep the
+  value built. Anything else is still asked.
 
 ## Architecture (never break these)
 

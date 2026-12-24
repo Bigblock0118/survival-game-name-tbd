@@ -52,6 +52,12 @@ Don't work from a general idea of what a survival game needs.
 - **Open questions stay open until someone answers them.** Don't pick an answer for a question listed under "Open questions" in the roadmap.
   Ask the person you're working with, and offer options with a recommendation.
   A choice that the roadmap doesn't cover is handled the same way: ask, don't guess.
+  - **A question that only asks about a number is recorded "as built until a playtest" instead of being sent on a card (decided by Block, 2026-12-24).** About a third of the answers so far were "keep it as built", and each one cost a card.
+    A tuning number is a value where the mechanic is already decided and only how much is open: a time, an amount, a chance, a distance, a multiplier, in `data/*.json` or a constant.
+    Write the question in the branch's question file as usual, with the value built and why, and end it with the line `**As built until a playtest (Block's rule, 2026-12-24).**`: it counts as answered for building, and nobody is asked about it on a card.
+    `python3 .github/scripts/tuning_questions.py` lists every such question for the playtest's check sheet; after a playtest Block or Kyle keep or change each one, and its line becomes `**Answered by ...**` like any other.
+    This covers numbers only: whether a mechanic exists, how it works, what the player sees, anything under "Leave alone" and anything that changes a decision the other developer recorded are still asked.
+    Block or Kyle can have any number put to them, and either can change one at any time; a number that Block or Kyle gave is their decision, not a tuning number to re-open.
 - **Change the plan only in the open.** Record an answered question, a new decision, a new feature, or a milestone added, moved or split in `ROADMAP.md` in the same pull request.
   That way both developers see it and review it.
   Update the roadmap's status table when a milestone ends.
