@@ -9,7 +9,9 @@ extends PanelContainer
 const WARMTH_STEPS := [0.0, 5.0, 10.0, 20.0]
 
 var authority: GameAuthority
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var _item: OptionButton
 var _parts_box: VBoxContainer
 var _count: SpinBox
