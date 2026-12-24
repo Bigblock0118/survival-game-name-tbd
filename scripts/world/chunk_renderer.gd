@@ -205,6 +205,32 @@ func _flow_step(budget_us: int) -> bool:
 	return true
 
 
+## A chunk column not made yet when the map is built (land the player is
+## flying into): the seed alone says where the sea is, so its alpha is
+## written now. Left as fresh water, the sea there stood at high water with
+## the tide out, and river mouths beside it hung above it, until the map was
+## next built (Kyle, 2026-12-23: "broken sea", "it fixed after sitting there").
+func _flow_sea_ahead(ox: int, oz: int, cx: int, cz: int) -> void:
+	var seas := Basins.seas_for(Rect2(cx * 16, cz * 16, 16, 16), world.world_seed, Sea.TIDE_REACH)
+	if seas.is_empty():
+		return
+	var mid_d := Basins.sea_dist(seas, cx * 16 + 8.0, cz * 16 + 8.0, world.world_seed)
+	if mid_d >= 32.0:
+		return
+	var open := mid_d < -(float(Snow.cfg().get("sea_ice_shore_m", 40.0)) + 32.0)
+	var x0: int = cx * 16 - ox
+	var z0: int = cz * 16 - oz
+	for lz in 16:
+		for lx in 16:
+			var bi := ((x0 + lx) + (z0 + lz) * FLOW_WIN) * 4 + 3
+			if open:
+				_fj_bytes[bi] = 0
+				continue
+			var sdist := Basins.sea_dist(seas, cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed)
+			if sdist < 0.0:
+				_fj_bytes[bi] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
+
+
 ## The current and water surface of chunk column (i, j) of the window whose
 ## north-west corner is (ox, oz), into the map being built.
 func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
@@ -212,6 +238,7 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 	var cz := (oz >> 4) + j
 	var col = world.column(Vector2i(cx, cz))
 	if col == null:
+		_flow_sea_ahead(ox, oz, cx, cz)
 		return
 	var w := FLOW_WIN
 	var fl: PackedVector2Array = col[2]
@@ -224,9 +251,12 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 	# (alpha half; Sea.open_at_dist, question 2455).
 	# One look at the column's middle settles most columns (all land, or all
 	# open sea); only those on a shore line ask cell by cell.
-	var seas := Basins.seas_for(Rect2(cx * 16, cz * 16, 16, 16), world.world_seed, 0.0)
+	var seas := Basins.seas_for(Rect2(cx * 16, cz * 16, 16, 16), world.world_seed, Sea.TIDE_REACH)
 	var whole := 255
 	var by_cell := false
+	# A river's last reach, at the sea's level, takes the tide with it
+	# (alpha 192 to 255, Sea.tide_alpha): asked only of such water.
+	var tidal := false
 	if not seas.is_empty():
 		var mid_d := Basins.sea_dist(seas, cx * 16 + 8.0, cz * 16 + 8.0, world.world_seed)
 		var edge := float(Snow.cfg().get("sea_ice_shore_m", 40.0))
@@ -234,21 +264,25 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 			whole = 0
 		elif mid_d < 32.0:
 			by_cell = true
+		tidal = whole != 0 and mid_d < Sea.TIDE_REACH + 12.0
 	for lz in 16:
 		for lx in 16:
 			var ci := lx + lz * 16
 			var f := fl[ci]
 			var k := (x0 + lx) + (z0 + lz) * w
 			var bi := k * 4
+			var wet := ts[ci] > hs[ci] or (ts[ci] == hs[ci] and world.wet_over(col, ci, ts[ci]))
 			_fj_bytes[bi + 3] = whole
-			if by_cell:
+			if by_cell or (tidal and wet and ts[ci] == Basins.SEA_LEVEL):
 				var sdist := Basins.sea_dist(seas, cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed)
 				if sdist < 0.0:
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
+				elif wet and ts[ci] == Basins.SEA_LEVEL:
+					_fj_bytes[bi + 3] = Sea.tide_alpha(sdist)
 			_fj_bytes[bi] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 2] = 0
-			if ts[ci] > hs[ci] or (ts[ci] == hs[ci] and world.wet_over(col, ci, ts[ci])):
+			if wet:
 				_fj_tops[k] = ts[ci]
 				_fj_wet.append(k)
 
