@@ -56,6 +56,22 @@ Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realist
 - Not built: young cod in the kelp shallows (question 3851); fish moving up or down after they spawn as day turns to night (question 3852); seasonal moves inshore and offshore (question 3853).
 - Checks in `tests/smoke_sea_life.gd` (`_habits`).
 
+## Sea biomes: kelp forests, seagrass meadows and mussel beds
+
+Asked for by Kyle, 2026-12-24: "can we add dif sea biomes lie kelp forests in deep water".
+
+- `SeaBiomes` (`scripts/world/sea_biomes.gd`) says where each biome lies, from the seed alone (a smoothed value noise on `WorldGenerator.hash3`), so the generator's column workers and the plant placement agree.
+- Rocky reefs (`SeaBiomes.is_reef`): patches about 44 m across, from 12 m out from the shore, in water 2 m deep or more; the generator leaves the bed there as bare rock from `Geology` (soil 0, a whole block on top), not sand or gravel.
+  No new block state.
+- Kelp forests: kelp grows only on the reefs now (`where` "sea_reef", `GenPlacement.SEA_WHERE`, bed `ROCK_BED`), thick (density 0.06, patch cover 0.8), 2 to 24 m deep; about seven times as many stands as before along a coast.
+  Edible crabs and lobsters keep to rock and gravel (`beds`), so they find the reefs; adult cod hunt over them.
+- Seagrass meadows (`SeaBiomes.in_meadow`): eelgrass grows only in its meadow patches on sand 0.4 to 4 m deep, from 3 to 140 m out (`where` "sea_meadow"), thick (density 0.2, patch cover 0.85); flounder keep to the sand round them.
+- Sea mussel beds (`sea_mussel_bed`, `where` "sea_rocks"): blue mussels on rock or gravel 0.4 to 2 m deep within 40 m of the shore, bared at low water; E gives 4 raw sea mussels (`sea_mussels_raw`) and a mussel shell.
+  Raw sea mussels carry the raw shellfish risk and roast or boil into the same roasted and boiled mussels as freshwater ones.
+  For now they use the freshwater mussel bed's model and the mussel icon (question 4122).
+- Not built yet: more shellfish in clusters (oysters and others; question 4121), mussel and oyster farming (question 4125).
+- Checks in `tests/smoke_sea_life.gd` (`_biomes`, and the beds in `_plants`).
+
 ## At low water
 
 Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out the animals stay on the beach", and "when the tide goes out can we make the plants lay down that are not in the water anymore, like real life".
