@@ -41,14 +41,23 @@ static func run(t) -> void:
 	var fid: int = t.entities.add(fire, true)
 	var hints := ProgressHints.new(false)
 	a.debug_give_stack(1, Quality.make_stack("hafted_stone_axe"))
-	hints.hint(ProgressHints.facts(a, 1, {}, {}))
+	var then := ProgressHints.facts(a, 1, {}, {})
+	then["hour"] = 12.0   # by day, so no first-night line comes before the ladder
+	hints.hint(then)
 	t._clear_inv()
 	a.give(1, "billet", 1)
-	var hud_id := str(hints.hint(ProgressHints.facts(a, 1, {}, {})).get("id", ""))
-	t.check(hud_id.begins_with("shelter") and not Journal.ladder_suggestion(a, 1, hints.reached).contains("haft")
-		and Journal.page_text(a, 1, hints.reached).contains(Journal.ladder_suggestion(a, 1, hints.reached))
-		and Journal.ladder_suggestion(a, 1).contains("ordage"),
-		"a hafted axe made then put away: the journal follows the HUD on to the shelter (%s)" % Journal.ladder_suggestion(a, 1, hints.reached))
+	var now := ProgressHints.facts(a, 1, {}, {})
+	now["hour"] = 12.0
+	var hud := hints.hint(now)
+	var in_journal := Journal.ladder_suggestion(a, 1, hints.reached)
+	t.check(str(hud.get("id", "")).begins_with("shelter") and in_journal == str(hud.get("text", ""))
+		and Journal.page_text(a, 1, hints.reached).contains(in_journal),
+		"a hafted axe made then put away: the journal follows the HUD on to the shelter (%s / %s)" % [in_journal, hud])
+	# Without the session's steps the journal would fall back to the hafted
+	# step (unless a hafted tool is still carried somewhere, such as the belt,
+	# left there by an earlier step in the same shard).
+	if not bool(ProgressHints.done_steps(now).get("hafted", false)):
+		t.check(Journal.ladder_suggestion(a, 1).contains("ordage"), "without the session's steps the journal would ask for cordage again")
 	t.entities.remove(fid)
 	t._clear_inv()
 	# Picking something up for the first time writes it down (the authority hook).
