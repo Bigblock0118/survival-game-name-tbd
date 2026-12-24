@@ -24,6 +24,8 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Not built: it never capsizes, and Kyle's sea waves (pull request 643) say boats can read the waves later.
       Options: (a) never; (b) in storm waves at sea or in fast river water it can tip, throwing you and its load into the water; (c) only when overloaded.
       Claude's suggestion, not decided: (b), once the sea waves are on main.
+      **Answered in part by Kyle (2026-12-23):** "if the waves are too big and they are sideways to them they can flip off the canoe": big waves at sea taken from the side throw the paddler out (first draft on branch `claude/project-thread-800tnq`, pull request 643; `docs/design/canoes.md`).
+      Still open: whether the load goes into the water too (built: it stays in the canoe, which stays afloat), and whether fast river water tips it (built: no).
 3565. **Does fishing from a canoe need anything of its own?**
       Built: nothing new; the leister, harpoon, traps and nets work from the canoe as from the bank, within reach.
       Options: (a) as built; (b) a hand line with a bone hook for deep water, used only from a canoe; (c) setting a net between the canoe and the bank.
