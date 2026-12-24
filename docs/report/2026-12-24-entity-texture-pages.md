@@ -25,8 +25,9 @@ Direct3D 12 (Windows) crashes on a texture with more than 4096 layers x mip leve
 
 ## Tested
 
-- Pixels, on lavapipe (Vulkan, 960 x 540, fixed 60 fps): trees of every trunk step, voxel plants and items, felled logs and stumps of eight species, eight animals, sixty far plant sprites and a box in the player's surface shader, from six spots.
-  Main, this branch, and this branch with 200-layer pages (so all three pages are read) gave the same pictures, pixel for pixel.
+- Pixels, on lavapipe (Vulkan, fixed 60 fps): a scene of trees of every trunk step, voxel plants and items, felled logs and stumps of eight species, eight animals, sixty far plant sprites and a box in the player's surface shader (960 x 540 and 640 x 360), and 112 boxes in the surface and player shaders at layers 1 to 499, nine apart.
+  Main, this branch, and this branch with its pages cut to 200 layers (so all three pages are read, 57 of the scene's texture keys on the second and third) gave the same pictures, pixel for pixel.
+  The lavapipe shots took about 20 minutes a frame set, so the far spots were not shot.
 - Smoke test, 4 shards, and `test_textures` alone (new checks: the pages hold the layers in order, every page within the limit, the include's page size and uniforms match `BlockTextures`, no shader reads `textures` directly, 1,100 layers cut into 512, 512 and 76).
 
 ## Left open
