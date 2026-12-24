@@ -9,6 +9,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   It works again when the key is let go and pressed again, or another item is taken in hand; a refusal that can change while held (too far away, still working) stays a plain `_fail` and repeats.
   On a co-op client the host's answer carries the stop (`Player.held_stopped`, from `main._on_net_result`).
   A new refusal of that kind uses `_fail_stop`; first draft on main (pull request 848).
+  A held left click or E also stops when the aim moves on to another thing (second Stone Age playtest, 2026-12-24: the drill went on to "You can't dig grass" x43 once the aim slid off a lit fire, and pulling a yarrow went on to drilling the fire pit behind it): `HeldStop.moved` keeps the thing the hold first worked on (an entity by its id, any block or water as the ground), and a different one stops the hold until the key is pressed again.
+  Ground to ground (digging along) and a workpiece's cells keep going, and looking at nothing for a moment changes nothing; first draft on main (pull request 855).
   Player code emits `acted(method, res, target)` for placing, throwing, eating, drinking and map strokes, and `NetSession.ACTIONS` carries them (eat and drink included) to other players.
   A new action needs its kind there and a motion in the data.
   First person also draws your own hands (`FpHands`, Block, question 175): the right fist and forearm round the held item, the left hand up a two-handed tool's shaft, in skin or worn mitts' fur, under the tool's pivot so they follow every motion (numbers in `data/motions.json` "fp_hands").

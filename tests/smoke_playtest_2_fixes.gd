@@ -3,7 +3,8 @@ extends RefCounted
 ## right-click line says what a pot, cut grass, copper, tin, bellows and a
 ## mould will do instead of "won't help the fire", and says why a pot can't go
 ## in a laid pit; a wild plant's aim box is about the plant's size, and a pot
-## or fire inside it wins the aim.
+## or fire inside it wins the aim; a held action stops when the aim moves on
+## to another thing.
 
 
 static func run(t) -> void:
@@ -13,6 +14,7 @@ static func run(t) -> void:
 	_fire_lines(t, a)
 	_pot_pit_lines(t, a)
 	_plant_box(t, a)
+	_held_new_target(t)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
 
@@ -114,3 +116,39 @@ static func _plant_box(t, a: GameAuthority) -> void:
 	hit = t.entities.raycast(eye, dir, 4.0)
 	t.check(int(hit.get("id", -1)) == pid, "with the pot gone, the same look aims at the yarrow (%s)" % str(hit))
 	t.entities.remove(pid)
+
+
+## Holding left click or E stops when the aim moves on to another thing, and
+## needs a fresh press for it (HeldStop.moved).
+static func _held_new_target(t) -> void:
+	var hs := HeldStop.new()
+	var hand := "0:fire_drill"
+	var fire := {"kind": "entity", "id": 41}
+	var pit := {"kind": "entity", "id": 42}
+	var ground := {"kind": "voxel", "micro": Vector3i(10, 20, 10)}
+	var ground2 := {"kind": "voxel", "micro": Vector3i(11, 20, 10)}
+	hs.step(HeldStop.LMB, true, hand)
+	t.check(not hs.moved(HeldStop.LMB, fire, hand) and not hs.moved(HeldStop.LMB, fire, hand), "a hold on the fire keeps working the fire")
+	t.check(hs.moved(HeldStop.LMB, ground, hand) and hs.blocks(HeldStop.LMB), "the aim sliding off the fire onto the ground stops the hold")
+	hs.step(HeldStop.LMB, true, hand)
+	t.check(hs.blocks(HeldStop.LMB), "and it stays stopped while still held, even back on the fire")
+	hs.step(HeldStop.LMB, false, hand)
+	hs.step(HeldStop.LMB, true, hand)
+	t.check(not hs.blocks(HeldStop.LMB) and not hs.moved(HeldStop.LMB, ground, hand), "a fresh press works on the ground")
+	t.check(not hs.moved(HeldStop.LMB, ground2, hand), "digging along from block to block keeps going")
+	t.check(not hs.moved(HeldStop.LMB, {}, hand), "looking at the sky for a moment changes nothing")
+	t.check(hs.moved(HeldStop.LMB, pit, hand), "from the ground onto a fire pit stops it")
+	hs.step(HeldStop.LMB, false, hand)
+	hs.step(HeldStop.LMB, true, "0:")
+	t.check(not hs.moved(HeldStop.LMB, {"kind": "entity", "id": 43}, "0:") and hs.moved(HeldStop.LMB, pit, "0:"),
+		"pulling a yarrow up, then the aim on the fire pit behind it: stopped, no drilling the pit")
+	hs.step(HeldStop.LMB, true, "1:flint_knife")
+	t.check(not hs.blocks(HeldStop.LMB), "taking another item in hand lets it work again")
+	var wp := {"kind": "entity", "id": 44, "cell": 3}
+	hs.step(HeldStop.LMB, false, "1:flint_knife")
+	hs.step(HeldStop.LMB, true, "1:flint_knife")
+	hs.moved(HeldStop.LMB, wp, "1:flint_knife")
+	t.check(not hs.moved(HeldStop.LMB, {"kind": "entity", "id": 44, "cell": 4}, "1:flint_knife"), "striking from cell to cell of one workpiece keeps going")
+	hs.step(HeldStop.E, true, hand)
+	t.check(not hs.moved(HeldStop.E, ground, hand) and not hs.moved(HeldStop.E, ground2, hand),
+		"holding E scoops along from loose block to loose block")

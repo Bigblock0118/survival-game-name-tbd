@@ -947,7 +947,7 @@ func _process_step(delta: float) -> void:
 			feedback.play_motion("drink", _cooldown)
 			acted.emit("request_drink", rd, {})
 	elif active and Input.is_key_pressed(KEY_E) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
-			and _is_loose_target() and not held_stop.blocks(HeldStop.E):
+			and _is_loose_target() and not held_stop.blocks(HeldStop.E) and not held_stop.moved(HeldStop.E, target, in_hand):
 		# Hold E: scoop loose material with the free hand, whatever is held.
 		var wait_h := authority.swing_seconds(player_id, target, true)
 		var th := target
@@ -959,7 +959,8 @@ func _process_step(delta: float) -> void:
 		_last_hl_key = ""
 	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell") and not _hand_work_target().is_empty():
 		pass   # weaving and coiling go one click at a time (_work_cell)
-	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell") and not held_stop.blocks(HeldStop.LMB):
+	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell") and not held_stop.blocks(HeldStop.LMB) \
+			and not held_stop.moved(HeldStop.LMB, target, in_hand):
 		# Strike the aimed cell of a workpiece where it lies (Block).
 		var tw := target
 		var wwait := authority.swing_seconds(player_id, tw)
@@ -975,7 +976,8 @@ func _process_step(delta: float) -> void:
 		feedback.on_swing(rw, tw, _cooldown)
 		swing_result.emit(rw, tw)
 		_last_hl_key = ""
-	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not held_stop.blocks(HeldStop.LMB):
+	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not held_stop.blocks(HeldStop.LMB) \
+			and not held_stop.moved(HeldStop.LMB, target, in_hand):   # aim moved to another thing: a fresh press for it (2026-12-24 playtest)
 		var wait := authority.swing_seconds(player_id, target)
 		var t := target
 		var res := authority.request_swing(player_id, t)
