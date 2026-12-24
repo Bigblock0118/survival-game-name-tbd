@@ -223,6 +223,9 @@ func _leave_game(quit: bool) -> void:
 
 ## Back to the start screen, with `notice` shown there ("" for none).
 func _back_to_menu(notice: String) -> void:
+	if close_waiting:   # the window was closed while this load ran: close, not the start screen
+		get_tree().quit()
+		return
 	if is_instance_valid(loading):
 		loading.drop()
 	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice}, true))
@@ -245,7 +248,7 @@ func _can_emote() -> bool:
 func _start_tips() -> void:
 	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
 	hud.tip("Right-click a stick or knapping stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); drink at the stream with E.", 18.0)
+	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); hold E at the stream to drink.", 18.0)
 
 
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
@@ -318,10 +321,7 @@ func _on_net_joined(pid: int) -> void:
 	local_pid = pid
 	player.player_id = pid
 	remote_players.local_pid = pid
-	for panel in [inv_panel, debug_menu, woodpile_panel, trade_panel, map_panel, craft_picker]:
-		panel.set("pid", pid)
-	debug_menu.spawn.pid = pid
-	chat_box.pid = pid
+	authority.ui_pid = pid
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
 	# The host's world is in, made over the one this game started with: make
@@ -576,6 +576,11 @@ func _option_changed(section: String, _key: String) -> void:
 
 
 var _close_asked := false   # a close request already tried to save (a second one quits)
+## The window was closed while a load was running: acted on from _process once
+## the load is over. It used to call itself again deferred, but Godot runs a
+## call queued during the deferred flush in that same flush, so a load that
+## needs the next frame to finish never did and the game hung at 100% of a core.
+var close_waiting := false
 
 
 func _notification(what: int) -> void:
@@ -583,7 +588,7 @@ func _notification(what: int) -> void:
 		# Save and quit; if the save fails the game stays open with the
 		# reason, and closing again quits without saving.
 		if LoadProgress.active() and _ready_done:   # asked in the middle of loading a save: never save a half-loaded world
-			_notification.call_deferred(what)
+			close_waiting = true
 			return
 		if not _ready_done or _close_asked:
 			get_tree().quit()
@@ -877,7 +882,6 @@ func _open_workpiece(id: int) -> void:
 	# Everything is worked on the piece where it lies: E only opens the short
 	# list of what to make (question 780). Weaving and coil pots too, and
 	# there is no crafting window any more (Block, questions 781 and 782).
-	craft_picker.pid = local_pid
 	craft_picker.open_on(id)
 	player.input_enabled = false
 
@@ -1062,6 +1066,10 @@ var _hint_ctx: HintCtx
 func _process(delta: float) -> void:
 	if not _ready_done:
 		return
+	if close_waiting and not LoadProgress.active():
+		close_waiting = false
+		_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		return
 	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
 	# Item names on this screen follow what this player knows of mushrooms.
 	Mushrooms.set_viewer(authority.players.get(local_pid, {}).get("fungi", {}))
@@ -1076,6 +1084,8 @@ func _process(delta: float) -> void:
 			SaveSlots.rotate_autosaves(world_id)   # keep the last few (Block, question 753)
 			_save(SaveSlots.autosave_path(world_id), "Autosaved", true)
 			t = FrameTimes.lap("autosave", t)
+	elif CharacterCreator.is_open(self) and not net.online():
+		authority.step_background_land()
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	t = FrameTimes.lap("sky and lighting", t)

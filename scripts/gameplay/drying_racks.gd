@@ -179,7 +179,7 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 	var garments_dried := false
 	if hours > 0.0:
 		var near_fire := Fires.warmth_near(a.entities, e["pos"]) > 0.0
-		garments_dried = Clothing.rack_dry(e, hours, near_fire)
+		garments_dried = Clothing.rack_dry(e, hours * SummerHeat.dry_over(a.world, e["pos"], now_h - hours, now_h), near_fire)   # summer heat (question 3533)
 	var food := []
 	for st in e["stacks"]:
 		if dries(st["item"]) or Spoilage.perishable(st["item"]):
@@ -206,6 +206,7 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 		var t := now_h - hours + (i + 0.5) * dt
 		var sunny := open_sky and Spoilage.daylight(t, where)
 		var dry_m := (float(c["rack_food_sun_mult"]) if sunny else 1.0) * (float(c["rack_food_fire_mult"]) if fire else 1.0)
+		dry_m *= SummerHeat.dry_mult(t, where, open_sky)   # warm air and the summer sun dry it faster (question 3533)
 		if rained_on:   # rain on an open rack stops the drying (Weather)
 			dry_m *= 1.0 - clampf(Weather.precip(t, where) / rain_stop, 0.0, 1.0)
 		# On a rack the sun dries food rather than spoiling it.
@@ -239,7 +240,7 @@ static func _finish_drying(st: Dictionary) -> void:
 		st["spoil"] = f
 
 
-## "Drying 40% (about 18 game hours left in shade, faster in sun or by a fire)"
+## "Drying 40% (about 18 game hours left in cool shade, faster in sun, warm weather or by a fire)"
 static func food_line(st: Dictionary) -> String:
 	if needs_salt(st):
 		return "Needs salt to harden: take it back and rub in salt, or smoke it beside a fire"
@@ -247,7 +248,7 @@ static func food_line(st: Dictionary) -> String:
 		return ""
 	var done := float(st.get("dry", 0.0))
 	var need := dry_hours(st["item"])
-	return "Drying %d%% (about %d game hours left in shade, faster in sun or by a fire); becomes %s" % [
+	return "Drying %d%% (about %d game hours left in cool shade, faster in sun, warm weather or by a fire); becomes %s" % [
 		int(100.0 * done / need), ceili(maxf(0.0, need - done)), ItemDefs.item_name(GameData.item(st["item"])["dries_into"]).to_lower()]
 
 

@@ -69,6 +69,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	var authority: GameAuthority = pausable(m, ReplicaAuthority.new() if launch["mode"] == "join" else GameAuthority.new())
 	m.authority = authority
 	authority.setup(w, ents, m.clock)
+	authority.ui_pid = m.local_pid
 	authority.far_entities = launch["mode"] != "join"   # a client keeps its own copy of everything (FarEntities)
 	authority.feedback.connect(func(pid, text):
 		if pid == m.local_pid:
@@ -199,7 +200,7 @@ static func panels(m: Node) -> void:
 	hud.add_child(guide_panel)
 	guide_panel.setup()
 	MaterialAdvice.warm()   # the crosshair's best-material lines, built now and not on the first look (the Low walk check's 340 ms frame)
-	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid)
+	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached)
 	# E on a workpiece: the short list by the crosshair (Block, question 780).
 	var craft_picker := CraftPicker.new()
 	m.craft_picker = craft_picker

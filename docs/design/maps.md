@@ -50,4 +50,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Signs live on the page (`signs`: x, z, icon, name, by, t), so they are saved with the map item in the world's save and seen by anyone who reads that map; both requests are forwarded for co-op clients.
   Marking one needs the tool the map needs (or a daub of paint) and a marked page; a tier's `signs` caps a page (stone 4, bark 8, slab 16, bound 24; question 1242).
   Signs on bark fade with its other marks (`fade_days`), and a touch-up refreshes those still there.
-  On `codex/fat-map-451-454` (Q454), a daub doubles the lifetime of the cells or signs it marks. An offset in the existing fade timestamp preserves the ordinary expiry test. A live survey never shortens the remaining life of paint.
+  Since pull request 670 (Codex, Q454), a daub doubles the lifetime of the cells or signs it marks. An offset in the existing fade timestamp preserves the ordinary expiry test. A live survey never shortens the remaining life of paint.

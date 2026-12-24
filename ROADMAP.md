@@ -196,6 +196,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Art and textures](docs/roadmap/art-and-textures.md)
 - [Code structure](docs/roadmap/code-structure.md)
 - [Hardware targets (decided by Block, 2026-12-21)](docs/roadmap/hardware-targets.md)
+- [CI speed: cancelled outdated runs, lighter draft runs, a runner on Block's PC (Block, 2026-12-24)](docs/roadmap/ci-speed.md)
 - [Memory given back as players explore (Block, question 1602, 2026-12-21)](docs/roadmap/memory-release.md)
 
 ## Open questions

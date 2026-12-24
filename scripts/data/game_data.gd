@@ -542,6 +542,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	TrailMarkers.validate(db, errors)
 	RopeBridges.validate(db, errors)
 	Hoists.validate(db, errors)
+	PotBellows.validate(db, errors)   # bronze step 5 (Block, questions 3970 to 3972)
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
 	Footprints.validate(db, errors)
@@ -901,6 +902,11 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	if not TreeLogic.SPECIES.has(hv.get("species", "")) or int(hv.get("per_hive", 0)) < 1 or float(hv.get("chance", -1.0)) < 0.0 \
 			or float(hv.get("regrow_hours", 0.0)) <= 0.0 or float(hv.get("smoke_hours", 0.0)) <= 0.0 or float(hv.get("sting_health", -1.0)) < 0.0:
 		errors.append("items.json honeycomb: hive needs a tree species, per_hive >= 1, chance >= 0, regrow and smoke hours above 0, sting_health >= 0")
+	var bf: Dictionary = items.get("honeycomb", {}).get("bee_nest", {}).get("forecast", {})
+	if float(bf.get("h_min", 0.0)) <= 0.0 or float(bf.get("h_max", 0.0)) <= float(bf.get("h_min", 0.0)) or float(bf.get("sigma_m", 0.0)) <= 0.0 \
+			or float(bf.get("occupy_max", 0.0)) <= 0.0 or float(bf.get("occupy_max", 0.0)) > 1.0 or int(bf.get("years", 0)) < 1 or float(bf.get("step_h", 0.0)) <= 0.0 \
+			or float(bf.get("swarm_day", -1.0)) < 0.0 or float(bf.get("from_day", -1.0)) < 0.0 or float(bf.get("seal_from_day", -1.0)) < 0.0 or float(bf.get("seal_scatter", -1.0)) < 0.0:
+		errors.append("items.json honeycomb: bee_nest forecast needs 0 < h_min < h_max, sigma_m and step_h above 0, occupy_max in (0, 1], years >= 1, days and seal_scatter >= 0")
 	var gl: Dictionary = items.get("beetle_grubs", {}).get("in_logs", {})
 	if int(gl.get("max", 0)) < 1 or float(gl.get("chance_punky", -1.0)) < 0.0 or float(gl.get("chance_deadwood", -1.0)) < 0.0:
 		errors.append("items.json beetle_grubs: in_logs needs max >= 1 and chances of at least 0")
@@ -1513,7 +1519,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	var need := {
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",
-			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages"],
+			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages", "hot"],
 		"wetness": ["soaked_depth_m", "soak_per_hour", "dry_base_per_hour", "dry_per_c_hour", "comfort_penalty_c", "stages"],
 		"hydration": ["start", "drain_per_hour", "exertion_drain_per_hour", "sleep_mult", "sip_amount", "sip_seconds",
 			"fatal_hours_at_zero", "stages"],
@@ -1544,7 +1550,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		if not pk.has(k):
 			errors.append("survival spoilage.pickling: missing '%s'" % k)
 	var sk: Dictionary = (sv["spoilage"] as Dictionary).get("salting", {})   # Salting (question 2012)
-	for k in ["food_items", "hides_rot_into", "food_g_per_kg", "hide_g_per_kg", "food_mult", "hide_mult", "seconds"]:
+	for k in ["food_items", "hides_rot_into", "food_g_per_kg", "hide_g_per_kg", "food_mult", "hide_mult", "seconds", "eat_kcal_bonus", "eat_heal"]:
 		if not sk.has(k):
 			errors.append("survival spoilage.salting: missing '%s'" % k)
 	var bj: Dictionary = sk.get("jar", {})   # BrineJars (question 2012 (b))
@@ -2047,6 +2053,7 @@ const CLIMATE_KEYS := {
 	"storms": ["min_precip", "min_air_c", "strike_chance", "near_m", "far_m", "ground"],
 	"debug_weather": ["order", "presets"],
 	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous", "evergreen", "spring"],
+	"summer_heat": ["sun_winter_c", "sun_summer_c", "dry_from_c", "dry_per_c", "dry_max_add"],
 	"tides": ["spring_range_m", "neap_range_m"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }

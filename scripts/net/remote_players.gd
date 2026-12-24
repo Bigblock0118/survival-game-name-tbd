@@ -41,15 +41,17 @@ func _process(delta: float) -> void:
 		var inv: Dictionary = p["inv"]
 		var body := str(p.get("body", "male"))
 		var look := PlayerLook.of(p)
-		var key := PlayerLook.key(look) + str(Inventory.worn_ids(inv)) + str(Clothing.worn_materials(inv)) + PlayerModel.hip_map_id(inv)
+		var key := PlayerLook.key(look) + str(Inventory.worn_ids(inv)) + str(Clothing.worn_materials(inv)) + str(PlayerModel.worn_tints(inv)) + PlayerModel.hip_map_id(inv)
 		var s: Dictionary = _shown.get(pid, {})
 		if s.is_empty() or s["key"] != key:
 			s = _refresh_body(s, pid, p, inv, body, look, key)
 		var held = Inventory.held(inv)
 		var held_id: String = "" if held == null else str(held["item"])
-		if held_id != str(s.get("held", "-")):
+		var pigment := "" if held == null else str(held.get("tint", ""))
+		if held_id != str(s.get("held", "-")) or pigment != str(s.get("pigment", "")):
+			s["pigment"] = pigment
 			s["held"] = held_id
-			_set_held(s["node"], held_id)
+			_set_held(s["node"], held_id, pigment)
 			LightViews.mark_holder(_hand(s["node"]), _layer(s))
 		# A lit torch or lamp in their hand (Lights): its flame and light. One
 		# in the off-hand lights them too, from the hip (the left hand isn't drawn).
@@ -138,7 +140,7 @@ func _body_yaw(p: Dictionary) -> float:
 ## Which motion kind each acted call is (ActionMotions.KINDS).
 const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_place": "place",
 	"request_throw": "throw", "request_thrust": "swing", "request_craft_strike": "swing", "request_craft_weave": "gather", "request_take_up": "gather",
-	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "gather", "request_eat": "eat", "request_drink": "drink"}
+	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "gather", "request_hold_e": "gather", "request_eat": "eat", "request_drink": "drink"}
 ## How long a remote motion plays (their cooldown isn't sent): seconds,
 ## stretched to the motion's own limits.
 const REMOTE_S := 0.6
@@ -165,7 +167,7 @@ static func _hand(root: Node3D) -> Node3D:
 	return root.get_node_or_null("PlayerModel/hips/torso/shoulder_r/elbow_r/held")
 
 
-func _set_held(root: Node3D, item_id: String) -> void:
+func _set_held(root: Node3D, item_id: String, pigment: String) -> void:
 	var hand := _hand(root)
 	if hand == null:
 		return
@@ -175,7 +177,10 @@ func _set_held(root: Node3D, item_id: String) -> void:
 	if item_id == "":
 		return
 	var model := HeldModels.build(item_id, PlayerModel.material)
+	if model == null and pigment != "":
+		model = HeldModels.painted_fallback(item_id)
 	if model != null:
+		PlayerModel.paint_held(model, pigment)
 		hand.add_child(model)
 
 
@@ -302,6 +307,7 @@ func _build(pid: int, p: Dictionary, inv: Dictionary, body: String, look: Dictio
 	root.name = "Player%d" % pid
 	var worn := Inventory.worn_ids(inv)
 	worn["mats"] = Clothing.worn_materials(inv)
+	worn["tints"] = PlayerModel.worn_tints(inv)
 	worn["map"] = PlayerModel.hip_map_id(inv)   # the map slot's map at the hip (question 2145)
 	var model := PlayerModel.build(worn, Callable(), body, look)
 	root.add_child(model)

@@ -23,6 +23,9 @@ signal player_pushed(player_id: int, push: Vector3)
 ## line (a join, a leave). The host's NetSession passes it to every client.
 signal chat_said(player_id: int, player_name: String, text: String)
 
+## Local UI only. Never saved or used to authorize requests.
+var ui_pid := 1
+
 const EYE_HEIGHT := 1.62
 
 var world: VoxelWorld
@@ -692,26 +695,9 @@ func tick(delta: float) -> void:
 		_region_accum = 0.0
 		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
-	# New land shares the frame's background budget (FrameBudget); land a
-	# player is about to reach gets more, so it is done before they get there.
-	var pts_now: Array = []
-	for pid in players:
-		pts_now.append(players[pid]["pos"])
-		if _region_ahead.has(pid):
-			pts_now.append(_region_ahead[pid])   # land a fast player is heading for is urgent sooner
-	var here: Array = []
-	for pid in players:
-		here.append(players[pid]["pos"])
-	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
-		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
-	var tb := Time.get_ticks_usec()
-	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
-	FrameBudget.spend(tb)
-	tb = Time.get_ticks_usec()
-	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))   # a background region's entities, a few each frame
-	FrameBudget.spend(tb)
+	var pts_now := step_background_land()
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
-	tb = Time.get_ticks_usec()
+	var tb := Time.get_ticks_usec()
 	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
 	FrameBudget.spend(tb)
 	t = FrameTimes.lap("tick: far column data packed", t)
@@ -891,7 +877,7 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return {"ok": true, "action": "move"}
 
 
-## Keys 1-6 / mouse wheel: choose the hotbar slot you hold.
+## Keys 1-8 / mouse wheel: choose the hotbar slot you hold.
 func request_select(pid: int, index: int) -> Dictionary:
 	var inv := inventory(pid)
 	inv["sel"] = posmod(index, Inventory.hotbar_size(inv))
@@ -943,6 +929,18 @@ func request_wheel_spin(pid: int, id: int) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return SpinningWheels.turn(self, pid, id)
+
+
+## One beat of holding E on a placed thing that holding works again and
+## again (Systems "hold_e": pot bellows pumped; Block, question 3971).
+func request_hold_e(pid: int, target: Dictionary) -> Dictionary:
+	if not players.has(pid) or _asleep(pid) or target.get("kind", "") != "entity":
+		return _fail(pid, "")
+	var id := int(target.get("id", -1))
+	var e := entities.get_entity(id)
+	if e.is_empty() or not Systems.holds_e(e):
+		return _fail(pid, "")
+	return Systems.hold_e(self, pid, id, e)
 
 
 ## One stroke of touching up the worn map in hand (hold Shift+R; Maps).
@@ -1106,6 +1104,12 @@ func debug_set_weather(pid: int, kind: String) -> void:
 		feedback.emit(pid, "Weather held at %s." % str(Climate.cfg("debug_weather")["presets"][o]["name"]))
 
 
+## Debug (F6, asked for by Kyle, 2026-12-24): god mode for one player: nothing
+## hurts them and their meters stay full. Not saved.
+func debug_set_god(pid: int, on: bool) -> void:
+	GodMode.switch(self, pid, on)
+
+
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
 ## Jimbo debuff on or off for every player with "jimbo" in their name. Host
 ## only; shared with co-op clients through NetSync's shared state; not saved.
@@ -1115,7 +1119,10 @@ func debug_set_jimbo(pid: int, on: bool) -> void:
 
 func to_save() -> Dictionary:
 	settle_all()
-	return {"players": players.duplicate(true), "work": work.duplicate(), "cured_until": cured_until,
+	var saved_players: Dictionary = players.duplicate(true)
+	for sp in saved_players.values():
+		(sp["vitals"] as Dictionary).erase(GodMode.KEY)   # god mode is never saved
+	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
@@ -1250,3 +1257,26 @@ func body_summary(pid: int) -> String:
 ## Debug (F6): fill every meter and warm the player up.
 func debug_refill(pid: int) -> void:
 	PlayerSurvival.debug_refill(self, pid)
+
+
+## Only the queued land and its entities advance during solo character creation.
+func step_background_land() -> Array:
+	# New land shares the frame's background budget (FrameBudget); land a
+	# player is about to reach gets more, so it is done before they get there.
+	var pts_now: Array = []
+	for pid in players:
+		pts_now.append(players[pid]["pos"])
+		if _region_ahead.has(pid):
+			pts_now.append(_region_ahead[pid])   # land a fast player is heading for is urgent sooner
+	var here: Array = []
+	for pid in players:
+		here.append(players[pid]["pos"])
+	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
+		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
+	var tb := Time.get_ticks_usec()
+	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
+	FrameBudget.spend(tb)
+	tb = Time.get_ticks_usec()
+	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))   # a background region's entities, a few each frame
+	FrameBudget.spend(tb)
+	return pts_now
