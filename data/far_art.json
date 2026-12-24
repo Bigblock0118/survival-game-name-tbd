@@ -167,8 +167,8 @@
 		"elm": [
 			{
 				"albedo": "trees/impostors/built/elm_29_albedo.png",
-				"cols": 4.0,
-				"frames": 16.0,
+				"cols": 4,
+				"frames": 16,
 				"h": 17.0,
 				"half_w": 9.251,
 				"normal": "trees/impostors/built/elm_29_normal.png",
@@ -180,44 +180,6 @@
 			},
 			{
 				"albedo": "trees/impostors/built/elm_2_albedo.png",
-				"cols": 4.0,
-				"frames": 16.0,
-				"h": 17.0,
-				"half_w": 9.339,
-				"normal": "trees/impostors/built/elm_2_normal.png",
-				"scissor": 0.4,
-				"shade": 0.93,
-				"y0": 0.024,
-				"y1": 18.557,
-				"bare": "trees/impostors/built/elm_2_bare.png"
-			},
-			{
-				"albedo": "trees/impostors/built/elm_31_albedo.png",
-				"cols": 4.0,
-				"frames": 16.0,
-				"h": 17.0,
-				"half_w": 10.182,
-				"normal": "trees/impostors/built/elm_31_normal.png",
-				"scissor": 0.4,
-				"shade": 0.93,
-				"y0": 0.027,
-				"y1": 18.482,
-				"bare": "trees/impostors/built/elm_31_bare.png"
-			},
-			{
-				"albedo": "trees/impostors/built/elm_29_albedo.png",
-				"cols": 4,
-				"frames": 16,
-				"h": 17.0,
-				"half_w": 9.251,
-				"normal": "trees/impostors/built/elm_29_normal.png",
-				"scissor": 0.4,
-				"shade": 0.93,
-				"y0": 0.025,
-				"y1": 18.527
-			},
-			{
-				"albedo": "trees/impostors/built/elm_2_albedo.png",
 				"cols": 4,
 				"frames": 16,
 				"h": 17.0,
@@ -226,7 +188,8 @@
 				"scissor": 0.4,
 				"shade": 0.93,
 				"y0": 0.024,
-				"y1": 18.631
+				"y1": 18.631,
+				"bare": "trees/impostors/built/elm_2_bare.png"
 			},
 			{
 				"albedo": "trees/impostors/built/elm_31_albedo.png",
@@ -238,7 +201,8 @@
 				"scissor": 0.4,
 				"shade": 0.93,
 				"y0": 0.027,
-				"y1": 18.636
+				"y1": 18.636,
+				"bare": "trees/impostors/built/elm_31_bare.png"
 			}
 		],
 		"hornbeam": [
@@ -370,12 +334,12 @@
 				"cols": 4,
 				"frames": 16,
 				"h": 16.0,
-				"half_w": 3.922,
+				"half_w": 3.875,
 				"normal": "trees/impostors/built/pine_29_normal.png",
 				"scissor": 0.4,
 				"shade": 1.03,
 				"y0": 0.014,
-				"y1": 15.952
+				"y1": 16.016
 			},
 			{
 				"albedo": "trees/impostors/built/pine_2_albedo.png",
@@ -394,30 +358,6 @@
 				"cols": 4,
 				"frames": 16,
 				"h": 16.0,
-				"half_w": 8.041,
-				"normal": "trees/impostors/built/pine_31_normal.png",
-				"scissor": 0.4,
-				"shade": 1.03,
-				"y0": 0.019,
-				"y1": 17.031
-			},
-			{
-				"albedo": "trees/impostors/built/pine_29_albedo.png",
-				"cols": 4,
-				"frames": 16,
-				"h": 16.0,
-				"half_w": 3.875,
-				"normal": "trees/impostors/built/pine_29_normal.png",
-				"scissor": 0.4,
-				"shade": 1.03,
-				"y0": 0.014,
-				"y1": 16.016
-			},
-			{
-				"albedo": "trees/impostors/built/pine_31_albedo.png",
-				"cols": 4,
-				"frames": 16,
-				"h": 16.0,
 				"half_w": 8.174,
 				"normal": "trees/impostors/built/pine_31_normal.png",
 				"scissor": 0.4,
@@ -427,42 +367,6 @@
 			}
 		],
 		"spruce": [
-			{
-				"albedo": "trees/impostors/built/spruce_29_albedo.png",
-				"cols": 4,
-				"frames": 16,
-				"h": 18.0,
-				"half_w": 5.251,
-				"normal": "trees/impostors/built/spruce_29_normal.png",
-				"scissor": 0.3,
-				"shade": 1.12,
-				"y0": 0.026,
-				"y1": 17.712
-			},
-			{
-				"albedo": "trees/impostors/built/spruce_2_albedo.png",
-				"cols": 4,
-				"frames": 16,
-				"h": 18.0,
-				"half_w": 5.32,
-				"normal": "trees/impostors/built/spruce_2_normal.png",
-				"scissor": 0.3,
-				"shade": 1.12,
-				"y0": 0.026,
-				"y1": 17.712
-			},
-			{
-				"albedo": "trees/impostors/built/spruce_31_albedo.png",
-				"cols": 4,
-				"frames": 16,
-				"h": 18.0,
-				"half_w": 5.803,
-				"normal": "trees/impostors/built/spruce_31_normal.png",
-				"scissor": 0.3,
-				"shade": 1.12,
-				"y0": 0.026,
-				"y1": 17.712
-			},
 			{
 				"albedo": "trees/impostors/built/spruce_29_albedo.png",
 				"cols": 4,
@@ -542,42 +446,6 @@
 			}
 		],
 		"yew": [
-			{
-				"albedo": "trees/impostors/built/yew_29_albedo.png",
-				"cols": 4,
-				"frames": 16,
-				"h": 8.0,
-				"half_w": 3.382,
-				"normal": "trees/impostors/built/yew_29_normal.png",
-				"scissor": 0.4,
-				"shade": 0.92,
-				"y0": -0.017,
-				"y1": 8.47
-			},
-			{
-				"albedo": "trees/impostors/built/yew_2_albedo.png",
-				"cols": 4,
-				"frames": 16,
-				"h": 8.0,
-				"half_w": 3.797,
-				"normal": "trees/impostors/built/yew_2_normal.png",
-				"scissor": 0.4,
-				"shade": 0.92,
-				"y0": -0.017,
-				"y1": 8.435
-			},
-			{
-				"albedo": "trees/impostors/built/yew_31_albedo.png",
-				"cols": 4,
-				"frames": 16,
-				"h": 8.0,
-				"half_w": 4.364,
-				"normal": "trees/impostors/built/yew_31_normal.png",
-				"scissor": 0.4,
-				"shade": 0.92,
-				"y0": -0.017,
-				"y1": 8.438
-			},
 			{
 				"albedo": "trees/impostors/built/yew_29_albedo.png",
 				"cols": 4,
