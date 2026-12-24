@@ -70,3 +70,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Young animals have their own look in `AnimalModels` (chicks, striped piglets, hornless kids and lambs, big-headed pups); `EntityViews` still scales them by `Husbandry.scale_of`.
   Anything unlisted keeps its flat colour or drawn icon.
   Style rules: `docs/texture_style.md` (Block's style guide).
+
+## Shared entity materials
+
+On `codex/shared-entity-materials`, EntityViews uses a scratch material while building a node. Only an explicit helper material or a cached material for a real mesh becomes its override. The flat cache distinguishes colour, texture, UV scale and roughness. Crucible glow uses eight levels including both endpoints. Vessel water and flame shaders keep their existing paths.
