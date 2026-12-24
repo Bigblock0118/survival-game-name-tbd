@@ -28,7 +28,7 @@
 		"slowest_speed": 0.5
 	},
 
-	"inventory": {"hotbar": 6},
+	"inventory": {"hotbar": 8},
 
 	"durability": {
 		"_about": "A tool's 'durability' is its uses at quality 50; quality scales it from at_q0 to at_q100 times that. Each swing that does work costs the tool's 'wear' (default 1), x stone_factor against stone, x loose_factor against loose material. At 0 the tool breaks. Worn clothing and worn back containers count their durability in game hours of wear instead (GearWear): clothing wears faster while you work or walk, containers faster when full.",

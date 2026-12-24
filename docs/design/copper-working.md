@@ -103,12 +103,12 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     The curing pass keeps their `lit` flag current (`PotBellows.step`) for the target box and hold E.
   - Settings: `data/metal.json` `pot_bellows` (`keep_h`, `hot_c`, `smelt_mult`, `stroke_s`, `radius_m`).
   - Models: `CopperModels` box `pot_bellows` (two pots, leather covers, sticks and the clay pipes), drawn as the placed thing too (`VoxelItems.mesh`); Block OK'd the art (2026-12-24: "good"; `previews/bronze/pot_bellows_v1.png` in the project files).
-- Bronze step 6, the bronze hoe (Block, questions 4260 and 4261, 2026-12-24; first draft on branch `claude/project-thread-871on7`, pull request 730):
+- Bronze step 6, the bronze hoe (Block, questions 4260 and 4261, 2026-12-24; first draft on main, pull request 730):
   - A hoe cast in bronze from the copper hoe's mould (`copper_hoe` with a bronze blade, "Bronze hoe") lays its `by_material` `tool.till` over the copper hoe's: `power` 1.2 against copper's 0.8, half again faster, and `wear` 0.6, so each stroke takes 0.6 of the usual wear off it (question 4260 (c)).
   - It still works one block a stroke, and hoes weeds off a plot with the same power, so faster than copper and wearing less (question 4261 (a)).
   - `HoeEdge.profile` reads the held stack's till action (like `Mining.profile` for a bronze pick); `Farming.till` and `Weeds.pull` take their power and wear from it, and `GameAuthority._wear_held` takes a wear multiplier (default 1).
   - No new item, so no new art: the bronze hoe already had its bronze look from step 1.
-- Bronze step 7, smith's tongs and more controlled smelting (Block, questions 4410 and 4411, 2026-12-24; first draft on branch `claude/project-thread-hgmks6`, pull request 754):
+- Bronze step 7, smith's tongs and more controlled smelting (Block, questions 4410 and 4411, 2026-12-24; first draft on main, pull request 754):
   - **Smith's tongs** (`smith_tongs`, "Bronze smith's tongs"; question 4410 (a)): recipe `smith_tongs` on an anvil stone beside a fire, from a bronze bar (`metals`, so a copper bar never offers it), a second bar drawn in at the forging stage and a rivet; the metal hammer forges them hot and comes out `annealed`.
     Carried anywhere in the inventory, they make a hot forging stage (tool `forge`) take `forge_blows` (0.5) of its blows (`SmithTongs.per_blow`, read by `Workpieces.swing` beside `MetalHammer.per_blow`).
     A pour wears them 0.5 (`smelting.pour_tongs.wear`; copper-jawed 1, wooden 8), and `Smelting.pour_tongs` picks the pair the heat wears least.
