@@ -148,12 +148,14 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 	# Inner layers first, so the order of `worn` doesn't matter.
 	var order := ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face"]
 	var mats: Dictionary = worn.get("mats", {})
+	var plain := mat
 	for slot in order:
 		if not worn.has(slot):
 			continue
 		var id := str(worn[slot])
 		if id == "":
 			continue
+		mat = painted_material(plain, str(worn.get("tints", {}).get(slot, "")))
 		match slot:
 			"shirt":
 				if id == "rough_fibre_tunic":
@@ -198,7 +200,7 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 					_fur_hat(torso, mat, fur_look(str(mats.get(slot, "")), FUR_LOOKS["beaver_hide"]))
 	# The map in the map slot hangs at the hip (Block, question 2145).
 	if str(worn.get("map", "")) != "":
-		_hip_map(hips, mat, str(worn["map"]))
+		_hip_map(hips, plain, str(worn["map"]))
 	return root
 
 
@@ -958,3 +960,60 @@ static func _cloth_cloak(torso: Node3D, mat: Callable, look: Array) -> void:
 	_merged(cloak, "hems", edges, hem)
 	_box(cloak, Vector3(0.14, 0.45, 0.145), Vector3(0.09, 0.016, 0.016), mat.call(BONE)).name = "pin"
 
+
+
+static func worn_tints(inv: Dictionary) -> Dictionary:
+	var out := {}
+	var slots: Array = inv.get("worn", [])
+	for i in slots.size():
+		if slots[i] is Dictionary and slots[i].has("tint"):
+			out[Inventory.WORN_SLOTS[i]] = slots[i]["tint"]
+	var back = Inventory.get_slot(inv, "back:0")
+	if back is Dictionary and back.has("tint"):
+		out["back"] = back["tint"]
+	return out
+
+
+static func painted_look(lk: Array, pigment: String) -> Array:
+	if pigment == "":
+		return lk
+	var wash := Color.WHITE.lerp(Paint.colour_of(pigment), 0.75)
+	return [lk[0], lk[1] * wash, lk[2] * wash]
+
+
+static func painted_material(base: Callable, pigment: String) -> Callable:
+	if pigment == "":
+		return base
+	return func(lk: Array) -> Material: return base.call(painted_look(lk, pigment))
+
+
+## Held pack meshes share materials with other items. Override only this instance.
+static func paint_held(root: Node, pigment: String) -> void:
+	if pigment == "" or root == null:
+		return
+	var wash := Color.WHITE.lerp(Paint.colour_of(pigment), 0.75)
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var painted_mesh: Mesh
+		for i in mi.mesh.get_surface_count():
+			var src := mi.get_active_material(i)
+			if src == null:
+				continue
+			var copy := src.duplicate() as Material
+			if copy is BaseMaterial3D:
+				copy.albedo_color *= wash
+			elif copy is ShaderMaterial:
+				for key in ["tint", "flat_colour", "albedo"]:
+					var c = copy.get_shader_parameter(key)
+					if c is Color:
+						copy.set_shader_parameter(key, c * wash)
+			if mi.material_override != null:
+				mi.material_override = copy
+				break
+			if painted_mesh == null:
+				painted_mesh = mi.mesh.duplicate() as Mesh
+			painted_mesh.surface_set_material(i, copy)
+		if painted_mesh != null:
+			mi.mesh = painted_mesh
