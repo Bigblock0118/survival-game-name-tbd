@@ -1515,6 +1515,9 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		if not sv.has(sec):
 			errors.append("survival: missing section '%s'" % sec)
 			return
+	var cordage: Dictionary = sv.get("cordage", {})
+	if float(cordage.get("ref_tensile", 0.0)) <= 0.0:
+		errors.append("survival cordage: ref_tensile must be above 0")
 	var need := {
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",
