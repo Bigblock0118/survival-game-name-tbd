@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://j2qudigg8r42"
+path="res://.godot/imported/leaves_hornbeam.png-4de9d4fe96a9d76a55ea30b0e508d652.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/leaves_hornbeam.png"
+dest_files=["res://.godot/imported/leaves_hornbeam.png-4de9d4fe96a9d76a55ea30b0e508d652.image"]
+
+[params]
+
