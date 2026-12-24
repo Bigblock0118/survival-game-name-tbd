@@ -1392,7 +1392,7 @@
 						"[b]Pit traps.[/b] Dig a narrow hole one and a half blocks deep, walled in on all four sides, and set a {item:pit_cover} over it. [b]Drive fences[/b] placed in two arms that meet at the pit turn deer, boar, wild goats and wild sheep into it. A goat or sheep falls into a pit only when two arms of fence lead to it, and it takes one or two of a herd, never the whole herd: E hauls them out alive, and you pen them in at once (see Keeping animals).",
 						"[b]Lures.[/b] Right-click {item:castoreum} onto a set land trap: its scent draws animals for a few days.",
 						"[b]Fences and weirs.[/b] A {item:pen_hurdle} (willow rods woven on stakes) is driven in with a {item:wooden_mallet} carried; no land animal crosses one. Driven into a stream or river bed, hurdles make weir arms: a fish trap or net at the mouth of one catches more often where the water runs, and more at a V of two arms.",
-						"[b]Weir upkeep.[/b] The current wears hurdles standing in running water: in about a season, sooner where it runs hard, one washes out of the bed and floats off. Right-click fresh {item:withies} onto a worn hurdle (or the water over it) to weave it sound again. Hurdles in still water don't wear.",
+						"[b]Weir upkeep.[/b] The current wears hurdles standing in running water: in about a season, sooner where it runs hard, one washes out of the bed and floats off. Right-click fresh {item:withies} onto a worn hurdle (or the water over it) to weave it sound again. Hurdles in still water don't wear, and hurdles woven on oak or alder stakes wear more slowly: those woods keep in water.",
 						"{img:pit_trap}"
 					]
 				},

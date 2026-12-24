@@ -129,6 +129,9 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     - **Weir upkeep (decided by Block, 2026-12-18, question 125; first draft built on `claude/project-thread-izmrp6`, `Weirs`):** a hurdle driven into a running stream bed keeps the hour it was set or mended (per-block data `weir`); it loses condition over `life_days` (28, about a season), faster in a strong current and not at all in still water, and the curing pass washes worn-out ones out near players (they fall as their item, worn).
       Fresh withies (2) right-clicked onto a worn hurdle or the water over it mend it.
       Numbers in `data/animals.json` "weirs" "upkeep".
+    - **Oak and alder stakes keep in water (decided by Block, 2026-12-24, question 3434; first draft on branch `claude/project-thread-nctu4t-weirs`, its pull request):** a hurdle woven on oak or alder stakes wears at half the rate in the same current (`wood_mult` in "upkeep", read from the stakes part of the stack the placed hurdle keeps, `Weirs.stake_wood`), and its target line and the field guide say so.
+      Hurdles set before keep their stakes' wood already (hazel unless made otherwise), so no save change.
+      Open: whether half is right, and whether felled alder sends up shoots for alder poles (questions 5100 and 5101).
   - **Bedding:** leaf-litter bedding (M3 sleep on the bare ground needs 3 °C more warmth).
   - **First shapes, posts and bedding (decided by Block, 2026-12-16):** a wooden post is hewn from raw timber with an axe (hand axe or hafted axe) and keeps its species, condition and quality; leaf litter is gathered with E on the ground under broadleaf trees and builds back up over game days.
     Bedding laid on the ground spares the bare-ground sleep penalty.

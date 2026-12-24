@@ -19,7 +19,7 @@ Where the first draft had to pick something to be built at all, it took the reco
       Built: oak's late, dull brown turn (season code 2), so no shader change; real alders drop their leaves late, mostly still green.
       Options: (a) as built (recommended); (b) its own code, leaves falling green.
 3434. **Should alder wood last longer under water?**
-      Not built: weirs, stakes and posts don't keep their wood's species, so alder can't last longer yet.
+      When asked: weirs, stakes and posts were thought not to keep their wood's species; a placed hurdle keeps its whole stack, stakes' wood included, so it can.
       Options: (a) alder (and oak) stakes and weirs wear more slowly in water (recommended: alder's real use, piles and trackways); (b) leave it.
 3435. **Should reed beds grow round the oxbows?**
       Built: cattails come up in their shallows like any pond's; reeds and rushes grow only round the listed ponds and lakes.
@@ -36,7 +36,7 @@ Where the first draft had to pick something to be built at all, it took the reco
 
 **Answered by Block (2026-12-24, on a card): (a), reeds and rushes grow round oxbows too.** Not built yet.
 
-**Answered by Block (2026-12-24, on a card): (a), alder and oak stakes and weirs wear more slowly in water.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (a), alder and oak stakes and weirs wear more slowly in water.** First draft on branch `claude/project-thread-nctu4t-weirs`: a weir hurdle on oak or alder stakes wears at half the rate (`Weirs.wood_mult`; questions 5100 and 5101 follow from it).
 
 **Answered by Block (2026-12-24, on a card): (a), as built: late, dull brown turn, no shader change.** As built.
 
