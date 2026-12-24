@@ -110,7 +110,7 @@ Block answered questions 1850, 1911, 1920 and 1921 on cards (2026-12-22); built 
 
 ## Partly built: the loading pass (2026-12-24)
 
-Asked for by Kyle (2026-12-24: "big performance patch", "also work on the world loading faster"); first draft on branch `claude/project-thread-pn5rah` (pull request PRNUM); report `docs/report/2026-12-24-loading-pass.md`.
+Asked for by Kyle (2026-12-24: "big performance patch", "also work on the world loading faster"); first draft on branch `claude/project-thread-pn5rah` (pull request 725); report `docs/report/2026-12-24-loading-pass.md`.
 Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sprint and flights at 14 and 35 m/s had no long stop left after pull requests 644 and 662, so the pass went to loading, where a new world took 42 s and a save 2 km from the start 86 s.
 
 - **A region's plants are placed about three times faster (2.2 s to 0.7 s a region), the same plants in the same places** (`GenPlacement._cell_clumps`; the generation fingerprint is unchanged, no save change).
