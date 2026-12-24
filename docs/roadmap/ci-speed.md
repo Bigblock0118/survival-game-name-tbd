@@ -23,10 +23,12 @@ The repository is public, so a runner there could run code from a stranger's for
   On top of that, a fork's pull request never goes to the PC: the `runs-on` expression sends it to GitHub's runners.
 - **Linux, inside WSL 2, not Windows itself.** The CI steps are Linux shell steps, and the generation fingerprint is only checked on Linux, so a Windows runner would weaken the smoke gate.
 - **Kept apart from Block's files.** Its own Ubuntu 24.04 WSL install, named `ci-runner`, stored in `B:\gmae dev engine\tools\ci-runner\distro`. Its `/etc/wsl.conf` turns off mounting the Windows drives and calling Windows programs. Three runner copies (`henrys-rig-1` to `-3`, in `/home/runner/runner1` to `3`) run as systemd services under the ordinary user `runner`.
+  Each copy has its own home folder (`/home/runner/home1` to `3`, set by a systemd drop-in `home.conf`) with its work folder inside it (`homeN/work`, `workFolder` in each runner's `.runner` file): jobs keep Godot in `~/godot`, and `actions/cache` restores `~` paths relative to the work folder, so the two must sit the way they do on GitHub's runners, and copies sharing one `~` would unpack Godot over each other.
   Installed in it beyond Ubuntu's own: `curl unzip zip git jq gh python3`, and the libraries Godot loads (`libfontconfig1 libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 libpulse0`). A job step that needs another tool installs it or stays on GitHub's runners.
   A Windows scheduled task, "Stone and Embers CI runner (WSL)", starts at Block's logon and keeps the WSL install running so the runners stay online; disabling it stops them.
 - **Only chosen jobs, behind a switch.** While the repository variable `PC_RUNNER` is `on`, the `changes` job, the 4 smoke shards, the `smoke` summary and the Windows export run on the runners labelled `henrys-rig`; any other value sends them back to GitHub's runners.
-  The two walk jobs and lint stay on GitHub: the walk's frame limits were set on GitHub's runners and a much faster PC would loosen them.
+  The two walk jobs and lint stay on GitHub: the walk's frame limits were set on GitHub's runners and a much faster PC would loosen them. When the walk has nothing to run (a draft or a docs-only change), its two jobs report from the PC too.
+  First test, 2026-12-24 on pull request 734: all 4 smoke shards passed on the PC in 4 to 9 minutes each.
   A code pull request then takes 3 of GitHub's 20 slots instead of 10.
 
 **When the PC will be off for a while, set `PC_RUNNER` to `off`** (repository Settings, Secrets and variables, Actions, Variables; or `gh variable set PC_RUNNER --body off`), or jobs routed to it wait until it is back.

@@ -151,7 +151,10 @@ jobs:
   walk:
     name: walk frame times (${{ matrix.name }})
     needs: changes
-    runs-on: ubuntu-latest
+    # Timed on GitHub's runners, where its limits were set. When it has nothing
+    # to run (docs only or a draft), it reports from Block's PC under the same
+    # rules as the other jobs, so it doesn't wait for a GitHub runner.
+    runs-on: ${{ needs.changes.outputs.walk != 'true' && vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
