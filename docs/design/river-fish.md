@@ -5,7 +5,7 @@ Kyle picked all six proposed on the card: the Atlantic salmon, grayling, roach, 
 First draft on main (pull request 688; Kyle saw it on his PC, 2026-12-24: "looks good"; see `docs/roadmap/m4-1-fish-and-small-game.md`).
 
 A second round followed (Kyle, 2026-12-24: "work on more fish with the same rules as the last", "make them follow habits of the real fish"): the Arctic char, chub, dace, minnow, bullhead, barbel, rudd and Atlantic sturgeon; Kyle picked "All eight shown" on the card.
-First draft on branch `claude/more-river-fish-1798100000` (draft pull request 762), built on pull request 688's branch (it uses `FishWaters`).
+First draft on main (pull request 762, built on pull request 688's `FishWaters`; Kyle looked at it on his PC, 2026-12-24).
 
 All six are real fish of north-west Europe's rivers and lakes in the Mesolithic (Danish and British sites have pike, perch, roach, bream, tench, eel and salmon bones).
 They join the brown trout, pike, perch and eel.
