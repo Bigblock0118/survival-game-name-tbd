@@ -92,7 +92,7 @@ static func pull(a: GameAuthority, pid: int, b: Vector3i, tool_id: String) -> Di
 	var had := float(e.get("weed", 0.0)) if not e.is_empty() else float(p.get("weed", 0.0))
 	if not shows(had):
 		return a._fail(pid, "There are no weeds to speak of.")
-	var hoe := Farming.till_power(tool_id)
+	var hoe := HoeEdge.power(a, pid, tool_id) if Farming.till_power(tool_id) > 0.0 else 0.0   # bronze hoes faster (question 4261)
 	var amount := hoe * float(cfg().get("hoe_mult", 1.25)) if hoe > 0.0 else float(cfg().get("pull_hand", 0.4))
 	var left := maxf(0.0, had - amount)
 	if left < float(cfg().get("show_min", 0.05)):
@@ -104,7 +104,7 @@ static func pull(a: GameAuthority, pid: int, b: Vector3i, tool_id: String) -> Di
 		p["weed"] = left
 		a.world.set_block_data(b, Farming.KEY, p, a.clock.hours)
 	if hoe > 0.0:
-		a._wear_held(pid, tool_id, a.world.get_block(b.x, b.y, b.z), {"ok": true})
+		a._wear_held(pid, tool_id, a.world.get_block(b.x, b.y, b.z), {"ok": true}, HoeEdge.wear(a, pid, tool_id))
 	var how := "hoe out" if hoe > 0.0 else "pull up"
 	var rest := " The plot is clear of weeds." if left <= 0.0 else " Weeds %d%% left." % roundi(left * 100.0)
 	a.feedback.emit(pid, "You %s weeds.%s" % [how, rest])
