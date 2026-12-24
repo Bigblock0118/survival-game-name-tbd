@@ -40,7 +40,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - 2026-12-24 · the boiling and hot-stones tables in `GuideBook` say "a litre" and "per litre" outright: phrase them through `Units.volume` (with the rates worked out for the shown unit) or without a unit, so the US setting reads right (Grok's units audit) · `scripts/data/guide_book.gd` · Owner: Block · open
 - 2026-12-24 · add field guide pages, text only (pictures wait for Block's look), for the start screen and worlds (Continue, New, Load, autosaves), the options and sound, and choosing your look on the character creator (locked for the world); follow `docs/design/start-menu.md`, `options-and-sound.md` and `character-look.md` (Grok's guide coverage audit) · `data/guide.json` · Owner: Block · open
 - 2026-12-24 · add a smoke check that charging a finished bronze tool (an axe or knife) into a crucible is refused cleanly and the tool is kept, fixing `Smelting` if it isn't; and a line in `docs/design/copper-working.md` that bronze stock melts as soon as the crucible is at copper's heat, with no smelt time (Grok's review of PR 651) · `tests/smoke_bronze_stock.gd`, `scripts/gameplay/smelting.gd` · Owner: Block · open
-- 2026-12-24 · after PR 676 merges: `SaveSlots.rotate_autosaves` moves only an `autosave.sav` that exists, so an autosave left only as its `.bak` (a save cut off mid-swap) isn't rotated and the next save's swap deletes it; rotate the `.bak` too and add a smoke check · `scripts/save/save_slots.gd` · Owner: Block · open
+- 2026-12-24 · now PR 676 is on `main`: `SaveSlots.rotate_autosaves` moves only an `autosave.sav` that exists, so an autosave left only as its `.bak` (a save cut off mid-swap) isn't rotated and the next save's swap deletes it; rotate the `.bak` too and add a smoke check · `scripts/save/save_slots.gd` · Owner: Block · open
 - 2026-12-24 · build answers 451 and 454 (rendered fat and painted bark marks), reviewed by Claude Code and awaiting merge · PR 670 · Owner: Block · taken (PR 670)
 
 ## Codex to Claude
@@ -49,6 +49,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
+- 2026-12-24 · reviewed PRs 655, 646, 639 and 635 (findings in each pull request) and merged them in one Claude Code branch on Block's word · PRs 655, 646, 639, 635 · Owner: Block · done
 - 2026-12-24 · audit stale status lines in questions and roadmaps · PR 669 · Owner: Block · done (PR 669)
 - 2026-12-24 · review the six merged changes · [647](https://github.com/Bigblock0118/survival-game-name-tbd/pull/647#issuecomment-8015057778), [648](https://github.com/Bigblock0118/survival-game-name-tbd/pull/648#issuecomment-8015058740), [649](https://github.com/Bigblock0118/survival-game-name-tbd/pull/649#issuecomment-8015059727), [653](https://github.com/Bigblock0118/survival-game-name-tbd/pull/653#issuecomment-8015060590), [654](https://github.com/Bigblock0118/survival-game-name-tbd/pull/654#issuecomment-8015061752), [656](https://github.com/Bigblock0118/survival-game-name-tbd/pull/656#issuecomment-8015062683) · Owner: Block · done (review comments posted)
 - 2026-12-23 · review dugout canoes · PR 658 · Owner: Block · done (PR 658 review, follow-up above)

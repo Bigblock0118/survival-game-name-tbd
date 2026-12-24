@@ -121,7 +121,7 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> vo
 	var nz := p.z + step.y
 	var ny := a.world.ground_height_at(nx, nz, maxf(p.y, to.y) + 1.2)
 	var np := Vector3(nx, ny, nz)
-	Trails.step(a, "player", p, np)   # a dragged load wears the ground too
+	Trails.step(a, "player", p, np, false)   # a dragged load wears the ground too
 	e["pos"] = np
 	e["yaw"] = atan2(to.x - nx, to.z - nz)
 	if Canoes.is_canoe(e):
