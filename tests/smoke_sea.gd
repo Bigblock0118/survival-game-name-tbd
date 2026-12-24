@@ -359,15 +359,41 @@ static func run(t) -> void:
 		cr._flow_sea_ahead(mcx * 16, mcz * 16, mcx, mcz)
 		var sea_cells := 0
 		var differ := 0
+		var sand_n := 0
+		var sand_plain := 0
 		for i in 256:
 			var a0: int = with_cols[i]
 			var a1: int = cr._fj_bytes[((i & 15) + (i >> 4) * W) * 4 + 3]
 			if a0 < 192:
 				sea_cells += 1
-			if (a0 < 192 or a1 < 192) and a0 != a1:
+			# (a river's tidal reach, 192 to 254, is known only once its column is made)
+			if (a0 < 192 or a1 < 192) and a0 != a1 and not (a0 >= 192 and a0 < 255):
 				differ += 1
+			var bd := Basins.sea_dist_at(mcx * 16 + (i & 15) + 0.5, mcz * 16 + (i >> 4) + 0.5, seed)
+			if bd >= 0.0 and bd < 2.0:
+				sand_n += 1
+				if a0 == 255:
+					sand_plain += 1
 		t.check(sea_cells > 0 and differ == 0,
 			"the flow map marks the sea in land not made yet as it does once it is made (%d sea cells, %d differ)" % [sea_cells, differ])
+		# A stretch of shore: walk a line of columns out from the river mouth
+		# until one holds sand beside the sea.
+		for step in 12:
+			if sand_n > 0:
+				break
+			var scx := mcx + (step % 4) - 1
+			var scz := mcz + (step / 4) - 1
+			if w3.column(Vector2i(scx, scz)) == null:
+				continue
+			cr._flow_column(scx * 16, scz * 16, 0, 0)
+			for i in 256:
+				var sd2 := Basins.sea_dist_at(scx * 16 + (i & 15) + 0.5, scz * 16 + (i >> 4) + 0.5, seed)
+				if sd2 >= 0.0 and sd2 < 2.0:
+					sand_n += 1
+					if cr._fj_bytes[((i & 15) + (i >> 4) * W) * 4 + 3] == 255:
+						sand_plain += 1
+		t.check(sand_n > 0 and sand_plain == 0,
+			"the flow map marks the sand beside the sea as it marks the sea, so the tide's drop doesn't fade at the water's edge (%d of %d cells left plain)" % [sand_plain, sand_n])
 		cr.free()
 		w3.tide_m = 0.0
 		w3.free()
