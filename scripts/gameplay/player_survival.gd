@@ -410,7 +410,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "Select some food to eat it.")
 	var item: String = st["item"]
 	var v := a.vitals(pid)
-	var meal := Stews.food_of_stack(st)   # a stew's own values, else the item's
+	var meal := Salting.meal(st, Stews.food_of_stack(st))   # a stew's own values, else the item's; salted fills more (question 2016)
 	var why := Survival.refuse_eat(v, item, meal)
 	if why == "" and not Stews.in_bowl(st):   # a portion ladled into a bowl is eaten from it
 		why = Bowls.eat_refusal(a, pid, item)
@@ -422,13 +422,16 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	Inventory.remove(a.inventory(pid), addr, 1)
 	Stews.return_bowl(a, pid, addr, st)   # the empty bowl stays in your hand (question 2004)
 	Survival.eat(v, item, worth, meal)
+	var salt_heal := Salting.eat_heal(st) * worth   # salted food heals a little (question 4021)
+	if salt_heal > 0.0:
+		Survival.hurt(v, -salt_heal)
 	var kcal := float(meal["kcal"]) * worth
 	if bad > 0.0:
 		# Partly spoiled and not boiled: it makes you ill (decided by Block),
 		# some hours later (food poisoning, Block, question 2024).
 		FoodPoisoning.start(v, "spoiled", bad, item)
 	a.inventory_changed.emit(pid)
-	var msg := "You eat the %s (%+d kcal)." % [name, roundi(kcal)]
+	var msg := "You eat the %s (%+d kcal%s)." % [name, roundi(kcal), ", salted: more filling and a little healing" if Salting.eat_bonus(st) > 0.0 or salt_heal > 0.0 else ""]
 	if bad > 0.0:
 		msg += "  It tastes off."
 	msg += WildFoods.after_eating(a, pid, v, item)
