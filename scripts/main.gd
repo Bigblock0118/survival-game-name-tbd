@@ -778,10 +778,11 @@ func _debug_action(what: String) -> void:
 			if shore.x == INF:
 				hud.message("No island within reach of here." if isle else "No sea within reach of here.")
 			else:
-				var at := Vector3(shore.x, 0.0, shore.y)
-				world.ensure_regions_near([at], 96.0)
-				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
-				_jump_far(at, "Crossing to the island" if isle else "Crossing to the sea")
+				# The land there is made inside _jump_far, behind its loading
+				# screen: made here first, the window stood still with nothing
+				# on it for as long as that took (Kyle, 2026-12-24: "my game is
+				# frozen again when i tp to the beach"; 25 s here, 77 s on his PC).
+				_jump_far(Vector3(shore.x, 0.0, shore.y), "Crossing to the island" if isle else "Crossing to the sea", true)
 				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
 		"coop":
 			_open_coop()
@@ -792,13 +793,17 @@ func _debug_action(what: String) -> void:
 ## Without that the first frames after the jump made it all at once (Kyle,
 ## 2026-12-23: the game froze on the jump to the moor; 8 s in the chunk
 ## meshes and 42 s in the region check here).
-func _jump_far(at: Vector3, title: String) -> void:
+## `on_ground`: stand on the ground at `at`, read once its land is made,
+## whatever height was passed in.
+func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 	if is_instance_valid(loading):
 		loading.drop()   # still fading out from the last load
 	loading = LoadingScreen.open(self, title)
 	loading.follow(["around", "ground", "views"])
 	LoadProgress.stage("around")
 	_ready_regions(at)
+	if on_ground:
+		at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
 	player.position = at
 	player.velocity = Vector3.ZERO
 	authority.update_player_position(local_pid, at)
