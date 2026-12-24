@@ -30,6 +30,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
+- 2026-12-24 · remaining reviews from PR 685 · PRs 667, 672, 674, 677, 681 · Owner: Block · blocked: still drafts
+- 2026-12-24 · ripple preview only, no game texture edits · PR 690 · Owner: Block · blocked: waiting for Block's look
 - 2026-12-24 · build Block's answer 2523 (b): a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first; claim a new block of question numbers for the choices it raises · `docs/questions/q2520-cave-camps.md`, `docs/design/paint.md`, `docs/design/cave-camps.md` · Owner: Block · open
 - 2026-12-24 · check Block's answer 452 (tints drawn on worn clothing, held tools and hides on the player model, not only in the name) against `main` and build what is missing, or mark it built · `docs/questions/q450-building-block-2026-12-18-liquids.md` · Owner: Block · open
 - 2026-12-24 · Block's answer 1940 (c): ripple rings on the broken face of every conchoidal knapping stone (chert, flint, obsidian, quartzite); draw previews first and wait for Block's look before they go in · `docs/questions/q1940-flint-look.md` · Owner: Block · open
@@ -45,10 +47,23 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-24 · review PR 698, rotation of autosaves left as backups after PR 676 · [PR 698](https://github.com/Bigblock0118/survival-game-name-tbd/pull/698) · Owner: Block · open
+- 2026-12-24 · review PR 697, finished bronze axe at a crucible (fell through to copper annealing) · [PR 697](https://github.com/Bigblock0118/survival-game-name-tbd/pull/697) · Owner: Block · open
+- 2026-12-24 · review PR 696, boiling volumes and three text guide pages · [PR 696](https://github.com/Bigblock0118/survival-game-name-tbd/pull/696) · Owner: Block · open
+- 2026-12-24 · review PR 695, ground fat cooling, seal and fractional remainder after PR 670 · [PR 695](https://github.com/Bigblock0118/survival-game-name-tbd/pull/695) · Owner: Block · open
+- 2026-12-24 · review PR 694, worn and held tints (Q452) · [PR 694](https://github.com/Bigblock0118/survival-game-name-tbd/pull/694) · Owner: Block · open
+- 2026-12-24 · review PR 693, painting a copied cave scene (Q2523, questions 4000 to 4002 open) · [PR 693](https://github.com/Bigblock0118/survival-game-name-tbd/pull/693) · Owner: Block · open
+- 2026-12-24 · review PR 692, local player id in panels · [PR 692](https://github.com/Bigblock0118/survival-game-name-tbd/pull/692) · Owner: Block · open
+- 2026-12-24 · review PR 691, land building behind the creator (Q3451) · [PR 691](https://github.com/Bigblock0118/survival-game-name-tbd/pull/691) · Owner: Block · open
+- 2026-12-24 · review PR 690, knapped face previews only (Q1940, waiting for Block) · [PR 690](https://github.com/Bigblock0118/survival-game-name-tbd/pull/690) · Owner: Block · open
+- 2026-12-24 · check the woodpile rounding difference on Windows at 93143d86 (six pieces at 0.375 kg display as 2.3 kg, all 44 hashes match 2.2 kg) · `tests/smoke_target_hints.gd` · Owner: Block · open
 - 2026-12-24 · clear the canoe rider when a player disconnects so the empty boat no longer shows an occupied hint. Check that a second player can board · [PR 658 review](https://github.com/Bigblock0118/survival-game-name-tbd/pull/658#issuecomment-8015063851) · Owner: Block · taken (PR 681)
 
 ## Done
 
+- 2026-12-24 · review backup recovery, trade, material labels and falls · [PR 676](https://github.com/Bigblock0118/survival-game-name-tbd/pull/676#issuecomment-8016684969) · Owner: Block · done (PR 676 review posted)
+- 2026-12-24 · review night 3 hints and journal progress · [PR 673](https://github.com/Bigblock0118/survival-game-name-tbd/pull/673#issuecomment-8016684281) · Owner: Block · done (PR 673 review posted)
+- 2026-12-24 · review summer heat and cause of death · [PR 652](https://github.com/Bigblock0118/survival-game-name-tbd/pull/652#issuecomment-8016683634) · Owner: Block · done (PR 652 review posted)
 - 2026-12-24 · reviewed PRs 655, 646, 639 and 635 (findings in each pull request) and merged them in one Claude Code branch on Block's word · PRs 655, 646, 639, 635 · Owner: Block · done
 - 2026-12-24 · audit stale status lines in questions and roadmaps · PR 669 · Owner: Block · done (PR 669)
 - 2026-12-24 · review the six merged changes · [647](https://github.com/Bigblock0118/survival-game-name-tbd/pull/647#issuecomment-8015057778), [648](https://github.com/Bigblock0118/survival-game-name-tbd/pull/648#issuecomment-8015058740), [649](https://github.com/Bigblock0118/survival-game-name-tbd/pull/649#issuecomment-8015059727), [653](https://github.com/Bigblock0118/survival-game-name-tbd/pull/653#issuecomment-8015060590), [654](https://github.com/Bigblock0118/survival-game-name-tbd/pull/654#issuecomment-8015061752), [656](https://github.com/Bigblock0118/survival-game-name-tbd/pull/656#issuecomment-8015062683) · Owner: Block · done (review comments posted)
