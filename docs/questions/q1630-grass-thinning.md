@@ -28,4 +28,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Open.
 
 
-**Answered by Block (2026-12-24, on a card): (a), keep 128 m as it is.** The F10 run on Kyle's card is still owed and stays recorded here; the grass costs the main thread little so far (0.8 to 0.9 ms a frame).
+**Answered by Block (2026-12-24, on a card): (b), keep 128 m as it is.** The F10 run on Kyle's card is still owed and stays recorded here; the grass costs the main thread little so far (0.8 to 0.9 ms a frame).
