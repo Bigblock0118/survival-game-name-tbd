@@ -17,9 +17,6 @@ extends RefCounted
 ##   before this and then disagreed about what things are. A different
 ##   fingerprint is refused.
 ## Only the data must match, the commit is shown (Block, question 3480).
-## The mods loaded count in the data (`Mods.fingerprint`; Block, 2026-12-24),
-## so both players need the same mods; their names go along too, for the
-## refusal to name them.
 
 const DATA_DIR := "res://data"
 const META := "coop_build_data_print"
@@ -43,7 +40,8 @@ static func label(b: Dictionary = {}) -> String:
 ## The fingerprint of this copy's game data, worked out once a run (about
 ## 1.5 MB of text, a few milliseconds). Line ends are dropped before hashing,
 ## so a Windows checkout made with CRLF gives the same answer. With mods
-## loaded, their fingerprint is joined in; with none it is the game's alone.
+## loaded (`Mods.fingerprint`; Block, 2026-12-24), theirs is joined in, so
+## both players need the same mods; with none it is the game's alone.
 static func data_print() -> String:
 	if Engine.has_meta(META):
 		return str(Engine.get_meta(META))
@@ -53,12 +51,6 @@ static func data_print() -> String:
 		p = (p + ":" + mp).md5_text().left(8)
 	Engine.set_meta(META, p)
 	return p
-
-
-## Work the fingerprint out again next time (after the mods change).
-static func forget() -> void:
-	if Engine.has_meta(META):
-		Engine.remove_meta(META)
 
 
 ## The fingerprint of the `.json` files in `dir`, in name order.
@@ -113,3 +105,9 @@ static func _mods_of(b: Dictionary) -> PackedStringArray:
 
 static func _mods_text(mods: PackedStringArray) -> String:
 	return "none" if mods.is_empty() else ", ".join(mods)
+
+
+## Work the fingerprint out again next time (after the mods change).
+static func forget() -> void:
+	if Engine.has_meta(META):
+		Engine.remove_meta(META)
