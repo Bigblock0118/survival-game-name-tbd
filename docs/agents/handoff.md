@@ -27,6 +27,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - The reviewer never pushes to the author's branch: the author fixes, or answers why not.
 - A review approves nothing: Block or Kyle still decide when a pull request merges.
 - A Codex pull request waits for its Claude Code review before it merges; a Claude Code pull request asks Codex for one but can merge without it when Block or Kyle say so, and Codex reviews it after (Block, question 3520, 2026-12-23), since Codex runs only when Block starts it.
+- A GitHub Copilot pull request (branch `copilot/`, `Agent: Copilot`) also waits for its Claude Code review before it merges (Block, 2026-12-24).
 
 ## Claude to Codex
 
