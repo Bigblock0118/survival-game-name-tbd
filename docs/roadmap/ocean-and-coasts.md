@@ -53,7 +53,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Whales wash up most often after a storm (asked for by Kyle, 2026-12-24, through the harpoons thread).
    1. Out at sea: harbour porpoises and white-beaked dolphins that rise to breathe, the basking shark in summer, whales seen far out and washed up dead on beaches, blubber and shark liver: first draft on branch `claude/project-thread-jtqc0p` (pull request 776); next: Kyle looks at the pictures and tries it on his graphics card.
    2. Seals (grey and harbour) hauled out on rocks and beaches, the walrus in the far north, the Eurasian otter: not started.
-   3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): first draft on branch `claude/sea-dangers-1798111491` (pull request DANGERPR), built on pull request 776 for the orca's surfacing; next: Kyle looks at the pictures and tries it on his graphics card.
+   3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): first draft on branch `claude/sea-dangers-1798111491` (pull request 807), built on pull request 776 for the orca's surfacing; next: Kyle looks at the pictures and tries it on his graphics card.
       How it works is in `docs/design/sea-dangers.md`; open questions 5110 to 5114 in `docs/questions/q5110-sea-dangers.md`.
    4. Squid, octopus and the eels' runs between the rivers and the sea: not started.
    5. Sea food that poisons you (shellfish in a bloom, seal liver, raw shark meat, acid weed): not started.
