@@ -433,7 +433,19 @@
 						"[b]2a. Rawhide.[/b] Hang the scraped pelt on a {item:drying_rack}: it dries hard into rawhide, cut into strips or made into a {recipe:rawhide_bag|boiling bag} and pit liners.",
 						"[b]2b. Fur.[/b] Work {item:brains} from the same kind of animal into the scraped pelt (brain-tanning), then hang it on a rack right beside a fire to smoke: it becomes soft tanned fur. [b]Leather[/b]: dehair a deer, boar or wolf hide first, then brain-tan and smoke it.",
 						"Green grass on a burning fire makes a {entry:smoking|smudge} that smokes hides faster.",
+						"[b]2c. Oak bark.[/b] With no brains to hand, tan a dehaired hide or a scraped pelt in oak-bark tan liquor in a lidded {item:soaking_jar}: slower, but it needs no smoking and comes out a little better (see {entry:soaking_jars|soaking jars}).",
 						"Fur and leather become {entry:clothing|clothing}, pouches and belts."
+					]
+				},
+				{
+					"id": "soaking_jars",
+					"title": "Soaking jars and oak-bark tanning",
+					"text": [
+						"A {item:soaking_jar} is a big wide-mouthed clay jar for soaking hides. Coil it from clay like a storage jar but larger ({recipe:unfired_soaking_jar|coiled soaking jar}), let it dry and fire it. Set it down on flat ground and fill it with water from a container. It holds far more than a tub, and full it is too heavy to lift: draw the water out first.",
+						"[b]Tan liquor.[/b] Peel {item:oak_bark} from an oak tree or a felled oak log with a sharp flake or knife, the way you peel birch bark. It comes away easily in spring and early summer, while the sap rises; the rest of the year it takes twice the work. Right-click the bark onto the jar of water: a full jar takes ten pieces. The bark steeps for about two days and the water turns brown and bitter.",
+						"[b]Tanning.[/b] Right-click a dehaired hide or a scraped pelt into the tan liquor, then put a clay {item:pot_lid} on the jar. Under the lid the hide tans in about four days: lift the lid (E), then press E again to take the hide out as leather or tanned fur. It needs no brains and no smoking, and the grain comes out a little better than brain-tanning. Taken out early, a hide keeps the time it has soaked and can go back in.",
+						"Each hide takes some of the liquor with it, and a full jar holds eight hides at once. While the lid is on, nothing goes in or out.",
+						"[b]Lime.[/b] The jar also takes lime putty stirred into its water, for {entry:kiln|limewater} that loosens a hide's hair, as a tub does. Brine for salting meat goes in a {item:storage_jar} instead (see {entry:salt|salting})."
 					]
 				},
 				{
@@ -559,6 +571,7 @@
 					"text": [
 						"A {item:dugout_canoe} is a whole log hollowed out, for crossing deep water and reaching fish out from the bank. Fell a straight tree and cut a section longer than {m:3} and no longer than {m:5}, at least {cm:50} across. Right-click it where it lies with an adze, stroke by stroke, or lay a smouldering ember or a lit torch on it to char the wood and scrape the charred layer out with a scraper, flake or knife, charring it again as you go. A shorter section makes a {item:dugout_trough} instead.",
 						"A canoe is far too heavy to pick up. Open it with E and press \"Hitch up\" to drag it like a sledge down to the water; it floats once the water under it is about {cm:30} deep, and the traces drop when you wade in deep.",
+						"[b]At sea.[/b] Out on deep sea water a canoe rises and falls with the waves. Keep its bow or stern into them when the wind gets up: a big wave taken from the side rolls it and throws you out into the sea. The canoe stays afloat, so swim back and get in.",
 						"Open it on the water and press \"Get in\". Sitting in it, W paddles forward, S back, A and D turn it, and you look round freely; Space gets you out onto the nearest bank, or over the side into the water if there is none. Hold a {recipe:paddle|paddle}, carved from raw timber, for full speed: with bare hands it is slow going. A current carries you along, and the bow stops where the water gets too shallow or meets a bank.",
 						"It carries one person and a small load that grows with the log: a {m:3} canoe has six slots, a {m:5} one ten and takes half as much weight again. Hold E on it to get in without opening it. Load it on the bank before you get in. You stay dry in it."
 					]
@@ -604,7 +617,7 @@
 					"title": "Trails",
 					"text": [
 						"Walking wears the ground. Each time you or an animal steps onto another block of soil, that column wears a little; wear fades again over game time.",
-						"The stages come quickly at first, then each takes far more walking: [b]trodden[/b] (the grass is pressed flat and the tall grass doesn't grow back), [b]bare[/b] (the grass is worn off to dusty trail earth, with tracks in it) and [b]packed[/b] (pale, hard packed earth that's slower to dig and grows nothing). A path's edge frays into the grass beside it, across half-block steps too, and on a path the tracks and blades lie along the way it runs.",
+						"The stages come quickly at first, then each takes far more walking: [b]trodden[/b] (the grass is pressed flat and the tall grass doesn't grow back), [b]bare[/b] (the grass, or the wildwood's leaf litter, is worn off to dusty trail earth, with tracks in it) and [b]packed[/b] (pale, hard packed earth that's slower to dig and grows nothing). A path's edge frays into the grass beside it, across half-block steps too, and on a path the tracks and blades lie along the way it runs.",
 						"{img:trail_stages}",
 						"Trails are quicker to walk than open ground, and tall grass slows you. The world starts with game trails between water and cover, which animals keep to: follow one to find game, or set a snare on it.",
 						"Sand takes tracks (reading them: {entry:hunting|hunting}), clay packs hard, and walkers trample plant patches. The better {entry:maps|maps} draw the trails you've worn."
@@ -627,7 +640,7 @@
 					"text": [
 						"Far to the south, about {m:1300} past where you start, the birch and oak woods give way to an older, darker forest of [b]beech[/b] and [b]linden[/b]. The change comes over a few dozen paces, with the odd oak still among them. Pines and spruces keep to the hills, elms to the water.",
 						"[b]Beeches[/b] are tall, with a smooth grey trunk bare of branches well above your head. They turn copper late in autumn and hold their leaves longer than any other tree. [b]Lindens[/b] fork low, with shoots round the foot; they turn yellow early and are the first to stand bare.",
-						"[b]The floor[/b] is bare earth under a thin layer of fallen leaves, not grass: little grows in the shade of the closed crowns, and you can see a long way between the trunks. Dug, it comes up as loose dirt.",
+						"[b]The floor[/b] is bare earth under a thin layer of fallen leaves, not grass: little grows in the shade of the closed crowns, and you can see a long way between the trunks. Dug, it comes up as loose dirt. Walking wears it into trails like grass, and in autumn the falling leaves cover bare ground under the beeches and lindens again: grass doesn't creep in under them.",
 						"[b]Beech nuts[/b] lie under the beeches: press E to gather {item:beech_nuts}. They are good raw and keep for months.",
 						"[b]Linden inner bark[/b] makes the best cord of any bark. Peel a linden with a sharp flake for {item:linden_bast}, as you would an elm (see {entry:cordage|cordage}).",
 						"[b]Other trees[/b] stand among them. [b]Ash[/b] is tall with a high, open crown, and the first to drop its leaves; its wood is tough and springy. [b]Maple[/b] is a broad round tree that turns orange. [b]Hornbeam[/b] is a smaller tree in the others' shade, with a grey fluted trunk: the hardest wood there is, and the hottest fire.",
@@ -652,9 +665,9 @@
 					"id": "mountains",
 					"title": "Mountains",
 					"text": [
-						"Here and there the land rises into a range of mountains, its highest tops about {m:200} up, where the hills reach their highest. Rivers, streams and ponds keep to broad valleys between them, so following water downhill always leads you out.",
-						"[b]Climbing.[/b] Most mountain slopes go up in half-metre steps you can walk, a little steeper toward the tops. Some faces are cut into ledges with a cliff of a few metres between them: walk along a ledge to find a way round, or hang a {entry:rope_works|rope ladder} over the edge.",
-						"[b]The tree line.[/b] Pine and spruce climb the lower slopes, growing fewer and more stunted as you go up, until about {m:60} below the peaks they stop. Above them lies thin alpine meadow, and the highest tops are bare rock.",
+						"Here and there the land rises into a range of mountains, its highest tops about {m:200} up, where the hills reach their highest. A range breaks into ridges and spurs with high valleys between them. Rivers, streams and ponds keep to broad valleys round it, so following water downhill always leads you out.",
+						"[b]Climbing.[/b] Most mountain slopes go up in half-metre steps you can walk, a little steeper toward the tops. Some faces are cut into ledges along tilted beds of rock, with a cliff of a few metres between them and loose scree banked at each cliff's foot: walk along a ledge to find a way round, or hang a {entry:rope_works|rope ladder} over the edge.",
+						"[b]The tree line.[/b] Pine and spruce climb the lower slopes, growing fewer and more stunted as you go up, until about {m:60} below the peaks they stop. Above them thin alpine meadow holds on the gentler ground, the steeper slopes are bare rock with scree round them, and the highest tops are bare rock and scree.",
 						"[b]Cold up high.[/b] The air grows colder the higher you climb, about {dc:12} colder on the highest tops than in the valleys. Rain in the valleys falls as snow up there, and snow lies on the peaks most of the year, long after the lowland has thawed. Take warm clothes for the heights. Food keeps longer up there, ponds freeze sooner and harder, and frost comes earlier for anything planted high.",
 						"[b]Mountain rock.[/b] A mountain is made of the same beds as the land under it, so most of one is limestone with chert, the stone for {entry:knapping_stones|knapping}. Caves may run through it (see {entry:caves|caves})."
 					]
@@ -1253,6 +1266,7 @@
 						"Here and there brine wells up from salt held in the rock below: a small still pool ringed by ground crusted white with salt, easy to spot across open land. Salt springs rise where the rock beds are broken along a fault, over sandstone, shale or limestone, and never in a volcanic field. They are rare: there is none near where you first wake, and finding one can take a long walk, so a spring is a good place to settle near.",
 						"[b]Scraping salt.[/b] Before pottery, hold left mouse on the white crust with a {item:chert_flake} or {item:stone_knife} to scrape a small portion of {item:salt}. Each spring gives one portion before the crust needs a game day to replenish. For more salt, boil brine in a fired clay pot.",
 						"Brine is far too salty to drink. Fill a container at the pool to carry it away.",
+						"[b]Animals at the salt.[/b] Deer, wild goats and wild sheep come from a few hundred paces round to lick the salt crust, most in spring and summer: deer mostly at dusk and by night. A spring is a good place to wait for game, but the crust is open ground with no cover, so come up quietly or wait still in the dark (see {entry:hunting|hunting}).",
 						"[b]Boiling salt.[/b] Pour brine into a fired clay pot and set it on a fire (see {entry:boiling|boiling}). The water steams off and the salt stays behind; keep pouring in more brine as it boils away. Once the last of it is gone, press E on the fire to scrape the {item:salt} out. A full pot gives a few portions; a little brine boiled on its own leaves too thin a film to scrape. A bark pot can't do it: it burns when the brine boils dry.",
 						"[b]Salting.[/b] With salt in hand, right-click at nothing to rub it into the first raw meat, raw fish, young cheese or fresh hide you carry (the off-hand first). A whole stack is salted at once, and a big hide takes several portions. Salted meat and fish keep several times longer, and salted then dried or smoked on a {item:drying_rack} they keep longest of all. Salted meat and fish are also a little more filling to eat and do you a little good, and they stay salted when you dry, smoke, roast or boil them (the item details show how much). Young cheese must be salted before it can harden on a rack. A salted hide won't rot for weeks, so it can wait until you have time to scrape and work it.",
 						"[b]Brine jars.[/b] Right-click brine onto a storage jar to pour it in. Put raw meat or fish in, enough brine to cover it, and the lid on: it keeps far longer while it soaks, and after two days in the brine it is salted, as if rubbed with salt. A jar holds brine or vinegar, not both."
@@ -1267,7 +1281,8 @@
 						"Most seas hold an island or two out in the open water, a few hundred metres from the shore: a beach climbing to a low top. Swimming out to one is a long, cold swim.",
 						"Here and there a sandbank runs out from the beach, a wade deep, to a small sandy islet or two: you can walk out to them without getting more than your legs wet, and at a low spring tide the bank lies bare.",
 						"[b]Salt water.[/b] Sea water is too salty to drink and only makes you thirstier, so carry fresh water to the coast or find a river mouth and walk upstream until it runs fresh. A container filled from the sea holds weak brine. Boiled down in a fired clay pot it leaves {item:salt} like a salt spring's brine does (see {entry:salt|salt springs and salting}), though less of it from each pot, so the coast is a sure place to make salt where no spring is near.",
-						"[b]The shore.[/b] The beach is loose sand, and the sea floor shelves away from wading depth at the edge to well over your head a stone's throw out. The same rules hold as in any deep water: swimming tires you and soaks you, and cold water chills fast."
+						"[b]The shore.[/b] The beach is loose sand, and the sea floor shelves away from wading depth at the edge to well over your head a stone's throw out. The same rules hold as in any deep water: swimming tires you and soaks you, and cold water chills fast.",
+						"[b]Waves.[/b] Out over deep water the sea is never quite still. On a calm day a low swell runs with the wind; as the wind rises the waves grow, and in a storm or a gale they stand higher than a swimmer's head, white at the crests, and go on running for a while after the wind drops. A swimmer is lifted and dropped with them, and a crest breaking over your face is water over your face: you cannot breathe under it. The shallows by the beach stay calm, and lakes and rivers have no such waves. Watch the sky before you swim far out."
 					]
 				},
 				{
@@ -1366,7 +1381,7 @@
 						"[b]Sneaking.[/b] Hold Ctrl to creep: you move at a third of a walk with your head low, and animals take you for nearly still. Others see you crouch.",
 						"[b]Footsteps.[/b] You hear your own steps, and other players' near you: they sound like the ground, soft on grass and leaf litter, dull on dirt, crunching on sand, gravel and snow, knocking on wood, ringing on stone and ice, splashing in water. A sprint is loud, a sneak is quiet, and a hard landing thuds. Turn them down with Effects in Options, Sound.",
 						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, more so while it still bleeds, and leaves drops of blood where it runs: follow them. Animals also tire as they run: keep a herd moving and the slow ones fall behind. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
-						"[b]Tracks.[/b] Animals leave prints in lying snow, in sand, and in mud: bare soil wet from rain or beside water. Look at one and it tells you whose it is, how old it is and which way it was heading. Follow fresh ones and the animal isn't far ahead. Prints fade over the hours, soonest in sand; new snow buries them and a thaw melts them. You leave footprints too, bare or in the outline of your shoes.",
+						"[b]Tracks.[/b] Animals leave prints in lying snow, in sand, and in mud: bare soil wet from rain or beside water. Look at one and it tells you whose it is, how old it is and which way it was heading. Follow fresh ones and the animal isn't far ahead. Prints fade over the hours, soonest in sand, and heavy rain out in the open washes them away sooner; new snow buries them and a thaw melts them. You leave footprints too, bare or in the outline of your shoes.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
 						"[b]Driving a herd over an edge.[/b] Deer, goats, sheep and other animals that run together can be driven over a cliff, as people did long before metal. Get them running in panic, keep close behind them, and come at them so the drop lies straight ahead: a herd running flat out doesn't see the edge in time, and once the first go over the rest follow. A drop of about {m:13} or more kills them where they land, a lower one only hurts them, and water at the foot breaks their fall. Drive fences along the way keep them from turning aside. A lone animal turns from a cliff, and leaps down only a low bank.",
 						"{img:blood_trail}"
@@ -1652,6 +1667,7 @@
 	],
 	"sources": {
 		"mud_brick": "Leave a {item:wet_mud_brick} out in the open to dry: see {entry:walls|walls and doors}.",
+		"oak_bark": "Peeled from an oak tree or a felled oak log with a sharp flake or knife: see {entry:soaking_jars|soaking jars}.",
 		"salt": "Scraped in small amounts from a salt spring’s crust with a flake or knife, or boiled down from brine in a fired clay pot on a fire: see {entry:salt|salt springs and salting}.",
 		"cast_axe_head": "Poured into a {item:axe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_chisel": "Poured into a {item:chisel_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
@@ -1682,6 +1698,7 @@
 		"bone_meal": "Crush a {item:bone} on a {item:crushing_stone} with a maul or hammerstone. Right-click it onto a tilled plot: it feeds the soil slowly for a long time, mostly root strength, for wild leek.",
 		"shell_grit": "Crush a {item:mussel_shell} on a {item:crushing_stone}: one shell gives two. Kneaded into clay as filler, like a whole shell.",
 		"clay_bowl": "Pit-fire an {item:unfired_bowl}: see {entry:pottery|pottery}.",
+		"soaking_jar": "Pit-fire or kiln-fire an {item:unfired_soaking_jar}: see {entry:soaking_jars|soaking jars}.",
 		"storage_jar": "Pit-fire an {item:unfired_jar}: see {entry:pottery|pottery}.",
 		"clay_lamp": "Pit-fire an {item:unfired_lamp}: see {entry:pottery|pottery}.",
 		"clay_tube_hive": "Pit-fire an {item:unfired_tube_hive}: see {entry:pottery|pottery}.",

@@ -733,7 +733,7 @@ func link_report(peer: int) -> String:
 
 ## {"mode": "host"|"join"|"", "address", "port", "name"}. The Co-op menu sets
 ## it and restarts the scene to join; command line: `-- --host` or
-## `-- --join=192.168.1.20 --name=Kyle [--port=7777]`.
+## `-- --join=203.0.113.5 --name=Kyle [--port=7777]`.
 static func launch() -> Dictionary:
 	if Engine.has_meta("net_launch"):
 		return Engine.get_meta("net_launch")

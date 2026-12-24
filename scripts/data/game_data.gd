@@ -69,8 +69,10 @@ static func reload_data() -> bool:
 	var errors: Array[String] = []
 	var m := _read(MATERIALS_PATH, errors)
 	var it := _read(ITEMS_PATH, errors)
+	DataParts.merge_items(it, errors)   # data/items/*.json (Block, 2026-12-24)
 	var rc := _read(RECIPES_PATH, errors)
 	var gd := _read(GUIDE_PATH, errors)
+	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
@@ -755,6 +757,13 @@ static func _validate_plant_spread(db: Dictionary, errors: Array[String]) -> voi
 	for k in ["check_hours", "near_player_m", "max_new_stands", "creep_per_day", "sod_root_hours"]:
 		if float(sp.get(k, -1.0)) <= 0.0:
 			errors.append("plants.json spread: %s must be above 0" % k)
+	var lit: Dictionary = sp.get("litter", {})
+	if not lit.is_empty():
+		if float(lit.get("radius_m", -1.0)) <= 0.0 or float(lit.get("radius_m", 0.0)) > EntityManager.BUCKET or float(lit.get("per_day", -1.0)) < 0.0:
+			errors.append("plants.json spread.litter: needs radius_m in (0, %s] and per_day >= 0" % EntityManager.BUCKET)
+		for se in lit.get("seasons", []):
+			if not ((db["climate"].get("calendar", {}) as Dictionary).get("seasons", []) as Array).has(se):
+				errors.append("plants.json spread.litter: unknown season '%s'" % se)
 	var tr: Dictionary = db["plants"].get("trails", {})
 	for k in ["max_wear", "fade_per_day"]:
 		if float(tr.get(k, -1.0)) <= 0.0:
@@ -1078,6 +1087,16 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	var an: Dictionary = db["animals"]
 	var items: Dictionary = db["items"]
 	var carc: Dictionary = an.get("carcass", {})
+	var sl: Dictionary = an.get("salt_licks", {})
+	for sp in sl.get("species", {}):
+		var ld: Dictionary = sl["species"][sp]
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json salt_licks: unknown species '%s'" % sp)
+		for k in ["draw_m", "stay_h"]:
+			if float(ld.get(k, 0.0)) <= 0.0:
+				errors.append("animals.json salt_licks %s: '%s' must be above 0" % [sp, k])
+		if float(ld.get("per_day", -1.0)) < 0.0:
+			errors.append("animals.json salt_licks %s: 'per_day' must be 0 or more" % sp)
 	for sp in an.get("species", {}):
 		var d: Dictionary = an["species"][sp]
 		var w := "animals.json %s" % sp
@@ -2067,6 +2086,7 @@ const CLIMATE_KEYS := {
 	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous", "evergreen", "spring"],
 	"summer_heat": ["sun_winter_c", "sun_summer_c", "dry_from_c", "dry_per_c", "dry_max_add"],
 	"tides": ["spring_range_m", "neap_range_m"],
+	"waves": ["calm_m", "storm_m", "curve", "build_h", "spread", "lengths_m", "deep_from_m", "deep_full_m", "caps_from_m", "caps_full_m"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
