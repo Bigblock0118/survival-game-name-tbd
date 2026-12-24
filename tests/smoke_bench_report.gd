@@ -73,6 +73,19 @@ static func run(t) -> void:
 	_write(dir + "/.git/packed-refs", "# pack-refs with: peeled\nfedcba9876543210fedcba9876543210fedcba98 refs/heads/main\n")
 	t.check(BuildInfo._ref_sha(BuildInfo._git_dir(abs), "refs/heads/main").begins_with("fedcba9876"), "or from packed-refs once git has packed it")
 	t.check(BuildInfo._git_dir(abs + "/nothing_here") == "", "no clone, no commit")
+	# Exported builds stamp their commit into scripts/update/build_commit.txt (question 2092).
+	_write(dir + "/build_commit_valid.txt", "0123456789abcdef0123456789abcdef01234567\n")
+	_write(dir + "/build_commit_raw.txt", "$Format:%H$\n")
+	t.check(BuildInfo.stamped_commit(dir + "/build_commit_valid.txt") == "0123456789",
+		"exported build commit is read from build_commit.txt")
+	t.check(BuildInfo.stamped_commit(dir + "/build_commit_raw.txt") == "",
+		"unexpanded $Format:%H$ placeholder is ignored")
+	t.check(BuildInfo.stamped_commit(dir + "/missing_commit.txt") == "",
+		"missing build_commit.txt gives empty commit")
+	t.check(BuildInfo.line_for("", "0123456789") == "Build: commit 0123456789 (exported)",
+		"F10 build line uses stamped commit when not in a git clone")
+	t.check(BuildInfo.line_for("", "").contains("no commit is known"),
+		"F10 build line still notes when neither clone nor stamped commit exists")
 	print("build line here: ", BuildInfo.line())
 	t.check(BuildInfo.line().begins_with("Build: "), "F10 always prints a build line")
 

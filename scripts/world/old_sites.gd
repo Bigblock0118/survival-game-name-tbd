@@ -402,7 +402,9 @@ static func _at(gen: WorldGenerator, p: Vector3) -> Vector3:
 # --- the journal ---------------------------------------------------------------
 
 ## Called from Journal.step: walking up to an old work site notes it (once per
-## kind) and says what was done there.
+## kind) and says what was done there, and every map you carry that covers it
+## marks it (Block, question 3401: one sign per site, on each map once, so a
+## map carried there later marks it then).
 static func step(a: GameAuthority, pid: int) -> void:
 	var pos: Vector3 = a.players[pid]["pos"]
 	var near := float(cfg().get("find_m", 7.0))
@@ -413,6 +415,21 @@ static func step(a: GameAuthority, pid: int) -> void:
 		var kind := str(s["kind"])
 		if Journal.note(a, pid, "old_site:" + kind):
 			a.feedback.emit(pid, str(kind_cfg(kind).get("found", "")))
+		var name := map_name(kind)
+		var marked := Maps.mark_place(a, pid, site_key(s), g, str(cfg().get("map_sign", "old_site")), name)
+		if not marked.is_empty():
+			a.feedback.emit(pid, str(cfg().get("map_marked", "You mark the %s on your %s.")) % [name.to_lower(), " and ".join(marked)])
+
+
+## The name an old work site's sign carries on a map ("Old charcoal mound").
+static func map_name(kind: String) -> String:
+	return str(kind_cfg(kind).get("map_name", kind.capitalize()))
+
+
+## A site's own key on maps: where it stands, so the same site is one sign.
+static func site_key(s: Dictionary) -> String:
+	var g: Vector3 = s["pos"]
+	return "old_site:%d,%d" % [floori(g.x), floori(g.z)]
 
 
 ## The journal line for an old work site's key ("old_site:KIND"), with a link
