@@ -22,5 +22,5 @@ Raised by the Vintage Story and TerraFirmaCraft comparison (2026-12-18):
 421. **Catching grown goats and sheep:** answered by Block (2026-12-18): **(a), grown ones can be driven** with drive fences into a pit or a hurdle pen and kept, besides catching kids and lambs.
      Built (first draft, branch `claude/project-thread-d7t0ds`): see [herding](../design/herding.md); follow-up questions 1320 to 1324.
 422. **Compost in winter:** answered by Block (2026-12-18): **(c), the bigger the heap, the less the cold slows it** (a big heap stays warm inside).
-     Built now: every heap rots at a third of the pace below 5 °C; the size rule is not built yet (needs code).
-423. **Rich pen ground:** answered by Block (2026-12-18): **(c), it stays until tilled, and grass on it grows back faster.** Built now: dung stays until tilled; the faster grass regrowth is not built yet (needs code).
+     First draft on branch `codex/heap-pen-grass` (pull request 820), awaiting review and merge. Below 5 °C a fuller bin retains more heat.
+423. **Rich pen ground:** answered by Block (2026-12-18): **(c), it stays until tilled, and grass on it grows back faster.** First draft on branch `codex/heap-pen-grass` (pull request 820), awaiting review and merge. Grass spreads faster while dung remains until tilling.

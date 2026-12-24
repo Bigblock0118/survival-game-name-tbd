@@ -9,6 +9,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Each crop feeds mostly on one (`feeds` in its crop: grain and nettles nitrogen, flax and dandelions potassium, ramps phosphorus): a crop's fertility is `main_share` (0.7) of that nutrient plus the rest from the mean of the other two, plus fertilizer.
   A harvest takes the crop's `draw` from its own nutrient and `draw` x `minor_draw` (0.25) from each other one (`SoilNutrients.on_harvest`); a legume's `fixes` gives a nutrient back (none yet: peas when they come).
   Every nutrient creeps back toward `base`, halving the gap every `recover_half_h` (20 game days) while the plot lies fallow and at `crop_recover` (a quarter) of that pace under a crop, worked out on read from `nut_h` (`level`) and written down when the pace changes (`settle`: sowing, harvest, a crop lost to frost).
+  Below 5 °C, Compost.rot_pace scales linearly from 30% to 80% of normal speed as the bin fills, counting finished compost until removed (`cold_mult` and `full_cold_mult` in `data/soil.json`, Block 422).
   Fertilizers feed the three in their own `mix` (wood ash mostly potassium, manure mostly nitrogen, bone meal phosphorus, compost some of each), each capped at `fert_max`, fading together.
   The plot reading names the three, the nutrient the crop feeds on and, when it is low, the fertilizer that helps it most.
   A plot record from before the split (one `nut`, one `fert` number) reads as that value on all three, so old saves keep their plots (no save version bump).

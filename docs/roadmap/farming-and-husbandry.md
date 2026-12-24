@@ -54,6 +54,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   - **Harvest:** E on a ripe crop takes the whole stand: its yield scales 0.5x to 1.5x by how well it grew, with seed back for nettles and dandelions.
     A crop dies if its plot is dug away, and trampling restarts it.
   - **Compost and manure, first draft, on main (PR 184) (Block's answers to questions 128 and 138, 2026-12-18):** a **compost bin** (4 stakes, 10 withies; `Compost`, entity type `compost`, numbers in `data/soil.json` "compost") set on the ground takes green waste (cut grass, leaf litter, nettle tops, rotten food, hide scraps, manure, wood ash), up to 48 units; each load rots over 12 game days (a third of the pace below 5 °C) and every 4 units become one **compost**, dug out with E.
+    **Winter heaps and pen grass (Block, 422 and 423).** First draft on branch `codex/heap-pen-grass` (pull request 820), awaiting review and merge. Larger heaps rot faster in the cold and grass spreads faster on dunged ground.
     **Manure** drops from kept animals in their pen, and the grass or dirt under a kept animal gains dung (per-block data `dung`, up to 0.4) that goes into the plot's nutrients when tilled, so a moved pen leaves rich ground.
     Fertilizers can now each fade at their own pace (`data/soil.json` "fertilizers": a number, or `add` and `half_h`): wood ash adds 0.15 fading by half in 20 game days, manure 0.25 in 50, compost 0.2 in 40; a plot keeps the mix (`fert_half`).
     Still not built: rain watering plots.
