@@ -237,7 +237,7 @@ Systems, one file each:
 - [Early building materials](docs/design/early-building.md): boughs and brush walls (`Boughs`), pole uprights, tamping (`Tamping`), dry stone (`DryStone`), daub and packed log wall seams (`WallFinishes`), cob, gravel paths, whole wall blocks (log, wattle-and-daub, mud brick) and sun-dried mud bricks.
 - [F10 benchmark report](docs/design/benchmark.md): what F10 measures, waiting for loading, the build's commit, game hour and sun, the shadow pass's cost, the animals line in parts, the five slowest frames, co-op's line and parts (`Benchmark`, `FrameTimes`, `BuildInfo`, `CoopBench`).
 - [Falls and sprains](docs/design/falls.md): harm by fall height, load and water, sprained ankles that limp you longer the higher the fall, landings reported to the authority (`FallDamage`, `request_land`), animals falling by the same table and herds driven over an edge (`AnimalFalls`).
-- [Farming](docs/design/farming.md): tilling, plots, three soil nutrients and crop rotation (`SoilNutrients`), weeds (`Weeds`), sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
+- [Farming](docs/design/farming.md): tilling, plots, three soil nutrients shown as leaf, root and ash strength and crop rotation (`SoilNutrients`), weeds and the weeds item, fallow plots weeding over and going back to grass after a season untended (`Weeds`), sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`), a fire's heat shown as flame colour, shimmer and degrees in the target box (`FireHeat`).
 - [Floodplains along big rivers](docs/design/floodplain.md): flat valley floors of deep silt beside basin rivers, oxbow ponds, alder carr and meadowsweet, none in the first map (`WorldGenerator.FLOOD_W`, `on_floodplain`).
 - [Footprints and animal tracks](docs/design/footprints.md): prints of players and land animals in snow, mud and sand, how they fade, reading them with the crosshair (`Footprints`, `FootprintViews`).
@@ -267,6 +267,7 @@ Systems, one file each:
 - [Options and ambient sound](docs/design/options-and-sound.md): options menu, settings file, sound buses, ambience, cave sounds, animal sounds, background music.
 - [Pigments and painting](docs/design/paint.md): charcoal and ochre paint, painted marks, water paint, tint, scraping.
 - [Planks, stakes, pen hurdles and weirs](docs/design/planks-stakes-weirs.md): planks, wedges and mallet, stakes, pen hurdles, fish weirs and their upkeep.
+- [The beech and linden wildwood](docs/design/wildwood.md): the southern wildwood by latitude (`WorldGenerator.wildwood`), beech and linden trees, the leaf litter forest floor, beech nuts, linden inner bark, its other trees (ash, maple, hornbeam, crab apple, wild cherry; `TreeModels.BROADLEAF`), fallen fruit, the aurochs (a species kept to one `biome`).
 - [Threshing floors and crushing stones](docs/design/pounding.md): beating ears and winnowing grain in the wind on a threshing floor, crushing ore, bones, shells and rubble on the crushing stone (sandstone, granite or basalt, wearing), grinding flour on the saddle quern, the flail, straw uses (`Pounding`, `PoundingVoxels`).
 - [Plant growth, spread and trails](docs/design/plants-and-trails.md): growth stages, spread, grass creeping back, trails, their trodden, trail earth and packed earth looks.
 - [Pottery](docs/design/pottery.md): coiling, temper, burnishing, drying greenware, pit firing, clay pieces.
@@ -288,6 +289,7 @@ Systems, one file each:
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
+- [Summer heat](docs/design/summer-heat.md): body heat running hot in hot weather from sun, clothes and work, cooled by shade and water (`SummerHeat.heat_load_c`, Hot, Overheating, Heatstroke); the sun warming food lying out in it more in summer (`SummerHeat.sun_c`); warm air and sun drying woodpiles, racks, greenware, ovens and wet players faster (`SummerHeat.dry_mult`).
 - [Survival meters](docs/design/survival.md): meters, warmth sources, wetness, death and respawn, one life only worlds (`OneLife`), out players watching and looking round ended worlds (`Spectator`, `OneLifeHud`), energy burn, exhaustion and sleep.
 - [System registry](docs/design/system-registry.md): how a placed system plugs into the shared dispatchers through `Systems` (its `system_hooks()`), every hook, which systems are registered.
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m (up to 256 m as a choice), the grass distance option, its tone, giving way round low plants.
@@ -301,7 +303,7 @@ Systems, one file each:
 - [Walls, doors and openings](docs/design/walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](docs/design/water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](docs/design/water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.
-- [Wild game and fish stocks](docs/design/wild-stocks.md): stocks per 256 m square that kills, catches and live takes thin and that grow back over game weeks, followed by spawning and trap catches, remarked on by I (`WildStocks`).
+- [Wild game and fish stocks](docs/design/wild-stocks.md): stocks per 256 m square that kills, catches and live takes thin and that grow back over game weeks, wolves and bears in one predator stock, followed by spawning and trap catches, remarked on by I (`WildStocks`).
 - [Wild foods and bees](docs/design/wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead, the wild nest and brood comb (`BeeNests`), honey, stings (`Stings`), hive raiders (`HiveRaiders`).
 - [Wind, storms and weather effects](docs/design/wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
 - [World details](docs/design/world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.

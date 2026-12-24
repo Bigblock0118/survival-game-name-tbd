@@ -139,13 +139,16 @@ static func molten(cr: Dictionary) -> bool:
 
 
 ## Whether a right-click of this item on this fire is smelting work.
-static func wants(item_id: String, e: Dictionary) -> bool:
+static func wants(item_id: String, e: Dictionary, st: Dictionary) -> bool:
 	if e.get("type", "") != "fire":
 		return false
 	if is_crucible(item_id) or is_mould(item_id) or is_bellows(item_id):
 		return true
 	if crucible_of(e).is_empty():
 		return false
+	# A finished bronze tool would otherwise fall through to copper annealing.
+	if ToolDefs.is_tool_item(item_id) and remelt_metal(st) != "":
+		return true
 	return (cfg()["charge"] as Dictionary).has(item_id) or tin_of(item_id) > 0.0 or (cfg()["refuse"] as Dictionary).has(item_id)
 
 
@@ -205,6 +208,8 @@ static func add_charge(a: GameAuthority, pid: int, id: int, e: Dictionary, addr:
 	var inv := a.inventory(pid)
 	var st: Dictionary = Inventory.get_slot(inv, addr)
 	var item: String = st["item"]
+	if ToolDefs.is_tool_item(item) and remelt_metal(st) != "":
+		return a._fail(pid, "A finished bronze tool cannot go into the crucible. Use an ingot, bar or sheet.")
 	if tin_of(item) <= 0.0 and (c["refuse"] as Dictionary).has(item):
 		return a._fail(pid, str(c["refuse"][item]))
 	var cr := crucible_of(e)

@@ -12,7 +12,9 @@ extends PanelContainer
 
 var authority: GameAuthority
 var player: Player
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var hovered := ""
 var _slots := {}            # addr -> ItemSlot
 var _back: ItemSlot
@@ -554,7 +556,12 @@ class DropZone extends PanelContainer:
 
 
 func refresh_surroundings() -> void:
-	_surround.text = Surroundings.text(Surroundings.report(authority, pid))
+	var text := Surroundings.text(Surroundings.report(authority, pid))
+	# What each HUD badge means: their tooltips can't be hovered while playing.
+	var acting := HudStatus.explained(HudStatus.of(authority, pid))
+	if acting != "":
+		text += "\n\nActing on you now:\n" + acting
+	_surround.text = text
 
 
 func refresh_goals() -> void:

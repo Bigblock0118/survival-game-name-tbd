@@ -9,7 +9,9 @@ extends PanelContainer
 signal finished
 
 var authority: GameAuthority
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var pile_id := -1
 var _title: Label
 var _rows: VBoxContainer

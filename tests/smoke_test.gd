@@ -422,6 +422,7 @@ func _steps() -> Array:
 		["smoke_wind", func() -> void: load("res://tests/smoke_wind.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_local_weather", func() -> void: load("res://tests/smoke_local_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_winter", func() -> void: load("res://tests/smoke_winter.gd").run(self, _find_flat_site(460, 320))],
+		["smoke_summer_heat", func() -> void: load("res://tests/smoke_summer_heat.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_mountain_snow", func() -> void: load("res://tests/smoke_mountain_snow.gd").run(self)],
 		["smoke_season_look", func() -> void: load("res://tests/smoke_season_look.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
@@ -440,8 +441,10 @@ func _steps() -> Array:
 		["smoke_oven", func() -> void: load("res://tests/smoke_oven.gd").run(self, _find_flat_site(342, 276))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
+		["smoke_wildwood", func() -> void: load("res://tests/smoke_wildwood.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
+		["smoke_weeds_fallow", func() -> void: load("res://tests/smoke_weeds_fallow.gd").run(self, _find_flat_site(520, 430))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_canoes", func() -> void: load("res://tests/smoke_canoes.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
@@ -607,8 +610,12 @@ func _test_generation() -> void:
 			species[e["species"]] = true
 	report["scatter"] = kinds
 	check(int(kinds.get("tree", 0)) > 300, "forest has trees (%d)" % int(kinds.get("tree", 0)))
-	# Alders grow only in the floodplains' carr, none of which is in the first map (smoke_floodplain).
-	check(species.size() == TreeLogic.SPECIES.size() - 1 and not species.has("alder"), "every tree species is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
+	# Beech and linden grow only in the wildwood, south of the first map (smoke_wildwood), alders only in the floodplains' carr (smoke_floodplain).
+	var missing: Array[String] = []
+	for sp in ["pine", "spruce", "yew", "oak", "birch", "elm"]:
+		if not species.has(sp):
+			missing.append(sp)
+	check(missing.is_empty(), "every tree species of the first map is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
 	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
@@ -5687,6 +5694,8 @@ func _test_m4_foraging_plants() -> void:
 		if PlantGrowth.ready(pe, clock.hours):
 			by[pe["species"]] = (by.get(pe["species"], []) as Array) + [pe]
 	for sp in GameData.plants_cfg("species"):
+		if str(GameData.plant(sp)["where"]) in ["under_beech", "under_crab_apple", "under_wild_cherry"]:
+			continue   # beeches grow only in the wildwood, south of the first map (smoke_wildwood counts these)
 		if str(GameData.plant(sp)["where"]) == "floodplain":
 			continue   # the flood meadows lie outside the first map (smoke_floodplain counts these)
 		if str(GameData.plant(sp)["where"]).begins_with("sea_"):

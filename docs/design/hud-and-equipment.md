@@ -5,6 +5,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - HUD (pass asked for by Block, first draft): exact numbers on every meter (Kyle, Q5); meters at their normal stage fade back.
   In a one-life world a small "One life" chip with an ember icon sits beside the clock and its day bar (`OneLifeHud`; Block, question 1392 (b)); while a player who is out watches, the meters and hotbar are hidden and a line at the bottom says whom they watch (see `docs/design/survival.md`).
   Status badges under the meters come from `HudStatus.badges` (losing heat, warmth sources, heavy load, low nutrients).
+  Each chip can be hovered for its tooltip whenever the mouse is free, and the Tab panel spells every badge out under Surroundings ("Acting on you now:", `HudStatus.explained` of `HudStatus.of(authority, pid)`), since the mouse is captured while playing (the night-3 path review, 2026-12-24; question 3882).
   Factors are shown as percentages, not multipliers ("slowed to 85% speed", "Work speed 110% from quality"; `Percent.of`; Block, question 2704, 2026-12-23).
   The meters and status badges are worked out five times a second (`main.HUD_SLOW_S`, 0.2 s), not every frame: their warmth sums and text cost about 2 ms a frame (the stutter pass, asked for by Block, 2026-12-19; question 901 asks whether that beat is right).
   The crosshair, the target lines, the held item and everything else on the HUD still follow every frame, and a direct `main._update_hud()` refreshes all of it.
@@ -55,3 +56,6 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Text size, just below it, scales only the text (`TextSize`, the option `accessibility/text_size`, 75-150%; asked for by Block, 2026-12-19).
   `UiStyle`'s Themes take their default size from `TextSize.theme_size`, and a Control's own size (`add_theme_font_size_override`, also `normal_font_size` and the other RichTextLabel sizes) is kept as its base and shown at base × text size: `TextSize.watch` scales Controls as they enter the tree and `TextSize.apply` rescales every one (3D branches skipped).
   New UI sets its sizes that way and gets text size for free; text drawn with `draw_string` (slot counts and key hints, the emote wheel, map notes, the weave grid) keeps its size so it can't spill out of its fixed box, and follows HUD size only.
+
+Since pull request 694 (Codex, Q452), painted worn items carry a per-slot pigment into the equipment view and co-op model.
+Hand models tint their own materials so a second item using the same mesh keeps its original finish.

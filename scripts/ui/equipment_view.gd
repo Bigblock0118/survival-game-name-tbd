@@ -111,6 +111,7 @@ func refresh(inv: Dictionary, body := "male", totals := "", look: Dictionary = {
 	var worn := Inventory.worn_ids(inv)
 	worn["hangs"] = Belt.hung_ids(inv)
 	worn["mats"] = Clothing.worn_materials(inv)
+	worn["tints"] = PlayerModel.worn_tints(inv)
 	worn["map"] = PlayerModel.hip_map_id(inv)
 	var key := str(worn) + PlayerLook.key(pl)
 	if key == _worn_key:
