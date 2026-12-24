@@ -9,7 +9,7 @@ Branch `claude/project-thread-6ysoab`.
   Only `names` in `data/soil.json` and the text changed; the keys, the data and saves are as they were.
 - **Weeds item (question 2242).** Pulling or hoeing weeds gives the new `weeds` item: 4 for a plot cleared from full, at least one, into the inventory or beside the plot.
   It goes on the compost bin (1 unit) and kept goats and sheep eat it.
-  New voxel icon and ground model drawn by `tools/items/weeds_art.py`; preview `previews/weeds/weeds_icon_v1.png` in the project files, shown to Block.
+  New voxel icon and ground model drawn by `tools/items/weeds_art.py`; preview `previews/weeds/weeds_icon_v1.png` in the project files, approved by Block (2026-12-24).
 - **Fallow plots (question 2245).** An unsown plot weeds over at half a sown plot's pace, worked out on read, so nothing is written each hour.
   A plot nobody tills, sows, harvests, weeds, waters or feeds for a season (28 game days) with no crop standing goes back to grass, through the same pass that lets grass creep back over bare ground; the plot's record goes with it, so tilling it again starts afresh.
   The plot reading warns once a plot has lain untended a third of that time.
