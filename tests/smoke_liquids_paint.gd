@@ -23,6 +23,7 @@ static func run(t, site: Vector3i) -> void:
 
 	_broth(t, a, base)
 	_broth_keeping(t, a, base)
+	_container_scans(t, a, base)
 	_leaking(t)
 	_fat(t, a, base)
 	_sap(t, a, base)
@@ -426,3 +427,45 @@ static func _weirs(t, a: GameAuthority, w: VoxelWorld) -> void:
 	a.settle_all()
 	a.clock.hours = h0
 	t._clear_inv()
+
+
+## Compare the independent systems and the combined curing pass on the same
+## inputs, including timers started this step and contents that turn now.
+static func _container_scans(t, game: GameAuthority, base: Vector3) -> void:
+	var a := GameAuthority.new()
+	a.world = game.world
+	a.clock = game.clock
+	var samples := [Quality.make_stack("stick"), null]
+	for k in ["water", SapTaps.SAP, SapTaps.WINE, BeeNests.COMB_HONEY, FoodLiquids.BROTH, FoodLiquids.FAT]:
+		var st := Quality.make_stack("clay_pot")
+		Liquids.add(st, k, 0.025)
+		st["sealed"] = true
+		samples.append(st)
+	for k in Liquids.defs():
+		if Liquids.defs()[k].has("ferments_into"):
+			samples.append({"item": "clay_pot", "liquid": k, "water_l": 0.25, "sealed": true, "juice_h": a.clock.hours - 500.0})
+			break
+	var results := []
+	for combined in [false, true]:
+		a.entities = EntityManager.new()
+		var box := {"item": "bark_box", "contents": samples.duplicate(true)}
+		var box_id := a.entities.add({"type": "storage", "item": box, "pos": base})
+		var ids := []
+		for st in samples:
+			if st is Dictionary and st.has("water_l"):
+				ids.append(a.entities.add({"type": "vessel", "stack": st.duplicate(true), "pos": base}))
+		if combined:
+			Liquids.step_placed(a, 2.0)
+		else:
+			Souring.step_all(a, 2.0)
+			Dairy.step_all(a, 2.0)
+			SapTaps.ferment_all(a)
+			Juicing.ferment_all(a)
+			BeeNests.drain_all(a)
+		var result := [Storage.contents(a.entities.get_entity(box_id)).duplicate(true)]
+		for id in ids:
+			result.append(a.entities.get_entity(id)["stack"].duplicate(true))
+		results.append(result)
+		a.entities.free()
+	a.free()
+	t.check(results[0] == results[1], "one container pass matches five scans for vessel and storage stacks")
