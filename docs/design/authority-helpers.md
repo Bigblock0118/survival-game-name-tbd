@@ -48,6 +48,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `GroundSpots` (setting things down on the ground: spots, piles)
 - `HandAssembly`
 - `Hands` (the off-hand)
+- `HarpoonLines` (the harpoon on a line: holding, hauling, snapping)
 - `HeatTreating`
 - `HiveRaiders` (badgers and bears raiding hives: hourly rolls, live walk-ins, tipped hives)
 - `Hollowing` (a trough or, from a longer log, a dugout canoe)

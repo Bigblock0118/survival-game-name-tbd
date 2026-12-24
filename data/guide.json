@@ -1356,7 +1356,7 @@
 						"[b]Strike[/b] an animal in reach with a {item:club}, {item:throwing_stick} or {item:wooden_spear} (left click). Anything else you hold, or your bare hands, makes a weaker improvised blow; heavier and sharper things hit harder. Every strike goes where you look: a blow that passes just beside a moving animal still lands (but never beside a kept animal in its pen: aim right at it), and a swing at nothing is still a swing. [b]Throw[/b] a throwing stick or spear at one further off (right click with nothing in reach); it lands where it falls, so go and pick it up.",
 						"[b]Thrust.[/b] A {item:wooden_spear}, {item:stone_tipped_spear}, {item:leister} or {item:harpoon} jabs straight where you look (left click), about {m:1} further than a club reaches, even at nothing in reach. You needn't be dead on: a thrust that passes just beside a running animal still catches it. Ground and rock stop it; grass and water don't, so you can spear a fish below the surface. Thrust at a run (sprinting) and the spear goes in harder, but you need longer to recover before the next blow.",
 						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
-						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines.",
+						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines. A {entry:harpoon_line|harpoon on a line} holds a seal or a big fish you strike until it tires.",
 						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding. Animals go by sight and movement, not scent.",
 						"[b]Sneaking.[/b] Hold Ctrl to creep: you move at a third of a walk with your head low, and animals take you for nearly still. Others see you crouch.",
 						"[b]Footsteps.[/b] You hear your own steps, and other players' near you: they sound like the ground, soft on grass and leaf litter, dull on dirt, crunching on sand, gravel and snow, knocking on wood, ringing on stone and ice, splashing in water. A sprint is loud, a sneak is quiet, and a hard landing thuds. Turn them down with Effects in Options, Sound.",
@@ -1365,6 +1365,17 @@
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
 						"[b]Driving a herd over an edge.[/b] Deer, goats, sheep and other animals that run together can be driven over a cliff, as people did long before metal. Get them running in panic, keep close behind them, and come at them so the drop lies straight ahead: a herd running flat out doesn't see the edge in time, and once the first go over the rest follow. A drop of about {m:13} or more kills them where they land, a lower one only hurts them, and water at the foot breaks their fall. Drive fences along the way keep them from turning aside. A lone animal turns from a cliff, and leaps down only a low bank.",
 						"{img:blood_trail}"
+					]
+				},
+				{
+					"id": "harpoon_line",
+					"title": "Harpoon on a line",
+					"text": [
+						"A {recipe:harpoon_line|harpoon on a line} is a barbed harpoon with a rope tied at its binding and wound round the shaft. Make it from a {item:pole}, a {item:barbed_point} (grooved from an antler blank or a {recipe:bone_barbs|bone splinter}), cordage and a {item:rope}. It throws (right click) exactly as far as its line, {m:15}.",
+						"[b]Fast in it.[/b] Strike a seal, a big fish or any animal without killing it and the barbs hold: you keep the line. The animal runs or dives, but never further than the line. Pulling at the end of it, it tires fast.",
+						"[b]Haul it in.[/b] Hold right click to take in line a pull at a time. A fresh animal hardly comes; a tired one comes quickly, and the line you take in stays taken in. When it is close and spent, finish it with a thrust or a blow.",
+						"[b]Mind the line.[/b] A strong, fresh animal pulling hard strains the line, and hauling it hard strains it more: let it run and tire first. A snapped line is gone with the head and the animal, and leaves you the shaft. Change to another tool, or walk off past the line, and the head tears out; the harpoon is left where the animal was.",
+						"A miss is pulled back on the line instead of sinking in deep water."
 					]
 				},
 				{

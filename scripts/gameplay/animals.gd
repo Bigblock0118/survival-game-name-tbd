@@ -434,7 +434,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 			continue   # bled out earlier this frame (a herd member's alarm can't revive it)
 		var kept := Husbandry.is_kept(e)
 		var step_s := FAR_STEP_S if kept else FAR_WILD_STEP_S
-		if step_s > dt and (far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M) or (not kept and calm_unseen(a, e))):
+		if step_s > dt and not e.has("line") and (far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M) or (not kept and calm_unseen(a, e))):
 			var acc: float = float(far.get(id, fposmod(float(id) * 0.618, 1.0) * step_s)) + dt
 			if acc < step_s or far_us >= FAR_BUDGET_US:
 				far[id] = minf(acc, step_s * 2.0)
@@ -449,7 +449,10 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		far.erase(id)
 		if timed:
 			t = Time.get_ticks_usec()
+		var prev: Vector3 = e["pos"]
 		step(a, e, dt)
+		if e.has("line") and not a.entities.get_entity(id).is_empty():
+			HarpoonLines.after_step(a, e, prev, dt)   # held on a harpoon line (Kyle, 2026-12-24)
 		if timed:
 			FrameTimes.add(FT_NEAR, t)
 	if far.size() > 64 and far.size() > animals.size():
@@ -1125,6 +1128,8 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 	elif float(e["hp"]) < float(s["hp"]):
 		t += " (wounded)"
 	t += AnimalStamina.describe(e)
+	if e.has("line"):
+		t += ", on a harpoon line"   # HarpoonLines
 	match str(e["state"]):
 		"alert":
 			t += ", watching you"

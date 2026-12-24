@@ -895,6 +895,18 @@ func _process_step(delta: float) -> void:
 			acted.emit("request_wheel_spin", rw, {})
 		return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and HarpoonLines.is_line_tool(str(held["item"])) \
+			and HarpoonLines.holding(authority, player_id) and not authority.vitals(player_id).get("asleep", false):
+		# Hold right click with a harpoon fast in an animal: haul it in on
+		# the line, a beat at a time (HarpoonLines; Kyle, 2026-12-24).
+		var rh := authority.request_haul_line(player_id)
+		var beat := float(HarpoonLines.cfg().get("haul_s", 0.35))
+		_cooldown = 0.05 if rh.get("reason", "") == "rate" else (beat if rh.get("ok", false) else 1.0)
+		if rh.get("ok", false):
+			feedback.play_motion(ActionMotions.pick("hands", "gather"), beat)
+			acted.emit("request_haul_line", rh, {})
+		return
+	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and Spinning.is_spindle(str(held["item"])) \
 			and RightClick.target_type(authority, target) != "storage" and not authority.vitals(player_id).get("asleep", false):
 		# Hold right click with a drop spindle: spin carried fibre into thread,
@@ -1342,6 +1354,8 @@ func _place() -> void:
 		return
 	if st != null and Spinning.is_spindle(str(st["item"])) and not into:
 		return   # held right click spins (_process; Spinning)
+	if st != null and HarpoonLines.is_line_tool(str(st["item"])) and HarpoonLines.holding(authority, player_id):
+		return   # held right click hauls the line in (_process; HarpoonLines)
 	if st == null and _wheel_target() >= 0:
 		return   # held right click at a great wheel spins (_process; SpinningWheels)
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
