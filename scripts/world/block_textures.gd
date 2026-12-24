@@ -49,6 +49,7 @@ static func reload_textures() -> bool:
 		else:
 			data = json.data
 		f.close()
+	DataParts.merge_textures(data, errors)   # data/textures/*.json (Block, 2026-12-24)
 	tile = int(data.get("tile_size", 64))
 	var white := Image.create(tile, tile, false, Image.FORMAT_RGBA8)
 	white.fill(Color.WHITE)
