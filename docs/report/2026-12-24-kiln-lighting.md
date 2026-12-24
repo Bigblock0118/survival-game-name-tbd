@@ -1,7 +1,7 @@
 # Lighting the updraft kiln (2026-12-24)
 
 Block, while playing: "i cant seem to light a pit kiln".
-Branch `claude/project-thread-inasru`; questions 4310 and 4311 (`docs/questions/q4310-kiln-lighting.md`).
+Pull request 750; questions 4310 and 4311 (`docs/questions/q4310-kiln-lighting.md`).
 
 ## What was checked
 
