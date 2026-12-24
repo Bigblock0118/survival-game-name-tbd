@@ -26,9 +26,17 @@ extends RefCounted
 ## Animals.in_waters asks it, so spawning and trap catches both follow it.
 
 
+## A species' months by water ({"fresh": [from, to], "sea": [...]}), or {}
+## when it has none or keeps "months" as a plain [from, to] for another
+## system (seabirds, the basking shark).
+static func months_by_water(s: Dictionary) -> Dictionary:
+	var m = s.get("months", {})
+	return m if m is Dictionary else {}
+
+
 static func suits(a: GameAuthority, species: String, x: float, z: float, at_sea: bool) -> bool:
 	var s := Animals.spec(species)
-	var months: Dictionary = s.get("months", {})
+	var months := months_by_water(s)
 	var key := "sea" if at_sea else "fresh"
 	if months.has(key) and not in_months(months[key], Calendar.month(a.clock.hours)):
 		return false
