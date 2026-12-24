@@ -450,8 +450,8 @@ fire out | stone_hand_axe	417273631
 fire out | hafted_stone_axe	1859980144
 fire out | stone_knife	2531174547
 fire out | chert_flake	3443193182
-fire out | fire_drill	4288382298
-fire out | pyrite	1455529569
+fire out | fire_drill	124026077
+fire out | pyrite	826477316
 fire out | tinder_bundle	3636091231
 fire out | stick	3834540158
 fire out | billet	3874234153
