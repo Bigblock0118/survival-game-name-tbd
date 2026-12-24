@@ -12,7 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 3451. **Should the world keep making land while the character creator is open?** A new solo world waits (paused) behind the creator, so none of the ring of land queued at the start is made until Start; a player who then sets off at once walks into unmade land (the 18 s above).
       Options: (a) **keep the background builder running behind the creator** (recommended: the wait is free time, and the clock and the meters still stand still); (b) leave it.
-      **Answered by Block (2026-12-23): (a), keep the background builder running behind the creator.** Not built yet.
+      **Answered by Block (2026-12-23): (a), keep the background builder running behind the creator.** First draft on main (pull request 691, Codex).
 
 3452. **One tree in about 65,000 tree cells ignores the tree line and the plains.** `GenPlacement._place_trees` skips a cell when its roll is above the chance (`hash > p * share`); a roll of exactly 0 passes even when the chance is 0, so a lone stunted spruce stood at 181 m, 42 m above the tree line, in one of nine regions looked at.
       Fixing it (`>=`) changes what the seed generates, so it needs a save version bump and the generation golden written again.

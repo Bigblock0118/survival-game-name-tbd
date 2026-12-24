@@ -17,3 +17,12 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3553. **Should everyone read tracks equally well?**
       Built: the crosshair names the animal, the age and the heading for every player.
       Options: (a) **keep it so** (recommended: readable, no new skill); (b) an animal is named only once you have seen or hunted it, "unknown tracks" before; (c) the hunter class reads more than others.
+
+**Answered by Block (2026-12-24, on a card): (c), the hunter class reads tracks more than others.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (a), heavy rain cuts the time left of prints in the open.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (b), keep only the tracks an animal really walked.** As built.
+
+
+**Answered by Block (2026-12-24, on a card): (a), keep 36, 24 and 10 game hours and judge them in the playtest.** As built.
