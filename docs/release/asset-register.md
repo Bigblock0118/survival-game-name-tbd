@@ -67,7 +67,7 @@ Block and Kyle know.
 | Pack | What ships | What the repository says |
 |---|---|---|
 | UI art pack `survival_ui_art_v01` (2026-12-17) | 44 files in `assets/ui/` + 14 icons, 4 guide plates | "original artwork made for this game" (`assets/ui/SOURCES.md`). Maker and tool not stated. |
-| Title screen campfire video (2026-12-19) | `assets/ui/title.ogv`, `title.png` | "Block's campfire video", 736 x 384, 6 s, looped by us with ffmpeg. How the video was made is not stated. |
+| Title screen campfire video (2026-12-19) | `assets/ui/title.ogv`, `title.png` | **AI-generated video.** Block (2026-12-24): Grok made it from a screenshot of the game, and Claude then darkened it and added the pan round the fire. 736 x 384, 6 s, looped by us with ffmpeg. The screenshot was of our own game, but the moving picture is Grok's output. Grok's terms on commercial use have not been checked. |
 | Tree pack v03 and fix pack v04 | 4 `.glb` (silver birch and oak with a lighter version of each), their bark, leaf and twig JPEGs, and the baked far views | "Block's six-species tree pack"; the models are 70,000 to 113,000 triangles each. Files carry the Blender glTF exporter tag only. |
 | Primitive tool pack v01 | 32 tool `.glb` + 122 JPEG textures in `assets/models/tools/` | The tool models were replaced by our voxel versions; the old `.glb` files "stay for now, unused" (Block, question 960). `export_filter="all_resources"` means they still ship in the build. |
 | Foraged food pack v01 | mussel shell `.glb` + 2 JPEGs in `assets/models/foraged/` | Same: kept, unused except the shell. |
@@ -83,13 +83,13 @@ So, as Block describes it, the AI-made concept art (Grok, Meshy AI, ChatGPT) was
 That is the route for the generated textures, icons and voxel models in section 2.
 
 Some files in this section do not look like redrawn art, and the repository says nothing that settles them:
-the four birch and oak tree models and their JPEG textures (70,000 to 113,000 triangles each, exported from Blender), the 32 tool models, the mussel shell model, the title video, the motion clips and the UI pack's panels, which `import_ui_art.py` copies from the pack and rescales.
+the four birch and oak tree models and their JPEG textures (70,000 to 113,000 triangles each, exported from Blender), the 32 tool models, the mussel shell model, the motion clips and the UI pack's panels, which `import_ui_art.py` copies from the pack and rescales.
 Block or Kyle should say whether those were made by hand, by 3D software, or with an AI tool, since "drawn by Claude from a reference" does not describe them.
 Meshy's terms were never checked, and need checking only if any Meshy output ships as it came.
 Kyle's own ChatGPT art (section 4) is described by his pull requests as the art itself, so Block's answer may not cover it.
 
 Questions for Block (and Kyle) to answer, one line each, so the register can say it:
-1. For the files listed above that do not look redrawn (tree models, tool models, title video, motion clips, UI panels): who or what made them, and did any AI tool's output ship as it came?
+1. For the files listed above that do not look redrawn (tree models, tool models, motion clips, UI panels): who or what made them, and did any AI tool's output ship as it came?
 2. If any output of Meshy, Grok or ChatGPT ships as it came: which plan or account made it, and do its terms allow commercial use?
 3. If anything was bought or downloaded, what is its licence and where is the receipt?
 
