@@ -1284,6 +1284,17 @@
 					]
 				},
 				{
+					"id": "sea_poisons",
+					"title": "Sea food that poisons you",
+					"text": [
+						"Most of what the sea gives is good to eat once it is cooked, but not all of it, and not at every time of year.",
+						"[b]Shellfish in a bloom.[/b] In late spring and summer a stretch of coast can have a bloom of tiny plants in the water for a few days. The {item:sea_mussels_raw|mussels}, {item:oysters_raw|oysters}, {item:scallops_raw|scallops}, {item:soft_clams_raw|clams} and {item:whelks_raw|whelks} there take its poison into their flesh. They look, smell and taste as they always do, and neither roasting nor boiling takes the poison out. Within the hour of eating them your lips and fingers tingle and go numb, then a heavy weakness spreads through you; a big meal of them can kill. The old rule of the coast is to eat mussels only in the months with an R in their name: leave them alone from late spring to the end of summer, or eat only a little and wait. A bloom passes in a few days, and the next stretch of coast may be clear.",
+						"Poisoned shellfish mixed into a stack with clean ones still poison the stack, a little less each portion, and a stew of them poisons the pot.",
+						"[b]Acid weed.[/b] {item:acid_weed} is a bushy olive-brown weed on the rocky sea bed, among the kelp. It looks like any other brown weed, but its cells hold acid: eaten, it burns your mouth and stomach and you retch for a few hours. Leave it in the sea.",
+						"See {entry:mushrooms|mushrooms and food poisoning} for how poisoning runs its course, and {entry:sea_life|sea life} for what is safe."
+					]
+				},
+				{
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
@@ -1707,6 +1718,7 @@
 		"sea_lettuce": "A thin green seaweed on the sandy sea shallows: pick it with E.",
 		"kelp": "Tall brown weed in kelp forests on the rocky reefs out in the sea: cut it with E.",
 		"kelp_dried": "Dry kelp on a drying rack.",
+		"acid_weed": "A bushy olive-brown weed on the rocky sea bed: cut it with E. It holds acid; don't eat it.",
 		"eelgrass": "Meadows of it grow on the sandy sea shallows: pull it with E.",
 		"bladderwrack": "The brown wrack on the stones at the sea's edge: pull it with E.",
 		"crayfish_raw": "Crayfish hide under stones in the shallows where cattails grow (water about a block deep). Reach in with E. Roast or boil them: raw shellfish can make you ill.",

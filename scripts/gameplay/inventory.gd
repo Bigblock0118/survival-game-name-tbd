@@ -450,6 +450,7 @@ static func _merge(dst: Dictionary, src: Dictionary, n: int) -> void:
 	if dst.has("spoil") or src.has("spoil"):
 		# Food of different freshness averages (decided by Block).
 		dst["spoil"] = (float(dst.get("spoil", 0.0)) * have + float(src.get("spoil", 0.0)) * n) / float(have + n)
+	SeaBlooms.merge(dst, src, have, n)   # a bloom's poison averages too, so it can't be told apart
 	dst["count"] = have + n
 
 
