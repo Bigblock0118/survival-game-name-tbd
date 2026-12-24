@@ -1129,6 +1129,7 @@ const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
 	"marsh": "around ponds", "moor": "on granite moors", "moor_wet": "in the wet hollows of granite moors",
 	"floodplain": "on the flood meadows of big rivers",
+	"bog": "on the moss of raised bogs", "bog_pool": "at the edges of bog pools", "fen": "in sedge fens",
 	"sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
 	"stump": "on the stump of a felled tree, a few seasons after felling"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
