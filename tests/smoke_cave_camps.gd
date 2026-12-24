@@ -76,6 +76,7 @@ static func run(t) -> void:
 	var saved_j = p1.get("journal", null)
 	var saved_pos: Vector3 = p1["pos"]
 	p1["journal"] = []
+	t.check(Paint.next_mark("sun", a, 1) == "hand", "no cave painting is offered before it is learned")
 	var c0: Dictionary = faces[0]
 	p1["pos"] = Carvings.centre(c0) + Vector3(c0["dir"]) * 2.5 - Vector3(0, 1.0, 0)
 	var msgs := []
@@ -87,6 +88,32 @@ static func run(t) -> void:
 	a.feedback.disconnect(cb)
 	t.check(Journal.has(a, 1, "carving:" + str(c0["motif"])) and msgs.size() == 1 and str(msgs[0]).contains("cave"),
 		"standing in front of a painting copies it into the journal (%s)" % [msgs])
+	var motif_id := str(c0["motif"])
+	t.check(Paint.next_mark("sun", a, 1) == motif_id, "C offers the copied painting after the ordinary marks")
+	var normal: Vector3i = c0["dir"]
+	var right := Vector3i(normal.z, 0, -normal.x)
+	var origin: Vector3i = c0["base"]
+	if right != c0["right"]:
+		origin += Vector3i(c0["right"])
+	var aim := {"kind": "voxel", "micro": origin * 2, "normal": normal, "mark": motif_id}
+	var learned = p1["journal"]
+	p1["journal"] = []
+	t._clear_inv()
+	a.give(1, "red_paint", 1)
+	t._select("red_paint")
+	var denied := a.request_place(1, "", aim)
+	t.check(not denied.get("ok", true) and a.count_item(1, "red_paint") == 1, "an unlearned motif cannot be forced through a placement request")
+	p1["journal"] = learned
+	var daub := a.request_place(1, "", aim)
+	var painted: bool = daub.get("action", "") == "paint" and a.count_item(1, "red_paint") == 0
+	var tiles := Carvings.blocks({"base": origin, "right": right})
+	for i in tiles.size():
+		var tile: Vector3i = tiles[i]
+		var mark: Array = Paint.marks_at(a, tile).get(Paint.face_of(normal), [])
+		painted = painted and not mark.is_empty() and mark[0] == "%s/%d" % [motif_id, i]
+		w.set_block_data(tile, "paint", {}, a.clock.hours)
+	t.check(painted, "one daub paints the four quarters of a copied scene (%s)" % daub.get("reason", ""))
+	t._clear_inv()
 	p1["pos"] = g
 	Journal.step(a, 1)
 	t.check(Journal.has(a, 1, "cave_camp"), "walking into the cave camp is noted in the journal")

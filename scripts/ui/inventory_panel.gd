@@ -12,7 +12,9 @@ extends PanelContainer
 
 var authority: GameAuthority
 var player: Player
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var hovered := ""
 var _slots := {}            # addr -> ItemSlot
 var _back: ItemSlot

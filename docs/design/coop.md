@@ -111,3 +111,7 @@ Everything below runs on the host and reaches clients only through `NetSync`:
 - In a one-life world a dead player is out (`OneLife.is_out`): a system that looks for players near a spot, steps them or lets animals see them skips an out player, and the host refuses an out client's calls (see `docs/design/survival.md`).
 - Things players own record who set them (`by`) and tell the owner through `Ownership.tell_owner` when someone else takes or kills them (question 530).
 - Test it with a client: at least a smoke check that the call is forwarded, and, for anything a client sees change over time, a check through `NetSync` (see `_test_coop` in `tests/smoke_test.gd` and `tests/smoke_coop_workpieces.gd`).
+
+Since pull request 692 (Codex), the panels read the local id from their authority when needed.
+World setup and joining set `ui_pid` locally.
+It never travels in a save or request as proof of identity.

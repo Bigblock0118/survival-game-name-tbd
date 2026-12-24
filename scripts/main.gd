@@ -318,10 +318,7 @@ func _on_net_joined(pid: int) -> void:
 	local_pid = pid
 	player.player_id = pid
 	remote_players.local_pid = pid
-	for panel in [inv_panel, debug_menu, woodpile_panel, trade_panel, map_panel, craft_picker]:
-		panel.set("pid", pid)
-	debug_menu.spawn.pid = pid
-	chat_box.pid = pid
+	authority.ui_pid = pid
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
 	# The host's world is in, made over the one this game started with: make
@@ -880,7 +877,6 @@ func _open_workpiece(id: int) -> void:
 	# Everything is worked on the piece where it lies: E only opens the short
 	# list of what to make (question 780). Weaving and coil pots too, and
 	# there is no crafting window any more (Block, questions 781 and 782).
-	craft_picker.pid = local_pid
 	craft_picker.open_on(id)
 	player.input_enabled = false
 
@@ -1079,6 +1075,8 @@ func _process(delta: float) -> void:
 			SaveSlots.rotate_autosaves(world_id)   # keep the last few (Block, question 753)
 			_save(SaveSlots.autosave_path(world_id), "Autosaved", true)
 			t = FrameTimes.lap("autosave", t)
+	elif CharacterCreator.is_open(self) and not net.online():
+		authority.step_background_land()
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	t = FrameTimes.lap("sky and lighting", t)

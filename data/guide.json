@@ -132,6 +132,33 @@
 					]
 				},
 				{
+					"id": "worlds",
+					"title": "The start screen and your worlds",
+					"text": [
+						"[b]Continue[/b] opens the last world you played that this version can load. Choose [b]New game[/b] to name a world and {entry:your_look|choose your look}.",
+						"[b]Load game[/b] lists your worlds with the most recent first. Load opens the newest save. Choose Rename to edit the name. Press Delete twice to remove a world and its saves.",
+						"Press F5 to save. Each world also keeps three autosaves. Use Older saves to go back to an earlier save unless you chose One life only. Change the autosave interval in {entry:settings|Options}."
+					]
+				},
+				{
+					"id": "settings",
+					"title": "Options and sound",
+					"text": [
+						"Open Options from the start screen or press Esc while playing. Press F1 for controls.",
+						"[b]Sound[/b] lets you adjust footsteps, animals, ambient sounds and music separately. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
+						"For a smoother view, try a lower [b]Graphics[/b] preset. Press Apply or leave Options to see the change. Under [b]Gameplay[/b] you can change how often the game saves and turn first-day tips on or off."
+					]
+				},
+				{
+					"id": "your_look",
+					"title": "Choosing your look",
+					"text": [
+						"The character creator opens when you first enter a world, even when joining friends. It starts with your last look.",
+						"Choose a class, a body, height and build. Read what the class is good and bad at before you decide. Pick a skin tone, eyes, hair and beard.",
+						"Press [b]Start[/b] when you are happy with your choices. Your look is locked for this world. You can choose again in a different {entry:worlds|world}."
+					]
+				},
+				{
 					"id": "progression",
 					"title": "Tool stages and progression",
 					"text": [
