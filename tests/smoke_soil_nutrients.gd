@@ -31,7 +31,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(Farming.is_tilled(w.get_block(b.x, b.y, b.z)) and p.has("n") and p.has("p") and p.has("k") and base.size() == 3,
 		"a tilled plot keeps nitrogen, phosphorus and potassium and the soil's own level of each (%s)" % str(base))
 	var rd := Farming.reading(a, b, "wild_einkorn")
-	t.check(rd.contains("itrogen") and rd.contains("phosphorus") and rd.contains("potassium") and rd.contains("feeds mostly on nitrogen"),
+	t.check(rd.contains("Leaf strength") and rd.contains("root strength") and rd.contains("ash strength") and rd.contains("feeds mostly on leaf strength"),
 		"the plot reading names all three and what the crop feeds on (%s)" % rd)
 	# The harvest draws mostly on the nutrient the crop feeds on.
 	var q := {"n": 0.6, "p": 0.6, "k": 0.6, "base": {"n": 0.6, "p": 0.6, "k": 0.6}, "nut_h": h0, "sown": true}
