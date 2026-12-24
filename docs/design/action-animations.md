@@ -8,7 +8,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Held actions stop when their job is done (Block's Stone Age playtest, findings 7, 18 and 23, 2026-12-24; vault task T-0137): a refusal that holding left click or E won't change (the fire is already burning or needs another step first, nothing to do with that item, no room for what you dig) comes back with `"stop": true` (`GameAuthority._fail_stop`), and `HeldStop` sends nothing more for that key, so the message shows once and the hands go back to rest (`ActionFeedback.on_swing` plays no motion for it).
   It works again when the key is let go and pressed again, or another item is taken in hand; a refusal that can change while held (too far away, still working) stays a plain `_fail` and repeats.
   On a co-op client the host's answer carries the stop (`Player.held_stopped`, from `main._on_net_result`).
-  A new refusal of that kind uses `_fail_stop`; first draft on branch `claude/project-thread-22mami` (pull request 848).
+  A new refusal of that kind uses `_fail_stop`; first draft on main (pull request 848).
   Player code emits `acted(method, res, target)` for placing, throwing, eating, drinking and map strokes, and `NetSession.ACTIONS` carries them (eat and drink included) to other players.
   A new action needs its kind there and a motion in the data.
   First person also draws your own hands (`FpHands`, Block, question 175): the right fist and forearm round the held item, the left hand up a two-handed tool's shaft, in skin or worn mitts' fur, under the tool's pivot so they follow every motion (numbers in `data/motions.json` "fp_hands").
