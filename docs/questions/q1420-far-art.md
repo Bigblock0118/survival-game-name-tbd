@@ -14,7 +14,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 1422. **Should ripe wild grain be easier to tell from the grass now?** Seed heads are purple-brown, so the straw gold of ripe einkorn and barley stands alone in a meadow.
      Options: (a) leave the grain colours as they are; (b) make ripe grain a little more golden still.
      Recommended: (a).
-      **Answered by Block (2026-12-21, on a card): (b), make ripe grain a little more golden.** Not built yet: an art change, shown to Block as a preview before it goes in; sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (b), make ripe grain a little more golden.** Built on main (PR 407, `tools/plants/golden_grain.py`).
 1423. **Are the new far plant sprites too dim beside the old ones?** They are baked from the voxel models in the colours a model has in the world (the 0.66 `VoxelItems.SEEN` dimming), so they match the near model and may be a little darker than the painted sprites were.
      Options: (a) keep, near and far match (as built); (b) brighten the far sprites about 10%.
      Recommended: (a).

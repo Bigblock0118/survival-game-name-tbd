@@ -18,7 +18,7 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - The Esc menu gained Main menu and Quit game (both save first), and Quicksave/Quickload became Save and Load last save.
   - Leaving a co-op game, or losing the host, goes back to the start screen.
   - How it works: `docs/design/start-menu.md`.
-- **Decided (Block, 2026-12-19, questions 750 to 754), built on branch `claude/project-thread-18r4ii` (second pass) except 751:**
+- **Decided (Block, 2026-12-19, questions 750 to 754), built on main (second pass) except 751:**
   - **A random world each time (decided by Block, 2026-12-19, question 750):** every New game picks a random seed instead of the standard world (seed 20261215).
     The first-day tips and hints lose their directions (such as "a limestone hill to the east") (decided by Block, 2026-12-19).
     Built: random seeds (stored in the world's info file), directions removed from the first-day tip, the chert hint, the chert guide line and the New game page; spawns checked on 6 random seeds; tests keep the fixed seed.
@@ -31,4 +31,6 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
   - **Rolling autosaves (decided by Block, 2026-12-19, question 753):** built; each world keeps its last 3 autosaves, listed under Load game's Older saves.
   - **Host from the menu (decided by Block, 2026-12-19, question 754):** built; New game and Load game have a "Host for co-op" switch (name and port); hosting from Esc → Co-op stays too.
   - **A loading screen like the main menu (asked for by Kyle, 2026-12-22):** built, first draft; the campfire, the logo, the world's name, a glowing progress bar and tips while a world is made, loaded or joined (`docs/design/loading-screen.md`).
-- **Next:** nothing planned; Block may send a sharper picture or video (the first is 736 by 384) or his own logo art, which replace the files in `assets/ui/` by name.
+- **Worlds saved only as a backup (first draft on main, pull request 646, Codex):** worlds whose last save or autosave survives only as its backup after an interrupted file swap appear in Continue and Load game again, with a backup label and the usual save version and one-life restrictions.
+  Not done: an autosave left only as its backup isn't moved down the list at the next autosave, so that older autosave is lost then (`SaveSlots.rotate_autosaves`).
+- **Next:** nothing else planned; Block may send a sharper picture or video (the first is 736 by 384) or his own logo art, which replace the files in `assets/ui/` by name.
