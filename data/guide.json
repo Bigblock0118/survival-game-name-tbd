@@ -198,7 +198,7 @@
 					"text": [
 						"Something went wrong? Press [b]F8[/b], or [b]Esc[/b] → [b]Report a bug...[/b] (the start screen has a Report a bug button too). Say what happened and what you were doing just before, then press [b]Save report[/b].",
 						"The report is saved on this computer, in the bug_reports folder of the game's user folder, with a screenshot of the game if you keep that box ticked. It holds what you wrote, the game's version and settings, where you were in the world and the game's last log lines. It never holds your name, your computer's name, network addresses or folders: those are taken out, even from what you typed.",
-						"Nothing is sent anywhere by itself. [b]Open folder[/b] shows the file to send however you like; [b]Copy GitHub issue link[/b] copies a link that opens a GitHub issue with the report filled in, for you to check and submit."
+						"Nothing is sent by itself, and Block and Kyle only see a report once you send it. [b]Open GitHub issue[/b] copies the report and opens a new issue in your browser: paste it in, drag the screenshot in and press Create. With no GitHub account, [b]Open folder[/b] shows the report and screenshot to send them however you like, and [b]Copy report[/b] copies the report to paste into a message."
 					]
 				}
 			]
