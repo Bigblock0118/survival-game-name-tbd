@@ -41,7 +41,12 @@ jobs:
       code: ${{ steps.files.outputs.code }}
       draft: ${{ steps.files.outputs.draft }}
     steps:
+      # Two commits deep: a pull request's run checks out its merge commit, and
+      # its first parent (the base) lets git list the changed files when the
+      # API can't.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Is this a docs-only change?
         id: files
@@ -52,7 +57,16 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             page=1; : > files.txt; : > added.txt; : > save_patch.txt
             while :; do
-              gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" > page.json
+              # When the API refuses (the repository's hourly allowance ran
+              # out on 2026-12-24 and failed every pull request's run), git
+              # lists the same files from the merge commit against the base.
+              if ! gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" > page.json; then
+                echo "::warning::Could not list the changed files through the API; listing them with git instead."
+                git diff --name-only --no-renames HEAD^1 HEAD > files.txt
+                git diff --name-only --no-renames --diff-filter=A HEAD^1 HEAD > added.txt
+                git diff HEAD^1 HEAD -- scripts/save/save_system.gd > save_patch.txt
+                break
+              fi
               [ "$(jq length page.json)" = "0" ] && break
               jq -r '.[].filename' page.json >> files.txt
               # The files this pull request adds, for the question number check,
@@ -72,9 +86,13 @@ jobs:
           # The smoke shards and the walk wait until the pull request is ready
           # for review. Its draft state is read now, not from the event, so a
           # re-run of a run started while it was a draft tests once it is ready.
+          # If the API refuses, the draft state the run started with is used.
           draft=false
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            draft=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" --jq '.draft')
+            if ! draft=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" --jq '.draft'); then
+              draft="${{ github.event.pull_request.draft }}"
+              echo "::warning::Could not read the draft state through the API; using the one the run started with ($draft)."
+            fi
           fi
           echo "draft=$draft" >> "$GITHUB_OUTPUT"
           echo "Draft now: $draft"
