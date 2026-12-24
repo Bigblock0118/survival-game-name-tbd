@@ -9,7 +9,7 @@ extends RefCounted
 ## ([[units, hours rotted], ...]), "done" (units rotted and not yet taken)}.
 ## Green waste right-clicked onto it goes in (data/soil.json "compost"
 ## "takes": units per item, up to "capacity"). Each load rots for rot_days
-## game days, at cold_mult of the pace while the air is below cold_c; every
+## game days, slower below cold_c, with larger heaps retaining heat; every
 ## per_compost rotted units make one compost item. E takes the compost, or
 ## picks the empty bin back up, or reads how far along it is. Compost is a
 ## fertilizer (Farming, data/soil.json "farming" "fertilizers").
@@ -82,7 +82,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	return {"ok": true, "action": "compost", "count": n}
 
 
-## Rot the loads by `hours` game hours (with curing). True when it changed.
+## The whole heap insulates each load until finished compost is dug out.
 static func rot_pace(e: Dictionary, air_c: float) -> float:
 	var c := cfg()
 	if air_c >= float(c["cold_c"]):
@@ -91,6 +91,7 @@ static func rot_pace(e: Dictionary, air_c: float) -> float:
 	return lerpf(float(c["cold_mult"]), float(c["full_cold_mult"]), fill)
 
 
+## Rot the loads by `hours` game hours (with curing). True when it changed.
 static func step(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 	var loads: Array = e.get("loads", [])
 	if loads.is_empty() or hours <= 0.0:
