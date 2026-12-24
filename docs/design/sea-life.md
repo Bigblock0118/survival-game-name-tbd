@@ -36,6 +36,27 @@ When a branch changes this system, it updates this file in the same pull request
 - Not food (Kyle, 2026-12-23: "lets add unedible plants as well"): eelgrass makes bedding (`eelgrass_bedding`, giving straw bedding) and thatch bundles (`thatch_bundle_eelgrass`) like straw and lines storage pits; bladderwrack and kelp are fertilisers for tilled plots (`data/soil.json`, potassium-rich) and go on the compost.
 - Near models (voxel, `assets/models/voxel_plants.json`) and far sprites come from `tools/items/sea_life_art.py` and `tools/plants/far_sprites.py`; item ground models are in `assets/models/voxel_items_sea.json`.
 
+## Starfish, clams and shells on the beach
+
+Asked for by Kyle, 2026-12-24: "we need to add star fish ad clams", and "also shells around maybe one can be made into a knife for carving".
+Kyle chose starfish, cockles and razor clams on a card and OK'd the model pictures ("Yes, build it").
+
+- Four more patch species on two new `where`s in `GenPlacement.SEA_WHERE`:
+  - `sea_flats` (sandy bed, 0.4 to 1 m deep, within 60 m): the sand a low tide bares; cockle beds and razor clam beds.
+  - `sea_beach` (dry sand 0.5 to 8 m inland of the water's edge): shells washed up on the tide line.
+  - Starfish lie on `sea_edge` with the bladderwrack and shore crabs.
+- A cockle bed gives 4 raw cockles and a cockle shell by hand (E).
+- A razor clam bed is dug (`dig` in `data/plants.json`, work 3): E refuses with the bed's own line (`dig.text`, read by `Gathering.gather_plant` and `dig_hint`), and a digging stick digs out 3 raw razor clams and a razor shell.
+- Raw cockles and razor clams carry the raw shellfish risk (`raw_risk`) and roast or boil (`cooks_into`, `boils_into`), like mussels.
+- Starfish give 2 starfish: not food, a fertiliser for tilled plots (`data/soil.json`, more nitrogen and phosphorus than the seaweeds) and compost.
+- Shells on the tide line give 2 cockle shells, a razor shell and a mussel shell.
+  - A cockle shell is the mussel shell's twin: it scrapes resin, peels bark and scoops ash.
+  - A razor shell is a small knife (Kyle's carving knife): tool form `flake`, so it carves wood and bone (`carve` at 0.6 against a stone flake's 1.0), strips and butchers, wears out in 30 uses against a flake's 60.
+    It can be picked up before knapping is learned.
+  - Both crush into shell grit (1 a shell) on the crushing stone.
+- Models (`plant.<species>_mature_1/2`, items in `assets/models/voxel_items_sea.json`, icons) from `tools/items/shellfish_art.py`; true to size (a cockle about 3 to 4 cm, a razor shell 13 cm).
+- Checks in `tests/smoke_sea_life.gd` (`_shellfish`, and the shore patches in `_plants`).
+
 ## At low water
 
 Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out the animals stay on the beach", and "when the tide goes out can we make the plants lay down that are not in the water anymore, like real life".
@@ -51,7 +72,8 @@ Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out th
 
 ## Not built
 
-- Mackerel; low-tide gathering (shellfish on the bared flats); a crab creel of its own (the basket fish trap does the job); seals, mussels, oysters, limpets and cockles, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
-- Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`.
+- Mackerel; a crab creel of its own (the basket fish trap does the job); seals, sea mussels, oysters and limpets, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
+- Cockle and razor shells as pottery filler, like a mussel shell (question 3841).
+- Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 3840 to 3842 in `docs/questions/q3840-shellfish.md`.
 
-Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59.
+Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 68).

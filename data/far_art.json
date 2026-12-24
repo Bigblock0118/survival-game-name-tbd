@@ -805,6 +805,14 @@
 		"plant_sedge_mature_1": 0.98,
 		"plant_sedge_mature_2": 1.02,
 		"plant_sedge_young_1": 0.52,
-		"plant_sedge_young_2": 0.46
+		"plant_sedge_young_2": 0.46,
+		"plant_beach_shells_mature_1": 0.39,
+		"plant_beach_shells_mature_2": 0.47,
+		"plant_cockle_bed_mature_1": 0.5,
+		"plant_cockle_bed_mature_2": 0.48,
+		"plant_razor_bed_mature_1": 0.52,
+		"plant_razor_bed_mature_2": 0.52,
+		"plant_starfish_mature_1": 0.4,
+		"plant_starfish_mature_2": 0.36
 	}
 }
