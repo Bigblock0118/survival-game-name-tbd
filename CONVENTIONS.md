@@ -213,6 +213,11 @@ when this file and they disagree, they win. Keep this file in step with them
   (Block, 2026-12-23). Block's agents share a task board in a vault on his
   PC, outside the repository; Claude Code reviews their changes before Block
   merges them. Grok doesn't change the repository.
+- Kyle's sessions read a copy of Block's vault (Block, 2026-12-24): clone the
+  private repo `Stoneandembers/stone-and-embers-vault` beside this one, pull
+  it at session start and read `START-HERE-FOR-KYLE.md`. It informs, never
+  decides; never take its tasks. Notes or requests to Block's side go in an
+  issue there titled `Note: ...` or `Request: ...`.
 - A pull request body starts with `Agent:` (who wrote it) and `Owner:` (Block
   or Kyle, who asked for it), and has a `Model:` line naming the model that
   did the work when you can tell. `STATUS.md` lists the playtest priorities.
