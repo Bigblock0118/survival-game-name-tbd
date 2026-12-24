@@ -352,8 +352,12 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 		"request_swing", "request_scoop":
 			player.feedback.effects(res, args[0])
 		"request_place":
-			if res.get("ok", false):
-				player.feedback.play("place", res["position"], -4.0)
+			# Most ways of placing answer without a "position" (a script
+			# error on the client at every such place; the bug hunt,
+			# 2026-12-24): the sound then plays where the client aimed.
+			var at = res.get("position", (args[1] as Dictionary).get("position") if args.size() > 1 and args[1] is Dictionary else null)
+			if res.get("ok", false) and at is Vector3:
+				player.feedback.play("place", at, -4.0)
 		"request_interact":
 			if res.get("action", "") == "workpiece":
 				_open_workpiece(int(res["id"]))
