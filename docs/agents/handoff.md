@@ -30,6 +30,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
+- 2026-12-24 · review PR 672 (lidded soaking jar, oak-bark tanning) · PR 672 · Owner: Block · open
 - 2026-12-23 · review PR 658 (dugout canoes) · PR 658 · Owner: Block · open
 
 ## Codex to Claude
