@@ -1066,7 +1066,9 @@ static func auto(name: String) -> String:
 					hab_name += " and the sea"
 				if s.has("current"):   # river and lake fish (FishWaters)
 					hab_name += {"fast": ", in running water", "slow": ", in slow or still water", "still": ", in still water"}.get(str(s["current"]), "")
-				var fm: Array = (s.get("months", {}) as Dictionary).get("fresh", [])
+				if s.has("cold_c"):   # the Arctic char: cold lakes only
+					hab_name += ", only where summers stay cold"
+				var fm: Array = FishWaters.months_by_water(s).get("fresh", [])
 				if fm.size() == 2:
 					hab_name += ", inland only %s to %s" % [Calendar.month_label(int(fm[0])), Calendar.month_label(int(fm[1]))]
 				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), hab_name, when, note])
@@ -1547,7 +1549,7 @@ static func _item_text(iid: String, full := true) -> String:
 		txt += ". Soaked, untreated fur keeps only %d%% of its warmth" % roundi(100.0 * float(cl.get("wet_keep", 1.0)))
 		lines.append("[b]What it does:[/b] %s. The wear slots come with the equipment screen." % txt)
 	if Clothing.is_treatment(iid):
-		lines.append("[b]Treating fur:[/b] select it and right-click into the open air (not at the ground or anything) to rub one into the first untreated fur garment you wear or carry: wet, it keeps %d%% of its warmth instead of less." % roundi(100.0 * Clothing.TREATED_KEEP))
+		lines.append("[b]Treating fur:[/b] select it and right-click into the open air (not at the ground or anything) to rub one into the first untreated fur garment you wear or carry: wet, it keeps %d%% of its warmth instead of less." % roundi(100.0 * Clothing.tuning("treated_keep")))
 	if Survival.is_food(iid):
 		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")
