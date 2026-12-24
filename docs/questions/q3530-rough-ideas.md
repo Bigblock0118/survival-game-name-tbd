@@ -8,6 +8,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       `docs/roadmap/feature-expansion.md` lists secondary outputs from processing (sawdust and bark chips from woodworking, chaff and bran from grain, bones, sinew and fat from butchering, slag from ore), but none is a system yet.
       Options: (a) sawdust, bark chips and shavings from woodworking become tinder and fuel; (b) chaff and bran from threshing and milling become feed and bedding for penned animals; (c) bones, sinew and fat from butchering become thread, grease and tool parts.
       Claude's suggestion, not decided: (a), since fire is the early loop's bottleneck and the waste already exists at the bench.
+      **Answered (a) by Block (2026-12-24, on a card): sawdust as tinder.** Not built yet.
 
 3531. **How is a dugout canoe moved?**
       The dugout canoe is decided (Block) for crossing water and fishing deeper, and it waits for larger bodies of water (`docs/roadmap/deferred-features.md`).
