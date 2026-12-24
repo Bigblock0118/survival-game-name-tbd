@@ -1,6 +1,6 @@
 class_name SeaFog
 extends RefCounted
-## Sea fog (asked for by Kyle, 2026-12-24, question 4704; numbers in
+## Sea fog (asked for by Kyle, 2026-12-24, question 4954; numbers in
 ## data/climate.json "sea_fog"): banks of fog over the cold sea on calm
 ## spring and early summer mornings, drifting inland from the shore.
 ##

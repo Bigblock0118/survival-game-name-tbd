@@ -188,7 +188,7 @@
 		"neap_range_m": 0.5
 	},
 	"sea_fog": {
-		"_about": "Sea fog (asked for by Kyle, 2026-12-24, question 4704; SeaFog). Banks of fog over the cold sea on calm mornings, mostly in spring and early summer: the season's share (seasons), times the morning's (hours: rising from the first hour, thickest at the second, gone by the third), times the calm's (none with Weather's wind at calm_wind or more, full at two thirds of it; rain beats it down), times a bank's (noise over bank_period_h game hours: none below bank_from, full by bank_full, so only some mornings), times the place's (full at sea and on the shore line, none inland_m inland). In full fog about view_m of sight is left, the fog tinted colour (times the daylight). First-draft numbers.",
+		"_about": "Sea fog (asked for by Kyle, 2026-12-24, question 4954; SeaFog). Banks of fog over the cold sea on calm mornings, mostly in spring and early summer: the season's share (seasons), times the morning's (hours: rising from the first hour, thickest at the second, gone by the third), times the calm's (none with Weather's wind at calm_wind or more, full at two thirds of it; rain beats it down), times a bank's (noise over bank_period_h game hours: none below bank_from, full by bank_full, so only some mornings), times the place's (full at sea and on the shore line, none inland_m inland). In full fog about view_m of sight is left, the fog tinted colour (times the daylight). First-draft numbers.",
 		"seasons": {"spring": 1.0, "summer": 0.7, "autumn": 0.2, "winter": 0.0},
 		"hours": [2.0, 6.5, 12.0],
 		"calm_wind": 0.38,

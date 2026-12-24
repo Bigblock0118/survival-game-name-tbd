@@ -1,6 +1,6 @@
 extends RefCounted
 ## Smoke checks for sea fog and the tide's warning (asked for by Kyle,
-## 2026-12-24; questions 4703 and 4704): fog only near the sea, in the
+## 2026-12-24; questions 4953 and 4954): fog only near the sea, in the
 ## morning, in calm weather, mostly in spring and early summer, on some
 ## mornings only; thick enough to leave a few tens of metres of sight; and
 ## a player by the sea told when the tide turns to come in. Own file so

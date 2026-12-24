@@ -1,7 +1,7 @@
 class_name TideWatch
 extends RefCounted
 ## A warning when the tide turns (asked for by Kyle, 2026-12-24, question
-## 4703): a player near the sea is told when the ebb ends and the sea starts
+## 4953): a player near the sea is told when the ebb ends and the sea starts
 ## coming back in, and warned the more if they stand on ground the high tide
 ## covers, such as a bared flat or a sandbank out to an islet.
 ##
