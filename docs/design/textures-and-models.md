@@ -73,4 +73,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 ## Shared entity materials
 
-On `codex/shared-entity-materials`, EntityViews uses a scratch material while building a node. Only an explicit helper material or a cached material for a real mesh becomes its override. The flat cache distinguishes colour, texture, UV scale and roughness. Crucible glow uses eight levels including both endpoints. Vessel water and flame shaders keep their existing paths.
+First draft on main (pull request 741, Codex, reviewed by Claude Code): `EntityViews._spawn_node` fills a scratch material while building a node, and only a helper's own material or a cached flat material (`EntityViews._flat`) for a root that has a mesh becomes its override, so meshless roots carry none.
+`EntityViews._flat` shares one material per colour, texture, UV scale and roughness; burned stumps, untextured wood, fallback animal bodies and heads, storage and small piece details (bucket handle, trough hollow, hive plug, entrance and bees, the store's pitch seam) use it.
+A crucible's glow is rounded to eight levels from cold to molten, so its shared `_surf` materials stay few.
+Vessel water and the flame shaders keep their own paths.
