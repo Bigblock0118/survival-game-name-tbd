@@ -2,7 +2,7 @@
 
 Asked for by Kyle (2026-12-24: "we should make more fish for the rivers and the lakes", each acting like its real counterpart).
 Kyle picked all six proposed on the card: the Atlantic salmon, grayling, roach, bream, tench and burbot.
-First draft on branch `claude/project-thread-tg1r43` (draft pull request; see `docs/roadmap/m4-1-fish-and-small-game.md`).
+First draft on main (pull request 688; Kyle saw it on his PC, 2026-12-24: "looks good"; see `docs/roadmap/m4-1-fish-and-small-game.md`).
 
 All six are real fish of north-west Europe's rivers and lakes in the Mesolithic (Danish and British sites have pike, perch, roach, bream, tench, eel and salmon bones).
 They join the brown trout, pike, perch and eel.
