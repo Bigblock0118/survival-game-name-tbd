@@ -20,7 +20,7 @@ All are vertical 1080 × 1920, 30 fps H.264/AAC.
 - [Batch 1 narration, captions and capture notes](Stone_and_Embers_narration_and_posting_notes.md)
 - [Batch 2 narration, captions and capture notes](Stone_and_Embers_batch_2_narration.md)
 - [Promotion proposal and Steam research](../roadmap/prelaunch-promotion.md), originally [PR 607](https://github.com/Bigblock0118/survival-game-name-tbd/pull/607).
-- [Claude's capture tool draft (PR 614)](https://github.com/Bigblock0118/survival-game-name-tbd/pull/614) is complementary; do not duplicate the tool.
+- The capture tool for real gameplay shots is on main ([`docs/design/capture-tool.md`](../design/capture-tool.md), pull request 614, merged 2026-12-23); use it to replace these stills with footage rather than building another.
 
 ## Next production batch requested by Block
 

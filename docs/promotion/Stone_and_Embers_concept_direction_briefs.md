@@ -111,7 +111,7 @@ Record the final two voices at similar loudness and avoid talking over each othe
 **Payoff:** exploration, tools, shelter and the night; end on the title and a simple follow CTA.
 **Tone:** sparse copy, deliberate cuts, nature ambience, optional later original licensed score.
 **Rough edit:** real animated title scene, historical spring forest/waterfall/landscape/held-tool previews, knapping and first-shelter artwork; gentle camera push on still images, no fabricated gameplay.
-**Replace:** use Claude's proposed capture tool when it is reviewed and usable; record clean 16:9 gameplay masters separately for the Steam store, then frame important action for 9:16.
+**Replace:** use the capture tool on main (`docs/design/capture-tool.md`); record clean 16:9 gameplay masters separately for the Steam store, then frame important action for 9:16.
 Capture actual spawn, landscape/water, shaping stone, a held tool in use, shelter creation and fire at night.
 This cut is not a substitute for the proposed gameplay-first Steam trailer; the final trailer must demonstrate real verified gameplay, avoid promise-heavy wording, and use a wishlist CTA only after the page exists.
 
@@ -129,7 +129,7 @@ This cut is not a substitute for the proposed gameplay-first Steam trailer; the 
 
 **Caption:** Start with nothing. Shape your future one tool, shelter and ember at a time. Stone and Embers is in development. Atmospheric preview, using development artwork and historical screenshots. #StoneAndEmbers #IndieGame #SurvivalCrafting #GameDev
 **Review check:** cinematic mood is a direction, not a final trailer. No release date, product availability, finished-feature claim or Steam page.
-**Source:** [Roadmap promotion plan](../roadmap/prelaunch-promotion.md), [Claude capture tool PR #614](https://github.com/Bigblock0118/survival-game-name-tbd/pull/614), project's current art and title files.
+**Source:** [Roadmap promotion plan](../roadmap/prelaunch-promotion.md), [capture tool](../design/capture-tool.md), project's current art and title files.
 
 ## Review and release gates
 
