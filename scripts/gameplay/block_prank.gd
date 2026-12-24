@@ -88,6 +88,9 @@ static func _strike(a: GameAuthority, pid: int, c: Dictionary) -> void:
 	var v: Dictionary = a.players[pid]["vitals"]
 	var room := Survival.health(v) - float(c["min_health"])
 	Survival.hurt(v, clampf(float(c["damage"]), 0.0, maxf(room, 0.0)))
+	var pos: Vector3 = a.players[pid]["pos"]
+	Lightning.strike(a, pos.x, pos.z, 1.0)   # the real strike on whatever stands tall there; a roll of 1 starts no extra fire
+	a.prank_struck.emit(pid, pos)
 	a.feedback.emit(pid, "Lightning strikes you!")
 
 

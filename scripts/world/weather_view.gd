@@ -372,6 +372,16 @@ func _step_ground_strikes(hours: float, cam: Vector3, delta: float) -> void:
 		_show_bolt(end, (cell.x * 73856093) ^ (cell.y * 19349663) ^ minute, Vector3(end - cam).length())
 
 
+## A bolt the Block prank calls down at `at` (BlockPrank): flash, thunder and bolt like a ground strike.
+func show_prank_strike(at: Vector3) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var from := cam.global_position if cam != null else at
+	var v := Vector2(at.x - from.x, at.z - from.z)
+	_flash_from({"t": 0.0, "dist_m": maxf(Vector3(at - from).length(), 5.0),
+		"bearing_deg": rad_to_deg(atan2(v.x, -v.y)), "power": 1.0})
+	_show_bolt(at, hash(at), Vector3(at - from).length())
+
+
 ## How bright a bolt is at `f` of its life (0-1), between the BOLT_STROKES keys.
 static func bolt_alpha(f: float) -> float:
 	var prev: Array = BOLT_STROKES[0]

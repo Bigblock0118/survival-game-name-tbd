@@ -14,7 +14,7 @@ static func run(t, site: Vector3i) -> void:
 	var old_name := str(p.get("name", ""))
 	var saved_pos: Vector3 = p["pos"]
 	var saved_vitals: Dictionary = (p["vitals"] as Dictionary).duplicate(true)
-	var gy := t.world.surface_block_y(site.x + 1, site.z + 1) + 1
+	var gy: int = t.world.surface_block_y(site.x + 1, site.z + 1) + 1
 	t._stand(Vector3(site.x + 1.5, gy, site.z + 1.5))
 	t.check(not BlockPrank.is_on(a), "the Block prank starts off")
 	t.check(BlockPrank.is_block_name("Block") and BlockPrank.is_block_name("xxBLOCKxx") and not BlockPrank.is_block_name("Kyle") and not BlockPrank.is_block_name(""),
