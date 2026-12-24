@@ -342,7 +342,12 @@ func prefill(cols: Array) -> void:
 				g.fill_column(todo[i]), todo.size(), WorkerThreads.count(), true, "worldfill")
 		LoadProgress.wait_group(gid, todo.size(), 0.0, 0.4)
 	for i in todo.size():
-		_finish_fill(todo[i])
+		# Once only: finishing an earlier column can read this one (a camp
+		# piece across the border), which fills and finishes it on the spot;
+		# finishing it again reset its chunks' palettes under the pieces just
+		# stamped ("Out of bounds get index" loading a world, 2026-12-24).
+		if not filled.has(todo[i]):
+			_finish_fill(todo[i])
 		LoadProgress.at(0.4 + 0.2 * i / todo.size())
 
 
@@ -366,7 +371,8 @@ func prefill_start(cols: Array) -> int:
 		column(cc)   # and the column's data, unpacked first (pack_far)
 	if gen == null:
 		for cc in todo:
-			_finish_fill(cc)
+			if not filled.has(cc):   # once only (see prefill)
+				_finish_fill(cc)
 		return todo.size()
 	var g := gen
 	var job := {"todo": todo}
@@ -398,7 +404,8 @@ func _end_async(job: Dictionary) -> void:
 	for cc in job["todo"]:
 		_async_fill.erase(cc)
 	for cc in job["todo"]:
-		_finish_fill(cc)
+		if not filled.has(cc):   # once only (see prefill)
+			_finish_fill(cc)
 
 
 func _exit_tree() -> void:
