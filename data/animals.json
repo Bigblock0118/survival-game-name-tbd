@@ -425,7 +425,15 @@
 					"roach",
 					"bream",
 					"tench",
-					"burbot"
+					"burbot",
+					"arctic_char",
+					"chub",
+					"dace",
+					"minnow",
+					"bullhead",
+					"barbel",
+					"rudd",
+					"sturgeon"
 				],
 				"take": 0.05,
 				"recover_days": 8,
@@ -469,7 +477,7 @@
 			"beaver"
 		]
 	},
-	"_species_about": "lays (M4.1 leftovers, first draft): a live bird lays an egg item on the ground about every every_h game hours while not fleeing, unless 3 of them already lie within 4 m (no seasons yet). hp: hit points. walk/run: m per second (the player walks 4.3 and sprints 6.8; land runners were slowed after the M6 playtest so a sprinting player can keep a fleeing deer in throwing range for a moment and get clear of a charging boar). flee_m: a player this close makes it run (rest_flee_mult times as close while resting outside active hours). active: [from, to] hours of day it moves about. size: [length, height, width] m. carcass: butchery steps when killed. Wolves: sense_m (finds a player), bite_damage health every bite_s within bite_m, fire_fear_m (keeps that far from a burning fire), gives up after taking flee_after_hits hits or below flee_hp share of hp. Batch 5 (first draft): habitat 'shore' is dry land within spawn.shore_m of water; a species with wide_water (pike, perch) keeps to the ponds and the river: at least two thirds of a 9 m square around it is water, which the narrow streams aren't. A species with 'charge' (the boar) turns on a player who hurts it or comes within charge_m: it runs at them and gores (bite_damage every bite_s within bite_m) until flee_after_hits hits or flee_hp, then runs. Seabirds (Kyle, question 3510, 2026-12-23): habitat 'island' is dry land on an island out at sea (Basins.isle_rise); months: [first, last] months of the year (0 early spring to 11 late winter) a species is about at all; lays months: the months it lays in, and lays with: more items left beside each egg (an eider's nest down). Sea life (asked for by Kyle, 2026-12-23; docs/design/sea-life.md): waters says which water a fish lives in, fresh (lakes, rivers, streams: the default), sea (out at sea, Sea.at) or both (the eel); a bottom species (flounder, crabs, lobster) keeps to the bed, a hand above it, instead of mid-water; spawn_chance (0-1, default 1) is the share of spawn attempts that go ahead, so a rare kind (lobster) shows up only now and then; school {herd_m, spread_m} keeps a group tighter than groups.herd_m and spread_m, so herring swim as a school.",
+	"_species_about": "lays (M4.1 leftovers, first draft): a live bird lays an egg item on the ground about every every_h game hours while not fleeing, unless 3 of them already lie within 4 m (no seasons yet). hp: hit points. walk/run: m per second (the player walks 4.3 and sprints 6.8; land runners were slowed after the M6 playtest so a sprinting player can keep a fleeing deer in throwing range for a moment and get clear of a charging boar). flee_m: a player this close makes it run (rest_flee_mult times as close while resting outside active hours). active: [from, to] hours of day it moves about. size: [length, height, width] m. carcass: butchery steps when killed. Wolves: sense_m (finds a player), bite_damage health every bite_s within bite_m, fire_fear_m (keeps that far from a burning fire), gives up after taking flee_after_hits hits or below flee_hp share of hp. Batch 5 (first draft): habitat 'shore' is dry land within spawn.shore_m of water; a species with wide_water (pike, perch) keeps to the ponds and the river: at least two thirds of a 9 m square around it is water, which the narrow streams aren't. A species with 'charge' (the boar) turns on a player who hurts it or comes within charge_m: it runs at them and gores (bite_damage every bite_s within bite_m) until flee_after_hits hits or flee_hp, then runs. Sea life (asked for by Kyle, 2026-12-23; docs/design/sea-life.md): waters says which water a fish lives in, fresh (lakes, rivers, streams: the default), sea (out at sea, Sea.at) or both (the eel); a bottom species (flounder, crabs, lobster) keeps to the bed, a hand above it, instead of mid-water; spawn_chance (0-1, default 1) is the share of spawn attempts that go ahead, so a rare kind (lobster) shows up only now and then; school {herd_m, spread_m} keeps a group tighter than groups.herd_m and spread_m, so herring swim as a school. Fish habits (asked for by Kyle, 2026-12-24; FishHabits): depth_m [min, max] is the water over the bed it spawns in and swims into now, with the tide (max may be left out; adult cod keep to 20 m and deeper, or to shallow_sea_m where the whole sea is shallower than 1.5 times that, FishHabits.DEEP_ROOM); swim_at [day, night] is how high it keeps in the water, a share of the depth from the bed (herring come up at night, cod and eels keep low); beds lists the beds a bottom species keeps to (sand, gravel, rock, mud). River and lake fish (asked for by Kyle, 2026-12-24; docs/design/river-fish.md): current (fast, slow or still; see currents) says what moving water a fresh-water fish lives in, and months {fresh: [from, to], sea: [from, to]} (Calendar months, 0 early spring to 11 late winter, wrapping) says when it is found in that water, so the salmon runs up the rivers only from late summer to late autumn and the tench lies up in the mud from autumn to early spring; cold_c (the Arctic char; Kyle, second round) keeps a fish to fresh water where the warmest month's mean air at that latitude and height is at most that many degrees (FishWaters.warmest_c), the cold lakes of the far north and the uplands;",
 	"species": {
 		"hare": {
 			"name": "Hare",
@@ -1597,6 +1605,327 @@
 				0.22
 			],
 			"carcass": "burbot"
+		},
+		"arctic_char": {
+			"name": "Arctic char",
+			"habitat": "water",
+			"wide_water": true,
+			"current": "slow",
+			"cold_c": 15.0,
+			"max_near": 3,
+			"group": [
+				2,
+				4
+			],
+			"school": {
+				"herd_m": 5.0,
+				"spread_m": 2.5
+			},
+			"hp": 4,
+			"walk": 0.45,
+			"run": 3.0,
+			"flee_m": 3.0,
+			"rest_flee_mult": 0.7,
+			"active": [
+				0,
+				24
+			],
+			"depth_m": [
+				1.5
+			],
+			"swim_at": [
+				0.2,
+				0.4
+			],
+			"size": [
+				0.42,
+				0.1,
+				0.07
+			],
+			"color": [
+				0.4,
+				0.42,
+				0.34
+			],
+			"carcass": "arctic_char"
+		},
+		"chub": {
+			"name": "Chub",
+			"habitat": "water",
+			"max_near": 3,
+			"group": [
+				1,
+				3
+			],
+			"hp": 4,
+			"walk": 0.45,
+			"run": 3.0,
+			"flee_m": 4.0,
+			"rest_flee_mult": 0.8,
+			"active": [
+				4,
+				23
+			],
+			"depth_m": [
+				0.5
+			],
+			"swim_at": [
+				0.7,
+				0.5
+			],
+			"size": [
+				0.42,
+				0.11,
+				0.07
+			],
+			"color": [
+				0.62,
+				0.6,
+				0.46
+			],
+			"carcass": "chub"
+		},
+		"dace": {
+			"name": "Dace",
+			"habitat": "water",
+			"current": "fast",
+			"max_near": 6,
+			"group": [
+				4,
+				7
+			],
+			"school": {
+				"herd_m": 3.0,
+				"spread_m": 1.5
+			},
+			"hp": 2,
+			"walk": 0.6,
+			"run": 3.5,
+			"flee_m": 3.5,
+			"rest_flee_mult": 0.8,
+			"active": [
+				5,
+				21
+			],
+			"depth_m": [
+				0.3
+			],
+			"swim_at": [
+				0.7,
+				0.5
+			],
+			"size": [
+				0.22,
+				0.06,
+				0.03
+			],
+			"color": [
+				0.74,
+				0.76,
+				0.76
+			],
+			"carcass": "dace"
+		},
+		"minnow": {
+			"name": "Minnow",
+			"habitat": "water",
+			"current": "fast",
+			"max_near": 10,
+			"group": [
+				8,
+				12
+			],
+			"school": {
+				"herd_m": 1.5,
+				"spread_m": 0.6
+			},
+			"hp": 1,
+			"walk": 0.4,
+			"run": 2.5,
+			"flee_m": 2.0,
+			"rest_flee_mult": 0.8,
+			"active": [
+				5,
+				21
+			],
+			"depth_m": [
+				0.15,
+				1.5
+			],
+			"swim_at": [
+				0.4,
+				0.3
+			],
+			"size": [
+				0.08,
+				0.02,
+				0.014
+			],
+			"color": [
+				0.5,
+				0.52,
+				0.36
+			],
+			"carcass": "minnow"
+		},
+		"bullhead": {
+			"name": "Bullhead",
+			"habitat": "water",
+			"current": "fast",
+			"bottom": true,
+			"max_near": 3,
+			"hp": 1,
+			"walk": 0.2,
+			"run": 1.5,
+			"flee_m": 1.0,
+			"rest_flee_mult": 0.3,
+			"active": [
+				20,
+				6
+			],
+			"depth_m": [
+				0.15,
+				1.5
+			],
+			"beds": [
+				"gravel",
+				"rock"
+			],
+			"size": [
+				0.13,
+				0.03,
+				0.03
+			],
+			"color": [
+				0.44,
+				0.38,
+				0.26
+			],
+			"carcass": "bullhead"
+		},
+		"barbel": {
+			"name": "Barbel",
+			"habitat": "water",
+			"wide_water": true,
+			"current": "fast",
+			"bottom": true,
+			"max_near": 4,
+			"group": [
+				2,
+				4
+			],
+			"school": {
+				"herd_m": 3.0,
+				"spread_m": 1.5
+			},
+			"hp": 8,
+			"walk": 0.35,
+			"run": 3.0,
+			"flee_m": 2.5,
+			"rest_flee_mult": 0.6,
+			"active": [
+				18,
+				7
+			],
+			"depth_m": [
+				0.8
+			],
+			"beds": [
+				"gravel",
+				"sand"
+			],
+			"size": [
+				0.62,
+				0.11,
+				0.09
+			],
+			"color": [
+				0.56,
+				0.5,
+				0.32
+			],
+			"carcass": "barbel"
+		},
+		"rudd": {
+			"name": "Rudd",
+			"habitat": "water",
+			"wide_water": true,
+			"current": "still",
+			"max_near": 6,
+			"group": [
+				4,
+				7
+			],
+			"school": {
+				"herd_m": 3.0,
+				"spread_m": 1.5
+			},
+			"hp": 2,
+			"walk": 0.45,
+			"run": 3.0,
+			"flee_m": 3.5,
+			"rest_flee_mult": 0.8,
+			"active": [
+				6,
+				20
+			],
+			"swim_at": [
+				0.85,
+				0.6
+			],
+			"size": [
+				0.26,
+				0.1,
+				0.04
+			],
+			"color": [
+				0.72,
+				0.62,
+				0.34
+			],
+			"carcass": "rudd"
+		},
+		"sturgeon": {
+			"name": "Atlantic sturgeon",
+			"habitat": "water",
+			"waters": "both",
+			"wide_water": true,
+			"months": {
+				"fresh": [
+					1,
+					3
+				]
+			},
+			"bottom": true,
+			"max_near": 1,
+			"hp": 30,
+			"walk": 0.35,
+			"run": 3.0,
+			"flee_m": 3.0,
+			"rest_flee_mult": 0.5,
+			"active": [
+				0,
+				24
+			],
+			"depth_m": [
+				1.5
+			],
+			"beds": [
+				"sand",
+				"gravel",
+				"mud"
+			],
+			"size": [
+				1.8,
+				0.26,
+				0.24
+			],
+			"color": [
+				0.44,
+				0.46,
+				0.44
+			],
+			"carcass": "sturgeon"
 		}
 	},
 	"_carcass_about": "Butchery (decided by Block: an ordered skin, gut, joint job on the sharp flake and hand axe). Each step takes 'swings' swings with a butcher tool (fewer with a better tool: swings / tool speed); 'gives' lists [item, count]. A carcass spoils like raw meat ('spoils_as'); meat and fat taken from it keep its freshness.",
@@ -2730,6 +3059,158 @@
 					]
 				}
 			]
+		},
+		"arctic_char": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Gut",
+					"swings": 2,
+					"gives": [
+						[
+							"fish_raw",
+							2
+						],
+						[
+							"fish_skin",
+							1
+						]
+					]
+				}
+			]
+		},
+		"chub": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Gut",
+					"swings": 2,
+					"gives": [
+						[
+							"fish_raw",
+							2
+						],
+						[
+							"bone",
+							1
+						],
+						[
+							"fish_skin",
+							1
+						]
+					]
+				}
+			]
+		},
+		"dace": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Gut",
+					"swings": 1,
+					"gives": [
+						[
+							"fish_raw",
+							1
+						]
+					]
+				}
+			]
+		},
+		"minnow": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Gut",
+					"swings": 1,
+					"gives": [
+						[
+							"fish_raw",
+							1
+						]
+					]
+				}
+			]
+		},
+		"bullhead": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Gut",
+					"swings": 1,
+					"gives": [
+						[
+							"fish_raw",
+							1
+						]
+					]
+				}
+			]
+		},
+		"barbel": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Gut",
+					"swings": 3,
+					"gives": [
+						[
+							"fish_raw",
+							3
+						],
+						[
+							"bone",
+							1
+						],
+						[
+							"fish_skin",
+							1
+						]
+					]
+				}
+			]
+		},
+		"rudd": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Gut",
+					"swings": 1,
+					"gives": [
+						[
+							"fish_raw",
+							1
+						]
+					]
+				}
+			]
+		},
+		"sturgeon": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Gut",
+					"swings": 8,
+					"gives": [
+						[
+							"fish_raw",
+							8
+						],
+						[
+							"animal_fat",
+							2
+						],
+						[
+							"bone",
+							2
+						],
+						[
+							"fish_skin",
+							4
+						]
+					]
+				}
+			]
 		}
 	},
 	"_hunting_about": "Hits: a strike or throw does the tool's damage x (damage_q_min + quality / 100 x (1 - damage_q_min)) to an animal; an animal hit and not killed runs. Throws: hit chance is 1 out to sure_share of the tool's range, then falls to far_chance at full range, times moving_mult if the animal is running. A thrown tool lands where it hit or stopped, and is picked up with E. A bow or spear-thrower (batch 4) shoots one arrow or dart: its damage is the ammunition's ammo.damage x the launcher's shoot.power, moved by the mean quality of the two; range is the launcher's; a shot breaks with ammo_break_hit (on a hit) or ammo_break_miss, otherwise it lands like a throw. Thrusts (Thrust; Block, 2026-12-19): left click with a tool whose strike has reach_m (spears, fish spear, harpoon) jabs along the look line out to reach_m from the eye (a club reaches 3.5 m), hitting the first animal whose box, grown by thrust_aim_m, the line meets before solid ground; plants and water don't stop it. A hit does the tool's strike damage; a miss still takes the swing's time.",
@@ -2960,7 +3441,15 @@
 				"roach": 0.06,
 				"bream": 0.03,
 				"tench": 0.05,
-				"burbot": 0.05
+				"burbot": 0.05,
+				"arctic_char": 0.03,
+				"chub": 0.04,
+				"dace": 0.04,
+				"minnow": 0.1,
+				"bullhead": 0.06,
+				"barbel": 0.04,
+				"rudd": 0.05,
+				"sturgeon": 0.005
 			}
 		},
 		"fishing_net": {
@@ -2975,7 +3464,14 @@
 				"grayling": 0.08,
 				"roach": 0.2,
 				"bream": 0.1,
-				"tench": 0.04
+				"tench": 0.04,
+				"arctic_char": 0.08,
+				"chub": 0.06,
+				"dace": 0.12,
+				"minnow": 0.2,
+				"barbel": 0.05,
+				"rudd": 0.16,
+				"sturgeon": 0.02
 			},
 			"count": [
 				1,
@@ -3008,7 +3504,11 @@
 				"salmon": 0.03,
 				"bream": 0.04,
 				"tench": 0.04,
-				"burbot": 0.06
+				"burbot": 0.06,
+				"arctic_char": 0.04,
+				"chub": 0.06,
+				"barbel": 0.05,
+				"sturgeon": 0.005
 			},
 			"bait": [
 				"meat_raw",
@@ -3031,7 +3531,13 @@
 				"roach": 0.04,
 				"bream": 0.05,
 				"tench": 0.05,
-				"burbot": 0.075
+				"burbot": 0.075,
+				"arctic_char": 0.06,
+				"chub": 0.08,
+				"dace": 0.04,
+				"barbel": 0.06,
+				"rudd": 0.04,
+				"sturgeon": 0.008
 			},
 			"bait": [
 				"meat_raw",
@@ -3054,7 +3560,13 @@
 				"roach": 0.05,
 				"bream": 0.06,
 				"tench": 0.06,
-				"burbot": 0.09
+				"burbot": 0.09,
+				"arctic_char": 0.07,
+				"chub": 0.09,
+				"dace": 0.05,
+				"barbel": 0.07,
+				"rudd": 0.05,
+				"sturgeon": 0.01
 			},
 			"bait": [
 				"meat_raw",

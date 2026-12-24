@@ -872,6 +872,46 @@
 				"gait": "",
 				"alarm": "fish_splash",
 				"pitch": 0.85
+			},
+			"arctic_char": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.05
+			},
+			"chub": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.0
+			},
+			"dace": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.3
+			},
+			"minnow": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.6
+			},
+			"bullhead": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.5
+			},
+			"barbel": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.85
+			},
+			"rudd": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.25
+			},
+			"sturgeon": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.55
 			}
 		}
 	},
