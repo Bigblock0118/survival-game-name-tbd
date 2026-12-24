@@ -40,7 +40,7 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 
 ## At sea, on the waves
 
-Asked for by Kyle, 2026-12-23 ("make them rise with the waves"); first draft on branch `claude/project-thread-800tnq` (pull request 643), with the sea's waves (`docs/design/sea.md`).
+Asked for by Kyle, 2026-12-23 ("make them rise with the waves"); first draft on main (pull request 643), with the sea's waves (`docs/design/sea.md`).
 A paddled canoe rides the sea's surface as the waves stand right now: `Canoes.step` sets it on `Canoes.surface(..., true)`, the still surface plus `SeaWaves.height`, so the paddler rises on a crest and drops in a trough.
 A canoe left alone is kept at the still surface (`rest_y`, `settle`), and its view adds the wave (`Canoes.ride` gives `lift`).
 `Canoes.ride(world, e)` also gives the pitch and roll from the water's slope (`SeaWaves.slope`), and `EntityViews` leans the hull by them.

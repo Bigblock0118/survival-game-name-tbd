@@ -87,6 +87,7 @@ When a branch changes this system, it updates this file in the same pull request
   `Basins.rocky_isle` makes them bare rock (no soil, no beach, no clay); `Basins.reef_lift` brings the bed up to `REEF_DEPTH` (1 m) in patches round a cluster, over gravel.
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 68).
 - **Waves** (asked for by Kyle, 2026-12-23: "bigger waves in storms in the deep seas"; first draft on branch `claude/project-thread-800tnq` (pull request 643); `SeaWaves`, `scripts/world/sea_waves.gd`; `data/climate.json` "waves").
+- **Waves** (asked for by Kyle, 2026-12-23: "bigger waves in storms in the deep seas"; first draft on main (pull request 643); `SeaWaves`, `scripts/world/sea_waves.gd`; `data/climate.json` "waves").
   The sea's surface is the sum of 8 wave trains, each a sine running one fixed way round the compass, 11 to 41 m from crest to crest, at the speed deep water gives its length (`trains`).
   The trains running with the wind share the height, the longer ones taking more (`amps`); the ways are fixed so a veering wind moves height from one train to the next instead of turning a train, which would make the far sea jump.
   The biggest crests stand 0.06 m over still water in calm weather and 1.2 m at Weather's full wind (a gale; about 0.85 m in a thunderstorm), following the mean of the wind now and over the last 3 game hours (`total_m`, `wind_for`), so the sea rises and lies down behind the weather.

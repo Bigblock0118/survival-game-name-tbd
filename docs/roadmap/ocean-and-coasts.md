@@ -72,6 +72,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    The last two overlap the shore biomes in `docs/roadmap/biomes.md` (Block's list); build them with that plan.
 7. **Later:** waves, boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 5. **Waves on the deep sea (asked for by Kyle, 2026-12-23): first draft on branch `claude/project-thread-800tnq` (pull request 643).**
+5. **Waves on the deep sea (asked for by Kyle, 2026-12-23): first draft on main (pull request 643).**
    Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
    Dugout canoes rise, fall and lean with the waves (asked for by Kyle, 2026-12-23: "make them rise with the waves"), and a big wave from the side throws the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"); on the same branch.
@@ -102,5 +103,5 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
-- Waves on the deep sea (Kyle, 2026-12-23): first draft on branch `claude/project-thread-800tnq` (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
+- Waves on the deep sea (Kyle, 2026-12-23): first draft on main (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
   Next step: Kyle looks at the pictures and tries it on his PC, then answers questions 3800 to 3805 (`docs/questions/q3800-sea-waves.md`).
