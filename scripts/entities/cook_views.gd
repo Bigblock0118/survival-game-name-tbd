@@ -7,7 +7,7 @@ extends RefCounted
 ## outside the ring; every other cookable food (roots, flatbread dough,
 ## shellfish, grubs, eggs) lies on the ring stones, sat on the highest stone
 ## under it so nothing floats. Each portion is its voxel item model, raw
-## until halfway (Fires.SEAR_AT), then browning, then its cooked model; dough
+## until halfway (Fires.sear_at()), then browning, then its cooked model; dough
 ## shows as a pale flatbread. Any number of portions fits: the spit spaces
 ## them along its length (turned across it, then smaller, when crowded) and
 ## the stones share two arcs either side of the spit.

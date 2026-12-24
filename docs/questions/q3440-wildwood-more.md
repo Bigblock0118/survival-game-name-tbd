@@ -50,7 +50,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 **Answered by Block (2026-12-24, on a card): (a), as built: it fights back.** As built.
 
-**Answered by Block (2026-12-24, on a card): (b), build those uses now: drying on the rack, the berry press and stewing in one branch.** Not built yet; Block asked for a separate thread.
+**Answered by Block (2026-12-24, on a card): (b), build those uses now: drying on the rack, the berry press and stewing in one branch.** Built on main (pull request 721).
 
 
 **Answered by Block (2026-12-24, on a card): (a), as built.** As built.

@@ -209,7 +209,7 @@ static func ferment(st: Dictionary, now: float) -> bool:
 ## Ferment the sap carried by players, kept in placed storage and standing in
 ## set-down vessels (from the authority's curing pass). Sap hanging under a
 ## spout keeps getting fresh sap and doesn't turn.
-static func ferment_all(a: GameAuthority) -> void:
+static func ferment_all(a: GameAuthority, placed := true) -> void:
 	var now := a.clock.hours
 	for pid in a.players:
 		var turned := false
@@ -219,16 +219,17 @@ static func ferment_all(a: GameAuthority) -> void:
 		if turned:
 			a.inventory_changed.emit(pid)
 			a.feedback.emit(pid, "The birch sap you carry has fermented into a mild birch wine.")
-	for v in a.entities.typed("vessel"):
-		if ferment(v["stack"], now):
-			a.entities.changed(int(v["id"]))
-	for e in a.entities.typed("storage"):
-		var any := false
-		for st in Storage.contents(e):
-			if st is Dictionary and ferment(st, now):
-				any = true
-		if any:
-			a.entities.changed(int(e["id"]))
+	if placed:
+		for v in a.entities.typed("vessel"):
+			if ferment(v["stack"], now):
+				a.entities.changed(int(v["id"]))
+		for e in a.entities.typed("storage"):
+			var any := false
+			for st in Storage.contents(e):
+				if st is Dictionary and ferment(st, now):
+					any = true
+			if any:
+				a.entities.changed(int(e["id"]))
 
 
 static func holds_sap(st: Dictionary) -> bool:
