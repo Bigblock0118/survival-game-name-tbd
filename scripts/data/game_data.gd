@@ -757,6 +757,13 @@ static func _validate_plant_spread(db: Dictionary, errors: Array[String]) -> voi
 	for k in ["check_hours", "near_player_m", "max_new_stands", "creep_per_day", "sod_root_hours"]:
 		if float(sp.get(k, -1.0)) <= 0.0:
 			errors.append("plants.json spread: %s must be above 0" % k)
+	var lit: Dictionary = sp.get("litter", {})
+	if not lit.is_empty():
+		if float(lit.get("radius_m", -1.0)) <= 0.0 or float(lit.get("radius_m", 0.0)) > EntityManager.BUCKET or float(lit.get("per_day", -1.0)) < 0.0:
+			errors.append("plants.json spread.litter: needs radius_m in (0, %s] and per_day >= 0" % EntityManager.BUCKET)
+		for se in lit.get("seasons", []):
+			if not ((db["climate"].get("calendar", {}) as Dictionary).get("seasons", []) as Array).has(se):
+				errors.append("plants.json spread.litter: unknown season '%s'" % se)
 	var tr: Dictionary = db["plants"].get("trails", {})
 	for k in ["max_wear", "fade_per_day"]:
 		if float(tr.get(k, -1.0)) <= 0.0:
