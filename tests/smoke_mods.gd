@@ -13,6 +13,7 @@ const DIR := "user://smoke_mods/"
 static func run(t) -> void:
 	print("-- data-only mods (Mods)")
 	var plain_items := GameData.items().size()
+	var keep_rule = TallGrass.cfg().get("clear_to_place", true)   # the setup's, which a reload reads back in
 	var plain_print := _print()
 	_clear(DIR)
 	_good(DIR + "a_good/")
@@ -82,6 +83,7 @@ static func run(t) -> void:
 	GameData.reload_data()
 	BlockTextures.reload_textures()
 	CoopBuild.forget()
+	TallGrass.cfg()["clear_to_place"] = keep_rule   # as the setup left it
 	t.check(Mods.loaded().is_empty() and Mods.skipped().is_empty() and Mods.status_line() == "" and GameData.items().size() == plain_items
 		and not GameData.has_item("smoke_mod_hook") and _print() == plain_print and _print() == CoopBuild.data_print_of(CoopBuild.DATA_DIR),
 		"mods: with no mods the data and fingerprint are the game's own")
