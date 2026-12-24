@@ -36,6 +36,7 @@ const FORWARDED := {
 	"request_map_stroke": [],
 	"request_spin": [],
 	"request_wheel_spin": [TYPE_INT],
+	"request_hold_e": [TYPE_DICTIONARY],
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
 	"request_map_name": [TYPE_STRING, TYPE_STRING],
@@ -64,6 +65,7 @@ const FORWARDED := {
 	"debug_skip_hours": [TYPE_FLOAT],
 	"debug_refill": [],
 	"debug_set_weather": [TYPE_STRING],
+	"debug_set_god": [TYPE_BOOL],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -232,6 +234,10 @@ func request_wheel_spin(_pid: int, id: int) -> Dictionary:
 	return _send("request_wheel_spin", [id])
 
 
+func request_hold_e(_pid: int, target: Dictionary) -> Dictionary:
+	return _send("request_hold_e", [target])
+
+
 func request_map_touch(_pid: int) -> Dictionary:
 	return _send("request_map_touch", [])
 
@@ -354,6 +360,10 @@ func debug_skip_hours(_pid: int, h: float) -> void:
 
 func debug_refill(_pid: int) -> void:
 	_send("debug_refill", [])
+
+
+func debug_set_god(_pid: int, on: bool) -> void:
+	_send("debug_set_god", [on])
 
 
 func debug_set_weather(_pid: int, kind: String) -> void:
