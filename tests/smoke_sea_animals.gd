@@ -57,8 +57,7 @@ static func _data(t) -> void:
 	var winter := Animals.night_on_day(a, "basking_shark", month_h * 10.5)
 	t.check(summer and not winter, "basking sharks come in summer, not in winter")
 	t.check(Animals.night_on_day(a, "salmon", month_h * 10.5), "months kept by water (river fish) are left to FishWaters")
-	t.check(SeaSurfacing.in_months([10, 1], 0) and SeaSurfacing.in_months([10, 1], 11) and not SeaSurfacing.in_months([10, 1], 5),
-		"a month range can wrap past the year's end")
+	t.check(FishWaters.suits(a, "basking_shark", 0.0, 0.0, true) == FishWaters.in_months([2, 6], Calendar.month(a.clock.hours)), "the basking shark spawns only in its sea months")
 	# Butchery gives what a whale is good for.
 	var gives := {}
 	for st in Butchery.carcass_cfg("minke_whale")["steps"]:
