@@ -38,6 +38,11 @@ when this file and they disagree, they win. Keep this file in step with them
   Number them from your pull request's number times 100: open the draft pull
   request first, and pull request 812's questions are 81201, 81202... in
   `docs/questions/q81200-<topic>.md` (parallel branches collided before).
+- A question that only asks about a number (how long, how much, how often,
+  where the mechanic itself is decided) is not asked on a card: write it in
+  the question file, end it with the line
+  `**As built until a playtest (Block's rule, 2026-12-24).**` and keep the
+  value built. Anything else is still asked.
 
 ## Architecture (never break these)
 
@@ -174,6 +179,10 @@ when this file and they disagree, they win. Keep this file in step with them
   the open pull requests: they are the list of who is working on what. Don't
   touch another agent's open branch or its lines. Call something built only
   once it is on `main`; a branch is "partly built" with its next step.
+- One project thread ("Combine PRs that belong together") joins pull requests that
+  belong together (stacked, same lines, duplicates, tiny docs-only) for Block,
+  Claude Code, Codex and Copilot, in one `claude/` branch; for Kyle's it only
+  posts a proposal to Block.
 - Start each session with `git fetch origin`; on a clean `main` run
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.
@@ -194,7 +203,8 @@ when this file and they disagree, they win. Keep this file in step with them
   PC, outside the repository; Claude Code reviews their changes before Block
   merges them. Grok doesn't change the repository.
 - A pull request body starts with `Agent:` (who wrote it) and `Owner:` (Block
-  or Kyle, who asked for it). `STATUS.md` lists the playtest priorities.
+  or Kyle, who asked for it), and has a `Model:` line naming the model that
+  did the work when you can tell. `STATUS.md` lists the playtest priorities.
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
   wrong guess broke `main` once (a duplicate `GameData.color` with a parse
@@ -221,6 +231,10 @@ when this file and they disagree, they win. Keep this file in step with them
 - CI also exports the Windows build (`export_presets.cfg`, `.github/workflows/export-windows.yml`).
   A data file the game reads with `FileAccess` must be `.json` or `.txt` (or be named in the preset's
   `include_filter`), or it is missing from the build.
+- The weekly playtest is played from a tagged build: push a tag `playtest-YYYY-MM-DD` on a commit on `main`
+  and `.github/workflows/playtest-release.yml` publishes the Windows export as a GitHub prerelease. After the
+  playtest, fill in `docs/playtest/README.md`'s check sheet in `docs/playtest/results/` and update each
+  priority's `Played` line in `STATUS.md`.
 - The smoke test is a list of named steps (`_steps()` in
   `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.

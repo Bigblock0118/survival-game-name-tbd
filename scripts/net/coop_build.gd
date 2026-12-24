@@ -11,14 +11,18 @@ extends RefCounted
 ##   only, since a developer's branch is often a different commit that plays
 ##   together fine (question 3025 asks that exact commits aren't required
 ##   without agreement);
-## - the game data's fingerprint (`data_print`): every `data/*.json` file
-##   hashed in name order. Two copies with the same protocol and save version
+## - the game data's fingerprint (`data_print`): every `data/*.json` file and
+##   every file in the per-feature folders `data/items/`, `data/guide/` and
+##   `data/textures/` (`DataParts`) hashed in name order. Two copies with the same protocol and save version
 ##   but different items, recipes or blocks (a branch that adds an item) joined
 ##   before this and then disagreed about what things are. A different
 ##   fingerprint is refused.
 ## Only the data must match, the commit is shown (Block, question 3480).
 
 const DATA_DIR := "res://data"
+## The per-feature folders under the data folder that the game merges into the
+## big files (`DataParts`): they count in the fingerprint like the big files.
+const PART_DIRS: Array[String] = ["items", "guide", "textures"]
 const META := "coop_build_data_print"
 
 
@@ -53,12 +57,12 @@ static func data_print() -> String:
 	return p
 
 
-## The fingerprint of the `.json` files in `dir`, in name order.
+## The fingerprint of the `.json` files in `dir` and in its `items/`, `guide/`
+## and `textures/` folders, by name (a part file's name starts with its folder).
 static func data_print_of(dir: String) -> String:
-	var names: Array[String] = []
-	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(".json"):
-			names.append(f)
+	var names: Array[String] = _json_names(dir, "")
+	for sub in PART_DIRS:
+		names.append_array(_json_names(dir + "/" + sub, sub + "/"))
 	names.sort()
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_MD5)
@@ -66,6 +70,18 @@ static func data_print_of(dir: String) -> String:
 		ctx.update(f.to_utf8_buffer())
 		ctx.update(text_bytes(FileAccess.get_file_as_string(dir + "/" + f)))
 	return ctx.finish().hex_encode().left(8)
+
+
+## The `.json` files in `dir` (none when it isn't there), each named `prefix`
+## plus its file name.
+static func _json_names(dir: String, prefix: String) -> Array[String]:
+	var out: Array[String] = []
+	if not DirAccess.dir_exists_absolute(dir):
+		return out
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".json"):
+			out.append(prefix + f)
+	return out
 
 
 ## A file's text as hashed: without carriage returns.
