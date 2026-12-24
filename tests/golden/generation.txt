@@ -1,5 +1,5 @@
-save_version 79
+save_version 80
 chunks 81920
 blocks 1997cba7f585598144e25d642b3c2fc153ba43c2abf4c30cb0dc41d5948202a9
-entities 34159
-entity_ids 90bc0edb7dd3f56a9150c39cda2f4aad210b766b7d95787afcb253238b41edc2
+entities 34612
+entity_ids d2f8e738b8968acc01f45d8007ca349a91d9ac890c0a3fa889a7f285aefbeaca

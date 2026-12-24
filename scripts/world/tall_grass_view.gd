@@ -555,14 +555,15 @@ func _things_by(cc: Vector2i) -> Array:
 	var z0 := float(cc.y * VoxelDefs.CHUNK)
 	var size := float(VoxelDefs.CHUNK)
 	var by := 1.0 if TallGrass.gives_way() else 0.0
+	var hours := authority.clock.hours if authority.clock != null else -1.0   # a hidden mushroom stand lets grass grow (question 2028)
 	for id in authority.entities.ids_in_square(Vector2(x0 - by, z0 - by), size + 2.0 * by):
 		var e: Dictionary = authority.entities.get_entity(int(id))
-		if not TallGrass.clears(e):
+		if not TallGrass.clears(e, hours):
 			continue
 		var p: Vector3 = e["pos"]
 		if p.x >= x0 and p.x < x0 + size and p.z >= z0 and p.z < z0 + size:
 			clearing.append(id)
-		if by > 0.0 and TallGrass.gives_way_to(e):
+		if by > 0.0 and TallGrass.gives_way_to(e, hours):
 			low.append(id)
 	return [clearing, low]
 

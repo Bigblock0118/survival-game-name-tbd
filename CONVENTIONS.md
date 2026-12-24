@@ -153,7 +153,9 @@ when this file and they disagree, they win. Keep this file in step with them
   branch, merged by pull request after review. The git hooks in `.githooks`
   refuse these; never get round them (`--no-verify`, `git -c`, changing
   `core.hooksPath`) and never change `git config --global`.
-- Claude Code and Codex both work here (`AGENTS.md`). Before starting, list
+- Claude Code, Codex and Copilot work here (`AGENTS.md`; branches `claude/`,
+  `codex/`, `copilot/`; Copilot's pull requests wait for a Claude Code
+  review like Codex's). Before starting, list
   the open pull requests: they are the list of who is working on what. Don't
   touch another agent's open branch or its lines. Call something built only
   once it is on `main`; a branch is "partly built" with its next step.
@@ -202,6 +204,8 @@ when this file and they disagree, they win. Keep this file in step with them
   Run a new step alone with `--only` before pushing: it must pass that way.
   The smoke test fails if a question number in `docs/questions/` is used twice.
   A PR that changes only `docs/` and top-level `.md` files skips the Godot jobs in CI.
+  A draft PR runs only CI's quick checks (JSON keys, question numbers, lint): the smoke
+  test and the walk run once it is marked ready, so run the smoke test yourself first.
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
