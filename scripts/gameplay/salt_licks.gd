@@ -4,7 +4,7 @@ extends RefCounted
 ## 2026-12-23: deer, goats and sheep within a few hundred metres sometimes
 ## drift to a salt spring, making it a hunting spot). Numbers per species in
 ## data/animals.json "salt_licks", first drafts from Grok's research note
-## (vault notes/2026-12-24-salt-licks.md); how visits appear is question 4620.
+## (vault notes/2026-12-24-salt-licks.md); how visits appear is question 5030.
 ##
 ## Animals only exist near a player (spawned 24 to 48 m off, gone past
 ## despawn_m), so a visit shows two ways:

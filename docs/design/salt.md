@@ -21,11 +21,11 @@ When a branch changes this system, it updates this file in the same pull request
 
 ## Animals at the springs (salt licks)
 
-- Grazing animals within a few hundred metres sometimes drift to a salt spring, making it a hunting spot (Block, question 2015 (b), 2026-12-23; `SaltLicks`, `scripts/gameplay/salt_licks.gd`; numbers in `data/animals.json` "salt_licks", first drafts from Grok's research note; questions 4620 to 4622).
+- Grazing animals within a few hundred metres sometimes drift to a salt spring, making it a hunting spot (Block, question 2015 (b), 2026-12-23; `SaltLicks`, `scripts/gameplay/salt_licks.gd`; numbers in `data/animals.json` "salt_licks", first drafts from Grok's research note; questions 5030 to 5032).
 - Red deer (250 m), roe deer (150 m), wild goats and wild sheep (300 m) take salt; each has its draw distance `draw_m`, a chance a game day `per_day`, a stay `stay_h` and a share by season (red deer hardly in winter).
 - A herd's leader that is out (its active hours) and idle within its draw distance rolls once a game hour (`per_day` / 24 times the season's share) to set off; it walks there in route legs like its routes to water (`SaltLicks.leg`, worn trails pulling a little), its herd following the leader as always, wanders on the crust for `stay_h`, then goes back to its routes with no new trip for `rest_h` (a day); a trip not there after `give_up_h` is dropped.
   The trip is kept on the entity as "lick" (`x`, `z`, `r`, `since_h`, `till_h`), with "lick_roll_h" and "lick_rest_h"; no save version change, since a save without them just has no trip.
-- Animals exist only near a player, so spawning helps (both ways, decided by Block, question 4620 (c), 2026-12-24) (`SaltLicks.spawn_spot`, from `Animals._spawn_species`): while a player is within a species' draw distance of a spring in season, a spawn goes to the spring with chance `lean` (0.5) times the season's share.
+- Animals exist only near a player, so spawning helps (both ways, decided by Block, question 5030 (c), 2026-12-24) (`SaltLicks.spawn_spot`, from `Animals._spawn_species`): while a player is within a species' draw distance of a spring in season, a spawn goes to the spring with chance `lean` (0.5) times the season's share.
   When the spring is close enough to be kept (inside the despawn distance), the herd is already on its crust; otherwise it spawns on the spring's side of the player (within a quarter turn), already set off for it.
   Hill herds spawned for a spring take level ground there, though their own habitat is the hills.
 - Springs are read only from the generator's cache of regions laid out so far (`SaltSprings.cached_near`), so nothing is laid out while playing; the hourly roll is a dictionary read for other species.

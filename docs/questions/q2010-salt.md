@@ -30,7 +30,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2015. **Should animals come to salt springs to lick the salt?**
       Deer, goats and sheep seek out salt licks, so springs could be good hunting spots.
       Options: (a) not now (recommended: it touches the animal AI, a branch of its own); (b) grazing animals drift toward a salt spring within a few hundred metres now and then.
-      **Answered by Block (2026-12-23, on a card): (b), grazing animals (deer, goats and sheep) within a few hundred metres sometimes drift to a salt spring, making it a hunting spot.** First draft on branch `claude/salt-lick-visits-1798103683` (pull request 773): `SaltLicks` (`docs/design/salt.md`); how visits show and their numbers are questions 4620 to 4622.
+      **Answered by Block (2026-12-23, on a card): (b), grazing animals (deer, goats and sheep) within a few hundred metres sometimes drift to a salt spring, making it a hunting spot.** First draft on branch `claude/salt-lick-visits-1798103683` (pull request 773): `SaltLicks` (`docs/design/salt.md`); how visits show and their numbers are questions 5030 to 5032.
 
 2016. **Should salt be part of the diet?**
       Options: (a) no salt need (recommended: the meters already cover food, water and warmth); (b) salted food gives a small bonus to how filling or healing a meal is; (c) a salt need that drops with sweating and work.
