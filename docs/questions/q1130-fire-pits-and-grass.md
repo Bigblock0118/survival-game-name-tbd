@@ -15,6 +15,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
         As a first number, uncleared dry summer grass all round a pit would catch in about 45 game minutes on average, about twice as long in spring, rarely in winter.
       - Fair warning: when a pit first reaches flames with dry grass in reach, players within 12 m are told to pull or cut the grass in a ring round it, and nothing catches for its first 5 game minutes of flames; when a spark does catch, they are told at once.
       - A cleared ring stops it: the pit's own stand is already flattened when the fire is laid (`FireSpread.clear_under`), and pulled or cut grass within reach leaves nothing to catch.
+**Answered by Block (2026-12-24): (a), keep Kyle's rule: a fire pit never spreads to tall grass; only a lit torch or lightning starts a grass fire.** Not built, as before. Kyle's decision (question 521) stands. Question 1131 only matters if this changes.
+
 1131. **If pits do spread (1130 b), should a stone or brick hearth stop it?**
       Recommended: yes, a fire on paving or fireclay bricks (`Fires.on_hearth`) never sparks into grass, which also answers the stone ring idea from question 521.
 1132. **Wind-blown embers: are the numbers right?**
