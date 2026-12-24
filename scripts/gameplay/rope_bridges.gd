@@ -29,12 +29,14 @@ extends RefCounted
 const TYPE := "rope_bridge"
 const ROPE := "rope"
 const META := "rope_bridge_boxes"
-const OPEN_ENDS_M := 0.5
-const PAIR_MAX_M := 2.5
-
-
 static func cfg() -> Dictionary:
 	return (GameData.survival_cfg("rope_works").get("bridge", {}) as Dictionary)
+
+static func OPEN_ENDS_M() -> float:
+	return float(cfg().get("open_ends_m", 0.5))
+
+static func PAIR_MAX_M() -> float:
+	return float(cfg().get("pair_max_m", 2.5))
 
 
 # ---------------------------------------------------------------------------
@@ -108,7 +110,7 @@ static func boxes(e: Dictionary) -> Array:
 		var hi := Vector3(maxf(p0.x, p1.x), top, maxf(p0.z, p1.z)) + across * half
 		out.append(AABB(lo, hi - lo))
 		# The hand ropes: a thin wall each side from knee to hand height.
-		if minf(t0, 1.0 - t1) * span < OPEN_ENDS_M - 0.001:   # out to the anchors, beside the way on
+		if minf(t0, 1.0 - t1) * span < OPEN_ENDS_M() - 0.001:   # out to the anchors, beside the way on
 			continue
 		for s in [-1.0, 1.0]:
 			var c: Vector3 = across * (half + 0.02) * s
@@ -182,10 +184,10 @@ static func partners(a: GameAuthority, f: Dictionary, d: Vector3) -> Array:
 			if not pf.is_empty():
 				out.append(pf)
 				break
-	for e in a.entities.near(p, PAIR_MAX_M + 0.5, "tree"):
+	for e in a.entities.near(p, PAIR_MAX_M() + 0.5, "tree"):
 		var o: Vector3 = (e["pos"] as Vector3) - p
 		var side := absf(o.dot(across))
-		if absf(o.dot(d)) <= 0.6 and side >= 0.6 and side <= PAIR_MAX_M:
+		if absf(o.dot(d)) <= 0.6 and side >= 0.6 and side <= PAIR_MAX_M():
 			out.append(_tree_anchor(e))
 	return out
 
@@ -199,7 +201,7 @@ static func plan(a: GameAuthority, fa: Dictionary, fb: Dictionary) -> Dictionary
 	var pb: Vector3 = fb["pos"]
 	var dx := pb.x - pa.x
 	var dz := pb.z - pa.z
-	if minf(absf(dx), absf(dz)) > PAIR_MAX_M + 0.6:
+	if minf(absf(dx), absf(dz)) > PAIR_MAX_M() + 0.6:
 		return {"ok": false, "why": "Set the two ends across from each other, along a row of blocks."}
 	var d := Vector3(signf(dx), 0, 0) if absf(dx) > absf(dz) else Vector3(0, 0, signf(dz))
 	var across := Vector3(absf(d.z), 0.0, absf(d.x))

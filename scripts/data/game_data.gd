@@ -1519,6 +1519,15 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	var cordage: Dictionary = sv.get("cordage", {})
 	if float(cordage.get("ref_tensile", 0.0)) <= 0.0:
 		errors.append("survival cordage: ref_tensile must be above 0")
+	var rope: Dictionary = sv.get("rope_works", {})
+	var ladder: Dictionary = rope.get("ladder", {})
+	var bridge: Dictionary = rope.get("bridge", {})
+	for key in ["grab_out_m", "grab_side_m"]:
+		if float(ladder.get(key, 0.0)) <= 0.0:
+			errors.append("survival rope_works ladder: %s must be above 0" % key)
+	for key in ["open_ends_m", "pair_max_m"]:
+		if float(bridge.get(key, 0.0)) <= 0.0:
+			errors.append("survival rope_works bridge: %s must be above 0" % key)
 	var need := {
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",

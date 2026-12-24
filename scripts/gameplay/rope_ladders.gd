@@ -16,14 +16,14 @@ extends RefCounted
 
 const TYPE := "rope_ladder"
 const ITEM := "rope_ladder"
-## How far a body's centre can be out from the face and still hold on.
-const GRAB_OUT_M := 0.75
-## Half the width a body can hold on across (the ladder is about 0.45 m wide).
-const GRAB_SIDE_M := 0.4
-
-
 static func cfg() -> Dictionary:
 	return (GameData.survival_cfg("rope_works").get("ladder", {}) as Dictionary)
+
+static func GRAB_OUT_M() -> float:
+	return float(cfg().get("grab_out_m", 0.75))
+
+static func GRAB_SIDE_M() -> float:
+	return float(cfg().get("grab_side_m", 0.4))
 
 
 static func is_ladder_item(item_id: String) -> bool:
@@ -65,7 +65,7 @@ static func holds(e: Dictionary, feet: Vector3) -> bool:
 	var rel := feet - p
 	var out := rel.dot(d)
 	var across := absf(rel.dot(Vector3(d.z, 0.0, -d.x)))
-	if out <= 0.0 or out > GRAB_OUT_M or across > GRAB_SIDE_M:
+	if out <= 0.0 or out > GRAB_OUT_M() or across > GRAB_SIDE_M():
 		return false
 	return rel.y <= 0.05 and rel.y >= -float(e.get("len", 0.0)) - 0.3
 
