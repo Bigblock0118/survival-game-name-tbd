@@ -1,6 +1,6 @@
 # Questions 5040 to 5049: how a band prices what it is short of
 
-Raised by the goodwill loop fix, 2026-12-24 (pull request N): the first-band walk (vault task T-0105) found that giving a band one salt and taking its salt back in the same trade raised goodwill every time while the band was short of salt, and that swapping salt for thread and back did the same.
+Raised by the goodwill loop fix, 2026-12-24 (pull request 800): the first-band walk (vault task T-0105) found that giving a band one salt and taking its salt back in the same trade raised goodwill every time while the band was short of salt, and that swapping salt for thread and back did the same.
 The fix as built is this branch's choice, made so the loop is closed; nothing below is decided.
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
