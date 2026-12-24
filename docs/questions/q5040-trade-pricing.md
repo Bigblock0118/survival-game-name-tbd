@@ -1,11 +1,11 @@
 # Questions 5040 to 5049: how a band prices what it is short of
 
 Raised by the goodwill loop fix, 2026-12-24 (pull request 800): the first-band walk (vault task T-0105) found that giving a band one salt and taking its salt back in the same trade raised goodwill every time while the band was short of salt, and that swapping salt for thread and back did the same.
-The fix as built is this branch's choice, made so the loop is closed; nothing below is decided.
+Block kept the fix as built (question 5040, option (a), 2026-12-24).
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-5040. **How should a band price a trade, now that it can't be looped for goodwill?**
+5040. **How should a band price a trade, now that it can't be looped for goodwill?** Answered (decided by Block, 2026-12-24): (a), keep it as built.
       As built: each kind is priced over the change the trade makes to what the band holds, at the band's want averaged over it.
       What they give is worth times that want; what they ask is worth times 1.15 times that want, and never under worth times 1.15.
       So a band short of salt pays more for salt and also asks more for its last salt; a big sale fetches the same as the same goods sold one at a time.

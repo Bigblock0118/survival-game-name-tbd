@@ -21,4 +21,4 @@ Goodwill stands in for up to half the ask of later trades, so the loop bought go
 
 ## Open
 
-Question 5040 (`docs/questions/q5040-trade-pricing.md`): how a band should price what it is short of; as built is option (a).
+Question 5040 (`docs/questions/q5040-trade-pricing.md`): how a band should price what it is short of; Block chose option (a), keep it as built (2026-12-24).

@@ -36,7 +36,7 @@ Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlement
   What they offer for a player's goods is worth times that mean want; what they ask for their own is worth times `their_mult` (1.15) times the mean want, and never less than worth times `their_mult`, so they charge more for what they are short of.
   So a band never gives more for a thing than it would ask for it back, a sale fetches the same whole or split, and no round of trades that leaves its stores as they were raises goodwill.
   Before the fix, giving one salt and taking the band's salt back in the same trade was fair while the band was short of salt, and added about a quarter hour of goodwill each time (14 hours in 60 swaps); swapping salt for thread and back did the same (found by the first-band walk, vault task T-0105).
-  How a band prices what it is short of is question 5040.
+  How a band prices what it is short of is question 5040, answered by Block (2026-12-24): keep it as built.
 - `Settlements.balance` gives how they see an offer: offer, ask, the credit from goodwill (a player's positive standing covers up to `credit_share`, half, of the ask; a debt counts against the offer), the ratio (offer plus credit over ask), whether they accept (offer plus credit at least the ask) and words for it (`balance_words`).
 - Goodwill is hours of work per player per band (`goodwill` in the record, keyed by player id as a string), within `cap`: a trade adds offer less ask (a gift or a generous trade raises it, taking on credit lowers it), and every other player gets `share` (a quarter) of each change (Block, question 2266).
   `standing_words` turns it into how they greet you.
