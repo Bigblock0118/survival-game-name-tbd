@@ -57,3 +57,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
   Built as a first draft on branch `claude/sea-murk-179807296932387`: grey-green shallows, the bed gone within a few metres, dark over deep water; lakes and rivers keep their look.
   **The darkness is decided by Kyle (2026-12-24).**
   Still open: whether the colour should lean greener or browner near river mouths and after storms, and whether lakes and ponds get murk of their own (they are Block's look; not touched here).
+  Kyle (2026-12-24, on a card): the sea's surface always keeps moving, a gentle swell even in calm weather; built on the same branch (`sea_calm`).
