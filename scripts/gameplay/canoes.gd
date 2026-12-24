@@ -114,7 +114,10 @@ static func load_mult(e: Dictionary) -> float:
 ## The water surface in the column at x, z, near height y (the top of the
 ## water found within a couple of metres of y), or -INF when there's none.
 ## The sea's surface stands below its blocks' top while the tide is out.
-static func surface(world: VoxelWorld, x: float, z: float, y: float) -> float:
+## With `waves` it is the surface as the sea's waves stand right now
+## (SeaWaves; Kyle, 2026-12-23), what a paddled canoe rides; without, the
+## still surface a canoe left alone is kept at (its view adds the waves).
+static func surface(world: VoxelWorld, x: float, z: float, y: float, waves := false) -> float:
 	var mx := floori(x * 2.0)
 	var mz := floori(z * 2.0)
 	var my := floori(y * 2.0)
@@ -128,7 +131,71 @@ static func surface(world: VoxelWorld, x: float, z: float, y: float) -> float:
 	var top := found
 	while top - found < 64 and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
 		top += 1
-	return (top + 1) * 0.5 + Sea.surface_shift(world, x, z)
+	var s := (top + 1) * 0.5 + Sea.surface_shift(world, x, z)
+	return s + SeaWaves.height(world, x, z) if waves else s
+
+
+## How the sea's waves move canoe `e` right now (Kyle, 2026-12-23: "make
+## them rise with the waves"): `lift` metres over where it is kept (0 for a
+## paddled one, whose place already rides the waves), `pitch` and `roll` in
+## radians (bow up, and the right-hand side up, looking along the bow), and
+## `beam` the slope across it, which is what rolls it. All 0 away from the
+## deep sea, on land or hitched up.
+static func ride(world: VoxelWorld, e: Dictionary) -> Dictionary:
+	var out := {"lift": 0.0, "pitch": 0.0, "roll": 0.0, "beam": 0.0}
+	if e.has("hitched"):
+		return out
+	var p: Vector3 = e["pos"]
+	if SeaWaves.roughness(world, p.x, p.z) <= 0.0:
+		return out
+	var h := SeaWaves.height(world, p.x, p.z)
+	var draft := float(cfg().get("draft_m", 0.15))
+	var still := float(Basins.SEA_LEVEL + 1) + Sea.surface_shift(world, p.x, p.z)
+	var off := p.y + draft - still - (h if e.has("rider") else 0.0)
+	if absf(off) > 1.5:
+		return out   # not on the sea's surface (on a deck, a pile, the bed)
+	var sl := SeaWaves.slope(world, p.x, p.z)
+	var yaw := float(e.get("yaw", 0.0))
+	var beam := sl.x * cos(yaw) - sl.y * sin(yaw)
+	out["lift"] = 0.0 if e.has("rider") else h
+	out["pitch"] = atan(sl.x * sin(yaw) + sl.y * cos(yaw))
+	out["roll"] = atan(beam)
+	out["beam"] = beam
+	return out
+
+
+## How hard the waves roll canoe `e` right now: "" (riding easily), "warn"
+## (past roll_warn of tip_slope across it) or "tip" (past tip_slope).
+static func roll_state(world: VoxelWorld, e: Dictionary) -> String:
+	var c := cfg()
+	var tip := float(c.get("tip_slope", 0.0))
+	if tip <= 0.0:
+		return ""
+	var beam := absf(float(ride(world, e)["beam"]))
+	if beam >= tip:
+		return "tip"
+	return "warn" if beam >= tip * float(c.get("roll_warn", 0.7)) else ""
+
+
+## A wave from the side rolls a paddled canoe (Kyle, 2026-12-23: "if the
+## waves are too big and they are sideways to them they can flip off the
+## canoe"): past roll_warn of tip_slope the paddler is warned, past
+## tip_slope they are thrown into the water and the canoe is left afloat.
+## Bow or stern on to the waves it only pitches. True when it threw them.
+static func roll_check(a: GameAuthority, pid: int, e: Dictionary) -> bool:
+	var how := roll_state(a.world, e)
+	if how == "":
+		return false
+	var hours: float = a.clock.hours if a.clock != null else 0.0
+	if how == "warn":
+		if hours - float(e.get("roll_warned", -1000.0)) >= float(cfg().get("warn_every_h", 0.05)):
+			e["roll_warned"] = hours
+			a.feedback.emit(pid, "A wave rolls the canoe hard. Turn its bow or stern into the waves, or one from the side will throw you out.")
+		return false
+	get_out(a, pid)
+	e.erase("roll_warned")
+	a.feedback.emit(pid, "A wave takes the canoe from the side and rolls you out into the sea.")
+	return true
 
 
 ## True when a canoe floats at p: water at least float_m deep and nothing
@@ -303,6 +370,8 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> bo
 	if float(e["moved_m"]) >= SEND_EVERY_M:
 		e["moved_m"] = 0.0
 		a.entities.changed(int(e["id"]))
+	if roll_check(a, pid, e):
+		return false
 	return true
 
 
@@ -333,7 +402,7 @@ static func step(world: VoxelWorld, e: Dictionary, pos: Vector3, heading: float,
 			np = pos
 			speed = 0.0
 			grounded = true
-	var s := surface(world, np.x, np.z, hull_y)
+	var s := surface(world, np.x, np.z, hull_y, true)   # riding the waves at sea
 	if s != -INF:
 		np.y = s - float(c.get("draft_m", 0.15)) + seat_m()
 	return {"pos": np, "heading": heading, "speed": speed, "grounded": grounded}
