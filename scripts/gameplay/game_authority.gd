@@ -877,7 +877,7 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return {"ok": true, "action": "move"}
 
 
-## Keys 1-6 / mouse wheel: choose the hotbar slot you hold.
+## Keys 1-8 / mouse wheel: choose the hotbar slot you hold.
 func request_select(pid: int, index: int) -> Dictionary:
 	var inv := inventory(pid)
 	inv["sel"] = posmod(index, Inventory.hotbar_size(inv))
@@ -929,6 +929,18 @@ func request_wheel_spin(pid: int, id: int) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return SpinningWheels.turn(self, pid, id)
+
+
+## One beat of holding E on a placed thing that holding works again and
+## again (Systems "hold_e": pot bellows pumped; Block, question 3971).
+func request_hold_e(pid: int, target: Dictionary) -> Dictionary:
+	if not players.has(pid) or _asleep(pid) or target.get("kind", "") != "entity":
+		return _fail(pid, "")
+	var id := int(target.get("id", -1))
+	var e := entities.get_entity(id)
+	if e.is_empty() or not Systems.holds_e(e):
+		return _fail(pid, "")
+	return Systems.hold_e(self, pid, id, e)
 
 
 ## One stroke of touching up the worn map in hand (hold Shift+R; Maps).
