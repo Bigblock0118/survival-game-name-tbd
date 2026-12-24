@@ -12,7 +12,9 @@ name: Windows export
 # not a required check, so a skipped run doesn't hold up the merge.
 # A draft pull request skips it too, and a newer push to the same pull request
 # cancels its older export still going; marking the PR ready for review runs it.
-# Runs on main are never cancelled (Block, 2026-12-24).
+# On main only the newest push is exported: an export that has started
+# finishes, and a newer push replaces the one still waiting behind it
+# (Block, 2026-12-24).
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -24,7 +26,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -108,7 +110,8 @@ jobs:
           # through the preset's include_filter, so list the pack as a zip.
           ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
             --export-pack "Windows Desktop" /tmp/pack.zip > /dev/null 2>&1
-          for f in data/items.json data/blocks.json assets/models/voxel_items.json; do
+          # The per-feature parts in data/items/, data/guide/ and data/textures/ too (DataParts).
+          for f in data/items.json data/blocks.json assets/models/voxel_items.json $(git ls-files 'data/*/*.json'); do
             unzip -l /tmp/pack.zip | grep -q " $f$" || { echo "$f missing from the export"; exit 1; }
           done
           if unzip -l /tmp/pack.zip | grep -qE " (tests|tools|docs)/"; then

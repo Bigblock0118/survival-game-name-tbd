@@ -271,9 +271,12 @@ static func _belt(t, a: GameAuthority, site: Vector3i, ids: Dictionary) -> void:
 ## Hold E takes the pieces up whole; a machine with nothing in it too.
 static func _take_back(t, a: GameAuthority, ids: Dictionary) -> void:
 	t._clear_inv()
+	var recovery = load("res://tests/smoke_no_free_items.gd")
+	var prior: Dictionary = recovery.snapshot(a)
 	for k in ["s0", "s1", "s2", "gear", "p1", "p2", "machine"]:
 		if ids.has(k) and not a.entities.get_entity(ids[k]).is_empty():
 			TakeUp.route(a, 1, {"kind": "entity", "id": ids[k]})
+	recovery.returned(t, a, prior, {"line_shaft": 3, "gear_box": 1, "belt_pulley": 2, "stamp_mill": 1}, "power")
 	t.check(a.count_item(1, "line_shaft") == 3 and a.count_item(1, "gear_box") == 1 and a.count_item(1, "stamp_mill") == 1,
 		"hold E picks the shafts, the gear box and the stamp mill back up")
 	a.entities.remove(ids["mill"])

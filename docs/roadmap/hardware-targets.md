@@ -149,6 +149,8 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Which graphics path it picked (Direct3D 12 or Vulkan) was not recorded.
   `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
   Decided by Block (2026-12-21, question 1720): Block or Kyle runs the CI build once on a Windows PC and says what happens; if it does not start, Windows is set to Vulkan or the helper libraries are added.
+  **Direct3D 12 crash, fixed on main (pull request 738, 2026-12-24):** a playtest build of main at 27415866 closed as soon as a world drew on Block's PC, and so did main run from the project, both on Direct3D 12 (Godot's fatal `MAX_SUBRESOURCES` check); with `--rendering-driver vulkan` it played.
+  The cause was one texture array of 600 layers x 7 mip levels, over Direct3D 12's 4096; pull request 738 splits it into a block array and an entity array and adds a smoke check, and Windows stays on Direct3D 12.
   The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
 - **Update button (asked for by Kyle, 2026-12-22; first draft on main (pull request 480); `docs/design/updates.md`).**
   The start screen has an Update button: a copy run from its project files through the playtest launcher (`tools/playtest/play_game.bat`) downloads Block's newest main from GitHub and installs it on restart, warning when old worlds won't load and that co-op needs the same version; a git clone is told to `git pull`.

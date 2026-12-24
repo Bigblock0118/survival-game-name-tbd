@@ -14,7 +14,7 @@ static func run(t, site: Vector3i) -> void:
 	# Which tools thrust, and how far.
 	var all_thrust := true
 	for id in ["wooden_spear", "stone_tipped_spear", "leister", "harpoon"]:
-		all_thrust = all_thrust and Thrust.can_thrust(id) and Thrust.reach_m(id) > ToolDefs.REACH + 0.5
+		all_thrust = all_thrust and Thrust.can_thrust(id) and Thrust.reach_m(id) > ToolDefs.reach_m() + 0.5
 	t.check(all_thrust, "spears, the fish spear and the harpoon thrust, further than the 3.5 m reach")
 	t.check(not Thrust.can_thrust("club") and not Thrust.can_thrust("throwing_stick") and not Thrust.can_thrust(ToolDefs.HAND),
 		"a club, throwing stick and bare hands don't thrust")
@@ -34,7 +34,7 @@ static func run(t, site: Vector3i) -> void:
 	t.tick(5000)
 	var rh := a.request_thrust(1, (Animals.aabb_of(hare).get_center() - eye).normalized())
 	var hd := eye.distance_to(rh.get("position", eye))
-	t.check(rh.get("hit", false) and hd > ToolDefs.REACH, "a thrust hits a hare past the 3.5 m reach (%.2f m)" % hd)
+	t.check(rh.get("hit", false) and hd > ToolDefs.reach_m(), "a thrust hits a hare past the 3.5 m reach (%.2f m)" % hd)
 	if ents.get_entity(hid).is_empty():
 		if rh.has("carcass"):
 			ents.remove(int(rh["carcass"]))

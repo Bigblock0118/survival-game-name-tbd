@@ -93,7 +93,7 @@ static func _pour(t, a: GameAuthority, site: Vector3i) -> Dictionary:
 
 ## The head is hammered, ground and driven onto a knee haft, lashed through
 ## its loop: it outlasts the bronze flat axe and swings a little faster.
-static func _axe(t, a: GameAuthority, site: Vector3i, head: Dictionary) -> void:
+static func _axe(t, a: GameAuthority, site: Vector3i, head: Dictionary) -> Dictionary:
 	var was := a.world.get_block(site.x, site.y, site.z)
 	a.world.set_block(site.x, site.y, site.z, VoxelDefs.GRANITE)   # a stone to work on
 	a.give(1, "knee_haft", 1)
@@ -108,6 +108,7 @@ static func _axe(t, a: GameAuthority, site: Vector3i, head: Dictionary) -> void:
 		"the head is hammered hard and lashed onto the knee haft (%s)" % r.get("reason", ""))
 	BW._clear_site(t, a, site, wid)
 	a.world.set_block(site.x, site.y, site.z, was)
+	var finished := ax
 	if ax.is_empty():
 		ax = BS._bz("socketed_axe", "work_hardened")
 		Durability.init(ax)
@@ -119,3 +120,4 @@ static func _axe(t, a: GameAuthority, site: Vector3i, head: Dictionary) -> void:
 	t.check(sw < fsw and GameData.item("socketed_axe")["weight"] < GameData.item("copper_axe")["weight"], "and swings a little faster, lighter (%.2f vs %.2f)" % [sw, fsw])
 	t.check(Whetting.whettable(ax), "a socketed axe is whetted on a whetstone")
 	t._clear_inv()
+	return finished
