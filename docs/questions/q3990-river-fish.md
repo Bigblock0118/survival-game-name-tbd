@@ -19,3 +19,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3993. **The Arctic char?**
       Offered on the card as a seventh fish for cold, deep lakes; Kyle chose the six without it (2026-12-24).
       Options: (a) **leave it out** (recommended, as chosen); (b) add it later for deep lakes in the north.
+      **Answered (Kyle, 2026-12-24, second round): (b).** Offered again with seven other fish, Kyle picked "All eight shown"; the char lives only in cold lakes (`cold_c`, question 4612).
