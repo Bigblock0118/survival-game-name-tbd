@@ -84,6 +84,26 @@ static func _panel(t) -> void:
 	var r := p.submit()
 	t.check(bool(r["ok"]) and p.is_thanking(), "Save report saves it and turns the panel to its thanks")
 	t.check(p.thanks_text() == "If Agent showed up this wouldn't have happened.", "the thanks line is exactly Block's words: " + p.thanks_text())
+	# Kyle's report (2026-12-24): the saved line wrapped a letter a line and
+	# pushed the thanks and the buttons off the screen.
+	var sz := p.get_combined_minimum_size()
+	t.check(sz.y < 560.0 and sz.x < 700.0, "the thanks page fits on a small screen, Block's line on it (%s)" % sz)
+	var not_sent := p.find_child("NotSent", true, false) as Label
+	t.check(not_sent != null and not_sent.is_visible_in_tree() and not_sent.text.begins_with("Not sent yet"),
+		"the thanks page says plainly the report isn't sent yet")
+	var files := BugReportPanel.files_text(r)
+	t.check(files.contains(str(r["txt"]).get_file()) and files.contains(str(r["png"]).get_file()) and files.contains("bug_reports"),
+		"it names the report, the screenshot and their folder")
+	var url := p.open_issue()
+	t.check(url.begins_with(BugReport.ISSUES_URL + "?title=Bug%3A%20Trees") and url.length() <= BugReport.OPEN_MAX
+		and not url.contains("203.0.113.5") and url.contains("Paste%20the%20report"),
+		"Open GitHub issue opens a short new-issue link that says where to paste (%d)" % url.length())
+	t.check(p._copied.visible and p.get_combined_minimum_size().y < 680.0, "it says what to do next and still fits on the screen")
+	p.set_text("")
+	p._error.text = "the folder couldn't be made: " + "x".repeat(60)
+	p._error.visible = true
+	t.check(p._error.get_combined_minimum_size().y < 120.0, "an error line wraps by words, not a letter a line")
+	p._error.visible = false
 	t.check(BugReport.THANKS == "If Agent showed up this wouldn't have happened.", "BugReport.THANKS is worded as Block gave it")
 	var saved := FileAccess.get_file_as_string(r["txt"])
 	t.check(saved.contains("Trees float after cutting") and not saved.contains("203.0.113.5") and saved.contains("Where: smoke test"),
