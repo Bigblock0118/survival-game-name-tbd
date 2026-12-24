@@ -115,11 +115,18 @@ func _frame_started() -> void:
 
 
 func _frame_drawing() -> void:
+	Crumb.phase = 1
 	FrameBudget.mark_end()
+
+
+func _crumb_drawn() -> void:
+	Crumb.phase = 2
 
 
 func _exit_tree() -> void:
 	Crumb.stop()
+	if RenderingServer.frame_post_draw.is_connected(_crumb_drawn):
+		RenderingServer.frame_post_draw.disconnect(_crumb_drawn)
 	if RenderingServer.frame_pre_draw.is_connected(_frame_drawing):
 		RenderingServer.frame_pre_draw.disconnect(_frame_drawing)
 	FrameBudget.uninstall()
@@ -1073,6 +1080,14 @@ var _hint_ctx: HintCtx
 
 func _process(delta: float) -> void:
 	Crumb.beat += 1
+	Crumb.phase = 0
+	if player != null and clock != null:
+		Crumb.pos = player.position
+		Crumb.hours = clock.hours
+	if LoadProgress.active() or is_instance_valid(loading):
+		Crumb.since_load_ms = Time.get_ticks_msec()
+	if not RenderingServer.frame_post_draw.is_connected(_crumb_drawn):
+		RenderingServer.frame_post_draw.connect(_crumb_drawn)
 	Crumb.start()
 	if not _ready_done:
 		return

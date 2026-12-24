@@ -6,6 +6,15 @@ class_name Crumb
 static var n := 0
 static var s := ""
 static var beat := 0
+## Where in the frame the main thread is: 0 in the scripts' _process (from
+## main's on), 1 drawing (the renderer and the graphics driver), 2 the frame
+## is drawn (the engine's own work, window events, physics, or a script that
+## runs before main's _process).
+static var phase := 2
+static var pos := Vector3.ZERO
+static var hours := 0.0
+static var since_load_ms := 0   # ticks when the last loading screen finished
+const PHASES := ["in the game scripts' process step", "DRAWING the frame (renderer or graphics driver, not a script loop)", "between frames (engine, window events, physics, or a script before main)"]
 static var _th: Thread
 static var _stop := false
 
@@ -44,8 +53,9 @@ static func _watch() -> void:
 		if f == null:
 			continue
 		f.seek_end()
-		f.store_line("%s no frame for %d s; last loop %d = %s; last finished stage: %s; loading: %s" % [
-			Time.get_datetime_string_from_system(), still, n, str(LOOPS.get(n, "?")), s, str(LoadProgress.active())])
+		f.store_line("%s no frame for %d s; main thread is %s; last loop %d = %s; last finished stage: %s; loading: %s; %d s after the last loading screen; hours %.3f at (%d, %d, %d)" % [
+			Time.get_datetime_string_from_system(), still, PHASES[clampi(phase, 0, 2)], n, str(LOOPS.get(n, "?")), s, str(LoadProgress.active()),
+			(Time.get_ticks_msec() - since_load_ms) / 1000, hours, int(pos.x), int(pos.y), int(pos.z)])
 		f.close()
 
 
