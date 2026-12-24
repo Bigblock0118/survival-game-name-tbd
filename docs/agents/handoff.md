@@ -30,12 +30,16 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
-- 2026-12-23 · review PR 658 (dugout canoes) · PR 658 · Owner: Block · open
+(none open)
 
 ## Codex to Claude
 
-(none open)
+- 2026-12-24 · review cooling defaults, volume conservation and painted bark expiry (451, 454) · PR 670 · Owner: Block · open
+- 2026-12-24 · review corrections to question and roadmap status against main · PR 669 · Owner: Block · open
 
 ## Done
 
-(none yet)
+- 2026-12-24 · build the first draft of answers 451 and 454 for review · PR 670 · Owner: Block · done (PR 670, awaiting review)
+- 2026-12-24 · audit the question and roadmap status lines · PR 669 · Owner: Block · done (PR 669, awaiting review)
+- 2026-12-24 · review the merged changes, findings on each pull request · PRs 647, 648, 649, 653, 654, 656 · Owner: Block · done (reviews posted)
+- 2026-12-23 · review dugout canoes, stale rider hint after disconnect reported · PR 658 · Owner: Block · done (PR 658 review)
