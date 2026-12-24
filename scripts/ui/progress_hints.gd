@@ -132,11 +132,16 @@ static func done_steps(f: Dictionary) -> Dictionary:
 
 
 ## The next step: the one after the furthest step done ("" when all are done).
+## The hafted tool isn't skipped by the steps before copper: night 3 asks for
+## one, so a shelter or a fired pot first still leaves it as the next step
+## (the night-3 path review, 2026-12-24).
 static func next_step(done: Dictionary) -> String:
 	var last := -1
 	for i in STEPS.size():
 		if bool(done.get(STEPS[i], false)):
 			last = i
+	if last >= STEPS.find("hafted") and last < STEPS.find("copper") and not bool(done.get("hafted", false)):
+		return "hafted"
 	return "" if last + 1 >= STEPS.size() else str(STEPS[last + 1])
 
 
