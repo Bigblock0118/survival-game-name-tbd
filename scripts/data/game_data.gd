@@ -542,6 +542,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	TrailMarkers.validate(db, errors)
 	RopeBridges.validate(db, errors)
 	Hoists.validate(db, errors)
+	PotBellows.validate(db, errors)   # bronze step 5 (Block, questions 3970 to 3972)
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
 	Footprints.validate(db, errors)
@@ -901,6 +902,11 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	if not TreeLogic.SPECIES.has(hv.get("species", "")) or int(hv.get("per_hive", 0)) < 1 or float(hv.get("chance", -1.0)) < 0.0 \
 			or float(hv.get("regrow_hours", 0.0)) <= 0.0 or float(hv.get("smoke_hours", 0.0)) <= 0.0 or float(hv.get("sting_health", -1.0)) < 0.0:
 		errors.append("items.json honeycomb: hive needs a tree species, per_hive >= 1, chance >= 0, regrow and smoke hours above 0, sting_health >= 0")
+	var bf: Dictionary = items.get("honeycomb", {}).get("bee_nest", {}).get("forecast", {})
+	if float(bf.get("h_min", 0.0)) <= 0.0 or float(bf.get("h_max", 0.0)) <= float(bf.get("h_min", 0.0)) or float(bf.get("sigma_m", 0.0)) <= 0.0 \
+			or float(bf.get("occupy_max", 0.0)) <= 0.0 or float(bf.get("occupy_max", 0.0)) > 1.0 or int(bf.get("years", 0)) < 1 or float(bf.get("step_h", 0.0)) <= 0.0 \
+			or float(bf.get("swarm_day", -1.0)) < 0.0 or float(bf.get("from_day", -1.0)) < 0.0 or float(bf.get("seal_from_day", -1.0)) < 0.0 or float(bf.get("seal_scatter", -1.0)) < 0.0:
+		errors.append("items.json honeycomb: bee_nest forecast needs 0 < h_min < h_max, sigma_m and step_h above 0, occupy_max in (0, 1], years >= 1, days and seal_scatter >= 0")
 	var gl: Dictionary = items.get("beetle_grubs", {}).get("in_logs", {})
 	if int(gl.get("max", 0)) < 1 or float(gl.get("chance_punky", -1.0)) < 0.0 or float(gl.get("chance_deadwood", -1.0)) < 0.0:
 		errors.append("items.json beetle_grubs: in_logs needs max >= 1 and chances of at least 0")
@@ -1544,7 +1550,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		if not pk.has(k):
 			errors.append("survival spoilage.pickling: missing '%s'" % k)
 	var sk: Dictionary = (sv["spoilage"] as Dictionary).get("salting", {})   # Salting (question 2012)
-	for k in ["food_items", "hides_rot_into", "food_g_per_kg", "hide_g_per_kg", "food_mult", "hide_mult", "seconds"]:
+	for k in ["food_items", "hides_rot_into", "food_g_per_kg", "hide_g_per_kg", "food_mult", "hide_mult", "seconds", "eat_kcal_bonus", "eat_heal"]:
 		if not sk.has(k):
 			errors.append("survival spoilage.salting: missing '%s'" % k)
 	var bj: Dictionary = sk.get("jar", {})   # BrineJars (question 2012 (b))
