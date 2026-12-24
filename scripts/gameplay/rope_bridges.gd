@@ -29,12 +29,20 @@ extends RefCounted
 const TYPE := "rope_bridge"
 const ROPE := "rope"
 const META := "rope_bridge_boxes"
-const OPEN_ENDS_M := 0.5
-const PAIR_MAX_M := 2.5
 
 
 static func cfg() -> Dictionary:
 	return (GameData.survival_cfg("rope_works").get("bridge", {}) as Dictionary)
+
+
+## How far short of each end the hand ropes' solid walls stop.
+static func open_ends_m() -> float:
+	return float(cfg().get("open_ends_m", 0.5))
+
+
+## How far to the side a tree can stand and still pair with an anchor.
+static func pair_max_m() -> float:
+	return float(cfg().get("pair_max_m", 2.5))
 
 
 # ---------------------------------------------------------------------------
@@ -77,7 +85,7 @@ static func aabb(e: Dictionary) -> AABB:
 
 ## The solid boxes of the bridge: a slat every slat_step_m (end to end, no
 ## gaps underfoot) and the hand ropes along both sides, open for the first
-## and last OPEN_ENDS_M, where they run out to the anchors.
+## and last open_ends_m(), where they run out to the anchors.
 ## Kept per bridge and its shape, not on the entity (so they are never saved
 ## or sent).
 static func boxes(e: Dictionary) -> Array:
@@ -108,7 +116,7 @@ static func boxes(e: Dictionary) -> Array:
 		var hi := Vector3(maxf(p0.x, p1.x), top, maxf(p0.z, p1.z)) + across * half
 		out.append(AABB(lo, hi - lo))
 		# The hand ropes: a thin wall each side from knee to hand height.
-		if minf(t0, 1.0 - t1) * span < OPEN_ENDS_M - 0.001:   # out to the anchors, beside the way on
+		if minf(t0, 1.0 - t1) * span < open_ends_m() - 0.001:   # out to the anchors, beside the way on
 			continue
 		for s in [-1.0, 1.0]:
 			var c: Vector3 = across * (half + 0.02) * s
@@ -170,7 +178,7 @@ static func wants(a: GameAuthority, item: String, target: Dictionary) -> bool:
 
 ## The anchors that could stand beside `f` across the line `d`, the deck
 ## running between them: a post in the next block either side, or a tree
-## off to one side (up to PAIR_MAX_M) and in line with it.
+## off to one side (up to pair_max_m()) and in line with it.
 static func partners(a: GameAuthority, f: Dictionary, d: Vector3) -> Array:
 	var out := []
 	var across := Vector3(absf(d.z), 0.0, absf(d.x))
@@ -182,10 +190,10 @@ static func partners(a: GameAuthority, f: Dictionary, d: Vector3) -> Array:
 			if not pf.is_empty():
 				out.append(pf)
 				break
-	for e in a.entities.near(p, PAIR_MAX_M + 0.5, "tree"):
+	for e in a.entities.near(p, pair_max_m() + 0.5, "tree"):
 		var o: Vector3 = (e["pos"] as Vector3) - p
 		var side := absf(o.dot(across))
-		if absf(o.dot(d)) <= 0.6 and side >= 0.6 and side <= PAIR_MAX_M:
+		if absf(o.dot(d)) <= 0.6 and side >= 0.6 and side <= pair_max_m():
 			out.append(_tree_anchor(e))
 	return out
 
@@ -199,7 +207,7 @@ static func plan(a: GameAuthority, fa: Dictionary, fb: Dictionary) -> Dictionary
 	var pb: Vector3 = fb["pos"]
 	var dx := pb.x - pa.x
 	var dz := pb.z - pa.z
-	if minf(absf(dx), absf(dz)) > PAIR_MAX_M + 0.6:
+	if minf(absf(dx), absf(dz)) > pair_max_m() + 0.6:
 		return {"ok": false, "why": "Set the two ends across from each other, along a row of blocks."}
 	var d := Vector3(signf(dx), 0, 0) if absf(dx) > absf(dz) else Vector3(0, 0, signf(dz))
 	var across := Vector3(absf(d.z), 0.0, absf(d.x))
@@ -351,7 +359,7 @@ static func describe(e: Dictionary) -> String:
 ## Startup check of data/survival.json "rope_works" "bridge" (GameData).
 static func validate(db: Dictionary, errors: Array[String]) -> void:
 	var c: Dictionary = (db["survival"] as Dictionary).get("rope_works", {}).get("bridge", {})
-	for k in ["min_span_m", "max_span_m", "max_rise", "sag_per_m", "ropes_per_m", "slats_per_m", "width_m", "rail_m", "slat_step_m"]:
+	for k in ["min_span_m", "max_span_m", "max_rise", "sag_per_m", "ropes_per_m", "slats_per_m", "width_m", "rail_m", "slat_step_m", "open_ends_m", "pair_max_m"]:
 		if not c.has(k):
 			errors.append("survival rope_works bridge: missing '%s'" % k)
 		elif float(c[k]) <= 0.0:

@@ -50,6 +50,11 @@ static func _data(t) -> void:
 static func _cut_tin(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()
 	a.give_stack(1, Quality.make_stack("tin_cake", 1, [{"material": "tin", "condition": "cast", "q": 50.0}]))
+	_cut_cake(t, a, site)
+	t._clear_inv()
+
+
+static func _cut_cake(t, a: GameAuthority, site: Vector3i) -> void:
 	a.give(1, "chert_flake", 1)
 	t._select("tin_cake")
 	var tgt: Dictionary = t._top_target(site)
@@ -61,7 +66,6 @@ static func _cut_tin(t, a: GameAuthority, site: Vector3i) -> void:
 		"a tin ingot is cut into 5 pieces of tin (%s %s, %d)" % [ch.get("reason", ""), r.get("reason", ""), a.count_item(1, "tin_piece")])
 	if not a.entities.get_entity(wid).is_empty():
 		a.entities.remove(wid)
-	t._clear_inv()
 
 
 ## Tin melts into the copper bath; the melt pours as bronze in a copper

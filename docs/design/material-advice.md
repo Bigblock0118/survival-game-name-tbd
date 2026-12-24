@@ -36,3 +36,4 @@ Axe, adze and hand axe heads have their own role, `chopping_edge` (toughness 0.4
 A role's optional `wear` weighs the traits its edge wears by, against `wear_ref` (`ToolDefs.edge_mult`): a chopping head wears by edge retention and toughness evenly, measured so chert stays 100% (quartzite 126%, basalt 124%, flint 102%, obsidian 38%, copper 124%).
 `ToolDefs.is_edge_role` says whether a role is either kind of edge (metal-edge recipes, stone looks), and `ToolDefs.edge_material` finds the head of an axe saved while its head was still a `cutting_edge` part.
 Stacks made before keep the quality they were made with.
+- Special uses by rule (Block, question 3445, 2026-12-24): a part role may list `"special"` points per material (`bow_limb` and `shaft` give ash 6 more), added in `Quality.suitability`; first-draft number.
