@@ -381,6 +381,10 @@ Two people work on this repository, each possibly with their own Claude session.
     A new data file that the game reads with `FileAccess` (not `load()`) must be a `.json` or `.txt` file, or the preset's `include_filter` must name it, or it is missing from the build; a new top-level folder of tests, tools or docs goes in the preset's `exclude_filter`.
     The build is made on Linux and CI checks only the exported files; Block ran it on his Windows PC on 2026-12-22 and it starts and plays (question 1720, `docs/roadmap/hardware-targets.md`).
     macOS and Linux builds wait for Block's go-ahead.
+  - **The weekly playtest is played from a tagged build (asked for by Block, 2026-12-24; `docs/playtest/README.md`).**
+    Pushing a tag named `playtest-YYYY-MM-DD` on a commit on `main` runs `.github/workflows/playtest-release.yml`, which exports the Windows build with the same checks as above and publishes it as a GitHub prerelease (public, like the repository; no update link, so the Update button ignores it).
+    The check sheet in `docs/playtest/README.md` says what to look at; after a playtest, file its results in `docs/playtest/results/` and update each priority's `Played` line in `STATUS.md` to the tag, date and result, so the page shows what has actually been played.
+    The normal export on pull requests and `main` is unchanged.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
