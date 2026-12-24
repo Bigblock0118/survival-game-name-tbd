@@ -926,9 +926,12 @@ static func describe(e: Dictionary, fan := 1.0) -> PackedStringArray:
 	out.append(line + ".")
 	if str(e["stage"]) in ["kindling", "fuel"] and float(e.get("burn_kg", 0.0)) > 0.0001:
 		out.append("Burning: %s of wood." % Units.mass(float(e["burn_kg"])))
+	var fh := FireHeat.describe(e)   # the fire's own heat, number and colour (question 3535)
+	if fh != "":
+		out.append(fh)
 	var w := warmth_at(e, e["pos"])
 	if w > 0.05:
-		out.append("Heat: %s beside it, none past %s." % [Units.temp_diff(w, 0), Units.length(float(c["radius_m"]), 0)])
+		out.append("Warmth: %s beside it, none past %s." % [Units.temp_diff(w, 0), Units.length(float(c["radius_m"]), 0)])
 	if ash_kg(e) > 0.0001:
 		out.append("Ash: %s%s." % [Units.mass(ash_kg(e)), ", choked: clear it with a wooden spade" if choked(e) else
 			" (chokes the fire at %s)" % Units.mass(float(c["ash_max_kg"]))])
@@ -1059,7 +1062,8 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(Smelting.step(a, e, dt))   # a crucible in the fire heats, smelts and melts (M9)   # fire-setting cracks the rock beside it (Q602)
 		if FireSpread.is_wild(e):
 			texts.clear()   # a patch of burning grass doesn't report like a campfire
-		if before != e["stage"] or band != fuel_band(e) or cooked != cook_looks(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
+		var heat_moved := FireHeat.note(a, e)   # its heat as colour and number (question 3535)
+		if heat_moved or before != e["stage"] or band != fuel_band(e) or cooked != cook_looks(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
 				or had_pot != Boiling.has_pot(e) or fired_n != _fired_count(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))
 		for t in texts:
