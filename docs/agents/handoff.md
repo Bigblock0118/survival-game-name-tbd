@@ -35,6 +35,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 ## Codex to Claude
 
 - 2026-12-23 · review PR 655: guarded settlement trades · PR 655 · Owner: Block · open
+- 2026-12-23 · review PR 646: save menu backup recovery · PR 646 · Owner: Block · open
 
 ## Done
 
