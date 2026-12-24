@@ -417,7 +417,7 @@
 					"id": "archery",
 					"title": "Bows, arrows and spear-throwers",
 					"text": [
-						"[b]The bow.[/b] Split a {recipe:bow_stave|bow stave} from yew or elm raw timber by driving a {item:wooden_wedge} down the grain, and carve it into an {recipe:unstrung_bow|unstrung bow}. A stave has knots, like flaws in stone: keep them out of the limbs. String it with a {recipe:bowstring_sinew|sinew} or {recipe:bowstring_cord|cord bowstring}.",
+						"[b]The bow.[/b] Split a {recipe:bow_stave|bow stave} from ash, yew or elm raw timber by driving a {item:wooden_wedge} down the grain, and carve it into an {recipe:unstrung_bow|unstrung bow}. A stave has knots, like flaws in stone: keep them out of the limbs. String it with a {recipe:bowstring_sinew|sinew} or {recipe:bowstring_cord|cord bowstring}.",
 						"[b]Arrows[/b] are scraped from {item:withies}, tipped with an {recipe:arrowhead|arrowhead} (chert or bone) and {item:feathers}. They stack like other small things. The bow is two-handed: keep the off-hand empty.",
 						"[b]The spear-thrower[/b] throws {recipe:dart|darts} further and harder than a hand throw.",
 						"[b]Shooting.[/b] With the bow or spear-thrower selected and its ammunition carried, right-click to shoot where you aim. Damage depends on the ammunition, the launcher and their quality. Missed arrows land and can be picked up. See {entry:hunting|hunting}."
