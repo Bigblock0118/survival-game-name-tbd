@@ -1004,8 +1004,8 @@ static func auto(name: String) -> String:
 				int(fs["pieces_per_billet"]), "; ".join(tl)])
 		"boiling":
 			var fb := GameData.fire_cfg()
-			lines.append("A litre of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. A pot holds %d portions per litre, and about %s of water steams away per game hour." % [
-				roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
+			lines.append("%s of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. That much water holds %d portions, and about %s of water steams away per game hour." % [
+				Units.volume(1.0, 2), roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
 		"hardening":
 			var fd := GameData.fire_cfg()
 			lines.append("It takes about %d game minutes on the embers; past %d it chars. A hardened point gets +%d quality (up to its stage's ceiling) and lasts %s times as long; a charred one loses %d%% of its quality. An open flame does it %s times as fast, so it chars quickly." % [
@@ -1016,8 +1016,8 @@ static func auto(name: String) -> String:
 			var cl := PackedStringArray()
 			for m in fh["crack"]:
 				cl.append("%s %d%%" % [GameData.material(m).get("name", m), roundi(100.0 * float(fh["crack"][m][0]))])
-			lines.append("A stone is hot after about %d game minutes in a burning or glowing fire, and stays hot in the tongs for about %d. A litre of water needs about %s hot stones to boil; after that each stone keeps a litre boiling for about %d minutes. A fire holds %d stones. Chance a sound stone cracks on its first heating: %s; it rises with every heating, and weathered or flawed stones crack sooner." % [
-				roundi(float(fh["stone_heat_minutes"])), roundi(float(fh["stone_hot_minutes"])), str(snappedf(float(fh["stones_per_l"]), 0.1)),
+			lines.append("A stone is hot after about %d game minutes in a burning or glowing fire, and stays hot in the tongs for about %d. %s of water needs about %s hot stones to boil; after that each stone keeps that much water boiling for about %d minutes. A fire holds %d stones. Chance a sound stone cracks on its first heating: %s; it rises with every heating, and weathered or flawed stones crack sooner." % [
+				roundi(float(fh["stone_heat_minutes"])), roundi(float(fh["stone_hot_minutes"])), Units.volume(1.0, 2), str(snappedf(float(fh["stones_per_l"]), 0.1)),
 				roundi(float(fh["keep_minutes_l"])), int(fh["max_stones"]), ", ".join(cl)])
 		"ash":
 			var fa := GameData.fire_cfg()
@@ -1611,12 +1611,15 @@ static func pattern(page: String) -> Dictionary:
 # --- short texts the HUD uses ----------------------------------------------------
 
 ## One line on what the held item is for ("" if nothing useful to say).
-static func purpose(iid: String) -> String:
+## `st`, the held stack when known, gives food its own kcal (a stew's, or
+## salted food's, which fills more: question 2016).
+static func purpose(iid: String, st: Dictionary = {}) -> String:
 	if iid == "":
 		return "Hands: E picks up and gathers; hold E to scoop loose ground, drink at water or pick up something you set down"
 	var d := GameData.item(iid)
 	if Survival.is_food(iid):
-		return "Food: right-click to eat one (%d kcal)" % int(Survival.food_of(iid).get("kcal", 0))
+		var kcal := float(Survival.food_of(iid).get("kcal", 0)) if st.is_empty() else Salting.kcal_of(st)
+		return "Food: right-click to eat one (%d kcal)" % int(kcal)
 	var how := PackedStringArray()
 	for a in ToolDefs.tool_data(iid):
 		if HUD_HOW.has(a):
