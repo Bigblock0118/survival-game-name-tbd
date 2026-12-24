@@ -32,7 +32,10 @@ Agent for all of these: Claude Code. Owner: Kyle.
 - **Fen and bog, pull request 556 (unfinished draft, do not merge).**
   Done: five plants and a bog moss ground as art, plan and questions 3100 to 3109.
   Left: moss texture, generation, items, the slowing ground (question 2504), guide, tests. Must be rebuilt on the moor after 535 merges and reuses its peat.
-- Block's other ranked biomes (taiga, floodplain, steppe, tundra, maquis, semi-desert) are **not started** by Kyle's side.
+- **Northern mixed forest and taiga, draft pull request on branch `claude/project-thread-wprn06` (2026-12-24).**
+  Done: the mixed forest and taiga by latitude, the larch, lingonberry, cloudberry, reindeer lichen and bilberry on the taiga's floor, a guide page.
+  Left: elk, lynx and capercaillie, Kyle's look on his graphics card, its open questions 4300 to 4309.
+- Block's other ranked biomes (steppe, tundra, maquis, semi-desert) are **not started** by Kyle's side.
 - Shared limits: the generator can write only 64 block states (the moor, wildwood and fen share the last few), and 519, 535, 547, 553 and 554 all bump the save version, so whoever merges later takes the next free number and rewrites `tests/golden/generation.txt`.
 
 ## Water and weather

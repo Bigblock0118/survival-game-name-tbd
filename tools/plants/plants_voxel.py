@@ -1358,6 +1358,9 @@ def build(only=None):
     species.update(moor_models.SPECIES)
     # The shoots a felled tree's stump sends up (Block, question 3532).
     species.update(stump_shoots_models.SPECIES)
+    # The taiga's ground plants (Block's biome list, number 4).
+    import taiga_models
+    species.update(taiga_models.SPECIES)
     for sp, (fn, stages) in species.items():
         if only and sp not in only:
             continue

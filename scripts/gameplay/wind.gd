@@ -82,12 +82,16 @@ static func biome_at(world, x: float, z: float) -> String:
 	var dome := Geology.dome_of(floori(x / Geology.REGION), floori(z / Geology.REGION), sd)
 	if not dome.is_empty() and WorldGenerator.on_moor(dome, x, z, _biome_noises["dome_strata"]):
 		return "moor"
+	if z < 0.0 and WorldGenerator.taiga(x, z, _biome_noises["forest"]) > 0.5 and WorldGenerator.plains_mask(x, z, _biome_noises["plains"]) <= 0.5:
+		return "taiga"
 	if WorldGenerator.hill_mask(x, z, _biome_noises["hills"]) > 0.5:
 		return "conifer_hills"
 	if WorldGenerator.plains_mask(x, z, _biome_noises["plains"]) > 0.5:
 		return "open_plains"
 	if WorldGenerator.wildwood(x, z, _biome_noises["forest"]) > 0.5:
 		return "wildwood"
+	if z < 0.0 and WorldGenerator.mixed_north(x, z, _biome_noises["forest"]) > 0.5:
+		return "mixed_forest"
 	return "lowland_forest"
 
 

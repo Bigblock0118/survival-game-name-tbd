@@ -442,6 +442,7 @@ func _steps() -> Array:
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_wildwood", func() -> void: load("res://tests/smoke_wildwood.gd").run(self, _find_flat_site(250, 270))],
+		["smoke_taiga", func() -> void: load("res://tests/smoke_taiga.gd").run(self)],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
 		["smoke_weeds_fallow", func() -> void: load("res://tests/smoke_weeds_fallow.gd").run(self, _find_flat_site(520, 430))],
@@ -609,7 +610,7 @@ func _test_generation() -> void:
 			species[e["species"]] = true
 	report["scatter"] = kinds
 	check(int(kinds.get("tree", 0)) > 300, "forest has trees (%d)" % int(kinds.get("tree", 0)))
-	# Beech and linden grow only in the wildwood, south of the first map (smoke_wildwood), alders only in the floodplains' carr (smoke_floodplain).
+	# Beech and linden grow only in the wildwood, south of the first map (smoke_wildwood), alders only in the floodplains' carr (smoke_floodplain), larches only in the taiga (smoke_taiga).
 	var missing: Array[String] = []
 	for sp in ["pine", "spruce", "yew", "oak", "birch", "elm"]:
 		if not species.has(sp):
@@ -5699,8 +5700,10 @@ func _test_m4_foraging_plants() -> void:
 			continue   # the flood meadows lie outside the first map (smoke_floodplain counts these)
 		if str(GameData.plant(sp)["where"]).begins_with("sea_"):
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
-		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet"]:
+		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet", "moor_taiga"]:
 			continue   # grow only on a granite dome, beyond the test world's first map: tests/smoke_moor.gd counts them
+		if str(GameData.plant(sp).get("where", "")) in ["taiga", "taiga_wet"]:
+			continue   # the taiga lies far north of the first map: tests/smoke_taiga.gd counts them
 		if str(GameData.plant(sp).get("where", "")) == "stump":
 			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])

@@ -636,6 +636,18 @@
 					]
 				},
 				{
+					"id": "taiga",
+					"title": "The northern forests and the taiga",
+					"text": [
+						"Walk north from where you start and the winters grow longer and colder. About {m:1000} north the oaks, elms and yews begin to thin out among more [b]birch, pine and spruce[/b]: the northern mixed forest, with more conifers the further north you go.",
+						"About {m:3000} north the last broadleaves are gone and the [b]taiga[/b] begins: dark spruce and pine forest with birch and larch, the same on the hills as in the valleys. Snow lies long there, and the days are short in winter and long in summer.",
+						"[b]Larch[/b] is the conifer that loses its needles: soft, light green tufts in summer, gold in autumn, bare all winter. Its red-brown heartwood is hard and full of resin, and lasts outdoors and in wet ground like oak. It burns hot and spits.",
+						"[b]The forest floor[/b] under the conifers is carpeted with dwarf shrubs. [b]Lingonberry[/b] has glossy dark evergreen leaves and red berries from late summer into the winter: press E for {item:lingonberries}, sour, but they keep for weeks. [b]Bilberry[/b] grows there too, with blue-black {item:bilberries} in mid summer.",
+						"[b]Reindeer lichen[/b] makes pale grey cushions on the drier ground. Two tufts of {item:reindeer_lichen} crumble into a tinder nest, but a patch picked bare takes a long time to grow back.",
+						"[b]Cloudberries[/b] grow on the wet ground round the taiga's ponds and streams: single stalks with round leaves, each with one amber berry in midsummer. {item:cloudberries} are sweet-sour and keep a few days."
+					]
+				},
+				{
 					"id": "granite_moor",
 					"title": "The granite moor",
 					"text": [
@@ -1855,7 +1867,10 @@
 		"morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
 		"false_morel": "Grows in the forest in spring. Brain-like folds and cottony flesh inside; poisonous raw, and still not safe cooked. See {entry:mushrooms|mushrooms}.",
 		"false_morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
-		"bilberries": "Picked with E from the low bilberry bushes of a {entry:granite_moor|granite moor} in mid and late summer. Eat them soon, or dry them on a rack into {item:berries_dried}.",
+		"bilberries": "Picked with E from the low bilberry bushes of a {entry:granite_moor|granite moor}, or under the trees of the {entry:taiga|taiga}, in mid and late summer. Eat them soon, or dry them on a rack into {item:berries_dried}.",
+		"lingonberries": "Picked with E from lingonberry, the ankle-high evergreen tufts with glossy dark leaves under the pines and spruces of the {entry:taiga|taiga}, from late summer into the winter. Sour, but they keep for weeks.",
+		"cloudberries": "Picked with E from cloudberry, the single round-leaved stalks on wet ground by the ponds and streams of the {entry:taiga|taiga}, in midsummer. Eat them within a few days, or dry them on a rack into {item:berries_dried}.",
+		"reindeer_lichen": "Picked with E from the pale grey cushions of lichen on the floor of the {entry:taiga|taiga}. Crumbled into a nest, two make tinder. It grows back very slowly.",
 		"heather": "Pulled with E from the heather that covers a {entry:granite_moor|granite moor}. It is green when pulled: dry it in a woodpile for kindling, or make a bed of it.",
 		"gorse": "Broken with E out of the gorse bushes of a {entry:granite_moor|granite moor}: the dead, dry stems inside. A hot, fast fuel.",
 		"bracken": "Pulled with E from the bracken of a {entry:granite_moor|granite moor}, green from spring to autumn. Eight fronds make a bed.",
