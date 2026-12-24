@@ -13,7 +13,7 @@ The plan and what is still to come are in `docs/roadmap/wildwood.md`; the open c
   All of it uses hashes of its own, so every tree north of the wildwood keeps its place, species and size.
 - **The two trees** are built trees (`TreeModels._beech`, `_linden`), like elm: species `beech` and `linden` in `TreeLogic.SPECIES` (the lime tree is `linden` in the data so it is not taken for burnt lime, question 3300), with bark, leaf, leaf-card and end-grain textures from `tools/trees/wildwood_textures.py`.
   Beech: a clean smooth grey bole for about half its height with a buttressed foot, limbs leaving steeply and arching out, flat layered sprays, a tall dense dome.
-  Linden: a tall trunk with leafy shoots round its foot, limbs arching out and down with upturned ends, a tall dense rounded dome.
+  Linden: a tall trunk of dark, ridged grey-brown bark with 10 to 16 thin, straight leafy shoots packed round its foot (redone at Kyle's ask, 2026-12-23: they were a leafy ball on a leaning stalk), limbs arching out and down with upturned ends, a tall dense rounded dome.
   Season look codes 7 and 8 (`data/climate.json` "season_look" "deciduous"; `entity_textured.gdshader` keeps a copy the smoke test checks): beech turns copper and holds its leaves latest, linden turns clear yellow and is bare early.
   They have no baked far view yet, so they are drawn from their parts at every distance like any built species without one.
 - **Forest floor:** the `forest_floor` block ("Leaf litter", with `forest_floor_half`), dirt beneath like grass, generated where the wildwood's canopy is closed and breaking into grass in ragged patches toward clearings and the edge (`WorldGenerator._column_data`).

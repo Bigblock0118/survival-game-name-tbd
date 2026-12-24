@@ -822,15 +822,23 @@ static func _linden(t: Dictionary) -> void:
 		clump(t, c, Vector3(s, s * rng.randf_range(0.7, 0.9), s), rng.randf() * TAU, shade_at(c, centre, crown_w, y0, h))
 	shell(t, centre + Vector3(0, h * 0.03, 0), Vector3(crown_w, (h - y0) * 0.53, crown_w * rng.randf_range(0.88, 1.0)),
 		20, h * 0.085 * spread, 0.8, -0.6, 0.08, 0.2)
-	# The shoots round the foot that mark a lime from a distance.
-	var shoots := rng.randi_range(3, 6)
+	# The shoots round the foot that mark a lime from a distance: many thin,
+	# straight stems packed close round the trunk, leafy all the way up
+	# (asked for by Kyle, 2026-12-23: they were a leafy ball on a leaning stalk).
+	var shoots := rng.randi_range(10, 16)
+	var turn := rng.randf() * TAU
 	for k in shoots:
-		var a := rng.randf() * TAU
-		var foot := flat_dir(a) * r * 1.1
-		var top := foot + flat_dir(a) * rng.randf_range(0.2, 0.5) + Vector3(0, rng.randf_range(0.8, 1.6), 0)
-		seg(t, foot, top, 0.03, false)
-		var s := rng.randf_range(0.3, 0.45)
-		clump(t, top, Vector3(s, s, s), rng.randf() * TAU, 0.35)
+		var a := turn + TAU * float(k) / float(shoots) + rng.randf_range(-0.25, 0.25)
+		var foot := flat_dir(a) * r * rng.randf_range(1.3, 1.75)
+		var tall := rng.randf_range(0.7, 1.9)
+		var top := foot + flat_dir(a) * tall * rng.randf_range(0.02, 0.14) + Vector3(0, tall, 0)
+		seg(t, foot, top, 0.022, false)
+		# Leaves along the stem: narrow tufts from a hand above the ground to its tip.
+		var tufts := 2 if tall < 1.2 else 3
+		for m in tufts:
+			var f := lerpf(0.42, 1.0, float(m) / float(tufts - 1))
+			var s := rng.randf_range(0.15, 0.21)
+			clump(t, foot.lerp(top, f), Vector3(s, s * 1.5, s), rng.randf() * TAU, 0.35)
 
 
 ## The shapes of the wildwood's other broadleaves (asked for by Kyle,

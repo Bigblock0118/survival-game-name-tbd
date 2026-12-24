@@ -61,25 +61,27 @@ def bark_beech():
 
 
 def bark_linden():
-    """Grey-brown bark with shallow, close vertical ridges and dark fissures."""
+    """Dark grey-brown bark of an old lime: close vertical ridges with deep,
+    dark fissures between them (darker and more ridged at Kyle's ask, 2026-12-23)."""
     rng = np.random.default_rng(21)
-    base = np.array([104.0, 94.0, 80.0])
+    base = np.array([86.0, 75.0, 61.0])
     img = np.zeros((S, S, 3), np.float32) + base
-    img *= (0.88 + 0.24 * tile_noise(rng, 7, 2.0))[..., None]
+    img *= (0.86 + 0.28 * tile_noise(rng, 7, 2.0))[..., None]
     r = random.Random(22)
     # Fissures wander down the texture and wrap top to bottom.
-    for _ in range(11):
+    for _ in range(24):
         x = r.uniform(0, S)
         y0 = r.randrange(S)
-        length = r.randrange(18, 48)
-        dark = r.uniform(22, 38)
+        length = r.randrange(26, 60)
+        dark = r.uniform(30, 48)
         for k in range(length):
-            x += r.uniform(-0.45, 0.45)
+            x += r.uniform(-0.4, 0.4)
             xi = int(round(x)) % S
             yi = (y0 + k) % S
             edge = math.sin(math.pi * (k + 0.5) / length)
             img[yi, xi] -= dark * edge
-            img[yi, (xi + 1) % S] += 9.0 * edge      # the ridge's lit shoulder
+            img[yi, (xi - 1) % S] -= dark * 0.35 * edge
+            img[yi, (xi + 1) % S] += 13.0 * edge     # the ridge's lit shoulder
     img += ((rng.random((S, S)) - 0.5) * 12.0)[..., None]
     save(img, "bark_linden")
 
