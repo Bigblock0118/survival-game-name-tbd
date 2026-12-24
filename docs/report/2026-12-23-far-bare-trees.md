@@ -26,7 +26,7 @@ No more draws, and one or two more texture reads a pixel only where leaves have 
 ## Checks
 
 `tests/smoke_far_art.gd` (elm and alder views each have a bare atlas the size of the leafy one, pine has none, the materials are set) and `tests/smoke_tree_pack.gd` (oak and birch).
-Pictures were rendered with lavapipe (Vulkan); a look on a real graphics card is still to come.
+Pictures were rendered with lavapipe (Vulkan), and Kyle looked at far winter trees on his graphics card (Radeon RX 5600 XT): "looks good".
 
 ## Not done
 
