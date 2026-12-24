@@ -78,6 +78,15 @@ static func run(t) -> void:
 	var why := CoopBuild.refusal(NetSession.PROTOCOL, SaveSystem.VERSION, {"commit": "", "data": "deadbeef"}, host)
 	t.check(why.contains("Mods: the host has a_good, you have none"), "mods: a join refused for other mods names both sides' mods (%s)" % why)
 	t.check(CoopBuild.info()["mods"] == Mods.loaded(), "mods: the build a player sends names its mods")
+	# Saves note their mods and warn when they change (Block, question 82603).
+	t.check(SaveSystem.snapshot(t.world, t.entities, t.authority, t.clock)["mods"] == ["a_good"], "mods: a save notes the mods it was made with")
+	t.check(Mods.save_note(["a_good"]) == "", "mods: a save made with the same mods loads with no warning")
+	var gone := Mods.save_note(["a_good", "z_gone"])
+	t.check(gone.contains("made with z_gone, which is not loaded now") and not gone.contains("a_good"), "mods: a save made with a mod that's gone warns, naming it (%s)" % gone)
+	var added := Mods.save_note([])
+	t.check(added.contains("a_good is loaded now but wasn't"), "mods: a mod added since the save is named too (%s)" % added)
+	t.check(ItemDefs.item_name("smoke_mod_gone") == "smoke_mod_gone" and Quality.make_stack("smoke_mod_gone")["item"] == "smoke_mod_gone",
+		"mods: a stack of an item from a mod that's gone still makes and shows by its id")
 	# Back to no mods: the game's own data again.
 	Mods.use_root("user://smoke_no_mods")
 	GameData.reload_data()

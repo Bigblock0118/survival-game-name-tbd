@@ -1051,6 +1051,8 @@ func _load_save(path: String) -> String:
 	hud.message("Loaded %s (%.0f ms)." % ["the autosave" if path.get_file() == SaveSlots.AUTO_FILE or path == SaveSystem.AUTOSAVE else "the save", r["ms"]])
 	if not (r["unknown_blocks"] as PackedStringArray).is_empty():
 		hud.message("Unknown blocks in the save became placeholders: %s" % ", ".join(r["unknown_blocks"]))
+	if str(r.get("mods_note", "")) != "":
+		hud.message(str(r["mods_note"]), 20.0)
 	return ""
 
 
