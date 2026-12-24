@@ -92,6 +92,21 @@ static func steeped(v: Dictionary) -> bool:
 	return holds_liquor(v) and float(v["stack"].get(KEY_STEEP, cfg()["steep_h"])) >= float(cfg()["steep_h"]) - 0.0001
 
 
+## True while oak bark peels freely: spring and early summer, while the sap
+## rises (Block, question 3903 (b)).
+static func bark_in_season(hours: float) -> bool:
+	var si := Calendar.season_index(hours)
+	return si == 0 or (si == 1 and Calendar.season_frac(hours) < float(cfg().get("bark_easy_summer", 0.5)))
+
+
+## How many swings peeling one slab of oak bark takes: the tool's own count in
+## season, bark_slow_mult times it the rest of the year (question 3903 (b)).
+static func bark_swings(swings: int, hours: float) -> int:
+	if bark_in_season(hours):
+		return swings
+	return maxi(swings, ceili(float(swings) * float(cfg().get("bark_slow_mult", 2.0)) - 0.0001))
+
+
 static func bark_needed(v: Dictionary) -> int:
 	return maxi(1, ceili(Liquids.amount(v["stack"]) * float(cfg()["bark_per_l"]) - 0.0001))
 

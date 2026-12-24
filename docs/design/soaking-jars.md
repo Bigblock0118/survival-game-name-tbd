@@ -1,7 +1,7 @@
 # Soaking jars and oak-bark tanning
 
 The lidded soaking jar (Block, 2026-12-23, question 3534 (b): the first soaking vessel is a lidded clay jar, the kind pickling uses).
-First draft; its open questions are 3900 to 3909 (`docs/questions/q3900-soaking-jars.md`).
+First draft; Block answered questions 3900 to 3906 and 3909 on 2026-12-24, and 3907 and 3908 are open (`docs/questions/q3900-soaking-jars.md`).
 Helper: `SoakingJars` (`scripts/gameplay/soaking_jars.gd`); numbers in `data/survival.json` "soaking_jars".
 
 ## The jar
@@ -14,17 +14,20 @@ Helper: `SoakingJars` (`scripts/gameplay/soaking_jars.gd`); numbers in `data/sur
 
 ## Oak-bark tanning
 
-- Oak trees and logs peel oak bark (`oak_bark`) with a sharp flake or knife, as birch peels sheets and elm bast (`Gathering.peels`, `strip`).
+- Oak trees and logs peel oak bark (`oak_bark`) with a sharp flake or knife, as birch peels sheets and elm and linden bast (`Gathering.strips`, `TAN_BARK`, `strip`).
+  It peels easily in spring and in the first half of summer (`bark_easy_summer`), while the sap rises; the rest of the year a slab takes `bark_slow_mult` (2) times the swings, and the target box says it is slow (`SoakingJars.bark_in_season`, `bark_swings`; Block, question 3903 (b)).
 - Oak bark right-clicked onto a jar of plain water, `bark_per_l` a litre (10 for a full jar, at least 1), turns it to tan liquor (liquid `tan_liquor`, not to drink) and starts it steeping ("steep_h" on the jar's stack); after `steep_h` game hours (48) it is ready. Liquor poured in from elsewhere counts as steeped.
 - A hide whose `brain_tan_*` recipe makes a smoked result goes into the liquor (`l_per_hide`, 5 litres each): a dehaired hide tans into leather, a scraped pelt into its tanned fur, in the count its recipe makes (a red deer hide gives 3 leather), with no brains and no smoking (`tans_into`).
+- One liquor tans any hide put in it, at the same speed in any weather (Block, questions 3901 (a) and 3902 (b)), and each hide lifted out takes only its litre with it (question 3905 (a)).
 - Hides tan only while the lid is on and the liquor has steeped (`SoakingJars.step`, from `HotStones.step_all`); after `tan_h` game hours (96) E lifts one out tanned, its quality times `q_mult` (1.1), "oak_tanned" on the stack, taking `l_taken` (1 litre) of liquor with it.
   Lifted out sooner it keeps its hours ("tan_h") and goes on from them when it goes back in.
-- Oak-tanned stacks are named "Leather (oak-tanned)" and "Oak-tanned wolf fur" (`ItemDefs.stack_name`) and never stack with brain-tanned ones (`Inventory.same_kind`); every recipe that takes leather or fur takes them.
+- Oak-tanned stacks are named "Leather (oak-tanned)" and "Oak-tanned wolf fur" (`ItemDefs.stack_name`) and never stack with brain-tanned ones (`Inventory.same_kind`); every recipe that takes leather or fur takes them (Block, question 3906 (a)).
 
 ## Lime and brine
 
 - The jar is a vessel, so lime putty stirred into its water makes limewater and dehairs hides as in a tub (`Liming`; `docs/design/kiln-and-lime.md`).
-- Brining stays in the lidded storage jar (`BrineJars`, question 2012; `docs/design/salt.md`), whose food slots it uses.
+- Brining stays in the lidded storage jar (`BrineJars`, question 2012; `docs/design/salt.md`), whose food slots it uses; tanning, brine and lime stay separate helpers for now (Block, question 3909 (a)).
+- Oak galls are not built (Block, question 3904 (a): not now).
 
 ## Art
 
@@ -33,4 +36,5 @@ Helper: `SoakingJars` (`scripts/gameplay/soaking_jars.gd`); numbers in `data/sur
 ## Tests
 
 - `tests/smoke_soaking_jars.gd` (step `smoke_soaking_jars`): bark into water, too little bark, steeping, hides in, the lid barring the way, tanning only under the lid, a hide lifted out early, leather and fur coming out oak-tanned, limewater in the jar.
+- `smoke_soaking_jars` also checks when oak bark is in season and the doubled swings out of it.
 - `test_m2_gathering` peels a slab of oak bark with a flake.

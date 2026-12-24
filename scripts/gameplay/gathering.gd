@@ -286,6 +286,8 @@ static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if not a._rate_ok(pid, strip_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var need := int(ToolDefs.tool_data(tool_id)["strip"].get("swings", 3))
+	if bark_item == "oak_bark":
+		need = SoakingJars.bark_swings(need, a.clock.hours)   # slow out of season (Block, question 3903 (b))
 	e["bark_work"] = int(e.get("bark_work", 0)) + 1
 	var res := {"ok": true, "action": "strip", "progress": float(e["bark_work"]) / need}
 	if int(e["bark_work"]) >= need:
