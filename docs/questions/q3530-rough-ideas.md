@@ -8,6 +8,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       `docs/roadmap/feature-expansion.md` lists secondary outputs from processing (sawdust and bark chips from woodworking, chaff and bran from grain, bones, sinew and fat from butchering, slag from ore), but none is a system yet.
       Options: (a) sawdust, bark chips and shavings from woodworking become tinder and fuel; (b) chaff and bran from threshing and milling become feed and bedding for penned animals; (c) bones, sinew and fat from butchering become thread, grease and tool parts.
       Claude's suggestion, not decided: (a), since fire is the early loop's bottleneck and the waste already exists at the bench.
+      **Answered (a) by Block (2026-12-24, on a card): sawdust as tinder.** Not built yet.
 
 3531. **How is a dugout canoe moved?**
       The dugout canoe is decided (Block) for crossing water and fishing deeper, and it waits for larger bodies of water (`docs/roadmap/deferred-features.md`).
@@ -28,7 +29,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Later ages lists soaking vessels for oak-bark tanning, brining and lime, with barrels coming with metal tools (`docs/roadmap/later-ages.md`).
       Options: (a) a lined pit dug in the ground, the Stone Age form; (b) a lidded clay jar, which pickling already uses; (c) a log trough, which the water carriers already have.
       Claude's suggestion, not decided: (b), since the jar's lid and the pickling process already exist.
-      **Answered by Block (2026-12-23): (b), a lidded clay jar, which pickling already uses.** Not built yet.
+      **Answered by Block (2026-12-23): (b), a lidded clay jar, which pickling already uses.** First draft on main (pull request 672): the big lidded soaking jar for oak-bark tanning and limewater, brining staying in the storage jar (`docs/design/soaking-jars.md`, questions 3900 to 3909).
 3535. **How should a fire's heat show to the player?**
       Readable heat for fires and hot metal is not built; only the crucible's glow colour is (`docs/roadmap/built-so-far.md`), and the pillars say every hidden value must be readable.
       Options: (a) the colour and shimmer of the fire and the metal show heat, with no number; (b) a number in degrees in the target box, shown through `Units`; (c) both: colour in the world and a number in the target box.

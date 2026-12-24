@@ -35,6 +35,18 @@ uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.
 uniform float river_keeps_m = 0.3;   // water a river's tidal reach keeps at low tide
 uniform float thin_fade_m = 0.14;    // sea water thinner than this over the flats fades out (only the last film: at 0.3 the half-metre shallows went clear on a small ebb)
 uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
+// Waves on the deep sea (SeaWaves; Kyle, 2026-12-23): 8 trains, each
+// wave_amp high with wave number (wave_kx, wave_kz) and phase wave_phase
+// now, all from SeaWaves.to_shader so game code reads the same surface.
+// They stand full over water wave_deep.y blocks deep and not at all at
+// wave_deep.x; wave_total is the trains' sum, wave_caps the white caps.
+uniform float wave_kx[8];
+uniform float wave_kz[8];
+uniform float wave_amp[8];
+uniform float wave_phase[8];
+uniform float wave_total = 0.0;
+uniform float wave_caps = 0.0;
+uniform vec2 wave_deep = vec2(2.0, 6.0);
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
 // Colder up high (Climate.cool_c; question 3225): the lying snow and ice
@@ -92,6 +104,7 @@ varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec2 water;   // depth, bank share
 varying float salt;   // 1 on the sea, 0 on fresh water
+varying vec3 wave;    // the sea's waves here: height (m), slope along x and z
 varying float tide_left;   // the sea's water left over the bed with the tide out (1 elsewhere)
 
 void vertex() {
@@ -122,6 +135,20 @@ void vertex() {
 	// shore's half-block ring fade out with half its water still over it
 	// (Kyle, 2026-12-24: "water still is not covering half blocks").
 	tide_left = drop < -0.001 ? UV.x / max(1.0 - UV.y, 0.25) + drop : 1.0;
+	// Waves: the sea's top faces over deep water rise and fall.
+	wave = vec3(0.0);
+	// (the open sea only, not a river's tidal reach: alpha under 0.75)
+	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
+	if (wave_total > 0.0 && deep_sea > 0.0) {
+		for (int i = 0; i < 8; i++) {
+			float a = wave_kx[i] * world_pos.x + wave_kz[i] * world_pos.z - wave_phase[i];
+			wave.x += wave_amp[i] * sin(a);
+			wave.yz += wave_amp[i] * cos(a) * vec2(wave_kx[i], wave_kz[i]);
+		}
+		wave *= deep_sea;
+		VERTEX.y += wave.x;
+		world_pos.y += wave.x;
+	}
 }
 
 vec3 srgb_to_linear(vec3 c) {
@@ -210,6 +237,7 @@ void fragment() {
 				}
 			}
 		}
+		slope += wave.yz;   // the sea's waves (SeaWaves)
 		vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 		// Depth colour: clear and bed-tinted in the shallows, deep further out.
@@ -232,7 +260,13 @@ void fragment() {
 		// Far off, fine foam would shimmer: fade it to an even veil.
 		float aa = clamp(1.6 - length(fwidth(world_pos.xz)) * 6.0, 0.0, 1.0);
 		fast = mix(max(fm.b, white * 0.5) * 0.35, fast, aa);
-		float foam = clamp(max(shore * 0.9 * aa, fast), 0.0, 1.0);
+		// White caps on the high crests of a rough sea, streaked downwind.
+		float caps = 0.0;
+		if (wave_caps > 0.0 && wave.x > 0.0) {
+			float broken = gnoise(wp * vec2(0.5, 1.7) - vec2(TIME * 0.8, 0.0)).x * 0.6 + gnoise(wp * vec2(1.6, 4.1) - vec2(TIME * 1.3, 0.0)).x * 0.4;
+			caps = wave_caps * 0.85 * smoothstep(0.5, 0.8, wave.x / wave_total + broken * 0.55) * mix(0.6, 1.0, aa);
+		}
+		float foam = clamp(max(max(shore * 0.9 * aa, fast), caps), 0.0, 1.0);
 		ALBEDO = mix(col, foam_colour, foam);
 		ALPHA = mix(alpha, 0.95, foam);
 		ROUGHNESS = mix(0.12, 0.7, foam);
