@@ -1108,6 +1108,18 @@
 						"[b]The heat.[/b] Their blast runs {dc:100} hotter than a {item:leather_bellows|hand bellows'}, so a crucible melts sooner and a shaft furnace smelts its charge faster. The hand bellows still work, only weaker. Through a tuyere, both blow harder still.",
 						"[b]Taking them back.[/b] Once nothing burns in front of them, hold E to pick them up."
 					]
+				},
+				{
+					"id": "careful_pour",
+					"title": "Smith's tongs and a careful pour",
+					"text": [
+						"Good bronze is as much in the pour as in the mix: the right heat, a clean melt, and tongs that hold.",
+						"[b]Smith's tongs.[/b] Lay a bronze {item:copper_bar|bar} on an anvil stone with a fire beside it, and with a second bronze bar and a {item:copper_rivets|rivet} forge them hot with the metal hammer into {item:smith_tongs} ({recipe:smith_tongs}): a long rein and a short jaw drawn from each bar, riveted through a boss, with a ring to clip the reins shut. Copper bends in the heat of the work, so it takes bronze.",
+						"[b]Working with them.[/b] Carried, the tongs hold a glowing piece steady on the anvil stone, so hot forging takes half the blows and fewer trips back to the fire. The heat hardly wears them when you pour.",
+						"[b]The large crucible.[/b] A full {item:large_crucible} is too heavy for wooden tongs: lift it with copper- or bronze-jawed tongs or smith's tongs.",
+						"[b]The pouring heat.[/b] Look at the crucible before you pour. Only just molten, the metal sets before it fills the mould and the casting comes out poor; at a good pouring heat, from about {dc:100} to {dc:250} above its melting point, it casts at its best; far hotter, it comes out gassy and pitted. A plain charcoal fire melts copper only just hot enough; a furnace lining and the bellows push it much hotter, so stop pumping and let it settle if it reads too hot. Bronze melts lower than copper, so the same fire pours it hotter.",
+						"[b]Skimming the dross.[/b] Copper smelted from ore in the crucible carries dross floating on the melt, which spoils a casting. While it is molten, right-click a {item:stick} onto the fire to rake the dross off: the stick chars away and the melt shines clean. Native copper, ingots and the shaft furnace's cakes are clean already."
+					]
 				}
 			]
 		},
