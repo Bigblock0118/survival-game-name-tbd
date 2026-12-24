@@ -102,3 +102,7 @@ Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 5
 Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59.
 - Land animals keep off the sea (Kyle, 2026-12-24: "normal animals are spawning on the beaches", "runing under water"). They never spawn on a sand beach (`Animals.on_beach`), and they treat the sea's blocks as water at any tide (`Animals._wet_for_land`), so the flats the tide leaves are not theirs to walk on.
 Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 72).
+- Cockle and razor shells as pottery filler, like a mussel shell (question 4111).
+- Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 4110 to 4112 in `docs/questions/q4110-shellfish.md`.
+
+Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 75).
