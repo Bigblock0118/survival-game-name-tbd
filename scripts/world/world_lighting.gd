@@ -39,6 +39,10 @@ var last := {}
 var _view_m := 160.0
 var _mist_y := NAN
 var _sky_key := Vector4(INF, INF, INF, INF)
+var _star_key := Vector2(INF, INF)
+## Where the eye is (update), for the turning sky's latitude.
+var _eye_z := 0.0
+var _hours := 0.0
 
 
 func _init() -> void:
@@ -133,12 +137,38 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	env.fog_height = _mist_y
 	env.fog_height_density = float(fc["mist_density"]) * float(s["mist"])
 	_update_sky(s)
+	_hours = total_hours
+	_eye_z = eye_pos.z
+	_update_stars(float(s["stars"]))
 	# The eye opens slowly in the dark and closes fast in bright light.
 	var target := SkyLight.eye_target(s, shelter, local_light) if adapt else 1.0
 	var ey: Dictionary = SkyLight.cfg()["eyes"]
 	var secs := float(ey["dark_s"]) if target > eye else float(ey["light_s"])
 	eye = lerpf(eye, target, clampf(delta / maxf(0.01, secs) * 3.0, 0.0, 1.0)) if delta > 0.0 else target
 	env.tonemap_exposure = float(SkyLight.cfg().get("exposure", 1.0)) * eye
+
+
+## The turning sky (Kyle, 2026-12-24): the field's turn, its latitude and the
+## named stars, sent only at night and when they moved enough to see.
+func _update_stars(night: float) -> void:
+	if night <= 0.0:
+		return
+	var turn := SkyLight.star_turn(_hours)
+	var lat := SkyLight.star_lat_deg(_eye_z)
+	var key := Vector2(snappedf(fposmod(turn, TAU), 0.002), snappedf(lat, 0.05))
+	if key == _star_key:
+		return
+	_star_key = key
+	var arr := PackedVector4Array()
+	for st in SkyLight.named_stars(turn, lat):
+		var dv: Vector3 = st[0]
+		arr.append(Vector4(dv.x, dv.y, dv.z, float(st[1])))
+		if arr.size() >= 16:
+			break
+	sky_mat.set_shader_parameter("star_turn", fposmod(turn, TAU))
+	sky_mat.set_shader_parameter("star_lat", deg_to_rad(lat))
+	sky_mat.set_shader_parameter("named_stars", arr)
+	sky_mat.set_shader_parameter("named_count", arr.size())
 
 
 ## The sky uniforms, only when they changed enough to see (each change

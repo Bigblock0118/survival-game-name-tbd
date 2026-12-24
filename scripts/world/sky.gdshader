@@ -15,6 +15,14 @@ uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
 uniform float sun_size = 1.0;
 uniform float moon_size = 1.0;
 uniform float stars = 0.0;
+// The turning sky (Kyle, 2026-12-24): the field turns round the still star by
+// star_turn (radians) at the sky's latitude star_lat (radians); named_stars
+// are the still star and the groups round it, as world directions (xyz) and
+// brightness (w), worked out by SkyLight.named_stars.
+uniform float star_turn = 0.0;
+uniform float star_lat = 0.785;
+uniform vec4 named_stars[16];
+uniform int named_count = 0;
 uniform float glow = 1.0;
 
 float hash(vec3 p) {
@@ -51,7 +59,17 @@ void sky() {
 		// Stars: a fixed field on a grid of directions, twinkle-free (no TIME,
 		// so the sky only redraws when the light changes).
 		if (night > 0.0 && d.y > 0.0) {
-			vec3 g = d * 220.0;
+			// Into the turning sky's frame: east, the equator on the meridian
+			// and the pole, then turned back by star_turn, so the field stays
+			// fixed among the stars while they go round the pole.
+			vec3 pole = vec3(0.0, sin(star_lat), -cos(star_lat));
+			vec3 mer = vec3(0.0, cos(star_lat), sin(star_lat));
+			float e_ = d.x;
+			float m_ = dot(d, mer);
+			float c_ = cos(star_turn);
+			float s_ = sin(star_turn);
+			vec3 q = vec3(c_ * m_ - s_ * e_, s_ * m_ + c_ * e_, dot(d, pole));
+			vec3 g = q * 220.0;
 			vec3 cell = floor(g);
 			float h = hash(cell);
 			if (h > 0.985) {
@@ -60,6 +78,15 @@ void sky() {
 				float b = (h - 0.985) / 0.015;
 				float s = smoothstep(0.45, 0.0, dist) * (0.35 + 1.6 * b * b);
 				col += vec3(0.85, 0.9, 1.0) * s * night * smoothstep(0.0, 0.25, d.y);
+			}
+			// The named stars, a little bigger and brighter than the field.
+			for (int i = 0; i < named_count; i++) {
+				vec3 nd = named_stars[i].xyz;
+				float a = acos(clamp(dot(d, nd), -1.0, 1.0));
+				if (a < 0.006) {
+					float b = named_stars[i].w;
+					col += vec3(0.95, 0.95, 1.0) * smoothstep(0.0045, 0.0, a) * (1.6 + 2.0 * b) * night * smoothstep(0.0, 0.2, d.y);
+				}
 			}
 		}
 		// Sun disc.

@@ -21,6 +21,16 @@
 		"min_ambient": 0.035,
 		"brightness_span": [0.4, 1.8]
 	},
+	"star_sky": {
+		"_about": "The turning sky (Kyle, 2026-12-24: finding your way at sea by the stars; SkyLight.star_* and sky.gdshader). Every star turns once a day round the still star, which stands over north at the sky's latitude plus how far north of the start band you are (WorldGenerator.latitude_deg), so it climbs as you go north. Stars are placed by right ascension (ra_h, hours) and declination (dec, degrees), as on a real star chart; bright is how bright each is drawn. The groups are the real ones round the pole: the seven stars of the Plough, whose last two point at the still star, and the W of Cassiopeia on the other side of it. year_turns adds a turn a year, so the sky at midnight slowly shifts with the seasons. pole_max_deg holds the still star below the top of the sky.",
+		"year_turns": 1.0,
+		"pole_max_deg": 80.0,
+		"pole": {"name": "The still star", "ra_h": 2.53, "dec": 89.26, "bright": 1.3},
+		"groups": [
+			{"name": "The Plough", "stars": [[11.06, 61.75, 1.4], [11.03, 56.38, 1.2], [11.9, 53.69, 1.1], [12.26, 57.03, 0.8], [12.9, 55.96, 1.4], [13.4, 54.93, 1.2], [13.79, 49.31, 1.3]]},
+			{"name": "The W", "stars": [[0.15, 59.15, 1.0], [0.68, 56.54, 1.2], [0.95, 60.72, 1.2], [1.43, 60.24, 1.0], [1.91, 63.67, 0.9]]}
+		]
+	},
 	"fog": {
 		"density_per_view": 1.25,
 		"sun_scatter": 0.15,
