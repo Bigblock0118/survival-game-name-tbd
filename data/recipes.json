@@ -2111,7 +2111,7 @@
 			"stages": [{"verb": "Split the tusk lengthways with a flake", "tool": "carve", "hits": 4, "seconds": 0.8},
 				{"verb": "Grind the inner edge to a scraping bevel", "tool": "", "hits": 4, "seconds": 1.0}],
 			"surfaces": {"stone": 1.0}, "parts": [{"from": "input"}]},
-		"bow_stave": {"name": "Bow staves (2, split from raw timber; uses a wedge; yew or elm are best)", "input": "billet", "output": "bow_stave", "count": 2, "kind": "steps", "tool": "",
+		"bow_stave": {"name": "Bow staves (2, split from raw timber; uses a wedge; ash, yew or elm are best)", "input": "billet", "output": "bow_stave", "count": 2, "kind": "steps", "tool": "",
 			"stages": [{"verb": "Drive a wedge in and split the timber down the grain", "tool": "drive", "hits": 6, "seconds": 0.8, "uses": {"wooden_wedge": 1}},
 				{"verb": "Hew each half down to a rough stave, following one growth ring along the back", "tool": "carve", "hits": 6, "seconds": 0.6}],
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9}, "parts": [{"from": "input"}]},
