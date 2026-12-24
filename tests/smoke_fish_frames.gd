@@ -85,11 +85,30 @@ static func _split(t, a: GameAuthority) -> void:
 static func _frames(t, a: GameAuthority) -> void:
 	t._clear_inv()
 	var base: Vector3 = a.players[1]["pos"]
+	# A flat, clear patch of its own, so what earlier steps left can't stand in the way.
+	var w: VoxelWorld = a.world
+	# The first patch along x where nothing stands near any of the three spots.
+	var o := Vector3i(floori(base.x) - 2, 0, floori(base.z) - 8)
+	for k in 12:
+		var c := Vector3i(floori(base.x) - 2 + 9 * k, 0, floori(base.z) - 8)
+		var free := true
+		for m in 3:
+			free = free and PlacedThings.is_free(a, Vector3(c.x + 4.5, base.y, c.z + 3.5 + 4 * m), 2.0)
+		if free:
+			o = c
+			break
+	o.y = w.surface_block_y(o.x + 4, o.z + 7)
+	var old := {}
+	for x in 9:
+		for z in 14:
+			for y in range(-1, 5):
+				var bb := Vector3i(o.x + x, o.y + y, o.z + z)
+				old[bb] = w.get_block(bb.x, bb.y, bb.z)
+				w.set_block(bb.x, bb.y, bb.z, VoxelDefs.DIRT if y <= 0 else VoxelDefs.AIR)
 	var n := 0
 	for item in ["fish_frame_small", "fish_frame", "fish_frame_tall"]:
 		var d: Dictionary = FishFrames.frames()[item]
-		var spot := Vector3i(floori(base.x) + 2, 0, floori(base.z) + 4 * n - 4)
-		spot.y = a.world.surface_block_y(spot.x, spot.z)
+		var spot := Vector3i(o.x + 4, o.y, o.z + 3 + 4 * n)
 		a.update_player_position(1, Vector3(spot.x + 0.5, spot.y + 1.0, spot.z - 2.0))
 		a.give(1, item, 1)
 		t._select(item)
@@ -123,6 +142,9 @@ static func _frames(t, a: GameAuthority) -> void:
 		t.check(a.count_item(1, "fish_raw") == 8 and a.count_item(1, item) == 1, "E takes back the fish, then the frame")
 		t._clear_inv()
 		n += 1
+	for bb in old:
+		w.set_block(bb.x, bb.y, bb.z, int(old[bb]))
+	a.update_player_position(1, base)
 
 
 ## On a frame, fish that dried mostly in the cold become stockfish.
