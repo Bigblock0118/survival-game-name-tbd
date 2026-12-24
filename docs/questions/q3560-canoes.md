@@ -13,7 +13,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Options: (a) as built; (b) no paddle, no movement (hands only drift you); (c) no paddle item at all, the canoe always moves at full speed.
       Claude's suggestion, not decided: (a), so a canoe is usable at once and the paddle is a clear step up.
 3562. **How do you get in and out?**
-      Built: open the canoe (E) and press "Get in"; Space gets you out onto the nearest bank in the direction you look, or into the water if there is none.
+      Built: open the canoe (E) and press "Get in", or hold E on the canoe; Space gets you out onto the nearest bank in the direction you look, or into the water if there is none.
       Options: (a) as built; (b) hold E on the canoe to get in, without the panel; (c) both.
       Claude's suggestion, not decided: (c), since getting in is something you do often.
 3563. **How does a canoe move on land?**
@@ -35,7 +35,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Options: (a) as built; (b) by the log's size: a 5 m canoe carries more than a 3 m one; (c) a few slots only (three), so it is for crossing, not hauling.
       Claude's suggestion, not decided: (b), so a bigger log is worth the work.
 
-**Answered by Block (2026-12-24, on a card): (b), a canoe's small load scales with the log: a 5 m canoe carries more than a 3 m one.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (b), a canoe's small load scales with the log: a 5 m canoe carries more than a 3 m one.** First draft on main (pull request 778): six slots and 40 kg at 3 m up to ten slots and 60 kg at 5 m (first-draft numbers).
 
 **Answered by Block (2026-12-24, on a card): (b), a hand line with a bone hook for deep water, used only from a canoe.** Not built yet.
 
@@ -43,7 +43,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
 
 **Answered by Block (2026-12-24, on a card): (a), dragged like a sledge, as built.** As built.
 
-**Answered by Block (2026-12-24, on a card): (c), both: Get in from the panel, or hold E on the canoe; Space gets out.** Not built yet for hold E.
+**Answered by Block (2026-12-24, on a card): (c), both: Get in from the panel, or hold E on the canoe; Space gets out.** First draft on main (pull request 778).
 
 **Answered by Block (2026-12-24, on a card): (a), a carved paddle paddles at full speed; with bare hands it is about a third.** As built.
 
