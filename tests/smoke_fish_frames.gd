@@ -167,8 +167,9 @@ static func _views(t, a: GameAuthority) -> void:
 	FishFrameViews.build(e, root)
 	var pivot := root.get_child(0)
 	t.check(pivot.get_child_count() >= 7, "the frame and its fish are drawn (%d parts)" % pivot.get_child_count())
-	t.check(FishFrameVoxels.fish("cod", "", false) == FishFrameVoxels.fish("cod", "", false)
-		and FishFrameVoxels.fish("cod", "", false) != FishFrameVoxels.fish("cod", "stockfish", false), "fish meshes are shared, one a look")
+	var m1 := FishFrameVoxels.fish("cod", "", false)
+	var m2 := FishFrameVoxels.fish("cod", "", false)
+	t.check(m1 == m2 and m1 != FishFrameVoxels.fish("cod", "stockfish", false), "fish meshes are shared, one a look")
 	root.free()
 
 

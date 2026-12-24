@@ -275,7 +275,6 @@ static func haul(a: GameAuthority, id: int, e: Dictionary) -> void:
 	var c := cfg()
 	var got := catch_of(a, id, e)
 	var rock := float(e["rock"]) / maxf(float(e["swept"]), 0.001)
-	var swept := float(e["swept"])
 	var na: Vector3 = e["a"]
 	var nb: Vector3 = e["b"]
 	var at := (na + nb) * 0.5
