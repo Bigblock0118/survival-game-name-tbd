@@ -203,6 +203,13 @@ static func run(t) -> void:
 		"in the far north sea water freezes later and thinner than fresh water (first ice day %d and %d, thickest %.1f and %.1f cm)" % [first_fresh, first_sea, fresh_max, sea_max])
 	# The tide (Kyle, questions 2505 and 2456): 1 m at full and new moon, half that at the half moons, twice a day.
 	var cyc := float(SkyLight.cfg()["moon"]["cycle_days"]) * 24.0
+	# The F3 screen's tide line: off in a fixed climate (tests), a height and a way otherwise.
+	t.check(Sea.debug_line(w, 14.0) == "Tide off", "the F3 tide line says the tide is off in a fixed climate (%s)" % Sea.debug_line(w, 14.0))
+	Climate.set_fixed(false)
+	var dl := Sea.debug_line(w, 14.0)
+	Climate.set_fixed(true)
+	t.check(dl.begins_with("Tide ") and (dl.ends_with("rising") or dl.ends_with("falling") or dl.ends_with("turning")),
+		"the F3 tide line gives the height below high water and whether it rises or falls (%s)" % dl)
 	var hi := -9.0
 	var lo := 9.0
 	var day_lo := {}
