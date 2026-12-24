@@ -34,3 +34,8 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 - Every place it lives has a `# PRANK: remove before release` comment; find them all with `grep -rn "PRANK: remove" scripts tests`.
 - Files to delete: `scripts/gameplay/block_prank.gd`, `tests/smoke_block_prank.gd`, `docs/design/block-prank.md` and its line in `CLAUDE.md`, the "data/survival.json" `block_prank` entry.
 - Lines to take out: `GameAuthority` (`prank_struck`, `debug_set_block_prank`, the `BlockPrank.step` call), `ReplicaAuthority` (the `FORWARDED` entry and override), `NetSync` and `NetSession` (the "block_prank" state, `host_prank_struck`, `_h_prank_struck`), `main.gd` and `world_start.gd` (the `prank_struck` connections), `WeatherView.show_prank_strike`, the "Calm Seas" toggle in `debug_menu.gd` and the step row in `tests/smoke_test.gd`.
+
+## God mode (asked for by Kyle, 2026-12-24)
+
+First draft on branch `claude/project-thread-y4nvn0`: an F6 Player page switch, per player, nothing hurts and every meter stays full.
+See `docs/design/jimbo-debuff.md`.
