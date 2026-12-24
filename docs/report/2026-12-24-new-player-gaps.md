@@ -19,3 +19,4 @@ Checked against `main` `3f0e0f30` first: the night-3 gaps, greenware at a fire p
 ## Left as questions
 
 85701 to 85704: something that starts fishing, a winter house goal, wild grain out of season, the hammerstone and flake "likely" craft.
+Block answered all four the same day, and the answers are built here: a thought on a swimming fish (85701), the Tab goal "Build a Solid shelter" after the first closed room (85702), wild grain giving ears all year with the guide's ear pages saying so (85703), and the "likely" craft kept as built (85704).

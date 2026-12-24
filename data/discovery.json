@@ -1,5 +1,5 @@
 {
-  "_doc": "Immersive progression aids (asked for by Block, 2026-12-17). 'thoughts': what the character remarks on when inspecting something (Thoughts). A thought is about one of its 'on' subjects (item:ID, tree, tree:SPECIES, log, stump, plant:SPECIES, block:TYPE, fire, carcass, water) and shows only while every 'with' group is carried (each group: any one of its item ids, or action:NAME for a carried tool with that action). The most specific thought (most groups) wins. Text is the character's own words, never a recipe list, and carries no numbers with units.",
+  "_doc": "Immersive progression aids (asked for by Block, 2026-12-17). 'thoughts': what the character remarks on when inspecting something (Thoughts). A thought is about one of its 'on' subjects (item:ID, tree, tree:SPECIES, log, stump, plant:SPECIES, block:TYPE, fire, carcass, fish, fish:SPECIES, water) and shows only while every 'with' group is carried (each group: any one of its item ids, or action:NAME for a carried tool with that action). The most specific thought (most groups) wins. Text is the character's own words, never a recipe list, and carries no numbers with units.",
   "settings": {
     "nothing": "Nothing comes to mind about this yet."
   },
@@ -387,6 +387,8 @@
     {"id": "carcass", "on": ["carcass"], "with": [["action:butcher"]], "text": "Skin it or pluck it first, then the guts, then joint it; a fish only wants gutting. Nothing should go to waste: hide, sinew, bone, fat."},
     {"id": "fish_raw", "on": ["item:fish_raw"], "with": [], "text": "Raw fish won't last the day. Hung on a rack it would dry; in a fire's smoke it would keep far longer."},
     {"id": "carcass_bare", "on": ["carcass"], "with": [], "text": "I'd need a sharp edge to skin and joint this."},
+    {"id": "fish_spear", "on": ["fish"], "with": [["wooden_spear", "stone_tipped_spear", "leister", "harpoon"]], "text": "Stand still over it, let it settle in the current, then strike. Gutted and hung on a rack, it would keep."},
+    {"id": "fish_bare", "on": ["fish"], "with": [], "text": "Fish, holding in the current. A long straight stick with a hard point might take one, if I'm quick and patient."},
     {"id": "bone", "on": ["item:bone"], "with": [["hammerstone"]], "text": "Cracked with a stone, this would give marrow and splinters to grind into an awl or a needle."},
     {"id": "clay_pot_sherds", "on": ["item:clay_pot", "item:clay_bowl"], "with": [["hammerstone"]], "text": "If I needed grit for fireclay, this would knock apart into sherds on a flat stone."},
     {"id": "potsherd", "on": ["item:potsherd"], "with": [], "text": "Fired clay never softens again. Pounded to grit in a mortar, it would stiffen fresh clay against great heat."},

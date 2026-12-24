@@ -471,7 +471,8 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	return {"have": carried(inv), "bronze": bronze_carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
-		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "dressed": dressed_warm(inv),
+		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
+		"dressed": dressed_warm(inv),
 		"hand_craft": HandAssembly.hint_text(authority, pid) if Inventory.get_slot(inv, Hands.OFFHAND) != null and held != null else ""}
 
 

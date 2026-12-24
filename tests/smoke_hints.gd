@@ -399,8 +399,17 @@ static func _goals(t) -> void:
 	t.check(str(g.current()[0][0]) == "Build an enclosed shelter",
 		"the same fire burning at night and in the morning: kept through the night")
 	g.observe(_f({}, {"sheltered": true}))
+	t.check(str(g.current()[0][0]) == "Build a Solid shelter" and str(g.current()[1][0]) == "Make a water container"
+		and str(g.current()[2][0]) == "Make a snare for food",
+		"after the first closed room the goals ask for a Solid shelter (Block, question 85702), then water and food")
+	g.observe(_f({}, {"sheltered": true, "solid": false}))
+	t.check(str(g.current()[0][0]) == "Build a Solid shelter", "a plain shelter doesn't tick off the Solid shelter")
+	g.observe(_f({}, {"sheltered": true, "solid": true}))
 	t.check(str(g.current()[0][0]) == "Make a water container" and str(g.current()[2][0]) == "Wear warm clothes",
-		"after a shelter the goals ask for water, food and warm clothes (the spawn-to-bronze path page)")
+		"standing in a Solid shelter ticks it off; then water, food and warm clothes (the spawn-to-bronze path page)")
+	var g2 := ProgressGoals.new()
+	g2.observe(_f({}, {"sheltered": true, "solid": true}))
+	t.check(g2.done.has("shelter") and g2.done.has("solid_shelter"), "a Solid shelter also counts as the enclosed shelter")
 	g.observe(_f({"bark_container": 1, "snare": 1}, {"dressed": true}))
 	t.check(str(g.current()[0][0]) == "Fire a clay pot", "a water vessel, a snare and warm clothes tick off three goals, and the goals go on toward copper")
 	g.observe(_f({"clay_pot": 1, "native_copper": 1, "charcoal": 6}))
@@ -413,6 +422,8 @@ static func _goals(t) -> void:
 	var a: GameAuthority = t.authority
 	var f := ProgressHints.facts(a, 1, {}, {})
 	t.check(f.has("hour") and f.has("fire_ids"), "hint facts carry the hour and the fires nearby for the goals")
+	t.check(ProgressHints.facts(a, 1, {}, {"class": "solid_shelter"})["solid"] and not ProgressHints.facts(a, 1, {}, {"class": "shelter"})["solid"],
+		"hint facts say when the player stands in a Solid shelter")
 	var p := InventoryPanel.new()
 	p.persist_goals = false
 	p.goals = ProgressGoals.new()

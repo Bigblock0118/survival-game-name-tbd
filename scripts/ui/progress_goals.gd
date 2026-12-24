@@ -14,6 +14,7 @@ const GOALS := [
 	["fire", "Light a fire"],
 	["night_fire", "Keep a fire going through the night"],
 	["shelter", "Build an enclosed shelter"],
+	["solid_shelter", "Build a Solid shelter"],
 	["water", "Make a water container"],
 	["snare", "Make a snare for food"],
 	["clothes", "Wear warm clothes"],
@@ -66,6 +67,11 @@ func observe(f: Dictionary) -> void:
 	if bool(f.get("fire", false)):
 		done["fire"] = true
 	if bool(f.get("sheltered", false)):
+		done["shelter"] = true
+	# A house for winter (Block, question 85702): standing in a room the
+	# Surroundings line calls a Solid shelter, after the first closed room.
+	if bool(f.get("solid", false)):
+		done["solid_shelter"] = true
 		done["shelter"] = true
 	# Food, water and hides (the spawn-to-bronze path page, 2026-12-24): a
 	# vessel for water, a snare for meat, and clothes warmer than the ones a

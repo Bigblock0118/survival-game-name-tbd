@@ -2108,8 +2108,10 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for s in th["on"]:
 			var sub := str(s)
 			var kind := sub.get_slice(":", 0)
-			if not kind in ["item", "tree", "log", "stump", "plant", "block", "fire", "carcass", "water"]:
+			if not kind in ["item", "tree", "log", "stump", "plant", "block", "fire", "carcass", "fish", "water"]:
 				errors.append("discovery.json: thought '%s' has unknown subject '%s'" % [id, sub])
+			elif kind == "fish" and sub != "fish" and str(((db["animals"].get("species", {}) as Dictionary).get(sub.substr(5), {}) as Dictionary).get("habitat", "")) != "water":
+				errors.append("discovery.json: thought '%s' is on unknown fish '%s'" % [id, sub.substr(5)])
 			elif kind == "item" and not items.has(sub.substr(5)):
 				errors.append("discovery.json: thought '%s' is on unknown item '%s'" % [id, sub.substr(5)])
 			elif kind == "plant" and not (db["plants"].get("species", {}) as Dictionary).has(sub.substr(6)):
