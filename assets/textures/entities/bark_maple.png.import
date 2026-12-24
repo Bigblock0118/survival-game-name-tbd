@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dyqh6jamyjuy7"
+path="res://.godot/imported/bark_maple.png-f34a036585a4ef4450199c5aee930e45.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_maple.png"
+dest_files=["res://.godot/imported/bark_maple.png-f34a036585a4ef4450199c5aee930e45.image"]
+
+[params]
+

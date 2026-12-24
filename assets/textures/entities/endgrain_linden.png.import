@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dnj5hd65n3inb"
+path="res://.godot/imported/endgrain_linden.png-c688397013e63619d667a450d7fb66ac.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_linden.png"
+dest_files=["res://.godot/imported/endgrain_linden.png-c688397013e63619d667a450d7fb66ac.image"]
+
+[params]
+
