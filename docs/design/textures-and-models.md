@@ -72,3 +72,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Young animals have their own look in `AnimalModels` (chicks, striped piglets, hornless kids and lambs, big-headed pups); `EntityViews` still scales them by `Husbandry.scale_of`.
   Anything unlisted keeps its flat colour or drawn icon.
   Style rules: `docs/texture_style.md` (Block's style guide).
+
+## Shared entity materials
+
+First draft on main (pull request 741, Codex, reviewed by Claude Code): `EntityViews._spawn_node` fills a scratch material while building a node, and only a helper's own material or a cached flat material (`EntityViews._flat`) for a root that has a mesh becomes its override, so meshless roots carry none.
+`EntityViews._flat` shares one material per colour, texture, UV scale and roughness; burned stumps, untextured wood, fallback animal bodies and heads, storage and small piece details (bucket handle, trough hollow, hive plug, entrance and bees, the store's pitch seam) use it.
+A crucible's glow is rounded to eight levels from cold to molten, so its shared `_surf` materials stay few.
+Vessel water and the flame shaders keep their own paths.
