@@ -48,7 +48,23 @@ static func depth_range(species: String) -> Vector2:
 	var dm: Array = _s(species).get("depth_m", [])
 	var lo := float(Animals.cfg("spawn")["min_water_depth_m"]) if dm.is_empty() else float(dm[0])
 	var hi := INF if dm.size() < 2 else float(dm[1])
+	# A sea fish of deep water (adult cod, 20 m) in a world whose sea isn't
+	# that deep keeps to shallow_sea_m instead (main's sea is 12 m at its
+	# deepest; the deep sea of pull request 663 reaches 74 m).
+	var sh := float(_s(species).get("shallow_sea_m", -1.0))
+	if sh > 0.0 and sea_deepest_m() < lo * DEEP_ROOM:
+		lo = sh
 	return Vector2(lo, hi)
+
+
+## A sea must be this many times a fish's depth at its deepest for the fish
+## to keep its own depth (so there is room for it beyond the shelf).
+const DEEP_ROOM := 1.5
+
+
+## About the deepest the sea can be in this world: sea level over bedrock.
+static func sea_deepest_m() -> float:
+	return float(Basins.SEA_LEVEL - 1)
 
 
 static func depth_fits(species: String, depth: float) -> bool:

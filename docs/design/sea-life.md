@@ -47,7 +47,7 @@ Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realist
 - A fish in water the falling tide has made too shallow for it goes to the nearest water of its own depth within 32 m (`TideStrand._too_shallow`; the views ease it over); with none, it swims on and looks again a quarter hour later.
   One left on dry flats goes to its own water if any is near, otherwise to any water still standing (`TideStrand.refuge`).
 - The sea species, like their real counterparts:
-  - Cod: adults near the bottom in deep water, `depth_m` 5 m and more (real adults mostly 20 m and deeper; main's sea is 12 m at its deepest, so 5 m until the deep sea of pull request 663 lands, question 3850), keeping low (`swim_at` 0.15 by day, 0.25 at night).
+  - Cod: adults near the bottom in deep water, `depth_m` 20 m and more as real adults live; in a world whose sea is less than 1.5 times that deep at its deepest (main's sea, 13 m) they keep to 5 m and more instead (`shallow_sea_m`, `FishHabits.DEEP_ROOM`), so with the deep sea of pull request 663 they are at 20 m; keeping low (`swim_at` 0.15 by day, 0.25 at night).
   - Herring: open water at least 3 m deep, low by day and near the surface at night, as schools rise after dark (`swim_at` 0.3, 0.8).
   - Flounder: on sand or mud, 0.5 to 20 m, feeding at night and lying still by day (`active` 17:00 to 09:00).
   - Edible crab: on rock or gravel, at least 1 m, out foraging at night (18:00 to 07:00).

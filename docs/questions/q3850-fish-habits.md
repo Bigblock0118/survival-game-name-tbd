@@ -3,9 +3,9 @@
 Part of the open questions in `ROADMAP.md`; the plan is in `docs/roadmap/ocean-and-coasts.md` and the design in `docs/design/sea-life.md`.
 Claimed by the fish habits branch (Claude Code, 2026-12-24).
 
-- **3850. How deep adult cod keep (open).** Real adult cod live mostly 20 m down and deeper; main's sea is 12 m at its deepest, so cod keep to 5 m and more for now.
-  Options: a) raise it to 20 m once the deep sea (pull request 663) merges; b) keep 5 m.
-  Recommendation: a), in whichever of the two pull requests merges second.
+- **3850. How deep adult cod keep (open).** Built: 20 m and deeper, as real adults live, where the sea is at least 30 m deep at its deepest (the deep sea of pull request 663); in main's shallower sea (13 m at most) 5 m and deeper.
+  Options: a) keep this; b) another depth.
+  Recommendation: a), and look again after Kyle's playtest at the coast.
 - **3851. Young cod in the kelp shallows (open).** Real young cod stay in shallow rocky water with kelp until they grow.
   Options: a) a small young cod, drawn smaller and giving less, spawning in 1 to 5 m among kelp; b) leave it out.
   Recommendation: a), as a small follow-up.

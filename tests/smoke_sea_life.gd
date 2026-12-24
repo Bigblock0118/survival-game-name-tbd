@@ -164,6 +164,9 @@ static func _habits(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
 	t.check(int(found.get("cod", 0)) > 0 and int(found.get("herring", 0)) > 0, "cod and herring find water deep enough off this coast (%s)" % [found])
 	t.check(wrong.is_empty(), "every sea animal spawns only in its own depth and on its own bed (%s)" % [wrong.slice(0, 4)])
 	t.check(FishHabits.depth_range("cod").x >= 5.0 and FishHabits.depth_range("herring").x >= 3.0, "adult cod keep to deep water, herring to open water")
+	var cod_lo := FishHabits.depth_range("cod").x
+	t.check(cod_lo == (20.0 if FishHabits.sea_deepest_m() >= 30.0 else 5.0),
+		"adult cod keep to 20 m where the sea is deep enough, 5 m in a shallower sea (%.0f m, sea to %.0f m)" % [cod_lo, FishHabits.sea_deepest_m()])
 	t.check(FishHabits.swim_share("herring", 1.0) > FishHabits.swim_share("herring", 12.0) and FishHabits.swim_share("cod", 12.0) < 0.3,
 		"herring come up at night, cod keep near the bed")
 	t.check(not Animals.active("lobster", 12.0) and Animals.active("lobster", 23.0) and not Animals.active("edible_crab", 12.0),
