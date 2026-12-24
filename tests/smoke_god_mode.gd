@@ -27,3 +27,25 @@ static func run(t, _site: Vector3i) -> void:
 	Survival.hurt(v, 20.0)
 	t.check(not GodMode.is_on(a, 1) and Survival.health(v) < 100.0, "switching it off lets harm through again")
 	p["vitals"] = saved
+	_client_checkbox(t, a)
+
+
+static func _client_checkbox(t, a: GameAuthority) -> void:
+	var client := ReplicaAuthority.new()
+	client.world = a.world
+	client.entities = a.entities
+	client.clock = a.clock
+	client.players[1] = (a.players[1] as Dictionary).duplicate(true)
+	client.players[7] = (a.players[1] as Dictionary).duplicate(true)
+	(client.players[7]["vitals"] as Dictionary)[GodMode.KEY] = true
+	client.ui_pid = 7
+	var menu := DebugMenu.new()
+	t.root.add_child(menu)
+	menu.setup(client, a.clock)
+	menu.open()
+	t.check(menu._god.button_pressed, "opening F6 on a client reads god mode for its local player id")
+	(client.players[7]["vitals"] as Dictionary).erase(GodMode.KEY)
+	menu.open()
+	t.check(not menu._god.button_pressed, "opening F6 again clears the checkbox when the local player's god mark is gone")
+	menu.free()
+	client.free()

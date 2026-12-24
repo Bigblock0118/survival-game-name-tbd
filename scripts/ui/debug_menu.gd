@@ -222,6 +222,14 @@ func _jimbo_refresh() -> void:
 	_jimbo_who.text = Jimbo.affected_text(authority) + ("   (Only the host can switch it.)" if client else "")
 
 
+func _god_refresh() -> void:
+	if _god == null:
+		return
+	var player: Dictionary = authority.players.get(pid, {})
+	var vitals: Dictionary = player.get("vitals", {})
+	_god.set_pressed_no_signal(vitals.has(GodMode.KEY))
+
+
 func _game_page() -> VBoxContainer:
 	var p := _page("Game", "Hotkeys: F1 controls · F2 graphics · F3 performance · F5 save · "
 		+ "F9 load last save · F10 benchmark · Shift+T +1 hour · V fly")
@@ -269,8 +277,7 @@ func open() -> void:
 	spawn.refresh()
 	_clock_stop.set_pressed_no_signal(clock.paused)
 	_jimbo_refresh()
-	if _god != null and not (authority is ReplicaAuthority):
-		_god.set_pressed_no_signal(GodMode.is_on(authority, pid))
+	_god_refresh()
 	_update_status()
 	visible = true
 	size = get_combined_minimum_size()
