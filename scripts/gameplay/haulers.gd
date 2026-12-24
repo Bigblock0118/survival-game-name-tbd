@@ -42,6 +42,8 @@ static func is_hauler_item(item_id: String) -> bool:
 static func take_up_refusal(e: Dictionary) -> String:
 	if not is_hauler(e):
 		return ""
+	if Canoes.is_canoe(e):
+		return Canoes.take_up_refusal(e)
 	if int(e.get("hitched", -1)) >= 0:
 		return "Unhitch the hauler before picking it up."
 	if e.has("log"):
@@ -72,6 +74,9 @@ static func toggle(a: GameAuthority, pid: int) -> Dictionary:
 		return a._fail(pid, "Open a pole drag sled or sledge first (E on it), then hitch it up.")
 	if e.has("hitched") and int(e["hitched"]) != pid:
 		return a._fail(pid, "Someone else is pulling it.")
+	var boat_why := Canoes.hitch_refusal(a, e, pid)
+	if boat_why != "":
+		return a._fail(pid, boat_why)
 	if a.players[pid].has("hauling"):
 		unhitch(a, pid)
 	e["hitched"] = pid
@@ -119,6 +124,8 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> vo
 	Trails.step(a, "player", p, np, false)   # a dragged load wears the ground too
 	e["pos"] = np
 	e["yaw"] = atan2(to.x - nx, to.z - nz)
+	if Canoes.is_canoe(e):
+		e["pos"] = Vector3(nx, Canoes.rest_y(a.world, np), nz)   # a dragged canoe floats once it reaches deep enough water
 	e["moved_m"] = float(e.get("moved_m", 0.0)) + p.distance_to(np)
 	if float(e["moved_m"]) >= SEND_EVERY_M:
 		e["moved_m"] = 0.0

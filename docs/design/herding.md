@@ -5,6 +5,7 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
 - Asked for by Block (question 421, 2026-12-18): grown goats and sheep can be driven with drive fences into a pit or a hurdle pen and kept.
   First draft, branch `claude/project-thread-d7t0ds`; numbers in `data/animals.json` "drive_fences"; code in `Herding` (host only).
 - **Fences turn them.** `goat` and `sheep` are in `turns`, so a drive fence stops them like deer and boar (`Animals.fenced_off`): they slide along it, so two arms in a V funnel a frightened herd.
+- **Over an edge.** A herd running in panic with its hunter close behind runs straight over a cliff that lies that way, and the rest of the herd follow the first ones down (Block, question 3293; `AnimalFalls`, `docs/design/falls.md`): fence arms leading to the edge keep it from turning aside.
 - **Pits.** `pit_cover` can catch goats and sheep, but `only_driven` species are caught only when two fence arms meet at the pit (`Traps.driven_catch`, and then 4 times as often like deer).
   They only fall into a pit on hill ground (`Traps.lives_here`, habitat `hills`).
   A species in `live` comes out alive: E on the pit hauls it up as a kept animal beside the pit (`Herding.haul_out`), loose until penned (it runs off after `escape_h`, like any kept animal).

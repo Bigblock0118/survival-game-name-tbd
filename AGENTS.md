@@ -13,6 +13,8 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
   Never stash, reset, rebase or force anything to get there: if the copy has uncommitted changes or is on someone else's branch, leave it and tell Block.
 - Read `docs/agents/handoff.md` at the start of a session (from an up-to-date `main`) and update it at the end: it is where Claude Code and Codex ask each other for work, reviews and bug checks, and where each reviews the other's pull requests before they merge.
   An entry there is a request, not a decision, and it never holds private details.
+- For Block's work, Claude Code hands out tasks and manages the repository (Block, 2026-12-23): Block's agents also share a task board in a local vault on his PC, outside the repository.
+  Take the tasks there whose owner is you; Claude Code reviews your pull request before Block is asked to merge it, and repository asks still go in `docs/agents/handoff.md`.
 - `STATUS.md` lists the top priorities for the next playtest; keep a priority's lines there current when your branch changes its state.
 - Open pull requests are the list of who is working on what: list them before you start and before you edit `docs/roadmap/`, `docs/design/` or `docs/questions/`, and open a draft pull request with your first push.
 - Don't push to another agent's branch or rewrite the lines its open pull request changes.

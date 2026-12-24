@@ -387,7 +387,7 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if not molten(cr):
 		if float(cr.get("cu_kg", 0.0)) <= 0.0:
 			return a._fail(pid, "There's no copper melted in the crucible yet: copper runs together %s at a time.%s" % [Units.mass(lot_kg()), _contents(cr)])
-		return a._fail(pid, "The %s isn't molten: the crucible is %s. Keep the charcoal burning%s." % [metal_word(cr), glow(float(cr["t"])), "" if a.count_item(pid, "leather_bellows") > 0 else ", or work it with bellows"])
+		return a._fail(pid, "The %s isn't molten: the crucible is %s. Keep the charcoal burning%s." % [metal_word(cr), FireHeat.words(float(cr["t"])), "" if a.count_item(pid, "leather_bellows") > 0 else ", or work it with bellows"])
 	var share := tin_share(cr)
 	if share > float(alloy().get("max_tin", 1.0)) + 0.0001:
 		return a._fail(pid, "There's far too much tin in the crucible (%s): a casting would shatter like glass. Melt more copper into it." % mix_text(cr))
@@ -474,7 +474,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if cr.is_empty():
 		return {}
 	if float(cr["t"]) >= float(cfg()["lift_c"]):
-		a.feedback.emit(pid, "The crucible is %s.%s  Let the fire die and the crucible cool before you lift it out." % [glow(float(cr["t"])), _contents(cr)])
+		a.feedback.emit(pid, "The crucible is %s.%s  Let the fire die and the crucible cool before you lift it out." % [FireHeat.words(float(cr["t"])), _contents(cr)])
 		return {"ok": true, "action": "inspect"}
 	var st: Dictionary = (cr["st"] as Dictionary).duplicate(true)
 	if float(cr.get("cu_kg", 0.0)) > 0.0:
@@ -496,7 +496,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	return {"ok": true, "action": "take_crucible"}
 
 
-## The colour a crucible glows at this heat (readable heat, no numbers).
+## The colour a crucible glows at this heat; FireHeat.words puts the number with it (question 3535).
 static func glow(t: float) -> String:
 	for g in cfg()["glow"]:
 		if t >= float(g["min"]):
@@ -524,7 +524,7 @@ static func describe(e: Dictionary) -> String:
 	var cr := crucible_of(e)
 	if cr.is_empty():
 		return ""
-	return "A crucible sits in it, %s.%s" % [glow(float(cr["t"])), _contents(cr)]
+	return "A crucible sits in it, %s.%s" % [FireHeat.words(float(cr["t"])), _contents(cr)]
 
 
 static func _give(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3) -> void:
