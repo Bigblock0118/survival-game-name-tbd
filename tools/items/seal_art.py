@@ -122,6 +122,23 @@ FLESH = [(196, 150, 136), (188, 140, 126)]
 SCRAPED = [(226, 206, 178), (218, 198, 170)]
 BRAINED = [(236, 222, 196), (230, 214, 186)]
 RAW = [(212, 184, 128), (204, 176, 120), (220, 192, 136)]
+LIVER = [(92, 34, 30), (82, 28, 26), (104, 40, 34)]
+LIVER_COOKED = [(96, 62, 44), (86, 54, 38), (108, 70, 50)]
+
+
+def liver(cols, seed):
+    """A seal's liver: a dark, smooth lobed slab (sea food that poisons you)."""
+    m = Vox(0.012, seed)
+    for x in range(-9, 10):
+        for z in range(-6, 7):
+            lobe = (x / 9.0) ** 2 + (z / 6.0) ** 2
+            notch = x > 2 and abs(z) < 2
+            if lobe > 1.0 or notch:
+                continue
+            top = 3 if lobe < 0.35 else (2 if lobe < 0.75 else 1)
+            for y in range(top):
+                m.put(x, y, z, cols)
+    return m.boxes()
 
 
 def items():
@@ -140,6 +157,8 @@ def items():
     it["walrus_hide_scraped"] = pelt(WALRUS, SCRAPED, 8, 11, 32, thick=3, v=0.1)
     it["walrus_rawhide"] = pelt(RAW, RAW, 8, 11, 33, thick=2, v=0.1)
     it["walrus_tusk"] = tusk()
+    it["seal_liver"] = liver(LIVER, 41)
+    it["seal_liver_cooked"] = liver(LIVER_COOKED, 42)
     return it
 
 

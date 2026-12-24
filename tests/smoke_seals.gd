@@ -79,6 +79,20 @@ static func _data(t) -> void:
 	t.check(str(GameData.item("seal_skin_brained").get("smokes_into", "")) == "sealskin"
 		and str(GameData.item("otter_pelt_scraped").get("dries_into", "")) == "otter_rawhide", "seal skin smokes into sealskin, otter pelt dries into rawhide")
 	t.check(not WildStocks.group_of("grey_seal").is_empty(), "seals are a game stock that hunting thins")
+	# Seal liver poisons (sea food that poisons you, Kyle, 2026-12-24).
+	t.check(gives.has("seal_liver") and str(GameData.item("seal_liver").get("cooks_into", "")) == "seal_liver_cooked", "seals and the walrus give a liver that cooks")
+	var v := Survival.new_vitals()
+	WildFoods.after_eating(t.authority, 1, v, "seal_liver_cooked")
+	t.check(FoodPoisoning.has(v, "vitamin_a"), "eating seal liver, even cooked, starts liver poisoning")
+	for i in int(5.5 / Survival.STEP_HOURS):
+		Survival.step(v, Survival.STEP_HOURS, {"air_c": 18.0, "activity": 0.0})
+	t.check(not FoodPoisoning.is_ill(v), "nothing shows for some hours")
+	for i in int(40.0 / Survival.STEP_HOURS):
+		v["water"] = 90.0
+		v["kcal"] = 2000.0
+		Survival.step(v, Survival.STEP_HOURS, {"air_c": 18.0, "activity": 0.0})
+	t.check(not FoodPoisoning.has(v, "vitamin_a") and Survival.health(v) < 100.0 and Survival.health(v) > 60.0,
+		"one portion costs some health and passes (health %d)" % roundi(Survival.health(v)))
 
 
 static func _habitat(t, a: GameAuthority, spot: Vector3) -> void:

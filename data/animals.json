@@ -238,15 +238,15 @@
 		"grey_seal": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Skin", "swings": 14, "gives": [["seal_skin", 1], ["hide_scraps", 1]]},
 			{"verb": "Flense the blubber", "swings": 10, "gives": [["blubber", 6]]},
-			{"verb": "Joint", "swings": 14, "gives": [["meat_raw", 10], ["bone", 5], ["sinew", 2], ["brains", 1]]}]},
+			{"verb": "Joint", "swings": 14, "gives": [["meat_raw", 10], ["bone", 5], ["sinew", 2], ["brains", 1], ["seal_liver", 3]]}]},
 		"harbour_seal": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Skin", "swings": 10, "gives": [["seal_skin", 1]]},
 			{"verb": "Flense the blubber", "swings": 7, "gives": [["blubber", 4]]},
-			{"verb": "Joint", "swings": 10, "gives": [["meat_raw", 6], ["bone", 3], ["sinew", 1], ["brains", 1]]}]},
+			{"verb": "Joint", "swings": 10, "gives": [["meat_raw", 6], ["bone", 3], ["sinew", 1], ["brains", 1], ["seal_liver", 2]]}]},
 		"walrus": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Skin", "swings": 30, "gives": [["walrus_hide", 1], ["hide_scraps", 3]]},
 			{"verb": "Flense the blubber", "swings": 20, "gives": [["blubber", 10]]},
-			{"verb": "Joint", "swings": 30, "gives": [["meat_raw", 20], ["bone", 8], ["sinew", 4], ["brains", 1]]},
+			{"verb": "Joint", "swings": 30, "gives": [["meat_raw", 20], ["bone", 8], ["sinew", 4], ["brains", 1], ["seal_liver", 4]]},
 			{"verb": "Take the tusks", "swings": 12, "gives": [["walrus_tusk", 2]]}]},
 		"eurasian_otter": {"spoils_as": "meat_raw", "steps": [
 			{"verb": "Skin", "swings": 6, "gives": [["otter_pelt", 1]]},

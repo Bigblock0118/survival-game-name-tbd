@@ -1316,6 +1316,7 @@
 						"[b]Grey seals[/b] are the big ones, with a long straight nose. In autumn, when they have their pups, the bulls hold their ground: if one rears up and hisses at you, back off, or it will bite. The smaller [b]harbour seal[/b] has a round, dog-like face and is shyer still.",
 						"[b]Walrus[/b] live only far to the north, where the sea freezes along the shore. They are huge, with long ivory tusks, and lie together in herds. A walrus doesn't run from you: it defends its beach, and its tusks can kill. Their thick hide cuts into the strongest thong there is, and their {item:walrus_tusk|tusks} are ivory.",
 						"[b]Otters[/b] live along rocky coasts as well as rivers. Long, low and quick, an otter rests on the rocks at the water's edge and slips into the sea at the first sign of you. Its {item:otter_pelt} makes the warmest, thickest fur.",
+						"[b]Don't eat much liver.[/b] A seal's or walrus's {item:seal_liver|liver} holds so much of what keeps eyes and skin healthy that it poisons you: some hours after a portion comes a splitting headache, drowsiness and sickness, and after more of it the skin peels. Cooking doesn't help. Eat the meat and the blubber, and liver only now and then, a little at a time.",
 						"Hunt a haul-out too often and the animals there thin out, like any game (see {entry:game_stocks|game and fish stocks})."
 					]
 				},
@@ -1732,6 +1733,8 @@
 		"beetle_grubs_roasted": "Cook {item:beetle_grubs} on a {entry:fire|fire}.",
 		"bird_egg_roasted": "Cook {item:bird_egg} on a {entry:fire|fire}.",
 		"bird_egg_boiled": "Boil {item:bird_egg} in a bark pot (see {entry:boiling|boiling}).",
+		"seal_liver": "Cut from a seal or walrus when you joint it. Poisonous in more than small amounts, cooked or not.",
+		"seal_liver_cooked": "Cook or boil seal liver. It is still poisonous in more than small amounts.",
 		"blubber": "The thick fat under the skin of a porpoise, dolphin or whale: cut it off the carcass with a sharp edge. A whale washed up on a beach gives a great deal of it. Eat it, raw or cooked, or burn it in a fat lamp.",
 		"shark_liver": "Cut out of a basking shark, a giant that cruises at the surface of the sea in summer. Its liver is huge and full of oil: burn the pieces in a fat lamp.",
 		"crab_raw": "Shore crabs hide under the weed at the sea's edge: reach in with E. An edible crab, speared on the sea bed or caught in a basket trap set in the sea, cracks open for more. Roast or boil them: raw shellfish can make you ill.",
