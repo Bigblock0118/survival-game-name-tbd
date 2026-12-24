@@ -1915,6 +1915,7 @@
 		"boar_tusk": "Joint a wild boar carcass: two tusks. Split and ground, one makes a scraper.",
 		"fish_skin": "Gut a trout, perch, pike or eel. Boil it into {item:hide_glue} (see {entry:boiling|boiling}); it rots in a day or two.",
 		"hooves": "Joint a deer or wild boar: four hooves. Boil them for four hours into {item:hide_glue}.",
+		"aurochs_horn": "Joint an aurochs for its two horns. Nothing is made from them yet: their use is still to be chosen.",
 		"hide_scraps": "Skin a wolf, deer or boar: the trimmings from the edges. Boil them into {item:hide_glue}.",
 		"hide_glue": "Boil {item:fish_skin}, {item:hooves} or {item:hide_scraps} in a pot or tub (see {entry:boiling|boiling}). A gluing step takes it when you have no birch tar or ochre pitch: better than spruce pitch.",
 		"bladder": "Gut a red deer, roe deer or wild boar. Tie it into a {item:bladder_flask} before it rots.",
