@@ -6,6 +6,7 @@ Read `REPORT.md`, `ROADMAP.md` and `CLAUDE.md` before you change anything.
 
 Claude Code and Codex both work on this repository (Block, 2026-12-22), for two developers with equal say, **Block** and **Kyle**.
 Block asked that both agents report accurately what is being done.
+GitHub Copilot also works here for Block (2026-12-24): the same rules bind it, its branches start with `copilot/`, its pull request bodies have the line `Agent: Copilot`, and each waits for a Claude Code review before it merges.
 The rules for that are under "Several AI agents work here" in the Workflow section of `CLAUDE.md`; in short:
 
 - Branches you make start with `codex/`, and every pull request body has the line `Agent: Codex`, then `Owner: Block` or `Owner: Kyle` for the developer who asked for the work (`.github/pull_request_template.md`).

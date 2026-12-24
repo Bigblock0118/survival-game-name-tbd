@@ -560,7 +560,7 @@
 						"A {item:dugout_canoe} is a whole log hollowed out, for crossing deep water and reaching fish out from the bank. Fell a straight tree and cut a section longer than {m:3} and no longer than {m:5}, at least {cm:50} across. Right-click it where it lies with an adze, stroke by stroke, or lay a smouldering ember or a lit torch on it to char the wood and scrape the charred layer out with a scraper, flake or knife, charring it again as you go. A shorter section makes a {item:dugout_trough} instead.",
 						"A canoe is far too heavy to pick up. Open it with E and press \"Hitch up\" to drag it like a sledge down to the water; it floats once the water under it is about {cm:30} deep, and the traces drop when you wade in deep.",
 						"Open it on the water and press \"Get in\". Sitting in it, W paddles forward, S back, A and D turn it, and you look round freely; Space gets you out onto the nearest bank, or over the side into the water if there is none. Hold a {recipe:paddle|paddle}, carved from raw timber, for full speed: with bare hands it is slow going. A current carries you along, and the bow stops where the water gets too shallow or meets a bank.",
-						"It carries one person and a small load in its six slots, no more than a heavy pack; load it on the bank before you get in. You stay dry in it."
+						"It carries one person and a small load that grows with the log: a {m:3} canoe has six slots, a {m:5} one ten and takes half as much weight again. Hold E on it to get in without opening it. Load it on the bank before you get in. You stay dry in it."
 					]
 				},
 				{
@@ -1138,7 +1138,10 @@
 						"[b]Yellow funnel mushrooms.[/b] The {item:chanterelle|chanterelle}, egg-yolk yellow all through, has blunt forked folds running down into the stem instead of gills. The {item:false_chanterelle|false chanterelle} is a deeper orange, darker in the middle, with thin crowded true gills: it upsets the stomach, cooked or not. Both grow in the forest.",
 						"[b]Under birches.[/b] The {item:cep|cep} has a brown bun of a cap with a sponge of pores under it and a fat netted stem: one of the best to eat. The {item:fly_agaric|fly agaric}, red with white flecks, makes you dizzy and sick within the hour; boiling takes much of the poison out, not all.",
 						"[b]Spring cones.[/b] The {item:morel|morel} is a cone of honeycomb pits, hollow inside; it is good eating but only cooked, since raw it upsets the stomach. The {item:false_morel|false morel} has a dark cap of brain-like folds and cottony flesh inside: raw, a few can kill, and cooking takes out much of the poison but not all.",
-						"Mushrooms are light food, with a little protein. They spoil within a day or two; roast them on the fire or boil them in a pot."
+						"[b]On the meadow.[/b] The {item:puffball|puffball} is a white ball with no cap, gills or stem, studded with small warts; cut through, it is firm and white all the way, and good to eat. The {item:parasol|parasol} stands tall on a stem banded like a snake's skin, with a thick ring that slides on it and a broad flat cap of brown scales round a dark knob: good eating cooked, but raw it can upset the stomach. Both come up from mid summer into autumn, often hidden in the long grass until they show.",
+						"[b]Learning together.[/b] When you study a mushroom you know with others beside you, you show them what to look for, and they know that kind too. If someone beside you studies one you know, you tell them the same way.",
+						"[b]Drying.[/b] {item:cep_dried|Ceps}, {item:chanterelle_dried|chanterelles} and {item:morel_dried|morels} dry on a {item:drying_rack} and keep for months: hang them one by one, best in sun or by a fire. Boil a dried one to plump it back; a dried morel still needs cooking. Study a mushroom before you hang it: the other kinds don't keep dried.",
+						"Mushrooms are light food, with a little protein. Fresh, they spoil within a day or two; roast them on the fire or boil them in a pot. A fly agaric's sickness makes the ground sway and your sight blur until it wears off."
 					]
 				},
 				{
@@ -1889,6 +1892,13 @@
 		"morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
 		"false_morel": "Grows in the forest in spring. Brain-like folds and cottony flesh inside; poisonous raw, and still not safe cooked. See {entry:mushrooms|mushrooms}.",
 		"false_morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"puffball": "Picked with E on open meadow from mid summer into autumn, often hidden in the long grass until they show. A white ball with no cap, gills or stem. Study it (I) before you eat it. See {entry:mushrooms|mushrooms}.",
+		"puffball_cooked": "Roast a raw one on the fire or boil it in a pot. See {entry:mushrooms|mushrooms}.",
+		"parasol": "Picked with E on open meadow from mid summer into autumn: a tall banded stem and a broad flat cap of brown scales. Cook it: raw it can upset the stomach. See {entry:mushrooms|mushrooms}.",
+		"parasol_cooked": "Roast a raw one on the fire or boil it in a pot. See {entry:mushrooms|mushrooms}.",
+		"cep_dried": "Hang a fresh cep you know on a {item:drying_rack} until it dries; it keeps for months. Boil it to plump it back. See {entry:mushrooms|mushrooms}.",
+		"chanterelle_dried": "Hang a fresh chanterelle you know on a {item:drying_rack} until it dries; it keeps for months. Boil it to plump it back. See {entry:mushrooms|mushrooms}.",
+		"morel_dried": "Hang a fresh morel you know on a {item:drying_rack} until it dries; it keeps for months, but boil it before you eat it. See {entry:mushrooms|mushrooms}.",
 		"bilberries": "Picked with E from the low bilberry bushes of a {entry:granite_moor|granite moor} in mid and late summer. Eat them soon, or dry them on a rack into {item:berries_dried}.",
 		"heather": "Pulled with E from the heather that covers a {entry:granite_moor|granite moor}. It is green when pulled: dry it in a woodpile for kindling, or make a bed of it.",
 		"gorse": "Broken with E out of the gorse bushes of a {entry:granite_moor|granite moor}: the dead, dry stems inside. A hot, fast fuel.",
