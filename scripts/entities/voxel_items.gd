@@ -43,6 +43,8 @@ const VOXEL_MOOR := "res://assets/models/voxel_items_moor.json"
 const VOXEL_CLASSES := "res://assets/models/voxel_items_classes.json"
 ## Box models (same format) for the sea life items: crabs, lobster, seaweeds. Made by tools/items/sea_life_art.py.
 const VOXEL_SEA := "res://assets/models/voxel_items_sea.json"
+## The sea animals' items (blubber, shark liver; tools/items/sea_animal_art.py).
+const VOXEL_SEA_ANIMALS := "res://assets/models/voxel_items_sea_animals.json"
 ## Sea animals that hurt you (Kyle, 2026-12-24): the dead jellyfish.
 const VOXEL_SEA_DANGERS := "res://assets/models/voxel_items_sea_dangers.json"
 ## Voxel scenes (questions 701-702): the last smooth art packs (wild barley
@@ -81,7 +83,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SEA_DANGERS]:
+		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SEA_ANIMALS, VOXEL_SEA_DANGERS]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cs3o75i0t57kh"
+path="res://.godot/imported/surface_coat_white_beaked_dolphin.png-cb2610e836b3e60dcec0a104cb00b21b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_white_beaked_dolphin.png"
+dest_files=["res://.godot/imported/surface_coat_white_beaked_dolphin.png-cb2610e836b3e60dcec0a104cb00b21b.image"]
+
+[params]
+

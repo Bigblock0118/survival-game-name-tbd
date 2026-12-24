@@ -47,7 +47,17 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built, and Kyle OK'd them ("that is way better for the crabs").
    Kyle tried it in the game on his graphics card (2026-12-23) and the low-tide fixes followed; next: questions 3040 to 3043.
    Fish habits (asked for by Kyle, 2026-12-24: "move the cod deeper", "check the rest of the sea fish", "the fish is swimming where there is barely any water", "we should have all the fish behave like their real life counterparts"): each fish keeps its own depth with the tide, bed and height in the water, adult cod in deep water; first draft on main (pull request 687); Kyle tried it in the game ("looks good", 2026-12-24); open questions 3850 to 3853.
-5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
+5. **Sea animals (asked for by Kyle, 2026-12-24), in five pull requests; built on stage 4.**
+   Kyle picked all eight from a list: seals, otters, porpoises and dolphins, whales (washing up too), basking sharks, jellyfish, squid and octopus, eels between rivers and the sea; then sea animals that can hurt you and sea food that can poison you.
+   Building to four defaults put to Kyle (2026-12-24) until he says otherwise, open as questions 4705 to 4708: the Eurasian otter on the coast, not the sea otter of the North Pacific; whales never hunted from the shore, only found washed up; orcas never attack swimmers but can tip a canoe; a lion's mane sting hurts but doesn't kill.
+   Whales wash up most often after a storm (asked for by Kyle, 2026-12-24, through the harpoons thread).
+   1. Out at sea: harbour porpoises and white-beaked dolphins that rise to breathe, the basking shark in summer, whales seen far out and washed up dead on beaches, blubber and shark liver: first draft on branch `claude/project-thread-jtqc0p` (pull request 776); next: Kyle looks at the pictures and tries it on his graphics card.
+   2. Seals (grey and harbour) hauled out on rocks and beaches, the walrus in the far north, the Eurasian otter: not started.
+   3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): not started.
+   4. Squid, octopus and the eels' runs between the rivers and the sea: not started.
+   5. Sea food that poisons you (shellfish in a bloom, seal liver, raw shark meat, acid weed): not started.
+   How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md`.
+6. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 

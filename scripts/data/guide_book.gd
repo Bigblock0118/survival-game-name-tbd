@@ -1066,7 +1066,13 @@ static func auto(name: String) -> String:
 					hab_name += " and the sea"
 				if s.has("current"):   # river and lake fish (FishWaters)
 					hab_name += {"fast": ", in running water", "slow": ", in slow or still water", "still": ", in still water"}.get(str(s["current"]), "")
-				var fm: Array = (s.get("months", {}) as Dictionary).get("fresh", [])
+				# Months by water (river fish); a species of the sea alone (the
+				# basking shark in summer) shows its sea months.
+				var ms: Dictionary = s.get("months", {})
+				var fm: Array = ms.get("fresh", [])
+				var sm: Array = ms.get("sea", [])
+				if str(s.get("waters", "fresh")) == "sea" and sm.size() == 2:
+					hab_name += ", only %s to %s" % [Calendar.month_label(int(sm[0])), Calendar.month_label(int(sm[1]))]
 				if fm.size() == 2:
 					hab_name += ", inland only %s to %s" % [Calendar.month_label(int(fm[0])), Calendar.month_label(int(fm[1]))]
 				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), hab_name, when, note])

@@ -780,9 +780,11 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 	var materials: Dictionary = db["materials"]
 	for k in ["tinder_minutes", "catch_minutes", "embers_hours", "max_pieces", "max_moisture", "max_drill_factor",
 			"hours_per_kg", "ref_burn_rate", "peak_c", "felt_mult", "full_radius_m", "radius_m", "ref_heat_value", "heat_min", "heat_max",
-			"cook_minutes", "max_cooking", "char_food_minutes"]:
+			"cook_minutes", "sear_at", "max_cooking", "char_food_minutes"]:
 		if not fr.has(k) or float(fr[k]) <= 0.0:
 			errors.append("fire.json: '%s' is missing or not above 0" % k)
+	if float(fr.get("sear_at", 0.5)) >= 1.0:
+		errors.append("fire.json: 'sear_at' must be below 1 (a share of the cooking time)")
 	if float(fr.get("char_food_q_mult", 0.0)) <= 0.0 or float(fr.get("char_food_q_mult", 2.0)) >= 1.0:
 		errors.append("fire.json: char_food_q_mult must be above 0 and below 1")
 	for sp in fr.get("cook_on_spit", []):   # foods drawn on the spit (CookViews)
@@ -1517,6 +1519,9 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		if not sv.has(sec):
 			errors.append("survival: missing section '%s'" % sec)
 			return
+	var cordage: Dictionary = sv.get("cordage", {})
+	if float(cordage.get("ref_tensile", 0.0)) <= 0.0:
+		errors.append("survival cordage: ref_tensile must be above 0")
 	var need := {
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",
@@ -1813,6 +1818,13 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 			_err.call(w, "unknown tool action '%s'" % a)
 	if d.get("category", "") == "container" and int(d.get("container", {}).get("slots", 0)) < 1:
 		_err.call(w, "container needs slots")
+	var boat: Dictionary = d.get("container", {}).get("boat", {})
+	if not boat.is_empty():
+		for key in ["load_kg", "length_load_kg", "length_min_m", "length_max_m"]:
+			if float(boat.get(key, 0.0)) <= 0.0:
+				_err.call(w, "container boat %s must be above 0" % key)
+		if int(boat.get("load_slots_min", 0)) < 1 or int(boat.get("load_slots_max", 0)) < int(boat.get("load_slots_min", 0)):
+			_err.call(w, "container boat load slots must be positive and increasing")
 	var cg: Array = d.get("container", {}).get("grid", [])
 	if not cg.is_empty() and (cg.size() != 2 or int(cg[0]) * int(cg[1]) != int(d.get("container", {}).get("slots", 0))):
 		_err.call(w, "container grid must be [columns, rows] with columns x rows = slots")

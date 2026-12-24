@@ -560,7 +560,7 @@
 						"A {item:dugout_canoe} is a whole log hollowed out, for crossing deep water and reaching fish out from the bank. Fell a straight tree and cut a section longer than {m:3} and no longer than {m:5}, at least {cm:50} across. Right-click it where it lies with an adze, stroke by stroke, or lay a smouldering ember or a lit torch on it to char the wood and scrape the charred layer out with a scraper, flake or knife, charring it again as you go. A shorter section makes a {item:dugout_trough} instead.",
 						"A canoe is far too heavy to pick up. Open it with E and press \"Hitch up\" to drag it like a sledge down to the water; it floats once the water under it is about {cm:30} deep, and the traces drop when you wade in deep.",
 						"Open it on the water and press \"Get in\". Sitting in it, W paddles forward, S back, A and D turn it, and you look round freely; Space gets you out onto the nearest bank, or over the side into the water if there is none. Hold a {recipe:paddle|paddle}, carved from raw timber, for full speed: with bare hands it is slow going. A current carries you along, and the bow stops where the water gets too shallow or meets a bank.",
-						"It carries one person and a small load in its six slots, no more than a heavy pack; load it on the bank before you get in. You stay dry in it."
+						"It carries one person and a small load that grows with the log: a {m:3} canoe has six slots, a {m:5} one ten and takes half as much weight again. Hold E on it to get in without opening it. Load it on the bank before you get in. You stay dry in it."
 					]
 				},
 				{
@@ -1306,6 +1306,19 @@
 					]
 				},
 				{
+					"id": "sea_animals",
+					"title": "Porpoises, dolphins and whales",
+					"text": [
+						"Further out, the sea holds animals that breathe air like you do. Watch the water: they have to come up.",
+						"[b]Harbour porpoises[/b] are small and shy, in twos and threes in the water off the coast. Every so often a dark back and a little triangular fin roll up out of the water and slip under again. Coast people have long taken them for their meat and their {item:blubber}: strike one with a harpoon when it comes up.",
+						"[b]White-beaked dolphins[/b] come in pods of four to seven in deeper water, black and pale grey with a short white beak and a tall curved fin, surfacing often as they go. A rarer sight than the porpoise, and much bigger.",
+						"[b]Basking sharks[/b] come only in the warm months, from late spring into early autumn. A basking shark is a giant longer than two people lying end to end, cruising slowly at the surface with its tall fin and the tip of its tail out of the water and its huge mouth open for the drifting food it sieves. It is harmless, and too slow to flee from a harpoon, but hard to kill. Its huge liver ({item:shark_liver}) is full of oil for a fat lamp.",
+						"[b]Whales[/b] pass far out, where no one can reach them: a long dark back rolling over in the swell, a puff of spray as one breathes, then nothing for a while. Most are minke whales; now and then a far bigger fin whale sends up a tall blow.",
+						"[b]A whale on the beach.[/b] Now and then the sea brings a dead whale ashore. When you hear gulls crowding and crying over the shore, go and look: a stranded whale is meat, blubber and bone for a whole band, more than you can carry at once. It has usually been dead a while before it washes up, and it goes on rotting where it lies, so work fast with a sharp edge and dry or smoke what you can.",
+						"[b]Blubber[/b] is rich food, raw or cooked, and burns in a fat lamp like any fat."
+					]
+				},
+				{
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
@@ -1718,6 +1731,8 @@
 		"beetle_grubs_roasted": "Cook {item:beetle_grubs} on a {entry:fire|fire}.",
 		"bird_egg_roasted": "Cook {item:bird_egg} on a {entry:fire|fire}.",
 		"bird_egg_boiled": "Boil {item:bird_egg} in a bark pot (see {entry:boiling|boiling}).",
+		"blubber": "The thick fat under the skin of a porpoise, dolphin or whale: cut it off the carcass with a sharp edge. A whale washed up on a beach gives a great deal of it. Eat it, raw or cooked, or burn it in a fat lamp.",
+		"shark_liver": "Cut out of a basking shark, a giant that cruises at the surface of the sea in summer. Its liver is huge and full of oil: burn the pieces in a fat lamp.",
 		"crab_raw": "Shore crabs hide under the weed at the sea's edge: reach in with E. An edible crab, speared on the sea bed or caught in a basket trap set in the sea, cracks open for more. Roast or boil them: raw shellfish can make you ill.",
 		"crab_cooked": "Roast raw crab by a fire.",
 		"crab_boiled": "Boil raw crab in water.",
