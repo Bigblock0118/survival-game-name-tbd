@@ -29,6 +29,9 @@ No more draws, and one or two more texture reads a pixel only where leaves have 
 `tests/smoke_far_art.gd` (every leaf-dropping built tree's views each have a bare atlas the size of the leafy one, pine has none, the materials are set) and `tests/smoke_tree_pack.gd` (oak and birch).
 Pictures were rendered with lavapipe (Vulkan), and Kyle looked at far winter trees on his graphics card (Radeon RX 5600 XT): "looks good".
 
-## Not done
+## Leaves part out or part fallen
 
-- Leaves part-fallen still go in square cells on the far view, as before.
+Kyle saw dark spots on far trees while flying in early spring (2026-12-23, with this branch in his test copy).
+With the leaves part out, the far view dropped them in small square cells picked at random, a pixel or two wide from far off, so a leafy crown was dotted with holes and twig pixels.
+They now go in soft-edged clumps about a metre across, with smaller clumps inside that fade out where they would be under a few pixels, so a crown thins in patches with its branches showing between them.
+Seen on lavapipe only so far.

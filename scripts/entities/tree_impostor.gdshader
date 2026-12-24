@@ -50,6 +50,21 @@ varying flat float frame_b;
 varying flat float frame_t;
 varying flat float tree_seed;
 
+// The smallest a small clump of falling leaves is drawn, in pixels.
+const float LEAF_CLUMP_PX = 5.0;
+
+// Smooth noise, 0..1, one value a metre of `p`.
+float clump_noise(vec2 p, float seed) {
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	f = f * f * (3.0 - 2.0 * f);
+	float a = season_hash(vec3(i, seed));
+	float b = season_hash(vec3(i + vec2(1.0, 0.0), seed));
+	float c = season_hash(vec3(i + vec2(0.0, 1.0), seed));
+	float d = season_hash(vec3(i + vec2(1.0, 1.0), seed));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 float ramp(vec2 r, float d) {
 	return clamp((d - r.x) / max(r.y - r.x, 0.001), 0.0, 1.0);
 }
@@ -108,8 +123,19 @@ void fragment() {
 	float alpha = max(ca.a, cb.a);
 	if (deciduous) {
 		float leaf = season_green(col);
-		vec2 cell = floor(UV * 110.0);
-		float n = season_hash(vec3(cell, tree_seed * 61.0));
+		// Colour varies leaf cell by leaf cell; the leaves fall (and come
+		// out) in soft-edged clumps about a metre across with smaller ones
+		// inside, not in square cells: a part-leafed far crown thinned in
+		// single dark pixels (Kyle, 2026-12-23: dark spots on far trees in
+		// early spring). The small clumps fade out where they would be
+		// under a few pixels.
+		float hue_n = season_hash(vec3(floor(UV * 110.0), tree_seed * 61.0));
+		vec2 m = UV * vec2(2.0 * half_w, y1 - y0);
+		float fine_px = 0.3 / max(max(fwidth(m.x), fwidth(m.y)), 0.0001);
+		float fine = clamp(fine_px / LEAF_CLUMP_PX, 0.0, 1.0) * 0.4;
+		float n = mix(clump_noise(m, tree_seed * 61.0), clump_noise(m / 0.3, tree_seed * 17.0), fine);
+		// Value noise bunches round 0.5: spread it so the fall runs evenly.
+		n = clamp((n - 0.5) * 2.2 + 0.5, 0.0005, 0.9995);
 		float drop = season_leaf_drop(leaf_turn);
 		// Leaf pixels go as the leaves fall; what isn't green in the leafy
 		// picture (limbs, shaded leaves) goes over at the end, so a bare
@@ -126,12 +152,12 @@ void fragment() {
 			depth = 1.0;
 		} else if (leaf > 0.15 && n < drop) {
 			// No bare picture: the crown keeps about one in five pixels as dark twigs.
-			if (fract(n * 13.7) > 0.2 * smoothstep(0.0, 0.3, depth + 0.1)) {
+			if (fract(hue_n * 13.7) > 0.2 * smoothstep(0.0, 0.3, depth + 0.1)) {
 				alpha = 0.0;
 			}
-			col = twig_col * mix(0.7, 1.1, fract(n * 5.3));
+			col = twig_col * mix(0.7, 1.1, fract(hue_n * 5.3));
 		} else {
-			col = mix(col, season_leaf_colour(season_spring_leaf(col, spring_lift), autumn_col, leaf_turn, fract(n * 7.13)), leaf);
+			col = mix(col, season_leaf_colour(season_spring_leaf(col, spring_lift), autumn_col, leaf_turn, fract(hue_n * 7.13)), leaf);
 		}
 	}
 	ALBEDO = col * mix(inner_shade, 1.0, depth) * shade;
