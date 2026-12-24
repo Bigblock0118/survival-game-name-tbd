@@ -5,7 +5,7 @@ extends RefCounted
 ## a heap. Tipped rubble slumps (loose, falls); a fitted cell is a dry stone
 ## cell of the same rock that stands where it is set, so walls go up without
 ## a spade or clay. C with rubble in hand toggles "fitted" (the player sends
-## it in the place target); fitting takes `FIT_S` seconds a cell. A rubble
+## it in the place target); fitting takes `fit_s()` seconds a cell. A rubble
 ## item's "dry_stone" names the block it fits as. Taking a dry stone cell
 ## down is like collecting rubble (hold E, or a spade): it gives the rubble
 ## back. Called through the authority (PlaceUses).
@@ -15,9 +15,8 @@ extends RefCounted
 ## with one of that item carried, which it uses up, as a cell of brick wall
 ## that has to be broken like stone; broken, the bricks come back loose.
 
-
-
-static func FIT_S() -> float:
+## Seconds to fit one cell (`dry_stone.fit_s` in data/survival.json).
+static func fit_s() -> float:
 	return float(GameData.survival_cfg("dry_stone").get("fit_s", 0.6))
 
 
@@ -72,7 +71,7 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	var mortar := mortar_of(item)
 	if mortar != "" and Inventory.count_item(a.inventory(pid), mortar) < 1:
 		return a._fail(pid, "Each brick is laid in %s: carry some." % ItemDefs.item_name(mortar).to_lower())
-	if not a._rate_ok(pid, FIT_S()):
+	if not a._rate_ok(pid, fit_s()):
 		return {"ok": false, "reason": "rate"}
 	if not world.set_micro(c.x, c.y, c.z, state_for(item)):
 		return a._fail(pid, Shapes.WRITE_REFUSAL)

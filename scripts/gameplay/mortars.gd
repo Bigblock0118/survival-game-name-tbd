@@ -17,11 +17,11 @@ extends RefCounted
 const PESTLE := "hammerstone"
 
 
-static func MAX_LOAD() -> int:
+static func max_load() -> int:
 	return int(GameData.item("mortar_stone").get("max_load", 4))
 
 
-static func SWING_S() -> float:
+static func swing_s() -> float:
 	return float(GameData.item("mortar_stone").get("swing_s", 0.8))
 
 
@@ -97,8 +97,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, why)
 	if not load.is_empty() and load["item"] != item:
 		return a._fail(pid, "Grind the %s first, or take it out (E)." % ItemDefs.item_name(load["item"]).to_lower())
-	if loaded(e) >= MAX_LOAD():
-		return a._fail(pid, "The hollow is full (%d portions)." % MAX_LOAD())
+	if loaded(e) >= max_load():
+		return a._fail(pid, "The hollow is full (%d portions)." % max_load())
 	var piece := Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	if load.is_empty():
@@ -107,7 +107,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		Inventory._merge(load, piece, 1)
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You put the %s in the mortar (%d of %d). Pound it with a hammerstone." % [
-		ItemDefs.item_name(item).to_lower(), loaded(e), MAX_LOAD()])
+		ItemDefs.item_name(item).to_lower(), loaded(e), max_load()])
 	return {"ok": true, "action": "fill_mortar", "id": id, "position": e["pos"]}
 
 
@@ -129,7 +129,7 @@ static func grind(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 			many += "s"   # potsherds; raspberries are already plural
 		return a._fail(pid, "%d %s grind together into one %s: put %d more in." % [n, many,
 			ItemDefs.item_name(GameData.item(load["item"])["grinds_into"]).to_lower().get_slice(" (", 0), n - loaded(e)])
-	if not a._rate_ok(pid, SWING_S()):
+	if not a._rate_ok(pid, swing_s()):
 		return {"ok": false, "reason": "rate"}
 	var need := work_needed(load["item"])
 	e["work"] = float(e["work"]) + Quality.tool_speed(q)
