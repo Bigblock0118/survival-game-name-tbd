@@ -10,7 +10,7 @@ Kyle chose starfish, cockles and razor clams, and OK'd the model pictures before
 - Starfish: not food, a fertiliser and compost.
 - Cockle shell: scrapes, peels bark, scoops ash. Razor shell: a small carving knife (form `flake`, carves at 0.6 of a stone flake's speed, half its durability). Both crush into shell grit.
 - Voxel models, far sprites and icons from `tools/items/shellfish_art.py`; field guide lines on the Sea life page and item notes.
-- `SaveSystem.VERSION` 75: four more generated shore species shift generated entity ids along the coast.
+- `SaveSystem.VERSION` 85: four more generated shore species shift generated entity ids along the coast.
 
 ## Tests
 

@@ -97,4 +97,4 @@ Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out th
 - Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 4110 to 4112 in `docs/questions/q4110-shellfish.md`.
 - Open questions on fish habits: 3850 to 3853 in `docs/questions/q3850-fish-habits.md`.
 
-Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 75).
+Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 85).

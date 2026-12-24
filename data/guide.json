@@ -560,7 +560,7 @@
 						"A {item:dugout_canoe} is a whole log hollowed out, for crossing deep water and reaching fish out from the bank. Fell a straight tree and cut a section longer than {m:3} and no longer than {m:5}, at least {cm:50} across. Right-click it where it lies with an adze, stroke by stroke, or lay a smouldering ember or a lit torch on it to char the wood and scrape the charred layer out with a scraper, flake or knife, charring it again as you go. A shorter section makes a {item:dugout_trough} instead.",
 						"A canoe is far too heavy to pick up. Open it with E and press \"Hitch up\" to drag it like a sledge down to the water; it floats once the water under it is about {cm:30} deep, and the traces drop when you wade in deep.",
 						"Open it on the water and press \"Get in\". Sitting in it, W paddles forward, S back, A and D turn it, and you look round freely; Space gets you out onto the nearest bank, or over the side into the water if there is none. Hold a {recipe:paddle|paddle}, carved from raw timber, for full speed: with bare hands it is slow going. A current carries you along, and the bow stops where the water gets too shallow or meets a bank.",
-						"It carries one person and a small load in its six slots, no more than a heavy pack; load it on the bank before you get in. You stay dry in it."
+						"It carries one person and a small load that grows with the log: a {m:3} canoe has six slots, a {m:5} one ten and takes half as much weight again. Hold E on it to get in without opening it. Load it on the bank before you get in. You stay dry in it."
 					]
 				},
 				{
@@ -1138,7 +1138,10 @@
 						"[b]Yellow funnel mushrooms.[/b] The {item:chanterelle|chanterelle}, egg-yolk yellow all through, has blunt forked folds running down into the stem instead of gills. The {item:false_chanterelle|false chanterelle} is a deeper orange, darker in the middle, with thin crowded true gills: it upsets the stomach, cooked or not. Both grow in the forest.",
 						"[b]Under birches.[/b] The {item:cep|cep} has a brown bun of a cap with a sponge of pores under it and a fat netted stem: one of the best to eat. The {item:fly_agaric|fly agaric}, red with white flecks, makes you dizzy and sick within the hour; boiling takes much of the poison out, not all.",
 						"[b]Spring cones.[/b] The {item:morel|morel} is a cone of honeycomb pits, hollow inside; it is good eating but only cooked, since raw it upsets the stomach. The {item:false_morel|false morel} has a dark cap of brain-like folds and cottony flesh inside: raw, a few can kill, and cooking takes out much of the poison but not all.",
-						"Mushrooms are light food, with a little protein. They spoil within a day or two; roast them on the fire or boil them in a pot."
+						"[b]On the meadow.[/b] The {item:puffball|puffball} is a white ball with no cap, gills or stem, studded with small warts; cut through, it is firm and white all the way, and good to eat. The {item:parasol|parasol} stands tall on a stem banded like a snake's skin, with a thick ring that slides on it and a broad flat cap of brown scales round a dark knob: good eating cooked, but raw it can upset the stomach. Both come up from mid summer into autumn, often hidden in the long grass until they show.",
+						"[b]Learning together.[/b] When you study a mushroom you know with others beside you, you show them what to look for, and they know that kind too. If someone beside you studies one you know, you tell them the same way.",
+						"[b]Drying.[/b] {item:cep_dried|Ceps}, {item:chanterelle_dried|chanterelles} and {item:morel_dried|morels} dry on a {item:drying_rack} and keep for months: hang them one by one, best in sun or by a fire. Boil a dried one to plump it back; a dried morel still needs cooking. Study a mushroom before you hang it: the other kinds don't keep dried.",
+						"Mushrooms are light food, with a little protein. Fresh, they spoil within a day or two; roast them on the fire or boil them in a pot. A fly agaric's sickness makes the ground sway and your sight blur until it wears off."
 					]
 				},
 				{
@@ -1250,6 +1253,7 @@
 						"Here and there brine wells up from salt held in the rock below: a small still pool ringed by ground crusted white with salt, easy to spot across open land. Salt springs rise where the rock beds are broken along a fault, over sandstone, shale or limestone, and never in a volcanic field. They are rare: there is none near where you first wake, and finding one can take a long walk, so a spring is a good place to settle near.",
 						"[b]Scraping salt.[/b] Before pottery, hold left mouse on the white crust with a {item:chert_flake} or {item:stone_knife} to scrape a small portion of {item:salt}. Each spring gives one portion before the crust needs a game day to replenish. For more salt, boil brine in a fired clay pot.",
 						"Brine is far too salty to drink. Fill a container at the pool to carry it away.",
+						"[b]Animals at the salt.[/b] Deer, wild goats and wild sheep come from a few hundred paces round to lick the salt crust, most in spring and summer: deer mostly at dusk and by night. A spring is a good place to wait for game, but the crust is open ground with no cover, so come up quietly or wait still in the dark (see {entry:hunting|hunting}).",
 						"[b]Boiling salt.[/b] Pour brine into a fired clay pot and set it on a fire (see {entry:boiling|boiling}). The water steams off and the salt stays behind; keep pouring in more brine as it boils away. Once the last of it is gone, press E on the fire to scrape the {item:salt} out. A full pot gives a few portions; a little brine boiled on its own leaves too thin a film to scrape. A bark pot can't do it: it burns when the brine boils dry.",
 						"[b]Salting.[/b] With salt in hand, right-click at nothing to rub it into the first raw meat, raw fish, young cheese or fresh hide you carry (the off-hand first). A whole stack is salted at once, and a big hide takes several portions. Salted meat and fish keep several times longer, and salted then dried or smoked on a {item:drying_rack} they keep longest of all. Salted meat and fish are also a little more filling to eat and do you a little good, and they stay salted when you dry, smoke, roast or boil them (the item details show how much). Young cheese must be salted before it can harden on a rack. A salted hide won't rot for weeks, so it can wait until you have time to scrape and work it.",
 						"[b]Brine jars.[/b] Right-click brine onto a storage jar to pour it in. Put raw meat or fish in, enough brine to cover it, and the lid on: it keeps far longer while it soaks, and after two days in the brine it is salted, as if rubbed with salt. A jar holds brine or vinegar, not both."
@@ -1266,10 +1270,23 @@
 					]
 				},
 				{
+					"id": "river_fish",
+					"title": "River and lake fish",
+					"text": [
+						"Each fish keeps to the water that suits it, as it does in the wild. Know the water and you know what is in it.",
+						"[b]Fast water.[/b] Brown trout hold anywhere a stream runs. The [b]grayling[/b], silver-grey with a great sail of a fin, keeps to the fast, clear runs of the streams and the river's channel in small loose shoals, feeding by day.",
+						"[b]The salmon run.[/b] The [b]Atlantic salmon[/b] lives out at sea most of the year. From late summer to late autumn it comes up the rivers into the fast water to spawn: big fish, a meal for several from one, but only in their season. Watch the running water then.",
+						"[b]Slow and still water.[/b] Pike and perch keep to the ponds, lakes and the river. The [b]roach[/b], a small silver fish with red fins and a red eye, swims there in schools of half a dozen or more, high in the water by day; a {item:fishing_net} takes them many at a time. The deep-bodied bronze [b]bream[/b] feeds head-down along the bottom in shoals, mostly from late afternoon through the night.",
+						"[b]On the bottom.[/b] The olive-green [b]tench[/b] lies in still, muddy ponds and lakes, coming out at dusk; through autumn and winter it lies up in the mud and isn't seen. The [b]burbot[/b], a freshwater cod with a barbel under its chin, keeps to the bottom of lakes and slow water and comes out at night. It doesn't mind the cold, so it's a fish for winter nights.",
+						"Spear them, or take them in a {item:fish_trap|basket trap}, a net or on a baited line (see {entry:traps|traps and fishing}): each trap catches only the fish that live and are about where it is set. Gut a catch with a sharp edge for {item:fish_raw}; salmon and burbot also give fat.",
+						"Fish one water too hard and it thins out, then grows back if you leave it be (see {entry:game_stocks|game and fish stocks})."
+					]
+				},
+				{
 					"id": "sea_life",
 					"title": "Sea life",
 					"text": [
-						"The sea feeds those who know where to look. Its fish are not the lake's: cod, herring and flounder live only out in the salt water, and trout, pike and perch only inland; eels go between the two.",
+						"The sea feeds those who know where to look. Its fish are not the lake's: cod, herring and flounder live only out in the salt water, and the river and lake fish only inland (see {entry:river_fish|river and lake fish}); eels and salmon go between the two.",
 						"[b]Cod[/b] are big, heavy fish in the deeper water, a meal for several from one fish. Take them with a baited hook and line (see {entry:traps|traps and fishing}) or a {item:leister|fish spear}. Dried, a cod keeps through the winter.",
 						"[b]Herring[/b] swim in schools of a dozen or more, turning together and scattering together when one is struck. A {item:fishing_net} set at sea fills with them; each is small, but they come many at a time.",
 						"[b]Flounder[/b] lie flat on the sandy bed, mottled like the sand, both eyes on the upper side. Wade the shallows with a fish spear and look down.",
@@ -1350,7 +1367,7 @@
 						"[b]Sneaking.[/b] Hold Ctrl to creep: you move at a third of a walk with your head low, and animals take you for nearly still. Others see you crouch.",
 						"[b]Footsteps.[/b] You hear your own steps, and other players' near you: they sound like the ground, soft on grass and leaf litter, dull on dirt, crunching on sand, gravel and snow, knocking on wood, ringing on stone and ice, splashing in water. A sprint is loud, a sneak is quiet, and a hard landing thuds. Turn them down with Effects in Options, Sound.",
 						"[b]Wounds.[/b] A hit that doesn't kill makes the animal bleed. It slows, more so while it still bleeds, and leaves drops of blood where it runs: follow them. Animals also tire as they run: keep a herd moving and the slow ones fall behind. A bad wound brings it down somewhere ahead; a light one clots and it gets away.",
-						"[b]Tracks.[/b] Animals leave prints in lying snow, in sand, and in mud: bare soil wet from rain or beside water. Look at one and it tells you whose it is, how old it is and which way it was heading. Follow fresh ones and the animal isn't far ahead. Prints fade over the hours, soonest in sand; new snow buries them and a thaw melts them. You leave footprints too, bare or in the outline of your shoes.",
+						"[b]Tracks.[/b] Animals leave prints in lying snow, in sand, and in mud: bare soil wet from rain or beside water. Look at one and it tells you whose it is, how old it is and which way it was heading. Follow fresh ones and the animal isn't far ahead. Prints fade over the hours, soonest in sand, and heavy rain out in the open washes them away sooner; new snow buries them and a thaw melts them. You leave footprints too, bare or in the outline of your shoes.",
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
 						"[b]Driving a herd over an edge.[/b] Deer, goats, sheep and other animals that run together can be driven over a cliff, as people did long before metal. Get them running in panic, keep close behind them, and come at them so the drop lies straight ahead: a herd running flat out doesn't see the edge in time, and once the first go over the rest follow. A drop of about {m:13} or more kills them where they land, a lower one only hurts them, and water at the foot breaks their fall. Drive fences along the way keep them from turning aside. A lone animal turns from a cliff, and leaps down only a low bank.",
 						"{img:blood_trail}"
@@ -1887,6 +1904,13 @@
 		"morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
 		"false_morel": "Grows in the forest in spring. Brain-like folds and cottony flesh inside; poisonous raw, and still not safe cooked. See {entry:mushrooms|mushrooms}.",
 		"false_morel_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
+		"puffball": "Picked with E on open meadow from mid summer into autumn, often hidden in the long grass until they show. A white ball with no cap, gills or stem. Study it (I) before you eat it. See {entry:mushrooms|mushrooms}.",
+		"puffball_cooked": "Roast a raw one on the fire or boil it in a pot. See {entry:mushrooms|mushrooms}.",
+		"parasol": "Picked with E on open meadow from mid summer into autumn: a tall banded stem and a broad flat cap of brown scales. Cook it: raw it can upset the stomach. See {entry:mushrooms|mushrooms}.",
+		"parasol_cooked": "Roast a raw one on the fire or boil it in a pot. See {entry:mushrooms|mushrooms}.",
+		"cep_dried": "Hang a fresh cep you know on a {item:drying_rack} until it dries; it keeps for months. Boil it to plump it back. See {entry:mushrooms|mushrooms}.",
+		"chanterelle_dried": "Hang a fresh chanterelle you know on a {item:drying_rack} until it dries; it keeps for months. Boil it to plump it back. See {entry:mushrooms|mushrooms}.",
+		"morel_dried": "Hang a fresh morel you know on a {item:drying_rack} until it dries; it keeps for months, but boil it before you eat it. See {entry:mushrooms|mushrooms}.",
 		"bilberries": "Picked with E from the low bilberry bushes of a {entry:granite_moor|granite moor} in mid and late summer. Eat them soon, or dry them on a rack into {item:berries_dried}.",
 		"heather": "Pulled with E from the heather that covers a {entry:granite_moor|granite moor}. It is green when pulled: dry it in a woodpile for kindling, or make a bed of it.",
 		"gorse": "Broken with E out of the gorse bushes of a {entry:granite_moor|granite moor}: the dead, dry stems inside. A hot, fast fuel.",
@@ -1910,7 +1934,7 @@
 		"elderberry_jam": "Lay {item:elderberry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. The cooking makes the elderberries safe to eat; it keeps for months.",
 		"juice_press": "Hew two {item:hewn_beam|hewn beams} into a frame and cut a wooden screw with a copper edge, then add a plank basket and trough, stakes and cord for the crank (see {entry:juicing|berry juice}).",
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days. A young patch gives 1 tender green.",
-		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night. Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
+		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night; grayling, salmon in their run, roach, bream, tench and burbot each keep to their own water (see {entry:river_fish|river and lake fish}). Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
 		"meat_raw": "Butcher a hunted animal: hold the left mouse button on the carcass with a sharp edge to skin, gut and joint it. Hares keep to open ground and run from you, so knock one over with a thrown {item:throwing_stick} (right click); grouse sit tight in the forest until you are close. Ducks, geese and beavers keep to the water's edge; deer run from far off, so try a pit trap; a wild boar turns on you when hurt or crowded, so keep your distance.",
 		"boughs": "Lopped from a standing tree or a felled log: press E on it with a sharp flake, a knife or an axe in hand. A tree has a few within reach and grows them back over a couple of weeks.",
 		"pole": "Cut from a hazel thicket in the forest (2 poles) or willow shoots on a stream bank (1): hold the left mouse button with an axe or a sharp flake. The stumps grow new shoots in a few weeks. A felled oak, birch, elm or yew stump sends up shoots too, a few seasons after felling, that are cut for 2 poles. Poles make spears.",
