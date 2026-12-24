@@ -1099,7 +1099,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		# and what it leaves in the nest beside each egg.
 		var lay: Dictionary = d.get("lays", {})
 		for mo in [d.get("months", null), lay.get("months", null)]:
-			if mo != null and (not (mo is Array) or (mo as Array).size() != 2):
+			if mo != null and not (mo is Dictionary) and (not (mo is Array) or (mo as Array).size() != 2):   # a Dictionary is the fish PR's months by water (FishWaters)
 				errors.append("%s: months must be [first, last]" % w)
 		for wi in lay.get("with", []):
 			if not (wi is Array) or (wi as Array).size() != 2 or not items.has(str(wi[0])):
