@@ -30,6 +30,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
+- 2026-12-24 · review PR 754 (bronze step 7: smith's tongs halve hot forging blows and lift the large crucible, pour heat and dross skimming in `MeltControl`, `Workpieces.swing` and `Smelting.pour` edits) · PR 754 · Owner: Block · open
 - 2026-12-24 · review PR 703 (pot bellows, bronze step 5: new registry hooks hold_e and take_up_if, request_hold_e, protocol 7) · PR 703 · Owner: Block · open
 - 2026-12-24 · review bronze step 4 (socketed axe, two-piece mould, clay cores, knee haft, `mould.needs` in `Smelting.pour`) · PR 677 · Owner: Block · open
 - 2026-12-24 · build Block's answers 451 (rendered fat sets back into tallow pieces once cool, unless kept warm by a fire) and 454 (painted marks on the birch bark map fade half as fast); check first that neither is built, and say so in the questions file if one is · `docs/questions/q450-building-block-2026-12-18-liquids.md` · Owner: Block · open
