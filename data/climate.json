@@ -187,6 +187,19 @@
 		"spring_range_m": 1.0,
 		"neap_range_m": 0.5
 	},
+	"waves": {
+		"_about": "Waves on the deep sea (asked for by Kyle, 2026-12-23; first draft; SeaWaves). The sea's surface is the sum of 8 wave trains running fixed ways round the compass, of lengths_m (metres from crest to crest; at least 8, the water's mesh has a corner every metre), each at the speed deep water gives its length. The biggest crests stand calm_m over still water in calm weather and storm_m at Weather's full wind (a gale), by the power curve between; the sea follows the mean of the wind now and over the last build_h game hours, so it rises and lies down behind the weather. The trains running with the wind share that height by how nearly they run with it to the power spread, the longer ones taking more. Waves fade with the depth of the water: none where the sea is deep_from_m deep or less, full from deep_full_m (at most 6, the depth the water's mesh carries), and none on fresh water. White caps show from crests caps_from_m high, fully from caps_full_m. Off in a fixed climate (tests).",
+		"calm_m": 0.06,
+		"storm_m": 1.2,
+		"curve": 1.6,
+		"build_h": 3.0,
+		"spread": 2.0,
+		"lengths_m": [13.0, 31.0, 19.0, 41.0, 11.0, 27.0, 16.0, 36.0],
+		"deep_from_m": 2.0,
+		"deep_full_m": 6.0,
+		"caps_from_m": 0.45,
+		"caps_full_m": 1.0
+	},
 	"summer_heat": {
 		"_about": "Summer heat (Block, question 3533 (b), 2026-12-23: summer only spoils food faster and dries wet things, using systems already built; SummerHeat). No heat meter: the body is untouched. sun_c is how many degrees the sun adds to a thing lying out in it at solar noon under a clear sky, sun_winter_c at midwinter rising to sun_summer_c at midsummer, scaled by the height of the day's sun (Calendar.daylight) and cut by cloud (times 1 - cloud). Food lying out in the open spoils at the air plus that heat (Spoilage.temp_mult), in place of the old flat sun_mult. Things set out to dry (woodpiles, peat stacks, cut grass, drying racks, greenware and mud bricks, clothes racks, a clay oven's cob, a wet player in the open) dry faster in warm air: 1 + dry_per_c for each degree of the air (plus the sun, out in it) above dry_from_c, at most 1 + dry_max_add; cooler than dry_from_c changes nothing. A wet player in the open also counts the sun's heat as felt warmth for drying. Off in a fixed climate (tests). First-draft numbers.",
 		"sun_winter_c": 3.0,

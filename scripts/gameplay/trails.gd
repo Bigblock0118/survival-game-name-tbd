@@ -36,6 +36,9 @@ extends RefCounted
 ## packed earth loosens into trail earth, trodden grass springs back to grass
 ## once wear falls below "trodden", and grass creeps back over an unused
 ## trail's earth as over any bare ground (PlantSpread).
+## The wildwood's leaf litter floor (`forest_floor`) wears to trail earth too,
+## and litter, not grass, creeps back over it each autumn (Block, question
+## 3307 (a), 2026-12-24; PlantSpread.creep_grass).
 
 const WEARS := [VoxelDefs.GRASS, VoxelDefs.DIRT, VoxelDefs.CUT_DIRT, VoxelDefs.CUT_SOD]
 const SALT_TRAILS := 9311
@@ -44,6 +47,17 @@ const FADE_SEED_CELLS := 4   # cells `fade` lays game trails on when tick's one 
 
 static func cfg() -> Dictionary:
 	return GameData.plants_cfg("trails")
+
+
+## The leaf litter floor block (`forest_floor`), which wears like grass.
+static func litter() -> int:
+	return BlockRegistry.id("forest_floor")
+
+
+## Whether ground block m wears into a trail: grass, dirt, cut dirt and sod,
+## and the wildwood's leaf litter.
+static func wears(m: int) -> bool:
+	return m in WEARS or m == litter()
 
 
 static func new_state() -> Dictionary:
@@ -169,7 +183,7 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 	if m == VoxelDefs.SAND or (m == VoxelDefs.LOOSE_SAND and _tracks(a).has(k)):
 		_tread_sand(a, b, k, m, add)
 		return
-	if not (m in WEARS or m == pk or m == tg or m == te or m == VoxelDefs.CLAY):
+	if not (wears(m) or m == pk or m == tg or m == te or m == VoxelDefs.CLAY):
 		return
 	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
 	put(a, "wear", k, [now, a.clock.hours])
@@ -186,7 +200,7 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 				put(a, "was", k, "clay")   # loosens back into clay, not dirt
 			w.set_ground(b.x, b.y, b.z, pk)
 	elif now >= stage_at("bare"):
-		if m in WEARS or m == tg:
+		if wears(m) or m == tg:
 			w.set_ground(b.x, b.y, b.z, te)   # the grass is worn off, the earth pressed into a path
 	elif now >= stage_at("trodden") and (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD):
 		w.set_ground(b.x, b.y, b.z, tg)   # the grass pressed flat
@@ -292,10 +306,10 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 		for k in path:
 			var y := _sy(w, k, hc)
 			var m := w.ground_block(k.x, y, k.y)
-			if not (m in WEARS or m == VoxelDefs.CLAY or m == te or m == tg) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
+			if not (wears(m) or m == VoxelDefs.CLAY or m == te or m == tg) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 				continue
 			put(a, "wear", k, [maxf(wear, wear_at(a, k)), a.clock.hours])
-			if m in WEARS or m == tg:
+			if wears(m) or m == tg:
 				lay_generated(w, k.x, y, k.y, te)
 		laid += 1
 	return laid
@@ -397,7 +411,7 @@ static func restamp(a: GameAuthority, cc: Vector2i) -> int:
 			continue
 		var y := w.surface_block_y(k.x, k.y)
 		var m := w.ground_block(k.x, y, k.y)
-		if m in WEARS and w.get_block(k.x, y + 1, k.y) == VoxelDefs.AIR:
+		if wears(m) and w.get_block(k.x, y + 1, k.y) == VoxelDefs.AIR:
 			lay_generated(w, k.x, y, k.y, te)
 			laid += 1
 	return laid

@@ -26,6 +26,8 @@ Per entity type:
 - `aabb` `(e) -> AABB`: the reach and aiming box (`EntityManager.aabb_of`).
 - `interact` `(a, pid, id, e) -> Dictionary`: E (`Interactions.route`).
 - `take_up` `true`: hold E repeats `interact` until the thing is gone (`TakeUp`).
+- `take_up_if` `(e) -> bool`: with `take_up`, hold E picks it up only while this is true (`Systems.take_up_ok`, read by `TakeUp.holds` on the client too; pot bellows: only with no fire burning in front).
+- `hold_e` `(a, pid, id, e) -> Dictionary`: one beat of holding E on it, sent again every beat while E is held (`GameAuthority.request_hold_e`, `Systems.holds_e`, `Player._step_e_pump`; pot bellows pumped). Checked after `TakeUp.holds`, so a thing can be pumped while it works and taken up when it doesn't.
 - `take_step` `(a, pid, id, e) -> Dictionary`: what each step of hold E does instead of `interact`, for a type whose E does something else (a clutch's E throws its lever, hold E picks it up; `DriveTrain.take`).
 - `takes` `true`: items right-clicked onto it are sent to the authority and never eaten (`RightClick`).
 - `use_on` `(a, pid, id, e, addr, st, target) -> Dictionary`: a held item right-clicked onto it (`PlaceUses.route`).
@@ -65,6 +67,7 @@ A type no system registered costs one dictionary lookup in the `_` branches.
 - `RopeLadders` (`rope_ladder`, Block, question 1560): the first system written for the registry from the start; it sets only the hooks it needs (no `takes` or `redraw`), so `smoke_systems` checks those two flags only on the four systems moved in.
 - `RopeBridges` (`rope_bridge`, Block, question 1560): the first to use `place_on` (rope onto a post or tree) and `colliders` (its deck and hand ropes are walked on).
 - `Hoists` (`hoist`, Block, question 1740): hauled by holding the left button (`work_seconds`, `work`), and its hook moves without a redraw (`restyle`).
+- `PotBellows` (`pot_bellows`; Block, questions 3970 to 3972): the first to use `hold_e` (pumped while E is held) and `take_up_if` (picked up only with no fire in front).
 - `TrailMarkers` (`cairn`, `marker_stick`; Block, 2026-12-22): its `place_on` sets a marker where C chose to mark the trail and cuts a blaze into a tree with a blade; its `use_on` builds a cairn up and ties a stick.
 - `Settlements` (`person`; Block, 2026-12-23): the bands' people, not a placed thing but an entity type drawn and aimed at through the registry; its `views` hook (`PeopleViews`) moves them by the clock, and `spot: false` keeps them out of the set-down check.
 - Not yet: the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; each moves in when a branch next changes it (Block, question 1650).

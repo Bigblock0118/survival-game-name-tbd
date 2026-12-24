@@ -18,6 +18,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        A metal hammer, its head cast in a new mould and hafted, is better than the hammerstone at every hammering step (fewer blows, better hardened edges) and is needed for forging and fine work (Block, question 3464).
        The first forging is hot hammering on a stone anvil: metal heated glowing in a fire and hammered with the metal hammer draws ingots into bars, sheet and wire by hand without going brittle (Block, question 3465).
        A sandstone whetstone held in the off hand whets a bronze tool's edge back with a small quality loss; copper keeps its anneal-and-hammer re-edge (Block, question 3466).
+       A bronze tool right-clicked onto a plain fire anneals like copper, and the hammer re-hardens its edge (Block, question 4060 (a)).
        Built: the whetstone (`Whetting`), the cast hammer (`MetalHammer`; head mould, cast head, hafted hammer) and hot forging of copper ingots into bars, sheet and wire (`forge_copper_*` recipes), so bars and sheet no longer need a trip hammer (`docs/design/copper-working.md`).
        Bronze stock to forge comes with step 3 (Block, question 3467): an ingot mould the crucible pours copper or bronze into, bronze ingots, bars, sheet and wire, and bronze remelting with its tin kept.
        Block OK'd the art (2026-12-23: "the art looks good"; `previews/bronze/hammer_whetstone_v1.png` in the project files).
@@ -38,7 +39,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        Next: step 5.
     5. Paired pot bellows for furnaces: clay pots under leather, pumped by hand or foot for a steady blast (Block, question 3970, 2026-12-24).
        Grok's research for Block (2026-12-24) found no hand-cranked fan blower in the Bronze Age, so the cranked wooden fan moves to the iron age (see below).
-       Not started.
+       They are set down beside a fire or furnace, and holding E pumps them: the blast keeps up the whole time E is held and for a moment after (Block, question 3971).
+       Their blast runs about 100 °C hotter than the hand bellows' and a shaft furnace smelts faster under it; the hand leather bellows still work, only weaker (Block, question 3972).
+       **First draft on main (pull request 703).** Built: all of it (`docs/design/copper-working.md`); Block OK'd the art (2026-12-24: "good"; `previews/bronze/pot_bellows_v1.png` in the project files).
+       The mill bellows keep their heat, since no one has to pump them (Block, question 3973 (a)).
+       Next: the bronze steps in this plan are done; what comes next is for Block or Kyle to choose.
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
   Too little air never reaches the heat; too much wastes charcoal.
@@ -69,6 +74,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     - **Next:** a spin progress bar on the HUD; picking up a loom with cloth on it should give the weave back.
   - **Soaking vessels:** one process (a lined pit or storage jar, a liquid and game time) for oak-bark tanning, brining and lime.
     Barrels come with metal tools (both games soak, brine and tan in barrels).
+    - **Decided (Block, 2026-12-23, question 3534 (b)):** the first soaking vessel is a lidded clay jar, the kind pickling uses.
+      First draft on main (pull request 672): a big lidded soaking jar where oak bark steeps into tan liquor that tans hides under the lid, and limewater dehairs them; brining stays in the storage jar ([soaking jars](../design/soaking-jars.md); questions 3900 to 3909).
+      Block answered questions 3900 to 3909 (2026-12-24): its own big jar, one liquor at any temperature that wears out only by the litre, oak bark easy to peel in spring and early summer and slow otherwise, no oak galls for now, oak-tanned leather the same item with better quality, limewater the same lid on or off, brine as built, and brine and lime kept apart.
+      Block OK'd its art (2026-12-24).
   - **Arsenical copper:** copper smelted from mixed ores comes out harder, a step between copper and tin bronze.
 
 - **Suggested additions (Vintage Story comparison check, listed as suggestions by Block, question 2218, 2026-12-22; not decided):**

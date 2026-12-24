@@ -16,7 +16,7 @@ signal world_pause_pressed
 
 const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
-Hotbar      1-6 or mouse wheel: choose what you hold
+Hotbar      1-8 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Use / place Right mouse: uses the held item on what you aim at.
             On clear ground, it places equipment or lays crafting material.
@@ -1094,7 +1094,7 @@ func set_inventory(inv: Dictionary) -> void:
 		_held_key = key
 		_held_time = 3.5
 	_held.text = "Bare hands" if held == null else Inventory.label(held)
-	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]))
+	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]), {} if held == null else held)
 	_held_use.visible = _held_use.text != ""
 	var back = inv["back"][0]
 	_basket_slot.show_stack(back)

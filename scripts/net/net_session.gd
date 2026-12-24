@@ -28,7 +28,7 @@ signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 6             # 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
+const PROTOCOL := 7             # 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -36,7 +36,7 @@ const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
 ## hear, for swings and scoops at a target).
 const ACTIONS := ["request_swing", "request_scoop", "request_place", "request_throw", "request_thrust",
 	"request_craft_strike", "request_craft_weave", "request_map_stroke",
-	"request_map_touch", "request_spin", "request_wheel_spin", "request_eat", "request_drink", "request_emote", "request_take_up"]
+	"request_map_touch", "request_spin", "request_wheel_spin", "request_eat", "request_drink", "request_emote", "request_take_up", "request_hold_e"]
 
 var world: VoxelWorld
 var entities: EntityManager
@@ -733,7 +733,7 @@ func link_report(peer: int) -> String:
 
 ## {"mode": "host"|"join"|"", "address", "port", "name"}. The Co-op menu sets
 ## it and restarts the scene to join; command line: `-- --host` or
-## `-- --join=192.168.1.20 --name=Kyle [--port=7777]`.
+## `-- --join=203.0.113.5 --name=Kyle [--port=7777]`.
 static func launch() -> Dictionary:
 	if Engine.has_meta("net_launch"):
 		return Engine.get_meta("net_launch")

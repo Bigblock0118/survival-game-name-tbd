@@ -205,6 +205,7 @@ func _steps() -> Array:
 		["mesh_thread_scaling", func() -> void: report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)],
 		["test_data", func() -> void: _test_data()],
 		["test_guide", func() -> void: _test_guide()],
+		["smoke_data_parts", func() -> void: load("res://tests/smoke_data_parts.gd").run(self)],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
 		["smoke_capture_shots", func() -> void: load("res://tests/smoke_capture_shots.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
@@ -218,6 +219,7 @@ func _steps() -> Array:
 		["test_wear_slots", func() -> void: _test_wear_slots()],
 		["test_quality", func() -> void: _test_quality()],
 		["test_inventory", func() -> void: _test_inventory()],
+		["smoke_refusals", func() -> void: load("res://tests/smoke_refusals.gd").run(self)],
 		["test_durability_rules", func() -> void: _test_durability_rules()],
 		["test_wear_death", func() -> void: _test_wear_death()],
 		["test_death_screen", func() -> void: _test_death_screen()],
@@ -323,7 +325,9 @@ func _steps() -> Array:
 		["smoke_map_coverage", func() -> void: load("res://tests/smoke_map_coverage.gd").run(self, _find_flat_site(340, 300))],
 		["smoke_basins", func() -> void: load("res://tests/smoke_basins.gd").run(self)],
 		["smoke_sea", func() -> void: load("res://tests/smoke_sea.gd").run(self)],
+		["smoke_sea_waves", func() -> void: load("res://tests/smoke_sea_waves.gd").run(self)],
 		["smoke_sea_life", func() -> void: load("res://tests/smoke_sea_life.gd").run(self)],
+		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_frame_budget", func() -> void: load("res://tests/smoke_frame_budget.gd").run(self)],
@@ -374,6 +378,7 @@ func _steps() -> Array:
 		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
 		["smoke_racks", func() -> void: load("res://tests/smoke_racks.gd").run(self, _find_flat_site(460, 120))],
 		["smoke_take_up", func() -> void: load("res://tests/smoke_take_up.gd").run(self, _find_flat_site(470, 140))],
+		["smoke_dispatch_paths", func() -> void: load("res://tests/smoke_dispatch_paths.gd").run(self, _find_flat_site(490, 170))],
 		["smoke_player_hud_answers", func() -> void: load("res://tests/smoke_player_hud_answers.gd").run(self)],
 		["smoke_one_life_coop", func() -> void: load("res://tests/smoke_one_life_coop.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_bundles", func() -> void: load("res://tests/smoke_bundles.gd").run(self, _find_flat_site(480, 160))],
@@ -430,6 +435,7 @@ func _steps() -> Array:
 		["smoke_pottery_answers", func() -> void: load("res://tests/smoke_pottery_answers.gd").run(self, _find_flat_site(280, 200))],
 		["smoke_crucible", func() -> void: load("res://tests/smoke_crucible.gd").run(self, _find_flat_site(290, 220))],
 		["smoke_juicing", func() -> void: load("res://tests/smoke_juicing.gd").run(self, _find_flat_site(306, 246))],
+		["smoke_fruit_uses", func() -> void: load("res://tests/smoke_fruit_uses.gd").run(self, _find_flat_site(306, 246))],
 		["smoke_press_seeds", func() -> void: load("res://tests/smoke_press_seeds.gd").run(self, _find_flat_site(324, 264))],
 		["smoke_flax_uses", func() -> void: load("res://tests/smoke_flax_uses.gd").run(self, _find_flat_site(332, 272))],
 		["smoke_dyes", func() -> void: load("res://tests/smoke_dyes.gd").run(self, _find_flat_site(312, 252))],
@@ -439,10 +445,12 @@ func _steps() -> Array:
 		["smoke_fireclay_pieces", func() -> void: load("res://tests/smoke_fireclay_pieces.gd").run(self, _find_flat_site(290, 220))],
 		["smoke_kiln", func() -> void: load("res://tests/smoke_kiln.gd").run(self, _find_flat_site(330, 260))],
 		["smoke_lime", func() -> void: load("res://tests/smoke_lime.gd").run(self, _find_flat_site(336, 268))],
+		["smoke_soaking_jars", func() -> void: load("res://tests/smoke_soaking_jars.gd").run(self, _find_flat_site(336, 268))],
 		["smoke_oven", func() -> void: load("res://tests/smoke_oven.gd").run(self, _find_flat_site(342, 276))],
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_wildwood", func() -> void: load("res://tests/smoke_wildwood.gd").run(self, _find_flat_site(250, 270))],
+		["smoke_litter_trails", func() -> void: load("res://tests/smoke_litter_trails.gd").run(self, _find_flat_site(262, 282))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
 		["smoke_weeds_fallow", func() -> void: load("res://tests/smoke_weeds_fallow.gd").run(self, _find_flat_site(520, 430))],
@@ -452,6 +460,7 @@ func _steps() -> Array:
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
 		["smoke_jimbo", func() -> void: load("res://tests/smoke_jimbo.gd").run(self, _find_flat_site(345, 320))],
+		["smoke_god_mode", func() -> void: load("res://tests/smoke_god_mode.gd").run(self, Vector3i(-1, -1, -1))],
 		["smoke_bug_report", func() -> void: load("res://tests/smoke_bug_report.gd").run(self)],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
@@ -466,6 +475,7 @@ func _steps() -> Array:
 		["smoke_bronze_working", func() -> void: load("res://tests/smoke_bronze_working.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_stock", func() -> void: load("res://tests/smoke_bronze_stock.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_socketed_axe", func() -> void: load("res://tests/smoke_socketed_axe.gd").run(self, _find_flat_site(360, 210))],
+		["smoke_pot_bellows", func() -> void: load("res://tests/smoke_pot_bellows.gd").run(self, _find_flat_site(380, 210))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
@@ -498,6 +508,8 @@ func _steps() -> Array:
 		["smoke_salt_springs", func() -> void: SMOKE_SALT.run_springs(self)],
 		["smoke_salt_brine", func() -> void: SMOKE_SALT.run_brine(self)],
 		["smoke_salting", func() -> void: SMOKE_SALT.run_salting(self)],
+		["smoke_salted_food", func() -> void: SMOKE_SALT.run_salted_food(self)],
+		["smoke_salt_licks", func() -> void: load("res://tests/smoke_salt_licks.gd").run(self, _find_flat_site(600, 200))],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
 		["test_heavy_digging", func() -> void: _test_heavy_digging(main_site)],
 		["test_async_remesh", func() -> void: _test_async_remesh(main_site)],
@@ -528,6 +540,7 @@ func _steps() -> Array:
 		["smoke_stump_shoots", func() -> void: load("res://tests/smoke_stump_shoots.gd").run(self)],
 		["smoke_berries", func() -> void: load("res://tests/smoke_berries.gd").run(self)],
 		["smoke_mushrooms", func() -> void: load("res://tests/smoke_mushrooms.gd").run(self)],
+		["smoke_mushroom_follow_ups", func() -> void: load("res://tests/smoke_mushroom_follow_ups.gd").run(self)],
 		["smoke_far_art", func() -> void: load("res://tests/smoke_far_art.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
@@ -726,6 +739,22 @@ func _test_textures() -> void:
 	var arr := BlockTextures.texture_array()
 	check(arr.get_layers() == n and arr.get_width() == BlockTextures.tile_size() and arr.get_height() == BlockTextures.tile_size(),
 		"texture array has %d layers of %dx%d" % [arr.get_layers(), arr.get_width(), arr.get_height()])
+	var earr := BlockTextures.entity_texture_array()
+	check(earr.get_layers() == BlockTextures.entity_layer_count() and BlockTextures.entity_layer_name(0) == "(white)"
+		and earr.get_width() == BlockTextures.tile_size(),
+		"the entity texture array has %d layers, layer 0 plain white" % earr.get_layers())
+	# Direct3D 12 crashes on a texture of more than 4096 layers x mip levels
+	# (600 layers in one array crashed every Windows run, 2026-12-24); CI runs
+	# Vulkan on Linux and would never see it.
+	var subres := BlockTextures.subresource_counts()
+	check(subres.size() == 2 and arr.has_mipmaps() and subres[0] > arr.get_layers() and subres[1] > earr.get_layers()
+		and subres[0] <= BlockTextures.MAX_SUBRESOURCES and subres[1] <= BlockTextures.MAX_SUBRESOURCES,
+		"both texture arrays' layers x mip levels (%s) stay within Direct3D 12's %d" % [str(subres), BlockTextures.MAX_SUBRESOURCES])
+	var diag := BlockTextures.entity_layer("pathdiag.trail_earth")
+	var bark := BlockTextures.entity_layer("bark.oak")
+	check(diag > 0 and diag < n and BlockTextures.layer_name(diag) == "trail_earth_1_diag"
+		and bark > 0 and BlockTextures.entity_layer_name(bark) == "bark_oak",
+		"the diagonal path drawings are in the block array the ground shader reads, bark in the entity array")
 	check(BlockTextures.is_textured(VoxelDefs.GRASS, 0) and BlockTextures.is_textured(VoxelDefs.GRASS, 1)
 		and BlockTextures.is_textured(VoxelDefs.DIRT, 1) and BlockTextures.is_textured(VoxelDefs.GRANITE, 0),
 		"grass, dirt and granite are textured")
@@ -966,7 +995,13 @@ func _test_quality() -> void:
 func _test_inventory() -> void:
 	print("-- hotbar + basket inventory")
 	var inv := Inventory.create()
-	check(Inventory.hotbar_size(inv) == 6 and inv["back"][0] == null and Inventory.held(inv) == null, "6 hotbar slots, an empty back slot, bare hands")
+	check(Inventory.hotbar_size(inv) == 8 and inv["back"][0] == null and Inventory.held(inv) == null, "8 hotbar slots, an empty back slot, bare hands")
+	var six := Inventory.create()
+	(six["hotbar"] as Array).resize(6)
+	six["hotbar"][5] = Quality.make_stack("wooden_spade")
+	check(Inventory.ensure_areas(six) and Inventory.hotbar_size(six) == 8 and six["hotbar"][5]["item"] == "wooden_spade"
+		and six["hotbar"][6] == null and six["hotbar"][7] == null and not Inventory.ensure_areas(six),
+		"a 6-slot hotbar from an older save grows to 8 on load, keeping what it held, the new slots empty")
 	check(Inventory.add(inv, Quality.make_stack("bark_basket")) == 1 and inv["back"][0] != null and Inventory.pack(inv).size() == 6,
 		"a basket goes on the back and opens 6 basket slots")
 	check(Inventory.stack_limit("dirt") == 64 and Inventory.stack_limit("sand") == 64 and Inventory.stack_limit("dirt_block") == 16
@@ -977,7 +1012,10 @@ func _test_inventory() -> void:
 	check(Inventory.add(inv, Quality.make_stack("dirt_block", 20)) == 20 and int(inv["hotbar"][2]["count"]) == 16
 		and int(inv["hotbar"][3]["count"]) == 4, "20 full blocks: 16 + 4 in the next hotbar slots")
 	check(Inventory.add(inv, Quality.make_stack("wooden_spade")) == 1 and inv["hotbar"][4]["item"] == "wooden_spade", "a tool goes to the next hotbar slot")
-	check(Inventory.add(inv, Quality.make_stack("sand", 10)) == 10 and inv["hotbar"][5]["item"] == "sand", "sand fills the last hotbar slot")
+	check(Inventory.add(inv, Quality.make_stack("sand", 10)) == 10 and inv["hotbar"][5]["item"] == "sand", "sand fills the sixth hotbar slot")
+	check(Inventory.add(inv, Quality.make_stack("clay", 4)) == 4 and inv["hotbar"][6]["item"] == "clay"
+		and Inventory.add(inv, Quality.make_stack("cut_grass", 4)) == 4 and inv["hotbar"][7]["item"] == "cut_grass",
+		"clay and cut grass fill the seventh and eighth (last) hotbar slots (8 slots: Block, 2026-12-24)")
 	check(Inventory.add(inv, Quality.make_stack("gravel", 10)) == 10 and Inventory.get_slot(inv, "pack:0")["item"] == "gravel",
 		"with the hotbar full, the basket takes the next new thing")
 	check(Inventory.add(inv, Quality.make_stack("sand", 5)) == 5 and int(inv["hotbar"][5]["count"]) == 15 and Inventory.get_slot(inv, "pack:1") == null,
@@ -999,7 +1037,7 @@ func _test_inventory() -> void:
 	var full := Inventory.create()
 	Inventory.add(full, Quality.make_stack("bark_basket"))
 	var added := Inventory.add(full, Quality.make_stack("dirt", 2000))
-	check(added == 768, "hotbar + basket hold 12 stacks: 768 cells of dirt (%d added, %.0f kg, never refused for weight)" % [added, Inventory.weight(full)])
+	check(added == 896, "hotbar + basket hold 14 stacks: 896 cells of dirt (%d added, %.0f kg, never refused for weight)" % [added, Inventory.weight(full)])
 	var mixed := Inventory.create()
 	Inventory.add(mixed, Quality.make_stack("bark_basket"))
 	var all_in := true
@@ -1690,7 +1728,7 @@ func _test_items(site: Vector3i) -> void:
 	r = authority.request_drop(1, _addr_of("dirt"), 4, at)
 	var did: int = r.get("id", -1)
 	_hold("wooden_spade")
-	check(authority.give(1, "sand", 704) == 704, "11 stacks of 64 sand fill the basket and hotbar (%.0f kg: weight never refuses)" % authority.carry_kg(1))
+	check(authority.give(1, "sand", 832) == 832, "13 stacks of 64 sand fill the basket and hotbar (%.0f kg: weight never refuses)" % authority.carry_kg(1))
 	r = authority.request_interact(1, {"kind": "entity", "id": did})
 	check(not r.get("ok", true) and str(r.get("reason", "")).contains("No room"), "with every slot full, nothing more fits")
 	check(not authority.can_sprint(1) and _approx(_body_speed(), 0.5), "that much is heavy: no sprint, slowest speed (x%.2f)" % _body_speed())
@@ -3587,15 +3625,25 @@ func _test_m2_gathering() -> void:
 	# Bark from a standing birch with a flake.
 	var birch: Dictionary = {}
 	var other: Dictionary = {}
+	var oak: Dictionary = {}
 	for t in entities.of_type("tree"):
 		if birch.is_empty() and t["species"] == "birch":
 			birch = t
-		if other.is_empty() and t["species"] == "oak":
+		if other.is_empty() and not Gathering.strips(t) and not Resin.scrapes(t):
 			other = t
+		if oak.is_empty() and t["species"] == "oak":
+			oak = t
 	_stand((other["pos"] as Vector3) + Vector3(1.0, 0, 0))
 	_hold_last("chert_flake")
 	tick(5000)
-	check(not authority.request_swing(1, {"kind": "entity", "id": other["id"]}).get("ok", true), "oak bark isn't usable")
+	check(not authority.request_swing(1, {"kind": "entity", "id": other["id"]}).get("ok", true), "%s bark isn't usable" % str(other["species"]))
+	# Oak bark peels for tanning (question 3534 (b), SoakingJars).
+	_stand((oak["pos"] as Vector3) + Vector3(1.0, 0, 0))
+	var oak_swings := SoakingJars.bark_swings(3, authority.clock.hours)   # twice out of season (question 3903 (b))
+	for i in oak_swings:
+		tick(5000)
+		r = authority.request_swing(1, {"kind": "entity", "id": oak["id"]})
+	check(r.get("completed", false) and authority.count_item(1, "oak_bark") == 1, "%d flake swings peel a slab of oak bark" % oak_swings)
 	_stand((birch["pos"] as Vector3) + Vector3(1.0, 0, 0))
 	for i in 3:
 		tick(5000)
@@ -7520,12 +7568,15 @@ func _test_wild_foods() -> void:
 	var green := {"type": "log", "id": 1, "condition": "green"}
 	check(WildFoods.grubs_left(green) == 0, "green logs have no grubs")
 	# Wild bees: unsmoked they sting, smoked they don't; combs come back.
+	# Just after a late-spring swarm, so the colonies stay put (BeeForecast).
+	var bee_h0 := clock.hours
+	clock.hours = BeeForecast.hours_of(Calendar.year(bee_h0) + 1, float(BeeForecast.cfg()["swarm_day"])) + 1.0
 	var hive: Dictionary = {}
 	var oaks := 0
 	for e in entities.of_type("tree"):
 		if e["species"] == "oak":
 			oaks += 1
-			if hive.is_empty() and Bees.has_hive(e):
+			if hive.is_empty() and Bees.has_hive(e) and Bees.bees_in(authority, e):
 				hive = e
 	check(not hive.is_empty(), "some oaks hold wild bees (%d oaks)" % oaks)
 	if not hive.is_empty():
@@ -7558,7 +7609,7 @@ func _test_wild_foods() -> void:
 		clock.hours += float(Bees.cfg()["abscond_hours"]) + 0.1
 		check(Bees.bees_in(authority, hive) and Bees.combs(authority, hive) == 0, "a wild colony comes back after a while, starting with no comb")
 		_test_beekeeping(hive)
-		clock.hours -= float(Bees.cfg()["regrow_hours"]) + float(Bees.cfg()["abscond_hours"]) + 0.2
+	clock.hours = bee_h0
 	_clear_inv()
 	authority.survival_frozen = false
 
@@ -7926,7 +7977,9 @@ func _test_m41_traps(site: Vector3i) -> void:
 		clock.hours += 1.0
 		Traps.step(authority, fid, ft)
 		hours += 1
-	check(["trout", "perch", "eel"].has(str(ft["catch"])) and Animals.spec(str(ft["catch"]))["habitat"] == "water",
+	# Any river or lake fish that lives in its water and month (FishWaters) counts:
+	# grayling, roach and the rest joined trout, perch and eel on 2026-12-24.
+	check(str(ft["catch"]) != "" and str(Animals.spec(str(ft["catch"])).get("habitat", "")) == "water",
 		"the fish trap catches a fish (%s) within %d game hours" % [ft["catch"], hours])
 	entities.remove(fid)
 	# A gorge line needs bait.
