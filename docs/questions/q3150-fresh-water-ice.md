@@ -11,5 +11,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Block's answer to 200 still holds: ponds and slow streams freeze so you can walk on them.
      What changes for play: near the start ponds freeze hard only in cold winters, a few days at most; 1.5 km north, late autumn to the first days of spring; 3 km north, about seven weeks to mid spring.
      Options: (a) keep it as built (recommended: it is what Kyle asked for and keeps Block's frozen ponds); (b) keep it but let ponds near the start freeze hard for a week or two every winter (a colder start winter or a weaker spell rule); (c) go back to the first draft's numbers.
+      **Answered by Block (2026-12-23): (a), yes, keep the freezing rule as built.** Ice starts only after two days' mean air below -1 degrees, the spring sun melts it, and deep water freezes about a week after ponds.
 3151. **Should thin ice break under you?** Not built, before or now: ice from 5 cm holds a person and thinner ice is open water.
      Options: (a) leave it (recommended for now); (b) 3 to 5 cm holds you crouching or slowly but cracks if you run, and you fall through.
