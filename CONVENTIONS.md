@@ -203,7 +203,8 @@ when this file and they disagree, they win. Keep this file in step with them
   PC, outside the repository; Claude Code reviews their changes before Block
   merges them. Grok doesn't change the repository.
 - A pull request body starts with `Agent:` (who wrote it) and `Owner:` (Block
-  or Kyle, who asked for it). `STATUS.md` lists the playtest priorities.
+  or Kyle, who asked for it), and has a `Model:` line naming the model that
+  did the work when you can tell. `STATUS.md` lists the playtest priorities.
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
   wrong guess broke `main` once (a duplicate `GameData.color` with a parse
