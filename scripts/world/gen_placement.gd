@@ -258,6 +258,16 @@ static func _settled(gen: WorldGenerator, cc: Vector2i) -> bool:
 	return true
 
 
+## Floodplains (WorldGenerator.FLOOD_W): within CARR_M of water (water_dist
+## units) the carr's canopy is at least CARR_CANOPY and CARR_ALDER of its
+## trees are alders; further out the flood meadow keeps MEADOW_TREES of the
+## trees it would have had.
+const CARR_M := 24.0
+const CARR_CANOPY := 0.55
+const CARR_ALDER := 0.8
+const MEADOW_TREES := 0.15
+
+
 ## Trees standing in the block rectangle r (one chance per 5 m cell, the
 ## tree's cell kept in its position: floor(pos / 5)).
 static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array:
@@ -287,6 +297,12 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# Fewer and smaller trees up toward the mountains' tree line, none
 			# above it (Block, question 3222).
 			var share := Mountains.tree_share(y, Mountains.wobble(n["detail"], x, z))
+			# A floodplain (WorldGenerator.FLOOD_W): alder carr along its
+			# waters, open flood meadow further out with the odd lone tree.
+			var flood_wd := -1.0
+			if WorldGenerator.on_floodplain(gen.world, x, z):
+				flood_wd = gen._wdist(x, z)
+				p = maxf(p, CARR_CANOPY) if flood_wd < CARR_M else p * MEADOW_TREES
 			if WorldGenerator.hash3(gx, 12, gz, gen.seed) > p * share:
 				continue
 			var hs := WorldGenerator.hash3(gx, 13, gz, gen.seed)
@@ -313,6 +329,10 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			elif hb > 0.95:
 				sp = "yew"
 				height = 6.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 4.0
+			# Black alder in the carr (and now and then out on the meadow).
+			if flood_wd >= 0.0 and (flood_wd < CARR_M or hb < 0.4) and WorldGenerator.hash3(gx, 21, gz, gen.seed) < CARR_ALDER:
+				sp = "alder"
+				height = 13.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 6.0
 			# Thicker trunks for real (suggested by Kyle, decided by Block, Q91):
 			# 0.2-0.45 m radius, so big trees take more chops and give more timber.
 			var radius := 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.25
@@ -559,6 +579,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	var near_ponds := gen._ponds_near(reg)
 	for sp in species:
 		var pd := GameData.plant(sp)
+		if str(pd["where"]) == "stump":
+			continue   # shoots come up only on a felled stump (StumpShoots), never generated, and take no salt
 		# A species added later names its own place_salt, so the species
 		# before it keep their salts (and their stands where they were).
 		if not pd.has("place_salt"):
@@ -662,6 +684,9 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 		"outcrop_edge":
 			var orr := WorldGenerator.outcrop_r(x, z, gen._outcrop_noise, gen._hab_oc)
 			return 1.0 if orr >= 0.95 and orr < 1.4 else 0.0
+		"floodplain":
+			# The flood meadows (WorldGenerator.FLOOD_W), off the water's edge.
+			return 1.0 if dist >= 4.0 and WorldGenerator.on_floodplain(gen.world, x, z) else 0.0
 		"moor", "moor_wet":
 			# The granite moor (Block's biome plan): its heath, and the peat
 			# of its wet hollows (_plant_site checks the ground itself).

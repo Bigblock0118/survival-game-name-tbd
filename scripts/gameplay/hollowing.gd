@@ -15,14 +15,29 @@ extends RefCounted
 ##   as good as an adze stroke. Then char it again.
 ## - The last stroke turns the log into a set-down dugout trough (a vessel
 ##   entity, `HotStones`' tub rules), lying along the log.
+## - A log longer than the trough's `max_len_m` is hollowed into a dugout
+##   canoe instead (Canoes; Block, question 3531), by the canoe item's own
+##   `hollow` block: thicker and up to its `max_len_m` long. It is left
+##   lying along the log as placed storage, and floats where the water is
+##   deep enough.
 ## Progress is kept on the log entity: `hollow` (0-1), `char_h` (when the
 ## charring was set) and `char_left` (strokes of charred wood left).
 
 const ITEM := "dugout_trough"
+const CANOE := Canoes.ITEM
 
 
 static func cfg() -> Dictionary:
-	return GameData.item(ITEM).get("hollow", {})
+	return cfg_of(ITEM)
+
+
+static func cfg_of(item: String) -> Dictionary:
+	return GameData.item(item).get("hollow", {})
+
+
+## What hollowing log `e` makes: the trough up to its longest, a canoe beyond.
+static func result_of(e: Dictionary) -> String:
+	return CANOE if float(e.get("length", 0.0)) > float(cfg().get("max_len_m", 3.0)) + 0.001 else ITEM
 
 
 static func is_adze(item: String) -> bool:
@@ -52,20 +67,25 @@ static func wants(a: GameAuthority, item: String, target: Dictionary) -> bool:
 
 ## Strokes the whole log takes.
 static func strokes_needed(e: Dictionary) -> int:
-	var c := cfg()
+	var c := cfg_of(result_of(e))
 	return maxi(1, ceili(float(c.get("strokes_per_m", 14)) * float(e["length"]) * float(e["radius"]) / 0.3))
 
 
 ## Why this log can't be hollowed ("" when it can).
 static func why_not(e: Dictionary) -> String:
-	var c := cfg()
+	var canoe := result_of(e) == CANOE
+	var c := cfg_of(result_of(e))
 	if float(e.get("radius", 0.0)) < float(c.get("min_radius_m", 0.22)):
+		if canoe:
+			return "This log is too thin for a canoe (it needs to be at least %s across). Cut a section of at most %s for a trough instead." % [
+				Units.length(float(c.get("min_radius_m", 0.25)) * 2.0), Units.length(float(cfg().get("max_len_m", 3.0)), 0)]
 		return "This log is too thin to hollow into a trough (it needs to be at least %s across)." % Units.length(float(c.get("min_radius_m", 0.22)) * 2.0)
 	if str(e.get("condition", "")) == "punky":
 		return "This log is too rotten to hold water."
 	var length := float(e.get("length", 0.0))
 	if length > float(c.get("max_len_m", 3.0)):
-		return "Cut it down to a section of at most %s first (swing an axe at it)." % Units.length(float(c.get("max_len_m", 3.0)), 0)
+		return "Cut it down to a section of at most %s first (swing an axe at it): up to %s for a trough, longer for a canoe." % [
+			Units.length(float(c.get("max_len_m", 5.0)), 0), Units.length(float(cfg().get("max_len_m", 3.0)), 0)]
 	if length < float(c.get("min_len_m", 1.5)):
 		return "Too short a piece for a trough (at least %s)." % Units.length(float(c.get("min_len_m", 1.5)))
 	return ""
@@ -73,7 +93,7 @@ static func why_not(e: Dictionary) -> String:
 
 ## Charred wood ready to scrape: true once char_hours have passed since it was set.
 static func charred(a: GameAuthority, e: Dictionary) -> bool:
-	return e.has("char_h") and a.clock.hours >= float(e["char_h"]) + float(cfg().get("char_hours", 2.0)) and int(e.get("char_left", 0)) > 0
+	return e.has("char_h") and a.clock.hours >= float(e["char_h"]) + float(cfg_of(result_of(e)).get("char_hours", 2.0)) and int(e.get("char_left", 0)) > 0
 
 
 static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
@@ -96,7 +116,7 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 		if not e.has("char_h"):
 			return a._fail(pid, "Hollow it with an adze, or char the wood first: lay a smouldering ember or a lit torch on it.")
 		if not charred(a, e):
-			return a._fail(pid, "The wood is still charring. Scrape it out when it has burned in (about %d game hours)." % roundi(float(cfg().get("char_hours", 2.0))))
+			return a._fail(pid, "The wood is still charring. Scrape it out when it has burned in (about %d game hours)." % roundi(float(cfg_of(result_of(e)).get("char_hours", 2.0))))
 	var secs := 1.0 / maxf(0.2, float(ToolDefs.tool_data(item).get("hew", {}).get("speed", 1.0))) if adze else 0.8
 	if not a._rate_ok(pid, secs):
 		return {"ok": false, "reason": "rate"}
@@ -126,13 +146,15 @@ static func _char(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Stri
 		Inventory.remove(a.inventory(pid), addr, 1)
 		a.inventory_changed.emit(pid)
 	e["char_h"] = a.clock.hours
-	e["char_left"] = int(cfg().get("char_strokes", 6))
+	e["char_left"] = int(cfg_of(result_of(e)).get("char_strokes", 6))
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You set the top of the log smouldering. In about %d game hours the charred wood will scrape out easily." % roundi(float(cfg().get("char_hours", 2.0))))
+	a.feedback.emit(pid, "You set the top of the log smouldering. In about %d game hours the charred wood will scrape out easily." % roundi(float(cfg_of(result_of(e)).get("char_hours", 2.0))))
 	return {"ok": true, "action": "char", "id": id}
 
 
 static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, res: Dictionary) -> Dictionary:
+	if result_of(e) == CANOE:
+		return _finish_canoe(a, pid, id, e, res)
 	var length := float(e["length"])
 	var dir: Vector3 = e["dir"]
 	var mid: Vector3 = (e["pos"] as Vector3) + dir * length * 0.5
@@ -145,4 +167,27 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, res: Dic
 	res["completed"] = true
 	res["id"] = vid
 	res["position"] = mid
+	return res
+
+
+## The last stroke on a canoe-length log: a dugout canoe lying along it, as
+## placed storage with its small grid empty (Canoes).
+static func _finish_canoe(a: GameAuthority, pid: int, id: int, e: Dictionary, res: Dictionary) -> Dictionary:
+	var length := float(e["length"])
+	var dir: Vector3 = e["dir"]
+	var mid: Vector3 = (e["pos"] as Vector3) + dir * length * 0.5
+	var st := Gathering.stack_of(CANOE, str(e["species"]), str(e.get("condition", "green")))
+	var slots := []
+	slots.resize(int(Storage.cdef(CANOE).get("slots", 6)))
+	st["contents"] = slots
+	a.entities.remove(id)
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
+	var cid := a.entities.add({"type": "storage", "pos": mid, "item": st, "by": pid, "yaw": atan2(flat.x, flat.z),
+		"length": length, "radius": float(e["radius"])}, true)
+	var ce := a.entities.get_entity(cid)
+	ce["pos"] = Vector3(mid.x, Canoes.rest_y(a.world, mid), mid.z)
+	a.feedback.emit(pid, "The log is hollowed into a dugout canoe. Open it (E) to load it, Hitch up to drag it to deep water, then Get in to paddle.")
+	res["completed"] = true
+	res["id"] = cid
+	res["position"] = ce["pos"]
 	return res

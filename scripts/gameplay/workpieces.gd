@@ -62,6 +62,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	choices = choices.filter(func(rid: String): return (GameData.recipe(rid).get("surfaces", {}) as Dictionary).is_empty() or GameData.recipe(rid)["surfaces"].has(surf))
 	if Durability.fraction(piece) >= 0.999:
 		choices = choices.filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
+	choices = choices.filter(func(rid: String): return Crafting.metal_ok(GameData.recipe(rid), piece))   # bronze-only work (question 3469)
 	# The same stock as last time: choose what was made from it then, so a
 	# run of spear shafts takes one choice (Block, 2026-12-19; CraftChoices).
 	# Nothing is started, so E still changes it.

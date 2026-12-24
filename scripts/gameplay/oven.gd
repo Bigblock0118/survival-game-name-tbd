@@ -16,7 +16,11 @@ extends RefCounted
 ## 1 of `full_c`), as fast as its wood allows (Pottery.heat_level). Once the
 ## flames are down to embers or out, the walls give the heat back slowly:
 ## risen dough set on the hot floor bakes while the oven is at least
-## `bake_min` hot, and a loaf left in while flames burn chars.
+## `bake_min` hot, and a loaf left in while flames burn chars. Meat and fish
+## roast on the floor too, and flour makes flatbread there (Block, question
+## 2255). The dome of a complete oven keeps rain off its fire (Block,
+## question 2253), and a hot oven's walls warm the air round it while they
+## cool after the fire is out (Block, question 2256).
 ##
 ## State on the fire entity: e["oven"] = {"cob": laid, "dry": 0..1,
 ## "heat": 0..1, "loaves": [{"stack", "bake_h", "over_h", "baked",
@@ -107,6 +111,88 @@ static func still_rising(item_id: String) -> bool:
 	return into != "" and bakes_into(into) != ""
 
 
+## What a raw food cooks into on an open fire ("" if it doesn't cook).
+static func cooks_into(item_id: String) -> String:
+	return str(GameData.item(item_id).get("cooks_into", ""))
+
+
+## Meat or fish that roasts on the oven's floor (Block, question 2255).
+static func is_roast_item(item_id: String) -> bool:
+	return item_id in (cfg().get("roast_items", []) as Array) and cooks_into(item_id) != ""
+
+
+## Flour or meal that makes flatbread (its cooks_into ends in "flatbread").
+static func is_flatbread_source(item_id: String) -> bool:
+	return cooks_into(item_id).ends_with("flatbread")
+
+
+## What kind of portion an item is on the oven's floor: "loaf" (risen dough
+## that bakes), "roast" (Block, question 2255) or "flatbread" (flour patted
+## flat), or "" when the oven takes nothing of it.
+static func kind_of(item_id: String) -> String:
+	if bakes_into(item_id) != "":
+		return "loaf"
+	if is_flatbread_source(item_id):
+		return "flatbread"
+	if is_roast_item(item_id):
+		return "roast"
+	return ""
+
+
+## What a portion becomes on the oven's hot floor ("" if it doesn't).
+static func oven_into(item_id: String) -> String:
+	var k := kind_of(item_id)
+	if k == "loaf":
+		return bakes_into(item_id)
+	if k == "flatbread" or k == "roast":
+		return cooks_into(item_id)
+	return ""
+
+
+## Game hours a portion of this kind needs on the hot floor.
+static func bake_hours_for(kind: String) -> float:
+	var c := cfg()
+	match kind:
+		"roast":
+			return float(c["roast_hours"])
+		"flatbread":
+			return float(c["flatbread_hours"])
+	return float(c["bake_hours"])
+
+
+## The noun for a portion of this kind ("loaf" when unknown).
+static func kind_noun(kind: String) -> String:
+	match kind:
+		"roast":
+			return "roast"
+		"flatbread":
+			return "flatbread"
+	return "loaf"
+
+
+## Degrees C this oven's hot walls add to the air at `pos` (Block, question
+## 2256): warmth_c at full heat, full within warmth_full_m and falling to 0
+## at warmth_radius_m across the ground, scaled by the oven's heat, so a
+## cooling oven warms a room or anyone beside it after its fire is out.
+static func warmth_at(e: Dictionary, pos: Vector3) -> float:
+	if not complete(e):
+		return 0.0
+	var h := heat(e)
+	if h <= 0.0:
+		return 0.0
+	var p: Vector3 = e["pos"]
+	var d := Vector2(pos.x - p.x, pos.z - p.z).length()
+	if absf(pos.y - p.y) > 3.0:
+		return 0.0
+	var c := cfg()
+	var full := float(c["warmth_full_m"])
+	var r := float(c["warmth_radius_m"])
+	if d >= r:
+		return 0.0
+	var fall := 1.0 if d <= full else 1.0 - (d - full) / (r - full)
+	return float(c["warmth_c"]) * h * fall
+
+
 ## Whether a right-click of this item on this fire is oven work.
 static func wants(item_id: String, e: Dictionary) -> bool:
 	if e.get("type", "") != "fire":
@@ -115,7 +201,7 @@ static func wants(item_id: String, e: Dictionary) -> bool:
 		return not complete(e) and not Kiln.built(e)
 	if not complete(e):
 		return false
-	return bakes_into(item_id) != "" or still_rising(item_id)
+	return oven_into(item_id) != "" or still_rising(item_id)
 
 
 ## Why the first course of cob can't go down here, or "": the oven needs the
@@ -188,31 +274,41 @@ static func _lay_cob(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: S
 	return {"ok": true, "action": "lay_oven_cob", "id": id, "cob": n}
 
 
-## Risen dough set on the oven's hot floor.
+## A portion set on the oven's hot floor: risen dough to bake, meat or fish
+## to roast, or flour to make flatbread (Block, question 2255).
 static func _set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
 	var c := cfg()
 	var st: Dictionary = Inventory.get_slot(a.inventory(pid), addr)
 	var item: String = st["item"]
 	if still_rising(item):
 		return a._fail(pid, "Let the dough rise first: it needs a few hours somewhere warm.")
+	var no_bowl := Bowls.dough_refusal(a, pid, item)
+	if no_bowl != "":
+		return a._fail(pid, no_bowl)
 	if _flames(e):
-		return a._fail(pid, "The fire is still burning in the oven: let the flames die down before you set bread on its floor, or it burns.")
+		return a._fail(pid, "The fire is still burning in the oven: let the flames die down before you set food on its floor, or it burns.")
 	var list := loaves(e)
 	if list.size() >= int(c["loaves_max"]):
-		return a._fail(pid, "The oven's floor is full (%d loaves)." % int(c["loaves_max"]))
+		return a._fail(pid, "The oven's floor is full (%d portions)." % int(c["loaves_max"]))
+	var kind := kind_of(item)
 	var piece := Inventory.remove(a.inventory(pid), addr, 1)
-	list.append({"stack": piece, "bake_h": 0.0, "baked": false})
+	list.append({"stack": piece, "bake_h": 0.0, "baked": false, "kind": kind})
 	of(e)["loaves"] = list
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
-	var now := "It bakes in about %s." % Fires.game_time(float(c["bake_hours"]))
+	var done_in := "It is done in about %s." % Fires.game_time(bake_hours_for(kind))
 	if not is_dry(e):
-		now = "But the oven's walls are still damp: they won't hold baking heat until they dry."
+		done_in = "But the oven's walls are still damp: they won't hold baking heat until they dry."
 	elif not hot_enough(e):
-		now = "But the oven is only about %s: it bakes from about %s. Fire it hot first, then let the flames die." % [
+		done_in = "But the oven is only about %s: it bakes from about %s. Fire it hot first, then let the flames die." % [
 			Units.temp(temp_c(e), 0), Units.temp(_bake_c(), 0)]
-	a.feedback.emit(pid, "You set the %s on the oven's floor (%d of %d). %s" % [
-		ItemDefs.item_name(item).to_lower(), list.size(), int(c["loaves_max"]), now])
+	var verb := "set the %s on"
+	if kind == "flatbread":
+		verb = "pat the %s flat on"
+	elif kind == "roast":
+		verb = "lay the %s on"
+	a.feedback.emit(pid, "You %s the oven's floor (%d of %d). %s" % [
+		verb % ItemDefs.item_name(item).to_lower(), list.size(), int(c["loaves_max"]), done_in])
 	return {"ok": true, "action": "set_oven", "id": id, "position": e["pos"]}
 
 
@@ -255,8 +351,8 @@ static func step(e: Dictionary, dt: float) -> Array:
 	if h > 0.3:
 		o["sooted"] = true   # the door's soot streaks (OvenModels)
 	var list := loaves(e)
-	var baked_now := false
-	var charred_now := false
+	var baked_name := ""
+	var charred_name := ""
 	for l: Dictionary in list:
 		if bool(l.get("charred", false)):
 			continue
@@ -264,19 +360,23 @@ static func step(e: Dictionary, dt: float) -> Array:
 			l["over_h"] = float(l.get("over_h", 0.0)) + dt
 			if float(l["over_h"]) * 60.0 >= float(Fires.cfg()["char_food_minutes"]):
 				_char(l)
-				charred_now = true
+				if charred_name == "":
+					charred_name = ItemDefs.item_name(str((l["stack"] as Dictionary)["item"])).to_lower()
 			continue
 		if bool(l.get("baked", false)) or not hot_enough(e):
 			continue
+		var item0 := str((l["stack"] as Dictionary)["item"])
+		var kind0 := str(l.get("kind", kind_of(item0)))
 		l["bake_h"] = float(l["bake_h"]) + dt
-		if float(l["bake_h"]) >= float(c["bake_hours"]):
+		if float(l["bake_h"]) >= bake_hours_for(kind0):
 			_bake(l)
-			baked_now = true
-	if baked_now:
+			if baked_name == "":
+				baked_name = ItemDefs.item_name(str((l["stack"] as Dictionary)["item"])).to_lower()
+	if baked_name != "":
 		o["fired_n"] = int(o.get("fired_n", 0)) + 1
-		out.append("The bread in the clay oven is baked: take it out (E).")
-	if charred_now:
-		out.append("The bread in the clay oven has burned in the flames.")
+		out.append("The %s in the clay oven is done: take it out (E)." % baked_name)
+	if charred_name != "":
+		out.append("The %s in the clay oven has burned in the flames." % charred_name)
 	if was_hot and not hot_enough(e) and not flames:
 		for l: Dictionary in list:
 			if not bool(l.get("baked", false)) and float(l["bake_h"]) > 0.0:
@@ -285,15 +385,23 @@ static func step(e: Dictionary, dt: float) -> Array:
 	return out
 
 
-## A loaf done: its stack becomes what it bakes into, keeping its quality.
+## A portion done: its stack becomes what it bakes, roasts or flats into,
+## keeping its quality. Freshness carries over like cooking on a fire
+## (Spoilage.on_cooked): roasting does not save spoiled food.
 static func _bake(l: Dictionary) -> void:
 	var st: Dictionary = l["stack"]
-	var into := bakes_into(str(st["item"]))
+	var from := str(st["item"])
+	if not l.has("kind"):
+		l["kind"] = kind_of(from)
+	var into := oven_into(from)
 	if into != "":
 		var q := float(st.get("q", -1.0))
+		var spoil := float(st.get("spoil", 0.0))
 		var made := Quality.make_stack(into, int(st.get("count", 1)))
 		if q >= 0.0 and float(made.get("q", -1.0)) >= 0.0:
 			made["q"] = q
+		if spoil >= 1.0:
+			made["spoil"] = spoil
 		l["stack"] = made
 	l["baked"] = true
 	l["fired"] = "baked"   # Fires._fired_count: the view redraws it
@@ -329,7 +437,13 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if bool(l.get("charred", false)):
 		text = "You pull out the %s burned black on the outside: it was in the oven while the fire burned." % nm
 	elif bool(l.get("baked", false)):
-		text = "You lift out the %s: brown, crusted, and it sounds hollow when tapped." % nm
+		match str(l.get("kind", "loaf")):
+			"roast":
+				text = "You lift out the %s: browned all over and roasted through." % nm
+			"flatbread":
+				text = "You lift out the %s: puffed and firm, brown in spots." % nm
+			_:
+				text = "You lift out the %s: brown, crusted, and it sounds hollow when tapped." % nm
 		Journal.made(a, pid, str(st["item"]))
 	elif float(l["bake_h"]) > 0.0:
 		text = "You take the %s out half-baked: back in a hot oven it needs its full time again." % nm
@@ -347,7 +461,7 @@ static func take_down(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dic
 	if _hot_pit(e) or heat(e) > float(cfg()["bake_min"]) * 0.5:
 		return a._fail(pid, "Not while the oven is hot.")
 	if not loaves(e).is_empty():
-		return a._fail(pid, "Take the bread out first (E).")
+		return a._fail(pid, "Take what's in the oven out first (E).")
 	if not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty()):
 		return a._fail(pid, "Take the wood out of the oven first (E).")
 	var n := cob(e)
@@ -401,12 +515,12 @@ static func describe(e: Dictionary) -> String:
 				burnt += 1
 			elif bool(l.get("baked", false)):
 				done += 1
-		var bread := "%d loa%s on its floor" % [list.size(), "f" if list.size() == 1 else "ves"]
+		var bread := "%d portion%s on its floor" % [list.size(), "" if list.size() == 1 else "s"]
 		if done + burnt == list.size():
-			bread += " (baked)" if burnt == 0 else " (%d burned)" % burnt
+			bread += " (done)" if burnt == 0 else " (%d burned)" % burnt
 		elif hot_enough(e) and not _flames(e):
-			bread += " (baking)"
+			bread += " (cooking)"
 		parts.append(bread[0].to_upper() + bread.substr(1) + ".")
 	if _flames(e) and not list.is_empty():
-		parts.append("The flames are burning the bread!")
+		parts.append("The flames are burning what's in it!")
 	return " ".join(parts)

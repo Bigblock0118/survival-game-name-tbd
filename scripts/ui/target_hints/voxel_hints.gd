@@ -76,6 +76,9 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			else:
 				var into := VoxelDefs.material_name(VoxelDefs.breaks_to(m)).to_lower()
 				b.acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, step_text(c, tool, m)], true])
+	var prints := Footprints.reading(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+	if prints != "":
+		b.info = prints if b.info == "" else b.info + "\n" + prints
 	var rmb2 := RmbHints.action(c, t)
 	if not rmb2.is_empty():
 		b.acts.append(rmb2)

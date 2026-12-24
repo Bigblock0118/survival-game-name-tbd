@@ -260,7 +260,8 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 	if not asleep:
 		var pd: Dictionary = (authority.players.get(int(s.get("pid", -1)), {}) as Dictionary) if authority != null else {}
 		var climb := bool(pd.get("climbing", false))
-		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at), bool(pd.get("sneak", false)), climb)
+		var seated := int(pd.get("boat", -1)) >= 0   # sitting in a dugout canoe (Canoes)
+		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at) and not seated, bool(pd.get("sneak", false)), climb, seated)
 		base = r["pose"]
 		tilt = r["tilt"]
 	var motion := str(s.get("motion", ""))
