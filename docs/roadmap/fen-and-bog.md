@@ -12,7 +12,7 @@ Its open choices are questions 3100 to 3109 (`docs/questions/q3100-fen-and-bog.m
   Trees stay off the moss and the peat, and the fen keeps only a few small birches.
   How wide and how common they are is a first draft (30 to 110 m out from the shore; about 4 lakes in 10 north of the start and 1 in 4 south), not decided: question 3102.
   Tussock sedge and bog myrtle grow on the fen's grass, cranberry on the bog's moss and bogbean at the fen lake's edge; the dead bog pine is not placed (question 3107).
-  Save version 77 (the wildwood took 74; 75 and 76 were held by other open pull requests).
+  Save version 77 (the wildwood took 74).
 - **Who makes the art (decided by Kyle, 2026-12-23):** ChatGPT makes every visual asset of this biome (the cranberry, bog myrtle, bogbean, tussock sedge and dead bog pine voxel models, their growth stages and far sprites).
   Kyle approves ChatGPT's previews and hands over the finished assets before they go in; Claude sessions don't make, redesign, replace or overwrite them, and work only on game rules, generation and wiring that doesn't clash with the art.
   The five plants' models and far sprites on this branch are ChatGPT's (Codex's draft pull request 577 into this branch; Kyle said to fit them in, 2026-12-23): 36 models and 36 sprites, made by `tools/plants/bog_models.py`, which `tools/plants/plants_voxel.py` calls, with the approved files and preview sheets in `docs/previews/codex-fen-bog/`.
