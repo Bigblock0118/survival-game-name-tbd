@@ -39,6 +39,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `FireHardening`
 - `FirePots`
 - `Fires`
+- `Flotsam` (driftwood and wrack a gale throws up on the beach, one wash per stretch of shore per gale; from the curing pass)
 - `Footprints` (prints of players and land animals in snow, mud and sand, and reading them; from `Trails.step`)
 - `Furnace`
 - `FireSpread`
@@ -93,6 +94,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `BrineJars` (spring brine in a lidded storage jar salting the meat and fish in it)
 - `Salt` (brine drawn at salt springs, boiled down into salt in clay pots)
 - `Salting` (salt rubbed into meat, fish and hides)
+- `SaltPans` (the sun drying brine in a salt pan set down in the open; from the curing pass)
 - `SapTaps`
 - `Settlements` (the Stone Age bands' records, seasonal goods, goodwill and `request_trade`; their people near players)
 - `Settling`

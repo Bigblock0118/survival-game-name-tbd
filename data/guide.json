@@ -1262,7 +1262,10 @@
 						"Follow a river downstream far enough and it may bring you to the sea. Rivers run into a lake at the low point of their valley; many lakes spill on through an outflow river into the next valley, and where a valley borders the sea its lake's outflow, and the rivers of the coast itself, run down to the shore and widen into the salt water. Not every lake drains: some valleys far inland end in a lake with no way out.",
 						"There is no sea near where you first wake. Where it lies is different in every world, though there is always one within a long day's walk, a few kilometres off in one direction or another. You know the coast by the land falling away to a strip of sand and open water to the horizon, in bays and headlands.",
 						"[b]Salt water.[/b] Sea water is too salty to drink and only makes you thirstier, so carry fresh water to the coast or find a river mouth and walk upstream until it runs fresh. A container filled from the sea holds weak brine. Boiled down in a fired clay pot it leaves {item:salt} like a salt spring's brine does (see {entry:salt|salt springs and salting}), though less of it from each pot, so the coast is a sure place to make salt where no spring is near.",
-						"[b]The shore.[/b] The beach is loose sand, and the sea floor shelves away from wading depth at the edge to well over your head a stone's throw out. The same rules hold as in any deep water: swimming tires you and soaks you, and cold water chills fast."
+						"[b]The shore.[/b] The beach is loose sand, and the sea floor shelves away from wading depth at the edge to well over your head a stone's throw out. The same rules hold as in any deep water: swimming tires you and soaks you, and cold water chills fast.",
+						"[b]After a gale.[/b] Walk the beach once a gale has blown itself out: the sea throws up what it has carried along the tide line. {item:driftwood} worn grey and smooth, sticks, heaps of {item:bladderwrack} and {item:kelp} for the fields, now and then a bone and sometimes a whole barkless log. The wood comes in soaked through: it barely burns until it has dried in a woodpile, and then burns like {item:firewood}. Each stretch of shore gets one wash from each gale, so after a storm the beach is worth a walk.",
+						"[b]Salt pans.[/b] A wide, shallow {item:salt_pan} of fired clay ({recipe:unfired_salt_pan}) holds twice a pot's brine, and on a fire it boils it down twice as fast. Set down full of brine out in the open in warm weather, the sun dries it into salt on its own, very slowly in a northern summer: days for a full pan, and none at all in the cold, in the rain or under a roof. The salt is left beside the pan.",
+						"[b]Shells.[/b] An empty {item:mussel_shell} ground on a {item:sandstone_slab} makes a {item:shell_fishhook} ({recipe:shell_fishhook}): tied to a line ({recipe:shell_hook_line}) it catches better than a gorge, though not as well as bone. Ground into discs and bored with an awl, one shell gives three {item:shell_bead|shell beads} ({recipe:shell_beads}); twelve on a cord make a {item:shell_bead_string} ({recipe:shell_bead_string}), which the bands value in trade."
 					]
 				},
 				{
@@ -1658,6 +1661,8 @@
 		"copper_pot": "Riveted from two {item:copper_sheet|copper sheets}: {recipe:copper_pot}. It boils over flames like a clay pot, holds twice as much, and never leaks or cracks.",
 		"copper_hinge_straps": "Cut and rolled from a {item:copper_sheet}: {recipe:copper_hinge_straps}. Carried when you make a plank door or shutter, it hangs on them in place of cordage hinge loops, a little better.",
 		"tuyere": "Rolled from fireclay as an {item:unfired_tuyere}, dried, then fired in a pit: see {entry:smelting|smelting and casting}.",
+		"unfired_salt_pan": "Coil it from clay: {recipe:unfired_salt_pan}. Dry it, then pit-fire it into a {item:salt_pan}.",
+		"salt_pan": "Pit-fire an {item:unfired_salt_pan}: see {entry:pottery|pottery}. Boils brine down twice as fast as a pot; the sun dries it in summer (see {entry:sea|the sea}).",
 		"clay_pot": "Pit-fire an {item:unfired_pot}: see {entry:pottery|pottery}.",
 		"picked_ore": "Crush {item:copper_ore|copper ore} on a {item:crushing_stone}: the rich lumps are picked out as it breaks. See {entry:mining|mining}.",
 		"crushed_ore": "Crush {item:copper_ore|copper ore} on a {item:crushing_stone} with a maul: four lumps give three crushed and one picked. Wash it into grains in a pan or a sluice. See {entry:mining|mining}.",
@@ -1777,6 +1782,7 @@
 		"spruce_resin": "Scrape it off a standing spruce by holding the left mouse button with a sharp flake: about three lumps a tree, and a scraped tree weeps one more every two game days. Warm it with {item:wood_ash} beside a fire into {item:spruce_pitch}.",
 		"spruce_pitch": "Lay {item:spruce_resin} down as a workpiece beside a burning fire or embers and choose the pitch recipe: warm two lumps until they run, then stir in a scoop of {item:wood_ash} so it sets hard instead of brittle. Makes two. Hafting uses one as an optional glue step: a glued head gives a better tool.",
 		"wood_ash": "Scoop it out of a cold fire pit with a {item:wooden_spade} (hold the left mouse button on the pit). It toughens {item:spruce_pitch}, and feeds a tilled plot: mostly ash strength, for flax and dandelions.",
+		"driftwood": "Thrown up on the beach by a gale: walk the tide line after one blows over (see {entry:sea|the sea}). Dry it in a woodpile before burning it.",
 		"firewood": "Split from {item:billet|raw timber}: drop it on the ground (Q) and hold the left mouse button on it with an axe. A hafted axe gives more firewood than a hand axe, which leaves more offcuts. Firewood keeps the timber's wood and dryness, and seasons twice as fast in a {entry:woodpile|woodpile}.",
 		"kindling": "Offcuts from splitting {item:billet|raw timber}, or made from {item:firewood} or a {item:stick} lying on the ground: hold the left mouse button on it with an axe (split it) or a {item:chert_flake} (shave it). Split kindling gets fuel going twice as fast as whole sticks.",
 		"wood_scraps": "Shavings and splinters left over whenever you split wood or make kindling. Dry scraps are tinder: right-click them onto the ground to start a fire. Green scraps won't take a spark until they've seasoned in a {entry:woodpile|woodpile}. On a fire that already has tinder, they count as kindling.",
@@ -1933,6 +1939,10 @@
 		"antler": "Joint a red deer carcass. Cut it into a soft hammer for knapping and two tines for a pressure flaker or a barbed harpoon point, or groove and splinter it with a {item:burin} into antler blanks.",
 		"antler_blank": "Cut two grooves along a red deer antler with a {item:burin} and the splinter between them pops out. Three blanks come from one antler.",
 		"burin": "Knap one from a sharp flake (strike a small chip off its end for a chisel corner). It cuts grooves in bone and antler.",
+		"shell_fishhook": "Grind a {item:mussel_shell} into a hook on a {item:sandstone_slab}: {recipe:shell_fishhook}.",
+		"shell_hook_line": "Tie a {item:shell_fishhook} to cordage. Set it in water with bait; it catches more than a gorge and line, less than a bone hook.",
+		"shell_bead": "Grind a {item:mussel_shell} into three discs on a {item:sandstone_slab} and bore them with an awl: {recipe:shell_beads}.",
+		"shell_bead_string": "String twelve {item:shell_bead|shell beads} on cordage: {recipe:shell_bead_string}. The bands value them in trade.",
 		"bone_fishhook": "Carve it from an antler blank or a bone splinter with a {item:burin}. Two hooks from one piece.",
 		"bone_hook_line": "Tie a {item:bone_fishhook} to cordage. Set it in water with bait; it catches more than a gorge and line.",
 		"antler_tine": "Cut from a red deer antler along with the antler hammer.",
