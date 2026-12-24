@@ -1,5 +1,6 @@
 {
   "_doc": "Settlements and trade, first test version (Block, 2026-12-23: 'a simple test version of settlements for the Stone Age into copper'; design in docs/roadmap/settlements-and-trade.md, docs/design/settlements.md). 'sites': where world generation puts Stone Age band camps (SettlementSites). 'band': who lives there, what they keep to trade and what they want (Settlements). 'items': what each thing is worth to the people, as [kind, hours of work]; things not listed are no use to them. 'needs': how much they want each kind, by season. 'goodwill': standing per player. 'people': how many are drawn near a player and how they walk.",
+  "night": {"from": 21.0, "to": 6.0},
   "sites": {
     "_doc": "One band camp per 512 m region at most (per_region, with chance); the start region's band lies first_m from the first old camp (or from first_near, the spawn search centre, in a world without one), so the old bark map found there marks it (Block, question 3420: first_m stays under half the smallest bark page, 256 m). Bands keep spacing_m from their region's old camps and old work sites.",
     "per_region": 1,
