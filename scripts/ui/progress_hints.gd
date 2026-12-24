@@ -207,21 +207,21 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"shelter":
 			return str(shelter_hint(have)[1])
 		"pottery":
-			return "Clay from a pond or river bed, coiled into a pot and fired in a pit, would hold water over flames."
+			return "Shift+right-click to lay clay. Choose a pot, coil and smooth its walls, let it dry, then fire it in a pit."
 		"copper":
 			if have.has("panning_dish"):
-				return "Swirled over a stream's sand or gravel, the pan would show green grains where copper lies upstream."
+				return "Pan stream gravel for a few green grains. Look upstream for ore to mine, crush and wash with the dish."
 			return "A shallow dish carved from dry raw timber would show what a stream's gravel carries."
 		"charcoal":
-			return "Copper wants more heat than wood gives: a woodpile smothered under earth chars into charcoal."
+			return "Seal a woodpile with loads of earth. Push a lit torch through the earth to start the charcoal mound."
 		"crucible":
 			if not _has_any(have, ["potsherd", "grog", "fireclay"]):
-				return "A fired pot knocked into potsherds and ground to crushed pottery, kneaded into clay, makes fireclay."
+				return "Chip a hammerstone hollow to make a mortar. Break a fired pot and grind the potsherds into grog for fireclay."
 			return "Fireclay coiled into a small, thick cup and pit-fired would make a crucible to melt copper in."
 		"mould":
 			return "A hollow chipped into a sandstone slab, or cut in clay and fired, would give molten copper a shape."
 		"casting":
-			return "Ore in a crucible deep in charcoal glows yellow-white when the copper runs; pour it, holding tongs."
+			return "Melt over charcoal. Carry tongs and right-click the fire with a mould. Hammer, grind and haft the axe head."
 	return ""
 
 
@@ -321,9 +321,72 @@ static func map_hint(f: Dictionary, done: Dictionary) -> Array:
 	return ["map_first", "Birch bark and a sharp edge make a map: lay the bark (Shift+right-click) and scratch it. In your map slot it maps the land as you walk."]
 
 
+## Pelts and hides (the pelt-to-clothes review, 2026-12-24: no hint ever
+## pointed at hide work): once the first fire is lit, a player carrying a
+## pelt or hide is told its next step, the freshest one carried first since a
+## fresh pelt rots in days: scrape it (`pelt_scrape`), dry or brain-tan it
+## (`pelt_tan`), smoke it (`pelt_smoke`). A hide item is one that rots into
+## rotten hide; its stage is read from the item (`smokes_into`: tanned,
+## `dries_into`: scraped or dehaired, neither: fresh). H hides each.
+static func pelt_hint(f: Dictionary, done: Dictionary) -> Array:
+	if not bool(done.get("fire", false)):
+		return []
+	var have: Dictionary = f.get("have", {})
+	var fresh := false
+	var scraped := false
+	var tanned := false
+	for id in have:
+		var it := GameData.item(str(id))
+		if str(it.get("spoil", {}).get("rots_into", "")) != "rotten_hide":
+			continue
+		if it.has("smokes_into"):
+			tanned = true
+		elif it.has("dries_into"):
+			scraped = true
+		else:
+			fresh = true
+	if fresh:
+		if not _has_action(have, "scrape"):
+			return ["pelt_scrape", "A fresh pelt rots in a few days: knap a stone scraper from chert, then lay the pelt down (right-click), press E and scrape it."]
+		return ["pelt_scrape", "A fresh pelt rots in a few days: right-click it onto the ground, press E and scrape the flesh off with your scraper."]
+	if scraped:
+		return ["pelt_tan", "On a drying rack a scraped pelt dries into rawhide. Laid down (E) and brain-tanned, it smokes into fur (dehair a hide first for leather)."]
+	if tanned:
+		return ["pelt_smoke", "Hang the brain-tanned pelt on a drying rack right beside a burning fire: the smoke sets the tan into soft fur or leather."]
+	return []
+
+
+## Warm clothes (Block, question 4531): once a shelter is built, the first
+## time the air the player feels is colder than they need ("cold", the HUD's
+## Losing heat badge) while they wear nothing warmer than the clothes a game
+## starts in ("dressed" false), the tips box says hides make warm clothes. The
+## instance keeps it showing after they warm up (`reached` "cold") until warm
+## clothes are worn or H hides it.
+static func cold_hint(f: Dictionary, done: Dictionary) -> Array:
+	if not bool(done.get("shelter", false)) or bool(f.get("dressed", false)):
+		return []
+	if not bool(f.get("cold", false)) and not bool(done.get("cold", false)):
+		return []
+	return ["cold_clothes", "Starting clothes keep little warmth: scraped, brain-tanned and smoked hides make fur and leather clothes (field guide: Clothing)."]
+
+
+## True when a worn piece gives warmth and isn't one of the clothes a game
+## starts in (`starting` in its item data): fur, leather, cloth.
+static func dressed_warm(inv: Dictionary) -> bool:
+	for st in inv.get("worn", []):
+		if st == null:
+			continue
+		var d := GameData.item(str(st["item"]))
+		if not d.has("starting") and float(d.get("clothing", {}).get("comfort_c", 0.0)) > 0.0:
+			return true
+	return false
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
+## "cold" (the HUD's Losing heat badge) is added by main, which works it
+## out a few times a second with the meters rather than every frame.
 static func facts(authority: GameAuthority, pid: int, target: Dictionary, structure: Dictionary) -> Dictionary:
 	var inv := authority.inventory(pid)
 	var held = Inventory.held(inv)
@@ -336,7 +399,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	return {"have": carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
-		"sheltered": SHELTERED.has(str(structure.get("class", ""))),
+		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "dressed": dressed_warm(inv),
 		"hand_craft": HandAssembly.hint_text(authority, pid) if Inventory.get_slot(inv, Hands.OFFHAND) != null and held != null else ""}
 
 
@@ -358,6 +421,14 @@ func hint(f: Dictionary) -> Dictionary:
 	if not night.is_empty() and not dismissed.has(night[0]):
 		return {"id": night[0], "text": night[1]}
 	var step := next_step(done)
+	var cold := cold_hint(f, done)
+	if not cold.is_empty():
+		reached["cold"] = true
+		if not dismissed.has(cold[0]):
+			return {"id": cold[0], "text": cold[1]}
+	var pelt := pelt_hint(f, done)
+	if not pelt.is_empty() and not dismissed.has(pelt[0]) and not before_fire(step):
+		return {"id": pelt[0], "text": pelt[1]}
 	var first_map := map_hint(f, done)
 	if not first_map.is_empty() and not dismissed.has(first_map[0]) and not before_fire(step):
 		return {"id": first_map[0], "text": first_map[1]}

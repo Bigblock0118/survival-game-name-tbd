@@ -38,7 +38,7 @@ static func holds(e: Dictionary) -> bool:
 		"beehive":
 			return not bool(e.get("bees", false))
 		"storage":
-			return Haulers.take_up_refusal(e).is_empty()
+			return Canoes.is_canoe(e) or Haulers.take_up_refusal(e).is_empty()
 	return true
 
 
@@ -146,6 +146,9 @@ static func _workpiece(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Di
 ## A pit gives up its lining once empty. A big container comes up once it
 ## is empty; a small one keeps what didn't fit inside it.
 static func _storage(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if Canoes.is_canoe(e):
+		Storage.open(a, pid, id, e)
+		return a.request_board(pid, true)
 	var big := Storage.is_pit(e) or not Storage.carry_full(str(e["item"]["item"]))
 	var moved := 0
 	if big:
@@ -199,6 +202,11 @@ static func take_all(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 ## One hold-E step on a set-down tub: hides soaking in limewater come out
 ## first (Liming), so the tub is never lifted with them inside.
 static func _vessel_step(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var jar := SoakingJars.lift_lid(a, pid, id, e)
+	if jar.is_empty():
+		jar = SoakingJars.take_out(a, pid, id, e)
+	if not jar.is_empty():
+		return jar   # a soaking jar: its lid first, then its hides (question 3534 (b))
 	var hide := Liming.take_out(a, pid, id, e)
 	if not hide.is_empty():
 		return hide

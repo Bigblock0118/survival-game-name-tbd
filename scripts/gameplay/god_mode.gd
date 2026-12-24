@@ -17,6 +17,18 @@ static func is_on(a: Object, pid: int) -> bool:
 	return a != null and (a.get_meta(META, {}) as Dictionary).has(pid)
 
 
+## What the F6 checkbox shows for a player: the host's switch, or on a co-op
+## client (which never gets the host's metadata) the player's own god mark,
+## which reaches clients with the rest of the player's vitals.
+static func shown_on(a: Object, pid: int) -> bool:
+	if is_on(a, pid):
+		return true
+	if a == null or not (a.get("players") is Dictionary) or not a.players.has(pid):
+		return false
+	var v: Dictionary = a.players[pid].get("vitals", {})
+	return v.has(KEY)
+
+
 static func switch(a: GameAuthority, pid: int, on: bool) -> void:
 	var d: Dictionary = a.get_meta(META, {})
 	if on:
