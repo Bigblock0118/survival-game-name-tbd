@@ -207,21 +207,21 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"shelter":
 			return str(shelter_hint(have)[1])
 		"pottery":
-			return "Clay from a pond or river bed, coiled into a pot and fired in a pit, would hold water over flames."
+			return "Shift+right-click to lay clay. Choose a pot, coil and smooth its walls, let it dry, then fire it in a pit."
 		"copper":
 			if have.has("panning_dish"):
-				return "Swirled over a stream's sand or gravel, the pan would show green grains where copper lies upstream."
+				return "Pan stream gravel for a few green grains. Look upstream for ore to mine, crush and wash with the dish."
 			return "A shallow dish carved from dry raw timber would show what a stream's gravel carries."
 		"charcoal":
-			return "Copper wants more heat than wood gives: a woodpile smothered under earth chars into charcoal."
+			return "Cover a woodpile with loads of earth until sealed. Push a lit torch through the earth to start the charcoal mound."
 		"crucible":
 			if not _has_any(have, ["potsherd", "grog", "fireclay"]):
-				return "A fired pot knocked into potsherds and ground to crushed pottery, kneaded into clay, makes fireclay."
+				return "Chip a hammerstone hollow to make a mortar. Break a fired pot and grind the potsherds into grog for fireclay."
 			return "Fireclay coiled into a small, thick cup and pit-fired would make a crucible to melt copper in."
 		"mould":
 			return "A hollow chipped into a sandstone slab, or cut in clay and fired, would give molten copper a shape."
 		"casting":
-			return "Ore in a crucible deep in charcoal glows yellow-white when the copper runs; pour it, holding tongs."
+			return "Heat the crucible over charcoal. Bellows speed it up. Carry tongs and right-click the fire with a mould. Hammer, grind and haft the cast axe head."
 	return ""
 
 
