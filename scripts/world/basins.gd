@@ -79,6 +79,8 @@ const ISLE_BLEND := 40.0         # how smoothly two islands, or an island and th
 const ISLE_PEAK_LO := 3.0        # an island's top stands this many metres over the sea
 const ISLE_PEAK_HI := 16.0
 const ISLE_STEEP := 0.12         # and never more than this share of its radius
+const ISLE_BEACH := 17.0         # its beach lies level this far in from the shore (the widest a beach gets), before the ground climbs
+const ISLE_BEACH_SHARE := 0.3    # or this share of its radius on a small one
 # Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller
 # islands", "shoals beaches as well"): a sandbank running out from the
 # mainland's beach, a wade deep, to one to three small sandy islets on it.
@@ -451,8 +453,10 @@ static func island_at(seas: PackedVector4Array, x: float, z: float) -> Vector4:
 
 
 ## How far an island's ground rises over the sea at (x, z), from the islands
-## in seas (`seas_for`); below 0 off every island. It climbs from its shore to
-## the island's peak, lumpy, never steeper than its size allows. Static.
+## in seas (`seas_for`); below 0 off every island. Its beach lies level, as
+## the mainland's does (Kyle, 2026-12-23: half-block steps up a sloping beach
+## threw zigzag bands of shadow at low sun), and behind it the ground climbs
+## to the island's peak, lumpy, never steeper than its size allows. Static.
 static func isle_rise(seas: PackedVector4Array, x: float, z: float) -> float:
 	var top := -1.0
 	for c in seas:
@@ -469,7 +473,7 @@ static func isle_rise(seas: PackedVector4Array, x: float, z: float) -> float:
 			# A skerry: rock humps, steep from the water.
 			top = maxf(top, (c.w - SKERRY_W) * smoothstep(0.0, c.z * 0.45, d) * (0.7 + 0.3 * sin(x * 0.31 + 2.0 * sin(z * 0.27))))
 			continue
-		var t := smoothstep(0.0, c.z * 0.85, d)
+		var t := smoothstep(minf(ISLE_BEACH, c.z * ISLE_BEACH_SHARE), c.z * 0.85, d)
 		var lump := 0.75 + 0.25 * sin(x * 0.067 + 2.0 * sin(z * 0.051)) + 0.15 * sin(z * 0.11 + x * 0.023)
 		top = maxf(top, c.w * t * lump)
 	return top
