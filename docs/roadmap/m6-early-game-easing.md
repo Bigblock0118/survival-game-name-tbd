@@ -40,5 +40,5 @@ Every number below is tuning that can change after the next playtest.
 - **The path to night 3 (gaps found by Grok's read-only review, 2026-12-24; handed out for Block and built by Claude Code, first draft on main, pull request 673):** hint, guide and small UI fixes, no balance changes.
   The third start tip says to hold E at the stream to drink (drinking is hold E); the ladder gets a hafted tool step in parts, cordage first; the shelter lines no longer ask for rafters or cordage a narrow reed-thatched hut doesn't need, name pole uprights and ask for a door; the night lines name Shift+right-click, banking with a spade and leaf litter; "Your first day" links "First shelters" and says what needs cordage.
   The journal leads with the ladder's step, so a side find no longer hides it, and the Tab panel spells out the status badges, whose tooltips could never be hovered.
-  Open: questions 3880 to 3882 (`docs/questions/q3880-night-3-path.md`).
+  Decided (Block, 2026-12-24, questions 3880 to 3882 in `docs/questions/q3880-night-3-path.md`): the hafted tool step comes before the shelter, the journal shows the ladder's step first and then what the newest find could become, and the Tab panel lists the badges while the chips can be hovered, all as built.
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).
