@@ -149,6 +149,8 @@ static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 		return world.tide_m
 	if d >= TIDE_REACH or world.water_surface(floori(x), floori(z)) != Basins.SEA_LEVEL:
 		return 0.0
+	if TidePools.pool_depth(floori(x), floori(z), world.world_seed, d) > 0.0:
+		return 0.0   # a tide pool keeps its water whatever the tide (TidePools)
 	return world.tide_m * tide_share(d)
 
 

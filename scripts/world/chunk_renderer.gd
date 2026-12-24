@@ -283,7 +283,8 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 				if sdist < 0.0:
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
 				elif wet and ts[ci] == Basins.SEA_LEVEL:
-					_fj_bytes[bi + 3] = Sea.tide_alpha(sdist)
+					# A tide pool on a rock shelf keeps its water (TidePools).
+					_fj_bytes[bi + 3] = 255 if TidePools.pool_depth(cx * 16 + lx, cz * 16 + lz, world.world_seed, sdist) > 0.0 else Sea.tide_alpha(sdist)
 				elif not wet and sdist < SEA_EDGE_M:
 					# The beach beside the sea is marked as the sea is: the
 					# shader reads this map smoothed, and a "no tide" cell of

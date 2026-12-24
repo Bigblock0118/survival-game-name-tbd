@@ -1803,6 +1803,7 @@ func _column_data(i: int) -> void:
 			# The sea (Kyle, questions 2450 and 2452): the land comes down to
 			# its shore, a beach along it, salt water out from it, deepening.
 			var beach := false
+			var rock_shelf := false
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
@@ -1825,6 +1826,24 @@ func _column_data(i: int) -> void:
 							pool_extra = 0.0
 					elif ch_kind == 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
 						beach = true
+					# A rock shelf in place of the beach on some stretches, its
+					# hollows holding sea water whatever the tide (TidePools;
+					# Kyle, question 4957).
+					if TidePools.shelf(x + 0.5, z + 0.5, sd, sdist) and (ch_kind == 4 or (ch_kind == 0 and fh < Basins.SEA_LEVEL + BEACH_RISE)):
+						rock_shelf = true
+						beach = false
+						if ch_kind == 4:
+							ch_depth = TidePools.OUT_DEPTH
+						else:
+							fh = float(Basins.SEA_LEVEL)
+							var pd := TidePools.pool_depth(x, z, sd, sdist)
+							if pd > 0.0:
+								ch_kind = 5
+								ch_level = Basins.SEA_LEVEL
+								ch_depth = pd
+								flow = Vector2.ZERO
+								curtain = -1
+								pool_extra = 0.0
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false
@@ -1856,7 +1875,9 @@ func _column_data(i: int) -> void:
 				else:
 					surface = VoxelDefs.SAND if bedn.get_noise_2d(x, z) > 0.0 else VoxelDefs.GRAVEL
 				sub = surface
-				soil = 2
+				soil = 0 if rock_shelf else 2   # a shelf's bed and pools are bare rock (TidePools)
+			elif rock_shelf:
+				soil = 0
 			elif bar:
 				pass
 			elif beach:

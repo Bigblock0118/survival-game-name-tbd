@@ -60,14 +60,14 @@ static func fill(st: Dictionary, strength := -1.0) -> float:
 
 ## Water drawn at block column (x, z): is it brine (a salt spring's, or sea water)?
 static func is_brine_water(world: VoxelWorld, x: int, z: int) -> bool:
-	return SaltSprings.brine_at(world, x, z) or Sea.at(world, x, z)
+	return SaltSprings.brine_at(world, x, z) or Sea.at(world, x, z) or TidePools.at(world, x, z)
 
 
 ## Grams of salt in a litre of the water at block column (x, z).
 static func strength_at(world: VoxelWorld, x: int, z: int) -> float:
 	if SaltSprings.brine_at(world, x, z):
 		return g_per_l()
-	return sea_g_per_l() if Sea.at(world, x, z) else 0.0
+	return sea_g_per_l() if Sea.at(world, x, z) or TidePools.at(world, x, z) else 0.0   # a tide pool is the sea's water
 
 
 ## A sip from a salt spring, the sea or a container of brine: refused.

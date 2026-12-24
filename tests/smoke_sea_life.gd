@@ -86,8 +86,11 @@ static func _plants(t, w: VoxelWorld) -> void:
 		var under := w.water_surface(x, z) >= floori(p.y)
 		var bed := w.gen.gen_ground(x, w.gen_height(x, z), z)
 		var where := str(GameData.plant(sp)["where"])
-		var good := under and out_m >= 0.0
-		if where == "sea_sand" and bed != VoxelDefs.SAND:
+		var pool := out_m < 0.0 and TidePools.pool_depth(x, z, seed, -out_m) > 0.0   # in a tide pool on a rock shelf (question 4957)
+		var good := under and (out_m >= 0.0 or pool)
+		if pool:
+			pass
+		elif where == "sea_sand" and bed != VoxelDefs.SAND:
 			good = false
 		if where == "sea_gravel" and bed != VoxelDefs.GRAVEL:
 			good = false
