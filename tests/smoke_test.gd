@@ -422,6 +422,7 @@ func _steps() -> Array:
 		["smoke_wind", func() -> void: load("res://tests/smoke_wind.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_local_weather", func() -> void: load("res://tests/smoke_local_weather.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_winter", func() -> void: load("res://tests/smoke_winter.gd").run(self, _find_flat_site(460, 320))],
+		["smoke_summer_heat", func() -> void: load("res://tests/smoke_summer_heat.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_mountain_snow", func() -> void: load("res://tests/smoke_mountain_snow.gd").run(self)],
 		["smoke_season_look", func() -> void: load("res://tests/smoke_season_look.gd").run(self, _find_flat_site(460, 320))],
 		["smoke_pottery", func() -> void: load("res://tests/smoke_pottery.gd").run(self, _find_flat_site(260, 160))],
@@ -443,12 +444,14 @@ func _steps() -> Array:
 		["smoke_wildwood", func() -> void: load("res://tests/smoke_wildwood.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
+		["smoke_weeds_fallow", func() -> void: load("res://tests/smoke_weeds_fallow.gd").run(self, _find_flat_site(520, 430))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_canoes", func() -> void: load("res://tests/smoke_canoes.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
 		["smoke_jimbo", func() -> void: load("res://tests/smoke_jimbo.gd").run(self, _find_flat_site(345, 320))],
+		["smoke_god_mode", func() -> void: load("res://tests/smoke_god_mode.gd").run(self, Vector3i(-1, -1, -1))],
 		["smoke_bug_report", func() -> void: load("res://tests/smoke_bug_report.gd").run(self)],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
@@ -495,6 +498,7 @@ func _steps() -> Array:
 		["smoke_salt_springs", func() -> void: SMOKE_SALT.run_springs(self)],
 		["smoke_salt_brine", func() -> void: SMOKE_SALT.run_brine(self)],
 		["smoke_salting", func() -> void: SMOKE_SALT.run_salting(self)],
+		["smoke_salted_food", func() -> void: SMOKE_SALT.run_salted_food(self)],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
 		["test_heavy_digging", func() -> void: _test_heavy_digging(main_site)],
 		["test_async_remesh", func() -> void: _test_async_remesh(main_site)],
@@ -7517,12 +7521,15 @@ func _test_wild_foods() -> void:
 	var green := {"type": "log", "id": 1, "condition": "green"}
 	check(WildFoods.grubs_left(green) == 0, "green logs have no grubs")
 	# Wild bees: unsmoked they sting, smoked they don't; combs come back.
+	# Just after a late-spring swarm, so the colonies stay put (BeeForecast).
+	var bee_h0 := clock.hours
+	clock.hours = BeeForecast.hours_of(Calendar.year(bee_h0) + 1, float(BeeForecast.cfg()["swarm_day"])) + 1.0
 	var hive: Dictionary = {}
 	var oaks := 0
 	for e in entities.of_type("tree"):
 		if e["species"] == "oak":
 			oaks += 1
-			if hive.is_empty() and Bees.has_hive(e):
+			if hive.is_empty() and Bees.has_hive(e) and Bees.bees_in(authority, e):
 				hive = e
 	check(not hive.is_empty(), "some oaks hold wild bees (%d oaks)" % oaks)
 	if not hive.is_empty():
@@ -7555,7 +7562,7 @@ func _test_wild_foods() -> void:
 		clock.hours += float(Bees.cfg()["abscond_hours"]) + 0.1
 		check(Bees.bees_in(authority, hive) and Bees.combs(authority, hive) == 0, "a wild colony comes back after a while, starting with no comb")
 		_test_beekeeping(hive)
-		clock.hours -= float(Bees.cfg()["regrow_hours"]) + float(Bees.cfg()["abscond_hours"]) + 0.2
+	clock.hours = bee_h0
 	_clear_inv()
 	authority.survival_frozen = false
 
