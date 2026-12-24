@@ -3138,6 +3138,16 @@
 				],
 				"grow_days": 8,
 				"size": 0.45
+			},
+			"aurochs": {
+				"item": "aurochs_calf",
+				"chance": 0.3,
+				"count": [
+					1,
+					1
+				],
+				"grow_days": 10,
+				"size": 0.5
 			}
 		},
 		"live_items": {
