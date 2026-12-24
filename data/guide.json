@@ -1278,10 +1278,23 @@
 					]
 				},
 				{
+					"id": "river_fish",
+					"title": "River and lake fish",
+					"text": [
+						"Each fish keeps to the water that suits it, as it does in the wild. Know the water and you know what is in it.",
+						"[b]Fast water.[/b] Brown trout hold anywhere a stream runs. The [b]grayling[/b], silver-grey with a great sail of a fin, keeps to the fast, clear runs of the streams and the river's channel in small loose shoals, feeding by day.",
+						"[b]The salmon run.[/b] The [b]Atlantic salmon[/b] lives out at sea most of the year. From late summer to late autumn it comes up the rivers into the fast water to spawn: big fish, a meal for several from one, but only in their season. Watch the running water then.",
+						"[b]Slow and still water.[/b] Pike and perch keep to the ponds, lakes and the river. The [b]roach[/b], a small silver fish with red fins and a red eye, swims there in schools of half a dozen or more, high in the water by day; a {item:fishing_net} takes them many at a time. The deep-bodied bronze [b]bream[/b] feeds head-down along the bottom in shoals, mostly from late afternoon through the night.",
+						"[b]On the bottom.[/b] The olive-green [b]tench[/b] lies in still, muddy ponds and lakes, coming out at dusk; through autumn and winter it lies up in the mud and isn't seen. The [b]burbot[/b], a freshwater cod with a barbel under its chin, keeps to the bottom of lakes and slow water and comes out at night. It doesn't mind the cold, so it's a fish for winter nights.",
+						"Spear them, or take them in a {item:fish_trap|basket trap}, a net or on a baited line (see {entry:traps|traps and fishing}): each trap catches only the fish that live and are about where it is set. Gut a catch with a sharp edge for {item:fish_raw}; salmon and burbot also give fat.",
+						"Fish one water too hard and it thins out, then grows back if you leave it be (see {entry:game_stocks|game and fish stocks})."
+					]
+				},
+				{
 					"id": "sea_life",
 					"title": "Sea life",
 					"text": [
-						"The sea feeds those who know where to look. Its fish are not the lake's: cod, herring and flounder live only out in the salt water, and trout, pike and perch only inland; eels go between the two.",
+						"The sea feeds those who know where to look. Its fish are not the lake's: cod, herring and flounder live only out in the salt water, and the river and lake fish only inland (see {entry:river_fish|river and lake fish}); eels and salmon go between the two.",
 						"[b]Cod[/b] are big, heavy fish in the deeper water, a meal for several from one fish. Take them with a baited hook and line (see {entry:traps|traps and fishing}) or a {item:leister|fish spear}. Dried, a cod keeps through the winter.",
 						"[b]Herring[/b] swim in schools of a dozen or more, turning together and scattering together when one is struck. A {item:fishing_net} set at sea fills with them; each is small, but they come many at a time.",
 						"[b]Flounder[/b] lie flat on the sandy bed, mottled like the sand, both eyes on the upper side. Wade the shallows with a fish spear and look down.",
@@ -1913,7 +1926,7 @@
 		"elderberry_jam": "Lay {item:elderberry_mash} on a surface beside a fire and work it with honey, a honeycomb or birch syrup. The cooking makes the elderberries safe to eat; it keeps for months.",
 		"juice_press": "Hew two {item:hewn_beam|hewn beams} into a frame and cut a wooden screw with a copper edge, then add a plank basket and trough, stakes and cord for the crank (see {entry:juicing|berry juice}).",
 		"dandelion_greens": "Dandelions grow scattered in the open meadows further from the stream. E gathers 3 greens; a picked patch grows back in about two game days. A young patch gives 1 tender green.",
-		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night. Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
+		"fish_raw": "Brown trout swim in the river, streams and ponds; pike and perch keep to the ponds and the river, and eels come out at night; grayling, salmon in their run, roach, bream, tench and burbot each keep to their own water (see {entry:river_fish|river and lake fish}). Spear one in the water (a {item:wooden_spear}, left click), then gut the carcass with a sharp edge ({item:chert_flake}, {item:stone_knife}, {item:scraper} or {item:stone_hand_axe}, hold the left mouse button).",
 		"meat_raw": "Butcher a hunted animal: hold the left mouse button on the carcass with a sharp edge to skin, gut and joint it. Hares keep to open ground and run from you, so knock one over with a thrown {item:throwing_stick} (right click); grouse sit tight in the forest until you are close. Ducks, geese and beavers keep to the water's edge; deer run from far off, so try a pit trap; a wild boar turns on you when hurt or crowded, so keep your distance.",
 		"boughs": "Lopped from a standing tree or a felled log: press E on it with a sharp flake, a knife or an axe in hand. A tree has a few within reach and grows them back over a couple of weeks.",
 		"pole": "Cut from a hazel thicket in the forest (2 poles) or willow shoots on a stream bank (1): hold the left mouse button with an axe or a sharp flake. The stumps grow new shoots in a few weeks. A felled oak, birch, elm or yew stump sends up shoots too, a few seasons after felling, that are cut for 2 poles. Poles make spears.",
