@@ -188,7 +188,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Question 2014 answered (Block, 2026-12-23): the crust gives a little salt before pottery.
     First draft on main (pull request 604): scrape the crust with a flake or knife, with one portion per spring per game day; next step the playtest.
     Decided by Block (2026-12-23), not built yet: grazing animals within a few hundred metres sometimes drift to a salt spring (question 2015).
-    Decided by Block (2026-12-23): salted food is a little more filling or healing, with no salt need (question 2016); first draft on main (pull request 704): a salted portion gives 10% more kcal and a little health when eaten, and roasting or boiling keeps the salt (Block's answers to questions 4020 to 4022, 2026-12-24); the health's size is open as question 4023 (`docs/questions/q4020-salted-food.md`).
+    Decided by Block (2026-12-23): salted food is a little more filling or healing, with no salt need (question 2016); first draft on main (pull request 704): a salted portion gives 10% more kcal and a little health when eaten, and roasting or boiling keeps the salt (Block's answers to questions 4020 to 4023, 2026-12-24; `docs/questions/q4020-salted-food.md`).
     Also decided by Block (2026-12-23), as built: brine can't be drunk (question 2013), and brine doesn't dry into salt in the sun (question 2017); every salt question is answered (`docs/questions/q2010-salt.md`).
 - **Casting moulds:** casting comes first, but no mould is planned.
   Open moulds carved in sandstone, then clay moulds fired in the pit; the mould's quality feeds the cast head's quality (both games cast into fired clay moulds).
