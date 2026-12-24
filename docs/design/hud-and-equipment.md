@@ -9,6 +9,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Factors are shown as percentages, not multipliers ("slowed to 85% speed", "Work speed 110% from quality"; `Percent.of`; Block, question 2704, 2026-12-23).
   The meters and status badges are worked out five times a second (`main.HUD_SLOW_S`, 0.2 s), not every frame: their warmth sums and text cost about 2 ms a frame (the stutter pass, asked for by Block, 2026-12-19; question 901 asks whether that beat is right).
   The crosshair, the target lines, the held item and everything else on the HUD still follow every frame, and a direct `main._update_hud()` refreshes all of it.
+  While the local player is asleep the crosshair's target box and its right-click line are hidden, so they don't cover the sleeping text (the Stone Age playtest, 2026-12-24).
+  With the F3 overlay on, the tips box in the top right moves down below it (`HUD.perf_bottom`), so neither covers the other (the Stone Age playtest, 2026-12-24).
   F1 help is the `HELP` text split into pages at `## ` lines.
   Getting hurt (asked for by Kyle, 2026-12-20, first draft): `HurtEffects` (a full-screen `Control` over the HUD, under its panels, drawn by `hurt_effects.gdshader`) watches the local player's health each frame (`main._process`, not while paused) and never changes it, so co-op clients get it from the synced vitals.
   Health lost faster than `leak_per_s`, adding up to `min_drop`, is a hit: the rim flashes red (`flash_for`, fading over `fade_s`) and `hurt` makes `Player.flinch` jolt the camera (`kick_deg`, a pitch-down and random roll settling over `kick_s`) and play the synthesized `hurt` thud.

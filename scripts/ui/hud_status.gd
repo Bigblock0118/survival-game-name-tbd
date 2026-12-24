@@ -16,7 +16,9 @@ const WARM := Color(0.98, 0.62, 0.3)
 ## load_speed: carry speed factor (1 = unhindered); sprint_ok: load allows sprinting;
 ## worn: worn clothing stacks (Inventory.worn_stacks).
 ## smoky: standing in a closed room filled with smoke (Smokehouses.indoor_smoke).
-static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed := 1.0, sprint_ok := true, worn: Variant = null, smoky := false) -> Array:
+## cold: what is making the player cold (PlayerSurvival.cold_causes), for the Warm up advice.
+static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed := 1.0, sprint_ok := true, worn: Variant = null, smoky := false,
+		cold := PackedStringArray()) -> Array:
 	var out := []
 	if smoky:
 		out.append(["Smoky", BAD, "A fire is burning in this closed room with no chimney: the smoke slowly costs health. Get out, let the fire die or build a chimney block into the wall or roof."])
@@ -61,7 +63,7 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 	# Keep an actionable reminder after the stage-change toast disappears.
 	# The smoke and breath warnings already give more immediate instructions.
 	if not smoky and float(v.get("breath", 100.0)) > 30.0:
-		var next := PlayerSurvival.next_recovery(v)
+		var next := PlayerSurvival.next_recovery(v, cold)
 		if not next.is_empty():
 			out.append([next[0], BAD if next[2] else WARN, next[1]])
 	if v.get("asleep", false):
@@ -74,7 +76,7 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 static func of(a: GameAuthority, pid: int) -> Array:
 	var inv := a.inventory(pid)
 	return badges(a.vitals(pid), a.felt_c(pid), a.warmth_breakdown(pid), a.load_speed_factor(pid), a.can_sprint_load(pid),
-		Inventory.worn_stacks(inv), bool(a.players.get(pid, {}).get("smoky", false)))
+		Inventory.worn_stacks(inv), bool(a.players.get(pid, {}).get("smoky", false)), PlayerSurvival.cold_causes(a, pid))
 
 
 ## The badges spelled out, one per line, for the Tab panel: while playing
