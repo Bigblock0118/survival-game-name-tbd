@@ -45,6 +45,7 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
       Other rack food still dries.
       Which foods smoke, the hours and the qualities are first-draft choices, open to change.
       Green-grass smudge smoke stays with M4.1 (grass uses).
+    - **Fish frames and stockfish (Kyle, 2026-12-24):** pole frames for 20 to 60 fish, split fish and stockfish from cold drying; first draft on branch `claude/project-thread-cv5hkk`, planned in `docs/roadmap/ocean-and-coasts.md` (stage 4).
 - **Clay oven and sourdough bread (decided by Block, question 2213, 2026-12-22: the oven and bread first):** a domed clay oven heated by a fire inside, baking on its hot floor, and sourdough bread that keeps longer than flatbread.
   - **Built (first draft, PR 496, merged 2026-12-23):** `Oven` on a cold fire pit from 12 cob, dough that rises by warmth, loaves that keep 14 days (`docs/design/clay-oven-and-bread.md`).
   - **Decided by Block (2026-12-23):** the oven is cob daubed on a fire pit (question 2250); dough rises on its own with no starter (question 2251); every flour makes bread, acorn and cattail loaves denser and keeping less long (question 2252).

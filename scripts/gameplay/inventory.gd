@@ -298,6 +298,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # stews of different pots stay apart (Stews)
 	if Salting.is_salted(a) != Salting.is_salted(b):
 		return false   # salted meat, fish and hides stay apart from fresh (Salting)
+	if not FishFrames.same(a, b):
+		return false   # raw fish of different species, and split fish, stay apart (FishFrames)
 	if str(a.get("hammered", "")) != str(b.get("hammered", "")):
 		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	if absf(float(a.get("tin", -1.0)) - float(b.get("tin", -1.0))) > 0.000001:
@@ -631,7 +633,7 @@ static func label(st: Variant) -> String:
 			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st)
+	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):

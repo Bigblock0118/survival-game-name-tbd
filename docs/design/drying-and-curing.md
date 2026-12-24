@@ -11,5 +11,6 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Fibre rets in 24 hours only while lying on the ground; birch bark instead dries in 24 hours only hung on a drying rack (`DryingRacks`; an item's `cure_where` overrides its material's rule).
   The rack also dries raw fish, meat, cattail roots and nettle tops into dried food that keeps far longer (`dries_into`, `dry_h`; faster in sun and by a fire).
   Right beside a burning or glowing fire the rack smokes raw fish and meat instead (`smokes_into`, `smoke_h`, `Smoking`): quicker, keeps longer, and hardwood smoke beats resinous softwood.
+  Fish frames are racks for fish only, of one to three bars (20 to 60 fish), where split fish dry faster and cold drying makes stockfish (`FishFrames`, `docs/design/fish-frames-and-seines.md`).
   Green or fresh stock works at lower quality.
   Crafted items keep the quality they were made with.
