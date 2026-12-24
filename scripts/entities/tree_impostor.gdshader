@@ -121,6 +121,16 @@ void fragment() {
 	float depth = (na4.a * wa + nb4.a * wb) / wsum;
 	vec3 col = (ca.rgb * wa + cb.rgb * wb) / wsum;
 	float alpha = max(ca.a, cb.a);
+	// Read here, not inside the per-pixel choice below: a texture read in a
+	// branch that differs between neighbouring pixels has no defined mip
+	// level, and real graphics cards drew black specks along the edges of
+	// the leaf clumps (Kyle's card, 2026-12-24; lavapipe drew them right).
+	vec4 ba = vec4(0.0);
+	vec4 bb = vec4(0.0);
+	if (has_bare) {
+		ba = texture(bare_tex, ua);
+		bb = texture(bare_tex, ub);
+	}
 	if (deciduous) {
 		float leaf = season_green(col);
 		// Colour varies leaf cell by leaf cell; the leaves fall (and come
@@ -141,8 +151,6 @@ void fragment() {
 		// picture (limbs, shaded leaves) goes over at the end, so a bare
 		// tree is the bare picture alone.
 		if (has_bare && n < (leaf > 0.15 ? drop : smoothstep(0.7, 1.0, drop))) {
-			vec4 ba = texture(bare_tex, ua);
-			vec4 bb = texture(bare_tex, ub);
 			float bwa = ba.a * (1.0 - frame_t);
 			float bwb = bb.a * frame_t;
 			col = (ba.rgb * bwa + bb.rgb * bwb) / max(bwa + bwb, 0.0001);

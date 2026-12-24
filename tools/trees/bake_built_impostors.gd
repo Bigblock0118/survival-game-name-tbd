@@ -358,6 +358,7 @@ func _finish_bare() -> void:
 	RenderingServer.global_shader_parameter_set("season_look", Vector4(0, 0, 0, 0))
 	var tag := "%s_%d" % [String(_cur["sp"]), int(_cur["id"])]
 	var bare: Image = _cur["atlas"][0]
+	fill_clear(bare, int(_cur["fw"]), int(_cur["fh"]))
 	bare.save_png(OUT + tag + "_bare.png")
 	var look: Dictionary = (_cur["look"] as Dictionary).duplicate()
 	look["bare"] = "trees/impostors/built/%s_bare.png" % tag
@@ -399,3 +400,27 @@ func _write_far_art() -> void:
 	var w := FileAccess.open(FAR_ART, FileAccess.WRITE)
 	w.store_string(JSON.stringify(art, "\t") + "\n")
 	w.close()
+
+
+## Gives the clear pixels of a bare atlas the mean colour of the frame's wood
+## (alpha stays 0). Left black, the filter and every mipmap mix black into
+## the thin twigs' edges; the importer's alpha-border fix only reaches a few
+## pixels.
+static func fill_clear(img: Image, fw: int, fh: int) -> void:
+	for oy in range(0, img.get_height(), fh):
+		for ox in range(0, img.get_width(), fw):
+			var sum := Vector3.ZERO
+			var n := 0
+			for y in fh:
+				for x in fw:
+					var c := img.get_pixel(ox + x, oy + y)
+					if c.a > 0.5:
+						sum += Vector3(c.r, c.g, c.b)
+						n += 1
+			if n == 0:
+				continue
+			var mean := Color(sum.x / n, sum.y / n, sum.z / n, 0.0)
+			for y in fh:
+				for x in fw:
+					if img.get_pixel(ox + x, oy + y).a <= 0.0:
+						img.set_pixel(ox + x, oy + y, mean)
