@@ -2220,8 +2220,8 @@
 			"parts": [{"role": "binding", "weight": 1.0, "default": "grass", "default_condition": "retted"}],
 			"look": {"shape": "bundle", "color": [0.7, 0.66, 0.4]},
 			"tool": {"brush": {"speed": 1.0}}},
-		"fur_cloak": {"name": "Fur cloak", "category": "clothing", "stage": "basic", "weight": 2.0, "stack": 1, "wear": "jacket", "sting_guard": 0.15,
-			"clothing": {"comfort_c": 6.0, "wet_keep": 0.4, "mobility": 0.97}, "durability": 720,
+		"fur_cloak": {"name": "Fur cloak", "by_material": {"hare_hide": {"name": "Hare-skin cloak"}}, "category": "clothing", "stage": "basic", "weight": 2.0, "stack": 1, "wear": "jacket", "sting_guard": 0.15,
+			"clothing": {"comfort_c": 6.0, "wet_keep": 0.4, "mobility": 0.97, "by_material": {"hare_hide": {"comfort_mult": 0.75}}}, "durability": 720,
 			"parts": [
 				{"role": "fur", "label": "Fur", "weight": 0.85, "default": "wolf_hide", "default_condition": "tanned"},
 				{"role": "binding", "label": "Lacing", "weight": 0.15, "default": "rawhide", "default_condition": "retted"}],

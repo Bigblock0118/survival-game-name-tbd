@@ -356,9 +356,37 @@ static func pelt_hint(f: Dictionary, done: Dictionary) -> Array:
 	return []
 
 
+## Warm clothes (Block, question 4531): once a shelter is built, the first
+## time the air the player feels is colder than they need ("cold", the HUD's
+## Losing heat badge) while they wear nothing warmer than the clothes a game
+## starts in ("dressed" false), the tips box says hides make warm clothes. The
+## instance keeps it showing after they warm up (`reached` "cold") until warm
+## clothes are worn or H hides it.
+static func cold_hint(f: Dictionary, done: Dictionary) -> Array:
+	if not bool(done.get("shelter", false)) or bool(f.get("dressed", false)):
+		return []
+	if not bool(f.get("cold", false)) and not bool(done.get("cold", false)):
+		return []
+	return ["cold_clothes", "Starting clothes keep little warmth: scraped, brain-tanned and smoked hides make fur and leather clothes (field guide: Clothing)."]
+
+
+## True when a worn piece gives warmth and isn't one of the clothes a game
+## starts in (`starting` in its item data): fur, leather, cloth.
+static func dressed_warm(inv: Dictionary) -> bool:
+	for st in inv.get("worn", []):
+		if st == null:
+			continue
+		var d := GameData.item(str(st["item"]))
+		if not d.has("starting") and float(d.get("clothing", {}).get("comfort_c", 0.0)) > 0.0:
+			return true
+	return false
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
+## "cold" (the HUD's Losing heat badge) is added by main, which works it
+## out a few times a second with the meters rather than every frame.
 static func facts(authority: GameAuthority, pid: int, target: Dictionary, structure: Dictionary) -> Dictionary:
 	var inv := authority.inventory(pid)
 	var held = Inventory.held(inv)
@@ -371,7 +399,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	return {"have": carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
-		"sheltered": SHELTERED.has(str(structure.get("class", ""))),
+		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "dressed": dressed_warm(inv),
 		"hand_craft": HandAssembly.hint_text(authority, pid) if Inventory.get_slot(inv, Hands.OFFHAND) != null and held != null else ""}
 
 
@@ -393,6 +421,11 @@ func hint(f: Dictionary) -> Dictionary:
 	if not night.is_empty() and not dismissed.has(night[0]):
 		return {"id": night[0], "text": night[1]}
 	var step := next_step(done)
+	var cold := cold_hint(f, done)
+	if not cold.is_empty():
+		reached["cold"] = true
+		if not dismissed.has(cold[0]):
+			return {"id": cold[0], "text": cold[1]}
 	var pelt := pelt_hint(f, done)
 	if not pelt.is_empty() and not dismissed.has(pelt[0]) and not before_fire(step):
 		return {"id": pelt[0], "text": pelt[1]}
