@@ -11,13 +11,13 @@ extends RefCounted
 ## and `FootprintViews` draws them.
 ##
 ## One print a column, the newest: GameAuthority.trails "prints", Vector2i
-## column -> [walker (a species, "player" or the shoes worn), game hour, x, feet height, z, yaw, ground, snow depth
+## column -> [walker (a species, "player" or the shoes worn), effective game hour, x, feet height, z, yaw, ground, snow depth
 ## in cm]. It is a part of the trails state, set and dropped through
 ## `Trails.put` and `Trails.drop`, so co-op clients get it by place with the
 ## rest (question 2091, NetInterest). An entry is taken out and put in again
-## when trodden anew, so the oldest always come first and `fade` stops at the
-## first young one. Numbers in data/animals.json "footprints". Runs on the
-## host only (from `Trails.step`); a client reads the replicated entries.
+## when trodden anew; heavy rain can advance its hour, so `fade` checks every
+## print. Numbers in data/animals.json "footprints". Runs on the host only
+## (from `Trails.step`); a client reads the replicated entries.
 
 const WALKER := 0
 const HOUR := 1
@@ -130,8 +130,6 @@ static func _rain_wet(a: GameAuthority, pos: Vector3) -> float:
 ## the snow depth by height for a caller that asks for many at once.
 static func clearness(a: GameAuthority, p: Array, depths := {}) -> float:
 	var life := float(cfg()["life_h"][p[GROUND]])
-	if _heavy_rain_open(a, Vector3(p[X], p[Y], p[Z])):
-		life *= float(cfg().get("heavy_rain_mult", 0.5))
 	var left := 1.0 - age_h(a, p) / life
 	if left <= 0.0:
 		return 0.0
@@ -159,12 +157,20 @@ static func age_h(a: GameAuthority, p: Array) -> float:
 	return maxf(0.0, a.clock.hours - float(p[HOUR]))
 
 
-static func _heavy_rain_open(a: GameAuthority, pos: Vector3) -> bool:
-	if a.clock == null:
-		return false
-	var w := Weather.report(a.clock.hours, 0.0, Weather.place(a.world, pos))
+static func _heavy_rain_hours(a: GameAuthority, pos: Vector3, from_h: float, to_h: float) -> float:
+	if a.clock == null or to_h <= from_h or not Weather.exposed(a.world, pos):
+		return 0.0
+	var where := Weather.place(a.world, pos)
 	var heavy: float = float(Climate.cfg("weather").get("names", {}).get("heavy", 0.75))
-	return str(w.get("kind", "")) == "rain" and float(w["precip"]) >= heavy and Weather.exposed(a.world, pos)
+	var rain_h := 0.0
+	var h := from_h
+	while h < to_h:
+		var span := minf(0.25, to_h - h)
+		var w := Weather.report(h + span * 0.5, 0.0, where)
+		if str(w.get("kind", "")) == "rain" and float(w["precip"]) >= heavy:
+			rain_h += span
+		h += span
+	return rain_h
 
 
 ## What the crosshair says about block `b`'s top: "" with no print on it.
@@ -192,18 +198,26 @@ static func heading(yaw: float) -> String:
 	return COMPASS[posmod(roundi(yaw / (PI / 4.0)), 8)]
 
 
-## Forget the prints that have outlived the longest-lasting ground (from
-## `Trails.fade`, once a game hour). The oldest come first, so it stops at the
-## first young one; what goes sooner reads as gone until then (`clearness`).
-static func fade(a: GameAuthority) -> int:
+## Charge heavy rain from the previous trails fade pass, then forget prints
+## that have outlived the longest-lasting ground.
+static func fade(a:GameAuthority, from_h: float) -> int:
 	var longest := 0.0
 	for g in cfg()["life_h"]:
 		longest = maxf(longest, float(cfg()["life_h"][g]))
+	var rain_rate := float(cfg()["heavy_rain_age_h_per_h"])
 	var gone: Array[Vector2i] = []
 	for k in all(a):
-		if age_h(a, all(a)[k]) < longest:
-			break
-		gone.append(k)
+		var p: Array = all(a)[k]
+		if age_h(a, p) >= longest:
+			gone.append(k)
+			continue
+		var start_h := float(p[HOUR]) if from_h < 0.0 else maxf(float(p[HOUR]), from_h)
+		var rain_h := _heavy_rain_hours(a, Vector3(p[X], p[Y], p[Z]), start_h, a.clock.hours)
+		if rain_h > 0.0 and rain_rate > 0.0:
+			p[HOUR] = float(p[HOUR]) - rain_h * rain_rate
+			Trails.put(a, "prints", k, p)
+		if age_h(a, p) >= longest:
+			gone.append(k)
 	for k in gone:
 		Trails.drop(a, "prints", k)
 	return gone.size()
@@ -236,8 +250,8 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 	for n in ["max", "mud_water_m", "mud_wet", "bury_cm", "view_m"]:
 		if float(c.get(n, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: %s must be above 0" % n)
-	if float(c.get("heavy_rain_mult", 0.0)) <= 0.0 or float(c.get("heavy_rain_mult", 2.0)) >= 1.0:
-		errors.append("animals.json footprints: heavy_rain_mult must be above 0 and below 1")
+	if float(c.get("heavy_rain_age_h_per_h", 0.0)) <= 0.0:
+		errors.append("animals.json footprints: heavy_rain_age_h_per_h must be above 0")
 	for g in ["snow", "mud", "sand"]:
 		if float((c.get("life_h", {}) as Dictionary).get(g, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: life_h needs %s above 0" % g)

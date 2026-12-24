@@ -47,7 +47,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
-(none open)
+- 2026-12-24 · review PR 767 (rain-aged footprint lifetime) · PR 767 · Owner: Block · open
 
 ## Done
 

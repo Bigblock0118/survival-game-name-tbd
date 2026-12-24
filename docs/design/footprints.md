@@ -11,7 +11,7 @@ Kyle picked it to build on 2026-12-23.
 - Mud is bare soil (`mud_on`) within `mud_water_m` of water, or wet from rain in the open (`Weather.ground_wet` at least `mud_wet`).
 - Aiming at the ground under a print reads it: "Red deer tracks in the snow, a few hours old, heading north".
 - Prints fade over game hours (`life_h` by ground).
-  Heavy rain in the open halves the print's remaining lifetime (`heavy_rain_mult` in `data/animals.json`); roofs, caves and other covered ground keep the normal lifetime.
+  Each hour of heavy rain adds `heavy_rain_age_h_per_h` game hours to a print's age in the open (`data/animals.json`); the hourly trails-ageing pass charges each interval once, and the extra fading stays after the rain stops. `Weather.exposed` keeps covered prints out of the rain.
   In snow they also go when it thaws, and pale as new snow falls on them (`bury_cm`).
 - A print goes when its ground is dug away or built on.
 - A player in shoes leaves the outline of the shoe instead of a bare foot (asked for by Kyle, 2026-12-23): moccasins, fur foot wraps and rough fibre foot wraps each have their own, and the crosshair names them ("Moccasin footprints in the snow, fresh, heading east").
@@ -22,7 +22,7 @@ Kyle picked it to build on 2026-12-23.
 - `Footprints.lay` is called from `Trails.step`, on the host.
 - One print a column, the newest: `trails["prints"]`, column -> [walker, game hour, x, height, z, yaw, ground, snow depth].
   A retrodden column is taken out and put in again, so the oldest always come first: `Footprints.fade` (once a game hour, from `Trails.fade`) stops at the first young one, and past `max` the oldest is dropped.
-- `Footprints.clearness` works out how clear a print is when it is read or drawn; nothing ticks.
+- `Footprints.clearness` works out how clear a print is when it is read or drawn. The hourly ageing pass advances its stored hour for heavy rain in the open; it uses the previous `trails["fade_h"]` so rain isn't charged twice.
 - Rain's wetness is worked out once per 64 m square and quarter hour, since a herd asks at every step.
 - Saved with the trails state; a save from before loads with no prints, so the save version stays.
 - Co-op: a part of the trails state like "wear" (`Trails.put` and `drop`, `NetInterest.TRAIL_PARTS`), so clients get prints near them, up to 4 s after the step.

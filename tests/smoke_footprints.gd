@@ -61,9 +61,42 @@ static func _sand(t, a: GameAuthority, w: VoxelWorld, b: Vector3i) -> void:
 	t.check(absf(Footprints.clearness(a, p) - 0.5) < 0.01, "and are half faded on sand")
 	var was_fixed := Climate.is_fixed()
 	Climate.set_fixed(false)
+	var rain_start := a.clock.hours
+	var covered_b := Vector3i(b.x + 3, b.y, b.z + 1)
+	var covered_pos := Vector3(covered_b.x + 0.5, covered_b.y + 1.0, covered_b.z + 0.5)
+	w.set_block(covered_b.x, covered_b.y + 3, covered_b.z, VoxelDefs.GRANITE)
+	t.check(not Weather.exposed(w, covered_pos), "a roof covers a print from the rain")
+	var covered_k := _step(a, "hare", covered_b)
+	var covered_p: Array = Footprints.all(a)[covered_k]
+	var covered_hour := float(covered_p[Footprints.HOUR])
 	Climate.set_weather_override("heavy_rain")
-	t.check(Footprints.clearness(a, p) == 0.0, "heavy rain in the open fades the five-hour-old sand print sooner")
+	a.clock.hours = rain_start + 2.0
+	a.trails["fade_h"] = rain_start
+	Trails.fade(a, 0)
+	p = Footprints.all(a)[k]
+	covered_p = Footprints.all(a)[covered_k]
+	var rain_rate := float(Footprints.cfg()["heavy_rain_age_h_per_h"])
+	var expected_age := 7.0 + 2.0 * rain_rate
+	var rained_clearness := Footprints.clearness(a, p)
+	t.check(absf(Footprints.age_h(a, p) - expected_age) < 0.01
+		and absf(rained_clearness - (1.0 - expected_age / float(Footprints.cfg()["life_h"]["sand"]))) < 0.01,
+		"two heavy-rain hours in the open cut the print's time left by the data rate")
+	t.check(float(covered_p[Footprints.HOUR]) == covered_hour and absf(Footprints.age_h(a, covered_p) - 2.0) < 0.01,
+		"a print under a roof keeps its normal age")
 	Climate.set_weather_override("")
+	t.check(absf(Footprints.clearness(a, p) - rained_clearness) < 0.001,
+		"a print stays faded when the rain stops")
+	var charged_hour := float(p[Footprints.HOUR])
+	a.clock.hours += 1.0
+	Trails.fade(a, 0)
+	p = Footprints.all(a)[k]
+	t.check(float(p[Footprints.HOUR]) == charged_hour and absf(Footprints.age_h(a, p) - expected_age - 1.0) < 0.01,
+		"a later dry ageing pass does not charge the same rain twice")
+	var saved_prints: Dictionary = Trails.from_save(Trails.to_save(a.trails))["prints"]
+	t.check(float((saved_prints[k] as Array)[Footprints.HOUR]) == float(p[Footprints.HOUR]),
+		"a rain-aged print keeps its shorter life in a save")
+	Trails.drop(a, "prints", covered_k)
+	w.set_block(covered_b.x, covered_b.y + 3, covered_b.z, VoxelDefs.AIR)
 	Climate.set_fixed(was_fixed)
 	var bear := _step(a, "bear", b, 1)
 	t.check(Footprints.all(a)[bear][Footprints.WALKER] == "bear", "a bear, which wears no trail, leaves tracks too")

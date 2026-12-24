@@ -460,7 +460,7 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 	if last >= 0.0 and a.clock.hours - last < 1.0:
 		return 0
 	a.trails["fade_h"] = a.clock.hours
-	Footprints.fade(a)
+	Footprints.fade(a, last)
 	var w := a.world
 	var pk := packed()
 	var tg := trodden()

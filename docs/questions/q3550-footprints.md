@@ -12,7 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Animals only live near players, so tracks start where one appeared, not where it would have come from.
       Options: (a) **lay some hours-old tracks leading to where an animal appears, in snow, mud and sand** (recommended: following old tracks to a living animal is the point of tracking); (b) keep only the tracks really walked.
 3552. **Should rain wash prints out of sand and mud?**
-      Built: they fade with time and heavy rain halves the remaining lifetime in the open; new snow buries prints in snow and a thaw melts them.
+      Heavy rain adds `heavy_rain_age_h_per_h` game hours to the stored age for every hour in the open; the fading stays after the rain stops, and a roof keeps it off. New snow buries prints in snow and a thaw melts them.
       Options: (a) **heavy rain cuts the time left of prints in the open** (recommended); (b) time only.
 3553. **Should everyone read tracks equally well?**
       Built: the crosshair names the animal, the age and the heading for every player.
@@ -20,7 +20,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 **Answered by Block (2026-12-24, on a card): (c), the hunter class reads tracks more than others.** Not built yet.
 
-**Answered by Block (2026-12-24, on a card): (a), heavy rain cuts the time left of prints in the open.** First draft on branch `copilot/t-0062-rain-footprints` (draft pull request 767).
+**Answered by Block (2026-12-24, on a card): (a), heavy rain cuts the time left of prints in the open.** First draft on branch `copilot/t-0062-rain-footprints` (draft pull request 767); the rework keeps rain's lost time after the storm passes.
 
 **Answered by Block (2026-12-24, on a card): (b), keep only the tracks an animal really walked.** As built.
 
