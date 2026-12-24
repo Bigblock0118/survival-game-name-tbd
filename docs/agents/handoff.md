@@ -39,6 +39,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-24 · check partial leather pickup and elapsed time across steeping (review in PR) · PR 672 · Owner: Block · open
 - 2026-12-24 · review the marker pickup fix and conservation checks · PR 749 · Owner: Block · open
 - 2026-12-24 · review the combined placed liquid pass against the five scans · PR 748 · Owner: Block · open
 - 2026-12-24 · review the copper progression hints · PR 746 · Owner: Block · open
@@ -47,6 +48,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 - 2026-12-24 · check both rack refusals for known poisonous mushrooms and correct premature status claims (review in PR) · PR 674 · Owner: Block · open
 
 ## Done
+
+- 2026-12-24 · Codex posted the remaining requested reviews, with follow-ups above · PRs 672 and 674 · Owner: Block · done (reviews only)
 
 - 2026-12-24 · Codex reviewed predator stock, socketed axe and canoe disconnect after merge · PRs 667, 677 and 681 · Owner: Block · done (PRs 667, 677 and 681)
 
