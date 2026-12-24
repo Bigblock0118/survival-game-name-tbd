@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 
 ## Status
 
-- First draft on branch `claude/playtest-log` (see its pull request); what it logs waits on Block's answer to the card in its thread.
+- First draft on main (pull request 837); Block chose all five events (deaths, first held items, hints and tips, stuck points, frame spikes) on a card, 2026-12-24, so nothing is waiting on an answer.
 
 ## Plan
 
