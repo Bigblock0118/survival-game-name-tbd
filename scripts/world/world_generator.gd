@@ -70,6 +70,15 @@ const SPAN_REGIONS := 16
 ## Latitude (Block, questions 160 and 164): degrees north of the start band,
 ## changing LAT_DEG_PER_KM per km north (-z), held beyond LATITUDE_M.
 const LATITUDE_M := 5000.0
+# The southern wildwood of beech and linden (Block's biome list, number 5;
+# first draft): it begins WILDWOOD_FROM_DEG degrees south of the start, its
+# edge wandering WILDWOOD_WANDER_M either way with the forest noise and
+# blending over WILDWOOD_EDGE_M (edges blend over tens of metres: Block,
+# question 2508). All of it lies south of the first map (question 2502).
+const WILDWOOD_FROM_DEG := 4.0
+const WILDWOOD_WANDER_M := 90.0
+const WILDWOOD_EDGE_M := 60.0
+const WILDWOOD_CANOPY := 0.78   # the wildwood is a closed wood: its canopy is at least this, off the plains
 const LAT_DEG_PER_KM := 5.0
 # Floodplains along the big rivers (Block's biome list, number 6; first
 # draft). Beside a basin river, where the land round it lies low, the valley
@@ -173,6 +182,7 @@ const TREE_CELL := 8.0
 var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
 var _geo_main: Array[FastNoiseLite] = []   # gen_block's Geology.noises (main thread only)
+var _forest_floor: int = BlockRegistry.id("forest_floor")   # leaf litter under the wildwood's closed canopy
 var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a salt spring (SaltSprings)
 var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
 var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
@@ -270,6 +280,30 @@ static func river_level(z: int) -> int:
 	if z < TILT_SOUTH:
 		return RIVER_TOP - REGION / RIVER_STEP - (z - REGION) / RIVER_STEP_FAR
 	return RIVER_TOP - REGION / RIVER_STEP - (TILT_SOUTH - REGION) / RIVER_STEP_FAR - (z - TILT_SOUTH) / RIVER_STEP_OUT
+
+
+## How much of the wildwood a column is, 0 (none: everywhere in and north of
+## the first map) to 1 (wholly), from the latitude and `forest` (the forest
+## noise, which bends the edge). Static, so workers can call it.
+static func wildwood(x: float, z: float, forest: FastNoiseLite) -> float:
+	var south_m := z - TILT_SOUTH * 0.5 - WILDWOOD_FROM_DEG / LAT_DEG_PER_KM * 1000.0
+	if south_m < -WILDWOOD_WANDER_M - WILDWOOD_EDGE_M:
+		return 0.0
+	return smoothstep(-0.5, 0.5, (south_m + forest.get_noise_2d(x * 0.6 + 3100.0, z * 0.6 - 1700.0) * WILDWOOD_WANDER_M) / WILDWOOD_EDGE_M)
+
+
+## How closed the canopy is at a column, 0 to 0.85: the chance tree placement
+## gives each 5 m cell (open plains keep only a few lone trees).
+static func canopy(x: float, z: float, forest: FastNoiseLite, plains: FastNoiseLite) -> float:
+	return clampf(0.35 + forest.get_noise_2d(x, z) * 0.6, 0.0, 0.85) * (1.0 - 0.92 * plains_mask(x, z, plains))
+
+
+## The canopy with the wildwood's share `ww` (`wildwood`) closing it.
+static func wild_canopy(x: float, z: float, forest: FastNoiseLite, plains: FastNoiseLite, ww: float) -> float:
+	var c := canopy(x, z, forest, plains)
+	if ww <= 0.0:
+		return c
+	return lerpf(c, maxf(c, WILDWOOD_CANOPY * (1.0 - 0.92 * plains_mask(x, z, plains))), ww)
 
 
 ## Degrees north of the start band at z (north is -z), 0 in the middle of the
@@ -385,7 +419,7 @@ static func on_moor(d: PackedFloat32Array, x: float, z: float, strata: FastNoise
 
 ## The biome layer at a column, for the player's Surroundings panel:
 ## "moor" on a granite dome's heath (Kyle, question 3333), else
-## "conifer_hills", "open_plains" or "lowland_forest" (the same masks the
+## "conifer_hills", "open_plains", "wildwood" or "lowland_forest" (the same masks the
 ## terrain and tree placement use).
 func biome_at(x: float, z: float) -> String:
 	var n := _noises()
@@ -396,6 +430,8 @@ func biome_at(x: float, z: float) -> String:
 		return "conifer_hills"
 	if plains_mask(x, z, n["plains"]) > 0.5:
 		return "open_plains"
+	if wildwood(x, z, n["forest"]) > 0.5:
+		return "wildwood"
 	return "lowland_forest"
 
 
@@ -1289,6 +1325,9 @@ func _column_data(i: int) -> void:
 	var hillsn: FastNoiseLite = n["hills"]
 	var ridgen: FastNoiseLite = n["ridge"]
 	var rivern: FastNoiseLite = n["river"]
+	var forestn: FastNoiseLite = n["forest"]
+	var plainsn: FastNoiseLite = n["plains"]
+	var forest_floor := _forest_floor
 	var mountn: FastNoiseLite = n["mount"]
 	var floodn: FastNoiseLite = n["flood"]
 	var oxn: FastNoiseLite = n["oxbow"]
@@ -1829,6 +1868,13 @@ func _column_data(i: int) -> void:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3
+			# The wildwood's floor: leaf litter where the canopy is closed, in
+			# ragged patches toward a clearing and toward the wildwood's edge.
+			if surface == VoxelDefs.GRASS and soil > 0 and ch_kind == 0 and not bar and hm <= 0.5 and wd > 5.0 \
+					and z >= TILT_SOUTH and flood <= 0.6:
+				var ww := wildwood(x, z, forestn)
+				if ww > 0.0 and ww * smoothstep(0.3, 0.55, wild_canopy(x, z, forestn, plainsn, ww)) > 0.08 + 0.84 * hash3(x, 91, z, sd):
+					surface = forest_floor
 			# The floodplain's deep alluvial silt (clay banks by its waters).
 			if flood > 0.6 and ch_kind == 0 and not bar and soil > 0:
 				soil = FLOOD_SOIL
@@ -1914,8 +1960,8 @@ func fill_column(cc: Vector2i) -> void:
 					cave = cs
 			var soil := int(grounds[ci * 3 + 1])
 			var surface := int(grounds[ci * 3])
-			# Turf (grass, the moor's heath) is one block deep, on dirt.
-			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath else surface
+			# Turf (grass, the moor's heath, the wildwood's leaf litter) is one block deep, on dirt.
+			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else surface
 			var water_top := tops[ci]
 			var half := int(halves[ci])
 			var beds := Geology.column(x, z, sd, strata, fold)
@@ -2079,7 +2125,7 @@ func gen_block(x: int, y: int, z: int) -> int:
 		if y == h:
 			var hv := int((col[5] as PackedByteArray)[ci])
 			return hv if hv != 0 else surface
-		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath else surface
+		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else surface
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
 	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids, h)
