@@ -75,10 +75,41 @@ static func _ladder(t) -> void:
 	t.check(_next(_f({"charcoal": 6})) == "crucible" and ProgressHints.text_for("crucible", _f({})).contains("sherds")
 		and ProgressHints.text_for("crucible", _f({"grog": 1})).contains("coiled"), "charcoal: a crucible next, from grog if there is none yet")
 	t.check(_next(_f({"crucible": 1})) == "mould" and _next(_f({"axe_mould": 1})) == "casting", "a crucible: a mould next; a mould: casting next")
-	t.check(_next(_f({"cast_axe_head": 1})) == "" and _next(_f({"copper_axe": 1})) == "", "a casting or a copper tool: the road is walked, no hint")
+	t.check(_next(_f({"cast_axe_head": 1})) == "tin" and _next(_f({"copper_axe": 1})) == "tin", "a casting or a copper tool: tin is next, the way to bronze")
+	_bronze(t)
 	for s in ProgressHints.STEPS:
 		var tx := ProgressHints.text_for(s, _f({}))
 		t.check(tx != "" and tx.length() <= 110 and not tx.contains("\n"), "the %s hint is one short line" % s)
+
+
+## The bronze steps after the first copper casting (the spawn-to-bronze path
+## page, 2026-12-24): tin, the shaft furnace, bronze, the smith's tools.
+static func _bronze(t) -> void:
+	var cu := {"copper_axe": 1}
+	t.check(ProgressHints.text_for("tin", _f(cu)).contains("granite moor") and not ProgressHints.text_for("tin", _f(cu)).contains("swirl"),
+		"after copper the hint sends the player to a granite moor for tin")
+	t.check(_next(_f({"copper_axe": 1, "tin_sand": 2})) == "furnace" and ProgressHints.text_for("tin", _f({"tin_sand": 2})).contains("swirl"),
+		"tin sand in the pack: the dish washes it down, and the furnace is next")
+	t.check(_next(_f({"copper_axe": 1, "tin_stone": 1})) == "furnace", "washed tin stone: the shaft furnace next")
+	var parts := {"furnace_lining": 1, "tuyere": 1, "furnace_shaft": 1, "tin_stone": 5}
+	t.check(ProgressHints.text_for("furnace", _f({"tin_stone": 1})).contains("shaft furnace") and ProgressHints.text_for("furnace", _f(parts)).contains("bellows")
+		and ProgressHints.text_for("furnace", _f(parts)) != ProgressHints.text_for("furnace", _f({"tin_stone": 1})), "the furnace hint says what to fire, then how to smelt")
+	t.check(_next(_f({"copper_axe": 1, "tin_cake": 1})) == "bronze" and _next(_f({"copper_axe": 1, "tin_piece": 2})) == "bronze", "a tin ingot or a piece of one: bronze next")
+	t.check(ProgressHints.text_for("bronze", _f({})).contains("9"), "the bronze hint gives the mix, one part tin to nine of copper")
+	t.check(_next(_f({"copper_axe": 1, "tin_cake": 1}, {"bronze": true})) == "bronze_tools", "a bronze casting done: the smith's tools next")
+	t.check(_next(_f({"bronze_sickle": 1})) == "" and _next(_f({"socketed_axe": 1})) == "" and _next(_f({"smith_tongs": 1})) == "",
+		"a bronze sickle, saw, socketed axe or smith's tongs: the road is walked")
+	var inv := Inventory.create()
+	t.check(not ProgressHints.bronze_carried(inv), "nothing carried is no bronze")
+	Inventory.add(inv, Quality.make_stack("copper_axe", 1, [{"material": "copper", "condition": "work_hardened", "q": 60.0}]))
+	t.check(not ProgressHints.bronze_carried(inv), "a copper axe is not bronze")
+	Inventory.add(inv, Quality.make_stack("copper_axe", 1, [{"material": "bronze", "condition": "work_hardened", "q": 60.0}]))
+	t.check(ProgressHints.bronze_carried(inv), "a bronze axe in the pack is bronze")
+	var h := ProgressHints.new(false)
+	var d := h.hint(_f({"copper_axe": 1, "tin_stone": 1}))
+	t.check(str(d.get("id", "")) == "furnace" and str(d.get("text", "")).contains("shaft furnace"), "the tips box shows the furnace hint (%s)" % str(d))
+	h.dismiss("furnace")
+	t.check(h.hint(_f({"copper_axe": 1, "tin_stone": 1})).is_empty(), "H hides the furnace hint")
 
 
 ## The hafted tool step in parts (the night-3 path review, 2026-12-24).
@@ -326,11 +357,17 @@ static func _goals(t) -> void:
 	t.check(str(g.current()[0][0]) == "Build an enclosed shelter",
 		"the same fire burning at night and in the morning: kept through the night")
 	g.observe(_f({}, {"sheltered": true}))
-	t.check(str(g.current()[0][0]) == "Fire a clay pot", "after a shelter the goals go on toward copper")
+	t.check(str(g.current()[0][0]) == "Make a water container" and str(g.current()[2][0]) == "Wear warm clothes",
+		"after a shelter the goals ask for water, food and warm clothes (the spawn-to-bronze path page)")
+	g.observe(_f({"bark_container": 1, "snare": 1}, {"dressed": true}))
+	t.check(str(g.current()[0][0]) == "Fire a clay pot", "a water vessel, a snare and warm clothes tick off three goals, and the goals go on toward copper")
 	g.observe(_f({"clay_pot": 1, "native_copper": 1, "charcoal": 6}))
-	t.check(g.current().size() == 1 and str(g.current()[0][0]) == "Cast a copper tool", "a pot, copper and charcoal tick off three copper goals")
+	t.check(g.current().size() == 3 and str(g.current()[0][0]) == "Cast a copper tool" and str(g.current()[1][0]) == "Find tin on a granite moor",
+		"a pot, copper and charcoal tick off three copper goals, and the tin goals follow")
 	g.observe(_f({"cast_axe_head": 1}))
-	t.check(g.current().is_empty() and g.text().contains("Every early goal"), "a first casting finishes the goals")
+	t.check(str(g.current()[0][0]) == "Find tin on a granite moor" and str(g.current()[2][0]) == "Cast a bronze tool", "a first casting leaves the bronze goals")
+	g.observe(_f({"tin_cake": 1}, {"bronze": true}))
+	t.check(g.current().is_empty() and g.text().contains("Every early goal"), "tin, a furnace smelt and a bronze casting finish the goals")
 	var a: GameAuthority = t.authority
 	var f := ProgressHints.facts(a, 1, {}, {})
 	t.check(f.has("hour") and f.has("fire_ids"), "hint facts carry the hour and the fires nearby for the goals")

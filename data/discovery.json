@@ -142,6 +142,9 @@
       "charcoal": "Lit a charcoal mound",
       "clay_oven": "Built a clay oven",
       "kiln": "Built an updraft kiln",
+      "casting": "Poured a first casting",
+      "tin_smelted": "Smelted tin in a shaft furnace",
+      "bronze": "Poured the first bronze",
       "shelter": "First time in a real shelter",
       "camp": "Came upon an old camp",
       "cave_camp": "Came upon an old camp in a cave",
@@ -392,6 +395,12 @@
     {"id": "charcoal", "on": ["item:charcoal"], "with": [], "text": "Light, black and clean. It burns hotter than any wood: hot enough, perhaps, to melt that green stone."},
     {"id": "crucible", "on": ["item:crucible"], "with": [], "text": "Thick-walled and small. Bedded deep in glowing charcoal, it could hold whatever melts."},
     {"id": "cast_head", "on": ["item:cast_axe_head", "item:cast_knife_blade", "item:cast_chisel", "item:cast_hoe_blade"], "with": [], "text": "Soft from the mould. Hammered hard at the edge and hafted, it would outlast any stone."},
+    {"id": "heather", "on": ["item:heather"], "with": [], "text": "Heather grows where granite shows through the soil. Heavy black grains may wash down the streams of such country."},
+    {"id": "tin_sand", "on": ["item:tin_sand"], "with": [], "text": "Heavy black grains from the granite streams. Two handfuls swirled in a dish of water might wash down to the heavy stone itself."},
+    {"id": "tin_stone", "on": ["item:tin_stone"], "with": [], "text": "Dark and dense. A crucible never gets it hot enough: it would want a shaft furnace and a hard blast of bellows."},
+    {"id": "furnace_parts", "on": ["item:furnace_lining", "item:tuyere", "item:furnace_shaft"], "with": [], "text": "Fired clay that takes a fierce fire. A lined pit, a tuyere for the blast and a shaft on top would make a furnace that holds its heat."},
+    {"id": "tin_ingot", "on": ["item:tin_cake", "item:tin_piece"], "with": [], "text": "Soft and dull, no good for a tool on its own. Melted into copper, about one part in nine, it would harden the metal."},
+    {"id": "large_crucible", "on": ["item:large_crucible"], "with": [], "text": "Room for a whole charge. Nine parts copper to one of tin, melted together in it, would pour as bronze."},
     {"id": "water", "on": ["water"], "with": [["bark_container", "bark_tub", "bladder_flask"]], "text": "Pond water is safer boiled. Running water is cleaner."}
   ]
 }
