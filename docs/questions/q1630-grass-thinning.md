@@ -27,6 +27,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       The F10 settings sweep can't answer it: it only pulls the grass in (70, 46, 24 m), and its 3 second settle is too short for far grass to be found.
       Open.
 
+**Answered by Block (2026-12-24, on a card): (a), wait for the fast-card run before judging 256 m.** Not built; the owed run stays recorded here.
+
 **Answered by Block (2026-12-24, on a card): (a), keep a quarter all the way out.** As built; the far meadow keeps its look. Not built as a change.
 
 
