@@ -14,7 +14,7 @@ Built from public knowledge of early kilns and lime burning only.
   A kiln fire burns 1.25 times faster (`burn_mult`).
 - Lighting it: right-click a tinder bundle onto the kiln (it goes into the firebox), then sticks and wood, then hold left mouse with a fire drill, bow drill or pyrite, as at any fire pit.
   Holding a fire starter at a cold kiln with nothing laid, the target box says so ("lay tinder in the firebox first").
-- Once sealed, its dome keeps rain off the fire in its firebox, as a complete clay oven's does (`Weather.covers_fire`; question 4310, first draft on branch `claude/project-thread-inasru`).
+- Once sealed, its dome keeps rain off the fire in its firebox, as a complete clay oven's does (`Weather.covers_fire`; decided by Block, question 4310).
   Before that, rain put a kiln fire out after about 12 game minutes on tinder and kindling, before its wood caught, so a kiln couldn't be lit in the rain.
 - Its walls are solid (`EntityManager.colliders_near`) and its box rises with the stage (`Kiln.aabb`, up to 1.5 m).
 - The chamber holds 10 pieces (`chamber_max`): dry greenware, or limestone rubble.

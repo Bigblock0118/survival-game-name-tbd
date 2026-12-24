@@ -208,7 +208,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Limewash is also to go onto clay-packed dry stone and cob cells (decided by Block, 2026-12-22, question 2036; first draft on main (pull request 606)).
     Block OK'd the art previews (2026-12-22).
     Block couldn't light one (2026-12-24): rain put the firebox's fire out before its wood caught, though the dome covers it.
-    A sealed kiln now keeps the rain off its fire like the clay oven, and the target box says to lay tinder first and warns when rain falls on an open fire (first draft on branch `claude/project-thread-inasru`, question 4310, `docs/questions/q4310-kiln-lighting.md`); next step: Block's review and his answer to questions 4310 and 4311.
+    A sealed kiln keeps the rain off its fire like the clay oven (decided by Block, 2026-12-24, question 4310), and the target box says to lay tinder first and warns when rain falls on an open fire (first draft on branch `claude/project-thread-inasru`, pull request 750, `docs/questions/q4310-kiln-lighting.md`); next step: Block's review and his answer to question 4311.
 - **Lime:** limestone burned in the kiln into quicklime, for lime plaster, limewash and dehairing hides (TerraFirmaCraft's limewater).
   - **First draft on main (pull request 454):** quicklime slakes in water into lime putty, which makes lime mortar, lime plaster and limewash.
     Plaster seals daubed wattle and packed log walls, and a closed room walled mostly in limewash keeps food a little longer and draws fewer raiders (decided by Block, question 2032).

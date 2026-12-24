@@ -10,6 +10,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built on branch `claude/project-thread-inasru` as the recommended answer: (a) a sealed kiln keeps the rain off its fire, as the oven does.
       Options: (a) a sealed kiln, as built; (b) also an unsealed kiln once its dome is up (all 12 bricks laid); (c) no: rain puts out a kiln fire, as before, and the target box only warns.
       Recommended: (a), since the dome and the bricks round the firebox cover it as well as an oven's dome covers its fire, and the sealing step is what makes the kiln ready to fire.
+      **Answered by Block (2026-12-24, on a card): (a), a sealed kiln keeps the rain off its fire, as built.**
 4311. **Should the target box warn before you light an open fire in the rain?**
       Built on the same branch as a first draft: holding a fire starter at a laid fire in the open while rain or snow falls on it, the box adds "Rain is falling on it: lit here, it goes out before the wood catches (light it under a roof, or in a sealed kiln)".
       Options: (a) keep the warning, as built; (b) also refuse to drill while it rains on the pit; (c) no warning.
