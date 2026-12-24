@@ -47,7 +47,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built, and Kyle OK'd them ("that is way better for the crabs").
    Kyle tried it in the game on his graphics card (2026-12-23) and the low-tide fixes followed; next: questions 3040 to 3043.
    Starfish, cockles, razor clams and shells on the beach (asked for by Kyle, 2026-12-24: "we need to add star fish ad clams", "also shells around maybe one can be made into a knife for carving"): Kyle chose starfish, cockles and razor clams on a card, and that a razor shell is a small carving knife; first draft on main (pull request 682); Kyle tried it in the game ("looks good", 2026-12-24).
-   This adds cockles to every coast now, where Block's shore biomes plan (`docs/roadmap/biomes.md`) put them in the salt marsh; oysters, limpets, sea mussels and seals still wait for those biomes (questions 3043 and 3840).
+   This adds cockles to every coast now, where Block's shore biomes plan (`docs/roadmap/biomes.md`) put them in the salt marsh; oysters, limpets, sea mussels and seals still wait for those biomes (questions 3043 and 4110).
 5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs

@@ -73,7 +73,7 @@ Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out th
 ## Not built
 
 - Mackerel; a crab creel of its own (the basket fish trap does the job); seals, sea mussels, oysters and limpets, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
-- Cockle and razor shells as pottery filler, like a mussel shell (question 3841).
-- Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 3840 to 3842 in `docs/questions/q3840-shellfish.md`.
+- Cockle and razor shells as pottery filler, like a mussel shell (question 4111).
+- Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 4110 to 4112 in `docs/questions/q4110-shellfish.md`.
 
 Field guide entry "Sea life"; tests in `tests/smoke_sea_life.gd`; save version 59 (starfish, clams and shells: 75).

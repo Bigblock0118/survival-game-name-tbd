@@ -18,4 +18,4 @@ Kyle chose starfish, cockles and razor clams, and OK'd the model pictures before
 
 ## Open
 
-- Questions 3840 to 3842 (`docs/questions/q3840-shellfish.md`) and 3043.
+- Questions 4110 to 4112 (`docs/questions/q4110-shellfish.md`) and 3043.
