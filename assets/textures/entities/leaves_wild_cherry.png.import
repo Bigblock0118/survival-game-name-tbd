@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cnfw88s7754k8"
+path="res://.godot/imported/leaves_wild_cherry.png-8eefe5bb1161d6450563b7353cc8d46f.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/leaves_wild_cherry.png"
+dest_files=["res://.godot/imported/leaves_wild_cherry.png-8eefe5bb1161d6450563b7353cc8d46f.image"]
+
+[params]
+

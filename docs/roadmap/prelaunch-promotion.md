@@ -8,7 +8,12 @@ Part of the plan in [ROADMAP.md](../../ROADMAP.md).
 The Steam release date and any future launch stream date remain undetermined.
 This is a side workstream, not a replacement for the [M6 stabilization and playtest](m6-stone-age-playtest.md) priorities or a decision to release in Early Access.
 Owner: Block; Codex and Claude Code have coordinated their research proposals through PR 607.
-Status: comparison and three narrator-ready development-preview edits prepared for review; no publication, advertising spend, account setup or release authorized.
+Status: comparison and eleven narrator-ready development-preview edits prepared for review; no social publication, advertising spend, account setup or release authorized.
+Block asked for the actual draft files and scripts on Git for Claude Code to review and for idea-direction briefs and rough videos covering lightning and wildfire, first-night shelter, foraging and cooking, a developer introduction, and a longer cinematic teaser (2026-12-23).
+The review-only media, narration notes and five additional direction briefs are indexed in [the promotion draft review](../promotion/README.md).
+The five added rough cuts are development-preview drafts built from stills, not gameplay; the review (pull request 616) found the mechanics in their scripts match main.
+The videos are kept in git by Block's choice (2026-12-24, after the review noted they add about 18 MB to every clone for good).
+Next: replace the stills with footage from the capture tool on main (pull request 614, `docs/design/capture-tool.md`), record the voices and get the team's approval before anything is posted.
 Questions [3490 to 3499](../questions/q3490-prelaunch-promotion.md) are reserved for decisions.
 
 ## Repository comparison and handoff
