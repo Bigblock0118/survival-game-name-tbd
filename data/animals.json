@@ -37,6 +37,7 @@
 			"beaver": {"print": "beaver", "size_m": 0.55, "name": "Beaver tracks"},
 			"badger": {"print": "badger", "size_m": 0.42, "name": "Badger tracks"},
 			"bear": {"print": "bear", "size_m": 0.7, "name": "Bear tracks"},
+			"aurochs": {"print": "ox", "size_m": 0.6, "name": "Aurochs tracks"},
 			"red_deer": {"print": "hoof", "size_m": 0.55, "name": "Red deer tracks"},
 			"roe_deer": {"print": "hoof", "size_m": 0.38, "name": "Roe deer tracks"},
 			"boar": {"print": "boar", "size_m": 0.5, "name": "Boar tracks"},
