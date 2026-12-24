@@ -33,6 +33,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 - 2026-12-24 · review PR 725 (the loading pass: plant placement worked out per parent cell, the start's regions, a save's land made at its player, item models built on threads) · PR 725 · Owner: Kyle · open
 - 2026-12-24 · review PR 703 (pot bellows, bronze step 5: new registry hooks hold_e and take_up_if, request_hold_e, protocol 7) · PR 703 · Owner: Block · open
 - 2026-12-24 · review bronze step 4 (socketed axe, two-piece mould, clay cores, knee haft, `mould.needs` in `Smelting.pour`) · PR 677 · Owner: Block · open
+- 2026-12-24 · review bronze step 4 (socketed axe, two-piece mould, clay cores, knee haft, `mould.needs` in `Smelting.pour`) · PR 677 · Owner: Block · open
+- 2026-12-24 · review PR 674 (mushroom follow-ups: drying, teaching, fly agaric sway, puffballs and parasols; art in PR 630's style) · PR 674 · Owner: Block · open
 - 2026-12-24 · build Block's answers 451 (rendered fat sets back into tallow pieces once cool, unless kept warm by a fire) and 454 (painted marks on the birch bark map fade half as fast); check first that neither is built, and say so in the questions file if one is · `docs/questions/q450-building-block-2026-12-18-liquids.md` · Owner: Block · open
 - 2026-12-24 · check every "Not built yet", "on branch" and "draft pull request" line in `docs/questions/` and `docs/roadmap/` against `main` and fix the stale ones in one docs-only pull request (for example 1490: flax is sown in plots on main; several 1610 lines) · `docs/questions/`, `docs/roadmap/` · Owner: Block · open
 - 2026-12-24 · review PRs 647, 648, 649, 653, 654 and 656 (merged on Block's word before a Codex review, question 3520) · PRs 647, 648, 649, 653, 654, 656 · Owner: Block · open
