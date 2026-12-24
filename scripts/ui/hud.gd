@@ -174,7 +174,8 @@ Survival: keep warm, dry, watered, fed and rested (top left). Nights are
 near freezing; wading soaks you and wet clothes chill you fast.
 A meter that is fine fades back; one that has reached a stage lights up.
 The badges under the meters say what is acting on you now: losing heat,
-a fire's warmth, a heavy load, a nutrient running low."""
+a fire's warmth, a heavy load, a nutrient running low. Tab spells out
+what each one means and what to do about it."""
 
 const PANEL_BG := UiStyle.LEATHER
 const TIPS_W := 340.0
@@ -892,7 +893,9 @@ func set_status(badges: Array) -> void:
 		c.queue_free()
 	for b in badges:
 		var chip := PanelContainer.new()
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Hoverable for its tooltip whenever the mouse is free (Tab, Esc);
+		# the Tab panel also spells every badge out (HudStatus.explained).
+		chip.mouse_filter = Control.MOUSE_FILTER_PASS
 		chip.add_theme_stylebox_override("panel", UiStyle.chip())
 		var l := _label(chip, 11, false)
 		l.text = str(b[0])

@@ -101,6 +101,13 @@ static func line(en: Dictionary) -> String:
 ## they made or found could become that they haven't made yet; else the
 ## next-step hint's observation.
 static func suggestion(a: GameAuthority, pid: int) -> String:
+	var from_history := history_suggestion(a, pid)
+	return from_history if from_history != "" else ladder_suggestion(a, pid)
+
+
+## Something the newest thing made or found could become that hasn't been
+## made yet ("" when nothing has an unmade recipe).
+static func history_suggestion(a: GameAuthority, pid: int) -> String:
 	var j := entries(a, pid)
 	for i in range(j.size() - 1, -1, -1):
 		var key := str(j[i]["k"])
@@ -112,18 +119,33 @@ static func suggestion(a: GameAuthority, pid: int) -> String:
 			if out == "" or out == id or has(a, pid, "made:" + out):
 				continue
 			return str(cfg().get("suggest", "%s could become %s.")) % [ItemDefs.item_name(id), GuideBook.link("recipe:" + rid, ItemDefs.item_name(out).to_lower())]
+	return ""
+
+
+## The next-step hint's line for the player's next step on the early road
+## (ProgressHints), "" when it is walked.
+static func ladder_suggestion(a: GameAuthority, pid: int) -> String:
 	var f := ProgressHints.facts(a, pid, {}, {})
 	var step_id := ProgressHints.next_step(ProgressHints.done_steps(f))
 	return "" if step_id == "" else ProgressHints.text_for(step_id, f)
 
 
-## The journal page as BBCode: a suggested next step, then what has been
-## made, found and done, newest first.
+## The journal page as BBCode: the next step on the early road, then what
+## the newest thing made or found could become, then what has been made,
+## found and done, newest first. The road's step leads, so picking up a side
+## find (a shell, a herb) never hides the way to tools, fire and shelter
+## (the night-3 path review, 2026-12-24; it used to show only the history's
+## suggestion whenever there was one).
 static func page_text(a: GameAuthority, pid: int) -> String:
 	var out := ""
-	var sug := suggestion(a, pid)
-	if sug != "":
-		out += "[i]%s[/i] %s\n\n" % [str(cfg().get("next", "Next, perhaps:")), sug]
+	var road := ladder_suggestion(a, pid)
+	var from_history := history_suggestion(a, pid)
+	if road != "":
+		out += "[i]%s[/i] %s\n" % [str(cfg().get("next", "Next, perhaps:")), road]
+	if from_history != "":
+		out += "[i]%s[/i] %s\n" % [str(cfg().get("also", "From what you've found:") if road != "" else cfg().get("next", "Next, perhaps:")), from_history]
+	if out != "":
+		out += "\n"
 	var j := entries(a, pid)
 	if j.is_empty():
 		return out + str(cfg().get("empty", "Nothing written yet."))

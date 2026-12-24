@@ -15,13 +15,15 @@ extends RefCounted
 ## The steps form a ladder. The hint is for the step after the furthest one
 ## the player has reached, so skipping a step (finding chert before a digging
 ## stick) never leaves an old hint behind. "fire" and "shelter" are sticky
-## once reached this session. H hides the shown hint (kept in
+## once reached this session, and so is "hafted" (a hafted tool, the third
+## thing ProgressGoals asks for by night 3, with its cordage, head and haft
+## hinted in parts; the night-3 path review, 2026-12-24). H hides the shown hint (kept in
 ## user://settings.cfg with the other player settings); Esc → Options →
 ## Gameplay → "Next-step hints" turns them off and on (GameSettings
 ## "gameplay/hints"; turning them on again shows the hidden ones again).
 
 const SECTION := "hints"
-const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "drill", "fire", "timber", "shelter",
+const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "drill", "fire", "timber", "hafted", "shelter",
 	"pottery", "copper", "charcoal", "crucible", "mould", "casting"]
 ## The copper age steps after the shelter (asked for by Block, 2026-12-18):
 ## each is done by carrying anything it or a later step makes.
@@ -110,6 +112,10 @@ static func done_steps(f: Dictionary) -> Dictionary:
 	d["timber"] = (have.has("billet") or have.has("firewood")) and bool(f.get("fire", false))
 	d["drill"] = _has_any(have, DRILLS)
 	d["fire"] = bool(f.get("fire", false))
+	var hafted := false
+	for id in have:
+		hafted = hafted or ProgressGoals.is_hafted(str(id))
+	d["hafted"] = hafted
 	d["shelter"] = bool(f.get("sheltered", false))
 	d["pottery"] = _has_any(have, FIRED)
 	d["copper"] = _has_any(have, COPPER_FINDS)
@@ -191,6 +197,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 			if not _has_action(have, "chop"):
 				return "Sticks burn out in minutes. Knap a hand axe, cut dry raw timber from a dead fallen log: it burns for hours."
 			return "Sticks burn out in minutes. Cut dry raw timber from a dead fallen log with your axe: it burns for hours."
+		"hafted":
+			return str(hafted_hint(have)[1])
 		"shelter":
 			return str(shelter_hint(have)[1])
 		"pottery":
@@ -212,25 +220,40 @@ static func text_for(step: String, f: Dictionary) -> String:
 	return ""
 
 
+## The first hafted tool in parts (the night-3 path review, 2026-12-24):
+## [sub-id, text] for the next missing piece. Cordage comes first, since
+## nettle stalks ret for a day while the head and haft are made; then the
+## stone axe head, the haft, and binding them. Each sub-id is hidden with H
+## on its own.
+static func hafted_hint(have: Dictionary) -> Array:
+	if not have.has("cordage"):
+		if have.has("nettle_stalks"):
+			return ["hafted_cordage", "Leave nettle stalks on the ground a day to ret, then lay them down and press E to twist cordage."]
+		return ["hafted_cordage", "Nettle stalks (E on nettles) left on the ground a day twist into cordage; 4 cut grass make weaker cordage."]
+	if not have.has("stone_axe_head"):
+		return ["hafted_head", "Lay a chert stone on rock, press E and knap a stone axe head with the hammerstone."]
+	if not have.has("haft"):
+		return ["hafted_haft", "Lay a stick down, press E and carve an axe haft with a sharp flake."]
+	return ["hafted_bind", "Lay the axe head down, press E, choose Hafted stone axe and work it with a flake: haft and cordage bind it."]
+
+
 ## The shelter step in parts (asked for by the M5 work: building is hard to
 ## find): [sub-id, text] for the next missing piece, poles and withies, then
-## wattle walls, then a roof frame, then a covering. Each sub-id is hidden
-## with H on its own.
+## wattle walls, then a covering, then closing the room with a door. A narrow
+## hut takes its covering straight on a wall or post top, so no rafters are
+## asked for (the guide's "Roofs"; the night-3 path review, 2026-12-24), and
+## reed thatch is tied with rushes, so cordage isn't either.
+## Each sub-id is hidden with H on its own.
 static func shelter_hint(have: Dictionary) -> Array:
 	var walls := _has_any(have, WALL_PIECES)
-	var frame := _has_any(have, ["rafter", "hewn_beam"])
 	var cover := false
 	for id in have:
 		if GameData.item(str(id)).has("roof_cover"):
 			cover = true
-	if walls and not frame:
-		if have.has("billet") and _has_action(have, "chop"):
-			return ["shelter_frame", "Raw timber hewn with an axe makes a beam; a pole makes a rafter, to carry a roof."]
-		return ["shelter_frame", "A pole made into a rafter, or raw timber hewn into a beam, would carry a roof."]
-	if walls and frame and not cover:
-		return ["shelter_cover", "Reeds, rushes or cut grass bound with cordage make thatch bundles to cover the rafters."]
-	if walls or frame or cover:
-		return ["shelter", "Walls all round and a roof overhead would hold the night's warmth."]
+	if walls and cover:
+		return ["shelter", "Close every side with walls and a hurdle door under the roof: a closed room holds the night's warmth."]
+	if walls:
+		return ["shelter_cover", "Right-click boughs or thatch (reeds tied with rushes) onto a wall or pole upright; narrow huts need no rafters."]
 	if int(have.get("withies", 0)) > 0 and int(have.get("pole", 0)) > 0:
 		return ["shelter_wattle", "Willow rods woven between poles make a wattle panel, a wall for a shelter."]
 	return ["shelter_poles", "Hazel and willow shoots, cut with a flake or axe, give poles and willow rods for wattle walls."]
@@ -257,8 +280,10 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 	if not bool(f.get("fire", false)):
 		return ["night_back", "Night is cold away from a fire: go back to yours, or light a new one, and stay beside it."]
 	if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
-		return ["night_load", "Load the fire before you sleep: raw timber or a pile of dry sticks (right-click), so it lasts the night."]
-	return ["night_sleep", "The fire will last a while: lie down beside it and sleep (Z). Feed it again when you wake."]
+		if int(f.get("have", {}).get("wooden_spade", 0)) > 0:
+			return ["night_load", "Load the fire before you sleep (Shift+right-click puts on a whole stack), or bank its embers with your spade."]
+		return ["night_load", "Load the fire before you sleep: right-click raw timber or dry sticks on it (Shift puts on the whole stack)."]
+	return ["night_sleep", "The fire will last: sleep beside it on leaf litter (E under oaks to gather, E on the bed) or on the ground (Z)."]
 
 
 ## A hint for what is in the hand, before the ladder: clay and limestone
@@ -318,7 +343,7 @@ func hint(f: Dictionary) -> Dictionary:
 	var done := done_steps(f)
 	for s in reached:
 		done[s] = true
-	for s in ["fire", "timber", "shelter"]:
+	for s in ["fire", "timber", "hafted", "shelter"]:
 		if bool(done[s]):
 			reached[s] = true
 	var held := held_hint(f)
@@ -334,6 +359,8 @@ func hint(f: Dictionary) -> Dictionary:
 	var id := step
 	if step == "shelter":
 		id = str(shelter_hint(f.get("have", {}))[0])
+	elif step == "hafted":
+		id = str(hafted_hint(f.get("have", {}))[0])
 	if step == "" or dismissed.has(id):
 		return {}
 	var text := text_for(step, f)

@@ -25,6 +25,13 @@ static func run(t) -> void:
 	t.check(not Journal.suggestion(a, 1).contains("hafted stone axe"), "a step already done isn't suggested again")
 	var page := Journal.page_text(a, 1)
 	t.check(page.find("hafted stone axe, day") < page.find("First fire"), "the journal lists the newest first")
+	# A side find never hides the road's next step (the night-3 path review, 2026-12-24).
+	Journal.found(a, 1, "birch_bark")
+	var road := Journal.ladder_suggestion(a, 1)
+	var side := Journal.history_suggestion(a, 1)
+	page = Journal.page_text(a, 1)
+	t.check(road != "" and side != "" and page.find(road) >= 0 and page.find(side) > page.find(road),
+		"the journal leads with the road's next step and puts the newest find's use after it")
 	# Picking something up for the first time writes it down (the authority hook).
 	t._clear_inv()
 	var id := a.entities.add(WorldGenerator._item(Quality.make_stack("chert_nodule"), saved_pos + Vector3(0.6, 0, 0)), true)
