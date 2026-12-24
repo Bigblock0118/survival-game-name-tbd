@@ -889,8 +889,8 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("survival.json poisoning: kind '%s' is missing" % k2)
 	for iid in items:
 		var mu: Dictionary = items[iid].get("mushroom", {})
-		if not mu.is_empty() and (not items.has(str(mu.get("kind", ""))) or str(mu.get("look", "")) == "" or (not bool(mu.get("cooked", false)) and str(mu.get("study", "")) == "")):
-			errors.append("items.json %s: mushroom needs the kind's raw item, a look name, and a study text when raw" % iid)
+		if not mu.is_empty() and (not items.has(str(mu.get("kind", ""))) or str(mu.get("look", "")) == "" or (not bool(mu.get("cooked", false)) and not bool(mu.get("dried", false)) and str(mu.get("study", "")) == "")):
+			errors.append("items.json %s: mushroom needs the kind's raw item, a look name, and a study text when raw (not cooked or dried)" % iid)
 		var po: Dictionary = items[iid].get("poison", {})
 		if not po.is_empty() and (not pkinds.has(str(po.get("kind", ""))) or float(po.get("dose", 0.0)) <= 0.0):
 			errors.append("items.json %s: poison needs a kind from survival.json poisoning and a dose above 0" % iid)
