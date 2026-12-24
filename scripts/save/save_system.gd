@@ -86,16 +86,56 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 	if actual == "":
 		return {"ok": false, "error": "No save at %s" % path}
 	path = actual
-	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-	if f == null:
-		return {"ok": false, "error": "Could not read %s" % path}
-	var data = f.get_var()
-	f.close()
+	var data = _take_peeked(path)
+	if data == null:
+		var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+		if f == null:
+			return {"ok": false, "error": "Could not read %s" % path}
+		data = f.get_var()
+		f.close()
 	var r := apply_snapshot(data, world, entities, authority, clock)
 	if r["ok"]:
 		r["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 		r["player_view"] = data["player_view"]
 	return r
+
+
+## Where the local player stands in the save at `path`, or null when the
+## save can't be read or is from another build (the loading pass, asked for
+## by Kyle, 2026-12-24). Starting a world that is about to load a save asks
+## this first and makes the land there, not round the world's start: a save
+## far from the start made the start's eight regions, their ground and their
+## trees, and then the same again where the player was. The file's contents
+## are kept (`PEEK_META`) for the `load_game` of the same path that follows,
+## so the file is read once.
+const PEEK_META := "save_system_peek"
+
+
+static func peek_player_pos(path: String) -> Variant:
+	var actual := recoverable_path(path)
+	if actual == "":
+		return null
+	var f := FileAccess.open_compressed(actual, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return null
+	var data = f.get_var()
+	f.close()
+	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != VERSION:
+		return null
+	var pv = data.get("player_view")
+	if typeof(pv) != TYPE_DICTIONARY or not (pv.get("pos") is Vector3):
+		return null
+	Engine.set_meta(PEEK_META, {"path": actual, "data": data})
+	return pv["pos"]
+
+
+## The contents `peek_player_pos` read from `path`, handed over once.
+static func _take_peeked(path: String) -> Variant:
+	if not Engine.has_meta(PEEK_META):
+		return null
+	var kept: Dictionary = Engine.get_meta(PEEK_META)
+	Engine.remove_meta(PEEK_META)
+	return kept["data"] if str(kept["path"]) == path else null
 
 
 ## Why a save from `version` can't load, for the player (code review,

@@ -46,9 +46,21 @@ static func world(m: Node, launch: Dictionary) -> void:
 	# views round it (Kyle, 2026-12-23: joining froze for 74 s after a start
 	# that had already made a whole world nobody saw).
 	var joining: bool = launch["mode"] == "join"
+	# Only the regions the first view draws are made here, behind the
+	# loading screen (`start_reach`); `ready_regions` queues the rest of the
+	# land kept round a player for the background.
+	w.keep_m = start_reach()
 	if joining:
 		w.keep_m = 1.0
-	w.generate(int(SaveSlots.launch().get("seed", m.WORLD_SEED)), true, [SPAWN_HINT])
+	# A world that is about to load a save makes the land where the save's
+	# player stands (`SaveSystem.peek_player_pos`), not round the start,
+	# which the load would leave behind (Kyle, 2026-12-24: "work on the
+	# world loading faster"; a save 2 km out took twice a new world's time).
+	var load_at = null
+	var load_path := str(SaveSlots.launch().get("load", ""))
+	if not joining and m.world_id != "" and load_path != "":
+		load_at = SaveSystem.peek_player_pos(load_path)
+	w.generate(int(SaveSlots.launch().get("seed", m.WORLD_SEED)), true, [SPAWN_HINT if load_at == null else load_at])
 	# How far land is kept follows the view distance: set it before the first
 	# regions are made (`ready_regions`), or a larger view (High) made the
 	# first region check, a few seconds in, build the rest in one frame
@@ -75,7 +87,9 @@ static func world(m: Node, launch: Dictionary) -> void:
 			m.hud.message(text, 6.0))
 	authority.player_respawned.connect(m._on_respawned)
 	authority.player_died.connect(m._on_died)
-	var spawn := find_spawn(w, ents)
+	# Loading: the save brings every player's own spawn point with it
+	# (`main._load_save`), so none is looked for at the start.
+	var spawn: Vector3 = find_spawn(w, ents) if load_at == null else load_at
 	m._spawn_point = spawn
 	authority.add_player(1, spawn)
 	LoadProgress.stage("around")
@@ -272,14 +286,32 @@ static func find_spawn(w: VoxelWorld, ents: EntityManager) -> Vector3:
 	return Vector3(c.x + 0.5, 40, c.y + 0.5)
 
 
-## Make the regions the authority would otherwise build at once in its first
-## frames (within keep_m + ENSURE_AHEAD_M of the player) now, behind the
-## loading screen or the load: building them on the spot froze the game for
-## seconds just after it started.
+## Extra metres past the view distance made behind the loading screen.
+const START_MARGIN_M := 48.0
+
+
+## How far from the player the land is made behind the loading screen: the
+## view distance and a margin (never less than the authority makes at once
+## while playing). The land beyond it, out to what is kept round a player,
+## is made in the background while they play, as land ahead of a walking
+## player is.
+static func start_reach() -> float:
+	return maxf(GameAuthority.ENSURE_NOW_M, float(GameSettings.get_value("graphics", "view_m")) + START_MARGIN_M)
+
+
+## Make the regions the first view draws now, behind the loading screen or
+## the load (within `start_reach` of the player): building them on the spot
+## froze the game for seconds just after it started. The rest of the land
+## kept round a player (`keep_m`) and the ring ahead of it are begun in the
+## background at once, nearest first.
+## Until 2026-12-24 everything within keep_m + 128 m was made here, eight or
+## nine 512 m regions for a start at a corner, though only the view's are
+## drawn and a region is no longer made in one frame while playing unless a
+## player is within 96 m of it (GameAuthority.ENSURE_NOW_M); most of a
+## load's time went on land far out of sight (the loading pass, asked for by
+## Kyle: "work on the world loading faster").
 static func ready_regions(w: VoxelWorld, at: Vector3) -> void:
-	w.ensure_regions_near([at], w.keep_m + GameAuthority.ENSURE_AHEAD_M)
-	# Start the next ring in the background now, not at the first region
-	# check 5 s in: a player who set off at once reached a diagonal region
-	# before it was begun, and it was made in one frame (0.6 s here; 2026-12-19
-	# bug test).
+	w.ensure_regions_near([at], minf(start_reach(), w.keep_m + GameAuthority.ENSURE_AHEAD_M))
+	# A player who set off at once reached a diagonal region before it was
+	# begun, and it was made in one frame (0.6 s here; 2026-12-19 bug test).
 	w.queue_regions_near([at], w.keep_m + GameAuthority.REGION_AHEAD_M)
