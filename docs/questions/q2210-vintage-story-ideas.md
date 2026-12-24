@@ -42,7 +42,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2217. **Keep each item's whole production history?** Quality already comes from the parts (`docs/design/crafting.md`), and some items keep their material (cloth keeps its fibre, tools their stone).
       The comparison suggests keeping the full chain (ore, smelt, forging) on every finished item.
       Options: (a) **no: keep only what changes how the item works, as now** (recommended: a history on every stack makes saves and co-op messages larger and stops items stacking); (b) a short "made from" line on tools only.
-      **Answered by Block (2026-12-22, on a card): (b), a short "made from" line on tools only.** Recorded in `docs/roadmap/tool-heads-materials-hafting.md`; not built yet.
+      **Answered by Block (2026-12-22, on a card): (b), a short "made from" line on tools only.** First draft on main (pull request 639; `docs/roadmap/tool-heads-materials-hafting.md`): tool materials displayed from the saved parts, without inventing unrecorded ore origins.
 
 2218. **Later-age engineering from the comparison?** Carts and wheelbarrows, pack animals, wells, and keeping deep mines aired and drained are not in the plan.
       Options: (a) **list them as suggestions under later ages (wheels with bronze tools, pack animals with tamed animals, wells and mine air and water with iron), not decided** (recommended); (b) leave them out.

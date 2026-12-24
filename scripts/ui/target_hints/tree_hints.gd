@@ -16,7 +16,7 @@ static func tree(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["Hold LMB", "Chop: notch the side it should fall toward first, then back-cut", true])
 	else:
 		b.acts.append(["Hold LMB", "Felling needs an axe (stone hand axe or hafted stone axe)", false])
-	if e["species"] == "birch" or e["species"] == "elm":
+	if Gathering.strips(e):
 		b.acts.append(TreeHints.strip_action(e, tool))
 	if Resin.scrapes(e):
 		var rl := Resin.left(c.authority, e)
@@ -52,7 +52,7 @@ static func fallen_log(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["Hold LMB", "Cut raw timber (%d/%d)" % [int(e.get("buck", 0)), Gathering.buck_needed(e)], true])
 	else:
 		b.acts.append(["Hold LMB", "Cutting raw timber needs an axe", false])
-	if e["species"] == "birch" or e["species"] == "elm":
+	if Gathering.strips(e):
 		b.acts.append(TreeHints.strip_action(e, tool))
 	b.info = "A work surface: right-click a crafting material onto it"
 	if not BeeNests.log_nest(e).is_empty():
@@ -79,7 +79,7 @@ static func strip_action(e: Dictionary, tool: String) -> Array:
 	if Gathering.bark_left(e) <= 0:
 		return ["Hold LMB", "No bark left to peel", false]
 	if Gathering.can_strip(tool):
-		if e["species"] == "elm":
+		if Gathering.BAST.has(e["species"]):
 			return ["Hold LMB", "Peel bark for its inner bark, a cord fibre (%d left)" % Gathering.bark_left(e), true]
 		return ["Hold LMB", "Peel bark (%d left)" % Gathering.bark_left(e), true]
 	return ["Hold LMB", "Peeling bark needs a sharp flake", false]

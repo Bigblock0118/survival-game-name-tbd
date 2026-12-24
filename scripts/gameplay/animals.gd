@@ -213,6 +213,9 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var p = land_spot(a, x, z, g)
 	if p == null:
 		return null
+	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
+	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
+		return null
 	if (cfg("spawn").get("no_island", []) as Array).has(species) and on_any_island(a, x, z):
 		return null   # goats, sheep and beavers keep to the mainland (Kyle, 2026-12-24)
 	if (cfg("spawn").get("big_island_only", []) as Array).has(species) and on_any_island(a, x, z):
