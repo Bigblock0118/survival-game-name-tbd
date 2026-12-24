@@ -3,6 +3,9 @@ traps with chum bait, fish ponds, stone tidal weirs).
 
 - Chum (`fish_chum`): a heap of pounded fish, pink-grey flesh with pale bits
   of bone and silver skin through it.
+- Live fish for the fish pond (`live_<fish>`): the fish lying on its side,
+  dark back, coloured flank, pale belly, red fins on the roach and rudd, a
+  long thin body for the eel.
 
 Box models of the items lying on the ground go in
 assets/models/voxel_items_fishing.json (voxel_items.json's format, merged
@@ -58,8 +61,61 @@ def chum():
     return out
 
 
+# species: (length cells, depth share, back, flank, belly, fins, cell m)
+LIVE = {
+    "trout": (22, 0.24, (70, 72, 48), (150, 132, 86), (222, 208, 170), (120, 104, 70), 0.012),
+    "perch": (18, 0.3, (64, 78, 44), (150, 160, 82), (226, 214, 170), (200, 90, 50), 0.012),
+    "eel": (34, 0.08, (52, 50, 34), (92, 84, 52), (196, 180, 120), (70, 64, 42), 0.012),
+    "tench": (20, 0.32, (50, 64, 36), (112, 120, 58), (196, 174, 96), (60, 66, 40), 0.012),
+    "roach": (18, 0.3, (70, 80, 86), (196, 200, 204), (232, 232, 226), (196, 70, 52), 0.01),
+    "rudd": (18, 0.33, (84, 82, 52), (204, 172, 92), (232, 220, 180), (200, 60, 40), 0.01),
+    "bream": (22, 0.42, (64, 62, 50), (150, 128, 84), (204, 192, 160), (82, 74, 60), 0.014),
+}
+
+
+def live_fish(name):
+    """The fish lying on its side: a lens-shaped body two cells thick, its tail fin a fork."""
+    n, dep, back, flank, belly, fin, v = LIVE[name]
+    cells = {}
+    hmax = max(1.0, n * dep / 2.0)
+    for x in range(n):
+        t = x / float(n - 1)
+        if name == "eel":
+            h = hmax * (1.0 if t < 0.85 else 0.6)
+        else:
+            h = hmax * math.sin(math.pi * min(1.0, 0.15 + t * 0.95)) ** 0.8
+            h = max(0.6, h) if t < 0.85 else 0.6
+        for z in range(-int(round(h)), int(round(h)) + 1):
+            f = (z + h) / (2.0 * h + 0.001)
+            col = belly if f < 0.3 else (back if f > 0.75 else flank)
+            for y in range(2):
+                cells[(x, y, z)] = col
+        if 0.38 < t < 0.6 and name != "eel":
+            cells[(x, 2, -int(round(h)) + 1)] = fin   # the pelvic fin lying over the flank
+    if name != "eel":
+        for k in range(1, 4):
+            for z in (-k, k):
+                cells[(n - 1 + k, 0, z)] = fin
+            cells[(n - 1 + k, 0, 0)] = fin
+        top = int(round(hmax))
+        for x in range(int(n * 0.35), int(n * 0.6)):
+            cells[(x, 0, top + 1)] = fin   # the back fin
+    cells[(1, 2, 1)] = (20, 20, 18)        # the eye
+    xs = [k[0] for k in cells]; zs = [k[2] for k in cells]
+    ox = (min(xs) + max(xs) + 1) / 2.0
+    oz = (min(zs) + max(zs) + 1) / 2.0
+    out = []
+    for (x, y, z), c in sorted(cells.items()):
+        out.append([round((x - ox) * v, 4), round(y * v, 4), round((z - oz) * v, 4),
+                    round((x - ox + 1) * v, 4), round((y + 1) * v, 4), round((z - oz + 1) * v, 4)] + list(c))
+    return out
+
+
 def items():
-    return {"fish_chum": chum()}
+    it = {"fish_chum": chum()}
+    for k in LIVE:
+        it["live_" + k] = live_fish(k)
+    return it
 
 
 def boxes_to_cells(boxes):

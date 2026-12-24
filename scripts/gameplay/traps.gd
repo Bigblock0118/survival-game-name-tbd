@@ -225,6 +225,12 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 				caught(e, sp, float(e["rolled_h"]))
 				changed = true
 				break
+		if not changed and in_water(e["kind"]):
+			var kept_sp := FishPonds.trap_roll(a, id, e, hour)   # one of the fish kept in this pond
+			if kept_sp != "":
+				caught(e, kept_sp, float(e["rolled_h"]))
+				e["pond"] = true
+				changed = true
 		if not changed and springs(str(e["kind"])) \
 				and WorldGenerator.hash3(id, hour, 101, SALT) < float(kind_cfg(e["kind"]).get("false_spring_h", 0.0)) * trigger_mult(e):
 			# It fell with nothing under it (wind, a mouse, a thief at the bait;
@@ -668,6 +674,10 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return {"ok": true, "action": "take_live", "species": lsp, "item": got["item"]}
 	if str(e["catch"]) != "" and Herding.pit_live(str(e["catch"])):
 		return Herding.haul_out(a, pid, id, e)   # a driven goat or sheep, alive
+	if str(e["catch"]) != "":
+		var alive := FishPonds.take_alive(a, pid, id, e)   # carrying water: the fish comes out alive (fish ponds)
+		if not alive.is_empty():
+			return alive
 	if str(e["catch"]) != "":
 		var sp: String = e["catch"]
 		var cpos: Vector3 = e["pos"]

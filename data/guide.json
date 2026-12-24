@@ -1283,6 +1283,17 @@
 					]
 				},
 				{
+					"id": "fish_ponds",
+					"title": "Fish ponds",
+					"text": [
+						"A pond of your own keeps fish to hand all year. Dig a hollow and let water into it, or use a small pond with no stream running in or out: still water, cut off from the river and the sea.",
+						"[b]Taking fish alive.[/b] Carry a {item:bark_container|bark container} or other vessel with water in it when you lift a fish out of a {item:fish_trap|basket trap} or a {item:fishing_net|net}, and a brown trout, perch, eel, tench, roach, rudd or bream comes out alive. Out of the water it lives only a few hours: hurry it to the pond.",
+						"[b]Letting them go.[/b] Right-click the live fish onto the pond's water. In a closed pond it is kept and finds its own food; let go into open water it swims off wild, and a pond you cut through to a stream loses its fish the same way.",
+						"[b]Spawning.[/b] Tench, roach, rudd, bream and perch spawn in a pond once two or more of a kind are kept there, in their spawning months from spring into early summer. The fry grow for a season before they are full grown. A crowded pond spawns no more: each fish wants a few blocks of open water. Trout need running gravel and eels go to the sea to spawn, so they live in a pond but never breed there.",
+						"[b]Taking them out.[/b] Set a basket trap or net in the pond and it catches your grown fish now and then, as well as anything wild. Baited with {item:fish_chum|chum} it catches faster."
+					]
+				},
+				{
 					"id": "sea_life",
 					"title": "Sea life",
 					"text": [
@@ -1736,6 +1747,13 @@
 		"brood_comb_roasted": "Cook {item:brood_comb} on a {entry:fire|fire}.",
 		"live_hare": "Caught alive in a box trap. Right-click it onto the ground inside a pen of hurdles to keep it; E picks a kept one up again.",
 		"live_grouse": "Caught alive in a box trap. Kept in a pen and fed, it lays eggs.",
+		"live_trout": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
+		"live_perch": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
+		"live_eel": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
+		"live_tench": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
+		"live_roach": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
+		"live_rudd": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
+		"live_bream": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
 		"piglet": "Sows lead their young about the forest: press E on a piglet to grab it, and get clear, because the sow charges. A box trap sometimes holds one too.",
 		"wolf_pup": "Some wolves at night have pups at heel: E grabs one and its mother comes for you. Fed meat, fish or bones again and again, a kept pup grows tame into a dog.",
 		"duckling": "Mallards lead their ducklings along the shore: press E on one to grab it.",
