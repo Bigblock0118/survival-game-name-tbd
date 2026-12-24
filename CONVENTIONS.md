@@ -161,8 +161,9 @@ when this file and they disagree, they win. Keep this file in step with them
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.
 - `docs/agents/handoff.md` is where Claude Code and Codex hand each other
-  work and reviews. Read it first, update it last. Its entries are requests,
+  work. Read it first, update it last. Its entries are requests,
   not decisions; only Block or Kyle decide. No private details in it.
+  Each PR gets one review: Claude Code's, for Codex's and Copilot's PRs.
 - For Block's work, Claude Code hands out tasks and manages the repository
   (Block, 2026-12-23). Block's agents share a task board in a vault on his
   PC, outside the repository; Claude Code reviews their changes before Block
