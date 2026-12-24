@@ -47,7 +47,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Kyle looked at the first pictures (2026-12-23): "sea life looks good", asked for more work on the crabs and for growth stages on the sea plants ("we should add dif stages to the sea plant life"); both built, and Kyle OK'd them ("that is way better for the crabs").
    Kyle tried it in the game on his graphics card (2026-12-23) and the low-tide fixes followed; next: questions 3040 to 3043.
    Fish habits (asked for by Kyle, 2026-12-24: "move the cod deeper", "check the rest of the sea fish", "the fish is swimming where there is barely any water", "we should have all the fish behave like their real life counterparts"): each fish keeps its own depth with the tide, bed and height in the water, adult cod in deep water; first draft on main (pull request 687); Kyle tried it in the game ("looks good", 2026-12-24); open questions 3850 to 3853.
-5. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on branch `claude/project-thread-qxg6qq`.**
+5. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on branch `claude/project-thread-qxg6qq` (pull request 784).**
    The sea's and fresh water's temperature follows the season and latitude, cold shock cuts your breath in the first moments, a long cold swim numbs your arms so you can't climb a bank, and wet clothes keep a little warmth but drag.
    Built to the recommended answers of questions 4800 to 4803 (`docs/questions/q4800-cold-water-and-surges.md`), open until Kyle answers; how it works is in `docs/design/cold-water.md`.
 6. **Storm surges (asked for by Kyle, 2026-12-24): planned, questions 4804 to 4806.**

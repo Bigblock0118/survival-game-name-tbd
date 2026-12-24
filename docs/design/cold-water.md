@@ -1,7 +1,7 @@
 # Cold water and cold shock (current design)
 
 Asked for by Kyle (2026-12-24): "cold water shock: the sea chills you fast, so swimming far in spring is deadly".
-First draft on branch `claude/project-thread-qxg6qq`, built to the recommended answers of questions 4800 to 4803 (`docs/questions/q4800-cold-water-and-surges.md`), which stay open until Kyle answers them.
+First draft on branch `claude/project-thread-qxg6qq` (pull request 784), built to the recommended answers of questions 4800 to 4803 (`docs/questions/q4800-cold-water-and-surges.md`), which stay open until Kyle answers them.
 When a branch changes this system, it updates this file in the same pull request.
 
 - **The water's temperature** (`ColdWater.water_c`, `season_c`; `data/survival.json` water "cold").
