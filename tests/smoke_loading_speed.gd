@@ -150,7 +150,7 @@ static func _save_place(t) -> void:
 ## A load keeps a save's changes in land not made yet for when that land is
 ## made, saves them again meanwhile, writes them as a load does when the
 ## land is made, and makes that land in the background after the land round
-## the players (Kyle, 2026-12-24, question 4110).
+## the players (Kyle, 2026-12-24, question 5110).
 static func _far_changes(t) -> void:
 	var full: VoxelWorld = t.world
 	# Saving: a change kept aside is saved as it was read (a chunk the

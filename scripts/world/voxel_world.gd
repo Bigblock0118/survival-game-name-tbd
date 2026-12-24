@@ -134,7 +134,7 @@ var net_late := {}
 ## Regions a load kept changed chunks aside for (`SaveSystem.apply_snapshot`;
 ## region -> true): made in the background after the land round the
 ## players, a bit at a time, so the far changes come back without the load
-## waiting for them (Kyle, 2026-12-24, question 4110: "load the land near
+## waiting for them (Kyle, 2026-12-24, question 5110: "load the land near
 ## your saved spot first, and the rest a bit at a time after").
 var load_regions := {}
 var net_dirty := {}                      # chunk coord -> true

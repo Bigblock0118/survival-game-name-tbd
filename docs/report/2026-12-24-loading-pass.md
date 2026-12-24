@@ -57,7 +57,7 @@ Kyle, 2026-12-24: "my game is frozen again when i tp to the beach".
 
 ## Far changes left for later (added the same day)
 
-Kyle, 2026-12-24, picking question 4110: "load the land near your saved spot first, and the rest a bit at a time after".
+Kyle, 2026-12-24, picking question 5110: "load the land near your saved spot first, and the rest a bit at a time after".
 - A load made every 512 m region a save had a changed chunk in before play started, 2 to 3 s each on the 4-core test machine.
 - Now a change in a region not made yet is kept aside, as a co-op client keeps the host's (`VoxelWorld.net_late`), and written when its chunk column is filled; reading any block there fills it, so nothing reads that land without the change.
 - Those regions join the background queue after the land round the players (`VoxelWorld.load_regions`); a save made meanwhile keeps the changes still waiting (`SaveSystem.snapshot`).
@@ -72,7 +72,7 @@ Kyle, 2026-12-24, picking question 4110: "load the land near your saved spot fir
 
 ## What is left
 
-- How much land to make behind the loading screen is Block's or Kyle's to settle (question 4111).
-- The models are built again at every start of the game (question 4112).
+- How much land to make behind the loading screen is Block's or Kyle's to settle (question 5111).
+- The models are built again at every start of the game (question 5112).
 - The first frame after a start is still about 0.3 s (the first tick), hidden by the loading screen's settle frames.
 - `main`'s walk test player still dies about 66 m in (noted on 2026-12-23), so its last 35 s time a paused game.

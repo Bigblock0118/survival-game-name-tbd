@@ -115,12 +115,12 @@ Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sp
 
 - **A region's plants are placed about three times faster (2.2 s to 0.7 s a region), the same plants in the same places** (`GenPlacement._cell_clumps`; the generation fingerprint is unchanged, no save change).
   It was two thirds of the main thread's part of making a region, so land ahead of a moving player is made sooner too.
-- **Only the land the first view draws is made behind the loading screen** (`WorldStart.start_reach`, the view distance + 48 m; question 4111): four regions at the first map's start where it was eight, the rest in the background.
+- **Only the land the first view draws is made behind the loading screen** (`WorldStart.start_reach`, the view distance + 48 m; question 5111): four regions at the first map's start where it was eight, the rest in the background.
 - **A world about to load a save makes the land where its player stands**, not round the start first (`SaveSystem.peek_player_pos`).
 - **The voxel item models are built on every worker thread** (`VoxelItems.prewarm`), the same meshes.
 - Next step: Kyle's PC (a load timed on his processor, and an F10 run for the graphics card's side: triangles, draws and video memory were not measured here).
-- A load makes only the land round the saved spot; a save's changes in far land not made yet wait for it, and that land is made in the background after the load (decided by Kyle, 2026-12-24, question 4110; first draft on main (pull request 725)).
-- Open: models kept on disk between runs (question 4112).
+- A load makes only the land round the saved spot; a save's changes in far land not made yet wait for it, and that land is made in the background after the load (decided by Kyle, 2026-12-24, question 5110; first draft on main (pull request 725)).
+- Open: models kept on disk between runs (question 5112).
 - Not part of this pass: the wildwood's far tree pictures (uncompressed, no mipmaps; its own thread), far views of built trees, a node each for far logs, stumps, fires and traps (question 1122).
 
 ## Test machines

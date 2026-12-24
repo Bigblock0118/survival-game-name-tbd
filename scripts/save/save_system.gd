@@ -169,7 +169,7 @@ static func version_error(version: int) -> String:
 ## filled (`VoxelWorld.net_take_chunk`) instead of making every region the
 ## save has changed something in before play starts: 2 to 3 s a region on
 ## the 4-core test machine, behind the loading screen, wherever the player
-## is now (question 4110; asked for by Kyle, 2026-12-24, "faster save
+## is now (question 5110; asked for by Kyle, 2026-12-24, "faster save
 ## loading"). Reading any block there fills the column, which makes the
 ## region and writes them first, so nothing reads the land without them.
 ## `mirror` (a co-op client): the same for every column not filled here,
