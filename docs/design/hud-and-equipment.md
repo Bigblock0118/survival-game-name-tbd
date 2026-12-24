@@ -41,6 +41,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A new player wears rough fibre starting clothes (items with `starting`; a very small warmth, never wear out).
   Worn clothes never drop on death.
   Worn clothing and the worn back container wear by game hours worn (`GearWear`, item `durability` in hours for anything with `wear`); clothing keeps less warmth as it wears thin (`Clothing.condition_mult`), slows you by `clothing.mobility` (`speed_factor`), and a broken container spills its contents.
+  Their shared numbers (the quality floor, treated fur, down and wool stuffing, the worn-out share and `GearWear`'s activity, wet and full multipliers) and the 3.5 m reach (`ToolDefs.reach_m`) are in `data/survival.json` "equipment", checked by `GameData` (pull request 745, Codex).
   `Survival.comfort_c(v, worn)` takes `null` as "in the starting clothes"; `body.comfort_c` is the naked comfort temperature.
   Tab shows the worn slots in `EquipmentView` around a turnable `PlayerModel` with a male or female body (`players[pid].body`, `request_set_body`) and the clothing totals.
   The body is drawn in the player's own look, chosen once per world on the character creator (`docs/design/character-look.md`).

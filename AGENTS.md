@@ -6,12 +6,16 @@ Read `REPORT.md`, `ROADMAP.md` and `CLAUDE.md` before you change anything.
 
 Claude Code and Codex both work on this repository (Block, 2026-12-22), for two developers with equal say, **Block** and **Kyle**.
 Block asked that both agents report accurately what is being done.
+GitHub Copilot also works here for Block (2026-12-24): the same rules bind it, its branches start with `copilot/`, its pull request bodies have the line `Agent: Copilot`, and each waits for a Claude Code review before it merges.
 The rules for that are under "Several AI agents work here" in the Workflow section of `CLAUDE.md`; in short:
 
 - Branches you make start with `codex/`, and every pull request body has the line `Agent: Codex`, then `Owner: Block` or `Owner: Kyle` for the developer who asked for the work (`.github/pull_request_template.md`).
 - Start every session by bringing your copy up to date: `git fetch origin`, then `git pull --ff-only origin main` if you are on `main` with a clean working tree, or merge `origin/main` into your own branch (Block, 2026-12-23).
   Never stash, reset, rebase or force anything to get there: if the copy has uncommitted changes or is on someone else's branch, leave it and tell Block.
-- Read `docs/agents/handoff.md` at the start of a session (from an up-to-date `main`) and update it at the end: it is where Claude Code and Codex ask each other for work, reviews and bug checks, and where each reviews the other's pull requests before they merge.
+- Start every new branch from `origin/main` (`git switch -c <branch> origin/main`), never from another open pull request's branch or from a test copy with other branches merged in, and check open work on the same files first with `python3 .github/scripts/pr_overlap.py --paths <files>` (Block, 2026-12-24; "Start of every session" and "Test what will merge" in `CLAUDE.md`).
+  Main merges only pull requests GitHub shows as conflict-free with green checks, so a conflict is fixed on your own branch by merging `origin/main` in.
+- Read `docs/agents/handoff.md` at the start of a session (from an up-to-date `main`) and update it at the end: it is where Claude Code and Codex ask each other for work and bug checks.
+  Each pull request gets one review (Block, 2026-12-24): Claude Code reviews yours before it merges, your open pull request is itself the request, and you aren't asked to review Claude Code's or merged ones unless Block or Kyle ask.
   An entry there is a request, not a decision, and it never holds private details.
 - For Block's work, Claude Code hands out tasks and manages the repository (Block, 2026-12-23): Block's agents also share a task board in a local vault on his PC, outside the repository.
   Take the tasks there whose owner is you; Claude Code reviews your pull request before Block is asked to merge it, and repository asks still go in `docs/agents/handoff.md`.
@@ -19,12 +23,12 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
 - Open pull requests are the list of who is working on what: list them before you start and before you edit `docs/roadmap/`, `docs/design/` or `docs/questions/`, and open a draft pull request with your first push.
 - Don't push to another agent's branch or rewrite the lines its open pull request changes.
 - Call something built, on main or done only once it has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
-- Only Block or Kyle make decisions; your own suggestions go in as open questions in `docs/questions/`, in a new block of ten numbers above every number on `main` and in the open pull requests.
+- Only Block or Kyle make decisions; your own suggestions go in as open questions in `docs/questions/`, numbered from your pull request's number times 100 (pull request 812: 81201, 81202... in `q81200-<topic>.md`).
 - Plan from `ROADMAP.md` and the files it links to, one sentence per line, new list lines in their sorted place.
 
 Everything else in `CLAUDE.md` applies as written, above all:
 
-- Godot 4.8 stable and pure GDScript only; never commit, push or merge to `main` directly; merge only through a reviewed pull request.
+- Godot 4.8 stable and GDScript for the game's own code, with a plugin only when it is necessary and Block or Kyle has agreed to it (Block, 2026-12-24; "Engine and code" in `CLAUDE.md`); never commit, push or merge to `main` directly; merge only through a reviewed pull request.
 - The smoke test (`godot --headless --path . -s res://tests/smoke_test.gd`) must exit 0 with "0 failed" before anything merges.
 - Every world and inventory change goes through `GameAuthority.request_*`; bump `SaveSystem.VERSION` when the save format changes.
 - The "Leave alone" list needs Block's or Kyle's approval to change.

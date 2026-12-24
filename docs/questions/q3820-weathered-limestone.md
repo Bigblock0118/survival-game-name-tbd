@@ -1,0 +1,21 @@
+# Questions 3820 to 3829: weathered limestone on the mountains
+
+Raised by the mountain look pass (asked for by Kyle, 2026-12-23; `docs/roadmap/world-height-and-mountains.md`).
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+3820. **How should bare mountain rock look so lying snow stands out against it?** (open; asked for by Kyle, 2026-12-23: "add plans for new limestone")
+      Limestone is drawn nearly white, so on the mountains snow and bare rock look alike in the previews (`/mnt/project-files/mountain-previews/` in Kyle's project; the pull request shows them).
+      (a) A new block, weathered limestone: the top block of bare mountain rock above the tree line is a darker, grey, lichen-spotted limestone; breaking it gives limestone rubble, and the rock under it stays limestone (recommended: snow stands out, lowland limestone keeps its look).
+      (b) Darken every limestone block in the game, lowland outcrops and dry stone included.
+      (c) A tint in the ground shader by height on limestone faces, with no new block (needs a look on a real graphics card).
+3821. **Does weathered limestone behave any differently from limestone?** (open)
+      (a) Only its look: it breaks, drops and quarries like limestone (recommended).
+      (b) It is softer (frost-shattered) and breaks a little faster, giving more rubble.
+3822. **Where else does weathered limestone show?** (open)
+      (a) Only on bare mountain rock and cliff faces above the tree line (recommended).
+      (b) Also on the lowland's bare limestone hilltops and outcrops.
+3823. **Does it need one of the generator's last block-state slots?** (open)
+      The generator has 64 generated block states and few are free once the moor, fen and wildwood are in (`docs/roadmap/biomes.md`).
+      (a) Take one slot for it (recommended if one is free when it is built).
+      (b) Reuse an existing block's look instead (option (c) of question 3820).

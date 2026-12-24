@@ -43,6 +43,10 @@ const VOXEL_MOOR := "res://assets/models/voxel_items_moor.json"
 const VOXEL_CLASSES := "res://assets/models/voxel_items_classes.json"
 ## Box models (same format) for the sea life items: crabs, lobster, seaweeds. Made by tools/items/sea_life_art.py.
 const VOXEL_SEA := "res://assets/models/voxel_items_sea.json"
+## Box models (same format) for the soaking jar and oak bark (question 3534 (b)). Made by tools/items/soaking_jar_art.py.
+const VOXEL_SOAKING := "res://assets/models/voxel_items_soaking.json"
+## Box models (same format) for the puffball, parasol and dried mushrooms (Block, questions 2025 and 2029). Made by tools/items/meadow_mushrooms_art.py.
+const VOXEL_FUNGI := "res://assets/models/voxel_items_fungi.json"
 ## Voxel scenes (questions 701-702): the last smooth art packs (wild barley
 ## and einkorn stages, campfire stages, travois and sledge, tall grass
 ## clumps, the pack birch and oak) rebuilt by the art generator's
@@ -79,7 +83,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA]:
+		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:
@@ -277,7 +281,7 @@ static func mesh(item_id: String) -> Mesh:
 		var vm := _cells_mesh(cells(item_id), false, "", true)
 		meshes[item_id] = vm
 		return vm
-	var out := _boxes_mesh(boxes(item_id))
+	var out := _boxes_mesh(boxes(item_id), item_id)
 	meshes[item_id] = out
 	return out
 
@@ -308,7 +312,7 @@ static func tinted_mesh(item_id: String, tint: Color, amount: float) -> Mesh:
 	for b in boxes(item_id):
 		var c := Color8(int(b[6]), int(b[7]), int(b[8])).lerp(tint, amount)
 		bx.append([b[0], b[1], b[2], b[3], b[4], b[5], c.r8, c.g8, c.b8])
-	var out := _boxes_mesh(bx)
+	var out := _boxes_mesh(bx, item_id)
 	meshes[key] = out
 	return out
 
@@ -343,7 +347,14 @@ static func scene_cell(key: String) -> float:
 
 
 ## One mesh of boxes (see the header), a surface per colour; null for none.
-static func _boxes_mesh(bx: Array) -> ArrayMesh:
+# Flint already has its bands in the original boxes. The other three
+# have the same struck face orientation on the raw stone and its core.
+const RIPPLES := {"chert_nodule": 0.27, "chert_core": 0.27,
+	"obsidian_lump": 0.32, "obsidian_core": 0.32,
+	"quartzite_cobble": 0.32, "quartzite_core": 0.32}
+
+
+static func _boxes_mesh(bx: Array, item_id := "") -> ArrayMesh:
 	var out: ArrayMesh = null
 	if not bx.is_empty():
 		var size := 0.0
@@ -353,6 +364,9 @@ static func _boxes_mesh(bx: Array) -> ArrayMesh:
 			lo = lo.min(Vector3(b[0], b[1], b[2]))
 			hi = hi.max(Vector3(b[3], b[4], b[5]))
 		size = maxf(hi.x - lo.x, maxf(hi.y - lo.y, hi.z - lo.z))
+		var rings := Vector2.ZERO
+		if RIPPLES.has(item_id):
+			rings = Vector2(hi.y * 0.96, RIPPLES[item_id])
 		var by_col := {}   # Color -> SurfaceTool
 		for b in bx:
 			var c := Color8(int(b[6]), int(b[7]), int(b[8]))
@@ -366,7 +380,7 @@ static func _boxes_mesh(bx: Array) -> ArrayMesh:
 			var st: SurfaceTool = by_col[c]
 			st.index()   # corners shared (PACKED)
 			st.commit(out, PACKED)
-			out.surface_set_material(out.get_surface_count() - 1, material(c, size))
+			out.surface_set_material(out.get_surface_count() - 1, material(c, size, rings))
 	return out
 
 
@@ -383,10 +397,12 @@ static func build(item_id: String) -> Node3D:
 
 ## Colour c (as in the icon) in square pixels (voxel_pixel.gdshader), about
 ## 16 across the piece like the icon. Shared per colour and pixel size.
-static func material(c: Color, size: float) -> Material:
+static func material(c: Color, size: float, rings := Vector2.ZERO) -> Material:
 	var texel := snappedf(maxf(size, 0.05) / 16.0, 0.001)
 	var mats: Dictionary = _cache().get_or_add("mats", {})
 	var key := "%s|%s" % [c.to_html(false), texel]
+	if rings.y > 0.0:
+		key += str(rings)
 	if mats.has(key):
 		return mats[key]
 	var m := ShaderMaterial.new()
@@ -395,6 +411,8 @@ static func material(c: Color, size: float) -> Material:
 	a.a = 1.0
 	m.set_shader_parameter("albedo", a)
 	m.set_shader_parameter("texel", texel)
+	if rings.y > 0.0:
+		m.set_shader_parameter("rings", rings)
 	mats[key] = m
 	return m
 
