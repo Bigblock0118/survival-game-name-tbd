@@ -50,13 +50,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 5. **Later:** waves, boats, the shore biomes of `docs/roadmap/biomes.md`.
 6. **Coast survival (asked for by Kyle, 2026-12-24).**
    Kyle picked eight coast features from the coordinator's list: salt making from sea water, driftwood and flotsam after storms, shell tools and beads, sea caves and tide pools, tides that cut you off, sea fog, fishing from canoes, and bird cliffs with eggs; he left out shell middens.
-   He answered "all recommended" to questions 4700 to 4707 (`docs/questions/q4700-coast-survival.md`), which says how each works.
+   He answered "all recommended" to questions 4950 to 4957 (`docs/questions/q4950-coast-survival.md`), which says how each works.
    Already there before it: sea water boiling to salt (main), seabird nests and eggs on islands and stacks (pull request 659), shoals bared at a low spring tide (pull request 627), shell tools (pull request 682).
    Built in four pull requests, each from main unless it says otherwise:
-   - **Beachcombing and salt:** first draft on branch `claude/project-thread-e62qbz` (pull request 781): what a gale throws up along the tide line (`Flotsam`, `docs/design/beachcombing.md`), shell fishhooks and shell beads, and the salt pan (`SaltPans`, `docs/design/salt.md`); open questions 4708 (wearing beads) and 4709 (the numbers).
-   - **Sea fog and the tide cutting you off** (questions 4703, 4704): not built yet; it needs a look on Kyle's graphics card before it is ready.
-   - **Fishing from the canoe** (question 4705): not built yet.
-   - **Rocky shores: tide pools, sea caves and bird cliffs** (questions 4706, 4707): not built yet; it builds on pull request 659, which adds the seabird nests.
+   - **Beachcombing and salt:** first draft on branch `claude/project-thread-e62qbz` (pull request 781): what a gale throws up along the tide line (`Flotsam`, `docs/design/beachcombing.md`), shell fishhooks and shell beads, and the salt pan (`SaltPans`, `docs/design/salt.md`); open questions 4958 (wearing beads) and 4959 (the numbers).
+   - **Sea fog and the tide cutting you off** (questions 4953, 4954): not built yet; it needs a look on Kyle's graphics card before it is ready.
+   - **Fishing from the canoe** (question 4955): not built yet.
+   - **Rocky shores: tide pools, sea caves and bird cliffs** (questions 4956, 4957): not built yet; it builds on pull request 659, which adds the seabird nests.
 
 ## What it costs
 

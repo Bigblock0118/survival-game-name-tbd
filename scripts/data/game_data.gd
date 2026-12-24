@@ -2072,7 +2072,7 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("climate.json %s: missing '%s'" % [sec, k])
 	if not errors.is_empty():
 		return
-	for pick in cl["flotsam"]["picks"]:   # what a gale throws up (Flotsam, question 4700)
+	for pick in cl["flotsam"]["picks"]:   # what a gale throws up (Flotsam, question 4950)
 		if not (pick is Dictionary) or not db["items"].has(str((pick as Dictionary).get("item", ""))):
 			errors.append("climate.json flotsam: pick names an unknown item: %s" % str(pick))
 	for sp in cl["flotsam"]["log_species"]:

@@ -188,7 +188,7 @@
 		"neap_range_m": 0.5
 	},
 	"flotsam": {
-		"_about": "What a gale throws up on the beach (asked for by Kyle, 2026-12-24, question 4700; Flotsam). A gale is an hour whose wind (Weather, 0-1) is at least gale_wind. Once one has blown itself out, each square_m square of shore a player comes within near_shore_m of gets one wash for it, if the gale ended less than look_back_h ago: picks laid on beach sand line_m from the high-water line (Sea.shore_dist), within spread_m of the nearest shore point, from up to tries spots. Each pick happens with its chance, n times, count items each; condition overrides the item's default (soaked wood is green and dries in a woodpile). log_chance of a barkless green log of one of log_species. First-draft numbers.",
+		"_about": "What a gale throws up on the beach (asked for by Kyle, 2026-12-24, question 4950; Flotsam). A gale is an hour whose wind (Weather, 0-1) is at least gale_wind. Once one has blown itself out, each square_m square of shore a player comes within near_shore_m of gets one wash for it, if the gale ended less than look_back_h ago: picks laid on beach sand line_m from the high-water line (Sea.shore_dist), within spread_m of the nearest shore point, from up to tries spots. Each pick happens with its chance, n times, count items each; condition overrides the item's default (soaked wood is green and dries in a woodpile). log_chance of a barkless green log of one of log_species. First-draft numbers.",
 		"gale_wind": 0.8,
 		"look_back_h": 72.0,
 		"near_shore_m": 120.0,

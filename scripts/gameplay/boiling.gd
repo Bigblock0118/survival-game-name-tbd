@@ -40,7 +40,7 @@ static func heat_needed_h(e: Dictionary) -> float:
 
 ## Litres an hour boiling away from the pot (less under a lid, Q244).
 static func boil_off(e: Dictionary) -> float:
-	# A wide, shallow vessel (the salt pan, question 4701) boils off faster.
+	# A wide, shallow vessel (the salt pan, question 4951) boils off faster.
 	var wide := float(GameData.item(str(e["pot"]["stack"].get("item", ""))).get("boil_off_mult", 1.0))
 	return float(cfg()["boil_off_l_per_hour"]) * Pottery.lid_mult(e["pot"], "boil_off_mult") * wide
 

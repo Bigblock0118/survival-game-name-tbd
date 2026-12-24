@@ -42,7 +42,7 @@ When a branch changes this system, it updates this file in the same pull request
   Once the last water is gone the salt becomes portions of `salt` in the pot's food list (`from_brine.g`, 50 g each), which E takes out (`Boiling.take`); a leftover too small for a portion is lost.
   A full 2 l clay pot gives 3 portions.
 - Brine right-clicked onto a fire whose fired pot holds brine or is empty pours in to keep boiling (`Salt.wants_pour`, `pour_into_pot`, in `PlaceUses` beside sap).
-- A salt pan (asked for by Kyle, 2026-12-24, question 4701; first draft on branch `claude/project-thread-e62qbz` (pull request 781)): a wide, shallow fired clay pan coiled from 4 clay (`unfired_salt_pan`, pit-fired into `salt_pan`).
+- A salt pan (asked for by Kyle, 2026-12-24, question 4951; first draft on branch `claude/project-thread-e62qbz` (pull request 781)): a wide, shallow fired clay pan coiled from 4 clay (`unfired_salt_pan`, pit-fired into `salt_pan`).
   It holds 4 l, and on a fire it boils off twice as fast as a pot (the item's `boil_off_mult`, read by `Boiling.boil_off`); brine boils down in it exactly as in a pot.
   Set down on the ground full of brine (an item with `sun_dries`), out in the open, the sun dries it (`SaltPans`, run in the curing pass for pans near players): `sun_l_per_h` (0.02) litres a game hour while the air is at least `sun_from_c` (10 degrees), times the weather's drying share (`Weather.dry_share`: rain stops it, wind and summer heat speed it); nothing under a roof.
   When the last water is gone the salt is left as portions beside the pan and the pan is empty; a full pan of sea water takes about eight summer days and gives two portions.

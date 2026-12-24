@@ -104,4 +104,4 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
 ## A jewellery slot (planned, not built)
 
 - Shell beads (pull request 781) and copper beads have no slot to be worn in, so for now they are trade goods only.
-- Plan, following the recommendation of question 4708 (not yet confirmed by Kyle): one jewellery slot later for every ornament, shell and copper beads alike, drawn on the player with no stats, instead of a neck slot for shell beads alone.
+- Plan, following the recommendation of question 4958 (not yet confirmed by Kyle): one jewellery slot later for every ornament, shell and copper beads alike, drawn on the player with no stats, instead of a neck slot for shell beads alone.

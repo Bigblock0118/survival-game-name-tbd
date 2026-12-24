@@ -1,6 +1,6 @@
 # Beachcombing: what a gale throws up, shell hooks and beads (current design)
 
-Asked for by Kyle (2026-12-24), from the coordinator's list of coast ideas, with his answers to questions 4700 and 4702 (`docs/questions/q4700-coast-survival.md`).
+Asked for by Kyle (2026-12-24), from the coordinator's list of coast ideas, with his answers to questions 4950 and 4952 (`docs/questions/q4950-coast-survival.md`).
 First draft on branch `claude/project-thread-e62qbz` (pull request 781).
 When a branch changes this system, it updates this file in the same pull request.
 Salt pans are in `docs/design/salt.md`.
@@ -29,7 +29,7 @@ Salt pans are in `docs/design/salt.md`.
 - `shell_bead`: three from a mussel shell, broken, ground into discs on a sandstone slab and bored with an awl (`stitch` tool; recipe `shell_beads`).
 - `shell_bead_string`: twelve beads threaded on a cord (recipe `shell_bead_string`).
   The bands value beads and strings as a new kind of goods, `ornaments` (`data/trade.json`, wanted 1.5 times as much as their worth).
-  They aren't worn: there is no neck slot (question 4708).
+  They aren't worn: there is no neck slot (question 4958).
 
 ## Art and guide
 

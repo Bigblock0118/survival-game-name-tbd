@@ -1,6 +1,6 @@
 extends RefCounted
 ## Smoke checks for beachcombing and salt on the coast (asked for by Kyle,
-## 2026-12-24; questions 4700 to 4702): what a gale throws up on the beach
+## 2026-12-24; questions 4950 to 4952): what a gale throws up on the beach
 ## (Flotsam), the salt pan (boiling faster, the sun drying it: SaltPans),
 ## shell fishhooks and shell beads. Own file so parallel branches don't
 ## collide in smoke_test.gd; run from there with `t` = the smoke test.

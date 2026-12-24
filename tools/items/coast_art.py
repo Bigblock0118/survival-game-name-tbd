@@ -1,5 +1,5 @@
 """Voxel art for the coast's beachcombing and salt items (asked for by Kyle,
-2026-12-24, questions 4700 to 4702): driftwood, the shell fishhook and its
+2026-12-24, questions 4950 to 4952): driftwood, the shell fishhook and its
 line, shell beads and a string of them, and the salt pan (unfired and fired).
 
 Box models of the items lying on the ground (assets/models/

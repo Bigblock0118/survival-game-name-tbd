@@ -1,7 +1,7 @@
 class_name SaltPans
 extends RefCounted
 ## The sun drying brine in a salt pan set down out in the open (asked for by
-## Kyle, 2026-12-24, question 4701; numbers in data/survival.json hydration
+## Kyle, 2026-12-24, question 4951; numbers in data/survival.json hydration
 ## liquids "brine": sun_l_per_h, sun_from_c).
 ##
 ## A salt pan (an item with `sun_dries`) lying on the ground full of brine,

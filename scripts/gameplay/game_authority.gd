@@ -617,8 +617,8 @@ func _cure_pass(spread: bool) -> void:
 	Juicing.ferment_all(self)
 	BeeNests.drain_all(self)
 	Weirs.step(self)
-	Flotsam.step(self)   # a gale's driftwood and wrack on the beach (question 4700)
-	SaltPans.step(self, cured_until, clock.hours)   # the sun drying brine in salt pans (question 4701)
+	Flotsam.step(self)   # a gale's driftwood and wrack on the beach (question 4950)
+	SaltPans.step(self, cured_until, clock.hours)   # the sun drying brine in salt pans (question 4951)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
 	cured_until = clock.hours

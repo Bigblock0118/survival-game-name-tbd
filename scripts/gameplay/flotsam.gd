@@ -1,7 +1,7 @@
 class_name Flotsam
 extends RefCounted
 ## Driftwood and wrack thrown up on the beach by a gale (asked for by Kyle,
-## 2026-12-24, question 4700; numbers in data/climate.json "flotsam").
+## 2026-12-24, question 4950; numbers in data/climate.json "flotsam").
 ##
 ## Event-driven, never ticking far land: every curing pass (GameAuthority
 ## _cure_pass) each player near a sea shore asks when the last gale at their
