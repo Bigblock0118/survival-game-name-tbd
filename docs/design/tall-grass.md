@@ -112,6 +112,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Looks only: the stands are all there to pull or cut at their full yield, and they still burn and slow a walker.
   A column looks at the plants within a block of it too (`_things_by`), so the grass gives way across a chunk column's edge, and it is drawn again when such a plant comes or goes.
   Open: what counts and how strongly (question 1381).
+- Weed tufts on farm plots use the same tufts (Block, question 2243 (a); `WeedTufts`, `docs/design/farming.md`): the column scan also lays out each plot open to the air as a stand (`_found_weeds`, kept in the column's `weeds`), and `_draw` overrides its height and tuft count from the plot's weeds; a column draws again when its plots' weed look changes (`_weed_sig`, rounded to twentieths).
 - Grass comes in smoothly at the edge (asked for by Block, 2026-12-19: it popped in a 16 m square at a time).
   `TallGrassView` draws every chunk column with a point within `DRAW_M` (92 m since the distant tufts, above; 46 m before) of the player (`columns_within`), so the grass reaches the same distance all round, and keeps a drawn column until all of it is 8 m past that.
   The shader (`grass_sway.gdshaderinc`) brings each clump in over the last 16 m of the reach (`FADE_FROM_M` to `FADE_TO_M` of the camera, 76 to 92 m, the material's `grass_fade`, set from the reach): the clump rises out of the ground and fills in by an ordered dither, each clump at its own distance within the band, so the edge is a ragged scatter of clumps and not a line.
