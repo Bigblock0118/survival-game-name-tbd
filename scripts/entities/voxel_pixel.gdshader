@@ -13,6 +13,9 @@ uniform vec4 albedo : source_color = vec4(0.7, 0.6, 0.5, 1.0);
 uniform float texel = 0.02;      // size of one pixel, metres
 uniform float amount = 0.13;     // how much a pixel varies, +- share
 
+// Struck face only. Height of the strike and highlight strength (Q1940).
+uniform vec2 rings = vec2(0.0);
+
 varying vec3 p;
 varying vec3 nrm;
 varying flat vec2 fade_show;
@@ -46,5 +49,14 @@ void fragment() {
 	float h2 = hash3(vec3(floor(cell * 0.5), face + 7.0));
 	float k = 1.0 + amount * (h * 2.0 - 1.0) + amount * 0.5 * (h2 * 2.0 - 1.0);
 	ALBEDO = albedo.rgb * COLOR.rgb * k;   // vertex colours: white when a mesh has none
+	if (rings.y > 0.0 && nrm.x > 0.9 && p.x > 0.024) {
+		vec2 point = round(p.zy / 0.003) * 0.003;
+		float phase = fract(length((point - vec2(-0.007, rings.x)) * vec2(0.82, 1.0)) / 0.027);
+		if (phase < 0.16) {
+			ALBEDO = pow(mix(sqrt(ALBEDO), vec3(1.0), rings.y), vec3(2.0));
+		} else if (phase < 0.31) {
+			ALBEDO *= 0.5041;
+		}
+	}
 	ROUGHNESS = 1.0;
 }
