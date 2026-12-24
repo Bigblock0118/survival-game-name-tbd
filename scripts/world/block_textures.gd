@@ -22,7 +22,7 @@ const STRIDE := 6
 const KEYS := ["all", "top", "side", "bottom"]
 const ENTITY_KINDS := ["bark", "foliage", "card", "plant", "endgrain", "surface", "detail", "pathdiag"]
 ## Entity kinds the ground shader draws: their layers are in the block array
-## (texture_array), every other kind's in entity_texture_array.
+## (texture_array), every other kind's in the entity pages (entity_texture_pages).
 const BLOCK_ENTITY_KINDS := ["pathdiag"]
 ## Direct3D 12 (Godot's Windows default here) crashes on a texture with more
 ## layers x mip levels than this (BarrierRequest::MAX_SUBRESOURCES in Godot
@@ -104,7 +104,7 @@ static func reload_textures() -> bool:
 				table[st * STRIDE + fi * 2] = r.x
 				table[st * STRIDE + fi * 2 + 1] = r.y
 	# Entity textures (bark, foliage, plant sprites) have an array of their
-	# own (entity_texture_array), its layer 0 plain white too; only the
+	# own, cut into pages (entity_texture_pages), its layer 0 plain white too; only the
 	# ground's own kinds (BLOCK_ENTITY_KINDS, the diagonal path drawings)
 	# go in the block array, since the ground shader reads them there.
 	# One array for everything passed Direct3D 12's limit of 4096 layers
@@ -443,7 +443,7 @@ static func is_textured(m: int, fi: int) -> bool:
 	return mesh_table()[m * STRIDE + fi * 2 + 1] > 0
 
 
-## Layer for an entity texture such as "bark.oak" in entity_texture_array
+## Layer for an entity texture such as "bark.oak" in the entity pages (entity_texture_pages)
 ## (in texture_array for BLOCK_ENTITY_KINDS), or -1 when it has none (the
 ## entity then keeps its flat colour).
 static func entity_layer(key: String) -> int:
