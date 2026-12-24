@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dbcrrk4j7h6c0"
+path="res://.godot/imported/surface_coat_salmon.png-de490eddaaeb0ceeb86f08a5ab05d063.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_salmon.png"
+dest_files=["res://.godot/imported/surface_coat_salmon.png-de490eddaaeb0ceeb86f08a5ab05d063.image"]
+
+[params]
+
