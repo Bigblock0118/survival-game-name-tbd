@@ -29,7 +29,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        Built: all of it (`docs/design/copper-working.md`).
        Block OK'd the art (2026-12-23: "looks good"; `previews/bronze/sickle_saw_v1.png` in the project files).
        Next: step 4.
-    4. Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
+    4. **Started (Block, 2026-12-24: "yes"; branch `claude/bronze-step4-1798074235`).** Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
+       Questions 3960 to 3962 (the mould and core, the haft, what it does better) are with Block.
+       Next: build to his answers.
     5. The hand-cranked wooden blower for furnaces.
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
