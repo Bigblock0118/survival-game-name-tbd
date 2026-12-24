@@ -7,6 +7,19 @@ extends RefCounted
 
 static func run(t) -> void:
 	print("-- player look: texels, shaggy fur, layered clothes")
+	var clean := PlayerModel.FUR_HARE.duplicate()
+	var painted := PlayerModel.painted_look(clean, "red")
+	t.check(painted[2] != clean[2] and clean == PlayerModel.FUR_HARE, "paint colours the hide without changing the shared look")
+	var handle := Node3D.new()
+	var part := PlayerModel.box(handle, Vector3.ZERO, Vector3.ONE, StandardMaterial3D.new())
+	var original := part.get_active_material(0) as StandardMaterial3D
+	PlayerModel.paint_held(handle, "red")
+	t.check(part.get_active_material(0) != original and original.albedo_color == Color.WHITE, "a painted tool has its own material")
+	handle.free()
+	var hide_model := HeldModels.painted_fallback("hare_rawhide")
+	PlayerModel.paint_held(hide_model, "red")
+	t.check(hide_model.get_child_count() > 0, "a painted hide has a held model")
+	hide_model.free()
 	var missing := []
 	for k in ["surface.player_skin", "surface.player_hair", "surface.player_fibre", "surface.player_hide", "surface.player_fur", "surface.player_cord"]:
 		if BlockTextures.entity_layer(k) < 0:
