@@ -14,7 +14,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3961. **What haft should a socketed bronze axe take?**
       The flat axe's head is seated in a slot cut through a straight haft and tied with cordage.
       A socketed head went onto the short leg of a knee haft (a bent branch), with cord through a small side loop cast on the head.
-      Options: (a) **a new knee haft carved from a bent branch, and the lashing run through the head's side loop** (recommended); (b) the usual haft and cordage, with only a different fitting step.
+      Options were: (a) **a new knee haft carved from a bent branch, and the lashing run through the head's side loop** (recommended); (b) the usual haft and cordage, with only a different fitting step.
+      **Answered by Block (2026-12-24, on a card): (a), a knee haft lashed through the side loop.**
 3962. **What should the socketed axe do better than the bronze flat axe?**
       A hollow socket is stiffer for its weight than a solid flat head, and it wraps round the haft instead of wedging it apart, so the head tightens with use instead of splitting the haft.
       Only bronze runs thin enough to fill the socket's walls.
