@@ -177,8 +177,13 @@ static func _fat(t, a: GameAuthority, base: Vector3) -> void:
 	var before := a.count_item(1, "tallow")
 	FoodLiquids.cool(a, held, base, wait * 0.5, 1)
 	t.check(a.count_item(1, "tallow") == before, "fat takes time to set")
+	t.check(Gathering.item_may_change(a, held), "a dropped flask keeps cooling while the fat can still set")
 	FoodLiquids.cool(a, held, base, wait * 0.5, 1)
 	t.check(a.count_item(1, "tallow") == before + 1 and is_equal_approx(Liquids.amount(held), per * 0.5), "only whole pieces set")
+	t.check(not Gathering.item_may_change(a, held), "a cool fraction of a piece no longer needs the curing pass")
+	var unsealed: Dictionary = held.duplicate(true)
+	unsealed.erase("sealed")
+	t.check(Gathering.item_may_change(a, unsealed), "an unsealed flask can still leak after cooling")
 	t._clear_inv()
 
 

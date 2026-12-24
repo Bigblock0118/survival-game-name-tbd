@@ -451,9 +451,9 @@ func _cycle_pitch() -> void:
 		authority.feedback.emit(player_id, DryStone.mode_text(str(st["item"]), _fitted))
 		return
 	if st != null and Paint.is_paint(str(st["item"])):
-		_mark = Paint.next_mark(_mark)
+		_mark = Paint.next_mark(_mark, authority, player_id)
 		_last_hl_key = ""
-		authority.feedback.emit(player_id, "Paint: %s." % Paint.MARK_NAMES[_mark])
+		authority.feedback.emit(player_id, "Paint: %s." % Paint.mark_name(_mark))
 		return
 	if st == null or not Beams.is_run_item(st["item"]):
 		return
@@ -681,8 +681,12 @@ func _physics_process_step(delta: float) -> void:
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
 	# Falls (FallDamage): the drop from the top of the time in the air to the
-	# ground or the water goes to the authority, which works out the harm.
-	var drop := FallDamage.track(_fall, position, not (flying or climbing or in_water or on_floor), flying or climbing, velocity.length(), delta)
+	# ground or the water, but no more than the most the player was above the
+	# ground under them (running down a slope), goes to the authority, which
+	# works out the harm.
+	var airborne := not (flying or climbing or in_water or on_floor)
+	var gap := FallDamage.ground_gap(world, position, mover.half_width, FallDamage.gap_look_m()) if airborne else INF
+	var drop := FallDamage.track(_fall, position, airborne, flying or climbing, velocity.length(), delta, gap)
 	if drop >= FallDamage.report_min_m():
 		camera.position.y -= FallDamage.dip_m(drop)   # the view dips on a hard landing and rises back
 		authority.request_land(player_id, drop, position)
@@ -802,9 +806,12 @@ func _process_step(delta: float) -> void:
 	var tid := tool_id()
 	if held != null and str(held["item"]) == tid:
 		tid = ItemDefs.look_id(held)   # a tool knapped from flint or obsidian is drawn in it (StoneLooks)
-	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))))
+	var pigment := "" if held == null else str(held.get("tint", ""))
+	if pigment != "" and tid == ToolDefs.HAND:
+		tid = str(held["item"])
+	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
 	var off = Inventory.get_slot(inv, "offhand:0")
-	feedback.set_offhand("" if off == null else ItemDefs.look_id(off))
+	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()

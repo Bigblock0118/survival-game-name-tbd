@@ -245,7 +245,7 @@ func _can_emote() -> bool:
 func _start_tips() -> void:
 	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
 	hud.tip("Right-click a stick or knapping stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); drink at the stream with E.", 18.0)
+	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); hold E at the stream to drink.", 18.0)
 
 
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
@@ -318,10 +318,7 @@ func _on_net_joined(pid: int) -> void:
 	local_pid = pid
 	player.player_id = pid
 	remote_players.local_pid = pid
-	for panel in [inv_panel, debug_menu, woodpile_panel, trade_panel, map_panel, craft_picker]:
-		panel.set("pid", pid)
-	debug_menu.spawn.pid = pid
-	chat_box.pid = pid
+	authority.ui_pid = pid
 	player.position = authority.players[pid]["pos"]
 	player.velocity = Vector3.ZERO
 	# The host's world is in, made over the one this game started with: make
@@ -885,7 +882,6 @@ func _open_workpiece(id: int) -> void:
 	# Everything is worked on the piece where it lies: E only opens the short
 	# list of what to make (question 780). Weaving and coil pots too, and
 	# there is no crafting window any more (Block, questions 781 and 782).
-	craft_picker.pid = local_pid
 	craft_picker.open_on(id)
 	player.input_enabled = false
 
@@ -1084,6 +1080,8 @@ func _process(delta: float) -> void:
 			SaveSlots.rotate_autosaves(world_id)   # keep the last few (Block, question 753)
 			_save(SaveSlots.autosave_path(world_id), "Autosaved", true)
 			t = FrameTimes.lap("autosave", t)
+	elif CharacterCreator.is_open(self) and not net.online():
+		authority.step_background_land()
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	t = FrameTimes.lap("sky and lighting", t)
