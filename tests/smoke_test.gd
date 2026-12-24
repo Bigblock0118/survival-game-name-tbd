@@ -3570,7 +3570,7 @@ func _test_m2_gathering() -> void:
 	for t in entities.of_type("tree"):
 		if birch.is_empty() and t["species"] == "birch":
 			birch = t
-		if other.is_empty() and not Gathering.peels(t):
+		if other.is_empty() and not Gathering.peels(t) and not Resin.scrapes(t):
 			other = t
 		if oak.is_empty() and t["species"] == "oak":
 			oak = t
