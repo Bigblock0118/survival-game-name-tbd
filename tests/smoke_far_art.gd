@@ -93,6 +93,15 @@ static func _far_trees(t) -> void:
 			bare_ok = bare_ok and bt != null and bt.get_size() == at.get_size()
 		t.check(bare_ok, "%s's far views each have a bare atlas the size of the leafy one" % sp)
 	t.check(not (BlockTextures.far_trees("pine")[0] as Dictionary).has("bare"), "an evergreen's far view has no bare atlas")
+	# Compressed with mipmaps, like every picture the world draws (the video
+	# memory pass; five wildwood species went in uncompressed).
+	for sp in ["pine", "spruce", "elm", "yew", "alder", "beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry"]:
+		var packed := BlockTextures.far_trees(sp).size() == 3
+		for l in BlockTextures.far_trees(sp):
+			for part in ["albedo", "normal"]:
+				var img: Image = (load(String(l[part])) as Texture2D).get_image()
+				packed = packed and img != null and img.is_compressed() and img.has_mipmaps()
+		t.check(packed, "%s's far view pictures are compressed with mipmaps" % sp)
 	# A built tree, once a camera is known, goes to its far view's key; a
 	# birch keeps its own.
 	var ents := EntityManager.new()
