@@ -302,6 +302,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	if absf(float(a.get("tin", -1.0)) - float(b.get("tin", -1.0))) > 0.000001:
 		return false   # bronze of different tin shares stays apart (Smelting.tin_in, question 3467)
+	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):
+		return false   # oak-tanned leather and fur stay apart from brain-tanned (SoakingJars)
 	return _materials_key(a) == _materials_key(b)
 
 

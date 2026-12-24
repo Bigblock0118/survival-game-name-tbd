@@ -1,6 +1,20 @@
 {
 	"_about": "M3 survival meters: climate, body temperature, wetness, hydration, nutrition and fatigue. All rates are per GAME hour (1 game hour = 2 real minutes). The authority steps every player's meters in fixed 1-game-minute steps, so the same inputs always give the same result (co-op host and save files agree). Validated at startup by GameData.",
 
+	"equipment": {
+		"q_floor": 0.6,
+		"treated_keep": 0.8,
+		"down_mult": 1.6,
+		"down_wet_keep": 0.2,
+		"wool_mult": 1.3,
+		"wool_wet_keep": 0.8,
+		"worn_out_keep": 0.5,
+		"active_mult": 1.0,
+		"wet_mult": 0.5,
+		"full_mult": 1.0,
+		"reach_m": 3.5
+	},
+
 	"climate": {
 		"_about": "The shape of the day: coldest at coldest_hour, warmest at warmest_hour, half-cosine in between (a slow evening fall, a quicker morning rise). Seasons and weather (data/climate.json, Climate) set the day's mean and range; night_min_c and day_max_c are the first day's early-spring numbers from before seasons, used only by a fixed climate (tests, Climate.set_fixed).",
 		"night_min_c": 1.5,
@@ -110,7 +124,8 @@
 			"curds_whey": {"name": "curds and whey", "drink": true, "kcal_per_l": 600.0, "taste": "lumpy and sour", "dairy": {"turns_h": 240.0, "turns_into": "spoiled_milk", "strains": {"item": "fresh_curds", "per_l": 2.0, "whey": "whey", "whey_share": 0.85}}, "_about": "Soured milk split by heat (Dairy, question 2050). A cloth or grass basket right-clicked onto the vessel or pot strains it: strains.per_l fresh curds a litre (times the strainer's share in juicing strainers), leaving whey_share of the litres as whey."},
 			"whey": {"name": "whey", "drink": true, "kcal_per_l": 250.0, "taste": "thin and sour", "dairy": {"turns_h": 336.0, "turns_into": "spoiled_milk"}, "_about": "What is left when curds are strained out (Dairy): a thin sour drink."},
 			"spoiled_milk": {"name": "milk gone off", "drink": false, "_about": "Milk, soured milk or whey left far too long (Dairy). Not fit to drink: pour it out."},
-			"limewater": {"name": "limewater (not to drink)", "drink": false, "_about": "Water with lime putty stirred in (Liming; Block, 2026-12-22): caustic, for soaking the hair off hides."}
+			"limewater": {"name": "limewater (not to drink)", "drink": false, "_about": "Water with lime putty stirred in (Liming; Block, 2026-12-22): caustic, for soaking the hair off hides."},
+			"tan_liquor": {"name": "tan liquor (not to drink)", "drink": false, "_about": "Water with oak bark steeped in it in a soaking jar (SoakingJars; Block, question 3534 (b)): brown and bitter, for tanning hides."}
 		}
 	},
 
@@ -394,6 +409,7 @@
 	"poisoning": {
 		"_about": "Food poisoning (Block, 2026-12-22, questions 2021-2024): one illness system for spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms (FoodPoisoning). Each thing eaten or drunk that makes you ill starts a course of its kind with a dose: nothing shows for onset_h game hours, then its phases run in turn, each for h hours, costing health, water and kcal per hour times the dose (vomit: the stomach empties at the phase's start). A phase with quiet true has no symptoms (the death cap's false recovery). While a course is in a phase with symptoms, health does not recover. Charcoal powder swallowed before a course's sickness starts multiplies its dose by charcoal (only kinds that have it); settles: an upset stomach of this kind ends within the remedy's settles_h. A raw_risk item's health is the health its course costs in all (dose = health / the kind's health per dose). once: a kind that can't run twice at a time (pond water). max_courses: courses kept at once. First-draft numbers.",
 		"max_courses": 12,
+		"_sway_about": "A phase with sway (0 to 1) makes the view sway and blur that much at dose 1, coming on over sway_in_h and wearing off over sway_out_h (fly agaric; Block, question 2027; DizzyView, FoodPoisoning.sway).",
 		"kinds": {
 			"gut": {"name": "Upset stomach", "onset_h": 1.5, "settles": true, "charcoal": 0.5,
 				"phases": [{"h": 6.0, "health": 2.0, "water": 2.0, "kcal": 30.0, "vomit": true, "badge": "Upset stomach",
@@ -411,7 +427,7 @@
 					{"h": 48.0, "health": 2.5, "badge": "Failing",
 						"text": "A deep weakness sets in and your skin has a yellow tinge: the poison is at work inside you. Rest, eat and drink, and hope."}]},
 			"muscimol": {"name": "Fly agaric poisoning", "onset_h": 1.0, "charcoal": 0.5,
-				"phases": [{"h": 8.0, "health": 1.5, "water": 2.0, "kcal": 20.0, "vomit": true, "badge": "Dizzy and sick",
+				"phases": [{"h": 8.0, "health": 1.5, "water": 2.0, "kcal": 20.0, "vomit": true, "badge": "Dizzy and sick", "sway": 1.0, "sway_in_h": 0.5, "sway_out_h": 1.5,
 					"text": "The ground sways under you, your vision swims and you retch: that mushroom was poisonous."}]},
 			"gyromitrin": {"name": "False morel poisoning", "onset_h": 6.0, "charcoal": 0.5,
 				"phases": [{"h": 24.0, "health": 1.5, "water": 3.0, "kcal": 50.0, "vomit": true, "badge": "Poisoned",
@@ -456,6 +472,8 @@
 	},
 
 	"liming": {"_about": "Dehairing hides with lime (Block, 2026-12-22, question 2033: both ways; Liming; first-draft numbers). Lime putty stirred into a tub or trough of water makes limewater (putty_per_l lime putty a litre, at least 1). A scraped hide soaks in it (l_per_hide of limewater each) for soak_h game hours, then E lifts it out dehaired, its quality times q_mult, taking l_taken litres with it. Or lime putty smeared on a scraped hide lying on the ground rolls it up, and after paste_h game hours it lies dehaired.", "putty_per_l": 0.1, "l_per_hide": 5.0, "soak_h": 48.0, "l_taken": 1.0, "paste_h": 24.0, "q_mult": 1.08},
+	"dry_stone": {"fit_s": 0.6},
+	"soaking_jars": {"_about": "The lidded soaking jar (SoakingJars; Block, question 3534 (b); first-draft numbers, questions 3900 on). bark (oak bark) right-clicked onto a jar_items jar of water makes tan liquor (bark_per_l bark a litre, at least 1), which steeps steep_h game hours before it tans. A hide whose brain_tan_* recipe makes a smoked result soaks in it (l_per_hide of liquor each); while the jar has its lid on and the liquor has steeped, after tan_h game hours E lifts it out as that result in the recipe's count, with no brains or smoke, its quality times q_mult, taking l_taken litres with it. Oak bark peels easily in spring and while the season's share of summer is under bark_easy_summer (sap rising; Block, question 3903 (b)); the rest of the year peeling it takes bark_slow_mult times the swings.", "jar_items": ["soaking_jar"], "bark": "oak_bark", "bark_per_l": 0.25, "steep_h": 48.0, "l_per_hide": 5.0, "tan_h": 96.0, "l_taken": 1.0, "q_mult": 1.1, "bark_easy_summer": 0.5, "bark_slow_mult": 2.0},
 	"cordage": {"_about": "Cord strength (Cords; question 1491): an item's cord holds_kg is what a binding of fibre tensile ref_tensile holds at quality 50.", "ref_tensile": 70.0},
 	"pounding": {
 		"_about": "Threshing floors and crushing stones (Pounding; asked for by Block, 2026-12-21; questions 1480 and 1485). A place holds a heap; each step's key names the item entry (threshes_into, winnows_into, crushes_into: {item, count, takes, work, also}) that says what a portion becomes. Each swing with one of a step's tools adds that tool's number of work (times the tool's quality speed for real tools, times the wind for a step with wind). max_load: portions still to be worked that fit. A threshing floor is laid by right-clicking something to thresh or toss onto bare ground in 'ground' (or rock), or onto a hide (an item whose id ends in a base_suffixes entry) or one of 'bases' lying on the ground; the crushing stone is its own item, set down like the mortar.",
