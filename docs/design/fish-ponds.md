@@ -1,7 +1,7 @@
 # Fish ponds
 
 Asked for by Kyle (2026-12-24: "maybe fish farms as well").
-First draft on branch `claude/fish-ponds-1798120000` (draft pull request 774; built on pull requests 762 and 771).
+First draft on main (pull request 774, carried with 771 and 782; built on pull requests 762 and 771).
 Code: `scripts/gameplay/fish_ponds.gd` (`FishPonds`), with small hooks in `Husbandry`, `Traps`, `Animals` and `PlaceUses`.
 Numbers: `data/animals.json` `fish_ponds`; open questions 4622 to 4624 (`docs/questions/q4620-fishing-chum-ponds-weirs.md`).
 
