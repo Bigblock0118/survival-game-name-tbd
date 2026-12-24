@@ -11,7 +11,7 @@ They are now split into small files, one per part of the game:
 
 - `ROADMAP.md` is a short index: the vision, the status table and links. The plan for each milestone or system is in `docs/roadmap/<part>.md`.
 - Open questions are in `docs/questions/q<NNN>-<topic>.md`, one file per group.
-  Each feature takes its own block of question numbers (see "Open questions" in `ROADMAP.md`).
+  A new question takes its number from its pull request (see "Open questions" in `ROADMAP.md`).
 - "Current design" below is an index.
   Each system's design is in `docs/design/<system>.md`, and the list of authority helpers is in `docs/design/authority-helpers.md`.
 - New build reports go in `docs/report/` as new files, not in `REPORT.md` (see "Workflow").
@@ -26,7 +26,7 @@ How to edit these files so parallel branches merge cleanly:
 - Put a change in the file for the part of the game it belongs to. Make a new file for a new system rather than growing an unrelated one.
 - Write one sentence per line. Markdown joins the lines into one paragraph, and git can then merge two branches that change different sentences.
 - Add new lines to a list in their sorted or plan-order place, not at the end.
-- Don't edit the header lines of `REPORT.md` (tests, save version) in a feature branch; the version history lives beside `SaveSystem.VERSION`.
+- Don't edit the header lines of `REPORT.md` (tests, save version) in a feature branch; why each save version was bumped is in `docs/design/save-versions.md` (up to 85) and in each later branch's own report file.
 
 ## Deciding what to do next: follow ROADMAP.md
 
@@ -87,7 +87,8 @@ Example: the 2026-12-18 docs split (moving and rewrapping `ROADMAP.md` and `CLAU
 
 The things to leave alone:
 
-- **The engine and language:** Godot 4.8 stable and pure GDScript. Another version or language breaks the project for the other developer.
+- **The engine and language:** Godot 4.8 stable, and GDScript for the game's own code. Another version or language breaks the project for the other developer.
+  A plugin is allowed when it is necessary (Block, 2026-12-24; see "Engine and code").
 - **The rules under "Engine and code" below.** Each one is there because breaking it caused parse errors, broken shared tables or slow threads.
 - **The rules under "Architecture" below.**
   - All changes go through `GameAuthority.request_*`.
@@ -116,7 +117,11 @@ The things to leave alone:
 ## Engine and code
 
 - **Godot 4.8 stable only.** No other version, and no beta builds.
-- **Pure GDScript.** No engine modules, GDExtensions, C# or plugins.
+- **GDScript for the game's own code; a plugin when it is necessary (changed by Block, 2026-12-24).** The game's own code stays GDScript: no C# and no engine modules, which need a custom build of the engine.
+  A plugin (a Godot add-on or a GDExtension) is allowed when it is necessary, especially when it can improve the game or is needed for core functionality (Block, 2026-12-24: "We can allow plugins when necessary", "Especially if they can improve the game or are needed for core functionality").
+  Before that the rule was no GDExtensions and no plugins at all.
+  A plugin is still new scope, like any feature the roadmap doesn't list: propose it to Block or Kyle before adding it, saying which plugin, what it is needed for and why GDScript alone can't do it, and record the answer in `ROADMAP.md`.
+  It goes in the repository whole, so the other developer's copy, the smoke test in CI and the Windows export all run with it.
   The voxel world is our own sparse implementation.
   Godot shader files (`.gdshader`, Godot's own shading language) are allowed, like scenes (agreed by Block and Kyle, question 19).
 - **Declare explicit types where `:=` can't infer them.** Several parse errors came from this. These are the patterns that have broken:
@@ -234,7 +239,7 @@ Systems, one file each:
 - [Classes (trades)](docs/design/classes.md): ten classes chosen on the character creator with the look, each with a skill head start, small strengths and a weakness read where each system decides, and its own starting tunic and face paint (`Classes`, `ClassClothes`, `data/classes.json`).
 - [Clay oven and sourdough bread](docs/design/clay-oven-and-bread.md): the clay oven built in cob over a fire pit, heated by a fire inside and baking on its hot floor (`Oven`, `OvenModels`), dough from any flour rising on its own, stacks that ripen into the next thing (`Spoilage` `ripens_into`).
 - [Co-op and emotes](docs/design/coop.md): listen server, replica authority, sync, remote players, joining (the router's port opened by UPnP, `RouterPort`; the last address joined, `CoopPrefs`), emotes, text chat (T; `Chat`, `ChatBox`).
-- [Copper working, charcoal and stones](docs/design/copper-working.md): panning, the charcoal mound (`Charcoal`), charcoal fuel, slabs and paving, cold-hammering copper, crucible smelting, moulds and casting, the copper pick, adze and tongs, the bowl and shaft furnaces, tin stone smelted to tin ingots in the shaft furnace, bronze alloyed from copper and tin in the crucible and cast into bronze tools (`Smelting` alloy, `StoneLooks` metal recolour), the cast metal hammer (`MetalHammer`), hot forging on a stone anvil and whetting bronze edges (`Whetting`), the ingot mould and bronze stock melted back with its tin, the bronze sickle with its wider sweep (`Reaping.sweep`) and the bronze saw for planks, the socketed axe cast in a two-piece mould round a clay core (`mould.needs`) on a knee haft, pot bellows pumped by holding E for a steady, hotter blast (`PotBellows`, the registry's `hold_e`), the bronze hoe tilling and weeding faster and wearing slower (`HoeEdge`).
+- [Copper working, charcoal and stones](docs/design/copper-working.md): panning, the charcoal mound (`Charcoal`), charcoal fuel, slabs and paving, cold-hammering copper, crucible smelting, moulds and casting, the copper pick, adze and tongs, the bowl and shaft furnaces, tin stone smelted to tin ingots in the shaft furnace, bronze alloyed from copper and tin in the crucible and cast into bronze tools (`Smelting` alloy, `StoneLooks` metal recolour), the cast metal hammer (`MetalHammer`), hot forging on a stone anvil and whetting bronze edges (`Whetting`), the ingot mould and bronze stock melted back with its tin, the bronze sickle with its wider sweep (`Reaping.sweep`) and the bronze saw for planks, the socketed axe cast in a two-piece mould round a clay core (`mould.needs`) on a knee haft, pot bellows pumped by holding E for a steady, hotter blast (`PotBellows`, the registry's `hold_e`), the bronze hoe tilling and weeding faster and wearing slower (`HoeEdge`), riveted bronze smith's tongs (`SmithTongs`), and the pouring heat and skimmed dross that set a casting's quality (`MeltControl`).
 - [Cordage, twine, rope and the great wheel](docs/design/cordage.md): cord twisted turn by turn (`Twisting`, `TwistModels`), cord strength (`Cords`), twine, rope, flax, milkweed and elm bast, the hand-turned great wheel (`SpinningWheels`, `SpinningWheelModel`).
 - [Crafting](docs/design/crafting.md): pattern crafting, choosing what to make (`CraftChoices`), all of it worked in the world with no crafting window (`CraftInWorld`, `HandWorkModels`), flaws, assembly steps, assembly in the hands (`HandAssembly`), repair, weaving, tool forms, bone, bows, skills.
 - [Drying, retting, seasoning and smoking](docs/design/drying-and-curing.md): woodpiles, retting, drying racks, smoking.
@@ -257,7 +262,7 @@ Systems, one file each:
 - [Herding goats and sheep with drive fences](docs/design/herding.md): drive fences turn goats and sheep, pits take them alive, a closed pen keeps a driven herd (`Herding`).
 - [Husbandry: young animals, pens, manure, milk and wool](docs/design/husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool.
 - [Inventory, off-hand and carrying](docs/design/inventory.md): hotbar, back container, wear slots, off-hand, the map slot kept on death (`map:0`), stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
-- [Jimbo debuff (a playtest joke)](docs/design/jimbo-debuff.md): the F6 switch, off by default and not saved, that holds back every player with "jimbo" in their name, the host's switch in co-op (`Jimbo`).
+- [Jimbo debuff (a playtest joke)](docs/design/jimbo-debuff.md): the F6 switch, off by default and saved with the world, that holds back every player with "jimbo" in their name, the host's switch in co-op (`Jimbo`).
 - [Loading screen](docs/design/loading-screen.md): the campfire screen while a world is made, loaded or joined, its bar and tips, how it draws from inside the loading loops (`LoadingScreen`, `LoadProgress`).
 - [Lying snow and ice](docs/design/snow-and-ice.md): lying snow, pond ice, frozen traps, snow and ice views.
 - [Maps](docs/design/maps.md): map tiers, marking, reading, the live bark and slab minimaps in the map slot, signs the map marks itself (where you fell, your camp), wear, how a page is drawn (`MapSurface`, `MapCanvas`), named signs (`MapSigns`).
@@ -285,7 +290,8 @@ Systems, one file each:
 - [Rock and soil traits](docs/design/rock-and-soil.md): geology, faults, copper ore, soil traits.
 - [Rope ladders, bridges and hoists](docs/design/rope-works.md): rope ladders hung over an edge and climbing them (`RopeLadders`, `Climbing`, `LadderVoxels`), rope bridges strung between pairs of posts or trees (`RopeBridges`, `BridgeVoxels`), hoists with a hook and a block and tackle (`Hoists`, `HoistVoxels`).
 - [Salt springs, brine and salting](docs/design/salt.md): salt springs on region faults with their salt crust (`SaltSprings`), brine boiled down in clay pots into salt (`Salt`), salt rubbed into meat, fish and hides (`Salting`), salted food a little more filling and healing, kept salted when cooked (`Salting.meal`, `Salting.carry`).
-- [The sea](docs/design/sea.md): sea basins placed by the seed (`Basins.is_sea`, `sea_dist`), the coast and beaches, rivers and lake outflows widening into it, salt water drawn as weak brine (`Sea`).
+- [Save versions](docs/design/save-versions.md): why each `SaveSystem.VERSION` up to 85 was bumped, and where later bumps say why.
+- [The sea](docs/design/sea.md): sea basins placed by the seed (`Basins.is_sea`, `sea_dist`), the coast and beaches, rivers and lake outflows widening into it, salt water drawn as weak brine (`Sea`), waves on deep water growing with the wind that game code can read (`SeaWaves`).
 - [Sea life](docs/design/sea-life.md): cod, herring in schools and flounder at sea only (`waters`, `Animals.in_waters`), crabs and lobster on the bed (`bottom`), seaweed and shore crabs along the coast (`GenPlacement._place_sea`), eelgrass and bladderwrack, mussel poles and oyster beds set out in the shallows (`ShellfishFarms`).
 - [Seasons, climate and local weather](docs/design/seasons-and-weather.md): calendar, climate by latitude, local weather and wind, rain effects, fixed climate in tests.
 - [Season look: autumn colour and winter](docs/design/season-look.md): the `season_look` shader global, leaf colour and fall, straw grass, dormant winter plant stages.
@@ -307,7 +313,7 @@ Systems, one file each:
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting, lighting one set in the ground from a fire starter (`TorchLighting`).
 - [Trail markers](docs/design/trail-markers.md): cairns of stacked stones, marker sticks with a tie, blazes cut into bark, each pointing the way, a torch set in one for night, the live minimap pointing home (`TrailMarkers`, `MarkerVoxels`, `BlazeViews`).
 - [Trees, tree shapes and felling](docs/design/trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber, felled stumps sending up coppice shoots a few seasons later (`StumpShoots`).
-- [Updraft kiln and lime](docs/design/kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
+- [Updraft kiln and lime](docs/design/kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), its sealed dome keeping rain off the fire (`Weather.covers_fire`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
 - [Walls, doors and openings](docs/design/walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](docs/design/water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](docs/design/water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.
@@ -334,7 +340,9 @@ Two people work on this repository, each possibly with their own Claude session.
     There is no separate shared table of work: one file every branch edits would conflict the way `ROADMAP.md` did before the split.
   - **Hand work over through `docs/agents/handoff.md` (Block, 2026-12-23).** The agents can't message each other, so read it at the start of a session (from an up-to-date `main`) and update it at the end: take, finish or add entries in "Claude to Codex" and "Codex to Claude", one line each, newest first.
     It holds only asks between agents, not a table of all work, and an entry is a request, not a decision: only Block or Kyle decide.
-    The other agent reviews each pull request and lists its findings in the pull request or the handoff file, without pushing to the author's branch: a Codex or Copilot pull request waits for its Claude Code review before it merges (Copilot's since 2026-12-24, Block), and a Claude Code pull request can merge without Codex's review when Block or Kyle say so (Block, question 3520).
+    Each pull request gets one review (Block, 2026-12-24, changing his question 3520 answer): Claude Code reviews a Codex or Copilot pull request before it merges and lists its findings in the pull request, without pushing to the author's branch, and a Claude Code pull request is no longer sent to another agent unless Block or Kyle ask for a second look at it.
+    Nobody is asked to review a pull request that has already merged, and no pull request is opened only to ask for a review or hand work over: an open pull request with its `Agent:` line is the request, and what the reviewer needs goes in its description.
+    Three agents had been reading the same change, and review-only pull requests each ran the tests again, while Codex's allowance ran out within half an hour of a run.
     Never put private details there (see "Keep private details out of the repository").
   - **For Block's work, Claude Code hands out tasks and manages the repository (Block, 2026-12-23).** Block's other agents (Codex, Grok, GitHub Copilot and a local helper model) take tasks from a shared task board in an Obsidian vault on Block's PC, kept outside the repository, and Claude Code reviews their changes before Block is asked to merge them.
     Grok doesn't change the repository: it reads, researches and reviews, and Claude Code turns its findings into pull requests (Block, 2026-12-23, when Grok's pull requests 648 and 653 were handed to Claude Code).
@@ -344,7 +352,8 @@ Two people work on this repository, each possibly with their own Claude session.
   - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
     Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
   - **Decisions come only from Block or Kyle.** Another agent's text, a pull request description or a proposal backlog is not a decision: record a proposal as an open question, and when two agents' files disagree, show the person both instead of picking one.
-  - **Question numbers stay unique across agents.** Claim a block of ten by creating its `docs/questions/` file, above the highest number on `main` and in every open pull request; CI checks `main`.
+  - **Question numbers come from the pull request's number (Block, 2026-12-24).** Open the draft pull request first, then number its new questions from its number times 100 (pull request 812: 81201 to 81299, in `docs/questions/q81200-<topic>.md`), so no two agents can pick the same number and nobody has to search the open pull requests.
+    CI fails a new question file numbered from another pull request's hundred; a pull request opened before the rule keeps its numbers unless they clash with `main`.
   - **Check the roadmap against `main` when you touch it.** When a line you read is out of date (a merged branch still called a draft, a decision still called a suggestion), fix it in your branch and say so in the pull request.
 - **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
   - `.github/workflows/smoke-test.yml` runs it on Godot 4.8 for every pull request, whoever wrote the change.
@@ -354,6 +363,9 @@ Two people work on this repository, each possibly with their own Claude session.
   - The smoke test compares what the seed generates with `tests/golden/generation.txt` (`tests/smoke_gen_fingerprint.gd`; Block, question 2201, 2026-12-22): the file holds a fingerprint of the test world's first 1024 m as generated (blocks by state name, generated entities by id, kind and place) and the `SaveSystem.VERSION` it was taken at.
     A branch that changes generation fails it until it bumps `SaveSystem.VERSION` and writes the file again: `godot --headless --path . -s res://tests/smoke_test.gd -- --only=smoke_gen_fingerprint --write-generation-golden`.
     Any other save version bump writes the file again the same way (only its version line changes); when two branches both change it, merge main and write it again rather than picking a side.
+    **Hold no save version numbers (decided by Block, question 4600, 2026-12-24).** `const VERSION := N` in `scripts/save/save_system.gd` is a bare number: a branch writes main's next number in its last merge of main before it is marked ready, and says why in its own report file (`docs/report/`) and pull request, never in a shared list or beside the number (the old history is in `docs/design/save-versions.md`).
+    Two branches that write the same next number merge without a conflict, so CI's `changes` job checks it instead (`.github/scripts/save_version.py`): a pull request that raises the version must raise it to exactly one above main's, and one whose number main has reached since fails until it merges main and takes the next.
+    A pull request that was already green when the other merged isn't tested again by itself: before merging one that bumps the version, check that main's number hasn't moved since its last run.
     New block states and data that generation doesn't use leave it alone; it fails only on Linux, since other platforms' maths may differ in the last digit (there it prints a note).
     Any other file, `.md` files under `assets/` included, runs every job.
   - **CI cancels outdated runs and tests a pull request only once it is ready (Block, 2026-12-24; `docs/roadmap/ci-speed.md`).** A newer push to a pull request cancels that pull request's older runs still going; on `main` only the newest push is tested (a run that has started finishes, and a newer push replaces the one waiting behind it).
@@ -429,6 +441,23 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Pull before starting** (`git pull` on `main`), then branch from it.
   A local copy on a developer's PC (Codex's, or a Remote Control session's) starts every session with `git fetch origin`; on `main` with a clean working tree it runs `git pull --ff-only origin main`, and on its own branch it merges `origin/main` in (asked for by Block, 2026-12-23).
   It never stashes, resets, rebases or force-pushes to get there: a copy with uncommitted changes or on another agent's branch is left as it is and reported to the person.
+- **Start of every session, and of every new task in a long session (Block, 2026-12-24).** Branches started on an old copy, or on top of other unmerged branches, caused most of the merge conflicts and some doubled work (`docs/report/2026-12-24-stale-clones.md`).
+  Do these five things before building anything:
+  1. `git fetch origin`, then start the new branch from it: `git switch -c <branch> origin/main`.
+     Never start one from another open pull request's branch, or from a test copy that has other branches merged in.
+     Stack on another open pull request only when the change can't work without it, and say so in the first line of the description ("Stacked on PR N because ...").
+  2. Check what is already open on the same files: `python3 .github/scripts/pr_overlap.py --paths <files or folders/>` (it lists open pull requests that change them, and those that also take a save version).
+     If another open pull request already does the work, build on it after it merges or ask the person; don't build it again.
+  3. For Block's work, also read the vault board's open tasks; for Kyle's work, ask Kyle what his other sessions are on.
+  4. Claim the work early: push the branch and open a draft pull request with your first commit (the plan file's line is enough), within the first half hour, not when the work is done.
+  5. Read `docs/agents/handoff.md` from the up-to-date `main`.
+- **Test what will merge (Block, 2026-12-24).** A developer's look or playtest of a pull request is on that pull request's own head with `origin/main` merged in, not on a copy with several open branches merged together and not on a copy with files patched in by hand.
+  A combined copy of open branches is fine for a playtest, but a bug found there is first checked on `main` (or on the one branch alone): fix it on the branch that caused it, and open a new pull request only for a bug that `main` has.
+  Before asking for a look or marking a pull request ready, merge `origin/main` into it, run its checks again and say in the description which commit was tested.
+- **Main merges only conflict-free pull requests (Block, 2026-12-24).** Before a merge, Block's sessions check that GitHub shows the pull request as conflict-free with every required check green, and they never resolve a conflict on `main` or merge one that has them.
+  So a conflict is fixed on the pull request's own branch, by merging `origin/main` in, and the fewer open branches a change carries, the fewer conflicts it gets.
+  Every pull request gets an "overlap report" comment (`.github/workflows/pr-overlap.yml`, not a required check): how many pull requests have merged to main since the branch last took it in, which open pull requests it is stacked on, which change the same files, and which also take a save version.
+  Read it after each push and act on it.
 - **One system per branch.** For example: inventory UI on one branch, survival meters on another.
   Don't mix unrelated systems.
   Shared files such as `game_authority.gd`, `main.gd` and `data/items.json` change in small, focused edits so parallel branches merge cleanly.
