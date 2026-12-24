@@ -224,7 +224,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if sh.is_empty():
 		return {}
 	if float(sh["t"]) >= float(Smelting.cfg()["lift_c"]) or str(e.get("stage", "out")) in Fires.BURNING:
-		a.feedback.emit(pid, "The shaft is %s.%s  Let the fire die and the shaft cool before you open it." % [Smelting.glow(float(sh["t"])), _contents(sh)])
+		a.feedback.emit(pid, "The shaft is %s.%s  Let the fire die and the shaft cool before you open it." % [FireHeat.words(float(sh["t"])), _contents(sh)])
 		return {"ok": true, "action": "inspect"}
 	var cakes := int(sh.get("cakes", 0))
 	if cakes > 0:
@@ -268,4 +268,4 @@ static func describe(e: Dictionary) -> String:
 	var sh := shaft_of(e)
 	if sh.is_empty():
 		return ""
-	return "A fireclay shaft stands on it, %s.%s" % [Smelting.glow(float(sh["t"])), _contents(sh)]
+	return "A fireclay shaft stands on it, %s.%s" % [FireHeat.words(float(sh["t"])), _contents(sh)]

@@ -14,13 +14,15 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-23, on a card): (c), nothing: time heals it.**
       Built: the remedies give back the health a fall costs, as for any harm, and leave the sprain alone.
 3292. **Should lying snow, leaf bedding or boughs soften a fall, as water does?**
-      Not built: only water softens a fall now.
+      Before this follow-up, only water softened a fall.
       Options: (a) deep lying snow softens it a little (about a metre of fall for each 30 cm of snow), bedding and boughs not; (b) snow, bedding, boughs and thatch all soften it a little; (c) only water (as built).
       Recommended: (a), since snow is the one soft landing the world makes by itself.
-      **Answered by Block (2026-12-23): (b), snow, bedding, boughs and thatch all soften a fall a little.** Not built yet: as built, only water softens a fall.
+      **Answered by Block (2026-12-23): (b), snow, bedding, boughs and thatch all soften a fall a little.** First draft on main (pull request 635): snow depth, placed bedding, bough and thatch roof pieces; playtest the initial tuning.
 3293. **Should animals take fall damage too?**
       Not built: animals don't fall far now, since their AI keeps to walkable ground.
       Driving game over a cliff was a real Stone Age hunt, and would sit beside the drive fences (`docs/design/herding.md`).
       Options: (a) yes, with the same table by height, and herds can be driven over an edge; (b) yes, but only an animal knocked off an edge; (c) no (as built).
       Recommended: (a) as its own step after the first draft has been played.
-      **Answered by Block (2026-12-23, on a card): (a), animals take fall damage by the same table, and herds can be driven over an edge, as its own step after the first draft has been played.** Not built yet.
+      **Answered by Block (2026-12-23, on a card): (a), animals take fall damage by the same table, and herds can be driven over an edge, as its own step after the first draft has been played.**
+      Block asked for it to be built on 2026-12-23 ("begin work on each of those"): first draft on main (pull request 654) (`AnimalFalls`, `docs/design/falls.md`, questions 3680 to 3689).
+      Built: the players' table read as a share of each species' health; a herd running in panic with its hunter close behind goes over an edge of any height and the rest of the herd follow; a lone animal leaps only a bank of 3 m or less; water softens an animal's fall the same way.

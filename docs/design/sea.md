@@ -31,6 +31,7 @@ When a branch changes this system, it updates this file in the same pull request
   `Ice.thick_cm` gives no ice on open sea, and the water shader draws none there: the flow map is RGBA now, its alpha 0 over open sea and a half over the strip that can freeze (`ChunkRenderer._flow_column`).
   Kyle (2026-12-23): "sea water rarely completely freezes over, so make sure it does not do that".
   In that strip the ice is salt water's own (asked for by Kyle, 2026-12-23: the real freezing point, slow at -2 and faster the colder it is): `Snow`'s `sea_ice` series cools the sea to `sea_freeze_c` (-1.9) and grows ice by the degrees the air is below that, so it starts later and stays thinner than a pond's (`Ice.sea_cm`; the shader's `sea_ice_cm`).
+  It follows fresh water's rule (`Snow._water_hour`: a cold spell before ice forms, melted by the sun and rain; Kyle, 2026-12-23, question 3150), counted from `sea_freeze_c` instead of 0.
   Kyle (2026-12-23): "only a chance for parts to freeze in the winter": sea ice is there only in winter (`Ice.sea_cm`, fading over the season's first and last tenth), and only along patches of that strip, about half its length (`sea_ice_share`).
   The water shader draws no ice where the flow map doesn't reach (a new one is still being made after a long jump): in Kyle's second try the sea looked frozen on arriving by the F6 jump, because the old map read as fresh water there.
 - **Deeps** (asked for by Kyle, 2026-12-23): from 140 m out the bed drops up to 6 m more in places, 12 m at most (`SEA_HOLE`, `SEA_HOLE_FROM`, `SEA_HOLE_FULL`), which leaves the bed 2 m over bedrock; a deeper sea needs a lower world floor or a higher sea level.
@@ -55,4 +56,4 @@ When a branch changes this system, it updates this file in the same pull request
   The sea's surface always moves (decided by Kyle on a card, 2026-12-24, after a windless sea near the shore stood so still it looked stuck): its ripples drift four times as fast as fresh water's and its wind waves never fall below those of a light wind (`sea_calm` 0.3), growing with the wind as before.
   First draft on branch `claude/sea-murk-179807296932387`; the colours are open to tuning (question 2459).
 - **Not built:** sea fish and shore food, waves, boats, a sea look of its own on the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 68.
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 72.
