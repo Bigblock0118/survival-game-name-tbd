@@ -670,7 +670,7 @@
 				{"role": "chopping_edge", "label": "Head", "weight": 0.5, "default": "bronze", "default_condition": "work_hardened"},
 				{"role": "haft", "label": "Haft", "weight": 0.3, "default": "birch", "default_condition": "seasoned"},
 				{"role": "binding", "label": "Lashing", "weight": 0.2, "default": "nettle", "default_condition": "retted"}],
-			"breaks_leave": [{"part": 1, "item": "knee_haft", "chance": 0.7}, {"part": 0, "item": "cast_socketed_axe_head", "chance": 0.4}],
+			"breaks_leave": [{"part": 1, "item": "knee_haft", "chance": 0.6}, {"part": 0, "item": "cast_socketed_axe_head", "chance": 0.4}],
 			"look": {"shape": "socketed_axe", "color": [0.62, 0.5, 0.32]},
 			"tool": {"chop": {"swing": 0.5}, "split": {"swing": 0.55, "swings": 2, "yield": 0.8}, "kindle": {"swing": 0.55, "swings": 1}}},
 		"bronze_saw": {"name": "Bronze saw", "form": "saw", "category": "tool", "stage": "refined", "weight": 0.6, "stack": 1, "durability": 900,
