@@ -35,9 +35,25 @@ When a branch changes this system, it updates this file in the same pull request
 - Players within `news_m` hear "Gulls are crowding and crying over the shore to the ...: something big has washed up."
 - The day last rolled isn't saved: a loaded game rolls again from the next day on, so a reload never brings a second whale the same day.
 
+## Seals, walrus and otters
+
+- Grey seal, harbour seal, walrus and Eurasian otter (asked for by Kyle, 2026-12-24; the otter is the coordinator's pick, question 4705) live on the new habitat "coast": dry land 0.3 to `spawn.coast_m` (8 m) up from the sea's edge and no more than 2.5 m above the sea (`HaulOuts.coast_ok`).
+- The walrus has `lat_min` 15, so it spawns only far north, where the sea ice is (`Climate.latitude_at`; never in the tests' fixed climate).
+- `HaulOuts` (`scripts/gameplay/haul_outs.gd`, host only, from `Animals.step`) moves every species with `hauls_out` itself; its state is `haul` on the entity: "out" (hauled out, the default), "sea" or "in" (swimming back).
+- Hauled out it lies still; a player within its flee distance (or a hit) scares it and its group, and it humps seaward (its `run`, a slow pace on land) to the nearest water at least 0.6 m deep, then swims (`hauls_out.swim`) `swim_m` out to sea, its head and back showing (`head_m`).
+- It stays out `back_h` game hours, then, once no player is within one and a half times its flee distance, swims back to a coast spot near it and hauls out again; a player on the beach as it comes in sends it out again.
+- A species with `defends` stands its ground within `defends.m` instead: it faces the player, says so once, and bites every `bite_s` within `bite_m` (`Animals.bite`), until it is below 45% of its health, when it flees like the rest.
+  Grey seal bulls defend only in the autumn pupping season (`defends.months` 6 to 8) and only the `share` of the herd that are bulls (by id); walrus defend all year.
+- Carcasses: grey seal seal skin, 6 blubber, 10 meat; harbour seal seal skin, 4 blubber, 6 meat; walrus walrus hide, 10 blubber, 20 meat and 2 walrus tusks; otter otter pelt and a little meat.
+- Seal skin and otter pelt go the beaver pelt's way (scrape, then dry into rawhide or brain-tan and smoke into tanned sealskin or otter fur); walrus hide is scraped and dried into rawhide that cuts into 36 cordage; sealskin and otter fur make foot wraps, mitts, a hat or a cloak, and a walrus tusk makes a tusk scraper.
+- Seals and walrus count in the "seals" game stock (`WildStocks`); seal and walrus tracks use the webbed-foot print, made bigger, and the otter the beaver's (question 5042).
+- Models (`AnimalModels._seal`, `_walrus`, `_otter`): the seals and walrus lie on their bellies and sway their hind flippers as they go (the "fluke" gait); the otter walks on four legs.
+  Coats and item art from `tools/items/seal_art.py` (`assets/models/voxel_items_seals.json`).
+- Field guide entry "Seals, walrus and otters"; stand-in sounds (`data/sound.json`) until the sound clips thread wires seal calls; tests in `tests/smoke_seals.gd`; no save version change (the new keys are on animal entities, saved like the rest).
+
 ## Not built yet
 
-- Seals, walrus and the otter; animals that hurt you; squid, octopus and the eels' runs; sea food that poisons you (pull requests 2 to 5).
-- Open questions 4700 to 4708 in `docs/questions/q4700-sea-animals.md`.
+- Animals that hurt you; squid, octopus and the eels' runs; sea food that poisons you (pull requests 3 to 5).
+- Open questions 4700 to 4708 in `docs/questions/q4700-sea-animals.md` and 5040 to 5045 in `docs/questions/q5040-seals.md`.
 
 Field guide entry "Porpoises, dolphins and whales"; tests in `tests/smoke_sea_animals.gd`; no save version change.

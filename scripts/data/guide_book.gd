@@ -1143,7 +1143,7 @@ const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and
 	"floodplain": "on the flood meadows of big rivers",
 	"sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
 	"stump": "on the stump of a felled tree, a few seasons after felling"}
-const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
+const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge", "coast": "on the coast, hauled out by the sea",
 	"hills": "the hills", "any": "anywhere"}
 
 

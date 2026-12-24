@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://s3b84ib1f365"
+path="res://.godot/imported/surface_coat_walrus.png-1ebad4e547ebb934a0a3d5acbdb0b37a.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_walrus.png"
+dest_files=["res://.godot/imported/surface_coat_walrus.png-1ebad4e547ebb934a0a3d5acbdb0b37a.image"]
+
+[params]
+

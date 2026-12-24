@@ -15,3 +15,5 @@ Claimed by the sea life branch (Claude Code, 2026-12-23).
 - **3043. Seals and shellfish beds (open, needs Block).** Block's shore biomes plan (`docs/roadmap/biomes.md`, section 3) lists mussels, oysters, limpets, cockles and seals for the rocky shore and salt marsh.
   Options: a) build them with those shore biomes, as Block planned; b) add them to the sea now on every coast.
   Recommendation: a).
+  Seals: asked for now by Kyle (2026-12-24), so they live on every coast (b) for seals; the seal pull request, `docs/roadmap/ocean-and-coasts.md` stage 5).
+  Shellfish beds: still open for Block.

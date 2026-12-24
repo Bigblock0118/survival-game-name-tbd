@@ -1308,6 +1308,18 @@
 					]
 				},
 				{
+					"id": "seals",
+					"title": "Seals, walrus and otters",
+					"text": [
+						"Along the coast, animals that live in the sea come out of it to rest. Walk the shore quietly and look along the beaches and the rocks just up from the water.",
+						"[b]Seals[/b] haul out in small groups to lie on the sand and the rocks. On land they are slow, humping along on their bellies, but they keep a watch: come too near and they shuffle down into the water, swim out and wait there, heads up, until the beach is quiet again. Coast people crept up on them at their haul-outs and clubbed or speared them before they reached the sea. A seal gives meat, {item:blubber} to eat or burn in a lamp, and a {item:seal_skin} that tans into tough {item:sealskin} for foot wraps and mitts that are slow to soak through.",
+						"[b]Grey seals[/b] are the big ones, with a long straight nose. In autumn, when they have their pups, the bulls hold their ground: if one rears up and hisses at you, back off, or it will bite. The smaller [b]harbour seal[/b] has a round, dog-like face and is shyer still.",
+						"[b]Walrus[/b] live only far to the north, where the sea freezes along the shore. They are huge, with long ivory tusks, and lie together in herds. A walrus doesn't run from you: it defends its beach, and its tusks can kill. Their thick hide cuts into the strongest thong there is, and their {item:walrus_tusk|tusks} are ivory.",
+						"[b]Otters[/b] live along rocky coasts as well as rivers. Long, low and quick, an otter rests on the rocks at the water's edge and slips into the sea at the first sign of you. Its {item:otter_pelt} makes the warmest, thickest fur.",
+						"Hunt a haul-out too often and the animals there thin out, like any game (see {entry:game_stocks|game and fish stocks})."
+					]
+				},
+				{
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
@@ -1941,6 +1953,16 @@
 		"beaver_pelt": "Skin a beaver carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"beaver_rawhide": "Hang a scraped beaver pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"beaver_fur": "Hang a brain-tanned beaver pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
+		"otter_pelt": "Skin an otter carcass (hold the left mouse button with a sharp edge). Otters rest on the rocks by the sea and slip into the water when you come near: see {entry:seals|seals, walrus and otters}. Scrape the pelt with a {item:scraper} before it rots.",
+		"otter_pelt_scraped": "Scrape a fresh otter pelt with a {item:scraper}. Hang it on a {item:drying_rack} for rawhide, or brain-tan it for fur.",
+		"otter_pelt_brained": "Work brains into a scraped otter pelt. Smoke it on a {item:drying_rack} beside a fire to set the tan.",
+		"otter_fur": "Hang a brain-tanned otter pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. Thick, warm fur that sheds water: a hat, mitts, foot wraps or a cloak.",
+		"otter_rawhide": "Hang a scraped otter pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
+		"seal_skin": "Skin a seal carcass (hold the left mouse button with a sharp edge). Seals haul out on beaches and rocks by the sea: see {entry:seals|seals, walrus and otters}. Scrape the skin with a {item:scraper} before it rots.",
+		"seal_skin_scraped": "Scrape a fresh seal skin with a {item:scraper}. Hang it on a {item:drying_rack} for rawhide, or brain-tan it for sealskin.",
+		"seal_skin_brained": "Work brains into a scraped seal skin. Smoke it on a {item:drying_rack} beside a fire to set the tan.",
+		"sealskin": "Hang a brain-tanned seal skin on a {item:drying_rack} right beside a fire: the smoke sets the tan. Tough, short-haired and slow to soak through, it makes foot wraps, mitts, a hat or a cloak worn hair side out.",
+		"seal_rawhide": "Hang a scraped seal skin on a {item:drying_rack}: it dries stiff into rawhide. Cut round and round, one skin gives a long, strong thong (cordage).",
 		"fox_pelt": "Skin a fox carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"fox_rawhide": "Hang a scraped fox pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"badger_pelt": "Skin a badger carcass. Badgers come out at night and dig at beehives: see {entry:hive_raiders|hive raiders}. Scrape the pelt with a {item:scraper} before it rots.",
@@ -1965,6 +1987,10 @@
 		"bone_hook_line": "Tie a {item:bone_fishhook} to cordage. Set it in water with bait; it catches more than a gorge and line.",
 		"antler_tine": "Cut from a red deer antler along with the antler hammer.",
 		"boar_tusk": "Joint a wild boar carcass: two tusks. Split and ground, one makes a scraper.",
+		"walrus_tusk": "Take the tusks from a walrus carcass, far north: two long curved tusks of ivory. Split and ground like a boar tusk, one makes a scraper; bands value them highly.",
+		"walrus_hide": "Skin a walrus carcass, far north. The hide is very thick and heavy: scrape it with a {item:scraper} before it rots.",
+		"walrus_hide_scraped": "Scrape a fresh walrus hide with a {item:scraper}, then hang it on a {item:drying_rack} to dry into rawhide.",
+		"walrus_rawhide": "Hang a scraped walrus hide on a {item:drying_rack}: it dries into thick rawhide. Cut round and round, it gives a great length of the strongest thong (cordage).",
 		"fish_skin": "Gut a trout, perch, pike or eel. Boil it into {item:hide_glue} (see {entry:boiling|boiling}); it rots in a day or two.",
 		"hooves": "Joint a deer or wild boar: four hooves. Boil them for four hours into {item:hide_glue}.",
 		"hide_scraps": "Skin a wolf, deer or boar: the trimmings from the edges. Boil them into {item:hide_glue}.",

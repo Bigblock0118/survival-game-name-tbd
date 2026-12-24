@@ -223,6 +223,11 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
 	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
 		return null
+	# Far north only (the walrus, where the sea ice is: sea animals, Kyle).
+	if s.has("lat_min") and Climate.latitude_at(a.world, p) < float(s["lat_min"]):
+		return null
+	if hab == "coast":
+		return p if HaulOuts.coast_ok(a, p) else null   # hauled out by the sea (HaulOuts)
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
@@ -532,6 +537,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
 	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
+	if HaulOuts.step(a, e, dt):
+		return   # seals, walrus and otters: hauled out, or off to sea (HaulOuts)
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])

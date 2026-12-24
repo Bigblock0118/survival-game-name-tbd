@@ -28,7 +28,8 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear", "aurochs",
 	"cod", "herring", "flounder", "edible_crab", "lobster",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
-	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale"]
+	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
+	"grey_seal", "harbour_seal", "walrus", "eurasian_otter"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
 ## as carcasses instead of on their side.
@@ -127,6 +128,14 @@ const LOOK := {
 	# patch, a short white beak), the basking shark (grey-brown, mottled, a
 	# huge pale-rimmed mouth) and the minke whale (dark grey with a white
 	# band on each flipper and a pale belly).
+	"grey_seal": {"px": 0.035, "flat": Color(0.42, 0.42, 0.42),
+		"pale": Color(0.72, 0.7, 0.66), "dark": Color(0.2, 0.2, 0.21)},
+	"harbour_seal": {"px": 0.03, "flat": Color(0.5, 0.46, 0.4),
+		"pale": Color(0.76, 0.72, 0.64), "dark": Color(0.24, 0.22, 0.2)},
+	"walrus": {"px": 0.05, "flat": Color(0.58, 0.42, 0.34),
+		"pale": Color(0.76, 0.6, 0.5), "dark": Color(0.3, 0.22, 0.18)},
+	"eurasian_otter": {"px": 0.018, "flat": Color(0.32, 0.24, 0.18),
+		"pale": Color(0.72, 0.64, 0.52), "dark": Color(0.18, 0.14, 0.11)},
 	"harbour_porpoise": {"px": 0.03, "flat": Color(0.28, 0.29, 0.31),
 		"pale": Color(0.84, 0.84, 0.82), "dark": Color(0.14, 0.15, 0.17)},
 	"white_beaked_dolphin": {"px": 0.04, "flat": Color(0.16, 0.17, 0.19),
@@ -254,6 +263,14 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_cetacean(body, ctx, rig, 7.5, 0.0, 0.32)
 		"basking_shark":
 			_basking_shark(body, ctx, rig)
+		"grey_seal":
+			_seal(body, ctx, rig, 2.2, 0.55, true)
+		"harbour_seal":
+			_seal(body, ctx, rig, 1.6, 0.42, false)
+		"walrus":
+			_walrus(body, ctx, rig)
+		"eurasian_otter":
+			_otter(body, ctx, rig)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -275,7 +292,9 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"salmon": Vector3(0.1, 0.17, 0.75), "grayling": Vector3(0.05, 0.1, 0.36), "roach": Vector3(0.036, 0.08, 0.24),
 		"bream": Vector3(0.05, 0.22, 0.38), "tench": Vector3(0.07, 0.12, 0.4), "burbot": Vector3(0.08, 0.09, 0.5),
 		"harbour_porpoise": Vector3(0.4, 0.36, 1.5), "white_beaked_dolphin": Vector3(0.6, 0.55, 2.6),
-		"basking_shark": Vector3(1.2, 1.3, 7.0), "minke_whale": Vector3(1.8, 1.6, 7.5)}[sp]
+		"basking_shark": Vector3(1.2, 1.3, 7.0), "minke_whale": Vector3(1.8, 1.6, 7.5),
+		"grey_seal": Vector3(0.62, 0.55, 2.2), "harbour_seal": Vector3(0.46, 0.42, 1.6),
+		"walrus": Vector3(1.2, 0.95, 3.0), "eurasian_otter": Vector3(0.24, 0.26, 1.0)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
@@ -839,6 +858,122 @@ static func _cetacean(b: Node3D, ctx: Dictionary, rig: AnimalRig, l: float, beak
 		rig.gait = "fluke"
 		rig.tail = tail
 		rig.stride_m = l
+
+
+## Grey and harbour seals (sea animals, Kyle, 2026-12-24): a long, fat,
+## tapering body lying on its belly, mottled coat over a paler belly, a
+## round head (the grey seal's long "Roman" nose, the harbour seal's short
+## dog-like face), whiskers, fore flippers at the sides and the hind
+## flippers together at the back, which the rig sways as it humps along.
+static func _seal(b: Node3D, ctx: Dictionary, rig: AnimalRig, l: float, h: float, grey: bool) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var w := l * 0.29
+	var segs := [[0.24, 0.84, 0.86], [0.06, 1.0, 1.0], [-0.12, 0.92, 0.9], [-0.27, 0.66, 0.64]]
+	for sg in segs:
+		var z := float(sg[0]) * l
+		var sh := h * float(sg[2])
+		box(b, Vector3(0, sh * 0.56, z), Vector3(w * float(sg[1]), sh * 0.72, l * 0.19), fur)
+		box(b, Vector3(0, sh * 0.12, z), Vector3(w * float(sg[1]) * 0.94, sh * 0.24, l * 0.19), pale)
+	var head := _pivot(b, Vector3(0, h * 0.62, l * 0.36), "Head")
+	var hw := w * (0.62 if grey else 0.66)
+	box(head, Vector3(0, 0.0, l * 0.04), Vector3(hw, h * 0.56, l * 0.11), fur)
+	# The muzzle: long and straight on the grey seal, short on the harbour seal.
+	var ml := l * (0.075 if grey else 0.045)
+	box(head, Vector3(0, -h * 0.08, l * 0.095 + ml * 0.5), Vector3(hw * 0.62, h * 0.34, ml), fur)
+	box(head, Vector3(0, -h * 0.18, l * 0.095 + ml * 0.5), Vector3(hw * 0.58, h * 0.12, ml * 0.98), pale)
+	box(head, Vector3(0, -h * 0.02, l * 0.095 + ml + 0.004), Vector3(hw * 0.3, h * 0.08, 0.01), _flat(NOSE * ctx["mul"], true))
+	for sx: float in [-1.0, 1.0]:
+		box(head, Vector3(hw * 0.3 * sx, -h * 0.1, l * 0.095 + ml * 0.7), Vector3(hw * 0.4, 0.006, 0.006), pale, Vector3(0, 0.3 * sx, 0))
+	_box_eyes(head, hw * 0.42, h * 0.08, l * 0.08, maxf(0.018, l * 0.012))
+	var legs: Array[Node3D] = []
+	for sx: float in [-1.0, 1.0]:
+		var fl := _pivot(b, Vector3(w * 0.5 * sx, h * 0.14, l * 0.16), "LegF")
+		box(fl, Vector3(w * 0.12 * sx, -h * 0.06, l * 0.02), Vector3(w * 0.26, h * 0.08, l * 0.1), dark, Vector3(0, 0.4 * sx, 0))
+		legs.append(fl)
+	var tail := _pivot(b, Vector3(0, h * 0.2, -l * 0.36), "Tail")
+	box(tail, Vector3(0, 0, -l * 0.04), Vector3(w * 0.42, h * 0.26, l * 0.1), fur)
+	for sx: float in [-1.0, 1.0]:
+		box(tail, Vector3(w * 0.16 * sx, -h * 0.04, -l * 0.12), Vector3(w * 0.3, h * 0.07, l * 0.1), dark, Vector3(0, -0.25 * sx, 0))
+	if rig != null:
+		rig.gait = "fluke"
+		rig.tail = tail
+		rig.head = head
+		rig.stride_m = l * 0.5
+
+
+## The walrus (sea animals, Kyle, 2026-12-24): a vast wrinkled pink-brown
+## body, a broad square muzzle thick with pale whiskers, two long ivory
+## tusks hanging down from the upper jaw, small eyes, broad flippers.
+static func _walrus(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var l := 3.0
+	var h := 0.95
+	var w := 1.2
+	var segs := [[0.2, 0.92, 0.92], [0.02, 1.0, 1.0], [-0.16, 0.86, 0.84], [-0.3, 0.58, 0.56]]
+	for sg in segs:
+		var z := float(sg[0]) * l
+		var sh := h * float(sg[2])
+		box(b, Vector3(0, sh * 0.5, z), Vector3(w * float(sg[1]), sh * 0.8, l * 0.19), fur)
+		box(b, Vector3(0, sh * 0.06, z), Vector3(w * float(sg[1]) * 0.92, sh * 0.12, l * 0.19), dark)
+	var head := _pivot(b, Vector3(0, h * 0.7, l * 0.33), "Head")
+	box(head, Vector3(0, 0.0, 0.1), Vector3(0.62, 0.5, 0.34), fur)
+	box(head, Vector3(0, -0.14, 0.3), Vector3(0.56, 0.3, 0.16), fur)   # the square muzzle
+	box(head, Vector3(0, -0.17, 0.385), Vector3(0.54, 0.22, 0.02), pale)   # its whiskers
+	for sx: float in [-1.0, 1.0]:
+		box(head, Vector3(0.12 * sx, -0.44, 0.33), Vector3(0.06, 0.42, 0.06), _part(ctx, TUSK), Vector3(0.12, 0, 0.06 * sx))
+	_box_eyes(head, 0.28, 0.08, 0.2, 0.025)
+	var legs: Array[Node3D] = []
+	for sx: float in [-1.0, 1.0]:
+		var fl := _pivot(b, Vector3(w * 0.48 * sx, h * 0.14, l * 0.17), "LegF")
+		box(fl, Vector3(w * 0.12 * sx, -h * 0.08, l * 0.03), Vector3(w * 0.3, 0.08, l * 0.12), dark, Vector3(0, 0.5 * sx, 0))
+		legs.append(fl)
+	var tail := _pivot(b, Vector3(0, h * 0.18, -l * 0.38), "Tail")
+	box(tail, Vector3(0, 0, -l * 0.03), Vector3(w * 0.4, h * 0.26, l * 0.08), fur)
+	for sx: float in [-1.0, 1.0]:
+		box(tail, Vector3(w * 0.18 * sx, -h * 0.06, -l * 0.1), Vector3(w * 0.32, 0.08, l * 0.1), dark, Vector3(0, -0.35 * sx, 0))
+	if rig != null:
+		rig.gait = "fluke"
+		rig.tail = tail
+		rig.head = head
+		rig.stride_m = l * 0.4
+
+
+## The Eurasian otter (sea animals, Kyle, 2026-12-24): long, low and supple,
+## dark brown with a pale throat, a flat broad head with small ears, short
+## legs with webbed feet and a long thick tapering tail.
+static func _otter(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var leg_l := 0.07
+	var mid := leg_l + 0.09
+	box(b, Vector3(0, mid, -0.04), Vector3(0.17, 0.16, 0.5), fur)
+	box(b, Vector3(0, mid - 0.01, 0.2), Vector3(0.15, 0.14, 0.12), fur)
+	var head := _pivot(b, Vector3(0, mid + 0.02, 0.28), "Head")
+	box(head, Vector3(0, 0.0, 0.05), Vector3(0.13, 0.09, 0.11), fur)
+	box(head, Vector3(0, -0.03, 0.05), Vector3(0.12, 0.04, 0.1), pale)   # the pale throat and chin
+	box(head, Vector3(0, -0.01, 0.12), Vector3(0.08, 0.05, 0.05), fur)
+	box(head, Vector3(0, 0.0, 0.147), Vector3(0.04, 0.025, 0.008), _flat(NOSE * ctx["mul"], true))
+	for sx: float in [-1.0, 1.0]:
+		box(head, Vector3(0.055 * sx, 0.045, 0.01), Vector3(0.02, 0.02, 0.012), fur)
+	_box_eyes(head, 0.05, 0.02, 0.1, 0.012)
+	var tail := _pivot(b, Vector3(0, mid - 0.02, -0.29), "Tail")
+	box(tail, Vector3(0, 0, -0.08), Vector3(0.09, 0.07, 0.16), fur)
+	box(tail, Vector3(0, -0.01, -0.22), Vector3(0.05, 0.04, 0.14), fur)
+	var legs: Array[Node3D] = []
+	for z: float in [0.16, -0.2]:
+		for sx: float in [-1.0, 1.0]:
+			var front := z > 0.0
+			legs.append(_leg(b, Vector3(0.075 * sx, leg_l + 0.02, z), "LegF" if front else "LegH",
+				leg_l + 0.02, 0.05, 0.04, fur, dark, dark, 0.016, 0.06, 0.4))
+	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 3.0, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
 
 
 ## The basking shark (sea animals, Kyle, 2026-12-24): 7 m, grey-brown and
