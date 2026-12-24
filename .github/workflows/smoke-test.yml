@@ -29,7 +29,9 @@ concurrency:
 jobs:
   changes:
     name: changes
-    runs-on: ubuntu-latest
+    # Block's PC while the PC_RUNNER repository variable is "on", never for a
+    # fork's pull request; GitHub's runners otherwise (docs/roadmap/ci-speed.md).
+    runs-on: ${{ vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
     outputs:
       code: ${{ steps.files.outputs.code }}
       walk: ${{ steps.files.outputs.walk }}
@@ -77,7 +79,9 @@ jobs:
   shard:
     name: smoke shard ${{ matrix.shard }}
     needs: changes
-    runs-on: ubuntu-latest
+    # Block's PC while the PC_RUNNER repository variable is "on", never for a
+    # fork's pull request; GitHub's runners otherwise (docs/roadmap/ci-speed.md).
+    runs-on: ${{ vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -226,7 +230,9 @@ jobs:
     name: smoke
     if: ${{ !cancelled() }}
     needs: [changes, shard, walk]
-    runs-on: ubuntu-latest
+    # Block's PC while the PC_RUNNER repository variable is "on", never for a
+    # fork's pull request; GitHub's runners otherwise (docs/roadmap/ci-speed.md).
+    runs-on: ${{ vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
     steps:
       - name: Every shard and the walk passed
         run: |

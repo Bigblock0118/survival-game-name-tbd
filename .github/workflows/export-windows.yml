@@ -31,7 +31,9 @@ jobs:
   export:
     name: export Windows build
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
+    # Block's PC while the PC_RUNNER repository variable is "on", never for a
+    # fork's pull request; GitHub's runners otherwise (docs/roadmap/ci-speed.md).
+    runs-on: ${{ vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
       GODOT_VERSION: "4.8-stable"

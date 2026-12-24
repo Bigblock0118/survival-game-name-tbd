@@ -14,16 +14,20 @@ Block asked for the fixes below on 2026-12-24 and ruled out a paid plan for now.
   Marking a pull request ready for review starts a full run, walk and export included, so the required checks a merge needs come from that run.
 - **Threads stop merging main into a pull request that is only waiting.** The "Protect main" ruleset does not require a branch to be up to date before merging, so a waiting pull request merges main only when it conflicts with main, when main changed something it depends on, or just before it is merged (rule in `CLAUDE.md`, "Workflow").
 
-## Partly built: a self-hosted runner on Block's PC
+## Done: a self-hosted runner on Block's PC
 
-A GitHub Actions runner on Block's PC (Henrys_Rig: 20 threads, 32 GB) would run jobs beside GitHub's 20.
-The repository is public, so a runner there could run code from a stranger's fork pull request on Block's PC; it is set up only with these safeguards, and only after Block says yes to the exact plan.
-The plan proposed on 2026-12-24:
+A GitHub Actions runner on Block's PC (Henrys_Rig: 20 threads, 32 GB) runs jobs beside GitHub's 20.
+The repository is public, so a runner there could run code from a stranger's fork pull request on Block's PC; Block approved this setup on 2026-12-24 and it was installed the same day:
 
-- **Repository setting first:** Actions, "Approval for running fork pull request workflows", changes from "first-time contributors" (as on 2026-12-24) to "all external contributors", so no outside pull request runs anything until Block or Kyle approves it. Kyle and branches pushed to this repository are not outside contributors and run as now.
-- **Linux, inside WSL 2, not Windows itself.** The CI steps are Linux shell steps, and the generation fingerprint is only checked on Linux (`CLAUDE.md`), so a Windows runner would weaken the smoke gate. WSL is not installed on the PC yet: installing it needs Block at the keyboard for an administrator prompt and possibly a restart.
-- **Kept apart from Block's files:** its own Ubuntu install stored under `B:\gmae dev engine\tools\ci-runner`, with the Windows drives not mounted inside it and Windows programs not callable from it, the runner under an ordinary (non-root) Linux user, and nothing signed in to GitHub there except the runner's own registration.
-- **Only chosen jobs:** labels `self-hosted, linux, henrys-rig`. The 4 smoke shards and the Windows export move there while a repository variable (`PC_RUNNER`) is `on`, and fall back to GitHub's runners when it is `off`, so a sleeping PC doesn't leave checks waiting. The two walk jobs stay on GitHub, because their frame limits were set on GitHub's runners and a much faster PC would loosen them. Two to four runner copies would run at once.
+- **Outside pull requests wait for approval.** The repository's Actions setting "Approval for running fork pull request workflows" is "all external contributors" (it was "first-time contributors"), so no outside pull request runs anything until Block or Kyle approves it. Kyle and branches pushed to this repository are not outside contributors and run as before.
+  On top of that, a fork's pull request never goes to the PC: the `runs-on` expression sends it to GitHub's runners.
+- **Linux, inside WSL 2, not Windows itself.** The CI steps are Linux shell steps, and the generation fingerprint is only checked on Linux, so a Windows runner would weaken the smoke gate.
+- **Kept apart from Block's files.** Its own Ubuntu 24.04 WSL install, named `ci-runner`, stored in `B:\gmae dev engine\tools\ci-runner\distro`. Its `/etc/wsl.conf` turns off mounting the Windows drives and calling Windows programs. Three runner copies (`henrys-rig-1` to `-3`, in `/home/runner/runner1` to `3`) run as systemd services under the ordinary user `runner`.
+  Installed in it beyond Ubuntu's own: `curl unzip zip git jq gh python3`, and the libraries Godot loads (`libfontconfig1 libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 libpulse0`). A job step that needs another tool installs it or stays on GitHub's runners.
+  A Windows scheduled task, "Stone and Embers CI runner (WSL)", starts at Block's logon and keeps the WSL install running so the runners stay online; disabling it stops them.
+- **Only chosen jobs, behind a switch.** While the repository variable `PC_RUNNER` is `on`, the `changes` job, the 4 smoke shards, the `smoke` summary and the Windows export run on the runners labelled `henrys-rig`; any other value sends them back to GitHub's runners.
+  The two walk jobs and lint stay on GitHub: the walk's frame limits were set on GitHub's runners and a much faster PC would loosen them.
+  A code pull request then takes 3 of GitHub's 20 slots instead of 10.
 
-Status: plan written, waiting for Block's yes before anything is installed or any repository setting changes.
-Next step: once he agrees, change the approval setting, install WSL and the runner, then test the routing on a pull request before turning `PC_RUNNER` on.
+**When the PC will be off for a while, set `PC_RUNNER` to `off`** (repository Settings, Secrets and variables, Actions, Variables; or `gh variable set PC_RUNNER --body off`), or jobs routed to it wait until it is back.
+To remove the runner: set `PC_RUNNER` to `off`, delete the runners in the repository's Actions runner settings, unregister the scheduled task, and run `wsl --unregister ci-runner`.
