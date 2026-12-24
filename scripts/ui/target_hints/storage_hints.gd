@@ -11,6 +11,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	if Canoes.is_canoe(e):
 		b.info = Canoes.describe(c.authority, e)
 		b.acts.append(["E", "Open it (Get in to paddle, Hitch up to drag it)", true])
+		b.acts.append(["Hold E", "Get in to paddle", true])
 		return
 	if Haulers.is_hauler(e):
 		b.info = Haulers.describe(c.authority, e)

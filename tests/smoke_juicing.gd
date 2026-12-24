@@ -242,7 +242,10 @@ static func _press(t, a: GameAuthority, site: Vector3i) -> void:
 	_press_conservation(t, a, pid, e)
 	# Empty again, E picks the press up.
 	t._clear_inv()
+	var recovery = load("res://tests/smoke_no_free_items.gd")
+	var prior: Dictionary = recovery.snapshot(a)
 	r = a.request_interact(1, tgt)
+	recovery.returned(t, a, prior, {"juice_press": 1}, "juicing")
 	t.check(r.get("action", "") == "pick_up_press" and Inventory.count_item(a.inventory(1), "juice_press") == 1, "E picks up the empty press")
 	t._clear_inv()
 

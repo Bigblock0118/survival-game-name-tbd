@@ -271,8 +271,8 @@ func open() -> void:
 	spawn.refresh()
 	_clock_stop.set_pressed_no_signal(clock.paused)
 	_jimbo_refresh()
-	if _god != null and not (authority is ReplicaAuthority):
-		_god.set_pressed_no_signal(GodMode.is_on(authority, pid))
+	if _god != null:
+		_god.set_pressed_no_signal(GodMode.shown_on(authority, pid))
 	_update_status()
 	visible = true
 	size = get_combined_minimum_size()

@@ -8,10 +8,6 @@ extends RefCounted
 ## with its back and fin out of the water. The time is the game clock's,
 ## counted in the real seconds a game day takes, so a save or a co-op client
 ## sees the same roll. Called from Animals.step; it only changes the height.
-##
-## Also `in_months`, the months a species is about in ("months" [from, to],
-## counted from early spring as 0, as in PlantGrowth; wrapping past the
-## year's end): the basking shark only from late spring to early autumn.
 
 ## How far under the surface a surfaced animal's middle keeps (metres):
 ## enough that its middle stays in the water's top cell, so its back and fin
@@ -55,12 +51,3 @@ static func step(a: GameAuthority, e: Dictionary) -> void:
 	e["pos"] = np
 	a.entities.moved(int(e["id"]))
 
-
-## Is month m (0 = early spring ... 11) inside [from, to], wrapping past the
-## year's end?
-static func in_months(range_m: Array, m: int) -> bool:
-	var from := int(range_m[0])
-	var to := int(range_m[range_m.size() - 1])
-	if from <= to:
-		return m >= from and m <= to
-	return m >= from or m <= to

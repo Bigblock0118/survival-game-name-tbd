@@ -14,7 +14,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["Hold LMB", "Haul the hook up (sneak to let it down)", not Hoists.at_top(e) and Hoists.load_kg(e) <= Hoists.lift_kg(e)])
 	var hp := Hoists.hook_point(e)
 	var eye := c.pos + Vector3(0, Player.EYE, 0)
-	var at_hook := eye.distance_to(hp) <= ToolDefs.REACH + 0.5 or eye.distance_to(hp + Vector3(0, 0.5, 0)) <= ToolDefs.REACH + 0.5
+	var at_hook := eye.distance_to(hp) <= ToolDefs.reach_m() + 0.5 or eye.distance_to(hp + Vector3(0, 0.5, 0)) <= ToolDefs.reach_m() + 0.5
 	b.acts.append(["RMB", "Hang what you hold on the hook" if at_hook else "Hang things on the hook when it's in reach", at_hook and not e.has("log")])
 	var what := "Take the hoist down"
 	if not (e.get("goods", []) as Array).is_empty():

@@ -11,11 +11,16 @@ name: Smoke test
 # seconds, so the required checks pass, and the "changes" job runs the question
 # number check in their place (decided by Block, 2026-12-22, to stop docs PRs
 # queuing behind eight Godot jobs each).
-# On a draft pull request the two walk jobs skip their Godot steps the same way
-# (they still report their checks); the smoke shards still run. Marking the PR
-# ready for review starts a full run with the walk (Block, 2026-12-24).
-# A newer push to the same pull request cancels its older run still going; runs
-# on main are never cancelled (each push to main is its own group).
+# A draft pull request runs only the quick checks (the "changes" job here and
+# the lint): its shard and walk jobs are skipped whole, so their required checks
+# stay "expected" and a draft never looks tested. Marking the PR ready for
+# review starts the full run (Block, 2026-12-24; docs/roadmap/ci-speed.md).
+# A newer push to the same pull request cancels its older run still going.
+# On main only the newest push is tested: a run that has started finishes, and a
+# newer push replaces the one still waiting behind it (Block, 2026-12-24).
+# Where jobs run: on GitHub's runners, except that shards 1 and 3 (the short
+# ones) run on Block's PC while the repository variables PC_RUNNER and
+# PC_SHARDS are both "on".
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -23,18 +28,18 @@ on:
     branches: [main]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
     name: changes
-    # Block's PC while the PC_RUNNER repository variable is "on", never for a
-    # fork's pull request; GitHub's runners otherwise (docs/roadmap/ci-speed.md).
-    runs-on: ${{ vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
+    # A few seconds of work, so always on GitHub's runners: on Block's PC it
+    # waited behind the ten-minute shards (docs/roadmap/ci-speed.md).
+    runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.files.outputs.code }}
-      walk: ${{ steps.files.outputs.walk }}
+      draft: ${{ steps.files.outputs.draft }}
     steps:
       - uses: actions/checkout@v4
 
@@ -59,23 +64,24 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Runs the Godot jobs: $code"
-          # The walk waits until the pull request is ready for review. Its
-          # draft state is read now, not from the event, so a re-run of a run
-          # started while it was a draft walks once it is ready.
-          walk=$code
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "$code" = "true" ]; then
+          # The smoke shards and the walk wait until the pull request is ready
+          # for review. Its draft state is read now, not from the event, so a
+          # re-run of a run started while it was a draft tests once it is ready.
+          draft=false
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
             draft=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" --jq '.draft')
-            echo "Draft now: $draft"
-            [ "$draft" = "true" ] && walk=false
           fi
-          echo "walk=$walk" >> "$GITHUB_OUTPUT"
-          echo "Runs the walk: $walk"
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+          echo "Draft now: $draft"
+          if [ "$draft" = "true" ]; then
+            echo "Draft pull request: only the quick checks ran (JSON keys, question numbers, lint). The smoke test and the walk run once it is marked ready for review; run the smoke test locally before that." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: No JSON key used twice (every change; question 2200)
         run: python3 .github/scripts/data_keys.py
 
-      - name: Question numbers (docs-only changes; the smoke test checks the rest)
-        if: steps.files.outputs.code == 'false'
+      - name: Question numbers (docs-only changes and drafts; the smoke test checks the rest)
+        if: steps.files.outputs.code == 'false' || steps.files.outputs.draft == 'true'
         run: |
           git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
           python3 .github/scripts/question_numbers.py FETCH_HEAD
@@ -83,14 +89,31 @@ jobs:
   shard:
     name: smoke shard ${{ matrix.shard }}
     needs: changes
-    # Block's PC while the PC_RUNNER repository variable is "on", never for a
-    # fork's pull request; GitHub's runners otherwise (docs/roadmap/ci-speed.md).
-    runs-on: ${{ vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
+    # Skipped whole on a draft: a matrix job skipped at job level reports under
+    # its unexpanded name, so the required "smoke shard N" checks stay
+    # "expected" until the pull request is ready and really tested.
+    if: needs.changes.outputs.draft != 'true'
+    # Shards marked pc run on Block's PC while the repository variables
+    # PC_RUNNER and PC_SHARDS are both "on" and there is something for Godot to
+    # test, never for a fork's pull request; the others, and every shard
+    # otherwise, on GitHub's runners, so both sets of runners can work at once.
+    # PC_SHARDS starts unset: these checks are required, and a required check
+    # shouldn't wait behind the PC's queue or fail a timing check because six
+    # runners share one PC (docs/roadmap/ci-speed.md).
+    runs-on: ${{ matrix.pc && needs.changes.outputs.code == 'true' && vars.PC_RUNNER == 'on' && vars.PC_SHARDS == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include:
+          - shard: 1
+            pc: true
+          - shard: 2
+            pc: false
+          - shard: 3
+            pc: true
+          - shard: 4
+            pc: false
     env:
       GODOT_VERSION: "4.8-stable"
       SHARDS: 4
@@ -155,10 +178,11 @@ jobs:
   walk:
     name: walk frame times (${{ matrix.name }})
     needs: changes
-    # Timed on GitHub's runners, where its limits were set. When it has nothing
-    # to run (docs only or a draft), it reports from Block's PC under the same
-    # rules as the other jobs, so it doesn't wait for a GitHub runner.
-    runs-on: ${{ needs.changes.outputs.walk != 'true' && vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
+    # Skipped whole on a draft, like the shards, so its required checks stay
+    # "expected" until the pull request is ready.
+    if: needs.changes.outputs.draft != 'true'
+    # Timed on GitHub's runners, where its limits were set.
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -175,23 +199,23 @@ jobs:
     env:
       GODOT_VERSION: "4.8-stable"
     steps:
-      - name: Docs-only change or draft pull request, no walk
-        if: needs.changes.outputs.walk != 'true'
-        run: echo "Only docs changed, or the pull request is a draft; the walk runs once it is ready for review."
+      - name: Docs-only change, no walk
+        if: needs.changes.outputs.code != 'true'
+        run: echo "Only docs changed; nothing to walk."
 
       - uses: actions/checkout@v4
-        if: needs.changes.outputs.walk == 'true'
+        if: needs.changes.outputs.code == 'true'
 
       - name: Cache Godot
         id: cache-godot
-        if: needs.changes.outputs.walk == 'true'
+        if: needs.changes.outputs.code == 'true'
         uses: actions/cache@v4
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux
 
       - name: Download Godot ${{ env.GODOT_VERSION }}
-        if: needs.changes.outputs.walk == 'true' && steps.cache-godot.outputs.cache-hit != 'true'
+        if: needs.changes.outputs.code == 'true' && steps.cache-godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot
           curl -fsSL -o /tmp/godot.zip \
@@ -200,21 +224,21 @@ jobs:
           chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
 
       - name: Import project (builds the class_name cache)
-        if: needs.changes.outputs.walk == 'true'
+        if: needs.changes.outputs.code == 'true'
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
 
       # Godot's own worker pool sizes itself from the machine (4 here), not from
       # taskset, so on Low it is held to 2 as well (override.cfg beside
       # project.godot is read at start-up and is not committed).
       - name: Hold Godot's worker pool to ${{ matrix.pool }} threads
-        if: needs.changes.outputs.walk == 'true' && matrix.pool != ''
+        if: needs.changes.outputs.code == 'true' && matrix.pool != ''
         run: |
           printf '[threading]\n\nworker_pool/max_threads=${{ matrix.pool }}\n' > override.cfg
           cat override.cfg
           lscpu -e || true
 
       - name: Walk into new land on ${{ matrix.name }} and time every frame
-        if: needs.changes.outputs.walk == 'true'
+        if: needs.changes.outputs.code == 'true'
         run: |
           set -o pipefail
           timeout 900 ${{ matrix.prefix }} ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
@@ -225,7 +249,7 @@ jobs:
           fi
 
       - name: Upload log
-        if: always() && needs.changes.outputs.walk == 'true'
+        if: always() && needs.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: walk-log-${{ strategy.job-index }}
@@ -233,18 +257,25 @@ jobs:
 
   # Runs when a shard or the walk failed too (that is what it reports), but not
   # when a newer push cancelled the run, so a cancelled run frees its runner.
+  # On a draft it reports only the quick checks: the shards and the walk were
+  # skipped, and their own required checks ("smoke shard N", "walk frame
+  # times (...)") stay "expected", which is what keeps a draft, or a pull
+  # request in the minute after it is marked ready, from looking tested. Keep
+  # those checks required in the "Protect main" ruleset.
   smoke:
     name: smoke
     if: ${{ !cancelled() }}
     needs: [changes, shard, walk]
-    # Block's PC while the PC_RUNNER repository variable is "on", never for a
-    # fork's pull request; GitHub's runners otherwise (docs/roadmap/ci-speed.md).
-    runs-on: ${{ vars.PC_RUNNER == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
+    # A few seconds of work, so always on GitHub's runners.
+    runs-on: ubuntu-latest
     steps:
       - name: Every shard and the walk passed
         run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
-            echo "The changes job failed (a question number used twice?): ${{ needs.changes.result }}"; exit 1
+            echo "The changes job failed (a JSON key or a question number used twice?): ${{ needs.changes.result }}"; exit 1
+          fi
+          if [ "${{ needs.changes.outputs.draft }}" = "true" ]; then
+            echo "Draft pull request: only the quick checks ran. The smoke test and the walk run once it is ready for review."; exit 0
           fi
           if [ "${{ needs.shard.result }}" != "success" ]; then
             echo "A smoke test shard failed or was cut off: ${{ needs.shard.result }}"; exit 1

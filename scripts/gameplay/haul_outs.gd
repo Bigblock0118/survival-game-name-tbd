@@ -52,7 +52,7 @@ static func defends(a: GameAuthority, e: Dictionary) -> bool:
 	var d: Dictionary = Animals.spec(e["species"]).get("defends", {})
 	if d.is_empty() or str(e.get("haul", "out")) != "out":
 		return false
-	if d.has("months") and not SeaSurfacing.in_months(d["months"], Calendar.month(a.clock.hours)):
+	if d.has("months") and not FishWaters.in_months(d["months"], Calendar.month(a.clock.hours)):
 		return false
 	if d.has("share") and WorldGenerator.hash3(int(e.get("id", 0)), 0, 0, SALT) >= float(d["share"]):
 		return false   # a cow or a young one: it flees like the rest
