@@ -151,11 +151,15 @@ static func edit_test(world: VoxelWorld, around: Vector3, samples: int) -> Dicti
 		world.chunk_at(Vector3i(bx >> 4, by >> 4, bz >> 4)).modified = was_modified
 	times.sort()
 	if times.is_empty():
-		return {"samples": 0, "avg": 0.0, "p95": 0.0, "max": 0.0}
+		return {"samples": 0, "avg": 0.0, "median": 0.0, "p95": 0.0, "max": 0.0}
 	var total := 0.0
 	for t in times:
 		total += t
-	return {"samples": times.size(), "avg": total / times.size(),
+	# The median stays put when a busy machine slows a few samples, which the
+	# average doesn't (the smoke test judges the remesh by it; question 3453).
+	var mid := times.size() / 2
+	var median: float = times[mid] if times.size() % 2 == 1 else (times[mid - 1] + times[mid]) * 0.5
+	return {"samples": times.size(), "avg": total / times.size(), "median": median,
 		"p95": times[int(times.size() * 0.95) - 1 if times.size() > 1 else 0], "max": times[-1]}
 
 

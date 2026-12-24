@@ -15,7 +15,7 @@ Raised by Block's features document (2026-12-16; the designs are decided, these 
 53. **When food cleanliness comes:** answered by Block (2026-12-17): **in M5**, where split-plank cutting boards and ground and polished stone surfaces exist; butchering on the bare ground counts as a dirty surface.
 54. **Soil data, how early:** answered by Block (2026-12-17): **now, in world generation**: each column gets its base soil traits (quality, hardness, nutrients, moisture, drainage) as its chunk generates, with the data shape in `data/`, ready for farming.
     With the endless map (question 36) this avoids patching saved ground later.
-    Built on branch `claude/answers-trunks`: `data/soil.json`, `VoxelWorld.soil_ground`, `Soil.traits`; nothing reads it until farming.
+    Built on main: `data/soil.json`, `VoxelWorld.soil_ground`, `Soil.traits`; nothing reads it until farming.
 55. **Husbandry species and products:** answered by Block (2026-12-17): **follow the real order.** In M5: pen captured young wild boar and small game (meat, fat, hides), tame dogs, and keep penned fowl for eggs.
     Later in the Stone Age: Neolithic goats, sheep and cattle, with milking.
     Woolly sheep come with the Bronze Age.
@@ -26,6 +26,6 @@ Raised by Block's features document (2026-12-16; the designs are decided, these 
     Built as 8/24 m, 6/32 m, 5/48 m, 4/64 m (tuning).
 72. **What each tier records:** answered by Block (2026-12-17): **as built, plus worn trails on the better maps.** Stone shows water, bare rock and hills; bark adds forest; the slab and bound maps add your fires, storage and traps, and also draw the trails worn into the ground (see "Trails from packed ground").
     The stone map doesn't show forest.
-    Not built yet: no map draws trails, and which trail stage shows is open tuning.
+    Built on main. `Maps._record_trails` records worn paths on tiers that support trails and `MapCanvas` draws them as dashes.
 73. **Map damage:** answered by Block (2026-12-16): **lower tiers lose quality over time and can be touched up; higher tiers lose quality only when you die carrying them**; wetness and fire optional later (see "Maps").
 74. **Two-handed maps:** answered by Block (2026-12-16): **by tier, size and weight**: stone and bark two-handed, the slab in the off-hand, bound maps two-handed (as built).
