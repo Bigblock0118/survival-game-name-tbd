@@ -271,7 +271,7 @@ const MEADOW_TREES := 0.15
 ## Trees standing in the block rectangle r (one chance per 5 m cell, the
 ## tree's cell kept in its position: floor(pos / 5)).
 ## The northern forests' tree shares (Block's biome list, number 4; first
-## draft, the numbers are open: question 4301). North of
+## draft, the numbers are open: question 4401). North of
 ## WorldGenerator.MIXED_FROM_DEG the oaks, elms and yews give way: up to
 ## MIXED_CONIFER of them at the mixed forest's south edge, MIXED_CONIFER_N
 ## at the taiga's, become pine, spruce or birch (MIXED_SPLIT: spruce, then
@@ -794,7 +794,7 @@ static func log_over(logs: Array, p: Vector3) -> bool:
 static func _clump_stands(gen: WorldGenerator, sp: String, pd: Dictionary, where: String, dens: float, x: int, z: int, gx: int, gz: int, salt: int, trees: Array) -> Array:
 	var p := _habitat(gen, where, x, z) * dens
 	# A plant of the south ("not_taiga") thins out into the taiga and is
-	# gone in it (wild grains, blackberry, elder, ramsons; question 4303).
+	# gone in it (wild grains, blackberry, elder, ramsons; question 4403).
 	if p > 0.0 and z < 0 and bool(pd.get("not_taiga", false)):
 		p *= 1.0 - WorldGenerator.taiga(x, z, gen._forest_noise)
 	if p <= 0.0:

@@ -86,7 +86,7 @@ const LAT_DEG_PER_KM := 5.0
 # TAIGA_FROM_DEG to the taiga: spruce and pine with birch and larch. Each
 # edge wanders NORTH_WANDER_M either way with the forest noise and blends
 # over NORTH_EDGE_M (Block, question 2508). All of it lies north of the first
-# map (question 2502). The degrees are open (question 4300).
+# map (question 2502). The degrees are open (question 4400).
 const MIXED_FROM_DEG := 5.0
 const TAIGA_FROM_DEG := 15.0
 const NORTH_WANDER_M := 90.0

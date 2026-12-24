@@ -1527,7 +1527,7 @@
 			"_about": "Pulled from the moor's bracken (Block, question 2513: bedding). Eight make a bed (bracken_bedding). Its ash for potash comes later.",
 			"look": {"shape": "bundle", "color": [0.36, 0.52, 0.24]}},
 		"reindeer_lichen": {"name": "Reindeer lichen", "category": "material", "weight": 0.03, "stack": 32,
-			"_about": "Tufts of pale Cladonia lichen picked from the taiga's floor (first draft, question 4304): two rub into a tinder bundle. Lichen as food or fodder is not built.",
+			"_about": "Tufts of pale Cladonia lichen picked from the taiga's floor (first draft, question 4404): two rub into a tinder bundle. Lichen as food or fodder is not built.",
 			"look": {"shape": "bundle", "color": [0.8, 0.82, 0.76]}},
 		"cotton_grass": {"name": "Cotton grass", "category": "material", "weight": 0.02, "stack": 32,
 			"_about": "The white seed heads of the cotton grass in the moor's peat hollows. Its use is a first draft (question 3335): two rub into a tinder bundle.",
