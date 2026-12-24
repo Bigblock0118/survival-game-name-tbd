@@ -11,7 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) As built (recommended: beech and linden still make the wood, the others are met often enough to be worth looking for, and fruit is a reason to walk the edges).
       (b) An even mix, so every kind is common.
       (c) Each kind in its own stands (an ash wood by the water, hornbeam thickets), which needs a noise layer of its own.
-3441. **What can crab apples and wild cherries be used for?**
+3441. **What can crab apples and wild cherries be used for?** Answered by Block, 2026-12-24: (b) build those uses now: drying on the rack, the berry press (juice, then wine) and stewing (first draft on main, pull request 721; follow-ups are questions 4100 to 4102).
       As built both lie under their tree in season (cherries in early and mid summer, crab apples in autumn) and are eaten raw; crab apples keep for weeks, cherries for a day or two.
       Fruit trees are also question 1462 (more fruits) and question 330.
       Options:
