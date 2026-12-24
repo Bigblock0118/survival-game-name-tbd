@@ -1,4 +1,4 @@
-save_version 87
+save_version 86
 chunks 81920
 blocks 770d644d5af479eda3fc4a5e394be746b99d09914bc1e75bf887f012f4d53a85
 entities 34614
