@@ -613,6 +613,7 @@ static func leave_player(a: GameAuthority, pid: int) -> void:
 	if pid == 1 or not a.players.has(pid):
 		return
 	Canoes.get_out(a, pid)   # free the seat, so the canoe is shown empty and others can get in (Codex review of pull request 658)
+	Haulers.unhitch(a, pid)   # drop the traces, so someone else can pull the hauler while they're away
 	var p: Dictionary = a.players[pid]
 	p.erase("open_store")
 	a.away[pid] = p
