@@ -9,7 +9,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3960. **How should the two-piece socketed axe mould and its core work?**
       Every mould now is one open piece of carved sandstone or fired clay (`axe_mould`, `unfired_axe_mould`).
       A socketed axe was cast in two matching halves held on pegs, round a baked clay core that leaves the socket hollow; the halves were bound with cord, the seam sealed with clay, and the core broken out after the pour.
-      Options: (a) **two halves (sandstone carved, or clay fired) and a small clay core baked for each pour, seated and bound before pouring** (recommended); (b) the same two halves with the core part of making the mould, no item per pour; (c) one socketed axe mould item like the flat axe's.
+      Options were: (a) **two halves (sandstone carved, or clay fired) and a small clay core baked for each pour, seated and bound before pouring** (recommended); (b) the same two halves with the core part of making the mould, no item per pour; (c) one socketed axe mould item like the flat axe's.
+      **Answered by Block (2026-12-24, on a card): (a), two halves and a clay core per pour.**
 3961. **What haft should a socketed bronze axe take?**
       The flat axe's head is seated in a slot cut through a straight haft and tied with cordage.
       A socketed head went onto the short leg of a knee haft (a bent branch), with cord through a small side loop cast on the head.
