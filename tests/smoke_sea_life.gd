@@ -31,6 +31,7 @@ static func run(t) -> void:
 	_plants(t, w)
 	_animals(t, w, shore, toward)
 	_low_tide(t, w, shore, toward)
+	_habits(t, w, shore, toward)
 	w.free()
 
 
@@ -174,6 +175,70 @@ static func _animals(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
 			var nxt = Animals._step_spot(a, e, fl, Vector3(0.5, 0, 0))
 			t.check(nxt == null or absf((nxt as Vector3).y - w.ground_height_at((nxt as Vector3).x, (nxt as Vector3).z, (nxt as Vector3).y + 1.0) - 0.04) < 0.1,
 				"a bottom fish's step keeps it on the bed")
+	a.world = was
+
+
+## Where each fish lives, like its real-life counterpart (Kyle, 2026-12-24:
+## "move the cod deeper", "the fish is swimming where there is barely any
+## water"): its depth with the tide, its bed and its height in the water.
+static func _habits(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
+	var a: GameAuthority = t.authority
+	var was: VoxelWorld = a.world
+	a.world = w
+	w.tide_m = 0.0
+	var wrong := []
+	var found := {}
+	for i in range(2, 400):   # out to 800 m: the deep sea's cod water starts 220 m or more out
+		var p := shore - toward * (i * 2.0)
+		for sp in ["cod", "herring", "flounder", "edible_crab", "lobster"]:
+			var s = Animals.habitat_spot(a, sp, p.x, p.y)
+			if s == null:
+				continue
+			found[sp] = int(found.get(sp, 0)) + 1
+			var wh := FishHabits.water_here(a, p.x, p.y)
+			var r := FishHabits.depth_range(sp)
+			if wh.x < r.x or wh.x > r.y:
+				wrong.append("%s in %.1f m" % [sp, wh.x])
+			if Animals.spec(sp).has("beds") and not (Animals.spec(sp)["beds"] as Array).has(FishHabits.bed_kind(a, p.x, p.y, wh.y)):
+				wrong.append("%s on %s" % [sp, FishHabits.bed_kind(a, p.x, p.y, wh.y)])
+	t.check(int(found.get("cod", 0)) > 0 and int(found.get("herring", 0)) > 0, "cod and herring find water deep enough off this coast (%s)" % [found])
+	t.check(wrong.is_empty(), "every sea animal spawns only in its own depth and on its own bed (%s)" % [wrong.slice(0, 4)])
+	t.check(FishHabits.depth_range("cod").x >= 5.0 and FishHabits.depth_range("herring").x >= 3.0, "adult cod keep to deep water, herring to open water")
+	var cod_lo := FishHabits.depth_range("cod").x
+	t.check(cod_lo == (20.0 if FishHabits.sea_deepest_m() >= 30.0 else 5.0),
+		"adult cod keep to 20 m where the sea is deep enough, 5 m in a shallower sea (%.0f m, sea to %.0f m)" % [cod_lo, FishHabits.sea_deepest_m()])
+	t.check(FishHabits.swim_share("herring", 1.0) > FishHabits.swim_share("herring", 12.0) and FishHabits.swim_share("cod", 12.0) < 0.3,
+		"herring come up at night, cod keep near the bed")
+	t.check(not Animals.active("lobster", 12.0) and Animals.active("lobster", 23.0) and not Animals.active("edible_crab", 12.0),
+		"crabs and lobsters forage at night")
+	# A cod won't swim from deep water into the shallows, but may swim out of them.
+	var deep := Vector3.INF
+	var shallow := Vector3.INF
+	for i in range(2, 200):
+		var p := shore - toward * (i * 2.0)
+		if not Sea.at(w, floori(p.x), floori(p.y)):
+			continue
+		var d := FishHabits.water_here(a, p.x, p.y).x
+		if shallow == Vector3.INF and d >= 1.0 and d < 2.5:
+			shallow = Vector3(p.x, FishHabits.water_here(a, p.x, p.y).y + 0.4, p.y)
+		if deep == Vector3.INF and d >= 6.0:
+			deep = Vector3(p.x, FishHabits.water_here(a, p.x, p.y).y + 1.0, p.y)
+	if deep != Vector3.INF and shallow != Vector3.INF:
+		t.check(not FishHabits.step_ok(a, "cod", deep, shallow) and FishHabits.step_ok(a, "cod", shallow, deep),
+			"a cod won't swim into the shallows, but may swim out of them")
+		t.check(FishHabits.step_ok(a, "trout", deep, shallow), "a fish with no depth of its own swims where it did before")
+		# The tide falls under a herring in water just deep enough: it goes out.
+		var her := Animals.make("herring", shallow)
+		w.tide_m = -1.0
+		var moved := TideStrand.step(a, her, 0.1)
+		var now := FishHabits.water_here(a, (her["pos"] as Vector3).x, (her["pos"] as Vector3).z).x
+		var deeper := now > FishHabits.water_here(a, shallow.x, shallow.z).x
+		t.check(moved and not TideStrand.stranded(a, her["pos"]) and (deeper or now >= FishHabits.depth_range("herring").x),
+			"a herring the tide leaves in the shallows goes out to deeper water (%.1f m)" % now)
+		t.check(FishHabits.too_shallow(a, "herring", shallow) and not FishHabits.too_shallow(a, "crab_no_such", shallow), "water the tide makes too shallow is seen as such")
+		w.tide_m = 0.0
+	else:
+		t.check(false, "found deep and shallow sea off the coast (%s, %s)" % [deep, shallow])
 	a.world = was
 
 

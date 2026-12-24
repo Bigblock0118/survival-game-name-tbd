@@ -555,8 +555,11 @@ const ITEM_STEP_META := "cure_item_may_change"
 ## 1600: about 1,000 generated items near a player, 16 ms a pass, none of
 ## them changed).
 static func item_may_change(a: GameAuthority, e: Dictionary) -> bool:
-	if e.has("water_l") and (Dairy.ages(e) or Liquids.kind(e) == FoodLiquids.FAT):
-		return true   # filled containers age even if the empty item would not
+	if e.has("water_l"):
+		if Dairy.ages(e):
+			return true
+		if Liquids.kind(e) == FoodLiquids.FAT and float(e.get("fat_cool_h", 0.0)) < float(FoodLiquids.fat_cfg()["set_h"]):
+			return true
 	var inside = e.get("contents")
 	if inside is Array and not (inside as Array).is_empty():
 		return true
@@ -573,11 +576,14 @@ static func item_may_change(a: GameAuthority, e: Dictionary) -> bool:
 		if parts is Array and not (parts as Array).is_empty() and parts[0] is Dictionary:
 			var p0: Dictionary = parts[0]
 			key = item_id + "|" + str(p0.get("material", "")) + "|" + str(p0.get("condition", ""))
+	var sealed := bool(e.get("sealed", false))
+	if sealed:
+		key += "|sealed"
 	if memo.has(key):
 		return bool(memo[key])
 	var may := not Curing.rule_for(e).is_empty() or Embers.is_ember(item_id) \
 		or Pottery.is_greenware(item_id) or Survival.is_food(item_id) or Spoilage.perishable(item_id) \
-		or Husbandry.is_live_item(item_id) or Sealing.leak_rate(item_id) > 0.0
+		or Husbandry.is_live_item(item_id) or (not sealed and Sealing.leak_rate(item_id) > 0.0)
 	memo[key] = may
 	return may
 
