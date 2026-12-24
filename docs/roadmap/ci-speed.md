@@ -22,7 +22,7 @@ The repository is public, so a runner there could run code from a stranger's for
 - **Outside pull requests wait for approval.** The repository's Actions setting "Approval for running fork pull request workflows" is "all external contributors" (it was "first-time contributors"), so no outside pull request runs anything until Block or Kyle approves it. Kyle and branches pushed to this repository are not outside contributors and run as before.
   On top of that, a fork's pull request never goes to the PC: the `runs-on` expression sends it to GitHub's runners.
 - **Linux, inside WSL 2, not Windows itself.** The CI steps are Linux shell steps, and the generation fingerprint is only checked on Linux, so a Windows runner would weaken the smoke gate.
-- **Kept apart from Block's files.** Its own Ubuntu 24.04 WSL install, named `ci-runner`, stored in `B:\gmae dev engine\tools\ci-runner\distro`. Its `/etc/wsl.conf` turns off mounting the Windows drives and calling Windows programs. Three runner copies (`henrys-rig-1` to `-3`, in `/home/runner/runner1` to `3`) run as systemd services under the ordinary user `runner`.
+- **Kept apart from Block's files.** Its own Ubuntu 24.04 WSL install, named `ci-runner`, stored in `B:\gmae dev engine\tools\ci-runner\distro`. Its `/etc/wsl.conf` turns off mounting the Windows drives and calling Windows programs. Six runner copies (`henrys-rig-1` to `-6`, in `/home/runner/runner1` to `6`) run as systemd services under the ordinary user `runner`; there were three until Block asked for three more on 2026-12-24, when every pull request started using them and they became the queue. WSL holds at most half the PC's memory (its default, about 15 GB).
   Each copy has its own home folder (`/home/runner/home1` to `3`, set by a systemd drop-in `home.conf`) with its work folder inside it (`homeN/work`, `workFolder` in each runner's `.runner` file): jobs keep Godot in `~/godot`, and `actions/cache` restores `~` paths relative to the work folder, so the two must sit the way they do on GitHub's runners, and copies sharing one `~` would unpack Godot over each other.
   Installed in it beyond Ubuntu's own: `curl unzip zip git jq gh python3`, and the libraries Godot loads (`libfontconfig1 libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 libpulse0`). A job step that needs another tool installs it or stays on GitHub's runners.
   A Windows scheduled task, "Stone and Embers CI runner (WSL)", starts at Block's logon and keeps the WSL install running so the runners stay online; disabling it stops them.
@@ -32,4 +32,12 @@ The repository is public, so a runner there could run code from a stranger's for
   A code pull request then takes 3 of GitHub's 20 slots instead of 10.
 
 **When the PC will be off for a while, set `PC_RUNNER` to `off`** (repository Settings, Secrets and variables, Actions, Variables; or `gh variable set PC_RUNNER --body off`), or jobs routed to it wait until it is back.
+If the PC gets slow while working or playing, turn the extra three off from PowerShell (and back on with `enable --now` in place of `disable --now`); jobs then wait for the first three:
+
+```
+wsl -d ci-runner -u root -- systemctl disable --now actions.runner.Bigblock0118-survival-game-name-tbd.henrys-rig-4 actions.runner.Bigblock0118-survival-game-name-tbd.henrys-rig-5 actions.runner.Bigblock0118-survival-game-name-tbd.henrys-rig-6
+```
+
+To stop all of them for a while, set `PC_RUNNER` to `off` (above), or end the scheduled task and run `wsl --terminate ci-runner`.
+
 To remove the runner: set `PC_RUNNER` to `off`, delete the runners in the repository's Actions runner settings, unregister the scheduled task, and run `wsl --unregister ci-runner`.
