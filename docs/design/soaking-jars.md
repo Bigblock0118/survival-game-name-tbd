@@ -31,7 +31,7 @@ Helper: `SoakingJars` (`scripts/gameplay/soaking_jars.gd`); numbers in `data/sur
 
 ## Art
 
-- Icons: `textures/generator/soaking_jar_icons_voxel.py` in the project files (the unfired and fired jar, oak bark); preview `previews/soaking-jar/soaking_jar_icons_v1.png`.
+- Icons: `textures/generator/soaking_jar_icons_voxel.py` in the project files (the unfired and fired jar, oak bark); preview `previews/soaking-jar/soaking_jar_icons_v1.png`, OK'd by Block (2026-12-24).
 
 ## Tests
 

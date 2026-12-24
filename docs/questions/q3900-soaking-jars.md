@@ -27,7 +27,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built: oak bark peels from oak trees and logs at any season with a sharp flake or knife, like birch bark.
       Bark peels freely only in spring and early summer, while the sap rises; tanners felled oaks for bark then.
       Options: (a) as built, any season; (b) **easily in spring and early summer, slowly (more swings) the rest of the year** (recommended: seasons give a reason to plan, without locking tanning out); (c) only in spring and early summer.
-      **Answered by Block (2026-12-24): (b), easily in spring and early summer, slowly the rest of the year.** Built on branch `claude/project-thread-n1bosn` (pull request 672): out of season a slab takes twice the swings (`SoakingJars.bark_swings`).
+      **Answered by Block (2026-12-24): (b), easily in spring and early summer, slowly the rest of the year.** Built on main (pull request 672): out of season a slab takes twice the swings (`SoakingJars.bark_swings`).
 
 3904. **Oak galls too?**
       The roadmap names oak galls beside oak bark for tanning (`docs/roadmap/m4-1-fish-and-small-game.md`); galls are not built.
