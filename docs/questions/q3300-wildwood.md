@@ -55,3 +55,18 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Keep 0.45 m as the most (recommended, as built).
       (b) Let the wildwood's oldest trees reach about 0.6 m, taking longer to fell and giving more timber.
+
+**Answered by Block (2026-12-24, on a card): (a), keep 0.45 m as the most.** As built.
+
+**Answered by Block (2026-12-24, on a card): (a), yes, litter wears into trails and creeps back each autumn.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (a), keep the pine and spruce hills as they are.** As built, until the northern forests are designed.
+
+**Answered by Block (2026-12-24, on a card): (a), edible raw as built, pressed for oil in a follow-up.** Not built yet for the oil.
+
+**Answered by Block (2026-12-24, on a card): (a), let the existing wild leek grow in wide carpets in spring.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (a), about 4 degrees south.** As built.
+
+
+**Answered by Block (2026-12-24, on a card): (a), linden, with "the lime tree" in its guide text.** Not built as a change; the draft already uses the id `linden`.

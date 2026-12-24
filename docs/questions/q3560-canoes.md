@@ -32,3 +32,18 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Built: six slots and at most 40 kg besides the paddler, slowing it a fifth when full.
       Options: (a) as built; (b) by the log's size: a 5 m canoe carries more than a 3 m one; (c) a few slots only (three), so it is for crossing, not hauling.
       Claude's suggestion, not decided: (b), so a bigger log is worth the work.
+
+**Answered by Block (2026-12-24, on a card): (b), a canoe's small load scales with the log: a 5 m canoe carries more than a 3 m one.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (b), a hand line with a bone hook for deep water, used only from a canoe.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (b), a canoe can tip in storm waves or fast river water, throwing you and the load in.** Not built yet; waits for the sea waves on main.
+
+**Answered by Block (2026-12-24, on a card): (a), dragged like a sledge, as built.** As built.
+
+**Answered by Block (2026-12-24, on a card): (c), both: Get in from the panel, or hold E on the canoe; Space gets out.** Not built yet for hold E.
+
+**Answered by Block (2026-12-24, on a card): (a), a carved paddle paddles at full speed; with bare hands it is about a third.** As built.
+
+
+**Answered by Block (2026-12-24, on a card): (a), as built.** As built.

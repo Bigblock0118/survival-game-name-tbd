@@ -135,27 +135,64 @@ static func soft_landing(world: VoxelWorld, pos: Vector3, hours: float) -> Dicti
 	return {"kind": piece, "m": pad}
 
 
+## How far above the ground under them someone standing `half_w` wide at
+## `pos` is (metres): down to the highest thing under their feet that would
+## stop them (a cell, a piece, ice), looked for no further than `max_m`: INF
+## when nothing is that close, so a long fall is never cut short. Rows are taken whole, so a piece
+## lower than its row's top reads a little nearer, never further.
+static func ground_gap(world: VoxelWorld, pos: Vector3, half_w: float, max_m: float) -> float:
+	var x0 := floori((pos.x - half_w) * 2.0)
+	var x1 := floori((pos.x + half_w) * 2.0 - 0.0001)
+	var z0 := floori((pos.z - half_w) * 2.0)
+	var z1 := floori((pos.z + half_w) * 2.0 - 0.0001)
+	var lo := floori((pos.y - max_m) * 2.0)
+	for my in range(floori(pos.y * 2.0), lo - 1, -1):
+		var y0 := my * 0.5
+		var h := minf(0.5, pos.y - y0)
+		if h <= 0.0:
+			continue
+		var box := AABB(Vector3(pos.x - half_w, y0, pos.z - half_w), Vector3(half_w * 2.0, h, half_w * 2.0))
+		for mz in range(z0, z1 + 1):
+			for mx in range(x0, x1 + 1):
+				if world.cell_blocks_box(mx, my, mz, box):
+					return maxf(pos.y - minf(y0 + 0.5, pos.y), 0.0)
+	return INF
+
+
+## How far down `ground_gap` looks while the player is in the air (metres).
+static func gap_look_m() -> float:
+	return float(cfg()["gap_look_m"])
+
+
 ## The moving player's side: follow one fall. `st` keeps the highest point
-## of the time in the air ("top"; none while on the ground) and the last
-## place seen ("last"). Call every physics frame with where the player is,
-## whether they are in the air (not on the ground, not in water) and whether
-## they can't fall now (flying, on a ladder). Returns the drop when a fall
-## ends this frame (on the ground or in water), else -1. A jump of the
-## position far beyond the speed (a respawn, a load, back to spawn) forgets
-## the fall.
-static func track(st: Dictionary, pos: Vector3, airborne: bool, held: bool, speed_mps: float, delta: float) -> float:
+## of the time in the air ("top"; none while on the ground), the most they
+## were above the ground under them meanwhile ("gap") and the last place seen
+## ("last"). Call every physics frame with where the player is, whether they
+## are in the air (not on the ground, not in water), whether they can't fall
+## now (flying, on a ladder) and, in the air, how far the ground under them
+## is (`ground_gap`). Returns the drop when a fall ends this frame (on the
+## ground or in water), else -1: the height lost since the top, but never
+## more than they were above the ground under them, so running or jumping
+## down a slope counts the hop over the ground, not the whole hillside
+## passed over (Block, 2026-12-24: "spraining ankles and fall damage occurs
+## too often"). A jump of the position far beyond the speed (a respawn, a
+## load, back to spawn) forgets the fall.
+static func track(st: Dictionary, pos: Vector3, airborne: bool, held: bool, speed_mps: float, delta: float, gap := INF) -> float:
 	var last: Variant = st.get("last")
 	st["last"] = pos
 	if held or (last != null and (pos - (last as Vector3)).length() > 3.0 + speed_mps * delta * 2.0):
 		st.erase("top")
+		st.erase("gap")
 		return -1.0
 	if airborne:
 		st["top"] = maxf(float(st.get("top", pos.y)), pos.y)
+		st["gap"] = maxf(float(st.get("gap", 0.0)), gap)
 		return -1.0
 	if not st.has("top"):
 		return -1.0
-	var drop := float(st["top"]) - pos.y
+	var drop := minf(float(st["top"]) - pos.y, float(st.get("gap", INF)))
 	st.erase("top")
+	st.erase("gap")
 	return maxf(drop, 0.0)
 
 
@@ -251,7 +288,7 @@ static func step(v: Dictionary, dt: float) -> Array:
 static func validate(c: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	for k in ["report_min_m", "load_free_kg", "load_per_kg", "water_m_per_m", "water_max_m", "sprain_from_m", "sprain_max_h",
-			"snow_m_per_cm", "snow_max_m", "soft_piece_m", "limp_mild_h", "limp_bad_h", "limp_mild_speed", "limp_bad_speed", "dip_per_m", "dip_max_m", "max_drop_m"]:
+			"snow_m_per_cm", "snow_max_m", "soft_piece_m", "limp_mild_h", "limp_bad_h", "limp_mild_speed", "limp_bad_speed", "dip_per_m", "dip_max_m", "max_drop_m", "gap_look_m"]:
 		if not c.has(k):
 			errors.append("survival.json falls: missing %s" % k)
 	for k in ["snow_m_per_cm", "snow_max_m", "soft_piece_m"]:
