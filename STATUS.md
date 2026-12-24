@@ -19,6 +19,7 @@ A line's progress lives in its pull request and its roadmap file, not here.
    Stage-change explanations and one persistent next action use the existing survival stages, including the needs preventing natural healing; no meter or balance changes.
    Next: review and verify that new co-op players can act on the hints without coaching (Block's merges answered question 3022 with this pass).
    The out-of-date "fire and shelter come later; F6 has a stand-in" line on waking from cold is fixed on main (pull request 537).
+   The gaps a 2026-12-24 review found on the path to night 3 (the drink key, no hafted tool step, shelter lines asking for rafters and cordage a small hut doesn't need, the night lines, the journal's suggestion, badge tooltips that couldn't be read) are fixed in a first draft on main (pull request 673; Block answered questions 3880 to 3882 as built).
 2. **Camp storage that keeps gathered stock in order.**
    Owner: Block (questions 2310 to 2317, 2026-12-22).
    Driven by: Codex.

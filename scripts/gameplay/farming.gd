@@ -29,6 +29,9 @@ extends RefCounted
 ## - Seasons: crops grow at the season's pace (none in winter); frost kills
 ##   them, except einkorn and barley, which overwinter (Block, question 205;
 ##   frost_kills, overwinter_growth).
+## - Fallow: an unsown plot weeds over, and one nobody tends ("tend_h") for a
+##   season with no crop standing goes back to grass (Block, question 2245;
+##   Weeds.goes_wild, go_wild).
 
 const KEY := "plot"
 
@@ -169,7 +172,11 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 	p["wet"] = 0.0
 	p["wet_h"] = a.clock.hours
 	p["weed"] = 0.0
+	p["weed_h"] = a.clock.hours
+	p["weed_p"] = Weeds.pressure(w, b)   # an unsown plot weeds over too (question 2245)
+	tend(p, a.clock.hours)
 	w.set_block_data(b, KEY, p, a.clock.hours)
+	PlantSpread.watch(a, b)
 	a.feedback.emit(pid, "You break up the ground into a tilled plot. %s" % reading(a, b))
 	return {"ok": true, "action": "till", "progress": 1.0, "completed": true}
 
@@ -189,6 +196,30 @@ static func plot(a: GameAuthority, b: Vector3i) -> Dictionary:
 
 static func _save(a: GameAuthority, b: Vector3i, p: Dictionary) -> void:
 	a.world.set_block_data(b, KEY, p, a.clock.hours)
+	PlantSpread.watch(a, b)   # so an untended plot goes back to grass (question 2245)
+
+
+## Someone worked plot record p now (tilled, sowed, harvested, weeded,
+## watered or fed it): its season untended starts again.
+static func tend(p: Dictionary, hours: float) -> void:
+	p["tend_h"] = hours
+
+
+## A plot nobody has tended for a season, with no crop standing, goes back
+## to grass (Block, question 2245): its record goes with the tilled block,
+## and the grass grows a stand in from nothing like grass creeping back.
+## Asked by PlantSpread for each plot it watches. True if it turned.
+static func go_wild(a: GameAuthority, b: Vector3i) -> bool:
+	var w := a.world
+	if not is_tilled(w.get_block(b.x, b.y, b.z)) or not Weeds.crop_on(a, b).is_empty():
+		return false
+	if not Weeds.goes_wild(plot(a, b), a.clock.hours):
+		return false
+	Trails.lay_generated(w, b.x, b.y, b.z, VoxelDefs.GRASS)
+	var k := Vector2i(b.x, b.z)
+	a.grass["cut"][k] = a.clock.hours
+	a.grass["version"] = int(a.grass["version"]) + 1
+	return true
 
 
 ## 0-1: the column's soil moisture plus water poured on, drying by half
@@ -249,7 +280,8 @@ static func sow(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dictio
 	# Nutrients come back more slowly under a crop; the plot's weeds go onto it.
 	var p := plot(a, b)
 	SoilNutrients.on_sow(p, a.clock.hours)
-	Weeds.on_sow(a.world, b, p, e)
+	Weeds.on_sow(a.world, b, p, e, a.clock.hours)
+	tend(p, a.clock.hours)
 	_save(a, b, p)
 	var id := a.entities.add(e)
 	var name := str(GameData.plant(species).get("name", species)).to_lower()
@@ -267,6 +299,7 @@ static func water(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> Dict
 	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("wet_h", 0.0))) / float(cfg().get("wet_half_h", 24.0)))
 	p["wet"] = minf(float(p.get("wet", 0.0)) * left + l * float(cfg().get("wet_per_l", 0.25)), float(cfg().get("wet_max", 0.6)))
 	p["wet_h"] = a.clock.hours
+	tend(p, a.clock.hours)
 	_save(a, b, p)
 	a.inventory_changed.emit(pid)
 	a.feedback.emit(pid, "You water the plot (%s). %s" % [Units.volume(l), reading(a, b)])
@@ -283,6 +316,7 @@ static func fertilize(a: GameAuthority, pid: int, addr: String, b: Vector3i) -> 
 	# mostly potassium, manure nitrogen, bone meal phosphorus; question
 	# 2211), and manure and compost fade more slowly than ash (Q138).
 	SoilNutrients.add_fert(p, item, float(fz["add"]), float(fz["half_h"]), a.clock.hours)
+	tend(p, a.clock.hours)
 	_save(a, b, p)
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
@@ -338,7 +372,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 static func _crop_lost(a: GameAuthority, b: Vector3i, e: Dictionary) -> void:
 	var p := plot(a, b)
 	SoilNutrients.on_lost(p, a.clock.hours)
-	Weeds.on_gone(p, e)
+	Weeds.on_gone(p, e, a.clock.hours)
 	_save(a, b, p)
 
 
@@ -433,11 +467,12 @@ static func harvest(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 	var b := plot_under(e)
 	var p := plot(a, b)
 	var drawn := SoilNutrients.on_harvest(p, str(e["species"]), a.clock.hours)
-	Weeds.on_gone(p, e)
+	Weeds.on_gone(p, e, a.clock.hours)
+	tend(p, a.clock.hours)
 	_save(a, b, p)
 	a.entities.remove(id)
 	if not quiet:
-		a.feedback.emit(pid, "You harvest the %s: %s (it grew %s). It took most from the %s.%s" % [name.to_lower(), ", ".join(got), fit_word(mean_fit(e)),
+		a.feedback.emit(pid, "You harvest the %s: %s (it grew %s). It drew most on the soil's %s.%s" % [name.to_lower(), ", ".join(got), fit_word(mean_fit(e)),
 			SoilNutrients.nutrient_name(drawn), Reaping.lost_note(lost)])
 	return {"ok": true, "action": "harvest", "count": got.size(), "mult": mult, "lost": lost, "drawn": drawn}
 
@@ -470,6 +505,17 @@ static func crop_info(a: GameAuthority, e: Dictionary) -> String:
 	return t
 
 
+## The reading's line for an unsown plot left untended for over a third of
+## its time to grass, or "".
+static func fallow_text(a: GameAuthority, b: Vector3i, p: Dictionary) -> String:
+	var idle := Weeds.untended_h(p, a.clock.hours)
+	var whole := Weeds.wild_h()
+	if idle < whole / 3.0 or not Weeds.crop_on(a, b).is_empty():
+		return ""
+	var left := maxi(1, ceili((whole - idle) / 24.0))
+	return "Left untended %d days: it goes back to grass in about %d more unless it is worked." % [floori(idle / 24.0), left]
+
+
 static func fit_word(f: float) -> String:
 	if f >= 0.8:
 		return "well"
@@ -490,6 +536,9 @@ static func reading(a: GameAuthority, b: Vector3i, species := "") -> String:
 	var weeds := Weeds.text(Weeds.at(a, b))
 	if weeds != "":
 		out += " " + weeds
+	var wild := fallow_text(a, b, p)
+	if wild != "":
+		out += " " + wild
 	if species != "":
 		var need := float(crop_cfg(species).get("water", 0.5))
 		var word := "suits it"

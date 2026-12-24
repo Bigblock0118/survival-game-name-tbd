@@ -113,6 +113,23 @@ func scan(p: Vector3) -> void:
 			_sigs.erase(k)
 
 
+## Where a wild nest sits on the trunk as it is drawn: a pack oak's trunk
+## is the model's, widened or slimmed toward its radius (TreeGirth) and set
+## off its foot by the model's own axis, so the bare `radius` left the nest
+## hanging in the air beside big oaks (Kyle, 2026-12-24). Measured as sap
+## taps and blazes are (TreeBark.surface_at); BeeNests.nest_pos for a tree
+## built by TreeModels.
+static func drawn_nest_pos(e: Dictionary) -> Vector3:
+	var h := BeeNests.nest_height(e)
+	var s := TreeBark.surface_at(e, h)
+	if s.is_empty():
+		return BeeNests.nest_pos(e)
+	var ang := BeeNests.nest_angle(e)
+	var ax: Vector3 = s["axis"]
+	var r: float = s["r"]
+	return Vector3(ax.x + sin(ang) * r, (e["pos"] as Vector3).y + h, ax.z + cos(ang) * r)
+
+
 ## Number of nests drawn (smoke test).
 func nest_count() -> int:
 	return _nodes.size()
@@ -143,7 +160,7 @@ static func build(a: GameAuthority, e: Dictionary) -> Node3D:
 	match str(e.get("type", "")):
 		"tree":
 			var root := Node3D.new()
-			root.position = BeeNests.nest_pos(e)
+			root.position = drawn_nest_pos(e)
 			root.rotation.y = BeeNests.nest_angle(e)
 			top.add_child(root)
 			if BeeNests.is_open(e):

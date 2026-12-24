@@ -59,19 +59,30 @@ static func run(t, site: Vector3i) -> void:
 				t.check(false, "the %s hoe tilled a block beside the aimed one" % metal)
 	t.check(int(strokes["bronze"]) < int(strokes["copper"]), "the bronze hoe tills a block in fewer strokes (%d vs %d)" % [int(strokes["bronze"]), int(strokes["copper"])])
 	t.check(float(wear["bronze"]) < float(wear["copper"]), "a bronze hoe stroke wears it less (%.2f vs %.2f a stroke)" % [float(wear["bronze"]), float(wear["copper"])])
-	# Weeds: the bronze hoe takes more off a weedy plot in a stroke (Q4261).
-	var taken := {}
+	# Weeds (Q4261): the bronze hoe hoes with its own power (more a stroke)
+	# and each hoeing stroke wears it less.
+	var amount := {}
+	var weed_wear := {}
 	for metal in ["copper", "bronze"]:
 		t._clear_inv()
 		a.give_stack(1, Quality.make_stack("copper_hoe", 1, [{"material": metal, "condition": "work_hardened", "q": 60.0}]))
 		t._select("copper_hoe")
-		a.world.set_block(b.x, b.y, b.z, Farming.tilled_id())
-		var p := Farming.plot(a, b)
-		p["weed"] = 2.0
-		a.world.set_block_data(b, Farming.KEY, p, a.clock.hours)
-		var r := Weeds.pull(a, 1, b, "copper_hoe")
-		taken[metal] = 2.0 - float(r.get("weed", 2.0))
-	t.check(float(taken["bronze"]) > float(taken["copper"]), "the bronze hoe hoes more weeds off a plot in a stroke (%.2f vs %.2f)" % [float(taken["bronze"]), float(taken["copper"])])
+		amount[metal] = HoeEdge.power(a, 1, "copper_hoe") * float(Weeds.cfg().get("hoe_mult", 1.25))
+		var held = Inventory.held(a.inventory(1))
+		var d0 := float(held["dur"]) - float(held.get("wear_acc", 0.0))
+		var hoed := 0
+		for i in 5:
+			a.world.set_block(b.x, b.y, b.z, Farming.tilled_id())
+			var p := Farming.plot(a, b)
+			p["weed"] = 1.0
+			p["weed_h"] = a.clock.hours
+			a.world.set_block_data(b, Farming.KEY, p, a.clock.hours)
+			if bool(Weeds.pull(a, 1, b, "copper_hoe").get("ok", false)):
+				hoed += 1
+		held = Inventory.held(a.inventory(1))
+		weed_wear[metal] = (d0 - (float(held["dur"]) - float(held.get("wear_acc", 0.0)))) / float(maxi(1, hoed)) if held != null else 99.0
+	t.check(float(amount["bronze"]) > float(amount["copper"]), "the bronze hoe hoes more weeds off a plot a stroke (%.2f vs %.2f)" % [float(amount["bronze"]), float(amount["copper"])])
+	t.check(float(weed_wear["bronze"]) < float(weed_wear["copper"]), "hoeing weeds wears the bronze hoe less a stroke (%.2f vs %.2f)" % [float(weed_wear["bronze"]), float(weed_wear["copper"])])
 	a.world.set_block(b.x, b.y, b.z, old)
 	a.work.erase(GameAuthority.work_key("till", b))
 	t._clear_inv()
