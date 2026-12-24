@@ -97,3 +97,4 @@ When a branch changes this system, it updates this file in the same pull request
   Dugout canoes ride them and can be rolled by a wave from the side (`Canoes.ride`, `roll_check`; `docs/design/canoes.md`).
 - **Not built:** surf on the beach, bigger boats, a sea look of its own for the water or the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52.
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 72).

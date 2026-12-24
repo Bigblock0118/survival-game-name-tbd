@@ -781,7 +781,7 @@ func _debug_action(what: String) -> void:
 				var at := Vector3(shore.x, 0.0, shore.y)
 				world.ensure_regions_near([at], 96.0)
 				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
-				_jump_far(at, "Crossing to the sea")
+				_jump_far(at, "Crossing to the island" if isle else "Crossing to the sea")
 				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
 		"coop":
 			_open_coop()
