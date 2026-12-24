@@ -12,7 +12,7 @@ Raised by trails from packed ground (asked for by Block; the first draft uses th
 77. **What packed earth does:** answered by Block (2026-12-17): **faster walking now, mud later.** Walking on a trail is a bit faster than on grass and much faster than through tall grass; once weather exists, packed ground turns muddy and holds puddles; M5's deliberate tamping makes the same `packed_earth` block.
     Walking speed is built on main (`Trails.ground_speed`). Mud and puddles are separate follow-ups.
 78. **Other ground:** answered by Block (2026-12-17): **yes to both.** Sand and snow show footprints that fade, clay packs hard, and gravel doesn't wear; walkers also flatten wild plant patches and seedlings, not only tall grass.
-    Built (first draft, `Trails`) for sand tracks, clay, gravel and trampled plant patches; snow footprints are not built yet.
+    Built (first draft, `Trails`) for sand tracks, clay, gravel and trampled plant patches; snow footprints came with the animal tracks (question 2214, `Footprints`).
 85. **Sleeping in co-op:** answered by Block (2026-12-17): **everyone connected has to sleep.** Time runs faster only while every connected player sleeps (as built, the M3 rule); one player awake keeps the night at normal speed.
 86. **A player who leaves:** answered by Block (2026-12-17): **their items are kept with them.** A player who leaves is set aside with everything they carry and gets it back when they rejoin (as built); nothing drops.
 87. **Joining:** answered by Block (2026-12-17): **no password for the playtest.** Players join by address and a name, and the name is their identity (as built).

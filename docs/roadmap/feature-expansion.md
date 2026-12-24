@@ -33,7 +33,7 @@ Build on the existing material-condition-quality and processing frameworks.
 - Give processing chains useful secondary outputs where they naturally exist: bones, fat, sinew and hides from butchering; bark, chips and sawdust from woodworking; chaff and bran from grain processing; slag and tailings from ore processing.
 - Reuse byproducts in existing or planned systems (compost, fuel, binding, tools, construction and further processing) rather than creating inventory clutter with no purpose.
 - Consider an inspectable production history for important crafted goods, showing source materials and major processing stages. Keep this optional detail out of the normal inventory view unless useful.
-  **Decided by Block (2026-12-22, question 2217 (b)):** a short "made from" line on tools only, not a full history on every item; not built yet (`docs/roadmap/tool-heads-materials-hafting.md`).
+  **Decided by Block (2026-12-22, question 2217 (b)):** a short "made from" line on tools only, not a full history on every item; first draft on main (pull request 639; actual saved part materials, not unrecorded ore origin; `docs/roadmap/tool-heads-materials-hafting.md`).
 - Preserve the current quality inheritance rules; provenance must explain quality, not replace or complicate it.
 
 ### Agriculture depth
@@ -134,7 +134,7 @@ Extend the existing M6 progression aids and world-generation plans.
 ## Small immersion improvements — opportunistic, not standalone priorities
 
 - Footprints and tracks in mud, sand and snow, extending existing tracking work.
-  **Decided by Block (2026-12-22, question 2214 (a)):** snow footprints for players and animals, and animal tracks in snow, mud and sand that fade over hours and read as "deer tracks, a few hours old"; not built yet (`docs/roadmap/hunting-trapping-fishing-butchering.md`).
+  **Decided by Block (2026-12-22, question 2214 (a)):** snow footprints for players and animals, and animal tracks in snow, mud and sand that fade over hours and read as "deer tracks, a few hours old"; first draft on main (pull request 657) (`docs/roadmap/hunting-trapping-fishing-butchering.md`).
 - Falls, sprains and other physical injuries, following the existing health and healing direction.
   **Decided by Block (2026-12-22, question 2400 (a)):** falls and sprains stay first among the Stone Age suggestions, as question 330 decided (`docs/roadmap/m6-stone-age-playtest.md`), not an opportunistic extra; first draft on main (pull request 564; `docs/design/falls.md`, questions 3290 to 3299).
 - More useful clothing layers and weather protection, extending the existing clothing and equipment plans.
