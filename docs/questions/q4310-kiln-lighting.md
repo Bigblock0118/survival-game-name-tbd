@@ -15,3 +15,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built in the same pull request as a first draft: holding a fire starter at a laid fire in the open while rain or snow falls on it, the box adds "Rain is falling on it: lit here, it goes out before the wood catches (light it under a roof, or in a sealed kiln)".
       Options: (a) keep the warning, as built; (b) also refuse to drill while it rains on the pit; (c) no warning.
       Recommended: (a): the player can still try, and learns why it goes out.
+      **Answered by Block (2026-12-24): (a), keep the warning, as built.**
