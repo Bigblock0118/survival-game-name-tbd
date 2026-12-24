@@ -19,7 +19,7 @@ static func run(t) -> void:
 	var shore := Vector2(lk.x, lk.y)
 	for i in 400:
 		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+		if mainland_dist(shore.x, shore.y, seed) >= 0.0:
 			break
 	var on_shore := Vector3(shore.x, 20.0, shore.y)
 	var at_sea := Vector3(shore.x, 20.0, shore.y) - Vector3(toward.x, 0.0, toward.y) * 200.0
@@ -69,3 +69,15 @@ static func run(t) -> void:
 		"on the beach the turn is told plainly")
 	t.check(TideWatch.turn_text(w, inland) == "", "far inland nothing is said")
 	Climate.set_fixed(true)
+
+
+## The distance from the mainland's shore, islands left out. With islands
+## (pull request 627) the first land out from a sea's middle can be an
+## island, and sea_dist_at takes a flag to leave them out; main's has none
+## yet, so this asks for the flag only where the function takes it.
+static func mainland_dist(x: float, z: float, s: int) -> float:
+	var sc: Script = Basins
+	for m in sc.get_script_method_list():
+		if str(m["name"]) == "sea_dist_at" and (m["args"] as Array).size() >= 4:
+			return float(sc.callv("sea_dist_at", [x, z, s, false]))
+	return Basins.sea_dist_at(x, z, s)
