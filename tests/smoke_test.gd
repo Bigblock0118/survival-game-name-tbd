@@ -223,6 +223,7 @@ func _steps() -> Array:
 		["test_wear_slots", func() -> void: _test_wear_slots()],
 		["test_quality", func() -> void: _test_quality()],
 		["test_inventory", func() -> void: _test_inventory()],
+		["smoke_request_edges", func() -> void: load("res://tests/smoke_request_edges.gd").run(self)],
 		["test_durability_rules", func() -> void: _test_durability_rules()],
 		["test_wear_death", func() -> void: _test_wear_death()],
 		["test_death_screen", func() -> void: _test_death_screen()],
