@@ -1218,4 +1218,5 @@ func _perf_text() -> String:
 		"Quality %s   view %s" % [quality_name(), Units.length(r.view_distance, 0)],
 		"Pos %.1f %.1f %.1f   %s" % [p.x, p.y, p.z, "flying" if player.flying else ("ground" if player.on_floor else "air")],
 		"GPU %s" % RenderingServer.get_video_adapter_name(),
+		Sea.debug_line(world, clock.hours),
 	])
