@@ -205,6 +205,7 @@ func _steps() -> Array:
 		["mesh_thread_scaling", func() -> void: report["mesh_thread_scaling"] = Benchmark.thread_scaling(world, 96)],
 		["test_data", func() -> void: _test_data()],
 		["test_guide", func() -> void: _test_guide()],
+		["smoke_data_parts", func() -> void: load("res://tests/smoke_data_parts.gd").run(self)],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
 		["smoke_capture_shots", func() -> void: load("res://tests/smoke_capture_shots.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
@@ -218,6 +219,7 @@ func _steps() -> Array:
 		["test_wear_slots", func() -> void: _test_wear_slots()],
 		["test_quality", func() -> void: _test_quality()],
 		["test_inventory", func() -> void: _test_inventory()],
+		["smoke_refusals", func() -> void: load("res://tests/smoke_refusals.gd").run(self)],
 		["test_durability_rules", func() -> void: _test_durability_rules()],
 		["test_wear_death", func() -> void: _test_wear_death()],
 		["test_death_screen", func() -> void: _test_death_screen()],
@@ -374,6 +376,7 @@ func _steps() -> Array:
 		["smoke_storage_place", func() -> void: load("res://tests/smoke_storage_place.gd").run(self, _find_flat_site(440, 160))],
 		["smoke_racks", func() -> void: load("res://tests/smoke_racks.gd").run(self, _find_flat_site(460, 120))],
 		["smoke_take_up", func() -> void: load("res://tests/smoke_take_up.gd").run(self, _find_flat_site(470, 140))],
+		["smoke_dispatch_paths", func() -> void: load("res://tests/smoke_dispatch_paths.gd").run(self, _find_flat_site(490, 170))],
 		["smoke_player_hud_answers", func() -> void: load("res://tests/smoke_player_hud_answers.gd").run(self)],
 		["smoke_one_life_coop", func() -> void: load("res://tests/smoke_one_life_coop.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_bundles", func() -> void: load("res://tests/smoke_bundles.gd").run(self, _find_flat_site(480, 160))],
@@ -503,6 +506,7 @@ func _steps() -> Array:
 		["smoke_salt_brine", func() -> void: SMOKE_SALT.run_brine(self)],
 		["smoke_salting", func() -> void: SMOKE_SALT.run_salting(self)],
 		["smoke_salted_food", func() -> void: SMOKE_SALT.run_salted_food(self)],
+		["smoke_salt_licks", func() -> void: load("res://tests/smoke_salt_licks.gd").run(self, _find_flat_site(600, 200))],
 		["remesh_typical_chunk_ms", func() -> void: report["remesh_typical_chunk_ms"] = Benchmark.edit_test(world, Vector3(main_site) + Vector3(40, 0, 40), 200)],
 		["test_heavy_digging", func() -> void: _test_heavy_digging(main_site)],
 		["test_async_remesh", func() -> void: _test_async_remesh(main_site)],
@@ -533,6 +537,7 @@ func _steps() -> Array:
 		["smoke_stump_shoots", func() -> void: load("res://tests/smoke_stump_shoots.gd").run(self)],
 		["smoke_berries", func() -> void: load("res://tests/smoke_berries.gd").run(self)],
 		["smoke_mushrooms", func() -> void: load("res://tests/smoke_mushrooms.gd").run(self)],
+		["smoke_mushroom_follow_ups", func() -> void: load("res://tests/smoke_mushroom_follow_ups.gd").run(self)],
 		["smoke_far_art", func() -> void: load("res://tests/smoke_far_art.gd").run(self)],
 		["test_answered_crafting", func() -> void: _test_answered_crafting(_find_flat_site(400, 100))],
 		["test_coop", func() -> void: _test_coop(_find_flat_site(380, 380))],
@@ -7943,7 +7948,9 @@ func _test_m41_traps(site: Vector3i) -> void:
 		clock.hours += 1.0
 		Traps.step(authority, fid, ft)
 		hours += 1
-	check(["trout", "perch", "eel"].has(str(ft["catch"])) and Animals.spec(str(ft["catch"]))["habitat"] == "water",
+	# Any river or lake fish that lives in its water and month (FishWaters) counts:
+	# grayling, roach and the rest joined trout, perch and eel on 2026-12-24.
+	check(str(ft["catch"]) != "" and str(Animals.spec(str(ft["catch"])).get("habitat", "")) == "water",
 		"the fish trap catches a fish (%s) within %d game hours" % [ft["catch"], hours])
 	entities.remove(fid)
 	# A gorge line needs bait.
