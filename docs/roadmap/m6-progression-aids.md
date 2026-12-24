@@ -57,7 +57,7 @@ Numbers live in `data/discovery.json`.
      Nothing in the guide is locked.
    - **A tech tree page beside the journal (asked for by Kyle, 2026-12-24):** "a tech tree that opens up with the new things you pick up; it will unlock the thing it can be used to craft with".
      Decided by Kyle (2026-12-24): the tree only reveals; crafting stays open and so does every other guide page (Block's question 8 stands).
-     First draft on branch `claude/project-thread-3eac1v` (`TechTree`, `docs/design/progression-aids.md`): each thing picked up or made opens the recipes it goes into, a recipe unlocks once everything it needs has been come across, and needs not found yet show as ???.
+     First draft on main (pull request 728; `TechTree`, `docs/design/progression-aids.md`): each thing picked up or made opens the recipes it goes into, a recipe unlocks once everything it needs has been come across, and needs not found yet show as ???.
      Open: questions 4120 to 4122 (`docs/questions/q4120-tech-tree.md`).
 5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
    Block approved the preview (2026-12-17, "Go").
