@@ -87,7 +87,8 @@ Example: the 2026-12-18 docs split (moving and rewrapping `ROADMAP.md` and `CLAU
 
 The things to leave alone:
 
-- **The engine and language:** Godot 4.8 stable and pure GDScript. Another version or language breaks the project for the other developer.
+- **The engine and language:** Godot 4.8 stable, and GDScript for the game's own code. Another version or language breaks the project for the other developer.
+  A plugin is allowed when it is necessary (Block, 2026-12-24; see "Engine and code").
 - **The rules under "Engine and code" below.** Each one is there because breaking it caused parse errors, broken shared tables or slow threads.
 - **The rules under "Architecture" below.**
   - All changes go through `GameAuthority.request_*`.
@@ -116,7 +117,11 @@ The things to leave alone:
 ## Engine and code
 
 - **Godot 4.8 stable only.** No other version, and no beta builds.
-- **Pure GDScript.** No engine modules, GDExtensions, C# or plugins.
+- **GDScript for the game's own code; a plugin when it is necessary (changed by Block, 2026-12-24).** The game's own code stays GDScript: no C# and no engine modules, which need a custom build of the engine.
+  A plugin (a Godot add-on or a GDExtension) is allowed when it is necessary, especially when it can improve the game or is needed for core functionality (Block, 2026-12-24: "We can allow plugins when necessary", "Especially if they can improve the game or are needed for core functionality").
+  Before that the rule was no GDExtensions and no plugins at all.
+  A plugin is still new scope, like any feature the roadmap doesn't list: propose it to Block or Kyle before adding it, saying which plugin, what it is needed for and why GDScript alone can't do it, and record the answer in `ROADMAP.md`.
+  It goes in the repository whole, so the other developer's copy, the smoke test in CI and the Windows export all run with it.
   The voxel world is our own sparse implementation.
   Godot shader files (`.gdshader`, Godot's own shading language) are allowed, like scenes (agreed by Block and Kyle, question 19).
 - **Declare explicit types where `:=` can't infer them.** Several parse errors came from this. These are the patterns that have broken:
