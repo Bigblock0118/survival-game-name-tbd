@@ -185,6 +185,8 @@ static func tongs_vessel(a: GameAuthority, pid: int, id: int, v: Dictionary, too
 	var tongs = _tongs(a, pid)
 	if tongs == null:
 		return a._fail(pid, "")
+	if SoakingJars.lidded(v):
+		return a._fail(pid, SoakingJars.refuse_lidded(v))
 	if not a._rate_ok(pid, tong_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var h := held_stone(tongs)
@@ -392,6 +394,8 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var texts := []
 		if Liming.step(v, dt):
 			texts.append("The hair has loosened on a hide in the limewater: press E on the tub to lift it out.")
+		if SoakingJars.step(v, dt):
+			texts.append("A hide in the soaking jar is tanned through: lift the lid and take it out (E).")
 		if in_stream(v):
 			texts.append_array(_leach(v, dt))
 		if boiling(v):

@@ -341,7 +341,7 @@ func _material(look: Array) -> Material:
 		mat.roughness = 1.0
 		return mat
 	if _textures == null:
-		_textures = BlockTextures.texture_array()
+		_textures = BlockTextures.entity_texture_array()
 	var m := ShaderMaterial.new()
 	m.shader = load(EntityViews.SURFACE_SHADER)
 	m.set_shader_parameter("textures", _textures)
