@@ -76,14 +76,21 @@ Block and Kyle know.
 | Fireplace and smoke pack v01 (flame flipbook, smoke sprites) | `assets/textures/fx/flame_flipbook_4x4.png`, `smoke_puffs_2x2.png` | "the pack's 4x4 flipbook ... four smoke sprites" |
 | Farming, sled and tall grass packs, and the first 100 or so pack items | rebuilt as voxel art by our scripts; the original smooth `.glb` files were deleted (Block's choice, question 700) | `docs/roadmap/art-and-textures.md` |
 
-**Block's answer (2026-12-24, in the project thread): "Concept art has come from grok, meshy ai or chatgpt."**
-So the packs' source art, and probably some of the packs themselves, came from AI tools: Grok and ChatGPT make pictures, and Meshy makes 3D models from text or pictures.
-The register cannot yet say which pack came from which tool, or whether a pack is the concept art itself or something made from it.
-Meshy's terms (which plan, whether commercial use is allowed, who owns the output) have not been checked.
+**Block's answers (2026-12-24, in the project thread).**
+First: "Concept art has come from grok, meshy ai or chatgpt."
+Then: "None of the art was directly used, you've drawn a pixelated version, we've only used outside art as examples of what you needed to make."
+So, as Block describes it, the AI-made concept art (Grok, Meshy AI, ChatGPT) was reference only, and the art in the game was drawn by Claude Code or Codex from it, in the project's blocky voxel style.
+That is the route for the generated textures, icons and voxel models in section 2.
+
+Some files in this section do not look like redrawn art, and the repository says nothing that settles them:
+the four birch and oak tree models and their JPEG textures (70,000 to 113,000 triangles each, exported from Blender), the 32 tool models, the mussel shell model, the title video, the motion clips and the UI pack's panels, which `import_ui_art.py` copies from the pack and rescales.
+Block or Kyle should say whether those were made by hand, by 3D software, or with an AI tool, since "drawn by Claude from a reference" does not describe them.
+Meshy's terms were never checked, and need checking only if any Meshy output ships as it came.
+Kyle's own ChatGPT art (section 4) is described by his pull requests as the art itself, so Block's answer may not cover it.
 
 Questions for Block (and Kyle) to answer, one line each, so the register can say it:
-1. Which of Grok, Meshy and ChatGPT made each pack above, and which parts were made or finished by hand?
-2. For Meshy and the others: which plan or account was used, and do its terms allow commercial use of the output?
+1. For the files listed above that do not look redrawn (tree models, tool models, title video, motion clips, UI panels): who or what made them, and did any AI tool's output ship as it came?
+2. If any output of Meshy, Grok or ChatGPT ships as it came: which plan or account made it, and do its terms allow commercial use?
 3. If anything was bought or downloaded, what is its licence and where is the receipt?
 
 ## 4. Kyle's ChatGPT-made art
