@@ -432,6 +432,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return {"ok": true, "action": "tinder", "id": id, "position": e["pos"]}
 	var kind := piece_kind(item)
 	if kind == "":
+		if Survival.is_food(item):   # playtest finding 19: say how to eat it instead
+			return a._fail(pid, "The %s won't help the fire: aim away from the fire to eat it." % ItemDefs.item_name(item).to_lower())
 		return a._fail(pid, "The %s won't help the fire." % ItemDefs.item_name(item).to_lower())
 	if part.is_empty():
 		part = fuel_part(item)
