@@ -7950,7 +7950,7 @@ func _test_m41_traps(site: Vector3i) -> void:
 		clock.hours += 1.0
 		Traps.step(authority, fid, ft)
 		hours += 1
-	check(["trout", "perch", "eel"].has(str(ft["catch"])) and Animals.spec(str(ft["catch"]))["habitat"] == "water",
+	check((Traps.kind_cfg("fish_trap")["catch"] as Dictionary).has(str(ft["catch"])) and Animals.spec(str(ft["catch"]))["habitat"] == "water",   # any fish the trap lists (river fish added by PR 688)
 		"the fish trap catches a fish (%s) within %d game hours" % [ft["catch"], hours])
 	entities.remove(fid)
 	# A gorge line needs bait.
