@@ -121,7 +121,7 @@
 						"[b]A fire-set tunnel[/b]: a low tunnel cut into a rocky hillside, blackened at its mouth, with a worn-out {item:antler_pick|antler pick} lying inside. The rock was heated with a fire against it, cracked and picked out. See {entry:mining|fire-setting and mining}.",
 						"[b]A smelting place[/b]: a heap of dark, glassy rubble beside a hearth, with the pieces of broken crucibles and some charcoal. Copper was melted here. See {entry:smelting|smelting copper}.",
 						"[b]The remains of a kiln[/b]: the first courses of a brick kiln still standing round a fire pit, with fallen bricks and cracked pots. See {entry:kiln|the updraft kiln}.",
-						"These places are rare, and what lies about is all that is left of them: take it, and learn from the way it was done. The rest of the kiln can be built on again, brick by brick. Old camps and rock drawings are described under {entry:finding|where to find things}."
+						"When you walk up to one, any map you carry that covers the place marks it with a crumbling wall sign and its name, so you can find your way back. These places are rare, and what lies about is all that is left of them: take it, and learn from the way it was done. The rest of the kiln can be built on again, brick by brick. Old camps and rock drawings are described under {entry:finding|where to find things}."
 					]
 				},
 				{
@@ -1033,6 +1033,17 @@
 						"[b]Hot forging.[/b] Lay a {item:copper_cake|copper ingot} on an anvil stone (worked on stone ground) with a fire burning right beside it. Heat it glowing, then draw it out hot with the metal hammer into a {item:copper_bar} ({recipe:forge_copper_bar}); a bar beats out into a {item:copper_sheet} ({recipe:forge_copper_sheet}) or draws into {item:copper_wire} ({recipe:forge_copper_wire}). Hot metal moves easily and never grows brittle: it comes out soft. A hammerstone can't do this work.",
 						"[b]Whetting bronze.[/b] Split a sandstone slab into four {item:whetstone|whetstones} ({recipe:whetstone}). Hold one in your off hand (F) and a worn bronze tool in your hand, and right-click at nothing: the edge comes back keen, at the cost of a little of the tool's quality each time, and the whetstone wears. Copper is too soft to hold a whetted edge: re-edge it with a hammer instead, annealing it first when it has grown brittle."
 					]
+				},
+				{
+					"id": "bronze_stock_tools",
+					"title": "Ingots, the bronze sickle and the saw",
+					"text": [
+						"Bronze becomes stock to keep and two tools copper can't make: a sickle that sweeps wide and a saw.",
+						"[b]Ingots.[/b] Carve an {item:ingot_mould} from a {item:sandstone_slab} ({recipe:ingot_mould}) or press one in clay ({recipe:unfired_ingot_mould}) and fire it. Pour copper or bronze into it and it sets as an ingot, ready to forge into a {item:copper_bar|bar}, a {item:copper_sheet|sheet} or {item:copper_wire|wire} on the anvil stone ({entry:bronze_working|hot forging}). Ingots, bars and sheet cast in bronze are named and coloured as bronze.",
+						"[b]Melting bronze again.[/b] Right-click a bronze ingot, bar or sheet into a crucible and it melts back down as bronze, tin and all, about one part tin to nine of copper, as soon as the crucible is as hot as molten copper. It needs no charcoal bed to reduce it: it is metal already.",
+						"[b]The bronze sickle.[/b] Cast a {item:cast_sickle_blade|sickle blade} in a {item:sickle_mould} ({recipe:sickle_mould}, or in clay, {recipe:unfired_sickle_mould}). The mould takes bronze only: copper is too soft to hold a reaping edge. Hammer the edge hard, grind it keen and bind the blade on a haft ({recipe:bronze_sickle}). Press E with it on grain, reeds or tall grass: one stroke sweeps more stands than the {item:sickle|stone sickle}, the blade lasts far longer, and a {item:whetstone} keeps it keen.",
+						"[b]The saw.[/b] Heat a bronze sheet glowing, beat it into a long narrow blade, cut and set its teeth with a copper knife or chisel and rivet it into a handle ({recipe:bronze_saw}): a copper sheet won't do. Lay {item:billet|raw timber} down and saw it into four planks with no wedge ({recipe:saw_planks}), where splitting gives two."
+					]
 				}
 			]
 		},
@@ -1559,6 +1570,7 @@
 		"cast_knife_blade": "Poured into a {item:knife_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_hoe_blade": "Poured into a {item:hoe_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_pick_head": "Poured into a {item:pick_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
+		"cast_sickle_blade": "Poured into a {item:sickle_mould} from a crucible of molten bronze: see {entry:bronze_stock_tools|ingots, the bronze sickle and the saw}.",
 		"cast_hammer_head": "Poured into a {item:hammer_mould} from a crucible of molten copper or bronze: see {entry:bronze_working|metal hammers, forging and whetting}.",
 		"cast_adze_head": "Poured into a {item:adze_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",
 		"cast_tong_jaws": "Poured into a {item:tong_jaws_mould} from a crucible of molten copper: see {entry:smelting|smelting and casting}.",

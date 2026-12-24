@@ -33,6 +33,8 @@ static func rows(e: Dictionary, a: GameAuthority = null, pid := 1, show_all := f
 	var worn := Durability.fraction(e["src"]) < 0.999
 	for rid in GameData.recipes_for_input(str(e["src"]["item"])):
 		var r := GameData.recipe(rid)
+		if not Crafting.metal_ok(r, e["src"]):
+			continue   # bronze-only work for copper stock (question 3469)
 		var why := ""
 		if started and str(e["recipe"]) != rid:
 			why = "Work has started on something else."
