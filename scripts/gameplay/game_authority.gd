@@ -891,7 +891,7 @@ func request_move(pid: int, from: String, to: String, count := -1, selection := 
 	return {"ok": true, "action": "move"}
 
 
-## Keys 1-6 / mouse wheel: choose the hotbar slot you hold.
+## Keys 1-8 / mouse wheel: choose the hotbar slot you hold.
 func request_select(pid: int, index: int) -> Dictionary:
 	var inv := inventory(pid)
 	inv["sel"] = posmod(index, Inventory.hotbar_size(inv))

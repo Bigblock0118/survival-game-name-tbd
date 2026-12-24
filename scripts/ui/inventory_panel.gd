@@ -216,7 +216,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_pouch_grid.add_theme_constant_override("v_separation", 4)
 	pack_col.add_child(_pouch_grid)
 	# Hotbar.
-	left.add_child(_caption("Hotbar (1-6 to hold)"))
+	left.add_child(_caption("Hotbar (1-8 to hold)"))
 	_hotbar_row = HBoxContainer.new()
 	_hotbar_row.add_theme_constant_override("separation", 4)
 	left.add_child(_hotbar_row)
