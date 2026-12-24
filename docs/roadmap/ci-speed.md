@@ -4,7 +4,7 @@ The repository is on GitHub's free plan, which runs at most 20 jobs at once, and
 By 2026-12-24 more than 140 runs were waiting in the queue.
 Block asked for the fixes below on 2026-12-24 and ruled out a paid plan for now.
 
-## Done (pull request for branch `claude/ci-speedup`)
+## Done (pull request 734)
 
 - **A newer push cancels the older run of the same pull request.** All three workflows (`smoke-test.yml`, `export-windows.yml`, `lint.yml`) have a `concurrency` group per pull request with `cancel-in-progress`, so merging main into a pull request, or pushing a fix, stops the run it replaces instead of queuing beside it.
   Runs on `main` are never cancelled: each push to `main` is its own group.
@@ -14,7 +14,7 @@ Block asked for the fixes below on 2026-12-24 and ruled out a paid plan for now.
   Marking a pull request ready for review starts a full run, walk and export included, so the required checks a merge needs come from that run.
 - **Threads stop merging main into a pull request that is only waiting.** The "Protect main" ruleset does not require a branch to be up to date before merging, so a waiting pull request merges main only when it conflicts with main, when main changed something it depends on, or just before it is merged (rule in `CLAUDE.md`, "Workflow").
 
-## Done: a self-hosted runner on Block's PC
+## Done: a self-hosted runner on Block's PC (pull request 734)
 
 A GitHub Actions runner on Block's PC (Henrys_Rig: 20 threads, 32 GB) runs jobs beside GitHub's 20.
 The repository is public, so a runner there could run code from a stranger's fork pull request on Block's PC; Block approved this setup on 2026-12-24 and it was installed the same day:
