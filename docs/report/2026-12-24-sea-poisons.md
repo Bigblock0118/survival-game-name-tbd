@@ -6,3 +6,5 @@ Part 5 of Kyle's sea animals, on branch `claude/sea-food-poison-1798116168`, bui
 - Acid weed: a new generated sea plant on the reefs with its item, models and icon; eating it starts the new `acid` course.
 - Save version 89: acid weed is a new generated plant (it held 87 before the sea biomes moved to 88).
 - Checks in `tests/smoke_sea_poisons.gd`.
+
+Save version: 86, main's next number when this was merged with main (hold no numbers, Block, question 4600); the pull request that merges later takes the next one again. Why it changes: acid weed (sea food that poisons you, asked for by Kyle, 2026-12-24: a new generated sea plant on the rocky reefs adds generated entities along the coast).
