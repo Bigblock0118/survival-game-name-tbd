@@ -346,6 +346,8 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 				var lm := float(BeaverDams.cfg().get("lodge_m", 10.0)) * r2
 				cx = (lodge as Vector3).x + cos(ang) * lm
 				cz = (lodge as Vector3).z + sin(ang) * lm
+		if not a.world.region_ready(Vector2i(floori(cx / VoxelDefs.CHUNK), floori(cz / VoxelDefs.CHUNK))):
+			continue   # land still being made: looking at it would make its region in this frame (seconds)
 		var p = habitat_spot(a, sp, cx, cz)
 		if p != null and WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 4) >= float(spec(sp).get("spawn_chance", 1.0)):
 			break   # a rare kind (the lobster) shows up only now and then

@@ -14,7 +14,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Block's decision says finding one writes its step in the journal and unlocks its hint.
       Built: the journal line (with a link to the guide page about the step) and one message when you walk up to it; the next-step hints (`ProgressHints`) still follow what you carry, not what you have seen.
       Options: (a) **as built** (recommended: the hint ladder stays one simple ladder); (b) also show the step's hint in the tips box once a site of that kind has been found, whatever you carry; (c) also mark the site on a map you carry.
-      **Answered by Block (2026-12-23): (c), also mark the site on a map you carry.** Not built yet: finding a site writes the journal line and the message only.
+      **Answered by Block (2026-12-23): (c), also mark the site on a map you carry.** First draft on main (pull request 650): every map you carry that covers the site marks it with an "Old work site" sign; the hints stay as they are (questions 3790 and 3791).
 
 3402. **Is the ruined kiln only scenery, or the start of a kiln?**
       Built as the firebox's first courses (four bricks, kiln stage one) standing on a cold pit, so a player with fireclay bricks can build it on, with a few bricks and failed pots lying about.

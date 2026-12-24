@@ -19,4 +19,4 @@ Raised by animal sounds (asked for by Block, playtest 2026-12-19). See "Open que
 794. **How often and how loud the far-off howls are.** Built as a first draft: about one every two and a half minutes (0.4 a minute) through the whole wolf night while no wolf is within 90 m, heard as if 75 m off and 9 dB quieter than a near howl, from one side each night.
      Open: (a) keep it; (b) rarer and only in the first hours of the night; (c) the side they come from is the side the wolves then really come from (needs the host to choose it, so co-op players hear the same).
      Recommended: (a), and tune after a playtest.
-     **Answered by Block (2026-12-20): (b), far-off howls come rarer, and only in the first hours of the night.** Built on branch `claude/project-thread-34lrra`: 0.25 a minute, in the first 3 hours of a wolf night (numbers are question 1012).
+     **Answered by Block (2026-12-20): (b), far-off howls come rarer, and only in the first hours of the night.** Built on main: 0.25 a minute, in the first 3 hours of a wolf night (numbers are question 1012).
