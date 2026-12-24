@@ -14,8 +14,10 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
     Restart and install opens the launcher and quits; the launcher waits 3 s, unpacks `update.zip` into `game` (dropping GitHub's top folder), imports and starts the game.
     A new folder with only the launcher in it downloads Godot 4.8 and the newest main the same way.
   - "release": an exported Windows build published with an update link (`scripts/update/build_feed.txt`, empty in the repository).
-    The link is a JSON file (`GameUpdate.read_feed`: `commit`, `save_version`, `zip`, `date`, `title`) at an unlisted address; builds go out only when Block chooses, not on every merge (Kyle, 2026-12-22).
+    The link is a JSON file (`GameUpdate.read_feed`: `commit`, `save_version`, `zip`, `date`, `title`, and an optional `sha256`) at an unlisted address; builds go out only when Block chooses, not on every merge (Kyle, 2026-12-22).
     The repository is public, so the link is never committed: only the publishing run writes it into the build. Block chose a hand-started "Publish build" workflow and a storage bucket (question 2150, 2026-12-23); it isn't built yet, so no build has a link yet.
+    When the link has a `sha256` (64 hex characters of the zip's SHA-256), the finished download is hashed on a thread of its own before it is renamed from `.part`; a mismatch deletes it and the page says it didn't match its checksum, so a damaged or swapped zip is never unpacked.
+    A link whose `sha256` isn't 64 hex characters is refused rather than read as having none; a link with no `sha256`, and GitHub's own zip for a source copy, install as before (Block, 2026-12-24, review row 31).
     Restart and install writes `user://update/apply_update.bat` (`GameUpdate.apply_script`), which waits for the game's process to close, unpacks the zip over the game's folder and starts it again.
   - "clone": a git clone, a developer's copy (`BuildInfo.commit`); the button is for the developers' own use (Block, 2026-12-23).
     On `main` the page offers **Pull update**: `git pull --ff-only --quiet origin main` on a thread of its own (`GameUpdate.pull_clone`), so local commits or edits that clash are left alone and the page shows what git said.
@@ -37,6 +39,6 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
     Windows only: the launcher is a `.bat`.
   - A git clone (Block's and Kyle's own copies): `git pull`; the page only says whether `main` has moved.
   - Exported builds (the CI's `StoneAndEmbers.exe`): not yet. They update only from an unlisted link that a published build carries, and nothing publishes one until the "Publish build" workflow Block chose in question 2150 is built (where builds are kept and who publishes them).
-    Once that is chosen, publishing a build means: export it, write its commit into `scripts/update/build_commit.txt` and the link into `scripts/update/build_feed.txt` before exporting, upload the zip, then upload the link's JSON file (`{"commit", "save_version", "zip", "date", "title"}`, `GameUpdate.read_feed`) last, so no player sees the link before the zip is there.
+    Once that is chosen, publishing a build means: export it, write its commit into `scripts/update/build_commit.txt` and the link into `scripts/update/build_feed.txt` before exporting, upload the zip, then upload the link's JSON file (`{"commit", "save_version", "zip", "date", "title", "sha256"}`, `GameUpdate.read_feed`; `sha256` is the zip's `sha256sum`, optional but the publishing run should write it) last, so no player sees the link before the zip is there.
     Never commit the link: the repository is public, and the CI artifacts of pull requests can be downloaded by anyone signed in to GitHub.
 - Checks in `tests/smoke_updates.gd` (step `smoke_updates`): the kinds of copy, commits, save versions, the link's answer, the swap script and the Update page, with no network.
