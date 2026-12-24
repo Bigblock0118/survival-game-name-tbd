@@ -145,6 +145,8 @@ static func _region_counts(w: VoxelWorld, at: Vector3) -> Dictionary:
 ## each biome brings only its own): elk, lynx and capercaillie, kept to the
 ## northern mixed forest and the taiga.
 static func _animals(t, a: GameAuthority) -> void:
+	var tp := WorldGenerator.nearest_taiga(a.world, Vector2(100, 100))
+	t.check(tp.x != INF and Wind.biome_at(a.world, tp.x, tp.y) == "taiga" and tp.y < -2000.0, "the F6 jump finds taiga north of the start (%s)" % tp)
 	var north: Array = ["mixed_forest", "taiga"]
 	t.check(Animals.in_biome(north, "taiga") and Animals.in_biome(north, "mixed_forest") and not Animals.in_biome(north, "forest")
 		and Animals.in_biome("wildwood", "wildwood") and not Animals.in_biome("wildwood", "taiga"), "a species' biome can be one name or a list")

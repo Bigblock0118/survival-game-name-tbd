@@ -35,4 +35,5 @@ The plan and what is still to come are in `docs/roadmap/taiga.md`; the open choi
     Model `AnimalModels._lynx`: a short body high on long legs, big paws, a stub tail with a black tip, a pale cheek ruff and black ear tufts.
   - `capercaillie`: the grouse made twice as big (9 health, `lays` eggs, twice a grouse's meat and feathers), in the small game stock (question 4407); model `AnimalModels._capercaillie` is `_grouse` scaled 1.9 with a green breast, white wing spots, a pale bill and a dark beard.
   - Coats, hide and pelt icons and ground models from `tools/items/taiga_animal_art.py` (recoloured from the red deer, fox and grouse); tracks, beds, stamina and trail wear as their models; sounds borrowed from the red deer, fox and grouse, pitched down.
+- F6 Player page, "To the nearest taiga (flying)" (asked for by Kyle, 2026-12-24): `WorldGenerator.nearest_taiga` finds the nearest dry taiga north of the player from the generator's data alone, and `main._jump_far` takes the player there behind the loading screen.
 - Field guide: "The northern forests and the taiga" (`data/guide.json` id `taiga`).
