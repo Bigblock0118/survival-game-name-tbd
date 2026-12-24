@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cb5yfytab6kja"
+path="res://.godot/imported/leaves_ash.png-f8db0b3716bd1b8791c66a6c0f3292e5.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/leaves_ash.png"
+dest_files=["res://.godot/imported/leaves_ash.png-f8db0b3716bd1b8791c66a6c0f3292e5.image"]
+
+[params]
+

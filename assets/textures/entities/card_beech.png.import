@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bc5rokyhdahxq"
+path="res://.godot/imported/card_beech.png-eee19d94ba14ec3c7fe2a3803e1d3010.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/card_beech.png"
+dest_files=["res://.godot/imported/card_beech.png-eee19d94ba14ec3c7fe2a3803e1d3010.image"]
+
+[params]
+
