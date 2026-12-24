@@ -34,5 +34,9 @@ Where the first draft had to pick something to be built at all, it took the reco
       Not checked: fish spawning may only use rivers and the listed ponds.
       Options: (a) yes, pike and eels in oxbows (recommended); (b) leave it.
 
+**Answered by Block (2026-12-24, on a card): (a), no floods, as built.** Water levels stay fixed through the year, as question 166 says.
+
+**Answered by Block (2026-12-24, on a card): (a), no silt block for now.** The plain stays grass over deep soil. Not built as a change.
+
 
 **Answered by Block (2026-12-24, on a card): (a), as built: about 70 m either side of a basin river, where the land is low.** As built.
