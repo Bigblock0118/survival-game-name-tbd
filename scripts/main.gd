@@ -777,7 +777,12 @@ func _debug_action(what: String) -> void:
 				hud.message("No taiga found north of here.")
 			else:
 				player.flying = true
-				_jump_far(Vector3(tp.x, float(world.gen_height(floori(tp.x), floori(tp.y))) + 3.0, tp.y), "Crossing to the taiga")
+				# Its land isn't made until the jump, so the height is read after it.
+				_jump_far(Vector3(tp.x, 200.0, tp.y), "Crossing to the taiga")
+				var at := Vector3(tp.x, world.ground_height_at(tp.x, tp.y, 300.0) + 3.0, tp.y)
+				player.position = at
+				player.velocity = Vector3.ZERO
+				authority.update_player_position(local_pid, at)
 				hud.message("In the taiga, flying (V to land). Elk, lynx and capercaillie live here.", 8.0)
 		"to_spawn":
 			player.position = _spawn_point
