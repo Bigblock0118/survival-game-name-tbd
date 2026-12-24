@@ -202,6 +202,11 @@ static func take_all(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 ## One hold-E step on a set-down tub: hides soaking in limewater come out
 ## first (Liming), so the tub is never lifted with them inside.
 static func _vessel_step(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var jar := SoakingJars.lift_lid(a, pid, id, e)
+	if jar.is_empty():
+		jar = SoakingJars.take_out(a, pid, id, e)
+	if not jar.is_empty():
+		return jar   # a soaking jar: its lid first, then its hides (question 3534 (b))
 	var hide := Liming.take_out(a, pid, id, e)
 	if not hide.is_empty():
 		return hide

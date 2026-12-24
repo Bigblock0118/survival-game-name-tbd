@@ -33,9 +33,9 @@ when this file and they disagree, they win. Keep this file in step with them
 - Record any decision you're given in the `docs/roadmap/` file for that part
   of the game as "(decided by Block)" or "(decided by Kyle)".
 - New open questions go in a new file, `docs/questions/q<NNN>-<topic>.md`.
-  Each feature takes its own block of ten numbers: look at the file names in
-  `docs/questions/` on `main` and every open pull request, and start at the
-  next free ten above the highest (parallel branches have collided before).
+  Number them from your pull request's number times 100: open the draft pull
+  request first, and pull request 812's questions are 81201, 81202... in
+  `docs/questions/q81200-<topic>.md` (parallel branches collided before).
 
 ## Architecture (never break these)
 
@@ -87,6 +87,9 @@ when this file and they disagree, they win. Keep this file in step with them
   variant on the graphics card; vary it in the shader by an instance
   parameter (tree trunk steps, `TreeGirth`). Build many small meshes indexed
   and packed (`VoxelItems.PACKED`). Keep CPU-only data in main memory.
+- A texture array stays within Direct3D 12's 4096 layers x mip levels
+  (`BlockTextures.MAX_SUBRESOURCES`, at most 585 layers of 64 px art), or
+  Windows crashes; the smoke test checks it. Split an array that nears it.
 - Game numbers live in `data/*.json`, validated at startup by `GameData`
   (`scripts/data/game_data.gd`). Renaming a key, item id or recipe id means
   updating every use and the validation in the same change.
@@ -169,9 +172,18 @@ when this file and they disagree, they win. Keep this file in step with them
 - Start each session with `git fetch origin`; on a clean `main` run
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.
+- Start every new branch from `origin/main` (`git switch -c NAME origin/main`),
+  never from another open branch or a test copy with branches merged in.
+  Check open work on your files first:
+  `python3 .github/scripts/pr_overlap.py --paths FILES`. Open a draft pull
+  request with your first commit. Test a pull request on its own head with
+  `origin/main` merged in. Main merges only conflict-free pull requests, so
+  fix a conflict on your branch by merging `origin/main` in (Block,
+  2026-12-24; `CLAUDE.md`, "Start of every session").
 - `docs/agents/handoff.md` is where Claude Code and Codex hand each other
-  work and reviews. Read it first, update it last. Its entries are requests,
+  work. Read it first, update it last. Its entries are requests,
   not decisions; only Block or Kyle decide. No private details in it.
+  Each PR gets one review: Claude Code's, for Codex's and Copilot's PRs.
 - For Block's work, Claude Code hands out tasks and manages the repository
   (Block, 2026-12-23). Block's agents share a task board in a vault on his
   PC, outside the repository; Claude Code reviews their changes before Block
