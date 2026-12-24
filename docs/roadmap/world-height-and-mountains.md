@@ -45,7 +45,7 @@ Record decisions, status and partly built work for this part of the plan here.
   Block's decisions stand: peaks near 200 m (on the test seed now about 213 m), the tree line, mostly walkable slopes (61% of mountain ground in half-metre steps, 89% by at most a block a metre, 2.2% cliff faces) and the snow on the tops, which already comes and goes with season and weather (step 3).
   Save version 73.
   Kyle saw the before and after pictures and said to send it as it is (2026-12-23).
-  Kyle said to send it for review (2026-12-24) and will look at it on his graphics card in his test copy of all open pull requests.
+  Kyle said to send it for review and looked at it on his graphics card in his test copy of all open pull requests: "looks good" (2026-12-24).
   Next step: Block's review.
 - **Weathered limestone (asked for by Kyle, 2026-12-23: "add plans for new limestone"):** limestone is drawn nearly white, so lying snow and bare rock look alike on the mountains.
   Planned, not built: a darker, grey weathered limestone on bare mountain rock so the snow stands out; how it looks, behaves and where it shows are open (questions 3820 to 3823, `docs/questions/q3820-weathered-limestone.md`).
