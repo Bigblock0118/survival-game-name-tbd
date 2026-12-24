@@ -38,4 +38,12 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Hot forging (question 3465) draws copper ingots from the shaft furnace into bars, sheet and wire, but bronze is only ever poured into tool moulds, so there are no bronze ingots to forge.
       Bronze stock would also need a crucible to remelt it with its tin kept (a bronze ingot melted again as plain copper would lose its tin).
       Options: (a) **an open ingot mould (stone or clay) that the crucible pours copper or bronze into, with bronze ingots, bars, sheet and wire named and drawn in bronze, and a bronze piece remelting with its tin** (recommended, built with the bronze sickle and saw in step 3); (b) bronze is for cast tools only, and copper stays the metal for bars, sheet and wire; (c) build (a) now, in this step.
-      Not answered yet.
+      **Answered (a): an ingot mould, with the sickle and saw in step 3 (decided by Block, 2026-12-23).**
+3468. **What does the bronze sickle do better than the stone sickle?** (bronze step 3)
+      The stone sickle (question 2040) reaps a sweep of stands at once and saves ripe ears.
+      Options: (a) **a curved blade cast in a new mould and hafted, reaping a wider sweep each stroke, wearing far slower and whetted keen; bronze only** (recommended); (b) the same sweep, only lasting longer; (c) as (a), and castable in copper too.
+      **Answered (a): wider sweep, lasts far longer, bronze only (decided by Block, 2026-12-23).**
+3469. **What is the bronze hand saw made from, and what does it do?** (bronze step 3)
+      Planks now come from splitting raw timber with a wedge (2 a piece) or the saw mill (4 a piece).
+      Options: (a) **cut and toothed from a bronze sheet and hafted; it saws raw timber into 4 planks by hand with no wedge** (recommended); (b) as (a), and it also cuts lying logs into lengths faster than an axe; (c) fine work only: it saws bone, antler and wood for joinery faster, and planks still come from splitting or the mill.
+      **Answered (a): cut from sheet, it saws raw timber into 4 planks by hand (decided by Block, 2026-12-23).**

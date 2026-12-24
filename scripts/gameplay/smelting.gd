@@ -210,6 +210,10 @@ static func add_charge(a: GameAuthority, pid: int, id: int, e: Dictionary, addr:
 	var cr := crucible_of(e)
 	var sn := tin_of(item)
 	var cu := 0.0 if sn > 0.0 else float(c["charge"][item])
+	var bz := remelt_metal(st)
+	if bz != "":
+		sn = cu * tin_in(st)   # bronze stock melts back with its own tin (Block, question 3467)
+		cu -= sn
 	if charge_kg(cr) + cu + sn > holds_kg(cr) + 0.0001:
 		return a._fail(pid, "The crucible is full: it holds %s of metal." % Units.mass(holds_kg(cr)))
 	Inventory.remove(inv, addr, 1)
@@ -217,8 +221,17 @@ static func add_charge(a: GameAuthority, pid: int, id: int, e: Dictionary, addr:
 	var ch := {"item": item, "cu": cu, "q": charge_q(st), "h": 0.0}
 	if sn > 0.0:
 		ch["sn"] = sn
+	if bz != "":
+		ch["metal"] = bz
+		var one := st.duplicate(true)
+		one["count"] = 1
+		ch["stack"] = one   # given back as it was if lifted out unmelted
 	(cr["charge"] as Array).append(ch)
 	a.entities.changed(id)
+	if bz != "":
+		a.feedback.emit(pid, "Into the crucible: %s. It melts down as %s once the crucible is as hot as molten copper, tin and all (about one part tin to nine of copper)." % [
+			ItemDefs.stack_name(st).to_lower(), bz])
+		return {"ok": true, "action": "charge", "id": id}
 	if sn > 0.0:
 		var will := _tin_after(cr)
 		a.feedback.emit(pid, "Into the crucible: %s. It melts into the copper as soon as the crucible is hot. With what is in it now that makes %s of tin to %s of copper, %s." % [
@@ -229,6 +242,41 @@ static func add_charge(a: GameAuthority, pid: int, id: int, e: Dictionary, addr:
 		ItemDefs.item_name(item).to_lower(), n, "" if n == 1 else "s", Units.mass(lot_kg()),
 		roundi(100.0 * fmod(charge_kg(cr) + 0.0001, lot_kg()) / lot_kg()), Units.mass(holds_kg(cr))])
 	return {"ok": true, "action": "charge", "id": id}
+
+
+## The metal a piece of stock melts back as when it isn't copper ("" for
+## copper, ore or tin): a bronze ingot, bar or sheet (Block, question 3467).
+static func remelt_metal(st: Dictionary) -> String:
+	for p in st.get("state", {}).get("parts", []):
+		var m := str(p.get("material", ""))
+		if StoneLooks.is_metal(m) and m == str(alloy().get("metal", "bronze")):
+			return m
+	return ""
+
+
+## The share of tin a piece of bronze stock melts back with: the share it
+## was poured at ("tin" on the stack, kept through forging and stacking), or
+## metal.json smelting alloy "remelt_tin" for a piece with none recorded.
+static func tin_in(st: Dictionary) -> float:
+	if st.has("tin"):
+		return clampf(float(st["tin"]), 0.0, 1.0)
+	return float(alloy().get("remelt_tin", 0.1))
+
+
+## A bronze piece run into the bath: its copper and its tin, at its quality.
+static func _melt_bronze(cr: Dictionary, ch: Dictionary) -> void:
+	var got := float(ch["cu"]) + float(ch.get("sn", 0.0))
+	var bath := bath_kg(cr)
+	cr["cu_q"] = (float(cr.get("cu_q", 50.0)) * bath + float(ch["q"]) * got) / maxf(bath + got, 0.0001)
+	cr["cu_kg"] = float(cr.get("cu_kg", 0.0)) + float(ch["cu"])
+	cr["sn_kg"] = float(cr.get("sn_kg", 0.0)) + float(ch.get("sn", 0.0))
+
+
+## A charge piece taken back out unmelted: bronze stock comes back as it went in.
+static func _unmelted(ch: Dictionary) -> Dictionary:
+	if ch.has("stack"):
+		return (ch["stack"] as Dictionary).duplicate(true)
+	return Quality.make_stack(str(ch["item"]), 1)
 
 
 ## [copper kg, tin kg] the crucible will hold once its charge has melted.
@@ -304,8 +352,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 		var tc: Array = cr["charge"]
 		for i in range(tc.size() - 1, -1, -1):
 			var tch: Dictionary = tc[i]
-			if float(tch.get("sn", 0.0)) <= 0.0:
-				continue
+			if float(tch.get("sn", 0.0)) <= 0.0 or float(tch.get("cu", 0.0)) > 0.0:
+				continue   # copper, or a bronze piece (it melts at copper's heat)
 			var bath := bath_kg(cr)
 			var got := float(tch["sn"])
 			cr["cu_q"] = (float(cr.get("cu_q", 50.0)) * bath + float(tch["q"]) * got) / maxf(bath + got, 0.0001)
@@ -316,6 +364,10 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 		var charge: Array = cr["charge"]
 		for i in range(charge.size() - 1, -1, -1):
 			var ch: Dictionary = charge[i]
+			if ch.has("metal"):
+				_melt_bronze(cr, ch)   # bronze stock: already metal, straight into the bath
+				charge.remove_at(i)
+				continue
 			if float(ch.get("sn", 0.0)) > 0.0:
 				continue
 			var native := str(ch["item"]) == "native_copper"
@@ -387,7 +439,7 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if not molten(cr):
 		if float(cr.get("cu_kg", 0.0)) <= 0.0:
 			return a._fail(pid, "There's no copper melted in the crucible yet: copper runs together %s at a time.%s" % [Units.mass(lot_kg()), _contents(cr)])
-		return a._fail(pid, "The %s isn't molten: the crucible is %s. Keep the charcoal burning%s." % [metal_word(cr), glow(float(cr["t"])), "" if a.count_item(pid, "leather_bellows") > 0 else ", or work it with bellows"])
+		return a._fail(pid, "The %s isn't molten: the crucible is %s. Keep the charcoal burning%s." % [metal_word(cr), FireHeat.words(float(cr["t"])), "" if a.count_item(pid, "leather_bellows") > 0 else ", or work it with bellows"])
 	var share := tin_share(cr)
 	if share > float(alloy().get("max_tin", 1.0)) + 0.0001:
 		return a._fail(pid, "There's far too much tin in the crucible (%s): a casting would shatter like glass. Melt more copper into it." % mix_text(cr))
@@ -398,6 +450,9 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var ms: Dictionary = Inventory.get_slot(inv, addr)
 	var md: Dictionary = GameData.item(str(ms["item"]))["mould"]
 	var need := float(md["kg"])
+	var only: Array = md.get("metals", [])
+	if not only.is_empty() and not only.has(melt_material(cr)):
+		return a._fail(pid, str(md.get("refuse", "Only %s will do for that mould." % ", ".join(only))))   # the bronze sickle (Block, question 3468)
 	if bath_kg(cr) + 0.0001 < need:
 		return a._fail(pid, "Not enough %s for that mould: it takes %s and the crucible holds %s. Smelt more into it." % [metal_word(cr), Units.mass(need), Units.mass(bath_kg(cr))])
 	var mq := float(ms.get("q", 50.0))
@@ -409,6 +464,8 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var word := metal_word(cr)
 	var mix := mix_text(cr)
 	var cast := Quality.make_stack(str(md["casts"]), 1, [{"material": metal, "condition": "cast", "q": clampf(q, 1.0, 100.0)}])
+	if metal != "copper":
+		cast["tin"] = share   # its tin share, kept to melt it down again (question 3467)
 	cr["cu_kg"] = maxf(0.0, float(cr["cu_kg"]) - need * (1.0 - share))
 	cr["sn_kg"] = maxf(0.0, float(cr.get("sn_kg", 0.0)) - need * share)
 	if float(cr["cu_kg"]) < 0.001:
@@ -474,7 +531,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if cr.is_empty():
 		return {}
 	if float(cr["t"]) >= float(cfg()["lift_c"]):
-		a.feedback.emit(pid, "The crucible is %s.%s  Let the fire die and the crucible cool before you lift it out." % [glow(float(cr["t"])), _contents(cr)])
+		a.feedback.emit(pid, "The crucible is %s.%s  Let the fire die and the crucible cool before you lift it out." % [FireHeat.words(float(cr["t"])), _contents(cr)])
 		return {"ok": true, "action": "inspect"}
 	var st: Dictionary = (cr["st"] as Dictionary).duplicate(true)
 	if float(cr.get("cu_kg", 0.0)) > 0.0:
@@ -488,7 +545,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if a.give_stack(pid, st) == 0:
 		return a._fail(pid, a._room_for(pid, str(st["item"])))
 	for ch in cr["charge"]:
-		_give(a, pid, Quality.make_stack(str(ch["item"]), 1), e["pos"])
+		_give(a, pid, _unmelted(ch), e["pos"])
 	e.erase("crucible")
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
@@ -496,7 +553,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	return {"ok": true, "action": "take_crucible"}
 
 
-## The colour a crucible glows at this heat (readable heat, no numbers).
+## The colour a crucible glows at this heat; FireHeat.words puts the number with it (question 3535).
 static func glow(t: float) -> String:
 	for g in cfg()["glow"]:
 		if t >= float(g["min"]):
@@ -524,7 +581,7 @@ static func describe(e: Dictionary) -> String:
 	var cr := crucible_of(e)
 	if cr.is_empty():
 		return ""
-	return "A crucible sits in it, %s.%s" % [glow(float(cr["t"])), _contents(cr)]
+	return "A crucible sits in it, %s.%s" % [FireHeat.words(float(cr["t"])), _contents(cr)]
 
 
 static func _give(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3) -> void:

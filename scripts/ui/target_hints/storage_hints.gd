@@ -8,6 +8,10 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var sl := Storage.describe(e)
 	b.title = sl[0].get_slice(":", 0)
 	b.info = sl[0].get_slice(": ", 1)
+	if Canoes.is_canoe(e):
+		b.info = Canoes.describe(c.authority, e)
+		b.acts.append(["E", "Open it (Get in to paddle, Hitch up to drag it)", true])
+		return
 	if Haulers.is_hauler(e):
 		b.info = Haulers.describe(c.authority, e)
 	b.acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) else "Open it", true])

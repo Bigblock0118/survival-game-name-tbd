@@ -45,6 +45,8 @@ const FORWARDED := {
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
+	"request_board": [TYPE_BOOL],
+	"request_steer": [TYPE_FLOAT],
 	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
@@ -111,6 +113,7 @@ func survive_now(_budget_us := -1) -> void:
 
 func update_player_position(id: int, pos: Vector3) -> void:
 	if players.has(id):
+		Canoes.follow(self, id, players[id]["pos"], pos)   # the mirror's canoe stays under its rider between the host's updates
 		players[id]["pos"] = pos
 	local_pos = pos
 
@@ -260,6 +263,24 @@ func request_store_close(_pid: int) -> Dictionary:
 
 func request_hitch(_pid: int) -> Dictionary:
 	return _send("request_hitch", [])
+
+
+## Getting out shows at once in the mirror, so the player's own client
+## doesn't seat them again before the host's state comes back.
+func request_board(pid: int, on: bool) -> Dictionary:
+	if not on and players.has(pid):
+		var e := Canoes.riding(self, pid)
+		players[pid].erase("boat")
+		if not e.is_empty():
+			e.erase("rider")
+	return _send("request_board", [on])
+
+
+func request_steer(pid: int, yaw: float) -> Dictionary:
+	var e := Canoes.riding(self, pid)
+	if not e.is_empty():
+		e["yaw"] = yaw   # the mirror turns at once; the host's copy follows
+	return _send("request_steer", [yaw])
 
 
 func request_cut_loose(_pid: int) -> Dictionary:

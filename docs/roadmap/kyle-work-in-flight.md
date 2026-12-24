@@ -39,8 +39,6 @@ Agent for all of these: Claude Code. Owner: Kyle.
 
 - **Banks slope instead of ending in a dirt wall, pull request 553 (draft).**
   Done: ponds, lakes, rivers and streams lie on ground that falls away to meet the hillside; tests pass. Left: Kyle's look on his PC, merge after the sea (both edit the same generator lines).
-- **Fresh water freezes mostly in winter, pull request 552 (draft).**
-  Done: ice only after a cold spell, spring sun and rain melt it, deep water freezes later. Question 3150 is Block's view. No save change. Overlaps 519 in `snow.gd`, `ice.gd` and the water shader.
 
 ## Co-op and fixes
 
@@ -49,6 +47,7 @@ Agent for all of these: Claude Code. Owner: Kyle.
 
 ## Merged already (do not rebuild)
 
+- Fresh water freezes mostly in winter (cold spell needed, sun and rain melt, deep water later), pull request 552; question 3150 is Block's view.
 - Bee nest drawn round the combs in an opened hollow, pull request 541.
 - Grass distance slider out to 256 m, pull request 479.
 

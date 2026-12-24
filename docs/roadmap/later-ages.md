@@ -19,10 +19,16 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        The first forging is hot hammering on a stone anvil: metal heated glowing in a fire and hammered with the metal hammer draws ingots into bars, sheet and wire by hand without going brittle (Block, question 3465).
        A sandstone whetstone held in the off hand whets a bronze tool's edge back with a small quality loss; copper keeps its anneal-and-hammer re-edge (Block, question 3466).
        Built: the whetstone (`Whetting`), the cast hammer (`MetalHammer`; head mould, cast head, hafted hammer) and hot forging of copper ingots into bars, sheet and wire (`forge_copper_*` recipes), so bars and sheet no longer need a trip hammer (`docs/design/copper-working.md`).
-       Bronze stock to forge (ingots, bars, sheet) is open (question 3467).
+       Bronze stock to forge comes with step 3 (Block, question 3467): an ingot mould the crucible pours copper or bronze into, bronze ingots, bars, sheet and wire, and bronze remelting with its tin kept.
        Block OK'd the art (2026-12-23: "the art looks good"; `previews/bronze/hammer_whetstone_v1.png` in the project files).
        Next: step 3.
-    3. The bronze sickle and saw (specialised harvesting and finer cutting tools).
+    3. **First draft on main (pull request 651).** The bronze sickle and saw (specialised harvesting and finer cutting tools), with the ingot mould and bronze stock (question 3467).
+       An ingot mould takes copper or bronze from the crucible; bronze ingots, bars, sheet and wire are named and drawn in bronze, and bronze stock melts back down with its tin (Block, question 3467).
+       The bronze sickle is a curved blade cast in its own mould (bronze only) and hafted: it reaps a wider sweep than the stone sickle, wears far slower and is whetted keen (Block, question 3468).
+       The bronze saw is cut and toothed from bronze sheet and saws raw timber into 4 planks by hand with no wedge (Block, question 3469).
+       Built: all of it (`docs/design/copper-working.md`).
+       Block OK'd the art (2026-12-23: "looks good"; `previews/bronze/sickle_saw_v1.png` in the project files).
+       Next: step 4.
     4. Socketed axes cast in two-piece moulds (bronze adds socketed hafting).
     5. The hand-cranked wooden blower for furnaces.
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.

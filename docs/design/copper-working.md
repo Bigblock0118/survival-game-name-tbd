@@ -24,7 +24,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A bellows pump (`Smelting.pump`) sets `blast_until` ahead by pump_h (at most four pumps), and `Fires.step_all` burns the fuel blast_burn times as fast.
   `Smelting.pour` needs `cu_kg` >= the held mould's `mould.kg` while molten, makes `mould.casts` (copper, condition cast, quality between the copper's and the mould's by mould_share), wears the mould 1 and cracks a clay one by clay_crack.
   The first time a crucible reaches melt_c after it is set in (`tried`), it cracks with `crack` soft / normal / hard by its stack's `fire_soft` / `fire_hard` (Block, question 632), and is lost with its contents.
-  The crucible is lifted out below lift_c, keeping `cu_kg` / `cu_q` / `pool` / `pool_q` on its stack; inspect text reads its glow by colour (`Smelting.glow`).
+  The crucible is lifted out below lift_c, keeping `cu_kg` / `cu_q` / `pool` / `pool_q` on its stack; inspect text reads its glow by colour (`Smelting.glow`) with its heat in degrees beside it (`FireHeat.words`, through `Units`; Block, question 3535), and so does a shaft furnace's.
   `Smelting.pour` also needs tongs carried anywhere in the inventory (`pour_tongs`; Block, question 657: wooden tongs, which wear fast): `Smelting.pour_tongs` picks the pair the heat wears least, and each pour wears it by `pour_tongs.wear` (wooden 8, copper-jawed 1).
 - The copper pick, adze and copper-jawed tongs (Block's copper tool order, step 3): cast from 0.5 kg lots in stone or clay moulds like the first tools, hammered and hafted (`copper_pick`, `copper_adze`, `copper_tongs`); `reedge_copper_pick` and `reedge_copper_adze` re-edge them.
   The pick breaks rock up to `max_toughness` 5 (everything but sound granite, through `Mining.refuse`), the adze is form `adze` with its own faster `hew`, the tongs are a `tongs` tool.
@@ -57,8 +57,23 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - **Hot forging on a stone anvil** (question 3465 (a)): the new tool action `forge` (`GameData.TOOL_ACTIONS` and `CRAFT_TOOLS`, skill Metalworking) is on the metal hammer only, so a hammerstone is refused ("Hold a metal hammer...").
     `forge_copper_bar` (ingot into bar), `forge_copper_sheet` (bar into sheet) and `forge_copper_wire` (bar into 6 coils) are worked on stone ground with a fire beside the workpiece (stage `fire`): heat it by hand, then draw it with the hammer; the metal comes out `annealed` (recipe part `condition`), never brittle.
     So bars, sheet and wire no longer need a trip hammer.
-    Bronze ingots, bars and sheet don't exist yet: the crucible pours bronze only into tool moulds (question 3467).
+    Bronze stock came with step 3 (below).
   - **Whetting** (`Whetting`, data `metal.json` `whetting`; question 3466 (a)): a `whetstone` (4 split from a sandstone slab, recipe `whetstone`) held in the off hand, with a worn tool whose edge part is bronze in the main hand, right-click at nothing: after `seconds` the tool's wear is back to full, its quality drops `q_loss` points (not below `min_q`), and the whetstone wears `stone_wear`.
     Copper is refused with a pointer to re-edging; copper and bronze both still re-edge with a hammer.
     Routed through `PlaceUses` and `RightClick`; the right-click hint is in `LiquidHints`.
   - Models: `CopperModels` boxes `hammer_mould`, `cast_hammer_head`, `copper_hammer` (held) and `whetstone`; icons and ground models from the same boxes.
+- Bronze step 3 (Block, 2026-12-23: "merge and star 3"; questions 3467 to 3469; first draft on main, pull request 651):
+  - **The ingot mould** (`ingot_mould`, carved from a sandstone slab, or a pit-fired `unfired_ingot_mould`; question 3467 (a)): its `mould.casts` is `copper_cake`, so copper or bronze poured into it sets as one 0.5 kg ingot.
+  - **Bronze stock:** `copper_cake`, `copper_bar`, `copper_sheet`, `copper_wire`, `copper_nails` and `copper_rivets` carry bronze names (`by_material`: "Bronze ingot", "Bronze bar"...) and are drawn in bronze (`StoneLooks`), and forging keeps the metal, so a bronze ingot forges into a bronze bar and sheet.
+  - **Remelting with the tin:** every bronze casting carries the tin share it was poured at (`tin` on the stack), kept through forging (`Crafting.output_stack`) and the trip hammer (`Machines.drawn`), and stacks of different shares stay apart (`Inventory.same_kind`).
+    An ingot, bar or sheet whose metal is bronze (`Smelting.remelt_metal`) goes into the crucible as copper and exactly that much tin (`Smelting.tin_in`; `remelt_tin`, 0.1 in `metal.json` smelting alloy, only for a piece with no share recorded), so remelting never makes or loses tin (Codex's review of pull request 651).
+    A charge row then carries copper and tin together (`ch.metal`), which an older build would misread, so save version 71.
+    It is metal already, so it needs no charcoal bed to reduce it: at copper's melting heat it runs straight into the bath (`Smelting._melt_bronze`), copper into `cu_kg` and tin into `sn_kg`.
+    A bronze piece lifted out unmelted comes back exactly as it went in (`ch.stack`, `Smelting._unmelted`).
+  - **The bronze sickle** (`bronze_sickle`, form `sickle`, question 3468 (a)): a `cast_sickle_blade` poured into a `sickle_mould` (stone, or the clay `unfired_sickle_mould`); the mould takes bronze only (`mould.metals`, its `refuse` text says why), hammered hard, ground keen and bound on a haft (recipe `bronze_sickle`, as the copper adze).
+    It reaps like the stone sickle with a wider sweep: its own `tool.reap` numbers (`across` 5, `reach_m` 1.8, `most` 9) override the stone sickle's in `plants.json` (`Reaping.sweep`), so a stroke takes up to 9 grain stands and 5 blocks of tall grass across.
+    It wears far slower (durability 1100 against 220, bronze's edge on top) and is whetted on a whetstone like the other bronze edges.
+  - **The bronze saw** (`bronze_saw`, new form `saw`, new tool action `saw`, skill Hewing; question 3469 (a)): a bronze sheet heated and beaten into a long blade, toothed with a copper knife or chisel and riveted into a handle (recipe `bronze_saw`; a haft and 2 rivets).
+    The recipe takes bronze only (`metals`; `Crafting.metal_ok`), so a copper sheet never lists it (`Workpieces`, `CraftChoices`, `CraftInWorld`).
+    Raw timber laid down saws into 4 planks with no wedge (`saw_planks`), as the saw mill does, where splitting gives 2.
+  - Models: `CopperModels` boxes `ingot_mould`, `sickle_mould`, `cast_sickle_blade`, `bronze_sickle` and `bronze_saw` (both held), in new bronze colours (`bz`, `bz_d`, `bz_l`), since these items are bronze by default and aren't recoloured.

@@ -47,13 +47,22 @@ var floated_until := -1.0  # game hour floating items were last stepped (Floatin
 var _settle_accum := 0.0
 var _cure_accum := 0.0
 var _unload_accum := 0.0
+var _region_accum := 0.0
+var _region_was := {}            # pid -> where the player was at the last region look
+var _region_ahead := {}          # pid -> where they will be REGION_LOOK_S on at that speed (region_ahead)
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
 const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass steps a frame
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
-const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made at once (VoxelWorld.ensure_regions_near)
+const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made behind the loading screen when a world starts (WorldStart)
+const ENSURE_NOW_M := 96.0       # while playing, only a region within this of a player is made at once (VoxelWorld.ensure_regions_near); further out a late one is waited for
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
 const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
+const REGION_CHECK_S := 1.0      # seconds between looks at which regions to make in the background
+const REGION_LOOK_S := 30.0      # a moving player's regions are begun this many seconds ahead of them (region_ahead)
+const REGION_LOOK_MAX_M := 768.0 # at most this far ahead
+const REGION_JUMP_MPS := 60.0    # faster than this between two looks is a jump (a respawn, F6), not travel
+const PRESSING_AHEAD_M := 224.0  # a region still being made within ENSURE_NOW_M + this of a player gets the builder its pressing share (FrameBudget)
 const URGENT_AHEAD_M := 160.0    # a region still being made within keep_m + ENSURE_AHEAD_M + this makes the frame budget urgent
 var cured_until := -1.0    # game hour that curing has been applied up to
 ## ActiveArea: 64 m cell (Vector2i) -> `cure_total` when the curing pass last
@@ -114,9 +123,11 @@ func update_player_position(id: int, pos: Vector3) -> void:
 		players[id]["pos"] = pos   # one life: an out player's view, with no body to wear trails (OneLife)
 		return
 	var d := (players[id]["pos"] as Vector3).distance_to(pos)
+	var boating := Canoes.follow(self, id, players[id]["pos"], pos)   # a canoe comes along under its rider
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
-		Trails.step(self, "player", players[id]["pos"], pos)
+		if not boating:
+			Trails.step(self, "player", players[id]["pos"], pos)
 	Haulers.follow(self, id, players[id]["pos"], pos)
 	players[id]["pos"] = pos
 
@@ -609,6 +620,25 @@ func _cure_pass(spread: bool) -> void:
 	cured_until = clock.hours
 
 
+## Where player `pid` will be REGION_LOOK_S from now at the speed they have
+## moved over the last `dt` seconds (level ground only), for beginning the
+## regions ahead of them: a sprint leaves the background builder about 28 s
+## for a region, flying 14 s or under 6 s with Shift, and less the 5 s
+## between checks, so flying reached land not begun and it was made in one
+## frame (Kyle, 2026-12-23: "what is making me stutter when I fly"). Their
+## own place when standing, or after a jump across the map.
+func region_ahead(pid: int, dt: float) -> Vector3:
+	var pos: Vector3 = players[pid]["pos"]
+	var was: Vector3 = _region_was.get(pid, pos)
+	_region_was[pid] = pos
+	var step := Vector3(pos.x - was.x, 0.0, pos.z - was.z)
+	var at := pos
+	if dt > 0.0 and step.length() <= REGION_JUMP_MPS * dt:
+		at = pos + (step / dt * REGION_LOOK_S).limit_length(REGION_LOOK_MAX_M)
+	_region_ahead[pid] = at
+	return at
+
+
 func tick(delta: float) -> void:
 	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
 	if clock != null:
@@ -647,19 +677,34 @@ func tick(delta: float) -> void:
 		world.unload_far(pts)
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
-		world.ensure_regions_near(pts, world.keep_m + ENSURE_AHEAD_M)
-		# Faster region building (Block): further out, regions are made a
-		# little each frame in the background, well before that.
-		world.queue_regions_near(pts, world.keep_m + REGION_AHEAD_M)
+		world.ensure_regions_near(pts, ENSURE_NOW_M)
 		if far_entities:
 			FarEntities.check(world, entities, pts)
+	# Faster region building (Block): further out, regions are made a
+	# little each frame in the background, well before that. Looked at
+	# every second, and ahead of a player who is moving (region_ahead).
+	_region_accum += delta
+	if _region_accum >= REGION_CHECK_S:
+		var rpts: Array = []
+		var rahead: Array = []
+		for pid in players:
+			rpts.append(players[pid]["pos"])
+			rahead.append(region_ahead(pid, _region_accum))
+		_region_accum = 0.0
+		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	# New land shares the frame's background budget (FrameBudget); land a
 	# player is about to reach gets more, so it is done before they get there.
 	var pts_now: Array = []
 	for pid in players:
 		pts_now.append(players[pid]["pos"])
-	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M)
+		if _region_ahead.has(pid):
+			pts_now.append(_region_ahead[pid])   # land a fast player is heading for is urgent sooner
+	var here: Array = []
+	for pid in players:
+		here.append(players[pid]["pos"])
+	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
+		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
 	var tb := Time.get_ticks_usec()
 	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
 	FrameBudget.spend(tb)
@@ -964,6 +1009,17 @@ func request_store_close(pid: int) -> Dictionary:
 ## (Haulers).
 func request_hitch(pid: int) -> Dictionary:
 	return Haulers.toggle(self, pid)
+
+
+## "Get in" the open dugout canoe (on = true), or get out of the one the
+## player sits in (Canoes; Block, question 3531).
+func request_board(pid: int, on: bool) -> Dictionary:
+	return Canoes.board(self, pid, on)
+
+
+## The seated player turned their canoe to `yaw` (Canoes.steer).
+func request_steer(pid: int, yaw: float) -> Dictionary:
+	return Canoes.steer(self, pid, yaw)
 
 
 ## Cut the log lashed onto the open travois or sledge loose beside it

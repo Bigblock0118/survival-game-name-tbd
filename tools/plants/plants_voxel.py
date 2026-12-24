@@ -32,6 +32,7 @@ one key colour that still reads at 20-30 m:
   bogbean        three broad leaflets on thick stalks out of the water; a spike of frilly white stars, pink in bud
   sedge          fountain of sharp yellow-green leaves on a dark stool with a straw skirt; dark brown spikes
   bog_pine_snag  thin leaning silver-grey dead pine, snapped top, a few broken branch stubs
+  meadowsweet    red-tinged upright stems, dark pinnate leaves; frothy cream flower heads; twisted brown seed heads; dead brown stalks
 
 Writes assets/models/voxel_plants.json in the voxelized.json format
 (key -> {"v": cell size m, "o": origin m, "c": [[x, y, z, r, g, b], ...]}),
@@ -1274,6 +1275,66 @@ def false_morel(stage, var):
     return _bodies(one, stage, var, 2700, (2, 4), 0.14)
 
 
+MSW_LEAF = [(70, 112, 56), (62, 102, 50), (78, 122, 62)]
+MSW_STEM = [(104, 104, 62), (118, 92, 64), (96, 110, 60)]
+MSW_STEM_G = [(96, 116, 64)]
+MSW_FLOWER = [(240, 232, 204), (232, 224, 192), (246, 240, 216), (226, 214, 180)]
+MSW_SEED = [(146, 112, 70), (128, 96, 60), (158, 124, 80)]
+MSW_DEAD = [(140, 112, 76), (124, 98, 66), (154, 124, 86)]
+
+
+def meadowsweet(stage, var):
+    """Meadowsweet (Filipendula ulmaria), the flood meadow's tall herb: a clump
+    of upright red-tinged stems with dark, pinnate leaves, topped in summer
+    by frothy cream heads of tiny flowers."""
+    g = Grid(0.02, 2800 + var)
+    dead = stage == "dormant"
+    leaf = MSW_DEAD if dead else MSW_LEAF
+    # basal leaves: pinnate, held out and arching
+    for a in ring(g, 7 if stage == "young" else 6):
+        size = 0.2 if stage == "young" else 0.24
+        d = dirv(a, math.radians(50))
+        g.curve((0, 0.01, 0), d, size, size * 0.4, MSW_STEM_G if not dead else MSW_DEAD)
+        n = 4
+        for k in range(1, n + 1):
+            t = k / (n + 0.5)
+            p = (d[0] * size * t, 0.01 + d[1] * size * t - size * 0.4 * t * t, d[2] * size * t)
+            for sgn in (-1, 1):
+                if dead and g.r.random() < 0.5:
+                    continue
+                g.blade(p, dirv(a + sgn * math.radians(70), math.radians(-5)), 0.05, 0.028, 0.01, leaf, tooth=1, flat=True)
+        g.blade((d[0] * size, 0.01 + d[1] * size - size * 0.4, d[2] * size), dirv(a, math.radians(-10)), 0.06, 0.035, 0.01, leaf, tooth=1, flat=True)
+    if stage == "young":
+        return g
+    stems = 4 if stage == "mature" else 5
+    for k, a in enumerate(ring(g, stems)):
+        r0 = g.r.uniform(0.02, 0.07)
+        base = (math.cos(a) * r0, 0.0, math.sin(a) * r0)
+        h = g.r.uniform(0.75, 1.0) * (0.85 if stage == "mature" else 1.0)
+        lean = dirv(a, math.radians(84))
+        top = (base[0] + lean[0] * h, h, base[2] + lean[2] * h)
+        g.line(base, top, MSW_DEAD if dead else MSW_STEM)
+        # stem leaves, smaller up the stem
+        for j in range(5):
+            t = 0.2 + 0.15 * j
+            node = (base[0] + (top[0] - base[0]) * t, h * t, base[2] + (top[2] - base[2]) * t)
+            ya = a + j * 2.2
+            if not (dead and g.r.random() < 0.7):
+                g.blade(node, dirv(ya, math.radians(-10)), 0.13 * (1.1 - 0.15 * j), 0.06, 0.03, leaf, tooth=1)
+        if stage == "mature":
+            continue
+        # the flower (or seed) head: a loose froth of small clusters
+        heads = MSW_SEED if stage in ("seeding", "dormant") else MSW_FLOWER
+        for c in range(12):
+            ca = g.r.uniform(0, math.tau)
+            cr = g.r.uniform(0.0, 0.09)
+            cy = top[1] + g.r.uniform(-0.06, 0.05)
+            cc = (top[0] + math.cos(ca) * cr, cy, top[2] + math.sin(ca) * cr)
+            g.line(top, cc, MSW_DEAD if dead else MSW_STEM)
+            g.ball(cc, 0.045 if stage == "flowering" else 0.03, heads, squash=0.9)
+    return g
+
+
 SPECIES = {
     "nettle": (nettle, ["young", "mature", "flowering", "dormant"]),
     "ramps": (ramps, ["young", "mature", "flowering"]),
@@ -1301,6 +1362,7 @@ SPECIES = {
     "bogbean": (_bog("bogbean"), ["young", "mature", "flowering", "dormant"]),
     "sedge": (_bog("sedge"), ["young", "mature", "flowering", "dormant"]),
     "bog_pine_snag": (_bog("bog_pine_snag"), ["mature"]),
+    "meadowsweet": (meadowsweet, ["young", "mature", "flowering", "seeding", "dormant"]),
     "field_mushroom": (field_mushroom, ["fruiting"]),
     "death_cap": (death_cap, ["fruiting"]),
     "chanterelle": (chanterelle, ["fruiting"]),
@@ -1317,8 +1379,11 @@ def build(only=None):
     # The granite moor's five plants come from Codex's photo-informed
     # models, approved by Kyle (pull request 576): tools/plants/moor_models.py.
     import moor_models
+    import stump_shoots_models
     species = dict(SPECIES)
     species.update(moor_models.SPECIES)
+    # The shoots a felled tree's stump sends up (Block, question 3532).
+    species.update(stump_shoots_models.SPECIES)
     for sp, (fn, stages) in species.items():
         if only and sp not in only:
             continue

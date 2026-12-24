@@ -1029,6 +1029,12 @@ static func auto(name: String) -> String:
 			var fc3 := GameData.fire_cfg()
 			lines.append("A fire burning well adds up to %s to the air you feel within %s, fading to nothing at %s. Kindling gives half that, embers about a third. Oak and birch burn hotter than pine and spruce. The warmer you feel, the faster you warm back up after a cold spell." % [
 				Units.temp_diff(Fires.felt_warmth(float(fc3["peak_c"])), 0), Units.length(float(fc3["full_radius_m"]), 1), Units.length(float(fc3["radius_m"]), 0)])
+		"fire_temps":   # a fire's own heat in degrees (FireHeat; Block, question 3535)
+			var smc := Smelting.cfg()
+			var fhc := FireHeat.cfg()
+			lines.append("Tinder flames are about %s, a wood fire about %s, embers about %s and banked embers about %s. A fire mostly of charcoal reaches about %s, and bellows blast it hotter still. Copper melts at %s, so a wood fire never melts it." % [
+				Units.temp(float(fhc["tinder_c"]), 0), Units.temp(float(smc["wood_c"]), 0), Units.temp(float(smc["embers_c"]), 0),
+				Units.temp(float(fhc["banked_c"]), 0), Units.temp(float(smc["charcoal_c"]), 0), Units.temp(float(smc["melt_c"]), 0)])
 		"carry":
 			var cc := GameData.carry_cfg()
 			lines.append("Weight only slows you down: full speed up to %s, then slower, down to %s speed at %s. No sprinting above %s." % [
@@ -1123,7 +1129,9 @@ const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
 	"marsh": "around ponds", "moor": "on granite moors", "moor_wet": "in the wet hollows of granite moors",
 	"bog": "on the moss of raised bogs", "bog_pool": "at the edges of bog pools", "fen": "in sedge fens",
-	"sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea"}
+	"floodplain": "on the flood meadows of big rivers",
+	"sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
+	"stump": "on the stump of a felled tree, a few seasons after felling"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
 	"hills": "the hills", "any": "anywhere"}
 
