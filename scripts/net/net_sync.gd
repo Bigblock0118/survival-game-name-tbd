@@ -444,6 +444,7 @@ func fast(pid: int = -1) -> Array:
 	var out: Array = [{"moves": moves, "hours": clock.hours, "scale": clock.time_scale}]
 	var i := 0
 	while i < ids.size():
+		Crumb.n = 100
 		var n := mini(FAST_ANIMALS, ids.size() - i)
 		var d: Dictionary = out[out.size() - 1] if i == 0 else {}
 		d["a_id"] = ids.slice(i, i + n)

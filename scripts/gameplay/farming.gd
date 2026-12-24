@@ -387,6 +387,7 @@ static func frost_kills(a: GameAuthority, e: Dictionary, from_h: float, to_h: fl
 	var cool := Climate.cool_at(a.world, e["pos"])   # frost comes sooner up high (question 3225)
 	var t := maxf(from_h, to_h - 240.0)
 	while t < to_h:
+		Crumb.n = 49
 		t = minf(t + 1.0, to_h)
 		if Climate.air_c(t, lat, cool) < kill:
 			return true

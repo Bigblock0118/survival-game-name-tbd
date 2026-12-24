@@ -356,6 +356,7 @@ static func fall_angle(t: float, length: float, ground: float) -> Vector2:
 	var dt := 1.0 / 120.0
 	var time := 0.0
 	while time < t:
+		Crumb.n = 17
 		w += k * sin(th) * dt
 		th += w * dt
 		time += dt
@@ -370,6 +371,7 @@ static func fall_angle(t: float, length: float, ground: float) -> Vector2:
 static func fall_time(length: float, ground: float) -> float:
 	var t := 0.0
 	while fall_angle(t, length, ground).y == 0.0 and t < 10.0:
+		Crumb.n = 18
 		t += 0.05
 	return t
 
@@ -401,6 +403,7 @@ static func keep_above(v: PackedVector3Array, idx: PackedInt32Array, y_min: floa
 	var k := 0
 	var i := 0
 	while i + 2 < n:
+		Crumb.n = 19
 		var a := idx[i] if not idx.is_empty() else i
 		var b := idx[i + 1] if not idx.is_empty() else i + 1
 		var c := idx[i + 2] if not idx.is_empty() else i + 2

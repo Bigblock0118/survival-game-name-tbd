@@ -1064,6 +1064,7 @@ func _pile_xfs(e: Dictionary, pair: Array[String]) -> Array[Transform3D]:
 	var layer := 0
 	var seed := int(e["id"]) * 2654435761
 	while out.size() < n and layer < PILE_LAYERS:
+		Crumb.n = 15
 		var lc := maxi(1, cols - layer)
 		var lr := maxi(1, rows - layer)
 		for r in lr:
@@ -1456,6 +1457,7 @@ func _step_warm_trees() -> void:
 	var budget := FrameBudget.take(BUILT_BUDGET_US)
 	var i := 0
 	while i < _warm_left.size():
+		Crumb.n = 16
 		var e := entities.get_entity(int(_warm_left[i]))
 		i += 1
 		if not e.is_empty() and e["type"] == "tree":

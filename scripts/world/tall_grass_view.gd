@@ -406,12 +406,14 @@ func _check_some(delta: float) -> void:
 	var n := _near_list.size()
 	_near_due = minf(_near_due + float(n) * delta / EDIT_CHECK_SECONDS, float(n))
 	while _near_due >= 1.0:
+		Crumb.n = 144
 		_near_due -= 1.0
 		_near_i = (_near_i + 1) % n
 		_check(_near_list[_near_i])
 	n = _far_list.size()
 	_far_due = minf(_far_due + float(n) * delta / FAR_CHECK_SECONDS, float(n))
 	while _far_due >= 1.0:
+		Crumb.n = 145
 		_far_due -= 1.0
 		_far_i = (_far_i + 1) % n
 		_check(_far_list[_far_i])
@@ -436,6 +438,7 @@ func _check(cc: Vector2i) -> void:
 ## for about 15 ms).
 func _work(t0: int, p: Vector3) -> void:
 	while Time.get_ticks_usec() - t0 < _budget_us:
+		Crumb.n = 146
 		if not _redraw.is_empty():
 			var rc: Vector2i = _redraw.pop_back()
 			_redraw_has.erase(rc)
@@ -462,6 +465,7 @@ func _work(t0: int, p: Vector3) -> void:
 ## come that near. False when nothing is waiting.
 func _next_job(p: Vector3) -> bool:
 	while not _queue.is_empty():
+		Crumb.n = 147
 		var cc: Vector2i = _queue.pop_front()[1]
 		if not _want.has(cc):
 			continue
@@ -653,6 +657,7 @@ func _scan_rows(t0: int) -> bool:
 	var x0 := cc.x * VoxelDefs.CHUNK
 	var z0 := cc.y * VoxelDefs.CHUNK
 	while int(_job["z"]) < VoxelDefs.CHUNK:
+		Crumb.n = 148
 		if Time.get_ticks_usec() - t0 >= _budget_us:
 			return false
 		var lz := int(_job["z"])
@@ -671,6 +676,7 @@ func _scan_rows(t0: int) -> bool:
 		var order: PackedInt32Array = _job["order"]
 		var i := int(_job["laid"])
 		while i < n:
+			Crumb.n = 149
 			if (i & 3) == 0 and Time.get_ticks_usec() - t0 >= _budget_us:
 				_job["laid"] = i
 				return false
@@ -726,10 +732,12 @@ static func _mark_cells(job: Dictionary, cell: int) -> void:
 		var ba: PackedInt32Array = job["base_at"][s]
 		var size := (bufs[s] as PackedFloat32Array).size()
 		while ba.size() <= cell:
+			Crumb.n = 150
 			ba.append(size)
 		var fa: PackedInt32Array = job["far_at"][s]
 		size = (fars[s] as PackedFloat32Array).size()
 		while fa.size() <= cell:
+			Crumb.n = 151
 			fa.append(size)
 	job["cell"] = cell
 
@@ -1430,6 +1438,7 @@ func _show_cells(cc: Vector2i, col: Dictionary, cam: Vector3) -> void:
 static func _more_bits(bits: int, most: int) -> bool:
 	var n := 0
 	while bits != 0:
+		Crumb.n = 152
 		n += 1
 		if n > most:
 			return true
@@ -1446,11 +1455,13 @@ static func cells_slice(src: PackedFloat32Array, at: PackedInt32Array, cells: in
 		return out
 	var c := 0
 	while c < CELL_COUNT:
+		Crumb.n = 153
 		if (cells & (1 << c)) == 0:
 			c += 1
 			continue
 		var c1 := c + 1
 		while c1 < CELL_COUNT and (cells & (1 << c1)) != 0:
+			Crumb.n = 154
 			c1 += 1
 		if at[c1] > at[c]:
 			out.append_array(src.slice(at[c], at[c1]))
@@ -1569,12 +1580,14 @@ func _thin_sorted(col: Dictionary) -> Array:
 		var key := keys[k]
 		var num := float(key >> 16) / 65536.0
 		while run < int(num * float(THIN_STEPS)):
+			Crumb.n = 155
 			run += 1
 			cuts[run] = k
 		var o := (key & 0xffff) * 16
 		out.append_array(dbuf.slice(o, o + 16))
 		out[out.size() - 1] = add + num * 0.5
 	while run < THIN_STEPS:
+		Crumb.n = 156
 		run += 1
 		cuts[run] = n
 	var res: Array = [out, cuts, laid]
@@ -2130,10 +2143,12 @@ static func cells_mesh_coarse(fine: Dictionary, fine_v: float, by: int, level: i
 						continue
 					var w := 1
 					while mask.has(k0 + Vector2i(w, 0)) and not used.has(k0 + Vector2i(w, 0)):
+						Crumb.n = 157
 						w += 1
 					var hgt := 1
 					var grow := true
 					while grow:
+						Crumb.n = 158
 						for i in w:
 							var q := k0 + Vector2i(i, hgt)
 							if not mask.has(q) or used.has(q):

@@ -209,6 +209,7 @@ static func strength(world: VoxelWorld, b: Vector3i, face: int, m: Array, now: f
 	var t := from
 	var per := 1.0 / maxf(0.1, float(wc.get("rain_wash_h", 4.0)))
 	while t < now and wash < left:
+		Crumb.n = 71
 		var nxt := minf(now, floorf(t) + 1.0)
 		wash += Weather.precip((t + nxt) * 0.5, where) * per * (nxt - t)
 		t = nxt

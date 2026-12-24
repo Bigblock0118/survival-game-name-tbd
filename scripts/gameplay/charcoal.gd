@@ -90,6 +90,7 @@ static func group(a: GameAuthority, e: Dictionary) -> Array:
 	var ids := {int(e.get("id", -1)): true}
 	var i := 0
 	while i < found.size() and found.size() < 16:
+		Crumb.n = 39
 		var cur: Dictionary = found[i]
 		for w in a.entities.near(cur["pos"], jm, "woodpile"):
 			if ids.has(int(w["id"])) or absf(float(w["pos"].y) - float(cur["pos"].y)) > dy:

@@ -71,6 +71,7 @@ static func faces_of(pad: PackedInt32Array, op: PackedByteArray) -> int:
 		stack.append(start)
 		var faces := 0
 		while not stack.is_empty():
+			Crumb.n = 129
 			var i: int = stack[stack.size() - 1]
 			stack.resize(stack.size() - 1)
 			var x := i % n
@@ -144,6 +145,7 @@ static func search_grid(conn: PackedInt32Array, w: int, h: int, sx: int, sy: int
 	q.append(start * 512 + 6 * 64)
 	var head := 0
 	while head < q.size():
+		Crumb.n = 130
 		var st: int = q[head]
 		head += 1
 		var i := st >> 9
@@ -170,6 +172,7 @@ static func search_grid(conn: PackedInt32Array, w: int, h: int, sx: int, sy: int
 			var sub := nw
 			var covered := false
 			while true:
+				Crumb.n = 131
 				if vis & (1 << sub) != 0:
 					covered = true
 					break

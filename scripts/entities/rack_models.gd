@@ -351,6 +351,7 @@ static func bounds(node: Node3D) -> AABB:
 	var first := true
 	var stack: Array = [[node, Transform3D.IDENTITY]]
 	while not stack.is_empty():
+		Crumb.n = 27
 		var pair: Array = stack.pop_back()
 		var n: Node = pair[0]
 		var xf: Transform3D = pair[1]

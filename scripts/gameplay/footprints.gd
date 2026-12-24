@@ -75,6 +75,7 @@ static func lay(a: GameAuthority, walker: String, from: Vector3, to: Vector3) ->
 	var depth := Snow.lying_cm(w, to, a.clock.hours) if ground == "snow" else 0.0
 	Trails.drop(a, "prints", k)
 	while all(a).size() >= int(cfg()["max"]):
+		Crumb.n = 56
 		for old in all(a):
 			Trails.drop(a, "prints", old)
 			break

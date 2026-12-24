@@ -203,6 +203,7 @@ func _middle(key: String, buf: PackedFloat32Array) -> Vector3:
 	var hi := -lo
 	var i := 0
 	while i < buf.size():
+		Crumb.n = 28
 		var bx := Vector3(buf[i], buf[i + 4], buf[i + 8])
 		var by := Vector3(buf[i + 1], buf[i + 5], buf[i + 9])
 		var bz := Vector3(buf[i + 2], buf[i + 6], buf[i + 10])

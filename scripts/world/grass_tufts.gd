@@ -87,6 +87,7 @@ static func _grounded(p: Dictionary, stem_min: int) -> Dictionary:
 		seen[k0] = true
 		var at := 0
 		while at < part.size():
+			Crumb.n = 137
 			var k := part[at]
 			at += 1
 			if k.y < low.y:

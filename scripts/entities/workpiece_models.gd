@@ -125,6 +125,7 @@ static func distances(e: Dictionary) -> PackedInt32Array:
 				queue.append(i)
 	var head := 0
 	while head < queue.size():
+		Crumb.n = 32
 		var i := queue[head]
 		head += 1
 		var x := i % w

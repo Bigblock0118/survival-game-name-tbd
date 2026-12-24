@@ -131,8 +131,10 @@ func _build_some() -> void:
 
 func _build_rows(t0: int, budget: int) -> void:
 	while _build_row < WIN:
+		Crumb.n = 141
 		var z := _build_origin.y + _build_row
 		while _build_col < WIN:
+			Crumb.n = 142
 			if (_build_col & 15) == 0 and Time.get_ticks_usec() - t0 >= budget:
 				return
 			var x := _build_origin.x + _build_col
@@ -157,6 +159,7 @@ static func cover_height(w: VoxelWorld, x: int, z: int) -> float:
 		return 1e6
 	var y := mini(g + UP, w.size_blocks.y - 1)
 	while y >= 0:
+		Crumb.n = 143
 		var m := w.get_block(x, y, z)
 		if m == VoxelDefs.SUBDIV:
 			if w.is_half_block(x, y, z):

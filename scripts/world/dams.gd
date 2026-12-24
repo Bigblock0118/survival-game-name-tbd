@@ -142,6 +142,7 @@ static func settle_some(a: GameAuthority, budget_us: int) -> void:
 	# for a third of a second on CI's slow two-thread walk (new land ahead).
 	var need: Variant = {} if budget_us >= 0 else null
 	while true:
+		Crumb.n = 132
 		if not q.is_empty():
 			var it: Array = q[0]
 			var id := int(it[0])
@@ -295,6 +296,7 @@ static func _drain_fed(w: VoxelWorld, cols: Array, y: int, r: Rect2i) -> Rect2i:
 		todo.append(c)
 	var n := 0
 	while not todo.is_empty() and n < FED_MAX_COLS:
+		Crumb.n = 133
 		var c: Vector2i = todo.pop_back()
 		n += 1
 		var took := false
@@ -334,6 +336,7 @@ static func _set_spill(a: GameAuthority, id: int, leaks: Array) -> void:
 		# How far the water falls: down to the water (or ground) below.
 		var y := level
 		while y > 0 and w.get_block(c.x, y, c.y) == VoxelDefs.AIR:
+			Crumb.n = 134
 			y -= 1
 		var head := float(level - y)
 		w.spills[c] = Vector3(1.0, head, share)
@@ -385,6 +388,7 @@ static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary, ne
 	var blocks: Array = []
 	var leaks: Array = []
 	while not todo.is_empty():
+		Crumb.n = 135
 		var c: Vector2i = todo.pop_back()
 		var below := w.get_block(c.x, y - 1, c.y)
 		if below == VoxelDefs.AIR:

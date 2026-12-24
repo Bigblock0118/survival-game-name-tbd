@@ -725,6 +725,7 @@ func tick(delta: float) -> void:
 	_settle_accum += delta
 	var waves := 0
 	while _settle_accum >= Settling.WAVE_SECONDS and waves < 3:
+		Crumb.n = 57
 		_settle_accum -= Settling.WAVE_SECONDS
 		settle_wave()
 		waves += 1
@@ -734,6 +735,7 @@ func tick(delta: float) -> void:
 func settle_all(max_waves := 2000) -> int:
 	var waves := 0
 	while not _settle_next.is_empty() and waves < max_waves:
+		Crumb.n = 58
 		settle_wave()
 		waves += 1
 	return waves

@@ -146,6 +146,7 @@ static func pile_layers(size: Vector3, area: Vector2, count: int) -> int:
 	var left := n
 	var layer := 0
 	while left > 0 and layer < PILE_LAYERS:
+		Crumb.n = 59
 		left -= maxi(1, grid.x - layer) * maxi(1, grid.y - layer)
 		layer += 1
 	return maxi(1, layer)

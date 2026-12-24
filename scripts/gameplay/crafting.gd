@@ -148,6 +148,7 @@ static func _make_flaws(wp: Dictionary) -> Array:
 			cells.append(i)
 	var out := []
 	while out.size() < n and not cells.is_empty():
+		Crumb.n = 40
 		var k := rng.randi() % cells.size()
 		out.append(int(cells[k]))
 		cells.remove_at(k)
@@ -586,6 +587,7 @@ static func drop_loose(wp: Dictionary) -> int:
 	if todo.is_empty():
 		return 0
 	while not todo.is_empty():
+		Crumb.n = 41
 		var c: Vector2i = todo.pop_back()
 		for n in NEIGHBOURS:
 			var q: Vector2i = c + n

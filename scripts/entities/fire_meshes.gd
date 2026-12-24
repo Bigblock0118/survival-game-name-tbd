@@ -84,10 +84,12 @@ static func _fire_rest(ev: EntityViews, e: Dictionary, root: Node3D, _sm: Materi
 	var loaded := Fires.fuel_band(e) == 2   # well loaded: a teepee of charred wood on it (question 2302)
 	if loaded:
 		while radii.size() < 6:
+			Crumb.n = 20
 			radii.append(0.024)
 	radii.sort()   # alternate thin and thick round the circle so the teepee stays even
 	var mixed: Array[float] = []
 	while not radii.is_empty():
+		Crumb.n = 21
 		mixed.append(radii.pop_front())
 		if not radii.is_empty():
 			mixed.append(radii.pop_back())

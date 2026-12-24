@@ -480,6 +480,7 @@ static func held(world: VoxelWorld, b: Vector3i, s: int, extra: Vector3i) -> boo
 		var part := BlockRegistry.property(s, "part")
 		var run := 0
 		while run <= reach:
+			Crumb.n = 78
 			var nx := slope_step(at, d, pitch, part, dir)
 			var n: Vector3i = nx[0]
 			if n.x != at.x or n.z != at.z:

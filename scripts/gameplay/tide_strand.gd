@@ -99,6 +99,7 @@ static func refuge(a: GameAuthority, species: String, pos: Vector3) -> Variant:
 static func _search(a: GameAuthority, species: String, pos: Vector3, strict: bool) -> Variant:
 	var r := 1.0
 	while r <= SEARCH_M:
+		Crumb.n = 91
 		var n := clampi(int(r * 3.0), 8, SEARCH_POINTS)
 		for i in n:
 			var ang := TAU * (float(i) + 0.5 * fposmod(r, 2.0)) / float(n)

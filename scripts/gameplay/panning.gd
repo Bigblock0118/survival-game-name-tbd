@@ -43,9 +43,11 @@ static func wants(item_id: String, target: Dictionary) -> bool:
 static func bed_under(w: VoxelWorld, mc: Vector3i) -> Array:
 	var top := mc
 	while w.get_micro(top.x, top.y + 1, top.z) == VoxelDefs.WATER and top.y - mc.y < 16:
+		Crumb.n = 72
 		top.y += 1
 	var b := mc
 	while w.get_micro(b.x, b.y, b.z) == VoxelDefs.WATER and mc.y - b.y < 16:
+		Crumb.n = 73
 		b.y -= 1
 	if not VoxelDefs.solid(w.get_micro(b.x, b.y, b.z)):
 		return [Vector3i(-1, -1, -1), 0.0]

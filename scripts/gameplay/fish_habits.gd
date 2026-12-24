@@ -39,6 +39,7 @@ static func water_here(a: GameAuthority, x: float, z: float, from_y := INF) -> V
 		return Vector2(d.y, bed)
 	var top := bed
 	while top < bed + FRESH_SCAN_M and a.world.get_micro(floori(x * 2.0), floori((top + 0.25) * 2.0), floori(z * 2.0)) == VoxelDefs.WATER:
+		Crumb.n = 52
 		top += 0.5
 	return Vector2(top - bed, bed)
 

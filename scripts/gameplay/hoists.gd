@@ -136,6 +136,7 @@ static func plan(world: VoxelWorld, target: Dictionary, entities: EntityManager 
 	var y := floori(hit.y * 2.0 - 0.001)
 	var lowest := floori((hit.y - float(c.get("rope_m", 12.0))) * 2.0)
 	while y >= lowest and not world.is_solid_micro(mc.x, y, mc.z):
+		Crumb.n = 61
 		y -= 1
 	if y < lowest:
 		return {"ok": false, "why": "The rope won't reach the ground from here: at most %s." % Units.length(float(c.get("rope_m", 12.0)), 0)}
@@ -194,6 +195,7 @@ static func plan_tripod(world: VoxelWorld, target: Dictionary, entities: EntityM
 		var y := floori((ground + rise) * 2.0)
 		var lowest := floori((ground - rise) * 2.0)
 		while y >= lowest and not world.is_solid_micro(cx, y, cz):
+			Crumb.n = 62
 			y -= 1
 		if y < lowest or world.is_solid_micro(cx, y + 1, cz):
 			return {"ok": false, "why": "The tripod needs firm ground round the spot for its three legs."}
@@ -211,6 +213,7 @@ static func plan_tripod(world: VoxelWorld, target: Dictionary, entities: EntityM
 		return {"ok": false, "why": "No room overhead for the tripod."}
 	var lowest := floori((pos.y - float(c.get("rope_m", 12.0))) * 2.0)
 	while y >= lowest and not world.is_solid_micro(cx, y, cz):
+		Crumb.n = 63
 		y -= 1
 	if y < lowest:
 		return {"ok": false, "why": "The rope won't reach the bottom from here: at most %s." % Units.length(float(c.get("rope_m", 12.0)), 0)}

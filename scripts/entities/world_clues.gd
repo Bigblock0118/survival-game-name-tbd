@@ -155,6 +155,7 @@ func _update_glints(delta: float) -> void:
 		_spots = glint_spots(world, entities, focus_node.global_position, float(c.get("glint_m", 18.0)),
 			float(c.get("wet_m", 3.0)), int(c.get("glint_max", 24)))
 	while _glints.size() < _spots.size():
+		Crumb.n = 33
 		var sp := Sprite3D.new()
 		if _glints.is_empty():
 			sp.texture = _glint_texture()

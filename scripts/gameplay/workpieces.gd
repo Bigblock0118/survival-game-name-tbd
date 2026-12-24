@@ -488,6 +488,7 @@ static func stage_variant(a: GameAuthority, pid: int, sg: Dictionary) -> Diction
 static func _skip_optional(a: GameAuthority, pid: int, id: int, e: Dictionary) -> void:
 	var ss := Crafting.stages(Crafting.recipe_of(e))
 	while int(e.get("stage", 0)) < ss.size() - 1 and int(e["hits"]) == 0:
+		Crumb.n = 98
 		var sg: Dictionary = ss[int(e.get("stage", 0))]
 		if not bool(sg.get("optional", false)) or optional_unmet(a, pid, stage_variant(a, pid, sg)) == "":
 			return

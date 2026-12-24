@@ -204,6 +204,7 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 static func bed_block(world: VoxelWorld, b: Vector3i) -> Vector3i:
 	var out := b
 	while out.y > 0 and world.get_block(out.x, out.y - 1, out.z) == VoxelDefs.WATER:
+		Crumb.n = 85
 		out.y -= 1
 	return out
 

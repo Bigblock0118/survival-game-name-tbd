@@ -89,6 +89,7 @@ func step(cam_pos: Vector3, view: float) -> Array:
 		var ch: PackedInt32Array = res[0]
 		var k := 0
 		while k < ch.size():
+			Crumb.n = 123
 			var cc := Vector3i(ch[k], ch[k + 1], ch[k + 2])
 			if ch[k + 3] == 1:
 				_hidden[cc] = true

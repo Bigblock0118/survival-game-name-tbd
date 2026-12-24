@@ -43,6 +43,7 @@ static func nearest_shore(world: VoxelWorld, from: Vector2, reach := 5) -> Vecto
 			var r := 0.0
 			var p := c
 			while r < Basins.CELL:
+				Crumb.n = 138
 				p = c + dir * r
 				if Basins.sea_dist_at(p.x, p.y, s, false) > 4.0:
 					break
@@ -180,6 +181,7 @@ static func water_left(world: VoxelWorld, mx: int, my: int, mz: int) -> bool:
 		return true
 	var top := my
 	while top - my < 2 and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
+		Crumb.n = 139
 		top += 1
 	if top - my >= 2:
 		return true   # more than the tide's metre over it
@@ -197,6 +199,7 @@ static func depth_over(world: VoxelWorld, pos: Vector3) -> Vector2:
 		return Vector2.ZERO
 	var top := my
 	while top - my < 16 and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
+		Crumb.n = 140
 		top += 1
 	var high := (top + 1) * 0.5 - pos.y
 	return Vector2(high, maxf(0.0, high + surface_shift(world, pos.x, pos.z)))

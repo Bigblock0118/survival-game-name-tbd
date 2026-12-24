@@ -206,6 +206,7 @@ static func _run(a: GameAuthority, budget: int) -> void:
 	var ids: Array[int] = job["ids"]
 	var t0 := Time.get_ticks_usec()
 	while int(job["i"]) < ids.size() and int(job["count"]) < int(job["max"]):
+		Crumb.n = 50
 		if budget > 0 and Time.get_ticks_usec() - t0 >= budget:
 			return
 		var id := ids[int(job["i"])]

@@ -43,6 +43,7 @@ static func tell(a: GameAuthority, owner: int, pid: int, what: String) -> bool:
 		var news: Array = p.get("news", [])
 		news.append(text)
 		while news.size() > NEWS_MAX:
+			Crumb.n = 70
 			news.pop_front()
 		p["news"] = news
 		return true

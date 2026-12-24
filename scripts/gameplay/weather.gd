@@ -238,6 +238,7 @@ static func ground_wet(hours: float, where: Dictionary = {}) -> float:
 	var wet := 0.0
 	var t := hours - 6.0
 	while t <= hours + 0.001:
+		Crumb.n = 96
 		var w := at(t, where)
 		var rain := float(w["precip"]) if Climate.air_c(t) > float(cfg()["snow_below_c"]) else 0.0
 		wet = clampf(wet + rain * 0.5 * 2.5 - 0.5 * (0.18 + 0.25 * float(w["wind"])), 0.0, 1.0)

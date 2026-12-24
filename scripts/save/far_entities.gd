@@ -144,6 +144,7 @@ static func step(world: VoxelWorld, entities: EntityManager, budget_us := BUDGET
 	# entity out of the manager and its views costs about three times the
 	# comparing.
 	while ri < ranges.size():
+		Crumb.n = 102
 		var rg: Vector2i = ranges[ri]
 		var ids: Array = []
 		for k in range(rg.x, rg.x + rg.y):

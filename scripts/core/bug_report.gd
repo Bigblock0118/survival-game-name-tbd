@@ -190,6 +190,7 @@ static func _replace_nocase(t: String, what: String, with: String) -> String:
 	var at := 0
 	var i := lo.find(w)
 	while i >= 0:
+		Crumb.n = 3
 		out += t.substr(at, i - at) + with
 		at = i + what.length()
 		i = lo.find(w, at)
@@ -214,6 +215,7 @@ static func save(report: String, shot: Image = null) -> Dictionary:
 	var base := "%s/bug_%s" % [dir, stamp]
 	var n := 2
 	while FileAccess.file_exists(base + ".txt"):
+		Crumb.n = 4
 		base = "%s/bug_%s_%d" % [dir, stamp, n]
 		n += 1
 	var f := FileAccess.open(base + ".txt", FileAccess.WRITE)
@@ -225,6 +227,7 @@ static func save(report: String, shot: Image = null) -> Dictionary:
 	if shot != null and not shot.is_empty():
 		var img := shot.duplicate() as Image
 		while img.get_width() > SHOT_MAX_W:
+			Crumb.n = 5
 			img.resize(img.get_width() >> 1, img.get_height() >> 1, Image.INTERPOLATE_BILINEAR)
 		if img.save_png(base + ".png") == OK:
 			png = base + ".png"
@@ -258,6 +261,7 @@ static func issue_url(text: String, report: String) -> String:
 		var lo := 0
 		var hi := report.length()
 		while lo < hi:
+			Crumb.n = 6
 			var mid := (lo + hi + 1) >> 1
 			if (head + (report.left(mid) + note).uri_encode()).length() <= URL_MAX:
 				lo = mid

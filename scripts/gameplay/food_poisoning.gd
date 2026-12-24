@@ -217,6 +217,7 @@ static func step(v: Dictionary, dt: float) -> Array:
 		var t := float(c["t"])
 		var left := dt
 		while left > 0.0:
+			Crumb.n = 55
 			var i := phase_of(c)
 			if i >= phases.size():
 				break

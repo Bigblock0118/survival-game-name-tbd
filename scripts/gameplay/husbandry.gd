@@ -321,6 +321,7 @@ static func pen_of(a: GameAuthority, p: Vector3) -> Dictionary:
 	var cells: Array[Vector2i] = []
 	var closed := true
 	while not queue.is_empty():
+		Crumb.n = 65
 		var k: Vector2i = queue.pop_front()
 		cells.append(k)
 		if cells.size() > cap:

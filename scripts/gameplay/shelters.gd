@@ -138,6 +138,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	var pieces := {"doors": {}, "shutters": {}, "chimneys": {}}
 	var qi := 0
 	while qi < queue.size():
+		Crumb.n = 86
 		var p: Vector3i = queue[qi]
 		qi += 1
 		for d in N6:
@@ -177,6 +178,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 		var stack: Array[Vector3i] = [s]
 		seen[s] = true
 		while not stack.is_empty():
+			Crumb.n = 87
 			var q: Vector3i = stack.pop_back()
 			n_cells += 1
 			for d in N6:

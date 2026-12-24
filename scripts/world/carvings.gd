@@ -131,7 +131,9 @@ static func find_face_some(w: VoxelWorld, c: Vector2, search_m: int, st: Diction
 	var t: int = st["t"]
 	var t0 := Time.get_ticks_usec()
 	while r <= search_m:
+		Crumb.n = 121
 		while t < r:
+			Crumb.n = 122
 			for p: Vector2i in [Vector2i(cx + t, cz - r), Vector2i(cx + r, cz + t), Vector2i(cx - t, cz + r), Vector2i(cx - r, cz - t)]:
 				for d in DIRS:
 					var f := _face_at(w, p, d, tops)

@@ -27,6 +27,7 @@ static func surface_at(world: VoxelWorld, pos: Vector3) -> float:
 			return -INF
 	var top := y
 	while top - y < 64 and world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
+		Crumb.n = 101
 		top += 1
 	# The sea's surface stands below its blocks' top when the tide is out.
 	var s := (top + 1) * 0.5 + Sea.surface_shift(world, pos.x, pos.z) + wave

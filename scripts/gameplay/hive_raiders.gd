@@ -86,6 +86,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	var raided := false
 	var guard := 0
 	while a.clock.hours - float(e["raid_h"]) >= 1.0 and guard < 24 * 30:
+		Crumb.n = 60
 		guard += 1
 		e["raid_h"] = float(e["raid_h"]) + 1.0
 		if raided or bool(e.get("tipped", false)) or not worth(a, e):

@@ -76,6 +76,7 @@ static func wet_cells(world: VoxelWorld, b: Vector3i) -> int:
 	var wet := 0
 	var grew := true
 	while grew:
+		Crumb.n = 93
 		grew = false
 		for ci in 8:
 			var bit := 1 << ci
@@ -118,6 +119,7 @@ static func note_edits(a: GameAuthority, budget_us: int = -2) -> void:
 		return
 	var t0 := Time.get_ticks_usec()
 	while not q.is_empty():
+		Crumb.n = 94
 		var batch: Array = q[0]
 		var list: Array = batch[0]
 		var due := float(batch[1])
@@ -263,6 +265,7 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 			var banked := false   # stands beside lower water: on a stream or pond's bank
 			var k := 0
 			while k < patch.size():
+				Crumb.n = 95
 				var p: Vector3i = patch[k]
 				k += 1
 				if _natural(world, p) or patch.size() > STRANDED_MAX_BLOCKS:

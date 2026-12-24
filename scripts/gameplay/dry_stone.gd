@@ -57,6 +57,7 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if cur != VoxelDefs.AIR:
 		return a._fail(pid, "That space is taken.")
 	while c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.AIR:
+		Crumb.n = 46
 		c.y -= 1
 	if not VoxelDefs.solid(world.get_micro(c.x, c.y - 1, c.z)):
 		return a._fail(pid, "Fitted stones need solid ground or stone under them." if mortar_of(item) == "" else "Bricks need solid ground or a course under them.")

@@ -38,8 +38,10 @@ func _init(p: Node3D) -> void:
 func place(path: String, mi: MultiMeshInstance3D, xfs: Array) -> void:
 	var pool: Array = _pools.get(path, [])
 	while pool.size() > xfs.size():
+		Crumb.n = 25
 		(pool.pop_back() as Node).queue_free()
 	while pool.size() < xfs.size():
+		Crumb.n = 26
 		var n := MeshInstance3D.new()
 		n.mesh = mi.multimesh.mesh
 		n.cast_shadow = mi.cast_shadow

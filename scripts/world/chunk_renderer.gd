@@ -135,6 +135,7 @@ func _start_flow(center: Vector3) -> void:
 	# Still fresh water where no column is loaded (128, 128, 128, 255).
 	_fj_bytes = PackedByteArray([128, 128, 128, 255])
 	while _fj_bytes.size() < FLOW_WIN * FLOW_WIN * 4:
+		Crumb.n = 124
 		_fj_bytes.append_array(_fj_bytes)
 	_fj_tops = PackedInt32Array()
 	_fj_tops.resize(FLOW_WIN * FLOW_WIN)
@@ -155,6 +156,7 @@ func _flow_step(budget_us: int) -> bool:
 	var t0 := Time.get_ticks_usec()
 	var n := FLOW_WIN / 16
 	while _fj_phase >= 0:
+		Crumb.n = 125
 		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
 			return false
 		match _fj_phase:
@@ -553,6 +555,7 @@ func _dispatch(now := false) -> void:
 	var i := 0
 	var fills := 0
 	while i < _pending.size() and _in_flight.size() < max_in_flight:
+		Crumb.n = 126
 		var cc: Vector3i = _pending[i]
 		if _in_flight.has(cc):
 			i += 1
@@ -621,6 +624,7 @@ func _work(snap: Dictionary) -> void:
 func _reap_tasks() -> void:
 	var i := 0
 	while i < _tasks.size():
+		Crumb.n = 127
 		if WorkerThreadPool.is_task_completed(_tasks[i]):
 			WorkerThreadPool.wait_for_task_completion(_tasks[i])
 			_tasks.remove_at(i)
@@ -1108,6 +1112,7 @@ func build_all_now() -> Dictionary:
 func flush() -> void:
 	_check_world()
 	while pending_count() > 0:
+		Crumb.n = 128
 		_collect_dirty()
 		_dispatch(true)
 		_upload(1000)

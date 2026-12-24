@@ -132,6 +132,7 @@ func add_line(from_pid: int, p_name: String, text: String) -> void:
 		return
 	lines.append({"pid": from_pid, "name": p_name, "text": text, "age": 0.0})
 	while lines.size() > HISTORY:
+		Crumb.n = 107
 		lines.pop_front()
 	_dirty = true
 

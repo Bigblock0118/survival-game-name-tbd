@@ -708,6 +708,7 @@ func _watch_link(delta: float) -> void:
 			_joining[1] = 0   # still drawing the host's land: count from the next frame
 		_settle(1, now)
 	while not _frames.is_empty() and now - int(_frames[0][0]) > WORST_KEEP_MS:
+		Crumb.n = 99
 		_frames.pop_front()
 	_link_t += delta
 	if _link_t < 1.0:

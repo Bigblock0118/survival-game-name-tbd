@@ -75,6 +75,7 @@ static func settle_cell(a: GameAuthority, c: Vector3i) -> bool:
 		if not found:
 			return false
 	while dest.y > 0 and world.get_micro(dest.x, dest.y - 1, dest.z) == VoxelDefs.AIR:
+		Crumb.n = 83
 		dest.y -= 1
 	world.set_micro(c.x, c.y, c.z, VoxelDefs.AIR)
 	world.set_micro(dest.x, dest.y, dest.z, m)

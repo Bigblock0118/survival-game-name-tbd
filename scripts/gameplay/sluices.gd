@@ -117,6 +117,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 	var done := float(e.get("washed", 0.0)) + rate(a, e) * hours
 	var changed := false
 	while done >= 1.0 and waiting(e) > 0:
+		Crumb.n = 88
 		done -= 1.0
 		if int(e.get("ore_loads", 0)) > 0:
 			var oc := GameData.metal_cfg("crushed")

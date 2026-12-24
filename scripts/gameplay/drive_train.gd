@@ -190,6 +190,7 @@ static func nets(ents: EntityManager, cache: Dictionary) -> Dictionary:
 		net_of[start] = idx
 		var k := 0
 		while k < members.size():
+			Crumb.n = 44
 			for nb in _neighbours(ents, cell, members[k]):
 				if not net_of.has(nb):
 					net_of[nb] = idx
@@ -284,6 +285,7 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 	var rounds := 0
 	var belt_keep := 1.0 - float((cfg().get("belt", {}) as Dictionary).get("loss", 0.05))
 	while changed and rounds < members.size() + 2:
+		Crumb.n = 45
 		changed = false
 		rounds += 1
 		for id in members:

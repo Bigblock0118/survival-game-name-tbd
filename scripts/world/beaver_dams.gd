@@ -144,6 +144,7 @@ static func _site_at(w: VoxelWorld, gen: WorldGenerator, x0: int, z0: int, level
 		var vv := v0 if way == 1 else v0 - 1
 		var steps := 0
 		while true:
+			Crumb.n = 118
 			if steps > reach + int(c.get("max_width", 6)):
 				return {}
 			if int(ws.call(u0, vv)) < 0 and int(gh.call(u0, vv)) >= top:
@@ -197,6 +198,7 @@ static func _holds(w: VoxelWorld, from: Vector2i, top: int, dam_cols: Dictionary
 	var todo: Array[Vector2i] = [from]
 	var n := 0
 	while not todo.is_empty():
+		Crumb.n = 119
 		var p: Vector2i = todo.pop_back()
 		var h := w.gen_height(p.x, p.y)
 		if h < 0:

@@ -95,6 +95,7 @@ func _scan_some(budget_us: int) -> void:
 	if prints.is_empty():
 		_next = n
 	while _next < n and _buf.size() < MAX_DRAWN * FLOATS:
+		Crumb.n = 22
 		if budget_us >= 0 and (_next & 31) == 0 and Time.get_ticks_usec() - t0 >= budget_us and _next > 0:
 			return
 		var p = prints.get(Vector2i(ox + _next % side, oz + _next / side))

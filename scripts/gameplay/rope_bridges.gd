@@ -152,6 +152,7 @@ static func _post_at(world: VoxelWorld, b: Vector3i) -> Dictionary:
 		return {}
 	# A post on a post: the lowest one stands on the ground.
 	while BlockRegistry.type_name(world.get_block(b.x, b.y - 1, b.z)) in ["post", "pole_post"]:
+		Crumb.n = 79
 		b.y -= 1
 	return {"pos": Vector3(b.x + 0.5, b.y, b.z + 0.5), "kind": "post", "w": 0.15}
 

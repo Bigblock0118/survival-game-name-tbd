@@ -214,6 +214,7 @@ static func _water_top(a: GameAuthority, p: Vector3, from_y: float) -> float:
 	var top := y
 	var hi := floori(from_y * 2.0)
 	while top < hi and a.world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
+		Crumb.n = 34
 		top += 1
 	return (top + 1) * 0.5
 
@@ -291,6 +292,7 @@ static func bank_near(a: GameAuthority, e: Dictionary, at: Vector3) -> Variant:
 	var reach := float(cfg().get("swim_m", 24.0))
 	var r := 1.0
 	while r <= reach:
+		Crumb.n = 35
 		var n := maxi(8, int(r * 3.0))
 		var best = null
 		var best_dy := INF

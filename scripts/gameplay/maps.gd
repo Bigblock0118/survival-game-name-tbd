@@ -125,6 +125,7 @@ static func page(st: Dictionary, i: int) -> Dictionary:
 	var md := data(st)
 	var pages: Array = md["pages"]
 	while pages.size() <= i:
+		Crumb.n = 68
 		pages.append({"name": "", "anchored": false})
 	return pages[i]
 

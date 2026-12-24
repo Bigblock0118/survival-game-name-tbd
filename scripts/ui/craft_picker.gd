@@ -116,6 +116,7 @@ func move(step: int) -> void:
 	var to := clampi(_sel + step, 0, _rows.size() - 1)
 	var dir := 1 if step >= 0 else -1
 	while to >= 0 and to < _rows.size() and bool(_rows[to].get("heading", false)):
+		Crumb.n = 108
 		to += dir   # headings are only labels
 	if to < 0 or to >= _rows.size():
 		to = _sel

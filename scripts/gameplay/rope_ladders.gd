@@ -102,6 +102,7 @@ static func plan(world: VoxelWorld, target: Dictionary, look: Vector3, item_id: 
 	var drop := 0.0
 	var y := mc.y
 	while drop < most:
+		Crumb.n = 80
 		if world.is_solid_micro(col.x, y, col.z):
 			break
 		drop += VoxelDefs.MICRO_SIZE

@@ -249,6 +249,7 @@ static func set_in_stream(a: GameAuthority, pid: int, addr: String, target: Dict
 	var y := mc.y
 	var depth := 0
 	while y > 0 and a.world.get_micro(mc.x, y, mc.z) == VoxelDefs.WATER:
+		Crumb.n = 64
 		y -= 1
 		depth += 1
 	if depth > 2 or not VoxelDefs.is_solid(a.world.get_micro(mc.x, y, mc.z)):

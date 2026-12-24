@@ -85,6 +85,7 @@ static func join_some(world: VoxelWorld, entities: EntityManager, budget_us := J
 		return
 	var t0 := Time.get_ticks_usec()
 	while not q.is_empty():
+		Crumb.n = 103
 		var job: Dictionary = q[0]
 		var list: Array = job["list"]
 		var i: int = job["i"]
@@ -101,6 +102,7 @@ static func join_some(world: VoxelWorld, entities: EntityManager, budget_us := J
 static func join_all(world: VoxelWorld, entities: EntityManager) -> void:
 	var q: Array = world.get_meta(QUEUE, [])
 	while not q.is_empty():
+		Crumb.n = 104
 		var job: Dictionary = q.pop_front()
 		var list: Array = job["list"]
 		_join(world, entities, list, int(job["i"]), list.size())

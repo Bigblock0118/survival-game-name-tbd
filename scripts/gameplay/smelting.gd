@@ -393,6 +393,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 			charge.remove_at(i)
 		# Whole lots of the pool run together into molten copper (question 631).
 		while float(cr.get("pool", 0.0)) + 0.0001 >= lot_kg():
+			Crumb.n = 89
 			var cu0 := float(cr.get("cu_kg", 0.0))
 			var b0 := bath_kg(cr)
 			cr["cu_q"] = (float(cr.get("cu_q", 50.0)) * b0 + float(cr.get("pool_q", 50.0)) * lot_kg()) / (b0 + lot_kg())

@@ -133,6 +133,7 @@ static func target(world, entities, x: float, z: float) -> Dictionary:
 			# a strike on the cloud machine, most of it air.
 			var y := lo + scan
 			while y >= lo:
+				Crumb.n = 66
 				var top_y := (y >> 4) * 16 + _layer_top(world, Vector3i(cx >> 4, y >> 4, cz >> 4), tops)
 				if y > top_y:
 					y = top_y
@@ -178,6 +179,7 @@ static func _layer_top(world, cc: Vector3i, tops: Dictionary) -> int:
 			var air := PackedByteArray()
 			air.resize(256)
 			while top >= 0 and ch.blocks.slice(top * 256, top * 256 + 256) == air:
+				Crumb.n = 67
 				top -= 1
 	tops[cc] = top
 	return top

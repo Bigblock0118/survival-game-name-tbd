@@ -42,6 +42,7 @@ static func add(key: String, t0: int) -> void:
 ## `add` for one of several parts in a row: returns the time now, for the
 ## next part's t0.
 static func lap(key: String, t0: int) -> int:
+	Crumb.s = key
 	if not Engine.has_meta(META):
 		return t0
 	var now := Time.get_ticks_usec()

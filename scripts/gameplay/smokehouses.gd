@@ -143,6 +143,7 @@ static func _firebox(interior: Dictionary, f: Vector3i, size: Vector3i) -> Dicti
 				var exits := {}
 				var qi := 0
 				while qi < queue.size() and exits.size() <= 1:
+					Crumb.n = 90
 					var p: Vector3i = queue[qi]
 					qi += 1
 					for dv in N6:

@@ -121,6 +121,7 @@ static func stem(t: Dictionary, pts: Array, r0: float, r1: float, tex = null, fl
 		# so even a thick trunk shows no ledge on it.
 		var rings := 1
 		while r0 * flare * pow(0.9, rings) > r0 * 1.06 and rings < 4:
+			Crumb.n = 31
 			rings += 1
 		var ring_h := r0 * 2.2 / float(rings)
 		for k in rings:

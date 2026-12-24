@@ -396,6 +396,7 @@ static func _stems_starting(idx: Dictionary, s: String) -> PackedStringArray:
 		return out
 	var at := keys.bsearch(s)
 	while at < keys.size() and keys[at].begins_with(s):
+		Crumb.n = 8
 		out.append(keys[at])
 		at += 1
 	return out
@@ -468,6 +469,7 @@ static func _one_off(a: String, b: String) -> bool:
 	var hi := b if a.length() < b.length() else a
 	var i := 0
 	while i < lo.length() and lo[i] == hi[i]:
+		Crumb.n = 9
 		i += 1
 	return lo.substr(i) == hi.substr(i + 1)
 
@@ -1375,9 +1377,11 @@ static func _trim_common(texts: Array) -> Array:
 		shortest = mini(shortest, w.size())
 	var lead := 0
 	while lead < shortest and _all_same(ws, func(w: PackedStringArray) -> String: return w[lead]):
+		Crumb.n = 10
 		lead += 1
 	var tail := 0
 	while tail < shortest - lead and _all_same(ws, func(w: PackedStringArray) -> String: return w[w.size() - 1 - tail]):
+		Crumb.n = 11
 		tail += 1
 	var out := []
 	for i in ws.size():
@@ -1416,6 +1420,7 @@ static func early_recipes() -> Array[String]:
 		var s := str(line)
 		var i := s.find("{recipe:")
 		while i >= 0:
+			Crumb.n = 12
 			var j := s.find("}", i)
 			var rid := s.substr(i + 8, j - i - 8).get_slice("|", 0)
 			if not out.has(rid):

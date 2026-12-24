@@ -645,6 +645,7 @@ func _process(delta: float) -> void:
 func _process_step(delta: float) -> void:
 	var i := 0
 	while i < _messages.size():
+		Crumb.n = 112
 		_messages[i][1] -= delta
 		var l: Label = _messages[i][0]
 		if _messages[i][1] <= 0.0:
@@ -693,6 +694,7 @@ func _process_step(delta: float) -> void:
 func _step_tips(delta: float) -> void:
 	var i := 0
 	while i < _tips.size():
+		Crumb.n = 113
 		_tips[i][1] -= delta
 		var l: Label = _tips[i][0]
 		if _tips[i][1] <= 0.0:
@@ -723,6 +725,7 @@ func message(text: String, seconds := 4.0) -> void:
 	l.add_theme_stylebox_override("normal", UiStyle.chip(0.85))
 	_messages.append([l, seconds, text, 1])
 	while _messages.size() > 5:
+		Crumb.n = 114
 		(_messages[0][0] as Label).queue_free()
 		_messages.remove_at(0)
 
@@ -1036,6 +1039,7 @@ func tip(text: String, seconds := 12.0) -> void:
 	l.custom_minimum_size = Vector2(TIPS_W - 20, 0)
 	_tips.append([l, seconds, text])
 	while _tips.size() > 4:
+		Crumb.n = 115
 		(_tips[0][0] as Label).queue_free()
 		_tips.remove_at(0)
 	_tips_list.visible = true
@@ -1082,6 +1086,7 @@ func set_progress(value: float) -> void:
 func set_inventory(inv: Dictionary) -> void:
 	var n := Inventory.hotbar_size(inv)
 	while _slots.size() < n:
+		Crumb.n = 116
 		var s := ItemSlot.new().setup("hotbar:%d" % _slots.size(), false, str(_slots.size() + 1))
 		_hotbar.add_child(s)
 		_slots.append(s)

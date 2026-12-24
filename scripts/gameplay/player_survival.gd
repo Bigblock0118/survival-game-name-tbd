@@ -45,6 +45,7 @@ static func water_depth(a: GameAuthority, pid: int) -> float:
 		return 0.0
 	var top := y
 	while top - y < 8 and a.world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
+		Crumb.n = 74
 		top += 1
 	return maxf(0.0, (top + 1) * 0.5 + Sea.surface_shift(a.world, p.x, p.z) - p.y)   # (the tide)
 
@@ -67,6 +68,7 @@ static func head_under(a: GameAuthority, pid: int) -> bool:
 		return true
 	var top := ey
 	while top - ey < 3 and a.world.get_micro(ex, top + 1, ez) == VoxelDefs.WATER:
+		Crumb.n = 75
 		top += 1
 	return p.y + Player.EYE < (top + 1) * 0.5 + shift
 

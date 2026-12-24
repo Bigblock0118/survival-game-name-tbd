@@ -151,6 +151,7 @@ static func gain_l(e: Dictionary, now: float) -> float:
 	var total := 0.0
 	var t := from
 	while t < to and total < room:
+		Crumb.n = 81
 		var nxt := minf(to, floorf(t) + 1.0)
 		total += flow * season_mult((t + nxt) * 0.5, lat, cool) * (nxt - t)
 		t = nxt
@@ -370,6 +371,7 @@ static func add_scar(e: Dictionary) -> void:
 	var list: Array = scars(e).duplicate()
 	list.append(float(e["tap"].get("ang", 0.0)))
 	while list.size() > int(cfg().get("max_scars", 8)):
+		Crumb.n = 82
 		list.pop_front()
 	e["tap_scars"] = list
 

@@ -31,6 +31,7 @@ static func surface_over(world: VoxelWorld, p: Vector3) -> float:
 	if world.get_micro(mx, my, mz) != VoxelDefs.WATER:
 		return -INF
 	while world.get_micro(mx, my + 1, mz) == VoxelDefs.WATER:
+		Crumb.n = 53
 		my += 1
 	return (my + 1) * 0.5
 
@@ -149,6 +150,7 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 	var done := 0
 	var walked := 0   # cells gone through this call
 	while done < quota:
+		Crumb.n = 54
 		var ids: Array = sc["ids"]
 		var i := int(sc["i"])
 		if i >= ids.size():

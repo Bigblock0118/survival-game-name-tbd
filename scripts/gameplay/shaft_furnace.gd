@@ -189,6 +189,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 	var lot := Smelting.lot_kg()
 	var made := 0
 	while float(sh.get("pool", 0.0)) + 0.0001 >= lot:
+		Crumb.n = 84
 		var n0 := int(sh.get("cakes", 0))
 		sh["cake_q"] = (float(sh.get("cake_q", 50.0)) * n0 + float(sh.get("pool_q", 50.0))) / float(n0 + 1)
 		sh["cakes"] = n0 + 1

@@ -98,9 +98,11 @@ static func profile(path: String) -> Array:
 			continue
 		var lo := b - 1
 		while lo >= 0 and bool(out[lo]["filled"]):
+			Crumb.n = 29
 			lo -= 1
 		var hi := b + 1
 		while hi < BANDS and bool(out[hi]["filled"]):
+			Crumb.n = 30
 			hi += 1
 		if lo >= 0 and hi < BANDS:
 			var f := float(b - lo) / float(hi - lo)

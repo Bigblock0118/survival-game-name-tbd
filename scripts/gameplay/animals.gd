@@ -169,6 +169,7 @@ static func water_spot(a: GameAuthority, x: float, z: float, min_depth: float) -
 	var bed := a.world.ground_height_at(x, z, float(a.world.size_blocks.y) - 1.0)
 	var top := bed
 	while _water_at(a, Vector3(x, top + 0.25, z)) and top < bed + 8.0:
+		Crumb.n = 36
 		top += 0.5
 	if top - bed < min_depth:
 		return null

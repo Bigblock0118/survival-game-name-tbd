@@ -451,6 +451,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	# Shift, the whole stack in hand (Block, question 2303), up to what the
 	# fire holds unlit.
 	while true:
+		Crumb.n = 51
 		var take := 1
 		if not fuel_part(item).is_empty():
 			take = clampi(mini(int(c.get("charcoal_handful", 1)), int(st["count"])), 1, int(c["max_pieces"]) - (e["lay"] as Array).size())

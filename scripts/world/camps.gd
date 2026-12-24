@@ -115,6 +115,7 @@ static func find_sites_region(gen: WorldGenerator, r: Vector2i, trees: Array) ->
 	var span_z := mini(REGION_M, w.size_blocks.z - z0) - 24
 	var k2 := 0
 	while sites.size() < count and k2 < tries * count:
+		Crumb.n = 120
 		k2 += 1
 		var x := x0 + 12.0 + WorldGenerator.hash3(k2, 3, rk, gen.seed + SALT) * span_x
 		var z := z0 + 12.0 + WorldGenerator.hash3(k2, 4, rk, gen.seed + SALT) * span_z

@@ -157,6 +157,7 @@ static func season_weighted_hours(from_h: float, to_h: float, mults: Dictionary)
 	var t := from_h
 	var guard := 0
 	while t < to_h and guard < 4000:
+		Crumb.n = 7
 		guard += 1
 		var since := t + start_off
 		var idx := int(floor(since / season_h))

@@ -80,6 +80,7 @@ static func _build(span: float, rise: float, sag: float, slat: String, anchors: 
 		# Ties from hand rope down to deck rope every metre.
 		var m := 0.0
 		while m <= span + 0.01:
+			Crumb.n = 13
 			var y0 := _deck(m, span, rise, sag)
 			g.rod(Vector3(x, y0 - 0.06, m), Vector3(x * 1.05, y0 + rail, m), CELL * 0.4, KNOT)
 			m += 1.0
@@ -98,6 +99,7 @@ static func _build(span: float, rise: float, sag: float, slat: String, anchors: 
 	# Slats across the deck ropes, a hand's gap between them.
 	var z := 0.06
 	while z < span - 0.06:
+		Crumb.n = 14
 		var y := _deck(z, span, rise, sag)
 		g.box(Vector3(-half - 0.06, y - 0.05, z - 0.08), Vector3(half + 0.06, y, z + 0.08), cols)
 		z += 0.25

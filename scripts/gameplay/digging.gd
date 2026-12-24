@@ -141,6 +141,7 @@ static func place_block(a: GameAuthority, pid: int, addr: String, item: String, 
 		# water out of its way (Kyle, 2026-12-24).
 		b = GameAuthority.block_of(target["micro"])
 		while b.y > 0 and world.get_block(b.x, b.y - 1, b.z) in [VoxelDefs.AIR, VoxelDefs.WATER]:
+			Crumb.n = 42
 			b.y -= 1
 		cur = world.get_block(b.x, b.y, b.z)
 		sank = true
@@ -183,6 +184,7 @@ static func place_cell(a: GameAuthority, pid: int, addr: String, item: String, t
 	# It drops through air and sinks through water to the bed, and the water
 	# makes way for it (Kyle, 2026-12-24: sand into the sea).
 	while c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) in [VoxelDefs.AIR, VoxelDefs.WATER]:
+		Crumb.n = 43
 		c.y -= 1
 	var center := GameAuthority.micro_center(c)
 	if not a._in_reach(pid, center) and not a._in_reach(pid, GameAuthority.micro_center(target["micro"])):

@@ -521,6 +521,7 @@ static func drip_spot(w: VoxelWorld, pos: Vector3, pool_pos, rng: RandomNumberGe
 			continue   # inside the wall
 		var floor_y := y
 		while floor_y > y - 6 and not _stops(w, x, floor_y - 1, z):
+			Crumb.n = 1
 			floor_y -= 1
 		var roof := -1
 		for yy in range(y + 1, y + up + 1):

@@ -128,6 +128,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var n := 0
 	var last := {}
 	while true:
+		Crumb.n = 97
 		Bundles.worst_to_front(st)   # the worst stick for carving is stacked first (Kyle, question 822)
 		last = Inventory.remove(inv, addr, 1)
 		_put(e, last)

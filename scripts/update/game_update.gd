@@ -229,6 +229,7 @@ static func restart_args(cmdline: PackedStringArray, user_args: PackedStringArra
 	var out := PackedStringArray(["--path", project])
 	var i := 0
 	while i < cmdline.size():
+		Crumb.n = 117
 		var a := cmdline[i]
 		if a == "--":
 			break

@@ -97,6 +97,7 @@ static func surface(world: VoxelWorld, x: float, z: float, y: float, waves := fa
 		return -INF
 	var top := found
 	while top - found < 64 and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
+		Crumb.n = 38
 		top += 1
 	var s := (top + 1) * 0.5 + Sea.surface_shift(world, x, z)
 	return s + SeaWaves.height(world, x, z) if waves else s

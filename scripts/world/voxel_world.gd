@@ -394,6 +394,7 @@ func prefill_start(cols: Array) -> int:
 func prefill_poll(wait := false) -> bool:
 	var i := 0
 	while i < _async_jobs.size():
+		Crumb.n = 159
 		var job: Dictionary = _async_jobs[i]
 		if wait or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
 			_end_async(job)
@@ -777,6 +778,7 @@ func pack_far(points: Array, budget_us := PACK_BUDGET_US) -> int:
 	var drop_chunks := _async_jobs.is_empty()   # fill workers read `chunks`: no erasing under them
 	var n := 0
 	while _pack_i < _pack_size:
+		Crumb.n = 160
 		var cc: Vector2i = _pack_scan[_pack_i]
 		_pack_i += 1
 		var c = columns.get(cc)
@@ -1037,6 +1039,7 @@ func step_regions(budget_ms: float) -> void:
 		return
 	if gen.job_region() == null:
 		while not _region_queue.is_empty():
+			Crumb.n = 161
 			var r: Vector2i = _region_queue.pop_front()
 			prefill_poll(true)   # fill workers read what a new region lays out
 			if gen.start_region(r):
@@ -1196,6 +1199,7 @@ func _carve_next(now := false, budget_us := CARVE_BUDGET_US) -> void:
 
 func _flush_carvings() -> void:
 	while not _carve_todo.is_empty():
+		Crumb.n = 162
 		_carve_next(true)
 
 
@@ -1712,6 +1716,7 @@ func ground_height_at(x: float, z: float, from_y: float) -> float:
 	if filled.has(Vector2i(mx >> 5, mz >> 5)):
 		my = mini(my, levels(mx >> 5, mz >> 5) * 32 - 1)   # nothing above the column's top chunk
 	while my >= 0:
+		Crumb.n = 163
 		# A filled chunk of nothing but air is passed whole (animal spawns
 		# start at the top of the world: 250 cells of sky, cell by cell).
 		var c := _chunk_raw(Vector3i(mx >> 5, my >> 5, mz >> 5))

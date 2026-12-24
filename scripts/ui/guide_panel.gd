@@ -439,6 +439,7 @@ func _select_in_tree(page: String) -> void:
 		return
 	var up := it.get_parent()
 	while up != null:
+		Crumb.n = 109
 		up.collapsed = false
 		up = up.get_parent()
 	if not it.is_selected(0):
@@ -449,6 +450,7 @@ func _select_in_tree(page: String) -> void:
 func _find_item(under: TreeItem, page: String) -> TreeItem:
 	var it := under.get_first_child()
 	while it != null:
+		Crumb.n = 110
 		if it.get_metadata(0) != null and str(it.get_metadata(0)) == page:
 			return it
 		var deeper := _find_item(it, page)
@@ -484,6 +486,7 @@ func move_in_list(dir: int) -> void:
 			open_page(str(it.get_metadata(0)))
 			return
 	while it != null:
+		Crumb.n = 111
 		it = it.get_next_visible() if dir > 0 else it.get_prev_visible()
 		if it != null and it.is_selectable(0) and it.get_metadata(0) != null:
 			open_page(str(it.get_metadata(0)))

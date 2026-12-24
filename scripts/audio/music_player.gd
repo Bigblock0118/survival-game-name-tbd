@@ -85,6 +85,7 @@ func start(file: String) -> void:
 	playing = file
 	_recent.append(file)
 	while _recent.size() > int(cfg().get("no_repeat", 2)):
+		Crumb.n = 2
 		_recent.remove_at(0)
 
 

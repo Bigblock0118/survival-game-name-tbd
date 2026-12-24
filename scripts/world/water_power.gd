@@ -35,6 +35,7 @@ static func sample(w: VoxelWorld, x: int, z: int, hours := 0.0) -> Dictionary:
 	var depth := 0
 	var y := top
 	while y > 0 and w.get_block(x, y, z) == VoxelDefs.WATER:
+		Crumb.n = 164
 		depth += 1
 		y -= 1
 	var v := w.flow_at(x, z) * flow_mult(hours)

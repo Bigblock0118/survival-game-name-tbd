@@ -109,6 +109,7 @@ static func top_of(root: Node3D) -> float:
 	var top := -INF
 	var stack: Array = [[root, Transform3D.IDENTITY]]
 	while not stack.is_empty():
+		Crumb.n = 24
 		var it: Array = stack.pop_back()
 		var n: Node = it[0]
 		var xf: Transform3D = it[1]

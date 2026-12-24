@@ -252,6 +252,7 @@ static func create(world_name: String, world_seed: int, one_life := false) -> Di
 	var id := base
 	var n := 2
 	while DirAccess.dir_exists_absolute(dir_of(id)):
+		Crumb.n = 105
 		id = "%s_%d" % [base, n]
 		n += 1
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_of(id)))
@@ -386,5 +387,6 @@ static func next_name() -> String:
 		used[str(w["name"])] = true
 	var n := 1
 	while used.has("World %d" % n):
+		Crumb.n = 106
 		n += 1
 	return "World %d" % n

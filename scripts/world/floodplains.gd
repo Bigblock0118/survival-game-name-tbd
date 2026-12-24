@@ -36,6 +36,7 @@ static func nearest(world: VoxelWorld, from: Vector2) -> Vector2:
 					var ab := cp[i + 1] - a
 					var len := ab.length()
 					while left < len:
+						Crumb.n = 136
 						var p := a + ab * (left / maxf(len, 0.001))
 						if world.in_map_xz(floori(p.x), floori(p.y)) and not Basins.in_first(p, 0.0):
 							pts.append(p)

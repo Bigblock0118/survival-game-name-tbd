@@ -88,9 +88,11 @@ static func water_below(world: VoxelWorld, pos: Vector3) -> float:
 			return 0.0
 	var top := y
 	while top - y < 16 and world.get_micro(x, top + 1, z) == VoxelDefs.WATER:
+		Crumb.n = 47
 		top += 1
 	var bed := y
 	while y - bed < 32 and world.get_micro(x, bed - 1, z) == VoxelDefs.WATER:
+		Crumb.n = 48
 		bed -= 1
 	return (top - bed + 1) * 0.5
 

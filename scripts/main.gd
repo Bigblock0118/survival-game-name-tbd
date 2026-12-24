@@ -119,6 +119,7 @@ func _frame_drawing() -> void:
 
 
 func _exit_tree() -> void:
+	Crumb.stop()
 	if RenderingServer.frame_pre_draw.is_connected(_frame_drawing):
 		RenderingServer.frame_pre_draw.disconnect(_frame_drawing)
 	FrameBudget.uninstall()
@@ -1071,6 +1072,8 @@ var _hint_ctx: HintCtx
 
 
 func _process(delta: float) -> void:
+	Crumb.beat += 1
+	Crumb.start()
 	if not _ready_done:
 		return
 	if close_waiting and not LoadProgress.active():

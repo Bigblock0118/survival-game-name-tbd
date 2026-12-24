@@ -103,6 +103,7 @@ static func _work(job: Dictionary, until_us: int) -> bool:
 	var end := float(job["end"])
 	var total := float(job["total"])
 	while t < end:
+		Crumb.n = 37
 		var w := Weather.at(t, where)
 		var p := float(w["precip"])
 		if p > 0.0:

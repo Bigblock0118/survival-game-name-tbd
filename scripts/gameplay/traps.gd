@@ -211,6 +211,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	elif a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		catch = weir_catch(e["kind"], catch, weir_arms(a, e["pos"]))
 	while a.clock.hours - float(e["rolled_h"]) >= 1.0:
+		Crumb.n = 92
 		e["rolled_h"] = float(e["rolled_h"]) + 1.0
 		var hour := int(floor(float(e["rolled_h"])))
 		if in_water(e["kind"]) and Ice.trap_frozen(a, e, float(e["rolled_h"])):

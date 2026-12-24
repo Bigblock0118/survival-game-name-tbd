@@ -67,6 +67,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	var raided := false
 	var guard := 0
 	while a.clock.hours - float(e["raid_h"]) >= 1.0 and guard < 24 * 30:
+		Crumb.n = 76
 		guard += 1
 		e["raid_h"] = float(e["raid_h"]) + 1.0
 		var hour := int(floor(float(e["raid_h"])))
@@ -160,6 +161,7 @@ static func step_ground(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 	var taken := false
 	var guard := 0
 	while h <= last and guard < 24 * 30 and not a.entities.get_entity(id).is_empty():
+		Crumb.n = 77
 		guard += 1
 		var sp := raider_for(id, h, base)
 		if sp != "":

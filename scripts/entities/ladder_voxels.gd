@@ -43,6 +43,7 @@ static func _build(length: float, rung: float) -> Mesh:
 	# Rungs from just under the edge to the foot, each knotted at both ends.
 	var y := -0.25
 	while y > -length + 0.05:
+		Crumb.n = 23
 		g.box(Vector3(-HALF_W - 0.04, y - 0.02, FACE_Z - 0.02), Vector3(HALF_W + 0.04, y + 0.02, FACE_Z + 0.03), RUNG)
 		for s in [-1.0, 1.0]:
 			var x: float = HALF_W * s

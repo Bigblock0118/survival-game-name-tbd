@@ -190,6 +190,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 	var need := work_needed(load["item"])
 	var made := 0
 	while float(e["work"]) >= need and loaded(e) > 0:
+		Crumb.n = 69
 		e["work"] = float(e["work"]) - need
 		var one := Inventory._piece(load, 1)
 		load["count"] = int(load["count"]) - 1
