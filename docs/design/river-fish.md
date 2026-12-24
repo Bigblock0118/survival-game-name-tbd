@@ -28,7 +28,7 @@ The fish:
 - **Tench:** `wide_water`, `current: still`, `bottom`, out 18:00 to 08:00, `months.fresh` 1 to 7: from autumn to early spring it lies up in the mud and isn't found.
 - **Burbot:** `wide_water`, `current: slow`, `bottom`, out 19:00 to 07:00, all year (a cold-water fish, found in winter when the tench is gone); gutting gives fat from its oily liver.
 
-`depth_m`, `swim_at` and `beds` on these rows are read by `FishHabits`, the sea fish thread's fish behaviour work (a separate pull request); until it merges they are unused, and the fish swim at mid depth or on the bed (`bottom`).
+`depth_m`, `swim_at` and `beds` on these rows are read by `FishHabits` (`scripts/gameplay/fish_habits.gd`, pull request 687): how deep a water each needs, how high in it it keeps by day and by night, and what bed a bottom fish keeps to.
 
 ## Catching, gutting, stock
 
