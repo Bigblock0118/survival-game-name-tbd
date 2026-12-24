@@ -35,7 +35,7 @@ Kyle saw the previews, played it in the test copy on his PC and had the leaf lit
   Its carcass gives three times a red deer's meat and an aurochs hide with its own scraped, dehaired and rawhide forms; hunting thins its own stock (`wild_cattle`).
   Its coat, hide pictures and sounds are borrowed and recoloured or pitched down, a first draft (questions 3443 and 3444).
 - **Trails and regrowth on the litter floor (decided by Block, question 3307 (a), 2026-12-24):** leaf litter wears into trail earth like grass, and bare ground under beeches and lindens takes litter again each autumn instead of greening over with grass.
-  First draft on branch `claude/litter-trails-1798103046` (its pull request); `docs/design/wildwood.md`.
+  First draft on branch `claude/litter-trails-1798103046` (pull request 766); `docs/design/wildwood.md`.
 - **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302), a spring carpet (3304), beech nut oil (3305), aurochs horns, calves and its own sounds (3443, 3444).
 
 ## Clashes to line up
