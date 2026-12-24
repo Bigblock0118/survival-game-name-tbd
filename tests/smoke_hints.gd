@@ -13,6 +13,7 @@ static func run(t) -> void:
 	_from_authority(t)
 	_building(t)
 	_pelts(t)
+	_fish(t)
 	_hare_cloak(t)
 	_cold_clothes(t)
 	_goals(t)
@@ -251,13 +252,22 @@ static func _building(t) -> void:
 		and tc["text"].contains("no rafters") and not tc["text"].contains("cordage"),
 		"walls: boughs or reed thatch straight onto a wall or upright next, no rafters or cordage asked for (guide, Roofs)")
 	t.check(h.hint(_f({"wattle_panel": 2, "rafter": 1}, fire))["id"] == "shelter_cover", "rafters alone don't skip the covering")
-	var close := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4}, fire))
+	var close := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4, "cordage": 2}, fire))
 	t.check(close["id"] == "shelter" and close["text"].contains("door"), "walls and a covering: close the room with a door next")
+	var no_cord := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4}, fire))
+	t.check(no_cord["id"] == "shelter_door" and no_cord["text"].contains("cordage") and no_cord["text"].length() <= 110,
+		"walls and reed thatch but no cordage: the door line says a hurdle door wants cordage (shelter path review)")
+	t.check(h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4, "hurdle_door": 1}, fire))["id"] == "shelter", "a door carried: no cordage asked for")
+	t.check(h.hint(_f({"wall_log": 4}, fire))["id"] == "shelter_cover" and h.hint(_f({"cob": 8}, fire))["id"] == "shelter_cover"
+		and h.hint(_f({"mud_brick_block": 2}, fire))["id"] == "shelter_cover",
+		"wall logs, cob and whole wall blocks count as walls for the shelter hint (shelter path review)")
+	t.check(h.hint(_f({"brush_wall": 4}, fire))["id"] != "shelter_cover", "brush walls alone don't: a roof won't sit on them")
 	h.dismiss("shelter_poles")
 	t.check(h.hint(_f({"withies": 1, "pole": 1}, fire))["id"] == "shelter_wattle", "hiding one shelter hint leaves the next ones")
 	var clay := h.hint(_f({}, {"held": "clay", "aim": "voxel"}))
-	t.check(clay["id"] == "lay_clay" and clay["text"].contains("Shift+right-click") and clay["text"].contains("chimney"),
-		"holding clay at the ground: Shift+right-click lays it to craft a chimney")
+	t.check(clay["id"] == "lay_clay" and clay["text"].contains("Shift+right-click") and clay["text"].contains("pot")
+		and clay["text"].contains("chimney") and clay["text"].length() <= 110,
+		"holding clay at the ground: Shift+right-click lays it to coil a pot, and later a chimney (held-item review)")
 	t.check(h.hint(_f({}, {"held": "limestone_rubble", "aim": "voxel"}))["text"].contains("fat lamp"), "limestone rubble: a fat lamp")
 	t.check(GuideBook.leads_to("wattle_panel").contains("shelter walls") and GuideBook.leads_to("rafter").contains("roof frame")
 		and GuideBook.leads_to("hewn_beam").contains("roof frame") and GuideBook.leads_to("thatch_bundle_grass").contains("a roof")
@@ -292,6 +302,38 @@ static func _pelts(t) -> void:
 
 ## Six hare furs lace into a hare-skin cloak, less warm than a wolf fur cloak
 ## (Block, question 4530).
+## Raw fish points at the drying rack once a fire is lit, and the field guide,
+## thoughts and pick message no longer send the player wrong (the fish,
+## shelter and seed-to-bread path reviews, 2026-12-24).
+static func _fish(t) -> void:
+	var lit := {"fire": true}
+	t.check(ProgressHints.fish_hint(_f({"fish_raw": 1}), {}).is_empty(), "before the first fire, raw fish gives no hint")
+	var fh := ProgressHints.fish_hint(_f({"fish_raw": 1}), lit)
+	t.check(fh.size() == 2 and fh[0] == "fish_keep" and str(fh[1]).contains("drying rack") and str(fh[1]).length() <= 110,
+		"after the first fire, raw fish carried: hang it on a drying rack (%s)" % [fh])
+	t.check(ProgressHints.fish_hint(_f({"fish_dried": 2}), lit).is_empty(), "dried fish gives no hint")
+	var h := ProgressHints.new(false)
+	h.hint(_f({"billet": 1, "hafted_stone_axe": 1}, lit))
+	t.check(h.hint(_f({"billet": 1, "hafted_stone_axe": 1, "fish_raw": 2}, lit))["id"] == "fish_keep", "the fish line shows in the tips box")
+	h.dismiss("fish_keep")
+	t.check(h.hint(_f({"billet": 1, "hafted_stone_axe": 1, "fish_raw": 2}, lit))["id"] != "fish_keep", "H hides the fish line")
+	var names: Array = []
+	for u in WorldUses.leads("fish_raw"):
+		names.append(str(u["name"]))
+	t.check(names.has(ItemDefs.item_name("fish_dried").to_lower()) and names.has(ItemDefs.item_name("fish_smoked").to_lower()),
+		"raw fish's Leads to names drying and smoking on the rack (%s)" % [names])
+	t.check(WorldUses.leads("hare_pelt_scraped").size() > 0, "a scraped pelt's Leads to names the rack too")
+	var tip := str(GameData.plant("wild_einkorn").get("tip", ""))
+	t.check(not tip.contains("mortar") and tip.contains("beat"), "wild grain's pick message threshes by beating, not in a mortar (%s)" % tip)
+	var food := ""
+	for ch in GameData.guide_chapters():
+		for e in ch.get("entries", []):
+			if str(e.get("id", "")) == "first_day":
+				food = " ".join(e.get("text", []))
+	t.check(food.contains("wooden_spear") and food.contains("drying_rack") and food.contains("make camp"),
+		"the first-day page names a spear for fish, the drying rack and making camp")
+
+
 static func _hare_cloak(t) -> void:
 	var r := GameData.recipe("fur_cloak_hare")
 	var furs := 1

@@ -42,7 +42,12 @@ const FIRE_NEAR_M := 8.0
 const CHERT_ITEMS := ["chert_nodule", "chert_flake", "chert_core", "stone_hand_axe", "stone_axe_head", "scraper", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
 const SHELTERED := ["shelter", "solid_shelter"]
-const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter"]
+## Pieces that make a wall a roof can sit on (`Roofs.is_wall_top`); brush walls
+## seal a gap but carry no roof, so they are left out (the shelter path review,
+## 2026-12-24: brush walls, cob and wall logs were not counted).
+const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
+	"wall_log", "cob", "wattle_daub_block", "log_block", "mud_brick_block"]
+const DOORS := ["hurdle_door", "plank_door"]
 const EVENING_H := 15.0       # from here the steps to a fire say "Before dark"
 const NIGHT_FROM_H := 18.0     # the first-night lines show from dusk ...
 const NIGHT_TO_H := 7.0        # ... to after dawn
@@ -296,6 +301,10 @@ static func shelter_hint(have: Dictionary) -> Array:
 		if GameData.item(str(id)).has("roof_cover"):
 			cover = true
 	if walls and cover:
+		if not _has_any(have, DOORS) and not have.has("cordage"):
+			# A hurdle door is tied with cordage; reed thatch isn't, so a
+			# player can get here with none (the shelter path review).
+			return ["shelter_door", "Close the room with walls and a door: a hurdle door wants 2 cordage (nettles retted a day, or cut grass)."]
 		return ["shelter", "Close every side with walls and a hurdle door under the roof: a closed room holds the night's warmth."]
 	if walls:
 		return ["shelter_cover", "Right-click boughs or thatch (reeds tied with rushes) onto a wall or pole upright; narrow huts need no rafters."]
@@ -340,7 +349,9 @@ static func held_hint(f: Dictionary) -> Array:
 		return []
 	match str(f.get("held", "")):
 		"clay":
-			return ["lay_clay", "Laid with Shift+right-click instead of placed, clay could become a chimney block."]
+			# The pot first: this line hides the ladder's pottery step while clay
+			# is held (the held-item review, 2026-12-24).
+			return ["lay_clay", "Laid with Shift+right-click, clay coils into a pot: press E on it. Later it makes chimney blocks too."]
 		"limestone_rubble":
 			return ["lay_limestone", "Laid with Shift+right-click instead of placed, limestone rubble could become a fat lamp."]
 	return []
@@ -394,6 +405,18 @@ static func pelt_hint(f: Dictionary, done: Dictionary) -> Array:
 	if tanned:
 		return ["pelt_smoke", "Hang the brain-tanned pelt on a drying rack right beside a burning fire: the smoke sets the tan into soft fur or leather."]
 	return []
+
+
+## Raw fish (the fish-to-stores review, 2026-12-24: raw fish keeps under a day
+## and nothing after the catch said to dry it): once the first fire is lit, a
+## player carrying raw fish is told a drying rack dries it and smoke beside a
+## fire keeps it longer. H hides it.
+static func fish_hint(f: Dictionary, done: Dictionary) -> Array:
+	if not bool(done.get("fire", false)):
+		return []
+	if int(f.get("have", {}).get("fish_raw", 0)) <= 0:
+		return []
+	return ["fish_keep", "Raw fish spoils within a day: hang it on a drying rack to dry, or on a rack beside a fire to smoke it."]
 
 
 ## Warm clothes (Block, question 4531): once a shelter is built, the first
@@ -478,6 +501,9 @@ func hint(f: Dictionary) -> Dictionary:
 	var pelt := pelt_hint(f, done)
 	if not pelt.is_empty() and not dismissed.has(pelt[0]) and not before_fire(step):
 		return {"id": pelt[0], "text": pelt[1]}
+	var fish := fish_hint(f, done)
+	if not fish.is_empty() and not dismissed.has(fish[0]) and not before_fire(step):
+		return {"id": fish[0], "text": fish[1]}
 	var first_map := map_hint(f, done)
 	if not first_map.is_empty() and not dismissed.has(first_map[0]) and not before_fire(step):
 		return {"id": first_map[0], "text": first_map[1]}

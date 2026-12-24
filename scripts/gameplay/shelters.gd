@@ -401,7 +401,7 @@ static func next_tier(cls: String, walls: int, room: Dictionary = {}) -> Array[S
 			out.append("Room at most %s across, ceiling at most %s; up to %s across heats normally from one fire" % [
 				Units.length(span, 0), Units.length(ceil_m, 0), Units.length(easy, 0)])
 		"shelter":
-			out.append("Solid shelter: walls and roof that keep heat in better (now %d%%, needs %d%%): earth, sod and stone, walls two blocks thick, or pieces of higher quality and seasoned wood" % [
+			out.append("Solid shelter: walls and roof that keep heat in better (now %d%%, needs %d%%): daub on the wattle, cob, packed logs, earth, sod or stone, walls two blocks thick, or pieces of higher quality and seasoned wood" % [
 				roundi(float(room.get("insulation", 0.0)) * 100.0), roundi(float(c["solid_min"]) * 100.0)])
 	return out
 
