@@ -218,6 +218,9 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 		var isle := Basins.island_at(Basins.seas_for(Rect2(x, z, 0.0, 0.0), a.world.world_seed), x, z)
 		if isle.z < float(cfg("spawn").get("big_island_r", 120.0)):
 			return null
+	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
+	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
+		return null
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
