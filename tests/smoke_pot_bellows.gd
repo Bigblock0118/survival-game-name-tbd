@@ -90,6 +90,24 @@ static func _use(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(PotBellows.smelt_mult(a, f) < 1.0, "a shaft furnace smelts faster under the pot bellows (Q3972)")
 	t.check(PotBellows.describe(a, e).contains("hotter"), "the target box says the blast runs hotter")
 	f["hot_until"] = 0.0
+	# A bronze tool laid on the fire anneals like copper, and is called bronze (Block, question 4060 (a)).
+	var bz := Quality.make_stack("copper_axe", 1, [{"material": "bronze", "condition": "work_hardened", "q": 60.0}])
+	a.give_stack(1, bz)
+	var bz_addr := ""
+	for pair in Inventory.stacks(a.inventory(1)):
+		if str((pair[1] as Dictionary).get("item", "")) == "copper_axe":
+			bz_addr = str(pair[0])
+	var said := [""]
+	var listen := func(_p: int, m: String) -> void: said[0] = m
+	a.feedback.connect(listen)
+	a.players[1]["last_swing"] = 0
+	var ar := ColdWork.anneal(a, 1, fid, f, bz_addr)
+	a.feedback.disconnect(listen)
+	var bz_now = Inventory.get_slot(a.inventory(1), bz_addr)
+	t.check(bool(ar.get("ok", false)) and bz_now != null and str(ColdWork.metal_part(bz_now).get("condition", "")) == "annealed"
+		and str(said[0]).contains("bronze flat axe") and str(said[0]).contains("bronze is soft") and not str(said[0]).contains("copper is soft"),
+		"a bronze axe on the fire anneals like copper, and the message names bronze (Q4060): %s" % said[0])
+	Inventory.remove(a.inventory(1), bz_addr, 1)
 	# The fire out: the bellows stand, and hold E picks them up again.
 	f["stage"] = "out"
 	PotBellows.step(a, id, e, 0.1)

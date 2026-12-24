@@ -8,4 +8,5 @@ Asked for by Block ("Begin aging bronze to the world", 2026-12-23), with the blo
 - Hold E picks them up once nothing burns in front of them.
 - New registry hooks `hold_e` and `take_up_if`, a new forwarded call `request_hold_e`, co-op protocol 7.
 - Tested: `smoke_pot_bellows` (new), `smoke_systems`, `smoke_no_free_items` and `smoke_copper_tools` pass locally (287 checks, 0 failed).
-- Question 3973 answered by Block: the mill bellows stay as they are. Block OK'd the art (2026-12-24: "good").
+- Question 3973 answered by Block: the mill bellows stay as they are.
+- Question 4060 answered by Block: a bronze tool on a plain fire anneals like copper; the message now names the tool and its metal (`ColdWork.anneal`), checked in `smoke_pot_bellows`. Block OK'd the art (2026-12-24: "good").
