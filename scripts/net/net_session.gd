@@ -533,6 +533,14 @@ func host_pushed(pid: int, push: Vector3) -> void:
 		_h_pushed.rpc_id(peer, push)
 
 
+## Host: the Block prank's bolt goes to every client, so all see and hear it.
+func host_prank_struck(pid: int, at: Vector3) -> void:
+	if mode != "host":
+		return
+	for peer in _peer_pid:
+		_h_prank_struck.rpc_id(peer, pid, at)
+
+
 func host_died(pid: int, cause: String, at: Vector3) -> void:
 	var peer := _peer_of(pid)
 	if peer > 0:
@@ -665,6 +673,12 @@ func _h_respawned(pos: Vector3) -> void:
 func _h_pushed(push: Vector3) -> void:
 	if push.is_finite():
 		authority.player_pushed.emit(local_pid, push)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _h_prank_struck(pid: int, at: Vector3) -> void:
+	if at.is_finite():
+		authority.prank_struck.emit(pid, at)
 
 
 @rpc("authority", "call_remote", "reliable")
