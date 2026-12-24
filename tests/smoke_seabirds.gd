@@ -64,6 +64,13 @@ static func run(t) -> void:
 			deer += 1
 	t.check((deer == 0) == (isle.z < big_r) or (isle.z >= big_r and deer >= 0),
 		"deer keep to the larger islands (this one %.0f m round, %d spots)" % [isle.z, deer])
+	var mainlanders := 0
+	for msp in ["goat", "sheep", "beaver"]:
+		for i in 12:
+			var ang := i * 0.52
+			if Animals.habitat_spot(a, msp, isle.x + cos(ang) * isle.z * 0.4, isle.y + sin(ang) * isle.z * 0.4) != null:
+				mainlanders += 1
+	t.check(mainlanders == 0, "goats, sheep and beavers never spawn on an island (%d spots)" % mainlanders)
 	t.check(Basins.island_at(Basins.seas_for(Rect2(isle.x, isle.y, 0.0, 0.0), seed), isle.x, isle.y).z == isle.z,
 		"the island under a place is known")
 	# Nesting: eggs and the eider's down only in season.
