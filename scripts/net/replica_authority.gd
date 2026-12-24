@@ -64,6 +64,7 @@ const FORWARDED := {
 	"debug_skip_hours": [TYPE_FLOAT],
 	"debug_refill": [],
 	"debug_set_weather": [TYPE_STRING],
+	"debug_set_god": [TYPE_BOOL],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -354,6 +355,10 @@ func debug_skip_hours(_pid: int, h: float) -> void:
 
 func debug_refill(_pid: int) -> void:
 	_send("debug_refill", [])
+
+
+func debug_set_god(_pid: int, on: bool) -> void:
+	_send("debug_set_god", [on])
 
 
 func debug_set_weather(_pid: int, kind: String) -> void:

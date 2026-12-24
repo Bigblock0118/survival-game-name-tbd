@@ -586,7 +586,7 @@ func _place_run(item: String) -> void:
 	_last_hl_key = ""
 
 
-## Keys 1-6 / mouse wheel: hold another hotbar slot.
+## Keys 1-8 / mouse wheel: hold another hotbar slot.
 func select_slot(i: int) -> void:
 	authority.request_select(player_id, i)
 	_tool_changed()
@@ -1323,7 +1323,7 @@ func _place() -> void:
 			_last_hl_key = ""
 		return
 	if st == null or not RightClick.sends(authority, player_id, st["item"], _with_marker(st, target)):
-		authority.feedback.emit(player_id, "Select a block, crafting material or food on the hotbar (1-6) to use it.")
+		authority.feedback.emit(player_id, "Select a block, crafting material or food on the hotbar (1-8) to use it.")
 		return
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])
