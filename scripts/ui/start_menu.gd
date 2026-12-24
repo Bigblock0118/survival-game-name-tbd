@@ -70,7 +70,7 @@ func _ready() -> void:
 	SaveSlots.adopt_legacy()
 	var nl := NetSession.launch()
 	host_on = nl["mode"] == "host"   # `-- --host` turns the switch on
-	host_name = str(nl.get("name", "Player"))
+	host_name = str(nl.get("name", CoopPrefs.last_name()))
 	host_port = int(nl.get("port", NetSession.DEFAULT_PORT))
 	if str(nl.get("notice", "")) != "":
 		_notice.text = str(nl["notice"])
@@ -500,7 +500,9 @@ func _refresh_load() -> void:
 func _join_page() -> void:
 	_heading("Join a co-op game")
 	var nl := NetSession.launch()
-	var nm := _field("Your name", str(nl.get("name", "Player")))
+	# Starts with the last name used for joining or hosting (Block, question 2431).
+	var nm := _field("Your name", str(nl.get("name", CoopPrefs.last_name())))
+	nm.name = "JoinName"
 	nm.max_length = 24
 	# Starts with the last address joined, never 127.0.0.1 (Block, question 2081).
 	var addr := _field("Host address", str(nl.get("address", CoopPrefs.last_address())))

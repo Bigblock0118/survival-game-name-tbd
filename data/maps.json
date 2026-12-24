@@ -30,7 +30,7 @@
 			"records": ["water", "rock", "hills"], "live": false, "fade_days": 0, "needs": ["knap", "carve"],
 			"wear": {"q_per_day": 0.5, "floor": 10}, "touch": {"strokes": 4, "needs": ["knap", "carve"]}, "signs": 4, "death_q_loss": 0},
 		"map_bark": {"tier": 2, "side_m": [512, 896], "cells": 64, "pages": 1, "auto_pages": 4, "sight_m": 32, "strokes": 6,
-			"records": ["water", "rock", "hills", "forest"], "live": true, "fade_days": 20, "needs": ["carve"],
+			"records": ["water", "rock", "hills", "forest"], "live": true, "fade_days": 20, "paint_lifetime": 2, "needs": ["carve"],
 			"wear": {"q_per_day": 1.5, "floor": 10}, "touch": {"strokes": 3, "needs": ["carve"]}, "signs": 8, "death_q_loss": 0},
 		"map_slab": {"tier": 3, "side_m": [768, 1280], "cells": 96, "pages": 1, "auto_pages": 9, "sight_m": 48, "strokes": 5,
 			"records": ["water", "rock", "hills", "forest", "marks", "trails"], "live": true, "fade_days": 0, "needs": ["carve"],
@@ -43,7 +43,7 @@
 	"_marks_about": "Entity types an update marks on maps that record marks, with the symbol they draw as.",
 	"marks": {"cairn": "waymark", "fire": "fire", "marker_stick": "waymark", "storage": "store", "trap": "trap", "woodpile": "wood"},
 
-	"_signs_about": "Signs a player marks on a map by hand (asked for by Block, 2026-12-20): click a spot on the map screen (M), pick a sign and give it a name. Each is a small pixel picture, rows of 11 characters: # is the map's ink, o its accent (ochre on maps that have it), . is bare. The marks above draw with the same signs. auto_only: a sign only the map marks by itself (where you fell), not offered on the map screen. A tier's signs value caps how many hand signs a page holds.",
+	"_signs_about": "Signs a player marks on a map by hand (asked for by Block, 2026-12-20): click a spot on the map screen (M), pick a sign and give it a name. Each is a small pixel picture, rows of 11 characters: # is the map's ink, o its accent (ochre on maps that have it), . is bare. The marks above draw with the same signs. auto_only: a sign only the map marks by itself (where you fell, an old work site), not offered on the map screen. A tier's signs value caps how many hand signs a page holds.",
 	"signs": {
 		"camp": {"name": "Camp", "px": ["....#......", "...#.#.....", "...#.#.....", "..#...#....", "..#.#.#....", ".#.###.#...", ".#.###.#...", "#..###..#..", "#########.."]},
 		"fire": {"name": "Fire", "px": [".....#.....", "....##.....", "....###.#..", "...##o####.", "..##ooo###.", "..#ooooo##.", "..#oooooo#.", "...#oooo#..", "....####...", ".#.......#.", "..#######.."]},
@@ -59,6 +59,7 @@
 		"trap": {"name": "Trap", "px": ["........#..", ".......#...", "......#....", ".....#.....", "...###.....", "..#...#....", "..#...#....", "...#.#.....", "....#......", "...#.#.....", "..#...#...."]},
 		"waymark": {"name": "Trail marker", "px": ["...ooooo...", "....###....", "...#####...", "....###....", "..#######..", "...#####...", ".#########.", "..#######..", "###########"]},
 		"fell": {"name": "Where I fell", "auto_only": true, "px": ["...........", ".##.....##.", ".###...###.", "..###.###..", "...#ooo#...", "....ooo....", "...#ooo#...", "..###.###..", ".###...###.", ".##.....##.", "..........."]},
+		"old_site": {"name": "Old work site", "auto_only": true, "px": ["..#........", ".###...#...", ".#.#..###..", "#####.#.#..", "#.#.###.###", "###########", "#.#.#.#.#.#", "###########", ".oo.o..o.oo"]},
 		"cairn": {"name": "Meeting place", "px": ["....###....", "...#...#...", "....###....", "..##...##..", ".#.......#.", "..#######..", ".#..#.#..#.", "#...#.#...#", ".#########."]}
 
 	}

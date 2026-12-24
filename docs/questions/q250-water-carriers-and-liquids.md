@@ -13,4 +13,4 @@ Raised by water carriers and liquids:
 253. **Wooden pail:** answered by Block (2026-12-18): **add it now:** a pail hollowed from a log section with the adze, sturdier than bark and heavier (Stone Age work; staved buckets still come with coopering).
      **Built (first draft, same branch):** the hollowed log pail (10 l, 2.4 kg, seeps 0.02 l an hour; recipe `log_pail`: hew a section round, hollow it with an adze, bore and fit a withy handle, optional pitch).
 254. **More liquids:** answered by Block (2026-12-18): **broth, fat and milk:** broth (from boiling) and rendered fat as liquids now, and milk once goats or sheep are kept (question 333).
-     Broth and rendered fat built (first draft, `FoodLiquids`); milk not built yet.
+     Broth and rendered fat are on main (`FoodLiquids`), as is milk (`Husbandry`, `Dairy`).

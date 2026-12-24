@@ -146,6 +146,9 @@ static func surroundings(m: Node) -> void:
 	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
 	bee_nests.setup(authority, player)
 	pausable(m, bee_nests)
+	var footprints := FootprintViews.new()   # footprints and animal tracks in snow, mud and sand (Footprints)
+	footprints.setup(authority, player)
+	pausable(m, footprints)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(w, authority, player)
 	pausable(m, grass_view)
@@ -170,6 +173,7 @@ static func panels(m: Node) -> void:
 	inv_panel.goals = m.goals
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
+	inv_panel.play_requested.connect(m._close_panels)
 	var debug_menu := DebugMenu.new()
 	m.debug_menu = debug_menu
 	hud.add_child(debug_menu)
