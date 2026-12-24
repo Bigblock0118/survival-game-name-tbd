@@ -8,7 +8,7 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.title = "Rope bridge"
 	b.info = RopeBridges.describe(e)
 	var eye := c.pos + Vector3(0, Player.EYE, 0)
-	var at_end := eye.distance_to(e["a"]) <= ToolDefs.REACH + 0.75 or eye.distance_to(e["b"]) <= ToolDefs.REACH + 0.75
+	var at_end := eye.distance_to(e["a"]) <= ToolDefs.reach_m() + 0.75 or eye.distance_to(e["b"]) <= ToolDefs.reach_m() + 0.75
 	b.acts.append(["E", "Untie it and take it down" if at_end else "Untie it at one of its ends", at_end])
 
 

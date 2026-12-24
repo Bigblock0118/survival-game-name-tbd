@@ -132,6 +132,11 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
+	# Reuse the placement fixtures for their recovery checks. Full runs
+	# and CI shards already run each fixture once.
+	if only.has("smoke_no_free_items"):
+		for step in ["hoists", "juicing", "mills", "oven", "rope_ladders", "rope_bridges", "trail_markers", "power"]:
+			only.append("smoke_" + step)
 	for i in range(lo, hi):
 		if not only.is_empty() and not only.has(steps[i][0]):
 			continue
@@ -219,6 +224,7 @@ func _steps() -> Array:
 		["test_wear_slots", func() -> void: _test_wear_slots()],
 		["test_quality", func() -> void: _test_quality()],
 		["test_inventory", func() -> void: _test_inventory()],
+		["smoke_request_edges", func() -> void: load("res://tests/smoke_request_edges.gd").run(self)],
 		["smoke_refusals", func() -> void: load("res://tests/smoke_refusals.gd").run(self)],
 		["test_durability_rules", func() -> void: _test_durability_rules()],
 		["test_wear_death", func() -> void: _test_wear_death()],
@@ -350,6 +356,7 @@ func _steps() -> Array:
 		["smoke_double_doors", func() -> void: load("res://tests/smoke_double_doors.gd").run(self, _find_flat_site(190, 260))],
 		["smoke_m5_stakes", func() -> void: load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))],
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
+		["smoke_weir_wood", func() -> void: load("res://tests/smoke_weir_wood.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
 		["smoke_m5_farming", func() -> void: load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))],
 		["smoke_sickle", func() -> void: load("res://tests/smoke_sickle.gd").run(self, _find_flat_site(250, 350))],
@@ -473,8 +480,11 @@ func _steps() -> Array:
 		["smoke_bronze", func() -> void: load("res://tests/smoke_bronze.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_working", func() -> void: load("res://tests/smoke_bronze_working.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_bronze_stock", func() -> void: load("res://tests/smoke_bronze_stock.gd").run(self, _find_flat_site(360, 210))],
+		["smoke_bronze_chain", func() -> void: load("res://tests/smoke_bronze_chain.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_socketed_axe", func() -> void: load("res://tests/smoke_socketed_axe.gd").run(self, _find_flat_site(360, 210))],
 		["smoke_pot_bellows", func() -> void: load("res://tests/smoke_pot_bellows.gd").run(self, _find_flat_site(380, 210))],
+		["smoke_bronze_hoe", func() -> void: load("res://tests/smoke_bronze_hoe.gd").run(self, _find_flat_site(400, 210))],
+		["smoke_smith_tongs", func() -> void: load("res://tests/smoke_smith_tongs.gd").run(self, _find_flat_site(420, 210))],
 		["smoke_copper_path", func() -> void: load("res://tests/smoke_copper_path.gd").run(self, _find_flat_site(360, 200))],
 		["smoke_copper_polish", func() -> void: load("res://tests/smoke_copper_polish.gd").run(self)],
 		["smoke_material_advice", func() -> void: load("res://tests/smoke_material_advice.gd").run(self)],
@@ -494,6 +504,7 @@ func _steps() -> Array:
 		["smoke_lightning", func() -> void: load("res://tests/smoke_lightning.gd").run(self, _find_flat_site(380, 180))],
 		["smoke_lightning_fires", func() -> void: load("res://tests/smoke_lightning.gd").run_fires(self, _find_flat_site(380, 180))],
 		["smoke_spike_pass", func() -> void: load("res://tests/smoke_spike_pass.gd").run(self, main_site)],
+		["smoke_grass_creep_far", func() -> void: load("res://tests/smoke_grass_creep_far.gd").run(self)],
 		["smoke_water_carriers", func() -> void: load("res://tests/smoke_water_carriers.gd").run(self, _find_flat_site(340, 160))],
 		["smoke_sap", func() -> void: load("res://tests/smoke_sap.gd").run(self, _find_flat_site(150, 200))],
 		["smoke_liquids_paint", func() -> void: load("res://tests/smoke_liquids_paint.gd").run(self, _find_flat_site(180, 230))],
@@ -533,6 +544,7 @@ func _steps() -> Array:
 		["smoke_grass_detail", func() -> void: load("res://tests/smoke_grass_detail.gd").run(self)],
 		["smoke_grass_give_way", func() -> void: load("res://tests/smoke_grass_give_way.gd").run(self)],
 		["smoke_plant_fade", func() -> void: load("res://tests/smoke_plant_fade.gd").run(self)],
+		["smoke_entity_materials", func() -> void: load("res://tests/smoke_entity_materials.gd").run(self)],
 		["smoke_draw_calls", func() -> void: load("res://tests/smoke_draw_calls.gd").run(self)],
 		["smoke_ground_groups", func() -> void: load("res://tests/smoke_ground_groups.gd").run(self)],
 		["smoke_chunk_culling", func() -> void: load("res://tests/smoke_chunk_culling.gd").run(self)],

@@ -208,7 +208,8 @@ When it is answered, mark it answered in place, with who answered and the date, 
 Never renumber or delete a question, so references to its number stay valid.
 The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, asked for by Block, 2026-12-21); seven already were and stay as they are (580, 910 and 1040 to 1044), so cite those with their file.
 
-- **Each feature owns a range of question numbers.** Before adding questions, look at the file names in `docs/questions/` on `main` and on every open pull request, and take the next free block of ten above the highest number in use (for example, if 570 to 573 are taken, start at 580).
-  Create `docs/questions/q<first>-<topic>.md` for it, and add later questions from the same feature to that file while the block lasts.
-  The coordinator in the project chat may also hand a thread its block.
+- **A new question takes its number from its pull request (Block, 2026-12-24).** Open the draft pull request first, then number its questions from the pull request's number times 100: pull request 812's questions are 81201, 81202 and so on up to 81299, in `docs/questions/q81200-<topic>.md`.
+  No two pull requests share a number, so two branches can't pick the same question number and nobody has to look through the open pull requests first (on 2026-12-24 three groups of open pull requests had claimed the same block of ten).
+  CI's `changes` job fails a pull request whose new question file uses another pull request's hundred.
+  Questions numbered before this (below 10000, claimed in blocks of ten) keep their numbers, and so does a pull request opened before the rule, unless its numbers clash with ones already on `main`: then it renumbers its new questions from its own pull request number.
 - To list questions not yet answered: `grep -n "^[0-9]*\. " docs/questions/*.md | grep -vi answered`.

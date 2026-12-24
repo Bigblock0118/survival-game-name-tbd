@@ -214,6 +214,12 @@ static func creep_grass(a: GameAuthority, hours: float) -> int:
 	var w := a.world
 	var turned := 0
 	for k in bare.keys():
+		# Land no one has filled waits until it is filled again: reading it
+		# here filled its column on this thread, 4 to 20 ms each (the bug
+		# hunt, 2026-12-24: rock carvings cut in new regions far away put
+		# their columns on this list, a hitch of 40 to 180 ms every check).
+		if not w.filled.has(Vector2i(k.x >> 4, k.y >> 4)):
+			continue
 		var y := w.surface_block_y(k.x, k.y)
 		var b := w.ground_block(k.x, y, k.y)
 		if Farming.is_tilled(b):

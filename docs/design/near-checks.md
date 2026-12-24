@@ -48,9 +48,9 @@ All in `Fires`; each caller passes the stage set it means:
 
 ## Reach
 
-- A player reaches what is within `ToolDefs.REACH` (3.5 m) of their eye, plus 0.75 m of slack for the aimed point: `GameAuthority._in_reach(pid, point)`.
+- A player reaches what is within `ToolDefs.reach_m()` (3.5 m, `reach_m` in `data/survival.json` "equipment") of their eye, plus 0.75 m of slack for the aimed point: `GameAuthority._in_reach(pid, point)`.
   Every `request_*` that acts on a spot or an entity checks it (on the host in co-op), not the client.
-- Placed storage opens from `Storage.REACH_M` (also 3.5 m); thrown and shot weapons use `Hunting.reach_m(tool)`.
+- Placed storage opens from the same `ToolDefs.reach_m()`, measured from the player's position (`Storage.open_entity`, the woodpile panel); thrown and shot weapons use `Hunting.reach_m(tool)`.
 - A new interaction checks `_in_reach` with the point actually aimed at (`GameAuthority.micro_center` for a cell, the block centre for a block, the entity's position or its closest point).
 
 ## Players near a spot

@@ -108,6 +108,10 @@ static func dig_plant_swings(e: Dictionary, tool_id: String) -> int:
 static func dig_hint(e: Dictionary) -> String:
 	if dig_action(e) == "cut":
 		return "Cut the shoots with an axe or a sharp flake."
+	var dg: Dictionary = GameData.plant(e.get("species", "")).get("dig", {})
+	if dg.has("text"):
+		var tx := str(dg["text"])
+		return tx.left(1).to_upper() + tx.substr(1)
 	return "Dig the roots out with a digging stick."
 
 
@@ -157,6 +161,8 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, qui
 	if plant_dug(e) and not e.has("left"):
 		if dig_action(e) == "cut":
 			return a._fail(pid, "%s: cut the shoots: hold the left mouse button with an axe or a sharp flake." % name)
+		if d["dig"].has("text"):   # a bed of shellfish, not roots (razor clams)
+			return a._fail(pid, "%s: %s" % [name, str(d["dig"]["text"])])
 		return a._fail(pid, "%s: the roots are deep in the mud. Dig them out: hold the left mouse button with a digging stick." % name)
 	return _gather(a, pid, id, e, quiet)
 

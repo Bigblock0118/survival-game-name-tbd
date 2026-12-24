@@ -458,6 +458,8 @@
 		]
 	},
 	"sprite_frames": {
+		"plant_beach_shells_mature_1": 0.39,
+		"plant_beach_shells_mature_2": 0.47,
 		"plant_bilberry_dormant_1": 0.52,
 		"plant_bilberry_dormant_2": 0.48,
 		"plant_bilberry_flowering_1": 0.58,
@@ -530,6 +532,8 @@
 		"plant_cep_fruiting_2": 0.32,
 		"plant_chanterelle_fruiting_1": 0.24,
 		"plant_chanterelle_fruiting_2": 0.26,
+		"plant_cockle_bed_mature_1": 0.5,
+		"plant_cockle_bed_mature_2": 0.48,
 		"plant_cotton_grass_dormant_1": 0.61,
 		"plant_cotton_grass_dormant_2": 0.51,
 		"plant_cotton_grass_mature_1": 0.55,
@@ -698,6 +702,8 @@
 		"plant_raspberry_mature_2": 1.08,
 		"plant_raspberry_young_1": 0.55,
 		"plant_raspberry_young_2": 0.56,
+		"plant_razor_bed_mature_1": 0.52,
+		"plant_razor_bed_mature_2": 0.52,
 		"plant_reeds_dormant_1": 1.88,
 		"plant_reeds_dormant_2": 1.92,
 		"plant_reeds_flowering_1": 1.84,

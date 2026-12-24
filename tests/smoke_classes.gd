@@ -191,7 +191,7 @@ static func _body(t, a: GameAuthority) -> void:
 	p["look"] = {"height": 4, "build": "stocky"}
 	t.check(BodyBuild.steps(a, PID) == 2 and is_equal_approx(BodyBuild.reach_mult(a, PID), 1.08)
 		and is_equal_approx(BodyBuild.hunger_mult(a, PID), 1.04 * 1.05) and is_equal_approx(BodyBuild.carry_mult(a, PID), 1.08)
-		and is_equal_approx(BodyBuild.reach_m(a, PID), ToolDefs.REACH * 1.08),
+		and is_equal_approx(BodyBuild.reach_m(a, PID), ToolDefs.reach_m() * 1.08),
 		"body: tall reaches and sees 8% further and higher, stocky carries 8% more, both hungrier")
 	var tall_eye := a._eye(PID).y - (p["pos"] as Vector3).y
 	p["look"] = {"height": 0, "build": "slim"}
