@@ -662,6 +662,7 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		_cure_pass(true)
 	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
+	BlockPrank.step(self, delta)   # the F6 Block prank (Kyle, 2026-12-24)
 	FireSpread.work(self)   # a big grass fire's spread rolls, a few each frame (question 732)
 	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
@@ -1097,6 +1098,12 @@ func debug_set_weather(pid: int, kind: String) -> void:
 ## only; shared with co-op clients through NetSync's shared state; not saved.
 func debug_set_jimbo(pid: int, on: bool) -> void:
 	Jimbo.switch(self, pid, on)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-24, a joke on Block): switch the
+## Block prank on or off. Host only; not saved.
+func debug_set_block_prank(pid: int, on: bool) -> void:
+	BlockPrank.switch(self, pid, on)
 
 
 func to_save() -> Dictionary:
