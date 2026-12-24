@@ -402,9 +402,10 @@ static func rain_on_lights(a: GameAuthority, pid: int) -> void:
 
 
 ## Share of the hours from `from_h` to `to_h` that things set out at `pos`
-## keep drying: 1 under cover, more in dry weather with wind (Wind.dry_mult),
-## less while it rains on them; warm air (and the sun, out in it) speeds it
-## too (summer heat, SummerHeat.dry_mult; Block, question 3533).
+## keep drying: under cover only warm air changes it (1 in cool air), out in
+## the open more in dry weather with wind (Wind.dry_mult) and less while it
+## rains on them; warm air (and the sun, out in it) speeds it too (summer
+## heat, SummerHeat.dry_mult; Block, question 3533).
 static func dry_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: float) -> float:
 	if to_h <= from_h or Climate.is_fixed():
 		return 1.0

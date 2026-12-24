@@ -75,14 +75,15 @@ static func dry_over(world: VoxelWorld, pos: Vector3, from_h: float, to_h: float
 ## each about 25 to 45 microseconds, so a cell catching up on days away would
 ## pay it for every woodpile, rack and pot in it: the average is kept for the
 ## same span at nearly the same place (64 m, a hundredth of a degree of
-## latitude, half a degree of height cooling), which every thing in one
+## latitude, half a degree of height cooling) and the same world's weather
+## (its seed and the F6 preset), which every thing in one
 ## active-area cell shares when it catches up (Grok's review of PR 652).
 static func dry_over_at(where: Dictionary, in_sun: bool, from_h: float, to_h: float) -> float:
 	if to_h <= from_h or Climate.is_fixed():
 		return 1.0
-	var key := "%d|%d|%d|%d|%d|%s|%s|%s" % [roundi(float(where.get("x", 0.0)) / 64.0), roundi(float(where.get("z", 0.0)) / 64.0),
+	var key := "%d|%d|%d|%d|%d|%s|%s|%s|%d" % [roundi(float(where.get("x", 0.0)) / 64.0), roundi(float(where.get("z", 0.0)) / 64.0),
 			roundi(float(where.get("lat", 0.0)) * 100.0), roundi(float(where.get("cool", 0.0)) * 2.0), int(in_sun), from_h, to_h,
-			Climate.weather_override()]
+			Climate.weather_override(), Climate.weather_seed()]
 	var memo := _memo()
 	if memo.has(key):
 		return float(memo[key])

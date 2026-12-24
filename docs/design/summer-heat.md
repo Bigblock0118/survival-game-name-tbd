@@ -23,7 +23,7 @@ When a branch changes this system, it updates this file in the same pull request
   The heat is the air (`Climate.air_c`), plus the sun's heat when nothing roofs the thing over (`Weather.exposed`).
   Air cooler than 15 °C changes nothing, so cool days and winter dry things as before; a summer day's average is about 1.5 times out in the sun and 1.3 times under a roof.
   `SummerHeat.dry_over` averages it over the hours being stepped (one sample a game hour, up to 96), so a catch-up after time away comes out the same.
-  Each average is kept (Engine metadata, up to 512) for the same span at nearly the same place (64 m, a hundredth of a degree of latitude, half a degree of height cooling, the F6 weather preset), so every woodpile, rack and pot in an active-area cell catching up together pays for one: 96 samples cost about 2 to 4.5 ms here, a kept one a few microseconds.
+  Each average is kept (Engine metadata, up to 512) for the same span at nearly the same place (64 m, a hundredth of a degree of latitude, half a degree of height cooling, the world's weather seed and the F6 weather preset), so every woodpile, rack and pot in an active-area cell catching up together pays for one: 96 samples cost about 2 to 4.5 ms here, a kept one a few microseconds.
   `Weather.dry_share` takes the sun's cloud from the same weather sample as its rain.
 - **What it dries:**
   - Everything that already used `Weather.dry_share` (woodpiles seasoning wood and brush, peat stacks, cut grass drying on the ground, birch bark on a drying rack): out in the open the heat joins the wind in dry weather, and under a roof the warm air alone speeds it.

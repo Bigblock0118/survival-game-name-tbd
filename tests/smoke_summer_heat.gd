@@ -211,4 +211,13 @@ static func _body_heat(t, sun: float) -> void:
 		if ev["kind"] == "death":
 			edge_cause = str(ev["cause"])
 	t.check(edge_cause != "" and edge_cause != "heatstroke", "a death just under the Heatstroke stage isn't labelled heatstroke (%s)" % edge_cause)
+	# In heatstroke but already out of health from something else: that is the cause, not the heat.
+	var other := Survival.new_vitals()
+	other["core"] = stroke_c + 0.5
+	other["health"] = 0.0
+	var other_cause := ""
+	for ev in Survival.step(other, 0.01, hot):
+		if ev["kind"] == "death":
+			other_cause = str(ev["cause"])
+	t.check(other_cause != "" and other_cause != "heatstroke", "harm taken before the heat this step keeps its own cause (%s)" % other_cause)
 	t.check(float(vh["core"]) <= float(h["max_c"]), "the body never heats past its cap")

@@ -308,8 +308,9 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	events.append_array(FallDamage.step(v, dt))   # a sprained ankle heals with time (question 3291)
 	# Heatstroke costs health (body heat, question 2503).
 	var hot := SummerHeat.hot_stage(v)
-	var heat_hurt := hot.has("health_per_hour")
-	if heat_hurt:
+	# Heatstroke is the cause only when its harm takes the last health, not when something earlier this step already had.
+	var heat_hurt := hot.has("health_per_hour") and health(v) > 0.0
+	if hot.has("health_per_hour"):
 		hurt(v, float(hot["health_per_hour"]) * dt)
 	# Health recovers slowly while fed, watered, warm and rested.
 	# Mild hunger (a food stage with "heals") doesn't stop healing (Block, 2026-12-19).
