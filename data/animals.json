@@ -210,7 +210,11 @@
 			"player": {
 				"print": "foot",
 				"size_m": 0.62,
-				"name": "Footprints"
+				"name": "Footprints",
+				"eider": {"print": "web", "size_m": 0.42, "name": "Eider tracks"},
+				"gull": {"print": "web", "size_m": 0.4, "name": "Gull tracks"},
+				"puffin": {"print": "web", "size_m": 0.32, "name": "Puffin tracks"},
+				"aurochs": {"print": "ox", "size_m": 0.6, "name": "Aurochs tracks"}
 			},
 			"hare": {
 				"print": "hare",
