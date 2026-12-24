@@ -33,7 +33,9 @@ const SYSTEM_COLOR := "d8c38a"
 const NOTE_COLOR := "b8b0a0"
 
 ## The local player (main sets it when a co-op client joins).
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var authority: GameAuthority
 ## The HUD whose bottom left corner it sits in (HUD.chat_rect, chat_height).
 var hud: HUD
