@@ -157,7 +157,7 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		how = "  You lift the end of the %s log (%s) and prop it on the trigger.%s" % [
 			log_name(te["log"]).to_lower(), Units.mass(Haulers.log_kg(te["log"])), how]
 	if not (kc.get("baits", {}) as Dictionary).is_empty():
-		how += "  Right-click food onto it to bait it."
+		how += "  " + str(kc.get("bait_hint", "Right-click food onto it to bait it."))
 	a.feedback.emit(pid, "You set the %s.%s" % [nm, how])
 	return {"ok": true, "action": "set_trap", "id": id, "position": pos}
 
@@ -501,6 +501,15 @@ static func bait_group(kind: String, item_id: String) -> String:
 	return ""
 
 
+## The species a bait group draws: its "draws", or with "draws_all" every
+## species the trap catches (chum draws every fish to a basket trap or net).
+static func bait_draws(kind: String, group: String) -> Array:
+	var g: Dictionary = kind_cfg(kind).get("baits", {}).get(group, {})
+	if bool(g.get("draws_all", false)):
+		return (kind_cfg(kind).get("catch", {}) as Dictionary).keys()
+	return g.get("draws", [])
+
+
 static func takes_bait(kind: String, item_id: String) -> bool:
 	return bait_group(kind, item_id) != ""
 
@@ -515,8 +524,8 @@ static func wants_bait(a: GameAuthority, item: String, target: Dictionary) -> bo
 
 
 ## A trap with 'baits': species the bait draws are caught at the full
-## chance, others (and all of them unbaited or with stale bait) at
-## unbaited_mult.
+## chance times bait_mult (1 unless set: chum in a basket fish trap or net),
+## others (and all of them unbaited or with stale bait) at unbaited_mult.
 static func baited_catch(e: Dictionary, catch: Dictionary) -> Dictionary:
 	var kc := kind_cfg(str(e["kind"]))
 	var bgs: Dictionary = kc.get("baits", {})
@@ -525,12 +534,12 @@ static func baited_catch(e: Dictionary, catch: Dictionary) -> Dictionary:
 	var draws: Array = []
 	var bait := str(e.get("bait", ""))
 	if bait != "" and float(e["rolled_h"]) <= float(e.get("bait_until_h", -1.0)):
-		draws = bgs.get(bait_group(str(e["kind"]), bait), {}).get("draws", [])
+		draws = bait_draws(str(e["kind"]), bait_group(str(e["kind"]), bait))
 	var m := float(kc.get("unbaited_mult", 1.0))
+	var bm := float(kc.get("bait_mult", 1.0))   # chum in a basket trap or net: drawn fish come more often
 	var out := catch.duplicate()
 	for sp in out:
-		if not draws.has(sp):
-			out[sp] = float(out[sp]) * m
+		out[sp] = float(out[sp]) * (bm if draws.has(sp) else m)
 	return out
 
 
@@ -556,13 +565,16 @@ static func bait(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	e["bait"] = item
 	e["bait_until_h"] = a.clock.hours + float(kc.get("bait_hours", 48.0))
 	a.entities.changed(id)
-	var draws: Array = kc.get("baits", {}).get(bait_group(str(e["kind"]), item), {}).get("draws", [])
+	var draws: Array = bait_draws(str(e["kind"]), bait_group(str(e["kind"]), item))
 	var who := PackedStringArray()
 	for sp in draws:
 		if weighted_catch(e, {sp: 1.0}).has(sp):
 			who.append(Animals.name_of({"species": sp}).to_lower() + "s")
-	var msg := "You %s the %s's bait stick with %s" % ["re-bait" if fresh else "bait", nm, ItemDefs.item_name(item).to_lower()]
-	msg += (": it draws %s for about %d game days." % [" and ".join(who), int(round(float(kc.get("bait_hours", 48.0)) / 24.0))]) if not who.is_empty() else "."
+	var into := str(kc.get("bait_into", "%s's bait stick"))   # where the bait goes ("%s" = the trap's name)
+	var msg := "You %s the %s with %s" % ["re-bait" if fresh else "bait", into % nm, ItemDefs.item_name(item).to_lower()]
+	var bh := float(kc.get("bait_hours", 48.0))
+	var for_how := ("about %d game days" % int(round(bh / 24.0))) if bh >= 36.0 else ("about %d game hours" % int(round(bh)))
+	msg += (": it draws %s for %s." % [" and ".join(who), for_how]) if not who.is_empty() else "."
 	if (kc.get("heavy_species", []) as Array).size() > 0 and weight_kg(e) < float(kc.get("heavy_kg", 0.0)):
 		msg += "  Its stone is too light to kill a fox: a heavier one (a %s) would." % ItemDefs.item_name("sandstone_slab").to_lower()
 	a.feedback.emit(pid, msg)
