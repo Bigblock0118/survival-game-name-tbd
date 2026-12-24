@@ -228,6 +228,7 @@
 					"text": [
 						"You learn by looking. Press [b]I[/b] at a tree, a log, a plant, a rock, a fire or a carcass, or at nothing to look at what you hold, and your character thinks about it: what it might be good for, more so when you carry the other things it goes with. Hovering an item in the inventory shows the same thought.",
 						"Your [b]journal[/b] is the first page of this guide. It notes the first time you make, find, light or kill something, and it suggests what to try next from what you have done.",
+						"Under it, [b]your tech tree[/b] grows with what you carry: each new thing you pick up or make opens the recipes it goes into, and a recipe unlocks once you have come across everything it needs. What you haven't found yet shows as ???. You can still make anything you have the things for; the tree only shows the way.",
 						"{img:stump_marks}",
 						"[b]Signs in the world.[/b] A felled stump shows the notch and back cut that brought it down, and a log's end shows where it will split. Chert lying by the water glints when wet.",
 						"Old camps and rock drawings are described under {entry:finding|where to find things}; a drawing you stand in front of is copied into the journal."

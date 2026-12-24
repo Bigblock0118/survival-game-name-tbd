@@ -1971,6 +1971,12 @@ static func role_takes(role_id: String, category: String) -> bool:
 static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 	var dc: Dictionary = db["discovery"]
 	var items: Dictionary = db["items"]
+	var tt: Dictionary = dc.get("tech_tree", {})
+	for k in ["intro", "count", "empty", "ready", "branches", "made", "needs_more", "hidden"]:
+		if str(tt.get(k, "")) == "":
+			errors.append("discovery.json: tech_tree has no '%s' text" % k)
+	if str(tt.get("count", "")).count("%d") != 3:
+		errors.append("discovery.json: tech_tree 'count' needs three %d (found, unlocked, all)")
 	for part in (dc.get("camps", {}).get("loot", {}) as Dictionary):
 		for d in dc["camps"]["loot"][part]:
 			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):

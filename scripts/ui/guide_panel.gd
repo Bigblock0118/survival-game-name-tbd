@@ -34,6 +34,10 @@ var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## returns its BBCode (Journal.page_text for the local player).
 var journal_text := Callable()
 const JOURNAL := "journal"
+## The player's tech tree page (Kyle, 2026-12-24), set by main: returns its
+## BBCode (TechTree.page_text for the local player).
+var tech_text := Callable()
+const TECH := "tech_tree"
 ## A search result's line of matching text: how long, and its font size (base).
 const SNIPPET_CHARS := 70
 const SNIPPET_FONT := 13
@@ -252,6 +256,13 @@ func _fill_tree() -> void:
 		ji.set_custom_color(0, Color(0.95, 0.86, 0.62))
 		if _page == JOURNAL:
 			ji.select(0)
+	if tech_text.is_valid():
+		var ti := _tree.create_item(root)
+		ti.set_text(0, "Your tech tree")
+		ti.set_metadata(0, TECH)
+		ti.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		if _page == TECH:
+			ti.select(0)
 	for ch in GuideBook.chapters():
 		var pages: Array = ch["pages"]
 		var shown := pages
@@ -296,13 +307,13 @@ func _on_tree_selected() -> void:
 
 ## Show a page ("entry:ID", "recipe:ID" or "item:ID").
 func open_page(page: String, remember := true) -> void:
-	if page == JOURNAL and journal_text.is_valid():
+	if _special(page):
 		if remember and _page != "" and _page != page:
 			_history.append(_page)
 			_forward.clear()
 		_page = page
 		_full = false
-		_page_title.text = "Your journal"
+		_page_title.text = "Your journal" if page == JOURNAL else "Your tech tree"
 		_show_text()
 		_text.scroll_to_line(0)
 		_preview.show_pattern({}, "")
@@ -324,6 +335,11 @@ func open_page(page: String, remember := true) -> void:
 	_preview.show_pattern(pat, GameData.recipe(page.get_slice(":", 1)).get("input", "") if not pat.is_empty() else "")
 	_update_nav()
 	_select_in_tree(page)
+
+
+## The player's own pages (journal, tech tree), shown from main's callables.
+func _special(page: String) -> bool:
+	return (page == JOURNAL and journal_text.is_valid()) or (page == TECH and tech_text.is_valid())
 
 
 ## A link in the page: another page, a section of this one ("sec:N"), or the
@@ -349,6 +365,9 @@ func _show_text() -> void:
 	_sections.clear()
 	if _page == JOURNAL and journal_text.is_valid():
 		_text.text = str(journal_text.call())
+		return
+	if _page == TECH and tech_text.is_valid():
+		_text.text = str(tech_text.call())
 		return
 	var body := GuideBook.text(_page, _full)
 	body = _with_contents(body)
@@ -387,10 +406,10 @@ func _update_nav() -> void:
 	_back.disabled = _history.is_empty()
 	_fwd.disabled = _forward.is_empty()
 	var nb: Array[String] = ["", ""]
-	if _page != JOURNAL:
+	if not _special(_page):
 		nb = GuideBook.neighbours(_page)
 	_crumb.text = ""
-	if _page != "" and _page != JOURNAL:
+	if _page != "" and not _special(_page):
 		var folder := GuideBook.folder_of(_page)
 		_crumb.text = GuideBook.chapter_of(_page) + ("  ›  " + folder if folder != "" else "")
 	_prev_btn.text = "< " + GuideBook.title(nb[0]) if nb[0] != "" else ""
