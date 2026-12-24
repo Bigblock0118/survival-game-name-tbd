@@ -205,7 +205,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
       The fish trap now also catches perch and eels, the net perch and pike, the gorge line pike, perch and eels.
       Gutting gives raw fish (pike 3 and a bone, eel 2 and fat).
     - **Chum, fish ponds and stone tidal weirs (asked for by Kyle, 2026-12-24: "maybe fish farms as well", "fish traps", "with chum bait"; built in three pull requests, one per system):**
-      Chum: raw fish or fish skins pounded in the mortar bait a basket fish trap or net, drawing every fish it catches 2.5 times as often for a day; first draft on branch `claude/fish-chum-1798110000`.
+      Chum: raw fish or fish skins pounded in the mortar bait a basket fish trap or net, drawing every fish it catches 2.5 times as often for a day; first draft on branch `claude/fish-chum-1798110000` (draft pull request 771).
       A stocked fish pond (fish caught alive and let into a closed pond, breeding there) and a stone tidal weir on the shore (sea fish trapped behind it as the tide goes out) are planned next, each on its own branch.
       Open questions 4620 to 4629 (`docs/questions/q4620-fishing-chum-ponds-weirs.md`).
     - **Shore (`habitat: shore`, dry land within 4 m of water):** mallard and greylag goose (pluck for 10 or 20 feathers, then meat, bone and fat) and the beaver (out from dusk to dawn; pelt, fat, meat).
