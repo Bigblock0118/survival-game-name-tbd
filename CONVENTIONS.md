@@ -186,6 +186,14 @@ when this file and they disagree, they win. Keep this file in step with them
   belong together (stacked, same lines, duplicates, tiny docs-only) for Block,
   Claude Code, Codex and Copilot, in one `claude/` branch; for Kyle's it only
   posts a proposal to Block.
+- Push fewer, larger pull requests, one per theme (Block, 2026-12-24). Before
+  opening one, check `main` and the open pull requests: if one of yours is on
+  the same system or changes the same shared files (`main.gd`,
+  `game_authority.gd`, `data/items.json`, `tests/smoke_test.gd`, the save
+  version), add new commits to it instead, unless it is ready and only waiting
+  to merge. Put a follow-up on its pull request's branch instead of stacking a
+  new pull request on it. Don't split one feature into a pull request per file
+  or step, and don't mix unrelated systems.
 - Start each session with `git fetch origin`; on a clean `main` run
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.

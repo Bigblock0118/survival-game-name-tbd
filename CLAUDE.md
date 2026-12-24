@@ -449,6 +449,11 @@ Two people work on this repository, each possibly with their own Claude session.
 - **One system per branch.** For example: inventory UI on one branch, survival meters on another.
   Don't mix unrelated systems.
   Shared files such as `game_authority.gd`, `main.gd` and `data/items.json` change in small, focused edits so parallel branches merge cleanly.
+- **Fewer, larger pull requests: one per theme (Block, 2026-12-24).** On 2026-12-24 Kyle's sessions had 48 pull requests open at once, many of them small, stacked or changing the same files; each one runs CI, needs its own review and can conflict with the others.
+  Before opening a pull request, check `main` and the open pull requests (step 2 of "Start of every session"): if one of your own open pull requests is on the same system or theme, or changes the same shared files (`main.gd`, `game_authority.gd`, `data/items.json`, `tests/smoke_test.gd`, the save version), add the work to it as new commits instead of opening another, unless it is already ready and waiting only for its merge.
+  A follow-up that needs one of your open pull requests goes on that pull request's branch, not in a new pull request stacked on it, so a chain of stacked pull requests becomes one.
+  Keep one pull request per theme: a feature with its art, guide page, tests and plan lines, or one pass of related bug fixes; don't split one feature into a pull request per file or per step, and don't mix unrelated systems (see "One system per branch").
+  This binds every agent, and is written above all for Kyle's Claude sessions, which open the most small pull requests.
 - **Merge only through pull requests**, reviewed by the other person (or their Claude) before merging.
   The PR description says what changed, why, and how it was tested.
   Don't push to `main` directly.
