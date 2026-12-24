@@ -232,12 +232,15 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 
 ## Does a water species live in the water at (x, z)? Its "waters": fresh
 ## (the default: lakes, rivers and streams), sea (out at sea) or both
-## (sea life, asked for by Kyle, 2026-12-23).
+## (sea life, asked for by Kyle, 2026-12-23); and does that water suit it
+## now: its current and the months it is found there (FishWaters: river
+## and lake fish, Kyle, 2026-12-24).
 static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> bool:
 	var ws := str(spec(species).get("waters", "fresh"))
-	if ws == "both":
-		return true
-	return Sea.at(a.world, floori(x), floori(z)) == (ws == "sea")
+	var at_sea := Sea.at(a.world, floori(x), floori(z))
+	if ws != "both" and at_sea != (ws == "sea"):
+		return false
+	return FishWaters.suits(a, species, x, z, at_sea)
 
 
 ## Where a bottom species (flounder, crabs, lobster) rests in the water over
