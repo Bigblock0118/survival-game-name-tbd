@@ -56,6 +56,20 @@ static func _plant_rolls(t) -> void:
 				if str(full) != str(found.get(si, [])):
 					wrong += 1
 	t.check(wrong == 0 and kept > 0, "a parent cell's clumps worked out for every species at once are the ones each species gets on its own (%d of %d with a clump)" % [kept, looked])
+	# Sea plants are turned down the same way, point by point (_place_sea):
+	# the patch weight never passes the most the table says it can be.
+	var over := 0
+	var sea_rows := 0
+	for row in table:
+		if not str(row[2]).begins_with("sea_"):
+			continue
+		sea_rows += 1
+		for i in 400:
+			var px := (i % 20) * 37 - 300
+			var pz := (i / 20) * 41 - 300
+			if PlantPlacement.parent_weight(row[1], px, pz, int(row[4]) + 7, gen.seed) > float(row[6]) + 1e-9:
+				over += 1
+	t.check(over == 0 and sea_rows > 0, "a sea plant's patch weight never passes the most its roll is first held against (%d sea species)" % sea_rows)
 
 
 ## The models built on worker threads behind the loading screen are the

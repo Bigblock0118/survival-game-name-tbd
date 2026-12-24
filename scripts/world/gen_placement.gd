@@ -679,6 +679,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	# Each species in turn (its order decides who gets a block two would
 	# take): its pond shallows, marsh ring or sea band, then its clumps.
 	# Stands are kept only inside r, after every earlier claim on the block.
+	var sea_basins = null
 	for si in table.size():
 		var row: Array = table[si]
 		var sp: String = row[0]
@@ -692,7 +693,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds, logs))
 			continue
 		if where.begins_with("sea_"):
-			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r))
+			if sea_basins == null:
+				sea_basins = Basins.seas_for(Rect2(r), gen.seed)   # once for every sea species
+			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r, sea_basins, row[6]))
 			continue
 		for stands in by_sp.get(si, []):
 			for e in stands:
@@ -1014,9 +1017,13 @@ const SEA_WHERE := {
 ## The sea plants and shore crabs of one sea `where` in r: a grid point every
 ## 2 blocks inside its band, kept by density and the species' patches
 ## (PlantPlacement.parent_weight), standing on the bed under the water.
-static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+## `seas`: Basins.seas_for(r), listed once by the caller for every sea
+## species. `most`: the most the species' patch weight can be (`_plant_table`):
+## a point whose roll fails even at that is passed over before its patch
+## field is worked out, which is most points (the loading pass, 2026-12-24:
+## a region at the coast took three times as long to place as one inland).
+static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i, seas: PackedVector4Array, most := INF) -> Array:
 	var out: Array = []
-	var seas := Basins.seas_for(Rect2(r), gen.seed)
 	if seas.is_empty():
 		return out
 	var wh: Dictionary = SEA_WHERE[pd["where"]]
@@ -1027,7 +1034,8 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 		for x in range(r.position.x + posmod(-r.position.x, 2), r.end.x, 2):
 			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
 				continue
-			if WorldGenerator.hash3(x, 69 + salt, z, gen.seed) > w * PlantPlacement.parent_weight(pd, x, z, salt + 7, gen.seed):
+			var roll := WorldGenerator.hash3(x, 69 + salt, z, gen.seed)
+			if roll > w * most or roll > w * PlantPlacement.parent_weight(pd, x, z, salt + 7, gen.seed):
 				continue
 			var out_m := -Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
 			if out_m < float(band[0]) or out_m > float(band[1]):
