@@ -49,6 +49,12 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        It hoes weeds off a plot the same way: faster than copper, one plot a stroke, wearing less (Block, question 4261 (a)).
        Built: all of it (`HoeEdge`, `docs/design/copper-working.md`); no new item, so no new art.
        Next: step 7.
+    7. **First draft on main (pull request 754).** Better tongs and more controlled smelting, the last unbuilt bronze lines above (Block, 2026-12-24: "lets work on the next immediate task").
+       Riveted bronze smith's tongs, forged hot from two bronze bars and a rivet: carried, they hold the glowing piece so hot forging takes fewer blows, pours hardly wear them, and only metal tongs lift the large crucible (Block, question 4410 (a)).
+       Block asked for them to look like modern blacksmith tongs (2026-12-24): long reins clipped shut by a ring, a riveted round boss and short flat-bit jaws, kept in bronze; Block OK'd the art (2026-12-24: "those look good"; `previews/bronze/smith_tongs_v2.png` in the project files).
+       Both ways of controlling the melt (Block, question 4411 (c)): the heat a pour is made at sets the casting's quality (best a good way above the melting point; just molten it misruns, far too hot it comes out gassy, and the crucible's line says which), and copper smelted from ore in the crucible carries dross that a stick skims off before the pour.
+       Built: all of it (`SmithTongs`, `MeltControl`, `docs/design/copper-working.md`).
+       Next: none of the bronze plan lines above is left unbuilt; what comes next is for Block or Kyle to choose (carts and wheelbarrows stay a suggestion, question 2218).
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
   Too little air never reaches the heat; too much wastes charcoal.
