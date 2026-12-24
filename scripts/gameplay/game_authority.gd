@@ -333,7 +333,7 @@ func give_test_kit(pid: int, at: Vector3) -> void:
 func _spawn_item(st: Dictionary, pos: Vector3) -> int:
 	var e := st.duplicate(true)
 	e["type"] = "item"
-	e["pos"] = pos
+	e["pos"] = FireClear.off_fire(self, pos)   # never on a lit fire (finding 26)
 	return entities.add(e, true)
 
 
