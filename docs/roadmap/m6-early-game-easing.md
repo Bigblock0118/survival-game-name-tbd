@@ -37,7 +37,7 @@ Every number below is tuning that can change after the next playtest.
   Block's choices for twice-longer wood burn time, longer and banked embers, visible fuel/low-fire feedback and bulk refuelling are in `docs/questions/q2300-fire-upkeep.md` (questions 2300 to 2303); see [M4 fire and foraging](m4-fire-and-foraging.md).
   All four are a first draft on main (pull request 495).
   Verify the result in the same co-op first-night playtest as [storage](storage-and-carrying.md).
-- **The path to night 3 (gaps found by Grok's read-only review, 2026-12-24; handed out for Block and built by Claude Code, first draft on main, pull request PRNUM):** hint, guide and small UI fixes, no balance changes.
+- **The path to night 3 (gaps found by Grok's read-only review, 2026-12-24; handed out for Block and built by Claude Code, first draft on main, pull request 673):** hint, guide and small UI fixes, no balance changes.
   The third start tip says to hold E at the stream to drink (drinking is hold E); the ladder gets a hafted tool step in parts, cordage first; the shelter lines no longer ask for rafters or cordage a narrow reed-thatched hut doesn't need, name pole uprights and ask for a door; the night lines name Shift+right-click, banking with a spade and leaf litter; "Your first day" links "First shelters" and says what needs cordage.
   The journal leads with the ladder's step, so a side find no longer hides it, and the Tab panel spells out the status badges, whose tooltips could never be hovered.
   Open: questions 3880 to 3882 (`docs/questions/q3880-night-3-path.md`).
