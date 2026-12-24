@@ -1,16 +1,19 @@
 extends RefCounted
 ## Smoke checks for the river and lake fish (asked for by Kyle, 2026-12-24):
-## the Atlantic salmon, grayling, roach, bream, tench and burbot, each in
+## the Atlantic salmon, grayling, roach, bream, tench and burbot, and in a
+## second round the Arctic char, chub, dace, minnow, bullhead, barbel, rudd
+## and Atlantic sturgeon, each in
 ## the water and the months that suit it (FishWaters), caught in the right
 ## traps, gutted, counted in the fish stock, with models, coats, sounds and
 ## a field guide page. Own file so parallel branches don't collide in
 ## smoke_test.gd; run from there with `t` = the smoke test.
 
-const NEW_FISH := ["salmon", "grayling", "roach", "bream", "tench", "burbot"]
+const NEW_FISH := ["salmon", "grayling", "roach", "bream", "tench", "burbot",
+	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon"]
 
 
 static func run(t) -> void:
-	print("-- river and lake fish: salmon run, grayling, roach, bream, tench, burbot")
+	print("-- river and lake fish: salmon run, grayling, roach, bream, tench, burbot, char, chub, dace, minnow, bullhead, barbel, rudd, sturgeon")
 	_data(t)
 	_rules(t)
 	_in_world(t)
@@ -54,6 +57,17 @@ static func _data(t) -> void:
 	t.check(bool(sp["tench"].get("bottom", false)) and bool(sp["burbot"].get("bottom", false)), "tench and burbot keep to the bottom")
 	t.check(Animals.active("burbot", 23.0) and not Animals.active("burbot", 12.0) and Animals.active("grayling", 12.0),
 		"the burbot comes out at night, the grayling feeds by day")
+	t.check(bool(sp["bullhead"].get("bottom", false)) and Animals.active("bullhead", 1.0) and not Animals.active("bullhead", 12.0)
+		and (sp["bullhead"].get("beds", []) as Array).has("rock"), "the bullhead keeps to stony beds and comes out at night")
+	t.check(bool(sp["barbel"].get("bottom", false)) and str(sp["barbel"]["current"]) == "fast" and Animals.active("barbel", 22.0)
+		and not Animals.active("barbel", 12.0), "the barbel feeds on the bottom of fast water from dusk")
+	t.check(int(AnimalGroups.group_range("minnow")[0]) >= 8 and str(sp["minnow"]["current"]) == "fast", "minnows swim in big shoals in running water")
+	t.check(str(sp["rudd"]["current"]) == "still" and float((sp["rudd"]["swim_at"] as Array)[0]) > 0.7, "rudd feed at the top of still water")
+	t.check(str(sp["sturgeon"]["waters"]) == "both" and bool(sp["sturgeon"].get("bottom", false))
+		and int(sp["sturgeon"]["months"]["fresh"][0]) == 1 and int(sp["sturgeon"]["months"]["fresh"][1]) == 3, "the sturgeon lives at sea and runs up the rivers in late spring")
+	t.check(FishWaters.months_by_water({"months": [4, 8]}).is_empty() and FishWaters.months_by_water(sp["sturgeon"]).has("fresh"),
+		"months kept as a plain [from, to] by another system are no months by water")
+	t.check(sp["arctic_char"].has("cold_c"), "the Arctic char keeps to cold water")
 	var guide := FileAccess.get_file_as_string("res://data/guide.json")
 	t.check(guide.contains("\"id\": \"river_fish\"") and guide.contains("[b]The salmon run.[/b]"), "the field guide has a river and lake fish page with the salmon run")
 
@@ -67,6 +81,12 @@ static func _rules(t) -> void:
 		and FishWaters.current_fits("slow", 0.2) and not FishWaters.current_fits("slow", 0.9)
 		and FishWaters.current_fits("still", 0.0) and not FishWaters.current_fits("still", 0.3),
 		"fast fish need running water, slow fish shun the strong current, still fish want none")
+	var cold := float(Animals.spec("arctic_char")["cold_c"])
+	var tc := Climate.cfg("temperature")
+	var up_200 := (200.0 - float(tc["cool_from_m"])) * float(tc["c_per_m_up"])   # Climate.cool_c, which a fixed climate holds at 0
+	t.check(FishWaters.warmest_c(0.0, 0.0) > cold and FishWaters.warmest_c(25.0, 0.0) <= cold
+		and FishWaters.warmest_c(0.0, up_200) <= cold,
+		"summers are too warm for the char at the start, cold enough far to the north or high up")
 
 
 ## Real water of the test world: a running stream and a still pond or lake.
@@ -105,6 +125,15 @@ static func _in_world(t) -> void:
 		"a trap catches grayling in running water only")
 	a.clock.hours = _hours_in_month(keep, 1)   # late spring: no run
 	t.check(not Animals.in_waters(a, "salmon", fast.x, fast.y), "out of its season the salmon is at sea, not in the rivers")
+	t.check(Animals.in_waters(a, "sturgeon", fast.x, fast.y), "in late spring the sturgeon runs up the rivers")
+	t.check(Animals.in_waters(a, "dace", fast.x, fast.y) and Animals.in_waters(a, "bullhead", fast.x, fast.y)
+		and not Animals.in_waters(a, "dace", still.x, still.y), "dace and bullheads live in running water")
+	t.check(Animals.in_waters(a, "rudd", still.x, still.y) and not Animals.in_waters(a, "rudd", fast.x, fast.y)
+		and Animals.in_waters(a, "chub", fast.x, fast.y) and Animals.in_waters(a, "chub", still.x, still.y),
+		"rudd keep to still water, chub to either")
+	t.check(not Animals.in_waters(a, "arctic_char", still.x, still.y), "no char in the warm lowland lakes")
+	a.clock.hours = _hours_in_month(keep, 6)
+	t.check(not Animals.in_waters(a, "sturgeon", fast.x, fast.y), "out of its run the sturgeon is at sea")
 	a.clock.hours = _hours_in_month(keep, 10)   # mid winter
 	t.check(not Animals.in_waters(a, "tench", still.x, still.y) and Animals.in_waters(a, "burbot", still.x, still.y),
 		"in winter the tench lies up in the mud while the burbot is about")

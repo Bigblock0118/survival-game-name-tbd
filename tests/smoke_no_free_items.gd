@@ -32,6 +32,7 @@ static func run(t, site: Vector3i) -> void:
 	_kept = {}
 	for id in a.entities.entities:
 		_kept[id] = true
+	_marker_retry(t, a, site)
 	_sweep(t, a, site)
 	_beams(t, a, site)
 	_roofs(t, a, site)
@@ -648,3 +649,55 @@ static func _broken_tool_recovery(t, a: GameAuthority, site: Vector3i) -> void:
 static func _fill_recovery_bar(bar: Array) -> void:
 	for i in bar.size():
 		bar[i] = Quality.make_stack("chert_flake", Inventory.stack_limit("chert_flake"))
+
+
+## Include loose returns as well as inventory, so a duplicated ground
+## stack is visible even when all expected items fit on the hotbar.
+static func snapshot(a: GameAuthority) -> Dictionary:
+	var at: Vector3 = a.players[1]["pos"]
+	var mass := Inventory.weight(a.inventory(1))
+	for id in a.entities.items_near(at, NEAR_M):
+		mass += Inventory.stack_weight(a.entities.get_entity(id))
+	return {"counts": ledger(a, at), "mass": mass}
+
+
+static func returned(t, a: GameAuthority, before: Dictionary, parts: Dictionary, label: String) -> void:
+	var expected: Dictionary = before["counts"].duplicate()
+	var mass := float(before["mass"])
+	for item in parts:
+		expected[item] = int(expected.get(item, 0)) + int(parts[item])
+		mass += Inventory.unit_weight(item) * int(parts[item])
+	var after := snapshot(a)
+	t.check(after["counts"] == expected and absf(float(after["mass"]) - mass) < 0.0001,
+		"%s returns exactly the expected count and mass (extra %s, missing %s)" % [label, gains(expected, after["counts"]), gains(after["counts"], expected)])
+
+
+static func _marker_retry(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var at := Vector3(site) + Vector3(0.5, 1, 0.5)
+	t._stand(at + Vector3(0, 0, -1.2))
+	a.give(1, "stick", 1)
+	a.give(1, "cloth", 1)
+	t._select("stick")
+	var ground: Dictionary = load("res://tests/smoke_trail_markers.gd")._ground(site, at, true)
+	var id := int(a.request_place(1, "", ground).get("id", -1))
+	var target := {"kind": "entity", "id": id, "position": at + Vector3.UP}
+	t._select("cloth")
+	var tied := a.request_place(1, "", target)
+	t.check(tied.get("action", "") == "marker_tie", "made a tied marker for the full inventory retry")
+	if not tied.get("ok", false):
+		return
+	var bar: Array = a.inventory(1)["hotbar"]
+	_fill_recovery_bar(bar)
+	_fill_recovery_bar(Inventory.pack(a.inventory(1)))
+	bar[0] = null
+	var before := snapshot(a)
+	for attempt in 2:
+		var r := a.request_interact(1, target)
+		t.check(not r.get("ok", false) and snapshot(a) == before and a.entities.get_entity(id).has("tie"),
+			"one free slot cannot duplicate the marker stick on attempt %d" % (attempt + 1))
+	bar[1] = null
+	before = snapshot(a)
+	a.request_interact(1, target)
+	returned(t, a, before, {"stick": 1, "cloth": 1}, "tied marker")
+	t._clear_inv()
