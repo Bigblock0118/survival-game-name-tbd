@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bjennmnv8gruj"
+path="res://.godot/imported/bark_wild_cherry.png-2d52a7c82a38a7656bcebbc7d9ae1c9f.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_wild_cherry.png"
+dest_files=["res://.godot/imported/bark_wild_cherry.png-2d52a7c82a38a7656bcebbc7d9ae1c9f.image"]
+
+[params]
+

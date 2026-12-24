@@ -26,9 +26,9 @@ Agent for all of these: Claude Code. Owner: Kyle.
   Tin smelting in the shaft furnace followed it onto main (pull request 574).
   Left: a look at the moor on Kyle's graphics card, which had not happened when Block merged 535 (2026-12-23), so anything it shows is a follow-up fix; heather thatch, dyes, peat smoke and a guide picture for later.
   Questions 3330 to 3335 were answered by Kyle on 2026-12-23 (`docs/questions/q3330-granite-moor-build.md`).
-- **Beech and lime wildwood, pull request 554 (unfinished draft, do not merge).**
-  Done: beech and linden trees in every season, leaf-litter ground, beech nuts, linden bast cord, generation from 4 degrees south.
-  Left: no tests run yet, save bump, previews for Kyle, then Block. Questions 3110 to 3118.
+- **Beech and lime wildwood, pull request 554: first draft on main.**
+  Done: beech, linden, ash, maple, hornbeam, crab apple and wild cherry in every season, leaf-litter ground, beech nuts, linden bast cord, fallen fruit, the aurochs, generation from 4 degrees south; Kyle saw the previews and played it.
+  Left: its open questions 3300 to 3309 and 3440 to 3445, and first-draft art for the fallen fruit and the aurochs.
 - **Fen and bog, pull request 556 (unfinished draft, do not merge).**
   Done: five plants and a bog moss ground as art, plan and questions 3100 to 3109.
   Left: moss texture, generation, items, the slowing ground (question 2504), guide, tests. Must be rebuilt on the moor after 535 merges and reuses its peat.

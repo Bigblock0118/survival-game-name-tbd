@@ -595,6 +595,20 @@
 					]
 				},
 				{
+					"id": "wildwood",
+					"title": "The wildwood",
+					"text": [
+						"Far to the south, about {m:1300} past where you start, the birch and oak woods give way to an older, darker forest of [b]beech[/b] and [b]linden[/b]. The change comes over a few dozen paces, with the odd oak still among them. Pines and spruces keep to the hills, elms to the water.",
+						"[b]Beeches[/b] are tall, with a smooth grey trunk bare of branches well above your head. They turn copper late in autumn and hold their leaves longer than any other tree. [b]Lindens[/b] fork low, with shoots round the foot; they turn yellow early and are the first to stand bare.",
+						"[b]The floor[/b] is bare earth under a thin layer of fallen leaves, not grass: little grows in the shade of the closed crowns, and you can see a long way between the trunks. Dug, it comes up as loose dirt.",
+						"[b]Beech nuts[/b] lie under the beeches: press E to gather {item:beech_nuts}. They are good raw and keep for months.",
+						"[b]Linden inner bark[/b] makes the best cord of any bark. Peel a linden with a sharp flake for {item:linden_bast}, as you would an elm (see {entry:cordage|cordage}).",
+						"[b]Other trees[/b] stand among them. [b]Ash[/b] is tall with a high, open crown, and the first to drop its leaves; its wood is tough and springy. [b]Maple[/b] is a broad round tree that turns orange. [b]Hornbeam[/b] is a smaller tree in the others' shade, with a grey fluted trunk: the hardest wood there is, and the hottest fire.",
+						"[b]Fruit trees[/b] grow where the wood thins out, at its edge and round its glades. [b]Wild cherries[/b], with red banded bark, drop {item:wild_cherries} in early and mid summer. Low, wide [b]crab apples[/b] drop {item:crab_apples} in autumn: sour, but they keep for weeks.",
+						"[b]Aurochs[/b], the great wild oxen, graze the wildwood by day in small herds, and nowhere else. One is taller at the shoulder than you are, and it turns on anyone who hurts it or comes too close. Its carcass gives far more meat than a deer and a huge hide."
+					]
+				},
+				{
 					"id": "granite_moor",
 					"title": "The granite moor",
 					"text": [
@@ -1698,6 +1712,7 @@
 		"flax_stalks": "Pulled with E from wild flax, slender blue-flowered stems in open meadows. Dead winter flax is retted already. Leave fresh stalks on the ground a day, then twist them into {recipe:flax_cord|cordage} or spin them into linen thread.",
 		"milkweed_stalks": "Gathered with E from milkweed, tall broad-leaved stems in open meadows with dusky pink flower balls and warty pods. Dead winter stalks are ready to twist; green ones ret a day on the ground first. The strongest plant cord.",
 		"elm_bast": "Hold left mouse on a standing elm or an elm log with a sharp flake: each strip of bark gives its inner bark. Ret it on the ground for a day, then twist it into {recipe:elm_bast_cord|cord} or lay nine into {recipe:elm_bast_rope|rope}.",
+		"linden_bast": "Lindens (lime trees) grow with the beeches in the wildwood far south of the start. Hold left mouse on a standing linden or a linden log with a sharp flake: each strip of bark gives its inner bark. Ret it on the ground for a day, then twist it into {recipe:linden_bast_cord|cord} or lay nine into {recipe:linden_bast_rope|rope}. It makes the strongest and most supple inner-bark cord.",
 		"nettle_stalks": "Nettle patches grow on grass about {m:5} to {m:14} from the stream. Press E on a patch to gather 4 fresh stalks (and 2 {item:nettle_tops}). A picked patch grows back in about four game days.",
 		"nettle_tops": "Gathered with the stalks from a nettle patch (E). A young patch gives just a top, the most tender eating, but no stalks. Raw tops sting: boil them in a bark pot or tub first.",
 		"nettle_tops_boiled": "Boil {item:nettle_tops} in a bark pot or tub (see {entry:boiling|boiling}).",
@@ -1742,6 +1757,9 @@
 		"meat_dried": "Hang {item:meat_raw} on a {item:drying_rack}. It dries in about 36 game hours, faster in the sun or by a fire, and then keeps about a month.",
 		"cattail_root_dried": "Hang {item:cattail_root} on a {item:drying_rack}. It dries in about 48 game hours, faster in the sun or by a fire, and then keeps for months. Grind it in a mortar or quern into {item:cattail_flour}.",
 		"nettle_tops_dried": "Hang {item:nettle_tops} on a {item:drying_rack}. They dry in about 12 game hours and lose their sting, so dried nettle can be eaten as it is.",
+		"crab_apples": "They lie under crab apple trees in autumn, at the edges of the wildwood far south of the start: press E to gather 5. Small, hard and sour, but they keep for weeks.",
+		"wild_cherries": "They lie under wild cherry trees in early and mid summer, at the edges of the wildwood far south of the start: press E to gather 6. Sweet, and gone in a couple of days.",
+		"beech_nuts": "They lie on the ground under beeches, in the wildwood far south of the start: press E to gather 6, and more fall in about 10 game days. Small three-sided nuts, rich in oil, good to eat as they are, and they keep for months.",
 		"acorns": "They lie on the ground under oaks: press E to gather 6, and more fall in about 10 game days. Raw they're too bitter to eat. Leach them: put them in a full {item:bark_tub} set in the stream (right-click the water with the full tub) for about 36 game hours, or boil them for about an hour. Either way they become {item:acorn_meal}.",
 		"mortar_stone": "Lay a {item:hammerstone} down and chip a hollow into it with another hammerstone, then grind the hollow smooth. Right-click the mortar onto the ground to set it down, put {item:acorns} or {item:cattail_root_dried} in it, and hold the left mouse button with a hammerstone to pound them. E takes the ground food out, then the mortar.",
 		"acorn_grits": "Pound {item:acorns} in a {item:mortar_stone}. Ground acorns are still bitter, but leach much faster: about 12 game hours in a {item:bark_tub} set in the stream, or 30 minutes of boiling.",
@@ -1852,6 +1870,8 @@
 		"bear_rawhide": "Hang a scraped bear pelt on a {item:drying_rack}: it dries into thick rawhide. Cut it into a great deal of rawhide strip.",
 		"bear_fur": "Hang a brain-tanned bear pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. One makes a whole fur cloak.",
 		"fox_fur": "Hang a brain-tanned fox pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
+		"aurochs_hide": "Skin an aurochs carcass (hold the left mouse button with a sharp edge). Aurochs live only in the wildwood far south of the start. The hide is huge and heavy: scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
+		"aurochs_rawhide": "Hang a scraped or dehaired aurochs hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage), far more than a deer's gives.",
 		"red_deer_hide": "Skin a red deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"red_deer_rawhide": "Hang a scraped or dehaired red deer hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"roe_deer_hide": "Skin a roe deer carcass (hold the left mouse button with a sharp edge). Scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",

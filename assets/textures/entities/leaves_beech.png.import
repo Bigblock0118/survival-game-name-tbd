@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cmenfbhykwalu"
+path="res://.godot/imported/leaves_beech.png-c0f0ea3eca6096518b4abdb6db9a2e32.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/leaves_beech.png"
+dest_files=["res://.godot/imported/leaves_beech.png-c0f0ea3eca6096518b4abdb6db9a2e32.image"]
+
+[params]
+
