@@ -52,7 +52,6 @@ static func run(t) -> void:
 	t.entities.remove(fid)
 	t._clear_inv()
 	# Picking something up for the first time writes it down (the authority hook).
-	t._clear_inv()
 	var id := a.entities.add(WorldGenerator._item(Quality.make_stack("chert_nodule"), saved_pos + Vector3(0.6, 0, 0)), true)
 	a.request_interact(1, {"kind": "entity", "id": id})
 	t.check(Journal.has(a, 1, "found:chert_nodule"), "picking up a chert nodule notes it as found")
