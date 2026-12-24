@@ -192,3 +192,5 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     The cause was a bug in `WaterFlow.drain_stranded`, which cut the pond's own edge water off from the pond; fixed by pull request 585 (Block chose to keep the load-time drain with the fix, question 3410).
   - Found, already being fixed by open pull requests: the character creator keeps the mouse captured (571) and random looks never give a full beard (568).
   - Open: question 3411 (`docs/questions/q3410-code-review.md`).
+- **Smoke checks that say the same on a busy machine (Block's answer to question 3453, 2026-12-23; raised by the bug test Kyle asked for, `docs/report/2026-12-23-bug-test.md`):** two timing checks failed when four shards shared four cores and passed alone.
+  The trees-ahead check builds the nearest tree ahead every rebuild (pull request 613), and the heavily dug chunk remesh is judged by its median instead of its average, under the same 50 ms limit (branch `claude/project-thread-qu827n`, report `docs/report/2026-12-24-busy-machine-checks.md`).

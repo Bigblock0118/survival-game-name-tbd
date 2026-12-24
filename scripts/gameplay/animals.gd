@@ -221,6 +221,9 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var p = land_spot(a, x, z, g)
 	if p == null:
 		return null
+	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
+	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
+		return null
 	if hab != "shore" and on_beach(a, x, z):
 		return null   # (land animals come from inland: Kyle, 2026-12-23)
 	var trees := a.entities.near(p, 6.0, "tree").size()

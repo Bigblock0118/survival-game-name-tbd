@@ -260,12 +260,23 @@ static func bark_left(e: Dictionary) -> int:
 	return int(e.get("bark", BARK_ON_TREE if e["type"] == "tree" else BARK_ON_LOG))
 
 
+## The trees whose bark strip gives an inner bark (bast) for cord, and the
+## item it gives: elm (Block, question 1492) and linden, the lime tree, whose
+## bast is the best (Block, question 1561). Birch gives its bark in sheets.
+const BAST := {"elm": "elm_bast", "linden": "linden_bast"}
+
+
+## True when this tree's or log's bark is worth peeling.
+static func strips(e: Dictionary) -> bool:
+	return e["species"] == "birch" or BAST.has(e["species"])
+
+
 static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float) -> Dictionary:
-	if e["species"] != "birch" and e["species"] != "elm":
-		return a._fail(pid, "Only birch bark peels off in usable sheets, and only elm gives a good inner bark for cord.")
+	if not strips(e):
+		return a._fail(pid, "Only birch bark peels off in usable sheets, and only elm and linden give a good inner bark for cord.")
 	if bark_left(e) <= 0:
 		return a._fail(pid, "No good bark left on it.")
-	var bark_item := "elm_bast" if e["species"] == "elm" else "birch_bark"   # elm's inner bark is a rope fibre (Block, question 1492)
+	var bark_item: String = BAST.get(e["species"], "birch_bark")   # an inner bark is a rope fibre (Block, questions 1492 and 1561)
 	var why := a._room_for(pid, bark_item)
 	if why != "":
 		return a._fail(pid, why)
@@ -279,8 +290,8 @@ static func strip(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		e["bark"] = bark_left(e) - 1
 		a.give_stack(pid, stack_of(bark_item, bark_item, "fresh"))
 		res["completed"] = true
-		if bark_item == "elm_bast":
-			a.feedback.emit(pid, "Peeled a strip of elm bark and pulled out its inner bark (%d left on it). Ret it on the ground for a day before twisting it." % int(e["bark"]))
+		if bark_item != "birch_bark":
+			a.feedback.emit(pid, "Peeled a strip of %s bark and pulled out its inner bark (%d left on it). Ret it on the ground for a day before twisting it." % [str(e["species"]), int(e["bark"])])
 		else:
 			a.feedback.emit(pid, "Peeled a sheet of birch bark (%d left on it)." % int(e["bark"]))
 	a.entities.changed(id)
@@ -538,8 +549,11 @@ const ITEM_STEP_META := "cure_item_may_change"
 ## 1600: about 1,000 generated items near a player, 16 ms a pass, none of
 ## them changed).
 static func item_may_change(a: GameAuthority, e: Dictionary) -> bool:
-	if e.has("water_l") and Dairy.ages(e):
-		return true   # filled containers age even if the empty item would not
+	if e.has("water_l"):
+		if Dairy.ages(e):
+			return true
+		if Liquids.kind(e) == FoodLiquids.FAT and float(e.get("fat_cool_h", 0.0)) < float(FoodLiquids.fat_cfg()["set_h"]):
+			return true
 	var inside = e.get("contents")
 	if inside is Array and not (inside as Array).is_empty():
 		return true
@@ -556,11 +570,14 @@ static func item_may_change(a: GameAuthority, e: Dictionary) -> bool:
 		if parts is Array and not (parts as Array).is_empty() and parts[0] is Dictionary:
 			var p0: Dictionary = parts[0]
 			key = item_id + "|" + str(p0.get("material", "")) + "|" + str(p0.get("condition", ""))
+	var sealed := bool(e.get("sealed", false))
+	if sealed:
+		key += "|sealed"
 	if memo.has(key):
 		return bool(memo[key])
 	var may := not Curing.rule_for(e).is_empty() or Embers.is_ember(item_id) \
 		or Pottery.is_greenware(item_id) or Survival.is_food(item_id) or Spoilage.perishable(item_id) \
-		or Husbandry.is_live_item(item_id) or Sealing.leak_rate(item_id) > 0.0
+		or Husbandry.is_live_item(item_id) or (not sealed and Sealing.leak_rate(item_id) > 0.0)
 	memo[key] = may
 	return may
 
@@ -585,7 +602,7 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 				if bool(GameData.item(str(e.get("item", ""))).get("rain_delays", false)) else hours
 			var cured := Curing.advance(e, gh, Curing.GROUND) or Pottery.dry_item(a, e, hours) or Liming.step_paste(e, hours)
 			var spoiled := Spoilage.step_item(a, e, hours, a.clock.hours)
-			var liquid_spoiled := Dairy.ages(e) and Dairy.step_at(a, [e], e["pos"], hours, a.clock.hours)
+			var liquid_spoiled := FoodLiquids.cool(a, e, e["pos"], hours) or Dairy.ages(e) and Dairy.step_at(a, [e], e["pos"], hours, a.clock.hours)
 			if Sealing.leak(e, hours) or cured or spoiled or liquid_spoiled:
 				a.entities.changed(id)
 		"vessel":

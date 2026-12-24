@@ -23,6 +23,9 @@ signal player_pushed(player_id: int, push: Vector3)
 ## line (a join, a leave). The host's NetSession passes it to every client.
 signal chat_said(player_id: int, player_name: String, text: String)
 
+## Local UI only. Never saved or used to authorize requests.
+var ui_pid := 1
+
 const EYE_HEIGHT := 1.62
 
 var world: VoxelWorld
@@ -127,7 +130,7 @@ func update_player_position(id: int, pos: Vector3) -> void:
 	if d < 3.0:   # larger jumps are teleports (respawn, load), not walking
 		players[id]["move_m"] = float(players[id].get("move_m", 0.0)) + d
 		if not boating:
-			Trails.step(self, "player", players[id]["pos"], pos)
+			Trails.step(self, "player", players[id]["pos"], pos, true, id)
 	Haulers.follow(self, id, players[id]["pos"], pos)
 	players[id]["pos"] = pos
 
@@ -410,7 +413,7 @@ func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 		var e := entities.get_entity(target["id"])
 		match e.get("type", ""):
 			"tree", "log":
-				if Gathering.can_strip(tool_id) and (e["species"] == "birch" or e["species"] == "elm" or Resin.scrapes(e)):
+				if Gathering.can_strip(tool_id) and (Gathering.strips(e) or Resin.scrapes(e)):
 					return Gathering.strip_seconds(tool_id, ht[1])
 				if ToolDefs.can_chop(tool_id):
 					return ToolDefs.chop_time(tool_id, ht[1])
@@ -692,26 +695,9 @@ func tick(delta: float) -> void:
 		_region_accum = 0.0
 		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
-	# New land shares the frame's background budget (FrameBudget); land a
-	# player is about to reach gets more, so it is done before they get there.
-	var pts_now: Array = []
-	for pid in players:
-		pts_now.append(players[pid]["pos"])
-		if _region_ahead.has(pid):
-			pts_now.append(_region_ahead[pid])   # land a fast player is heading for is urgent sooner
-	var here: Array = []
-	for pid in players:
-		here.append(players[pid]["pos"])
-	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
-		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
-	var tb := Time.get_ticks_usec()
-	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
-	FrameBudget.spend(tb)
-	tb = Time.get_ticks_usec()
-	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))   # a background region's entities, a few each frame
-	FrameBudget.spend(tb)
+	var pts_now := step_background_land()
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
-	tb = Time.get_ticks_usec()
+	var tb := Time.get_ticks_usec()
 	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
 	FrameBudget.spend(tb)
 	t = FrameTimes.lap("tick: far column data packed", t)
@@ -820,7 +806,7 @@ func request_woodpile_take(pid: int, id: int, index: int, selection: String, cou
 
 
 ## Trade with one of a band's people (the trade window; Settlements): give
-## [[inventory address, count], ...], take [[their store index, count], ...].
+## [[inventory address, count, snapshot key], ...], take [[their store index, count, snapshot key], ...].
 func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	return Settlements.trade(self, pid, id, give, take)
 
@@ -1250,3 +1236,26 @@ func body_summary(pid: int) -> String:
 ## Debug (F6): fill every meter and warm the player up.
 func debug_refill(pid: int) -> void:
 	PlayerSurvival.debug_refill(self, pid)
+
+
+## Only the queued land and its entities advance during solo character creation.
+func step_background_land() -> Array:
+	# New land shares the frame's background budget (FrameBudget); land a
+	# player is about to reach gets more, so it is done before they get there.
+	var pts_now: Array = []
+	for pid in players:
+		pts_now.append(players[pid]["pos"])
+		if _region_ahead.has(pid):
+			pts_now.append(_region_ahead[pid])   # land a fast player is heading for is urgent sooner
+	var here: Array = []
+	for pid in players:
+		here.append(players[pid]["pos"])
+	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
+		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
+	var tb := Time.get_ticks_usec()
+	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
+	FrameBudget.spend(tb)
+	tb = Time.get_ticks_usec()
+	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))   # a background region's entities, a few each frame
+	FrameBudget.spend(tb)
+	return pts_now
