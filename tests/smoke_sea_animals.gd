@@ -142,8 +142,9 @@ static func _strandings(t, a: GameAuthority, shore: Vector2, toward: Vector2) ->
 		t.check(Butchery.steps(e).size() >= 5, "a whale takes many butchery steps")
 		a.entities.remove(id)
 	var sc := Strandings.cfg()
-	t.check(float(sc["after_storm_chance"]) > float(sc["chance_per_day"]) * 4.0 and not Strandings.stormy_day(a, a.players[pid]["pos"], a.clock.hours) == null,
+	t.check(float(sc["after_storm_chance"]) > float(sc["chance_per_day"]) * 4.0,
 		"whales wash up most often after a storm")
+	t.check(not Strandings.stormy_day(a, a.players[pid]["pos"], a.clock.hours), "the tests' still weather brings no storm")
 	# The daily roll: never twice on the same day, and only near the sea.
 	var day := int(floor(a.clock.hours / 24.0))
 	a.set_meta(Strandings.META, day)

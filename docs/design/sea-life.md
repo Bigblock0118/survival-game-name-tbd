@@ -71,6 +71,7 @@ Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out th
 
 ## Not built
 
+- Sea mammals and big sea animals are in `docs/design/sea-animals.md`.
 - Mackerel; low-tide gathering (shellfish on the bared flats); a crab creel of its own (the basket fish trap does the job); seals, mussels, oysters, limpets and cockles, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
 - Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`.
 - Open questions on fish habits: 3850 to 3853 in `docs/questions/q3850-fish-habits.md`.
