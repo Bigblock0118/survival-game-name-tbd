@@ -13,3 +13,6 @@ The numbers are kept here so they aren't reused.
       Block (2026-12-20) found that placement "too uniform", one clump per block reading as a grid, so a stand is now drawn as one to three tufts scattered over its block (`GrassTufts`); a stand still fills its block and every tuft's foot stays on it, but nothing stands in the exact middle any more.
       This changes how a decision Kyle made looks, so it needs Kyle too.
       Options: (a) keep the scattered tufts (Block's direction, recommended: the grid is gone and it draws less than before); (b) one whole centred clump again (`tufts` 1 on every model, `seeded_tufts` 1, `seeded_every` 1), keeping only the varied heights; (c) tufts kept nearer the middle (a larger `edge_m`), halfway between the two.
+
+
+**Answered by Block (2026-12-24, on a card): (a), keep the scattered tufts.** This changes Kyle's question 461, so it stands only once Kyle agrees; until then the built grass stays as it is. Not built as a change of its own.
