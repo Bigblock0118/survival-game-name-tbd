@@ -91,10 +91,19 @@ uniform vec3 shallow_colour : source_color = vec3(0.36, 0.42, 0.30);
 uniform vec3 deep_colour : source_color = vec3(0.04, 0.13, 0.16);
 uniform vec3 foam_colour : source_color = vec3(0.86, 0.89, 0.88);
 uniform float depth_falloff = 0.55;   // per block of depth
+// The sea is murkier than fresh water (Kyle, 2026-12-24: "way too clean
+// looking and easy to see through"): grey-green over the shallows, the bed
+// gone within a few metres, dark over deep water.
+uniform vec3 sea_shallow_colour : source_color = vec3(0.27, 0.36, 0.31);
+uniform vec3 sea_deep_colour : source_color = vec3(0.025, 0.075, 0.085);
+uniform float sea_depth_falloff = 0.95;
+uniform float sea_calm = 0.3;   // the wind the sea's surface moves as if it had, at least: a gentle swell on a windless hour (Kyle, 2026-12-24)
+uniform vec2 sea_alpha = vec2(0.74, 0.99);   // how solid the sea looks over no depth and over deep water
 
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec2 water;   // depth, bank share
+varying float salt;   // 1 on the sea, 0 on fresh water
 varying vec3 wave;    // the sea's waves here: height (m), slope along x and z
 varying float tide_left;   // the sea's water left over the bed with the tide out (1 elsewhere)
 
@@ -106,6 +115,7 @@ void vertex() {
 	float tide_a = textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a;
 	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
 	float drop = tide_m * sea;
+	salt = 1.0 - smoothstep(0.5, 0.75, tide_a);
 	// A river keeps running down its channel with the tide out: its last
 	// reach (fresh water, alpha from 0.75) is never drawn down past
 	// river_keeps_m of water, or a narrow stream ended in a cut above a dry
@@ -199,7 +209,7 @@ void fragment() {
 		float ph0 = fract(t);
 		float ph1 = fract(t + 0.5);
 		float w = abs(ph0 - 0.5) * 2.0;
-		vec2 p = world_pos.xz * 1.4 + vec2(TIME * 0.04, TIME * 0.03);
+		vec2 p = world_pos.xz * 1.4 + vec2(TIME * 0.04, TIME * 0.03) * (1.0 + 3.0 * salt);
 		vec3 r0 = ripples(p - f * ph0 * 1.4);
 		vec3 r1 = ripples(p + vec2(3.7, 1.3) - f * ph1 * 1.4);
 		vec3 r = mix(r0, r1, w);
@@ -210,7 +220,7 @@ void fragment() {
 		vec2 wp = vec2(dot(world_pos.xz, wd), dot(world_pos.xz, vec2(-wd.y, wd.x)));
 		float k1 = wp.x * 2.4 - TIME * 3.0 + sin(wp.y * 0.7) * 0.8;
 		float k2 = wp.x * 4.1 + wp.y * 1.3 - TIME * 4.6;
-		float wa = wind_strength * 0.22;
+		float wa = max(wind_strength, sea_calm * salt) * 0.22;
 		slope += wd * (cos(k1) * 2.4 * wa + cos(k2) * 4.1 * wa * 0.4);
 		// Rain rings: a grid of cells, each with a drop at its own time.
 		if (rain_rate > 0.0) {
@@ -231,9 +241,9 @@ void fragment() {
 		vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 		// Depth colour: clear and bed-tinted in the shallows, deep further out.
-		float deep = 1.0 - exp(-water.x * depth_falloff);
-		vec3 col = mix(shallow_colour, deep_colour, deep);
-		float alpha = mix(0.55, 0.96, deep);
+		float deep = 1.0 - exp(-water.x * mix(depth_falloff, sea_depth_falloff, salt));
+		vec3 col = mix(mix(shallow_colour, sea_shallow_colour, salt), mix(deep_colour, sea_deep_colour, salt), deep);
+		float alpha = mix(mix(0.55, sea_alpha.x, salt), mix(0.96, sea_alpha.y, salt), deep);
 		// Fresnel: more sky and less bed at a low angle.
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		alpha = mix(alpha, 1.0, fres * 0.5);
