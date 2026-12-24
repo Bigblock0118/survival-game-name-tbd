@@ -80,6 +80,17 @@ const WILDWOOD_WANDER_M := 90.0
 const WILDWOOD_EDGE_M := 60.0
 const WILDWOOD_CANOPY := 0.78   # the wildwood is a closed wood: its canopy is at least this, off the plains
 const LAT_DEG_PER_KM := 5.0
+# The northern forests (Block's biome list, number 4; first draft): north of
+# MIXED_FROM_DEG degrees the oaks, elms and yews give way to birch, pine and
+# spruce (a mixed forest, more conifers the further north), and north of
+# TAIGA_FROM_DEG to the taiga: spruce and pine with birch and larch. Each
+# edge wanders NORTH_WANDER_M either way with the forest noise and blends
+# over NORTH_EDGE_M (Block, question 2508). All of it lies north of the first
+# map (question 2502). The degrees are open (question 4400).
+const MIXED_FROM_DEG := 5.0
+const TAIGA_FROM_DEG := 15.0
+const NORTH_WANDER_M := 90.0
+const NORTH_EDGE_M := 60.0
 # Floodplains along the big rivers (Block's biome list, number 6; first
 # draft). Beside a basin river, where the land round it lies low, the valley
 # floor is a wide flat plain FLOOD_SOIL blocks of alluvial silt deep, just
@@ -181,6 +192,7 @@ var _hab_oc := PackedVector2Array()   # outcrops near the column being placed (_
 var _river_mps := 0.9
 var _stream_mps := 0.6
 var _outcrop_noise: FastNoiseLite   # set while placing scatter (plant habitats)
+var _forest_noise: FastNoiseLite    # the same, for the northern forests' plants (_habitat)
 const TREE_CELL := 8.0
 var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
@@ -298,6 +310,33 @@ static func wildwood(x: float, z: float, forest: FastNoiseLite) -> float:
 	if south_m < -WILDWOOD_WANDER_M - WILDWOOD_EDGE_M:
 		return 0.0
 	return smoothstep(-0.5, 0.5, (south_m + forest.get_noise_2d(x * 0.6 + 3100.0, z * 0.6 - 1700.0) * WILDWOOD_WANDER_M) / WILDWOOD_EDGE_M)
+
+
+## How much of a northern forest band starting `from_deg` degrees north a
+## column is, 0 to 1, its edge bent by the forest noise (`off` keeps each
+## band's edge its own). 0 everywhere in and south of the first map.
+static func north_share(x: float, z: float, forest: FastNoiseLite, from_deg: float, off: Vector2) -> float:
+	var north_m := TILT_SOUTH * 0.5 - z - from_deg / LAT_DEG_PER_KM * 1000.0
+	if north_m < -NORTH_WANDER_M - NORTH_EDGE_M:
+		return 0.0
+	return smoothstep(-0.5, 0.5, (north_m + forest.get_noise_2d(x * 0.6 + off.x, z * 0.6 + off.y) * NORTH_WANDER_M) / NORTH_EDGE_M)
+
+
+## The northern mixed forest's share at a column (it goes on under the
+## taiga: the taiga is the far end of it). Static, so workers can call it.
+static func mixed_north(x: float, z: float, forest: FastNoiseLite) -> float:
+	return north_share(x, z, forest, MIXED_FROM_DEG, Vector2(-2300.0, 4100.0))
+
+
+## The taiga's share at a column. Static, so workers can call it.
+static func taiga(x: float, z: float, forest: FastNoiseLite) -> float:
+	return north_share(x, z, forest, TAIGA_FROM_DEG, Vector2(5300.0, 900.0))
+
+
+## How far north into the mixed forest a column lies, 0 at its southern
+## edge to 1 at the taiga's: the mixed forest holds more conifers further north.
+static func north_frac(z: float) -> float:
+	return clampf((latitude_deg(z) - MIXED_FROM_DEG) / (TAIGA_FROM_DEG - MIXED_FROM_DEG), 0.0, 1.0)
 
 
 ## How closed the canopy is at a column, 0 to 0.85: the chance tree placement
@@ -427,19 +466,25 @@ static func on_moor(d: PackedFloat32Array, x: float, z: float, strata: FastNoise
 
 ## The biome layer at a column, for the player's Surroundings panel:
 ## "moor" on a granite dome's heath (Kyle, question 3333), else
-## "conifer_hills", "open_plains", "wildwood" or "lowland_forest" (the same masks the
-## terrain and tree placement use).
+## "taiga" (hills and woods alike beyond TAIGA_FROM_DEG, off the plains),
+## "conifer_hills", "open_plains", "wildwood", "mixed_forest" or
+## "lowland_forest" (the same masks the terrain and tree placement use).
+## Wind.biome_at keeps a cached copy: the two change together.
 func biome_at(x: float, z: float) -> String:
 	var n := _noises()
 	var dome := Geology.dome_of(floori(x / Geology.REGION), floori(z / Geology.REGION), seed)
 	if not dome.is_empty() and on_moor(dome, x, z, Geology.noises(seed)[0]):
 		return "moor"
+	if z < 0.0 and taiga(x, z, n["forest"]) > 0.5 and plains_mask(x, z, n["plains"]) <= 0.5:
+		return "taiga"
 	if hill_mask(x, z, n["hills"]) > 0.5:
 		return "conifer_hills"
 	if plains_mask(x, z, n["plains"]) > 0.5:
 		return "open_plains"
 	if wildwood(x, z, n["forest"]) > 0.5:
 		return "wildwood"
+	if z < 0.0 and mixed_north(x, z, n["forest"]) > 0.5:
+		return "mixed_forest"
 	return "lowland_forest"
 
 

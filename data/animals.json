@@ -67,6 +67,9 @@
 			"beaver": 15.0,
 			"red_deer": 50.0,
 			"aurochs": 40.0,
+			"elk": 60.0,
+			"lynx": 30.0,
+			"capercaillie": 12.0,
 			"roe_deer": 40.0,
 			"boar": 30.0,
 			"fox": 40.0,
@@ -84,7 +87,10 @@
 			"roe_deer": "forest",
 			"boar": "forest",
 			"fox": "forest",
-			"aurochs": "forest"
+			"aurochs": "forest",
+			"elk": "forest",
+			"lynx": "forest",
+			"capercaillie": "forest"
 		},
 		"search_m": 16.0,
 		"tries": 12,
@@ -301,6 +307,21 @@
 				"print": "ox",
 				"size_m": 0.6,
 				"name": "Aurochs tracks"
+			},
+			"capercaillie": {
+				"print": "bird",
+				"size_m": 0.55,
+				"name": "Capercaillie tracks"
+			},
+			"elk": {
+				"print": "hoof",
+				"size_m": 0.7,
+				"name": "Elk tracks"
+			},
+			"lynx": {
+				"print": "paw",
+				"size_m": 0.48,
+				"name": "Lynx tracks"
 			}
 		},
 		"shoes": {
@@ -370,7 +391,8 @@
 			"small_game": {
 				"species": [
 					"hare",
-					"grouse"
+					"grouse",
+					"capercaillie"
 				],
 				"take": 0.1,
 				"recover_days": 6,
@@ -402,12 +424,13 @@
 				"species": [
 					"beaver",
 					"fox",
-					"badger"
+					"badger",
+					"lynx"
 				],
 				"take": 0.3,
 				"recover_days": 20,
-				"few_text": "Fewer fox, badger and beaver signs here lately.",
-				"scarce_text": "Hardly a sign of fox, badger or beaver left here."
+				"few_text": "Fewer fox, lynx, badger and beaver signs here lately.",
+				"scarce_text": "Hardly a sign of fox, lynx, badger or beaver left here."
 			},
 			"fish": {
 				"species": [
@@ -449,6 +472,15 @@
 				"recover_days": 30,
 				"few_text": "Fewer wolf and bear signs about here lately: they've been hunted hard.",
 				"scarce_text": "Hardly a wolf or bear sign left round here: they've been hunted out for now."
+			},
+			"elk": {
+				"species": [
+					"elk"
+				],
+				"take": 0.3,
+				"recover_days": 24,
+				"few_text": "Fewer elk tracks in this forest lately: they have been hunted.",
+				"scarce_text": "No fresh elk tracks or browsed shoots here: the elk have gone from this forest for now."
 			}
 		}
 	},
@@ -1926,6 +1958,111 @@
 				0.44
 			],
 			"carcass": "sturgeon"
+		},
+		"capercaillie": {
+			"name": "Capercaillie",
+			"habitat": "forest",
+			"biome": [
+				"mixed_forest",
+				"taiga"
+			],
+			"max_near": 1,
+			"hp": 9,
+			"walk": 0.6,
+			"run": 5.5,
+			"flee_m": 6.0,
+			"rest_flee_mult": 0.7,
+			"_about": "The big black grouse of the northern pine and spruce forest (asked for by Kyle, 2026-12-24; the taiga's animals, Block, question 2507: only in the northern mixed forest and the taiga). Like the grouse it bursts up close underfoot; twice its size and meat (questions 4405 to 4407).",
+			"active": [
+				4,
+				20
+			],
+			"size": [
+				0.8,
+				0.55,
+				0.3
+			],
+			"color": [
+				0.16,
+				0.16,
+				0.17
+			],
+			"carcass": "capercaillie",
+			"lays": {
+				"item": "bird_egg",
+				"every_h": 48
+			}
+		},
+		"elk": {
+			"name": "Elk",
+			"habitat": "forest",
+			"biome": [
+				"mixed_forest",
+				"taiga"
+			],
+			"max_near": 2,
+			"group": [
+				1,
+				2
+			],
+			"hp": 150,
+			"walk": 1.1,
+			"run": 7.5,
+			"flee_m": 30.0,
+			"rest_flee_mult": 0.6,
+			"_about": "The elk of the northern forests (asked for by Kyle, 2026-12-24; Block, question 2507: only in the northern mixed forest and the taiga). Alone or in pairs, out at dawn and dusk. It runs from people like a red deer (charge_m 0: it never turns on someone only for coming near), but one that is wounded turns on the hunter until it is beaten off (questions 4405 and 4406).",
+			"active": [
+				16,
+				10
+			],
+			"size": [
+				2.6,
+				1.9,
+				0.7
+			],
+			"color": [
+				0.24,
+				0.19,
+				0.15
+			],
+			"carcass": "elk",
+			"charge": true,
+			"charge_m": 0.0,
+			"bite_m": 1.9,
+			"bite_s": 2.2,
+			"bite_damage": 26.0,
+			"flee_after_hits": 2,
+			"flee_hp": 0.55
+		},
+		"lynx": {
+			"name": "Lynx",
+			"habitat": "forest",
+			"biome": [
+				"mixed_forest",
+				"taiga"
+			],
+			"max_near": 1,
+			"hp": 22,
+			"walk": 0.9,
+			"run": 6.5,
+			"flee_m": 20.0,
+			"rest_flee_mult": 0.5,
+			"_about": "The lynx of the northern forests (asked for by Kyle, 2026-12-24; Block, question 2507: only in the northern mixed forest and the taiga). Shy: it slips away from people and is seldom seen; its thick winter fur is the prize (questions 4405 and 4407).",
+			"active": [
+				18,
+				8
+			],
+			"size": [
+				1.0,
+				0.6,
+				0.3
+			],
+			"color": [
+				0.6,
+				0.52,
+				0.42
+			],
+			"carcass": "lynx"
 		}
 	},
 	"_carcass_about": "Butchery (decided by Block: an ordered skin, gut, joint job on the sharp flake and hand axe). Each step takes 'swings' swings with a butcher tool (fewer with a better tool: swings / tool speed); 'gives' lists [item, count]. A carcass spoils like raw meat ('spoils_as'); meat and fat taken from it keep its freshness.",
@@ -3207,6 +3344,153 @@
 						[
 							"fish_skin",
 							4
+						]
+					]
+				}
+			]
+		},
+		"capercaillie": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Pluck",
+					"swings": 5,
+					"gives": [
+						[
+							"feathers",
+							24
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 3,
+					"gives": []
+				},
+				{
+					"verb": "Joint",
+					"swings": 3,
+					"gives": [
+						[
+							"meat_raw",
+							2
+						],
+						[
+							"bone",
+							2
+						]
+					]
+				}
+			]
+		},
+		"elk": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 20,
+					"gives": [
+						[
+							"elk_hide",
+							1
+						],
+						[
+							"hide_scraps",
+							3
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 8,
+					"gives": [
+						[
+							"animal_fat",
+							2
+						],
+						[
+							"bladder",
+							1
+						],
+						[
+							"stomach",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Joint",
+					"swings": 24,
+					"gives": [
+						[
+							"meat_raw",
+							26
+						],
+						[
+							"bone",
+							12
+						],
+						[
+							"sinew",
+							6
+						],
+						[
+							"animal_fat",
+							2
+						],
+						[
+							"brains",
+							1
+						],
+						[
+							"antler",
+							2
+						],
+						[
+							"hooves",
+							4
+						]
+					]
+				}
+			]
+		},
+		"lynx": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 7,
+					"gives": [
+						[
+							"lynx_pelt",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 3,
+					"gives": []
+				},
+				{
+					"verb": "Joint",
+					"swings": 6,
+					"gives": [
+						[
+							"meat_raw",
+							2
+						],
+						[
+							"bone",
+							3
+						],
+						[
+							"sinew",
+							1
+						],
+						[
+							"brains",
+							1
 						]
 					]
 				}

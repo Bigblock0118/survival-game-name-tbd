@@ -100,6 +100,8 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 ### 4. Northern forests by latitude: mixed forest, then taiga
 
+- **First draft on branch `claude/project-thread-wprn06` (draft pull request; Kyle, 2026-12-24):** planned in `docs/roadmap/taiga.md` with questions 4400 to 4409: the mixed forest and taiga by latitude, the larch, lingonberry, cloudberry, reindeer lichen and bilberry on the taiga's floor; elk, lynx and capercaillie come next.
+
 - **Looks:** north of the start, oak gives way to birch, pine and spruce (mixed forest from about 5 degrees north), then dark spruce and pine taiga with birch and larch, lichen on the ground and deep winter snow (from about 15 degrees north).
 - **Climate:** already there in the numbers: cool to very cold winters, short winter days, long summer days (`Calendar.daylight`).
 - **Plants:** lingonberry, bilberry, cloudberry in wet hollows, reindeer lichen, birch bark everywhere.

@@ -912,6 +912,57 @@
 				"gait": "",
 				"alarm": "fish_splash",
 				"pitch": 0.55
+			},
+			"capercaillie": {
+				"gait": "",
+				"pitch": 0.7,
+				"alarm": "grouse_flush",
+				"hurt": "grouse_flush",
+				"_about": "First draft: the grouse's sounds pitched down, until it has its own.",
+				"calls": [
+					{
+						"sound": "grouse_call",
+						"per_min": 0.4,
+						"hours": [
+							4.0,
+							8.0
+						],
+						"seasons": [
+							"spring"
+						],
+						"wild_only": true
+					}
+				]
+			},
+			"elk": {
+				"gait": "hooves",
+				"pitch": 0.7,
+				"alarm": "deer_bark",
+				"hurt": "deer_bleat",
+				"death": "deer_bleat",
+				"charge": "boar_snort",
+				"_about": "First draft: the red deer's sounds pitched down, until it has its own.",
+				"calls": [
+					{
+						"sound": "deer_roar",
+						"per_min": 0.2,
+						"seasons": [
+							"autumn"
+						],
+						"hours": [
+							16.0,
+							9.0
+						],
+						"wild_only": true
+					}
+				]
+			},
+			"lynx": {
+				"gait": "paws",
+				"pitch": 0.9,
+				"hurt": "fox_yelp",
+				"death": "fox_yelp",
+				"_about": "First draft: the fox's yelp pitched down; a lynx is mostly silent."
 			}
 		}
 	},

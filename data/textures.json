@@ -1841,6 +1841,68 @@
 		"plant.puffin_nest_empty": [
 			"plant_puffin_nest_mature_1",
 			"plant_puffin_nest_mature_2"
+		],
+		"bark.larch": "bark_larch",
+		"foliage.larch": "leaves_larch",
+		"card.larch": "card_larch",
+		"endgrain.larch": "endgrain_larch",
+		"surface.coat_capercaillie": "surface_coat_capercaillie",
+		"surface.coat_elk": "surface_coat_elk",
+		"surface.coat_lynx": "surface_coat_lynx",
+		"plant.lingonberry": "plant_lingonberry_mature_1",
+		"plant.lingonberry_young": [
+			"plant_lingonberry_young_1",
+			"plant_lingonberry_young_2"
+		],
+		"plant.lingonberry_mature": [
+			"plant_lingonberry_mature_1",
+			"plant_lingonberry_mature_2"
+		],
+		"plant.lingonberry_flowering": [
+			"plant_lingonberry_flowering_1",
+			"plant_lingonberry_flowering_2"
+		],
+		"plant.lingonberry_fruiting": [
+			"plant_lingonberry_fruiting_1",
+			"plant_lingonberry_fruiting_2"
+		],
+		"plant.lingonberry_dormant": [
+			"plant_lingonberry_dormant_1",
+			"plant_lingonberry_dormant_2"
+		],
+		"plant.cloudberry": "plant_cloudberry_mature_1",
+		"plant.cloudberry_young": [
+			"plant_cloudberry_young_1",
+			"plant_cloudberry_young_2"
+		],
+		"plant.cloudberry_mature": [
+			"plant_cloudberry_mature_1",
+			"plant_cloudberry_mature_2"
+		],
+		"plant.cloudberry_flowering": [
+			"plant_cloudberry_flowering_1",
+			"plant_cloudberry_flowering_2"
+		],
+		"plant.cloudberry_fruiting": [
+			"plant_cloudberry_fruiting_1",
+			"plant_cloudberry_fruiting_2"
+		],
+		"plant.cloudberry_dormant": [
+			"plant_cloudberry_dormant_1",
+			"plant_cloudberry_dormant_2"
+		],
+		"plant.reindeer_lichen": "plant_reindeer_lichen_mature_1",
+		"plant.reindeer_lichen_young": [
+			"plant_reindeer_lichen_young_1",
+			"plant_reindeer_lichen_young_2"
+		],
+		"plant.reindeer_lichen_mature": [
+			"plant_reindeer_lichen_mature_1",
+			"plant_reindeer_lichen_mature_2"
+		],
+		"plant.reindeer_lichen_dormant": [
+			"plant_reindeer_lichen_dormant_1",
+			"plant_reindeer_lichen_dormant_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -3008,6 +3070,84 @@
 				"voxel:plant.grouse_nest_mature_1",
 				"voxel:plant.grouse_nest_mature_2"
 			]
+		},
+		"plant.lingonberry_young": {
+			"near": [
+				"voxel:plant.lingonberry_young_1",
+				"voxel:plant.lingonberry_young_2"
+			]
+		},
+		"plant.lingonberry_mature": {
+			"near": [
+				"voxel:plant.lingonberry_mature_1",
+				"voxel:plant.lingonberry_mature_2"
+			]
+		},
+		"plant.lingonberry_flowering": {
+			"near": [
+				"voxel:plant.lingonberry_flowering_1",
+				"voxel:plant.lingonberry_flowering_2"
+			]
+		},
+		"plant.lingonberry_fruiting": {
+			"near": [
+				"voxel:plant.lingonberry_fruiting_1",
+				"voxel:plant.lingonberry_fruiting_2"
+			]
+		},
+		"plant.lingonberry_dormant": {
+			"near": [
+				"voxel:plant.lingonberry_dormant_1",
+				"voxel:plant.lingonberry_dormant_2"
+			]
+		},
+		"plant.cloudberry_young": {
+			"near": [
+				"voxel:plant.cloudberry_young_1",
+				"voxel:plant.cloudberry_young_2"
+			]
+		},
+		"plant.cloudberry_mature": {
+			"near": [
+				"voxel:plant.cloudberry_mature_1",
+				"voxel:plant.cloudberry_mature_2"
+			]
+		},
+		"plant.cloudberry_flowering": {
+			"near": [
+				"voxel:plant.cloudberry_flowering_1",
+				"voxel:plant.cloudberry_flowering_2"
+			]
+		},
+		"plant.cloudberry_fruiting": {
+			"near": [
+				"voxel:plant.cloudberry_fruiting_1",
+				"voxel:plant.cloudberry_fruiting_2"
+			]
+		},
+		"plant.cloudberry_dormant": {
+			"near": [
+				"voxel:plant.cloudberry_dormant_1",
+				"voxel:plant.cloudberry_dormant_2"
+			]
+		},
+		"plant.reindeer_lichen_young": {
+			"near": [
+				"voxel:plant.reindeer_lichen_young_1",
+				"voxel:plant.reindeer_lichen_young_2"
+			]
+		},
+		"plant.reindeer_lichen_mature": {
+			"near": [
+				"voxel:plant.reindeer_lichen_mature_1",
+				"voxel:plant.reindeer_lichen_mature_2"
+			]
+		},
+		"plant.reindeer_lichen_dormant": {
+			"near": [
+				"voxel:plant.reindeer_lichen_dormant_1",
+				"voxel:plant.reindeer_lichen_dormant_2"
+			]
 		}
 	},
 	"items": {
@@ -3663,6 +3803,18 @@
 		"gull_egg": "gull_egg",
 		"puffin_egg": "puffin_egg",
 		"weeds": "weeds",
-		"pot_bellows": "pot_bellows"
+		"pot_bellows": "pot_bellows",
+		"lynx_pelt": "lynx_pelt",
+		"lynx_pelt_scraped": "lynx_pelt_scraped",
+		"lynx_pelt_brained": "lynx_pelt_brained",
+		"lynx_fur": "lynx_fur",
+		"lynx_rawhide": "lynx_rawhide",
+		"elk_hide": "elk_hide",
+		"elk_hide_scraped": "elk_hide_scraped",
+		"elk_hide_bare": "elk_hide_bare",
+		"elk_rawhide": "elk_rawhide",
+		"lingonberries": "lingonberries",
+		"cloudberries": "cloudberries",
+		"reindeer_lichen": "reindeer_lichen"
 	}
 }

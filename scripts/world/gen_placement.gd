@@ -270,6 +270,63 @@ const MEADOW_TREES := 0.15
 
 ## Trees standing in the block rectangle r (one chance per 5 m cell, the
 ## tree's cell kept in its position: floor(pos / 5)).
+## The northern forests' tree shares (Block's biome list, number 4; first
+## draft, the numbers are open: question 4401). North of
+## WorldGenerator.MIXED_FROM_DEG the oaks, elms and yews give way: up to
+## MIXED_CONIFER of them at the mixed forest's south edge, MIXED_CONIFER_N
+## at the taiga's, become pine, spruce or birch (MIXED_SPLIT: spruce, then
+## pine, the rest birch). In the taiga every tree is spruce, pine, birch or
+## larch (TAIGA_SPLIT), and its pines and spruces of higher ground are
+## larch or birch now and then (TAIGA_HILL_LARCH, TAIGA_HILL_BIRCH). Hashes of their own, so every tree south of the
+## north keeps its place, species and size.
+const MIXED_CONIFER := 0.3
+const MIXED_CONIFER_N := 0.75
+const MIXED_SPLIT := [0.4, 0.75]
+const TAIGA_SPLIT := [0.45, 0.72, 0.88]
+const TAIGA_HILL_LARCH := 0.15
+const TAIGA_HILL_BIRCH := 0.12
+## Bilberry's share of its moor density on the taiga's floor.
+const TAIGA_BILBERRY := 0.5
+
+
+## [species, height] of the tree cell (gx, gz) at (x, z) in the north, from
+## the species `sp` and `height` it would have had further south.
+static func _northern(gen: WorldGenerator, forest: FastNoiseLite, x: int, z: int, gx: int, gz: int, sp: String, height: float) -> Array:
+	var mx := WorldGenerator.mixed_north(x, z, forest)
+	if mx <= 0.0:
+		return [sp, height]
+	var tg := WorldGenerator.taiga(x, z, forest)
+	var h01 := WorldGenerator.hash3(gx, 14, gz, gen.seed)
+	var roll := WorldGenerator.hash3(gx, 23, gz, gen.seed)
+	var pick := WorldGenerator.hash3(gx, 24, gz, gen.seed)
+	var broad := sp == "oak" or sp == "birch" or sp == "elm" or sp == "yew"
+	if roll < tg:
+		if not broad:
+			# The pines and spruces (on higher ground and the hills), the odd
+			# one a larch or a birch.
+			if pick < TAIGA_HILL_LARCH:
+				return ["larch", 13.0 + h01 * 6.0]
+			if pick > 1.0 - TAIGA_HILL_BIRCH:
+				return ["birch", 9.0 + h01 * 5.0]
+			return [sp, height]
+		if pick < TAIGA_SPLIT[0]:
+			return ["spruce", 11.0 + h01 * 7.0]
+		if pick < TAIGA_SPLIT[1]:
+			return ["pine", 11.0 + h01 * 6.0]
+		if pick < TAIGA_SPLIT[2]:
+			return ["birch", 9.0 + h01 * 5.0]
+		return ["larch", 13.0 + h01 * 6.0]
+	if sp == "birch" or not broad:
+		return [sp, height]
+	if WorldGenerator.hash3(gx, 25, gz, gen.seed) < mx * lerpf(MIXED_CONIFER, MIXED_CONIFER_N, WorldGenerator.north_frac(z)):
+		if pick < MIXED_SPLIT[0]:
+			return ["spruce", 11.0 + h01 * 6.0]
+		if pick < MIXED_SPLIT[1]:
+			return ["pine", 11.0 + h01 * 6.0]
+		return ["birch", 9.0 + h01 * 5.0]
+	return [sp, height]
+
+
 ## Share of the lowland wood's tree cells the wildwood keeps: its beeches and
 ## lindens are bigger trees standing further apart, their crowns still closing.
 const WILDWOOD_KEEP := 0.55
@@ -355,6 +412,12 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			elif hb > 0.95:
 				sp = "yew"
 				height = 6.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 4.0
+			# The northern forests (Block's biome list, number 4): the mixed
+			# forest's conifers and birches, then the taiga's (_northern).
+			if z < 0:
+				var north := _northern(gen, forest, x, z, gx, gz, sp, height)
+				sp = north[0]
+				height = north[1]
 			# The southern wildwood (Block's biome list, number 5): beech and
 			# linden take the lowland wood's place, taller and wider apart
 			# (WILDWOOD_KEEP of the cells), with the odd oak among them. Elms
@@ -626,6 +689,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	out.append_array(_basin_cobbles(gen, r, reg))
 	var outcrop: FastNoiseLite = n["outcrop"]
 	gen._outcrop_noise = outcrop
+	gen._forest_noise = n["forest"]
 	var cell := 5
 	var near_oc := PackedVector2Array()
 	var centre := Vector2(r.get_center())
@@ -827,6 +891,10 @@ static func log_over(logs: Array, p: Vector3) -> bool:
 ## outside the species' habitat.
 static func _clump_stands(gen: WorldGenerator, sp: String, pd: Dictionary, where: String, dens: float, x: int, z: int, gx: int, gz: int, salt: int, trees: Array, roll := -1.0, most := INF) -> Array:
 	var p := _habitat(gen, where, x, z) * dens
+	# A plant of the south ("not_taiga") thins out into the taiga and is
+	# gone in it (wild grains, blackberry, elder, ramsons; question 4403).
+	if p > 0.0 and z < 0 and bool(pd.get("not_taiga", false)):
+		p *= 1.0 - WorldGenerator.taiga(x, z, gen._forest_noise)
 	if p <= 0.0:
 		return []
 	if roll < 0.0:
@@ -873,6 +941,17 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 			if where == "bog_pool":
 				return 1.0 if Fens.shore_in(fens, x, z) < Fens.POOL_EDGE else 0.0
 			return 1.0 if Fens.share_in(fens, x, z) > 0.5 else 0.0
+		"taiga":
+			# The taiga's floor (Block's biome list, number 4), off the water's edge.
+			return 0.0 if z >= 0 or dist < 5.0 else WorldGenerator.taiga(x, z, gen._forest_noise)
+		"taiga_wet":
+			# The taiga's wet ground: round its ponds, streams and bogs.
+			return 0.0 if z >= 0 or dist < 2.5 or dist > 12.0 else WorldGenerator.taiga(x, z, gen._forest_noise)
+		"moor_taiga":
+			# The moor's heath and the taiga's floor alike (bilberry).
+			if not Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty():
+				return 1.0
+			return 0.0 if z >= 0 or dist < 5.0 else WorldGenerator.taiga(x, z, gen._forest_noise) * TAIGA_BILBERRY
 	return 0.0
 
 
@@ -909,7 +988,7 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	if g == Vector3.INF:
 		return Vector3.INF
 	var on := VoxelDefs.GRASS
-	if where == "moor":
+	if where == "moor" or (where == "moor_taiga" and not Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty()):
 		on = gen._heath
 	elif where == "moor_wet":
 		on = gen._peat
@@ -920,6 +999,8 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	# closed canopy there is little undergrowth.
 	if top != on and not (top == gen._forest_floor and where in FLOOR_WHERES) and not (where == "bog_pool" and top == VoxelDefs.CLAY):
 		return Vector3.INF
+	if (where == "taiga" or (where == "moor_taiga" and on == VoxelDefs.GRASS)) and _trees_around(gen, g, 5.0, false) == 0:
+		return Vector3.INF   # the dwarf shrubs and lichens of the taiga's floor grow under its trees
 	return g
 
 

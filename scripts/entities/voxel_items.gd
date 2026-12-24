@@ -39,6 +39,7 @@ const VOXEL_POWER := "res://assets/models/voxel_items_power.json"
 const VOXEL_GRAIN := "res://assets/models/voxel_items_grain.json"
 ## Box models (same format) for what the granite moor gives. Made by tools/items/moor_art.py.
 const VOXEL_MOOR := "res://assets/models/voxel_items_moor.json"
+const VOXEL_TAIGA := "res://assets/models/voxel_items_taiga.json"   # what the taiga gives (tools/items/taiga_art.py)
 ## Box models (same format) of the class tunics lying folded (Classes). Made by tools/items/class_tunic_art.py.
 const VOXEL_CLASSES := "res://assets/models/voxel_items_classes.json"
 ## Box models (same format) for the sea life items: crabs, lobster, seaweeds. Made by tools/items/sea_life_art.py.
@@ -85,7 +86,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_BOG, VOXEL_FUNGI, VOXEL_SOAKING]:
+		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_BOG, VOXEL_FUNGI, VOXEL_SOAKING, VOXEL_TAIGA]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:

@@ -231,8 +231,9 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 		var isle := Basins.island_at(Basins.seas_for(Rect2(x, z, 0.0, 0.0), a.world.world_seed), x, z)
 		if isle.z < float(cfg("spawn").get("big_island_r", 120.0)):
 			return null
-	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
-	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
+	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507),
+	# or to a list of them (the elk in the northern mixed forest and the taiga).
+	if s.has("biome") and not in_biome(s["biome"], Wind.biome_at(a.world, x, z)):
 		return null
 	if hab != "shore" and on_beach(a, x, z):
 		return null   # (land animals come from inland: Kyle, 2026-12-23)
@@ -281,6 +282,11 @@ static func in_months(months: Variant, m: int) -> bool:
 ## Land animals don't spawn there, though they may wander down to it.
 static func on_beach(a: GameAuthority, x: float, z: float) -> bool:
 	return a.world.soil_at(floori(x), floori(z)).x == VoxelDefs.SAND
+## Is `biome` one of a species' "biome" value: one name or a list of names?
+static func in_biome(allowed: Variant, biome: String) -> bool:
+	if allowed is Array:
+		return biome in (allowed as Array)
+	return str(allowed) == biome
 
 
 ## Does a water species live in the water at (x, z)? Its "waters": fresh
