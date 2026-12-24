@@ -282,11 +282,10 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		"common_stingray":
 			_stingray(body, ctx, rig)
 		"conger_eel":
-			var big := Node3D.new()
-			big.name = "Conger"
-			big.scale = Vector3.ONE * 2.0   # the river eel's shape, twice as big
-			body.add_child(big)
-			_eel(big, ctx, rig)
+			_eel(body, ctx, rig)
+			for c in body.get_children():   # the river eel's shape, twice as big
+				(c as Node3D).position *= 2.0
+				(c as Node3D).scale *= 2.0
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -965,8 +964,11 @@ static func _jellyfish(b: Node3D, ctx: Dictionary, rig: AnimalRig, lion: bool) -
 		for j in 4:
 			var ang := j * TAU / 4.0 + PI / 4.0
 			box(bell, Vector3(cos(ang) * w * 0.14, w * 0.29, sin(ang) * w * 0.14), Vector3(w * 0.12, w * 0.02, w * 0.12), ring)
-	var tent := _pivot(b, Vector3(0, -w * 0.06, 0), "Tail")
 	var tm := _glass(pale_c, 0.7 if lion else 0.5)
+	# The stomach and the short column of the mouth under the bell's middle.
+	for i in 3:
+		box(b, Vector3(0, w * (0.08 - i * 0.07), 0), Vector3(w * (0.3 - i * 0.07), w * 0.06, w * (0.3 - i * 0.07)), tm)
+	var tent := _pivot(b, Vector3(0, -w * 0.06, 0), "Tail")
 	var n := 14 if lion else 10
 	var long := 1.1 if lion else 0.06
 	for j in n:
