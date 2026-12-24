@@ -26,3 +26,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Owed: an F10 run on a fast card (the friend's RTX 4070, `docs/benchmarks/coodyyy-pc/`, or Block's) at 92 m and at 256 m on a 300 m or longer view, waiting for the far grass to come in before pressing F10, and one on Kyle's RX 5600 XT to see whether 160 m suits it.
       The F10 settings sweep can't answer it: it only pulls the grass in (70, 46, 24 m), and its 3 second settle is too short for far grass to be found.
       Open.
+
+
+**Answered by Block (2026-12-24, on a card): (a), keep 128 m as it is.** The F10 run on Kyle's card is still owed and stays recorded here; the grass costs the main thread little so far (0.8 to 0.9 ms a frame).
