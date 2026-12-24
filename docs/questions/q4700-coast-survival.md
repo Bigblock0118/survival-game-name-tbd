@@ -9,14 +9,14 @@ See "Open questions" in `ROADMAP.md` for the rules.
 4700. **What does a gale throw up on the beach?** Answered by Kyle, 2026-12-24 (recommended).
       Driftwood that comes in wet and dries like other wood, sticks, branches, now and then a whole log, heaps of wrack (bladderwrack and kelp, for the fields) and sometimes bones.
       No amber: it belongs to Block's sand dune and beach biome (`docs/roadmap/biomes.md`).
-      First draft on branch `claude/project-thread-e62qbz` (`Flotsam`).
+      First draft on branch `claude/project-thread-e62qbz` (pull request 781) (`Flotsam`).
 4701. **How is salt made from sea water?** Answered by Kyle, 2026-12-24 (recommended).
       A wide, shallow fired clay salt pan on a fire: more brine than a pot, boiled off faster.
       In summer, sea water set out in it in the sun dries very slowly into salt, as fits a cold northern climate.
-      First draft on branch `claude/project-thread-e62qbz` (`SaltPans`, `boil_off_mult`).
+      First draft on branch `claude/project-thread-e62qbz` (pull request 781) (`SaltPans`, `boil_off_mult`).
 4702. **Which shell tools?** Answered by Kyle, 2026-12-24 (recommended).
       A shell fishhook ground on sandstone, catching better than a gorge line and worse than a bone hook; shell beads strung on cord, valued by the bands in trade, giving no stats when worn.
-      First draft on branch `claude/project-thread-e62qbz`; wearing them waits on question 4708.
+      First draft on branch `claude/project-thread-e62qbz` (pull request 781); wearing them waits on question 4708.
 4703. **How do the tides cut you off?** Answered by Kyle, 2026-12-24 (recommended).
       Shoal sandbanks lie bare at every low tide, not only at spring tides, and the status line says when the tide turns, so you are warned before it comes back in.
       Not built yet; the shoals are in pull request 627.

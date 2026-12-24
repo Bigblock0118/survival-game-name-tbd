@@ -53,7 +53,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    He answered "all recommended" to questions 4700 to 4707 (`docs/questions/q4700-coast-survival.md`), which says how each works.
    Already there before it: sea water boiling to salt (main), seabird nests and eggs on islands and stacks (pull request 659), shoals bared at a low spring tide (pull request 627), shell tools (pull request 682).
    Built in four pull requests, each from main unless it says otherwise:
-   - **Beachcombing and salt:** first draft on branch `claude/project-thread-e62qbz`: what a gale throws up along the tide line (`Flotsam`, `docs/design/beachcombing.md`), shell fishhooks and shell beads, and the salt pan (`SaltPans`, `docs/design/salt.md`); open questions 4708 (wearing beads) and 4709 (the numbers).
+   - **Beachcombing and salt:** first draft on branch `claude/project-thread-e62qbz` (pull request 781): what a gale throws up along the tide line (`Flotsam`, `docs/design/beachcombing.md`), shell fishhooks and shell beads, and the salt pan (`SaltPans`, `docs/design/salt.md`); open questions 4708 (wearing beads) and 4709 (the numbers).
    - **Sea fog and the tide cutting you off** (questions 4703, 4704): not built yet; it needs a look on Kyle's graphics card before it is ready.
    - **Fishing from the canoe** (question 4705): not built yet.
    - **Rocky shores: tide pools, sea caves and bird cliffs** (questions 4706, 4707): not built yet; it builds on pull request 659, which adds the seabird nests.

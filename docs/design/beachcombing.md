@@ -1,7 +1,7 @@
 # Beachcombing: what a gale throws up, shell hooks and beads (current design)
 
 Asked for by Kyle (2026-12-24), from the coordinator's list of coast ideas, with his answers to questions 4700 and 4702 (`docs/questions/q4700-coast-survival.md`).
-First draft on branch `claude/project-thread-e62qbz`.
+First draft on branch `claude/project-thread-e62qbz` (pull request 781).
 When a branch changes this system, it updates this file in the same pull request.
 Salt pans are in `docs/design/salt.md`.
 
