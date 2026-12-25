@@ -8,4 +8,6 @@ Kyle saw the sea bed under shallow water drawn as a grey checkerboard.
 - Fix: the hash's bits are folded and mixed (two multiply-xorshift rounds), so each block picks its variant at random; about half take each, and side by side blocks match half the time.
   Only the look changes: no save, generation or data change.
 - Check: found smoke step `smoke_texture_variants` (the old hash fails its second check: no neighbours matched).
+- Rendered on lavapipe at a shallow sea bed (seed's nearest shore), day and night: `main` shows the checkerboard; with this fix the two tones mix at random, a patchwork instead of a pattern.
+  With Codex's sand art (pull request 628) on top, as in the all-PRs test copy, the sand is even.
 - Codex's draft pull request 628 (Block's sand art) also evens out the two sand tones; the two fixes work together and don't touch the same files.
