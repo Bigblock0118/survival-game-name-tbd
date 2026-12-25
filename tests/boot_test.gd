@@ -365,12 +365,16 @@ func _run() -> void:
 	await _frames(5)
 	print("noon light energy: ", main.sun.light_energy)
 	# The land kept around the player follows the view distance from the
-	# start, so the regions made behind the loading screen are all the first
-	# region check wants (Block's F10 runs, 2026-12-20: a 2 to 3 s freeze).
+	# start, and the regions the view draws, which are all the first region
+	# check makes at once (those within ENSURE_NOW_M), were made behind the
+	# loading screen (Block's F10 runs, 2026-12-20: a 2 to 3 s freeze). The
+	# rest of the kept land is made in the background (the loading pass,
+	# Kyle, 2026-12-24).
 	var view_m := float(GameSettings.get_value("graphics", "view_m"))
 	var pp: Vector3 = main.authority.players[main.local_pid]["pos"]
-	_expect(is_equal_approx(main.world.keep_m, main.keep_m_for(view_m)) and main.world.ensure_regions_near([pp], main.world.keep_m + GameAuthority.ENSURE_AHEAD_M) == 0,
-		"the regions the first region check wants were made behind the loading screen (keep %.0f m)" % main.world.keep_m)
+	_expect(is_equal_approx(main.world.keep_m, main.keep_m_for(view_m)) and WorldStart.start_reach() >= maxf(view_m, GameAuthority.ENSURE_NOW_M)
+		and main.world.ensure_regions_near([pp], WorldStart.start_reach()) == 0,
+		"the regions the view draws were made behind the loading screen (%.0f m; keep %.0f m)" % [WorldStart.start_reach(), main.world.keep_m])
 	# The meters and status badges follow on a slower beat than the rest of
 	# the HUD (the stutter pass, 2026-12-19); a direct call refreshes them.
 	var beats := 0

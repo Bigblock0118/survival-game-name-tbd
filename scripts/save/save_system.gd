@@ -66,6 +66,11 @@ static func snapshot(world: VoxelWorld, entities: EntityManager, authority: Game
 	for c in world.chunks.values():
 		if c.modified:
 			chunks[c.coord] = c.to_save()
+	# Changed chunks a load kept aside for land not made yet (`apply_snapshot`):
+	# still the save's, as they were read.
+	for cd in world.net_late:
+		if not chunks.has(cd):
+			chunks[cd] = world.net_late[cd]
 	return {
 		"version": VERSION,
 		"seed": world.world_seed,
@@ -76,6 +81,16 @@ static func snapshot(world: VoxelWorld, entities: EntityManager, authority: Game
 		"authority": authority.to_save(),
 		"mods": Mods.for_save(),   # the mods it was made with (Block, question 82603)
 	}
+
+
+## Is the save's chunk `cc` kept for later (`apply_snapshot`) rather than
+## written now: its column isn't filled, and on a co-op client or a host
+## whose region there isn't made yet.
+static func _late(world: VoxelWorld, cc: Vector3i, mirror: bool) -> bool:
+	var col := Vector2i(cc.x, cc.z)
+	if world.filled.has(col):
+		return false
+	return mirror or not world.region_ready(col)
 
 
 ## The file the loader can open for a save slot.
@@ -95,17 +110,59 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 	if actual == "":
 		return {"ok": false, "error": "No save at %s" % path}
 	path = actual
-	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-	if f == null:
-		return {"ok": false, "error": "Could not read %s" % path}
-	var data = f.get_var()
-	f.close()
+	var data = _take_peeked(path)
+	if data == null:
+		var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+		if f == null:
+			return {"ok": false, "error": "Could not read %s" % path}
+		data = f.get_var()
+		f.close()
 	var r := apply_snapshot(data, world, entities, authority, clock)
 	if r["ok"]:
 		r["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 		r["player_view"] = data["player_view"]
 		r["mods_note"] = Mods.save_note(data.get("mods", []))   # warn when the mods changed (question 82603)
 	return r
+
+
+## Where the local player stands in the save at `path`, or null when the
+## save can't be read or is from another build (the loading pass, asked for
+## by Kyle, 2026-12-24). Starting a world that is about to load a save asks
+## this first and makes the land there, not round the world's start: a save
+## far from the start made the start's eight regions, their ground and their
+## trees, and then the same again where the player was. The file's contents
+## are kept (`PEEK_META`) for the `load_game` of the same path that follows,
+## so the file is read once.
+const PEEK_META := "save_system_peek"
+
+
+static func peek_player_pos(path: String) -> Variant:
+	if Engine.has_meta(PEEK_META):
+		Engine.remove_meta(PEEK_META)   # an earlier look nothing loaded
+	var actual := recoverable_path(path)
+	if actual == "":
+		return null
+	var f := FileAccess.open_compressed(actual, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return null
+	var data = f.get_var()
+	f.close()
+	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) != VERSION:
+		return null
+	var pv = data.get("player_view")
+	if typeof(pv) != TYPE_DICTIONARY or not (pv.get("pos") is Vector3):
+		return null
+	Engine.set_meta(PEEK_META, {"path": actual, "data": data})
+	return pv["pos"]
+
+
+## The contents `peek_player_pos` read from `path`, handed over once.
+static func _take_peeked(path: String) -> Variant:
+	if not Engine.has_meta(PEEK_META):
+		return null
+	var kept: Dictionary = Engine.get_meta(PEEK_META)
+	Engine.remove_meta(PEEK_META)
+	return kept["data"] if str(kept["path"]) == path else null
 
 
 ## Why a save from `version` can't load, for the player (code review,
@@ -118,9 +175,15 @@ static func version_error(version: int) -> String:
 
 
 ## Load a snapshot (a save file's contents, or what a co-op host sent).
-## `mirror` (a co-op client): edited chunks in columns not filled here are
-## kept for when they are (`VoxelWorld.net_take_chunk`) instead of building
-## every region the host has changed something in while the join waits.
+## Edited chunks in a region not made yet are kept for when their column is
+## filled (`VoxelWorld.net_take_chunk`) instead of making every region the
+## save has changed something in before play starts: 2 to 3 s a region on
+## the 4-core test machine, behind the loading screen, wherever the player
+## is now (question 5110; asked for by Kyle, 2026-12-24, "faster save
+## loading"). Reading any block there fills the column, which makes the
+## region and writes them first, so nothing reads the land without them.
+## `mirror` (a co-op client): the same for every column not filled here,
+## made or not, since the host's world is not this one's.
 ## `near`: where to make the land when the world is made again from the
 ## snapshot's seed (a client's own player); empty makes it round the start.
 static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
@@ -156,14 +219,17 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 			if c.modified:
 				cols[Vector2i(c.coord.x, c.coord.z)] = true
 		for cc in saved:
-			if not mirror or world.filled.has(Vector2i(cc.x, cc.z)):
+			if not _late(world, cc, mirror):
 				cols[Vector2i(cc.x, cc.z)] = true
 		world.regenerate_columns(cols.keys())
 	world.net_late.clear()
+	world.load_regions.clear()
 	var unknown := PackedStringArray()
 	for cc in saved:
-		if mirror and not world.filled.has(Vector2i(cc.x, cc.z)):
+		if _late(world, cc, mirror):
 			world.net_take_chunk(cc, saved[cc])
+			if not mirror:   # a client doesn't make the host's far land (2026-12-20)
+				world.load_regions[WorldGenerator.region_of_column(Vector2i(cc.x, cc.z))] = true
 			continue
 		var c := world.chunk_at(cc)
 		for n in c.from_save(saved[cc]):

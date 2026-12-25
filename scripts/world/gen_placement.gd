@@ -650,9 +650,6 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				var oc_stone := "flint" if WorldGenerator.hash3(gx, 56, gz, gen.seed) < OUTCROP_FLINT else "chert"
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", oc_stone, cond), g))
 	cell = 7
-	var spi := 0
-	var species: Array = GameData.plants_cfg("species").keys()
-	species.sort()
 	# Plants grow in patches and clumps (PlantPlacement); one stand per block.
 	var taken := {}
 	# The fallen logs that can lie in r (from trees up to TREE_MARGIN away),
@@ -660,55 +657,141 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	var logs := _place_deadfall(gen, trees, r.grow(WorldGenerator.TREE_MARGIN))
 	# The ponds around, listed once for every pond and marsh species.
 	var near_ponds := gen._ponds_near(reg)
-	for sp in species:
-		var pd := GameData.plant(sp)
-		if str(pd["where"]) == "stump":
-			continue   # shoots come up only on a felled stump (StumpShoots), never generated, and take no salt
-		# A species added later names its own place_salt, so the species
-		# before it keep their salts (and their stands where they were).
-		if not pd.has("place_salt"):
-			spi += 1
-		var where: String = pd["where"]
-		var dens := float(pd["density"])
-		var salt := int(pd.get("place_salt", 100 * spi))
+	var table := _plant_table(gen)
+	# Parents whose clumps can reach r (CLUMP_REACH), every species' at once:
+	# the stands of each parent cell are worked out once for all the species
+	# (`_cell_clumps`: a parent near a column edge serves up to 4 columns)
+	# and only the species with a clump there are listed, so a column no
+	# longer asks about every species in every cell (51 species in 16 to 25
+	# cells, most of them with nothing; the 2026-12-24 loading pass: two
+	# thirds of the time a region's entities took to place).
+	# `by_sp` keeps each species' clumps in the cells' order.
+	var by_sp := {}   # index in `table` -> [stands of one parent, ...]
+	var pr := r.grow(WorldGenerator.CLUMP_REACH)
+	for gz in range(maxi(floori(gen.world.min_blocks.z / float(cell)), floori(pr.position.y / float(cell))), floori((pr.end.y - 1) / float(cell)) + 1):
+		for gx in range(maxi(floori(gen.world.min_blocks.x / float(cell)), floori(pr.position.x / float(cell))), floori((pr.end.x - 1) / float(cell)) + 1):
+			var pc := Vector2i((gx * cell) >> 4, (gz * cell) >> 4)   # the parent cell's column (drop_settled)
+			var per = gen._clump_cache.get(pc)
+			if per == null:
+				per = {}
+				gen._clump_cache[pc] = per
+				_note_cached(gen, pc)
+			var key := Vector2i(gx, gz)
+			var found = (per as Dictionary).get(key)
+			if found == null:
+				found = _cell_clumps(gen, table, gx, gz, cell, trees)
+				(per as Dictionary)[key] = found
+			for f in found:
+				var si: int = f[0]
+				if not by_sp.has(si):
+					by_sp[si] = []
+				(by_sp[si] as Array).append(f[1])
+	# Each species in turn (its order decides who gets a block two would
+	# take): its pond shallows, marsh ring or sea band, then its clumps.
+	# Stands are kept only inside r, after every earlier claim on the block.
+	var sea_basins = null
+	for si in table.size():
+		var row: Array = table[si]
+		var sp: String = row[0]
+		var pd: Dictionary = row[1]
+		var where: String = row[2]
+		var dens: float = row[3]
+		var salt: int = row[4]
 		if where == "stream_edge":
 			out.append_array(_place_pond_shallows(gen, sp, dens, salt, taken, r, near_ponds))
 		if where == "marsh":
 			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds, logs))
 			continue
 		if where.begins_with("sea_"):
-			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r))
+			if sea_basins == null:
+				sea_basins = Basins.seas_for(Rect2(r), gen.seed)   # once for every sea species
+			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r, sea_basins, row[6]))
 			continue
-		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
-		# only inside r, after every earlier claim on the same block.
-		var pr := r.grow(WorldGenerator.CLUMP_REACH)
-		for gz in range(maxi(floori(gen.world.min_blocks.z / float(cell)), floori(pr.position.y / float(cell))), floori((pr.end.y - 1) / float(cell)) + 1):
-			for gx in range(maxi(floori(gen.world.min_blocks.x / float(cell)), floori(pr.position.x / float(cell))), floori((pr.end.x - 1) / float(cell)) + 1):
-				# The clump's stands are worked out once per parent and kept
-				# (a parent near a column edge serves up to 4 columns); each
-				# column then claims the ones inside it in the same order.
-				# Clumps reach at most CLUMP_REACH, so a parent outside pr
-				# has no stand in r and needs no check.
-				var key := Vector3i(gx, gz, salt)
-				var pc := Vector2i((gx * cell) >> 4, (gz * cell) >> 4)   # the parent cell's column (drop_settled)
-				var per = gen._clump_cache.get(pc)
-				if per == null:
-					per = {}
-					gen._clump_cache[pc] = per
-					_note_cached(gen, pc)
-				var stands = (per as Dictionary).get(key)
-				if stands == null:
-					var x := gx * cell + int(WorldGenerator.hash3(gx, 60 + salt, gz, gen.seed) * cell)
-					var z := gz * cell + int(WorldGenerator.hash3(gx, 61 + salt, gz, gen.seed) * cell)
-					stands = [] if not gen._inside(x, z, 0) else _clump_stands(gen, sp, pd, where, dens, x, z, gx, gz, salt, trees)
-					(per as Dictionary)[key] = stands
-				for e in stands:
-					var ep: Vector3 = e["pos"]
-					var b := Vector2i(floori(ep.x), floori(ep.z))
-					if r.has_point(b) and not taken.has(b) and _free_site(gen, ep, logs):
-						taken[b] = true
-						out.append(e)
+		for stands in by_sp.get(si, []):
+			for e in stands:
+				var ep: Vector3 = e["pos"]
+				var b := Vector2i(floori(ep.x), floori(ep.z))
+				if r.has_point(b) and not taken.has(b) and _free_site(gen, ep, logs):
+					taken[b] = true
+					out.append(e)
 	return out
+
+
+## The plant species the generator places, in the order they claim ground
+## (by name), each as [species, its data, where, density, salt, the most its
+## parent roll can be and still pass, the most its parent weight can be]. Worked out once per generator
+## (`gen._plant_rows`). Stump shoots are left out: they come up only on a
+## felled stump (StumpShoots), are never generated and take no salt.
+## A species added later names its own place_salt, so the species before it
+## keep their salts (and their stands where they were).
+static func _plant_table(gen: WorldGenerator) -> Array:
+	if not gen._plant_rows.is_empty():
+		return gen._plant_rows
+	gen._clump_rows = PackedInt32Array()
+	gen._clump_add = PackedInt64Array()
+	gen._clump_most = PackedFloat64Array()
+	var species: Array = GameData.plants_cfg("species").keys()
+	species.sort()
+	var spi := 0
+	var rows: Array = []
+	for sp in species:
+		var pd := GameData.plant(sp)
+		if str(pd["where"]) == "stump":
+			continue
+		if not pd.has("place_salt"):
+			spi += 1
+		var dens := float(pd["density"])
+		# A parent's roll passes at most at density times the weight inside
+		# a colony (PlantPlacement.parent_weight), in its full habitat.
+		var cover := float(pd.get("patch_cover", 1.0))
+		var most := 1.0 / PlantPlacement.mean_clump(pd)
+		if cover < 1.0:
+			most = 1.0 / ((cover + (1.0 - cover) * PlantPlacement.OFF_PATCH) * PlantPlacement.mean_clump(pd))
+		var where := str(pd["where"])
+		var salt := int(pd.get("place_salt", 100 * spi))
+		if where != "marsh" and not where.begins_with("sea_"):   # the species that grow in clumps (_cell_clumps)
+			gen._clump_rows.append(rows.size())
+			gen._clump_add.append((62 + salt) * 668265263)
+			gen._clump_most.append(dens * most)
+		rows.append([str(sp), pd, where, dens, salt, dens * most, most])
+	gen._plant_rows = rows
+	return rows
+
+
+## The clumps whose parent stand is in 7 m cell (gx, gz), for every species
+## that grows in clumps: [[index in `table`, its stands], ...], only the
+## species with a stand. Most species have none in a cell: a parent's roll
+## is looked at first, against the most it could ever need (`table`'s last
+## entry: the same roll `_clump_stands` makes, so the outcome is the same),
+## and only one that could pass has its habitat and colony worked out.
+static func _cell_clumps(gen: WorldGenerator, table: Array, gx: int, gz: int, cell: int, trees: Array) -> Array:
+	var found: Array = []
+	var s := gen.seed
+	# WorldGenerator.hash3(gx, 62 + salt, gz, seed), with the part that is
+	# the same for every species worked out once and each species' own part
+	# read from a list (`_plant_table` made both lists).
+	var base := gx * 374761393 + gz * 1442695041 + s * 144665
+	var which: PackedInt32Array = gen._clump_rows
+	var add: PackedInt64Array = gen._clump_add
+	var most: PackedFloat64Array = gen._clump_most
+	for k in which.size():
+		var h: int = (base + add[k]) & 0xFFFFFFFF
+		h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+		h = h ^ (h >> 16)
+		var roll := float(h & 0xFFFF) / 65536.0
+		if roll > most[k]:
+			continue
+		var si := which[k]
+		var row: Array = table[si]
+		var salt: int = row[4]
+		var x := gx * cell + int(WorldGenerator.hash3(gx, 60 + salt, gz, s) * cell)
+		var z := gz * cell + int(WorldGenerator.hash3(gx, 61 + salt, gz, s) * cell)
+		if not gen._inside(x, z, 0):
+			continue
+		var stands := _clump_stands(gen, row[0], row[1], row[2], row[3], x, z, gx, gz, salt, trees, roll, row[6])
+		if not stands.is_empty():
+			found.append([si, stands])
+	return found
 
 
 ## Whether a plant stand can come up at g: not on a tree's block (trees
@@ -737,11 +820,18 @@ static func log_over(logs: Array, p: Vector3) -> bool:
 
 ## Every stand the clump of parent cell (gx, gz) can have, before claims:
 ## [] when the parent cell has no clump. Stand positions are block centres.
-static func _clump_stands(gen: WorldGenerator, sp: String, pd: Dictionary, where: String, dens: float, x: int, z: int, gx: int, gz: int, salt: int, trees: Array) -> Array:
+## `roll` is the parent's roll when the caller has made it already, and
+## `most` the most PlantPlacement.parent_weight can be for the species (its
+## weight inside a colony): a roll that fails even at that is turned down
+## before the colony field is worked out (16 hashes), which is most of them
+## outside the species' habitat.
+static func _clump_stands(gen: WorldGenerator, sp: String, pd: Dictionary, where: String, dens: float, x: int, z: int, gx: int, gz: int, salt: int, trees: Array, roll := -1.0, most := INF) -> Array:
 	var p := _habitat(gen, where, x, z) * dens
 	if p <= 0.0:
 		return []
-	if WorldGenerator.hash3(gx, 62 + salt, gz, gen.seed) > p * PlantPlacement.parent_weight(pd, x, z, salt, gen.seed):
+	if roll < 0.0:
+		roll = WorldGenerator.hash3(gx, 62 + salt, gz, gen.seed)
+	if roll > p * most or roll > p * PlantPlacement.parent_weight(pd, x, z, salt, gen.seed):
 		return []
 	var g := _plant_site(gen, where, x, z, trees)
 	if g == Vector3.INF:
@@ -798,6 +888,23 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 		return Vector3.INF
 	if where == "stream_edge":
 		return _shallow_bed(gen, x, z)
+	# The trees a woodland plant needs near it are looked for first: that
+	# reads only the cached trees, a fifth of what reading the ground costs,
+	# and most sites of an under-a-tree species have no such tree (a stand
+	# is at its block's centre, and only x and z count).
+	var c := Vector3(x + 0.5, 0.0, z + 0.5)
+	if where == "forest" and _trees_around(gen, c, 4.0, false) == 0:
+		return Vector3.INF
+	if where == "under_oak" and _trees_around(gen, c, 3.0, true) == 0:
+		return Vector3.INF
+	if where == "under_beech" and _trees_around(gen, c, 4.0, false, "beech") == 0:
+		return Vector3.INF   # beech mast (the wildwood)
+	if where == "under_crab_apple" and _trees_around(gen, c, 3.0, false, "crab_apple") == 0:
+		return Vector3.INF   # fallen fruit (the wildwood's edges)
+	if where == "under_wild_cherry" and _trees_around(gen, c, 3.0, false, "wild_cherry") == 0:
+		return Vector3.INF
+	if where == "under_birch" and _trees_around(gen, c, 3.0, false, "birch") == 0:
+		return Vector3.INF   # ceps and fly agarics (Block, question 2020)
 	var g := gen._ground(x, z)
 	if g == Vector3.INF:
 		return Vector3.INF
@@ -813,18 +920,6 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	# closed canopy there is little undergrowth.
 	if top != on and not (top == gen._forest_floor and where in FLOOR_WHERES) and not (where == "bog_pool" and top == VoxelDefs.CLAY):
 		return Vector3.INF
-	if where == "forest" and _trees_around(gen, g, 4.0, false) == 0:
-		return Vector3.INF
-	if where == "under_oak" and _trees_around(gen, g, 3.0, true) == 0:
-		return Vector3.INF
-	if where == "under_beech" and _trees_around(gen, g, 4.0, false, "beech") == 0:
-		return Vector3.INF   # beech mast (the wildwood)
-	if where == "under_crab_apple" and _trees_around(gen, g, 3.0, false, "crab_apple") == 0:
-		return Vector3.INF   # fallen fruit (the wildwood's edges)
-	if where == "under_wild_cherry" and _trees_around(gen, g, 3.0, false, "wild_cherry") == 0:
-		return Vector3.INF
-	if where == "under_birch" and _trees_around(gen, g, 3.0, false, "birch") == 0:
-		return Vector3.INF   # ceps and fly agarics (Block, question 2020)
 	return g
 
 
@@ -948,9 +1043,13 @@ const SEA_WHERE := {
 ## The sea plants and shore crabs of one sea `where` in r: a grid point every
 ## 2 blocks inside its band, kept by density and the species' patches
 ## (PlantPlacement.parent_weight), standing on the bed under the water.
-static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+## `seas`: Basins.seas_for(r), listed once by the caller for every sea
+## species. `most`: the most the species' patch weight can be (`_plant_table`):
+## a point whose roll fails even at that is passed over before its patch
+## field is worked out, which is most points (the loading pass, 2026-12-24:
+## a region at the coast took three times as long to place as one inland).
+static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i, seas: PackedVector4Array, most := INF) -> Array:
 	var out: Array = []
-	var seas := Basins.seas_for(Rect2(r), gen.seed)
 	if seas.is_empty():
 		return out
 	var wh: Dictionary = SEA_WHERE[pd["where"]]
@@ -961,7 +1060,8 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 		for x in range(r.position.x + posmod(-r.position.x, 2), r.end.x, 2):
 			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
 				continue
-			if WorldGenerator.hash3(x, 69 + salt, z, gen.seed) > w * PlantPlacement.parent_weight(pd, x, z, salt + 7, gen.seed):
+			var roll := WorldGenerator.hash3(x, 69 + salt, z, gen.seed)
+			if roll > w * most or roll > w * PlantPlacement.parent_weight(pd, x, z, salt + 7, gen.seed):
 				continue
 			var out_m := -Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
 			if out_m < float(band[0]) or out_m > float(band[1]):
