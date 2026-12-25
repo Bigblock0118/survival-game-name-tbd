@@ -221,6 +221,12 @@ when this file and they disagree, they win. Keep this file in step with them
 - A pull request body starts with `Agent:` (who wrote it) and `Owner:` (Block
   or Kyle, who asked for it), and has a `Model:` line naming the model that
   did the work when you can tell. `STATUS.md` lists the playtest priorities.
+- The steps of the procedures every session repeats are in
+  `.claude/skills/NAME/SKILL.md` (Block, 2026-12-25; list in
+  `.claude/skills/README.md`): `start-work`, `run-tests`,
+  `bump-save-version`, `add-item`, `open-question`, `review-agent-pr`,
+  `f10-benchmark`. Open the one that fits before you start. They hold
+  commands, not rules: `CLAUDE.md` is right where they differ.
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
   wrong guess broke `main` once (a duplicate `GameData.color` with a parse

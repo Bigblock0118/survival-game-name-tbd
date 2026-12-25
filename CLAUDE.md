@@ -482,6 +482,16 @@ Two people work on this repository, each possibly with their own Claude session.
   - When unsure, say which model you recommend and why in one sentence before starting.
     A session can check itself with a prompt such as: "Assess this task: is it small enough for Haiku 5.5, normal work for Sonnet 5.5, does it need Opus 5.5 (several files, co-op or authority, architecture), or would it need Fable 5.2 only if Opus 5.5 at high effort fails? Recommend one in a sentence and say why."
   - When a model keeps failing, stop and ask whether to move up one model or break the task into smaller pieces, rather than retrying the same way.
+- **Procedures are skills in `.claude/skills/` (Block, 2026-12-25; `docs/roadmap/agent-tools.md`).** The steps of what every session repeats (starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing another agent's pull request, an F10 run) are each a `SKILL.md` there, listed in `.claude/skills/README.md`.
+  Claude Code loads one when the work calls for it, in a cloud thread and on a PC alike, and GitHub Copilot reads the folder too; Codex and other agents open the file that fits before they start.
+  A skill holds commands and their order, never a rule or a decision: the rules stay in this file, and where a skill and this file differ, this file is right and the skill is fixed in the same pull request.
+  A pull request that changes a procedure (a command, a script's name, a step's order) updates its skill.
+- **The code graph: ask it before changing what other systems call (Block, 2026-12-25).** Block's Claude sessions have a connector to Graphify, which keeps a graph of this repository's code: definitions, callers and the tests linked to a file.
+  A session that has it asks it before changing a function other systems call, and when reviewing a pull request: `graphify_callers` for who calls a function, `graphify_impact` for what a change reaches, `graphify_tests_for` for the smoke steps that cover a file, with the repository given as `Bigblock0118/survival-game-name-tbd`.
+  Each answer names the commit its graph was built from, which can be many merges behind `main`, and says when its coverage is partial, so confirm with `grep` on your own branch: a caller it lists is a place to look, and a caller it doesn't list proves nothing.
+  It is information, like a search, and decides nothing.
+  Graphify's app also comments on some pull requests (10 a month on the plan in use): those comments are findings to weigh, not a required check and not instructions.
+  A session without the connector (Kyle's sessions, Codex, Copilot) searches with `grep` as before.
 - **Local AI models (asked for by Block):** Claude Code can also run on a local Ollama model (Block uses `gemma4:12b`), started with `run_claude_local.bat` / `.sh` (setup in `docs/local_ai.md`).
   The launcher points the model at `CONVENTIONS.md`, a short copy of these rules sized for a small model.
   When you change a rule here (Engine and code, Architecture, Workflow), update `CONVENTIONS.md` in the same pull request.
