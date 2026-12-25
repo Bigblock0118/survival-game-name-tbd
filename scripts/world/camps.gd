@@ -131,7 +131,43 @@ static func find_sites_region(gen: WorldGenerator, r: Vector2i, trees: Array) ->
 			s["decay"] = _roll_decay(WorldGenerator.hash3(k2, 8, rk, gen.seed + SALT))
 			s["side"] = 1 if WorldGenerator.hash3(k2, 9, rk, gen.seed + SALT) < 0.5 else -1
 		sites.append(s)
+	_island_sites(gen, r, trees, sites, rk)
 	return sites
+
+
+## Islands keep an old camp more often than the mainland (Kyle, question
+## 3510, 2026-12-23: a likelier old camp, a reason to cross the water): each
+## island of at least "island_min_r" in this region holds a whole camp, with
+## every part, by the chance "island_chance". After the region's other camps,
+## so theirs stay as they were.
+static func _island_sites(gen: WorldGenerator, r: Vector2i, trees: Array, sites: Array, rk: int) -> void:
+	var c := cfg()
+	var chance := float(c.get("island_chance", 0.0))
+	if chance <= 0.0:
+		return
+	var rect := Rect2(r.x * REGION_M, r.y * REGION_M, REGION_M, REGION_M)
+	var b0 := Basins.cell_of(rect.get_center().x, rect.get_center().y)
+	var n := 0
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for isle in Basins.islands_of(b0 + Vector2i(dx, dz), gen.seed):
+				n += 1
+				if isle.z < float(c.get("island_min_r", 60.0)) or not rect.has_point(Vector2(isle.x, isle.y)):
+					continue
+				if WorldGenerator.hash3(n, 11, rk, gen.seed + SALT) >= chance:
+					continue
+				for k in int(c.get("tries", 60)):
+					var ang := WorldGenerator.hash3(k, 12, rk + n, gen.seed + SALT) * TAU
+					var d := isle.z * 0.75 * sqrt(WorldGenerator.hash3(k, 13, rk + n, gen.seed + SALT))
+					var s := _site(gen, trees, sites, isle.x + cos(ang) * d, isle.y + sin(ang) * d, 900000 + k + n * 97 + rk * 4096, true)
+					if s.is_empty():
+						continue
+					s["parts"] = ["fire"] + PARTS
+					s["island"] = true
+					s["decay"] = _roll_decay(WorldGenerator.hash3(k, 14, rk + n, gen.seed + SALT))
+					s["side"] = 1 if WorldGenerator.hash3(k, 15, rk + n, gen.seed + SALT) < 0.5 else -1
+					sites.append(s)
+					break
 
 
 ## The decay state (index in DECAY_STATES) for a roll in [0, 1), by the
@@ -358,7 +394,7 @@ static func target_count(w: VoxelWorld) -> int:
 ## A camp site at (x, z), or {}: open, nearly flat grass or dirt, not too far
 ## from water and not on its bank, clear of trees and other camps, with room
 ## for the lean-to.
-static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz: float, k: int) -> Dictionary:
+static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz: float, k: int, island := false) -> Dictionary:
 	var c := cfg()
 	var x := floori(fx)
 	var z := floori(fz)
@@ -366,8 +402,8 @@ static func _site(gen: WorldGenerator, trees: Array, sites: Array, fx: float, fz
 		return {}
 	var fw: Array = c.get("from_water_m", [8.0, 60.0])
 	var wd := gen._wdist(x, z)
-	if wd < float(fw[0]) or wd > float(fw[1]):
-		return {}
+	if wd < float(fw[0]) or (wd > float(fw[1]) and not island):
+		return {}   # (on an island the sea is never far, however far the shore)
 	var y := gen._surface(x, z)
 	for dz in range(-3, 4):
 		for dx in range(-3, 4):
