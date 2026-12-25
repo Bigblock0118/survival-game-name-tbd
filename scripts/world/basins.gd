@@ -339,6 +339,21 @@ static func isle_inside(c: Vector4, x: float, z: float) -> float:
 	return c.z * (1.0 + ISLE_WOBBLE * wob) - sqrt(dx * dx + dz * dz)
 
 
+## The island (x, z) stands on, from the islands in seas: Vector4(x, z,
+## radius, peak), or Vector4.ZERO off every island. Static.
+static func island_at(seas: PackedVector4Array, x: float, z: float) -> Vector4:
+	var best := Vector4.ZERO
+	var most := 0.0
+	for c in seas:
+		if c.w <= 0.0:
+			continue
+		var d := isle_inside(c, x, z)
+		if d > most:
+			most = d
+			best = c
+	return best
+
+
 ## How far an island's ground rises over the sea at (x, z), from the islands
 ## in seas (`seas_for`); below 0 off every island. Its beach lies level, as
 ## the mainland's does (Kyle, 2026-12-23: half-block steps up a sloping beach
