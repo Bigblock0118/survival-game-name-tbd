@@ -128,7 +128,7 @@ static func _site_at(w: VoxelWorld, gen: WorldGenerator, x0: int, z0: int, level
 	var fu := f.x if along_x else f.y
 	if absf(fu) < 0.03:
 		return {}
-	if not gen.biome_at(float(x0), float(z0)) in ["lowland_forest", "wildwood"]:
+	if not gen.biome_at(float(x0), float(z0)) in ["lowland_forest", "wildwood", "mixed_forest", "taiga"]:
 		return {}
 	var top := level + int(c.get("height", 1))
 	var reach := int(c.get("bank_reach", 6))

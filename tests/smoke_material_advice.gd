@@ -65,7 +65,7 @@ static func run(t) -> void:
 	t.check(absf(float(obs["edge"]) - ToolDefs.edge_mult(obs_axe)) < 0.001, "obsidian's edge life matches the axe's durability factor")
 	# Hafts are woods, bindings only the fibres cordage is really made from.
 	var haft := _mats(MaterialAdvice.ranked("hafted_stone_axe", 1))
-	t.check(haft.size() == 16 and haft[0] == "yew", "a haft ranks the 16 woods, yew first (got %s)" % [haft])
+	t.check(haft.size() == 17 and haft[0] == "yew", "a haft ranks the 17 woods, yew first (got %s)" % [haft])
 	var bind := _mats(MaterialAdvice.ranked("hafted_stone_axe", 2))
 	t.check(bind.has("sinew") and bind.has("nettle") and not bind.has("sphagnum") and not bind.has("mullein"), "bindings list cordage fibres, not moss or tinder (got %s)" % [bind])
 	# A cast copper head is always copper: no stone list.
@@ -86,7 +86,7 @@ static func run(t) -> void:
 		t.check(table.contains(role), "the materials table ranks %s" % role)
 	# Inventory details: stock says what it is good for and how it ranks.
 	var yew := "\n".join(MaterialAdvice.describe(Quality.make_stack("stick", 1, [{"material": "yew", "condition": "seasoned"}])))
-	t.check(yew.contains("haft") and yew.contains("the best of 16 woods"), "a yew stick says it is the best wood for hafts (got %s)" % yew)
+	t.check(yew.contains("haft") and yew.contains("the best of 17 woods"), "a yew stick says it is the best wood for hafts (got %s)" % yew)
 	var basalt := "\n".join(MaterialAdvice.describe(Quality.make_stack("chert_nodule", 1, [{"material": "basalt", "condition": "sound"}])))
 	t.check(basalt.contains("chopping edge") and basalt.contains("quartzite is best") and basalt.contains("flint is best"), "a basalt knapping stone ranks for axes and blades (got %s)" % basalt)
 	var axe := "\n".join(MaterialAdvice.describe(Quality.make_stack("hafted_stone_axe", 1)))

@@ -28,7 +28,7 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear", "aurochs",
 	"cod", "herring", "flounder", "edible_crab", "lobster",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
-	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "eider", "gull", "puffin"]
+	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "eider", "gull", "puffin", "elk", "lynx", "capercaillie"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
 ## as carcasses instead of on their side.
@@ -99,6 +99,18 @@ const LOOK := {
 	# down the spine, a pale ring round the muzzle, long pale horns, dark tips.
 	"aurochs": {"px": 0.06, "flat": Color(0.16, 0.12, 0.1),
 		"pale": Color(0.78, 0.7, 0.56), "dark": Color(0.08, 0.07, 0.06), "horn": Color(0.86, 0.8, 0.66)},
+	# The taiga's animals (asked for by Kyle, 2026-12-24): the elk, dark
+	# brown with pale grey-brown legs and palmate antlers; the lynx, sandy grey
+	# with dark spots, a black-tipped stub tail and ear tufts; the
+	# capercaillie cock, slate black with a green breast, white shoulder spot,
+	# pale bill and red brow.
+	"elk": {"px": 0.055, "flat": Color(0.24, 0.19, 0.15),
+		"pale": Color(0.72, 0.66, 0.56), "dark": Color(0.12, 0.1, 0.08)},
+	"lynx": {"px": 0.024, "flat": Color(0.62, 0.53, 0.42),
+		"pale": Color(0.9, 0.86, 0.78), "dark": Color(0.1, 0.09, 0.08)},
+	"capercaillie": {"px": 0.018, "flat": Color(0.17, 0.17, 0.18),
+		"pale": Color(0.34, 0.32, 0.3), "dark": Color(0.08, 0.08, 0.09), "breast": Color(0.12, 0.3, 0.2),
+		"white": Color(0.92, 0.92, 0.9)},
 	# Sea life (asked for by Kyle, 2026-12-23): cod (olive-brown, speckled,
 	# a pale lateral line and white belly), herring (blue-green back, silver
 	# sides), flounder (mottled brown on top), the edible crab (red-brown
@@ -249,6 +261,12 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_bear(body, ctx, rig)
 		"aurochs":
 			_aurochs(body, ctx, rig)
+		"elk":
+			_elk(body, ctx, rig)
+		"lynx":
+			_lynx(body, ctx, rig)
+		"capercaillie":
+			_capercaillie(body, ctx, rig)
 		"cod":
 			_cod(body, ctx, rig)
 		"herring":
@@ -303,7 +321,8 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0),
 		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8),
 		"eider": Vector3(0.28, 0.35, 0.6), "gull": Vector3(0.25, 0.4, 0.6), "puffin": Vector3(0.15, 0.3, 0.3),
-		"aurochs": Vector3(0.8, 1.75, 2.9),
+				"aurochs": Vector3(0.8, 1.75, 2.9), "elk": Vector3(0.7, 1.9, 2.6),
+		"lynx": Vector3(0.3, 0.6, 1.0), "capercaillie": Vector3(0.32, 0.5, 0.75),
 		"cod": Vector3(0.12, 0.16, 0.7), "herring": Vector3(0.035, 0.06, 0.28), "flounder": Vector3(0.22, 0.03, 0.34),
 		"edible_crab": Vector3(0.24, 0.08, 0.18), "lobster": Vector3(0.12, 0.08, 0.42),
 		"salmon": Vector3(0.1, 0.17, 0.75), "grayling": Vector3(0.05, 0.1, 0.36), "roach": Vector3(0.036, 0.08, 0.24),
@@ -2076,3 +2095,140 @@ static func _aurochs(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		rig.head = head
 		rig.tail = tail
 		rig.ears = ears
+
+
+## Elk (asked for by Kyle, 2026-12-24): the deer's build made huge and
+## front-heavy, a shoulder hump, long legs paler below, a long head with a
+## heavy overhanging muzzle, a dewlap under the throat and broad palmate
+## antlers with points along their rims.
+static func _elk(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var hoof := _part(ctx, HOOF)
+	var L := 1.45
+	var H := 0.62
+	var W := 0.5
+	var leg_l := 1.08
+	var mid := leg_l + H * 0.5
+	box(b, Vector3(0, mid, 0), Vector3(W, H, L), fur)
+	box(b, Vector3(0, mid + H * 0.5 + 0.08, L * 0.25), Vector3(W * 0.7, 0.18, L * 0.38), fur)   # the hump
+	box(b, Vector3(0, mid + H * 0.5 + 0.17, L * 0.28), Vector3(W * 0.2, 0.05, L * 0.3), dark)   # the mane on it
+	box(b, Vector3(0, mid - H * 0.5 + 0.03, 0.0), Vector3(W + 0.004, 0.06, L * 0.7), dark)
+	var tail := _pivot(b, Vector3(0, mid + H * 0.3, -L * 0.5 - 0.02), "Tail")
+	box(tail, Vector3(0, -0.05, -0.02), Vector3(0.08, 0.1, 0.04), fur)
+	var nl := 0.4
+	var tilt := 0.55
+	var neck_at := Vector3(0, mid + H * 0.25, L * 0.44)
+	var neck := _pivot(b, neck_at, "Neck")
+	neck.rotation.x = tilt
+	box(neck, Vector3(0, nl * 0.5, 0), Vector3(W * 0.6, nl + H * 0.35, W * 0.62), fur)
+	box(neck, Vector3(0, nl * 0.55, W * 0.36), Vector3(0.05, 0.22, 0.08), fur)   # the dewlap
+	var hl := 0.52
+	var head := _pivot(b, neck_at + Basis(Vector3.RIGHT, tilt) * Vector3(0, nl, 0) + Vector3(0, 0, 0.02), "Head")
+	head.rotation.x = 0.35   # carried low, nose forward
+	box(head, Vector3(0, 0, hl * 0.2), Vector3(W * 0.5, hl * 0.42, hl * 0.5), fur)
+	box(head, Vector3(0, -hl * 0.06, hl * 0.62), Vector3(W * 0.36, hl * 0.36, hl * 0.42), fur)
+	box(head, Vector3(0, -hl * 0.1, hl * 0.85), Vector3(W * 0.4, hl * 0.34, hl * 0.1), dark)   # the heavy muzzle
+	box(head, Vector3(0, -hl * 0.06, hl * 0.905), Vector3(W * 0.26, hl * 0.12, 0.012), _flat(NOSE * ctx["mul"], true))
+	_box_eyes(head, W * 0.25, hl * 0.06, hl * 0.25, 0.026)
+	var ears: Array[Node3D] = []
+	for s: float in [-1.0, 1.0]:
+		var ear := _pivot(head, Vector3(W * 0.22 * s, hl * 0.18, -hl * 0.02), "Ear")
+		ear.rotation = Vector3(-0.2, 0, -1.0 * s)
+		box(ear, Vector3(0, 0.09, 0), Vector3(0.08, 0.18, 0.03), fur)
+		box(ear, Vector3(0, 0.09, 0.016), Vector3(0.05, 0.13, 0.006), pale)
+		ears.append(ear)
+	if not bool(ctx["skinned"]):
+		var am := _part(ctx, ANTLER)
+		for s: float in [-1.0, 1.0]:
+			var ant := _pivot(head, Vector3(0.08 * s, hl * 0.2, hl * 0.02), "Antler")
+			ant.rotation = Vector3(0.15, 0, -0.95 * s)
+			box(ant, Vector3(0, 0.11, 0), Vector3(0.06, 0.22, 0.06), am)   # the beam
+			box(ant, Vector3(0, 0.42, -0.04), Vector3(0.05, 0.42, 0.52), am)   # the palm
+			for i in 6:
+				box(ant, Vector3(0, 0.67, -0.27 + float(i) * 0.092), Vector3(0.035, 0.1, 0.03), am)   # its points
+			box(ant, Vector3(0, 0.26, 0.26), Vector3(0.035, 0.035, 0.16), am, Vector3(-0.5, 0, 0))   # the brow tine
+	var legs: Array[Node3D] = []
+	for z: float in [L * 0.4, -L * 0.38]:
+		for s: float in [-1.0, 1.0]:
+			var front := z > 0.0
+			var w_up := 0.13 * (1.0 if front else 1.15)
+			legs.append(_leg(b, Vector3(W * 0.3 * s, leg_l + 0.03, z), "LegF" if front else "LegH",
+				leg_l + 0.03, w_up, 0.07, fur, pale, hoof, 0.08, 0.09, 0.45))
+	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.6, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+
+
+## Lynx (asked for by Kyle, 2026-12-24): a short body high on long legs with
+## big paws, a short black-tipped tail, a round head with a pale ruff of
+## cheek fur and tall ears with black tufts.
+static func _lynx(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var L := 0.62
+	var H := 0.26
+	var W := 0.22
+	var leg_l := 0.42
+	var mid := leg_l + H * 0.5
+	box(b, Vector3(0, mid, 0), Vector3(W, H, L), fur, Vector3(-0.06, 0, 0))   # higher at the hind end
+	box(b, Vector3(0, mid - H * 0.5 + 0.015, 0.02), Vector3(W + 0.004, 0.03, L * 0.65), pale)
+	var neck_at := Vector3(0, mid + H * 0.2, L * 0.44)
+	var neck := _pivot(b, neck_at, "Neck")
+	neck.rotation.x = 0.4
+	box(neck, Vector3(0, 0.06, 0), Vector3(W * 0.8, 0.16, W * 0.8), fur)
+	var head := _pivot(b, neck_at + Basis(Vector3.RIGHT, 0.4) * Vector3(0, 0.13, 0), "Head")
+	box(head, Vector3(0, 0.0, 0.04), Vector3(0.16, 0.14, 0.13), fur)
+	box(head, Vector3(0, -0.035, 0.11), Vector3(0.09, 0.06, 0.05), pale)
+	box(head, Vector3(0, -0.012, 0.136), Vector3(0.03, 0.022, 0.01), _flat(NOSE * ctx["mul"], true))
+	for s: float in [-1.0, 1.0]:
+		box(head, Vector3(0.09 * s, -0.04, 0.02), Vector3(0.05, 0.08, 0.08), pale, Vector3(0, 0, 0.35 * s))   # the ruff
+	_box_eyes(head, 0.081, 0.02, 0.07, 0.018)
+	var ears: Array[Node3D] = []
+	for s: float in [-1.0, 1.0]:
+		var ear := _pivot(head, Vector3(0.05 * s, 0.07, 0.0), "Ear")
+		ear.rotation = Vector3(-0.1, 0, -0.08 * s)
+		box(ear, Vector3(0, 0.04, 0), Vector3(0.05, 0.08, 0.02), fur)
+		box(ear, Vector3(0, 0.03, 0.011), Vector3(0.03, 0.05, 0.004), pale)
+		box(ear, Vector3(0, 0.1, 0), Vector3(0.012, 0.05, 0.012), dark)   # the tuft
+		ears.append(ear)
+	var tail := _pivot(b, Vector3(0, mid + H * 0.25, -L * 0.5), "Tail")
+	var hang := _pivot(tail, Vector3.ZERO, "Hang")
+	hang.rotation.x = -0.5
+	box(hang, Vector3(0, 0, -0.06), Vector3(0.06, 0.06, 0.12), fur)
+	box(hang, Vector3(0, 0, -0.14), Vector3(0.058, 0.058, 0.05), dark)
+	var legs: Array[Node3D] = []
+	for z: float in [L * 0.38, -L * 0.38]:
+		for s: float in [-1.0, 1.0]:
+			var front := z > 0.0
+			legs.append(_leg(b, Vector3(W * 0.32 * s, leg_l + 0.03, z), "LegF" if front else "LegH",
+				leg_l + 0.03, 0.07, 0.055, fur, fur, fur, 0.035, 0.09, 0.45))
+	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.6, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+
+
+## Capercaillie cock (asked for by Kyle, 2026-12-24): the grouse built 1.9
+## times as big, slate black, with a glossy green breast, a white spot at the
+## bend of each wing, a pale bill and a dark beard.
+static func _capercaillie(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var big := _pivot(b, Vector3.ZERO, "Big")
+	big.scale = Vector3.ONE * 1.9
+	_grouse(big, ctx, rig)
+	if rig != null:
+		rig.stride_m *= 1.9
+	if bool(ctx["skinned"]):
+		return
+	var k := 1.9
+	box(b, Vector3(0, 0.15, 0.142) * k, Vector3(0.12, 0.09, 0.012) * k, _m(ctx, "breast"))
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.101 * s, 0.215, 0.05) * k, Vector3(0.006, 0.025, 0.025) * k, _m(ctx, "white"))   # the wing spots
+	var head := big.get_node("Head") as Node3D
+	box(head, Vector3(0, 0.0, 0.07), Vector3(0.026, 0.022, 0.024), _part(ctx, Color(0.86, 0.84, 0.74)))   # the pale bill
+	box(b, Vector3(0, 0.255 - 0.028, 0.125 + 0.03) * k, Vector3(0.05, 0.02, 0.03) * k, _m(ctx, "dark"))   # the beard

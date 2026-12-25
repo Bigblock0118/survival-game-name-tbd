@@ -741,6 +741,21 @@
 					]
 				},
 				{
+					"id": "taiga",
+					"title": "The northern forests and the taiga",
+					"text": [
+						"Walk north from where you start and the winters grow longer and colder. About {m:1000} north the oaks, elms and yews begin to thin out among more [b]birch, pine and spruce[/b]: the northern mixed forest, with more conifers the further north you go.",
+						"About {m:3000} north the last broadleaves are gone and the [b]taiga[/b] begins: dark spruce and pine forest with birch and larch, the same on the hills as in the valleys. Snow lies long there, and the days are short in winter and long in summer.",
+						"[b]Larch[/b] is the conifer that loses its needles: soft, light green tufts in summer, gold in autumn, bare all winter. Its red-brown heartwood is hard and full of resin, and lasts outdoors and in wet ground like oak. It burns hot and spits.",
+						"[b]The forest floor[/b] under the conifers is carpeted with dwarf shrubs. [b]Lingonberry[/b] has glossy dark evergreen leaves and red berries from late summer into the winter: press E for {item:lingonberries}, sour, but they keep for weeks. [b]Bilberry[/b] grows there too, with blue-black {item:bilberries} in mid summer.",
+						"[b]Reindeer lichen[/b] makes pale grey cushions on the drier ground. Two tufts of {item:reindeer_lichen} crumble into a tinder nest, but a patch picked bare takes a long time to grow back.",
+						"[b]Cloudberries[/b] grow on the wet ground round the taiga's ponds and streams: single stalks with round leaves, each with one amber berry in midsummer. {item:cloudberries} are sweet-sour and keep a few days.",
+						"[b]Elk[/b] browse the northern forests alone or in pairs, out mostly at dawn and dusk. A huge deer with a heavy muzzle and broad flat antlers, it runs from people like a red deer, but one that is wounded may turn and come at the hunter: strike it hard or get clear. An elk gives a big hide, {item:elk_hide}, and more meat than two red deer.",
+						"[b]Lynx[/b] are seldom seen: a sandy grey cat with black ear tufts and a stub tail that slips away long before you get near. Its thick pelt, {item:lynx_pelt}, makes the warmest fur.",
+						"[b]Capercaillie[/b] are grouse as big as a goose, the cock slate black with a green breast. Like the grouse it bursts up from right under your feet among the pines and spruces."
+					]
+				},
+				{
 					"id": "granite_moor",
 					"title": "The granite moor",
 					"text": [
@@ -2086,7 +2101,7 @@
 		"cep_dried": "Hang a fresh cep you know on a {item:drying_rack} until it dries; it keeps for months. Boil it to plump it back. See {entry:mushrooms|mushrooms}.",
 		"chanterelle_dried": "Hang a fresh chanterelle you know on a {item:drying_rack} until it dries; it keeps for months. Boil it to plump it back. See {entry:mushrooms|mushrooms}.",
 		"morel_dried": "Hang a fresh morel you know on a {item:drying_rack} until it dries; it keeps for months, but boil it before you eat it. See {entry:mushrooms|mushrooms}.",
-		"bilberries": "Picked with E from the low bilberry bushes of a {entry:granite_moor|granite moor} in mid and late summer. Eat them soon, or dry them on a rack into {item:berries_dried}.",
+		"bilberries": "Picked with E from the low bilberry bushes of a {entry:granite_moor|granite moor}, or under the trees of the {entry:taiga|taiga}, in mid and late summer. Eat them soon, or dry them on a rack into {item:berries_dried}.",
 		"heather": "Pulled with E from the heather that covers a {entry:granite_moor|granite moor}. It is green when pulled: dry it in a woodpile for kindling, or make a bed of it.",
 		"gorse": "Broken with E out of the gorse bushes of a {entry:granite_moor|granite moor}: the dead, dry stems inside. A hot, fast fuel.",
 		"bracken": "Pulled with E from the bracken of a {entry:granite_moor|granite moor}, green from spring to autumn. Eight fronds make a bed.",
@@ -2187,6 +2202,14 @@
 		"fish_boiled": "Boil {item:fish_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_boiled": "Boil {item:meat_raw} in a bark pot (see {entry:boiling|boiling}).",
 		"meat_cooked": "Cook {item:meat_raw} on a {entry:fire|fire}.",
-		"chert_core": "Left over when knapping a stone goes wrong with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it."
+		"chert_core": "Left over when knapping a stone goes wrong with enough stone still on it (see {entry:salvage|salvage}). Strike the last flakes off it.",
+		"lingonberries": "Picked with E from lingonberry, the ankle-high evergreen tufts with glossy dark leaves under the pines and spruces of the {entry:taiga|taiga}, from late summer into the winter. Sour, but they keep for weeks.",
+		"cloudberries": "Picked with E from cloudberry, the single round-leaved stalks on wet ground by the ponds and streams of the {entry:taiga|taiga}, in midsummer. Eat them within a few days, or dry them on a rack into {item:berries_dried}.",
+		"reindeer_lichen": "Picked with E from the pale grey cushions of lichen on the floor of the {entry:taiga|taiga}. Crumbled into a nest, two make tinder. It grows back very slowly.",
+		"lynx_pelt": "Skin a lynx carcass (hold the left mouse button with a sharp edge). Lynx live only in the northern mixed forest and the taiga, and keep out of sight. It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
+		"lynx_fur": "Hang a brain-tanned lynx pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. One lynx fur goes as far as two fox furs, and it is warmer.",
+		"lynx_rawhide": "Hang a scraped lynx pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
+		"elk_hide": "Skin an elk carcass (hold the left mouse button with a sharp edge). Elk live only in the northern mixed forest and the taiga. The hide is big and heavy: scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
+		"elk_rawhide": "Hang a scraped or dehaired elk hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage), nearly twice what a red deer's gives."
 	}
 }

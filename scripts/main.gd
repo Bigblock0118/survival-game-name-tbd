@@ -790,6 +790,21 @@ func _debug_action(what: String) -> void:
 				player.velocity = Vector3.ZERO
 				authority.update_player_position(local_pid, at)
 				hud.message("On the nearest river floodplain.")
+		"to_taiga":
+			# For testing the taiga (asked for by Kyle, 2026-12-24, pull request
+			# 743): the nearest dry taiga north of here, flying, above the ground.
+			var tp := WorldGenerator.nearest_taiga(world, Vector2(player.position.x, player.position.z))
+			if tp.x == INF:
+				hud.message("No taiga found north of here.")
+			else:
+				player.flying = true
+				# Its land isn't made until the jump, so the height is read after it.
+				_jump_far(Vector3(tp.x, 200.0, tp.y), "Crossing to the taiga")
+				var at := Vector3(tp.x, world.ground_height_at(tp.x, tp.y, 300.0) + 3.0, tp.y)
+				player.position = at
+				player.velocity = Vector3.ZERO
+				authority.update_player_position(local_pid, at)
+				hud.message("In the taiga, flying (V to land). Elk, lynx and capercaillie live here.", 8.0)
 		"to_spawn":
 			player.position = _spawn_point
 			player.velocity = Vector3.ZERO

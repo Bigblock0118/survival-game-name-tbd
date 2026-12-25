@@ -170,7 +170,8 @@
 			"hornbeam": {"code": 11, "colour": [0.88, 0.68, 0.14], "turn": [0.15, 0.55, 0.52, 0.95]},
 			"crab_apple": {"code": 12, "colour": [0.84, 0.7, 0.16], "turn": [0.1, 0.45, 0.42, 0.86]},
 			"wild_cherry": {"code": 13, "colour": [0.9, 0.3, 0.1], "turn": [0.08, 0.42, 0.38, 0.82]},
-			"alder": {"code": 2, "colour": [0.58, 0.34, 0.12], "turn": [0.2, 0.6, 0.55, 1.0]}
+			"alder": {"code": 2, "colour": [0.58, 0.34, 0.12], "turn": [0.2, 0.6, 0.55, 1.0]},
+			"larch": {"code": 11, "colour": [0.88, 0.68, 0.14], "turn": [0.15, 0.55, 0.52, 0.95]}
 		},
 		"evergreen": {"pine": {"code": 4}, "spruce": {"code": 5}, "yew": {"code": 6}},
 		"spring": {

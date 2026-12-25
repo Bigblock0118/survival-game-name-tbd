@@ -29,6 +29,8 @@ const SPECIES := {
 	"wild_cherry": {"name": "Wild cherry", "wood": "hardwood", "bark": Color(0.45, 0.27, 0.22), "conifer": false},
 	# The floodplain's carr (Block's biome list, number 6): a wood that lasts under water.
 	"alder": {"name": "Alder", "wood": "hardwood", "bark": Color(0.27, 0.25, 0.23), "conifer": false},
+	# The taiga's deciduous conifer (Block's biome list, number 4): sheds its needles in autumn.
+	"larch": {"name": "Larch", "wood": "softwood", "bark": Color(0.42, 0.29, 0.23), "conifer": true},
 }
 const SIDES := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]   # +x = east, -z = north
 const NOTCH_SHARE := 0.3
