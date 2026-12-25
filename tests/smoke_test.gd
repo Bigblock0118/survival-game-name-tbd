@@ -2016,7 +2016,7 @@ func _test_world_details() -> void:
 			"ford at z %d: knee-deep all the way across (%d shallow, %d deep columns) with %d gravel bar blocks" % [z, shallow, deep, bars])
 	var cobbles := 0
 	for e in world.generated_entities:
-		if e["type"] == "item" and e["item"] == "hammerstone":
+		if e["type"] == "item" and e["item"] == "round_stone":
 			var p: Vector3 = e["pos"]
 			for fz in ford_z:
 				if absf(p.z - float(fz)) <= 6.0 and world.get_block(int(floor(p.x)), int(floor(p.y)) - 1, int(floor(p.z))) == VoxelDefs.GRAVEL:
@@ -6607,8 +6607,8 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 		if not authority.request_craft_choose(1, wid, recipe).get("ok", false):
 			return {"chosen": false}
 		return _work_any(wid)
-	r = make.call("hammerstone", "", "", "map_stone")
-	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat fieldstone chipped with a hammerstone becomes a crude stone map")
+	r = make.call("round_stone", "", "", "map_stone")
+	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat round stone chipped with a hammerstone becomes a crude stone map")
 	r = make.call("birch_bark", "birch_bark", "dry", "map_bark")
 	check(r.get("completed", false) and _addr_of("map_bark") != "", "a sheet of birch bark becomes a bark map")
 	authority.give_stack(1, Quality.make_stack("cordage", 4))
