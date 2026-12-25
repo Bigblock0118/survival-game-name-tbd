@@ -67,7 +67,7 @@ Block and Kyle know.
 | Pack | What ships | What the repository says |
 |---|---|---|
 | UI art pack `survival_ui_art_v01` (2026-12-17) | 44 files in `assets/ui/` + 14 icons, 4 guide plates | "original artwork made for this game" (`assets/ui/SOURCES.md`). Maker and tool not stated. |
-| Title screen campfire video (2026-12-19) | `assets/ui/title.ogv`, `title.png` | "Block's campfire video", 736 x 384, 6 s, looped by us with ffmpeg. How the video was made is not stated. |
+| Title screen campfire video (2026-12-19) | `assets/ui/title.ogv`, `title.png` | **AI-generated video.** Block (2026-12-24): Grok made it from a screenshot of the game, and Claude then darkened it and added the pan round the fire. 736 x 384, 6 s, looped by us with ffmpeg. The screenshot was of our own game, but the moving picture is Grok's output. Grok's terms on commercial use have not been checked. |
 | Tree pack v03 and fix pack v04 | 4 `.glb` (silver birch and oak with a lighter version of each), their bark, leaf and twig JPEGs, and the baked far views | "Block's six-species tree pack"; the models are 70,000 to 113,000 triangles each. Files carry the Blender glTF exporter tag only. |
 | Primitive tool pack v01 | 32 tool `.glb` + 122 JPEG textures in `assets/models/tools/` | The tool models were replaced by our voxel versions; the old `.glb` files "stay for now, unused" (Block, question 960). `export_filter="all_resources"` means they still ship in the build. |
 | Foraged food pack v01 | mussel shell `.glb` + 2 JPEGs in `assets/models/foraged/` | Same: kept, unused except the shell. |
@@ -76,14 +76,22 @@ Block and Kyle know.
 | Fireplace and smoke pack v01 (flame flipbook, smoke sprites) | `assets/textures/fx/flame_flipbook_4x4.png`, `smoke_puffs_2x2.png` | "the pack's 4x4 flipbook ... four smoke sprites" |
 | Farming, sled and tall grass packs, and the first 100 or so pack items | rebuilt as voxel art by our scripts; the original smooth `.glb` files were deleted (Block's choice, question 700) | `docs/roadmap/art-and-textures.md` |
 
-**Block's answer (2026-12-24, in the project thread): "Concept art has come from grok, meshy ai or chatgpt."**
-So the packs' source art, and probably some of the packs themselves, came from AI tools: Grok and ChatGPT make pictures, and Meshy makes 3D models from text or pictures.
-The register cannot yet say which pack came from which tool, or whether a pack is the concept art itself or something made from it.
-Meshy's terms (which plan, whether commercial use is allowed, who owns the output) have not been checked.
+**Block's answers (2026-12-24, in the project thread).**
+First: "Concept art has come from grok, meshy ai or chatgpt."
+Then: "None of the art was directly used, you've drawn a pixelated version, we've only used outside art as examples of what you needed to make."
+So, as Block describes it, the AI-made concept art (Grok, Meshy AI, ChatGPT) was reference only, and the art in the game was drawn by Claude Code or Codex from it, in the project's blocky voxel style.
+That is the route for the generated textures, icons and voxel models in section 2.
+
+Some files in this section do not look like redrawn art, and the repository says nothing that settles them:
+the four birch and oak tree models and their JPEG textures (70,000 to 113,000 triangles each, exported from Blender), the 32 tool models, the mussel shell model, the motion clips and the UI pack's panels, which `import_ui_art.py` copies from the pack and rescales.
+Block says these all came from Kyle and that he believes they are all ChatGPT output, but that needs Kyle's confirmation (Block, 2026-12-24).
+Until Kyle confirms, count them as probably AI-generated (ChatGPT) and treat the maker and terms as unconfirmed.
+Meshy's terms were never checked, and need checking only if any Meshy output ships as it came.
+Kyle's own ChatGPT art (section 4) is described by his pull requests as the art itself, so Block's answer may not cover it.
 
 Questions for Block (and Kyle) to answer, one line each, so the register can say it:
-1. Which of Grok, Meshy and ChatGPT made each pack above, and which parts were made or finished by hand?
-2. For Meshy and the others: which plan or account was used, and do its terms allow commercial use of the output?
+1. **Kyle:** for the files listed above that do not look redrawn (tree models, tool models, motion clips, UI panels): were they all made with ChatGPT, did any output ship as it came, and was anything made or finished by hand?
+2. If any output of Meshy, Grok or ChatGPT ships as it came: which plan or account made it, and do its terms allow commercial use?
 3. If anything was bought or downloaded, what is its licence and where is the receipt?
 
 ## 4. Kyle's ChatGPT-made art
