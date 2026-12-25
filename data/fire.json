@@ -54,6 +54,7 @@
 		"peat_turf": "fuel",
 		"billet": "fuel",
 		"firewood": "fuel",
+		"driftwood": "fuel",
 		"charcoal": "fuel"
 	},
 	"_charcoal_fuel_about": "Charcoal as fuel (Block, question 287): charcoal is a fuel piece like raw timber. It burns as the 'charcoal' material (data/materials.json: hot and slow), and a right-click puts in a handful (charcoal_handful pieces) at a time. A fire's coal share (coal, the share of its burning time from charcoal) cuts its smoke: smoke from a fire is (1 - coal_smoke_cut x coal) as thick, for racks (Smoking) and for a room's smoke (Smokehouses.indoor_smoke).",
@@ -97,7 +98,7 @@
 	"pieces_per_billet": 8,
 	"quality_spread": 0.05,
 	"offcut": {"kindling": 1, "wood_scraps": 1},
-	"kindle_out": {"firewood": {"kindling": 1, "wood_scraps": 1}, "stick": {"kindling": 1, "wood_scraps": 1}},
+	"kindle_out": {"firewood": {"kindling": 1, "wood_scraps": 1}, "driftwood": {"kindling": 1, "wood_scraps": 1}, "stick": {"kindling": 1, "wood_scraps": 1}},
 
 	"_woodpile_about": "Wood dries only stacked in a woodpile (decided by Block). Right-click firewood onto the ground to start one; right-click any wood (raw timber, firewood, kindling, scraps, sticks) onto it to stack it; E takes back the driest piece. A pile holds up to woodpile_max_kg. Rain doesn't exist yet: when weather comes, a pile has to be out of the rain.",
 	"woodpile_max_kg": 36.0,
@@ -147,7 +148,7 @@
 			"punky": {"yield": 0.5, "q": 0.6, "time": 0.9}
 		}
 	},
-	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick", "plank", "heather", "gorse", "peat_turf"],
+	"woodpile_items": ["billet", "firewood", "driftwood", "kindling", "wood_scraps", "stick", "plank", "heather", "gorse", "peat_turf"],
 
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
 	"ash_per_kg": 0.05,

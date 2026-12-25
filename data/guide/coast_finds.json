@@ -1,0 +1,11 @@
+{
+	"sources": {
+		"driftwood": "Thrown up on the beach by a gale: walk the tide line after one blows over (see {entry:sea|the sea}). Dry it in a woodpile before burning it.",
+		"unfired_salt_pan": "Coil it from clay: {recipe:unfired_salt_pan}. Dry it, then pit-fire it into a {item:salt_pan}.",
+		"salt_pan": "Pit-fire an {item:unfired_salt_pan}: see {entry:pottery|pottery}. Boils brine down twice as fast as a pot; the sun dries it in summer (see {entry:sea|the sea}).",
+		"shell_fishhook": "Grind a {item:mussel_shell} into a hook on a {item:sandstone_slab}: {recipe:shell_fishhook}.",
+		"shell_hook_line": "Tie a {item:shell_fishhook} to cordage. Set it in water with bait; it catches more than a gorge and line, less than a bone hook.",
+		"shell_bead": "Grind a {item:mussel_shell} into three discs on a {item:sandstone_slab} and bore them with an awl: {recipe:shell_beads}.",
+		"shell_bead_string": "String twelve {item:shell_bead|shell beads} on cordage: {recipe:shell_bead_string}. The bands value them in trade."
+	}
+}

@@ -4240,6 +4240,29 @@
 			],
 			"single_use_bait": true
 		},
+		"shell_hook_line": {
+			"water": true,
+			"catch": {
+				"trout": 0.09,
+				"pike": 0.055,
+				"perch": 0.068,
+				"eel": 0.068,
+				"cod": 0.07,
+				"flounder": 0.045,
+				"salmon": 0.045,
+				"grayling": 0.045,
+				"roach": 0.036,
+				"bream": 0.045,
+				"tench": 0.045,
+				"burbot": 0.068
+			},
+			"bait": [
+				"meat_raw",
+				"fish_raw",
+				"animal_fat"
+			],
+			"single_use_bait": true
+		},
 		"bone_hook_line": {
 			"water": true,
 			"catch": {

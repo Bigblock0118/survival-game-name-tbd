@@ -2181,6 +2181,7 @@ const CLIMATE_KEYS := {
 	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous", "evergreen", "spring"],
 	"summer_heat": ["sun_winter_c", "sun_summer_c", "dry_from_c", "dry_per_c", "dry_max_add"],
 	"tides": ["spring_range_m", "neap_range_m"],
+	"flotsam": ["gale_wind", "look_back_h", "near_shore_m", "square_m", "spread_m", "tries", "line_m", "picks", "log_chance", "log_length_m", "log_radius_m", "log_species"],
 	"waves": ["calm_m", "storm_m", "curve", "build_h", "spread", "lengths_m", "deep_from_m", "deep_full_m", "caps_from_m", "caps_full_m"],
 	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
 }
@@ -2198,6 +2199,12 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("climate.json %s: missing '%s'" % [sec, k])
 	if not errors.is_empty():
 		return
+	for pick in cl["flotsam"]["picks"]:   # what a gale throws up (Flotsam, question 4950)
+		if not (pick is Dictionary) or not db["items"].has(str((pick as Dictionary).get("item", ""))):
+			errors.append("climate.json flotsam: pick names an unknown item: %s" % str(pick))
+	for sp in cl["flotsam"]["log_species"]:
+		if not TreeLogic.SPECIES.has(str(sp)):
+			errors.append("climate.json flotsam: unknown log species '%s'" % str(sp))
 	var gs: Dictionary = cl["storms"]["ground"]   # ground strikes (Lightning)
 	for k in ["cell_m", "chance", "reach_m", "catch_up_min", "attract_m", "min_height_m", "scan_m", "tell_m", "fire_share", "fires_per_hour", "throw_m", "grass_dry_below"]:
 		if not gs.has(k):
