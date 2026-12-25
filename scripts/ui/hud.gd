@@ -179,6 +179,7 @@ what each one means and what to do about it."""
 
 const PANEL_BG := UiStyle.LEATHER
 const TIPS_W := 340.0
+const MAX_TIPS := 4          # tips shown at once; a new one pushes out the oldest
 
 var _root: Control
 var _clock: Label
@@ -192,6 +193,8 @@ var _target_title := ""
 ## under the crosshair (main sets it while one is aimed at).
 var target_low := false
 var _hint_row: HBoxContainer
+var _step_row: HBoxContainer   # the start step (StartTips), above the hint
+var _step: Label
 var _hint: Label
 var _tips_box: PanelContainer   # top right: the next-step hint and help tips
 var _tips_list: VBoxContainer
@@ -436,6 +439,20 @@ func _build_tips() -> void:
 	box.add_theme_constant_override("separation", 6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tips_box.add_child(box)
+	# The start step (StartTips), first: it stays until done or skipped.
+	_step_row = HBoxContainer.new()
+	_step_row.add_theme_constant_override("separation", 8)
+	_step_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_step_row)
+	_step = _label(_step_row, 13, false)
+	_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_step.custom_minimum_size = Vector2(TIPS_W - 80, 0)
+	_step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_step.add_theme_color_override("font_color", Color(0.86, 0.8, 0.62))
+	var sk := _label(_step_row, 11, false)
+	sk.text = "H skips"
+	sk.modulate = Color(1, 1, 1, 0.45)
+	_step_row.visible = false
 	_hint_row = HBoxContainer.new()
 	_hint_row.add_theme_constant_override("separation", 8)
 	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -679,6 +696,9 @@ func _process_step(delta: float) -> void:
 	var tips_y := 12.0
 	if _minimap.visible:
 		tips_y = _minimap.position.y + _minimap.size.y + 6.0
+	if _perf.visible:
+		# Below the F3 overlay, which shares the top right (the Stone Age playtest, 2026-12-24).
+		tips_y = maxf(tips_y, perf_bottom() + 6.0)
 	_tips_box.position = Vector2(right - _tips_box.size.x - 14.0, tips_y)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
@@ -702,7 +722,7 @@ func _step_tips(delta: float) -> void:
 			l.modulate.a = clampf(_tips[i][1] / 0.6, 0.0, 1.0)
 			i += 1
 	_tips_list.visible = not _tips.is_empty()
-	_tips_box.visible = _hint_row.visible or _tips_list.visible
+	_tips_box.visible = _hint_row.visible or _step_row.visible or _tips_list.visible
 
 
 func message(text: String, seconds := 4.0) -> void:
@@ -774,6 +794,11 @@ func toggle_perf() -> void:
 
 func perf_visible() -> bool:
 	return _perf.visible
+
+
+## The bottom of the F3 overlay's text on screen (its label is sized larger).
+func perf_bottom() -> float:
+	return _perf.position.y + _perf.get_combined_minimum_size().y
 
 
 func set_perf(text: String) -> void:
@@ -1016,7 +1041,22 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 func set_hint(text: String) -> void:
 	_hint_row.visible = text != ""
 	_hint.text = text
-	_tips_box.visible = _hint_row.visible or not _tips.is_empty()
+	_tips_box.visible = _hint_row.visible or _step_row.visible or not _tips.is_empty()
+
+
+## The start step in the tips box, above the hint ("" hides it): it stays
+## until its task is done or H skips it (StartTips; Block, 2026-12-25).
+func set_step(text: String) -> void:
+	if text != _step.text:
+		_step.text = text
+		if text != "":
+			PlaytestLog.event("tip", {"text": text})
+	_step_row.visible = text != ""
+	_tips_box.visible = _hint_row.visible or _step_row.visible or not _tips.is_empty()
+
+
+func step_text() -> String:
+	return _step.text if _step_row.visible else ""
 
 
 ## A help tip in the tips box, top right, under the hint; it fades out after
@@ -1030,12 +1070,13 @@ func tip(text: String, seconds := 12.0) -> void:
 		if t[2] == text:
 			t[1] = maxf(float(t[1]), seconds)
 			return
+	PlaytestLog.event("tip", {"text": text})   # a new tip, not one kept longer (above)
 	var l := _label(_tips_list, 13, false)
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(TIPS_W - 20, 0)
 	_tips.append([l, seconds, text])
-	while _tips.size() > 4:
+	while _tips.size() > MAX_TIPS:
 		(_tips[0][0] as Label).queue_free()
 		_tips.remove_at(0)
 	_tips_list.visible = true

@@ -18,7 +18,7 @@ signal closed
 
 const TABS := [["graphics", "Graphics"], ["sound", "Sound"], ["accessibility", "Accessibility"], ["gameplay", "Gameplay"]]
 ## Options shown after their tab's buttons rather than in table order.
-const AFTER_BUTTONS := ["accessibility/hud_auto", "accessibility/hud_width", "accessibility/text_size"]
+const AFTER_BUTTONS := ["accessibility/hud_auto", "accessibility/hud_width", "accessibility/text_size", "accessibility/outline_colours"]
 
 var persist := true       # tests set false so the settings file is never touched
 var _tabs: TabContainer
@@ -217,6 +217,8 @@ static func _choice_text(o: Array, c: Variant) -> String:
 			return "Off" if int(c) == 0 else "%dx" % int(c)
 		"graphics/scaling_mode":
 			return {"bilinear": "Bilinear", "fsr": "FSR 1.0 (AMD)"}[c]
+		"accessibility/outline_colours":
+			return str(OutlineColours.named(str(c))["label"])
 		"graphics/window":
 			return {"windowed": "Windowed", "fullscreen": "Fullscreen", "borderless": "Borderless fullscreen"}[c]
 		"graphics/max_fps":
