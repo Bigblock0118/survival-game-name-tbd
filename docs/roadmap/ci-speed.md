@@ -25,6 +25,7 @@ Block asked for these fixes the same day ("anything we can do to prioritize usag
   Smoke shards 1 and 3 (the shorter ones, about 4 and 6 minutes on the PC) move to the PC as well while a second repository variable, `PC_SHARDS`, is `on`, so both sets of runners work at once.
   `PC_SHARDS` starts unset, for two reasons measured the same morning: the PC still had about 200 jobs of older runs waiting, so anything sent there waited hours, and with six runners working at once on the one PC, shard 4's microsecond timing checks failed there on two pull requests (766 and 672) while passing on GitHub's runners.
   Block sets it to `on` (repository Settings, Secrets and variables, Actions, Variables) once the old queue is gone, if the PC should share the load, and back to anything else if a shard starts failing only there.
+  Block had it turned `on` on 2026-12-24 at 15:24 UTC, once the queue was down to about a dozen runs.
   A workflow can't say "whichever runner is free", so which shards can go to the PC is fixed in the shard matrix (`pc: true` or `false` in `smoke-test.yml`); move a shard across by changing its line there.
   The `changes` job and the `smoke` summary take seconds and always run on GitHub's runners, so they never wait behind a ten-minute shard; so does every job of a docs-only pull request.
   GitHub's 20 runners alone have room for about 25 runs an hour instead of the PC's 11, and more with shards 1 and 3 on the PC (estimates from the job times above).
@@ -39,6 +40,39 @@ Block asked for these fixes the same day ("anything we can do to prioritize usag
 
 Not done: a merge queue, which GitHub offers only to repositories owned by an organization, not to a personal account's.
 
+## First draft on main: shards rebalanced, the import kept between runs (pull request 864)
+
+Asked for by Block on 2026-12-25, from the tools review (`docs/roadmap/agent-tools.md`).
+
+- **The smoke shards are cut in new places.** In the last green run on main before this (2026-12-24, commit 3f0e0f30), shard 2 took 946 s on a GitHub runner, shard 4 took 447 s, and shards 1 and 3 took 167 and 221 s on Block's PC, so a ready pull request waited about 16 minutes, nearly all of it for shard 2.
+  Six steps made up most of it: `smoke_sea` (233 s), `smoke_region_jobs` (197 s), `smoke_basins` (116 s), `smoke_sea_waves`, `smoke_tidal_weir` and `smoke_sea_life` (about 50 s each).
+  `SHARD_STARTS` was `smoke_regions`, `test_save_load`, `smoke_crucible`; it is now `smoke_sea`, `smoke_region_jobs`, `smoke_crucible`.
+  No step, check or order changed, only where the list is cut, and the workflow's shard matrix is the same.
+  Timed on one machine (a 4-core cloud container, shards one after another, each with about 120 s of setup): whole shards took 246, 907, 344 and 608 s before and 437, 511, 535 and 608 s after.
+  The first two runs with all four shards on GitHub's runners (2026-12-25: pull request 864's own, commit bd5fa59f, then main's, commit 8dd614ed) took 7 min 13 s, 9 min 49 s, 7 min 11 s and 12 min 41 s a shard, then 6 min 49 s, 11 min 49 s, 12 min 23 s and 8 min 16 s.
+  So the wait fell from about 16 minutes to 12 or 13, not to the 8 forecast here before.
+  The same step ran nearly twice as slow on one runner as on another (`smoke_region_jobs` 134 s and 238 s, `smoke_coop_land` 97 s and 61 s), and which shard was longest changed between the two runs.
+  Their steps printed 257, 375, 284 and 509 s, then 243, 466, 495 and 329 s (the rest of each job is setup and the import): by the mean of the two, 250, 420, 390 and 419 s, the three long shards are level.
+  A third cut at `remesh_typical_chunk_ms` was tried after the first run and dropped when the second showed shard 3 as the longest (pull request 866); moving the cuts again would gain under a minute.
+  What is left to gain is in the long steps themselves (`smoke_sea` took 229 and 281 s, `smoke_region_jobs` 134 and 238 s) or in a fifth shard; these are suggestions, and nobody has asked for either.
+  If one shard grows again, move the names by the step times a run prints, as `CLAUDE.md` says.
+- **The import is kept between runs on GitHub's runners.** The import step took 62 to 79 s in each job there, and CI kept only the Godot download.
+  The smoke shards and the two walk jobs now restore the `.godot` folder that main last saved, then run the import as before, which only does what changed.
+  Timed in a cloud container on a fresh checkout: 89 s with no `.godot`, 15 s with a restored one, and a picture changed afterwards was imported again.
+  Only a run on `main` saves one, from shard 4 and only when a `.import` file was added, changed or removed, so pull requests cannot fill the repository's cache; Block's PC imports in about 26 s and skips the cache.
+  Main's first run after the merge (commit 8dd614ed) found none, imported from nothing in 61 to 76 s a job and saved one from shard 4; what a restored one saves on GitHub's runners has not been measured yet.
+  The Windows export and the playtest release are left alone: they run on the PC or rarely.
+
+## Done: CI survives GitHub's API limit (decided by Block, 2026-12-24)
+
+On 2026-12-24 from about 16:59 UTC the repository's Actions token ran out of its hourly GitHub API allowance, and every pull request's Smoke test failed at the `changes` job's draft check (`API rate limit exceeded for installation`), so the shards and the walk were skipped and `smoke` went red with nothing wrong in the code.
+Block chose to fix it in CI ("Yes, fix it" on a card).
+
+- **The `changes` job keeps going when the API refuses.** The draft state falls back to the one the run started with (`github.event.pull_request.draft`), and the list of changed files, the added files and the save version's diff come from git (the merge commit against its first parent, which the job now checks out two commits deep).
+- **The overlap report reads pull requests from git.** `pr-overlap.yml` runs `pr_overlap.py --git`: one trees-only fetch of every open pull request's head and the branches they merge into, then git for each one's files, commits and how far it is behind, so a run makes about four API calls instead of one or more per open pull request (about 85 a push with 80 open).
+  Its report is the same as before, except that "merged since the branch last took main in" now counts every merge, not only those in the first 250 commits the compare API lists.
+  Anything git can't answer falls back to the API, and the script still never fails a run.
+
 ## Done: a self-hosted runner on Block's PC (pull request 734)
 
 A GitHub Actions runner on Block's PC (Henrys_Rig: 20 threads, 32 GB) runs jobs beside GitHub's 20.
@@ -48,15 +82,17 @@ The repository is public, so a runner there could run code from a stranger's for
   On top of that, a fork's pull request never goes to the PC: the `runs-on` expression sends it to GitHub's runners.
 - **Linux, inside WSL 2, not Windows itself.** The CI steps are Linux shell steps, and the generation fingerprint is only checked on Linux, so a Windows runner would weaken the smoke gate.
 - **Kept apart from Block's files.** Its own Ubuntu 24.04 WSL install, named `ci-runner`, stored in `B:\gmae dev engine\tools\ci-runner\distro`. Its `/etc/wsl.conf` turns off mounting the Windows drives and calling Windows programs. Six runner copies (`henrys-rig-1` to `-6`, in `/home/runner/runner1` to `6`) run as systemd services under the ordinary user `runner`; there were three until Block asked for three more on 2026-12-24, when every pull request started using them and they became the queue. WSL holds at most half the PC's memory (its default, about 15 GB).
-  Each copy has its own home folder (`/home/runner/home1` to `3`, set by a systemd drop-in `home.conf`) with its work folder inside it (`homeN/work`, `workFolder` in each runner's `.runner` file): jobs keep Godot in `~/godot`, and `actions/cache` restores `~` paths relative to the work folder, so the two must sit the way they do on GitHub's runners, and copies sharing one `~` would unpack Godot over each other.
+  Each copy has its own home folder (`/home/runner/home1` to `6`, set by a systemd drop-in `home.conf`) and its own `/tmp` (`PrivateTmp=yes` in a drop-in `tmp.conf`, added 2026-12-24 after Windows exports failed without a message: copies sharing `/tmp` wrote the same `/tmp/pack.zip` and `/tmp/godot.zip`) with its work folder inside it (`homeN/work`, `workFolder` in each runner's `.runner` file): jobs keep Godot in `~/godot`, and `actions/cache` restores `~` paths relative to the work folder, so the two must sit the way they do on GitHub's runners, and copies sharing one `~` would unpack Godot over each other.
   Installed in it beyond Ubuntu's own: `curl unzip zip git jq gh python3`, and the libraries Godot loads (`libfontconfig1 libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 libpulse0`). A job step that needs another tool installs it or stays on GitHub's runners.
   A Windows scheduled task, "Stone and Embers CI runner (WSL)", starts at Block's logon and keeps the WSL install running so the runners stay online; disabling it stops them.
+  Since 2026-12-24 it also starts every 5 minutes (it does nothing while already running): that day Windows Update installed a new WSL (3.0.5) at 15:21 UTC, which shut WSL down, cut off the job running then and ended the task, so the runners would have gone offline until the next logon. Such an update can cut off a job again; re-run it.
 - **Only chosen jobs, behind two switches.** While the repository variable `PC_RUNNER` is `on`, the Windows export runs on the runners labelled `henrys-rig`, and smoke shards 1 and 3 do too while `PC_SHARDS` is also `on`; any other value sends them back to GitHub's runners.
   Shards 2 and 4, the `changes` job, the `smoke` summary, the two walk jobs and lint always stay on GitHub: the walk's frame limits were set on GitHub's runners and a much faster PC would loosen them, and the rest is there so both sets of runners work at once (pull request 792, below; pull request 734 first sent all four shards, `changes` and `smoke` to the PC).
   First test, 2026-12-24 on pull request 734: all 4 smoke shards passed on the PC in 4 to 9 minutes each.
   A code pull request then took 3 of GitHub's 20 slots instead of 10; since pull request 792 it takes 8 (6 with `PC_SHARDS` on, and then 2 of the PC's 6).
 
 **When the PC will be off for a while, set `PC_RUNNER` to `off`** (repository Settings, Secrets and variables, Actions, Variables; or `gh variable set PC_RUNNER --body off`), or jobs routed to it wait until it is back.
+Jobs already queued for the PC keep waiting for it after the switch, and on `main` they hold every later push behind them: cancel those runs too (on 2026-12-24 one such run left `main` untested from 22:13 UTC until it was cancelled at 02:05 UTC the next day).
 If the PC gets slow while working or playing, turn the extra three off from PowerShell (and back on with `enable --now` in place of `disable --now`); jobs then wait for the first three:
 
 ```

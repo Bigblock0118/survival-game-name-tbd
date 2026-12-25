@@ -188,7 +188,7 @@ static func announce_status(a: GameAuthority, pid: int, before: String, after: S
 	var labels := ["Body", "Water", "Food", "Exhaustion", "Clothes"]
 	for i in mini(af.size(), labels.size()):
 		if i < b.size() and af[i] != b[i] and af[i] != "Asleep" and b[i] != "Asleep":
-			var tip := recovery_tip(a.vitals(pid), labels[i])
+			var tip := recovery_tip(a.vitals(pid), labels[i], cold_causes(a, pid) if labels[i] == "Body" else PackedStringArray())
 			a.feedback.emit(pid, "%s: %s.%s" % [labels[i], af[i], "" if tip.is_empty() else " " + tip[1]])
 	if af.size() > 6 and b.size() > 6 and af[6] != b[6]:
 		var tip := recovery_tip(a.vitals(pid), "Health")
@@ -200,16 +200,87 @@ static func announce_status(a: GameAuthority, pid: int, before: String, after: S
 				a.feedback.emit(pid, "%s." % groups[g]["low_name"])
 
 
+## What is making player pid cold right now, from what the survival code
+## already knows (the Stone Age playtest, 2026-12-24: dry on land the warning
+## still said "Get out of water"). Any of "water" (standing in it), "wet"
+## (wet clothes), "wind" (wind chill), "air" (the air alone is colder than
+## you need), "clothes" (nothing warmer on than the rough starting clothes)
+## and "no_fire" (no fire's warmth reaching you). Reads only; also works on
+## a client's replica, which has the world, the clock and the vitals.
+static func cold_causes(a: GameAuthority, pid: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not a.players.has(pid):
+		return out
+	var v := a.vitals(pid)
+	var worn := Inventory.worn_stacks(a.inventory(pid))
+	var warmth := a.warmth_breakdown(pid)
+	if a.water_depth(pid) > 0.0:
+		out.append("water")
+	if not Survival.wet_stage(v).is_empty():
+		out.append("wet")
+	if float(warmth.get("wind", 0.0)) < -0.05:
+		out.append("wind")
+	if a.air_c(pid) < Survival.comfort_c(v, worn):
+		out.append("air")
+	if Clothing.comfort_shift(worn, 0.0) >= Clothing.comfort_shift(Inventory.starting_clothes(), 0.0) - 0.001:
+		out.append("clothes")
+	if float(warmth.get("fire", 0.0)) <= 0.0:
+		out.append("no_fire")
+	return out
+
+
+## The cold warning built from what is making you cold (cold_causes): each
+## cause named once, with the advice that answers it. With no causes known
+## (a caller that can't tell, or cold from hunger alone) it gives the short
+## general advice, never "get out of water" for a player who isn't in it.
+static func cold_tip(causes: PackedStringArray) -> String:
+	var why := PackedStringArray()
+	var todo := PackedStringArray()
+	if causes.has("water"):
+		why.append("you are standing in water")
+		todo.append("get out of the water")
+	if causes.has("wet"):
+		why.append("your clothes are wet")
+		todo.append("dry off")
+	if causes.has("wind"):
+		why.append("the wind is chilling you")
+		todo.append("get out of the wind")
+	if causes.has("air"):
+		why.append("the air is cold")
+	if causes.has("clothes"):
+		why.append("you have little on")
+		todo.append("put on warmer clothes")
+	if causes.has("no_fire"):
+		why.append("you have no fire near")
+		todo.append("warm up by a fire")
+	elif not causes.is_empty():
+		todo.append("get closer to the fire or build it up")
+	if why.is_empty():
+		return "Your body is cold. Warm up by a fire or in a shelter."
+	if todo.is_empty():
+		todo.append("warm up by a fire or in a shelter")
+	var advice := _and_list(todo)
+	return "Your body is cold: %s. %s." % [_and_list(why), advice.substr(0, 1).to_upper() + advice.substr(1)]
+
+
+## "a", "a and b", "a, b and c".
+static func _and_list(parts: PackedStringArray) -> String:
+	if parts.size() <= 1:
+		return "".join(parts)
+	return ", ".join(parts.slice(0, parts.size() - 1)) + " and " + parts[parts.size() - 1]
+
+
 ## [action, explanation] for the current stage of a meter. Both the host's
 ## stage-change messages and the persistent HUD action use these same hints.
 ## Normal/recovered stages need no advice. No rates or thresholds are changed.
-static func recovery_tip(v: Dictionary, meter: String) -> Array:
+## cold: what is making the player cold (cold_causes), for the Body line.
+static func recovery_tip(v: Dictionary, meter: String, cold := PackedStringArray()) -> Array:
 	match meter:
 		"Body":
 			if not Survival.temp_stage(v).is_empty():
 				if float(v["core"]) > float(Survival.cfg("body")["normal_c"]):
 					return ["Cool down", "Your body is too hot. Get into shade, take off heavy clothes, rest, drink, and wet yourself or wade into water."]
-				return ["Warm up", "Your body is cold. Get out of water, shelter by a fire and dry off."]
+				return ["Warm up", cold_tip(cold)]
 		"Water":
 			if not Survival.water_stage(v).is_empty():
 				return ["Drink fresh water", "Your water reserves are low. Hold E at fresh water or drink from a filled container."]
@@ -249,7 +320,8 @@ static func recovery_tip(v: Dictionary, meter: String) -> Array:
 ## Show a single persistent next action. Urgent stages that prevent sprinting
 ## come before early warnings; temperature, water, food and sleep are checked
 ## in that order within a tier. Other active meters remain visible.
-static func next_recovery(v: Dictionary) -> Array:
+## cold: what is making the player cold (cold_causes), for the Body line.
+static func next_recovery(v: Dictionary, cold := PackedStringArray()) -> Array:
 	var meters := [["Body", Survival.temp_stage(v)], ["Water", Survival.water_stage(v)],
 		["Food", Survival.food_stage(v)], ["Exhaustion", Survival.rest_stage(v)]]
 	for urgent in [true, false]:
@@ -257,7 +329,7 @@ static func next_recovery(v: Dictionary) -> Array:
 			var stage: Dictionary = pair[1]
 			if stage.is_empty() or (not bool(stage.get("sprint", true))) != urgent:
 				continue
-			var tip := recovery_tip(v, pair[0])
+			var tip := recovery_tip(v, pair[0], cold)
 			if not tip.is_empty():
 				return [tip[0], tip[1], urgent]
 	var health := recovery_tip(v, "Health")
@@ -356,6 +428,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 		a.feedback.emit(pid, str(wake["lost"]) + " You wake where you first started.")
 	a.inventory_changed.emit(pid)
 	OneLife.on_death(a, pid, cause, at)   # one life: this player is out, and the world ends with the last (Block, questions 1062 and 1390)
+	PlaytestLog.death(pid, cause, at, a.clock.hours if a.clock != null else -1.0, int(p["deaths"]))
 	a.player_died.emit(pid, cause, at)
 	if a.far_entities:
 		FarEntities.arrive(a.world, a.entities, p["pos"])   # waking far away: the trees there are back at once
