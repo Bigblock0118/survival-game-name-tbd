@@ -21,8 +21,8 @@ static func settings() -> Dictionary:
 
 ## What a target is, as thought subjects, most specific first: an item
 ## ("item:ID"), a tree or log of a species ("tree:birch", then "tree"), a wild
-## plant ("plant:cattail"), a block type ("block:clay"), "fire", "carcass" or
-## "water". Nothing aimed at: the held item.
+## plant ("plant:cattail"), a block type ("block:clay"), "fire", "carcass",
+## a swimming fish ("fish:trout", then "fish") or "water". Nothing aimed at: the held item.
 static func subjects(authority: GameAuthority, pid: int, target: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	match str(target.get("kind", "")):
@@ -35,6 +35,11 @@ static func subjects(authority: GameAuthority, pid: int, target: Dictionary) -> 
 				if e.has("species"):
 					out.append("%s:%s" % [t, str(e["species"])])
 				out.append(t)
+			elif t == "animal" and FishPonds.is_fish(e):
+				# A swimming fish (Block, question 85701): "fish:trout", then
+				# "fish". Land animals still have no thoughts.
+				out.append("fish:" + str(e.get("species", "")))
+				out.append("fish")
 		"voxel":
 			out.append("block:" + BlockRegistry.type_name(int(target.get("material", 0))))
 		"water":
