@@ -426,8 +426,22 @@ func _check(cc: Vector2i) -> void:
 	if int(col["sig"]) != _signature(cc):
 		_stale[cc] = true
 		_queue.push_front([0.0, cc])
-	elif int(col.get("isig", 0)) != _item_sig(cc):
+	elif int(col.get("isig", 0)) != _item_sig(cc) or int(col.get("wsig", 0)) != _weed_sig(col):
 		_ask_redraw(cc)
+
+
+## The weed tufts' looks of drawn column `col` (WeedTufts.look), in steps of
+## a twentieth, so a column is drawn again when its weeds have grown a step
+## or been pulled.
+func _weed_sig(col: Dictionary) -> int:
+	var weeds: Dictionary = col.get("weeds", {})
+	if weeds.is_empty() or authority == null:
+		return 0
+	var s := []
+	for k: Vector2i in weeds:
+		var lk := WeedTufts.look(authority, k.x, int(weeds[k]), k.y)
+		s.append(roundi(float(lk[1]) * 20.0))
+	return hash(s)
 
 
 ## Redraw and scan until SCAN_BUDGET_US has passed since t0: redraws first
@@ -555,14 +569,15 @@ func _things_by(cc: Vector2i) -> Array:
 	var z0 := float(cc.y * VoxelDefs.CHUNK)
 	var size := float(VoxelDefs.CHUNK)
 	var by := 1.0 if TallGrass.gives_way() else 0.0
+	var hours := authority.clock.hours if authority.clock != null else -1.0   # a hidden mushroom stand lets grass grow (question 2028)
 	for id in authority.entities.ids_in_square(Vector2(x0 - by, z0 - by), size + 2.0 * by):
 		var e: Dictionary = authority.entities.get_entity(int(id))
-		if not TallGrass.clears(e):
+		if not TallGrass.clears(e, hours):
 			continue
 		var p: Vector3 = e["pos"]
 		if p.x >= x0 and p.x < x0 + size and p.z >= z0 and p.z < z0 + size:
 			clearing.append(id)
-		if by > 0.0 and TallGrass.gives_way_to(e):
+		if by > 0.0 and TallGrass.gives_way_to(e, hours):
 			low.append(id)
 	return [clearing, low]
 
@@ -618,7 +633,7 @@ func _new_job(cc: Vector2i, near := true) -> Dictionary:
 	for i in _pool.size():
 		base_at.append(PackedInt32Array())
 		far_at.append(PackedInt32Array())
-	return {"cc": cc, "z": 0, "near": near, "laid": 0, "stands": [], "tufts": {}, "bases": {}, "base": base, "far": far, "sig": _signature(cc),
+	return {"cc": cc, "z": 0, "near": near, "laid": 0, "stands": [], "tufts": {}, "bases": {}, "weeds": {}, "base": base, "far": far, "sig": _signature(cc),
 		"base_at": base_at, "far_at": far_at, "cell": -1,
 		"fi": PackedInt32Array(), "ff": PackedFloat32Array(), "dist": PackedFloat32Array(), "dalt": PackedFloat32Array(), "dref": {},
 		"shape_of": model_shapes(), "far_most": maxi(1, int(tc.get("far_most", 99))),
@@ -638,6 +653,7 @@ func _layout_job(cc: Vector2i) -> Dictionary:
 	job["fi"] = col["fi"]
 	job["ff"] = col["ff"]
 	job["sig"] = col["sig"]
+	job["weeds"] = col.get("weeds", {})
 	job["layout_only"] = true
 	return job
 
@@ -660,6 +676,8 @@ func _scan_rows(t0: int) -> bool:
 			if row[lx * 4] >= 0.0:
 				_found_stand(_job, x0 + lx, int(row[lx * 4]), z0 + lz, row[lx * 4 + 1], row[lx * 4 + 2], row[lx * 4 + 3] > 0.5)
 		_job["z"] = lz + 1
+	if not _job.has("layout_only") and not _job.has("weeds_found"):
+		_found_weeds(_job)
 	if bool(_job["near"]):
 		var fi: PackedInt32Array = _job["fi"]
 		var ff: PackedFloat32Array = _job["ff"]
@@ -683,6 +701,22 @@ func _scan_rows(t0: int) -> bool:
 		_mark_cells(_job, CELL_COUNT)
 	_finish_scan()
 	return true
+
+
+## The farm plots of the scanned column, laid out as stands like grass
+## blocks', for their weed tufts (Block, question 2243 (a); WeedTufts): each
+## is drawn by its weeds in `_draw`.
+func _found_weeds(job: Dictionary) -> void:
+	job["weeds_found"] = true
+	if authority == null:
+		return
+	var ws := world.world_seed
+	var weeds: Dictionary = job["weeds"]
+	var plots := WeedTufts.plots_in(world, job["cc"])
+	for k: Vector2i in plots:
+		var y: int = plots[k]
+		_found_stand(job, k.x, y, k.y, TallGrass.local_density(ws, k.x, k.y), WeedTufts.density(), world.is_half_block(k.x, y, k.y), WeedTufts.density())
+		weeds[k] = y
 
 
 ## The cell (0 to CELL_COUNT - 1, row by row) of its chunk column that block
@@ -753,6 +787,7 @@ func _finish_scan() -> void:
 		col["dist"] = _job["dist"]
 		col["dalt"] = _job["dalt"]
 		col["dref"] = _job["dref"]
+		col["weeds"] = _job["weeds"]
 		# How high its stands stand, for the detail levels' distances.
 		var y0 := INF
 		var y1 := -INF
@@ -815,13 +850,13 @@ func _make_near_nodes(cc: Vector2i, col: Dictionary) -> void:
 ## stand has (DISTANT_FILL), in its clump shape's colour (`shape_tints`), or
 ## the seeded stand's when one of its tufts is seeded.
 ## ld, d: TallGrass.local_density and site_density there.
-func _found_stand(job: Dictionary, x: int, y: int, z: int, ld: float, d: float, half: bool) -> void:
+func _found_stand(job: Dictionary, x: int, y: int, z: int, ld: float, d: float, half: bool, thick_as := -1.0) -> void:
 	var ws := world.world_seed
 	var base_y := float(y) + (0.5 if half else 1.0)
 	var shape_of: Array[int] = job["shape_of"]
 	var m := mini(TallGrass.model_at(ws, x, z, ld), shape_of.size() - 2)
 	var seeds := TallGrass.seeds_at(ws, x, z, m)
-	var thick := TallGrass.thick_at(ws, x, z, d)
+	var thick := TallGrass.thick_at(ws, x, z, d) if thick_as < 0.0 else thick_as
 	var hgt := TallGrass.height_at(ws, x, z)
 	var fi: PackedInt32Array = job["fi"]
 	fi.append(x)
@@ -1122,6 +1157,16 @@ func _draw(cc: Vector2i) -> void:
 	for at: Vector2i in cleared:
 		if bases.has(at) and absf(float(cleared[at]) - float(bases[at])) < 0.6:
 			changed[at] = [0.0, 1.0, false]
+	# A farm plot's weed tufts, crop or not, as tall and as many as its weeds
+	# have grown (WeedTufts; Block, question 2243 (a)).
+	var weeds: Dictionary = col.get("weeds", {})
+	for at: Vector2i in weeds:
+		if not dref.has(at):
+			continue
+		var lk := WeedTufts.look(authority, at.x, int(weeds[at]), at.y)
+		var n := (tufts[at] as PackedInt32Array).size() / 3 if near and tufts.has(at) else 1
+		changed[at] = [float(lk[0]), 1.0, false, ceili(float(lk[1]) * float(n)) if float(lk[1]) > 0.0 else 0]
+	col["wsig"] = _weed_sig(col)
 	for at: Vector2i in changed:
 		var ch: Array = changed[at]
 		# The stand's distant tuft.

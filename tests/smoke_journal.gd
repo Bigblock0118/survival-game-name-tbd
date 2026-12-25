@@ -25,6 +25,8 @@ static func run(t) -> void:
 	t.check(not Journal.suggestion(a, 1).contains("hafted stone axe"), "a step already done isn't suggested again")
 	var page := Journal.page_text(a, 1)
 	t.check(page.find("hafted stone axe, day") < page.find("First fire"), "the journal lists the newest first")
+	t.check(Journal.line({"k": "bronze", "h": 30.0}) == "Poured the first bronze, day 2" and Journal.line({"k": "tin_smelted", "h": 0.0}).begins_with("Smelted tin")
+		and Journal.line({"k": "casting", "h": 0.0}).begins_with("Poured a first casting"), "the casting, tin and bronze journal entries read as lines")
 	# A side find never hides the road's next step (the night-3 path review, 2026-12-24).
 	Journal.found(a, 1, "birch_bark")
 	var road := Journal.ladder_suggestion(a, 1)
@@ -82,6 +84,17 @@ static func run(t) -> void:
 	t.check(gp.current_page() == GuidePanel.JOURNAL and gp.shown_text().contains("First fire"), "the field guide shows the journal page")
 	gp.free()
 	t.check(Journal.line({"k": "kill:hare", "h": 30.0}) == "Brought down a hare, day 2", "a kill reads with the animal's name")
+	# Butchery writes what it gives as found, so the journal points at the pelt's
+	# next step (the pelt-to-clothes review, 2026-12-24: it wrote nothing).
+	var carc := Butchery.make(Animals.make("hare", saved_pos + Vector3(1.2, 0, 0)))
+	var cid: int = t.entities.add(carc, true)
+	carc["work"] = Butchery.swings_needed(carc, "chert_flake") - 1
+	t.tick(5000)
+	var skinned := Butchery.swing(a, 1, cid, carc, "chert_flake", 50.0)
+	t.check(bool(skinned.get("ok", false)) and Journal.has(a, 1, "found:hare_pelt") and Journal.history_suggestion(a, 1).contains("scraped"),
+		"skinning a hare writes the pelt in the journal, and the journal says it could be scraped (%s)" % Journal.history_suggestion(a, 1))
+	t.entities.remove(cid)
+	t._clear_inv()
 	if saved_j == null:
 		p.erase("journal")
 	else:

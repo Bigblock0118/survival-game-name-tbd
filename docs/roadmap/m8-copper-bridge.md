@@ -187,7 +187,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Block approved the salt crust and salt icon previews (2026-12-22), and the pull request merged.
     Question 2014 answered (Block, 2026-12-23): the crust gives a little salt before pottery.
     First draft on main (pull request 604): scrape the crust with a flake or knife, with one portion per spring per game day; next step the playtest.
-    Decided by Block (2026-12-23), not built yet: grazing animals within a few hundred metres sometimes drift to a salt spring (question 2015).
+    Decided by Block (2026-12-23): grazing animals within a few hundred metres sometimes drift to a salt spring (question 2015); first draft on main (pull request 773): red and roe deer, goats and sheep walk to a spring now and then and lick on its crust, and spawns near a spring come to it (`SaltLicks`); Block chose both ways of showing visits (question 5030 (c), 2026-12-24); questions 5031 and 5032 open (`docs/questions/q5030-salt-licks.md`).
     Decided by Block (2026-12-23): salted food is a little more filling or healing, with no salt need (question 2016); first draft on main (pull request 704): a salted portion gives 10% more kcal and a little health when eaten, and roasting or boiling keeps the salt (Block's answers to questions 4020 to 4023, 2026-12-24; `docs/questions/q4020-salted-food.md`).
     Also decided by Block (2026-12-23), as built: brine can't be drunk (question 2013), and brine doesn't dry into salt in the sun (question 2017); every salt question is answered (`docs/questions/q2010-salt.md`).
 - **Casting moulds:** casting comes first, but no mould is planned.
@@ -202,13 +202,15 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Next step: Block's playtest look at the colours and shimmer; annealing and hot forging still read their glow from the recipe text, not a heat of the piece.
 - **Streak test:** rub a stone on an unglazed potsherd to tell ores apart (malachite streaks green, ochre red), in place of Vintage Story's prospecting pick readings.
 - **Updraft kiln:** clay and stone, for fewer cracks and the heat to fire crucibles. It can also burn limestone.
-  - **Built (first draft, branch `claude/project-thread-1kuph0`; picked by Block, 2026-12-22):** built brick by brick round a cold fire pit, which stays its firebox (decided by Block, question 2030): 12 fireclay bricks and 2 fireclay to seal it.
+  - **First draft on main (pull request 454; picked by Block, 2026-12-22):** built brick by brick round a cold fire pit, which stays its firebox (decided by Block, question 2030): 12 fireclay bricks and 2 fireclay to seal it.
     Its chamber holds 10 pots or lumps of limestone; pots fire hotter and crack about a third as often as in a pit, and limestone burns into quicklime in a hot fire.
     Design in `docs/design/kiln-and-lime.md`; questions 2034 to 2037 (`docs/questions/q2030-kiln-and-lime.md`) answered by Block (2026-12-22, on cards): quicklime stays as built, the first-draft numbers and 8 bricks a block stay until a playtest.
     Limewash is also to go onto clay-packed dry stone and cob cells (decided by Block, 2026-12-22, question 2036; first draft on main (pull request 606)).
-    Block OK'd the art previews (2026-12-22); next: review.
+    Block OK'd the art previews (2026-12-22).
+    Block couldn't light one (2026-12-24): rain put the firebox's fire out before its wood caught, though the dome covers it.
+    A sealed kiln keeps the rain off its fire like the clay oven (decided by Block, 2026-12-24, question 4310), and the target box says to lay tinder first and warns when rain falls on an open fire (first draft on main (pull request 750), `docs/questions/q4310-kiln-lighting.md`); Block kept the rain warning as built (question 4311).
 - **Lime:** limestone burned in the kiln into quicklime, for lime plaster, limewash and dehairing hides (TerraFirmaCraft's limewater).
-  - **Built (first draft, same branch):** quicklime slakes in water into lime putty, which makes lime mortar, lime plaster and limewash.
+  - **First draft on main (pull request 454):** quicklime slakes in water into lime putty, which makes lime mortar, lime plaster and limewash.
     Plaster seals daubed wattle and packed log walls, and a closed room walled mostly in limewash keeps food a little longer and draws fewer raiders (decided by Block, question 2032).
     Hides dehair both ways: soaked in a tub or trough of limewater, or rolled up in lime paste (decided by Block, question 2033).
   - **Brick walls in lime mortar (decided by Block, question 2031, settling question 671), built on the same branch:** with C, a fired brick is laid with one lime mortar as a 0.5 m cell of brick wall that breaks like stone into loose bricks.

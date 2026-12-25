@@ -237,7 +237,7 @@ static func material(look: Array) -> Material:
 		return _flat(look)
 	var m := ShaderMaterial.new()
 	m.shader = load(EntityViews.SURFACE_SHADER)
-	m.set_shader_parameter("textures", _textures())
+	BlockTextures.bind_entity_pages(m, _textures())
 	m.set_shader_parameter("layer", float(layer))
 	m.set_shader_parameter("flat_colour", look[1])
 	m.set_shader_parameter("tint", look[2])
@@ -254,7 +254,7 @@ static func body_material(look: Array) -> Material:
 		return _flat(look)
 	var m := ShaderMaterial.new()
 	m.shader = load(PLAYER_SHADER)
-	m.set_shader_parameter("textures", _textures())
+	BlockTextures.bind_entity_pages(m, _textures())
 	m.set_shader_parameter("layer", float(layer))
 	m.set_shader_parameter("flat_colour", look[1])
 	m.set_shader_parameter("tint", look[2])
@@ -269,9 +269,9 @@ static func _flat(look: Array) -> Material:
 	return sm
 
 
-static func _textures() -> Texture2DArray:
+static func _textures() -> Array:
 	if not Engine.has_meta("player_model_textures"):
-		Engine.set_meta("player_model_textures", BlockTextures.texture_array())
+		Engine.set_meta("player_model_textures", BlockTextures.entity_texture_pages())
 	return Engine.get_meta("player_model_textures")
 
 
