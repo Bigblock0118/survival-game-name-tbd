@@ -133,7 +133,7 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 		"voxel":
 			var n: Vector3i = target["normal"]
 			if n != Vector3i(0, 1, 0):
-				return {"error": "Lay it on top of something: the ground, a rock, a stump or a log."}
+				return {"error": "Aim at the top of the ground, a rock, a stump or a log to lay it there, not at a side."}
 			var mc: Vector3i = target["micro"]
 			var slab := GroundStone.slab_spot(a, mc, target)
 			if not slab.is_empty():

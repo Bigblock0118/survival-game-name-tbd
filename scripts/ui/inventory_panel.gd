@@ -326,6 +326,8 @@ func _on_set_back_down() -> void:
 func open() -> void:
 	_basket_tip()
 	refresh()
+	refresh_goals()   # filled before it shows, not a second later with old goals (playtest finding 25)
+	_surround_t = 0.0
 	visible = true
 	size = get_combined_minimum_size()
 	# Centred, but never above the top edge (the title was cut off).
