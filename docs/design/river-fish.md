@@ -32,7 +32,7 @@ The fish:
 - **Grayling:** `current: fast`, loose shoals of 3 to 5 (`school`), out 05:00 to 21:00, low in the water.
 - **Roach:** `wide_water`, `current: slow`, tight schools of 5 to 8, out by day, high in the water by day; the net takes most of them.
 - **Bream:** `wide_water`, `current: slow`, shoals of 3 to 5 low over the bed, out 16:00 to 08:00 (dusk and night feeding), at least a metre of water.
-- **Tench:** `wide_water`, `current: still`, `bottom`, out 18:00 to 08:00, `months.fresh` 1 to 7: from autumn to early spring it lies up in the mud and isn't found.
+- **Tench:** `wide_water`, `current: still`, `bottom`, out 18:00 to 08:00, `months.fresh` 1 to 7 (mid spring to mid autumn): from late autumn through early spring it lies up in the mud and isn't found.
 - **Burbot:** `wide_water`, `current: slow`, `bottom`, out 19:00 to 07:00, all year (a cold-water fish, found in winter when the tench is gone); gutting gives fat from its oily liver.
 
 Second round:

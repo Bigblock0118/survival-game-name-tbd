@@ -679,6 +679,9 @@ func _process_step(delta: float) -> void:
 	var tips_y := 12.0
 	if _minimap.visible:
 		tips_y = _minimap.position.y + _minimap.size.y + 6.0
+	if _perf.visible:
+		# Below the F3 overlay, which shares the top right (the Stone Age playtest, 2026-12-24).
+		tips_y = maxf(tips_y, perf_bottom() + 6.0)
 	_tips_box.position = Vector2(right - _tips_box.size.x - 14.0, tips_y)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
@@ -774,6 +777,11 @@ func toggle_perf() -> void:
 
 func perf_visible() -> bool:
 	return _perf.visible
+
+
+## The bottom of the F3 overlay's text on screen (its label is sized larger).
+func perf_bottom() -> float:
+	return _perf.position.y + _perf.get_combined_minimum_size().y
 
 
 func set_perf(text: String) -> void:
@@ -1030,6 +1038,7 @@ func tip(text: String, seconds := 12.0) -> void:
 		if t[2] == text:
 			t[1] = maxf(float(t[1]), seconds)
 			return
+	PlaytestLog.event("tip", {"text": text})   # a new tip, not one kept longer (above)
 	var l := _label(_tips_list, 13, false)
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
