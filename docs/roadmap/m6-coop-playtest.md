@@ -78,6 +78,9 @@ His order: connection and player ids, the request bridge, remote player models, 
     A joined game makes the land ahead of its own player in the background as the host does, instead of each region at once when first read (the joiner froze 8.5 s walking 180 m from where it joined, on a 4-core machine with no graphics card).
     A generated thing the host removed in land a client hasn't made yet no longer stands again for that client when it makes the land.
     Next step: a real two-PC or two-window join; Kyle sent it for review before trying one (2026-12-24).
+  - Debug tools host-only (decided by Block, 2026-12-25): first draft on main (pull request 865).
+    A joined player's F6 debug calls are refused unless the host ticks "Let joined players use the debug tools" (F6 Player page, off each time hosting starts); a second hello from a joined peer is ignored.
+    Next step: a real join with an outside player.
   - Build check (decided by Block, question 3025, 2026-12-23): first draft on main (pull request 601).
     The invite names the build (commit and a fingerprint of the game data including the per-feature `data/items/`, `data/guide/` and `data/textures/` files, `CoopBuild`), and the host refuses a player whose protocol, save version or game data differ before it sends its world, naming both builds.
     Next step: a real join between two copies, one with a changed data file; question 3480 answered by Block: only the data must match, the commit is shown.
