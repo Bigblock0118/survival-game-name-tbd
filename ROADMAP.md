@@ -185,6 +185,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 ### Not yet in a milestone
 
+- [Fen and bog: design draft, soft ground rules and a first draft of generation on main (pull request 556; started by Kyle, 2026-12-23; questions 3100 to 3109)](docs/roadmap/fen-and-bog.md)
 - [Trailer capture tool: scripted camera shots for trailers and clips (Block, 2026-12-23)](docs/roadmap/trailer-capture.md)
 - [Mods: data-only mods from a folder, items, recipes, guide pages and textures (decided by Block, 2026-12-24)](docs/roadmap/mods.md)
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
