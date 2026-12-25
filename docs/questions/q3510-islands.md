@@ -21,6 +21,18 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **keep it for now; the shore biomes give islands their own look later** (recommended); (b) islands mostly grass and scrub, with few trees, wind-bent; (c) some islands bare rock.
       Open.
 
+3514. **What do the seabirds sound like?** First draft: the eider borrows the mallard's quack, lower; the gull the goose's honk, higher; the puffin the grouse's flush.
+      Options: (a) **record or find free gull, eider and puffin calls for their own sounds** (recommended: a gull colony is one of the most recognisable sounds of a coast); (b) keep the borrowed sounds.
+      Open.
+
+3515. **What do the seabirds give when butchered?** First draft: the eider and gull as the mallard (feathers, down, a little meat), the puffin as the grouse.
+      Options: (a) **keep it** (recommended); (b) give each its own butchery (the gull tough and little worth eating, the puffin fat).
+      Open.
+
+3516. **Which other animals keep off small islands?** Kyle decided (2026-12-23) that deer and boar live only on the larger islands (first draft: 120 m round or more); wolves, bears, foxes, badgers, hares and grouse still turn up on any island.
+      Options: (a) **wolves and bears also only on the larger islands; small game anywhere** (recommended: a pack or a bear can't live on a skerry); (b) keep it as it is; (c) only birds on small islands.
+      Answered 2026-12-23: (a), decided by Kyle ("keep them off"); wolves and bears added to `big_island_only`.
+
 3517. **How common are shoals, and how far out?** Kyle asked for shoals off the beach with small islets as a base spot (2026-12-23); first draft: none to three a sea basin (about 4 in 5 basins have one), the first islet 45 to 110 m out, 10 to 28 m round.
       Options: (a) **keep the draft until a playtest** (recommended); (b) more of them, closer together; (c) fewer, so each is a find.
       Open.
