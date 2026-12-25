@@ -1,0 +1,58 @@
+name: Copilot setup steps
+
+# GitHub Copilot's coding agent runs the job named copilot-setup-steps before it
+# starts work here. It installs what the agent needs to run the game's checks:
+# Godot 4.8 stable (the same build the smoke test uses) and GDScript Toolkit's
+# gdlint, then imports the project so class names resolve.
+# Nothing here gates a pull request; the smoke and lint workflows do that.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/copilot-setup-steps.yml"
+  pull_request:
+    paths:
+      - ".github/workflows/copilot-setup-steps.yml"
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.8-stable"
+
+jobs:
+  copilot-setup-steps:
+    name: copilot-setup-steps
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install GDScript Toolkit
+        run: pip install "gdtoolkit==4.8.0"
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      - name: Put Godot on the PATH
+        run: sudo ln -sf ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
+
+      - name: Import project (builds the class_name cache)
+        run: godot --headless --path . --import

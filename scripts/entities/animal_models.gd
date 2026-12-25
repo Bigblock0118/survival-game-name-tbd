@@ -394,9 +394,9 @@ static func _tex(key: String, flat: Color, tint: Color, tiles: float) -> Materia
 		var w := ShaderMaterial.new()
 		w.shader = load(SURFACE_SHADER)
 		if not cache.has("array"):
-			# One GPU array for every animal material, not one each.
-			cache["array"] = BlockTextures.entity_texture_array()
-		w.set_shader_parameter("textures", cache["array"])
+			# One set of GPU arrays for every animal material, not one each.
+			cache["array"] = BlockTextures.entity_texture_pages()
+		BlockTextures.bind_entity_pages(w, cache["array"])
 		w.set_shader_parameter("layer", float(layer))
 		w.set_shader_parameter("tint", tint)
 		w.set_shader_parameter("flat_colour", flat)
