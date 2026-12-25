@@ -71,6 +71,13 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["E", "Take the boiled food out of the pot", true])
 	elif Boiling.has_pot(e) and (e["pot"]["food"] as Array).is_empty():
 		b.acts.append(["E", "Take the pot off", true])
+	var cru := Smelting.crucible_of(e)
+	if not cru.is_empty() and Kiln.chamber(e).is_empty():
+		# E on a fire with a crucible lifts it out once cool (Interactions asks
+		# Smelting first; the second Stone Age playtest, 2026-12-24: it said "Inspect").
+		var cool := float(cru["t"]) < float(Smelting.cfg()["lift_c"])
+		b.acts.append(["E", "Lift the crucible out" if cool else "Inspect (the crucible lifts out once it cools)", true])
+		return
 	b.acts.append(["E", "Take cooked food" if Fires.cooked_count(e) > 0 else ("Take back the last piece" if e["stage"] in ["laid", "out"] and not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty()) else "Inspect"), true])
 
 

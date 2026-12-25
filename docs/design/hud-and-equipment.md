@@ -5,6 +5,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 - HUD (pass asked for by Block, first draft): exact numbers on every meter (Kyle, Q5); meters at their normal stage fade back.
   In a one-life world a small "One life" chip with an ember icon sits beside the clock and its day bar (`OneLifeHud`; Block, question 1392 (b)); while a player who is out watches, the meters and hotbar are hidden and a line at the bottom says whom they watch (see `docs/design/survival.md`).
   Status badges under the meters come from `HudStatus.badges` (losing heat, warmth sources, heavy load, low nutrients).
+  The Losing heat badge says "get dry" only when the player is wet or in water (`PlayerSurvival.cold_causes`), like the cold warning (the second Stone Age playtest, 2026-12-24).
   Each chip can be hovered for its tooltip whenever the mouse is free, and the Tab panel spells every badge out under Surroundings ("Acting on you now:", `HudStatus.explained` of `HudStatus.of(authority, pid)`), since the mouse is captured while playing (the night-3 path review, 2026-12-24; question 3882).
   Factors are shown as percentages, not multipliers ("slowed to 85% speed", "Work speed 110% from quality"; `Percent.of`; Block, question 2704, 2026-12-23).
   The meters and status badges are worked out five times a second (`main.HUD_SLOW_S`, 0.2 s), not every frame: their warmth sums and text cost about 2 ms a frame (the stutter pass, asked for by Block, 2026-12-19; question 901 asks whether that beat is right).
@@ -57,6 +58,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Taking the belt off into an ordinary slot still carries its attached tools and filled pouches intact.
   Item icons are cached by `BlockTextures.icon` (a texture only loaded inside `_draw()` is freed straight after).
   The F6 item list is grouped and searchable (`ItemCategories`) and gives a building kit (`test_kit.building`).
+  Its search lists the closest matches first: the whole name or id, then a whole word of either, then the start of a word, then anywhere (`ItemCategories.match_rank`; the second Stone Age playtest, 2026-12-24: "tin" gave "Antler tine" before the piece of tin).
+  The F6 menu keeps one size and place from tab to tab and from one opening to the next (`TabContainer.use_hidden_tabs_for_min_size`, `DebugMenu._open_size`), so its buttons stay where they were.
   Debug items that don't fit (the test kit, the building kit, a spawned stack) land on the ground in front of the player, each pile beside the last and none within 1.5 m of a fire, instead of all at their feet (`GameAuthority._debug_drop_spot`; the Stone Age playtest, 2026-12-24, where the building kit stacked 137 pieces on a lit fire); a plain wooden part with no role of its own (raw timber, planks, posts, wedges, the mallet, doors, shutters, the box trap) is labelled "Wood" there instead of "Spade blade".
   Esc → Options... → Accessibility's HUD size scales the whole interface (`UiScale`, `user://settings.cfg`).
   On a window taller than 1080 pixels it also grows with the window's height (`UiScale.screen_factor`), unless "Bigger HUD on big screens" is off; HUD width (Full screen, 21:9, 16:9) keeps the clock, meters, messages, minimap, tips and captions inside a centred box on wider screens (`GameSettings.hud_inset`, placed in `HUD._process`).
