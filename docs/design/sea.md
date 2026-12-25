@@ -71,5 +71,17 @@ When a branch changes this system, it updates this file in the same pull request
   Floating items, sea ice and animals stay at the still surface (question 3804); nothing else of swimming changes (3801); the heights are drafts (3800).
   Off in a fixed climate (tests); tests in `tests/smoke_sea_waves.gd`.
   Dugout canoes ride them and can be rolled by a wave from the side (`Canoes.ride`, `roll_check`; `docs/design/canoes.md`).
+- **Islands** (asked for by Kyle, 2026-12-23: "add islands", so boats have a reason later; first draft, questions 3510 to 3513 open).
+  Most sea basins hold one to three islands (`Basins.islands_of`, from the seed alone): each 40 to 200 m round its middle (`ISLE_R_LO`, `ISLE_R_HI`), with bays and points (`isle_inside`, `ISLE_WOBBLE`), set well inside its basin's sheet so its shore keeps at least `ISLE_SHORE` (120 m) out from the mainland's.
+  `seas_for` lists them beside the sheets as Vector4(x, z, radius, peak), the peak above 0 marking an island, and `sea_dist` joins them to the sea with a smooth maximum, so everything that asks where the sea is (the generator, `Sea.at`, ice, tides, the flow map) sees the island as land.
+  The generator gives an island's ground its own height, whatever the sea bed under it: a level beach, then ground climbing to a lumpy top 3 to 16 m over the sea (`Basins.isle_rise`, `ISLE_PEAK_LO`, `ISLE_PEAK_HI`, never steeper than `ISLE_STEEP` of its radius); the sea round it shelves and deepens as off any shore.
+  The beach lies level for its whole width, a block over the sea like the mainland's (`ISLE_BEACH`, 17 m, or `ISLE_BEACH_SHARE` of a small island's radius; decided by Kyle, 2026-12-23): half-block steps up a sloping sand beach threw zigzag bands of shadow whenever the sun was low.
+  Trees and plants are placed as on the mainland round it; islands have no rivers, ponds or springs.
+  The F6 panel's "To the nearest island" lands on the nearest island's beach (`Sea.nearest_island`); "To the nearest sea shore" keeps to the mainland (`sea_dist` with `with_isles` false).
+  What makes an island worth the trip (Kyle, question 3510): seabird colonies first, then untouched game and old sites; not built yet.
+- **Shoals** (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"; first draft, question 3517 open).
+  Most sea basins have none to three shoals (`Basins.shoals_of`, from the seed alone, on stretches of shore no other sheet of sea comes near): a sandbank running out from the mainland's beach, winding a little and narrowing, to a small islet 45 to 110 m out, sometimes with one or two smaller islets further along it.
+  The bank is a run of discs (`Vector4(x, z, radius, -1)` in `seas_for`, never a sheet of sea in `sea_dist`); `Basins.shoal_lift` gives how much it lifts the bed, and the generator brings the sea bed up to a wade deep (`SHALLOW_DEPTH`, 0.5 m) over sand there, so the bank lies bare at a low spring tide.
+  The islets are small islands (`Vector4(x, z, radius, peak)`, 10 to 28 m round, 1 to 2.5 m high), joined into `sea_dist` like the far islands, so a sand beach runs round each and the mainland's own shore (`with_isles = false`) leaves them out.
 - **Not built:** surf on the beach, bigger boats, a sea look of its own on the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76.
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76 (islands: 82).
