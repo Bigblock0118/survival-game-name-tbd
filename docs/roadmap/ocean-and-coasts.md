@@ -110,6 +110,11 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    - **Fishing from the canoe** (question 4955): first draft on branch `claude/canoe-hand-line-1798108846` (pull request 793), a hand line let down from the canoe (`HandLines`).
    - **Rocky shores: tide pools, low sea cliffs and sea caves** (question 4957): first draft on branch `claude/tide-pools-1798114536` (pull request 810).
    - **Bird cliffs** (question 4956): not built yet; it waits for pull request 659, which adds the seabird nests.
+6. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on branch `claude/project-thread-qxg6qq` (pull request 784).**
+   The sea's and fresh water's temperature follows the season and latitude, cold shock cuts your breath in the first moments, a long cold swim numbs your arms so you can't climb a bank, and wet clothes keep a little warmth but drag.
+   Built to the recommended answers of questions 4800 to 4803 (`docs/questions/q4800-cold-water.md`), open until Kyle answers; how it works is in `docs/design/cold-water.md`.
+7. **Storm surges (asked for by Kyle, 2026-12-24): first draft on branch `claude/storm-surges-1798106472` (pull request 790).**
+8. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 

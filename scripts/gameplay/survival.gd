@@ -246,11 +246,15 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	else:
 		# Warmer air brings you back faster (a big fire close by), up to a cap.
 		d = minf(float(b["warm_max_per_hour"]), float(b["warm_per_hour"]) + float(b["warm_per_c_hour"]) * (felt - comfort)) + heat
-	d -= water_chill_per_hour(depth)
+	# Cold water (Kyle, questions 4800 to 4803): its temperature by season
+	# (ctx "water_c", ColdWater.water_c), less the share wet clothes keep off.
+	var wc := float(ctx.get("water_c", cfg("water")["water_c"]))
+	var chill := water_chill_per_hour(depth, wc) * (1.0 - ColdWater.clothes_keep(ctx.get("worn")) if depth > 0.0 else 1.0)
+	d -= chill
 	if float(v["core"]) <= normal:
 		v["core"] = minf(normal, float(v["core"]) + d * dt)
 	# Body heat runs hot in hot weather (Block, questions 2503 (a) and 3630 (c)).
-	SummerHeat.step_body(v, dt, SummerHeat.heat_load_c(v, ctx), water_chill_per_hour(depth))
+	SummerHeat.step_body(v, dt, SummerHeat.heat_load_c(v, ctx), chill)
 
 	# Hydration.
 	var drain := float(hy["drain_per_hour"]) + act * float(hy["exertion_drain_per_hour"])
@@ -297,7 +301,8 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var br0 := float(v.get("breath", 100.0))
 	var br := br0
 	if bool(ctx.get("head_under", false)):
-		br -= 100.0 * dt * 60.0 / float(wa["breath_minutes"])
+		# Cold shock: fresh in cold water the breath goes in a gasp (ColdWater).
+		br -= 100.0 * dt * 60.0 / (float(wa["breath_minutes"]) * ColdWater.breath_mult(v, wc))
 	else:
 		br += 100.0 * dt * 60.0 / float(wa["breath_recover_minutes"])
 	br = clampf(br, 0.0, 100.0)
@@ -305,6 +310,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	v["drowning_h"] = float(v.get("drowning_h", 0.0)) + dt if br <= 0.0 else 0.0
 	if br0 > 30.0 and br <= 30.0:
 		events.append({"kind": "breath", "text": "You're running out of breath. Get to the surface!"})
+	events.append_array(ColdWater.step(v, dt, depth, wc))   # time in cold water, numb arms
 	events.append_array(FoodPoisoning.step(v, dt))   # spoiled food, raw shellfish, pond water, mushrooms
 	events.append_array(Remedies.step(v, dt))   # yarrow, moss, salve, willow bark
 	events.append_array(FallDamage.step(v, dt))   # a sprained ankle heals with time (question 3291)
@@ -344,12 +350,14 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 ## How wet standing in water this deep (metres) gets you: 0 at the surface,
 ## Extra core cooling per game hour from standing or swimming in cold water
 ## (asked for by Block): full at soaked_depth_m, less the shallower you stand.
-static func water_chill_per_hour(depth_m: float) -> float:
+## water_c: the water's temperature (ColdWater.water_c); NAN uses water.water_c.
+static func water_chill_per_hour(depth_m: float, water_c := NAN) -> float:
 	if depth_m <= 0.0:
 		return 0.0
 	var w: Dictionary = cfg("water")
+	var wc := float(w["water_c"]) if is_nan(water_c) else water_c
 	var s := clampf(depth_m / float(cfg("wetness")["soaked_depth_m"]), 0.0, 1.0)
-	return s * float(w["cool_per_c_hour"]) * maxf(0.0, float(w["skin_c"]) - float(w["water_c"]))
+	return s * float(w["cool_per_c_hour"]) * maxf(0.0, float(w["skin_c"]) - wc)
 
 
 ## 100 at soaked_depth_m (chest height) or deeper.
