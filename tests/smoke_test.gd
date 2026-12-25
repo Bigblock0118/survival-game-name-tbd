@@ -540,6 +540,8 @@ func _steps() -> Array:
 		["test_answered_world", func() -> void: _test_answered_world()],
 		["test_review_fixes", func() -> void: _test_review_fixes()],
 		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
+		["smoke_fen", func() -> void: load("res://tests/smoke_fen.gd").run(self)],
+		["smoke_soft_ground", func() -> void: load("res://tests/smoke_soft_ground.gd").run(self)],
 		["smoke_footprints", func() -> void: load("res://tests/smoke_footprints.gd").run(self, _find_flat_site(160, 470))],
 		["smoke_trail_look", func() -> void: load("res://tests/smoke_trail_look.gd").run(self)],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
@@ -5809,8 +5811,8 @@ func _test_m4_foraging_plants() -> void:
 			continue   # the flood meadows lie outside the first map (smoke_floodplain counts these)
 		if str(GameData.plant(sp)["where"]).begins_with("sea_"):
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
-		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet"]:
-			continue   # grow only on a granite dome, beyond the test world's first map: tests/smoke_moor.gd counts them
+		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet", "fen", "bog", "bog_pool"]:
+			continue   # grow only on a granite dome or in a fen, beyond the test world's first map: tests/smoke_moor.gd and smoke_fen.gd count them
 		if str(GameData.plant(sp).get("where", "")) == "stump":
 			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
