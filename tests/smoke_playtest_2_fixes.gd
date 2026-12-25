@@ -5,6 +5,11 @@ extends RefCounted
 ## in a laid pit; a wild plant's aim box is about the plant's size, and a pot
 ## or fire inside it wins the aim; a held action stops when the aim moves on
 ## to another thing.
+## And the low findings: a crucible fire says E lifts the crucible out, a
+## bare pit offers no hold E, copper loaded after tin repeats the mix, a fire
+## too cool to melt says so, the Losing heat line says "get dry" only when
+## wet, the F6 item search lists the closest matches first, and F6 spawns are
+## written in the playtest log.
 
 
 static func run(t) -> void:
@@ -15,6 +20,7 @@ static func run(t) -> void:
 	_pot_pit_lines(t, a)
 	_plant_box(t, a)
 	_held_new_target(t)
+	_low_findings(t, a)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
 
@@ -152,3 +158,50 @@ static func _held_new_target(t) -> void:
 	hs.step(HeldStop.E, true, hand)
 	t.check(not hs.moved(HeldStop.E, ground, hand) and not hs.moved(HeldStop.E, ground2, hand),
 		"holding E scoops along from loose block to loose block")
+
+
+static func _box(t, a: GameAuthority, fid: int) -> String:
+	var c := HintCtx.new()
+	c.bind(a, t.entities, t.world, t.clock, 1)
+	c.look({"kind": "entity", "id": fid}, a.players[1]["pos"], false)
+	return JSON.stringify(TargetHints.info(c))
+
+
+static func _low_findings(t, a: GameAuthority) -> void:
+	t._clear_inv()
+	# E at a fire with a crucible: lift it out when cool, wait while hot.
+	var f := Fires.make_fire(_spot(a, 1.0, 1.0))
+	f["ash"] = 0.0
+	f["crucible"] = {"st": {"item": "crucible", "count": 1}, "charge": [], "cu_kg": 0.5, "cu_q": 50.0, "pool": 0.0, "pool_q": 50.0, "t": 20.0, "set_h": 0.0}
+	var fid: int = t.entities.add(f, true)
+	var cold_box := _box(t, a, fid)
+	t.check(cold_box.contains("Lift the crucible out") and not cold_box.contains("Take back all"),
+		"a cold crucible: E lifts it out, and a bare pit offers no hold E (%s)" % cold_box)
+	Smelting.crucible_of(t.entities.get_entity(fid))["t"] = 1200.0
+	t.check(_box(t, a, fid).contains("lifts out once it cools"), "a hot crucible: E inspects until it cools")
+	t.entities.remove(fid)
+	# A fire too cool to melt copper says so; a charcoal fire doesn't.
+	var e := {"type": "fire", "stage": "fuel", "coal": 0.0,
+		"crucible": {"st": {"item": "crucible"}, "charge": [{"item": "native_copper", "cu": 0.03, "q": 50.0, "h": 0.0}], "t": 900.0}}
+	t.check(Smelting.too_cool(e).contains("charcoal"), "wood alone can't melt copper, and the fire says so (%s)" % Smelting.too_cool(e))
+	e["coal"] = 1.0
+	t.check(Smelting.too_cool(e) == "", "a charcoal fire says nothing of the kind")
+	# Copper after tin: the mix is told again.
+	var cr := {"st": {"item": "crucible"}, "charge": [{"item": "tin_piece", "cu": 0.0, "sn": 0.1, "q": 50.0, "h": 0.0},
+		{"item": "native_copper", "cu": 0.5, "q": 50.0, "h": 0.0}], "t": 20.0}
+	t.check(Smelting.tin_note(cr).contains("of tin to") and Smelting.tin_note({"st": {"item": "crucible"}, "charge": [], "t": 20.0}) == "",
+		"copper loaded after tin repeats the mix; plain copper doesn't (%s)" % Smelting.tin_note(cr))
+	# Losing heat: "get dry" only when wet.
+	var v := a.vitals(1)
+	var dry_line := str(HudStatus.badges(v, -40.0, {}, 1.0, true, null, false, PackedStringArray(["air"]))[0][2])
+	var wet_line := str(HudStatus.badges(v, -40.0, {}, 1.0, true, null, false, PackedStringArray(["air", "wet"]))[0][2])
+	t.check(not dry_line.contains("get dry") and wet_line.contains("get dry"), "Losing heat says get dry only when wet (%s / %s)" % [dry_line, wet_line])
+	# F6 search: closest matches first.
+	var tins := ItemCategories.filter(ItemCategories.ALL, "tin")
+	var sorted_ok := true
+	for i in range(1, tins.size()):
+		if ItemCategories.match_rank(tins[i - 1], "tin") > ItemCategories.match_rank(tins[i], "tin"):
+			sorted_ok = false
+	t.check(sorted_ok and tins.has("tin_piece") and ItemCategories.match_rank(tins[0], "tin") <= 1,
+		"the F6 search lists whole-word matches first (%s)" % str(tins.slice(0, 4)))
+	t.check(PlaytestLog.KINDS.has("debug"), "the playtest log has a kind for F6 spawns and skips")
