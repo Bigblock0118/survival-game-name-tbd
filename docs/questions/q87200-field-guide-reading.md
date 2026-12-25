@@ -12,3 +12,12 @@ See "Open questions" in `ROADMAP.md` for the rules.
        Options:
        (a) Split the longest pages by their sections into two or three pages each (for example Weather and storms, Snow and ice and Summer heat out of the seasons page; Land traps, Fish traps and lines and Weirs out of traps), one page at a time as their open pull requests merge (recommended).
        (b) Keep them as they are, with headings and the links at the top.
+
+87201. **Which chapters go under the Guides tab and which under Mechanics?** Open.
+       Block asked for tabs on 2026-12-25 ("We need 3-4 chapter tabs, such as guides, mechanics, blocks and items, as well as the tabs you just added"), and pull request 872 builds them; the split between Guides and Mechanics was my choice.
+       As built: Guides holds the step-by-step chapters (Getting started, Fire, light and cooking, Building and shelter, Gathering and keeping food, Hunting and fishing, Crafts, Exploring and maps, Farming and keeping animals, Copper and bronze, Mills and machines); Mechanics holds how the world and your body work (Staying alive, How crafting works, Working the land, Other people, The game: worlds, options and help, and Controls).
+       Blocks holds a generated page for every block, in seven folders; Items holds Materials and tools and Recipes.
+       Each chapter's tab is one word in `data/guide_layout.json`, so moving a chapter is a one-line change.
+       Options:
+       (a) Keep the split as built (recommended).
+       (b) Move chapters between the two tabs (say which).

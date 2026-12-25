@@ -28,6 +28,16 @@ Block, 2026-12-25: "The left side tabs need to be expandable and begin collapsed
 - Six diagrams for wordy pages that had no picture (`tools/guide/guide_art13.py`, `assets/guide/`): weather, snow and ice, fishing, keeping a fire, mill power and storage; Block approved the previews (2026-12-25).
 - `tests/smoke_guide_layout.gd` checks the Contents page, the folded fresh open, the paragraph cutting and the split pages.
 
+## Tabs
+
+Block, 2026-12-25: "We need 3-4 chapter tabs, such as guides, mechanics, blocks and items, as well as the tabs you just added."
+
+- Four tabs over the list: Guides, Mechanics, Blocks and Items, each showing its own chapters; the chapter's `tab` is in `data/guide_layout.json`.
+- Blocks: a generated page for every block type that isn't air or a half step, in seven folders (rock and ore, soil and ground, loose and broken, walls, roofs, doors and floors, beds).
+- Fixed on the way: an item opened inside a folded folder wasn't drawn selected in the list.
+
 ## Open
+
+- Question 87201: whether the split between Guides and Mechanics is right.
 
 - Hunting (788), berry juice (732), where to find things (728, 870), sea life and river fish (Kyle's sea pull requests) are split once those pull requests merge.
