@@ -550,7 +550,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return
 	if Herding.pen_wild(a, int(e.get("id", 0)), e, dt):
 		return   # driven into a closed pen: kept now (Block, question 421)
-	if Husbandry.is_young(e) and _step_young(a, e, dt):
+	if Husbandry.is_young(e) and str(lay_s.get("habitat", "")) != "water" and _step_young(a, e, dt):   # fry swim like the grown fish (FishPonds)
 		return
 	if FireSpread.animal_flees(a, e, spec(e["species"]), dt):
 		return   # run from a spreading fire (Kyle, question 523)

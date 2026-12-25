@@ -3,6 +3,7 @@
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - Hide work and clothing (M4.1 batch 3, first draft): hides are a `hide` material category (fresh, scraped, rawhide, tanned).
+  An item's label leaves out a state or animal word its name already says (`Inventory._part_tag`), and a name's "(fresh)" gives way to the spoil tag's "(fresh, 24 h)": "Hare pelt (fresh, 24 h)", not "Hare pelt (fresh) (fresh hare) (fresh, 24 h)" (the Stone Age playtest, 2026-12-24).
   Lay a fresh pelt down and flesh it with the stone scraper (craft action `scrape`; an optional step brushes it with a grass brush).
   On a drying rack a scraped pelt dries into rawhide (cut into rawhide strip, laced into a rawhide boiling bag); brain-tanned (brains from jointing) and smoked beside a fire it becomes tanned fur, or leather if hair-removed first.
   Without brains, a dehaired hide or a scraped pelt tans in oak-bark tan liquor in the lidded soaking jar, slower but with no smoking and a little better (`SoakingJars`; Block, question 3534 (b); `docs/design/soaking-jars.md`).
