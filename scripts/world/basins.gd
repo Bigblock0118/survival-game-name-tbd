@@ -439,6 +439,13 @@ static func _shore_on(b: Vector2i, l: Vector4, dir: Vector2, s: int) -> Vector2:
 ## -2)), and none to three stacks close in, all as islands whose w says
 ## their kind (SKERRY_W, STACK_W). Kept off the shoals' bearings. Static.
 static func skerries_of(b: Vector2i, s: int) -> PackedVector4Array:
+	var got = _memo_get("skerries", b, s)
+	if got != null:
+		return got
+	return _memo_put("skerries", b, s, _skerries_of(b, s))
+
+
+static func _skerries_of(b: Vector2i, s: int) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	if not is_sea(b, s):
 		return out
