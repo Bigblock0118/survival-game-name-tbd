@@ -40,6 +40,24 @@ Block asked for these fixes the same day ("anything we can do to prioritize usag
 
 Not done: a merge queue, which GitHub offers only to repositories owned by an organization, not to a personal account's.
 
+## First draft on main: shards rebalanced, the import kept between runs (pull request 864)
+
+Asked for by Block on 2026-12-25, from the tools review (`docs/roadmap/agent-tools.md`).
+
+- **The smoke shards are cut in new places.** In the last green run on main before this (2026-12-24, commit 3f0e0f30), shard 2 took 946 s on a GitHub runner, shard 4 took 447 s, and shards 1 and 3 took 167 and 221 s on Block's PC, so a ready pull request waited about 16 minutes, nearly all of it for shard 2.
+  Six steps made up most of it: `smoke_sea` (233 s), `smoke_region_jobs` (197 s), `smoke_basins` (116 s), `smoke_sea_waves`, `smoke_tidal_weir` and `smoke_sea_life` (about 50 s each).
+  `SHARD_STARTS` was `smoke_regions`, `test_save_load`, `smoke_crucible`; it is now `smoke_sea`, `smoke_region_jobs`, `smoke_crucible`.
+  No step, check or order changed, only where the list is cut, and the workflow's shard matrix is the same.
+  Timed on one machine (a 4-core cloud container, shards one after another, each with about 120 s of setup): whole shards took 246, 907, 344 and 608 s before and 437, 511, 535 and 608 s after.
+  The longest is now shard 4, which this change does not touch, so on GitHub's runners the wait should fall from about 16 minutes to about 8; the first runs on main will show the real figure.
+  If one shard grows again, move the names by the step times a run prints, as `CLAUDE.md` says.
+- **The import is kept between runs on GitHub's runners.** The import step took 62 to 79 s in each job there, and CI kept only the Godot download.
+  The smoke shards and the two walk jobs now restore the `.godot` folder that main last saved, then run the import as before, which only does what changed.
+  Timed in a cloud container on a fresh checkout: 89 s with no `.godot`, 15 s with a restored one, and a picture changed afterwards was imported again.
+  Only a run on `main` saves one, from shard 4 and only when a `.import` file was added, changed or removed, so pull requests cannot fill the repository's cache; Block's PC imports in about 26 s and skips the cache.
+  Until the first run on `main` after the merge has saved one, every run imports from nothing as before.
+  The Windows export and the playtest release are left alone: they run on the PC or rarely.
+
 ## Done: CI survives GitHub's API limit (decided by Block, 2026-12-24)
 
 On 2026-12-24 from about 16:59 UTC the repository's Actions token ran out of its hourly GitHub API allowance, and every pull request's Smoke test failed at the `changes` job's draft check (`API rate limit exceeded for installation`), so the shards and the walk were skipped and `smoke` went red with nothing wrong in the code.
