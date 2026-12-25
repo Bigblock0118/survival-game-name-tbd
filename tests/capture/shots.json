@@ -27,6 +27,14 @@
 			"keys": [
 				{"f": -6, "s": 1.5, "u": 2.2, "lf": 8, "ls": 0, "lu": 1.5}
 			]},
+		{"name": "title_campfire", "spot": "camp", "seconds": 8, "season": "autumn", "season_frac": 0.3, "time": "sunset", "offset_h": 2.0, "fov": 55,
+			"props": [
+				{"kind": "fire", "at": [0, 0]},
+				{"kind": "item", "item": "firewood", "count": 4, "at": [-0.3, -1.4]}
+			],
+			"keys": [
+				{"f": -4.2, "s": 0, "u": 1.3, "lf": 4, "ls": 4.0, "lu": 1.0}
+			]},
 		{"name": "pond_autumn", "spot": "pond", "seconds": 9, "season": "autumn", "season_frac": 0.4, "time": 10.0, "fov": 68,
 			"keys": [
 				{"f": -2, "s": -8, "u": 1.8, "lf": 25, "ls": -4, "lu": 1.5},
