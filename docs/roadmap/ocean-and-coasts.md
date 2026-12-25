@@ -65,6 +65,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    The seabirds are the common eider, the herring gull and the puffin (decided by Kyle, 2026-12-23, on a card): first draft on main (pull request 638); their sounds and butchery are questions 3514 and 3515.
    Untouched game and old sites: first draft on the same branch: more game on islands, deer and boar only on the larger islands (decided by Kyle, 2026-12-23: "lets keep it for larger islands"), and an old camp on most bigger islands.
    How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
+5. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on main (pull request 627).**
+   Most sea basins hold islands out in the open sea, each a level beach with a low top climbing behind it; how it works is in `docs/design/sea.md`.
+   A mix of larger and smaller islands (decided by Block, 2026-12-24, question 3511: "we need more larger and smaller islands"): a large island about 300 to 400 m across in about half the sea basins, more medium ones and small ones 60 to 100 m across, about three a basin; first draft on branch `claude/project-thread-zfockj` (stacked on pull request 627), the largest stays about 400 m across until a playtest (decided by Block, 2026-12-24, question 4210).
+   The beach lies level like the mainland's (decided by Kyle, 2026-12-23, after zigzag bands of shadow on a sloping island beach at low sun: half-block steps each throwing one).
+   Next: Kyle's look at a picture and in the game, then Block's review.
+   What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site); not built yet.
+   How far out and what grows are questions 3512 and 3513, and the size mix questions 4210 and 4211 (`docs/questions/q3510-islands.md`).
    Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
 7. **Sea terrain (asked for by Kyle, 2026-12-23: "can we add diff sea terrain like the shoals").**
    Skerries and sea stacks first (Kyle chose them on a card): first draft on main (pull request 659), bare rock islets in clusters on a reef a metre under the sea, a hazard for boats later, and tall rock pillars close to the shore; questions 3810 to 3812 (`docs/questions/q3810-sea-terrain.md`).

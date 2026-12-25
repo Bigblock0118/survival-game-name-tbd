@@ -77,9 +77,21 @@ const SEA_IN := 80.0             # a river ends this far out from the shore
 const SEA_FLAT := 24.0           # a river into the sea lies at the sea's level from this far inland of the shore line
 const SEA_CLIMB := 2             # and above that climbs a block at most every this many points
 # Islands (asked for by Kyle, 2026-12-23: "add islands", so boats have a
-# reason later): most sea basins hold one to three, out in the open sea.
-const ISLE_R_LO := 40.0          # an island's radius, before its own bays
-const ISLE_R_HI := 200.0
+# reason later): most sea basins hold several, out in the open sea.
+# A mix of sizes (Block, question 3511, 2026-12-24: "we need more larger and
+# smaller islands"): about half the sea basins hold one large island, and
+# most hold a medium one or two and a few small ones.
+const ISLE_R_LO := 30.0          # an island's radius, before its own bays (the smallest; always over ISLET_R_HI)
+const ISLE_R_HI := 200.0         # the largest, about 400 m across
+const ISLE_SMALL_HI := 50.0      # small islands: ISLE_R_LO to this
+const ISLE_MID_LO := 50.0        # medium islands: this to ISLE_MID_HI
+const ISLE_MID_HI := 140.0
+const ISLE_BIG_LO := 150.0       # large islands: this to ISLE_R_HI
+const ISLE_BIG_SHARE := 0.5      # the share of sea basins holding a large island
+const ISLE_MIDS := [0.4, 0.8]    # a basin's medium islands: none below the first, one below the second, else two
+const ISLE_SMALLS := [0.1, 0.35, 0.7, 0.88]   # its small islands: none, one, two, three, else four
+const ISLE_GAP := 40.0           # two islands' shores keep at least this far apart
+const ISLE_TRIES := 4            # places tried for each island before it is left out
 const ISLE_WOBBLE := 0.35        # its bays and points move its shore by this share of its radius
 const ISLE_SHORE := 120.0        # its shore keeps at least this far out from the mainland's
 const ISLE_BLEND := 40.0         # how smoothly two islands, or an island and the sea, join
@@ -248,29 +260,49 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_
 
 
 ## The islands of sea basin b: Vector4(x, z, radius, peak) each, from the
-## seed alone. None, one, two or three, set well inside the basin's sheet of
-## sea, so each shore stays ISLE_SHORE out from the mainland's (the shore's
-## bays never take it nearer than its sheet less SEA_WOBBLE). Static.
+## seed alone. A large one in about half the basins, then none to two medium
+## and none to four small (Block, question 3511), largest first, each set
+## well inside the basin's sheet of sea, so its shore stays ISLE_SHORE out
+## from the mainland's (the shore's bays never take it nearer than its sheet
+## less SEA_WOBBLE), and ISLE_GAP from every other island's; one with no room
+## left after ISLE_TRIES places is left out. Static.
 static func islands_of(b: Vector2i, s: int) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	if not is_sea(b, s):
 		return out
 	var l := lake(b, s)
-	var hn := WorldGenerator.hash3(b.x, SALT + 70, b.y, s)
-	var n := 0 if hn < 0.2 else (1 if hn < 0.55 else (2 if hn < 0.85 else 3))
-	for i in n:
-		var h1 := WorldGenerator.hash3(b.x, SALT + 71 + i * 4, b.y, s)
-		var h2 := WorldGenerator.hash3(b.x, SALT + 72 + i * 4, b.y, s)
-		var h3 := WorldGenerator.hash3(b.x, SALT + 73 + i * 4, b.y, s)
-		var h4 := WorldGenerator.hash3(b.x, SALT + 74 + i * 4, b.y, s)
-		var r := lerpf(ISLE_R_LO, ISLE_R_HI, h1 * h1)
-		var room := l.z - SEA_WOBBLE - r * (1.0 + ISLE_WOBBLE) - ISLE_SHORE
+	# The sizes first: [low, high] radius bands, largest first.
+	var bands: Array[Vector2] = []
+	if WorldGenerator.hash3(b.x, SALT + 200, b.y, s) < ISLE_BIG_SHARE:
+		bands.append(Vector2(ISLE_BIG_LO, ISLE_R_HI))
+	var hm := WorldGenerator.hash3(b.x, SALT + 201, b.y, s)
+	for k in ISLE_MIDS.size():
+		if hm >= float(ISLE_MIDS[k]):
+			bands.append(Vector2(ISLE_MID_LO, ISLE_MID_HI))
+	var hs := WorldGenerator.hash3(b.x, SALT + 202, b.y, s)
+	for k in ISLE_SMALLS.size():
+		if hs >= float(ISLE_SMALLS[k]):
+			bands.append(Vector2(ISLE_R_LO, ISLE_SMALL_HI))
+	for i in bands.size():
+		var salt := SALT + 210 + i * 8
+		var r := lerpf(bands[i].x, bands[i].y, WorldGenerator.hash3(b.x, salt, b.y, s))
+		var reach := r * (1.0 + ISLE_WOBBLE)
+		var room := l.z - SEA_WOBBLE - reach - ISLE_SHORE
 		if room <= 0.0:
 			continue
-		var a := h2 * TAU
-		var d := sqrt(h3) * room
-		var peak := minf(lerpf(ISLE_PEAK_LO, ISLE_PEAK_HI, h4), maxf(ISLE_PEAK_LO, r * ISLE_STEEP))
-		out.append(Vector4(l.x + cos(a) * d, l.y + sin(a) * d, r, peak))
+		var peak := minf(lerpf(ISLE_PEAK_LO, ISLE_PEAK_HI, WorldGenerator.hash3(b.x, salt + 1, b.y, s)), maxf(ISLE_PEAK_LO, r * ISLE_STEEP))
+		for tr in ISLE_TRIES:
+			var a := WorldGenerator.hash3(b.x, salt + 2 + tr * 2, b.y, s) * TAU
+			var d := sqrt(WorldGenerator.hash3(b.x, salt + 3 + tr * 2, b.y, s)) * room
+			var p := Vector2(l.x + cos(a) * d, l.y + sin(a) * d)
+			var clear := true
+			for o in out:
+				if p.distance_to(Vector2(o.x, o.y)) < reach + o.z * (1.0 + ISLE_WOBBLE) + ISLE_GAP:
+					clear = false
+					break
+			if clear:
+				out.append(Vector4(p.x, p.y, r, peak))
+				break
 	return out
 
 

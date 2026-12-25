@@ -73,7 +73,9 @@ When a branch changes this system, it updates this file in the same pull request
   Off in a fixed climate (tests); tests in `tests/smoke_sea_waves.gd`.
   Dugout canoes ride them and can be rolled by a wave from the side (`Canoes.ride`, `roll_check`; `docs/design/canoes.md`).
 - **Islands** (asked for by Kyle, 2026-12-23: "add islands", so boats have a reason later; first draft, questions 3510 to 3513 open).
-  Most sea basins hold one to three islands (`Basins.islands_of`, from the seed alone): each 40 to 200 m round its middle (`ISLE_R_LO`, `ISLE_R_HI`), with bays and points (`isle_inside`, `ISLE_WOBBLE`), set well inside its basin's sheet so its shore keeps at least `ISLE_SHORE` (120 m) out from the mainland's.
+  Nearly every sea basin holds islands (`Basins.islands_of`, from the seed alone), in a mix of sizes (decided by Block, question 3511, 2026-12-24: "we need more larger and smaller islands"; three a basin on average).
+  About half the basins hold one large island, 300 to 400 m across (`ISLE_BIG_SHARE`, radius `ISLE_BIG_LO` to `ISLE_R_HI`); most hold one or two medium ones, 100 to 280 m across (`ISLE_MIDS`, `ISLE_MID_LO` to `ISLE_MID_HI`), and one to four small ones, 60 to 100 m across (`ISLE_SMALLS`, `ISLE_R_LO` to `ISLE_SMALL_HI`), still bigger than a shoal's islets.
+  Each has bays and points (`isle_inside`, `ISLE_WOBBLE`) and is set well inside its basin's sheet, largest first, so its shore keeps at least `ISLE_SHORE` (120 m) out from the mainland's and `ISLE_GAP` (40 m) from any other island's; one that finds no room in `ISLE_TRIES` places is left out.
   `seas_for` lists them beside the sheets as Vector4(x, z, radius, peak), the peak above 0 marking an island, and `sea_dist` joins them to the sea with a smooth maximum, so everything that asks where the sea is (the generator, `Sea.at`, ice, tides, the flow map) sees the island as land.
   The generator gives an island's ground its own height, whatever the sea bed under it: a level beach, then ground climbing to a lumpy top 3 to 16 m over the sea (`Basins.isle_rise`, `ISLE_PEAK_LO`, `ISLE_PEAK_HI`, never steeper than `ISLE_STEEP` of its radius); the sea round it shelves and deepens as off any shore.
   The beach lies level for its whole width, a block over the sea like the mainland's (`ISLE_BEACH`, 17 m, or `ISLE_BEACH_SHARE` of a small island's radius; decided by Kyle, 2026-12-23): half-block steps up a sloping sand beach threw zigzag bands of shadow whenever the sun was low.
@@ -99,3 +101,4 @@ When a branch changes this system, it updates this file in the same pull request
   `Basins.rocky_isle` makes them bare rock (no soil, no beach, no clay); `Basins.reef_lift` brings the bed up to `REEF_DEPTH` (1 m) in patches round a cluster, over gravel.
 - **Not built:** surf on the beach, bigger boats, a sea look of its own on the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
 - Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76 (islands: 82, island life: 83, sea terrain: 84).
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 52 (islands: 77; their mix of sizes: 80).
