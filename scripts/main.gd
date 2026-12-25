@@ -119,6 +119,7 @@ func _frame_drawing() -> void:
 
 
 func _exit_tree() -> void:
+	PlaytestLog.end()
 	if RenderingServer.frame_pre_draw.is_connected(_frame_drawing):
 		RenderingServer.frame_pre_draw.disconnect(_frame_drawing)
 	FrameBudget.uninstall()
@@ -150,13 +151,28 @@ func _start_world() -> void:
 		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
 	_resume_one_life(launch)
 	apply_graphics()
-	if not loaded:
-		hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
-		if GameSettings.get_value("gameplay", "start_tips"):
-			_start_tips()
+	_begin_playtest_log(launch)
+	# A plan for the first night, each step held until done or skipped, in every
+	# new world and for a new player joining (Block, 2026-12-25; a joiner's
+	# start in _on_net_joined).
+	if launch["mode"] != "join":
+		start_tips.start(hud, world_id, not loaded, bool(GameSettings.get_value("gameplay", "start_tips")))
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
+	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
+		hud.message(e, 30.0)
 	Input.set_mouse_mode(mouse_for_play())
+
+
+## Open the local playtest log for this play (PlaytestLog; Block, 2026-12-24).
+func _begin_playtest_log(launch: Dictionary) -> void:
+	var role := "alone"
+	if net.is_client():
+		role = "co-op, joined a host"
+	elif net.online():
+		role = "co-op, hosting"
+	PlaytestLog.begin({"role": role, "mode": str(launch.get("mode", "")), "seed": world.world_seed,
+		"one_life": OneLife.is_on(authority), "quality": quality_name()})
 
 
 ## The mouse mode play starts in: captured to look round, but free while the
@@ -244,13 +260,6 @@ func _can_emote() -> bool:
 	return not bool(authority.vitals(local_pid).get("asleep", false))
 
 
-## The first-day tips (Options → Gameplay → Tips at the start).
-func _start_tips() -> void:
-	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.tip("Right-click a stick or knapping stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); hold E at the stream to drink.", 18.0)
-
-
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
 
 func _start_net(launch: Dictionary) -> void:
@@ -336,6 +345,8 @@ func _on_net_joined(pid: int) -> void:
 	LoadProgress.stage("views")
 	views.build_near_now()
 	player.input_enabled = true
+	# A player new to this world (no look chosen yet) gets the start tips too (Block, 2026-12-25).
+	start_tips.start(hud, "", PlayerLook.needs_choice(authority, pid), bool(GameSettings.get_value("gameplay", "start_tips")))
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
@@ -348,6 +359,7 @@ func _on_net_joined(pid: int) -> void:
 
 ## The host's answer to something this client asked for.
 func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
+	player.held_stopped(method, res)   # a held left click or E the host stopped (HeldStop)
 	match method:
 		"request_swing", "request_scoop":
 			player.feedback.effects(res, args[0])
@@ -672,7 +684,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_open_chat()
 		KEY_H:
-			if not _menu_open and _hint_id != "":
+			if _menu_open:
+				pass
+			elif start_tips.showing():
+				start_tips.skip()   # H skips the start step shown (Block, 2026-12-25)
+			elif _hint_id != "":
 				hints.dismiss(_hint_id)
 
 
@@ -1036,6 +1052,8 @@ func _load_save(path: String) -> String:
 	hud.message("Loaded %s (%.0f ms)." % ["the autosave" if path.get_file() == SaveSlots.AUTO_FILE or path == SaveSystem.AUTOSAVE else "the save", r["ms"]])
 	if not (r["unknown_blocks"] as PackedStringArray).is_empty():
 		hud.message("Unknown blocks in the save became placeholders: %s" % ", ".join(r["unknown_blocks"]))
+	if str(r.get("mods_note", "")) != "":
+		hud.message(str(r["mods_note"]), 20.0)
 	return ""
 
 
@@ -1045,6 +1063,7 @@ var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
+var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 
 
 ## I at a thing (or at nothing, for the held item): the character's remark,
@@ -1062,6 +1081,7 @@ func _on_inspected(target: Dictionary) -> void:
 
 
 var _hint_id := ""
+var _playtest := PlaytestWatch.new()   # slow frames, stuck points, first items, hints for the playtest log
 ## What the hint helpers read while they work out the crosshair box (it also
 ## keeps CraftChoices.likely's answers, which cost about a millisecond a stick).
 var _hint_ctx: HintCtx
@@ -1109,6 +1129,8 @@ func _process(delta: float) -> void:
 	_check_one_life_end()
 	_update_hud(_hud_slow_t <= 0.0)
 	t = FrameTimes.lap("HUD text (main._update_hud)", t)
+	if PlaytestLog.active():
+		_playtest_step(delta)
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
 	_structure_t -= delta
@@ -1117,6 +1139,16 @@ func _process(delta: float) -> void:
 		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
 		hud.set_structure(_structure)
 	FrameTimes.lap("shelter check and the rest of main", t)
+
+
+## Feed the playtest log: what the local player is doing this frame.
+func _playtest_step(delta: float) -> void:
+	var walking := not _menu_open and not get_tree().paused and player.input_enabled and not player.flying and not player.boating \
+		and not player.climbing and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED \
+		and not bool(authority.vitals(local_pid).get("asleep", false)) \
+		and (Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D))
+	var held = Inventory.held(authority.inventory(local_pid))
+	_playtest.step(delta, player.position, walking, str(held["item"]) if held != null else "", clock.hours)
 
 
 func _update_lighting(delta: float) -> void:
@@ -1159,7 +1191,8 @@ func _update_hud(slow := true) -> void:
 		_losing_heat = felt < Survival.comfort_c(v, worn) - 0.05
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
-		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
+		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
+			PlayerSurvival.cold_causes(authority, local_pid)))
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %.0f h of exhaustion left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
@@ -1169,13 +1202,19 @@ func _update_hud(slow := true) -> void:
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
+	elif bool(v.get("asleep", false)):
+		info = ["", "", []]   # asleep: the box would cover the sleeping text (Stone Age playtest, 2026-12-24)
 	hud.set_target(info[0], info[1], info[2])
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
 	goals.observe(hf)
-	var hint := hints.hint(hf)
+	hf["asleep"] = bool(v.get("asleep", false))
+	var step := start_tips.update(hf, inv)
+	hud.set_step(step)
+	var hint := hints.hint(hf) if step == "" else {}   # the step says the same, so the hint waits
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
+	_playtest.hint(_hint_id, str(hint.get("text", "")))
 	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
@@ -1205,7 +1244,7 @@ func _perf_text() -> String:
 	if not r.mesh_ms_samples.is_empty():
 		avg /= r.mesh_ms_samples.size()
 	var p := player.position
-	return "\n".join([
+	var lines := PackedStringArray([
 		"FPS %d   frame %.1f ms" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0],
 		"Draw calls %d   primitives %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)],
@@ -1217,5 +1256,8 @@ func _perf_text() -> String:
 		"Quality %s   view %s" % [quality_name(), Units.length(r.view_distance, 0)],
 		"Pos %.1f %.1f %.1f   %s" % [p.x, p.y, p.z, "flying" if player.flying else ("ground" if player.on_floor else "air")],
 		"GPU %s" % RenderingServer.get_video_adapter_name(),
-		Sea.debug_line(world, clock.hours),
 	])
+	var tide := Sea.debug_line(world, clock.hours, Vector2(p.x, p.z))   # "" away from the sea
+	if tide != "":
+		lines.append(tide)
+	return "\n".join(lines)

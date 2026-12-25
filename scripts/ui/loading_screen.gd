@@ -45,7 +45,7 @@ const RELOAD := ["save", "camp"]   # Load last save, with the world already runn
 ## True of the game as it is: check a tip when its mechanic changes.
 const TIPS: Array[String] = [
 	"Nights are near freezing. Have a fire going by dusk and sleep beside it.",
-	"Look for fallen sticks under the trees, and for rounded hammerstones along the banks.",
+	"Look for fallen sticks under the trees, and for cobbles along the banks: struck on rock, a granite, quartzite or basalt one makes a hammerstone.",
 	"Chert stones wash down onto stream banks and gravel bars. Wet ones glint.",
 	"Boil pond water before you drink it. Springs and running streams are safer.",
 	"Press I at a thing to think about what it might be good for.",
@@ -56,7 +56,7 @@ const TIPS: Array[String] = [
 	"Leave nettle stalks on the ground for a day before you twist them into cordage.",
 	"Hang meat over a smoky fire or dry it on a rack, and it keeps far longer.",
 	"Weight only slows you down. It never stops you picking things up.",
-	"Following water downhill always leads to a lake.",
+	"Following water downhill always leads to a lake, or on to the sea.",
 	"Wet clothes let the cold in. Dry off by a fire before you set out again.",
 	"Lit fires burn. Don't stand in the flames.",
 	"You get better at what you do often, and you keep your skill when you die.",

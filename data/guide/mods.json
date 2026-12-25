@@ -1,0 +1,19 @@
+{
+	"_about": "Field guide page for data-only mods (Mods; Block, 2026-12-24; docs/design/mods.md).",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "mods",
+					"title": "Mods",
+					"text": [
+						"Mods add items, recipes, field guide pages and item icons from a mods folder beside your saves (on Windows it is in %APPDATA%\\Godot\\app_userdata\\Stone and Embers\\mods). Each mod is a folder of its own holding any of items.json, recipes.json, guide.json and textures.json, written like the game's own data, with its icons as pictures beside them. Mods hold data only, never scripts.",
+						"A mod can't change or replace anything the game or another mod already has: an id that is already taken leaves the whole mod out. So does a file that doesn't read, or items and recipes the game can't use. The start screen lists the mods loaded and any left out, with why.",
+						"In co-op both players need the same mods. A host refuses a player whose mods differ, and says which mods each of you has. To turn a mod off, move its folder out or start its name with an underscore."
+					]
+				}
+			]
+		}
+	]
+}
