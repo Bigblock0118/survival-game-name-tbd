@@ -98,7 +98,18 @@ static func _data(t) -> void:
 
 static func _habitat(t, a: GameAuthority, spot: Vector3) -> void:
 	t.check(HaulOuts.coast_ok(a, spot), "a beach just up from the water is coast ground")
-	t.check(Animals.habitat_spot(a, "grey_seal", spot.x, spot.z) != null, "grey seals haul out there")
+	t.check((Animals.habitat_spot(a, "grey_seal", spot.x, spot.z) != null) == HaulOuts.colony_here("grey_seal", spot),
+		"grey seals haul out there if it is one of their stretches of coast")
+	# Seals keep to some stretches of coast and leave the rest (Kyle,
+	# 2026-12-25: some beaches were packed with seals and walrus).
+	var used := {"grey_seal": 0, "harbour_seal": 0, "walrus": 0}
+	for i in 400:
+		var q := Vector3(float(i % 20) * 1024.0 + 100.0, 0, float(i / 20) * 1024.0 + 100.0)
+		for sp: String in used:
+			if HaulOuts.colony_here(sp, q):
+				used[sp] += 1
+	t.check(used["grey_seal"] > 80 and used["grey_seal"] < 160, "grey seals haul out on about a third of stretches of coast (%d of 400)" % used["grey_seal"])
+	t.check(used["walrus"] < used["grey_seal"] / 1.5, "walrus herds are rarer still (%d of 400)" % used["walrus"])
 	t.check(Animals.habitat_spot(a, "walrus", spot.x, spot.z) == null, "no walrus this far south")
 	var inland := spot - Vector3(HaulOuts._seaward(a, spot).x, 0, HaulOuts._seaward(a, spot).y) * 40.0
 	t.check(Animals.habitat_spot(a, "harbour_seal", inland.x, inland.z) == null, "no seal hauls out well inland")

@@ -228,7 +228,7 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	if s.has("lat_min") and Climate.latitude_at(a.world, p) < float(s["lat_min"]):
 		return null
 	if hab == "coast":
-		return p if HaulOuts.coast_ok(a, p) else null   # hauled out by the sea (HaulOuts)
+		return p if HaulOuts.coast_ok(a, p) and HaulOuts.colony_here(species, p) else null   # hauled out by the sea, on its stretches of coast (HaulOuts)
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null

@@ -18,6 +18,6 @@ Claimed by the seals branch (Claude Code, 2026-12-24).
 - **79705. Walrus ivory (open).** A walrus tusk makes a scraper and trades well.
   Options: a) as built; b) ivory carving (harpoon heads, toggles, pendants) once carving bone is deeper.
   Recommendation: b) later.
-- **79706. How many seals (open).** Up to six grey seals and five harbour seals near a player on a coast, spawning at 60% of tries; walrus up to four, otters one.
-  Options: a) keep these until a playtest at the coast; b) fewer, so a haul-out is a find; c) more, big colonies on some stretches of coast only.
-  Recommendation: a), then c) with Block's rocky shore biome.
+- **79706. How many seals (answered by Kyle, 2026-12-25: fewer).** As first built, up to six grey seals and five harbour seals came near a player on any coast, spawning at 60% of tries, and walrus up to four; Kyle found some beaches packed with seals and walrus in his test copy ("some beaches were filled with birds seals and walruses").
+  Now each keeps to some stretches of coast (`hauls_out.colonies`: grey and harbour seals about three in ten 512 m stretches, walrus about one in seven 1024 m stretches, still only in the far north), with up to three grey and three harbour seals near a player in groups of one to three at 25% of tries, and up to two walrus at 12%; otters stay at one.
+  The numbers themselves are as built until a playtest at the coast.
