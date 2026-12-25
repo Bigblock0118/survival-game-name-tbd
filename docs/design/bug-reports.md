@@ -16,6 +16,7 @@ Asked for by Block (2026-12-23): players can report a bug from the game, and aft
 - After saving: Block's line in the heading font and accent colour, then "Not sent yet. Block and Kyle only see this report once you send it to them." in orange, the two ways to send it, the report's and screenshot's file names and the folder they are in, written from `%APPDATA%` or `~` so no account name shows in a picture of the page (`BugReportPanel.short_path`), and Open GitHub issue, Copy report, Open folder and Done (Block, 2026-12-24: "make it easier to send and clear to the tester that they need to send them").
 - Every wrapping label on the panel has a width of its own (540 pixels): one without wraps a letter a line, and the saved line once made the thanks page 2,500 pixels tall, centred with Block's line and the buttons off the screen (Kyle's first report, 2026-12-24).
 - The screenshot is taken one frame after the pause menu is hidden, so the picture shows the game, not the menu (`RenderingServer.frame_post_draw`); headless runs take none.
+  Players' name tags and what they do under them, the chat box, the HUD's messages and the "paused by" note are hidden for that frame and shown again after (decided by Block, 2026-12-25; `ShotPrivacy`: a node is marked with `ShotPrivacy.mark` and `HUD.open_bug_report` hides the marked ones that are showing), since they can hold players' names, the host's address or a chat line.
 - Esc or Back closes it and brings back the pause menu (or the start screen's main page).
 
 ## The report (`BugReport`, `scripts/core/bug_report.gd`)
