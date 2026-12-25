@@ -179,7 +179,7 @@
 		]
 	},
 	"animals": {
-		"_about": "Animal sounds (asked for by Block, playtest 2026-12-19; first draft). AnimalSounds (scripts/audio/animal_sounds.gd, under Ambience) listens to the animals within hear_m of the ear every check_s: calls now and then while they go about their day, a sound when their state changes (alert: stops to watch; alarm: bolts; charge: a boar charging, a wolf or fox closing in; hurt: hit; bite: bites a player; death: killed, heard where its carcass lies), and footsteps from the nearest max_steps animals on the move (run within run_m, walk within walk_m). Files in assets/sounds/animals/, made by tools/audio/make_animals.py. One-shots follow their animal. When a herd bolts together only one of them sounds each event within herd_gap_s. Inside a closed room x inside_share; underground the cave's outside share; under water the settings' muffle.",
+		"_about": "Animal sounds (asked for by Block, playtest 2026-12-19; first draft). AnimalSounds (scripts/audio/animal_sounds.gd, under Ambience) listens to the animals within hear_m of the ear every check_s: calls now and then while they go about their day, a sound when their state changes (alert: stops to watch; alarm: bolts; charge: a boar charging, a wolf or fox closing in; hurt: hit; bite: bites a player; death: killed, heard where its carcass lies), and footsteps from the nearest max_steps animals on the move (run within run_m, walk within walk_m). Files in assets/sounds/animals/: recordings of the real animals (CC0, sources in SOURCES.md there), four clips to a sound so calls don't repeat (Kyle, 2026-12-24), a few still made by tools/audio/make_animals.py. One-shots follow their animal. When a herd bolts together only one of them sounds each event within herd_gap_s. Inside a closed room x inside_share; underground the cave's outside share; under water the settings' muffle.",
 		"check_s": 0.25,
 		"hear_m": 90.0,
 		"run_m": 24.0,
@@ -240,10 +240,24 @@
 		},
 		"_sounds_about": "Each sound: files (recordings it picks from at random, so calls don't repeat; default just its own name), db (loudness at gain 1), unit_m (distance at which it is heard at full loudness: loud calls carry far), far_m (not heard past this) and the sound caption it shows.",
 		"sounds": {
+			"aurochs_bellow": {
+				"files": [
+					"aurochs_bellow_1",
+					"aurochs_bellow_2",
+					"aurochs_bellow_3",
+					"aurochs_bellow_4"
+				],
+				"db": -2.0,
+				"unit_m": 16.0,
+				"far_m": 100.0,
+				"caption": "Aurochs bellowing"
+			},
 			"bear_growl": {
 				"files": [
-					"bear_growl",
-					"bear_growl_b"
+					"bear_growl_1",
+					"bear_growl_2",
+					"bear_growl_3",
+					"bear_growl_4"
 				],
 				"db": -4.0,
 				"unit_m": 8.0,
@@ -251,12 +265,24 @@
 				"caption": "Bear growling"
 			},
 			"bear_huff": {
+				"files": [
+					"bear_huff_1",
+					"bear_huff_2",
+					"bear_huff_3",
+					"bear_huff_4"
+				],
 				"db": -4.0,
 				"unit_m": 6.0,
 				"far_m": 50.0,
 				"caption": "Bear huffing"
 			},
 			"bear_roar": {
+				"files": [
+					"bear_roar_1",
+					"bear_roar_2",
+					"bear_roar_3",
+					"bear_roar_4"
+				],
 				"db": -2.0,
 				"unit_m": 14.0,
 				"far_m": 100.0,
@@ -270,8 +296,10 @@
 			},
 			"boar_grunt_1": {
 				"files": [
-					"boar_grunt_1",
-					"boar_grunt_c"
+					"boar_grunt_1_1",
+					"boar_grunt_1_2",
+					"boar_grunt_1_3",
+					"boar_grunt_1_4"
 				],
 				"db": -6.0,
 				"unit_m": 5.0,
@@ -279,12 +307,24 @@
 				"caption": "Boar grunting"
 			},
 			"boar_grunt_2": {
+				"files": [
+					"boar_grunt_2_1",
+					"boar_grunt_2_2",
+					"boar_grunt_2_3",
+					"boar_grunt_2_4"
+				],
 				"db": -5.0,
 				"unit_m": 5.0,
 				"far_m": 45.0,
 				"caption": "Boar grunting"
 			},
 			"boar_snort": {
+				"files": [
+					"boar_snort_1",
+					"boar_snort_2",
+					"boar_snort_3",
+					"boar_snort_4"
+				],
 				"db": -3.0,
 				"unit_m": 6.0,
 				"far_m": 50.0,
@@ -292,8 +332,10 @@
 			},
 			"boar_squeal": {
 				"files": [
-					"boar_squeal",
-					"boar_squeal_b"
+					"boar_squeal_1",
+					"boar_squeal_2",
+					"boar_squeal_3",
+					"boar_squeal_4"
 				],
 				"db": -2.0,
 				"unit_m": 10.0,
@@ -302,8 +344,10 @@
 			},
 			"deer_bark": {
 				"files": [
-					"deer_bark",
-					"deer_bark_b"
+					"deer_bark_1",
+					"deer_bark_2",
+					"deer_bark_3",
+					"deer_bark_4"
 				],
 				"db": -3.0,
 				"unit_m": 12.0,
@@ -311,6 +355,12 @@
 				"caption": "Deer barking"
 			},
 			"deer_bleat": {
+				"files": [
+					"deer_bleat_1",
+					"deer_bleat_2",
+					"deer_bleat_3",
+					"deer_bleat_4"
+				],
 				"db": -6.0,
 				"unit_m": 6.0,
 				"far_m": 60.0,
@@ -318,21 +368,47 @@
 			},
 			"deer_roar": {
 				"files": [
-					"deer_roar",
-					"deer_roar_b"
+					"deer_roar_1",
+					"deer_roar_2",
+					"deer_roar_3",
+					"deer_roar_4"
 				],
 				"db": -2.0,
 				"unit_m": 20.0,
 				"far_m": 90.0,
 				"caption": "Stag roaring"
 			},
+			"dolphin_call": {
+				"files": [
+					"dolphin_call_1",
+					"dolphin_call_2",
+					"dolphin_call_3",
+					"dolphin_call_4"
+				],
+				"db": -8.0,
+				"unit_m": 5.0,
+				"far_m": 40.0,
+				"caption": "Dolphins whistling"
+			},
 			"duck_alarm": {
+				"files": [
+					"duck_alarm_1",
+					"duck_alarm_2",
+					"duck_alarm_3",
+					"duck_alarm_4"
+				],
 				"db": -4.0,
 				"unit_m": 8.0,
 				"far_m": 70.0,
 				"caption": "Ducks quacking"
 			},
 			"duck_quack": {
+				"files": [
+					"duck_quack_1",
+					"duck_quack_2",
+					"duck_quack_3",
+					"duck_quack_4"
+				],
 				"db": -6.0,
 				"unit_m": 6.0,
 				"far_m": 60.0,
@@ -340,8 +416,10 @@
 			},
 			"fish_splash": {
 				"files": [
-					"fish_splash",
-					"fish_splash_b"
+					"fish_splash_1",
+					"fish_splash_2",
+					"fish_splash_3",
+					"fish_splash_4"
 				],
 				"db": -8.0,
 				"unit_m": 3.0,
@@ -350,8 +428,10 @@
 			},
 			"fox_bark": {
 				"files": [
-					"fox_bark",
-					"fox_bark_b"
+					"fox_bark_1",
+					"fox_bark_2",
+					"fox_bark_3",
+					"fox_bark_4"
 				],
 				"db": -4.0,
 				"unit_m": 12.0,
@@ -360,8 +440,10 @@
 			},
 			"fox_scream": {
 				"files": [
-					"fox_scream",
-					"fox_scream_b"
+					"fox_scream_1",
+					"fox_scream_2",
+					"fox_scream_3",
+					"fox_scream_4"
 				],
 				"db": -4.0,
 				"unit_m": 12.0,
@@ -369,12 +451,24 @@
 				"caption": "Fox screaming"
 			},
 			"fox_yelp": {
+				"files": [
+					"fox_yelp_1",
+					"fox_yelp_2",
+					"fox_yelp_3",
+					"fox_yelp_4"
+				],
 				"db": -4.0,
 				"unit_m": 6.0,
 				"far_m": 60.0,
 				"caption": "Fox yelping"
 			},
 			"goat_bleat": {
+				"files": [
+					"goat_bleat_1",
+					"goat_bleat_2",
+					"goat_bleat_3",
+					"goat_bleat_4"
+				],
 				"db": -6.0,
 				"unit_m": 7.0,
 				"far_m": 70.0,
@@ -387,6 +481,12 @@
 				"caption": "Goat snorting"
 			},
 			"goose_hiss": {
+				"files": [
+					"goose_hiss_1",
+					"goose_hiss_2",
+					"goose_hiss_3",
+					"goose_hiss_4"
+				],
 				"db": -6.0,
 				"unit_m": 3.0,
 				"far_m": 30.0,
@@ -394,8 +494,10 @@
 			},
 			"goose_honk": {
 				"files": [
-					"goose_honk",
-					"goose_honk_b"
+					"goose_honk_1",
+					"goose_honk_2",
+					"goose_honk_3",
+					"goose_honk_4"
 				],
 				"db": -4.0,
 				"unit_m": 10.0,
@@ -404,9 +506,10 @@
 			},
 			"grouse_call": {
 				"files": [
-					"grouse_call",
-					"grouse_call_b",
-					"grouse_call_c"
+					"grouse_call_1",
+					"grouse_call_2",
+					"grouse_call_3",
+					"grouse_call_4"
 				],
 				"db": -6.0,
 				"unit_m": 8.0,
@@ -415,13 +518,27 @@
 			},
 			"grouse_flush": {
 				"files": [
-					"grouse_flush",
-					"grouse_flush_b"
+					"grouse_flush_1",
+					"grouse_flush_2",
+					"grouse_flush_3",
+					"grouse_flush_4"
 				],
 				"db": -4.0,
 				"unit_m": 5.0,
 				"far_m": 45.0,
 				"caption": "Wings whirring"
+			},
+			"gull_call": {
+				"files": [
+					"gull_call_1",
+					"gull_call_2",
+					"gull_call_3",
+					"gull_call_4"
+				],
+				"db": -4.0,
+				"unit_m": 12.0,
+				"far_m": 90.0,
+				"caption": "Gulls calling"
 			},
 			"hare_scream": {
 				"db": -4.0,
@@ -430,24 +547,70 @@
 				"caption": "Hare screaming"
 			},
 			"hare_thump": {
+				"files": [
+					"hare_thump_1",
+					"hare_thump_2"
+				],
 				"db": -8.0,
 				"unit_m": 2.5,
 				"far_m": 25.0,
 				"caption": "Thumping"
 			},
+			"puffin_call": {
+				"files": [
+					"puffin_call_1",
+					"puffin_call_2",
+					"puffin_call_3",
+					"puffin_call_4"
+				],
+				"db": -6.0,
+				"unit_m": 5.0,
+				"far_m": 45.0,
+				"caption": "Puffins growling"
+			},
+			"seal_call": {
+				"files": [
+					"seal_call_1",
+					"seal_call_2",
+					"seal_call_3",
+					"seal_call_4"
+				],
+				"db": -4.0,
+				"unit_m": 10.0,
+				"far_m": 90.0,
+				"caption": "Seals calling"
+			},
 			"sheep_baa_1": {
+				"files": [
+					"sheep_baa_1_1",
+					"sheep_baa_1_2",
+					"sheep_baa_1_3",
+					"sheep_baa_1_4"
+				],
 				"db": -6.0,
 				"unit_m": 7.0,
 				"far_m": 70.0,
 				"caption": "Sheep bleating"
 			},
 			"sheep_baa_2": {
+				"files": [
+					"sheep_baa_2_1",
+					"sheep_baa_2_2",
+					"sheep_baa_2_3",
+					"sheep_baa_2_4"
+				],
 				"db": -6.0,
 				"unit_m": 7.0,
 				"far_m": 70.0,
 				"caption": "Sheep bleating"
 			},
 			"wings_flap": {
+				"files": [
+					"wings_flap_1",
+					"wings_flap_2",
+					"wings_flap_3",
+					"wings_flap_4"
+				],
 				"db": -6.0,
 				"unit_m": 5.0,
 				"far_m": 45.0,
@@ -455,8 +618,10 @@
 			},
 			"wolf_chorus": {
 				"files": [
-					"wolf_chorus",
-					"wolf_chorus_b"
+					"wolf_chorus_1",
+					"wolf_chorus_2",
+					"wolf_chorus_3",
+					"wolf_chorus_4"
 				],
 				"db": -2.0,
 				"unit_m": 30.0,
@@ -464,18 +629,36 @@
 				"caption": "Wolves howling"
 			},
 			"wolf_growl": {
+				"files": [
+					"wolf_growl_1",
+					"wolf_growl_2",
+					"wolf_growl_3",
+					"wolf_growl_4"
+				],
 				"db": -4.0,
 				"unit_m": 4.0,
 				"far_m": 35.0,
 				"caption": "Wolf growling"
 			},
 			"wolf_howl": {
+				"files": [
+					"wolf_howl_1",
+					"wolf_howl_2",
+					"wolf_howl_3",
+					"wolf_howl_4"
+				],
 				"db": -2.0,
 				"unit_m": 30.0,
 				"far_m": 90.0,
 				"caption": "Wolf howling"
 			},
 			"wolf_snarl": {
+				"files": [
+					"wolf_snarl_1",
+					"wolf_snarl_2",
+					"wolf_snarl_3",
+					"wolf_snarl_4"
+				],
 				"db": -3.0,
 				"unit_m": 5.0,
 				"far_m": 45.0,
@@ -483,8 +666,10 @@
 			},
 			"wolf_yelp": {
 				"files": [
-					"wolf_yelp",
-					"wolf_yelp_b"
+					"wolf_yelp_1",
+					"wolf_yelp_2",
+					"wolf_yelp_3",
+					"wolf_yelp_4"
 				],
 				"db": -4.0,
 				"unit_m": 7.0,
@@ -522,16 +707,16 @@
 			},
 			"aurochs": {
 				"gait": "hooves",
-				"pitch": 0.6,
+				"pitch": 0.85,
 				"alert": "boar_snort",
 				"alarm": "boar_snort",
-				"charge": "boar_grunt_2",
-				"hurt": "deer_roar",
-				"death": "deer_roar",
-				"_about": "First draft: the boar's snort and the stag's roar pitched down, until it has sounds of its own (question 3444).",
+				"charge": "aurochs_bellow",
+				"hurt": "aurochs_bellow",
+				"death": "aurochs_bellow",
+				"_about": "Bellows from recordings of cattle, its tame descendants, pitched a little down for the bigger wild bull (Kyle's sound pass, 2026-12-24; question 3444); still the boar's snort when it stops to watch or bolts.",
 				"calls": [
 					{
-						"sound": "deer_roar",
+						"sound": "aurochs_bellow",
 						"per_min": 0.15,
 						"states": [
 							"idle",
