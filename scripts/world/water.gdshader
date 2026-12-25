@@ -303,8 +303,12 @@ void fragment() {
 		// Seen from behind (from above a fall's lip, through the surface, or
 		// from inside the water) the sheet is the water's inside: keep it
 		// faint so the steps of a fall over a slanting lip don't stand up
-		// out of the surface like fins.
-		if (!FRONT_FACING) {
+		// out of the surface like fins. Which side is seen is worked out from
+		// the face's own normal and where the camera stands, not FRONT_FACING:
+		// on Kyle's card (Direct3D 12) that read the wrong way round, so every
+		// waterfall's sheet was drawn faint from the front and the cliff
+		// showed through it (2026-12-24).
+		if (dot(world_normal, CAMERA_POSITION_WORLD - world_pos) < 0.0) {
 			ALPHA *= 0.25;
 		}
 	}
