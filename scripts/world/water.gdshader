@@ -99,6 +99,8 @@ uniform vec3 sea_deep_colour : source_color = vec3(0.025, 0.075, 0.085);
 uniform float sea_depth_falloff = 0.95;
 uniform float sea_calm = 0.3;   // the wind the sea's surface moves as if it had, at least: a gentle swell on a windless hour (Kyle, 2026-12-24)
 uniform vec2 sea_alpha = vec2(0.74, 0.99);   // how solid the sea looks over no depth and over deep water
+uniform float graze_cos = 0.2;          // water seen at less than this cosine to its surface gets rougher (the far sea)
+uniform float graze_roughness = 0.3;   // the roughness it reaches seen exactly edge-on (keeps half-float lighting in range)
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -308,4 +310,13 @@ void fragment() {
 			ALPHA *= 0.25;
 		}
 	}
+	// Seen almost edge-on (the far sea towards the horizon) smooth water's
+	// sun highlight runs past what half floats hold: Godot lights in half
+	// precision on many graphics cards (Kyle's Radeon on Direct3D 12), so
+	// the highlight came out infinite and was drawn as black dots once fog
+	// and bloom mixed it (Kyle, 2026-12-25: "black dots when you look out
+	// to sea"). Water that grazes the view is rougher, as far-off ripples
+	// blur together anyway, which keeps the highlight in range.
+	float graze = 1.0 - smoothstep(0.0, graze_cos, abs(dot(NORMAL, VIEW)));
+	ROUGHNESS = max(ROUGHNESS, graze_roughness * graze);
 }
