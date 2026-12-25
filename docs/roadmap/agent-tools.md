@@ -30,7 +30,7 @@ Nothing here changes the game, and the rules for how to work stay in `CLAUDE.md`
 - **Look Godot up instead of remembering it.** A line in `CLAUDE.md` sends a session with the Context7 connector to Godot's documentation before it uses an engine feature the repository doesn't use yet.
   First draft on main (pull request 862).
 - **Faster CI.** Rebalance the smoke shards, since one shard took about 16 minutes while the others took 3 to 7, and keep the import between runs.
-  Not started: its own pull request.
+  First draft on branch `claude/ci-shard-balance-1798158813` (pull request 864); detail in `docs/roadmap/ci-speed.md` once it merges.
 - **A security review before outside testers play** (the Update button's download, the mods folder, co-op and the bug report's scrubbing).
   Asked for as its own thread; not started.
 

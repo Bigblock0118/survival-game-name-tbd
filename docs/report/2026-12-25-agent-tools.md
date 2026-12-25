@@ -12,6 +12,7 @@ This is the part of the four that is files in the repository; the hooks for PC s
 - `CLAUDE.md`, "Workflow": a bullet on the skills (they hold commands, never rules; this file wins where they differ; a pull request that changes a procedure updates its skill) and a bullet on the code graph (ask Graphify for callers, impact and linked tests before changing what other systems call, then confirm with `grep`).
 - `AGENTS.md` and `CONVENTIONS.md` point Codex and the local model at the skills.
 - `docs/roadmap/agent-tools.md` (new) records Block's choice and what is left.
+- From Block's second card the same day: a `CLAUDE.md` line on looking Godot up through the Context7 connector before using an engine feature the repository doesn't use yet, and the one broken link a link check of `docs/` found (`docs/roadmap/maps.md` to the map concept picture).
 
 Nothing the game reads changed: no script, data, test or workflow file.
 
@@ -25,7 +26,8 @@ Nothing was taken out of `CLAUDE.md`: 21 open pull requests edit it.
 ## How it was tested
 
 - Each `SKILL.md` front matter parses as YAML and its `name` matches its folder.
-- The commands in `run-tests` were run in a cloud container: the Godot and gdlint install, the import, `data_keys.py`, `gdlint_changed.py`, an `--only` step and the four shards (results in the pull request).
+- The commands in `run-tests` were run in a cloud container: the Godot and gdlint install, the import, `data_keys.py`, `gdlint_changed.py`, an `--only` step (`smoke_question_numbers`: 37 passed, 0 failed) and the four shards one after another, on commit 8c072d0c: 2,437 + 1,085 + 2,511 + 4,961 passed, 0 failed, no script errors.
+  The later commits change only `CLAUDE.md` and files under `docs/`.
 - Not tested: that a new session lists the skills.
   A running session does not pick up a skills folder that appeared after it started, so this shows only in threads started after the merge.
 
