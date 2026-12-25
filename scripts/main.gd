@@ -569,6 +569,7 @@ func apply_graphics() -> void:
 		# not a few seconds later in the middle of play.
 		_ready_regions(authority.players[local_pid]["pos"])
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
+	vp.scaling_3d_mode = GameSettings.scaling_mode_for(String(GameSettings.get_value("graphics", "scaling_mode")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),
 		bool(GameSettings.get_value("graphics", "bloom")), float(GameSettings.get_value("graphics", "night_brightness")),
