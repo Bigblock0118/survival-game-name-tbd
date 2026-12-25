@@ -1,0 +1,40 @@
+# Agent tools: skills, the code graph, session hooks and the cloud environment
+
+Block asked on 2026-12-24 for a review of everything built so far and of the skills, add-ons and other tools that could help.
+The review found more to gain from tools the project already has, and from Claude Code features the repository did not use, than from anything new: the repository had no skills, no hooks and no cloud setup script, and the connected code graph had barely been called.
+It ranked six proposals, and Block chose the first four on a card on 2026-12-25 ("The recommended four").
+Nothing here changes the game, and the rules for how to work stay in `CLAUDE.md`.
+
+## Chosen by Block (2026-12-25)
+
+- **Repository skills.** The procedures every session repeats are skills in `.claude/skills/`, one folder each, so a session loads the steps when it needs them: `start-work`, `run-tests`, `bump-save-version`, `add-item`, `open-question`, `review-agent-pr` and `f10-benchmark` (listed in `.claude/skills/README.md`).
+  First draft on main (pull request 862).
+  They hold commands and their order; the rules stay in `CLAUDE.md`, which is right where the two differ.
+  Claude Code's cloud threads and PC sessions load them from the repository, GitHub Copilot reads the same folder, and `AGENTS.md` and `CONVENTIONS.md` point Codex and the local model at them.
+  Next step: see in the first new threads after the merge that they are listed and used, and add a skill only for steps several sessions have repeated.
+  Not done, and nobody has asked for it: taking the same steps out of `CLAUDE.md` to shorten it, which waits until fewer open pull requests edit that file.
+- **The code graph in build threads.** A session that has the Graphify connector asks it for callers, impact and linked tests before it changes a function other systems call, and when it reviews a pull request ("The code graph" under "Workflow" in `CLAUDE.md`).
+  First draft on main (pull request 862).
+  The graph is built from a commit that can be behind `main`, so its answers are checked with `grep`.
+  Graphify's own pull request reviews are 10 a month on the plan in use and were used up for December by 2026-12-24; which pull requests they go to is a setting in Graphify's app, not in this repository.
+- **Hooks for sessions on a PC.** A session on a developer's PC fetches `origin`'s `main` and reports how far its copy is behind when it starts, and has Godot check a GDScript file right after an edit (`.claude/settings.json`, `.claude/hooks/`).
+  First draft on branch `claude/pc-session-hooks-1798157939` (pull request 863); it runs on both developers' PCs, so it waits for Kyle's agreement.
+  Next step after that: each developer sets `GODOT` on their PC, and the first PC session checks that the hooks run under Git Bash on Windows, which was not tested.
+- **A cloud environment with Godot 4.8 and gdlint.** Cloud threads start with the tools the tests need instead of downloading them each time.
+  This is a setting of Block's Claude account, not a file in the repository: the environment was made on 2026-12-25 with a setup script that installs both (run in a thread first: 5 seconds), and Block selects it for the project in Project settings.
+  Its network starts as a short list of allowed sites, where the default environment was open; Block widens it in the environment's settings if threads need more.
+  Kyle's cloud sessions are on his own account and would need their own.
+
+## Also chosen by Block (2026-12-25, a second card)
+
+- **Look Godot up instead of remembering it.** A line in `CLAUDE.md` sends a session with the Context7 connector to Godot's documentation before it uses an engine feature the repository doesn't use yet.
+  First draft on main (pull request 862).
+- **Faster CI.** Rebalance the smoke shards, since one shard took about 16 minutes while the others took 3 to 7, and keep the import between runs.
+  First draft on main (pull request 864); detail and measured times in `docs/roadmap/ci-speed.md`.
+- **A security review before outside testers play** (the Update button's download, the mods folder, co-op and the bug report's scrubbing).
+  Asked for as its own thread; not started.
+
+## Not chosen yet
+
+- Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later (same card).
+- A Godot server for agents that can run the game and take screenshots, and a GDScript language server plugin: worth a trial on a PC first, nobody has asked for one.

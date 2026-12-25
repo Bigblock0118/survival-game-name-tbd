@@ -1,0 +1,23 @@
+# Skills: the steps of the procedures every session repeats
+
+Asked for by Block (2026-12-25, from the tools review; `docs/roadmap/agent-tools.md`).
+Each folder here holds one `SKILL.md`: a short description that says when it applies, and the steps.
+Claude Code lists the descriptions at the start of a session and loads a skill's steps only when the work calls for it, or when someone types `/<name>`.
+GitHub Copilot reads this folder too; Codex and other agents open the file that fits before they start (`AGENTS.md`).
+
+- `CLAUDE.md` holds the rules; a skill holds only the commands and their order.
+  Where the two differ, `CLAUDE.md` is right: fix the skill in the same pull request.
+- A skill decides nothing.
+  A new rule goes in `CLAUDE.md`, with who decided it.
+- Keep each one short, one sentence per line, and use only `name` and `description` in the front matter, so every agent can read it.
+- A new skill is for steps that several sessions have repeated, not for one task.
+
+| Skill | Use it when |
+|---|---|
+| `start-work` | a session starts, or takes a new task |
+| `run-tests` | running the smoke, boot or walk test or the lint, on a PC or in a cloud container |
+| `bump-save-version` | a branch changes the save format or what the seed generates |
+| `add-item` | a branch adds an item, placed piece or world object |
+| `open-question` | a choice comes up that the plan doesn't cover |
+| `review-agent-pr` | reviewing a Codex or Copilot pull request before it merges |
+| `f10-benchmark` | real graphics card numbers or screenshots are needed from Block's PC |

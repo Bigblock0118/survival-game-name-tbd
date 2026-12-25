@@ -1,5 +1,5 @@
 {
-  "_doc": "Immersive progression aids (asked for by Block, 2026-12-17). 'thoughts': what the character remarks on when inspecting something (Thoughts). A thought is about one of its 'on' subjects (item:ID, tree, tree:SPECIES, log, stump, plant:SPECIES, block:TYPE, fire, carcass, water) and shows only while every 'with' group is carried (each group: any one of its item ids, or action:NAME for a carried tool with that action). The most specific thought (most groups) wins. Text is the character's own words, never a recipe list, and carries no numbers with units.",
+  "_doc": "Immersive progression aids (asked for by Block, 2026-12-17). 'thoughts': what the character remarks on when inspecting something (Thoughts). A thought is about one of its 'on' subjects (item:ID, tree, tree:SPECIES, log, stump, plant:SPECIES, block:TYPE, fire, carcass, fish, fish:SPECIES, water) and shows only while every 'with' group is carried (each group: any one of its item ids, or action:NAME for a carried tool with that action). The most specific thought (most groups) wins. Text is the character's own words, never a recipe list, and carries no numbers with units.",
   "settings": {
     "nothing": "Nothing comes to mind about this yet."
   },
@@ -142,6 +142,9 @@
       "charcoal": "Lit a charcoal mound",
       "clay_oven": "Built a clay oven",
       "kiln": "Built an updraft kiln",
+      "casting": "Poured a first casting",
+      "tin_smelted": "Smelted tin in a shaft furnace",
+      "bronze": "Poured the first bronze",
       "shelter": "First time in a real shelter",
       "camp": "Came upon an old camp",
       "cave_camp": "Came upon an old camp in a cave",
@@ -369,7 +372,7 @@
     {"id": "limestone", "on": ["block:limestone"], "with": [], "text": "Pale limestone. Chert grows in stone like this, in knobs and seams."},
     {"id": "gravel", "on": ["block:gravel"], "with": [], "text": "Washed stones. Some of the darker, glassier ones might be chert."},
     {"id": "hazel", "on": ["plant:hazel_coppice", "plant:willow"], "with": [], "text": "Straight shoots. Cut, they'd make poles and willow rods for weaving."},
-    {"id": "withies_wattle", "on": ["item:withies"], "with": [["pole"]], "text": "Woven between upright poles, these would make a wall panel."},
+    {"id": "withies_wattle", "on": ["item:withies"], "with": [["pole"]], "text": "Woven between upright poles, these would make a wall panel. Daubed with clay, it would keep far more heat in."},
     {"id": "pole_rafter", "on": ["item:pole"], "with": [["action:chop"]], "text": "Trimmed and notched at the foot, a pole like this would lean as a rafter."},
     {"id": "reeds_thatch", "on": ["item:reeds", "plant:reeds"], "with": [], "text": "Reeds shed rain. Bundled and tied, they'd thatch a roof."},
     {"id": "cattail", "on": ["plant:cattail"], "with": [], "text": "The roots are starchy food. The fluffy heads would catch a spark."},
@@ -381,8 +384,11 @@
     {"id": "mushroom_cone", "on": ["plant:morel", "plant:false_morel", "item:morel", "item:false_morel"], "with": [], "text": "Wrinkled little cones, up with the spring. Cut one open and look: pitted like honeycomb, or folded like a brain?"},
     {"id": "mushroom_cooked", "on": ["item:field_mushroom_cooked", "item:death_cap_cooked", "item:chanterelle_cooked", "item:false_chanterelle_cooked", "item:cep_cooked", "item:fly_agaric_cooked", "item:morel_cooked", "item:false_morel_cooked"], "with": [], "text": "Cooked down like this, one mushroom looks much like another. I hope I knew what it was before it went on the fire."},
     {"id": "elder_raw", "on": ["item:elderberries"], "with": [], "text": "Elderberries are sour and bitter raw, and they'd turn the stomach. Boil them first."},
-    {"id": "carcass", "on": ["carcass"], "with": [["action:butcher"]], "text": "Skin first, then the guts, then joint it. Nothing should go to waste: hide, sinew, bone, fat."},
+    {"id": "carcass", "on": ["carcass"], "with": [["action:butcher"]], "text": "Skin it or pluck it first, then the guts, then joint it; a fish only wants gutting. Nothing should go to waste: hide, sinew, bone, fat."},
+    {"id": "fish_raw", "on": ["item:fish_raw"], "with": [], "text": "Raw fish won't last the day. Hung on a rack it would dry; in a fire's smoke it would keep far longer."},
     {"id": "carcass_bare", "on": ["carcass"], "with": [], "text": "I'd need a sharp edge to skin and joint this."},
+    {"id": "fish_spear", "on": ["fish"], "with": [["wooden_spear", "stone_tipped_spear", "leister", "harpoon"]], "text": "Stand still over it, let it settle in the current, then strike. Gutted and hung on a rack, it would keep."},
+    {"id": "fish_bare", "on": ["fish"], "with": [], "text": "Fish, holding in the current. A long straight stick with a hard point might take one, if I'm quick and patient."},
     {"id": "bone", "on": ["item:bone"], "with": [["hammerstone"]], "text": "Cracked with a stone, this would give marrow and splinters to grind into an awl or a needle."},
     {"id": "clay_pot_sherds", "on": ["item:clay_pot", "item:clay_bowl"], "with": [["hammerstone"]], "text": "If I needed grit for fireclay, this would knock apart into sherds on a flat stone."},
     {"id": "potsherd", "on": ["item:potsherd"], "with": [], "text": "Fired clay never softens again. Pounded to grit in a mortar, it would stiffen fresh clay against great heat."},
@@ -392,6 +398,12 @@
     {"id": "charcoal", "on": ["item:charcoal"], "with": [], "text": "Light, black and clean. It burns hotter than any wood: hot enough, perhaps, to melt that green stone."},
     {"id": "crucible", "on": ["item:crucible"], "with": [], "text": "Thick-walled and small. Bedded deep in glowing charcoal, it could hold whatever melts."},
     {"id": "cast_head", "on": ["item:cast_axe_head", "item:cast_knife_blade", "item:cast_chisel", "item:cast_hoe_blade"], "with": [], "text": "Soft from the mould. Hammered hard at the edge and hafted, it would outlast any stone."},
+    {"id": "heather", "on": ["item:heather"], "with": [], "text": "Heather grows where granite shows through the soil. Heavy black grains may wash down the streams of such country."},
+    {"id": "tin_sand", "on": ["item:tin_sand"], "with": [], "text": "Heavy black grains from the granite streams. Two handfuls swirled in a dish of water might wash down to the heavy stone itself."},
+    {"id": "tin_stone", "on": ["item:tin_stone"], "with": [], "text": "Dark and dense. A crucible never gets it hot enough: it would want a shaft furnace and a hard blast of bellows."},
+    {"id": "furnace_parts", "on": ["item:furnace_lining", "item:tuyere", "item:furnace_shaft"], "with": [], "text": "Fired clay that takes a fierce fire. A lined pit, a tuyere for the blast and a shaft on top would make a furnace that holds its heat."},
+    {"id": "tin_ingot", "on": ["item:tin_cake", "item:tin_piece"], "with": [], "text": "Soft and dull, no good for a tool on its own. Melted into copper, about one part in nine, it would harden the metal."},
+    {"id": "large_crucible", "on": ["item:large_crucible"], "with": [], "text": "Room for a whole charge. Nine parts copper to one of tin, melted together in it, would pour as bronze."},
     {"id": "water", "on": ["water"], "with": [["bark_container", "bark_tub", "bladder_flask"]], "text": "Pond water is safer boiled. Running water is cleaner."}
   ]
 }
