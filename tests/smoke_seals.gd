@@ -46,6 +46,7 @@ static func run(t) -> void:
 	if spot != null:
 		_habitat(t, a, spot)
 		_flee_and_return(t, a, spot, toward)
+		_cornered(t, a, spot, toward)
 		_defend(t, a, spot, toward)
 	a.world = was
 	pl["pos"] = was_pos
@@ -139,6 +140,31 @@ static func _flee_and_return(t, a: GameAuthority, spot: Vector3, toward: Vector2
 	_run(a, e, 60.0)
 	var q: Vector3 = e["pos"]
 	t.check(str(e.get("haul", "")) == "out" and HaulOuts.coast_ok(a, q), "once the beach is quiet it comes back and hauls out again")
+	a.entities.remove(int(e["id"]))
+
+
+## Kyle saw seals freeze (2026-12-25): scared seals with no water in reach
+## searched for the sea again every frame (about 34 ms each) and lay stuck
+## in their flight pose. Now one that finds no way lies still and keeps watch
+## for a while before it looks again, and rests once no one is near.
+static func _cornered(t, a: GameAuthority, spot: Vector3, toward: Vector2) -> void:
+	var pl: Dictionary = a.players[1]
+	a.clock.hours = Calendar.month_days() * 24.0 * 1.5
+	var inland := Vector2(spot.x, spot.z) + toward * 60.0
+	var p0 := Vector3(inland.x, a.world.ground_height_at(inland.x, inland.y, float(a.world.size_blocks.y) - 1.0), inland.y)
+	var e := _seal(a, "harbour_seal", p0)
+	pl["pos"] = p0 + Vector3(3, 0, 0)
+	Animals.step(a, e, 0.1)
+	t.check(e["state"] == "idle" and float(e.get("cornered_h", -INF)) > a.clock.hours,
+		"a seal scared far from the water, with no sea in reach, lies still and keeps watch")
+	var t0 := Time.get_ticks_usec()
+	_run(a, e, 10.0)
+	var us := float(Time.get_ticks_usec() - t0) / 100.0
+	t.check(us < 300.0, "while cornered it doesn't search for the sea every frame (%d us a step)" % roundi(us))
+	pl["pos"] = p0 + Vector3(toward.x, 0, toward.y) * 150.0
+	a.clock.hours = float(e["cornered_h"]) + 0.01
+	_run(a, e, 2.0)
+	t.check(e["state"] == "idle", "once no one is near it rests on where it is")
 	a.entities.remove(int(e["id"]))
 
 
