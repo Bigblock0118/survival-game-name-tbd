@@ -63,9 +63,56 @@ static func ensure_loaded() -> void:
 	_db()
 
 
-## (Re)load the data files. Returns true when there were no errors.
-## Not named reload(): that is a built-in Script method (see CLAUDE.md).
+## (Re)load the data files and the mods (`Mods`). Returns true when there
+## were no errors. Not named reload(): that is a built-in Script method (see
+## CLAUDE.md).
+## A mod that breaks the game's checks is left out whole (Block, 2026-12-24;
+## docs/design/mods.md): when the data with mods has errors the game's own
+## data doesn't, the mods are tried one at a time in name order, and each one
+## that adds errors is left out with them as its reasons. With no mods (or no
+## errors) the data is loaded once.
 static func reload_data() -> bool:
+	var mods := Mods.found()
+	var skipped := {}
+	var errors := _load(mods, skipped)
+	var used: Array[String] = []
+	for m in mods:
+		if not skipped.has(m):
+			used.append(m)
+	if not used.is_empty() and not errors.is_empty():
+		var plain := _load([] as Array[String], {})
+		var kept: Array[String] = []
+		for m in used:
+			var trial: Array[String] = kept.duplicate()
+			trial.append(m)
+			var added := _added(_load(trial, {}), plain)
+			if added.is_empty():
+				kept.append(m)
+			else:
+				skipped[m] = added.slice(0, Mods.MAX_REASONS)
+		errors = _load(kept, {})
+		used = kept
+	Mods.note(used, skipped)
+	for e in errors:
+		push_warning("GameData: " + e)
+	for line in Mods.problems():
+		push_warning("GameData: " + line)
+	return errors.is_empty()
+
+
+## The errors in `now` that `before` doesn't have.
+static func _added(now: Array[String], before: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for e in now:
+		if not before.has(e):
+			out.append(e)
+	return out
+
+
+## Read and check the data with `mods` merged in (a mod whose files don't
+## merge goes into `skipped`), and keep it as the game's data. Returns the
+## errors.
+static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	var m := _read(MATERIALS_PATH, errors)
 	var it := _read(ITEMS_PATH, errors)
@@ -73,6 +120,7 @@ static func reload_data() -> bool:
 	var rc := _read(RECIPES_PATH, errors)
 	var gd := _read(GUIDE_PATH, errors)
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
+	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
@@ -133,15 +181,14 @@ static func reload_data() -> bool:
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
 	errors.append_array(SeaDangers.validate((db["survival"] as Dictionary).get("sea_stings", {})))   # sea animals that hurt you (Kyle)
 	errors.append_array(AnimalFalls.validate((db["animals"] as Dictionary).get("falls", {}), (db["animals"] as Dictionary).get("species", {})))   # animals falling (question 3293)
+	errors.append_array(Weirs.validate(((db["animals"] as Dictionary).get("weirs", {}) as Dictionary).get("upkeep", {}), db["materials"]))   # stake woods that keep in water (question 3434)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
 	_validate_climate(db, errors)
 	ActionMotions.validate(mo, errors)
 	Emotes.validate(mo, errors)
-	for e in errors:
-		push_warning("GameData: " + e)
-	return errors.is_empty()
+	return errors
 
 
 ## Seasons and weather (data/climate.json: Calendar, Climate, Weather).
@@ -2062,8 +2109,10 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for s in th["on"]:
 			var sub := str(s)
 			var kind := sub.get_slice(":", 0)
-			if not kind in ["item", "tree", "log", "stump", "plant", "block", "fire", "carcass", "water"]:
+			if not kind in ["item", "tree", "log", "stump", "plant", "block", "fire", "carcass", "fish", "water"]:
 				errors.append("discovery.json: thought '%s' has unknown subject '%s'" % [id, sub])
+			elif kind == "fish" and sub != "fish" and str(((db["animals"].get("species", {}) as Dictionary).get(sub.substr(5), {}) as Dictionary).get("habitat", "")) != "water":
+				errors.append("discovery.json: thought '%s' is on unknown fish '%s'" % [id, sub.substr(5)])
 			elif kind == "item" and not items.has(sub.substr(5)):
 				errors.append("discovery.json: thought '%s' is on unknown item '%s'" % [id, sub.substr(5)])
 			elif kind == "plant" and not (db["plants"].get("species", {}) as Dictionary).has(sub.substr(6)):

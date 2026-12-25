@@ -44,6 +44,15 @@ static func run(t) -> void:
 				bad.append("%s shows %s" % [p["file"], ph])
 		n.free()
 	t.check(bad.is_empty(), "every fire stage shows its fireplace pack model and parts, never the placeholder cards (%s)" % ", ".join(bad))
+	# Made behind the loading screen, so the first fire laid or lit (a band
+	# camp's, as a player walks up) doesn't hold a frame (the bug hunt, 2026-12-24).
+	var used := {}
+	for c in cases:
+		used[str(c[1])] = true
+	t.check(used.size() == FireModels.STAGE_FILES.size() and used.has_all(FireModels.STAGE_FILES),
+		"the list of campfire models to make ahead is every model a stage picks")
+	FireModels.prewarm()
+	t.check(FireModels.prewarmed(), "making the fire art ahead leaves every campfire model and the flame pictures ready")
 	t.check(FireModels.has_fx() and FireModels.flame_texture().get_width() == 1024,
 		"the fire pack's flame flipbook, smoke puffs and spark sprites load")
 	var hb: Array[String] = []
