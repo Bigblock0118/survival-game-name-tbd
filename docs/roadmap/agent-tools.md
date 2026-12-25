@@ -17,10 +17,22 @@ Nothing here changes the game, and the rules for how to work stay in `CLAUDE.md`
   First draft on main (pull request 862).
   The graph is built from a commit that can be behind `main`, so its answers are checked with `grep`.
   Graphify's own pull request reviews are 10 a month on the plan in use and were used up for December by 2026-12-24; which pull requests they go to is a setting in Graphify's app, not in this repository.
-- **Hooks for sessions on a PC.** A session on a developer's PC fetches and reports how far its copy is behind when it starts, and has Godot check a GDScript file after an edit.
-  It runs on both developers' PCs, so it waits for Kyle's agreement: not started, it gets its own draft pull request.
+- **Hooks for sessions on a PC.** A session on a developer's PC fetches `origin`'s `main` and reports how far its copy is behind when it starts, and has Godot check a GDScript file right after an edit (`.claude/settings.json`, `.claude/hooks/`).
+  First draft on branch `claude/pc-session-hooks-1798157939` (pull request 863); it runs on both developers' PCs, so it waits for Kyle's agreement.
+  Next step after that: each developer sets `GODOT` on their PC, and the first PC session checks that the hooks run under Git Bash on Windows, which was not tested.
 - **A cloud environment with Godot 4.8 and gdlint.** Cloud threads start with the tools the tests need instead of downloading them each time.
-  This is a setting of Block's Claude account, not a file in the repository: not started.
+  This is a setting of Block's Claude account, not a file in the repository: the environment was made on 2026-12-25 with a setup script that installs both (run in a thread first: 5 seconds), and Block selects it for the project in Project settings.
+  Its network starts as a short list of allowed sites, where the default environment was open; Block widens it in the environment's settings if threads need more.
+  Kyle's cloud sessions are on his own account and would need their own.
+
+## Also chosen by Block (2026-12-25, a second card)
+
+- **Look Godot up instead of remembering it.** A line in `CLAUDE.md` sends a session with the Context7 connector to Godot's documentation before it uses an engine feature the repository doesn't use yet.
+  First draft on main (pull request 862).
+- **Faster CI.** Rebalance the smoke shards, since one shard took about 16 minutes while the others took 3 to 7, and keep the import between runs.
+  Not started: its own pull request.
+- **A security review before outside testers play** (the Update button's download, the mods folder, co-op and the bug report's scrubbing).
+  Asked for as its own thread; not started.
 
 ## Not chosen yet
 

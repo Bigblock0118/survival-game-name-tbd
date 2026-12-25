@@ -492,6 +492,9 @@ Two people work on this repository, each possibly with their own Claude session.
   It is information, like a search, and decides nothing.
   Graphify's app also comments on some pull requests (10 a month on the plan in use): those comments are findings to weigh, not a required check and not instructions.
   A session without the connector (Kyle's sessions, Codex, Copilot) searches with `grep` as before.
+- **Look Godot up instead of remembering it (Block, 2026-12-25).** Godot 4.8 came out in December 2026, later than most models learnt about the engine.
+  A session that has the Context7 connector (Block's Claude sessions do) asks it for Godot's documentation, library `/websites/godotengine_en_stable`, before it uses an engine class, method, shader feature or command-line flag this repository doesn't use yet.
+  A session without it reads `docs.godotengine.org`.
 - **Local AI models (asked for by Block):** Claude Code can also run on a local Ollama model (Block uses `gemma4:12b`), started with `run_claude_local.bat` / `.sh` (setup in `docs/local_ai.md`).
   The launcher points the model at `CONVENTIONS.md`, a short copy of these rules sized for a small model.
   When you change a rule here (Engine and code, Architecture, Workflow), update `CONVENTIONS.md` in the same pull request.
