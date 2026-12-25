@@ -9,6 +9,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 ## Plan
 
 - Success criteria: by night 3 a player can have a hafted tool, a fire that keeps going and an enclosed shelter. Night 1 is dangerous but fair.
+- **A scripted run to night 3 in the smoke test (chosen by Block on a card, 2026-12-25: "A scripted run to night 3"; partly built on branch `claude/night3-run-1798241389`, draft pull request):** a test that starts a new player with nothing and plays the opening through the game's own requests, using only what the world gives: stone tools, a hafted tool, a fire kept through a night and a closed shelter, so a merge that breaks that road fails CI.
+  It checks that the road works, not that a person finds it: the uncoached playtest of the night-3 criterion is still to be held.
+  Next step: write the run (`tests/smoke_night3_run.gd`), then its report.
 - A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
 - **Weekly playtest from a tagged build (asked for by Block, 2026-12-24; first draft on branch `claude/playtest-kit`):** tag `playtest-YYYY-MM-DD` on `main` publishes the Windows export as a GitHub prerelease; a short check sheet and the routine are in [`docs/playtest/README.md`](../playtest/README.md), results go in `docs/playtest/results/`, and `STATUS.md` shows a `Played` line per priority.
   Reason: about 390 pull requests merged between 2026-12-21 and 2026-12-24 while every priority still ended with "check it in the playtest".
