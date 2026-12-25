@@ -41,4 +41,8 @@ Every number below is tuning that can change after the next playtest.
   The third start tip says to hold E at the stream to drink (drinking is hold E); the ladder gets a hafted tool step in parts, cordage first; the shelter lines no longer ask for rafters or cordage a narrow reed-thatched hut doesn't need, name pole uprights and ask for a door; the night lines name Shift+right-click, banking with a spade and leaf litter; "Your first day" links "First shelters" and says what needs cordage.
   The journal leads with the ladder's step, so a side find no longer hides it, and the Tab panel spells out the status badges, whose tooltips could never be hovered.
   Decided (Block, 2026-12-24, questions 3880 to 3882 in `docs/questions/q3880-night-3-path.md`): the hafted tool step comes before the shelter, the journal shows the ladder's step first and then what the newest find could become, and the Tab panel lists the badges while the chips can be hovered, all as built.
+- **Hammerstones struck from round stones (decided by Block, 2026-12-25):** "The hammerstone should be made by striking a hard stone on a rock to shape instead of being a separate stone in the world to make early game easier to understand."
+  The banks lay round stones; one laid on solid rock and struck by hand becomes a hammerstone; only hard stones count (Block, on a card: "Only hard stones": granite, quartzite and basalt, limestone refused as too soft).
+  Raw-stone recipes and hot stones take round stones.
+  First draft on main (pull request 870; `docs/report/2026-12-25-round-stones-and-start-tips.md`).
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).

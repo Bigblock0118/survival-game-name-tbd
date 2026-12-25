@@ -36,12 +36,12 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 
 ## 1. The first hour: water, sticks, stones, first edges
 
-- **Do:** drink at the stream (hold E), pick up sticks, make a rough digging stick by hand, find a hammerstone on a bank, find a chert stone, knap sharp flakes and a hand axe, carve a fitted digging stick and an axe haft, peel birch bark.
-- **Made with:** `improvised_digging_stick`, `sharp_flakes`, `hand_axe`, `basic_digging_stick`, `haft`, `tinder_from_bark`; chert and hammerstone placement in world generation (`WorldGenerator.OUTCROPS`, `BANK_CHERT`; the smoke test checks both are findable); knapping in `docs/design/crafting.md`.
+- **Do:** drink at the stream (hold E), pick up sticks, make a rough digging stick by hand, find a hard round stone on a bank and strike it on solid rock into a hammerstone (Block, 2026-12-25), find a chert stone, knap sharp flakes and a hand axe, carve a fitted digging stick and an axe haft, peel birch bark.
+- **Made with:** `improvised_digging_stick`, `hammerstone_from_round_stone`, `sharp_flakes`, `hand_axe`, `basic_digging_stick`, `haft`, `tinder_from_bark`; chert and hammerstone placement in world generation (`WorldGenerator.OUTCROPS`, `BANK_CHERT`; the smoke test checks both are findable); knapping in `docs/design/crafting.md`.
 - **Told by:**
   - Hint: sticks, digging_stick, hammerstone, chert (no compass direction, Block question 750), edge.
   - Goal: make a stone tool.
-  - Guide: `first_day` (steps 1 to 4), `finding`, `pattern_work`, `knapping_stones`, `tool_forms`, `water`; sources for `hammerstone`, `chert_nodule`.
+  - Guide: `first_day` (steps 1 to 4), `finding`, `pattern_work`, `knapping_stones`, `tool_forms`, `water`; sources for `round_stone`, `hammerstone`, `chert_nodule`.
   - The craft pick list shows a "Leads to" line under each recipe (`GuideBook.leads_to`).
 - **See it done:** the goal "Make a stone tool" ticks; the hint moves on to tinder.
 - **Gap:** none found on the page.
