@@ -49,13 +49,18 @@ Asked for by Block on 2026-12-25, from the tools review (`docs/roadmap/agent-too
   `SHARD_STARTS` was `smoke_regions`, `test_save_load`, `smoke_crucible`; it is now `smoke_sea`, `smoke_region_jobs`, `smoke_crucible`.
   No step, check or order changed, only where the list is cut, and the workflow's shard matrix is the same.
   Timed on one machine (a 4-core cloud container, shards one after another, each with about 120 s of setup): whole shards took 246, 907, 344 and 608 s before and 437, 511, 535 and 608 s after.
-  The longest is now shard 4, which this change does not touch, so on GitHub's runners the wait should fall from about 16 minutes to about 8; the first runs on main will show the real figure.
+  The first two runs with all four shards on GitHub's runners (2026-12-25: pull request 864's own, commit bd5fa59f, then main's, commit 8dd614ed) took 7 min 13 s, 9 min 49 s, 7 min 11 s and 12 min 41 s a shard, then 6 min 49 s, 11 min 49 s, 12 min 23 s and 8 min 16 s.
+  So the wait fell from about 16 minutes to 12 or 13, not to the 8 forecast here before.
+  The same step ran nearly twice as slow on one runner as on another (`smoke_region_jobs` 134 s and 238 s, `smoke_coop_land` 97 s and 61 s), and which shard was longest changed between the two runs.
+  Their steps printed 257, 375, 284 and 509 s, then 243, 466, 495 and 329 s (the rest of each job is setup and the import): by the mean of the two, 250, 420, 390 and 419 s, the three long shards are level.
+  A third cut at `remesh_typical_chunk_ms` was tried after the first run and dropped when the second showed shard 3 as the longest (pull request 866); moving the cuts again would gain under a minute.
+  What is left to gain is in the long steps themselves (`smoke_sea` took 229 and 281 s, `smoke_region_jobs` 134 and 238 s) or in a fifth shard; these are suggestions, and nobody has asked for either.
   If one shard grows again, move the names by the step times a run prints, as `CLAUDE.md` says.
 - **The import is kept between runs on GitHub's runners.** The import step took 62 to 79 s in each job there, and CI kept only the Godot download.
   The smoke shards and the two walk jobs now restore the `.godot` folder that main last saved, then run the import as before, which only does what changed.
   Timed in a cloud container on a fresh checkout: 89 s with no `.godot`, 15 s with a restored one, and a picture changed afterwards was imported again.
   Only a run on `main` saves one, from shard 4 and only when a `.import` file was added, changed or removed, so pull requests cannot fill the repository's cache; Block's PC imports in about 26 s and skips the cache.
-  Until the first run on `main` after the merge has saved one, every run imports from nothing as before.
+  Main's first run after the merge (commit 8dd614ed) found none, imported from nothing in 61 to 76 s a job and saved one from shard 4; what a restored one saves on GitHub's runners has not been measured yet.
   The Windows export and the playtest release are left alone: they run on the PC or rarely.
 
 ## Done: CI survives GitHub's API limit (decided by Block, 2026-12-24)
@@ -87,6 +92,7 @@ The repository is public, so a runner there could run code from a stranger's for
   A code pull request then took 3 of GitHub's 20 slots instead of 10; since pull request 792 it takes 8 (6 with `PC_SHARDS` on, and then 2 of the PC's 6).
 
 **When the PC will be off for a while, set `PC_RUNNER` to `off`** (repository Settings, Secrets and variables, Actions, Variables; or `gh variable set PC_RUNNER --body off`), or jobs routed to it wait until it is back.
+Jobs already queued for the PC keep waiting for it after the switch, and on `main` they hold every later push behind them: cancel those runs too (on 2026-12-24 one such run left `main` untested from 22:13 UTC until it was cancelled at 02:05 UTC the next day).
 If the PC gets slow while working or playing, turn the extra three off from PowerShell (and back on with `enable --now` in place of `disable --now`); jobs then wait for the first three:
 
 ```
