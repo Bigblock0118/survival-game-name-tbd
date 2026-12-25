@@ -26,8 +26,8 @@ signal preview_changed
 const SHOW_ROWS := 9          # rows visible at once; the list scrolls past that
 const ROW_PX := 26.0          # mouse travel per row
 const WIDTH := 360.0
-const ICON_PX := 22.0         # a row's icon of what it makes
-const NEED_PX := 20.0         # an icon in the "takes" strip
+const ICON_PX := 28.0         # a row's icon of what it makes
+const NEED_PX := 24.0         # an icon in the "takes" strip
 const SHORT := Color(0.9, 0.45, 0.35)   # a part not carried in full
 
 var authority: GameAuthority
