@@ -1635,10 +1635,10 @@
 		"eider": {
 			"name": "Common eider",
 			"habitat": "island",
-			"max_near": 8,
+			"max_near": 4,
 			"group": [
-				3,
-				6
+				2,
+				4
 			],
 			"hp": 6,
 			"walk": 0.5,
@@ -1678,10 +1678,10 @@
 		"gull": {
 			"name": "Herring gull",
 			"habitat": "island",
-			"max_near": 10,
+			"max_near": 5,
 			"group": [
-				4,
-				8
+				2,
+				5
 			],
 			"hp": 5,
 			"walk": 0.6,
@@ -1719,10 +1719,10 @@
 				1,
 				4
 			],
-			"max_near": 10,
+			"max_near": 6,
 			"group": [
-				4,
-				8
+				3,
+				6
 			],
 			"hp": 3,
 			"walk": 0.4,
