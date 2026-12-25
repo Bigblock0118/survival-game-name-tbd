@@ -289,12 +289,20 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 				if sdist < 0.0:
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
 				elif wet and ts[ci] == Basins.SEA_LEVEL:
-					_fj_bytes[bi + 3] = Sea.tide_alpha(sdist)
+					# A tide pool on a rock shelf keeps its water (TidePools).
+					_fj_bytes[bi + 3] = 255 if TidePools.pool_depth(cx * 16 + lx, cz * 16 + lz, world.world_seed, sdist) > 0.0 else Sea.tide_alpha(sdist)
+					if sdist < TidePools.CAVE_REACH_M and TidePools.cliff_h(cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed) >= TidePools.CLIFF_MIN:
+						_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128   # a sea cave's mouth: the sea's own water
 				elif not wet and sdist < SEA_EDGE_M:
 					# The beach beside the sea is marked as the sea is: the
 					# shader reads this map smoothed, and a "no tide" cell of
 					# sand beside the water left the sea's last row half
 					# lowered, sloping up to the sand (Kyle, 2026-12-24).
+					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
+				elif not wet and sdist < TidePools.CAVE_REACH_M and TidePools.cliff_h(cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed) >= TidePools.CLIFF_MIN:
+					# A sea cliff's ground is marked as the sea, so a sea
+					# cave's water under it takes the whole tide, out to its
+					# walls (TidePools).
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
 				if not wet and sdist >= SEA_EDGE_M and sdist < surge_reach:
 					f = inland

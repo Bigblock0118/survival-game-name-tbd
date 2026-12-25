@@ -770,6 +770,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			if sea_basins == null:
 				sea_basins = Basins.seas_for(Rect2(r), gen.seed)   # once for every sea species
 			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r, sea_basins, row[6]))
+			if pd.has("pools"):
+				out.append_array(_place_pools(gen, sp, float(pd["pools"]), salt + 31, taken, r))   # tide pools too (question 4957)
 			continue
 		for stands in by_sp.get(si, []):
 			for e in stands:
@@ -1190,6 +1192,30 @@ static func _sea_bed_is(gen: WorldGenerator, x: int, z: int, want: int) -> bool:
 	if want == ROCK_OR_GRAVEL and g == VoxelDefs.GRAVEL:
 		return true
 	return VoxelDefs.harvest_class(g) == VoxelDefs.CLASS_STONE and g != VoxelDefs.GRAVEL
+
+
+## Weed and shore crabs in the tide pools on the rock shelves (TidePools;
+## Kyle, question 4957): a chance `dens` per pool block, on its bed.
+static func _place_pools(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+	var out: Array = []
+	var seas := Basins.seas_for(Rect2(r), gen.seed)
+	if seas.is_empty():
+		return out
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
+				continue
+			if WorldGenerator.hash3(x, 71 + salt, z, gen.seed) > dens:
+				continue
+			var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
+			if TidePools.pool_depth(x, z, gen.seed, sdist) <= 0.0:
+				continue
+			var bed := _sea_bed(gen, x, z)
+			if bed.w < 0.4:
+				continue
+			taken[Vector2i(x, z)] = true
+			out.append(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)))
+	return out
 
 
 ## The top of the bed at column (x, z) and the depth of water over it

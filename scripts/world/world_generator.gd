@@ -1967,8 +1967,10 @@ func _column_data(i: int) -> void:
 			var shoal := 0.0
 			var reef := 0.0
 			var rock_reef := false
+			var rock_shelf := false
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
+				var wd_inland := wd   # (the rivers', streams' and ponds' alone, for the cliffs)
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
 				if sdist < Basins.SEA_COAST:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
@@ -2012,6 +2014,46 @@ func _column_data(i: int) -> void:
 							rock_reef = SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd)
 					elif ch_kind == 0 and soil > 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
 						beach = true
+					# A rock shelf in place of the beach on some stretches, its
+					# hollows holding sea water whatever the tide (TidePools;
+					# Kyle, question 4957).
+					if TidePools.shelf(x + 0.5, z + 0.5, sd, sdist) and (ch_kind == 4 or (ch_kind == 0 and fh < Basins.SEA_LEVEL + BEACH_RISE)):
+						rock_shelf = true
+						beach = false
+						if ch_kind == 4:
+							ch_depth = TidePools.OUT_DEPTH
+						else:
+							fh = float(Basins.SEA_LEVEL)
+							var pd := TidePools.pool_depth(x, z, sd, sdist)
+							if pd > 0.0:
+								ch_kind = 5
+								ch_level = Basins.SEA_LEVEL
+								ch_depth = pd
+								flow = Vector2.ZERO
+								curtain = -1
+								pool_extra = 0.0
+					# A low sea cliff on part of the rocky shore (TidePools;
+					# question 4957): a foot ledge at high water, the face,
+					# its level top falling back to the land behind.
+					if ch_kind == 4 or (ch_kind == 0 and sdist > -TidePools.SHELF_OUT_M):
+						var cl := TidePools.cliff_h(x + 0.5, z + 0.5, sd)
+						if cl >= TidePools.CLIFF_MIN:
+							cl *= smoothstep(TidePools.CLIFF_RIVER_M.x, TidePools.CLIFF_RIVER_M.y, wd_inland)
+						if cl >= TidePools.CLIFF_MIN:
+							if ch_kind == 4:
+								# Deeper water at its foot, falling away as the sea's bed does.
+								rock_shelf = sdist > -TidePools.SHELF_OUT_M
+								ch_depth = maxf(ch_depth, TidePools.CLIFF_FOOT_DEPTH)
+							else:
+								var top := Basins.SEA_LEVEL + TidePools.cliff_ground(sdist, cl)
+								if sdist < TidePools.CLIFF_FOOT_M:
+									fh = float(Basins.SEA_LEVEL)
+									rock_shelf = true
+									beach = false
+								elif top > fh:
+									fh = top
+									beach = false
+									rock_shelf = sdist < TidePools.CLIFF_BARE_M
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false
@@ -2043,10 +2085,12 @@ func _column_data(i: int) -> void:
 				else:
 					surface = VoxelDefs.SAND if bedn.get_noise_2d(x, z) > 0.0 else VoxelDefs.GRAVEL
 				sub = surface
-				soil = 2
+				soil = 0 if rock_shelf else 2   # a shelf's bed and pools are bare rock (TidePools)
 				if rock_reef and ch_kind == 4:
 					soil = 0   # bare rock from Geology, a whole block on top
 					bed_half = false
+			elif rock_shelf:
+				soil = 0
 			elif bar:
 				pass
 			elif beach:
