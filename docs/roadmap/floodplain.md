@@ -16,8 +16,10 @@ How it works: `docs/design/floodplain.md`.
 
 - A silt ground look (question 3431).
 - Spring floods (question 3432; Block's question 166 says water levels don't change with the seasons).
-- Alder lasting under water (question 3434), reed beds round the oxbows (3435), meadowsweet in mead (3436), mosquitoes (3437), eels and pike in the oxbows (3438).
+- Reed beds round the oxbows (3435), meadowsweet in mead (3436), mosquitoes (3437), eels and pike in the oxbows (3438).
 
 ## Decisions so far
+
+- Alder and oak stakes and weirs wear more slowly in water (Block, 2026-12-24, question 3434 (a)): first draft on main (pull request 795) (`Weirs.wood_mult`, `docs/roadmap/m5-building.md`).
 
 - Kyle approved the look from the previews (2026-12-23); nothing else decided beyond starting it; the builder's choices are listed as questions 3430 to 3438 with what was built.

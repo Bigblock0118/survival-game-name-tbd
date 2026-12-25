@@ -379,6 +379,13 @@ static func _smelt_and_pour(t, a: GameAuthority, site: Vector3i, ore: Dictionary
 	var tongs := Quality.make_stack("tongs")
 	Durability.init(tongs)
 	a.give_stack(1, tongs)
+	# Skim the ore's dross off with a stick first (question 4411).
+	a.give(1, "stick", 1)
+	t._select("stick")
+	t.tick(5000)
+	var sk := a.request_place(1, "", {"kind": "entity", "id": fid})
+	t.check(sk.get("action", "") == "skim" and MeltControl.dross_share(cr) == 0.0, "the copper smelted from ore is skimmed clean with a stick (%s)" % sk.get("reason", ""))
+	var hq := MeltControl.heat_q(MeltControl.over_c(cr))   # a plain charcoal fire pours it only a little over the melt
 	a.give_stack(1, pit["axe_mould"])
 	t._select("axe_mould")
 	r = a.request_place(1, "", {"kind": "entity", "id": fid})
@@ -387,7 +394,7 @@ static func _smelt_and_pour(t, a: GameAuthority, site: Vector3i, ore: Dictionary
 	for pair in Inventory.stacks(a.inventory(1)):
 		if str(pair[1]["item"]) == "cast_axe_head":
 			cast = (pair[1] as Dictionary).duplicate(true)
-	t.check(Smelting.charge_q({"item": "malachite_grains", "q": Quality.NONE}) == 50.0 and float(cast.get("q", 0.0)) >= minf(50.0, float(pit["axe_mould"].get("q", 50.0))) - 0.5,
+	t.check(Smelting.charge_q({"item": "malachite_grains", "q": Quality.NONE}) == 50.0 and float(cast.get("q", 0.0)) >= (minf(50.0, float(pit["axe_mould"].get("q", 50.0))) - 0.5) * hq,
 		"raw ore counts as middling copper, so the casting lies between it and the mould (copper %.0f, mould %.0f, cast %.0f)" % [float(cr.get("cu_q", -1.0)), float(pit["axe_mould"].get("q", -1.0)), float(cast.get("q", -1.0))])
 	a.entities.remove(fid)
 	return cast

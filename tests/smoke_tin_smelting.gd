@@ -94,6 +94,7 @@ static func _shaft(t, a: GameAuthority, site: Vector3i) -> void:
 		ShaftFurnace.step(a, e, 0.05)
 	r = a.request_interact(1, {"kind": "entity", "id": fid})
 	t.check(r.get("action", "") == "take_cakes" and a.count_item(1, "tin_cake") == want and a.count_item(1, "copper_cake") == 0, "once cool, E breaks out tin ingots, not copper")
+	t.check(Journal.has(a, 1, "tin_smelted"), "breaking out the first tin ingots is written in the journal")
 	t.check(ShaftFurnace.metal_in(sh) == "", "the emptied shaft holds no metal again")
 	a.give(1, "picked_ore", 1)
 	r = CT._click(t, a, "picked_ore", fid)

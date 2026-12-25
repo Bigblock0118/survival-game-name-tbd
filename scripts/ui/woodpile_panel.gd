@@ -9,7 +9,9 @@ extends PanelContainer
 signal finished
 
 var authority: GameAuthority
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var pile_id := -1
 var _title: Label
 var _rows: VBoxContainer
@@ -71,7 +73,7 @@ func close() -> void:
 func refresh() -> void:
 	var e := authority.entities.get_entity(pile_id)
 	if e.get("type", "") != "woodpile" or Charcoal.is_clamp(e) or (e["stacks"] as Array).is_empty() \
-			or (authority.players[pid]["pos"] as Vector3).distance_to(e["pos"]) > Storage.REACH_M:
+			or (authority.players[pid]["pos"] as Vector3).distance_to(e["pos"]) > ToolDefs.reach_m():
 		finished.emit()
 		return
 	var lines := Woodpiles.describe(e)

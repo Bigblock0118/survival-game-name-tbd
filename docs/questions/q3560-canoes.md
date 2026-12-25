@@ -13,7 +13,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Options: (a) as built; (b) no paddle, no movement (hands only drift you); (c) no paddle item at all, the canoe always moves at full speed.
       Claude's suggestion, not decided: (a), so a canoe is usable at once and the paddle is a clear step up.
 3562. **How do you get in and out?**
-      Built: open the canoe (E) and press "Get in"; Space gets you out onto the nearest bank in the direction you look, or into the water if there is none.
+      Built: open the canoe (E) and press "Get in", or hold E on the canoe; Space gets you out onto the nearest bank in the direction you look, or into the water if there is none.
       Options: (a) as built; (b) hold E on the canoe to get in, without the panel; (c) both.
       Claude's suggestion, not decided: (c), since getting in is something you do often.
 3563. **How does a canoe move on land?**
@@ -24,6 +24,8 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Not built: it never capsizes, and Kyle's sea waves (pull request 643) say boats can read the waves later.
       Options: (a) never; (b) in storm waves at sea or in fast river water it can tip, throwing you and its load into the water; (c) only when overloaded.
       Claude's suggestion, not decided: (b), once the sea waves are on main.
+      **Answered in part by Kyle (2026-12-23):** "if the waves are too big and they are sideways to them they can flip off the canoe": big waves at sea taken from the side throw the paddler out (first draft on main, pull request 643; `docs/design/canoes.md`).
+      Still open: whether the load goes into the water too (built: it stays in the canoe, which stays afloat), and whether fast river water tips it (built: no).
 3565. **Does fishing from a canoe need anything of its own?**
       Built: nothing new; the leister, harpoon, traps and nets work from the canoe as from the bank, within reach.
       Options: (a) as built; (b) a hand line with a bone hook for deep water, used only from a canoe; (c) setting a net between the canoe and the bank.
@@ -32,3 +34,18 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Built: six slots and at most 40 kg besides the paddler, slowing it a fifth when full.
       Options: (a) as built; (b) by the log's size: a 5 m canoe carries more than a 3 m one; (c) a few slots only (three), so it is for crossing, not hauling.
       Claude's suggestion, not decided: (b), so a bigger log is worth the work.
+
+**Answered by Block (2026-12-24, on a card): (b), a canoe's small load scales with the log: a 5 m canoe carries more than a 3 m one.** First draft on main (pull request 778): six slots and 40 kg at 3 m up to ten slots and 60 kg at 5 m (first-draft numbers).
+
+**Answered by Block (2026-12-24, on a card): (b), a hand line with a bone hook for deep water, used only from a canoe.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (b), a canoe can tip in storm waves or fast river water, throwing you and the load in.** Not built yet; waits for the sea waves on main.
+
+**Answered by Block (2026-12-24, on a card): (a), dragged like a sledge, as built.** As built.
+
+**Answered by Block (2026-12-24, on a card): (c), both: Get in from the panel, or hold E on the canoe; Space gets out.** First draft on main (pull request 778).
+
+**Answered by Block (2026-12-24, on a card): (a), a carved paddle paddles at full speed; with bare hands it is about a third.** As built.
+
+
+**Answered by Block (2026-12-24, on a card): (a), as built.** As built.

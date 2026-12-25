@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ca5e1ypyule1c"
+path="res://.godot/imported/plant_parasol_fruiting_2.png-d566c690e1f1a421eaec722cd8aeafd4.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_parasol_fruiting_2.png"
+dest_files=["res://.godot/imported/plant_parasol_fruiting_2.png-d566c690e1f1a421eaec722cd8aeafd4.image"]
+
+[params]
+

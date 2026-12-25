@@ -167,12 +167,12 @@ static func temper_name(flag: String) -> String:
 
 ## Dry one greenware stack by `hours`. by_fire: within fire_dry_m of a
 ## burning fire (faster, but it stresses the clay). True if it changed.
-static func dry_stack(st: Dictionary, hours: float, by_fire := false) -> bool:
+static func dry_stack(st: Dictionary, hours: float, by_fire := false, heat := 1.0) -> bool:
 	var g := gdef(str(st.get("item", "")))
 	if g.is_empty() or hours <= 0.0 or dryness(st) >= 1.0:
 		return false
 	var c := cfg()
-	var rate := 1.0 / maxf(0.1, float(g.get("dry_h", 30.0)))
+	var rate := heat / maxf(0.1, float(g.get("dry_h", 30.0)))   # heat: summer heat's drying speed (SummerHeat.dry_mult)
 	if by_fire:
 		rate *= float(c["fire_dry_mult"])
 		st["stress"] = minf(float(c["max_stress"]), float(st.get("stress", 0.0)) + float(c["fire_stress_per_h"]) * hours)
@@ -204,18 +204,20 @@ static func slump_carried(a: GameAuthority, pid: int) -> bool:
 	if not a.players[pid].has("pos") or PlayerSurvival.water_depth(a, pid) < float(cfg().get("carried_soak_m", 1.0)):
 		return false
 	var inv := a.inventory(pid)
-	var back := {}   # body item -> count
+	var back := {}   # body item -> lumps' worth (summed before rounding down)
 	for pair in Inventory.stacks(inv):
 		var st: Dictionary = pair[1]
 		if not is_greenware(str(st.get("item", ""))):
 			continue
 		var body := body_of(str(st["item"]))
-		back[body] = int(back.get(body, 0)) + maxi(1, roundi(clay_of(str(st["item"])) * float(cfg().get("slump_clay", 1.0)) * int(st.get("count", 1))))
+		back[body] = float(back.get(body, 0.0)) + slump_share(str(st["item"])) * int(st.get("count", 1))
 		Inventory.remove(inv, str(pair[0]), int(st.get("count", 1)))
 	if back.is_empty():
 		return false
 	for body in back:
-		Panning.give_or_drop(a, pid, str(body), int(back[body]), a.players[pid]["pos"])
+		var n := _whole(float(back[body]))
+		if n > 0:
+			Panning.give_or_drop(a, pid, str(body), n, a.players[pid]["pos"])
 	a.feedback.emit(pid, "The water soaks through: the unfired clay you carried slumps back into lumps of clay.")
 	return true
 
@@ -226,7 +228,7 @@ static func dry_item(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 		return false
 	var c := cfg()
 	# Rain soaks it (Q241); it dries off again slowly.
-	var rain := hours * (1.0 - Weather.dry_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours))
+	var rain := hours * Weather.wet_share(a.world, e["pos"], a.clock.hours - hours, a.clock.hours)
 	var soak := float(e.get("soak", 0.0))
 	var was := soak
 	soak = maxf(0.0, soak + rain - float(c.get("dry_soak_per_h", 0.5)) * (hours - rain))
@@ -239,32 +241,60 @@ static func dry_item(a: GameAuthority, e: Dictionary, hours: float) -> bool:
 	if dryness(e) >= 1.0:
 		return soak != was
 	var by_fire := not Fires.fire_near(a.entities, e["pos"], float(cfg()["fire_dry_m"]), Fires.FLAMING).is_empty()
-	return dry_stack(e, hours, by_fire)
+	return dry_stack(e, hours, by_fire, SummerHeat.dry_over(a.world, e["pos"], a.clock.hours - hours, a.clock.hours))   # summer heat dries it faster (question 3533)
 
 
 # --- rain and water (Q241) --------------------------------------------------------
 
-## Lumps of clay (or fireclay) a greenware item was made of (its coil recipe).
+## Lumps of clay (or fireclay) the recipe that makes a greenware item takes:
+## its input, its extras of the same body and any its steps use. A recipe that
+## makes several from them (`count`) shares these out: see `slump_share`.
 static func clay_of(item_id: String) -> int:
-	var r := _coil_recipe(item_id)
+	var r := _made_by(item_id)
 	if r.is_empty():
 		return 1
-	return 1 + int((r.get("extras", {}) as Dictionary).get(str(r["input"]), 0))
+	var body := str(r["input"])
+	var n := 1 + int((r.get("extras", {}) as Dictionary).get(body, 0))
+	for stage in r.get("stages", []):
+		n += int(((stage as Dictionary).get("uses", {}) as Dictionary).get(body, 0))
+	return n
 
 
-## What a greenware item slumps back into: its coil recipe's input, raw clay
+## Lumps' worth of clay one greenware item gives back when it slumps: the clay
+## its recipe took, shared among the pieces it makes, times slump_clay. Three
+## clay cores rolled from one lump are a third of a lump each, so no number of
+## slumps gives back more clay than went in (no free items, Kyle, 2026-12-23).
+static func slump_share(item_id: String) -> float:
+	var r := _made_by(item_id)
+	var made := 1 if r.is_empty() else maxi(1, int(r.get("count", 1)))
+	return clay_of(item_id) * float(cfg().get("slump_clay", 1.0)) / made
+
+
+## Whole lumps in a share, rounded down (a hair over, so 3 x 1/3 is 1).
+static func _whole(share: float) -> int:
+	return floori(share + 0.0001)
+
+
+## What a greenware item slumps back into: its recipe's input, raw clay
 ## or fireclay.
 static func body_of(item_id: String) -> String:
-	var r := _coil_recipe(item_id)
+	var r := _made_by(item_id)
 	return "clay" if r.is_empty() else str(r["input"])
 
 
-static func _coil_recipe(item_id: String) -> Dictionary:
+## The recipe that makes a greenware item: its coil recipe if it has one,
+## else any recipe with it as the output (moulds, cores, bricks).
+static func _made_by(item_id: String) -> Dictionary:
+	var other := {}
 	for rid in GameData.recipes():
 		var r: Dictionary = GameData.recipe(rid)
-		if str(r.get("output", "")) == item_id and str(r.get("kind", "")) == "coil":
+		if str(r.get("output", "")) != item_id:
+			continue
+		if str(r.get("kind", "")) == "coil":
 			return r
-	return {}
+		if other.is_empty():
+			other = r
+	return other
 
 
 ## Greenware on the ground that lies in water, or has soaked up slump_rain_h
@@ -277,9 +307,10 @@ static func slumps(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	var wet := a.world.get_micro(floori(p.x / VoxelDefs.MICRO_SIZE), floori((p.y + 0.05) / VoxelDefs.MICRO_SIZE), floori(p.z / VoxelDefs.MICRO_SIZE)) == VoxelDefs.WATER
 	if not wet and float(e.get("soak", 0.0)) < float(cfg().get("slump_rain_h", 1.5)):
 		return false
-	var n := maxi(1, roundi(clay_of(str(e["item"])) * float(cfg().get("slump_clay", 1.0)) * int(e.get("count", 1))))
+	var n := _whole(slump_share(str(e["item"])) * int(e.get("count", 1)))
 	a.entities.remove(id)
-	a._spawn_item(Quality.make_stack(body_of(str(e["item"])), n), p)
+	if n > 0:
+		a._spawn_item(Quality.make_stack(body_of(str(e["item"])), n), p)
 	return true
 
 
@@ -319,6 +350,8 @@ static func jar_for_lid(a: GameAuthority, pid: int, item_id: String, target: Dic
 		if e.get("type", "") == "storage" and e.has("item") and closes(item_id, str(e["item"].get("item", ""))) \
 				and not e["item"].has("lid"):
 			return {"entity": e}
+		if SoakingJars.is_jar(e) and closes(item_id, str(e["stack"].get("item", ""))) and not e["stack"].has("lid"):
+			return {"entity": e, "vessel": true}   # a set-down soaking jar (question 3534 (b))
 		return {}
 	if kind != "":
 		return {}
@@ -345,7 +378,7 @@ static func close_jar(a: GameAuthority, pid: int, addr: String, target: Dictiona
 		var e: Dictionary = got["entity"]
 		if not a._in_reach(pid, e["pos"]):
 			return a._fail(pid, "Too far away.")
-		st = e["item"]
+		st = e["stack"] if got.has("vessel") else e["item"]
 	else:
 		st = got["stack"]
 	JarLids.on_close(st)
@@ -354,7 +387,10 @@ static func close_jar(a: GameAuthority, pid: int, addr: String, target: Dictiona
 	a.inventory_changed.emit(pid)
 	if got.has("entity"):
 		a.entities.changed(int(target["id"]))
-	a.feedback.emit(pid, "You press the lid onto the %s and seal it round: it keeps what's inside far longer." % ItemDefs.item_name(st["item"]).to_lower())
+	if got.has("vessel"):
+		a.feedback.emit(pid, "You set the lid on the %s. Under it, hides in steeped tan liquor tan; E lifts the lid off again." % ItemDefs.item_name(st["item"]).to_lower())
+	else:
+		a.feedback.emit(pid, "You press the lid onto the %s and seal it round: it keeps what's inside far longer." % ItemDefs.item_name(st["item"]).to_lower())
 	return {"ok": true, "action": "lid"}
 
 

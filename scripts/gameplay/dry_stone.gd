@@ -5,7 +5,7 @@ extends RefCounted
 ## a heap. Tipped rubble slumps (loose, falls); a fitted cell is a dry stone
 ## cell of the same rock that stands where it is set, so walls go up without
 ## a spade or clay. C with rubble in hand toggles "fitted" (the player sends
-## it in the place target); fitting takes `FIT_S` seconds a cell. A rubble
+## it in the place target); fitting takes `fit_s()` seconds a cell. A rubble
 ## item's "dry_stone" names the block it fits as. Taking a dry stone cell
 ## down is like collecting rubble (hold E, or a spade): it gives the rubble
 ## back. Called through the authority (PlaceUses).
@@ -15,7 +15,9 @@ extends RefCounted
 ## with one of that item carried, which it uses up, as a cell of brick wall
 ## that has to be broken like stone; broken, the bricks come back loose.
 
-const FIT_S := 0.6
+## Seconds to fit one cell (`dry_stone.fit_s` in data/survival.json).
+static func fit_s() -> float:
+	return float(GameData.survival_cfg("dry_stone").get("fit_s", 0.6))
 
 
 static func state_for(item: String) -> int:
@@ -52,7 +54,9 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if not world.in_bounds_block(b.x, b.y, b.z):
 		return a._fail(pid, "Out of bounds.")
 	var cur := world.get_micro(c.x, c.y, c.z)
-	if cur == VoxelDefs.WATER:
+	if cur == VoxelDefs.WATER and mortar_of(item) == "" and Sea.at(world, c.x >> 1, c.z >> 1) and not Sea.water_left(world, c.x, c.y, c.z):
+		cur = VoxelDefs.AIR   # sea flats the tide has left: a tidal weir is built at low water (TidalWeirs)
+	elif cur == VoxelDefs.WATER:
 		return a._fail(pid, "Stones can't be fitted under water." if mortar_of(item) == "" else "Bricks can't be laid under water.")
 	if cur != VoxelDefs.AIR:
 		return a._fail(pid, "That space is taken.")
@@ -69,7 +73,7 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	var mortar := mortar_of(item)
 	if mortar != "" and Inventory.count_item(a.inventory(pid), mortar) < 1:
 		return a._fail(pid, "Each brick is laid in %s: carry some." % ItemDefs.item_name(mortar).to_lower())
-	if not a._rate_ok(pid, FIT_S):
+	if not a._rate_ok(pid, fit_s()):
 		return {"ok": false, "reason": "rate"}
 	if not world.set_micro(c.x, c.y, c.z, state_for(item)):
 		return a._fail(pid, Shapes.WRITE_REFUSAL)

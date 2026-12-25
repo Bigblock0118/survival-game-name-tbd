@@ -113,16 +113,36 @@ static func save_version_in(text: String) -> int:
 
 
 ## The update link's answer, checked: {"commit", "save_version", "zip", "date",
-## "title"}, or {} when it isn't one. The link's file looks like
+## "title", "sha256"}, or {} when it isn't one. The link's file looks like
 ## {"commit": "<40 hex>", "save_version": 46, "zip": "https://.../build.zip",
-##  "date": "2026-12-22", "title": "what changed"}.
+##  "date": "2026-12-22", "title": "what changed", "sha256": "<64 hex>"}.
+## `sha256` is optional: the zip's SHA-256, checked before it is unpacked. An
+## answer that has one that isn't 64 hex characters is refused, so a mangled
+## checksum never turns the check off ("sha256" is "" when the answer has none).
 static func read_feed(d: Dictionary) -> Dictionary:
 	var c := str(d.get("commit", ""))
 	var z := str(d.get("zip", ""))
 	if not is_commit(c) or not z.begins_with("https://"):
 		return {}
+	var h := ""
+	if d.has("sha256"):
+		h = str(d["sha256"]).strip_edges().to_lower()
+		if not is_sha256(h):
+			return {}
 	return {"commit": c, "save_version": int(d.get("save_version", 0)), "zip": z,
-		"date": str(d.get("date", "")).left(10), "title": str(d.get("title", ""))}
+		"date": str(d.get("date", "")).left(10), "title": str(d.get("title", "")), "sha256": h}
+
+
+static func is_sha256(t: String) -> bool:
+	return t.length() == 64 and t.is_valid_hex_number()
+
+
+## True when the file at `path` has SHA-256 `expected` (64 hex characters).
+## Reads the whole file: call it off the main thread for a big download.
+static func sha256_matches(path: String, expected: String) -> bool:
+	if not is_sha256(expected.to_lower()) or not FileAccess.file_exists(path):
+		return false
+	return FileAccess.get_sha256(path) == expected.to_lower()
 
 
 static func source_zip_url(commit: String) -> String:
