@@ -27,6 +27,9 @@ const SWIM_DEPTH_M := 0.6
 const SEA_LOOK_M := 40.0
 ## Hurt below this share of its health, a defender gives up and flees.
 const GIVE_UP_HP := 0.45
+## Game hours a seal with no way to the sea lies still before it looks again
+## (half an hour: about a real minute).
+const CORNERED_H := 0.5
 
 
 static func hauls_out(species: String) -> bool:
@@ -74,7 +77,13 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 		if defends(a, e) and near_m < float(s["defends"]["m"]):
 			_stand(a, e, s, int(np[0]), near_m)
 			return true
-		var scared: bool = e["state"] == "flee" or near_m < flee_m
+		# Scared while someone is near, or until its fright wears off
+		# (scared_h): a seal that can't reach the water gives up and rests
+		# again instead of lying in its flight pose for ever.
+		if a.clock.hours < float(e.get("cornered_h", -INF)):
+			_rest(a, e)   # found no way to the sea a moment ago
+			return true
+		var scared: bool = near_m < flee_m or (e["state"] == "flee" and a.clock.hours < float(e.get("scared_h", 0.0)))
 		if scared:
 			if e["state"] != "flee" and int(np[0]) >= 0:
 				Animals.scare(a, e, a.players[np[0]]["pos"], Animals.scare_hours(e))
@@ -83,6 +92,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 			return true
 		if e["state"] == "defend":
 			e["state"] = "idle"
+		e.erase("sea_goal")
 		_rest(a, e)
 		return true
 	if haul == "sea":
@@ -122,10 +132,24 @@ static func _to_sea(a: GameAuthority, e: Dictionary, s: Dictionary, dt: float) -
 	if not (g is Vector3):
 		g = sea_spot(a, pos)
 		if g == null:
-			e["sea_goal"] = null
-			return   # no water near: it lies there, cornered
+			_corner(a, e)   # no water near enough to swim off in
+			return
 		e["sea_goal"] = g
 	_go(a, e, s, g, float(s["run"]) * Wounds.speed_mult(e), dt)
+	if e.get("blocked", false):
+		_corner(a, e)   # walled in on every side it tried
+
+
+## No way to the sea from here: it lies still and keeps watch for a while
+## instead of searching again every frame (Kyle's frozen seals, 2026-12-25:
+## six scared seals with no water in reach redid the search each frame, near
+## 200 ms a frame, and lay stuck in their flight pose).
+static func _corner(a: GameAuthority, e: Dictionary) -> void:
+	e.erase("blocked")
+	e["sea_goal"] = null
+	e["cornered_h"] = a.clock.hours + CORNERED_H
+	e["scared_h"] = a.clock.hours
+	_rest(a, e)
 
 
 ## Out at sea: swim out to its spot, keep there, and come back in later.
@@ -155,7 +179,16 @@ static func _swim_in(a: GameAuthority, e: Dictionary, s: Dictionary, dt: float, 
 		return
 	var pos: Vector3 = e["pos"]
 	var speed := float(_cfg(e)["swim"]) if _swimmable(a, pos.x, pos.z) else float(s["walk"])
-	if _go(a, e, s, g, speed, dt):
+	var there := _go(a, e, s, g, speed, dt)
+	if e.get("blocked", false):
+		# A bank too high to climb on the way in: try another beach later.
+		e.erase("blocked")
+		e.erase("land_goal")
+		e["haul"] = "sea"
+		e["swim_goal"] = e["pos"]
+		e["back_at_h"] = a.clock.hours + 0.25
+		return
+	if there:
 		e["haul"] = "out"
 		e.erase("land_goal")
 		e.erase("sea_goal")
@@ -193,18 +226,31 @@ static func _go(a: GameAuthority, e: Dictionary, s: Dictionary, g: Vector3, spee
 	if l < 0.2:
 		return true
 	var step_m := minf(l, speed * dt)
-	var v := to / l * step_m
-	var nx := pos.x + v.x
-	var nz := pos.z + v.y
+	var v := Vector2.ZERO
+	var nx := pos.x
+	var nz := pos.z
 	var ny := pos.y
-	if _swimmable(a, nx, nz):
-		ny = _swim_point(a, s, Vector3(nx, pos.y, nz)).y
-	else:
+	var moved := false
+	# Straight at the goal, or round a step too high to climb: half and
+	# quarter turns either way (it was stuck in place against a bank).
+	for turn: float in [0.0, 0.785, -0.785, 1.571, -1.571]:
+		v = (to / l * step_m).rotated(turn)
+		nx = pos.x + v.x
+		nz = pos.z + v.y
+		if _swimmable(a, nx, nz):
+			ny = _swim_point(a, s, Vector3(nx, pos.y, nz)).y
+			moved = true
+			break
 		var gy := a.world.ground_height_at(nx, nz, pos.y + 1.0)
-		if gy > pos.y + 1.05:
-			e["sea_goal"] = null   # a step too high: pick another way
-			return false
-		ny = gy
+		if gy <= pos.y + 1.05:
+			ny = gy
+			moved = true
+			break
+	if not moved:
+		e["sea_goal"] = null   # walled in this way: pick another
+		e["blocked"] = true
+		return false
+	e.erase("blocked")
 	e["pos"] = Vector3(nx, ny, nz)
 	e["yaw"] = atan2(v.x, v.y)
 	if e["state"] not in ["flee", "walk"]:
