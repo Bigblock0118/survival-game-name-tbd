@@ -30,7 +30,7 @@ var _arms_aimed := false  # a baked motion has turned the FpHands forearms
 var _blend_from := Transform3D.IDENTITY
 var _blend_arms := {}
 var _blending := false
-var _textures: Texture2DArray   # built once, on the first textured held part
+var _textures: Array = []   # the entity texture pages, built once, on the first textured held part
 
 
 func setup(camera: Camera3D) -> void:
@@ -340,11 +340,11 @@ func _material(look: Array) -> Material:
 		mat.albedo_color = look[1]
 		mat.roughness = 1.0
 		return mat
-	if _textures == null:
-		_textures = BlockTextures.entity_texture_array()
+	if _textures.is_empty():
+		_textures = BlockTextures.entity_texture_pages()
 	var m := ShaderMaterial.new()
 	m.shader = load(EntityViews.SURFACE_SHADER)
-	m.set_shader_parameter("textures", _textures)
+	BlockTextures.bind_entity_pages(m, _textures)
 	m.set_shader_parameter("layer", float(layer))
 	m.set_shader_parameter("flat_colour", look[1])
 	m.set_shader_parameter("tint", look[2])
@@ -439,7 +439,8 @@ func swing(duration: float) -> void:
 ## React to an authority result for a swing (or a scoop, kind "scoop") at
 ## `target`: the motion for the held tool and the result's action.
 func on_swing(res: Dictionary, target: Dictionary, duration: float, kind := "swing") -> void:
-	play_motion(ActionMotions.pick(_tool_id, kind, str(res.get("action", ""))), duration)
+	if not res.get("stop", false):   # a held action stopped (HeldStop): the hands stay at rest
+		play_motion(ActionMotions.pick(_tool_id, kind, str(res.get("action", ""))), duration)
 	if not res.get("pending", false):   # co-op client: effects come with the host's answer
 		effects(res, target)
 
