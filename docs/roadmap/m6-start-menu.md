@@ -29,7 +29,7 @@ It isn't tied to a milestone; it serves the M6 playtest, like the options menu.
     The video plays without its sound (the looped sound track made Godot hang opening the file); a fire sound for the menu is not built.
     **Replaced with a video recorded from the game (decided by Block, 2026-12-24: "We will replace it to avoid risk"):** Block's first video had been made by Grok from a screenshot of the game, and xAI's own pages disagree on whether shipping it needs permission or only a credit, so it was swapped for a campfire filmed in the game with the capture tool (1280 by 720, a 6 s loop, the fire left of the menu), which needs no AI disclosure on Steam.
     No frame of the old clip is used.
-    First draft on branch `claude/title-video-ingame` (pull request NNN), waiting for Block's look at the previews.
+    First draft on branch `claude/title-video-ingame` (pull request 868), waiting for Block's look at the previews.
   - **Save when the window closes (decided by Block, 2026-12-19, question 752):** built; the title bar's X saves the world first, like Esc → Quit game.
   - **Rolling autosaves (decided by Block, 2026-12-19, question 753):** built; each world keeps its last 3 autosaves, listed under Load game's Older saves.
   - **Host from the menu (decided by Block, 2026-12-19, question 754):** built; New game and Load game have a "Host for co-op" switch (name and port); hosting from Esc → Co-op stays too.
