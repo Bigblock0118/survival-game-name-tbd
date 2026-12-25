@@ -42,3 +42,6 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   - **Decided (Block, 2026-12-23, question 3007 a):** a batch of preview pictures for the most-used pages without one, shown to Block before any goes in.
   - Block approved the six previews (2026-12-23): where to find things, first shelters, the kiln and lime, rope works, bees, and berry juice (`tools/guide/guide_art12.py`).
   - First draft of all eight on main (pull request 530; `GuideBook.find`, `link_list`, `chapters` folders and the Controls chapter, `GuideTarget`, `GuidePanel.fit_screen` and its navigation, the six pictures, checks in `tests/smoke_guide.gd`).
+
+- **Easier to read and in a clearer order (asked for by Block, 2026-12-25: "the field guide needs to become easier to read, more user friendly, and more logically organized"):** partly built on branch `claude/project-thread-dft0aa`.
+  Next step: chapters rearranged in play order from one layout file, each folded with a contents page, and pages with a short summary, headings and more space between lines.
