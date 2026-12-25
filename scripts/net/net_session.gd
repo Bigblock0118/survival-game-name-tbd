@@ -132,6 +132,7 @@ func host(port := DEFAULT_PORT, host_name := "Host", open_port := false) -> Erro
 	_connect_once(multiplayer.peer_disconnected, _on_peer_disconnected)
 	mode = "host"
 	local_pid = 1
+	ClientDebug.set_allowed(authority, false)   # joined players get no debug tools until the host allows them
 	authority.players[1]["name"] = host_name
 	NetSync.park_absent(authority, [1])
 	sync.start()
@@ -394,6 +395,8 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	if mode != "host":
 		return
 	var peer := multiplayer.get_remote_sender_id()
+	if _peer_pid.has(peer):
+		return   # already joined: a second hello is ignored (Block, 2026-12-25)
 	var build_why := CoopBuild.refusal(protocol, save_version, build)
 	if build_why != "":
 		print("[co-op] Refused a join from another build: %s" % build_why)
@@ -404,7 +407,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 		player_name_clean = "Player"
 	for pid in _peer_pid.values():
 		if str(authority.players[pid].get("name", "")) == player_name_clean:
-			_h_refused.rpc_id(peer, "Someone called %s is already playing." % player_name_clean)
+			_h_refused.rpc_id(peer, "Someone called %s is already playing. Type another name in Your name and join again." % player_name_clean)
 			return
 	if player_name_clean == str(authority.players[1].get("name", "")):
 		player_name_clean += " 2"
@@ -421,7 +424,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
-	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (not saved)
+	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (also in the authority's save, question 2901)
 	var pk := NetSync.pack(snap)
 	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
@@ -466,6 +469,11 @@ func _c_request(method: String, args: Array) -> void:
 		return
 	if not talk and OneLife.request_refusal(authority, pid) != "":   # out of a one-life world: watching only
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "out"})
+		return
+	var debug_why := ClientDebug.refusal(authority, method)
+	if debug_why != "":   # the F6 debug tools are the host's (Block, 2026-12-25)
+		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "debug"})
+		_h_feedback.rpc_id(peer, debug_why)
 		return
 	var t0 := Time.get_ticks_usec()
 	var res = authority.callv(method, [pid] + args)
@@ -597,6 +605,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 		_drop(str(r["error"]))
 		return
 	(authority as ReplicaAuthority).local_pos = authority.players[pid]["pos"]
+	(authority as ReplicaAuthority).land_ahead = true   # the host's world is in: make the land ahead in the background from here on
 	_joined = true   # the link keeps JOIN_WAIT_MS until this game has run a while (`_settle`)
 	print("[co-op] Joined as player %d (%d bytes of world)." % [pid, data.size()])
 	joined.emit(pid)

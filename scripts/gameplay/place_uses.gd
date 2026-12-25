@@ -145,6 +145,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Bees.bait(a, pid, int(target["id"]), fe, addr)
 		if Husbandry.wants_feed(a, item, target):
 			return Husbandry.feed(a, pid, int(target["id"]), fe, addr)
+	if Husbandry.is_live_item(item) and FishPonds.is_fish({"species": str(Husbandry.live_of(item).get("species", ""))}):
+		return FishPonds.release(a, pid, addr, target)   # a live fish into a pond
 	if Husbandry.is_live_item(item):
 		return Husbandry.let_out(a, pid, addr, target)
 	if TallGrass.placing_blocked(a, item, target):
