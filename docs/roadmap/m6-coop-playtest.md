@@ -81,6 +81,9 @@ His order: connection and player ids, the request bridge, remote player models, 
   - Debug tools host-only (decided by Block, 2026-12-25): first draft on main (pull request 865).
     A joined player's F6 debug calls are refused unless the host ticks "Let joined players use the debug tools" (F6 Player page, off each time hosting starts); a second hello from a joined peer is ignored.
     Next step: a real join with an outside player.
+  - Join protection for outside testers (decided by Block, 2026-12-25): partly built on branch `claude/coop-join-guard-17982423418712`.
+    An optional host password (blank lets anyone join), each character kept for the computer that made it, bug report screenshots taken without name tags, chat or messages, and the router's forward asked for 2 hours and renewed while hosting.
+    Next step: build and test it.
   - Build check (decided by Block, question 3025, 2026-12-23): first draft on main (pull request 601).
     The invite names the build (commit and a fingerprint of the game data including the per-feature `data/items/`, `data/guide/` and `data/textures/` files, `CoopBuild`), and the host refuses a player whose protocol, save version or game data differ before it sends its world, naming both builds.
     Next step: a real join between two copies, one with a changed data file; question 3480 answered by Block: only the data must match, the commit is shown.
