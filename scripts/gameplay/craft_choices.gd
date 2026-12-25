@@ -160,7 +160,8 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 	var dry := bool(r.get("dry_wood", false))
 	if dry and not Fires.stack_dry(src):
 		bits.append("dry %s" % ItemDefs.item_name(str(src["item"])).to_lower())
-	var parts := Workpieces.missing(a, pid, Crafting.all_uses(r), dry) if dry else _parts_missing(Crafting.all_uses(r), have)
+	var uses := Crafting.all_uses(r, Workpieces.glue_carried(a, pid, r))   # glued, a flake's handle needs no binding (Block, 2026-12-25)
+	var parts := Workpieces.missing(a, pid, uses, dry) if dry else _parts_missing(uses, have)
 	if parts != "":
 		bits.append(parts)
 	for w in tools_needed(r):

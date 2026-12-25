@@ -45,5 +45,10 @@ Every number below is tuning that can change after the next playtest.
   The banks lay cobbles that are knapping stones, the same item as the chert and the other stones (Block, 2026-12-25: "make the round stones the same item as the other stones"); one laid on solid rock and struck by hand becomes a hammerstone; only hard stones count (Block, on a card: "Only hard stones": granite, quartzite and basalt, limestone refused as too soft).
   Chert, flint, quartz and obsidian are refused as too brittle to be struck into one, and granite and limestone don't knap.
   Raw-stone recipes take a granite, basalt, quartzite or limestone cobble, and hot stones any knapping stone.
+  The hammerstone looks shaped from the cobble (Block, 2026-12-25: "hammerstones should be clearly refined frome the stone shape"): a squat loaf with flat, pale striking ends, where the cobble is a smooth egg.
   First draft on main (pull request 870; `docs/report/2026-12-25-bank-cobbles-and-start-tips.md`).
+- **Blade flakes, a handle and pressure flaking (decided by Block, 2026-12-25):** "flakes should have a more blade shape, be able to add a handle, and use a pressure flaker to make a higher quility".
+  Sharp flakes are drawn as long, narrow blades; carrying a pressure flaker while striking them adds an optional retouch that raises their quality, as for points and scrapers.
+  The handle is the stone knife (a flake set in a slotted stick), which now holds with glue alone or cordage alone, both together best (Block, on a card: "Glue or cordage, either").
+  First draft on main (pull request 870).
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).
