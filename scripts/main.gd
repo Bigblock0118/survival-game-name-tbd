@@ -152,10 +152,11 @@ func _start_world() -> void:
 	_resume_one_life(launch)
 	apply_graphics()
 	_begin_playtest_log(launch)
-	if not loaded:
-		hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
-		if GameSettings.get_value("gameplay", "start_tips"):
-			_start_tips()
+	# A plan for the first night, each step held until done or skipped, in every
+	# new world and for a new player joining (Block, 2026-12-25; a joiner's
+	# start in _on_net_joined).
+	if launch["mode"] != "join":
+		start_tips.start(hud, world_id, not loaded, bool(GameSettings.get_value("gameplay", "start_tips")))
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
@@ -259,13 +260,6 @@ func _can_emote() -> bool:
 	return not bool(authority.vitals(local_pid).get("asleep", false))
 
 
-## The first-day tips (Options → Gameplay → Tips at the start).
-func _start_tips() -> void:
-	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.tip("Right-click a stick or knapping stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); hold E at the stream to drink.", 18.0)
-
-
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
 
 func _start_net(launch: Dictionary) -> void:
@@ -351,6 +345,8 @@ func _on_net_joined(pid: int) -> void:
 	LoadProgress.stage("views")
 	views.build_near_now()
 	player.input_enabled = true
+	# A player new to this world (no look chosen yet) gets the start tips too (Block, 2026-12-25).
+	start_tips.start(hud, "", PlayerLook.needs_choice(authority, pid), bool(GameSettings.get_value("gameplay", "start_tips")))
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
@@ -688,7 +684,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_open_chat()
 		KEY_H:
-			if not _menu_open and _hint_id != "":
+			if _menu_open:
+				pass
+			elif start_tips.showing():
+				start_tips.skip()   # H skips the start step shown (Block, 2026-12-25)
+			elif _hint_id != "":
 				hints.dismiss(_hint_id)
 
 
@@ -794,17 +794,21 @@ func _debug_action(what: String) -> void:
 			player.velocity = Vector3.ZERO
 			authority.update_player_position(local_pid, _spawn_point)
 			hud.message("Back at the spawn point.")
-		"to_sea":
-			# The beach nearest the player (testing the sea, question 2450).
-			var shore := Sea.nearest_shore(world, Vector2(player.position.x, player.position.z))
+		"to_sea", "to_island":
+			# The beach nearest the player (testing the sea, question 2450),
+			# or an island's (Kyle, 2026-12-23).
+			var isle := what == "to_island"
+			var from := Vector2(player.position.x, player.position.z)
+			var shore := Sea.nearest_island(world, from) if isle else Sea.nearest_shore(world, from)
 			if shore.x == INF:
-				hud.message("No sea within reach of here.")
+				hud.message("No island within reach of here." if isle else "No sea within reach of here.")
 			else:
-				var at := Vector3(shore.x, 0.0, shore.y)
-				world.ensure_regions_near([at], 96.0)
-				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
-				_jump_far(at, "Crossing to the sea")
-				hud.message("On the nearest sea shore.")
+				# The land there is made inside _jump_far, behind its loading
+				# screen: made here first, the window stood still with nothing
+				# on it for as long as that took (Kyle, 2026-12-24: "my game is
+				# frozen again when i tp to the beach"; 25 s here, 77 s on his PC).
+				_jump_far(Vector3(shore.x, 0.0, shore.y), "Crossing to the island" if isle else "Crossing to the sea", true)
+				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
 		"coop":
 			_open_coop()
 
@@ -814,13 +818,17 @@ func _debug_action(what: String) -> void:
 ## Without that the first frames after the jump made it all at once (Kyle,
 ## 2026-12-23: the game froze on the jump to the moor; 8 s in the chunk
 ## meshes and 42 s in the region check here).
-func _jump_far(at: Vector3, title: String) -> void:
+## `on_ground`: stand on the ground at `at`, read once its land is made,
+## whatever height was passed in.
+func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 	if is_instance_valid(loading):
 		loading.drop()   # still fading out from the last load
 	loading = LoadingScreen.open(self, title)
 	loading.follow(["around", "ground", "views"])
 	LoadProgress.stage("around")
 	_ready_regions(at)
+	if on_ground:
+		at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
 	player.position = at
 	player.velocity = Vector3.ZERO
 	authority.update_player_position(local_pid, at)
@@ -1063,6 +1071,7 @@ var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
+var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 
 
 ## I at a thing (or at nothing, for the held item): the character's remark,
@@ -1207,7 +1216,10 @@ func _update_hud(slow := true) -> void:
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
 	goals.observe(hf)
-	var hint := hints.hint(hf)
+	hf["asleep"] = bool(v.get("asleep", false))
+	var step := start_tips.update(hf, inv)
+	hud.set_step(step)
+	var hint := hints.hint(hf) if step == "" else {}   # the step says the same, so the hint waits
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
 	_playtest.hint(_hint_id, str(hint.get("text", "")))

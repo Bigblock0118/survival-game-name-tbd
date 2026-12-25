@@ -201,7 +201,7 @@ func _draw_icon(d: Dictionary, id: String, st: Dictionary, r: Rect2) -> void:
 			if parts.size() > 1:
 				shaft_col = _part_color(st, 1)
 			if id == "chert_flake":
-				draw_colored_polygon(PackedVector2Array([c + Vector2(-12, 6), c + Vector2(4, -12), c + Vector2(12, -4), c + Vector2(-4, 10)]), head_col)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-13, 11), c + Vector2(9, -12), c + Vector2(13, -10), c + Vector2(-9, 13)]), head_col)   # a blade
 			elif id.begins_with("hammerstone") or id == "stone_hand_axe":
 				var pts := PackedVector2Array([c + Vector2(-10, 8), c + Vector2(-12, -2), c + Vector2(-4, -11),
 					c + Vector2(8, -9), c + Vector2(13, 1), c + Vector2(6, 10)])
