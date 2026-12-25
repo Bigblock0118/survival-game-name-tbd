@@ -74,6 +74,7 @@ static func snapshot(world: VoxelWorld, entities: EntityManager, authority: Game
 		"chunks": chunks,
 		"entities": GeneratedEntities.to_save(world, entities, authority if quick else null),
 		"authority": authority.to_save(),
+		"mods": Mods.for_save(),   # the mods it was made with (Block, question 82603)
 	}
 
 
@@ -103,6 +104,7 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 	if r["ok"]:
 		r["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 		r["player_view"] = data["player_view"]
+		r["mods_note"] = Mods.save_note(data.get("mods", []))   # warn when the mods changed (question 82603)
 	return r
 
 

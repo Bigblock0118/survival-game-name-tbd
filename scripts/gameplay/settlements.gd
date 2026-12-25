@@ -129,18 +129,84 @@ static func unit_worth(st: Dictionary) -> float:
 ## How much band `rec` wants a kind now: its base want, times the season's,
 ## less as it already holds more of it (half at full_h hours held).
 static func need(rec: Dictionary, kind: String, hours: float) -> float:
+	return base_need(kind, hours) / (1.0 + held_h(rec, kind) / full_h())
+
+
+## How much a band wants a kind now with none of it held: the kind's base
+## want times the season's.
+static func base_need(kind: String, hours: float) -> float:
 	var nd := cfg("needs")
 	var base := float((nd.get("kinds", {}) as Dictionary).get(kind, 0.0))
 	var sea: Dictionary = (nd.get("seasons", {}) as Dictionary).get(Calendar.season(hours), {})
-	base *= float(sea.get(kind, 1.0))
+	return base * float(sea.get(kind, 1.0))
+
+
+## Hours of work of a kind band `rec` holds.
+static func held_h(rec: Dictionary, kind: String) -> float:
 	var held := 0.0
 	for st in rec.get("stores", []):
 		if kind_of(str(st["item"])) == kind:
 			held += unit_worth(st) * int(st["count"])
-	return base / (1.0 + held / maxf(1.0, float(nd.get("full_h", 20.0))))
+	return held
 
 
-## What `stacks` (with their counts) are worth to band `rec` offered by a player.
+## The hours held at which a band wants a kind half as much.
+static func full_h() -> float:
+	return maxf(1.0, float(cfg("needs").get("full_h", 20.0)))
+
+
+## A band's mean want for a kind while what it holds of it moves between h0
+## and h1 hours (either way): `need` averaged over the change. Pricing a
+## trade over the change makes its price the same however it is split, and
+## a round of trades that leaves the stores where they were can never gain
+## goodwill (the goodwill loop found by the first-band walk, vault T-0105).
+static func mean_need(base: float, h0: float, h1: float) -> float:
+	var full := full_h()
+	var lo := maxf(0.0, minf(h0, h1))
+	var hi := maxf(0.0, maxf(h0, h1))
+	if hi - lo < 0.0001:
+		return base / (1.0 + lo / full)
+	return base * full * log((full + hi) / (full + lo)) / (hi - lo)
+
+
+## Hours of work by kind in `stacks` (kinds the people have no use for left out).
+static func _hours_by_kind(stacks: Array) -> Dictionary:
+	var out := {}
+	for st in stacks:
+		var k := kind_of(str(st["item"]))
+		if k != "":
+			out[k] = float(out.get(k, 0.0)) + unit_worth(st) * int(st["count"])
+	return out
+
+
+## What band `rec` offers for `give` and asks for `take` in one trade:
+## {"offer", "ask"}. As Settlements.trade does it, what they hand over comes
+## out of their stores first and what they're given goes in after. Each kind
+## is priced over that change in what they hold (`mean_need`): what they're
+## given at their mean want, their own goods at their_mult times their mean
+## want, and never under their_mult times its worth. So they never give more
+## for a thing than they would ask for it back, and no round of trades that
+## leaves their stores as they were can raise anyone's goodwill.
+static func prices(rec: Dictionary, give: Array, take: Array, hours: float) -> Dictionary:
+	var m := float(cfg("needs").get("their_mult", 1.0))
+	var given := _hours_by_kind(give)
+	var taken := _hours_by_kind(take)
+	var offer := 0.0
+	var ask := 0.0
+	for k in taken:
+		var h := held_h(rec, str(k))
+		var t := float(taken[k])
+		ask += m * t * maxf(1.0, mean_need(base_need(str(k), hours), h - t, h))
+	for k in given:
+		var h := held_h(rec, str(k)) - float(taken.get(k, 0.0))
+		var g := float(given[k])
+		offer += g * mean_need(base_need(str(k), hours), h, h + g)
+	return {"offer": offer, "ask": ask}
+
+
+## What `stacks` (with their counts) are worth to band `rec` offered by a
+## player at today's want, one unit as good as the next (trades are priced by
+## `prices`).
 static func offer_value(rec: Dictionary, stacks: Array, hours: float) -> float:
 	var v := 0.0
 	for st in stacks:
@@ -148,7 +214,8 @@ static func offer_value(rec: Dictionary, stacks: Array, hours: float) -> float:
 	return v
 
 
-## What the band asks for `stacks` of its own goods.
+## The least the band asks for `stacks` of its own goods: their worth times
+## their_mult (`prices` asks more for what they are short of).
 static func ask_value(stacks: Array) -> float:
 	var v := 0.0
 	var m := float(cfg("needs").get("their_mult", 1.0))
@@ -163,11 +230,12 @@ static func goodwill(rec: Dictionary, pid: int) -> float:
 
 
 ## How the band sees a proposed trade: {"offer", "ask", "credit", "ratio",
-## "ok", "words"}. ratio 1 is fair; goodwill stands in for up to
+## "ok", "words"}, offer and ask from `prices`. ratio 1 is fair; goodwill stands in for up to
 ## credit_share of the ask (and a debt counts against the offer).
 static func balance(rec: Dictionary, pid: int, give: Array, take: Array, hours: float) -> Dictionary:
-	var offer := offer_value(rec, give, hours)
-	var ask := ask_value(take)
+	var pr := prices(rec, give, take, hours)
+	var offer := float(pr["offer"])
+	var ask := float(pr["ask"])
 	var gw := cfg("goodwill")
 	var g := goodwill(rec, pid)
 	var credit := minf(g, ask * float(gw.get("credit_share", 0.5))) if g > 0.0 else g
