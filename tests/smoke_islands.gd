@@ -123,8 +123,38 @@ static func run(t) -> void:
 	t.check(to_shore.x != INF and Basins.sea_dist_at(to_shore.x, to_shore.y, seed, false) > 0.0,
 		"the jump to the nearest sea shore lands on the mainland, never an island")
 	w.free()
+	_memo(t, seed)
 	_shoals(t, seed)
 	_skerries(t, seed)
+
+
+## The main thread keeps each basin's islands and shoals once worked out
+## (Basins._memo_get; Kyle's all-pull-requests save, 2026-12-25: Sea.at cost
+## 0.2 to 0.3 ms a call): the kept answers are the ones worked out afresh, and
+## looking them up costs far less than working them out.
+static func _memo(t, seed: int) -> void:
+	var sb := Basins._near_sea(seed)
+	var same := true
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			var b := sb + Vector2i(dx, dz)
+			Basins.islands_of(b, seed)
+			Basins.shoals_of(b, seed)
+			same = same and Basins.islands_of(b, seed) == Basins._islands_of(b, seed) \
+				and Basins.shoals_of(b, seed) == Basins._shoals_of(b, seed)
+	t.check(same, "a basin's kept islands and shoals are the ones worked out afresh")
+	var n := 300
+	var t0 := Time.get_ticks_usec()
+	for i in n:
+		Basins.islands_of(sb, seed)
+		Basins.shoals_of(sb, seed)
+	var kept := float(Time.get_ticks_usec() - t0) / n
+	t0 = Time.get_ticks_usec()
+	for i in n:
+		Basins._islands_of(sb, seed)
+		Basins._shoals_of(sb, seed)
+	var fresh := float(Time.get_ticks_usec() - t0) / n
+	t.check(kept < fresh * 0.5, "the kept ones cost far less than working them out (%.1f us, against %.1f)" % [kept, fresh])
 
 
 ## Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have
