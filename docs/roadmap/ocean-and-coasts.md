@@ -59,6 +59,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Kyle also chose (2026-12-24, "All four ideas", then "Build it" on the pictures): raw fish keep their species and show it on the frame, fish vary in size and angle, three frame sizes (one, two and three bars for 20, 40 and 60 fish), and small fish hang in strings of four.
    How it works is in `docs/design/fish-frames-and-seines.md`; open questions 4810 to 4815 in `docs/questions/q4810-fish-frames-seines.md`.
    Next: CI, and Kyle's look in the game on his graphics card.
+   Squid, octopus and the eels' run (part 4 of Kyle's sea animals, asked for by Kyle, 2026-12-24: "Squid and octopus: in deeper rocky water, with ink and meat", "Eels: move between the rivers and the sea, and are a classic food for trapping"): the veined squid and curled octopus, ink clouds and squid ink paint, the eels' autumn run on dark nights; first draft on branch `claude/squid-octopus-eels-1798114041` (pull request 809); next: Kyle looks at the pictures and tries it in the game.
+   How it works is in `docs/design/squid-octopus-eels.md`; open questions 5120 to 5125 in `docs/questions/q5120-squid-octopus-eels.md`.
 5. **Waves on the deep sea (asked for by Kyle, 2026-12-23): first draft on main (pull request 643).**
    Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).

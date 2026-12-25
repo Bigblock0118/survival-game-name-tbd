@@ -1213,6 +1213,16 @@
 				"gait": "",
 				"alarm": "fish_splash",
 				"pitch": 0.75
+			},
+			"veined_squid": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.5
+			},
+			"curled_octopus": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.3
 			}
 		}
 	},

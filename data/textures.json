@@ -1964,7 +1964,9 @@
 		"plant.oyster_cultch_mature": [
 			"plant_oyster_cultch_mature_1",
 			"plant_oyster_cultch_mature_2"
-		]
+		],
+		"surface.coat_veined_squid": "surface_coat_veined_squid",
+		"surface.coat_curled_octopus": "surface_coat_curled_octopus"
 	},
 	"model_dir": "res://assets/models/",
 	"_models_note": "3D models (.glb) from art packs, drawn instead of a sprite or shape near the camera (BlockTextures.model, ModelMeshes, EntityViews). plant.<species>_<stage>: near (full detail) and far (lighter) lists, one file per look variant. item.<id>: lying on the ground. held.<id>: in the hand (HeldModels). Farming pack by Block (farming_assets_v01).",
@@ -3755,7 +3757,8 @@
 		"rafter": "rafter",
 		"woven_mat": "woven_mat",
 		"fish_skin": "fish_skin",
-		"fish_chum": "fish_chum", "jellyfish": "jellyfish",
+		"fish_chum": "fish_chum",
+		"jellyfish": "jellyfish",
 		"hooves": "hooves",
 		"aurochs_horn": "hooves",
 		"hide_scraps": "hide_scraps",
@@ -3990,6 +3993,7 @@
 		"whelks_raw": "whelks_raw",
 		"winkles_boiled": "winkles_boiled",
 		"winkles_cooked": "winkles_cooked",
-		"winkles_raw": "winkles_raw"
+		"winkles_raw": "winkles_raw",
+		"squid_ink": "squid_ink"
 	}
 }

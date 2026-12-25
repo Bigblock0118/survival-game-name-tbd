@@ -123,7 +123,9 @@ static func lone_night(a: GameAuthority, species: String) -> bool:
 
 ## How many of a species may be near a player now: one at a time on a lone night.
 static func max_near_now(a: GameAuthority, species: String) -> int:
-	return 1 if lone_night(a, species) else int(spec(species)["max_near"])
+	if lone_night(a, species):
+		return 1
+	return roundi(int(spec(species)["max_near"]) * FishRuns.mult(species, a.clock.hours, "max_near_mult"))   # the eels' autumn run (FishRuns)
 
 
 static func _rand(e: Dictionary, a: GameAuthority, salt: int) -> float:

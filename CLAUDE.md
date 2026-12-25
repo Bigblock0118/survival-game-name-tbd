@@ -301,6 +301,8 @@ Systems, one file each:
 - [Soft bog ground](docs/design/soft-ground.md): bog ground that slows and tires you and refuses buildings (`SoftGround`), first draft on main (pull request 556).
 - [Spinning and weaving cloth](docs/design/spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
 - [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes, damp and dry stores (`DampStores`).
+- [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
+- [Squid, octopus and eel runs](docs/design/squid-octopus-eels.md): the veined squid in schools and the curled octopus on rocky beds, both inking as they bolt (`InkClouds`), squid ink as a sepia paint, the eels' autumn run down the rivers, more eels about and in traps on dark nights (`FishRuns`).
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Storm surges](docs/design/storm-surge.md): onshore gales piling the sea up over high tide (`StormSurge.surge_m`), real water laid over the low shore and the sea beside it as quiet edits and drained again, fires put out and loose things washed off or ashore, the warning an hour ahead.

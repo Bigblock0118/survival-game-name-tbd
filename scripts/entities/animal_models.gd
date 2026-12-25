@@ -28,6 +28,7 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear", "aurochs",
 	"cod", "herring", "flounder", "edible_crab", "lobster",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
+	"veined_squid", "curled_octopus",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
 	"orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel",
 	"grey_seal", "harbour_seal", "walrus", "eurasian_otter",
@@ -37,11 +38,12 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 ## as carcasses instead of on their side.
 const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster",
 	"orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel",
+	"veined_squid", "curled_octopus",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon"]
 ## The stranded whale lies belly down on the beach, as they wash up.
-const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray"]
+const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -188,6 +190,13 @@ const LOOK := {
 		"pale": Color(0.9, 0.88, 0.84), "dark": Color(0.2, 0.18, 0.15)},
 	"conger_eel": {"px": 0.012, "flat": Color(0.36, 0.36, 0.34),
 		"pale": Color(0.82, 0.8, 0.74), "dark": Color(0.12, 0.12, 0.12)},
+	# Squid and octopus (asked for by Kyle, 2026-12-24): the veined squid
+	# (pale pinkish, speckled red-brown, a pale fin), the curled octopus
+	# (red-brown, a pale underside to its arms).
+	"veined_squid": {"px": 0.008, "flat": Color(0.8, 0.62, 0.54),
+		"pale": Color(0.92, 0.86, 0.82), "dark": Color(0.5, 0.26, 0.2)},
+	"curled_octopus": {"px": 0.012, "flat": Color(0.62, 0.36, 0.26),
+		"pale": Color(0.9, 0.8, 0.7), "dark": Color(0.36, 0.18, 0.12)},
 	# More river and lake fish (asked for by Kyle, 2026-12-24, second round):
 	# Arctic char (dark olive back with pale spots, red belly, white-edged
 	# fins), chub (brassy, dark-edged scales, red lower fins), dace (slim,
@@ -363,6 +372,10 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			for c in body.get_children():   # the river eel's shape, twice as big
 				(c as Node3D).position *= 2.0
 				(c as Node3D).scale *= 2.0
+		"veined_squid":
+			_squid(body, ctx, rig)
+		"curled_octopus":
+			_octopus(body, ctx, rig)
 		"arctic_char":
 			_char(body, ctx, rig)
 		"chub":
@@ -407,6 +420,7 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"walrus": Vector3(1.2, 0.95, 3.0), "eurasian_otter": Vector3(0.24, 0.26, 1.0),
 		"orca": Vector3(1.6, 1.6, 7.0), "lions_mane_jellyfish": Vector3(0.5, 0.2, 0.5), "moon_jellyfish": Vector3(0.3, 0.08, 0.3),
 		"common_stingray": Vector3(0.5, 0.05, 0.9), "conger_eel": Vector3(0.1, 0.1, 1.5),
+		"veined_squid": Vector3(0.1, 0.1, 0.55), "curled_octopus": Vector3(0.5, 0.12, 0.5),
 		"arctic_char": Vector3(0.07, 0.1, 0.42), "chub": Vector3(0.07, 0.11, 0.42), "dace": Vector3(0.03, 0.06, 0.22),
 		"minnow": Vector3(0.014, 0.02, 0.08), "bullhead": Vector3(0.03, 0.03, 0.13), "barbel": Vector3(0.09, 0.11, 0.62),
 		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8)}[sp]
@@ -1225,6 +1239,68 @@ static func _stingray(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	box(tail, Vector3(0, 0.014, -0.26), Vector3(0.006, 0.006, 0.09), _part(ctx, Color(0.82, 0.78, 0.66)), Vector3(0.15, 0, 0))
 	if rig != null:
 		rig.gait = "fish"
+
+
+## Veined squid: a long tapering mantle with a diamond of fins at its rear
+## end, a short head with big eyes, eight short arms and two longer
+## tentacles reaching forward (+z). It swims fins first, so the mantle is the
+## "tail" that sways; the arms are the "head".
+static func _squid(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var fin := _coat(ctx, Color(1.1, 1.08, 1.06))
+	var mantle := _pivot(b, Vector3(0, 0, 0.04), "Tail")
+	for i in 5:
+		var z := -0.04 - i * 0.055
+		var w := 0.07 * (1.0 - float(i) * 0.15)
+		box(mantle, Vector3(0, 0, z), Vector3(w, w * 0.95, 0.058), fur)
+	for sd: float in [-1.0, 1.0]:
+		box(mantle, Vector3(0.05 * sd, 0, -0.25), Vector3(0.06, 0.008, 0.1), fin, Vector3(0, 0.5 * sd, 0))
+	box(b, Vector3(0, 0, 0.055), Vector3(0.055, 0.05, 0.072), fur)   # the head, from the mantle to the arms
+	_box_eyes(b, 0.03, 0.008, 0.07, 0.016)
+	var arms := _pivot(b, Vector3(0, 0, 0.09), "Head")
+	for j in 8:
+		var ang := float(j) * TAU / 8.0
+		box(arms, Vector3(cos(ang) * 0.016, sin(ang) * 0.016, 0.04), Vector3(0.01, 0.01, 0.08), pale)
+	for sd: float in [-1.0, 1.0]:
+		box(arms, Vector3(0.008 * sd, -0.004, 0.09), Vector3(0.008, 0.008, 0.18), pale)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = mantle
+		rig.head = arms
+
+
+## Curled octopus: a rounded mantle above its eyes, and eight arms spread
+## over the bed, each in three joints curling up at the tip. The arms are the
+## rig's legs (the crab gait sways them about their roots).
+static func _octopus(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var head := _pivot(b, Vector3(0, 0.02, 0), "Head")
+	box(head, Vector3(0, 0.03, -0.03), Vector3(0.09, 0.08, 0.11), fur)
+	box(head, Vector3(0, 0.07, -0.05), Vector3(0.07, 0.04, 0.08), fur)
+	box(head, Vector3(0, -0.005, 0.0), Vector3(0.1, 0.04, 0.09), fur)
+	_box_eyes(head, 0.046, 0.016, 0.02, 0.014)
+	var legs: Array[Node3D] = []
+	var phases: Array[float] = []
+	for j in 8:
+		var ang := float(j) * TAU / 8.0 + PI / 8.0
+		var leg := _pivot(b, Vector3(cos(ang) * 0.04, 0.0, sin(ang) * 0.04), "Leg%d" % j)
+		var fan := _pivot(leg, Vector3.ZERO, "Fan")   # its direction; the rig sways the leg pivot
+		fan.rotation.y = -ang + PI * 0.5
+		box(fan, Vector3(0, -0.006, 0.06), Vector3(0.026, 0.018, 0.09), fur)
+		box(fan, Vector3(0, -0.012, 0.06), Vector3(0.022, 0.006, 0.088), pale)
+		box(fan, Vector3(0, -0.004, 0.14), Vector3(0.018, 0.014, 0.08), fur)
+		box(fan, Vector3(0, 0.012, 0.19), Vector3(0.012, 0.012, 0.03), dark, Vector3(-0.8, 0, 0))
+		box(fan, Vector3(0, 0.026, 0.186), Vector3(0.01, 0.014, 0.012), dark)
+		legs.append(leg)
+		phases.append(float(j) * 0.8)
+	var tail := _pivot(b, Vector3(0, 0.05, -0.06), "Tail")
+	box(tail, Vector3(0, 0.0, 0.0), Vector3(0.05, 0.03, 0.04), fur)
+	_legs(rig, legs, phases, 0.12, "crab")
+	if rig != null:
+		rig.head = head
 		rig.tail = tail
 
 

@@ -1568,6 +1568,16 @@
 						"Food left lying on the ground is the first thing they take: it is as open as an unsealed basket, and a raider that would have raided a store takes food lying near it instead. Don't leave food out; store it.",
 						"Sealed containers and lined pits lose less, a burning fire nearby keeps raiders off, and the {recipe:raised_cache} loses nothing."
 					]
+				},
+				{
+					"id": "squid_octopus",
+					"title": "Squid, octopus and eels",
+					"text": [
+						"[b]Squid[/b] come inshore in small schools from late spring to autumn. By day they keep low; at night they rise to hunt near the surface. Startle one and it shoots away backwards, leaving a dark cloud of ink in the water where it was.",
+						"[b]Octopus[/b] live alone among the rocks and gravel on the sea bed, red-brown and hard to see, out hunting at night. It inks and jets off when you come at it.",
+						"Clean a squid or an octopus and you get its meat and its ink sac. {item:squid_ink} is a dark brown-black liquid: paint and mark maps with it like a water paint.",
+						"[b]Eels[/b] live in the rivers, lakes and the sea alike. In autumn the grown eels leave the fresh water on their long journey to the sea, and the rivers fill with them, most of all on dark, moonless nights. That is when to set your fish traps and weirs: they take far more eels than at any other time of year. An eel is rich, fatty food, and smokes well."
+					]
 				}
 			]
 		},
@@ -2339,6 +2349,7 @@
 		"lynx_fur": "Hang a brain-tanned lynx pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. One lynx fur goes as far as two fox furs, and it is warmer.",
 		"lynx_rawhide": "Hang a scraped lynx pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"elk_hide": "Skin an elk carcass (hold the left mouse button with a sharp edge). Elk live only in the northern mixed forest and the taiga. The hide is big and heavy: scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
-		"elk_rawhide": "Hang a scraped or dehaired elk hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage), nearly twice what a red deer's gives."
+		"elk_rawhide": "Hang a scraped or dehaired elk hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage), nearly twice what a red deer's gives.",
+		"squid_ink": "Clean a squid or octopus caught in the sea (see {entry:squid_octopus|squid, octopus and eels}). Paint and mark with it like a water paint."
 	}
 }

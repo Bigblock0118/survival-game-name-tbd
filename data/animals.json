@@ -498,7 +498,9 @@
 					"bullhead",
 					"barbel",
 					"rudd",
-					"sturgeon"
+					"sturgeon",
+					"veined_squid",
+					"curled_octopus"
 				],
 				"take": 0.05,
 				"recover_days": 8,
@@ -809,7 +811,18 @@
 				0.22
 			],
 			"carcass": "eel",
-			"waters": "both"
+			"waters": "both",
+			"fish_run": {
+				"_about": "The silver eels' run down the rivers to the sea in autumn (Kyle, 2026-12-24; FishRuns): more eels about in the water and taken by traps, most on dark moonless nights.",
+				"months": [
+					6,
+					8
+				],
+				"dark_moon": 0.35,
+				"bright_share": 0.4,
+				"max_near_mult": 3.0,
+				"trap_mult": 3.0
+			}
 		},
 		"cod": {
 			"name": "Cod",
@@ -2779,6 +2792,94 @@
 				0.34
 			],
 			"carcass": "conger_eel"
+		},
+		"veined_squid": {
+			"name": "Veined squid",
+			"habitat": "water",
+			"waters": "sea",
+			"wide_water": true,
+			"months": {
+				"sea": [
+					2,
+					8
+				]
+			},
+			"spawn_chance": 0.5,
+			"max_near": 6,
+			"group": [
+				4,
+				6
+			],
+			"school": {
+				"herd_m": 2.5,
+				"spread_m": 1.4
+			},
+			"_about": "Squid and octopus (asked for by Kyle, 2026-12-24): the long-finned squid of the North Sea and Atlantic coasts, in small schools inshore from late spring to autumn, out hunting near the surface at night. It shoots away backwards when startled and leaves a cloud of ink; its carcass gives meat and a sac of ink (squid_ink), a brown-black paint.",
+			"hp": 4,
+			"walk": 0.5,
+			"run": 4.5,
+			"flee_m": 3.5,
+			"rest_flee_mult": 0.8,
+			"active": [
+				19,
+				6
+			],
+			"depth_m": [
+				3.0
+			],
+			"swim_at": [
+				0.3,
+				0.8
+			],
+			"inks": true,
+			"size": [
+				0.55,
+				0.1,
+				0.1
+			],
+			"color": [
+				0.78,
+				0.6,
+				0.52
+			],
+			"carcass": "veined_squid"
+		},
+		"curled_octopus": {
+			"name": "Curled octopus",
+			"habitat": "water",
+			"waters": "sea",
+			"bottom": true,
+			"spawn_chance": 0.4,
+			"max_near": 1,
+			"_about": "Squid and octopus (Kyle, 2026-12-24): the octopus of the cold north-west European coasts, red-brown, its arms curled at the tips, hiding in dens among the rocks on the bed and out at night. It inks and jets off when startled.",
+			"hp": 6,
+			"walk": 0.2,
+			"run": 2.0,
+			"flee_m": 1.8,
+			"rest_flee_mult": 0.6,
+			"active": [
+				18,
+				7
+			],
+			"depth_m": [
+				1.5
+			],
+			"beds": [
+				"rock",
+				"gravel"
+			],
+			"inks": true,
+			"size": [
+				0.5,
+				0.12,
+				0.5
+			],
+			"color": [
+				0.62,
+				0.36,
+				0.26
+			],
+			"carcass": "curled_octopus"
 		}
 	},
 	"_carcass_about": "Butchery (decided by Block: an ordered skin, gut, joint job on the sharp flake and hand axe). Each step takes 'swings' swings with a butcher tool (fewer with a better tool: swings / tool speed); 'gives' lists [item, count]. A carcass spoils like raw meat ('spoils_as'); meat and fat taken from it keep its freshness.",
@@ -4695,6 +4796,44 @@
 						[
 							"fish_skin",
 							2
+						]
+					]
+				}
+			]
+		},
+		"veined_squid": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Clean",
+					"swings": 2,
+					"gives": [
+						[
+							"fish_raw",
+							1
+						],
+						[
+							"squid_ink",
+							1
+						]
+					]
+				}
+			]
+		},
+		"curled_octopus": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Clean",
+					"swings": 3,
+					"gives": [
+						[
+							"fish_raw",
+							2
+						],
+						[
+							"squid_ink",
+							1
 						]
 					]
 				}
