@@ -42,9 +42,10 @@ const SHORT_USES := 3
 ## How one material of a category is called in that line.
 const SINGULARS := {"stone": "stone", "wood": "wood", "fibre": "fibre", "bone": "bone", "metal": "metal", "hide": "hide"}
 ## Raw stock nobody makes whose material still varies besides wood, and what
-## it can be: a hammerstone is a cobble of the rock that lies there
-## (GenPlacement.cobble_stone). Keep in step with world generation.
-const VARIES := {"hammerstone": ["granite", "basalt", "quartzite", "limestone"]}
+## it can be. None now: the bank cobbles a hammerstone is struck from are
+## knapping stones, whose by_material lists their stones (Block, 2026-12-25),
+## and a recipe's "stones" keeps only the ones it takes.
+const VARIES := {}
 
 
 static func _cache() -> Dictionary:
@@ -107,7 +108,7 @@ static func part_source(iid: String, idx: int, depth := 0) -> Dictionary:
 			if src == "" or GameData.item(src).is_empty():
 				any_mat = true
 				continue
-			sources.append([src, _part_index(src, role)])
+			sources.append([src, _part_index(src, role), r.get("stones", [])])   # "stones": only those (the hammerstone)
 		for s in sources:
 			if GameData.item(str(s[0])).has("material"):
 				mats.append(str(GameData.item(str(s[0]))["material"]))   # raw clay: no parts, one material
@@ -122,6 +123,10 @@ static func part_source(iid: String, idx: int, depth := 0) -> Dictionary:
 					chain.append(c)
 			if sub["mats"] == null:
 				any_mat = true
+			elif s.size() > 2 and not (s[2] as Array).is_empty():
+				for m in sub["mats"]:
+					if (s[2] as Array).has(m):
+						mats.append(m)
 			else:
 				mats.append_array(sub["mats"])
 			traced = true
@@ -582,7 +587,7 @@ static func stock_line(st: Dictionary) -> String:
 
 static func _stock_line(iid: String, sparts: Array) -> String:
 	if TOOL_CATEGORIES.has(str(GameData.item(iid).get("category", ""))) and not VARIES.has(iid):
-		return ""   # a finished tool: its own page and details rank it; a hammerstone is still a found cobble
+		return ""   # a finished tool: its own page and details rank it
 	var by_role := {}
 	var ts := targets(iid)
 	for t in ts:

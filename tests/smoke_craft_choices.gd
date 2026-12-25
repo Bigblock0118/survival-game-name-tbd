@@ -87,7 +87,8 @@ static func run(t, site: Vector3i) -> void:
 	t.check(int(CraftChoices.visible_entries(all, "chert_flake", "", true)["hidden"]) == 0, "show all shows everything")
 	var heads := (CraftChoices.visible_entries(all, ToolDefs.HAND)["rows"] as Array).filter(func(x): return x.has("heading"))
 	var head_names := heads.map(func(x): return str(x["heading"]))
-	t.check(heads.size() >= 3 and head_names[-1] == CraftChoices.MISSING_GROUP, "a long list gets headings, with \"%s\" last (%s)" % [CraftChoices.MISSING_GROUP, str(head_names)])
+	# Headings are the two runs now, each listed earliest first (Block, 2026-12-25; smoke_craft_order).
+	t.check(heads.size() >= 2 and head_names[-1] == CraftChoices.MISSING_GROUP, "a long list gets headings, with \"%s\" last (%s)" % [CraftChoices.MISSING_GROUP, str(head_names)])
 	var dig := (CraftChoices.visible_entries(all, "chert_flake", "dig st")["rows"] as Array).filter(func(x): return not x.has("heading"))
 	t.check(dig.size() == 3 and dig.all(func(x): return str(x["name"]).begins_with("Digging stick")),
 		"typing \"dig st\" finds the three digging sticks (%d)" % dig.size())
