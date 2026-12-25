@@ -20,10 +20,12 @@ Branch `claude/project-thread-craft-order`, pull request 873.
 
 ## Tests
 
+- Smoke shards 1, 3 and 4 locally on 251e44ab9: 0 failed (2619, 3092, 4961 passed); boot test done; shard 2 left to CI (its slow steps run past the container's limits), with its `smoke_craft_order` step run alone: 0 failed.
+
 - New found step `smoke_craft_order`: every recipe reached, later work after what it needs (hand axe, hafted axe, crucible, cast axe head, bronze saw), both runs in making order, the two headings, icons on the rows, the "Takes:" strip on a stone knife.
 - `smoke_craft_choices` now expects two or more headings instead of three or more.
 - `tests/golden/target_hints.txt`: 8 lines rewritten, all the hammerstone suggestion above.
 
 ## Left
 
-- Question 87301 (headings on a long list).
+- Question 87301 (headings on a long list): built with the two run headings until Block or Kyle answer it.
