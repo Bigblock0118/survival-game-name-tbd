@@ -43,7 +43,7 @@ From Block's features document. Maps are physical items the player makes and imp
   - **Birch bark:** simple scratched marks; cracks and fades over time; can't be used in the off-hand.
   - **Thin wooden slab:** clearer carved or ochre detail; the first practical portable minimap tier.
   - **Larger bound or multi-page wooden maps:** bigger coverage, but too large and heavy for the off-hand.
-  - **Look (Block's concept art, 2026-12-16):** [`docs/concepts/map_tiers_stone_age.jpg`](docs/concepts/map_tiers_stone_age.jpg) shows the four tiers: a pecked stone slab, a curling bark sheet that rolls up, a wooden slab with a cord through a hole and ochre accents, and a book of wooden boards bound to a rod with cord.
+  - **Look (Block's concept art, 2026-12-16):** [`docs/concepts/map_tiers_stone_age.jpg`](../concepts/map_tiers_stone_age.jpg) shows the four tiers: a pecked stone slab, a curling bark sheet that rolls up, a wooden slab with a cord through a hole and ochre accents, and a book of wooden boards bound to a rod with cord.
     Map art follows it and `docs/texture_style.md`.
     The symbols on it (peaks, trees, rivers, a sun) suggest the map's own art style, which the position arrow matches.
 - **Connections:** the quality, material condition and tool-stage rules; pigments and painting (M5); co-op player markers.
