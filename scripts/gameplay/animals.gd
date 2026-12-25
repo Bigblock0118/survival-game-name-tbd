@@ -241,13 +241,15 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 
 ## Dry land on an island out at sea (seabirds, Kyle, question 3510): land
 ## by the sea's distance, sea by the mainland's alone (Basins), and not one
-## of a shoal's small islets a wade from the beach (Basins.shoals_of).
+## of a shoal's small islets a wade from the beach (Basins.shoals_of);
+## skerries and sea stacks count, as seabirds nest there (Kyle, 2026-12-23).
 static func on_island(a: GameAuthority, x: float, z: float) -> bool:
 	var s := a.world.world_seed
 	var seas := Basins.seas_for(Rect2(x, z, 0.0, 0.0), s)
 	if not (Basins.sea_dist(seas, x, z, s) > 0.0 and Basins.sea_dist(seas, x, z, s, false) < 0.0):
 		return false
-	return Basins.island_at(seas, x, z).z >= Basins.ISLE_R_LO
+	var isle := Basins.island_at(seas, x, z)
+	return isle.z >= Basins.ISLE_R_LO or isle.w >= Basins.SKERRY_W
 
 
 ## Dry land on any island, a shoal's islets too (deer and boar keep off them).

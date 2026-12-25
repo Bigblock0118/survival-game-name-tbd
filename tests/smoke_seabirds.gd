@@ -91,8 +91,30 @@ static func run(t) -> void:
 			down += 1
 	t.check(out_of_season < 0 and in_season >= 0 and down >= 1,
 		"an eider lays only in its nesting season, and leaves down beside the egg (%d)" % down)
+	var egg := ""
+	for it in a.entities.near(nest, 1.0, "item"):
+		if str(it.get("item", "")).ends_with("_egg"):
+			egg = str(it["item"])
+	t.check(egg == "eider_egg", "an eider lays an eider egg of its own (%s)" % egg)
 	for it in a.entities.near(nest, 1.0, "item"):
 		a.entities.remove(int(it["id"]))
+	# Their nests (Kyle, 2026-12-24: the nest and egg art of pull request 679):
+	# on the island's dry land, holding their own eggs.
+	var nests := {}
+	var wet := 0
+	for ge in w.generated_entities:
+		var gd: Dictionary = ge
+		var nsp := str(gd.get("species", ""))
+		if nsp in ["eider_nest", "gull_nest", "puffin_nest"]:
+			var np: Vector3 = gd["pos"]
+			nests[nsp] = int(nests.get(nsp, 0)) + 1
+			if w.water_surface(floori(np.x), floori(np.z)) >= 0 or Basins.sea_dist_at(np.x, np.z, seed) <= 0.0 \
+				or Basins.sea_dist_at(np.x, np.z, seed, false) >= 0.0:
+				wet += 1
+	t.check(nests.size() >= 2 and wet == 0, "seabird nests lie on the islands' dry land, never the mainland or the water (%s, %d wrong)" % [nests, wet])
+	t.check(str((GameData.plant("eider_nest")["gives"] as Array)[0]["item"]) == "eider_egg" and GameData.item("puffin_egg").has("cooks_into"),
+		"a seabird nest holds its own eggs, which cook like any egg")
+	_nest_season(t, a)
 	t.check(Animals.in_months(sp["puffin"].get("months"), int((lays["months"] as Array)[0])) and not Animals.in_months(sp["puffin"].get("months"), 8),
 		"puffins come to the islands in spring and are away by autumn")
 	a.clock.hours = was_h
@@ -127,6 +149,15 @@ static func run(t) -> void:
 					islet = c2
 	t.check(islet.z > 0.0 and not Animals.on_island(a, islet.x, islet.y) and Animals.on_any_island(a, islet.x, islet.y),
 		"a shoal's small islet keeps no seabirds, nor deer or boar")
+	# Seabirds nest on skerries and sea stacks too (Kyle, 2026-12-23); deer don't.
+	var rock := Vector4.ZERO
+	for bz in range(-6, 7):
+		for bx in range(-6, 7):
+			for c3 in Basins.skerries_of(Vector2i(bx, bz), a.world.world_seed):
+				if c3.w >= Basins.SKERRY_W and rock.z == 0.0:
+					rock = c3
+	t.check(rock.z > 0.0 and Animals.on_island(a, rock.x, rock.y) and Basins.island_at(Basins.seas_for(Rect2(rock.x, rock.y, 0.0, 0.0), a.world.world_seed), rock.x, rock.y).z < float(Animals.cfg("spawn")["big_island_r"]),
+		"seabirds may nest on skerries and sea stacks, and deer and boar keep off them")
 	w.free()
 	_camps_on_islands(t, seed)
 
@@ -161,3 +192,33 @@ static func _hour_in_month(m: int) -> float:
 		if Calendar.month(h) == m:
 			return h + Calendar.month_days() * 6.0
 	return 0.0
+
+
+## Seabird nests hold eggs only in the nesting months and stand empty the rest
+## of the year (Kyle, question 3813, 2026-12-24).
+static func _nest_season(t, a: GameAuthority) -> void:
+	var was_fixed := Climate.is_fixed()
+	var was_h := a.clock.hours
+	Climate.set_fixed(false)
+	t._clear_inv()
+	var id := a.entities.add(Gathering.make_plant("gull_nest", Vector3(0.5, 30.0, 0.5)))
+	var e: Dictionary = a.entities.get_entity(id)
+	a.clock.hours = _month_h(8)
+	var r := Gathering.gather_plant(a, 1, id, e)
+	t.check(PlantGrowth.stage(e, a.clock.hours) == "empty" and not r.get("ok", false) and t._have("gull_egg") == 0
+		and str(r.get("reason", "")).contains("lay in"), "a gull nest stands empty in late autumn and says when the birds lay (%s)" % str(r.get("reason", "")))
+	a.clock.hours = _month_h(2)
+	r = Gathering.gather_plant(a, 1, id, e)
+	t.check(r.get("ok", false) and t._have("gull_egg") == 3 and PlantGrowth.stage(e, a.clock.hours) == "empty",
+		"in late spring it gives its 3 eggs and then shows the empty nest (%s)" % str(r))
+	t.check(not BlockTextures.model("plant.gull_nest_empty").is_empty() and not BlockTextures.model("plant.gull_nest_eggs").is_empty(),
+		"the nest has a look with eggs and an empty one")
+	a.entities.remove(id)
+	t._clear_inv()
+	a.clock.hours = was_h
+	Climate.set_fixed(was_fixed)
+
+
+static func _month_h(m: int) -> float:
+	var day := (float(m) + 0.5) * Calendar.month_days()
+	return (day - float(Calendar.cfg()["start_day"]) + Calendar.year_days() * 3.0) * 24.0
