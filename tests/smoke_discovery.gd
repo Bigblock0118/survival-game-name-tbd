@@ -79,6 +79,23 @@ static func _subjects(t) -> void:
 		var subs := Thoughts.subjects(a, 1, {"kind": "entity", "id": int(tr["id"])})
 		t.check(subs == ["tree:" + str(tr["species"]), "tree"], "E at a tree: its species, then any tree (%s)" % [subs])
 	t.check(not Thoughts.remark_item(a, 1, "stick").is_empty(), "a stick in the inventory has a remark")
+	# A swimming fish has its own thought (Block, question 85701); land
+	# animals still have none.
+	var fid := a.entities.add(Animals.make("trout", Vector3(300.5, 20.0, 300.5)))
+	var deer := a.entities.add(Animals.make("red_deer", Vector3(302.5, 20.0, 300.5)))
+	var fsubs := Thoughts.subjects(a, 1, {"kind": "entity", "id": fid})
+	t.check(fsubs == ["fish:trout", "fish"], "I at a swimming trout: that fish, then any fish (%s)" % [fsubs])
+	t.check(Thoughts.subjects(a, 1, {"kind": "entity", "id": deer}).is_empty(), "I at a deer: no subject, as before")
+	t._clear_inv()
+	var bare := Thoughts.remark(a, 1, {"kind": "entity", "id": fid})
+	t.check(str(bare.get("id", "")) == "fish_bare" and str(bare.get("text", "")).contains("stick"),
+		"empty-handed, the fish thought points at a pointed stick (%s)" % [bare.get("id", "")])
+	a.inventory(1)["hotbar"][0] = Quality.make_stack("wooden_spear")
+	var armed := Thoughts.remark(a, 1, {"kind": "entity", "id": fid})
+	t.check(str(armed.get("id", "")) == "fish_spear" and str(armed.get("text", "")).contains("rack"),
+		"carrying a spear, the fish thought says how to strike and keep the catch (%s)" % [armed.get("id", "")])
+	a.entities.remove(fid)
+	a.entities.remove(deer)
 	t._clear_inv()
 
 
