@@ -26,9 +26,24 @@ const EDIT_BUDGET_US := 1500
 ## Edits looked at between clock checks.
 const EDIT_SLICE := 16
 ## Edited blocks still to look at: [[edits, game hour they fill], ...] in
-## authority meta (never saved, like the edit log they come from).
+## authority meta. Never saved: `GameAuthority.to_save` looks at them all
+## first (`flush`), so what they queue (`flow`, dam checks) is saved instead.
 const PENDING_META := "flow_pending_edits"
 const BUDGET_META := "flow_edit_budget_us"
+
+
+## Before a save: look at every edited block still waiting, now, so the
+## water and dam checks they queue are in the save (a dam closed or a
+## trench dug just before a save used to be forgotten by the load).
+static func flush(a: GameAuthority) -> void:
+	note_edits(a, -1)
+
+
+## On a load: drop the edits still waiting from the world left behind (F9),
+## which would otherwise be looked at in the loaded one.
+static func forget_pending(a: GameAuthority) -> void:
+	if a.has_meta(PENDING_META):
+		a.remove_meta(PENDING_META)
 
 
 ## Set the authority's budget for `note_edits` (below 0: every edit at once,

@@ -13,7 +13,7 @@ extends RefCounted
 ## the distaff (or carried), the wheel plies them into twine (`ply_strokes`
 ## turns, Twisting's twine without the clicking). You have to stand at it
 ## (within `reach_m`), with both hands free. Progress is the player's
-## "wheel_work" ({id, item, n, ply}), never saved, like "spin_work". The wheel
+## "wheel_work" ({id, item, n, ply}), saved with the player like "spin_work". The wheel
 ## entity counts its turns ("turns") so every player sees it go round.
 
 const KIND := "spin"

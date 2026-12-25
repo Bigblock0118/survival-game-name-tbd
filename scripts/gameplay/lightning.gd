@@ -213,9 +213,28 @@ static func strike(a: GameAuthority, x: float, z: float, fire_roll := 0.0) -> Di
 	return out
 
 
-## Authority meta: the game hour a strike last started a fire. Never saved
-## (like lightning_minute): after a load at most one more fire that hour.
+## Authority meta: the game hour a strike last started a fire. Saved with
+## the world (`to_save`), so a load doesn't give the hour a second fire.
 const FIRE_HOUR_KEY := "lightning_fire_hour"
+## Authority meta: the last game minute whose strikes were handled. Never
+## saved (the strikes are a function of the clock), and dropped on a load,
+## so an F9 back to an earlier hour doesn't skip the strikes until then.
+const MINUTE_KEY := "lightning_minute"
+
+
+## What the save keeps: the hour of the last fire a strike started.
+static func to_save(a: GameAuthority) -> Dictionary:
+	return {"fire_hour": int(a.get_meta(FIRE_HOUR_KEY, -1))}
+
+
+static func from_save(a: GameAuthority, data: Variant) -> void:
+	for k in [FIRE_HOUR_KEY, MINUTE_KEY]:
+		if a.has_meta(k):
+			a.remove_meta(k)
+	if typeof(data) == TYPE_DICTIONARY and typeof((data as Dictionary).get("fire_hour")) in [TYPE_INT, TYPE_FLOAT]:
+		var h := int((data as Dictionary)["fire_hour"])
+		if h >= 0:
+			a.set_meta(FIRE_HOUR_KEY, h)
 
 
 static func hour_now(a: GameAuthority) -> int:
@@ -309,10 +328,10 @@ static func step_all(a: GameAuthority) -> void:
 	if a.clock == null or Climate.is_fixed() or a.players.is_empty():
 		return
 	var now := floori(a.clock.hours * 60.0) - 1   # the last whole minute
-	var last := int(a.get_meta("lightning_minute", now - 1))
+	var last := int(a.get_meta(MINUTE_KEY, now - 1))
 	if now <= last:
 		return
-	a.set_meta("lightning_minute", now)   # authority state that is never saved: the strikes are a function of the clock
+	a.set_meta(MINUTE_KEY, now)   # never saved: the strikes are a function of the clock
 	var reach := float(cfg()["reach_m"])
 	for minute in range(maxi(last + 1, now - int(cfg()["catch_up_min"]) + 1), now + 1):
 		var done := {}
