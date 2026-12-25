@@ -134,6 +134,14 @@ static func _water_at(a: GameAuthority, p: Vector3) -> bool:
 	return a.world.get_micro(mx, my, mz) == VoxelDefs.WATER and Sea.water_left(a.world, mx, my, mz)
 
 
+## Water for a land animal's feet: the sea's blocks count whatever the tide,
+## so land animals keep off the flats the tide leaves and aren't caught
+## there under the water when it comes back in (Kyle, 2026-12-23: animals
+## running under the water).
+static func _wet_for_land(a: GameAuthority, p: Vector3) -> bool:
+	return a.world.get_micro(floori(p.x * 2.0), floori(p.y * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER
+
+
 static func _in_world(a: GameAuthority, p: Vector3) -> bool:
 	return a.world.in_bounds_block(floori(p.x), 0, floori(p.z))
 
@@ -148,7 +156,7 @@ static func land_spot(a: GameAuthority, x: float, z: float, from_y: float) -> Va
 	if absf(g - from_y) > 1.05:
 		return null
 	p.y = g
-	if _water_at(a, p + Vector3(0, 0.1, 0)):
+	if _wet_for_land(a, p + Vector3(0, 0.1, 0)):
 		return null
 	return p
 
@@ -225,6 +233,8 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 		var isle := Basins.island_at(Basins.seas_for(Rect2(x, z, 0.0, 0.0), a.world.world_seed), x, z)
 		if isle.z < float(cfg("spawn").get("big_island_r", 120.0)):
 			return null
+	if hab != "shore" and on_beach(a, x, z):
+		return null   # (land animals come from inland: Kyle, 2026-12-23)
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
@@ -266,6 +276,10 @@ static func in_months(months: Variant, m: int) -> bool:
 	var lo := int(months[0])
 	var hi := int(months[1])
 	return (m >= lo and m <= hi) if lo <= hi else (m >= lo or m <= hi)
+## Is (x, z) a sand beach (the generator's sand top, by the sea or a lake)?
+## Land animals don't spawn there, though they may wander down to it.
+static func on_beach(a: GameAuthority, x: float, z: float) -> bool:
+	return a.world.soil_at(floori(x), floori(z)).x == VoxelDefs.SAND
 
 
 ## Does a water species live in the water at (x, z)? Its "waters": fresh
@@ -786,7 +800,7 @@ static func _reach_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector
 	if absf(g - pos.y) > reach:
 		return null
 	var p := Vector3(x, g, z)
-	if _water_at(a, p + Vector3(0, 0.1, 0)):
+	if _wet_for_land(a, p + Vector3(0, 0.1, 0)):
 		return null
 	return p
 
