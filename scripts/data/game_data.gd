@@ -1699,6 +1699,15 @@ static func _validate_choices(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("recipes.json: choices group_of names unknown recipe '%s'" % rid)
 		if not groups.has(over[rid]):
 			errors.append("recipes.json: choices group_of '%s' uses '%s', which isn't in groups" % [rid, over[rid]])
+	# CraftOrder's items: what holds a melt, and what code-given items wait for.
+	var named: Array = (ch.get("casting_after", []) as Array).duplicate()
+	var after: Dictionary = ch.get("given_after", {})
+	for id in after:
+		named.append(id)
+		named.append_array(after[id])
+	for id in named:
+		if not (db["items"] as Dictionary).has(str(id)):
+			errors.append("recipes.json: choices casting_after/given_after names unknown item '%s'" % id)
 
 
 static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors: Array[String]) -> void:

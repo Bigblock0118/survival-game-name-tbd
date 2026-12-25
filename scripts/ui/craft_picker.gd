@@ -10,6 +10,10 @@ extends PanelContainer
 ## grouped and narrowed by CraftChoices); headings are skipped, and "Show N
 ## more" lists what the held tool doesn't start. The choice goes out through
 ## signals and main sends it to GameAuthority.
+## Each row shows the icon of what it makes, and the highlighted one shows
+## what it takes as icons with how many are carried, short ones in red
+## (Block, 2026-12-25: "the crafting choices should be visual and in order
+## of when it can be made"; the order is CraftChoices', from CraftOrder).
 
 signal chosen(id: int, rid: String)
 signal take_back(id: int)
@@ -22,6 +26,9 @@ signal preview_changed
 const SHOW_ROWS := 9          # rows visible at once; the list scrolls past that
 const ROW_PX := 26.0          # mouse travel per row
 const WIDTH := 360.0
+const ICON_PX := 22.0         # a row's icon of what it makes
+const NEED_PX := 20.0         # an icon in the "takes" strip
+const SHORT := Color(0.9, 0.45, 0.35)   # a part not carried in full
 
 var authority: GameAuthority
 var pid: int:
@@ -35,6 +42,7 @@ var _travel := 0.0
 var _lmb_down := false
 var _title: Label
 var _list: VBoxContainer
+var _needs: HBoxContainer
 var _detail: Label
 var _hint: Label
 
@@ -53,6 +61,10 @@ func setup(a: GameAuthority) -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 1)
 	box.add_child(_list)
+	_needs = HBoxContainer.new()
+	_needs.add_theme_constant_override("separation", 8)
+	_needs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_needs)
 	_detail = Label.new()
 	_detail.add_theme_font_size_override("font_size", 12)
 	_detail.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
@@ -179,16 +191,105 @@ func _redraw() -> void:
 		if bool(row["current"]):
 			txt += "   (chosen)"
 		var col := UiStyle.ACCENT if i == _sel else UiStyle.TEXT
-		if not bool(row["ok"]) or bool(row.get("greyed", false)):
+		var dim := not bool(row["ok"]) or bool(row.get("greyed", false))
+		if dim:
 			col = Color(col, 0.45)
-		_list.add_child(_row_label(txt, col, 14))
+		_list.add_child(_icon_row(icon_for(workpiece(), str(row["id"])), txt, col, dim))
 	if last < _rows.size():
 		_list.add_child(_row_label("      ▼ %d more" % (_rows.size() - last), UiStyle.TEXT_DIM, 11))
 	var e := workpiece()
+	_draw_needs(e)
 	_detail.text = "" if e.is_empty() or _rows.is_empty() else "\n".join(CraftInWorld.row_detail(e, _rows[_sel]))
 	reset_size()
 	_place()
 	preview_changed.emit()
+
+
+## The icon of what row `id` makes from this piece, in the stock's stone or
+## metal (a flint hand axe from flint); for the take-back row the stock's
+## own; null for "Show N more" or an item without an icon.
+static func icon_for(e: Dictionary, id: String) -> Texture2D:
+	if e.is_empty() or id == "" or id == CraftInWorld.MORE:
+		return null
+	var src: Dictionary = e["src"]
+	if id == CraftInWorld.TAKE:
+		return BlockTextures.icon(ItemDefs.look_id(src))
+	var out := str(GameData.recipe(id).get("output", ""))
+	if out == "":
+		return null
+	return BlockTextures.icon(StoneLooks.key_for(out, ItemDefs.stone_of(src)))
+
+
+## What recipe `rid` takes besides the piece itself, with how many are
+## carried: [{"item", "need", "have"}, ...] in the recipe's own order.
+static func needs_for(a: GameAuthority, pid: int, rid: String) -> Array:
+	var out := []
+	var r := GameData.recipe(rid)
+	if r.is_empty():
+		return out
+	var have := CraftChoices.carried(a, pid)
+	var uses := Crafting.all_uses(r)
+	for k in uses:
+		out.append({"item": str(k), "need": int(uses[k]), "have": int(have.get(k, 0))})
+	return out
+
+
+func _draw_needs(e: Dictionary) -> void:
+	for c in _needs.get_children():
+		_needs.remove_child(c)
+		c.queue_free()
+	var rid := selected_id()
+	var list := [] if e.is_empty() or rid == "" or rid == CraftInWorld.TAKE or rid == CraftInWorld.MORE else needs_for(authority, pid, rid)
+	_needs.visible = not list.is_empty()
+	if list.is_empty():
+		return
+	_needs.add_child(_plain_label("Takes:", UiStyle.TEXT_DIM, 12))
+	for n in list:
+		var short := int(n["have"]) < int(n["need"])
+		var cell := HBoxContainer.new()
+		cell.add_theme_constant_override("separation", 2)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.add_child(_icon_rect(BlockTextures.icon(str(n["item"])), NEED_PX, short))
+		var l := _plain_label("%d/%d" % [mini(int(n["have"]), int(n["need"])), int(n["need"])], SHORT if short else UiStyle.TEXT, 12)
+		l.tooltip_text = ItemDefs.item_name(str(n["item"]))
+		cell.add_child(l)
+		_needs.add_child(cell)
+
+
+func _icon_rect(tex: Texture2D, px: float, dim: bool) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = tex
+	r.custom_minimum_size = Vector2(px, px)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # the icons are pixel art
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if dim:
+		r.modulate = Color(1, 1, 1, 0.45)
+	return r
+
+
+## A list row: the icon (or a gap the same size, so names line up) and its line.
+func _icon_row(tex: Texture2D, t: String, col: Color, dim: bool) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_icon_rect(tex, ICON_PX, dim))
+	var l := _row_label(t, col, 14)
+	l.custom_minimum_size = Vector2(WIDTH - ICON_PX - 6.0, 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	return row
+
+
+func _plain_label(t: String, col: Color, fs: int) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", fs)
+	l.add_theme_color_override("font_color", col)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
 
 
 func _row_label(t: String, col: Color, fs: int) -> Label:
