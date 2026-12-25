@@ -50,7 +50,7 @@ Where one recording holds several calls, more than one clip is cut from it (`--r
 | `deer_bark_4.ogg` | [Deer barking](https://freesound.org/people/Katerios/sounds/795554/) | Katerios | CC0 | `--len 2.2 --hp 150` |
 | `deer_bleat_1.ogg` | [baby deer4.wav](https://freesound.org/people/motchka/sounds/369795/) | motchka | CC0 | `--len 1.0 --hp 200` |
 | `deer_bleat_2.ogg` | [baby deer3.wav](https://freesound.org/people/motchka/sounds/369796/) | motchka | CC0 | `--len 1.0 --hp 200` |
-| `deer_bleat_3.ogg` | [FAWN_Vocals.mp3](https://freesound.org/people/GrowingUp/sounds/350213/) | GrowingUp | CC0 | `--len 1.0 --hp 200` |
+| `deer_bleat_3.ogg` | [Deer Meewing 01.wav](https://freesound.org/people/msantoro11/sounds/351113/) | msantoro11 | CC0 | `--len 1.0 --hp 200 --rank 3` |
 | `deer_bleat_4.ogg` | [Deer Meewing 01.wav](https://freesound.org/people/msantoro11/sounds/351113/) | msantoro11 | CC0 | `--len 1.0 --hp 200` |
 | `deer_roar_1.ogg` | [Deer rut - Brame Cerf .wav](https://freesound.org/people/L.Finck/sounds/653532/) | L.Finck | CC0 | `--len 4.5 --hp 60` |
 | `deer_roar_2.ogg` | [Deer rut - Brame Cerf 02.wav](https://freesound.org/people/L.Finck/sounds/653533/) | L.Finck | CC0 | `--len 4.5 --hp 60` |

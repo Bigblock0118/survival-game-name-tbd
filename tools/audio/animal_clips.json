@@ -324,12 +324,12 @@
 			"cut": "--len 1.0 --hp 200"
 		},
 		{
-			"id": 350213,
-			"author": "GrowingUp",
-			"title": "FAWN_Vocals.mp3",
+			"id": 351113,
+			"author": "msantoro11",
+			"title": "Deer Meewing 01.wav",
 			"licence": "CC0",
-			"preview": "https://cdn.freesound.org/previews/350/350213_4637523-hq.mp3",
-			"cut": "--len 1.0 --hp 200"
+			"preview": "https://cdn.freesound.org/previews/351/351113_4790684-hq.mp3",
+			"cut": "--len 1.0 --hp 200 --rank 3"
 		},
 		{
 			"id": 351113,
