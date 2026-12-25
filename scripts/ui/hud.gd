@@ -179,6 +179,7 @@ what each one means and what to do about it."""
 
 const PANEL_BG := UiStyle.LEATHER
 const TIPS_W := 340.0
+const MAX_TIPS := 4          # tips shown at once; a new one pushes out the oldest
 
 var _root: Control
 var _clock: Label
@@ -1047,7 +1048,7 @@ func tip(text: String, seconds := 12.0) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(TIPS_W - 20, 0)
 	_tips.append([l, seconds, text])
-	while _tips.size() > 4:
+	while _tips.size() > MAX_TIPS:
 		(_tips[0][0] as Label).queue_free()
 		_tips.remove_at(0)
 	_tips_list.visible = true

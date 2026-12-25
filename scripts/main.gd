@@ -154,9 +154,7 @@ func _start_world() -> void:
 	apply_graphics()
 	_begin_playtest_log(launch)
 	if not loaded:
-		hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
-		if GameSettings.get_value("gameplay", "start_tips"):
-			_start_tips()
+		StartTips.show(hud, bool(GameSettings.get_value("gameplay", "start_tips")))   # a plan for the first night (Block, 2026-12-25)
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
@@ -258,13 +256,6 @@ func _can_emote() -> bool:
 		if panel != null and panel.visible:
 			return false
 	return not bool(authority.vitals(local_pid).get("asleep", false))
-
-
-## The first-day tips (Options → Gameplay → Tips at the start).
-func _start_tips() -> void:
-	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.tip("Right-click a stick or knapping stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); hold E at the stream to drink.", 18.0)
 
 
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------

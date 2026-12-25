@@ -6262,6 +6262,97 @@
 						]
 					}
 				},
+				"granite": {
+					"name": "Granite cobble",
+					"look": "granite_cobble",
+					"color": [
+						0.53,
+						0.52,
+						0.51
+					],
+					"_about": "Block, 2026-12-25: the river-worn cobbles on the banks are knapping stones too, not an item of their own. Granite and limestone don't flake to an edge; a granite, quartzite or basalt one is struck on rock into a hammerstone.",
+					"knap": {
+						"rind": [
+							[
+								134,
+								133,
+								130
+							],
+							[
+								128,
+								127,
+								125
+							],
+							[
+								140,
+								139,
+								135
+							]
+						],
+						"inside": [
+							[
+								150,
+								146,
+								140
+							],
+							[
+								138,
+								134,
+								130
+							]
+						],
+						"scar": [
+							170,
+							166,
+							160
+						]
+					}
+				},
+				"limestone": {
+					"name": "Limestone cobble",
+					"look": "limestone_cobble",
+					"color": [
+						0.77,
+						0.74,
+						0.66
+					],
+					"knap": {
+						"rind": [
+							[
+								196,
+								188,
+								168
+							],
+							[
+								186,
+								178,
+								158
+							],
+							[
+								206,
+								198,
+								178
+							]
+						],
+						"inside": [
+							[
+								214,
+								208,
+								192
+							],
+							[
+								202,
+								196,
+								180
+							]
+						],
+						"scar": [
+							226,
+							220,
+							206
+						]
+					}
+				},
 				"obsidian": {
 					"name": "Obsidian lump",
 					"look": "obsidian_lump",
