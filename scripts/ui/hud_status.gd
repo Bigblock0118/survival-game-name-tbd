@@ -16,7 +16,9 @@ const WARM := Color(0.98, 0.62, 0.3)
 ## load_speed: carry speed factor (1 = unhindered); sprint_ok: load allows sprinting;
 ## worn: worn clothing stacks (Inventory.worn_stacks).
 ## smoky: standing in a closed room filled with smoke (Smokehouses.indoor_smoke).
-static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed := 1.0, sprint_ok := true, worn: Variant = null, smoky := false) -> Array:
+## cold: what is making the player cold (PlayerSurvival.cold_causes), for the Warm up advice.
+static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed := 1.0, sprint_ok := true, worn: Variant = null, smoky := false,
+		cold := PackedStringArray()) -> Array:
 	var out := []
 	if smoky:
 		out.append(["Smoky", BAD, "A fire is burning in this closed room with no chimney: the smoke slowly costs health. Get out, let the fire die or build a chimney block into the wall or roof."])
@@ -24,9 +26,11 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 	var core := float(v["core"])
 	var normal := float(Survival.cfg("body")["normal_c"])
 	if felt_c < need - 0.05:
+		# "get dry" only when wet (the second Stone Age playtest, 2026-12-24).
+		var dry := ", get dry," if cold.has("wet") or cold.has("water") else ","
 		out.append(["Losing heat", COLD if core >= float(Survival.cfg("body")["shiver_below"]) else BAD,
-			"The air feels %s; you need %s to stay warm. Find a fire or shelter, get dry, or keep moving." % [
-				Units.temp(felt_c, 0), Units.temp(need, 0)]])
+			"The air feels %s; you need %s to stay warm. Find a fire or shelter%s or keep moving." % [
+				Units.temp(felt_c, 0), Units.temp(need, 0), dry]])
 	elif core < normal - 0.05:
 		out.append(["Warming up", GOOD, "Warm enough here: your body is warming back toward %s." % Units.temp(normal, 0)])
 	# Body heat running hot (Block, questions 2503 and 3630).
@@ -61,10 +65,28 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 	# Keep an actionable reminder after the stage-change toast disappears.
 	# The smoke and breath warnings already give more immediate instructions.
 	if not smoky and float(v.get("breath", 100.0)) > 30.0:
-		var next := PlayerSurvival.next_recovery(v)
+		var next := PlayerSurvival.next_recovery(v, cold)
 		if not next.is_empty():
 			out.append([next[0], BAD if next[2] else WARN, next[1]])
 	if v.get("asleep", false):
 		out.append(["Asleep", GOOD, "Time runs faster while you sleep. Z gets you up."])
 	return out
+
+
+## The badges for player pid, read from the authority (also a client's
+## replica), as the HUD shows them.
+static func of(a: GameAuthority, pid: int) -> Array:
+	var inv := a.inventory(pid)
+	return badges(a.vitals(pid), a.felt_c(pid), a.warmth_breakdown(pid), a.load_speed_factor(pid), a.can_sprint_load(pid),
+		Inventory.worn_stacks(inv), bool(a.players.get(pid, {}).get("smoky", false)), PlayerSurvival.cold_causes(a, pid))
+
+
+## The badges spelled out, one per line, for the Tab panel: while playing
+## the mouse is captured, so the chips' tooltips can't be hovered (the night-3
+## path review, 2026-12-24). "" with no badges.
+static func explained(badge_list: Array) -> String:
+	var lines := PackedStringArray()
+	for b in badge_list:
+		lines.append("• %s: %s" % [str(b[0]), str(b[2])])
+	return "\n".join(lines)
 

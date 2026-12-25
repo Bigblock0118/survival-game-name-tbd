@@ -218,7 +218,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_pouch_grid.add_theme_constant_override("v_separation", 4)
 	pack_col.add_child(_pouch_grid)
 	# Hotbar.
-	left.add_child(_caption("Hotbar (1-6 to hold)"))
+	left.add_child(_caption("Hotbar (1-8 to hold)"))
 	_hotbar_row = HBoxContainer.new()
 	_hotbar_row.add_theme_constant_override("separation", 4)
 	left.add_child(_hotbar_row)
@@ -326,6 +326,8 @@ func _on_set_back_down() -> void:
 func open() -> void:
 	_basket_tip()
 	refresh()
+	refresh_goals()   # filled before it shows, not a second later with old goals (playtest finding 25)
+	_surround_t = 0.0
 	visible = true
 	size = get_combined_minimum_size()
 	# Centred, but never above the top edge (the title was cut off).
@@ -512,6 +514,9 @@ func _show_details() -> void:
 	if cl != "":
 		lines.append(cl)
 	lines.append_array(MaterialAdvice.describe(st))   # how its materials rank, what it is good for
+	var sl := Salting.describe(st)   # salted food fills more (question 2016)
+	if sl != "":
+		lines.append(sl)
 	if Maps.is_map(str(st["item"])):
 		lines.append(Maps.describe(st))
 	elif Hands.two_handed(str(st["item"])):
@@ -556,7 +561,12 @@ class DropZone extends PanelContainer:
 
 
 func refresh_surroundings() -> void:
-	_surround.text = Surroundings.text(Surroundings.report(authority, pid))
+	var text := Surroundings.text(Surroundings.report(authority, pid))
+	# What each HUD badge means: their tooltips can't be hovered while playing.
+	var acting := HudStatus.explained(HudStatus.of(authority, pid))
+	if acting != "":
+		text += "\n\nActing on you now:\n" + acting
+	_surround.text = text
 
 
 func refresh_goals() -> void:

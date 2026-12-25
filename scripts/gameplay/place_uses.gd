@@ -102,6 +102,12 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if Liming.wants_paste(item, fe):
 			return Liming.paste(a, pid, int(target["id"]), fe, addr)   # lime paste rolled into a scraped hide (question 2033)
 		if fe.get("type", "") == "vessel":
+			if SoakingJars.lidded(fe):
+				return a._fail(pid, SoakingJars.refuse_lidded(fe))   # the lid is on (question 3534 (b))
+			if SoakingJars.wants_bark(item, fe):
+				return SoakingJars.add_bark(a, pid, int(target["id"]), fe, addr)   # oak bark steeped into tan liquor
+			if SoakingJars.wants_soak(item, fe):
+				return SoakingJars.soak(a, pid, int(target["id"]), fe, addr)   # a hide put in to tan
 			if Liming.wants_stir(item, fe):
 				return Liming.stir(a, pid, int(target["id"]), fe, addr)   # lime putty into water: limewater
 			if Liming.wants_soak(item, fe):
@@ -137,6 +143,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Bees.bait(a, pid, int(target["id"]), fe, addr)
 		if Husbandry.wants_feed(a, item, target):
 			return Husbandry.feed(a, pid, int(target["id"]), fe, addr)
+	if Husbandry.is_live_item(item) and FishPonds.is_fish({"species": str(Husbandry.live_of(item).get("species", ""))}):
+		return FishPonds.release(a, pid, addr, target)   # a live fish into a pond
 	if Husbandry.is_live_item(item):
 		return Husbandry.let_out(a, pid, addr, target)
 	if TallGrass.placing_blocked(a, item, target):

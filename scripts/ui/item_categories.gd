@@ -51,5 +51,35 @@ static func filter(category: String, search: String) -> Array:
 		if s != "" and not (String(id).to_lower().contains(s) or String(GameData.item(id)["name"]).to_lower().contains(s)):
 			continue
 		out.append(id)
-	out.sort_custom(func(x, y): return String(GameData.item(x)["name"]) < String(GameData.item(y)["name"]))
+	if s == "":
+		out.sort_custom(func(x, y): return String(GameData.item(x)["name"]) < String(GameData.item(y)["name"]))
+		return out
+	# Closest matches first (the second Stone Age playtest, 2026-12-24: "tin"
+	# listed "Antler tine" before the piece of tin).
+	var rank := {}
+	for id in out:
+		rank[id] = match_rank(id, s)
+	out.sort_custom(func(x, y):
+		if int(rank[x]) != int(rank[y]):
+			return int(rank[x]) < int(rank[y])
+		return String(GameData.item(x)["name"]) < String(GameData.item(y)["name"]))
 	return out
+
+
+## How closely an item matches lower-case search text `s`: 0 its whole name
+## or id, 1 a whole word of either, 2 the start of a word, 3 anywhere.
+static func match_rank(id: String, s: String) -> int:
+	var name := String(GameData.item(id)["name"]).to_lower()
+	if name == s or id.to_lower() == s:
+		return 0
+	var words := PackedStringArray()
+	for w in name.replace("(", " ").replace(")", " ").replace(",", " ").replace("-", " ").split(" ", false):
+		words.append(w)
+	for w in id.to_lower().split("_", false):
+		words.append(w)
+	if words.has(s):
+		return 1
+	for w in words:
+		if w.begins_with(s):
+			return 2
+	return 3
