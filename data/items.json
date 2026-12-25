@@ -20129,6 +20129,67 @@
 					0.43
 				]
 			}
+		},
+		"harpoon_line": {
+			"name": "Harpoon on a line",
+			"category": "tool",
+			"stage": "refined",
+			"weight": 1.6,
+			"stack": 1,
+			"two_handed": true,
+			"durability": 220,
+			"_about": "A barbed harpoon with a rope line tied at its binding (Kyle, 2026-12-24; HarpoonLines): thrown, it stays fast in a seal or big fish it doesn't kill, and the line holds the animal within line_m while it tires; hold right click to haul it in, then finish it with a strike. A miss is hauled back on the line.",
+			"parts": [
+				{
+					"role": "haft",
+					"label": "Shaft",
+					"weight": 0.4,
+					"default": "hazel",
+					"default_condition": "seasoned"
+				},
+				{
+					"role": "bone_tool",
+					"label": "Barbed point",
+					"weight": 0.35,
+					"default": "bone",
+					"default_condition": "sound"
+				},
+				{
+					"role": "binding",
+					"label": "Binding",
+					"weight": 0.1,
+					"default": "sinew",
+					"default_condition": "retted"
+				},
+				{
+					"role": "binding",
+					"label": "Line",
+					"weight": 0.15,
+					"default": "nettle",
+					"default_condition": "retted"
+				}
+			],
+			"look": {
+				"shape": "rod",
+				"color": [
+					0.62,
+					0.52,
+					0.38
+				]
+			},
+			"tool": {
+				"strike": {
+					"swing": 0.85,
+					"damage": 9,
+					"fish_mult": 4.0,
+					"reach_m": 4.3
+				},
+				"throw": {
+					"damage": 9,
+					"range_m": 15,
+					"line_m": 15
+				}
+			}
 		}
 	},
 	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",

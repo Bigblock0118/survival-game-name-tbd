@@ -244,6 +244,7 @@ Systems, one file each:
 - [Granite moor](docs/design/granite-moor.md): granite domes beyond the first map (`Geology.domes`), the heath upland, tors, peat hollows, heather, bilberry, gorse, bracken and cotton grass.
 - [Ground stone axes and adzes](docs/design/ground-stone.md): sandstone slabs, ground axes and adzes, hewing.
 - [Haulers: travois and sledge](docs/design/haulers.md): travois and sledge, hitching, lashed logs.
+- [Harpoon on a line](docs/design/harpoon-lines.md): a barbed harpoon thrown on a 15 m rope that holds a struck seal or big fish, tiring it, hauled in by holding right click, snapping if pulled too hard, the line drawn to the animal (`HarpoonLines`, `HarpoonLineViews`).
 - [Healing remedies](docs/design/remedies.md): remedy items, mending and easing.
 - [Hide work and clothing](docs/design/hide-work-and-clothing.md): pelts to rawhide, fur and leather, clothing, rain gear, fur treatment, M4.1 leftovers.
 - [HUD, field guide, player model and equipment](docs/design/hud-and-equipment.md): HUD meters and badges, hurt flash and hit-direction marks (`HitMarks`), field guide, item uses, player model, wear slots, belts, pouches.

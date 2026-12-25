@@ -26,7 +26,9 @@ static func animal(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["LMB", "Strike it", true])
 	else:
 		b.acts.append(["LMB", "Strike it (weak: a club, throwing stick or spear hits harder)", true])
-	if Hunting.can_throw(tool):
+	if HarpoonLines.is_line_tool(tool) and HarpoonLines.holding(c.authority, c.pid):
+		b.acts.append(["RMB", "Hold to haul in the line" if e.has("line") else "Hold to haul in the line (it's fast in another)", e.has("line")])
+	elif Hunting.can_throw(tool):
 		b.acts.append(["RMB", "Throw the %s" % ItemDefs.item_name(tool).to_lower(), true])
 
 
