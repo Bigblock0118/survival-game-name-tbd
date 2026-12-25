@@ -798,8 +798,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -848,7 +848,7 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				errors.append("%s: gives_stage must be one of its stages and have months" % w)
 		if d.has("picked_keeps") and (float(d["picked_keeps"]) <= 0.0 or float(d["picked_keeps"]) >= 1.0):
 			errors.append("%s: picked_keeps must be a growth between 0 and 1" % w)
-		if (d.get("gives", []) as Array).is_empty():
+		if (d.get("gives", []) as Array).is_empty() and not bool(d.get("look_only", false)):
 			errors.append("%s: gives nothing" % w)
 		for g in d.get("young_gives", []):
 			if not items.has(g.get("item", "")) or int(g.get("count", 0)) < 1 or items[g["item"]].get("category", "") != "food":
@@ -1211,8 +1211,8 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		for k in ["hp", "walk", "run"]:
 			if float(d.get(k, 0.0)) <= 0.0:
 				errors.append("%s: '%s' must be above 0" % [w, k])
-		if not ["open", "forest", "water", "shore", "hills", "any"].has(d.get("habitat", "")):
-			errors.append("%s: habitat must be open, forest, water, shore, hills or any" % w)
+		if not ["open", "forest", "water", "shore", "hills", "island", "any"].has(d.get("habitat", "")):
+			errors.append("%s: habitat must be open, forest, water, shore, hills, island or any" % w)
 		if bool(d.get("charge", false)):
 			for k in ["charge_m", "bite_m", "bite_s", "bite_damage", "flee_after_hits", "flee_hp"]:
 				if not d.has(k):
@@ -1225,6 +1225,23 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("%s: spawn_chance must be in (0, 1]" % w)
 		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
 			errors.append("%s: needs active [from, to] and size [l, h, w]" % w)
+		# Seabirds (Kyle, question 3510): months a species is about or lays in,
+		# and what it leaves in the nest beside each egg.
+		var lay: Dictionary = d.get("lays", {})
+		# A water species gives its months per water instead (FishWaters:
+		# {"fresh": [first, last], "sea": [first, last]}).
+		var spans: Array = [lay.get("months", null)]
+		var own: Variant = d.get("months", null)
+		if own is Dictionary:
+			spans.append_array((own as Dictionary).values())
+		else:
+			spans.append(own)
+		for mo in spans:
+			if mo != null and (not (mo is Array) or (mo as Array).size() != 2):
+				errors.append("%s: months must be [first, last]" % w)
+		for wi in lay.get("with", []):
+			if not (wi is Array) or (wi as Array).size() != 2 or not items.has(str(wi[0])):
+				errors.append("%s: lays with must be [item, count] of known items" % w)
 	# Game and fish stocks (WildStocks, question 2210): each species in one group at most.
 	var stocks: Dictionary = an.get("stocks", {})
 	if float(stocks.get("cell_m", 0.0)) <= 0.0:

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cif2ba5kjkbcj"
+path="res://.godot/imported/surface_coat_gull.png-fb591ee08bd2e5b7c50451210a38a752.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_gull.png"
+dest_files=["res://.godot/imported/surface_coat_gull.png-fb591ee08bd2e5b7c50451210a38a752.image"]
+
+[params]
+
