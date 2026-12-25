@@ -140,9 +140,10 @@ static func _memo(t, seed: int) -> void:
 			var b := sb + Vector2i(dx, dz)
 			Basins.islands_of(b, seed)
 			Basins.shoals_of(b, seed)
-			same = same and Basins.islands_of(b, seed) == Basins._islands_of(b, seed) \
+			Basins.skerries_of(b, seed)
+			same = same and Basins.skerries_of(b, seed) == Basins._skerries_of(b, seed) and Basins.islands_of(b, seed) == Basins._islands_of(b, seed) \
 				and Basins.shoals_of(b, seed) == Basins._shoals_of(b, seed)
-	t.check(same, "a basin's kept islands and shoals are the ones worked out afresh")
+	t.check(same, "a basin's kept islands, shoals and skerries are the ones worked out afresh")
 	var n := 300
 	var t0 := Time.get_ticks_usec()
 	for i in n:
