@@ -197,6 +197,11 @@ when this file and they disagree, they win. Keep this file in step with them
 - Start each session with `git fetch origin`; on a clean `main` run
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.
+- On a PC, `.claude/settings.json` runs two hooks from `.claude/hooks/`
+  (Block, 2026-12-25): one fetches `origin`'s `main` at session start and
+  prints how far your copy is behind (it only reports; you still pull or
+  merge yourself), one has Godot parse a `.gd` file after you edit it and
+  shows any parse error. Fix what it shows. It replaces no test.
 - Start every new branch from `origin/main` (`git switch -c NAME origin/main`),
   never from another open branch or a test copy with branches merged in.
   Check open work on your files first:
