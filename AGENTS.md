@@ -20,6 +20,8 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
   An entry there is a request, not a decision, and it never holds private details.
 - For Block's work, Claude Code hands out tasks and manages the repository (Block, 2026-12-23): Block's agents also share a task board in a local vault on his PC, outside the repository.
   Take the tasks there whose owner is you; Claude Code reviews your pull request before Block is asked to merge it, and repository asks still go in `docs/agents/handoff.md`.
+- The steps of the procedures every session repeats are in `.claude/skills/<name>/SKILL.md` (Block, 2026-12-25), listed in `.claude/skills/README.md`: starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing a pull request and an F10 run.
+  Open the one that fits before you start; they hold commands and their order, and `CLAUDE.md` is right where the two differ.
 - `STATUS.md` lists the top priorities for the next playtest; keep a priority's lines there current when your branch changes its state.
 - Open pull requests are the list of who is working on what: list them before you start and before you edit `docs/roadmap/`, `docs/design/` or `docs/questions/`, and open a draft pull request with your first push.
 - Don't push to another agent's branch or rewrite the lines its open pull request changes.

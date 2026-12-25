@@ -100,11 +100,14 @@ Everything below runs on the host and reaches clients only through `NetSync`:
 - Wild goats and sheep shut in a closed pen become the nearest player's kept animals from the host's animal step (`Herding.pen_wild`); a pit's live catch is hauled out through the ordinary E on a trap (`Herding.haul_out`), so clients need nothing new.
 - Every cure pass (`GameAuthority._cure_pass`, every `CURE_INTERVAL`): plant growth and spread (`PlantSpread`), curing, souring and fermenting, sap, weirs, embers burning out, carried animals' needs, trail fading, mills grinding (`Mills.step`), powered machines working (`Machines.step`, their power shared by `DriveTrain`).
 - The clock, the weather and the climate (`Climate`, `Weather`, `Wind`) are read from the host's state (`NetSync.shared_state()`: `climate`, `weather`), so every player sees the same rain and season.
+- The F6 debug tools are the host's (decided by Block, 2026-12-25; first draft on main (pull request 865)): `NetSession._c_request` refuses a joined player's `give_test_kit` and `debug_*` calls (`ClientDebug.METHODS`) with the reason `debug` and the line `ClientDebug.REFUSED`, unless the host ticks "Let joined players use the debug tools" on the F6 Player page (`ClientDebug.set_allowed`, authority meta, off each time hosting starts, never saved).
+- A peer that has joined is not joined again by a second hello (`NetSession._c_hello` returns at once for a peer in `_peer_pid`).
 - The F6 Jimbo debuff (Block, 2026-12-23; `docs/design/jimbo-debuff.md`) is the host's switch alone: `ReplicaAuthority.debug_set_jimbo` refuses it on a client and it isn't in `FORWARDED`; the host's switch reaches clients through the shared state key `debug` and the welcome snapshot's `jimbo`.
 
 ## Checklist for a new system (co-op)
 
 - Every change goes through a `request_*` on `GameAuthority` (or a helper it forwards to); the client never edits the world, an entity or an inventory itself.
+- A new debug call the F6 panel makes also goes in `ClientDebug.METHODS`, so the host refuses it from joined players unless the host allows them.
 - A new `request_*`, or a debug call the F6 panel makes, gets its entry in `ReplicaAuthority.FORWARDED` (argument types after the player id) and an override in `ReplicaAuthority` if the client should show something at once; the smoke test fails if a `request_*` is missing from `FORWARDED`.
 - Anything that changes over time is stepped from the host's tick, survival step or cure pass above, from game time (`clock.hours`), never from the frame clock or `Time`, so a client that joins late sees the same thing.
 - State clients must see lives in entities, chunks, the player dict, or `NetSync.shared_state()`; a new kind of shared authority state gets its key there.

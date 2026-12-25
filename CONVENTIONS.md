@@ -213,9 +213,20 @@ when this file and they disagree, they win. Keep this file in step with them
   (Block, 2026-12-23). Block's agents share a task board in a vault on his
   PC, outside the repository; Claude Code reviews their changes before Block
   merges them. Grok doesn't change the repository.
+- Kyle's sessions read a copy of Block's vault (Block, 2026-12-24): clone the
+  private repo `Stoneandembers/stone-and-embers-vault` beside this one, pull
+  it at session start and read `START-HERE-FOR-KYLE.md`. It informs, never
+  decides; never take its tasks. Notes or requests to Block's side go in an
+  issue there titled `Note: ...` or `Request: ...`.
 - A pull request body starts with `Agent:` (who wrote it) and `Owner:` (Block
   or Kyle, who asked for it), and has a `Model:` line naming the model that
   did the work when you can tell. `STATUS.md` lists the playtest priorities.
+- The steps of the procedures every session repeats are in
+  `.claude/skills/NAME/SKILL.md` (Block, 2026-12-25; list in
+  `.claude/skills/README.md`): `start-work`, `run-tests`,
+  `bump-save-version`, `add-item`, `open-question`, `review-agent-pr`,
+  `f10-benchmark`. Open the one that fits before you start. They hold
+  commands, not rules: `CLAUDE.md` is right where they differ.
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
   wrong guess broke `main` once (a duplicate `GameData.color` with a parse
@@ -247,7 +258,10 @@ when this file and they disagree, they win. Keep this file in step with them
   playtest, fill in `docs/playtest/README.md`'s check sheet in `docs/playtest/results/` and update each
   priority's `Played` line in `STATUS.md`.
 - The smoke test is a list of named steps (`_steps()` in
-  `tests/smoke_test.gd`); add a new check as a new row there. CI runs it in
+  `tests/smoke_test.gd`). Add a new check as a new file, not a new row:
+  `tests/smoke_NAME.gd` with `static func run(t)` (only `t`) runs by itself as
+  step `smoke_NAME` (`tests/step_finder.gd` finds it and picks its shard).
+  Don't edit `_steps()` or `SHARD_STARTS`. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
   `-- --only=NAME,NAME` runs just those steps, to check one system quickly.
   Run a new step alone with `--only` before pushing: it must pass that way.

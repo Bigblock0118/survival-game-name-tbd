@@ -3,6 +3,7 @@
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - Inspect thoughts (asked for by Block, first draft; the first of his six immersive progression aids, the rest planned in ROADMAP M6): `Thoughts` (`scripts/ui/thoughts.gd`) picks the character's remark about an item, tree, log, stump, plant, block, fire, carcass or water from `data/discovery.json` "thoughts" (validated by `GameData`), shown only while the other parts it involves are carried (`with` groups: item ids or `action:NAME`); the most specific wins.
+  A swimming fish is a subject too (Block, question 85701): "fish:SPECIES", then "fish" (any species whose habitat is water); land animals have none, so I at them still says nothing.
   Thoughts for the bronze road (2026-12-24, from the spawn-to-bronze path page): heather (granite country), tin sand, tin stone, the furnace lining, tuyere and shaft, tin ingots and pieces, and the large crucible.
   Inspect is its own key, I (Block, question 141): the player emits `inspected(target)` and main shows the thought (`HUD.thought`), or `Thoughts.nothing_text`; I at nothing inspects the held item; the inventory's details show the hovered item's thought.
   E is unchanged.

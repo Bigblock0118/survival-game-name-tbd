@@ -1,0 +1,52 @@
+---
+name: add-item
+description: Add a new item, placed piece or world object to the game with everything it must come with. Use when a branch adds an item id, a recipe, a placed system or its art, guide page and tests.
+---
+
+# Add an item
+
+An item merges with its data, art, guide page, tests and plan lines in one pull request.
+The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list to walk.
+
+## Data
+
+- The item goes in a new part file named for the feature, `data/items/<feature>.json`, holding `{"items": {...}}`.
+  Edit `data/items.json` only to change what is already there.
+- An id defined twice fails at startup and in CI: run `python3 .github/scripts/data_keys.py`.
+- Numbers go in the data files, not in code.
+- Renaming or removing an id means updating every place that uses it, and `GameData`'s validation, in the same branch.
+
+## Art
+
+- An inventory icon in `data/textures/<feature>.json` (the smoke test checks every item has one), and its look in the world.
+- Every model and texture is blocky voxel (`docs/roadmap/art-and-textures.md`), following `docs/texture_style.md`.
+- New art is shown to Block as a preview before it goes in.
+- For sounds and textures, look at the free sources first (freesound.org, ambientcg.com, polyhaven.com, kenney.nl; CC0 or similar only; Block, 2026-12-22) and record each source and licence in the pull request and beside the files.
+
+## Guide
+
+- A field guide page, or an update to the system's page, in `data/guide/<feature>.json`.
+- Numbers with units are written as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`, and in code go through `Units`.
+- A picture (`{img:NAME}`) carries no numbers with units.
+
+## Code
+
+- Every world or inventory change goes through `GameAuthority.request_*`; the logic sits in a focused helper, not in `game_authority.gd`.
+- A new placed system plugs in through `Systems` (`docs/design/system-registry.md`) and asks `PlacedThings.is_free` before it is set down.
+- A target box or right-click hint goes in the system's helper in `scripts/ui/target_hints/`.
+- A new `request_*` needs its override in `ReplicaAuthority` and an entry in `ReplicaAuthority.FORWARDED` (checklist in `docs/design/coop.md`).
+- Read `.claude/rules/frame-time.md` and `.claude/rules/rendering.md` first: shared materials and meshes, short frames.
+
+## Checks
+
+- New behaviour gets smoke checks in the same branch, as a new row in `_steps()` that passes alone with `--only`.
+- No free items: a new way of giving things back adds a round to `tests/smoke_no_free_items.gd`.
+- `python3 tools/progression/progression_check.py` before and after: a new item under "Nothing gives" or "Nothing uses" needs a recipe, a source or a use, or a line in the pull request saying why not.
+- Saved state changed: skill `bump-save-version`.
+
+## Plan files
+
+- The system's file in `docs/design/` (and a line in "Current design" in `CLAUDE.md` for a new system, in its sorted place).
+- The part's file in `docs/roadmap/`, with status as it is on `main`.
+- A report in `docs/report/<yyyy-mm-dd>-<topic>.md`.
+- Choices the plan doesn't cover: skill `open-question`.

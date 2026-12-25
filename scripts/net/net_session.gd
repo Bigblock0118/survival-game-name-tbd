@@ -132,6 +132,7 @@ func host(port := DEFAULT_PORT, host_name := "Host", open_port := false) -> Erro
 	_connect_once(multiplayer.peer_disconnected, _on_peer_disconnected)
 	mode = "host"
 	local_pid = 1
+	ClientDebug.set_allowed(authority, false)   # joined players get no debug tools until the host allows them
 	authority.players[1]["name"] = host_name
 	NetSync.park_absent(authority, [1])
 	sync.start()
@@ -394,6 +395,8 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	if mode != "host":
 		return
 	var peer := multiplayer.get_remote_sender_id()
+	if _peer_pid.has(peer):
+		return   # already joined: a second hello is ignored (Block, 2026-12-25)
 	var build_why := CoopBuild.refusal(protocol, save_version, build)
 	if build_why != "":
 		print("[co-op] Refused a join from another build: %s" % build_why)
@@ -466,6 +469,11 @@ func _c_request(method: String, args: Array) -> void:
 		return
 	if not talk and OneLife.request_refusal(authority, pid) != "":   # out of a one-life world: watching only
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "out"})
+		return
+	var debug_why := ClientDebug.refusal(authority, method)
+	if debug_why != "":   # the F6 debug tools are the host's (Block, 2026-12-25)
+		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "debug"})
+		_h_feedback.rpc_id(peer, debug_why)
 		return
 	var t0 := Time.get_ticks_usec()
 	var res = authority.callv(method, [pid] + args)

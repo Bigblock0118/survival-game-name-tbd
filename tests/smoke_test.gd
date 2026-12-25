@@ -12,7 +12,10 @@ const SEED := 20261215
 ## "[step ...]" times a run prints.
 ## Rebalanced 2026-12-18 (asked for by Block) by the mean step times of three
 ## main runs: about 150-165 s of steps each (was 127 to 198 s).
-const SHARD_STARTS: Array[String] = ["smoke_regions", "test_save_load", "smoke_crucible"]
+## Rebalanced 2026-12-25 (asked for by Block): the sea and region steps had
+## grown one shard to 780 s of steps beside 117, 218 and 482 s; cut at
+## smoke_sea and smoke_region_jobs they are about 330, 365, 420 and 480 s.
+const SHARD_STARTS: Array[String] = ["smoke_sea", "smoke_region_jobs", "smoke_crucible"]
 
 var fails: Array[String] = []
 var passes := 0
@@ -28,6 +31,7 @@ var banked := {}   # items the test moved out of the inventory to keep slots fre
 var main_site := Vector3i(-1, -1, -1)   # the main flat grass test site (setup)
 var gen_fingerprint := PackedStringArray()   # of the world as generated, before any step touches it (smoke_gen_fingerprint)
 var script_errors := ScriptErrors.new()   # every SCRIPT ERROR fails the run (see ScriptErrors)
+const STEP_FINDER := preload("res://tests/step_finder.gd")   # finds the steps no row of _steps() names
 
 
 ## Collects the engine's script errors (parse errors in a loaded test file,
@@ -115,18 +119,9 @@ func _run() -> void:
 	TallGrass.cfg()["clear_to_place"] = false
 	print("  [setup: %.1f s]" % ((Time.get_ticks_msec() - setup_t0) / 1000.0))
 	_check_script_errors("setup")
-	var steps := _steps()
-	var starts: Array[int] = [0]
-	for name in SHARD_STARTS:
-		for i in steps.size():
-			if steps[i][0] == name:
-				starts.append(i)
-	starts.append(steps.size())
-	var lo := 0
-	var hi := steps.size()
-	if shard.x > 0:
-		lo = starts[shard.x - 1]
-		hi = starts[shard.x]
+	# The rows of _steps() in this shard, then the tests/smoke_*.gd files no
+	# row names that tests/step_finder.gd gives this shard (see there).
+	var steps: Array = STEP_FINDER.plan(self, shard.x)
 	# -- --only=NAME,NAME runs just those steps (after the shared setup), for
 	# checking one system locally; CI never passes it.
 	var only := PackedStringArray()
@@ -138,13 +133,13 @@ func _run() -> void:
 	if only.has("smoke_no_free_items"):
 		for step in ["hoists", "juicing", "mills", "oven", "rope_ladders", "rope_bridges", "trail_markers", "power"]:
 			only.append("smoke_" + step)
-	for i in range(lo, hi):
-		if not only.is_empty() and not only.has(steps[i][0]):
+	for step in steps:
+		if not only.is_empty() and not only.has(step[0]):
 			continue
 		var t0 := Time.get_ticks_msec()
-		(steps[i][1] as Callable).call()
-		print("  [step %s: %.1f s]" % [steps[i][0], (Time.get_ticks_msec() - t0) / 1000.0])
-		_check_script_errors(str(steps[i][0]))
+		(step[1] as Callable).call()
+		print("  [step %s: %.1f s]" % [step[0], (Time.get_ticks_msec() - t0) / 1000.0])
+		_check_script_errors(str(step[0]))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -204,7 +199,9 @@ func _shard_arg() -> Vector2i:
 const SMOKE_SALT := preload("res://tests/smoke_salt.gd")   # salt springs, brine and salting (one load for its three steps)
 
 ## Every check after setup, in order: [name, callable]. Shards are contiguous
-## runs of these, split at SHARD_STARTS.
+## runs of these, split at SHARD_STARTS. A new check doesn't need a row: a
+## tests/smoke_*.gd file with `static func run(t)` that no row names is found
+## and run as a step of its own (tests/step_finder.gd).
 func _steps() -> Array:
 	return [
 		["test_textures", func() -> void: _test_textures()],
@@ -287,6 +284,7 @@ func _steps() -> Array:
 		["smoke_stone_age_fixes", func() -> void: load("res://tests/smoke_stone_age_fixes.gd").run(self)],
 		["smoke_playtest_2_fixes", func() -> void: load("res://tests/smoke_playtest_2_fixes.gd").run(self)],
 		["smoke_playtest_bug_fixes", func() -> void: load("res://tests/smoke_playtest_bug_fixes.gd").run(self)],
+		["smoke_fire_clear", func() -> void: load("res://tests/smoke_fire_clear.gd").run(self)],
 		["smoke_camp_respawn", func() -> void: load("res://tests/smoke_camp_respawn.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
@@ -469,6 +467,7 @@ func _steps() -> Array:
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
 		["smoke_weeds_fallow", func() -> void: load("res://tests/smoke_weeds_fallow.gd").run(self, _find_flat_site(520, 430))],
+		["smoke_weed_tufts", func() -> void: load("res://tests/smoke_weed_tufts.gd").run(self, _find_flat_site(540, 450))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_canoes", func() -> void: load("res://tests/smoke_canoes.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_steer_refusals", func() -> void: load("res://tests/smoke_steer_refusals.gd").run(self)],

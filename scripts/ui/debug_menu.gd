@@ -26,6 +26,7 @@ var _weather_buttons := {}
 var _god: CheckButton
 var _jimbo: CheckButton
 var _jimbo_who: Label
+var _client_debug: CheckButton
 var _open_size := Vector2.ZERO
 
 
@@ -180,7 +181,19 @@ func _player_page() -> VBoxContainer:
 	_button(r1, "To the nearest floodplain", func(): action.emit("to_floodplain"))
 	_god_row(p)
 	_jimbo_row(p)
+	_client_debug_row(p)
 	return p
+
+
+## Whether joined co-op players may use these debug tools (Block,
+## 2026-12-25; ClientDebug): the host's switch, off each time hosting starts.
+func _client_debug_row(p: VBoxContainer) -> void:
+	var r := _row(p, "Co-op")
+	_client_debug = CheckButton.new()
+	_client_debug.text = "Let joined players use the debug tools (off each time you host)"
+	_client_debug.focus_mode = Control.FOCUS_NONE
+	_client_debug.toggled.connect(func(on: bool): ClientDebug.set_allowed(authority, on))
+	r.add_child(_client_debug)
 
 
 ## God mode (asked for by Kyle, 2026-12-24): nothing hurts you and every meter
@@ -274,6 +287,9 @@ func open() -> void:
 	spawn.refresh()
 	_clock_stop.set_pressed_no_signal(clock.paused)
 	_jimbo_refresh()
+	if _client_debug != null:
+		_client_debug.set_pressed_no_signal(ClientDebug.allowed(authority))
+		_client_debug.disabled = authority is ReplicaAuthority
 	if _god != null:
 		_god.set_pressed_no_signal(GodMode.shown_on(authority, pid))
 	_update_status()
