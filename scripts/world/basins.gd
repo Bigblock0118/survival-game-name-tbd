@@ -259,6 +259,41 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_
 	return best
 
 
+## A basin's islands, shoals and skerries come from the seed alone but take
+## 4 to 20 microseconds each to work out, and `seas_for` asks for them on
+## every call, so `Sea.at` and every system asking about the sea paid for
+## them each time (Kyle's all-pull-requests save, 2026-12-25: 0.2 to 0.3 ms a
+## call). The main thread keeps what it worked out per basin and seed, in
+## `Engine` metadata (static vars can be re-initialised); worker threads
+## (the generator, the mesher) work them out afresh, since a Dictionary must
+## not grow while other threads read it. The answers are the same either way.
+const MEMO_MAX := 4096
+
+
+static func _memo_get(kind: String, b: Vector2i, s: int) -> Variant:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id() or not Engine.has_meta("basins_memo"):
+		return null
+	var m: Dictionary = Engine.get_meta("basins_memo")
+	if int(m.get("seed", 0)) != s:
+		return null
+	var k: Dictionary = m.get(kind, {})
+	return k.get(b, null)
+
+
+static func _memo_put(kind: String, b: Vector2i, s: int, v: PackedVector4Array) -> PackedVector4Array:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return v
+	var m: Dictionary = Engine.get_meta("basins_memo") if Engine.has_meta("basins_memo") else {}
+	if int(m.get("seed", 0)) != s or int(m.get("n", 0)) > MEMO_MAX:
+		m = {"seed": s, "n": 0}
+		Engine.set_meta("basins_memo", m)
+	if not m.has(kind):
+		m[kind] = {}
+	(m[kind] as Dictionary)[b] = v
+	m["n"] = int(m.get("n", 0)) + 1
+	return v
+
+
 ## The islands of sea basin b: Vector4(x, z, radius, peak) each, from the
 ## seed alone. A large one in about half the basins, then none to two medium
 ## and none to four small (Block, question 3511), largest first, each set
@@ -267,6 +302,13 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_
 ## less SEA_WOBBLE), and ISLE_GAP from every other island's; one with no room
 ## left after ISLE_TRIES places is left out. Static.
 static func islands_of(b: Vector2i, s: int) -> PackedVector4Array:
+	var got = _memo_get("isles", b, s)
+	if got != null:
+		return got
+	return _memo_put("isles", b, s, _islands_of(b, s))
+
+
+static func _islands_of(b: Vector2i, s: int) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	if not is_sea(b, s):
 		return out
@@ -312,6 +354,13 @@ static func islands_of(b: Vector2i, s: int) -> PackedVector4Array:
 ## peak), radius under ISLE_R_LO. None to three a basin, each on a stretch of
 ## shore no other sheet of sea comes near. Static.
 static func shoals_of(b: Vector2i, s: int) -> PackedVector4Array:
+	var got = _memo_get("shoals", b, s)
+	if got != null:
+		return got
+	return _memo_put("shoals", b, s, _shoals_of(b, s))
+
+
+static func _shoals_of(b: Vector2i, s: int) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	if not is_sea(b, s):
 		return out
