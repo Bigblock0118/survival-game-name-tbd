@@ -947,7 +947,8 @@ static func _validate_fire(db: Dictionary, errors: Array[String]) -> void:
 		for ph in phs:
 			if float(ph.get("h", 0.0)) <= 0.0:
 				errors.append("survival.json poisoning %s: every phase needs h above 0" % pk)
-	for k2 in ["gut", "spoiled", "pond_water"]:
+	errors.append_array(SeaBlooms.validate(db["survival"].get("sea_blooms", {})))   # sea food that poisons you
+	for k2 in ["gut", "spoiled", "pond_water", "shellfish_toxin", "acid"]:
 		if not pkinds.has(k2):
 			errors.append("survival.json poisoning: kind '%s' is missing" % k2)
 	for iid in items:

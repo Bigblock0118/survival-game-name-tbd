@@ -232,6 +232,7 @@ static func cook_entry(item_id: String, st: Dictionary) -> Dictionary:
 	if frac(st) > 0.0:
 		e["spoil"] = frac(st)
 	Salting.carry(st, e)   # salted stays salted when cooked (question 4022)
+	SeaBlooms.carry(st, e)   # and a bloom's poison stays through cooking
 	return e
 
 
@@ -257,6 +258,7 @@ static func entry_stack(entry: Dictionary) -> Dictionary:
 	if entry.has("q"):
 		st["q"] = float(entry["q"])
 	Salting.carry(entry, st)   # question 4022
+	SeaBlooms.carry(entry, st)
 	Stews.carry(entry, st)   # a stew portion keeps what it is made of
 	return st
 

@@ -446,11 +446,37 @@
 		"mark_max": 4
 	},
 
+	"sea_blooms": {
+		"_about": "Shellfish poisoning in a bloom (asked for by Kyle, 2026-12-24: sea food that poisons you; SeaBlooms): in months, each square of square_m on the coast blooms in a spell of spell_days with chance chance. Shellfish gathered there from a plant with blooms carry the poison through cooking and boiling; one portion gives a shellfish_toxin course of dose. Months 2 to 5 are late spring and summer, the months without an R. First-draft numbers.",
+		"months": [2, 5],
+		"square_m": 384.0,
+		"spell_days": 4.0,
+		"chance": 0.3,
+		"dose": 0.35
+	},
 	"poisoning": {
 		"_about": "Food poisoning (Block, 2026-12-22, questions 2021-2024): one illness system for spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms (FoodPoisoning). Each thing eaten or drunk that makes you ill starts a course of its kind with a dose: nothing shows for onset_h game hours, then its phases run in turn, each for h hours, costing health, water and kcal per hour times the dose (vomit: the stomach empties at the phase's start). A phase with quiet true has no symptoms (the death cap's false recovery). While a course is in a phase with symptoms, health does not recover. Charcoal powder swallowed before a course's sickness starts multiplies its dose by charcoal (only kinds that have it); settles: an upset stomach of this kind ends within the remedy's settles_h. A raw_risk item's health is the health its course costs in all (dose = health / the kind's health per dose). once: a kind that can't run twice at a time (pond water). max_courses: courses kept at once. First-draft numbers.",
 		"max_courses": 12,
 		"_sway_about": "A phase with sway (0 to 1) makes the view sway and blur that much at dose 1, coming on over sway_in_h and wearing off over sway_out_h (fly agaric; Block, question 2027; DizzyView, FoodPoisoning.sway).",
 		"kinds": {
+			"shellfish_toxin": {
+				"name": "Shellfish poisoning",
+				"_about": "Paralytic shellfish poisoning from a bloom (SeaBlooms): it comes on within the hour, numbs the lips and hands, then weakens you; nothing settles it and charcoal doesn't help once eaten. A big meal of poisoned shellfish can kill.",
+				"onset_h": 0.5,
+				"phases": [
+					{"h": 3.0, "health": 2.0, "water": 1.0, "kcal": 10.0, "badge": "Numb", "text": "Your lips and fingertips tingle and go numb: those shellfish were poisoned by the sea."},
+					{"h": 8.0, "health": 3.0, "water": 1.5, "kcal": 20.0, "badge": "Weak and numb", "text": "A heavy weakness spreads through your arms and legs. Rest, drink and wait for it to pass."}
+				]
+			},
+			"acid": {
+				"name": "Acid burn",
+				"_about": "Acid weed (Desmarestia) eaten: its cells hold acid that burns the mouth and stomach. Short; a settling remedy ends it.",
+				"onset_h": 0.1,
+				"settles": true,
+				"phases": [
+					{"h": 3.0, "health": 2.5, "water": 2.0, "kcal": 20.0, "vomit": true, "badge": "Burnt stomach", "text": "Your mouth and stomach burn and you retch: that weed was sour with acid."}
+				]
+			},
 			"gut": {"name": "Upset stomach", "onset_h": 1.5, "settles": true, "charcoal": 0.5,
 				"phases": [{"h": 6.0, "health": 2.0, "water": 2.0, "kcal": 30.0, "vomit": true, "badge": "Upset stomach",
 					"text": "Your stomach cramps and you retch: something you ate was bad."}]},

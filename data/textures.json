@@ -1966,7 +1966,16 @@
 			"plant_oyster_cultch_mature_2"
 		],
 		"surface.coat_veined_squid": "surface_coat_veined_squid",
-		"surface.coat_curled_octopus": "surface_coat_curled_octopus"
+		"surface.coat_curled_octopus": "surface_coat_curled_octopus",
+		"plant.acid_weed": "plant_acid_weed_mature_1",
+		"plant.acid_weed_young": [
+			"plant_acid_weed_young_1",
+			"plant_acid_weed_young_2"
+		],
+		"plant.acid_weed_mature": [
+			"plant_acid_weed_mature_1",
+			"plant_acid_weed_mature_2"
+		]
 	},
 	"model_dir": "res://assets/models/",
 	"_models_note": "3D models (.glb) from art packs, drawn instead of a sprite or shape near the camera (BlockTextures.model, ModelMeshes, EntityViews). plant.<species>_<stage>: near (full detail) and far (lighter) lists, one file per look variant. item.<id>: lying on the ground. held.<id>: in the hand (HeldModels). Farming pack by Block (farming_assets_v01).",
@@ -3271,6 +3280,18 @@
 				"voxel:plant.oyster_cultch_mature_1",
 				"voxel:plant.oyster_cultch_mature_2"
 			]
+		},
+		"plant.acid_weed_young": {
+			"near": [
+				"voxel:plant.acid_weed_young_1",
+				"voxel:plant.acid_weed_young_2"
+			]
+		},
+		"plant.acid_weed_mature": {
+			"near": [
+				"voxel:plant.acid_weed_mature_1",
+				"voxel:plant.acid_weed_mature_2"
+			]
 		}
 	},
 	"items": {
@@ -3994,6 +4015,7 @@
 		"winkles_boiled": "winkles_boiled",
 		"winkles_cooked": "winkles_cooked",
 		"winkles_raw": "winkles_raw",
-		"squid_ink": "squid_ink"
+		"squid_ink": "squid_ink",
+		"acid_weed": "acid_weed"
 	}
 }

@@ -413,6 +413,7 @@ static func _bake(l: Dictionary) -> void:
 		if spoil >= 1.0:
 			made["spoil"] = spoil
 		Salting.carry(st, made)   # salted stays salted when roasted (question 4022)
+		SeaBlooms.carry(st, made)
 		l["stack"] = made
 	l["baked"] = true
 	l["fired"] = "baked"   # Fires._fired_count: the view redraws it

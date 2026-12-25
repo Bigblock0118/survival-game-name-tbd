@@ -1580,6 +1580,17 @@
 						"Clean a squid or an octopus and you get its meat and its ink sac. {item:squid_ink} is a dark brown-black liquid: paint and mark maps with it like a water paint.",
 						"[b]Eels[/b] live in the rivers, lakes and the sea alike. In autumn the grown eels leave the fresh water on their long journey to the sea, and the rivers fill with them, most of all on dark, moonless nights. That is when to set your fish traps and weirs: they take far more eels than at any other time of year. An eel is rich, fatty food, and smokes well."
 					]
+				},
+				{
+					"id": "sea_poisons",
+					"title": "Sea food that poisons you",
+					"text": [
+						"Most of what the sea gives is good to eat once it is cooked, but not all of it, and not at every time of year.",
+						"[b]Shellfish in a bloom.[/b] In late spring and summer a stretch of coast can have a bloom of tiny plants in the water for a few days. The {item:sea_mussels_raw|mussels}, {item:oysters_raw|oysters}, {item:scallops_raw|scallops}, {item:soft_clams_raw|clams} and {item:whelks_raw|whelks} there take its poison into their flesh. They look, smell and taste as they always do, and neither roasting nor boiling takes the poison out. Within the hour of eating them your lips and fingers tingle and go numb, then a heavy weakness spreads through you; a big meal of them can kill. The old rule of the coast is to eat mussels only in the months with an R in their name: leave them alone from late spring to the end of summer, or eat only a little and wait. A bloom passes in a few days, and the next stretch of coast may be clear.",
+						"Poisoned shellfish mixed into a stack with clean ones still poison the stack, a little less each portion, and a stew of them poisons the pot.",
+						"[b]Acid weed.[/b] {item:acid_weed} is a bushy olive-brown weed on the rocky sea bed, among the kelp. It looks like any other brown weed, but its cells hold acid: eaten, it burns your mouth and stomach and you retch for a few hours. Leave it in the sea.",
+						"See {entry:mushrooms|mushrooms and food poisoning} for how poisoning runs its course, and {entry:sea_life|sea life} for what is safe."
+					]
 				}
 			]
 		},
@@ -2352,6 +2363,7 @@
 		"lynx_rawhide": "Hang a scraped lynx pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"elk_hide": "Skin an elk carcass (hold the left mouse button with a sharp edge). Elk live only in the northern mixed forest and the taiga. The hide is big and heavy: scrape it soon with a {item:scraper}, then dehair it for leather or dry it into rawhide.",
 		"elk_rawhide": "Hang a scraped or dehaired elk hide on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage), nearly twice what a red deer's gives.",
-		"squid_ink": "Clean a squid or octopus caught in the sea (see {entry:squid_octopus|squid, octopus and eels}). Paint and mark with it like a water paint."
+		"squid_ink": "Clean a squid or octopus caught in the sea (see {entry:squid_octopus|squid, octopus and eels}). Paint and mark with it like a water paint.",
+		"acid_weed": "A bushy olive-brown weed on the rocky sea bed: cut it with E. It holds acid; don't eat it."
 	}
 }

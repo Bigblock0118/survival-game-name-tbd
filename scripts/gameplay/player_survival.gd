@@ -520,6 +520,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	if bad > 0.0:
 		msg += "  It tastes off."
 	msg += WildFoods.after_eating(a, pid, v, item)
+	msg += SeaBlooms.after_eating(v, st, item)   # shellfish from a bloom, acid weed
 	msg += Mushrooms.after_eating(a, pid, v, item)
 	Stews.after_eating(v, st)   # a poisonous mushroom in the pot poisons the stew
 	a.feedback.emit(pid, msg)

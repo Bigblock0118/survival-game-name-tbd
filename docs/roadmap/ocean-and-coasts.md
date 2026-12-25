@@ -61,6 +61,9 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Next: CI, and Kyle's look in the game on his graphics card.
    Squid, octopus and the eels' run (part 4 of Kyle's sea animals, asked for by Kyle, 2026-12-24: "Squid and octopus: in deeper rocky water, with ink and meat", "Eels: move between the rivers and the sea, and are a classic food for trapping"): the veined squid and curled octopus, ink clouds and squid ink paint, the eels' autumn run on dark nights; first draft on branch `claude/squid-octopus-eels-1798114041` (pull request 809); next: Kyle looks at the pictures and tries it in the game.
    How it works is in `docs/design/squid-octopus-eels.md`; open questions 5120 to 5125 in `docs/questions/q5120-squid-octopus-eels.md`.
+   Shellfish farming (asked for by Kyle, 2026-12-24: "maybe add the ability to farm some type of shellfish like muscle farms"): not built, its own pull request after the sea biomes; question 4125.
+   Sea food that poisons you (part 5 of Kyle's sea animals, asked for by Kyle, 2026-12-24: "can we add stuff you can eat in the ocean that is poison"): shellfish from a coast in a bloom, poisoned through cooking, and acid weed on the reefs; built on the sea biomes above; first draft on branch `claude/sea-food-poison-1798116168` (pull request 813); next: Kyle looks at the picture and tries it in the game.
+   How it works is in `docs/design/sea-poisons.md`; open questions 5130 to 5134 in `docs/questions/q5130-sea-poisons.md`; seal liver waits for the seals (pull request 797).
 5. **Waves on the deep sea (asked for by Kyle, 2026-12-23): first draft on main (pull request 643).**
    Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).

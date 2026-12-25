@@ -20820,6 +20820,35 @@
 					0.1
 				]
 			}
+		},
+		"acid_weed": {
+			"name": "Acid weed",
+			"category": "food",
+			"weight": 0.1,
+			"stack": 16,
+			"_about": "Sea food that poisons you (asked for by Kyle, 2026-12-24): Desmarestia cut from the rocky sea bed. It looks like any other brown weed, but its cells hold sulphuric acid: eaten, it burns the mouth and stomach for a few hours. Kept out of the water it releases its acid and goes pale.",
+			"food": {
+				"kcal": 4,
+				"greens": 2,
+				"water": 2,
+				"bulk": 4
+			},
+			"spoil": {
+				"keeps_h": 12,
+				"rots_h": 24
+			},
+			"poison": {
+				"kind": "acid",
+				"dose": 1.0
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.42,
+					0.36,
+					0.16
+				]
+			}
 		}
 	},
 	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",
