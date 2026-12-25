@@ -152,10 +152,11 @@ func _start_world() -> void:
 	_resume_one_life(launch)
 	apply_graphics()
 	_begin_playtest_log(launch)
-	if not loaded:
-		hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
-		if GameSettings.get_value("gameplay", "start_tips"):
-			_start_tips()
+	# A plan for the first night, each step held until done or skipped, in every
+	# new world and for a new player joining (Block, 2026-12-25; a joiner's
+	# start in _on_net_joined).
+	if launch["mode"] != "join":
+		start_tips.start(hud, world_id, not loaded, bool(GameSettings.get_value("gameplay", "start_tips")))
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
@@ -259,13 +260,6 @@ func _can_emote() -> bool:
 	return not bool(authority.vitals(local_pid).get("asleep", false))
 
 
-## The first-day tips (Options → Gameplay → Tips at the start).
-func _start_tips() -> void:
-	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.tip("Right-click a stick or knapping stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); hold E at the stream to drink.", 18.0)
-
-
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
 
 func _start_net(launch: Dictionary) -> void:
@@ -351,6 +345,8 @@ func _on_net_joined(pid: int) -> void:
 	LoadProgress.stage("views")
 	views.build_near_now()
 	player.input_enabled = true
+	# A player new to this world (no look chosen yet) gets the start tips too (Block, 2026-12-25).
+	start_tips.start(hud, "", PlayerLook.needs_choice(authority, pid), bool(GameSettings.get_value("gameplay", "start_tips")))
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
@@ -688,7 +684,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_open_chat()
 		KEY_H:
-			if not _menu_open and _hint_id != "":
+			if _menu_open:
+				pass
+			elif start_tips.showing():
+				start_tips.skip()   # H skips the start step shown (Block, 2026-12-25)
+			elif _hint_id != "":
 				hints.dismiss(_hint_id)
 
 
@@ -1063,6 +1063,7 @@ var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
+var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 
 
 ## I at a thing (or at nothing, for the held item): the character's remark,
@@ -1207,7 +1208,10 @@ func _update_hud(slow := true) -> void:
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
 	goals.observe(hf)
-	var hint := hints.hint(hf)
+	hf["asleep"] = bool(v.get("asleep", false))
+	var step := start_tips.update(hf, inv)
+	hud.set_step(step)
+	var hint := hints.hint(hf) if step == "" else {}   # the step says the same, so the hint waits
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
 	_playtest.hint(_hint_id, str(hint.get("text", "")))

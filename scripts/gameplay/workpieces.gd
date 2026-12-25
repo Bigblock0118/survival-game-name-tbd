@@ -181,7 +181,7 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	a.entities.changed(id)
 	CraftChoices.remember(a, pid, str(e["src"]["item"]), rid)
 	var r := Crafting.recipe_of(e)
-	var miss := missing(a, pid, Crafting.all_uses(r), bool(r.get("dry_wood", false)))
+	var miss := missing(a, pid, Crafting.all_uses(r, glue_carried(a, pid, r)), bool(r.get("dry_wood", false)))
 	if miss != "":
 		a.feedback.emit(pid, "%s also needs %s from your inventory as you work." % [r["name"], miss])
 	return {"ok": true, "action": "choose", "recipe": rid}
@@ -389,9 +389,10 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var busy := Hands.craft_reason(a, pid, ht[0], str(sg.get("tool", "")))
 	if busy != "":
 		return a._fail(pid, busy)
-	if bool(sg.get("optional", false)) and int(e["hits"]) == 0 and optional_unmet(a, pid, sg) != "":
+	if Crafting.optional_now(e, sg) and int(e["hits"]) == 0 and optional_unmet(a, pid, sg) != "":
 		# An optional last stage (sealing with pitch) with nothing to do it: finish without it.
 		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [optional_unmet(a, pid, sg), str(sg["verb"]).to_lower()])
+		_note_unbound(e, sg)
 		return _finish(a, pid, id, e, ht, {"ok": true, "action": "craft", "progress": 1.0})
 	if bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
 		return a._fail(pid, "To %s you need a burning fire or embers right beside the workpiece." % str(sg["verb"]).to_lower())
@@ -452,11 +453,12 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	e["stage"] = int(e.get("stage", 0)) + 1
 	e["hits"] = 0
 	var nxt: Dictionary = ss[int(e["stage"])]
-	if int(e["stage"]) == ss.size() - 1 and bool(nxt.get("optional", false)) and optional_unmet(a, pid, nxt) != "":
+	if int(e["stage"]) == ss.size() - 1 and Crafting.optional_now(e, nxt) and optional_unmet(a, pid, stage_variant(a, pid, nxt)) != "":
 		# Nothing for an optional last stage (sealing with pitch): finish without it.
+		_note_unbound(e, nxt)
 		return _finish(a, pid, id, e, ht, out)
 	var need := "" if nxt.get("uses", {}).is_empty() else " (uses %s)" % Crafting._uses_text(nxt["uses"])
-	if bool(nxt.get("optional", false)):
+	if Crafting.optional_now(e, nxt):
 		need = " (optional: uses %s; skipped if you have none)" % Crafting._uses_text(nxt["uses"]) if not (nxt.get("uses", {}) as Dictionary).is_empty() \
 			else " (optional: skipped if you carry no %s)" % Crafting.tool_word(nxt)
 	var tool_txt := "" if nxt.get("tool", "") == "" else ", with %s" % Crafting.tool_word(nxt)
@@ -490,11 +492,32 @@ static func _skip_optional(a: GameAuthority, pid: int, id: int, e: Dictionary) -
 	var ss := Crafting.stages(Crafting.recipe_of(e))
 	while int(e.get("stage", 0)) < ss.size() - 1 and int(e["hits"]) == 0:
 		var sg: Dictionary = ss[int(e.get("stage", 0))]
-		if not bool(sg.get("optional", false)) or optional_unmet(a, pid, stage_variant(a, pid, sg)) == "":
+		if not Crafting.optional_now(e, sg) or optional_unmet(a, pid, stage_variant(a, pid, sg)) == "":
 			return
+		_note_unbound(e, sg)
 		e["stage"] = int(e.get("stage", 0)) + 1
 		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [optional_unmet(a, pid, stage_variant(a, pid, sg)), str(sg["verb"]).to_lower()])
 		a.entities.changed(id)
+
+
+## A binding left out because the piece is glued: glue alone holds, a little
+## less well than glue and binding (Block, 2026-12-25).
+static func _note_unbound(e: Dictionary, sg: Dictionary) -> void:
+	if bool(sg.get("unless_glued", false)) and not bool(sg.get("optional", false)) and e.has("glued"):
+		var bs: Array = e.get("bonuses", [])
+		bs.append(Crafting.GLUE_ALONE.duplicate())
+		e["bonuses"] = bs
+
+
+## Does the player carry what any glue stage of this recipe uses (so a stage
+## needed only unless glued can be left out)?
+static func glue_carried(a: GameAuthority, pid: int, r: Dictionary) -> bool:
+	for sg in Crafting.stages(r):
+		if sg.has("glue") or (sg.get("alt", []) as Array).any(func(alt) -> bool: return (alt as Dictionary).has("glue")):
+			var v := stage_variant(a, pid, sg)
+			if v.has("glue") and missing(a, pid, v.get("uses", {})) == "":
+				return true
+	return false
 
 
 ## Seconds between swings or strikes on this workpiece with the held tool.
