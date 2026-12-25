@@ -27,6 +27,7 @@ var _god: CheckButton
 var _jimbo: CheckButton
 var _jimbo_who: Label
 var _client_debug: CheckButton
+var _open_size := Vector2.ZERO
 
 
 func setup(a: GameAuthority, c: GameClock) -> void:
@@ -43,6 +44,9 @@ func setup(a: GameAuthority, c: GameClock) -> void:
 	_status.modulate = Color(1, 1, 1, 0.7)
 	outer.add_child(_status)
 	_tabs = TabContainer.new()
+	# Every page counts toward the size, so the panel keeps one size and place
+	# from tab to tab (the second Stone Age playtest, 2026-12-24: its buttons moved).
+	_tabs.use_hidden_tabs_for_min_size = true
 	outer.add_child(_tabs)
 	spawn = SpawnPanel.new()
 	spawn.name = "Items"
@@ -253,6 +257,7 @@ func _game_page() -> VBoxContainer:
 ## Move the clock forward through the authority and say where it landed.
 func skip_hours(h: float) -> void:
 	authority.debug_skip_hours(pid, h)
+	PlaytestLog.event("debug", {"skip_h": snappedf(h, 0.01)})
 	authority.feedback.emit(pid, "Time skipped to %s." % clock.label())
 	_update_status()
 
@@ -289,7 +294,9 @@ func open() -> void:
 		_god.set_pressed_no_signal(GodMode.shown_on(authority, pid))
 	_update_status()
 	visible = true
-	size = get_combined_minimum_size()
+	# Never smaller than when it last opened, so it opens in the same place.
+	_open_size = _open_size.max(get_combined_minimum_size())
+	size = _open_size
 	position = ((get_viewport_rect().size - size) * 0.5).round()
 
 
