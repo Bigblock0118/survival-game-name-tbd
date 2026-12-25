@@ -23,6 +23,9 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
   - The crosshair box names the likely craft for stock in hand at a spot to lay it and for an unchosen workpiece; the hint box says "Hold R" when the two hands hold parts that join.
   - The pick list by the crosshair (`CraftPicker`, from the in-world knapping work, PR 266) takes its rows from `CraftChoices` too, through `CraftInWorld.rows(e, authority, pid, show_all)`: headings (skipped when moving), greyed rows that can still be chosen, the remembered pick, and a "Show N more (other tools)" row.
     The picker keeps the mouse captured, so it has no typed filter (the crafting window's filter box went with the window, question 782).
+- **Visual and in making order (asked for by Block, 2026-12-25: "the crafting choices should be visual and in order of when it can be made"):** first draft on main (pull request 873).
+  Both runs of the pick list (can make now, missing something) are ordered by making steps from bare hands (`CraftOrder`), each row shows the icon of what it makes, and the highlighted one shows what it takes as icons with carried counts.
+  Built with the two run headings until Block or Kyle answer question 87301.
 ## Decisions
 
 - **Decided (Block, 2026-12-20, Q830):** laying the same stock again keeps last time's pick set straight away; E changes it before the first strike (as built).
@@ -37,3 +40,4 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 ## Open questions
 
 - Open questions 830 to 836 are in `docs/questions/q830-crafting-choices.md`.
+- Question 87301 (headings once the list runs in making order) is in `docs/questions/q87300-crafting-order.md`.
