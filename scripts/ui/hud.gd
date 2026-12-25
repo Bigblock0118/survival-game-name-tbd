@@ -193,6 +193,8 @@ var _target_title := ""
 ## under the crosshair (main sets it while one is aimed at).
 var target_low := false
 var _hint_row: HBoxContainer
+var _step_row: HBoxContainer   # the start step (StartTips), above the hint
+var _step: Label
 var _hint: Label
 var _tips_box: PanelContainer   # top right: the next-step hint and help tips
 var _tips_list: VBoxContainer
@@ -437,6 +439,20 @@ func _build_tips() -> void:
 	box.add_theme_constant_override("separation", 6)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tips_box.add_child(box)
+	# The start step (StartTips), first: it stays until done or skipped.
+	_step_row = HBoxContainer.new()
+	_step_row.add_theme_constant_override("separation", 8)
+	_step_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_step_row)
+	_step = _label(_step_row, 13, false)
+	_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_step.custom_minimum_size = Vector2(TIPS_W - 80, 0)
+	_step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_step.add_theme_color_override("font_color", Color(0.86, 0.8, 0.62))
+	var sk := _label(_step_row, 11, false)
+	sk.text = "H skips"
+	sk.modulate = Color(1, 1, 1, 0.45)
+	_step_row.visible = false
 	_hint_row = HBoxContainer.new()
 	_hint_row.add_theme_constant_override("separation", 8)
 	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -706,7 +722,7 @@ func _step_tips(delta: float) -> void:
 			l.modulate.a = clampf(_tips[i][1] / 0.6, 0.0, 1.0)
 			i += 1
 	_tips_list.visible = not _tips.is_empty()
-	_tips_box.visible = _hint_row.visible or _tips_list.visible
+	_tips_box.visible = _hint_row.visible or _step_row.visible or _tips_list.visible
 
 
 func message(text: String, seconds := 4.0) -> void:
@@ -1025,7 +1041,22 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 func set_hint(text: String) -> void:
 	_hint_row.visible = text != ""
 	_hint.text = text
-	_tips_box.visible = _hint_row.visible or not _tips.is_empty()
+	_tips_box.visible = _hint_row.visible or _step_row.visible or not _tips.is_empty()
+
+
+## The start step in the tips box, above the hint ("" hides it): it stays
+## until its task is done or H skips it (StartTips; Block, 2026-12-25).
+func set_step(text: String) -> void:
+	if text != _step.text:
+		_step.text = text
+		if text != "":
+			PlaytestLog.event("tip", {"text": text})
+	_step_row.visible = text != ""
+	_tips_box.visible = _hint_row.visible or _step_row.visible or not _tips.is_empty()
+
+
+func step_text() -> String:
+	return _step.text if _step_row.visible else ""
 
 
 ## A help tip in the tips box, top right, under the hint; it fades out after
