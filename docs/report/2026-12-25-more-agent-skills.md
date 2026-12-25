@@ -1,6 +1,7 @@
 # Three more skills and a picture comparison script
 
 Follow-up to `docs/report/2026-12-25-agent-tools.md`, from the same tools review (`docs/roadmap/agent-tools.md`).
+Block chose it on a card on 2026-12-25 ("Three skills and a picture check").
 Nothing here changes the game.
 
 ## What changed
@@ -9,6 +10,7 @@ Nothing here changes the game.
 - `.claude/skills/ready-pull-request/SKILL.md`: from a finished draft to ready and on to its merge, from "Workflow" in `CLAUDE.md` and `.claude/rules/ci.md`.
 - `.claude/skills/art-preview/SKILL.md`: making art, showing it as a preview and recording the answer, from `CLAUDE.md`, `docs/texture_style.md` and `docs/roadmap/art-and-textures.md`.
 - `.claude/skills/README.md`: the three in the list.
+- `docs/roadmap/agent-tools.md`: Block's choice, the security review's line brought up to date, and what was offered and not chosen.
 - `tools/pictures/picture_diff.py`: compares two pictures pixel by pixel, for a change that should leave a rendered picture alone or change only part of it.
   It prints the count of differing pixels, the largest channel difference and the box that holds them, exits 0, 1 or 2, and `--out` writes a picture with the differing pixels in red.
 
