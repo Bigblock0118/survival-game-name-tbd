@@ -28,6 +28,13 @@
 		"oak": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
 		"elm": {"green": 0, "seasoned": 70, "deadwood": 65, "punky": 35},
 		"yew": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
+		"beech": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
+		"linden": {"green": 0, "seasoned": 85, "deadwood": 80, "punky": 40},
+		"ash": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
+		"maple": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
+		"hornbeam": {"green": 0, "seasoned": 70, "deadwood": 65, "punky": 30},
+		"crab_apple": {"green": 0, "seasoned": 70, "deadwood": 65, "punky": 30},
+		"wild_cherry": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
 		"alder": {"green": 0, "seasoned": 80, "deadwood": 75, "punky": 40},
 		"grass": {"fresh": 30, "retted": 90, "rotten": 25}, "mullein": {"fresh": 90, "retted": 95, "rotten": 30}
 	},
@@ -73,6 +80,8 @@
 	"stage_heat": {"tinder": 0.15, "kindling": 0.5, "fuel": 1.0, "embers": 0.35},
 
 	"_burns_about": "Standing in a fire burns you (asked for by Kyle, 2026-12-20; FireBurns; first-draft numbers, question 1050). A lit fire costs a player whose feet are within radius_m of it across the ground (and from below_m under its base to above_m over it, so stepping over a fire pit doesn't count) per_hour health a game hour by its stage, times how hot its wood burns (heat_v over ref_heat_value, clamped to heat_min..heat_max, like the warmth). A wild fire (spread) burns within spread.hurt_m at the fuel rate. Health is 0-100 and a game minute is 2 real seconds: in a fire on fuel you are dead in about 20 real seconds. Health lost this way kills as burns, and you heal from it as from any other harm.",
+	"_drop_clear_about": "Items never lie on a lit fire (Block, 2026-12-24, the Stone Age playtest's finding 26; FireClear): a dropped or spawned item that would land within drop_clear_m of a lit campfire's middle (across the ground, at about its height) slides off to just past that, and a tidy ground spot that close isn't offered. Wild fires are left alone. First-draft number, as built until a playtest.",
+	"drop_clear_m": 0.8,
 	"burns": {"radius_m": 0.55, "below_m": 0.4, "above_m": 1.0, "per_hour": {"tinder": 120.0, "kindling": 420.0, "fuel": 600.0, "embers": 240.0}},
 
 	"_fuel_look_about": "How a burning fire shows the wood it has left (Block, 2026-12-22, question 2302; FireMeshes, Fires.fuel_band): with at least full_h game hours of wood burning it is drawn well loaded (a teepee of charred wood on the logs), below low_h it is nearly gone (no logs, flames low_flame as tall, light low_light as far), in between half burned. At low_h left, players within 12 m are told it is burning low.",
@@ -123,7 +132,9 @@
 		"thin_time": 0.4,
 		"yield_per_kg": 1.32,
 		"species": {
-			"oak": {"yield": 1.05, "q": 90}, "elm": {"yield": 1.0, "q": 82}, "yew": {"yield": 1.0, "q": 82}, "alder": {"yield": 0.95, "q": 84},
+			"oak": {"yield": 1.05, "q": 90}, "elm": {"yield": 1.0, "q": 82}, "yew": {"yield": 1.0, "q": 82},
+			"beech": {"yield": 1.05, "q": 88}, "linden": {"yield": 0.85, "q": 60}, "alder": {"yield": 0.95, "q": 84},
+			"ash": {"yield": 1.0, "q": 84}, "maple": {"yield": 1.0, "q": 82}, "hornbeam": {"yield": 1.1, "q": 92}, "crab_apple": {"yield": 1.05, "q": 88}, "wild_cherry": {"yield": 0.95, "q": 76},
 			"birch": {"yield": 1.0, "q": 78}, "hazel": {"yield": 0.95, "q": 75}, "willow": {"yield": 0.9, "q": 62},
 			"pine": {"yield": 0.9, "q": 60}, "spruce": {"yield": 0.88, "q": 58}
 		},
@@ -164,8 +175,9 @@
 	"keep_minutes_l": 10.0,
 	"cool_per_hour": 1.0,
 
-	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out.",
+	"_cook_about": "Raw food with a cooks_into item cooks on a fire that is burning or glowing (kindling, fuel or embers) in cook_minutes; at most max_cooking portions at once. Cooking pauses while the fire is out. sear_at is the share of cooking time when the portion starts to brown.",
 	"cook_minutes": 12.0,
+	"sear_at": 0.5,
 	"max_cooking": 4,
 	"_char_food_about": "Cooked food left on a burning fire chars (asked for by Block, 2026-12-21, question 1292; Fires._char_step): char_food_minutes game minutes after it is cooked, while the fire still burns, it turns black and its quality drops to char_food_q_mult of what it was (food value scales with quality). It only chars on a fire; taken off in time it keeps its quality. First-draft numbers.",
 	"char_food_minutes": 15.0,
@@ -186,7 +198,7 @@
 		"burnish_tool": "hammerstone", "burnish_leak_mult": 0.25,
 		"_burnish_about": "Q240 (Block, 2026-12-18): both ways. The light burnish above happens on its own when the pot is finished with a hammerstone carried. The better one is a separate step: right-click the hammerstone (a smooth river cobble) onto unfired clay lying on the ground while it is leather-hard (dry between leather_min and leather_max), burnish_strokes times. Too wet and the stone smears it, too dry and it only scratches. A fine burnish (stack flag burnished_fine) seeps fine_leak_mult as much once fired and adds fine_q_mult to the fired quality.",
 		"leather_min": 0.3, "leather_max": 0.7, "burnish_strokes": 3, "fine_leak_mult": 0.08, "fine_q_mult": 1.05,
-		"_slump_about": "Q241 (Block, 2026-12-18): unfired clay left out in the rain or dropped in water slumps back into clay. Lying in water it slumps at once; out in the open, rain soaks it (stack 'soak', in game hours of rain, from Weather.dry_share) and at slump_rain_h it slumps; while dry it loses soak again at dry_soak_per_h. It gives back its clay (slump_clay share of the clay it was made with, at least 1).",
+		"_slump_about": "Q241 (Block, 2026-12-18): unfired clay left out in the rain or dropped in water slumps back into clay. Lying in water it slumps at once; out in the open, rain soaks it (stack 'soak', in game hours of rain, from Weather.dry_share) and at slump_rain_h it slumps; while dry it loses soak again at dry_soak_per_h. It gives back its clay: slump_clay share of the clay its recipe took, shared among the pieces that recipe makes (three clay cores from one lump give a third of a lump each) and rounded down, so slumping never gives back more clay than went in.",
 		"slump_rain_h": 1.5, "dry_soak_per_h": 0.5, "slump_clay": 1.0,
 		"_carried_soak_about": "Q444 (Block, 2026-12-18): unfired clay you carry slumps back into clay when you wade or swim into water at least carried_soak_m deep at your feet (deep enough to soak what you carry; first-draft number).",
 		"carried_soak_m": 1.0,
@@ -227,6 +239,6 @@
 		"woodpile": {"catch": 0.5, "green_catch": 0.1, "max_hours": 6.0},
 		"items": {"categories": ["wood", "fibre"], "catch": 0.6, "green_catch": 0.15, "hours": 0.2},
 		"tree": {"catch": 0.12, "hours": 1.5, "flame_m": 3.0,
-			"species": {"pine": 1.6, "spruce": 1.8, "birch": 1.1, "yew": 0.8, "oak": 0.5, "elm": 0.5, "alder": 0.6}}
+			"species": {"pine": 1.6, "spruce": 1.8, "birch": 1.1, "yew": 0.8, "oak": 0.5, "elm": 0.5, "beech": 0.5, "linden": 0.6, "ash": 0.5, "maple": 0.5, "hornbeam": 0.45, "crab_apple": 0.5, "wild_cherry": 0.55, "alder": 0.6}}
 	}
 }

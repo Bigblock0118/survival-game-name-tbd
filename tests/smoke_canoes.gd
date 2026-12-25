@@ -5,7 +5,8 @@ extends RefCounted
 ## picking it up, getting in on dry land or overloaded), floating, getting
 ## in, paddling with a paddle and with bare hands, turning, the bow grounding
 ## at the bank, the canoe following its rider and its heading, getting out
-## onto the bank, the seated pose, the model and co-op forwarding. Builds its
+## onto the bank, a rider leaving the game freeing the seat, the seated pose,
+## the model and co-op forwarding. Builds its
 ## own pond in the flat site and puts the ground back after. Own file; run
 ## from smoke_test.gd with `t` = the smoke test.
 
@@ -42,6 +43,11 @@ static func run(t, site: Vector3i) -> void:
 static func _data(t) -> void:
 	t.check(GameData.has_item(Canoes.ITEM) and Canoes.is_canoe_item(Canoes.ITEM) and not Storage.is_placeable(Canoes.ITEM),
 		"the dugout canoe is a container item that is never set down from the hand")
+	t.check(Canoes.load_slots_for_length(3.0) == 6 and Canoes.load_slots_for_length(5.0) == 10
+		and Canoes.load_kg_for_length(3.0) == 40.0 and Canoes.load_kg_for_length(5.0) == 60.0,
+		"a 3 m canoe carries six slots and 40 kg; a 5 m canoe carries ten slots and 60 kg")
+	t.check(Canoes.load_slots_for_length(4.0) == 8 and Canoes.load_kg_for_length(4.0) == 50.0,
+		"a 4 m canoe scales to eight slots and 50 kg")
 	t.check(Canoes.is_paddle("paddle") and Canoes.paddle_mult("paddle") > Canoes.paddle_mult("") * 2.0,
 		"a paddle paddles more than twice as fast as bare hands")
 	var r: Dictionary = GameData.recipes().get("paddle", {})
@@ -83,7 +89,7 @@ static func _hollow(t, a: GameAuthority, ents: EntityManager, ground: Vector3) -
 			break
 	var c := ents.get_entity(int(r.get("id", -1)))
 	t.check(r.get("completed", false) and ents.get_entity(lid).is_empty() and Canoes.is_canoe(c)
-		and absf(float(c.get("length", 0.0)) - 4.0) < 0.001 and Storage.contents(c).size() == int(Storage.cdef(Canoes.ITEM)["slots"]),
+		and absf(float(c.get("length", 0.0)) - 4.0) < 0.001 and Storage.contents(c).size() == Canoes.load_slots(c),
 		"%d adze strokes hollow the log where it lies into a dugout canoe with an empty load grid (%s)" % [strokes, str(r.get("reason", ""))])
 	if c.is_empty():
 		return -1
@@ -125,14 +131,23 @@ static func _float_and_paddle(t, a: GameAuthority, ents: EntityManager, id: int,
 	var draft := float(Canoes.cfg()["draft_m"])
 	t.check(Canoes.afloat(w, e) and absf((e["pos"] as Vector3).y - (surf - draft)) < 0.01,
 		"in water 2 m deep the canoe floats, its hull %s under the surface" % Units.length(draft, 2))
+	t._stand(e["pos"])
+	var hold: Dictionary = a.request_take_up(1, {"kind": "entity", "id": id})
+	t.check(hold.get("ok", false) and Canoes.riding(a, 1) == e,
+		"hold E on the canoe goes through the board request and seats the rider (%s)" % str(hold.get("reason", "")))
+	var left: Dictionary = a.request_board(1, false)
+	t.check(left.get("ok", false) and Canoes.riding(a, 1).is_empty(),
+		"Space/board get-out leaves the canoe and clears the rider")
 	# Too heavy a load, then empty.
 	var slots: Array = Storage.contents(e)
 	slots[0] = Quality.make_stack("dugout_trough")
+	slots[1] = Quality.make_stack("dugout_trough")
 	t._stand(e["pos"])
 	Storage.open(a, 1, id, e)
 	var r := a.request_board(1, true)
 	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("low"), "overloaded (%s in it), it won't take you" % Units.mass(Canoes.load_kg(e)))
 	slots[0] = null
+	slots[1] = null
 	r = a.request_board(1, true)
 	t.check(r.get("ok", false) and Canoes.riding(a, 1) == e and int(e.get("rider", -1)) == 1 and int(a.players[1].get("open_store", -1)) < 0,
 		"\"Get in\" seats you in it and closes its panel")
@@ -183,6 +198,40 @@ static func _float_and_paddle(t, a: GameAuthority, ents: EntityManager, id: int,
 	a.update_player_position(1, (e["pos"] as Vector3) + Vector3(40, 0, 0))
 	t.check(Canoes.riding(a, 1).is_empty() and not e.has("rider"), "a respawn far off leaves the canoe behind")
 	t.check(Canoes.describe(a, e).contains("afloat"), "its target line says it is afloat")
+	_rider_leaves(t, a, e, id)
+
+
+## Co-op: a rider who leaves the game frees the seat (Codex review of pull
+## request 658): the target line shows it empty and another player can get in.
+static func _rider_leaves(t, a: GameAuthority, e: Dictionary, id: int) -> void:
+	var at: Vector3 = e["pos"]
+	a.add_player(2, at)
+	a.players[2]["name"] = "CanoeTester"
+	Storage.open(a, 2, id, e)
+	t.check(a.request_board(2, true).get("ok", false) and int(e.get("rider", -1)) == 2, "a second player gets in")
+	t.check(Canoes.describe(a, e).contains("someone sits in it"), "its target line says someone sits in it")
+	NetSync.leave_player(a, 2)
+	t.check(not e.has("rider") and not (a.away.get(2, {}) as Dictionary).has("boat") and Canoes.afloat(a.world, e),
+		"when its rider leaves the game the canoe is left empty, afloat where it was")
+	t.check(not Canoes.describe(a, e).contains("someone sits"), "its target line no longer says someone sits in it (%s)" % Canoes.describe(a, e))
+	a.update_player_position(1, at)
+	Storage.open(a, 1, id, e)
+	t.check(a.request_board(1, true).get("ok", false) and Canoes.riding(a, 1) == e, "another player can get in after the rider has left")
+	var back := NetSync.join_player(a, "CanoeTester", at)
+	t.check(back == 2 and Canoes.riding(a, 2).is_empty() and int(e.get("rider", -1)) == 1, "the leaver comes back out of the canoe, and its new rider keeps it")
+	# Dying frees the seat even with no client to step the rider out (bug check, 2026-12-24).
+	PlayerSurvival.die(a, 1, "drowning")
+	t.check(not e.has("rider") and Canoes.riding(a, 1).is_empty() and Canoes.afloat(a.world, e),
+		"a rider who dies is out of the canoe, left afloat where it was")
+	a.update_player_position(1, at)
+	a.request_board(1, false)
+	# A seat still held by someone who isn't in the game (an older save) frees when another gets in.
+	e["rider"] = 99
+	Storage.open(a, 2, id, e)
+	t.check(a.request_board(2, true).get("ok", false) and int(e.get("rider", -1)) == 2, "a seat held by a player not in the game is free to take")
+	a.request_board(2, false)
+	a.players.erase(2)
+	a.away.erase(2)
 
 
 ## Paddle canoe `e` for `secs` at 60 steps a second from `from`.

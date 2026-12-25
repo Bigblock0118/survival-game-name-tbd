@@ -20,7 +20,7 @@ render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
-uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://scripts/entities/entity_pages.gdshaderinc"
 // Wind (WeatherView sets these every frame from Wind; see project.godot
 // [shader_globals]): plant sprites and leaf cards (mode 1) lean downwind
 // with their height above the instance origin and flutter.
@@ -118,9 +118,9 @@ void fragment() {
 		if (mode > 1.5) {
 			vec3 w = pow(abs(normalize(obj_n)), vec3(4.0));
 			w /= (w.x + w.y + w.z);
-			vec3 c = texture(textures, vec3(obj.yz, layer)).rgb * w.x
-				+ texture(textures, vec3(obj.xz, layer)).rgb * w.y
-				+ texture(textures, vec3(obj.yx, layer)).rgb * w.z;
+			vec3 c = ent_tex(vec3(obj.yz, layer)).rgb * w.x
+				+ ent_tex(vec3(obj.xz, layer)).rgb * w.y
+				+ ent_tex(vec3(obj.yx, layer)).rgb * w.z;
 			ALBEDO = c * srgb_to_linear(COLOR.rgb) * bright;
 		} else if (stem_tiles > 0.0) {
 			// Mip level from the seam-free half of the circle, so the wrap
@@ -130,7 +130,7 @@ void fragment() {
 			vec2 uv2 = vec2(fract(a + 0.5) * stem_tiles, tex_uv.y);
 			vec2 dx = abs(dFdx(uv.x)) < abs(dFdx(uv2.x)) ? dFdx(uv) : dFdx(uv2);
 			vec2 dy = abs(dFdy(uv.x)) < abs(dFdy(uv2.x)) ? dFdy(uv) : dFdy(uv2);
-			vec3 c = textureGrad(textures, vec3(uv, layer), dx, dy).rgb * bright;
+			vec3 c = ent_tex_grad(vec3(uv, layer), dx, dy).rgb * bright;
 			if (up_layer >= 0.0) {
 				// The plates reach up in uneven tongues: a broad, blurred
 				// read of the lower bark moves the edge up and down round
@@ -144,13 +144,13 @@ void fragment() {
 				float edge = up_rel / up_half - tongues * 1.1 - (lum - 0.4) * 1.4;
 				float f = smoothstep(-0.3, 0.3, edge);
 				if (f > 0.0) {
-					vec3 u = textureGrad(textures, vec3(uv, up_layer), dx, dy).rgb * up_bright;
+					vec3 u = ent_tex_grad(vec3(uv, up_layer), dx, dy).rgb * up_bright;
 					c = mix(c, u, f);
 				}
 			}
 			ALBEDO = c;
 		} else {
-			vec4 t = texture(textures, vec3(tex_uv, layer));
+			vec4 t = ent_tex(vec3(tex_uv, layer));
 			float keep = t.a;
 			if (mode > 0.5 && decid < 0.5) {
 				// A plant sprite (Block, 2026-12-20: plants must be easy to
@@ -171,7 +171,7 @@ void fragment() {
 				discard;
 			}
 			vec3 c = t.rgb;
-			if (decid > 3.5) {
+			if (decid > 3.5 && decid < 6.5) {
 				// Pine, spruce, yew (SeasonLook codes 4-6): lime new shoots in
 				// spring (Kyle, 2026-12-19). On a cut-out spray the shoots are
 				// the tips, near its edge, in patches; a solid crown is flecked.
@@ -180,10 +180,10 @@ void fragment() {
 					vec2 px = tex_uv * ts;
 					if (mode > 0.5) {
 						vec2 d = SPRING_TIP_PX / ts;
-						float edge = min(min(texture(textures, vec3(tex_uv + vec2(d.x, 0.0), layer)).a,
-							texture(textures, vec3(tex_uv - vec2(d.x, 0.0), layer)).a),
-							min(texture(textures, vec3(tex_uv + vec2(0.0, d.y), layer)).a,
-							texture(textures, vec3(tex_uv - vec2(0.0, d.y), layer)).a));
+						float edge = min(min(ent_tex(vec3(tex_uv + vec2(d.x, 0.0), layer)).a,
+							ent_tex(vec3(tex_uv - vec2(d.x, 0.0), layer)).a),
+							min(ent_tex(vec3(tex_uv + vec2(0.0, d.y), layer)).a,
+							ent_tex(vec3(tex_uv - vec2(0.0, d.y), layer)).a));
 						float shoot_cell = season_hash(vec3(floor(px / SPRING_TIP_CELL), layer + 5.0));
 						if (edge < 0.5 && shoot_cell < SPRING_TIP_SHARE) {
 							c = season_spring_shoot(c, SPRING_TIP_STRENGTH);
@@ -195,9 +195,33 @@ void fragment() {
 				c *= bright;
 			} else if (decid > 0.5) {
 				c = season_spring_leaf(c, SPRING_LIFT_CARDS) * bright;
-				// Birch, oak, elm (SeasonLook codes 1-3; data/climate.json "season_look").
+				// Birch, oak, elm (SeasonLook codes 1-3), beech and linden (7, 8;
+				// data/climate.json "season_look").
 				vec3 acol = decid < 1.5 ? vec3(0.86, 0.66, 0.12) : (decid < 2.5 ? vec3(0.58, 0.34, 0.12) : vec3(0.8, 0.62, 0.18));
 				vec4 turn = decid < 1.5 ? vec4(0.05, 0.4, 0.3, 0.8) : (decid < 2.5 ? vec4(0.2, 0.6, 0.55, 1.0) : vec4(0.12, 0.45, 0.4, 0.9));
+				// Ash, maple, hornbeam, crab apple and wild cherry (9 to 13).
+				if (decid > 12.5) {
+					acol = vec3(0.9, 0.3, 0.1);
+					turn = vec4(0.08, 0.42, 0.38, 0.82);
+				} else if (decid > 11.5) {
+					acol = vec3(0.84, 0.7, 0.16);
+					turn = vec4(0.1, 0.45, 0.42, 0.86);
+				} else if (decid > 10.5) {
+					acol = vec3(0.88, 0.68, 0.14);
+					turn = vec4(0.15, 0.55, 0.52, 0.95);
+				} else if (decid > 9.5) {
+					acol = vec3(0.95, 0.6, 0.06);
+					turn = vec4(0.12, 0.5, 0.45, 0.9);
+				} else if (decid > 8.5) {
+					acol = vec3(0.72, 0.7, 0.2);
+					turn = vec4(0.05, 0.3, 0.25, 0.7);
+				} else if (decid > 7.5) {
+					acol = vec3(0.95, 0.75, 0.08);
+					turn = vec4(0.08, 0.4, 0.35, 0.85);
+				} else if (decid > 6.5) {
+					acol = vec3(0.85, 0.38, 0.06);
+					turn = vec4(0.18, 0.55, 0.6, 1.0);
+				}
 				if (clump_n < season_leaf_drop(turn) * 1.02) {
 					discard;
 				}

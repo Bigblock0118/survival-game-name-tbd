@@ -48,6 +48,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   - Character customization (asked for by Block, 2026-12-23): first draft on main (pull request 536), design in `docs/design/character-look.md`.
     Built: 6 skin tones, 6 hair colours, 8 hair styles, 7 beards (the long shaggy beard too, asked for by Block), 4 eye colours, 5 heights and 3 builds beside the body, shown to others in co-op and in your first-person hands.
     Chosen once per world on a character creator, then locked (decided by Block, questions 3200 b and 3201 b); the creator is laid out as labelled buttons and colour swatches in the leather style (asked for by Block).
+    Since pull request 691 (Codex, Q3451), queued land advances behind the paused solo creator.
     Next step: classes on the creator, below.
   - Classes (asked for by Block, 2026-12-23): first draft on main (pull request 568), design in `docs/design/classes.md`; next step Block's look at it and questions 3211 to 3213.
     Ten classes chosen on the creator with the look and locked with it: Wanderer, Hunter, Forager, Toolmaker, Firekeeper, Herder and Potter (decided by Block, question 3210), and Smith, Miller and Carpenter, open from the start (decided by Block, question 3212).
@@ -85,6 +86,8 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     First draft, display only: `Shelters.evaluate` is a quick scan for a roof (within 12 m) and walls on each side, so it can tell open air, covered and partial apart; Shelter and Solid shelter need M5's sealed-room evaluation, which should replace `Shelters.evaluate` and keep its result keys.
     Weather, the date, the season (month) and sunrise and sunset come from `Weather` and `Calendar` (seasons and weather, first draft); the region is named by latitude (`Surroundings.region_name`); the biome is read from the generator's masks (`WorldGenerator.biome_at`).
     The class doesn't change warmth yet.
+  - Hotbar size (decided by Block, 2026-12-24: "give the player 8 hotbar slots"): the hotbar has 8 slots, chosen with keys 1-8 or the mouse wheel, up from 6; saves from before get the two new slots empty when they load (`Inventory.ensure_areas`, no save version bump).
+    First draft on main (pull request 713).
   - The off-hand slot (`offhand:0`, added by the maps work) shows beside the back slot in the inventory panel; worn clothes never drop on death, but the off-hand item does.
 - **Equipment depth (decided by Block, 2026-12-16, from his features document):** clothing and equipment change the survival meters in clear, readable ways, with the same quality and condition rules as tools.
   - The Tab equipment screen shows the player model with worn items (Block's document lists hat, shirt, jacket or cloak, belt, pants, gloves, shoes or boots and backpack; the decided nine slots also have face or scarf, question 56).

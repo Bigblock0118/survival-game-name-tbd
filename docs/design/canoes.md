@@ -12,7 +12,8 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 
 - A felled log longer than the dugout trough's `max_len_m` (3 m) and up to the canoe's own `hollow.max_len_m` (5 m), at least `hollow.min_radius_m` thick (50 cm across), is hollowed into a canoe where it lies (`Hollowing.result_of`), the same way as the trough: right-click it with an adze, a stroke at a time, or char it with a smouldering ember or a lit torch and scrape the charred wood out with a scraper, flake or knife.
 - A shorter log still makes a trough; a longer one is refused until it is cut down, and a canoe-length log too thin for a canoe says so and points to the trough.
-- The last stroke leaves a `storage` entity holding the `dugout_canoe` stack (its wood from the log), lying along the log (`yaw`), with the log's `length` and `radius`, and its six-slot grid empty.
+- The last stroke leaves a `storage` entity holding the `dugout_canoe` stack (its wood from the log), lying along the log (`yaw`), with the log's `length` and `radius`, and an empty grid that grows with the log (Block, question 3566 (b); first-draft numbers): `load_slots` from `load_slots_min` (6) at `length_min_m` (3 m) to `load_slots_max` (10) at `length_max_m` (5 m), in two rows, and `max_load_kg` from the boat's `load_kg` (40 kg) to `length_load_kg` (60 kg) (`Canoes.load_slots_for_length`, `load_kg_for_length`).
+- A canoe saved before loads scaled has neither key and keeps the item's six slots and `load_kg` (`Canoes.load_slots`, `max_load_kg`).
 
 ## On land
 
@@ -24,7 +25,7 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 ## On the water
 
 - It floats where the water under it is at least `float_m` deep and nothing solid is where its hull rides (`Canoes.floats_at`), its hull bottom `draft_m` under the surface (`rest_y`).
-- "Get in" in its open panel (`request_board(pid, true)`, `Canoes.board`) seats the player: refused on dry land, while hitched, while someone else sits in it (it carries one), while the player pulls a hauler or holds a ladder, out of reach, or with more than `load_kg` in its grid.
+- "Get in" in its open panel or hold E on the canoe (`request_board(pid, true)`, `Canoes.board`; hold E opens the panel first through `TakeUp._storage`, so a refusal leaves it open) seats the player: refused on dry land, while hitched, while someone else sits in it (it carries one), while the player pulls a hauler or holds a ladder, out of reach, or with more than its `max_load_kg` in its grid.
   The player's "boat" and the canoe's "rider" mark the seat; the panel closes and play goes on.
 - Sitting, the player's own client steps the canoe (`Canoes.step`, from `Player._step_boat`), like walking, swimming and climbing: W paddles forward and S back (`back_mult`), A and D turn it `turn_dps`, the mouse looks round.
   A paddle in the selected hotbar slot paddles at `paddle_mps` (its `paddle.mult`), bare hands at `hands_mult`; a load slows it toward `loaded_mult`.
@@ -37,6 +38,18 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 - Space gets out (`Canoes.exit_spot`, then `request_board(pid, false)`): onto the first dry bank beside it that the player can stand on, tried in the look direction first, then round both sides; with no bank near, over the side into the water.
   The canoe stays where it is, afloat.
 - The target box line says its length, load, and whether it is afloat, hitched or taken; E opens it ("Get in to paddle, Hitch up to drag it").
+
+## At sea, on the waves
+
+Asked for by Kyle, 2026-12-23 ("make them rise with the waves"); first draft on main (pull request 643), with the sea's waves (`docs/design/sea.md`).
+A paddled canoe rides the sea's surface as the waves stand right now: `Canoes.step` sets it on `Canoes.surface(..., true)`, the still surface plus `SeaWaves.height`, so the paddler rises on a crest and drops in a trough.
+A canoe left alone is kept at the still surface (`rest_y`, `settle`), and its view adds the wave (`Canoes.ride` gives `lift`).
+`Canoes.ride(world, e)` also gives the pitch and roll from the water's slope (`SeaWaves.slope`), and `EntityViews` leans the hull by them.
+Away from the deep sea (fresh water, the shallows, on land, hitched up) all of it is 0.
+A wave from the side can throw the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"; it answers questions 3564 and 3802 in part).
+`Canoes.roll_check`, run by the authority when the canoe follows its rider, reads the slope across the hull: past `tip_slope` (0.15 rise per metre) the paddler is out of the canoe and in the sea, and the canoe stays afloat where it is with its load; from `roll_warn` (0.7) of that a message warns them to turn bow or stern into the waves.
+With the first numbers a gale's or a thunderstorm's waves from the side do it, bow on to the same waves never does, and a calm sea never does.
+Open: whether the load goes overboard too and whether fast river water tips it (3564), and the numbers (3806).
 
 ## Drawing it
 
@@ -54,3 +67,6 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 
 - `request_board` and `request_steer` are forwarded to the host (`ReplicaAuthority.FORWARDED`).
 - A client's mirror moves its canoe under its own player between the host's updates (`ReplicaAuthority.update_player_position`), turns it at once on `request_steer`, and clears the seat at once on getting out, so the player isn't seated again before the host's state comes back.
+- A rider who leaves the game is got out first (`NetSync.leave_player` calls `Canoes.get_out`), so the canoe is left empty and afloat where it was, its target line no longer says someone sits in it, and another player can get in; the leaver comes back where they sat (Codex's review of pull request 658).
+- A rider who dies is got out where the canoe is (`PlayerSurvival.die` calls `Canoes.get_out`), so the seat is free even when no client steps them out of it (a player out of a one-life world; bug check, 2026-12-24).
+- A seat still held by a player who isn't in the game (an older save) is freed when someone tries to get in or hitch up (`Canoes.taken`), and clients are told at once.

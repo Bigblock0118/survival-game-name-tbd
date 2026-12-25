@@ -179,7 +179,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 		if str(ch["item"]) != "native_copper" and not reducing:
 			continue
 		ch["h"] = float(ch["h"]) + dt
-		if float(ch["h"]) < float(sc["smelt_h"]) * float(cfg().get("smelt_mult", 1.0)):
+		if float(ch["h"]) < float(sc["smelt_h"]) * float(cfg().get("smelt_mult", 1.0)) * PotBellows.smelt_mult(a, e):   # faster under pot bellows (question 3972)
 			continue
 		var got := float(ch["cu"])
 		var had := float(sh.get("pool", 0.0))
@@ -232,6 +232,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		for i in cakes:
 			Smelting._give(a, pid, _cake(float(sh.get("cake_q", 50.0)), metal), e["pos"])
 		sh["cakes"] = 0
+		Journal.note(a, pid, "casting" if metal != "tin" else "tin_smelted")   # first ingots from a furnace (copper: first metal)
 		a.inventory_changed.emit(pid)
 		a.entities.changed(id)
 		a.feedback.emit(pid, "You break into the bottom of the shaft and pull out %d %s." % [cakes, _ingots(metal, cakes)])

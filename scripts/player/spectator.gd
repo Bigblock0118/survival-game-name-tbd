@@ -29,7 +29,9 @@ const BLOCKED := [KEY_TAB, KEY_F6, KEY_M, KEY_E, KEY_Q, KEY_I, KEY_Z, KEY_F, KEY
 
 var authority: GameAuthority
 var player: Player
-var local_pid := 1
+var local_pid: int:
+	get:
+		return player.player_id if player != null else 0
 var active := false
 var flying := false       # flying freely instead of watching someone
 var watching := -1        # the watched player's id, or -1
@@ -56,7 +58,6 @@ func start(free_fly := false, from := Vector3.INF) -> void:
 		pitch = clampf(player.pitch, -1.2, 0.6)
 		_view = player.camera.global_position
 	active = true
-	local_pid = player.player_id
 	player.input_enabled = false
 	player.velocity = Vector3.ZERO
 	if from != Vector3.INF:

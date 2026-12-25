@@ -32,12 +32,14 @@ static func run(t, site: Vector3i) -> void:
 	_kept = {}
 	for id in a.entities.entities:
 		_kept[id] = true
+	_marker_retry(t, a, site)
 	_sweep(t, a, site)
 	_beams(t, a, site)
 	_roofs(t, a, site)
 	_workpiece(t, a, site)
 	_partial_recovery(t, a, site)
 	_kiln(t, a, site)
+	_greenware_slump(t, a, site)
 	_drop_and_pick_up(t, a, site)
 	_move_and_split(t, a)
 	_clear_site(t, a, site)
@@ -373,6 +375,57 @@ static func _kiln(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()
 
 
+## Unfired clay slumping back into clay never gives more than its recipe took
+## (Grok's review, 2026-12-24: one clay rolled 3 clay cores, and each core
+## slumped back into a whole clay; whorls, loom weights and mud bricks the same).
+## Every greenware item: a whole batch slumped one piece at a time, or as one
+## stack, or carried into deep water, gives back at most the lumps it took.
+static func _greenware_slump(t, a: GameAuthority, site: Vector3i) -> void:
+	var at := Vector3(site.x + 0.5, site.y + 1, site.z + 0.5)
+	var soak := float(Pottery.cfg()["slump_rain_h"]) + 0.1
+	var bad: Array = []
+	for item in GameData.items():
+		if not Pottery.is_greenware(str(item)):
+			continue
+		var made := 1
+		for rid in GameData.recipes():
+			var r: Dictionary = GameData.recipe(rid)
+			if str(r.get("output", "")) == str(item):
+				made = maxi(made, int(r.get("count", 1)))
+		var body := Pottery.body_of(str(item))
+		var took := Pottery.clay_of(str(item))
+		# One piece at a time on the ground.
+		_clear_site(t, a, site)
+		t._clear_inv()
+		for _i in made:
+			var id := a._spawn_item(Quality.make_stack(str(item)), at)
+			var e := a.entities.get_entity(id)
+			e["soak"] = soak
+			Pottery.slumps(a, id, e)
+		var one_by_one := int(ledger(a, at).get(body, 0))
+		# The whole batch as one stack.
+		_clear_site(t, a, site)
+		var id2 := a._spawn_item(Quality.make_stack(str(item), made), at)
+		var e2 := a.entities.get_entity(id2)
+		e2["soak"] = soak
+		Pottery.slumps(a, id2, e2)
+		var as_stack := int(ledger(a, at).get(body, 0))
+		# Carried into deep water.
+		_clear_site(t, a, site)
+		a.give(1, str(item), made)
+		var saved := float(Pottery.cfg()["carried_soak_m"])
+		Pottery.cfg()["carried_soak_m"] = -1.0   # any depth soaks it, for the check
+		Pottery.slump_carried(a, 1)
+		Pottery.cfg()["carried_soak_m"] = saved
+		var carried := int(ledger(a, at).get(body, 0))
+		t._clear_inv()
+		if one_by_one > took or as_stack > took or carried > took:
+			bad.append("%s x%d from %d %s: %d one by one, %d as a stack, %d carried" % [item, made, took, body, one_by_one, as_stack, carried])
+	_clear_site(t, a, site)
+	t.check(bad.is_empty(), "no unfired clay slumps back into more clay than its recipe took %s" % str(bad))
+	t.check(Pottery.clay_of("unfired_clay_core") == 1 and is_equal_approx(Pottery.slump_share("unfired_clay_core") * 3.0, 1.0),
+		"three clay cores share the one clay they were rolled from")
+
 ## Dropping one, part of a stack, a whole stack and everything carried, and
 ## picking it up again one at a time or as a pile: the count stays the same.
 static func _drop_and_pick_up(t, a: GameAuthority, site: Vector3i) -> void:
@@ -596,3 +649,55 @@ static func _broken_tool_recovery(t, a: GameAuthority, site: Vector3i) -> void:
 static func _fill_recovery_bar(bar: Array) -> void:
 	for i in bar.size():
 		bar[i] = Quality.make_stack("chert_flake", Inventory.stack_limit("chert_flake"))
+
+
+## Include loose returns as well as inventory, so a duplicated ground
+## stack is visible even when all expected items fit on the hotbar.
+static func snapshot(a: GameAuthority) -> Dictionary:
+	var at: Vector3 = a.players[1]["pos"]
+	var mass := Inventory.weight(a.inventory(1))
+	for id in a.entities.items_near(at, NEAR_M):
+		mass += Inventory.stack_weight(a.entities.get_entity(id))
+	return {"counts": ledger(a, at), "mass": mass}
+
+
+static func returned(t, a: GameAuthority, before: Dictionary, parts: Dictionary, label: String) -> void:
+	var expected: Dictionary = before["counts"].duplicate()
+	var mass := float(before["mass"])
+	for item in parts:
+		expected[item] = int(expected.get(item, 0)) + int(parts[item])
+		mass += Inventory.unit_weight(item) * int(parts[item])
+	var after := snapshot(a)
+	t.check(after["counts"] == expected and absf(float(after["mass"]) - mass) < 0.0001,
+		"%s returns exactly the expected count and mass (extra %s, missing %s)" % [label, gains(expected, after["counts"]), gains(after["counts"], expected)])
+
+
+static func _marker_retry(t, a: GameAuthority, site: Vector3i) -> void:
+	t._clear_inv()
+	var at := Vector3(site) + Vector3(0.5, 1, 0.5)
+	t._stand(at + Vector3(0, 0, -1.2))
+	a.give(1, "stick", 1)
+	a.give(1, "cloth", 1)
+	t._select("stick")
+	var ground: Dictionary = load("res://tests/smoke_trail_markers.gd")._ground(site, at, true)
+	var id := int(a.request_place(1, "", ground).get("id", -1))
+	var target := {"kind": "entity", "id": id, "position": at + Vector3.UP}
+	t._select("cloth")
+	var tied := a.request_place(1, "", target)
+	t.check(tied.get("action", "") == "marker_tie", "made a tied marker for the full inventory retry")
+	if not tied.get("ok", false):
+		return
+	var bar: Array = a.inventory(1)["hotbar"]
+	_fill_recovery_bar(bar)
+	_fill_recovery_bar(Inventory.pack(a.inventory(1)))
+	bar[0] = null
+	var before := snapshot(a)
+	for attempt in 2:
+		var r := a.request_interact(1, target)
+		t.check(not r.get("ok", false) and snapshot(a) == before and a.entities.get_entity(id).has("tie"),
+			"one free slot cannot duplicate the marker stick on attempt %d" % (attempt + 1))
+	bar[1] = null
+	before = snapshot(a)
+	a.request_interact(1, target)
+	returned(t, a, before, {"stick": 1, "cloth": 1}, "tied marker")
+	t._clear_inv()

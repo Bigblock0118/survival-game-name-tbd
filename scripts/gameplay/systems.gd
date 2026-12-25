@@ -42,6 +42,7 @@ static func _list() -> Array:
 		RopeLadders,
 		RopeBridges,
 		Hoists,
+		PotBellows,
 		TrailMarkers,
 		Settlements,
 	]
@@ -122,6 +123,31 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 static func take_step(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
 	var c := hook(str(e.get("type", "")), "take_step")
 	return c.call(a, pid, id, e) if c.is_valid() else interact(a, pid, id, e)
+
+
+## True when hold E takes the entity up (TakeUp.holds): its own
+## "take_up_if" hook when hold E only sometimes picks it up (pot bellows,
+## which hold E pumps while a fire burns in front of them), otherwise its
+## "take_up" flag.
+static func take_up_ok(e: Dictionary) -> bool:
+	var t := str(e.get("type", ""))
+	if not flag(t, "take_up"):
+		return false
+	var c := hook(t, "take_up_if")
+	return c.call(e) if c.is_valid() else true
+
+
+## True when holding E works the entity again and again (its "hold_e" hook:
+## pot bellows), for the player to pace (Player, request_hold_e).
+static func holds_e(e: Dictionary) -> bool:
+	return hook(str(e.get("type", "")), "hold_e").is_valid()
+
+
+## One beat of holding E on the entity (GameAuthority.request_hold_e). {}
+## when it has no "hold_e" hook.
+static func hold_e(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	var c := hook(str(e.get("type", "")), "hold_e")
+	return c.call(a, pid, id, e) if c.is_valid() else {}
 
 
 ## The curing pass for one entity (Gathering.cure_entity): true when its

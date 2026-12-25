@@ -112,6 +112,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 ### 5. Southern broadleaf wildwood: beech and lime
 
+- **First draft on main (pull request 554; Kyle, 2026-12-23):** planned in `docs/roadmap/wildwood.md` with questions 3300 to 3309 and 3440 to 3449; it now has ash, maple, hornbeam, crab apple, wild cherry and the aurochs too (asked for by Kyle, 2026-12-23).
 - **Looks:** south of the start, tall shady beech and lime woods with ash, maple and hornbeam, little undergrowth under the closed canopy, mushrooms in autumn.
 - **Climate:** mild winters, warm summers.
 - **Plants:** beech mast (food for boar and pigs, and an oil), hazelnuts, wild garlic in spring, wild cherry and crab apple at the edges.
@@ -137,7 +138,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - **Climate:** hot dry summers, cold winters, little rain.
 - **Plants:** feather grass, wild grains in natural stands (einkorn and barley, already in the game and decided to be domesticated, question 2215), wild onion, sage.
 - **Animals:** wild horse, aurochs or bison, great bustard, saiga.
-- **Hazards:** grass fires spreading in the wind (fire spread already burns grass), thirst far from rivers, summer heat (body heat runs hot too: decided by Block, 2026-12-23, question 2503 (a)).
+- **Hazards:** grass fires spreading in the wind (fire spread already burns grass), thirst far from rivers, summer heat (body heat runs hot too: decided by Block, 2026-12-23, question 2503 (a), and in any hot summer weather, question 3630 (c); first draft on main, pull request 652, `docs/design/summer-heat.md`).
 - **Ties into:** tall grass, fire spread, wind, farming and seed keeping, drive fences and herding, water containers.
 - **Art and data:** steppe grass looks, a horse and bison model, a few plants.
 

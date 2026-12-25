@@ -11,19 +11,42 @@ name: Smoke test
 # seconds, so the required checks pass, and the "changes" job runs the question
 # number check in their place (decided by Block, 2026-12-22, to stop docs PRs
 # queuing behind eight Godot jobs each).
+# A draft pull request runs only the quick checks (the "changes" job here and
+# the lint): its shard and walk jobs are skipped whole, so their required checks
+# stay "expected" and a draft never looks tested. Marking the PR ready for
+# review starts the full run (Block, 2026-12-24; docs/roadmap/ci-speed.md).
+# A newer push to the same pull request cancels its older run still going.
+# On main only the newest push is tested: a run that has started finishes, and a
+# newer push replaces the one still waiting behind it (Block, 2026-12-24).
+# Where jobs run: on GitHub's runners, except that shards 1 and 3 (the short
+# ones) run on Block's PC while the repository variables PC_RUNNER and
+# PC_SHARDS are both "on".
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
     name: changes
+    # A few seconds of work, so always on GitHub's runners: on Block's PC it
+    # waited behind the ten-minute shards (docs/roadmap/ci-speed.md).
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.files.outputs.code }}
+      draft: ${{ steps.files.outputs.draft }}
     steps:
+      # Two commits deep: a pull request's run checks out its merge commit, and
+      # its first parent (the base) lets git list the changed files when the
+      # API can't.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Is this a docs-only change?
         id: files
@@ -32,11 +55,25 @@ jobs:
         run: |
           code=true
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            page=1; : > files.txt
+            page=1; : > files.txt; : > added.txt; : > save_patch.txt
             while :; do
-              got=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" --jq '.[].filename')
-              [ -z "$got" ] && break
-              echo "$got" >> files.txt; page=$((page + 1))
+              # When the API refuses (the repository's hourly allowance ran
+              # out on 2026-12-24 and failed every pull request's run), git
+              # lists the same files from the merge commit against the base.
+              if ! gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100&page=$page" > page.json; then
+                echo "::warning::Could not list the changed files through the API; listing them with git instead."
+                git diff --name-only --no-renames HEAD^1 HEAD > files.txt
+                git diff --name-only --no-renames --diff-filter=A HEAD^1 HEAD > added.txt
+                git diff HEAD^1 HEAD -- scripts/save/save_system.gd > save_patch.txt
+                break
+              fi
+              [ "$(jq length page.json)" = "0" ] && break
+              jq -r '.[].filename' page.json >> files.txt
+              # The files this pull request adds, for the question number check,
+              # and its own diff of the save version's file, for that check.
+              jq -r '.[] | select(.status == "added") | .filename' page.json >> added.txt
+              jq -r '.[] | select(.filename == "scripts/save/save_system.gd") | .patch // ""' page.json >> save_patch.txt
+              page=$((page + 1))
             done
             echo "$(wc -l < files.txt) files changed"
             # Docs only: every file is under docs/ or a .md file at the top level.
@@ -46,25 +83,72 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Runs the Godot jobs: $code"
+          # The smoke shards and the walk wait until the pull request is ready
+          # for review. Its draft state is read now, not from the event, so a
+          # re-run of a run started while it was a draft tests once it is ready.
+          # If the API refuses, the draft state the run started with is used.
+          draft=false
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if ! draft=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" --jq '.draft'); then
+              draft="${{ github.event.pull_request.draft }}"
+              echo "::warning::Could not read the draft state through the API; using the one the run started with ($draft)."
+            fi
+          fi
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+          echo "Draft now: $draft"
+          if [ "$draft" = "true" ]; then
+            echo "Draft pull request: only the quick checks ran (JSON keys, question numbers, lint). The smoke test and the walk run once it is marked ready for review; run the smoke test locally before that." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: No JSON key used twice (every change; question 2200)
         run: python3 .github/scripts/data_keys.py
 
-      - name: Question numbers (docs-only changes; the smoke test checks the rest)
-        if: steps.files.outputs.code == 'false'
+      # None used twice (the smoke test checks that too, but not for a docs-only
+      # change or a draft), and a new question file numbered from this pull
+      # request's own number (pull request 812: 81201 to 81299; Block, 2026-12-24).
+      - name: Question numbers (every pull request)
+        if: github.event_name == 'pull_request'
         run: |
           git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
-          python3 .github/scripts/question_numbers.py FETCH_HEAD
+          python3 .github/scripts/question_numbers.py FETCH_HEAD ${{ github.event.pull_request.number }} added.txt
+
+      # A pull request that raises SaveSystem.VERSION raises it to one above the
+      # base branch's: the line is a bare number, so two branches that write the
+      # same next number merge without a conflict (question 4600).
+      - name: Save version (every pull request)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q --depth=1 origin ${{ github.event.pull_request.base.sha }}
+          python3 .github/scripts/save_version.py FETCH_HEAD save_patch.txt
 
   shard:
     name: smoke shard ${{ matrix.shard }}
     needs: changes
-    runs-on: ubuntu-latest
+    # Skipped whole on a draft: a matrix job skipped at job level reports under
+    # its unexpanded name, so the required "smoke shard N" checks stay
+    # "expected" until the pull request is ready and really tested.
+    if: needs.changes.outputs.draft != 'true'
+    # Shards marked pc run on Block's PC while the repository variables
+    # PC_RUNNER and PC_SHARDS are both "on" and there is something for Godot to
+    # test, never for a fork's pull request; the others, and every shard
+    # otherwise, on GitHub's runners, so both sets of runners can work at once.
+    # PC_SHARDS starts unset: these checks are required, and a required check
+    # shouldn't wait behind the PC's queue or fail a timing check because six
+    # runners share one PC (docs/roadmap/ci-speed.md).
+    runs-on: ${{ matrix.pc && needs.changes.outputs.code == 'true' && vars.PC_RUNNER == 'on' && vars.PC_SHARDS == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","henrys-rig"]') || 'ubuntu-latest' }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include:
+          - shard: 1
+            pc: true
+          - shard: 2
+            pc: false
+          - shard: 3
+            pc: true
+          - shard: 4
+            pc: false
     env:
       GODOT_VERSION: "4.8-stable"
       SHARDS: 4
@@ -93,9 +177,30 @@ jobs:
           unzip -q /tmp/godot.zip -d ~/godot
           chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
 
+      # The import (.godot) is kept between runs on GitHub's runners, where it
+      # took 62 to 79 s a job (docs/roadmap/ci-speed.md). A run restores the
+      # newest copy main saved and still runs the import below, which then
+      # only does what changed. Only main saves one, so pull requests don't
+      # fill the cache; Block's PC imports in about 26 s and skips this.
+      - name: Restore the import cache
+        id: import-cache
+        if: needs.changes.outputs.code == 'true' && runner.environment == 'github-hosted'
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+
       - name: Import project (builds the class_name cache)
         if: needs.changes.outputs.code == 'true'
         run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
+
+      - name: Save the import cache (main only, when the art changed)
+        if: needs.changes.outputs.code == 'true' && runner.environment == 'github-hosted' && github.ref == 'refs/heads/main' && matrix.shard == 4 && steps.import-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import') }}
 
       - name: Run smoke test shard ${{ matrix.shard }} of ${{ env.SHARDS }}
         if: needs.changes.outputs.code == 'true'
@@ -129,6 +234,10 @@ jobs:
   walk:
     name: walk frame times (${{ matrix.name }})
     needs: changes
+    # Skipped whole on a draft, like the shards, so its required checks stay
+    # "expected" until the pull request is ready.
+    if: needs.changes.outputs.draft != 'true'
+    # Timed on GitHub's runners, where its limits were set.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -146,9 +255,9 @@ jobs:
     env:
       GODOT_VERSION: "4.8-stable"
     steps:
-      - name: Docs-only change, nothing for Godot to test
+      - name: Docs-only change, no walk
         if: needs.changes.outputs.code != 'true'
-        run: echo "Only docs changed; the changes job checked the question numbers."
+        run: echo "Only docs changed; nothing to walk."
 
       - uses: actions/checkout@v4
         if: needs.changes.outputs.code == 'true'
@@ -169,6 +278,20 @@ jobs:
             "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
           unzip -q /tmp/godot.zip -d ~/godot
           chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      # The import (.godot) is kept between runs on GitHub's runners, where it
+      # took 62 to 79 s a job (docs/roadmap/ci-speed.md). A run restores the
+      # newest copy main saved and still runs the import below, which then
+      # only does what changed. Only main saves one, so pull requests don't
+      # fill the cache; Block's PC imports in about 26 s and skips this.
+      - name: Restore the import cache
+        id: import-cache
+        if: needs.changes.outputs.code == 'true' && runner.environment == 'github-hosted'
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
 
       - name: Import project (builds the class_name cache)
         if: needs.changes.outputs.code == 'true'
@@ -202,16 +325,27 @@ jobs:
           name: walk-log-${{ strategy.job-index }}
           path: walk.log
 
+  # Runs when a shard or the walk failed too (that is what it reports), but not
+  # when a newer push cancelled the run, so a cancelled run frees its runner.
+  # On a draft it reports only the quick checks: the shards and the walk were
+  # skipped, and their own required checks ("smoke shard N", "walk frame
+  # times (...)") stay "expected", which is what keeps a draft, or a pull
+  # request in the minute after it is marked ready, from looking tested. Keep
+  # those checks required in the "Protect main" ruleset.
   smoke:
     name: smoke
-    if: always()
+    if: ${{ !cancelled() }}
     needs: [changes, shard, walk]
+    # A few seconds of work, so always on GitHub's runners.
     runs-on: ubuntu-latest
     steps:
       - name: Every shard and the walk passed
         run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
-            echo "The changes job failed (a question number used twice?): ${{ needs.changes.result }}"; exit 1
+            echo "The changes job failed (a JSON key or a question number used twice?): ${{ needs.changes.result }}"; exit 1
+          fi
+          if [ "${{ needs.changes.outputs.draft }}" = "true" ]; then
+            echo "Draft pull request: only the quick checks ran. The smoke test and the walk run once it is ready for review."; exit 0
           fi
           if [ "${{ needs.shard.result }}" != "success" ]; then
             echo "A smoke test shard failed or was cut off: ${{ needs.shard.result }}"; exit 1

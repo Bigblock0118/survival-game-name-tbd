@@ -16,7 +16,7 @@ signal world_pause_pressed
 
 const HELP := """## Moving and your kit
 Move        WASD, Space jump, Shift sprint, Ctrl sneak, V fly
-Hotbar      1-6 or mouse wheel: choose what you hold
+Hotbar      1-8 or mouse wheel: choose what you hold
 Use         hold left mouse (empty slot = bare hands)
 Use / place Right mouse: uses the held item on what you aim at.
             On clear ground, it places equipment or lays crafting material.
@@ -174,7 +174,8 @@ Survival: keep warm, dry, watered, fed and rested (top left). Nights are
 near freezing; wading soaks you and wet clothes chill you fast.
 A meter that is fine fades back; one that has reached a stage lights up.
 The badges under the meters say what is acting on you now: losing heat,
-a fire's warmth, a heavy load, a nutrient running low."""
+a fire's warmth, a heavy load, a nutrient running low. Tab spells out
+what each one means and what to do about it."""
 
 const PANEL_BG := UiStyle.LEATHER
 const TIPS_W := 340.0
@@ -678,6 +679,9 @@ func _process_step(delta: float) -> void:
 	var tips_y := 12.0
 	if _minimap.visible:
 		tips_y = _minimap.position.y + _minimap.size.y + 6.0
+	if _perf.visible:
+		# Below the F3 overlay, which shares the top right (the Stone Age playtest, 2026-12-24).
+		tips_y = maxf(tips_y, perf_bottom() + 6.0)
 	_tips_box.position = Vector2(right - _tips_box.size.x - 14.0, tips_y)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
@@ -773,6 +777,11 @@ func toggle_perf() -> void:
 
 func perf_visible() -> bool:
 	return _perf.visible
+
+
+## The bottom of the F3 overlay's text on screen (its label is sized larger).
+func perf_bottom() -> float:
+	return _perf.position.y + _perf.get_combined_minimum_size().y
 
 
 func set_perf(text: String) -> void:
@@ -892,7 +901,9 @@ func set_status(badges: Array) -> void:
 		c.queue_free()
 	for b in badges:
 		var chip := PanelContainer.new()
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Hoverable for its tooltip whenever the mouse is free (Tab, Esc);
+		# the Tab panel also spells every badge out (HudStatus.explained).
+		chip.mouse_filter = Control.MOUSE_FILTER_PASS
 		chip.add_theme_stylebox_override("panel", UiStyle.chip())
 		var l := _label(chip, 11, false)
 		l.text = str(b[0])
@@ -1027,6 +1038,7 @@ func tip(text: String, seconds := 12.0) -> void:
 		if t[2] == text:
 			t[1] = maxf(float(t[1]), seconds)
 			return
+	PlaytestLog.event("tip", {"text": text})   # a new tip, not one kept longer (above)
 	var l := _label(_tips_list, 13, false)
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1091,7 +1103,7 @@ func set_inventory(inv: Dictionary) -> void:
 		_held_key = key
 		_held_time = 3.5
 	_held.text = "Bare hands" if held == null else Inventory.label(held)
-	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]))
+	_held_use.text = GuideBook.purpose("" if held == null else str(held["item"]), {} if held == null else held)
 	_held_use.visible = _held_use.text != ""
 	var back = inv["back"][0]
 	_basket_slot.show_stack(back)

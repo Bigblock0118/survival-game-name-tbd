@@ -102,13 +102,13 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	var action := action_for(tool_id, item)
 	if action == "":
 		if item == "billet":
-			return a._fail(pid, "Split raw timber with an axe (stone hand axe or hafted stone axe).")
+			return a._fail_stop(pid, "Split raw timber with an axe (stone hand axe or hafted stone axe).")
 		if kindles(item):
-			return a._fail(pid, "Make kindling with an axe (split it) or a sharp flake (shave it).")
-		return a._fail(pid, "Nothing to do with that here (press E to pick it up).")
+			return a._fail_stop(pid, "Make kindling with an axe (split it) or a sharp flake (shave it).")
+		return a._fail_stop(pid, "Nothing to do with that here (press E to pick it up).")
 	var needs := str(_spec(tool_id, action).get("needs", ""))
 	if needs != "" and a.count_item(pid, needs) <= 0:
-		return a._fail(pid, "Splitting with the %s needs a %s carried to drive into the grain." % [ItemDefs.item_name(tool_id).to_lower(), ItemDefs.item_name(needs).to_lower()])
+		return a._fail_stop(pid, "Splitting with the %s needs a %s carried to drive into the grain." % [ItemDefs.item_name(tool_id).to_lower(), ItemDefs.item_name(needs).to_lower()])
 	if not a._rate_ok(pid, swing_seconds(tool_id, action, q)):
 		return {"ok": false, "reason": "rate"}
 	var need := swings_needed(tool_id, action)

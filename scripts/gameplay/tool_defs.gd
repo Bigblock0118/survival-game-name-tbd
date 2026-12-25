@@ -22,7 +22,8 @@ const HAND := "hands"   # bare hands (not an item)
 const CUT_YIELD := {VoxelDefs.DIRT: "dirt_block", VoxelDefs.GRASS: "sod_block",
 	VoxelDefs.CUT_SOD: "sod_block", VoxelDefs.CUT_DIRT: "dirt_block"}
 
-const REACH := 3.5   # metres from the eye
+static func reach_m() -> float:
+	return float(GameData.survival_cfg("equipment")["reach_m"])
 
 
 static func tool_data(tool_id: String) -> Dictionary:

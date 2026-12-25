@@ -19,7 +19,7 @@ Where the first draft had to pick something to be built at all, it took the reco
       Built: oak's late, dull brown turn (season code 2), so no shader change; real alders drop their leaves late, mostly still green.
       Options: (a) as built (recommended); (b) its own code, leaves falling green.
 3434. **Should alder wood last longer under water?**
-      Not built: weirs, stakes and posts don't keep their wood's species, so alder can't last longer yet.
+      When asked: weirs, stakes and posts were thought not to keep their wood's species; a placed hurdle keeps its whole stack, stakes' wood included, so it can.
       Options: (a) alder (and oak) stakes and weirs wear more slowly in water (recommended: alder's real use, piles and trackways); (b) leave it.
 3435. **Should reed beds grow round the oxbows?**
       Built: cattails come up in their shallows like any pond's; reeds and rushes grow only round the listed ponds and lakes.
@@ -33,3 +33,16 @@ Where the first draft had to pick something to be built at all, it took the reco
 3438. **Should eels and pike live in the oxbows?**
       Not checked: fish spawning may only use rivers and the listed ponds.
       Options: (a) yes, pike and eels in oxbows (recommended); (b) leave it.
+
+**Answered by Block (2026-12-24, on a card): (a), reeds and rushes grow round oxbows too.** Not built yet.
+
+**Answered by Block (2026-12-24, on a card): (a), alder and oak stakes and weirs wear more slowly in water.** First draft on main (pull request 795): a weir hurdle on oak or alder stakes wears at half the rate (`Weirs.wood_mult`; questions 5100 and 5101 follow from it).
+
+**Answered by Block (2026-12-24, on a card): (a), as built: late, dull brown turn, no shader change.** As built.
+
+**Answered by Block (2026-12-24, on a card): (a), no floods, as built.** Water levels stay fixed through the year, as question 166 says.
+
+**Answered by Block (2026-12-24, on a card): (a), no silt block for now.** The plain stays grass over deep soil. Not built as a change.
+
+
+**Answered by Block (2026-12-24, on a card): (a), as built: about 70 m either side of a basin river, where the land is low.** As built.

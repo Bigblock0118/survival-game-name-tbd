@@ -147,6 +147,7 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 	sc["t"] = now
 	var seen: Dictionary = sc["seen"]
 	var done := 0
+	var opened := 0   # cells opened in this call
 	while done < quota:
 		var ids: Array = sc["ids"]
 		var i := int(sc["i"])
@@ -155,6 +156,14 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 				break
 			var cells: Array = sc["cells"]
 			var ci := int(sc["ci"])
+			# Cells with no items in them count for nothing in `done`: with
+			# no item anywhere in the active area (far out at sea) this went
+			# round its empty cells for ever and the game hung (the bug hunt,
+			# 2026-12-24). At most one round of cells a call, and the clock
+			# is checked between cells too.
+			if opened > cells.size() or (opened > 0 and Time.get_ticks_usec() - now >= budget_us):
+				break
+			opened += 1
 			if ci >= cells.size():
 				# A round ends: what it didn't see has left the active area.
 				for id in wet.keys():

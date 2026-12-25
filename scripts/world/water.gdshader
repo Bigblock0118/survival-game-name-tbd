@@ -32,7 +32,21 @@ global uniform float rain_rate;
 uniform float ice_shallow_m = 2.0;   // fresh ice goes from ice_levels to deep_ice_levels by depth
 uniform float ice_deep_m = 5.0;
 uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
+uniform float river_keeps_m = 0.3;   // water a river's tidal reach keeps at low tide
+uniform float thin_fade_m = 0.14;    // sea water thinner than this over the flats fades out (only the last film: at 0.3 the half-metre shallows went clear on a small ebb)
 uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
+// Waves on the deep sea (SeaWaves; Kyle, 2026-12-23): 8 trains, each
+// wave_amp high with wave number (wave_kx, wave_kz) and phase wave_phase
+// now, all from SeaWaves.to_shader so game code reads the same surface.
+// They stand full over water wave_deep.y blocks deep and not at all at
+// wave_deep.x; wave_total is the trains' sum, wave_caps the white caps.
+uniform float wave_kx[8];
+uniform float wave_kz[8];
+uniform float wave_amp[8];
+uniform float wave_phase[8];
+uniform float wave_total = 0.0;
+uniform float wave_caps = 0.0;
+uniform vec2 wave_deep = vec2(2.0, 6.0);
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
 // Colder up high (Climate.cool_c; question 3225): the lying snow and ice
@@ -77,21 +91,64 @@ uniform vec3 shallow_colour : source_color = vec3(0.36, 0.42, 0.30);
 uniform vec3 deep_colour : source_color = vec3(0.04, 0.13, 0.16);
 uniform vec3 foam_colour : source_color = vec3(0.86, 0.89, 0.88);
 uniform float depth_falloff = 0.55;   // per block of depth
+// The sea is murkier than fresh water (Kyle, 2026-12-24: "way too clean
+// looking and easy to see through"): grey-green over the shallows, the bed
+// gone within a few metres, dark over deep water.
+uniform vec3 sea_shallow_colour : source_color = vec3(0.27, 0.36, 0.31);
+uniform vec3 sea_deep_colour : source_color = vec3(0.025, 0.075, 0.085);
+uniform float sea_depth_falloff = 0.95;
+uniform float sea_calm = 0.3;   // the wind the sea's surface moves as if it had, at least: a gentle swell on a windless hour (Kyle, 2026-12-24)
+uniform vec2 sea_alpha = vec2(0.74, 0.99);   // how solid the sea looks over no depth and over deep water
 
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec2 water;   // depth, bank share
+varying float salt;   // 1 on the sea, 0 on fresh water
+varying vec3 wave;    // the sea's waves here: height (m), slope along x and z
 varying float tide_left;   // the sea's water left over the bed with the tide out (1 elsewhere)
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// The tide: the sea (the flow map's alpha under 1) stands tide_m lower.
-	float sea = 1.0 - smoothstep(0.55, 0.95, textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a);
-	VERTEX.y += tide_m * sea;
-	world_pos.y += tide_m * sea;
+	// The tide: the sea (the flow map's alpha under 0.75) stands tide_m
+	// lower, and a river's last reach at the sea's level a share of it
+	// (alpha 0.75 for all of it up to 1 for none; Sea.tide_alpha).
+	float tide_a = textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a;
+	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
+	float drop = tide_m * sea;
+	salt = 1.0 - smoothstep(0.5, 0.75, tide_a);
+	// A river keeps running down its channel with the tide out: its last
+	// reach (fresh water, alpha from 0.75) is never drawn down past
+	// river_keeps_m of water, or a narrow stream ended in a cut above a dry
+	// bed (Kyle, 2026-12-23: "broken when the tide goes out").
+	if (tide_a > 0.74 && NORMAL.y > 0.5) {
+		drop = max(drop, min(0.0, river_keeps_m - UV.x));
+	}
+	VERTEX.y += drop;
+	world_pos.y += drop;
 	world_normal = NORMAL;
-	water = UV;
-	tide_left = tide_m * sea < -0.001 ? UV.x + tide_m * sea : 1.0;
+	// With the tide out less water lies over the bed: the depth tint goes by
+	// what is left, so a film over the flats is clear, not deep water's
+	// colour laid on the sand (Kyle, 2026-12-23: "weird water texture").
+	water = vec2(max(UV.x + drop, 0.0), UV.y);
+	// What is left is counted over the wet columns at this corner only: UV.x
+	// is a mean that counts the bank beside it as no depth, which had the
+	// shore's half-block ring fade out with half its water still over it
+	// (Kyle, 2026-12-24: "water still is not covering half blocks").
+	tide_left = drop < -0.001 ? UV.x / max(1.0 - UV.y, 0.25) + drop : 1.0;
+	// Waves: the sea's top faces over deep water rise and fall.
+	wave = vec3(0.0);
+	// (the open sea only, not a river's tidal reach: alpha under 0.75)
+	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
+	if (wave_total > 0.0 && deep_sea > 0.0) {
+		for (int i = 0; i < 8; i++) {
+			float a = wave_kx[i] * world_pos.x + wave_kz[i] * world_pos.z - wave_phase[i];
+			wave.x += wave_amp[i] * sin(a);
+			wave.yz += wave_amp[i] * cos(a) * vec2(wave_kx[i], wave_kz[i]);
+		}
+		wave *= deep_sea;
+		VERTEX.y += wave.x;
+		world_pos.y += wave.x;
+	}
 }
 
 vec3 srgb_to_linear(vec3 c) {
@@ -152,7 +209,7 @@ void fragment() {
 		float ph0 = fract(t);
 		float ph1 = fract(t + 0.5);
 		float w = abs(ph0 - 0.5) * 2.0;
-		vec2 p = world_pos.xz * 1.4 + vec2(TIME * 0.04, TIME * 0.03);
+		vec2 p = world_pos.xz * 1.4 + vec2(TIME * 0.04, TIME * 0.03) * (1.0 + 3.0 * salt);
 		vec3 r0 = ripples(p - f * ph0 * 1.4);
 		vec3 r1 = ripples(p + vec2(3.7, 1.3) - f * ph1 * 1.4);
 		vec3 r = mix(r0, r1, w);
@@ -163,7 +220,7 @@ void fragment() {
 		vec2 wp = vec2(dot(world_pos.xz, wd), dot(world_pos.xz, vec2(-wd.y, wd.x)));
 		float k1 = wp.x * 2.4 - TIME * 3.0 + sin(wp.y * 0.7) * 0.8;
 		float k2 = wp.x * 4.1 + wp.y * 1.3 - TIME * 4.6;
-		float wa = wind_strength * 0.22;
+		float wa = max(wind_strength, sea_calm * salt) * 0.22;
 		slope += wd * (cos(k1) * 2.4 * wa + cos(k2) * 4.1 * wa * 0.4);
 		// Rain rings: a grid of cells, each with a drop at its own time.
 		if (rain_rate > 0.0) {
@@ -180,12 +237,13 @@ void fragment() {
 				}
 			}
 		}
+		slope += wave.yz;   // the sea's waves (SeaWaves)
 		vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 		// Depth colour: clear and bed-tinted in the shallows, deep further out.
-		float deep = 1.0 - exp(-water.x * depth_falloff);
-		vec3 col = mix(shallow_colour, deep_colour, deep);
-		float alpha = mix(0.55, 0.96, deep);
+		float deep = 1.0 - exp(-water.x * mix(depth_falloff, sea_depth_falloff, salt));
+		vec3 col = mix(mix(shallow_colour, sea_shallow_colour, salt), mix(deep_colour, sea_deep_colour, salt), deep);
+		float alpha = mix(mix(0.55, sea_alpha.x, salt), mix(0.96, sea_alpha.y, salt), deep);
 		// Fresnel: more sky and less bed at a low angle.
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		alpha = mix(alpha, 1.0, fres * 0.5);
@@ -202,7 +260,13 @@ void fragment() {
 		// Far off, fine foam would shimmer: fade it to an even veil.
 		float aa = clamp(1.6 - length(fwidth(world_pos.xz)) * 6.0, 0.0, 1.0);
 		fast = mix(max(fm.b, white * 0.5) * 0.35, fast, aa);
-		float foam = clamp(max(shore * 0.9 * aa, fast), 0.0, 1.0);
+		// White caps on the high crests of a rough sea, streaked downwind.
+		float caps = 0.0;
+		if (wave_caps > 0.0 && wave.x > 0.0) {
+			float broken = gnoise(wp * vec2(0.5, 1.7) - vec2(TIME * 0.8, 0.0)).x * 0.6 + gnoise(wp * vec2(1.6, 4.1) - vec2(TIME * 1.3, 0.0)).x * 0.4;
+			caps = wave_caps * 0.85 * smoothstep(0.5, 0.8, wave.x / wave_total + broken * 0.55) * mix(0.6, 1.0, aa);
+		}
+		float foam = clamp(max(max(shore * 0.9 * aa, fast), caps), 0.0, 1.0);
 		ALBEDO = mix(col, foam_colour, foam);
 		ALPHA = mix(alpha, 0.95, foam);
 		ROUGHNESS = mix(0.12, 0.7, foam);
@@ -222,6 +286,13 @@ void fragment() {
 			ROUGHNESS = mix(0.2, 0.75, sn);
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, k));
 		}
+		// The tide out over the flats: the little water left thins to nothing
+		// towards where the bed comes dry (a river's last reach keeps enough to
+		// stay whole), instead of a pale sheet with square
+		// holes in it (Kyle, 2026-12-23: "broken sea"). 1 away from the tide.
+		float thin = smoothstep(0.04, thin_fade_m, tide_left);
+		ALPHA *= thin;
+		SPECULAR *= thin;
 	} else {
 		// Side faces: water pouring down a step, or the open side of a pool.
 		float fall = gnoise(vec2(world_pos.x * 4.0 + world_pos.z * 4.0, world_pos.y * 1.5 + TIME * 2.2)).x * 0.5 + 0.5;
