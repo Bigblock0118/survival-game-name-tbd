@@ -152,8 +152,11 @@ func _start_world() -> void:
 	_resume_one_life(launch)
 	apply_graphics()
 	_begin_playtest_log(launch)
-	# A plan for the first night, each step held until done or skipped (Block, 2026-12-25).
-	start_tips.start(hud, world_id, not loaded, bool(GameSettings.get_value("gameplay", "start_tips")))
+	# A plan for the first night, each step held until done or skipped, in every
+	# new world and for a new player joining (Block, 2026-12-25; a joiner's
+	# start in _on_net_joined).
+	if launch["mode"] != "join":
+		start_tips.start(hud, world_id, not loaded, bool(GameSettings.get_value("gameplay", "start_tips")))
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
@@ -342,6 +345,8 @@ func _on_net_joined(pid: int) -> void:
 	LoadProgress.stage("views")
 	views.build_near_now()
 	player.input_enabled = true
+	# A player new to this world (no look chosen yet) gets the start tips too (Block, 2026-12-25).
+	start_tips.start(hud, "", PlayerLook.needs_choice(authority, pid), bool(GameSettings.get_value("gameplay", "start_tips")))
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can

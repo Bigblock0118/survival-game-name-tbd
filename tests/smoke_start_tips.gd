@@ -10,6 +10,7 @@ static func run(t) -> void:
 	_text(t)
 	_done_checks(t)
 	_hud(t)
+	_starts(t)
 
 
 ## The words, in Block's order, with the pick list's recipe names.
@@ -137,4 +138,27 @@ static func _hud(t) -> void:
 	elif cf.has_section_key(StartTips.SECTION, "smoke_world"):
 		cf.erase_section_key(StartTips.SECTION, "smoke_world")
 	cf.save(Units.SETTINGS_PATH)
+	hud.queue_free()
+
+
+## The steps start in every new world and for a new player joining a host
+## (Block, 2026-12-25: "The hints start with every new world [or] new player
+## joining"): main starts them where a world opens, and again where a join
+## lands, new when the player has no look chosen in that world yet.
+static func _starts(t) -> void:
+	var src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	var joined := src.get_slice("func _on_net_joined", 1).get_slice("\nfunc ", 0)
+	t.check(joined.contains("start_tips.start(hud, \"\", PlayerLook.needs_choice(authority, pid)"),
+		"a player joining a host starts the tips when new to that world (no look chosen yet)")
+	t.check(src.contains("if launch[\"mode\"] != \"join\":\n\t\tstart_tips.start(hud, world_id, not loaded"),
+		"every new world starts the tips; a join waits for the host's answer")
+	var hud := HUD.new()
+	t.get_root().add_child(hud)
+	var st := StartTips.new(false)
+	st.start(hud, "", false, true)
+	st.begin()
+	t.check(st.update({"have": {}}, {}) == "", "a player who has played the host's world before gets no steps")
+	st.start(hud, "", true, true)
+	st.begin()
+	t.check(st.update({"have": {}}, {}) == str(StartTips.STEPS[0]["text"]), "a new player joining gets step 1 after the controls")
 	hud.queue_free()

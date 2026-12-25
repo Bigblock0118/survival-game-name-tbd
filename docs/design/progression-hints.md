@@ -23,6 +23,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A step whose task was done before it came up is passed at once, and what a later step makes counts for the earlier one (a hammerstone carried finishes step 1).
   While a step shows, the next-step hint waits (it would say the same), and H skips the step instead of hiding the hint.
   The step reached is kept per world in `user://settings.cfg` (section "start_tips", by world id), so a world loaded again carries on at its step; a world with no entry (made before the steps) shows none.
+  The tips start in every new world and for a new player joining a host (Block, 2026-12-25: "The hints start with every new world [or] new player joining"): a joiner counts as new while no look is chosen for them in that world (`PlayerLook.needs_choice`, checked in `main._on_net_joined`); a joiner's step isn't kept, so one who leaves part way starts no steps on joining again.
   The controls show in every new world, the steps only with Options → Gameplay "Tips at the start"; the crosshair box keeps only what you aim at and its actions.
   H hides a hint (kept in `user://settings.cfg`); Options → Gameplay "Next-step hints" (`GameSettings` "gameplay/hints") turns them off.
   Keep hint facts true to world generation and data (the smoke test checks the bank cobbles and chert).
