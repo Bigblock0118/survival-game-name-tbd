@@ -63,6 +63,7 @@ func _ready() -> void:
 	TextSize.watch(get_tree())
 	if change_scene:   # not in the smoke test, which keeps its own window
 		get_tree().set_auto_accept_quit(true)   # main turns it off to save on close
+		PadInput.ensure(get_tree())   # gamepads, from the start screen on (PadInput)
 		GameSettings.apply_audio()
 		GameSettings.apply_window(get_window())
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)

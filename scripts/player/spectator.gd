@@ -191,6 +191,10 @@ func _fly(delta: float) -> Vector3:
 			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 			float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL)),
 			float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+		var stick := PadInput.move_vector()   # a gamepad's left stick (PadInput)
+		if input.x == 0.0 and input.z == 0.0:
+			input.x = stick.x
+			input.z = stick.y
 		var b := Basis(Vector3.UP, yaw)
 		var v := b * Vector3(input.x, 0, input.z) + Vector3(0, input.y, 0)
 		if v.length() > 1.0:

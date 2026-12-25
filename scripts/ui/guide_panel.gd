@@ -358,7 +358,7 @@ func _show_text() -> void:
 		_text.text = str(journal_text.call())
 		return
 	var body := GuideBook.text(_page, _full)
-	body = _with_contents(body)
+	body = _with_contents(PadPrompts.words(body))   # keys as the pad's buttons while it is in use
 	_text.text = GuideBook.highlight(body, str(_found_now()["query"])) if searching() else body
 
 
