@@ -25,10 +25,9 @@ Block, 2026-12-25: "The left side tabs need to be expandable and begin collapsed
 - The guide opens on a new Contents page (where to start, the guide's keys, every chapter with its line), and a fresh open folds every chapter.
 - A paragraph over about 320 letters is shown as short paragraphs of a few sentences, cut between sentences; `data/guide.json` is unchanged by this.
 - Question 87200 (a): seasons split into Seasons and air temperature, Weather, rain, wind and storms, and Snow and ice; traps into Traps and Fishing; pottery into Pottery and Pit firing; bees into Bees and honey and Kept hives and bee lore (137 written pages now).
-- Six diagrams drawn for wordy pages with no picture (`tools/guide/guide_art13.py`), shown to Block as previews first.
+- Six diagrams for wordy pages that had no picture (`tools/guide/guide_art13.py`, `assets/guide/`): weather, snow and ice, fishing, keeping a fire, mill power and storage; Block approved the previews (2026-12-25).
 - `tests/smoke_guide_layout.gd` checks the Contents page, the folded fresh open, the paragraph cutting and the split pages.
 
 ## Open
 
-- The six diagrams wait for Block's look.
 - Hunting (788), berry juice (732), where to find things (728, 870), sea life and river fish (Kyle's sea pull requests) are split once those pull requests merge.

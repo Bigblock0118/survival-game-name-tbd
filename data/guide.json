@@ -767,6 +767,7 @@
 					"title": "Shafts, gears and belts",
 					"text": [
 						"A {entry:mills|mill} can do more than grind. Its turning can be carried off along shafts to machines that crush, hammer, saw, blow a furnace, thresh and lay rope while you do something else.",
+						"{img:power}",
 						"[b]Shafts.[/b] A {item:line_shaft} is a block-long hewn pole on two bearings, made with stone tools: see {recipe:line_shaft}. Right-click one onto the ground beside a mill house or a windmill's post, then lay the next against its end (or right-click a shaft onto the end of the run). Every block of shaft loses a little to friction, so keep runs short.",
 						"[b]Turning corners.[/b] A {item:gear_box} passes the turning to all four sides, so a run can turn a corner or split to two machines. Its cogs lose more than a plain shaft.",
 						"[b]Rope belts.[/b] Set a {item:belt_pulley} at the end of a run and another beside the machine, their axles the same way and the second straight across from the first, up to {m:8} away and even up on a floor. Right-click a rope onto one pulley, then onto the other, to tie a belt round both. E on a pulley takes the belt off again.",
@@ -843,6 +844,7 @@
 					"title": "Snow and ice",
 					"text": [
 						"[b]Snow lies[/b] where nothing covers overhead once it falls below freezing, and melts in a thaw or in rain. Deep snow slows your walking, but a {item:plank_sledge|sledge} slides far more easily over snow, ice and frozen ground. Tab's Surroundings panel tells you how deep it lies.",
+						"{img:snow_ice}",
 						"[b]Ponds freeze[/b] in a cold spell, mostly in winter: one frosty night isn't enough, since the water has to cool first, then the ice thickens night by night. Shallow ponds and the edges of a lake freeze first; a deep lake's middle stays open about a week longer. The spring sun soon takes the ice. Ice from {cm:5} holds you, so you can walk across a frozen pond. Running water freezes thinner, and the middle of a stream or the river stays open. To drink or fill a container through the ice, carry a tool to break a hole. A fish trap left in frozen water catches nothing and comes out worn when you take it up. Never swim under ice: you can't come up through it, only back out through open water or a hole."
 					]
 				},
@@ -851,6 +853,7 @@
 					"title": "Weather, rain, wind and storms",
 					"text": [
 						"[b]Weather[/b] comes in spells: clear and cloudy days, showers, and wet spells that last a day or two. Cloud keeps the nights milder and the days cooler. The first day and night are always dry, so a new camp can get its first fire going. Below freezing it snows instead of raining. Tab's Surroundings panel names the weather now. Weather moves across the land with the wind, mostly from the west-southwest: rain on the hills to the west is often on its way to you, and it can pour in one valley while the next stays dry. The hills catch more rain than low ground, the warm south is drier and the cool north wetter. The wind blows harder on hilltops and ridges and down valleys that run with it; a hollow, the lee of a hill or the shelter of the woods is calmer, and a good place to camp.",
+						"{img:weather}",
 						"[b]Rain[/b] soaks you slowly while you're out in it (anything that keeps rain off overhead stops it); rain capes, oiled leather or fur treated with tallow or beeswax slow it (see {entry:clothing|clothing}). It puts out fires and torches in the open, and stops wood, bark, food and cut grass drying where it falls on them. Build a roof over your fire and your drying.",
 						"[b]Wind[/b] takes heat off you in the open; walls keep it out (the HUD shows a Wind badge). A closed shelter also evens out the air inside: warmer on a cold night, cooler on a hot afternoon.",
 						"[b]Thunderstorms[/b] come with warm, heavy rain. Thunder follows each flash as late as the flash is far: count the seconds between them, and each second is about {m:340}, so a crack hard on the flash means the storm is on you. Lightning strikes whatever stands more than {m:4} above the ground near where it comes down, the tallest thing first: a tall tree, a high roof, a post or a stack of blocks. If what it hits can burn, it catches fire (see {entry:fire_spread|fire spreading}); in heavy rain the fire soon goes out again. It never strikes a person, but don't build the tallest thing around out of thatch. You see many strikes in a storm, but only now and then does one start a fire, at most about one a game hour. A strike that finds nothing tall goes into the ground; where no rain is falling there and the grass is dry, it can set the tall grass alight."
@@ -991,6 +994,7 @@
 					"title": "Keeping a fire",
 					"text": [
 						"A lit fire needs feeding and minding: see {entry:fire|lighting a fire} to start one.",
+						"{img:fire_keeping}",
 						"[b]Fuel:[/b] how long each piece burns, by wood (seasoned): {auto:fuel}",
 						"[b]Heat:[/b] {auto:fire_heat} Being near a fire also dries wet clothes faster, because drying follows the warmth you feel.",
 						"[b]How hot it is:[/b] the flames' colour shows a fire's heat: deep red from tinder and embers, orange from a wood fire, yellow-white from a fire on charcoal or blown with bellows, and the light it throws follows. Over a hot fire the air shimmers (with Bloom on in the graphics options). Look at it to read its heat in degrees. {auto:fire_temps} A crucible or shaft in the fire shows its own heat the same way, by colour and number, as it heats toward the fire's.",
@@ -1411,6 +1415,7 @@
 						"If a co-op player changes a chosen slot while you move something in or out, the move is refused; choose the item again from the refreshed store.",
 						"Every container is a grid of slots. Wearable baskets can also be placed as storage: aim at clear ground before opening Tab and press Set it down beside the Back slot, or move the basket to the hotbar and right-click the ground. Pull or cut tall grass first. Q only drops a loose item, not an openable store. The placed container keeps its contents. Press E to open it above your own inventory, right-click to put the held stack in (any item; food goes in rather than being eaten), and use \"Pick it up\" to take it back (big ones only when empty). Quicker: hold E on it. A big one empties into your hotbar and basket and comes up with it; a small one comes up with everything still inside.",
 						"[b]First camp store:[/b] the {recipe:bark_box|lidded bark box} (6 slots, 3 bark and 2 root lashings; optional pitch makes food keep longer). Later upgrade to a {item:storage_basket} (16 slots), a {item:plank_box} (20 slots; split planks from raw timber with wedges and a mallet) or a {recipe:raised_cache} on a pole tripod that no animal can reach.",
+						"{img:storage}",
 						"[b]Racks:[/b] a {recipe:clothes_rack} (two stakes with a pole lashed across) holds clothing, belt pouches and empty baskets: garments and baskets hang over the bar and small pieces and pouches on the stakes' pegs, and wet fur and leather dry there, faster with a fire beside it. A {recipe:tool_rack} holds only tools, weapons and arrows, leaning against its high bar with their feet in the pegged low bar. Each faces you when you set it up and shows what is on it.",
 						"[b]Storage pits:[/b] dig a hole at least half a block deep, walled in on every side, and right-click birch bark or cut grass onto its floor to line it. The cool ground keeps food longer. Food keeps longest in a {entry:cellars|cellar}.",
 						"Animals raid food left alone: see {entry:raiders|raiders}.",
@@ -1498,6 +1503,7 @@
 					"title": "Fishing: traps, lines and weirs",
 					"text": [
 						"Fish are taken in traps and nets set on water, on a baited line, and in weirs that lead them in. Which trap takes which fish is in the table on {entry:traps|traps}.",
+						"{img:fishing}",
 						"[b]Lines and what each trap takes.[/b] A {item:gorge_line|gorge and line} or a hook and line is set with bait carried in your pack: {item:meat_raw|raw meat}, {item:fish_raw|raw fish} or {item:animal_fat|fat}; without it the line won't set. Each kind of fish trap takes only some fish (the table above lists them): a basket takes no pike, a net no eel or burbot, a gorge no grayling or roach.",
 						"[b]Ice.[/b] In a cold spell still water freezes over: a trap can't be set on ice, and one left in frozen water catches nothing and wears. The middle of running water stays open, so a river trap or a spear still works in winter, and the burbot still comes out on winter nights.",
 						"[b]Chum.[/b] Pound {item:fish_raw} (or four {item:fish_skin|fish skins}) in a {item:mortar_stone|mortar} into {item:fish_chum}, and right-click it onto a set {item:fish_trap|basket trap} or {item:fishing_net}: the smell draws fish, so it catches a good deal more for about a day, until a catch takes the chum or it washes away. Chum goes off fast, so make it when you set the trap.",
