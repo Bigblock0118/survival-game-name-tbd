@@ -174,6 +174,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
 - [The Jimbo debuff, a playtest joke (asked for by Block, 2026-12-23)](docs/roadmap/m6-jimbo-debuff.md)
 - [Bug reports from the game (asked for by Block, 2026-12-23)](docs/roadmap/m6-bug-reports.md)
+- [Local playtest log: deaths, hints, stuck points, frame spikes (asked for by Block, 2026-12-24)](docs/roadmap/m6-playtest-log.md)
 - [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
 - [The intended path from spawn to bronze, with what the game tells the player at each step (asked for by Block, 2026-12-24)](docs/roadmap/spawn-to-bronze-path.md)
@@ -184,6 +185,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 ### Not yet in a milestone
 
 - [Trailer capture tool: scripted camera shots for trailers and clips (Block, 2026-12-23)](docs/roadmap/trailer-capture.md)
+- [Mods: data-only mods from a folder, items, recipes, guide pages and textures (decided by Block, 2026-12-24)](docs/roadmap/mods.md)
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
 - [The beech and linden wildwood (started by Kyle, 2026-12-23; questions 3300 to 3309 and 3440 to 3449)](docs/roadmap/wildwood.md)
 - [River floodplains: silt plains, oxbow ponds, alder carr and meadowsweet (Block's biome list number 6; started by Kyle, 2026-12-23)](docs/roadmap/floodplain.md)
@@ -199,6 +201,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Art and textures](docs/roadmap/art-and-textures.md)
 - [Code structure](docs/roadmap/code-structure.md)
 - [Hardware targets (decided by Block, 2026-12-21)](docs/roadmap/hardware-targets.md)
+- [Agent tools: repository skills, the code graph, session hooks and the cloud environment (Block, 2026-12-25)](docs/roadmap/agent-tools.md)
 - [CI speed: cancelled outdated runs, quick checks only on drafts, GitHub's runners and Block's PC together (Block, 2026-12-24)](docs/roadmap/ci-speed.md)
 - [Memory given back as players explore (Block, question 1602, 2026-12-21)](docs/roadmap/memory-release.md)
 
@@ -206,6 +209,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 Open questions are in `docs/questions/`, one file per group, named after the first number in the group (`q560-co-op-emotes.md` holds 560 to 562).
 A question stays open until Block or Kyle answers it; don't pick an answer for one.
+**Decided (Block, 2026-12-24):** a question that only asks about a tuning number (how long, how much, how often, where the mechanic itself is decided) is not sent on a card: it is written here marked `**As built until a playtest (Block's rule, 2026-12-24).**`, the value built stands, and the numbers are reviewed together at playtests (`python3 .github/scripts/tuning_questions.py` lists them; `CLAUDE.md`, "Deciding what to do next").
 When it is answered, mark it answered in place, with who answered and the date, and record the decision in the plan file it belongs to.
 Never renumber or delete a question, so references to its number stay valid.
 The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, asked for by Block, 2026-12-21); seven already were and stay as they are (580, 910 and 1040 to 1044), so cite those with their file.
@@ -215,3 +219,4 @@ The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, a
   CI's `changes` job fails a pull request whose new question file uses another pull request's hundred.
   Questions numbered before this (below 10000, claimed in blocks of ten) keep their numbers, and so does a pull request opened before the rule, unless its numbers clash with ones already on `main`: then it renumbers its new questions from its own pull request number.
 - To list questions not yet answered: `grep -n "^[0-9]*\. " docs/questions/*.md | grep -vi answered`.
+- To list the tuning numbers waiting for a playtest: `python3 .github/scripts/tuning_questions.py`.

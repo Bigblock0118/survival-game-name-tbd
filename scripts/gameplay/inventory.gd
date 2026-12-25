@@ -617,6 +617,21 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 	return "" if moved else "No room there."
 
 
+## " (fresh oak)" for a raw item's first part, leaving out a word the name
+## already says: "Hare pelt (scraped)" is not followed by "(scraped hare)"
+## (the Stone Age playtest, 2026-12-24); "" when both words are in the name.
+static func _part_tag(title: String, condition: String, material: String) -> String:
+	var said := {}
+	for w in title.to_lower().replace("(", " ").replace(")", " ").replace(",", " ").split(" ", false):
+		said[w] = true
+	var words := PackedStringArray()
+	if condition != "" and not said.has(condition.replace("_", "-")) and not said.has(condition):
+		words.append(condition)
+	if material != "" and not said.has(material):
+		words.append(material)
+	return "" if words.is_empty() else " (%s)" % " ".join(words)
+
+
 ## Short label for lists and tooltips.
 static func label(st: Variant) -> String:
 	if st == null:
@@ -631,7 +646,11 @@ static func label(st: Variant) -> String:
 			s += " (%s)" % str(parts[0]["condition"]).replace("_", "-")   # the name says the stone already
 		elif not parts.is_empty() and not (Spoilage.is_spoiling(st) and str(parts[0]["condition"]) == "fresh"):
 			var md := GameData.material(parts[0]["material"])
-			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
+			s += _part_tag(s, str(parts[0]["condition"]), (md.get("name", "") as String).get_slice(" ", 0).to_lower())
+	# A name that says "(fresh)" loses it when the spoil tag below says
+	# "(fresh, 24 h)" (the Stone Age playtest, 2026-12-24).
+	if Spoilage.tag(st).begins_with(" (fresh,"):
+		s = s.replace(" (fresh)", "")
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
 	s += Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st)
