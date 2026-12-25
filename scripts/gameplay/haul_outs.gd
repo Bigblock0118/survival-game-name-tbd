@@ -49,6 +49,18 @@ static func coast_ok(a: GameAuthority, p: Vector3) -> bool:
 	return p.y <= float(Basins.SEA_LEVEL) + 2.5
 
 
+## Does species sp haul out on this stretch of coast? Seals keep to some
+## stretches and leave the rest bare (asked for by Kyle, 2026-12-25: some
+## beaches were packed with seals and walrus): "colonies" in its hauls_out
+## gives the stretch size (square_m) and the share of stretches it uses.
+static func colony_here(sp: String, p: Vector3) -> bool:
+	var c: Dictionary = Animals.spec(sp).get("hauls_out", {}).get("colonies", {})
+	if c.is_empty():
+		return true
+	var sq := float(c.get("square_m", 512.0))
+	return WorldGenerator.hash3(floori(p.x / sq), floori(p.z / sq), sp.hash() & 0xFFFF, SALT + 2) < float(c.get("share", 1.0))
+
+
 ## Is this one standing its ground now (grey seal bulls in the pupping
 ## season, walrus always)?
 static func defends(a: GameAuthority, e: Dictionary) -> bool:
@@ -299,7 +311,7 @@ static func sea_spot(a: GameAuthority, from: Vector3) -> Variant:
 
 
 ## A place to haul out again near `from` (out at sea): back up the slope
-## to the shore, on coast ground its habitat takes, or null.
+## to the shore, on coast ground, or null.
 static func shore_spot(a: GameAuthority, e: Dictionary, from: Vector3) -> Variant:
 	var id := int(e.get("id", 0))
 	var back := -_seaward(a, from)
@@ -310,7 +322,9 @@ static func shore_spot(a: GameAuthority, e: Dictionary, from: Vector3) -> Varian
 		var z := from.z + dir.y * d
 		if not a.world.region_ready(Vector2i(floori(x / VoxelDefs.CHUNK), floori(z / VoxelDefs.CHUNK))):
 			continue
-		var p = Animals.habitat_spot(a, str(e["species"]), x, z)
-		if p != null:
+		# Coast ground, colony or not: one already swimming here hauls out
+		# on the nearest beach (colony_here only picks where they spawn).
+		var p = Animals.land_spot(a, x, z, a.world.ground_height_at(x, z, float(a.world.size_blocks.y) - 1.0))
+		if p != null and coast_ok(a, p):
 			return p
 	return null

@@ -238,7 +238,7 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	if s.has("lat_min") and Climate.latitude_at(a.world, p) < float(s["lat_min"]):
 		return null
 	if hab == "coast":
-		return p if HaulOuts.coast_ok(a, p) else null   # hauled out by the sea (HaulOuts)
+		return p if HaulOuts.coast_ok(a, p) and HaulOuts.colony_here(species, p) else null   # hauled out by the sea, on its stretches of coast (HaulOuts)
 	if (cfg("spawn").get("no_island", []) as Array).has(species) and on_any_island(a, x, z):
 		return null   # goats, sheep and beavers keep to the mainland (Kyle, 2026-12-24)
 	if (cfg("spawn").get("big_island_only", []) as Array).has(species) and on_any_island(a, x, z):

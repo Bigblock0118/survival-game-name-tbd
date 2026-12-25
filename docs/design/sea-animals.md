@@ -40,6 +40,7 @@ When a branch changes this system, it updates this file in the same pull request
 - Grey seal, harbour seal, walrus and Eurasian otter (asked for by Kyle, 2026-12-24; the otter is the coordinator's pick, question 4705) live on the new habitat "coast": dry land 0.3 to `spawn.coast_m` (8 m) up from the sea's edge and no more than 2.5 m above the sea (`HaulOuts.coast_ok`).
 - The walrus has `lat_min` 15, so it spawns only far north, where the sea ice is (`Climate.latitude_at`; never in the tests' fixed climate).
 - `HaulOuts` (`scripts/gameplay/haul_outs.gd`, host only, from `Animals.step`) moves every species with `hauls_out` itself; its state is `haul` on the entity: "out" (hauled out, the default), "sea" or "in" (swimming back).
+- Seals and walrus keep to some stretches of coast and leave the rest bare (`hauls_out.colonies`: the stretch size and the share used, by a hash of the stretch; `HaulOuts.colony_here`), so a haul-out is a find; one already at sea hauls out on the nearest beach, colony or not (Kyle, 2026-12-25, question 79706).
 - Hauled out it lies still; a player within its flee distance (or a hit) scares it and its group, and it humps seaward (its `run`, a slow pace on land) to the nearest water at least 0.6 m deep, then swims (`hauls_out.swim`) `swim_m` out to sea, its head and back showing (`head_m`).
 - With no such water within 40 m, or walled in by banks it can't climb (it tries half and quarter turns round a step first), it lies still and keeps watch for half a game hour (`HaulOuts.CORNERED_H`) before it looks again, and rests once its fright wears off (Kyle saw seals freeze in his test copy, 2026-12-25: scared seals with no water in reach searched again every frame, about 34 ms each, and lay stuck).
 - Coming in to haul out, a bank too high to climb sends it back out to try another beach later.
@@ -63,5 +64,6 @@ When a branch changes this system, it updates this file in the same pull request
 - Seals, walrus and the otter; squid, octopus and the eels' runs; sea food that poisons you (pull requests 2, 4 and 5).
 - Animals that hurt you, the orca included: `docs/design/sea-dangers.md`.
 - Open questions 4700 to 4708 in `docs/questions/q4700-sea-animals.md`.
+- Open questions 4700 to 4708 in `docs/questions/q4700-sea-animals.md` and 79701 to 79705 (79706 answered) in `docs/questions/q79700-seals.md`.
 
 Field guide entry "Porpoises, dolphins and whales"; tests in `tests/smoke_sea_animals.gd`; no save version change.
