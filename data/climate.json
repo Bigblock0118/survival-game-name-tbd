@@ -183,9 +183,10 @@
 		}
 	},
 	"tides": {
-		"_about": "The sea's tide (decided by Kyle, 2026-12-23, questions 2505 and 2456; Sea.tide_m). The sea's surface falls and rises twice each time the moon goes round the sky (a little over a day), following the moon in the sky. The generated sea level is the highest tide; the water stands at most spring_range_m below it, at low water at full and new moon. At the half moons the tide moves only neap_range_m, about the middle of that. Off in a fixed climate (tests).",
+		"_about": "The sea's tide (decided by Kyle, 2026-12-23, questions 2505 and 2456; Sea.tide_m). The sea's surface falls and rises twice each time the moon goes round the sky (a little over a day), following the moon in the sky. The generated sea level is the highest tide; the water stands at most spring_range_m below it, at low water at full and new moon. At the half moons the tide moves only neap_range_m, about the middle of that. Off in a fixed climate (tests). After a jump of the clock (a time skip) the surface moves to its new height at most catch_up_mps metres a real second, so it never snaps (Kyle, 2026-12-25; Sea.eased).",
 		"spring_range_m": 1.0,
-		"neap_range_m": 0.5
+		"neap_range_m": 0.5,
+		"catch_up_mps": 0.06
 	},
 	"waves": {
 		"_about": "Waves on the deep sea (asked for by Kyle, 2026-12-23; first draft; SeaWaves). The sea's surface is the sum of 8 wave trains running fixed ways round the compass, of lengths_m (metres from crest to crest; at least 8, the water's mesh has a corner every metre), each at the speed deep water gives its length. The biggest crests stand calm_m over still water in calm weather and storm_m at Weather's full wind (a gale), by the power curve between; the sea follows the mean of the wind now and over the last build_h game hours, so it rises and lies down behind the weather. The trains running with the wind share that height by how nearly they run with it to the power spread, the longer ones taking more. Waves fade with the depth of the water: none where the sea is deep_from_m deep or less, full from deep_full_m (at most 6, the depth the water's mesh carries), and none on fresh water. White caps show from crests caps_from_m high, fully from caps_full_m. Off in a fixed climate (tests).",

@@ -246,6 +246,38 @@ static func run(t) -> void:
 	t.check(absf(Swimming.surface_at(w, sea_pos) - full_top) < 0.001, "at high water it stands at the sea's level")
 	Sea.refresh(w, 100.0)
 	t.check(w.tide_m == 0.0 or not Climate.is_fixed(), "a fixed climate has no tide")
+	# A time skip doesn't snap the sea to the next tide (Kyle, 2026-12-25).
+	var surf := Sea.tide_m(9.0)
+	var goal := Sea.tide_m(15.0)
+	var most := 0.0
+	var took := 0
+	while absf(surf - goal) > 0.0005 and took < 6000:
+		var nxt := Sea.eased(surf, goal, 1.0 / 60.0)
+		most = maxf(most, absf(nxt - surf))
+		surf = nxt
+		took += 1
+	t.check(absf(goal - Sea.tide_m(9.0)) > 0.3 and most < 0.002 and took > 300 and took < 1800,
+		"after a 6 hour skip the sea moves to the new tide bit by bit (%.2f m in %.1f s, at most %.1f mm a frame)" % [absf(goal - Sea.tide_m(9.0)), took / 60.0, most * 1000.0])
+	# The clock's own tide is followed without falling behind, asleep too (10 times as fast).
+	surf = Sea.tide_m(9.0)
+	var behind := 0.0
+	for fi in 6000:
+		var fh := 9.0 + fi / 60.0 * 10.0 * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+		surf = Sea.eased(surf, Sea.tide_m(fh), 1.0 / 60.0)
+		behind = maxf(behind, absf(surf - Sea.tide_m(fh)))
+	t.check(behind < 0.001, "the sea keeps up with the clock while everyone sleeps (%.1f mm behind at most)" % (behind * 1000.0))
+	Climate.set_fixed(false)
+	w.tide_eases = true
+	w.tide_at_us = -1
+	Sea.refresh(w, 9.0)
+	var first := w.tide_m
+	Sea.refresh(w, 15.0)
+	var after := w.tide_m
+	w.tide_eases = false
+	Climate.set_fixed(true)
+	Sea.refresh(w, 9.0)
+	t.check(absf(first - Sea.tide_m(9.0)) < 0.0001 and absf(after - first) < 0.0061,
+		"a world opens at its hour's tide, and a skip leaves the surface where it stood (%.3f, then %.3f m)" % [first, after])
 	# Every river into the sea is down at the sea's level before the shore
 	# (Kyle, 2026-12-23: a sea basin's own rivers ran out into the sea two
 	# and three blocks above it, a raised sheet of water held by walls; his

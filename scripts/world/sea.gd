@@ -96,10 +96,32 @@ static func tide_m(hours: float) -> float:
 	return -0.5 * spring + 0.5 * r * cos(2.0 * moon_angle)
 
 
-## Tell the world the tide (each frame, with Ice.refresh).
+## Tell the world the tide (each frame, with Ice.refresh). In the running
+## game the surface never jumps: when the clock does (a time skip), it rises
+## or falls to its new height at catch_up_mps (Kyle, 2026-12-25: "rise and
+## lower slowly instead of snapping to the next tide"). Everything that asks
+## for the sea's surface reads this one height, so swimming, aiming and the
+## drawn water agree on the way. The first call sets it at once.
 static func refresh(world: VoxelWorld, hours: float) -> void:
-	world.tide_m = 0.0 if Climate.is_fixed() else tide_m(hours)
+	var to := 0.0 if Climate.is_fixed() else tide_m(hours)
+	if world.tide_eases:
+		var now := Time.get_ticks_usec()
+		if world.tide_at_us >= 0:
+			to = eased(world.tide_m, to, (now - world.tide_at_us) / 1000000.0)
+		world.tide_at_us = now
+	world.tide_m = to
 	world.wave_hours = -1.0 if Climate.is_fixed() else hours   # and the waves (SeaWaves)
+
+
+## The sea's surface `real_s` real seconds after it stood at `from`, on its
+## way to `to`: at most catch_up_mps (data/climate.json "tides"), slowing
+## over the last stretch. The clock's own tide is far slower (about 2 mm a
+## second, 2 cm while everyone sleeps), so it is followed without a lag.
+## A long frame (loading) counts as a tenth of a second.
+static func eased(from: float, to: float, real_s: float) -> float:
+	var top := float(GameData.climate("tides").get("catch_up_mps", 0.06))
+	var pace := minf(top, 0.03 + absf(to - from) * 0.25)
+	return move_toward(from, to, pace * clampf(real_s, 0.0, 0.1))
 
 
 ## How far the tide runs up a river from the shore line (metres): the
@@ -128,7 +150,7 @@ static func debug_line(world: VoxelWorld, hours: float, at := Vector2(INF, INF))
 		return ""
 	if world == null or Climate.is_fixed():
 		return "Tide off"
-	var now := tide_m(hours)
+	var now := world.tide_m if world.tide_eases else tide_m(hours)   # where it stands, on its way after a time skip
 	var soon := tide_m(hours + 0.1)
 	var way := "rising" if soon > now + 0.0005 else ("falling" if soon < now - 0.0005 else "turning")
 	return "Tide %s below high water, %s" % [Units.length(-now, 2), way]
