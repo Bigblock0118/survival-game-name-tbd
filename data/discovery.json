@@ -4,7 +4,7 @@
     "nothing": "Nothing comes to mind about this yet."
   },
   "camps": {
-    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. A lean_to camp has a lean-to standing (Camps.lean_to_blocks: posts, a beam, thatched rafters, wattle side walls, a leaf bed; Block, 2026-12-20), each piece keeping the stack in `lean_to_pieces`, and `lean_to` loot lying beside it. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
+    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). Islands (Kyle, question 3510): an island of island_min_r or more holds a whole old camp, every part, by island_chance. The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. A lean_to camp has a lean-to standing (Camps.lean_to_blocks: posts, a beam, thatched rafters, wattle side walls, a leaf bed; Block, 2026-12-20), each piece keeping the stack in `lean_to_pieces`, and `lean_to` loot lying beside it. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
     "count": 5,
     "first_near": [108, 128],
     "first_m": [30, 70],
@@ -14,6 +14,8 @@
     "snare_m": [6.0, 12.0],
     "tries": 60,
     "extra_parts": 2,
+    "island_chance": 0.75,
+    "island_min_r": 60.0,
     "lean_to_pieces": {
       "post": {"item": "wooden_post", "material": "oak", "condition": "seasoned"},
       "beam": {"item": "hewn_beam", "material": "oak", "condition": "seasoned"},
@@ -333,9 +335,10 @@
     {"id": "hammerstone_chert", "on": ["item:hammerstone"], "with": [], "text": "Heavy and round. It would knock the edge off a harder stone, if I had the right one."},
     {"id": "hammerstone_knap", "on": ["item:hammerstone"], "with": [["chert_nodule"]], "text": "Struck right, at the edge of that chert, this would shear off a flake sharp as anything."},
     {"id": "nodule", "on": ["item:chert_nodule"], "with": [], "text": "Glassy under the rind. If I had a good round hammerstone, this would break into edges."},
+    {"id": "cobble_hammer", "on": ["item:chert_nodule"], "with": [], "text": "A hard granite, quartzite or basalt cobble, struck on solid rock, would make a hammerstone. Limestone crumbles; chert shatters."},
     {"id": "nodule_knap", "on": ["item:chert_nodule"], "with": [["hammerstone", "antler_hammer"]], "text": "Laid on something firm and struck at the edge, this could become flakes, a hand axe, even an axe head."},
     {"id": "flake", "on": ["item:chert_flake"], "with": [], "text": "This edge cuts wood and grass well enough on its own."},
-    {"id": "flake_knife", "on": ["item:chert_flake"], "with": [["stick"]], "text": "Seated in a slot at the end of a stick, this flake would make a knife I could really grip."},
+    {"id": "flake_knife", "on": ["item:chert_flake"], "with": [["stick"]], "text": "Glued or bound into a slot at the end of a stick, this flake would make a knife I could really grip."},
     {"id": "flake_point", "on": ["item:chert_flake"], "with": [["pole"], ["hammerstone", "antler_hammer"]], "text": "Thinned into a leaf shape, this flake could tip a spear."},
     {"id": "flake_burin", "on": ["item:chert_flake"], "with": [["hammerstone", "antler_hammer"], ["antler", "bone", "bone_splinter"]], "text": "A small chip struck off the end would leave a steep chisel corner. That would cut a groove in bone or antler."},
     {"id": "antler_burin", "on": ["item:antler"], "with": [["burin"]], "text": "Two grooves along the beam and the splinter between them would lever out whole: a straight blank for a hook or a point."},

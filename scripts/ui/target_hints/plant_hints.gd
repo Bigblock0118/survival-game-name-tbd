@@ -31,7 +31,9 @@ static func plant(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		Reaping.shatter(str(e["species"]), tool, gives)   # ripe ears shatter without a sickle (question 2041)
 	for g in gives:
 		pg.append("%d %s" % [int(g["count"]), ItemDefs.item_name(g["item"]).to_lower()])
-	if Gathering.plant_picked(e) and not e.has("left"):
+	if bool(pd.get("look_only", false)):
+		b.acts.append(["E", "Nothing on it to gather", false])
+	elif Gathering.plant_picked(e) and not e.has("left"):
 		b.info = "Picked clean: grows back in about %s" % Fires.game_time(Gathering.regrow_left(c.authority, e))
 		b.acts.append(["E", "Nothing to gather yet", false])
 	elif not e.has("left") and pd.has("gives_stage") and not (PlantGrowth.ready(e, c.authority.clock.hours) and PlantGrowth.fruit_ready(e, c.authority.clock.hours)):
