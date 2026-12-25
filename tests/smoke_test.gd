@@ -12,7 +12,10 @@ const SEED := 20261215
 ## "[step ...]" times a run prints.
 ## Rebalanced 2026-12-18 (asked for by Block) by the mean step times of three
 ## main runs: about 150-165 s of steps each (was 127 to 198 s).
-const SHARD_STARTS: Array[String] = ["smoke_regions", "test_save_load", "smoke_crucible"]
+## Rebalanced 2026-12-25 (asked for by Block): the sea and region steps had
+## grown one shard to 780 s of steps beside 117, 218 and 482 s; cut at
+## smoke_sea and smoke_region_jobs they are about 330, 365, 420 and 480 s.
+const SHARD_STARTS: Array[String] = ["smoke_sea", "smoke_region_jobs", "smoke_crucible"]
 
 var fails: Array[String] = []
 var passes := 0
@@ -28,6 +31,7 @@ var banked := {}   # items the test moved out of the inventory to keep slots fre
 var main_site := Vector3i(-1, -1, -1)   # the main flat grass test site (setup)
 var gen_fingerprint := PackedStringArray()   # of the world as generated, before any step touches it (smoke_gen_fingerprint)
 var script_errors := ScriptErrors.new()   # every SCRIPT ERROR fails the run (see ScriptErrors)
+const STEP_FINDER := preload("res://tests/step_finder.gd")   # finds the steps no row of _steps() names
 
 
 ## Collects the engine's script errors (parse errors in a loaded test file,
@@ -92,6 +96,7 @@ func tick(ms: int) -> void:
 
 func _run() -> void:
 	OS.add_logger(script_errors)
+	Mods.use_root("user://smoke_no_mods")   # a developer's own mods don't change a run (smoke_mods makes its own)
 	print("== Milestone 3 smoke test (Godot %s) ==" % Engine.get_version_info()["string"])
 	print("CPU: %s, %d threads" % [OS.get_processor_name(), OS.get_processor_count()])
 	var shard := _shard_arg()
@@ -114,18 +119,9 @@ func _run() -> void:
 	TallGrass.cfg()["clear_to_place"] = false
 	print("  [setup: %.1f s]" % ((Time.get_ticks_msec() - setup_t0) / 1000.0))
 	_check_script_errors("setup")
-	var steps := _steps()
-	var starts: Array[int] = [0]
-	for name in SHARD_STARTS:
-		for i in steps.size():
-			if steps[i][0] == name:
-				starts.append(i)
-	starts.append(steps.size())
-	var lo := 0
-	var hi := steps.size()
-	if shard.x > 0:
-		lo = starts[shard.x - 1]
-		hi = starts[shard.x]
+	# The rows of _steps() in this shard, then the tests/smoke_*.gd files no
+	# row names that tests/step_finder.gd gives this shard (see there).
+	var steps: Array = STEP_FINDER.plan(self, shard.x)
 	# -- --only=NAME,NAME runs just those steps (after the shared setup), for
 	# checking one system locally; CI never passes it.
 	var only := PackedStringArray()
@@ -137,13 +133,13 @@ func _run() -> void:
 	if only.has("smoke_no_free_items"):
 		for step in ["hoists", "juicing", "mills", "oven", "rope_ladders", "rope_bridges", "trail_markers", "power"]:
 			only.append("smoke_" + step)
-	for i in range(lo, hi):
-		if not only.is_empty() and not only.has(steps[i][0]):
+	for step in steps:
+		if not only.is_empty() and not only.has(step[0]):
 			continue
 		var t0 := Time.get_ticks_msec()
-		(steps[i][1] as Callable).call()
-		print("  [step %s: %.1f s]" % [steps[i][0], (Time.get_ticks_msec() - t0) / 1000.0])
-		_check_script_errors(str(steps[i][0]))
+		(step[1] as Callable).call()
+		print("  [step %s: %.1f s]" % [step[0], (Time.get_ticks_msec() - t0) / 1000.0])
+		_check_script_errors(str(step[0]))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -203,7 +199,9 @@ func _shard_arg() -> Vector2i:
 const SMOKE_SALT := preload("res://tests/smoke_salt.gd")   # salt springs, brine and salting (one load for its three steps)
 
 ## Every check after setup, in order: [name, callable]. Shards are contiguous
-## runs of these, split at SHARD_STARTS.
+## runs of these, split at SHARD_STARTS. A new check doesn't need a row: a
+## tests/smoke_*.gd file with `static func run(t)` that no row names is found
+## and run as a step of its own (tests/step_finder.gd).
 func _steps() -> Array:
 	return [
 		["test_textures", func() -> void: _test_textures()],
@@ -211,6 +209,7 @@ func _steps() -> Array:
 		["test_data", func() -> void: _test_data()],
 		["test_guide", func() -> void: _test_guide()],
 		["smoke_data_parts", func() -> void: load("res://tests/smoke_data_parts.gd").run(self)],
+		["smoke_mods", func() -> void: load("res://tests/smoke_mods.gd").run(self)],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
 		["smoke_capture_shots", func() -> void: load("res://tests/smoke_capture_shots.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
@@ -282,6 +281,10 @@ func _steps() -> Array:
 		["smoke_hints", func() -> void: load("res://tests/smoke_hints.gd").run(self)],
 		["smoke_target_hints", func() -> void: load("res://tests/smoke_target_hints.gd").run(self, _find_flat_site(270, 110))],
 		["smoke_first_day", func() -> void: load("res://tests/smoke_first_day.gd").run(self, _find_flat_site(270, 110))],
+		["smoke_stone_age_fixes", func() -> void: load("res://tests/smoke_stone_age_fixes.gd").run(self)],
+		["smoke_playtest_2_fixes", func() -> void: load("res://tests/smoke_playtest_2_fixes.gd").run(self)],
+		["smoke_playtest_bug_fixes", func() -> void: load("res://tests/smoke_playtest_bug_fixes.gd").run(self)],
+		["smoke_fire_clear", func() -> void: load("res://tests/smoke_fire_clear.gd").run(self)],
 		["smoke_camp_respawn", func() -> void: load("res://tests/smoke_camp_respawn.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_discovery", func() -> void: load("res://tests/smoke_discovery.gd").run(self)],
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
@@ -334,6 +337,9 @@ func _steps() -> Array:
 		["smoke_sea_waves", func() -> void: load("res://tests/smoke_sea_waves.gd").run(self)],
 		["smoke_sea_life", func() -> void: load("res://tests/smoke_sea_life.gd").run(self)],
 		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
+		["smoke_chum", func() -> void: load("res://tests/smoke_chum.gd").run(self)],
+		["smoke_fish_ponds", func() -> void: load("res://tests/smoke_fish_ponds.gd").run(self)],
+		["smoke_tidal_weir", func() -> void: load("res://tests/smoke_tidal_weir.gd").run(self)],
 		["smoke_region_jobs", func() -> void: load("res://tests/smoke_region_jobs.gd").run(self)],
 		["smoke_lag_pass", func() -> void: load("res://tests/smoke_lag_pass.gd").run(self, _find_flat_site(420, 300))],
 		["smoke_frame_budget", func() -> void: load("res://tests/smoke_frame_budget.gd").run(self)],
@@ -401,6 +407,7 @@ func _steps() -> Array:
 		["smoke_wall_blocks", func() -> void: load("res://tests/smoke_wall_blocks.gd").run(self, _find_flat_site(440, 450))],
 		["smoke_building_answers", func() -> void: load("res://tests/smoke_building_answers.gd").run(self, _find_flat_site(430, 440))],
 		["smoke_farming_art", func() -> void: load("res://tests/smoke_farming_art.gd").run(self)],
+		["smoke_nest_art", func() -> void: load("res://tests/smoke_nest_art.gd").run(self)],
 		["smoke_fire_art", func() -> void: load("res://tests/smoke_fire_art.gd").run(self)],
 		["smoke_cook_views", func() -> void: load("res://tests/smoke_cook_views.gd").run(self, _find_flat_site(370, 170))],
 		["smoke_tree_pack", func() -> void: load("res://tests/smoke_tree_pack.gd").run(self)],
@@ -460,15 +467,19 @@ func _steps() -> Array:
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
 		["smoke_weeds_fallow", func() -> void: load("res://tests/smoke_weeds_fallow.gd").run(self, _find_flat_site(520, 430))],
+		["smoke_weed_tufts", func() -> void: load("res://tests/smoke_weed_tufts.gd").run(self, _find_flat_site(540, 450))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_canoes", func() -> void: load("res://tests/smoke_canoes.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_steer_refusals", func() -> void: load("res://tests/smoke_steer_refusals.gd").run(self)],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
+		["smoke_forwarding_all", func() -> void: load("res://tests/smoke_forwarding_all.gd").run(self)],
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
 		["smoke_jimbo", func() -> void: load("res://tests/smoke_jimbo.gd").run(self, _find_flat_site(345, 320))],
 		["smoke_block_prank", func() -> void: load("res://tests/smoke_block_prank.gd").run(self, _find_flat_site(345, 320))],   # PRANK: remove before release (Kyle, 2026-12-24)
 		["smoke_god_mode", func() -> void: load("res://tests/smoke_god_mode.gd").run(self, Vector3i(-1, -1, -1))],
 		["smoke_bug_report", func() -> void: load("res://tests/smoke_bug_report.gd").run(self)],
+		["smoke_playtest_log", func() -> void: load("res://tests/smoke_playtest_log.gd").run(self)],
 		["smoke_long_beds", func() -> void: load("res://tests/smoke_long_beds.gd").run(self, _find_flat_site(250, 280))],
 		["smoke_copper_charcoal", func() -> void: load("res://tests/smoke_copper_charcoal.gd").run(self, _find_flat_site(300, 120))],
 		["smoke_mining", func() -> void: load("res://tests/smoke_mining.gd").run(self, _find_flat_site(320, 140))],
@@ -498,6 +509,7 @@ func _steps() -> Array:
 		["smoke_fire_burns", func() -> void: load("res://tests/smoke_fire_burns.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_fall_damage", func() -> void: load("res://tests/smoke_fall_damage.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_animal_falls", func() -> void: load("res://tests/smoke_animal_falls.gd").run(self, _find_flat_site(430, 300))],
+		["smoke_held_stop", func() -> void: load("res://tests/smoke_held_stop.gd").run(self, _find_flat_site(450, 320))],
 		["smoke_fire_upkeep", func() -> void: load("res://tests/smoke_fire_upkeep.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_fire_heat", func() -> void: load("res://tests/smoke_fire_heat.gd").run(self, _find_flat_site(370, 150))],
 		["smoke_torch_lighting", func() -> void: load("res://tests/smoke_torch_lighting.gd").run(self, _find_flat_site(380, 140))],
@@ -562,11 +574,13 @@ func _steps() -> Array:
 		["smoke_piece_stacks", func() -> void: load("res://tests/smoke_piece_stacks.gd").run(self, _find_flat_site(150, 390))],
 		["smoke_join_help", func() -> void: load("res://tests/smoke_join_help.gd").run(self)],
 		["smoke_coop_joining", func() -> void: load("res://tests/smoke_coop_joining.gd").run(self)],
+		["smoke_coop_land", func() -> void: load("res://tests/smoke_coop_land.gd").run(self)],
 		["smoke_coop_invite", func() -> void: load("res://tests/smoke_coop_invite.gd").run(self)],
 		["smoke_craft_choices", func() -> void: load("res://tests/smoke_craft_choices.gd").run(self, _find_flat_site(430, 160))],
 		["smoke_emotes", func() -> void: load("res://tests/smoke_emotes.gd").run(self)],
 		["smoke_chat", func() -> void: load("res://tests/smoke_chat.gd").run(self)],
 		["smoke_options_sound", func() -> void: load("res://tests/smoke_options_sound.gd").run(self)],
+		["smoke_outline_colours", func() -> void: load("res://tests/smoke_outline_colours.gd").run(self)],
 		["smoke_widescreen", func() -> void: load("res://tests/smoke_widescreen.gd").run(self)],
 		["smoke_loading_screen", func() -> void: load("res://tests/smoke_loading_screen.gd").run(self)],
 		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
@@ -751,17 +765,53 @@ func _test_textures() -> void:
 	var arr := BlockTextures.texture_array()
 	check(arr.get_layers() == n and arr.get_width() == BlockTextures.tile_size() and arr.get_height() == BlockTextures.tile_size(),
 		"texture array has %d layers of %dx%d" % [arr.get_layers(), arr.get_width(), arr.get_height()])
-	var earr := BlockTextures.entity_texture_array()
-	check(earr.get_layers() == BlockTextures.entity_layer_count() and BlockTextures.entity_layer_name(0) == "(white)"
-		and earr.get_width() == BlockTextures.tile_size(),
-		"the entity texture array has %d layers, layer 0 plain white" % earr.get_layers())
+	var pages := BlockTextures.entity_texture_pages()
+	var en := BlockTextures.entity_layer_count()
+	var page_n := BlockTextures.ENTITY_PAGE_LAYERS
+	var in_pages := 0
+	var pages_ok := pages.size() == BlockTextures.ENTITY_PAGE_PARAMS.size()
+	for i in pages.size():
+		var want := clampi(en - i * page_n, 0, page_n)
+		pages_ok = pages_ok and pages[i].get_width() == BlockTextures.tile_size() and pages[i].get_layers() == maxi(want, 1)
+		in_pages += want
+	check(pages_ok and in_pages == en and BlockTextures.entity_layer_name(0) == "(white)",
+		"the %d entity texture layers fill %d pages of %d in order, layer 0 plain white, an empty page one white layer"
+		% [en, ceili(float(en) / page_n), page_n])
 	# Direct3D 12 crashes on a texture of more than 4096 layers x mip levels
 	# (600 layers in one array crashed every Windows run, 2026-12-24); CI runs
-	# Vulkan on Linux and would never see it.
+	# Vulkan on Linux and would never see it. Every open pull request merged
+	# together would have put 643 layers in one entity array (Kyle,
+	# 2026-12-24), so the entity textures come in pages.
 	var subres := BlockTextures.subresource_counts()
-	check(subres.size() == 2 and arr.has_mipmaps() and subres[0] > arr.get_layers() and subres[1] > earr.get_layers()
-		and subres[0] <= BlockTextures.MAX_SUBRESOURCES and subres[1] <= BlockTextures.MAX_SUBRESOURCES,
-		"both texture arrays' layers x mip levels (%s) stay within Direct3D 12's %d" % [str(subres), BlockTextures.MAX_SUBRESOURCES])
+	var subres_ok := subres.size() >= 2 and arr.has_mipmaps() and subres[0] > arr.get_layers() and subres[1] > mini(en, page_n)
+	for c in subres:
+		subres_ok = subres_ok and c <= BlockTextures.MAX_SUBRESOURCES
+	check(subres_ok and page_n * ((BlockTextures._db()["entity_images"][0] as Image).get_mipmap_count() + 1) <= BlockTextures.MAX_SUBRESOURCES,
+		"every texture array's layers x mip levels (%s), and a full entity page's, stay within Direct3D 12's %d" % [str(subres), BlockTextures.MAX_SUBRESOURCES])
+	# The shaders find a layer's page by the same page size and page count.
+	var inc := FileAccess.get_file_as_string("res://scripts/entities/entity_pages.gdshaderinc")
+	var inc_ok := inc.contains("#define ENTITY_PAGE %d.0" % page_n)
+	for pname in BlockTextures.ENTITY_PAGE_PARAMS:
+		inc_ok = inc_ok and inc.contains("uniform sampler2DArray %s :" % pname)
+	inc_ok = inc_ok and not inc.contains("uniform sampler2DArray textures_%d " % (BlockTextures.ENTITY_PAGE_PARAMS.size() + 1))
+	check(inc_ok, "entity_pages.gdshaderinc pages by %d layers and has one uniform per page (%d)" % [page_n, BlockTextures.ENTITY_PAGE_PARAMS.size()])
+	# No shader reads the entity array but through the pages.
+	var lone: Array[String] = []
+	for dir in ["res://scripts/entities/", "res://scripts/player/", "res://scripts/world/", "res://scripts/ui/"]:
+		for fname in DirAccess.get_files_at(dir):
+			if fname.ends_with(".gdshader"):
+				var src := FileAccess.get_file_as_string(dir + fname)
+				if src.contains("uniform sampler2DArray textures ") or src.contains("texture(textures,") or src.contains("textureGrad(textures,"):
+					lone.append(fname)
+	check(lone.is_empty(), "every shader reads the entity textures through entity_pages.gdshaderinc %s" % str(lone))
+	# Cutting into pages keeps the order: 1,100 layers make pages of 512, 512 and 76.
+	var many: Array[Image] = []
+	for i in 1100:
+		many.append(BlockTextures._db()["entity_images"][i % en])
+	var cut := BlockTextures._pages(many)
+	check(cut.size() == 3 and (cut[0] as Array).size() == page_n and (cut[2] as Array).size() == 1100 - 2 * page_n
+		and (cut[1] as Array)[0] == many[page_n] and (cut[2] as Array)[0] == many[2 * page_n],
+		"entity layers are cut into pages in order (%s)" % str(cut.map(func(c: Array) -> int: return c.size())))
 	var diag := BlockTextures.entity_layer("pathdiag.trail_earth")
 	var bark := BlockTextures.entity_layer("bark.oak")
 	check(diag > 0 and diag < n and BlockTextures.layer_name(diag) == "trail_earth_1_diag"

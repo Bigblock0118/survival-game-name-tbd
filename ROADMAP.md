@@ -66,7 +66,9 @@ Rules for tools, across every stage (see "Tool stages" below):
 - Wooden tools stay useful in niches after metal arrives.
 - Each stage eases survival enough to try the next scale of project, but never removes the underlying needs.
 
-Platform: Godot 4.8 stable, pure GDScript.
+Platform: Godot 4.8 stable, with the game's own code in GDScript.
+**Decided (Block, 2026-12-24):** plugins are allowed when necessary, especially when they can improve the game or are needed for core functionality; before that the rule was pure GDScript with no plugins or GDExtensions.
+Each plugin is proposed to Block or Kyle before it is added (`CLAUDE.md`, "Engine and code"); none has been chosen yet, and the first candidates are open questions 81801 to 81803.
 Hardware targets (decided by Block, 2026-12-21): the game should reach the people who play Minecraft mods and Vintage Story, so it aims at Vintage Story's three published tiers: Minimum (about 25 FPS on Low: 2nd generation Core i3, 8 GB, a GTX 600 or Radeon HD 7000 class card from 2012 on, or 2016 integrated graphics; the GT 440 is dropped because it has no Vulkan, Block, 2026-12-21), Recommended (about 30 FPS on Medium: GT 1030 or RX 560, 16 GB) and Optimum (60 FPS on High: GTX 1070, 16 GB); the full table, how far the game is from each, and the test machines are in [hardware-targets](docs/roadmap/hardware-targets.md).
 Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card in the RTX 2060 class should run the game on Medium to High; Kyle's PC (Ryzen 7 5800X3D, Radeon RX 5600 XT 6 GB, 2560 x 1440) is the closest to that target, so his F10 runs are the measure for it.
 
@@ -172,8 +174,10 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
 - [The Jimbo debuff, a playtest joke (asked for by Block, 2026-12-23)](docs/roadmap/m6-jimbo-debuff.md)
 - [Bug reports from the game (asked for by Block, 2026-12-23)](docs/roadmap/m6-bug-reports.md)
+- [Local playtest log: deaths, hints, stuck points, frame spikes (asked for by Block, 2026-12-24)](docs/roadmap/m6-playtest-log.md)
 - [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
+- [The intended path from spawn to bronze, with what the game tells the player at each step (asked for by Block, 2026-12-24)](docs/roadmap/spawn-to-bronze-path.md)
 - [Later ages](docs/roadmap/later-ages.md)
 - [Settlements, NPC people and trade (Block, question 2216, 2026-12-22; a simple test version for the Stone Age into copper built now, Block, 2026-12-23)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
@@ -181,6 +185,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 ### Not yet in a milestone
 
 - [Trailer capture tool: scripted camera shots for trailers and clips (Block, 2026-12-23)](docs/roadmap/trailer-capture.md)
+- [Mods: data-only mods from a folder, items, recipes, guide pages and textures (decided by Block, 2026-12-24)](docs/roadmap/mods.md)
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
 - [The beech and linden wildwood (started by Kyle, 2026-12-23; questions 3300 to 3309 and 3440 to 3449)](docs/roadmap/wildwood.md)
 - [River floodplains: silt plains, oxbow ponds, alder carr and meadowsweet (Block's biome list number 6; started by Kyle, 2026-12-23)](docs/roadmap/floodplain.md)
@@ -196,6 +201,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Art and textures](docs/roadmap/art-and-textures.md)
 - [Code structure](docs/roadmap/code-structure.md)
 - [Hardware targets (decided by Block, 2026-12-21)](docs/roadmap/hardware-targets.md)
+- [Agent tools: repository skills, the code graph, session hooks and the cloud environment (Block, 2026-12-25)](docs/roadmap/agent-tools.md)
 - [CI speed: cancelled outdated runs, quick checks only on drafts, GitHub's runners and Block's PC together (Block, 2026-12-24)](docs/roadmap/ci-speed.md)
 - [Memory given back as players explore (Block, question 1602, 2026-12-21)](docs/roadmap/memory-release.md)
 
@@ -203,6 +209,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 Open questions are in `docs/questions/`, one file per group, named after the first number in the group (`q560-co-op-emotes.md` holds 560 to 562).
 A question stays open until Block or Kyle answers it; don't pick an answer for one.
+**Decided (Block, 2026-12-24):** a question that only asks about a tuning number (how long, how much, how often, where the mechanic itself is decided) is not sent on a card: it is written here marked `**As built until a playtest (Block's rule, 2026-12-24).**`, the value built stands, and the numbers are reviewed together at playtests (`python3 .github/scripts/tuning_questions.py` lists them; `CLAUDE.md`, "Deciding what to do next").
 When it is answered, mark it answered in place, with who answered and the date, and record the decision in the plan file it belongs to.
 Never renumber or delete a question, so references to its number stay valid.
 The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, asked for by Block, 2026-12-21); seven already were and stay as they are (580, 910 and 1040 to 1044), so cite those with their file.
@@ -212,3 +219,4 @@ The smoke test refuses a number used twice (`tests/smoke_question_numbers.gd`, a
   CI's `changes` job fails a pull request whose new question file uses another pull request's hundred.
   Questions numbered before this (below 10000, claimed in blocks of ten) keep their numbers, and so does a pull request opened before the rule, unless its numbers clash with ones already on `main`: then it renumbers its new questions from its own pull request number.
 - To list questions not yet answered: `grep -n "^[0-9]*\. " docs/questions/*.md | grep -vi answered`.
+- To list the tuning numbers waiting for a playtest: `python3 .github/scripts/tuning_questions.py`.
