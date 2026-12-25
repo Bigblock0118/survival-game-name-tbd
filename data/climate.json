@@ -583,9 +583,10 @@
 		"warn_again_h": 24.0
 	},
 	"tides": {
-		"_about": "The sea's tide (decided by Kyle, 2026-12-23, questions 2505 and 2456; Sea.tide_m). The sea's surface falls and rises twice each time the moon goes round the sky (a little over a day), following the moon in the sky. The generated sea level is the highest tide; the water stands at most spring_range_m below it, at low water at full and new moon. At the half moons the tide moves only neap_range_m, about the middle of that. Off in a fixed climate (tests).",
+		"_about": "The sea's tide (decided by Kyle, 2026-12-23, questions 2505 and 2456; Sea.tide_m). The sea's surface falls and rises twice each time the moon goes round the sky (a little over a day), following the moon in the sky. The generated sea level is the highest tide; the water stands at most spring_range_m below it, at low water at full and new moon. At the half moons the tide moves only neap_range_m, about the middle of that. Off in a fixed climate (tests). After a jump of the clock (a time skip) the surface moves to its new height at most catch_up_mps metres a real second, so it never snaps (Kyle, 2026-12-25; Sea.eased).",
 		"spring_range_m": 1.0,
-		"neap_range_m": 0.5
+		"neap_range_m": 0.5,
+		"catch_up_mps": 0.06
 	},
 	"flotsam": {
 		"_about": "What a gale throws up on the beach (asked for by Kyle, 2026-12-24, question 4950; Flotsam). A gale is an hour whose wind (Weather, 0-1) is at least gale_wind. Once one has blown itself out, each square_m square of shore a player comes within near_shore_m of gets one wash for it, if the gale ended less than look_back_h ago: picks laid on beach sand line_m from the high-water line (Sea.shore_dist), within spread_m of the nearest shore point, from up to tries spots. Each pick happens with its chance, n times, count items each; condition overrides the item's default (soaked wood is green and dries in a woodpile). log_chance of a barkless green log of one of log_species. First-draft numbers.",

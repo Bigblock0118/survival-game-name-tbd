@@ -32,6 +32,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	m.clock = pausable(m, GameClock.new())
 	var w: VoxelWorld = pausable(m, VoxelWorld.new())
 	m.world = w
+	w.tide_eases = true   # a time skip moves the sea to its new tide bit by bit (Sea.refresh)
 	# The map past the first 1024 m (world generation phase 2): regions open
 	# on every side of the start (WorldGenerator.SPAN_REGIONS).
 	var span := WorldGenerator.SPAN_REGIONS
