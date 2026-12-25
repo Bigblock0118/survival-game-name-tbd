@@ -12,7 +12,10 @@ const SEED := 20261215
 ## "[step ...]" times a run prints.
 ## Rebalanced 2026-12-18 (asked for by Block) by the mean step times of three
 ## main runs: about 150-165 s of steps each (was 127 to 198 s).
-const SHARD_STARTS: Array[String] = ["smoke_regions", "test_save_load", "smoke_crucible"]
+## Rebalanced 2026-12-25 (asked for by Block): the sea and region steps had
+## grown one shard to 780 s of steps beside 117, 218 and 482 s; cut at
+## smoke_sea and smoke_region_jobs they are about 330, 365, 420 and 480 s.
+const SHARD_STARTS: Array[String] = ["smoke_sea", "smoke_region_jobs", "smoke_crucible"]
 
 var fails: Array[String] = []
 var passes := 0
