@@ -6,6 +6,13 @@ extends RefCounted
 ## with `t` = the smoke test.
 
 
+## Sounds no free (CC0) recording was found for: still made by
+## tools/audio/make_animals.py (listed in assets/sounds/animals/SOURCES.md).
+const GENERATED := ["beaver_slap", "goat_snort", "hare_scream"]
+## Recorded sounds with fewer than four free recordings found: how many they have.
+const SHORT := {"hare_thump": 2}
+
+
 static func run(t) -> void:
 	print("-- animal sounds: calls, alarms, footsteps")
 	_files(t)
@@ -23,10 +30,14 @@ static func _files(t) -> void:
 	var ones := 0
 	var short := true
 	for f in c["sounds"]:
-		var s := AnimalSounds.load_sound(str(f), false)
-		if s != null:
+		var all_load := true
+		for v in AnimalSounds.files_of(str(f)):
+			var s := AnimalSounds.load_sound(str(v), false)
+			all_load = all_load and s != null
+			if s != null:
+				short = short and s.get_length() > 0.1 and s.get_length() < 9.0
+		if all_load:
 			ones += 1
-			short = short and s.get_length() > 0.1 and s.get_length() < 9.0
 	t.check(ones == (c["sounds"] as Dictionary).size() and ones >= 30 and short,
 		"all %d animal call, alarm and pain sounds load, each a few seconds at most" % ones)
 	var loops := 0
@@ -43,13 +54,30 @@ static func _files(t) -> void:
 	t.check(loops == 5 and looped, "the five footstep sounds (hooves, paws, a hare bounding) load as loops")
 	var plain := AnimalSounds.load_sound("run_hooves", false) as AudioStreamWAV
 	t.check(plain != null and plain.loop_mode == AudioStreamWAV.LOOP_DISABLED, "loading a loop doesn't change the shared sound file")
-	var variants := 0
+	# Recorded clips, four to a sound so calls don't repeat (Kyle, 2026-12-24),
+	# except the few sounds no free recording was found for (GENERATED).
+	var four := true
+	var short_of := []
+	var ogg := true
 	for f in c["sounds"]:
 		var fs := AnimalSounds.files_of(str(f))
-		if fs.size() > 1 and fs.all(func(v): return AnimalSounds.load_sound(str(v), false) != null):
-			variants += 1
-	t.check(variants >= 10 and AnimalSounds.files_of("wolf_howl") == ["wolf_howl"],
-		"%d sounds pick from more than one recording, so calls don't repeat" % variants)
+		if str(f) in GENERATED:
+			continue
+		var distinct := {}
+		for v in fs:
+			distinct[str(v)] = true
+			var st := AnimalSounds.load_sound(str(v), false)
+			ogg = ogg and st is AudioStreamOggVorbis
+		var want: int = SHORT.get(str(f), 4)
+		if fs.size() != want or distinct.size() != want:
+			four = false
+			short_of.append(str(f))
+	t.check(four, "every recorded animal sound picks from four clips (the hare's thump two), so calls don't repeat (wrong: %s)" % ", ".join(short_of))
+	t.check(ogg, "and the clips are Ogg Vorbis, a few kB a second")
+	var gen := true
+	for f in GENERATED:
+		gen = gen and c["sounds"].has(f) and AnimalSounds.files_of(f) == [f] and AnimalSounds.load_sound(f, false) is AudioStreamWAV
+	t.check(gen, "the sounds with no free recording yet (%s) are still the generated ones" % ", ".join(GENERATED))
 
 
 ## Bears have their own recorded sounds (question 1333, decided by Block), not the boar's.
@@ -59,8 +87,8 @@ static func _bears(t) -> void:
 	for ev in ["alert", "alarm", "charge", "hurt", "death"]:
 		own = own and str(sp[ev]).begins_with("bear_") and AnimalSounds.load_sound(AnimalSounds.files_of(str(sp[ev]))[0], false) != null
 	var growls := AnimalSounds.files_of("bear_growl")
-	t.check(own and growls.size() == 2 and AnimalSounds.load_sound(growls[1], false) != null and str(sp["calls"][0]["sound"]) == "bear_growl",
-		"a bear huffs, growls and roars with its own recordings (two growls to pick from), not the boar's grunts")
+	t.check(own and growls.size() == 4 and AnimalSounds.load_sound(growls[3], false) != null and str(sp["calls"][0]["sound"]) == "bear_growl",
+		"a bear huffs, growls and roars with its own recordings (four growls to pick from), not the boar's grunts")
 	var cap := true
 	for s in ["bear_growl", "bear_huff", "bear_roar"]:
 		cap = cap and str(AnimalSounds.sound_cfg(s)["caption"]).begins_with("Bear ")

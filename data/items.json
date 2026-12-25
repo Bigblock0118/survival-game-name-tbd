@@ -828,6 +828,8 @@
 				"quartzite": {"name": "Quartzite cobble", "look": "quartzite_cobble", "color": [0.74, 0.66, 0.58], "knap": {"rind": [[196, 176, 158], [184, 162, 144], [206, 188, 170]], "inside": [[212, 196, 180], [198, 180, 164]], "scar": [222, 208, 194]}},
 				"quartz": {"name": "Quartz lump", "look": "quartz_lump", "color": [0.84, 0.83, 0.8], "knap": {"rind": [[232, 230, 226], [216, 214, 210], [244, 242, 238]], "inside": [[232, 230, 226], [216, 214, 210]], "scar": [244, 242, 238]}},
 				"basalt": {"name": "Basalt cobble", "look": "basalt_cobble", "color": [0.32, 0.32, 0.34], "knap": {"rind": [[108, 100, 92], [96, 90, 84], [116, 108, 98]], "inside": [[84, 84, 88], [70, 70, 74]], "scar": [100, 100, 104]}},
+				"granite": {"name": "Granite cobble", "look": "granite_cobble", "color": [0.53, 0.52, 0.51], "_about": "Block, 2026-12-25: the river-worn cobbles on the banks are knapping stones too, not an item of their own. Granite and limestone don't flake to an edge; a granite, quartzite or basalt one is struck on rock into a hammerstone.", "knap": {"rind": [[134, 133, 130], [128, 127, 125], [140, 139, 135]], "inside": [[150, 146, 140], [138, 134, 130]], "scar": [170, 166, 160]}},
+				"limestone": {"name": "Limestone cobble", "look": "limestone_cobble", "color": [0.77, 0.74, 0.66], "knap": {"rind": [[196, 188, 168], [186, 178, 158], [206, 198, 178]], "inside": [[214, 208, 192], [202, 196, 180]], "scar": [226, 220, 206]}},
 				"obsidian": {"name": "Obsidian lump", "look": "obsidian_lump", "color": [0.15, 0.14, 0.18], "knap": {"rind": [[36, 32, 42], [72, 72, 88], [50, 46, 58]], "inside": [[36, 32, 42], [50, 46, 58]], "scar": [72, 72, 88]}}},
 			"quarried": [
 				{"_about": "Q1 (Block): breaking chert in the ground sometimes frees a sound nodule; rubble otherwise.", "from": "chert", "chance": 0.2, "material": "chert"},
@@ -1295,6 +1297,8 @@
 			"_about": "The moor's summer fruit (decided by Block, question 2513: all five moor plants). Eaten, dried and mashed like the other berries; its blue dye is not built yet.",
 			"food": {"kcal": 28, "carbs": 4, "greens": 5, "water": 5, "bulk": 5}, "spoil": {"keeps_h": 36, "rots_h": 36},
 			"look": {"shape": "pile", "color": [0.2, 0.22, 0.42]}},
+		"cranberries": {"name": "Cranberries", "category": "food", "weight": 0.05, "stack": 32, "dries_into": "berries_dried", "dry_h": 36, "grinds_into": "berry_mash", "grind_takes": 4, "grind_work": 3, "_about": "The raised bog's autumn fruit (decided by Kyle, question 3104 (a)): sour, and it keeps far longer than other berries. Eaten, dried and mashed like them; first draft numbers.", "food": {"kcal": 22, "carbs": 3, "greens": 5, "water": 5, "bulk": 5}, "spoil": {"keeps_h": 240, "rots_h": 120}, "look": {"shape": "pile", "color": [0.72, 0.1, 0.16]}},
+		"bog_myrtle_leaves": {"name": "Bog myrtle leaves", "category": "material", "weight": 0.02, "stack": 32, "_about": "Scented leaves picked from the fen's bog myrtle (decided by Kyle, question 3104 (a)): a flavouring for mead and, once biting flies exist, a repellent. Neither use is built yet.", "look": {"shape": "bundle", "color": [0.44, 0.53, 0.39]}},
 		"blackberries": {"name": "Blackberries", "category": "food", "weight": 0.06, "stack": 32, "dries_into": "berries_dried", "dry_h": 36, "grinds_into": "berry_mash", "grind_takes": 4, "grind_work": 3,
 			"food": {"kcal": 35, "carbs": 4, "greens": 5, "water": 5, "bulk": 5}, "spoil": {"keeps_h": 36, "rots_h": 36},
 			"look": {"shape": "pile", "color": [0.17, 0.1, 0.22]}},
