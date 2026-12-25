@@ -5,8 +5,13 @@ name: GDScript lint
 # don't (tools/lint/gdlint_changed.py, settings in tools/lint/gdlintrc).
 # A separate small job: the smoke shards don't wait for it.
 # gdformat is not run: it would rewrap 326 of 339 game scripts (question 1930).
+# A newer push to the same pull request cancels its older lint still going.
 on:
   pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   gdlint:

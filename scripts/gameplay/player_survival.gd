@@ -37,6 +37,10 @@ static func water_depth(a: GameAuthority, pid: int) -> float:
 	var x := floori(p.x * 2.0)
 	var z := floori(p.z * 2.0)
 	var y := floori((p.y + 0.05) * 2.0)
+	if SeaWaves.height(a.world, p.x, p.z) != 0.0:
+		# Out on the sea's waves: the surface as swimming reads it.
+		var ws := Swimming.surface_at(a.world, p)
+		return maxf(0.0, ws - p.y) if ws != -INF else 0.0
 	if a.world.get_micro(x, y, z) != VoxelDefs.WATER:
 		return 0.0
 	var top := y
@@ -51,6 +55,10 @@ static func head_under(a: GameAuthority, pid: int) -> bool:
 	var ey := floori((p.y + Player.EYE) * 2.0)
 	var ex := floori(p.x * 2.0)
 	var ez := floori(p.z * 2.0)
+	if SeaWaves.height(a.world, p.x, p.z) != 0.0:
+		# Out on the sea's waves: under when the surface stands over the eyes.
+		var ws := Swimming.surface_at(a.world, p)
+		return ws != -INF and ws > p.y + Player.EYE
 	if a.world.get_micro(ex, ey, ez) != VoxelDefs.WATER:
 		return false
 	# Only the sea's top metre can stand empty, when the tide is out.
@@ -121,6 +129,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			live[pid].append(Weather.exposed(a.world, (p["pos"] as Vector3) + Vector3(0, 1.0, 0)))
 			live[pid].append(Weather.rain_shed(Inventory.worn_stacks(a.inventory(pid))))
 			live[pid].append([Jimbo.colder_c(a, pid), Jimbo.hunger_mult(a, pid) * Classes.mult(a, pid, "hunger") * BodyBuild.hunger_mult(a, pid), Classes.mult(a, pid, "thirst")])   # the F6 Jimbo debuff (Block, 2026-12-23) and the class (Classes)
+	GodMode.keep_all(a)
 	var t0 := Time.get_ticks_usec()
 	var done := 0
 	for i in steps:
@@ -144,7 +153,8 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4], where), live[pid][6])
 			var ctx := {"air_c": Survival.air_c(t, live[pid][4], float(where["cool"])), "warmth_c": warmth_c(a, pid) - float(live[pid][7][0]), "burn_mult": live[pid][7][1], "drain_mult": live[pid][7][2], "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
 				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain,
-				"dry_mult": Wind.dry_mult(t, where) if live[pid][5] else 1.0}
+				"dry_mult": Wind.dry_mult(t, where) if live[pid][5] else 1.0,
+				"sun_c": SummerHeat.sun_c(t, where) if live[pid][5] else 0.0}   # the sun dries a wet player out in it (summer heat, question 3533)
 			for ev in Survival.step(v, step, ctx):
 				if ev["kind"] == "death":
 					die(a, pid, ev["cause"])
@@ -158,7 +168,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 				a.feedback.emit(pid, ev["text"])
 			if live.has(pid):
 				GearWear.step(a, pid, step, act)
-				Clothing.step_wet(a, pid, step, float(ctx["air_c"]) + float(ctx["warmth_c"]))
+				Clothing.step_wet(a, pid, step, float(ctx["air_c"]) + float(ctx["warmth_c"]) + float(ctx["sun_c"]))
 	for pid in live:
 		var after := Survival.status_key(a.players[pid]["vitals"])
 		if after != live[pid][2]:
@@ -177,7 +187,7 @@ static func announce_status(a: GameAuthority, pid: int, before: String, after: S
 	var labels := ["Body", "Water", "Food", "Exhaustion", "Clothes"]
 	for i in mini(af.size(), labels.size()):
 		if i < b.size() and af[i] != b[i] and af[i] != "Asleep" and b[i] != "Asleep":
-			var tip := recovery_tip(a.vitals(pid), labels[i])
+			var tip := recovery_tip(a.vitals(pid), labels[i], cold_causes(a, pid) if labels[i] == "Body" else PackedStringArray())
 			a.feedback.emit(pid, "%s: %s.%s" % [labels[i], af[i], "" if tip.is_empty() else " " + tip[1]])
 	if af.size() > 6 and b.size() > 6 and af[6] != b[6]:
 		var tip := recovery_tip(a.vitals(pid), "Health")
@@ -189,14 +199,87 @@ static func announce_status(a: GameAuthority, pid: int, before: String, after: S
 				a.feedback.emit(pid, "%s." % groups[g]["low_name"])
 
 
+## What is making player pid cold right now, from what the survival code
+## already knows (the Stone Age playtest, 2026-12-24: dry on land the warning
+## still said "Get out of water"). Any of "water" (standing in it), "wet"
+## (wet clothes), "wind" (wind chill), "air" (the air alone is colder than
+## you need), "clothes" (nothing warmer on than the rough starting clothes)
+## and "no_fire" (no fire's warmth reaching you). Reads only; also works on
+## a client's replica, which has the world, the clock and the vitals.
+static func cold_causes(a: GameAuthority, pid: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not a.players.has(pid):
+		return out
+	var v := a.vitals(pid)
+	var worn := Inventory.worn_stacks(a.inventory(pid))
+	var warmth := a.warmth_breakdown(pid)
+	if a.water_depth(pid) > 0.0:
+		out.append("water")
+	if not Survival.wet_stage(v).is_empty():
+		out.append("wet")
+	if float(warmth.get("wind", 0.0)) < -0.05:
+		out.append("wind")
+	if a.air_c(pid) < Survival.comfort_c(v, worn):
+		out.append("air")
+	if Clothing.comfort_shift(worn, 0.0) >= Clothing.comfort_shift(Inventory.starting_clothes(), 0.0) - 0.001:
+		out.append("clothes")
+	if float(warmth.get("fire", 0.0)) <= 0.0:
+		out.append("no_fire")
+	return out
+
+
+## The cold warning built from what is making you cold (cold_causes): each
+## cause named once, with the advice that answers it. With no causes known
+## (a caller that can't tell, or cold from hunger alone) it gives the short
+## general advice, never "get out of water" for a player who isn't in it.
+static func cold_tip(causes: PackedStringArray) -> String:
+	var why := PackedStringArray()
+	var todo := PackedStringArray()
+	if causes.has("water"):
+		why.append("you are standing in water")
+		todo.append("get out of the water")
+	if causes.has("wet"):
+		why.append("your clothes are wet")
+		todo.append("dry off")
+	if causes.has("wind"):
+		why.append("the wind is chilling you")
+		todo.append("get out of the wind")
+	if causes.has("air"):
+		why.append("the air is cold")
+	if causes.has("clothes"):
+		why.append("you have little on")
+		todo.append("put on warmer clothes")
+	if causes.has("no_fire"):
+		why.append("you have no fire near")
+		todo.append("warm up by a fire")
+	elif not causes.is_empty():
+		todo.append("get closer to the fire or build it up")
+	if why.is_empty():
+		return "Your body is cold. Warm up by a fire or in a shelter."
+	if todo.is_empty():
+		todo.append("warm up by a fire or in a shelter")
+	var advice := _and_list(todo)
+	return "Your body is cold: %s. %s." % [_and_list(why), advice.substr(0, 1).to_upper() + advice.substr(1)]
+
+
+## "a", "a and b", "a, b and c".
+static func _and_list(parts: PackedStringArray) -> String:
+	if parts.size() <= 1:
+		return "".join(parts)
+	return ", ".join(parts.slice(0, parts.size() - 1)) + " and " + parts[parts.size() - 1]
+
+
 ## [action, explanation] for the current stage of a meter. Both the host's
 ## stage-change messages and the persistent HUD action use these same hints.
 ## Normal/recovered stages need no advice. No rates or thresholds are changed.
-static func recovery_tip(v: Dictionary, meter: String) -> Array:
+## cold: what is making the player cold (cold_causes), for the Body line.
+static func recovery_tip(v: Dictionary, meter: String, cold := PackedStringArray()) -> Array:
 	match meter:
 		"Body":
 			if not Survival.temp_stage(v).is_empty():
-				return ["Warm up", "Your body is cold. Get out of water, shelter by a fire and dry off."]
+				if float(v["core"]) > float(Survival.cfg("body")["normal_c"]):
+					return ["Cool down", "Your body is too hot. Get into shade, take off heavy clothes, rest, drink, and wet yourself or wade into water."]
+				return ["Warm up", cold_tip(cold)]
 		"Water":
 			if not Survival.water_stage(v).is_empty():
 				return ["Drink fresh water", "Your water reserves are low. Hold E at fresh water or drink from a filled container."]
@@ -223,6 +306,8 @@ static func recovery_tip(v: Dictionary, meter: String) -> Array:
 					blocked.append("very low food")
 				if float(v["core"]) < float(Survival.cfg("body")["shiver_below"]):
 					blocked.append("cold")
+				if not bool(SummerHeat.hot_stage(v).get("heals", true)):
+					blocked.append("overheating")
 				if not Survival.rest_stage(v).is_empty() and not bool(v.get("asleep", false)):
 					blocked.append("exhaustion")
 				if not blocked.is_empty():
@@ -234,7 +319,8 @@ static func recovery_tip(v: Dictionary, meter: String) -> Array:
 ## Show a single persistent next action. Urgent stages that prevent sprinting
 ## come before early warnings; temperature, water, food and sleep are checked
 ## in that order within a tier. Other active meters remain visible.
-static func next_recovery(v: Dictionary) -> Array:
+## cold: what is making the player cold (cold_causes), for the Body line.
+static func next_recovery(v: Dictionary, cold := PackedStringArray()) -> Array:
 	var meters := [["Body", Survival.temp_stage(v)], ["Water", Survival.water_stage(v)],
 		["Food", Survival.food_stage(v)], ["Exhaustion", Survival.rest_stage(v)]]
 	for urgent in [true, false]:
@@ -242,7 +328,7 @@ static func next_recovery(v: Dictionary) -> Array:
 			var stage: Dictionary = pair[1]
 			if stage.is_empty() or (not bool(stage.get("sprint", true))) != urgent:
 				continue
-			var tip := recovery_tip(v, pair[0])
+			var tip := recovery_tip(v, pair[0], cold)
 			if not tip.is_empty():
 				return [tip[0], tip[1], urgent]
 	var health := recovery_tip(v, "Health")
@@ -317,6 +403,11 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	# Wake on your camp's bed while it is still a camp (HomeCamp; Block,
 	# 2026-12-20), else at the spawn point.
 	var wake := HomeCamp.respawn_at(a, pid)
+	# A hauler's traces drop and a canoe is left where you fell: moving the
+	# player to where they wake would otherwise drag the hauler and its load
+	# there with them (Haulers.follow), and keep the canoe's seat taken.
+	Haulers.unhitch(a, pid)
+	Canoes.get_out(a, pid)
 	p["pos"] = wake["pos"]
 	p["woke_at_camp"] = bool(wake["camp"])
 	p["move_m"] = 0.0
@@ -336,6 +427,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 		a.feedback.emit(pid, str(wake["lost"]) + " You wake where you first started.")
 	a.inventory_changed.emit(pid)
 	OneLife.on_death(a, pid, cause, at)   # one life: this player is out, and the world ends with the last (Block, questions 1062 and 1390)
+	PlaytestLog.death(pid, cause, at, a.clock.hours if a.clock != null else -1.0, int(p["deaths"]))
 	a.player_died.emit(pid, cause, at)
 	if a.far_entities:
 		FarEntities.arrive(a.world, a.entities, p["pos"])   # waking far away: the trees there are back at once
@@ -346,7 +438,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 ## What a death's cause reads as after "You died of ".
 static func cause_text(cause: String) -> String:
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke"}.get(cause, cause)
 
 
 static func hotbar_addrs(inv: Dictionary) -> Array:
@@ -397,7 +489,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "Select some food to eat it.")
 	var item: String = st["item"]
 	var v := a.vitals(pid)
-	var meal := Stews.food_of_stack(st)   # a stew's own values, else the item's
+	var meal := Salting.meal(st, Stews.food_of_stack(st))   # a stew's own values, else the item's; salted fills more (question 2016)
 	var why := Survival.refuse_eat(v, item, meal)
 	if why == "" and not Stews.in_bowl(st):   # a portion ladled into a bowl is eaten from it
 		why = Bowls.eat_refusal(a, pid, item)
@@ -409,13 +501,16 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	Inventory.remove(a.inventory(pid), addr, 1)
 	Stews.return_bowl(a, pid, addr, st)   # the empty bowl stays in your hand (question 2004)
 	Survival.eat(v, item, worth, meal)
+	var salt_heal := Salting.eat_heal(st) * worth   # salted food heals a little (question 4021)
+	if salt_heal > 0.0:
+		Survival.hurt(v, -salt_heal)
 	var kcal := float(meal["kcal"]) * worth
 	if bad > 0.0:
 		# Partly spoiled and not boiled: it makes you ill (decided by Block),
 		# some hours later (food poisoning, Block, question 2024).
 		FoodPoisoning.start(v, "spoiled", bad, item)
 	a.inventory_changed.emit(pid)
-	var msg := "You eat the %s (%+d kcal)." % [name, roundi(kcal)]
+	var msg := "You eat the %s (%+d kcal%s)." % [name, roundi(kcal), ", salted: more filling and a little healing" if Salting.eat_bonus(st) > 0.0 or salt_heal > 0.0 else ""]
 	if bad > 0.0:
 		msg += "  It tastes off."
 	msg += WildFoods.after_eating(a, pid, v, item)

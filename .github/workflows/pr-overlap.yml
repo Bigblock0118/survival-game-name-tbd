@@ -1,0 +1,44 @@
+name: PR overlap
+
+# Reports how far a pull request's branch is behind main, which other open
+# pull requests it is stacked on, which change the same files, and which also
+# take a save version (asked for by Block, 2026-12-24, after conflicts and
+# doubled work from branches started on old copies or on other unmerged
+# branches). It keeps one comment on the pull request up to date and writes
+# the job summary. It only reports: it never fails and is not a required check.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: pr-overlap-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  overlap:
+    name: overlap report (not required)
+    # Fork pull requests get a read-only token, so they can't keep a comment.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # --git reads the open pull requests from one trees-only fetch instead
+      # of one API call each (about 85 a push before; the repository's hourly
+      # allowance ran out on 2026-12-24), so the checkout keeps git's history
+      # without file contents.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Overlap and freshness report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/pr_overlap.py --pr ${{ github.event.pull_request.number }} --comment --git

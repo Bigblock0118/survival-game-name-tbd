@@ -16,6 +16,12 @@ static func _rgb(a: Array, i: int) -> Vector3i:
 static func run(t, site: Vector3i) -> void:
 	print("-- more knappable stones, larger stones, volcanic fields")
 	# One item, the stone in its part material, a name and look per stone.
+	for key in ["chert_nodule", "chert_core", "obsidian_lump", "obsidian_core", "quartzite_cobble", "quartzite_core"]:
+		var model := VoxelItems.mesh(key)
+		var mat := model.surface_get_material(0) as ShaderMaterial
+		var params: Vector2 = mat.get_shader_parameter("rings")
+		t.check(params.x > 0.0 and params.y > 0.0 and BlockTextures.icon(key) != null, "%s has a struck face and icon" % key)
+	t.check(not VoxelItems.RIPPLES.has("flint_nodule") and not VoxelItems.RIPPLES.has("basalt_core") and not VoxelItems.RIPPLES.has("quartz_core"), "keep flint's baked rings and leave basalt and quartz plain")
 	var names := {}
 	for s in STONES:
 		t.check(GameData.material(s).size() > 0, "%s is a stone material" % s)

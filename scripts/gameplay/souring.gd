@@ -81,7 +81,7 @@ static func tag(st: Dictionary) -> String:
 
 ## Step the containers players carry, set-down vessels and placed storage
 ## (from the authority's curing pass, `hours` since the last pass).
-static func step_all(a: GameAuthority, hours: float) -> void:
+static func step_all(a: GameAuthority, hours: float, placed := true) -> void:
 	if hours <= 0.0:
 		return
 	var now := a.clock.hours
@@ -93,13 +93,14 @@ static func step_all(a: GameAuthority, hours: float) -> void:
 		if turned:
 			a.inventory_changed.emit(pid)
 			a.feedback.emit(pid, "A drink you carry has stood open too long and soured into vinegar. A lid or a stoppered skin keeps it.")
-	for v in a.entities.typed("vessel"):
-		if step(v["stack"], hours, now):
-			a.entities.changed(int(v["id"]))
-	for e in a.entities.typed("storage"):
-		var any := false
-		for st in Storage.contents(e):
-			if st is Dictionary and step(st, hours, now):
-				any = true
-		if any:
-			a.entities.changed(int(e["id"]))
+	if placed:
+		for v in a.entities.typed("vessel"):
+			if step(v["stack"], hours, now):
+				a.entities.changed(int(v["id"]))
+		for e in a.entities.typed("storage"):
+			var any := false
+			for st in Storage.contents(e):
+				if st is Dictionary and step(st, hours, now):
+					any = true
+			if any:
+				a.entities.changed(int(e["id"]))

@@ -14,8 +14,13 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
   - Any player whose name contains "jimbo", any capitals, is held back while the switch is on.
   - They walk and sprint 40% slower, every swing of work takes 50% longer, their strikes, throws and shots hurt animals 50% less, their food burns 50% faster and they feel 5 °C colder (question 2900).
   - It never takes items or health away by itself and can't stop anyone moving, working or hitting; hunger and cold only move faster.
-  - It isn't saved: every world starts with it off (question 2901).
+  - It is saved with the world, so it stays on after loading, and a save from before loads with it off (decided by Block, 2026-12-23, question 2901 (b); first draft on main (pull request 796)).
   - In co-op only the host can switch it, and the host's switch counts for every player, by name.
   - A game on your own has a name only if it was hosted, so the debuff does nothing there otherwise (question 2902).
   - It stays out of the field guide and the HUD: only the debug menu and a line of feedback when it's switched say anything about it.
 - Design: `docs/design/jimbo-debuff.md`.
+
+## God mode (asked for by Kyle, 2026-12-24)
+
+First draft on branch `claude/project-thread-y4nvn0`: an F6 Player page switch, per player, nothing hurts and every meter stays full.
+See `docs/design/jimbo-debuff.md`.
