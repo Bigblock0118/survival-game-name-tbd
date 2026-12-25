@@ -17,6 +17,8 @@ const MATERIALS_PATH := "res://data/materials.json"
 const ITEMS_PATH := "res://data/items.json"
 const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
+## The field guide's chapters in reading order and a line for each page (Block, 2026-12-25).
+const GUIDE_LAYOUT_PATH := "res://data/guide_layout.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill", "materials",
@@ -121,6 +123,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var gd := _read(GUIDE_PATH, errors)
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
+	var gl := _read(GUIDE_LAYOUT_PATH, errors)
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
@@ -150,6 +153,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
 		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}), "search_words": gd.get("search_words", {}),
+		"guide_layout": gl,
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
@@ -414,6 +418,13 @@ static func curing(category: String) -> Dictionary:
 ## Field guide chapters (written entries) from data/guide.json.
 static func guide_chapters() -> Array:
 	return _db()["guide"]
+
+
+## The field guide's layout (data/guide_layout.json): "chapters" in reading
+## order, each {"id", "title", "about", "takes", "pages"}, and "about": a line
+## per written page.
+static func guide_layout() -> Dictionary:
+	return _db()["guide_layout"]
 
 
 ## Other words the field guide's search also tries for a word players type
@@ -732,6 +743,37 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 					ok = ResourceLoader.exists(GuideBook.image_path(id))
 			if not ok:
 				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
+	_validate_guide_layout(db["guide_layout"], entries, db["guide"], errors)
+
+
+## Every page the layout lists, or gives a line, is a written page, listed
+## once; every chapter has an id and a title; a guide chapter is taken once.
+static func _validate_guide_layout(lay: Dictionary, entries: Dictionary, guide: Array, errors: Array[String]) -> void:
+	var listed := {}
+	var taken := {}
+	var ids := {}
+	var known := {}
+	for ch in guide:
+		if ch is Dictionary:
+			known[str(ch.get("id", ""))] = true
+	for ch in lay.get("chapters", []):
+		if not (ch is Dictionary) or str(ch.get("id", "")) == "" or str(ch.get("title", "")) == "" or ids.has(ch.get("id", "")):
+			errors.append("guide_layout.json: every chapter needs its own id and a title")
+			continue
+		ids[ch["id"]] = true
+		for p in ch.get("pages", []):
+			if not entries.has(p):
+				errors.append("guide_layout.json: chapter %s lists '%s', which no guide page has" % [ch["id"], p])
+			elif listed.has(p):
+				errors.append("guide_layout.json: page '%s' is listed twice" % p)
+			listed[p] = true
+		for t in ch.get("takes", []):
+			if taken.has(t) or not known.has(t):
+				errors.append("guide_layout.json: chapter %s takes '%s', which is no guide chapter or is taken twice" % [ch["id"], t])
+			taken[t] = true
+	for p in lay.get("about", {}):
+		if not entries.has(p):
+			errors.append("guide_layout.json: a line about '%s', which no guide page has" % p)
 
 
 
