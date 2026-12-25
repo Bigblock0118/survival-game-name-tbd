@@ -87,6 +87,9 @@
 		"groups": ["Tools", "Hunting and traps", "Fire and light", "Building", "Containers", "Clothing", "Pottery", "Parts", "Materials", "Repair"],
 		"group_min": 8,
 		"filter_min": 12,
+		"_order": "CraftOrder: what holds a melt for casting, and items the game's code gives with what they wait for, so the pick list can list choices earliest first (Block, 2026-12-25).",
+		"casting_after": ["crucible"],
+		"given_after": {"copper_cake": ["furnace_shaft"], "tin_cake": ["furnace_shaft"]},
 		"group_of": {
 			"drying_rack": "Building",
 			"raised_cache": "Building",
@@ -105,12 +108,24 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
-		"sharp_flakes": {"name": "Sharp flakes (3)", "input": "chert_nodule", "output": "chert_flake", "count": 3,
-			"kind": "steps", "verb": "Strike flakes off the stone", "tool": "knap", "hits": 4, "seconds": 0.9,
+		"strike_hammerstone": {"name": "Hammerstone (strike a hard cobble on rock)", "input": "chert_nodule", "output": "hammerstone", "count": 1, "kind": "steps", "tool": "",
+			"stones": ["granite", "quartzite", "basalt"], "refuse": "Only a hard, tough cobble takes the blows: granite, quartzite or basalt. Limestone is too soft and crumbles, and chert, flint, quartz and obsidian shatter, so knap those instead.",
+			"_about": "Block, 2026-12-25: the hammerstone is made by striking a hard stone on a rock to shape it, instead of lying ready on the banks, so the first tool is made like the rest. No tool: the stone itself is struck against solid rock (Block: 'strike one on a solid rock face'), so it is made only on rock. Only hard stones (Block, 2026-12-25, on a card: 'Only hard stones'): granite, quartzite and basalt; limestone is refused, and the brittle knapping stones shatter. It takes the knapping stone, the one item for every stone (Block, 2026-12-25: 'make the round stones the same item as the other stones').",
+			"stages": [{"verb": "Strike the cobble against the rock to knock off its rough corners", "tool": "", "hits": 4, "seconds": 0.8},
+				{"verb": "Batter both ends flat on the rock into pale striking faces", "tool": "", "hits": 3, "seconds": 0.8}],
+			"surfaces": {"stone": 1.0}, "parts": [{"from": "input"}]},
+
+		"sharp_flakes": {"name": "Sharp flakes (3)", "input": "chert_nodule", "output": "chert_flake", "count": 3, "skill": "knap",
+			"stones": ["chert", "flint", "quartzite", "quartz", "basalt", "obsidian"], "refuse": "Granite and limestone don't flake to an edge. Knap chert, flint, quartzite, quartz, basalt or obsidian; strike a granite cobble on rock into a hammerstone instead.",
+			"kind": "steps", "tool": "",
+			"_about": "Block, 2026-12-25: flakes are blade-shaped, and a pressure flaker makes them better. Struck as before; carrying a pressure flaker adds the optional retouch that raises their quality, as for points and scrapers.",
+			"stages": [{"verb": "Strike long blade flakes off the stone", "tool": "knap", "hits": 4, "seconds": 0.9},
+				{"verb": "Pressure-flake their edges straight and sharp", "tool": "flake", "hits": 3, "seconds": 0.8, "optional": true, "bonus": ["Pressure-flaked edges", 1.08]}],
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": [{"from": "input"}]},
 
 		"hand_axe": {"name": "Stone hand axe", "input": "chert_nodule", "output": "stone_hand_axe", "count": 1,
+			"stones": ["chert", "flint", "quartzite", "quartz", "basalt", "obsidian"], "refuse": "Granite and limestone don't flake to an edge. Knap chert, flint, quartzite, quartz, basalt or obsidian; strike a granite cobble on rock into a hammerstone instead.",
 			"kind": "pattern", "blank": "nodule", "tool": "knap", "seconds": 0.6, "max_mistakes": 3,
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": [{"from": "input"}],
@@ -125,6 +140,7 @@
 				"...##..."]},
 
 		"axe_head": {"name": "Stone axe head", "input": "chert_nodule", "output": "stone_axe_head", "count": 1,
+			"stones": ["chert", "flint", "quartzite", "quartz", "basalt", "obsidian"], "refuse": "Granite and limestone don't flake to an edge. Knap chert, flint, quartzite, quartz, basalt or obsidian; strike a granite cobble on rock into a hammerstone instead.",
 			"kind": "pattern", "blank": "nodule", "tool": "knap", "seconds": 0.7, "max_mistakes": 2,
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": [{"from": "input"}],
@@ -139,6 +155,7 @@
 				"........"]},
 
 		"adze_head": {"name": "Rough adze head", "input": "chert_nodule", "output": "stone_adze_head", "count": 1,
+			"stones": ["chert", "flint", "quartzite", "quartz", "basalt", "obsidian"], "refuse": "Granite and limestone don't flake to an edge. Knap chert, flint, quartzite, quartz, basalt or obsidian; strike a granite cobble on rock into a hammerstone instead.",
 			"kind": "pattern", "blank": "nodule", "tool": "knap", "seconds": 0.7, "max_mistakes": 2,
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": [{"from": "input"}],
@@ -201,6 +218,7 @@
 				"############",
 				"..........#."]},
 		"scraper": {"name": "Stone scraper", "input": "chert_nodule", "output": "scraper", "count": 1,
+			"stones": ["chert", "flint", "quartzite", "quartz", "basalt", "obsidian"], "refuse": "Granite and limestone don't flake to an edge. Knap chert, flint, quartzite, quartz, basalt or obsidian; strike a granite cobble on rock into a hammerstone instead.",
 			"kind": "steps", "tool": "",
 			"stages": [{"verb": "Strike a thick flake off the stone and retouch a steep, rounded scraping edge", "tool": "knap", "hits": 5, "seconds": 0.9},
 				{"verb": "Pressure-flake the edges straight and sharp", "tool": "flake", "hits": 4, "seconds": 0.8, "optional": true, "bonus": ["Pressure-flaked edges", 1.08]}],
@@ -254,7 +272,7 @@
 		"fishing_net_twine": {"name": "Fishing net (10 twine, 2 birch bark floats, 2 stone sinkers)", "input": "twine", "output": "fishing_net", "count": 1, "kind": "steps", "tool": "", "state": {"plies": 2},
 			"stages": [{"verb": "Knot the twine into a fine, even mesh, row by row", "tool": "", "hits": 12, "seconds": 1.0, "uses": {"twine": 9}},
 				{"verb": "Fold birch bark floats onto the top line", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"birch_bark": 2}},
-				{"verb": "Tie stone sinkers along the foot line", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"hammerstone": 2}}],
+				{"verb": "Tie stone sinkers along the foot line", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"chert_nodule": 2}}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]},
 		"gorge_line_twine": {"name": "Gorge and twine line", "input": "twine", "output": "gorge_line", "count": 1, "kind": "steps", "tool": "", "state": {"plies": 2},
 			"stages": [{"verb": "Carve a slim double-pointed gorge from a stick", "tool": "carve", "hits": 2, "seconds": 0.7, "uses": {"stick": 1}},
@@ -263,7 +281,7 @@
 		"fishing_net": {"name": "Fishing net (12 cordage, 2 birch bark floats, 2 stone sinkers)", "input": "cordage", "output": "fishing_net", "count": 1, "kind": "steps", "tool": "",
 			"stages": [{"verb": "Knot the cords into a mesh a hand wide, row by row", "tool": "", "hits": 16, "seconds": 1.0, "uses": {"cordage": 11}},
 				{"verb": "Fold birch bark floats onto the top line", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"birch_bark": 2}},
-				{"verb": "Tie stone sinkers along the foot line", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"hammerstone": 2}}],
+				{"verb": "Tie stone sinkers along the foot line", "tool": "", "hits": 3, "seconds": 1.0, "uses": {"chert_nodule": 2}}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]},
 		"pit_cover": {"name": "Pit cover (6 sticks, 2 leaf litter)", "input": "stick", "output": "pit_cover", "count": 1, "kind": "steps", "tool": "",
 			"stages": [{"verb": "Lay a light lattice of sticks, weak enough to give way", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"stick": 5}},
@@ -1185,7 +1203,8 @@
 				{"verb": "Dress the boards smooth with an adze", "tool": "hew", "form": "adze", "hits": 3, "seconds": 1.0, "optional": true, "bonus": ["Adze-dressed", 1.08]}],
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
 			"parts": [{"from": "input"}]},
-		"map_stone": {"name": "Scratched stone map (a flat fieldstone)", "input": "hammerstone", "output": "map_stone", "count": 1,
+		"map_stone": {"name": "Scratched stone map (a flat fieldstone)", "input": "chert_nodule", "output": "map_stone", "count": 1,
+			"stones": ["granite", "basalt", "quartzite", "limestone"], "refuse": "Chert, flint, quartz and obsidian are too brittle for this: use a granite, basalt, quartzite or limestone cobble.",
 			"kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Rub one face of the stone flat on a coarser stone", "tool": "", "hits": 4, "seconds": 1.0},
@@ -1477,7 +1496,8 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}, {"from": "root_lashing"}]},
 
-		"stone_maul": {"name": "Grooved stone maul (a cobble, 3 willow rods)", "input": "hammerstone", "output": "stone_maul", "count": 1,
+		"stone_maul": {"name": "Grooved stone maul (a cobble, 3 willow rods)", "input": "chert_nodule", "output": "stone_maul", "count": 1,
+			"stones": ["granite", "basalt", "quartzite", "limestone"], "refuse": "Chert, flint, quartz and obsidian are too brittle for this: use a granite, basalt, quartzite or limestone cobble.",
 			"kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Chip a groove round the waist of the stone with a hammerstone", "tool": "knap", "hits": 12, "seconds": 0.9},
@@ -1532,7 +1552,8 @@
 				{"verb": "Rub the dish smooth with sand and a cobble", "tool": "knap", "hits": 12, "seconds": 0.9}],
 			"surfaces": {"stone": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
-		"rubbing_stone": {"name": "Rubbing stone (chip and rub a hammerstone flat)", "input": "hammerstone", "output": "rubbing_stone", "count": 1,
+		"rubbing_stone": {"name": "Rubbing stone (chip and rub a cobble flat)", "input": "chert_nodule", "output": "rubbing_stone", "count": 1,
+			"stones": ["granite", "basalt", "quartzite", "limestone"], "refuse": "Chert, flint, quartz and obsidian are too brittle for this: use a granite, basalt, quartzite or limestone cobble.",
 			"kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Chip one face of the cobble flat", "tool": "knap", "hits": 6, "seconds": 0.9},
@@ -1554,7 +1575,8 @@
 			"surfaces": {"stone": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
-		"mortar_stone": {"name": "Stone mortar (chip a hollow into a stone)", "input": "hammerstone", "output": "mortar_stone", "count": 1,
+		"mortar_stone": {"name": "Stone mortar (chip a hollow into a stone)", "input": "chert_nodule", "output": "mortar_stone", "count": 1,
+			"stones": ["granite", "basalt", "quartzite", "limestone"], "refuse": "Chert, flint, quartz and obsidian are too brittle for this: use a granite, basalt, quartzite or limestone cobble.",
 			"kind": "steps", "tool": "",
 			"stages": [
 				{"verb": "Chip a hollow into the stone with a hammerstone", "tool": "knap", "hits": 10, "seconds": 0.9},
@@ -1684,13 +1706,14 @@
 
 		"stone_knife": {"name": "Stone knife (a sharp flake in a handle)", "input": "stick", "output": "stone_knife", "count": 1,
 			"kind": "steps", "tool": "",
+			"_about": "Block, 2026-12-25, on a card ('Glue or cordage, either'): the flake holds in its handle with glue alone or cordage alone; both together is best. The binding is needed unless the flake was glued (unless_glued, Crafting.optional_now); glued and not bound takes Crafting.GLUE_ALONE.",
 			"stages": [
 				{"verb": "Carve a short handle from the stick", "tool": "carve", "hits": 3, "seconds": 0.7},
 				{"verb": "Cut a slot in the end of the handle", "tool": "carve", "hits": 2, "seconds": 0.7},
 				{"verb": "Seat a sharp flake in the slot", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"chert_flake": 1}},
 				{"verb": "Glue the flake into the slot with warm pitch", "tool": "", "hits": 2, "seconds": 1.0, "uses": {"spruce_pitch": 1}, "optional": true, "glue": 1.08,
 					"alt": [{"uses": {"birch_tar": 1}, "glue": 1.15}, {"uses": {"ochre_pitch": 1}, "glue": 1.12}, {"uses": {"hide_glue": 1}, "glue": 1.1}]},
-				{"verb": "Bind the slot tight with cordage", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"cordage": 1}, "alt": [{"uses": {"copper_wire": 1}, "bonus": ["Bound with copper wire", 1.06]}]}],
+				{"verb": "Bind the slot tight with cordage", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"cordage": 1}, "unless_glued": true, "alt": [{"uses": {"copper_wire": 1}, "bonus": ["Bound with copper wire", 1.06]}]}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": [{"from": "chert_flake"}, {"from": "input"}, {"from": "cordage"}]},
 
@@ -2209,8 +2232,10 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": [{"from": "input"}]},
 
-		"core_flakes": {"name": "Sharp flakes from a core (2)", "input": "chert_core", "output": "chert_flake", "count": 2,
-			"kind": "steps", "verb": "Strike the last flakes off the core", "tool": "knap", "hits": 3, "seconds": 0.9,
+		"core_flakes": {"name": "Sharp flakes from a core (2)", "input": "chert_core", "output": "chert_flake", "count": 2, "skill": "knap",
+			"kind": "steps", "tool": "",
+			"stages": [{"verb": "Strike the last blade flakes off the core", "tool": "knap", "hits": 3, "seconds": 0.9},
+				{"verb": "Pressure-flake their edges straight and sharp", "tool": "flake", "hits": 3, "seconds": 0.8, "optional": true, "bonus": ["Pressure-flaked edges", 1.08]}],
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": [{"from": "input"}]},
 
