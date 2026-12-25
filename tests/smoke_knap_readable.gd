@@ -55,7 +55,7 @@ static func run(t) -> void:
 		var stray := 0
 		var flake_top := 0.0
 		for i in verts.size():
-			if norms[i] != Vector3.UP:
+			if norms[i].y < 0.99:
 				continue
 			var c := cols[i]
 			if verts[i].y < floor_y:
@@ -69,8 +69,9 @@ static func run(t) -> void:
 		t.check(flake_top > 0.0 and flake_top < floor_y, "%s: the flakes lie lower than any stock (%.3f vs %.3f m)" % [stone, flake_top, floor_y])
 
 
+## Vertex colours come back from the mesh as 8 bits a channel.
 static func _has(arr: Array, c: Color) -> bool:
 	for a: Color in arr:
-		if a.is_equal_approx(c):
+		if absf(a.r - c.r) < 0.006 and absf(a.g - c.g) < 0.006 and absf(a.b - c.b) < 0.006:
 			return true
 	return false
