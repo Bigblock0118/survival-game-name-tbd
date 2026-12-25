@@ -210,6 +210,7 @@ Systems, one file each:
 - [Best materials for each tool part](docs/design/material-advice.md): which materials a tool part can really be and how they rank, shown on guide item pages, the "Choosing materials" page, inventory details and the knapping list (`MaterialAdvice`).
 - [Birch sap and syrup](docs/design/sap-and-syrup.md): tapping birches, sap, syrup, birch wine, tap scars.
 - [Block states, palettes and per-block data](docs/design/block-states.md): 16-bit block states from `data/blocks.json`, chunk palettes, per-block data.
+- [Block prank (a playtest joke, "Calm Seas" in game)](docs/design/block-prank.md): the F6 switch beside Jimbo's, off by default and not saved, that strikes players with "block" in their name with lightning and lights fires at their feet, any player can flip it and the last change wins (`BlockPrank`).
 - [Bug reports](docs/design/bug-reports.md): F8, Esc → Report a bug... and the start screen's button, the report saved in the user folder with a screenshot, private details scrubbed out, nothing sent by itself, Block's "If Agent showed up" line (`BugReport`, `BugReportPanel`).
 - [Building on half-height steps](docs/design/half-steps.md): pieces reaching down to or lying on a half step, door thresholds, whole blocks set into a step (`HalfSteps`).
 - [Camps as respawn points](docs/design/camp-respawn.md): what makes a camp (bed, fire pit, roof), hold E on the bed to make camp, waking there after death (`HomeCamp`).

@@ -250,6 +250,7 @@ static func panels(m: Node) -> void:
 		if pid == m.player.player_id:
 			m.player.knockback(push)
 			m.hit_marks.add_push(push))
+	authority.prank_struck.connect(func(_pid, at): m.weather_view.show_prank_strike(at))   # PRANK: remove before release (Kyle, 2026-12-24)
 	var hurt_fx: HurtEffects = m.hurt_fx
 	hurt_fx.hurt.connect(func(lost): m.player.flinch(HurtEffects.kick_deg(lost), float(HurtEffects.cfg()["kick_s"])))
 	hurt_fx.heartbeat.connect(func(share): m.player.feedback.play("heartbeat", m.player.eye_position(), lerpf(-14.0, -3.0, share)))

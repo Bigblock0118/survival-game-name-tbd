@@ -20,6 +20,21 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
   - It stays out of the field guide and the HUD: only the debug menu and a line of feedback when it's switched say anything about it.
 - Design: `docs/design/jimbo-debuff.md`.
 
+## Block prank (shown in game as "Calm Seas")
+
+- **Asked for by Kyle (2026-12-24):** a second playtest joke beside Jimbo's switch in the F6 debug menu: anyone with "block" in their name is hit by lightning and gets fires at their feet; off by default, not saved.
+- Decided by Kyle: only names containing "block" (any capitals); no typed list of names.
+- Decided by Kyle (2026-12-24): any player in a co-op game can flip the switch, not only the host, so the host can't hold it off for joiners; the last change wins, the host's too.
+- First draft on main (pull request 726); my choices, open until Kyle says otherwise: a strike about every 30 s that never takes health below 10, a fire at the feet about every 45 s, the real `Lightning.strike` at the player plus a bolt and flash drawn on the host or solo screen, sent to every co-op client too.
+- Design: `docs/design/block-prank.md`.
+
+### Remove before release (asked for by Kyle, 2026-12-24)
+
+- The Block prank is a joke for playtests: take it out before a release.
+- Every place it lives has a `# PRANK: remove before release` comment; find them all with `grep -rn "PRANK: remove" scripts tests`.
+- Files to delete: `scripts/gameplay/block_prank.gd`, `tests/smoke_block_prank.gd`, `docs/design/block-prank.md` and its line in `CLAUDE.md`, the "data/survival.json" `block_prank` entry.
+- Lines to take out: `GameAuthority` (`prank_struck`, `debug_set_block_prank`, the `BlockPrank.step` call), `ReplicaAuthority` (the `FORWARDED` entry and override), `NetSync` and `NetSession` (the "block_prank" state, `host_prank_struck`, `_h_prank_struck`), `main.gd` and `world_start.gd` (the `prank_struck` connections), `WeatherView.show_prank_strike`, the "Calm Seas" toggle in `debug_menu.gd` and the step row in `tests/smoke_test.gd`.
+
 ## God mode (asked for by Kyle, 2026-12-24)
 
 First draft on branch `claude/project-thread-y4nvn0`: an F6 Player page switch, per player, nothing hurts and every meter stays full.

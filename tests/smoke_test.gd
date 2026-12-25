@@ -478,6 +478,7 @@ func _steps() -> Array:
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
 		["smoke_jimbo", func() -> void: load("res://tests/smoke_jimbo.gd").run(self, _find_flat_site(345, 320))],
+		["smoke_block_prank", func() -> void: load("res://tests/smoke_block_prank.gd").run(self, _find_flat_site(345, 320))],   # PRANK: remove before release (Kyle, 2026-12-24)
 		["smoke_god_mode", func() -> void: load("res://tests/smoke_god_mode.gd").run(self, Vector3i(-1, -1, -1))],
 		["smoke_bug_report", func() -> void: load("res://tests/smoke_bug_report.gd").run(self)],
 		["smoke_playtest_log", func() -> void: load("res://tests/smoke_playtest_log.gd").run(self)],

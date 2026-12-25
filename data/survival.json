@@ -376,6 +376,11 @@
 		"normal_name": "Healthy"
 	},
 
+	"block_prank": {
+		"_about": "The Block prank (asked for by Kyle, 2026-12-24, a friendly joke on his co-developer): with the F6 debug menu's switch on (off by default, not saved, host only), every player whose name contains name_has, any capitals, is struck by lightning every strike_s seconds (damage health, never below min_health) and gets a fire lit at their feet every fire_s seconds.",
+		"name_has": "block", "strike_s": 30.0, "fire_s": 45.0, "damage": 5.0, "min_health": 10.0
+	},
+
 	"jimbo": {
 		"_about": "The Jimbo debuff (Block, 2026-12-23, a joke for playtests; Jimbo): with the F6 debug menu's switch on (off by default, not saved; in co-op the host's switch counts), every player whose name contains name_has, any capitals, walks at walk_mult of their speed, takes work_time_mult as long over every swing of work, hurts animals at strike_mult, burns food energy hunger_mult as fast and feels colder_c degrees colder. Never zero: they can always move, work and hit.",
 		"name_has": "jimbo",
