@@ -42,6 +42,7 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 		st["cellar"] = Cellars.status_text(a.world, st["room"], a.air_c(pid), a.clock.hours, lat, cool)
 		st["smokehouse"] = Smokehouses.status_text(a, st["room"], st["interior"])
 		st["limewash"] = LimeWash.status_text(st["room"])
+		st["store_room"] = StoreRooms.status_text(a, st["room"], st["interior"], a.air_c(pid), a.clock.hours, lat, cool)
 	var sh := Climate.season_hours(a.clock.hours)
 	var where := Weather.place(a.world, pos)
 	var w := Weather.report(a.clock.hours, lat, where)
@@ -106,6 +107,8 @@ static func text(r: Dictionary) -> String:
 			lines.append("  - " + str(t))
 	if s.has("cellar"):
 		lines.append("  - " + str(s["cellar"]))
+	if str(s.get("store_room", "")) != "":
+		lines.append("  - " + str(s["store_room"]))
 	lines.append("  - " + str(s["smokehouse"]))
 	if str(s.get("limewash", "")) != "":
 		lines.append("  - " + str(s["limewash"]))
