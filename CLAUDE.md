@@ -267,7 +267,7 @@ Systems, one file each:
 - [Threshing floors and crushing stones](docs/design/pounding.md): beating ears and winnowing grain in the wind on a threshing floor, crushing ore, bones, shells and rubble on the crushing stone (sandstone, granite or basalt, wearing), grinding flour on the saddle quern, the flail, straw uses (`Pounding`, `PoundingVoxels`).
 - [Plant growth, spread and trails](docs/design/plants-and-trails.md): growth stages, spread, grass creeping back, trails, their trodden, trail earth and packed earth looks.
 - [Pottery](docs/design/pottery.md): coiling, temper, burnishing, drying greenware, pit firing, clay pieces.
-- [Progression aids: thoughts, camps, journal, teaching, carvings, clues](docs/design/progression-aids.md): inspect thoughts, abandoned camps, journal, teaching, rock carvings, world clues.
+- [Progression aids: thoughts, camps, journal, teaching, carvings, clues](docs/design/progression-aids.md): inspect thoughts, abandoned camps, journal, the tech tree page that opens with what you pick up (`TechTree`), teaching, rock carvings, world clues.
 - [Progression hints and goals](docs/design/progression-hints.md): next-step hints, tips box, Leads to lines, current goals.
 - [Quarter-block terrain](docs/design/quarter-block-terrain.md): half-height ground blocks, so hills rise in 0.5 m steps.
 - [Regions built on demand](docs/design/regions-on-demand.md): building regions near players and in the background, chunk dictionary.
