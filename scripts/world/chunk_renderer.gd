@@ -262,13 +262,19 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 	# A river's last reach, at the sea's level, takes the tide with it
 	# (alpha 192 to 255, Sea.tide_alpha): asked only of such water.
 	var tidal := false
+	# Dry land a storm surge can flood (StormSurge) runs inland in the map,
+	# so the surge's water moves and never freezes over (question 4811).
+	var surge_reach := float(StormSurge.cfg()["land_reach_m"])
+	var inland := Vector2.ZERO
 	if not seas.is_empty():
 		var mid_d := Basins.sea_dist(seas, cx * 16 + 8.0, cz * 16 + 8.0, world.world_seed)
 		var edge := float(Snow.cfg().get("sea_ice_shore_m", 40.0))
 		if mid_d < -(edge + 32.0):
 			whole = 0
-		elif mid_d < 32.0:
+		elif mid_d < maxf(32.0, surge_reach + 12.0):
 			by_cell = true
+			if mid_d > -32.0:
+				inland = StormSurge.landward(world, cx * 16 + 8.0, cz * 16 + 8.0) * float(StormSurge.cfg()["flow_mps"])
 		tidal = whole != 0 and mid_d < Sea.TIDE_REACH + 12.0
 	for lz in 16:
 		for lx in 16:
@@ -290,6 +296,8 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 					# sand beside the water left the sea's last row half
 					# lowered, sloping up to the sand (Kyle, 2026-12-24).
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
+				if not wet and sdist >= SEA_EDGE_M and sdist < surge_reach:
+					f = inland
 			_fj_bytes[bi] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 2] = 0
