@@ -44,4 +44,5 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   - First draft of all eight on main (pull request 530; `GuideBook.find`, `link_list`, `chapters` folders and the Controls chapter, `GuideTarget`, `GuidePanel.fit_screen` and its navigation, the six pictures, checks in `tests/smoke_guide.gd`).
 
 - **Easier to read and in a clearer order (asked for by Block, 2026-12-25: "the field guide needs to become easier to read, more user friendly, and more logically organized"):** partly built on branch `claude/project-thread-dft0aa`.
-  Next step: chapters rearranged in play order from one layout file, each folded with a contents page, and pages with a short summary, headings and more space between lines.
+  Built there (pull request 872): the written chapters rearranged in the order a player meets things from one layout file (`data/guide_layout.json`), so `data/guide.json` isn't rewritten; every chapter but the one being read folded in the list, with a contents page that says in a line what each page is for; pages open with that line, standalone bold leads shown as headings, generated tables as lists that wrap under their text, more space between lines and a narrower reading column.
+  Question 87200 (`docs/questions/q87200-field-guide-reading.md`) asks whether to split the longest pages.

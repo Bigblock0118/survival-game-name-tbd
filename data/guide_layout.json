@@ -1,0 +1,409 @@
+{
+	"_about": "The field guide's chapters in reading order, and a line saying what each written page is for (asked for by Block, 2026-12-25). The pages themselves stay in data/guide.json and data/guide/*.json, where their chapter id only says where an unlisted page goes: a page no chapter lists here is shown at the end of the chapter whose \"takes\" names its chapter id (a chapter no one takes, such as a mod's new one, is shown on its own after these). A new page goes in its chapter's \"pages\" here, in reading order, with its line in \"about\".",
+	"chapters": [
+		{
+			"id": "start",
+			"title": "Getting started",
+			"about": "Your first days, reading the screen, carrying things and finding your way to the next step.",
+			"takes": [
+				"start"
+			],
+			"pages": [
+				"first_day",
+				"reading_hud",
+				"hands_belt",
+				"carrying",
+				"progression",
+				"finding",
+				"discovery"
+			]
+		},
+		{
+			"id": "staying_alive",
+			"title": "Staying alive",
+			"about": "What can kill you, and how to stay warm, dry, fed, watered, rested and well.",
+			"takes": [
+				"survival"
+			],
+			"pages": [
+				"day_night",
+				"climate",
+				"temperature",
+				"clothing",
+				"food",
+				"water",
+				"spoilage",
+				"food_poisoning",
+				"fatigue",
+				"falls",
+				"remedies",
+				"death"
+			]
+		},
+		{
+			"id": "fire_cooking",
+			"title": "Fire, light and cooking",
+			"about": "Lighting and keeping a fire, firewood, torches, and every way to cook and boil.",
+			"takes": [],
+			"pages": [
+				"fire",
+				"fire_keeping",
+				"woodpile",
+				"fire_spread",
+				"lighting",
+				"boiling",
+				"hot_stones",
+				"stews",
+				"fire_hardening"
+			]
+		},
+		{
+			"id": "crafting",
+			"title": "How crafting works",
+			"about": "Laying materials down, shaping them in the world, and what makes a tool good or poor.",
+			"takes": [
+				"mechanics"
+			],
+			"pages": [
+				"workpieces",
+				"pattern_work",
+				"timed_jobs",
+				"knapping_stones",
+				"fracture",
+				"flaws",
+				"salvage",
+				"tool_forms",
+				"materials",
+				"quality",
+				"wear",
+				"repair",
+				"curing",
+				"skill",
+				"class"
+			]
+		},
+		{
+			"id": "working_land",
+			"title": "Working the land",
+			"about": "Digging, felling trees, water that flows and dams that hold it back.",
+			"takes": [
+				"land"
+			],
+			"pages": [
+				"digging",
+				"felling",
+				"swimming",
+				"dams",
+				"trails"
+			]
+		},
+		{
+			"id": "building",
+			"title": "Building and shelter",
+			"about": "From a first lean-to to walls, roofs and a closed room that keeps you warm.",
+			"takes": [
+				"building_chapter"
+			],
+			"pages": [
+				"first_shelters",
+				"building",
+				"walls",
+				"beams",
+				"roofs",
+				"shelter",
+				"cellars",
+				"smokehouses",
+				"rope_works"
+			]
+		},
+		{
+			"id": "gathering",
+			"title": "Gathering and keeping food",
+			"about": "What to pick, dig and collect through the year, and how to make it keep.",
+			"takes": [
+				"food_stores"
+			],
+			"pages": [
+				"wild_plants",
+				"wild_foods",
+				"tall_grass",
+				"mushrooms",
+				"acorns",
+				"birch_sap",
+				"bees",
+				"hive_raiders",
+				"juicing",
+				"smoking",
+				"salt",
+				"storage",
+				"raiders"
+			]
+		},
+		{
+			"id": "hunting",
+			"title": "Hunting and fishing",
+			"about": "The animals, how to hunt and trap them, butchering, and the fish in every water.",
+			"takes": [
+				"hunting_chapter"
+			],
+			"pages": [
+				"animals",
+				"hunting",
+				"butchery",
+				"traps",
+				"river_fish",
+				"sea_life",
+				"fish_ponds",
+				"game_stocks"
+			]
+		},
+		{
+			"id": "crafts",
+			"title": "Crafts: fibre, hide, bone and clay",
+			"about": "Cord, baskets, cloth, leather, bone tools, bows, paint and pottery.",
+			"takes": [],
+			"pages": [
+				"cordage",
+				"weaving",
+				"spinning",
+				"hide_work",
+				"soaking_jars",
+				"bone_work",
+				"archery",
+				"painting",
+				"pottery",
+				"kiln"
+			]
+		},
+		{
+			"id": "exploring",
+			"title": "Exploring and maps",
+			"about": "Maps, marking your way, canoes, caves and the country beyond where you start.",
+			"takes": [
+				"maps_chapter"
+			],
+			"pages": [
+				"maps",
+				"trail_markers",
+				"canoes",
+				"old_work_sites",
+				"caves",
+				"wider_land",
+				"wildwood",
+				"granite_moor",
+				"mountains",
+				"floodplains",
+				"sea"
+			]
+		},
+		{
+			"id": "farming",
+			"title": "Farming and keeping animals",
+			"about": "Fields, grain from sowing to bread, and goats and sheep for milk and wool.",
+			"takes": [],
+			"pages": [
+				"farming",
+				"composting",
+				"reaping",
+				"threshing",
+				"clay_oven",
+				"husbandry",
+				"dairy"
+			]
+		},
+		{
+			"id": "metal",
+			"title": "Copper and bronze",
+			"about": "Finding copper, charcoal and fireclay, smelting and casting, and making bronze tools.",
+			"takes": [],
+			"pages": [
+				"panning",
+				"mining",
+				"charcoal_clamp",
+				"fireclay",
+				"cold_hammering",
+				"smelting",
+				"furnaces",
+				"pot_bellows",
+				"careful_pour",
+				"bronze_working",
+				"bronze_stock_tools",
+				"socketed_axes"
+			]
+		},
+		{
+			"id": "machines",
+			"title": "Mills and machines",
+			"about": "Grinding grain by hand, water and wind, and carrying a mill's power to machines.",
+			"takes": [],
+			"pages": [
+				"mills",
+				"power",
+				"machines"
+			]
+		},
+		{
+			"id": "people",
+			"title": "Other people",
+			"about": "The bands you meet and trade with, and playing with friends.",
+			"takes": [
+				"coop_chapter"
+			],
+			"pages": [
+				"people",
+				"coop",
+				"text_chat",
+				"emotes"
+			]
+		},
+		{
+			"id": "the_game",
+			"title": "The game: worlds, options and help",
+			"about": "Your worlds, your look, options, updates and reporting a bug.",
+			"takes": [],
+			"pages": [
+				"worlds",
+				"your_look",
+				"settings",
+				"action_motions",
+				"updates",
+				"mods",
+				"bug_reports"
+			]
+		}
+	],
+	"about": {
+		"first_day": "A step-by-step way through the first days: water, stones, first edges, cordage, food, fire and a roof.",
+		"reading_hud": "What every part of the screen tells you, from the box under the crosshair to the meters and badges.",
+		"hands_belt": "Your off-hand, belt, pouch and the container on your back, and what each one holds.",
+		"carrying": "Hotbar, stacks, weight, and setting things down on the ground and picking them up again.",
+		"progression": "Tool stages from improvised to bronze, and why a better stage works faster and reaches higher quality.",
+		"finding": "Where each kind of stone, wood, plant and animal is found, near the start and further out.",
+		"discovery": "Learning by looking: the I key, your character's thoughts, the journal and signs left in the world.",
+		"day_night": "How long a game day and hour last, and where to see the time.",
+		"climate": "The seasons, the weather, rain, wind, storms, snow, ice and summer heat, and how cold the air gets.",
+		"temperature": "Your body temperature, getting wet, what cold does to you and how to stay warm.",
+		"clothing": "What clothes keep you warm, fur, wet clothes and rain gear.",
+		"food": "Where food comes from, energy and a mixed diet, and every food so far.",
+		"water": "Drinking, and carrying water back to camp in bark, buckets, skins and troughs.",
+		"spoilage": "How food spoils, what spoiled food does to you, and how health works.",
+		"food_poisoning": "Which food and water make you ill hours later, and what helps.",
+		"fatigue": "The exhaustion meter, what makes it climb faster, and sleeping it off.",
+		"falls": "How far you can drop safely, what a fall costs, and sprained ankles.",
+		"remedies": "Healing plants and remedies that bring health back faster.",
+		"death": "Every way to die, making camp to wake there, and one life only worlds.",
+		"fire": "What you need for a fire, dry wood, and lighting it step by step.",
+		"fire_keeping": "Feeding a fire, how hot it is, embers, banking it overnight, ash and cooking over it.",
+		"woodpile": "Splitting raw timber, kindling, and drying firewood in a woodpile.",
+		"fire_spread": "What catches fire, how wind spreads it, keeping your camp safe and putting a fire out.",
+		"lighting": "Torches and fat lamps: lighting, carrying, snuffing and setting them in the ground.",
+		"boiling": "Boiling food and water in a bark pot on embers, and broth.",
+		"hot_stones": "Boiling a tub of water with stones heated in the fire.",
+		"stews": "Several foods boiled together in a clay pot into filling stew.",
+		"fire_hardening": "Hardening a digging stick's point in the fire so it lasts longer.",
+		"workpieces": "Crafting starts by laying a material down on a rock, stump, log or the ground.",
+		"pattern_work": "Knapping stone and carving wood cell by cell to an outline, and what a mistake costs.",
+		"timed_jobs": "Jobs done in steps by holding the mouse: twisting, binding, seating and stitching.",
+		"knapping_stones": "Every stone that knaps, from flint to obsidian, how each behaves, and heat-treating chert.",
+		"fracture": "Why a strike sometimes knocks off the wrong piece of stone.",
+		"flaws": "The cracks and specks on a knapping stone and why they matter.",
+		"salvage": "What you keep when a knap fails.",
+		"tool_forms": "Heads, handles, hafting and birch tar glue, and what happens when a tool breaks.",
+		"materials": "Which stone, wood and fibre suits each part of a tool, and where the game shows it.",
+		"quality": "How an item's quality is worked out from its parts.",
+		"wear": "How tools wear with use, and what the number on a slot means.",
+		"repair": "Re-edging worn stone and re-cutting worn wooden points.",
+		"curing": "Seasoning wood in a woodpile and retting fibre before you use it.",
+		"skill": "How you get better at knapping, carving and assembly with practice.",
+		"class": "The ten trades you can pick, and what each is good and bad at.",
+		"digging": "Loosening soil and breaking rock piece by piece, then scooping it up, and half steps.",
+		"felling": "Felling a tree with an axe, the logs and timber it gives, and stumps that sprout again.",
+		"swimming": "Currents, swimming, water filling what you dig, and drowning.",
+		"dams": "Damming a stream, where it spills, breaking a dam, and beaver ponds.",
+		"trails": "How walking wears paths into the ground, and how they fade again.",
+		"first_shelters": "A first night's shelter from boughs, poles and stone, with no axe or spade needed.",
+		"building": "Placing and taking down building parts, support, posts and bedding.",
+		"walls": "Wall pieces, whole wall blocks, doors, shutters and double doors.",
+		"beams": "Hewing beams, trimming rafters and laying them across in one click.",
+		"roofs": "Starting a roof, its pitch, coverings and corners.",
+		"shelter": "How the game judges a room, insulation, a fire indoors and a house for winter.",
+		"cellars": "A deep closed room that keeps food cool.",
+		"smokehouses": "A closed room with a firebox and chimney for smoking food.",
+		"rope_works": "Rope ladders, rope bridges, hoists and pole tripods.",
+		"wild_plants": "Plants that grow in patches, gathering them, the seasons, berry bushes and fibre plants.",
+		"wild_foods": "Shellfish, nests, grubs in dead logs, and honey.",
+		"tall_grass": "Pulling and cutting tall grass, and clearing ground of it.",
+		"mushrooms": "Mushrooms in their seasons, the look-alikes that poison, learning them and drying them.",
+		"acorns": "Leaching bitter acorns and grinding them into flour.",
+		"birch_sap": "Tapping birches in spring for sap, syrup and birch wine.",
+		"bees": "Finding wild bees, taking comb, stings, kept hives and honey.",
+		"hive_raiders": "Badgers and bears that raid hives, and how to keep them off.",
+		"juicing": "Mashing and pressing berries into juice, wine, jam, dye and oil.",
+		"smoking": "Drying and smoking food on a rack so it keeps far longer.",
+		"salt": "Salt springs, boiling brine into salt, and salting food and hides.",
+		"storage": "Bark boxes, racks, storage pits and hauling your stores.",
+		"raiders": "Foxes and wolves that take food from your stores while you're away.",
+		"animals": "Where animals live, their hours, herds, packs and what they can sense.",
+		"hunting": "Striking, throwing and shooting, stalking, wounds and following tracks.",
+		"butchery": "Skinning, gutting and jointing a carcass.",
+		"traps": "Snares, deadfalls, pits, fish traps, lines and weirs, and what each one catches.",
+		"river_fish": "Which fish live in fast, slow, stony and cold water, and the salmon and sturgeon runs.",
+		"sea_life": "Sea fish, crabs, seaweed and shellfish, and what the tide uncovers.",
+		"fish_ponds": "Keeping live fish in a pond of your own.",
+		"game_stocks": "Why game and fish thin out where you take too many, and how they come back.",
+		"cordage": "Twisting fibre into cord, twine and rope, and how strong each is.",
+		"weaving": "Weaving baskets, mats, fish traps and nets on the ground.",
+		"spinning": "Spinning thread, the spinning wheel, the loom and sewing cloth.",
+		"hide_work": "Scraping pelts into rawhide, fur and leather.",
+		"soaking_jars": "A big clay jar for tanning hides in oak-bark liquor or lime.",
+		"bone_work": "Cracking bones into splinters and grinding awls, needles, points and hooks.",
+		"archery": "Bows, arrows and the spear-thrower, and how to shoot.",
+		"painting": "Grinding pigments into paint, painting and scraping marks, and tinting maps.",
+		"pottery": "Building a pot coil by coil, drying it and pit-firing it.",
+		"kiln": "The updraft kiln for steadier firing, and burning limestone into lime, plaster and mortar.",
+		"maps": "Making a map, marking the land onto it, reading it, and signs.",
+		"trail_markers": "Cairns, marker sticks and bark blazes that point the way home.",
+		"canoes": "Hollowing a log into a dugout canoe and paddling it.",
+		"old_work_sites": "Places where people long ago did a job on the way to metal, and what each teaches.",
+		"caves": "Caves, fissures and rock shelters: light, finds, cave air and roofs that fall.",
+		"wider_land": "How far the land goes, north and south, and the kinds of rock and country out there.",
+		"wildwood": "The beech and linden forest far to the south, its foods and the aurochs.",
+		"granite_moor": "The treeless granite upland: heath, peat for fuel, and tin.",
+		"mountains": "Climbing ranges, the tree line, cold up high and mountain rock.",
+		"floodplains": "Wide flat river valleys of deep silt, oxbow ponds and alder carr.",
+		"sea": "Following rivers to the sea, salt water, the shore and waves.",
+		"farming": "Tilling a plot, sowing, the three soil strengths, rotation and weeds.",
+		"composting": "Wood ash, manure and compost to bring tired soil back.",
+		"reaping": "Making a sickle and reaping grain with less seed lost.",
+		"threshing": "Beating grain free of its stalks and tossing it in the wind.",
+		"clay_oven": "Sourdough from any flour, and baking it in a domed clay oven.",
+		"husbandry": "Catching young animals, carrying them, keeping goats and sheep, and manure.",
+		"dairy": "Milk souring, curds and whey, and pressing and aging cheese.",
+		"panning": "Panning stream gravel for copper grains, and reading their colour.",
+		"mining": "Antler picks, mauls and fire-setting to break out ore, then crushing and washing it.",
+		"charcoal_clamp": "Burning wood slowly under earth into charcoal.",
+		"fireclay": "Fireclay, the crucible, and bricks that stand great heat.",
+		"cold_hammering": "Hammering native copper cold, annealing it and re-edging it.",
+		"smelting": "Melting copper in a crucible on charcoal and pouring it into moulds.",
+		"furnaces": "The bowl and shaft furnaces, tin, and alloying bronze.",
+		"pot_bellows": "Pumping pot bellows for a steady, hotter blast.",
+		"careful_pour": "Smith's tongs, the large crucible, the right pouring heat and skimming dross.",
+		"bronze_working": "The metal hammer, hot forging on an anvil stone, and whetting bronze.",
+		"bronze_stock_tools": "Ingots, melting bronze again, the bronze sickle and the saw.",
+		"socketed_axes": "Casting a socketed axe round a clay core and hafting it.",
+		"mills": "The saddle quern, the waterwheel mill and the post windmill.",
+		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
+		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
+		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
+		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
+		"text_chat": "Typing to everyone in a co-op world, its limits and muting.",
+		"emotes": "The wheel of gestures on B.",
+		"worlds": "The start screen: continuing, starting and loading worlds.",
+		"your_look": "The character creator, chosen once for each world.",
+		"settings": "Options, sound and where the controls are listed.",
+		"action_motions": "How your hands and body move as you work.",
+		"updates": "Updating the game, and what happens to your saved worlds.",
+		"mods": "Adding mods from a folder: new items, recipes and guide pages.",
+		"bug_reports": "Saving a bug report with a screenshot, and sending it to us."
+	}
+}

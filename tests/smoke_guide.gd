@@ -126,7 +126,7 @@ static func run(t) -> void:
 		"search words are highlighted on the page without breaking its links")
 	t.check(GuideBook.highlight("[center][img=600]res://assets/guide/x.png[/img][/center] guide", "guide").count("[bgcolor=") == 1,
 		"highlighting leaves picture paths alone")
-	t.check(GuideBook.chapter_of("entry:cellars") == "Building", "a search result knows its chapter")
+	t.check(GuideBook.chapter_of("entry:cellars") == "Building and shelter", "a search result knows its chapter")
 	Units.set_imperial(true, false)
 	var us := GuideBook.search("°F").size()
 	Units.set_imperial(false, false)
@@ -241,13 +241,15 @@ static func run(t) -> void:
 
 	# Moving around the guide (question 3004).
 	var nb := GuideBook.neighbours("entry:first_day")
-	t.check(nb[0] == "" and nb[1] == GuideBook.all_pages()[1], "the first page has no previous page and the second as its next")
+	var nb0 := GuideBook.neighbours(GuideBook.contents_page("start"))
+	t.check(nb0[0] == "" and nb0[1] == "entry:first_day" and nb[0] == GuideBook.contents_page("start") and nb[1] == GuideBook.all_pages()[1],
+		"the first chapter's contents page comes first, then its first page, then the second")
 	var nav := GuidePanel.new()
 	nav.setup()
 	nav.open_page("entry:fire")
 	t.check(nav._crumb.text.begins_with(GuideBook.chapter_of("entry:fire")) and nav._next_btn.text.ends_with(">") and not nav._prev_btn.disabled,
 		"a page shows its chapter and its Previous and Next pages")
-	t.check(nav.shown_text().begins_with("[i]On this page:[/i]") and nav._sections.size() >= 3, "a long page starts with links to its sections")
+	t.check(nav.shown_text().contains("\n[i]On this page:[/i]") and nav._sections.size() >= 3, "a long page starts with links to its sections")
 	nav.open_page("entry:water")
 	nav.go_back()
 	t.check(nav.current_page() == "entry:fire" and not nav._fwd.disabled, "Back goes back and Forward is ready")

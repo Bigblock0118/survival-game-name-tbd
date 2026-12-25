@@ -50,22 +50,22 @@ static func _layout() -> Dictionary:
 	var chs := _build_chapters()
 	var where := {}
 	var order: Array[String] = []
+	var reading: Array[String] = []   # order with each written chapter's contents page before its pages
 	for ch in chs:
+		if ch.has("id"):
+			where[contents_page(ch["id"])] = ch["title"]
+			reading.append(contents_page(ch["id"]))
 		for p in ch["pages"]:
 			where[p] = ch["title"]
 			order.append(p)
-	var lay := {"db": db, "chapters": chs, "where": where, "order": order}
+			reading.append(p)
+	var lay := {"db": db, "chapters": chs, "where": where, "order": order, "reading": reading}
 	Engine.set_meta(meta, lay)
 	return lay
 
 
 static func _build_chapters() -> Array:
-	var out := []
-	for ch in GameData.guide_chapters():
-		var pages: Array[String] = []
-		for en in ch.get("entries", []):
-			pages.append("entry:" + str(en["id"]))
-		out.append({"title": ch["title"], "pages": pages})
+	var out := _written_chapters()
 	# The controls (question 3006, Block 2026-12-23): F1's help pages, so search
 	# finds keys too; F1 itself stays.
 	var cp: Array[String] = []
@@ -94,6 +94,82 @@ static func _build_chapters() -> Array:
 			inames.append(name)
 	out.append(_foldered(ITEMS_CHAPTER, inames, ifolders))
 	return out
+
+
+## The written chapters in reading order (Block, 2026-12-25: "more logically
+## organized"): as data/guide_layout.json lists them, each with its id and
+## "about" line. A page the layout doesn't list goes at the end of the chapter
+## that takes its guide.json chapter; a guide chapter nobody takes (a mod's
+## new one) follows on its own.
+static func _written_chapters() -> Array:
+	var lay := GameData.guide_layout()
+	var out := []
+	var by_id := {}
+	var home := {}   # guide.json chapter id -> the layout chapter that takes its unlisted pages
+	var listed := {}
+	for lc in lay.get("chapters", []):
+		var ch := {"id": str(lc["id"]), "title": str(lc["title"]), "about": str(lc.get("about", "")), "pages": []}
+		for p in lc.get("pages", []):
+			if not _entry(str(p)).is_empty():
+				(ch["pages"] as Array).append("entry:" + str(p))
+				listed[str(p)] = true
+		for t in lc.get("takes", []):
+			home[str(t)] = ch
+		by_id[ch["id"]] = ch
+		out.append(ch)
+	for gc in GameData.guide_chapters():
+		var gid := str(gc.get("id", ""))
+		var ch: Dictionary = home.get(gid, {})
+		if ch.is_empty():
+			ch = by_id.get(gid, {})
+		if ch.is_empty():
+			ch = {"id": gid, "title": str(gc.get("title", gid)), "about": "", "pages": []}
+			by_id[gid] = ch
+			out.append(ch)
+		for en in gc.get("entries", []):
+			var eid := str(en["id"])
+			if not listed.has(eid):
+				(ch["pages"] as Array).append("entry:" + eid)
+				listed[eid] = true
+	var kept := []
+	for ch in out:
+		if not (ch["pages"] as Array).is_empty():
+			kept.append(ch)
+	return kept
+
+
+## A written chapter's contents page ("chapter:ID"): what the chapter is for
+## and a line about each of its pages.
+static func contents_page(chapter_id: String) -> String:
+	return "chapter:" + chapter_id
+
+
+static func _chapter(id: String) -> Dictionary:
+	for ch in chapters():
+		if str(ch.get("id", "")) == id:
+			return ch
+	return {}
+
+
+## The line saying what a written page is for (data/guide_layout.json "about"; "" for none).
+static func summary(page: String) -> String:
+	if not page.begins_with("entry:"):
+		return ""
+	return expand(str((GameData.guide_layout().get("about", {}) as Dictionary).get(page.get_slice(":", 1), "")))
+
+
+static func _contents_text(id: String) -> String:
+	var ch := _chapter(id)
+	var lines := PackedStringArray()
+	if str(ch.get("about", "")) != "":
+		lines.append(expand(str(ch["about"])))
+	var items := PackedStringArray()
+	for p in ch.get("pages", []):
+		var about := summary(p)
+		items.append(link(p) + ((": " + about) if about != "" else ""))
+	if not items.is_empty():
+		lines.append("[ul]%s[/ul]" % "\n".join(items))
+	return "\n\n".join(lines)
 
 
 ## Folder names for the item categories, in CATEGORY_ORDER.
@@ -176,6 +252,8 @@ static func title(page: String) -> String:
 		"controls":
 			var hp := HUD.help_pages()
 			return str(hp[int(id)][0]) if int(id) < hp.size() else page
+		"chapter":
+			return str(_chapter(id).get("title", page))
 	return page
 
 
@@ -212,6 +290,8 @@ static func text(page: String, full := true) -> String:
 			return _item_text(id, full)
 		"controls":
 			return _controls_text(int(id))
+		"chapter":
+			return _contents_text(id)
 	return ""
 
 
@@ -689,7 +769,7 @@ static func folder_of(page: String) -> String:
 
 ## The page before and after `page` in reading order ("" at either end).
 static func neighbours(page: String) -> Array[String]:
-	var order: Array = _layout()["order"]
+	var order: Array = _layout()["reading"]
 	var i := order.find(page)
 	var out: Array[String] = ["", ""]
 	if i < 0:
