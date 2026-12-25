@@ -15,7 +15,10 @@ const SEED := 20261215
 ## Rebalanced 2026-12-25 (asked for by Block): the sea and region steps had
 ## grown one shard to 780 s of steps beside 117, 218 and 482 s; cut at
 ## smoke_sea and smoke_region_jobs they are about 330, 365, 420 and 480 s.
-const SHARD_STARTS: Array[String] = ["smoke_sea", "smoke_region_jobs", "smoke_crucible"]
+## Third cut moved the same day from smoke_crucible to remesh_typical_chunk_ms:
+## on GitHub's runners the first run printed 257, 375, 284 and 509 s of steps,
+## and the 154 s moved to shard 3 make that about 257, 375, 438 and 355 s.
+const SHARD_STARTS: Array[String] = ["smoke_sea", "smoke_region_jobs", "remesh_typical_chunk_ms"]
 
 var fails: Array[String] = []
 var passes := 0
