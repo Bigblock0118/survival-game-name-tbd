@@ -145,6 +145,9 @@
 		],
 		"group_min": 8,
 		"filter_min": 12,
+		"_order": "CraftOrder: what holds a melt for casting, and items the game's code gives with what they wait for, so the pick list can list choices earliest first (Block, 2026-12-25).",
+		"casting_after": ["crucible"],
+		"given_after": {"copper_cake": ["furnace_shaft"], "tin_cake": ["furnace_shaft"]},
 		"group_of": {
 			"drying_rack": "Building",
 			"beach_seine": "Hunting and traps",
