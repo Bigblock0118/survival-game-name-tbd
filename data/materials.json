@@ -141,6 +141,9 @@
 		"hare_hide": {"name": "Hare pelt", "category": "hide", "traits": {"toughness": 25, "flexibility": 85, "tensile": 30, "decay_resistance": 30, "warmth": 70}},
 		"wolf_hide": {"name": "Wolf pelt", "category": "hide", "traits": {"toughness": 70, "flexibility": 70, "tensile": 70, "decay_resistance": 40, "warmth": 85}},
 		"beaver_hide": {"name": "Beaver pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 75, "tensile": 55, "decay_resistance": 50, "warmth": 95}},
+		"otter_hide": {"name": "Otter pelt", "category": "hide", "traits": {"toughness": 55, "flexibility": 80, "tensile": 50, "decay_resistance": 60, "warmth": 96}},
+		"seal_hide": {"name": "Sealskin", "category": "hide", "traits": {"toughness": 70, "flexibility": 75, "tensile": 70, "decay_resistance": 65, "warmth": 80}},
+		"walrus_hide": {"name": "Walrus hide", "category": "hide", "traits": {"toughness": 95, "flexibility": 45, "tensile": 95, "decay_resistance": 50, "warmth": 50}},
 		"fox_hide": {"name": "Fox pelt", "category": "hide", "traits": {"toughness": 40, "flexibility": 85, "tensile": 45, "decay_resistance": 35, "warmth": 85}},
 		"lynx_hide": {"name": "Lynx pelt", "category": "hide", "traits": {"toughness": 46, "flexibility": 85, "tensile": 50, "decay_resistance": 35, "warmth": 92}},
 		"badger_hide": {"name": "Badger pelt", "category": "hide", "traits": {"toughness": 60, "flexibility": 70, "tensile": 55, "decay_resistance": 45, "warmth": 75}},
@@ -156,6 +159,7 @@
 		"beaver_tooth": {"name": "Beaver incisor", "category": "bone", "traits": {"hardness": 80, "toughness": 50, "flexibility": 10, "fracture": 25, "workability": 25, "decay_resistance": 85, "edge_retention": 70, "density": 2200}},
 		"antler": {"name": "Antler", "category": "bone", "traits": {"hardness": 50, "toughness": 85, "flexibility": 35, "fracture": 10, "workability": 50, "decay_resistance": 75, "edge_retention": 40, "density": 1700}},
 		"tusk": {"name": "Boar tusk", "category": "bone", "traits": {"hardness": 75, "toughness": 55, "flexibility": 15, "fracture": 25, "workability": 30, "decay_resistance": 85, "edge_retention": 60, "density": 2100}},
+		"ivory": {"name": "Walrus ivory", "category": "bone", "traits": {"hardness": 70, "toughness": 65, "flexibility": 15, "fracture": 25, "workability": 45, "decay_resistance": 85, "edge_retention": 60, "density": 2100}},
 
 		"soil": {"name": "Soil", "category": "bulk", "traits": {}},
 		"sand": {"name": "Sand", "category": "bulk", "traits": {}},

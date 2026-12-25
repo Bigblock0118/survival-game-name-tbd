@@ -97,11 +97,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Building to four defaults put to Kyle (2026-12-24) until he says otherwise, open as questions 4705 to 4708: the Eurasian otter on the coast, not the sea otter of the North Pacific; whales never hunted from the shore, only found washed up; orcas never attack swimmers but can tip a canoe; a lion's mane sting hurts but doesn't kill.
    Whales wash up most often after a storm (asked for by Kyle, 2026-12-24, through the harpoons thread).
    1. Out at sea: harbour porpoises and white-beaked dolphins that rise to breathe, the basking shark in summer, whales seen far out and washed up dead on beaches, blubber and shark liver: first draft on branch `claude/project-thread-jtqc0p` (pull request 776); next: Kyle looks at the pictures and tries it on his graphics card.
-   2. Seals (grey and harbour) hauled out on rocks and beaches, the walrus in the far north, the Eurasian otter: not started.
+   2. Seals (grey and harbour) hauled out on rocks and beaches, the walrus in the far north, the Eurasian otter: first draft on branch `claude/seals-walrus-otter-1798107738` (pull request 797), built on pull request 776 for its blubber, with seal liver that poisons (part 5); next: Kyle looks at the pictures and tries it on his graphics card.
+      They haul out on the coast and hump into the sea when someone comes near, swim out and come back later; grey seal bulls bite in the autumn pupping season and walrus defend their beach all year; seal skin, walrus hide and tusks and otter pelt go through the hide work like the other pelts.
+      Kyle asked for seals now (2026-12-24), so question 3043's seals are on every coast rather than waiting for Block's shore biomes; when the rocky shore biome comes, seals can be drawn to it.
    3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): not started.
    4. Squid, octopus and the eels' runs between the rivers and the sea: not started.
    5. Sea food that poisons you (shellfish in a bloom, seal liver, raw shark meat, acid weed): not started.
-   How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md`.
+   How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 79701 to 79706 in `docs/questions/q79700-seals.md`.
 7. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
 6. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
 6. **Later:** bigger boats, the shore biomes of `docs/roadmap/biomes.md`.

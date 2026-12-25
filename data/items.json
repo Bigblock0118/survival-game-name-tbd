@@ -20338,6 +20338,440 @@
 					0.42
 				]
 			}
+		},
+		"otter_pelt": {
+			"name": "Otter pelt (fresh)",
+			"category": "material",
+			"stage": "raw",
+			"weight": 0.8,
+			"stack": 2,
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 48,
+				"rots_into": "rotten_hide"
+			},
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "otter_hide",
+					"default_condition": "fresh"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.3,
+					0.22,
+					0.16
+				]
+			}
+		},
+		"otter_pelt_scraped": {
+			"name": "Otter pelt (scraped)",
+			"category": "material",
+			"stage": "raw",
+			"weight": 0.68,
+			"stack": 2,
+			"dries_into": "otter_rawhide",
+			"dry_h": 20,
+			"spoil": {
+				"keeps_h": 36,
+				"rots_h": 48,
+				"rots_into": "rotten_hide"
+			},
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "otter_hide",
+					"default_condition": "scraped"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.36,
+					0.26,
+					0.19
+				]
+			}
+		},
+		"otter_pelt_brained": {
+			"name": "Otter pelt (brain-tanned, unsmoked)",
+			"category": "material",
+			"stage": "raw",
+			"weight": 0.64,
+			"stack": 2,
+			"smokes_into": "otter_fur",
+			"smoke_h": 8,
+			"spoil": {
+				"keeps_h": 72,
+				"rots_h": 72,
+				"rots_into": "rotten_hide"
+			},
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "otter_hide",
+					"default_condition": "scraped"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.4,
+					0.3,
+					0.21
+				]
+			}
+		},
+		"otter_fur": {
+			"name": "Tanned otter fur",
+			"category": "material",
+			"stage": "raw",
+			"weight": 0.52,
+			"stack": 4,
+			"parts": [
+				{
+					"role": "fur",
+					"weight": 1.0,
+					"default": "otter_hide",
+					"default_condition": "tanned"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.33,
+					0.24,
+					0.17
+				]
+			}
+		},
+		"otter_rawhide": {
+			"name": "Otter rawhide",
+			"category": "material",
+			"stage": "raw",
+			"weight": 0.32,
+			"stack": 4,
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "otter_hide",
+					"default_condition": "rawhide"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.8,
+					0.7,
+					0.52
+				]
+			}
+		},
+		"seal_skin": {
+			"name": "Seal skin (fresh)",
+			"category": "material",
+			"stage": "raw",
+			"weight": 3.0,
+			"stack": 1,
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 48,
+				"rots_into": "rotten_hide"
+			},
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "seal_hide",
+					"default_condition": "fresh"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.42,
+					0.42,
+					0.4
+				]
+			}
+		},
+		"seal_skin_scraped": {
+			"name": "Seal skin (scraped)",
+			"category": "material",
+			"stage": "raw",
+			"weight": 2.6,
+			"stack": 1,
+			"dries_into": "seal_rawhide",
+			"dry_h": 30,
+			"spoil": {
+				"keeps_h": 36,
+				"rots_h": 48,
+				"rots_into": "rotten_hide"
+			},
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "seal_hide",
+					"default_condition": "scraped"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.46,
+					0.45,
+					0.42
+				]
+			}
+		},
+		"seal_skin_brained": {
+			"name": "Seal skin (brain-tanned, unsmoked)",
+			"category": "material",
+			"stage": "raw",
+			"weight": 2.4,
+			"stack": 1,
+			"smokes_into": "sealskin",
+			"smoke_h": 10,
+			"spoil": {
+				"keeps_h": 72,
+				"rots_h": 72,
+				"rots_into": "rotten_hide"
+			},
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "seal_hide",
+					"default_condition": "scraped"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.5,
+					0.48,
+					0.44
+				]
+			}
+		},
+		"sealskin": {
+			"name": "Tanned sealskin",
+			"category": "material",
+			"stage": "raw",
+			"weight": 1.9,
+			"stack": 2,
+			"parts": [
+				{
+					"role": "fur",
+					"weight": 1.0,
+					"default": "seal_hide",
+					"default_condition": "tanned"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.44,
+					0.42,
+					0.38
+				]
+			}
+		},
+		"seal_rawhide": {
+			"name": "Seal rawhide",
+			"category": "material",
+			"stage": "raw",
+			"weight": 1.2,
+			"stack": 2,
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "seal_hide",
+					"default_condition": "rawhide"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.8,
+					0.72,
+					0.54
+				]
+			}
+		},
+		"walrus_hide": {
+			"name": "Walrus hide (fresh)",
+			"category": "material",
+			"stage": "raw",
+			"weight": 18.0,
+			"stack": 1,
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 48,
+				"rots_into": "rotten_hide"
+			},
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "walrus_hide",
+					"default_condition": "fresh"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.52,
+					0.38,
+					0.3
+				]
+			}
+		},
+		"walrus_hide_scraped": {
+			"name": "Walrus hide (scraped)",
+			"category": "material",
+			"stage": "raw",
+			"weight": 15.0,
+			"stack": 1,
+			"dries_into": "walrus_rawhide",
+			"dry_h": 48,
+			"spoil": {
+				"keeps_h": 36,
+				"rots_h": 48,
+				"rots_into": "rotten_hide"
+			},
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "walrus_hide",
+					"default_condition": "scraped"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.62,
+					0.48,
+					0.38
+				]
+			}
+		},
+		"walrus_rawhide": {
+			"name": "Walrus rawhide",
+			"category": "material",
+			"stage": "raw",
+			"weight": 7.0,
+			"stack": 1,
+			"parts": [
+				{
+					"role": "hide",
+					"weight": 1.0,
+					"default": "walrus_hide",
+					"default_condition": "rawhide"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.8,
+					0.68,
+					0.48
+				]
+			}
+		},
+		"walrus_tusk": {
+			"name": "Walrus tusk",
+			"category": "material",
+			"stage": "raw",
+			"weight": 2.0,
+			"stack": 2,
+			"parts": [
+				{
+					"role": "bone_tool",
+					"weight": 1.0,
+					"default": "ivory",
+					"default_condition": "sound"
+				}
+			],
+			"look": {
+				"shape": "rod",
+				"color": [
+					0.92,
+					0.88,
+					0.76
+				]
+			}
+		},
+		"seal_liver": {
+			"broth_kcal": 30,
+			"name": "Raw seal liver",
+			"category": "food",
+			"weight": 0.3,
+			"stack": 8,
+			"cooks_into": "seal_liver_cooked",
+			"boils_into": "seal_liver_cooked",
+			"_about": "Sea food that poisons you (asked for by Kyle, 2026-12-24): the liver of a seal or walrus. It holds so much vitamin A that a portion gives a splitting headache and sickness hours later, and a few make the skin peel; cooking doesn't change it. Arctic hunters ate it only in small amounts.",
+			"food": {
+				"kcal": 40,
+				"protein": 6,
+				"fat": 1,
+				"water": 1,
+				"bulk": 4
+			},
+			"spoil": {
+				"keeps_h": 18,
+				"rots_h": 18
+			},
+			"poison": {
+				"kind": "vitamin_a",
+				"dose": 0.5
+			},
+			"look": {
+				"shape": "rock",
+				"color": [
+					0.36,
+					0.13,
+					0.12
+				]
+			}
+		},
+		"seal_liver_cooked": {
+			"name": "Cooked seal liver",
+			"category": "food",
+			"weight": 0.25,
+			"stack": 8,
+			"_about": "Seal liver cooked: still far too rich in vitamin A (seal_liver).",
+			"food": {
+				"kcal": 50,
+				"protein": 7,
+				"fat": 1,
+				"bulk": 4
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"poison": {
+				"kind": "vitamin_a",
+				"dose": 0.5
+			},
+			"look": {
+				"shape": "rock",
+				"color": [
+					0.38,
+					0.24,
+					0.17
+				]
+			}
 		}
 	},
 	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",

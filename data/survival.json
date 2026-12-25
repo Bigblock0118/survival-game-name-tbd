@@ -459,7 +459,16 @@
 					"text": "The ground sways under you, your vision swims and you retch: that mushroom was poisonous."}]},
 			"gyromitrin": {"name": "False morel poisoning", "onset_h": 6.0, "charcoal": 0.5,
 				"phases": [{"h": 24.0, "health": 1.5, "water": 3.0, "kcal": 50.0, "vomit": true, "badge": "Poisoned",
-					"text": "Sickness, a pounding head and cramps: those cone mushrooms were poisonous."}]}
+					"text": "Sickness, a pounding head and cramps: those cone mushrooms were poisonous."}]},
+			"vitamin_a": {
+				"name": "Liver poisoning",
+				"_about": "Too much vitamin A from seal or walrus liver (sea food that poisons you, Kyle, 2026-12-24): a splitting headache, drowsiness and sickness some hours later, then peeling skin for a day or two. Charcoal and remedies don't help.",
+				"onset_h": 6.0,
+				"phases": [
+					{"h": 12.0, "health": 1.2, "water": 1.5, "kcal": 20.0, "vomit": true, "badge": "Splitting headache", "text": "A splitting headache, drowsiness and sickness: that liver was too rich. Eat liver of seals only a little at a time."},
+					{"h": 24.0, "health": 0.3, "badge": "Peeling skin", "text": "Your skin starts to peel in patches."}
+				]
+			}
 		}
 	},
 	"remedies": {

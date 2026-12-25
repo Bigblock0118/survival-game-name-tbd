@@ -323,6 +323,26 @@
 				"print": "paw",
 				"size_m": 0.55,
 				"name": "Wolf tracks"
+			},
+			"eurasian_otter": {
+				"print": "beaver",
+				"size_m": 0.4,
+				"name": "Otter tracks"
+			},
+			"grey_seal": {
+				"print": "web",
+				"size_m": 0.9,
+				"name": "Seal tracks (flipper marks)"
+			},
+			"harbour_seal": {
+				"print": "web",
+				"size_m": 0.75,
+				"name": "Seal tracks (flipper marks)"
+			},
+			"walrus": {
+				"print": "web",
+				"size_m": 1.3,
+				"name": "Walrus tracks (flipper marks)"
 			}
 		},
 		"shoes": {
@@ -482,6 +502,17 @@
 				"recover_days": 8,
 				"few_text": "Fewer fish rising in this water lately: it's been fished hard.",
 				"scarce_text": "This water's nearly fished out: it needs a rest."
+			},
+			"seals": {
+				"species": [
+					"grey_seal",
+					"harbour_seal",
+					"walrus"
+				],
+				"take": 0.2,
+				"recover_days": 20,
+				"few_text": "Fewer seals hauled out along this shore lately: they've been hunted hard.",
+				"scarce_text": "Hardly a seal comes up on this shore now: the haul-out has been hunted out for now."
 			}
 		}
 	},
@@ -508,7 +539,8 @@
 			"goat",
 			"sheep",
 			"beaver"
-		]
+		],
+		"coast_m": 8
 	},
 	"_salt_licks_about": "Salt licks (Block, question 2015 (b), 2026-12-23: grazing animals within a few hundred metres sometimes drift to a salt spring; SaltLicks; numbers first drafts from Grok's research, how visits appear question 5030). A herd leader of a listed species, out and idle within draw_m of a spring, rolls once a game hour with per_day / 24 chance times its season's share to walk there (its herd following), stays stay_h game hours on the crust, then has no new trip for rest_h; a trip not there after give_up_h is dropped. While a player is within draw_m of a spring in season, a spawn of these species goes to the spring with chance lean times the season's share: at the spring when it is near enough to be kept, otherwise on its side of the player, already set off.",
 	"salt_licks": {
@@ -2287,6 +2319,198 @@
 				0.25
 			],
 			"carcass": "minke_whale"
+		},
+		"grey_seal": {
+			"name": "Grey seal",
+			"habitat": "coast",
+			"max_near": 6,
+			"group": [
+				2,
+				5
+			],
+			"spawn_chance": 0.6,
+			"hp": 110,
+			"walk": 0.5,
+			"run": 1.6,
+			"flee_m": 22.0,
+			"rest_flee_mult": 0.7,
+			"_about": "Seals (asked for by Kyle, 2026-12-24): hauled out on rocks and beaches by the sea, they hump down into the water when someone comes near, swim off and come back to haul out again later (HaulOuts). Grey seal bulls stand their ground in the autumn pupping season (defends: months, the share of them that are bulls) and bite anyone who comes too close. Stone Age coast people clubbed seals at their haul-outs for meat, blubber and skins.",
+			"hauls_out": {
+				"swim": 3.0,
+				"swim_m": [
+					18.0,
+					36.0
+				],
+				"back_h": [
+					0.5,
+					1.5
+				],
+				"head_m": 0.2
+			},
+			"defends": {
+				"months": [
+					6,
+					8
+				],
+				"share": 0.35,
+				"m": 4.0,
+				"says": "A grey seal bull rears up and hisses at you: it's the pupping season, and he won't give ground."
+			},
+			"bite_m": 1.4,
+			"bite_s": 2.5,
+			"bite_damage": 12.0,
+			"active": [
+				0,
+				24
+			],
+			"size": [
+				2.2,
+				0.55,
+				0.65
+			],
+			"color": [
+				0.42,
+				0.42,
+				0.42
+			],
+			"carcass": "grey_seal"
+		},
+		"harbour_seal": {
+			"name": "Harbour seal",
+			"habitat": "coast",
+			"max_near": 5,
+			"group": [
+				1,
+				4
+			],
+			"spawn_chance": 0.6,
+			"hp": 70,
+			"walk": 0.5,
+			"run": 1.5,
+			"flee_m": 28.0,
+			"rest_flee_mult": 0.7,
+			"_about": "The common seal of sheltered shores (asked for by Kyle, 2026-12-24): smaller and shyer than the grey seal, with a rounder head; hauled out on sand and rocks at low tide (HaulOuts).",
+			"hauls_out": {
+				"swim": 3.2,
+				"swim_m": [
+					20.0,
+					40.0
+				],
+				"back_h": [
+					0.4,
+					1.2
+				],
+				"head_m": 0.16
+			},
+			"active": [
+				0,
+				24
+			],
+			"size": [
+				1.6,
+				0.42,
+				0.48
+			],
+			"color": [
+				0.5,
+				0.46,
+				0.4
+			],
+			"carcass": "harbour_seal"
+		},
+		"walrus": {
+			"name": "Walrus",
+			"habitat": "coast",
+			"lat_min": 15.0,
+			"max_near": 4,
+			"group": [
+				2,
+				4
+			],
+			"spawn_chance": 0.5,
+			"hp": 320,
+			"walk": 0.35,
+			"run": 1.0,
+			"flee_m": 14.0,
+			"rest_flee_mult": 0.8,
+			"_about": "Far north only (lat_min, where the sea ice is; asked for by Kyle, 2026-12-24): a huge seal with long ivory tusks that hauls out on northern shores in herds, and defends its haul-out all year: come within defends.m and a walrus rears and stabs with its tusks (HaulOuts).",
+			"hauls_out": {
+				"swim": 2.4,
+				"swim_m": [
+					16.0,
+					30.0
+				],
+				"back_h": [
+					0.6,
+					1.6
+				],
+				"head_m": 0.3
+			},
+			"defends": {
+				"m": 3.5,
+				"says": "A walrus heaves itself up, tusks first: it won't be driven off its beach."
+			},
+			"bite_m": 1.8,
+			"bite_s": 3.0,
+			"bite_damage": 22.0,
+			"active": [
+				0,
+				24
+			],
+			"size": [
+				3.0,
+				0.95,
+				1.2
+			],
+			"color": [
+				0.55,
+				0.4,
+				0.32
+			],
+			"carcass": "walrus"
+		},
+		"eurasian_otter": {
+			"name": "Otter",
+			"habitat": "coast",
+			"max_near": 1,
+			"group": [
+				1,
+				2
+			],
+			"spawn_chance": 0.4,
+			"hp": 14,
+			"walk": 0.8,
+			"run": 4.0,
+			"flee_m": 16.0,
+			"rest_flee_mult": 0.6,
+			"_about": "The Eurasian otter, which lives along rocky coasts as well as rivers (coordinator's pick on Kyle's 2026-12-24 ask for sea otters, question 4705): it rests on the rocks above the water's edge and slips into the sea when anyone comes, swimming off low in the water (HaulOuts).",
+			"hauls_out": {
+				"swim": 2.6,
+				"swim_m": [
+					12.0,
+					24.0
+				],
+				"back_h": [
+					0.4,
+					1.0
+				],
+				"head_m": 0.08
+			},
+			"active": [
+				0,
+				24
+			],
+			"size": [
+				1.0,
+				0.26,
+				0.26
+			],
+			"color": [
+				0.32,
+				0.24,
+				0.18
+			],
+			"carcass": "eurasian_otter"
 		}
 	},
 	"_carcass_about": "Butchery (decided by Block: an ordered skin, gut, joint job on the sharp flake and hand axe). Each step takes 'swings' swings with a butcher tool (fewer with a better tool: swings / tool speed); 'gives' lists [item, count]. A carcass spoils like raw meat ('spoils_as'); meat and fat taken from it keep its freshness.",
@@ -3879,6 +4103,224 @@
 						[
 							"sinew",
 							4
+						]
+					]
+				}
+			]
+		},
+		"grey_seal": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 14,
+					"gives": [
+						[
+							"seal_skin",
+							1
+						],
+						[
+							"hide_scraps",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Flense the blubber",
+					"swings": 10,
+					"gives": [
+						[
+							"blubber",
+							6
+						]
+					]
+				},
+				{
+					"verb": "Joint",
+					"swings": 14,
+					"gives": [
+						[
+							"meat_raw",
+							10
+						],
+						[
+							"bone",
+							5
+						],
+						[
+							"sinew",
+							2
+						],
+						[
+							"brains",
+							1
+						],
+						[
+							"seal_liver",
+							3
+						]
+					]
+				}
+			]
+		},
+		"harbour_seal": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 10,
+					"gives": [
+						[
+							"seal_skin",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Flense the blubber",
+					"swings": 7,
+					"gives": [
+						[
+							"blubber",
+							4
+						]
+					]
+				},
+				{
+					"verb": "Joint",
+					"swings": 10,
+					"gives": [
+						[
+							"meat_raw",
+							6
+						],
+						[
+							"bone",
+							3
+						],
+						[
+							"sinew",
+							1
+						],
+						[
+							"brains",
+							1
+						],
+						[
+							"seal_liver",
+							2
+						]
+					]
+				}
+			]
+		},
+		"walrus": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 30,
+					"gives": [
+						[
+							"walrus_hide",
+							1
+						],
+						[
+							"hide_scraps",
+							3
+						]
+					]
+				},
+				{
+					"verb": "Flense the blubber",
+					"swings": 20,
+					"gives": [
+						[
+							"blubber",
+							10
+						]
+					]
+				},
+				{
+					"verb": "Joint",
+					"swings": 30,
+					"gives": [
+						[
+							"meat_raw",
+							20
+						],
+						[
+							"bone",
+							8
+						],
+						[
+							"sinew",
+							4
+						],
+						[
+							"brains",
+							1
+						],
+						[
+							"seal_liver",
+							4
+						]
+					]
+				},
+				{
+					"verb": "Take the tusks",
+					"swings": 12,
+					"gives": [
+						[
+							"walrus_tusk",
+							2
+						]
+					]
+				}
+			]
+		},
+		"eurasian_otter": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 6,
+					"gives": [
+						[
+							"otter_pelt",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 2,
+					"gives": [
+						[
+							"animal_fat",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Joint",
+					"swings": 4,
+					"gives": [
+						[
+							"meat_raw",
+							2
+						],
+						[
+							"bone",
+							1
+						],
+						[
+							"sinew",
+							1
+						],
+						[
+							"brains",
+							1
 						]
 					]
 				}

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://44yhu5w4okkm"
+path="res://.godot/imported/surface_coat_grey_seal.png-49d9a38d1ced317ef68b121d98932dca.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_grey_seal.png"
+dest_files=["res://.godot/imported/surface_coat_grey_seal.png-49d9a38d1ced317ef68b121d98932dca.image"]
+
+[params]
+

@@ -1168,6 +1168,26 @@
 				"gait": "",
 				"alarm": "fish_splash",
 				"pitch": 0.3
+			},
+			"grey_seal": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.6
+			},
+			"harbour_seal": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.7
+			},
+			"walrus": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.4
+			},
+			"eurasian_otter": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.2
 			}
 		}
 	},
