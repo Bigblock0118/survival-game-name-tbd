@@ -703,9 +703,12 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
 	survive_now(SURVIVE_BUDGET_US)
 	t = FrameTimes.lap("tick: survival (every game minute)", t)
+	var hand_lines_down := has_meta(HandLines.META) and not (get_meta(HandLines.META) as Dictionary).is_empty()
 	for pid in players:
 		if players[pid].has("news"):
 			Ownership.deliver(self, pid)   # co-op: what others did to their things while away (Q530)
+		if hand_lines_down:
+			HandLines.step(self, pid)   # a hand line down from a canoe (question 4955)
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
 		_unload_accum = 0.0

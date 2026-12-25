@@ -64,6 +64,20 @@ Open: whether the load goes overboard too and whether fast river water tips it (
 
 - `paddle` (`data/items.json`, its `paddle` block) is carved from raw timber on the carving pattern (`recipes.json` "paddle"), a long shaft and a leaf blade like the Mesolithic paddles of Star Carr and Tybrind Vig.
 
+## Hand lines from the canoe
+
+- Block chose a hand line for deep water, used only from a canoe (question 3565 (b)); Kyle asked for a hook and line from the canoe for cod and flounder (question 4955). First draft on branch `claude/canoe-hand-line-1798108846` (pull request 793) (`HandLines`).
+- A hook line whose trap row in `data/animals.json` has `hand_line` (the bone and copper hook lines, not the gorge) held while sitting in a canoe: right-click lets it down over the side (`PlaceUses.route` asks `HandLines.wants` first), whatever is aimed at.
+  On foot the same right-click still sets it as a trap.
+- It takes one bait from what you carry (the trap row's bait), and refuses water under `min_depth_m` (2 m).
+- The hook hangs at the bed, or `line_m` (30 m) down at most.
+- The fish that take it (`HandLines.odds_at`) are the hook line's catch that live in that water (`Animals.in_waters`), are active at that hour, and keep to that depth (`FishHabits.depth_fits`); a bottom fish (flounder, crabs) only when the hook reaches the bed and the bed suits it; each at its set-line chance an hour, thinned by the fish stock (`WildStocks.scaled_odds`).
+- The wait for a bite is drawn once when the line goes down: the summed chance times `mult` (12) an hour, the fish by its share.
+- At the bite a tug is reported and the bait is gone; right-click within `hold_h` (0.1 game hours, about 12 real seconds) hauls it in as a carcass by the seat, else it throws the hook.
+- Pulling the line up before a bite gives the bait back; so does moving `drift_m` (5 m) from where it went down, getting out, or taking another thing in hand (`HandLines.step`, each frame on the host for a player with a line down).
+- The line is kept on the host in the authority's meta, not saved and not sent to clients: a client's right-click already goes to the host through `request_place`, and the messages come back as feedback.
+- Not built yet: a right-click line in the target box for it, and a line drawn over the side.
+
 ## Co-op
 
 - `request_board` and `request_steer` are forwarded to the host (`ReplicaAuthority.FORWARDED`).

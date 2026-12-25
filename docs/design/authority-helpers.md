@@ -49,6 +49,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `GearWear`
 - `GroundSpots` (setting things down on the ground: spots, piles)
 - `HandAssembly`
+- `HandLines` (a hand line fished from a canoe: bites by depth, hauling in; kept in the authority's meta, not saved)
 - `Hands` (the off-hand)
 - `HarpoonLines` (the harpoon on a line: holding, hauling, snapping)
 - `HeatTreating`

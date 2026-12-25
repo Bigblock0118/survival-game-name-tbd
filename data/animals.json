@@ -4265,6 +4265,7 @@
 		},
 		"bone_hook_line": {
 			"water": true,
+			"hand_line": true,
 			"catch": {
 				"trout": 0.1,
 				"pike": 0.065,
@@ -4294,6 +4295,7 @@
 		},
 		"copper_hook_line": {
 			"water": true,
+			"hand_line": true,
 			"catch": {
 				"trout": 0.12,
 				"pike": 0.08,
@@ -4785,5 +4787,13 @@
 			"cod": 0.08,
 			"burbot": 0.1
 		}
+	},
+	"_hand_lines_about": "Hand lines from a canoe (Block, question 3565 (b); Kyle, question 4955; HandLines): sitting in a canoe holding a hook line whose trap row has hand_line, right-click lets it down over the side, baited from what you carry (the trap row's bait). The hook hangs as deep as the water under the canoe, or line_m at most; a fish of that water and depth (FishHabits; a bottom fish only when the hook reaches the bed) takes it at mult times the set line's chance an hour. Right-click within hold_h game hours of the tug to haul it in, or it throws the hook and the bait is gone. No line where the water is under min_depth_m; moving drift_m from where it went down, getting out or taking another thing in hand pulls it in. First-draft numbers.",
+	"hand_lines": {
+		"mult": 12.0,
+		"line_m": 30.0,
+		"min_depth_m": 2.0,
+		"drift_m": 5.0,
+		"hold_h": 0.1
 	}
 }
