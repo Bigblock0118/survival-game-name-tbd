@@ -154,10 +154,10 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 			return a._fail(pid, "Something is growing or standing there.")
 	var t := Soil.traits(w, b.x, b.z)
 	var hard := float(t.get("hardness", 0.35))
-	var power := till_power(tool_id) * lerpf(1.3, 0.5, clampf(hard, 0.0, 1.0))
+	var power := HoeEdge.power(a, pid, tool_id) * lerpf(1.3, 0.5, clampf(hard, 0.0, 1.0))   # a bronze hoe tills faster (question 4260)
 	var key := GameAuthority.work_key("till", b)
 	var done := float(a.work.get(key, 0.0)) + power
-	a._wear_held(pid, tool_id, s, {"ok": true})
+	a._wear_held(pid, tool_id, s, {"ok": true}, HoeEdge.wear(a, pid, tool_id))
 	if done < 1.0 - 0.0001:
 		a.work[key] = done
 		return {"ok": true, "action": "till", "progress": done}

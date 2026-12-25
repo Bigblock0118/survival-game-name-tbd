@@ -8,6 +8,8 @@ extends PanelContainer
 ## the recipes and items), so this panel only displays them.
 
 signal closed
+## Esc in the search box: the box keeps the key, so the guide asks main to close it (playtest finding 22).
+signal close_requested
 
 var _tree: Tree
 var _search: LineEdit
@@ -40,6 +42,7 @@ var tech_text := Callable()
 const TECH := "tech_tree"
 ## A search result's line of matching text: how long, and its font size (base).
 const SNIPPET_CHARS := 70
+const INDEX_BUDGET_US := 1500   # time a frame gives the search index while it is built (`_process`)
 const SNIPPET_FONT := 13
 ## The guide fills most of the screen (question 3003, Block 2026-12-23): this
 ## share of it, with the page list taking LIST_SHARE of that (within
@@ -112,6 +115,10 @@ func setup() -> void:
 	_found.visible = false
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 14)
+	# The list and the page take the guide's whole height below the top row:
+	# without this the row kept its minimum height, a strip at the top of a
+	# big window that cut pictures off (Block's playtest, ultrawide, 2026-12-24).
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(cols)
 	_tree = Tree.new()
 	_tree.hide_root = true
@@ -495,6 +502,9 @@ func _on_search_key(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and (event.keycode == KEY_UP or event.keycode == KEY_DOWN):
 		move_in_list(-1 if event.keycode == KEY_UP else 1)
 		_search.accept_event()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_search.accept_event()
+		close_requested.emit()
 
 
 func current_page() -> String:
@@ -512,6 +522,19 @@ func open_on(page := "") -> void:
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_on_screen_resized)
+
+
+## The search index is built in the background from the start of a world, a
+## few pages a frame from the frame's shared budget (FrameBudget), so the
+## first search, or the first G on something aimed at, doesn't stop the game
+## for 3 to 4 seconds (the bug hunt, 2026-12-24). Again after the units change.
+func _process(_delta: float) -> void:
+	if GuideBook.index_ready():
+		return
+	var t0 := Time.get_ticks_usec()
+	GuideBook.index_some(FrameBudget.take(INDEX_BUDGET_US))
+	FrameBudget.spend(t0)
+	FrameTimes.add("field guide search index", t0)
 
 
 func _on_screen_resized() -> void:

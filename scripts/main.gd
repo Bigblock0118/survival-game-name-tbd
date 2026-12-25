@@ -119,6 +119,7 @@ func _frame_drawing() -> void:
 
 
 func _exit_tree() -> void:
+	PlaytestLog.end()
 	if RenderingServer.frame_pre_draw.is_connected(_frame_drawing):
 		RenderingServer.frame_pre_draw.disconnect(_frame_drawing)
 	FrameBudget.uninstall()
@@ -150,13 +151,27 @@ func _start_world() -> void:
 		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
 	_resume_one_life(launch)
 	apply_graphics()
+	_begin_playtest_log(launch)
 	if not loaded:
 		hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
 		if GameSettings.get_value("gameplay", "start_tips"):
 			_start_tips()
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
+	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
+		hud.message(e, 30.0)
 	Input.set_mouse_mode(mouse_for_play())
+
+
+## Open the local playtest log for this play (PlaytestLog; Block, 2026-12-24).
+func _begin_playtest_log(launch: Dictionary) -> void:
+	var role := "alone"
+	if net.is_client():
+		role = "co-op, joined a host"
+	elif net.online():
+		role = "co-op, hosting"
+	PlaytestLog.begin({"role": role, "mode": str(launch.get("mode", "")), "seed": world.world_seed,
+		"one_life": OneLife.is_on(authority), "quality": quality_name()})
 
 
 ## The mouse mode play starts in: captured to look round, but free while the
@@ -223,6 +238,9 @@ func _leave_game(quit: bool) -> void:
 
 ## Back to the start screen, with `notice` shown there ("" for none).
 func _back_to_menu(notice: String) -> void:
+	if close_waiting:   # the window was closed while this load ran: close, not the start screen
+		get_tree().quit()
+		return
 	if is_instance_valid(loading):
 		loading.drop()
 	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice}, true))
@@ -345,12 +363,17 @@ func _on_net_joined(pid: int) -> void:
 
 ## The host's answer to something this client asked for.
 func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
+	player.held_stopped(method, res)   # a held left click or E the host stopped (HeldStop)
 	match method:
 		"request_swing", "request_scoop":
 			player.feedback.effects(res, args[0])
 		"request_place":
-			if res.get("ok", false):
-				player.feedback.play("place", res["position"], -4.0)
+			# Most ways of placing answer without a "position" (a script
+			# error on the client at every such place; the bug hunt,
+			# 2026-12-24): the sound then plays where the client aimed.
+			var at = res.get("position", (args[1] as Dictionary).get("position") if args.size() > 1 and args[1] is Dictionary else null)
+			if res.get("ok", false) and at is Vector3:
+				player.feedback.play("place", at, -4.0)
 		"request_interact":
 			if res.get("action", "") == "workpiece":
 				_open_workpiece(int(res["id"]))
@@ -573,6 +596,11 @@ func _option_changed(section: String, _key: String) -> void:
 
 
 var _close_asked := false   # a close request already tried to save (a second one quits)
+## The window was closed while a load was running: acted on from _process once
+## the load is over. It used to call itself again deferred, but Godot runs a
+## call queued during the deferred flush in that same flush, so a load that
+## needs the next frame to finish never did and the game hung at 100% of a core.
+var close_waiting := false
 
 
 func _notification(what: int) -> void:
@@ -580,7 +608,7 @@ func _notification(what: int) -> void:
 		# Save and quit; if the save fails the game stays open with the
 		# reason, and closing again quits without saving.
 		if LoadProgress.active() and _ready_done:   # asked in the middle of loading a save: never save a half-loaded world
-			_notification.call_deferred(what)
+			close_waiting = true
 			return
 		if not _ready_done or _close_asked:
 			get_tree().quit()
@@ -1024,6 +1052,8 @@ func _load_save(path: String) -> String:
 	hud.message("Loaded %s (%.0f ms)." % ["the autosave" if path.get_file() == SaveSlots.AUTO_FILE or path == SaveSystem.AUTOSAVE else "the save", r["ms"]])
 	if not (r["unknown_blocks"] as PackedStringArray).is_empty():
 		hud.message("Unknown blocks in the save became placeholders: %s" % ", ".join(r["unknown_blocks"]))
+	if str(r.get("mods_note", "")) != "":
+		hud.message(str(r["mods_note"]), 20.0)
 	return ""
 
 
@@ -1050,6 +1080,7 @@ func _on_inspected(target: Dictionary) -> void:
 
 
 var _hint_id := ""
+var _playtest := PlaytestWatch.new()   # slow frames, stuck points, first items, hints for the playtest log
 ## What the hint helpers read while they work out the crosshair box (it also
 ## keeps CraftChoices.likely's answers, which cost about a millisecond a stick).
 var _hint_ctx: HintCtx
@@ -1057,6 +1088,10 @@ var _hint_ctx: HintCtx
 
 func _process(delta: float) -> void:
 	if not _ready_done:
+		return
+	if close_waiting and not LoadProgress.active():
+		close_waiting = false
+		_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 		return
 	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
 	# Item names on this screen follow what this player knows of mushrooms.
@@ -1093,6 +1128,8 @@ func _process(delta: float) -> void:
 	_check_one_life_end()
 	_update_hud(_hud_slow_t <= 0.0)
 	t = FrameTimes.lap("HUD text (main._update_hud)", t)
+	if PlaytestLog.active():
+		_playtest_step(delta)
 	ambience.pid = local_pid
 	hud.set_captions(ambience.captions_text if GameSettings.get_value("accessibility", "captions") else "")
 	_structure_t -= delta
@@ -1101,6 +1138,16 @@ func _process(delta: float) -> void:
 		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
 		hud.set_structure(_structure)
 	FrameTimes.lap("shelter check and the rest of main", t)
+
+
+## Feed the playtest log: what the local player is doing this frame.
+func _playtest_step(delta: float) -> void:
+	var walking := not _menu_open and not get_tree().paused and player.input_enabled and not player.flying and not player.boating \
+		and not player.climbing and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED \
+		and not bool(authority.vitals(local_pid).get("asleep", false)) \
+		and (Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D))
+	var held = Inventory.held(authority.inventory(local_pid))
+	_playtest.step(delta, player.position, walking, str(held["item"]) if held != null else "", clock.hours)
 
 
 func _update_lighting(delta: float) -> void:
@@ -1126,6 +1173,7 @@ func _update_lighting(delta: float) -> void:
 ## pass, 2026-12-19). The rest of the HUD follows every frame.
 const HUD_SLOW_S := 0.2
 var _hud_slow_t := 0.0
+var _losing_heat := false   # the Losing heat badge, for the warm clothes hint (ProgressHints.cold_hint)
 
 
 ## `slow`: also the meters and the status badges (`_process` passes true
@@ -1139,9 +1187,11 @@ func _update_hud(slow := true) -> void:
 		_hud_slow_t = HUD_SLOW_S
 		var felt := authority.felt_c(local_pid)
 		var warmth := authority.warmth_breakdown(local_pid)
+		_losing_heat = felt < Survival.comfort_c(v, worn) - 0.05
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
-		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false))))
+		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
+			PlayerSurvival.cold_causes(authority, local_pid)))
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %.0f h of exhaustion left.  Z to get up." % [
 		clock.label(), clock.time_scale, float(v["awake"])])
 	hud.set_inventory(inv)
@@ -1151,12 +1201,16 @@ func _update_hud(slow := true) -> void:
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
+	elif bool(v.get("asleep", false)):
+		info = ["", "", []]   # asleep: the box would cover the sleeping text (Stone Age playtest, 2026-12-24)
 	hud.set_target(info[0], info[1], info[2])
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
+	hf["cold"] = _losing_heat
 	goals.observe(hf)
 	var hint := hints.hint(hf)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
+	_playtest.hint(_hint_id, str(hint.get("text", "")))
 	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
@@ -1186,7 +1240,7 @@ func _perf_text() -> String:
 	if not r.mesh_ms_samples.is_empty():
 		avg /= r.mesh_ms_samples.size()
 	var p := player.position
-	return "\n".join([
+	var lines := PackedStringArray([
 		"FPS %d   frame %.1f ms" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0],
 		"Draw calls %d   primitives %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)],
@@ -1199,3 +1253,7 @@ func _perf_text() -> String:
 		"Pos %.1f %.1f %.1f   %s" % [p.x, p.y, p.z, "flying" if player.flying else ("ground" if player.on_floor else "air")],
 		"GPU %s" % RenderingServer.get_video_adapter_name(),
 	])
+	var tide := Sea.debug_line(world, clock.hours, Vector2(p.x, p.z))   # "" away from the sea
+	if tide != "":
+		lines.append(tide)
+	return "\n".join(lines)

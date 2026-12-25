@@ -52,6 +52,7 @@ const OPTIONS := [
 	["sound", "footsteps", 10, "range", [0, 100, 5], "Footsteps"],   # default 10%, not 100: footsteps sound more realistic quieter (Block, 2026-12-22)
 	["sound", "ambient", 70, "range", [0, 100, 5], "Ambient"],
 	["sound", "animals", 70, "range", [0, 100, 5], "Animals"],
+	["sound", "wind", 100, "range", [0, 100, 5], "Wind"],   # wind and rustling leaves, on top of Ambient, so gale-force wind can be turned down on its own (asked for by Kyle, 2026-12-24)
 	["sound", "music", 50, "range", [0, 100, 5], "Music"],
 	["sound", "music_often", 50, "range", [0, 100, 10], "Music frequency"],
 	["sound", "mute_unfocused", true, "bool", [], "Mute when in the background"],
@@ -62,14 +63,18 @@ const OPTIONS := [
 	["accessibility", "hud_auto", true, "bool", [], "Bigger HUD on big screens"],
 	["accessibility", "hud_width", "full", "choice", ["full", "21:9", "16:9"], "HUD width"],
 	["accessibility", "text_size", 100, "range", [75, 150, 5], "Text size"],
+	["accessibility", "outline_colours", "standard", "choice", ["standard", "blue_vermillion", "cyan_magenta"], "Outline colours"],   # the aim and place outlines for colour-blind players (OutlineColours; docs/design/aim-outlines.md)
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
 	["gameplay", "hints", true, "bool", [], "Next-step hints"],
+	["gameplay", "playtest_log", true, "bool", [], "Playtest log"],
 ]
 
 ## One line on what a graphics option does, shown as its tooltip in the
 ## options menu (Block, question 2708, 2026-12-23).
 const TIPS := {
+	"gameplay/playtest_log": "Writes deaths, hints, stuck spots and slow frames to a text file in the game's folder. Nothing is sent anywhere",
+	"accessibility/outline_colours": "The colours of the lines round what you aim at and where a piece goes: the other sets use blue and orange or cyan and magenta, and draw a place that won't work twice, for colour-blind players",
 	"graphics/preset": "Sets every graphics option at once: Low for older computers, High for strong graphics cards",
 	"graphics/view_m": "How far the land is drawn (further costs speed)",
 	"graphics/grass_m": "How far tall grass is drawn (further costs speed)",
@@ -99,6 +104,7 @@ const TIPS := {
 const BUS_EFFECTS := "Effects"
 const BUS_FOOTSTEPS := "Footsteps"
 const BUS_AMBIENT := "Ambient"
+const BUS_WIND := "Wind"
 const BUS_ANIMALS := "Animals"
 const BUS_MUSIC := "Music"
 
@@ -329,10 +335,12 @@ static func value_text(section: String, key: String, shown := false) -> String:
 			return Units.length(float(v), 0)
 		"graphics/msaa":
 			return "Off" if int(v) == 0 else "%dx" % int(v)
-		"graphics/render_scale", "sound/master", "sound/effects", "sound/footsteps", "sound/ambient", "sound/animals", "sound/music", "accessibility/mouse_sens", "accessibility/message_s":
+		"graphics/render_scale", "sound/master", "sound/effects", "sound/footsteps", "sound/ambient", "sound/wind", "sound/animals", "sound/music", "accessibility/mouse_sens", "accessibility/message_s":
 			return "%d%%" % int(v)
 		"accessibility/text_size":
 			return "%d%%" % int(v)
+		"accessibility/outline_colours":
+			return str(OutlineColours.named(str(v))["label"])
 		"graphics/fov":
 			return "%d° (%d° wide)" % [int(v), roundi(fov_wide(float(v), screen_aspect()))]
 		"graphics/window":
@@ -359,7 +367,7 @@ static func volume_db(pct: float) -> float:
 ## bus volume from the settings. `focused` false mutes all when the window is
 ## in the background and that option is on.
 static func apply_audio(focused := true) -> void:
-	for nm in [BUS_EFFECTS, BUS_FOOTSTEPS, BUS_AMBIENT, BUS_ANIMALS, BUS_MUSIC]:
+	for nm in [BUS_EFFECTS, BUS_FOOTSTEPS, BUS_AMBIENT, BUS_WIND, BUS_ANIMALS, BUS_MUSIC]:
 		if AudioServer.get_bus_index(nm) < 0:
 			AudioServer.add_bus()
 			var i := AudioServer.bus_count - 1
@@ -371,6 +379,7 @@ static func apply_audio(focused := true) -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_EFFECTS), volume_db(float(get_value("sound", "effects"))))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_FOOTSTEPS), volume_db(float(get_value("sound", "footsteps"))))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_AMBIENT), volume_db(float(get_value("sound", "ambient"))))
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_WIND), volume_db(float(get_value("sound", "wind"))))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_ANIMALS), volume_db(float(get_value("sound", "animals"))))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(BUS_MUSIC), volume_db(float(get_value("sound", "music"))))
 

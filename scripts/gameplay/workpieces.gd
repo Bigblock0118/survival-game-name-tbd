@@ -133,7 +133,7 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 		"voxel":
 			var n: Vector3i = target["normal"]
 			if n != Vector3i(0, 1, 0):
-				return {"error": "Lay it on top of something: the ground, a rock, a stump or a log."}
+				return {"error": "Aim at the top of the ground, a rock, a stump or a log to lay it there, not at a side."}
 			var mc: Vector3i = target["micro"]
 			var slab := GroundStone.slab_spot(a, mc, target)
 			if not slab.is_empty():
@@ -404,7 +404,8 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, "You need %s to %s." % [miss, str(sg["verb"]).to_lower()])
 	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
-	var step := mini(MetalHammer.per_blow(sg, ht[0]), int(sg["hits"]) - int(e["hits"]))   # a metal hammer takes fewer blows (question 3464)
+	var per := maxi(MetalHammer.per_blow(sg, ht[0]), SmithTongs.per_blow(a, pid, sg))   # smith's tongs hold the hot piece (question 4410)
+	var step := mini(per, int(sg["hits"]) - int(e["hits"]))   # a metal hammer takes fewer blows (question 3464)
 	e["hits"] = int(e["hits"]) + maxi(1, step)
 	ColdWork.hit(e, sg, maxi(1, step))
 	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}

@@ -580,12 +580,14 @@ func step_job(budget_ms: float) -> Variant:
 	if not _job.has("r"):
 		return null
 	var now := budget_ms < 0.0
-	if _job.has("gid"):
-		var gid: int = _job["gid"]
-		if not now and not WorkerThreadPool.is_group_task_completed(gid):
-			return null
-		WorkerThreadPool.wait_for_group_task_completion(gid)
-		_job.erase("gid")
+	if _job.has("gid") or _job.has("cols_ready"):
+		if _job.has("gid"):
+			var gid: int = _job["gid"]
+			if not now and not WorkerThreadPool.is_group_task_completed(gid):
+				return null
+			WorkerThreadPool.wait_for_group_task_completion(gid)
+			_job.erase("gid")
+		_job.erase("cols_ready")   # or _net_hold waited for them already
 		_columns_in()
 		_job["phase"] = "caves"
 		if not now:
@@ -824,6 +826,23 @@ func _reset_network() -> void:
 	_net_n = {}
 
 
+## Main thread, on a network cache miss, before the cache gets its new key:
+## the background region's column workers (`start_region`) read these caches
+## (`_net_*`) while the game runs, and adding to a Dictionary or Array while
+## workers read it can move its storage under them and crash the game
+## (.claude/rules/frame-time.md; the generator crash hunt, 2026-12-24). So a
+## miss while they run waits for them first, and `step_job` then hands their
+## data over as usual. Every region's own caches are filled in `_begin`
+## before its workers start, so this waits only for a lookup of land further
+## off (the F6 panel's nearest floodplain, a new caller). Workers never get
+## here: they only read the caches.
+func _net_hold() -> void:
+	if _job.has("gid") and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		WorkerThreadPool.wait_for_group_task_completion(int(_job["gid"]))
+		_job.erase("gid")
+		_job["cols_ready"] = true
+
+
 func _region_ok(r: Vector2i) -> bool:
 	return region_in_map(r)
 
@@ -848,6 +867,7 @@ func _ensure_nets(r: Vector2i, reach: int) -> void:
 func _streams_of(r: Vector2i) -> Array:
 	if _net_streams.has(r):
 		return _net_streams[r]
+	_net_hold()
 	var out: Array = []
 	_net_streams[r] = out
 	if not _region_ok(r):
@@ -914,6 +934,7 @@ func _streams_of(r: Vector2i) -> Array:
 func _fords_of(r: Vector2i) -> PackedInt32Array:
 	if _net_fords.has(r):
 		return _net_fords[r]
+	_net_hold()
 	var out := PackedInt32Array()
 	_net_fords[r] = out
 	if not _region_ok(r) or not in_first_map(r):
@@ -934,6 +955,7 @@ func _fords_of(r: Vector2i) -> PackedInt32Array:
 func _ponds_of(r: Vector2i) -> Array[Vector4]:
 	if _net_ponds.has(r):
 		return _net_ponds[r]
+	_net_hold()
 	var out: Array[Vector4] = []
 	_net_ponds[r] = out
 	if not _region_ok(r):
@@ -1097,6 +1119,7 @@ func _basins_near(r: Vector2i) -> Array:
 func _chans_of(r: Vector2i) -> Array:
 	if _net_chan.has(r):
 		return _net_chan[r]
+	_net_hold()
 	# Channels whose valleys reach the region, and those near enough to keep
 	# its mountains back (Mountains.RIVER_GAP, `_column_data`).
 	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION).grow(8.0 + Mountains.RIVER_GAP)
@@ -1161,6 +1184,7 @@ func _stream_specs(r: Vector2i, d: int) -> Array:
 func _outcrops_of(r: Vector2i) -> PackedVector2Array:
 	if _net_outcrops.has(r):
 		return _net_outcrops[r]
+	_net_hold()
 	var out := PackedVector2Array()
 	_net_outcrops[r] = out
 	if not _region_ok(r):
@@ -1526,6 +1550,7 @@ func _column_data(i: int) -> void:
 			var surface := VoxelDefs.GRASS
 			var sub := VoxelDefs.DIRT
 			var soil := 3 + int(detail.get_noise_2d(x + 500, z) * 1.5)
+			var scree := false   # loose stone on the mountains (Mountains.cover)
 			if hm > 0.5:
 				# Thin, stony soil on the hills; bare rock on the high ridges.
 				soil = maxi(1, soil - 1)
@@ -1796,10 +1821,28 @@ func _column_data(i: int) -> void:
 				if mt > 0.0:
 					hm = maxf(hm, Mountains.hill_share(mt))
 					var wob := Mountains.wobble(detail, x, z)
-					if Mountains.bare_rock(fh, wob) or rf.y > 0.0:
+					var bare := soil == 0
+					if rf.y > 0.0:
 						soil = 0
+					elif rf.z > 0.0:
+						scree = true
 					elif Mountains.above_tree_line(fh, wob):
-						soil = mini(soil, 1)
+						# Above the tree line the slope decides: bare rock where
+						# it is steep, scree round it, thin meadow where gentler.
+						var r1 := Mountains.rise(x + 2.0, z, mountn, large, ridgen, hillsn) * gap
+						var r2 := Mountains.rise(x, z + 2.0, mountn, large, ridgen, hillsn) * gap
+						var cv := Mountains.cover(fh, Vector2(r1 - mt, r2 - mt).length() * 0.5, wob, detail.get_noise_2d(x * 2.0 - 517.0, z * 2.0 + 331.0) * 2.0)
+						if cv == Mountains.ROCK:
+							soil = 0
+						elif cv == Mountains.SCREE:
+							scree = true
+						else:
+							soil = mini(soil, 1)
+					# Bare rock laid earlier (an outcrop, basalt, a tor) stays rock.
+					if scree and not bare:
+						surface = VoxelDefs.GRAVEL
+						sub = VoxelDefs.GRAVEL
+						soil = 2
 			# The sea (Kyle, questions 2450 and 2452): the land comes down to
 			# its shore, a beach along it, salt water out from it, deepening.
 			var beach := false

@@ -22,10 +22,12 @@ var message := ""         # why it failed or can't update
 var branch := ""          # a clone's branch ("" when detached)
 var pulled := ""          # what git said after a clone's pull
 var _url := ""            # what to download
+var _sha256 := ""         # the zip's SHA-256 from the update link, "" when it gave none
 var _path := ""           # where it goes
 var _step := ""
 var _http: HTTPRequest
 var _pull: Thread = null
+var _verify: Thread = null
 
 
 func _ready() -> void:
@@ -39,6 +41,9 @@ func _exit_tree() -> void:
 	if _pull != null:
 		_pull.wait_to_finish()
 		_pull = null
+	if _verify != null:
+		_verify.wait_to_finish()
+		_verify = null
 
 
 func busy() -> bool:
@@ -67,6 +72,7 @@ func check() -> void:
 	remote = ""
 	remote_save = 0
 	message = ""
+	_sha256 = ""
 	if mode == "none":
 		_to("unavailable", "This copy can't update itself: start it from the playtest launcher (tools/playtest/play_game.bat), or ask for a newer build.")
 		return
@@ -158,6 +164,24 @@ static func _pull_clone(root: String, done: Callable) -> void:
 	done.call_deferred(r)
 
 
+## On the check's own thread: only GameUpdate's static helpers and locals.
+static func _verify_zip(part: String, sha256: String, done: Callable) -> void:
+	done.call_deferred(GameUpdate.sha256_matches(part, sha256))
+
+
+func _verified(ok: bool) -> void:
+	if _verify != null:
+		_verify.wait_to_finish()
+		_verify = null
+	var part := _path + ".part"
+	if not ok:
+		DirAccess.remove_absolute(part)
+		_to("failed", "The download doesn't match its checksum, so it wasn't installed. Try again.")
+		return
+	DirAccess.rename_absolute(part, _path)
+	_to("ready", "")
+
+
 func _pulled(r: Dictionary) -> void:
 	if _pull != null:
 		_pull.wait_to_finish()
@@ -207,8 +231,15 @@ func _on_done(result: int, code: int, _headers_in: PackedStringArray, body: Pack
 			DirAccess.remove_absolute(part)
 			_to("failed", "The download stopped (%s). Try again." % _why(result, code))
 			return
-		DirAccess.rename_absolute(part, _path)
-		_to("ready", "")
+		if _sha256 == "":
+			DirAccess.rename_absolute(part, _path)   # no checksum given (GitHub's zip, an older link): as before
+			_to("ready", "")
+			return
+		# The link gave the zip's SHA-256: check the whole file on a thread of its own
+		# (a build is hundreds of megabytes) before it is renamed, so a damaged or
+		# swapped download is never unpacked.
+		_verify = Thread.new()
+		_verify.start(_verify_zip.bind(part, _sha256, _verified))
 		return
 	if step == "release" and code == 404:
 		_to("unavailable", "No build has been published for download yet.")
@@ -240,6 +271,7 @@ func _on_done(result: int, code: int, _headers_in: PackedStringArray, body: Pack
 			remote_title = str(f["title"])
 			remote_date = str(f["date"])
 			_url = str(f["zip"])
+			_sha256 = str(f["sha256"])
 			if not GameUpdate.is_commit(remote) or GameUpdate.same_commit(local, remote):
 				_found()
 				return
@@ -296,6 +328,8 @@ func describe(save_now: int) -> Array[String]:
 					out.append("Pulled. Stop the game and run it again from the editor (F5); the editor imports the new files.")
 				else:
 					out.append("Pulled. Restart to load it: the game closes, imports the new files and starts again.")
+			elif state == "downloading" and _verify != null:
+				out.append("Downloaded. Checking it against its checksum ...")
 			elif state == "downloading":
 				var p := progress_mb()
 				out.append("Downloading: %.0f MB%s" % [p.x, " of %.0f MB" % p.y if p.y > 0.0 else ""])

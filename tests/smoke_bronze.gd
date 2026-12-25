@@ -50,6 +50,11 @@ static func _data(t) -> void:
 static func _cut_tin(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()
 	a.give_stack(1, Quality.make_stack("tin_cake", 1, [{"material": "tin", "condition": "cast", "q": 50.0}]))
+	_cut_cake(t, a, site)
+	t._clear_inv()
+
+
+static func _cut_cake(t, a: GameAuthority, site: Vector3i) -> void:
 	a.give(1, "chert_flake", 1)
 	t._select("tin_cake")
 	var tgt: Dictionary = t._top_target(site)
@@ -61,7 +66,6 @@ static func _cut_tin(t, a: GameAuthority, site: Vector3i) -> void:
 		"a tin ingot is cut into 5 pieces of tin (%s %s, %d)" % [ch.get("reason", ""), r.get("reason", ""), a.count_item(1, "tin_piece")])
 	if not a.entities.get_entity(wid).is_empty():
 		a.entities.remove(wid)
-	t._clear_inv()
 
 
 ## Tin melts into the copper bath; the melt pours as bronze in a copper
@@ -96,6 +100,7 @@ static func _alloy(t, a: GameAuthority, site: Vector3i) -> void:
 	var out: Dictionary = r.get("output", {})
 	t.check(r.get("action", "") == "pour" and ItemDefs.stone_of(out) == "bronze" and str(out.get("item", "")) == "cast_axe_head",
 		"the copper axe mould casts a bronze axe head (%s)" % r.get("reason", ""))
+	t.check(Journal.has(a, 1, "casting") and Journal.has(a, 1, "bronze"), "the journal notes a first casting and the first bronze (2026-12-24)")
 	t.check(absf(Smelting.bath_kg(cr) - (kg0 - 0.5)) < 0.001 and absf(Smelting.tin_share(cr) - share) < 0.001,
 		"a pour takes 0.5 kg of the bath and leaves its mix as it was")
 	var q_bz := float(out.get("q", 0.0))
