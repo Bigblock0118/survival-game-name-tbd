@@ -20190,6 +20190,154 @@
 					"line_m": 15
 				}
 			}
+		},
+		"fish_frame_small": {
+			"name": "Small fish frame",
+			"category": "part",
+			"stage": "basic",
+			"weight": 4.0,
+			"stack": 1,
+			"_about": "A fish drying frame of one bar (FishFrames; Kyle, 2026-12-24): set up like a drying rack, it holds only fish, 20 of them.",
+			"parts": [
+				{
+					"role": "haft",
+					"label": "Poles",
+					"weight": 0.85,
+					"default": "hazel",
+					"default_condition": "seasoned"
+				},
+				{
+					"role": "binding",
+					"label": "Lashing",
+					"weight": 0.15,
+					"default": "spruce_root",
+					"default_condition": "fresh"
+				}
+			],
+			"look": {
+				"shape": "rod",
+				"color": [
+					0.52,
+					0.42,
+					0.3
+				]
+			}
+		},
+		"fish_frame": {
+			"name": "Fish frame",
+			"category": "part",
+			"stage": "basic",
+			"weight": 7.0,
+			"stack": 1,
+			"_about": "A fish drying frame of two bars between forked posts (FishFrames; Kyle, 2026-12-24): holds 40 fish; in cold air just above freezing they dry into stockfish.",
+			"parts": [
+				{
+					"role": "haft",
+					"label": "Poles",
+					"weight": 0.85,
+					"default": "hazel",
+					"default_condition": "seasoned"
+				},
+				{
+					"role": "binding",
+					"label": "Lashing",
+					"weight": 0.15,
+					"default": "spruce_root",
+					"default_condition": "fresh"
+				}
+			],
+			"look": {
+				"shape": "rod",
+				"color": [
+					0.52,
+					0.42,
+					0.3
+				]
+			}
+		},
+		"fish_frame_tall": {
+			"name": "Tall fish frame",
+			"category": "part",
+			"stage": "basic",
+			"weight": 11.0,
+			"stack": 1,
+			"_about": "A tall fish drying frame of three bars, braced both ways (FishFrames; Kyle, 2026-12-24): holds 60 fish.",
+			"parts": [
+				{
+					"role": "haft",
+					"label": "Poles",
+					"weight": 0.85,
+					"default": "hazel",
+					"default_condition": "seasoned"
+				},
+				{
+					"role": "binding",
+					"label": "Lashing",
+					"weight": 0.15,
+					"default": "spruce_root",
+					"default_condition": "fresh"
+				}
+			],
+			"look": {
+				"shape": "rod",
+				"color": [
+					0.52,
+					0.42,
+					0.3
+				]
+			}
+		},
+		"stockfish": {
+			"broth_kcal": 20,
+			"name": "Stockfish",
+			"category": "food",
+			"weight": 0.08,
+			"stack": 16,
+			"boils_into": "fish_boiled",
+			"_about": "Fish dried hard on a fish frame in cold, windy air just above freezing (FishFrames; Kyle, 2026-12-24). Unsalted, it keeps about a year; boil it to eat it.",
+			"food": {
+				"kcal": 72,
+				"protein": 15,
+				"fat": 3,
+				"bulk": 10
+			},
+			"spoil": {
+				"keeps_h": 2400,
+				"rots_h": 480
+			},
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.74,
+					0.71,
+					0.64
+				]
+			}
+		},
+		"beach_seine": {
+			"name": "Beach seine",
+			"category": "part",
+			"stage": "basic",
+			"weight": 8.0,
+			"stack": 1,
+			"durability": 40,
+			"_about": "A long net with floats and sinkers between two staffs (Seines; Kyle, 2026-12-24). Right-click it onto the shore to stake one end and pay it out; wade through the shallows, alone or with a second player on the other end, and come ashore to haul in the fish it swept. It wears with every haul, faster over rock.",
+			"parts": [
+				{
+					"role": "binding",
+					"weight": 1.0,
+					"default": "nettle",
+					"default_condition": "retted"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.6,
+					0.56,
+					0.42
+				]
+			}
 		}
 	},
 	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",

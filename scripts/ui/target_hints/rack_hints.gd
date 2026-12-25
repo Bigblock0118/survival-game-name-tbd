@@ -14,6 +14,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 ## Right-click onto a rack: hang the held item on it.
 static func rmb_hang(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if c.entity_type(t) == "rack":
+		var fr := c.entities.get_entity(t["id"])
+		if FishFrames.is_frame(fr) and not FishFrames.hangs(item):
+			return ["RMB", "Only fish hang on a fish frame", false]
 		if Mushrooms.is_raw(item):   # only some mushrooms dry, once you know them (question 2025)
 			if not Mushrooms.known_here(Mushrooms.kind_of(item)):
 				return ["RMB", "Study it first (I): you don't know yet whether it dries", false]
@@ -25,7 +28,7 @@ static func rmb_hang(c: HintCtx, t: Dictionary, st: Dictionary, item: String, na
 			if DryingRacks.needs_salt(st) and not smoky:
 				return ["RMB", "Hang young cheese (needs salt to harden, or smoke to preserve)", DryingRacks.piece_count(rk) < DryingRacks.max_pieces(rk)]
 			var verb := "smoke" if Smoking.smokes(item) and smoky else "dry"
-			return ["RMB", "Hang the %s on the %s to %s" % [name, "cord" if bool(rk.get("hung", false)) else "rack", verb], DryingRacks.piece_count(rk) < DryingRacks.max_pieces(rk)]
+			return ["RMB", "Hang the %s on the %s to %s" % [name, "cord" if bool(rk.get("hung", false)) else ("frame" if FishFrames.is_frame(rk) else "rack"), verb], DryingRacks.piece_count(rk) < DryingRacks.max_pieces(rk)]
 		return ["RMB", "Only birch bark and raw fish, meat, cattail roots or nettle tops dry on the rack", false]
 	return null
 
@@ -40,5 +43,5 @@ static func rmb_cord(c: HintCtx, t: Dictionary, st: Dictionary, item: String, na
 ## Set the held drying rack up here.
 static func rmb_set_down(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if DryingRacks.is_rack_item(item):
-		return ["RMB", "Set up the drying rack here", t.get("kind", "") == "voxel"]
+		return ["RMB", "Set up the %s here" % ItemDefs.item_name(item).to_lower(), t.get("kind", "") == "voxel"]
 	return null

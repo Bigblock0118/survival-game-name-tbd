@@ -314,6 +314,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 				return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.48, 0.44))   # the soaking jar (question 3534 (b))
 			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
 		"rack":
+			if FishFrames.is_frame(e):
+				return FishFrameViews.aabb(e)
 			return AABB(p - Vector3(0.5, 0, 0.2), Vector3(1.0, 1.0, 0.4))
 		"storage":
 			if Canoes.is_canoe(e):

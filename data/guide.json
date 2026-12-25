@@ -1389,6 +1389,17 @@
 					]
 				},
 				{
+					"id": "fish_frames",
+					"title": "Fish frames, stockfish and the seine",
+					"text": [
+						"A big catch needs a big rack. A {item:fish_frame_small} holds 20 fish on one bar, a {item:fish_frame} 40 on two and a {item:fish_frame_tall} 60 on three. Make one from {item:pole|poles} and {item:root_lashing}, right-click it onto open ground and right-click raw fish onto it. Only fish go on a frame. Big fish hang in pairs tied by the tail, and small fish like herring and roach hang in strings through the gills.",
+						"A gutted fish keeps its species, so trout and cod stay in separate stacks while raw. Once dried or smoked and taken off a rack, fish of every kind stack together.",
+						"[b]Splitting.[/b] Hold a raw fish in your off hand and a blade (a flake, knife or hand axe) in your hand, then right-click at nothing. The fish is opened along the back and the backbone comes out. Split fish dry much faster.",
+						"[b]Stockfish.[/b] Late in winter and early in spring, when the air stays just above freezing, fish on a frame dry slowly in the cold wind, and wind speeds them up. A fish that does most of its drying in that cold becomes {item:stockfish}: hard, pale and unsalted, it keeps about a year. Rain stops it drying, and a fire by the frame smokes the fish instead.",
+						"[b]The beach seine.[/b] A {item:beach_seine} is a long net between two staffs. Right-click it onto the shore: one staff is driven in there and you hold the other. Wade out through the shallows in an arc and come back up onto the shore, and the net is hauled in with whatever it swept. A second player can take up the staked end (E) so the two of you walk the net through the water together. A haul catches more the more water it sweeps, but only where the net reaches the bottom, and only the fish that live there at that hour. Rocky beds snag the foot rope and wear the net. E stakes the end you hold; hold E rolls the seine up."
+					]
+				},
+				{
 					"id": "birch_sap",
 					"title": "Birch sap and syrup",
 					"text": [
@@ -1881,6 +1892,7 @@
 		}
 	],
 	"sources": {
+		"stockfish": "Raw fish dried on a {item:fish_frame} in cold air just above freezing, late in winter or early in spring: see {entry:fish_frames|fish frames and stockfish}.",
 		"mud_brick": "Leave a {item:wet_mud_brick} out in the open to dry: see {entry:walls|walls and doors}.",
 		"oak_bark": "Peeled from an oak tree or a felled oak log with a sharp flake or knife: see {entry:soaking_jars|soaking jars}.",
 		"salt": "Scraped in small amounts from a salt spring’s crust with a flake or knife, or boiled down from brine in a fired clay pot on a fire: see {entry:salt|salt springs and salting}.",

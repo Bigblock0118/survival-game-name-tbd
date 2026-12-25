@@ -19,6 +19,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 			return ["RMB", "Copper is too soft to whet: re-edge it with a hammer", false]
 		var worn := Whetting.worn(st)
 		return ["RMB", "Whet the %s on the whetstone (%d%% keen)" % [ItemDefs.stack_name(st).to_lower(), roundi(maxf(0.0, Durability.fraction(st)) * 100.0)], worn]
+	if FishFrames.wants(c.authority, c.pid, st, t):
+		return ["RMB", "Split the fish in your off hand open for drying", true]
 	if Salting.wants_rub(c.authority.inventory(c.pid), st, t):
 		var sf := Salting.first_unsalted(c.authority.inventory(c.pid))
 		var need := Salting.portions_for(sf)

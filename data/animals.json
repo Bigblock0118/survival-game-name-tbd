@@ -4753,5 +4753,37 @@
 		"snap_leaves": "pole",
 		"tear_slack_m": 3.0,
 		"haul_back_s": 1.2
+	},
+	"_seine_about": "The beach seine (Seines; asked for by Kyle, 2026-12-24; first-draft numbers). length_m of net between its two staffs; a held end follows its holder, held back at length_m from the other end and torn from the hand beyond let_go_m more. Every step_m an end moves, the water between the old and new net (shoelace area) is swept where its middle is at least min_depth_m deep, counting drop_m / depth of it where the water is deeper than the net reaches. With at least min_m2 swept and both ends ashore (no deeper than ashore_m) it hauls: each species in catch (expected fish per 100 m2 swept, scaled by the local stock) that is about at that hour, lives in that water, has its shallowest depth within inshore_m of the swept depth and suits the bed comes up, at most max_fish in all; a rocky share of the bed lets rock_escape of them slip out. A haul thins the stock by stock_share of the fish taken (a seine sweeps a small part of a 256 m square). The net wears 'wear' a haul, (1 + rock_wear x the rocky share) times that. take_m: how near you must be to take up a free end.",
+	"seine": {
+		"length_m": 20.0,
+		"drop_m": 1.8,
+		"let_go_m": 4.0,
+		"step_m": 0.25,
+		"min_depth_m": 0.25,
+		"ashore_m": 0.2,
+		"min_m2": 15.0,
+		"inshore_m": 2.0,
+		"max_fish": 24,
+		"rock_escape": 0.6,
+		"stock_share": 0.25,
+		"wear": 1.0,
+		"rock_wear": 3.0,
+		"take_m": 3.0,
+		"catch": {
+			"herring": 1.2,
+			"roach": 1.0,
+			"bream": 0.5,
+			"perch": 0.6,
+			"trout": 0.3,
+			"salmon": 0.35,
+			"grayling": 0.3,
+			"flounder": 0.6,
+			"tench": 0.3,
+			"pike": 0.15,
+			"eel": 0.15,
+			"cod": 0.08,
+			"burbot": 0.1
+		}
 	}
 }
