@@ -58,5 +58,8 @@ When a branch changes this system, it updates this file in the same pull request
 
 - Animals that hurt you; squid, octopus and the eels' runs; sea food that poisons you (pull requests 3 to 5).
 - Open questions 4700 to 4708 in `docs/questions/q4700-sea-animals.md` and 79701 to 79706 in `docs/questions/q79700-seals.md`.
+- Seals, walrus and the otter; squid, octopus and the eels' runs; sea food that poisons you (pull requests 2, 4 and 5).
+- Animals that hurt you, the orca included: `docs/design/sea-dangers.md`.
+- Open questions 4700 to 4708 in `docs/questions/q4700-sea-animals.md`.
 
 Field guide entry "Porpoises, dolphins and whales"; tests in `tests/smoke_sea_animals.gd`; no save version change.

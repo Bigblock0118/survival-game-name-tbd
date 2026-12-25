@@ -1188,6 +1188,31 @@
 				"gait": "",
 				"alarm": "fish_splash",
 				"pitch": 1.2
+			},
+			"orca": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.45
+			},
+			"lions_mane_jellyfish": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.8
+			},
+			"moon_jellyfish": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 2.0
+			},
+			"common_stingray": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.8
+			},
+			"conger_eel": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.75
 			}
 		}
 	},

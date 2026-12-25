@@ -483,6 +483,8 @@
 					"flounder",
 					"edible_crab",
 					"lobster",
+					"common_stingray",
+					"conger_eel",
 					"salmon",
 					"grayling",
 					"roach",
@@ -2511,6 +2513,272 @@
 				0.18
 			],
 			"carcass": "eurasian_otter"
+		},
+		"orca": {
+			"name": "Orca",
+			"habitat": "water",
+			"waters": "sea",
+			"wide_water": true,
+			"max_near": 5,
+			"group": [
+				3,
+				5
+			],
+			"spawn_chance": 0.12,
+			"hp": 900,
+			"walk": 2.0,
+			"run": 8.0,
+			"flee_m": 6.0,
+			"rest_flee_mult": 1.0,
+			"_about": "Sea animals that hurt you (Kyle, 2026-12-24): the killer whale, black and white, in family pods out in deeper water, surfacing to breathe (SeaSurfacing). It hunts porpoises and dolphins (they flee when it comes near; seals too once they are in the game) and may bump and tip over a canoe that comes close, but never attacks a swimmer, as real orcas almost never do (question 4707). A rare sight.",
+			"active": [
+				0,
+				24
+			],
+			"depth_m": [
+				8.0
+			],
+			"shallow_sea_m": 4.0,
+			"swim_at": [
+				0.55,
+				0.55
+			],
+			"surfaces": {
+				"every_s": [
+					9.0,
+					20.0
+				],
+				"up_s": 1.5
+			},
+			"hunts": {
+				"species": [
+					"harbour_porpoise",
+					"white_beaked_dolphin"
+				],
+				"m": 40.0,
+				"every_s": 3.0
+			},
+			"tips_canoes": {
+				"m": 4.0,
+				"chance": 0.3,
+				"pause_s": 40.0,
+				"says": "An orca surges up under your canoe and tips it over: you're in the sea!"
+			},
+			"size": [
+				7.0,
+				1.6,
+				1.5
+			],
+			"color": [
+				0.08,
+				0.08,
+				0.09
+			],
+			"carcass": "orca"
+		},
+		"lions_mane_jellyfish": {
+			"name": "Lion's mane jellyfish",
+			"habitat": "water",
+			"waters": "sea",
+			"wide_water": true,
+			"months": {
+				"sea": [
+					3,
+					5
+				]
+			},
+			"spawn_chance": 0.35,
+			"max_near": 4,
+			"group": [
+				2,
+				4
+			],
+			"school": {
+				"herd_m": 5.0,
+				"spread_m": 3.0
+			},
+			"_about": "Sea animals that hurt you (Kyle, 2026-12-24): a red-brown bell trailing a mane of long tentacles, drifting in summer. It stings whoever swims through its tentacles (SeaDangers): painful, never deadly from full health (question 4708).",
+			"hp": 1,
+			"walk": 0.1,
+			"run": 0.15,
+			"flee_m": 0.1,
+			"rest_flee_mult": 1.0,
+			"active": [
+				0,
+				24
+			],
+			"depth_m": [
+				2.0
+			],
+			"swim_at": [
+				0.75,
+				0.92
+			],
+			"stings": {
+				"m": 1.8,
+				"damage": 7.0,
+				"kind": "jelly",
+				"pause_s": 4.0
+			},
+			"size": [
+				0.5,
+				0.3,
+				0.5
+			],
+			"color": [
+				0.62,
+				0.3,
+				0.16
+			],
+			"carcass": "jellyfish"
+		},
+		"moon_jellyfish": {
+			"name": "Moon jellyfish",
+			"habitat": "water",
+			"waters": "sea",
+			"wide_water": true,
+			"months": {
+				"sea": [
+					3,
+					6
+				]
+			},
+			"spawn_chance": 0.5,
+			"max_near": 10,
+			"group": [
+				6,
+				10
+			],
+			"school": {
+				"herd_m": 4.0,
+				"spread_m": 2.5
+			},
+			"_about": "Sea animals that hurt you (Kyle, 2026-12-24): a clear bell with four pale rings, in summer swarms; its short tentacles barely sting (SeaDangers).",
+			"hp": 1,
+			"walk": 0.1,
+			"run": 0.15,
+			"flee_m": 0.1,
+			"rest_flee_mult": 1.0,
+			"active": [
+				0,
+				24
+			],
+			"depth_m": [
+				1.5
+			],
+			"swim_at": [
+				0.6,
+				0.9
+			],
+			"stings": {
+				"m": 1.0,
+				"damage": 0.5,
+				"kind": "jelly",
+				"pause_s": 6.0
+			},
+			"size": [
+				0.3,
+				0.12,
+				0.3
+			],
+			"color": [
+				0.82,
+				0.84,
+				0.88
+			],
+			"carcass": "jellyfish"
+		},
+		"common_stingray": {
+			"name": "Common stingray",
+			"habitat": "water",
+			"waters": "sea",
+			"bottom": true,
+			"months": {
+				"sea": [
+					3,
+					6
+				]
+			},
+			"spawn_chance": 0.4,
+			"max_near": 1,
+			"_about": "Sea animals that hurt you (Kyle, 2026-12-24): a broad grey-brown ray lying half buried in sand and mud in the summer shallows. Tread on it and it lashes its tail spine into your foot; shuffle up (sneak) and it glides off first (SeaDangers, question 5111). Good to eat.",
+			"hp": 20,
+			"walk": 0.2,
+			"run": 1.6,
+			"flee_m": 0.3,
+			"rest_flee_mult": 1.0,
+			"active": [
+				0,
+				24
+			],
+			"depth_m": [
+				0.4,
+				8.0
+			],
+			"beds": [
+				"sand",
+				"mud"
+			],
+			"stings": {
+				"m": 0.7,
+				"shuffle_m": 1.6,
+				"damage": 14.0,
+				"kind": "stingray",
+				"pause_s": 6.0,
+				"then_flees": true
+			},
+			"size": [
+				1.1,
+				0.08,
+				0.5
+			],
+			"color": [
+				0.46,
+				0.4,
+				0.32
+			],
+			"carcass": "common_stingray"
+		},
+		"conger_eel": {
+			"name": "Conger eel",
+			"habitat": "water",
+			"waters": "sea",
+			"bottom": true,
+			"spawn_chance": 0.5,
+			"max_near": 1,
+			"_about": "Sea animals that hurt you (Kyle, 2026-12-24): a big grey sea eel lurking in holes in rocky beds, out hunting at night. It bites a swimmer who comes right up to it (SeaDangers).",
+			"hp": 18,
+			"walk": 0.3,
+			"run": 2.2,
+			"flee_m": 0.6,
+			"rest_flee_mult": 1.0,
+			"active": [
+				19,
+				6
+			],
+			"depth_m": [
+				1.5
+			],
+			"beds": [
+				"rock"
+			],
+			"stings": {
+				"m": 1.1,
+				"damage": 9.0,
+				"kind": "bite",
+				"pause_s": 5.0
+			},
+			"size": [
+				1.5,
+				0.12,
+				0.1
+			],
+			"color": [
+				0.36,
+				0.36,
+				0.34
+			],
+			"carcass": "conger_eel"
 		}
 	},
 	"_carcass_about": "Butchery (decided by Block: an ordered skin, gut, joint job on the sharp flake and hand axe). Each step takes 'swings' swings with a butcher tool (fewer with a better tool: swings / tool speed); 'gives' lists [item, count]. A carcass spoils like raw meat ('spoils_as'); meat and fat taken from it keep its freshness.",
@@ -4321,6 +4589,112 @@
 						[
 							"brains",
 							1
+						]
+					]
+				}
+			]
+		},
+		"orca": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Flense the blubber",
+					"swings": 40,
+					"gives": [
+						[
+							"blubber",
+							10
+						]
+					]
+				},
+				{
+					"verb": "Cut the meat",
+					"swings": 40,
+					"gives": [
+						[
+							"meat_raw",
+							16
+						]
+					]
+				},
+				{
+					"verb": "Cut the meat",
+					"swings": 40,
+					"gives": [
+						[
+							"meat_raw",
+							14
+						]
+					]
+				},
+				{
+					"verb": "Take the bones",
+					"swings": 30,
+					"gives": [
+						[
+							"bone",
+							10
+						],
+						[
+							"sinew",
+							4
+						]
+					]
+				}
+			]
+		},
+		"jellyfish": {
+			"spoils_as": "jellyfish",
+			"steps": [
+				{
+					"verb": "Scoop up",
+					"swings": 1,
+					"gives": [
+						[
+							"jellyfish",
+							1
+						]
+					]
+				}
+			]
+		},
+		"common_stingray": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Cut the wings",
+					"swings": 3,
+					"gives": [
+						[
+							"fish_raw",
+							3
+						],
+						[
+							"fish_skin",
+							1
+						]
+					]
+				}
+			]
+		},
+		"conger_eel": {
+			"spoils_as": "fish_raw",
+			"steps": [
+				{
+					"verb": "Gut",
+					"swings": 3,
+					"gives": [
+						[
+							"fish_raw",
+							4
+						],
+						[
+							"animal_fat",
+							1
+						],
+						[
+							"fish_skin",
+							2
 						]
 					]
 				}

@@ -101,6 +101,9 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
       They haul out on the coast and hump into the sea when someone comes near, swim out and come back later; grey seal bulls bite in the autumn pupping season and walrus defend their beach all year; seal skin, walrus hide and tusks and otter pelt go through the hide work like the other pelts.
       Kyle asked for seals now (2026-12-24), so question 3043's seals are on every coast rather than waiting for Block's shore biomes; when the rocky shore biome comes, seals can be drawn to it.
    3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): not started.
+   2. Seals (grey and harbour) hauled out on rocks and beaches, the walrus in the far north, the Eurasian otter: not started.
+   3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): first draft on branch `claude/sea-dangers-1798111491` (pull request 807), built on pull request 776 for the orca's surfacing; next: Kyle looks at the pictures and tries it on his graphics card.
+      How it works is in `docs/design/sea-dangers.md`; open questions 5110 to 5114 in `docs/questions/q5110-sea-dangers.md`.
    4. Squid, octopus and the eels' runs between the rivers and the sea: not started.
    5. Sea food that poisons you (shellfish in a bloom, seal liver, raw shark meat, acid weed): not started.
    How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 79701 to 79706 in `docs/questions/q79700-seals.md`.

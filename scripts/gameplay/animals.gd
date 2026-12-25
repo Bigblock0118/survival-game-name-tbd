@@ -615,6 +615,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
 	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
+	SeaDangers.touch(a, e)   # jellyfish, stingrays and congers hurt who comes too close
 	if HaulOuts.step(a, e, dt):
 		return   # seals, walrus and otters: hauled out, or off to sea (HaulOuts)
 	var lay_s := spec(e["species"])

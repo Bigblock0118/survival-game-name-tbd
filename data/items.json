@@ -20772,6 +20772,26 @@
 					0.17
 				]
 			}
+		},
+		"jellyfish": {
+			"name": "Dead jellyfish",
+			"category": "material",
+			"stage": "raw",
+			"weight": 0.6,
+			"stack": 4,
+			"_about": "Sea animals that hurt you (Kyle, 2026-12-24): a jellyfish scooped out of the water, mostly water itself; it melts away within hours. No use yet.",
+			"spoil": {
+				"keeps_h": 2,
+				"rots_h": 4
+			},
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.78,
+					0.7,
+					0.66
+				]
+			}
 		}
 	},
 	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",

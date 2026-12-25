@@ -29,17 +29,19 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"cod", "herring", "flounder", "edible_crab", "lobster",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
+	"orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel",
 	"grey_seal", "harbour_seal", "walrus", "eurasian_otter",
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "eider", "gull", "puffin", "elk", "lynx", "capercaillie"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
 ## as carcasses instead of on their side.
 const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster",
+	"orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon"]
 ## The stranded whale lies belly down on the beach, as they wash up.
-const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale"]
+const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -169,6 +171,23 @@ const LOOK := {
 		"pale": Color(0.7, 0.68, 0.62), "dark": Color(0.2, 0.2, 0.19), "mouth": Color(0.5, 0.36, 0.34)},
 	"minke_whale": {"px": 0.1, "flat": Color(0.22, 0.23, 0.25),
 		"pale": Color(0.84, 0.83, 0.8), "dark": Color(0.12, 0.12, 0.14)},
+	# Sea animals that hurt you (asked for by Kyle, 2026-12-24): the lion's
+	# mane (a red-brown bell, a mane of orange-yellow tentacles), the moon
+	# jellyfish (a clear bell with four pale lilac rings), the common stingray
+	# (grey-brown above, white below, a dark whip tail) and the conger eel
+	# (grey above, pale below, dark-edged fins).
+	# The orca: black above, white below, a white patch behind each eye and
+	# a grey saddle behind the tall dorsal fin.
+	"orca": {"px": 0.09, "flat": Color(0.08, 0.08, 0.09),
+		"pale": Color(0.9, 0.9, 0.88), "dark": Color(0.05, 0.05, 0.06), "saddle": Color(0.5, 0.5, 0.52)},
+	"lions_mane_jellyfish": {"px": 0.02, "flat": Color(0.62, 0.3, 0.16),
+		"pale": Color(0.92, 0.66, 0.34), "dark": Color(0.42, 0.16, 0.1)},
+	"moon_jellyfish": {"px": 0.01, "flat": Color(0.82, 0.84, 0.88),
+		"pale": Color(0.82, 0.7, 0.9), "dark": Color(0.6, 0.62, 0.7)},
+	"common_stingray": {"px": 0.016, "flat": Color(0.46, 0.4, 0.32),
+		"pale": Color(0.9, 0.88, 0.84), "dark": Color(0.2, 0.18, 0.15)},
+	"conger_eel": {"px": 0.012, "flat": Color(0.36, 0.36, 0.34),
+		"pale": Color(0.82, 0.8, 0.74), "dark": Color(0.12, 0.12, 0.12)},
 	# More river and lake fish (asked for by Kyle, 2026-12-24, second round):
 	# Arctic char (dark olive back with pale spots, red belly, white-edged
 	# fins), chub (brassy, dark-edged scales, red lower fins), dace (slim,
@@ -331,6 +350,19 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_walrus(body, ctx, rig)
 		"eurasian_otter":
 			_otter(body, ctx, rig)
+		"orca":
+			_cetacean(body, ctx, rig, 7.0, 0.0, 1.4)
+		"lions_mane_jellyfish":
+			_jellyfish(body, ctx, rig, true)
+		"moon_jellyfish":
+			_jellyfish(body, ctx, rig, false)
+		"common_stingray":
+			_stingray(body, ctx, rig)
+		"conger_eel":
+			_eel(body, ctx, rig)
+			for c in body.get_children():   # the river eel's shape, twice as big
+				(c as Node3D).position *= 2.0
+				(c as Node3D).scale *= 2.0
 		"arctic_char":
 			_char(body, ctx, rig)
 		"chub":
@@ -373,6 +405,8 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"basking_shark": Vector3(1.2, 1.3, 7.0), "minke_whale": Vector3(1.8, 1.6, 7.5),
 		"grey_seal": Vector3(0.62, 0.55, 2.2), "harbour_seal": Vector3(0.46, 0.42, 1.6),
 		"walrus": Vector3(1.2, 0.95, 3.0), "eurasian_otter": Vector3(0.24, 0.26, 1.0),
+		"orca": Vector3(1.6, 1.6, 7.0), "lions_mane_jellyfish": Vector3(0.5, 0.2, 0.5), "moon_jellyfish": Vector3(0.3, 0.08, 0.3),
+		"common_stingray": Vector3(0.5, 0.05, 0.9), "conger_eel": Vector3(0.1, 0.1, 1.5),
 		"arctic_char": Vector3(0.07, 0.1, 0.42), "chub": Vector3(0.07, 0.11, 0.42), "dace": Vector3(0.03, 0.06, 0.22),
 		"minnow": Vector3(0.014, 0.02, 0.08), "bullhead": Vector3(0.03, 0.03, 0.13), "barbel": Vector3(0.09, 0.11, 0.62),
 		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8)}[sp]
@@ -910,6 +944,12 @@ static func _cetacean(b: Node3D, ctx: Dictionary, rig: AnimalRig, l: float, beak
 	if sp == "white_beaked_dolphin":
 		for sd: float in [-1.0, 1.0]:
 			box(b, Vector3(w * 0.5 * sd, h * 0.02, -0.08 * l), Vector3(0.01, h * 0.34, l * 0.26), _m(ctx, "saddle"))
+	if sp == "orca":
+		# The white eye patch, the white flank lobe and the grey saddle.
+		for sd: float in [-1.0, 1.0]:
+			box(b, Vector3(w * 0.43 * sd, h * 0.18, 0.3 * l), Vector3(0.02, h * 0.18, l * 0.07), pale)
+			box(b, Vector3(w * 0.49 * sd, -h * 0.12, -0.12 * l), Vector3(0.02, h * 0.26, l * 0.12), pale)
+		box(b, Vector3(0, h * 0.52, -0.1 * l), Vector3(w * 0.5, 0.02, l * 0.08), _m(ctx, "saddle"))
 	# The head: rounded for the porpoise, a tapering rostrum for the whale.
 	var head_l := l * (0.2 if sp == "minke_whale" else 0.13)
 	box(b, Vector3(0, -h * 0.04, l * 0.395 + head_l * 0.5 - l * 0.065), Vector3(w * 0.7, h * 0.7, head_l), fur)
@@ -926,8 +966,9 @@ static func _cetacean(b: Node3D, ctx: Dictionary, rig: AnimalRig, l: float, beak
 	# The dorsal fin: further back on the whale.
 	var fz := -0.12 * l if sp == "minke_whale" else -0.02 * l
 	var fb := l * 0.1
-	box(b, Vector3(0, h * 0.5 + fin_h * 0.3, fz), Vector3(w * 0.08, fin_h * 0.6, fb), fur, Vector3(0.25, 0, 0))
-	box(b, Vector3(0, h * 0.5 + fin_h * 0.75, fz - fb * 0.25), Vector3(w * 0.06, fin_h * 0.4, fb * 0.5), fur, Vector3(0.45, 0, 0))
+	var hook := 0.15 if sp == "orca" else 1.0   # the orca's tall fin stands nearly straight up
+	box(b, Vector3(0, h * 0.5 + fin_h * 0.3, fz), Vector3(w * 0.08, fin_h * 0.6, fb), fur, Vector3(0.25 * hook, 0, 0))
+	box(b, Vector3(0, h * 0.5 + fin_h * 0.75, fz - fb * 0.25 * hook), Vector3(w * 0.06, fin_h * 0.4, fb * 0.6), fur, Vector3(0.45 * hook, 0, 0))
 	# The tail stock and its flukes.
 	var tail := _pivot(b, Vector3(0, 0, -0.31 * l), "Tail")
 	box(tail, Vector3(0, 0.0, -0.06 * l), Vector3(w * 0.42, h * 0.46, 0.13 * l), fur)
@@ -1096,6 +1137,95 @@ static func _basking_shark(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		rig.gait = "fish"
 		rig.tail = tail
 		rig.stride_m = l
+
+
+## A see-through material for jellyfish: colour c at alpha, shared by colour.
+static func _glass(c: Color, alpha: float) -> Material:
+	var cache := _cache()
+	var ck := "g|%s|%s" % [c.to_html(), alpha]
+	if cache.has(ck):
+		return cache[ck]
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(c.r, c.g, c.b, alpha)
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.roughness = 0.25
+	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cache[ck] = sm
+	return sm
+
+
+## Jellyfish: a domed bell of stacked boxes, see-through, that pulses (the
+## "jelly" gait), with tentacles hanging under it. The lion's mane: a
+## red-brown bell, frilly lobes round its rim and a mane of long
+## orange-yellow tentacles; the moon jellyfish: a clear bell, four pale
+## rings on top and a short fringe.
+static func _jellyfish(b: Node3D, ctx: Dictionary, rig: AnimalRig, lion: bool) -> void:
+	var look: Dictionary = LOOK[ctx["sp"]]
+	var mul: Color = ctx["mul"]
+	var bell_c: Color = look["flat"] * mul
+	var pale_c: Color = look["pale"] * mul
+	var w := 0.46 if lion else 0.28
+	var bell_m := _glass(bell_c, 0.78 if lion else 0.42)
+	var bell := _pivot(b, Vector3(0, 0.0, 0), "Head")
+	for i in 4:
+		var k := 1.0 - i * 0.22
+		box(bell, Vector3(0, i * w * (0.09 if lion else 0.12), 0), Vector3(w * k, w * (0.1 if lion else 0.13), w * k), bell_m)
+	if lion:
+		var lobe := _coat(ctx, Color(0.8, 0.7, 0.7))   # the rim's frilly lobes, the species' coat
+		for j in 8:
+			var ang := j * TAU / 8.0
+			box(bell, Vector3(cos(ang) * w * 0.46, -w * 0.06, sin(ang) * w * 0.46), Vector3(w * 0.22, w * 0.08, w * 0.08), lobe, Vector3(0, -ang, 0))
+	else:
+		var ring := _coat(ctx, Color(1.0, 0.86, 1.12))   # the four rings, its coat tinted lilac
+		for j in 4:
+			var ang := j * TAU / 4.0 + PI / 4.0
+			box(bell, Vector3(cos(ang) * w * 0.14, w * 0.29, sin(ang) * w * 0.14), Vector3(w * 0.12, w * 0.02, w * 0.12), ring)
+	var tm := _glass(pale_c, 0.7 if lion else 0.5)
+	# The stomach and the short column of the mouth under the bell's middle.
+	for i in 3:
+		box(b, Vector3(0, w * (0.08 - i * 0.07), 0), Vector3(w * (0.3 - i * 0.07), w * 0.06, w * (0.3 - i * 0.07)), tm)
+	var tent := _pivot(b, Vector3(0, -w * 0.06, 0), "Tail")
+	var n := 14 if lion else 10
+	var long := 1.1 if lion else 0.06
+	for j in n:
+		var ang := j * TAU / float(n) + 0.3
+		var r := w * (0.38 - 0.12 * float(j % 3) / 2.0) if lion else w * 0.46
+		var ln := long * (0.6 + 0.4 * float((j * 7) % 5) / 4.0)
+		box(tent, Vector3(cos(ang) * r, -ln * 0.5, sin(ang) * r), Vector3(0.012, ln, 0.012), tm)
+	if lion:
+		var arm := _glass(Color(0.9, 0.5, 0.3) * mul, 0.8)
+		for j in 4:
+			var ang := j * TAU / 4.0
+			box(tent, Vector3(cos(ang) * w * 0.08, -0.14, sin(ang) * w * 0.08), Vector3(0.05, 0.28, 0.05), arm, Vector3(0.15 * cos(ang), 0, 0.15 * sin(ang)))
+	if rig != null:
+		rig.gait = "jelly"
+		rig.head = bell
+		rig.tail = tent
+
+
+## Common stingray: a broad flat diamond disc, grey-brown above, white
+## below, eyes on top behind the snout, a long dark whip tail with its spine
+## half way down.
+static func _stingray(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	for i in 7:
+		var z := 0.18 - i * 0.06
+		var half := 0.25 * (1.0 - absf(z - 0.02) / 0.26)
+		box(b, Vector3(0, 0.0, z), Vector3(maxf(half * 2.0, 0.06), 0.03 + 0.012 * (1.0 - absf(z) / 0.2), 0.062), fur)
+		box(b, Vector3(0, -0.018, z), Vector3(maxf(half * 2.0, 0.06) * 0.94, 0.006, 0.06), pale)
+	box(b, Vector3(0, 0.012, 0.22), Vector3(0.05, 0.02, 0.04), fur)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.03 * s, 0.026, 0.12), Vector3(0.016, 0.012, 0.018), _flat(EYE, true))
+		box(b, Vector3(0.03 * s, 0.024, 0.09), Vector3(0.014, 0.008, 0.014), dark)
+	var tail := _pivot(b, Vector3(0, 0.0, -0.18), "Tail")
+	box(tail, Vector3(0, 0.0, -0.12), Vector3(0.03, 0.02, 0.24), fur)
+	box(tail, Vector3(0, 0.0, -0.4), Vector3(0.014, 0.012, 0.32), dark)
+	box(tail, Vector3(0, 0.014, -0.26), Vector3(0.006, 0.006, 0.09), _part(ctx, Color(0.82, 0.78, 0.66)), Vector3(0.15, 0, 0))
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
 
 
 ## Herring: small and slim, a blue-green back over silver sides, one dorsal
