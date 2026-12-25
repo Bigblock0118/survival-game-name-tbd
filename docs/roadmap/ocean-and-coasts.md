@@ -87,6 +87,16 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Save version 82; new worlds only.
    Open questions 3830 to 3833 in `docs/questions/q3830-deep-sea.md`; 3830 is for Block (the headroom over his peaks is about 36 m where it was about 100).
    Next step: Block's answer to 3830, then Kyle's look on his graphics card.
+6. **Sea animals (asked for by Kyle, 2026-12-24), in five pull requests; built on stage 4.**
+   Kyle picked all eight from a list: seals, otters, porpoises and dolphins, whales (washing up too), basking sharks, jellyfish, squid and octopus, eels between rivers and the sea; then sea animals that can hurt you and sea food that can poison you.
+   Building to four defaults put to Kyle (2026-12-24) until he says otherwise, open as questions 4705 to 4708: the Eurasian otter on the coast, not the sea otter of the North Pacific; whales never hunted from the shore, only found washed up; orcas never attack swimmers but can tip a canoe; a lion's mane sting hurts but doesn't kill.
+   Whales wash up most often after a storm (asked for by Kyle, 2026-12-24, through the harpoons thread).
+   1. Out at sea: harbour porpoises and white-beaked dolphins that rise to breathe, the basking shark in summer, whales seen far out and washed up dead on beaches, blubber and shark liver: first draft on branch `claude/project-thread-jtqc0p` (pull request 776); next: Kyle looks at the pictures and tries it on his graphics card.
+   2. Seals (grey and harbour) hauled out on rocks and beaches, the walrus in the far north, the Eurasian otter: not started.
+   3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): not started.
+   4. Squid, octopus and the eels' runs between the rivers and the sea: not started.
+   5. Sea food that poisons you (shellfish in a bloom, seal liver, raw shark meat, acid weed): not started.
+   How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md`.
 7. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs

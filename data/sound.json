@@ -11,25 +11,171 @@
 		"dir": "res://assets/music/",
 		"db": -6.0,
 		"fade_s": 6.0,
-		"first_min": [3.0, 6.0],
-		"gap_min": [10.0, 20.0],
-		"dawn_h": [5.0, 8.0],
-		"dusk_h": [18.0, 21.0],
+		"first_min": [
+			3.0,
+			6.0
+		],
+		"gap_min": [
+			10.0,
+			20.0
+		],
+		"dawn_h": [
+			5.0,
+			8.0
+		],
+		"dusk_h": [
+			18.0,
+			21.0
+		],
 		"dawn_dusk_mult": 2.0,
 		"no_repeat": 2,
 		"tracks": [
-			{"file": "forest_ambience.ogg", "title": "Forest Ambience", "author": "TinyWorlds", "times": ["dawn", "day"], "seasons": [], "source": "https://opengameart.org/content/forest-ambience"},
-			{"file": "lost_in_the_meadows.ogg", "title": "Lost in the Meadows", "author": "HaelDB", "times": ["day", "dusk"], "seasons": ["spring", "summer", "autumn"], "source": "https://opengameart.org/content/lost-in-the-meadows"},
-			{"file": "winter_wind.ogg", "title": "Winter Wind", "author": "wipics", "times": ["dusk", "night"], "seasons": ["autumn", "winter"], "source": "https://opengameart.org/content/winter-wind"},
-			{"file": "where_was_i.ogg", "title": "Where Was I?", "author": "yd", "times": ["day"], "seasons": [], "source": "https://opengameart.org/content/where-was-i"},
-			{"file": "november_snow.ogg", "title": "November Snow", "author": "cynicmusic", "times": ["dusk", "night"], "seasons": ["autumn", "winter"], "source": "https://opengameart.org/content/november-snow"},
-			{"file": "another_august.ogg", "title": "Another August", "author": "cynicmusic", "times": ["day", "dusk"], "seasons": ["summer", "autumn"], "source": "https://opengameart.org/content/another-august"},
-			{"file": "meadow_thoughts.ogg", "title": "Meadow Thoughts", "author": "Écrivain", "times": ["dawn", "day"], "seasons": ["spring", "summer"], "source": "https://opengameart.org/content/meadow-thoughts"},
-			{"file": "a_small_fire_will_do_calming_loop.ogg", "title": "A Small Fire Will Do", "author": "Trex0n", "times": ["dusk", "night"], "seasons": [], "source": "https://opengameart.org/content/a-small-fire-will-do-calming-loop"},
-			{"file": "sunset_plains.ogg", "title": "Sunset Plains", "author": "Yoiyami", "times": ["dawn", "dusk"], "seasons": [], "source": "https://opengameart.org/content/sunset-plains"},
-			{"file": "lonely_echoes.ogg", "title": "Lonely Echoes", "author": "Tsorthan Grove", "times": ["dawn", "day"], "seasons": [], "source": "https://opengameart.org/content/lonely-echoes"},
-			{"file": "the_field_of_dreams.ogg", "title": "The Field of Dreams", "author": "pauliuw", "times": ["dusk", "night"], "seasons": [], "source": "https://opengameart.org/content/the-field-of-dreams"},
-			{"file": "predynastic_dawn.ogg", "title": "Predynastic Dawn", "author": "Bobjt", "times": ["dawn"], "seasons": [], "source": "https://opengameart.org/content/predynastic-dawn"}
+			{
+				"file": "forest_ambience.ogg",
+				"title": "Forest Ambience",
+				"author": "TinyWorlds",
+				"times": [
+					"dawn",
+					"day"
+				],
+				"seasons": [],
+				"source": "https://opengameart.org/content/forest-ambience"
+			},
+			{
+				"file": "lost_in_the_meadows.ogg",
+				"title": "Lost in the Meadows",
+				"author": "HaelDB",
+				"times": [
+					"day",
+					"dusk"
+				],
+				"seasons": [
+					"spring",
+					"summer",
+					"autumn"
+				],
+				"source": "https://opengameart.org/content/lost-in-the-meadows"
+			},
+			{
+				"file": "winter_wind.ogg",
+				"title": "Winter Wind",
+				"author": "wipics",
+				"times": [
+					"dusk",
+					"night"
+				],
+				"seasons": [
+					"autumn",
+					"winter"
+				],
+				"source": "https://opengameart.org/content/winter-wind"
+			},
+			{
+				"file": "where_was_i.ogg",
+				"title": "Where Was I?",
+				"author": "yd",
+				"times": [
+					"day"
+				],
+				"seasons": [],
+				"source": "https://opengameart.org/content/where-was-i"
+			},
+			{
+				"file": "november_snow.ogg",
+				"title": "November Snow",
+				"author": "cynicmusic",
+				"times": [
+					"dusk",
+					"night"
+				],
+				"seasons": [
+					"autumn",
+					"winter"
+				],
+				"source": "https://opengameart.org/content/november-snow"
+			},
+			{
+				"file": "another_august.ogg",
+				"title": "Another August",
+				"author": "cynicmusic",
+				"times": [
+					"day",
+					"dusk"
+				],
+				"seasons": [
+					"summer",
+					"autumn"
+				],
+				"source": "https://opengameart.org/content/another-august"
+			},
+			{
+				"file": "meadow_thoughts.ogg",
+				"title": "Meadow Thoughts",
+				"author": "Écrivain",
+				"times": [
+					"dawn",
+					"day"
+				],
+				"seasons": [
+					"spring",
+					"summer"
+				],
+				"source": "https://opengameart.org/content/meadow-thoughts"
+			},
+			{
+				"file": "a_small_fire_will_do_calming_loop.ogg",
+				"title": "A Small Fire Will Do",
+				"author": "Trex0n",
+				"times": [
+					"dusk",
+					"night"
+				],
+				"seasons": [],
+				"source": "https://opengameart.org/content/a-small-fire-will-do-calming-loop"
+			},
+			{
+				"file": "sunset_plains.ogg",
+				"title": "Sunset Plains",
+				"author": "Yoiyami",
+				"times": [
+					"dawn",
+					"dusk"
+				],
+				"seasons": [],
+				"source": "https://opengameart.org/content/sunset-plains"
+			},
+			{
+				"file": "lonely_echoes.ogg",
+				"title": "Lonely Echoes",
+				"author": "Tsorthan Grove",
+				"times": [
+					"dawn",
+					"day"
+				],
+				"seasons": [],
+				"source": "https://opengameart.org/content/lonely-echoes"
+			},
+			{
+				"file": "the_field_of_dreams.ogg",
+				"title": "The Field of Dreams",
+				"author": "pauliuw",
+				"times": [
+					"dusk",
+					"night"
+				],
+				"seasons": [],
+				"source": "https://opengameart.org/content/the-field-of-dreams"
+			},
+			{
+				"file": "predynastic_dawn.ogg",
+				"title": "Predynastic Dawn",
+				"author": "Bobjt",
+				"times": [
+					"dawn"
+				],
+				"seasons": [],
+				"source": "https://opengameart.org/content/predynastic-dawn"
+			}
 		]
 	},
 	"animals": {
@@ -43,102 +189,801 @@
 		"herd_gap_s": 1.5,
 		"inside_share": 0.5,
 		"_far_howl_about": "Far-off howls (Kyle, question 793): on a wolf night (Animals.night_on), in its first first_hours game hours only and while no wolf is within near_m of the ear (rarer and early night only: Block, question 794), now and then (per_min) a howl from place_m away toward this night's side (from the night number, give or take spread_deg), db quieter than a near one; lone_sounds on the first lone-wolf nights, pack_sounds once packs come. Its own caption, so the player knows they are far.",
-		"far_howl": {"species": "wolf", "per_min": 0.25, "first_hours": 3.0, "near_m": 90.0, "place_m": 75.0, "spread_deg": 30.0, "db": -9.0, "lone_sounds": ["wolf_howl"], "pack_sounds": ["wolf_chorus", "wolf_howl"], "caption": "Wolves howling far off"},
-		"run_states": ["flee", "charge", "chase", "hunt"],
-		"walk_states": ["walk", "scavenge", "leave"],
+		"far_howl": {
+			"species": "wolf",
+			"per_min": 0.25,
+			"first_hours": 3.0,
+			"near_m": 90.0,
+			"place_m": 75.0,
+			"spread_deg": 30.0,
+			"db": -9.0,
+			"lone_sounds": [
+				"wolf_howl"
+			],
+			"pack_sounds": [
+				"wolf_chorus",
+				"wolf_howl"
+			],
+			"caption": "Wolves howling far off"
+		},
+		"run_states": [
+			"flee",
+			"charge",
+			"chase",
+			"hunt"
+		],
+		"walk_states": [
+			"walk",
+			"scavenge",
+			"leave"
+		],
 		"_gaits_about": "Footstep loops by gait (species 'gait'): run and walk files, each at its db at full gain.",
 		"gaits": {
-			"hooves": {"run": "run_hooves", "walk": "walk_hooves", "run_db": -6.0, "walk_db": -12.0},
-			"paws": {"run": "run_paws", "walk": "walk_paws", "run_db": -8.0, "walk_db": -14.0},
-			"hop": {"run": "run_hop", "walk": "", "run_db": -8.0, "walk_db": -14.0}
+			"hooves": {
+				"run": "run_hooves",
+				"walk": "walk_hooves",
+				"run_db": -6.0,
+				"walk_db": -12.0
+			},
+			"paws": {
+				"run": "run_paws",
+				"walk": "walk_paws",
+				"run_db": -8.0,
+				"walk_db": -14.0
+			},
+			"hop": {
+				"run": "run_hop",
+				"walk": "",
+				"run_db": -8.0,
+				"walk_db": -14.0
+			}
 		},
 		"_sounds_about": "Each sound: files (recordings it picks from at random, so calls don't repeat; default just its own name), db (loudness at gain 1), unit_m (distance at which it is heard at full loudness: loud calls carry far), far_m (not heard past this) and the sound caption it shows.",
 		"sounds": {
-			"bear_growl": {"files": ["bear_growl", "bear_growl_b"], "db": -4.0, "unit_m": 8.0, "far_m": 70.0, "caption": "Bear growling"},
-			"bear_huff": {"db": -4.0, "unit_m": 6.0, "far_m": 50.0, "caption": "Bear huffing"},
-			"bear_roar": {"db": -2.0, "unit_m": 14.0, "far_m": 100.0, "caption": "Bear roaring"},
-			"beaver_slap": {"db": -2.0, "unit_m": 10.0, "far_m": 90.0, "caption": "Beaver slapping the water"},
-			"boar_grunt_1": {"files": ["boar_grunt_1", "boar_grunt_c"], "db": -6.0, "unit_m": 5.0, "far_m": 45.0, "caption": "Boar grunting"},
-			"boar_grunt_2": {"db": -5.0, "unit_m": 5.0, "far_m": 45.0, "caption": "Boar grunting"},
-			"boar_snort": {"db": -3.0, "unit_m": 6.0, "far_m": 50.0, "caption": "Boar snorting"},
-			"boar_squeal": {"files": ["boar_squeal", "boar_squeal_b"], "db": -2.0, "unit_m": 10.0, "far_m": 90.0, "caption": "Boar squealing"},
-			"deer_bark": {"files": ["deer_bark", "deer_bark_b"], "db": -3.0, "unit_m": 12.0, "far_m": 90.0, "caption": "Deer barking"},
-			"deer_bleat": {"db": -6.0, "unit_m": 6.0, "far_m": 60.0, "caption": "Deer bleating"},
-			"deer_roar": {"files": ["deer_roar", "deer_roar_b"], "db": -2.0, "unit_m": 20.0, "far_m": 90.0, "caption": "Stag roaring"},
-			"duck_alarm": {"db": -4.0, "unit_m": 8.0, "far_m": 70.0, "caption": "Ducks quacking"},
-			"duck_quack": {"db": -6.0, "unit_m": 6.0, "far_m": 60.0, "caption": "Ducks quacking"},
-			"fish_splash": {"files": ["fish_splash", "fish_splash_b"], "db": -8.0, "unit_m": 3.0, "far_m": 25.0, "caption": "Fish splashing"},
-			"fox_bark": {"files": ["fox_bark", "fox_bark_b"], "db": -4.0, "unit_m": 12.0, "far_m": 90.0, "caption": "Fox barking"},
-			"fox_scream": {"files": ["fox_scream", "fox_scream_b"], "db": -4.0, "unit_m": 12.0, "far_m": 90.0, "caption": "Fox screaming"},
-			"fox_yelp": {"db": -4.0, "unit_m": 6.0, "far_m": 60.0, "caption": "Fox yelping"},
-			"goat_bleat": {"db": -6.0, "unit_m": 7.0, "far_m": 70.0, "caption": "Goat bleating"},
-			"goat_snort": {"db": -6.0, "unit_m": 4.0, "far_m": 35.0, "caption": "Goat snorting"},
-			"goose_hiss": {"db": -6.0, "unit_m": 3.0, "far_m": 30.0, "caption": "Goose hissing"},
-			"goose_honk": {"files": ["goose_honk", "goose_honk_b"], "db": -4.0, "unit_m": 10.0, "far_m": 90.0, "caption": "Geese honking"},
-			"grouse_call": {"files": ["grouse_call", "grouse_call_b", "grouse_call_c"], "db": -6.0, "unit_m": 8.0, "far_m": 70.0, "caption": "Grouse calling"},
-			"grouse_flush": {"files": ["grouse_flush", "grouse_flush_b"], "db": -4.0, "unit_m": 5.0, "far_m": 45.0, "caption": "Wings whirring"},
-			"hare_scream": {"db": -4.0, "unit_m": 6.0, "far_m": 60.0, "caption": "Hare screaming"},
-			"hare_thump": {"db": -8.0, "unit_m": 2.5, "far_m": 25.0, "caption": "Thumping"},
-			"sheep_baa_1": {"db": -6.0, "unit_m": 7.0, "far_m": 70.0, "caption": "Sheep bleating"},
-			"sheep_baa_2": {"db": -6.0, "unit_m": 7.0, "far_m": 70.0, "caption": "Sheep bleating"},
-			"wings_flap": {"db": -6.0, "unit_m": 5.0, "far_m": 45.0, "caption": "Wings flapping"},
-			"wolf_chorus": {"files": ["wolf_chorus", "wolf_chorus_b"], "db": -2.0, "unit_m": 30.0, "far_m": 90.0, "caption": "Wolves howling"},
-			"wolf_growl": {"db": -4.0, "unit_m": 4.0, "far_m": 35.0, "caption": "Wolf growling"},
-			"wolf_howl": {"db": -2.0, "unit_m": 30.0, "far_m": 90.0, "caption": "Wolf howling"},
-			"wolf_snarl": {"db": -3.0, "unit_m": 5.0, "far_m": 45.0, "caption": "Wolf snarling"},
-			"wolf_yelp": {"files": ["wolf_yelp", "wolf_yelp_b"], "db": -4.0, "unit_m": 7.0, "far_m": 60.0, "caption": "Wolf yelping"}
+			"bear_growl": {
+				"files": [
+					"bear_growl",
+					"bear_growl_b"
+				],
+				"db": -4.0,
+				"unit_m": 8.0,
+				"far_m": 70.0,
+				"caption": "Bear growling"
+			},
+			"bear_huff": {
+				"db": -4.0,
+				"unit_m": 6.0,
+				"far_m": 50.0,
+				"caption": "Bear huffing"
+			},
+			"bear_roar": {
+				"db": -2.0,
+				"unit_m": 14.0,
+				"far_m": 100.0,
+				"caption": "Bear roaring"
+			},
+			"beaver_slap": {
+				"db": -2.0,
+				"unit_m": 10.0,
+				"far_m": 90.0,
+				"caption": "Beaver slapping the water"
+			},
+			"boar_grunt_1": {
+				"files": [
+					"boar_grunt_1",
+					"boar_grunt_c"
+				],
+				"db": -6.0,
+				"unit_m": 5.0,
+				"far_m": 45.0,
+				"caption": "Boar grunting"
+			},
+			"boar_grunt_2": {
+				"db": -5.0,
+				"unit_m": 5.0,
+				"far_m": 45.0,
+				"caption": "Boar grunting"
+			},
+			"boar_snort": {
+				"db": -3.0,
+				"unit_m": 6.0,
+				"far_m": 50.0,
+				"caption": "Boar snorting"
+			},
+			"boar_squeal": {
+				"files": [
+					"boar_squeal",
+					"boar_squeal_b"
+				],
+				"db": -2.0,
+				"unit_m": 10.0,
+				"far_m": 90.0,
+				"caption": "Boar squealing"
+			},
+			"deer_bark": {
+				"files": [
+					"deer_bark",
+					"deer_bark_b"
+				],
+				"db": -3.0,
+				"unit_m": 12.0,
+				"far_m": 90.0,
+				"caption": "Deer barking"
+			},
+			"deer_bleat": {
+				"db": -6.0,
+				"unit_m": 6.0,
+				"far_m": 60.0,
+				"caption": "Deer bleating"
+			},
+			"deer_roar": {
+				"files": [
+					"deer_roar",
+					"deer_roar_b"
+				],
+				"db": -2.0,
+				"unit_m": 20.0,
+				"far_m": 90.0,
+				"caption": "Stag roaring"
+			},
+			"duck_alarm": {
+				"db": -4.0,
+				"unit_m": 8.0,
+				"far_m": 70.0,
+				"caption": "Ducks quacking"
+			},
+			"duck_quack": {
+				"db": -6.0,
+				"unit_m": 6.0,
+				"far_m": 60.0,
+				"caption": "Ducks quacking"
+			},
+			"fish_splash": {
+				"files": [
+					"fish_splash",
+					"fish_splash_b"
+				],
+				"db": -8.0,
+				"unit_m": 3.0,
+				"far_m": 25.0,
+				"caption": "Fish splashing"
+			},
+			"fox_bark": {
+				"files": [
+					"fox_bark",
+					"fox_bark_b"
+				],
+				"db": -4.0,
+				"unit_m": 12.0,
+				"far_m": 90.0,
+				"caption": "Fox barking"
+			},
+			"fox_scream": {
+				"files": [
+					"fox_scream",
+					"fox_scream_b"
+				],
+				"db": -4.0,
+				"unit_m": 12.0,
+				"far_m": 90.0,
+				"caption": "Fox screaming"
+			},
+			"fox_yelp": {
+				"db": -4.0,
+				"unit_m": 6.0,
+				"far_m": 60.0,
+				"caption": "Fox yelping"
+			},
+			"goat_bleat": {
+				"db": -6.0,
+				"unit_m": 7.0,
+				"far_m": 70.0,
+				"caption": "Goat bleating"
+			},
+			"goat_snort": {
+				"db": -6.0,
+				"unit_m": 4.0,
+				"far_m": 35.0,
+				"caption": "Goat snorting"
+			},
+			"goose_hiss": {
+				"db": -6.0,
+				"unit_m": 3.0,
+				"far_m": 30.0,
+				"caption": "Goose hissing"
+			},
+			"goose_honk": {
+				"files": [
+					"goose_honk",
+					"goose_honk_b"
+				],
+				"db": -4.0,
+				"unit_m": 10.0,
+				"far_m": 90.0,
+				"caption": "Geese honking"
+			},
+			"grouse_call": {
+				"files": [
+					"grouse_call",
+					"grouse_call_b",
+					"grouse_call_c"
+				],
+				"db": -6.0,
+				"unit_m": 8.0,
+				"far_m": 70.0,
+				"caption": "Grouse calling"
+			},
+			"grouse_flush": {
+				"files": [
+					"grouse_flush",
+					"grouse_flush_b"
+				],
+				"db": -4.0,
+				"unit_m": 5.0,
+				"far_m": 45.0,
+				"caption": "Wings whirring"
+			},
+			"hare_scream": {
+				"db": -4.0,
+				"unit_m": 6.0,
+				"far_m": 60.0,
+				"caption": "Hare screaming"
+			},
+			"hare_thump": {
+				"db": -8.0,
+				"unit_m": 2.5,
+				"far_m": 25.0,
+				"caption": "Thumping"
+			},
+			"sheep_baa_1": {
+				"db": -6.0,
+				"unit_m": 7.0,
+				"far_m": 70.0,
+				"caption": "Sheep bleating"
+			},
+			"sheep_baa_2": {
+				"db": -6.0,
+				"unit_m": 7.0,
+				"far_m": 70.0,
+				"caption": "Sheep bleating"
+			},
+			"wings_flap": {
+				"db": -6.0,
+				"unit_m": 5.0,
+				"far_m": 45.0,
+				"caption": "Wings flapping"
+			},
+			"wolf_chorus": {
+				"files": [
+					"wolf_chorus",
+					"wolf_chorus_b"
+				],
+				"db": -2.0,
+				"unit_m": 30.0,
+				"far_m": 90.0,
+				"caption": "Wolves howling"
+			},
+			"wolf_growl": {
+				"db": -4.0,
+				"unit_m": 4.0,
+				"far_m": 35.0,
+				"caption": "Wolf growling"
+			},
+			"wolf_howl": {
+				"db": -2.0,
+				"unit_m": 30.0,
+				"far_m": 90.0,
+				"caption": "Wolf howling"
+			},
+			"wolf_snarl": {
+				"db": -3.0,
+				"unit_m": 5.0,
+				"far_m": 45.0,
+				"caption": "Wolf snarling"
+			},
+			"wolf_yelp": {
+				"files": [
+					"wolf_yelp",
+					"wolf_yelp_b"
+				],
+				"db": -4.0,
+				"unit_m": 7.0,
+				"far_m": 60.0,
+				"caption": "Wolf yelping"
+			}
 		},
 		"_species_about": "Per species: gait (footsteps, '' for none), pitch (played faster/higher: roe deer are smaller than red; the young go higher still, by 1 / sqrt(size)), the sound (or sounds, played together) for each event, and calls: [{sound, per_min (calls a minute per animal), states (default idle, walk, alert), hours [from, to] (default the species' active hours), seasons (default all), wild_only}].",
 		"species": {
-			"badger": {"gait": "paws", "pitch": 0.85, "alarm": "boar_snort", "hurt": "fox_yelp", "death": "fox_yelp"},
-			"beaver": {"gait": "", "alarm": "beaver_slap"},
-			"bear": {"gait": "paws", "pitch": 0.95, "alert": "bear_huff", "alarm": "bear_huff", "charge": "bear_growl", "hurt": "bear_roar", "death": "bear_roar",
-				"calls": [{"sound": "bear_growl", "per_min": 0.3}]},
-			"aurochs": {"gait": "hooves", "pitch": 0.6, "alert": "boar_snort", "alarm": "boar_snort", "charge": "boar_grunt_2", "hurt": "deer_roar", "death": "deer_roar",
+			"badger": {
+				"gait": "paws",
+				"pitch": 0.85,
+				"alarm": "boar_snort",
+				"hurt": "fox_yelp",
+				"death": "fox_yelp"
+			},
+			"beaver": {
+				"gait": "",
+				"alarm": "beaver_slap"
+			},
+			"bear": {
+				"gait": "paws",
+				"pitch": 0.95,
+				"alert": "bear_huff",
+				"alarm": "bear_huff",
+				"charge": "bear_growl",
+				"hurt": "bear_roar",
+				"death": "bear_roar",
+				"calls": [
+					{
+						"sound": "bear_growl",
+						"per_min": 0.3
+					}
+				]
+			},
+			"aurochs": {
+				"gait": "hooves",
+				"pitch": 0.6,
+				"alert": "boar_snort",
+				"alarm": "boar_snort",
+				"charge": "boar_grunt_2",
+				"hurt": "deer_roar",
+				"death": "deer_roar",
 				"_about": "First draft: the boar's snort and the stag's roar pitched down, until it has sounds of its own (question 3444).",
-				"calls": [{"sound": "deer_roar", "per_min": 0.15, "states": ["idle", "walk"], "wild_only": true}]},
-			"capercaillie": {"gait": "", "pitch": 0.7, "alarm": "grouse_flush", "hurt": "grouse_flush",
+				"calls": [
+					{
+						"sound": "deer_roar",
+						"per_min": 0.15,
+						"states": [
+							"idle",
+							"walk"
+						],
+						"wild_only": true
+					}
+				]
+			},
+			"capercaillie": {
+				"gait": "",
+				"pitch": 0.7,
+				"alarm": "grouse_flush",
+				"hurt": "grouse_flush",
 				"_about": "First draft: the grouse's sounds pitched down, until it has its own.",
-				"calls": [{"sound": "grouse_call", "per_min": 0.4, "hours": [4.0, 8.0], "seasons": ["spring"], "wild_only": true}]},
-			"elk": {"gait": "hooves", "pitch": 0.7, "alarm": "deer_bark", "hurt": "deer_bleat", "death": "deer_bleat", "charge": "boar_snort",
+				"calls": [
+					{
+						"sound": "grouse_call",
+						"per_min": 0.4,
+						"hours": [
+							4.0,
+							8.0
+						],
+						"seasons": [
+							"spring"
+						],
+						"wild_only": true
+					}
+				]
+			},
+			"elk": {
+				"gait": "hooves",
+				"pitch": 0.7,
+				"alarm": "deer_bark",
+				"hurt": "deer_bleat",
+				"death": "deer_bleat",
+				"charge": "boar_snort",
 				"_about": "First draft: the red deer's sounds pitched down, until it has its own.",
-				"calls": [{"sound": "deer_roar", "per_min": 0.2, "seasons": ["autumn"], "hours": [16.0, 9.0], "wild_only": true}]},
-			"boar": {"gait": "hooves", "pitch": 0.85, "alert": "boar_snort", "alarm": "boar_snort", "charge": "boar_grunt_2", "hurt": "boar_squeal", "death": "boar_squeal",
-				"calls": [{"sound": "boar_grunt_1", "per_min": 1.2}, {"sound": "boar_grunt_2", "per_min": 0.4}]},
-			"duck": {"gait": "", "alarm": ["duck_alarm", "wings_flap"], "hurt": "duck_alarm",
-				"calls": [{"sound": "duck_quack", "per_min": 0.8}]},
-			"eel": {"gait": "", "alarm": "fish_splash", "pitch": 0.9}, "cod": {"gait": "", "alarm": "fish_splash", "pitch": 0.7}, "herring": {"gait": "", "alarm": "fish_splash", "pitch": 1.4}, "flounder": {"gait": "", "alarm": "fish_splash", "pitch": 1.1}, "edible_crab": {"gait": "", "alarm": "fish_splash", "pitch": 1.6}, "lobster": {"gait": "", "alarm": "fish_splash", "pitch": 1.5}, "salmon": {"gait": "", "alarm": "fish_splash", "pitch": 0.65}, "grayling": {"gait": "", "alarm": "fish_splash", "pitch": 1.2}, "roach": {"gait": "", "alarm": "fish_splash", "pitch": 1.4}, "bream": {"gait": "", "alarm": "fish_splash", "pitch": 0.9}, "tench": {"gait": "", "alarm": "fish_splash", "pitch": 0.95}, "burbot": {"gait": "", "alarm": "fish_splash", "pitch": 0.85}, "arctic_char": {"gait": "", "alarm": "fish_splash", "pitch": 1.05}, "chub": {"gait": "", "alarm": "fish_splash", "pitch": 1.0}, "dace": {"gait": "", "alarm": "fish_splash", "pitch": 1.3}, "minnow": {"gait": "", "alarm": "fish_splash", "pitch": 1.6}, "bullhead": {"gait": "", "alarm": "fish_splash", "pitch": 1.5}, "barbel": {"gait": "", "alarm": "fish_splash", "pitch": 0.85}, "rudd": {"gait": "", "alarm": "fish_splash", "pitch": 1.25}, "sturgeon": {"gait": "", "alarm": "fish_splash", "pitch": 0.55},
-			"eider": {"gait": "", "alarm": ["duck_alarm", "wings_flap"], "hurt": "duck_alarm", "pitch": 0.8,
-				"calls": [{"sound": "duck_quack", "per_min": 0.6}]},
-			"fox": {"gait": "paws", "pitch": 1.25, "hurt": "fox_yelp", "death": "fox_yelp",
-				"calls": [{"sound": "fox_bark", "per_min": 0.25, "hours": [19.0, 5.0], "wild_only": true},
-					{"sound": "fox_scream", "per_min": 0.2, "hours": [19.0, 5.0], "seasons": ["winter"], "wild_only": true}]},
-			"lynx": {"gait": "paws", "pitch": 0.9, "hurt": "fox_yelp", "death": "fox_yelp",
-				"_about": "First draft: the fox's yelp pitched down; a lynx is mostly silent."},
-			"goat": {"gait": "hooves", "pitch": 1.15, "alert": "goat_snort", "alarm": "goat_bleat", "hurt": "goat_bleat", "death": "goat_bleat",
-				"calls": [{"sound": "goat_bleat", "per_min": 0.5}]},
-			"goose": {"gait": "", "alert": "goose_hiss", "alarm": ["goose_honk", "wings_flap"], "hurt": "goose_honk",
-				"calls": [{"sound": "goose_honk", "per_min": 0.6}]},
-			"grouse": {"gait": "", "alarm": "grouse_flush", "hurt": "grouse_flush",
-				"calls": [{"sound": "grouse_call", "per_min": 0.5, "hours": [4.5, 9.0]}, {"sound": "grouse_call", "per_min": 0.1}]},
-			"gull": {"gait": "", "alarm": ["goose_honk", "wings_flap"], "hurt": "goose_honk", "pitch": 1.6,
-				"calls": [{"sound": "goose_honk", "per_min": 1.0}]},
-			"hare": {"gait": "hop", "alert": "hare_thump", "hurt": "hare_scream", "death": "hare_scream"},
-			"perch": {"gait": "", "alarm": "fish_splash", "pitch": 1.25},
-			"pike": {"gait": "", "alarm": "fish_splash", "pitch": 0.75},
-			"puffin": {"gait": "", "alarm": ["grouse_flush", "wings_flap"], "hurt": "grouse_flush", "pitch": 1.2},
-			"red_deer": {"gait": "hooves", "alarm": "deer_bark", "hurt": "deer_bleat", "death": "deer_bleat",
-				"calls": [{"sound": "deer_roar", "per_min": 0.8, "seasons": ["autumn"], "hours": [16.0, 9.0], "states": ["idle", "walk", "alert", "bed"], "wild_only": true},
-					{"sound": "deer_bleat", "per_min": 0.05}]},
-			"roe_deer": {"gait": "hooves", "pitch": 1.3, "alarm": "deer_bark", "hurt": "deer_bleat", "death": "deer_bleat",
-				"calls": [{"sound": "deer_bark", "per_min": 0.05, "seasons": ["summer"], "wild_only": true}]},
-			"sheep": {"gait": "hooves", "pitch": 1.15, "alarm": "sheep_baa_2", "hurt": "sheep_baa_2", "death": "sheep_baa_2",
-				"calls": [{"sound": "sheep_baa_1", "per_min": 0.5}, {"sound": "sheep_baa_2", "per_min": 0.3}]},
-			"trout": {"gait": "", "alarm": "fish_splash"},
-			"wolf": {"gait": "paws", "charge": "wolf_growl", "bite": "wolf_snarl", "hurt": "wolf_yelp", "death": "wolf_yelp",
-				"calls": [{"sound": "wolf_howl", "per_min": 0.3, "hours": [19.0, 6.0], "wild_only": true},
-					{"sound": "wolf_chorus", "per_min": 0.15, "hours": [19.0, 6.0], "wild_only": true},
-					{"sound": "wolf_growl", "per_min": 4.0, "states": ["hunt"], "hours": [0.0, 24.0], "near_m": 14.0}]}
+				"calls": [
+					{
+						"sound": "deer_roar",
+						"per_min": 0.2,
+						"seasons": [
+							"autumn"
+						],
+						"hours": [
+							16.0,
+							9.0
+						],
+						"wild_only": true
+					}
+				]
+			},
+			"boar": {
+				"gait": "hooves",
+				"pitch": 0.85,
+				"alert": "boar_snort",
+				"alarm": "boar_snort",
+				"charge": "boar_grunt_2",
+				"hurt": "boar_squeal",
+				"death": "boar_squeal",
+				"calls": [
+					{
+						"sound": "boar_grunt_1",
+						"per_min": 1.2
+					},
+					{
+						"sound": "boar_grunt_2",
+						"per_min": 0.4
+					}
+				]
+			},
+			"duck": {
+				"gait": "",
+				"alarm": [
+					"duck_alarm",
+					"wings_flap"
+				],
+				"hurt": "duck_alarm",
+				"calls": [
+					{
+						"sound": "duck_quack",
+						"per_min": 0.8
+					}
+				]
+			},
+			"eel": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.9
+			},
+			"cod": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.7
+			},
+			"herring": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.4
+			},
+			"flounder": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.1
+			},
+			"edible_crab": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.6
+			},
+			"lobster": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.5
+			},
+			"salmon": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.65
+			},
+			"grayling": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.2
+			},
+			"roach": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.4
+			},
+			"bream": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.9
+			},
+			"tench": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.95
+			},
+			"burbot": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.85
+			},
+			"arctic_char": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.05
+			},
+			"chub": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.0
+			},
+			"dace": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.3
+			},
+			"minnow": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.6
+			},
+			"bullhead": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.5
+			},
+			"barbel": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.85
+			},
+			"rudd": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.25
+			},
+			"sturgeon": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.55
+			},
+			"eider": {
+				"gait": "",
+				"alarm": [
+					"duck_alarm",
+					"wings_flap"
+				],
+				"hurt": "duck_alarm",
+				"pitch": 0.8,
+				"calls": [
+					{
+						"sound": "duck_quack",
+						"per_min": 0.6
+					}
+				]
+			},
+			"fox": {
+				"gait": "paws",
+				"pitch": 1.25,
+				"hurt": "fox_yelp",
+				"death": "fox_yelp",
+				"calls": [
+					{
+						"sound": "fox_bark",
+						"per_min": 0.25,
+						"hours": [
+							19.0,
+							5.0
+						],
+						"wild_only": true
+					},
+					{
+						"sound": "fox_scream",
+						"per_min": 0.2,
+						"hours": [
+							19.0,
+							5.0
+						],
+						"seasons": [
+							"winter"
+						],
+						"wild_only": true
+					}
+				]
+			},
+			"lynx": {
+				"gait": "paws",
+				"pitch": 0.9,
+				"hurt": "fox_yelp",
+				"death": "fox_yelp",
+				"_about": "First draft: the fox's yelp pitched down; a lynx is mostly silent."
+			},
+			"goat": {
+				"gait": "hooves",
+				"pitch": 1.15,
+				"alert": "goat_snort",
+				"alarm": "goat_bleat",
+				"hurt": "goat_bleat",
+				"death": "goat_bleat",
+				"calls": [
+					{
+						"sound": "goat_bleat",
+						"per_min": 0.5
+					}
+				]
+			},
+			"goose": {
+				"gait": "",
+				"alert": "goose_hiss",
+				"alarm": [
+					"goose_honk",
+					"wings_flap"
+				],
+				"hurt": "goose_honk",
+				"calls": [
+					{
+						"sound": "goose_honk",
+						"per_min": 0.6
+					}
+				]
+			},
+			"grouse": {
+				"gait": "",
+				"alarm": "grouse_flush",
+				"hurt": "grouse_flush",
+				"calls": [
+					{
+						"sound": "grouse_call",
+						"per_min": 0.5,
+						"hours": [
+							4.5,
+							9.0
+						]
+					},
+					{
+						"sound": "grouse_call",
+						"per_min": 0.1
+					}
+				]
+			},
+			"gull": {
+				"gait": "",
+				"alarm": [
+					"goose_honk",
+					"wings_flap"
+				],
+				"hurt": "goose_honk",
+				"pitch": 1.6,
+				"calls": [
+					{
+						"sound": "goose_honk",
+						"per_min": 1.0
+					}
+				]
+			},
+			"hare": {
+				"gait": "hop",
+				"alert": "hare_thump",
+				"hurt": "hare_scream",
+				"death": "hare_scream"
+			},
+			"perch": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 1.25
+			},
+			"pike": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.75
+			},
+			"puffin": {
+				"gait": "",
+				"alarm": [
+					"grouse_flush",
+					"wings_flap"
+				],
+				"hurt": "grouse_flush",
+				"pitch": 1.2
+			},
+			"red_deer": {
+				"gait": "hooves",
+				"alarm": "deer_bark",
+				"hurt": "deer_bleat",
+				"death": "deer_bleat",
+				"calls": [
+					{
+						"sound": "deer_roar",
+						"per_min": 0.8,
+						"seasons": [
+							"autumn"
+						],
+						"hours": [
+							16.0,
+							9.0
+						],
+						"states": [
+							"idle",
+							"walk",
+							"alert",
+							"bed"
+						],
+						"wild_only": true
+					},
+					{
+						"sound": "deer_bleat",
+						"per_min": 0.05
+					}
+				]
+			},
+			"roe_deer": {
+				"gait": "hooves",
+				"pitch": 1.3,
+				"alarm": "deer_bark",
+				"hurt": "deer_bleat",
+				"death": "deer_bleat",
+				"calls": [
+					{
+						"sound": "deer_bark",
+						"per_min": 0.05,
+						"seasons": [
+							"summer"
+						],
+						"wild_only": true
+					}
+				]
+			},
+			"sheep": {
+				"gait": "hooves",
+				"pitch": 1.15,
+				"alarm": "sheep_baa_2",
+				"hurt": "sheep_baa_2",
+				"death": "sheep_baa_2",
+				"calls": [
+					{
+						"sound": "sheep_baa_1",
+						"per_min": 0.5
+					},
+					{
+						"sound": "sheep_baa_2",
+						"per_min": 0.3
+					}
+				]
+			},
+			"trout": {
+				"gait": "",
+				"alarm": "fish_splash"
+			},
+			"wolf": {
+				"gait": "paws",
+				"charge": "wolf_growl",
+				"bite": "wolf_snarl",
+				"hurt": "wolf_yelp",
+				"death": "wolf_yelp",
+				"calls": [
+					{
+						"sound": "wolf_howl",
+						"per_min": 0.3,
+						"hours": [
+							19.0,
+							6.0
+						],
+						"wild_only": true
+					},
+					{
+						"sound": "wolf_chorus",
+						"per_min": 0.15,
+						"hours": [
+							19.0,
+							6.0
+						],
+						"wild_only": true
+					},
+					{
+						"sound": "wolf_growl",
+						"per_min": 4.0,
+						"states": [
+							"hunt"
+						],
+						"hours": [
+							0.0,
+							24.0
+						],
+						"near_m": 14.0
+					}
+				]
+			},
+			"harbour_porpoise": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.55
+			},
+			"white_beaked_dolphin": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.5
+			},
+			"basking_shark": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.35
+			},
+			"minke_whale": {
+				"gait": "",
+				"alarm": "fish_splash",
+				"pitch": 0.3
+			}
 		}
 	},
 	"wind": {
@@ -152,7 +997,13 @@
 		"weather_add": 0.45,
 		"_weather_about": "weather_add: extra gain at full wind (Weather). gust_add: extra gain in a full gust (Wind), scaled by how strong the wind is, so the loop swells with the gusts.",
 		"gust_add": 0.3,
-		"structure": {"none": 1.0, "covered": 0.8, "partial": 0.55, "shelter": 0.3, "solid_shelter": 0.18}
+		"structure": {
+			"none": 1.0,
+			"covered": 0.8,
+			"partial": 0.55,
+			"shelter": 0.3,
+			"solid_shelter": 0.18
+		}
 	},
 	"water": {
 		"_about": "Moving water (the river and streams, flow above flow_min within the search radius) plays the stream loop; still water (ponds) the pond loop. Full gain within near_m, falling to 0 at far_m. A waterfall (world.fall_spots) roars from falls_far_m away, full within falls_near_m, so it can be found by ear. Read from the world's water distance and flow fields.",
@@ -171,33 +1022,58 @@
 	},
 	"birds": {
 		"_about": "Bird calls by day, played at points in the trees around the player. Calls per minute at full gain = per_min; gain rises with trees within radius_m (full at full_trees) and with daylight, with a dawn chorus (dawn_add between dawn_h hours) and fewer at midday. Inside a closed room they're quieter.",
-		"files": ["bird_trill", "bird_tweets", "bird_warble", "bird_whistle", "bird_chatter", "bird_coo"],
+		"files": [
+			"bird_trill",
+			"bird_tweets",
+			"bird_warble",
+			"bird_whistle",
+			"bird_chatter",
+			"bird_coo"
+		],
 		"db": -10.0,
 		"per_min": 14.0,
 		"radius_m": 28.0,
 		"full_trees": 12,
 		"open_share": 0.3,
-		"dawn_h": [5.5, 8.0],
+		"dawn_h": [
+			5.5,
+			8.0
+		],
 		"dawn_add": 0.5,
-		"distance_m": [6.0, 22.0],
+		"distance_m": [
+			6.0,
+			22.0
+		],
 		"rain_quiet": 0.8,
 		"winter_share": 0.35,
 		"_weather_about": "Birds call less in rain (gain x (1 - rain_quiet x intensity)) and in winter (x winter_share)."
 	},
 	"owls": {
 		"_about": "An owl now and then at night (between from_h and to_h) when trees are near.",
-		"files": ["owl_short", "owl_long"],
+		"files": [
+			"owl_short",
+			"owl_long"
+		],
 		"db": -12.0,
 		"per_min": 0.8,
 		"from_h": 20.5,
 		"to_h": 5.0,
-		"distance_m": [15.0, 35.0]
+		"distance_m": [
+			15.0,
+			35.0
+		]
 	},
 	"rain": {
 		"_about": "Seasons and weather: a rain loop while it rains (Weather), its gain the rain's intensity times the structure class's share (a roof drums but keeps it duller; a closed room muffles it). Snow falls almost silently (snow_share).",
 		"file": "rain",
 		"db": -6.0,
-		"structure": {"none": 1.0, "covered": 0.85, "partial": 0.7, "shelter": 0.35, "solid_shelter": 0.25},
+		"structure": {
+			"none": 1.0,
+			"covered": 0.85,
+			"partial": 0.7,
+			"shelter": 0.35,
+			"solid_shelter": 0.25
+		},
 		"snow_share": 0.1,
 		"_heavy_about": "Better weather effects (2026-12-18): heavy rain crossfades into its own loop between heavy_from and heavy_full intensity. Under anything that covers (structure covered and up) a roof patter loop plays at intensity x roof share, as well as the muffled rain outside.",
 		"heavy_file": "rain_heavy",
@@ -206,13 +1082,25 @@
 		"heavy_full": 0.85,
 		"roof_file": "rain_roof",
 		"roof_db": -6.0,
-		"roof": {"none": 0.0, "covered": 0.9, "partial": 0.85, "shelter": 0.8, "solid_shelter": 0.55}
+		"roof": {
+			"none": 0.0,
+			"covered": 0.9,
+			"partial": 0.85,
+			"shelter": 0.8,
+			"solid_shelter": 0.55
+		}
 	},
 	"thunder": {
 		"_about": "Thunder after each lightning flash (Weather.lightning, seen by WeatherView): it arrives distance / speed_ms seconds after the light. Within near_m one of near_files (a crack, then a roll), beyond it one of far_files (a rumble), picked by the strike's time so co-op players hear the same one. Thunder comes from the whole bolt, a line, so it fades with the square root of distance: gain = power x sqrt(full_m / distance), 1 within full_m, at least min_gain; inside a closed room x inside_share. Under water x the settings' muffle. voices: how many can roll at once (the oldest is cut for a new one).",
 		"_files_about": "Block, 2026-12-23 (\"thunder needs sound\"): the generated thunder sat 10-20 dB under the heavy rain and was mostly bass below 150 Hz that most speakers can't play, so it went unheard. These are cut from CC0 recordings on Freesound (assets/sounds/ambient/SOURCES.md), levelled louder than the heavy rain.",
-		"near_files": ["thunder_near", "thunder_near_b"],
-		"far_files": ["thunder_far", "thunder_far_b"],
+		"near_files": [
+			"thunder_near",
+			"thunder_near_b"
+		],
+		"far_files": [
+			"thunder_far",
+			"thunder_far_b"
+		],
 		"db": 0.0,
 		"near_m": 1500.0,
 		"full_m": 600.0,
@@ -238,14 +1126,24 @@
 		"air_gain": 0.8,
 		"drips": {
 			"_about": "Water dripping from the roof: up to max_spots dripping places near the ear, each a spot under rock (a roof within roof_up_m) distance_m away, dripping steadily every period_s seconds (its own pace). How many spots = ceil(share x max_spots) once the share passes min_share. Dripping quickens after rain (period / (1 + wet_add x Weather.ground_wet)). Where a cave pool lies within pool_m, pool_share of new spots drip into it (a deeper plink).",
-			"files": ["drip_1", "drip_2", "drip_3"],
+			"files": [
+				"drip_1",
+				"drip_2",
+				"drip_3"
+			],
 			"pool_file": "drip_pool",
 			"db": -6.0,
 			"max_spots": 3,
 			"min_share": 0.25,
-			"distance_m": [2.0, 10.0],
+			"distance_m": [
+				2.0,
+				10.0
+			],
 			"roof_up_m": 10,
-			"period_s": [1.6, 7.0],
+			"period_s": [
+				1.6,
+				7.0
+			],
 			"wet_add": 1.0,
 			"pool_m": 10.0,
 			"pool_share": 0.5,
@@ -256,10 +1154,22 @@
 			"probe_m": 16,
 			"small_m": 2.0,
 			"large_m": 12.0,
-			"wet": [0.18, 0.5],
-			"room": [0.35, 0.92],
-			"predelay_ms": [20.0, 110.0],
-			"damping": [0.65, 0.3]
+			"wet": [
+				0.18,
+				0.5
+			],
+			"room": [
+				0.35,
+				0.92
+			],
+			"predelay_ms": [
+				20.0,
+				110.0
+			],
+			"damping": [
+				0.65,
+				0.3
+			]
 		}
 	},
 	"fire": {
@@ -268,7 +1178,12 @@
 		"db": -4.0,
 		"radius_m": 20.0,
 		"max_fires": 3,
-		"stage_gain": {"tinder": 0.35, "kindling": 0.7, "fuel": 1.0, "embers": 0.18}
+		"stage_gain": {
+			"tinder": 0.35,
+			"kindling": 0.7,
+			"fuel": 1.0,
+			"embers": 0.18
+		}
 	},
 	"footsteps": {
 		"_about": "Footsteps (asked for by Block, 2026-12-21; first draft). Footsteps (scripts/audio/footsteps.gd, a child of Ambience, on its own Footsteps bus with its own volume slider) watches every player the authority knows (a co-op client's replica too, so you hear the others) and makes a step each time they have covered a gait's stride_m on the ground: sneak (the sneak key), walk, or sprint (faster than sprint_mps). Nothing sounds under min_mps. What the step sounds like comes from what is under the feet: wading and swimming water, ice, lying snow (Snow, from show_cm), then the block's type by the first rule in 'blocks' with a token in its name (the table is checked: every block type must have a surface), then 'dirt'. 'surfaces': db (loudness at full level), pitch and 'like' (use another surface's files). Files are <surface>_1 to <surface>_<variants> in assets/sounds/footsteps/, cut from free CC0 recordings by tools/audio/cut_footsteps.py (see assets/sounds/footsteps/SOURCES.md); a step picks one at random, never the same twice running, with its pitch jittered by pitch_jitter. A landing after a fall of min_fall_m or more (airborne at least air_s) sounds like a heavy step, louder and lower the further it fell (full at full_fall_m). Your own steps sound at your feet; others' within hear_m, falling off from remote_unit_m, and show a 'Footsteps' caption.",
@@ -287,33 +1202,157 @@
 		"caption": "Footsteps",
 		"caption_s": 1.2,
 		"gaits": {
-			"sneak": {"stride_m": 1.1, "db": -14.0},
-			"walk": {"stride_m": 1.9, "db": 0.0},
-			"sprint": {"stride_m": 2.5, "db": 3.0}
+			"sneak": {
+				"stride_m": 1.1,
+				"db": -14.0
+			},
+			"walk": {
+				"stride_m": 1.9,
+				"db": 0.0
+			},
+			"sprint": {
+				"stride_m": 2.5,
+				"db": 3.0
+			}
 		},
-		"swim": {"stride_m": 1.7, "db": -4.0},
-		"land": {"min_fall_m": 0.45, "air_s": 0.15, "full_fall_m": 3.0, "db": [0.0, 9.0], "pitch": [0.9, 0.7]},
+		"swim": {
+			"stride_m": 1.7,
+			"db": -4.0
+		},
+		"land": {
+			"min_fall_m": 0.45,
+			"air_s": 0.15,
+			"full_fall_m": 3.0,
+			"db": [
+				0.0,
+				9.0
+			],
+			"pitch": [
+				0.9,
+				0.7
+			]
+		},
 		"surfaces": {
-			"grass": {"db": -8.0},
-			"dirt": {"db": -7.0},
-			"sand": {"db": -8.0},
-			"gravel": {"db": -8.0},
-			"stone": {"db": -7.0},
-			"snow": {"db": -8.0},
-			"wood": {"db": -7.0},
-			"soft": {"db": -12.0},
-			"wade": {"db": -8.0},
-			"swim": {"db": -8.0},
-			"ice": {"db": -7.0, "like": "stone", "pitch": 1.25}
+			"grass": {
+				"db": -8.0
+			},
+			"dirt": {
+				"db": -7.0
+			},
+			"sand": {
+				"db": -8.0
+			},
+			"gravel": {
+				"db": -8.0
+			},
+			"stone": {
+				"db": -7.0
+			},
+			"snow": {
+				"db": -8.0
+			},
+			"wood": {
+				"db": -7.0
+			},
+			"soft": {
+				"db": -12.0
+			},
+			"wade": {
+				"db": -8.0
+			},
+			"swim": {
+				"db": -8.0
+			},
+			"ice": {
+				"db": -7.0,
+				"like": "stone",
+				"pitch": 1.25
+			}
 		},
 		"blocks": [
-			["soft", ["forest_floor", "leaf_bed", "bedding", "woven_mat", "bedroll", "blanket", "bough", "brush", "thatch", "straw"]],
-			["wood", ["beam", "rafter", "plank", "hurdle", "log_wall", "wattle", "bark", "pole", "post", "door", "shutter", "fence", "beaver_dam", "chimney"]],
-			["gravel", ["gravel", "rubble"]],
-			["stone", ["sandstone", "granite", "limestone", "chert", "shale", "basalt", "obsidian", "bedrock", "copper_ore", "dry_stone", "paving", "slab", "stalag"]],
-			["sand", ["sand"]],
-			["grass", ["grass", "sod"]],
-			["dirt", ["dirt", "earth", "soil", "clay", "cob", "daub"]]
+			[
+				"soft",
+				[
+					"forest_floor",
+					"leaf_bed",
+					"bedding",
+					"woven_mat",
+					"bedroll",
+					"blanket",
+					"bough",
+					"brush",
+					"thatch",
+					"straw"
+				]
+			],
+			[
+				"wood",
+				[
+					"beam",
+					"rafter",
+					"plank",
+					"hurdle",
+					"log_wall",
+					"wattle",
+					"bark",
+					"pole",
+					"post",
+					"door",
+					"shutter",
+					"fence",
+					"beaver_dam",
+					"chimney"
+				]
+			],
+			[
+				"gravel",
+				[
+					"gravel",
+					"rubble"
+				]
+			],
+			[
+				"stone",
+				[
+					"sandstone",
+					"granite",
+					"limestone",
+					"chert",
+					"shale",
+					"basalt",
+					"obsidian",
+					"bedrock",
+					"copper_ore",
+					"dry_stone",
+					"paving",
+					"slab",
+					"stalag"
+				]
+			],
+			[
+				"sand",
+				[
+					"sand"
+				]
+			],
+			[
+				"grass",
+				[
+					"grass",
+					"sod"
+				]
+			],
+			[
+				"dirt",
+				[
+					"dirt",
+					"earth",
+					"soil",
+					"clay",
+					"cob",
+					"daub"
+				]
+			]
 		],
 		"default_surface": "dirt"
 	}

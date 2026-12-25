@@ -1458,6 +1458,19 @@
 					]
 				},
 				{
+					"id": "sea_animals",
+					"title": "Porpoises, dolphins and whales",
+					"text": [
+						"Further out, the sea holds animals that breathe air like you do. Watch the water: they have to come up.",
+						"[b]Harbour porpoises[/b] are small and shy, in twos and threes in the water off the coast. Every so often a dark back and a little triangular fin roll up out of the water and slip under again. Coast people have long taken them for their meat and their {item:blubber}: strike one with a harpoon when it comes up.",
+						"[b]White-beaked dolphins[/b] come in pods of four to seven in deeper water, black and pale grey with a short white beak and a tall curved fin, surfacing often as they go. A rarer sight than the porpoise, and much bigger.",
+						"[b]Basking sharks[/b] come only in the warm months, from late spring into early autumn. A basking shark is a giant longer than two people lying end to end, cruising slowly at the surface with its tall fin and the tip of its tail out of the water and its huge mouth open for the drifting food it sieves. It is harmless, and too slow to flee from a harpoon, but hard to kill. Its huge liver ({item:shark_liver}) is full of oil for a fat lamp.",
+						"[b]Whales[/b] pass far out, where no one can reach them: a long dark back rolling over in the swell, a puff of spray as one breathes, then nothing for a while. Most are minke whales; now and then a far bigger fin whale sends up a tall blow.",
+						"[b]A whale on the beach.[/b] Now and then the sea brings a dead whale ashore. When you hear gulls crowding and crying over the shore, go and look: a stranded whale is meat, blubber and bone for a whole band, more than you can carry at once. It has usually been dead a while before it washes up, and it goes on rotting where it lies, so work fast with a sharp edge and dry or smoke what you can.",
+						"[b]Blubber[/b] is rich food, raw or cooked, and burns in a fat lamp like any fat."
+					]
+				},
+				{
 					"id": "painting",
 					"title": "Pigments and painting",
 					"text": [
@@ -1892,6 +1905,8 @@
 		"beetle_grubs_roasted": "Cook {item:beetle_grubs} on a {entry:fire|fire}.",
 		"bird_egg_roasted": "Cook {item:bird_egg} on a {entry:fire|fire}.",
 		"bird_egg_boiled": "Boil {item:bird_egg} in a bark pot (see {entry:boiling|boiling}).",
+		"blubber": "The thick fat under the skin of a porpoise, dolphin or whale: cut it off the carcass with a sharp edge. A whale washed up on a beach gives a great deal of it. Eat it, raw or cooked, or burn it in a fat lamp.",
+		"shark_liver": "Cut out of a basking shark, a giant that cruises at the surface of the sea in summer. Its liver is huge and full of oil: burn the pieces in a fat lamp.",
 		"cockles_raw": "Pick them from cockle beds, the dimpled sand the low tide bares, with E. Roast or boil them: raw shellfish can make you ill.",
 		"cockle_shell": "Empty cockle shells lie in cockle beds and along the tide line. A shell scrapes resin and peels bark, slower than a flake, scoops ash, and crushes into shell grit.",
 		"razor_clams_raw": "Razor clams live in keyhole slots in the sand the low tide bares: dig them out with a digging stick. Roast or boil them: raw shellfish can make you ill.",

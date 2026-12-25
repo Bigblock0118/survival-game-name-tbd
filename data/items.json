@@ -8330,7 +8330,9 @@
 				"fuels": [
 					"tallow",
 					"animal_fat",
-					"beeswax"
+					"beeswax",
+					"blubber",
+					"shark_liver"
 				]
 			},
 			"parts": [
@@ -18846,7 +18848,9 @@
 				"fuels": [
 					"tallow",
 					"animal_fat",
-					"beeswax"
+					"beeswax",
+					"blubber",
+					"shark_liver"
 				]
 			},
 			"look": {
@@ -19875,6 +19879,51 @@
 					0.8,
 					0.52,
 					0.26
+				]
+			}
+		},
+		"blubber": {
+			"broth_kcal": 30,
+			"name": "Blubber",
+			"category": "food",
+			"weight": 0.3,
+			"stack": 8,
+			"_about": "The thick fat under a whale's, porpoise's or dolphin's skin (sea animals, asked for by Kyle, 2026-12-24): rich food, eaten raw by Arctic peoples, and burned in a fat lamp like any fat.",
+			"food": {
+				"kcal": 160,
+				"fat": 18,
+				"bulk": 6
+			},
+			"spoil": {
+				"keeps_h": 96,
+				"rots_h": 72
+			},
+			"look": {
+				"shape": "rock",
+				"color": [
+					0.9,
+					0.84,
+					0.74
+				]
+			}
+		},
+		"shark_liver": {
+			"name": "Shark liver",
+			"category": "material",
+			"stage": "raw",
+			"weight": 1.0,
+			"stack": 4,
+			"_about": "A slab of a basking shark's huge oily liver (sea animals, Kyle, 2026-12-24): rendered for lamp oil on Atlantic coasts. It burns in a fat lamp; it isn't eaten.",
+			"spoil": {
+				"keeps_h": 72,
+				"rots_h": 72
+			},
+			"look": {
+				"shape": "rock",
+				"color": [
+					0.62,
+					0.42,
+					0.34
 				]
 			}
 		}
