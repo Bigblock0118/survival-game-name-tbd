@@ -101,6 +101,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	views.focus_node = player
 	LoadProgress.stage("models")
 	EntityViews.prewarm_models()
+	CraftOrder.warm()   # the pick list's order, worked out once from the data (~30 ms)
 	LoadProgress.stage("views")
 	if not joining:
 		views.build_near_now()
