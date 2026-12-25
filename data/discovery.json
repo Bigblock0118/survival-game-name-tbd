@@ -154,6 +154,17 @@
     },
     "drawings": "Rock drawings copied"
   },
+  "tech_tree": {
+    "_doc": "The tech tree page in the field guide (asked for by Kyle, 2026-12-24; TechTree). Everything a player has had in their hands opens the recipes it goes into; a recipe is unlocked once they have come across all it needs, and what they haven't shows as ???. It only reveals: crafting and the other guide pages stay open (Kyle, 2026-12-24; Block, question 8). `count` takes things found, recipes unlocked and all recipes; `needs_more` and `hidden` take a number.",
+    "intro": "Each new thing you pick up or make opens the branches it leads to. A recipe unlocks once you have come across everything it needs; ??? is something you haven't found yet.",
+    "count": "%d things found, %d of %d recipes unlocked.",
+    "empty": "Nothing found yet. Pick something up to start your tree.",
+    "ready": "Unlocked, not made yet",
+    "branches": "Branches",
+    "made": "Made",
+    "needs_more": "needs %d more",
+    "hidden": "%d more recipes are still hidden."
+  },
   "old_sites": {
     "_doc": "Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds; OldSites). World generation rolls each kind once per 512 m region against its `chance`, then tries up to `tries` places (an adit starts from the region's rock outcrops and searches `search_m` blocks round one for a rock face with `depth` blocks of rock behind it, `min_depth` at least). A site keeps `spacing_m` from the other old sites of its region and `camp_m` from its camps. Open ground sites (mound, heap, kiln ring) need one level over a `radius` footprint, `from_water_m` from water, `tree_clear_m` clear of trees. Walking within `find_m` writes `note` in the journal with a link (`link`) to the guide `page`, and says `found`; every map you carry with a marked page there marks the site once with the `map_sign` sign named `map_name`, and says `map_marked` (Block, question 3401). Per kind: `loot` lies about (the same item fields as the camps' loot; `chance` for some, `at` for an adit: end or mid of the tunnel); the charcoal mound's earth ring (`ring_m` radius from and to, `gap` chance a block has washed away, `earth` block); the slag heap's `rubble` block and `hearth_m` (its smelting hearth's distance); the kiln ring's `bricks` still laid (a kiln's first courses: 4 is the firebox) and `ash`.",
     "tries": 40,
