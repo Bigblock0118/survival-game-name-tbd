@@ -77,6 +77,29 @@ Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realist
 - Not built: young cod in the kelp shallows (question 3851); fish moving up or down after they spawn as day turns to night (question 3852); seasonal moves inshore and offshore (question 3853).
 - Checks in `tests/smoke_sea_life.gd` (`_habits`).
 
+## Sea biomes: kelp forests, seagrass meadows and mussel beds
+
+Asked for by Kyle, 2026-12-24: "can we add dif sea biomes lie kelp forests in deep water".
+
+- `SeaBiomes` (`scripts/world/sea_biomes.gd`) says where each biome lies, from the seed alone (a smoothed value noise on `WorldGenerator.hash3`), so the generator's column workers and the plant placement agree.
+- Rocky reefs (`SeaBiomes.is_reef`): patches about 44 m across, from 12 m out from the shore, in water 2 m deep or more; the generator leaves the bed there as bare rock from `Geology` (soil 0, a whole block on top), not sand or gravel.
+  No new block state.
+- Kelp forests: kelp grows only on the reefs now (`where` "sea_reef", `GenPlacement.SEA_WHERE`, bed `ROCK_BED`), thick (density 0.06, patch cover 0.8), 2 to 24 m deep; about seven times as many stands as before along a coast.
+  Edible crabs and lobsters keep to rock and gravel (`beds`), so they find the reefs; adult cod hunt over them.
+- Seagrass meadows (`SeaBiomes.in_meadow`): eelgrass grows only in its meadow patches on sand 0.4 to 4 m deep, from 3 to 140 m out (`where` "sea_meadow"), thick (density 0.2, patch cover 0.85); flounder keep to the sand round them.
+- Sea mussel beds (`sea_mussel_bed`, `where` "sea_rocks"): blue mussels on rock or gravel 0.4 to 2 m deep within 40 m of the shore, bared at low water; E gives 4 raw sea mussels (`sea_mussels_raw`) and a mussel shell.
+  Raw sea mussels carry the raw shellfish risk and roast or boil into the same roasted and boiled mussels as freshwater ones.
+  They have their own model: blue-black mussels packed in clumps over a low rock (Kyle OK'd the pictures, "build it").
+- More shellfish to eat, in clusters (asked for by Kyle, 2026-12-24: "lets add more shell fish you can eat", "clams", "clusters"; Kyle OK'd the pictures, "build it"), each risky raw and roasting or boiling:
+  - Oyster clusters (`oyster_bed`, `where` "sea_oyster": rock or gravel 0.4 to 6 m deep, 4 to 150 m out): native flat oysters grown together on old shells; 3 raw oysters and an oyster shell (a scraper and ash scoop, crushing into 2 shell grit).
+  - Periwinkles (`periwinkles`, on the low-water rocks with the mussels): 6 raw periwinkles.
+  - Whelks (`whelks`, on gravel out in the sea): 2 raw whelks.
+  - Queen scallops (`scallops`, in the seagrass meadows): 3 raw scallops and a scallop shell (a scraper and ash scoop).
+  - Soft-shell clams (`soft_clams`, on sandy shallows): dug with a digging stick (`dig`), 3 raw clams.
+- Models, items and icons from `tools/items/shellfish_beds_art.py` (pictures 10 and 11 shown to Kyle); far sprites from `tools/plants/far_sprites.py`.
+- Not built yet: mussel and oyster farming (question 4125).
+- Checks in `tests/smoke_sea_life.gd` (`_biomes`, and the beds in `_plants`).
+
 ## At low water
 
 Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out the animals stay on the beach", and "when the tide goes out can we make the plants lay down that are not in the water anymore, like real life".

@@ -19335,6 +19335,548 @@
 					0.5
 				]
 			}
+		},
+		"sea_mussels_raw": {
+			"broth_kcal": 12,
+			"name": "Raw sea mussels",
+			"category": "food",
+			"weight": 0.14,
+			"stack": 16,
+			"cooks_into": "mussels_cooked",
+			"boils_into": "mussels_boiled",
+			"food": {
+				"kcal": 34,
+				"protein": 6,
+				"fat": 1,
+				"carbs": 1,
+				"water": 2,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 18,
+				"rots_h": 18
+			},
+			"_about": "Sea biomes (asked for by Kyle, 2026-12-24): blue mussels pulled off the rocks of a mussel bed at low water. They cook and boil into the same roasted and boiled mussels as freshwater ones.",
+			"raw_risk": {
+				"health": 10,
+				"text": "Raw shellfish can carry sickness: cook or boil it first."
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.16,
+					0.18,
+					0.26
+				]
+			}
+		},
+		"oysters_raw": {
+			"broth_kcal": 12,
+			"name": "Raw oysters",
+			"category": "food",
+			"weight": 0.2,
+			"stack": 16,
+			"cooks_into": "oysters_cooked",
+			"boils_into": "oysters_boiled",
+			"food": {
+				"kcal": 36,
+				"protein": 5,
+				"fat": 1,
+				"carbs": 1,
+				"water": 2,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 18,
+				"rots_h": 18
+			},
+			"_about": "Sea biomes (asked for by Kyle, 2026-12-24: more shellfish to eat, in clusters): native flat oysters grown together in clusters on reefs and sheltered gravel shallows. Cook or boil them first.",
+			"raw_risk": {
+				"health": 10,
+				"text": "Raw shellfish can carry sickness: cook or boil it first."
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.52,
+					0.49,
+					0.42
+				]
+			}
+		},
+		"oysters_cooked": {
+			"name": "Roasted oysters",
+			"category": "food",
+			"weight": 0.16,
+			"stack": 16,
+			"food": {
+				"kcal": 45,
+				"protein": 6,
+				"fat": 1,
+				"carbs": 1,
+				"water": 1,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.84,
+					0.58,
+					0.34
+				]
+			}
+		},
+		"oysters_boiled": {
+			"name": "Boiled oysters",
+			"category": "food",
+			"weight": 0.2,
+			"stack": 16,
+			"food": {
+				"kcal": 45,
+				"protein": 6,
+				"fat": 1,
+				"carbs": 1,
+				"water": 3,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.9,
+					0.72,
+					0.52
+				]
+			}
+		},
+		"winkles_raw": {
+			"broth_kcal": 6,
+			"name": "Raw periwinkles",
+			"category": "food",
+			"weight": 0.08,
+			"stack": 24,
+			"cooks_into": "winkles_cooked",
+			"boils_into": "winkles_boiled",
+			"food": {
+				"kcal": 20,
+				"protein": 4,
+				"fat": 0,
+				"carbs": 1,
+				"water": 2,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 18,
+				"rots_h": 18
+			},
+			"_about": "Sea biomes (asked for by Kyle, 2026-12-24: more shellfish to eat, in clusters): periwinkles picked off the low-water rocks by the handful, eaten winkled out of the shell with a thorn once cooked.",
+			"raw_risk": {
+				"health": 10,
+				"text": "Raw shellfish can carry sickness: cook or boil it first."
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.28,
+					0.25,
+					0.22
+				]
+			}
+		},
+		"winkles_cooked": {
+			"name": "Roasted periwinkles",
+			"category": "food",
+			"weight": 0.064,
+			"stack": 24,
+			"food": {
+				"kcal": 25,
+				"protein": 5,
+				"fat": 0,
+				"carbs": 1,
+				"water": 1,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.84,
+					0.58,
+					0.34
+				]
+			}
+		},
+		"winkles_boiled": {
+			"name": "Boiled periwinkles",
+			"category": "food",
+			"weight": 0.08,
+			"stack": 24,
+			"food": {
+				"kcal": 25,
+				"protein": 5,
+				"fat": 0,
+				"carbs": 1,
+				"water": 3,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.9,
+					0.72,
+					0.52
+				]
+			}
+		},
+		"whelks_raw": {
+			"broth_kcal": 11,
+			"name": "Raw whelks",
+			"category": "food",
+			"weight": 0.18,
+			"stack": 16,
+			"cooks_into": "whelks_cooked",
+			"boils_into": "whelks_boiled",
+			"food": {
+				"kcal": 34,
+				"protein": 7,
+				"fat": 0,
+				"carbs": 1,
+				"water": 2,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 18,
+				"rots_h": 18
+			},
+			"_about": "Sea biomes (asked for by Kyle, 2026-12-24: more shellfish to eat, in clusters): common whelks picked up off the gravel bed a little way out, tough unless well boiled.",
+			"raw_risk": {
+				"health": 10,
+				"text": "Raw shellfish can carry sickness: cook or boil it first."
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.76,
+					0.69,
+					0.55
+				]
+			}
+		},
+		"whelks_cooked": {
+			"name": "Roasted whelks",
+			"category": "food",
+			"weight": 0.144,
+			"stack": 16,
+			"food": {
+				"kcal": 42,
+				"protein": 8,
+				"fat": 0,
+				"carbs": 1,
+				"water": 1,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.84,
+					0.58,
+					0.34
+				]
+			}
+		},
+		"whelks_boiled": {
+			"name": "Boiled whelks",
+			"category": "food",
+			"weight": 0.18,
+			"stack": 16,
+			"food": {
+				"kcal": 42,
+				"protein": 8,
+				"fat": 0,
+				"carbs": 1,
+				"water": 3,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.9,
+					0.72,
+					0.52
+				]
+			}
+		},
+		"scallops_raw": {
+			"broth_kcal": 10,
+			"name": "Raw scallops",
+			"category": "food",
+			"weight": 0.12,
+			"stack": 16,
+			"cooks_into": "scallops_cooked",
+			"boils_into": "scallops_boiled",
+			"food": {
+				"kcal": 30,
+				"protein": 6,
+				"fat": 0,
+				"carbs": 1,
+				"water": 2,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 18,
+				"rots_h": 18
+			},
+			"_about": "Sea biomes (asked for by Kyle, 2026-12-24: more shellfish to eat, in clusters): queen scallops lying in the seagrass meadows; sweet once cooked.",
+			"raw_risk": {
+				"health": 10,
+				"text": "Raw shellfish can carry sickness: cook or boil it first."
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.74,
+					0.4,
+					0.28
+				]
+			}
+		},
+		"scallops_cooked": {
+			"name": "Roasted scallops",
+			"category": "food",
+			"weight": 0.096,
+			"stack": 16,
+			"food": {
+				"kcal": 37,
+				"protein": 7,
+				"fat": 0,
+				"carbs": 1,
+				"water": 1,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.84,
+					0.58,
+					0.34
+				]
+			}
+		},
+		"scallops_boiled": {
+			"name": "Boiled scallops",
+			"category": "food",
+			"weight": 0.12,
+			"stack": 16,
+			"food": {
+				"kcal": 37,
+				"protein": 7,
+				"fat": 0,
+				"carbs": 1,
+				"water": 3,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.9,
+					0.72,
+					0.52
+				]
+			}
+		},
+		"soft_clams_raw": {
+			"broth_kcal": 10,
+			"name": "Raw soft-shell clams",
+			"category": "food",
+			"weight": 0.14,
+			"stack": 16,
+			"cooks_into": "soft_clams_cooked",
+			"boils_into": "soft_clams_boiled",
+			"food": {
+				"kcal": 32,
+				"protein": 6,
+				"fat": 1,
+				"carbs": 1,
+				"water": 2,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 18,
+				"rots_h": 18
+			},
+			"_about": "Sea biomes (asked for by Kyle, 2026-12-24: more shellfish to eat, in clusters): soft-shell clams dug out of the sand, where a pair of siphon holes shows them.",
+			"raw_risk": {
+				"health": 10,
+				"text": "Raw shellfish can carry sickness: cook or boil it first."
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.85,
+					0.83,
+					0.76
+				]
+			}
+		},
+		"soft_clams_cooked": {
+			"name": "Roasted soft-shell clams",
+			"category": "food",
+			"weight": 0.112,
+			"stack": 16,
+			"food": {
+				"kcal": 40,
+				"protein": 7,
+				"fat": 1,
+				"carbs": 1,
+				"water": 1,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.84,
+					0.58,
+					0.34
+				]
+			}
+		},
+		"soft_clams_boiled": {
+			"name": "Boiled soft-shell clams",
+			"category": "food",
+			"weight": 0.14,
+			"stack": 16,
+			"food": {
+				"kcal": 40,
+				"protein": 7,
+				"fat": 1,
+				"carbs": 1,
+				"water": 3,
+				"bulk": 5
+			},
+			"spoil": {
+				"keeps_h": 24,
+				"rots_h": 24
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.9,
+					0.72,
+					0.52
+				]
+			}
+		},
+		"oyster_shell": {
+			"name": "Oyster shell",
+			"category": "tool",
+			"stage": "improvised",
+			"weight": 0.04,
+			"stack": 1,
+			"durability": 35,
+			"crushes_into": {
+				"item": "shell_grit",
+				"count": 2,
+				"work": 3
+			},
+			"_about": "Sea biomes (asked for by Kyle, 2026-12-24: more shellfish to eat, in clusters): an empty flat oyster valve. Like a mussel shell it scrapes resin, peels bark and scoops ash, and crushes into shell grit.",
+			"tool": {
+				"strip": {
+					"swing": 0.8,
+					"swings": 4
+				},
+				"ash": {
+					"swing": 0.8
+				}
+			},
+			"parts": [
+				{
+					"role": "cutting_edge",
+					"weight": 1.0,
+					"default": "oyster_shell",
+					"default_condition": "sound"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.78,
+					0.76,
+					0.7
+				]
+			}
+		},
+		"scallop_shell": {
+			"name": "Scallop shell",
+			"category": "tool",
+			"stage": "improvised",
+			"weight": 0.03,
+			"stack": 1,
+			"durability": 25,
+			"crushes_into": {
+				"item": "shell_grit",
+				"count": 1,
+				"work": 2
+			},
+			"_about": "Sea biomes (asked for by Kyle, 2026-12-24: more shellfish to eat, in clusters): an empty scallop valve, a shallow dish: it scoops ash and scrapes like a mussel shell.",
+			"tool": {
+				"strip": {
+					"swing": 0.8,
+					"swings": 4
+				},
+				"ash": {
+					"swing": 0.7
+				}
+			},
+			"parts": [
+				{
+					"role": "cutting_edge",
+					"weight": 1.0,
+					"default": "scallop_shell",
+					"default_condition": "sound"
+				}
+			],
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.8,
+					0.52,
+					0.26
+				]
+			}
 		}
 	},
 	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",

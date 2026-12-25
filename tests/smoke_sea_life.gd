@@ -8,7 +8,8 @@ extends RefCounted
 ## Makes its own world at the shore of the sea nearest the start.
 
 const SEA_FISH := ["cod", "herring", "flounder", "edible_crab", "lobster"]
-const SEA_PLANTS := ["beach_shells", "bladderwrack", "cockle_bed", "dulse", "eelgrass", "kelp", "razor_bed", "sea_lettuce", "shore_crabs", "starfish"]
+const SEA_PLANTS := ["beach_shells", "bladderwrack", "cockle_bed", "dulse", "eelgrass", "kelp", "oyster_bed", "periwinkles", "razor_bed", "scallops",
+	"sea_lettuce", "sea_mussel_bed", "shore_crabs", "soft_clams", "starfish", "whelks"]
 
 
 static func run(t) -> void:
@@ -35,6 +36,7 @@ static func run(t) -> void:
 	_animals(t, w, shore, toward)
 	_low_tide(t, w, shore, toward)
 	_habits(t, w, shore, toward)
+	_biomes(t, w, shore)
 	w.free()
 
 
@@ -135,6 +137,15 @@ static func _plants(t, w: VoxelWorld) -> void:
 		if where == "sea_gravel" and bed != VoxelDefs.GRAVEL:
 			good = false
 		if where == "sea_edge" and out_m > 5.5:
+			good = false
+		# Sea biomes (Kyle, 2026-12-24): kelp forests on bare rock reefs,
+		# seagrass meadows on sand in their patches, mussels on rock or gravel.
+		var rock := VoxelDefs.harvest_class(bed) == VoxelDefs.CLASS_STONE and bed != VoxelDefs.GRAVEL
+		if where == "sea_reef" and (not rock or out_m < 11.5):
+			good = false
+		if where == "sea_meadow" and (bed != VoxelDefs.SAND or not SeaBiomes.in_meadow(x + 0.5, z + 0.5, out_m, seed)):
+			good = false
+		if (where == "sea_rocks" or where == "sea_oyster") and not rock and bed != VoxelDefs.GRAVEL:
 			good = false
 		if not good and wrong.size() < 4:
 			wrong.append("%s at %s (%.0f m out)" % [sp, p, out_m])
@@ -352,3 +363,57 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 		"a bent model is built from the plant's own mesh, reaching no higher than the water, one for each step")
 	w.tide_m = 0.0
 	a.world = was
+
+
+## Sea biomes (asked for by Kyle, 2026-12-24): rocky reefs with kelp
+## forests, seagrass meadows, sea mussel beds.
+static func _biomes(t, w: VoxelWorld, shore: Vector2) -> void:
+	var seed := w.world_seed
+	var reef_rock := 0
+	var reef_cols := 0
+	var stray_rock := 0
+	for dz in range(-180, 181, 3):
+		for dx in range(-180, 181, 3):
+			var x := floori(shore.x) + dx
+			var z := floori(shore.y) + dz
+			if w.column(Vector2i(x >> 4, z >> 4)) == null:
+				continue
+			var out_m := -Basins.sea_dist_at(x + 0.5, z + 0.5, seed)
+			if out_m < 13.0 or not Sea.at(w, x, z):
+				continue
+			var h := w.gen_height(x, z)
+			var depth := float(w.water_surface(x, z) - h)
+			var bed := w.gen.gen_ground(x, h, z)
+			var rock := VoxelDefs.harvest_class(bed) == VoxelDefs.CLASS_STONE and bed != VoxelDefs.GRAVEL
+			var v := SeaBiomes.zone(x + 0.5, z + 0.5, SeaBiomes.REEF_CELL, 9301, seed)
+			if v > SeaBiomes.REEF_FROM + 0.08 and depth >= SeaBiomes.REEF_DEEP + 1.0:
+				reef_cols += 1
+				if rock:
+					reef_rock += 1
+			elif v < SeaBiomes.REEF_FROM - 0.08 and rock:
+				stray_rock += 1
+	t.check(reef_cols > 20 and reef_rock * 10 >= reef_cols * 9, "the sea bed is bare rock in its reef patches (%d of %d)" % [reef_rock, reef_cols])
+	t.check(stray_rock == 0, "outside the reefs the open sea bed stays sand and gravel (%d rocky)" % stray_rock)
+	var kelp := 0
+	var kelp_reef := 0
+	for e in w.generated_entities:
+		var d: Dictionary = e
+		if str(d.get("species", "")) == "kelp":
+			kelp += 1
+			var p: Vector3 = d["pos"]
+			if SeaBiomes.zone(p.x, p.z, SeaBiomes.REEF_CELL, 9301, seed) > SeaBiomes.REEF_FROM - 0.1:
+				kelp_reef += 1
+	t.check(kelp > 40 and kelp_reef == kelp, "kelp grows thick in kelp forests on the reefs (%d stands)" % kelp)
+	# More shellfish to eat, in clusters (Kyle, 2026-12-24): each is risky raw
+	# and cooks and boils; the shells are scrapers; the clams are dug.
+	var eat := true
+	for sh in ["oysters", "winkles", "whelks", "scallops", "soft_clams"]:
+		var r := GameData.item(sh + "_raw")
+		eat = eat and r.has("raw_risk") and str(r.get("cooks_into", "")) == sh + "_cooked" and str(r.get("boils_into", "")) == sh + "_boiled" \
+			and GameData.item(sh + "_cooked").has("food") and GameData.item(sh + "_boiled").has("food")
+	t.check(eat, "oysters, periwinkles, whelks, scallops and soft-shell clams are risky raw and roast or boil")
+	t.check(GameData.item("oyster_shell").get("tool", {}).has("strip") and GameData.item("scallop_shell").get("tool", {}).has("ash")
+		and GameData.plant("soft_clams").has("dig") and not GameData.plant("oyster_bed").has("dig"),
+		"oyster and scallop shells scrape and scoop ash; soft-shell clams are dug, oysters picked")
+	t.check(SeaBiomes.name_at(0.0, 0.0, 0.0, 0.0, seed) == "" and GameData.item("sea_mussels_raw").get("cooks_into", "") == "mussels_cooked"
+		and GameData.item("sea_mussels_raw").has("raw_risk"), "sea mussels cook like freshwater ones and are risky raw")

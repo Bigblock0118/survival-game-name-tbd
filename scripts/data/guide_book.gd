@@ -1171,7 +1171,9 @@ const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and
 	"bog": "on the moss of raised bogs", "bog_pool": "at the edges of bog pools", "fen": "in sedge fens",
 	"moor_taiga": "on granite moors and under the taiga's trees", "taiga": "under the taiga's trees", "taiga_wet": "on wet ground in the taiga",
 	"floodplain": "on the flood meadows of big rivers",
-	"sea_beach": "on the beach along the tide line", "sea_edge": "at the sea's edge", "sea_flats": "on sand the low tide bares", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
+	"sea_beach": "on the beach along the tide line", "sea_edge": "at the sea's edge", "sea_flats": "on sand the low tide bares",
+	"sea_gravel": "on gravel out in the sea", "sea_meadow": "in seagrass meadows on sheltered sand", "sea_oyster": "on reefs and sheltered gravel shallows",
+	"sea_reef": "in kelp forests on rocky reefs", "sea_rocks": "on rocks and gravel at low water", "sea_sand": "on sandy sea shallows",
 	"stump": "on the stump of a felled tree, a few seasons after felling"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
 	"hills": "the hills", "any": "anywhere"}

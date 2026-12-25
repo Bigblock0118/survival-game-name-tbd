@@ -1903,6 +1903,36 @@
 		"plant.reindeer_lichen_dormant": [
 			"plant_reindeer_lichen_dormant_1",
 			"plant_reindeer_lichen_dormant_2"
+		],
+		"plant.oyster_bed": "plant_oyster_bed_mature_1",
+		"plant.oyster_bed_mature": [
+			"plant_oyster_bed_mature_1",
+			"plant_oyster_bed_mature_2"
+		],
+		"plant.periwinkles": "plant_periwinkles_mature_1",
+		"plant.periwinkles_mature": [
+			"plant_periwinkles_mature_1",
+			"plant_periwinkles_mature_2"
+		],
+		"plant.scallops": "plant_scallops_mature_1",
+		"plant.scallops_mature": [
+			"plant_scallops_mature_1",
+			"plant_scallops_mature_2"
+		],
+		"plant.sea_mussel_bed": "plant_sea_mussel_bed_mature_1",
+		"plant.sea_mussel_bed_mature": [
+			"plant_sea_mussel_bed_mature_1",
+			"plant_sea_mussel_bed_mature_2"
+		],
+		"plant.soft_clams": "plant_soft_clams_mature_1",
+		"plant.soft_clams_mature": [
+			"plant_soft_clams_mature_1",
+			"plant_soft_clams_mature_2"
+		],
+		"plant.whelks": "plant_whelks_mature_1",
+		"plant.whelks_mature": [
+			"plant_whelks_mature_1",
+			"plant_whelks_mature_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -3148,6 +3178,42 @@
 				"voxel:plant.reindeer_lichen_dormant_1",
 				"voxel:plant.reindeer_lichen_dormant_2"
 			]
+		},
+		"plant.oyster_bed_mature": {
+			"near": [
+				"voxel:plant.oyster_bed_mature_1",
+				"voxel:plant.oyster_bed_mature_2"
+			]
+		},
+		"plant.periwinkles_mature": {
+			"near": [
+				"voxel:plant.periwinkles_mature_1",
+				"voxel:plant.periwinkles_mature_2"
+			]
+		},
+		"plant.scallops_mature": {
+			"near": [
+				"voxel:plant.scallops_mature_1",
+				"voxel:plant.scallops_mature_2"
+			]
+		},
+		"plant.sea_mussel_bed_mature": {
+			"near": [
+				"voxel:plant.sea_mussel_bed_mature_1",
+				"voxel:plant.sea_mussel_bed_mature_2"
+			]
+		},
+		"plant.soft_clams_mature": {
+			"near": [
+				"voxel:plant.soft_clams_mature_1",
+				"voxel:plant.soft_clams_mature_2"
+			]
+		},
+		"plant.whelks_mature": {
+			"near": [
+				"voxel:plant.whelks_mature_1",
+				"voxel:plant.whelks_mature_2"
+			]
 		}
 	},
 	"items": {
@@ -3825,6 +3891,24 @@
 		"elk_rawhide": "elk_rawhide",
 		"lingonberries": "lingonberries",
 		"cloudberries": "cloudberries",
-		"reindeer_lichen": "reindeer_lichen"
+		"reindeer_lichen": "reindeer_lichen",
+		"sea_mussels_raw": "sea_mussels_raw",
+		"oyster_shell": "oyster_shell",
+		"oysters_boiled": "oysters_boiled",
+		"oysters_cooked": "oysters_cooked",
+		"oysters_raw": "oysters_raw",
+		"scallop_shell": "scallop_shell",
+		"scallops_boiled": "scallops_boiled",
+		"scallops_cooked": "scallops_cooked",
+		"scallops_raw": "scallops_raw",
+		"soft_clams_boiled": "soft_clams_boiled",
+		"soft_clams_cooked": "soft_clams_cooked",
+		"soft_clams_raw": "soft_clams_raw",
+		"whelks_boiled": "whelks_boiled",
+		"whelks_cooked": "whelks_cooked",
+		"whelks_raw": "whelks_raw",
+		"winkles_boiled": "winkles_boiled",
+		"winkles_cooked": "winkles_cooked",
+		"winkles_raw": "winkles_raw"
 	}
 }

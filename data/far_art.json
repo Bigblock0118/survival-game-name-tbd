@@ -979,6 +979,18 @@
 		"plant_reindeer_lichen_mature_1": 0.42,
 		"plant_reindeer_lichen_mature_2": 0.45,
 		"plant_reindeer_lichen_young_1": 0.23,
-		"plant_reindeer_lichen_young_2": 0.23
+		"plant_reindeer_lichen_young_2": 0.23,
+		"plant_oyster_bed_mature_1": 0.54,
+		"plant_oyster_bed_mature_2": 0.53,
+		"plant_periwinkles_mature_1": 0.43,
+		"plant_periwinkles_mature_2": 0.43,
+		"plant_scallops_mature_1": 0.4,
+		"plant_scallops_mature_2": 0.36,
+		"plant_sea_mussel_bed_mature_1": 0.5,
+		"plant_sea_mussel_bed_mature_2": 0.47,
+		"plant_soft_clams_mature_1": 0.5,
+		"plant_soft_clams_mature_2": 0.38,
+		"plant_whelks_mature_1": 0.34,
+		"plant_whelks_mature_2": 0.38
 	}
 }
