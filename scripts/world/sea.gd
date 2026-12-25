@@ -111,11 +111,21 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 const TIDE_REACH := 12.0
 
 
+## How near the sea's shore the F3 screen shows the tide line (metres): a
+## little past how far the tide runs up a river (TIDE_REACH).
+const NEAR_SEA_M := 64.0
+
+
 ## The tide as a line for the F3 screen: how far the sea stands below high
 ## water now, and whether it is rising or falling (Kyle, 2026-12-24: after a
 ## time skip the sea looked as if it hadn't moved; high water comes round
 ## about every 12 and a half hours, so half a day's skip lands on the same level).
-static func debug_line(world: VoxelWorld, hours: float) -> String:
+## With `at` (the player's x, z) the line is left out ("") more than
+## NEAR_SEA_M from the shore, so an inland stream shows no tide (the Stone
+## Age playtest, 2026-12-24).
+static func debug_line(world: VoxelWorld, hours: float, at := Vector2(INF, INF)) -> String:
+	if world != null and at.x != INF and shore_dist(world, at.x, at.y) > NEAR_SEA_M:
+		return ""
 	if world == null or Climate.is_fixed():
 		return "Tide off"
 	var now := tide_m(hours)
