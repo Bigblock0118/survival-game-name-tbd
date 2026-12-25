@@ -115,6 +115,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Built to the recommended answers of questions 4800 to 4803 (`docs/questions/q4800-cold-water.md`), open until Kyle answers; how it works is in `docs/design/cold-water.md`.
 7. **Storm surges (asked for by Kyle, 2026-12-24): first draft on branch `claude/storm-surges-1798106472` (pull request 790).**
 8. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
+6. **Bigger boats and finding the way at sea (asked for by Kyle, 2026-12-24): first draft on branch `claude/project-thread-w5onr1`, built on pull request 643.**
+   Kyle picked "a log raft first, then a hide-covered boat that carries more and handles rougher water" and "finding your way at sea by landmarks and stars, with islands marked on maps" from the ocean list.
+   The six first-draft choices are Claude's recommended picks, taken for Kyle by the project's coordinator, to be changed after a playtest if he wants (question 4900); Kyle approved the pictures of both boats ("Looks good", 2026-12-24).
+   Built: the log raft (four to six logs lashed with rope, two aboard, never rolls, washed over in a storm), the hide boat (rawhide over bent rods, three aboard, rides storm waves better, greased again with fat), seats for a crew who paddle with the steerer, the still star and the Plough and W turning round it read with I, and coasts and islands seen from a boat drawn on the live map.
+   How it works is in `docs/design/rafts-and-hide-boats.md` and `docs/design/finding-the-way.md`; open questions 4900 to 4908 in `docs/questions/q4900-boats-and-navigation.md`.
+   Next: Kyle's look in the game on his graphics card, then islands on old bark maps once pull request 627 is on main.
+7. **Later:** the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 

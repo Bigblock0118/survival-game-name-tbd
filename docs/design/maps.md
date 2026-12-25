@@ -51,3 +51,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Marking one needs the tool the map needs (or a daub of paint) and a marked page; a tier's `signs` caps a page (stone 4, bark 8, slab 16, bound 24; question 1242).
   Signs on bark fade with its other marks (`fade_days`), and a touch-up refreshes those still there.
   Since pull request 670 (Codex, Q454), a daub doubles the lifetime of the cells or signs it marks. An offset in the existing fade timestamp preserves the ordinary expiry test. A live survey never shortens the remaining life of paint.
+- **Seen from a boat (Kyle, 2026-12-24):** sitting in a boat, a live map in the map slot also marks land and water out to its tier's `sea_sight_m`, coarser far off (`SeaSighting`; `docs/design/finding-the-way.md`).

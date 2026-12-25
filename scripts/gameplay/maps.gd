@@ -430,6 +430,7 @@ static func step_live(a: GameAuthority) -> void:
 			p.erase("map_live_at")
 			continue
 		var pos: Vector3 = p["pos"]
+		SeaSighting.step(a, pid, slot, pos)   # from a boat you see far coasts and islands, a little each frame (Kyle, 2026-12-24)
 		if p.has("map_live_at") and (p["map_live_at"] as Vector3).distance_to(pos) < step:
 			continue
 		p["map_live_at"] = pos

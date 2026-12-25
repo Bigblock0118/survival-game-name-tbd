@@ -1,6 +1,5 @@
 {
 	"_about": "Maps (asked for by Block, 2026-12-16; ROADMAP 'Maps'). A map is an item; what it shows is kept on the item's stack (Maps). Holding R with a map in hand marks what is around you onto its current page, and your position and facing as an arrow. A map with live: true in the map slot (F with it in hand, or drag it there on Tab; Block, 2026-12-22, replacing the off-hand) does that by itself as you walk, shows as a minimap and stays with you when you die. M opens the map in hand (or in the map slot) full-screen. Sizes, sight scaling, wear and which tiers work from the off-hand were decided by Block (ROADMAP questions 70-74); the exact numbers are a first draft, open to tuning.",
-
 	"settings": {
 		"_about": "stroke_s: real seconds per stroke of the update action (paced like a swing). move_cancel_m: moving further than this from where the update started starts it again. live_step_m: a live map in the map slot marks the ground again after you walk this far. hill_y: ground this high (blocks) or higher is drawn as hills. forest_trees: standing trees within forest_radius_m of a map cell's centre that make it forest. trail_cols: walked-bare (or packed) ground columns in a map square that make it show a trail. minimap_m: how much ground the minimap shows round you, in metres (Block, question 2801: about 256 m; the map screen shows the whole page and zooms with the mouse wheel). look: how pages are drawn (Block picked carved, 2026-12-20, question 1240): carved (smooth cut-in lines) or pixel (drawn small and scaled up crisp, pixel_screen times on the map screen and pixel_minimap times on the minimap).",
 		"stroke_s": 0.6,
@@ -16,51 +15,423 @@
 		"minimap_m": 256,
 		"slot_death_loss": true,
 		"auto_signs": {
-			"fell": {"icon": "fell", "name": "Where I fell"},
-			"camp": {"icon": "camp", "name": "My camp"}
-		}
+			"fell": {
+				"icon": "fell",
+				"name": "Where I fell"
+			},
+			"camp": {
+				"icon": "camp",
+				"name": "My camp"
+			}
+		},
+		"_sea_about": "Seen from a boat (Kyle, 2026-12-24: islands and coasts you sail within sight of drawn on your map; SeaSighting): a map in the map slot also marks the land and water out to its tier's sea_sight_m, every sea_step_m paddled, in squares sea_coarse times as big past twice its sight_m (the far shore is rougher), and only squares not marked better in the last sea_keep_h hours.",
+		"sea_step_m": 24.0,
+		"sea_coarse": 2,
+		"sea_keep_h": 24.0
 	},
-
 	"_colors_about": "Each player's arrow colour, by player id (1 = the first). Co-op players beyond the list take a colour from it again.",
-	"player_colors": [[0.78, 0.22, 0.14], [0.16, 0.38, 0.72], [0.2, 0.55, 0.25], [0.62, 0.32, 0.66], [0.82, 0.62, 0.12]],
-
+	"player_colors": [
+		[
+			0.78,
+			0.22,
+			0.14
+		],
+		[
+			0.16,
+			0.38,
+			0.72
+		],
+		[
+			0.2,
+			0.55,
+			0.25
+		],
+		[
+			0.62,
+			0.32,
+			0.66
+		],
+		[
+			0.82,
+			0.62,
+			0.12
+		]
+	],
 	"_tiers_about": "By map item. tier: 1-4 (Stone Age). side_m [quality 0, quality 100]: the side of one page in metres, by the map's quality. cells: grid cells per side of a page. pages: pages the map has, turned by hand. sight_m: how far around you an update marks. strokes: strokes of the update action. records: what it can show: water, rock (bare rock), hills, forest, marks (your fires, storage and traps), trails (worn paths: ground walked bare or packed, Trails; decided by Block, Q72). live: works as a minimap from the map slot (Block, 2026-12-22; it was the off-hand before) and is the only kind the map slot takes (the bark sheet too since 2026-12-20: Block asked for birch bark in the off hand, changing his Q74 answer; it still fades and cracks). fade_days: game days until scratched marks fade away (0 = they don't fade); faded cells drop out a few at a time, oldest first. needs: crafting actions (any one) a carried tool must have to mark it: knap (a hammerstone pecks) or carve (a sharp edge scratches or cuts). Sight and strokes scale with tier (decided by Block, Q71): low tiers see less and take more strokes. wear (lower tiers only, decided by Block, Q73): the map loses q_per_day quality per game day from age (blurring, cracking), never below floor; touch: a short touch-up (hold Shift+R, strokes, a carried tool with one of needs) brings it back to the quality it was made at and refreshes faded marks. death_q_loss: maps that don't age lose this much quality for good when you die carrying them. Sizes (side_m) decided by Block (Q70), then made 4 times wider with the same square size (cells 4 times as many; Block, 2026-12-23, question 2800: 'make all maps much larger'). auto_pages: a live map holds up to this many pages and starts the next one by itself when you walk off a page, laid edge to edge with the first (Block, question 2802; bark 4 and slab 9 pages, question 2804); the minimap and map screen show the page you are on. signs: hand signs a page holds (see signs below).",
 	"tiers": {
-		"map_stone": {"tier": 1, "side_m": [384, 640], "cells": 48, "pages": 1, "sight_m": 24, "strokes": 8,
-			"records": ["water", "rock", "hills"], "live": false, "fade_days": 0, "needs": ["knap", "carve"],
-			"wear": {"q_per_day": 0.5, "floor": 10}, "touch": {"strokes": 4, "needs": ["knap", "carve"]}, "signs": 4, "death_q_loss": 0},
-		"map_bark": {"tier": 2, "side_m": [512, 896], "cells": 64, "pages": 1, "auto_pages": 4, "sight_m": 32, "strokes": 6,
-			"records": ["water", "rock", "hills", "forest"], "live": true, "fade_days": 20, "paint_lifetime": 2, "needs": ["carve"],
-			"wear": {"q_per_day": 1.5, "floor": 10}, "touch": {"strokes": 3, "needs": ["carve"]}, "signs": 8, "death_q_loss": 0},
-		"map_slab": {"tier": 3, "side_m": [768, 1280], "cells": 96, "pages": 1, "auto_pages": 9, "sight_m": 48, "strokes": 5,
-			"records": ["water", "rock", "hills", "forest", "marks", "trails"], "live": true, "fade_days": 0, "needs": ["carve"],
-			"signs": 16, "death_q_loss": 15},
-		"map_bound": {"tier": 4, "side_m": [1024, 2048], "cells": 128, "pages": 4, "sight_m": 64, "strokes": 4,
-			"records": ["water", "rock", "hills", "forest", "marks", "trails"], "live": false, "fade_days": 0, "needs": ["carve"],
-			"signs": 24, "death_q_loss": 15}
+		"map_stone": {
+			"tier": 1,
+			"side_m": [
+				384,
+				640
+			],
+			"cells": 48,
+			"pages": 1,
+			"sight_m": 24,
+			"sea_sight_m": 160,
+			"strokes": 8,
+			"records": [
+				"water",
+				"rock",
+				"hills"
+			],
+			"live": false,
+			"fade_days": 0,
+			"needs": [
+				"knap",
+				"carve"
+			],
+			"wear": {
+				"q_per_day": 0.5,
+				"floor": 10
+			},
+			"touch": {
+				"strokes": 4,
+				"needs": [
+					"knap",
+					"carve"
+				]
+			},
+			"signs": 4,
+			"death_q_loss": 0
+		},
+		"map_bark": {
+			"tier": 2,
+			"side_m": [
+				512,
+				896
+			],
+			"cells": 64,
+			"pages": 1,
+			"auto_pages": 4,
+			"sight_m": 32,
+			"sea_sight_m": 240,
+			"strokes": 6,
+			"records": [
+				"water",
+				"rock",
+				"hills",
+				"forest"
+			],
+			"live": true,
+			"fade_days": 20,
+			"paint_lifetime": 2,
+			"needs": [
+				"carve"
+			],
+			"wear": {
+				"q_per_day": 1.5,
+				"floor": 10
+			},
+			"touch": {
+				"strokes": 3,
+				"needs": [
+					"carve"
+				]
+			},
+			"signs": 8,
+			"death_q_loss": 0
+		},
+		"map_slab": {
+			"tier": 3,
+			"side_m": [
+				768,
+				1280
+			],
+			"cells": 96,
+			"pages": 1,
+			"auto_pages": 9,
+			"sight_m": 48,
+			"sea_sight_m": 360,
+			"strokes": 5,
+			"records": [
+				"water",
+				"rock",
+				"hills",
+				"forest",
+				"marks",
+				"trails"
+			],
+			"live": true,
+			"fade_days": 0,
+			"needs": [
+				"carve"
+			],
+			"signs": 16,
+			"death_q_loss": 15
+		},
+		"map_bound": {
+			"tier": 4,
+			"side_m": [
+				1024,
+				2048
+			],
+			"cells": 128,
+			"pages": 4,
+			"sight_m": 64,
+			"sea_sight_m": 480,
+			"strokes": 4,
+			"records": [
+				"water",
+				"rock",
+				"hills",
+				"forest",
+				"marks",
+				"trails"
+			],
+			"live": false,
+			"fade_days": 0,
+			"needs": [
+				"carve"
+			],
+			"signs": 24,
+			"death_q_loss": 15
+		}
 	},
-
 	"_marks_about": "Entity types an update marks on maps that record marks, with the symbol they draw as.",
-	"marks": {"cairn": "waymark", "fire": "fire", "marker_stick": "waymark", "storage": "store", "trap": "trap", "woodpile": "wood"},
-
+	"marks": {
+		"cairn": "waymark",
+		"fire": "fire",
+		"marker_stick": "waymark",
+		"storage": "store",
+		"trap": "trap",
+		"woodpile": "wood"
+	},
 	"_signs_about": "Signs a player marks on a map by hand (asked for by Block, 2026-12-20): click a spot on the map screen (M), pick a sign and give it a name. Each is a small pixel picture, rows of 11 characters: # is the map's ink, o its accent (ochre on maps that have it), . is bare. The marks above draw with the same signs. auto_only: a sign only the map marks by itself (where you fell, an old work site), not offered on the map screen. A tier's signs value caps how many hand signs a page holds.",
 	"signs": {
-		"camp": {"name": "Camp", "px": ["....#......", "...#.#.....", "...#.#.....", "..#...#....", "..#.#.#....", ".#.###.#...", ".#.###.#...", "#..###..#..", "#########.."]},
-		"fire": {"name": "Fire", "px": [".....#.....", "....##.....", "....###.#..", "...##o####.", "..##ooo###.", "..#ooooo##.", "..#oooooo#.", "...#oooo#..", "....####...", ".#.......#.", "..#######.."]},
-		"water": {"name": "Water", "px": [".##...##...", "#..#.#..#.#", "....#....#.", "...........", ".##...##...", "#..#.#..#.#", "....#....#.", "...........", ".##...##...", "#..#.#..#.#", "....#....#."]},
-		"fish": {"name": "Fishing", "px": ["....####...", "..##oooo#.#", ".#o#ooooo##", "#ooooooooo#", ".#ooooooo##", "..##oooo#.#", "....####..."]},
-		"hunt": {"name": "Game", "px": ["#.#.#......", ".###.......", "..#........", ".##........", "###########", "..#########", "..##.....##", "..#.#...#.#", "..#.#...#.#"]},
-		"food": {"name": "Food", "px": ["....#......", "...#.......", "..##.##....", ".#..#..#...", ".#oo#oo#...", "..##.##.##.", "...##..#..#", "..#..#.#oo#", "..#oo#..##.", "...##......"]},
-		"wood": {"name": "Wood", "px": [".....#.....", "....###....", "...#####...", "..#######..", "....###....", "...#####...", "..#######..", ".#########.", ".....#.....", ".....#....."]},
-		"stone": {"name": "Stone", "px": ["....###....", "...#o.o#...", "..#.o.o.#..", ".#.......#.", "#.........#", ".#.......#.", "..#.....#..", "...#...#...", "....#.#....", ".....#....."]},
-		"cave": {"name": "Cave", "px": ["...#####...", "..#.....#..", ".#..###..#.", "#..#####..#", "#.#######.#", "#.#######.#", "#.#######.#", "###########"]},
-		"danger": {"name": "Danger", "px": ["..#######..", ".#.......#.", "#.........#", "#..##.##..#", "#..##.##..#", "#.........#", ".#...#...#.", "..#.....#..", "..#.#.#.#..", "...#####..."]},
-		"store": {"name": "Cache", "px": ["...........", "#.#.#.#.#.#", "###########", "#.........#", "#.oooooo..#", "#.oooooo..#", "#.........#", "###########"]},
-		"trap": {"name": "Trap", "px": ["........#..", ".......#...", "......#....", ".....#.....", "...###.....", "..#...#....", "..#...#....", "...#.#.....", "....#......", "...#.#.....", "..#...#...."]},
-		"waymark": {"name": "Trail marker", "px": ["...ooooo...", "....###....", "...#####...", "....###....", "..#######..", "...#####...", ".#########.", "..#######..", "###########"]},
-		"fell": {"name": "Where I fell", "auto_only": true, "px": ["...........", ".##.....##.", ".###...###.", "..###.###..", "...#ooo#...", "....ooo....", "...#ooo#...", "..###.###..", ".###...###.", ".##.....##.", "..........."]},
-		"old_site": {"name": "Old work site", "auto_only": true, "px": ["..#........", ".###...#...", ".#.#..###..", "#####.#.#..", "#.#.###.###", "###########", "#.#.#.#.#.#", "###########", ".oo.o..o.oo"]},
-		"cairn": {"name": "Meeting place", "px": ["....###....", "...#...#...", "....###....", "..##...##..", ".#.......#.", "..#######..", ".#..#.#..#.", "#...#.#...#", ".#########."]}
-
+		"camp": {
+			"name": "Camp",
+			"px": [
+				"....#......",
+				"...#.#.....",
+				"...#.#.....",
+				"..#...#....",
+				"..#.#.#....",
+				".#.###.#...",
+				".#.###.#...",
+				"#..###..#..",
+				"#########.."
+			]
+		},
+		"fire": {
+			"name": "Fire",
+			"px": [
+				".....#.....",
+				"....##.....",
+				"....###.#..",
+				"...##o####.",
+				"..##ooo###.",
+				"..#ooooo##.",
+				"..#oooooo#.",
+				"...#oooo#..",
+				"....####...",
+				".#.......#.",
+				"..#######.."
+			]
+		},
+		"water": {
+			"name": "Water",
+			"px": [
+				".##...##...",
+				"#..#.#..#.#",
+				"....#....#.",
+				"...........",
+				".##...##...",
+				"#..#.#..#.#",
+				"....#....#.",
+				"...........",
+				".##...##...",
+				"#..#.#..#.#",
+				"....#....#."
+			]
+		},
+		"fish": {
+			"name": "Fishing",
+			"px": [
+				"....####...",
+				"..##oooo#.#",
+				".#o#ooooo##",
+				"#ooooooooo#",
+				".#ooooooo##",
+				"..##oooo#.#",
+				"....####..."
+			]
+		},
+		"hunt": {
+			"name": "Game",
+			"px": [
+				"#.#.#......",
+				".###.......",
+				"..#........",
+				".##........",
+				"###########",
+				"..#########",
+				"..##.....##",
+				"..#.#...#.#",
+				"..#.#...#.#"
+			]
+		},
+		"food": {
+			"name": "Food",
+			"px": [
+				"....#......",
+				"...#.......",
+				"..##.##....",
+				".#..#..#...",
+				".#oo#oo#...",
+				"..##.##.##.",
+				"...##..#..#",
+				"..#..#.#oo#",
+				"..#oo#..##.",
+				"...##......"
+			]
+		},
+		"wood": {
+			"name": "Wood",
+			"px": [
+				".....#.....",
+				"....###....",
+				"...#####...",
+				"..#######..",
+				"....###....",
+				"...#####...",
+				"..#######..",
+				".#########.",
+				".....#.....",
+				".....#....."
+			]
+		},
+		"stone": {
+			"name": "Stone",
+			"px": [
+				"....###....",
+				"...#o.o#...",
+				"..#.o.o.#..",
+				".#.......#.",
+				"#.........#",
+				".#.......#.",
+				"..#.....#..",
+				"...#...#...",
+				"....#.#....",
+				".....#....."
+			]
+		},
+		"cave": {
+			"name": "Cave",
+			"px": [
+				"...#####...",
+				"..#.....#..",
+				".#..###..#.",
+				"#..#####..#",
+				"#.#######.#",
+				"#.#######.#",
+				"#.#######.#",
+				"###########"
+			]
+		},
+		"danger": {
+			"name": "Danger",
+			"px": [
+				"..#######..",
+				".#.......#.",
+				"#.........#",
+				"#..##.##..#",
+				"#..##.##..#",
+				"#.........#",
+				".#...#...#.",
+				"..#.....#..",
+				"..#.#.#.#..",
+				"...#####..."
+			]
+		},
+		"store": {
+			"name": "Cache",
+			"px": [
+				"...........",
+				"#.#.#.#.#.#",
+				"###########",
+				"#.........#",
+				"#.oooooo..#",
+				"#.oooooo..#",
+				"#.........#",
+				"###########"
+			]
+		},
+		"trap": {
+			"name": "Trap",
+			"px": [
+				"........#..",
+				".......#...",
+				"......#....",
+				".....#.....",
+				"...###.....",
+				"..#...#....",
+				"..#...#....",
+				"...#.#.....",
+				"....#......",
+				"...#.#.....",
+				"..#...#...."
+			]
+		},
+		"waymark": {
+			"name": "Trail marker",
+			"px": [
+				"...ooooo...",
+				"....###....",
+				"...#####...",
+				"....###....",
+				"..#######..",
+				"...#####...",
+				".#########.",
+				"..#######..",
+				"###########"
+			]
+		},
+		"fell": {
+			"name": "Where I fell",
+			"auto_only": true,
+			"px": [
+				"...........",
+				".##.....##.",
+				".###...###.",
+				"..###.###..",
+				"...#ooo#...",
+				"....ooo....",
+				"...#ooo#...",
+				"..###.###..",
+				".###...###.",
+				".##.....##.",
+				"..........."
+			]
+		},
+		"old_site": {
+			"name": "Old work site",
+			"auto_only": true,
+			"px": [
+				"..#........",
+				".###...#...",
+				".#.#..###..",
+				"#####.#.#..",
+				"#.#.###.###",
+				"###########",
+				"#.#.#.#.#.#",
+				"###########",
+				".oo.o..o.oo"
+			]
+		},
+		"cairn": {
+			"name": "Meeting place",
+			"px": [
+				"....###....",
+				"...#...#...",
+				"....###....",
+				"..##...##..",
+				".#.......#.",
+				"..#######..",
+				".#..#.#..#.",
+				"#...#.#...#",
+				".#########."
+			]
+		}
 	}
 }

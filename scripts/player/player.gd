@@ -87,6 +87,7 @@ var _boat_left_t := 0.0   # just got out: don't sit down again before the author
 var _boat_space := false  # Space was let go since sitting down (so the press that gets out is a new one)
 var _steer_sent := 0.0
 var _steer_t := 0.0
+var _paddle_sent := false   # a boat's crew: told the authority we're paddling (Canoes.paddle)
 var _fall := {}   # the fall going on now (FallDamage.track; Block, question 330)
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
@@ -750,7 +751,7 @@ func _physics_process_step(delta: float) -> void:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
 	# The eye drops while sneaking or sitting in a canoe and rises again after.
-	var eye := (Canoes.eye_m() if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
+	var eye := (Canoes.eye_m(Canoes.riding(authority, player_id)) if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
 
@@ -765,15 +766,18 @@ func _boat_seat(delta: float) -> Dictionary:
 	if e.is_empty():
 		_boat_id = -1
 		return {}
-	var seat: Vector3 = (e["pos"] as Vector3) + Vector3(0, Canoes.seat_m(), 0)
+	var seat := Canoes.seat_pos(e, player_id)
 	if int(e["id"]) != _boat_id:
 		_boat_id = int(e["id"])
 		_boat_heading = float(e.get("yaw", 0.0))
 		_steer_sent = _boat_heading
 		_boat_speed = 0.0
 		_boat_space = false
+		_paddle_sent = false
 		position = seat
 		velocity = Vector3.ZERO
+	elif not Canoes.steers(e, player_id):
+		position = seat   # a boat's crew sit where it carries them (Kyle, 2026-12-24)
 	elif Vector2(position.x - seat.x, position.z - seat.z).length() > 3.0:
 		# Moved away some other way (a respawn): leave the canoe behind.
 		authority.request_board(player_id, false)
@@ -797,7 +801,16 @@ func _step_boat(e: Dictionary, input: Vector2, space: bool, delta: float) -> voi
 		_boat_left_t = 1.0
 		_boat_id = -1
 		return
-	var mult := Canoes.paddle_mult(Canoes.held_item(authority, player_id)) * Canoes.load_mult(e)
+	if not Canoes.steers(e, player_id):
+		# A boat's crew: W paddles with the steerer, who moves the boat.
+		var pad := input.y < -0.5
+		if pad != _paddle_sent:
+			_paddle_sent = pad
+			authority.request_paddle(player_id, pad)
+		velocity = Vector3.ZERO
+		on_floor = true
+		return
+	var mult := Canoes.paddle_mult(Canoes.held_item(authority, player_id), e) * Canoes.load_mult(e) * Canoes.crew_mult(e) * HideBoats.leak_mult(e)
 	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta)
 	position = r["pos"]
 	_boat_heading = r["heading"]

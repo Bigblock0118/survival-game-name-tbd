@@ -1935,8 +1935,12 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 	if d.get("category", "") == "container" and int(d.get("container", {}).get("slots", 0)) < 1:
 		_err.call(w, "container needs slots")
 	var boat: Dictionary = d.get("container", {}).get("boat", {})
-	if not boat.is_empty():
-		for key in ["load_kg", "length_load_kg", "length_min_m", "length_max_m"]:
+	if not boat.is_empty() and float(boat.get("load_kg", 0.0)) <= 0.0:
+		_err.call(w, "container boat load_kg must be above 0")
+	# Only a canoe hollowed from a log scales its load with the log's length; a
+	# raft's load is its logs' and a hide boat has one size (Kyle, 2026-12-24).
+	if not boat.is_empty() and not d.has("raft") and not boat.has("length_m"):
+		for key in ["length_load_kg", "length_min_m", "length_max_m"]:
 			if float(boat.get(key, 0.0)) <= 0.0:
 				_err.call(w, "container boat %s must be above 0" % key)
 		if int(boat.get("load_slots_min", 0)) < 1 or int(boat.get("load_slots_max", 0)) < int(boat.get("load_slots_min", 0)):

@@ -19926,6 +19926,209 @@
 					0.34
 				]
 			}
+		},
+		"log_raft": {
+			"name": "Log raft",
+			"category": "container",
+			"stage": "basic",
+			"weight": 160.0,
+			"stack": 1,
+			"parts": [
+				{
+					"role": "spade_blade",
+					"label": "Wood",
+					"weight": 1.0,
+					"default": "pine",
+					"default_condition": "green"
+				}
+			],
+			"raft": {
+				"_about": "Rafts (Kyle, 2026-12-24; first-draft numbers): hold rope and right-click a felled log log_len_m long and log_radius_m thick. The first log starts a raft where it lies and takes start_uses as well (two cross poles); each next log within join_m is lashed on beside it with rope_per_log rope. It carries anyone from min_logs and takes up to max_logs, carrying load_per_log_kg a log. Storm waves wash over it from roughness wash_from (SeaWaves), wetting everyone on it up to wash_wet_per_h at the roughest.",
+				"log_len_m": [
+					2.0,
+					3.5
+				],
+				"log_radius_m": [
+					0.1,
+					0.25
+				],
+				"start_uses": {
+					"pole": 2
+				},
+				"rope_per_log": 1,
+				"join_m": 4.0,
+				"min_logs": 4,
+				"max_logs": 6,
+				"load_per_log_kg": 40.0,
+				"wash_from": 0.35,
+				"wash_wet_per_h": 60.0
+			},
+			"container": {
+				"_about": "Logs lashed side by side into a raft (Kyle, 2026-12-24: a log raft first, carrying two and a big load). Its grid is the load; Hitch up drags it slowly into the water; it is never picked up (Canoes, Rafts).",
+				"slots": 10,
+				"grid": [
+					5,
+					2
+				],
+				"placeable": false,
+				"carry_full": false,
+				"model": [
+					0.6,
+					0.5
+				],
+				"spoil_mult": 1.0,
+				"raid_mult": 1.0,
+				"haul": {
+					"rope_m": 2.6,
+					"max_kg": 240.0,
+					"empty_mult": 0.55,
+					"full_mult": 0.35,
+					"over_mult": 0.2,
+					"log_max_m": 0.0,
+					"ground": {
+						"trail": 1.1,
+						"open": 1.0,
+						"tall_grass": 0.9,
+						"rough": 0.8,
+						"snow": 1.05,
+						"ice": 1.15,
+						"frozen": 1.05
+					}
+				},
+				"boat": {
+					"_about": "Canoes, as for the dugout canoe (Kyle, 2026-12-24; first-draft numbers): slow and steady, it never rolls over (tip_slope 0) but storm waves wash over it (Rafts). seats people sit on it: the first at seat_z[0] (metres from its middle, toward the front) steers, the rest sit at the next seat_z and each adds crew_add of the speed while paddling. load_kg is the load at its fewest logs; each log past that carries more (Rafts.load_kg).",
+					"noun": "raft",
+					"seats": 2,
+					"seat_z": [
+						-0.7,
+						0.6
+					],
+					"crew_add": 0.6,
+					"float_m": 0.35,
+					"draft_m": 0.2,
+					"seat_m": 0.32,
+					"eye_m": 0.9,
+					"paddle_mps": 0.9,
+					"hands_mult": 0.4,
+					"back_mult": 0.5,
+					"accel_mps2": 0.4,
+					"glide_mps2": 0.3,
+					"turn_dps": 35.0,
+					"drift": 1.0,
+					"load_kg": 160.0,
+					"loaded_mult": 0.75,
+					"tip_slope": 0.0,
+					"roll_warn": 0.7,
+					"warn_every_h": 0.05
+				}
+			},
+			"look": {
+				"shape": "log",
+				"color": [
+					0.55,
+					0.42,
+					0.27
+				]
+			}
+		},
+		"hide_boat": {
+			"name": "Hide boat",
+			"category": "container",
+			"stage": "basic",
+			"weight": 45.0,
+			"stack": 1,
+			"_about": "Rawhides sewn over a frame of bent rods, like the Irish currach or the umiak (Kyle, 2026-12-24: carries more and handles rougher water). Made like a sled and set down at the water (right-click); light enough to take up again when it is empty. Its greased hides soak while it lies in the water: grease it again with fat on dry land (HideBoats).",
+			"parts": [
+				{
+					"role": "haft",
+					"weight": 1.0,
+					"default": "hazel",
+					"default_condition": "green"
+				}
+			],
+			"hide_boat": {
+				"_about": "HideBoats (Kyle, 2026-12-24; first-draft numbers): afloat, its hides soak soak_per_h a game hour (1 = soaked through) and dry dry_per_h out of the water. From soft_at it is said to be softening; from leak_at it leaks, slowing it to leak_mult. Right-click it on dry land holding one of grease_items to grease it again (soak back to 0).",
+				"soak_per_h": 0.014,
+				"dry_per_h": 0.03,
+				"soft_at": 0.6,
+				"leak_at": 1.0,
+				"leak_mult": 0.6,
+				"grease_items": [
+					"animal_fat",
+					"tallow"
+				]
+			},
+			"container": {
+				"_about": "A hide boat's load (Kyle, 2026-12-24). Set it down by the water (right-click), Hitch up to drag it, Get in to paddle; take it up again when it is empty (Canoes).",
+				"slots": 9,
+				"grid": [
+					3,
+					3
+				],
+				"placeable": true,
+				"carry_full": false,
+				"model": [
+					0.6,
+					0.5
+				],
+				"spoil_mult": 1.0,
+				"raid_mult": 1.0,
+				"haul": {
+					"rope_m": 2.6,
+					"max_kg": 160.0,
+					"empty_mult": 0.85,
+					"full_mult": 0.5,
+					"over_mult": 0.25,
+					"log_max_m": 0.0,
+					"ground": {
+						"trail": 1.1,
+						"open": 1.0,
+						"tall_grass": 0.9,
+						"rough": 0.8,
+						"snow": 1.05,
+						"ice": 1.15,
+						"frozen": 1.05
+					}
+				},
+				"boat": {
+					"_about": "Canoes, as for the dugout canoe (Kyle, 2026-12-24; first-draft numbers): it carries three (seats; the first at seat_z[0] at the stern steers, each other paddling adds crew_add of the speed) and rides storm waves much better than a canoe (tip_slope). length_m and half_beam_m size it, since it isn't made from a log.",
+					"noun": "hide boat",
+					"seats": 3,
+					"seat_z": [
+						-1.5,
+						-0.1,
+						1.0
+					],
+					"crew_add": 0.45,
+					"length_m": 4.5,
+					"half_beam_m": 0.65,
+					"carry": true,
+					"float_m": 0.3,
+					"draft_m": 0.12,
+					"seat_m": 0.28,
+					"eye_m": 0.9,
+					"paddle_mps": 1.7,
+					"hands_mult": 0.35,
+					"back_mult": 0.5,
+					"accel_mps2": 0.8,
+					"glide_mps2": 0.4,
+					"turn_dps": 55.0,
+					"drift": 0.8,
+					"load_kg": 90.0,
+					"loaded_mult": 0.8,
+					"tip_slope": 0.32,
+					"roll_warn": 0.7,
+					"warn_every_h": 0.05
+				}
+			},
+			"look": {
+				"shape": "flake",
+				"color": [
+					0.76,
+					0.62,
+					0.43
+				]
+			}
 		}
 	},
 	"_acorn_about": "M4 acorns (decided by Block: gathered under oaks, leached in a container set in the stream, or faster by boiling). leaches_into names what they become after leach_h game hours in a bark tub set in the stream; boil_minutes overrides fire.json boil_minutes for this item (boiling with changes of water takes longer than cooking). First-draft numbers.",
