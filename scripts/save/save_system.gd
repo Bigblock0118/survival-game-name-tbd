@@ -12,7 +12,7 @@ extends RefCounted
 ## is in docs/design/save-versions.md. Keep the line below a bare number: two
 ## branches that both write the next number then merge without a conflict, and
 ## CI checks that a bump is exactly one above main's (save_version.py).
-const VERSION := 87
+const VERSION := 95   # 95 = one-off all-PRs test build 13 (main 87 + every open PR); never merge
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
