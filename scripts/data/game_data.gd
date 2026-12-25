@@ -768,6 +768,25 @@ static func _validate_guide_layout(lay: Dictionary, entries: Dictionary, guide: 
 	for p in lay.get("about", {}):
 		if not entries.has(p):
 			errors.append("guide_layout.json: a line about '%s', which no guide page has" % p)
+	# The tabs (Block, 2026-12-25): a chapter's tab must be one of them; a
+	# block is listed in one folder at most, and only a block that exists.
+	var tab_ids := {}
+	for t in lay.get("tabs", []):
+		if not (t is Dictionary) or str(t.get("id", "")) == "" or str(t.get("title", "")) == "" or tab_ids.has(t.get("id", "")):
+			errors.append("guide_layout.json: every tab needs its own id and a title")
+			continue
+		tab_ids[t["id"]] = true
+	if not tab_ids.is_empty():
+		for ch in lay.get("chapters", []):
+			if ch is Dictionary and ch.has("tab") and not tab_ids.has(ch["tab"]):
+				errors.append("guide_layout.json: chapter %s is under tab '%s', which isn't one" % [ch.get("id", ""), ch["tab"]])
+	var foldered := {}
+	var folders: Dictionary = lay.get("block_folders", {})
+	for f in folders:
+		for b in folders[f]:
+			if foldered.has(b) or BlockRegistry.state_of(str(b)) < 0:
+				errors.append("guide_layout.json: block folder %s lists '%s', which is no block or is listed twice" % [f, b])
+			foldered[b] = true
 
 
 

@@ -29,10 +29,13 @@ static func run(t) -> void:
 				unlisted.append(en["id"])
 	t.check(twice.is_empty() and unlisted.is_empty() and seen.size() == entries,
 		"every written guide page is in one chapter (twice %s, missing %s)" % [str(twice), str(unlisted)])
+	# Under each tab the written chapters come in the layout's order, and the tabs in theirs.
 	var order := []
-	for lc in lay.get("chapters", []):
-		order.append(str(lc["id"]))
-	t.check(written.slice(0, order.size()) == order, "the written chapters come in the layout's order")
+	for tb in GuideBook.tabs():
+		for lc in lay.get("chapters", []):
+			if str(lc.get("tab", "guides")) == str(tb["id"]):
+				order.append(str(lc["id"]))
+	t.check(written.slice(0, order.size()) == order, "the written chapters come in the layout's order under each tab, Guides first")
 	t.check(GuideBook.chapter_of("entry:smelting") == "Copper and bronze" and GuideBook.chapter_of("entry:farming") == "Farming and keeping animals"
 		and GuideBook.chapter_of("entry:stews") == GuideBook.chapter_of("entry:fire") and GuideBook.chapter_of("entry:bug_reports") != GuideBook.chapter_of("entry:first_day"),
 		"related pages share a chapter: metal together, farming out of hunting, cooking with fire, help pages out of Getting started")
@@ -136,8 +139,68 @@ static func run(t) -> void:
 		"a fresh guide opens on Contents with every chapter folded (%d open)" % unfolded)
 	fresh.free()
 
+	# Tabs over the list (Block, 2026-12-25: "We need 3-4 chapter tabs, such as
+	# guides, mechanics, blocks and items").
+	var tab_ids := []
+	for tb in GuideBook.tabs():
+		tab_ids.append(str(tb["id"]))
+	t.check(tab_ids == ["guides", "mechanics", "blocks", "items"], "the guide has four tabs: Guides, Mechanics, Blocks and Items (%s)" % str(tab_ids))
+	t.check(GuideBook.tab_of(GuideBook.CONTENTS) == "guides" and GuideBook.tab_of("entry:fire") == "guides" and GuideBook.tab_of("entry:temperature") == "mechanics"
+		and GuideBook.tab_of("controls:0") == "mechanics" and GuideBook.tab_of("block:granite") == "blocks" and GuideBook.tab_of("item:stone_hand_axe") == "items"
+		and GuideBook.tab_of(GuideBook.all_pages().filter(func(p): return str(p).begins_with("recipe:"))[0]) == "items",
+		"each page is under its tab: how-to pages under Guides, survival and controls under Mechanics, blocks, items and recipes")
+	var tabbed := GuidePanel.new()
+	tabbed.setup()
+	tabbed.open_page("entry:temperature")
+	var heads := []
+	it = tabbed._tree.get_root().get_first_child()
+	while it != null:
+		heads.append(it.get_text(0))
+		it = it.get_next()
+	t.check(tabbed.current_tab() == "mechanics" and heads.has("Staying alive") and not heads.has("Getting started") and not heads.has("Contents"),
+		"opening a page shows its tab's chapters only (%s)" % str(heads))
+	tabbed._on_tab_changed(2)
+	heads.clear()
+	it = tabbed._tree.get_root().get_first_child()
+	while it != null:
+		heads.append(it.get_text(0))
+		it = it.get_next()
+	t.check(tabbed.current_tab() == "blocks" and heads.has("Rock and ore") and not heads.has("Staying alive") and tabbed.current_page() == "entry:temperature",
+		"clicking a tab shows its chapters and keeps the page open (%s)" % str(heads))
+	tabbed.open_page("item:stone_hand_axe")
+	var sel: TreeItem = tabbed._tree.get_selected()
+	t.check(tabbed.current_tab() == "items" and sel != null and str(sel.get_metadata(0)) == "item:stone_hand_axe", "a link to an item switches to Items and selects it in its folder")
+	tabbed.free()
+	t.check(GuideBook.text(GuideBook.CONTENTS).contains("[b]Mechanics[/b]") and GuideBook.text(GuideBook.CONTENTS).contains("[url=block:"),
+		"the Contents page lists every tab's chapters")
+
+	# A page for every block: how to break or collect it and what it gives.
+	var no_page := []
+	var tb_names: PackedStringArray = BlockRegistry.tables()["type_names"]
+	for tn in tb_names:
+		var st := BlockRegistry.state_of(tn)
+		if tn == "air" or tn == BlockRegistry.UNKNOWN or int(BlockRegistry.tables()["half_base"][st]) != 0:
+			continue
+		if not GuideBook.exists("block:" + tn) or GuideBook.text("block:" + tn) == "":
+			no_page.append(tn)
+	t.check(no_page.is_empty() and not GuideBook.exists("block:granite_half"), "every block but half steps has a page (missing %s)" % str(no_page))
+	var granite := GuideBook.text("block:granite")
+	t.check(GuideBook.title("block:granite") == "Granite" and granite.contains("breaks rock") and granite.contains("[url=block:granite_rubble]") and granite.contains("half-height step"),
+		"a rock's page says what breaks it, what it breaks into, and that it lies as a half step")
+	t.check(GuideBook.text("block:loose_dirt").contains("[url=item:dirt]") and GuideBook.text("block:wattle_wall").contains("[url=item:wattle_panel]"),
+		"loose ground says what it gives, a placed piece what it comes back as")
+	var bfound := false
+	for grp in GuideBook.find("granite")["groups"]:
+		if grp[0] == GuideBook.BLOCKS_GROUP or (grp[1] as Array).has("block:granite"):
+			bfound = true
+	t.check(bfound, "search finds block pages")
+
 	# The layout file is checked: a page listed that no guide page has is an error.
 	var errors: Array[String] = []
 	GameData._validate_guide_layout({"chapters": [{"id": "x", "title": "X", "pages": ["no_such_page"], "takes": ["no_such_chapter"]}], "about": {"nope": "y"}},
 		{"fire": true}, [{"id": "start"}], errors)
 	t.check(errors.size() == 3, "the layout refuses a page, a chapter and a line about nothing (%d errors)" % errors.size())
+	errors.clear()
+	GameData._validate_guide_layout({"tabs": [{"id": "guides", "title": "Guides"}], "chapters": [{"id": "x", "title": "X", "tab": "nope"}],
+		"block_folders": {"Rock": ["granite", "no_such_block"], "Again": ["granite"]}}, {}, [], errors)
+	t.check(errors.size() == 3, "the layout refuses a chapter under no tab and a block folder listing no block or one twice (%d errors)" % errors.size())

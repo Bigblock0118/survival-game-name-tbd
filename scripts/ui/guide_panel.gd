@@ -32,6 +32,8 @@ var _full := false               # the page's long lists opened ("and N more" cl
 var _page := ""
 var _history: Array[String] = []
 var _quiet := false   # the list is being folded or selected by code: a selection it moves opens nothing
+var _tabs: TabBar
+var _tab := "guides"   # the tab whose chapters the list shows (GuideBook.tabs)
 var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## The player's journal page (Block's progression aid 4), set by main:
 ## returns its BBCode (Journal.page_text for the local player).
@@ -134,6 +136,16 @@ func setup() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 4)
 	cols.add_child(left)
+	# Tabs over the list (Block, 2026-12-25: "We need 3-4 chapter tabs, such as
+	# guides, mechanics, blocks and items"), each showing its own chapters.
+	_tabs = TabBar.new()
+	_tabs.focus_mode = Control.FOCUS_NONE
+	_tabs.clip_tabs = false
+	for t in GuideBook.tabs():
+		_tabs.add_tab(str(t["title"]))
+		_tabs.set_tab_tooltip(_tabs.tab_count - 1, str(t.get("about", "")))
+	_tabs.tab_changed.connect(_on_tab_changed)
+	left.add_child(_tabs)
 	left.add_child(_found)
 	left.add_child(_tree)
 	var right := VBoxContainer.new()
@@ -262,13 +274,14 @@ func _fill_tree() -> void:
 					si.set_custom_color(0, UiStyle.INK_DIM)
 					si.set_custom_font_size(0, TextSize.px(SNIPPET_FONT))
 		return
-	var ci0 := _tree.create_item(root)
-	ci0.set_text(0, "Contents")
-	ci0.set_metadata(0, GuideBook.CONTENTS)
-	ci0.set_custom_color(0, UiStyle.INK_HEAD)
-	if _page == GuideBook.CONTENTS:
-		ci0.select(0)
-	if journal_text.is_valid():
+	if _tab == "guides":
+		var ci0 := _tree.create_item(root)
+		ci0.set_text(0, "Contents")
+		ci0.set_metadata(0, GuideBook.CONTENTS)
+		ci0.set_custom_color(0, UiStyle.INK_HEAD)
+		if _page == GuideBook.CONTENTS:
+			ci0.select(0)
+	if journal_text.is_valid() and _tab == "guides":
 		var ji := _tree.create_item(root)
 		ji.set_text(0, "Your journal")
 		ji.set_metadata(0, JOURNAL)
@@ -277,6 +290,8 @@ func _fill_tree() -> void:
 			ji.select(0)
 	var here := GuideBook.chapter_of(_page)
 	for ch in GuideBook.chapters():
+		if str(ch.get("tab", "guides")) != _tab:
+			continue
 		var pages: Array = ch["pages"]
 		var shown := pages
 		var ci := _tree.create_item(root)
@@ -318,6 +333,46 @@ func _page_item(parent: TreeItem, p: String) -> void:
 		it.select(0)
 
 
+## Show the list of one tab's chapters ("guides", "mechanics", "blocks", "items"),
+## as a page opened elsewhere does for its own tab. A search's results stay.
+func show_tab(id: String) -> void:
+	var i := -1
+	var all := GuideBook.tabs()
+	for k in all.size():
+		if str(all[k]["id"]) == id:
+			i = k
+	if i < 0 or (id == _tab and _tabs.current_tab == i):
+		return
+	_tab = id
+	_quiet = true
+	_tabs.current_tab = i
+	_quiet = false
+	if not searching():
+		_fill_tree()
+
+
+func current_tab() -> String:
+	return _tab
+
+
+## A tab clicked: its chapters, folded but the one being read; a search is cleared.
+func _on_tab_changed(i: int) -> void:
+	if _quiet:
+		return
+	var all := GuideBook.tabs()
+	if i < 0 or i >= all.size():
+		return
+	_tab = str(all[i]["id"])
+	if searching():
+		_search.text = ""
+		_hits = {}
+	_fill_tree()
+	if GuideBook.tab_of(_page) == _tab:
+		_select_in_tree(_page)
+	elif _tree.get_root() != null and _tree.get_root().get_first_child() != null:
+		_tree.scroll_to_item(_tree.get_root().get_first_child())
+
+
 func _on_tree_selected() -> void:
 	if _quiet:
 		return
@@ -341,6 +396,7 @@ func open_page(page: String, remember := true) -> void:
 		_text.scroll_to_line(0)
 		_preview.show_pattern({}, "")
 		_update_nav()
+		show_tab("guides")
 		_select_in_tree(page)
 		return
 	if not GuideBook.exists(page):
@@ -357,6 +413,7 @@ func open_page(page: String, remember := true) -> void:
 	var pat := GuideBook.pattern(page)
 	_preview.show_pattern(pat, GameData.recipe(page.get_slice(":", 1)).get("input", "") if not pat.is_empty() else "")
 	_update_nav()
+	show_tab(GuideBook.tab_of(page))
 	_select_in_tree(page)
 
 
@@ -543,8 +600,13 @@ func _select_in_tree(page: String) -> void:
 	if it == null:
 		return
 	_quiet = true
-	if not it.is_selected(0):
-		it.select(0)
+	# Its folder and chapter open first: an item selected while folded away
+	# isn't drawn as selected once they open.
+	var up0 := it.get_parent()
+	while up0 != null:
+		up0.collapsed = false
+		up0 = up0.get_parent()
+	it.select(0)
 	if not searching():
 		# Fold the other chapters, open this one (and its folder).
 		var top := it
@@ -635,6 +697,7 @@ func open_on(page := "") -> void:
 	if page != "":
 		open_page(page)
 	if fresh:
+		show_tab(GuideBook.tab_of(_page))
 		_fold_all()
 	fit_screen()
 

@@ -18,6 +18,14 @@ const IMAGE_DIR := "res://assets/guide/"
 const IMAGE_WIDTH := 600
 const TOKEN := "\\{(\\w+):(\\w+)(?:\\|([^}]*))?\\}"
 const ITEMS_CHAPTER := "Materials and tools"
+## The tabs over the list (Block, 2026-12-25: "We need 3-4 chapter tabs, such
+## as guides, mechanics, blocks and items"), when data/guide_layout.json has none.
+const TABS := [{"id": "guides", "title": "Guides"}, {"id": "mechanics", "title": "Mechanics"},
+	{"id": "blocks", "title": "Blocks"}, {"id": "items", "title": "Items"}]
+const BLOCKS_GROUP := "Blocks"
+const OTHER_BLOCKS := "Other blocks"
+## Words for how hard a block is to break or dig (toughness up to each number).
+const HARDNESS := [[1.0, "soft and quick to work"], [2.0, "firm"], [4.0, "hard and slow to break"], [99.0, "very hard, the slowest to break"]]
 const CATEGORY_ORDER := ["material", "part", "tool", "ammo", "container", "clothing", "food", "waste", "bulk", "block"]
 const CATEGORY_NAMES := {"material": "Raw material", "part": "Part", "tool": "Tool", "ammo": "Ammunition", "container": "Container", "clothing": "Clothing",
 	"food": "Food", "waste": "Waste", "bulk": "Loose material", "block": "Block"}
@@ -48,11 +56,26 @@ static func _layout() -> Dictionary:
 		if is_same(cached["db"], db):
 			return cached
 	var chs := _build_chapters()
+	# Chapters under each tab in the tabs' order, keeping their own order within one.
+	var tab_rank := {}
+	for t in tabs():
+		tab_rank[str(t["id"])] = tab_rank.size()
+	var by_tab := []
+	for t in tabs():
+		for ch in chs:
+			if str(ch.get("tab", "guides")) == str(t["id"]):
+				by_tab.append(ch)
+	for ch in chs:
+		if not tab_rank.has(str(ch.get("tab", "guides"))):
+			by_tab.append(ch)
+	chs = by_tab
 	var where := {}
+	var tab_of_ch := {}
 	var order: Array[String] = []
 	var reading: Array[String] = [CONTENTS]   # order with the guide's contents and each written chapter's contents page before its pages
 	where[CONTENTS] = ""
 	for ch in chs:
+		tab_of_ch[ch["title"]] = str(ch.get("tab", "guides"))
 		if ch.has("id"):
 			where[contents_page(ch["id"])] = ch["title"]
 			reading.append(contents_page(ch["id"]))
@@ -60,7 +83,7 @@ static func _layout() -> Dictionary:
 			where[p] = ch["title"]
 			order.append(p)
 			reading.append(p)
-	var lay := {"db": db, "chapters": chs, "where": where, "order": order, "reading": reading}
+	var lay := {"db": db, "chapters": chs, "where": where, "order": order, "reading": reading, "tab_of": tab_of_ch}
 	Engine.set_meta(meta, lay)
 	return lay
 
@@ -72,7 +95,8 @@ static func _build_chapters() -> Array:
 	var cp: Array[String] = []
 	for i in HUD.help_pages().size():
 		cp.append("controls:%d" % i)
-	out.append({"title": CONTROLS_CHAPTER, "pages": cp})
+	out.append({"title": CONTROLS_CHAPTER, "pages": cp, "tab": "mechanics"})
+	out.append_array(_block_chapters())
 	# The generated chapters come in folders (question 3005, Block 2026-12-23):
 	# recipes by how they're made, items by category, each folder A to Z.
 	var rfolders := {}
@@ -81,7 +105,9 @@ static func _build_chapters() -> Array:
 		(rfolders.get_or_add(f, []) as Array).append("recipe:" + rid)
 	var rnames: Array = rfolders.keys()
 	rnames.sort_custom(func(a, b): return _folder_rank(a) < _folder_rank(b) or (_folder_rank(a) == _folder_rank(b) and a < b))
-	out.append(_foldered(RECIPES_CHAPTER, rnames, rfolders))
+	var rch := _foldered(RECIPES_CHAPTER, rnames, rfolders)
+	rch["tab"] = "items"
+	out.append(rch)
 	var ifolders := {}
 	var inames := []
 	for cat in CATEGORY_ORDER:
@@ -93,8 +119,139 @@ static func _build_chapters() -> Array:
 			var name := str(CATEGORY_FOLDERS.get(cat, cat))
 			ifolders[name] = pages
 			inames.append(name)
-	out.append(_foldered(ITEMS_CHAPTER, inames, ifolders))
+	var ich := _foldered(ITEMS_CHAPTER, inames, ifolders)
+	ich["tab"] = "items"
+	out.append(ich)
 	return out
+
+
+## The tabs over the guide's list, in order: [{"id", "title", "about"}].
+static func tabs() -> Array:
+	var t: Array = GameData.guide_layout().get("tabs", [])
+	return TABS if t.is_empty() else t
+
+
+## The tab a page is listed under ("guides" for the Contents page and anything unknown).
+static func tab_of(page: String) -> String:
+	return str((_layout()["tab_of"] as Dictionary).get(chapter_of(page), "guides"))
+
+
+## The block types the guide has a page for: every one but air, the stand-in
+## for unknown blocks and half-height steps (told on their full block's page).
+static func _block_types() -> PackedStringArray:
+	var t := BlockRegistry.tables()
+	var out := PackedStringArray()
+	for tn in t["type_names"]:
+		if tn == "air" or tn == BlockRegistry.UNKNOWN:
+			continue
+		var s := BlockRegistry.state_of(tn)
+		if s < 0 or int(t["half_base"][s]) != 0:
+			continue
+		out.append(tn)
+	return out
+
+
+## The Blocks tab's chapters: one per folder data/guide_layout.json's
+## "block_folders" names, in its order, pages in its order; a block it doesn't
+## list goes in Other blocks, A to Z.
+static func _block_chapters() -> Array:
+	var have := {}
+	for tn in _block_types():
+		have[tn] = true
+	var out := []
+	var folders: Dictionary = GameData.guide_layout().get("block_folders", {})
+	for fname in folders:
+		var pages: Array[String] = []
+		for tn in folders[fname]:
+			if have.has(str(tn)):
+				pages.append("block:" + str(tn))
+				have.erase(str(tn))
+		if not pages.is_empty():
+			out.append({"title": str(fname), "pages": pages, "tab": "blocks"})
+	if not have.is_empty():
+		var rest := []
+		for tn in have:
+			rest.append([title("block:" + str(tn)).to_lower(), "block:" + str(tn)])
+		rest.sort()
+		var pages: Array[String] = []
+		for r in rest:
+			pages.append(r[1])
+		out.append({"title": OTHER_BLOCKS, "pages": pages, "tab": "blocks"})
+	return out
+
+
+## The tools whose action is `action` ("break", "loosen", "scoop"), as links, the first few.
+static func _tools_that(action: String, most := 5) -> String:
+	var names := PackedStringArray()
+	var more := 0
+	for iid in GameData.items():
+		if ToolDefs.is_tool_item(iid) and ToolDefs.tool_data(iid).has(action):
+			if names.size() < most:
+				names.append(link("item:" + iid))
+			else:
+				more += 1
+	if names.is_empty():
+		return ""
+	return ", ".join(names) + (" and %d more" % more if more > 0 else "")
+
+
+## A block's page: what it is, how to break or take it down and what that
+## gives, how well it keeps warmth in, built from data/blocks.json.
+static func _block_text(tn: String) -> String:
+	var t := BlockRegistry.tables()
+	var s := BlockRegistry.state_of(tn)
+	if s < 0:
+		return ""
+	var lines := PackedStringArray()
+	var harvest := int(t["harvest"][s])
+	var tough := float(t["toughness"][s])
+	var hard := ""
+	for h in HARDNESS:
+		if tough <= float(h[0]):
+			hard = str(h[1])
+			break
+	var into := ""
+	var bt := int(t["breaks_to"][s])
+	if bt > 0:
+		into = link("block:" + BlockRegistry.type_name(bt), str(t["labels"][bt]).to_lower()) if exists("block:" + BlockRegistry.type_name(bt)) else str(t["labels"][bt]).to_lower()
+	var see_digging := (" See %s." % link("entry:digging")) if not _entry("digging").is_empty() else ""
+	if int(t["shape"][s]) > 0:
+		var dr := str(t["drops"][s])
+		var back := (" It comes back as %s when you take it down." % link("item:" + dr)) if dr != "" and not GameData.item(dr).is_empty() else ""
+		lines.append("[b]A piece you place.[/b] You set it down whole, and it falls when nothing holds it up.%s" % back)
+		if bool(t["carries"][s]):
+			lines.append("Other pieces can stand on it.")
+	elif harvest == BlockRegistry.HARVEST["stone"]:
+		var tools := _tools_that("break")
+		lines.append("[b]Breaking it.[/b] Hold the left mouse button on it with a tool that breaks rock%s to break it%s, then collect that by hand (hold E) or with a spade. It is %s.%s"
+			% [(" (" + tools + ")") if tools != "" else "", (" into " + into) if into != "" else "", hard, see_digging])
+	elif harvest == BlockRegistry.HARVEST["soil"]:
+		var tools := _tools_that("loosen")
+		lines.append("[b]Digging it.[/b] Hold the left mouse button on it with a tool that loosens soil%s to loosen it%s, then collect that by hand (hold E) or with a spade. It is %s.%s"
+			% [(" (" + tools + ")") if tools != "" else "", (" into " + into) if into != "" else "", hard, see_digging])
+	elif harvest == BlockRegistry.HARVEST["loose"]:
+		var y := str(t["yields"][s])
+		var gives := (", and gives %s" % link("item:" + y)) if y != "" and not GameData.item(y).is_empty() else ""
+		var tools := _tools_that("scoop")
+		lines.append("[b]Collecting it.[/b] It is loose: collect it by hand (hold E) or faster with a spade%s%s.%s" % [(" (" + tools + ")") if tools != "" else "", gives, see_digging])
+		if bool(t["falls"][s]):
+			lines.append("Piled too steeply, it slumps down until it can hold its slope.")
+	elif harvest == BlockRegistry.HARVEST["unbreakable"]:
+		lines.append("Nothing breaks it.")
+	elif not bool(t["solid"][s]):
+		lines.append("It can't be dug or collected as it is.")
+	var warm := float(t["insulation"][s])
+	if warm > 0.0 and (bool(t["solid"][s]) or bool(t["seals"][s])):
+		var how := "well" if warm >= 0.6 else ("fairly well" if warm >= 0.4 else "poorly")
+		lines.append("[b]Warmth.[/b] As part of a shelter's wall it keeps warmth in %s.%s" % [how,
+			" It closes a gap in a room's wall." if bool(t["seals"][s]) and int(t["shape"][s]) > 0 else ""])
+	for hs in (t["half_base"] as PackedInt32Array).size():
+		if int(t["half_base"][hs]) == s:
+			lines.append("It also lies as a half-height step, so hills rise in half blocks.")
+			break
+	if not GameData.item(tn).is_empty():
+		lines.append("As an item: %s." % link("item:" + tn))
+	return "\n\n".join(lines)
 
 
 ## The written chapters in reading order (Block, 2026-12-25: "more logically
@@ -109,7 +266,7 @@ static func _written_chapters() -> Array:
 	var home := {}   # guide.json chapter id -> the layout chapter that takes its unlisted pages
 	var listed := {}
 	for lc in lay.get("chapters", []):
-		var ch := {"id": str(lc["id"]), "title": str(lc["title"]), "about": str(lc.get("about", "")), "pages": []}
+		var ch := {"id": str(lc["id"]), "title": str(lc["title"]), "about": str(lc.get("about", "")), "pages": [], "tab": str(lc.get("tab", "guides"))}
 		for p in lc.get("pages", []):
 			if not _entry(str(p)).is_empty():
 				(ch["pages"] as Array).append("entry:" + str(p))
@@ -124,7 +281,7 @@ static func _written_chapters() -> Array:
 		if ch.is_empty():
 			ch = by_id.get(gid, {})
 		if ch.is_empty():
-			ch = {"id": gid, "title": str(gc.get("title", gid)), "about": "", "pages": []}
+			ch = {"id": gid, "title": str(gc.get("title", gid)), "about": "", "pages": [], "tab": "guides"}
 			by_id[gid] = ch
 			out.append(ch)
 		for en in gc.get("entries", []):
@@ -148,13 +305,19 @@ const CONTENTS := "contents"
 static func _guide_contents_text() -> String:
 	var lines := PackedStringArray()
 	lines.append("New here? Start with %s. Press [b]G[/b] while looking at something to open its page, and [b]Ctrl+F[/b] to search every page." % link("entry:first_day"))
-	var items := PackedStringArray()
-	for ch in chapters():
-		if ch.has("id"):
-			items.append(link(contents_page(ch["id"]), ch["title"]) + ((": " + expand(str(ch["about"]))) if str(ch.get("about", "")) != "" else ""))
-		else:
-			items.append(ch["title"])
-	lines.append("[ul]%s[/ul]" % "\n".join(items))
+	for t in tabs():
+		var items := PackedStringArray()
+		for ch in chapters():
+			if str(ch.get("tab", "guides")) != str(t["id"]):
+				continue
+			if ch.has("id"):
+				items.append(link(contents_page(ch["id"]), ch["title"]) + ((": " + expand(str(ch["about"]))) if str(ch.get("about", "")) != "" else ""))
+			elif not (ch["pages"] as Array).is_empty():
+				items.append(link(str(ch["pages"][0]), ch["title"]))
+		if items.is_empty():
+			continue
+		lines.append("[b]%s[/b]%s" % [t["title"], (": " + str(t["about"])) if str(t.get("about", "")) != "" else ""])
+		lines.append("[ul]%s[/ul]" % "\n".join(items))
 	return "\n\n".join(lines)
 
 
@@ -274,6 +437,9 @@ static func title(page: String) -> String:
 			return str(hp[int(id)][0]) if int(id) < hp.size() else page
 		"chapter":
 			return str(_chapter(id).get("title", page))
+		"block":
+			var s := BlockRegistry.state_of(id)
+			return str(BlockRegistry.tables()["labels"][s]) if s >= 0 else id
 		CONTENTS:
 			return "Contents"
 	return page
@@ -314,6 +480,8 @@ static func text(page: String, full := true) -> String:
 			return _controls_text(int(id))
 		"chapter":
 			return _contents_text(id)
+		"block":
+			return _block_text(id)
 		CONTENTS:
 			return _guide_contents_text()
 	return ""
@@ -705,7 +873,7 @@ static func _find(idx: Dictionary, ws: PackedStringArray) -> Array:
 	var q := _stems(ws)
 	var order: Array = idx["order"]
 	var best := []
-	var groups := {"entry": [], "item": [], "recipe": []}
+	var groups := {"entry": [], "item": [], "recipe": [], "block": []}
 	var any_equal := false
 	var any_lead := false
 	for i in scores:
@@ -744,7 +912,7 @@ static func _find(idx: Dictionary, ws: PackedStringArray) -> Array:
 				keep.append(row)
 		groups[kind] = keep
 	var by := func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1])
-	var kind_rank := {"entry": 0, "item": 1, "recipe": 2}
+	var kind_rank := {"entry": 0, "item": 1, "block": 2, "recipe": 3}
 	best.sort_custom(func(a, b):
 		var ka: int = kind_rank[_group_kind(str(a[2]))]
 		var kb: int = kind_rank[_group_kind(str(b[2]))]
@@ -755,7 +923,7 @@ static func _find(idx: Dictionary, ws: PackedStringArray) -> Array:
 		for row in spill:
 			groups[_group_kind(str(row[2]))].append(row)
 	var out := []
-	for g in [[BEST_GROUP, best], [ENTRY_GROUP, groups["entry"]], [ITEMS_CHAPTER, groups["item"]], [RECIPES_CHAPTER, groups["recipe"]]]:
+	for g in [[BEST_GROUP, best], [ENTRY_GROUP, groups["entry"]], [ITEMS_CHAPTER, groups["item"]], [BLOCKS_GROUP, groups["block"]], [RECIPES_CHAPTER, groups["recipe"]]]:
 		var rows: Array = g[1]
 		if rows.is_empty():
 			continue

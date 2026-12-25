@@ -1,9 +1,32 @@
 {
-	"_about": "The field guide's chapters in reading order, and a line saying what each written page is for (asked for by Block, 2026-12-25). The pages themselves stay in data/guide.json and data/guide/*.json, where their chapter id only says where an unlisted page goes: a page no chapter lists here is shown at the end of the chapter whose \"takes\" names its chapter id (a chapter no one takes, such as a mod's new one, is shown on its own after these). A new page goes in its chapter's \"pages\" here, in reading order, with its line in \"about\".",
+	"_about": "The field guide's chapters in reading order, and a line saying what each written page is for (asked for by Block, 2026-12-25). The pages themselves stay in data/guide.json and data/guide/*.json, where their chapter id only says where an unlisted page goes: a page no chapter lists here is shown at the end of the chapter whose \"takes\" names its chapter id (a chapter no one takes, such as a mod's new one, is shown on its own after these). A new page goes in its chapter's \"pages\" here, in reading order, with its line in \"about\". The guide shows its chapters under tabs (Block, 2026-12-25: \"We need 3-4 chapter tabs, such as guides, mechanics, blocks and items\"): \"tabs\" lists them in order, a chapter's \"tab\" says which it is under (Guides when it has none), the generated Controls chapter is under Mechanics, Recipes and Materials and tools under Items, and the generated block pages under Blocks, in the folders \"block_folders\" names (a block it doesn't list goes in Other blocks).",
+	"tabs": [
+		{
+			"id": "guides",
+			"title": "Guides",
+			"about": "Step by step: what to do and how, in the order you meet it."
+		},
+		{
+			"id": "mechanics",
+			"title": "Mechanics",
+			"about": "How the world and your body work: survival, crafting quality, the land, other people, the game itself and its keys."
+		},
+		{
+			"id": "blocks",
+			"title": "Blocks",
+			"about": "Every block in the world: what breaks it, what it gives and what it is good for."
+		},
+		{
+			"id": "items",
+			"title": "Items",
+			"about": "Every item and every recipe: what it is, what makes it and what it is used for."
+		}
+	],
 	"chapters": [
 		{
 			"id": "start",
 			"title": "Getting started",
+			"tab": "guides",
 			"about": "Your first days, reading the screen, carrying things and finding your way to the next step.",
 			"takes": [
 				"start"
@@ -21,6 +44,7 @@
 		{
 			"id": "staying_alive",
 			"title": "Staying alive",
+			"tab": "mechanics",
 			"about": "What can kill you, and how to stay warm, dry, fed, watered, rested and well.",
 			"takes": [
 				"survival"
@@ -45,6 +69,7 @@
 		{
 			"id": "fire_cooking",
 			"title": "Fire, light and cooking",
+			"tab": "guides",
 			"about": "Lighting and keeping a fire, firewood, torches, and every way to cook and boil.",
 			"takes": [],
 			"pages": [
@@ -62,6 +87,7 @@
 		{
 			"id": "crafting",
 			"title": "How crafting works",
+			"tab": "mechanics",
 			"about": "Laying materials down, shaping them in the world, and what makes a tool good or poor.",
 			"takes": [
 				"mechanics"
@@ -87,6 +113,7 @@
 		{
 			"id": "working_land",
 			"title": "Working the land",
+			"tab": "mechanics",
 			"about": "Digging, felling trees, water that flows and dams that hold it back.",
 			"takes": [
 				"land"
@@ -102,6 +129,7 @@
 		{
 			"id": "building",
 			"title": "Building and shelter",
+			"tab": "guides",
 			"about": "From a first lean-to to walls, roofs and a closed room that keeps you warm.",
 			"takes": [
 				"building_chapter"
@@ -121,6 +149,7 @@
 		{
 			"id": "gathering",
 			"title": "Gathering and keeping food",
+			"tab": "guides",
 			"about": "What to pick, dig and collect through the year, and how to make it keep.",
 			"takes": [
 				"food_stores"
@@ -145,6 +174,7 @@
 		{
 			"id": "hunting",
 			"title": "Hunting and fishing",
+			"tab": "guides",
 			"about": "The animals, how to hunt and trap them, butchering, and the fish in every water.",
 			"takes": [
 				"hunting_chapter"
@@ -164,6 +194,7 @@
 		{
 			"id": "crafts",
 			"title": "Crafts: fibre, hide, bone and clay",
+			"tab": "guides",
 			"about": "Cord, baskets, cloth, leather, bone tools, bows, paint and pottery.",
 			"takes": [],
 			"pages": [
@@ -183,6 +214,7 @@
 		{
 			"id": "exploring",
 			"title": "Exploring and maps",
+			"tab": "guides",
 			"about": "Maps, marking your way, canoes, caves and the country beyond where you start.",
 			"takes": [
 				"maps_chapter"
@@ -204,6 +236,7 @@
 		{
 			"id": "farming",
 			"title": "Farming and keeping animals",
+			"tab": "guides",
 			"about": "Fields, grain from sowing to bread, and goats and sheep for milk and wool.",
 			"takes": [],
 			"pages": [
@@ -219,6 +252,7 @@
 		{
 			"id": "metal",
 			"title": "Copper and bronze",
+			"tab": "guides",
 			"about": "Finding copper, charcoal and fireclay, smelting and casting, and making bronze tools.",
 			"takes": [],
 			"pages": [
@@ -239,6 +273,7 @@
 		{
 			"id": "machines",
 			"title": "Mills and machines",
+			"tab": "guides",
 			"about": "Grinding grain by hand, water and wind, and carrying a mill's power to machines.",
 			"takes": [],
 			"pages": [
@@ -250,6 +285,7 @@
 		{
 			"id": "people",
 			"title": "Other people",
+			"tab": "mechanics",
 			"about": "The bands you meet and trade with, and playing with friends.",
 			"takes": [
 				"coop_chapter"
@@ -264,6 +300,7 @@
 		{
 			"id": "the_game",
 			"title": "The game: worlds, options and help",
+			"tab": "mechanics",
 			"about": "Your worlds, your look, options, updates and reporting a bug.",
 			"takes": [],
 			"pages": [
@@ -277,6 +314,139 @@
 			]
 		}
 	],
+	"block_folders": {
+		"Rock and ore": [
+			"bedrock",
+			"granite",
+			"limestone",
+			"chert",
+			"sandstone",
+			"shale",
+			"basalt",
+			"obsidian",
+			"copper_ore",
+			"stalagmite",
+			"stalactite",
+			"salt_crust"
+		],
+		"Soil and ground": [
+			"grass",
+			"dirt",
+			"clay",
+			"sand",
+			"gravel",
+			"forest_floor",
+			"heath",
+			"peat",
+			"trodden_grass",
+			"trail_earth",
+			"tilled_soil",
+			"packed_earth",
+			"packed_gravel",
+			"water",
+			"beaver_dam"
+		],
+		"Loose and broken": [
+			"loose_dirt",
+			"loose_sand",
+			"loose_gravel",
+			"loose_clay",
+			"granite_rubble",
+			"limestone_rubble",
+			"chert_rubble",
+			"sandstone_rubble",
+			"shale_rubble",
+			"copper_ore_rubble",
+			"basalt_rubble",
+			"obsidian_rubble",
+			"loose_bricks",
+			"cut_sod",
+			"cut_dirt",
+			"cut_peat",
+			"beaver_dam_debris"
+		],
+		"Walls": [
+			"wattle_wall",
+			"bark_wall",
+			"brush_wall",
+			"daubed_wall",
+			"log_wall",
+			"moss_packed_log_wall",
+			"clay_packed_log_wall",
+			"dry_stone_granite",
+			"dry_stone_limestone",
+			"dry_stone_sandstone",
+			"dry_stone_shale",
+			"dry_stone_basalt",
+			"dry_stone_obsidian",
+			"cob",
+			"moss_packed_dry_stone_granite",
+			"moss_packed_dry_stone_limestone",
+			"moss_packed_dry_stone_sandstone",
+			"moss_packed_dry_stone_shale",
+			"moss_packed_dry_stone_basalt",
+			"moss_packed_dry_stone_obsidian",
+			"clay_packed_dry_stone_granite",
+			"clay_packed_dry_stone_limestone",
+			"clay_packed_dry_stone_sandstone",
+			"clay_packed_dry_stone_shale",
+			"clay_packed_dry_stone_basalt",
+			"clay_packed_dry_stone_obsidian",
+			"plastered_wall",
+			"limewashed_wall",
+			"plastered_log_wall",
+			"limewashed_log_wall",
+			"brick_wall",
+			"limewashed_brick_wall",
+			"limewashed_cob",
+			"limewashed_dry_stone_granite",
+			"limewashed_dry_stone_limestone",
+			"limewashed_dry_stone_sandstone",
+			"limewashed_dry_stone_shale",
+			"limewashed_dry_stone_basalt",
+			"limewashed_dry_stone_obsidian",
+			"wattle_daub_block",
+			"log_block",
+			"mud_brick_block"
+		],
+		"Roofs, beams and posts": [
+			"beam",
+			"rafter",
+			"thatch_roof",
+			"thatch_cap",
+			"bark_roof",
+			"bark_cap",
+			"sod_roof",
+			"sod_cap",
+			"bough_roof",
+			"bough_cap",
+			"chimney",
+			"post",
+			"pole_post"
+		],
+		"Doors, fences and floors": [
+			"hurdle_door",
+			"plank_door",
+			"plank_shutter",
+			"drive_fence",
+			"pen_hurdle",
+			"sandstone_slab",
+			"granite_slab",
+			"basalt_slab",
+			"shale_paving",
+			"fireclay_paving",
+			"woven_mat"
+		],
+		"Beds and bedding": [
+			"leaf_bedding",
+			"leaf_bed",
+			"straw_bed",
+			"heather_bed",
+			"bracken_bed",
+			"down_bedroll",
+			"cloth_blanket"
+		]
+	},
 	"about": {
 		"first_day": "A step-by-step way through the first days: water, stones, first edges, cordage, food, fire and a roof.",
 		"reading_hud": "What every part of the screen tells you, from the box under the crosshair to the meters and badges.",
