@@ -1297,6 +1297,8 @@
 			"_about": "The moor's summer fruit (decided by Block, question 2513: all five moor plants). Eaten, dried and mashed like the other berries; its blue dye is not built yet.",
 			"food": {"kcal": 28, "carbs": 4, "greens": 5, "water": 5, "bulk": 5}, "spoil": {"keeps_h": 36, "rots_h": 36},
 			"look": {"shape": "pile", "color": [0.2, 0.22, 0.42]}},
+		"cranberries": {"name": "Cranberries", "category": "food", "weight": 0.05, "stack": 32, "dries_into": "berries_dried", "dry_h": 36, "grinds_into": "berry_mash", "grind_takes": 4, "grind_work": 3, "_about": "The raised bog's autumn fruit (decided by Kyle, question 3104 (a)): sour, and it keeps far longer than other berries. Eaten, dried and mashed like them; first draft numbers.", "food": {"kcal": 22, "carbs": 3, "greens": 5, "water": 5, "bulk": 5}, "spoil": {"keeps_h": 240, "rots_h": 120}, "look": {"shape": "pile", "color": [0.72, 0.1, 0.16]}},
+		"bog_myrtle_leaves": {"name": "Bog myrtle leaves", "category": "material", "weight": 0.02, "stack": 32, "_about": "Scented leaves picked from the fen's bog myrtle (decided by Kyle, question 3104 (a)): a flavouring for mead and, once biting flies exist, a repellent. Neither use is built yet.", "look": {"shape": "bundle", "color": [0.44, 0.53, 0.39]}},
 		"blackberries": {"name": "Blackberries", "category": "food", "weight": 0.06, "stack": 32, "dries_into": "berries_dried", "dry_h": 36, "grinds_into": "berry_mash", "grind_takes": 4, "grind_work": 3,
 			"food": {"kcal": 35, "carbs": 4, "greens": 5, "water": 5, "bulk": 5}, "spoil": {"keeps_h": 36, "rots_h": 36},
 			"look": {"shape": "pile", "color": [0.17, 0.1, 0.22]}},
