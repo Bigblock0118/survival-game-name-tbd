@@ -49,7 +49,7 @@ When a branch changes this system, it updates this file in the same pull request
   Six hours after a portion come a splitting headache, drowsiness and sickness for twelve hours, then a day of peeling skin; one portion costs about a sixth of your health, and cooking doesn't help.
   `WildFoods.after_eating` starts the course of any item's `poison` that isn't a mushroom's (the same lines as in pull request 813, so the two merge cleanly).
 - Seal skin and otter pelt go the beaver pelt's way (scrape, then dry into rawhide or brain-tan and smoke into tanned sealskin or otter fur); walrus hide is scraped and dried into rawhide that cuts into 36 cordage; sealskin and otter fur make foot wraps, mitts, a hat or a cloak, and a walrus tusk makes a tusk scraper.
-- Seals and walrus count in the "seals" game stock (`WildStocks`); seal and walrus tracks use the webbed-foot print, made bigger, and the otter the beaver's (question 5042).
+- Seals and walrus count in the "seals" game stock (`WildStocks`); seal and walrus tracks use the webbed-foot print, made bigger, and the otter the beaver's (question 79703).
 - Models (`AnimalModels._seal`, `_walrus`, `_otter`): the seals and walrus lie on their bellies and sway their hind flippers as they go (the "fluke" gait); the otter walks on four legs.
   Coats and item art from `tools/items/seal_art.py` (`assets/models/voxel_items_seals.json`).
 - Field guide entry "Seals, walrus and otters"; stand-in sounds (`data/sound.json`) until the sound clips thread wires seal calls; tests in `tests/smoke_seals.gd`; no save version change (the new keys are on animal entities, saved like the rest).
@@ -57,6 +57,6 @@ When a branch changes this system, it updates this file in the same pull request
 ## Not built yet
 
 - Animals that hurt you; squid, octopus and the eels' runs; sea food that poisons you (pull requests 3 to 5).
-- Open questions 4700 to 4708 in `docs/questions/q4700-sea-animals.md` and 5040 to 5045 in `docs/questions/q5040-seals.md`.
+- Open questions 4700 to 4708 in `docs/questions/q4700-sea-animals.md` and 79701 to 79706 in `docs/questions/q79700-seals.md`.
 
 Field guide entry "Porpoises, dolphins and whales"; tests in `tests/smoke_sea_animals.gd`; no save version change.

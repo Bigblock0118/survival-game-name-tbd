@@ -67,7 +67,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): not started.
    4. Squid, octopus and the eels' runs between the rivers and the sea: not started.
    5. Sea food that poisons you (shellfish in a bloom, seal liver, raw shark meat, acid weed): not started.
-   How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 5040 to 5049 in `docs/questions/q5040-seals.md`.
+   How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 79701 to 79706 in `docs/questions/q79700-seals.md`.
 7. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
