@@ -58,6 +58,9 @@ const SECTION_CHARS := 28
 ## and a section heading's size.
 const LINE_GAP := 4
 const HEADING_SIZE := 18
+const PARA_MAX := 320       # a paragraph longer than this (letters) is cut into short ones
+const PARA_AIM := 200       # each at least this long, ending at a sentence
+const PARA_MIN_LEFT := 90   # never leaving a scrap shorter than this at the end
 const BULLET := "  •  "   # how GuideBook's generated tables start a line
 
 
@@ -259,6 +262,12 @@ func _fill_tree() -> void:
 					si.set_custom_color(0, UiStyle.INK_DIM)
 					si.set_custom_font_size(0, TextSize.px(SNIPPET_FONT))
 		return
+	var ci0 := _tree.create_item(root)
+	ci0.set_text(0, "Contents")
+	ci0.set_metadata(0, GuideBook.CONTENTS)
+	ci0.set_custom_color(0, UiStyle.INK_HEAD)
+	if _page == GuideBook.CONTENTS:
+		ci0.select(0)
 	if journal_text.is_valid():
 		var ji := _tree.create_item(root)
 		ji.set_text(0, "Your journal")
@@ -395,12 +404,12 @@ func _with_contents(body: String, about := "") -> String:
 	for i in lines.size():
 		var ln := lines[i]
 		if not ln.begins_with("[b]") or not ln.contains("[/b]"):
-			out.append(ln)
+			out.append_array(_short_paragraphs(ln))
 			continue
 		var lead := ln.substr(3, ln.find("[/b]") - 3)
 		var name := tags.sub(lead, "", true).strip_edges().trim_suffix(":").trim_suffix(".").strip_edges()
 		if name == "":
-			out.append(ln)
+			out.append_array(_short_paragraphs(ln))
 			continue
 		names.append(name if name.length() <= SECTION_CHARS else name.left(SECTION_CHARS - 1) + "…")
 		at.append(out.size())
@@ -409,9 +418,9 @@ func _with_contents(body: String, about := "") -> String:
 			out.append(_heading(name))
 			var rest := ln.substr(ln.find("[/b]") + 4).strip_edges()
 			if rest != "":
-				out.append(rest)
+				out.append_array(_short_paragraphs(rest))
 		else:
-			out.append(ln)
+			out.append_array(_short_paragraphs(ln))
 	var head := PackedStringArray()
 	if about != "":
 		head.append("[i][color=%s]%s[/color][/i]" % [UiStyle.INK_DIM.to_html(false), about])
@@ -426,6 +435,49 @@ func _with_contents(body: String, about := "") -> String:
 			_sections.append(at[k] + head.size())
 	head.append_array(_bullet_lists(out))
 	return "\n".join(head)
+
+
+## A long paragraph cut into short ones of a few sentences each, with a
+## blank line between (Block, 2026-12-25: "less massive blocks of text").
+## Cuts only between sentences, outside any BBCode tag pair; tables,
+## lists and pictures stay whole.
+static func _short_paragraphs(ln: String) -> PackedStringArray:
+	var out := PackedStringArray([ln])
+	if ln.length() <= PARA_MAX or ln.begins_with("[ul]") or ln.begins_with("[table") or ln.begins_with("[center]") or ln.contains("[cell]"):
+		return out
+	var cuts: Array[int] = []
+	var depth := 0
+	var i := 0
+	while i < ln.length() - 2:
+		var c := ln[i]
+		if c == "[":
+			var close := ln.find("]", i)
+			if close < 0:
+				break
+			var tag := ln.substr(i + 1, close - i - 1)
+			if tag.begins_with("/"):
+				depth -= 1
+			elif not tag.begins_with("img"):
+				depth += 1
+			i = close + 1
+			continue
+		if depth == 0 and (c == "." or c == "?" or c == "!") and ln[i + 1] == " ":
+			var nx := ln[i + 2]
+			if nx == nx.to_upper() and nx != nx.to_lower() or nx == "[":
+				cuts.append(i + 1)
+		i += 1
+	out.clear()
+	var start := 0
+	for at in cuts:
+		if at - start >= PARA_AIM and ln.length() - at >= PARA_MIN_LEFT:
+			if not out.is_empty():
+				out.append("")
+			out.append(ln.substr(start, at - start).strip_edges())
+			start = at
+	if not out.is_empty():
+		out.append("")
+	out.append(ln.substr(start).strip_edges())
+	return out
 
 
 ## Runs of "  •  " lines (the generated tables) as one list, so a long line
@@ -458,7 +510,9 @@ func _update_nav() -> void:
 	if _page != JOURNAL:
 		nb = GuideBook.neighbours(_page)
 	_crumb.text = ""
-	if _page.begins_with("chapter:"):
+	if _page == GuideBook.CONTENTS:
+		_crumb.text = "Field guide"
+	elif _page.begins_with("chapter:"):
 		_crumb.text = "Chapter contents"
 	elif _page != "" and _page != JOURNAL:
 		var folder := GuideBook.folder_of(_page)
@@ -574,12 +628,29 @@ func current_page() -> String:
 
 
 func open_on(page := "") -> void:
+	var fresh := page == ""
 	if page == "" and _page == "":
-		page = "entry:first_day"
+		page = GuideBook.CONTENTS
 	visible = true
 	if page != "":
 		open_page(page)
+	if fresh:
+		_fold_all()
 	fit_screen()
+
+
+## Every chapter folded: the guide begins with the list of chapters only
+## (Block, 2026-12-25: "The left side tabs need to be expandable and begin collapsed").
+func _fold_all() -> void:
+	if _tree.get_root() == null or searching():
+		return
+	_quiet = true
+	var it := _tree.get_root().get_first_child()
+	while it != null:
+		it.collapsed = true
+		it = it.get_next()
+	_quiet = false
+	_tree.scroll_to_item(_tree.get_root().get_first_child())
 
 
 func _ready() -> void:

@@ -18,6 +18,17 @@ Pull request 872, branch `claude/project-thread-dft0aa`.
 - `GameData` checks the layout (a page listed that no guide page has, a page listed twice, a guide chapter taken twice).
 - New check: `tests/smoke_guide_layout.gd`; `tests/smoke_guide.gd` updated for the new chapter name and the contents page before the first page.
 
+## After Block's first look
+
+Block, 2026-12-25: "The left side tabs need to be expandable and begin collapsed, order needs to be logical, pictures and diagrams are ideal, less massive blocks of text, and clear easy to understand info."
+
+- The guide opens on a new Contents page (where to start, the guide's keys, every chapter with its line), and a fresh open folds every chapter.
+- A paragraph over about 320 letters is shown as short paragraphs of a few sentences, cut between sentences; `data/guide.json` is unchanged by this.
+- Question 87200 (a): seasons split into Seasons and air temperature, Weather, rain, wind and storms, and Snow and ice; traps into Traps and Fishing; pottery into Pottery and Pit firing; bees into Bees and honey and Kept hives and bee lore (137 written pages now).
+- Six diagrams drawn for wordy pages with no picture (`tools/guide/guide_art13.py`), shown to Block as previews first.
+- `tests/smoke_guide_layout.gd` checks the Contents page, the folded fresh open, the paragraph cutting and the split pages.
+
 ## Open
 
-- Question 87200: split the longest pages (seasons and weather, traps, pottery, berry juice, bees, hunting) into shorter ones.
+- The six diagrams wait for Block's look.
+- Hunting (788), berry juice (732), where to find things (728, 870), sea life and river fish (Kyle's sea pull requests) are split once those pull requests merge.

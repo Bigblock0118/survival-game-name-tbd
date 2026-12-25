@@ -50,7 +50,8 @@ static func _layout() -> Dictionary:
 	var chs := _build_chapters()
 	var where := {}
 	var order: Array[String] = []
-	var reading: Array[String] = []   # order with each written chapter's contents page before its pages
+	var reading: Array[String] = [CONTENTS]   # order with the guide's contents and each written chapter's contents page before its pages
+	where[CONTENTS] = ""
 	for ch in chs:
 		if ch.has("id"):
 			where[contents_page(ch["id"])] = ch["title"]
@@ -136,6 +137,25 @@ static func _written_chapters() -> Array:
 		if not (ch["pages"] as Array).is_empty():
 			kept.append(ch)
 	return kept
+
+
+## The guide's own contents page: how to use the guide and every chapter
+## with its line (Block, 2026-12-25: the list begins collapsed). The guide
+## opens here the first time.
+const CONTENTS := "contents"
+
+
+static func _guide_contents_text() -> String:
+	var lines := PackedStringArray()
+	lines.append("New here? Start with %s. Press [b]G[/b] while looking at something to open its page, and [b]Ctrl+F[/b] to search every page." % link("entry:first_day"))
+	var items := PackedStringArray()
+	for ch in chapters():
+		if ch.has("id"):
+			items.append(link(contents_page(ch["id"]), ch["title"]) + ((": " + expand(str(ch["about"]))) if str(ch.get("about", "")) != "" else ""))
+		else:
+			items.append(ch["title"])
+	lines.append("[ul]%s[/ul]" % "\n".join(items))
+	return "\n\n".join(lines)
 
 
 ## A written chapter's contents page ("chapter:ID"): what the chapter is for
@@ -254,6 +274,8 @@ static func title(page: String) -> String:
 			return str(hp[int(id)][0]) if int(id) < hp.size() else page
 		"chapter":
 			return str(_chapter(id).get("title", page))
+		CONTENTS:
+			return "Contents"
 	return page
 
 
@@ -292,6 +314,8 @@ static func text(page: String, full := true) -> String:
 			return _controls_text(int(id))
 		"chapter":
 			return _contents_text(id)
+		CONTENTS:
+			return _guide_contents_text()
 	return ""
 
 

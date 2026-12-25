@@ -73,8 +73,31 @@ static func run(t) -> void:
 	t.check(g._sections.size() >= 3 and paras[g._sections[0]].contains("1. Water and sticks"), "On this page's links land on their headings")
 	g.open_page("entry:progression")
 	t.check(g.shown_text().contains("[ul]") and not g.shown_text().contains("\n  •  "), "a generated table is shown as a list that wraps under its text")
-	g.open_page("entry:climate")
+	g.open_page("entry:weather")
 	t.check(g.shown_text().contains("[b]Weather[/b] comes in spells"), "a bold word that starts a sentence stays in its sentence")
+
+	# Long paragraphs are cut into short ones between sentences, never inside a tag pair.
+	var long_para := "[b]Lead.[/b] " + "One short sentence here. ".repeat(30) + "[i]A tag. With a stop inside.[/i] The end."
+	var cut := GuidePanel._short_paragraphs(long_para)
+	var pieces := []
+	for piece in cut:
+		if piece != "":
+			pieces.append(piece)
+	var whole := true
+	for piece in pieces:
+		if str(piece).count("[i]") != str(piece).count("[/i]") or str(piece).count("[b]") != str(piece).count("[/b]"):
+			whole = false
+	t.check(pieces.size() >= 2 and whole and " ".join(PackedStringArray(pieces)).replace("  ", " ") == long_para.strip_edges(),
+		"a long paragraph is cut into short ones between sentences, keeping every word and tag pair (%d pieces)" % pieces.size())
+	t.check(GuidePanel._short_paragraphs("Short. Two sentences.").size() == 1, "a short paragraph is left whole")
+
+	# The longest pages were split, each part beside the page it came from (question 87200).
+	var split_ok := true
+	for pair in [["weather", "climate"], ["snow_ice", "climate"], ["fishing", "traps"], ["pit_firing", "pottery"], ["beekeeping", "bees"]]:
+		if not GuideBook.exists("entry:" + pair[0]) or GuideBook.chapter_of("entry:" + pair[0]) != GuideBook.chapter_of("entry:" + pair[1]):
+			split_ok = false
+	t.check(split_ok and GuideBook.text("entry:climate").contains("entry:weather") and GuideBook.text("entry:traps").contains("entry:fishing"),
+		"a split page's parts share its chapter and the first part links on to the rest")
 
 	# The list: every chapter folded but the one being read.
 	g.open_page("entry:traps")
@@ -96,6 +119,22 @@ static func run(t) -> void:
 	t.check(open_heads == ["Copper and bronze"] and g._crumb.text == "Chapter contents" and g._page_title.text == "Copper and bronze",
 		"a chapter's heading opens its contents page and unfolds it")
 	g.free()
+
+	# A fresh guide opens on the Contents page with every chapter folded.
+	t.check(GuideBook.exists(GuideBook.CONTENTS) and GuideBook.text(GuideBook.CONTENTS).contains("[url=%s]" % GuideBook.contents_page("metal"))
+		and not GuideBook.all_pages().has(GuideBook.CONTENTS), "the Contents page links every chapter, and search doesn't list it")
+	var fresh := GuidePanel.new()
+	fresh.setup()
+	fresh.open_on()
+	var unfolded := 0
+	it = fresh._tree.get_root().get_first_child()
+	while it != null:
+		if not it.collapsed:
+			unfolded += 1
+		it = it.get_next()
+	t.check(fresh.current_page() == GuideBook.CONTENTS and fresh._crumb.text == "Field guide" and unfolded == 0,
+		"a fresh guide opens on Contents with every chapter folded (%d open)" % unfolded)
+	fresh.free()
 
 	# The layout file is checked: a page listed that no guide page has is an error.
 	var errors: Array[String] = []

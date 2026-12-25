@@ -242,8 +242,9 @@ static func run(t) -> void:
 	# Moving around the guide (question 3004).
 	var nb := GuideBook.neighbours("entry:first_day")
 	var nb0 := GuideBook.neighbours(GuideBook.contents_page("start"))
-	t.check(nb0[0] == "" and nb0[1] == "entry:first_day" and nb[0] == GuideBook.contents_page("start") and nb[1] == GuideBook.all_pages()[1],
-		"the first chapter's contents page comes first, then its first page, then the second")
+	t.check(GuideBook.neighbours(GuideBook.CONTENTS)[0] == "" and nb0[0] == GuideBook.CONTENTS and nb0[1] == "entry:first_day"
+		and nb[0] == GuideBook.contents_page("start") and nb[1] == GuideBook.all_pages()[1],
+		"the guide's Contents page comes first, then the first chapter's contents page, its first page and the second")
 	var nav := GuidePanel.new()
 	nav.setup()
 	nav.open_page("entry:fire")
