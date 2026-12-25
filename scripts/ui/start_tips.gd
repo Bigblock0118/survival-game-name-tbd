@@ -21,8 +21,8 @@ const PAGES := [
 	{"at": 0.0, "tips": [
 		["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. E picks things up, left mouse works, right mouse lays down or uses what you hold, and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]]},
 	{"at": 45.0, "tips": [
-		["1. Find 3 hard stones along a stream or river: a round stone of granite, quartzite or basalt (not pale limestone) and 2 chert stones. Chert also lies on limestone hills. Pick them up with E.", 120.0],
-		["2. Right-click the round stone onto solid rock, press E and choose Hammerstone. Hold left mouse to strike it against the rock until it is shaped.", 120.0],
+		["1. Find 3 hard stones along a stream or river and pick them up with E: a grey cobble of granite, quartzite or basalt (not pale limestone) and 2 chert stones. Chert also lies on limestone hills.", 120.0],
+		["2. Right-click the cobble onto solid rock, press E and choose Hammerstone. Hold left mouse to strike it against the rock until it is shaped.", 120.0],
 		["3. With the hammerstone in hand, lay a chert stone on rock, press E and knap it into a Stone hand axe. Knap the other into Sharp flakes: a flake is your first knife.", 120.0]]},
 	{"at": 165.0, "tips": [
 		["4. Before dark, make fire. Gather 6 dry fallen sticks. Peel birch bark with a flake and press E on it to shred it into tinder. Lay a stick down, press E and make a Fire drill (2 dry sticks).", 120.0],

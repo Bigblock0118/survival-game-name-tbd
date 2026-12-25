@@ -29,7 +29,7 @@ static func run(t) -> void:
 	# The steps name what the first night needs, in Block's order.
 	var at := -1
 	var in_order := true
-	for w in ["round stone", "chert stones", "Hammerstone", "Stone hand axe", "Sharp flakes", "tinder", "Fire drill (2 dry sticks)", "raw timber", "sleep"]:
+	for w in ["granite, quartzite or basalt", "chert stones", "Hammerstone", "Stone hand axe", "Sharp flakes", "tinder", "Fire drill (2 dry sticks)", "raw timber", "sleep"]:
 		var i := text.find(w, maxi(at, 0))
 		if i < 0:
 			in_order = false
@@ -37,7 +37,7 @@ static func run(t) -> void:
 		at = maxi(at, i)
 	t.check(in_order, "the steps go stones, hammerstone, hand axe and flakes, tinder and drill, fire, timber, sleep")
 	# The recipe names the tips quote are the ones the pick list shows.
-	t.check(str(GameData.recipe("hammerstone_from_round_stone").get("name", "")).begins_with("Hammerstone")
+	t.check(str(GameData.recipe("strike_hammerstone").get("name", "")).begins_with("Hammerstone")
 		and str(GameData.recipe("hand_axe").get("name", "")) == "Stone hand axe"
 		and str(GameData.recipe("sharp_flakes").get("name", "")).begins_with("Sharp flakes")
 		and str(GameData.recipe("fire_drill_sticks").get("name", "")) == "Fire drill (2 dry sticks)",

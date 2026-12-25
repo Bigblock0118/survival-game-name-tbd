@@ -10,8 +10,8 @@ Every part of an item has a role that scores its material 0 to 100 (`Quality.sui
 - the item's own `material`, a part's `materials` list, or the item's `by_material` stones (the knapping stone);
 - what the recipes that make it pass on from their stock (a recipe part's `from`: the stick's wood to the haft, the haft's wood to the axe, the cordage's fibre to the binding), and the greenware it is fired from;
 - a recipe part that sets its own `material` (a rawhide thong, willow bast cord) gives only that material;
-- raw stock no recipe makes keeps its own default material, except wood (sticks, poles and billets come from any tree) and the items in `MaterialAdvice.VARIES` (a round stone is a granite, basalt, quartzite or limestone cobble, as `GenPlacement.cobble_stone` lays them; keep the two in step);
-- a recipe that lists `stones` passes on only those (a hammerstone is struck from a granite, basalt or quartzite round stone; Block, 2026-12-25).
+- raw stock no recipe makes keeps its own default material, except wood (sticks, poles and billets come from any tree) and the items in `MaterialAdvice.VARIES` (none now: the bank cobbles are knapping stones, whose `by_material` lists their stones, granite and limestone among them, as `GenPlacement.cobble_stone` lays them; keep the two in step);
+- a recipe that lists `stones` passes on only those (a hammerstone is struck from a granite, basalt or quartzite knapping stone, and the knapped heads take only the stones that flake; Block, 2026-12-25).
 
 `ranked(item, part)` scores those materials in the part's own condition (seasoned wood, sound stone, retted fibre), or a material of another category in its best condition, drops anything under `MIN_Q` (10), and sorts best first.
 On a tool's edge part (its form's `edge_role`) each material also carries its edge life, the durability factor `ToolDefs.edge_mult` gives it (chert = 100%), and obsidian its faster cut.

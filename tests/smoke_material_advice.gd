@@ -26,9 +26,9 @@ static func run(t) -> void:
 	var head := MaterialAdvice.ranked("hafted_stone_axe", 0)
 	var stones := _mats(head)
 	stones.sort()
-	var want: Array = (GameData.item("chert_nodule")["by_material"] as Dictionary).keys()
+	var want: Array = (GameData.recipe("axe_head")["stones"] as Array).duplicate()   # granite and limestone cobbles don't knap (Block, 2026-12-25)
 	want.sort()
-	t.check(stones == want, "a stone axe head ranks exactly the knapping stones (got %s)" % [stones])
+	t.check(stones == want, "a stone axe head ranks exactly the stones that knap (got %s)" % [stones])
 	# Chopping heads count toughness (Block, question 3130): quartzite and
 	# basalt beat flint and chert for an axe, flint stays best for a blade.
 	t.check(str(head[0]["mat"]) == "quartzite" and str(head[1]["mat"]) == "basalt", "quartzite then basalt rank best for a stone axe head (got %s)" % [_mats(head)])

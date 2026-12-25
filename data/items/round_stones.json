@@ -1,9 +1,0 @@
-{
-	"_about": "Round stones (Block, 2026-12-25): the river-worn cobbles on stream and river banks lie as plain round stones, no longer as ready hammerstones. A round stone laid on a rock and struck against it (recipe hammerstone_from_round_stone, no tool) becomes a hammerstone of the same stone, so the first tool is made like every other. Raw-stone recipes (hot stones, net sinkers, the maul, the mortar, the rubbing stone, the stone map) take a round stone too, so none of them uses up a hammerstone.",
-	"items": {
-		"round_stone": {"name": "Round stone", "category": "material", "stage": "raw", "weight": 1.0, "stack": 4,
-			"_about": "A river-worn cobble about a fist and a half across, of granite, limestone, quartzite or basalt (GenPlacement.cobble_stone). Its stone is its part's material and goes on into the hammerstone struck from it.",
-			"parts": [{"role": "percussor", "label": "Stone", "weight": 1.0, "default": "granite", "default_condition": "sound"}],
-			"look": {"shape": "rock", "color": [0.6, 0.59, 0.56]}}
-	}
-}

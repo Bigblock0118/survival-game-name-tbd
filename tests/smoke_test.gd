@@ -655,9 +655,9 @@ func _test_generation() -> void:
 			missing.append(sp)
 	check(missing.is_empty(), "every tree species of the first map is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
-	# Block, 2026-12-25: hammerstones are struck from round stones; only an old knapping camp leaves one.
-	check(int(kinds.get("round_stone", 0)) > 20 and int(kinds.get("hammerstone", 0)) * 20 < int(kinds.get("round_stone", 0)),
-		"cobbles (round stones; hammerstones only at old camps) along the stream (%d, %d)" % [int(kinds.get("round_stone", 0)), int(kinds.get("hammerstone", 0))])
+	# Block, 2026-12-25: hammerstones are struck from bank cobbles, knapping stones; only an old knapping camp leaves one.
+	check(int(kinds.get("chert_nodule", 0)) > 30 and int(kinds.get("hammerstone", 0)) * 20 < int(kinds.get("chert_nodule", 0)),
+		"cobbles (knapping stones; hammerstones only at old camps) along the stream (%d, %d)" % [int(kinds.get("chert_nodule", 0)), int(kinds.get("hammerstone", 0))])
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
 	check(int(kinds.get("plant", 0)) > 20, "nettle patches in the valley (%d)" % int(kinds.get("plant", 0)))
 	var same_scatter := true
@@ -2016,7 +2016,7 @@ func _test_world_details() -> void:
 			"ford at z %d: knee-deep all the way across (%d shallow, %d deep columns) with %d gravel bar blocks" % [z, shallow, deep, bars])
 	var cobbles := 0
 	for e in world.generated_entities:
-		if e["type"] == "item" and e["item"] == "round_stone":
+		if e["type"] == "item" and e["item"] == "chert_nodule":   # the bank cobbles (Block, 2026-12-25)
 			var p: Vector3 = e["pos"]
 			for fz in ford_z:
 				if absf(p.z - float(fz)) <= 6.0 and world.get_block(int(floor(p.x)), int(floor(p.y)) - 1, int(floor(p.z))) == VoxelDefs.GRAVEL:
@@ -6607,8 +6607,8 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 		if not authority.request_craft_choose(1, wid, recipe).get("ok", false):
 			return {"chosen": false}
 		return _work_any(wid)
-	r = make.call("round_stone", "", "", "map_stone")
-	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat round stone chipped with a hammerstone becomes a crude stone map")
+	r = make.call("chert_nodule", "granite", "sound", "map_stone")
+	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat granite cobble chipped with a hammerstone becomes a crude stone map")
 	r = make.call("birch_bark", "birch_bark", "dry", "map_bark")
 	check(r.get("completed", false) and _addr_of("map_bark") != "", "a sheet of birch bark becomes a bark map")
 	authority.give_stack(1, Quality.make_stack("cordage", 4))

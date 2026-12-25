@@ -42,11 +42,10 @@ const SHORT_USES := 3
 ## How one material of a category is called in that line.
 const SINGULARS := {"stone": "stone", "wood": "wood", "fibre": "fibre", "bone": "bone", "metal": "metal", "hide": "hide"}
 ## Raw stock nobody makes whose material still varies besides wood, and what
-## it can be: a round stone is a cobble of the rock that lies there
-## (GenPlacement.cobble_stone). Keep in step with world generation. A
-## hammerstone is struck from one, of the hard stones only (the recipe's
-## "stones"; Block, 2026-12-25).
-const VARIES := {"round_stone": ["granite", "basalt", "quartzite", "limestone"]}
+## it can be. None now: the bank cobbles a hammerstone is struck from are
+## knapping stones, whose by_material lists their stones (Block, 2026-12-25),
+## and a recipe's "stones" keeps only the ones it takes.
+const VARIES := {}
 
 
 static func _cache() -> Dictionary:

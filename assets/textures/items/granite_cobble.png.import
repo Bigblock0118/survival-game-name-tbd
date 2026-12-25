@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0qm16xawiiio"
-path="res://.godot/imported/round_stone.png-4a834edd8b7675d54f74e12c9f6f171b.ctex"
+uid="uid://drvw5aw7qepiq"
+path="res://.godot/imported/granite_cobble.png-01174736156d1b76bf6ea24dd8fc9ada.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/items/round_stone.png"
-dest_files=["res://.godot/imported/round_stone.png-4a834edd8b7675d54f74e12c9f6f171b.ctex"]
+source_file="res://assets/textures/items/granite_cobble.png"
+dest_files=["res://.godot/imported/granite_cobble.png-01174736156d1b76bf6ea24dd8fc9ada.ctex"]
 
 [params]
 

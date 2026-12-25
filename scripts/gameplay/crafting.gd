@@ -87,7 +87,7 @@ static func metal_ok(r: Dictionary, st: Dictionary) -> bool:
 
 ## "" when the recipe takes this stock's stone, else why not: a recipe that
 ## lists "stones" takes only those (a hammerstone is struck only from a hard
-## round stone, granite, quartzite or basalt; Block, 2026-12-25). It shows in
+## cobble, granite, quartzite or basalt; Block, 2026-12-25). It shows in
 ## the pick list as a choice that can't be made, with the reason, unlike
 ## "metals", which hides the choice.
 static func stone_refusal(r: Dictionary, st: Dictionary) -> String:

@@ -36,8 +36,8 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 
 ## 1. The first hour: water, sticks, stones, first edges
 
-- **Do:** drink at the stream (hold E), pick up sticks, make a rough digging stick by hand, find a hard round stone on a bank and strike it on solid rock into a hammerstone (Block, 2026-12-25), find a chert stone, knap sharp flakes and a hand axe, carve a fitted digging stick and an axe haft, peel birch bark.
-- **Made with:** `improvised_digging_stick`, `hammerstone_from_round_stone`, `sharp_flakes`, `hand_axe`, `basic_digging_stick`, `haft`, `tinder_from_bark`; chert and hammerstone placement in world generation (`WorldGenerator.OUTCROPS`, `BANK_CHERT`; the smoke test checks both are findable); knapping in `docs/design/crafting.md`.
+- **Do:** drink at the stream (hold E), pick up sticks, make a rough digging stick by hand, find a hard cobble (granite, quartzite or basalt) on a bank and strike it on solid rock into a hammerstone (Block, 2026-12-25), find a chert stone, knap sharp flakes and a hand axe, carve a fitted digging stick and an axe haft, peel birch bark.
+- **Made with:** `improvised_digging_stick`, `strike_hammerstone`, `sharp_flakes`, `hand_axe`, `basic_digging_stick`, `haft`, `tinder_from_bark`; chert and hammerstone placement in world generation (`WorldGenerator.OUTCROPS`, `BANK_CHERT`; the smoke test checks both are findable); knapping in `docs/design/crafting.md`.
 - **Told by:**
   - Hint: sticks, digging_stick, hammerstone, chert (no compass direction, Block question 750), edge.
   - Goal: make a stone tool.
