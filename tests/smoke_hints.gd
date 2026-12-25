@@ -12,6 +12,10 @@ static func run(t) -> void:
 	_world_facts(t)
 	_from_authority(t)
 	_building(t)
+	_pelts(t)
+	_fish(t)
+	_hare_cloak(t)
+	_cold_clothes(t)
 	_goals(t)
 	_hud(t)
 	_leads_to(t)
@@ -72,10 +76,41 @@ static func _ladder(t) -> void:
 	t.check(_next(_f({"charcoal": 6})) == "crucible" and ProgressHints.text_for("crucible", _f({})).contains("sherds")
 		and ProgressHints.text_for("crucible", _f({"grog": 1})).contains("coiled"), "charcoal: a crucible next, from grog if there is none yet")
 	t.check(_next(_f({"crucible": 1})) == "mould" and _next(_f({"axe_mould": 1})) == "casting", "a crucible: a mould next; a mould: casting next")
-	t.check(_next(_f({"cast_axe_head": 1})) == "" and _next(_f({"copper_axe": 1})) == "", "a casting or a copper tool: the road is walked, no hint")
+	t.check(_next(_f({"cast_axe_head": 1})) == "tin" and _next(_f({"copper_axe": 1})) == "tin", "a casting or a copper tool: tin is next, the way to bronze")
+	_bronze(t)
 	for s in ProgressHints.STEPS:
 		var tx := ProgressHints.text_for(s, _f({}))
 		t.check(tx != "" and tx.length() <= 110 and not tx.contains("\n"), "the %s hint is one short line" % s)
+
+
+## The bronze steps after the first copper casting (the spawn-to-bronze path
+## page, 2026-12-24): tin, the shaft furnace, bronze, the smith's tools.
+static func _bronze(t) -> void:
+	var cu := {"copper_axe": 1}
+	t.check(ProgressHints.text_for("tin", _f(cu)).contains("granite moor") and not ProgressHints.text_for("tin", _f(cu)).contains("swirl"),
+		"after copper the hint sends the player to a granite moor for tin")
+	t.check(_next(_f({"copper_axe": 1, "tin_sand": 2})) == "furnace" and ProgressHints.text_for("tin", _f({"tin_sand": 2})).contains("swirl"),
+		"tin sand in the pack: the dish washes it down, and the furnace is next")
+	t.check(_next(_f({"copper_axe": 1, "tin_stone": 1})) == "furnace", "washed tin stone: the shaft furnace next")
+	var parts := {"furnace_lining": 1, "tuyere": 1, "furnace_shaft": 1, "tin_stone": 5}
+	t.check(ProgressHints.text_for("furnace", _f({"tin_stone": 1})).contains("shaft furnace") and ProgressHints.text_for("furnace", _f(parts)).contains("bellows")
+		and ProgressHints.text_for("furnace", _f(parts)) != ProgressHints.text_for("furnace", _f({"tin_stone": 1})), "the furnace hint says what to fire, then how to smelt")
+	t.check(_next(_f({"copper_axe": 1, "tin_cake": 1})) == "bronze" and _next(_f({"copper_axe": 1, "tin_piece": 2})) == "bronze", "a tin ingot or a piece of one: bronze next")
+	t.check(ProgressHints.text_for("bronze", _f({})).contains("9"), "the bronze hint gives the mix, one part tin to nine of copper")
+	t.check(_next(_f({"copper_axe": 1, "tin_cake": 1}, {"bronze": true})) == "bronze_tools", "a bronze casting done: the smith's tools next")
+	t.check(_next(_f({"bronze_sickle": 1})) == "" and _next(_f({"socketed_axe": 1})) == "" and _next(_f({"smith_tongs": 1})) == "",
+		"a bronze sickle, saw, socketed axe or smith's tongs: the road is walked")
+	var inv := Inventory.create()
+	t.check(not ProgressHints.bronze_carried(inv), "nothing carried is no bronze")
+	Inventory.add(inv, Quality.make_stack("copper_axe", 1, [{"material": "copper", "condition": "work_hardened", "q": 60.0}]))
+	t.check(not ProgressHints.bronze_carried(inv), "a copper axe is not bronze")
+	Inventory.add(inv, Quality.make_stack("copper_axe", 1, [{"material": "bronze", "condition": "work_hardened", "q": 60.0}]))
+	t.check(ProgressHints.bronze_carried(inv), "a bronze axe in the pack is bronze")
+	var h := ProgressHints.new(false)
+	var d := h.hint(_f({"copper_axe": 1, "tin_stone": 1}))
+	t.check(str(d.get("id", "")) == "furnace" and str(d.get("text", "")).contains("shaft furnace"), "the tips box shows the furnace hint (%s)" % str(d))
+	h.dismiss("furnace")
+	t.check(h.hint(_f({"copper_axe": 1, "tin_stone": 1})).is_empty(), "H hides the furnace hint")
 
 
 ## The hafted tool step in parts (the night-3 path review, 2026-12-24).
@@ -217,19 +252,126 @@ static func _building(t) -> void:
 		and tc["text"].contains("no rafters") and not tc["text"].contains("cordage"),
 		"walls: boughs or reed thatch straight onto a wall or upright next, no rafters or cordage asked for (guide, Roofs)")
 	t.check(h.hint(_f({"wattle_panel": 2, "rafter": 1}, fire))["id"] == "shelter_cover", "rafters alone don't skip the covering")
-	var close := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4}, fire))
+	var close := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4, "cordage": 2}, fire))
 	t.check(close["id"] == "shelter" and close["text"].contains("door"), "walls and a covering: close the room with a door next")
+	var no_cord := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4}, fire))
+	t.check(no_cord["id"] == "shelter_door" and no_cord["text"].contains("cordage") and no_cord["text"].length() <= 110,
+		"walls and reed thatch but no cordage: the door line says a hurdle door wants cordage (shelter path review)")
+	t.check(h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4, "hurdle_door": 1}, fire))["id"] == "shelter", "a door carried: no cordage asked for")
+	t.check(h.hint(_f({"wall_log": 4}, fire))["id"] == "shelter_cover" and h.hint(_f({"cob": 8}, fire))["id"] == "shelter_cover"
+		and h.hint(_f({"mud_brick_block": 2}, fire))["id"] == "shelter_cover",
+		"wall logs, cob and whole wall blocks count as walls for the shelter hint (shelter path review)")
+	t.check(h.hint(_f({"brush_wall": 4}, fire))["id"] != "shelter_cover", "brush walls alone don't: a roof won't sit on them")
 	h.dismiss("shelter_poles")
 	t.check(h.hint(_f({"withies": 1, "pole": 1}, fire))["id"] == "shelter_wattle", "hiding one shelter hint leaves the next ones")
 	var clay := h.hint(_f({}, {"held": "clay", "aim": "voxel"}))
-	t.check(clay["id"] == "lay_clay" and clay["text"].contains("Shift+right-click") and clay["text"].contains("chimney"),
-		"holding clay at the ground: Shift+right-click lays it to craft a chimney")
+	t.check(clay["id"] == "lay_clay" and clay["text"].contains("Shift+right-click") and clay["text"].contains("pot")
+		and clay["text"].contains("chimney") and clay["text"].length() <= 110,
+		"holding clay at the ground: Shift+right-click lays it to coil a pot, and later a chimney (held-item review)")
 	t.check(h.hint(_f({}, {"held": "limestone_rubble", "aim": "voxel"}))["text"].contains("fat lamp"), "limestone rubble: a fat lamp")
 	t.check(GuideBook.leads_to("wattle_panel").contains("shelter walls") and GuideBook.leads_to("rafter").contains("roof frame")
 		and GuideBook.leads_to("hewn_beam").contains("roof frame") and GuideBook.leads_to("thatch_bundle_grass").contains("a roof")
 		and GuideBook.leads_to("chimney").contains("smokehouse"), "building parts say what they make of a shelter in Leads to")
 	t.check(GuideBook.leads_to("cordage").contains("thatch") or GuideBook.leads_to_names("cordage").has("thatch bundle"),
 		"cordage leads to thatch")
+
+
+## Pelts and hides point at their next step once a fire is lit (the
+## pelt-to-clothes review, 2026-12-24).
+static func _pelts(t) -> void:
+	var lit := {"fire": true}
+	t.check(ProgressHints.pelt_hint(_f({"hare_pelt": 1}), {}).is_empty(), "before the first fire, a pelt gives no hint")
+	var bare_hands := ProgressHints.pelt_hint(_f({"hare_pelt": 1}), lit)
+	var with_scraper := ProgressHints.pelt_hint(_f({"hare_pelt": 1, "scraper": 1}), lit)
+	t.check(str(bare_hands[0]) == "pelt_scrape" and str(bare_hands[1]).contains("knap a stone scraper")
+		and str(with_scraper[0]) == "pelt_scrape" and str(with_scraper[1]).contains("scrape the flesh"),
+		"a fresh pelt: scrape it, knapping a scraper first when none is carried")
+	t.check(str(ProgressHints.pelt_hint(_f({"hare_pelt_scraped": 1}), lit)[0]) == "pelt_tan"
+		and str(ProgressHints.pelt_hint(_f({"red_deer_hide_bare": 1}), lit)[0]) == "pelt_tan",
+		"a scraped pelt or dehaired hide: dry it into rawhide or brain-tan it")
+	t.check(str(ProgressHints.pelt_hint(_f({"hide_brained": 1}), lit)[0]) == "pelt_smoke"
+		and str(ProgressHints.pelt_hint(_f({"hare_pelt_brained": 1, "wolf_pelt": 1}), lit)[0]) == "pelt_scrape",
+		"a brain-tanned pelt: smoke it by a fire; a fresh pelt carried too comes first, since it rots")
+	t.check(ProgressHints.pelt_hint(_f({"hare_fur": 1, "hare_rawhide": 1, "fur_cloak": 1}), lit).is_empty(),
+		"finished fur, rawhide and clothes give no pelt hint")
+	var h := ProgressHints.new(false)
+	var f := _f({"hare_pelt": 1, "scraper": 1}, {"fire": true, "hour": 12.0})
+	t.check(str(h.hint(f).get("id", "")) == "pelt_scrape", "the tips box shows the pelt's hint over the road's next step")
+	h.dismiss("pelt_scrape")
+	t.check(str(h.hint(f).get("id", "")) != "pelt_scrape", "H hides the pelt hint")
+
+## Six hare furs lace into a hare-skin cloak, less warm than a wolf fur cloak
+## (Block, question 4530).
+## Raw fish points at the drying rack once a fire is lit, and the field guide,
+## thoughts and pick message no longer send the player wrong (the fish,
+## shelter and seed-to-bread path reviews, 2026-12-24).
+static func _fish(t) -> void:
+	var lit := {"fire": true}
+	t.check(ProgressHints.fish_hint(_f({"fish_raw": 1}), {}).is_empty(), "before the first fire, raw fish gives no hint")
+	var fh := ProgressHints.fish_hint(_f({"fish_raw": 1}), lit)
+	t.check(fh.size() == 2 and fh[0] == "fish_keep" and str(fh[1]).contains("drying rack") and str(fh[1]).length() <= 110,
+		"after the first fire, raw fish carried: hang it on a drying rack (%s)" % [fh])
+	t.check(ProgressHints.fish_hint(_f({"fish_dried": 2}), lit).is_empty(), "dried fish gives no hint")
+	var h := ProgressHints.new(false)
+	h.hint(_f({"billet": 1, "hafted_stone_axe": 1}, lit))
+	t.check(h.hint(_f({"billet": 1, "hafted_stone_axe": 1, "fish_raw": 2}, lit))["id"] == "fish_keep", "the fish line shows in the tips box")
+	h.dismiss("fish_keep")
+	t.check(h.hint(_f({"billet": 1, "hafted_stone_axe": 1, "fish_raw": 2}, lit))["id"] != "fish_keep", "H hides the fish line")
+	var names: Array = []
+	for u in WorldUses.leads("fish_raw"):
+		names.append(str(u["name"]))
+	t.check(names.has(ItemDefs.item_name("fish_dried").to_lower()) and names.has(ItemDefs.item_name("fish_smoked").to_lower()),
+		"raw fish's Leads to names drying and smoking on the rack (%s)" % [names])
+	t.check(WorldUses.leads("hare_pelt_scraped").size() > 0, "a scraped pelt's Leads to names the rack too")
+	var tip := str(GameData.plant("wild_einkorn").get("tip", ""))
+	t.check(not tip.contains("mortar") and tip.contains("beat"), "wild grain's pick message threshes by beating, not in a mortar (%s)" % tip)
+	var food := ""
+	for ch in GameData.guide_chapters():
+		for e in ch.get("entries", []):
+			if str(e.get("id", "")) == "first_day":
+				food = " ".join(e.get("text", []))
+	t.check(food.contains("wooden_spear") and food.contains("drying_rack") and food.contains("make camp"),
+		"the first-day page names a spear for fish, the drying rack and making camp")
+
+
+static func _hare_cloak(t) -> void:
+	var r := GameData.recipe("fur_cloak_hare")
+	var furs := 1
+	for st in r.get("stages", []):
+		furs += int((st as Dictionary).get("uses", {}).get("hare_fur", 0))
+	t.check(str(r.get("input", "")) == "hare_fur" and str(r.get("output", "")) == "fur_cloak" and furs == 6,
+		"six tanned hare furs make a fur cloak (%d)" % furs)
+	var hare := Quality.make_stack("fur_cloak", 1, [{"material": "hare_hide"}, {}])
+	var wolf := Quality.make_stack("fur_cloak")
+	hare["q"] = 50.0
+	wolf["q"] = 50.0
+	t.check(ItemDefs.stack_name(hare) == "Hare-skin cloak" and ItemDefs.stack_name(wolf) == "Fur cloak"
+		and Clothing.warmth(hare, 0.0) > 0.0 and Clothing.warmth(hare, 0.0) < Clothing.warmth(wolf, 0.0),
+		"a hare-skin cloak is named so and keeps less warmth than a wolf fur cloak (%s vs %s)" % [Clothing.warmth(hare, 0.0), Clothing.warmth(wolf, 0.0)])
+
+
+## Feeling cold in starting clothes after a shelter points at warm clothes
+## (Block, question 4531).
+static func _cold_clothes(t) -> void:
+	var built := {"shelter": true}
+	t.check(ProgressHints.cold_hint(_f({}, {"cold": true}), {}).is_empty()
+		and ProgressHints.cold_hint(_f({}, {"cold": false}), built).is_empty()
+		and ProgressHints.cold_hint(_f({}, {"cold": true, "dressed": true}), built).is_empty(),
+		"no warm clothes hint before a shelter, while warm enough, or once dressed warmly")
+	var c := ProgressHints.cold_hint(_f({}, {"cold": true}), built)
+	t.check(str(c[0]) == "cold_clothes" and str(c[1]).contains("Clothing"), "cold in starting clothes after a shelter: hides make warm clothes")
+	var wolf := Quality.make_stack("fur_cloak")
+	t.check(not ProgressHints.dressed_warm({"worn": Inventory.starting_clothes()}) and ProgressHints.dressed_warm({"worn": [wolf]}),
+		"starting clothes don't count as dressed warmly; a fur cloak does")
+	var h := ProgressHints.new(false)
+	h.reached["shelter"] = true
+	var cold := _f({}, {"cold": true, "fire": true, "sheltered": true, "hour": 12.0})
+	var warm := _f({}, {"cold": false, "fire": true, "sheltered": true, "hour": 12.0})
+	t.check(str(h.hint(cold).get("id", "")) == "cold_clothes" and str(h.hint(warm).get("id", "")) == "cold_clothes",
+		"once shown, the warm clothes hint stays after warming up")
+	var dressed := _f({}, {"cold": true, "dressed": true, "fire": true, "sheltered": true, "hour": 12.0})
+	t.check(str(h.hint(dressed).get("id", "")) != "cold_clothes", "warm clothes worn: the hint goes")
+
 
 
 static func _goals(t) -> void:
@@ -257,14 +399,31 @@ static func _goals(t) -> void:
 	t.check(str(g.current()[0][0]) == "Build an enclosed shelter",
 		"the same fire burning at night and in the morning: kept through the night")
 	g.observe(_f({}, {"sheltered": true}))
-	t.check(str(g.current()[0][0]) == "Fire a clay pot", "after a shelter the goals go on toward copper")
+	t.check(str(g.current()[0][0]) == "Build a Solid shelter" and str(g.current()[1][0]) == "Make a water container"
+		and str(g.current()[2][0]) == "Make a snare for food",
+		"after the first closed room the goals ask for a Solid shelter (Block, question 85702), then water and food")
+	g.observe(_f({}, {"sheltered": true, "solid": false}))
+	t.check(str(g.current()[0][0]) == "Build a Solid shelter", "a plain shelter doesn't tick off the Solid shelter")
+	g.observe(_f({}, {"sheltered": true, "solid": true}))
+	t.check(str(g.current()[0][0]) == "Make a water container" and str(g.current()[2][0]) == "Wear warm clothes",
+		"standing in a Solid shelter ticks it off; then water, food and warm clothes (the spawn-to-bronze path page)")
+	var g2 := ProgressGoals.new()
+	g2.observe(_f({}, {"sheltered": true, "solid": true}))
+	t.check(g2.done.has("shelter") and g2.done.has("solid_shelter"), "a Solid shelter also counts as the enclosed shelter")
+	g.observe(_f({"bark_container": 1, "snare": 1}, {"dressed": true}))
+	t.check(str(g.current()[0][0]) == "Fire a clay pot", "a water vessel, a snare and warm clothes tick off three goals, and the goals go on toward copper")
 	g.observe(_f({"clay_pot": 1, "native_copper": 1, "charcoal": 6}))
-	t.check(g.current().size() == 1 and str(g.current()[0][0]) == "Cast a copper tool", "a pot, copper and charcoal tick off three copper goals")
+	t.check(g.current().size() == 3 and str(g.current()[0][0]) == "Cast a copper tool" and str(g.current()[1][0]) == "Find tin on a granite moor",
+		"a pot, copper and charcoal tick off three copper goals, and the tin goals follow")
 	g.observe(_f({"cast_axe_head": 1}))
-	t.check(g.current().is_empty() and g.text().contains("Every early goal"), "a first casting finishes the goals")
+	t.check(str(g.current()[0][0]) == "Find tin on a granite moor" and str(g.current()[2][0]) == "Cast a bronze tool", "a first casting leaves the bronze goals")
+	g.observe(_f({"tin_cake": 1}, {"bronze": true}))
+	t.check(g.current().is_empty() and g.text().contains("Every early goal"), "tin, a furnace smelt and a bronze casting finish the goals")
 	var a: GameAuthority = t.authority
 	var f := ProgressHints.facts(a, 1, {}, {})
 	t.check(f.has("hour") and f.has("fire_ids"), "hint facts carry the hour and the fires nearby for the goals")
+	t.check(ProgressHints.facts(a, 1, {}, {"class": "solid_shelter"})["solid"] and not ProgressHints.facts(a, 1, {}, {"class": "shelter"})["solid"],
+		"hint facts say when the player stands in a Solid shelter")
 	var p := InventoryPanel.new()
 	p.persist_goals = false
 	p.goals = ProgressGoals.new()
@@ -317,7 +476,7 @@ static func _hud(t) -> void:
 	t.check(said.contains("Losing heat: Find a fire") and said.contains("\n") and HudStatus.explained([]) == "", "each badge is spelled out on its own line")
 	var a: GameAuthority = t.authority
 	t.check(str(HudStatus.of(a, 1)) == str(HudStatus.badges(a.vitals(1), a.felt_c(1), a.warmth_breakdown(1), a.load_speed_factor(1), a.can_sprint_load(1),
-		Inventory.worn_stacks(a.inventory(1)), false)), "the badges read from the authority match the HUD's")
+		Inventory.worn_stacks(a.inventory(1)), false, PlayerSurvival.cold_causes(a, 1))), "the badges read from the authority match the HUD's")
 	hud.queue_free()
 
 

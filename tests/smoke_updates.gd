@@ -33,6 +33,7 @@ static func run(t) -> void:
 		"the update link names the build's commit, save version and zip")
 	t.check(GameUpdate.read_feed({"commit": "nope", "zip": "https://x"}).is_empty() and GameUpdate.read_feed({"commit": full, "zip": "http://x"}).is_empty(),
 		"an update link's answer without a commit or a secure zip link is refused")
+	_checksum(t, full)
 	t.check(GameUpdate.feed_url() == "",
 		"the repository holds no update link: only a published build has one")
 	t.check(GameUpdate.source_zip_url(full).begins_with("https://codeload.github.com/Bigblock0118/survival-game-name-tbd/zip/")
@@ -44,6 +45,38 @@ static func run(t) -> void:
 		"the swap script waits for the game to close, unpacks the build over it and starts it again")
 	_clone(t)
 	_page(t)
+
+
+## The update link's optional SHA-256 of the zip, checked before it is unpacked.
+static func _checksum(t, full: String) -> void:
+	var good := "ab".repeat(32)
+	var base := {"commit": full, "zip": "https://x/game.zip"}
+	t.check(GameUpdate.read_feed(base)["sha256"] == "",
+		"an update link with no checksum still reads, with an empty one, so the download is installed as before")
+	var with_sum := base.duplicate()
+	with_sum["sha256"] = " " + good.to_upper() + "\n"
+	t.check(GameUpdate.read_feed(with_sum)["sha256"] == good,
+		"the link's checksum is read as lower case hex without spaces")
+	var bad_ok := true
+	for bad in ["", "abc", "zz".repeat(32), "ab".repeat(33)]:
+		var d := base.duplicate()
+		d["sha256"] = bad
+		bad_ok = bad_ok and GameUpdate.read_feed(d).is_empty()
+	t.check(bad_ok, "a link whose checksum isn't 64 hex characters is refused, never read as having none")
+	var dir := "user://smoke_update_sum"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path := dir.path_join("update.zip.part")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("pretend zip")
+	f.close()
+	var sum := FileAccess.get_sha256(path)
+	t.check(GameUpdate.sha256_matches(path, sum) and GameUpdate.sha256_matches(path, sum.to_upper()),
+		"a download with the checksum the link gave passes")
+	t.check(not GameUpdate.sha256_matches(path, good) and not GameUpdate.sha256_matches(path, "")
+		and not GameUpdate.sha256_matches(dir.path_join("missing.zip"), sum),
+		"a download that differs, a missing checksum or a missing file never passes")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(dir)
 
 
 static func _clone(t) -> void:
