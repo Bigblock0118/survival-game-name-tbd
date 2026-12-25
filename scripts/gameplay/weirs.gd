@@ -13,8 +13,11 @@ extends RefCounted
 ## not at all in still water. `step` (the curing pass) looks over the weirs
 ## near players and washes out any that reached 0; hurdles set before this
 ## (no `weir` key) start counting when it first finds them. Withies
-## right-clicked onto a worn hurdle mend it (`mend`). Numbers in
-## data/animals.json "weirs" "upkeep".
+## right-clicked onto a worn hurdle mend it (`mend`). A hurdle on stakes of a
+## wood that keeps in water (alder and oak; Block, question 3434) wears more
+## slowly: its rate is times the wood's `wood_mult`, read from the stakes part
+## of the stack the placed piece keeps. Numbers in data/animals.json "weirs"
+## "upkeep".
 
 const KEY := "weir"
 
@@ -46,7 +49,36 @@ static func wear_per_hour(world: VoxelWorld, b: Vector3i) -> float:
 	if flow < float(GameData.animals_cfg("weirs").get("min_flow", 0.05)):
 		return 0.0
 	var k := clampf(flow / maxf(0.001, float(c.get("flow_ref", 0.3))), float(c.get("min_mult", 0.5)), float(c.get("max_mult", 2.0)))
-	return k / maxf(1.0, float(c.get("life_days", 28.0)) * 24.0)
+	return k * wood_mult(world, b) / maxf(1.0, float(c.get("life_days", 28.0)) * 24.0)
+
+
+## The wood of the hurdle's stakes at b: the "haft" part of the stack the
+## placed piece keeps ("" when the block keeps no stack; it wears as other wood).
+static func stake_wood(world: VoxelWorld, b: Vector3i) -> String:
+	var d := world.get_block_data(b, Shapes.DATA_KEY)
+	if d.is_empty() or typeof(d[0]) != TYPE_DICTIONARY:
+		return ""
+	var state = (d[0] as Dictionary).get("state", {})
+	if not (state is Dictionary):
+		return ""
+	var parts = (state as Dictionary).get("parts", [])
+	if not (parts is Array):
+		return ""
+	for p in parts:
+		if p is Dictionary and str((p as Dictionary).get("role", "")) == "haft":
+			return str((p as Dictionary).get("material", ""))
+	return ""
+
+
+## How fast stakes of `wood` wear in water, against other wood (1): below 1
+## for woods that keep wet (alder and oak, question 3434).
+static func wood_mult_of(wood: String) -> float:
+	var m: Dictionary = cfg().get("wood_mult", {})
+	return float(m.get(wood, 1.0)) if wood != "" else 1.0
+
+
+static func wood_mult(world: VoxelWorld, b: Vector3i) -> float:
+	return wood_mult_of(stake_wood(world, b))
 
 
 ## The game hour the hurdle at b was set or last mended (-1: not dated yet).
@@ -171,4 +203,27 @@ static func describe(a: GameAuthority, b: Vector3i) -> String:
 	if wear_per_hour(a.world, b) <= 0.0:
 		return "A weir hurdle in still water: no current wears at it."
 	var cond := condition(a.world, b, a.clock.hours)
-	return "A weir hurdle in the current, %d%% sound.%s" % [roundi(cond * 100.0), "  Mend it with fresh willow rods before it washes out." if cond < 0.5 else ""]
+	var wood := stake_wood(a.world, b)
+	var keeps := ""
+	if wood_mult_of(wood) < 1.0:
+		keeps = "  Its %s stakes keep in water, so it wears slowly." % str(GameData.material(wood).get("name", wood)).to_lower()
+	return "A weir hurdle in the current, %d%% sound.%s%s" % [roundi(cond * 100.0), keeps, "  Mend it with fresh willow rods before it washes out." if cond < 0.5 else ""]
+
+
+## GameData's check of data/animals.json "weirs" "upkeep" "wood_mult": every
+## key a wood in materials.json, every number above 0 and at most 1 (a wood
+## lasts longer in water, never shorter, than other wood).
+static func validate(upkeep: Dictionary, materials: Dictionary) -> Array[String]:
+	var errors: Array[String] = []
+	var m = upkeep.get("wood_mult", {})
+	if not (m is Dictionary):
+		errors.append("animals.json weirs upkeep: wood_mult must be an object")
+		return errors
+	for wood in m:
+		var md = materials.get(wood, {})
+		if not (md is Dictionary) or str((md as Dictionary).get("category", "")) != "wood":
+			errors.append("animals.json weirs upkeep wood_mult: '%s' is not a wood in materials.json" % wood)
+		var v := float(m[wood])
+		if v <= 0.0 or v > 1.0:
+			errors.append("animals.json weirs upkeep wood_mult: %s must be above 0 and at most 1" % wood)
+	return errors

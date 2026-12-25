@@ -201,7 +201,10 @@ static func _untie(t, a: GameAuthority, id: int, site: Vector3i, top_y: float, g
 	var r: Dictionary = a.request_interact(1, {"kind": "entity", "id": id})
 	t.check(not r.get("ok", true) and str(r.get("reason", "")).contains("top"), "from the foot, E says to untie it at the top (%s)" % [r])
 	t._stand(Vector3(site.x + 0.25, top_y, site.z + 0.2))
+	var recovery = load("res://tests/smoke_no_free_items.gd")
+	var prior: Dictionary = recovery.snapshot(a)
 	r = a.request_interact(1, {"kind": "entity", "id": id})
+	recovery.returned(t, a, prior, {RopeLadders.ITEM: 1}, "rope_ladders")
 	t.check(r.get("action", "") == "take_ladder" and a.entities.get_entity(id).is_empty() and a.count_item(1, RopeLadders.ITEM) == 1,
 		"E at the top rolls the ladder up and gives it back (%s)" % [r])
 

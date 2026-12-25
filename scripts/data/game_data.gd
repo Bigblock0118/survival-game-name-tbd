@@ -45,7 +45,7 @@ const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
 const WEAR_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "back"]
 const FOOD_KEYS := ["kcal", "protein", "fat", "carbs", "greens", "water", "bulk"]
-const SURVIVAL_SECTIONS := ["climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
+const SURVIVAL_SECTIONS := ["equipment", "climate", "body", "wetness", "hydration", "nutrition", "fatigue", "activity", "respawn", "health", "spoilage", "water", "shelter"]
 const TOOL_ACTIONS := ["loosen", "break", "scoop", "cut", "chop", "knap", "carve", "reap", "strip", "ignite", "split", "kindle", "ash", "tongs", "strike", "throw", "butcher", "drive", "scrape", "brush", "stitch", "flake", "groove", "shoot", "till", "hew", "crush", "hammer", "forge", "saw"]
 const CRAFT_TOOLS := ["", "knap", "carve", "chop", "drive", "scrape", "brush", "stitch", "flake", "groove", "hew", "crush", "hammer", "forge", "saw"]
 const RECIPE_KINDS := ["pattern", "steps", "repair", "weave", "coil"]
@@ -63,9 +63,56 @@ static func ensure_loaded() -> void:
 	_db()
 
 
-## (Re)load the data files. Returns true when there were no errors.
-## Not named reload(): that is a built-in Script method (see CLAUDE.md).
+## (Re)load the data files and the mods (`Mods`). Returns true when there
+## were no errors. Not named reload(): that is a built-in Script method (see
+## CLAUDE.md).
+## A mod that breaks the game's checks is left out whole (Block, 2026-12-24;
+## docs/design/mods.md): when the data with mods has errors the game's own
+## data doesn't, the mods are tried one at a time in name order, and each one
+## that adds errors is left out with them as its reasons. With no mods (or no
+## errors) the data is loaded once.
 static func reload_data() -> bool:
+	var mods := Mods.found()
+	var skipped := {}
+	var errors := _load(mods, skipped)
+	var used: Array[String] = []
+	for m in mods:
+		if not skipped.has(m):
+			used.append(m)
+	if not used.is_empty() and not errors.is_empty():
+		var plain := _load([] as Array[String], {})
+		var kept: Array[String] = []
+		for m in used:
+			var trial: Array[String] = kept.duplicate()
+			trial.append(m)
+			var added := _added(_load(trial, {}), plain)
+			if added.is_empty():
+				kept.append(m)
+			else:
+				skipped[m] = added.slice(0, Mods.MAX_REASONS)
+		errors = _load(kept, {})
+		used = kept
+	Mods.note(used, skipped)
+	for e in errors:
+		push_warning("GameData: " + e)
+	for line in Mods.problems():
+		push_warning("GameData: " + line)
+	return errors.is_empty()
+
+
+## The errors in `now` that `before` doesn't have.
+static func _added(now: Array[String], before: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for e in now:
+		if not before.has(e):
+			out.append(e)
+	return out
+
+
+## Read and check the data with `mods` merged in (a mod whose files don't
+## merge goes into `skipped`), and keep it as the game's data. Returns the
+## errors.
+static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	var m := _read(MATERIALS_PATH, errors)
 	var it := _read(ITEMS_PATH, errors)
@@ -73,6 +120,7 @@ static func reload_data() -> bool:
 	var rc := _read(RECIPES_PATH, errors)
 	var gd := _read(GUIDE_PATH, errors)
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
+	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
@@ -132,15 +180,14 @@ static func reload_data() -> bool:
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
 	errors.append_array(AnimalFalls.validate((db["animals"] as Dictionary).get("falls", {}), (db["animals"] as Dictionary).get("species", {})))   # animals falling (question 3293)
+	errors.append_array(Weirs.validate(((db["animals"] as Dictionary).get("weirs", {}) as Dictionary).get("upkeep", {}), db["materials"]))   # stake woods that keep in water (question 3434)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
 	_validate_climate(db, errors)
 	ActionMotions.validate(mo, errors)
 	Emotes.validate(mo, errors)
-	for e in errors:
-		push_warning("GameData: " + e)
-	return errors.is_empty()
+	return errors
 
 
 ## Seasons and weather (data/climate.json: Calendar, Climate, Weather).
@@ -695,8 +742,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_edge", "sea_sand", "sea_gravel", "floodplain", "stump"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_edge|sea_sand|sea_gravel|floodplain|stump" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -1542,10 +1589,14 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		if not sv.has(sec):
 			errors.append("survival: missing section '%s'" % sec)
 			return
+	var dry_stone: Dictionary = sv.get("dry_stone", {})
+	if float(dry_stone.get("fit_s", 0.0)) <= 0.0:
+		errors.append("survival dry_stone: missing fit_s above 0")
 	var cordage: Dictionary = sv.get("cordage", {})
 	if float(cordage.get("ref_tensile", 0.0)) <= 0.0:
 		errors.append("survival cordage: ref_tensile must be above 0")
 	var need := {
+		"equipment": ["q_floor", "treated_keep", "down_mult", "down_wet_keep", "wool_mult", "wool_wet_keep", "worn_out_keep", "active_mult", "wet_mult", "full_mult", "reach_m"],
 		"climate": ["night_min_c", "day_max_c", "coldest_hour", "warmest_hour"],
 		"body": ["normal_c", "comfort_c", "cool_per_c_hour", "warm_per_hour", "warm_per_c_hour", "warm_max_per_hour", "exertion_heat_per_hour", "shiver_below",
 			"shiver_heat_per_hour", "sleep_comfort_penalty_c", "fatal_below", "stages", "hot"],
@@ -1570,6 +1621,10 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		for k in need[sec]:
 			if not (sv[sec] as Dictionary).has(k):
 				errors.append("survival %s: missing '%s'" % [sec, k])
+			elif sec == "equipment":
+				var value = sv[sec][k]
+				if not (value is float or value is int) or float(value) < 0.0 or (k == "reach_m" and float(value) <= 0.0) or ((k.ends_with("_keep") or k == "q_floor") and float(value) > 1.0):
+					errors.append("survival equipment: invalid '%s'" % k)
 	var sub_need := {
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
 		"store_room": ["even_share", "sunk_share", "raid_mult", "heat_share"],
@@ -1795,6 +1850,11 @@ static func _validate_item(iid: String, d: Dictionary, db: Dictionary, errors: A
 		_err.call(w, "dry_stone '%s' is not a voxel material" % d["dry_stone"])
 	if d.has("fit_with") and not items().has(str(d["fit_with"])):
 		_err.call(w, "fit_with '%s' is not an item" % d["fit_with"])
+	if iid == "mortar_stone":
+		if int(d.get("max_load", 0)) < 1:
+			_err.call(w, "max_load must be at least 1")
+		if float(d.get("swing_s", 0.0)) <= 0.0:
+			_err.call(w, "swing_s must be above 0")
 	var finishes = d.get("finish", [])
 	if typeof(finishes) != TYPE_ARRAY:
 		_err.call(w, "finish must be a list of {onto, makes, per_block}")
@@ -2058,8 +2118,10 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 		for s in th["on"]:
 			var sub := str(s)
 			var kind := sub.get_slice(":", 0)
-			if not kind in ["item", "tree", "log", "stump", "plant", "block", "fire", "carcass", "water"]:
+			if not kind in ["item", "tree", "log", "stump", "plant", "block", "fire", "carcass", "fish", "water"]:
 				errors.append("discovery.json: thought '%s' has unknown subject '%s'" % [id, sub])
+			elif kind == "fish" and sub != "fish" and str(((db["animals"].get("species", {}) as Dictionary).get(sub.substr(5), {}) as Dictionary).get("habitat", "")) != "water":
+				errors.append("discovery.json: thought '%s' is on unknown fish '%s'" % [id, sub.substr(5)])
 			elif kind == "item" and not items.has(sub.substr(5)):
 				errors.append("discovery.json: thought '%s' is on unknown item '%s'" % [id, sub.substr(5)])
 			elif kind == "plant" and not (db["plants"].get("species", {}) as Dictionary).has(sub.substr(6)):

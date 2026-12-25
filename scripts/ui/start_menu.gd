@@ -220,6 +220,9 @@ func _build() -> void:
 	col.add_child(nc)
 	var ver := Label.new()
 	ver.text = "Save version %d" % SaveSystem.VERSION
+	var mods_line := Mods.status_line()   # mods loaded and left out (Block, 2026-12-24)
+	if mods_line != "":
+		ver.text = mods_line + "\n" + ver.text
 	ver.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
