@@ -159,7 +159,7 @@ func _init(e: EntityManager) -> void:
 	# without a texture keeps its flat instance colour (see the shader).
 	_material = ShaderMaterial.new()
 	_material.shader = load(ENTITY_SHADER)
-	_material.set_shader_parameter("textures", BlockTextures.entity_texture_array())
+	BlockTextures.bind_entity_pages(_material, BlockTextures.entity_texture_pages())
 	_scatter_material = _material.duplicate()
 	_scatter_material.set_shader_parameter("fade_jitter", EDGE_JITTER_M)
 	_scatter_fade_material = _material.duplicate()
@@ -1604,7 +1604,7 @@ func _surf(key: String, flat: Color, tint := Color.WHITE, tiles := 3.0) -> Mater
 			_surface_shader = load(SURFACE_SHADER)
 		var w := ShaderMaterial.new()
 		w.shader = _surface_shader
-		w.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+		BlockTextures.bind_entity_pages(w, BlockTextures.entity_pages_of(_material))
 		w.set_shader_parameter("layer", float(layer))
 		w.set_shader_parameter("tint", tint)
 		w.set_shader_parameter("flat_colour", flat)
@@ -2100,7 +2100,7 @@ func _batch_log(e: Dictionary) -> bool:
 		if _log_shader == null:
 			_log_shader = load(LOG_SHADER)
 		_log_material.shader = _log_shader
-		_log_material.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+		BlockTextures.bind_entity_pages(_log_material, BlockTextures.entity_pages_of(_material))
 		_log_material.set_shader_parameter("batched", 1.0)
 		_log_batches.material = _log_material
 	_log_batches.add(e, TreeLogic.SPECIES[species]["bark"], bark,
@@ -2173,7 +2173,7 @@ func _wood_material(species: String, flat: Color) -> Material:
 		_log_shader = load(LOG_SHADER)
 	var w := ShaderMaterial.new()
 	w.shader = _log_shader
-	w.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+	BlockTextures.bind_entity_pages(w, BlockTextures.entity_pages_of(_material))
 	w.set_shader_parameter("bark_layer", float(bark))
 	w.set_shader_parameter("end_layer", float(BlockTextures.entity_layer("endgrain." + species)))
 	w.set_shader_parameter("flat_colour", flat)

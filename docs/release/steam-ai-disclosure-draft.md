@@ -41,7 +41,9 @@ Sorted by how clear it is:
 | Ambient sounds (22) and five animal sounds | Made by `make_ambient.py` and `make_animals.py` from noise and sine waves | **No generative AI model.** The scripts were written by an AI assistant. Sounds are plain synthesis. |
 | Block, entity and item textures, icons, guide pictures, voxel models, carvings, far views | Python and GDScript generators draw them (box models, noise, shapes) and Block or Kyle approved them from preview pictures | **Not from an image model**, but the generators' code and their look were written by AI assistants. Judgement call, see question 1. |
 | Player-facing text: field guide pages, item and recipe names, hints, journal lines, tips | Written mostly in sessions with AI assistants from Block's and Kyle's direction and rules | **Probably yes.** The form lists narrative and text. Commit history: 395 of 493 commits to the guide data are by AI sessions, and most of the rest are merges. See question 2. |
-| Block's art packs: UI, trees, tools, motion clips, title video, terrain textures, flame and smoke frames | Supplied by Block. Block says the concept art came from Grok, Meshy AI or ChatGPT (2026-12-24); which pack came from which tool is not recorded | **Very likely yes** for any pack made with those tools. Which packs, and which parts shipped as made, is **UNKNOWN**. The motion pack's README is addressed to an AI assistant. Register section 3. |
+| Art redrawn from AI concept art (most textures, icons, voxel models) | Block says Grok, Meshy AI and ChatGPT made concept art only, used as examples, and that Claude drew a pixelated version (2026-12-24) | **Not AI-image or AI-3D output**, but drawn by AI assistants from AI-made references. Same judgement call as the generator row, see question 1. |
+| **Title screen campfire video** (`title.ogv`) | Grok generated it from a screenshot of the game; Claude darkened it and added the pan (Block, 2026-12-24) | **Yes.** AI-generated video that ships and is the first thing players see. Tick pre-generated and name it. |
+| Files from Block's packs that look imported, not redrawn: tree models, tool models, motion clips, UI panels | Maker and tool not recorded | **Probably yes (ChatGPT), unconfirmed.** Block says they came from Kyle and believes they are all ChatGPT; Kyle must confirm. Register section 3. |
 | Kyle's ChatGPT art (trees, bog plants and icons, legacy item icons, terrain) | Pull requests say ChatGPT made it; all still open, none on `main` | **Yes, if it merges and comes from an image or 3D model.** Register section 4. |
 | Store page and trailers | Nothing made yet. `docs/promotion/` has Codex-assembled drafts of our own footage and art, with no AI voice or music | **Depends on what is made.** Disclose any AI picture, voice or music used there. |
 
@@ -49,7 +51,7 @@ Sorted by how clear it is:
 
 > Stone and Embers was built with AI coding assistants (Claude Code, Codex and GitHub Copilot), which wrote most of the game's code and tools under the developers' direction.
 > Much of the game's art and sound is drawn by code generators in the project (procedural textures, box-built voxel models, synthesised ambience), and the generators and the in-game text were written with AI assistance.
-> Concept art and some supplied art and 3D models were made with Grok, Meshy AI and ChatGPT. [UNKNOWN, Block: which packs, and what was changed by hand.]
+> Reference concept art was made with Grok, Meshy AI and ChatGPT, and was only used as examples: the art in the game was drawn by AI coding assistants as procedural, blocky voxel art. The title screen's looping campfire video was generated with Grok from a screenshot of the game and then edited by us. [UNKNOWN, Kyle to confirm: the tree and tool models, motion clips and UI panels are believed to be ChatGPT output.]
 > [UNKNOWN, Kyle: whether the ChatGPT art is image-generated, and whether it ships.]
 > Music and recorded sounds are public-domain (CC0) works by human authors.
 > No AI generates content while the game is running.
@@ -67,8 +69,9 @@ A form that says "none" while a pack was machine-made is the risk to avoid, and 
 2. **Player-facing text.**
    Is it fine to say the field guide and item text were written with AI assistance?
    If not, someone has to say what was rewritten by hand.
-3. **Block's packs.**
-   For each pack in register section 3, which of Grok, Meshy and ChatGPT made it, what was changed by hand, and under what terms (Meshy's plan and commercial-use terms especially)?
+3. **The files that look imported (Kyle).**
+   Block believes the tree and tool models, motion clips and UI panels are all ChatGPT output from Kyle.
+   Kyle should confirm that, say whether any shipped as it came, and under what terms.
    The sooner this is known, the sooner the register and this form can be finished.
 4. **Kyle's ChatGPT art.**
    Does it ship, and was it made by an image generator?
