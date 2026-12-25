@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## A fall is measured from the highest point of the time in the air to where
 ## you land: on the ground, or into water. Its height, made worse by what you
-## carry and softened by the water you land in, gives the health lost
+## carry and softened by water or soft surfaces, gives the health lost
 ## (`harm_m`, a table of [height, health] read between its rows) and, from
 ## `sprain_from_m`, a sprained ankle whose limp lasts longer the higher the
 ## fall (`sprain_h`; Block, question 3290: sprains, worse for higher falls,
@@ -17,7 +17,7 @@ extends RefCounted
 ## Who sees the fall: the moving player (`Player`), which knows when it is on
 ## the ground, in water, on a ladder or flying, tracks the fall with `track`
 ## and reports a landing with `GameAuthority.request_land`; the authority (the
-## host in co-op) works out the harm here, from its own idea of the water and
+## host in co-op) works out the harm here, from its own idea of the landing and
 ## the load, and applies it. Numbers in data/survival.json "falls".
 ##
 ## State: the vitals key "sprain_h" (game hours of limp left), stepped in game
@@ -55,11 +55,12 @@ static func table_at(rows: Array, x: float) -> float:
 ## How high the fall counts as: a load adds to it (`load_per_kg` for each
 ## kilogram over `load_free_kg`), and water under you takes some away
 ## (`water_m_per_m` of fall for each metre of water, at most `water_max_m`).
-static func effective_m(drop_m: float, carried_kg: float, water_m: float) -> float:
+## A soft landing may take some off instead; cushions do not stack.
+static func effective_m(drop_m: float, carried_kg: float, water_m: float, soft_m := 0.0) -> float:
 	var c := cfg()
 	var h := maxf(drop_m, 0.0) * (1.0 + float(c["load_per_kg"]) * maxf(carried_kg - float(c["load_free_kg"]), 0.0))
 	var cushion := minf(maxf(water_m, 0.0) * float(c["water_m_per_m"]), float(c["water_max_m"]))
-	return maxf(h - cushion, 0.0)
+	return maxf(h - maxf(cushion, soft_m), 0.0)
 
 
 ## Health lost to a fall that counts as `eff_m` high.
@@ -94,27 +95,104 @@ static func water_below(world: VoxelWorld, pos: Vector3) -> float:
 	return (top - bed + 1) * 0.5
 
 
+## Q3292: only actual collision surfaces at the feet count, not nearby
+## items, bedding above/below the player, or the air beside a sloped roof.
+## Match the mover's foot width and allow for its small landing tolerance.
+static func soft_piece_at(world: VoxelWorld, pos: Vector3) -> String:
+	var foot := AABB(pos - Vector3(0.3, 0.06, 0.3), Vector3(0.6, 0.08, 0.6))
+	for x in range(floori(foot.position.x), floori(foot.end.x) + 1):
+		for z in range(floori(foot.position.z), floori(foot.end.z) + 1):
+			# Pieces on half steps may extend below their own block.
+			for y in range(floori(pos.y - 0.06), floori(pos.y + 0.5) + 1):
+				var state := world.get_block(x, y, z)
+				var kind := ""
+				if Shapes.is_bedding(state):
+					kind = "bedding"
+				elif Roofs.is_roof_state(state):
+					var item := VoxelDefs.drops(state)
+					if item == "boughs" or item == "thatch_bundle":
+						kind = "boughs" if item == "boughs" else "thatch"
+				if kind.is_empty():
+					continue
+				for box in world.piece_boxes(x, y, z, state):
+					var top := box.end.y + float(y)
+					if top < pos.y - 0.06 or top > pos.y + 0.02:
+						continue
+					if AABB(box.position + Vector3(x, y, z), box.size).intersects(foot):
+						return kind
+	return ""
+
+
+## Snow already accounts for climate, elevation, water and overhead cover.
+## Take the better cushion, never add snow to bedding or stack with water.
+static func soft_landing(world: VoxelWorld, pos: Vector3, hours: float) -> Dictionary:
+	var c := cfg()
+	var snow := minf(Snow.lying_cm(world, pos, hours) * float(c["snow_m_per_cm"]), float(c["snow_max_m"]))
+	var piece := soft_piece_at(world, pos)
+	var pad := float(c["soft_piece_m"]) if not piece.is_empty() else 0.0
+	if snow > pad:
+		return {"kind": "snow", "m": snow}
+	return {"kind": piece, "m": pad}
+
+
+## How far above the ground under them someone standing `half_w` wide at
+## `pos` is (metres): down to the highest thing under their feet that would
+## stop them (a cell, a piece, ice), looked for no further than `max_m`: INF
+## when nothing is that close, so a long fall is never cut short. Rows are taken whole, so a piece
+## lower than its row's top reads a little nearer, never further.
+static func ground_gap(world: VoxelWorld, pos: Vector3, half_w: float, max_m: float) -> float:
+	var x0 := floori((pos.x - half_w) * 2.0)
+	var x1 := floori((pos.x + half_w) * 2.0 - 0.0001)
+	var z0 := floori((pos.z - half_w) * 2.0)
+	var z1 := floori((pos.z + half_w) * 2.0 - 0.0001)
+	var lo := floori((pos.y - max_m) * 2.0)
+	for my in range(floori(pos.y * 2.0), lo - 1, -1):
+		var y0 := my * 0.5
+		var h := minf(0.5, pos.y - y0)
+		if h <= 0.0:
+			continue
+		var box := AABB(Vector3(pos.x - half_w, y0, pos.z - half_w), Vector3(half_w * 2.0, h, half_w * 2.0))
+		for mz in range(z0, z1 + 1):
+			for mx in range(x0, x1 + 1):
+				if world.cell_blocks_box(mx, my, mz, box):
+					return maxf(pos.y - minf(y0 + 0.5, pos.y), 0.0)
+	return INF
+
+
+## How far down `ground_gap` looks while the player is in the air (metres).
+static func gap_look_m() -> float:
+	return float(cfg()["gap_look_m"])
+
+
 ## The moving player's side: follow one fall. `st` keeps the highest point
-## of the time in the air ("top"; none while on the ground) and the last
-## place seen ("last"). Call every physics frame with where the player is,
-## whether they are in the air (not on the ground, not in water) and whether
-## they can't fall now (flying, on a ladder). Returns the drop when a fall
-## ends this frame (on the ground or in water), else -1. A jump of the
-## position far beyond the speed (a respawn, a load, back to spawn) forgets
-## the fall.
-static func track(st: Dictionary, pos: Vector3, airborne: bool, held: bool, speed_mps: float, delta: float) -> float:
+## of the time in the air ("top"; none while on the ground), the most they
+## were above the ground under them meanwhile ("gap") and the last place seen
+## ("last"). Call every physics frame with where the player is, whether they
+## are in the air (not on the ground, not in water), whether they can't fall
+## now (flying, on a ladder) and, in the air, how far the ground under them
+## is (`ground_gap`). Returns the drop when a fall ends this frame (on the
+## ground or in water), else -1: the height lost since the top, but never
+## more than they were above the ground under them, so running or jumping
+## down a slope counts the hop over the ground, not the whole hillside
+## passed over (Block, 2026-12-24: "spraining ankles and fall damage occurs
+## too often"). A jump of the position far beyond the speed (a respawn, a
+## load, back to spawn) forgets the fall.
+static func track(st: Dictionary, pos: Vector3, airborne: bool, held: bool, speed_mps: float, delta: float, gap := INF) -> float:
 	var last: Variant = st.get("last")
 	st["last"] = pos
 	if held or (last != null and (pos - (last as Vector3)).length() > 3.0 + speed_mps * delta * 2.0):
 		st.erase("top")
+		st.erase("gap")
 		return -1.0
 	if airborne:
 		st["top"] = maxf(float(st.get("top", pos.y)), pos.y)
+		st["gap"] = maxf(float(st.get("gap", 0.0)), gap)
 		return -1.0
 	if not st.has("top"):
 		return -1.0
-	var drop := float(st["top"]) - pos.y
+	var drop := minf(float(st["top"]) - pos.y, float(st.get("gap", INF)))
 	st.erase("top")
+	st.erase("gap")
 	return maxf(drop, 0.0)
 
 
@@ -136,13 +214,20 @@ static func land(a: GameAuthority, pid: int, drop_m: float, at: Vector3) -> Dict
 		pos = at   # the mover's own landing place, a moment ahead of the last position heard
 	var drop := clampf(drop_m, 0.0, float(cfg()["max_drop_m"]))
 	var water := water_below(a.world, pos)
-	var eff := effective_m(drop, a.carry_kg(pid), water)
+	var load_kg := a.carry_kg(pid)
+	var soft := {"kind": "", "m": 0.0}
+	if water <= 0.0 and harm_for(effective_m(drop, load_kg, 0.0)) > 0.0:
+		soft = soft_landing(a.world, pos, a.clock.hours)
+	var cushion := float(soft["m"])
+	var eff := effective_m(drop, load_kg, water, cushion)
 	var harm := harm_for(eff)
 	var sprain := sprain_for(eff)
-	var out := {"ok": true, "action": "land", "drop": drop, "effective": eff, "harm": harm, "sprain_h": sprain, "water": water}
+	var out := {"ok": true, "action": "land", "drop": drop, "effective": eff, "harm": harm, "sprain_h": sprain, "water": water, "soft_m": cushion, "soft_surface": soft["kind"]}
 	if harm <= 0.0 and sprain <= 0.0:
 		if water > 0.0 and harm_for(effective_m(drop, a.carry_kg(pid), 0.0)) > 0.0:
 			a.feedback.emit(pid, "The water broke your fall.")
+		elif cushion > 0.0:
+			a.feedback.emit(pid, "The %s softened your fall." % soft["kind"])
 		return out
 	var v: Dictionary = p["vitals"]
 	Survival.hurt(v, harm)
@@ -150,6 +235,8 @@ static func land(a: GameAuthority, pid: int, drop_m: float, at: Vector3) -> Dict
 	lines.append("Hurt by a fall of %s (health %d)." % [Units.length(drop, 1), roundi(Survival.health(v))])
 	if water > 0.0:
 		lines.append("The water took some of it.")
+	elif cushion > 0.0:
+		lines.append("The %s softened your fall." % soft["kind"])
 	if sprain > 0.0:
 		var had := sprain_left(v)
 		v[SPRAIN] = maxf(had, sprain)
@@ -201,9 +288,12 @@ static func step(v: Dictionary, dt: float) -> Array:
 static func validate(c: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	for k in ["report_min_m", "load_free_kg", "load_per_kg", "water_m_per_m", "water_max_m", "sprain_from_m", "sprain_max_h",
-			"limp_mild_h", "limp_bad_h", "limp_mild_speed", "limp_bad_speed", "dip_per_m", "dip_max_m", "max_drop_m"]:
+			"snow_m_per_cm", "snow_max_m", "soft_piece_m", "limp_mild_h", "limp_bad_h", "limp_mild_speed", "limp_bad_speed", "dip_per_m", "dip_max_m", "max_drop_m", "gap_look_m"]:
 		if not c.has(k):
 			errors.append("survival.json falls: missing %s" % k)
+	for k in ["snow_m_per_cm", "snow_max_m", "soft_piece_m"]:
+		if c.has(k) and (not is_finite(float(c[k])) or float(c[k]) < 0.0):
+			errors.append("survival.json falls: %s must be finite and non-negative" % k)
 	for k in ["harm_m", "sprain_h"]:
 		var rows: Array = c.get(k, [])
 		if rows.size() < 2:

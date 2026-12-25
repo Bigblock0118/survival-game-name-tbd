@@ -30,6 +30,11 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   They now live in small per-system helpers in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), with no change to any string or to the order of the checks.
   `tests/smoke_target_hints.gd` compares 1,748 looks with a golden file made from the old code.
   Where to add a hint is in `docs/design/target-hints.md`.
+- **Per-feature data files (Block, 2026-12-24, approving the project review's merge-conflict fixes):** `data/guide.json`, `data/items.json` and `data/textures.json` were edited by 36, 24 and 21 of 89 open pull requests, the most of any data files.
+  The game now also reads `data/guide/*.json`, `data/items/*.json` and `data/textures/*.json` and merges them into the big files at startup (`DataParts`, `scripts/data/data_parts.gd`), so a new feature adds its own small file and two branches no longer edit the same lines.
+  An id defined twice fails at startup (and the smoke test) and in CI's `data_keys.py`; the Windows export check makes sure every part is in the build.
+  The big files stay valid, so no open pull request has to change; nothing has been moved out of them yet, and whether to split the existing content by feature later is open (a move would conflict with every open pull request that edits those lines).
+  Rules are in `CLAUDE.md` (Engine and code) and `CONVENTIONS.md`; checks in `tests/smoke_data_parts.gd`.
 - **GDScript lint in CI (asked for by Block, 2026-12-22; branch `claude/project-thread-0jcu58`):** GDScript Toolkit's `gdlint` catches typo-like mistakes early (a variable set and never used, a result thrown away, `a == a`, a file loaded twice, misnamed variables) on every pull request, in its own small job beside the smoke shards (`.github/workflows/lint.yml`).
   It must not turn main red, so only problems a branch adds fail it, counted per file by rule and message (`tools/lint/gdlint_changed.py`), and style rules the code was never written to (line length, member order, return counts and others: 9,500 of the 9,563 problems on main) are off in `tools/lint/gdlintrc`.
   With those settings main had 70 problems (36 names, 19 unused variables, 6 thrown-away expressions, 5 double loads, 3 self-comparisons, 1 member name).
@@ -46,6 +51,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   The same branch fixed the boot test's 5 failures on main (laying a stick aimed at a pit wall after the digging; it now finds a block top first).
   Rules for adding steps are in `CLAUDE.md` (Workflow).
   A follow-up makes every script error during a run (a test file that doesn't parse, a call on null) fail its step through a `Logger`, after a broken test file was found to be skipped with the run still ending "0 failed" (reported by the weather thread).
+  Steps find themselves (asked for by Block, 2026-12-24, from the project review's fixes): a `tests/smoke_*.gd` file with `static func run(t)` that no row of `_steps()` names runs as a step of its own, in the shard a fixed hash of its name gives (`tests/step_finder.gd`), so a new check no longer edits the list that dozens of open pull requests edit; `tests/smoke_step_list.gd` checks the shards still run every step once.
 
 - **Frame hitches pass (asked for by Block, 2026-12-18: "improve world rendering to reduce lag and hiccups"; branch `claude/project-thread-f02hzq`):** measured by walking the player 5 m/s for a minute through the real game with a timer on every `_process` and on the parts of `GameAuthority.tick` (a 4-core 2.1 GHz cloud machine, no GPU).
   The lag was main-thread hitches, not drawing.
@@ -192,3 +198,5 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     The cause was a bug in `WaterFlow.drain_stranded`, which cut the pond's own edge water off from the pond; fixed by pull request 585 (Block chose to keep the load-time drain with the fix, question 3410).
   - Found, already being fixed by open pull requests: the character creator keeps the mouse captured (571) and random looks never give a full beard (568).
   - Open: question 3411 (`docs/questions/q3410-code-review.md`).
+- **Smoke checks that say the same on a busy machine (Block's answer to question 3453, 2026-12-23; raised by the bug test Kyle asked for, `docs/report/2026-12-23-bug-test.md`):** two timing checks failed when four shards shared four cores and passed alone.
+  The trees-ahead check builds the nearest tree ahead every rebuild (pull request 613), and the heavily dug chunk remesh is judged by its median instead of its average, under the same 50 ms limit (branch `claude/project-thread-qu827n`, report `docs/report/2026-12-24-busy-machine-checks.md`).

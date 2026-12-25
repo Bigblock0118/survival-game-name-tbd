@@ -45,6 +45,14 @@ static func run(t) -> void:
 	var old_axe := Quality.make_stack("hafted_stone_axe", 1, [{"material": "obsidian", "condition": "sound"}])
 	old_axe["state"]["parts"][0]["role"] = "cutting_edge"
 	t.check(ToolDefs.edge_material(old_axe) == "obsidian", "an axe saved with a cutting-edge head still wears by its stone")
+	# Special uses by rule (Block, question 3445): ash ranks with yew for bow limbs and shafts.
+	var ash_limb := Quality.suitability("ash", "seasoned", "bow_limb")
+	var yew_limb := Quality.suitability("yew", "seasoned", "bow_limb")
+	var oak_limb := Quality.suitability("oak", "seasoned", "bow_limb")
+	var ash_shaft := Quality.suitability("ash", "seasoned", "shaft")
+	var yew_shaft := Quality.suitability("yew", "seasoned", "shaft")
+	t.check(ash_limb >= yew_limb and ash_shaft >= yew_shaft and ash_limb > oak_limb, "ash ranks with yew for a bow limb and a spear shaft (ash %.1f, yew %.1f, oak %.1f)" % [ash_limb, yew_limb, oak_limb])
+	t.check(GameData.role("haft").get("special", {}).is_empty() and GameData.role("bow_limb").get("special", {}).has("ash"), "ash's special use is listed only for bow limbs and shafts, not hafts")
 	t.check(Crafting.edge_category("copper_axe") == "metal" and StoneLooks.recolours("stone_hand_axe", "flint"), "chopping heads still count as edges for metal recipes and stone looks")
 	for i in head.size() - 1:
 		t.check(float(head[i]["q"]) >= float(head[i + 1]["q"]), "head ranking is best first (%s)" % head[i]["mat"])
@@ -57,7 +65,7 @@ static func run(t) -> void:
 	t.check(absf(float(obs["edge"]) - ToolDefs.edge_mult(obs_axe)) < 0.001, "obsidian's edge life matches the axe's durability factor")
 	# Hafts are woods, bindings only the fibres cordage is really made from.
 	var haft := _mats(MaterialAdvice.ranked("hafted_stone_axe", 1))
-	t.check(haft.size() == 9 and haft[0] == "yew", "a haft ranks the 9 woods (alder with the floodplain), yew first (got %s)" % [haft])
+	t.check(haft.size() == 16 and haft[0] == "yew", "a haft ranks the 16 woods, yew first (got %s)" % [haft])
 	var bind := _mats(MaterialAdvice.ranked("hafted_stone_axe", 2))
 	t.check(bind.has("sinew") and bind.has("nettle") and not bind.has("sphagnum") and not bind.has("mullein"), "bindings list cordage fibres, not moss or tinder (got %s)" % [bind])
 	# A cast copper head is always copper: no stone list.
@@ -78,7 +86,7 @@ static func run(t) -> void:
 		t.check(table.contains(role), "the materials table ranks %s" % role)
 	# Inventory details: stock says what it is good for and how it ranks.
 	var yew := "\n".join(MaterialAdvice.describe(Quality.make_stack("stick", 1, [{"material": "yew", "condition": "seasoned"}])))
-	t.check(yew.contains("haft") and yew.contains("the best of 9 woods"), "a yew stick says it is the best wood for hafts (got %s)" % yew)
+	t.check(yew.contains("haft") and yew.contains("the best of 16 woods"), "a yew stick says it is the best wood for hafts (got %s)" % yew)
 	var basalt := "\n".join(MaterialAdvice.describe(Quality.make_stack("chert_nodule", 1, [{"material": "basalt", "condition": "sound"}])))
 	t.check(basalt.contains("chopping edge") and basalt.contains("quartzite is best") and basalt.contains("flint is best"), "a basalt knapping stone ranks for axes and blades (got %s)" % basalt)
 	var axe := "\n".join(MaterialAdvice.describe(Quality.make_stack("hafted_stone_axe", 1)))

@@ -96,13 +96,15 @@ static func _step(stacks: Array, hours: float, now_h: float, air_c: Callable) ->
 
 ## Milk, soured milk and whey in carried containers, set-down vessels, pots
 ## on fires and placed storage (from the authority's curing pass).
-static func step_all(a: GameAuthority, hours: float) -> void:
+static func step_all(a: GameAuthority, hours: float, placed := true) -> void:
 	if hours <= 0.0:
 		return
 	var now := a.clock.hours
 	for pid in a.players:
 		var held := []
 		for pair in Inventory.stacks(a.inventory(pid)):
+			if FoodLiquids.cool(a, pair[1], a.players[pid]["pos"], hours, pid):
+				a.inventory_changed.emit(pid)
 			if ages(pair[1]):
 				held.append(pair[1])
 		if held.is_empty():
@@ -116,26 +118,34 @@ static func step_all(a: GameAuthority, hours: float) -> void:
 			var line := _turned_text(kinds, held)
 			if line != "":
 				a.feedback.emit(pid, line)
-	for v in a.entities.typed("vessel"):
-		if Liquids.kind(v["stack"]) == FoodLiquids.BROTH and HotStones.boiling(v):
-			continue   # already boiling; do not age the broth
-		if ages(v["stack"]) and step_at(a, [v["stack"]], v["pos"], hours, now):
-			a.entities.changed(int(v["id"]))
+	if placed:
+		for v in a.entities.typed("vessel"):
+			if Liquids.kind(v["stack"]) == FoodLiquids.BROTH and HotStones.boiling(v):
+				continue   # already boiling; do not age the broth
+			if FoodLiquids.cool(a, v["stack"], v["pos"], hours) or ages(v["stack"]) and step_at(a, [v["stack"]], v["pos"], hours, now):
+				a.entities.changed(int(v["id"]))
 	for f in a.entities.typed("fire"):
 		if f.has("pot") and Liquids.kind(f["pot"]["stack"]) == FoodLiquids.BROTH and Boiling.boiling(f) and str(f["stage"]) in Fires.WORKING:
 			continue   # still at the boil
-		if f.has("pot") and ages(f["pot"]["stack"]) and step_at(a, [f["pot"]["stack"]], f["pos"], hours, now):
+		if f.has("pot") and (FoodLiquids.cool(a, f["pot"]["stack"], f["pos"], hours) or ages(f["pot"]["stack"]) and step_at(a, [f["pot"]["stack"]], f["pos"], hours, now)):
 			a.entities.changed(int(f["id"]))
-	for e in a.entities.typed("storage"):
-		var inside := []
-		for st in Storage.contents(e):
-			if st is Dictionary and ages(st):
-				inside.append(st)
-		if inside.is_empty():
-			continue
-		var place := Storage.keep_place(a, e)
-		if _step(inside, hours, now, func(t: float) -> float: return Storage.keep_air_c(place, t)):
-			a.entities.changed(int(e["id"]))
+	if placed:
+		for e in a.entities.typed("storage"):
+			var inside := []
+			for st in Storage.contents(e):
+				if st is Dictionary and FoodLiquids.cool(a, st, e["pos"], hours):
+					a.entities.changed(int(e["id"]))
+				if st is Dictionary and ages(st):
+					inside.append(st)
+			if inside.is_empty():
+				continue
+			if step_stored(a, e, inside, hours, now):
+				a.entities.changed(int(e["id"]))
+
+
+static func step_stored(a: GameAuthority, e: Dictionary, inside: Array, hours: float, now: float) -> bool:
+	var place := Storage.keep_place(a, e)
+	return _step(inside, hours, now, func(t: float) -> float: return Storage.keep_air_c(place, t))
 
 
 ## A set-down container at `pos`: the air there plus any fire's warmth.

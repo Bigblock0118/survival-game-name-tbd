@@ -1,7 +1,9 @@
 class_name BlockTextures
 extends RefCounted
-## Loads data/textures.json and the block images it names into one
-## Texture2DArray (one layer per image), plus a per-material lookup table the
+## Loads data/textures.json and the block images it names into a
+## Texture2DArray (one layer per image), the entity textures into pages of
+## ENTITY_PAGE_LAYERS layers, one Texture2DArray each (entity_texture_pages),
+## plus a per-material lookup table the
 ## mesher reads on worker threads. Item icons are loaded on demand.
 ## Main thread only. Tables live in Engine metadata (see GameData for why).
 ##
@@ -19,6 +21,23 @@ const FACES := ["top", "side", "bottom"]
 const STRIDE := 6
 const KEYS := ["all", "top", "side", "bottom"]
 const ENTITY_KINDS := ["bark", "foliage", "card", "plant", "endgrain", "surface", "detail", "pathdiag"]
+## Entity kinds the ground shader draws: their layers are in the block array
+## (texture_array), every other kind's in the entity pages (entity_texture_pages).
+const BLOCK_ENTITY_KINDS := ["pathdiag"]
+## Direct3D 12 (Godot's Windows default here) crashes on a texture with more
+## layers x mip levels than this (BarrierRequest::MAX_SUBRESOURCES in Godot
+## 4.8's D3D12 driver); Vulkan and the Linux CI never show it.
+const MAX_SUBRESOURCES := 4096
+## The entity textures come in pages of this many layers, one Texture2DArray
+## each, so every array stays within MAX_SUBRESOURCES: 512 layers x 7 mip
+## levels of 64 px art is 3,584 (and 128 px art's 8 levels would be 4,096).
+## Every open pull request merged at once would have put 643 layers (4,501)
+## in the one entity array (Kyle, 2026-12-24). A layer keeps the number it
+## had in one array; shaders find its page through entity_pages.gdshaderinc,
+## whose ENTITY_PAGE must match this.
+const ENTITY_PAGE_LAYERS := 512
+## The shader uniforms of the pages, one per page (entity_pages.gdshaderinc).
+const ENTITY_PAGE_PARAMS: Array[String] = ["textures", "textures_2", "textures_3"]
 
 
 static func _db() -> Dictionary:
@@ -49,6 +68,8 @@ static func reload_textures() -> bool:
 		else:
 			data = json.data
 		f.close()
+	DataParts.merge_textures(data, errors)   # data/textures/*.json (Block, 2026-12-24)
+	Mods.merge_textures(data, errors)   # the loaded mods' item icons, as full paths (Block, 2026-12-24)
 	tile = int(data.get("tile_size", 64))
 	var white := Image.create(tile, tile, false, Image.FORMAT_RGBA8)
 	white.fill(Color.WHITE)
@@ -83,7 +104,15 @@ static func reload_textures() -> bool:
 			for st in BlockRegistry.states_of_type(BlockRegistry.type_name(m)):   # every state of the type
 				table[st * STRIDE + fi * 2] = r.x
 				table[st * STRIDE + fi * 2 + 1] = r.y
-	# Entity textures (bark, foliage, plant sprites) share the same array.
+	# Entity textures (bark, foliage, plant sprites) have an array of their
+	# own, cut into pages (entity_texture_pages), its layer 0 plain white too; only the
+	# ground's own kinds (BLOCK_ENTITY_KINDS, the diagonal path drawings)
+	# go in the block array, since the ground shader reads them there.
+	# One array for everything passed Direct3D 12's limit of 4096 layers
+	# times mip levels per texture and crashed Windows (MAX_SUBRESOURCES), and
+	# the entity array is cut into pages (ENTITY_PAGE_LAYERS) for the same reason.
+	var entity_images: Array[Image] = [white]
+	var entity_names: Array[String] = ["(white)"]
 	var entity_layers := {}
 	var entity_variants := {}
 	var entity_dir := String(data.get("entity_dir", "res://assets/textures/entities/"))
@@ -93,18 +122,21 @@ static func reload_textures() -> bool:
 		if parts.size() != 2 or not ENTITY_KINDS.has(parts[0]):
 			errors.append("textures.json: entity texture %s must be named kind.species (kinds: %s)" % [key, ", ".join(ENTITY_KINDS)])
 			continue
+		var in_blocks := BLOCK_ENTITY_KINDS.has(parts[0])
+		var dest: Array[Image] = images if in_blocks else entity_images
+		var dest_names: Array[String] = names if in_blocks else entity_names
 		# A list of files gives look variants on consecutive layers.
 		var files: Array = ents[key] if ents[key] is Array else [ents[key]]
-		var first := images.size()
+		var first := dest.size()
 		for fname in files:
 			var img := _load_block_image(entity_dir + String(fname) + ".png", tile, errors)
 			if img == null:
 				continue
-			images.append(img)
-			names.append(String(fname))
-		if images.size() > first:
+			dest.append(img)
+			dest_names.append(String(fname))
+		if dest.size() > first:
 			entity_layers[key] = first
-			entity_variants[key] = images.size() - first
+			entity_variants[key] = dest.size() - first
 	var item_dir := String(data.get("item_dir", "res://assets/textures/items/"))
 	var items: Dictionary = data.get("items", {})
 	var looks := ItemDefs.material_looks()
@@ -112,8 +144,10 @@ static func reload_textures() -> bool:
 		if not GameData.has_item(iid) and not looks.has(iid):
 			errors.append("textures.json: unknown item %s" % iid)
 			continue
-		var p := item_dir + String(items[iid]) + ".png"
-		if not ResourceLoader.exists(p):
+		var p := String(items[iid]) + ".png"
+		if not p.contains("://"):
+			p = item_dir + p
+		if not (FileAccess.file_exists(p) if p.begins_with("user://") else ResourceLoader.exists(p)):
 			errors.append("textures.json: missing icon %s" % p)
 			continue
 		icons[iid] = p
@@ -201,14 +235,25 @@ static func reload_textures() -> bool:
 		if ok:
 			models[key] = lists
 	var far := _load_far_art(String(data.get("model_dir", "res://assets/models/")), ents, errors)
-	for im in images:
-		if im.get_format() != Image.FORMAT_RGBA8:
-			im.convert(Image.FORMAT_RGBA8)
-		if not im.has_mipmaps():
-			im.generate_mipmaps()
+	for list in [images, entity_images]:
+		for im in list:
+			if im.get_format() != Image.FORMAT_RGBA8:
+				im.convert(Image.FORMAT_RGBA8)
+			if not im.has_mipmaps():
+				im.generate_mipmaps()
+	if entity_images.size() > ENTITY_PAGE_LAYERS * ENTITY_PAGE_PARAMS.size():
+		errors.append("%d entity texture layers, over the %d that %d pages of %d hold (add a page: ENTITY_PAGE_PARAMS and entity_pages.gdshaderinc)"
+			% [entity_images.size(), ENTITY_PAGE_LAYERS * ENTITY_PAGE_PARAMS.size(), ENTITY_PAGE_PARAMS.size(), ENTITY_PAGE_LAYERS])
+	var lists: Array = [images]
+	lists.append_array(_pages(entity_images))
+	for list in lists:
+		var subres := _subresources(list)
+		if subres > MAX_SUBRESOURCES:
+			errors.append("a texture array has %d layers x mip levels, over Direct3D 12's %d (split it further)" % [subres, MAX_SUBRESOURCES])
 	for e in errors:
 		push_warning("BlockTextures: " + e)
-	Engine.set_meta(META, {"table": table, "images": images, "entity_layers": entity_layers, "entity_variants": entity_variants, "names": names, "icons": icons,
+	Engine.set_meta(META, {"table": table, "images": images, "entity_images": entity_images, "entity_names": entity_names,
+		"entity_layers": entity_layers, "entity_variants": entity_variants, "names": names, "icons": icons,
 		"tile": tile, "errors": errors, "models": models,
 		"entity_frames": far["entity_frames"], "far_trees": far["far_trees"]})
 	return errors.is_empty()
@@ -314,6 +359,76 @@ static func texture_array() -> Texture2DArray:
 	return arr
 
 
+## New GPU texture arrays of the entity textures (bark, foliage, plant
+## sprites, animal coats...), one per page of ENTITY_PAGE_LAYERS layers (a
+## page with nothing on it holds the plain white layer, so every uniform is
+## set): entity_layer gives a key's layer across them, except for
+## BLOCK_ENTITY_KINDS, which are in texture_array. Owned by the caller; set
+## them on a material with bind_entity_pages.
+static func entity_texture_pages() -> Array[Texture2DArray]:
+	var out: Array[Texture2DArray] = []
+	var images: Array[Image] = _db()["entity_images"]
+	var pages := _pages(images)
+	for i in ENTITY_PAGE_PARAMS.size():
+		var arr := Texture2DArray.new()
+		var page: Array[Image] = [images[0]]
+		if i < pages.size():
+			page = pages[i]
+		var err := arr.create_from_images(page)
+		if err != OK:
+			push_warning("BlockTextures: could not build entity texture page %d (error %d)" % [i, err])
+		out.append(arr)
+	return out
+
+
+## Set the entity texture pages (entity_texture_pages, or a material's own,
+## copied with entity_pages_of) on a material whose shader includes
+## entity_pages.gdshaderinc.
+static func bind_entity_pages(m: ShaderMaterial, pages: Array) -> void:
+	for i in ENTITY_PAGE_PARAMS.size():
+		m.set_shader_parameter(ENTITY_PAGE_PARAMS[i], pages[i] if i < pages.size() else null)
+
+
+## The entity texture pages set on a material (bind_entity_pages).
+static func entity_pages_of(m: ShaderMaterial) -> Array:
+	var out: Array = []
+	for p in ENTITY_PAGE_PARAMS:
+		out.append(m.get_shader_parameter(p))
+	return out
+
+
+## The entity images cut into pages of ENTITY_PAGE_LAYERS.
+static func _pages(images: Array[Image]) -> Array:
+	var out: Array = []
+	var i := 0
+	while i < images.size():
+		var page: Array[Image] = images.slice(i, i + ENTITY_PAGE_LAYERS)
+		out.append(page)
+		i += ENTITY_PAGE_LAYERS
+	return out
+
+
+## Layers x mip levels of the block array and of each entity page (as many
+## as hold layers), every one of which must stay within MAX_SUBRESOURCES.
+static func subresource_counts() -> Array[int]:
+	var out: Array[int] = [_subresources(_db()["images"])]
+	for page in _pages(_db()["entity_images"]):
+		out.append(_subresources(page))
+	return out
+
+
+static func _subresources(images: Array) -> int:
+	return 0 if images.is_empty() else images.size() * ((images[0] as Image).get_mipmap_count() + 1)
+
+
+static func entity_layer_count() -> int:
+	return (_db()["entity_names"] as Array).size()
+
+
+static func entity_layer_name(layer: int) -> String:
+	return _db()["entity_names"][layer]
+
+
 static func layer_count() -> int:
 	return (_db()["names"] as Array).size()
 
@@ -331,8 +446,9 @@ static func is_textured(m: int, fi: int) -> bool:
 	return mesh_table()[m * STRIDE + fi * 2 + 1] > 0
 
 
-## Texture-array layer for an entity texture such as "bark.oak", or -1 when
-## it has none (the entity then keeps its flat colour).
+## Layer for an entity texture such as "bark.oak" in the entity pages (entity_texture_pages)
+## (in texture_array for BLOCK_ENTITY_KINDS), or -1 when it has none (the
+## entity then keeps its flat colour).
 static func entity_layer(key: String) -> int:
 	return int(_db()["entity_layers"].get(key, -1))
 
@@ -376,7 +492,14 @@ static func icon(item_id: String) -> Texture2D:
 		var rec := StoneLooks.icon(item_id, icon(sp[0]))
 		cache[item_id] = rec
 		return rec
-	var tex := load(p) as Texture2D
+	var tex: Texture2D = null
+	if p.begins_with("user://"):
+		# A mod's icon (`Mods`): a plain PNG in the mod's folder, not imported.
+		var img := Image.load_from_file(p)
+		if img != null:
+			tex = ImageTexture.create_from_image(img)
+	else:
+		tex = load(p) as Texture2D
 	cache[item_id] = tex
 	return tex
 

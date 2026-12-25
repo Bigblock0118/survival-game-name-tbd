@@ -14,8 +14,8 @@ The spindle, thread and loom are in [spinning and weaving](spinning-and-weaving.
 
 ## Strength (question 1491)
 
-- An item's `cord` block in `data/items.json` gives its `plies` and `holds_kg`, what a binding of tensile 70 (`Cords.REF_TENSILE`) holds at quality 50; `fine` marks twine, `lash_log_mult` rope.
-- `Cords.holds_kg(stack)` = `holds_kg` × fibre tensile / 70 × (0.5 + quality / 100), shown on the item's details (`Cords.describe`, through `Units.mass`).
+- An item's `cord` block in `data/items.json` gives its `plies` and `holds_kg`, while `cordage.ref_tensile` in `data/survival.json` gives the reference tensile (`Cords.ref_tensile()`); `fine` marks twine, `lash_log_mult` rope.
+- `Cords.holds_kg(stack)` = `holds_kg` × fibre tensile / `cordage.ref_tensile` × (0.5 + quality / 100), shown on the item's details (`Cords.describe`, through `Units.mass`).
 - `cordage` (2 plies, 30 kg) stays the general binding every recipe takes.
 - `twine` (twine, 2 threads, 40 kg) makes snares, fishing nets, gorge lines and bowstrings (`snare_twine`, `fishing_net_twine`, `gorge_line_twine`, `bowstring_twine`).
   A snare, net or line tied from twine keeps `plies: 2` on its stack (the recipe's `state`, merged by `Crafting.output_stack`).
@@ -28,6 +28,7 @@ The spindle, thread and loom are in [spinning and weaving](spinning-and-weaving.
 - Wild flax (meadows) and milkweed are generated plants (`data/plants.json`, `place_salt` 9900 and 10000) with voxel models for five stages (`tools/plants/plants_voxel.py`).
   They give `flax_stalks` and `milkweed_stalks` fresh; left on the ground they ret, and then they spin (2 a thread) or twist into cord; a dormant stand gives stalks already retted.
 - Stripping an elm (the bark strip, `Gathering`) gives fresh `elm_bast` strips, which ret and twist into cord and rope but don't spin.
+  A linden gives `linden_bast` the same way, a stronger fibre (tensile 86; `linden_bast_cord`, `linden_bast_rope`; `docs/design/wildwood.md`).
 
 ## The spinning wheel (question 1490)
 

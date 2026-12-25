@@ -25,10 +25,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **a clay bread oven (domed, fired by burning wood inside, then baking on the hot floor) and sourdough bread that keeps longer than flatbread, first** (recommended: Vintage Story's clay oven is one of its best-liked food steps, and a Neolithic oven is well attested); (b) all four in one branch; (c) butter and soured vegetables only; (d) none for now.
       **Answered by Block (2026-12-22, on a card): (a), the clay oven and bread first.** Recorded in `docs/roadmap/bowls-and-food-storage.md`; built in PR 496 (`docs/design/clay-oven-and-bread.md`, questions 2250 to 2257).
 
-2214. **Animal tracks to follow?** Sand and clay take player tracks, and Block decided snow footprints (question 78), not built yet.
+2214. **Animal tracks to follow?** Sand and clay take player tracks, and Block's decision for snow footprints (question 78) is built on main (pull request 657).
       The comparison suggests tracks as a hunting aid.
       Options: (a) **build snow footprints for players and animals together, and let animals leave tracks in snow, mud and sand that fade over hours, readable by the crosshair as "deer tracks, a few hours old"** (recommended); (b) player snow footprints only, as decided; (c) no.
-      **Answered by Block (2026-12-22, on a card): (a), players and animals.** Recorded in `docs/roadmap/hunting-trapping-fishing-butchering.md`; not built yet.
+      **Answered by Block (2026-12-22, on a card): (a), players and animals.** Recorded in `docs/roadmap/hunting-trapping-fishing-butchering.md`; first draft on main (pull request 657).
 
 2215. **Wild crops domesticated over generations?** Wild einkorn and barley shatter (a quarter of the ears fall) and domestic crops such as emmer "come later" with no path decided.
       Options: (a) **seed kept from the best-grown plots carries a line value that rises a little each sowing; as it rises the ears shatter less and yield more, and past a threshold the seed becomes the domestic crop (einkorn to emmer, wild barley to barley)** (recommended: the real history, and it rewards keeping the same field); (b) domestic crops found or bought later instead; (c) later.
@@ -42,7 +42,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2217. **Keep each item's whole production history?** Quality already comes from the parts (`docs/design/crafting.md`), and some items keep their material (cloth keeps its fibre, tools their stone).
       The comparison suggests keeping the full chain (ore, smelt, forging) on every finished item.
       Options: (a) **no: keep only what changes how the item works, as now** (recommended: a history on every stack makes saves and co-op messages larger and stops items stacking); (b) a short "made from" line on tools only.
-      **Answered by Block (2026-12-22, on a card): (b), a short "made from" line on tools only.** Recorded in `docs/roadmap/tool-heads-materials-hafting.md`; not built yet.
+      **Answered by Block (2026-12-22, on a card): (b), a short "made from" line on tools only.** First draft on main (pull request 639; `docs/roadmap/tool-heads-materials-hafting.md`): tool materials displayed from the saved parts, without inventing unrecorded ore origins.
 
 2218. **Later-age engineering from the comparison?** Carts and wheelbarrows, pack animals, wells, and keeping deep mines aired and drained are not in the plan.
       Options: (a) **list them as suggestions under later ages (wheels with bronze tools, pack animals with tamed animals, wells and mine air and water with iron), not decided** (recommended); (b) leave them out.

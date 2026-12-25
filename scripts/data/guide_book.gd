@@ -8,6 +8,8 @@ extends RefCounted
 ## [url=PAGE_ID]...[/url].
 
 const RECIPES_CHAPTER := "Recipes"
+const INDEX_META := "guide_search_index"       # the search index (`_index`)
+const INDEX_JOB := "guide_search_index_job"    # one being built a little at a time (`index_some`)
 const CONTROLS_CHAPTER := "Controls"
 const UNIT_KINDS := ["c", "dc", "m", "cm"]
 ## Pictures that show a mechanic: {img:NAME} in an entry's text draws
@@ -336,23 +338,50 @@ static func terms(query: String) -> PackedStringArray:
 ## true}}, "keys" (every stem, sorted, to find the ones a typed word starts),
 ## "shown" {stem: a word on the pages with that stem}.
 static func _index() -> Dictionary:
-	var key := "imperial" if Units.imperial() else "metric"
-	var meta := "guide_search_index"
-	if Engine.has_meta(meta):
-		var cached: Dictionary = Engine.get_meta(meta)
-		if cached.get("key", "") == key:
-			return cached
-	var pages := {}
-	var vocab := {}
-	var tvocab := {}
-	var shown := {}
-	var order := all_pages()
+	index_some(-1)
+	return Engine.get_meta(INDEX_META)
+
+
+## True when the search index for the units setting is built.
+static func index_ready() -> bool:
+	return Engine.has_meta(INDEX_META) and str((Engine.get_meta(INDEX_META) as Dictionary).get("key", "")) == _index_key()
+
+
+static func _index_key() -> String:
+	return "imperial" if Units.imperial() else "metric"
+
+
+## Build the search index a little at a time: pages until `budget_us` has
+## gone (at least one a call), or all that are left with a budget below 0.
+## True once it is ready. Built in one go it held the first search, or the
+## first G on something aimed at, for 3 to 4 seconds (the bug hunt,
+## 2026-12-24): the guide panel builds it in the background from the start of
+## a world (`GuidePanel._process`), and a search that comes sooner finishes it.
+static func index_some(budget_us: int) -> bool:
+	if index_ready():
+		return true
+	var key := _index_key()
+	var job: Dictionary = Engine.get_meta(INDEX_JOB) if Engine.has_meta(INDEX_JOB) else {}
+	if str(job.get("key", "")) != key:
+		job = {"key": key, "i": 0, "pages": {}, "vocab": {}, "tvocab": {}, "shown": {}, "order": all_pages(), "cut": {}}
+		Engine.set_meta(INDEX_JOB, job)
+	var pages: Dictionary = job["pages"]
+	var vocab: Dictionary = job["vocab"]
+	var tvocab: Dictionary = job["tvocab"]
+	var shown: Dictionary = job["shown"]
+	var order: Array = job["order"]
+	var cut: Dictionary = job["cut"]   # word -> stem, so each word is cut once
 	var re := RegEx.new()
 	re.compile(WORD)
-	var cut := {}   # word -> stem, so each word is cut once
-	for i in order.size():
+	var t0 := Time.get_ticks_usec()
+	var i := int(job["i"])
+	var first := i
+	while i < order.size():
+		if budget_us >= 0 and i > first and Time.get_ticks_usec() - t0 >= budget_us:
+			break
 		var p: String = order[i]
-		LoadProgress.at(float(i) / order.size())
+		if budget_us < 0:
+			LoadProgress.at(float(i) / order.size())
 		var t := title(p)
 		var body := plain(p)
 		var tw := words(t, re)
@@ -363,26 +392,32 @@ static func _index() -> Dictionary:
 			if not shown.has(ts[j]):
 				shown[ts[j]] = tw[j]
 		for w in words(body, re):
-			var s: String = cut.get(w, "")
-			if s == "":
-				s = stem(w)
-				cut[w] = s
-			var per: Dictionary = vocab.get_or_add(s, {})
+			var st: String = cut.get(w, "")
+			if st == "":
+				st = stem(w)
+				cut[w] = st
+			var per: Dictionary = vocab.get_or_add(st, {})
 			per[i] = int(per.get(i, 0)) + 1
-			if not shown.has(s):
-				shown[s] = w
+			if not shown.has(st):
+				shown[st] = w
 		pages[p] = {"title": t.to_lower(), "text": body.to_lower(), "tstems": ts}
+		i += 1
+	job["i"] = i
+	if i < order.size():
+		return false
 	var keys := PackedStringArray(shown.keys())
 	keys.sort()
-	var idx := {"key": key, "pages": pages, "order": order, "vocab": vocab, "tvocab": tvocab, "keys": keys, "shown": shown}
-	Engine.set_meta(meta, idx)
-	return idx
+	Engine.set_meta(INDEX_META, {"key": key, "pages": pages, "order": order, "vocab": vocab, "tvocab": tvocab, "keys": keys, "shown": shown})
+	Engine.remove_meta(INDEX_JOB)
+	return true
 
 
 ## Forget the search index (after the data or the units change).
 static func reset_index() -> void:
-	if Engine.has_meta("guide_search_index"):
-		Engine.remove_meta("guide_search_index")
+	if Engine.has_meta(INDEX_META):
+		Engine.remove_meta(INDEX_META)
+	if Engine.has_meta(INDEX_JOB):
+		Engine.remove_meta(INDEX_JOB)
 
 
 ## The stems in the index that start with `s` (only `s` itself when it is
@@ -497,12 +532,10 @@ static func _nearest(idx: Dictionary, w: String) -> String:
 ## as typed), "fixed": true when those are fixes}. An empty search gives one
 ## group of every page in reading order.
 static func find(query: String) -> Dictionary:
-	var idx := _index()
 	var ws := terms(query)
 	if ws.is_empty():
-		var all: Array[String] = []
-		all.assign(idx["order"])
-		return {"groups": [["", all]], "query": "", "fixed": false}
+		return {"groups": [["", all_pages()]], "query": "", "fixed": false}   # no search: the index isn't needed
+	var idx := _index()
 	var got := _find(idx, ws)
 	var n := _count(got)
 	if n >= FEW_HITS:
@@ -1004,8 +1037,8 @@ static func auto(name: String) -> String:
 				int(fs["pieces_per_billet"]), "; ".join(tl)])
 		"boiling":
 			var fb := GameData.fire_cfg()
-			lines.append("A litre of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. A pot holds %d portions per litre, and about %s of water steams away per game hour." % [
-				roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
+			lines.append("%s of water takes about %d game minutes on the embers to boil; food then boils in %d minutes. That much water holds %d portions, and about %s of water steams away per game hour." % [
+				Units.volume(1.0, 2), roundi(float(fb["heat_minutes_per_l"])), roundi(float(fb["boil_minutes"])), roundi(float(fb["portions_per_l"])), Units.volume(float(fb["boil_off_l_per_hour"]))])
 		"hardening":
 			var fd := GameData.fire_cfg()
 			lines.append("It takes about %d game minutes on the embers; past %d it chars. A hardened point gets +%d quality (up to its stage's ceiling) and lasts %s times as long; a charred one loses %d%% of its quality. An open flame does it %s times as fast, so it chars quickly." % [
@@ -1016,8 +1049,8 @@ static func auto(name: String) -> String:
 			var cl := PackedStringArray()
 			for m in fh["crack"]:
 				cl.append("%s %d%%" % [GameData.material(m).get("name", m), roundi(100.0 * float(fh["crack"][m][0]))])
-			lines.append("A stone is hot after about %d game minutes in a burning or glowing fire, and stays hot in the tongs for about %d. A litre of water needs about %s hot stones to boil; after that each stone keeps a litre boiling for about %d minutes. A fire holds %d stones. Chance a sound stone cracks on its first heating: %s; it rises with every heating, and weathered or flawed stones crack sooner." % [
-				roundi(float(fh["stone_heat_minutes"])), roundi(float(fh["stone_hot_minutes"])), str(snappedf(float(fh["stones_per_l"]), 0.1)),
+			lines.append("A stone is hot after about %d game minutes in a burning or glowing fire, and stays hot in the tongs for about %d. %s of water needs about %s hot stones to boil; after that each stone keeps that much water boiling for about %d minutes. A fire holds %d stones. Chance a sound stone cracks on its first heating: %s; it rises with every heating, and weathered or flawed stones crack sooner." % [
+				roundi(float(fh["stone_heat_minutes"])), roundi(float(fh["stone_hot_minutes"])), Units.volume(1.0, 2), str(snappedf(float(fh["stones_per_l"]), 0.1)),
 				roundi(float(fh["keep_minutes_l"])), int(fh["max_stones"]), ", ".join(cl)])
 		"ash":
 			var fa := GameData.fire_cfg()
@@ -1064,6 +1097,13 @@ static func auto(name: String) -> String:
 					hab_name = "the sea" + (", on the bed" if bool(s.get("bottom", false)) else "")
 				elif str(s.get("waters", "fresh")) == "both":
 					hab_name += " and the sea"
+				if s.has("current"):   # river and lake fish (FishWaters)
+					hab_name += {"fast": ", in running water", "slow": ", in slow or still water", "still": ", in still water"}.get(str(s["current"]), "")
+				if s.has("cold_c"):   # the Arctic char: cold lakes only
+					hab_name += ", only where summers stay cold"
+				var fm: Array = FishWaters.months_by_water(s).get("fresh", [])
+				if fm.size() == 2:
+					hab_name += ", inland only %s to %s" % [Calendar.month_label(int(fm[0])), Calendar.month_label(int(fm[1]))]
 				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), hab_name, when, note])
 		"traps":
 			var tc: Dictionary = Animals.cfg("traps")
@@ -1125,11 +1165,11 @@ static func auto(name: String) -> String:
 	return "\n".join(lines)
 
 
-const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks", "under_birch": "under birches",
+const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and river shallows", "under_oak": "under oaks", "under_birch": "under birches", "under_beech": "under beeches", "under_crab_apple": "under crab apple trees", "under_wild_cherry": "under wild cherry trees",
 	"outcrop_edge": "around the foot of limestone outcrops", "meadow": "open meadows", "forest": "in the forest", "bank": "on river and stream banks",
 	"marsh": "around ponds", "moor": "on granite moors", "moor_wet": "in the wet hollows of granite moors",
 	"floodplain": "on the flood meadows of big rivers",
-	"sea_edge": "at the sea's edge", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
+	"sea_beach": "on the beach along the tide line", "sea_edge": "at the sea's edge", "sea_flats": "on sand the low tide bares", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
 	"stump": "on the stump of a felled tree, a few seasons after felling"}
 const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
 	"hills": "the hills", "any": "anywhere"}
@@ -1542,7 +1582,7 @@ static func _item_text(iid: String, full := true) -> String:
 		txt += ". Soaked, untreated fur keeps only %d%% of its warmth" % roundi(100.0 * float(cl.get("wet_keep", 1.0)))
 		lines.append("[b]What it does:[/b] %s. The wear slots come with the equipment screen." % txt)
 	if Clothing.is_treatment(iid):
-		lines.append("[b]Treating fur:[/b] select it and right-click into the open air (not at the ground or anything) to rub one into the first untreated fur garment you wear or carry: wet, it keeps %d%% of its warmth instead of less." % roundi(100.0 * Clothing.TREATED_KEEP))
+		lines.append("[b]Treating fur:[/b] select it and right-click into the open air (not at the ground or anything) to rub one into the first untreated fur garment you wear or carry: wet, it keeps %d%% of its warmth instead of less." % roundi(100.0 * Clothing.tuning("treated_keep")))
 	if Survival.is_food(iid):
 		lines.append("[b]One portion:[/b] %s. Select it on the hotbar and right-click to eat. See %s." % [_portion(iid), link("entry:food")])
 		var cooks: String = d.get("cooks_into", "")
@@ -1611,12 +1651,15 @@ static func pattern(page: String) -> Dictionary:
 # --- short texts the HUD uses ----------------------------------------------------
 
 ## One line on what the held item is for ("" if nothing useful to say).
-static func purpose(iid: String) -> String:
+## `st`, the held stack when known, gives food its own kcal (a stew's, or
+## salted food's, which fills more: question 2016).
+static func purpose(iid: String, st: Dictionary = {}) -> String:
 	if iid == "":
 		return "Hands: E picks up and gathers; hold E to scoop loose ground, drink at water or pick up something you set down"
 	var d := GameData.item(iid)
 	if Survival.is_food(iid):
-		return "Food: right-click to eat one (%d kcal)" % int(Survival.food_of(iid).get("kcal", 0))
+		var kcal := float(Survival.food_of(iid).get("kcal", 0)) if st.is_empty() else Salting.kcal_of(st)
+		return "Food: right-click to eat one (%d kcal)" % int(kcal)
 	var how := PackedStringArray()
 	for a in ToolDefs.tool_data(iid):
 		if HUD_HOW.has(a):

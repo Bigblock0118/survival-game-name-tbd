@@ -15,6 +15,8 @@ static func run(t) -> void:
 	var saved_set: Dictionary = a.settlements.duplicate(true)
 	a.survival_frozen = true
 	_data(t)
+	_trade_selection(t)
+	_goodwill_loops(t)
 	var s := _sites(t, a)
 	if s.is_empty():
 		return
@@ -168,6 +170,194 @@ static func _worth(t, a: GameAuthority, s: Dictionary) -> void:
 	t.check(gift["ok"] and float(gift["ratio"]) >= 1.25, "a gift pleases them")
 
 
+## A trade window stays open while other players and the world change stock.
+## Use a small isolated authority, also runnable without generating terrain.
+static func _trade_selection(t) -> void:
+	var a := GameAuthority.new()
+	a.entities = EntityManager.new()
+	a.clock = GameClock.new()
+	a.add_child(a.entities)
+	a.add_child(a.clock)
+	a.add_player(1, Vector3.ZERO)
+	a.add_player(2, Vector3.ZERO)
+	var inv := a.inventory(1)
+	var other := a.inventory(2)
+	var meat := Quality.make_stack("meat_dried", 4)
+	var fish := Quality.make_stack("fish_dried", 1)
+	var flint := Quality.make_stack("chert_nodule", 1, [{"material": "flint", "condition": "sound"}])
+	Inventory._put(inv, "hotbar:0", meat.duplicate(true))
+	var rec := {"sid": "test", "name": "Test band", "season": Settlements.season_no(a.clock.hours),
+		"stores": [flint.duplicate(true), fish.duplicate(true)], "goodwill": {}, "brought": {}}
+	a.settlements = {"bands": {"test": rec}}
+	var id := a.entities.add({"type": Settlements.TYPE, "sid": "test", "name": "Test", "role": "elder", "pos": Vector3.ZERO})
+	var hud := Control.new()
+	t.get_root().add_child(hud)
+	var panel := TradePanel.new()
+	hud.add_child(panel)
+	panel.setup(a)
+	panel.open_on(id)
+	_trade_plus(panel._mine)
+	_trade_plus(panel._theirs)
+	t.check(not panel._give.is_empty() and not panel._take.is_empty(), "the trade mat holds both selected rows")
+	# Changing unselected stock doesn't need to wipe a valid offer.
+	rec["stores"].append(Quality.make_stack("meat_dried", 1))
+	panel.refresh()
+	t.check(not panel._give.is_empty() and not panel._take.is_empty(), "unrelated stock changes leave a valid offer in place")
+	# The first stock entry vanishes; the item at that index is now fish.
+	rec["stores"].remove_at(0)
+	panel.refresh()
+	t.check(panel._give.is_empty() and panel._take.is_empty() and panel._trade_btn.disabled,
+		"a shifted store row clears the whole offer rather than substituting fish or giving a gift")
+	# A player's own slot changes without becoming empty.
+	rec["stores"] = [flint.duplicate(true), fish.duplicate(true)]
+	panel.open_on(id)
+	_trade_plus(panel._mine)
+	_trade_plus(panel._theirs)
+	Inventory._put(inv, "hotbar:0", Quality.make_stack("fish_dried", 4))
+	panel.refresh()
+	t.check(panel._give.is_empty() and panel._take.is_empty() and panel._trade_btn.disabled,
+		"a replaced inventory slot clears both sides, even at the same count")
+	# The same item ID and count can be a different material.
+	Inventory._put(inv, "hotbar:0", meat.duplicate(true))
+	panel.open_on(id)
+	_trade_plus(panel._mine)
+	_trade_plus(panel._theirs)
+	rec["stores"][0] = Quality.make_stack("chert_nodule", 1, [{"material": "quartzite", "condition": "sound"}])
+	panel.refresh()
+	t.check(panel._give.is_empty() and panel._take.is_empty() and panel._trade_btn.disabled,
+		"a same-count stock row of a different material invalidates the offer")
+	# A displayed button can become stale before the next refresh, too.
+	rec["stores"] = [fish.duplicate(true), flint.duplicate(true)]
+	panel.open_on(id)
+	_trade_plus(panel._mine)
+	var old_btn := panel._theirs.get_child(0).find_children("*", "Button", true, false)[0] as Button
+	rec["stores"].remove_at(0)
+	old_btn.pressed.emit()
+	t.check(panel._give.is_empty() and panel._take.is_empty() and panel._words.text.contains("Choose"),
+		"clicking a stale row before refresh clears the offer with a reason")
+	# Confirm a fresh, fair trade through the actual button.
+	rec["stores"] = [fish.duplicate(true)]
+	panel.open_on(id)
+	_trade_plus(panel._mine, "All")
+	_trade_plus(panel._theirs)
+	t.check(not panel._trade_btn.disabled, "a fresh fair offer enables Trade")
+	panel._trade_btn.pressed.emit()
+	t.check(a.count_item(1, "meat_dried") == 0 and a.count_item(1, "fish_dried") == 1
+		and panel._give.is_empty() and panel._take.is_empty(), "the Trade button sends the snapshots and exchanges the selected goods")
+	panel.close()
+	hud.free()
+	Inventory._put(inv, "hotbar:0", meat.duplicate(true))
+	# A stale network request may arrive before the next UI refresh.
+	rec["stores"] = [fish.duplicate(true), flint.duplicate(true)]
+	Inventory._put(other, "hotbar:0", meat.duplicate(true))
+	var give := [["hotbar:0", 4, Storage.selection_key(Inventory.get_slot(inv, "hotbar:0"))]]
+	var take := [[0, 1, Storage.selection_key(rec["stores"][0])]]
+	var res := a.request_trade(2, id, [["hotbar:0", 4, Storage.selection_key(Inventory.get_slot(other, "hotbar:0"))]], take)
+	t.check(res.get("ok", false) and a.count_item(2, "fish_dried") == 1, "the first player can trade using a matching row snapshot")
+	var before := rec.duplicate(true)
+	res = a.request_trade(1, id, give, take)
+	t.check(not res.get("ok", false) and before == rec and a.count_item(1, "meat_dried") == 4,
+		"a second player's stale stock request changes neither player inventory, band goods nor goodwill")
+	res = a.request_trade(1, id, [["hotbar:0", 4]], [])
+	t.check(not res.get("ok", false) and before == rec and a.count_item(1, "meat_dried") == 4,
+		"unguarded legacy requests cannot bypass trade snapshot validation")
+	# The same stale packet can name a replaced player inventory slot.
+	Inventory._put(inv, "hotbar:0", Quality.make_stack("fish_dried", 4))
+	res = a.request_trade(1, id, give, [])
+	t.check(not res.get("ok", false) and before == rec and a.count_item(1, "fish_dried") == 4,
+		"the authority also refuses a stale offered inventory row")
+	# Giving another piece of the same kind must not change the quality of
+	# the one the band offered, even within the same quality tier.
+	var offered := flint.duplicate(true)
+	var asked := flint.duplicate(true)
+	offered["q"] = 56.0
+	asked["q"] = 54.0
+	Inventory._put(inv, "hotbar:0", offered)
+	Inventory._put(inv, "hotbar:1", meat.duplicate(true))
+	rec["stores"] = [asked]
+	var got := a.request_trade(1, id, [["hotbar:0", 1, Storage.selection_key(offered)],
+		["hotbar:1", 4, Storage.selection_key(Inventory.get_slot(inv, "hotbar:1"))]], [[0, 1, Storage.selection_key(asked)]])
+	var pieces := Inventory.stacks(inv).filter(func(x): return x[1]["item"] == "chert_nodule")
+	t.check(Inventory.same_kind(offered, asked) and got.get("ok", false) and pieces.size() == 1 and is_equal_approx(float(pieces[0][1]["q"]), 54.0),
+		"a same-kind gift doesn't alter the quality of the quoted goods")
+	a.free()
+
+
+## No round of trades that leaves a band's stores as they were raises
+## goodwill (the first-band walk, vault T-0105: giving one salt and taking
+## it back in the same trade added a quarter of an hour of goodwill every
+## time, about 14 hours over 60 swaps, and swapping salt for thread and back
+## did the same). Prices follow the band's want over the change in what it
+## holds (Settlements.prices). Runs on a small authority of its own, through
+## the real request_trade.
+static func _goodwill_loops(t) -> void:
+	var a := GameAuthority.new()
+	a.entities = EntityManager.new()
+	a.clock = GameClock.new()
+	a.add_child(a.entities)
+	a.add_child(a.clock)
+	a.add_player(1, Vector3.ZERO)
+	var spring_h := (Calendar.year(a.clock.hours) - 1) * Calendar.year_days() * 24.0 + 0.3 * Calendar.season_days() * 24.0
+	a.clock.hours = maxf(a.clock.hours, spring_h)
+	var inv := a.inventory(1)
+	var rec := {"sid": "loop", "name": "Loop band", "season": Settlements.season_no(a.clock.hours),
+		"stores": [Quality.make_stack("salt", 1)], "goodwill": {}, "brought": {}}
+	a.settlements = {"bands": {"loop": rec}}
+	var id := a.entities.add({"type": Settlements.TYPE, "sid": "loop", "name": "Test", "role": "elder", "pos": Vector3.ZERO})
+	t.check(Settlements.need(rec, "salt", a.clock.hours) > float(Settlements.cfg("needs")["their_mult"]),
+		"the test band is short of salt: it wants it more than it marks its own goods up")
+	# The same thing given and taken back, 60 times.
+	Inventory._put(inv, "hotbar:0", Quality.make_stack("salt", 1))
+	var done := 0
+	for i in 60:
+		var at := _addr_of(inv, "salt")
+		var res := a.request_trade(1, id, [[at, 1, Storage.selection_key(Inventory.get_slot(inv, at))]],
+			[[0, 1, Storage.selection_key(rec["stores"][0])]])
+		if res.get("ok", false):
+			done += 1
+	t.check(Settlements.goodwill(rec, 1) <= 0.0001 and a.count_item(1, "salt") == 1,
+		"60 trades of a salt for their salt raise no goodwill (%.2f h, %d done)" % [Settlements.goodwill(rec, 1), done])
+	# Two things they are short of, swapped one for the other and back.
+	rec["stores"] = [Quality.make_stack("salt", 1), Quality.make_stack("thread", 1)]
+	rec["goodwill"] = {}
+	Inventory._put(inv, "hotbar:0", Quality.make_stack("salt", 1))
+	var first := -1.0
+	for i in 60:
+		var mine := "salt" if a.count_item(1, "salt") > 0 else "thread"
+		var theirs := "thread" if mine == "salt" else "salt"
+		var at := _addr_of(inv, mine)
+		var si := -1
+		for j in (rec["stores"] as Array).size():
+			if rec["stores"][j]["item"] == theirs:
+				si = j
+		if at == "" or si < 0:
+			break
+		a.request_trade(1, id, [[at, 1, Storage.selection_key(Inventory.get_slot(inv, at))]],
+			[[si, 1, Storage.selection_key(rec["stores"][si])]])
+		if i == 0:
+			first = Settlements.goodwill(rec, 1)
+	t.check(Settlements.goodwill(rec, 1) <= maxf(first, 0.0) + 0.0001,
+		"swapping salt for thread and back never adds to the goodwill of the first trade (%.2f h, first %.2f h)" % [Settlements.goodwill(rec, 1), first])
+	# A sale is worth the same whole or one piece at a time.
+	rec["stores"] = []
+	var whole := float(Settlements.prices(rec, [Quality.make_stack("fish_dried", 4)], [], a.clock.hours)["offer"])
+	var parts := 0.0
+	for i in 4:
+		parts += float(Settlements.prices(rec, [Quality.make_stack("fish_dried", 1)], [], a.clock.hours)["offer"])
+		Settlements._store_add(rec["stores"], Quality.make_stack("fish_dried", 1))
+	t.check(t._approx(whole, parts, 0.001), "four dried fish fetch the same in one trade or four (%.3f, %.3f)" % [whole, parts])
+	t.check(float(Settlements.prices({"stores": []}, [], [Quality.make_stack("salt", 1)], a.clock.hours)["ask"])
+		> Settlements.ask_value([Quality.make_stack("salt", 1)]) + 0.0001, "they ask more for what they are short of")
+	a.free()
+
+
+static func _trade_plus(list: VBoxContainer, label := "+1") -> void:
+	for button in list.get_child(0).find_children("*", "Button", true, false):
+		if button.text == label:
+			button.pressed.emit()
+			return
+
+
 ## A trade through the authority: refused when unfair, done when fair, and
 ## the difference becomes goodwill, a share of it to the other players.
 static func _trade(t, a: GameAuthority, s: Dictionary) -> void:
@@ -191,14 +381,14 @@ static func _trade(t, a: GameAuthority, s: Dictionary) -> void:
 	var res := a.request_interact(1, {"kind": "entity", "id": id})
 	t.check(res.get("action", "") == "open_trade" and int(res["id"]) == id, "E on one of the band opens the trade window (%s)" % str(res))
 	_window(t, a, id)
-	res = a.request_trade(1, id, [[stick_at, 1]], [])
+	res = a.request_trade(1, id, [[stick_at, 1, Storage.selection_key(Inventory.get_slot(inv, stick_at))]], [])
 	t.check(not res.get("ok", false), "they won't take what is no use to them")
-	res = a.request_trade(1, id, [[meat_at, 1]], [[1, 6]])
+	res = a.request_trade(1, id, [[meat_at, 1, Storage.selection_key(Inventory.get_slot(inv, meat_at))]], [[1, 6, Storage.selection_key(rec["stores"][1])]])
 	t.check(not res.get("ok", false) and a.count_item(1, "meat_dried") == 4, "one dried meat for six dried fish is refused, nothing moves")
-	res = a.request_trade(1, id, [["worn:0", 1]], [])
+	res = a.request_trade(1, id, [["worn:0", 1, Storage.selection_key(Inventory.get_slot(inv, "worn:0"))]], [])
 	t.check(not res.get("ok", false), "what you wear isn't on offer")
 	var flint_before := a.count_item(1, "chert_nodule")
-	res = a.request_trade(1, id, [[meat_at, 4]], [[0, 1]])
+	res = a.request_trade(1, id, [[meat_at, 4, Storage.selection_key(Inventory.get_slot(inv, meat_at))]], [[0, 1, Storage.selection_key(rec["stores"][0])]])
 	t.check(res.get("ok", false) and a.count_item(1, "meat_dried") == 0 and a.count_item(1, "chert_nodule") == flint_before + 1,
 		"four dried meat for a flint nodule is done (%s)" % str(res))
 	var got := Inventory.stacks(inv).filter(func(x): return x[1]["item"] == "chert_nodule")
@@ -223,7 +413,7 @@ static func _trade(t, a: GameAuthority, s: Dictionary) -> void:
 	t.check(t._approx(Settlements.goodwill(rec, 2), 4.0 * share, 0.001), "another player gets a share of the goodwill")
 	a.players.erase(2)
 	a.entities.remove(id)
-	res = a.request_trade(1, id, [], [[0, 1]])
+	res = a.request_trade(1, id, [], [[0, 1, Storage.selection_key(stores[0])]])
 	t.check(not res.get("ok", false), "no trade once the person has gone")
 	t._clear_inv()
 
@@ -439,7 +629,7 @@ static func _save_and_coop(t, a: GameAuthority) -> void:
 		same = same and (r1["stores"] as Array).size() == (r0["stores"] as Array).size() and r1["name"] == r0["name"] \
 			and t._approx(Settlements.goodwill(r1, 1), Settlements.goodwill(r0, 1), 0.0001)
 	t.check(same, "and come back from the save")
-	t.check(ReplicaAuthority.args_ok("request_trade", [5, [["hotbar:0", 1]], [[0, 1]]]), "a co-op client's trade goes to the host")
+	t.check(ReplicaAuthority.args_ok("request_trade", [5, [["hotbar:0", 1, "key"]], [[0, 1, "key"]]]), "a co-op client's trade goes to the host")
 	t.check(not ReplicaAuthority.args_ok("request_trade", [5, "x", []]), "and only in its own form")
 
 

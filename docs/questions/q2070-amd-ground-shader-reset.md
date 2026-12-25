@@ -13,3 +13,8 @@ The exact construct the driver fails on is not known: the layers and shifts were
      Its new `path_edge` loops are untried on that card.
 2072. **Other shaders written the same way** (a whole-number mode worked out of a varying, then branched on) have not been searched for.
      Worth a pass if the resets come back.
+
+**Answered by Block (2026-12-24, on a card): (a), search only if resets come back.** Not searched now.
+
+
+**Answered by Block (2026-12-24, on a card): (b), merge its select form now.** PR 451 merged earlier and main already has the select form in `blocks.gdshader`, so nothing is left to merge; the path_edge loops are still untried on Kyle's card.

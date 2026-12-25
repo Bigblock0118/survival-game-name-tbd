@@ -464,6 +464,12 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 	for e in d.get("put", []):
 		entities.put(e)
 	for id in d.get("del", []):
+		if GeneratedEntities.is_generated_id(int(id)):
+			# Removed on the host in land this client hasn't made yet (removals
+			# go to everyone at once, NetInterest), or whose things are still
+			# joining: remembered, so the seed's copy doesn't appear when the
+			# land is made here (the 2026-12-23 bug test, Kyle).
+			GeneratedEntities.note_removed(world, int(id))
 		entities.remove(int(id))
 	var chunks: Dictionary = d.get("chunks", {})
 	for cc in chunks:
@@ -601,10 +607,13 @@ static func join_player(a: GameAuthority, player_name: String, spawn: Vector3) -
 
 
 ## A player left: they are kept aside (with what they carry) so nothing
-## steps them, until the same name joins again.
+## steps them, until the same name joins again. A canoe they sat in is left
+## empty where it floats; they come back where they sat.
 static func leave_player(a: GameAuthority, pid: int) -> void:
 	if pid == 1 or not a.players.has(pid):
 		return
+	Canoes.get_out(a, pid)   # free the seat, so the canoe is shown empty and others can get in (Codex review of pull request 658)
+	Haulers.unhitch(a, pid)   # drop the traces, so someone else can pull the hauler while they're away
 	var p: Dictionary = a.players[pid]
 	p.erase("open_store")
 	a.away[pid] = p

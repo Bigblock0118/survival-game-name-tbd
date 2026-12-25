@@ -30,7 +30,7 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			b.acts.append(["E", "Pull the weeds by hand (%d%%)" % roundi(weed * 100.0), true])
 	var grass_g := TallGrass.at_block(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
 	if grass_g >= 0.0:
-		b.title = "Tall grass on %s" % VoxelDefs.material_name(bm).to_lower()
+		b.title = "Tall grass on %s" % ground_name(c.world, mc, m).to_lower()
 		var cutting := TallGrass.cuts_with(c.tool)
 		var n_grass := TallGrass.yield_at(grass_g, cutting)
 		if n_grass > 0 and Reaping.reaps_with(c.tool):
@@ -76,6 +76,9 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			else:
 				var into := VoxelDefs.material_name(VoxelDefs.breaks_to(m)).to_lower()
 				b.acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, step_text(c, tool, m)], true])
+	var prints := Footprints.reading(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+	if prints != "":
+		b.info = prints if b.info == "" else b.info + "\n" + prints
 	var rmb2 := RmbHints.action(c, t)
 	if not rmb2.is_empty():
 		b.acts.append(rmb2)
@@ -105,3 +108,17 @@ static func rmb_quench(c: HintCtx, t: Dictionary, st: Dictionary, item: String, 
 	if Mining.wants_quench(c.authority, Inventory.get_slot(c.authority.inventory(c.pid), Inventory.selected_addr(c.authority.inventory(c.pid))), t):
 		return ["RMB", "Throw water on the hot rock to crack it", true]
 	return null
+
+
+## The name of the ground under tall grass at cell mc: the block's own
+## state, a half-height block's full block (grass_half reads as grass), or,
+## for a block worked into cells, the cell aimed at (cell_m). Never "?"
+## (the Stone Age playtest, 2026-12-24: "Tall grass on ?" in tree shade and
+## by a clay bank, where the block read as subdivided).
+static func ground_name(world: VoxelWorld, mc: Vector3i, cell_m: int) -> String:
+	var g := world.ground_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+	if g >= 0 and g < VoxelDefs.state_count() and g != VoxelDefs.SUBDIV:
+		return VoxelDefs.material_name(g)
+	if cell_m >= 0 and cell_m < VoxelDefs.state_count() and cell_m != VoxelDefs.SUBDIV:
+		return VoxelDefs.material_name(cell_m)
+	return "Ground"

@@ -15,6 +15,7 @@ static func run(t) -> void:
 	var net_launch = Engine.get_meta("net_launch") if had_net else null
 	_wipe(TEST_ROOT)
 	Engine.set_meta(SaveSlots.ROOT_META, TEST_ROOT)
+	_backup_slots(t)
 	_slots(t)
 	_legacy(t)
 	_menu(t)
@@ -26,6 +27,97 @@ static func run(t) -> void:
 		Engine.set_meta("net_launch", net_launch)
 	elif Engine.has_meta("net_launch"):
 		Engine.remove_meta("net_launch")
+
+
+## A power cut between the atomic writer's two renames leaves only .bak.
+static func _backup_slots(t) -> void:
+	var w := SaveSlots.create("Interrupted camp", SaveSlots.DEFAULT_SEED)
+	var id: String = w["id"]
+	var path := SaveSlots.save_path(id)
+	_touch(path + ".tmp")
+	t.check(SaveSlots.saves(id).is_empty() and not bool(SaveSlots.info(id)["loadable"]),
+		"a temporary file from a cut-off write isn't a save")
+	_touch(path + ".bak")
+	var all := SaveSlots.saves(id)
+	w = SaveSlots.info(id)
+	t.check(all.size() == 1 and all[0]["path"] == path and bool(all[0].get("backup", false))
+		and int(all[0]["time"]) == FileAccess.get_modified_time(path + ".bak"),
+		"a backup without its primary is listed once, with the canonical path and backup time")
+	t.check(bool(w["saved"]) and bool(w["loadable"]) and int(w["saves"]) == 1
+		and SaveSlots.latest().get("id", "") == id and SaveSlots.describe(w).contains("backup"),
+		"a backup-only world can Continue and its world description explains the backup")
+	var menu := StartMenu.new()
+	menu.change_scene = false
+	t.get_root().add_child(menu)
+	menu.options.persist = false
+	var cont := _find_button(menu._box, "Continue")
+	t.check(cont != null and not cont.disabled, "Continue is enabled for a backup-only world")
+	if cont != null and not cont.disabled:
+		cont.pressed.emit()
+	t.check(menu.started.get("load", "") == path, "Continue sends the canonical path to the recovery loader")
+	menu.show_page("load")
+	menu.started = {}
+	var row: Node = menu._box.find_child(id, true, false)
+	var load_btn := row.find_child("Load", true, false) as Button if row != null else null
+	t.check(load_btn != null and not load_btn.disabled, "Load is also enabled for a backup-only world")
+	if load_btn != null and not load_btn.disabled:
+		load_btn.pressed.emit()
+	t.check(menu.started.get("load", "") == path, "Load sends the canonical path to the recovery loader")
+	# A surviving primary always wins, even if a stale backup is also present.
+	_touch(path)
+	all = SaveSlots.saves(id)
+	t.check(all.size() == 1 and not bool(all[0].get("backup", false))
+		and int(all[0]["time"]) == FileAccess.get_modified_time(path),
+		"a primary and its backup are a single ordinary save, using the primary's time")
+	# Ensure the autosave backup is newer than the manual primary.
+	OS.delay_msec(1100)
+	_touch(SaveSlots.autosave_path(id) + ".bak")
+	t.check(SaveSlots.newest_save(id) == SaveSlots.autosave_path(id)
+		and bool(SaveSlots.info(id)["autosave"]), "a newer autosave backup wins over the manual primary")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path + ".bak")
+	for n in range(2, SaveSlots.AUTOSAVES + 1):
+		_touch(SaveSlots.autosave_n_path(id, n) + ".bak")
+	all = SaveSlots.saves(id)
+	var labeled := 0
+	for s in all:
+		if bool(s["auto"]) and bool(s.get("backup", false)) and SaveSlots.save_label(s).contains("Autosave backup"):
+			labeled += 1
+	t.check(all.size() == SaveSlots.AUTOSAVES and labeled == SaveSlots.AUTOSAVES,
+		"every rolling autosave backup is listed and labeled as a backup")
+	menu.show_page("load")
+	row = menu._box.find_child(id, true, false)
+	var older := row.find_child("Older", true, false) as Button if row != null else null
+	t.check(older != null, "the Load page offers the older autosave backups")
+	if older != null:
+		older.pressed.emit()
+		row = menu._box.find_child(id, true, false)
+		var older_list: Node = row.find_child("OlderList", true, false)
+		if older_list != null and older_list.get_child_count() > 0:
+			menu.started = {}
+			(older_list.get_child(older_list.get_child_count() - 1).find_child("LoadOlder*", true, false) as Button).pressed.emit()
+			t.check(menu.started.get("load", "") == all[-1]["path"], "selecting an older backup also sends its canonical path")
+		else:
+			t.check(false, "older backup rows exist")
+	menu.queue_free()
+	SaveSlots.clear_launch()
+	t.check(FileAccess.file_exists(SaveSlots.autosave_path(id) + ".bak")
+		and not FileAccess.file_exists(SaveSlots.autosave_path(id)),
+		"discovering a backup doesn't rename or delete it")
+	var cf := ConfigFile.new()
+	cf.load(SaveSlots.info_path(id))
+	cf.set_value("world", "version", SaveSystem.VERSION - 1)
+	cf.save(SaveSlots.info_path(id))
+	t.check(not bool(SaveSlots.info(id)["loadable"]) and SaveSlots.latest().is_empty(),
+		"a backup does not bypass the save version check")
+	cf.set_value("world", "version", SaveSystem.VERSION)
+	cf.set_value("world", "one_life", true)
+	cf.save(SaveSlots.info_path(id))
+	SaveSlots.mark_ended(id, {})
+	w = SaveSlots.info(id)
+	t.check(not bool(w["loadable"]) and bool(w["lookable"]) and SaveSlots.latest().is_empty(),
+		"an ended one-life world with a backup can only be looked around")
+	SaveSlots.delete(id)
 
 
 static func _slots(t) -> void:
@@ -45,6 +137,12 @@ static func _slots(t) -> void:
 	SaveSlots.rotate_autosaves(a["id"])
 	t.check(FileAccess.file_exists(SaveSlots.autosave_n_path(a["id"], 2)) and not FileAccess.file_exists(SaveSlots.autosave_path(a["id"])),
 		"before an autosave the last one moves down to autosave_2")
+	var backup := SaveSlots.autosave_path(a["id"]) + ".bak"
+	_touch(backup)
+	SaveSlots.rotate_autosaves(a["id"])
+	t.check(not FileAccess.file_exists(backup) and FileAccess.file_exists(SaveSlots.autosave_n_path(a["id"], 2))
+		and FileAccess.file_exists(SaveSlots.autosave_n_path(a["id"], 3)),
+		"an interrupted autosave moves from its backup to slot two while the previous save moves to three")
 	for i in SaveSlots.AUTOSAVES + 1:
 		_touch(SaveSlots.autosave_path(a["id"]))
 		SaveSlots.rotate_autosaves(a["id"])

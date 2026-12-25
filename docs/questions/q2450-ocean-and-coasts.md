@@ -53,3 +53,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2458. **How should mountains meet the sea?** Block's mountains (questions 3220 to 3224) say the sea stays as it is, and as merged the sea is laid over them: a range beside a sea comes down to the shore over the coast's 160 m, which can be steep.
   Options: keep that (sea cliffs where a range meets the water); or keep the mountains back from the shore the way they keep back from a river (`Mountains.gap`), so every coast stays gentle (suggested if steep coasts look wrong in play).
   **Answered by Block (2026-12-23, on a card): keep it as merged, with sea cliffs where a range meets the water.**
+2459. **How murky should the sea be?** Kyle (2026-12-24): "the ocean is way too clean looking and easy to see through"; shown before and after pictures, he answered "I like this darkness".
+  First draft on main (pull request 683): grey-green shallows, the bed gone within a few metres, dark over deep water; lakes and rivers keep their look.
+  **The darkness is decided by Kyle (2026-12-24).**
+  Still open: whether the colour should lean greener or browner near river mouths and after storms, and whether lakes and ponds get murk of their own (they are Block's look; not touched here).
+  Kyle (2026-12-24, on a card): the sea's surface always keeps moving, a gentle swell even in calm weather; built in the same pull request (`sea_calm`).

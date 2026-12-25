@@ -25,12 +25,16 @@ const PIX_MEAN := 0.87
 ## shows a surface about this much brighter, so tints are scaled by it.
 const SEEN := 0.66
 const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "duck", "goose", "beaver",
-	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear",
-	"cod", "herring", "flounder", "edible_crab", "lobster"]
+	"red_deer", "roe_deer", "boar", "fox", "goat", "sheep", "badger", "bear", "aurochs",
+	"cod", "herring", "flounder", "edible_crab", "lobster",
+	"salmon", "grayling", "roach", "bream", "tench", "burbot",
+	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
 ## as carcasses instead of on their side.
-const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster"]
+const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder", "edible_crab", "lobster",
+	"salmon", "grayling", "roach", "bream", "tench", "burbot",
+	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon"]
 const LIE_FLAT := ["flounder", "edible_crab", "lobster"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
@@ -80,6 +84,10 @@ const LOOK := {
 		"pale": Color(0.93, 0.92, 0.88), "dark": Color(0.09, 0.08, 0.08)},
 	"bear": {"px": 0.05, "flat": Color(0.36, 0.25, 0.16),
 		"pale": Color(0.6, 0.46, 0.32), "dark": Color(0.16, 0.11, 0.08)},
+	# The aurochs (asked for by Kyle, 2026-12-23): black-brown, a pale stripe
+	# down the spine, a pale ring round the muzzle, long pale horns, dark tips.
+	"aurochs": {"px": 0.06, "flat": Color(0.16, 0.12, 0.1),
+		"pale": Color(0.78, 0.7, 0.56), "dark": Color(0.08, 0.07, 0.06), "horn": Color(0.86, 0.8, 0.66)},
 	# Sea life (asked for by Kyle, 2026-12-23): cod (olive-brown, speckled,
 	# a pale lateral line and white belly), herring (blue-green back, silver
 	# sides), flounder (mottled brown on top), the edible crab (red-brown
@@ -95,6 +103,46 @@ const LOOK := {
 		"pale": Color(0.9, 0.78, 0.58), "dark": Color(0.08, 0.07, 0.06)},
 	"lobster": {"px": 0.008, "flat": Color(0.14, 0.18, 0.32),
 		"pale": Color(0.78, 0.7, 0.5), "dark": Color(0.06, 0.08, 0.14), "red": Color(0.62, 0.26, 0.12)},
+	# River and lake fish (asked for by Kyle, 2026-12-24): the Atlantic salmon
+	# (steel-blue back, silver sides, black X spots), grayling (silver-grey,
+	# purple-grey sail fin edged red), roach (silver, blue-green back, red
+	# fins), bream (deep bronze body, dark fins), tench (olive green, dark
+	# rounded fins) and burbot (mottled brown and yellow).
+	"salmon": {"px": 0.014, "flat": Color(0.72, 0.74, 0.76),
+		"pale": Color(0.93, 0.93, 0.92), "dark": Color(0.26, 0.34, 0.42)},
+	"grayling": {"px": 0.007, "flat": Color(0.6, 0.6, 0.62),
+		"pale": Color(0.88, 0.88, 0.86), "dark": Color(0.2, 0.2, 0.22), "sail": Color(0.72, 0.22, 0.3)},
+	"roach": {"px": 0.006, "flat": Color(0.74, 0.76, 0.74),
+		"pale": Color(0.92, 0.92, 0.9), "dark": Color(0.22, 0.34, 0.32), "fin": Color(0.86, 0.36, 0.16)},
+	"bream": {"px": 0.01, "flat": Color(0.62, 0.52, 0.3),
+		"pale": Color(0.86, 0.8, 0.62), "dark": Color(0.22, 0.2, 0.18)},
+	"tench": {"px": 0.009, "flat": Color(0.36, 0.4, 0.2),
+		"pale": Color(0.74, 0.7, 0.42), "dark": Color(0.16, 0.18, 0.1)},
+	"burbot": {"px": 0.01, "flat": Color(0.44, 0.38, 0.22),
+		"pale": Color(0.84, 0.8, 0.62), "dark": Color(0.2, 0.17, 0.1)},
+	# More river and lake fish (asked for by Kyle, 2026-12-24, second round):
+	# Arctic char (dark olive back with pale spots, red belly, white-edged
+	# fins), chub (brassy, dark-edged scales, red lower fins), dace (slim,
+	# silver, pale fins), minnow (tiny, olive with a dark blotched stripe),
+	# bullhead (mottled brown, big fan fins), barbel (bronze-olive, reddish
+	# fins), rudd (golden, bright red fins) and the Atlantic sturgeon (grey
+	# back, pale belly, rows of bony plates).
+	"arctic_char": {"px": 0.009, "flat": Color(0.4, 0.42, 0.34),
+		"pale": Color(0.86, 0.8, 0.62), "dark": Color(0.16, 0.2, 0.18), "red": Color(0.82, 0.32, 0.14)},
+	"chub": {"px": 0.009, "flat": Color(0.62, 0.6, 0.46),
+		"pale": Color(0.88, 0.86, 0.76), "dark": Color(0.22, 0.24, 0.2), "fin": Color(0.8, 0.36, 0.2)},
+	"dace": {"px": 0.006, "flat": Color(0.74, 0.76, 0.76),
+		"pale": Color(0.93, 0.93, 0.9), "dark": Color(0.3, 0.36, 0.38), "fin": Color(0.86, 0.82, 0.66)},
+	"minnow": {"px": 0.004, "flat": Color(0.5, 0.52, 0.36),
+		"pale": Color(0.86, 0.84, 0.72), "dark": Color(0.16, 0.18, 0.12)},
+	"bullhead": {"px": 0.006, "flat": Color(0.44, 0.38, 0.26),
+		"pale": Color(0.78, 0.74, 0.6), "dark": Color(0.18, 0.15, 0.1)},
+	"barbel": {"px": 0.012, "flat": Color(0.56, 0.5, 0.32),
+		"pale": Color(0.86, 0.82, 0.66), "dark": Color(0.26, 0.26, 0.16), "fin": Color(0.66, 0.36, 0.22)},
+	"rudd": {"px": 0.007, "flat": Color(0.72, 0.62, 0.34),
+		"pale": Color(0.92, 0.86, 0.64), "dark": Color(0.3, 0.32, 0.2), "fin": Color(0.88, 0.2, 0.12)},
+	"sturgeon": {"px": 0.02, "flat": Color(0.44, 0.46, 0.44),
+		"pale": Color(0.86, 0.84, 0.78), "dark": Color(0.22, 0.24, 0.24), "plate": Color(0.8, 0.78, 0.7)},
 }
 const EYE := Color(0.05, 0.04, 0.03)
 const NOSE := Color(0.1, 0.09, 0.08)
@@ -182,6 +230,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_badger(body, ctx, rig)
 		"bear":
 			_bear(body, ctx, rig)
+		"aurochs":
+			_aurochs(body, ctx, rig)
 		"cod":
 			_cod(body, ctx, rig)
 		"herring":
@@ -192,6 +242,34 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_crab(body, ctx, rig)
 		"lobster":
 			_lobster(body, ctx, rig)
+		"salmon":
+			_salmon(body, ctx, rig)
+		"grayling":
+			_grayling(body, ctx, rig)
+		"roach":
+			_roach(body, ctx, rig)
+		"bream":
+			_bream(body, ctx, rig)
+		"tench":
+			_tench(body, ctx, rig)
+		"burbot":
+			_burbot(body, ctx, rig)
+		"arctic_char":
+			_char(body, ctx, rig)
+		"chub":
+			_chub(body, ctx, rig)
+		"dace":
+			_dace(body, ctx, rig)
+		"minnow":
+			_minnow(body, ctx, rig)
+		"bullhead":
+			_bullhead(body, ctx, rig)
+		"barbel":
+			_barbel(body, ctx, rig)
+		"rudd":
+			_rudd(body, ctx, rig)
+		"sturgeon":
+			_sturgeon(body, ctx, rig)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -207,8 +285,14 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"red_deer": Vector3(0.5, 1.3, 1.9), "roe_deer": Vector3(0.3, 0.8, 1.1), "boar": Vector3(0.5, 0.9, 1.4),
 		"fox": Vector3(0.2, 0.4, 0.7), "goat": Vector3(0.3, 0.8, 1.0), "sheep": Vector3(0.36, 0.8, 1.0),
 		"badger": Vector3(0.3, 0.32, 0.75), "bear": Vector3(0.8, 1.1, 1.8),
+		"aurochs": Vector3(0.8, 1.75, 2.9),
 		"cod": Vector3(0.12, 0.16, 0.7), "herring": Vector3(0.035, 0.06, 0.28), "flounder": Vector3(0.22, 0.03, 0.34),
-		"edible_crab": Vector3(0.24, 0.08, 0.18), "lobster": Vector3(0.12, 0.08, 0.42)}[sp]
+		"edible_crab": Vector3(0.24, 0.08, 0.18), "lobster": Vector3(0.12, 0.08, 0.42),
+		"salmon": Vector3(0.1, 0.17, 0.75), "grayling": Vector3(0.05, 0.1, 0.36), "roach": Vector3(0.036, 0.08, 0.24),
+		"bream": Vector3(0.05, 0.22, 0.38), "tench": Vector3(0.07, 0.12, 0.4), "burbot": Vector3(0.08, 0.09, 0.5),
+		"arctic_char": Vector3(0.07, 0.1, 0.42), "chub": Vector3(0.07, 0.11, 0.42), "dace": Vector3(0.03, 0.06, 0.22),
+		"minnow": Vector3(0.014, 0.02, 0.08), "bullhead": Vector3(0.03, 0.03, 0.13), "barbel": Vector3(0.09, 0.11, 0.62),
+		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
@@ -292,9 +376,9 @@ static func _tex(key: String, flat: Color, tint: Color, tiles: float) -> Materia
 		var w := ShaderMaterial.new()
 		w.shader = load(SURFACE_SHADER)
 		if not cache.has("array"):
-			# One GPU array for every animal material, not one each.
-			cache["array"] = BlockTextures.texture_array()
-		w.set_shader_parameter("textures", cache["array"])
+			# One set of GPU arrays for every animal material, not one each.
+			cache["array"] = BlockTextures.entity_texture_pages()
+		BlockTextures.bind_entity_pages(w, cache["array"])
 		w.set_shader_parameter("layer", float(layer))
 		w.set_shader_parameter("tint", tint)
 		w.set_shader_parameter("flat_colour", flat)
@@ -1347,6 +1431,518 @@ static func _bear(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 			var front := z > 0.0
 			legs.append(_leg(b, Vector3(W * 0.32 * sx, leg_l + 0.06, z), "LegF" if front else "LegH",
 				leg_l + 0.06, 0.24, 0.2, fur, dark, claw, 0.06, 0.24, 0.5))
+	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.5, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+
+
+# --- River and lake fish (asked for by Kyle, 2026-12-24) --------------------
+
+const EYE_RED := Color(0.78, 0.2, 0.1)
+
+
+## Eyes with a red ring round the pupil (roach and tench).
+static func _ring_eyes(b: Node3D, x: float, y: float, z: float, e: float, ring: Color) -> void:
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(x * s, y, z), Vector3(e * 0.3, e * 1.5, e * 1.5), _flat(ring, true))
+		box(b, Vector3((x + e * 0.1) * s, y, z), Vector3(e * 0.3, e * 0.8, e * 0.8), _flat(EYE, true))
+
+
+## A forked tail fin: two blades swept up and down from the tail stem.
+static func _fork(tail: Node3D, z: float, h: float, l: float, m: Material) -> void:
+	for s: float in [-1.0, 1.0]:
+		box(tail, Vector3(0, h * 0.42 * s, z), Vector3(0.008, h * 0.62, l), m, Vector3(0.42 * s, 0, 0))
+
+
+## Atlantic salmon: a long, deep-bodied fish, steel-blue back over bright
+## silver sides with black X-shaped spots above the lateral line, a small
+## pointed head, the little adipose fin before a broad, slightly forked tail.
+static func _salmon(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var fin := _coat(ctx, Color(0.82, 0.84, 0.86))
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	box(b, Vector3(0, 0.0, 0.03), Vector3(0.1, 0.14, 0.42), fur)
+	box(b, Vector3(0, 0.058, 0.03), Vector3(0.09, 0.028, 0.4), dark)
+	box(b, Vector3(0, -0.058, 0.04), Vector3(0.094, 0.026, 0.38), pale)
+	box(b, Vector3(0, 0.002, 0.28), Vector3(0.088, 0.112, 0.1), fur)
+	box(b, Vector3(0, 0.04, 0.28), Vector3(0.08, 0.034, 0.1), dark)
+	box(b, Vector3(0, -0.012, 0.35), Vector3(0.066, 0.07, 0.05), fur)
+	box(b, Vector3(0, -0.03, 0.3755), Vector3(0.044, 0.005, 0.003), _flat(EYE))
+	_box_eyes(b, 0.045, 0.012, 0.305, 0.016)
+	var spots := [Vector2(0.03, 0.2), Vector2(0.045, 0.13), Vector2(0.022, 0.08), Vector2(0.04, 0.02),
+		Vector2(0.028, -0.06), Vector2(0.034, 0.25), Vector2(0.05, -0.02)]
+	for s: float in [-1.0, 1.0]:
+		for p: Vector2 in spots:
+			box(b, Vector3(0.0505 * s, p.x, p.y), Vector3(0.002, 0.008, 0.01), _flat(EYE))
+	box(b, Vector3(0, 0.1, 0.08), Vector3(0.01, 0.06, 0.08), fin)
+	box(b, Vector3(0, 0.082, -0.15), Vector3(0.008, 0.02, 0.025), fin)
+	box(b, Vector3(0, -0.085, -0.12), Vector3(0.008, 0.04, 0.06), fin)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.055 * s, -0.04, 0.22), Vector3(0.04, 0.008, 0.05), fin, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.03 * s, -0.08, -0.01), Vector3(0.01, 0.03, 0.045), fin)
+	var tail := _pivot(b, Vector3(0, 0, -0.18), "Tail")
+	box(tail, Vector3(0, 0.0, -0.06), Vector3(0.05, 0.075, 0.12), fur)
+	_fork(tail, -0.145, 0.17, 0.06, fin)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Grayling: a slim silver-grey river fish with a few dark spots behind the
+## head, a small mouth, and the great sail of a dorsal fin, purple-grey with
+## a red edge; adipose fin and a forked tail.
+static func _grayling(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var fin := _coat(ctx, Color(0.8, 0.74, 0.86))
+	var pale := _m(ctx, "pale")
+	var sail := _m(ctx, "sail")
+	box(b, Vector3(0, 0.0, 0.02), Vector3(0.05, 0.075, 0.2), fur)
+	box(b, Vector3(0, -0.032, 0.025), Vector3(0.046, 0.014, 0.19), pale)
+	box(b, Vector3(0, -0.004, 0.14), Vector3(0.044, 0.06, 0.06), fur)
+	box(b, Vector3(0, -0.012, 0.178), Vector3(0.03, 0.034, 0.02), fur)
+	_box_eyes(b, 0.023, 0.004, 0.155, 0.012)
+	for p: Vector2 in [Vector2(0.01, 0.1), Vector2(-0.006, 0.085), Vector2(0.016, 0.07), Vector2(0.0, 0.115)]:
+		for s: float in [-1.0, 1.0]:
+			box(b, Vector3(0.0255 * s, p.x, p.y), Vector3(0.002, 0.006, 0.006), _flat(EYE))
+	for i in 7:
+		var z := 0.095 - i * 0.017
+		var h := 0.028 + i * 0.006
+		box(b, Vector3(0, 0.037 + h * 0.5, z), Vector3(0.005, h, 0.018), fin)
+		box(b, Vector3(0, 0.04 + h, z), Vector3(0.0055, 0.008, 0.018), sail)
+	box(b, Vector3(0, 0.045, -0.07), Vector3(0.005, 0.01, 0.014), fin)
+	box(b, Vector3(0, -0.048, -0.05), Vector3(0.006, 0.022, 0.03), fin)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.027 * s, -0.022, 0.11), Vector3(0.022, 0.005, 0.03), fin, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.014 * s, -0.045, 0.01), Vector3(0.007, 0.02, 0.025), fin)
+	var tail := _pivot(b, Vector3(0, 0, -0.08), "Tail")
+	box(tail, Vector3(0, 0.0, -0.03), Vector3(0.026, 0.038, 0.06), fur)
+	_fork(tail, -0.07, 0.085, 0.035, fin)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Roach: a small, fairly deep silver fish with a blue-green back, a red
+## eye and red-orange belly fins and anal fin; a forked grey tail.
+static func _roach(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var fin := _m(ctx, "fin")
+	var grey := _coat(ctx, Color(0.7, 0.72, 0.72))
+	box(b, Vector3(0, 0.0, 0.0), Vector3(0.036, 0.075, 0.13), fur)
+	box(b, Vector3(0, 0.03, 0.0), Vector3(0.033, 0.016, 0.125), dark)
+	box(b, Vector3(0, -0.032, 0.0), Vector3(0.033, 0.012, 0.12), pale)
+	box(b, Vector3(0, -0.004, 0.08), Vector3(0.032, 0.056, 0.035), fur)
+	box(b, Vector3(0, -0.008, 0.103), Vector3(0.026, 0.032, 0.012), fur)
+	_ring_eyes(b, 0.0165, 0.006, 0.088, 0.01, EYE_RED)
+	box(b, Vector3(0, 0.05, 0.01), Vector3(0.005, 0.03, 0.04), grey)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.02 * s, -0.022, 0.06), Vector3(0.016, 0.005, 0.022), fin, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.01 * s, -0.045, 0.012), Vector3(0.006, 0.02, 0.02), fin)
+	box(b, Vector3(0, -0.045, -0.04), Vector3(0.006, 0.022, 0.028), fin)
+	var tail := _pivot(b, Vector3(0, 0, -0.065), "Tail")
+	box(tail, Vector3(0, 0.0, -0.02), Vector3(0.02, 0.032, 0.04), fur)
+	_fork(tail, -0.05, 0.07, 0.03, grey)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Common bream: a deep, flat-sided, hump-backed bronze fish with a small
+## down-turned mouth, dark grey fins, a long anal fin and a deeply forked
+## tail. Feeds head-down on the bottom in shoals.
+static func _bream(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	box(b, Vector3(0, 0.0, 0.0), Vector3(0.05, 0.16, 0.2), fur)
+	box(b, Vector3(0, 0.09, 0.01), Vector3(0.042, 0.03, 0.14), fur)
+	box(b, Vector3(0, -0.07, 0.0), Vector3(0.046, 0.02, 0.18), pale)
+	box(b, Vector3(0, 0.0, 0.12), Vector3(0.046, 0.11, 0.05), fur)
+	box(b, Vector3(0, -0.018, 0.155), Vector3(0.036, 0.06, 0.025), fur)
+	box(b, Vector3(0, -0.04, 0.17), Vector3(0.018, 0.016, 0.012), pale)
+	_box_eyes(b, 0.023, 0.008, 0.13, 0.013)
+	box(b, Vector3(0, 0.13, 0.02), Vector3(0.006, 0.05, 0.05), dark)
+	box(b, Vector3(0, -0.095, -0.05), Vector3(0.006, 0.035, 0.11), dark)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.028 * s, -0.04, 0.09), Vector3(0.022, 0.006, 0.03), dark, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.014 * s, -0.085, 0.03), Vector3(0.007, 0.03, 0.025), dark)
+	var tail := _pivot(b, Vector3(0, 0, -0.1), "Tail")
+	box(tail, Vector3(0, 0.0, -0.03), Vector3(0.024, 0.045, 0.06), fur)
+	_fork(tail, -0.075, 0.15, 0.045, dark)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Tench: a thick, slimy olive-green fish with tiny scales, a red eye, a
+## small barbel at each corner of the mouth, rounded dark fins and a broad
+## square tail on a thick tail stem.
+static func _tench(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	box(b, Vector3(0, 0.0, 0.02), Vector3(0.07, 0.1, 0.22), fur)
+	box(b, Vector3(0, -0.043, 0.025), Vector3(0.064, 0.018, 0.2), pale)
+	box(b, Vector3(0, -0.004, 0.15), Vector3(0.062, 0.08, 0.06), fur)
+	box(b, Vector3(0, -0.014, 0.19), Vector3(0.044, 0.046, 0.022), fur)
+	_ring_eyes(b, 0.031, 0.01, 0.165, 0.012, EYE_RED)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.018 * s, -0.035, 0.196), Vector3(0.004, 0.004, 0.018), dark, Vector3(0.6, 0, 0))
+	box(b, Vector3(0, 0.07, 0.01), Vector3(0.008, 0.04, 0.05), dark)
+	box(b, Vector3(0, -0.062, -0.06), Vector3(0.008, 0.03, 0.04), dark)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.04 * s, -0.03, 0.11), Vector3(0.03, 0.007, 0.035), dark, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.024 * s, -0.06, 0.02), Vector3(0.01, 0.03, 0.04), dark)
+	var tail := _pivot(b, Vector3(0, 0, -0.09), "Tail")
+	box(tail, Vector3(0, 0.0, -0.04), Vector3(0.042, 0.065, 0.08), fur)
+	box(tail, Vector3(0, 0.0, -0.095), Vector3(0.01, 0.12, 0.04), dark)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Burbot: the freshwater cod, long and eel-like behind, mottled brown and
+## yellow, a broad flat head with one barbel under the chin, a short first
+## dorsal and long second dorsal and anal fins running to a rounded tail.
+static func _burbot(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var fin := _coat(ctx, Color(0.86, 0.84, 0.8))
+	var pale := _m(ctx, "pale")
+	box(b, Vector3(0, 0.0, 0.06), Vector3(0.075, 0.08, 0.26), fur)
+	box(b, Vector3(0, -0.035, 0.07), Vector3(0.07, 0.014, 0.24), pale)
+	box(b, Vector3(0, -0.004, 0.22), Vector3(0.08, 0.06, 0.08), fur)
+	box(b, Vector3(0, -0.012, 0.275), Vector3(0.066, 0.036, 0.04), fur)
+	box(b, Vector3(0, -0.026, 0.2955), Vector3(0.05, 0.005, 0.003), _flat(EYE))
+	box(b, Vector3(0, -0.045, 0.27), Vector3(0.005, 0.028, 0.005), pale, Vector3(-0.4, 0, 0))
+	_box_eyes(b, 0.034, 0.016, 0.245, 0.012)
+	box(b, Vector3(0, 0.05, 0.13), Vector3(0.007, 0.02, 0.04), fin)
+	box(b, Vector3(0, 0.048, -0.01), Vector3(0.007, 0.018, 0.16), fin)
+	box(b, Vector3(0, -0.048, -0.02), Vector3(0.007, 0.018, 0.14), fin)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.042 * s, -0.022, 0.17), Vector3(0.03, 0.006, 0.035), fin, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.012 * s, -0.045, 0.2), Vector3(0.006, 0.02, 0.02), fin)
+	var tail := _pivot(b, Vector3(0, 0, -0.07), "Tail")
+	box(tail, Vector3(0, 0.0, -0.06), Vector3(0.05, 0.06, 0.12), fur)
+	box(tail, Vector3(0, 0.035, -0.07), Vector3(0.006, 0.014, 0.1), fin)
+	box(tail, Vector3(0, -0.035, -0.07), Vector3(0.006, 0.014, 0.1), fin)
+	box(tail, Vector3(0, 0.0, -0.14), Vector3(0.008, 0.07, 0.05), fin)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## A plain fish body in the style of the others: the flank with a darker
+## back and a paler belly, from z0 (tail end) to z1 (head end), w wide and
+## h deep, centred on y 0. Returns nothing; parts go on b.
+static func _flank(b: Node3D, z0: float, z1: float, w: float, h: float, fur: Material, back: Material, belly: Material) -> void:
+	var zl := z1 - z0
+	var zc := (z0 + z1) * 0.5
+	box(b, Vector3(0, 0, zc), Vector3(w, h, zl), fur)
+	box(b, Vector3(0, h * 0.4, zc), Vector3(w * 0.9, h * 0.2, zl * 0.96), back)
+	box(b, Vector3(0, -h * 0.42, zc), Vector3(w * 0.92, h * 0.16, zl * 0.94), belly)
+
+
+## Arctic char: a trout-shaped fish of cold, deep lakes, dark olive back
+## with small pale spots, the belly orange-red (bright in its autumn spawning
+## dress), and the pectoral, belly and anal fins red with a white leading
+## edge; adipose fin and a shallow-forked tail.
+static func _char(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	var red := _m(ctx, "red")
+	var pale := _m(ctx, "pale")
+	var white := _flat(Color(0.92, 0.9, 0.86))
+	_flank(b, -0.13, 0.13, 0.065, 0.09, fur, dark, red)
+	box(b, Vector3(0, -0.03, 0.01), Vector3(0.067, 0.02, 0.22), red)
+	box(b, Vector3(0, -0.004, 0.16), Vector3(0.058, 0.074, 0.06), fur)
+	box(b, Vector3(0, 0.026, 0.16), Vector3(0.052, 0.022, 0.06), dark)
+	box(b, Vector3(0, -0.012, 0.2), Vector3(0.044, 0.046, 0.024), fur)
+	_box_eyes(b, 0.03, 0.008, 0.175, 0.012)
+	for p: Vector2 in [Vector2(0.02, 0.1), Vector2(0.03, 0.04), Vector2(0.012, -0.02), Vector2(0.026, -0.07),
+			Vector2(0.008, 0.06), Vector2(0.018, -0.1)]:
+		for s: float in [-1.0, 1.0]:
+			box(b, Vector3(0.0332 * s, p.x, p.y), Vector3(0.002, 0.007, 0.007), pale)
+	box(b, Vector3(0, 0.065, 0.03), Vector3(0.007, 0.04, 0.06), dark)
+	box(b, Vector3(0, 0.05, -0.1), Vector3(0.006, 0.014, 0.018), dark)
+	box(b, Vector3(0, -0.058, -0.07), Vector3(0.007, 0.026, 0.035), red)
+	box(b, Vector3(0, -0.058, -0.052), Vector3(0.0075, 0.026, 0.006), white)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.038 * s, -0.03, 0.12), Vector3(0.03, 0.006, 0.035), red, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.038 * s, -0.03, 0.137), Vector3(0.031, 0.0065, 0.006), white, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.02 * s, -0.058, 0.0), Vector3(0.008, 0.026, 0.03), red)
+		box(b, Vector3(0.0205 * s, -0.058, 0.016), Vector3(0.0085, 0.026, 0.005), white)
+	var tail := _pivot(b, Vector3(0, 0, -0.13), "Tail")
+	box(tail, Vector3(0, 0.0, -0.04), Vector3(0.034, 0.05, 0.08), fur)
+	_fork(tail, -0.095, 0.11, 0.045, dark)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Chub: a thick, round-bodied river fish with a broad blunt head and wide
+## mouth, brassy-silver with every scale edged dark (a net pattern), the
+## belly and anal fins orange-red, the anal fin rounded, a dark forked tail.
+static func _chub(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	var pale := _m(ctx, "pale")
+	var fin := _m(ctx, "fin")
+	_flank(b, -0.13, 0.12, 0.07, 0.1, fur, dark, pale)
+	box(b, Vector3(0, -0.004, 0.15), Vector3(0.066, 0.082, 0.06), fur)
+	box(b, Vector3(0, 0.03, 0.15), Vector3(0.06, 0.022, 0.06), dark)
+	box(b, Vector3(0, -0.012, 0.19), Vector3(0.056, 0.05, 0.026), fur)
+	box(b, Vector3(0, -0.026, 0.2035), Vector3(0.046, 0.005, 0.003), _flat(EYE))
+	_box_eyes(b, 0.034, 0.008, 0.17, 0.012)
+	box(b, Vector3(0, 0.07, 0.02), Vector3(0.007, 0.04, 0.05), dark)
+	box(b, Vector3(0, -0.064, -0.07), Vector3(0.007, 0.03, 0.04), fin)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.04 * s, -0.03, 0.11), Vector3(0.03, 0.006, 0.034), fin, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.02 * s, -0.062, 0.0), Vector3(0.008, 0.026, 0.03), fin)
+	var tail := _pivot(b, Vector3(0, 0, -0.13), "Tail")
+	box(tail, Vector3(0, 0.0, -0.04), Vector3(0.036, 0.054, 0.08), fur)
+	_fork(tail, -0.095, 0.12, 0.045, dark)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Dace: a slim, small-headed silver fish of fast clear water, the back
+## grey-blue, the fins pale yellowish, the anal fin cut in (concave) and the
+## tail deeply forked; quick and restless, in shoals near the surface.
+static func _dace(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	var pale := _m(ctx, "pale")
+	var fin := _m(ctx, "fin")
+	_flank(b, -0.065, 0.065, 0.03, 0.05, fur, dark, pale)
+	box(b, Vector3(0, -0.003, 0.08), Vector3(0.027, 0.04, 0.03), fur)
+	box(b, Vector3(0, -0.006, 0.1), Vector3(0.02, 0.024, 0.012), fur)
+	_box_eyes(b, 0.014, 0.004, 0.088, 0.008)
+	box(b, Vector3(0, 0.035, 0.01), Vector3(0.004, 0.022, 0.03), fin)
+	box(b, Vector3(0, -0.032, -0.035), Vector3(0.004, 0.016, 0.02), fin)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.017 * s, -0.016, 0.06), Vector3(0.014, 0.004, 0.018), fin, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.009 * s, -0.03, 0.005), Vector3(0.005, 0.014, 0.016), fin)
+	var tail := _pivot(b, Vector3(0, 0, -0.065), "Tail")
+	box(tail, Vector3(0, 0.0, -0.02), Vector3(0.016, 0.024, 0.04), fur)
+	_fork(tail, -0.05, 0.06, 0.028, fin)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Minnow: a tiny fish of clear, shallow streams in big shoals, olive-gold
+## with a row of dark blotches down each side and a dark spot at the tail;
+## the males' bellies turn red in spring.
+static func _minnow(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	var pale := _m(ctx, "pale")
+	_flank(b, -0.024, 0.024, 0.012, 0.016, fur, dark, pale)
+	box(b, Vector3(0, -0.001, 0.03), Vector3(0.011, 0.013, 0.012), fur)
+	_box_eyes(b, 0.0058, 0.002, 0.032, 0.004)
+	for i in 5:
+		for s: float in [-1.0, 1.0]:
+			box(b, Vector3(0.0062 * s, 0.0, 0.016 - i * 0.01), Vector3(0.001, 0.004, 0.005), dark)
+	box(b, Vector3(0, 0.011, -0.002), Vector3(0.002, 0.008, 0.01), dark)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.007 * s, -0.006, 0.02), Vector3(0.006, 0.002, 0.007), pale, Vector3(0, 0, 0.4 * s))
+	var tail := _pivot(b, Vector3(0, 0, -0.024), "Tail")
+	box(tail, Vector3(0, 0.0, -0.008), Vector3(0.006, 0.008, 0.016), fur)
+	box(tail, Vector3(0, 0.0, -0.012), Vector3(0.0065, 0.005, 0.005), dark)
+	_fork(tail, -0.02, 0.02, 0.01, fur)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Bullhead (miller's thumb): a small, scaleless fish of stony streams with a
+## big flat head wider than its body, a wide mouth and eyes on top, mottled
+## brown, two dorsal fins, and great fan-like pectoral fins it props itself
+## on along the bed; hides under stones by day.
+static func _bullhead(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	var pale := _m(ctx, "pale")
+	box(b, Vector3(0, 0.0, -0.01), Vector3(0.024, 0.024, 0.07), fur)
+	box(b, Vector3(0, -0.01, -0.01), Vector3(0.022, 0.006, 0.066), pale)
+	box(b, Vector3(0, 0.0, 0.04), Vector3(0.036, 0.024, 0.036), fur)
+	box(b, Vector3(0, -0.003, 0.062), Vector3(0.032, 0.016, 0.012), fur)
+	box(b, Vector3(0, -0.009, 0.0685), Vector3(0.026, 0.003, 0.002), _flat(EYE))
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.008 * s, 0.0125, 0.05), Vector3(0.006, 0.003, 0.006), _flat(EYE, true))
+	box(b, Vector3(0, 0.016, 0.015), Vector3(0.003, 0.008, 0.018), dark)
+	box(b, Vector3(0, 0.017, -0.02), Vector3(0.003, 0.009, 0.036), dark)
+	box(b, Vector3(0, -0.016, -0.02), Vector3(0.003, 0.008, 0.03), fur)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.026 * s, -0.004, 0.03), Vector3(0.022, 0.003, 0.026), dark, Vector3(0, 0, 0.15 * s))
+	var tail := _pivot(b, Vector3(0, 0, -0.045), "Tail")
+	box(tail, Vector3(0, 0.0, -0.01), Vector3(0.012, 0.014, 0.02), fur)
+	box(tail, Vector3(0, 0.0, -0.028), Vector3(0.003, 0.024, 0.018), dark)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Barbel: a long river fish with a flat belly for lying on gravel against
+## the current, the mouth underneath with four thick barbels, bronze-olive
+## with a paler belly, reddish lower fins and tail lobe.
+static func _barbel(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	var pale := _m(ctx, "pale")
+	var fin := _m(ctx, "fin")
+	_flank(b, -0.2, 0.18, 0.085, 0.1, fur, dark, pale)
+	box(b, Vector3(0, -0.006, 0.22), Vector3(0.074, 0.08, 0.08), fur)
+	box(b, Vector3(0, 0.026, 0.22), Vector3(0.068, 0.024, 0.08), dark)
+	box(b, Vector3(0, -0.018, 0.275), Vector3(0.05, 0.044, 0.04), fur)
+	box(b, Vector3(0, -0.03, 0.3), Vector3(0.034, 0.024, 0.016), fur)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.014 * s, -0.046, 0.296), Vector3(0.004, 0.022, 0.004), pale, Vector3(-0.3, 0, 0))
+		box(b, Vector3(0.022 * s, -0.04, 0.27), Vector3(0.004, 0.022, 0.004), pale, Vector3(-0.3, 0, 0))
+	_box_eyes(b, 0.032, 0.012, 0.25, 0.012)
+	box(b, Vector3(0, 0.08, 0.06), Vector3(0.008, 0.06, 0.06), dark)
+	box(b, Vector3(0, -0.068, -0.12), Vector3(0.008, 0.036, 0.04), fin)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.05 * s, -0.04, 0.17), Vector3(0.036, 0.007, 0.04), fin, Vector3(0, 0, 0.3 * s))
+		box(b, Vector3(0.026 * s, -0.062, 0.0), Vector3(0.01, 0.028, 0.034), fin)
+	var tail := _pivot(b, Vector3(0, 0, -0.2), "Tail")
+	box(tail, Vector3(0, 0.0, -0.05), Vector3(0.04, 0.05, 0.1), fur)
+	for sy: float in [-1.0, 1.0]:
+		var m := fin if sy < 0.0 else dark
+		box(tail, Vector3(0, 0.055 * sy, -0.12), Vector3(0.008, 0.08, 0.05), m, Vector3(0.42 * sy, 0, 0))
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Rudd: a deep, golden-bronze fish of weedy still water with a gold eye, a
+## sharply upturned mouth for feeding at the surface, and bright blood-red
+## fins; the dorsal fin set well back behind the belly fins.
+static func _rudd(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	var pale := _m(ctx, "pale")
+	var fin := _m(ctx, "fin")
+	_flank(b, -0.07, 0.07, 0.04, 0.09, fur, dark, pale)
+	box(b, Vector3(0, 0.0, 0.085), Vector3(0.036, 0.064, 0.035), fur)
+	box(b, Vector3(0, 0.008, 0.108), Vector3(0.028, 0.03, 0.012), fur)
+	box(b, Vector3(0, 0.02, 0.1145), Vector3(0.02, 0.004, 0.002), _flat(EYE))
+	_ring_eyes(b, 0.0185, 0.008, 0.092, 0.01, Color(0.86, 0.66, 0.18))
+	box(b, Vector3(0, 0.058, -0.02), Vector3(0.005, 0.03, 0.04), fin)
+	box(b, Vector3(0, -0.055, -0.04), Vector3(0.006, 0.024, 0.03), fin)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.022 * s, -0.026, 0.065), Vector3(0.018, 0.005, 0.024), fin, Vector3(0, 0, 0.4 * s))
+		box(b, Vector3(0.012 * s, -0.05, 0.015), Vector3(0.006, 0.022, 0.022), fin)
+	var tail := _pivot(b, Vector3(0, 0, -0.07), "Tail")
+	box(tail, Vector3(0, 0.0, -0.02), Vector3(0.022, 0.036, 0.04), fur)
+	_fork(tail, -0.055, 0.08, 0.034, fin)
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Atlantic sturgeon: a huge, ancient-looking fish, long and slender, with no
+## scales but five rows of pale bony plates (one along the back, two down
+## each side), a long pointed snout with four barbels and a toothless mouth
+## underneath, and a shark-like tail whose upper lobe runs far past the lower.
+static func _sturgeon(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var dark := _m(ctx, "dark")
+	var pale := _m(ctx, "pale")
+	var plate := _m(ctx, "plate")
+	box(b, Vector3(0, 0.0, 0.05), Vector3(0.22, 0.2, 0.8), fur)
+	box(b, Vector3(0, 0.08, 0.05), Vector3(0.18, 0.05, 0.78), dark)
+	box(b, Vector3(0, -0.09, 0.05), Vector3(0.2, 0.03, 0.76), pale)
+	box(b, Vector3(0, -0.01, 0.55), Vector3(0.18, 0.15, 0.2), fur)
+	box(b, Vector3(0, -0.02, 0.7), Vector3(0.11, 0.08, 0.12), fur)
+	box(b, Vector3(0, -0.03, 0.8), Vector3(0.06, 0.04, 0.1), fur)
+	box(b, Vector3(0, -0.06, 0.62), Vector3(0.07, 0.02, 0.04), pale)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [0.68, 0.71]:
+			box(b, Vector3(0.016 * s, -0.07, z), Vector3(0.006, 0.04, 0.006), pale)
+	_box_eyes(b, 0.09, 0.02, 0.6, 0.016)
+	for i in 12:
+		var z := 0.42 - i * 0.07
+		box(b, Vector3(0, 0.11, z), Vector3(0.03, 0.03, 0.04), plate)
+		for s: float in [-1.0, 1.0]:
+			box(b, Vector3(0.112 * s, 0.02, z), Vector3(0.012, 0.024, 0.036), plate)
+			box(b, Vector3(0.09 * s, -0.08, z), Vector3(0.024, 0.016, 0.034), plate)
+	box(b, Vector3(0, 0.14, -0.4), Vector3(0.012, 0.08, 0.1), dark)
+	box(b, Vector3(0, -0.13, -0.42), Vector3(0.012, 0.07, 0.08), dark)
+	for s: float in [-1.0, 1.0]:
+		box(b, Vector3(0.13 * s, -0.08, 0.4), Vector3(0.1, 0.012, 0.1), dark, Vector3(0, 0, 0.3 * s))
+		box(b, Vector3(0.08 * s, -0.11, -0.2), Vector3(0.04, 0.012, 0.06), dark, Vector3(0, 0, 0.3 * s))
+	var tail := _pivot(b, Vector3(0, 0, -0.35), "Tail")
+	box(tail, Vector3(0, 0.01, -0.2), Vector3(0.11, 0.11, 0.4), fur)
+	box(tail, Vector3(0, 0.07, -0.2), Vector3(0.03, 0.03, 0.36), plate)
+	box(tail, Vector3(0, 0.1, -0.5), Vector3(0.016, 0.07, 0.32), dark, Vector3(-0.35, 0, 0))
+	box(tail, Vector3(0, -0.06, -0.42), Vector3(0.014, 0.12, 0.1), dark, Vector3(0.4, 0, 0))
+	if rig != null:
+		rig.gait = "fish"
+		rig.tail = tail
+
+
+## Aurochs, the wild ox: far bigger than a red deer, 1.75 m at the shoulder.
+## A deep chest and high shoulders sloping to lighter hindquarters, long
+## legs, a long head carried low on a thick neck, and long horns that sweep out, forward
+## and up, pale with dark tips. Black-brown with a pale stripe down the
+## spine and a pale ring round the muzzle.
+static func _aurochs(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
+	var hoof := _part(ctx, LOOK["aurochs"]["dark"])
+	var L := 2.1
+	var H := 0.85
+	var W := 0.7
+	var leg_l := 0.92
+	var mid := leg_l + H * 0.5
+	box(b, Vector3(0, mid + 0.04, L * 0.24), Vector3(W, H + 0.1, L * 0.5), fur)            # chest and shoulders
+	box(b, Vector3(0, mid - 0.02, -L * 0.24), Vector3(W * 0.9, H * 0.86, L * 0.5), fur)     # barrel and hindquarters
+	box(b, Vector3(0, mid + H * 0.5 + 0.13, L * 0.3), Vector3(W * 0.5, 0.12, L * 0.3), fur)  # withers
+	if not bool(ctx["skinned"]):
+		box(b, Vector3(0, mid + H * 0.5 + 0.196, L * 0.3), Vector3(0.09, 0.014, L * 0.3), pale)   # the stripe down the spine
+		box(b, Vector3(0, mid + H * 0.41 + 0.004, -L * 0.2), Vector3(0.09, 0.014, L * 0.58), pale)
+	var neck := _pivot(b, Vector3(0, mid + H * 0.22, L * 0.47), "Neck")
+	neck.rotation.x = 0.4
+	box(neck, Vector3(0, 0.06, 0.2), Vector3(W * 0.6, H * 0.66, 0.52), fur)
+	box(neck, Vector3(0, -H * 0.36, 0.14), Vector3(W * 0.18, 0.16, 0.4), fur)                # dewlap
+	var head := _pivot(b, Vector3(0, mid + H * 0.44, L * 0.47 + 0.44), "Head")
+	head.rotation.x = 0.4
+	box(head, Vector3(0, 0.0, 0.14), Vector3(0.34, 0.34, 0.34), fur)
+	box(head, Vector3(0, -0.04, 0.42), Vector3(0.26, 0.24, 0.3), fur)
+	box(head, Vector3(0, -0.05, 0.585), Vector3(0.27, 0.22, 0.05), pale)                    # the pale muzzle ring
+	box(head, Vector3(0, -0.03, 0.616), Vector3(0.2, 0.12, 0.014), _flat(NOSE * ctx["mul"], true))
+	box(head, Vector3(0, 0.19, 0.08), Vector3(0.3, 0.06, 0.2), dark)                        # the curly forelock
+	_box_eyes(head, 0.172, 0.05, 0.24, 0.03)
+	var ears: Array[Node3D] = []
+	for s: float in [-1.0, 1.0]:
+		var ear := _pivot(head, Vector3(0.17 * s, 0.06, 0.0), "Ear")
+		ear.rotation = Vector3(0, 0, -1.3 * s)
+		box(ear, Vector3(0, 0.09, 0), Vector3(0.1, 0.18, 0.035), fur)
+		ears.append(ear)
+		# Horns: out from the poll, then forward, then the tips up and in.
+		var hm := _part(ctx, LOOK["aurochs"]["horn"])
+		var horn := _pivot(head, Vector3(0.13 * s, 0.17, 0.02), "Horn")
+		box(horn, Vector3(0.15 * s, 0.03, 0.02), Vector3(0.32, 0.11, 0.11), hm, Vector3(0, 0, 0.2 * s))
+		box(horn, Vector3(0.31 * s, 0.1, 0.17), Vector3(0.095, 0.095, 0.36), hm, Vector3(-0.25, -0.25 * s, 0))
+		box(horn, Vector3(0.27 * s, 0.23, 0.37), Vector3(0.075, 0.24, 0.075), hm, Vector3(0.5, 0, 0.3 * s))
+		box(horn, Vector3(0.23 * s, 0.36, 0.43), Vector3(0.055, 0.1, 0.055), _part(ctx, LOOK["aurochs"]["dark"]), Vector3(0.5, 0, 0.3 * s))
+	var tail := _pivot(b, Vector3(0, mid + H * 0.36, -L * 0.49), "Tail")
+	box(tail, Vector3(0, -0.36, -0.03), Vector3(0.05, 0.72, 0.05), fur)
+	box(tail, Vector3(0, -0.8, -0.03), Vector3(0.09, 0.18, 0.09), dark)
+	var legs: Array[Node3D] = []
+	for z: float in [L * 0.36, -L * 0.4]:
+		for s: float in [-1.0, 1.0]:
+			var front := z > 0.0
+			legs.append(_leg(b, Vector3(W * 0.31 * s, leg_l + 0.05, z), "LegF" if front else "LegH",
+				leg_l + 0.05, 0.2 if front else 0.22, 0.11, fur, fur, hoof, 0.1, 0.15))
 	_legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.5, "quad")
 	if rig != null:
 		rig.head = head

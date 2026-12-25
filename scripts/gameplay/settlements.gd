@@ -35,9 +35,6 @@ const TYPE := "person"
 const FILE := "res://data/trade.json"
 const META := "settlements_trade_data"
 const SALT := 9242
-## Hours of day the people keep to the fire (night).
-const NIGHT_FROM := 21.0
-const NIGHT_TO := 6.0
 const FT_STEP := "tick: settlements: people near players"
 ## Inventory areas a player can trade from (not what they wear, the basket on
 ## their back itself, the map slot or an open store).
@@ -59,6 +56,15 @@ static func cfg(section: String) -> Dictionary:
 	return data().get(section, {})
 
 
+## Hours of day the people keep to the fire (night): "night" in data/trade.json.
+static func night_from() -> float:
+	return float(cfg("night").get("from", 21.0))
+
+
+static func night_to() -> float:
+	return float(cfg("night").get("to", 6.0))
+
+
 ## Checked at startup by GameData: every item named exists, every kind is known.
 static func validate(errors: Array[String]) -> void:
 	if Engine.has_meta(META):
@@ -67,6 +73,11 @@ static func validate(errors: Array[String]) -> void:
 	if d.is_empty():
 		errors.append("trade.json is missing or not an object")
 		return
+	var night: Dictionary = d.get("night", {})
+	if float(night.get("from", -1.0)) < 0.0 or float(night.get("from", 25.0)) >= 24.0:
+		errors.append("trade.json night.from must be between 0 and 24")
+	if float(night.get("to", -1.0)) < 0.0 or float(night.get("to", 25.0)) >= 24.0:
+		errors.append("trade.json night.to must be between 0 and 24")
 	var kinds: Dictionary = cfg("needs").get("kinds", {})
 	for id in cfg("items"):
 		var en: Array = cfg("items")[id]
@@ -118,18 +129,84 @@ static func unit_worth(st: Dictionary) -> float:
 ## How much band `rec` wants a kind now: its base want, times the season's,
 ## less as it already holds more of it (half at full_h hours held).
 static func need(rec: Dictionary, kind: String, hours: float) -> float:
+	return base_need(kind, hours) / (1.0 + held_h(rec, kind) / full_h())
+
+
+## How much a band wants a kind now with none of it held: the kind's base
+## want times the season's.
+static func base_need(kind: String, hours: float) -> float:
 	var nd := cfg("needs")
 	var base := float((nd.get("kinds", {}) as Dictionary).get(kind, 0.0))
 	var sea: Dictionary = (nd.get("seasons", {}) as Dictionary).get(Calendar.season(hours), {})
-	base *= float(sea.get(kind, 1.0))
+	return base * float(sea.get(kind, 1.0))
+
+
+## Hours of work of a kind band `rec` holds.
+static func held_h(rec: Dictionary, kind: String) -> float:
 	var held := 0.0
 	for st in rec.get("stores", []):
 		if kind_of(str(st["item"])) == kind:
 			held += unit_worth(st) * int(st["count"])
-	return base / (1.0 + held / maxf(1.0, float(nd.get("full_h", 20.0))))
+	return held
 
 
-## What `stacks` (with their counts) are worth to band `rec` offered by a player.
+## The hours held at which a band wants a kind half as much.
+static func full_h() -> float:
+	return maxf(1.0, float(cfg("needs").get("full_h", 20.0)))
+
+
+## A band's mean want for a kind while what it holds of it moves between h0
+## and h1 hours (either way): `need` averaged over the change. Pricing a
+## trade over the change makes its price the same however it is split, and
+## a round of trades that leaves the stores where they were can never gain
+## goodwill (the goodwill loop found by the first-band walk, vault T-0105).
+static func mean_need(base: float, h0: float, h1: float) -> float:
+	var full := full_h()
+	var lo := maxf(0.0, minf(h0, h1))
+	var hi := maxf(0.0, maxf(h0, h1))
+	if hi - lo < 0.0001:
+		return base / (1.0 + lo / full)
+	return base * full * log((full + hi) / (full + lo)) / (hi - lo)
+
+
+## Hours of work by kind in `stacks` (kinds the people have no use for left out).
+static func _hours_by_kind(stacks: Array) -> Dictionary:
+	var out := {}
+	for st in stacks:
+		var k := kind_of(str(st["item"]))
+		if k != "":
+			out[k] = float(out.get(k, 0.0)) + unit_worth(st) * int(st["count"])
+	return out
+
+
+## What band `rec` offers for `give` and asks for `take` in one trade:
+## {"offer", "ask"}. As Settlements.trade does it, what they hand over comes
+## out of their stores first and what they're given goes in after. Each kind
+## is priced over that change in what they hold (`mean_need`): what they're
+## given at their mean want, their own goods at their_mult times their mean
+## want, and never under their_mult times its worth. So they never give more
+## for a thing than they would ask for it back, and no round of trades that
+## leaves their stores as they were can raise anyone's goodwill.
+static func prices(rec: Dictionary, give: Array, take: Array, hours: float) -> Dictionary:
+	var m := float(cfg("needs").get("their_mult", 1.0))
+	var given := _hours_by_kind(give)
+	var taken := _hours_by_kind(take)
+	var offer := 0.0
+	var ask := 0.0
+	for k in taken:
+		var h := held_h(rec, str(k))
+		var t := float(taken[k])
+		ask += m * t * maxf(1.0, mean_need(base_need(str(k), hours), h - t, h))
+	for k in given:
+		var h := held_h(rec, str(k)) - float(taken.get(k, 0.0))
+		var g := float(given[k])
+		offer += g * mean_need(base_need(str(k), hours), h, h + g)
+	return {"offer": offer, "ask": ask}
+
+
+## What `stacks` (with their counts) are worth to band `rec` offered by a
+## player at today's want, one unit as good as the next (trades are priced by
+## `prices`).
 static func offer_value(rec: Dictionary, stacks: Array, hours: float) -> float:
 	var v := 0.0
 	for st in stacks:
@@ -137,7 +214,8 @@ static func offer_value(rec: Dictionary, stacks: Array, hours: float) -> float:
 	return v
 
 
-## What the band asks for `stacks` of its own goods.
+## The least the band asks for `stacks` of its own goods: their worth times
+## their_mult (`prices` asks more for what they are short of).
 static func ask_value(stacks: Array) -> float:
 	var v := 0.0
 	var m := float(cfg("needs").get("their_mult", 1.0))
@@ -152,11 +230,12 @@ static func goodwill(rec: Dictionary, pid: int) -> float:
 
 
 ## How the band sees a proposed trade: {"offer", "ask", "credit", "ratio",
-## "ok", "words"}. ratio 1 is fair; goodwill stands in for up to
+## "ok", "words"}, offer and ask from `prices`. ratio 1 is fair; goodwill stands in for up to
 ## credit_share of the ask (and a debt counts against the offer).
 static func balance(rec: Dictionary, pid: int, give: Array, take: Array, hours: float) -> Dictionary:
-	var offer := offer_value(rec, give, hours)
-	var ask := ask_value(take)
+	var pr := prices(rec, give, take, hours)
+	var offer := float(pr["offer"])
+	var ask := float(pr["ask"])
 	var gw := cfg("goodwill")
 	var g := goodwill(rec, pid)
 	var credit := minf(g, ask * float(gw.get("credit_share", 0.5))) if g > 0.0 else g
@@ -355,9 +434,10 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 
 
 ## Player pid trades with person `id`'s band (host): `give` is [[inventory
-## address, count], ...] of theirs, `take` [[store index, count], ...] of the
-## band's. Refused unless the band finds it fair (with goodwill), everything
-## named is there, and what comes back fits in the player's inventory.
+## address, count, snapshot key], ...], `take` [[store index, count, snapshot
+## key], ...]. Both sides must match the rows shown to the player.
+## Refused unless the band finds it fair, everything still matches, and
+## what comes back fits in the player's inventory.
 static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	if not a.players.has(pid):
 		return {"ok": false}
@@ -375,13 +455,15 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	var give_st: Array = []
 	var seen := {}
 	for g in give:
-		if not g is Array or (g as Array).size() != 2:
-			return a._fail(pid, "")
+		if not g is Array or (g as Array).size() != 3 or typeof(g[0]) != TYPE_STRING or typeof(g[1]) != TYPE_INT or typeof(g[2]) != TYPE_STRING:
+			return a._fail(pid, "The trade goods changed. Choose your offer again.")
 		var addr := str(g[0])
 		var n := int(g[1])
 		var st = Inventory.get_slot(inv, addr)
 		if seen.has(addr) or st == null or n <= 0 or n > int(st["count"]) or not Inventory.area_of(addr) in TRADE_AREAS:
 			return a._fail(pid, "That is no longer in your hands.")
+		if Storage.selection_key(st) != g[2]:
+			return a._fail(pid, "The trade goods changed. Choose your offer again.")
 		seen[addr] = true
 		if unit_worth(st) <= 0.0:
 			return a._fail(pid, "They have no use for %s." % ItemDefs.stack_name(st).to_lower())
@@ -390,12 +472,14 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	var take_st: Array = []
 	var taken := {}
 	for t in take:
-		if not t is Array or (t as Array).size() != 2:
-			return a._fail(pid, "")
+		if not t is Array or (t as Array).size() != 3 or typeof(t[0]) != TYPE_INT or typeof(t[1]) != TYPE_INT or typeof(t[2]) != TYPE_STRING:
+			return a._fail(pid, "The trade goods changed. Choose your offer again.")
 		var i := int(t[0])
 		var n := int(t[1])
 		if taken.has(i) or i < 0 or i >= stores.size() or n <= 0 or n > int(stores[i]["count"]):
 			return a._fail(pid, "They no longer have that.")
+		if Storage.selection_key(stores[i]) != t[2]:
+			return a._fail(pid, "The trade goods changed. Choose your offer again.")
 		taken[i] = true
 		take_st.append(Inventory.piece_of(stores[i], n))
 	var b := balance(rec, pid, give_st, take_st, a.clock.hours)
@@ -412,19 +496,22 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 		Inventory.remove(inv, str(g[0]), int(g[1]))
 	if not rec.has("brought"):
 		rec["brought"] = {}
-	for st in give_st:
-		_store_add(stores, st)
-		rec["brought"][str(st["item"])] = int(rec["brought"].get(str(st["item"]), 0)) + int(st["count"])
+	# Take the agreed goods before merging the player's gifts into the store;
+	# otherwise a same-kind gift can change the quality of the agreed goods.
 	# Take from the highest index down, so the lower indices stay put.
 	var order: Array = take.duplicate()
 	order.sort_custom(func(x, y): return int(x[0]) > int(y[0]))
 	for t in order:
 		var i := int(t[0])
-		var piece := Inventory.piece_of(stores[i], int(t[1]))
 		Inventory.drop_front(stores[i], int(t[1]))
 		if int(stores[i]["count"]) <= 0:
 			stores.remove_at(i)
-		Inventory.add(inv, piece)
+	# Insert the same pieces in the same order as the successful trial.
+	for st in take_st:
+		Inventory.add(inv, st.duplicate(true))
+	for st in give_st:
+		_store_add(stores, st)
+		rec["brought"][str(st["item"])] = int(rec["brought"].get(str(st["item"]), 0)) + int(st["count"])
 	_goodwill_change(a, rec, pid, float(b["offer"]) - float(b["ask"]))
 	a.inventory_changed.emit(pid)
 	var said := "A gift: they are pleased." if take_st.is_empty() else ("Traded. " + str(b["words"]) if float(b["ratio"]) >= 1.25 else "Traded.")
@@ -608,7 +695,7 @@ static func _walk_on(a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
 		return
 	var spots := SettlementSites.work_spots(s)
 	var hod := fposmod(h, 24.0)
-	var night := hod >= NIGHT_FROM or hod < NIGHT_TO
+	var night := hod >= night_from() or hod < night_to()
 	var n := 2 if night else spots.size()   # at night they keep to the fire
 	var pick := int(WorldGenerator.hash3(int(e["id"]), int(h * 60.0), 5, SALT) * n) % n
 	var sp: Vector3 = spots[pick]

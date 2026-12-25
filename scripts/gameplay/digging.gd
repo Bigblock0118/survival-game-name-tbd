@@ -38,7 +38,7 @@ static func swing_voxel(a: GameAuthority, pid: int, tool_id: String, q: float, m
 	if ToolDefs.action_for(m) == "scoop" and not cutting:
 		var why := a._room_for(pid, VoxelDefs.cell_yield(m))
 		if why != "":
-			return a._fail(pid, why)
+			return a._fail_stop(pid, why)   # no room: holding on won't make any (T-0137)
 	if not a._rate_ok(pid, swing):
 		return {"ok": false, "reason": "rate"}
 	var res := cut(a, pid, tool_id, b, bm) if cutting else hit_cell(a, pid, tool_id, mc, m)

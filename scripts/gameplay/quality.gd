@@ -42,6 +42,11 @@ static func suitability(material_id: String, condition_id: String, role_id: Stri
 		w = wf[str(md["category"])]
 	for t in w:
 		s += float(w[t]) * trait_value(material_id, condition_id, t)
+	# A special use by rule (question 3445): a material the role lists under
+	# "special" gets that many points more, e.g. ash for bow limbs and shafts.
+	var sp: Dictionary = rd.get("special", {})
+	if sp.has(material_id):
+		s += float(sp[material_id])
 	return clampf(s, 0.0, 100.0)
 
 
@@ -132,6 +137,28 @@ static func make_stack(item_id: String, count := 1, choices: Array = [], mods: A
 	return st
 
 
+## Q2217: a short, tool-only summary of the actual saved parts, before
+## the full quality calculation. Do not infer an ore from the metal:
+## the crucible can mix several ores and does not retain their origin.
+static func made_from(st: Dictionary) -> String:
+	if GameData.item(str(st.get("item", ""))).get("category") != "tool":
+		return ""
+	var parts: Array = st.get("state", {}).get("parts", [])
+	var names := PackedStringArray()
+	for part in parts:
+		var material := str(part.get("material", ""))
+		var md := GameData.material(material)
+		if md.is_empty():
+			continue
+		var name := str(md.get("name", material)).to_lower()
+		if parts.size() > 1:
+			var label := str(part.get("label", GameData.role(str(part.get("role", ""))).get("name", ""))).to_lower()
+			if not label.is_empty():
+				name = "%s %s" % [name, label]
+		names.append(name)
+	return "" if names.is_empty() else "Made from: " + ", ".join(names)
+
+
 ## Player-facing explanation of a stack's quality (the inspect breakdown).
 static func describe(st: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
@@ -144,6 +171,9 @@ static func describe(st: Dictionary) -> PackedStringArray:
 		head += "  -  %s (%d)" % [tier(q), roundi(q)]
 	lines.append(head + Paint.tint_tag(st) + Dyes.tag(st))
 	lines.append("%s, %s each, stacks to %d" % [d["category"].capitalize(), Units.mass(float(d["weight"]), 2), int(d.get("stack", 1))])
+	var materials := made_from(st)
+	if not materials.is_empty():
+		lines.append(materials)
 	var state: Dictionary = st.get("state", {})
 	if state.has("parts"):
 		lines.append("Stage: %s (quality ceiling %d)" % [GameData.stage_name(state["stage"]), int(GameData.stage_ceiling(state["stage"]))])

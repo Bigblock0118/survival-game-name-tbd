@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dgx646coewfb3"
+path="res://.godot/imported/endgrain_beech.png-4c1856d399fc11cc6c826fc8627c32df.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_beech.png"
+dest_files=["res://.godot/imported/endgrain_beech.png-4c1856d399fc11cc6c826fc8627c32df.image"]
+
+[params]
+

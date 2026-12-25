@@ -24,7 +24,8 @@ extends RefCounted
 ## animals keep to habitual routes (Animals); sand shows tracks that fade
 ## (the top turns to loose sand, "tracks"), clay packs hard and loosens back
 ## into clay ("was"), gravel doesn't wear, and walkers trample wild plant
-## patches and seedlings (Q78). Snow and mud wait for weather.
+## patches and seedlings (Q78). Footprints in snow, sand and mud are in
+## `Footprints` ("prints").
 ##
 ## Each stage has its own look (Block, 2026-12-20: a trampled path is not
 ## plain dirt): trodden grass is the `trodden_grass` block (blades pressed
@@ -35,6 +36,9 @@ extends RefCounted
 ## packed earth loosens into trail earth, trodden grass springs back to grass
 ## once wear falls below "trodden", and grass creeps back over an unused
 ## trail's earth as over any bare ground (PlantSpread).
+## The wildwood's leaf litter floor (`forest_floor`) wears to trail earth too,
+## and litter, not grass, creeps back over it each autumn (Block, question
+## 3307 (a), 2026-12-24; PlantSpread.creep_grass).
 
 const WEARS := [VoxelDefs.GRASS, VoxelDefs.DIRT, VoxelDefs.CUT_DIRT, VoxelDefs.CUT_SOD]
 const SALT_TRAILS := 9311
@@ -45,18 +49,29 @@ static func cfg() -> Dictionary:
 	return GameData.plants_cfg("trails")
 
 
+## The leaf litter floor block (`forest_floor`), which wears like grass.
+static func litter() -> int:
+	return BlockRegistry.id("forest_floor")
+
+
+## Whether ground block m wears into a trail: grass, dirt, cut dirt and sod,
+## and the wildwood's leaf litter.
+static func wears(m: int) -> bool:
+	return m in WEARS or m == litter()
+
+
 static func new_state() -> Dictionary:
-	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false, "seeded_cells": {}}
+	return {"wear": {}, "fade_h": -1.0, "tracks": {}, "was": {}, "seeded": false, "seeded_cells": {}, "prints": {}}
 
 
 ## Co-op (question 2091, Block, 2026-12-22): while a host tracks changes
 ## (`track_changes`, from `NetSync.start`), every column of "wear", "tracks",
-## "was" or "seeded_cells" set or dropped here is noted in the state's "_net"
+## "was", "seeded_cells" or "prints" (Footprints) set or dropped here is noted in the state's "_net"
 ## log, so the host sends just those columns instead of copying, hashing and
 ## comparing the whole state every 4 s (about 43 ms each time on Block's
 ## long-played co-op world). Change those parts only through `put` and
 ## `drop`, or note the column with `note`, or clients miss the change.
-const NET_PARTS := ["wear", "tracks", "was", "seeded_cells"]
+const NET_PARTS := ["wear", "tracks", "was", "seeded_cells", "prints"]
 
 
 ## Start noting changed columns in `state` (a trails state). Clears any notes.
@@ -138,13 +153,16 @@ static func holds(a: GameAuthority, k: Vector2i) -> bool:
 
 ## A walker moved from `from` to `to` (feet positions). When it crossed onto
 ## another block column, that column gains the walker's wear. `walker` is
-## "player" or an animal species.
-static func step(a: GameAuthority, walker: String, from: Vector3, to: Vector3) -> void:
+## "player" or an animal species. It leaves its print there too (Footprints),
+## unless `prints` is off (a dragged load).
+static func step(a: GameAuthority, walker: String, from: Vector3, to: Vector3, prints := true, pid := 0) -> void:
 	if floori(from.x) == floori(to.x) and floori(from.z) == floori(to.z):
 		return
 	var add := float(cfg()["walkers"].get(walker, 0.0))
 	if add > 0.0:
 		tread(a, Vector3i(floori(to.x), floori(to.y - 0.05), floori(to.z)), add)
+	if prints:
+		Footprints.lay(a, Footprints.shod(a, pid) if pid > 0 else walker, from, to)
 
 
 ## One footfall of weight `add` on block b (the block under the feet). Soil
@@ -165,7 +183,7 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 	if m == VoxelDefs.SAND or (m == VoxelDefs.LOOSE_SAND and _tracks(a).has(k)):
 		_tread_sand(a, b, k, m, add)
 		return
-	if not (m in WEARS or m == pk or m == tg or m == te or m == VoxelDefs.CLAY):
+	if not (wears(m) or m == pk or m == tg or m == te or m == VoxelDefs.CLAY):
 		return
 	var now := minf(wear_at(a, k) + add, float(cfg()["max_wear"]))
 	put(a, "wear", k, [now, a.clock.hours])
@@ -182,7 +200,7 @@ static func tread(a: GameAuthority, b: Vector3i, add: float) -> void:
 				put(a, "was", k, "clay")   # loosens back into clay, not dirt
 			w.set_ground(b.x, b.y, b.z, pk)
 	elif now >= stage_at("bare"):
-		if m in WEARS or m == tg:
+		if wears(m) or m == tg:
 			w.set_ground(b.x, b.y, b.z, te)   # the grass is worn off, the earth pressed into a path
 	elif now >= stage_at("trodden") and (m == VoxelDefs.GRASS or m == VoxelDefs.CUT_SOD):
 		w.set_ground(b.x, b.y, b.z, tg)   # the grass pressed flat
@@ -288,10 +306,10 @@ static func seed_game_trails(a: GameAuthority, cells: Array = []) -> int:
 		for k in path:
 			var y := _sy(w, k, hc)
 			var m := w.ground_block(k.x, y, k.y)
-			if not (m in WEARS or m == VoxelDefs.CLAY or m == te or m == tg) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
+			if not (wears(m) or m == VoxelDefs.CLAY or m == te or m == tg) or w.get_block(k.x, y + 1, k.y) != VoxelDefs.AIR:
 				continue
 			put(a, "wear", k, [maxf(wear, wear_at(a, k)), a.clock.hours])
-			if m in WEARS or m == tg:
+			if wears(m) or m == tg:
 				lay_generated(w, k.x, y, k.y, te)
 		laid += 1
 	return laid
@@ -393,7 +411,7 @@ static func restamp(a: GameAuthority, cc: Vector2i) -> int:
 			continue
 		var y := w.surface_block_y(k.x, k.y)
 		var m := w.ground_block(k.x, y, k.y)
-		if m in WEARS and w.get_block(k.x, y + 1, k.y) == VoxelDefs.AIR:
+		if wears(m) and w.get_block(k.x, y + 1, k.y) == VoxelDefs.AIR:
 			lay_generated(w, k.x, y, k.y, te)
 			laid += 1
 	return laid
@@ -456,6 +474,7 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 	if last >= 0.0 and a.clock.hours - last < 1.0:
 		return 0
 	a.trails["fade_h"] = a.clock.hours
+	Footprints.fade(a)
 	var w := a.world
 	var pk := packed()
 	var tg := trodden()
@@ -501,7 +520,8 @@ static func fade(a: GameAuthority, seed_cells := -1) -> int:
 static func to_save(state: Dictionary) -> Dictionary:
 	return {"wear": (state["wear"] as Dictionary).duplicate(true), "fade_h": float(state["fade_h"]),
 		"tracks": (state.get("tracks", {}) as Dictionary).duplicate(), "was": (state.get("was", {}) as Dictionary).duplicate(),
-		"seeded": bool(state.get("seeded", false)), "seeded_cells": (state.get("seeded_cells", {}) as Dictionary).duplicate()}
+		"seeded": bool(state.get("seeded", false)), "seeded_cells": (state.get("seeded_cells", {}) as Dictionary).duplicate(),
+		"prints": (state.get("prints", {}) as Dictionary).duplicate(true)}
 
 
 ## Saves from before game trails get them laid on the next fade.
@@ -510,7 +530,8 @@ static func from_save(d) -> Dictionary:
 		return new_state()
 	return {"wear": (d.get("wear", {}) as Dictionary).duplicate(true), "fade_h": float(d.get("fade_h", -1.0)),
 		"tracks": (d.get("tracks", {}) as Dictionary).duplicate(), "was": (d.get("was", {}) as Dictionary).duplicate(),
-		"seeded": bool(d.get("seeded", false)), "seeded_cells": (d.get("seeded_cells", {}) as Dictionary).duplicate()}
+		"seeded": bool(d.get("seeded", false)), "seeded_cells": (d.get("seeded_cells", {}) as Dictionary).duplicate(),
+		"prints": (d.get("prints", {}) as Dictionary).duplicate(true)}
 
 
 ## The game trails starting in `only` (ActiveArea cells; empty: the whole

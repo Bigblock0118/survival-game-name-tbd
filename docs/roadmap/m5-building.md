@@ -129,6 +129,9 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     - **Weir upkeep (decided by Block, 2026-12-18, question 125; first draft built on `claude/project-thread-izmrp6`, `Weirs`):** a hurdle driven into a running stream bed keeps the hour it was set or mended (per-block data `weir`); it loses condition over `life_days` (28, about a season), faster in a strong current and not at all in still water, and the curing pass washes worn-out ones out near players (they fall as their item, worn).
       Fresh withies (2) right-clicked onto a worn hurdle or the water over it mend it.
       Numbers in `data/animals.json` "weirs" "upkeep".
+    - **Oak and alder stakes keep in water (decided by Block, 2026-12-24, question 3434; first draft on main (pull request 795)):** a hurdle woven on oak or alder stakes wears at half the rate in the same current (`wood_mult` in "upkeep", read from the stakes part of the stack the placed hurdle keeps, `Weirs.stake_wood`), and its target line and the field guide say so.
+      Hurdles set before keep their stakes' wood already (hazel unless made otherwise), so no save change.
+      Open: whether half is right, and whether felled alder sends up shoots for alder poles (questions 5100 and 5101).
   - **Bedding:** leaf-litter bedding (M3 sleep on the bare ground needs 3 °C more warmth).
   - **First shapes, posts and bedding (decided by Block, 2026-12-16):** a wooden post is hewn from raw timber with an axe (hand axe or hafted axe) and keeps its species, condition and quality; leaf litter is gathered with E on the ground under broadleaf trees and builds back up over game days.
     Bedding laid on the ground spares the bare-ground sleep penalty.
@@ -160,6 +163,7 @@ It is modelled on Vintage Story–style building and includes shelter, because s
     Open: questions 155 and 156.
     - **Block's 2026-12-18 answers (first draft built on `claude/project-thread-izmrp6`):** water paint (question 155): ochre or charcoal powder right-clicked at open water, or anywhere while carrying water, makes 4 daubs (`Paint.mix`, powder `water_paint`); its marks keep the hour painted (`[mark, colour, hours]`) and fade over `fade_days`, and rain on a face open to the sky washes them off (`Paint.strength`, worked out from the clock and weather; `PaintViews` draws them blended and drops them once gone).
       Paint uses (question 156, all three): paint marks any map as a marking tool, a daub per update or touch-up (`Maps.marking_tool`); paint right-clicked onto a tool, garment or hide lying on the ground tints it (stack `tint`, shown in its name, kept apart when stacking); a scraper or carving edge right-clicked on a painted face scrapes the mark off (`Paint.scrape`).
+      First draft on main (pull request 694, Codex): the model shows the tint on clothing, tools and hides (Q452).
       Open: questions 452 and 454.
 
 - **How M5 is built (proposed 2026-12-16 when Block asked to begin implementing M5; one small pull request each, to main, in this order because each later one needs the earlier ones):**
@@ -329,5 +333,6 @@ It is modelled on Vintage Story–style building and includes shelter, because s
 - **Trees coming back:** broadleaf stumps resprout into poles over a season (coppicing), and planted acorns or hazelnuts grow slow saplings.
   Today felled forest never returns (both games grow trees from saplings).
 - **Dugout canoe:** first draft on main (pull request 658), paddled in deep water (Block, question 3531; see "Deferred features").
+  A rider leaving a co-op game frees the seat (found by Codex's review of pull request 658): fixed on main (pull request 681).
 
 Chiseling is a later goal, not part of M5 (see "Deferred features").

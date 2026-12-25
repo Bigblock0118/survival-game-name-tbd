@@ -99,16 +99,68 @@ static func tide_m(hours: float) -> float:
 ## Tell the world the tide (each frame, with Ice.refresh).
 static func refresh(world: VoxelWorld, hours: float) -> void:
 	world.tide_m = 0.0 if Climate.is_fixed() else tide_m(hours)
+	world.wave_hours = -1.0 if Climate.is_fixed() else hours   # and the waves (SeaWaves)
+
+
+## How far the tide runs up a river from the shore line (metres): the
+## river's last reach lies at the sea's level (Basins.SEA_FLAT, from at
+## least twice this far inland), and its water falls and rises with the
+## sea, less and less the farther up, to nothing before the river's first
+## step up (Kyle, 2026-12-23: the river stood a step above the sea at low
+## water, ending in a wall).
+const TIDE_REACH := 12.0
+
+
+## How near the sea's shore the F3 screen shows the tide line (metres): a
+## little past how far the tide runs up a river (TIDE_REACH).
+const NEAR_SEA_M := 64.0
+
+
+## The tide as a line for the F3 screen: how far the sea stands below high
+## water now, and whether it is rising or falling (Kyle, 2026-12-24: after a
+## time skip the sea looked as if it hadn't moved; high water comes round
+## about every 12 and a half hours, so half a day's skip lands on the same level).
+## With `at` (the player's x, z) the line is left out ("") more than
+## NEAR_SEA_M from the shore, so an inland stream shows no tide (the Stone
+## Age playtest, 2026-12-24).
+static func debug_line(world: VoxelWorld, hours: float, at := Vector2(INF, INF)) -> String:
+	if world != null and at.x != INF and shore_dist(world, at.x, at.y) > NEAR_SEA_M:
+		return ""
+	if world == null or Climate.is_fixed():
+		return "Tide off"
+	var now := tide_m(hours)
+	var soon := tide_m(hours + 0.1)
+	var way := "rising" if soon > now + 0.0005 else ("falling" if soon < now - 0.0005 else "turning")
+	return "Tide %s below high water, %s" % [Units.length(-now, 2), way]
+
+
+## The share of the tide that water at the sea's level takes at shore
+## distance `d` (below 0 out at sea): all of it at sea, fading to none
+## TIDE_REACH up a river. Water above the sea's level takes none.
+static func tide_share(d: float) -> float:
+	return 1.0 if d <= 0.0 else 1.0 - smoothstep(0.0, TIDE_REACH, d)
+
+
+## The flow map's alpha for fresh water at the sea's level at shore
+## distance `d` (0 or more): 255 for no tide, down to 192 for all of it
+## (the water shader reads the tide's share from it; under 192 is the sea).
+static func tide_alpha(d: float) -> int:
+	return 255 - int(round(63.0 * tide_share(d)))
 
 
 ## How far the water's surface at (x, z) (metres) stands off its blocks'
-## top: the tide out at sea, fading to nothing over the last metre to the
-## shore line and in fresh water. Cheap when the tide is at its top.
+## top: the tide out at sea and, fading, up the last reach of a river that
+## lies at the sea's level (tide_share); nothing in other fresh water.
+## Cheap when the tide is at its top.
 static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 	if world == null or world.tide_m >= -0.001:
 		return 0.0
 	var d := Basins.sea_dist_at(x, z, world.world_seed)
-	return world.tide_m * clampf(-d, 0.0, 1.0) if d < 0.0 else 0.0
+	if d < 0.0:
+		return world.tide_m
+	if d >= TIDE_REACH or world.water_surface(floori(x), floori(z)) != Basins.SEA_LEVEL:
+		return 0.0
+	return world.tide_m * tide_share(d)
 
 
 ## Is the water cell (micro mx, my, mz) still under the sea's surface at
