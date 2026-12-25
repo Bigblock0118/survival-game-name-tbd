@@ -43,6 +43,8 @@ const VOXEL_MOOR := "res://assets/models/voxel_items_moor.json"
 const VOXEL_CLASSES := "res://assets/models/voxel_items_classes.json"
 ## Box models (same format) for the sea life items: crabs, lobster, seaweeds. Made by tools/items/sea_life_art.py.
 const VOXEL_SEA := "res://assets/models/voxel_items_sea.json"
+## Box models (same format) for the fishing items: chum. Made by tools/items/fishing_art.py.
+const VOXEL_FISHING := "res://assets/models/voxel_items_fishing.json"
 ## Fen and bog items (ChatGPT's art, handed over by Kyle; docs/roadmap/fen-and-bog.md).
 const VOXEL_BOG := "res://assets/models/voxel_items_bog.json"
 ## Box models (same format) for the soaking jar and oak bark (question 3534 (b)). Made by tools/items/soaking_jar_art.py.
@@ -85,7 +87,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_BOG, VOXEL_SOAKING, VOXEL_FUNGI]:
+		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:

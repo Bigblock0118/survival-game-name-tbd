@@ -199,6 +199,10 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 These are what the page found; each is a proposal until Block or Kyle choose it.
 They come from reading the code and data, and none was seen in a playtest.
 
+Status (2026-12-24): gaps 1 to 4 are built on main (pull request 840): the ladder goes on to tin, the shaft furnace, bronze and the smith's tools, the goals list gains the bronze goals, tin and the furnace parts have inspect thoughts, the journal notes the first casting, first tin and first bronze, and the guide points to the moor from `finding`, `wider_land` and `progression`.
+Gap 5 is built for goals only (a water container, a snare, warm clothes), with no new hint line.
+The phase notes below were written before that pull request and still say "no hint" for phases 12 to 14.
+
 1. **The ladder and goals end at the first copper casting.**
    Nothing hints at tin, the moor, the shaft furnace, bronze or the bronze tools, and the goals list has nothing after "Cast a copper tool".
    `ProgressHints.next_step` returns an empty string once `casting` is done.

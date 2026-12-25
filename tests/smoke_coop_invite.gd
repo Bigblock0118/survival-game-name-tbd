@@ -169,10 +169,39 @@ static func _build_id(t) -> void:
 	var changed := CoopBuild.data_print_of(dir)
 	t.check(lf == crlf and lf == txt and changed != lf,
 		"build: Windows line ends and other files don't change the fingerprint; a changed data file does (%s %s %s %s)" % [lf, crlf, txt, changed])
+	# The per-feature folders (`DataParts`) count too: a part that is added,
+	# changed, or only differs by CRLF or in a folder the game doesn't merge.
+	var base := CoopBuild.data_print_of(dir)
+	var part_names: Array[String] = ["items/salt.json", "guide/salt.json", "textures/salt.json"]
+	var seen := {base: true}
+	var parts_ok := true
+	for rel in part_names:
+		var sub := rel.get_base_dir()
+		DirAccess.make_dir_recursive_absolute(dir + "/" + sub)
+		_write(dir + "/" + rel, "{\n  \"_about\": \"one\"\n}\n")
+		var added := CoopBuild.data_print_of(dir)
+		_write(dir + "/" + rel, "{\r\n  \"_about\": \"one\"\r\n}\r\n")
+		var added_crlf := CoopBuild.data_print_of(dir)
+		_write(dir + "/" + rel, "{\n  \"_about\": \"two\"\n}\n")
+		var edited := CoopBuild.data_print_of(dir)
+		parts_ok = parts_ok and not seen.has(added) and added == added_crlf and edited != added
+		seen[added] = true
+		seen[edited] = true
+	DirAccess.make_dir_recursive_absolute(dir + "/other")
+	var before_other := CoopBuild.data_print_of(dir)
+	_write(dir + "/other/x.json", "{}\n")
+	_write(dir + "/items/notes.txt", "not hashed")
+	var after_other := CoopBuild.data_print_of(dir)
+	t.check(parts_ok and before_other == after_other,
+		"build: a data/items, data/guide or data/textures file changes the fingerprint (added or edited), other folders and non-json files don't")
+	for sub in ["items", "guide", "textures", "other"]:
+		for f in DirAccess.get_files_at(dir + "/" + sub):
+			DirAccess.remove_absolute(dir + "/" + sub + "/" + f)
+		DirAccess.remove_absolute(dir + "/" + sub)
 	for f in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir + "/" + f)
 	DirAccess.remove_absolute(dir)
-	var host := {"commit": "abc1234", "data": "1a2b3c4d"}
+	var host :={"commit": "abc1234", "data": "1a2b3c4d"}
 	t.check(CoopBuild.refusal(NetSession.PROTOCOL, SaveSystem.VERSION, {"commit": "9f9f9f9", "data": "1a2b3c4d"}, host) == "",
 		"build: the same game data joins even from another commit (exact commits aren't required)")
 	var data_why := CoopBuild.refusal(NetSession.PROTOCOL, SaveSystem.VERSION, {"commit": "", "data": "deadbeef"}, host)
