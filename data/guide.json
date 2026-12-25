@@ -953,7 +953,7 @@
 						"Food of about the same freshness stacks on its own. Very different stacks stay apart, but you can still drag one onto the other: they average.",
 						"[b]Eating spoiling food unboiled[/b] gives less food, and some hours later it makes you ill: cramps and sickness that cost health, water and food, the further gone the worse (see {entry:food_poisoning|food poisoning}). [b]Boiling[/b] it ({entry:fire|fire}) makes it safe again, at lower quality: it gives only part of its food value. Roasting doesn't save it.",
 						"[b]Health[/b] (top left) runs from 100 down to 0, and at 0 you die. It recovers slowly while you are fed (just Hungry is fine), watered, warm and rested. Spoiled or raw risky food, bad water, smoke, bee stings, animal attacks and {entry:falls|falls} hurt it. {entry:remedies|Remedies} bring it back faster. When something hurts you quickly the edges of your view flash red and you flinch; below a quarter of your health they stay dark red and you hear your heartbeat, faster the closer you are to death. A bite, a goring or a burn also throws you a little away from what hurt you, and a red mark shows on the edge of the screen toward the animal or fire for a moment, so you know which way to turn.",
-						"Food keeps far longer dried, smoked or in good {entry:storage|storage}, and much longer in a {entry:cellars|cellar}."
+						"Food keeps far longer dried, smoked or in good {entry:storage|storage}, longer in an unheated {entry:store_rooms|store room}, and much longer in a {entry:cellars|cellar}."
 					]
 				},
 				{
@@ -1690,7 +1690,7 @@
 						"[b]Insulation[/b] is the average of the walls and roof around you: sod and earth hold heat better than bark and wattle, and quality counts. A room warms up over time, and cools when you open it.",
 						"[b]Fire inside.[/b] A fire burning in a closed room warms it much more; big rooms need more fires. But without a {item:chimney}, smoke fills the room and hurts you: the \"Smoky\" badge warns you. Make a {recipe:chimney|chimney block} from clay and stone rubble and lay it into the wall or roof with Shift+right-click (see {entry:smokehouses|smokehouses}).",
 						"[b]A house for winter.[/b] A first wattle hut is a Shelter, not a Solid one: bare wattle keeps little heat. Daub the wattle (two {item:daub} on each panel), or build in cob, packed logs, sod or packed dry stone, and keep a fire inside with a chimney. Lime plaster on the walls keeps a little more heat in, and limewash makes a clean room (see {entry:kiln|kiln and lime}).",
-						"Special rooms: {entry:cellars|cellars} keep food cool, and {entry:smokehouses|smokehouses} smoke it."
+						"Special rooms: {entry:store_rooms|store rooms} and {entry:cellars|cellars} keep food cool, and {entry:smokehouses|smokehouses} smoke it."
 					]
 				},
 				{
@@ -1699,7 +1699,21 @@
 					"text": [
 						"A cellar is a closed room dug deep: its floor at least 5 blocks below the ground around it, with no open gaps or windows, and at most 3 doors.",
 						"{img:cellar}",
-						"Food in storage inside keeps cool, close to the steady temperature of the deep ground, so it spoils far more slowly. Better insulation keeps it cooler. The Tab panel's Surroundings say what your room still lacks."
+						"Food in storage inside keeps cool, close to the steady temperature of the deep ground, so it spoils far more slowly. Better insulation keeps it cooler. The Tab panel's Surroundings say what your room still lacks.",
+						"A cellar is sealed, so foxes and wolves can't get at the food in it. A shallower dug-in room is a {entry:store_rooms|store room}."
+					]
+				},
+				{
+					"id": "store_rooms",
+					"title": "Store rooms",
+					"text": [
+						"A store room is any closed room with no open gaps and no fire burning in it. Keep your food there rather than in the hut you sleep and cook in.",
+						"[b]It evens out the day.[/b] Food in storage inside keeps close to the day's average warmth, so the night's cool lasts through a warm afternoon. Thick earth, sod or stone walls and a good roof do this best; thin bark and wattle hardly at all.",
+						"[b]Sink it into the ground.[/b] The deeper its floor lies below the ground around it, the closer it keeps to the deep ground's steady cool, like a shallow {entry:cellars|cellar}. Dug {m:2} into a hillside or a pit-house floor it already helps; at {m:5} with no windows it is a full cellar.",
+						"[b]It keeps out thieves.[/b] Foxes and wolves seldom get into a room with shut walls and doors. A {item:raised_cache} keeps them off out in the open.",
+						"[b]A fire spoils it.[/b] A fire or glowing embers inside make it a heated room: it stops keeping food cool, and food stored beside a fire keeps warmer and spoils sooner. Light the fire next door.",
+						"[b]Damp or dry.[/b] Cellars, caves, stores dug deep and pits lined with grass are damp, and rain gets into anything stored under open sky. In the damp, dried and smoked food, flour, meal, nuts and bread go mouldy faster, while roots, cheese and raw meat keep a little better. A lidded clay jar, a bark box sealed with pitch, a raised cache or a pit lined with birch bark keeps its food dry anywhere.",
+						"Point at a store in the room to see how cool it keeps now; the Tab panel's Surroundings say what the room still needs."
 					]
 				},
 				{

@@ -221,8 +221,8 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var top := float(a.world.size_blocks.y) - 1.0
 	var g := a.world.ground_height_at(x, z, top)
 	var p = land_spot(a, x, z, g)
-	if p == null:
-		return null
+	if p == null or StoreRooms.indoors(a.world, p):
+		return null   # never inside a closed room, a store room or cellar (Kyle, 2026-12-24)
 	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
 	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
 		return null
