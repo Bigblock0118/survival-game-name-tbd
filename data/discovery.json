@@ -330,6 +330,7 @@
     {"id": "stick_dig", "on": ["item:stick"], "with": [], "text": "Snapped to a point, this would scratch into the ground better than my fingers."},
     {"id": "stick_carve", "on": ["item:stick"], "with": [["action:carve"]], "text": "With a sharp edge I could shave this into something better: a proper digging stick, a club, a haft."},
     {"id": "stick_drill", "on": ["item:stick"], "with": [["billet"], ["action:carve"]], "text": "A straight, dry stick spinning in a notch of dry wood... that's how fire is made."},
+    {"id": "round_stone", "on": ["item:round_stone"], "with": [], "text": "Heavy, round and hard. Struck against solid rock, its rough corners would come off and leave a good hammerstone, if it isn't soft limestone."},
     {"id": "hammerstone_chert", "on": ["item:hammerstone"], "with": [], "text": "Heavy and round. It would knock the edge off a harder stone, if I had the right one."},
     {"id": "hammerstone_knap", "on": ["item:hammerstone"], "with": [["chert_nodule"]], "text": "Struck right, at the edge of that chert, this would shear off a flake sharp as anything."},
     {"id": "nodule", "on": ["item:chert_nodule"], "with": [], "text": "Glassy under the rind. If I had a good round hammerstone, this would break into edges."},

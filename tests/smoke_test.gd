@@ -655,7 +655,9 @@ func _test_generation() -> void:
 			missing.append(sp)
 	check(missing.is_empty(), "every tree species of the first map is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
-	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
+	# Block, 2026-12-25: hammerstones are struck from round stones; only an old knapping camp leaves one.
+	check(int(kinds.get("round_stone", 0)) > 20 and int(kinds.get("hammerstone", 0)) * 20 < int(kinds.get("round_stone", 0)),
+		"cobbles (round stones; hammerstones only at old camps) along the stream (%d, %d)" % [int(kinds.get("round_stone", 0)), int(kinds.get("hammerstone", 0))])
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
 	check(int(kinds.get("plant", 0)) > 20, "nettle patches in the valley (%d)" % int(kinds.get("plant", 0)))
 	var same_scatter := true

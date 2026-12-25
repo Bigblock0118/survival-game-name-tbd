@@ -152,6 +152,9 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 		for s in r.get("surfaces", {}):
 			where.append(str(GameData.surfaces().get(s, s)).to_lower())
 		return "made on %s" % " or ".join(where)
+	var soft := Crafting.stone_refusal(r, src)
+	if soft != "":
+		return soft.trim_suffix(".").to_lower()   # too soft a stone (Block, 2026-12-25)
 	if r.get("kind", "") == "repair" and Durability.fraction(src) >= 0.999:
 		return "still sharp: nothing to re-edge"
 	var dry := bool(r.get("dry_wood", false))

@@ -85,6 +85,24 @@ static func metal_ok(r: Dictionary, st: Dictionary) -> bool:
 	return false
 
 
+## "" when the recipe takes this stock's stone, else why not: a recipe that
+## lists "stones" takes only those (a hammerstone is struck only from a hard
+## round stone, granite, quartzite or basalt; Block, 2026-12-25). It shows in
+## the pick list as a choice that can't be made, with the reason, unlike
+## "metals", which hides the choice.
+static func stone_refusal(r: Dictionary, st: Dictionary) -> String:
+	var only: Array = r.get("stones", [])
+	if only.is_empty():
+		return ""
+	for p in st.get("state", {}).get("parts", []):
+		var m := str(p.get("material", ""))
+		if str(GameData.material(m).get("category", "")) == "stone":
+			if only.has(m):
+				return ""
+			return str(r.get("refuse", "That needs %s." % " or ".join(only)))
+	return ""
+
+
 ## Choose (or change, before any work) what to make. "" or the reason not.
 static func choose(wp: Dictionary, rid: String) -> String:
 	var r := GameData.recipe(rid)
@@ -92,6 +110,9 @@ static func choose(wp: Dictionary, rid: String) -> String:
 		return "That can't be made from this."
 	if not metal_ok(r, wp["src"]):
 		return str(r.get("refuse", "That needs %s." % ", ".join(r["metals"])))   # the bronze saw (Block, question 3469)
+	var soft := stone_refusal(r, wp["src"])
+	if soft != "":
+		return soft   # limestone won't make a hammerstone (Block, 2026-12-25)
 	if started(wp) and wp["recipe"] != rid:
 		return "Work has started on it; finish it or abandon it."
 	if not r["surfaces"].has(wp["surface"]):

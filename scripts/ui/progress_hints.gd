@@ -215,7 +215,10 @@ static func text_for(step: String, f: Dictionary) -> String:
 				return "Lay this stick on the ground (right-click), press E on it and make a digging stick."
 			return "Right-click a stick onto the ground, press E on it and make a digging stick by hand."
 		"hammerstone":
-			return "Find a rounded hammerstone on a stream or river bank and pick it up (E)."
+			# Struck from a hard round stone on rock (Block, 2026-12-25).
+			if have.has("round_stone"):
+				return "Right-click a granite, quartzite or basalt round stone onto solid rock, press E and strike it into a hammerstone."
+			return "Pick up a hard round stone (E) from a stream or river bank: struck on solid rock, it makes a hammerstone."
 		"chert":
 			var oc := nearest_outcrop(pos, f.get("outcrops", PackedVector2Array(WorldGenerator.OUTCROPS)))
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:

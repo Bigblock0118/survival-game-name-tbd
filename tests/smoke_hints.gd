@@ -204,7 +204,7 @@ static func _world_facts(t) -> void:
 		if str(e.get("type", "")) != "item":
 			continue
 		var p: Vector3 = e["pos"]
-		if e["item"] == "hammerstone":
+		if e["item"] == "round_stone":   # struck into hammerstones (Block, 2026-12-25)
 			stones += 1
 			if w.wdist(int(p.x), int(p.z)) <= 6.0:
 				near_water += 1
@@ -214,7 +214,7 @@ static func _world_facts(t) -> void:
 					or w.wdist(int(p.x), int(p.z)) <= 6.0 or Caves.in_cave(w, floori(p.x), floori(p.y), floori(p.z)) \
 					or GenPlacement.field_at(w.gen, floori(p.x), floori(p.z)) > 0.0:
 				near_hill += 1
-	t.check(stones > 20 and near_water >= stones * 0.98, "generated hammerstones lie by water (%d of %d)" % [near_water, stones])
+	t.check(stones > 20 and near_water >= stones * 0.98, "generated round stones lie by water (%d of %d)" % [near_water, stones])
 	t.check(nodules > 20 and near_hill == nodules, "every generated knapping stone lies on a limestone hill, by water, in a cave or on a volcanic field (%d of %d)" % [near_hill, nodules])
 
 

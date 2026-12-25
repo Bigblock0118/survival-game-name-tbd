@@ -1,32 +1,49 @@
 class_name StartTips
 extends RefCounted
 ## The tips a new world opens with, in the tips box at the top right
-## (`HUD.tip`). They read as one plan for the first night, step by step, in
-## the order the next-step hints (`ProgressHints`) and the guide's "Your first
-## day" go: gather, first edges and tinder, the fire, then wood and sleep for
-## the night (Block, 2026-12-25: the old tips were "too vague and don't start
-## you directly towards first night survival").
+## (`HUD.tip`), in pages: the basic controls first, then the numbered steps
+## towards the first night, in Block's outline (2026-12-25: the old tips were
+## "too vague and don't start you directly towards first night survival";
+## "Top right hints start with basic controls for 45s, then 1- find 3 solid
+## stones ... 2- strike one on a solid rock face to shape it into a
+## hammerstone 3 use your hammerstone to knap one stone into a hand axe and
+## the other into a crude knife..."). Steps 4 and 5 carry the outline on to
+## the fire, and follow the next-step hints' order (`ProgressHints`).
 ##
-## INTRO shows in every new world; STEPS only with Options → Gameplay "Tips
-## at the start". The tips box holds 4 tips at once (`HUD.MAX_TIPS`), so the
-## intro and the steps together must fit it, or the first would be pushed out
-## before it is read. Each step stays a little longer than the one before, so
-## they leave in order and the fire steps stay up longest.
+## The first page shows in every new world; the rest only with Options →
+## Gameplay "Tips at the start". Each page shows `at` seconds after the world
+## opens (scaled by the message-time option, like the tips' own seconds, and
+## waiting while the game is paused, as it is on the character creator). The
+## tips box holds 4 tips at once (`HUD.MAX_TIPS`), so a page never has more,
+## and each page shows as the one before it fades.
 
-const INTRO := ["Early spring, day 1. You have nothing, and the night will be near freezing: make a fire before dark and sleep beside it. Tab shows sunset, F1 the controls, G the field guide.", 40.0]
-
-const STEPS := [
-	["1. Pick up 6 dry fallen sticks under the trees (E), then a rounded hammerstone and a chert stone from the stream bank or a limestone hill. Hold E at the water to drink.", 50.0],
-	["2. Right-click the chert stone onto rock, press E, choose Sharp flakes and strike it with the hammerstone. Peel birch bark with a flake (left click), lay it down and press E to shred it into tinder.", 60.0],
-	["3. Lay a stick down, press E and make a Fire drill (2 dry sticks). Right-click tinder onto the ground, add 3 or 4 sticks and hold left click on it with the drill. Sticks burn out in minutes: for the night, cut raw timber from a dead fallen log with a hand axe.", 70.0],
+const PAGES := [
+	{"at": 0.0, "tips": [
+		["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. E picks things up, left mouse works, right mouse lays down or uses what you hold, and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]]},
+	{"at": 45.0, "tips": [
+		["1. Find 3 hard stones along a stream or river: a round stone of granite, quartzite or basalt (not pale limestone) and 2 chert stones. Chert also lies on limestone hills. Pick them up with E.", 120.0],
+		["2. Right-click the round stone onto solid rock, press E and choose Hammerstone. Hold left mouse to strike it against the rock until it is shaped.", 120.0],
+		["3. With the hammerstone in hand, lay a chert stone on rock, press E and knap it into a Stone hand axe. Knap the other into Sharp flakes: a flake is your first knife.", 120.0]]},
+	{"at": 165.0, "tips": [
+		["4. Before dark, make fire. Gather 6 dry fallen sticks. Peel birch bark with a flake and press E on it to shred it into tinder. Lay a stick down, press E and make a Fire drill (2 dry sticks).", 120.0],
+		["5. Right-click the tinder onto the ground, add 3 or 4 sticks and hold left mouse on it with the drill. Cut raw timber from a dead fallen log with the hand axe to keep it burning, and sleep beside it (Z).", 120.0]]},
 ]
 
 
-## Show the start tips in the HUD's tips box: the intro, then the steps when
+## Show the start tips: the first page now, the later ones on timers when
 ## `steps` is on (the "Tips at the start" option).
 static func show(hud: HUD, steps: bool) -> void:
-	hud.tip(str(INTRO[0]), float(INTRO[1]))
-	if not steps:
+	show_page(hud, 0)
+	if not steps or not hud.is_inside_tree():
 		return
-	for s in STEPS:
-		hud.tip(str(s[0]), float(s[1]))
+	for i in range(1, PAGES.size()):
+		var wait := float(PAGES[i]["at"]) * GameSettings.message_mult()
+		hud.get_tree().create_timer(wait, false).timeout.connect(show_page.bind(hud, i))
+
+
+## Put page i's tips in the tips box.
+static func show_page(hud: HUD, i: int) -> void:
+	if not is_instance_valid(hud):
+		return
+	for t in PAGES[i]["tips"]:
+		hud.tip(str(t[0]), float(t[1]))
