@@ -322,8 +322,8 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	var tip := SeaweedDroop.bend(Vector3(0.1, 0.5, 0.0), 0.2)
 	var low := SeaweedDroop.bend(Vector3(0.1, 0.15, 0.0), 0.2)
 	var other := SeaweedDroop.bend(Vector3(-0.1, 0.5, 0.0), 0.2)
-	t.check(tip.y < 0.22 and tip.x > 0.35 and other.x < -0.35 and low == Vector3(0.1, 0.15, 0.0),
-		"seaweed above the water lies along its surface outward, below it stands (tip %s)" % [tip])
+	t.check(tip.y <= 0.2 and tip.y > 0.18 and tip.x > 0.35 and other.x < -0.35 and low == Vector3(0.1, 0.15, 0.0),
+		"seaweed above the water lies along its surface outward, never above it, below it stands (tip %s)" % [tip])
 	var am := ArrayMesh.new()
 	var bx := BoxMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bx.get_mesh_arrays())

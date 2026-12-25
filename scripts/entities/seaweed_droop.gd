@@ -18,8 +18,11 @@ const LEVELS := 8
 ## Below this distance from the stem (metres) a point lies outward less,
 ## so the stem spreads smoothly instead of tearing.
 const STEM_R := 0.08
-## How steeply the part over the surface still rises as it lies along it.
-const LIFT := 0.05
+## How steeply the part over the surface sinks as it lies outward along it:
+## below 0, so a canopy hangs just under the water instead of doming up
+## through it (Kyle, 2026-12-25: "the plant is not flat with the water";
+## it rose by 0.05 of what lay over, a hand or more on a tall kelp).
+const LIFT := -0.03
 
 
 ## The model path drawn for model path `mp` when the water holds up only
