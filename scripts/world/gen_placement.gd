@@ -155,14 +155,14 @@ static func _cave_finds(gen: WorldGenerator, cc: Vector2i) -> Array:
 				continue
 			if gen.gen_block(x, y0, z) != VoxelDefs.AIR:
 				continue   # a stalagmite stands there
-			var roll := WorldGenerator.hash3(x, y0, z, gen.seed + Caves.SALT + 7)
+			var roll := WorldGenerator.hash3(x, y0 - Basins.LIFT, z, gen.seed + Caves.SALT + 7)
 			var pos := Vector3(x + 0.5, float(y0), z + 0.5)
 			if roll < bone:
 				out.append(WorldGenerator._item(Gathering.stack_of("bone", "bone", "sound"), pos))
 			elif roll < bone + ochre:
 				out.append(Gathering.make_plant("ochre_seam", pos))
 			elif roll < bone + ochre + chert:
-				var cave_stone := "flint" if WorldGenerator.hash3(x, y0, z, gen.seed + Caves.SALT + 8) < CAVE_FLINT else "chert"
+				var cave_stone := "flint" if WorldGenerator.hash3(x, y0 - Basins.LIFT, z, gen.seed + Caves.SALT + 8) < CAVE_FLINT else "chert"
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", cave_stone, "sound"), pos))
 	return out
 
@@ -335,7 +335,7 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			var sp: String
 			var height: float
 			# Pine and spruce on higher ground and the hills, oak and birch below.
-			if species_n.get_noise_2d(x, z) + (y - 32) * 0.03 > 0.05:
+			if species_n.get_noise_2d(x, z) + (y - 32 - Basins.LIFT) * 0.03 > 0.05:
 				sp = "pine" if hs < 0.5 else "spruce"
 				height = 11.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 6.0
 			else:

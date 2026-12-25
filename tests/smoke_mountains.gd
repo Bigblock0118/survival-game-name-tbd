@@ -51,8 +51,12 @@ static func run(t) -> void:
 			cliff += 1
 	t.check(low_ok, "no rise where the mountain noise is below FROM")
 	t.check(samples == 3000, "mountains rise over a good share of the land (%d of %d spots)" % [samples, tries])
-	t.check(top >= 180.0 and top <= 245.0, "the highest peaks are near 200 m (%.0f m)" % top)
-	t.check(top < 320.0 - 60.0, "headroom is left under the 320 m ceiling (%.0f m)" % top)
+	# All heights stand Basins.LIFT above the world's floor (the room under the
+	# sea for deep water; Kyle, 2026-12-23), so the peaks are measured from
+	# there, and the headroom under the ceiling is what the lift leaves: 30 m
+	# or more, where it was 60 (question 3830 asks Block about it).
+	t.check(top - Basins.LIFT >= 180.0 and top - Basins.LIFT <= 245.0, "the highest peaks are near 200 m over the world's lift (%.0f m)" % (top - Basins.LIFT))
+	t.check(top < 320.0 - 30.0, "headroom is left under the 320 m ceiling (%.0f m)" % top)
 	var fw := walk * 100.0 / maxf(1.0, samples)
 	var fh := hop * 100.0 / maxf(1.0, samples)
 	var fc := cliff * 100.0 / maxf(1.0, samples)
@@ -106,15 +110,15 @@ static func run(t) -> void:
 					cells += 1
 					if absi(hs[ci + 1] - h) > 2 or absi(hs[ci + 16] - h) > 2:
 						steep += 1
-	t.check(hmax >= 160 and hmax <= 250, "the region's peaks are near 200 m (%d)" % hmax)
+	t.check(hmax - Basins.LIFT >= 160 and hmax - Basins.LIFT <= 250, "the region's peaks are near 200 m over the world's lift (%d)" % (hmax - Basins.LIFT))
 	t.check(rock_n > 0 and rock_ok, "the highest tops are bare rock or scree (%d spots above the rock line)" % rock_n)
 	# The high ground is a mix (Kyle, 2026-12-23): bare rock on the steep
 	# parts, scree round it and under the cliffs, thin meadow where gentler.
 	var hn := maxf(1.0, high[0] + high[1] + high[2])
 	t.check(high[0] / hn > 0.1 and high[1] / hn > 0.05 and high[2] / hn > 0.1,
 		"above the tree line: %.0f%% bare rock, %.0f%% scree, %.0f%% meadow" % [high[0] * 100.0 / hn, high[1] * 100.0 / hn, high[2] * 100.0 / hn])
-	t.check(Mountains.cover(160.0, 1.5, 0.0, 0.0) == Mountains.ROCK and Mountains.cover(160.0, 0.2, 0.0, 0.0) == Mountains.MEADOW \
-			and Mountains.cover(100.0, 1.5, 0.0, 0.0) == Mountains.LOWLAND and Mountains.cover(160.0, 0.8, 0.0, 0.3) == Mountains.SCREE,
+	t.check(Mountains.cover(Mountains.TREE_LINE + 20.0, 1.5, 0.0, 0.0) == Mountains.ROCK and Mountains.cover(Mountains.TREE_LINE + 20.0, 0.2, 0.0, 0.0) == Mountains.MEADOW \
+			and Mountains.cover(Mountains.TREE_LINE - 40.0, 1.5, 0.0, 0.0) == Mountains.LOWLAND and Mountains.cover(Mountains.TREE_LINE + 20.0, 0.8, 0.0, 0.3) == Mountains.SCREE,
 		"Mountains.cover: steep high ground is rock, gentler meadow, steepish scree, below the tree line left alone")
 	t.check(steep * 100.0 / maxf(1.0, cells) < 12.0, "few steps over 2 blocks in the range (%.1f%%)" % (steep * 100.0 / maxf(1.0, cells)))
 	# Trees thin out to the tree line and none stand above it.

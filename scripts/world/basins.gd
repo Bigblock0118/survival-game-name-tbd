@@ -27,7 +27,12 @@ const CELL := 2048
 const ORIGIN := -512             # basin (0, 0) is the 2 km square round the first map
 const SLOPE_M := 300.0           # the ground rises a block every this many metres from a lake
 const START_SLOPE_M := 640.0     # basin (0, 0): the old tilt (WorldGenerator.RIVER_STEP_OUT) north and south of the first map
-const LAKE_BASE := 21            # a lake's level is this plus its cone's height
+## Every height the world is made at stands this far above the world's floor:
+## the sea's level, the lakes and the land over them, the rock beds, the tree
+## and snow lines. It is the room under the sea for deep water (asked for by
+## Kyle, 2026-12-23: "make the open sea way deeper"); a multiple of 16.
+const LIFT := 64
+const LAKE_BASE := 21 + LIFT            # a lake's level is this plus its cone's height
 const REL_LO := -1.0             # a lake's cone height range (the start map's is 0)
 const REL_HI := -0.3
 const INNER_LO := 0.4            # lakes lie in the middle fifth of their basin
@@ -41,7 +46,7 @@ const STREAM_RISE := 22.0        # a stream every this many (WorldGenerator.STRE
 const SALT := 211
 const OUT_GAP := 0.6             # radians: no river radiates this close to a lake's outflow or an inflow
 const OUT_CUT := 22.0            # a lake spills over its ridge only where the saddle is at most this above it
-const SINK_LEVEL := 16           # a closed lake's level; each lake up its chain a block higher
+const SINK_LEVEL := 16 + LIFT           # a closed lake's level; each lake up its chain a block higher
 const CHAIN_MAX := 4             # up to this many blocks (longer chains run level at the top)
 const FALL_CHANCE := 0.25        # a basin river may get a waterfall (Block: easy to find, not too common)
 const FALL_MIN := 3              # a waterfall drops this many blocks or more
@@ -57,7 +62,7 @@ const OUT_VALLEY := 26.0
 # draft): some basins are sea. A sea basin has no lake: a wide lobed sheet of
 # salt water at SEA_LEVEL round its low point, joined to the sea basins beside
 # it, and the lakes of the basins round it spill into it.
-const SEA_LEVEL := 14            # below every lake (SINK_LEVEL)
+const SEA_LEVEL := 14 + LIFT            # below every lake (SINK_LEVEL)
 const SEA_R_LO := 700.0          # a sea basin's water reaches this far from its low point, before the shore's bays
 const SEA_R_HI := 860.0
 const SEA_LINK_R := 600.0        # the strait joining two sea basins side by side
