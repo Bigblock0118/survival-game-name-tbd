@@ -800,7 +800,7 @@ static func _plant_table(gen: WorldGenerator) -> Array:
 	var rows: Array = []
 	for sp in species:
 		var pd := GameData.plant(sp)
-		if str(pd["where"]) == "stump":
+		if str(pd["where"]) == "stump" or str(pd["where"]) == "farmed":
 			continue
 		if not pd.has("place_salt"):
 			spi += 1

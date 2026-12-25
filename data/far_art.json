@@ -991,6 +991,14 @@
 		"plant_soft_clams_mature_1": 0.5,
 		"plant_soft_clams_mature_2": 0.38,
 		"plant_whelks_mature_1": 0.34,
-		"plant_whelks_mature_2": 0.38
+		"plant_whelks_mature_2": 0.38,
+		"plant_mussel_pole_mature_1": 1.35,
+		"plant_mussel_pole_mature_2": 1.35,
+		"plant_mussel_pole_young_1": 1.35,
+		"plant_mussel_pole_young_2": 1.35,
+		"plant_oyster_cultch_mature_1": 0.54,
+		"plant_oyster_cultch_mature_2": 0.53,
+		"plant_oyster_cultch_young_1": 0.53,
+		"plant_oyster_cultch_young_2": 0.49
 	}
 }

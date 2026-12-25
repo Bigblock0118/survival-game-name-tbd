@@ -1937,6 +1937,24 @@
 		"plant.whelks_mature": [
 			"plant_whelks_mature_1",
 			"plant_whelks_mature_2"
+		],
+		"plant.mussel_pole": "plant_mussel_pole_mature_1",
+		"plant.mussel_pole_young": [
+			"plant_mussel_pole_young_1",
+			"plant_mussel_pole_young_2"
+		],
+		"plant.mussel_pole_mature": [
+			"plant_mussel_pole_mature_1",
+			"plant_mussel_pole_mature_2"
+		],
+		"plant.oyster_cultch": "plant_oyster_cultch_mature_1",
+		"plant.oyster_cultch_young": [
+			"plant_oyster_cultch_young_1",
+			"plant_oyster_cultch_young_2"
+		],
+		"plant.oyster_cultch_mature": [
+			"plant_oyster_cultch_mature_1",
+			"plant_oyster_cultch_mature_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -3217,6 +3235,30 @@
 			"near": [
 				"voxel:plant.whelks_mature_1",
 				"voxel:plant.whelks_mature_2"
+			]
+		},
+		"plant.mussel_pole_young": {
+			"near": [
+				"voxel:plant.mussel_pole_young_1",
+				"voxel:plant.mussel_pole_young_2"
+			]
+		},
+		"plant.mussel_pole_mature": {
+			"near": [
+				"voxel:plant.mussel_pole_mature_1",
+				"voxel:plant.mussel_pole_mature_2"
+			]
+		},
+		"plant.oyster_cultch_young": {
+			"near": [
+				"voxel:plant.oyster_cultch_young_1",
+				"voxel:plant.oyster_cultch_young_2"
+			]
+		},
+		"plant.oyster_cultch_mature": {
+			"near": [
+				"voxel:plant.oyster_cultch_mature_1",
+				"voxel:plant.oyster_cultch_mature_2"
 			]
 		}
 	},

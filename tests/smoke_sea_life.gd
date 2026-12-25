@@ -37,6 +37,7 @@ static func run(t) -> void:
 	_low_tide(t, w, shore, toward)
 	_habits(t, w, shore, toward)
 	_biomes(t, w, shore)
+	_farms(t, w, shore, toward)
 	w.free()
 
 
@@ -417,3 +418,102 @@ static func _biomes(t, w: VoxelWorld, shore: Vector2) -> void:
 		"oyster and scallop shells scrape and scoop ash; soft-shell clams are dug, oysters picked")
 	t.check(SeaBiomes.name_at(0.0, 0.0, 0.0, 0.0, seed) == "" and GameData.item("sea_mussels_raw").get("cooks_into", "") == "mussels_cooked"
 		and GameData.item("sea_mussels_raw").has("raw_risk"), "sea mussels cook like freshwater ones and are risky raw")
+
+
+## Shellfish farming (Kyle, 2026-12-24; question 4125: mussel poles and
+## oyster beds): a stake driven into the shallow sea bed grows mussels, four
+## oyster shells laid on it grow oysters; picked, they grow back; pulled up,
+## the stake or the shells come back, and never more than went in.
+static func _farms(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
+	var a: GameAuthority = t.authority
+	var was: VoxelWorld = a.world
+	var was_h := a.clock.hours
+	var was_pos: Vector3 = a.players[1]["pos"]
+	a.world = w
+	# A sandy or gravel bed in the shallows, and one too deep for a pole (the
+	# top cells of the bed, in micro cells).
+	var shallow := Vector3i(-1, -1, -1)
+	var deep := Vector3i(-1, -1, -1)
+	for i in range(1, 120):
+		for side in [0.0, 6.0, -6.0, 12.0, -12.0]:
+			var p: Vector2 = shore - toward * (i * 0.5) + Vector2(-toward.y, toward.x) * float(side)
+			var x := floori(p.x)
+			var z := floori(p.y)
+			if not Sea.at(w, x, z):
+				continue
+			var m := Vector3i(x * 2, (w.gen_height(x, z) + 3) * 2, z * 2)
+			while m.y > 0 and (w.get_micro(m.x, m.y, m.z) == VoxelDefs.AIR or w.get_micro(m.x, m.y, m.z) == VoxelDefs.WATER):
+				m.y -= 1
+			var g := w.get_micro(m.x, m.y, m.z)
+			if g != VoxelDefs.SAND and g != VoxelDefs.GRAVEL:
+				continue
+			var d := ShellfishFarms.water_over(w, m)
+			if shallow.y < 0 and d >= 0.5 and d <= 1.5:
+				shallow = m
+			if deep.y < 0 and d >= 2.5 and -Basins.sea_dist_at(x + 0.5, z + 0.5, w.world_seed) < ShellfishFarms.MAX_OUT_M:
+				deep = m
+	t.check(shallow.y >= 0, "found a sandy bed in the sea shallows to farm")
+	if shallow.y < 0:
+		a.world = was
+		return
+	var top := ShellfishFarms._top(shallow)
+	a.players[1]["pos"] = top + Vector3(0.8, 0.0, 0.0)
+	var tgt := {"kind": "voxel", "micro": shallow, "normal": Vector3i(0, 1, 0)}
+	var wtgt := {"kind": "water", "micro": shallow + Vector3i(0, 1, 0), "normal": Vector3i(0, 1, 0)}
+	t._clear_inv()
+	a.debug_give_stack(1, Quality.make_stack("stake"))
+	t.check(ShellfishFarms.wants(a, "stake", tgt) and ShellfishFarms.wants(a, "stake", wtgt) and RightClick.sends(a, 1, "stake", wtgt),
+		"a stake right-clicked at the shallow sea bed, or down through the water over it, is a mussel pole")
+	t.check(not ShellfishFarms.wants(a, "stake", {"kind": "voxel", "micro": Vector3i(0, 60, 0), "normal": Vector3i(0, 1, 0)}),
+		"a stake on dry land is not a mussel pole")
+	var c := HintCtx.new()
+	c.authority = a
+	var hint = ShellfishFarms.rmb_hint(c, tgt, {}, "stake", "Stake")
+	t.check(hint is Array and bool(hint[2]) and str(hint[1]).contains("mussel pole"), "the right-click line says it drives in a mussel pole (%s)" % str(hint))
+	if deep.y >= 0:
+		var r0 := a.request_place(1, t._addr_of("stake"), {"kind": "voxel", "micro": deep, "normal": Vector3i(0, 1, 0)})
+		t.check(not r0.get("ok", false) and t._have("stake") == 1, "a stake is refused where the sea is too deep (%s)" % str(r0.get("reason", "")))
+	var r := a.request_place(1, t._addr_of("stake"), wtgt)
+	t.check(r.get("ok", false) and t._have("stake") == 0 and str(r.get("species", "")) == "mussel_pole", "the stake goes into the bed as a mussel pole (%s)" % str(r))
+	var id := int(r.get("id", -1))
+	var e: Dictionary = a.entities.get_entity(id)
+	t.check(not e.is_empty() and PlantGrowth.stage(e, a.clock.hours) == "young", "a new pole is bare but for a little spat")
+	var r2 := a.request_place(1, "", tgt)
+	t.check(not r2.get("ok", false), "nothing more is set out on the same spot")
+	var g0 := Gathering.gather_plant(a, 1, id, e)
+	t.check(not g0.get("ok", false) and t._have("sea_mussels_raw") == 0, "a young pole has no mussels to pick yet")
+	a.clock.hours += float(GameData.plant("mussel_pole")["regrow_days"]) * 24.0 + 1.0
+	t.check(PlantGrowth.stage(e, a.clock.hours) == "mature", "a couple of weeks of growing later the pole is clothed in mussels")
+	var g1 := Gathering.gather_plant(a, 1, id, e)
+	t.check(g1.get("ok", false) and t._have("sea_mussels_raw") == 8, "picking the pole gives 8 sea mussels (%d)" % t._have("sea_mussels_raw"))
+	t.check(not a.entities.get_entity(id).is_empty() and PlantGrowth.stage(e, a.clock.hours) == "young", "the picked pole stays and grows its mussels again")
+	t._clear_inv()
+	for k in Uprooting.pulls_needed(e):
+		t.tick(5000)
+		Uprooting.pull(a, 1, id, e, ToolDefs.HAND, 50.0)
+	t.check(a.entities.get_entity(id).is_empty() and t._have("stake") == 1 and t._have("sea_mussels_raw") == 0,
+		"pulling up a picked pole gives back just its stake")
+	# The oyster bed: four shells, and they come back.
+	t._clear_inv()
+	var sh := Quality.make_stack("oyster_shell")
+	sh["count"] = 3
+	a.debug_give_stack(1, sh)
+	var r3 := a.request_place(1, t._addr_of("oyster_shell"), tgt)
+	t.check(not r3.get("ok", false) and t._have("oyster_shell") == 3, "three shells are too few for an oyster bed (%s)" % str(r3.get("reason", "")))
+	a.debug_give_stack(1, Quality.make_stack("oyster_shell"))
+	var r4 := a.request_place(1, t._addr_of("oyster_shell"), tgt)
+	t.check(r4.get("ok", false) and t._have("oyster_shell") == 0 and str(r4.get("species", "")) == "oyster_cultch", "four shells laid on the bed start an oyster bed (%s)" % str(r4))
+	var oid := int(r4.get("id", -1))
+	var oe: Dictionary = a.entities.get_entity(oid)
+	t.check(GameData.plant("oyster_cultch")["regrow_days"] > GameData.plant("mussel_pole")["regrow_days"], "oysters grow slower than mussels")
+	for k in Uprooting.pulls_needed(oe):
+		t.tick(5000)
+		Uprooting.pull(a, 1, oid, oe, ToolDefs.HAND, 50.0)
+	t.check(a.entities.get_entity(oid).is_empty() and t._have("oyster_shell") == 4 and t._have("oysters_raw") == 0,
+		"pulling up a young oyster bed gives back its four shells, no more")
+	t.check(GameData.plant("mussel_pole")["where"] == "farmed" and not w.generated_entities.any(func(x): return str(x.get("species", "")) in ["mussel_pole", "oyster_cultch"]),
+		"mussel poles and oyster beds are never generated")
+	t._clear_inv()
+	a.players[1]["pos"] = was_pos
+	a.clock.hours = was_h
+	a.world = was

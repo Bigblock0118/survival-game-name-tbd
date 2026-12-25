@@ -97,7 +97,20 @@ Asked for by Kyle, 2026-12-24: "can we add dif sea biomes lie kelp forests in de
   - Queen scallops (`scallops`, in the seagrass meadows): 3 raw scallops and a scallop shell (a scraper and ash scoop).
   - Soft-shell clams (`soft_clams`, on sandy shallows): dug with a digging stick (`dig`), 3 raw clams.
 - Models, items and icons from `tools/items/shellfish_beds_art.py` (pictures 10 and 11 shown to Kyle); far sprites from `tools/plants/far_sprites.py`.
-- Not built yet: mussel and oyster farming (question 4125).
+
+## Shellfish farming: mussel poles and oyster beds
+
+Asked for by Kyle (2026-12-24, "maybe add the ability to farm some type of shellfish like muscle farms"); mussel poles and oyster beds chosen for him (question 4125).
+First draft (`ShellfishFarms`, `scripts/gameplay/shellfish_farms.gd`, a registered system with a `place_on` hook and a right-click line).
+- A **mussel pole**: right-click a stake onto sand or gravel in the sea shallows (or down through the water over it), within 60 m of the shore, where 0.3 to 1.6 m of water stands over the bed.
+  It becomes a plant stand of species `mussel_pole` (where `farmed`: never generated), young at first; after its `regrow_days` (14) of growing weather it is mature and clothed in mussels.
+  E picks 8 sea mussels and a shell; the pole stays and grows them again from young.
+- An **oyster bed**: right-click with four oyster shells onto gravel, sand or rock up to 3.1 m deep: species `oyster_cultch`, slower (21 days), 5 oysters and a shell a picking.
+- Holding the left mouse button pulls either up (`Uprooting`): a species' `uproot.gives` (the stake, the four shells) comes back with whatever is on it, so nothing is gained by setting out and taking back.
+- Growth, the seasons (nothing grows in winter), picking, regrowth, the views and saving are the plant framework's; no new entity type and no save version change.
+- Refusals say why: too far out, too dry at low water, too deep, the wrong bed, something already growing there.
+- Models from `tools/items/shellfish_beds_art.py --write-farms` (picture 12 shown to Kyle): a 1.3 m stake with spat specks when young and clumps of mussels up to about 0.9 m when grown; old shells with spat, then an oyster cluster.
+- Not built: seeding a pole with spat from a wild bed, ropes hung from rafts, storms tearing poles loose, a lease or tending.
 - Checks in `tests/smoke_sea_life.gd` (`_biomes`, and the beds in `_plants`).
 
 ## At low water
