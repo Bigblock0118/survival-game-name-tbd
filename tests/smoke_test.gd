@@ -337,6 +337,8 @@ func _steps() -> Array:
 		["smoke_sea", func() -> void: load("res://tests/smoke_sea.gd").run(self)],
 		["smoke_sea_waves", func() -> void: load("res://tests/smoke_sea_waves.gd").run(self)],
 		["smoke_sea_life", func() -> void: load("res://tests/smoke_sea_life.gd").run(self)],
+		["smoke_islands", func() -> void: load("res://tests/smoke_islands.gd").run(self)],
+		["smoke_seabirds", func() -> void: load("res://tests/smoke_seabirds.gd").run(self)],
 		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
 		["smoke_chum", func() -> void: load("res://tests/smoke_chum.gd").run(self)],
 		["smoke_fish_ponds", func() -> void: load("res://tests/smoke_fish_ponds.gd").run(self)],
@@ -541,6 +543,8 @@ func _steps() -> Array:
 		["test_answered_world", func() -> void: _test_answered_world()],
 		["test_review_fixes", func() -> void: _test_review_fixes()],
 		["test_trails", func() -> void: _test_trails(_find_flat_site(360, 360))],
+		["smoke_fen", func() -> void: load("res://tests/smoke_fen.gd").run(self)],
+		["smoke_soft_ground", func() -> void: load("res://tests/smoke_soft_ground.gd").run(self)],
 		["smoke_footprints", func() -> void: load("res://tests/smoke_footprints.gd").run(self, _find_flat_site(160, 470))],
 		["smoke_trail_look", func() -> void: load("res://tests/smoke_trail_look.gd").run(self)],
 		["test_answered_grass", func() -> void: _test_answered_grass()],
@@ -656,7 +660,9 @@ func _test_generation() -> void:
 			missing.append(sp)
 	check(missing.is_empty(), "every tree species of the first map is present, the bow woods elm and yew too (%s)" % ", ".join(species.keys()))
 	check(int(kinds.get("stick", 0)) > 100, "fallen sticks lie under the trees (%d)" % int(kinds.get("stick", 0)))
-	check(int(kinds.get("hammerstone", 0)) > 20, "cobbles (hammerstones) along the stream (%d)" % int(kinds.get("hammerstone", 0)))
+	# Block, 2026-12-25: hammerstones are struck from bank cobbles, knapping stones; only an old knapping camp leaves one.
+	check(int(kinds.get("chert_nodule", 0)) > 30 and int(kinds.get("hammerstone", 0)) * 20 < int(kinds.get("chert_nodule", 0)),
+		"cobbles (knapping stones; hammerstones only at old camps) along the stream (%d, %d)" % [int(kinds.get("chert_nodule", 0)), int(kinds.get("hammerstone", 0))])
 	check(int(kinds.get("chert_nodule", 0)) > 10, "chert nodules on the limestone hill (%d)" % int(kinds.get("chert_nodule", 0)))
 	check(int(kinds.get("plant", 0)) > 20, "nettle patches in the valley (%d)" % int(kinds.get("plant", 0)))
 	var same_scatter := true
@@ -2015,7 +2021,7 @@ func _test_world_details() -> void:
 			"ford at z %d: knee-deep all the way across (%d shallow, %d deep columns) with %d gravel bar blocks" % [z, shallow, deep, bars])
 	var cobbles := 0
 	for e in world.generated_entities:
-		if e["type"] == "item" and e["item"] == "hammerstone":
+		if e["type"] == "item" and e["item"] == "chert_nodule":   # the bank cobbles (Block, 2026-12-25)
 			var p: Vector3 = e["pos"]
 			for fz in ford_z:
 				if absf(p.z - float(fz)) <= 6.0 and world.get_block(int(floor(p.x)), int(floor(p.y)) - 1, int(floor(p.z))) == VoxelDefs.GRAVEL:
@@ -5810,8 +5816,8 @@ func _test_m4_foraging_plants() -> void:
 			continue   # the flood meadows lie outside the first map (smoke_floodplain counts these)
 		if str(GameData.plant(sp)["where"]).begins_with("sea_"):
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
-		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet"]:
-			continue   # grow only on a granite dome, beyond the test world's first map: tests/smoke_moor.gd counts them
+		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet", "fen", "bog", "bog_pool"]:
+			continue   # grow only on a granite dome or in a fen, beyond the test world's first map: tests/smoke_moor.gd and smoke_fen.gd count them
 		if str(GameData.plant(sp).get("where", "")) == "stump":
 			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
@@ -6606,8 +6612,8 @@ func _test_offhand_and_maps(site: Vector3i) -> void:
 		if not authority.request_craft_choose(1, wid, recipe).get("ok", false):
 			return {"chosen": false}
 		return _work_any(wid)
-	r = make.call("hammerstone", "", "", "map_stone")
-	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat fieldstone chipped with a hammerstone becomes a crude stone map")
+	r = make.call("chert_nodule", "granite", "sound", "map_stone")
+	check(r.get("completed", false) and authority.count_item(1, "map_stone") == 1, "a flat granite cobble chipped with a hammerstone becomes a crude stone map")
 	r = make.call("birch_bark", "birch_bark", "dry", "map_bark")
 	check(r.get("completed", false) and _addr_of("map_bark") != "", "a sheet of birch bark becomes a bark map")
 	authority.give_stack(1, Quality.make_stack("cordage", 4))
