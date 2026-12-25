@@ -1745,6 +1745,8 @@ static func _validate_recipe(rid: String, r: Dictionary, db: Dictionary, errors:
 				errors.append("%s: stage %d is optional, so it must use something or a tool" % [w, i + 1])
 			if sg.has("glue") and (float(sg["glue"]) <= 1.0 or float(sg["glue"]) > 1.2):
 				errors.append("%s: stage %d glue must be a modifier above 1 (at most 1.2)" % [w, i + 1])
+			if bool(sg.get("unless_glued", false)) and not (r["stages"] as Array).slice(0, i).any(func(x) -> bool: return (x as Dictionary).has("glue")):
+				errors.append("%s: stage %d is needed unless glued, so an earlier stage must glue" % [w, i + 1])   # the stone knife (Block, 2026-12-25)
 			for alt in sg.get("alt", []):
 				for x in alt.get("uses", {}):
 					if not items.has(x) and not (LiquidUses.litres_per_use(str(x)) > 0.0):

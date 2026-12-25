@@ -1,0 +1,4 @@
+{
+	"_about": "Granite and limestone cobbles, knapping stones lying on the banks (Block, 2026-12-25): icons drawn by tools/items/bank_cobble_art.py, ground models in assets/models/voxel_items_extra.json.",
+	"items": {"granite_cobble": "granite_cobble", "limestone_cobble": "limestone_cobble"}
+}

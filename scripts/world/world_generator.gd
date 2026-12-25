@@ -7,7 +7,7 @@ extends RefCounted
 ## streams that join it, and ponds in hollows. Every river reach, stream and
 ## pond has its own still water level; the river and streams drop in steps.
 ## Limestone outcrops with chert nodules, granite basement rock and a few
-## granite erratic boulders (hammerstones).
+## granite erratic boulders (cobbles, knapping stones).
 
 ## World generation phase 2 (Block, Q32: a 1024 m map): the map is laid out
 ## in REGION-sized squares. Each region column has its own river running north
