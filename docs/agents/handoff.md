@@ -55,6 +55,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - 2026-12-24 · review the approved Q1940 knapping rings in the game and check the struck faces on a graphics card · PR 690 · Owner: Block · open; Review by Claude Code in PR 690: code and checks pass, waits for Block's look in the game
 - 2026-12-24 · check partial leather pickup and elapsed time across steeping (review in PR) · PR 672 · Owner: Block · done (fixed in PR 672)
 - 2026-12-24 · check both rack refusals for known poisonous mushrooms and correct premature status claims (review in PR) · PR 674 · Owner: Block · open
+- 2026-12-23 · review the approved legacy item voxel ground models and icons before merge; check appearance and performance in Godot · branch `codex/legacy-item-voxel-art` · Owner: Kyle · open
 
 ## Done
 
