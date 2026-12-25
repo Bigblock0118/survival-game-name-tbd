@@ -13,12 +13,12 @@ extends RefCounted
 ## before it is read. Each step stays a little longer than the one before, so
 ## they leave in order and the fire steps stay up longest.
 
-const INTRO := ["Early spring, day 1. You have nothing, and the night will be near freezing: make a fire before dark and sleep beside it. Tab shows sunset; F1 the controls, G the field guide.", 40.0]
+const INTRO := ["Early spring, day 1. You have nothing, and the night will be near freezing: make a fire before dark and sleep beside it. Tab shows sunset, F1 the controls, G the field guide.", 40.0]
 
 const STEPS := [
-	["1. Gather: pick up 6 dry fallen sticks under the trees (E), then a rounded hammerstone and a chert stone from the stream bank (chert also lies on limestone hills). Hold E at the water to drink.", 50.0],
-	["2. Edges and tinder: right-click the chert stone onto rock or the ground, press E, choose Sharp flakes and strike it with the hammerstone. Peel birch bark with a flake (left click), lay it down and press E to shred it into tinder.", 60.0],
-	["3. Fire: lay a dry stick down, press E and make a Fire drill (2 dry sticks). Right-click the tinder onto the ground, add 3 or 4 sticks, then hold left click on it with the drill. Sticks burn out in minutes: knap a hand axe and cut raw timber from a dead fallen log to last the night.", 70.0],
+	["1. Pick up 6 dry fallen sticks under the trees (E), then a rounded hammerstone and a chert stone from the stream bank or a limestone hill. Hold E at the water to drink.", 50.0],
+	["2. Right-click the chert stone onto rock, press E, choose Sharp flakes and strike it with the hammerstone. Peel birch bark with a flake (left click), lay it down and press E to shred it into tinder.", 60.0],
+	["3. Lay a stick down, press E and make a Fire drill (2 dry sticks). Right-click tinder onto the ground, add 3 or 4 sticks and hold left click on it with the drill. Sticks burn out in minutes: for the night, cut raw timber from a dead fallen log with a hand axe.", 70.0],
 ]
 
 

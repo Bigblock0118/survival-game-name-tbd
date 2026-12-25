@@ -30,7 +30,7 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 
 - **Do:** start with nothing but rough fibre clothes; the first day is dry (`Weather.dry_start_share`).
   The old test kit is on the F6 panel and is not part of the road.
-- **Told by:** three first-day tips at the start (`main._start_tips`, Options → Gameplay "Tips at the start") and the guide's "Your first day" (`first_day`), which lists eight steps and a camp storage note.
+- **Told by:** the start tips, a numbered plan for the first night (`StartTips`, Options → Gameplay "Tips at the start"; Block, 2026-12-25) and the guide's "Your first day" (`first_day`), which lists eight steps and a camp storage note.
   The lowest ladder hint (sticks) shows at once.
 - **See it done:** the tips box shows the tips, then the sticks hint.
 
