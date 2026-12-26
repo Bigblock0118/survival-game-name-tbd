@@ -44,4 +44,4 @@ Block: "right click should be the pickup item key bind", chosen on a card as "Pi
 A right click aimed at a thing lying on the ground picks it up (`RightClick.picks_up`, then the same path as E); Shift+right click keeps the old right click.
 E still picks up (question 92802).
 On the pad, the layer button (back) held with LT sends Shift+right click (a chord in `data/controls.json`, which `PadInput._send` now reads); LT alone is a right click.
-First draft on branch `claude/right-click-pickup` (pull request 928); open questions 92801 and 92802.
+First draft on main (pull request 928); open questions 92801 and 92802.
