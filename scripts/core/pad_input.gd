@@ -356,6 +356,21 @@ func _release(n: String) -> void:
 func _send(b: String, pressed: bool) -> void:
 	if b == "" or sink.is_null():
 		return
+	if b.contains("+") and b != "+":
+		# A chord ("Shift+mouse_right", Block 2026-12-26): the modifiers go down
+		# first and come up last, as a keyboard does it.
+		var parts := b.split("+")
+		var last := parts[parts.size() - 1]
+		var mods := parts.slice(0, parts.size() - 1)
+		if pressed:
+			for m in mods:
+				_send(m, true)
+			_send(last, true)
+		else:
+			_send(last, false)
+			for i in range(mods.size() - 1, -1, -1):
+				_send(mods[i], false)
+		return
 	if WHEEL.has(b):
 		if pressed:   # a wheel notch is a press and a release at once
 			sink.call(_mouse_event(int(WHEEL[b]), true))

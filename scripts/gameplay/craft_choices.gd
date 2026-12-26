@@ -14,6 +14,8 @@ extends RefCounted
 ## - the last thing the player chose from this stock is remembered (player
 ##   dict "craft_last", by stock item id) and comes first, and laying the same
 ##   stock again chooses it straight away (Workpieces.place);
+## - a long list opens on goal tiles (Tools, Hunting and traps, ...) and shows a
+##   short list inside the goal picked (`goal_tiles`; Block, 2026-12-26);
 ## - long lists get headings for those runs ("Can make now", "Missing
 ##   something"), and a few typed letters filter them by name or group
 ##   (data/recipes.json "choices");
@@ -333,6 +335,82 @@ static func visible_entries(all: Array, tool_id: String, filter := "", show_all 
 		last_group = g
 		rows.append(x)
 	return {"rows": rows, "hidden": hidden}
+
+
+## The goal a recipe belongs to: its group, as the goal tiles name it.
+static func goal_of(x: Dictionary) -> String:
+	return str(x["group"])
+
+
+## The entries that belong to one goal ("" for everything), order kept.
+static func in_goal(all: Array, goal: String) -> Array:
+	if goal == "":
+		return all
+	return all.filter(func(x): return goal_of(x) == goal)
+
+
+## Goal tiles for a long list (Block, 2026-12-26, card "A: Pick a goal first":
+## the pick list "needs a more user friendly way to pick what to craft",
+## since any one order only suits one point in progression): one per goal
+## that has rows, in the data's group order, then "Everything", as
+## [{goal, ready, later, names, out}]. `ready` and `later` count the rows the
+## goal's own list would show (the held tool narrows each goal by itself, as
+## `visible_entries` does), `names` are the first few things it can make now,
+## `out` is the item whose picture stands for the goal (the earliest
+## ready one, else the earliest). Empty when a short list needs no tiles
+## (under data "goal_min" rows or only one goal), or when work has started
+## on one recipe: the whole list is then shown at once, as before.
+static func goal_tiles(all: Array, tool_id: String, show_all := false) -> Array:
+	var min_rows := int(cfg().get("goal_min", 9))
+	if all.size() < min_rows or all.any(func(x): return bool(x["chosen"])):
+		return []
+	var names := []
+	for x in all:
+		var g := goal_of(x)
+		if not names.has(g):
+			names.append(g)
+	if names.size() < 2:
+		return []
+	names.sort_custom(func(a, b): return _group_rank(a) < _group_rank(b))
+	var out := []
+	for g in names:
+		out.append(_tile(in_goal(all, g), g, tool_id, show_all))
+	out.append(_tile(all, "", tool_id, show_all))
+	return out
+
+
+static func _tile(part: Array, goal: String, tool_id: String, show_all: bool) -> Dictionary:
+	var shown: Array = visible_entries(part, tool_id, "", show_all)["rows"].filter(func(x): return not x.has("heading"))
+	var ready := 0
+	var first_ready := {}
+	var first := {}
+	var names := []
+	for x in shown:
+		if first.is_empty():
+			first = x
+		if bool(x["ready"]):
+			ready += 1
+			if first_ready.is_empty():
+				first_ready = x
+			if names.size() < 3:
+				names.append(str(x["name"]))
+	var pic: Dictionary = first_ready if not first_ready.is_empty() else first
+	return {"goal": goal, "ready": ready, "later": shown.size() - ready, "names": names,
+		"out": str(pic.get("output", "")) if not pic.is_empty() else ""}
+
+
+## The goal tile to highlight when the tiles open: the recipe being worked,
+## else the last pick, else the first ready one's goal; "" when nothing is
+## offered.
+static func start_goal(all: Array) -> String:
+	for key in ["chosen", "last"]:
+		for x in all:
+			if bool(x[key]):
+				return goal_of(x)
+	for x in all:
+		if bool(x["ready"]):
+			return goal_of(x)
+	return ""
 
 
 ## Should the list offer a typed filter? (A stick's 20-odd recipes do.)
