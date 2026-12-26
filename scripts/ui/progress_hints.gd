@@ -517,12 +517,12 @@ func hint(f: Dictionary) -> Dictionary:
 		id = str(shelter_hint(f.get("have", {}))[0])
 	elif step == "hafted":
 		id = str(hafted_hint(f.get("have", {}))[0])
-	if step == "" or dismissed.has(id):
+	# The steps up to the first fire are the start steps' job now (Block,
+	# 2026-12-26: "couldn't we remove the original tips?"): the ladder starts
+	# at what comes after the fire.
+	if step == "" or before_fire(step) or dismissed.has(id):
 		return {}
-	var text := text_for(step, f)
-	if before_fire(step) and float(f.get("hour", 12.0)) >= EVENING_H:
-		text = "Before dark: " + text   # nights are close to freezing (Block, 2026-12-19)
-	return {"id": id, "text": text}
+	return {"id": id, "text": text_for(step, f)}
 
 
 ## H: hide this step's hint for good.
