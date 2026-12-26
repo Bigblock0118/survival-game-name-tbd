@@ -39,6 +39,22 @@ static func rmb_eat(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 	return null
 
 
+## Throw the held spear, harpoon or throwing stick wherever it is aimed (Kyle,
+## 2026-12-26: the harpoon showed "Throw" only over an animal, so it wasn't
+## clear how to use it). Animals have their own line (AnimalHints). Null when
+## the held item isn't thrown.
+static func rmb_throw(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if not Hunting.can_throw(item):
+		return null
+	if t.get("kind", "") == "entity" and str(c.entities.get_entity(int(t.get("id", -1))).get("type", "")) == "animal":
+		return null
+	if HarpoonLines.is_line_tool(item):
+		if HarpoonLines.holding(c.authority, c.pid):
+			return ["RMB", "Hold to haul in the line", true]
+		return ["RMB", "Throw the harpoon (on its %s line)" % Units.length(HarpoonLines.line_m(item)), true]
+	return ["RMB", "Throw the %s" % name, true]
+
+
 ## Place the held item on the ground it is aimed at. Null when it can't be placed.
 static func rmb_place(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if t.get("kind", "") == "voxel" and ItemDefs.placeable(item):
