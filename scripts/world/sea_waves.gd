@@ -367,7 +367,7 @@ static func lift_of(e: Dictionary) -> float:
 	var st := state(world, p.x, p.z, world.wave_hours)
 	if float(st["total"]) < CARRY_FROM_M:
 		return 0.0
-	var still := Basins.SEA_LEVEL + 1.0 + world.tide_m
+	var still := Basins.SEA_LEVEL + 1.0 + world.tide_m + StormSurge.lift_m(world, p.x, p.z)
 	var share := clampf(1.0 - (still - p.y) / CARRY_DEPTH_M, 0.0, 1.0)
 	if share <= 0.0:
 		return 0.0
