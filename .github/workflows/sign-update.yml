@@ -1,0 +1,121 @@
+name: Sign update
+
+# Signs the update that copies run by the playtest launcher install
+# (docs/design/updates.md). After "Playtest release" has published a tag's
+# prerelease, this zips the project files of that commit, signs the update with
+# the private key in the "update-signing" environment, uploads the zip to the
+# tag's prerelease and the signed update.json to the rolling release
+# "game-update", where GameUpdate.SIGNED_FEED and the launcher look for it.
+#
+# Why it is its own workflow: a workflow_run workflow always runs main's copy
+# of this file, never the tagged commit's, so a tag on an unreviewed commit
+# can't change what is signed or reach the key. The environment's deployment
+# rule allows only main, so no branch or pull request run can read the key
+# either. Steps for setting up the key: docs/design/updates.md.
+#
+# The "check-key" job is a dry run: when this file, the game's key or the
+# signing script changes on main (or from "Run workflow" on the Actions page),
+# it signs a throwaway file with the secret and checks it against main's
+# scripts/update/update_key.pem, publishing nothing, so a missing or wrong key
+# shows up before the next playtest tag.
+on:
+  workflow_run:
+    workflows: ["Playtest release"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sign-update.yml
+      - .github/scripts/sign_update.py
+      - scripts/update/update_key.pem
+  workflow_dispatch:
+
+concurrency:
+  group: sign-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  check-key:
+    name: check the signing key (dry run, publishes nothing)
+    if: github.event_name != 'workflow_run' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: update-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Sign a throwaway file and check it with the game's key
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          head -c 4096 /dev/urandom > dry-run.zip
+          python3 .github/scripts/sign_update.py sign --zip dry-run.zip \
+            --url "https://example.invalid/dry-run.zip" --commit "$GITHUB_SHA" --kind source \
+            --title "Dry run" --date "$(date -u +%F)" --save-version 0 --out dry-run.json
+          python3 .github/scripts/sign_update.py check --feed dry-run.json --key scripts/update/update_key.pem --zip dry-run.zip
+          echo "The signing key matches the game's update key. Nothing was published."
+
+  sign:
+    name: sign the update for ${{ github.event.workflow_run.head_branch }}
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: update-signing
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # Only a build of main is signed, and only one a playtest tag names.
+      - name: The build must be a tagged commit on main
+        run: |
+          git fetch --quiet --tags origin
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "$SHA is not on main: nothing signed."; exit 1
+          fi
+          tag=$(git tag --points-at "$SHA" --list 'playtest-*' | sort | tail -1)
+          if [ -z "$tag" ]; then
+            echo "No playtest tag points at $SHA: nothing signed."; exit 1
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Zip the project files
+        run: |
+          zip="StoneAndEmbers-source-${TAG}.zip"
+          # The one top folder matches GitHub's own zips, which older launchers expect.
+          git archive --format=zip --prefix="survival-game-name-tbd-${SHA}/" -o "$zip" "$SHA"
+          ls -l "$zip"
+          echo "ZIP=$zip" >> "$GITHUB_ENV"
+
+      - name: Sign it
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          save_version=$(git show "$SHA:scripts/save/save_system.gd" | sed -n 's/^const VERSION := \([0-9]*\).*/\1/p' | head -1)
+          python3 .github/scripts/sign_update.py sign --zip "$ZIP" \
+            --url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ZIP}" \
+            --commit "$SHA" --kind source --title "Playtest ${TAG#playtest-}" \
+            --date "$(git show -s --format=%cs "$SHA")" --save-version "$save_version" --out update.json
+          # The key the game checks with is main's: a signing key that differs fails here, not on players' PCs.
+          python3 .github/scripts/sign_update.py check --feed update.json --key scripts/update/update_key.pem --zip "$ZIP"
+
+      # The zip goes up first and the update.json last, so no copy sees an update before its zip is there.
+      - name: Publish
+        run: |
+          gh release upload "$TAG" "$ZIP" --clobber
+          if ! gh release view game-update > /dev/null 2>&1; then
+            gh release create game-update --prerelease --latest=false --target main --title "Signed game update" \
+              --notes "The signed update that copies run by the playtest launcher install (docs/design/updates.md). Not a build to download by hand: take the newest playtest prerelease instead."
+          fi
+          gh release upload game-update update.json --clobber

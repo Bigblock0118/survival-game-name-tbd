@@ -26,3 +26,4 @@ GitHub Copilot reads this folder too; Codex and other agents open the file that 
 | `f10-benchmark` | real graphics card numbers or screenshots are needed from Block's PC |
 | `playtest-build` | Block or Kyle ask for the weekly playtest's tagged build, or its results need filing |
 | `failing-check` | a CI check is red, cancelled or stuck and the cause isn't known yet |
+| `run-game-mcp` | a menu, panel, HUD or input change needs a real frame drawn, a button pressed or a controller event sent, on a PC |
