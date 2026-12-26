@@ -79,7 +79,9 @@ Block and Kyle know.
 
 **Kyle's answer (2026-12-26):** any game art that Claude did not make was made with ChatGPT.
 This settles the maker for the rows above.
-It does not say whether a file is an image generator's picture or something a ChatGPT-made script drew, whether anything was finished by hand, or which plan was used.
+Asked about six of Block's packs (tree packs, primitive tool pack, foraged food pack, terrain albedo pack, UI pack, fireplace and smoke pack), Kyle confirmed the same day that all six came from ChatGPT and that he did no hand editing on them.
+Git shows Block sent them on 2026-12-17 and Claude Code put them in the game, with changes made by script only (resizing, chert reddened, clay kept grey, voxel versions of the tools).
+Still open: whether a file is an image generator's picture or something a ChatGPT-made script drew, whether anyone else edited one by hand before it arrived, and which plan was used.
 
 **Block's answers (2026-12-24, in the project thread).**
 First: "Concept art has come from grok, meshy ai or chatgpt."
@@ -95,7 +97,7 @@ Meshy's terms were never checked, and need checking only if any Meshy output shi
 Kyle's own ChatGPT art (section 4) is described by his pull requests as the art itself, so Block's answer may not cover it.
 
 Questions for Block (and Kyle) to answer, one line each, so the register can say it:
-1. **Kyle:** for the files listed above that do not look redrawn (tree models, tool models, motion clips, UI panels), made with ChatGPT: did any output ship as it came, and was anything finished by hand?
+1. **Kyle:** for the files listed above that do not look redrawn (tree models, tool models, motion clips, UI panels), made with ChatGPT: did any output ship as it came? (No hand editing by Kyle on the six packs above; the motion clips weren't asked about.)
 2. If any output of Meshy, Grok or ChatGPT ships as it came: which plan or account made it, and do its terms allow commercial use?
 3. If anything was bought or downloaded, what is its licence and where is the receipt?
 
