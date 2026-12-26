@@ -36,6 +36,7 @@ Stage only the files you mean to commit, not `git add -A`.
 ```
 python3 .github/scripts/data_keys.py
 python3 tools/lint/gdlint_changed.py
+python3 tools/lint/untyped_new_lines.py   # notes on untyped declarations you added; never fails
 ```
 
 ## The smoke test
