@@ -290,6 +290,7 @@ func _steps() -> Array:
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
 		["smoke_camp_decay", func() -> void: load("res://tests/smoke_camp_decay.gd").run(self, _find_flat_site(360, 170))],
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
+		["smoke_tech_tree", func() -> void: load("res://tests/smoke_tech_tree.gd").run(self)],
 		["smoke_teaching", func() -> void: load("res://tests/smoke_teaching.gd").run(self)],
 		["smoke_carvings_clues", func() -> void: load("res://tests/smoke_carvings_clues.gd").run(self)],
 		["smoke_cave_camps", func() -> void: load("res://tests/smoke_cave_camps.gd").run(self)],
