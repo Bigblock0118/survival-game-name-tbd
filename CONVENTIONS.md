@@ -143,6 +143,10 @@ when this file and they disagree, they win. Keep this file in step with them
 - Far from every player the host lets go of untouched generated trees,
   plants, items and logs (`FarEntities`): don't keep a generated id to look
   up far away later.
+- Further out a region is stowed whole (`FarLand`): a slot of
+  `world.generated_entities` may hold an int id, a column or placement cache
+  entry `FarLand.STOWED`; read them via `column`, `FarLand.cached` or
+  `FarLand.ensure_entity`, which bring the region back.
 - Reading an unfilled chunk column fills it on the spot (5-20 ms): check
   `VoxelWorld.filled` / generator data first, or `prefill` an area on all
   threads (while playing: `prefill_start`, then `prefill_poll` later,
@@ -167,6 +171,10 @@ when this file and they disagree, they win. Keep this file in step with them
   `get_meta(key) if has_meta(key) else null` or a non-null default.
 - Shared tables live in `Engine` metadata behind accessors (see `GameData`),
   not in static vars.
+- A node's `global_position` is where it is drawn, not where it is in the
+  world (the drawn world is kept centred on the camera): read a place with
+  `WorldOrigin.world_of(node)`, set one with `WorldOrigin.place(node, pos)`.
+  A node's own `position` under `main` is still its world position.
 - Worker-thread code (mesher, generator) calls only static functions and
   touches only locals and packed arrays.
 - Never add to a Dictionary or Array that running workers read: it can
@@ -287,8 +295,8 @@ when this file and they disagree, they win. Keep this file in step with them
 - New items need an icon (in `data/textures/<feature>.json`) and a look in the world
   (`docs/texture_style.md`).
 - A branch that adds or changes art or sound adds a provenance record in
-  `docs/release/provenance/` (how it was made, third-party sources and
-  licences; see its `README.md`) and its row in the asset register.
+  `docs/release/provenance/` (only how it was made, third-party sources and
+  licences; see its `README.md`); maker, plan and approvals go in the private vault.
 - Pictures that show colour are rendered with the game's renderer
   (`--rendering-driver vulkan`) and light (`WorldLighting`), never `opengl3`:
   it draws the grass block much lighter than the game does.

@@ -16,7 +16,7 @@ static func run(t) -> void:
 	var shore := Vector2(lk.x, lk.y)
 	for i in 400:
 		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+		if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:   # the mainland, not an island on the way
 			break
 	var mid := shore - toward * 150.0
 	var w := VoxelWorld.new()
@@ -34,7 +34,7 @@ static func run(t) -> void:
 	var calm := SeaWaves.total_m(0.0)
 	var gale := SeaWaves.total_m(1.0)
 	var storm := SeaWaves.total_m(0.8)
-	t.check(calm < 0.15 and gale >= 1.0 and storm > calm * 5.0 and storm < gale and SeaWaves.total_m(0.4) < storm,
+	t.check(calm < 0.15 and gale >= 2.5 and storm > 1.8 and storm > calm * 5.0 and storm < gale and SeaWaves.total_m(0.4) < storm,
 		"crests grow with the wind: %.2f m in calm weather, %.2f m in a thunderstorm's wind, %.2f m in a gale" % [calm, storm, gale])
 	var steep := 0.0
 	var sums_ok := true
@@ -65,8 +65,8 @@ static func run(t) -> void:
 	for i in range(1, 60):
 		var q := shore - toward * (i * 5.0)
 		var d := SeaWaves.sea_depth(w, q.x, q.y)
-		if d > deep_d:
-			deep_d = d
+		if d * SeaWaves.share_at(w, q.x, q.y) > deep_d:
+			deep_d = d * SeaWaves.share_at(w, q.x, q.y)   # deep, and clear of the shallows
 			deep_at = q
 		if shallow_at == Vector2.ZERO and d > 0.2 and d <= float(c["deep_from_m"]):
 			shallow_at = q
@@ -105,11 +105,11 @@ static func run(t) -> void:
 		top[kind] = hi
 		low[kind] = lo
 	var rough := SeaWaves.roughness(w, deep_at.x, deep_at.y)
-	t.check(float(top["clear"]) < 0.12 and float(top["storm"]) > 0.3 and float(top["gale"]) > float(top["storm"]) and float(top["gale"]) <= gale + 0.001
-		and float(low["gale"]) < -0.4,
+	t.check(float(top["clear"]) < 0.2 and float(top["storm"]) > 0.3 and float(top["gale"]) > float(top["storm"]) and float(top["gale"]) <= gale + 0.001
+		and float(top["gale"]) > 1.5 and float(low["gale"]) < -1.5,
 		"over deep water a storm's waves stand far higher than a calm day's (crests %.2f m clear, %.2f m thunderstorm, %.2f m gale; gale troughs %.2f m)" % [top["clear"], top["storm"], top["gale"], low["gale"]])
 	t.check(shallow_top == 0.0 and not inland_any, "the shallows by the shore and the land have no waves, storm or not")
-	t.check(moved > 0.0 and moved < 0.2, "the surface moves smoothly from moment to moment (%.3f m at most in a 16th of a second)" % moved)
+	t.check(moved > 0.0 and moved < 0.35, "the surface moves smoothly from moment to moment (%.3f m at most in a 16th of a second)" % moved)
 	t.check(absf(rough - gale) < 0.001, "the sea's roughness over deep water in a gale is the gale's crest height")
 	# Swimming and breath follow the waves (still Climate gale).
 	var flat := Basins.SEA_LEVEL + 1.0
@@ -127,7 +127,7 @@ static func run(t) -> void:
 		if h < trough_h:
 			trough_h = h
 			trough_hours = hours
-	var feet := Vector3(deep_at.x, flat - 2.5, deep_at.y)   # under the deepest trough
+	var feet := Vector3(deep_at.x, flat - 5.5, deep_at.y)   # under the deepest trough
 	Sea.refresh(w, crest_hours)
 	var crest_top := flat + Sea.surface_shift(w, deep_at.x, deep_at.y) + crest_h   # (the tide moves the still surface)
 	var at_crest := Swimming.surface_at(w, feet)
@@ -140,11 +140,153 @@ static func run(t) -> void:
 		"a swimmer's water surface rises on a crest and drops in a trough (%.2f m between them)" % (at_crest - at_trough))
 	t.check(absf(over_blocks - crest_top) < 0.001 and over_crest == -INF,
 		"inside a crest you are still in the water, and above it you aren't")
+	_steep_shore(t, w, deep_at)
+	_bad_weather(t, w, shore, toward)
+	_swimmer(t, w, deep_at)
+	_fish(t, w, deep_at)
 	_canoe(t, w, deep_at, shallow_at)
 	Climate.set_weather_override(was_override)
 	Climate.set_fixed(was_fixed)
 	Sea.refresh(w, 100.0)
 	w.free()
+
+
+## Waves die down before a steep bank (Kyle, 2026-12-26: a row of spikes off
+## a beach): a wall of land put in deep water, then taken away again.
+static func _steep_shore(t, w: VoxelWorld, deep_at: Vector2) -> void:
+	var cc := Vector2i(floori(deep_at.x) >> 4, floori(deep_at.y) >> 4)
+	var col: Array = w.column(cc)
+	var was: PackedInt32Array = col[0]
+	var land := was.duplicate()
+	for i in 256:
+		if (i & 15) < 4:
+			land[i] = Basins.SEA_LEVEL + 1
+	col[0] = land
+	_forget(w)
+	var edge := cc.x * 16 + 4.0
+	var z := cc.y * 16 + 8.5
+	var near := 0.0
+	var step := 0.0
+	var prev := 0.0
+	for i in 64:
+		var share := SeaWaves.share_at(w, edge + i * 0.5, z)
+		if i <= 4:
+			near = maxf(near, share)
+		step = maxf(step, absf(share - prev))
+		prev = share
+	t.check(near < 0.1 and step <= 0.05 and prev > 0.9,
+		"off a wall of land in deep water the waves die down over a stretch, not in one block (%.2f of them 2 m off, %.3f more a half metre at most, %.2f at 32 m)" % [near, step, prev])
+	# The renderer's map, spread row by row, holds what the game reads.
+	var n := 32   # squares: 8 chunk columns a side
+	var map := PackedFloat32Array()
+	map.resize(n * n)
+	var from := cc - Vector2i(4, 4)
+	for k in n * n:
+		var bed := SeaWaves.bed_shares(w, from + Vector2i((k % n) >> 2, (k / n) >> 2))
+		map[k] = bed[(k % n & 3) + (k / n & 3) * 4] if not bed.is_empty() else 1.0
+	for row in n * 2:
+		SeaWaves.spread_calm(map, n, row)
+	var off := 0.0
+	for gz in range(10, 22):
+		for gx in range(10, 22):
+			off = maxf(off, absf(SeaWaves.eased(map[gx + gz * n]) - SeaWaves._open_cell(w, from * 4 + Vector2i(gx, gz))))
+	t.check(off < 0.001, "the water is drawn with the same dying down that swimmers and boats feel (off by %.4f)" % off)
+	col[0] = was
+	_forget(w)
+
+
+static func _forget(w: VoxelWorld) -> void:
+	w.wave_open.clear()
+	w.wave_beds.clear()
+	w.wave_depths.clear()
+
+
+## Bad weather makes a big sea (Kyle, 2026-12-26), and even its deepest
+## troughs at the lowest tide leave water over the bed.
+static func _bad_weather(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
+	var gale := SeaWaves.total_m(1.0)
+	var low := float(GameData.climate("tides")["spring_range_m"])
+	var least := 9.0
+	for i in range(1, 160):
+		var q := shore - toward * (i * 2.0)
+		var d := SeaWaves.sea_depth(w, q.x, q.y)
+		var share := SeaWaves.deep_share(d)
+		if share > 0.0 and d - low > 0.25:
+			least = minf(least, d - low - share * gale)
+	t.check(least > 0.0 and least < 9.0, "a gale's deepest trough at the lowest tide never bares the sea's bed (%.2f m left at least)" % least)
+
+
+## A swimmer rides a gale's sea: floating with no keys pressed, the water
+## lifts and drops them with it and their eyes stay out of it nearly always.
+static func _swimmer(t, w: VoxelWorld, at: Vector2) -> void:
+	Climate.set_weather_override("gale")
+	var mover := VoxelMover.new(w, EntityManager.new())
+	Sea.refresh(w, 200.0)
+	var still := Basins.SEA_LEVEL + 1.0 + Sea.surface_shift(w, at.x, at.y)
+	var pos := Vector3(at.x, still + SeaWaves.height(w, at.x, at.y) - float(Swimming.cfg()["chest_m"]), at.y)
+	var vel := Vector3.ZERO
+	var under := 0
+	var out := 0
+	var hi := -INF
+	var lo := INF
+	var dt := 1.0 / 60.0
+	for i in 3600:
+		Sea.refresh(w, 200.0 + i * dt / SeaWaves.SECONDS_PER_HOUR)
+		var s := Swimming.surface_at(w, pos)
+		if s == -INF:
+			out += 1
+			pos.y -= dt * 3.0
+			continue
+		if s > pos.y + Player.EYE:
+			under += 1
+		var r := Swimming.step(mover, w, pos, vel, false, Vector3.ZERO, false, false, 1.0, dt)
+		pos = r["pos"]
+		vel = r["vel"]
+		hi = maxf(hi, pos.y)
+		lo = minf(lo, pos.y)
+	t.check(hi - lo > 2.0 and under < 180 and out < 60,
+		"a swimmer floating in a gale rides the waves (%.1f m up and down in a minute; eyes under %.1f s, dropped clear of the water %.1f s)" % [hi - lo, under * dt, out * dt])
+
+
+## Fish and other swimming sea animals ride a gale's waves with the water:
+## at every depth they stay under its surface and over the bed, and the box
+## that aims at them goes where they are drawn. Crabs stay on the bed.
+static func _fish(t, w: VoxelWorld, at: Vector2) -> void:
+	Climate.set_weather_override("gale")
+	var closest := INF
+	var dug := INF
+	var top_moves := 0.0
+	var boxed := 0.0
+	var depth := SeaWaves.sea_depth(w, at.x, at.y)
+	var bed := Basins.SEA_LEVEL + 1.0 - depth
+	var crab := Animals.make("edible_crab", Vector3(at.x, bed + 0.1, at.y))
+	var trout := Animals.make("trout", Vector3(at.x, bed + 4.0, at.y))
+	var others := 0.0
+	for i in 600:
+		Sea.refresh(w, 200.0 + i * 0.0005)
+		var still := Basins.SEA_LEVEL + 1.0 + w.tide_m
+		var surface := still + SeaWaves.height(w, at.x, at.y)
+		for d in [0.4, 1.0, 2.0, 3.0]:
+			var her := Animals.make("herring", Vector3(at.x, still - float(d), at.y))
+			if her["pos"].y < bed + 0.2:
+				continue
+			var lift := SeaWaves.lift_of(her)
+			closest = minf(closest, surface - (her["pos"].y + lift))
+			dug = minf(dug, her["pos"].y + lift - bed)
+			top_moves = maxf(top_moves, absf(lift))
+			boxed = maxf(boxed, absf(Animals.aabb_of(her).position.y - her["pos"].y - lift))
+		others = maxf(others, maxf(absf(SeaWaves.lift_of(crab)), absf(SeaWaves.lift_of(trout))))
+	t.check(closest > 0.1 and dug > 0.1 and top_moves > 1.5,
+		"in a gale fish ride the waves and stay in the water (%.2f m under it at the nearest, %.2f m over the bed, moved %.1f m at most)" % [closest, dug, top_moves])
+	t.check(boxed < 0.001 and others == 0.0, "the box that aims at a fish rides with it; a crab on the bed and fresh water fish stay")
+	var her2 := Animals.make("herring", Vector3(at.x, Basins.SEA_LEVEL - 1.0, at.y))
+	var t0 := Time.get_ticks_usec()
+	for i in 1000:
+		SeaWaves.lift_of(her2)
+	print("  sea animals' lift in a gale: %.1f us each" % ((Time.get_ticks_usec() - t0) / 1000.0))
+	Climate.set_weather_override("clear")
+	Sea.refresh(w, 200.0)
+	t.check(SeaWaves.lift_of(her2) == 0.0, "a calm sea leaves fish where they are")
 
 
 ## A canoe rides the waves, and big ones from the side roll it (Kyle,
@@ -208,10 +350,28 @@ static func _canoe(t, w: VoxelWorld, deep_at: Vector2, shallow_at: Vector2) -> v
 	Climate.set_weather_override("gale")
 	Sea.refresh(w, 200.0)
 	var sy := Basins.SEA_LEVEL + 1.0 + Sea.surface_shift(w, shallow_at.x, shallow_at.y) - draft
+	var bed := w.ground_height_at(shallow_at.x, shallow_at.y, Basins.SEA_LEVEL + 1.0)
 	var still := true
 	for d in 16:
 		var e3 := {"pos": Vector3(shallow_at.x, sy, shallow_at.y), "yaw": TAU * d / 16.0}
 		var r3 := Canoes.ride(w, e3)
-		still = still and float(r3["lift"]) == 0.0 and float(r3["beam"]) == 0.0 and Canoes.roll_state(w, e3) == ""
+		still = still and absf(sy + float(r3["lift"]) - maxf(bed, sy)) < 0.001 and float(r3["beam"]) == 0.0 and Canoes.roll_state(w, e3) == ""
 	var hitched := {"pos": Vector3(deep_at.x, Basins.SEA_LEVEL + 1.0 - draft, deep_at.y), "yaw": 0.0, "hitched": 1}
 	t.check(still and float(Canoes.ride(w, hitched)["lift"]) == 0.0, "in the shallows by the shore, and hitched up, a canoe lies still in a gale")
+	# Left empty at one tide, it is found on the water at every other one.
+	var off := 0.0
+	var box_off := 0.0
+	var low := 0.0
+	var parked := {"pos": Vector3(deep_at.x, Basins.SEA_LEVEL + 1.0 - draft, deep_at.y), "yaw": 0.4}
+	var beached := {"pos": Vector3(shallow_at.x, Basins.SEA_LEVEL + 1.0 - draft, shallow_at.y), "yaw": 0.4}
+	for i in 400:
+		Sea.refresh(w, 200.0 + i * 0.9)
+		w.tide_m = Sea.tide_m(200.0 + i * 0.9)   # the whole tide at once, not eased after the skip
+		low = minf(low, w.tide_m)
+		var top := Canoes.surface(w, deep_at.x, deep_at.y, Basins.SEA_LEVEL + 0.5, true)
+		off = maxf(off, absf(Canoes.place_now(parked).y + draft - top))
+		box_off = maxf(box_off, absf(Canoes.aabb(parked).position.y + draft - top))
+		var want := maxf(bed, Canoes.surface(w, shallow_at.x, shallow_at.y, Basins.SEA_LEVEL + 0.5, true) - draft)
+		off = maxf(off, absf(Canoes.place_now(beached).y - want))
+	t.check(low < -1.5 and off < 0.01 and box_off < 0.01,
+		"an empty canoe goes up and down with the tide and the waves, and lies on the bed where the ebb leaves it (tide down to %.1f, off by %.3f and %.3f)" % [low, off, box_off])

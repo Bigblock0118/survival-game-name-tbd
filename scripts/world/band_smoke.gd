@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 		return
 	_timer = CHECK_EVERY_S
 	var want := {}
-	for col in columns_for(authority.world, focus_node.global_position):
+	for col in columns_for(authority.world, WorldOrigin.world_of(focus_node)):
 		want[str(col["id"])] = col
 	for id in _cols.keys():
 		if not want.has(id):
@@ -72,7 +72,7 @@ func _process(delta: float) -> void:
 				_mesh = puff_mesh()
 			var p := column(hash(id), _mesh)
 			add_child(p)
-			p.global_position = (col["pos"] as Vector3) + Vector3(0, 1.2, 0)
+			WorldOrigin.place(p, (col["pos"] as Vector3) + Vector3(0, 1.2, 0))
 			_cols[id] = p
 		var n: CPUParticles3D = _cols[id]
 		n.emitting = not bool(col["near"])

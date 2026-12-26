@@ -18,7 +18,7 @@ static func cfg() -> Dictionary:
 
 
 static func is_rack_item(item_id: String) -> bool:
-	return item_id == "drying_rack"
+	return item_id == "drying_rack" or FishFrames.is_frame_item(item_id)   # fish frames are big racks (Kyle, 2026-12-24)
 
 
 static func hangs(item_id: String) -> bool:
@@ -43,6 +43,8 @@ static func needs_salt(st: Dictionary) -> bool:
 
 ## Pieces a rack holds; a cord hung from a beam (Smokehouses) holds fewer.
 static func max_pieces(e := {}) -> int:
+	if FishFrames.is_frame(e):
+		return FishFrames.max_pieces(e)
 	if bool(e.get("hung", false)):
 		return int(Smokehouses.cfg()["hang_max"])
 	return int(cfg()["rack_max"])
@@ -60,6 +62,10 @@ static func set_up(a: GameAuthority, pid: int, addr: String, target: Dictionary)
 	if target.get("kind", "") != "voxel" or target.get("normal", Vector3i.ZERO) != Vector3i(0, 1, 0):
 		return a._fail(pid, "Set the rack up on top of the ground.")
 	var mc: Vector3i = target["micro"]
+	var inv0 := a.inventory(pid)
+	var frame_item := str((Inventory.get_slot(inv0, addr) as Dictionary).get("item", "")) if Inventory.get_slot(inv0, addr) != null else ""
+	if FishFrames.is_frame_item(frame_item):
+		return _set_up_frame(a, pid, addr, mc)
 	for dy in [1, 2]:
 		var above := mc + Vector3i(0, dy, 0)
 		if a.world.get_micro(above.x, above.y, above.z) != VoxelDefs.AIR:
@@ -80,6 +86,39 @@ static func set_up(a: GameAuthority, pid: int, addr: String, target: Dictionary)
 	return {"ok": true, "action": "set_up_rack", "id": id, "position": pos}
 
 
+## A fish frame set up across the player's view: its posts and bars need
+## clear air the frame's width across and its height up.
+static func _set_up_frame(a: GameAuthority, pid: int, addr: String, mc: Vector3i) -> Dictionary:
+	if a.world.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.WATER:
+		return a._fail(pid, "Not in the water.")
+	var c := GameAuthority.micro_center(mc)
+	var pos := Vector3(c.x, (mc.y + 1) * VoxelDefs.MICRO_SIZE, c.z)
+	if not a._in_reach(pid, pos):
+		return a._fail(pid, "Too far away.")
+	var eye := a._eye(pid)
+	var yaw := atan2(eye.x - pos.x, eye.z - pos.z)   # its fish face the player
+	var inv := a.inventory(pid)
+	var item := str((Inventory.get_slot(inv, addr) as Dictionary)["item"])
+	var d: Dictionary = FishFrames.frames()[item]
+	var half := float(d.get("half_m", 1.5))
+	var high := float(d.get("height_m", 2.0))
+	var along := Vector3(cos(yaw), 0.0, -sin(yaw))
+	for k in range(-2, 3):
+		var p := pos + along * (half * k / 2.0)
+		var h := 0.25
+		while h < high:
+			if a.world.get_micro(floori(p.x * 2.0), floori((p.y + h) * 2.0), floori(p.z * 2.0)) != VoxelDefs.AIR:
+				return a._fail(pid, "No room: the frame needs %s clear across and %s up." % [Units.length(half * 2.0, 0), Units.length(high, 1)])
+			h += 0.5
+	if not PlacedThings.is_free(a, pos, half * 0.6):
+		return a._fail(pid, "There's something there already.")
+	var st := Inventory.remove(inv, addr, 1)
+	a.inventory_changed.emit(pid)
+	var id := a.entities.add({"type": "rack", "pos": pos, "rack": st, "stacks": [], "yaw": yaw}, true)
+	a.feedback.emit(pid, "You set up the %s. Right-click raw fish onto it to hang them: %d fit." % [ItemDefs.item_name(item).to_lower(), int(d.get("max", 40))])
+	return {"ok": true, "action": "set_up_rack", "id": id, "position": pos}
+
+
 ## Right-click bark onto a rack: one piece is hung.
 static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
 	var inv := a.inventory(pid)
@@ -89,6 +128,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
 	var item: String = st["item"]
+	if FishFrames.is_frame(e) and not FishFrames.hangs(item):
+		return a._fail(pid, "Only fish hang on a fish frame: raw fish, whole or split.")
 	if not hangs(item):
 		return a._fail(pid, "That doesn't go on a rack. Birch bark, scraped or brain-tanned hides, wet fur or leather clothing and raw fish, meat, cattail roots, nettle tops or some mushrooms do.")
 	var why := Mushrooms.rack_refusal(a, pid, item)   # only some mushrooms dry, once you know them (question 2025)
@@ -120,7 +161,7 @@ static func _driest(e: Dictionary) -> int:
 		var st: Dictionary = stacks[i]
 		var v := 1000.0 if Curing.rule_for(st).is_empty() and not dries(st["item"]) else float(st.get("cure", 0.0))
 		if dries(st["item"]):
-			v = float(st.get("dry", 0.0)) / dry_hours(st["item"]) * 48.0
+			v = float(st.get("dry", 0.0)) / need_hours(st) * 48.0
 		elif Smoking.smokes(st["item"]):
 			v = float(st.get("smoke", 0.0)) / Smoking.smoke_hours(st["item"]) * 48.0
 		if v > best_v:
@@ -142,6 +183,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var st: Dictionary = e["stacks"][i]
 	var one := st.duplicate(true)
 	one["count"] = 1
+	FishFrames.taken_off(one)   # dried or smoked fish stack with any other
 	if a.give_stack(pid, one) == 0:
 		return a._fail(pid, a._room_for(pid, st["item"]))
 	st["count"] = int(st["count"]) - 1
@@ -174,6 +216,11 @@ static func dry_hours(item_id: String) -> float:
 	return maxf(0.01, float(GameData.item(item_id).get("dry_h", 24.0)))
 
 
+## Hours this portion needs: split fish dry faster (FishFrames).
+static func need_hours(st: Dictionary) -> float:
+	return dry_hours(str(st["item"])) * FishFrames.dry_mult(st)
+
+
 ## Dry and spoil the food on a rack by `hours` ending at `now_h`. Drying is
 ## faster in daylight under open sky and by a fire; it still spoils, more
 ## slowly (sunlight doesn't add to spoiling on a rack: it dries). True if anything finished drying or rotted.
@@ -202,6 +249,7 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 	var rained_on := Weather.exposed(a.world, pos)
 	var where := Weather.place(a.world, pos)
 	var rain_stop := maxf(0.01, float(Weather.fx()["rain_dry_stop"]))
+	var frame := FishFrames.is_frame(e)
 	var slices := maxi(1, ceili(hours / Spoilage.STEP_H))
 	var dt := hours / slices
 	var changed := false
@@ -213,7 +261,13 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 		if rained_on:   # rain on an open rack stops the drying (Weather)
 			dry_m *= 1.0 - clampf(Weather.precip(t, where) / rain_stop, 0.0, 1.0)
 		# On a rack the sun dries food rather than spoiling it.
-		var spoil_m := Spoilage.temp_mult(Survival.air_c(t, float(where["lat"]), float(where["cool"])) + warm) * float(c["rack_food_spoil_mult"])
+		var air := Survival.air_c(t, float(where["lat"]), float(where["cool"]))
+		var spoil_m := Spoilage.temp_mult(air + warm) * float(c["rack_food_spoil_mult"])
+		# On a fish frame in cold air just above freezing the fish dry slowly
+		# in the wind into stockfish (FishFrames; Kyle, 2026-12-24).
+		var cold := frame and not fire and FishFrames.stockfish_air(air)
+		if cold:
+			dry_m *= FishFrames.cold_dry_mult(float(Wind.at(t, where)["strength"]))
 		for st in food:
 			var in_smoke := not smoke_f.is_empty() and Smoking.smokes(st["item"])
 			if Spoilage.advance(st, dt, spoil_m * (float(Smoking.cfg()["spoil_mult"]) if in_smoke else 1.0)):
@@ -226,18 +280,22 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 				continue
 			if dries(st["item"]) and not needs_salt(st):
 				st["dry"] = float(st.get("dry", 0.0)) + dt * dry_m
-				if float(st["dry"]) >= dry_hours(st["item"]):
-					_finish_drying(st)
+				if frame:
+					FishFrames.note_drying(st, dt, cold)
+				if float(st["dry"]) >= need_hours(st):
+					_finish_drying(st, FishFrames.stockfish_item(st) if frame else "")
 					changed = true
 	return changed
 
 
 ## A portion that has dried: it becomes its dried item. Still fresh, it comes
 ## off fresh; already spoiling, it stays spoiled (drying doesn't save it).
-static func _finish_drying(st: Dictionary) -> void:
+static func _finish_drying(st: Dictionary, into := "") -> void:
 	var f := Spoilage.frac(st)
-	ItemDefs.retype(st, GameData.item(st["item"])["dries_into"])
+	ItemDefs.retype(st, into if into != "" else str(GameData.item(st["item"])["dries_into"]))
 	st.erase("dry")
+	st.erase("cold_h")
+	st.erase("warm_h")
 	st.erase("spoil")
 	if f >= 1.0:
 		st["spoil"] = f
@@ -250,7 +308,7 @@ static func food_line(st: Dictionary) -> String:
 	if not dries(st["item"]):
 		return ""
 	var done := float(st.get("dry", 0.0))
-	var need := dry_hours(st["item"])
+	var need := need_hours(st)
 	return "Drying %d%% (about %d game hours left in cool shade, faster in sun, warm weather or by a fire); becomes %s" % [
 		int(100.0 * done / need), ceili(maxf(0.0, need - done)), ItemDefs.item_name(GameData.item(st["item"])["dries_into"]).to_lower()]
 
@@ -258,7 +316,10 @@ static func food_line(st: Dictionary) -> String:
 ## Player-facing lines: what hangs on the rack and how dry it is.
 static func describe(e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	out.append("%s: %d of %d pieces." % ["Cord hung from a beam" if bool(e.get("hung", false)) else "Drying rack", piece_count(e), max_pieces(e)])
+	var title := "Cord hung from a beam" if bool(e.get("hung", false)) else "Drying rack"
+	if FishFrames.is_frame(e):
+		title = ItemDefs.item_name(str(e["rack"]["item"]))
+	out.append("%s: %d of %d pieces." % [title, piece_count(e), max_pieces(e)])
 	for st in e["stacks"]:
 		var line := Smoking.line(st)
 		if line == "" and Smoking.smokes(st["item"]) and not dries(st["item"]):

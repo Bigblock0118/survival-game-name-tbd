@@ -314,6 +314,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 				return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.48, 0.44))   # the soaking jar (question 3534 (b))
 			return AABB(p - Vector3(0.22, 0, 0.22), Vector3(0.44, 0.3, 0.44))
 		"rack":
+			if FishFrames.is_frame(e):
+				return FishFrameViews.aabb(e)
 			return AABB(p - Vector3(0.5, 0, 0.2), Vector3(1.0, 1.0, 0.4))
 		"storage":
 			if Canoes.is_canoe(e):
@@ -583,12 +585,22 @@ func _bucket_add(id: int, bump := true) -> void:
 		_item_keys[id] = keys
 
 
+## A bucket left empty is forgotten (read with `get(key, [])`): far regions
+## letting their entities go left about 4 MB of empty lists per 1,000 blocks
+## of a trip (question 91008). Its version stays, so `square_version` still
+## moves.
 func _bucket_remove(id: int, bump := true) -> void:
 	for key in _keys.get(id, []):
-		(_buckets[key] as Array).erase(id)
+		var b: Array = _buckets[key]
+		b.erase(id)
+		if b.is_empty():
+			_buckets.erase(key)
 		if bump:
 			_bucket_ver[key] = int(_bucket_ver.get(key, 0)) + 1
 	_keys.erase(id)
 	for key in _item_keys.get(id, []):
-		(_item_buckets[key] as Array).erase(id)
+		var ib: Array = _item_buckets[key]
+		ib.erase(id)
+		if ib.is_empty():
+			_item_buckets.erase(key)
 	_item_keys.erase(id)

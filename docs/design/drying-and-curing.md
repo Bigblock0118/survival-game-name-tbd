@@ -12,5 +12,6 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The rack also dries raw fish, meat, cattail roots and nettle tops into dried food that keeps far longer (`dries_into`, `dry_h`; faster in sun and by a fire).
   Ceps, chanterelles and morels dry there too, hung only once the player knows the kind (Block, question 2025; `Mushrooms.rack_refusal`, `docs/design/mushrooms-and-poisoning.md`).
   Right beside a burning or glowing fire the rack smokes raw fish and meat instead (`smokes_into`, `smoke_h`, `Smoking`): quicker, keeps longer, and hardwood smoke beats resinous softwood.
+  Fish frames are racks for fish only, of one to three bars (20 to 60 fish), where split fish dry faster and cold drying makes stockfish (`FishFrames`, `docs/design/fish-frames-and-seines.md`).
   Green or fresh stock works at lower quality.
   Crafted items keep the quality they were made with.

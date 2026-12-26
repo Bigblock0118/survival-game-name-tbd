@@ -138,6 +138,9 @@ static func settle(pot: Dictionary) -> Array:
 			var pd: Dictionary = GameData.item(str(f["item"])).get("poison", {})
 			if not pd.is_empty():
 				poison[str(pd["kind"])] = float(poison.get(str(pd["kind"]), 0.0)) + float(pd["dose"])
+			var bp := SeaBlooms.stew_poison(f)   # shellfish from a bloom poison the pot too
+			for pk in bp:
+				poison[pk] = float(poison.get(pk, 0.0)) + float(bp[pk])
 		if str(f["item"]) == item_id() and f.has("meal"):
 			for k in GROUP_KEYS:
 				total[k] += float((f["meal"] as Dictionary).get(k, 0.0))

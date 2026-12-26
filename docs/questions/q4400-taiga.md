@@ -11,6 +11,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) As built (recommended: it is Block's own sketch, and the taiga starts where the yearly mean drops to about 1 °C, as real taiga does).
       (b) Both further north (mixed forest from 8 degrees, taiga from 18), so the start's oak forest reaches further.
       (c) Both nearer (3 and 10 degrees), so the taiga is a shorter walk.
+      **Answered by Block (2026-12-26, on a card, after the climate bands of question 91000 put the first 10,000 blocks each way in the temperate band, where no biome changes): the taiga in the middle band.**
+      The mixed forest is a belt from about 10,000 to 13,000 blocks north of the start (the blend between the temperate and middle bands), and the taiga begins 13,000 blocks north, about 33 minutes' sprint, and runs to the border.
+      The other choice on the card was the taiga in the far band (mixed forest from 11,500 blocks, taiga from 41,000, keeping 15 degrees).
+      Built in pull request 910: `MIXED_FROM_DEG` 6.2 (10,150 blocks, so its wandering edge stays out of the temperate band) and `TAIGA_FROM_DEG` 10, placed through `WorldGenerator.z_of_latitude`.
 4401. **How should the trees be mixed?**
       As built: in the mixed forest 30% of the oaks, elms and yews give way to spruce, pine or birch at its southern edge, rising to 75% by the taiga's edge; in the taiga every lowland tree is spruce (45%), pine (27%), birch (16%) or larch (12%), and of the pines and spruces of higher ground 15% are larch and 12% birch; no oak, elm or yew grows in the taiga.
       Options:

@@ -12,7 +12,7 @@ extends RefCounted
 ## is in docs/design/save-versions.md. Keep the line below a bare number: two
 ## branches that both write the next number then merge without a conflict, and
 ## CI checks that a bump is exactly one above main's (save_version.py).
-const VERSION := 91
+const VERSION := 93
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
@@ -245,6 +245,9 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	if not GeneratedEntities.from_save(world, entities, data["entities"], remade):
 		return {"ok": false, "error": "Save was made from a different world."}
 	authority.from_save(data["authority"])
+	if authority.far_entities:
+		for pid in authority.players:   # far regions stay let go (from_save): the ones round each player come back now
+			FarEntities.arrive(world, entities, authority.players[pid]["pos"])
 	pool_rect = Dams.pools_rect(authority, pool_rect)
 	if pool_rect.size != Vector2i.ZERO:
 		world.mark_flow_changed(pool_rect)

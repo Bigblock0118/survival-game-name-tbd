@@ -40,6 +40,7 @@ const PENDING := "gen_pending"   # world meta: saved changes to regions not made
 
 ## Fill a fresh manager with copies of the generated entities (same ids).
 static func spawn_all(world: VoxelWorld, entities: EntityManager) -> void:
+	FarLand.take_all_back(world)   # every seed copy in place before they are copied
 	world.set_meta(PENDING, {"removed": {}, "changed": {}})
 	world.set_meta(QUEUE, [])   # `_copies` has every region made so far
 	FarEntities.clear(world)
@@ -252,7 +253,17 @@ static func _touch_saved(entities: EntityManager, data: Dictionary) -> void:
 static func from_save(world: VoxelWorld, entities: EntityManager, data: Dictionary, rebuild := false) -> bool:
 	if rebuild:
 		return _rebuild(world, entities, data)
-	FarEntities.take_all_back(world, entities)   # a far region's let go, compared like the rest
+	# Far regions stay let go (taking every one back held a long trip's whole
+	# land in memory again after each load; question 91008): only those
+	# holding a change the save makes come back, to be compared like the rest.
+	var hit := {}
+	for id in (data["removed"] as PackedInt64Array):
+		if is_generated_id(int(id)):
+			hit[FarEntities.region_of_id(int(id))] = true
+	for e in data["list"]:
+		if is_generated_id(int(e["id"])):
+			hit[FarEntities.region_of_id(int(e["id"]))] = true
+	FarEntities.take_back_regions(world, entities, hit.keys())
 	join_all(world, entities)
 	var live := entities.entities
 	var gone := {}
@@ -280,11 +291,13 @@ static func from_save(world: VoxelWorld, entities: EntityManager, data: Dictiona
 	# Generated entities: back to the seed's, but for the save's changes.
 	var back: Array = []
 	var gen: Array = world.generated_entities
-	var expect := gen.size()
+	var expect := gen.size() - FarEntities.let_go(world)   # the ones let go stay away, as the seed made them
 	for k in _differing(gen, live, gone, changed):
 		var pristine: Dictionary = gen[k]
 		var id: int = pristine["id"]
 		var cur = live.get(id)
+		if cur == null and FarEntities.is_let_go(world, k):
+			continue   # let go far away, and unchanged in the save (its region holds none of its changes)
 		if gone.has(id):
 			gone.erase(id)
 			expect -= 1
@@ -346,7 +359,10 @@ static func _differing_part(gen: Array, live: Dictionary, also_a: Dictionary, al
 	var out := PackedInt64Array()
 	var plain := also_a.is_empty() and also_b.is_empty()
 	for k in range(from, to):
-		var p: Dictionary = gen[k]
+		var pv = gen[k]
+		if pv is int:
+			continue   # let go and its seed copy stowed (FarLand): as the seed made it, and away
+		var p: Dictionary = pv
 		var cur = live.get(p["id"])
 		if cur == null or cur != p or (not plain and (also_a.has(p["id"]) or also_b.has(p["id"]))):
 			out.append(k)
@@ -355,6 +371,7 @@ static func _differing_part(gen: Array, live: Dictionary, also_a: Dictionary, al
 
 ## `from_save` from nothing: every entity made again, and `entities_reset`.
 static func _rebuild(world: VoxelWorld, entities: EntityManager, data: Dictionary) -> bool:
+	FarLand.take_all_back(world)   # every seed copy in place: the manager is filled from them
 	var by_id := {}
 	for e in world.generated_entities:
 		by_id[int(e["id"])] = e   # `replace_all` copies them
@@ -384,6 +401,7 @@ static func _rebuild(world: VoxelWorld, entities: EntityManager, data: Dictionar
 
 
 static func _copies(world: VoxelWorld) -> Array:
+	FarLand.take_all_back(world)
 	var out := []
 	for e in world.generated_entities:
 		out.append((e as Dictionary).duplicate(true))

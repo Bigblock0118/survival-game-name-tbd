@@ -76,9 +76,10 @@ static func season_hours(hours: float) -> float:
 
 
 ## Degrees north of the start band at a position (positive is colder): from
-## world generation (`WorldGenerator.latitude_deg`, 0 in the middle of the
-## first map, about 5 degrees a km north, held past 5 km; Block, questions
-## 160 and 164). A fixed climate (tests) keeps it at 0.
+## world generation (`WorldGenerator.latitude_deg`: rising evenly to 6 across
+## the 10,000 blocks each way from the middle of the first map, then a middle
+## and a far band; Block, questions 91000, 91005 and 91007). A fixed climate
+## (tests) keeps it at 0.
 static func latitude_at(_world: VoxelWorld, pos: Vector3) -> float:
 	if is_fixed():
 		return 0.0
@@ -108,7 +109,11 @@ static func seasonal_mean_c(hours: float, lat := 0.0, cool := 0.0) -> float:
 	var amp := float(t["amplitude_c"]) + float(t["amp_per_lat_deg"]) * lat
 	var d := Calendar.day_of_year(h)
 	var mean := float(t["mean_c"]) - float(t["c_per_lat_deg"]) * lat - cool
-	return mean + amp * sin(TAU * (d - (float(t["warmest_day"]) - yd * 0.25)) / yd)
+	var year := sin(TAU * (d - (float(t["warmest_day"]) - yd * 0.25)) / yd)
+	# The cold half of the year dips further, deepest at midwinter (Block,
+	# question 91007): nothing at the equinoxes or in summer.
+	var dip := float(t["winter_dip_c"]) * year * year if year < 0.0 else 0.0
+	return mean + amp * year - dip
 
 
 ## Coldest-hour to warmest-hour swing on this day, with this much cloud.

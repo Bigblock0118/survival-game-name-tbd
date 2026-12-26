@@ -8,6 +8,14 @@ extends PanelContainer
 
 signal action(what: String)
 
+## The F6 jumps into the climate bands (the far world, Block, 2026-12-26):
+## action -> [degrees of latitude there, what the button and message call it].
+const BAND_JUMPS := {
+	"to_north_mid": [10.0, "the middle band north"],
+	"to_north_far": [25.0, "the far north"],
+	"to_south_mid": [-10.0, "the middle band south"],
+	"to_south_far": [-25.0, "the far south"],
+}
 const SKIPS := [["+1 hour", 1.0], ["+6 hours", 6.0], ["+1 day", 24.0], ["+2 days", 48.0]]
 const SKIP_TO := [["Next dawn (06:00)", 6.0], ["Next noon (12:00)", 12.0],
 	["Next dusk (18:00)", 18.0], ["Next midnight (00:00)", 0.0]]
@@ -173,6 +181,13 @@ func _weather_text() -> String:
 		Units.temp(float(w["air_c"])), Wind.describe(Wind.at(clock.hours, where))]
 
 
+## Where an F6 band jump lands: `x` kept, 2,000 blocks past where the band's
+## climate is first reached, due north or south of the start.
+static func band_spot(what: String, x: float) -> Vector3:
+	var lat: float = BAND_JUMPS[what][0]
+	return Vector3(x, 0.0, WorldGenerator.z_of_latitude(lat) + (-2000.0 if lat > 0.0 else 2000.0))
+
+
 func _player_page() -> VBoxContainer:
 	var p := _page("Player", "Fly with V too: Space up, Ctrl down, Shift faster. The test kit is on the Items page.")
 	var r1 := _row(p, "Move")
@@ -183,6 +198,11 @@ func _player_page() -> VBoxContainer:
 	_button(r1, "To the nearest island", func(): action.emit("to_island"))
 	_button(r1, "To the nearest floodplain", func(): action.emit("to_floodplain"))
 	_button(r1, "To the nearest taiga (flying)", func(): action.emit("to_taiga"))
+	var r2 := _row(p, "Sea")
+	_button(r2, "Wash a whale up on the nearest beach", func(): authority.debug_strand_whale(pid))
+	var r3 := _row(p, "Climate bands (flying)")
+	for what in BAND_JUMPS:
+		_button(r3, str(BAND_JUMPS[what][1]).capitalize(), func(): action.emit(what))
 	_god_row(p)
 	_jimbo_row(p)
 	_client_debug_row(p)

@@ -23,7 +23,7 @@ static func _plant_rolls(t) -> void:
 	var sorted_names: Array = []
 	var stumps := 0
 	for sp in GameData.plants_cfg("species"):
-		if str(GameData.plant(sp)["where"]) == "stump":
+		if str(GameData.plant(sp)["where"]) in ["stump", "farmed"]:   # farmed shellfish (the ocean pack) are never generated either
 			stumps += 1
 		else:
 			sorted_names.append(str(sp))
