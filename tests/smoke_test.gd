@@ -2446,6 +2446,9 @@ func _run_fixture(step: String, run_step: Callable) -> void:
 			world.regenerate_columns(columns.keys())
 		world.water_over.clear()
 		world.spills.clear()
+		world.wave_open.clear()
+		world.wave_beds.clear()
+		world.wave_depths.clear()
 		# Old edits would consume the next player's water and growth budgets.
 		world.edit_log.clear()
 		world.growth_log.clear()

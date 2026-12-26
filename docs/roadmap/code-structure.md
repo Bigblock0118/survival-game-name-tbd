@@ -8,8 +8,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Add `-- --shuffle=127` to replay a local order with the same list of steps.
   CI keeps its normal order, and the recovery check follows the placements it needs.
   The full run in one process passes.
-  A follow-up on branch `codex/shuffled-fixtures-127` gives steps that need untouched terrain or a new player their own world and restores changed columns between them.
-  Shuffled runs still find steps that lean on an earlier step's state, the next step (Codex, vault task T-0127): seed 127 fails the rack's half-dried fish (`test_m4_food_drying`), and seed 3520 the rotten trout's guts (`test_m41_animals`), two crafting qualities (`test_m2_crafting`) and drilling a torch alight (`smoke_torch_lighting`).
+  Steps that need untouched terrain or a new player use a separate world and restore changed columns between them (first draft on main, pull request 948).
+  Full shuffled runs with seeds 127 and 3520 passed on Windows at `33478a221`.
 
 - **Startup data checks** (first draft on main (pull request 909)). Check process outputs, loot, seeds, station items, live species, tool forms and recipe metals after merging the data parts and mods.
 

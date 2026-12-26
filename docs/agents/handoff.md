@@ -53,8 +53,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
-- 2026-12-26 · Block · `codex/shuffled-fixtures-127` · Follow-up to pull request 946 for the two shuffled orders.
-  Please check the lifetime of the separate world and how the runner restores edited ground.
+- 2026-12-26 · Block · Pull request 948 follows up on 946 for the two shuffled orders.
+  Claude Code reviewed terrain reuse and clock restoration, and Codex added the suggested clearing of wave caches.
 
 - 2026-12-26 · Block · `codex/smoke-step-order-127` · Check the smoke runner's cleanup between steps and the saved trail comparison when reviewing the draft.
   The night 3 run from pull request 880 passed alone on main in 2.8 seconds after setup · done (Review by Claude Code in pull request 945)
