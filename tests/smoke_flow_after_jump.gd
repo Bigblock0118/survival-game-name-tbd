@@ -31,6 +31,17 @@ static func run(t) -> void:
 	var inside := p.x > o.x and p.y > o.y and p.x < o.x + size.x and p.y < o.y + size.y
 	t.check(moved and inside and r._fj_phase < 0 and not r._flow_stale(focus.global_position),
 		"after a long jump the shader's flow map is already round the new place (origin %s, focus %s)" % [o, p])
+	# A fast trip to the map's edge: the next one no longer waits for spare
+	# time, and past the edge the water's height says what is sea, so the
+	# last row's shore line isn't drawn on as a wall of high water beside
+	# low (Kyle, 2026-12-26).
+	var here := focus.global_position
+	var mid := Vector3(o.x + size.x * 0.5, here.y, o.y + size.y * 0.5)
+	t.check(not r._flow_late(mid) and r._flow_late(mid + Vector3(size.x * 0.5 - 100.0, 0, 0)) and r._flow_late(mid + Vector3(0, 0, size.y)),
+		"near the edge of the drawn flow map, and past it, the next one is built without waiting")
+	t.check(is_equal_approx(float(r.water_material.get_shader_parameter("sea_top")), Basins.SEA_LEVEL + 1.0 - ChunkMesher.WATER_DROP)
+		and mini(Basins.SINK_LEVEL, Basins.LAKE_BASE) >= Basins.SEA_LEVEL + 1,
+		"past the flow map's edge the shader knows the sea by its height, below every lake")
 	r.focus_node = null
 	r.free()
 	focus.free()

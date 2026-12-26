@@ -32,6 +32,7 @@ global uniform float rain_rate;
 uniform float ice_shallow_m = 2.0;   // fresh ice goes from ice_levels to deep_ice_levels by depth
 uniform float ice_deep_m = 5.0;
 uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
+uniform float sea_top = 14.88;    // where the mesher draws the sea's surface with the tide in (ChunkRenderer sets it)
 uniform float river_keeps_m = 0.3;   // water a river's tidal reach keeps at low tide
 uniform float thin_fade_m = 0.14;    // sea water thinner than this over the flats fades out (only the last film: at 0.3 the half-metre shallows went clear on a small ebb)
 uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
@@ -110,12 +111,26 @@ varying float salt;   // 1 on the sea, 0 on fresh water
 varying vec3 wave;    // the sea's waves here: height (m), slope along x and z
 varying float tide_left;   // the sea's water left over the bed with the tide out (1 elsewhere)
 
+// 1 where the flow map covers this place, 0 past its edge.
+float in_flow_map(vec2 uv) {
+	return step(0.0, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)));
+}
+
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// The tide: the sea (the flow map's alpha under 0.75) stands tide_m
 	// lower, and a river's last reach at the sea's level a share of it
 	// (alpha 0.75 for all of it up to 1 for none; Sea.tide_alpha).
-	float tide_a = textureLod(flow, (world_pos.xz - flow_origin) / world_size, 0.0).a;
+	vec2 map_uv = (world_pos.xz - flow_origin) / world_size;
+	float tide_a = textureLod(flow, map_uv, 0.0).a;
+	// Past the map's edge (it follows the player, but a fast trip can get
+	// there before the next one is built) its last row would be drawn out for
+	// ever: the shore line there became a straight wall of high water beside
+	// low (Kyle, 2026-12-26). All water at the sea's height is the sea there:
+	// every lake and river stands higher but for a river's last few metres.
+	if (in_flow_map(map_uv) < 0.5) {
+		tide_a = abs(world_pos.y - sea_top) < 0.3 ? 0.0 : 1.0;
+	}
 	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
 	float drop = tide_m * sea;
 	salt = 1.0 - smoothstep(0.5, 0.75, tide_a);
@@ -204,7 +219,8 @@ void fragment() {
 	vec4 fm = texture(flow, flow_uv);
 	// Outside the flow map (a new one is still being made after a long
 	// jump) nothing is known of the water: no ice is drawn there.
-	float in_map = step(0.0, min(min(flow_uv.x, flow_uv.y), min(1.0 - flow_uv.x, 1.0 - flow_uv.y)));
+	float in_map = in_flow_map(flow_uv);
+	fm.rgb = mix(vec3(0.5, 0.5, 0.0), fm.rgb, in_map);   // nor any current or white water
 	vec2 f = (fm.rg - 0.5) * 2.0 * flow_max;
 	float speed = length(f);
 	if (world_normal.y > 0.5) {
