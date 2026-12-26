@@ -1,0 +1,26 @@
+MUSHROOM ASSET VALIDATION
+All 16 world IDs, 16 picked item IDs, 16 far-sprite names matched existing game registry.
+
+plant.field_mushroom_fruiting_1: 1,965 cells; 0.294×0.078×0.120 m; all voxels grounded
+plant.field_mushroom_fruiting_2: 2,890 cells; 0.204×0.078×0.324 m; all voxels grounded
+plant.death_cap_fruiting_1: 1,855 cells; 0.192×0.108×0.120 m; all voxels grounded
+plant.death_cap_fruiting_2: 2,688 cells; 0.246×0.108×0.300 m; all voxels grounded
+plant.chanterelle_fruiting_1: 1,638 cells; 0.252×0.060×0.210 m; all voxels grounded
+plant.chanterelle_fruiting_2: 1,615 cells; 0.216×0.060×0.282 m; all voxels grounded
+plant.false_chanterelle_fruiting_1: 859 cells; 0.246×0.054×0.204 m; all voxels grounded
+plant.false_chanterelle_fruiting_2: 1,291 cells; 0.216×0.054×0.240 m; all voxels grounded
+plant.cep_fruiting_1: 2,767 cells; 0.120×0.102×0.258 m; all voxels grounded
+plant.cep_fruiting_2: 5,401 cells; 0.258×0.108×0.258 m; all voxels grounded
+plant.fly_agaric_fruiting_1: 2,097 cells; 0.192×0.132×0.126 m; all voxels grounded
+plant.fly_agaric_fruiting_2: 3,517 cells; 0.192×0.132×0.360 m; all voxels grounded
+plant.morel_fruiting_1: 1,448 cells; 0.135×0.099×0.243 m; all voxels grounded
+plant.morel_fruiting_2: 1,587 cells; 0.207×0.099×0.216 m; all voxels grounded
+plant.false_morel_fruiting_1: 1,757 cells; 0.099×0.076×0.139 m; all voxels grounded
+plant.false_morel_fruiting_2: 2,120 cells; 0.243×0.076×0.144 m; all voxels grounded
+
+World cells total: 13,462 → 35,495 (2.64x).
+16 far sprites and 16 matching inventory icons: validated RGBA 64×64 and non-empty.
+All world model cells face-connected to a grounded cell; no detached voxels.
+Runtime Godot visual and performance testing not performed.
+
+Palette follow-up: exact occupied cells preserved for all 16 picked models; all models at most 32 RGB shades. Maximum per-model mean channel change 0.84/255; largest single channel change 32/255. Icons regenerated from the corrected palette.
