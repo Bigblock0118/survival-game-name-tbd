@@ -53,6 +53,7 @@ See `steam-ai-disclosure-draft.md` for why that matters for Steam.
 | Tree far views | 72 PNG in `assets/models/trees/impostors/built/` and 4 albedo and normal maps of the pack birch and oak | `tools/trees/bake_built_impostors.gd`, `bake_impostors.gd` (renders of our own built trees, and of the tree pack models in section 3) | `docs/roadmap/art-and-textures.md` |
 | Field guide pictures | 54 PNG in `assets/guide/` (4 are plates from Block's UI pack) | `tools/guide/guide_art*.py` | `docs/design/hud-and-equipment.md` |
 | Title logo | `assets/ui/title_logo.png` | `tools/ui/make_title_logo.py` (Merriweather Bold, after Block's mockup) | `assets/ui/SOURCES.md` |
+| Title screen campfire video | `assets/ui/title.ogv`, `title.png` | recorded from the game's own render with the capture tool (`title_campfire` shot, `tests/capture/loop_frames.gd`), a 6 s loop at 1280 x 720 with no sound; no AI image or video model and no outside footage. It replaced Grok's clip (Block, 2026-12-24: "We will replace it to avoid risk"), and no frame of that clip is in it. | `assets/ui/SOURCES.md`, `docs/design/capture-tool.md` |
 | Animals and the player body | built in GDScript from boxes (`AnimalModels`, `PlayerModel`) with small generated textures | game code; six 64 px player tiles were added by Codex's pull request 500 and approved by Block | `docs/roadmap/art-and-textures.md`, pull request 500 |
 | 30 construction and basket models | 30 `.glb` in `assets/models/items/` | exported with the generator name "Survival voxel art" (blocky models from Block's sheets 15 and 16) | `docs/roadmap/art-and-textures.md` |
 | Baked motions | `data/motion_pack.json`, `data/motions.json` | baked from Block's motion pack by `tools/animation/bake_motion_pack.gd` (pack: section 3) and hand-written motions | `docs/roadmap/art-and-textures.md` |
@@ -67,7 +68,6 @@ Block and Kyle know.
 | Pack | What ships | What the repository says |
 |---|---|---|
 | UI art pack `survival_ui_art_v01` (2026-12-17) | 44 files in `assets/ui/` + 14 icons, 4 guide plates | "original artwork made for this game" (`assets/ui/SOURCES.md`). Maker and tool not stated. |
-| Title screen campfire video (2026-12-19) | `assets/ui/title.ogv`, `title.png` | **AI-generated video.** Block (2026-12-24): Grok made it from a screenshot of the game, and Claude then darkened it and added the pan round the fire. 736 x 384, 6 s, looped by us with ffmpeg. The screenshot was of our own game, but the moving picture is Grok's output. Grok's terms on commercial use have not been checked. |
 | Tree pack v03 and fix pack v04 | 4 `.glb` (silver birch and oak with a lighter version of each), their bark, leaf and twig JPEGs, and the baked far views | "Block's six-species tree pack"; the models are 70,000 to 113,000 triangles each. Files carry the Blender glTF exporter tag only. |
 | Primitive tool pack v01 | 32 tool `.glb` + 122 JPEG textures in `assets/models/tools/` | The tool models were replaced by our voxel versions; the old `.glb` files "stay for now, unused" (Block, question 960). `export_filter="all_resources"` means they still ship in the build. |
 | Foraged food pack v01 | mussel shell `.glb` + 2 JPEGs in `assets/models/foraged/` | Same: kept, unused except the shell. |
@@ -114,7 +114,7 @@ That decision decides the Steam form's answer (see the disclosure draft).
 |---|---|---|
 | Concept art | `docs/concepts/` (`.gdignore`d, excluded from export) | `map_tiers_stone_age.jpg`; origin not recorded |
 | Preview pictures and benchmark files | `docs/previews/`, `docs/benchmarks/` | our own renders, tests and screenshots |
-| Promo drafts | `docs/promotion/` (11 MP4s and notes) | made by Codex from our own title footage, item art and guide pictures, silent or with the game's own quiet ambience; marked "review copy only", not posted. Narration is to be recorded by Block or Kyle. Any music or voice added later goes in this register. |
+| Promo drafts | `docs/promotion/` (11 MP4s and notes) | the "title footage" in them may be the old Grok title clip (the notes list `assets/ui/title.ogv` as a source, before it was replaced on 2026-12-24), so check each draft and re-cut any that shows it before it is posted; made by Codex from our own title footage, item art and guide pictures, silent or with the game's own quiet ambience; marked "review copy only", not posted. Narration is to be recorded by Block or Kyle. Any music or voice added later goes in this register. |
 | Source for Block's packs | `tools/animation/pack_v03/` | excluded from export (`tools/*`) |
 
 Anything used on the Steam page (capsule, screenshots, trailer, description text) is also "content shipped to players" for the form, so it belongs here too once it exists.
