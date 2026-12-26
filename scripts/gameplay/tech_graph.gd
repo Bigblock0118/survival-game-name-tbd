@@ -1,0 +1,476 @@
+class_name TechGraph
+extends RefCounted
+## The drawn tech tree's graph (asked for by Block, 2026-12-26: "a true tree
+## showing what each tool unlocks and growing to aid direction to progress,
+## toggleable settings to only show certain segments"). It reads the same
+## recipes as Kyle's tech tree page (`TechTree`) and adds what a list of
+## recipes leaves out: the tool each recipe's work needs, and the items a
+## process makes from another (drying, firing, casting, ...).
+##
+## A node is an item, or a group of items drawn as one box (every animal's
+## pelt, say; data/discovery.json "tech_graph" "groups"). Its column is the
+## making step `CraftOrder` works out. An edge goes from what a node needs to
+## the node: an "input" (a recipe's stock or part), a "tool" (the earliest
+## item that does the work) or a "process" (the item it is made from).
+##
+## Only reveals: the graph says what a player has come across, what they can
+## make now and what is one or two things short. Nothing is locked.
+##
+## Worked out once from the data and kept in `Engine` metadata. Nothing here
+## touches the world, so the guide panel reads it on host and clients alike.
+
+const META := "tech_graph_data"
+## The states a node can be in for a player, best first.
+const MADE := "made"
+const HAVE := "have"
+const READY := "ready"
+const SHORT := "short"
+const FAR := "far"
+## A recipe within this many missing things (and with something of it already
+## found) is "short": one step from what the player has.
+const SHORT_MAX := 1
+const MODE_NEXT := "next"
+const MODE_FOUND := "found"
+const MODE_ALL := "all"
+## Process fields that make a graph edge (CraftOrder's, without spoiling).
+const SKIP_PROCESS := ["spoil"]
+
+
+static func cfg() -> Dictionary:
+	return GameData.discovery().get("tech_graph", {})
+
+
+## {"nodes": {nid: node}, "of": {item id: nid}, "segments": [{id, name}]}.
+## node: id, name, icon (an item id), members, step, seg, ways, ins {nid:
+## kind}, outs {nid: true}, leaf.
+static func graph() -> Dictionary:
+	var sig := GameData.items().size() * 10000 + GameData.recipes().size()
+	if Engine.has_meta(META):
+		var cached: Dictionary = Engine.get_meta(META)
+		if int(cached.get("sig", -1)) == sig:
+			return cached
+	var built := build()
+	built["sig"] = sig
+	Engine.set_meta(META, built)
+	return built
+
+
+## A text of the drawn tree (data/discovery.json "tech_graph" "labels").
+static func label(key: String) -> String:
+	return str((cfg().get("labels", {}) as Dictionary).get(key, key))
+
+
+# --- naming: segments and groups ----------------------------------------------
+
+## The segment id an item belongs to (the first rule that matches), or the
+## "other" one.
+static func segment_of(id: String) -> String:
+	var it := GameData.item(id)
+	for rule in cfg().get("segments", []):
+		if _matches(rule, id, it):
+			return str(rule["id"])
+	return str((cfg().get("other", {}) as Dictionary).get("id", "parts"))
+
+
+static func _matches(rule: Dictionary, id: String, it: Dictionary) -> bool:
+	if (rule.get("ids", []) as Array).has(id):
+		return true
+	if (rule.get("category", []) as Array).has(str(it.get("category", ""))):
+		return true
+	for f in rule.get("flag", []):
+		if it.has(str(f)):
+			return true
+	for p in rule.get("prefix", []):
+		if id.begins_with(str(p)):
+			return true
+	for s in rule.get("suffix", []):
+		if id.ends_with(str(s)):
+			return true
+	for k in rule.get("contains", []):
+		if id.contains(str(k)):
+			return true
+	return false
+
+
+## The group an item is drawn in ("" for none).
+static func group_of(id: String) -> String:
+	for gr in cfg().get("groups", []):
+		var pre: Array = gr.get("prefix", [])
+		var pre_ok := pre.is_empty()
+		for p in pre:
+			pre_ok = pre_ok or id.begins_with(str(p))
+		if not pre_ok:
+			continue
+		var suf: Array = gr.get("suffix", [])
+		var suf_ok := suf.is_empty()
+		for s in suf:
+			suf_ok = suf_ok or id.ends_with(str(s))
+		if suf_ok:
+			return str(gr["id"])
+	return ""
+
+
+static func group_name(gid: String) -> String:
+	for gr in cfg().get("groups", []):
+		if str(gr["id"]) == gid:
+			return str(gr["name"])
+	return gid
+
+
+# --- building ---------------------------------------------------------------------
+
+static func _targets(v: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if v is String:
+		out.append(v)
+	elif v is Dictionary:
+		for k in CraftOrder.TARGET_KEYS:
+			if (v as Dictionary).get(k) is String:
+				out.append(str(v[k]))
+	elif v is Array:
+		for x in v:
+			out.append_array(_targets(x))
+	return out
+
+
+static func build() -> Dictionary:
+	var items := GameData.items()
+	var recipes := GameData.recipes()
+	var needs: Dictionary = TechTree.graph()["needs"]
+	var tool_ids: Array[String] = []
+	for id in items:
+		if not ToolDefs.tool_data(str(id)).is_empty():
+			tool_ids.append(str(id))
+	tool_ids.sort()
+	# 1. Every way to come by an item: {"in": [item ids], "works": [{"word", "ok"}], "kind"}.
+	var ways := {}
+	var touched := {}   # items that take part in the graph
+	for rid in needs:
+		var r: Dictionary = recipes[rid]
+		var outs: Array[String] = [str(r.get("output", ""))]
+		for o in r.get("also", []):
+			outs.append(str(o.get("item", "")) if o is Dictionary else str(o))
+		var works := []
+		for w in CraftChoices.tools_needed(r):
+			var ok: Array[String] = []
+			for t in tool_ids:
+				if Crafting.tool_ok(w, t):
+					ok.append(t)
+			works.append({"word": Crafting.tool_word(w).get_slice(" (", 0), "ok": ok})
+		var way := {"in": needs[rid].duplicate(), "works": works, "kind": "input"}
+		for o in outs:
+			if items.has(o):
+				if not ways.has(o):
+					ways[o] = []
+				(ways[o] as Array).append(way)
+				touched[o] = true
+		for i in way["in"]:
+			touched[str(i)] = true
+		for w in works:
+			for t in w["ok"]:
+				touched[t] = true
+	for id in items:
+		var it: Dictionary = items[id]
+		for f in CraftOrder.PROCESS_FIELDS:
+			if SKIP_PROCESS.has(f) or not it.has(f):
+				continue
+			for t in _targets(it[f]):
+				if not items.has(t) or t == str(id):
+					continue
+				# Keep a process only where it joins the recipe graph: a cooked
+				# or spoiled food is not part of the tree.
+				if not (touched.has(t) or (touched.has(str(id)) and not GameData.item(t).has("food"))):
+					continue
+				if not ways.has(t):
+					ways[t] = []
+				(ways[t] as Array).append({"in": [str(id)], "works": [], "kind": "process"})
+				touched[t] = true
+				touched[str(id)] = true
+	# 2. Nodes: an item, or a group of items.
+	var nodes := {}
+	var of := {}
+	var ids: Array[String] = []
+	for id in touched:
+		ids.append(str(id))
+	ids.sort()
+	for id in ids:
+		var gid := group_of(id)
+		var nid := ("group:" + gid) if gid != "" else id
+		of[id] = nid
+		if not nodes.has(nid):
+			nodes[nid] = {"id": nid, "name": group_name(gid) if gid != "" else ItemDefs.item_name(id), "icon": id,
+				"members": [], "step": CraftOrder.item_step(id), "seg": segment_of(id), "ways": [],
+				"ins": {}, "outs": {}, "does": [], "leaf": true}
+		var n: Dictionary = nodes[nid]
+		(n["members"] as Array).append(id)
+		n["step"] = mini(int(n["step"]), CraftOrder.item_step(id))
+		if gid != "" and CraftOrder.item_step(id) < CraftOrder.item_step(str(n["icon"])):
+			n["icon"] = id
+	# 3. Ways and edges.
+	for id in ids:
+		var n2: Dictionary = nodes[of[id]]
+		for way in ways.get(id, []):
+			(n2["ways"] as Array).append(way)
+			n2["leaf"] = false
+			for i in way["in"]:
+				_link(nodes, of, str(i), str(of[id]), str(way["kind"]))
+			for w in way["works"]:
+				var pick := ""
+				for t in w["ok"]:
+					var does: Array = nodes[of[t]]["does"]
+					if not does.has(w["word"]):
+						does.append(w["word"])
+					if pick == "" or CraftOrder.item_step(t) < CraftOrder.item_step(pick):
+						pick = t
+				if pick != "":
+					_link(nodes, of, pick, str(of[id]), "tool")
+	var segs := []
+	for rule in cfg().get("segments", []):
+		segs.append({"id": str(rule["id"]), "name": str(rule["name"])})
+	var other: Dictionary = cfg().get("other", {})
+	segs.append({"id": str(other.get("id", "parts")), "name": str(other.get("name", "Other"))})
+	return {"nodes": nodes, "of": of, "segments": segs}
+
+
+static func _link(nodes: Dictionary, of: Dictionary, src: String, dst_nid: String, kind: String) -> void:
+	if not of.has(src):
+		return
+	var a := str(of[src])
+	if a == dst_nid:
+		return
+	var dst: Dictionary = nodes[dst_nid]
+	if not (dst["ins"] as Dictionary).has(a) or kind == "input":
+		dst["ins"][a] = kind
+	(nodes[a]["outs"] as Dictionary)[dst_nid] = true
+
+
+# --- what a player has ------------------------------------------------------------
+
+## {nid: {"s": state, "miss": [names of what is missing]}} for a player who has
+## come across `kn` ({item id: true}) and made `made` ({item id: true}).
+static func states(g: Dictionary, kn: Dictionary, made: Dictionary) -> Dictionary:
+	var nodes: Dictionary = g["nodes"]
+	var of: Dictionary = g["of"]
+	var out := {}
+	for nid in nodes:
+		var n: Dictionary = nodes[nid]
+		var made_any := false
+		var known_any := false
+		for m in n["members"]:
+			made_any = made_any or made.has(m)
+			known_any = known_any or kn.has(m)
+		if made_any:
+			out[nid] = {"s": MADE, "miss": []}
+			continue
+		if known_any:
+			out[nid] = {"s": HAVE, "miss": []}
+			continue
+		if bool(n["leaf"]):
+			out[nid] = {"s": FAR, "miss": []}
+			continue
+		var best: Array = []
+		var best_score := 1 << 30
+		for way in n["ways"]:
+			var miss: Array[String] = []
+			var hits := 0
+			for i in way["in"]:
+				if not kn.has(i):
+					var nm := str(nodes[of[i]]["name"])
+					if not miss.has(nm):
+						miss.append(nm)
+				else:
+					hits += 1
+			for w in way["works"]:
+				var ok: Array = w["ok"]
+				if ok.is_empty():
+					continue
+				var have := false
+				for t in ok:
+					if kn.has(t):
+						have = true
+						break
+				if not have and not miss.has(str(w["word"])):
+					miss.append(str(w["word"]))
+				elif have:
+					hits += 1
+			# A way with nothing known in it is not within reach: "short"
+			# means a step from what the player already has.
+			var score := miss.size() + (1000 if hits == 0 and not miss.is_empty() else 0)
+			if score < best_score:
+				best = miss
+				best_score = score
+			if best_score == 0:
+				break
+		var s := FAR
+		if best_score == 0:
+			s = READY
+		elif best_score <= SHORT_MAX:
+			s = SHORT
+		out[nid] = {"s": s, "miss": best}
+	return out
+
+
+static func _state(st: Dictionary, nid: String) -> String:
+	return str((st.get(nid, {}) as Dictionary).get("s", FAR))
+
+
+## The nodes to draw: {nid: true}. `off` holds the segment ids switched off.
+## An end product: something that leads to no other box and is no tool. The
+## tree's trunk and branches are the rest. With `ends` false the end products
+## stay out of the drawing, except what the player has made or found (they
+## are listed under the box they come from).
+static func is_end(n: Dictionary) -> bool:
+	return (n["outs"] as Dictionary).is_empty() and (n["does"] as Array).is_empty()
+
+
+static func visible(g: Dictionary, st: Dictionary, mode: String, off: Dictionary, ends := true) -> Dictionary:
+	var nodes: Dictionary = g["nodes"]
+	var vis := {}
+	# How far along the player is: the latest making step of what they have or
+	# can make. Boxes shown only as "???" stop one step past it, so the tree
+	# grows with the player instead of showing all that lies ahead.
+	var reach := 0
+	for nid in nodes:
+		var rs := _state(st, nid)
+		if not bool(nodes[nid]["leaf"]) and (rs == MADE or rs == HAVE or rs == READY):
+			reach = maxi(reach, int(nodes[nid]["step"]))
+	for nid in nodes:
+		var n: Dictionary = nodes[nid]
+		if bool(n["leaf"]) or off.has(n["seg"]):
+			continue
+		var s := _state(st, nid)
+		if not ends and is_end(n) and s != MADE and s != HAVE:
+			continue
+		match mode:
+			MODE_ALL:
+				vis[nid] = true
+			MODE_NEXT:
+				if s == READY or s == SHORT:
+					vis[nid] = true
+			_:
+				if s != FAR:
+					vis[nid] = true
+				elif int(n["step"]) <= reach + 1:
+					for src in n["ins"]:
+						var ss := _state(st, str(src))
+						if ss == MADE or ss == HAVE:
+							vis[nid] = true
+							break
+	# What the shown boxes need is shown beside them: a leaf (something found
+	# in the world), or in "next" mode the other parts as well.
+	var main := vis.keys()
+	for nid in main:
+		var ns := _state(st, str(nid))
+		for src in nodes[nid]["ins"]:
+			var sn: Dictionary = nodes[src]
+			if vis.has(src):
+				continue
+			var ss := _state(st, str(src))
+			if mode == MODE_NEXT:
+				vis[src] = true
+			elif bool(sn["leaf"]) and (mode == MODE_ALL or ss == HAVE or ns == READY or ns == SHORT):
+				vis[src] = true
+	return vis
+
+
+## The box to point at next: the earliest thing that can be made now, else the
+## closest to it. "" when nothing is in reach.
+static func next_try(g: Dictionary, st: Dictionary) -> String:
+	var nodes: Dictionary = g["nodes"]
+	var best := ""
+	var rank := 1 << 30
+	for nid in nodes:
+		var n: Dictionary = nodes[nid]
+		var s := _state(st, nid)
+		if bool(n["leaf"]) or (s != READY and s != SHORT):
+			continue
+		var miss: int = (st[nid]["miss"] as Array).size()
+		var r := int(n["step"]) * 100 + miss * 1000 * 100
+		if best == "" or r < rank or (r == rank and str(n["name"]) < str(nodes[best]["name"])):
+			best = str(nid)
+			rank = r
+	return best
+
+
+# --- layout ---------------------------------------------------------------------------
+
+## Where each shown box goes, in grid cells: {"pos": {nid: Vector2i(column,
+## row)}, "cols": [{"step", "x0", "n"}] (one per making step, `n` columns
+## wide), "width": columns, "height": rows}. A step with many boxes is cut into
+## several columns of `rows_per_column`; the order in a column follows the
+## boxes it joins to, to keep the lines short.
+static func layout(g: Dictionary, vis: Dictionary) -> Dictionary:
+	var nodes: Dictionary = g["nodes"]
+	var rows := maxi(4, int(cfg().get("rows_per_column", 14)))
+	var seg_ix := {}
+	for i in (g["segments"] as Array).size():
+		seg_ix[g["segments"][i]["id"]] = i
+	var by_step := {}
+	for nid in vis:
+		var step: int = nodes[nid]["step"]
+		if not by_step.has(step):
+			by_step[step] = []
+		(by_step[step] as Array).append(str(nid))
+	var steps: Array = by_step.keys()
+	steps.sort()
+	var y := {}
+	for step in steps:
+		var arr: Array = by_step[step]
+		arr.sort_custom(func(a, b):
+			var sa: int = seg_ix.get(nodes[a]["seg"], 99)
+			var sb: int = seg_ix.get(nodes[b]["seg"], 99)
+			if sa != sb:
+				return sa < sb
+			return str(nodes[a]["name"]) < str(nodes[b]["name"]))
+		_set_rows(arr, y)
+	for sweep in 4:
+		var forward := sweep % 2 == 0
+		var order := steps if forward else steps.duplicate()
+		if not forward:
+			order.reverse()
+		for step in order:
+			var arr2: Array = by_step[step]
+			var key := {}
+			for nid in arr2:
+				var tot := 0.0
+				var cnt := 0
+				var links: Dictionary = nodes[nid]["ins"] if forward else nodes[nid]["outs"]
+				for o in links:
+					if vis.has(o) and int(nodes[o]["step"]) != int(step):
+						tot += float(y[o])
+						cnt += 1
+				key[nid] = tot / cnt if cnt > 0 else float(y[nid])
+			arr2.sort_custom(func(a, b):
+				if key[a] != key[b]:
+					return key[a] < key[b]
+				return str(nodes[a]["name"]) < str(nodes[b]["name"]))
+			_set_rows(arr2, y)
+	var pos := {}
+	var cols := []
+	var x := 0
+	var height := 0
+	for step in steps:
+		var arr3: Array = by_step[step]
+		var n_sub := ceili(float(arr3.size()) / rows)
+		for i in arr3.size():
+			pos[arr3[i]] = Vector2i(x + i / rows, i % rows)
+		height = maxi(height, mini(arr3.size(), rows))
+		cols.append({"step": step, "x0": x, "n": n_sub})
+		x += n_sub
+	return {"pos": pos, "cols": cols, "width": x, "height": height}
+
+
+## Rows 0..n-1 in list order, scaled to 0..1 so columns of different lengths
+## line up.
+static func _set_rows(arr: Array, y: Dictionary) -> void:
+	var span := maxf(1.0, float(arr.size() - 1))
+	for i in arr.size():
+		y[arr[i]] = float(i) / span
+
+
+## The stage heading for a making step.
+static func band_name(step: int) -> String:
+	for b in cfg().get("bands", []):
+		if step >= int(b["from"]) and step <= int(b["to"]):
+			return str(b["name"])
+	return ""
