@@ -1,0 +1,22 @@
+# A 2 block tide and bigger storm waves (2026-12-26)
+
+Asked for by Kyle: "lets make the tide move 2 blocks now" and "bigger waves and swells in the deep sea with bad weather".
+
+## The tide
+
+- The sea now falls 2 m at full and new moon and 1 m at the half moons (`data/climate.json` "tides"; 1 m and 0.5 m before).
+- What the falling tide leaves dry (aiming, animals, building a tidal weir) and breath under water were written for one metre and now follow however far the tide falls (`Sea.water_left`, `PlayerSurvival.head_under`).
+- A river's last reach keeps 0.3 m of water for swimming and aiming too, as it is drawn (`Sea.RIVER_KEEPS_M`).
+- Sea animals left by the tide look 48 m round them for water (32 m before), since wider flats fall dry.
+- After a 6 hour skip the sea takes about 22 seconds to move 1.3 m, at the same speed as before.
+
+## The waves
+
+- Crests stand up to 3 m over still water in a gale (1.2 m before) and about 2.1 m in a thunderstorm, and the waves are twice as long; calm weather is nearly unchanged.
+- They still stand only over deep water: nothing changes along the beach.
+- Swimmers are carried up and down with the water (`SeaWaves.rise_mps`), since a storm sea rises faster than anyone swims.
+- A canoe tips at a steeper wave (0.2 instead of 0.15), so bow on to the waves it is still never rolled over in a gale, and from the side it is.
+- Fish and floating items stay at the still surface as before (question 3804), which shows more with troughs this deep.
+
+No save change.
+Not seen on a graphics card yet.
