@@ -286,6 +286,7 @@ func _init() -> void:
 	_captions.visible = false
 	_build_help()
 	_world_pause_note = _label(_root, 22)
+	ShotPrivacy.mark(_world_pause_note)   # names who paused
 	_world_pause_note.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_world_pause_note.position = Vector2(-260, 90)
 	_world_pause_note.custom_minimum_size = Vector2(520, 0)
@@ -557,6 +558,7 @@ func _build_messages() -> void:
 	_msg_box.alignment = BoxContainer.ALIGNMENT_END
 	_msg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_msg_box)
+	ShotPrivacy.mark(_msg_box)   # left out of bug report screenshots
 
 
 ## The minimap, top right: a live map in the map slot (Maps).
@@ -728,6 +730,7 @@ func _step_tips(delta: float) -> void:
 func message(text: String, seconds := 4.0) -> void:
 	if text == "":
 		return
+	text = PadPrompts.words(text)
 	seconds *= GameSettings.message_mult()
 	# The same message again while it is still showing stacks ("x3").
 	if not _messages.is_empty() and _messages[-1][2] == text:
@@ -835,15 +838,19 @@ func options_open() -> bool:
 
 
 ## Esc → Report a bug... (or F8): the report panel takes the pause menu's
-## place, after a screenshot of the game without the menu over it.
+## place, after a screenshot of the game without the menu over it, and
+## without names, chat or messages (ShotPrivacy; Block, 2026-12-25).
 func open_bug_report() -> void:
 	_pause.visible = false
 	var img: Image = null
 	if DisplayServer.get_name() != "headless" and is_inside_tree():
+		var hidden := ShotPrivacy.hide_all(get_tree())
 		await RenderingServer.frame_post_draw
 		if not _paused:   # Esc was pressed again while the picture was taken
+			ShotPrivacy.restore(hidden)
 			return
 		img = get_viewport().get_texture().get_image()
+		ShotPrivacy.restore(hidden)
 	bug_report.open(img)
 
 
@@ -1026,7 +1033,7 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_target.text = title
 	_target_sub.text = detail
 	_target_sub.visible = detail != ""
-	var key := str(actions)
+	var key := str(actions) + str(PadPrompts.active()) + PadPrompts.style()   # pad pictures follow the pad
 	if key == _actions_key:
 		return
 	_actions_key = key
@@ -1039,6 +1046,7 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 
 ## The next-step hint in the tips box, top right ("" hides it).
 func set_hint(text: String) -> void:
+	text = PadPrompts.words(text)   # keys named as the pad's buttons while it is in use
 	_hint_row.visible = text != ""
 	_hint.text = text
 	_tips_box.visible = _hint_row.visible or _step_row.visible or not _tips.is_empty()
@@ -1065,6 +1073,7 @@ func step_text() -> String:
 func tip(text: String, seconds := 12.0) -> void:
 	if text == "":
 		return
+	text = PadPrompts.words(text)
 	seconds *= GameSettings.message_mult()
 	for t in _tips:
 		if t[2] == text:
@@ -1100,6 +1109,17 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_theme_stylebox_override("panel", UiStyle.keycap(possible))
 	badge.custom_minimum_size = Vector2(78, 0)
+	var pad := PadPrompts.badge(key, 12, possible) if PadPrompts.active() else null
+	if pad != null:   # a gamepad in use: its button pictures (PadPrompts)
+		badge.add_child(pad)
+		row.add_child(badge)
+		var pl := _label(row, 13, false)
+		pl.text = PadPrompts.words(text)
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pl.custom_minimum_size = Vector2(300, 0)
+		if not possible:
+			pl.modulate = Color(1, 1, 1, 0.5)
+		return row
 	var kl := _label(badge, 12, false)
 	kl.text = UiStyle.key_words(key)
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

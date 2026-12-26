@@ -4,7 +4,7 @@
     "nothing": "Nothing comes to mind about this yet."
   },
   "camps": {
-    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. A lean_to camp has a lean-to standing (Camps.lean_to_blocks: posts, a beam, thatched rafters, wattle side walls, a leaf bed; Block, 2026-12-20), each piece keeping the stack in `lean_to_pieces`, and `lean_to` loot lying beside it. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
+    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). Islands (Kyle, question 3510): an island of island_min_r or more holds a whole old camp, every part, by island_chance. The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. A lean_to camp has a lean-to standing (Camps.lean_to_blocks: posts, a beam, thatched rafters, wattle side walls, a leaf bed; Block, 2026-12-20), each piece keeping the stack in `lean_to_pieces`, and `lean_to` loot lying beside it. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
     "count": 5,
     "first_near": [108, 128],
     "first_m": [30, 70],
@@ -14,6 +14,8 @@
     "snare_m": [6.0, 12.0],
     "tries": 60,
     "extra_parts": 2,
+    "island_chance": 0.75,
+    "island_min_r": 60.0,
     "lean_to_pieces": {
       "post": {"item": "wooden_post", "material": "oak", "condition": "seasoned"},
       "beam": {"item": "hewn_beam", "material": "oak", "condition": "seasoned"},
@@ -151,6 +153,17 @@
       "carving": "Copied a rock drawing: %s"
     },
     "drawings": "Rock drawings copied"
+  },
+  "tech_tree": {
+    "_doc": "The tech tree page in the field guide (asked for by Kyle, 2026-12-24; TechTree). Everything a player has had in their hands opens the recipes it goes into; a recipe is unlocked once they have come across all it needs, and what they haven't shows as ???. It only reveals: crafting and the other guide pages stay open (Kyle, 2026-12-24; Block, question 8). `count` takes things found, recipes unlocked and all recipes; `needs_more` and `hidden` take a number.",
+    "intro": "Each new thing you pick up or make opens the branches it leads to. A recipe unlocks once you have come across everything it needs; ??? is something you haven't found yet.",
+    "count": "%d things found, %d of %d recipes unlocked.",
+    "empty": "Nothing found yet. Pick something up to start your tree.",
+    "ready": "Unlocked, not made yet",
+    "branches": "Branches",
+    "made": "Made",
+    "needs_more": "needs %d more",
+    "hidden": "%d more recipes are still hidden."
   },
   "old_sites": {
     "_doc": "Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds; OldSites). World generation rolls each kind once per 512 m region against its `chance`, then tries up to `tries` places (an adit starts from the region's rock outcrops and searches `search_m` blocks round one for a rock face with `depth` blocks of rock behind it, `min_depth` at least). A site keeps `spacing_m` from the other old sites of its region and `camp_m` from its camps. Open ground sites (mound, heap, kiln ring) need one level over a `radius` footprint, `from_water_m` from water, `tree_clear_m` clear of trees. Walking within `find_m` writes `note` in the journal with a link (`link`) to the guide `page`, and says `found`; every map you carry with a marked page there marks the site once with the `map_sign` sign named `map_name`, and says `map_marked` (Block, question 3401). Per kind: `loot` lies about (the same item fields as the camps' loot; `chance` for some, `at` for an adit: end or mid of the tunnel); the charcoal mound's earth ring (`ring_m` radius from and to, `gap` chance a block has washed away, `earth` block); the slag heap's `rubble` block and `hearth_m` (its smelting hearth's distance); the kiln ring's `bricks` still laid (a kiln's first courses: 4 is the firebox) and `ash`.",

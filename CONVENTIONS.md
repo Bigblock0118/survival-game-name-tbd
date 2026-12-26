@@ -105,6 +105,9 @@ when this file and they disagree, they win. Keep this file in step with them
   updating every use and the validation in the same change.
   Never use a key twice in one JSON object (Godot keeps the last without a
   word): CI checks it, and so does `python3 .github/scripts/data_keys.py`.
+- A link from one `.md` file to another file or heading must exist: CI
+  checks it, and so does `python3 .github/scripts/doc_links.py`. Run it
+  after renaming, moving or deleting a `.md` file.
 - A feature's new items, guide pages and art go in its own small file:
   `data/items/<feature>.json` (`{"items": {...}}`), `data/guide/<feature>.json`
   (`chapters`, `sources`, `search_words`) and `data/textures/<feature>.json`
@@ -225,7 +228,7 @@ when this file and they disagree, they win. Keep this file in step with them
   `.claude/skills/NAME/SKILL.md` (Block, 2026-12-25; list in
   `.claude/skills/README.md`): `start-work`, `run-tests`,
   `bump-save-version`, `add-item`, `open-question`, `review-agent-pr`,
-  `f10-benchmark`. Open the one that fits before you start. They hold
+  `f10-benchmark`, `playtest-build`, `failing-check` and others. Open the one that fits before you start. They hold
   commands, not rules: `CLAUDE.md` is right where they differ.
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
@@ -281,7 +284,8 @@ when this file and they disagree, they win. Keep this file in step with them
   (`--rendering-driver vulkan`) and light (`WorldLighting`), never `opengl3`:
   it draws the grass block much lighter than the game does.
 - A new or changed system also adds or updates its field guide page in
-  `data/guide/<feature>.json` (with a picture if it helps; Block previews pictures first).
+  `data/guide/<feature>.json` (with a picture if it helps; Block previews pictures first),
+  listed in its chapter in `data/guide_layout.json` with a line saying what it is for.
 - Every change keeps the plan and design current: the part's file in
   `docs/roadmap/` (what's built, partly built with branch and next step) and
   the system's file in `docs/design/`. A build report is a new file in

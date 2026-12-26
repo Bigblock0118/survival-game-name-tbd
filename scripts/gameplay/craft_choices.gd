@@ -9,11 +9,14 @@ extends RefCounted
 ##   rest is one "show all" away (`visible_entries`);
 ## - what can be made right now comes first; what lacks parts, a tool, the
 ##   right surface or dry wood comes last, greyed, saying what is missing;
+## - each of the two runs earliest first: in order of when it can be made, by
+##   the making steps from bare hands (`CraftOrder`; Block, 2026-12-25);
 ## - the last thing the player chose from this stock is remembered (player
 ##   dict "craft_last", by stock item id) and comes first, and laying the same
 ##   stock again chooses it straight away (Workpieces.place);
-## - long lists get group headings (data/recipes.json "choices") and a few
-##   typed letters filter them;
+## - long lists get headings for those runs ("Can make now", "Missing
+##   something"), and a few typed letters filter them by name or group
+##   (data/recipes.json "choices");
 ## - `likely` names the craft the crosshair suggests for stock in hand or an
 ##   unchosen workpiece.
 ## Static and UI-free: it reads the authority, never changes it, except
@@ -23,6 +26,7 @@ const LAST_KEY := "craft_last"
 const MISSING_GROUP := "Missing something"
 const CHOSEN_GROUP := "Making now"
 const LAST_GROUP := "Last time"
+const READY_GROUP := "Can make now"
 
 
 static func cfg() -> Dictionary:
@@ -203,9 +207,10 @@ static func remember(a: GameAuthority, pid: int, item_id: String, rid: String) -
 
 ## Every recipe the workpiece's stock can become, as rows in display order:
 ## {rid, name, group, kind, ready, why, fits_held, last, chosen, locked,
-## choosable}.
-## Ready ones first (the remembered pick at the very top), by group, then
-## the rest by group. `locked`: work has started on another recipe.
+## choosable, step, output}.
+## Ready ones first (the remembered pick at the very top), then the rest,
+## each earliest first (`step`, CraftOrder). `locked`: work has started on
+## another recipe.
 static func entries(a: GameAuthority, pid: int, e: Dictionary) -> Array:
 	if e.is_empty():
 		return []
@@ -224,14 +229,16 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary) -> Array:
 		var why := missing_text(a, pid, e, rid, have)
 		out.append({"rid": rid, "name": str(r["name"]), "group": group_of(rid), "kind": str(r["kind"]),
 			"ready": why == "", "why": why, "fits_held": fits_held(r, tool_id), "last": rid == last,
-			"chosen": rid == cur, "locked": started and rid != cur, "choosable": choosable(e, rid), "order": n})
+			"chosen": rid == cur, "locked": started and rid != cur, "choosable": choosable(e, rid), "order": n,
+			"step": CraftOrder.recipe_step(rid), "stage": CraftOrder.stage_rank(str(r.get("output", ""))),
+			"output": str(r.get("output", ""))})
 		n += 1
 	out.sort_custom(_before)
 	return out
 
 
-## Where a row is listed: what is being made, the remembered pick, its
-## group when it can be made now, or "Missing something".
+## Where a row is listed: what is being made, the remembered pick, "Can
+## make now", or "Missing something".
 static func shown_group(x: Dictionary) -> String:
 	if bool(x["chosen"]):
 		return CHOSEN_GROUP
@@ -239,7 +246,7 @@ static func shown_group(x: Dictionary) -> String:
 		return MISSING_GROUP
 	if bool(x["last"]):
 		return LAST_GROUP
-	return str(x["group"])
+	return READY_GROUP
 
 
 static func _rank(x: Dictionary) -> int:
@@ -249,16 +256,23 @@ static func _rank(x: Dictionary) -> int:
 		LAST_GROUP:
 			return -1
 		MISSING_GROUP:
-			return 1000
-	return _group_rank(str(x["group"]))
+			return 1
+	return 0
 
 
+## In order of when it can be made (Block, 2026-12-25): fewer making steps
+## from bare hands first, then the rougher stage (improvised, basic,
+## refined), then the group, then the data's own order.
 static func _before(x: Dictionary, y: Dictionary) -> bool:
 	var rx := _rank(x)
 	var ry := _rank(y)
 	if rx != ry:
 		return rx < ry
-	if rx == 1000 and _group_rank(str(x["group"])) != _group_rank(str(y["group"])):
+	if int(x["step"]) != int(y["step"]):
+		return int(x["step"]) < int(y["step"])
+	if int(x["stage"]) != int(y["stage"]):
+		return int(x["stage"]) < int(y["stage"])
+	if _group_rank(str(x["group"])) != _group_rank(str(y["group"])):
 		return _group_rank(str(x["group"])) < _group_rank(str(y["group"]))
 	return int(x["order"]) < int(y["order"])
 

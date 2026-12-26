@@ -173,6 +173,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Start screen and main menu (asked for by Block, 2026-12-19)](docs/roadmap/m6-start-menu.md)
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
 - [The Jimbo debuff, a playtest joke (asked for by Block, 2026-12-23)](docs/roadmap/m6-jimbo-debuff.md)
+- [Controller support (asked for by Block, 2026-12-24)](docs/roadmap/controller-support.md)
 - [Bug reports from the game (asked for by Block, 2026-12-23)](docs/roadmap/m6-bug-reports.md)
 - [Local playtest log: deaths, hints, stuck points, frame spikes (asked for by Block, 2026-12-24)](docs/roadmap/m6-playtest-log.md)
 - [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)
@@ -184,6 +185,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 ### Not yet in a milestone
 
+- [Fen and bog: design draft, soft ground rules and a first draft of generation on main (pull request 556; started by Kyle, 2026-12-23; questions 3100 to 3109)](docs/roadmap/fen-and-bog.md)
 - [Trailer capture tool: scripted camera shots for trailers and clips (Block, 2026-12-23)](docs/roadmap/trailer-capture.md)
 - [Mods: data-only mods from a folder, items, recipes, guide pages and textures (decided by Block, 2026-12-24)](docs/roadmap/mods.md)
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)

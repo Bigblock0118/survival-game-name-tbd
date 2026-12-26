@@ -170,6 +170,7 @@ The things to leave alone:
   An items part holds `{"items": {...}}`; a textures part any of `blocks`, `entities`, `models` and `items`; a guide part `chapters` (a chapter id already there gets the pages at its end, a new one needs a `title`), `sources` and `search_words`.
   An id or key defined twice (in the big file and a part, or in two parts) fails at startup and in CI (`.github/scripts/data_keys.py`), so the first one is never silently replaced; keys starting with `_` are notes.
   The big files stay valid and nothing has been moved out of them yet.
+  A new guide page is also listed in its chapter in `data/guide_layout.json`, in reading order, with a line in its "about" saying what the page is for (Block, 2026-12-25: the guide "more logically organized"); a page it doesn't list still shows, at the end of the chapter that takes its guide chapter id.
 
 ## Architecture (co-op ready; solo first)
 
@@ -231,11 +232,13 @@ Systems, one file each:
 - [F10 benchmark report](docs/design/benchmark.md): what F10 measures, waiting for loading, the build's commit, game hour and sun, the shadow pass's cost, the animals line in parts, the five slowest frames, co-op's line and parts (`Benchmark`, `FrameTimes`, `BuildInfo`, `CoopBench`).
 - [Falls and sprains](docs/design/falls.md): harm by fall height, load and water, sprained ankles that limp you longer the higher the fall, landings reported to the authority (`FallDamage`, `request_land`), animals falling by the same table and herds driven over an edge (`AnimalFalls`).
 - [Farming](docs/design/farming.md): tilling, plots, three soil nutrients shown as leaf, root and ash strength and crop rotation (`SoilNutrients`), weeds and the weeds item, weed tufts drawn on a weedy plot (`WeedTufts`), fallow plots weeding over and going back to grass after a season untended (`Weeds`), sowing, crop growth, frost, overwintering grains, reaping with the sickle and shattering ears (`Reaping`).
+- [Fens and raised bogs](docs/design/fen-and-bog.md): fens round some basin lakes beyond the first map, bare peat in their hollows, a raised bog of bog moss on the wider ones (`Fens`), first draft on main (pull request 556).
 - [Fire](docs/design/fire.md): laying, lighting, fuel, ash, embers, sparks, heat-treating, fire models, food drawn on the spit and stones (`CookViews`), a fire's heat shown as flame colour, shimmer and degrees in the target box (`FireHeat`).
 - [Fish ponds](docs/design/fish-ponds.md): fish lifted alive out of a basket trap or net while carrying water, let into a closed pond (still, cut off from streams and the sea) and kept there, spawning in their months, caught again by a trap in the pond (`FishPonds`).
 - [Floodplains along big rivers](docs/design/floodplain.md): flat valley floors of deep silt beside basin rivers, oxbow ponds, alder carr and meadowsweet, none in the first map (`WorldGenerator.FLOOD_W`, `on_floodplain`).
 - [Footprints and animal tracks](docs/design/footprints.md): prints of players and land animals in snow, mud and sand, how they fade, reading them with the crosshair (`Footprints`, `FootprintViews`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
+- [Gamepad and controller](docs/design/controller.md): a gamepad sending the keys and mouse buttons the game reads, held as long as its buttons are, its layout in `data/controls.json`, analog walking, the right stick as mouse look, the menu cursor (`PadInput`), button prompts and pictures that follow the pad (`PadPrompts`).
 - [Granite moor](docs/design/granite-moor.md): granite domes beyond the first map (`Geology.domes`), the heath upland, tors, peat hollows, heather, bilberry, gorse, bracken and cotton grass.
 - [Ground stone axes and adzes](docs/design/ground-stone.md): sandstone slabs, ground axes and adzes, hewing.
 - [Haulers: travois and sledge](docs/design/haulers.md): travois and sledge, hitching, lashed logs.
@@ -267,7 +270,7 @@ Systems, one file each:
 - [Threshing floors and crushing stones](docs/design/pounding.md): beating ears and winnowing grain in the wind on a threshing floor, crushing ore, bones, shells and rubble on the crushing stone (sandstone, granite or basalt, wearing), grinding flour on the saddle quern, the flail, straw uses (`Pounding`, `PoundingVoxels`).
 - [Plant growth, spread and trails](docs/design/plants-and-trails.md): growth stages, spread, grass creeping back, trails, their trodden, trail earth and packed earth looks.
 - [Pottery](docs/design/pottery.md): coiling, temper, burnishing, drying greenware, pit firing, clay pieces.
-- [Progression aids: thoughts, camps, journal, teaching, carvings, clues](docs/design/progression-aids.md): inspect thoughts, abandoned camps, journal, teaching, rock carvings, world clues.
+- [Progression aids: thoughts, camps, journal, teaching, carvings, clues](docs/design/progression-aids.md): inspect thoughts, abandoned camps, journal, the tech tree page that opens with what you pick up (`TechTree`), teaching, rock carvings, world clues.
 - [Progression hints and goals](docs/design/progression-hints.md): next-step hints, tips box, Leads to lines, current goals.
 - [Quarter-block terrain](docs/design/quarter-block-terrain.md): half-height ground blocks, so hills rise in 0.5 m steps.
 - [Regions built on demand](docs/design/regions-on-demand.md): building regions near players and in the background, chunk dictionary.
@@ -282,10 +285,11 @@ Systems, one file each:
 - [Season look: autumn colour and winter](docs/design/season-look.md): the `season_look` shader global, leaf colour and fall, straw grass, dormant winter plant stages.
 - [Settlements and trade](docs/design/settlements.md): Stone Age band camps placed by world generation (`SettlementSites`), the bands' records, seasonal goods and goodwill (`Settlements`), people drawn near players walking by the clock (`PeopleViews`), the trade window with its balance bar (`TradePanel`, `request_trade`), copper goods once copper is smelted, the band's fire kept burning while its people are out, smoke over band camps seen from far off (`BandSmoke`), the band on the old bark map, taking a band's pieces as theft and the camp put right.
 - [Shapes, posts and support](docs/design/shapes.md): non-cube block shapes, posts, two-block beds and bedding, generated pieces (`Shapes.stamp_generated`), support and falling.
-- [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, smokehouses, indoor smoke.
+- [Shelters, rooms, cellars and smokehouses](docs/design/shelters-cellars-smokehouses.md): room evaluation, shelter classes, insulation, cellars, store rooms that keep food cool and raiders out (`StoreRooms`), smokehouses, indoor smoke.
 - [Soaking jars and oak-bark tanning](docs/design/soaking-jars.md): the big lidded clay soaking jar set down like a tub and closed with the pot lid, oak bark steeped in it into tan liquor, hides tanned under the lid into oak-tanned leather and fur with no brains or smoke, limewater in it (`SoakingJars`).
+- [Soft bog ground](docs/design/soft-ground.md): bog ground that slows and tires you and refuses buildings (`SoftGround`), first draft on main (pull request 556).
 - [Spinning and weaving cloth](docs/design/spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
-- [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes.
+- [Spoilage, health and food storage](docs/design/spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes, damp and dry stores (`DampStores`).
 - [Start screen, main menu and worlds](docs/design/start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Storage, racks and raiders](docs/design/storage.md): slot-grid containers, placed storage, racks, raiders.
 - [Summer heat](docs/design/summer-heat.md): body heat running hot in hot weather from sun, clothes and work, cooled by shade and water (`SummerHeat.heat_load_c`, Hot, Overheating, Heatstroke); the sun warming food lying out in it more in summer (`SummerHeat.sun_c`); warm air and sun drying woodpiles, racks, greenware, ovens and wet players faster (`SummerHeat.dry_mult`).
@@ -294,7 +298,7 @@ Systems, one file each:
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m (up to 256 m as a choice), the grass distance option, its tone, giving way round low plants.
 - [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
-- [The Update button](docs/design/updates.md): the start screen's Update button, which copies can update themselves (from GitHub's main, from an unlisted link for exported builds, or a developer's clone on main pulling it with git), the playtest launcher (`GameUpdate`, `UpdateCheck`).
+- [The Update button](docs/design/updates.md): the start screen's Update button, which copies can update themselves (launcher copies from Block's signed playtest builds, exported builds from an unlisted signed link, a developer's clone on main pulling it with git), signed updates and the signing run (`GameUpdate.read_signed_feed`, `sign-update.yml`), the playtest launcher (`GameUpdate`, `UpdateCheck`).
 - [Tidal weirs](docs/design/tidal-weirs.md): low dry stone walls fitted on the sea flats at low water, in arms leading to a basket trap or net that catches more on the falling tide (`TidalWeirs`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting, lighting one set in the ground from a fire starter (`TorchLighting`).
 - [Trail markers](docs/design/trail-markers.md): cairns of stacked stones, marker sticks with a tie, blazes cut into bark, each pointing the way, a torch set in one for night, the live minimap pointing home (`TrailMarkers`, `MarkerVoxels`, `BlazeViews`).
@@ -356,6 +360,8 @@ Two people work on this repository, each possibly with their own Claude session.
     A pull request that changes only docs (files under `docs/` and `.md` files at the top level) skips the Godot steps: its jobs pass in seconds so the required checks still report, and the `changes` job runs the question number check (`.github/scripts/question_numbers.py`) in their place (decided by Block, 2026-12-22).
     Every pull request, docs-only or not, also runs `.github/scripts/data_keys.py` in the `changes` job: it fails on a key used twice in one object of any JSON file git tracks, which Godot's reader would drop without a word (two branches adding the same item id merge cleanly; Block, question 2200, 2026-12-22).
     Run it before pushing a data change: `python3 .github/scripts/data_keys.py`.
+    The same job runs `.github/scripts/doc_links.py` (chosen by Block on a card, 2026-12-26): it fails on a link from a Markdown file git tracks to a file, folder or heading in the repository that isn't there, so a plan file that is renamed, moved or folded into another takes its links with it.
+    Run it before pushing a change that renames, moves or deletes a `.md` file or rewords a heading: `python3 .github/scripts/doc_links.py`; a link that is only an example goes in a code span.
   - The smoke test compares what the seed generates with `tests/golden/generation.txt` (`tests/smoke_gen_fingerprint.gd`; Block, question 2201, 2026-12-22): the file holds a fingerprint of the test world's first 1024 m as generated (blocks by state name, generated entities by id, kind and place) and the `SaveSystem.VERSION` it was taken at.
     A branch that changes generation fails it until it bumps `SaveSystem.VERSION` and writes the file again: `godot --headless --path . -s res://tests/smoke_test.gd -- --only=smoke_gen_fingerprint --write-generation-golden`.
     Any other save version bump writes the file again the same way (only its version line changes); when two branches both change it, merge main and write it again rather than picking a side.
@@ -482,7 +488,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - When unsure, say which model you recommend and why in one sentence before starting.
     A session can check itself with a prompt such as: "Assess this task: is it small enough for Haiku 5.5, normal work for Sonnet 5.5, does it need Opus 5.5 (several files, co-op or authority, architecture), or would it need Fable 5.2 only if Opus 5.5 at high effort fails? Recommend one in a sentence and say why."
   - When a model keeps failing, stop and ask whether to move up one model or break the task into smaller pieces, rather than retrying the same way.
-- **Procedures are skills in `.claude/skills/` (Block, 2026-12-25; `docs/roadmap/agent-tools.md`).** The steps of what every session repeats (starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing another agent's pull request, an F10 run) are each a `SKILL.md` there, listed in `.claude/skills/README.md`.
+- **Procedures are skills in `.claude/skills/` (Block, 2026-12-25; `docs/roadmap/agent-tools.md`).** The steps of what every session repeats (starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing another agent's pull request, an F10 run, the weekly playtest build, tracking down a failing check) are each a `SKILL.md` there, listed in `.claude/skills/README.md`.
   Claude Code loads one when the work calls for it, in a cloud thread and on a PC alike, and GitHub Copilot reads the folder too; Codex and other agents open the file that fits before they start.
   A skill holds commands and their order, never a rule or a decision: the rules stay in this file, and where a skill and this file differ, this file is right and the skill is fixed in the same pull request.
   A pull request that changes a procedure (a command, a script's name, a step's order) updates its skill.
@@ -494,6 +500,7 @@ Two people work on this repository, each possibly with their own Claude session.
   A session without the connector (Kyle's sessions, Codex, Copilot) searches with `grep` as before.
 - **Look Godot up instead of remembering it (Block, 2026-12-25).** Godot 4.8 came out in December 2026, later than most models learnt about the engine.
   A session that has the Context7 connector (Block's Claude sessions do) asks it for Godot's documentation, library `/websites/godotengine_en_stable`, before it uses an engine class, method, shader feature or command-line flag this repository doesn't use yet.
+  Codex gets the same lookup from `.codex/config.toml` (Block, 2026-12-26; when to use it is in `AGENTS.md`), which it reads only in a folder it has been told to trust; no key goes in that file.
   A session without it reads `docs.godotengine.org`.
 - **Local AI models (asked for by Block):** Claude Code can also run on a local Ollama model (Block uses `gemma4:12b`), started with `run_claude_local.bat` / `.sh` (setup in `docs/local_ai.md`).
   The launcher points the model at `CONVENTIONS.md`, a short copy of these rules sized for a small model.

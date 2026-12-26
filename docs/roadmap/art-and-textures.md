@@ -209,6 +209,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Tall grass seed heads are purple-brown and feathery, so ripe grain is the only gold in a meadow.
       Pine, spruce, elm and yew are drawn from their parts within 60 m and as baked far views beyond (`tools/trees/bake_built_impostors.gd`, `far_trees` in `data/far_art.json`): 330 trees past 55 m went from about 1,070,000 triangles to 660.
       **Decided (Block, 2026-12-21, on the previews card):** all three go in, the trees with a 60 m hand-over.
+      Dotted crowns at the hand-over (Block's F10 run, 2026-12-26): the far views' spring brightness, parts fading by their tree and the dither's texture reads were fixed and the band narrowed to 6 m (pull request 885, merged on Block's word before his look on a graphics card, 2026-12-26: "can we merge that now and go back to it if it needs testing").
+      Still to check on a real graphics card: a tree inside the 6 m band keeps a faint, fine dot pattern for those few metres (its near parts are more detailed than its far view); if it still shows, next options are a narrower band or a smoother near look at that distance.
       Open: questions 1421 to 1423 (spring shoots on far evergreens, ripe grain colour, far sprite brightness).
       **Answered (Block, 2026-12-21):** question 1422 (b), ripe grain a little more golden; built on main after Block approved the previews (`tools/plants/golden_grain.py` recolours the four ripe cereal models, `scenes_voxel.py` carries the same colours, the ripe far sprites are re-baked).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).

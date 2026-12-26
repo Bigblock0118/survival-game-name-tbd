@@ -130,6 +130,10 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	if int(data.get("version", 0)) != VERSION:
 		return {"ok": false, "error": version_error(int(data.get("version", 0)))}
 	var saved: Dictionary = data["chunks"]
+	# The pools standing now give their water back before the world is
+	# rebuilt: on F9 a pool made since the save left its water surface
+	# (and spill) in the column data, though its water blocks were gone.
+	var pool_rect := Dams.clear_pools(authority)
 	# The map's span (world generation phase 2): the save's, before the world
 	# is made again from its seed.
 	var sp: Array = data.get("span", [])
@@ -175,6 +179,9 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	if not GeneratedEntities.from_save(world, entities, data["entities"], remade):
 		return {"ok": false, "error": "Save was made from a different world."}
 	authority.from_save(data["authority"])
+	pool_rect = Dams.pools_rect(authority, pool_rect)
+	if pool_rect.size != Vector2i.ZERO:
+		world.mark_flow_changed(pool_rect)
 	if not mirror:
 		Workpieces.drop_unknown(authority)   # a recipe that was taken out (question 1485)
 		WaterFlow.drain_stranded(world, saved.keys())   # slabs a drained dam pool left (2026-12-23)
