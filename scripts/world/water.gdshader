@@ -101,6 +101,7 @@ uniform float sea_calm = 0.3;   // the wind the sea's surface moves as if it had
 uniform vec2 sea_alpha = vec2(0.74, 0.99);   // how solid the sea looks over no depth and over deep water
 uniform float graze_cos = 0.2;          // water seen at less than this cosine to its surface gets rougher (the far sea)
 uniform float graze_roughness = 0.3;   // the roughness it reaches seen exactly edge-on (keeps half-float lighting in range)
+uniform float graze_min_cos = 0.03;   // water is never lit as if seen at less than this cosine (about 2 degrees); its shine fades out below it
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -317,6 +318,18 @@ void fragment() {
 	// and bloom mixed it (Kyle, 2026-12-25: "black dots when you look out
 	// to sea"). Water that grazes the view is rougher, as far-off ripples
 	// blur together anyway, which keeps the highlight in range.
-	float graze = 1.0 - smoothstep(0.0, graze_cos, abs(dot(NORMAL, VIEW)));
+	float ndv = dot(NORMAL, VIEW);
+	float graze = 1.0 - smoothstep(0.0, graze_cos, abs(ndv));
 	ROUGHNESS = max(ROUGHNESS, graze_roughness * graze);
+	// That was not enough on Kyle's card (GPU tour, 2026-12-26: dots still on
+	// the horizon line, one with a bloom halo): a ripple tipped away from the
+	// eye leaves the surface seen at no angle at all, where the lighting's
+	// visibility term divides by almost nothing. So the normal is turned
+	// towards the eye until it is seen at least at graze_min_cos, and the
+	// shine fades out over the last sliver of angle, where fog hides the
+	// sea anyway.
+	if (ndv < graze_min_cos) {
+		NORMAL = normalize(NORMAL + VIEW * (graze_min_cos - ndv));
+	}
+	SPECULAR *= smoothstep(0.0, graze_min_cos, ndv);
 }
