@@ -61,7 +61,7 @@ water | bark_bowl	3495243554
 voxel Grass | 	236746361
 voxel Grass | digging_stick_basic	1074257660
 voxel Grass | wooden_spade	835780376
-voxel Grass | hammerstone	2358561144
+voxel Grass | hammerstone	4087969074
 voxel Grass | stone_hand_axe	3944750325
 voxel Grass | hafted_stone_axe	762636181
 voxel Grass | stone_knife	4064837636
@@ -105,11 +105,11 @@ voxel Grass | chert_nodule	2279791158
 voxel Grass | bark_bowl	236746361
 voxel Dirt | 	1424712240
 voxel Dirt | wooden_spade	835780376
-voxel Dirt | hammerstone	2358561144
+voxel Dirt | hammerstone	4087969074
 voxel Limestone | 	3811142525
 voxel Limestone | digging_stick_basic	3970721050
 voxel Limestone | wooden_spade	835780376
-voxel Limestone | hammerstone	301958283
+voxel Limestone | hammerstone	1562278885
 voxel Limestone | stone_hand_axe	2022835030
 voxel Limestone | hafted_stone_axe	3809745270
 voxel Limestone | stone_knife	2314640965
@@ -153,17 +153,17 @@ voxel Limestone | chert_nodule	3563851066
 voxel Limestone | bark_bowl	3811142525
 voxel Gravel | 	514639667
 voxel Gravel | wooden_spade	835780376
-voxel Gravel | hammerstone	3876390297
+voxel Gravel | hammerstone	514639667
 voxel Loose dirt | 	23128291
 voxel Loose dirt | wooden_spade	835780376
-voxel Loose dirt | hammerstone	465845577
+voxel Loose dirt | hammerstone	23128291
 voxel Bedrock | 	4268675964
 voxel Bedrock | wooden_spade	835780376
-voxel Bedrock | hammerstone	1275008258
+voxel Bedrock | hammerstone	4268675964
 voxel tilled | 	3128352592
 voxel tilled | digging_stick_basic	2404041808
 voxel tilled | wooden_spade	3707990533
-voxel tilled | hammerstone	2111116079
+voxel tilled | hammerstone	2684608009
 voxel tilled | stone_hand_axe	1479200640
 voxel tilled | hafted_stone_axe	1115271660
 voxel tilled | stone_knife	1647414575
@@ -208,7 +208,7 @@ voxel tilled | bark_bowl	3128352592
 voxel bedding | 	1326253376
 voxel bedding | digging_stick_basic	2649717945
 voxel bedding | wooden_spade	1905891317
-voxel bedding | hammerstone	3036763935
+voxel bedding | hammerstone	882508793
 voxel bedding | stone_hand_axe	2192495984
 voxel bedding | hafted_stone_axe	2054107100
 voxel bedding | stone_knife	3360986399
@@ -300,7 +300,7 @@ tree spruce | tongs	3278169182
 tree spruce | ochre_powder	3278169182
 log birch green | 	1821967164
 log birch green | wooden_spade	1821967164
-log birch green | hammerstone	4146154715
+log birch green | hammerstone	1821967164
 log birch green | stone_hand_axe	856542902
 log birch green | stone_knife	131432006
 log birch green | chert_flake	2175037603
@@ -316,7 +316,7 @@ log birch green | tongs	1821967164
 log birch green | ochre_powder	4113760250
 log oak dead | 	7343598
 log oak dead | wooden_spade	7343598
-log oak dead | hammerstone	948399053
+log oak dead | hammerstone	7343598
 log oak dead | stone_hand_axe	1316207944
 log oak dead | stone_knife	7343598
 log oak dead | chert_flake	4124839243
@@ -332,7 +332,7 @@ log oak dead | tongs	7343598
 log oak dead | ochre_powder	1667038508
 stump oak | 	329491434
 stump oak | wooden_spade	329491434
-stump oak | hammerstone	3214492701
+stump oak | hammerstone	329491434
 stump oak | stone_hand_axe	329491434
 stump oak | stone_knife	329491434
 stump oak | chert_flake	2095965595
@@ -1373,7 +1373,7 @@ tree bee hollow open | bark_bowl	2223120904
 log bee nest | 	3878568337
 log bee nest | digging_stick_basic	3878568337
 log bee nest | wooden_spade	3878568337
-log bee nest | hammerstone	3619182800
+log bee nest | hammerstone	3878568337
 log bee nest | stone_hand_axe	4245188427
 log bee nest | hafted_stone_axe	4245188427
 log bee nest | stone_knife	3878568337
