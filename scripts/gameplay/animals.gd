@@ -609,6 +609,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
 	if HaulOuts.step(a, e, dt):
 		return   # seals, walrus and otters: hauled out, or off to sea (HaulOuts)
+	SeaDangers.touch(a, e)   # jellyfish, stingrays and congers hurt who comes too close
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])
