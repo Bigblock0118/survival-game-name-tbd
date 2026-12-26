@@ -199,7 +199,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20), bricks laid in mortar (question 2031)
 	if Shapes.is_shape_item(item):
 		return Shapes.place(a, pid, addr, item, target)
-	if target.get("kind", "") != "voxel":
+	var into_water: bool = target.get("kind", "") == "water" and (ItemDefs.places_block(item) >= 0 or ItemDefs.places_cell(item) >= 0)
+	if target.get("kind", "") != "voxel" and not into_water:
 		return a._fail(pid, "Aim at the ground or a block face.")
 	if ItemDefs.places_block(item) >= 0:
 		return Digging.place_block(a, pid, addr, item, target)
