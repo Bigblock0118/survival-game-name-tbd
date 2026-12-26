@@ -34,23 +34,6 @@ The music, recorded sounds and fonts in section 1 are not: they are other people
 The developers keep the detailed records privately.
 
 ## 3. Not part of the game
-| Group | Files | How it is made | Recorded in |
-|---|---|---|---|
-| Ambient sounds (wind, streams, rain, fire, birds, owls, cave air, drips) | 22 `.wav` in `assets/sounds/ambient/` | `tools/audio/make_ambient.py`, numpy noise and sine waves, fixed seed | `assets/sounds/ambient/SOURCES.md` |
-| Five animal sounds with no recording (fox yelp, goat snort, hare scream, beaver slap, hare hop) | 5 `.wav` | `tools/audio/make_animals.py` | `assets/sounds/animals/SOURCES.md` |
-| Block textures | 126 PNG in `assets/textures/blocks/` | Python generators (numpy, PIL) at 256 px scaled to 64. The older generators are "kept outside the repo; ask Block". 13 terrain textures were replaced by Block's terrain albedo pack (see section 3). | `docs/roadmap/art-and-textures.md`, `docs/texture_style.md` |
-| Entity textures (animals, plants, tree and wood surfaces, effects) | 476 PNG in `assets/textures/entities/` | the same generators; `tools/trees/`, `tools/plants/`, `tools/fx/`, `tools/ground/` hold the ones in the repository | `docs/roadmap/art-and-textures.md` |
-| Item icons | 648 PNG in `assets/textures/items/` | `tools/items/*.py` and generators outside the repository; icons are drawn from voxel boxes | `docs/roadmap/art-and-textures.md` |
-| Other textures (effects, cave carvings, paint, storage) | 5 + 13 + 1 + 5 PNG | `tools/fx/`, `tools/caves/cave_paintings.py` and others | `docs/design/textures-and-models.md` |
-| Voxel ground and held models | 16 JSON files in `assets/models/` (`voxel_items*.json`, `voxel_plants.json`, `voxel_scenes.json`, `voxelized.json`, mill and power models) | generators in `tools/` and outside; boxes with colours, no meshes from other people | `docs/design/textures-and-models.md` |
-| Tree far views | 72 PNG in `assets/models/trees/impostors/built/` and 4 albedo and normal maps of the pack birch and oak | `tools/trees/bake_built_impostors.gd`, `bake_impostors.gd` (renders of our own built trees, and of the tree pack models in section 3) | `docs/roadmap/art-and-textures.md` |
-| Field guide pictures | 54 PNG in `assets/guide/` (4 are plates from Block's UI pack) | `tools/guide/guide_art*.py` | `docs/design/hud-and-equipment.md` |
-| Title logo | `assets/ui/title_logo.png` | `tools/ui/make_title_logo.py` (Merriweather Bold, after Block's mockup) | `assets/ui/SOURCES.md` |
-| Title screen campfire video | `assets/ui/title.ogv`, `title.png` | recorded from the game's own render with the capture tool (`title_campfire` shot, `tests/capture/loop_frames.gd`), a 6 s loop at 1280 x 720 with no sound; no AI image or video model and no outside footage. It replaced Grok's clip (Block, 2026-12-24: "We will replace it to avoid risk"), and no frame of that clip is in it. | `assets/ui/SOURCES.md`, `docs/design/capture-tool.md` |
-| Animals and the player body | built in GDScript from boxes (`AnimalModels`, `PlayerModel`) with small generated textures | game code; six 64 px player tiles were added by Codex's pull request 500 and approved by Block | `docs/roadmap/art-and-textures.md`, pull request 500 |
-| 30 construction and basket models | 30 `.glb` in `assets/models/items/` | exported with the generator name "Survival voxel art" (blocky models from Block's sheets 15 and 16) | `docs/roadmap/art-and-textures.md` |
-| Baked motions | `data/motion_pack.json`, `data/motions.json` | baked from Block's motion pack by `tools/animation/bake_motion_pack.gd` (pack: section 3) and hand-written motions | `docs/roadmap/art-and-textures.md` |
-| Empty duck, goose and grouse nests | 6 voxel models in `voxel_plants.json`, 6 distant sprites | Codex's Python scripts (not in the repository), from the art of pull request 680; real nest photographs used as reference only, none shipped; approved by Kyle | [provenance record](provenance/2026-12-26-empty-nests.md) |
 
 `docs/concepts/`, `docs/previews/`, `docs/benchmarks/` and `docs/promotion/` are not in the game build.
 
@@ -59,75 +42,3 @@ The developers keep the detailed records privately.
 1. Ship the Apache 2.0 and OFL texts and a short credits screen (fonts; CC0 authors are optional but already collected).
 2. Re-run the sound counts after any pull request that changes `assets/sounds/`.
 3. Keep this file and the Steam disclosure draft in step with the private records before each release build.
-| Pack | What ships | What the repository says |
-|---|---|---|
-| UI art pack `survival_ui_art_v01` (2026-12-17) | 44 files in `assets/ui/` + 14 icons, 4 guide plates | "original artwork made for this game" (`assets/ui/SOURCES.md`). Maker and tool not stated. Made with ChatGPT (Kyle, 2026-12-26). The fonts in the pack keep their own licences (section 1). |
-| Tree pack v03 and fix pack v04 | 4 `.glb` (silver birch and oak with a lighter version of each), their bark, leaf and twig JPEGs, and the baked far views | "Block's six-species tree pack"; the models are 70,000 to 113,000 triangles each. Files carry the Blender glTF exporter tag only. Made with ChatGPT (Kyle, 2026-12-26). |
-| Primitive tool pack v01 | 32 tool `.glb` + 122 JPEG textures in `assets/models/tools/` | The tool models were replaced by our voxel versions; the old `.glb` files "stay for now, unused" (Block, question 960). `export_filter="all_resources"` means they still ship in the build. Checked 2026-12-26: `HeldModels.pack_model` loads a `.glb` from this folder only for a tool with no voxel model, and all 33 tools in its `PACK` table have one (`assets/models/voxelized.json`, `src` starting `tools/`), so no file here is drawn today; the voxelizer tools read them only at build time. Made with ChatGPT (Kyle, 2026-12-26). |
-| Foraged food pack v01 | mussel shell `.glb` + 2 JPEGs in `assets/models/foraged/` | Same: kept, unused except the shell. Made with ChatGPT (Kyle, 2026-12-26). |
-| Terrain albedo pack (bedrock, limestone, chert, sands, gravel, clay) | 13 block textures | "replaces those 13 block textures at 64 px" (`docs/roadmap/art-and-textures.md`) Made with ChatGPT (Kyle, 2026-12-26). |
-| Motion pack v03 (axe chop, digging stick, knapping, fire drill, spear throw, eat) | baked into `data/motion_pack.json`; source GLBs in `tools/animation/pack_v03/` (not shipped) | The pack's `README.txt` has a section headed "HANDOFF FOR CLAUDE", so it was written for an AI assistant. That hints at an AI-assisted workflow, but it does not say how the clips were made. Made with ChatGPT (Kyle, 2026-12-26). |
-| Fireplace and smoke pack v01 (flame flipbook, smoke sprites) | `assets/textures/fx/flame_flipbook_4x4.png`, `smoke_puffs_2x2.png` | "the pack's 4x4 flipbook ... four smoke sprites" Made with ChatGPT (Kyle, 2026-12-26). |
-| Farming, sled and tall grass packs, and the first 100 or so pack items | rebuilt as voxel art by our scripts; the original smooth `.glb` files were deleted (Block's choice, question 700) | `docs/roadmap/art-and-textures.md` |
-
-**Kyle's answer (2026-12-26):** any game art that Claude did not make was made with ChatGPT.
-This settles the maker for the rows above.
-Asked about six of Block's packs (tree packs, primitive tool pack, foraged food pack, terrain albedo pack, UI pack, fireplace and smoke pack), Kyle confirmed the same day that all six came from ChatGPT and that he did no hand editing on them.
-Git shows Block sent them on 2026-12-17 and Claude Code put them in the game, with changes made by script only (resizing, chert reddened, clay kept grey, voxel versions of the tools).
-Still open: whether a file is an image generator's picture or something a ChatGPT-made script drew, whether anyone else edited one by hand before it arrived, and which plan was used.
-
-**Block's answers (2026-12-24, in the project thread).**
-First: "Concept art has come from grok, meshy ai or chatgpt."
-Then: "None of the art was directly used, you've drawn a pixelated version, we've only used outside art as examples of what you needed to make."
-So, as Block describes it, the AI-made concept art (Grok, Meshy AI, ChatGPT) was reference only, and the art in the game was drawn by Claude Code or Codex from it, in the project's blocky voxel style.
-That is the route for the generated textures, icons and voxel models in section 2.
-
-Some files in this section do not look like redrawn art, and the repository says nothing that settles them:
-the four birch and oak tree models and their JPEG textures (70,000 to 113,000 triangles each, exported from Blender), the 32 tool models, the mussel shell model, the motion clips and the UI pack's panels, which `import_ui_art.py` copies from the pack and rescales.
-Block said on 2026-12-24 that these came from Kyle and that he believed they were ChatGPT output, and Kyle confirmed ChatGPT on 2026-12-26 (above).
-The terms are still unconfirmed.
-Meshy's terms were never checked, and need checking only if any Meshy output ships as it came.
-Kyle's own ChatGPT art (section 4) is described by his pull requests as the art itself, so Block's answer may not cover it.
-
-Questions for Block (and Kyle) to answer, one line each, so the register can say it:
-1. **Kyle:** for the files listed above that do not look redrawn (tree models, tool models, motion clips, UI panels), made with ChatGPT: did any output ship as it came? (No hand editing by Kyle on the six packs above; the motion clips weren't asked about.)
-2. If any output of Meshy, Grok or ChatGPT ships as it came: which plan or account made it, and do its terms allow commercial use?
-3. If anything was bought or downloaded, what is its licence and where is the receipt?
-
-## 4. Kyle's ChatGPT-made art
-
-Pull requests by or for Kyle say plainly that **ChatGPT** made some art.
-Checked on `main` on 2026-12-26 (this section said on 2026-12-24 that none of it was on `main`; that has changed):
-- **On `main`:** the fen and bog art.
-  Pull request 556 merged with its 36 voxel plant models and 36 far sprites (Codex's pull request 577, made by `tools/plants/bog_models.py`), the cranberry and bog myrtle icons (678) and their ground models (702); the pull requests call it "ChatGPT's".
-  Also on `main`: the duck, goose and grouse nest and egg art (Codex's pull request 680, carried by 854).
-- **Not on `main` yet (open):** pull request 722 (tree bark, leaves, needles, end grain, "Kyle's new ChatGPT art", 26 PNGs), 705 (35 icons and 30 ground models), 707 (19 terrain textures, "the user-approved artwork pack"), 628 (sand, Block) and 630 (mushrooms, Block): art "approved" by its owner and put in by Codex.
-
-**A list Block sent on 2026-12-26 (who wrote it is not confirmed)** says ChatGPT did "artwork creation and refinement" for: voxel vegetation and mushroom models, bird nests and egg models, terrain textures (sand, soil, grass, stone, leaf litter), tree bark, foliage, needles and wood growth rings, and inventory icons, ground models, crafting materials, clothing and construction assets.
-It says Claude did earlier procedural textures, code-generated tree, wildlife and object models, and the art's integration, texture mapping, model rendering and animation.
-The list names no files, so it matches the pull requests above by kind only.
-
-Not settled by any of this: whether "ChatGPT" means pictures made by an image generator or models and textures that Codex's scripts drew from ChatGPT's descriptions (Codex runs inside the ChatGPT app, and the pull requests say the plant art was "made by `tools/plants/bog_models.py`"), and which plan or account was used.
-Kyle's pull requests say it is the art itself, so Block's 2026-12-24 statement that outside art was only reference does not cover it.
-Each file that ships from this goes in this register as AI-assisted, with the tool named, once Kyle says how it was made.
-Decide whether the game will carry AI-generated pictures at all: that decides the Steam form's answer (see the disclosure draft).
-
-## 5. Not shipped in the game (but public)
-
-| What | Where | Notes |
-|---|---|---|
-| Concept art | `docs/concepts/` (`.gdignore`d, excluded from export) | `map_tiers_stone_age.jpg`; made with ChatGPT (Kyle, 2026-12-26) |
-| Preview pictures and benchmark files | `docs/previews/`, `docs/benchmarks/` | our own renders, tests and screenshots |
-| Promo drafts | `docs/promotion/` (11 MP4s and notes) | the "title footage" in them may be the old Grok title clip (the notes list `assets/ui/title.ogv` as a source, before it was replaced on 2026-12-24), so check each draft and re-cut any that shows it before it is posted; made by Codex from our own title footage, item art and guide pictures, silent or with the game's own quiet ambience; marked "review copy only", not posted. Narration is to be recorded by Block or Kyle. Any music or voice added later goes in this register. |
-| Source for Block's packs | `tools/animation/pack_v03/` | excluded from export (`tools/*`) |
-
-Anything used on the Steam page (capsule, screenshots, trailer, description text) is also "content shipped to players" for the form, so it belongs here too once it exists.
-Nothing for the store page has been made yet.
-
-## 6. Checks before release
-
-1. Answer the questions in section 3, then fix that table.
-2. Ship the Apache 2.0 and OFL texts and a short credits screen (fonts; CC0 authors are optional but already collected).
-3. Decide the unused smooth `.glb` files: delete them or accept they ship.
-4. Re-run the sound counts: `git ls-files assets/sounds | grep -c wav` and compare with `SOURCES.md` after pull request 785 merges.
-5. Update this file whenever a pull request adds art.

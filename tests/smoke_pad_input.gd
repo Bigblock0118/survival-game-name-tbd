@@ -95,6 +95,17 @@ static func _play(t) -> void:
 	p.step(_st({"a": false}), dt, true)
 	t.check(_keys(got) == ["+Space", "-Space"], "A alone is Space again %s" % str(_keys(got)))
 	got.clear()
+	# Layer + LT is Shift+right click (Block, 2026-12-26: right click picks up, Shift+right click places): Shift goes down first and comes up last.
+	p.step(_st({"back": true}), dt, true)
+	p.step(_st({"back": true}, {"lt": 0.6}), dt, true)
+	p.step(_st({"back": true}, {"lt": 0.2}), dt, true)
+	p.step(_st({"back": false}), dt, true)
+	t.check(_keys(got) == ["+Shift", "+mouse2", "-mouse2", "-Shift"], "layer + LT is Shift+right click, Shift down first and up last %s" % str(_keys(got)))
+	got.clear()
+	p.step(_st({}, {"lt": 0.6}), dt, true)
+	p.step(_st({}, {"lt": 0.2}), dt, true)
+	t.check(_keys(got) == ["+mouse2", "-mouse2"], "LT alone is a plain right click (picks up) %s" % str(_keys(got)))
+	got.clear()
 	# The right stick looks: mouse motion that turns look_rad_s a second at full tilt.
 	p.step(_st({}, {"rx": 1.0}), dt, true)
 	var m: InputEventMouseMotion = got[0] if got.size() == 1 and got[0] is InputEventMouseMotion else null

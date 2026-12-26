@@ -22,9 +22,10 @@ Use / place Right mouse: uses the held item on what you aim at.
             On clear ground, it places equipment or lays crafting material.
             Read the crosshair action; Q only drops loose items.
 Scoop       hold E on loose material (by hand, whatever you hold)
-Pick up     E on a pile on the ground takes one, Shift+E a stack's
-            worth; hold E takes the whole pile. E on nettles or tall
-            grass gathers them.
+Pick up     right click on a pile on the ground takes one (E does
+            too), Shift+E a stack's worth; hold E takes the whole pile.
+            Shift+right click is the old right click: it places or lays.
+            E on nettles or tall grass gathers them.
             Hold E on anything you set down (a basket, rack, tub,
             trap, laid material, woodpile...) picks it up whole, with
             what's in it, as far as you have room
