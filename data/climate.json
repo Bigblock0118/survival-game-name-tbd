@@ -205,9 +205,9 @@
 		"warn_again_h": 24.0
 	},
 	"tides": {
-		"_about": "The sea's tide (decided by Kyle, 2026-12-23, questions 2505 and 2456; Sea.tide_m). The sea's surface falls and rises twice each time the moon goes round the sky (a little over a day), following the moon in the sky. The generated sea level is the highest tide; the water stands at most spring_range_m below it, at low water at full and new moon. At the half moons the tide moves only neap_range_m, about the middle of that. Off in a fixed climate (tests). After a jump of the clock (a time skip) the surface moves to its new height at most catch_up_mps metres a real second, so it never snaps (Kyle, 2026-12-25; Sea.eased).",
-		"spring_range_m": 1.0,
-		"neap_range_m": 0.5,
+		"_about": "The sea's tide (decided by Kyle, 2026-12-23, questions 2505 and 2456, and 2 m instead of 1 m on 2026-12-26; Sea.tide_m). The sea's surface falls and rises twice each time the moon goes round the sky (a little over a day), following the moon in the sky. The generated sea level is the highest tide; the water stands at most spring_range_m below it, at low water at full and new moon. At the half moons the tide moves only neap_range_m, about the middle of that. Off in a fixed climate (tests). After a jump of the clock (a time skip) the surface moves to its new height at most catch_up_mps metres a real second, so it never snaps (Kyle, 2026-12-25; Sea.eased).",
+		"spring_range_m": 2.0,
+		"neap_range_m": 1.0,
 		"catch_up_mps": 0.06
 	},
 	"sea_fog": {
@@ -244,13 +244,13 @@
 		"log_species": ["pine", "spruce", "birch", "oak"]
 	},
 	"waves": {
-		"_about": "Waves on the deep sea (asked for by Kyle, 2026-12-23; first draft; SeaWaves). The sea's surface is the sum of 8 wave trains running fixed ways round the compass, of lengths_m (metres from crest to crest; at least 8, the water's mesh has a corner every metre), each at the speed deep water gives its length. The biggest crests stand calm_m over still water in calm weather and storm_m at Weather's full wind (a gale), by the power curve between; the sea follows the mean of the wind now and over the last build_h game hours, so it rises and lies down behind the weather. The trains running with the wind share that height by how nearly they run with it to the power spread, the longer ones taking more. Waves fade with the depth of the water: none where the sea is deep_from_m deep or less, full from deep_full_m (at most 6, the depth the water's mesh carries), and none on fresh water. White caps show from crests caps_from_m high, fully from caps_full_m. Off in a fixed climate (tests).",
+		"_about": "Waves on the deep sea (asked for by Kyle, 2026-12-23; storm seas 3 m instead of 1.2 m and waves twice as long on 2026-12-26: bigger waves and swells in the deep sea with bad weather; SeaWaves). The sea's surface is the sum of 8 wave trains running fixed ways round the compass, of lengths_m (metres from crest to crest; at least 8, the water's mesh has a corner every metre), each at the speed deep water gives its length. The biggest crests stand calm_m over still water in calm weather and storm_m at Weather's full wind (a gale), by the power curve between; the sea follows the mean of the wind now and over the last build_h game hours, so it rises and lies down behind the weather. The trains running with the wind share that height by how nearly they run with it to the power spread, the longer ones taking more. Waves fade with the depth of the water: none where the sea is deep_from_m deep or less, full from deep_full_m (at most 6, the depth the water's mesh carries), and none on fresh water. White caps show from crests caps_from_m high, fully from caps_full_m. Off in a fixed climate (tests).",
 		"calm_m": 0.06,
-		"storm_m": 1.2,
+		"storm_m": 3.0,
 		"curve": 1.6,
 		"build_h": 3.0,
 		"spread": 2.0,
-		"lengths_m": [13.0, 31.0, 19.0, 41.0, 11.0, 27.0, 16.0, 36.0],
+		"lengths_m": [26.0, 62.0, 38.0, 80.0, 22.0, 54.0, 32.0, 70.0],
 		"deep_from_m": 2.0,
 		"deep_full_m": 6.0,
 		"caps_from_m": 0.45,

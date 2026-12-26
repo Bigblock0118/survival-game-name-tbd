@@ -61,12 +61,12 @@ static func head_under(a: GameAuthority, pid: int) -> bool:
 		return ws != -INF and ws > p.y + Player.EYE
 	if a.world.get_micro(ex, ey, ez) != VoxelDefs.WATER:
 		return false
-	# Only the sea's top metre can stand empty, when the tide is out.
+	# The sea's top cells stand empty when the tide is out, as far as it falls.
 	var shift := Sea.surface_shift(a.world, p.x, p.z)
 	if shift == 0.0:
 		return true
 	var top := ey
-	while top - ey < 3 and a.world.get_micro(ex, top + 1, ez) == VoxelDefs.WATER:
+	while top - ey < 2 + ceili(-shift * 2.0) and a.world.get_micro(ex, top + 1, ez) == VoxelDefs.WATER:
 		top += 1
 	return p.y + Player.EYE < (top + 1) * 0.5 + shift
 

@@ -116,8 +116,8 @@ static func ice_free(world: VoxelWorld, x: int, z: int) -> bool:
 ## neap range, about the middle. The same for every player: only the clock.
 static func tide_m(hours: float) -> float:
 	var c := GameData.climate("tides")
-	var spring := float(c.get("spring_range_m", 1.0))
-	var neap := float(c.get("neap_range_m", 0.5))
+	var spring := float(c.get("spring_range_m", 2.0))
+	var neap := float(c.get("neap_range_m", 1.0))
 	var phase := SkyLight.moon_phase(hours)
 	var moon_angle := (hours / 24.0 - phase) * TAU   # the moon's hour angle
 	var r := lerpf(neap, spring, 0.5 + 0.5 * cos(phase * 2.0 * TAU))
@@ -139,12 +139,14 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 		world.tide_at_us = now
 	world.tide_m = to
 	world.wave_hours = -1.0 if Climate.is_fixed() else hours   # and the waves (SeaWaves)
+	if not Engine.has_meta(SeaWaves.WORLD_META) or (Engine.get_meta(SeaWaves.WORLD_META) as WeakRef).get_ref() != world:
+		Engine.set_meta(SeaWaves.WORLD_META, weakref(world))   # the sea its animals ride (SeaWaves.lift_of)
 
 
 ## The sea's surface `real_s` real seconds after it stood at `from`, on its
 ## way to `to`: at most catch_up_mps (data/climate.json "tides"), slowing
-## over the last stretch. The clock's own tide is far slower (about 2 mm a
-## second, 2 cm while everyone sleeps), so it is followed without a lag.
+## over the last stretch. The clock's own tide is far slower (about 4 mm a
+## second, 4 cm while everyone sleeps), so it is followed without a lag.
 ## A long frame (loading) counts as a tenth of a second.
 static func eased(from: float, to: float, real_s: float) -> float:
 	var top := float(GameData.climate("tides").get("catch_up_mps", 0.06))
@@ -159,6 +161,11 @@ static func eased(from: float, to: float, real_s: float) -> float:
 ## step up (Kyle, 2026-12-23: the river stood a step above the sea at low
 ## water, ending in a wall).
 const TIDE_REACH := 12.0
+
+
+## The water a river's tidal reach keeps in its channel at low tide
+## (metres), as the water shader draws it (its river_keeps_m).
+const RIVER_KEEPS_M := 0.3
 
 
 ## How near the sea's shore the F3 screen shows the tide line (metres): a
@@ -200,7 +207,9 @@ static func tide_alpha(d: float) -> int:
 
 ## How far the water's surface at (x, z) (metres) stands off its blocks'
 ## top: the tide out at sea and, fading, up the last reach of a river that
-## lies at the sea's level (tide_share); nothing in other fresh water.
+## lies at the sea's level (tide_share), where the river never falls below
+## RIVER_KEEPS_M of water (a 2 m tide would bare its bed while the shader
+## still draws it running); nothing in other fresh water.
 ## Cheap when the tide is at its top.
 static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 	if world == null or world.tide_m >= -0.001:
@@ -214,12 +223,13 @@ static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 		return 0.0
 	if TidePools.pool_depth(floori(x), floori(z), world.world_seed, d) > 0.0:
 		return 0.0   # a tide pool keeps its water whatever the tide (TidePools)
-	return world.tide_m * tide_share(d)
+	var deep := maxf(0.5, float(Basins.SEA_LEVEL - world.gen_height(floori(x), floori(z))))
+	return maxf(world.tide_m * tide_share(d), RIVER_KEEPS_M - deep)
 
 
 ## Is the water cell (micro mx, my, mz) still under the sea's surface at
-## the tide now? Only the top metre of the sea can stand empty when the
-## tide is out: above that its blocks are still water in the world, but
+## the tide now? The sea's top cells stand empty when the tide is out, as
+## far down as it has fallen: they are still water in the world, but
 ## nothing treats them as water (aiming, animals, plants; Kyle,
 ## 2026-12-23: crabs and seaweed were left sitting on the dry flats).
 ## True for fresh water and whenever the tide is in. The caller has seen
@@ -228,10 +238,11 @@ static func water_left(world: VoxelWorld, mx: int, my: int, mz: int) -> bool:
 	if world == null or world.tide_m >= -0.001:
 		return true
 	var top := my
-	while top - my < 2 and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
+	var fall := ceili(-world.tide_m * 2.0)   # the cells the tide has fallen
+	while top - my < fall and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
 		top += 1
-	if top - my >= 2:
-		return true   # more than the tide's metre over it
+	if top - my >= fall:
+		return true   # more water over it than the tide has taken
 	var shift := surface_shift(world, (mx + 0.5) * 0.5, (mz + 0.5) * 0.5)
 	return (my + 0.5) * 0.5 < (top + 1) * 0.5 + shift
 

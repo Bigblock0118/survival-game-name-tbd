@@ -606,7 +606,8 @@ static func exit_spot(world: VoxelWorld, mover: VoxelMover, pos: Vector3, look: 
 			if not mover.collides(feet):
 				return {"pos": feet, "bank": true}
 	var side := Vector3(fl.z, 0.0, -fl.x) * 0.9
-	return {"pos": Vector3(pos.x + side.x, water_y - 1.0, pos.z + side.z), "bank": false}
+	var over := surface(world, pos.x + side.x, pos.z + side.z, pos.y - 0.3, true)   # beside the canoe on its wave, not metres under a crest
+	return {"pos": Vector3(pos.x + side.x, (over if over != -INF else water_y) - 1.0, pos.z + side.z), "bank": false}
 
 
 ## The box round canoe `e` along its heading (aiming at it, its outline).
