@@ -42,6 +42,9 @@ static func run(t) -> void:
 		if tex == null or ntex == null or tex.get_size() != ntex.get_size():
 			bad_imp.append(sp + ": atlases")
 			continue
+		var btex: Texture2D = load(String(imp["bare"])) if imp.has("bare") else null
+		if btex == null or btex.get_size() != tex.get_size():
+			bad_imp.append(sp + ": bare atlas")
 		var fw := tex.get_width() / cols
 		var fh := tex.get_height() / rows
 		var want := 2.0 * float(imp["half_w"]) / (float(imp["y1"]) - float(imp["y0"]))

@@ -26,3 +26,27 @@ static func run(t) -> void:
 	t.check(bad.is_empty(), "wild bird eggs, raw, boiled and roasted, have voxel models and icons (%s)" % ", ".join(bad))
 	t.check((GameData.plant("duck_nest")["gives"] as Array)[0]["item"] == "bird_egg" and int((GameData.plant("goose_nest")["gives"] as Array)[0]["count"]) == 4,
 		"the nests still give the same eggs as before")
+	_check_emptied(t)
+
+
+## A nest whose eggs were taken is drawn empty until the birds lay again
+## (Kyle, 2026-12-26: the eggs stayed in the nest); one still holding eggs
+## that didn't fit in the pack keeps them.
+static func _check_emptied(t) -> void:
+	var now := 24.0 * 30.0   # spring: nests don't wait out the winter here
+	for sp in ["duck_nest", "goose_nest", "grouse_nest"]:
+		var days := float(GameData.plant(sp)["regrow_days"])
+		var full := {"type": "plant", "species": sp, "pos": Vector3(8, 40, 8)}
+		var taken := full.duplicate()
+		taken["picked_h"] = now
+		var partly := taken.duplicate()
+		partly["left"] = [{"item": "bird_egg", "count": 1}]
+		t.check(PlantGrowth.stage(full, now) == "mature" and PlantGrowth.stage(partly, now) == "mature", "a %s with eggs in it shows them" % sp)
+		t.check(PlantGrowth.stage(taken, now) == "empty" and PlantGrowth.stage(taken, now + days * 12.0) == "empty", "a %s shows empty once its eggs are taken" % sp)
+		t.check(PlantGrowth.stage(taken, now + days * 24.0 + 1.0) == "mature", "a %s shows eggs again once the birds have laid" % sp)
+		var m := BlockTextures.model("plant.%s_empty" % sp)
+		var ok := not m.is_empty() and (m["near"] as Array).size() == 2 and BlockTextures.entity_frame("plant.%s_empty" % sp, 0) > 0.0
+		if ok:
+			for p in m["near"]:
+				ok = ok and ModelMeshes.mesh(str(p)) != null
+		t.check(ok, "an empty %s has two voxel models and a far sprite" % sp)

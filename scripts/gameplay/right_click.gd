@@ -28,6 +28,15 @@ static func target_type(a: GameAuthority, target: Dictionary) -> String:
 	return str(a.entities.get_entity(int(target["id"])).get("type", ""))
 
 
+## True when a right click takes the aimed thing up instead of using the held
+## item: it is lying on the ground (an item or a pile), and Shift is not held.
+## Shift+right click keeps the old right click (laying, placing, eating,
+## throwing). Block, 2026-12-26: "right click should be the pickup item key
+## bind", "shift right click would be the place to craft option".
+static func picks_up(a: GameAuthority, target: Dictionary, shift: bool) -> bool:
+	return not shift and target_type(a, target) == "item"
+
+
 ## True when the aimed entity takes items right-clicked onto it.
 static func target_takes(a: GameAuthority, target: Dictionary) -> bool:
 	var t := target_type(a, target)

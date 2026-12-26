@@ -805,8 +805,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "moor_taiga", "taiga", "taiga_wet", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|moor_taiga|taiga|taiga_wet|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -854,6 +854,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				stage_names.append(str(stg2[0]))
 			if not stage_names.has(str(d["gives_stage"])) or not (d.get("months", {}) as Dictionary).has(str(d["gives_stage"])):
 				errors.append("%s: gives_stage must be one of its stages and have months" % w)
+		if d.has("left_stage") and not (d.get("stages", []) as Array).any(func(x) -> bool: return str(x[0]) == str(d["left_stage"])):
+			errors.append("%s: left_stage must be one of its stages" % w)
 		if d.has("picked_keeps") and (float(d["picked_keeps"]) <= 0.0 or float(d["picked_keeps"]) >= 1.0):
 			errors.append("%s: picked_keeps must be a growth between 0 and 1" % w)
 		if (d.get("gives", []) as Array).is_empty() and not bool(d.get("look_only", false)):
@@ -1578,6 +1580,8 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("lighting.json sun: one_split_below_deg must be 0 to 90")
 	if float(lt["moon"].get("cycle_days", 0.0)) <= 0.0:
 		errors.append("lighting.json moon: cycle_days must be above 0")
+	if float(lt["fog"].get("min_view_m", 0.0)) <= 0.0:
+		errors.append("lighting.json fog: min_view_m must be above 0")
 	var keys: Array = lt["keys"]
 	if keys.size() < 2:
 		errors.append("lighting.json: needs at least 2 keys")

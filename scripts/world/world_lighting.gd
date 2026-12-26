@@ -96,11 +96,19 @@ func follow_sea_fog(world: VoxelWorld, pos: Vector3, hours: float, delta: float)
 	_sea_fog_target = SeaFog.strength(world, pos, hours)
 
 
+## Fog density for a view distance: thicker for a shorter view, so it hides
+## where the drawn land ends, but never thicker than at `fog.min_view_m`
+## (Medium's 160 m), so Low isn't hazy close up (Kyle, 2026-12-25).
+static func fog_density_for(view_m: float) -> float:
+	var fc: Dictionary = SkyLight.cfg()["fog"]
+	return float(fc["density_per_view"]) / maxf(view_m, float(fc["min_view_m"]))
+
+
 ## Graphics options that touch the light (main.apply_graphics).
 func apply_graphics(view_m: float, shadows: bool, shadow_m: float, bloom: bool, night_pct: float, adapt := true) -> void:
 	self.adapt = adapt
 	_view_m = view_m
-	env.fog_density = float(SkyLight.cfg()["fog"]["density_per_view"]) / view_m
+	env.fog_density = fog_density_for(view_m)
 	env.glow_enabled = bloom
 	shadows_on = shadows
 	sun.shadow_enabled = shadows and sun.light_energy > 0.0
@@ -145,7 +153,7 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	# Sea fog (question 4954): thicker fog toward a few tens of metres of
 	# sight, greyed toward the daylight's own white.
 	sea_fog = lerpf(sea_fog, _sea_fog_target, clampf(delta * 0.25, 0.0, 1.0)) if delta > 0.0 else _sea_fog_target
-	var base := float(SkyLight.cfg()["fog"]["density_per_view"]) / _view_m
+	var base := fog_density_for(_view_m)   # the Low fog fix (#897): never thicker than at fog.min_view_m
 	if sea_fog > 0.001:
 		var sf := SeaFog.cfg()
 		env.fog_density = lerpf(base, maxf(base, SeaFog.density(float(sf["view_m"]))), sea_fog)

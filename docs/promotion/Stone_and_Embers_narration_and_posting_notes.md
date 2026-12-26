@@ -73,7 +73,8 @@ The edits mix the game's existing animated title-screen scene, genuine historica
 
 ## Source assets (project repository, existing assets)
 
-- assets/ui/title.ogv and assets/ui/title_logo.png
+- assets/ui/title.ogv (the title clip recorded in the game; it replaced the Grok clip in these drafts on 2026-12-26) and assets/ui/title_logo.png
+- gameplay recorded with the capture tool (camp at dusk, `vert_camp_dusk_orbit`) on the full-screen campfire shots, also since 2026-12-26
 - docs/previews/trees/spring_broadleaf.jpg
 - docs/previews/grass/far_hill_before_after.jpg
 - docs/previews/waterfalls/mist_front.jpg
