@@ -416,6 +416,7 @@ static func _haft(t, a: GameAuthority, site: Vector3i, cast: Dictionary) -> void
 	var ch := a.request_craft_choose(1, wid, "copper_axe")
 	t.check(ch.get("ok", false), "the cast head laid on stone takes the copper axe recipe (%s)" % ch.get("reason", ""))
 	var r: Dictionary = t._work_with(wid, {"": ToolDefs.HAND, "hammer": "hammerstone", "carve": "chert_flake"})
+	r = load("res://tests/hand_join_helper.gd").haft(t, a, r, "copper_axe")
 	t.tick(100)
 	_pick_up(a, site, "copper_axe")
 	t.check(r.get("completed", false) and a.count_item(1, "copper_axe") == 1, "hammered, ground and hafted, it makes a copper flat axe (%s)" % r.get("reason", ""))
