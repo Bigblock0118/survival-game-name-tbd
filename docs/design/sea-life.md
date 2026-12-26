@@ -100,7 +100,7 @@ Asked for by Kyle, 2026-12-24: "can we add dif sea biomes lie kelp forests in de
 
 ## Shellfish farming: mussel poles and oyster beds
 
-Asked for by Kyle (2026-12-24, "maybe add the ability to farm some type of shellfish like muscle farms"); mussel poles and oyster beds chosen for him (question 90016).
+Asked for by Kyle (2026-12-24, "maybe add the ability to farm some type of shellfish like muscle farms"); mussel poles and oyster beds chosen for him (question 93716).
 First draft (`ShellfishFarms`, `scripts/gameplay/shellfish_farms.gd`, a registered system with a `place_on` hook and a right-click line).
 - A **mussel pole**: right-click a stake onto sand or gravel in the sea shallows (or down through the water over it), within 60 m of the shore, where 0.3 to 1.6 m of water stands over the bed.
   It becomes a plant stand of species `mussel_pole` (where `farmed`: never generated), young at first; after its `regrow_days` (14) of growing weather it is mature and clothed in mussels.
