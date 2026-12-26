@@ -158,6 +158,129 @@ static func deep_share(depth: float) -> float:
 	return smoothstep(float(c["deep_from_m"]), float(c["deep_full_m"]), depth)
 
 
+## Waves die down over a stretch of water before anything shallow, not just
+## where the bed rises: off a steep beach or bank a whole storm wave stood a
+## block from the sand and was cut off there in a row of spikes (Kyle,
+## 2026-12-26: "broken water"). The bed is looked at in squares of this many
+## metres (four to a chunk column's side).
+const CALM_CELL := 4
+
+
+## The waves' share at (x, z): by the water's depth there, and by how far
+## it is from shallow water (`open_share`). The water shader takes the same
+## product, from the mesh's depth and the renderer's map of open_share.
+static func share_at(world: VoxelWorld, x: float, z: float) -> float:
+	var share := deep_share(sea_depth(world, x, z))
+	return share * open_share(world, x, z) if share > 0.0 else 0.0
+
+
+## How much of the waves the shallows round (x, z) leave (0 to 1), read
+## smoothly between the middles of the CALM_CELL squares.
+static func open_share(world: VoxelWorld, x: float, z: float) -> float:
+	var gx := x / CALM_CELL - 0.5
+	var gz := z / CALM_CELL - 0.5
+	var c := Vector2i(floori(gx), floori(gz))
+	return lerpf(
+		lerpf(_open_cell(world, c), _open_cell(world, c + Vector2i(1, 0)), gx - c.x),
+		lerpf(_open_cell(world, c + Vector2i(0, 1)), _open_cell(world, c + Vector2i(1, 1)), gx - c.x), gz - c.y)
+
+
+## What a step to the next square, and to one across a corner, may add to
+## the waves' share (the slant is sqrt(2) of it): all of it over
+## "calm_reach_m" (climate.json).
+static func calm_step() -> float:
+	return CALM_CELL / float(cfg()["calm_reach_m"])
+
+
+## Square c's share: no more than any square round it carries by its own bed
+## (`bed_shares`) plus the steps between them. Kept on the world.
+static func _open_cell(world: VoxelWorld, c: Vector2i) -> float:
+	var hit = world.wave_open.get(c)
+	if hit != null:
+		return hit
+	var step := calm_step()
+	var n := ceili(1.0 / step)
+	var out := 1.0
+	var whole := true
+	for dz in range(-n, n + 1):
+		for dx in range(-n, n + 1):
+			var far := step * (maxi(absi(dx), absi(dz)) + (sqrt(2.0) - 1.0) * mini(absi(dx), absi(dz)))
+			if far >= out:
+				continue
+			var q := c + Vector2i(dx, dz)
+			var bed := bed_shares(world, Vector2i(q.x >> 2, q.y >> 2))
+			if bed.is_empty():
+				whole = false
+				continue
+			out = minf(out, bed[(q.x & 3) + (q.y & 3) * 4] + far)
+	out = eased(out)
+	if whole:   # else land there isn't made yet: ask again next time
+		if world.wave_open.size() > 8192:
+			world.wave_open.clear()
+		world.wave_open[c] = out
+	return out
+
+
+## deep_share over the shallowest block column of each of chunk column cc's
+## 16 squares (0 on land and in water off the sea's height), or empty where
+## its land isn't made. Never changes, so it is kept on the world.
+static func bed_shares(world: VoxelWorld, cc: Vector2i) -> PackedFloat32Array:
+	var hit = world.wave_beds.get(cc)
+	if hit != null:
+		return hit
+	var col = world.column(cc)
+	if col == null:
+		return PackedFloat32Array()
+	var hs: PackedInt32Array = col[0]
+	var ts: PackedInt32Array = col[4]
+	var out := PackedFloat32Array()
+	out.resize(16)
+	for sq in 16:
+		var at := (sq & 3) * CALM_CELL + (sq >> 2) * CALM_CELL * 16
+		var least := ChunkMesher.WATER_DEEP
+		for j in 16:
+			var i := at + (j & 3) + (j >> 2) * 16
+			least = mini(least, Basins.SEA_LEVEL - hs[i] if ts[i] == Basins.SEA_LEVEL else 0)
+			if least <= 0:
+				break
+		out[sq] = deep_share(maxi(least, 0))
+	if world.wave_beds.size() > 16384:
+		world.wave_beds.clear()
+	world.wave_beds[cc] = out
+	return out
+
+
+## The share a square ends with, from its shortest way to the shallows:
+## it leaves them and reaches the open sea gently.
+static func eased(v: float) -> float:
+	return smoothstep(0.0, 1.0, v)
+
+
+## One row (0 to 2 * w - 1: down the map, then back up) of spreading the
+## calm over a w x w map of bed_shares, in place: after them all each square
+## holds what `_open_cell` gives it once `eased`.
+static func spread_calm(map: PackedFloat32Array, w: int, row: int) -> void:
+	var step := calm_step()
+	var slant := step * sqrt(2.0)
+	var back := row >= w
+	var z := 2 * w - 1 - row if back else row
+	var up := (z + 1 if back else z - 1) * w
+	var side := 1 if back else -1
+	for i in w:
+		var x := w - 1 - i if back else i
+		var k := x + z * w
+		var v := map[k]
+		if i > 0:
+			v = minf(v, map[k + side] + step)
+		if row != 0 and row != w:
+			v = minf(v, map[up + x] + step)
+			if x > 0:
+				v = minf(v, map[up + x - 1] + slant)
+			if x < w - 1:
+				v = minf(v, map[up + x + 1] + slant)
+		map[k] = v
+
+
 ## The sea's depth in blocks at (x, z) as the water mesh carries it (the
 ## mean of the four columns meeting at each block corner, at most
 ## ChunkMesher.WATER_DEEP, taken between the corners), from the generator's
@@ -208,7 +331,7 @@ static func _corner_depths(world: VoxelWorld, bx: int, bz: int) -> Vector4:
 static func height(world: VoxelWorld, x: float, z: float) -> float:
 	if world == null or world.wave_hours < 0.0:
 		return 0.0
-	var share := deep_share(sea_depth(world, x, z))
+	var share := share_at(world, x, z)
 	if share <= 0.0:
 		return 0.0
 	return share * open_height(state(world, x, z, world.wave_hours), x, z, world.wave_hours)
@@ -249,7 +372,7 @@ static func lift_of(e: Dictionary) -> float:
 	if share <= 0.0:
 		return 0.0
 	var depth := sea_depth(world, p.x, p.z)
-	var deep := deep_share(depth)
+	var deep := share_at(world, p.x, p.z)
 	if deep <= 0.0:
 		return 0.0
 	var lift := share * deep * open_height(st, p.x, p.z, world.wave_hours)
@@ -263,7 +386,7 @@ static func lift_of(e: Dictionary) -> float:
 static func rise_mps(world: VoxelWorld, x: float, z: float) -> float:
 	if world == null or world.wave_hours < 0.0:
 		return 0.0
-	var share := deep_share(sea_depth(world, x, z))
+	var share := share_at(world, x, z)
 	if share <= 0.0:
 		return 0.0
 	var st := state(world, x, z, world.wave_hours)
@@ -285,7 +408,7 @@ static func rise_mps(world: VoxelWorld, x: float, z: float) -> float:
 static func slope(world: VoxelWorld, x: float, z: float) -> Vector2:
 	if world == null or world.wave_hours < 0.0:
 		return Vector2.ZERO
-	var share := deep_share(sea_depth(world, x, z))
+	var share := share_at(world, x, z)
 	if share <= 0.0:
 		return Vector2.ZERO
 	var st := state(world, x, z, world.wave_hours)
@@ -307,7 +430,7 @@ static func slope(world: VoxelWorld, x: float, z: float) -> Vector2:
 static func roughness(world: VoxelWorld, x: float, z: float) -> float:
 	if world == null or world.wave_hours < 0.0:
 		return 0.0
-	var share := deep_share(sea_depth(world, x, z))
+	var share := share_at(world, x, z)
 	return share * float(state(world, x, z, world.wave_hours)["total"]) if share > 0.0 else 0.0
 
 
