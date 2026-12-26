@@ -8,7 +8,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Plan
 
-- **Provenance records (asked for by Kyle, 2026-12-26; first draft on main, pull request 902):** each pull request that adds or changes art or sound carries a record of how it was made and its third-party sources, in [docs/release/provenance/](../release/provenance/README.md), beside its row in the asset register.
+- **Provenance records (asked for by Kyle, 2026-12-26; first draft on main, from Kyle's pull request 902 carried in a small docs pull request):** each pull request that adds or changes art or sound carries a record of how it was made and its third-party sources, in [docs/release/provenance/](../release/provenance/README.md), beside its row in the asset register.
 
 - **Resolution (decided by Block):** 64×64 textures, one per 1 m block face. A 0.5 m cell shows its quarter of the texture.
 - **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly.

@@ -57,7 +57,6 @@ See `steam-ai-disclosure-draft.md` for why that matters for Steam.
 | Animals and the player body | built in GDScript from boxes (`AnimalModels`, `PlayerModel`) with small generated textures | game code; six 64 px player tiles were added by Codex's pull request 500 and approved by Block | `docs/roadmap/art-and-textures.md`, pull request 500 |
 | 30 construction and basket models | 30 `.glb` in `assets/models/items/` | exported with the generator name "Survival voxel art" (blocky models from Block's sheets 15 and 16) | `docs/roadmap/art-and-textures.md` |
 | Baked motions | `data/motion_pack.json`, `data/motions.json` | baked from Block's motion pack by `tools/animation/bake_motion_pack.gd` (pack: section 3) and hand-written motions | `docs/roadmap/art-and-textures.md` |
-| Empty bird nests | 6 voxel models in `voxel_plants.json`, 6 distant sprites | Codex's scripts (not in the repository), from the art of pull request 680; reference photographs only | [provenance record](provenance/2026-12-26-empty-nests.md) |
 
 ## 3. Supplied by Block or Kyle: how they were made is NOT recorded
 
@@ -70,7 +69,7 @@ Block and Kyle know.
 |---|---|---|
 | UI art pack `survival_ui_art_v01` (2026-12-17) | 44 files in `assets/ui/` + 14 icons, 4 guide plates | "original artwork made for this game" (`assets/ui/SOURCES.md`). Maker and tool not stated. |
 | Tree pack v03 and fix pack v04 | 4 `.glb` (silver birch and oak with a lighter version of each), their bark, leaf and twig JPEGs, and the baked far views | "Block's six-species tree pack"; the models are 70,000 to 113,000 triangles each. Files carry the Blender glTF exporter tag only. |
-| Primitive tool pack v01 | 32 tool `.glb` + 122 JPEG textures in `assets/models/tools/` | The tool models were replaced by our voxel versions; the old `.glb` files "stay for now, unused" (Block, question 960). `export_filter="all_resources"` means they still ship in the build. |
+| Primitive tool pack v01 | 32 tool `.glb` + 122 JPEG textures in `assets/models/tools/` | The tool models were replaced by our voxel versions; the old `.glb` files "stay for now, unused" (Block, question 960). `export_filter="all_resources"` means they still ship in the build. Checked 2026-12-26: `HeldModels.pack_model` loads a `.glb` from this folder only for a tool with no voxel model, and all 33 tools in its `PACK` table have one (`assets/models/voxelized.json`, `src` starting `tools/`), so no file here is drawn today; the voxelizer tools read them only at build time. |
 | Foraged food pack v01 | mussel shell `.glb` + 2 JPEGs in `assets/models/foraged/` | Same: kept, unused except the shell. |
 | Terrain albedo pack (bedrock, limestone, chert, sands, gravel, clay) | 13 block textures | "replaces those 13 block textures at 64 px" (`docs/roadmap/art-and-textures.md`) |
 | Motion pack v03 (axe chop, digging stick, knapping, fire drill, spear throw, eat) | baked into `data/motion_pack.json`; source GLBs in `tools/animation/pack_v03/` (not shipped) | The pack's `README.txt` has a section headed "HANDOFF FOR CLAUDE", so it was written for an AI assistant. That hints at an AI-assisted workflow, but it does not say how the clips were made. |
