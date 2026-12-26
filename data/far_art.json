@@ -617,6 +617,10 @@
 		]
 	},
 	"sprite_frames": {
+		"plant_acid_weed_mature_1": 1.29,
+		"plant_acid_weed_mature_2": 1.29,
+		"plant_acid_weed_young_1": 0.44,
+		"plant_acid_weed_young_2": 0.52,
 		"plant_beach_shells_mature_1": 0.39,
 		"plant_beach_shells_mature_2": 0.47,
 		"plant_bilberry_dormant_1": 0.52,
