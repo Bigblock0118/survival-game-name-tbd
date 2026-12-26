@@ -343,6 +343,7 @@ func _steps() -> Array:
 		["smoke_sea_animals", func() -> void: load("res://tests/smoke_sea_animals.gd").run(self)],
 		["smoke_seals", func() -> void: load("res://tests/smoke_seals.gd").run(self)],
 		["smoke_squid_eels", func() -> void: load("res://tests/smoke_squid_eels.gd").run(self)],
+		["smoke_cold_water", func() -> void: load("res://tests/smoke_cold_water.gd").run(self)],
 		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
 		["smoke_sea_dangers", func() -> void: load("res://tests/smoke_sea_dangers.gd").run(self)],
 		["smoke_sea_poisons", func() -> void: load("res://tests/smoke_sea_poisons.gd").run(self)],
@@ -6289,6 +6290,9 @@ func _test_m3_survival() -> void:
 		var depth := authority.water_depth(1)
 		check(depth > 0.0 and depth <= 3.0, "standing in the stream: water %.2f m deep at your feet" % depth)
 		authority.vitals(1)["wet"] = 0.0
+		# Past the cold shock's first minutes (ColdWater, question 78402): with
+		# the head under that long, the gasp would drown you first.
+		authority.vitals(1)["cold_in_h"] = 1.0
 		clock.hours += 0.25
 		authority.survive_now()
 		check(_approx(float(authority.vitals(1)["wet"]), Survival.wet_cap(depth), 0.5), "a quarter hour in %.2f m of water wets you to %d (%s)" % [depth, roundi(Survival.wet_cap(depth)), Survival.wet_name(authority.vitals(1))])

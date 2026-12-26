@@ -95,6 +95,11 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 79701 to 79706 in `docs/questions/q79700-seals.md`.
    3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): first draft on branch `claude/sea-dangers-1798111491` (pull request 807), built on pull request 776 for the orca's surfacing; next: Kyle looks at the pictures and tries it on his graphics card.
       How it works is in `docs/design/sea-dangers.md`; open questions 5110 to 5114 in `docs/questions/q5110-sea-dangers.md`.
+7. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on branch `claude/project-thread-qxg6qq` (pull request 784).**
+   The sea's and fresh water's temperature follows the season and latitude, cold shock cuts your breath in the first moments, a long cold swim numbs your arms so you can't climb a bank, and wet clothes keep a little warmth but drag.
+   Built to the recommended answers of questions 78401 to 78404 (`docs/questions/q78400-cold-water.md`), open until Kyle answers; how it works is in `docs/design/cold-water.md`.
+8. **Storm surges (asked for by Kyle, 2026-12-24): first draft on branch `claude/storm-surges-1798106472` (pull request 790).**
+9. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
