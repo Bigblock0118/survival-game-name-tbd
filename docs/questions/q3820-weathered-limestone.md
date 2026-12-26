@@ -10,9 +10,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) A new block, weathered limestone: the top block of bare mountain rock above the tree line is a darker, grey, lichen-spotted limestone; breaking it gives limestone rubble, and the rock under it stays limestone (recommended: snow stands out, lowland limestone keeps its look).
       (b) Darken every limestone block in the game, lowland outcrops and dry stone included.
       (c) A tint in the ground shader by height on limestone faces, with no new block (needs a look on a real graphics card).
-3821. **Does weathered limestone behave any differently from limestone?** (open)
+3821. **Does weathered limestone behave any differently from limestone?**
       (a) Only its look: it breaks, drops and quarries like limestone (recommended).
       (b) It is softer (frost-shattered) and breaks a little faster, giving more rubble.
+      **Answered by Block (2026-12-26, on a card): (a), only its look: it breaks, drops and quarries like limestone. Not built yet.**
 3822. **Where else does weathered limestone show?** (open)
       (a) Only on bare mountain rock and cliff faces above the tree line (recommended).
       (b) Also on the lowland's bare limestone hilltops and outcrops.
