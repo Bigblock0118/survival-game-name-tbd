@@ -3,6 +3,7 @@
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - World lighting (asked for by Block, first draft): `WorldLighting` (`scripts/world/world_lighting.gd`, made in `main._build_environment`, stepped in `_update_lighting`) owns the WorldEnvironment, the sky (`scripts/world/sky.gdshader`: gradient, sun glow and disc, phased moon, stars) and one shadowed DirectionalLight3D that is the sun by day and the moon by night (`main.sun`, `main.env` still point at them).
+- The stars turn once a day round a still star over north, with the Plough and the W round it, and I at the sky reads the way (Kyle, 2026-12-24; `docs/design/finding-the-way.md`).
   `SkyLight` (`scripts/world/sky_light.gd`, static) works out sun and moon directions (real solar path: latitude, declination), the moon phase (once a month, a third of a season: Block) and the look by sun height from keys in `data/lighting.json` (validated by `GameData`).
   Look only: gameplay daylight stays `GameClock.daylight`.
   Hooks: `overcast` (weather), the declination and latitude arguments (seasons, latitude climates).

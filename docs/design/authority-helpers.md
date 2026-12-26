@@ -15,7 +15,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Boiling`
 - `Boughs` (E on a tree or felled log with a blade: lop a bough for roofs and brush walls)
 - `Bowls`
-- `Canoes` (dugout canoes: getting in and out, the canoe following its rider and heading, floating, refusals; question 3531)
+- `Canoes` (boats: the dugout canoe, the raft and the hide boat; getting in and out, seats and crew paddling, the boat following its steerer and heading, floating, refusals; question 3531, Kyle 2026-12-24)
 - `BrickHearths`
 - `Butchery`
 - `Cellars`
@@ -51,6 +51,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `HandAssembly`
 - `Hands` (the off-hand)
 - `HeatTreating`
+- `HideBoats` (hide boats: soaking afloat, leaking, greasing with fat; Kyle, 2026-12-24)
 - `HiveRaiders` (badgers and bears raiding hives: hourly rolls, live walk-ins, tipped hives)
 - `Hollowing` (a trough or, from a longer log, a dugout canoe)
 - `HomeCamp` (camps as respawn points)
@@ -89,6 +90,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `PlayerSurvival`
 - `Pottery`
 - `Predators`
+- `Rafts` (log rafts lashed log by log where the logs lie, storm waves washing over; Kyle, 2026-12-24)
 - `Raiders`
 - `Reaping` (the sickle's sweep of stands and shattering cereal ears; called from `Interactions`)
 - `Resin`

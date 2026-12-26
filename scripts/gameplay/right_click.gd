@@ -67,6 +67,8 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true   # a bronze edge on the whetstone in the off hand (question 3466)
 	if Hollowing.wants(a, item, target) or Haulers.wants_lash(a, pid, item, target) or BeeNests.wants_open(a, item, target):
 		return true
+	if Rafts.wants(a, item, target) or HideBoats.wants(a, item, target):
+		return true   # lashing a raft, greasing a hide boat (Kyle, 2026-12-24)
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return true
 	if Smokehouses.wants_hang(a, item, target) or Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
