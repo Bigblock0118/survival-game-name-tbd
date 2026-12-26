@@ -62,6 +62,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - 2026-12-24 · Codex posted the remaining requested reviews, with follow-ups above · PRs 672 and 674 · Owner: Block · done (reviews only)
 - 2026-12-24 · Codex reviewed predator stock, socketed axe and canoe disconnect after merge · PRs 667, 677 and 681 · Owner: Block · done (PRs 667, 677 and 681)
 - 2026-12-23 · review PR 661 (mountain ridges, tilted ledges, scree, cover by slope) · PR 661 · Owner: Kyle · open
+- 2026-12-24 · reviewed the cranberry and bog myrtle leaf ground models (same size as the stand-ins, ground checks pass) and merged them into the fen and bog branch untouched · PR 702 into PR 556 · Owner: Kyle · done
 - 2026-12-23 · review PR 652 (summer heat: body heat running hot, food in the sun, drying in warm weather) · PR 652 · Owner: Block · reviewed by Codex; its finding (heatstroke before burns when the heat took the last health) fixed in PR 652
 - 2026-12-24 · clear the canoe rider when a player disconnects so the empty boat no longer shows an occupied hint. Check that a second player can board · [PR 658 review](https://github.com/Bigblock0118/survival-game-name-tbd/pull/658#issuecomment-8015063851) · Owner: Block · done (PR 681)
 - 2026-12-24 · reviewed PRs 655, 646, 639 and 635 (findings in each pull request) and merged them in one Claude Code branch on Block's word · PRs 655, 646, 639, 635 · Owner: Block · done
