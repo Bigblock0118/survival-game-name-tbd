@@ -6,13 +6,19 @@
 // It fades in over fade_in by the same ramp and dither as pack_tree.gdshader,
 // so the pack model and this view hand over without a swap.
 // Deciduous species follow the season (question 202): the green of the
-// baked leaves turns `autumn_col`, and as they fall some leaf pixels go and
-// the rest turn to the grey-brown haze of a bare crown's twigs.
+// baked leaves turns `autumn_col`, and as they fall the crown goes over, cell
+// by cell, to `bare_tex`: the same frames baked without the leaves, so a far
+// bare tree is its own limbs and twigs (Kyle, 2026-12-23; it used to keep one
+// crown pixel in five as "twigs", which read as a see-through speckle).
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+// The bare tree in the same frames (the bake tools' `_bare.png`); a species
+// without one keeps a thinned crown.
+uniform sampler2D bare_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool has_bare = false;
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float frames = 16.0;
 uniform float cols = 4.0;
@@ -43,6 +49,21 @@ varying flat float frame_a;
 varying flat float frame_b;
 varying flat float frame_t;
 varying flat float tree_seed;
+
+// The smallest a small clump of falling leaves is drawn, in pixels.
+const float LEAF_CLUMP_PX = 5.0;
+
+// Smooth noise, 0..1, one value a metre of `p`.
+float clump_noise(vec2 p, float seed) {
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	f = f * f * (3.0 - 2.0 * f);
+	float a = season_hash(vec3(i, seed));
+	float b = season_hash(vec3(i + vec2(1.0, 0.0), seed));
+	float c = season_hash(vec3(i + vec2(0.0, 1.0), seed));
+	float d = season_hash(vec3(i + vec2(1.0, 1.0), seed));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
 
 float ramp(vec2 r, float d) {
 	return clamp((d - r.x) / max(r.y - r.x, 0.001), 0.0, 1.0);
@@ -100,19 +121,51 @@ void fragment() {
 	float depth = (na4.a * wa + nb4.a * wb) / wsum;
 	vec3 col = (ca.rgb * wa + cb.rgb * wb) / wsum;
 	float alpha = max(ca.a, cb.a);
+	// Read here, not inside the per-pixel choice below: a texture read in a
+	// branch that differs between neighbouring pixels has no defined mip
+	// level, and real graphics cards drew black specks along the edges of
+	// the leaf clumps (Kyle's card, 2026-12-24; lavapipe drew them right).
+	vec4 ba = vec4(0.0);
+	vec4 bb = vec4(0.0);
+	if (has_bare) {
+		ba = texture(bare_tex, ua);
+		bb = texture(bare_tex, ub);
+	}
 	if (deciduous) {
 		float leaf = season_green(col);
-		vec2 cell = floor(UV * 110.0);
-		float n = season_hash(vec3(cell, tree_seed * 61.0));
+		// Colour varies leaf cell by leaf cell; the leaves fall (and come
+		// out) in soft-edged clumps about a metre across with smaller ones
+		// inside, not in square cells: a part-leafed far crown thinned in
+		// single dark pixels (Kyle, 2026-12-23: dark spots on far trees in
+		// early spring). The small clumps fade out where they would be
+		// under a few pixels.
+		float hue_n = season_hash(vec3(floor(UV * 110.0), tree_seed * 61.0));
+		vec2 m = UV * vec2(2.0 * half_w, y1 - y0);
+		float fine_px = 0.3 / max(max(fwidth(m.x), fwidth(m.y)), 0.0001);
+		float fine = clamp(fine_px / LEAF_CLUMP_PX, 0.0, 1.0) * 0.4;
+		float n = mix(clump_noise(m, tree_seed * 61.0), clump_noise(m / 0.3, tree_seed * 17.0), fine);
+		// Value noise bunches round 0.5: spread it so the fall runs evenly.
+		n = clamp((n - 0.5) * 2.2 + 0.5, 0.0005, 0.9995);
 		float drop = season_leaf_drop(leaf_turn);
-		if (leaf > 0.15 && n < drop) {
-			// A bare crown keeps about one in five pixels as dark twigs.
-			if (fract(n * 13.7) > 0.2 * smoothstep(0.0, 0.3, depth + 0.1)) {
+		// Leaf pixels go as the leaves fall; what isn't green in the leafy
+		// picture (limbs, shaded leaves) goes over at the end, so a bare
+		// tree is the bare picture alone.
+		if (has_bare && n < (leaf > 0.15 ? drop : smoothstep(0.7, 1.0, drop))) {
+			float bwa = ba.a * (1.0 - frame_t);
+			float bwb = bb.a * frame_t;
+			col = (ba.rgb * bwa + bb.rgb * bwb) / max(bwa + bwb, 0.0001);
+			// The nearer frame alone: the union of two frames' twigs would
+			// double every branch between them.
+			alpha = frame_t < 0.5 ? ba.a : bb.a;
+			depth = 1.0;
+		} else if (leaf > 0.15 && n < drop) {
+			// No bare picture: the crown keeps about one in five pixels as dark twigs.
+			if (fract(hue_n * 13.7) > 0.2 * smoothstep(0.0, 0.3, depth + 0.1)) {
 				alpha = 0.0;
 			}
-			col = twig_col * mix(0.7, 1.1, fract(n * 5.3));
+			col = twig_col * mix(0.7, 1.1, fract(hue_n * 5.3));
 		} else {
-			col = mix(col, season_leaf_colour(season_spring_leaf(col, spring_lift), autumn_col, leaf_turn, fract(n * 7.13)), leaf);
+			col = mix(col, season_leaf_colour(season_spring_leaf(col, spring_lift), autumn_col, leaf_turn, fract(hue_n * 7.13)), leaf);
 		}
 	}
 	ALBEDO = col * mix(inner_shade, 1.0, depth) * shade;
