@@ -34,6 +34,8 @@ extends RefCounted
 
 const JOB := "hand_job"
 const INDEX_META := "hand_assembly_index"
+## How a piece with no recipe is drawn (its icon in data/textures/hand_joins.json too).
+const BARE_LOOK := "hafted_stone_axe"
 const PIECE := "hand_piece"
 
 
@@ -491,9 +493,11 @@ static func piece_name(st: Dictionary) -> String:
 ## The look (icon and model) an unfinished piece is drawn by: its tool's, in
 ## its head's stone.
 static func piece_look(st: Dictionary) -> String:
+	if not st.has("piece"):
+		return BARE_LOOK   # the bare id, in lists that name no piece
 	var r := GameData.recipe(str(st["piece"].get("rid", "")))
-	var src: Dictionary = (st["piece"]["wp"] as Dictionary).get("src", {})
-	return StoneLooks.key_for(str(r.get("output", PIECE)), ItemDefs.stone_of(src))
+	var src: Dictionary = (st["piece"].get("wp", {}) as Dictionary).get("src", {})
+	return StoneLooks.key_for(str(r.get("output", BARE_LOOK)), ItemDefs.stone_of(src))
 
 
 ## Why a staged recipe isn't worked on the ground (the pick list, laying).

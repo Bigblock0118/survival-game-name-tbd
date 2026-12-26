@@ -68,7 +68,7 @@ static func look_id(st: Dictionary) -> String:
 	var bm := by_material(st)
 	if bm.has("look"):
 		return str(bm["look"])
-	if st.has("piece"):
+	if st.has("piece") or id == HandAssembly.PIECE:
 		return HandAssembly.piece_look(st)   # an unfinished piece looks like its tool (HandAssembly)
 	if st.has("dye") and Dyes.dyeable(id):
 		return Dyes.look_key(id, st)   # stained or dyed cloth (Dyes)

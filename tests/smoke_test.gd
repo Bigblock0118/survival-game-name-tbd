@@ -5725,15 +5725,9 @@ func _test_m4_resin_glue(site: Vector3i) -> void:
 		authority.give_stack(1, cd)
 		if glued:
 			authority.give(1, "spruce_pitch", 1)
-		_select("stone_axe_head")
-		var hw := authority.request_place(1, "", _top_target(site))
-		_hold_last("chert_flake")
-		var done := {}
-		for i in 30:
-			tick(5000)
-			done = authority.request_swing(1, _fire_at(int(hw.get("id", -1))))
-			if done.get("completed", false):
-				break
+		authority.give(1, "chert_flake", 1)   # carves the socket
+		# Put together in the hands (Block, 2026-12-26).
+		var done: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "hafted_stone_axe")
 		qs.append(float(done.get("output", {}).get("q", -1.0)))
 		if glued:
 			check(authority.count_item(1, "spruce_pitch") == 0, "the glue step uses the pitch")
@@ -10684,27 +10678,30 @@ func _test_answered_crafting(site: Vector3i) -> void:
 	var r1 := {"ok": true}
 	authority._wear_held(1, "digging_stick_refined", -1, r1)
 	check(r1.get("broke", "") != "" and authority.inventory(1)["hotbar"][0] == null, "a one-piece tool leaves nothing")
-	# Q16: abandoning a half-hafted axe gives back the head and the haft as they went in.
+	# Q16: abandoning a half-made piece gives back its parts as they went in.
+	# (The hafted axe is put together in the hands now, Block 2026-12-26, so
+	# a ground recipe that takes a part early stands in for it.)
 	_clear_inv()
 	var top := _top_target(site + Vector3i(3, 0, 2))
 	_stand(Vector3(site.x + 3.5, site.y + 1.0, site.z + 3.5))
-	var head := Quality.make_stack("stone_axe_head")
-	head["q"] = 77.0
-	var haft := Quality.make_stack("haft")
-	haft["q"] = 63.0
-	authority.give_stack(1, head)
-	authority.give_stack(1, haft)
-	_select("stone_axe_head")
+	var hide := Quality.make_stack("leather")
+	hide["q"] = 77.0
+	var boards := Quality.make_stack("plank", 2)
+	boards["q"] = 63.0
+	authority.give_stack(1, hide)
+	authority.give_stack(1, boards)
+	_select("leather")
 	var w := authority.request_place(1, "", top)
 	var id: int = w.get("id", -1)
+	authority.request_craft_choose(1, id, "leather_bellows")
 	_hold_last("chert_flake")
 	for i in 4:
 		tick(5000)
 		authority.request_swing(1, {"kind": "entity", "id": id})
-	check(authority.count_item(1, "haft") == 0 and int(entities.get_entity(id).get("stage", 0)) == 1, "the socket is carved and the haft taken")
+	check(authority.count_item(1, "plank") == 0 and int(entities.get_entity(id).get("stage", 0)) == 1, "the boards are cut and taken")
 	var ab := authority.request_craft_take_back(1, id)
 	var back := {}
 	for pair in Inventory.stacks(authority.inventory(1)):
 		back[pair[1]["item"]] = float(pair[1]["q"])
-	check(ab.get("action", "") == "abandon" and not entities.entities.has(id) and _approx(float(back.get("stone_axe_head", 0)), 77.0)
-		and _approx(float(back.get("haft", 0)), 63.0), "abandoning gives the head (q77) and haft (q63) back unchanged")
+	check(ab.get("action", "") == "abandon" and not entities.entities.has(id) and _approx(float(back.get("leather", 0)), 77.0)
+		and _approx(float(back.get("plank", 0)), 63.0) and authority.count_item(1, "plank") == 2, "abandoning gives the leather (q77) and boards (q63) back unchanged")
