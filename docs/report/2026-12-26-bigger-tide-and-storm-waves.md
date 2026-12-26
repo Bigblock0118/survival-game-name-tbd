@@ -25,3 +25,10 @@ Not seen on a graphics card yet.
 An empty canoe now goes up and down with the tide as well as the waves (`Canoes.sea_lift`).
 It used to be drawn at the height the tide had when it was left, so once the tide had turned a wave could stand over it (seen in a test tour on Kyle's PC).
 Aiming at it, opening it and getting in use the same height, and on a flat at low water it lies on the bed.
+
+Kyle's test copy showed a straight wall of dark, streaky water beside a sand shore (2026-12-26).
+No storm wave stands there: on three measured shores the waves begin 60 m out.
+Kyle says it only shows when he flies fast.
+The cause is the water's flow map, which also says where the tide goes: it covers 1024 m round the player and is built a little each frame, a minute or more in a busy one.
+Past its edge the shader drew its last row on for ever, so the shore line there became a straight step from high water to low, 2 blocks tall with the new tide (reproduced with the shader alone, in a software render).
+Past the edge the shader now takes water at the sea's height as the sea, and near the edge the next map is built at its full 2 ms a frame instead of waiting for spare time.
