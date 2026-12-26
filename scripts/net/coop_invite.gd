@@ -22,7 +22,9 @@ const LOOKUP_URL := "https://api.ipify.org"
 ## IP from LOOKUP_URL), "lan" or "none" (no address known). `st` and `res`
 ## are RouterPort's state and answer; `lan` and `tailnet` this PC's home
 ## network and Tailscale addresses; `looked_up` the public IP looked up.
-static func build(port: int, st: String, res: Dictionary, lan: PackedStringArray, tailnet: PackedStringArray, looked_up := "") -> Dictionary:
+## `with_password`: the host set a join password; the invite says so but
+## never holds it (it is often pasted where others read).
+static func build(port: int, st: String, res: Dictionary, lan: PackedStringArray, tailnet: PackedStringArray, looked_up := "", with_password := false) -> Dictionary:
 	var addr := ""
 	var k := "none"
 	if router_public(st, res):
@@ -47,6 +49,8 @@ static func build(port: int, st: String, res: Dictionary, lan: PackedStringArray
 			lines.append("This is a Tailscale address (Tailscale is a free private network app): you need it on, signed in to my network.")
 		"lan":
 			lines.append("This is my home network address: it works only on my network.")
+	if with_password:
+		lines.append("The game has a password: I'll send it to you on its own. Type it in Password before you press Join.")
 	lines.append("We both need the same build of the game (save version %d; build %s)." % [SaveSystem.VERSION, CoopBuild.label()])
 	return {"address": shown, "kind": k, "text": "\n".join(lines), "note": note(k, port, st == "open")}
 
@@ -115,7 +119,7 @@ static func tailnet_addresses() -> PackedStringArray:
 
 ## The invite for a hosting session, from what it knows now.
 static func for_session(net: NetSession, looked_up := "") -> Dictionary:
-	return build(net.net_port, net.router.state, net.router.answer, net.lan_addresses, tailnet_addresses(), looked_up)
+	return build(net.net_port, net.router.state, net.router.answer, net.lan_addresses, tailnet_addresses(), looked_up, net.guard.has_password())
 
 
 ## True where there is a clipboard (not in headless runs).
