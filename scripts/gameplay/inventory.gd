@@ -298,12 +298,12 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # stews of different pots stay apart (Stews)
 	if Salting.is_salted(a) != Salting.is_salted(b):
 		return false   # salted meat, fish and hides stay apart from fresh (Salting)
-	if a.has("prepared") or b.has("prepared"):
-		return false   # a head worked ready to haft carries its own work (HandAssembly)
 	if str(a.get("hammered", "")) != str(b.get("hammered", "")):
 		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	if absf(float(a.get("tin", -1.0)) - float(b.get("tin", -1.0))) > 0.000001:
 		return false   # bronze of different tin shares stays apart (Smelting.tin_in, question 3467)
+	if a.has("prepared") or b.has("prepared"):
+		return false   # a head worked ready to haft carries its own work (HandAssembly)
 	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):
 		return false   # oak-tanned leather and fur stay apart from brain-tanned (SoakingJars)
 	return _materials_key(a) == _materials_key(b)
