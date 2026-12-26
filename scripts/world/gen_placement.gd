@@ -801,8 +801,8 @@ static func _plant_table(gen: WorldGenerator) -> Array:
 	var rows: Array = []
 	for sp in species:
 		var pd := GameData.plant(sp)
-		if str(pd["where"]) == "stump":
-			continue
+		if str(pd["where"]) == "stump" or str(pd["where"]) == "farmed":
+			continue   # shoots come up only on a felled stump (StumpShoots), farmed shellfish only where a player sets them out (ShellfishFarms)
 		if not pd.has("place_salt"):
 			spi += 1
 		var dens := float(pd["density"])
