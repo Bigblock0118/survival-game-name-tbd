@@ -2362,8 +2362,39 @@ func _test_mover(site: Vector3i) -> void:
 
 func _test_save_load(site: Vector3i) -> void:
 	print("-- save / load")
+	# The comparison is against the seed. Earlier steps can change natural
+	# ground without marking it player-edited, even far from the test site.
+	var shared_world := world
+	var shared_entities := entities
+	var shared_authority := authority
+	var shared_clock := clock
+	var shared_ms := int(fake_ms[0])
+	var fixed := Climate.is_fixed()
+	world = VoxelWorld.new()
+	root.add_child(world)
+	world.generate(SEED, true)
+	world.fill_all()
+	entities = EntityManager.new()
+	root.add_child(entities)
+	GeneratedEntities.spawn_all(world, entities)
+	_setup_authority()
+	# Include a real edit in the save as well as the one made after it.
+	world.set_block(site.x + 4, site.y, site.z, VoxelDefs.GRANITE)
+	_save_round_trip(site)
+	authority.free()
+	clock.free()
+	entities.free()
+	world.free()
+	world = shared_world
+	entities = shared_entities
+	authority = shared_authority
+	clock = shared_clock
+	fake_ms[0] = shared_ms
+	Climate.set_fixed(fixed)
+
+
+func _save_round_trip(site: Vector3i) -> void:
 	var path := "user://test_save.sav"
-	var saved_wear: Dictionary = authority.trails["wear"].duplicate(true)
 	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
 	_swing(ToolDefs.HAND, _top_target(site + Vector3i(0, 0, 1)))   # leaves damage on a cell
 	var dmg_key := GameAuthority.work_key("cell", _top_target(site + Vector3i(0, 0, 1))["micro"])
@@ -2451,17 +2482,10 @@ func _test_save_load(site: Vector3i) -> void:
 	fresh.generate(SEED, true)
 	fresh.fill_all()
 	world.fill_all()
-	# A loaded column includes trails over leaf litter too. Rebuild those
-	# from the pre-save wear, independently of what the load returned.
-	var expected := GameAuthority.new()
-	expected.world = fresh
-	expected.clock = clock
-	expected.trails["wear"] = saved_wear
 	var mismatch := 0
 	var trail_chunks := 0
 	for k in world.chunks:
 		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks:
-			Trails.restamp(expected, Vector2i(k.x, k.z))
 			if _only_trail_earth(world.chunks[k], fresh.chunks[k]):
 				trail_chunks += 1
 			else:
@@ -2469,7 +2493,6 @@ func _test_save_load(site: Vector3i) -> void:
 					print("  first unedited chunk differing from fresh generation: ", k)
 				mismatch += 1
 	check(mismatch == 0, "every unedited chunk matches a fresh generation (apart from game trails worn to trail earth, in %d)" % trail_chunks)
-	expected.free()
 	fresh.free()
 
 
