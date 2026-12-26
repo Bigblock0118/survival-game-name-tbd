@@ -66,7 +66,9 @@ func _look(p: Vector3, d: Vector2, pitch: float) -> void:
 	main.authority.update_player_position(main.local_pid, p)
 	main.player.yaw = atan2(-d.x, -d.y)
 	main.player.pitch = pitch
+	main.player._apply_look()   # turns the body and camera (benchmark.gd does the same)
 	await _wait(20)
+	main.player._apply_look()
 
 
 func _loaded() -> void:
@@ -113,6 +115,7 @@ func _run() -> void:
 	await _loaded()
 	main.hud.visible = false
 	main.authority.debug_set_weather(main.local_pid, "clear")
+	var spawn_at: Vector3 = main.player.position
 	await _time("at spawn")
 	await _shot("spawn")
 
@@ -134,6 +137,18 @@ func _run() -> void:
 			await _look(Vector3(at.x, fh + 2.0, at.y), d, -0.15)
 			await _shot("waterfall_%d" % i)
 		await _time("waterfall")
+		# Every preset (714: the sheet solid from the front on each; F2 cycles them).
+		var keep_q: int = int(GameSettings.get_value("graphics", "preset"))
+		for q in [0, 1, 3]:
+			main.apply_quality(q, false)
+			await _wait(30)
+			for i in 4:
+				var d := Vector2(cos(TAU * i / 4.0), sin(TAU * i / 4.0))
+				var at := Vector2(fall.x + 0.5, fall.y + 0.5) - d * 10.0
+				await _look(Vector3(at.x, fh + 2.0, at.y), d, -0.15)
+				await _shot("waterfall_preset%d_%d" % [q, i])
+		main.apply_quality(keep_q if keep_q >= 0 else 2, false)
+		await _wait(30)
 	else:
 		_w("no waterfall in the built regions")
 
@@ -195,8 +210,8 @@ func _run() -> void:
 		at.y = float(main.world.gen_height(floori(at.x), floori(at.z))) + 1.0 if land else sea_y - 0.8
 		var big: bool = sp in ["basking_shark", "minke_whale", "orca"]
 		if big:
-			cam -= Vector3(out.x, 0, out.y) * 6.0
-			cam.y += 3.0
+			cam = at + Vector3(side.x, 0, side.y) * 22.0 + Vector3(out.x, 0, out.y) * 4.0
+			cam.y = sea_y + 4.0
 		var e := Animals.make(sp, at)
 		var id := int(main.authority.entities.add(e))
 		var to := Vector2(at.x - cam.x, at.z - cam.z).normalized()
@@ -230,10 +245,12 @@ func _run() -> void:
 	# Smooth tide after a 6 hour skip (875): a run of frames along the beach.
 	await _look(Vector3(shore.x, sea_y + 3.0, shore.y) - Vector3(out.x, 0, out.y) * 6.0, (out + side * 0.6).normalized(), -0.25)
 	await _shot("tide_before_skip")
+	_w("  tide now %.2f m, surface shift here %.2f m" % [Sea.tide_m(main.clock.hours), Sea.surface_shift(main.world, shore.x, shore.y)])
 	main.authority.debug_skip_hours(main.local_pid, 6.0)
 	for k in 6:
 		await _wait(20)
 		await _shot("tide_after_skip_%d" % k)
+		_w("  tide now %.2f m, surface shift here %.2f m" % [Sea.tide_m(main.clock.hours), Sea.surface_shift(main.world, shore.x, shore.y)])
 	await _time("after the skip")
 
 	# Weather at sea: fog on a calm morning (789), storm and gale (790 surges).
@@ -255,6 +272,7 @@ func _run() -> void:
 	await _shot("night_sea")
 
 	# An island (627, 638, 659, 732).
+	main.authority.debug_set_weather(main.local_pid, "clear")
 	main.authority.debug_skip_hours(main.local_pid, 14.0)
 	main._debug_action("to_island")
 	await _loaded()
@@ -264,5 +282,55 @@ func _run() -> void:
 	await _look(Vector3(isle.x, sea_y + 25.0, isle.y) + Vector3(o3.x, 0, o3.y) * 40.0, -o3, -0.35)
 	await _time("island")
 	await _shot("island")
+
+	# Ground textures close up (628, 707, 874: random variants, no checkerboard).
+	await _look(Vector3(isle.x, sea_y + 3.0, isle.y) - Vector3(o3.x, 0, o3.y) * 2.0, o3, -1.2)
+	await _shot("beach_ground_down")
+
+	# Back at the spawn: open ground looking down, and the end of a fallen log
+	# (722 bark, 731 log ends).
+	main._jump_far(Vector3(spawn_at.x, 0.0, spawn_at.z), "Spawn", true)
+	await _loaded()
+	main.hud.visible = false
+	await _look(spawn_at + Vector3(0, 4, 0), Vector2(0, -1), -1.2)
+	await _shot("open_ground_down")
+	await _look(spawn_at + Vector3(0, 12, 0), Vector2(0, -1), -0.6)
+	await _shot("open_ground_slope")
+	var best_log := {}
+	var bd := INF
+	for e0 in main.entities.of_type("log"):
+		var e: Dictionary = e0
+		var dd: float = (e["pos"] as Vector3).distance_to(spawn_at)
+		if dd < bd:
+			bd = dd
+			best_log = e
+	if best_log.is_empty():
+		_w("no fallen log near the spawn")
+	else:
+		var lp: Vector3 = best_log["pos"]
+		var ld: Vector3 = best_log["dir"]
+		var ln := float(best_log["length"])
+		var l2 := Vector2(ld.x, ld.z).normalized()
+		_w("log %s at %s, %.0f m away" % [best_log.get("species", "?"), lp, bd])
+		await _look(lp - Vector3(l2.x, 0, l2.y) * 1.6 + Vector3(0, 0.3, 0), l2, -0.15)
+		await _shot("log_end_start")
+		var lend := lp + ld * ln
+		await _look(lend + Vector3(l2.x, 0, l2.y) * 1.6 + Vector3(0, 0.3, 0), -l2, -0.15)
+		await _shot("log_end_far")
+		var sd := Vector2(-l2.y, l2.x)
+		var mid := lp + ld * ln * 0.5
+		await _look(mid + Vector3(sd.x, 0, sd.y) * 3.0 + Vector3(0, 1.0, 0), -sd, -0.25)
+		await _shot("log_side")
+
+	# The taiga (743).
+	main._debug_action("to_taiga")
+	await _loaded()
+	main.hud.visible = false
+	var tg: Vector3 = main.player.position
+	for i in 2:
+		var d := Vector2(cos(PI * i), sin(PI * i))
+		await _look(tg + Vector3(0, 6, 0), d, -0.2)
+		await _shot("taiga_%d" % i)
+	await _time("taiga")
 	_w("TOUR DONE, %d shots" % _n)
 	quit(0)
