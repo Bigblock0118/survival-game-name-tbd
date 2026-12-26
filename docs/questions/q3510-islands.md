@@ -10,7 +10,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 3511. **How many islands, and how big?** First draft: four sea basins in five hold one to three islands (none 20%, one 35%, two 30%, three 15%), each 40 to 200 m across its middle (most nearer 40), rising 3 to 16 m, no steeper than an eighth of its size.
       Options: (a) **keep the first draft until a playtest** (recommended); (b) fewer, bigger islands (up to 400 m across, room for a valley or a pond); (c) more, smaller ones, scattered like skerries.
-      Open.
+      **Answered by Block (2026-12-24, in words and then on a card): "we need more larger and smaller islands"; picked "Mix of larger and smaller": a few larger islands up to 400 m across, and more small ones, the first draft's range widened.**
+      The first draft's 40 to 200 m was each island's radius, so it already ran from 80 to about 400 m across (median about 150 m; measured over eight seeds, 2026-12-24).
+      Built as a first draft on branch `claude/project-thread-zfockj`: a large island 300 to 400 m across in about half the sea basins, one or two medium ones in most, one to four small ones 60 to 100 m across, about three a basin (`docs/design/sea.md`); questions 4210 and 4211 follow from it.
 
 3512. **How far out do islands lie?** First draft: every island's shore keeps at least 120 m out from the mainland's, and most lie 250 to 500 m out, in the middle of their sea.
       Swimming that far in cold sea water already costs warmth (`data/survival.json` water), so the far ones want a boat.
