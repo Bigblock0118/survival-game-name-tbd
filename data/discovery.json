@@ -165,6 +165,68 @@
     "needs_more": "needs %d more",
     "hidden": "%d more recipes are still hidden."
   },
+  "tech_graph": {
+    "_doc": "The drawn tech tree (asked for by Block, 2026-12-26; TechGraph, TechTreePanel). Boxes are items, laid out in columns by CraftOrder's making step. `segments`: toggles for the page, the first rule that matches an item names its segment (`ids`, `prefix`, `suffix`, `contains` match the item id; `category` and `flag` (an item field it has) match its data), an item no rule matches is in `other`. `groups`: items that are one box (all the animals' pelts, say), matched by id prefix and suffix (both, when both are given). `bands`: the stage headings over the columns, by making step. Only reveals: nothing is locked.",
+    "rows_per_column": 14,
+    "bands": [
+      {"name": "Found in the world", "from": 0, "to": 0},
+      {"name": "First tools", "from": 1, "to": 2},
+      {"name": "Stone age crafts", "from": 3, "to": 6},
+      {"name": "Copper, bronze and machines", "from": 7, "to": 99}
+    ],
+    "other": {"id": "parts", "name": "Other parts and materials"},
+    "segments": [
+      {"id": "hunting", "name": "Hunting, fishing and traps", "category": ["ammo"],
+        "ids": ["bow", "harpoon", "leister", "spear_thrower", "stone_tipped_spear", "throwing_stick", "wooden_spear", "snare", "deadfall", "box_trap", "fish_trap", "fishing_net", "gorge_line", "bone_fishhook", "bone_hook_line", "copper_fishhook", "copper_hook_line", "barbed_point", "arrowhead", "spear_point", "unstrung_bow", "bowstring", "bow_stave", "pit_cover"]},
+      {"id": "fire", "name": "Fire and light", "ids": ["fire_drill", "bow_drill", "tinder_bundle", "amadou", "fat_lamp", "unfired_lamp", "leather_bellows", "pot_bellows", "birch_tar", "spruce_pitch", "ochre_pitch"], "contains": ["torch"]},
+      {"id": "tools", "name": "Tools", "category": ["tool"], "ids": ["haft", "knee_haft", "stone_axe_head", "stone_adze_head", "ground_axe_head", "ground_adze_head", "tamping_rammer", "wooden_wedge", "paddle"]},
+      {"id": "machines", "name": "Machines and power", "ids": ["line_shaft", "gear_box", "drive_clutch", "belt_pulley", "pulley_block", "waterwheel_mill", "post_windmill", "stamp_mill", "saw_mill", "mill_bellows", "trip_hammer", "threshing_drum", "rope_walk_jack", "juice_press", "spinning_wheel", "warp_loom", "millstones", "saddle_quern", "crushing_stone", "plank_sluice", "mortar_stone"], "prefix": ["copper_shaft", "copper_gear", "copper_clutch", "copper_belt"]},
+      {"id": "metal", "name": "Metal", "prefix": ["copper_", "bronze_", "cast_", "tin_", "native_copper", "smith_"], "contains": ["_mould", "crucible", "furnace", "tuyere", "socket"]},
+      {"id": "hides", "name": "Hides and clothing", "flag": ["clothing"], "suffix": ["_pelt_scraped", "_hide_scraped", "sheepskin_scraped", "_pelt_brained", "sheepskin_brained", "_hide_bare", "_rawhide", "_fur", "_pelt", "_hide", "sheepskin", "rawhide_bag", "waterskin"], "ids": ["hide_brained", "hide_pit_liner", "cloth", "cloth_blanket", "cloth_cloak", "leather", "down_bedroll"]},
+      {"id": "clay", "name": "Clay and pottery", "prefix": ["unfired_", "fireclay", "potsherd", "grog"], "ids": ["clay_pot", "clay_bowl", "clay", "cob"]},
+      {"id": "fibre", "name": "Fibre and cord", "ids": ["cordage", "twine", "rope", "root_lashing", "drop_spindle", "spindle_whorl", "loom_weight", "thread", "withies", "nettle_stalks", "flax_stalks", "milkweed_stalks"], "suffix": ["_bast"]},
+      {"id": "containers", "name": "Containers and carrying", "category": ["container"], "ids": ["water_jar", "soaking_jar", "pot_lid"], "contains": ["_bowl", "bucket", "_tub", "basket", "pouch", "_pail", "trough", "_bag", "flask", "bark_container", "bark_box", "pack_"]},
+      {"id": "building", "name": "Building and shelter", "contains": ["wall", "post", "beam", "rafter", "plank", "thatch", "daub", "brick", "shingle", "panel", "door", "shutter", "hurdle", "bedding", "mortar", "plaster", "fence", "chimney", "upright", "stake", "log_block", "_mat", "boughs", "wattle"]},
+      {"id": "food", "name": "Food and farming", "flag": ["food"], "ids": ["compost_bin", "sap_spout", "drying_rack", "bark_hive", "log_hive", "unfired_tube_hive", "paunch_bag"], "category": ["food"]}
+    ],
+    "groups": [
+      {"id": "unfired_moulds", "name": "Unfired clay moulds", "prefix": ["unfired_"], "suffix": ["_mould"]},
+      {"id": "clay_moulds", "name": "Baked clay moulds", "suffix": ["_mould"]},
+      {"id": "scraped_hides", "name": "Scraped pelts and hides", "suffix": ["_pelt_scraped", "_hide_scraped", "sheepskin_scraped"]},
+      {"id": "tanned_hides", "name": "Brain-tanned pelts", "suffix": ["_pelt_brained", "sheepskin_brained"]},
+      {"id": "bare_hides", "name": "Bare hides", "suffix": ["_hide_bare"]},
+      {"id": "raw_pelts", "name": "Pelts and hides", "suffix": ["_pelt", "_hide", "sheepskin"]},
+      {"id": "rawhides", "name": "Rawhide", "suffix": ["_rawhide"]},
+      {"id": "furs", "name": "Furs", "suffix": ["_fur", "sheepskin_fur"]}
+    ],
+    "labels": {
+      "title": "Your tech tree",
+      "show": "Show",
+      "mode_next": "Next steps only",
+      "mode_found": "What I have found",
+      "mode_all": "The whole tree",
+      "segments": "Segments",
+      "ends": "Finished goods too",
+      "ends_tip": "Show things that lead to nothing else (baskets, clothes, huts). Off, the tree is the tools and parts that open other things.",
+      "all_on": "All on",
+      "fit": "Fit",
+      "list": "Open the list view",
+      "tree": "Open the tree view",
+      "next_try": "Next to try: %s",
+      "nothing_next": "Nothing is within reach yet. Pick something up to start your tree.",
+      "pick": "Click a box to see what it needs and what it opens.",
+      "needs": "Needs",
+      "opens": "Opens",
+      "works_as": "Does the work of",
+      "guide_page": "Open its guide page",
+      "state_made": "Made",
+      "state_have": "Found",
+      "state_ready": "You can make it now",
+      "state_short": "One thing short",
+      "state_far": "Not within reach yet",
+      "unknown": "???"
+    }
+  },
   "old_sites": {
     "_doc": "Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds; OldSites). World generation rolls each kind once per 512 m region against its `chance`, then tries up to `tries` places (an adit starts from the region's rock outcrops and searches `search_m` blocks round one for a rock face with `depth` blocks of rock behind it, `min_depth` at least). A site keeps `spacing_m` from the other old sites of its region and `camp_m` from its camps. Open ground sites (mound, heap, kiln ring) need one level over a `radius` footprint, `from_water_m` from water, `tree_clear_m` clear of trees. Walking within `find_m` writes `note` in the journal with a link (`link`) to the guide `page`, and says `found`; every map you carry with a marked page there marks the site once with the `map_sign` sign named `map_name`, and says `map_marked` (Block, question 3401). Per kind: `loot` lies about (the same item fields as the camps' loot; `chance` for some, `at` for an adit: end or mid of the tunnel); the charcoal mound's earth ring (`ring_m` radius from and to, `gap` chance a block has washed away, `earth` block); the slag heap's `rubble` block and `hearth_m` (its smelting hearth's distance); the kiln ring's `bricks` still laid (a kiln's first courses: 4 is the firebox) and `ash`.",
     "tries": 40,
