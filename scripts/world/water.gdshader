@@ -48,6 +48,9 @@ uniform float wave_phase[8];
 uniform float wave_total = 0.0;
 uniform float wave_caps = 0.0;
 uniform vec2 wave_deep = vec2(2.0, 6.0);
+// How much of the waves the shallows round a place leave (SeaWaves.open_share),
+// over the flow map's area: they die down before a steep beach or bank.
+uniform sampler2D wave_open : filter_linear, repeat_disable, hint_default_black;
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
 // Colder up high (Climate.cool_c; question 3225): the lying snow and ice
@@ -154,6 +157,11 @@ void vertex() {
 	wave = vec3(0.0);
 	// (the open sea only, not a river's tidal reach: alpha under 0.75)
 	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
+	if (deep_sea > 0.0) {
+		// None past the map's edge, dying down over the last 64 m to it.
+		vec2 rim = min(map_uv, 1.0 - map_uv) * world_size;
+		deep_sea *= textureLod(wave_open, map_uv, 0.0).r * smoothstep(0.0, 64.0, min(rim.x, rim.y));
+	}
 	if (wave_total > 0.0 && deep_sea > 0.0) {
 		for (int i = 0; i < 8; i++) {
 			float a = wave_kx[i] * world_pos.x + wave_kz[i] * world_pos.z - wave_phase[i];

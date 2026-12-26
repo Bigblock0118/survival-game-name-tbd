@@ -42,6 +42,9 @@ static func run(t) -> void:
 	t.check(is_equal_approx(float(r.water_material.get_shader_parameter("sea_top")), Basins.SEA_LEVEL + 1.0 - ChunkMesher.WATER_DROP)
 		and mini(Basins.SINK_LEVEL, Basins.LAKE_BASE) >= Basins.SEA_LEVEL + 1,
 		"past the flow map's edge the shader knows the sea by its height, below every lake")
+	var open: ImageTexture = r.water_material.get_shader_parameter("wave_open")
+	t.check(open != null and open.get_width() * SeaWaves.CALM_CELL == int(size.x),
+		"the map of where waves die down covers the same land as the flow map")
 	r.focus_node = null
 	r.free()
 	focus.free()
