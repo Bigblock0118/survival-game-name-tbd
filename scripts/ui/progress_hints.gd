@@ -209,7 +209,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 	var pos: Vector3 = f.get("pos", Vector3.ZERO)
 	match step:
 		"sticks":
-			return "Pick up fallen sticks under the trees (E): look for dry ones, not rotting or green."
+			return "Pick up fallen sticks under the trees (right click): look for dry ones, not rotting or green."
 		"digging_stick":
 			if held == "stick" and str(f.get("aim", "")) == "voxel":
 				return "Lay this stick on the ground (right-click), press E on it and make a digging stick."
@@ -219,11 +219,11 @@ static func text_for(step: String, f: Dictionary) -> String:
 			# stone like the chert (the same item, Block, 2026-12-25).
 			if have.has("chert_nodule"):
 				return "Right-click a granite, quartzite or basalt cobble onto solid rock, press E and strike it into a hammerstone."
-			return "Pick up a granite, quartzite or basalt cobble (E) by a stream: struck on solid rock, it makes a hammerstone."
+			return "Pick up a granite, quartzite or basalt cobble (right click) by a stream: struck on solid rock, it makes a hammerstone."
 		"chert":
 			var oc := nearest_outcrop(pos, f.get("outcrops", PackedVector2Array(WorldGenerator.OUTCROPS)))
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
-				return "Pick up a chert stone (E) from among the stones of this limestone hill."
+				return "Pick up a chert stone (right click) from among the stones of this limestone hill."
 			# Some wash down among the bank cobbles too (WorldGenerator.BANK_CHERT).
 			# No compass direction (Block, question 750: no directional hints).
 			return "Find a chert stone among the stream cobbles, or on a limestone hill."
