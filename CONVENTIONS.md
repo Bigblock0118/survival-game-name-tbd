@@ -167,6 +167,10 @@ when this file and they disagree, they win. Keep this file in step with them
   `get_meta(key) if has_meta(key) else null` or a non-null default.
 - Shared tables live in `Engine` metadata behind accessors (see `GameData`),
   not in static vars.
+- A node's `global_position` is where it is drawn, not where it is in the
+  world (the drawn world is kept centred on the camera): read a place with
+  `WorldOrigin.world_of(node)`, set one with `WorldOrigin.place(node, pos)`.
+  A node's own `position` under `main` is still its world position.
 - Worker-thread code (mesher, generator) calls only static functions and
   touches only locals and packed arrays.
 - Never add to a Dictionary or Array that running workers read: it can

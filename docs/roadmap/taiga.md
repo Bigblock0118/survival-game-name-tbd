@@ -13,9 +13,10 @@ The design as built is in `docs/design/taiga.md`.
 - That it is built now: Kyle, 2026-12-24 (picked from the overnight job list).
   How each part works is this branch's suggestion, built to each open question's recommended option.
 
-## First draft on branch `claude/project-thread-wprn06` (draft pull request)
+## First draft on main (pull request 935, which carried Kyle's trees pack, pull request 901, with pull request 743)
 
-- **Where:** the northern mixed forest from about 5 degrees north of the start, the taiga from about 15 degrees (question 4400); both are 0 everywhere in the first map.
+- **Where:** the northern mixed forest is a belt from about 10,000 to 13,000 blocks north of the start, and the taiga runs from 13,000 blocks north to the border (decided by Block, question 4400, 2026-12-26, on the climate bands of `docs/roadmap/far-world.md`; built in pull request 910); both are 0 everywhere in the temperate band.
+  They were first built from 5 and 15 degrees, about 1,000 and 3,000 blocks north.
   `WorldGenerator.biome_at` answers `"mixed_forest"` and `"taiga"` (and `Wind.biome_at`, its cached copy); the Surroundings panel names them.
 - **Trees:** in the mixed forest more and more of the oaks, elms and yews give way to spruce, pine and birch going north; the taiga is spruce, pine, birch and larch, on the hills as in the valleys (question 4401).
 - **Larch:** a new built tree (`TreeModels._larch`): a tall straight trunk with reddish scaly bark, a narrow open cone of level branches hung with soft light green tufts, gold in autumn and bare in winter (season look code 11, shared with the hornbeam), with its own bark, leaves, leaf card and end grain (`tools/trees/larch_textures.py`) and wood (hard, resinous and lasting outdoors; a hot fuel that spits).

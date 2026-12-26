@@ -221,7 +221,7 @@ func _play(sound: String, e: Dictionary, extra_db := 0.0, caption := "") -> void
 	p.max_distance = float(sc.get("far_m", 60.0))
 	p.volume_db = float(sc.get("db", -6.0)) + extra_db + linear_to_db(maxf(share, 0.0001))
 	p.pitch_scale = AnimalSounds.pitch_of(e) * _rng.randf_range(0.95, 1.05)
-	p.global_position = (e["pos"] as Vector3) + Vector3(0, AnimalSounds.head_y(e), 0)
+	WorldOrigin.place(p, (e["pos"] as Vector3) + Vector3(0, AnimalSounds.head_y(e), 0))
 	p.play()
 	var cap := caption if caption != "" else str(sc.get("caption", ""))
 	if cap != "":
@@ -256,7 +256,7 @@ func _place_steps(movers: Array) -> void:
 		var db := float(g.get("run_db" if file == str(g.get("run", "")) else "walk_db", -10.0))
 		p.volume_db = db + linear_to_db(maxf(share, 0.0001))
 		p.pitch_scale = AnimalSounds.pitch_of(e)
-		p.global_position = e["pos"]
+		WorldOrigin.place(p, e["pos"])
 		_step_id[i] = int(m[1])
 		if p.stream != s:
 			p.stream = s
@@ -274,14 +274,14 @@ func _follow() -> void:
 			continue
 		var e: Dictionary = ents.get(id, {})
 		if not e.is_empty():
-			_voices[i].global_position = (e["pos"] as Vector3) + Vector3(0, AnimalSounds.head_y(e), 0)
+			WorldOrigin.place(_voices[i], (e["pos"] as Vector3) + Vector3(0, AnimalSounds.head_y(e), 0))
 	for i in _steps.size():
 		var id := _step_id[i]
 		if id < 0:
 			continue
 		var e: Dictionary = ents.get(id, {})
 		if not e.is_empty():
-			_steps[i].global_position = e["pos"]
+			WorldOrigin.place(_steps[i], e["pos"])
 
 
 ## Sound captions heard in the last few seconds.

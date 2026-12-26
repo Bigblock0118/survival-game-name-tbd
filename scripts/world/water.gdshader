@@ -25,6 +25,7 @@ uniform float flow_max = 2.0;
 global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float rain_rate;
+#include "res://scripts/world/world_origin.gdshaderinc"
 // Ice (Ice, SnowView; question 200): the ice on still water at the camera's
 // latitude (cm), by height (ice_at); running water freezes thinner in
 // proportion to its current and stays open from ice_open_mps. From
@@ -128,7 +129,7 @@ float in_flow_map(vec2 uv) {
 }
 
 void vertex() {
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + world_origin;   // in the world, as SeaWaves and the flow map read it
 	// The tide: the sea (the flow map's alpha under 0.75) stands tide_m
 	// lower, and a river's last reach at the sea's level a share of it
 	// (alpha 0.75 for all of it up to 1 for none; Sea.tide_alpha).
@@ -358,7 +359,7 @@ void fragment() {
 		// on Kyle's card (Direct3D 12) that read the wrong way round, so every
 		// waterfall's sheet was drawn faint from the front and the cliff
 		// showed through it (2026-12-24).
-		if (dot(world_normal, CAMERA_POSITION_WORLD - world_pos) < 0.0) {
+		if (dot(world_normal, CAMERA_POSITION_WORLD + world_origin - world_pos) < 0.0) {
 			ALPHA *= 0.25;
 		}
 	}

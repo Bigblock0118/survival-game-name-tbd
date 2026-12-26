@@ -168,6 +168,9 @@ The things to leave alone:
   Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`.
 - **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`, `season_look`) are declared in `project.godot` [shader_globals] and set by `WeatherView`; `spin_time` (the clock turning parts go by) is set by `SpinParts.tick`.
   A shader that uses one declares it `global uniform`; a new global needs its entry in `project.godot` too, or every shader using it fails to compile.
+- **A node's `global_position` is where it is drawn, not where it is in the world (Block's far world, 2026-12-26).** What each screen draws is kept centred on its camera (`WorldOrigin`), so far from the start the two differ by the origin.
+  Read a node's place in the world with `WorldOrigin.world_of(node)`, set one with `WorldOrigin.place(node, pos)`, and in a shader add the `world_origin` global to a world position (`docs/design/world-origin.md`); a node's own `position` under `main` is still its world position.
+  Place anything by climate through `WorldGenerator.latitude_deg` and `z_of_latitude`, never with a degrees-per-km number of its own (`docs/design/world.md`).
 - **Game data lives in `data/*.json`** (blocks, materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire, animals, tool forms, maps, action motions and the field guide text) and is validated at startup by `GameData`.
   Tune numbers there, not in code.
 - **New items, guide pages and art go in their own small file (Block, 2026-12-24; `DataParts`).** `data/items.json`, `data/guide.json` and `data/textures.json` were edited by most open pull requests at once, so beside each the game also reads every `*.json` in `data/items/`, `data/guide/` and `data/textures/` (in name order) and merges it in.
@@ -335,6 +338,7 @@ Systems, one file each:
 - [World details](docs/design/world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](docs/design/world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.
 - [World lighting](docs/design/world-lighting.md): sky, sun and moon, eye adaptation, held-light shadows.
+- [World origin](docs/design/world-origin.md): what each screen draws kept centred on its camera so the map can reach 65,536 blocks from the start, reading a node's place through `WorldOrigin.world_of`, the `world_origin` shader global (`WorldOrigin`).
 - [Authority helpers](docs/design/authority-helpers.md): the list of focused helpers `game_authority.gd` forwards to.
 
 ## Workflow

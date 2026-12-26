@@ -827,6 +827,12 @@ func _debug_action(what: String) -> void:
 				# frozen again when i tp to the beach"; 25 s here, 77 s on his PC).
 				_jump_far(Vector3(shore.x, 0.0, shore.y), "Crossing to the island" if isle else "Crossing to the sea", true)
 				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
+		"to_north_mid", "to_north_far", "to_south_mid", "to_south_far":
+			# For testing the far world (pull request 910): into a climate
+			# band, flying, since it may be open water there.
+			player.flying = true
+			_jump_far(DebugMenu.band_spot(what, player.position.x), "Crossing to %s" % DebugMenu.BAND_JUMPS[what][1], true)
+			hud.message("In %s, %s from the start, flying (V to land)." % [DebugMenu.BAND_JUMPS[what][1], Units.length(absf(player.position.z - WorldGenerator.TILT_SOUTH * 0.5), 0)], 8.0)
 		"coop":
 			_open_coop()
 
@@ -1103,7 +1109,7 @@ func _on_inspected(target: Dictionary) -> void:
 		return
 	if str(target.get("kind", "")) == "":
 		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
-		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, player.global_position.z, float(lighting.last.get("stars", 0.0)), lighting.overcast)
+		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast)
 		if sky != "":
 			hud.thought(sky)
 			return
@@ -1144,15 +1150,19 @@ func _process(delta: float) -> void:
 			t = FrameTimes.lap("autosave", t)
 	elif CharacterCreator.is_open(self) and not net.online():
 		authority.step_background_land()
+	# The floating origin (docs/design/world-origin.md): the drawn world stays
+	# centred on the camera; game state keeps world coordinates.
+	WorldOrigin.follow(self, player.camera)
+	var cam_at := WorldOrigin.world_of(player.camera)
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	t = FrameTimes.lap("sky and lighting", t)
-	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
+	weather_view.update(clock.hours, cam_at, delta, player.camera.far)
 	weather_view.set_light(lighting.last)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
-	snow_view.update(clock.hours, player.camera.global_position)
-	fall_mist.update(player.camera.global_position, delta)
+	snow_view.update(clock.hours, cam_at)
+	fall_mist.update(cam_at, delta)
 	fall_mist.set_light(lighting.last)
 	t = FrameTimes.lap("weather, snow and ice", t)
 	_hud_slow_t -= delta
@@ -1197,10 +1207,10 @@ func _update_lighting(delta: float) -> void:
 	_cave_t -= delta
 	if _cave_t <= 0.0:
 		_cave_t = 0.25
-		_cave_sky = Caves.eye_sky(world, player.camera.global_position)
+		_cave_sky = Caves.eye_sky(world, WorldOrigin.world_of(player.camera))
 		ambience.cave_sky = _cave_sky   # cave sounds hear by the same share
 	lighting.cave_sky = lerpf(lighting.cave_sky, _cave_sky, clampf(delta * 3.0, 0.0, 1.0))
-	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
+	lighting.update(clock.hours, WorldOrigin.world_of(player.camera), delta, String(_structure.get("class", "none")), lit)
 
 
 ## How often the meters and status badges are worked out again (seconds):

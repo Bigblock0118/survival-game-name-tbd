@@ -96,7 +96,7 @@ func _set_at(slot: int, f: Dictionary) -> void:
 	var drop := float(f["drop"])
 	var yaw := atan2(dir.x, dir.y)   # local +z runs downstream
 	var m := _mists[slot]
-	m.global_transform = Transform3D(Basis(Vector3.UP, yaw), pos + Vector3(dir.x, 0.0, dir.y) * 1.5 + Vector3(0, 0.3, 0))
+	m.global_transform = Transform3D(Basis(Vector3.UP, yaw), WorldOrigin.drawn(pos) + Vector3(dir.x, 0.0, dir.y) * 1.5 + Vector3(0, 0.3, 0))
 	m.emission_box_extents = Vector3(hw * 0.8, 0.3, 1.6)
 	m.amount = FallMist.mist_amount(hw, drop)
 	var rise := FallMist.mist_height(drop)
@@ -105,7 +105,7 @@ func _set_at(slot: int, f: Dictionary) -> void:
 	m.restart()
 	m.emitting = true
 	var s := _sprays[slot]
-	s.global_transform = Transform3D(Basis(Vector3.UP, yaw), pos + Vector3(dir.x, 0.0, dir.y) * 0.9 + Vector3(0, 0.1, 0))
+	s.global_transform = Transform3D(Basis(Vector3.UP, yaw), WorldOrigin.drawn(pos) + Vector3(dir.x, 0.0, dir.y) * 0.9 + Vector3(0, 0.1, 0))
 	s.emission_box_extents = Vector3(hw * 0.85, 0.05, 0.5)
 	s.amount = FallMist.spray_amount(hw)
 	s.initial_velocity_min = 1.2 + 0.25 * drop

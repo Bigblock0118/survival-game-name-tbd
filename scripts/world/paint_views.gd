@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	scan(cam.global_position)
+	scan(WorldOrigin.world_of(cam))
 
 
 ## Rebuild the paint meshes around p (also used by the smoke test).

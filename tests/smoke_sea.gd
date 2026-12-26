@@ -166,8 +166,10 @@ static func run(t) -> void:
 		"a skin filled from the sea holds brine with the sea's salt (%.0f g in %.1f L)" % [Salt.grams(skin), litres])
 	t.check(Salt.refuse_drink(true).find("sea water") >= 0, "drinking it is refused as sea water")
 	# The sea stays open in the cold, but for a strip by the shore in the far north (question 2455).
-	var north_z := 512.0 - 4000.0
-	t.check(WorldGenerator.latitude_deg(north_z) >= float(Snow.cfg().get("sea_ice_lat_deg", 15.0)), "4 km north of the start is far north for sea ice")
+	var north_z := 512.0 - 44000.0
+	t.check(WorldGenerator.latitude_deg(north_z) >= float(Snow.cfg().get("sea_ice_lat_deg", 15.0))
+		and WorldGenerator.latitude_deg(512.0 - 39000.0) < float(Snow.cfg().get("sea_ice_lat_deg", 15.0)),
+		"44,000 blocks north of the start is far north for sea ice, and 39,000 (the middle band) is not")
 	t.check(Sea.ice_free(w, out_x, out_z) and not Sea.ice_free(w, in_x, in_z), "the sea near the start's latitude never freezes over; water inland still can")
 	# Salt water freezes at about -1.9, later and thinner than fresh water (Kyle, 2026-12-23).
 	var was_fixed := Climate.is_fixed()

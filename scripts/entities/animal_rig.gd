@@ -45,7 +45,7 @@ func _process_step(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_t += delta
-	var gp := global_position
+	var gp := WorldOrigin.world_of(self)
 	if _have_last:
 		var v := Vector2(gp.x - _last.x, gp.z - _last.z).length() / delta
 		_speed = lerpf(_speed, minf(v, 15.0), clampf(delta * 8.0, 0.0, 1.0))

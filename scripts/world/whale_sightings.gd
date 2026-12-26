@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 ## a little later.
 func _start() -> void:
 	var c := cfg()
-	var at := focus_node.global_position
+	var at := WorldOrigin.world_of(focus_node)
 	var p := pick_spot(authority.world, at, _rng)
 	if p == Vector2.INF:
 		_wait = 15.0
@@ -127,10 +127,10 @@ func _swim(delta: float) -> void:
 		var u := t / up_s
 		_whale.visible = true
 		var h := sin(u * PI) * body_m * 0.06
-		_whale.global_position = Vector3(p.x, _surface_y() - body_m * 0.04 + h, p.y)
+		WorldOrigin.place(_whale, Vector3(p.x, _surface_y() - body_m * 0.04 + h, p.y))
 		_whale.rotation = Vector3(lerpf(-0.18, 0.22, u), yaw, 0.0)
 		_fin.visible = u > 0.35
-		_blow.global_position = Vector3(p.x + dir.x * body_m * 0.3, _surface_y(), p.y + dir.y * body_m * 0.3)
+		WorldOrigin.place(_blow, Vector3(p.x + dir.x * body_m * 0.3, _surface_y(), p.y + dir.y * body_m * 0.3))
 		if u < 0.15 and not _blow.emitting:
 			_blow.restart()
 	else:

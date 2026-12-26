@@ -136,7 +136,7 @@ func eye_m() -> float:
 
 
 func eye_position() -> Vector3:
-	return global_position + Vector3(0, camera.position.y if camera != null else eye_m(), 0)
+	return WorldOrigin.world_of(self) + Vector3(0, camera.position.y if camera != null else eye_m(), 0)
 
 
 func look_dir() -> Vector3:
@@ -1114,6 +1114,8 @@ func _update_target() -> void:
 		if not _ghost.is_empty():
 			key += ":" + str(_ghost["sig"])   # redrawn when where it goes, or whether it can, changes
 	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
+	if _highlight.position != -WorldOrigin.at():
+		_highlight.position = -WorldOrigin.at()   # the floating origin moved under an outline that stays as it is
 	if key != _last_hl_key or hk != _held_key:
 		var moved := key != _last_hl_key
 		_last_hl_key = key
@@ -1153,6 +1155,9 @@ func _coil_in_view(t: Dictionary) -> bool:
 
 func _draw_highlight() -> void:
 	_hl_mesh.clear_surfaces()
+	# Drawn in world coordinates on a top-level node: moved back by the
+	# floating origin (WorldOrigin), since it doesn't follow main.
+	_highlight.position = -WorldOrigin.at()
 	if target.is_empty() and _beam_start.is_empty() and outline_preview.is_empty():
 		return
 	_hl_mesh.surface_begin(Mesh.PRIMITIVE_LINES)

@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 ## Look at the inking animals near the player for one that has just bolted.
 func _look() -> void:
 	var now := {}
-	for e in authority.entities.within_xz(focus_node.global_position, LOOK_M, ["animal"]):
+	for e in authority.entities.within_xz(WorldOrigin.world_of(focus_node), LOOK_M, ["animal"]):
 		if not bool(Animals.spec(str(e.get("species", ""))).get("inks", false)):
 			continue
 		var id := int(e["id"])

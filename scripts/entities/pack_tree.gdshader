@@ -13,6 +13,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/world_origin.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -71,7 +72,7 @@ void vertex() {
 		fade_show = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	}
 	leaf_pos = VERTEX;
-	tree_seed = fract(dot(MODEL_MATRIX[3].xz, vec2(0.1371, 0.0713)));
+	tree_seed = fract(dot(MODEL_MATRIX[3].xz + world_origin.xz, vec2(0.1371, 0.0713)));
 }
 
 void fragment() {
