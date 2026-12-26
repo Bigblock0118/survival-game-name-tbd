@@ -20,7 +20,7 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
   An entry there is a request, not a decision, and it never holds private details.
 - For Block's work, Claude Code hands out tasks and manages the repository (Block, 2026-12-23): Block's agents also share a task board in a local vault on his PC, outside the repository.
   Take the tasks there whose owner is you; Claude Code reviews your pull request before Block is asked to merge it, and repository asks still go in `docs/agents/handoff.md`.
-- The steps of the procedures every session repeats are in `.claude/skills/<name>/SKILL.md` (Block, 2026-12-25), listed in `.claude/skills/README.md`: starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing a pull request and an F10 run.
+- The steps of the procedures every session repeats are in `.claude/skills/<name>/SKILL.md` (Block, 2026-12-25), listed in `.claude/skills/README.md`: starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing a pull request, an F10 run and driving the running game on a PC (`run-game-mcp`).
   Open the one that fits before you start; they hold commands and their order, and `CLAUDE.md` is right where the two differ.
 - Look Godot up instead of remembering it (Block, 2026-12-25; for Codex, 2026-12-26): Godot 4.8 is newer than most models' knowledge of the engine.
   `.codex/config.toml` gives Codex the Context7 documentation server (tools `resolve-library-id` and `query-docs`); Codex reads that file only in a folder it has been told to trust.

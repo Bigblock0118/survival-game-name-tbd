@@ -52,6 +52,20 @@ Block chose "Docs link check and two skills" from what the reviews had left (his
 - **Two more skills.** `playtest-build` (the weekly playtest's tagged build and its results) and `failing-check` (tracking down a red CI check), in the same form as the others.
   First draft on main (pull request 884); the playtest skill's tag push has not been run, since no playtest build has been asked for yet.
 
+## Chosen by Block (2026-12-26)
+
+- **The Godot MCP Runtime server.** A session on a PC can run the game with no window, press its menus, send keys, mouse and injected controller events, read the interface's buttons and take screenshots.
+  Block approved a trial on his PC on 2026-12-26 and then said to keep it and use it where practical.
+  The trial, on a fresh clone of `main` with Godot 4.8: it started in about 10 s after the first import (60 s); every start screen, Options, Esc menu and Load game button that was pressed responded; a new world, a save, a load, movement and the inventory worked; and it showed no errors of its own.
+  On `main` as it was then (before pull request 834, the controller work, merged) it showed two things: opening the pause menu focuses no button, and `ui_accept` has no pad button; Block has since tried 834 with a real controller.
+  It has no joypad input type; events injected from a script reach focus and the `ui_*` actions like a real pad, but not device connection or button prompts.
+  What it leaves in a copy: an autoload line in `project.godot` (removed when the game stops), a `.mcp/` folder, and a `.mcp/` line in `.gitignore` that stays.
+  Without a custom user folder the game opens the developer's real saves and logs, which the trial hit once at the start and put right with `override.cfg`.
+  First draft on this branch: skill `run-game-mcp`, `tools/mcp-runtime/` (`setup.sh` makes the throwaway clone and installs the server pinned to 4.0.1 with `--ignore-scripts`, `driver.mjs` and `call.mjs` talk to it) and a rule in `CLAUDE.md`.
+  Next step: use it on the next menu, panel or input change on a PC, and add what goes wrong to the skill.
+  It also runs in a cloud thread (tried 2026-12-26 with `xvfb-run`, the software OpenGL fallback): the start screen, Options, a new world, the character creator and the HUD were drawn and read, so layout, text and which button reacts can be checked there without Remote Control, while light, colour and speed still need Block's PC.
+  Not done: nothing runs it in CI.
+
 ## Also chosen by Block (2026-12-26): the Godot docs lookup for Codex
 
 Block said yes on 2026-12-26 to giving Codex the same Godot documentation lookup Claude Code's sessions have.
@@ -66,7 +80,6 @@ Block said yes on 2026-12-26 to giving Codex the same Godot documentation lookup
 ## Not chosen yet
 
 - Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.
-- A Godot server for agents that can run the game and take screenshots, tried on Block's PC through Remote Control: offered on the third card with a test of the PC hooks under Git Bash, and not chosen.
 - A GDScript language server plugin: worth a trial on a PC first, nobody has asked for one.
 
 ## Tried and dropped
