@@ -83,7 +83,8 @@ His order: connection and player ids, the request bridge, remote player models, 
     Next step: a real join with an outside player.
   - Join protection for outside testers (decided by Block, 2026-12-25): first draft on main (pull request 882).
     An optional host password (blank lets anyone join), each character kept for the computer that made it, bug report screenshots taken without name tags, chat or messages, and the router's forward asked for 2 hours and renewed while hosting (changing question 2430's answer, at Block's word).
-    Next step: a real join with an outside player; questions 88201 and 88202 are open.
+    A router that refuses a time limit gets a forward with none (Block, question 88201, 2026-12-26); a player moving to a new computer copies the key file (Block, question 88202, 2026-12-26).
+    Next step: a real join with an outside player.
   - Build check (decided by Block, question 3025, 2026-12-23): first draft on main (pull request 601).
     The invite names the build (commit and a fingerprint of the game data including the per-feature `data/items/`, `data/guide/` and `data/textures/` files, `CoopBuild`), and the host refuses a player whose protocol, save version or game data differ before it sends its world, naming both builds.
     Next step: a real join between two copies, one with a changed data file; question 3480 answered by Block: only the data must match, the commit is shown.

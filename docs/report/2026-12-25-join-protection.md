@@ -15,4 +15,4 @@ The save version doesn't change: `key_hash` is a new field older saves simply la
 
 Tests: `tests/smoke_join_guard.gd` (the password and its wait, keys made once and checked, the router's renewal, the invite's line, the screenshot's hiding, and a real loopback join refused without the password, with a wrong one, and under another computer's key, and taken with the right ones).
 
-Open: questions 88201 (routers that refuse a time limit) and 88202 (getting a character back on a new computer).
+Answered by Block on 2026-12-26: question 88201 (a router that refuses a time limit gets a forward with none, as built) and 88202 (a player on a new computer copies the key file, which the field guide's co-op page explains).

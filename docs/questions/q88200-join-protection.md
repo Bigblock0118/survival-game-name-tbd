@@ -11,6 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
        Options:
        (a) Keep it as built: fall back to no time limit on those routers (recommended: otherwise players on them must forward the port by hand).
        (b) Don't fall back: say the router refused, and the host forwards the port by hand.
+       **Answered by Block (2026-12-26, on a card): (a), keep it as built: no time limit on those routers.**
 88202. **How does a player get their character back on a new computer?**
        A character is now kept for the player key of the computer that made it (`user://coop_player.key`), so a player who moves to another PC, reinstalls Windows or deletes the game's user folder joins as a new character under another name.
        Options:
@@ -18,3 +19,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
        (b) The player copies the key file to the new computer (written in the field guide's co-op page).
        (c) Both.
        (d) Leave it: a lost key means a new character.
+       **Answered by Block (2026-12-26, on a card): (b), the player copies the key file to the new computer; the field guide's co-op page says where it is.**
