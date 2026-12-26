@@ -53,9 +53,8 @@ static func run(t) -> void:
 			a.give_stack(1, Quality.make_stack("birch_tar"))
 		if way != "glue":
 			a.give_stack(1, Quality.make_stack("cordage"))
-		var wid: int = t._lay_and_choose("stick", "stone_knife", site + Vector3i(1, 0, 1))   # each knife takes its stick away
-		t._hold_last("stone_hand_axe")
-		var kr: Dictionary = t._work_until_done(wid, 40)
+		# Put together in the hands (Block, 2026-12-26): stick and flake, then glue, then cordage.
+		var kr: Dictionary = load("res://tests/hand_join_helper.gd").make(t, a, "stone_knife")
 		knives[way] = kr.get("output", {})
 		t.check(kr.get("completed", false) and (knives[way] as Dictionary).get("item", "") == "stone_knife"
 			and a.count_item(1, "cordage") == 0 and a.count_item(1, "birch_tar") == 0,

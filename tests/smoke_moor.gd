@@ -54,7 +54,7 @@ static func _data(t) -> void:
 		"heath and peat and their half blocks are states the generator can write")
 	for sp in PLANTS:
 		var d := GameData.plant(sp)
-		t.check(not d.is_empty() and ["moor", "moor_wet"].has(str(d.get("where", ""))), "%s grows on the moor" % sp)
+		t.check(not d.is_empty() and ["moor", "moor_wet", "moor_taiga"].has(str(d.get("where", ""))), "%s grows on the moor" % sp)
 		for st in PLANTS[sp]:
 			t.check(BlockTextures.entity_layer("plant.%s_%s" % [sp, st]) >= 0, "%s has a %s look" % [sp, st])
 

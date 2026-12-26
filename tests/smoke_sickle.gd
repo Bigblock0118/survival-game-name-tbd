@@ -62,7 +62,7 @@ static func _data(t) -> void:
 		"a worn sickle's flakes are retouched with a hammerstone or a pressure flaker (question 2045)")
 
 
-## Lay a stick on a flat stone and work it into a sickle.
+## Put a stick, pitch and flakes together into a sickle in the hands.
 static func _make(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
@@ -71,16 +71,9 @@ static func _make(t, a: GameAuthority, site: Vector3i) -> void:
 	a.give(1, "stick", 1)
 	a.give(1, "chert_flake", 5)
 	a.give(1, "spruce_pitch", 1)
-	t._select("stick")
-	var tgt: Dictionary = t._top_target(site)
-	tgt["lay"] = true
-	var pr := a.request_place(1, "", tgt)
-	var wid := int(pr.get("id", -1))
-	var cr := a.request_craft_choose(1, wid, "sickle")
-	t.check(cr.get("ok", false), "a sickle can be chosen on a laid stick (%s %s)" % [pr.get("reason", ""), cr.get("reason", "")])
-	var r: Dictionary = t._work_with(wid, TOOLS)
-	if not t.entities.get_entity(wid).is_empty():
-		t.entities.remove(wid)
+	var probe := Crafting.make_workpiece(Quality.make_stack("stick"), Vector3.ZERO, "stone")
+	t.check(Crafting.choose(probe, "sickle").contains("in your hands"), "a sickle is put together in the hands, not on a laid stick (Block, 2026-12-26)")
+	var r: Dictionary = load("res://tests/hand_join_helper.gd").make(t, a, "sickle")
 	var st: Dictionary = r.get("output", {})
 	t.check(r.get("completed", false) and str(st.get("item", "")) == "sickle" and a.count_item(1, "spruce_pitch") == 0 and a.count_item(1, "chert_flake") <= 2,
 		"a stick, 3 flakes and pitch are worked into a sickle (%s, %s)" % [st.get("item", "-"), r.get("reason", "")])

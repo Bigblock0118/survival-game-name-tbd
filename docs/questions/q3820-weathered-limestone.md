@@ -10,13 +10,16 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) A new block, weathered limestone: the top block of bare mountain rock above the tree line is a darker, grey, lichen-spotted limestone; breaking it gives limestone rubble, and the rock under it stays limestone (recommended: snow stands out, lowland limestone keeps its look).
       (b) Darken every limestone block in the game, lowland outcrops and dry stone included.
       (c) A tint in the ground shader by height on limestone faces, with no new block (needs a look on a real graphics card).
-3821. **Does weathered limestone behave any differently from limestone?** (open)
+3821. **Does weathered limestone behave any differently from limestone?**
       (a) Only its look: it breaks, drops and quarries like limestone (recommended).
       (b) It is softer (frost-shattered) and breaks a little faster, giving more rubble.
-3822. **Where else does weathered limestone show?** (open)
+      **Answered by Block (2026-12-26, on a card): (a), only its look: it breaks, drops and quarries like limestone. Not built yet.**
+3822. **Where else does weathered limestone show?**
       (a) Only on bare mountain rock and cliff faces above the tree line (recommended).
       (b) Also on the lowland's bare limestone hilltops and outcrops.
-3823. **Does it need one of the generator's last block-state slots?** (open)
-      The generator has 64 generated block states and few are free once the moor, fen and wildwood are in (`docs/roadmap/biomes.md`).
-      (a) Take one slot for it (recommended if one is free when it is built).
-      (b) Reuse an existing block's look instead (option (c) of question 3820).
+      **Answered by Block (2026-12-26, on a card): (a), only on bare mountain rock and cliff faces above the tree line; lowland limestone keeps its look. Not built yet.**
+3823. **Should weathered limestone take one of the first 64 block states, which the generator writes fastest, or a later one?** (open)
+      Block states are 16-bit, so there is no cap on how many block types the game has. The first 64 states are the generator's raw-byte set, and a block past them is placed through the slower palette path, which has not been measured for bare rock. Half-height ground blocks must sit in the first 64.
+      (a) One of the first 64 states, if one is free when it is built (recommended: bare mountain rock is generated in bulk, so the fast path helps).
+      (b) A later state, on the slower palette path.
+      **Answered by Block (2026-12-26, on a card): (a), one of the first 64 states if one is free when it is built. Not built yet.**

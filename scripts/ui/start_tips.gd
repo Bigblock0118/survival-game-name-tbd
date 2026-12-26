@@ -25,7 +25,7 @@ extends RefCounted
 ## inventory and never changes anything, so it needs no request_*.
 
 const SECTION := "start_tips"
-const CONTROLS := ["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. E picks things up, left mouse works, right mouse lays down or uses what you hold, and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]
+const CONTROLS := ["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. Right click picks things up (E does too), left mouse works, right click on the ground or a thing uses what you hold (Shift+right click lays it down to craft with), and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]
 const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip fades
 const STEPS := [
 	{"id": "stones", "text": "1. Find 3 hard stones along a stream or river and pick them up with E: a grey cobble of granite, quartzite or basalt (not pale limestone) and 2 chert stones. Chert also lies on limestone hills."},

@@ -250,6 +250,9 @@ static func _finish_knife(t, a: GameAuthority, site: Vector3i) -> void:
 	var wid := int(a.request_place(1, "", tgt).get("id", -1))
 	a.request_craft_choose(1, wid, "copper_knife")
 	var r: Dictionary = t._work_with(wid, {"hammer": "hammerstone", "": ToolDefs.HAND, "carve": "chert_flake"})
+	t.check(r.has("prepared"), "the hammered knife blade comes back ready to haft (%s)" % r.get("reason", ""))
+	a.give(1, "chert_flake", 1)
+	r = load("res://tests/hand_join_helper.gd").make(t, a, "copper_knife")
 	var out: Dictionary = r.get("output", {})
 	var cond := ""
 	for p in out.get("state", {}).get("parts", []):
