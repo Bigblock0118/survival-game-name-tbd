@@ -98,4 +98,4 @@ When a branch changes this system, it updates this file in the same pull request
   A nest holds eggs only in its nesting months (`months` "eggs", `gives_stage`; eider and gull mid spring to mid summer, puffin late spring to mid summer) and shows the art's empty nest the rest of the year and while its eggs come back after picking (`picked_keeps`); E out of season says when the birds lay (the plant's `unripe` words, `PlantGrowth.unripe_text`; question 3813).
   `Basins.rocky_isle` makes them bare rock (no soil, no beach, no clay); `Basins.reef_lift` brings the bed up to `REEF_DEPTH` (1 m) in patches round a cluster, over gravel.
 - **Not built:** surf on the beach, bigger boats, a sea look of its own on the map, shore biomes (Block's plan in `docs/roadmap/biomes.md`).
-- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76 (islands: 82, island life: 83, sea terrain: 84).
+- Field guide entry "The sea"; tests in `tests/smoke_sea.gd`; save version 76 (islands and island life: 87, sea terrain: 88).
