@@ -166,8 +166,14 @@ static func _flee_and_return(t, a: GameAuthority, spot: Vector3, toward: Vector2
 	t.check(p.y > FishHabits.water_here(a, p.x, p.z).y, "it swims in the water, not down on the bed")
 	# The player leaves; later it comes back in and hauls out again.
 	pl["pos"] = spot + Vector3(toward.x, 0, toward.y) * 150.0
-	a.clock.hours = float(e.get("back_at_h", a.clock.hours)) + 0.01
-	_run(a, e, 60.0)
+	# It may find no beach to land on from where it swam to and look again
+	# a quarter hour later (HaulOuts._swim_out): give it a few tries, since
+	# where it swims depends on its id and the hour.
+	for k in 6:
+		a.clock.hours = maxf(a.clock.hours, float(e.get("back_at_h", a.clock.hours)) + 0.01)
+		_run(a, e, 60.0)
+		if str(e.get("haul", "")) == "out":
+			break
 	var q: Vector3 = e["pos"]
 	t.check(str(e.get("haul", "")) == "out" and HaulOuts.coast_ok(a, q), "once the beach is quiet it comes back and hauls out again")
 	a.entities.remove(int(e["id"]))
