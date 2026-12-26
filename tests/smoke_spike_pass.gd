@@ -87,6 +87,9 @@ static func _water_flow(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> v
 	# order, keeping the hour it fills at; at once without one.
 	var before := a.flow.duplicate()
 	w.take_edits()
+	# Nor edits left waiting by an earlier step: a load in one (smoke_jimbo)
+	# puts the edits its save kept back in the queue.
+	WaterFlow.pending_from_save(a, [])
 	var due := a.clock.hours + float(GameData.survival_cfg("water")["fill_minutes"]) / 60.0
 	for i in WaterFlow.EDIT_SLICE * 4:
 		w.edit_log.append(Vector3i(site.x + 30 + i % 8, site.y, site.z + 30 + floori(i / 8.0)))

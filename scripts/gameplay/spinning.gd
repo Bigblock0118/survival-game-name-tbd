@@ -18,7 +18,8 @@ extends RefCounted
 ## a thread at quality 50: a better spindle spins faster), wear (durability a
 ## thread). Thread quality comes from its material and condition (role "yarn")
 ## with the Spinning skill's quality bonus. Progress is kept in the player's
-## "spin_work" (never saved: a half-spun thread is lost on reload).
+## "spin_work", saved with the player: a half-spun thread carries on after a
+## load.
 
 const KIND := "spin"
 
