@@ -140,6 +140,14 @@ static func _water_at(a: GameAuthority, p: Vector3) -> bool:
 	return a.world.get_micro(mx, my, mz) == VoxelDefs.WATER and Sea.water_left(a.world, mx, my, mz)
 
 
+## Water for a land animal's feet: the sea's blocks count whatever the tide,
+## so land animals keep off the flats the tide leaves and aren't caught
+## there under the water when it comes back in (Kyle, 2026-12-23: animals
+## running under the water).
+static func _wet_for_land(a: GameAuthority, p: Vector3) -> bool:
+	return a.world.get_micro(floori(p.x * 2.0), floori(p.y * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER
+
+
 static func _in_world(a: GameAuthority, p: Vector3) -> bool:
 	return a.world.in_bounds_block(floori(p.x), 0, floori(p.z))
 
@@ -154,7 +162,7 @@ static func land_spot(a: GameAuthority, x: float, z: float, from_y: float) -> Va
 	if absf(g - from_y) > 1.05:
 		return null
 	p.y = g
-	if _water_at(a, p + Vector3(0, 0.1, 0)):
+	if _wet_for_land(a, p + Vector3(0, 0.1, 0)):
 		return null
 	return p
 
@@ -219,11 +227,13 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var top := float(a.world.size_blocks.y) - 1.0
 	var g := a.world.ground_height_at(x, z, top)
 	var p = land_spot(a, x, z, g)
-	if p == null:
-		return null
+	if p == null or StoreRooms.indoors(a.world, p):
+		return null   # never inside a closed room, a store room or cellar (Kyle, 2026-12-24)
 	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
 	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
 		return null
+	if hab != "shore" and on_beach(a, x, z):
+		return null   # (land animals come from inland: Kyle, 2026-12-23)
 	if (cfg("spawn").get("no_island", []) as Array).has(species) and on_any_island(a, x, z):
 		return null   # goats, sheep and beavers keep to the mainland (Kyle, 2026-12-24)
 	if (cfg("spawn").get("big_island_only", []) as Array).has(species) and on_any_island(a, x, z):
@@ -243,6 +253,12 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	if hab == "forest" and trees < 2:
 		return null
 	return p
+
+
+## Is (x, z) a sand beach (the generator's sand top, by the sea or a lake)?
+## Land animals don't spawn there, though they may wander down to it.
+static func on_beach(a: GameAuthority, x: float, z: float) -> bool:
+	return a.world.soil_at(floori(x), floori(z)).x == VoxelDefs.SAND
 
 
 ## Dry land on an island out at sea (seabirds, Kyle, question 3510): land
@@ -793,7 +809,7 @@ static func _reach_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector
 	if absf(g - pos.y) > reach:
 		return null
 	var p := Vector3(x, g, z)
-	if _water_at(a, p + Vector3(0, 0.1, 0)):
+	if _wet_for_land(a, p + Vector3(0, 0.1, 0)):
 		return null
 	return p
 
