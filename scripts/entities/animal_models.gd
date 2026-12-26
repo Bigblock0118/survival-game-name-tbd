@@ -29,7 +29,7 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"cod", "herring", "flounder", "edible_crab", "lobster",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "eider", "gull", "puffin",
-	"elk", "lynx", "capercaillie"]
+	"elk", "lynx", "capercaillie",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
