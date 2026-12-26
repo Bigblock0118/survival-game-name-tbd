@@ -25,10 +25,64 @@ const SIDES: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(
 const EDIT_BUDGET_US := 1500
 ## Edits looked at between clock checks.
 const EDIT_SLICE := 16
-## Edited blocks still to look at: [[edits, game hour they fill], ...] in
-## authority meta (never saved, like the edit log they come from).
+## Edited blocks still to look at: [[edits, game hour they fill, next
+## index], ...] in authority meta, saved with the world (`pending_to_save`)
+## with the edits the world logged since the last step, so a dam closed or a
+## trench dug just before a save still fills and pools after the load.
 const PENDING_META := "flow_pending_edits"
 const BUDGET_META := "flow_edit_budget_us"
+
+
+## The edits still to look at, as the save keeps them: [{"due": game hour,
+## "blocks": PackedInt32Array of x, y, z}, ...], the world's edit log since
+## the last step last (filling `fill_minutes` from now). Reads only: saving
+## changes nothing.
+static func pending_to_save(a: GameAuthority) -> Array:
+	var out: Array = []
+	var q: Array = a.get_meta(PENDING_META) if a.has_meta(PENDING_META) else []
+	for batch in q:
+		var list: Array = batch[0]
+		out.append(_batch(list.slice(int(batch[2])), float(batch[1])))
+	if not a.world.edit_log.is_empty():
+		out.append(_batch(a.world.edit_log, a.clock.hours + float(GameData.survival_cfg("water")["fill_minutes"]) / 60.0))
+	return out
+
+
+static func _batch(list: Array, due: float) -> Dictionary:
+	var xyz := PackedInt32Array()
+	xyz.resize(list.size() * 3)
+	for i in list.size():
+		var v: Vector3i = list[i]
+		xyz[i * 3] = v.x
+		xyz[i * 3 + 1] = v.y
+		xyz[i * 3 + 2] = v.z
+	return {"due": due, "blocks": xyz}
+
+
+## On a load: the saved edits still to look at take the place of the ones
+## the world left behind had (F9), which belong to that world. Read only as
+## a game hour and whole block numbers.
+static func pending_from_save(a: GameAuthority, data: Variant) -> void:
+	if a.has_meta(PENDING_META):
+		a.remove_meta(PENDING_META)
+	if typeof(data) != TYPE_ARRAY:
+		return
+	var q: Array = []
+	for b in data:
+		if typeof(b) != TYPE_DICTIONARY:
+			continue
+		var due = (b as Dictionary).get("due")
+		var xyz = (b as Dictionary).get("blocks")
+		if not (typeof(due) in [TYPE_FLOAT, TYPE_INT]) or not is_finite(float(due)) or typeof(xyz) != TYPE_PACKED_INT32_ARRAY:
+			continue
+		var list: Array[Vector3i] = []
+		var p: PackedInt32Array = xyz
+		for i in p.size() / 3:
+			list.append(Vector3i(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]))
+		if not list.is_empty():
+			q.append([list, float(due), 0])
+	if not q.is_empty():
+		a.set_meta(PENDING_META, q)
 
 
 ## Set the authority's budget for `note_edits` (below 0: every edit at once,
