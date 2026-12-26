@@ -34,6 +34,15 @@ uniform float ice_shallow_m = 2.0;   // fresh ice goes from ice_levels to deep_i
 uniform float ice_deep_m = 5.0;
 uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
 uniform float sea_top = 14.88;    // where the mesher draws the sea's surface with the tide in (ChunkRenderer sets it)
+// A storm surge (StormSurge): how far it lifts the drawn sea over the tide
+// round the player now (surge_m at surge_at, whole out to surge_fade.x
+// metres and none from surge_fade.y). Its water is laid in whole cells, so
+// the surface is drawn at the surge's own smooth height whatever the cells'
+// top, and never ends in a wall where they do.
+uniform vec2 surge_at = vec2(0.0);
+uniform float surge_m = 0.0;
+uniform float surge_on = 0.0;   // 1 while a surge is up or draining (StormSurge.up): else that water is someone's own pool
+uniform vec2 surge_fade = vec2(24.0, 64.0);
 uniform float river_keeps_m = 0.3;   // water a river's tidal reach keeps at low tide
 uniform float thin_fade_m = 0.14;    // sea water thinner than this over the flats fades out (only the last film: at 0.3 the half-metre shallows went clear on a small ebb)
 uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
@@ -144,13 +153,26 @@ void vertex() {
 		tide_a = abs(world_pos.y - sea_top) < 0.3 ? 0.0 : 1.0;
 	}
 	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
-	float drop = tide_m * sea;
+	float level = tide_m + surge_m * (1.0 - smoothstep(surge_fade.x, surge_fade.y, distance(world_pos.xz, surge_at)));
+	float drop = level * sea;
 	salt = 1.0 - smoothstep(0.5, 0.75, tide_a);
+	// Water a surge laid over the sea's top or the shore (the mesher marks it
+	// in the colour's green, ChunkMesher._mark_surge) is drawn at the one
+	// level the sea round it has. Its cells ended in dead straight walls out
+	// in the sea, with the bed showing through the side (Kyle, 2026-12-26:
+	// "broken water").
+	bool surged = COLOR.g > 0.5 && surge_on > 0.5;
+	float over = 0.0;   // how far its cells stand over the sea's own
+	if (surged) {
+		over = world_pos.y - sea_top;
+		drop = level - over;
+		salt = 1.0;
+	}
 	// A river keeps running down its channel with the tide out: its last
 	// reach (fresh water, alpha from 0.75) is never drawn down past
 	// river_keeps_m of water, or a narrow stream ended in a cut above a dry
 	// bed (Kyle, 2026-12-23: "broken when the tide goes out").
-	if (tide_a > 0.74 && NORMAL.y > 0.5) {
+	if (tide_a > 0.74 && NORMAL.y > 0.5 && !surged) {
 		drop = max(drop, min(0.0, river_keeps_m - UV.x));
 	}
 	VERTEX.y += drop;
@@ -167,11 +189,14 @@ void vertex() {
 	// nothing while you could still wade in it and aim at it (Kyle,
 	// 2026-12-26: "why is the water see through here?"), and before that the
 	// shore's half-block ring did (2026-12-24).
-	tide_left = drop < -0.001 ? (NORMAL.y > 0.5 ? COLOR.r * own_m : 0.0) + drop : 1.0;
+	tide_left = drop < -0.001 || surged ? (NORMAL.y > 0.5 ? COLOR.r * own_m : 0.0) + drop : 1.0;
+	if (surged && NORMAL.y <= 0.5) {
+		tide_left = 0.0;   // no sides: the surface runs on over the edge of its cells
+	}
 	// Waves: the sea's top faces over deep water rise and fall.
 	wave = vec3(0.0);
 	// (the open sea only, not a river's tidal reach: alpha under 0.75)
-	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
+	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x - over) * step(0.5, NORMAL.y);
 	if (deep_sea > 0.0) {
 		// None past the map's edge, dying down over the last 64 m to it.
 		vec2 rim = min(map_uv, 1.0 - map_uv) * world_size;
