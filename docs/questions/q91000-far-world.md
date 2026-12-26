@@ -12,7 +12,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Recommended: (a), which reads "start at 10k" as where the changes begin.
      **Answered by Block (2026-12-26, on a card): (a), no edge; the climate stays as at the start for 10 km each way, then changes over the next 10 km and holds.**
      Not built yet: Block asked for a plan before any change (2026-12-26), so pull request 910 is parked until he agrees it.
-     The border itself is question 91001; the climate distances in (a) stand.
+     The border itself is question 91001.
+     **Changed by Block later the same day (2026-12-26): three bands north and south instead of one start band and one stretch of change.**
+     His words: "the climate should be 3 bands of shift north and south temerate being the largest then the midlle clime north or south being a bit smaller and the extreme climates being the shortest bands".
+     How deep each band is, and how one joins the next, is question 91005.
 91001. **How the world reaches a border of 500 km or more** (Block, 2026-12-26: "500km seems like a better minimum world border ideally larger"; and of the floating origin first planned, "moving origin is bad for co-op and would make servers pointless").
      Godot's official builds keep positions in single precision, whose smallest step is 8 mm at 65 km, 31 mm from 262 km and 62 mm past 524 km (Godot's documentation, "Large world coordinates"), so 500 km out walking would snap whatever is done on screen.
      Options: (a) a double-precision build of the same Godot 4.8 stable source (`precision=double`), compiled by us for both developers' PCs, CI and the exports: nothing shifts, co-op keeps one set of coordinates, and the border is only a number; it changes the "Godot 4.8 stable only" rule under "Leave alone", host and players must run the same build, and its speed and memory cost is not yet measured; (b) the official build with a floating origin, a border of about 65 km; (c) the official build with every position stored as a region and an offset, a rewrite of every system that holds a position, every co-op message and the save; (d) talk it through with Kyle first.
@@ -30,9 +33,16 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) as answered, the change between 10 and 20 km; (b) the same 10 km of start climate, then a much longer run of change; (c) climate that also varies in large patches east and west.
      No recommendation yet: it is Block's and Kyle's to shape, and it touches Kyle's taiga draft (pull request 743).
      **Withdrawn (2026-12-26): it was asked only for a 500 km world.**
-     Block dropped that size and said the engine's limit "fits my climate zone distance", so his question 91000 answer stands as it is.
+     Block dropped that size and said the engine's limit "fits my climate zone distance"; he then gave the three bands recorded under question 91000.
 91004. **Whether tin moors repeat far from the start** (changes Block's question 2506 answer, made for an 8 km map: one or two in the whole world, 2 to 7 km from the start).
      In a world 65 km each way that leaves tin only near the start.
      Options: (a) as now, one or two near the start; (b) more of them, placed rarely across the whole world.
      Recommended: (a) until the far biomes exist.
      Open.
+91005. **How deep each of Block's three climate bands is, and how one joins the next** (Block, 2026-12-26: temperate the largest, the middle climate a bit smaller, the extreme climates the shortest).
+     Proposed, each way from the start with the border about 65,500 blocks out: temperate to 28,000 blocks, the middle band from 28,000 to 50,000 (22,000 deep), the extreme band from 50,000 to the border (about 15,500 deep).
+     Inside a band the climate holds; the change to the next band is spread over the band's last 3,000 blocks, so there is no hard line.
+     The middle band sits where the wildwood (south) and the mixed forest of Kyle's taiga draft (north, pull request 743) grow, and the extreme band where the taiga and sea ice are; the far south has the hottest climate but no biome of its own yet.
+     Options: (a) as proposed; (b) other depths from Block; (c) hard lines between the bands, no stretch of change.
+     Recommended: (a).
+     Open; put to Block with the plan.
