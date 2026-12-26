@@ -102,10 +102,18 @@ uniform vec3 sea_shallow_colour : source_color = vec3(0.27, 0.36, 0.31);
 uniform vec3 sea_deep_colour : source_color = vec3(0.025, 0.075, 0.085);
 uniform float sea_depth_falloff = 0.95;
 uniform float sea_calm = 0.3;   // the wind the sea's surface moves as if it had, at least: a gentle swell on a windless hour (Kyle, 2026-12-24)
-uniform vec2 sea_alpha = vec2(0.74, 0.99);   // how solid the sea looks over no depth and over deep water
+// How solid the sea looks: over a film of water, over wading depth, and over
+// deep water, with how fast (per metre) it goes from each to the next. It
+// clouds over in the first half metre: every step of the bed throws a hard
+// shadow, and through clearer shallows those stood out as dark squares beside
+// bright sand (Kyle, 2026-12-26: "it goes from dark to way too clear").
+uniform vec3 sea_alpha = vec3(0.70, 0.93, 0.99);
+uniform vec2 sea_cloud = vec2(5.0, 0.5);
 uniform float graze_cos = 0.2;          // water seen at less than this cosine to its surface gets rougher (the far sea)
 uniform float graze_roughness = 0.3;   // the roughness it reaches seen exactly edge-on (keeps half-float lighting in range)
 uniform float graze_min_cos = 0.03;   // water is never lit as if seen at less than this cosine (about 2 degrees); its shine fades out below it
+
+uniform float own_m = 8.0;   // a top face's colour red is its own column's depth over this (ChunkMesher.WATER_OWN)
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -151,11 +159,14 @@ void vertex() {
 	// what is left, so a film over the flats is clear, not deep water's
 	// colour laid on the sand (Kyle, 2026-12-23: "weird water texture").
 	water = vec2(max(UV.x + drop, 0.0), UV.y);
-	// What is left is counted over the wet columns at this corner only: UV.x
-	// is a mean that counts the bank beside it as no depth, which had the
-	// shore's half-block ring fade out with half its water still over it
-	// (Kyle, 2026-12-24: "water still is not covering half blocks").
-	tide_left = drop < -0.001 ? UV.x / max(1.0 - UV.y, 0.25) + drop : 1.0;
+	// What is left over the bed is counted for this block's own column, which
+	// the mesher writes in the colour's red (ChunkMesher._mark_own), the same
+	// water the game itself counts there. UV.x can't say it: it is a mean with
+	// the columns beside it, so a wet block next to a shallower one faded to
+	// nothing while you could still wade in it and aim at it (Kyle,
+	// 2026-12-26: "why is the water see through here?"), and before that the
+	// shore's half-block ring did (2026-12-24).
+	tide_left = drop < -0.001 ? (NORMAL.y > 0.5 ? COLOR.r * own_m : 0.0) + drop : 1.0;
 	// Waves: the sea's top faces over deep water rise and fall.
 	wave = vec3(0.0);
 	// (the open sea only, not a river's tidal reach: alpha under 0.75)
@@ -270,7 +281,8 @@ void fragment() {
 		// Depth colour: clear and bed-tinted in the shallows, deep further out.
 		float deep = 1.0 - exp(-water.x * mix(depth_falloff, sea_depth_falloff, salt));
 		vec3 col = mix(mix(shallow_colour, sea_shallow_colour, salt), mix(deep_colour, sea_deep_colour, salt), deep);
-		float alpha = mix(mix(0.55, sea_alpha.x, salt), mix(0.96, sea_alpha.y, salt), deep);
+		float sea_a = mix(mix(sea_alpha.x, sea_alpha.y, 1.0 - exp(-water.x * sea_cloud.x)), sea_alpha.z, 1.0 - exp(-water.x * sea_cloud.y));
+		float alpha = mix(mix(0.55, 0.96, deep), sea_a, salt);
 		// Fresnel: more sky and less bed at a low angle.
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		alpha = mix(alpha, 1.0, fres * 0.5);

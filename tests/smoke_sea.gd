@@ -464,12 +464,12 @@ static func run(t) -> void:
 	var falls := {}
 	for m in rx.search_all(wsrc):
 		falls[m.get_string(1)] = m.get_string(2).to_float()
-	rx.compile("uniform vec2 sea_alpha = vec2\\(([0-9.]+), ([0-9.]+)\\)")
+	rx.compile("uniform vec3 sea_alpha = vec3\\(([0-9.]+), ([0-9.]+), ([0-9.]+)\\)")
 	var am := rx.search(wsrc)
-	var sea_a := Vector2.ZERO
+	var sea_a := Vector3.ZERO   # over a film, over wading depth, over deep water
 	if am != null:
-		sea_a = Vector2(am.get_string(1).to_float(), am.get_string(2).to_float())
-	t.check(float(falls.get("sea_", 0.0)) > float(falls.get("", 9.0)) and sea_a.x > 0.55 and sea_a.y > 0.96 and wsrc.contains("sea_alpha.x, salt"),
+		sea_a = Vector3(am.get_string(1).to_float(), am.get_string(2).to_float(), am.get_string(3).to_float())
+	t.check(float(falls.get("sea_", 0.0)) > float(falls.get("", 9.0)) and sea_a.x > 0.55 and sea_a.y > sea_a.x and sea_a.z > 0.96 and wsrc.contains("sea_a, salt)"),
 		"sea water darkens faster with depth and is more solid than fresh water (falloff %s against %s, alpha %s)" % [falls.get("sea_"), falls.get(""), sea_a])
 	# Deeps far out from the shore (Kyle, 2026-12-23).
 	var far := Vector2(out_x + 0.5, out_z + 0.5)
