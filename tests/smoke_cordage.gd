@@ -157,7 +157,7 @@ static func _wheel(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> 
 	t._select("spinning_wheel")
 	# Flat ground can still hold a placed item with no collider.
 	var spot := site + Vector3i(2, 0, 0)
-	for dx in [2, 3, 4, 5]:
+	for dx in range(2, 6):
 		var candidate := site + Vector3i(dx, 0, 0)
 		if Storage.free_spot(a, Storage._top_pos(t._top_target(candidate)["micro"])):
 			spot = candidate

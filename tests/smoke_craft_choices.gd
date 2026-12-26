@@ -45,7 +45,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(id >= 0 and str(e.get("recipe", "x")) == "", "with nothing remembered, a stick waits for a choice")
 	t._hold_last("chert_flake")
 	var all := CraftChoices.entries(a, 1, e)
-	t.check(CraftChoices.entries(a, 1, e, true) == all.filter(func(row): return row["ready"]),
+	t.check(CraftChoices.entries(a, 1, e, true) == all.filter(func(row: Dictionary) -> bool: return row["ready"]),
 		"the crosshair uses the same ready recipes in the same order as the full list")
 	t.check(all.size() == GameData.recipes_for_input("stick").size(), "every stick recipe is listed (%d)" % all.size())
 	var by := {}

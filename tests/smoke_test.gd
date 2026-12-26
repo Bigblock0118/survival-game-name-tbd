@@ -176,7 +176,7 @@ func _shuffle_steps(steps: Array, order_seed: int) -> void:
 	rng.seed = order_seed
 	for i in range(steps.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
-		var tmp = steps[i]
+		var tmp: Array = steps[i]
 		steps[i] = steps[j]
 		steps[j] = tmp
 	# This recovery check consumes the fixtures listed beside --only.
