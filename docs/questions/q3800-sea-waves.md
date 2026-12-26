@@ -11,6 +11,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Keep these until Kyle has seen them on his graphics card (recommended).
       (b) Higher storm seas (crests about 2 m): the sea is 6 to 12 m deep, so the troughs still clear the bed, but a swimmer is under most crests.
       (c) Lower (crests about 0.7 m in a gale).
+      **Answered by Kyle (2026-12-26): higher, "bigger waves and swells in the deep sea with bad weather".**
+      Built: crests up to 3 m in a gale and about 2.1 m in a thunderstorm, 22 to 80 m from crest to crest; at the lowest tide the deepest trough still leaves water over the bed.
+      The exact heights are as built until a playtest (Block's rule, 2026-12-24).
 3801. **Does a rough sea make swimming harder?**
       **Answered by Block (2026-12-26, on a card): (b), swimming in a rough sea also tires you faster and the waves carry you downwind. Not built yet.**
       Built: a swimmer rides up and down with the waves, and a crest over the eyes counts as under water for breath; nothing else changes.
@@ -38,6 +41,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Floating items bob with the waves; the rest stays as it is, being under water or in the shallows where there are no waves (recommended).
       (b) Leave it.
+      Since the bigger storm waves (2026-12-26) swimming sea animals ride the waves too, or a trough would leave them hanging in the air; floating items are still open.
 3805. **How fast does the sea rise and lie down?**
       Built: the waves follow the mean of the wind now and over the last 3 game hours (6 real minutes), so a storm sea comes up over a few minutes and outlasts the storm by as long.
       Options:
@@ -45,7 +49,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Follow the wind at once.
       (c) A long swell that lasts a game day after a storm.
 3806. **How easily should a wave throw you out of a canoe?** (Kyle decided that it can, 2026-12-23; the numbers are a first guess)
-      Built: the paddler is thrown out when the water's slope across the canoe passes 0.15 (about 9 degrees), with a warning from 0.7 of that.
+      Built: the paddler is thrown out when the water's slope across the canoe passes 0.2 (about 11 degrees; 0.15 until the bigger storm waves of 2026-12-26), with a warning from 0.85 of that.
       With that a gale or a thunderstorm from the side does it within a short while, bow or stern on to the waves never, a calm sea never.
       The canoe stays upright and afloat with its load, and you can swim back and get in.
       Options:

@@ -50,6 +50,7 @@ var dams := {}         # dam id -> pool record (Dams)
 var dam_checks := {}   # block column Vector2i -> game hour its water is looked at for a new dam (Dams)
 var dam_next := 1
 var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
+var surge := {}   # storm surge walks per player and where its water lies (StormSurge; not saved)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
 var _unload_accum := 0.0
@@ -566,6 +567,14 @@ func request_throw(pid: int, dir: Vector3) -> Dictionary:
 	return Hunting.throw(self, pid, dir)
 
 
+## Hold right click with a harpoon's line out: haul the animal on it in a
+## beat (HarpoonLines; Kyle, 2026-12-24).
+func request_haul_line(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return HarpoonLines.haul(self, pid)
+
+
 ## Collect a loose cell by hand, whatever is selected (hold E).
 func request_scoop(pid: int, target: Dictionary) -> Dictionary:
 	if not players.has(pid) or target.get("kind", "") != "voxel" or _asleep(pid):
@@ -638,6 +647,9 @@ func _cure_pass(spread: bool) -> void:
 	Liquids.step_placed(self, hours)
 	FrameTimes.lap("tick: curing, fire spread, trails: container liquids", started)   # under the tick part it is part of
 	Weirs.step(self)
+	TideWatch.step(self)   # the tide turning, told to players by the sea (question 4953)
+	Flotsam.step(self)   # a gale's driftwood and wrack on the beach (question 4950)
+	SaltPans.step(self, cured_until, clock.hours)   # the sun drying brine in salt pans (question 4951)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
 	cured_until = clock.hours
@@ -675,6 +687,8 @@ func tick(delta: float) -> void:
 		Animals.spawn_queued(self)   # one species for one player a frame
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
+		Strandings.step(self)   # now and then a dead whale on a beach (sea animals)
+		HarpoonLines.tick(self)   # lines whose animal died or was let go
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
@@ -689,9 +703,12 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
 	survive_now(SURVIVE_BUDGET_US)
 	t = FrameTimes.lap("tick: survival (every game minute)", t)
+	var hand_lines_down := has_meta(HandLines.META) and not (get_meta(HandLines.META) as Dictionary).is_empty()
 	for pid in players:
 		if players[pid].has("news"):
 			Ownership.deliver(self, pid)   # co-op: what others did to their things while away (Q530)
+		if hand_lines_down:
+			HandLines.step(self, pid)   # a hand line down from a canoe (question 4955)
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
 		_unload_accum = 0.0
@@ -734,7 +751,10 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: water flow, dams, mining", t)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
+	Seines.step_all(self)   # held seine ends follow their haulers (Kyle, 2026-12-24)
 	t = FrameTimes.lap("tick: floating items, live map", t)
+	StormSurge.step(self)   # storm surges over low shores (Kyle, questions 4804 to 4806)
+	t = FrameTimes.lap("tick: storm surge", t)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
 		return
@@ -1030,6 +1050,12 @@ func request_hitch(pid: int) -> Dictionary:
 	return Haulers.toggle(self, pid)
 
 
+## Shift+E at a hauler or boat hitches it up with no panel, Shift+E again
+## lets go (Haulers.toggle_at; Kyle, 2026-12-26).
+func request_drag(pid: int, id: int) -> Dictionary:
+	return Haulers.toggle_at(self, pid, id)
+
+
 ## "Get in" the open dugout canoe (on = true), or get out of the one the
 ## player sits in (Canoes; Block, question 3531).
 func request_board(pid: int, on: bool) -> Dictionary:
@@ -1037,6 +1063,11 @@ func request_board(pid: int, on: bool) -> Dictionary:
 
 
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
+## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
+func request_paddle(pid: int, on: bool) -> Dictionary:
+	return Canoes.paddle(self, pid, on)
+
+
 func request_steer(pid: int, yaw: float) -> Dictionary:
 	return Canoes.steer(self, pid, yaw)
 
@@ -1151,6 +1182,12 @@ func debug_set_weather(pid: int, kind: String) -> void:
 ## hurts them and their meters stay full. Not saved.
 func debug_set_god(pid: int, on: bool) -> void:
 	GodMode.switch(self, pid, on)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-24): wash a whale up on the beach
+## nearest the player, as a storm would (Strandings).
+func debug_strand_whale(pid: int) -> void:
+	Strandings.debug_strand(self, pid)
 
 
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the

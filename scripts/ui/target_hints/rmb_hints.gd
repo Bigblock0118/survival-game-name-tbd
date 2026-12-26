@@ -57,6 +57,9 @@ static func _action(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	r = RackHints.rmb_cord(c, t, st, item, name)
 	if r != null:
 		return r
+	r = BoatHints.rmb(c, t, st, item, name)   # a raft lashed, a hide boat greased (Kyle, 2026-12-24)
+	if r != null:
+		return r
 	r = StorageHints.rmb_pit(c, t, st, item, name)
 	if r != null:
 		return r
@@ -94,6 +97,9 @@ static func _action(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	if r != null:
 		return r
 	r = WorkpieceHints.rmb(c, t, st, item, name)
+	if r != null:
+		return r
+	r = ItemHints.rmb_throw(c, t, st, item, name)   # a spear or harpoon is thrown, never placed
 	if r != null:
 		return r
 	r = ItemHints.rmb_place(c, t, st, item, name)

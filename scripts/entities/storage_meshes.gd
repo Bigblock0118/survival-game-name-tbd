@@ -128,7 +128,12 @@ static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: Mesh
 		root.rotation.y = float(e.get("yaw", 0.0))
 		ev._animals[e["id"]] = true
 		ev._hauler_look[e["id"]] = HaulerMeshes._hauler_state(ev, e)
-		root.add_child(CanoeMeshes.node(e))
+		if Rafts.is_raft(e):
+			root.add_child(RaftMeshes.node(e))   # a log raft (Kyle, 2026-12-24)
+		elif HideBoats.is_hide_boat(e):
+			root.add_child(HideBoatMeshes.node(e))   # a hide boat
+		else:
+			root.add_child(CanoeMeshes.node(e))
 		mi.mesh = null
 		return null
 	if not Haulers.is_hauler(e) and _pack_storage(ev, e, root, mi):
@@ -243,6 +248,9 @@ static func _raised_cache_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi:
 ## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
 static func _rack_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.55, 0.45, 0.32)
+	if FishFrames.is_frame(e):
+		FishFrameViews.build(e, root)   # a fish frame (Kyle, 2026-12-24)
+		return
 	var hung := bool(e.get("hung", false))
 	# The poles (or the cord from a beam) in voxel cubes (Block, question 961).
 	var frame := MeshInstance3D.new()

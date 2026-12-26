@@ -77,21 +77,58 @@ Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realist
 - Not built: young cod in the kelp shallows (question 3851); fish moving up or down after they spawn as day turns to night (question 3852); seasonal moves inshore and offshore (question 3853).
 - Checks in `tests/smoke_sea_life.gd` (`_habits`).
 
+## Sea biomes: kelp forests, seagrass meadows and mussel beds
+
+Asked for by Kyle, 2026-12-24: "can we add dif sea biomes lie kelp forests in deep water".
+
+- `SeaBiomes` (`scripts/world/sea_biomes.gd`) says where each biome lies, from the seed alone (a smoothed value noise on `WorldGenerator.hash3`), so the generator's column workers and the plant placement agree.
+- Rocky reefs (`SeaBiomes.is_reef`): patches about 44 m across, from 12 m out from the shore, in water 2 m deep or more; the generator leaves the bed there as bare rock from `Geology` (soil 0, a whole block on top), not sand or gravel.
+  No new block state.
+- Kelp forests: kelp grows only on the reefs now (`where` "sea_reef", `GenPlacement.SEA_WHERE`, bed `ROCK_BED`), thick (density 0.06, patch cover 0.8), 2 to 24 m deep; about seven times as many stands as before along a coast.
+  Edible crabs and lobsters keep to rock and gravel (`beds`), so they find the reefs; adult cod hunt over them.
+- Seagrass meadows (`SeaBiomes.in_meadow`): eelgrass grows only in its meadow patches on sand 0.4 to 4 m deep, from 3 to 140 m out (`where` "sea_meadow"), thick (density 0.2, patch cover 0.85); flounder keep to the sand round them.
+- Sea mussel beds (`sea_mussel_bed`, `where` "sea_rocks"): blue mussels on rock or gravel 0.4 to 2 m deep within 40 m of the shore, bared at low water; E gives 4 raw sea mussels (`sea_mussels_raw`) and a mussel shell.
+  Raw sea mussels carry the raw shellfish risk and roast or boil into the same roasted and boiled mussels as freshwater ones.
+  They have their own model: blue-black mussels packed in clumps over a low rock (Kyle OK'd the pictures, "build it").
+- More shellfish to eat, in clusters (asked for by Kyle, 2026-12-24: "lets add more shell fish you can eat", "clams", "clusters"; Kyle OK'd the pictures, "build it"), each risky raw and roasting or boiling:
+  - Oyster clusters (`oyster_bed`, `where` "sea_oyster": rock or gravel 0.4 to 6 m deep, 4 to 150 m out): native flat oysters grown together on old shells; 3 raw oysters and an oyster shell (a scraper and ash scoop, crushing into 2 shell grit).
+  - Periwinkles (`periwinkles`, on the low-water rocks with the mussels): 6 raw periwinkles.
+  - Whelks (`whelks`, on gravel out in the sea): 2 raw whelks.
+  - Queen scallops (`scallops`, in the seagrass meadows): 3 raw scallops and a scallop shell (a scraper and ash scoop).
+  - Soft-shell clams (`soft_clams`, on sandy shallows): dug with a digging stick (`dig`), 3 raw clams.
+- Models, items and icons from `tools/items/shellfish_beds_art.py` (pictures 10 and 11 shown to Kyle); far sprites from `tools/plants/far_sprites.py`.
+
+## Shellfish farming: mussel poles and oyster beds
+
+Asked for by Kyle (2026-12-24, "maybe add the ability to farm some type of shellfish like muscle farms"); mussel poles and oyster beds chosen for him (question 93716).
+First draft (`ShellfishFarms`, `scripts/gameplay/shellfish_farms.gd`, a registered system with a `place_on` hook and a right-click line).
+- A **mussel pole**: right-click a stake onto sand or gravel in the sea shallows (or down through the water over it), within 60 m of the shore, where 0.3 to 1.6 m of water stands over the bed.
+  It becomes a plant stand of species `mussel_pole` (where `farmed`: never generated), young at first; after its `regrow_days` (14) of growing weather it is mature and clothed in mussels.
+  E picks 8 sea mussels and a shell; the pole stays and grows them again from young.
+- An **oyster bed**: right-click with four oyster shells onto gravel, sand or rock up to 3.1 m deep: species `oyster_cultch`, slower (21 days), 5 oysters and a shell a picking.
+- Holding the left mouse button pulls either up (`Uprooting`): a species' `uproot.gives` (the stake, the four shells) comes back with whatever is on it, so nothing is gained by setting out and taking back.
+- Growth, the seasons (nothing grows in winter), picking, regrowth, the views and saving are the plant framework's; no new entity type and no save version change.
+- Refusals say why: too far out, too dry at low water, too deep, the wrong bed, something already growing there.
+- Models from `tools/items/shellfish_beds_art.py --write-farms` (picture 12 shown to Kyle): a 1.3 m stake with spat specks when young and clumps of mussels up to about 0.9 m when grown; old shells with spat, then an oyster cluster.
+- Not built: seeding a pole with spat from a wild bed, ropes hung from rafts, storms tearing poles loose, a lease or tending.
+- Checks in `tests/smoke_sea_life.gd` (`_biomes`, and the beds in `_plants`).
+
 ## At low water
 
 Asked for by Kyle, 2026-12-23, after trying the tide: "when the tide goes out the animals stay on the beach", and "when the tide goes out can we make the plants lay down that are not in the water anymore, like real life".
 
 - Sea animals never spawn or step into the sea cells the tide has left (`Animals._water_at` asks `Sea.water_left`).
 - One the tide leaves behind (`TideStrand.step`, before everything else in `Animals.step`) makes for the nearest spot within 16 m where it could spawn (`Animals.habitat_spot`): crabs and the lobster (`tide_walks` in `data/animals.json`) walk there over the flats at their walking pace, fish are moved there at once (they went out with the water) and the view eases them over.
-- Kelp, dulse, sea lettuce, eelgrass and bladderwrack (`low_tide_lies` in `data/plants.json`) bend over as the water over them falls below their height and lie flat on the bed once it has left them (`Sea.plant_lean`, `Sea.lean_basis`, drawn by `EntityViews`); at high water they stand as they grow.
-  Near, the model droops rather than tipping over (Kyle, 2026-12-23: "maybe instead of flipping it we can make this model droop"): each frond falls outward from the holdfast in its own direction, further the higher it is, so the plant slumps open on the sand (`SeaweedDroop`, one bent mesh per quarter step of the lean, built from the plant's own model).
-  Far, its sprite is sheared flat along the ground, its breadth staying flat (Kyle: "these plants need to lay down more flat").
-  The water over a plant comes from the generator's column data (`Sea.depth_generated`), never from blocks, so drawing never loads land and seaweed in land not filled yet lies as it should (the coast stutter, Kyle, 2026-12-23: reading blocks there held frames 30 to 390 ms a tile); it doesn't see water a player has dammed or let in.
-  Whenever the tide has moved 0.1 m, only the tiles that hold such seaweed are drawn again (`EntityViews._tide_tiles`), not every built tile.
+- Kelp, dulse, sea lettuce, eelgrass and bladderwrack (`low_tide_lies` in `data/plants.json`) stand no higher than the water holds them, at any tide (Kyle, 2026-12-24: "the plants should stay at the top of the water not past it"): `Sea.plant_reach` is the water over the plant's foot less a hand (`PLANT_UNDER_M`), read from the generator's column data (`Sea.depth_generated`) so drawing never fills land.
+  Near, the model is bent (`SeaweedDroop`; Kyle, 2026-12-23: "maybe instead of flipping it we can make this model droop"): below the surface it stands as it grows, and every part that would reach above lies along the surface outward from the holdfast, each frond its own way, as a kelp canopy floats, sinking a little as it goes out so it never domes up through the water; in water under 0.2 m (the film a low tide leaves on the flats) it lies flat on the bed, and from there to 0.45 m it rises with the water, so the flood lifts it smoothly (`Sea.reach_in`; Kyle, 2026-12-26: eelgrass stood up on bare sand at low tide) (`LIFT` -0.03; Kyle, 2026-12-25: "the plant is not flat with the water"); out of the water the surface is the bed, so it slumps open on the sand ("these plants need to lay down more flat"; Kyle of the droop: "looks way better").
+  One bent mesh per eighth of the plant's height the water holds up, built from the plant's own model, only for plants near the camera; the step is rounded down so it never reaches above the water.
+  Far, its sprite tips over as a whole until its top meets the surface, its breadth flat (`Sea.plant_lean`, `Sea.lean_basis`).
+  The tiles that hold such plants are drawn again whenever the tide has moved 0.1 m (`EntityViews._tide_tiles`).
 - Checks in `tests/smoke_sea_life.gd` (`_low_tide`).
 
 ## Not built
 
+- Sea mammals and big sea animals are in `docs/design/sea-animals.md`.
 - Mackerel; a crab creel of its own (the basket fish trap does the job); seals, sea mussels, oysters and limpets, which Block's shore biomes plan keeps for the rocky shore and salt marsh (`docs/roadmap/biomes.md`); underwater looks of their own.
 - Cockle and razor shells as pottery filler, like a mussel shell (question 4111).
 - Open questions: 3040 to 3043 in `docs/questions/q3040-sea-life.md`, 4110 to 4112 in `docs/questions/q4110-shellfish.md`.
