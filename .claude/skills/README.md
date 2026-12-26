@@ -24,3 +24,5 @@ GitHub Copilot reads this folder too; Codex and other agents open the file that 
 | `ready-pull-request` | a branch's work is finished, or a ready pull request conflicts, fails a check or waits for its merge |
 | `review-agent-pr` | reviewing a Codex or Copilot pull request before it merges |
 | `f10-benchmark` | real graphics card numbers or screenshots are needed from Block's PC |
+| `playtest-build` | Block or Kyle ask for the weekly playtest's tagged build, or its results need filing |
+| `failing-check` | a CI check is red, cancelled or stuck and the cause isn't known yet |
