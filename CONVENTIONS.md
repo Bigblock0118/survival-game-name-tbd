@@ -281,7 +281,8 @@ when this file and they disagree, they win. Keep this file in step with them
   (`--rendering-driver vulkan`) and light (`WorldLighting`), never `opengl3`:
   it draws the grass block much lighter than the game does.
 - A new or changed system also adds or updates its field guide page in
-  `data/guide/<feature>.json` (with a picture if it helps; Block previews pictures first).
+  `data/guide/<feature>.json` (with a picture if it helps; Block previews pictures first),
+  listed in its chapter in `data/guide_layout.json` with a line saying what it is for.
 - Every change keeps the plan and design current: the part's file in
   `docs/roadmap/` (what's built, partly built with branch and next step) and
   the system's file in `docs/design/`. A build report is a new file in
