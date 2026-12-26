@@ -174,3 +174,11 @@ What the repository shows on `main` (checked 2026-12-26):
 - Meshy: no Meshy file is in the tree. Whether any Meshy output shipped as it came is Block's word that none did.
 So the Meshy plan question (free or paid) matters only if that turns out to be wrong; it stays listed as unrecorded, not as open work.
 Other mentions of Grok in the repository are about the assistant that does research and reviews, not about art.
+
+**Block on the promo drafts (2026-12-26 09:30 UTC):** "i narrated thge promos edited and you polished, you provided the drafts".
+It is Block's word.
+So the narration is Block's own voice and Block edited the videos; the drafts were made and polished by AI assistants (Codex and Claude) from the game's own footage, item art and guide pictures.
+No AI voice or music is recorded in them.
+The AI-made art inside the footage is the game art listed above, which the Steam form counts for any trailer or store page that shows it.
+Narration or music added later still goes in this register.
+
