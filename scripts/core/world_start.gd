@@ -243,7 +243,8 @@ static func panels(m: Node) -> void:
 	craft_picker.guide_requested.connect(func(page): open_guide.call(page, m.craft_picker.wp_id))
 	craft_picker.closed.connect(func():
 		if not m._menu_open:
-			m.player.input_enabled = true)
+			m.player.input_enabled = true
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED))
 	craft_picker.preview_changed.connect(func(): m.player.set_outline_preview(m.craft_picker.preview()))
 	# Hold B: the emote wheel (co-op emotes, Emotes; Block).
 	var emote_wheel := EmoteWheel.new()

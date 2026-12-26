@@ -144,6 +144,7 @@
 			"Repair"
 		],
 		"group_min": 8,
+		"goal_min": 9,
 		"filter_min": 12,
 		"_order": "CraftOrder: what holds a melt for casting, and items the game's code gives with what they wait for, so the pick list can list choices earliest first (Block, 2026-12-25).",
 		"casting_after": [

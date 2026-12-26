@@ -930,6 +930,8 @@ func _open_workpiece(id: int) -> void:
 	# there is no crafting window any more (Block, questions 781 and 782).
 	craft_picker.open_on(id)
 	player.input_enabled = false
+	if craft_picker.visible:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)   # the tiles are clickable (Block, 2026-12-26)
 
 
 ## A recipe taken from the short list: say how to go on in the world.
