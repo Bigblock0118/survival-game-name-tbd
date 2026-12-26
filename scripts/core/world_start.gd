@@ -32,6 +32,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	m.clock = pausable(m, GameClock.new())
 	var w: VoxelWorld = pausable(m, VoxelWorld.new())
 	m.world = w
+	w.tide_eases = true   # a time skip moves the sea to its new tide bit by bit (Sea.refresh)
 	# The map past the first 1024 m (world generation phase 2): regions open
 	# on every side of the start (WorldGenerator.SPAN_REGIONS).
 	var span := WorldGenerator.SPAN_REGIONS
@@ -59,7 +60,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	var views: EntityViews = pausable(m, EntityViews.new(ents))
 	m.views = views
 	views.clock = m.clock
-	views.world = w   # the tide, for seaweed (Sea.plant_lean)
+	views.world = w   # the water over seaweed (Sea.plant_reach)
 	LoadProgress.stage("things")
 	GeneratedEntities.spawn_all(w, ents)
 	w.region_built.connect(func(_r: Vector2i, list: Array) -> void:
@@ -145,12 +146,21 @@ static func surroundings(m: Node) -> void:
 	var band_smoke := BandSmoke.new()   # smoke over the bands' camps, seen from far off (Settlements)
 	band_smoke.setup(authority, player)
 	pausable(m, band_smoke)
+	var whales := WhaleSightings.new()   # whales surfacing out at sea, seen from the shore (sea animals)
+	whales.setup(authority, player)
+	pausable(m, whales)
 	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
 	bee_nests.setup(authority, player)
 	pausable(m, bee_nests)
+	var harpoon_lines := HarpoonLineViews.new()   # a harpoon's line out to the animal fast on it (HarpoonLines)
+	harpoon_lines.setup(authority, player)
+	pausable(m, harpoon_lines)
 	var footprints := FootprintViews.new()   # footprints and animal tracks in snow, mud and sand (Footprints)
 	footprints.setup(authority, player)
 	pausable(m, footprints)
+	var ink := InkClouds.new()   # ink a squid or octopus leaves when it bolts (Kyle)
+	ink.setup(authority, player)
+	pausable(m, ink)
 	var grass_view := TallGrassView.new()
 	grass_view.setup(w, authority, player)
 	pausable(m, grass_view)

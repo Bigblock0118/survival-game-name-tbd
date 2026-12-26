@@ -17,6 +17,10 @@ static func after_eating(a: GameAuthority, pid: int, v: Dictionary, item_id: Str
 	if d.has("raw_risk"):
 		# It may make you ill some hours later (food poisoning, question 2024).
 		FoodPoisoning.start_raw_risk(v, item_id)
+	var po: Dictionary = d.get("poison", {})
+	if not po.is_empty() and not d.has("mushroom"):
+		# Poisonous food that isn't a mushroom (acid weed, seal liver): its course starts.
+		FoodPoisoning.start(v, str(po["kind"]), float(po["dose"]), item_id)
 	if float(d.get("heal", 0.0)) > 0.0:
 		Survival.hurt(v, -float(d["heal"]))
 		msg += "  It soothes you (health %d)." % roundi(Survival.health(v))

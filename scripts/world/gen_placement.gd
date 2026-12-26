@@ -663,8 +663,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	var near_ponds := gen._ponds_near(reg)
 	for sp in species:
 		var pd := GameData.plant(sp)
-		if str(pd["where"]) == "stump":
-			continue   # shoots come up only on a felled stump (StumpShoots), never generated, and take no salt
+		if str(pd["where"]) == "stump" or str(pd["where"]) == "farmed":
+			continue   # shoots come up only on a felled stump (StumpShoots), farmed shellfish only where a player sets them out (ShellfishFarms); never generated, and take no salt
 		# A species added later names its own place_salt, so the species
 		# before it keep their salts (and their stands where they were).
 		if not pd.has("place_salt"):
@@ -679,6 +679,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			continue
 		if where.begins_with("sea_"):
 			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r))
+			if pd.has("pools"):
+				out.append_array(_place_pools(gen, sp, float(pd["pools"]), salt + 31, taken, r))   # tide pools too (question 4957)
 			continue
 		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
 		# only inside r, after every earlier claim on the same block.
@@ -940,7 +942,19 @@ const SEA_WHERE := {
 	"sea_flats": {"out": [0.0, 60.0], "deep": [0.4, 1.0], "bed": VoxelDefs.SAND},   # sand the low tide bares
 	"sea_sand": {"out": [2.0, 90.0], "deep": [0.4, 2.6], "bed": VoxelDefs.SAND},
 	"sea_gravel": {"out": [3.0, 200.0], "deep": [0.9, 6.1], "bed": VoxelDefs.GRAVEL},
+	# Seabird nests on the dry land of the islands out at sea, skerries and
+	# stacks too, never a shoal's islets (Kyle, 2026-12-24; Animals.on_island).
+	"sea_island": {"out": [-INF, 0.0], "deep": [0.0, 0.0], "bed": -1},
+	# Sea biomes (asked for by Kyle, 2026-12-24; SeaBiomes): kelp forests on
+	# the rocky reefs, seagrass meadows on sheltered sand, mussel beds on the
+	# rock and gravel of the low-water line. "bed" ROCK_BED is any bare rock.
+	"sea_meadow": {"out": [3.0, 140.0], "deep": [0.4, 4.1], "bed": VoxelDefs.SAND, "zone": "meadow"},
+	"sea_reef": {"out": [12.0, 600.0], "deep": [2.0, 24.0], "bed": ROCK_BED},
+	"sea_rocks": {"out": [0.0, 40.0], "deep": [0.4, 2.1], "bed": ROCK_OR_GRAVEL},
+	"sea_oyster": {"out": [4.0, 150.0], "deep": [0.4, 6.1], "bed": ROCK_OR_GRAVEL},
 }
+const ROCK_BED := -2
+const ROCK_OR_GRAVEL := -3
 
 
 ## The sea plants and shore crabs of one sea `where` in r: a grid point every
@@ -964,24 +978,74 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 			var out_m := -Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
 			if out_m < float(band[0]) or out_m > float(band[1]):
 				continue
-			var bed := _sea_bed(gen, x, z)
+			if pd["where"] == "sea_island" and not _seabird_isle(seas, gen.seed, x + 0.5, z + 0.5):
+				continue
+			if wh.get("zone", "") == "meadow" and not SeaBiomes.in_meadow(x + 0.5, z + 0.5, out_m, gen.seed):
+				continue
+			var bed := _sea_bed(gen, x, z, ceili(float(deep[1])))
 			if bed.w < float(deep[0]) or bed.w > float(deep[1]):
 				continue
-			if int(wh["bed"]) >= 0 and gen.gen_ground(x, gen._surface(x, z), z) != int(wh["bed"]):
+			if not _sea_bed_is(gen, x, z, int(wh["bed"])):
 				continue
 			taken[Vector2i(x, z)] = true
 			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)), x, z, salt, gen.seed))
 	return out
 
 
+## Is (x, z) on an island out at sea, or a skerry or stack, where seabirds
+## nest (as Animals.on_island has it, from the seas alone)? Static.
+static func _seabird_isle(seas: PackedVector4Array, s: int, x: float, z: float) -> bool:
+	if Basins.sea_dist(seas, x, z, s, false) >= 0.0:
+		return false
+	var isle := Basins.island_at(seas, x, z)
+	return isle.z >= Basins.ISLE_R_LO or isle.w >= Basins.SKERRY_W
+
+
+## Is the bed at (x, z) of the kind a sea `where` asks for: a block id, -1
+## any, ROCK_BED bare rock, ROCK_OR_GRAVEL either.
+static func _sea_bed_is(gen: WorldGenerator, x: int, z: int, want: int) -> bool:
+	if want == -1:
+		return true
+	var g := gen.gen_ground(x, gen._surface(x, z), z)
+	if want >= 0:
+		return g == want
+	if want == ROCK_OR_GRAVEL and g == VoxelDefs.GRAVEL:
+		return true
+	return VoxelDefs.harvest_class(g) == VoxelDefs.CLASS_STONE and g != VoxelDefs.GRAVEL
+
+
+## Weed and shore crabs in the tide pools on the rock shelves (TidePools;
+## Kyle, question 4957): a chance `dens` per pool block, on its bed.
+static func _place_pools(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+	var out: Array = []
+	var seas := Basins.seas_for(Rect2(r), gen.seed)
+	if seas.is_empty():
+		return out
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
+				continue
+			if WorldGenerator.hash3(x, 71 + salt, z, gen.seed) > dens:
+				continue
+			var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
+			if TidePools.pool_depth(x, z, gen.seed, sdist) <= 0.0:
+				continue
+			var bed := _sea_bed(gen, x, z)
+			if bed.w < 0.4:
+				continue
+			taken[Vector2i(x, z)] = true
+			out.append(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)))
+	return out
+
+
 ## The top of the bed at column (x, z) and the depth of water over it
 ## (w, metres; 0 on dry ground).
-static func _sea_bed(gen: WorldGenerator, x: int, z: int) -> Vector4:
+static func _sea_bed(gen: WorldGenerator, x: int, z: int, most := 8) -> Vector4:
 	var h := gen._surface(x, z)
 	var top := float(h) + (0.5 if gen.gen_is_half(x, h, z) else 1.0)
 	var depth := 0.5 if gen.gen_is_wet_half(x, h, z) else 0.0
 	var y := h + 1
-	while depth < 8.0 and gen.gen_block(x, y, z) == VoxelDefs.WATER:
+	while depth < float(most) and gen.gen_block(x, y, z) == VoxelDefs.WATER:
 		depth += 1.0
 		y += 1
 	return Vector4(x + 0.5, top, z + 0.5, depth)

@@ -56,6 +56,7 @@ const PACK := {
 	"bow": "bow", "spear_thrower": "spear_thrower", "bone_awl": "bone_awl", "bone_needle": "eyed_bone_needle",
 	"pressure_flaker": "pressure_flaker", "chert_flake": "sharp_chert_flake", "mussel_shell": "mussel_shell",
 	"pyrite": "pyrite_nodule", "antler_hammer": "antler_soft_hammer", "harpoon": "barbed_antler_harpoon",
+	"harpoon_line": "barbed_antler_harpoon",   # its own voxel cells (tools/items/harpoon_line_art.py) only
 	"tusk_scraper": "tusk_scraper", "arrow": "arrow", "dart": "dart",
 	"sickle": "sickle",   # no pack file: its voxel model (tools/items/sickle_art.py) only
 }
@@ -68,7 +69,7 @@ static func has_model(tool_id: String) -> bool:
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "flail", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "antler_awl", "antler_needle", "pressure_flaker",
-		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
+		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "harpoon_line", "tusk_scraper", "incisor_chisel",
 		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle"]
 
 

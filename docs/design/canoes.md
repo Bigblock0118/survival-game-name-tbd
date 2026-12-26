@@ -7,6 +7,7 @@ When a branch changes this system, it updates this file in the same pull request
 Block decided the dugout canoe for crossing water and fishing deeper (`docs/roadmap/deferred-features.md`), and answered question 3531: it is paddled in deep water, carrying one player and a small load.
 First draft built by `Canoes` (`scripts/gameplay/canoes.gd`); its numbers are the `container.boat` block of the `dugout_canoe` item in `data/items.json`.
 The open choices of this first draft are questions 3560 to 3566 (`docs/questions/q3560-canoes.md`).
+The log raft and the hide boat (Kyle, 2026-12-24) are boats of the same kind with more seats, in `docs/design/rafts-and-hide-boats.md`: every rule here holds for them too, with each boat's own numbers from its `boat` block (`Canoes.cfg(e)`).
 
 ## Making one
 
@@ -43,11 +44,12 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 
 Asked for by Kyle, 2026-12-23 ("make them rise with the waves"); first draft on main (pull request 643), with the sea's waves (`docs/design/sea.md`).
 A paddled canoe rides the sea's surface as the waves stand right now: `Canoes.step` sets it on `Canoes.surface(..., true)`, the still surface plus `SeaWaves.height`, so the paddler rises on a crest and drops in a trough.
-A canoe left alone is kept at the still surface (`rest_y`, `settle`), and its view adds the wave (`Canoes.ride` gives `lift`).
+A canoe left alone is kept at the height the still surface had when it was left (`rest_y`, `settle`).
+  `Canoes.sea_lift` is how far the tide and the waves have moved it since (down onto the bed where the ebb leaves too little water); its view, its aim box and the reach to it all add it, so it never stands under a wave or in the air (2026-12-26).
 `Canoes.ride(world, e)` also gives the pitch and roll from the water's slope (`SeaWaves.slope`), and `EntityViews` leans the hull by them.
 Away from the deep sea (fresh water, the shallows, on land, hitched up) all of it is 0.
 A wave from the side can throw the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"; it answers questions 3564 and 3802 in part).
-`Canoes.roll_check`, run by the authority when the canoe follows its rider, reads the slope across the hull: past `tip_slope` (0.15 rise per metre) the paddler is out of the canoe and in the sea, and the canoe stays afloat where it is with its load; from `roll_warn` (0.7) of that a message warns them to turn bow or stern into the waves.
+`Canoes.roll_check`, run by the authority when the canoe follows its rider, reads the slope across the hull: past `tip_slope` (0.2 rise per metre; 0.15 before the bigger storm waves of 2026-12-26, so that bow on is still safe in a gale) the paddler is out of the canoe and in the sea, and the canoe stays afloat where it is with its load; from `roll_warn` (0.85) of that a message warns them to turn bow or stern into the waves.
 With the first numbers a gale's or a thunderstorm's waves from the side do it, bow on to the same waves never does, and a calm sea never does.
 Open: whether the load goes overboard too and whether fast river water tips it (3564), and the numbers (3806).
 
@@ -62,6 +64,20 @@ Open: whether the load goes overboard too and whether fast river water tips it (
 ## The paddle
 
 - `paddle` (`data/items.json`, its `paddle` block) is carved from raw timber on the carving pattern (`recipes.json` "paddle"), a long shaft and a leaf blade like the Mesolithic paddles of Star Carr and Tybrind Vig.
+
+## Hand lines from the canoe
+
+- Block chose a hand line for deep water, used only from a canoe (question 3565 (b)); Kyle asked for a hook and line from the canoe for cod and flounder (question 4955). First draft on branch `claude/canoe-hand-line-1798108846` (pull request 793) (`HandLines`).
+- A hook line whose trap row in `data/animals.json` has `hand_line` (the bone and copper hook lines, not the gorge) held while sitting in a canoe: right-click lets it down over the side (`PlaceUses.route` asks `HandLines.wants` first), whatever is aimed at.
+  On foot the same right-click still sets it as a trap.
+- It takes one bait from what you carry (the trap row's bait), and refuses water under `min_depth_m` (2 m).
+- The hook hangs at the bed, or `line_m` (30 m) down at most.
+- The fish that take it (`HandLines.odds_at`) are the hook line's catch that live in that water (`Animals.in_waters`), are active at that hour, and keep to that depth (`FishHabits.depth_fits`); a bottom fish (flounder, crabs) only when the hook reaches the bed and the bed suits it; each at its set-line chance an hour, thinned by the fish stock (`WildStocks.scaled_odds`).
+- The wait for a bite is drawn once when the line goes down: the summed chance times `mult` (12) an hour, the fish by its share.
+- At the bite a tug is reported and the bait is gone; right-click within `hold_h` (0.1 game hours, about 12 real seconds) hauls it in as a carcass by the seat, else it throws the hook.
+- Pulling the line up before a bite gives the bait back; so does moving `drift_m` (5 m) from where it went down, getting out, or taking another thing in hand (`HandLines.step`, each frame on the host for a player with a line down).
+- The line is kept on the host in the authority's meta, not saved and not sent to clients: a client's right-click already goes to the host through `request_place`, and the messages come back as feedback.
+- Not built yet: a right-click line in the target box for it, and a line drawn over the side.
 
 ## Co-op
 

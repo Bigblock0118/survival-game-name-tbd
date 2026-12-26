@@ -34,12 +34,31 @@ static func run(t) -> void:
 	var seed: int = t.world.world_seed
 	var sb := Basins._near_sea(seed)
 	var lk := Basins.lake(sb, seed)
+	# The shore straight out from the sea's middle toward the start, or the
+	# nearest stretch of it turned to either side that isn't rocky: a rock
+	# shelf or sea cliff (TidePools) has no sand flats to work on.
 	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
 	var shore := Vector2(lk.x, lk.y)
-	for i in 400:
-		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+	var first_dir := toward
+	var first_shore := Vector2.INF
+	for turn in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1, 2.45, -2.45, 2.8, -2.8, 3.14]:
+		toward = first_dir.rotated(turn)
+		for i in 400:
+			shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
+			if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:   # the mainland, not an island on the way
+				break
+		if first_shore == Vector2.INF:
+			first_shore = shore
+		var side := Vector2(-toward.y, toward.x)
+		var sandy := true
+		for k in range(-4, 5):
+			var p := shore + side * (k * 8.0)
+			sandy = sandy and TidePools.rocky(p.x, p.y, seed) <= TidePools.ROCKY_FROM - 0.03
+		if sandy:
 			break
+		if turn == 3.14:
+			shore = first_shore
+			toward = first_dir
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
 	w.generate(seed, true, [Vector3(shore.x, 0, shore.y)])
@@ -57,21 +76,29 @@ static func _on_shore(t, a: GameAuthority, w: VoxelWorld, shore: Vector2, toward
 	# Sea flats: water a metre deep or less at high tide, with sea all round.
 	var flat := Vector3.INF
 	var deep := Vector3.INF
-	for i in range(4, 120):
-		var p := shore - toward * (i * 1.0)
-		var x := floori(p.x)
-		var z := floori(p.y)
-		if not Sea.at(w, x, z):
-			continue
-		var d := w.water_surface(x, z) - w.surface_block_y(x, z)
-		var ring := true
-		for dx in range(-6, 7, 3):
-			for dz in range(-6, 7, 3):
-				ring = ring and Sea.at(w, x + dx, z + dz)
-		if flat == Vector3.INF and d >= 1 and d <= 1 and ring:
-			flat = Vector3(x + 0.5, w.surface_block_y(x, z) + 1, z + 0.5)
-		if deep == Vector3.INF and d >= 3:
-			deep = Vector3(x + 0.5, w.surface_block_y(x, z) + 1, z + 0.5)
+	# Along the shore too: in places it falls off steeply (rock shelves, cliffs).
+	var along := Vector2(-toward.y, toward.x)
+	for side: float in [0.0, 25.0, -25.0, 50.0, -50.0, 75.0, -75.0, 100.0, -100.0]:
+		if flat != Vector3.INF:
+			break
+		for i in range(4, 120):
+			var p := shore - toward * (i * 1.0) + along * side
+			var x := floori(p.x)
+			var z := floori(p.y)
+			if not Sea.at(w, x, z):
+				continue
+			var d := w.water_surface(x, z) - w.surface_block_y(x, z)
+			var ring := true
+			for dx in range(-6, 7, 3):
+				for dz in range(-6, 7, 3):
+					ring = ring and Sea.at(w, x + dx, z + dz)
+			# The bed 2 blocks beside it, where the first stone goes, lies as high and is whole.
+			var by_side := w.surface_block_y(x + 2, z)
+			ring = ring and by_side == w.surface_block_y(x, z) and VoxelDefs.is_solid(w.get_micro((x + 2) * 2, by_side * 2 + 1, z * 2))
+			if flat == Vector3.INF and d >= 1 and d <= 1 and ring:
+				flat = Vector3(x + 0.5, w.surface_block_y(x, z) + 1, z + 0.5)
+			if deep == Vector3.INF and d >= 3:
+				deep = Vector3(x + 0.5, w.surface_block_y(x, z) + 1, z + 0.5)
 	t.check(flat != Vector3.INF, "found sea flats a metre deep near the shore")
 	if flat == Vector3.INF:
 		return

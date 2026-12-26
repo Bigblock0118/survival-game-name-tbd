@@ -82,11 +82,13 @@ var _climb_why_t := 0.0  # the last "can't climb" message, so it isn't repeated 
 var boating := false   # sitting in a dugout canoe (Canoes; Block, question 3531)
 var _boat_id := -1        # the canoe sat in, as last seen
 var _boat_heading := 0.0  # its bow's heading, stepped here and sent to the authority
+var _boat_spin := 0.0     # how fast it is turning, radians a second (Canoes.step)
 var _boat_speed := 0.0    # m/s along the heading (it glides on when you stop paddling)
 var _boat_left_t := 0.0   # just got out: don't sit down again before the authority hears
 var _boat_space := false  # Space was let go since sitting down (so the press that gets out is a new one)
 var _steer_sent := 0.0
 var _steer_t := 0.0
+var _paddle_sent := false   # a boat's crew: told the authority we're paddling (Canoes.paddle)
 var _fall := {}   # the fall going on now (FallDamage.track; Block, question 330)
 var sneaking := false   # Ctrl held on land (Block, question 216): slow, low, nearly still to animals
 var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
@@ -176,7 +178,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			# event reaches the craft panel that just opened, which closes on E.
 			get_viewport().set_input_as_handled()
 			_e_shift = event.shift_pressed   # Shift+E: a stack's worth off a pile (question 1160)
-			if target.get("kind", "") == "entity" and TakeUp.holds(entities.get_entity(int(target["id"]))):
+			if _e_shift and _shift_drag():
+				pass   # Shift+E hitched up or let go of a hauler or boat (Kyle, 2026-12-26)
+			elif target.get("kind", "") == "entity" and TakeUp.holds(entities.get_entity(int(target["id"]))):
 				# Hold E picks it up whole (TakeUp): a tap acts when E comes up.
 				_e_hold_id = int(target["id"])
 				_e_hold_t = 0.0
@@ -694,9 +698,12 @@ func _physics_process_step(delta: float) -> void:
 		# Ctrl dives, the current carries you, and Space at a bank pulls you out.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
 		in_water = true
+		# Numb arms in cold water and heavy clothes slow swimming (ColdWater).
+		var vit := authority.vitals(player_id)
 		var sr := Swimming.step(mover, world, position, velocity, on_floor, wish,
 			keys and Input.is_key_pressed(KEY_SPACE), keys and Input.is_key_pressed(KEY_CTRL),
-			authority.speed_factor(player_id), delta)
+			authority.speed_factor(player_id) * ColdWater.swim_mult(vit, Inventory.worn_stacks(authority.inventory(player_id))),
+			delta, ColdWater.can_climb(vit))
 		position = sr["pos"]
 		velocity = sr["vel"]
 		on_floor = sr["on_floor"]
@@ -724,7 +731,7 @@ func _physics_process_step(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 		if on_floor and not asleep and Input.is_key_pressed(KEY_SPACE) and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 			# Wading at a high bank, Space pulls you out; elsewhere it's a jump.
-			velocity.y = maxf(JUMP, Swimming.climb_velocity(mover, world, position, wish))
+			velocity.y = maxf(JUMP, Swimming.climb_velocity(mover, world, position, wish, ColdWater.can_climb(authority.vitals(player_id))))
 		var r := mover.move(position, velocity * delta + Swimming.wading_drift(world, position, delta), on_floor)
 		position = r["pos"]
 		on_floor = r["on_floor"]
@@ -748,7 +755,7 @@ func _physics_process_step(delta: float) -> void:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
 	# The eye drops while sneaking or sitting in a canoe and rises again after.
-	var eye := (Canoes.eye_m() if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
+	var eye := (Canoes.eye_m(Canoes.riding(authority, player_id)) if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
 
@@ -763,15 +770,19 @@ func _boat_seat(delta: float) -> Dictionary:
 	if e.is_empty():
 		_boat_id = -1
 		return {}
-	var seat: Vector3 = (e["pos"] as Vector3) + Vector3(0, Canoes.seat_m(), 0)
+	var seat := Canoes.seat_pos(e, player_id)
 	if int(e["id"]) != _boat_id:
 		_boat_id = int(e["id"])
 		_boat_heading = float(e.get("yaw", 0.0))
 		_steer_sent = _boat_heading
 		_boat_speed = 0.0
+		_boat_spin = 0.0
 		_boat_space = false
+		_paddle_sent = false
 		position = seat
 		velocity = Vector3.ZERO
+	elif not Canoes.steers(e, player_id):
+		position = seat   # a boat's crew sit where it carries them (Kyle, 2026-12-24)
 	elif Vector2(position.x - seat.x, position.z - seat.z).length() > 3.0:
 		# Moved away some other way (a respawn): leave the canoe behind.
 		authority.request_board(player_id, false)
@@ -795,10 +806,20 @@ func _step_boat(e: Dictionary, input: Vector2, space: bool, delta: float) -> voi
 		_boat_left_t = 1.0
 		_boat_id = -1
 		return
-	var mult := Canoes.paddle_mult(Canoes.held_item(authority, player_id)) * Canoes.load_mult(e)
-	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta)
+	if not Canoes.steers(e, player_id):
+		# A boat's crew: W paddles with the steerer, who moves the boat.
+		var pad := input.y < -0.5
+		if pad != _paddle_sent:
+			_paddle_sent = pad
+			authority.request_paddle(player_id, pad)
+		velocity = Vector3.ZERO
+		on_floor = true
+		return
+	var mult := Canoes.paddle_mult(Canoes.held_item(authority, player_id), e) * Canoes.load_mult(e) * Canoes.crew_mult(e) * HideBoats.leak_mult(e)
+	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta, _boat_spin)
 	position = r["pos"]
 	_boat_heading = r["heading"]
+	_boat_spin = r["spin"]
 	_boat_speed = r["speed"]
 	velocity = Vector3(sin(_boat_heading), 0.0, cos(_boat_heading)) * _boat_speed
 	on_floor = true
@@ -918,6 +939,18 @@ func _process_step(delta: float) -> void:
 		if rw.get("ok", false):
 			feedback.play_motion(ActionMotions.pick("hands", "gather"), wturn)
 			acted.emit("request_wheel_spin", rw, {})
+		return
+	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and HarpoonLines.is_line_tool(str(held["item"])) \
+			and HarpoonLines.holding(authority, player_id) and not authority.vitals(player_id).get("asleep", false):
+		# Hold right click with a harpoon fast in an animal: haul it in on
+		# the line, a beat at a time (HarpoonLines; Kyle, 2026-12-24).
+		var rh := authority.request_haul_line(player_id)
+		var beat := float(HarpoonLines.cfg().get("haul_s", 0.35))
+		_cooldown = 0.05 if rh.get("reason", "") == "rate" else (beat if rh.get("ok", false) else 1.0)
+		if rh.get("ok", false):
+			feedback.play_motion(ActionMotions.pick("hands", "gather"), beat)
+			acted.emit("request_haul_line", rh, {})
 		return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and Spinning.is_spindle(str(held["item"])) \
@@ -1384,6 +1417,8 @@ func _place() -> void:
 		return
 	if st != null and Spinning.is_spindle(str(st["item"])) and not into:
 		return   # held right click spins (_process; Spinning)
+	if st != null and HarpoonLines.is_line_tool(str(st["item"])) and HarpoonLines.holding(authority, player_id):
+		return   # held right click hauls the line in (_process; HarpoonLines)
 	if st == null and _wheel_target() >= 0:
 		return   # held right click at a great wheel spins (_process; SpinningWheels)
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
@@ -1454,3 +1489,19 @@ static func set_down_at(t: Dictionary, feet: Vector3, dir: Vector3) -> Vector3:
 	if fwd.length() < 0.01:
 		fwd = Vector3.FORWARD
 	return feet + fwd.normalized() * 1.0 + Vector3(0, 0.7, 0)
+
+
+## Shift+E at a drag sled, sledge or boat hitches it up to drag it, with no
+## panel to open (you can't walk with one open); Shift+E again, aimed
+## anywhere but a pile, lets go of the one you pull (Kyle, 2026-12-26: "should
+## be hold shift and e to drag it"). True when it was used.
+func _shift_drag() -> bool:
+	var e := entities.get_entity(int(target["id"])) if target.get("kind", "") == "entity" else {}
+	if not e.is_empty() and Haulers.is_hauler(e):
+		authority.request_drag(player_id, int(e["id"]))
+		return true
+	if (authority.players.get(player_id, {}) as Dictionary).has("hauling") and not _is_loose_target() \
+			and not (not e.is_empty() and str(e.get("type", "")) == "item"):
+		authority.request_drag(player_id, -1)
+		return true
+	return false

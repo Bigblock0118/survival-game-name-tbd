@@ -1084,6 +1084,12 @@ func _on_inspected(target: Dictionary) -> void:
 	if Mushrooms.wants_study(authority, local_pid, target):
 		authority.request_study_mushroom(local_pid)   # I on a mushroom in hand studies it (question 2022)
 		return
+	if str(target.get("kind", "")) == "":
+		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
+		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, player.global_position.z, float(lighting.last.get("stars", 0.0)), lighting.overcast)
+		if sky != "":
+			hud.thought(sky)
+			return
 	var th := Thoughts.remark(authority, local_pid, target)
 	if not th.is_empty():
 		hud.thought(Thoughts.quoted(th))
@@ -1169,6 +1175,7 @@ func _update_lighting(delta: float) -> void:
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
+		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
 	# Underground (caves, question 661): the eye's daylight share.
 	_cave_t -= delta
 	if _cave_t <= 0.0:

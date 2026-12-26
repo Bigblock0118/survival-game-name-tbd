@@ -590,6 +590,7 @@
 						"The river and streams flow: the current carries you, and floating wood and fibre drift downstream. Water fills holes you dig beside it, piece by piece too: it runs into a dug step or over a half block at its level, but never rises above its own level. Banks step down to the water on a half block.",
 						"Every river, stream, pond and lake is shallow at its very edge, about {cm:50} deep, so you can wade in, drink and fill a container there before the bed drops away. In deep water you swim: you float, Space rises, Ctrl sinks, and you pull yourself out at a bank. Under water you hold your breath; when it runs out you start to drown.",
 						"Cold water cools you faster the deeper you stand in it, and wading soaks your clothes. A torch goes out under water. Cross at the fords: knee-deep with gravel bars.",
+						"[b]Cold water.[/b] Water warms and cools with the seasons, slower than the air. The sea is coldest in early spring, about {c:5}, and warmest in late summer, about {c:15}; rivers and ponds follow the air more closely and are near freezing in winter. Going into cold water takes your breath away: for the first moments you can hold it only a short while, so keep your head up. A long swim in cold water numbs your arms: you swim slower, and at last you can't pull yourself up a bank, so make for a shallow shore you can walk out on. Wet fur and wool still keep a little of the cold off, but heavy clothes slow your swimming.",
 						"Still pond water can make you ill unless you boil it first. Running water is safe. See {entry:water|water}."
 					]
 				},
@@ -598,10 +599,32 @@
 					"title": "Dugout canoes",
 					"text": [
 						"A {item:dugout_canoe} is a whole log hollowed out, for crossing deep water and reaching fish out from the bank. Fell a straight tree and cut a section longer than {m:3} and no longer than {m:5}, at least {cm:50} across. Right-click it where it lies with an adze, stroke by stroke, or lay a smouldering ember or a lit torch on it to char the wood and scrape the charred layer out with a scraper, flake or knife, charring it again as you go. A shorter section makes a {item:dugout_trough} instead.",
-						"A canoe is far too heavy to pick up. Open it with E and press \"Hitch up\" to drag it like a sledge down to the water; it floats once the water under it is about {cm:30} deep, and the traces drop when you wade in deep.",
+						"A canoe is far too heavy to pick up. Aim at it and press Shift+E (or open it with E and press \"Hitch up\") to drag it like a sledge down to the water; it floats once the water under it is about {cm:30} deep, and the traces drop when you wade in deep.",
 						"[b]At sea.[/b] Out on deep sea water a canoe rises and falls with the waves. Keep its bow or stern into them when the wind gets up: a big wave taken from the side rolls it and throws you out into the sea. The canoe stays afloat, so swim back and get in.",
 						"Open it on the water and press \"Get in\". Sitting in it, W paddles forward, S back, A and D turn it, and you look round freely; Space gets you out onto the nearest bank, or over the side into the water if there is none. Hold a {recipe:paddle|paddle}, carved from raw timber, for full speed: with bare hands it is slow going. A current carries you along, and the bow stops where the water gets too shallow or meets a bank.",
-						"It carries one person and a small load that grows with the log: a {m:3} canoe has six slots, a {m:5} one ten and takes half as much weight again. Hold E on it to get in without opening it. Load it on the bank before you get in. You stay dry in it."
+						"It carries one person and a small load that grows with the log: a {m:3} canoe has six slots, a {m:5} one ten and takes half as much weight again. Hold E on it to get in without opening it. Load it on the bank before you get in. You stay dry in it.",
+						"Out on deep water, hold a hook line and right-click to let it down over the side as a hand line, baited from what you carry. The hook goes down to the bed, or as far as the line reaches; fish that keep to that depth take it far sooner than a line set from the bank, and cod and flounder keep to deep sea water a bank line never reaches. When the line tugs, right-click quickly to haul the fish in, or it throws the hook and takes the bait. Keep the canoe still: paddling off, getting out or taking something else in hand pulls the line in."
+					]
+				},
+				{
+					"id": "rafts_and_hide_boats",
+					"title": "Rafts and hide boats",
+					"text": [
+						"[b]Log raft.[/b] The first boat anyone can make: felled logs lashed side by side. Fell straight trees and cut sections {cm:200} to {cm:350} long and {cm:20} to {cm:50} across, and drag them to the water's edge. Hold {item:rope} and right-click the first log: with two {item:pole|poles} for cross pieces it starts a {item:log_raft} where it lies. Right-click each next log beside it with rope to lash it on. It carries people from four logs and takes up to six; each log carries more.",
+						"A raft is slow and turns slowly, but it never rolls over and it carries two and a big load. It sits low, so in a rough sea the waves wash right over it and soak whoever is on it. Hitch it up to drag it into deep water; it is far too heavy to carry.",
+						"[b]Hide boat.[/b] A frame of bent willow rods lashed between poles, with big rawhides sewn over it and fat rubbed into the seams, like the skin boats people have paddled in rough seas for thousands of years. Work it with a {item:pole} in hand (the {recipe:hide_boat|hide boat} steps): it takes poles, willow rods, cordage, three red deer or boar rawhides (or two aurochs or bear rawhides) and fat. Set it down by the water with a right-click and drag it in with Shift+E (Shift+E again lets go), and take it up again when it is empty.",
+						"It carries three and a good load, paddles fast and rides storm waves far better than a dugout canoe, though a big enough wave from the side still rolls it. Its hides soak while it lies in the water: after a few days afloat they soften, then leak and slow it. Pull it out, let it dry, and right-click it with {item:animal_fat} or {item:tallow} to grease it again.",
+						"[b]Paddling together.[/b] The first aboard sits at the stern and steers, with W and S to paddle and A and D to turn. Whoever gets in next sits in front: holding W, they paddle with the steerer and the boat goes faster. When the steerer gets out, the next aboard takes the steering."
+					]
+				},
+				{
+					"id": "finding_the_way",
+					"title": "Finding the way",
+					"text": [
+						"There is no compass: the sky shows the way. Aim at the sky and press I to read it.",
+						"[b]By day.[/b] The sun rises in the east, stands due south at midday and sets in the west. Before midday it is on the east side of the sky, after midday on the west.",
+						"[b]By night.[/b] All the stars wheel round one still star that stays over north the whole night. Find the seven stars of the Plough: the last two stars of its pan point straight to the still star. On the other side of it is the W of five stars. The farther north you go, the higher the still star stands above the horizon; measure it in fists held at arm's length.",
+						"Cloud hides the sun and stars alike. On an overcast day or night out of sight of land, there is nothing to steer by but the wind and the waves, so keep land in sight or wait for a clear sky."
 					]
 				},
 				{
@@ -1313,6 +1336,17 @@
 					]
 				},
 				{
+					"id": "fish_frames",
+					"title": "Fish frames, stockfish and the seine",
+					"text": [
+						"A big catch needs a big rack. A {item:fish_frame_small} holds 20 fish on one bar, a {item:fish_frame} 40 on two and a {item:fish_frame_tall} 60 on three. Make one from {item:pole|poles} and {item:root_lashing}, right-click it onto open ground and right-click raw fish onto it. Only fish go on a frame. Big fish hang in pairs tied by the tail, and small fish like herring and roach hang in strings through the gills.",
+						"A gutted fish keeps its species, so trout and cod stay in separate stacks while raw. Once dried or smoked and taken off a rack, fish of every kind stack together.",
+						"[b]Splitting.[/b] Hold a raw fish in your off hand and a blade (a flake, knife or hand axe) in your hand, then right-click at nothing. The fish is opened along the back and the backbone comes out. Split fish dry much faster.",
+						"[b]Stockfish.[/b] Late in winter and early in spring, when the air stays just above freezing, fish on a frame dry slowly in the cold wind, and wind speeds them up. A fish that does most of its drying in that cold becomes {item:stockfish}: hard, pale and unsalted, it keeps about a year. Rain stops it drying, and a fire by the frame smokes the fish instead.",
+						"[b]The beach seine.[/b] A {item:beach_seine} is a long net between two staffs. Right-click it onto the shore: one staff is driven in there and you hold the other. Wade out through the shallows in an arc and come back up onto the shore, and the net is hauled in with whatever it swept. A second player can take up the staked end (E) so the two of you walk the net through the water together. A haul catches more the more water it sweeps, but only where the net reaches the bottom, and only the fish that live there at that hour. Rocky beds snag the foot rope and wear the net. E stakes the end you hold; hold E rolls the seine up."
+					]
+				},
+				{
 					"id": "birch_sap",
 					"title": "Birch sap and syrup",
 					"text": [
@@ -1348,9 +1382,27 @@
 						"The islands are where the seabirds nest. Eider ducks, herring gulls and puffins crowd them from mid spring, and eiders, gulls and puffins all lay eggs there into early summer. An eider lines her nest with down, the softest there is, and you can take it with the egg. The puffins leave the islands by late summer and spend the winter at sea.",
 						"Nobody hunts the islands, so their game is plentiful; only the larger ones are big enough to keep deer, boar, wolves or bears. People have crossed to them before you: most of the bigger islands have an old camp on them, left as it was.",
 						"Here and there a sandbank runs out from the beach, a wade deep, to a small sandy islet or two: you can walk out to them without getting more than your legs wet, and at a low spring tide the bank lies bare.",
+						"Further out, clusters of bare rock skerries stand on reefs that lie only a metre or so under the water, and close to some shores a sea stack rises sheer out of the sea, a pillar of rock the waves have cut off from the land.",
 						"[b]Salt water.[/b] Sea water is too salty to drink and only makes you thirstier, so carry fresh water to the coast or find a river mouth and walk upstream until it runs fresh. A container filled from the sea holds weak brine. Boiled down in a fired clay pot it leaves {item:salt} like a salt spring's brine does (see {entry:salt|salt springs and salting}), though less of it from each pot, so the coast is a sure place to make salt where no spring is near.",
 						"[b]The shore.[/b] The beach is loose sand, and the sea floor shelves away from wading depth at the edge to well over your head a stone's throw out. The same rules hold as in any deep water: swimming tires you and soaks you, and cold water chills fast.",
-						"[b]Waves.[/b] Out over deep water the sea is never quite still. On a calm day a low swell runs with the wind; as the wind rises the waves grow, and in a storm or a gale they stand higher than a swimmer's head, white at the crests, and go on running for a while after the wind drops. A swimmer is lifted and dropped with them, and a crest breaking over your face is water over your face: you cannot breathe under it. The shallows by the beach stay calm, and lakes and rivers have no such waves. Watch the sky before you swim far out."
+						"[b]After a gale.[/b] Walk the beach once a gale has blown itself out: the sea throws up what it has carried along the tide line. {item:driftwood} worn grey and smooth, sticks, heaps of {item:bladderwrack} and {item:kelp} for the fields, now and then a bone and sometimes a whole barkless log. The wood comes in soaked through: it barely burns until it has dried in a woodpile, and then burns like {item:firewood}. Each stretch of shore gets one wash from each gale, so after a storm the beach is worth a walk.",
+						"[b]Salt pans.[/b] A wide, shallow {item:salt_pan} of fired clay ({recipe:unfired_salt_pan}) holds twice a pot's brine, and on a fire it boils it down twice as fast. Set down full of brine out in the open in warm weather, the sun dries it into salt on its own, very slowly in a northern summer: days for a full pan, and none at all in the cold, in the rain or under a roof. The salt is left beside the pan.",
+						"[b]Shells.[/b] An empty {item:mussel_shell} ground on a {item:sandstone_slab} makes a {item:shell_fishhook} ({recipe:shell_fishhook}): tied to a line ({recipe:shell_hook_line}) it catches better than a gorge, though not as well as bone. Ground into discs and bored with an awl, one shell gives three {item:shell_bead|shell beads} ({recipe:shell_beads}); twelve on a cord make a {item:shell_bead_string} ({recipe:shell_bead_string}), which the bands value in trade.",
+						"[b]Rock shelves.[/b] Here and there the beach gives way to a shelf of bare rock, awash at high water and bared when the tide is low. Hollows in its upper part keep their sea water whatever the tide: tide pools, with weed and shore crabs in them to gather. Their water is as salty as the sea.",
+						"[b]Sea cliffs and caves.[/b] Some rocky stretches rise as low cliffs with a ledge of rock at their foot. Sea caves open in their foot at high water: the tide fills their floor with sea water and draws it out again, so time a walk in for low water. A fall from the top hurts as any fall does.",
+						"[b]Waves.[/b] Out over deep water the sea is never quite still. On a calm day a low swell runs with the wind; as the wind rises the waves grow, and in a storm or a gale they stand higher than a swimmer's head, white at the crests, and go on running for a while after the wind drops. A swimmer is lifted and dropped with them, and a crest breaking over your face is water over your face: you cannot breathe under it. The shallows by the beach stay calm, and lakes and rivers have no such waves. Watch the sky before you swim far out.",
+						"[b]Storm surges.[/b] A strong gale blowing in off the sea piles the water up against the coast over a few hours. Out of a full gale the sea can stand {m:2} over its highest tide, and worst of all when that falls on a spring high tide at full or new moon; a thunderstorm raises it less, and a gale blowing out to sea barely at all. The water comes up over the low beach and the land behind it, puts out any fire it reaches and washes loose things off: some come ashore again further up, the rest the sea keeps. Stone and log walls stand, and the water drains away as the storm passes. When you are near the shore, you are told about an hour before the sea starts to rise: move your fire and your things up off the low shore, and make camp well above the beach."
+					]
+				},
+				{
+					"id": "sea_dangers",
+					"title": "Sea animals that hurt you",
+					"text": [
+						"The sea in summer is warm enough to swim, but some of what lives in it stings, and some bites. None of them hunts you; they hurt you when you blunder into them. A sting stays with you as pain that eases over some hours, and a second one while the first still hurts is worse.",
+						"[b]Jellyfish[/b] drift in near the shore in summer, sometimes in swarms. The [b]moon jellyfish[/b] is a clear bell with four pale rings; its sting is a faint prickle. The [b]lion's mane[/b] is a red-brown bell trailing a mane of long, fine tentacles, and swimming through them burns your skin. It won't kill you, but swim through a swarm and you will feel it for hours. Look ahead before you swim, and go round them; hides worn over the body keep some of a sting off.",
+						"[b]Weevers[/b] are small fish that bury themselves in the sand of the shallows in summer with only the poisonous spines on their backs sticking up. You never see them. Wade barefoot over sand and sooner or later you tread on one, and the pain in your foot is fierce: you limp for a while. Anything worn on your feet keeps them off.",
+						"[b]Stingrays[/b] lie half buried on sand and mud in the summer shallows, flat and the colour of the bed. Tread on one and it lashes its tail spine into your foot, a worse wound than a weever's. Shuffle your feet as you wade (hold sneak) and a ray feels you coming and glides away. Speared, its wings are good eating.",
+						"[b]Conger eels[/b] are big grey sea eels that live in holes among the rocks on the sea bed and come out to hunt at night. Swim right up to one's hole and it lunges out and bites. Its flesh is rich and fatty."
 					]
 				},
 				{
@@ -1369,6 +1421,16 @@
 						"[b]The sturgeon.[/b] The [b]Atlantic sturgeon[/b], a huge, plated fish longer than a man, lives at sea and comes up the big rivers in late spring to spawn, keeping to the deep water over the bottom. One is a feast, but they are few.",
 						"Spear them, or take them in a {item:fish_trap|basket trap}, a net or on a baited line (see {entry:traps|traps and fishing}): each trap catches only the fish that live and are about where it is set. Gut a catch with a sharp edge for {item:fish_raw}; salmon, burbot and sturgeon also give fat.",
 						"Fish one water too hard and it thins out, then grows back if you leave it be (see {entry:game_stocks|game and fish stocks})."
+					]
+				},
+				{
+					"id": "squid_octopus",
+					"title": "Squid, octopus and eels",
+					"text": [
+						"[b]Squid[/b] come inshore in small schools from late spring to autumn. By day they keep low; at night they rise to hunt near the surface. Startle one and it shoots away backwards, leaving a dark cloud of ink in the water where it was.",
+						"[b]Octopus[/b] live alone among the rocks and gravel on the sea bed, red-brown and hard to see, out hunting at night. It inks and jets off when you come at it.",
+						"Clean a squid or an octopus and you get its meat and its ink sac. {item:squid_ink} is a dark brown-black liquid: paint and mark maps with it like a water paint.",
+						"[b]Eels[/b] live in the rivers, lakes and the sea alike. In autumn the grown eels leave the fresh water on their long journey to the sea, and the rivers fill with them, most of all on dark, moonless nights. That is when to set your fish traps and weirs: they take far more eels than at any other time of year. An eel is rich, fatty food, and smokes well."
 					]
 				},
 				{
@@ -1391,13 +1453,53 @@
 						"[b]Herring[/b] swim in schools of a dozen or more, turning together and scattering together when one is struck. A {item:fishing_net} set at sea fills with them; each is small, but they come many at a time.",
 						"[b]Flounder[/b] lie flat on the sandy bed, mottled like the sand, both eyes on the upper side. Wade the shallows with a fish spear and look down.",
 						"[b]Crabs and lobster.[/b] Small shore crabs hide under the weed at the water's edge: reach in with E for {item:crab_raw|a few}. The big edible crab and the lobster walk the sea bed further out, and a lobster is a rare find. Spear one, or set a {item:fish_trap|basket trap} in the sea and come back for what crawls in. Cook or boil all of them: raw shellfish can make you ill.",
-						"[b]Seaweed.[/b] {item:dulse} is a red weed on gravel out in the sea, chewy and salty, eaten raw or dried. {item:sea_lettuce} is a thin green sheet on the sandy shallows. {item:kelp} stands in tall brown beds on the gravel further out: little food on its own, better in the pot or dried. All of them give greens.",
+						"[b]Seaweed.[/b] {item:dulse} is a red weed on gravel out in the sea, chewy and salty, eaten raw or dried. {item:sea_lettuce} is a thin green sheet on the sandy shallows. {item:kelp} stands in tall brown forests on the rocky reefs further out: little food on its own, better in the pot or dried. All of them give greens.",
+						"[b]Kelp forests, seagrass meadows and mussel beds.[/b] The sea bed is not the same everywhere. Out past the shallows, rocky reefs rise bare from the sand, and kelp grows on them in thick forests where edible crabs and lobsters shelter. On sheltered sand, eelgrass grows in wide green meadows, and flounder and scallops lie among it. Along the low-water line the rocks and gravel are crusted with blue mussels and periwinkles.",
+						"[b]Shellfish.[/b] Reach in with E for {item:sea_mussels_raw|sea mussels} and {item:winkles_raw|periwinkles} on the low-water rocks, {item:oysters_raw|oysters} in their clusters on reefs and sheltered gravel, {item:scallops_raw|queen scallops} in the seagrass and {item:whelks_raw|whelks} on the gravel a little way out. Soft-shell clams sit deep in the sand under a pair of siphon holes: dig {item:soft_clams_raw|them} out with a digging stick. Raw shellfish can make you ill, so roast or boil them. An {item:oyster_shell} or a {item:scallop_shell} scrapes and scoops ash like a mussel shell.",
+						"[b]Farming shellfish.[/b] Drive a {item:stake|stake} into the sand or gravel of the shallows near the shore (right-click it onto the bed, where the water stands about {cm:30} to {cm:160} deep) and wild mussel spat settles on it: a couple of weeks of growing weather later the pole is clothed in mussels to pick with E, and they grow back. Lay four {item:oyster_shell|oyster shells} on shallow gravel, sand or rock (up to {m:3} deep) and young oysters settle on the old shells and grow into a cluster, slower than mussels. Nothing grows in winter. Hold the left mouse button on a pole or bed to pull it up: the stake or the shells come back with whatever is on them.",
 						"[b]Through the year.[/b] Seaweed has its seasons like the plants on land. Young weed is too small to take. In winter kelp, dulse and sea lettuce die back to a worn scrap and give little; eelgrass browns and flowers with pale spikes in summer; bladderwrack swells yellow at its tips in spring.",
 						"[b]At low water.[/b] When the tide goes out, seaweed it leaves lies down flat on the bared sand and stones, and stands again when the water comes back. Crabs and lobsters walk back into the water and fish go out with it, so look for them where the water still stands.",
 						"[b]Shellfish in the sand.[/b] Where the low tide bares the sand, look for small dimples: a cockle bed. Pick {item:cockles_raw|cockles} from it with E. Keyhole slots in the same sand are razor clams, which draw down fast when you come near: dig them out with a {item:digging_stick_improvised|digging stick} for {item:razor_clams_raw|a few}. Cook or boil both, like any shellfish.",
 						"[b]Starfish and shells.[/b] {item:starfish|Starfish} lie in the shallows at the sea's edge. They aren't food, but worked into a tilled plot they feed the soil, and they rot down on the compost. Empty shells wash up along the tide line. A {item:cockle_shell} scrapes, peels bark and scoops ash like a mussel shell. A {item:razor_shell} has a long thin edge that carves wood and bone like a small knife, slower than a stone flake and soon worn, but you can pick one up before you can knap. Any shell crushes into {item:shell_grit} on a crushing stone.",
 						"[b]Weed that isn't food.[/b] {item:eelgrass} grows in meadows on sandy shallows; its long dry ribbons make bedding and thatch like straw ({recipe:eelgrass_bedding}, {recipe:thatch_bundle_eelgrass}). {item:bladderwrack} covers the stones at the sea's edge. Worked into a tilled plot, bladderwrack and kelp feed the soil (see {entry:composting|compost and manure}), and both rot down on the compost.",
 						"Take too much from one stretch of coast and it thins out like any fishing water, and grows back if you leave it be (see {entry:game_stocks|game and fish stocks})."
+					]
+				},
+				{
+					"id": "sea_animals",
+					"title": "Porpoises, dolphins and whales",
+					"text": [
+						"Further out, the sea holds animals that breathe air like you do. Watch the water: they have to come up.",
+						"[b]Harbour porpoises[/b] are small and shy, in twos and threes in the water off the coast. Every so often a dark back and a little triangular fin roll up out of the water and slip under again. Coast people have long taken them for their meat and their {item:blubber}: strike one with a harpoon when it comes up.",
+						"[b]White-beaked dolphins[/b] come in pods of four to seven in deeper water, black and pale grey with a short white beak and a tall curved fin, surfacing often as they go. A rarer sight than the porpoise, and much bigger.",
+						"[b]Basking sharks[/b] come only in the warm months, from late spring into early autumn. A basking shark is a giant longer than two people lying end to end, cruising slowly at the surface with its tall fin and the tip of its tail out of the water and its huge mouth open for the drifting food it sieves. It is harmless, and too slow to flee from a harpoon, but hard to kill. Its huge liver ({item:shark_liver}) is full of oil for a fat lamp.",
+						"[b]Whales[/b] pass far out, where no one can reach them: a long dark back rolling over in the swell, a puff of spray as one breathes, then nothing for a while. Most are minke whales; now and then a far bigger fin whale sends up a tall blow.",
+						"[b]A whale on the beach.[/b] Now and then the sea brings a dead whale ashore. When you hear gulls crowding and crying over the shore, go and look: a stranded whale is meat, blubber and bone for a whole band, more than you can carry at once. It has usually been dead a while before it washes up, and it goes on rotting where it lies, so work fast with a sharp edge and dry or smoke what you can.",
+						"[b]Blubber[/b] is rich food, raw or cooked, and burns in a fat lamp like any fat."
+					]
+				},
+				{
+					"id": "seals",
+					"title": "Seals, walrus and otters",
+					"text": [
+						"Along the coast, animals that live in the sea come out of it to rest. Walk the shore quietly and look along the beaches and the rocks just up from the water.",
+						"[b]Seals[/b] haul out in small groups to lie on the sand and the rocks. On land they are slow, humping along on their bellies, but they keep a watch: come too near and they shuffle down into the water, swim out and wait there, heads up, until the beach is quiet again. Coast people crept up on them at their haul-outs and clubbed or speared them before they reached the sea. A seal gives meat, {item:blubber} to eat or burn in a lamp, and a {item:seal_skin} that tans into tough {item:sealskin} for foot wraps and mitts that are slow to soak through.",
+						"[b]Grey seals[/b] are the big ones, with a long straight nose. In autumn, when they have their pups, the bulls hold their ground: if one rears up and hisses at you, back off, or it will bite. The smaller [b]harbour seal[/b] has a round, dog-like face and is shyer still.",
+						"[b]Walrus[/b] live only far to the north, where the sea freezes along the shore. They are huge, with long ivory tusks, and lie together in herds. A walrus doesn't run from you: it defends its beach, and its tusks can kill. Their thick hide cuts into the strongest thong there is, and their {item:walrus_tusk|tusks} are ivory.",
+						"[b]Otters[/b] live along rocky coasts as well as rivers. Long, low and quick, an otter rests on the rocks at the water's edge and slips into the sea at the first sign of you. Its {item:otter_pelt} makes the warmest, thickest fur.",
+						"[b]Don't eat much liver.[/b] A seal's or walrus's {item:seal_liver|liver} holds so much of what keeps eyes and skin healthy that it poisons you: some hours after a portion comes a splitting headache, drowsiness and sickness, and after more of it the skin peels. Cooking doesn't help. Eat the meat and the blubber, and liver only now and then, a little at a time.",
+						"Hunt a haul-out too often and the animals there thin out, like any game (see {entry:game_stocks|game and fish stocks})."
+					]
+				},
+				{
+					"id": "sea_poisons",
+					"title": "Sea food that poisons you",
+					"text": [
+						"Most of what the sea gives is good to eat once it is cooked, but not all of it, and not at every time of year.",
+						"[b]Shellfish in a bloom.[/b] In late spring and summer a stretch of coast can have a bloom of tiny plants in the water for a few days. The {item:sea_mussels_raw|mussels}, {item:oysters_raw|oysters}, {item:scallops_raw|scallops}, {item:soft_clams_raw|clams} and {item:whelks_raw|whelks} there take its poison into their flesh. They look, smell and taste as they always do, and neither roasting nor boiling takes the poison out. Within the hour of eating them your lips and fingers tingle and go numb, then a heavy weakness spreads through you; a big meal of them can kill. The old rule of the coast is to eat mussels only in the months with an R in their name: leave them alone from late spring to the end of summer, or eat only a little and wait. A bloom passes in a few days, and the next stretch of coast may be clear.",
+						"Poisoned shellfish mixed into a stack with clean ones still poison the stack, a little less each portion, and a stew of them poisons the pot.",
+						"[b]Acid weed.[/b] {item:acid_weed} is a bushy olive-brown weed on the rocky sea bed, among the kelp. It looks like any other brown weed, but its cells hold acid: eaten, it burns your mouth and stomach and you retch for a few hours. Leave it in the sea.",
+						"See {entry:mushrooms|mushrooms and food poisoning} for how poisoning runs its course, and {entry:sea_life|sea life} for what is safe."
 					]
 				},
 				{
@@ -1465,6 +1567,7 @@
 						"[b]Thrust.[/b] A {item:wooden_spear}, {item:stone_tipped_spear}, {item:leister} or {item:harpoon} jabs straight where you look (left click), about {m:1} further than a club reaches, even at nothing in reach. You needn't be dead on: a thrust that passes just beside a running animal still catches it. Ground and rock stop it; grass and water don't, so you can spear a fish below the surface. Thrust at a run (sprinting) and the spear goes in harder, but you need longer to recover before the next blow.",
 						"[b]Shoot[/b] with a {item:bow} and arrows or a {item:spear_thrower} and darts (right click). A running animal is harder to hit, and further is harder too. Damage scales with the tool's quality. See {entry:archery|bows and spear-throwers}.",
 						"Fish are speared in the shallows: a {item:wooden_spear} is enough for a trout, and a {item:leister} or {item:harpoon} strikes a fish three or four times as hard. Or take them in {entry:traps|traps}, nets and on lines.",
+						"Fish are taken with a {item:leister} or {item:harpoon} in the shallows, or in {entry:traps|traps}, nets and on lines. A {entry:harpoon_line|harpoon on a line} holds a seal or a big fish you strike until it tires.",
 						"[b]Stalking.[/b] Prey notices you by how you move and what lies between you. Stand still and you can get much closer; run and it bolts from far off. Walls, trunks and tall grass hide you. An animal that stops and stares has half seen you: freeze until it goes back to feeding. Animals go by sight and movement, not scent.",
 						"[b]Sneaking.[/b] Hold Ctrl to creep: you move at a third of a walk with your head low, and animals take you for nearly still. Others see you crouch.",
 						"[b]Footsteps.[/b] You hear your own steps, and other players' near you: they sound like the ground, soft on grass and leaf litter, dull on dirt, crunching on sand, gravel and snow, knocking on wood, ringing on stone and ice, splashing in water. A sprint is loud, a sneak is quiet, and a hard landing thuds. Turn them down with Effects in Options, Sound.",
@@ -1473,6 +1576,17 @@
 						"A kill leaves a carcass: see {entry:butchery|butchery}.",
 						"[b]Driving a herd over an edge.[/b] Deer, goats, sheep and other animals that run together can be driven over a cliff, as people did long before metal. Get them running in panic, keep close behind them, and come at them so the drop lies straight ahead: a herd running flat out doesn't see the edge in time, and once the first go over the rest follow. A drop of about {m:13} or more kills them where they land, a lower one only hurts them, and water at the foot breaks their fall. Drive fences along the way keep them from turning aside. A lone animal turns from a cliff, and leaps down only a low bank.",
 						"{img:blood_trail}"
+					]
+				},
+				{
+					"id": "harpoon_line",
+					"title": "Harpoon on a line",
+					"text": [
+						"A {recipe:harpoon_line|harpoon on a line} is a barbed harpoon with a rope tied at its binding and wound round the shaft. Make it from a {item:pole}, a {item:barbed_point} (grooved from an antler blank or a {recipe:bone_barbs|bone splinter}), cordage and a {item:rope}. It throws (right click) exactly as far as its line, {m:15}.",
+						"[b]Fast in it.[/b] Strike a seal, a big fish or any animal without killing it and the barbs hold: you keep the line. The animal runs or dives, but never further than the line. Pulling at the end of it, it tires fast.",
+						"[b]Haul it in.[/b] Hold right click to take in line a pull at a time. A fresh animal hardly comes; a tired one comes quickly, and the line you take in stays taken in. When it is close and spent, finish it with a thrust or a blow.",
+						"[b]Mind the line.[/b] A strong, fresh animal pulling hard strains the line, and hauling it hard strains it more: let it run and tire first. A snapped line is gone with the head and the animal, and leaves you the shaft. Change to another tool, or walk off past the line, and the head tears out; the harpoon is left where the animal was.",
+						"A miss is pulled back on the line instead of sinking in deep water."
 					]
 				},
 				{
@@ -1783,6 +1897,7 @@
 		}
 	],
 	"sources": {
+		"stockfish": "Raw fish dried on a {item:fish_frame} in cold air just above freezing, late in winter or early in spring: see {entry:fish_frames|fish frames and stockfish}.",
 		"mud_brick": "Leave a {item:wet_mud_brick} out in the open to dry: see {entry:walls|walls and doors}.",
 		"oak_bark": "Peeled from an oak tree or a felled oak log with a sharp flake or knife: see {entry:soaking_jars|soaking jars}.",
 		"salt": "Scraped in small amounts from a salt spring’s crust with a flake or knife, or boiled down from brine in a fired clay pot on a fire: see {entry:salt|salt springs and salting}.",
@@ -1846,6 +1961,10 @@
 		"beetle_grubs_roasted": "Cook {item:beetle_grubs} on a {entry:fire|fire}.",
 		"bird_egg_roasted": "Cook {item:bird_egg} on a {entry:fire|fire}.",
 		"bird_egg_boiled": "Boil {item:bird_egg} in a bark pot (see {entry:boiling|boiling}).",
+		"seal_liver": "Cut from a seal or walrus when you joint it. Poisonous in more than small amounts, cooked or not.",
+		"seal_liver_cooked": "Cook or boil seal liver. It is still poisonous in more than small amounts.",
+		"blubber": "The thick fat under the skin of a porpoise, dolphin or whale: cut it off the carcass with a sharp edge. A whale washed up on a beach gives a great deal of it. Eat it, raw or cooked, or burn it in a fat lamp.",
+		"shark_liver": "Cut out of a basking shark, a giant that cruises at the surface of the sea in summer. Its liver is huge and full of oil: burn the pieces in a fat lamp.",
 		"cockles_raw": "Pick them from cockle beds, the dimpled sand the low tide bares, with E. Roast or boil them: raw shellfish can make you ill.",
 		"cockle_shell": "Empty cockle shells lie in cockle beds and along the tide line. A shell scrapes resin and peels bark, slower than a flake, scoops ash, and crushes into shell grit.",
 		"razor_clams_raw": "Razor clams live in keyhole slots in the sand the low tide bares: dig them out with a digging stick. Roast or boil them: raw shellfish can make you ill.",
@@ -1864,16 +1983,38 @@
 		"dulse": "A red seaweed on gravel out in the sea: pick it with E.",
 		"dulse_dried": "Dry dulse on a drying rack.",
 		"sea_lettuce": "A thin green seaweed on the sandy sea shallows: pick it with E.",
-		"kelp": "Tall brown weed in beds on the gravel out in the sea: cut it with E.",
+		"kelp": "Tall brown weed in kelp forests on the rocky reefs out in the sea: cut it with E.",
 		"kelp_dried": "Dry kelp on a drying rack.",
+		"acid_weed": "A bushy olive-brown weed on the rocky sea bed: cut it with E. It holds acid; don't eat it.",
 		"eelgrass": "Meadows of it grow on the sandy sea shallows: pull it with E.",
 		"bladderwrack": "The brown wrack on the stones at the sea's edge: pull it with E.",
 		"crayfish_raw": "Crayfish hide under stones in the shallows where cattails grow (water about a block deep). Reach in with E. Roast or boil them: raw shellfish can make you ill.",
+		"oysters_raw": "Oyster clusters grow on reefs and gravel in sheltered shallows. Reach in with E for a few oysters and an empty shell. Cook or boil them before eating.",
+		"oysters_cooked": "Cook {item:oysters_raw} on a {entry:fire|fire}.",
+		"oysters_boiled": "Boil {item:oysters_raw} in a bark pot (see {entry:boiling|boiling}).",
+		"oyster_shell": "Empty shells come with every handful from an oyster cluster. A shell scrapes resin and peels bark, and scoops ash from a fire pit.",
+		"winkles_raw": "Periwinkles crowd the rocks and gravel at the sea's low-water line: pick a handful with E. Cook or boil them before eating.",
+		"winkles_cooked": "Cook {item:winkles_raw} on a {entry:fire|fire}.",
+		"winkles_boiled": "Boil {item:winkles_raw} in a bark pot (see {entry:boiling|boiling}).",
+		"whelks_raw": "Whelks crawl over the gravel bed a little way out to sea: swim out and pick them up with E. Cook or boil them before eating.",
+		"whelks_cooked": "Cook {item:whelks_raw} on a {entry:fire|fire}.",
+		"whelks_boiled": "Boil {item:whelks_raw} in a bark pot (see {entry:boiling|boiling}).",
+		"scallops_raw": "Queen scallops lie in the seagrass meadows on sandy shallows: pick them up with E. Cook or boil them before eating.",
+		"scallops_cooked": "Cook {item:scallops_raw} on a {entry:fire|fire}.",
+		"scallops_boiled": "Boil {item:scallops_raw} in a bark pot (see {entry:boiling|boiling}).",
+		"scallop_shell": "One comes with each handful of scallops. It scoops ash and scrapes like a mussel shell.",
+		"soft_clams_raw": "Soft-shell clams sit deep in the sandy shallows under a pair of siphon holes. Dig them out with a digging stick. Cook or boil them before eating.",
+		"soft_clams_cooked": "Cook {item:soft_clams_raw} on a {entry:fire|fire}.",
+		"soft_clams_boiled": "Boil {item:soft_clams_raw} in a bark pot (see {entry:boiling|boiling}).",
+		"sea_mussels_raw": "Sea mussel beds cover rocks and gravel along the sea's low-water line. Reach in with E for a handful and an empty shell. Cook or boil them before eating.",
 		"mussels_raw": "Mussel beds lie in the shallows of streams, the river and ponds. Reach in with E for a handful and an empty shell. Cook or boil them before eating.",
 		"mussel_shell": "Empty shells lie in every mussel bed. A shell scrapes resin and peels bark, slower than a flake, and scoops ash from a fire pit.",
 		"snails_raw": "Snails gather in the damp grass near water. Press E on a patch. Cook or boil them: raw ones can carry parasites.",
 		"beetle_grubs": "Grubs live in dead fallen logs, most of all half-rotten ones. Press E on the log to break it open and pick them out. Safe raw; better roasted.",
 		"bird_egg": "Ducks and geese nest in the grass near water, grouse on the forest floor. Press E on a nest for its eggs; the birds lay again after a while. Live ducks, geese and grouse also leave an egg on the ground now and then where they feed.",
+		"eider_egg": "Eiders nest on the islands out at sea, and on the skerries and sea stacks, in a hollow lined with their own down. Press E on a nest for its eggs and a little down; the hens lay again after a while.",
+		"gull_egg": "Herring gulls nest on the islands out at sea, and on the skerries and sea stacks. Press E on a nest for its eggs.",
+		"puffin_egg": "Puffins dig their burrows in the turf of the islands out at sea in spring and summer, and lay one egg each. Press E on a burrow for its egg.",
 		"honeycomb": "Wild bees nest in some hollow oaks. Smoke them calm (a smouldering ember or a smudge fire), cut the entrance wider with an axe or adze, then press E for a comb: see {entry:bees|bees and honey}.",
 		"brood_comb": "Once a bees' nest has no honey comb left, E cuts out the comb with bee grubs. It drives the colony out: see {entry:bees|bees and honey}.",
 		"brood_comb_roasted": "Cook {item:brood_comb} on a {entry:fire|fire}.",
@@ -1940,6 +2081,7 @@
 		"bark_bucket": "Fold four {item:birch_bark} sheets into a tall bucket, stitch the seam with {item:root_lashing} and lash a handle of {item:withies} through the rim; seal the seam with {item:spruce_pitch} or it leaks. It carries water from the stream to camp, sets down like a tub and boils with hot stones.",
 		"waterskin": "Cut two pieces of {item:leather} into a skin, lace the belly seam with {item:cordage} and tie the neck round a stopper; tallow rubbed into the seam stops it seeping. The biggest carrier, but heavy when full, and it can't be set down to boil.",
 		"dugout_trough": "Hollowed from a whole felled log where it lies, with an adze or by charring and scraping: right-click the log. It holds a great deal of water and is far too heavy to carry full.",
+		"log_raft": "Lashed together where felled logs lie at the water's edge: hold rope and right-click a log {cm:200} to {cm:350} long (two poles start it), then each next log beside it. See {entry:rafts_and_hide_boats|rafts and hide boats}.",
 		"dugout_canoe": "Hollowed from a felled log longer than {m:3} and up to {m:5} long, where it lies, with an adze or by charring and scraping: right-click the log. Never carried: drag it to the water (Hitch up) and paddle it. See {entry:canoes|dugout canoes}.",
 		"log_trough": "Hew one side of {item:billet|raw timber} flat and hollow it out with an adze or axe. It is the camp's water store: set it down and fill it from a bucket or skin, since it is far too heavy to carry full. Kept animals drink from it in a pen.",
 		"tongs": "Split a green {item:stick} partway with a sharp flake and bend the arms back: they grip a hot stone.",
@@ -2092,6 +2234,16 @@
 		"beaver_pelt": "Skin a beaver carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"beaver_rawhide": "Hang a scraped beaver pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"beaver_fur": "Hang a brain-tanned beaver pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan (faster over a green-grass smudge).",
+		"otter_pelt": "Skin an otter carcass (hold the left mouse button with a sharp edge). Otters rest on the rocks by the sea and slip into the water when you come near: see {entry:seals|seals, walrus and otters}. Scrape the pelt with a {item:scraper} before it rots.",
+		"otter_pelt_scraped": "Scrape a fresh otter pelt with a {item:scraper}. Hang it on a {item:drying_rack} for rawhide, or brain-tan it for fur.",
+		"otter_pelt_brained": "Work brains into a scraped otter pelt. Smoke it on a {item:drying_rack} beside a fire to set the tan.",
+		"otter_fur": "Hang a brain-tanned otter pelt on a {item:drying_rack} right beside a burning or glowing fire: the smoke sets the tan. Thick, warm fur that sheds water: a hat, mitts, foot wraps or a cloak.",
+		"otter_rawhide": "Hang a scraped otter pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
+		"seal_skin": "Skin a seal carcass (hold the left mouse button with a sharp edge). Seals haul out on beaches and rocks by the sea: see {entry:seals|seals, walrus and otters}. Scrape the skin with a {item:scraper} before it rots.",
+		"seal_skin_scraped": "Scrape a fresh seal skin with a {item:scraper}. Hang it on a {item:drying_rack} for rawhide, or brain-tan it for sealskin.",
+		"seal_skin_brained": "Work brains into a scraped seal skin. Smoke it on a {item:drying_rack} beside a fire to set the tan.",
+		"sealskin": "Hang a brain-tanned seal skin on a {item:drying_rack} right beside a fire: the smoke sets the tan. Tough, short-haired and slow to soak through, it makes foot wraps, mitts, a hat or a cloak worn hair side out.",
+		"seal_rawhide": "Hang a scraped seal skin on a {item:drying_rack}: it dries stiff into rawhide. Cut round and round, one skin gives a long, strong thong (cordage).",
 		"fox_pelt": "Skin a fox carcass (hold the left mouse button with a sharp edge). It rots in a day or two: lay it down and scrape it with a {item:scraper}.",
 		"fox_rawhide": "Hang a scraped fox pelt on a {item:drying_rack}: it dries stiff into rawhide. Cut it into rawhide strip (cordage).",
 		"badger_pelt": "Skin a badger carcass. Badgers come out at night and dig at beehives: see {entry:hive_raiders|hive raiders}. Scrape the pelt with a {item:scraper} before it rots.",
@@ -2116,7 +2268,13 @@
 		"bone_hook_line": "Tie a {item:bone_fishhook} to cordage. Set it in water with bait; it catches more than a gorge and line.",
 		"antler_tine": "Cut from a red deer antler along with the antler hammer.",
 		"boar_tusk": "Joint a wild boar carcass: two tusks. Split and ground, one makes a scraper.",
+		"jellyfish": "Scoop up a jellyfish you have killed in the sea in summer (see {entry:sea_dangers|sea animals that hurt you}). It melts away within hours.",
+		"squid_ink": "Clean a squid or octopus caught in the sea (see {entry:squid_octopus|squid, octopus and eels}). Paint and mark with it like a water paint.",
 		"fish_skin": "Gutting most fish gives one: trout, perch, pike, eel, grayling, salmon and the other river and lake fish, cod and flounder. Boil it into {item:hide_glue} (see {entry:boiling|boiling}); it rots in a day or two.",
+		"walrus_tusk": "Take the tusks from a walrus carcass, far north: two long curved tusks of ivory. Split and ground like a boar tusk, one makes a scraper; bands value them highly.",
+		"walrus_hide": "Skin a walrus carcass, far north. The hide is very thick and heavy: scrape it with a {item:scraper} before it rots.",
+		"walrus_hide_scraped": "Scrape a fresh walrus hide with a {item:scraper}, then hang it on a {item:drying_rack} to dry into rawhide.",
+		"walrus_rawhide": "Hang a scraped walrus hide on a {item:drying_rack}: it dries into thick rawhide. Cut round and round, it gives a great length of the strongest thong (cordage).",
 		"hooves": "Joint a deer or wild boar: four hooves. Boil them for four hours into {item:hide_glue}.",
 		"aurochs_horn": "Joint an aurochs for its two horns. Nothing is made from them yet: their use is still to be chosen.",
 		"hide_scraps": "Skin a wolf, deer or boar: the trimmings from the edges. Boil them into {item:hide_glue}.",

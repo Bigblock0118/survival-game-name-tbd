@@ -37,8 +37,16 @@ var cave_sky := 1.0
 var shadows_on := true
 var last := {}
 var _view_m := 160.0
+## Sea fog where the eye is, 0-1, eased (SeaFog; Kyle, question 4954).
+var sea_fog := 0.0
+var _sea_fog_target := 0.0
+var _sea_fog_t := 0.0
 var _mist_y := NAN
 var _sky_key := Vector4(INF, INF, INF, INF)
+var _star_key := Vector2(INF, INF)
+## Where the eye is (update), for the turning sky's latitude.
+var _eye_z := 0.0
+var _hours := 0.0
 
 
 func _init() -> void:
@@ -77,6 +85,15 @@ func _init() -> void:
 	sun.shadow_blur = 1.5
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY   # the sky draws its own discs
 	add_child(sun)
+
+
+## Look up the sea fog where the eye is, twice a second (main, each frame).
+func follow_sea_fog(world: VoxelWorld, pos: Vector3, hours: float, delta: float) -> void:
+	_sea_fog_t -= delta
+	if _sea_fog_t > 0.0:
+		return
+	_sea_fog_t = 0.5
+	_sea_fog_target = SeaFog.strength(world, pos, hours)
 
 
 ## Graphics options that touch the light (main.apply_graphics).
@@ -125,6 +142,21 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	env.background_energy_multiplier = 1.0 + flash * 2.5
 	env.fog_light_color = s["fog"]
 	env.fog_light_energy = float(s["fog_energy"]) * cave_mult
+	# Sea fog (question 4954): thicker fog toward a few tens of metres of
+	# sight, greyed toward the daylight's own white.
+	sea_fog = lerpf(sea_fog, _sea_fog_target, clampf(delta * 0.25, 0.0, 1.0)) if delta > 0.0 else _sea_fog_target
+	var base := float(SkyLight.cfg()["fog"]["density_per_view"]) / _view_m
+	if sea_fog > 0.001:
+		var sf := SeaFog.cfg()
+		env.fog_density = lerpf(base, maxf(base, SeaFog.density(float(sf["view_m"]))), sea_fog)
+		var grey := Color(sf["colour"][0], sf["colour"][1], sf["colour"][2]) * clampf(float(s["ambient_energy"]) / 0.6, 0.05, 1.0)
+		env.fog_light_color = (s["fog"] as Color).lerp(grey, sea_fog)
+		env.fog_sun_scatter = float(SkyLight.cfg()["fog"]["sun_scatter"]) * (1.0 - sea_fog)
+		env.fog_sky_affect = lerpf(float(SkyLight.cfg()["fog"]["sky_affect"]), 1.0, sea_fog)   # the sky and sun lost in it
+	elif env.fog_density != base:
+		env.fog_density = base
+		env.fog_sun_scatter = float(SkyLight.cfg()["fog"]["sun_scatter"])
+		env.fog_sky_affect = float(SkyLight.cfg()["fog"]["sky_affect"])
 	# Morning mist: height fog that settles a little below the eye and
 	# follows the ground slowly as you move.
 	var fc: Dictionary = SkyLight.cfg()["fog"]
@@ -133,12 +165,38 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	env.fog_height = _mist_y
 	env.fog_height_density = float(fc["mist_density"]) * float(s["mist"])
 	_update_sky(s)
+	_hours = total_hours
+	_eye_z = eye_pos.z
+	_update_stars(float(s["stars"]))
 	# The eye opens slowly in the dark and closes fast in bright light.
 	var target := SkyLight.eye_target(s, shelter, local_light) if adapt else 1.0
 	var ey: Dictionary = SkyLight.cfg()["eyes"]
 	var secs := float(ey["dark_s"]) if target > eye else float(ey["light_s"])
 	eye = lerpf(eye, target, clampf(delta / maxf(0.01, secs) * 3.0, 0.0, 1.0)) if delta > 0.0 else target
 	env.tonemap_exposure = float(SkyLight.cfg().get("exposure", 1.0)) * eye
+
+
+## The turning sky (Kyle, 2026-12-24): the field's turn, its latitude and the
+## named stars, sent only at night and when they moved enough to see.
+func _update_stars(night: float) -> void:
+	if night <= 0.0:
+		return
+	var turn := SkyLight.star_turn(_hours)
+	var lat := SkyLight.star_lat_deg(_eye_z)
+	var key := Vector2(snappedf(fposmod(turn, TAU), 0.002), snappedf(lat, 0.05))
+	if key == _star_key:
+		return
+	_star_key = key
+	var arr := PackedVector4Array()
+	for st in SkyLight.named_stars(turn, lat):
+		var dv: Vector3 = st[0]
+		arr.append(Vector4(dv.x, dv.y, dv.z, float(st[1])))
+		if arr.size() >= 16:
+			break
+	sky_mat.set_shader_parameter("star_turn", fposmod(turn, TAU))
+	sky_mat.set_shader_parameter("star_lat", deg_to_rad(lat))
+	sky_mat.set_shader_parameter("named_stars", arr)
+	sky_mat.set_shader_parameter("named_count", arr.size())
 
 
 ## The sky uniforms, only when they changed enough to see (each change
