@@ -31,6 +31,13 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
   Every tile and row shows the game's own item picture, never letters (Block, 2026-12-26); a tile uses the picture of the earliest thing the goal can make.
   Built: the tiles (`CraftChoices.goal_tiles`), a goal's list, back to the tiles, and tests; question 91601 (when the tiles show) is as built until a playtest.
   Next step: Block's look at it in the game; the drawn tech tree (pull request 917) sorts items into similar groups, so the goals could share its group rules once that merges.
+- **Tools put together part by part in the hands (asked for by Block, 2026-12-26):** first draft on main (pull request 923).
+  Block: "putting together an axe be two handed not ground placed you take the notched axe head (which should be part of knapping) in the off hand and the handle in the main hold the craft button, then have the cordage in the off hand or pitch and do the same".
+  The axe head's knapping outline has a notch in each side of the butt, and the knapped item is the notched stone axe head.
+  Its icon and ground model show the notches too (drawn by `tools/items/notched_axe_head_art.py`; Block, 2026-12-26, shown a before and after sheet: "it looks good").
+  A recipe marked `"in_hands": "joins"` is joined one part at a time with hold R (the craft button is unchanged): the head and the haft make an unfinished piece (`hand_piece`), then each later part goes in the off-hand (`HandAssembly`; `docs/design/crafting.md`).
+  The stone-age hafted tools are never worked on the ground; a metal tool's cast head is hammered and ground on a workpiece, which then hands it back ready to haft.
+  Next step: Block's try in the game.
 ## Decisions
 
 - **Decided (Block, 2026-12-20, Q830):** laying the same stock again keeps last time's pick set straight away; E changes it before the first strike (as built).
@@ -39,6 +46,7 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 - **Decided (Block, 2026-12-20, Q833):** a tool stage of work in the hands uses the best tool carried anywhere, belt, hotbar or back (as built).
 - **Decided (Block, 2026-12-20, Q834):** any steps recipe whose stock is in one hand and a part it uses in the other can be joined in the hands, not only hafting (as built).
 - **Decided (Block, 2026-12-20, Q835):** with a tool in hand, crafts other tools start stay behind the "Show N more (other tools)" row (as built).
+- **Decided (Block, 2026-12-26, on a card, question 92301):** the hafted stone axe, ground stone axe and adze, stone knife, stone-tipped spear, flint sickle, harpoon and incisor chisel are put together part by part in the hands and not on the ground; the copper and bronze tools' cast heads are hammered and ground on the ground first, then hafted in the hands.
 - **Decided (Block, 2026-12-20, Q836):** keep the group headings and their thresholds, headings from 8 rows and a filter box from 12 recipes (as built).
   The filter box was in the crafting window, which Block's answer to question 782 removed the same day; whether the pick list gets one instead is question 1003.
 

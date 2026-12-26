@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://8mt3xs6q8poe"
+path="res://.godot/imported/card_larch.png-3224b898d5ffb2d6b0d38c7a6af1ca2c.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/card_larch.png"
+dest_files=["res://.godot/imported/card_larch.png-3224b898d5ffb2d6b0d38c7a6af1ca2c.image"]
+
+[params]
+

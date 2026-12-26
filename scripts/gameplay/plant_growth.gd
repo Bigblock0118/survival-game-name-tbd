@@ -90,6 +90,8 @@ static func height(e: Dictionary, hours: float) -> float:
 ## that tall: until then it stays in the stage before.
 static func stage(e: Dictionary, hours: float) -> String:
 	var d := GameData.plant(e.get("species", ""))
+	if d.has("left_stage") and e.has("left"):
+		return str(d["left_stage"])   # some eggs still in the nest (the pack was full)
 	var stages: Array = d.get("stages", DEFAULT_STAGES)
 	if not Climate.is_fixed() and not bool(e.get("crop", false)):
 		return seasonal_stage(e, d, stages, hours)
