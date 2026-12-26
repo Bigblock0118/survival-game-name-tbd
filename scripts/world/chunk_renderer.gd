@@ -399,7 +399,7 @@ func _process_step(_delta: float) -> void:
 	_check_world()
 	var fp := Vector3(512.0, 0.0, 512.0)   # no focus (tests): the first 1024 m map
 	if focus_node != null and is_instance_valid(focus_node):
-		fp = focus_node.global_position
+		fp = WorldOrigin.world_of(focus_node)
 	# One flow map is built at a time; a change while it is built starts the
 	# next one after it.
 	if _fj_phase < 0 and _flow_stale(fp):
@@ -409,15 +409,15 @@ func _process_step(_delta: float) -> void:
 		_flow_step(FrameBudget.take(FLOW_BUDGET_US))   # from the frame's shared background budget
 		FrameBudget.spend(tf)
 	if focus_node != null and is_instance_valid(focus_node):
-		stream_around(focus_node.global_position)
+		stream_around(WorldOrigin.world_of(focus_node))
 	_collect_dirty()
 	_dispatch()
 	_upload(upload_budget)
 	if focus_node != null and is_instance_valid(focus_node):
 		var tg := Time.get_ticks_usec()
-		_step_groups(focus_node.global_position)
+		_step_groups(WorldOrigin.world_of(focus_node))
 		tg = FrameTimes.lap("chunk meshes: ground groups", tg)
-		_step_culling(_camera_pos(focus_node.global_position))
+		_step_culling(_camera_pos(WorldOrigin.world_of(focus_node)))
 		FrameTimes.add("chunk meshes: hidden chunks", tg)
 
 
@@ -431,7 +431,7 @@ func stream_radius() -> float:
 func _wanted(cc: Vector3i, extra := 0.0) -> bool:
 	if focus_node == null or not is_instance_valid(focus_node):
 		return true
-	return _col_dist(cc, focus_node.global_position) <= stream_radius() + extra
+	return _col_dist(cc, WorldOrigin.world_of(focus_node)) <= stream_radius() + extra
 
 
 ## Horizontal distance from p to the nearest point of chunk cc's column.
@@ -792,7 +792,7 @@ func set_shadows(on: bool) -> void:
 func _camera_pos(focus: Vector3) -> Vector3:
 	var vp := get_viewport()
 	var c3 := vp.get_camera_3d() if vp != null else null
-	return c3.global_position if c3 != null else focus
+	return WorldOrigin.world_of(c3) if c3 != null else focus
 
 
 ## Chunks the camera can't see (ChunkCulling) are drawn for their shadows
@@ -1067,7 +1067,7 @@ func build_all_now() -> Dictionary:
 	_check_world()
 	if focus_node != null and is_instance_valid(focus_node):
 		_focus_col = Vector2i(-99999, -99999)
-		stream_around(focus_node.global_position)
+		stream_around(WorldOrigin.world_of(focus_node))
 	_collect_dirty()
 	var t0 := Time.get_ticks_usec()
 	# Fill the columns these chunks and their neighbours need on all threads
@@ -1108,9 +1108,9 @@ func build_all_now() -> Dictionary:
 	# caps while swimming and boats felt them (Kyle, 2026-12-25: "the water
 	# texture freezes not the hit box"). Behind the loading screen it costs
 	# about 0.4 to 0.7 s.
-	if focus_node != null and is_instance_valid(focus_node) and _flow_stale(focus_node.global_position):
+	if focus_node != null and is_instance_valid(focus_node) and _flow_stale(WorldOrigin.world_of(focus_node)):
 		LoadProgress.at(0.97)
-		refresh_flow(focus_node.global_position)
+		refresh_flow(WorldOrigin.world_of(focus_node))
 	return {"chunks_meshed": work.size(), "wall_ms": (t1 - t0) / 1000.0,
 		"upload_ms": (Time.get_ticks_usec() - t1) / 1000.0, "cpu_ms_total": cpu_ms, "tris": total_tris}
 

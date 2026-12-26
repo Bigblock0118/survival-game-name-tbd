@@ -145,7 +145,7 @@ func play(sound: String, at: Vector3, volume_db := 0.0) -> void:
 	var p := _players[_next_player]
 	_next_player = (_next_player + 1) % _players.size()
 	p.stream = _sounds[sound]
-	p.global_position = at
+	WorldOrigin.place(p, at)
 	p.volume_db = volume_db
 	p.pitch_scale = randf_range(0.9, 1.1)
 	p.play()
@@ -154,7 +154,7 @@ func play(sound: String, at: Vector3, volume_db := 0.0) -> void:
 func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
 	var cp := _particles[_next_particles]
 	_next_particles = (_next_particles + 1) % _particles.size()
-	cp.global_position = at
+	WorldOrigin.place(cp, at)
 	cp.direction = normal if normal != Vector3.ZERO else Vector3.UP
 	cp.color = color
 	cp.amount = amount

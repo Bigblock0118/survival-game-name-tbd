@@ -134,7 +134,7 @@ func eye_m() -> float:
 
 
 func eye_position() -> Vector3:
-	return global_position + Vector3(0, camera.position.y if camera != null else eye_m(), 0)
+	return WorldOrigin.world_of(self) + Vector3(0, camera.position.y if camera != null else eye_m(), 0)
 
 
 func look_dir() -> Vector3:
@@ -1120,6 +1120,9 @@ func _coil_in_view(t: Dictionary) -> bool:
 
 func _draw_highlight() -> void:
 	_hl_mesh.clear_surfaces()
+	# Drawn in world coordinates on a top-level node: moved back by the
+	# floating origin (WorldOrigin), since it doesn't follow main.
+	_highlight.position = -WorldOrigin.at()
 	if target.is_empty() and _beam_start.is_empty() and outline_preview.is_empty():
 		return
 	_hl_mesh.surface_begin(Mesh.PRIMITIVE_LINES)

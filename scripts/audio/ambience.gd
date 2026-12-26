@@ -260,7 +260,7 @@ func _place_fires(fires: Array) -> void:
 		var p := _fires[i]
 		if i < fires.size():
 			var f: Dictionary = fires[i]
-			p.global_position = f["pos"] + Vector3(0, 0.3, 0)
+			WorldOrigin.place(p, f["pos"] + Vector3(0, 0.3, 0))
 			p.volume_db = float(cfg("fire")["db"]) + linear_to_db(maxf(float(f["gain"]), 0.0001))
 			if not p.playing and p.stream != null:
 				p.play(_rng.randf() * p.stream.get_length())
@@ -291,7 +291,7 @@ func _maybe_call(kind: String, gain: float, delta: float) -> void:
 		var tp: Vector3 = trees[_rng.randi() % trees.size()]
 		at = tp + Vector3(0, _rng.randf_range(4.0, 9.0), 0)
 	p.stream = s
-	p.global_position = at
+	WorldOrigin.place(p, at)
 	p.volume_db = float(c["db"]) + linear_to_db(clampf(gain, 0.2, 1.0))
 	p.pitch_scale = _rng.randf_range(0.94, 1.06)
 	p.play()
@@ -337,7 +337,7 @@ func _step_drips(delta: float) -> void:
 			continue
 		var p := _drips[i]
 		p.stream = s
-		p.global_position = sp["pos"]
+		WorldOrigin.place(p, sp["pos"])
 		p.volume_db = float(dc["db"]) + linear_to_db(clampf(float(_levels.get("cave", 0.0)), 0.3, 1.0))
 		p.pitch_scale = float(sp["pitch"]) * _rng.randf_range(0.97, 1.03)
 		p.play()

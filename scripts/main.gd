@@ -1121,15 +1121,19 @@ func _process(delta: float) -> void:
 			t = FrameTimes.lap("autosave", t)
 	elif CharacterCreator.is_open(self) and not net.online():
 		authority.step_background_land()
+	# The floating origin (docs/design/world-origin.md): the drawn world stays
+	# centred on the camera; game state keeps world coordinates.
+	WorldOrigin.follow(self, player.camera)
+	var cam_at := WorldOrigin.world_of(player.camera)
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	t = FrameTimes.lap("sky and lighting", t)
-	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
+	weather_view.update(clock.hours, cam_at, delta, player.camera.far)
 	weather_view.set_light(lighting.last)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
-	snow_view.update(clock.hours, player.camera.global_position)
-	fall_mist.update(player.camera.global_position, delta)
+	snow_view.update(clock.hours, cam_at)
+	fall_mist.update(cam_at, delta)
 	fall_mist.set_light(lighting.last)
 	t = FrameTimes.lap("weather, snow and ice", t)
 	_hud_slow_t -= delta
@@ -1173,10 +1177,10 @@ func _update_lighting(delta: float) -> void:
 	_cave_t -= delta
 	if _cave_t <= 0.0:
 		_cave_t = 0.25
-		_cave_sky = Caves.eye_sky(world, player.camera.global_position)
+		_cave_sky = Caves.eye_sky(world, WorldOrigin.world_of(player.camera))
 		ambience.cave_sky = _cave_sky   # cave sounds hear by the same share
 	lighting.cave_sky = lerpf(lighting.cave_sky, _cave_sky, clampf(delta * 3.0, 0.0, 1.0))
-	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
+	lighting.update(clock.hours, WorldOrigin.world_of(player.camera), delta, String(_structure.get("class", "none")), lit)
 
 
 ## How often the meters and status badges are worked out again (seconds):

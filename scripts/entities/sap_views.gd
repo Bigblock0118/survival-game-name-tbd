@@ -35,7 +35,7 @@ func _process(delta: float) -> void:
 	if _timer > 0.0 or entities == null or focus_node == null:
 		return
 	_timer = SCAN_EVERY_S
-	scan(focus_node.global_position)
+	scan(WorldOrigin.world_of(focus_node))
 
 
 ## Rebuild the taps around p (also used by the smoke test).

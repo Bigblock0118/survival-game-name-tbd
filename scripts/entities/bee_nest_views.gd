@@ -54,13 +54,13 @@ func _process(delta: float) -> void:
 	if authority != null and focus_node != null:
 		# The winters the nests foretell, worked out ahead a little each frame (BeeForecast).
 		var t0 := Time.get_ticks_usec()
-		BeeForecast.warm_some(authority.clock.hours, Climate.latitude_at(authority.world, focus_node.global_position), FrameBudget.take(WARM_BUDGET_US))
+		BeeForecast.warm_some(authority.clock.hours, Climate.latitude_at(authority.world, WorldOrigin.world_of(focus_node)), FrameBudget.take(WARM_BUDGET_US))
 		FrameBudget.spend(t0)
 	_timer -= delta
 	if _timer > 0.0 or entities == null or focus_node == null:
 		return
 	_timer = SCAN_EVERY_S
-	scan(focus_node.global_position)
+	scan(WorldOrigin.world_of(focus_node))
 
 
 ## Moves the drawn bees along their flights (looks only; a few dozen nodes).

@@ -11,6 +11,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/world_origin.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -50,7 +51,7 @@ float ramp(vec2 r, float d) {
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
-	tree_seed = fract(dot(origin.xz, vec2(0.1371, 0.0713)));
+	tree_seed = fract(dot(origin.xz + world_origin.xz, vec2(0.1371, 0.0713)));
 	show_in = ramp(fade_in, distance(origin, MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
 	// The camera of this pass (the light's in a shadow pass) in model space.
 	vec3 cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
