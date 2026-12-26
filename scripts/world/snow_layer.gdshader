@@ -3,7 +3,8 @@
 // sides for each 1 m column of SnowView's cover map (UV = the column, UV2.x
 // 1 on a top edge, 0 at a side's foot). Each column's top is lifted to its
 // cover height (R; a flat top open to the sky) plus the snow lying at that
-// height, and its sides run down to the cover height, so steps stay steps.
+// height, and its sides run down below it as far as the snow is deep, so
+// steps stay steps and meet the snow below.
 // Water and sloped covers (B >= 0.5), unknown columns and snow under
 // min_cm get no layer (the block shader's white tops show thin snow). The
 // layer thins out over fade_m before cover_far (Chebyshev distance from
@@ -66,7 +67,9 @@ void vertex() {
 	if (cm < min_cm) {
 		VERTEX.y = -10000.0;   // no layer: out of sight under the world
 	} else {
-		VERTEX.y = cv.r + (UV2.x > 0.5 ? cm * 0.01 : 0.0);
+		// A side's foot goes as far below the column's top as the snow is deep,
+		// so a lower neighbour's snow meets it with no gap.
+		VERTEX.y = cv.r + (UV2.x > 0.5 ? cm * 0.01 : -cm * 0.01);
 	}
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
