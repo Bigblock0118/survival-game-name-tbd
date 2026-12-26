@@ -46,6 +46,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Right click, Esc or Q goes back from a goal's recipes to the goal tiles and closes from them.
     The tiles are skipped for a list under `goal_min` (9) recipes, with only one goal, or once a recipe is chosen (the piece opens on its recipe tiles, as before).
     Every tile shows the game's own item picture (`CraftPicker.output_icon`: the stone's or metal's own, else the plain item's, else the stock's), never letters (Block, 2026-12-26).
+    A tile's name takes at most three lines: a name too long for them leaves off its note in brackets ("Stone sickle (three flakes glued in a haft)" shows "Stone sickle"), and the whole name is the tile's tooltip (`CraftPicker.tile_name`; found in build 15's picture tour on Kyle's card, 2026-12-26).
     A long list (8 rows or more), a goal's list too, is headed "Can make now" and "Missing something" (question 87301), instead of the category headings it had (question 836), which would repeat once the list runs in making order.
     Each row of the pick list by the crosshair shows the icon of what it makes, in the stock's stone or metal, and the highlighted row shows what it takes as icons with how many are carried, short ones in red (`CraftPicker.icon_for`, `needs_for`).
     The held tool narrows the list to what it starts (plus work by hand), with the rest behind "Show N more"; an empty hand shows all (the crafting window's typed filter went with the window; the pick list keeps the mouse captured, so it has none).
