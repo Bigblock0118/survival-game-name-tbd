@@ -31,3 +31,6 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
   The hint helpers and guide text keep writing keys; the swap is where they are shown, so the target-hint golden check is unchanged.
   The pictures are 16 px pixel art saved at 32 px in `assets/ui/pad/` (`xbox_*` and `ps_*`), drawn by `tools/ui/pad_glyphs.py` (Block approved the preview, 2026-12-24).
 - Steam Input presents any controller as an Xbox-style pad, so the same layout works through Steam with no Steam code; an action manifest would need a Steamworks plugin (stage 5 of the roadmap file).
+
+- A binding can be a chord such as `Shift+mouse_right`: its keys go down first and come up last, as a keyboard does it (`PadInput._send`; Block, 2026-12-26).
+  Layer + LT is Shift+right click, which places or lays where plain right click (LT) now picks up what lies on the ground.
