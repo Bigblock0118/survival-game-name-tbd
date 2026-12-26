@@ -248,6 +248,9 @@ static func _raised_cache_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi:
 ## A drying rack: two A-frame legs, a crossbar, and the bark hung over it.
 static func _rack_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> void:
 	mat.albedo_color = Color(0.55, 0.45, 0.32)
+	if FishFrames.is_frame(e):
+		FishFrameViews.build(e, root)   # a fish frame (Kyle, 2026-12-24)
+		return
 	var hung := bool(e.get("hung", false))
 	# The poles (or the cord from a beam) in voxel cubes (Block, question 961).
 	var frame := MeshInstance3D.new()
