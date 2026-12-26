@@ -188,6 +188,27 @@
 		"spring_range_m": 1.0,
 		"neap_range_m": 0.5
 	},
+	"flotsam": {
+		"_about": "What a gale throws up on the beach (asked for by Kyle, 2026-12-24, question 4950; Flotsam). A gale is an hour whose wind (Weather, 0-1) is at least gale_wind. Once one has blown itself out, each square_m square of shore a player comes within near_shore_m of gets one wash for it, if the gale ended less than look_back_h ago: picks laid on beach sand line_m from the high-water line (Sea.shore_dist), within spread_m of the nearest shore point, from up to tries spots. Each pick happens with its chance, n times, count items each; condition overrides the item's default (soaked wood is green and dries in a woodpile). log_chance of a barkless green log of one of log_species. First-draft numbers.",
+		"gale_wind": 0.8,
+		"look_back_h": 72.0,
+		"near_shore_m": 120.0,
+		"square_m": 128.0,
+		"spread_m": 40.0,
+		"tries": 60,
+		"line_m": [0.5, 8.0],
+		"picks": [
+			{"item": "driftwood", "n": [3, 6], "count": [1, 3]},
+			{"item": "stick", "n": [1, 3], "count": [1, 3], "condition": "green"},
+			{"item": "bladderwrack", "n": [2, 4], "count": [2, 5]},
+			{"item": "kelp", "n": [1, 3], "count": [1, 3]},
+			{"item": "bone", "n": [1, 2], "count": [1, 2], "chance": 0.35}
+		],
+		"log_chance": 0.3,
+		"log_length_m": [2.0, 4.5],
+		"log_radius_m": [0.1, 0.2],
+		"log_species": ["pine", "spruce", "birch", "oak"]
+	},
 	"waves": {
 		"_about": "Waves on the deep sea (asked for by Kyle, 2026-12-23; first draft; SeaWaves). The sea's surface is the sum of 8 wave trains running fixed ways round the compass, of lengths_m (metres from crest to crest; at least 8, the water's mesh has a corner every metre), each at the speed deep water gives its length. The biggest crests stand calm_m over still water in calm weather and storm_m at Weather's full wind (a gale), by the power curve between; the sea follows the mean of the wind now and over the last build_h game hours, so it rises and lies down behind the weather. The trains running with the wind share that height by how nearly they run with it to the power spread, the longer ones taking more. Waves fade with the depth of the water: none where the sea is deep_from_m deep or less, full from deep_full_m (at most 6, the depth the water's mesh carries), and none on fresh water. White caps show from crests caps_from_m high, fully from caps_full_m. Off in a fixed climate (tests).",
 		"calm_m": 0.06,
