@@ -201,7 +201,7 @@ static func run(t) -> void:
 	t.check(frz > 100 and frz < 300, "and only along parts of the far north's shore (%d of 400 places)" % frz)
 	t.check(first_fresh >= 0 and first_sea >= first_fresh and sea_max > 0.0 and sea_max < fresh_max and sea_over == 0,
 		"in the far north sea water freezes later and thinner than fresh water (first ice day %d and %d, thickest %.1f and %.1f cm)" % [first_fresh, first_sea, fresh_max, sea_max])
-	# The tide (Kyle, questions 2505 and 2456): 1 m at full and new moon, half that at the half moons, twice a day.
+	# The tide (Kyle, questions 2505 and 2456): 2 m at full and new moon, half that at the half moons, twice a day (1 m until 2026-12-26).
 	var cyc := float(SkyLight.cfg()["moon"]["cycle_days"]) * 24.0
 	# The F3 screen's tide line: off in a fixed climate (tests), a height and a way otherwise.
 	t.check(Sea.debug_line(w, 14.0) == "Tide off", "the F3 tide line says the tide is off in a fixed climate (%s)" % Sea.debug_line(w, 14.0))
@@ -233,8 +233,8 @@ static func run(t) -> void:
 	for dk in day_lo:
 		least = minf(least, float(day_hi[dk]) - float(day_lo[dk]))
 	var per_day := highs / (cyc / 24.0)
-	t.check(absf(hi) < 0.02 and absf(lo + 1.0) < 0.02 and least > 0.4 and least < 0.65 and per_day > 1.7 and per_day < 2.1,
-		"the tide falls up to 1 m below the sea's level, about half that at the half moons, twice a day (high %.2f, low %.2f, least day %.2f m, %.2f highs a day)" % [hi, lo, least, per_day])
+	t.check(absf(hi) < 0.02 and absf(lo + 2.0) < 0.04 and least > 0.8 and least < 1.3 and per_day > 1.7 and per_day < 2.1,
+		"the tide falls up to 2 m below the sea's level, about half that at the half moons, twice a day (high %.2f, low %.2f, least day %.2f m, %.2f highs a day)" % [hi, lo, least, per_day])
 	w.tide_m = -1.0
 	var sea_pos := Vector3(out_x + 0.5, Basins.SEA_LEVEL - 1.0, out_z + 0.5)
 	var full_top := Basins.SEA_LEVEL + 1.0
@@ -242,6 +242,25 @@ static func run(t) -> void:
 		"the tide moves the sea's surface and leaves fresh water alone")
 	t.check(absf(Swimming.surface_at(w, sea_pos) - (full_top - 1.0)) < 0.001 and Swimming.surface_at(w, sea_pos + Vector3(0, 1.1, 0)) == -INF,
 		"at low water the sea's surface for swimming stands 1 m lower, and its top metre is air")
+	# A 2 m tide: cells two blocks down stand empty, deeper ones don't, and
+	# eyes under the lowered surface are under water (Kyle, 2026-12-26).
+	w.tide_m = -2.0
+	var cx2 := floori((out_x + 0.5) * 2.0)
+	var cz2 := floori((out_z + 0.5) * 2.0)
+	var top2 := int(full_top * 2.0) - 1
+	t.check(not Sea.water_left(w, cx2, top2, cz2) and not Sea.water_left(w, cx2, top2 - 3, cz2) and Sea.water_left(w, cx2, top2 - 4, cz2),
+		"at the lowest tide the sea's top 2 m of cells are left dry and the next is water")
+	var pl: Dictionary = t.authority.players[1]
+	var pos_was: Vector3 = pl["pos"]
+	var world_was: VoxelWorld = t.authority.world
+	t.authority.world = w
+	pl["pos"] = Vector3(out_x + 0.5, full_top - 2.0 - Player.EYE - 0.4, out_z + 0.5)
+	var under := PlayerSurvival.head_under(t.authority, 1)
+	pl["pos"] = Vector3(out_x + 0.5, full_top - 2.0 - Player.EYE + 0.4, out_z + 0.5)
+	var over := PlayerSurvival.head_under(t.authority, 1)
+	pl["pos"] = pos_was
+	t.authority.world = world_was
+	t.check(under and not over, "with the tide 2 m out, eyes under its lowered surface are under water and eyes over it aren't")
 	w.tide_m = 0.0
 	t.check(absf(Swimming.surface_at(w, sea_pos) - full_top) < 0.001, "at high water it stands at the sea's level")
 	Sea.refresh(w, 100.0)
@@ -256,7 +275,7 @@ static func run(t) -> void:
 		most = maxf(most, absf(nxt - surf))
 		surf = nxt
 		took += 1
-	t.check(absf(goal - Sea.tide_m(9.0)) > 0.3 and most < 0.002 and took > 300 and took < 1800,
+	t.check(absf(goal - Sea.tide_m(9.0)) > 0.3 and most < 0.002 and took > 300 and took < 2700,
 		"after a 6 hour skip the sea moves to the new tide bit by bit (%.2f m in %.1f s, at most %.1f mm a frame)" % [absf(goal - Sea.tide_m(9.0)), took / 60.0, most * 1000.0])
 	# The clock's own tide is followed without falling behind, asleep too (10 times as fast).
 	surf = Sea.tide_m(9.0)

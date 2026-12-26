@@ -58,6 +58,11 @@ static func wading_drift(world: VoxelWorld, pos: Vector3, delta: float) -> Vecto
 	return Vector3(cur.x, 0.0, cur.y) * delta
 
 
+## How far under the surface the waves' lift reaches (metres past a floating
+## swimmer's own depth, where it is whole; it fades to none at this).
+const WAVE_DEPTH_M := 4.0
+
+
 ## Pull out at a bank: Space while pushing against it, with the chest at or
 ## above the surface (floating or wading). Returns the upward speed that
 ## lifts the feet climb_out_m above the surface, or 0 when there's no bank.
@@ -103,7 +108,13 @@ static func step(mover: VoxelMover, world: VoxelWorld, pos: Vector3, vel: Vector
 				vel.y = cv
 				climbed = true
 	var cur := current_at(world, pos)
-	var r := mover.move(pos, (vel + Vector3(cur.x, 0.0, cur.y)) * delta, on_floor)
+	# The sea's waves carry a swimmer up and down with the water, less the
+	# deeper they are (SeaWaves; Kyle, 2026-12-26: a storm sea rises faster
+	# than anyone swims, so without it every crest went over their head).
+	var lift := SeaWaves.rise_mps(world, pos.x, pos.z)
+	if lift != 0.0:
+		lift *= clampf(1.0 - (surface - pos.y - 2.0) / WAVE_DEPTH_M, 0.0, 1.0)
+	var r := mover.move(pos, (vel + Vector3(cur.x, lift, cur.y)) * delta, on_floor)
 	var on := bool(r["on_floor"])
 	if on and vel.y < 0.0:
 		vel.y = 0.0
