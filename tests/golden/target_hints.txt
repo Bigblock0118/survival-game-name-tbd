@@ -48,7 +48,7 @@ water | smouldering_amadou	3495243554
 water | plank_sluice	3495243554
 water | panning_dish	3495243554
 water | tongs	3495243554
-water | wooden_spear	2920510115
+water | wooden_spear	3495243554
 water | club	3495243554
 water | dirt_block	3495243554
 water | limestone_rubble	3495243554
@@ -92,7 +92,7 @@ voxel Grass | smouldering_amadou	236746361
 voxel Grass | plank_sluice	236746361
 voxel Grass | panning_dish	236746361
 voxel Grass | tongs	1534970398
-voxel Grass | wooden_spear	1229080175
+voxel Grass | wooden_spear	758901230
 voxel Grass | club	3983313293
 voxel Grass | dirt_block	1670022178
 voxel Grass | limestone_rubble	3763415284
@@ -140,7 +140,7 @@ voxel Limestone | smouldering_amadou	3811142525
 voxel Limestone | plank_sluice	3811142525
 voxel Limestone | panning_dish	3811142525
 voxel Limestone | tongs	3709715423
-voxel Limestone | wooden_spear	2305342544
+voxel Limestone | wooden_spear	3340207887
 voxel Limestone | club	1056133710
 voxel Limestone | dirt_block	2798480166
 voxel Limestone | limestone_rubble	3835818360
@@ -194,7 +194,7 @@ voxel tilled | smouldering_amadou	3128352592
 voxel tilled | plank_sluice	3128352592
 voxel tilled | panning_dish	3128352592
 voxel tilled | tongs	894903701
-voxel tilled | wooden_spear	1222814918
+voxel tilled | wooden_spear	2494136069
 voxel tilled | club	3889782276
 voxel tilled | dirt_block	3572440185
 voxel tilled | limestone_rubble	2042401259
@@ -239,7 +239,7 @@ voxel bedding | smouldering_amadou	1326253376
 voxel bedding | plank_sluice	1326253376
 voxel bedding | panning_dish	1326253376
 voxel bedding | tongs	2224858501
-voxel bedding | wooden_spear	1943268022
+voxel bedding | wooden_spear	3717417205
 voxel bedding | club	3277188596
 voxel bedding | dirt_block	1719827049
 voxel bedding | limestone_rubble	3352701403
@@ -1228,7 +1228,7 @@ beehive empty | smouldering_amadou	638535490
 beehive empty | plank_sluice	638535490
 beehive empty | panning_dish	638535490
 beehive empty | tongs	638535490
-beehive empty | wooden_spear	2248123075
+beehive empty | wooden_spear	638535490
 beehive empty | club	638535490
 beehive empty | dirt_block	638535490
 beehive empty | limestone_rubble	638535490
@@ -1272,7 +1272,7 @@ beehive bees | smouldering_amadou	4267158482
 beehive bees | plank_sluice	2904081853
 beehive bees | panning_dish	2904081853
 beehive bees | tongs	2904081853
-beehive bees | wooden_spear	450821502
+beehive bees | wooden_spear	2904081853
 beehive bees | club	2904081853
 beehive bees | dirt_block	2904081853
 beehive bees | limestone_rubble	2904081853
@@ -1316,7 +1316,7 @@ tree bee hollow shut | smouldering_amadou	631516101
 tree bee hollow shut | plank_sluice	3186967568
 tree bee hollow shut | panning_dish	3186967568
 tree bee hollow shut | tongs	3186967568
-tree bee hollow shut | wooden_spear	1233730065
+tree bee hollow shut | wooden_spear	3186967568
 tree bee hollow shut | club	3186967568
 tree bee hollow shut | dirt_block	3186967568
 tree bee hollow shut | limestone_rubble	3186967568
@@ -1360,7 +1360,7 @@ tree bee hollow open | smouldering_amadou	1219082972
 tree bee hollow open | plank_sluice	1101837831
 tree bee hollow open | panning_dish	1101837831
 tree bee hollow open | tongs	1101837831
-tree bee hollow open | wooden_spear	3745064264
+tree bee hollow open | wooden_spear	1101837831
 tree bee hollow open | club	1101837831
 tree bee hollow open | dirt_block	1101837831
 tree bee hollow open | limestone_rubble	1101837831
@@ -1404,7 +1404,7 @@ log bee nest | smouldering_amadou	3878568337
 log bee nest | plank_sluice	3878568337
 log bee nest | panning_dish	3878568337
 log bee nest | tongs	3878568337
-log bee nest | wooden_spear	989157458
+log bee nest | wooden_spear	3878568337
 log bee nest | club	3878568337
 log bee nest | dirt_block	3878568337
 log bee nest | limestone_rubble	3878568337
@@ -1448,7 +1448,7 @@ beehive tipped | smouldering_amadou	1550767342
 beehive tipped | plank_sluice	1550767342
 beehive tipped | panning_dish	1550767342
 beehive tipped | tongs	1550767342
-beehive tipped | wooden_spear	3315954031
+beehive tipped | wooden_spear	1550767342
 beehive tipped | club	1550767342
 beehive tipped | dirt_block	1550767342
 beehive tipped | limestone_rubble	1550767342
