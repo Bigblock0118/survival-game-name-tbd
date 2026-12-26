@@ -57,7 +57,7 @@ See `steam-ai-disclosure-draft.md` for why that matters for Steam.
 | Animals and the player body | built in GDScript from boxes (`AnimalModels`, `PlayerModel`) with small generated textures | game code; six 64 px player tiles were added by Codex's pull request 500 and approved by Block | `docs/roadmap/art-and-textures.md`, pull request 500 |
 | 30 construction and basket models | 30 `.glb` in `assets/models/items/` | exported with the generator name "Survival voxel art" (blocky models from Block's sheets 15 and 16) | `docs/roadmap/art-and-textures.md` |
 | Baked motions | `data/motion_pack.json`, `data/motions.json` | baked from Block's motion pack by `tools/animation/bake_motion_pack.gd` (pack: section 3) and hand-written motions | `docs/roadmap/art-and-textures.md` |
-| Empty bird nests | 6 voxel models in `voxel_plants.json`, 6 distant sprites | Codex's scripts (not in the repository), from the art of pull request 680; reference photographs only | [provenance record](provenance/2026-12-26-empty-nests.md) |
+| Empty duck, goose and grouse nests | 6 voxel models in `voxel_plants.json`, 6 distant sprites | Codex's Python scripts (not in the repository), from the art of pull request 680; real nest photographs used as reference only, none shipped; approved by Kyle | [pack notes](../previews/codex-bird-nest-art/approved-assets/README.txt), [photo references](../previews/codex-bird-nest-art/approved-assets/PHOTO_REFERENCES.txt) |
 
 ## 3. Supplied by Block or Kyle: how they were made is NOT recorded
 

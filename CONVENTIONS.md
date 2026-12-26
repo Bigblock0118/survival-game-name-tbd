@@ -280,9 +280,9 @@ when this file and they disagree, they win. Keep this file in step with them
   in `tests/smoke_no_free_items.gd`.
 - New items need an icon (in `data/textures/<feature>.json`) and a look in the world
   (`docs/texture_style.md`).
-- A branch that adds or changes art or sound adds a provenance record in
-  `docs/release/provenance/` (how it was made, third-party sources and
-  licences; see its `README.md`) and its row in the asset register.
+- A branch that adds or changes art or sound adds or updates its row in
+  `docs/release/asset-register.md`: how it was made, third-party sources and
+  licences. Don't start a second record beside it.
 - Pictures that show colour are rendered with the game's renderer
   (`--rendering-driver vulkan`) and light (`WorldLighting`), never `opengl3`:
   it draws the grass block much lighter than the game does.

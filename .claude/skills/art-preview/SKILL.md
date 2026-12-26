@@ -42,5 +42,5 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`, `.claude/rules/re
 
 - In the plan file: what was shown, who approved it and when, in their words.
 - In the pull request: the preview, the generator script, and any source and licence.
-- In `docs/release/provenance/`: a new record (template in its `README.md`), and its row in `docs/release/asset-register.md`.
+- In `docs/release/asset-register.md`: the art's row, with how it was made and any third-party source and licence.
 - The smoke test checks every item has an icon; run skill `run-tests` before marking the pull request ready.
