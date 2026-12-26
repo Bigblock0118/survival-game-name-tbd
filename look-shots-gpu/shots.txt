@@ -1,0 +1,38 @@
+start (108.5, 33.0, 128.5) hour 8.0
+terrain left to right: grass, dirt, loose_dirt, gravel, clay, sand, granite, limestone, chert
+shot 02_terrain eye (106.5, 36.2, 121.5) at (106.5, 32.4, 115.0) hour 12.5
+shot 02_terrain_far eye (106.5, 47.0, 141.0) at (106.5, 33.0, 115.0) hour 12.6
+items in rows of 6, back to front: raised_cache, wooden_post, withy_pack_basket, drive_fence, stake, pen_hurdle, wattle_panel, bark_panel, hurdle_door, plank_door, plank_shutter, pack_frame, rough_fibre_tunic, rough_fibre_leggings, bark_basket, woven_mat, grass_basket
+shot 03_items eye (124.0, 35.4, 119.6) at (124.0, 32.0, 114.4) hour 12.6
+shot 03_items_left eye (121.3, 33.8, 118.4) at (121.3, 32.0, 114.6) hour 12.7
+shot 03_items_right eye (126.7, 33.8, 118.4) at (126.7, 32.0, 114.6) hour 12.7
+logs in rows of 7: alder, ash, beech, birch, crab_apple, elm, hornbeam, larch, linden, maple, oak, pine, spruce, wild_cherry, yew
+shot 05_log_ends eye (91.5, 33.2, 122.0) at (91.5, 31.0, 114.0) hour 12.7
+waterfall at (-1779, 815): (1.0, 6.0, -1.0)
+shot 12_waterfall_12 eye (-1770.015, 24.2, 807.0147) at (-1778.5, 24.5, 815.5) hour 12.8
+shot 12_waterfall_7 eye (-1773.55, 23.7, 810.5502) at (-1778.5, 24.5, 815.5) hour 12.9
+mushrooms left to right: cep, death_cap, chanterelle, false_chanterelle, morel, false_morel, field_mushroom, fly_agaric
+shot 04_mushrooms eye (107.8, 57.1, 145.4) at (107.8, 56.0, 142.0) hour 1188.6
+shot 04_mushrooms_close eye (106.2, 56.6, 143.2) at (106.2, 56.0, 142.0) hour 1188.6
+shore (3816.219, 23.6, 1985.484), sea lies (1.0, 0.0, 0.0)
+shot 01_sand_close eye (3815.219, 25.3, 1980.484) at (3818.219, 23.5, 1987.484) hour 1212.6
+shot 01_sand_far eye (3802.219, 32.5, 1991.484) at (3822.219, 23.5, 1985.484) hour 1212.6
+shot 01_sand_rain eye (3815.219, 25.3, 1980.484) at (3818.219, 23.5, 1987.484) hour 1212.7
+shot 06_island_high eye (4378.271, 106.0, 2313.088) at (4518.271, 16.0, 2313.088) hour 1236.6
+shot 06_island_round eye (4438.271, 156.0, 2313.088) at (4438.271, 16.0, 2613.088) hour 1236.6
+shot 07_snow_near eye (3793.219, 21.9, 1985.484) at (3801.219, 19.5, 1985.484) hour 1860.6
+shot 07_snow_wide eye (3782.219, 29.5, 1991.484) at (3808.219, 19.5, 1985.484) hour 1860.6
+low tide -1.61 m at hour 1909.9
+shot 08_snow_tide_flats eye (3814.219, 18.0, 1985.484) at (3834.219, 13.0, 1985.484) hour 1909.9
+shot 09_surge_edge eye (3806.219, 41.5, 1985.484) at (3856.219, 23.5, 1985.484) hour 1932.5
+shot 09_surge_along eye (3816.219, 35.5, 1955.484) at (3831.219, 23.5, 2015.484) hour 1932.6
+shot 10_far_sea eye (3936.219, 54.0, 1985.484) at (4536.219, 14.0, 1985.484) hour 1932.7
+shot 11_gale_caps eye (3936.219, 23.0, 1985.484) at (3976.219, 14.0, 1995.484) hour 1932.7
+shot 13_to_north_mid eye (3936.219, 60.0, -14468.0) at (3936.219, 32.0, -14548.0) hour 1956.6
+shot 13_to_north_mid_near eye (3936.219, 35.0, -14484.0) at (3936.219, 32.0, -14500.0) hour 1956.6
+shot 13_to_north_far eye (3936.219, 64.0, -44468.0) at (3936.219, 36.0, -44548.0) hour 1980.6
+shot 13_to_north_far_near eye (3936.219, 39.0, -44484.0) at (3936.219, 36.0, -44500.0) hour 1980.6
+shot 13_to_south_mid eye (3936.219, 87.5, 15532.0) at (3936.219, 59.5, 15452.0) hour 2004.6
+shot 13_to_south_mid_near eye (3936.219, 62.5, 15516.0) at (3936.219, 59.5, 15500.0) hour 2004.6
+shot 13_to_south_far eye (3936.219, 89.5, 45532.0) at (3936.219, 61.5, 45452.0) hour 2028.6
+shot 13_to_south_far_near eye (3936.219, 64.5, 45516.0) at (3936.219, 61.5, 45500.0) hour 2028.6
