@@ -15,6 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built: crests up to 3 m in a gale and about 2.1 m in a thunderstorm, 22 to 80 m from crest to crest; at the lowest tide the deepest trough still leaves water over the bed.
       The exact heights are as built until a playtest (Block's rule, 2026-12-24).
 3801. **Does a rough sea make swimming harder?**
+      **Answered by Block (2026-12-26, on a card): (b), swimming in a rough sea also tires you faster and the waves carry you downwind. Not built yet.**
       Built: a swimmer rides up and down with the waves, and a crest over the eyes counts as under water for breath; nothing else changes.
       Options:
       (a) Leave it at that.
@@ -35,6 +36,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Low breaking waves along sea beaches in a storm (a look of its own: foam lines running up the sand).
       (c) Low wind waves on lakes too.
 3804. **Should things on the water ride the waves?**
+      **Answered by Block (2026-12-26, on a card): (a), floating items bob with the waves; the rest stays as it is. Not built yet.**
       Built: only swimmers do. Floating items, sea ice near the shore and (once sea life merges) fish, seaweed and crabs stay at the still surface; out in deep water in a storm a floating item is hidden and shown by turns as waves pass.
       Options:
       (a) Floating items bob with the waves; the rest stays as it is, being under water or in the shallows where there are no waves (recommended).

@@ -13,6 +13,8 @@ const BIOME_NAMES := {
 	"open_plains": "Open plains",
 	"conifer_hills": "Conifer hills",
 	"wildwood": "Beech and linden wildwood",
+	"mixed_forest": "Northern mixed forest",
+	"taiga": "Taiga",
 	"floodplain": "River floodplain",
 	"moor": "Granite moor",
 }

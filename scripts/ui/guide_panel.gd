@@ -17,6 +17,7 @@ var _found: Label
 var _back: Button
 var _page_title: Label
 var _text: RichTextLabel
+var _block_picture: TextureRect
 var _preview: PatternPreview
 var _right: VBoxContainer   # the page column: title, text, pattern
 # Moving around (question 3004, Block 2026-12-23): Forward beside Back, the
@@ -33,6 +34,9 @@ var _page := ""
 var _history: Array[String] = []
 var _quiet := false   # the list is being folded or selected by code: a selection it moves opens nothing
 var _tabs: TabBar
+var _tech_panel: TechTreePanel   # the drawn tech tree, shown in place of the page text
+var _tech_list := false          # the tech tree page shows its list instead of the drawing
+var _wide := false               # the page column is as wide as it gets (the drawn tree)
 var _tab := "guides"   # the tab whose chapters the list shows (GuideBook.tabs)
 var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## The player's journal page (Block's progression aid 4), set by main:
@@ -42,7 +46,12 @@ const JOURNAL := "journal"
 ## The player's tech tree page (Kyle, 2026-12-24), set by main: returns its
 ## BBCode (TechTree.page_text for the local player).
 var tech_text := Callable()
+## What the player has for the drawn tech tree (Block, 2026-12-26), set by
+## main: {"known": {item id: true}, "made": {item id: true}}. Without it the
+## page is the text list above.
+var tech_state := Callable()
 const TECH := "tech_tree"
+const TECH_LIST_LINK := "tech:tree"
 ## A search result's line of matching text: how long, and its font size (base).
 const SNIPPET_CHARS := 70
 const INDEX_BUDGET_US := 1500   # time a frame gives the search index while it is built (`_process`)
@@ -166,6 +175,13 @@ func setup() -> void:
 	_page_title.add_theme_font_override("font", UiStyle.heading_font())
 	_page_title.add_theme_color_override("font_color", UiStyle.INK_HEAD)
 	right.add_child(_page_title)
+	_block_picture = TextureRect.new()
+	_block_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_block_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_block_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_block_picture.custom_minimum_size.y = GuideBlockPicture.SIZE
+	_block_picture.hide()
+	right.add_child(_block_picture)
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.custom_minimum_size = Vector2(0, 260)
@@ -175,6 +191,15 @@ func setup() -> void:
 	_text.add_theme_constant_override("line_separation", LINE_GAP)
 	_text.meta_clicked.connect(func(meta): follow(str(meta)))
 	right.add_child(_text)
+	_tech_panel = TechTreePanel.new()
+	_tech_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tech_panel.visible = false
+	right.add_child(_tech_panel)
+	_tech_panel.setup()
+	_tech_panel.open_page.connect(func(pg: String) -> void: open_page(pg))
+	_tech_panel.list_requested.connect(func() -> void:
+		_tech_list = true
+		_show_text())
 	_preview = PatternPreview.new()
 	right.add_child(_preview)
 	var nav := HBoxContainer.new()
@@ -436,6 +461,10 @@ func _special(page: String) -> bool:
 ## A link in the page: another page, a section of this one ("sec:N"), or the
 ## rest of its long lists (GuideBook.MORE).
 func follow(meta: String) -> void:
+	if meta == TECH_LIST_LINK:
+		_tech_list = false
+		_show_text()
+		return
 	if meta == GuideBook.MORE:
 		_full = true
 		var at := _text.get_v_scroll_bar().value
@@ -452,13 +481,34 @@ func follow(meta: String) -> void:
 	open_page(meta)
 
 
+func _show_block_picture() -> void:
+	_block_picture.texture = GuideBlockPicture.for_page(_page) if visible else null
+	_block_picture.visible = _block_picture.texture != null
+	# Keep the minimum column height unchanged on short displays.
+	_text.custom_minimum_size.y = 260 - GuideBlockPicture.SIZE if _block_picture.visible else 260
+
+
 func _show_text() -> void:
+	_show_block_picture()
 	_sections.clear()
+	var tree_on := _page == TECH and tech_text.is_valid() and tech_state.is_valid() and not _tech_list
+	_text.visible = not tree_on
+	_tech_panel.visible = tree_on
+	if tree_on != _wide:
+		_wide = tree_on
+		if visible:
+			fit_screen()
+	if tree_on:
+		_tech_panel.refresh(tech_state.call())
+		return
 	if _page == JOURNAL and journal_text.is_valid():
 		_text.text = str(journal_text.call())
 		return
 	if _page == TECH and tech_text.is_valid():
-		_text.text = str(tech_text.call())
+		var body_t := str(tech_text.call())
+		if tech_state.is_valid():
+			body_t = "[url=%s]%s[/url]\n\n%s" % [TECH_LIST_LINK, TechGraph.label("tree"), body_t]
+		_text.text = body_t
 		return
 	var body := GuideBook.text(_page, _full)
 	# keys as the pad's buttons while it is in use
@@ -716,6 +766,8 @@ func open_on(page := "") -> void:
 	visible = true
 	if page != "":
 		open_page(page)
+	elif _page.begins_with("block:"):
+		_show_block_picture()
 	if fresh:
 		show_tab(GuideBook.tab_of(_page))
 		_fold_all()
@@ -767,7 +819,7 @@ func fit_screen() -> void:
 	var list_w := clampf(want.x * LIST_SHARE, LIST_MIN, LIST_MAX)
 	_tree.custom_minimum_size.x = list_w
 	var room := want.x - list_w - 90.0   # the binding, page margins and column gap
-	_right.custom_minimum_size.x = maxf(PAGE_MIN, minf(room, READ_WIDTH * TextSize.factor()))
+	_right.custom_minimum_size.x = maxf(PAGE_MIN, room if _wide else minf(room, READ_WIDTH * TextSize.factor()))
 	size = Vector2.ZERO
 	var least := get_combined_minimum_size()
 	size = Vector2(maxf(want.x, least.x), maxf(want.y, least.y))
@@ -822,6 +874,7 @@ func close() -> void:
 	if searching():
 		_search.text = ""
 		_on_search_changed()
+	_show_block_picture()
 	closed.emit()
 
 

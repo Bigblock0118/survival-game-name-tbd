@@ -1,6 +1,6 @@
 # Shellfish farming: mussel poles and oyster beds (2026-12-24)
 
-Asked for by Kyle ("maybe add the ability to farm some type of shellfish like muscle farms"); question 90016, mussel poles and oyster beds.
+Asked for by Kyle ("maybe add the ability to farm some type of shellfish like muscle farms"); question 93716, mussel poles and oyster beds.
 Built on the sea biomes pull request 772, which adds the sea mussels, oysters and oyster shells it uses.
 
 - `ShellfishFarms` (registered in `Systems`): a stake right-clicked onto the shallow sea bed becomes a mussel pole; four oyster shells become an oyster bed.

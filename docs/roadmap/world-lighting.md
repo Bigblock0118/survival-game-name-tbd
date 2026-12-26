@@ -11,6 +11,7 @@ His style guide keeps block textures flat and evenly lit, so the light carries t
     The sky, fog, sun and ambient colours come from keys by sun height, blended, so dawn and dusk colour themselves and will follow the seasons' day length.
   - `WorldLighting` (`scripts/world/world_lighting.gd`, made by `main`): the WorldEnvironment, a sky shader (`scripts/world/sky.gdshader`: horizon gradient, a warm glow round a low sun, the sun's disc, the moon lit on the side facing the sun so its phase shows, stars that come out at dusk) and one shadowed directional light that is the sun by day and the moon by night, so a full moon casts soft shadows and a new moon leaves only starlight.
     Fog takes the sky's colour in the distance, and a thin mist lies over low ground in the early morning.
+    **Low keeps Medium's fog (decided by Kyle, 2026-12-25):** a view shorter than 160 m no longer thickens the fog, since Low (96 m) looked "really foggy"; the edge of the drawn land shows a little more on Low.
   - Fire: burning fires can cast shadows (Graphics "Firelight shadows", on with the High preset); bloom adds a glow round flames and the sun.
   - **Held lights cast shadows (asked for by Block, 2026-12-18; first draft):** a lit torch or fat lamp in your hand or off-hand, or in another player's, casts flickering shadows under the same "Firelight shadows" option.
     A light never takes shadows from whoever holds it (their hand, arm, body and torch), so it doesn't black out the view; other players and everything else still throw shadows from it.

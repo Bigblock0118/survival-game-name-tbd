@@ -1,7 +1,7 @@
 # Fish frames, stockfish and the beach seine (current design)
 
 Asked for by Kyle (2026-12-24, picks 6 and 7 of the ocean list): fish drying racks to keep a big catch through winter, and a beach seine two players drag through the shallows together.
-First draft; every number is in `data/fire.json` (`fish_frames`, `fish_frame`) and `data/animals.json` (`seine`) and open to change (questions 90001 to 90006).
+First draft; every number is in `data/fire.json` (`fish_frames`, `fish_frame`) and `data/animals.json` (`seine`) and open to change (questions 93701 to 93706).
 
 ## Fish frames
 

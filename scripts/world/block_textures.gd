@@ -194,6 +194,9 @@ static func reload_textures() -> bool:
 						errors.append("textures.json: model %s impostor %s missing (%s)" % [key, k, ip])
 						imp_ok = false
 					imp[k] = ip
+				if not _bare_path(imp, model_dir):
+					errors.append("textures.json: model %s impostor bare missing (%s)" % [key, imp["bare"]])
+					imp_ok = false
 				for k in ["frames", "cols", "half_w", "y0", "y1"]:
 					if not imp.has(k):
 						errors.append("textures.json: model %s impostor needs %s" % [key, k])
@@ -306,6 +309,9 @@ static func _load_far_art(model_dir: String, ents: Dictionary, errors: Array[Str
 					errors.append("far_art.json: %s far view %s missing (%s)" % [sp, k, ip])
 					ok = false
 				look[k] = ip
+			if not _bare_path(look, model_dir):
+				errors.append("far_art.json: %s far view bare missing (%s)" % [sp, look["bare"]])
+				ok = false
 			for k in ["frames", "cols", "half_w", "y0", "y1", "h"]:
 				if not look.has(k):
 					errors.append("far_art.json: %s far view needs %s" % [sp, k])
@@ -315,6 +321,16 @@ static func _load_far_art(model_dir: String, ents: Dictionary, errors: Array[Str
 		if not looks.is_empty():
 			(out["far_trees"] as Dictionary)[sp] = looks
 	return out
+
+
+## A far view's optional "bare" atlas (the tree without its leaves, in the
+## same frames; a species that drops them): its path made full. False when
+## the file is missing.
+static func _bare_path(look: Dictionary, model_dir: String) -> bool:
+	if not look.has("bare"):
+		return true
+	look["bare"] = model_dir + String(look["bare"])
+	return ResourceLoader.exists(String(look["bare"]))
 
 
 static func _load_block_image(path: String, tile: int, errors: Array[String]) -> Image:
@@ -439,6 +455,13 @@ static func layer_name(layer: int) -> String:
 
 static func tile_size() -> int:
 	return _db()["tile"]
+
+
+## Read-only first world tile, or null for a flat-colour face.
+static func face_image(state: int, face: int) -> Image:
+	if not is_textured(state, face):
+		return null
+	return _db()["images"][mesh_table()[state * STRIDE + face * 2]]
 
 
 ## True when face fi (0 top, 1 side, 2 bottom) of material m has art.

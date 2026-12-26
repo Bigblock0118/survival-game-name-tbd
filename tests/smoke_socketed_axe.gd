@@ -102,6 +102,7 @@ static func _axe(t, a: GameAuthority, site: Vector3i, head: Dictionary) -> Dicti
 	var ch := a.request_craft_choose(1, wid, "socketed_axe")
 	t.check(ch.get("ok", false), "a socketed head can be made into a socketed axe (%s)" % ch.get("reason", ""))
 	var r: Dictionary = t._work_with(wid, {"hammer": "copper_hammer", "": ToolDefs.HAND, "carve": "chert_flake"})
+	r = load("res://tests/hand_join_helper.gd").haft(t, a, r, "socketed_axe")
 	var ax: Dictionary = r.get("output", {})
 	t.check(r.get("completed", false) and str(ax.get("item", "")) == "socketed_axe" and ColdWork.metal_part(ax).get("condition", "") == "work_hardened"
 		and a.count_item(1, "knee_haft") == 0 and a.count_item(1, "cordage") == 0,

@@ -1009,7 +1009,7 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	var at := p
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))
-		var look := ItemDefs.look_id(e)   # a flint nodule, an obsidian hand axe (StoneLooks)
+		var look := GroundLook.variant(ItemDefs.look_id(e), int(e.get("id", 0)))   # a flint nodule, an obsidian hand axe (StoneLooks); a cobble's egg twin
 		var vlie := VoxelItems.lie(look) if pair[0].begins_with(VoxelItems.PATH) else -1.0
 		# Small things are drawn larger on the ground (GroundLook).
 		var gs := _ground_scale(pair[0])
@@ -1141,7 +1141,7 @@ func _model_pair(e: Dictionary) -> Array[String]:
 			return none
 		v = PlantGrowth.variant(e, (m["near"] as Array).size())
 	else:
-		var item := ItemDefs.look_id(e)   # its stone's own look (by_material, StoneLooks)
+		var item := GroundLook.variant(ItemDefs.look_id(e), int(e.get("id", 0)))   # its stone's own look (by_material, StoneLooks), a cobble's egg twin
 		if _item_pairs.has(item):
 			return _item_pairs[item]
 		var one := ""
@@ -1299,10 +1299,7 @@ static func prewarm_models() -> void:
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
 					ModelMeshes.mesh(str(p))
-	var ids: Array = VoxelItems.ids()
-	for i in ids.size():
-		LoadProgress.at(0.5 + 0.4 * i / ids.size())
-		VoxelItems.mesh(ids[i])   # the voxel ground items, built from boxes
+	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
@@ -1385,6 +1382,9 @@ func _impostor_look(sp: String) -> Dictionary:
 			mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 			mat.set_shader_parameter("leaf_turn", leaves["turn"])
 			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
+			if imp.has("bare"):
+				mat.set_shader_parameter("bare_tex", load(String(imp["bare"])))
+				mat.set_shader_parameter("has_bare", true)
 		if built:
 			mat.set_shader_parameter("fade_in", Vector2(_built_near_m - built_fade(_built_near_m), _built_near_m))
 			# A built tree's crown takes the leaf cards' spring lift, not the

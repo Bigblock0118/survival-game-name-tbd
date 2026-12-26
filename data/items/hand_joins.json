@@ -1,0 +1,7 @@
+{
+	"_about": "An unfinished piece being put together part by part in the hands (Block, 2026-12-26: the notched axe head in the off-hand, the haft in the main hand, hold R; then pitch, then cordage). The recipe and what it has taken so far live in the stack's \"piece\"; it is named and drawn as the tool it will be (HandAssembly.piece_name, piece_look).",
+	"items": {
+		"hand_piece": {"name": "Unfinished piece", "category": "part", "stage": "refined", "weight": 1.0, "stack": 1,
+			"look": {"shape": "rod", "color": [0.7, 0.55, 0.36]}}
+	}
+}
