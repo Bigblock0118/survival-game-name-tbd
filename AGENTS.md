@@ -22,6 +22,7 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
   Take the tasks there whose owner is you; Claude Code reviews your pull request before Block is asked to merge it, and repository asks still go in `docs/agents/handoff.md`.
 - The steps of the procedures every session repeats are in `.claude/skills/<name>/SKILL.md` (Block, 2026-12-25), listed in `.claude/skills/README.md`: starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing a pull request and an F10 run.
   Open the one that fits before you start; they hold commands and their order, and `CLAUDE.md` is right where the two differ.
+  Codex lists them by itself from `.agents/skills/` (Block, 2026-12-26): each file there only names a skill and sends you to its real file under `.claude/skills/`, so read that one and never edit the pointer by hand.
 - Look Godot up instead of remembering it (Block, 2026-12-25; for Codex, 2026-12-26): Godot 4.8 is newer than most models' knowledge of the engine.
   `.codex/config.toml` gives Codex the Context7 documentation server (tools `resolve-library-id` and `query-docs`); Codex reads that file only in a folder it has been told to trust.
   Before you use an engine class, method, shader feature or command-line flag this repository doesn't use yet, ask it for Godot's documentation with the library id `/websites/godotengine_en_stable`.

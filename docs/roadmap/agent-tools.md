@@ -63,6 +63,20 @@ Block said yes on 2026-12-26 to giving Codex the same Godot documentation lookup
   Next step: Block's Codex trusts the repository folder on his PC (Codex asks the first time it opens a folder), and its first session after the merge shows whether `codex mcp list` names `context7`.
   Kyle's Codex, if he uses one, gets the same server the same way.
 
+## Also chosen by Block (2026-12-26, a sixth card)
+
+Block chose "All of those and a rain run" from what the reviews and that night's work had left (his sixth card on this, 2026-12-26).
+
+- **Skills that Codex lists by itself.** Codex looks for skills only in `.agents/skills`, so until now it had to be told to open the right file under `.claude/skills`.
+  `.github/scripts/agent_skills.py` writes a pointer file there for each skill: the same name and description, and one instruction, to open the real file, so the steps still live in one place.
+  CI's `changes` job runs its `--check` on a pull request that changes either folder.
+  First draft on branch `claude/codex-skills-test-gaps-1798250540`.
+  Checked with the Codex command line 0.180.0 in a scratch copy: the prompt it builds lists all twelve skills from `.agents/skills`; a signed-in Codex session picking one was not run.
+  GitHub Copilot reads both folders, so it may list each skill twice; the pointer sends it to the same file.
+- **A list of what no test names.** Not started on this branch yet.
+- **Change notes for a playtest build.** Not started on this branch yet.
+- **A third night 3 run, in the rain.** A game test, so it gets its own pull request; its plan lines are in [the Stone Age playtest plan](m6-stone-age-playtest.md).
+
 ## Not chosen yet
 
 - Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.
