@@ -39,6 +39,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Floating items bob with the waves; the rest stays as it is, being under water or in the shallows where there are no waves (recommended).
       (b) Leave it.
+      Since the bigger storm waves (2026-12-26) swimming sea animals ride the waves too, or a trough would leave them hanging in the air; floating items are still open.
 3805. **How fast does the sea rise and lie down?**
       Built: the waves follow the mean of the wind now and over the last 3 game hours (6 real minutes), so a storm sea comes up over a few minutes and outlasts the storm by as long.
       Options:
