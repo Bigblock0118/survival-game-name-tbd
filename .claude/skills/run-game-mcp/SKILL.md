@@ -7,7 +7,7 @@ description: Run the real game on a PC without showing a window, press its menus
 
 Chosen by Block on 2026-12-26 after a trial on his PC (`docs/roadmap/agent-tools.md`): keep it and use it where it fits.
 The rule is "Driving the running game from an agent" in `CLAUDE.md`.
-It needs a PC with Godot 4.8 and Node 20 or newer, so the thread runs on Block's or Kyle's PC through Remote Control; it has not been tried in a cloud container.
+It needs Godot 4.8 and Node 20 or newer: a thread on Block's or Kyle's PC through Remote Control, or a cloud thread (see "In a cloud thread").
 It does not replace the smoke test, the boot test or the F10 benchmark (skill `f10-benchmark`), and it says nothing about frame rates.
 
 ## Use it for
@@ -57,6 +57,22 @@ It does not replace the smoke test, the boot test or the F10 benchmark (skill `f
 5. Stop: `node call.mjs stop_project`, then `node call.mjs --quit`.
    Then `git status` in `<new folder>/game` shows only `.gitignore`.
    Delete the folder when you are done, and the user folder named in its `override.cfg` under the OS's app data folder.
+
+## In a cloud thread
+
+Tried 2026-12-26 in a container with Godot 4.8, Node 22 and `xvfb-run`: the same setup, driver and calls work, and it needs no Remote Control and no one at the keyboard.
+Godot finds no Vulkan there, switches to OpenGL 3 on Mesa's software renderer and says so in the debug output.
+
+- Start the driver under a virtual screen: `GODOT_PATH=/usr/local/bin/godot xvfb-run -a -s "-screen 0 1280x720x24" node driver.mjs`, and set `GODOT=/usr/local/bin/godot` for `setup.sh`.
+- Measured: `setup.sh` 57 s (import 50 s), game to first screenshot 5 s, screenshot 0.4 to 1 s, a new world up to the character creator and the HUD under 60 s.
+  Start screen, Options, a new world, the character creator and the in-world HUD were all drawn and read.
+- What it shows is the compatibility renderer on the CPU: layout, text, which panel is open and which button reacts are right, but light, shadow, colour and speed are not what the game does on a graphics card (`CLAUDE.md`, "Ask before rendering screenshots").
+  Judge a look or a frame time on Block's PC (`f10-benchmark`), not from these shots.
+- `CLAUDE.md` says to ask before rendering screenshots: in a cloud thread the person asked for it by naming this skill or the check, otherwise ask first.
+- The Update, Save report and co-op buttons rule applies in the cloud too: they run git, open a folder or open ports from the container.
+- Button node names such as `@Button@312` change from run to run, so find a button by its text in `get_ui_elements` and click the path it prints.
+- A click that starts a world is answered at once, but the game then does not answer for a while: call `get_ui_elements` or take the screenshot after waiting, and treat a 10 s screenshot timeout as "still loading".
+- Stop what you started and check with `pgrep -af "godot|driver.mjs|Xvfb"`.
 
 ## What goes wrong
 

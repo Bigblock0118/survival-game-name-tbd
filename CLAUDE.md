@@ -134,7 +134,7 @@ The things to leave alone:
   It goes in the repository whole, so the other developer's copy, the smoke test in CI and the Windows export all run with it.
   The voxel world is our own sparse implementation.
   Godot shader files (`.gdshader`, Godot's own shading language) are allowed, like scenes (agreed by Block and Kyle, question 19).
-- **Driving the running game from an agent (Block, 2026-12-26).** A session on a developer's PC may run the real game hidden and press its menus, send keys and injected controller events, and take screenshots, through the Godot MCP Runtime server (MIT, `godot-mcp-runtime` 4.0.1; it is a developer tool run beside the game, not a plugin in it, and nothing of it is committed).
+- **Driving the running game from an agent (Block, 2026-12-26).** A session on a developer's PC, or in a cloud container under `xvfb-run` (software rendering: layout and buttons, not light or speed), may run the real game hidden and press its menus, send keys and injected controller events, and take screenshots, through the Godot MCP Runtime server (MIT, `godot-mcp-runtime` 4.0.1; it is a developer tool run beside the game, not a plugin in it, and nothing of it is committed).
   Block asked after a trial on his PC to keep it and use it where practical: for a menu, panel, HUD or input change, where the smoke and boot tests can't show a drawn frame or a pressed button.
   Skill `run-game-mcp` has the steps and `tools/mcp-runtime/setup.sh` makes the copy to run it on.
   Run it only on a throwaway clone with its own user folder (`override.cfg`), never in a working copy, and never press `Update`, `Save report` or the co-op host, UPnP and join buttons.

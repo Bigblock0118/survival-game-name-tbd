@@ -63,7 +63,8 @@ Block chose "Docs link check and two skills" from what the reviews had left (his
   Without a custom user folder the game opens the developer's real saves and logs, which the trial hit once at the start and put right with `override.cfg`.
   First draft on this branch: skill `run-game-mcp`, `tools/mcp-runtime/` (`setup.sh` makes the throwaway clone and installs the server pinned to 4.0.1 with `--ignore-scripts`, `driver.mjs` and `call.mjs` talk to it) and a rule in `CLAUDE.md`.
   Next step: use it on the next menu, panel or input change on a PC, add what goes wrong to the skill, and try it on pull request 834's branch once a thread has the controller work ready.
-  Not done: nothing has been tried in a cloud container, and nothing runs it in CI.
+  It also runs in a cloud thread (tried 2026-12-26 with `xvfb-run`, the software OpenGL fallback): the start screen, Options, a new world, the character creator and the HUD were drawn and read, so layout, text and which button reacts can be checked there without Remote Control, while light, colour and speed still need Block's PC.
+  Not done: nothing runs it in CI.
 
 ## Not chosen yet
 
