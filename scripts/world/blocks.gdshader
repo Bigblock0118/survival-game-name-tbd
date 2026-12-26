@@ -32,6 +32,10 @@ uniform vec2 cover_origin = vec2(0.0);
 uniform float cover_size = 96.0;
 uniform vec2 cover_centre = vec2(0.0);
 uniform float cover_far = 40.0;
+// The tide (VoxelWorld.tide_m, 0 or less): the cover map's G is the share of
+// it the column's cover takes (sea water), so the flats the tide leaves are
+// open to the sky near the camera too.
+uniform float tide_m = 0.0;
 // Colder up high (Climate.cool_c; question 3225): the lying snow and ice
 // at each height level, LEVEL_C degrees of cooling apart (Snow.levels), and
 // the cooling with height, so the snow line follows the ground's height.
@@ -308,7 +312,8 @@ void fragment() {
 		vec2 off = abs(world_pos.xz - (cover_centre - world_origin.xz));
 		vec2 at = world_pos.xz + world_origin.xz;
 		bool far_out = max(off.x, off.y) > cover_far;
-		if ((in_map && world_pos.y >= texture(cover, cuv).r - 0.02) || (!in_map && far_out)) {
+		vec2 cv = texture(cover, cuv).rg;
+		if ((in_map && world_pos.y >= cv.r + cv.g * tide_m - 0.02) || (!in_map && far_out)) {
 			// Patchy at first, whole once it is a few cm deep.
 			float patch = snow_noise(at * 1.3) * 0.6 + snow_noise(at * 4.1) * 0.4;
 			float cover_share = smoothstep(0.0, 1.0, snow_cm / 6.0 - patch * 0.9 + 0.2);
