@@ -165,23 +165,40 @@ static func deep_share(depth: float) -> float:
 static func sea_depth(world: VoxelWorld, x: float, z: float) -> float:
 	var bx := floori(x)
 	var bz := floori(z)
-	if world.water_surface(bx, bz) != Basins.SEA_LEVEL:
-		return 0.0
-	var d := PackedFloat32Array()
-	d.resize(9)
-	for j in 3:
-		for i in 3:
-			var cx := bx - 1 + i
-			var cz := bz - 1 + j
-			if world.water_surface(cx, cz) == Basins.SEA_LEVEL:
-				d[i + j * 3] = clampf(float(Basins.SEA_LEVEL - world.gen_height(cx, cz)), 0.0, float(ChunkMesher.WATER_DEEP))
-	var c00 := (d[0] + d[1] + d[3] + d[4]) * 0.25
-	var c10 := (d[1] + d[2] + d[4] + d[5]) * 0.25
-	var c01 := (d[3] + d[4] + d[6] + d[7]) * 0.25
-	var c11 := (d[4] + d[5] + d[7] + d[8]) * 0.25
+	var c := _corner_depths(world, bx, bz)
 	var fx := x - bx
-	var fz := z - bz
-	return lerpf(lerpf(c00, c10, fx), lerpf(c01, c11, fx), fz)
+	return lerpf(lerpf(c.x, c.y, fx), lerpf(c.z, c.w, fx), z - bz)
+
+
+## sea_depth at the four corners of block column (bx, bz): (x, z), (x + 1, z),
+## (x, z + 1), (x + 1, z + 1). The generated sea never changes, so what is
+## worked out is kept on the world (`wave_depths`): every swimmer, boat and
+## fish asks each frame, and Sea.at alone costs tens of microseconds.
+static func _corner_depths(world: VoxelWorld, bx: int, bz: int) -> Vector4:
+	var key := Vector2i(bx, bz)
+	var hit = world.wave_depths.get(key)
+	if hit != null:
+		return hit
+	var out := Vector4.ZERO
+	# Fresh water can lie at the sea's height too: only the sea has waves.
+	if world.water_surface(bx, bz) == Basins.SEA_LEVEL and Sea.at(world, bx, bz):
+		var d := PackedFloat32Array()
+		d.resize(9)
+		for j in 3:
+			for i in 3:
+				var cx := bx - 1 + i
+				var cz := bz - 1 + j
+				if world.water_surface(cx, cz) == Basins.SEA_LEVEL:
+					d[i + j * 3] = clampf(float(Basins.SEA_LEVEL - world.gen_height(cx, cz)), 0.0, float(ChunkMesher.WATER_DEEP))
+		out = Vector4(d[0] + d[1] + d[3] + d[4], d[1] + d[2] + d[4] + d[5],
+			d[3] + d[4] + d[6] + d[7], d[4] + d[5] + d[7] + d[8]) * 0.25
+	for i in 4:
+		if world.column(Vector2i((bx - 1 + (i & 1) * 2) >> 4, (bz - 1 + (i >> 1) * 2) >> 4)) == null:
+			return out   # a neighbour isn't loaded yet: ask again next time
+	if world.wave_depths.size() > 4096:
+		world.wave_depths.clear()
+	world.wave_depths[key] = out
+	return out
 
 
 ## How far the waves lift or drop the water's surface at (x, z) now (metres

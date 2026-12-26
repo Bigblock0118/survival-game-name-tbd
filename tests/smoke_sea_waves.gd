@@ -16,7 +16,7 @@ static func run(t) -> void:
 	var shore := Vector2(lk.x, lk.y)
 	for i in 400:
 		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+		if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:   # the mainland, not an island on the way
 			break
 	var mid := shore - toward * 150.0
 	var w := VoxelWorld.new()
