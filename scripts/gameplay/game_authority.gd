@@ -675,6 +675,7 @@ func tick(delta: float) -> void:
 		Animals.spawn_queued(self)   # one species for one player a frame
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
+		Strandings.step(self)   # now and then a dead whale on a beach (sea animals)
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
@@ -1151,6 +1152,12 @@ func debug_set_weather(pid: int, kind: String) -> void:
 ## hurts them and their meters stay full. Not saved.
 func debug_set_god(pid: int, on: bool) -> void:
 	GodMode.switch(self, pid, on)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-24): wash a whale up on the beach
+## nearest the player, as a storm would (Strandings).
+func debug_strand_whale(pid: int) -> void:
+	Strandings.debug_strand(self, pid)
 
 
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the

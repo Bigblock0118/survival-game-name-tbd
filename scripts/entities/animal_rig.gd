@@ -7,7 +7,7 @@ extends Node3D
 ## beats the tail to match. Visual only: nothing here touches game state, and
 ## the clock is the render clock, never game time.
 
-var gait := "quad"           # quad (wolf), bound (hare), bird, fish, crab
+var gait := "quad"           # quad (wolf), bound (hare), bird, fish, fluke, crab
 var legs: Array[Node3D] = []  # hip pivots; swing about X
 var leg_phase: PackedFloat32Array = PackedFloat32Array()
 var head: Node3D = null
@@ -56,7 +56,7 @@ func _process_step(delta: float) -> void:
 	position.y = move_toward(position.y, _base_y - (lie_drop if lying else 0.0), delta * 0.8)
 	if far:
 		return
-	if lying and gait != "fish":
+	if lying and gait != "fish" and gait != "fluke":
 		for i in legs.size():
 			legs[i].rotation.x = lerpf(legs[i].rotation.x, 1.3 if i % 2 == 0 else -1.3, clampf(delta * 3.0, 0.0, 1.0))
 		if head != null:
@@ -74,6 +74,11 @@ func _process_step(delta: float) -> void:
 				head.rotation.x = sin(_t * 0.6 + jitter) * 0.08
 			if tail != null:
 				tail.rotation.x = sin(_t * 0.4 + jitter) * 0.05
+		"fluke":
+			# Porpoises, dolphins and whales (sea animals) drive with their
+			# flukes up and down, slower than a fish's tail.
+			if tail != null:
+				tail.rotation.x = sin(_t * (1.6 + _speed * 1.8) + jitter) * (0.16 + 0.14 * moving)
 		"fish":
 			# The tail always beats; faster and wider when swimming.
 			if tail != null:
