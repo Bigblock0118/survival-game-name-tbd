@@ -103,6 +103,26 @@ jobs:
       - name: No JSON key used twice (every change; question 2200)
         run: python3 .github/scripts/data_keys.py
 
+      # A link from one Markdown file to another file or heading that isn't
+      # there (a renamed or moved plan file, a heading that was reworded):
+      # the plan and the agents' rules are small files that link to each
+      # other (chosen by Block on a card, 2026-12-26).
+      - name: No broken link between Markdown files (every change)
+        run: python3 .github/scripts/doc_links.py
+
+      # Codex looks for skills only in .agents/skills, which holds a pointer
+      # file for each skill in .claude/skills (Block, 2026-12-26). Checked only
+      # on a pull request that changes either folder, so a skill that merged
+      # without its pointer never fails somebody else's change or main.
+      - name: Codex's pointer skills match .claude/skills (when either changes)
+        if: github.event_name == 'pull_request'
+        run: |
+          if grep -qE '^\.claude/skills/|^\.agents/skills/|^\.github/scripts/agent_skills\.py$' files.txt; then
+            python3 .github/scripts/agent_skills.py --check
+          else
+            echo "No skill changed."
+          fi
+
       # None used twice (the smoke test checks that too, but not for a docs-only
       # change or a draft), and a new question file numbered from this pull
       # request's own number (pull request 812: 81201 to 81299; Block, 2026-12-24).

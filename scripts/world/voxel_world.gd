@@ -4,11 +4,12 @@ extends Node
 ## through GameAuthority, which validates and then calls set_micro/set_block.
 ## Coordinates: block (1 m) and cell ("micro", 0.5 m = block * 2 + local cell).
 
-## 1024 x 320 x 1024 blocks: the map's first 1024 m (world generation phase 2;
-## Block, Q32) and 320 blocks tall (Block, 2026-12-23: "height 0-320"; it was
-## 128). Most of a column is sky: `levels` says how many of its chunks can
-## hold anything, so loops over a column stop there.
-const SIZE_CHUNKS := Vector3i(64, 20, 64)
+## 1024 x 384 x 1024 blocks: the map's first 1024 m (world generation phase 2;
+## Block, Q32) and 384 blocks tall (Block, 2026-12-26, question 3830: "Raise
+## the ceiling to 384", room over the peaks for the deep sea's lift; it was
+## 320 from 2026-12-23 and 128 before). Most of a column is sky: `levels` says
+## how many of its chunks can hold anything, so loops over a column stop there.
+const SIZE_CHUNKS := Vector3i(64, 24, 64)
 
 var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
@@ -241,7 +242,7 @@ func _reset_column(cc: Vector2i) -> void:
 		if cy >= top and not c.pending:
 			# Sky above the column's top chunk is the shared air array already,
 			# with nothing in it (`levels`): a dropped row of columns reset
-			# all 20 chunks each in one frame (30 ms when the world grew to 320).
+			# every chunk of each in one frame (30 ms when the world grew to 320).
 			c.version += 1
 			c.pending = true
 			continue
@@ -1232,7 +1233,7 @@ func _place_carvings(r: Vector2i) -> void:
 
 ## How many chunks of column (cx, cz), from the bottom, can hold anything:
 ## one more than its highest chunk that isn't all air, has been edited or
-## holds block data. The world is 320 blocks tall (20 chunks) and most of a
+## holds block data. The world is 384 blocks tall (24 chunks) and most of a
 ## column is sky, so loops over a column's chunks (meshing, unloading, the
 ## ground under a point) stop here. A column not filled yet answers the
 ## whole height, so a caller never misses a chunk. Edits only raise it.
