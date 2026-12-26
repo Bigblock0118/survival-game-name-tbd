@@ -85,6 +85,7 @@ static func strand_near(a: GameAuthority, pid: int, salt := 0, near: Array = [])
 		"yaw": atan2(down.x, down.y) + PI * 0.5, "step": 0, "work": 0, "stranded": true,
 		"spoil": lerpf(float(ss[0]), float(ss[1]), WorldGenerator.hash3(salt, 3, 0, SALT))}
 	var id := a.entities.add(e)
+	CarcassGulls.spawn_flock(a, e, CarcassGulls.flock_size(id))   # the gulls are there already (Kyle)
 	var news := float(c.get("news_m", 260.0))
 	for q in a.players:
 		var qp: Vector3 = a.players[q]["pos"]
