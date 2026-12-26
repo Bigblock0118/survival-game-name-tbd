@@ -47,8 +47,8 @@ static func spawn_members(a: GameAuthority, lid: int, leader: Dictionary, size: 
 			var p = Animals.habitat_spot(a, sp, lp.x + cos(ang) * d, lp.z + sin(ang) * d)
 			if p == null and Animals.spec(sp).get("habitat", "") != "water":
 				p = Animals.land_spot(a, lp.x + cos(ang) * d, lp.z + sin(ang) * d, lp.y)
-			if p == null:
-				continue
+			if p == null or StoreRooms.indoors(a.world, p):
+				continue   # a herd member never appears inside a closed room (Kyle, 2026-12-24)
 			var m := Animals.make(sp, p)
 			m["until_h"] = leader.get("until_h", a.clock.hours)
 			m["herd"] = lid
