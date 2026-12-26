@@ -1,36 +1,36 @@
-# Questions 4810 to 4819: fish frames, stockfish and the beach seine
+# Questions 90001 to 90099 (numbered 4810 to 4815 in pull request 791; moved in the ocean pack, pull request 900, since the storm surges use 4810 to 4814): fish frames, stockfish and the beach seine
 
 Raised by the build of Kyle's ocean picks 6 and 7, 2026-12-24 (`docs/design/fish-frames-and-seines.md`).
 The numbers below are this branch's suggestion, built so they can be seen and played; none of them is decided.
 Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
-4810. **Are the frame and stockfish numbers right?**
+90001. **Are the frame and stockfish numbers right?**
       As built: frames hold 20, 40 and 60 fish; a split fish dries in 0.6 of the time; stockfish needs 0.6 of its drying hours between -3 and 6 °C with no fire, dries in 0.55 of the time in that air (less with wind), and keeps about 100 days.
       Options:
       (a) Keep them until a playtest (recommended).
       (b) Change some now (say which).
-4811. **Should stockfish keep longer, closer to the real year or more?**
+90002. **Should stockfish keep longer, closer to the real year or more?**
       Real stockfish keeps for years; as built it keeps about 100 game days, as the game's year is short.
       Options:
       (a) Keep 100 days until a winter playtest (recommended).
       (b) A whole game year.
-4812. **Should stockfish come only from a fish frame, or from the drying rack too?**
+90003. **Should stockfish come only from a fish frame, or from the drying rack too?**
       As built only frames count cold hours.
       Options:
       (a) Frames only (recommended: the frame is the tool for a big winter catch).
       (b) Any rack.
-4813. **Are the seine's catch numbers right?**
+90004. **Are the seine's catch numbers right?**
       As built: a haul needs 15 square metres swept, catches about one fish per 100 square metres times each species' odds (herring 1.2 down to cod 0.08), at most 24, thins the stock by a quarter of the catch, and the net lasts about 40 hauls on sand (13 over rock).
       Options:
       (a) Keep them until a playtest (recommended).
       (b) Change some now (say which).
-4814. **Should two players haul more than one with a staked end?**
+90005. **Should two players haul more than one with a staked end?**
       As built the catch goes only by the water swept, so a staked end sweeps less but is not held back otherwise.
       Options:
       (a) Leave it to the swept area (recommended).
       (b) A share less for a staked end.
-4815. **Should dried and smoked fish keep their species too?**
+90006. **Should dried and smoked fish keep their species too?**
       As built only raw fish keep it; dried and smoked fish lose it when taken off the frame, so they stack together.
       Options:
       (a) Leave it as built (recommended: fewer stacks).

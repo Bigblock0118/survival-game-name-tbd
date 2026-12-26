@@ -5836,8 +5836,8 @@ func _test_m4_foraging_plants() -> void:
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
 		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet", "fen", "bog", "bog_pool"]:
 			continue   # grow only on a granite dome or in a fen, beyond the test world's first map: tests/smoke_moor.gd and smoke_fen.gd count them
-		if str(GameData.plant(sp).get("where", "")) == "stump":
-			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
+		if str(GameData.plant(sp).get("where", "")) in ["stump", "farmed"]:
+			continue   # shoots come up only on a felled stump, farmed shellfish only where a player sets them out, never generated: tests/smoke_stump_shoots.gd and smoke_sea_life.gd check them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
 		return
@@ -6300,7 +6300,7 @@ func _test_m3_survival() -> void:
 		var depth := authority.water_depth(1)
 		check(depth > 0.0 and depth <= 3.0, "standing in the stream: water %.2f m deep at your feet" % depth)
 		authority.vitals(1)["wet"] = 0.0
-		# Past the cold shock's first minutes (ColdWater, question 78402): with
+		# Past the cold shock's first minutes (ColdWater, question 90022): with
 		# the head under that long, the gasp would drown you first.
 		authority.vitals(1)["cold_in_h"] = 1.0
 		clock.hours += 0.25

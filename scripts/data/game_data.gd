@@ -1715,7 +1715,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"store_room": ["even_share", "sunk_share", "raid_mult", "heat_share"],
 		"smokehouse": ["min_m", "max_m", "ceiling_max_m", "firebox_m", "speed_mult", "hang_mult", "per_block", "hang_max", "smoke_health_per_hour"],
 	}
-	var cw: Dictionary = (sv["water"] as Dictionary).get("cold", {})   # ColdWater (Kyle, questions 78401 to 78404)
+	var cw: Dictionary = (sv["water"] as Dictionary).get("cold", {})   # ColdWater (Kyle, questions 90021 to 90024)
 	var cw_need := {"sea": ["lag_share", "swing", "min_c", "max_c"], "fresh": ["lag_share", "swing", "min_c", "max_c"],
 		"shock": ["below_c", "full_c", "minutes", "breath_cut"],
 		"tire": ["below_c", "full_c", "minutes_cold", "minutes_warm", "recover_minutes", "slow_from", "slow_mult", "no_climb"],
@@ -2274,7 +2274,6 @@ const CLIMATE_KEYS := {
 	"debug_weather": ["order", "presets"],
 	"season_look": ["lat_days_per_deg", "leaf_out", "dry", "deciduous", "evergreen", "spring"],
 	"summer_heat": ["sun_winter_c", "sun_summer_c", "dry_from_c", "dry_per_c", "dry_max_add"],
-	"tides": ["spring_range_m", "neap_range_m"],
 	"surge": ["max_m", "from_wind", "pressure_share", "build_h", "samples", "land_reach_m", "sea_taper_m", "max_cells", "player_reach_m",
 		"coast_near_m", "update_h", "budget_us", "wash_keep", "wrack_search_m", "flow_mps", "warn_ahead_h", "warn_m", "warn_near_m", "warn_again_h"],
 	"sea_fog": ["seasons", "hours", "calm_wind", "bank_period_h", "bank_from", "bank_full", "inland_m", "view_m", "colour"],

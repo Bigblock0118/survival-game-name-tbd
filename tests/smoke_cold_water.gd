@@ -1,6 +1,6 @@
 extends RefCounted
 ## Smoke checks for cold water (asked for by Kyle, 2026-12-24; questions
-## 78401 to 78404): the water's temperature by season and latitude, cold shock
+## 90021 to 90024): the water's temperature by season and latitude, cold shock
 ## cutting your breath, numb arms in cold water, clothes in the water. Own
 ## file so parallel branches don't collide in smoke_test.gd; run from there
 ## with `t` = the smoke test. Needs no world.

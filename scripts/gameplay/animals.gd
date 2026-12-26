@@ -97,7 +97,9 @@ static func night_on_day(_a: GameAuthority, species: String, h: float) -> bool:
 	# Only some months of the year: a species of the sea alone (the basking
 	# shark in summer) keeps to its "sea" months ({"sea": [from, to]}, the
 	# river fish's form, FishWaters). Fish of both waters are FishWaters'.
-	var ms: Dictionary = s.get("months", {})
+	var ms: Dictionary = {}
+	if s.get("months") is Dictionary:   # (the puffin's months are a plain list: its own season, not the sea's)
+		ms = s["months"]
 	if str(s.get("waters", "fresh")) == "sea" and ms.has("sea") and not FishWaters.in_months(ms["sea"], Calendar.month(h)):
 		return false
 	if not s.has("day_chance"):
