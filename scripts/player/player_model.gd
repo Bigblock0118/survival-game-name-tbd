@@ -66,6 +66,8 @@ const FUR_LOOKS := {
 	"fox_hide": ["surface.player_fur", Color(0.66, 0.36, 0.18), Color(1.3, 0.7, 0.4)],
 	"badger_hide": ["surface.player_fur", Color(0.52, 0.51, 0.48), Color(0.86, 0.85, 0.82)],
 	"bear_hide": ["surface.player_fur", Color(0.36, 0.25, 0.16), Color(0.62, 0.44, 0.3)],
+	"otter_hide": ["surface.player_fur", Color(0.3, 0.22, 0.16), Color(0.56, 0.42, 0.3)],
+	"seal_hide": ["surface.player_fur", Color(0.46, 0.45, 0.42), Color(0.8, 0.78, 0.72)],
 }
 const LEATHER_LOOKS := {
 	"deer_hide": ["surface.player_hide", Color(0.5, 0.36, 0.25), Color(1.04, 0.98, 0.9)],

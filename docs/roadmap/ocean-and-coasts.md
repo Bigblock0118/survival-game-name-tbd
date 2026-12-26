@@ -91,6 +91,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Save version 82; new worlds only.
    Open questions 3830 to 3833 in `docs/questions/q3830-deep-sea.md`; 3830 is for Block (the headroom over his peaks is about 36 m where it was about 100).
    Next step: Block's answer to 3830, then Kyle's look on his graphics card.
+   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
 7. **Sea animals (asked for by Kyle, 2026-12-24), in five pull requests; built on stage 4.**
    Kyle picked all eight from a list: seals, otters, porpoises and dolphins, whales (washing up too), basking sharks, jellyfish, squid and octopus, eels between rivers and the sea; then sea animals that can hurt you and sea food that can poison you.
    Building to four defaults put to Kyle (2026-12-24) until he says otherwise, open as questions 4705 to 4708: the Eurasian otter on the coast, not the sea otter of the North Pacific; whales never hunted from the shore, only found washed up; orcas never attack swimmers but can tip a canoe; a lion's mane sting hurts but doesn't kill.
@@ -130,6 +131,14 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Onshore gales raise the sea over high tide, real water comes up over low shores and drains after, fires under it go out and loose things wash off, and a warning comes an hour ahead.
    Built to the recommended answers of questions 4810 to 4812 (`docs/questions/q4810-storm-surges.md`), open until Kyle answers; how it works is in `docs/design/storm-surge.md`.
 9. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
+   2. Seals (grey and harbour) hauled out on rocks and beaches, the walrus in the far north, the Eurasian otter: first draft on branch `claude/seals-walrus-otter-1798107738` (pull request 797), built on pull request 776 for its blubber, with seal liver that poisons (part 5); next: Kyle looks at the pictures and tries it on his graphics card.
+      They haul out on the coast and hump into the sea when someone comes near, swim out and come back later; grey seal bulls bite in the autumn pupping season and walrus defend their beach all year; seal skin, walrus hide and tusks and otter pelt go through the hide work like the other pelts.
+      Kyle asked for seals now (2026-12-24), so question 3043's seals are on every coast rather than waiting for Block's shore biomes; when the rocky shore biome comes, seals can be drawn to it.
+   3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): not started.
+   4. Squid, octopus and the eels' runs between the rivers and the sea: not started.
+   5. Sea food that poisons you (shellfish in a bloom, seal liver, raw shark meat, acid weed): not started.
+   How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 79701 to 79706 in `docs/questions/q79700-seals.md`.
+8. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
