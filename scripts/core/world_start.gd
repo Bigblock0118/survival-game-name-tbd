@@ -207,6 +207,7 @@ static func panels(m: Node) -> void:
 	MaterialAdvice.warm()   # the crosshair's best-material lines, built now and not on the first look (the Low walk check's 340 ms frame)
 	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached)
 	guide_panel.tech_text = func() -> String: return TechTree.page_text(m.authority, m.local_pid)
+	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid)}
 	# E on a workpiece: the short list by the crosshair (Block, question 780).
 	var craft_picker := CraftPicker.new()
 	m.craft_picker = craft_picker
@@ -218,7 +219,8 @@ static func panels(m: Node) -> void:
 	craft_picker.guide_requested.connect(func(page): open_guide.call(page, m.craft_picker.wp_id))
 	craft_picker.closed.connect(func():
 		if not m._menu_open:
-			m.player.input_enabled = true)
+			m.player.input_enabled = true
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED))
 	craft_picker.preview_changed.connect(func(): m.player.set_outline_preview(m.craft_picker.preview()))
 	# Hold B: the emote wheel (co-op emotes, Emotes; Block).
 	var emote_wheel := EmoteWheel.new()

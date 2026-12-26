@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Higher storm seas (crests about 2 m): the sea is 6 to 12 m deep, so the troughs still clear the bed, but a swimmer is under most crests.
       (c) Lower (crests about 0.7 m in a gale).
 3801. **Does a rough sea make swimming harder?**
+      **Answered by Block (2026-12-26, on a card): (b), swimming in a rough sea also tires you faster and the waves carry you downwind. Not built yet.**
       Built: a swimmer rides up and down with the waves, and a crest over the eyes counts as under water for breath; nothing else changes.
       Options:
       (a) Leave it at that.
@@ -32,6 +33,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Low breaking waves along sea beaches in a storm (a look of its own: foam lines running up the sand).
       (c) Low wind waves on lakes too.
 3804. **Should things on the water ride the waves?**
+      **Answered by Block (2026-12-26, on a card): (a), floating items bob with the waves; the rest stays as it is. Not built yet.**
       Built: only swimmers do. Floating items, sea ice near the shore and (once sea life merges) fish, seaweed and crabs stay at the still surface; out in deep water in a storm a floating item is hidden and shown by turns as waves pass.
       Options:
       (a) Floating items bob with the waves; the rest stays as it is, being under water or in the shallows where there are no waves (recommended).

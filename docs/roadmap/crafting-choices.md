@@ -26,12 +26,17 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 - **Visual and in making order (asked for by Block, 2026-12-25: "the crafting choices should be visual and in order of when it can be made"):** first draft on main (pull request 873).
   Both runs of the pick list (can make now, missing something) are ordered by making steps from bare hands (`CraftOrder`), each row shows the icon of what it makes, and the highlighted one shows what it takes as icons with carried counts.
   Built with the two run headings until Block or Kyle answer question 87301.
-- **Tools put together part by part in the hands (asked for by Block, 2026-12-26):** first draft on branch `claude/project-thread-drp0wn` (pull request 923).
+- **Goal first, then a short list (chosen by Block on a card, 2026-12-26, option A "Pick a goal first"; asked for after his playtest: the pick list "needs a more user friendly way to pick what to craft", since one order only suits one point in progression):** first draft on main (pull request 916).
+  A long pick list (a stick's 20-odd recipes) first shows goal tiles, one per group that has rows (Tools, Hunting and traps, Fire and light, Building, Containers, ...) with "N ready, M later", then a short list inside the chosen goal, earliest first.
+  Every tile and row shows the game's own item picture, never letters (Block, 2026-12-26); a tile uses the picture of the earliest thing the goal can make.
+  Built: the tiles (`CraftChoices.goal_tiles`), a goal's list, back to the tiles, and tests; question 91601 (when the tiles show) is as built until a playtest.
+  Next step: Block's look at it in the game; the drawn tech tree (pull request 917) sorts items into similar groups, so the goals could share its group rules once that merges.
+- **Tools put together part by part in the hands (asked for by Block, 2026-12-26):** first draft on main (pull request 923).
   Block: "putting together an axe be two handed not ground placed you take the notched axe head (which should be part of knapping) in the off hand and the handle in the main hold the craft button, then have the cordage in the off hand or pitch and do the same".
   The axe head's knapping outline has a notch in each side of the butt, and the knapped item is the notched stone axe head.
   A recipe marked `"in_hands": "joins"` is joined one part at a time with hold R (the craft button is unchanged): the head and the haft make an unfinished piece (`hand_piece`), then each later part goes in the off-hand (`HandAssembly`; `docs/design/crafting.md`).
   The stone-age hafted tools are never worked on the ground; a metal tool's cast head is hammered and ground on a workpiece, which then hands it back ready to haft.
-  Next step: Block's look in the game, then the merge.
+  Next step: Block's try in the game; question 92305 (the notched head's picture) waits for him.
 ## Decisions
 
 - **Decided (Block, 2026-12-20, Q830):** laying the same stock again keeps last time's pick set straight away; E changes it before the first strike (as built).
@@ -48,3 +53,4 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 
 - Open questions 830 to 836 are in `docs/questions/q830-crafting-choices.md`.
 - Question 87301 (headings once the list runs in making order) is in `docs/questions/q87300-crafting-order.md`.
+- Question 91601 (when the goal tiles show) is in `docs/questions/q91600-craft-goals.md`.
