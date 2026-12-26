@@ -57,6 +57,11 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Shellfish farming (asked for by Kyle, 2026-12-24: "maybe add the ability to farm some type of shellfish like muscle farms"): not built, its own pull request after the sea biomes; question 77206.
    Sea food that poisons you (part 5 of Kyle's sea animals, asked for by Kyle, 2026-12-24: "can we add stuff you can eat in the ocean that is poison"): shellfish from a coast in a bloom, poisoned through cooking, and acid weed on the reefs; built on the sea biomes above; first draft on branch `claude/sea-food-poison-1798116168` (pull request 813); next: Kyle looks at the picture and tries it in the game.
    How it works is in `docs/design/sea-poisons.md`; open questions 5130 to 5134 in `docs/questions/q5130-sea-poisons.md`; seal liver waits for the seals (pull request 797).
+   Fish frames and the beach seine (Kyle's picks 6 and 7 of the ocean list, 2026-12-24: "fish drying racks and smoking to keep a big catch through winter", "beach seine nets: two players drag a net through the shallows together"): first draft on branch `claude/project-thread-cv5hkk` (draft pull request 791), not on main yet.
+   Kyle chose the recommended plan (2026-12-24): a pole frame for many fish that smokes by a fire, stockfish dried in cold dry wind just above freezing that keeps for months, fish split with a blade to dry faster, and a seine of twine, floats and sinkers that two players haul ashore by its ends (one alone stakes an end), its catch by the water swept and the local stock, snagging and wearing on rock.
+   Kyle also chose (2026-12-24, "All four ideas", then "Build it" on the pictures): raw fish keep their species and show it on the frame, fish vary in size and angle, three frame sizes (one, two and three bars for 20, 40 and 60 fish), and small fish hang in strings of four.
+   How it works is in `docs/design/fish-frames-and-seines.md`; open questions 4810 to 4815 in `docs/questions/q4810-fish-frames-seines.md`.
+   Next: CI, and Kyle's look in the game on his graphics card.
 5. **Waves on the deep sea (asked for by Kyle, 2026-12-23): first draft on main (pull request 643).**
    Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
