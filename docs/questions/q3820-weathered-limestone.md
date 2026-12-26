@@ -21,3 +21,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Block states are 16-bit, so there is no cap on how many block types the game has. The first 64 states are the generator's raw-byte set, and a block past them is placed through the slower palette path, which has not been measured for bare rock. Half-height ground blocks must sit in the first 64.
       (a) One of the first 64 states, if one is free when it is built (recommended: bare mountain rock is generated in bulk, so the fast path helps).
       (b) A later state, on the slower palette path.
+      **Answered by Block (2026-12-26, on a card): (a), one of the first 64 states if one is free when it is built. Not built yet.**
