@@ -223,10 +223,21 @@ vec3 ripples(vec2 p) {
 }
 
 void fragment() {
+	// The values handed down from the corners, held to the range they can
+	// really have. Far off the sea's triangles are thinner than a pixel, and
+	// with anti-aliasing (MSAA, on from Medium up) a pixel can be shaded at a
+	// point outside its triangle, where these are read far past their
+	// corners' values: an extrapolated depth sent the depth tint's exp() to
+	// infinity, drawn as a black dot in a bloom halo on the horizon (Kyle,
+	// 2026-12-26: "black spots out to sea again").
+	float f_salt = clamp(salt, 0.0, 1.0);
+	vec2 f_water = clamp(water, vec2(0.0), vec2(512.0, 1.0));
+	vec3 f_wave = clamp(wave, vec3(-32.0), vec3(32.0));
+	float f_tide_left = clamp(tide_left, 0.0, 512.0);
 	// The tide out: where the sea is shallower than its fall, its lowered
 	// surface would lie on the bed or under it (a film of water over the dry
 	// flats; Kyle, 2026-12-23), so none is drawn there.
-	if (tide_left < 0.04) {
+	if (f_tide_left < 0.04) {
 		discard;
 	}
 	// Daylight share underground (cave pools, Caves.shade_vertices), as AO.
@@ -247,7 +258,7 @@ void fragment() {
 		float ph0 = fract(t);
 		float ph1 = fract(t + 0.5);
 		float w = abs(ph0 - 0.5) * 2.0;
-		vec2 p = world_pos.xz * 1.4 + vec2(TIME * 0.04, TIME * 0.03) * (1.0 + 3.0 * salt);
+		vec2 p = world_pos.xz * 1.4 + vec2(TIME * 0.04, TIME * 0.03) * (1.0 + 3.0 * f_salt);
 		vec3 r0 = ripples(p - f * ph0 * 1.4);
 		vec3 r1 = ripples(p + vec2(3.7, 1.3) - f * ph1 * 1.4);
 		vec3 r = mix(r0, r1, w);
@@ -258,7 +269,7 @@ void fragment() {
 		vec2 wp = vec2(dot(world_pos.xz, wd), dot(world_pos.xz, vec2(-wd.y, wd.x)));
 		float k1 = wp.x * 2.4 - TIME * 3.0 + sin(wp.y * 0.7) * 0.8;
 		float k2 = wp.x * 4.1 + wp.y * 1.3 - TIME * 4.6;
-		float wa = max(wind_strength, sea_calm * salt) * 0.22;
+		float wa = max(wind_strength, sea_calm * f_salt) * 0.22;
 		slope += wd * (cos(k1) * 2.4 * wa + cos(k2) * 4.1 * wa * 0.4);
 		// Rain rings: a grid of cells, each with a drop at its own time.
 		if (rain_rate > 0.0) {
@@ -275,14 +286,14 @@ void fragment() {
 				}
 			}
 		}
-		slope += wave.yz;   // the sea's waves (SeaWaves)
+		slope += f_wave.yz;   // the sea's waves (SeaWaves)
 		vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 		// Depth colour: clear and bed-tinted in the shallows, deep further out.
-		float deep = 1.0 - exp(-water.x * mix(depth_falloff, sea_depth_falloff, salt));
-		vec3 col = mix(mix(shallow_colour, sea_shallow_colour, salt), mix(deep_colour, sea_deep_colour, salt), deep);
-		float sea_a = mix(mix(sea_alpha.x, sea_alpha.y, 1.0 - exp(-water.x * sea_cloud.x)), sea_alpha.z, 1.0 - exp(-water.x * sea_cloud.y));
-		float alpha = mix(mix(0.55, 0.96, deep), sea_a, salt);
+		float deep = 1.0 - exp(-f_water.x * mix(depth_falloff, sea_depth_falloff, f_salt));
+		vec3 col = mix(mix(shallow_colour, sea_shallow_colour, f_salt), mix(deep_colour, sea_deep_colour, f_salt), deep);
+		float sea_a = mix(mix(sea_alpha.x, sea_alpha.y, 1.0 - exp(-f_water.x * sea_cloud.x)), sea_alpha.z, 1.0 - exp(-f_water.x * sea_cloud.y));
+		float alpha = mix(mix(0.55, 0.96, deep), sea_a, f_salt);
 		// Fresnel: more sky and less bed at a low angle.
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		alpha = mix(alpha, 1.0, fres * 0.5);
@@ -292,7 +303,7 @@ void fragment() {
 		vec2 q = vec2(dot(world_pos.xz, dir), dot(world_pos.xz, vec2(-dir.y, dir.x)));
 		float streak = gnoise(vec2(q.x * 0.6 - TIME * speed * 0.9, q.y * 3.5)).x * 0.5 + 0.5;
 		float lap = gnoise(world_pos.xz * 3.0 + vec2(TIME * 0.2, 0.0)).x * 0.5 + 0.5;
-		float shore = smoothstep(0.1, 0.5, water.y) * smoothstep(0.45, 0.7, lap + water.y * 0.4);
+		float shore = smoothstep(0.1, 0.5, f_water.y) * smoothstep(0.45, 0.7, lap + f_water.y * 0.4);
 		float white = clamp(fm.b + smoothstep(0.7, 1.6, speed) * 0.6, 0.0, 1.0);
 		float churn = gnoise(world_pos.xz * 1.3 - f * TIME * 0.6 + vec2(0.0, TIME * 0.7)).x * 0.5 + 0.5;
 		float fast = max(white * smoothstep(0.55, 0.8, streak), fm.b * smoothstep(0.62 - fm.b * 0.3, 0.8, churn));
@@ -301,9 +312,9 @@ void fragment() {
 		fast = mix(max(fm.b, white * 0.5) * 0.35, fast, aa);
 		// White caps on the high crests of a rough sea, streaked downwind.
 		float caps = 0.0;
-		if (wave_caps > 0.0 && wave.x > 0.0) {
+		if (wave_caps > 0.0 && f_wave.x > 0.0) {
 			float broken = gnoise(wp * vec2(0.5, 1.7) - vec2(TIME * 0.8, 0.0)).x * 0.6 + gnoise(wp * vec2(1.6, 4.1) - vec2(TIME * 1.3, 0.0)).x * 0.4;
-			caps = wave_caps * 0.85 * smoothstep(0.5, 0.8, wave.x / wave_total + broken * 0.55) * mix(0.6, 1.0, aa);
+			caps = wave_caps * 0.85 * smoothstep(0.5, 0.8, f_wave.x / wave_total + broken * 0.55) * mix(0.6, 1.0, aa);
 		}
 		float foam = clamp(max(max(shore * 0.9 * aa, fast), caps), 0.0, 1.0);
 		ALBEDO = mix(col, foam_colour, foam);
@@ -314,7 +325,7 @@ void fragment() {
 		// (the flow map's alpha: 1 fresh water, a half sea that can freeze,
 		// with its own ice, 0 sea that stays open: Sea.open_at_dist; fresh
 		// water's ice goes from the shallows' to the deep water's by depth)
-		float fresh = mix(ice_at(world_pos.y), deep_ice_at(world_pos.y), clamp((water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
+		float fresh = mix(ice_at(world_pos.y), deep_ice_at(world_pos.y), clamp((f_water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
 		float ice = (fm.a > 0.75 ? fresh : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * in_map;
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
@@ -329,7 +340,7 @@ void fragment() {
 		// towards where the bed comes dry (a river's last reach keeps enough to
 		// stay whole), instead of a pale sheet with square
 		// holes in it (Kyle, 2026-12-23: "broken sea"). 1 away from the tide.
-		float thin = smoothstep(0.04, thin_fade_m, tide_left);
+		float thin = smoothstep(0.04, thin_fade_m, f_tide_left);
 		ALPHA *= thin;
 		SPECULAR *= thin;
 	} else {
@@ -372,4 +383,8 @@ void fragment() {
 		NORMAL = normalize(NORMAL + VIEW * (graze_min_cos - ndv));
 	}
 	SPECULAR *= smoothstep(0.0, graze_min_cos, ndv);
+	// Never hand the lighting a colour or cover it can't take: a non-number
+	// or an infinity comes out of fog and bloom as a black dot.
+	ALBEDO = clamp(ALBEDO, vec3(0.0), vec3(1.0));
+	ALPHA = clamp(ALPHA, 0.0, 1.0);
 }
