@@ -26,9 +26,9 @@ static func run(t) -> void:
 	var head := MaterialAdvice.ranked("hafted_stone_axe", 0)
 	var stones := _mats(head)
 	stones.sort()
-	var want: Array = (GameData.item("chert_nodule")["by_material"] as Dictionary).keys()
+	var want: Array = (GameData.recipe("axe_head")["stones"] as Array).duplicate()   # granite and limestone cobbles don't knap (Block, 2026-12-25)
 	want.sort()
-	t.check(stones == want, "a stone axe head ranks exactly the knapping stones (got %s)" % [stones])
+	t.check(stones == want, "a stone axe head ranks exactly the stones that knap (got %s)" % [stones])
 	# Chopping heads count toughness (Block, question 3130): quartzite and
 	# basalt beat flint and chert for an axe, flint stays best for a blade.
 	t.check(str(head[0]["mat"]) == "quartzite" and str(head[1]["mat"]) == "basalt", "quartzite then basalt rank best for a stone axe head (got %s)" % [_mats(head)])
@@ -73,7 +73,8 @@ static func run(t) -> void:
 	t.check(not _plain(GuideBook._item_text("copper_axe")).contains("Flint"), "the copper axe's page lists no stones")
 	# Hammerstones come in the cobble stones only.
 	var ham := _mats(MaterialAdvice.ranked("hammerstone", 0))
-	t.check(ham.has("granite") and not ham.has("mussel_shell") and not ham.has("obsidian"), "hammerstones rank cobble stones only (got %s)" % [ham])
+	t.check(ham.has("granite") and not ham.has("mussel_shell") and not ham.has("obsidian") and not ham.has("limestone"),
+		"hammerstones rank the hard cobble stones only, not limestone (Block, 2026-12-25; got %s)" % [ham])
 	# Guide pages: a multi-part tool lists every part, and says where to read more.
 	var page := _plain(GuideBook._item_text("hafted_stone_axe"))
 	t.check(page.contains("Best materials") and page.contains("Head:") and page.contains("Haft:") and page.contains("Binding:"), "the hafted axe's page lists the best materials for every part")

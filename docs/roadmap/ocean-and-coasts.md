@@ -56,7 +56,16 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
    Dugout canoes rise, fall and lean with the waves (asked for by Kyle, 2026-12-23: "make them rise with the waves"), and a big wave from the side throws the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"); on the same branch.
    Open: how high (question 3800), rough seas and swimming (3801), bigger boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
-6. **Sea animals (asked for by Kyle, 2026-12-24), in five pull requests; built on stage 4.**
+6. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on main (pull request 627).**
+   Most sea basins hold one to three islands out in the open sea, each a level beach with a low top climbing behind it; how it works is in `docs/design/sea.md`.
+   The beach lies level like the mainland's (decided by Kyle, 2026-12-23, after zigzag bands of shadow on a sloping island beach at low sun: half-block steps each throwing one).
+   Next: Kyle's look at a picture and in the game, then Block's review.
+   What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site).
+   The seabirds are the common eider, the herring gull and the puffin (decided by Kyle, 2026-12-23, on a card): first draft on main (pull request 638); their sounds and butchery are questions 3514 and 3515.
+   Untouched game and old sites: first draft on the same branch: more game on islands, deer and boar only on the larger islands (decided by Kyle, 2026-12-23: "lets keep it for larger islands"), and an old camp on most bigger islands.
+   How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
+   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
+7. **Sea animals (asked for by Kyle, 2026-12-24), in five pull requests; built on stage 4.**
    Kyle picked all eight from a list: seals, otters, porpoises and dolphins, whales (washing up too), basking sharks, jellyfish, squid and octopus, eels between rivers and the sea; then sea animals that can hurt you and sea food that can poison you.
    Building to four defaults put to Kyle (2026-12-24) until he says otherwise, open as questions 4705 to 4708: the Eurasian otter on the coast, not the sea otter of the North Pacific; whales never hunted from the shore, only found washed up; orcas never attack swimmers but can tip a canoe; a lion's mane sting hurts but doesn't kill.
    Whales wash up most often after a storm (asked for by Kyle, 2026-12-24, through the harpoons thread).
@@ -68,7 +77,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    4. Squid, octopus and the eels' runs between the rivers and the sea: not started.
    5. Sea food that poisons you (shellfish in a bloom, seal liver, raw shark meat, acid weed): not started.
    How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 79701 to 79706 in `docs/questions/q79700-seals.md`.
-7. **Later:** boats, the shore biomes of `docs/roadmap/biomes.md`.
+8. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
