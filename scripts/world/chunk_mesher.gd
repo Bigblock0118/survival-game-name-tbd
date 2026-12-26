@@ -326,6 +326,67 @@ static func _mark_own(wc: PackedColorArray, base: int, pad: PackedInt32Array, co
 		wc[k].r = minf(n / WATER_OWN, 1.0)
 
 
+## Mark the water a storm surge laid over the sea's top level (StormSurge)
+## in the colour's green, so the shader draws it at the surge's smooth height
+## instead of its cells' top. `beds` is the bed's top block of each padded
+## column a surge can flood, -1 for others (StormSurge.mesh_input; empty away
+## from the coast). Its tops' depths are counted again: a column beside it
+## the surge's cells don't reach is still the same sea, not a bank to foam
+## against.
+static func _mark_surge(wv: PackedVector3Array, wn: PackedVector3Array, wc: PackedColorArray, wu: PackedVector2Array,
+		beds: PackedInt32Array, wy0: int, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array) -> void:
+	if beds.is_empty():
+		return
+	for q in range(0, wv.size(), 4):
+		var mid: Vector3 = (wv[q] + wv[q + 1] + wv[q + 2] + wv[q + 3]) * 0.25 - wn[q] * 0.25
+		var over := wy0 + floori(mid.y) - Basins.SEA_LEVEL
+		var bed := beds[floori(mid.x) + 1 + (floori(mid.z) + 1) * P]
+		if over <= 0 or bed < 0:
+			continue
+		for k in range(q, q + 4):
+			wc[k].g = 1.0
+		if wn[q].y < 0.5:
+			continue
+		var y := floori(mid.y) + 1
+		for k in range(q, q + 4):
+			wu[k] = _surge_corner(pad, roundi(wv[k].x) + 1, y, roundi(wv[k].z) + 1, coff, cells, beds, over)
+			if wc[k].r * WATER_OWN >= WATER_DEEP - 0.01:   # (as deep as the chunk shows, or deeper: ask the bed)
+				wc[k].r = clampf(float(Basins.SEA_LEVEL + over - bed) / WATER_OWN, 0.0, 1.0)
+
+
+## _water_corner for a surge's water `over` blocks over the sea's top one: a
+## column with air there and the sea under it counts as the sea, up to the
+## same level.
+static func _surge_corner(pad: PackedInt32Array, cx: int, y: int, cz: int, coff: PackedInt32Array, cells: PackedInt32Array,
+		beds: PackedInt32Array, over: int) -> Vector2:
+	var depth := 0.0
+	var bank := 0.0
+	for o in 4:
+		var x := cx - 1 + (o & 1)
+		var z := cz - 1 + (o >> 1)
+		var c := x + z * P
+		var n := 0.0
+		var wet := false
+		var yy := y
+		while yy >= 0 and (pad[c + yy * P2] == WATER or pad[c + yy * P2] == AIR):
+			wet = wet or pad[c + yy * P2] == WATER
+			n += 1.0
+			yy -= 1
+		if yy < 0:
+			# Deeper than this chunk shows: from the generated bed.
+			n = float(Basins.SEA_LEVEL + over - beds[c]) if beds[c] >= 0 else float(WATER_DEEP)
+			wet = wet or (beds[c] >= 0 and beds[c] < Basins.SEA_LEVEL)
+		else:
+			var half := _half_under(pad, coff, cells, c + yy * P2, 1 - (o & 1), 1 - (o >> 1))
+			wet = wet or half > 0.0
+			n += half
+		if wet:
+			depth += clampf(n, 0.0, float(WATER_DEEP + over)) * 0.25
+		else:
+			bank += 0.25
+	return Vector2(depth, bank)
+
+
 ## Material at cell (cx, cy, cz) counted from block p's own cells (each -1 to
 ## 2, so a neighbouring block's touching cell): a whole block gives itself.
 static func _cell_at(pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, p: int,
@@ -1137,6 +1198,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	var wu := PackedVector2Array()
 	var wi := PackedInt32Array()
 	var water_col: Color = colors[WATER]
+	water_col.g = 0.0   # 1 marks a storm surge's water (_mark_surge)
 	water_col.a = 1.0   # the alpha is daylight underground (the water shader's AO)
 
 	var cc: Vector3i = snap["coord"]
@@ -1349,6 +1411,7 @@ static func build(snap: Dictionary) -> Dictionary:
 					elif op[nmat] == 0:
 						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
 							_layer(tex, m, d, bh), _edge_code(pad, coff, cells, halfp, op, worn, p, m, false) if d == 2 else 0.0)
+	_mark_surge(wv, wn, wc, wu, snap.get("surge", PackedInt32Array()), wy0, pad, coff, cells)
 	# A fall over a slanting lip: one smooth sheet (Block, question 921).
 	FallSheet.apply(wv, wn, snap.get("fall_sheet", {}), wx0, wz0)
 	# Daylight underground (caves, question 661): in the colour's alpha.

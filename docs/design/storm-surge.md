@@ -10,11 +10,18 @@ When a branch changes this system, it updates this file in the same pull request
   The tide comes off it (`level_m`: surge plus `Sea.tide_m`), so it floods most on a spring high tide.
   It comes from the clock and the seed alone, like the wind; none in a fixed climate (tests force one with `StormSurge.force`).
 - **The flood** (`StormSurge.step`, from the host's `GameAuthority.tick`, timed as "tick: storm surge").
-  Round each player within `coast_near_m` of the shore, a square `player_reach_m` each way is walked a little each frame (`budget_us` from `FrameBudget`) whenever the surge's level changes by a 0.5 m cell or the player moves 8 m.
-  Each walk has three parts (`_walk_some`): the sea's columns in the square get cells over their top, fewer further out and none `sea_taper_m` out; then the flood spreads out from them over the land column by column, out to `land_reach_m` inland, only while the land lies under the water, so a hollow behind a higher beach stays dry (question 4813); then the land it didn't reach is dried.
-  On land the cells from the sea's generated top up to surge plus tide, rounded to a whole metre, are water wherever they are air (`set_cells`): water filling only a block's lower half is drawn as a bank all round, white with lapping foam (`ChunkMesher._water_corner`; the first pictures), so the level goes in 1 m steps until the mesher draws half-block water tops.
-  The sea's columns are drawn lowered by the tide (the water shader, `Sea.surface_shift`), so they take the tide's metres more, rounded, and meet the flood level to half a metre.
-  The water look's flow map runs inland over the dry shore the surge can reach (`ChunkRenderer._flow_column`, `flow_mps`), so the flood's water moves and never draws as ice; the first pictures showed it frozen white in a cold spring.
+  Round each player within `coast_near_m` of the shore, a square `player_reach_m` each way is walked a little each frame (`budget_us` from `FrameBudget`) whenever the whole metre of water it needs changes or the player moves 8 m.
+  Each walk has three parts (`_walk_some`): the sea's columns in the square get cells over their top; then the flood spreads out from them over the land column by column, out to `land_reach_m` inland, only while the land lies under the water, so a hollow behind a higher beach stays dry (question 4813); then the land it didn't reach is dried.
+  The cells from the sea's generated top up to surge plus tide, rounded up to a whole metre, are water wherever they are air (`set_cells`), at sea and on land alike.
+- **Its surface** (`lift_m`, `ease_spot`; Kyle, 2026-12-26: "broken water").
+  The cells only hold the water: its surface is drawn and swum at the surge's own height, whatever the cells' top.
+  Round each player the sea is lifted over the tide by what the surge asks for, whole out to 24 m and fading to none at 64 m (`fade_m`), inside the square the cells are laid in, so the raised sea slopes back down to the tide and never ends in a wall.
+  A player more than half of `sea_taper_m` off the coast gets less of it, and none at `sea_taper_m`.
+  The lift moves as slowly as the tide does (`Sea.eased`), rises only over water already laid (`_laid_m`) and the cells stay until it is down again.
+  It is kept in `VoxelWorld.surge_spots`; `Sea.surface_shift` adds it for swimming, breath, canoes, aiming and sea animals, and `StormSurge.show` hands it to the water shader (`surge_m`, `surge_at`, `surge_fade`); a co-op client works out its own.
+  The mesher marks the surge's water in the vertex colour's green (`ChunkMesher._mark_surge`, from `StormSurge.mesh_input`) and doesn't count its cells' edge out at sea as a bank; the shader draws no sides on it.
+  While no surge is up or draining (`up`), water over the sea's level on the shore is somebody's own pool and is drawn and swum at its own top.
+- **The water it lays.** The water look's flow map runs inland over the dry shore the surge can reach (`ChunkRenderer._flow_column`, `flow_mps`), so the flood's water moves and never draws as ice; the first pictures showed it frozen white in a cold spring.
   A river or pond standing above the sea's level is left alone.
   The cells are quiet edits that keep each chunk's `modified` (`_put`, as `Trails.lay_generated`), so water flow, dams and regrowth don't wake, and a chunk no one changed comes back from the generator without the flood.
   The chunk columns it laid water in are kept (`GameAuthority.surge` "laid", not saved) and drained a little each frame once no player's surge covers them (`_drain_some`), so the water goes when the storm passes or the player moves on.
@@ -24,5 +31,5 @@ When a branch changes this system, it updates this file in the same pull request
 - **The warning** (`_warn`): a player within `warn_near_m` of the shore is told "The sea is rising with the storm..." when the sea will stand `warn_m` over high tide in `warn_ahead_h` (1 game hour) and doesn't yet, at most once in `warn_again_h`.
 - Swimming, wading, wetness, the cold water and breath read the flood's water like any water.
 - A walk costs about 3 s of one core here for the full square (most of it the distance to the shore per column), spread at `budget_us` a frame, so it takes about half a minute of play to finish; it starts again only when the level moves by a cell or the player by 8 m.
-- Limits of the first draft: the level moves in whole metres; the sea's rise tapers in 1 m steps out to sea; the surge doesn't run up river mouths; water laid in a changed chunk far from every player when the game is saved stays there until a player's walk passes over it at a lower level.
+- Limits of the first draft: a pool somebody made on the shore is taken for the surge's while one is up; in co-op the sea round another player is drawn at the tide's height from far off; the surge doesn't run up river mouths; water laid in a changed chunk far from every player when the game is saved stays there until a player's walk passes over it at a lower level.
 - No save change. Tests: `tests/smoke_storm_surge.gd`. Field guide: "The sea".
