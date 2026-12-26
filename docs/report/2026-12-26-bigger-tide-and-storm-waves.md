@@ -32,3 +32,9 @@ Kyle says it only shows when he flies fast.
 The cause is the water's flow map, which also says where the tide goes: it covers 1024 m round the player and is built a little each frame, a minute or more in a busy one.
 Past its edge the shader drew its last row on for ever, so the shore line there became a straight step from high water to low, 2 blocks tall with the new tide (reproduced with the shader alone, in a software render).
 Past the edge the shader now takes water at the sea's height as the sea, and near the edge the next map is built at its full 2 ms a frame instead of waiting for spare time.
+
+Kyle's next pictures showed a row of white spikes off a beach and behind it (2026-12-26: "broken water").
+How much of a wave stands at a spot went only by the depth there, so where deep water lies right beside sand a full storm wave stood one block out and was cut off at the shore; the bigger waves made it plain.
+Waves now die down over 24 m before any shallows, in the water that is drawn and in what swimmers, boats and fish feel.
+A steep shore drawn with the shader alone in a software render had such a cut-off wave before and has none after; the spikes themselves were not seen again on a graphics card yet.
+Building the map costs about 0.16 s more in all, spread over many frames.

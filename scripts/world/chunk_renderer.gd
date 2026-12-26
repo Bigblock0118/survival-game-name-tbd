@@ -34,6 +34,8 @@ var _fj_tops := PackedInt32Array()
 var _fj_wet := PackedInt32Array()
 var _fj_steps := PackedInt32Array()
 var _fj_white := PackedFloat32Array()
+var _fj_open := PackedFloat32Array()   # the waves' share the shallows leave, by 4 m squares (SeaWaves.spread_calm)
+var _fj_open_bytes := PackedByteArray()   # and as the shader reads it
 const WHITE_REACH := 3            # columns white water spreads from a step in the surface
 const FLOW_WIN := 1024            # metres across the flow window (a multiple of 128)
 var view_distance := 160.0
@@ -146,6 +148,12 @@ func _start_flow(center: Vector3) -> void:
 	_fj_steps = PackedInt32Array()
 	_fj_white = PackedFloat32Array()
 	_fj_white.resize(FLOW_WIN * FLOW_WIN)
+	var ow := FLOW_WIN / SeaWaves.CALM_CELL
+	_fj_open = PackedFloat32Array()
+	_fj_open.resize(ow * ow)
+	_fj_open.fill(1.0)
+	_fj_open_bytes = PackedByteArray()
+	_fj_open_bytes.resize(ow * ow)
 	_fj_i = 0
 	_fj_phase = 0
 
@@ -167,6 +175,10 @@ func _flow_step(budget_us: int) -> bool:
 					_fj_i = 0
 					continue
 				_flow_column(_flow_origin.x, _flow_origin.y, _fj_i % n, _fj_i / n)
+				var bed := SeaWaves.bed_shares(world, Vector2i((_flow_origin.x >> 4) + _fj_i % n, (_flow_origin.y >> 4) + _fj_i / n))
+				var at := (_fj_i % n) * 4 + (_fj_i / n) * 4 * n * 4
+				for k in bed.size():
+					_fj_open[at + (k & 3) + (k >> 2) * n * 4] = bed[k]
 				_fj_i += 1
 			1:   # where the surface steps (lips and feet)
 				var to := mini(_fj_i + 2048, _fj_wet.size())
@@ -194,7 +206,19 @@ func _flow_step(budget_us: int) -> bool:
 				_fj_i = to
 				if _fj_i >= _fj_wet.size():
 					_fj_phase = 4
-			4:
+					_fj_i = 0
+			4:   # the calm water round the shallows (SeaWaves.open_share), a row at a time
+				SeaWaves.spread_calm(_fj_open, n * 4, _fj_i)
+				if _fj_i >= n * 4:   # on the way back up each row is done for good
+					var row := (n * 8 - 1 - _fj_i) * n * 4
+					for k in range(row, row + n * 4):
+						_fj_open_bytes[k] = roundi(SeaWaves.eased(_fj_open[k]) * 255.0)
+				_fj_i += 1
+				if _fj_i >= n * 4 * 2:
+					_fj_phase = 5
+			5:
+				var open_img := Image.create_from_data(n * 4, n * 4, false, Image.FORMAT_R8, _fj_open_bytes)
+				water_material.set_shader_parameter("wave_open", ImageTexture.create_from_image(open_img))
 				var img := Image.create_from_data(FLOW_WIN, FLOW_WIN, false, Image.FORMAT_RGBA8, _fj_bytes)
 				water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
 				water_material.set_shader_parameter("world_size", Vector2(FLOW_WIN, FLOW_WIN))
@@ -206,6 +230,8 @@ func _flow_step(budget_us: int) -> bool:
 				_fj_wet = PackedInt32Array()
 				_fj_steps = PackedInt32Array()
 				_fj_white = PackedFloat32Array()
+				_fj_open = PackedFloat32Array()
+				_fj_open_bytes = PackedByteArray()
 	return true
 
 

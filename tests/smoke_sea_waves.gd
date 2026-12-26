@@ -65,8 +65,8 @@ static func run(t) -> void:
 	for i in range(1, 60):
 		var q := shore - toward * (i * 5.0)
 		var d := SeaWaves.sea_depth(w, q.x, q.y)
-		if d > deep_d:
-			deep_d = d
+		if d * SeaWaves.share_at(w, q.x, q.y) > deep_d:
+			deep_d = d * SeaWaves.share_at(w, q.x, q.y)   # deep, and clear of the shallows
 			deep_at = q
 		if shallow_at == Vector2.ZERO and d > 0.2 and d <= float(c["deep_from_m"]):
 			shallow_at = q
@@ -140,6 +140,7 @@ static func run(t) -> void:
 		"a swimmer's water surface rises on a crest and drops in a trough (%.2f m between them)" % (at_crest - at_trough))
 	t.check(absf(over_blocks - crest_top) < 0.001 and over_crest == -INF,
 		"inside a crest you are still in the water, and above it you aren't")
+	_steep_shore(t, w, deep_at)
 	_bad_weather(t, w, shore, toward)
 	_swimmer(t, w, deep_at)
 	_fish(t, w, deep_at)
@@ -148,6 +149,56 @@ static func run(t) -> void:
 	Climate.set_fixed(was_fixed)
 	Sea.refresh(w, 100.0)
 	w.free()
+
+
+## Waves die down before a steep bank (Kyle, 2026-12-26: a row of spikes off
+## a beach): a wall of land put in deep water, then taken away again.
+static func _steep_shore(t, w: VoxelWorld, deep_at: Vector2) -> void:
+	var cc := Vector2i(floori(deep_at.x) >> 4, floori(deep_at.y) >> 4)
+	var col: Array = w.column(cc)
+	var was: PackedInt32Array = col[0]
+	var land := was.duplicate()
+	for i in 256:
+		if (i & 15) < 4:
+			land[i] = Basins.SEA_LEVEL + 1
+	col[0] = land
+	_forget(w)
+	var edge := cc.x * 16 + 4.0
+	var z := cc.y * 16 + 8.5
+	var near := 0.0
+	var step := 0.0
+	var prev := 0.0
+	for i in 64:
+		var share := SeaWaves.share_at(w, edge + i * 0.5, z)
+		if i <= 4:
+			near = maxf(near, share)
+		step = maxf(step, absf(share - prev))
+		prev = share
+	t.check(near < 0.1 and step <= 0.05 and prev > 0.9,
+		"off a wall of land in deep water the waves die down over a stretch, not in one block (%.2f of them 2 m off, %.3f more a half metre at most, %.2f at 32 m)" % [near, step, prev])
+	# The renderer's map, spread row by row, holds what the game reads.
+	var n := 32   # squares: 8 chunk columns a side
+	var map := PackedFloat32Array()
+	map.resize(n * n)
+	var from := cc - Vector2i(4, 4)
+	for k in n * n:
+		var bed := SeaWaves.bed_shares(w, from + Vector2i((k % n) >> 2, (k / n) >> 2))
+		map[k] = bed[(k % n & 3) + (k / n & 3) * 4] if not bed.is_empty() else 1.0
+	for row in n * 2:
+		SeaWaves.spread_calm(map, n, row)
+	var off := 0.0
+	for gz in range(10, 22):
+		for gx in range(10, 22):
+			off = maxf(off, absf(SeaWaves.eased(map[gx + gz * n]) - SeaWaves._open_cell(w, from * 4 + Vector2i(gx, gz))))
+	t.check(off < 0.001, "the water is drawn with the same dying down that swimmers and boats feel (off by %.4f)" % off)
+	col[0] = was
+	_forget(w)
+
+
+static func _forget(w: VoxelWorld) -> void:
+	w.wave_open.clear()
+	w.wave_beds.clear()
+	w.wave_depths.clear()
 
 
 ## Bad weather makes a big sea (Kyle, 2026-12-26), and even its deepest

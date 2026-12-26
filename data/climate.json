@@ -244,7 +244,7 @@
 		"log_species": ["pine", "spruce", "birch", "oak"]
 	},
 	"waves": {
-		"_about": "Waves on the deep sea (asked for by Kyle, 2026-12-23; storm seas 3 m instead of 1.2 m and waves twice as long on 2026-12-26: bigger waves and swells in the deep sea with bad weather; SeaWaves). The sea's surface is the sum of 8 wave trains running fixed ways round the compass, of lengths_m (metres from crest to crest; at least 8, the water's mesh has a corner every metre), each at the speed deep water gives its length. The biggest crests stand calm_m over still water in calm weather and storm_m at Weather's full wind (a gale), by the power curve between; the sea follows the mean of the wind now and over the last build_h game hours, so it rises and lies down behind the weather. The trains running with the wind share that height by how nearly they run with it to the power spread, the longer ones taking more. Waves fade with the depth of the water: none where the sea is deep_from_m deep or less, full from deep_full_m (at most 6, the depth the water's mesh carries), and none on fresh water. White caps show from crests caps_from_m high, fully from caps_full_m. Off in a fixed climate (tests).",
+		"_about": "Waves on the deep sea (asked for by Kyle, 2026-12-23; storm seas 3 m instead of 1.2 m and waves twice as long on 2026-12-26: bigger waves and swells in the deep sea with bad weather; calm_reach_m: how far from shallow water they reach full height, so none is cut off at a steep beach; SeaWaves). The sea's surface is the sum of 8 wave trains running fixed ways round the compass, of lengths_m (metres from crest to crest; at least 8, the water's mesh has a corner every metre), each at the speed deep water gives its length. The biggest crests stand calm_m over still water in calm weather and storm_m at Weather's full wind (a gale), by the power curve between; the sea follows the mean of the wind now and over the last build_h game hours, so it rises and lies down behind the weather. The trains running with the wind share that height by how nearly they run with it to the power spread, the longer ones taking more. Waves fade with the depth of the water: none where the sea is deep_from_m deep or less, full from deep_full_m (at most 6, the depth the water's mesh carries), and none on fresh water. White caps show from crests caps_from_m high, fully from caps_full_m. Off in a fixed climate (tests).",
 		"calm_m": 0.06,
 		"storm_m": 3.0,
 		"curve": 1.6,
@@ -253,6 +253,7 @@
 		"lengths_m": [26.0, 62.0, 38.0, 80.0, 22.0, 54.0, 32.0, 70.0],
 		"deep_from_m": 2.0,
 		"deep_full_m": 6.0,
+		"calm_reach_m": 24.0,
 		"caps_from_m": 0.45,
 		"caps_full_m": 1.0
 	},
