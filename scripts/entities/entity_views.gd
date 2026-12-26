@@ -1258,10 +1258,7 @@ static func prewarm_models() -> void:
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
 					ModelMeshes.mesh(str(p))
-	var ids: Array = VoxelItems.ids()
-	for i in ids.size():
-		LoadProgress.at(0.5 + 0.4 * i / ids.size())
-		VoxelItems.mesh(ids[i])   # the voxel ground items, built from boxes
+	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
