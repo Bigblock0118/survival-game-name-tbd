@@ -611,6 +611,12 @@ func _process_step(delta: float) -> void:
 			n.rotation.z = lerp_angle(n.rotation.z, float(ride["roll"]), minf(1.0, delta * 8.0))
 		if e.has("rider") and to.distance_to(cam_at) < 2.5:
 			n.position = to   # the canoe you sit in stays under you, not eased behind (Canoes)
+			var own: Variant = _own_boat_heading(e, id) if canoe else null
+			if own != null:
+				# The boat you steer turns with you each frame, not when the
+				# heading is next sent (every 0.2 s; Kyle, 2026-12-26: turns "very snappy").
+				yaw = float(own)
+				n.rotation.y = yaw
 		# One still for good: nothing to move (the trim pass, 2026-12-20).
 		if not n.position.is_equal_approx(to) or not is_equal_approx(n.rotation.y, yaw):
 			n.position = n.position.lerp(to, minf(1.0, delta * 12.0))
@@ -1157,6 +1163,17 @@ func _model_pair(e: Dictionary) -> Array[String]:
 	var pair: Array[String] = [str(near[mini(v, near.size() - 1)]), str(far[mini(v, far.size() - 1)])]
 	return pair
 
+
+## The heading of boat `e` (id `id`) as the local player steering it has it
+## this frame, or null when they aren't its steerer (Canoes; Kyle, 2026-12-26).
+func _own_boat_heading(e: Dictionary, id: int) -> Variant:
+	if focus_node == null or not is_instance_valid(focus_node):
+		return null
+	var bid: Variant = focus_node.get("_boat_id")
+	var pid: Variant = focus_node.get("player_id")
+	if not (bid is int and pid is int) or int(bid) != id or not Canoes.steers(e, int(pid)):
+		return null
+	return focus_node.get("_boat_heading")
 
 ## True when any growth stage of a plant species has an art-pack model.
 func _species_modelled(sp: String) -> bool:

@@ -28,7 +28,7 @@ Both are boats like the dugout canoe (`docs/design/canoes.md`): every container 
   The log is used up into the raft: it keeps how many logs (`logs`), its shortest log's length and their mean thickness.
 - Getting in is refused until it has `min_logs` (4); it takes up to `max_logs` (6), each log carrying `load_per_log_kg` (`Rafts.load_kg`, `Canoes.max_load_kg`).
 - Slow (`paddle_mps` 0.9, turning 35 degrees a second), never rolls over (`tip_slope` 0), but in a rough sea the waves wash over it: from roughness `wash_from` everyone aboard gets wetter, up to `wash_wet_per_h` at the roughest (`Rafts.wash`, from `Canoes.follow`; `SeaWaves.roughness`).
-- It is a hauler (Hitch up drags it slowly into the water) and is never picked up or set down from the hand; it can't be taken apart, so it gives nothing back.
+- It is a hauler (Shift+E, or Hitch up in its panel, drags it slowly into the water) and is never picked up or set down from the hand; it can't be taken apart, so it gives nothing back.
 - The right-click line says whether rope starts a raft on the log or lashes it on beside one (`BoatHints`).
 - Drawn by `RaftMeshes` (`scripts/entities/raft_meshes.gd`): the logs side by side with bark and pale cut ends, two cross poles near the ends and rope wraps over each log, in the logs' wood colour.
 
@@ -52,3 +52,10 @@ Both are boats like the dugout canoe (`docs/design/canoes.md`): every container 
 
 - `request_paddle` is forwarded to the host (`ReplicaAuthority.FORWARDED`); getting out shows at once in the mirror for crew as for the steerer.
 - Seats freed by a player leaving or dying go through `Canoes.get_out` as before, and the steering passes on.
+
+## After Kyle's first try (2026-12-26)
+
+- Shift+E at any hauler or boat drags it with no panel open, and Shift+E again lets go (`Haulers.toggle_at`, `request_drag`; Kyle: "should be hold shift and e to drag it", the panel kept him from walking).
+- The hide boat paddles faster (2.4 m/s with a paddle, half that with bare hands; was 1.7 and 0.35 of it; Kyle: "very slow").
+- A boat whose `boat` block has `turn_accel_dps2` swings into and out of a turn at that rate instead of all at once (hide boat 150, raft 80; the dugout canoe has none and turns as before), and the boat you steer is drawn at your own heading each frame instead of the one last sent (every 0.2 s), which made its turns jump (`EntityViews._own_boat_heading`; Kyle: turns "very snapy").
+
