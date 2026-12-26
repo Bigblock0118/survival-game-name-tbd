@@ -45,7 +45,7 @@ static func run(t) -> void:
 		toward = first_dir.rotated(turn)
 		for i in 400:
 			shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-			if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+			if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:   # the mainland, not an island on the way
 				break
 		if first_shore == Vector2.INF:
 			first_shore = shore
@@ -76,21 +76,29 @@ static func _on_shore(t, a: GameAuthority, w: VoxelWorld, shore: Vector2, toward
 	# Sea flats: water a metre deep or less at high tide, with sea all round.
 	var flat := Vector3.INF
 	var deep := Vector3.INF
-	for i in range(4, 120):
-		var p := shore - toward * (i * 1.0)
-		var x := floori(p.x)
-		var z := floori(p.y)
-		if not Sea.at(w, x, z):
-			continue
-		var d := w.water_surface(x, z) - w.surface_block_y(x, z)
-		var ring := true
-		for dx in range(-6, 7, 3):
-			for dz in range(-6, 7, 3):
-				ring = ring and Sea.at(w, x + dx, z + dz)
-		if flat == Vector3.INF and d >= 1 and d <= 1 and ring:
-			flat = Vector3(x + 0.5, w.surface_block_y(x, z) + 1, z + 0.5)
-		if deep == Vector3.INF and d >= 3:
-			deep = Vector3(x + 0.5, w.surface_block_y(x, z) + 1, z + 0.5)
+	# Along the shore too: in places it falls off steeply (rock shelves, cliffs).
+	var along := Vector2(-toward.y, toward.x)
+	for side: float in [0.0, 25.0, -25.0, 50.0, -50.0, 75.0, -75.0, 100.0, -100.0]:
+		if flat != Vector3.INF:
+			break
+		for i in range(4, 120):
+			var p := shore - toward * (i * 1.0) + along * side
+			var x := floori(p.x)
+			var z := floori(p.y)
+			if not Sea.at(w, x, z):
+				continue
+			var d := w.water_surface(x, z) - w.surface_block_y(x, z)
+			var ring := true
+			for dx in range(-6, 7, 3):
+				for dz in range(-6, 7, 3):
+					ring = ring and Sea.at(w, x + dx, z + dz)
+			# The bed 2 blocks beside it, where the first stone goes, lies as high and is whole.
+			var by_side := w.surface_block_y(x + 2, z)
+			ring = ring and by_side == w.surface_block_y(x, z) and VoxelDefs.is_solid(w.get_micro((x + 2) * 2, by_side * 2 + 1, z * 2))
+			if flat == Vector3.INF and d >= 1 and d <= 1 and ring:
+				flat = Vector3(x + 0.5, w.surface_block_y(x, z) + 1, z + 0.5)
+			if deep == Vector3.INF and d >= 3:
+				deep = Vector3(x + 0.5, w.surface_block_y(x, z) + 1, z + 0.5)
 	t.check(flat != Vector3.INF, "found sea flats a metre deep near the shore")
 	if flat == Vector3.INF:
 		return

@@ -90,9 +90,11 @@ When a branch changes this system, it updates this file in the same pull request
   The water shader lifts the sea's top faces by the same sum in its vertex step and tilts the light by its slope, with white caps on high crests in a rough sea (`SeaWaves.to_shader` from `SnowView.update`; the depth is the mesh's own UV.x, the sea the flow map's alpha); one sum of 8 sines per corner, no new mesh, texture or draw.
   Chunk nodes have a 5 m cull margin so a crest standing over its mesh isn't culled.
   Game code reads the same surface (Kyle, 2026-12-23: "keep in mind we have to add boats later"): `SeaWaves.height(world, x, z)` is the metres the waves lift or drop the water there now and `roughness` the highest crest there can be; `sea_depth` reads the depth from the generator's column data the way the mesh carries it.
+  The depth at each block column's corners is kept on the world once worked out (`VoxelWorld.wave_depths`), and only the sea has any: fresh water lying at the sea's height has none.
   Swimming and breath follow it (`Swimming.surface_at`, `PlayerSurvival.water_depth`, `head_under`): a swimmer rides the waves and a crest over the eyes is under water.
   The waves carry a swimmer up and down with the water (`SeaWaves.rise_mps` in `Swimming.step`), less the deeper they dive: a storm sea rises faster than anyone swims.
-  Floating items, sea ice and animals stay at the still surface (question 3804); nothing else of swimming changes (3801); the heights are Kyle's (3800).
+  Swimming sea animals are drawn, aimed at and hit where the waves carry them (`SeaWaves.lift_of`, added in `Animals.aabb_of` and the views): the whole wave at the surface, none 6 m down, so a storm's trough leaves no fish in the air; the place they are kept (saves, their depth and the tide) doesn't change, and animals of the bed stay on it.
+  Floating items and sea ice stay at the still surface (question 3804); nothing else of swimming changes (3801); the heights are Kyle's (3800).
   Off in a fixed climate (tests); tests in `tests/smoke_sea_waves.gd`.
   Dugout canoes ride them and can be rolled by a wave from the side (`Canoes.ride`, `roll_check`; `docs/design/canoes.md`).
 - **Islands** (asked for by Kyle, 2026-12-23: "add islands", so boats have a reason later; first draft, questions 3510 to 3513 open).

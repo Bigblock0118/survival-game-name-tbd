@@ -16,7 +16,8 @@ Asked for by Kyle: "lets make the tide move 2 blocks now" and "bigger waves and 
 - They still stand only over deep water: nothing changes along the beach.
 - Swimmers are carried up and down with the water (`SeaWaves.rise_mps`), since a storm sea rises faster than anyone swims.
 - A canoe tips at a steeper wave (0.2 instead of 0.15), so bow on to the waves it is still never rolled over in a gale, and from the side it is.
-- Fish and floating items stay at the still surface as before (question 3804), which shows more with troughs this deep.
+- Swimming sea animals rise and fall with the waves, so no trough leaves a fish in the air, and aiming at them follows (`SeaWaves.lift_of`).
+- Floating items stay at the still surface as before (question 3804).
 
 No save change.
 Not seen on a graphics card yet.
