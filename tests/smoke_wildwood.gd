@@ -40,13 +40,22 @@ static func _where(t) -> void:
 		for z in range(-600, WorldGenerator.TILT_SOUTH + 1, 50):
 			inside = maxf(inside, WorldGenerator.wildwood(x, z, forest))
 	t.check(inside == 0.0, "no wildwood in or north of the first map (question 2502)")
+	# Nor anywhere in the temperate band, 10,000 blocks south of the start
+	# (Block, questions 91000 and 91005): it begins in the middle band.
+	var edge_from := int(_edge_z())
+	var band := 0.0
+	for x in range(-600, 1700, 100):
+		for z in range(WorldGenerator.TILT_SOUTH, int(WorldGenerator.TILT_SOUTH * 0.5 + WorldGenerator.BAND_TEMPERATE_M) + 1, 250):
+			band = maxf(band, WorldGenerator.wildwood(x, z, forest))
+	t.check(band == 0.0 and edge_from > WorldGenerator.TILT_SOUTH * 0.5 + WorldGenerator.BAND_TEMPERATE_M,
+		"no wildwood in the temperate band: it begins %d blocks south of the start" % (edge_from - WorldGenerator.TILT_SOUTH / 2))
 	var far := 1.0
 	for x in range(-600, 1700, 100):
-		far = minf(far, WorldGenerator.wildwood(x, 2600.0, forest))
+		far = minf(far, WorldGenerator.wildwood(x, edge_from + 1300.0, forest))
 	t.check(far == 1.0, "far to the south it is all wildwood where the ground allows")
 	# The edge blends: somewhere between, a column is partly wildwood.
 	var edge := false
-	for z in range(WorldGenerator.TILT_SOUTH, 1700, 4):
+	for z in range(edge_from - 300, edge_from + 400, 4):
 		var v := WorldGenerator.wildwood(300.0, z, forest)
 		if v > 0.1 and v < 0.9:
 			edge = true
@@ -54,10 +63,15 @@ static func _where(t) -> void:
 	t.check(w.gen.biome_at(512.0, 512.0) != "wildwood" and Surroundings.BIOME_NAMES.has("wildwood"), "the start is not wildwood, and the wildwood has a name")
 	# Wind's cached copy of the biome agrees with the generator's.
 	var agree := true
-	for z in range(900, 2400, 130):
+	for z in range(edge_from - 400, edge_from + 1100, 130):
 		if Wind.biome_at(w, 310.0, float(z)) != w.gen.biome_at(310.0, float(z)):
 			agree = false
 	t.check(agree, "Wind.biome_at matches WorldGenerator.biome_at through the wildwood's edge")
+
+
+## Where the wildwood begins: the z of its latitude, south of the start.
+static func _edge_z() -> float:
+	return WorldGenerator.z_of_latitude(-WorldGenerator.WILDWOOD_FROM_DEG)
 
 
 static func _trees(t) -> void:
@@ -110,15 +124,16 @@ static func _data(t) -> void:
 ## A region far enough south to be wildwood, made on a world of its own.
 static func _generated(t) -> void:
 	var w := VoxelWorld.new()
-	w.set_span(16, 16, 16, 16)
+	w.set_span(16, 16, 16, 32)
 	w.generate((t.world as VoxelWorld).world_seed, true, [Vector3(100, 0, 100)])
 	var before := 0
 	for e in w.generated_entities:
 		if e["type"] == "tree" and (e["species"] == "beech" or e["species"] == "linden"):
 			before += 1
 	t.check(before == 0, "the start regions grow no beech or linden")
-	w.ensure_regions_near([Vector3(200, 0, 2200)], 10.0)
-	var region := Vector2i(0, 4)
+	var deep_z := _edge_z() + 900.0   # well inside it, past the edge's wander and blend
+	w.ensure_regions_near([Vector3(200, 0, deep_z)], 10.0)
+	var region := Vector2i(0, floori(deep_z / WorldGenerator.REGION))
 	t.check(w.gen.is_built(region), "a region far to the south is made")
 	var count := {}
 	var on_floor := 0
@@ -152,11 +167,11 @@ static func _generated(t) -> void:
 		t.check(int(count.get(sp, 0)) > 20 and int(count.get(sp, 0)) < int(count.get("linden", 0)), "%s grows among them, fewer than the lindens (%d)" % [sp, int(count.get(sp, 0))])
 	# The fruit trees stand where the wildwood thins out at its edge, their fruit under them.
 	var edge_z := 0.0
-	for z in range(1024, 2400, 16):
+	for z in range(int(_edge_z()) - 400, int(_edge_z()) + 1100, 16):
 		if w.gen.biome_at(200.0, float(z)) == "wildwood":
 			edge_z = float(z)
 			break
-	t.check(edge_z > 1024.0, "the wildwood's edge lies south of the first map (z %d)" % int(edge_z))
+	t.check(edge_z > WorldGenerator.TILT_SOUTH * 0.5 + WorldGenerator.BAND_TEMPERATE_M, "the wildwood's edge lies south of the temperate band (z %d)" % int(edge_z))
 	w.ensure_regions_near([Vector3(200, 0, edge_z)], 10.0)
 	var fruit := {}
 	var slight := true
@@ -209,7 +224,7 @@ static func _aurochs(t, a: GameAuthority) -> void:
 	t.check(none, "no ground on the first map suits an aurochs")
 	var wild := 0
 	for x in range(-400, 1400, 100):
-		if Wind.biome_at(a.world, float(x), 2500.0) == "wildwood":
+		if Wind.biome_at(a.world, float(x), _edge_z() + 1200.0) == "wildwood":
 			wild += 1
 	t.check(wild > 4, "far south is wildwood, where it may live (%d of 18 places)" % wild)
 	var alive := AnimalModels.build({"type": "animal", "species": "aurochs", "id": 3})

@@ -141,8 +141,8 @@ var _clipped := {}               # "model path|cut" -> the tree model above the 
 ## a game hour so stands move through their stages. Set by main.
 var clock: GameClock
 var _plant_hour := -1
-## The world, for the tide (Sea.plant_lean: seaweed lies over when the tide
-## leaves it). Set by WorldStart; null in tests that draw no tide.
+## The world, for the water over seaweed (Sea.plant_reach: it stands no
+## higher than the water). Set by WorldStart; null in tests that draw none.
 var world: VoxelWorld
 var _tide_drawn := 0.0           # the tide the sea plants were last drawn at
 var _tide_tiles := {}            # tile key -> true: built tiles holding seaweed the tide moves
@@ -363,7 +363,7 @@ func _park_far_nodes(p: Vector3, keep: float) -> void:
 ## True when a parked kind of node at `pos` is drawn now: within the view
 ## distance, as the tiles are, or always without a focus (tests).
 func _node_in_range(pos: Vector3) -> bool:
-	return not _streaming() or _tile_dist(tile_of(pos), focus_node.global_position) <= view_distance + TILE * 0.5
+	return not _streaming() or _tile_dist(tile_of(pos), WorldOrigin.world_of(focus_node)) <= view_distance + TILE * 0.5
 
 
 func _spawn_parked(e: Dictionary) -> void:
@@ -382,7 +382,7 @@ func _rebuild_tiles(all := false) -> void:
 			_build_tile(k)
 		_dirty_tiles.clear()
 		return
-	var p := focus_node.global_position
+	var p := WorldOrigin.world_of(focus_node)
 	# Tiles marked while out of range wait apart and are looked at again only
 	# once the focus has moved WAIT_RECHECK_M: new land marks hundreds of
 	# them, and looking at all of them every frame cost about 0.5 ms (the
@@ -429,7 +429,7 @@ func _rebuild_tiles(all := false) -> void:
 func build_near_now() -> void:
 	if _streaming():
 		_focus_tile = Vector2i(-99999, -99999)
-		_stream_tiles(focus_node.global_position)
+		_stream_tiles(WorldOrigin.world_of(focus_node))
 	_rebuild_tiles(true)
 	_far.spawn_some(entities, -1, _spawn_parked)
 
@@ -575,14 +575,14 @@ func _process_system_views(delta: float) -> void:
 		if v.is_empty():
 			continue
 		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-		v.process(delta, entities, vc.global_position if vc != null else Vector3.ZERO, vc != null)
+		v.process(delta, entities, WorldOrigin.world_of(vc) if vc != null else Vector3.ZERO, vc != null)
 
 
 func _process_step(delta: float) -> void:
 	if not _falls.is_empty():
 		_step_falls(delta)
 	# Animals move every frame: ease their nodes toward the authority's state.
-	var cam_at := focus_node.global_position if focus_node != null and focus_node.is_inside_tree() else Vector3(INF, INF, INF)
+	var cam_at := WorldOrigin.world_of(focus_node) if focus_node != null and focus_node.is_inside_tree() else Vector3(INF, INF, INF)
 	for id in _animals:
 		var e := entities.get_entity(id)
 		if e.is_empty() or not _nodes.has(id):
@@ -609,8 +609,16 @@ func _process_step(delta: float) -> void:
 			to.y += float(ride["lift"])
 			n.rotation.x = lerp_angle(n.rotation.x, -float(ride["pitch"]), minf(1.0, delta * 8.0))
 			n.rotation.z = lerp_angle(n.rotation.z, float(ride["roll"]), minf(1.0, delta * 8.0))
+		elif str(e.get("type", "")) == "animal":
+			to.y += SeaWaves.lift_of(e)   # sea animals ride the waves, so a trough leaves none in the air
 		if e.has("rider") and to.distance_to(cam_at) < 2.5:
 			n.position = to   # the canoe you sit in stays under you, not eased behind (Canoes)
+			var own: Variant = _own_boat_heading(e, id) if canoe else null
+			if own != null:
+				# The boat you steer turns with you each frame, not when the
+				# heading is next sent (every 0.2 s; Kyle, 2026-12-26: turns "very snappy").
+				yaw = float(own)
+				n.rotation.y = yaw
 		# One still for good: nothing to move (the trim pass, 2026-12-20).
 		if not n.position.is_equal_approx(to) or not is_equal_approx(n.rotation.y, yaw):
 			n.position = n.position.lerp(to, minf(1.0, delta * 12.0))
@@ -628,13 +636,13 @@ func _process_step(delta: float) -> void:
 				(ch as AnimalRig).lying = lie   # bedded down (AnimalBeds)
 				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
 	if _streaming():
-		_stream_tiles(focus_node.global_position)
+		_stream_tiles(WorldOrigin.world_of(focus_node))
 	if not _far.queue.is_empty():
 		var tf := Time.get_ticks_usec()
 		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
 		FrameBudget.spend(tf)
 	_process_system_views(delta)
-	# The tide moves seaweed (Sea.plant_lean): redrawn each tenth of a metre.
+	# The tide moves seaweed (Sea.plant_reach): redrawn each tenth of a metre.
 	# Only the tiles that hold such seaweed: every built tile, inland too,
 	# was drawn again each time (the coast stutter, Kyle, 2026-12-23).
 	if world != null and absf(world.tide_m - _tide_drawn) >= 0.1:
@@ -662,8 +670,8 @@ func _process_step(delta: float) -> void:
 	var cam: Camera3D = null
 	if is_inside_tree():
 		cam = get_viewport().get_camera_3d()
-	if cam != null and cam.global_position.distance_to(_focus) > MODEL_REFOCUS_M:
-		_focus = cam.global_position
+	if cam != null and WorldOrigin.world_of(cam).distance_to(_focus) > MODEL_REFOCUS_M:
+		_focus = WorldOrigin.world_of(cam)
 		_models_dirty = true
 		if not _built_far:
 			# A camera is known: built trees take the near parts / far view
@@ -674,7 +682,7 @@ func _process_step(delta: float) -> void:
 	_rebuild_tiles()
 	# The tiles' parts drawn a block at a time, each within its own range of
 	# the camera (TileBatches; the draw call pass, 2026-12-21).
-	_batches.update(cam.global_position if cam != null else null)
+	_batches.update(WorldOrigin.world_of(cam) if cam != null else null)
 	var lt0 := Time.get_ticks_usec()
 	_log_batches.update(FrameBudget.take(LOG_BUDGET_US))
 	FrameBudget.spend(lt0)
@@ -802,13 +810,25 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 	return [Transform3D(pb0, p + Vector3(0, hm0 * (0.175 if picked else 0.5), 0)), col, tex_data("plant." + sp, 1)]
 
 
+## How tall (metres) model `mp` stands drawn with transform xf: its mesh's
+## top times the drawn height scale (1 m until the mesh is loaded).
+func _model_top(mp: String, xf: Transform3D) -> float:
+	var m: Mesh = null
+	if mp.begins_with(VoxelItems.PATH):
+		m = VoxelItems.mesh(mp.trim_prefix(VoxelItems.PATH))
+	else:
+		m = ModelMeshes.mesh(mp)
+	var top := m.get_aabb().end.y if m != null else 1.0
+	return maxf(top * xf.basis.get_scale().y, 0.01)
+
+
 ## A plant's transform with its foot at p and its middle `half` above it,
-## leaning over as far as the tide has left it (Sea.plant_lean).
+## seaweed tipped over so its top stays under the water (Sea.plant_reach).
 func _tide_leaned(e: Dictionary, b: Basis, p: Vector3, half: float, yaw: float, height_m: float) -> Transform3D:
 	if not Sea.tide_plant(e):
 		return Transform3D(b, p + Vector3(0, half, 0))
 	_tide_seen = true
-	var lean := Sea.plant_lean(world, e, height_m)
+	var lean := Sea.plant_lean(Sea.plant_reach(world, e), height_m)
 	if lean <= 0.0:
 		return Transform3D(b, p + Vector3(0, half, 0))
 	return Transform3D(Sea.lean_basis(b, yaw, lean), p + Sea.lean_basis(Basis(), yaw, lean) * Vector3(0, half, 0))
@@ -907,12 +927,14 @@ func _rebuild_models() -> void:
 			var xfs: Array[Transform3D] = [_scatter_model_xf(e, pair)]
 			if e["type"] == "item":
 				xfs = _pile_xfs(e, pair)   # a pile is drawn growing
-			var lean := 0.0
+			var reach := INF
 			if e["type"] == "plant":
-				# Seaweed the tide has left droops onto the bed (SeaweedDroop).
-				lean = Sea.plant_lean(world, e, PlantGrowth.height(e, clock.hours if clock != null else GameClock.START_HOUR))
+				# Seaweed stands no higher than the water (SeaweedDroop).
+				reach = Sea.plant_reach(world, e)
 			for mp0 in shown:
-				var mp := SeaweedDroop.path(mp0, lean)
+				var mp := mp0
+				if reach < INF:
+					mp = SeaweedDroop.path(mp0, reach / _model_top(mp0, xfs[0]))
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
@@ -1143,6 +1165,17 @@ func _model_pair(e: Dictionary) -> Array[String]:
 	var pair: Array[String] = [str(near[mini(v, near.size() - 1)]), str(far[mini(v, far.size() - 1)])]
 	return pair
 
+
+## The heading of boat `e` (id `id`) as the local player steering it has it
+## this frame, or null when they aren't its steerer (Canoes; Kyle, 2026-12-26).
+func _own_boat_heading(e: Dictionary, id: int) -> Variant:
+	if focus_node == null or not is_instance_valid(focus_node):
+		return null
+	var bid: Variant = focus_node.get("_boat_id")
+	var pid: Variant = focus_node.get("player_id")
+	if not (bid is int and pid is int) or int(bid) != id or not Canoes.steers(e, int(pid)):
+		return null
+	return focus_node.get("_boat_heading")
 
 ## True when any growth stage of a plant species has an art-pack model.
 func _species_modelled(sp: String) -> bool:
@@ -1573,8 +1606,8 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
-	if int(dp[1]) > 0:
-		mesh = SeaweedDroop.droop(mesh, float(dp[1]) / SeaweedDroop.LEVELS)
+	if int(dp[1]) >= 0:
+		mesh = SeaweedDroop.droop(mesh, SeaweedDroop.share_of(int(dp[1])))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	if not is_tree:

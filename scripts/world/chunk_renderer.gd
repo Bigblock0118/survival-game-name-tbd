@@ -20,10 +20,12 @@ const FILL_BUDGET := 2
 const FILL_BATCH := 12           # chunk columns filled on the worker threads at a time, ahead of meshing (_dispatch)
 const FILL_SCAN := 48            # queued chunks looked at in a frame while they wait for such a fill
 var _flow_seed := -1              # world seed the flow map was built for
+var _flow_drawn := Vector2i.ZERO   # the origin of the map the shader has now
 var _flow_dirty := false          # the world's flow changed (dams): build again
 var _flow_regions: Array = []     # made regions over the window when built (_flow_region_key)
 var _flow_origin := Vector2i.ZERO # the flow window's north-west corner
 const FLOW_BUDGET_US := 2000      # time a frame spends building the next flow map
+const FLOW_LATE_M := 200.0        # nearer than this to the drawn map's edge, the next one takes all of that time
 # The flow map being built (_start_flow, _flow_step); phase -1 when none.
 var _fj_phase := -1
 var _fj_i := 0
@@ -32,6 +34,8 @@ var _fj_tops := PackedInt32Array()
 var _fj_wet := PackedInt32Array()
 var _fj_steps := PackedInt32Array()
 var _fj_white := PackedFloat32Array()
+var _fj_open := PackedFloat32Array()   # the waves' share the shallows leave, by 4 m squares (SeaWaves.spread_calm)
+var _fj_open_bytes := PackedByteArray()   # and as the shader reads it
 const WHITE_REACH := 3            # columns white water spreads from a step in the surface
 const FLOW_WIN := 1024            # metres across the flow window (a multiple of 128)
 var view_distance := 160.0
@@ -100,6 +104,7 @@ func _init(w: VoxelWorld) -> void:
 	water_material.set_shader_parameter("flow_max", FLOW_MAX)
 	if world.has_signal("flow_changed"):   # dams (world generation's branch)
 		world.connect("flow_changed", func(_r) -> void: _flow_dirty = true)
+	water_material.set_shader_parameter("sea_top", Basins.SEA_LEVEL + 1.0 - ChunkMesher.WATER_DROP)
 	refresh_flow(Vector3(512.0, 0.0, 512.0))
 
 
@@ -143,6 +148,12 @@ func _start_flow(center: Vector3) -> void:
 	_fj_steps = PackedInt32Array()
 	_fj_white = PackedFloat32Array()
 	_fj_white.resize(FLOW_WIN * FLOW_WIN)
+	var ow := FLOW_WIN / SeaWaves.CALM_CELL
+	_fj_open = PackedFloat32Array()
+	_fj_open.resize(ow * ow)
+	_fj_open.fill(1.0)
+	_fj_open_bytes = PackedByteArray()
+	_fj_open_bytes.resize(ow * ow)
 	_fj_i = 0
 	_fj_phase = 0
 
@@ -164,6 +175,10 @@ func _flow_step(budget_us: int) -> bool:
 					_fj_i = 0
 					continue
 				_flow_column(_flow_origin.x, _flow_origin.y, _fj_i % n, _fj_i / n)
+				var bed := SeaWaves.bed_shares(world, Vector2i((_flow_origin.x >> 4) + _fj_i % n, (_flow_origin.y >> 4) + _fj_i / n))
+				var at := (_fj_i % n) * 4 + (_fj_i / n) * 4 * n * 4
+				for k in bed.size():
+					_fj_open[at + (k & 3) + (k >> 2) * n * 4] = bed[k]
 				_fj_i += 1
 			1:   # where the surface steps (lips and feet)
 				var to := mini(_fj_i + 2048, _fj_wet.size())
@@ -191,17 +206,32 @@ func _flow_step(budget_us: int) -> bool:
 				_fj_i = to
 				if _fj_i >= _fj_wet.size():
 					_fj_phase = 4
-			4:
+					_fj_i = 0
+			4:   # the calm water round the shallows (SeaWaves.open_share), a row at a time
+				SeaWaves.spread_calm(_fj_open, n * 4, _fj_i)
+				if _fj_i >= n * 4:   # on the way back up each row is done for good
+					var row := (n * 8 - 1 - _fj_i) * n * 4
+					for k in range(row, row + n * 4):
+						_fj_open_bytes[k] = roundi(SeaWaves.eased(_fj_open[k]) * 255.0)
+				_fj_i += 1
+				if _fj_i >= n * 4 * 2:
+					_fj_phase = 5
+			5:
+				var open_img := Image.create_from_data(n * 4, n * 4, false, Image.FORMAT_R8, _fj_open_bytes)
+				water_material.set_shader_parameter("wave_open", ImageTexture.create_from_image(open_img))
 				var img := Image.create_from_data(FLOW_WIN, FLOW_WIN, false, Image.FORMAT_RGBA8, _fj_bytes)
 				water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
 				water_material.set_shader_parameter("world_size", Vector2(FLOW_WIN, FLOW_WIN))
 				water_material.set_shader_parameter("flow_origin", Vector2(_flow_origin))
+				_flow_drawn = _flow_origin
 				_fj_phase = -1
 				_fj_bytes = PackedByteArray()
 				_fj_tops = PackedInt32Array()
 				_fj_wet = PackedInt32Array()
 				_fj_steps = PackedInt32Array()
 				_fj_white = PackedFloat32Array()
+				_fj_open = PackedFloat32Array()
+				_fj_open_bytes = PackedByteArray()
 	return true
 
 
@@ -262,13 +292,19 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 	# A river's last reach, at the sea's level, takes the tide with it
 	# (alpha 192 to 255, Sea.tide_alpha): asked only of such water.
 	var tidal := false
+	# Dry land a storm surge can flood (StormSurge) runs inland in the map,
+	# so the surge's water moves and never freezes over (question 4811).
+	var surge_reach := float(StormSurge.cfg()["land_reach_m"])
+	var inland := Vector2.ZERO
 	if not seas.is_empty():
 		var mid_d := Basins.sea_dist(seas, cx * 16 + 8.0, cz * 16 + 8.0, world.world_seed)
 		var edge := float(Snow.cfg().get("sea_ice_shore_m", 40.0))
 		if mid_d < -(edge + 32.0):
 			whole = 0
-		elif mid_d < 32.0:
+		elif mid_d < maxf(32.0, surge_reach + 12.0):
 			by_cell = true
+			if mid_d > -32.0:
+				inland = StormSurge.landward(world, cx * 16 + 8.0, cz * 16 + 8.0) * float(StormSurge.cfg()["flow_mps"])
 		tidal = whole != 0 and mid_d < Sea.TIDE_REACH + 12.0
 	for lz in 16:
 		for lx in 16:
@@ -283,13 +319,23 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 				if sdist < 0.0:
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
 				elif wet and ts[ci] == Basins.SEA_LEVEL:
-					_fj_bytes[bi + 3] = Sea.tide_alpha(sdist)
+					# A tide pool on a rock shelf keeps its water (TidePools).
+					_fj_bytes[bi + 3] = 255 if TidePools.pool_depth(cx * 16 + lx, cz * 16 + lz, world.world_seed, sdist) > 0.0 else Sea.tide_alpha(sdist)
+					if sdist < TidePools.CAVE_REACH_M and TidePools.cliff_h(cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed) >= TidePools.CLIFF_MIN:
+						_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128   # a sea cave's mouth: the sea's own water
 				elif not wet and sdist < SEA_EDGE_M:
 					# The beach beside the sea is marked as the sea is: the
 					# shader reads this map smoothed, and a "no tide" cell of
 					# sand beside the water left the sea's last row half
 					# lowered, sloping up to the sand (Kyle, 2026-12-24).
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
+				elif not wet and sdist < TidePools.CAVE_REACH_M and TidePools.cliff_h(cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed) >= TidePools.CLIFF_MIN:
+					# A sea cliff's ground is marked as the sea, so a sea
+					# cave's water under it takes the whole tide, out to its
+					# walls (TidePools).
+					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
+				if not wet and sdist >= SEA_EDGE_M and sdist < surge_reach:
+					f = inland
 			_fj_bytes[bi] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 2] = 0
@@ -363,6 +409,15 @@ static func _white_spread(tops: PackedInt32Array, steps: PackedInt32Array, w: in
 					out[q] = v
 
 
+## Is p so near the edge of the flow map being drawn (or past it) that the
+## next one can't wait for spare time? With no time to spare a frame gives it
+## a tenth of its budget, a minute or more for a map: a boat or a flight gets
+## past the edge by then, where the tide and the current aren't known.
+func _flow_late(p: Vector3) -> bool:
+	var inside := Rect2(Vector2(_flow_drawn), Vector2(FLOW_WIN, FLOW_WIN)).grow(-FLOW_LATE_M)
+	return not inside.has_point(Vector2(p.x, p.z))
+
+
 func _flow_stale(p: Vector3) -> bool:
 	if _flow_dirty or _flow_seed != world.world_seed or _flow_region_key(_flow_origin) != _flow_regions:
 		return true
@@ -399,25 +454,26 @@ func _process_step(_delta: float) -> void:
 	_check_world()
 	var fp := Vector3(512.0, 0.0, 512.0)   # no focus (tests): the first 1024 m map
 	if focus_node != null and is_instance_valid(focus_node):
-		fp = focus_node.global_position
+		fp = WorldOrigin.world_of(focus_node)
 	# One flow map is built at a time; a change while it is built starts the
 	# next one after it.
 	if _fj_phase < 0 and _flow_stale(fp):
 		_start_flow(fp)
 	if _fj_phase >= 0:
 		var tf := Time.get_ticks_usec()
-		_flow_step(FrameBudget.take(FLOW_BUDGET_US))   # from the frame's shared background budget
+		# From the frame's shared background budget, unless it is late.
+		_flow_step(FLOW_BUDGET_US if _flow_late(fp) else FrameBudget.take(FLOW_BUDGET_US))
 		FrameBudget.spend(tf)
 	if focus_node != null and is_instance_valid(focus_node):
-		stream_around(focus_node.global_position)
+		stream_around(WorldOrigin.world_of(focus_node))
 	_collect_dirty()
 	_dispatch()
 	_upload(upload_budget)
 	if focus_node != null and is_instance_valid(focus_node):
 		var tg := Time.get_ticks_usec()
-		_step_groups(focus_node.global_position)
+		_step_groups(WorldOrigin.world_of(focus_node))
 		tg = FrameTimes.lap("chunk meshes: ground groups", tg)
-		_step_culling(_camera_pos(focus_node.global_position))
+		_step_culling(_camera_pos(WorldOrigin.world_of(focus_node)))
 		FrameTimes.add("chunk meshes: hidden chunks", tg)
 
 
@@ -431,7 +487,7 @@ func stream_radius() -> float:
 func _wanted(cc: Vector3i, extra := 0.0) -> bool:
 	if focus_node == null or not is_instance_valid(focus_node):
 		return true
-	return _col_dist(cc, focus_node.global_position) <= stream_radius() + extra
+	return _col_dist(cc, WorldOrigin.world_of(focus_node)) <= stream_radius() + extra
 
 
 ## Horizontal distance from p to the nearest point of chunk cc's column.
@@ -752,7 +808,7 @@ func _set_mesh(cc: Vector3i, mesh: ArrayMesh, keep_pieces := false) -> void:
 		mi = MeshInstance3D.new()
 		mi.position = Vector3(cc * VoxelDefs.CHUNK)
 		mi.visibility_range_end = view_distance
-		mi.extra_cull_margin = 2.0   # the sea's waves stand over its mesh (SeaWaves)
+		mi.extra_cull_margin = 5.0   # the sea's waves stand over its mesh (SeaWaves)
 		add_child(mi)
 		_instances[cc] = mi
 	mi.mesh = mesh
@@ -792,7 +848,7 @@ func set_shadows(on: bool) -> void:
 func _camera_pos(focus: Vector3) -> Vector3:
 	var vp := get_viewport()
 	var c3 := vp.get_camera_3d() if vp != null else null
-	return c3.global_position if c3 != null else focus
+	return WorldOrigin.world_of(c3) if c3 != null else focus
 
 
 ## Chunks the camera can't see (ChunkCulling) are drawn for their shadows
@@ -1067,7 +1123,7 @@ func build_all_now() -> Dictionary:
 	_check_world()
 	if focus_node != null and is_instance_valid(focus_node):
 		_focus_col = Vector2i(-99999, -99999)
-		stream_around(focus_node.global_position)
+		stream_around(WorldOrigin.world_of(focus_node))
 	_collect_dirty()
 	var t0 := Time.get_ticks_usec()
 	# Fill the columns these chunks and their neighbours need on all threads
@@ -1108,9 +1164,9 @@ func build_all_now() -> Dictionary:
 	# caps while swimming and boats felt them (Kyle, 2026-12-25: "the water
 	# texture freezes not the hit box"). Behind the loading screen it costs
 	# about 0.4 to 0.7 s.
-	if focus_node != null and is_instance_valid(focus_node) and _flow_stale(focus_node.global_position):
+	if focus_node != null and is_instance_valid(focus_node) and _flow_stale(WorldOrigin.world_of(focus_node)):
 		LoadProgress.at(0.97)
-		refresh_flow(focus_node.global_position)
+		refresh_flow(WorldOrigin.world_of(focus_node))
 	return {"chunks_meshed": work.size(), "wall_ms": (t1 - t0) / 1000.0,
 		"upload_ms": (Time.get_ticks_usec() - t1) / 1000.0, "cpu_ms_total": cpu_ms, "tris": total_tris}
 

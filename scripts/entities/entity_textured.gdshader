@@ -28,6 +28,7 @@ global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float wind_gust;
 global uniform float rain_wet;
+#include "res://scripts/world/world_origin.gdshaderinc"
 // Undoes the node's own movement for the bark wrap, so the bark of a tree
 // going over (EntityViews._step_falls) stays put on it.
 uniform mat4 anchor = mat4(1.0);
@@ -80,15 +81,15 @@ void vertex() {
 	up_bright = 1.0;
 	up_rel = 0.0;
 	decid = INSTANCE_CUSTOM.a < -0.5 ? -INSTANCE_CUSTOM.a : 0.0;
-	clump_n = season_hash(MODEL_MATRIX[3].xyz * 3.1);
+	clump_n = season_hash((MODEL_MATRIX[3].xyz + world_origin) * 3.1);
 	if (mode > 0.5) {
 		tex_uv = UV;
 		if (mode < 1.5) {
 			vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 			float hh = clamp(wp.y - MODEL_MATRIX[3].y, 0.0, 2.0);
-			float ph = dot(MODEL_MATRIX[3].xz, vec2(0.37, 0.21));
+			float ph = dot(MODEL_MATRIX[3].xz + world_origin.xz, vec2(0.37, 0.21));
 			float sway = wind_strength * (0.6 + 0.4 * sin(TIME * 1.7 + ph)) + wind_gust * 0.8;
-			float flutter = sin(TIME * 6.0 + ph * 3.0 + wp.x + wp.z) * 0.02 * (wind_strength + 0.15);
+			float flutter = sin(TIME * 6.0 + ph * 3.0 + wp.x + wp.z + world_origin.x + world_origin.z) * 0.02 * (wind_strength + 0.15);
 			vec3 disp = vec3(wind_dir.x, 0.0, wind_dir.y) * (sway * 0.12 * hh) + vec3(flutter, 0.0, flutter * 0.7) * hh;
 			mat3 m = mat3(MODEL_MATRIX);
 			VERTEX += vec3(dot(m[0], disp) / dot(m[0], m[0]), dot(m[1], disp) / dot(m[1], m[1]), dot(m[2], disp) / dot(m[2], m[2]));

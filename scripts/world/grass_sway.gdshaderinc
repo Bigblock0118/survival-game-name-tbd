@@ -11,6 +11,7 @@
 global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float wind_gust;
+#include "res://scripts/world/world_origin.gdshaderinc"
 #include "res://scripts/world/season.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
@@ -77,7 +78,7 @@ void vertex() {
 	grass_lod = COLOR.a < 0.5 ? vec2(1.0, 0.0) : fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	float band = max(grass_fade.y - grass_fade.x, 0.001);
 	float own = band * clamp(grass_ramp, 0.05, 1.0);
-	float start = grass_fade.x + fade_hash(MODEL_MATRIX[3].xz) * (band - own);
+	float start = grass_fade.x + fade_hash(MODEL_MATRIX[3].xz + world_origin.xz) * (band - own);
 	grass_show = (1.0 - clamp((gd - start) / own, 0.0, 1.0)) * clamp(appear, 0.0, 1.0);
 	// A clump that is all the way out, or drawn by another detail level at
 	// this distance, is drawn as nothing at all.
@@ -90,7 +91,7 @@ void vertex() {
 		VERTEX *= vec3(wide * stay, stay, wide * stay);
 	}
 	if (grass_vary_h > 0.0) {
-		vec2 at = floor(MODEL_MATRIX[3].xz * 64.0);
+		vec2 at = floor((MODEL_MATRIX[3].xz + world_origin.xz) * 64.0);   // where it stands in the world, not where it is drawn
 		vec4 q = fract(at.xyxy * vec4(0.1031, 0.1030, 0.0973, 0.1099));
 		q += dot(q, q.wzxy + 33.33);
 		vec4 r = fract((q.xxyz + q.yzzw) * q.zywx);
@@ -111,8 +112,8 @@ void vertex() {
 	// own units, scaled by the instance transform).
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float hh = clamp(wp.y - MODEL_MATRIX[3].y, 0.0, 1.6);
-	float ph = dot(MODEL_MATRIX[3].xz, vec2(0.41, 0.23));
-	float wave = sin(TIME * 1.9 + ph + dot(wp.xz, wind_dir) * 0.35);
+	float ph = dot(MODEL_MATRIX[3].xz + world_origin.xz, vec2(0.41, 0.23));
+	float wave = sin(TIME * 1.9 + ph + dot(wp.xz + world_origin.xz, wind_dir) * 0.35);
 	float sway = (wind_strength * (0.7 + 0.3 * wave) + wind_gust) * 0.22 + 0.025 * sin(TIME * 2.3 + ph * 2.0);
 	vec3 disp = vec3(wind_dir.x, 0.0, wind_dir.y) * sway * hh * hh;
 	disp.y = -length(disp.xz) * 0.35 * hh;

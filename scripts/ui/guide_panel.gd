@@ -17,6 +17,7 @@ var _found: Label
 var _back: Button
 var _page_title: Label
 var _text: RichTextLabel
+var _block_picture: TextureRect
 var _preview: PatternPreview
 var _right: VBoxContainer   # the page column: title, text, pattern
 # Moving around (question 3004, Block 2026-12-23): Forward beside Back, the
@@ -36,6 +37,7 @@ var _tabs: TabBar
 var _tech_panel: TechTreePanel   # the drawn tech tree, shown in place of the page text
 var _tech_list := false          # the tech tree page shows its list instead of the drawing
 var _wide := false               # the page column is as wide as it gets (the drawn tree)
+var _refit_waiting := false      # a second fit_screen is due next frame (_refit_next_frame)
 var _tab := "guides"   # the tab whose chapters the list shows (GuideBook.tabs)
 var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## The player's journal page (Block's progression aid 4), set by main:
@@ -174,6 +176,13 @@ func setup() -> void:
 	_page_title.add_theme_font_override("font", UiStyle.heading_font())
 	_page_title.add_theme_color_override("font_color", UiStyle.INK_HEAD)
 	right.add_child(_page_title)
+	_block_picture = TextureRect.new()
+	_block_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_block_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_block_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_block_picture.custom_minimum_size.y = GuideBlockPicture.SIZE
+	_block_picture.hide()
+	right.add_child(_block_picture)
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = true
 	_text.custom_minimum_size = Vector2(0, 260)
@@ -473,7 +482,15 @@ func follow(meta: String) -> void:
 	open_page(meta)
 
 
+func _show_block_picture() -> void:
+	_block_picture.texture = GuideBlockPicture.for_page(_page) if visible else null
+	_block_picture.visible = _block_picture.texture != null
+	# Keep the minimum column height unchanged on short displays.
+	_text.custom_minimum_size.y = 260 - GuideBlockPicture.SIZE if _block_picture.visible else 260
+
+
 func _show_text() -> void:
+	_show_block_picture()
 	_sections.clear()
 	var tree_on := _page == TECH and tech_text.is_valid() and tech_state.is_valid() and not _tech_list
 	_text.visible = not tree_on
@@ -482,6 +499,7 @@ func _show_text() -> void:
 		_wide = tree_on
 		if visible:
 			fit_screen()
+			_refit_next_frame()
 	if tree_on:
 		_tech_panel.refresh(tech_state.call())
 		return
@@ -750,10 +768,13 @@ func open_on(page := "") -> void:
 	visible = true
 	if page != "":
 		open_page(page)
+	elif _page.begins_with("block:"):
+		_show_block_picture()
 	if fresh:
 		show_tab(GuideBook.tab_of(_page))
 		_fold_all()
 	fit_screen()
+	_refit_next_frame()
 
 
 ## Every chapter folded: the guide begins with the list of chapters only
@@ -808,6 +829,22 @@ func fit_screen() -> void:
 	position = ((vp - size) * 0.5).round()
 
 
+## Fit the guide again a frame later, once its columns have their widths.
+## The tech tree's heading wraps to its width, so measured before the page
+## column is laid out (the guide opened straight onto the tree) it asked for
+## one word a line: the guide grew about 2,800 px tall and the tree was drawn
+## off screen, a blank page (build 15's picture tour on Kyle's card, 2026-12-26).
+## A Control never shrinks below the size it was given, so it is measured again.
+func _refit_next_frame() -> void:
+	if _refit_waiting or not is_inside_tree():
+		return
+	_refit_waiting = true
+	await get_tree().process_frame
+	_refit_waiting = false
+	if visible:
+		fit_screen()
+
+
 func open() -> void:
 	open_on("")
 
@@ -856,6 +893,7 @@ func close() -> void:
 	if searching():
 		_search.text = ""
 		_on_search_changed()
+	_show_block_picture()
 	closed.emit()
 
 

@@ -56,7 +56,7 @@ func start(free_fly := false, from := Vector3.INF) -> void:
 		_hide_hands(true)
 		yaw = player.yaw
 		pitch = clampf(player.pitch, -1.2, 0.6)
-		_view = player.camera.global_position
+		_view = WorldOrigin.world_of(player.camera)
 	active = true
 	player.input_enabled = false
 	player.velocity = Vector3.ZERO

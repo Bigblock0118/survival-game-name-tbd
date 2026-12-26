@@ -45,6 +45,8 @@ static func _list() -> Array:
 		PotBellows,
 		TrailMarkers,
 		Settlements,
+		ShellfishFarms,
+		Seines,
 	]
 
 

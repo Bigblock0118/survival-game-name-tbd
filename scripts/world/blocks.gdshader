@@ -19,6 +19,7 @@ uniform sampler2DArray blocks : source_color, filter_linear_mipmap_anisotropic, 
 // upward faces darken and turn glossier, sides a little.
 global uniform float rain_wet;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/world_origin.gdshaderinc"
 // Lying snow (Snow, SnowView; question 200): its depth in cm (snow_any: the
 // most at any height), and a cover map around the camera (R = height of the
 // highest thing covering each 1 m column, from cover_origin over cover_size
@@ -64,7 +65,7 @@ float ice_at(float y) {
 }
 
 
-varying vec3 world_pos;
+varying vec3 world_pos;   // drawn (shifted by the floating origin): textures repeat every metre, so they read it as it is
 varying vec3 world_normal;
 varying flat float layer;
 varying flat float voff;
@@ -230,7 +231,7 @@ vec3 path_edge(vec3 own, vec2 uv, vec2 gx, vec2 gy, float code, vec3 turn) {
 	dl = min(dl, mix(vec4(9.0), vec4(d5), wear_pick(l5)));
 	dl = min(dl, mix(vec4(9.0), vec4(d6), wear_pick(l6)));
 	dl = min(dl, mix(vec4(9.0), vec4(d7), wear_pick(l7)));
-	float nz = edge_noise(world_pos.xz) * 2.0 - 1.0;
+	float nz = edge_noise(world_pos.xz + world_origin.xz) * 2.0 - 1.0;   // world_pos is the drawn (shifted) one
 	vec4 score = dl - EDGE_FRAY * nz * vec4(1.0, 2.0, 3.0, 4.0);
 	int best = 0;
 	for (int k = 1; k < 4; k++) {
@@ -300,15 +301,18 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.0;
 	float snow_cm = snow_any > 0.05 && n.y > 0.5 ? snow_at(world_pos.y) : 0.0;
 	if (snow_cm > 0.05) {
-		vec2 cuv = (world_pos.xz - cover_origin) / cover_size;
+		// The cover map's corner and centre are world positions: shifted
+		// first (whole numbers, so exactly), then compared.
+		vec2 cuv = (world_pos.xz - (cover_origin - world_origin.xz)) / cover_size;
 		bool in_map = cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0;
-		vec2 off = abs(world_pos.xz - cover_centre);
+		vec2 off = abs(world_pos.xz - (cover_centre - world_origin.xz));
+		vec2 at = world_pos.xz + world_origin.xz;
 		bool far_out = max(off.x, off.y) > cover_far;
 		if ((in_map && world_pos.y >= texture(cover, cuv).r - 0.02) || (!in_map && far_out)) {
 			// Patchy at first, whole once it is a few cm deep.
-			float patch = snow_noise(world_pos.xz * 1.3) * 0.6 + snow_noise(world_pos.xz * 4.1) * 0.4;
+			float patch = snow_noise(at * 1.3) * 0.6 + snow_noise(at * 4.1) * 0.4;
 			float cover_share = smoothstep(0.0, 1.0, snow_cm / 6.0 - patch * 0.9 + 0.2);
-			vec3 snow = vec3(0.86, 0.89, 0.93) * (0.94 + 0.06 * snow_noise(world_pos.xz * 9.0));
+			vec3 snow = vec3(0.86, 0.89, 0.93) * (0.94 + 0.06 * snow_noise(at * 9.0));
 			ALBEDO = mix(ALBEDO, snow, clamp(cover_share, 0.0, 1.0));
 			ROUGHNESS = mix(ROUGHNESS, 0.8, cover_share);
 		}

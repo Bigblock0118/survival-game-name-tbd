@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 		_timer -= delta
 		if _timer > 0.0:
 			return
-		_begin(focus_node.global_position)
+		_begin(WorldOrigin.world_of(focus_node))
 	var t0 := Time.get_ticks_usec()
 	_scan_some(FrameBudget.take(SCAN_BUDGET_US))
 	FrameBudget.spend(t0)
@@ -125,7 +125,7 @@ func _add(p: Array) -> void:
 
 func _show() -> void:
 	var count := _buf.size() / FLOATS
-	global_position = _origin
+	WorldOrigin.place(self, _origin)
 	if _mm.instance_count != count:
 		_mm.instance_count = count
 	if count > 0:

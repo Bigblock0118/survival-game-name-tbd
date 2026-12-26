@@ -72,6 +72,28 @@ static func toggle(a: GameAuthority, pid: int) -> Dictionary:
 	var e := Storage.open_entity(a, pid)
 	if e.is_empty() or not is_hauler(e):
 		return a._fail(pid, "Open a pole drag sled or sledge first (E on it), then hitch it up.")
+	return _hitch(a, pid, e)
+
+
+## Shift+E (Kyle, 2026-12-26: "should be hold shift and e to drag it", since
+## the panel stays open and you can't walk with it): hitch up hauler `id`
+## aimed at, with no panel; Shift+E again (`id` -1, or the one pulled) lets
+## go of the one being pulled.
+static func toggle_at(a: GameAuthority, pid: int, id: int) -> Dictionary:
+	var cur := hitched_to(a, pid)
+	if not cur.is_empty() and (id < 0 or id == int(cur["id"])):
+		unhitch(a, pid)
+		a.feedback.emit(pid, "You let go of the traces.")
+		return {"ok": true, "action": "unhitch", "id": int(cur["id"])}
+	var e := a.entities.get_entity(id) if id >= 0 else {}
+	if e.is_empty() or not is_hauler(e):
+		return a._fail(pid, "Aim at a drag sled, sledge or boat and press Shift+E to drag it.")
+	if not a._in_reach(pid, e["pos"]):
+		return a._fail(pid, "Too far away.")
+	return _hitch(a, pid, e)
+
+
+static func _hitch(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
 	if e.has("hitched") and int(e["hitched"]) != pid:
 		return a._fail(pid, "Someone else is pulling it.")
 	var boat_why := Canoes.hitch_refusal(a, e, pid)
