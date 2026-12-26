@@ -242,6 +242,7 @@ Systems, one file each:
 - [Floodplains along big rivers](docs/design/floodplain.md): flat valley floors of deep silt beside basin rivers, oxbow ponds, alder carr and meadowsweet, none in the first map (`WorldGenerator.FLOOD_W`, `on_floodplain`).
 - [Footprints and animal tracks](docs/design/footprints.md): prints of players and land animals in snow, mud and sand, how they fade, reading them with the crosshair (`Footprints`, `FootprintViews`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
+- [Gamepad and controller](docs/design/controller.md): a gamepad sending the keys and mouse buttons the game reads, held as long as its buttons are, its layout in `data/controls.json`, analog walking, the right stick as mouse look, the menu cursor (`PadInput`), button prompts and pictures that follow the pad (`PadPrompts`).
 - [Granite moor](docs/design/granite-moor.md): granite domes beyond the first map (`Geology.domes`), the heath upland, tors, peat hollows, heather, bilberry, gorse, bracken and cotton grass.
 - [Ground stone axes and adzes](docs/design/ground-stone.md): sandstone slabs, ground axes and adzes, hewing.
 - [Haulers: travois and sledge](docs/design/haulers.md): travois and sledge, hitching, lashed logs.

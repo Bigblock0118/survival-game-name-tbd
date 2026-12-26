@@ -62,6 +62,7 @@ var snow_view: SnowView         # lying snow and ice in the block and water shad
 
 func _ready() -> void:
 	UserDataMove.run()   # main.tscn run on its own skips the start screen
+	PadInput.ensure(get_tree())   # gamepads (PadInput); the start screen adds it first
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# The window's close button saves first, like Esc → Quit game (Block,
 	# question 752): main handles the close request (_notification).
