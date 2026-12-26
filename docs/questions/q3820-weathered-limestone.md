@@ -14,9 +14,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Only its look: it breaks, drops and quarries like limestone (recommended).
       (b) It is softer (frost-shattered) and breaks a little faster, giving more rubble.
       **Answered by Block (2026-12-26, on a card): (a), only its look: it breaks, drops and quarries like limestone. Not built yet.**
-3822. **Where else does weathered limestone show?** (open)
+3822. **Where else does weathered limestone show?**
       (a) Only on bare mountain rock and cliff faces above the tree line (recommended).
       (b) Also on the lowland's bare limestone hilltops and outcrops.
+      **Answered by Block (2026-12-26, on a card): (a), only on bare mountain rock and cliff faces above the tree line; lowland limestone keeps its look. Not built yet.**
 3823. **Should weathered limestone take one of the first 64 block states, which the generator writes fastest, or a later one?** (open)
       Block states are 16-bit, so there is no cap on how many block types the game has. The first 64 states are the generator's raw-byte set, and a block past them is placed through the slower palette path, which has not been measured for bare rock. Half-height ground blocks must sit in the first 64.
       (a) One of the first 64 states, if one is free when it is built (recommended: bare mountain rock is generated in bulk, so the fast path helps).
