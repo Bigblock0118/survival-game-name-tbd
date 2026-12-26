@@ -11,3 +11,12 @@ So the fix goes further: a ripple tipped away from the eye left the surface seen
 On the software renderer the low-sun glitter path and the far sea look the same as before.
 It still needs a look on Kyle's graphics card.
 No save version change.
+
+## Third step: values read outside the triangle (2026-12-26)
+
+Kyle saw one black dot again, in a bloom halo on the horizon, in a test copy that already had the second step (screenshot, 06:38 UTC).
+Far off the sea's triangles are thinner than a pixel, and with anti-aliasing (MSAA, on from Medium up) a pixel can be shaded at a point outside its triangle, where the values the mesher hands down (depth, bank share, salt, waves, the tide left) are read far past their corners' values.
+An extrapolated depth sends the depth tint's `exp()` to infinity, which fog and bloom draw as a black dot.
+The water shader now clamps those values to the range they can really have before using them, and clamps its colour and cover at the end.
+Lavapipe with MSAA 4x, 17:30 cloudy and gale toward the sun: 0 black pixels before and after, and the sea looks the same.
+Lavapipe never showed the dots, so this is checked only by Kyle's look on his card.
