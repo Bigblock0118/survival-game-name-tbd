@@ -637,6 +637,8 @@ func _cure_pass(spread: bool) -> void:
 	FrameTimes.lap("tick: curing, fire spread, trails: container liquids", started)   # under the tick part it is part of
 	Weirs.step(self)
 	TideWatch.step(self)   # the tide turning, told to players by the sea (question 4953)
+	Flotsam.step(self)   # a gale's driftwood and wrack on the beach (question 4950)
+	SaltPans.step(self, cured_until, clock.hours)   # the sun drying brine in salt pans (question 4951)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
 	cured_until = clock.hours
