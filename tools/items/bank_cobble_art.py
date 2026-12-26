@@ -32,29 +32,45 @@ STONES = {
 
 
 def cells(look):
-    """A flattened egg about 15 by 11 by 12 cm, its top a little paler where it dried."""
-    rx, ry, rz = 0.072, 0.05, 0.058
+    """The quartzite cobble's cells (the same shape as the basalt cobble's), recoloured by rock.
+
+    Block's playtest, 2026-12-26: a granite cobble's model was not the same as the other
+    knapping stones'. Each tone of the quartzite model is scaled towards the stone's own tone,
+    and a few dark and light grains are added the way the first egg-shaped draft had them.
+    """
+    boxes = json.load(open("assets/models/voxel_items.json"))["quartzite_cobble"]
+    lo = [min(b[q] for b in boxes) for q in range(3)]
+    base = tuple(sum(b[6 + q] * (b[3] - b[0]) for b in boxes) / sum(b[3] - b[0] for b in boxes) for q in range(3))
+    tones, dark, light, dn, ln = STONES[look]
+    want = tuple(sum(t[q] for t in tones) / len(tones) for q in range(3))
     out = {}
-    n = int(math.ceil(max(rx, ry, rz) / V)) + 1
-    for a in range(-n, n):
-        for b in range(0, 2 * n):
-            for k in range(-n, n):
-                x, y, z = (a + 0.5) * V, (b + 0.5) * V - ry, (k + 0.5) * V
-                # a touch egg-shaped: fuller at +x
-                sx = rx * (1.06 if x > 0 else 0.94)
-                if (x / sx) ** 2 + (y / ry) ** 2 + (z / rz) ** 2 > 1.0:
-                    continue
-                # tones in patches of 3 cells, so the stone reads smooth, with a few grains
-                h = (((a // 3) * 73856093) ^ ((b // 3) * 19349663) ^ ((k // 3) * 83492791) ^ 2025122) & 0xffff
-                g = ((a * 73856093) ^ (b * 19349663) ^ (k * 83492791)) & 0xffff
-                tones, dark, light, dn, ln = STONES[look]
-                col = tones[(h >> 3) % len(tones)]
-                if g % dn == 0:
-                    col = dark
-                elif g % ln == 0:
-                    col = light
-                out[(a, b, k)] = col
+    for b in boxes:
+        ni = int(round((b[3] - b[0]) / V))
+        for n in range(ni):
+            a = int(round((b[0] - lo[0]) / V)) + n
+            y = int(round((b[1] - lo[1]) / V))
+            k = int(round((b[2] - lo[2]) / V))
+            col = tuple(min(255, int(round(b[6 + q] * want[q] / base[q]))) for q in range(3))
+            g = ((a * 73856093) ^ (y * 19349663) ^ (k * 83492791)) & 0xffff
+            if g % dn == 0:
+                col = dark
+            elif g % ln == 0:
+                col = light
+            out[(a, y, k)] = col
     return out
+
+
+def recolour_icon(look):
+    """The quartzite cobble's icon with each pixel scaled towards the stone's own tone."""
+    import numpy as np
+    from PIL import Image
+    im = np.array(Image.open(ICONS % "quartzite_cobble").convert("RGBA")).astype(float)
+    solid = im[..., 3] > 200
+    base = im[solid][:, :3].mean(axis=0)
+    tones = STONES[look][0]
+    want = np.array([sum(t[q] for t in tones) / len(tones) for q in range(3)])
+    im[..., :3] = np.clip(im[..., :3] * want / base, 0, 255)
+    return Image.fromarray(im.astype("uint8"), "RGBA")
 
 
 def entry(c):
@@ -81,7 +97,7 @@ def main():
     for look in STONES:
         d = entry(cells(look))
         write_line(look, d)
-        voxel_icons.render(d).save(ICONS % look)
+        recolour_icon(look).save(ICONS % look)
         made[look] = d
         print(look + ":", len(d["c"]), "cells; icon", ICONS % look)
     lines = [l for l in open(OUT).read().split("\n") if not l.strip().startswith('"round_stone":')]
