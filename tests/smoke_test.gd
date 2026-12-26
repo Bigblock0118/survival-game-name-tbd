@@ -22,7 +22,12 @@ var passes := 0
 var report := {}
 var fake_ms := [0]
 
+## These steps need a new player's skills and time, clear placement sites,
+## or seed entities untouched by other steps, including in the default order.
 const FRESH_STEPS := [
+	"test_m4_foraging_plants", "smoke_player_hud_answers", "smoke_litter_trails",
+	"smoke_ground_raids", "smoke_canoes", "smoke_herding",
+	"test_digging", "test_m41_animals", "smoke_pounding", "smoke_night3_rain",
 	"test_spade_and_place", "test_loose_placement", "test_items", "test_water_world",
 	"test_m2_crafting", "test_m3_survival", "test_m4_firewood", "test_m4_food_drying",
 	"test_m41_coppice", "test_answered_trails", "smoke_quick_save", "smoke_torch_lighting",
@@ -2404,6 +2409,7 @@ func _run_fixture(step: String, run_step: Callable) -> void:
 	var shared_clock := clock
 	var shared_ms := int(fake_ms[0])
 	var fixed := Climate.is_fixed()
+	var shared_seed := Climate.weather_seed()
 	var shared_bank := banked
 	banked = {}
 	fake_ms[0] = 0
@@ -2413,6 +2419,9 @@ func _run_fixture(step: String, run_step: Callable) -> void:
 		fixture_world.generate(SEED, true)
 		fixture_world.fill_all()
 	world = fixture_world
+	# Other steps generate maps with other seeds. Reusing our terrain
+	# skips generate(), which normally sets this global weather seed.
+	Climate.set_seed(world.world_seed)
 	world.pop_dirty()
 	entities = EntityManager.new()
 	root.add_child(entities)
@@ -2437,12 +2446,16 @@ func _run_fixture(step: String, run_step: Callable) -> void:
 			world.regenerate_columns(columns.keys())
 		world.water_over.clear()
 		world.spills.clear()
+		# Old edits would consume the next player's water and growth budgets.
+		world.edit_log.clear()
+		world.growth_log.clear()
 	world = shared_world
 	entities = shared_entities
 	authority = shared_authority
 	clock = shared_clock
 	fake_ms[0] = shared_ms
 	banked = shared_bank
+	Climate.set_seed(shared_seed)
 	Climate.set_fixed(fixed)
 
 
