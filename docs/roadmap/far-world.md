@@ -48,5 +48,10 @@ East and west the climate does not change.
    Rivers keep above the map floor however far south their strips' tilt runs (`RIVER_FLOOR`).
    Kyle's taiga draft (pull request 743) turns degrees into distance with `LAT_DEG_PER_KM`, which is gone: it needs `WorldGenerator.z_of_latitude` instead, a small change on his branch.
    The rare tin moors still lie 2 to 7 km from the start (question 2506); whether they repeat far out is question 91004, open.
-3. **Long trips:** memory and save size on a walk of tens of kilometres, co-op with players far apart, maps far out, and the walk test far from the start.
-   Not started.
+3. **Long trips (first checks done; a memory follow-up proposed).**
+   The walk test can start anywhere (`tests/walk_test.gd -- --from=X,Z`): started 50,000 blocks north it makes the land, keeps the picture centred and holds its frame limits.
+   A scripted trip of 8,000 blocks north from 9,000 out, across the first band edge (headless, Medium, at three times a sprint): the save afterwards is 197 KB, since a save holds only what was changed.
+   Memory is the finding: the game's own memory grew from about 1,715 MB to 2,276 MB over 7,350 blocks, about 76 MB for every 1,000 blocks of new land, and none of it comes back until the world is loaded again.
+   That is how main behaves today (`docs/roadmap/memory-release.md`, whose step 5, the baseline copy of generated entities, is not built; the chunk dictionary's packed columns are kept as well), but a map this size makes it matter: a straight run to the border would add about 5 GB.
+   Proposed, not built: let a region far behind every player go whole (its packed columns and its baseline slice written to the save folder or packed, taken back when someone returns), as its own pull request; question 91008, open.
+   Not checked yet: co-op with players far apart, and maps far out.

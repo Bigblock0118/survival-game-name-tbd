@@ -57,3 +57,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) as built, a flat temperate band; (b) a slight drift inside it, from 2.5 degrees south at its southern end to 2.5 north at its northern end (1.5 °C either way), so the north of the band has short spells of walkable ice; (c) a colder winter at the start itself, for every band.
      Recommended: (a), which is what the bands were described as; (b) is a small change if winters near the start feel too mild in a playtest.
      Open.
+91008. **Whether land far behind every player is let go to keep memory flat on long trips.**
+     Measured on pull request 910 (a scripted trip of 8,000 blocks through new land, headless, Medium): about 76 MB more memory for every 1,000 blocks, never given back until the world is loaded again; main does the same today, but with the border at 65,536 blocks a straight run to it would add about 5 GB, more than the Minimum tier's 8 GB machine has to spare.
+     Options: (a) build it next, as its own pull request: a region further than a set distance from every player is let go whole, its columns and its list of generated things packed or written beside the save, and taken back when someone returns (step 5 of `docs/roadmap/memory-release.md`, taken further); (b) leave it until a playtest shows a long trip running short of memory; (c) a simpler stop-gap, a note in the game when memory runs high that saving and loading frees it.
+     Recommended: (a), since "hours of running" is what the bigger world is for.
+     Open.
