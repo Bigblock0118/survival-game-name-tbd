@@ -47,9 +47,10 @@ static func run(t) -> void:
 		var bed := float(w.surface_block_y(flat.x, flat.y) + 1)   # the flats' top face
 		t.check(t._approx(cv.x, float(w.water_surface(flat.x, flat.y) + 1), 0.001) and t._approx(cv.y, 1.0, 0.001),
 			"the sea's water covers the flats at high water and takes the whole tide")
+		t.check(t._approx(cv.z, 1.0, 0.001), "the cover map marks the sea's water, which takes no raised snow layer")
 		t.check(bed < cv.x - 0.02, "at high water the flats get no snow")
 		t.check(bed >= cv.x + cv.y * -1.0 - 0.02, "with the tide a metre out the flats are open to the sky")
 	if dry.x != 1 << 30:
 		var cd := SnowView.cover_at(w, dry.x, dry.y)
-		t.check(cd.y == 0.0 and t._approx(cd.x, SnowView.cover_height(w, dry.x, dry.y), 0.0001), "dry land's cover takes no tide")
+		t.check(cd.y == 0.0 and cd.z == 0.0 and t._approx(cd.x, SnowView.cover_height(w, dry.x, dry.y), 0.0001), "dry land's cover takes no tide")
 	w.free()
