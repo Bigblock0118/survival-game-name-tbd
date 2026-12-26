@@ -245,7 +245,7 @@ func _refresh(reset: bool) -> void:
 	if _on_tiles:
 		_title.text = "Make from the %s: what for?" % from
 	elif _goal != "" and not _tiles.is_empty():
-		_title.text = "Make from the %s: %s" % [from, _goal.to_lower()]
+		_title.text = "Make from the %s: %s" % [from, _goal]
 	else:
 		_title.text = "Make from the %s" % from
 	_redraw()
@@ -380,9 +380,12 @@ func _tile_box(tex: Texture2D, name_text: String, sub: String, sel: bool, dim: b
 	var l := _plain_label(name_text, UiStyle.ACCENT if sel else UiStyle.TEXT, 13)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(TILE_W - 14.0, 0)   # without a width the wrapped name is one letter wide and tall
 	v.add_child(l)
 	var sl := _plain_label(sub, UiStyle.TEXT_DIM, 11)
 	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sl.clip_text = true
+	sl.custom_minimum_size = Vector2(TILE_W - 14.0, 0)
 	v.add_child(sl)
 	return pc
 
