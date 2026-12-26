@@ -7,8 +7,11 @@ extends MeshInstance3D
 ## One flat sheet at the sea's height, drawn with the chunks' own water
 ## material, so it takes the same tide, colour, ripples and fog, and fills
 ## in the sea out to RADIUS_M round the camera. It is made of CELL_M squares
-## where `Basins.sea_dist` says open sea (MARGIN_M off every shore, so it
-## never lies over a beach or an island), worked out a few rows a frame from
+## that reach the sea anywhere (`Basins.sea_dist` under REACH_M at the middle,
+## islands left out: past the drawn chunks no land is drawn, so a square that
+## stopped short of the shore left the bare sky showing in a stepped gap round
+## every coast and island; where land is drawn it stands above the sheet and
+## hides it), worked out a few rows a frame from
 ## the frame's shared budget when the camera has moved REBUILD_M from where
 ## it was last made. The water shader cuts it away within `far_hole_m` of the
 ## eye, where the chunks draw their own water, and gives it no waves (its
@@ -17,7 +20,8 @@ extends MeshInstance3D
 
 const CELL_M := 64.0
 const RADIUS_M := 3072.0      # fog has hidden the sea by here at every view distance
-const MARGIN_M := 48.0        # a square's middle at least this far out from the shore
+const REACH_M := CELL_M * 0.71   # a square's middle at most this far inland: half its diagonal, so any square touching the sea
+const FAR_M := RADIUS_M * 1.42  # the camera's far plane while the sheet is drawn: out to its corners (main.apply_graphics)
 const REBUILD_M := 512.0      # the sheet is made again when the camera is this far from its middle
 const HOLE_IN_M := 16.0       # the sheet starts this far inside the view distance, under the last chunks' water
 const SINK_M := 0.2           # under the sea's top, so the chunks' water lies over it where both are drawn
@@ -80,7 +84,8 @@ static func new_job(mid: Vector2) -> Dictionary:
 
 
 ## Work out rows of the sea mask until `until_us`; true once every row is done.
-## A square is sea where its middle is MARGIN_M out from every shore. Static,
+## A square is sea where any of it may be (its middle within REACH_M of the
+## sea, islands not counted). Static,
 ## so the smoke test can run it whole (until_us below 0: no limit).
 static func work_rows(job: Dictionary, s: int, until_us: int) -> bool:
 	var n := cells()
@@ -99,7 +104,7 @@ static func work_rows(job: Dictionary, s: int, until_us: int) -> bool:
 					block * CELL_M, block * CELL_M), s)
 			var x := x0 + (float(i) + 0.5) * CELL_M
 			var z := z0 + (float(j) + 0.5) * CELL_M
-			sea[j * n + i] = 1 if Basins.sea_dist(seas[key], x, z, s) < -MARGIN_M else 0
+			sea[j * n + i] = 1 if Basins.sea_dist(seas[key], x, z, s, false) < REACH_M else 0
 		job["row"] = j + 1
 		if until_us >= 0 and Time.get_ticks_usec() >= until_us:
 			break

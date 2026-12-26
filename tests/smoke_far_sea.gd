@@ -4,7 +4,11 @@ extends RefCounted
 ## `_job["sea"]`, which resized a copy, so the first row wrote into an empty
 ## array and the sheet was never made in the game. A job round the shore
 ## nearest the start must hold every square, work them all out and build a
-## mesh.
+## mesh. Block's look build on a real card (2026-12-26) showed dark stepped
+## gaps round islands and shores, where squares stopped short of the sea, and
+## a straight far edge where the camera's far plane cut the sheet off: the
+## square on the shore line itself is sea now, and the far plane reaches the
+## sheet's corners.
 
 
 static func run(t) -> void:
@@ -30,5 +34,15 @@ static func run(t) -> void:
 		wet += b
 	t.check(done and int(job["row"]) == n and sea.size() == n * n, "every row of the mask is worked out")
 	t.check(wet > 0 and wet < n * n, "round a shore some squares are sea and some are not (%d of %d)" % [wet, n * n])
+	var mid: Vector2 = job["mid"]
+	var at := func(p: Vector2) -> int:
+		var i := int(floor((p.x - mid.x + FarSea.RADIUS_M) / FarSea.CELL_M))
+		var j := int(floor((p.y - mid.y + FarSea.RADIUS_M) / FarSea.CELL_M))
+		return sea[j * n + i]
+	t.check(at.call(shore) == 1, "the square on the shore line is drawn as sea, so no gap opens between the shore and the sheet")
+	var inland := shore + toward * 256.0
+	t.check(Basins.sea_dist_at(inland.x, inland.y, seed) > FarSea.CELL_M and at.call(inland) == 0,
+		"a square well inland is left out")
+	t.check(FarSea.FAR_M >= FarSea.RADIUS_M * sqrt(2.0), "the camera's far plane while the sheet is drawn reaches its corners")
 	var mesh := FarSea.sheet(sea)
 	t.check(mesh != null and mesh.get_surface_count() > 0, "the sheet builds a mesh from the mask")
