@@ -1,6 +1,6 @@
 extends RefCounted
 ## Smoke checks for islands (asked for by Kyle, 2026-12-23: "add islands",
-## so boats have a reason later): most sea basins hold one to three islands
+## so boats have a reason later): most sea basins hold several islands of mixed sizes
 ## out in the open sea, placed by the seed, each a beach climbing to a low
 ## top, its shore well out from the mainland's. Own file so parallel
 ## branches don't collide in smoke_test.gd; run from there with `t` = the
@@ -18,6 +18,9 @@ static func run(t) -> void:
 	var off_shore := true
 	var closest := Vector4.ZERO
 	var closest_d := INF
+	var small := 0
+	var large := 0
+	var apart := true
 	for sd in [seed, 1, 777, 424242, 9001]:
 		for bz in range(-6, 7):
 			for bx in range(-6, 7):
@@ -29,8 +32,17 @@ static func run(t) -> void:
 						with += 1
 				elif not list.is_empty():
 					inside_ok = false   # (land basins never have islands)
+				for k in list.size():
+					for k2 in range(k + 1, list.size()):
+						var o := list[k2]
+						if Vector2(list[k].x, list[k].y).distance_to(Vector2(o.x, o.y)) < (list[k].z + o.z) * (1.0 + Basins.ISLE_WOBBLE) + Basins.ISLE_GAP - 0.01:
+							apart = false
 				for c in list:
 					isles += 1
+					if c.z < Basins.ISLE_SMALL_HI:
+						small += 1
+					elif c.z >= Basins.ISLE_BIG_LO:
+						large += 1
 					if Basins.sea_dist_at(c.x, c.y, sd) <= 0.0 or Basins.isle_rise(Basins.seas_for(Rect2(c.x, c.y, 0.0, 0.0), sd), c.x, c.y) < 0.0:
 						inside_ok = false
 					if sea_checks.mainland_dist(c.x, c.y, sd) > -(c.z * (1.0 + Basins.ISLE_WOBBLE) + Basins.ISLE_SHORE):
@@ -39,8 +51,13 @@ static func run(t) -> void:
 					if sd == seed and dd < closest_d:
 						closest_d = dd
 						closest = c
-	t.check(seas > 0 and float(with) / seas > 0.6 and float(with) / seas < 0.95,
-		"most sea basins hold islands (%d of %d, %d islands)" % [with, seas, isles])
+	t.check(seas > 0 and float(with) / seas > 0.85,
+		"nearly every sea basin holds islands (%d of %d, %d islands)" % [with, seas, isles])
+	# A mix of sizes (Block, question 3511: "we need more larger and smaller
+	# islands"): many small ones, a large one in a good share of the basins.
+	t.check(small * 4 > isles and large * 5 > seas,
+		"islands come in a mix of sizes (%d small, %d large of %d, in %d sea basins)" % [small, large, isles, seas])
+	t.check(apart, "no two islands of a basin crowd each other")
 	t.check(inside_ok, "each island's middle is land, and only sea basins have islands")
 	t.check(off_shore, "every island's shore keeps well out from the mainland's")
 	if closest_d == INF:
