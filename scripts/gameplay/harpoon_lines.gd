@@ -76,6 +76,11 @@ static func after_throw(a: GameAuthority, pid: int, tool_id: String, addr: Strin
 		a.players[pid]["last_swing"] = int(a.players[pid]["last_swing"]) + int(back * 1000.0)
 		a.feedback.emit(pid, "You haul the harpoon back in on its line.")
 	res["hauled_back"] = true
+	# Show it: the head flies out to where it went and is hauled back over
+	# haul_back_s (HarpoonLineViews; Kyle, 2026-12-26: "it won't throw" when
+	# nothing could be seen). Kept as plain numbers so a save takes it.
+	var end: Vector3 = res.get("fly_end", res.get("land", a.players[pid]["pos"]))
+	a.players[pid]["line_cast"] = {"at": [end.x, end.y, end.z], "t": int(a.now_ms.call()), "s": float(cfg().get("haul_back_s", 1.2))}
 
 
 ## The harpoon is fast in `e`: the line runs from pid to it.
@@ -122,6 +127,9 @@ static func release(a: GameAuthority, pid: int, how: String) -> void:
 ## Each tick: lines whose animal died come home, lines let go are dropped.
 static func tick(a: GameAuthority) -> void:
 	for pid in a.players:
+		var lc = a.players[pid].get("line_cast")
+		if lc is Dictionary and int(a.now_ms.call()) - int(lc.get("t", 0)) > 5000:
+			a.players[pid].erase("line_cast")   # the cast has been drawn: drop it
 		if not a.players[pid].has("line_to"):
 			continue
 		var e := held_animal(a, int(pid))

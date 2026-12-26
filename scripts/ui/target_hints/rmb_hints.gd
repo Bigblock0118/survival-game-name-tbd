@@ -99,6 +99,9 @@ static func _action(c: HintCtx, t: Dictionary, st: Dictionary) -> Array:
 	r = WorkpieceHints.rmb(c, t, st, item, name)
 	if r != null:
 		return r
+	r = ItemHints.rmb_throw(c, t, st, item, name)   # a spear or harpoon is thrown, never placed
+	if r != null:
+		return r
 	r = ItemHints.rmb_place(c, t, st, item, name)
 	if r != null:
 		return r

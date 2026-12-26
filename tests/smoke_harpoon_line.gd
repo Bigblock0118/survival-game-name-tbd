@@ -46,6 +46,31 @@ static func run(t, site: Vector3i) -> void:
 	var held = Inventory.held(inv)
 	t.check(rm.get("ok", false) and rm.get("hauled_back", false) and held != null and str(held["item"]) == "harpoon_line",
 		"a missed harpoon is hauled back on its line, not left lying")
+	# Kyle, 2026-12-26: "it won't throw and it's not clear how to use it".
+	# The cast is drawn (out along the line, then back) and the box says what
+	# right click does wherever the harpoon is aimed.
+	var lc = a.players[1].get("line_cast")
+	t.check(lc is Dictionary and (lc["at"] as Array).size() == 3 and float(lc["s"]) > 0.0
+		and Vector3(float(lc["at"][0]), float(lc["at"][1]), float(lc["at"][2])).distance_to(at) > 3.0,
+		"a missed throw leaves a cast for the view to draw, out where the harpoon flew")
+	var hv := HarpoonLineViews.new()
+	hv.setup(a, null)
+	var head: Array = hv._cast_head(1, a.players[1])
+	t.check(head.size() == 2 and (head[0] as Vector3).distance_to(head[1]) < 0.5,
+		"the drawn cast starts at the hand and flies out from there")
+	hv.free()
+	var hc := HintCtx.new()
+	hc.authority = a
+	hc.entities = a.entities
+	hc.pid = 1
+	var throw_hint = ItemHints.rmb_throw(hc, {"kind": "voxel"}, Inventory.held(inv), "harpoon_line", "harpoon on a line")
+	t.check(throw_hint is Array and str(throw_hint[0]) == "RMB" and str(throw_hint[1]).begins_with("Throw the harpoon"),
+		"aimed at the ground or water, the box says right click throws the harpoon")
+	var spear_hint = ItemHints.rmb_throw(hc, {"kind": "voxel"}, Quality.make_stack("wooden_spear"), "wooden_spear", "wooden spear")
+	t.check(spear_hint is Array and str(spear_hint[1]) == "Throw the wooden spear", "the box says right click throws a spear too")
+	t.tick(6000)
+	HarpoonLines.tick(a)
+	t.check(not a.players[1].has("line_cast"), "a drawn cast is dropped from the player a few seconds later")
 
 	# A hit that doesn't kill makes it fast.
 	var deer := _fresh_deer(t, site, 6.5)
