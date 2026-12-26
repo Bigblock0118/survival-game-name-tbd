@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cv6w8bdb5sxrc"
+path="res://.godot/imported/surface_coat_curled_octopus.png-840b8d352674d7f3878b5559be4084fb.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_curled_octopus.png"
+dest_files=["res://.godot/imported/surface_coat_curled_octopus.png-840b8d352674d7f3878b5559be4084fb.image"]
+
+[params]
+

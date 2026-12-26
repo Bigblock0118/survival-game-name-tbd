@@ -338,9 +338,19 @@ func _steps() -> Array:
 		["smoke_sea", func() -> void: load("res://tests/smoke_sea.gd").run(self)],
 		["smoke_sea_waves", func() -> void: load("res://tests/smoke_sea_waves.gd").run(self)],
 		["smoke_sea_life", func() -> void: load("res://tests/smoke_sea_life.gd").run(self)],
+		["smoke_coast_finds", func() -> void: load("res://tests/smoke_coast_finds.gd").run(self)],
 		["smoke_islands", func() -> void: load("res://tests/smoke_islands.gd").run(self)],
 		["smoke_seabirds", func() -> void: load("res://tests/smoke_seabirds.gd").run(self)],
+		["smoke_sea_animals", func() -> void: load("res://tests/smoke_sea_animals.gd").run(self)],
+		["smoke_seals", func() -> void: load("res://tests/smoke_seals.gd").run(self)],
+		["smoke_squid_eels", func() -> void: load("res://tests/smoke_squid_eels.gd").run(self)],
+		["smoke_cold_water", func() -> void: load("res://tests/smoke_cold_water.gd").run(self)],
+		["smoke_storm_surge", func() -> void: load("res://tests/smoke_storm_surge.gd").run(self)],
+		["smoke_sea_fog", func() -> void: load("res://tests/smoke_sea_fog.gd").run(self)],
+		["smoke_tide_pools", func() -> void: load("res://tests/smoke_tide_pools.gd").run(self)],
 		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
+		["smoke_sea_dangers", func() -> void: load("res://tests/smoke_sea_dangers.gd").run(self)],
+		["smoke_sea_poisons", func() -> void: load("res://tests/smoke_sea_poisons.gd").run(self)],
 		["smoke_chum", func() -> void: load("res://tests/smoke_chum.gd").run(self)],
 		["smoke_fish_ponds", func() -> void: load("res://tests/smoke_fish_ponds.gd").run(self)],
 		["smoke_tidal_weir", func() -> void: load("res://tests/smoke_tidal_weir.gd").run(self)],
@@ -366,6 +376,7 @@ func _steps() -> Array:
 		["smoke_double_doors", func() -> void: load("res://tests/smoke_double_doors.gd").run(self, _find_flat_site(190, 260))],
 		["smoke_m5_stakes", func() -> void: load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))],
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
+		["smoke_fish_frames", func() -> void: load("res://tests/smoke_fish_frames.gd").run(self)],
 		["smoke_weir_wood", func() -> void: load("res://tests/smoke_weir_wood.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
 		["smoke_m5_farming", func() -> void: load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))],
@@ -438,6 +449,7 @@ func _steps() -> Array:
 		["smoke_moor_gives", func() -> void: load("res://tests/smoke_moor_gives.gd").run(self, _find_flat_site(150, 236))],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_harpoon_line", func() -> void: load("res://tests/smoke_harpoon_line.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_ground_raids", func() -> void: load("res://tests/smoke_ground_raids.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_tap_bark", func() -> void: load("res://tests/smoke_tap_bark.gd").run(self, Vector3i(-1, -1, -1))],
@@ -476,6 +488,10 @@ func _steps() -> Array:
 		["smoke_weed_tufts", func() -> void: load("res://tests/smoke_weed_tufts.gd").run(self, _find_flat_site(540, 450))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_canoes", func() -> void: load("res://tests/smoke_canoes.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_boats", func() -> void: load("res://tests/smoke_boats.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_star_sky", func() -> void: load("res://tests/smoke_star_sky.gd").run(self)],
+		["smoke_sea_sighting", func() -> void: load("res://tests/smoke_star_sky.gd").sea_sighting(self)],
+		["smoke_hand_lines", func() -> void: load("res://tests/smoke_hand_lines.gd").run(self, _find_flat_site(380, 320))],
 		["smoke_steer_refusals", func() -> void: load("res://tests/smoke_steer_refusals.gd").run(self)],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
 		["smoke_forwarding_all", func() -> void: load("res://tests/smoke_forwarding_all.gd").run(self)],
@@ -5819,8 +5835,8 @@ func _test_m4_foraging_plants() -> void:
 			continue   # grow only on a granite dome or in a fen, beyond the test world's first map: tests/smoke_moor.gd and smoke_fen.gd count them
 		if str(GameData.plant(sp).get("where", "")) in ["taiga", "taiga_wet"]:
 			continue   # the taiga lies far north of the first map: tests/smoke_taiga.gd counts them
-		if str(GameData.plant(sp).get("where", "")) == "stump":
-			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
+		if str(GameData.plant(sp).get("where", "")) in ["stump", "farmed"]:
+			continue   # shoots come up only on a felled stump, farmed shellfish only where a player sets them out, never generated: tests/smoke_stump_shoots.gd and smoke_sea_life.gd check them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
 		return
@@ -6283,6 +6299,9 @@ func _test_m3_survival() -> void:
 		var depth := authority.water_depth(1)
 		check(depth > 0.0 and depth <= 3.0, "standing in the stream: water %.2f m deep at your feet" % depth)
 		authority.vitals(1)["wet"] = 0.0
+		# Past the cold shock's first minutes (ColdWater, question 93722): with
+		# the head under that long, the gasp would drown you first.
+		authority.vitals(1)["cold_in_h"] = 1.0
 		clock.hours += 0.25
 		authority.survive_now()
 		check(_approx(float(authority.vitals(1)["wet"]), Survival.wet_cap(depth), 0.5), "a quarter hour in %.2f m of water wets you to %d (%s)" % [depth, roundi(Survival.wet_cap(depth)), Survival.wet_name(authority.vitals(1))])

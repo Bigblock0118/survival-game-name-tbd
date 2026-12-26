@@ -50,7 +50,7 @@ static func size_of(e: Dictionary) -> Vector3:
 static func aabb_of(e: Dictionary) -> AABB:
 	var s := size_of(e)
 	var r := maxf(s.x, s.z) * 0.5
-	return AABB((e["pos"] as Vector3) - Vector3(r, 0, r), Vector3(2.0 * r, s.y, 2.0 * r))
+	return AABB((e["pos"] as Vector3) + Vector3(-r, SeaWaves.lift_of(e), -r), Vector3(2.0 * r, s.y, 2.0 * r))
 
 
 static func name_of(e: Dictionary) -> String:
@@ -94,6 +94,14 @@ static func night_on_day(_a: GameAuthority, species: String, h: float) -> bool:
 	var s := spec(species)
 	if s.has("sleeps_in") and Calendar.season(h) in (s["sleeps_in"] as Array):
 		return false
+	# Only some months of the year: a species of the sea alone (the basking
+	# shark in summer) keeps to its "sea" months ({"sea": [from, to]}, the
+	# river fish's form, FishWaters). Fish of both waters are FishWaters'.
+	var ms: Dictionary = {}
+	if s.get("months") is Dictionary:   # (the puffin's months are a plain list: its own season, not the sea's)
+		ms = s["months"]
+	if str(s.get("waters", "fresh")) == "sea" and ms.has("sea") and not FishWaters.in_months(ms["sea"], Calendar.month(h)):
+		return false
 	if not s.has("day_chance"):
 		return true
 	var day := int(floor(h / 24.0))
@@ -117,7 +125,9 @@ static func lone_night(a: GameAuthority, species: String) -> bool:
 
 ## How many of a species may be near a player now: one at a time on a lone night.
 static func max_near_now(a: GameAuthority, species: String) -> int:
-	return 1 if lone_night(a, species) else int(spec(species)["max_near"])
+	if lone_night(a, species):
+		return 1
+	return roundi(int(spec(species)["max_near"]) * FishRuns.mult(species, a.clock.hours, "max_near_mult"))   # the eels' autumn run (FishRuns)
 
 
 static func _rand(e: Dictionary, a: GameAuthority, salt: int) -> float:
@@ -236,6 +246,11 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 		var isle := Basins.island_at(Basins.seas_for(Rect2(x, z, 0.0, 0.0), a.world.world_seed), x, z)
 		if isle.z < float(cfg("spawn").get("big_island_r", 120.0)):
 			return null
+	# Far north only (the walrus, where the sea ice is: sea animals, Kyle).
+	if s.has("lat_min") and Climate.latitude_at(a.world, p) < float(s["lat_min"]):
+		return null
+	if hab == "coast":
+		return p if HaulOuts.coast_ok(a, p) and HaulOuts.colony_here(species, p) else null   # hauled out by the sea, on its stretches of coast (HaulOuts)
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
@@ -258,13 +273,15 @@ static func on_beach(a: GameAuthority, x: float, z: float) -> bool:
 
 ## Dry land on an island out at sea (seabirds, Kyle, question 3510): land
 ## by the sea's distance, sea by the mainland's alone (Basins), and not one
-## of a shoal's small islets a wade from the beach (Basins.shoals_of).
+## of a shoal's small islets a wade from the beach (Basins.shoals_of);
+## skerries and sea stacks count, as seabirds nest there (Kyle, 2026-12-23).
 static func on_island(a: GameAuthority, x: float, z: float) -> bool:
 	var s := a.world.world_seed
 	var seas := Basins.seas_for(Rect2(x, z, 0.0, 0.0), s)
 	if not (Basins.sea_dist(seas, x, z, s) > 0.0 and Basins.sea_dist(seas, x, z, s, false) < 0.0):
 		return false
-	return Basins.island_at(seas, x, z).z >= Basins.ISLE_R_LO
+	var isle := Basins.island_at(seas, x, z)
+	return isle.z >= Basins.ISLE_R_LO or isle.w >= Basins.SKERRY_W
 
 
 ## Dry land on any island, a shoal's islets too (deer and boar keep off them).
@@ -326,6 +343,7 @@ static func on_hills(a: GameAuthority, x: float, z: float) -> bool:
 ## game's tick spreads the spawning over frames (`queue_population`).
 static func keep_population(a: GameAuthority) -> void:
 	_despawn_far(a)
+	CarcassGulls.gather(a)
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
 			continue   # nothing is made around a player who is out (one life)
@@ -342,6 +360,7 @@ const SPAWN_META := "animals_spawn_queue"
 ## walking into new land).
 static func queue_population(a: GameAuthority) -> void:
 	_despawn_far(a)
+	CarcassGulls.gather(a)   # gulls at dead whales (Kyle, 2026-12-26)
 	var q: Array = []
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
@@ -384,11 +403,13 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	var far := float(sc["despawn_m"])
 	var hour := a.clock.hour_of_day()
 	var pp: Vector3 = a.players[pid]["pos"]
+	if not bool(spec(sp).get("spawns", true)):
+		return   # never spawned as an animal (the minke whale: Strandings, WhaleSightings)
 	if not night_on(a, sp):
 		return
 	var n := 0
 	for e in a.entities.typed_shared("animal"):
-		if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
+		if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and not CarcassGulls.is_carcass_gull(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
 			n += 1
 	# Fewer where the species has been hunted or fished out (WildStocks,
 	# Block, question 2210).
@@ -507,7 +528,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 			continue   # bled out earlier this frame (a herd member's alarm can't revive it)
 		var kept := Husbandry.is_kept(e)
 		var step_s := FAR_STEP_S if kept else FAR_WILD_STEP_S
-		if step_s > dt and (far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M) or (not kept and calm_unseen(a, e))):
+		if step_s > dt and not e.has("line") and (far_from_players(a, e["pos"], FAR_KEPT_M if kept else FAR_WILD_M) or (not kept and calm_unseen(a, e))):
 			var acc: float = float(far.get(id, fposmod(float(id) * 0.618, 1.0) * step_s)) + dt
 			if acc < step_s or far_us >= FAR_BUDGET_US:
 				far[id] = minf(acc, step_s * 2.0)
@@ -522,7 +543,10 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		far.erase(id)
 		if timed:
 			t = Time.get_ticks_usec()
+		var prev: Vector3 = e["pos"]
 		step(a, e, dt)
+		if e.has("line") and not a.entities.get_entity(id).is_empty():
+			HarpoonLines.after_step(a, e, prev, dt)   # held on a harpoon line (Kyle, 2026-12-24)
 		if timed:
 			FrameTimes.add(FT_NEAR, t)
 	if far.size() > 64 and far.size() > animals.size():
@@ -597,6 +621,10 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return   # falling off an edge, or swimming out after (question 3293)
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
+	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
+	if HaulOuts.step(a, e, dt):
+		return   # seals, walrus and otters: hauled out, or off to sea (HaulOuts)
+	SeaDangers.touch(a, e)   # jellyfish, stingrays and congers hurt who comes too close
 	var lay_s := spec(e["species"])
 	if lay_s.has("lays") and Husbandry.can_lay(e):
 		lay(a, e, lay_s["lays"])
@@ -678,6 +706,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 				var walk_in = WalkIns.pick(a, e) if back == null else null
 				if walk_in != null:
 					back = walk_in   # a trap or a food store draws it in (WalkIns)
+				if back == null:
+					back = CarcassGulls.goal(a, e)   # gulls stay round a dead whale (Kyle)
 				if back == null and leads:
 					route = SaltLicks.goal(a, e)   # off to lick salt at a spring (Block, question 2015 (b))
 				if route == null and back == null and leads and _rand(e, a, SALT_WANDER + 3) < float(cfg("routes").get("chance", 0.0)):
@@ -689,6 +719,9 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 				else:
 					var ang := _rand(e, a, SALT_WANDER) * TAU
 					var d := 2.0 + _rand(e, a, SALT_WANDER + 1) * 5.0
+					var leg := SeaSurfacing.cruise_leg(e["species"])
+					if leg.y > 0.0:
+						d = lerpf(leg.x, leg.y, _rand(e, a, SALT_WANDER + 1))   # a slow cruise on (basking shark)
 					th = Time.get_ticks_usec()
 					var want := AnimalGroups.clamp_to_herd(a, e, pos + Vector3(cos(ang) * d, 0, sin(ang) * d))
 					FrameTimes.add(FT_HERDS, th)
@@ -702,6 +735,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 			if not _move(a, e, float(s["walk"]), dt) or Vector2(pos.x, pos.z).distance_to(Vector2((e["goal"] as Vector3).x, (e["goal"] as Vector3).z)) < 0.3:
 				e["state"] = "idle"
 				e["until_h"] = a.clock.hours + 0.02 + _rand(e, a, SALT_WANDER + 2) * 0.1
+				if spec(e["species"]).has("cruises"):
+					e["until_h"] = a.clock.hours   # never stops: it swims on (basking shark)
 
 
 ## How long a scare lasts, in game hours (twice as long while bleeding).
@@ -1205,6 +1240,8 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 	elif float(e["hp"]) < float(s["hp"]):
 		t += " (wounded)"
 	t += AnimalStamina.describe(e)
+	if e.has("line"):
+		t += ", on a harpoon line"   # HarpoonLines
 	match str(e["state"]):
 		"alert":
 			t += ", watching you"

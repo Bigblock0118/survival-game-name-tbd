@@ -56,6 +56,7 @@
 		"peat_turf": "fuel",
 		"billet": "fuel",
 		"firewood": "fuel",
+		"driftwood": "fuel",
 		"charcoal": "fuel"
 	},
 	"_charcoal_fuel_about": "Charcoal as fuel (Block, question 287): charcoal is a fuel piece like raw timber. It burns as the 'charcoal' material (data/materials.json: hot and slow), and a right-click puts in a handful (charcoal_handful pieces) at a time. A fire's coal share (coal, the share of its burning time from charcoal) cuts its smoke: smoke from a fire is (1 - coal_smoke_cut x coal) as thick, for racks (Smoking) and for a room's smoke (Smokehouses.indoor_smoke).",
@@ -99,7 +100,7 @@
 	"pieces_per_billet": 8,
 	"quality_spread": 0.05,
 	"offcut": {"kindling": 1, "wood_scraps": 1},
-	"kindle_out": {"firewood": {"kindling": 1, "wood_scraps": 1}, "stick": {"kindling": 1, "wood_scraps": 1}},
+	"kindle_out": {"firewood": {"kindling": 1, "wood_scraps": 1}, "driftwood": {"kindling": 1, "wood_scraps": 1}, "stick": {"kindling": 1, "wood_scraps": 1}},
 
 	"_woodpile_about": "Wood dries only stacked in a woodpile (decided by Block). Right-click firewood onto the ground to start one; right-click any wood (raw timber, firewood, kindling, scraps, sticks) onto it to stack it; E takes back the driest piece. A pile holds up to woodpile_max_kg. Rain doesn't exist yet: when weather comes, a pile has to be out of the rain.",
 	"woodpile_max_kg": 36.0,
@@ -117,6 +118,13 @@
 	"_rack_about": "Bark dries only hung on a drying rack (decided by Block; items with cure_where rack in items.json). Right-click a drying rack onto the ground to set it up; right-click rack_items onto it to hang them, up to rack_max pieces; E takes back the driest piece, then the empty rack. Food drying joins the rack when spoilage comes (decided by Block). Rain doesn't exist yet: when weather comes, a rack has to be out of the rain.",
 	"rack_max": 12,
 	"rack_items": ["birch_bark"],
+	"_fish_frame_about": "Fish drying frames (FishFrames; asked for by Kyle, 2026-12-24; first-draft numbers). fish_frames: the frame items, set up like a drying rack (DryingRacks): bars, how many fish (max), half their width and their height in metres (the room they need). Only 'hangs' items go on a frame. A gutted fish keeps its species ('keeps_species' items carry the stack key 'fish', so raw fish of different species stay apart); dried or smoked fish taken off drop it. A whole raw fish ('splits') in the off hand is split open with a blade right-clicked at nothing in split_seconds; it dries in split_dry_mult of the time. stockfish: on a frame, with no fire near, fish dry in air from min_c to max_c at cold_dry_mult the speed, times (1 + wind_mult x the wind's strength); a fish from 'from' that did at least 'share' of its drying in that cold becomes 'item' instead of its dried item.",
+	"fish_frames": {"fish_frame_small": {"bars": 1, "max": 20, "half_m": 1.05, "height_m": 1.6},
+		"fish_frame": {"bars": 2, "max": 40, "half_m": 1.5, "height_m": 2.0},
+		"fish_frame_tall": {"bars": 3, "max": 60, "half_m": 1.5, "height_m": 2.6}},
+	"fish_frame": {"hangs": ["fish_raw"], "keeps_species": ["fish_raw"], "splits": ["fish_raw"],
+		"split_seconds": 2.0, "split_dry_mult": 0.6,
+		"stockfish": {"from": ["fish_raw"], "item": "stockfish", "min_c": -3.0, "max_c": 6.0, "cold_dry_mult": 0.55, "wind_mult": 0.6, "share": 0.6}},
 	"_rack_food_about": "Food drying on the rack (M4). Food with dries_into in items.json hangs one portion at a time and dries in its dry_h game hours, rack_food_sun_mult faster in daylight under open sky and rack_food_fire_mult faster within the fire's warmth radius (smoking proper comes later). While it dries it still spoils, at rack_food_spoil_mult of the usual rate, since air moves all round it; on a rack sunlight dries food rather than spoiling it. Dried while still fresh it comes off fresh; dried after it started spoiling it stays spoiled.",
 	"rack_food_sun_mult": 1.5,
 	"rack_food_fire_mult": 1.5,
@@ -149,7 +157,7 @@
 			"punky": {"yield": 0.5, "q": 0.6, "time": 0.9}
 		}
 	},
-	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick", "plank", "heather", "gorse", "peat_turf"],
+	"woodpile_items": ["billet", "firewood", "driftwood", "kindling", "wood_scraps", "stick", "plank", "heather", "gorse", "peat_turf"],
 
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
 	"ash_per_kg": 0.05,
