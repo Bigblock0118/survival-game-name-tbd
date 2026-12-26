@@ -27,6 +27,9 @@ All of it is in `HarpoonLines` (`scripts/gameplay/harpoon_lines.gd`), numbers in
 - **Letting go.** Another hotbar slot, or walking `tear_slack_m` past the line, tears the head out: the harpoon is left lying where the animal was (`HarpoonLines.tick`, once a tick for each player).
 - **Kills.** When the animal dies (a carcass now), the next tick frees the line and the harpoon stays in the hand.
 - **Misses.** A miss is hauled back: the harpoon stays in the hand and the next throw waits `haul_back_s` more.
+- **Seeing the throw (Kyle, 2026-12-26: "it won't throw and it's not clear how to use it").** A throw that doesn't stay fast (a miss, or a kill) leaves `line_cast` {at, t, s} on the player: `HarpoonLineViews` sends the harpoon head out along its line to where it flew in 0.3 s, then hauls it back to the hand over `haul_back_s`; the authority drops `line_cast` after 5 s.
+  Before, the harpoon never left the hand on a miss, so nothing showed that it had been thrown.
+- **The target box.** Wherever a throwable is aimed (ground, water or a thing), the right-click line says so (`ItemHints.rmb_throw`): "Throw the harpoon (on its 15 m line)", "Hold to haul in the line" while it is fast, "Throw the wooden spear" for spears; over an animal `AnimalHints` keeps its own line.
 - The target box says "on a harpoon line" (`Animals.describe`).
 
 ## Drawing and co-op

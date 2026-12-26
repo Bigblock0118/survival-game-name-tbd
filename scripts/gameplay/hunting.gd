@@ -255,6 +255,7 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 			Animals.hurt(a, target, 0.0, pid)
 			target["hits"] = int(target["hits"]) - 1
 			a.feedback.emit(pid, "You missed the %s." % Animals.name_of(target).to_lower())
+	res["fly_end"] = land   # where it flew to, before it drops to the ground (HarpoonLineViews draws a miss there)
 	land.y = a.world.ground_height_at(land.x, land.z, land.y + 1.0)
 	res["land"] = land
 	return res
