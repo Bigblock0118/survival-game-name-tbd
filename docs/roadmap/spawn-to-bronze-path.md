@@ -83,6 +83,7 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 - **See it done:** the goal "Build an enclosed shelter" ticks; the Tab panel's Surroundings reads a closed room.
 - **Gap:** the night-3 success criterion (a hafted tool, a fire that keeps going and an enclosed shelter by night 3) has not been played through uncoached; STATUS.md lists it as proposed (Codex's open question 3024).
   The smoke test plays it by script from an empty inventory (`tests/smoke_night3_run.gd`, pull request 880), which shows the road works but not that a new player finds it.
+  A second step plays it with hunger, thirst, cold and the weather on, to nightfall on day 3 (`tests/smoke_night3_survive.gd`, pull request 892; Block, question 88001).
 
 ## 5. Food, water and carrying
 
