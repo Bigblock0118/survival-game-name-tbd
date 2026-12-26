@@ -283,6 +283,97 @@ def soft_clams(stage, var):
     return g
 
 
+# --- shellfish farms (asked for by Kyle, 2026-12-24: "maybe add the ability
+# to farm some type of shellfish like muscle farms") -------------------------
+
+WOOD = [(120, 96, 64), (108, 86, 56), (132, 106, 70)]
+WOOD_WET = [(84, 70, 52), (74, 62, 46)]
+
+
+def mussel_pole(stage, var):
+    """A stake driven into the low-water sand. Young: wet wood with the
+    first specks of mussel spat; mature: clothed in mussel clumps from the
+    sand up to the high-water mark."""
+    g = Grid(0.006, 4700 + var)
+    h = 1.3
+    r = 0.045
+    n = int(h / g.v)
+    k = int(r / g.v)
+    for y in range(n):
+        for a in range(-k, k + 1):
+            for b in range(-k, k + 1):
+                if a * a + b * b <= k * k:
+                    col = WOOD_WET if y * g.v < 0.9 else WOOD
+                    g.put(a * g.v, y * g.v, b * g.v, g.pick(col))
+    for a in range(-k + 1, k):
+        g.put(a * g.v, n * g.v, 0.0, g.pick(WOOD))   # the cut top
+    if stage == "young":
+        for i in range(30 + var * 8):
+            ang = g.r.uniform(0, math.tau)
+            y = g.r.uniform(0.02, 0.85)
+            g.put(math.cos(ang) * (r + g.v), y, math.sin(ang) * (r + g.v), g.pick(MUSSEL))
+    else:
+        top = 0.9 + 0.05 * var
+        for i in range(700 + var * 80):
+            ang = g.r.uniform(0, math.tau)
+            y = top * math.sqrt(g.r.uniform(0.0, 1.0))
+            out = r + g.r.uniform(0.005, 0.06) * (1.0 - 0.4 * y / top)
+            mussel(g, (math.cos(ang) * out, y, math.sin(ang) * out), ang + g.r.uniform(-0.6, 0.6) + math.pi / 2, g.r.uniform(0.018, 0.028), pitch=g.r.uniform(0.6, 1.3))
+    return g
+
+
+def oyster_cultch(stage, var):
+    """Old oyster shells laid on the shallow gravel for young oysters to
+    settle on. Young: the shells with pale specks of spat; mature: grown
+    into clusters like a wild oyster bed."""
+    if stage == "mature":
+        return oyster_bed(stage, var)
+    g = Grid(0.006, 4800 + var)
+    for i in range(16 + var * 3):
+        oyster(g, (g.r.uniform(-0.22, 0.22), 0.0, g.r.uniform(-0.22, 0.22)), g.r.uniform(0, math.tau), g.r.uniform(0.03, 0.04), open_up=(i % 2 == 0), old=True)
+    for i in range(24):
+        g.put(g.r.uniform(-0.2, 0.2), 2 * g.v, g.r.uniform(-0.2, 0.2), g.pick(OYSTER_IN))
+    return g
+
+
+FARMS = {"mussel_pole": mussel_pole, "oyster_cultch": oyster_cultch}
+
+
+def write_farms():
+    with open(PLANTS) as f:
+        data = json.load(f)
+    for sp, fn in FARMS.items():
+        for k in [k for k in data if k.startswith("plant.%s_" % sp)]:
+            del data[k]
+        for stage in ("young", "mature"):
+            for var in (1, 2):
+                data["plant.%s_%s_%d" % (sp, stage, var)] = fn(stage, var).entry()
+    with open(PLANTS, "w") as f:
+        f.write("{\n")
+        keys = list(data.keys())
+        for i, k in enumerate(keys):
+            f.write("  %s: %s%s\n" % (json.dumps(k), json.dumps(data[k], separators=(",", ":")), "," if i < len(keys) - 1 else ""))
+        f.write("}\n")
+
+
+def farm_previews(out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+    tiles = []
+    for sp, fn in FARMS.items():
+        for stage in ("young", "mature"):
+            g = fn(stage, 1)
+            n = int(0.25 / g.v)
+            for a in range(-n, n):
+                for b in range(-n, n):
+                    if (g.i(a * g.v), -1, g.i(b * g.v)) not in g.c:
+                        g.c[(g.i(a * g.v), -1, g.i(b * g.v))] = SAND[(a // 4 + b // 4) % 2]
+            tiles.append(voxel_icons.render(g.entry(), size=480, ss=2, lay=False, pitch=math.radians(30 if sp == "mussel_pole" else 46)))
+    s = Image.new("RGBA", (480 * 4, 480), (64, 92, 100, 255))
+    for i, im in enumerate(tiles):
+        s.alpha_composite(im, (i * 480, 0))
+    s.convert("RGB").save(os.path.join(out_dir, "12_shellfish_farms.jpg"), quality=92)
+
+
 BEDS = {"sea_mussel_bed": sea_mussel_bed, "oyster_bed": oyster_bed, "periwinkles": periwinkles,
         "whelks": whelks, "scallops": scallops, "soft_clams": soft_clams}
 
@@ -440,6 +531,13 @@ def previews(out_dir):
 
 
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--farm-previews":
+        farm_previews(sys.argv[2])
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "--write-farms":
+        write_farms()
+        print("shellfish farm art written")
+        return
     if len(sys.argv) > 1 and sys.argv[1] != "--write":
         previews(sys.argv[1])
         print("previews written to", sys.argv[1])
