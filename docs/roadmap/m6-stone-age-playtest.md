@@ -25,6 +25,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   When the rain stops it lights the fire again with the fire drill and dries off beside it; the step checks it dries, and faster by the fire than under the roof with no fire.
   So a merge that breaks rain on fires, a roof keeping rain off, relighting a cold fire, clearing ash or drying by a fire fails CI (`docs/report/2026-12-26-night3-rain.md`).
   Not covered: snow, a fire under a roof, wet clothes of fur or leather (this player wears the starting tunic), and cooking.
+  The field guide's page on keeping a fire now says how soon a pit chokes and how to clear it, and the first-days page points there (the project coordinator's pick for a card put to Block, 2026-12-26, no numbers changed; Block can still change it); the 2 kg is listed for the playtest as question 90601.
 - A friction budget: find the steps that are tedious rather than interesting, and cut or speed them up.
 - **Weekly playtest from a tagged build (asked for by Block, 2026-12-24; first draft on branch `claude/playtest-kit`):** tag `playtest-YYYY-MM-DD` on `main` publishes the Windows export as a GitHub prerelease; a short check sheet and the routine are in [`docs/playtest/README.md`](../playtest/README.md), results go in `docs/playtest/results/`, and `STATUS.md` shows a `Played` line per priority.
   Reason: about 390 pull requests merged between 2026-12-21 and 2026-12-24 while every priority still ended with "check it in the playtest".
