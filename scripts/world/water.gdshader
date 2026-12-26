@@ -15,6 +15,8 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled;
 
+const float side_edge_lo = 0.05;   // a side face seen at under this (cosine) is not drawn
+const float side_edge_hi = 0.35;   // and fully drawn from this up
 uniform sampler2D flow : filter_linear, repeat_disable;
 uniform vec2 world_size = vec2(512.0, 512.0);
 uniform vec2 flow_origin = vec2(0.0, 0.0);
@@ -361,6 +363,14 @@ void fragment() {
 		if (dot(world_normal, CAMERA_POSITION_WORLD - world_pos) < 0.0) {
 			ALPHA *= 0.25;
 		}
+		// Seen almost edge-on a side face is a hard line, not a sheet: where a
+		// fall's lip steps back a cell, the short face joining the two parts
+		// of the sheet runs across the current and is seen from the front at a
+		// grazing angle, so at 0.88 to 0.97 cover it drew a vertical seam
+		// through the fall (build 15's picture tour on Kyle's card,
+		// 2026-12-26). It fades out over the last stretch of angle instead.
+		float side_facing = abs(dot(normalize(world_normal), normalize(CAMERA_POSITION_WORLD - world_pos)));
+		ALPHA *= smoothstep(side_edge_lo, side_edge_hi, side_facing);
 	}
 	// Seen almost edge-on (the far sea towards the horizon) smooth water's
 	// sun highlight runs past what half floats hold: Godot lights in half
