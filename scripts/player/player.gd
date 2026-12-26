@@ -1374,6 +1374,9 @@ func place_ghost() -> Dictionary:
 func _place() -> void:
 	if _work_cell(false) or _move_outline():
 		return
+	if RightClick.picks_up(authority, target, Input.is_key_pressed(KEY_SHIFT)):
+		_tap_e()   # right click on a thing lying on the ground picks it up, as E does (Block, 2026-12-26); Shift+right click is the old right click
+		return
 	var st = Inventory.held(authority.inventory(player_id))
 	var into: bool = RightClick.target_type(authority, target) in ["fire", "woodpile", "storage"]   # fed or put in, not thrown
 	if st != null and RightClick.eats(authority, player_id, st["item"], target):
