@@ -108,7 +108,7 @@ static func choose(wp: Dictionary, rid: String) -> String:
 	var r := GameData.recipe(rid)
 	if r.is_empty() or r["input"] != wp["src"]["item"]:
 		return "That can't be made from this."
-	if HandAssembly.staged(r):
+	if HandAssembly.hands_only(r):
 		return HandAssembly.ground_refusal(r)   # joined in the hands, never on the ground (Block, 2026-12-26)
 	if not metal_ok(r, wp["src"]):
 		return str(r.get("refuse", "That needs %s." % ", ".join(r["metals"])))   # the bronze saw (Block, question 3469)

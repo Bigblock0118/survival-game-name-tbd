@@ -1704,15 +1704,51 @@ static func _hafted_axe(c: Dictionary) -> bool:
 	t.check(r.get("completed", false) and _count(c, "cordage") >= 1, "nettle stalks twist turn by turn into cordage (%s stalks; %s)" % [cond, str(r.get("reason", ""))])
 	_fetch(c, "stone_axe_head")
 	_fetch(c, "haft")
-	r = {}
-	wid = _lay(c, "stone_axe_head", _bench(c))
-	if wid >= 0 and _choose(c, wid, "hafted_stone_axe"):
-		r = _work(c, wid)
+	r = _hands_axe(c)
 	_observe(c)
 	t.check(r.get("completed", false) and _count(c, "hafted_stone_axe") == 1, "head, haft and cordage bound into a hafted stone axe (%s)" % str(r.get("reason", "")))
 	t.check(_goal(c, "hafted"), "goal: Make a hafted tool")
 	_note(c, "a hafted stone axe")
 	return _count(c, "hafted_stone_axe") == 1
+
+
+## The axe put together part by part in the hands (Block, 2026-12-26): the
+## head to the off-hand (F), the haft in the hand, hold R; then cordage in the
+## off-hand and hold R again.
+static func _hands_axe(c: Dictionary) -> Dictionary:
+	var a: GameAuthority = c["a"]
+	var inv := a.inventory(PID)
+	if inv["offhand"][0] != null:
+		for k in Inventory.hotbar_size(inv):
+			if inv["hotbar"][k] == null:
+				a.request_move(PID, Hands.OFFHAND, "hotbar:%d" % k)
+				break
+	if not _hold(c, "stone_axe_head"):
+		return {"reason": "no axe head"}
+	a.request_offhand_swap(PID)
+	if not _hold(c, "haft"):
+		return {"reason": "no haft"}
+	var r := _hold_r(c)
+	if not r.has("piece"):
+		return r
+	for pair in Inventory.stacks(inv):
+		if str(pair[1]["item"]) == "cordage":
+			a.request_move(PID, str(pair[0]), Hands.OFFHAND, 1)
+			break
+	return _hold_r(c)
+
+
+## Hold R until the job in the hands finishes a part (or stops).
+static func _hold_r(c: Dictionary) -> Dictionary:
+	var a: GameAuthority = c["a"]
+	var r := {}
+	for i in 40:
+		c["t"].tick(5000)
+		_spend(c, maxf(HandAssembly.swing_seconds(a, PID), 0.5))
+		r = a.request_hand_work(PID)
+		if r.get("completed", false) or r.has("piece") or (not r.get("ok", false) and str(r.get("reason", "")) != "rate"):
+			break
+	return r
 
 
 ## One long weave of rods on poles, cut into four wattle panels.

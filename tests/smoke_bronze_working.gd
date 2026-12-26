@@ -136,6 +136,7 @@ static func _hammer(t, a: GameAuthority, site: Vector3i) -> void:
 		var has_bonus := wb.any(func(b: Array) -> bool: return str(b[0]) == MetalHammer.BONUS and float(b[1]) > 1.0)
 		t.check(has_bonus == (tool == "copper_hammer"), "%s leaves the edge harder (a quality bonus): %s" % [ItemDefs.item_name(tool), has_bonus])
 		var r: Dictionary = t._work_with(wid, {"hammer": tool, "": ToolDefs.HAND, "carve": "chert_flake"})
+		r = load("res://tests/hand_join_helper.gd").haft(t, a, r, "copper_axe")
 		var out: Dictionary = r.get("output", {})
 		t.check(r.get("completed", false) and ColdWork.metal_part(out).get("condition", "") == "work_hardened", "the axe is finished work-hardened (%s)" % r.get("reason", ""))
 		_clear_site(t, a, site, wid)

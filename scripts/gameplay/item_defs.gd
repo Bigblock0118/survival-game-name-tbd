@@ -41,6 +41,8 @@ static func stack_name(st: Dictionary) -> String:
 		return Stews.stack_name(st)   # "Stew of fish and wild leek"
 	if SoakingJars.oak_tanned(st):
 		return SoakingJars.stack_name(st)   # "Leather (oak-tanned)" (question 3534 (b))
+	if st.has("prepared"):
+		return "%s (ready to haft)" % item_name(str(st.get("item", "")))   # worked on the ground, hafted in the hands (HandAssembly)
 	if st.has("hammered"):
 		return "%s (edge hammered)" % item_name(str(st.get("item", "")))   # by a trip hammer (Machines)
 	return item_name(str(st.get("item", "")))

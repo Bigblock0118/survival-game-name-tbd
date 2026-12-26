@@ -156,7 +156,7 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 		for s in r.get("surfaces", {}):
 			where.append(str(GameData.surfaces().get(s, s)).to_lower())
 		return "made on %s" % " or ".join(where)
-	if HandAssembly.staged(r):
+	if HandAssembly.hands_only(r):
 		return HandAssembly.ground_short(r)   # joined in the hands (Block, 2026-12-26)
 	var soft := Crafting.stone_refusal(r, src)
 	if soft != "":
@@ -184,7 +184,7 @@ static func choosable(e: Dictionary, rid: String) -> bool:
 	var r := GameData.recipe(rid)
 	if Crafting.started(e) and str(e.get("recipe", "")) != rid:
 		return false
-	if HandAssembly.staged(r):
+	if HandAssembly.hands_only(r):
 		return false   # joined in the hands (Block, 2026-12-26)
 	if not (r.get("surfaces", {}) as Dictionary).has(str(e.get("surface", ""))):
 		return false

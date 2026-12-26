@@ -26,84 +26,89 @@ static func run(t, site: Vector3i) -> void:
 	var listen := func(pid: int, text: String) -> void: heard.append([pid, text])
 	a.feedback.connect(listen)
 
-	# 1. Player 1 lays an axe head; player 2 carves the socket with their own haft.
+	# 1. Player 1 lays leather for bellows; player 2 cuts the boards from their own planks.
+	# (The axe used to be the example; it is joined in the hands now: smoke_hand_joins.gd.)
+	var ln := ItemDefs.stack_name(_stack("leather", 70.0)).to_lower()
 	var top: Dictionary = t._top_target(site)
-	a.give_stack(1, _stack("stone_axe_head", 77.0))
-	t._select("stone_axe_head")
+	a.give_stack(1, _stack("leather", 77.0))
+	t._select("leather")
 	var w := a.request_place(1, "", top)
 	var id: int = w.get("id", -1)
 	t.check(id >= 0 and int(a.entities.get_entity(id).get("by", -1)) == 1, "a laid workpiece remembers who laid it")
+	a.request_craft_choose(1, id, "leather_bellows")
 	_give_held(a, 2, "chert_flake")
-	a.give_stack(2, _stack("haft", 63.0))
+	a.give_stack(2, _planks(63.0))
 	for i in 4:
 		t.tick(5000)
 		a.request_swing(2, {"kind": "entity", "id": id})
 	var e: Dictionary = a.entities.get_entity(id)
-	t.check(a.count_item(2, "haft") == 0 and int(e.get("stage", 0)) == 1, "player 2 carves the socket and their haft goes in")
-	t.check(((e.get("taken_by", {}) as Dictionary).get("haft", []) as Array) == [2], "the piece records that player 2 put the haft in")
+	t.check(a.count_item(2, "plank") == 0 and int(e.get("stage", 0)) == 1, "player 2 cuts the boards and their planks go in")
+	var tb: Array = (e.get("taken_by", {}) as Dictionary).get("plank", [])
+	t.check(tb.has(2) and not tb.has(1), "the piece records that player 2 put the planks in")
 	# Player 1 takes it apart: everything comes to them, and player 2 is told.
 	heard.clear()
 	var ab := a.request_craft_take_back(1, id)
-	t.check(ab.get("action", "") == "abandon" and a.count_item(1, "stone_axe_head") == 1 and a.count_item(1, "haft") == 1 and _q_of(a, 1, "haft") == 63.0,
-		"taking it apart gives the one who does it every part, the other player's haft too, unchanged")
-	t.check(a.count_item(2, "haft") == 0, "the player who put the haft in doesn't get it back")
-	t.check(_told(heard, 2, "took apart the stone axe head you put parts into"), "player 2 is told who took apart the piece they put a part into (%s)" % str(heard))
+	t.check(ab.get("action", "") == "abandon" and a.count_item(1, "leather") == 1 and a.count_item(1, "plank") == 2 and _q_of(a, 1, "plank") == 63.0,
+		"taking it apart gives the one who does it every part, the other player's planks too, unchanged")
+	t.check(a.count_item(2, "plank") == 0, "the player who put the planks in doesn't get them back")
+	t.check(_told(heard, 2, "took apart the %s you put parts into" % ln), "player 2 is told who took apart the piece they put a part into (%s)" % str(heard))
 
-	# 2. Player 2 takes apart a piece player 1 laid: player 2 keeps the head, player 1 is told by name.
+	# 2. Player 2 takes apart a piece player 1 laid: player 2 keeps it all, player 1 is told by name.
 	_clear(a, 1)
 	_clear(a, 2)
-	a.give_stack(1, _stack("stone_axe_head", 70.0))
-	t._select("stone_axe_head")
+	a.give_stack(1, _stack("leather", 70.0))
+	t._select("leather")
 	id = int(a.request_place(1, "", top).get("id", -1))
+	a.request_craft_choose(1, id, "leather_bellows")
 	_give_held(a, 2, "chert_flake")
-	a.give_stack(2, _stack("haft", 60.0))
+	a.give_stack(2, _planks(60.0))
 	for i in 4:
 		t.tick(5000)
 		a.request_swing(2, {"kind": "entity", "id": id})
 	heard.clear()
 	a.request_craft_take_back(2, id)
-	t.check(a.count_item(2, "stone_axe_head") == 1 and a.count_item(2, "haft") == 1 and a.count_item(1, "stone_axe_head") == 0,
-		"player 2 taking apart player 1's piece keeps the head and the haft")
-	t.check(_told(heard, 1, "Kyle took apart your stone axe head"), "player 1 is told, by name, that player 2 took their piece apart")
+	t.check(a.count_item(2, "leather") == 1 and a.count_item(2, "plank") == 2 and a.count_item(1, "leather") == 0,
+		"player 2 taking apart player 1's piece keeps the leather and the planks")
+	t.check(_told(heard, 1, "Kyle took apart your %s" % ln), "player 1 is told, by name, that player 2 took their piece apart")
 	t.check(not _told(heard, 2, "Kyle "), "the one taking it apart isn't told about themselves")
 
 	# 3. Player 1 has left the game: player 2 takes their piece apart, and player 1 hears when they come back.
 	_clear(a, 1)
 	_clear(a, 2)
-	a.give_stack(1, _stack("stone_axe_head", 70.0))
-	t._select("stone_axe_head")
+	a.give_stack(1, _stack("leather", 70.0))
+	t._select("leather")
 	id = int(a.request_place(1, "", top).get("id", -1))
 	var pos: Vector3 = a.entities.get_entity(id)["pos"]
 	# The host (1) never leaves, so swap roles: player 2 lays it and leaves, player 1 takes it apart.
 	a.request_craft_take_back(1, id)
 	_clear(a, 1)
-	a.give_stack(2, _stack("stone_axe_head", 70.0))
+	a.give_stack(2, _stack("leather", 70.0))
 	var inv2 := a.inventory(2)
-	inv2["sel"] = _slot_of(a, 2, "stone_axe_head")
+	inv2["sel"] = _slot_of(a, 2, "leather")
 	id = int(a.request_place(2, "", top).get("id", -1))
 	t.check(id >= 0 and int(a.entities.get_entity(id).get("by", -1)) == 2, "player 2 lays a piece of their own")
 	NetSync.leave_player(a, 2)
 	heard.clear()
 	a.request_craft_take_back(1, id)
-	t.check(a.count_item(1, "stone_axe_head") == 1, "a piece whose owner has left goes to whoever picks it up")
+	t.check(a.count_item(1, "leather") == 1, "a piece whose owner has left goes to whoever picks it up")
 	var news: Array = a.away.get(2, {}).get("news", [])
 	var host := Ownership.name_of(a, 1)   # "The host", or the host's name when an earlier step gave one
-	t.check(news.size() == 1 and str(news[0]).begins_with(host + " picked up the stone axe head"), "the leaver's news is kept for when they come back (%s)" % str(news))
+	t.check(news.size() == 1 and str(news[0]).begins_with(host + " picked up the " + ln), "the leaver's news is kept for when they come back (%s)" % str(news))
 	var back := NetSync.join_player(a, "Kyle", stand + Vector3(1, 0, 0))
 	t.check(back == 2, "the leaver comes back as the same player")
 	a.tick(0.01)
-	t.check(_told(heard, 2, "While you were away: %s picked up the stone axe head" % host) and not a.players[2].has("news"),
+	t.check(_told(heard, 2, "While you were away: %s picked up the %s" % [host, ln]) and not a.players[2].has("news"),
 		"on coming back they are told what happened to their things, once")
 
 	# 4. An old piece with no record of who laid it: nobody is told.
 	_clear(a, 1)
-	a.give_stack(1, _stack("stone_axe_head", 70.0))
-	t._select("stone_axe_head")
+	a.give_stack(1, _stack("leather", 70.0))
+	t._select("leather")
 	id = int(a.request_place(1, "", top).get("id", -1))
 	a.entities.get_entity(id).erase("by")
 	heard.clear()
 	a.request_craft_take_back(2, id)
-	t.check(a.count_item(2, "stone_axe_head") == 1 and heard.filter(func(h): return int(h[0]) == 1).is_empty(),
+	t.check(a.count_item(2, "leather") == 1 and heard.filter(func(h): return int(h[0]) == 1).is_empty(),
 		"a piece from an older save goes to whoever takes it, and nobody is told")
 
 	# 5. Player 2 empties player 1's snare: player 2 gets the catch, player 1 is told.
@@ -234,6 +239,12 @@ static func _slot_of(a: GameAuthority, pid: int, item: String) -> int:
 		if st != null and st["item"] == item:
 			return i
 	return 0
+
+
+static func _planks(q: float) -> Dictionary:
+	var st := _stack("plank", q)
+	st["count"] = 2
+	return st
 
 
 static func _stack(item: String, q: float) -> Dictionary:

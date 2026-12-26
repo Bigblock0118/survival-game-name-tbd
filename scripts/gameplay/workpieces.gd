@@ -63,7 +63,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	if Durability.fraction(piece) >= 0.999:
 		choices = choices.filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	choices = choices.filter(func(rid: String): return Crafting.metal_ok(GameData.recipe(rid), piece))   # bronze-only work (question 3469)
-	choices = choices.filter(func(rid: String): return not HandAssembly.staged(GameData.recipe(rid)))   # joined in the hands (Block, 2026-12-26)
+	choices = choices.filter(func(rid: String): return not HandAssembly.hands_only(GameData.recipe(rid)))   # joined in the hands (Block, 2026-12-26)
 	# The same stock as last time: choose what was made from it then, so a
 	# run of spear shafts takes one choice (Block, 2026-12-19; CraftChoices).
 	# Nothing is started, so E still changes it.
@@ -87,6 +87,8 @@ static func lay_refusal(a: GameAuthority, pid: int, st: Dictionary, spot: Dictio
 		return str(spot["error"])
 	if Looms.loom_only(str(st["item"])) and str(spot["surface"]) != Looms.SURFACE:
 		return "Spun thread is woven on a loom: right-click it onto a warp-weighted loom."
+	if st.has("prepared"):
+		return "It's ready to haft: hold it in your off-hand (F) and the handle in your hand, then hold R."
 	var hands := HandAssembly.lay_refusal(str(st["item"]), str(spot.get("surface", "")))
 	if hands != "":
 		return hands   # all it makes here is joined in the hands (Block, 2026-12-26)
@@ -387,6 +389,8 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, "Press E to choose what to make from it.")
 	if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 		return a._fail(pid, "Aim at a cell on its edge to strike it, or press E for the outline." if r["kind"] == "pattern" else "Press E to work it.")
+	if HandAssembly.staged(r) and HandAssembly.hands_from(r) > 0 and int(e.get("stage", 0)) == HandAssembly.hands_from(r) and int(e["hits"]) == 0:
+		return HandAssembly.prepare(a, pid, id, e, {"ok": true, "action": "craft"})   # a trip hammer did the ground stages (Machines)
 	_skip_optional(a, pid, id, e)
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
 	var ht := a.held_tool(pid)
@@ -456,6 +460,8 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		e["stage_tq"] = tq
 	e["stage"] = int(e.get("stage", 0)) + 1
 	e["hits"] = 0
+	if HandAssembly.staged(r) and int(e["stage"]) == HandAssembly.hands_from(r):
+		return HandAssembly.prepare(a, pid, id, e, out)   # the rest is hafted in the hands (Block, 2026-12-26)
 	var nxt: Dictionary = ss[int(e["stage"])]
 	if int(e["stage"]) == ss.size() - 1 and Crafting.optional_now(e, nxt) and optional_unmet(a, pid, stage_variant(a, pid, nxt)) != "":
 		# Nothing for an optional last stage (sealing with pitch): finish without it.
