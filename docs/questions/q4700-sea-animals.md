@@ -3,7 +3,8 @@
 Part of the open questions in `ROADMAP.md`; the plan is in `docs/roadmap/ocean-and-coasts.md` (stage 5) and the design in `docs/design/sea-animals.md`.
 Claimed by the sea animals branch (Claude Code, 2026-12-24).
 
-- **4700. How often a whale washes up (open).** Once a game day, for each player within 300 m of the sea: 2%, or 30% the day after a thunderstorm or a gale.
+- **4700. How often a whale washes up (answered by Kyle, 2026-12-26: "the washed up whales should be very rare").** Once a game day, for each player within 300 m of the sea: 0.2%, or 2% the day after a thunderstorm or a gale (it was 2% and 30%).
+  About one whale in 500 calm days by the sea, or one in 50 stormy ones; the exact numbers are as built until a playtest.
   Options: a) keep these until a playtest at the coast; b) rarer (a whale is a rare windfall, a few a year); c) more often, so a coast camp can count on one now and then.
   Recommendation: a), then tune from Kyle's playtest.
 - **4701. Pilot whales stranding in groups (open).** Long-finned pilot whales are the whales most often found stranded on North Atlantic shores, often several together.
