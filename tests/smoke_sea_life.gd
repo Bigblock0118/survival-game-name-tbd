@@ -399,7 +399,7 @@ static func _biomes(t, w: VoxelWorld, shore: Vector2) -> void:
 		and GameData.item("sea_mussels_raw").has("raw_risk"), "sea mussels cook like freshwater ones and are risky raw")
 
 
-## Shellfish farming (Kyle, 2026-12-24; question 4125: mussel poles and
+## Shellfish farming (Kyle, 2026-12-24; question 77206: mussel poles and
 ## oyster beds): a stake driven into the shallow sea bed grows mussels, four
 ## oyster shells laid on it grow oysters; picked, they grow back; pulled up,
 ## the stake or the shells come back, and never more than went in.

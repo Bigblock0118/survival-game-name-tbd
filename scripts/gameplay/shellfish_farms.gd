@@ -2,7 +2,7 @@ class_name ShellfishFarms
 extends RefCounted
 ## Shellfish farming (asked for by Kyle, 2026-12-24: "maybe add the ability
 ## to farm some type of shellfish like muscle farms"; mussel poles and oyster
-## beds chosen for him, question 4125):
+## beds chosen for him, question 77206):
 ##   - A mussel pole: right-click a stake onto the sand or gravel of the
 ##     shallow sea, near the shore. Wild mussel spat settles on it, and a
 ##     season of growing later it is clothed in mussels to pick with E; they
