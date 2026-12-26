@@ -211,8 +211,26 @@ static func tide_alpha(d: float) -> int:
 ## RIVER_KEEPS_M of water (a 2 m tide would bare its bed while the shader
 ## still draws it running); nothing in other fresh water.
 ## Cheap when the tide is at its top.
-static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
-	if world == null or world.tide_m >= -0.001:
+##
+## A storm surge's water (StormSurge) is laid in whole cells and stands at
+## the surge's own height, whatever those cells' top. With `generated` the
+## answer counts from the generated top instead, reading no block: up as well
+## as down.
+static func surface_shift(world: VoxelWorld, x: float, z: float, generated := false) -> float:
+	if world == null:
+		return 0.0
+	if StormSurge.up(world):
+		var lift := StormSurge.lift_m(world, x, z)
+		if generated:
+			if lift > 0.0 and world.water_surface(floori(x), floori(z)) == Basins.SEA_LEVEL and Basins.sea_dist_at(x, z, world.world_seed) < 0.0:
+				return world.tide_m + lift
+		else:
+			var over := StormSurge.over_m(world, x, z)
+			if over > 0.0:
+				return world.tide_m + lift - over
+			if lift > 0.0 and Basins.sea_dist_at(x, z, world.world_seed) < 0.0:
+				return minf(0.0, world.tide_m + lift)
+	if world.tide_m >= -0.001:
 		return 0.0
 	var d := Basins.sea_dist_at(x, z, world.world_seed)
 	if d < 0.0:
@@ -235,10 +253,12 @@ static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 ## True for fresh water and whenever the tide is in. The caller has seen
 ## that the cell is water.
 static func water_left(world: VoxelWorld, mx: int, my: int, mz: int) -> bool:
-	if world == null or world.tide_m >= -0.001:
+	if world == null or (world.tide_m >= -0.001 and not StormSurge.up(world)):
 		return true
 	var top := my
 	var fall := ceili(-world.tide_m * 2.0)   # the cells the tide has fallen
+	if StormSurge.up(world):
+		fall += int(StormSurge.cfg()["max_cells"])   # and those a surge's water may stand below its cells' top
 	while top - my < fall and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
 		top += 1
 	if top - my >= fall:
@@ -274,7 +294,7 @@ static func depth_generated(world: VoxelWorld, pos: Vector3) -> Vector2:
 	var high := float(top + 1) - pos.y
 	if top < 0 or high <= 0.0:
 		return Vector2.ZERO
-	return Vector2(high, maxf(0.0, high + surface_shift(world, pos.x, pos.z)))
+	return Vector2(high, maxf(0.0, high + surface_shift(world, pos.x, pos.z, true)))
 
 
 ## Does this plant lie over when the tide leaves it ("low_tide_lies")?

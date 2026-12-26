@@ -1152,6 +1152,7 @@ func _process(delta: float) -> void:
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	snow_view.update(clock.hours, player.camera.global_position)
+	StormSurge.show(world, local_pid, player.global_position, clock.hours, renderer.water_material, net.is_client())
 	fall_mist.update(player.camera.global_position, delta)
 	fall_mist.set_light(lighting.last)
 	t = FrameTimes.lap("weather, snow and ice", t)
