@@ -342,6 +342,7 @@ func _steps() -> Array:
 		["smoke_seabirds", func() -> void: load("res://tests/smoke_seabirds.gd").run(self)],
 		["smoke_sea_animals", func() -> void: load("res://tests/smoke_sea_animals.gd").run(self)],
 		["smoke_cold_water", func() -> void: load("res://tests/smoke_cold_water.gd").run(self)],
+		["smoke_sea_fog", func() -> void: load("res://tests/smoke_sea_fog.gd").run(self)],
 		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
 		["smoke_chum", func() -> void: load("res://tests/smoke_chum.gd").run(self)],
 		["smoke_fish_ponds", func() -> void: load("res://tests/smoke_fish_ponds.gd").run(self)],
