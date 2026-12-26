@@ -299,10 +299,28 @@ static func _canoe(t, w: VoxelWorld, deep_at: Vector2, shallow_at: Vector2) -> v
 	Climate.set_weather_override("gale")
 	Sea.refresh(w, 200.0)
 	var sy := Basins.SEA_LEVEL + 1.0 + Sea.surface_shift(w, shallow_at.x, shallow_at.y) - draft
+	var bed := w.ground_height_at(shallow_at.x, shallow_at.y, Basins.SEA_LEVEL + 1.0)
 	var still := true
 	for d in 16:
 		var e3 := {"pos": Vector3(shallow_at.x, sy, shallow_at.y), "yaw": TAU * d / 16.0}
 		var r3 := Canoes.ride(w, e3)
-		still = still and float(r3["lift"]) == 0.0 and float(r3["beam"]) == 0.0 and Canoes.roll_state(w, e3) == ""
+		still = still and absf(sy + float(r3["lift"]) - maxf(bed, sy)) < 0.001 and float(r3["beam"]) == 0.0 and Canoes.roll_state(w, e3) == ""
 	var hitched := {"pos": Vector3(deep_at.x, Basins.SEA_LEVEL + 1.0 - draft, deep_at.y), "yaw": 0.0, "hitched": 1}
 	t.check(still and float(Canoes.ride(w, hitched)["lift"]) == 0.0, "in the shallows by the shore, and hitched up, a canoe lies still in a gale")
+	# Left empty at one tide, it is found on the water at every other one.
+	var off := 0.0
+	var box_off := 0.0
+	var low := 0.0
+	var parked := {"pos": Vector3(deep_at.x, Basins.SEA_LEVEL + 1.0 - draft, deep_at.y), "yaw": 0.4}
+	var beached := {"pos": Vector3(shallow_at.x, Basins.SEA_LEVEL + 1.0 - draft, shallow_at.y), "yaw": 0.4}
+	for i in 400:
+		Sea.refresh(w, 200.0 + i * 0.9)
+		w.tide_m = Sea.tide_m(200.0 + i * 0.9)   # the whole tide at once, not eased after the skip
+		low = minf(low, w.tide_m)
+		var top := Canoes.surface(w, deep_at.x, deep_at.y, Basins.SEA_LEVEL + 0.5, true)
+		off = maxf(off, absf(Canoes.place_now(parked).y + draft - top))
+		box_off = maxf(box_off, absf(Canoes.aabb(parked).position.y + draft - top))
+		var want := maxf(bed, Canoes.surface(w, shallow_at.x, shallow_at.y, Basins.SEA_LEVEL + 0.5, true) - draft)
+		off = maxf(off, absf(Canoes.place_now(beached).y - want))
+	t.check(low < -1.5 and off < 0.01 and box_off < 0.01,
+		"an empty canoe goes up and down with the tide and the waves, and lies on the bed where the ebb leaves it (tide down to %.1f, off by %.3f and %.3f)" % [low, off, box_off])
