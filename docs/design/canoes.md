@@ -7,6 +7,7 @@ When a branch changes this system, it updates this file in the same pull request
 Block decided the dugout canoe for crossing water and fishing deeper (`docs/roadmap/deferred-features.md`), and answered question 3531: it is paddled in deep water, carrying one player and a small load.
 First draft built by `Canoes` (`scripts/gameplay/canoes.gd`); its numbers are the `container.boat` block of the `dugout_canoe` item in `data/items.json`.
 The open choices of this first draft are questions 3560 to 3566 (`docs/questions/q3560-canoes.md`).
+The log raft and the hide boat (Kyle, 2026-12-24) are boats of the same kind with more seats, in `docs/design/rafts-and-hide-boats.md`: every rule here holds for them too, with each boat's own numbers from its `boat` block (`Canoes.cfg(e)`).
 
 ## Making one
 
