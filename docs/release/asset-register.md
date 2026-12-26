@@ -163,5 +163,14 @@ It does not say whether a script or an image generator first drew any of it.
 
 Who can answer what is still open:
 - **Kyle:** his own word on hand edits (Block has said none); the scripts or records for the UI pictures, flame, smoke and baked maps and for how the older packs were drawn; the invoice and account.
-- **Block:** any Grok or Meshy material that ships and the Meshy plan; whether AI-made pictures ship at all; the Steam answer.
+- **Block:** whether AI-made pictures ship at all; the Steam answer. Grok and Meshy are covered by his statement of 2026-12-26 09:27 UTC (below).
 - Do not write "hand-drawn", "exclusive copyright" or "all AI art was only reference" anywhere without a record that says so.
+
+**Block's statement on Grok and Meshy (2026-12-26 09:27 UTC):** "we already removed groks content, and meshy was only reference material".
+It is Block's word, kept apart from what the files show.
+What the repository shows on `main` (checked 2026-12-26):
+- No Grok file is in the game tree. The title video is the game's own recording (section 2), and the eleven promo drafts were rebuilt without the Grok clip (`docs/report/2026-12-26-promo-drafts-without-grok.md`).
+- The old Grok clip and the first drafts that held it are still in the repository's git history, which is public.
+- Meshy: no Meshy file is in the tree. Whether any Meshy output shipped as it came is Block's word that none did.
+So the Meshy plan question (free or paid) matters only if that turns out to be wrong; it stays listed as unrecorded, not as open work.
+Other mentions of Grok in the repository are about the assistant that does research and reviews, not about art.
