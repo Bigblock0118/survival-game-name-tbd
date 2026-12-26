@@ -51,6 +51,7 @@ East and west the climate does not change.
 3. **Long trips (first checks done; a memory follow-up proposed).**
    The walk test can start anywhere (`tests/walk_test.gd -- --from=X,Z`): started 50,000 blocks north it makes the land, keeps the picture centred and holds its frame limits.
    A scripted trip of 8,000 blocks north from 9,000 out, across the first band edge (headless, Medium, at three times a sprint): the save afterwards is 197 KB, since a save holds only what was changed.
+   The trip is `tests/long_trip.gd` (a developer tool, not run in CI): `godot --headless --path . -s res://tests/long_trip.gd -- --from=300,-9000 --dist=8000 --speed=20 --north`, and its lines are in `docs/report/2026-12-26-far-world.md`.
    Memory is the finding: the game's own memory grew from about 1,715 MB to 2,276 MB over 7,350 blocks, about 76 MB for every 1,000 blocks of new land, and none of it comes back until the world is loaded again.
    That is how main behaves today (`docs/roadmap/memory-release.md`, whose step 5, the baseline copy of generated entities, is not built; the chunk dictionary's packed columns are kept as well), but a map this size makes it matter: a straight run to the border would add about 5 GB.
    Decided, not built: let a region far behind every player go whole (its packed columns and its baseline slice written to the save folder or packed, taken back when someone returns), as its own pull request (decided by Block, 2026-12-26, question 91008: build it next, in its own thread, after pull request 910).
