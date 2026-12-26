@@ -83,9 +83,12 @@ vec2 cell_uv(float fr, vec2 uv) {
 }
 
 void fragment() {
-	if (bayer4(FRAGCOORD.xy) >= show_in) {
-		discard;
-	}
+	// Which pixels the dither leaves out is decided here, but they go only at
+	// the end: a discard before the texture reads leaves holes in the 2x2
+	// pixel groups a graphics card takes mip levels from, and real cards then
+	// read the wrong mip on the pixels kept, which showed as a dotted pattern
+	// across crowns being handed over (Block, 2026-12-26; pack_tree.gdshader).
+	bool dither_out = bayer4(FRAGCOORD.xy) >= show_in;
 	vec2 ua = cell_uv(frame_a, UV);
 	vec2 ub = cell_uv(frame_b, UV);
 	vec4 ca = texture(albedo_tex, ua);
@@ -123,4 +126,7 @@ void fragment() {
 	// crown takes the light as evenly as the many-layered model does.
 	NORMAL = normalize(mix(normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * n, 0.0)).xyz), NORMAL, normal_flat));
 	ROUGHNESS = roughness_v;
+	if (dither_out) {
+		discard;
+	}
 }

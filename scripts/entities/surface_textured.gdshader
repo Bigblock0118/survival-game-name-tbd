@@ -25,9 +25,12 @@ void vertex() {
 }
 
 void fragment() {
-	if (fade_hidden(fade_show, FRAGCOORD.xy)) {
-		discard;
-	}
+	// Which pixels the dither leaves out is decided here, but they go only at
+	// the end: a discard before the texture reads leaves holes in the 2x2
+	// pixel groups a graphics card takes mip levels from, and real cards then
+	// read the wrong mip on the pixels kept, which showed as a dotted pattern
+	// across crowns being handed over (Block, 2026-12-26; fade_dither.gdshaderinc).
+	bool dither_out = fade_hidden(fade_show, FRAGCOORD.xy);
 	if (layer < 0.0) {
 		ALBEDO = flat_colour.rgb;
 	} else {
@@ -40,4 +43,7 @@ void fragment() {
 	}
 	ALBEDO *= COLOR.rgb;   // vertex colours (white when a mesh has none)
 	ROUGHNESS = 1.0;
+	if (dither_out) {
+		discard;
+	}
 }

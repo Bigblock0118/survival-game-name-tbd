@@ -3,8 +3,9 @@ extends RefCounted
 ## 2026-12-25): a new player with an empty inventory plays the opening of
 ## docs/roadmap/spawn-to-bronze-path.md through the game's own requests, with
 ## only what the world gives, and reaches M6's success criterion: stone tools,
-## a hafted tool, a fire kept through a night and a closed shelter, before the
-## third night. A merge that breaks that road fails this step.
+## a hafted tool, a fire kept through a night and a closed shelter with a door
+## (Block, question 88002), before the third night. A merge that breaks that
+## road fails this step.
 ##
 ## What it is and isn't:
 ## - Everything the player gets comes from a request a client could send
@@ -17,7 +18,11 @@ extends RefCounted
 ##   the load. The clock is moved by that, so fires burn and stalks ret as
 ##   they would.
 ## - Hunger, thirst and cold are frozen and the weather is the tests' fixed
-##   clear sky: this is the road, not the meters or the rain.
+##   clear sky: this is the road, not the meters or the rain. The same road
+##   with them on is tests/smoke_night3_survive.gd (Block, question 88001),
+##   which calls `play(t, true)` here: that player also drinks at a stream,
+##   eats what it forages, warms up by the fire, sleeps in the hut and has to
+##   be alive and well when the third night falls.
 ## - It shows the road works, not that a person finds it: that is the
 ##   uncoached playtest's job.
 ## Found by tests/step_finder.gd; it finds its own site.
@@ -30,18 +35,32 @@ const FLAKING := ["chert", "flint", "quartzite", "quartz", "basalt", "obsidian"]
 const HARD := ["granite", "quartzite", "basalt"]
 const BLADES := ["chert_flake", "stone_hand_axe", "hafted_stone_axe"]
 const AXES := ["hafted_stone_axe", "stone_hand_axe"]
+const RAW_FOODS := ["bird_egg", "cattail_root"]   # what the run with the meters on eats raw
 const UP := Vector3i(0, 1, 0)
 const NO_SITE := Vector3i(-1, -1, -1)
 
 
 static func run(t) -> void:
 	print("-- a scripted run from nothing to night 3")
-	var c := _begin(t)
+	play(t, false)
+
+
+## The road. With `meters` the survival meters and the weather run too, and
+## the player looks after itself between the jobs (`_tend`, `_live_until`).
+static func play(t, meters: bool) -> void:
+	var c := _begin(t, meters)
 	if c.is_empty():
 		return
-	var ok := _sticks_and_digging_stick(c) and _nettles(c) and _hammerstone(c) and _stone_tools(c) and _haft(c) \
-		and _fire_makings(c) and _fuel(c) and _poles_and_boughs(c) and _light_fire(c) and _night(c) \
-		and _hafted_axe(c) and _wattle(c) and _hut(c)
+	var ok := _sticks_and_digging_stick(c) and _tend(c) and _nettles(c) and _tend(c) and _hammerstone(c) and _stone_tools(c) \
+		and _tend(c) and _haft(c) and _fire_makings(c) and _tend(c) and _fuel(c) and _tend(c) and _poles_and_boughs(c) \
+		and _tend(c) and _light_fire(c)
+	if meters:
+		# Nobody cold waits for the dark: the hut goes up the same day, the
+		# nights are slept in it, and the days after are for water, food and wood.
+		ok = ok and _tend(c) and _hafted_axe(c) and _wattle(c) and _tend(c) and _door(c) and _hut(c) and _tend(c) \
+			and _first_night_asleep(c) and _to_the_third_night(c)
+	else:
+		ok = ok and _night(c) and _hafted_axe(c) and _wattle(c) and _door(c) and _hut(c)
 	_wrap_up(c, ok)
 	_end(c)
 
@@ -50,37 +69,46 @@ static func run(t) -> void:
 
 
 ## The run's own player at a flat site beside solid rock, with nothing, at
-## 08:00 on day 1. {} when the test world has no such place.
-static func _begin(t) -> Dictionary:
+## 08:00 on day 1. {} when the test world has no such place. The run with the
+## meters on takes the next such place, so the two never share a camp.
+static func _begin(t, meters := false) -> Dictionary:
 	var a: GameAuthority = t.authority
 	var w: VoxelWorld = a.world
 	var rock := NO_SITE
 	var site := NO_SITE
+	var pass_by := 1 if meters else 0
 	# An outcrop away from the one the other steps knap on, with flat grass near.
 	for o in w.outcrops:
 		if o.distance_to(WorldGenerator.OUTCROP_CENTER) < 150.0:
 			continue
-		rock = _rock_near(w, t, o)
-		if rock == NO_SITE:
+		var r := _rock_near(w, t, o)
+		if r == NO_SITE:
 			continue
-		site = t._find_flat_site_near(Vector3(rock) + Vector3(0.5, 1.0, 0.5), 48.0)
-		if site != NO_SITE:
+		var s: Vector3i = t._find_flat_site_near(Vector3(r) + Vector3(0.5, 1.0, 0.5), 48.0)
+		if s == NO_SITE:
+			continue
+		rock = r
+		site = s
+		if pass_by <= 0:
 			break
+		pass_by -= 1
 	t.check(site != NO_SITE and rock != NO_SITE, "found flat ground beside solid rock to play the opening on (site %s, rock %s)" % [site, rock])
 	if site == NO_SITE or rock == NO_SITE:
 		return {}
 	var at := Vector3(site.x + 3.5, site.y + 1, site.z + 1.5)
 	a.add_player(PID, at)
 	var c := {"t": t, "a": a, "site": site, "rock": rock, "walk_s": 0.0, "work_s": 0.0, "wait_h": 0.0,
-		"goals": ProgressGoals.new(), "blocks": [], "lopped": [], "fire": -1, "fed": 0,
+		"goals": ProgressGoals.new(), "blocks": [], "lopped": [], "fire": -1, "fed": 0, "meters": meters,
 		"saved_hours": a.clock.hours, "saved_frozen": a.survival_frozen, "saved_scale": a.clock.time_scale,
-		"saved_climate": Climate.is_fixed()}
+		"saved_climate": Climate.is_fixed(), "others": {}}
 	var before := {}
 	for e in a.entities.within_xz(at, 14.0, ["item", "fire", "workpiece"]):
 		before[int(e["id"])] = true
 	c["before"] = before
-	a.survival_frozen = true
-	Climate.set_fixed(true)
+	a.survival_frozen = not meters
+	Climate.set_fixed(not meters)
+	if meters:
+		_meters_on(c)
 	a.clock.time_scale = 1.0
 	a.clock.hours = GameClock.START_HOUR   # a new game's first morning
 	a.survived_until = a.clock.hours
@@ -145,6 +173,7 @@ static func _end(c: Dictionary) -> void:
 		tr.erase("boughs")
 		tr.erase("boughs_h")
 	a.players.erase(PID)
+	_meters_off(c)
 	a.survival_frozen = bool(c["saved_frozen"])
 	Climate.set_fixed(bool(c["saved_climate"]))
 	a.clock.time_scale = float(c["saved_scale"])
@@ -158,7 +187,7 @@ static func _end(c: Dictionary) -> void:
 
 static func _note(c: Dictionary, what: String) -> void:
 	var a: GameAuthority = c["a"]
-	print("     . %s  %s   [%s]" % [a.clock.label(), what, _carried(c)])
+	print("     . %s  %s   [%s]%s" % [a.clock.label(), what, _carried(c), "   " + _body(c) if c["meters"] else ""])
 
 
 ## What the player carries, for the log.
@@ -182,6 +211,9 @@ static func _spend(c: Dictionary, real_s: float, key := "work_s") -> void:
 	var a: GameAuthority = c["a"]
 	c[key] = float(c[key]) + real_s
 	a.clock.hours += real_s * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+	if c["meters"]:
+		a.survive_now()
+		_track(c)
 
 
 ## Let the world catch up with the clock: curing, fires, the journal.
@@ -189,6 +221,8 @@ static func _sync(c: Dictionary) -> void:
 	var a: GameAuthority = c["a"]
 	a.cure_now()
 	a.survive_now()
+	if c["meters"]:
+		_track(c)
 
 
 ## Wait `h` game hours (resting by the fire, or the night).
@@ -205,7 +239,15 @@ static func _walk(c: Dictionary, p: Vector3) -> void:
 	var a: GameAuthority = c["a"]
 	var from := _pos(c)
 	var d := Vector2(p.x - from.x, p.z - from.z).length()
+	if d < 0.05:
+		return
+	if c["meters"] and d >= 3.0:
+		# The test moves the player in one go, which the game takes for a
+		# teleport: tell the meters how far it walked.
+		a.players[PID]["move_m"] = float(a.players[PID].get("move_m", 0.0)) + d
 	_spend(c, d / (WALK_MPS * clampf(a.speed_factor(PID), 0.3, 1.0)), "walk_s")
+	if not a.players.has(PID) or not _alive(c):
+		return
 	a.update_player_position(PID, p)
 
 
@@ -356,7 +398,8 @@ static func _gather(c: Dictionary, item: String, n: int, mats: Array = [], conds
 		if e.is_empty():
 			break
 		skip[int(e["id"])] = true
-		_take(c, e)
+		if _take(c, e) <= 0 and _free_slots(c) == 0:
+			break   # hands full
 	return have.call()
 
 
@@ -430,7 +473,8 @@ static func _fetch(c: Dictionary, item: String, n := -1) -> int:
 		if n >= 0 and _count(c, item) >= n:
 			break
 		if str(e.get("item", "")) == item:
-			_take(c, a.entities.get_entity(int(e["id"])))
+			if _take(c, a.entities.get_entity(int(e["id"]))) <= 0 and _free_slots(c) == 0:
+				break   # hands full
 	return _count(c, item)
 
 
@@ -558,6 +602,397 @@ static func _bench(c: Dictionary) -> Vector3i:
 	return Vector3i(s.x + 5, s.y, s.z + 1)
 
 
+# --- the meters: only in the run that has them on (tests/smoke_night3_survive.gd) -------
+
+
+## Hunger, thirst, cold and the weather run for this player alone: the other
+## tests' players step out for the run, and a death's cause is kept.
+static func _meters_on(c: Dictionary) -> void:
+	var a: GameAuthority = c["a"]
+	var others: Dictionary = c["others"]
+	for pid: int in a.players.keys():
+		if pid != PID:
+			others[pid] = a.players[pid]
+			a.players.erase(pid)
+	c["died"] = ""
+	c["low"] = {"core": 99.0, "water": 999.0, "kcal": 99999.0, "health": 999.0, "awake": 0.0, "wet": 0.0}
+	c["did"] = {"sips": 0, "trips": 0, "eggs": 0, "roots": 0, "warm_h": 0.0, "sleeps": 0, "slept_h": 0.0, "cold_wakes": 0, "wood": 0}
+	var on_died := func(pid: int, cause: String, at: Vector3) -> void:
+		if pid == PID:
+			c["died"] = "%s at %s, by (%d, %d)" % [cause, a.clock.label(), roundi(at.x), roundi(at.z)]
+	c["on_died"] = on_died
+	a.player_died.connect(on_died)
+
+
+static func _meters_off(c: Dictionary) -> void:
+	var a: GameAuthority = c["a"]
+	var others: Dictionary = c["others"]
+	for pid: int in others:
+		a.players[pid] = others[pid]
+	if c.has("on_died"):
+		a.player_died.disconnect(c["on_died"])
+
+
+## False once the player has died (only the run with the meters on can).
+static func _alive(c: Dictionary) -> bool:
+	return not c["meters"] or str(c["died"]) == ""
+
+
+## The worst each meter has been, for the end's checks.
+static func _track(c: Dictionary) -> void:
+	if not _alive(c):
+		return
+	var v := (c["a"] as GameAuthority).vitals(PID)
+	var low: Dictionary = c["low"]
+	for k: String in ["core", "water", "kcal", "health"]:
+		low[k] = minf(float(low[k]), float(v[k]))
+	for k: String in ["awake", "wet"]:
+		low[k] = maxf(float(low[k]), float(v[k]))
+
+
+## The meters in a line, for the log.
+static func _body(c: Dictionary) -> String:
+	if not _alive(c):
+		return "dead: " + str(c["died"])
+	var v := (c["a"] as GameAuthority).vitals(PID)
+	return "body %.1f, water %d, %d kcal, %.0f h awake, health %d" % [float(v["core"]), roundi(float(v["water"])), roundi(float(v["kcal"])),
+		float(v["awake"]), roundi(float(v["health"]))]
+
+
+static func _fire_lit(c: Dictionary) -> bool:
+	var f := (c["a"] as GameAuthority).entities.get_entity(int(c["fire"]))
+	return not f.is_empty() and str(f["stage"]) in Fires.LIT
+
+
+## Stand a step from the fire.
+static func _by_fire(c: Dictionary) -> void:
+	var fb := _fire_block(c)
+	var a: GameAuthority = c["a"]
+	var at := Vector3(fb.x + 0.5, a.world.surface_block_y(fb.x, fb.z + 1) + 1, fb.z + 1.5)
+	if _pos(c).distance_to(at) > 0.5:
+		_walk(c, at)
+
+
+## Feed the fire when it burns low, while the camp has raw timber.
+static func _mind_fire(c: Dictionary, below_h := 2.5, n := 3) -> void:
+	var a: GameAuthority = c["a"]
+	if _fire_lit(c) and Fires.hours_left(a.entities.get_entity(int(c["fire"]))) < below_h and _owned(c, "billet") > 0:
+		_feed(c, n)
+
+
+## What a player does between two jobs once a meter warns: warm up by the
+## fire, drink at the stream, eat. Nothing in the run without meters. False
+## when the player has died.
+static func _tend(c: Dictionary) -> bool:
+	if not c["meters"]:
+		return true
+	var a: GameAuthority = c["a"]
+	for guard in 6:
+		if not _alive(c):
+			return false
+		var v := a.vitals(PID)
+		if not Survival.temp_stage(v).is_empty() and _fire_lit(c):
+			_warm_up(c)
+		elif not Survival.water_stage(v).is_empty() and float(c.get("dry_until", -1.0)) < a.clock.hours:
+			if not _drink(c):
+				c["dry_until"] = a.clock.hours + 2.0
+		elif not Survival.food_stage(v).is_empty() and float(v["stomach"]) < 50.0 and float(c.get("no_food_until", -1.0)) < a.clock.hours:
+			if not _forage_and_eat(c):
+				c["no_food_until"] = a.clock.hours + 4.0
+		else:
+			break
+	return _alive(c)
+
+
+## By the fire until the cold warning is well gone, feeding it when it burns low.
+static func _warm_up(c: Dictionary) -> void:
+	var a: GameAuthority = c["a"]
+	var warm := float(Survival.cfg("body")["normal_c"]) - 0.3
+	for guard in 24:
+		if not _alive(c) or not _fire_lit(c) or float(a.vitals(PID)["core"]) >= warm:
+			break
+		_mind_fire(c)
+		_by_fire(c)
+		_wait(c, 0.25)
+		c["did"]["warm_h"] = float(c["did"]["warm_h"]) + 0.25
+
+
+## The nearest safe water to the camp: flowing (a stream or the river, which
+## never make you ill), with ground beside it to stand on. {"stand", "cell"},
+## or {} when there is none within 260 m (looked for once).
+static func _water(c: Dictionary) -> Dictionary:
+	if c.has("water"):
+		return c["water"]
+	var w: VoxelWorld = (c["a"] as GameAuthority).world
+	var s: Vector3i = c["site"]
+	var found := {}
+	for r in range(6, 262, 2):
+		var best := 1e9
+		for i in range(-r, r + 1, 2):
+			for q: Vector2i in [Vector2i(i, -r), Vector2i(i, r), Vector2i(-r, i), Vector2i(r, i)]:
+				var x := s.x + q.x
+				var z := s.z + q.y
+				var ws := w.water_surface(x, z)
+				if ws < 0 or Vector2(q).length() >= best or w.flow_at(x, z).length() <= 0.05 or UnsafeWater.is_unsafe(w, x, z) \
+						or Salt.is_brine_water(w, x, z):
+					continue
+				var spot := _bank(w, x, z, ws)
+				if not spot.is_empty():
+					best = Vector2(q).length()
+					found = spot
+		if not found.is_empty():
+			break
+	c["water"] = found
+	return found
+
+
+## A dry place to stand beside water column (x, z) and the water cell to
+## drink from, or {}.
+static func _bank(w: VoxelWorld, x: int, z: int, ws: int) -> Dictionary:
+	var cell := NO_SITE
+	for my: int in [ws * 2 + 1, ws * 2]:
+		if cell == NO_SITE and w.get_micro(x * 2, my, z * 2) == VoxelDefs.WATER:
+			cell = Vector3i(x * 2, my, z * 2)
+	if cell == NO_SITE:
+		return {}
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nx := x + d.x
+		var nz := z + d.y
+		if w.water_surface(nx, nz) >= 0:
+			continue
+		var gy := w.surface_block_y(nx, nz)
+		if absi(gy - ws) > 1 or w.get_block(nx, gy + 1, nz) != VoxelDefs.AIR or w.get_block(nx, gy + 2, nz) != VoxelDefs.AIR:
+			continue
+		return {"stand": Vector3(nx + 0.5, gy + 1, nz + 0.5), "cell": cell}
+	return {}
+
+
+## Walk to the stream, drink until full and walk back. False when there was
+## no water to drink.
+static func _drink(c: Dictionary) -> bool:
+	var a: GameAuthority = c["a"]
+	var spot := _water(c)
+	if spot.is_empty():
+		print("     ! no flowing water within 260 m of the camp")
+		return false
+	var back := _pos(c)
+	_walk(c, spot["stand"])
+	var sips := 0
+	var secs := float(Survival.cfg("hydration")["sip_seconds"])
+	for i in 12:
+		if not _alive(c) or float(a.vitals(PID)["water"]) >= 95.0:
+			break
+		c["t"].tick(3000)
+		_spend(c, secs)
+		var r := a.request_drink(PID, spot["cell"])
+		if not r.get("ok", false):
+			print("     ! a sip was refused: %s" % str(r.get("reason", r)))
+			break
+		sips += 1
+	c["did"]["sips"] = int(c["did"]["sips"]) + sips
+	c["did"]["trips"] = int(c["did"]["trips"]) + 1
+	if _alive(c):
+		_walk(c, back)
+	return sips > 0
+
+
+## Eat the carried foods the run trusts raw until `enough` kcal: how many portions.
+static func _eat(c: Dictionary, enough: float) -> int:
+	var a: GameAuthority = c["a"]
+	var n := 0
+	for item: String in RAW_FOODS:
+		for i in 24:
+			if not _alive(c) or float(a.vitals(PID)["kcal"]) >= enough or not _hold(c, item):
+				break
+			_spend(c, HAND_S)
+			if not a.request_eat(PID, _addr(c, item)).get("ok", false):
+				break   # full for now
+			n += 1
+			var key := "eggs" if item == "bird_egg" else "roots"
+			c["did"][key] = int(c["did"][key]) + 1
+	return n
+
+
+## Eggs from the nearest nests (a tap of E on each), eaten raw until hunger
+## is well behind or the stomach is full; cattail roots dug with the digging
+## stick when no nest is left. False when nothing was eaten.
+static func _forage_and_eat(c: Dictionary) -> bool:
+	var a: GameAuthority = c["a"]
+	var v := a.vitals(PID)
+	var enough := float(Survival.cfg("nutrition")["stages"][0]["below"]) + 900.0
+	var back := _pos(c)
+	var s: Vector3i = c["site"]
+	var camp := Vector3(s.x + 3.5, s.y + 1, s.z + 1.5)
+	if not c.has("picked"):
+		c["picked"] = {}
+	var skip: Dictionary = c["picked"]
+	for item: String in RAW_FOODS:
+		if _owned(c, item) > _count(c, item):
+			_fetch(c, item)
+	var ate := _eat(c, enough)
+	for guard in 10:
+		v = a.vitals(PID)
+		if not _alive(c) or float(v["kcal"]) >= enough or float(v["stomach"]) > 85.0:
+			break
+		if _free_slots(c) < 1:
+			_stash(c, BLADES + ["digging_stick_improvised"])
+		var want := func(x: Dictionary) -> bool:
+			var sp := str(x["species"])
+			return (sp.ends_with("_nest") or (sp == "cattail" and _owned(c, "digging_stick_improvised") > 0)) \
+				and PlantGrowth.ready(x, a.clock.hours) and not Gathering.plant_picked(x) \
+				and Vector2(x["pos"].x - camp.x, x["pos"].z - camp.z).length() < 300.0
+		# Nests first: they are dry ground, and cattails mean wading.
+		var nest := _nearest(c, "plant", _pos(c), func(x: Dictionary) -> bool: return str(x["species"]).ends_with("_nest") and want.call(x), skip)
+		if nest.is_empty():
+			nest = _nearest(c, "plant", _pos(c), want, skip)
+		if nest.is_empty():
+			break
+		skip[int(nest["id"])] = true
+		_walk_to(c, nest, Vector3.ZERO)
+		if str(nest["species"]) == "cattail":
+			if _count(c, "digging_stick_improvised") < 1:
+				_fetch(c, "digging_stick_improvised", 1)
+			if _hold(c, "digging_stick_improvised"):
+				for i in Gathering.dig_plant_swings(nest, "digging_stick_improvised") + 1:
+					var rd := _swing(c, int(nest["id"]))
+					if rd.get("completed", false) or not rd.get("ok", false):
+						break
+		else:
+			var r := _use(c, int(nest["id"]))
+			if not r.get("ok", false):
+				print("     ! a nest gave nothing: %s" % str(r.get("reason", r)))
+		ate += _eat(c, enough)
+	if _alive(c):
+		_walk(c, back)
+	return ate > 0
+
+
+## Lie down for the night: in the hut once it stands, by the fire before.
+static func _lie_down(c: Dictionary) -> bool:
+	var a: GameAuthority = c["a"]
+	_mind_fire(c, 9.0, 4)   # wood for the hours asleep
+	if c.has("hut"):
+		_walk(c, c["hut"])
+	else:
+		_by_fire(c)
+	var r := a.request_sleep(PID)
+	if r.get("ok", false):
+		c["did"]["sleeps"] = int(c["did"]["sleeps"]) + 1
+	else:
+		print("     ! couldn't lie down to sleep: %s" % str(r.get("reason", r)))
+	return r.get("ok", false)
+
+
+## Live at the camp until game hour `until_h`: the fire fed, warming up when
+## cold, a walk to the stream when thirsty, eggs when hungry, more wood cut by
+## day, asleep by night, and otherwise resting by the fire.
+static func _live_until(c: Dictionary, until_h: float) -> void:
+	var a: GameAuthority = c["a"]
+	var fa := Survival.cfg("fatigue")
+	for guard in 4000:
+		if a.clock.hours >= until_h or not _alive(c):
+			break
+		var v := a.vitals(PID)
+		var h := a.clock.hour_of_day()
+		var night := h >= ProgressGoals.NIGHT_FROM or h < ProgressGoals.NIGHT_TO
+		var slice := minf(0.25, until_h - a.clock.hours)
+		if bool(v.get("asleep", false)):
+			if _fire_lit(c) and Fires.hours_left(a.entities.get_entity(int(c["fire"]))) < 0.75 and _owned(c, "billet") > 0:
+				a.request_wake(PID)   # the fire is burning low
+				continue
+			_wait(c, slice)
+			c["did"]["slept_h"] = float(c["did"]["slept_h"]) + slice
+			var woke := a.vitals(PID)
+			if not bool(woke.get("asleep", false)) and float(woke["core"]) < float(fa["wake_below_core_c"]) + 0.05:
+				c["did"]["cold_wakes"] = int(c["did"]["cold_wakes"]) + 1
+			continue
+		_mind_fire(c)
+		if not Survival.temp_stage(v).is_empty() and _fire_lit(c):
+			_by_fire(c)
+			_wait(c, slice)
+			c["did"]["warm_h"] = float(c["did"]["warm_h"]) + slice
+			continue
+		if not Survival.water_stage(v).is_empty() and float(c.get("dry_until", -1.0)) < a.clock.hours:
+			if _drink(c):
+				continue
+			c["dry_until"] = a.clock.hours + 2.0
+		if not night:
+			if not Survival.food_stage(v).is_empty() and float(v["stomach"]) < 50.0 and float(c.get("no_food_until", -1.0)) < a.clock.hours:
+				if _forage_and_eat(c):
+					continue
+				c["no_food_until"] = a.clock.hours + 4.0
+			if _owned(c, "billet") < 8 and float(c.get("no_wood_until", -1.0)) < a.clock.hours:
+				var had := _owned(c, "billet")
+				_stash(c, BLADES)
+				if _hold_any(c, AXES) == "":
+					_fetch(c, "hafted_stone_axe", 1)
+				var got := _cut_timber(c, 14)
+				c["did"]["wood"] = int(c["did"]["wood"]) + maxi(0, got - had)
+				if got > had:
+					continue
+				c["no_wood_until"] = a.clock.hours + 6.0
+		elif float(v["awake"]) >= float(fa["min_to_sleep"]) + 2.0 and float(v["core"]) >= float(fa["sleep_min_core_c"]) + 0.5:
+			if _lie_down(c):
+				continue
+		_by_fire(c)
+		_wait(c, slice)
+
+
+## The first night with the meters on: asleep in the hut, the fire fed before
+## lying down, and still burning in the morning.
+static func _first_night_asleep(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	_live_until(c, 24.0 + ProgressGoals.NIGHT_TO + 0.5)
+	if not _alive(c):
+		return false
+	_observe(c)
+	t.check(_fire_lit(c), "the fire still burns in the morning (%s; fed %d lengths in all)" % [a.clock.label(), int(c["fed"])])
+	t.check(_goal(c, "night_fire"), "goal: Keep a fire going through the night")
+	_note(c, "the morning after the first night (%.1f h asleep)" % float(c["did"]["slept_h"]))
+	return _fire_lit(c)
+
+
+## Day 2, the second night and day 3, to nightfall.
+static func _to_the_third_night(c: Dictionary) -> bool:
+	var a: GameAuthority = c["a"]
+	for day_end: float in [24.0 + ProgressGoals.NIGHT_FROM, 48.0 + ProgressGoals.NIGHT_TO + 0.5, 48.0 + ProgressGoals.NIGHT_FROM]:
+		_live_until(c, day_end)
+		if not _alive(c):
+			return false
+		_note(c, "still at the camp")
+	if bool(a.vitals(PID).get("asleep", false)):
+		a.request_wake(PID)
+	return true
+
+
+## What the run with the meters on has to show at nightfall on day 3.
+static func _wrap_up_meters(c: Dictionary, ok: bool) -> void:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	var did: Dictionary = c["did"]
+	var low: Dictionary = c["low"]
+	var died := str(c["died"])
+	t.check(ok and died == "", "with hunger, thirst, cold and the weather on, the player is alive when the third night falls (%s)" % (
+		"it never died" if died == "" else "it died of " + died))
+	if died != "":
+		return
+	var v := a.vitals(PID)
+	var past := PackedStringArray()
+	for pair: Array in [[Survival.temp_stage(v), "body"], [Survival.water_stage(v), "hydration"], [Survival.food_stage(v), "nutrition"],
+			[Survival.rest_stage(v), "fatigue"], [Survival.health_stage(v), "health"]]:
+		var st: Dictionary = pair[0]
+		if not st.is_empty() and st != (Survival.cfg(str(pair[1]))["stages"] as Array)[0]:
+			past.append(str(st["name"]))
+	t.check(ok and past.is_empty(), "and well: %s, %s, %s, %s, %s; no meter is past its first warning (%s)" % [
+		Survival.temp_name(v), Survival.water_name(v), Survival.food_name(v), Survival.rest_name(v), Survival.health_name(v), _body(c)])
+	t.check(int(did["sips"]) > 0 and int(did["sleeps"]) >= 2, "it drank at the stream (%d sips on %d walks there), ate %d raw eggs and %d cattail roots, cut %d more lengths of wood, warmed up by the fire for %.1f h and slept %d times (%.1f h, woken by the cold %d times)" % [
+		int(did["sips"]), int(did["trips"]), int(did["eggs"]), int(did["roots"]), int(did["wood"]), float(did["warm_h"]), int(did["sleeps"]), float(did["slept_h"]), int(did["cold_wakes"])])
+	print("     . the worst of the three days: body %.1f, water %d, %d kcal, %.0f h awake, health %d, wetness %d" % [
+		float(low["core"]), roundi(float(low["water"])), roundi(float(low["kcal"])), float(low["awake"]), roundi(float(low["health"])), roundi(float(low["wet"]))])
+	print("     . %.1f game hours of work, %.1f of walking, %.1f resting or asleep" % [float(c["work_s"]) / 120.0, float(c["walk_s"]) / 120.0, float(c["wait_h"])])
+
+
 # --- the road ---------------------------------------------------------------------------
 
 
@@ -579,13 +1014,14 @@ static func _sticks_and_digging_stick(c: Dictionary) -> bool:
 	return r.get("completed", false)
 
 
-## Nettle stalks, picked early and left on the ground at the camp for the cordage.
+## Nettle stalks, picked early and left on the ground at the camp for the
+## cordage: one length binds the axe, two hang the door.
 static func _nettles(c: Dictionary) -> bool:
 	var t = c["t"]
 	var a: GameAuthority = c["a"]
 	var skip := {}
-	for guard in 6:
-		if _count(c, "nettle_stalks") >= 4:
+	for guard in 12:
+		if _count(c, "nettle_stalks") >= 12:
 			break
 		var p := _nearest(c, "plant", _pos(c), func(x: Dictionary) -> bool:
 			return str(x["species"]) == "nettle" and PlantGrowth.ready(x, a.clock.hours) and not Gathering.plant_picked(x), skip)
@@ -595,11 +1031,11 @@ static func _nettles(c: Dictionary) -> bool:
 		_walk_to(c, p, Vector3.ZERO)
 		_use(c, int(p["id"]))
 	var n := _count(c, "nettle_stalks")
-	t.check(n >= 4, "nettle stalks gathered with E for cordage (%d)" % n)
+	t.check(n >= 12, "nettle stalks gathered with E for three lengths of cordage (%d)" % n)
 	_stash(c, ["stick"])
 	_sync(c)
 	_note(c, "nettle stalks left at the camp")
-	return n >= 4
+	return n >= 12
 
 
 ## A hard cobble from the bank, laid on solid rock and struck against it into
@@ -718,11 +1154,22 @@ static func _fire_makings(c: Dictionary) -> bool:
 ## Dry raw timber cut off dead fallen logs with the hand axe, for the night.
 static func _fuel(c: Dictionary) -> bool:
 	var t = c["t"]
-	var a: GameAuthority = c["a"]
 	var want := 12
-	var got := 0
-	var skip := {}
+	var got := _cut_timber(c, want)
 	var per := Fires.piece_hours({"item": "billet", "material": "oak", "condition": "deadwood"})
+	t.check(got >= want, "dry raw timber cut off dead fallen logs with the hand axe (%d lengths, an oak one burns %.1f h)" % [got, per])
+	_note(c, "raw timber at the camp")
+	return got >= 6
+
+
+## Buck dead fallen logs until the camp has `want` lengths of raw timber: how
+## many it has.
+static func _cut_timber(c: Dictionary, want: int) -> int:
+	var a: GameAuthority = c["a"]
+	if not c.has("logs_done"):
+		c["logs_done"] = {}
+	var skip: Dictionary = c["logs_done"]
+	var got := _owned(c, "billet")
 	for guard in 12:
 		if got >= want:
 			break
@@ -744,14 +1191,12 @@ static func _fuel(c: Dictionary) -> bool:
 				break
 		skip[int(lg["id"])] = true
 		if _count(c, "billet") > 0:
-			_stash(c, ["chert_flake", "stone_hand_axe"])
+			_stash(c, BLADES)
 		got = _owned(c, "billet")
-	t.check(got >= want, "dry raw timber cut off dead fallen logs with the hand axe (%d lengths, an oak one burns %.1f h)" % [got, per])
-	_note(c, "raw timber at the camp")
-	return got >= 6
+	return got
 
 
-## Hazel poles and rods for the wattle, and boughs for the roof.
+## Hazel poles and rods for the wattle and the door, and boughs for the roof.
 static func _poles_and_boughs(c: Dictionary) -> bool:
 	var t = c["t"]
 	var a: GameAuthority = c["a"]
@@ -762,7 +1207,7 @@ static func _poles_and_boughs(c: Dictionary) -> bool:
 	for guard in 40:
 		poles = _owned(c, "pole")
 		rods = _owned(c, "withies")
-		if poles >= 12 and rods >= 48:
+		if poles >= 16 and rods >= 70:
 			break
 		if _free_slots(c) < 2:
 			_stash(c, ["chert_flake", "stone_hand_axe"])
@@ -786,7 +1231,7 @@ static func _poles_and_boughs(c: Dictionary) -> bool:
 	_stash(c, ["chert_flake", "stone_hand_axe"])
 	poles = _owned(c, "pole")
 	rods = _owned(c, "withies")
-	t.check(poles >= 12 and rods >= 48, "poles and rods cut from hazel and willow shoots with the hand axe (%d poles, %d rods, %d thickets)" % [poles, rods, cut])
+	t.check(poles >= 16 and rods >= 70, "poles and rods cut from hazel and willow shoots with the hand axe (%d poles, %d rods, %d thickets)" % [poles, rods, cut])
 	# Boughs: E on a standing tree with a blade in hand.
 	var trees := {}
 	for guard in 6:
@@ -802,6 +1247,8 @@ static func _poles_and_boughs(c: Dictionary) -> bool:
 			if _count(c, "boughs") >= 9:
 				break
 			var r := _use(c, int(tr["id"]))
+			if r.get("ok", false) and str(r.get("action", "")) == "gather_fungus":
+				continue   # a bracket fungus on the trunk comes off first
 			if not r.get("ok", false) or str(r.get("action", "")) != "lop":
 				if str(r.get("reason", "")).find("No boughs left") < 0:
 					print("     ! lopping stopped: %s" % str(r.get("reason", r)))
@@ -809,7 +1256,7 @@ static func _poles_and_boughs(c: Dictionary) -> bool:
 	var boughs := _owned(c, "boughs")
 	t.check(boughs >= 9, "boughs lopped off standing trees with E, a blade in hand (%d)" % boughs)
 	_note(c, "poles, rods and boughs for the hut")
-	return poles >= 12 and rods >= 48 and boughs >= 9
+	return poles >= 16 and rods >= 70 and boughs >= 9
 
 
 static func _fire_block(c: Dictionary) -> Vector3i:
@@ -824,8 +1271,9 @@ static func _light_fire(c: Dictionary) -> bool:
 	# Before dark: the afternoon's rest is waited out by the fire's place.
 	_walk_by(c, _fire_block(c))
 	var h := a.clock.hour_of_day()
-	if a.clock.day() == 1 and h < 17.0:
+	if a.clock.day() == 1 and h < 17.0 and not c["meters"]:
 		_wait(c, 17.0 - h)
+	_stash(c, BLADES)   # hands free for the tinder, the drill and the wood
 	_fetch(c, "tinder_bundle")
 	_fetch(c, "fire_drill")
 	_fetch(c, "stick", 6)
@@ -964,8 +1412,31 @@ static func _wattle(c: Dictionary) -> bool:
 	return _count(c, "wattle_panel") == 4
 
 
+## A hurdle door for the hut's doorway (Block, question 88002): two more
+## lengths of cordage for its hinge loops, then rods woven tight on four poles.
+static func _door(c: Dictionary) -> bool:
+	var t = c["t"]
+	_stash(c, [])
+	_fetch(c, "nettle_stalks")
+	for i in 2:
+		var tw := _lay(c, "nettle_stalks", _bench(c))
+		if tw < 0 or not _choose(c, tw, "cordage") or not _weave(c, tw).get("completed", false):
+			break
+	t.check(_count(c, "cordage") >= 2, "two more lengths of cordage twisted for the door's hinge loops (%d)" % _count(c, "cordage"))
+	_stash(c, ["cordage"])
+	_fetch(c, "withies", 22)
+	_fetch(c, "pole", 4)
+	var r := {}
+	var wid := _lay(c, "withies", _bench(c))
+	if wid >= 0 and _choose(c, wid, "hurdle_door"):
+		r = _weave(c, wid)
+	t.check(r.get("completed", false) and _count(c, "hurdle_door") == 1, "22 rods woven tight on four poles and lashed with cordage make a hurdle door (%s)" % str(r.get("reason", "")))
+	_note(c, "a hurdle door")
+	return _count(c, "hurdle_door") == 1
+
+
 ## A narrow hut: wattle on three sides, a bough roof laid straight onto the
-## walls, the fourth side left as the doorway.
+## walls, and the door hung in the fourth side.
 static func _hut(c: Dictionary) -> bool:
 	var t = c["t"]
 	var a: GameAuthority = c["a"]
@@ -976,7 +1447,9 @@ static func _hut(c: Dictionary) -> bool:
 	var west := inside + Vector3i(-1, 0, 0)
 	var east := inside + Vector3i(1, 0, 0)
 	var north := inside + Vector3i(0, 0, -1)
+	var south := inside + Vector3i(0, 0, 1)
 	_stash(c, ["wattle_panel"])
+	_fetch(c, "wattle_panel")
 	_walk(c, mid)
 	var stood := 0
 	for b: Vector3i in [west, east, north]:
@@ -1019,12 +1492,42 @@ static func _hut(c: Dictionary) -> bool:
 	_walk(c, mid)
 	_sync(c)
 	_observe(c)
+	var open_st := Shelters.evaluate(w, mid)
+	var open_room: Dictionary = open_st.get("room", {})
+	t.check(str(open_st["class"]) in ["shelter", "solid_shelter"], "standing inside, the game calls it a %s before it has a door (%d walls, roof %s m up, %s openings)" % [
+		str(open_st["name"]), int(open_st["walls"]), str(open_st["roof_m"]), str(open_room.get("openings", "?"))])
+	t.check(_goal(c, "shelter"), "goal: Build an enclosed shelter")
+	# The door, hung from inside in the open south side: both its halves stand.
+	_fetch(c, "hurdle_door")
+	_walk(c, mid)
+	_spend(c, HAND_S)
+	var rd := a.request_place(PID, _addr(c, "hurdle_door"), _top(south + Vector3i(0, -1, 0)))
+	var hung := true
+	for b: Vector3i in [south, south + UP]:
+		if VoxelDefs.drops(w.get_block(b.x, b.y, b.z)) == "hurdle_door":
+			(c["blocks"] as Array).append(b)
+		else:
+			hung = false
+	t.check(rd.get("ok", false) and hung and _count(c, "hurdle_door") == 0, "the door hangs in the doorway, two blocks tall (%s)" % str(rd.get("reason", "")))
+	if not hung:
+		return false
+	c["hut"] = mid
+	# E swings it open and shut again.
+	var door := {"kind": "voxel", "micro": south * 2, "normal": Vector3i(0, 0, -1)}
+	_spend(c, HAND_S)
+	var ro := a.request_interact(PID, door)
+	var opened := Doors.is_open(w.get_block(south.x, south.y, south.z))
+	_spend(c, HAND_S)
+	var rs := a.request_interact(PID, door)
+	var shut := not Doors.is_open(w.get_block(south.x, south.y, south.z))
+	t.check(ro.get("ok", false) and opened and rs.get("ok", false) and shut, "E swings the door open and shut again (%s%s)" % [str(ro.get("reason", "")), str(rs.get("reason", ""))])
+	_sync(c)
+	_observe(c)
 	var st := Shelters.evaluate(w, mid)
 	var room: Dictionary = st.get("room", {})
-	t.check(str(st["class"]) in ["shelter", "solid_shelter"], "standing inside, the game calls it a %s (%d walls, roof %s m up, %s openings)" % [
-		str(st["name"]), int(st["walls"]), str(st["roof_m"]), str(room.get("openings", "?"))])
-	t.check(_goal(c, "shelter"), "goal: Build an enclosed shelter")
-	_note(c, "a roofed hut")
+	t.check(str(st["class"]) in ["shelter", "solid_shelter"] and int(room.get("openings", 9)) < int(open_room.get("openings", 0)),
+		"with the door shut it is a %s with %s openings" % [str(st["name"]), str(room.get("openings", "?"))])
+	_note(c, "a roofed hut with a door")
 	return str(st["class"]) in ["shelter", "solid_shelter"]
 
 
@@ -1035,7 +1538,10 @@ static func _wrap_up(c: Dictionary, ok: bool) -> void:
 	var g: ProgressGoals = c["goals"]
 	var want := ["stone_tool", "hafted", "fire", "night_fire", "shelter"]
 	var missing := want.filter(func(id: String) -> bool: return not g.done.has(id))
-	t.check(ok and missing.is_empty(), "the whole road from nothing was played: stone tools, a hafted tool, a fire kept through a night, a closed shelter (missing %s)" % str(missing))
+	t.check(ok and missing.is_empty(), "the whole road from nothing was played: stone tools, a hafted tool, a fire kept through a night, a closed shelter with a door (missing %s)" % str(missing))
 	var third_night := 2.0 * 24.0 + ProgressGoals.NIGHT_FROM
+	if c["meters"]:
+		_wrap_up_meters(c, ok)
+		return
 	t.check(ok and a.clock.hours < third_night, "and it is done by %s, before the third night (%.1f game hours of work, %.1f of walking, %.1f waited by the fire)" % [
 		a.clock.label(), float(c["work_s"]) / 120.0, float(c["walk_s"]) / 120.0, float(c["wait_h"])])

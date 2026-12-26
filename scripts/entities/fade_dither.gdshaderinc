@@ -8,7 +8,9 @@
 // way (by a hash of where it stands, the same for both of its looks), so a
 // field of plants comes in plant by plant and not as one ring.
 // A shader that includes this calls fade_levels() in vertex() into a
-// `varying flat vec2` and discards in fragment() when fade_hidden() says so.
+// `varying flat vec2` and discards in fragment() when fade_hidden() says so,
+// at the end of fragment(), after its texture reads: a discard before them
+// gives real graphics cards the wrong mip level on the pixels kept.
 // Models lying in the world (EntityViews' plant and ground item models) share
 // their materials with the same things held or placed, so they carry their
 // band per instance instead: fade_instance_levels() reads it from
