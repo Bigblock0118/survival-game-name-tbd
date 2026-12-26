@@ -170,6 +170,7 @@ The things to leave alone:
   An items part holds `{"items": {...}}`; a textures part any of `blocks`, `entities`, `models` and `items`; a guide part `chapters` (a chapter id already there gets the pages at its end, a new one needs a `title`), `sources` and `search_words`.
   An id or key defined twice (in the big file and a part, or in two parts) fails at startup and in CI (`.github/scripts/data_keys.py`), so the first one is never silently replaced; keys starting with `_` are notes.
   The big files stay valid and nothing has been moved out of them yet.
+  A new guide page is also listed in its chapter in `data/guide_layout.json`, in reading order, with a line in its "about" saying what the page is for (Block, 2026-12-25: the guide "more logically organized"); a page it doesn't list still shows, at the end of the chapter that takes its guide chapter id.
 
 ## Architecture (co-op ready; solo first)
 
@@ -358,6 +359,8 @@ Two people work on this repository, each possibly with their own Claude session.
     A pull request that changes only docs (files under `docs/` and `.md` files at the top level) skips the Godot steps: its jobs pass in seconds so the required checks still report, and the `changes` job runs the question number check (`.github/scripts/question_numbers.py`) in their place (decided by Block, 2026-12-22).
     Every pull request, docs-only or not, also runs `.github/scripts/data_keys.py` in the `changes` job: it fails on a key used twice in one object of any JSON file git tracks, which Godot's reader would drop without a word (two branches adding the same item id merge cleanly; Block, question 2200, 2026-12-22).
     Run it before pushing a data change: `python3 .github/scripts/data_keys.py`.
+    The same job runs `.github/scripts/doc_links.py` (chosen by Block on a card, 2026-12-26): it fails on a link from a Markdown file git tracks to a file, folder or heading in the repository that isn't there, so a plan file that is renamed, moved or folded into another takes its links with it.
+    Run it before pushing a change that renames, moves or deletes a `.md` file or rewords a heading: `python3 .github/scripts/doc_links.py`; a link that is only an example goes in a code span.
   - The smoke test compares what the seed generates with `tests/golden/generation.txt` (`tests/smoke_gen_fingerprint.gd`; Block, question 2201, 2026-12-22): the file holds a fingerprint of the test world's first 1024 m as generated (blocks by state name, generated entities by id, kind and place) and the `SaveSystem.VERSION` it was taken at.
     A branch that changes generation fails it until it bumps `SaveSystem.VERSION` and writes the file again: `godot --headless --path . -s res://tests/smoke_test.gd -- --only=smoke_gen_fingerprint --write-generation-golden`.
     Any other save version bump writes the file again the same way (only its version line changes); when two branches both change it, merge main and write it again rather than picking a side.
@@ -484,7 +487,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - When unsure, say which model you recommend and why in one sentence before starting.
     A session can check itself with a prompt such as: "Assess this task: is it small enough for Haiku 5.5, normal work for Sonnet 5.5, does it need Opus 5.5 (several files, co-op or authority, architecture), or would it need Fable 5.2 only if Opus 5.5 at high effort fails? Recommend one in a sentence and say why."
   - When a model keeps failing, stop and ask whether to move up one model or break the task into smaller pieces, rather than retrying the same way.
-- **Procedures are skills in `.claude/skills/` (Block, 2026-12-25; `docs/roadmap/agent-tools.md`).** The steps of what every session repeats (starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing another agent's pull request, an F10 run) are each a `SKILL.md` there, listed in `.claude/skills/README.md`.
+- **Procedures are skills in `.claude/skills/` (Block, 2026-12-25; `docs/roadmap/agent-tools.md`).** The steps of what every session repeats (starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing another agent's pull request, an F10 run, the weekly playtest build, tracking down a failing check) are each a `SKILL.md` there, listed in `.claude/skills/README.md`.
   Claude Code loads one when the work calls for it, in a cloud thread and on a PC alike, and GitHub Copilot reads the folder too; Codex and other agents open the file that fits before they start.
   A skill holds commands and their order, never a rule or a decision: the rules stay in this file, and where a skill and this file differ, this file is right and the skill is fixed in the same pull request.
   A pull request that changes a procedure (a command, a script's name, a step's order) updates its skill.
@@ -496,6 +499,7 @@ Two people work on this repository, each possibly with their own Claude session.
   A session without the connector (Kyle's sessions, Codex, Copilot) searches with `grep` as before.
 - **Look Godot up instead of remembering it (Block, 2026-12-25).** Godot 4.8 came out in December 2026, later than most models learnt about the engine.
   A session that has the Context7 connector (Block's Claude sessions do) asks it for Godot's documentation, library `/websites/godotengine_en_stable`, before it uses an engine class, method, shader feature or command-line flag this repository doesn't use yet.
+  Codex gets the same lookup from `.codex/config.toml` (Block, 2026-12-26; when to use it is in `AGENTS.md`), which it reads only in a folder it has been told to trust; no key goes in that file.
   A session without it reads `docs.godotengine.org`.
 - **Local AI models (asked for by Block):** Claude Code can also run on a local Ollama model (Block uses `gemma4:12b`), started with `run_claude_local.bat` / `.sh` (setup in `docs/local_ai.md`).
   The launcher points the model at `CONVENTIONS.md`, a short copy of these rules sized for a small model.

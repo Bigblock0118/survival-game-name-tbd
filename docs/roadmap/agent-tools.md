@@ -43,6 +43,26 @@ Block chose "Three skills and a picture check" from what the review still had op
 - **A picture comparison script.** `python3 tools/pictures/picture_diff.py before.png after.png` compares two pictures pixel by pixel and can write a picture that marks what differs, so a rendering change can show it left a shot alone.
   First draft on main (pull request 876); not yet used on a real rendering change.
 
+## Also chosen by Block (2026-12-26, a fifth card)
+
+Block chose "Docs link check and two skills" from what the reviews had left (his fourth card chose the scripted run to night 3, which is in `docs/roadmap/m6-stone-age-playtest.md`).
+
+- **A link check for the Markdown files.** `python3 .github/scripts/doc_links.py` reads every `.md` file git tracks and fails on a link to a file, folder or heading in the repository that isn't there; CI runs it in the `changes` job for every push, docs-only or not.
+  First draft on main (pull request 884); main had 500 such links and none broken when it was added.
+- **Two more skills.** `playtest-build` (the weekly playtest's tagged build and its results) and `failing-check` (tracking down a red CI check), in the same form as the others.
+  First draft on main (pull request 884); the playtest skill's tag push has not been run, since no playtest build has been asked for yet.
+
+## Also chosen by Block (2026-12-26): the Godot docs lookup for Codex
+
+Block said yes on 2026-12-26 to giving Codex the same Godot documentation lookup Claude Code's sessions have.
+
+- **Context7 for Codex.** `.codex/config.toml` names the Context7 documentation server, and `AGENTS.md` tells Codex when to ask it (library `/websites/godotengine_en_stable`, before an engine feature the repository doesn't use yet).
+  First draft on main (pull request 891).
+  The server answers without an account or a key, and no key goes in the file, since the repository is public.
+  Checked with the Codex command line 0.180.0 in a scratch copy: it lists the server from this file once the folder is trusted and not before; a lookup from a signed-in Codex session was not run.
+  Next step: Block's Codex trusts the repository folder on his PC (Codex asks the first time it opens a folder), and its first session after the merge shows whether `codex mcp list` names `context7`.
+  Kyle's Codex, if he uses one, gets the same server the same way.
+
 ## Not chosen yet
 
 - Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.

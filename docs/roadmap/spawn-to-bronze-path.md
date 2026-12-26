@@ -82,6 +82,8 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
   - Journal: "First time in a real shelter".
 - **See it done:** the goal "Build an enclosed shelter" ticks; the Tab panel's Surroundings reads a closed room.
 - **Gap:** the night-3 success criterion (a hafted tool, a fire that keeps going and an enclosed shelter by night 3) has not been played through uncoached; STATUS.md lists it as proposed (Codex's open question 3024).
+  The smoke test plays it by script from an empty inventory (`tests/smoke_night3_run.gd`, pull request 880), which shows the road works but not that a new player finds it.
+  A second step plays it with hunger, thirst, cold and the weather on, to nightfall on day 3 (`tests/smoke_night3_survive.gd`, pull request 892; Block, question 88001).
 
 ## 5. Food, water and carrying
 
@@ -221,6 +223,7 @@ The phase notes below were written before that pull request and still say "no hi
    A player in a shelter with a low fire at night sees no night line.
 8. **The night-3 criterion hasn't been played uncoached.**
    It is a proposed checkpoint in STATUS.md, with Codex's question 3024.
+   A scripted run in the smoke test now plays it from nothing (pull request 880); the uncoached playtest is still to be held.
 
 What a playtest of this path should record, per phase: the time it took, whether the tester knew the next step without being told, which hint or guide page they used, and where they stopped.
 Phases 1 to 4 are the night-3 criterion; phases 7 to 10 are the existing copper end-to-end check run by hand; phases 12 to 14 have never been walked by a player from a fresh seed, and phase 12 needs the moor to exist near enough to reach.

@@ -482,6 +482,20 @@ static func to_save(dams: Dictionary) -> Dictionary:
 ## first, so a pool that drained or shrank on the host clears here too, and
 ## the water look re-reads every column either touched.
 static func mirror(a: GameAuthority, data: Variant) -> void:
+	var r := clear_pools(a)
+	from_save(a, data)
+	r = pools_rect(a, r)
+	# The host fills beaver ponds; the client only mirrors them.
+	a.world.dam_seeds.clear()
+	if r.size != Vector2i.ZERO:
+		a.world.mark_flow_changed(r)
+
+
+## Take every pool's water out of the world's column data and spills (back
+## to the generator's) and forget the pools: before a save or the host's
+## pools are read, so a pool made since the save (F9) leaves no water
+## surface behind. Returns the block columns touched.
+static func clear_pools(a: GameAuthority) -> Rect2i:
 	var w := a.world
 	var r := Rect2i()
 	for id in a.dams:
@@ -494,17 +508,45 @@ static func mirror(a: GameAuthority, data: Variant) -> void:
 			var rec: Array = cols[c]
 			w.clear_water_over(c.x, c.y, int(rec[0]), rec[1])
 			r = _grow(r, c)
-	from_save(a, data)
+	a.dams = {}
+	return r
+
+
+## `r` grown by every pool's columns and spills.
+static func pools_rect(a: GameAuthority, r: Rect2i) -> Rect2i:
 	for id in a.dams:
 		var d: Dictionary = a.dams[id]
 		for c in d["cols"]:
 			r = _grow(r, c)
 		for c in d.get("spill", []):
 			r = _grow(r, c)
-	# The host fills beaver ponds; the client only mirrors them.
-	w.dam_seeds.clear()
-	if r.size != Vector2i.ZERO:
-		w.mark_flow_changed(r)
+	return r
+
+
+## The columns waiting to be looked at for a new dam (`GameAuthority.dam_checks`)
+## as the save keeps them: {"Vector2i(x, z)": game hour}.
+static func checks_to_save(checks: Dictionary) -> Dictionary:
+	var out := {}
+	for c in checks:
+		out[var_to_str(c)] = float(checks[c])
+	return out
+
+
+## Read the saved dam checks (after `from_save`, which empties them), with
+## the same strict column parse as the pools. The ponds being filled
+## before a load (SETTLE_META, pool ids of the world left behind) are
+## dropped: the loaded pools rise over game time from their own `due`.
+static func checks_from_save(a: GameAuthority, data: Variant) -> void:
+	a.dam_checks = {}
+	if a.has_meta(SETTLE_META):
+		a.remove_meta(SETTLE_META)
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	for k in data:
+		var c = parse_cell(str(k))
+		var due := float(data[k]) if typeof(data[k]) in [TYPE_FLOAT, TYPE_INT] else NAN
+		if c != null and is_finite(due):
+			a.dam_checks[c] = due
 
 
 ## A column as `to_save` writes it ("Vector2i(12, -40)"), or null when the

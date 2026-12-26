@@ -286,6 +286,7 @@ func _init() -> void:
 	_captions.visible = false
 	_build_help()
 	_world_pause_note = _label(_root, 22)
+	ShotPrivacy.mark(_world_pause_note)   # names who paused
 	_world_pause_note.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_world_pause_note.position = Vector2(-260, 90)
 	_world_pause_note.custom_minimum_size = Vector2(520, 0)
@@ -557,6 +558,7 @@ func _build_messages() -> void:
 	_msg_box.alignment = BoxContainer.ALIGNMENT_END
 	_msg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_msg_box)
+	ShotPrivacy.mark(_msg_box)   # left out of bug report screenshots
 
 
 ## The minimap, top right: a live map in the map slot (Maps).
@@ -835,15 +837,19 @@ func options_open() -> bool:
 
 
 ## Esc → Report a bug... (or F8): the report panel takes the pause menu's
-## place, after a screenshot of the game without the menu over it.
+## place, after a screenshot of the game without the menu over it, and
+## without names, chat or messages (ShotPrivacy; Block, 2026-12-25).
 func open_bug_report() -> void:
 	_pause.visible = false
 	var img: Image = null
 	if DisplayServer.get_name() != "headless" and is_inside_tree():
+		var hidden := ShotPrivacy.hide_all(get_tree())
 		await RenderingServer.frame_post_draw
 		if not _paused:   # Esc was pressed again while the picture was taken
+			ShotPrivacy.restore(hidden)
 			return
 		img = get_viewport().get_texture().get_image()
+		ShotPrivacy.restore(hidden)
 	bug_report.open(img)
 
 

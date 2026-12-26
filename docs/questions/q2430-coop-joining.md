@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Keep it as built: no time limit, taken away when hosting stops (recommended, works on the most routers).
       (b) Ask for a 2 hour forward and ask again every hour while hosting, falling back to no limit on routers that refuse a limit.
       **Answered by Block (2026-12-23, on a card): (a), keep it as built: no time limit, taken away when hosting stops.**
+      **Changed by Block (2026-12-25, on a card, before outside testers): (b), the forward is asked for 2 hours and renewed while hosting.** Built in pull request 882 (`RouterPort.LEASE_S`, `RENEW_MS`).
 2431. **Remember the player's name too?**
       The Host address box now starts with the last address joined, but "Your name" still starts as "Player" each run, and the host gives a returning player their character back by name.
       Options:

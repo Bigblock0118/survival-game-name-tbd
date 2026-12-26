@@ -49,6 +49,13 @@ var _log_material: ShaderMaterial   # the batched logs' shared bark material
 var _tile_ids := {}              # tile key -> {id: true} for trees and scatter
 var _id_tile := {}               # id -> tile key
 var _dirty_tiles := {}           # tile key -> true: rebuild when wanted
+## Dirty tiles whose things are all as they were, only drawn again for the
+## hour (plant stages) or the tide (seaweed): their rebuild doesn't ask for
+## the near models again, which the hour or tide did once already. Every
+## built tile turning dirty on the hour used to find every model near the
+## camera again for each near tile, about 10 ms a frame for the first few
+## frames after the hour (the tree stutter in Block's F10 run, 2026-12-25).
+var _restyle_tiles := {}
 var _waiting_tiles := {}         # tile key -> true: not built, marked while out of range (_rebuild_tiles)
 var _waiting_from := Vector3(INF, INF, INF)   # focus spot the waiting tiles were last looked at from
 const WAIT_RECHECK_M := 4.0      # focus movement that looks at the waiting tiles again
@@ -259,11 +266,13 @@ func _index(id: int, e: Dictionary) -> void:
 	if old != null and old != k:
 		(_tile_ids[old] as Dictionary).erase(id)
 		_dirty_tiles[old] = true
+		_restyle_tiles.erase(old)
 	if not _tile_ids.has(k):
 		_tile_ids[k] = {}
 	(_tile_ids[k] as Dictionary)[id] = true
 	_id_tile[id] = k
 	_dirty_tiles[k] = true
+	_restyle_tiles.erase(k)
 
 
 func _unindex(id: int) -> void:
@@ -274,6 +283,7 @@ func _unindex(id: int) -> void:
 	_id_tile.erase(id)
 	_tree_cache.erase(id)
 	_dirty_tiles[old] = true
+	_restyle_tiles.erase(old)
 
 
 ## Generated entities of a far region let go (FarEntities): out of the tile
@@ -295,6 +305,7 @@ func _on_unloaded(ids: Array) -> void:
 		_tree_cache.erase(id)
 		if _tiles.has(old):
 			_dirty_tiles[old] = true
+			_restyle_tiles.erase(old)
 
 
 func _free_tile(k: Vector2i) -> void:
@@ -305,6 +316,7 @@ func _free_tile(k: Vector2i) -> void:
 		_batches.drop_tile(k)
 	_tiles.erase(k)
 	_tide_tiles.erase(k)
+	_restyle_tiles.erase(k)
 
 
 ## Free tiles left far behind and mark the ones that came into range.
@@ -388,9 +400,11 @@ func _rebuild_tiles(all := false) -> void:
 		elif _tiles.has(k):
 			# A built tile out of range keeps its old look until freed.
 			_dirty_tiles.erase(k)
+			_restyle_tiles.erase(k)
 		else:
 			_waiting_tiles[k] = true
 			_dirty_tiles.erase(k)
+			_restyle_tiles.erase(k)
 	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _tile_dist(a, p) < _tile_dist(b, p))
 	# Nearest first, until TILE_BUDGET_US has gone (always one): a fixed
 	# count of tiles held some frames 30-60 ms where tiles are full.
@@ -477,8 +491,9 @@ func set_view_distance(d: float) -> void:
 
 ## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
 func _build_tile(k: Vector2i) -> void:
-	if _focus.x != INF and _tile_dist(k, _focus) <= maxf(MODEL_FAR_M, _built_near_m) + MODEL_REFOCUS_M + MODEL_JITTER_M:
+	if not _restyle_tiles.has(k) and _focus.x != INF and _tile_dist(k, _focus) <= maxf(MODEL_FAR_M, _built_near_m) + MODEL_REFOCUS_M + MODEL_JITTER_M:
 		_models_dirty = true
+	_restyle_tiles.erase(k)
 	var ids: Dictionary = _tile_ids.get(k, {})
 	var trees: Array = []
 	var imps := {}   # pack species -> its trees, drawn as far views
@@ -627,12 +642,19 @@ func _process_step(delta: float) -> void:
 		if not _tide_tiles.is_empty():
 			_models_dirty = true
 		for k in _tide_tiles:
+			if not _dirty_tiles.has(k):
+				_restyle_tiles[k] = true
 			_dirty_tiles[k] = true
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
-		# Plants move through their growth stages: redraw the built tiles.
+		# Plants move through their growth stages: redraw the built tiles,
+		# and the near models once (a tile already dirty for a change of its
+		# things still asks for them again when it is built).
+		_models_dirty = true
 		for k in _tiles:
+			if not _dirty_tiles.has(k):
+				_restyle_tiles[k] = true
 			_dirty_tiles[k] = true
 	# Art-pack models near the camera: when it moves, the set of models is
 	# found again around the new spot. The tiles stay as they are: the
@@ -1762,6 +1784,7 @@ func _on_reset() -> void:
 	_tile_ids.clear()
 	_id_tile.clear()
 	_dirty_tiles.clear()
+	_restyle_tiles.clear()
 	_waiting_tiles.clear()
 	for mi in _near_trees.values():
 		(mi as MultiMeshInstance3D).multimesh.instance_count = 0
