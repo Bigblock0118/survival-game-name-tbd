@@ -31,6 +31,8 @@ const DEPTH := 7
 const COMPASS := ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"]
 const WET_CELL_M := 64.0   # the rain's wetness is worked out once per this square and quarter hour
 const EDGE_M := 0.3        # a print's middle keeps this far inside its column
+const RAIN_BAND_M := 16.0  # heavy rain is worked out per wet square and this much height (snow up high)
+const RAIN_KEEP_H := 240   # a square's kept rain hours start over after this many game hours
 
 
 static func cfg() -> Dictionary:
@@ -129,11 +131,19 @@ static func _rain_wet(a: GameAuthority, pos: Vector3) -> float:
 ## snowed over, melted, or its ground dug away or built on). `depths` keeps
 ## the snow depth by height for a caller that asks for many at once.
 static func clearness(a: GameAuthority, p: Array, depths := {}) -> float:
-	var left := 1.0 - age_h(a, p) / float(cfg()["life_h"][p[GROUND]])
+	var life := float(cfg()["life_h"][p[GROUND]])
+	var left := 1.0 - age_h(a, p) / life
 	if left <= 0.0:
 		return 0.0
 	var w := a.world
 	var pos := Vector3(p[X], p[Y], p[Z])
+	# Heavy rain in the open takes time off what it has left (Block, question
+	# 3552 (a)): every hour of it since the print was made, for good.
+	var rain := rain_hours(a, pos, float(p[HOUR]), a.clock.hours)
+	if rain > 0.0 and Weather.exposed(w, pos):
+		left -= rain * float(cfg()["heavy_rain_age"]) / life
+		if left <= 0.0:
+			return 0.0
 	if not w.filled.has(Vector2i(floori(pos.x) >> 4, floori(pos.z) >> 4)):
 		return 0.0
 	var mx := floori(pos.x * 2.0)
@@ -154,6 +164,79 @@ static func clearness(a: GameAuthority, p: Array, depths := {}) -> float:
 
 static func age_h(a: GameAuthority, p: Array) -> float:
 	return maxf(0.0, a.clock.hours - float(p[HOUR]))
+
+
+## Hours of heavy rain (Weather.report: rain at climate.json weather.names
+## "heavy" or more) that fell on `pos`'s square between game hours `from_h`
+## and `to_h`. Weather is worked out from the clock, so this is the same on
+## the host and co-op clients and needs nothing saved; each whole hour gone
+## by is read once per square and kept (`_rain_cell`), so held weather (F6)
+## that was seen falling stays fallen once it is let go. The hour now is read
+## again each quarter hour.
+static func rain_hours(a: GameAuthority, pos: Vector3, from_h: float, to_h: float) -> float:
+	if a.clock == null or to_h <= from_h or Climate.is_fixed():
+		return 0.0
+	var cell := _rain_cell(a, pos)
+	return _rain_until(a, cell, to_h) - _rain_until(a, cell, from_h)
+
+
+## Heavy rain hours in a square from its first kept hour up to game hour `t`.
+static func _rain_until(a: GameAuthority, cell: Dictionary, t: float) -> float:
+	var i := floori(t)
+	var base: int = cell["base"]
+	if i < base:
+		return 0.0
+	var now := floori(a.clock.hours)
+	var cum: PackedFloat32Array = cell["cum"]
+	var at: Vector3 = cell["pos"]
+	while base + cum.size() - 1 < mini(i + 1, now):   # hours gone by, read once each
+		var h := base + cum.size() - 1
+		cum.append(cum[cum.size() - 1] + _heavy(a, at, float(h) + 0.5))
+	cell["cum"] = cum
+	if i >= now:   # the hour going on now: as it is this quarter hour
+		var slot := floori(a.clock.hours * 4.0)
+		if int(cell.get("slot", -1)) != slot or str(cell.get("held", "")) != Climate.weather_override():
+			cell["slot"] = slot
+			cell["held"] = Climate.weather_override()
+			cell["now"] = _heavy(a, at, a.clock.hours)
+		return cum[now - base] + (t - float(now)) * float(cell["now"])
+	return cum[i - base] + (t - float(i)) * (cum[i - base + 1] - cum[i - base])
+
+
+## 1 when heavy rain falls at `pos` at game hour `h`, else 0.
+static func _heavy(a: GameAuthority, pos: Vector3, h: float) -> float:
+	var w := Weather.report(h, Climate.latitude_at(a.world, pos), Weather.place(a.world, pos))
+	return 1.0 if str(w["kind"]) == "rain" and float(w["precip"]) >= float(Climate.cfg("weather")["names"]["heavy"]) else 0.0
+
+
+## The kept heavy rain hours of the WET_CELL_M square (and RAIN_BAND_M of
+## height, for rain or snow up high) round `pos`: {"base" (its first game
+## hour), "cum" (hours of heavy rain before base + i), "pos" (its middle,
+## where the weather is read, so every caller and co-op player gets the same
+## answer)}. Its first hour is as far back as a print lasts; one kept for
+## more than RAIN_KEEP_H starts over.
+static func _rain_cell(a: GameAuthority, pos: Vector3) -> Dictionary:
+	var kept: Dictionary = a.get_meta("footprint_rain", {})
+	if kept.is_empty() or bool(kept["fixed"]) != Climate.is_fixed() or int(kept["seed"]) != Climate.weather_seed():
+		kept = {"fixed": Climate.is_fixed(), "seed": Climate.weather_seed(), "at": {}}
+		a.set_meta("footprint_rain", kept)
+	var at: Dictionary = kept["at"]
+	var k := Vector3i(floori(pos.x / WET_CELL_M), floori(pos.y / RAIN_BAND_M), floori(pos.z / WET_CELL_M))
+	var now := floori(a.clock.hours)
+	var cell: Dictionary = at.get(k, {})
+	if cell.is_empty() or now - int(cell["base"]) > RAIN_KEEP_H or now < int(cell["base"]):
+		var mid := Vector3((float(k.x) + 0.5) * WET_CELL_M, (float(k.y) + 0.5) * RAIN_BAND_M, (float(k.z) + 0.5) * WET_CELL_M)
+		cell = {"base": now - ceili(_longest_h()) - 1, "cum": PackedFloat32Array([0.0]), "pos": mid}
+		at[k] = cell
+	return cell
+
+
+## The longest a print lasts on any ground, in game hours.
+static func _longest_h() -> float:
+	var longest := 0.0
+	for g in cfg()["life_h"]:
+		longest = maxf(longest, float(cfg()["life_h"][g]))
+	return longest
 
 
 ## What the crosshair says about block `b`'s top: "" with no print on it.
@@ -185,9 +268,7 @@ static func heading(yaw: float) -> String:
 ## `Trails.fade`, once a game hour). The oldest come first, so it stops at the
 ## first young one; what goes sooner reads as gone until then (`clearness`).
 static func fade(a: GameAuthority) -> int:
-	var longest := 0.0
-	for g in cfg()["life_h"]:
-		longest = maxf(longest, float(cfg()["life_h"][g]))
+	var longest := _longest_h()
 	var gone: Array[Vector2i] = []
 	for k in all(a):
 		if age_h(a, all(a)[k]) < longest:
@@ -225,6 +306,8 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 	for n in ["max", "mud_water_m", "mud_wet", "bury_cm", "view_m"]:
 		if float(c.get(n, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: %s must be above 0" % n)
+	if float(c.get("heavy_rain_age", -1.0)) < 0.0:
+		errors.append("animals.json footprints: heavy_rain_age must be 0 or more")
 	for g in ["snow", "mud", "sand"]:
 		if float((c.get("life_h", {}) as Dictionary).get(g, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: life_h needs %s above 0" % g)

@@ -21,4 +21,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2523. **Should a player be able to paint whole scenes like these?**
       Not built: paint today daubs small marks on one block face (`docs/design/paint.md`).
       Options: (a) **not now** (recommended: the marks are enough for signs and claims); (b) a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first.
-      **Answered by Block (2026-12-23): (b), a painting mode with motifs.** Not built yet: paint still daubs small marks on one block face.
+      **Answered by Block (2026-12-23): (b), a painting mode with motifs.** First draft on main (pull request 693, Codex; questions 4000 to 4002).

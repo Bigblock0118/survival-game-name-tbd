@@ -26,10 +26,11 @@ static func run(t, site: Vector3i) -> void:
 
 	# Which things hold E works on.
 	t.check(TakeUp.holds({"type": "storage", "item": {"item": "bark_basket"}}) and TakeUp.holds({"type": "workpiece"})
-		and TakeUp.holds({"type": "fire", "stage": "laid"}) and not TakeUp.holds({"type": "fire", "stage": "fuel"})
+		and TakeUp.holds({"type": "fire", "stage": "laid", "lay": [{"item": "stick"}]}) and not TakeUp.holds({"type": "fire", "stage": "fuel"})
+		and not TakeUp.holds({"type": "fire", "stage": "out", "lay": [], "tinder": {}, "cook": []})
 		and not TakeUp.holds({"type": "item"}) and not TakeUp.holds({"type": "animal"})
 		and not TakeUp.holds({"type": "woodpile", "stacks": [], "cover": [{"item": "loose_dirt"}]}),
-		"hold E takes up set-down things, an unlit fire's wood, never a burning fire, a charcoal mound or an animal")
+		"hold E takes up set-down things, an unlit fire's wood, never a burning fire, a bare pit, a charcoal mound or an animal")
 
 	# --- Woodpile with two kinds: the list.
 	t._give_raw("firewood", "birch", "seasoned", 3)

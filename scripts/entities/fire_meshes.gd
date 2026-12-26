@@ -281,6 +281,7 @@ static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		cm.mesh = PotModels.mesh("large_crucible" if str(cru["st"]["item"]) == "large_crucible" else "crucible")
 		var cc := EntityViews.item_color(cru["st"])
 		var hot := clampf((float(cru.get("t", 20.0)) - 500.0) / 700.0, 0.0, 1.0)
+		hot = roundf(hot * 7.0) / 7.0   # eight shared glow levels including cold and molten
 		var glow := cc.lerp(Color(1.0, 0.55, 0.2), hot)
 		cm.material_override = ev._surf("detail.soft", glow, glow * (1.2 + hot), 4.0)
 		cm.position.y = 0.05

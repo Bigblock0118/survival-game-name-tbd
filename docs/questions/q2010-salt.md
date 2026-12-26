@@ -30,11 +30,12 @@ See "Open questions" in `ROADMAP.md` for the rules.
 2015. **Should animals come to salt springs to lick the salt?**
       Deer, goats and sheep seek out salt licks, so springs could be good hunting spots.
       Options: (a) not now (recommended: it touches the animal AI, a branch of its own); (b) grazing animals drift toward a salt spring within a few hundred metres now and then.
-      **Answered by Block (2026-12-23, on a card): (b), grazing animals (deer, goats and sheep) within a few hundred metres sometimes drift to a salt spring, making it a hunting spot.** Not built yet (animal AI).
+      **Answered by Block (2026-12-23, on a card): (b), grazing animals (deer, goats and sheep) within a few hundred metres sometimes drift to a salt spring, making it a hunting spot.** First draft on main (pull request 773): `SaltLicks` (`docs/design/salt.md`); how visits show and their numbers are questions 5030 to 5032.
 
 2016. **Should salt be part of the diet?**
       Options: (a) no salt need (recommended: the meters already cover food, water and warmth); (b) salted food gives a small bonus to how filling or healing a meal is; (c) a salt need that drops with sweating and work.
-      **Answered by Block (2026-12-23, on a card): (b), salted food gives a small bonus to how filling or healing a meal is; no salt need.** Not built yet.
+      **Answered by Block (2026-12-23, on a card): (b), salted food gives a small bonus to how filling or healing a meal is; no salt need.**
+      First draft on main (pull request 704): a salted portion gives 10% more kcal and a little health when eaten, and stays salted when cooked (Block's answers to questions 4020 to 4023).
 
 2017. **Should brine also dry into salt in the sun?**
       Options: (a) no, boiling only (recommended: inland Neolithic salt was boiled, and it keeps one path); (b) a shallow clay dish of brine left in the sun in warm dry weather slowly leaves salt, with no fire.

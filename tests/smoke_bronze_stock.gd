@@ -87,6 +87,12 @@ static func _remelt(t, a: GameAuthority, site: Vector3i) -> void:
 	a.give(1, "crucible", 1)
 	CT._click(t, a, "crucible", fid)
 	var cr := Smelting.crucible_of(e)
+	var axe := _bz("copper_axe", "work_hardened")
+	a.give_stack(1, axe.duplicate(true))
+	var refused := CT._click(t, a, "copper_axe", fid)
+	t.check(not refused.get("ok", true) and str(refused.get("reason", "")).contains("bronze tool") and (cr["charge"] as Array).is_empty()
+		and a.count_item(1, "copper_axe") == 1 and Inventory.held(a.inventory(1)) == axe,
+		"the crucible refuses a finished bronze axe and leaves it intact in hand")
 	var ingot := _bz("copper_cake")
 	ingot["q"] = 57.3
 	a.give_stack(1, ingot.duplicate(true))
@@ -212,6 +218,7 @@ static func _sickle(t, a: GameAuthority, site: Vector3i) -> void:
 	var wid := _lay(t, a, site, blade if not blade.is_empty() else _bz("cast_sickle_blade"))
 	a.request_craft_choose(1, wid, "bronze_sickle")
 	r = t._work_with(wid, {"hammer": "copper_hammer", "": ToolDefs.HAND, "carve": "chert_flake"})
+	r = load("res://tests/hand_join_helper.gd").haft(t, a, r, "bronze_sickle")
 	var sk: Dictionary = r.get("output", {})
 	t.check(r.get("completed", false) and str(sk.get("item", "")) == "bronze_sickle" and ColdWork.metal_part(sk).get("condition", "") == "work_hardened",
 		"the blade is hammered hard and hafted into a bronze sickle (%s)" % r.get("reason", ""))

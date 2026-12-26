@@ -10,7 +10,7 @@ var authority: GameAuthority
 var entities: EntityManager
 var world: VoxelWorld
 var clock: GameClock
-var pid := 1
+var pid: int
 
 ## The current look: the target (as Player.target), where the player stands,
 ## and whether the player has chosen to fit stones as dry stone (C), or to

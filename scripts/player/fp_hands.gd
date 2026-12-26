@@ -27,7 +27,7 @@ static func look_of(inv: Dictionary, skin: Array = PlayerModel.SKIN) -> Array:
 	var i := Inventory.WORN_SLOTS.find("gloves")
 	if i >= 0 and i < worn.size() and worn[i] is Dictionary and str(worn[i].get("item", "")) == "fur_mitts":
 		var mats := Clothing.worn_materials(inv)
-		return PlayerModel.fur_look(str(mats.get("gloves", "")), PlayerModel.FUR_HARE)
+		return PlayerModel.painted_look(PlayerModel.fur_look(str(mats.get("gloves", "")), PlayerModel.FUR_HARE), str(worn[i].get("tint", "")))
 	return skin
 
 

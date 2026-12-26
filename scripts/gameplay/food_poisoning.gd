@@ -113,6 +113,32 @@ static func is_ill(v: Dictionary) -> bool:
 	return false
 
 
+## How strongly the view sways and blurs now, 0 to 1 (Block, question 2027:
+## fly agaric makes the view sway and blur a little while it lasts): the
+## strongest course in a phase with `sway`, times its dose (up to 1), coming
+## on over sway_in_h at the phase's start and wearing off over sway_out_h at
+## its end. Read by DizzyView on each player's own screen; nothing else.
+static func sway(v: Dictionary) -> float:
+	var best := 0.0
+	for c in courses(v):
+		var i := phase_of(c)
+		var kc := kind_cfg(str(c["k"]))
+		var phases: Array = kc.get("phases", [])
+		if i < 0 or i >= phases.size():
+			continue
+		var ph: Dictionary = phases[i]
+		if not ph.has("sway"):
+			continue
+		var start := float(kc.get("onset_h", 0.0))
+		for j in i:
+			start += float(phases[j]["h"])
+		var into := float(c["t"]) - start
+		var left := float(ph["h"]) - into
+		var f := clampf(into / maxf(0.01, float(ph.get("sway_in_h", 0.5))), 0.0, 1.0) * clampf(left / maxf(0.01, float(ph.get("sway_out_h", 1.5))), 0.0, 1.0)
+		best = maxf(best, float(ph["sway"]) * minf(1.0, float(c["d"])) * f)
+	return clampf(best, 0.0, 1.0)
+
+
 ## True while a course of this kind is running (any phase, onset included).
 static func has(v: Dictionary, kind: String) -> bool:
 	for c in courses(v):

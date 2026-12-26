@@ -61,11 +61,17 @@ static func _pen(w: VoxelWorld, site: Vector3i) -> Dictionary:
 static func _data(t) -> void:
 	var icons_ok := true
 	for it in ["kid", "lamb", "compost_bin", "manure", "compost", "goat_hide", "goat_hide_scraped", "goat_hide_bare", "goat_rawhide",
-			"sheepskin", "sheepskin_scraped", "sheepskin_brained", "sheepskin_fur", "sheep_rawhide", "raw_wool"]:
+			"sheepskin", "sheepskin_scraped", "sheepskin_brained", "sheepskin_fur", "sheep_rawhide", "raw_wool", "aurochs_horn"]:
 		if BlockTextures.icon(it) == null:
 			icons_ok = false
 			print("   no icon: ", it)
 	t.check(icons_ok, "every new husbandry item has an icon")
+	var horns := 0
+	for st in Butchery.steps({"kind": "aurochs"}):
+		for g in st.get("gives", []):
+			if str(g[0]) == "aurochs_horn":
+				horns = int(g[1])
+	t.check(horns == 2, "joining an aurochs gives its two horns (Block, question 3443: horns as an item)")
 	var recipes_ok := true
 	for r in ["compost_bin", "scrape_goat", "dehair_goat", "brain_tan_bare_goat", "thong_goat", "scrape_sheep", "brain_tan_sheep", "thong_sheep",
 			"fur_cloak_sheep", "foot_wraps_sheep", "fur_mitts_sheep", "fur_hat_sheep"]:
@@ -118,6 +124,10 @@ static func _compost(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void
 	t.check(RightClick.sends(a, 1, "cut_grass", at) and not RightClick.eats(a, 1, "cut_grass", at), "green waste aimed at the bin goes in")
 	res = a.request_place(1, "", at)
 	t.check(res.get("ok", false) and a.count_item(1, "cut_grass") == 0 and Compost.held_units(e) == 8, "8 cut grass go into the bin (%s)" % res.get("reason", ""))
+	var full := {"loads": [[int(Compost.cfg()["capacity"]), 0.0]]}
+	t.check(Compost.rot_pace(full, 0.0) > Compost.rot_pace(e, 0.0)
+		and Compost.rot_pace(full, 5.0) == Compost.rot_pace(e, 5.0),
+		"a full heap rots faster in freezing air, with no advantage at 5 C")
 	Compost.step(a, e, 24.0)
 	t.check(Compost.ready_count(e) == 0, "a day later it hasn't rotted yet")
 	res = a.request_interact(1, at)
@@ -171,6 +181,10 @@ static func _manure(t, a: GameAuthority, w: VoxelWorld, site: Vector3i, inside: 
 	# Tilling that ground gives a richer plot than the soil alone.
 	var soil_nut := float(SoilNutrients.soil_levels(w, gb)["n"])
 	var dung := Husbandry.dung_at(a, gb)
+	var spread := PlantSpread.cfg()
+	var daily := PlantSpread.creep_chance(a, gb, 24.0, spread)
+	t.check(dung > 0.0 and daily > float(spread["creep_per_day"]),
+		"grass beside dunged pen ground has a higher daily chance to return")
 	var old := w.get_block_raw(gb.x, gb.y, gb.z)
 	var above := w.get_block_raw(gb.x, gb.y + 1, gb.z)
 	if above != VoxelDefs.AIR:

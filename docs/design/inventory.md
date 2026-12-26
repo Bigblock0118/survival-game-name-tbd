@@ -2,6 +2,8 @@
 
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
+- A right click on a thing lying on the ground picks it up (`RightClick.picks_up`, Block, 2026-12-26: "right click should be the pickup item key bind"); Shift+right click is the old right click, which eats, throws, lays or places.
+  E still picks up as before (question 92802).
 - Picking up set-down things (asked for by Block after the 2026-12-19 playtest; Block chose hold E on a card): **hold E** (`TakeUp.HOLD_S`, 0.4 s) on a placed thing picks it up whole with what is in or on it (`request_take_up`, `TakeUp`).
   It works on piles of things on the ground (more than one thing), laid workpieces, unlit fires (their tinder and wood), woodpiles, placed storage, drying racks, tubs, mortars, compost bins, traps, empty hives, sluices and set-down lights.
   What is inside comes into the inventory first, as far as it fits, and the thing itself last, so nothing is dropped: a big basket is emptied into your slots and then picked up, a small one comes up full, a rack's bark comes off and then the rack.
@@ -12,6 +14,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The live crosshair box adds a Q row alongside the contextual RMB and E actions when holding building stock, recipe stock, fuel or a placeable container; it distinguishes loose drops from workpieces and openable storage and uses the same spot fit as the authority (InteractionHints, GroundSpots.refusal).
   On a workpiece-laying action it shows the authority refusal before the click; a dual-use placement line explicitly identifies Shift+RMB when offered by the context.
   Ctrl+Q pulls from the inventory (asked for by Block, 2026-12-20: "bulk placing items should pull from inventory"): it sets down the held stack and then every other stack like it (`Inventory.same_kind`) in the hotbar, the worn basket and belt pouches (`GroundSpots.PULL_AREAS`, `like_slots`, count `GroundSpots.ALL_CARRIED`), until the block is full.
+  Nothing is set down on a lit fire (Block, 2026-12-24, finding 26 of the Stone Age playtest: a fire hidden under dropped items burned the player): aimed at a lit campfire, Q sets the thing down just past the fire's edge on the player's side, a ground spot within `drop_clear_m` of a lit fire is never offered, and when no spot beside it fits the refusal says "Not on the lit fire" (`FireClear`, `GroundSpots._fit`).
   Ctrl+Q aimed at a pile of something you carry adds all of it you carry to that pile, whatever you hold (question 1162); with none of it on you, it sets down what you hold as usual.
   Dragging a stack out of the inventory still sets down that one stack.
   Aimed at a block top it goes there (up on a block too), at a block's side on the ground before it, at a pile onto the pile, at nothing 1 m ahead; dragging out of the inventory also goes 1 m ahead.
@@ -31,8 +34,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   One thing alone comes up on the press of E, with no wait; on a pile of more, the tap acts when E comes up, as on other things hold E works on.
   A stick, firewood, kindling or scrap pile keeps its tally of trees right when one is taken (`Inventory.piece_of`, `drop_front`).
 - Inventory:
-  - A 6-slot hotbar, a container worn on the back, eight wear slots for clothing (see HUD below), and an off-hand slot (`offhand:0`, `Hands`; asked for by Block): F swaps the held item into it.
+  - An 8-slot hotbar (keys 1-8 or the mouse wheel; 6 slots until Block asked for 8, 2026-12-24: "give the player 8 hotbar slots"; `inventory.hotbar` in `data/items.json`, `Inventory.hotbar_slots`), a container worn on the back, eight wear slots for clothing (see HUD below), and an off-hand slot (`offhand:0`, `Hands`; asked for by Block): F swaps the held item into it.
     A map slot (`map:0`, `Inventory.MAP_SLOT`; asked for by Block, 2026-12-22) holds one map that works as a minimap (birch bark or wooden slab; `live` in `data/maps.json`), and only that: such a map no longer goes in the off-hand, F with one in hand puts it in the map slot, shift-click moves it in and out, and one picked up or made goes in the empty map slot first (`Inventory._auto_order`).
+    A save from before the 8-slot hotbar gets the two new slots, empty, when it loads (`Inventory.ensure_areas`; no save version bump).
     The map slot is kept out of `AREAS` (crafting and counting leave it alone), still weighs, and stays with you when you die (`PlayerSurvival.die`).
     Saves from before it get the slot on load (`Inventory.ensure_areas`, called by `GameAuthority.from_save` for players here and away), with a minimap map held in the off-hand moved into it.
     The save version is 47 all the same, because the old bark maps found at abandoned camps are new generated entities (the generation fingerprint, question 2201).

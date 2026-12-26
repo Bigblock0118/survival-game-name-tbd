@@ -6,12 +6,14 @@ extends RefCounted
 ## sprint slower, every swing of work takes longer, their strikes, throws and
 ## shots hurt animals less, they get hungry faster and they feel colder.
 ##
-## Off by default and never saved: each world starts with it off. In co-op only
+## Off by default; saved with the world (Block, question 2901), so a world
+## saved with it on loads with it on, and a save from before loads with it
+## off. In co-op only
 ## the host can switch it (ReplicaAuthority refuses it on a client), and clients
 ## get the host's switch through NetSync's shared state ("debug") and the
 ## welcome snapshot, so a client's own walking and swing pacing follow it while
-## the host applies the rest. It never touches inventories, health or saves,
-## and it can't kill anyone by itself: hunger and cold only move faster.
+## the host applies the rest. It never touches inventories or health, and it
+## can't kill anyone by itself: hunger and cold only move faster.
 ## Numbers are in data/survival.json "jimbo" (validated by `validate`).
 
 const META := "jimbo_debuff"
@@ -29,6 +31,17 @@ static func is_on(a: Object) -> bool:
 
 static func set_on(a: Object, on: bool) -> void:
 	a.set_meta(META, on)
+
+
+## What the save keeps: the switch ("jimbo" in the authority's save).
+static func to_save(a: Object) -> bool:
+	return is_on(a)
+
+
+## Loads the switch from a save; a save from before it was saved (no "jimbo"
+## key, null here) loads with it off.
+static func from_save(a: Object, v) -> void:
+	set_on(a, v is bool and bool(v))
 
 
 ## True when a player name has "jimbo" in it, any capitals.

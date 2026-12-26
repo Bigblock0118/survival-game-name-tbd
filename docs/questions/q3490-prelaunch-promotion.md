@@ -7,20 +7,28 @@ All options are proposals, not publishing authorization or a decision to release
       Options: (a) start with the existing project TikTok account and focus on survival/crafting players (recommended); (b) create a dedicated new game account; (c) use both existing creator channels and a dedicated game account.
       Confirm the public account handle before linking or publishing; no private credentials belong in GitHub.
 
+**Answered by Block (2026-12-24, on a card): (c), both existing creator channels and a dedicated game account. Confirm the handle before publishing.** Not built; no account is created yet.
+
 3491. **What initial content mix and workload should we use?**
       Options: (a) four-week organic test with two clips a week, alternating gameplay hooks and devlogs, with one optional cut from the same recording (recommended); (b) one more polished weekly devlog; (c) Claude's suggested three narrated shorts weekly, cross-posted to Shorts and Reels, plus a monthly 6–12 minute YouTube devlog (roughly four shared hours per week).
       Start with a timeboxed pilot if choosing (a), and assess the workload before expanding.
       No paid promotion budget is approved.
+
+**Answered by Block (2026-12-24, on a card): (a), a four-week organic test with two clips a week, as a timeboxed pilot.** No paid budget.
 
 3492. **Which trailer approach should lead?**
       Options: (a) a gameplay-focused first-night/stone-to-camp teaser, then the distinctive stone-to-bronze chain verified from the merged build, as Claude proposed (recommended); (b) a cinematic atmosphere-first teaser; (c) wait until a larger feature milestone.
       For the Steam cut, compare Codex's 45–75-second edit with Claude's 90-second gameplay-first storyboard before choosing.
       All depicted gameplay and assets must be verified and approved before publishing.
 
+**Answered by Block (2026-12-24, on a card): (a), a gameplay-focused first-night and stone-to-camp teaser first.** Every shown asset must be verified first.
+
 3493. **When should the Steam release path be chosen?**
       Options: (a) Coming Soon and wishlists, then controlled free Steam Playtest, consider a demo/Next Fest, and reassess paid Early Access against the proposed readiness gates (recommended); (b) paid Early Access after the account and an independently worthwhile, stable build are ready; (c) remain unreleased until 1.0.
       Claude suggests considering an early-2027 Coming Soon page and the October 2027 Next Fest if a demo is ready; June 14–21 is another candidate, not a commitment.
       No release date, Early Access price, duration or feature promises are decided.
+
+**Answered by Block (2026-12-24, on a card): (a), Coming Soon and wishlists, then a free Steam Playtest; reassess paid Early Access later.** No date or price decided.
 
 3494. **How should we use livestreams?**
       Options: (a) a development showcase or fresh-seed session when Block approves a date, clipped into devlogs, then a separate launch stream once release is scheduled (recommended); (b) wait to stream until a Steam demo/playtest is available; (c) wait until the eventual release.

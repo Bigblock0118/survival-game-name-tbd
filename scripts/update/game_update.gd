@@ -8,10 +8,11 @@ extends RefCounted
 ## Three kinds of copy can update themselves:
 ## - "source": the project files run by Godot from a playtest folder whose
 ##   launcher (`tools/playtest/play_game.bat`) passed `-- --launcher=PATH`.
-##   The new main is downloaded as GitHub's zip of the repository and the
-##   launcher unpacks it the next time it starts.
+##   It installs only a signed update (`read_signed_feed`): the zip of the
+##   project that the signing run published (`SIGNED_FEED`), which the
+##   launcher unpacks the next time it starts.
 ## - "release": an exported Windows build that knows its update link
-##   (`FEED_FILE`). The link is a small JSON file (`read_feed`) at an unlisted
+##   (`FEED_FILE`). The link is a small signed JSON file (`read_signed_feed`) at an unlisted
 ##   address, written only when Block publishes a build, never on every merge
 ##   (Kyle, 2026-12-22). The repository is public, so the link is never in it:
 ##   only the publishing run writes it into the build. A small script swaps the
@@ -28,7 +29,12 @@ const REPO := "Bigblock0118/survival-game-name-tbd"
 const BRANCH := "main"
 const API := "https://api.github.com/repos/Bigblock0118/survival-game-name-tbd"
 const RAW := "https://raw.githubusercontent.com/Bigblock0118/survival-game-name-tbd"
-const CODELOAD := "https://codeload.github.com/Bigblock0118/survival-game-name-tbd/zip/"
+## The signed update for copies run by the launcher, published by
+## `.github/workflows/sign-update.yml` on the rolling release "game-update".
+const SIGNED_FEED := "https://github.com/Bigblock0118/survival-game-name-tbd/releases/download/game-update/update.json"
+## The public half of the update signing key (PEM). Only the signing run has
+## the private half; an update this key didn't sign is never installed.
+const KEY_FILE := "res://scripts/update/update_key.pem"
 const SAVE_FILE := "scripts/save/save_system.gd"
 ## Holds `$Format:%H$` in the repository; `git archive` and GitHub's zip
 ## downloads put the commit there (`export-subst` in `.gitattributes`), and the
@@ -113,20 +119,110 @@ static func save_version_in(text: String) -> int:
 
 
 ## The update link's answer, checked: {"commit", "save_version", "zip", "date",
-## "title"}, or {} when it isn't one. The link's file looks like
+## "title", "sha256"}, or {} when it isn't one. The link's file looks like
 ## {"commit": "<40 hex>", "save_version": 46, "zip": "https://.../build.zip",
-##  "date": "2026-12-22", "title": "what changed"}.
+##  "date": "2026-12-22", "title": "what changed", "sha256": "<64 hex>"}.
+## `sha256` is optional: the zip's SHA-256, checked before it is unpacked. An
+## answer that has one that isn't 64 hex characters is refused, so a mangled
+## checksum never turns the check off ("sha256" is "" when the answer has none).
 static func read_feed(d: Dictionary) -> Dictionary:
 	var c := str(d.get("commit", ""))
 	var z := str(d.get("zip", ""))
 	if not is_commit(c) or not z.begins_with("https://"):
 		return {}
+	var h := ""
+	if d.has("sha256"):
+		h = str(d["sha256"]).strip_edges().to_lower()
+		if not is_sha256(h):
+			return {}
 	return {"commit": c, "save_version": int(d.get("save_version", 0)), "zip": z,
-		"date": str(d.get("date", "")).left(10), "title": str(d.get("title", ""))}
+		"date": str(d.get("date", "")).left(10), "title": str(d.get("title", "")), "sha256": h}
 
 
-static func source_zip_url(commit: String) -> String:
-	return CODELOAD + commit
+static func is_sha256(t: String) -> bool:
+	return t.length() == 64 and t.is_valid_hex_number()
+
+
+## True when the file at `path` has SHA-256 `expected` (64 hex characters).
+## Reads the whole file: call it off the main thread for a big download.
+static func sha256_matches(path: String, expected: String) -> bool:
+	if not is_sha256(expected.to_lower()) or not FileAccess.file_exists(path):
+		return false
+	return FileAccess.get_sha256(path) == expected.to_lower()
+
+
+## Where this kind of copy asks for its signed update ("" when it has none).
+static func signed_feed_for(mode: String) -> String:
+	if mode == "source":
+		return SIGNED_FEED
+	if mode == "release":
+		return feed_url()
+	return ""
+
+
+## Which kind of zip a copy installs: the project files for a source copy, the
+## exported build for a release copy. A signed answer says which it is, so one
+## is never installed as the other.
+static func kind_for(mode: String) -> String:
+	return "windows" if mode == "release" else "source"
+
+
+## The update signing key this copy checks updates with, or null when it has
+## none (then it installs no update).
+static func update_key() -> CryptoKey:
+	if not FileAccess.file_exists(KEY_FILE):
+		return null
+	return key_from(FileAccess.get_file_as_string(KEY_FILE))
+
+
+## A public key from PEM text, or null when the text isn't one.
+static func key_from(pem: String) -> CryptoKey:
+	var t := pem.strip_edges()
+	if not t.begins_with("-----BEGIN PUBLIC KEY-----") or not t.ends_with("-----END PUBLIC KEY-----"):
+		return null
+	var key := CryptoKey.new()
+	return key if key.load_from_string(t, true) == OK else null
+
+
+## A signed update's answer, checked against `key`: the same fields as
+## `read_feed`, or {} when it isn't one. The file looks like
+## {"manifest": "<base64 of the update's JSON>", "sig": "<base64 RSA SHA-256
+## signature of those bytes>"}, and the update's JSON is `read_feed`'s with
+## "kind" ("source" or "windows") and a "sha256" it must have.
+## Anything unsigned, signed by another key, of the other kind or without a
+## checksum is refused, so only what the signing run published is installed.
+static func read_signed_feed(d: Dictionary, key: CryptoKey, kind: String) -> Dictionary:
+	if key == null:
+		return {}
+	var m := _base64(d.get("manifest", ""))
+	var sig := _base64(d.get("sig", ""))
+	if m.is_empty() or sig.is_empty():
+		return {}
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(m)
+	if not Crypto.new().verify(HashingContext.HASH_SHA256, ctx.finish(), sig, key):
+		return {}
+	var parsed = JSON.parse_string(m.get_string_from_utf8())
+	if not parsed is Dictionary or str((parsed as Dictionary).get("kind", "")) != kind:
+		return {}
+	var f := read_feed(parsed)
+	if f.is_empty() or str(f["sha256"]) == "":
+		return {}
+	return f
+
+
+## Base64 text as bytes, or empty when it isn't base64 (checked first, so
+## nothing goes to the engine's decoder that would make it print an error).
+static func _base64(v: Variant) -> PackedByteArray:
+	var t := str(v).strip_edges()
+	if t == "" or t.length() % 4 != 0:
+		return PackedByteArray()
+	var re := RegEx.new()
+	re.compile("^[A-Za-z0-9+/]+={0,2}$")
+	if re.search(t) == null:
+		return PackedByteArray()
+	return Marshalls.base64_to_raw(t)
 
 
 static func save_file_url(commit: String) -> String:

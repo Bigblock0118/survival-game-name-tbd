@@ -333,8 +333,13 @@ static func row_stands(world: VoxelWorld, cc: Vector2i, lz: int) -> PackedFloat3
 const CLEARS := ["plant", "fire", "storage", "rack", "trap", "woodpile", "mortar", "compost", "beehive", "vessel", "workpiece", "pounding", "juice_press"]
 
 
-## Whether entity e takes the block it stands on (CLEARS).
-static func clears(e: Dictionary) -> bool:
+## Whether entity e takes the block it stands on (CLEARS). At game hour
+## `hours` (given), a mushroom stand showing nothing (out of season or
+## picked) doesn't: tall grass grows over it and hides where they come up
+## (Block, question 2028).
+static func clears(e: Dictionary, hours := -1.0) -> bool:
+	if hours >= 0.0 and Mushrooms.hidden(e, hours):
+		return false
 	return CLEARS.has(str(e.get("type", ""))) and not (e["type"] == "fire" and e.has("wild"))
 
 
@@ -349,9 +354,11 @@ static func gives_way() -> bool:
 ## Whether the grass on the eight blocks round entity e gives way to it: a
 ## wild plant (or a thing gathered like one) whose species grows no taller
 ## than give_way.below_m.
-static func gives_way_to(e: Dictionary) -> bool:
+static func gives_way_to(e: Dictionary, hours := -1.0) -> bool:
 	if str(e.get("type", "")) != "plant":
 		return false
+	if hours >= 0.0 and Mushrooms.hidden(e, hours):
+		return false   # nothing showing to give way to (question 2028)
 	var hm = GameData.plant(str(e.get("species", ""))).get("height_m", 0.6)
 	var tall := float((hm as Array)[(hm as Array).size() - 1]) if hm is Array else float(hm)
 	return tall <= float((cfg()["give_way"] as Dictionary).get("below_m", 0.0))
@@ -364,7 +371,7 @@ static func cleared_at(a: GameAuthority, b: Vector3i) -> bool:
 	var base := stand_base(a.world, b.x, b.y, b.z)
 	for e in a.entities.within_xz(Vector3(b.x + 0.5, base, b.z + 0.5), 0.75, CLEARS):
 		var p: Vector3 = e["pos"]
-		if clears(e) and floori(p.x) == b.x and floori(p.z) == b.z and absf(p.y - base) < 0.6:
+		if clears(e, a.clock.hours if a.clock != null else -1.0) and floori(p.x) == b.x and floori(p.z) == b.z and absf(p.y - base) < 0.6:
 			return true
 	return false
 

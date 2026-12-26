@@ -55,6 +55,11 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 						return clamp
 					return Woodpiles.interact(a, pid, int(target["id"]), e)
 				"vessel":
+					var jar := SoakingJars.lift_lid(a, pid, int(target["id"]), e)
+					if jar.is_empty():
+						jar = SoakingJars.take_out(a, pid, int(target["id"]), e)
+					if not jar.is_empty():
+						return jar   # a soaking jar's lid lifted, or a tanned hide out of it
 					var hide := Liming.take_out(a, pid, int(target["id"]), e)
 					if not hide.is_empty():
 						return hide   # a hide lifted out of the limewater

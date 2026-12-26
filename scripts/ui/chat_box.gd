@@ -33,7 +33,9 @@ const SYSTEM_COLOR := "d8c38a"
 const NOTE_COLOR := "b8b0a0"
 
 ## The local player (main sets it when a co-op client joins).
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var authority: GameAuthority
 ## The HUD whose bottom left corner it sits in (HUD.chat_rect, chat_height).
 var hud: HUD
@@ -83,6 +85,7 @@ func _init() -> void:
 func setup(a: GameAuthority, h: HUD) -> void:
 	authority = a
 	hud = h
+	ShotPrivacy.mark(self)   # chat is left out of bug report screenshots
 	if not a.chat_said.is_connected(add_line):
 		a.chat_said.connect(add_line)
 

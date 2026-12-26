@@ -12,7 +12,7 @@ The plan and what is still to come are in `docs/roadmap/rope-works.md`; open que
   `RopeLadders.plan` picks the edge from the player's feet toward the spot aimed at (a quarter turn), needs open air over the edge, and lets the ladder down the column beside it until it meets solid ground or runs out; a drop under `min_drop_m` (1 m) is refused, as is a second ladder on the same edge.
 - The entity: `{"type": "rope_ladder", "pos": the middle of the top edge (y = the ground's top), "yaw": the way it hangs out (local +z away from the face), "len": metres down, "stack": the ladder, "by": who hung it}`.
 - **Climbing** (`Climbing`, `scripts/player/climbing.gd`) is movement only, like swimming: every client runs it for its own player, with no authority request.
-  `RopeLadders.at` finds a ladder whose climbing space holds the feet (`holds`: in front of the face, within `GRAB_OUT_M` out and `GRAB_SIDE_M` across, from just under the foot to the top).
+  `RopeLadders.at` finds a ladder whose climbing space holds the feet (`holds`: in front of the face, within `rope_works.ladder.grab_out_m` (0.75 m) out and `grab_side_m` (0.4 m) across, from just under the foot to the top).
   On the ground you take hold only walking toward the face (`Climbing.takes_hold`), not when standing on top beside the peg; in the air you grab it.
   While holding on there is no gravity: W climbs and S climbs down at `climb_mps` (times the carried-load slowdown), A and D shift across at `side_mps`, nothing keeps you still, and Space lets go (`let_go_push_mps` off the face, and no grabbing again for 0.4 s).
   The body is drawn to the ladder's line a body's width out; climbing up within 0.25 m of the top it is drawn over the edge instead, so you step onto the ledge; climbing down onto the ground lets you walk away.
@@ -35,14 +35,14 @@ Block's answers to questions 1742 (posts or trees at the ends) and 1743 (built i
 Each end takes two anchors side by side with the deck running between them, after Block's preview markup showed a single post standing in the way of the deck (2026-12-21).
 
 - **Anchors** (`RopeBridges.anchor_at`): a wooden post or pole upright (the lowest of a stack, at its foot) or a tree (the foot of its trunk).
-  `RopeBridges.partners` finds the second anchor beside the one clicked, across the line: a post in the next block either side, or a tree up to `PAIR_MAX_M` (2.5 m) to the side and in line; each pair must leave at least 0.7 m clear to walk through.
+  `RopeBridges.partners` finds the second anchor beside the one clicked, across the line: a post in the next block either side, or a tree up to `rope_works.bridge.pair_max_m` (2.5 m) to the side and in line; each pair must leave at least 0.7 m clear to walk through.
 - **Tying** (`RopeBridges.tie`, the bridge's `place_on` hook in `Systems`): right-click a rope onto an anchor in reach; the first end waits in the player dict (`bridge_from`, like the drive belt's `belt_from`); the same anchor again unties it.
   Right-click a rope onto an anchor at the other end: `RopeBridges.plan` picks the pairs whose middles line up along the blocks (no more than 0.6 m off), and `deck_plan` needs a deck between `min_span_m` (2 m) and `max_span_m` (12 m) long, one end no higher than `max_rise` (a quarter) of the span above the other, and nothing solid where the deck and the people on it go.
   It takes `ropes_per_m` ropes a metre (at least 2) and `slats_per_m` slats a metre, from the first of `slats` (planks, then poles) you carry enough of; a refusal says what it takes and what you carry.
 - The deck runs from the middle of one pair to the middle of the other, level with the anchors' feet, and sags `sag_per_m` of the span in the middle (a parabola, `RopeBridges.deck_y`).
 - The entity: `{"type": "rope_bridge", "pos": the middle, "a" and "b": the deck's ends, "pa" and "pb": the feet of the two anchors at each end, "sag", "slat": the slat item, "parts": the rope and slat stacks it took, "by": who built it}`.
 - **Walking on it:** its solid boxes (`RopeBridges.boxes`: a 0.08 m slat every `slat_step_m` end to end, and a thin wall each side from half to full `rail_m` for the hand ropes) join the mover's colliders through the registry's `colliders` hook, so it is movement only and co-op safe like trunks.
-  The hand ropes' solid walls stop `OPEN_ENDS_M` (0.5 m) short of each end, where the ropes run out to the anchors.
+  The hand ropes' solid walls stop `rope_works.bridge.open_ends_m` (0.5 m) short of each end, where the ropes run out to the anchors.
   The boxes are kept in `Engine` metadata by bridge id and shape, never on the entity (so never saved or sent).
 - **Taking it down:** E at either end (within reach of `a` or `b`), not while someone else is on it, gives back the rope and slats it took (spilled on the ground at that end when the inventory is full).
 - Settings: `data/survival.json` "rope_works" "bridge", checked at startup by `RopeBridges.validate`.

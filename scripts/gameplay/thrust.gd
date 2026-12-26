@@ -38,7 +38,7 @@ static func can_strike_line(tool_id: String) -> bool:
 
 ## How far a thrust (or another strike along the line) reaches, metres from the eye.
 static func reach_m(tool_id: String) -> float:
-	return float(Hunting.strike_data(tool_id).get("reach_m", ToolDefs.REACH))
+	return float(Hunting.strike_data(tool_id).get("reach_m", ToolDefs.reach_m()))
 
 
 ## The animal a thrust from `eye` along `dir` meets first, or {} (and where
@@ -56,7 +56,7 @@ static func find(world: VoxelWorld, em: EntityManager, eye: Vector3, dir: Vector
 	var best_d := stop
 	# Every animal whose box could reach the line: centre within the reach,
 	# plus room for a big animal's half-length and the aim slack.
-	for e: Dictionary in em.near(eye + d * (rng * 0.5), rng * 0.5 + 2.0 + slack, "animal"):
+	for e: Dictionary in em.near(eye + d * (rng * 0.5), rng * 0.5 + 2.0 + slack + SeaWaves.roughness(world, eye.x, eye.z), "animal"):
 		# Kept animals get no aim slack (Block, 2026-12-21, question 1010): a
 		# near miss never hits a penned goat or a dog, only the crosshair on it.
 		var hit = Animals.aabb_of(e).grow(0.0 if Husbandry.is_kept(e) else slack).intersects_ray(eye, d)

@@ -39,8 +39,7 @@ static func bucket_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshIn
 	handle.mesh = tm
 	handle.rotation = Vector3(PI * 0.5, 0, 0)
 	handle.position.y = 0.32
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(0.47, 0.38, 0.24)
+	var hm := ev._flat(Color(0.47, 0.38, 0.24))
 	handle.material_override = hm
 	root.add_child(handle)
 	if wooden:
@@ -67,8 +66,7 @@ static func trough_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshIn
 	var hm := BoxMesh.new()
 	hm.size = Vector3(length - 0.16, 0.02, r * 1.45)
 	hollow.mesh = hm
-	var hmat := StandardMaterial3D.new()
-	hmat.albedo_color = Color(0.5, 0.38, 0.24) if not e.has("dir") else Color(0.33, 0.26, 0.19)
+	var hmat := ev._flat(Color(0.5, 0.38, 0.24) if not e.has("dir") else Color(0.33, 0.26, 0.19))
 	hollow.material_override = hmat
 	hollow.position.y = h + 0.005
 	root.add_child(hollow)
@@ -152,8 +150,7 @@ static func hive_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInst
 		pm.size = Vector3(0.02, 0.19, 0.19)
 		plug.mesh = pm
 		plug.position = Vector3(-0.215, 0.115, 0)
-		var plm := StandardMaterial3D.new()
-		plm.albedo_color = Color(0.6, 0.42, 0.3)
+		var plm := ev._flat(Color(0.6, 0.42, 0.3))
 		plug.material_override = plm
 		root.add_child(plug)
 		var hole := MeshInstance3D.new()
@@ -161,8 +158,7 @@ static func hive_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInst
 		hm.size = Vector3(0.012, 0.03, 0.05)
 		hole.mesh = hm
 		hole.position = Vector3(-0.228, 0.07, 0)
-		var holm := StandardMaterial3D.new()
-		holm.albedo_color = Color(0.3, 0.2, 0.07) if bool(e.get("bees", false)) else Color(0.06, 0.045, 0.03)
+		var holm := ev._flat(Color(0.3, 0.2, 0.07) if bool(e.get("bees", false)) else Color(0.06, 0.045, 0.03))
 		hole.material_override = holm
 		root.add_child(hole)
 		return null
@@ -252,19 +248,12 @@ static func hive_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInst
 	var dm := BoxMesh.new()
 	dm.size = Vector3(0.07, 0.04, 0.012)
 	door.mesh = dm
-	var doorm := StandardMaterial3D.new()
-	doorm.albedo_color = Color(0.06, 0.045, 0.03)
-	doorm.roughness = 1.0
 	var bees := bool(e.get("bees", false))
-	if bees:
-		doorm.albedo_color = Color(0.3, 0.2, 0.07)   # busy, honey-stained entrance
-		doorm.roughness = 0.5
-	door.material_override = doorm
+	door.material_override = ev._flat(Color(0.3, 0.2, 0.07), null, Vector3.ONE, 0.5) if bees else ev._flat(Color(0.06, 0.045, 0.03))
 	door.position = Vector3(0, 0.07, r + 0.001)
 	root.add_child(door)
 	if bees:
-		var bee_mat := StandardMaterial3D.new()
-		bee_mat.albedo_color = Color(0.2, 0.15, 0.06)
+		var bee_mat := ev._flat(Color(0.2, 0.15, 0.06))
 		var bee_mesh := BoxMesh.new()
 		bee_mesh.size = Vector3(0.009, 0.007, 0.014)
 		for i in 6:
@@ -326,9 +315,7 @@ static func store_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshIns
 			sm.size = Vector3(0.35, 0.014, 0.27)
 			seam.mesh = sm
 			seam.position = Vector3(0, 0.193, 0)
-			var pm := StandardMaterial3D.new()
-			pm.albedo_color = Color(0.22, 0.14, 0.07)
-			pm.roughness = 0.35
+			var pm := ev._flat(Color(0.22, 0.14, 0.07), null, Vector3.ONE, 0.35)
 			seam.material_override = pm
 			root.add_child(seam)
 		return bark

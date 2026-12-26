@@ -22,6 +22,7 @@ static func run(t, site: Vector3i) -> void:
 			w.set_block(b.x + dx, b.y + 1, b.z + dz, VoxelDefs.AIR)
 	_every_animal(t, a, b)
 	_sand(t, a, w, b)
+	_rain(t, a, w, b)
 	_shoes(t, a, b)
 	_mud(t, a, w, b)
 	_sync(t, a, b)
@@ -91,6 +92,69 @@ static func _sand(t, a: GameAuthority, w: VoxelWorld, b: Vector3i) -> void:
 	Trails.fade(a)
 	t.check(Footprints.all(a).keys() == [Vector2i(b.x + 2, b.z)], "the hourly fade forgets old prints and keeps young ones")
 
+
+## Heavy rain in the open cuts a sand print's time left, and the cut stays
+## once it is dry again; under a roof it is not cut; held heavy rain (F6)
+## that was seen falling stays fallen when it is let go (Block, question
+## 3552 (a); the review of pull request 767).
+static func _rain(t, a: GameAuthority, w: VoxelWorld, b: Vector3i) -> void:
+	var was_fixed := Climate.is_fixed()
+	var saved_h := a.clock.hours
+	Climate.set_fixed(false)
+	Snow.reset()
+	var pos := Vector3(b.x + 3.5, b.y + 1.0, b.z + 0.5)
+	var life := float(Footprints.cfg()["life_h"]["sand"])
+	var cut := float(Footprints.cfg()["heavy_rain_age"])
+	# A whole hour on sand with two of the next three hours heavy rain and the
+	# two after them dry.
+	var h := floorf(a.clock.hours) + 48.0
+	var end := h + Calendar.year_days() * 24.0
+	while h < end:
+		a.clock.hours = h + 5.0
+		if Footprints.rain_hours(a, pos, h, h + 3.0) >= 2.0 and Footprints.rain_hours(a, pos, h + 3.0, h + 5.0) == 0.0:
+			a.clock.hours = h
+			if Footprints.ground_at(a, pos) == "sand":
+				break
+		h += 1.0
+	a.clock.hours = h
+	t.check(h < end, "a spell of heavy rain over sand was found")
+	var k := _step(a, "red_deer", b, 3)
+	t.check(Footprints.all(a).has(k), "a deer leaves its tracks on the sand before the rain")
+	var p: Array = Footprints.all(a).get(k, [])
+	if p.is_empty():
+		Climate.set_fixed(was_fixed)
+		Snow.reset()
+		a.clock.hours = saved_h
+		return
+	a.clock.hours = h + 3.0
+	var rained := Footprints.rain_hours(a, pos, h, h + 3.0)
+	var wet := Footprints.clearness(a, p)
+	t.check(absf(wet - (1.0 - (3.0 + rained * cut) / life)) < 0.01, "heavy rain in the open takes %.1f h off their time left (%.2f)" % [rained * cut, wet])
+	t.check(wet < 1.0 - 3.0 / life - 0.1, "so they are fainter than three hours alone would leave them")
+	a.clock.hours = h + 5.0
+	var dry := Footprints.clearness(a, p)
+	t.check(absf(dry - (wet - 2.0 / life)) < 0.01, "two dry hours later they are as faded as the rain left them, and two hours more (%.2f)" % dry)
+	Climate.set_weather_override("clear")
+	t.check(absf(Footprints.clearness(a, p) - dry) < 0.01, "and held clear weather doesn't bring them back")
+	Climate.set_weather_override("")
+	# The same print under a roof: no cut.
+	w.set_block(b.x + 3, b.y + 3, b.z, VoxelDefs.LIMESTONE)
+	t.check(absf(Footprints.clearness(a, p) - (1.0 - 5.0 / life)) < 0.01, "under a roof the rain takes nothing off")
+	w.set_block(b.x + 3, b.y + 3, b.z, VoxelDefs.AIR)
+	# Held heavy rain (F6): what fell stays when it is let go.
+	a.clock.hours = h + 6.0
+	_step(a, "red_deer", b, 3)
+	var q: Array = Footprints.all(a).get(k, [])
+	Climate.set_weather_override("heavy_rain")
+	a.clock.hours = h + 8.0
+	var held := Footprints.clearness(a, q)
+	t.check(absf(held - (1.0 - (2.0 + 2.0 * cut) / life)) < 0.01, "two hours of held heavy rain cut a fresh print as much (%.2f)" % held)
+	Climate.set_weather_override("")
+	t.check(absf(Footprints.clearness(a, q) - held) < 0.01, "and it stays as faded when the weather goes back (%.2f)" % Footprints.clearness(a, q))
+	Trails.drop(a, "prints", k)
+	Climate.set_fixed(was_fixed)
+	Snow.reset()
+	a.clock.hours = saved_h
 
 ## A player's shoes show in the print, through the real position update.
 static func _shoes(t, a: GameAuthority, b: Vector3i) -> void:

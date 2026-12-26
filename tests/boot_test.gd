@@ -45,7 +45,15 @@ func _run() -> void:
 	# start-up asks for instead (Kyle, 2026-12-23: the mouse was captured
 	# under the creator and its buttons couldn't be clicked).
 	_expect(cc == null or main.mouse_for_play() == Input.MOUSE_MODE_VISIBLE, "the mouse is free while the character creator is open")
+	_expect(FireModels.prewarmed(), "the campfire's models and flame pictures are made behind the loading screen")
 	if cc != null:
+		var before_h: float = main.clock.hours
+		var before_v: Dictionary = main.authority.vitals(main.local_pid).duplicate(true)
+		await _frames(3)
+		_expect(main.clock.hours == before_h and main.authority.vitals(main.local_pid) == before_v,
+			"choosing a look leaves the clock and survival meters alone")
+		_expect(main.world.gen.job_region() != null or main.world._region_queue.is_empty() or not main.world._carve_todo.is_empty(),
+			"the land builder is working or has drained the queue behind the creator")
 		root.push_input(_key(KEY_TAB))
 		await _frames(2)
 		_expect(not main.inv_panel.visible, "Tab does nothing while the character creator is open")
@@ -59,6 +67,14 @@ func _run() -> void:
 		and PlayerLook.locked(main.authority.players[1]), "Start chooses the look, closes the creator and play begins")
 	_expect(main.mouse_for_play() == Input.MOUSE_MODE_CAPTURED, "after Start the mouse is captured for play")
 	print("spawn: ", player.position, " on_floor=", player.on_floor)
+	# Closing the window while a load runs waits for the load (the old code
+	# re-deferred itself and hung the game for good: the frames below never came).
+	LoadProgress.begin([["test", 1.0]], func(_id: String, _f: float) -> void: pass)
+	main._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await _frames(3)
+	_expect(main.close_waiting and not main._close_asked, "closing during a load waits for it, without hanging or saving half a world")
+	main.close_waiting = false   # this test goes on playing instead of quitting
+	LoadProgress.end()
 	for q in [0, 1, 2, 1]:
 		main.apply_quality(q, false)
 		await _frames(5)
@@ -236,13 +252,29 @@ func _run() -> void:
 		var win_was: Vector2i = main.get_window().size
 		main.get_window().size = Vector2i(1280, 720)
 		await _frames(1)
-		pk._redraw()
+		pk._apply_selection()
 		var vp: Vector2 = pk.get_viewport_rect().size
 		print("pick list at %s size %s of %s" % [pk.position, pk.size, vp])
 		_expect(pk.position.y >= 0.0 and pk.position.y + pk.size.y <= vp.y + 0.5 and pk.position.x > vp.x * 0.5,
 			"the pick list fits the window, right of the crosshair (a stick's 20 recipes scroll)")
 		main.get_window().size = win_was
 		await _frames(1)
+		# A stick's long list opens on goal tiles (Block, 2026-12-26): scroll to
+		# Tools and press E to open that short list.
+		_expect(pk._on_tiles and pk._grid.visible and pk._grid.get_child_count() >= 3, "a stick's list opens on goal tiles")
+		var tools_tile := -1
+		for i in pk._tiles.size():
+			if str(pk._tiles[i]["goal"]) == "Tools":
+				tools_tile = i
+		for i in absi(tools_tile - pk._tsel):
+			var tw := InputEventMouseButton.new()
+			tw.button_index = MOUSE_BUTTON_WHEEL_DOWN if tools_tile > pk._tsel else MOUSE_BUTTON_WHEEL_UP
+			tw.pressed = true
+			root.push_input(tw)
+		await _frames(2)
+		root.push_input(_key(KEY_E))
+		await _frames(2)
+		_expect(pk.visible and not pk._on_tiles and pk._goal == "Tools", "E on the Tools tile opens the Tools list")
 		var want := -1
 		for i in pk._rows.size():
 			if str(pk._rows[i]["id"]) == "basic_digging_stick":
@@ -256,17 +288,20 @@ func _run() -> void:
 		_expect(pk.selected_id() == "basic_digging_stick" and not player.outline_preview.is_empty(),
 			"scrolling picks a carving and its outline is previewed on the stick")
 		var sel_before: int = Inventory.selected(inv)
+		# The tiles are clickable (Block, 2026-12-26): a click on a tile takes it
+		# when the button comes up (the cursor itself can't be checked headless).
 		var lp := InputEventMouseButton.new()
 		lp.button_index = MOUSE_BUTTON_LEFT
 		lp.pressed = true
-		root.push_input(lp)
+		pk._tile_input(lp, pk._sel)
 		await _frames(2)
 		_expect(pk.visible, "the list stays open while the button is down")
 		var lr := InputEventMouseButton.new()
 		lr.button_index = MOUSE_BUTTON_LEFT
 		lr.pressed = false
-		root.push_input(lr)
+		pk._tile_input(lr, pk._sel)
 		await _frames(3)
+
 		var wpe: Dictionary = main.entities.of_type("workpiece")[-1]
 		_expect(not pk.visible and player.input_enabled and str(wpe["recipe"]) == "basic_digging_stick" and not Crafting.started(wpe)
 			and Inventory.selected(inv) == sel_before and player.outline_preview.is_empty(),
@@ -349,12 +384,16 @@ func _run() -> void:
 	await _frames(5)
 	print("noon light energy: ", main.sun.light_energy)
 	# The land kept around the player follows the view distance from the
-	# start, so the regions made behind the loading screen are all the first
-	# region check wants (Block's F10 runs, 2026-12-20: a 2 to 3 s freeze).
+	# start, and the regions the view draws, which are all the first region
+	# check makes at once (those within ENSURE_NOW_M), were made behind the
+	# loading screen (Block's F10 runs, 2026-12-20: a 2 to 3 s freeze). The
+	# rest of the kept land is made in the background (the loading pass,
+	# Kyle, 2026-12-24).
 	var view_m := float(GameSettings.get_value("graphics", "view_m"))
 	var pp: Vector3 = main.authority.players[main.local_pid]["pos"]
-	_expect(is_equal_approx(main.world.keep_m, main.keep_m_for(view_m)) and main.world.ensure_regions_near([pp], main.world.keep_m + GameAuthority.ENSURE_AHEAD_M) == 0,
-		"the regions the first region check wants were made behind the loading screen (keep %.0f m)" % main.world.keep_m)
+	_expect(is_equal_approx(main.world.keep_m, main.keep_m_for(view_m)) and WorldStart.start_reach() >= maxf(view_m, GameAuthority.ENSURE_NOW_M)
+		and main.world.ensure_regions_near([pp], WorldStart.start_reach()) == 0,
+		"the regions the view draws were made behind the loading screen (%.0f m; keep %.0f m)" % [WorldStart.start_reach(), main.world.keep_m])
 	# The meters and status badges follow on a slower beat than the rest of
 	# the HUD (the stutter pass, 2026-12-19); a direct call refreshes them.
 	var beats := 0
@@ -409,6 +448,13 @@ func _run() -> void:
 		and GameSettings.get_value("graphics", "preset") == bench_set["preset"], "the benchmark puts every graphics option back after trying each")
 	var errs: Array = script_errors.take()
 	_expect(errs.is_empty(), "no script errors while playing (%d: %s)" % [errs.size(), errs.slice(0, 5)])
+	# A co-op client's answer from the host to a place: most ways of placing
+	# answer without a "position", which was a script error on the client
+	# (the bug hunt, 2026-12-24).
+	main._on_net_result("request_place", ["", {"position": player.position}], {"ok": true})
+	main._on_net_result("request_place", ["", {}], {"ok": true})
+	main._on_net_result("request_place", ["", {}], {"ok": true, "position": player.position})
+	_expect(script_errors.take().is_empty(), "a host's answer to a place without a position is no script error on the client")
 	print("BOOT CHECKS: %d failed" % failures)
 	print("BOOT TEST DONE")
 	# Let go of cached meshes and materials while the renderer is still there

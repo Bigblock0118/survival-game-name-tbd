@@ -6,8 +6,11 @@ Block's notes: players needed the guidebook constantly, and it didn't match the 
 It should cover all current content, with a search function and images that show mechanics.
 Contextual hints and "Leads to" lines in the craft panel are a separate item (2); the guide stays the deeper reference.
 
+- **Block pictures**, first draft on main (pull request 932). The open page shows a textured cube or a placed piece icon. [Twenty examples](../previews/guide-blocks.png).
+
 - **Built (branch `claude/project-thread-1penst`):**
   - **Content:** written pages for every built system.
+  - First draft on main (pull request 696, Codex): start screen, options and character pages, with boiling tables in the chosen units.
     New chapters: Food and storage (wild foods, bees, acorns and flour, drying and smoking, storage, raiders), Hunting and animals (animals, hunting, butchery, traps), Building (basics and support, walls and doors, beams, roofs, rooms and shelter, cellars, smokehouses, torches and lamps), Maps and Playing together (co-op).
     New pages in the old chapters: hands, belt and pouch; where to find things; weaving; heads, handles and glue; bone and antler; bows; hide work; swimming; wild plants; tall grass; trails; clothing.
     Your first day, the HUD, timed jobs, digging, carrying, food, spoilage, water and death were rewritten to match the game; shelter is no longer "planned".
@@ -33,6 +36,7 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   - **Decided (Block, 2026-12-23, question 3000 a):** search matches whole words and their starts, takes plurals and common endings, skips filler words, knows a short list of other words (`data/guide.json` "search_words"), tries one-letter typos when nothing matches, and shows results grouped (best match, guide pages, items, recipes) with the matching line under each.
   - **Decided (Block, 2026-12-23, question 3001 a):** G opens the page for whatever the crosshair box names, and the guide where it was when nothing is aimed at.
   - **Decided (Block, 2026-12-23, question 3003 a):** the guide fills most of the screen, with the page text kept to a comfortable reading width.
+    Fixed after Block's Stone Age playtest (2026-12-24, ultrawide): the list and page now fill the guide's height instead of a strip at the top that cut pictures off (on main, pull request 843).
   - **Decided (Block, 2026-12-23, question 3002 a):** recipes sharing a name are joined into one entry named by what sets each apart, and a long list shows its first 8 entries with "and N more" that opens the rest.
   - **Decided (Block, 2026-12-23, question 3004 a):** the chapter above the page title, Previous and Next pages in reading order, "On this page" links to a long page's sections, Forward beside Back, the mouse's back and forward buttons and Alt+Left and Alt+Right, Up and Down through the list and search results, and the search cleared when the guide closes.
   - **Decided (Block, 2026-12-23, question 3005 a):** Materials and tools in folders by category, Recipes in folders by how they're made (the large hand work and assembly group split by what it makes), each folder A to Z.
@@ -40,3 +44,10 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   - **Decided (Block, 2026-12-23, question 3007 a):** a batch of preview pictures for the most-used pages without one, shown to Block before any goes in.
   - Block approved the six previews (2026-12-23): where to find things, first shelters, the kiln and lime, rope works, bees, and berry juice (`tools/guide/guide_art12.py`).
   - First draft of all eight on main (pull request 530; `GuideBook.find`, `link_list`, `chapters` folders and the Controls chapter, `GuideTarget`, `GuidePanel.fit_screen` and its navigation, the six pictures, checks in `tests/smoke_guide.gd`).
+
+- **Easier to read and in a clearer order (asked for by Block, 2026-12-25: "the field guide needs to become easier to read, more user friendly, and more logically organized"):** first draft on main (pull request 872).
+  Built: the written chapters rearranged in the order a player meets things from one layout file (`data/guide_layout.json`), so `data/guide.json` isn't rewritten; every chapter but the one being read folded in the list, with a contents page that says in a line what each page is for; pages open with that line, standalone bold leads shown as headings, generated tables as lists that wrap under their text, more space between lines and a narrower reading column.
+  After Block saw the first pictures (2026-12-25: "The left side tabs need to be expandable and begin collapsed, order needs to be logical, pictures and diagrams are ideal, less massive blocks of text, and clear easy to understand info."): the guide opens on a new Contents page with every chapter folded, long paragraphs are shown as short ones, and the seasons, traps, pottery and bees pages are split (question 87200).
+  Six new diagrams on the weather, snow and ice, fishing, keeping a fire, mill power and storage pages (`tools/guide/guide_art13.py`; previews approved by Block, 2026-12-25).
+  Then, from Block (2026-12-25: "We need 3-4 chapter tabs, such as guides, mechanics, blocks and items, as well as the tabs you just added"): Guides, Mechanics, Blocks and Items tabs over the list, and a generated page for every block under Blocks; question 87201 asks whether the Guides and Mechanics split is right.
+  Next: the hunting, berry juice, where-to-find, sea life and river fish pages are split once their open pull requests merge.

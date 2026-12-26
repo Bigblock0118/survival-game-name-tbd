@@ -69,6 +69,13 @@ static func leads(iid: String, linker := Callable()) -> Array[Dictionary]:
 			if not also.is_empty():
 				what += " and " + " and ".join(also)
 			out.append({"name": ItemDefs.item_name(mk).to_lower(), "text": str(pk[1]) % what})
+	# Hung on a drying rack, or on one beside a fire to smoke (DryingRacks; the
+	# fish and pelt path reviews, 2026-12-24: "Leads to" never named the rack).
+	for rk in [["dries_into", "hung on a %s, dries into %s"], ["smokes_into", "hung on a %s beside a fire, smokes into %s"]]:
+		var into := str(d.get(str(rk[0]), ""))
+		if into != "":
+			out.append({"name": ItemDefs.item_name(into).to_lower(), "text": str(rk[1]) % [
+				ln.call("item:drying_rack", "drying rack"), ln.call("item:" + into, ItemDefs.item_name(into).to_lower())]})
 	# Drawn out under a trip hammer (Machines; Block, question 1901 (b)).
 	var draws := str(d.get("draws_into", {}).get("item", ""))
 	if draws != "":

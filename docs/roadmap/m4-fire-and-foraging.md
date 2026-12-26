@@ -551,5 +551,14 @@ The plants the roadmap already had (nettle, ramps, dandelion, cattail, acorns, a
   **Decided (Block, question 2023):** cooking helps only some: the death cap stays deadly, boiling makes fly agaric and false morel milder, morels are safe only cooked.
   **Decided (Block, question 2024):** one illness system for all: spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms all make you ill some hours later, with vomiting, at the same totals as before.
   Built: all of the above, the field guide's "Mushrooms" and "Food poisoning" pages with a look-alike picture, voxel art for stands and items.
-  Waiting on Block's OK of the art previews (project files `previews/mushrooms/`) before the pull request is marked ready.
-  Decided by Block (2026-12-22, on cards, questions 2025 to 2029; none built yet): ceps, chanterelles and morels dry on a drying rack and keep for months; in co-op a player who knows a kind tells a nearby player when either studies it; fly agaric also makes the view sway and blur a little while it lasts; tall grass grows on a mushroom's block while nothing shows; puffballs and parasols come next on the meadow.
+  Block OK'd the art previews (2026-12-22, project files `previews/mushrooms/`).
+  Codex's redrawn mushroom models (pull request 630, approved by Block) are a draft on branch `codex/mushroom-art`; the follow-up art below is drawn in their style.
+  **Decided (Block, question 2025):** ceps, chanterelles and morels dry on a drying rack and keep for months.
+  **Decided (Block, question 2026):** in co-op a player who knows a kind tells a nearby player when either studies it.
+  **Decided (Block, question 2027):** fly agaric also makes the view sway and blur a little while it lasts.
+  **Decided (Block, question 2028):** tall grass grows on a mushroom's block while nothing shows.
+  **Decided (Block, question 2029):** puffballs and parasols on the meadow.
+  **Decided (Block, question 3860):** no look-alikes for puffballs and parasols for now.
+  **Decided (Block, question 3861):** parasols don't dry on the rack, as built.
+  **Decided (Block, question 3862):** a puffball doesn't go past its prime, as built.
+  Questions 2025 to 2029: first draft on main (pull request 674, branch `claude/project-thread-pkedon`): dried cep, chanterelle and morel, a fresh mushroom hung only once its kind is known; study teaching within the skill teaching distance; the sway and blur (`DizzyView`); grass over hidden stands; puffball and parasol stands, items and art.

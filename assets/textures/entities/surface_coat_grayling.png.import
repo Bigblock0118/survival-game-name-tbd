@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://kn1mnxies64u"
+path="res://.godot/imported/surface_coat_grayling.png-2d170daf4b7f5ba0c27dd706e89cbc04.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_grayling.png"
+dest_files=["res://.godot/imported/surface_coat_grayling.png-2d170daf4b7f5ba0c27dd706e89cbc04.image"]
+
+[params]
+

@@ -12,6 +12,10 @@ Built from public knowledge of early kilns and lime burning only.
 - State on the fire entity, like the furnaces: `e["kiln"] = {"bricks", "seal", "chamber", "fired_n"}`.
   The pit stays the firebox: wood is laid, lit and fed through the stoke hole as in any fire, so lighting, fuel, wind and heat use the fire code.
   A kiln fire burns 1.25 times faster (`burn_mult`).
+- Lighting it: right-click a tinder bundle onto the kiln (it goes into the firebox), then sticks and wood, then hold left mouse with a fire drill, bow drill or pyrite, as at any fire pit.
+  Holding a fire starter at a cold kiln with nothing laid, the target box says so ("lay tinder in the firebox first").
+- Once sealed, its dome keeps rain off the fire in its firebox, as a complete clay oven's does (`Weather.covers_fire`; decided by Block, question 4310).
+  Before that, rain put a kiln fire out after about 12 game minutes on tinder and kindling, before its wood caught, so a kiln couldn't be lit in the rain.
 - Its walls are solid (`EntityManager.colliders_near`) and its box rises with the stage (`Kiln.aabb`, up to 1.5 m).
 - The chamber holds 10 pieces (`chamber_max`): dry greenware, or limestone rubble.
   Loaded only cold, and not while fired pieces from the last firing are still in.
@@ -58,7 +62,7 @@ Built from public knowledge of early kilns and lime burning only.
 ## Dehairing hides (`Liming`)
 
 - Both ways (Block, question 2033).
-- **Limewater:** lime putty stirred into a set-down tub or trough of water (0.1 putty a litre, at least 1) makes limewater (liquid `limewater`, not to drink).
+- **Limewater:** lime putty stirred into a set-down tub, trough or soaking jar of water (0.1 putty a litre, at least 1) makes limewater (liquid `limewater`, not to drink).
   A scraped hide right-clicked into it soaks there (5 l a hide).
   After 48 game hours, E lifts it out dehaired, its grain better than scraping (quality × 1.08), taking 1 l of limewater with it.
   Lifted out sooner it keeps its hours (`lime_h`) and can go back in.

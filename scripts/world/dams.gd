@@ -445,7 +445,9 @@ static func _open(w: VoxelWorld, c: Vector2i, y: int, cols: Dictionary) -> bool:
 	var m := w.get_block(c.x, y, c.y)
 	if m == VoxelDefs.AIR:
 		return true
-	return m == VoxelDefs.WATER and cols.has(c)
+	# WaterFlow can fill a dug bypass before the dam check is due.
+	# Above the standing surface this is runoff, not another pool.
+	return m == VoxelDefs.WATER and (cols.has(c) or y > w.water_surface(c.x, c.y))
 
 
 ## The head of fall at a spill next to (x, z) within `reach` blocks (for
@@ -482,6 +484,20 @@ static func to_save(dams: Dictionary) -> Dictionary:
 ## first, so a pool that drained or shrank on the host clears here too, and
 ## the water look re-reads every column either touched.
 static func mirror(a: GameAuthority, data: Variant) -> void:
+	var r := clear_pools(a)
+	from_save(a, data)
+	r = pools_rect(a, r)
+	# The host fills beaver ponds; the client only mirrors them.
+	a.world.dam_seeds.clear()
+	if r.size != Vector2i.ZERO:
+		a.world.mark_flow_changed(r)
+
+
+## Take every pool's water out of the world's column data and spills (back
+## to the generator's) and forget the pools: before a save or the host's
+## pools are read, so a pool made since the save (F9) leaves no water
+## surface behind. Returns the block columns touched.
+static func clear_pools(a: GameAuthority) -> Rect2i:
 	var w := a.world
 	var r := Rect2i()
 	for id in a.dams:
@@ -494,17 +510,75 @@ static func mirror(a: GameAuthority, data: Variant) -> void:
 			var rec: Array = cols[c]
 			w.clear_water_over(c.x, c.y, int(rec[0]), rec[1])
 			r = _grow(r, c)
-	from_save(a, data)
+	a.dams = {}
+	return r
+
+
+## `r` grown by every pool's columns and spills.
+static func pools_rect(a: GameAuthority, r: Rect2i) -> Rect2i:
 	for id in a.dams:
 		var d: Dictionary = a.dams[id]
 		for c in d["cols"]:
 			r = _grow(r, c)
 		for c in d.get("spill", []):
 			r = _grow(r, c)
-	# The host fills beaver ponds; the client only mirrors them.
-	w.dam_seeds.clear()
-	if r.size != Vector2i.ZERO:
-		w.mark_flow_changed(r)
+	return r
+
+
+## The columns waiting to be looked at for a new dam (`GameAuthority.dam_checks`)
+## as the save keeps them: {"Vector2i(x, z)": game hour}.
+static func checks_to_save(checks: Dictionary) -> Dictionary:
+	var out := {}
+	for c in checks:
+		out[var_to_str(c)] = float(checks[c])
+	return out
+
+
+## Read the saved dam checks (after `from_save`, which empties them), with
+## the same strict column parse as the pools. The ponds being filled
+## before a load (SETTLE_META, pool ids of the world left behind) are
+## dropped: the loaded pools rise over game time from their own `due`.
+static func checks_from_save(a: GameAuthority, data: Variant) -> void:
+	a.dam_checks = {}
+	if a.has_meta(SETTLE_META):
+		a.remove_meta(SETTLE_META)
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	for k in data:
+		var c = parse_cell(str(k))
+		var due := float(data[k]) if typeof(data[k]) in [TYPE_FLOAT, TYPE_INT] else NAN
+		if c != null and is_finite(due):
+			a.dam_checks[c] = due
+
+
+## A column as `to_save` writes it ("Vector2i(12, -40)"), or null when the
+## text isn't exactly that. Saves and the host's pools are read with these
+## instead of str_to_var, so a pool takes only the two shapes it saves.
+static func parse_cell(t: String) -> Variant:
+	var p := _pair(t, "Vector2i")
+	if p.is_empty() or not p[0].is_valid_int() or not p[1].is_valid_int():
+		return null
+	return Vector2i(p[0].to_int(), p[1].to_int())
+
+
+## A flow as `to_save` writes it ("Vector2(0.5, -1)"), or null.
+static func parse_flow(t: String) -> Variant:
+	var p := _pair(t, "Vector2")
+	if p.is_empty() or not p[0].is_valid_float() or not p[1].is_valid_float():
+		return null
+	var v := Vector2(p[0].to_float(), p[1].to_float())
+	return v if v.is_finite() else null
+
+
+## The two numbers of "<type>(a, b)" as text, or [] when it isn't that.
+static func _pair(t: String, type: String) -> PackedStringArray:
+	var s := t.strip_edges()
+	if not s.begins_with(type + "(") or not s.ends_with(")"):
+		return PackedStringArray()
+	var parts := s.substr(type.length() + 1, s.length() - type.length() - 2).split(",")
+	if parts.size() != 2:
+		return PackedStringArray()
+	return PackedStringArray([parts[0].strip_edges(), parts[1].strip_edges()])
 
 
 static func _grow(r: Rect2i, c: Vector2i) -> Rect2i:
@@ -522,13 +596,24 @@ static func from_save(a: GameAuthority, data: Variant) -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	for k in data:
+		if typeof(data[k]) != TYPE_DICTIONARY:
+			continue
 		var s: Dictionary = data[k]
+		var seed_c = parse_cell(str(s.get("seed", "")))
+		if seed_c == null:
+			continue
 		var cols := {}
-		for ck in s.get("cols", {}):
-			var rec: Array = s["cols"][ck]
-			cols[str_to_var(ck)] = [int(rec[0]), str_to_var(str(rec[1])), int(rec[2])]
+		var raw_cols = s.get("cols", {})
+		if typeof(raw_cols) == TYPE_DICTIONARY:
+			for ck in raw_cols:
+				var rec = raw_cols[ck]
+				var c = parse_cell(str(ck))
+				if c == null or typeof(rec) != TYPE_ARRAY or (rec as Array).size() < 3:
+					continue
+				var flow = parse_flow(str(rec[1]))
+				cols[c] = [int(rec[0]), flow if flow != null else Vector2.ZERO, int(rec[2])]
 		var due := float(s.get("due", -1.0))
-		var d := {"seed": str_to_var(str(s["seed"])), "base": int(s["base"]), "level": int(s["level"]),
+		var d := {"seed": seed_c, "base": int(s.get("base", 0)), "level": int(s.get("level", 0)),
 			"q": float(s.get("q", 0.0)), "due": INF if due < 0.0 else due, "cols": cols, "spill": []}
 		var id := int(k)
 		a.dams[id] = d
@@ -536,7 +621,11 @@ static func from_save(a: GameAuthority, data: Variant) -> void:
 		for c in cols:
 			a.world.set_water_over(c.x, c.y, int(d["level"]), Vector2.ZERO)
 		var leaks: Array = []
-		for sk in s.get("spill", []):
-			leaks.append(str_to_var(str(sk)))
+		var raw_spill = s.get("spill", [])
+		if typeof(raw_spill) == TYPE_ARRAY:
+			for sk in raw_spill:
+				var c = parse_cell(str(sk))
+				if c != null:
+					leaks.append(c)
 		if not leaks.is_empty():
 			_set_spill(a, id, leaks)

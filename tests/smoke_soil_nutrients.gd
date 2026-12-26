@@ -31,7 +31,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(Farming.is_tilled(w.get_block(b.x, b.y, b.z)) and p.has("n") and p.has("p") and p.has("k") and base.size() == 3,
 		"a tilled plot keeps nitrogen, phosphorus and potassium and the soil's own level of each (%s)" % str(base))
 	var rd := Farming.reading(a, b, "wild_einkorn")
-	t.check(rd.contains("itrogen") and rd.contains("phosphorus") and rd.contains("potassium") and rd.contains("feeds mostly on nitrogen"),
+	t.check(rd.contains("Leaf strength") and rd.contains("root strength") and rd.contains("ash strength") and rd.contains("feeds mostly on leaf strength"),
 		"the plot reading names all three and what the crop feeds on (%s)" % rd)
 	# The harvest draws mostly on the nutrient the crop feeds on.
 	var q := {"n": 0.6, "p": 0.6, "k": 0.6, "base": {"n": 0.6, "p": 0.6, "k": 0.6}, "nut_h": h0, "sown": true}
@@ -90,6 +90,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(r1.get("ok", false) and r2.get("ok", false) and float(e1.get("weed_p", 0.0)) > 0.5 and bool(Farming.plot(a, b1).get("sown", false)),
 		"sowing takes the weed pressure onto the crop and marks the plot sown (%.2f)" % float(e1.get("weed_p", 0.0)))
 	e2["weed_p"] = 0.0   # the clean plot never gets weeds
+	a.cure_now()   # the test site's cell joins the active area now, so run alone the next pass steps it the whole 48 hours
 	a.clock.hours += 48.0
 	a.cure_now()
 	e1 = a.entities.get_entity(c1)

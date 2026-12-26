@@ -108,6 +108,21 @@ Block answered questions 1850, 1911, 1920 and 1921 on cards (2026-12-22); built 
 - Godot already leaves out casters that can't shadow what the shadow map covers; what it still draws is mostly toward the sun, and at a low sun those shadows are real.
 - Decided by Block (2026-12-22, question 1950): wait for the M8's F10 run on `main` (its new "Shadow cost" and sun height lines) before choosing the next shadow change; the cut stays unmerged.
 
+## Built: the loading pass (2026-12-24)
+
+Asked for by Kyle (2026-12-24: "big performance patch", "also work on the world loading faster"); first draft on main (pull request 725); report `docs/report/2026-12-24-loading-pass.md`.
+Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sprint and flights at 14 and 35 m/s had no long stop left after pull requests 644 and 662, so the pass went to loading, where a new world took 42 s and a save 2 km from the start 86 s.
+
+- **A region's plants are placed about three times faster (2.2 s to 0.7 s a region), the same plants in the same places** (`GenPlacement._cell_clumps`; the generation fingerprint is unchanged, no save change).
+  It was two thirds of the main thread's part of making a region, so land ahead of a moving player is made sooner too.
+- **Only the land the first view draws is made behind the loading screen** (`WorldStart.start_reach`, the view distance + 48 m; question 93302): four regions at the first map's start where it was eight, the rest in the background.
+- **A world about to load a save makes the land where its player stands**, not round the start first (`SaveSystem.peek_player_pos`).
+- **The voxel item models are built on every worker thread** (`VoxelItems.prewarm`), the same meshes.
+- Next step: Kyle's PC (a load timed on his processor, and an F10 run for the graphics card's side: triangles, draws and video memory were not measured here).
+- A load makes only the land round the saved spot; a save's changes in far land not made yet wait for it, and that land is made in the background after the load (decided by Kyle, 2026-12-24, question 93301; first draft on main (pull request 725)).
+- Open: models kept on disk between runs (question 93303).
+- Not part of this pass: the wildwood's far tree pictures (uncompressed, no mipmaps; its own thread), far views of built trees, a node each for far logs, stumps, fires and traps (question 1122).
+
 ## Test machines
 
 The machines Block has, and the tier each one stands for:
@@ -134,6 +149,9 @@ Each F10 run is done after standing still for a minute, so new land has finished
   Which graphics path it picked (Direct3D 12 or Vulkan) was not recorded.
   `project.godot` asks for Direct3D 12 on Windows; the export has no Direct3D 12 helper libraries beside the `.exe`, so what Godot does on a PC without them (it may use Vulkan instead, `fallback_to_vulkan`) is the first thing to look at when Block or Kyle tries it; question 1720.
   Decided by Block (2026-12-21, question 1720): Block or Kyle runs the CI build once on a Windows PC and says what happens; if it does not start, Windows is set to Vulkan or the helper libraries are added.
+  **Direct3D 12 crash, fixed on main (pull request 738, 2026-12-24):** a playtest build of main at 27415866 closed as soon as a world drew on Block's PC, and so did main run from the project, both on Direct3D 12 (Godot's fatal `MAX_SUBRESOURCES` check); with `--rendering-driver vulkan` it played.
+  The cause was one texture array of 600 layers x 7 mip levels, over Direct3D 12's 4096; pull request 738 splits it into a block array and an entity array and adds a smoke check, and Windows stays on Direct3D 12.
+  **Entity textures in pages, first draft on main (pull request 819, 2026-12-24; asked for by Kyle through Block):** with every open pull request merged the entity array would have reached 643 layers (4,501 layers x mip levels) and crashed again, so it is cut into pages of 512 layers, three of them, room for 1,536 (`docs/report/2026-12-24-entity-texture-pages.md`); whether every system should share one set of pages is question 81900.
   The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
 - **Update button (asked for by Kyle, 2026-12-22; first draft on main (pull request 480); `docs/design/updates.md`).**
   The start screen has an Update button: a copy run from its project files through the playtest launcher (`tools/playtest/play_game.bat`) downloads Block's newest main from GitHub and installs it on restart, warning when old worlds won't load and that co-op needs the same version; a git clone is told to `git pull`.
@@ -144,6 +162,7 @@ Each F10 run is done after standing still for a minute, so new land has finished
   The start screen checks for an update by itself, in every copy that can update (decided by Block, 2026-12-23, questions 2151 and 2441).
   The playtest launcher (`tools/playtest/play_game.bat`) stays in the repository, and testers who run from source are pointed at it (decided by Block, 2026-12-23, question 2152).
   Launcher copies follow `main`, so every merge reaches them (decided by Block, 2026-12-23, question 2153).
+  Changed by Block (2026-12-26, on a card): launcher copies install only the signed playtest builds he publishes, and every update a launcher copy or published build installs must be signed with the game's update key; the launcher checks Godot's download against Godot's own SHA-512 (first draft on main (pull request 894)).
   How Block pushes an update out is in `docs/design/updates.md` ("How to push an update").
 - **Walk check on Low with 2 threads (Block, question 1617).**
   `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).

@@ -49,6 +49,13 @@ var _log_material: ShaderMaterial   # the batched logs' shared bark material
 var _tile_ids := {}              # tile key -> {id: true} for trees and scatter
 var _id_tile := {}               # id -> tile key
 var _dirty_tiles := {}           # tile key -> true: rebuild when wanted
+## Dirty tiles whose things are all as they were, only drawn again for the
+## hour (plant stages) or the tide (seaweed): their rebuild doesn't ask for
+## the near models again, which the hour or tide did once already. Every
+## built tile turning dirty on the hour used to find every model near the
+## camera again for each near tile, about 10 ms a frame for the first few
+## frames after the hour (the tree stutter in Block's F10 run, 2026-12-25).
+var _restyle_tiles := {}
 var _waiting_tiles := {}         # tile key -> true: not built, marked while out of range (_rebuild_tiles)
 var _waiting_from := Vector3(INF, INF, INF)   # focus spot the waiting tiles were last looked at from
 const WAIT_RECHECK_M := 4.0      # focus movement that looks at the waiting tiles again
@@ -116,7 +123,7 @@ const TREE_NEAR_FADE_M := 2.0    # the full model hands over to the lighter one 
 ## tools/trees/bake_built_impostors.gd) beyond: a far tree is 2 triangles
 ## against 1,400 to 4,900 (Block, question 1122).
 const BUILT_NEAR_M := 60.0       # built trees are drawn from their parts within this, a far view beyond (the Graphics option "Tree detail distance" moves it: Low 30 m, question 1612)
-const BUILT_FADE_M := 14.0       # the parts hand over to the far view over this, ending at BUILT_NEAR_M (less on a shorter hand-over: built_fade)
+const BUILT_FADE_M := 6.0        # the parts hand over to the far view over this, ending at BUILT_NEAR_M (less on a shorter hand-over: built_fade; 14 m until 2026-12-26, question 88500)
 const BUILT_WARM_M := 40.0       # shapes are built this much further out, ahead of the camera
 const BUILT_BUDGET_US := 3000    # time a frame spends building the shapes of built trees not drawn before
 const IMPOSTOR_PREFIX := "imp."  # tile MultiMesh key of a pack species' far views ("imp.birch")
@@ -134,8 +141,8 @@ var _clipped := {}               # "model path|cut" -> the tree model above the 
 ## a game hour so stands move through their stages. Set by main.
 var clock: GameClock
 var _plant_hour := -1
-## The world, for the tide (Sea.plant_lean: seaweed lies over when the tide
-## leaves it). Set by WorldStart; null in tests that draw no tide.
+## The world, for the water over seaweed (Sea.plant_reach: it stands no
+## higher than the water). Set by WorldStart; null in tests that draw none.
 var world: VoxelWorld
 var _tide_drawn := 0.0           # the tide the sea plants were last drawn at
 var _tide_tiles := {}            # tile key -> true: built tiles holding seaweed the tide moves
@@ -159,7 +166,7 @@ func _init(e: EntityManager) -> void:
 	# without a texture keeps its flat instance colour (see the shader).
 	_material = ShaderMaterial.new()
 	_material.shader = load(ENTITY_SHADER)
-	_material.set_shader_parameter("textures", BlockTextures.texture_array())
+	BlockTextures.bind_entity_pages(_material, BlockTextures.entity_texture_pages())
 	_scatter_material = _material.duplicate()
 	_scatter_material.set_shader_parameter("fade_jitter", EDGE_JITTER_M)
 	_scatter_fade_material = _material.duplicate()
@@ -259,11 +266,13 @@ func _index(id: int, e: Dictionary) -> void:
 	if old != null and old != k:
 		(_tile_ids[old] as Dictionary).erase(id)
 		_dirty_tiles[old] = true
+		_restyle_tiles.erase(old)
 	if not _tile_ids.has(k):
 		_tile_ids[k] = {}
 	(_tile_ids[k] as Dictionary)[id] = true
 	_id_tile[id] = k
 	_dirty_tiles[k] = true
+	_restyle_tiles.erase(k)
 
 
 func _unindex(id: int) -> void:
@@ -274,6 +283,7 @@ func _unindex(id: int) -> void:
 	_id_tile.erase(id)
 	_tree_cache.erase(id)
 	_dirty_tiles[old] = true
+	_restyle_tiles.erase(old)
 
 
 ## Generated entities of a far region let go (FarEntities): out of the tile
@@ -295,6 +305,7 @@ func _on_unloaded(ids: Array) -> void:
 		_tree_cache.erase(id)
 		if _tiles.has(old):
 			_dirty_tiles[old] = true
+			_restyle_tiles.erase(old)
 
 
 func _free_tile(k: Vector2i) -> void:
@@ -305,6 +316,7 @@ func _free_tile(k: Vector2i) -> void:
 		_batches.drop_tile(k)
 	_tiles.erase(k)
 	_tide_tiles.erase(k)
+	_restyle_tiles.erase(k)
 
 
 ## Free tiles left far behind and mark the ones that came into range.
@@ -388,9 +400,11 @@ func _rebuild_tiles(all := false) -> void:
 		elif _tiles.has(k):
 			# A built tile out of range keeps its old look until freed.
 			_dirty_tiles.erase(k)
+			_restyle_tiles.erase(k)
 		else:
 			_waiting_tiles[k] = true
 			_dirty_tiles.erase(k)
+			_restyle_tiles.erase(k)
 	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _tile_dist(a, p) < _tile_dist(b, p))
 	# Nearest first, until TILE_BUDGET_US has gone (always one): a fixed
 	# count of tiles held some frames 30-60 ms where tiles are full.
@@ -430,8 +444,8 @@ func _set_edge_fade() -> void:
 
 
 ## How many metres the parts of a built tree hand over to its far view over,
-## for a hand-over distance: BUILT_FADE_M from 47 m on, less on a nearer one so
-## the tree still looks whole close up (Low's 30 m; question 1612).
+## for a hand-over distance: BUILT_FADE_M from 20 m on, less on a nearer one so
+## the tree still looks whole close up (question 1612).
 static func built_fade(near_m: float) -> float:
 	return minf(BUILT_FADE_M, near_m * 0.3)
 
@@ -477,8 +491,9 @@ func set_view_distance(d: float) -> void:
 
 ## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
 func _build_tile(k: Vector2i) -> void:
-	if _focus.x != INF and _tile_dist(k, _focus) <= maxf(MODEL_FAR_M, _built_near_m) + MODEL_REFOCUS_M + MODEL_JITTER_M:
+	if not _restyle_tiles.has(k) and _focus.x != INF and _tile_dist(k, _focus) <= maxf(MODEL_FAR_M, _built_near_m) + MODEL_REFOCUS_M + MODEL_JITTER_M:
 		_models_dirty = true
+	_restyle_tiles.erase(k)
 	var ids: Dictionary = _tile_ids.get(k, {})
 	var trees: Array = []
 	var imps := {}   # pack species -> its trees, drawn as far views
@@ -587,8 +602,23 @@ func _process_step(delta: float) -> void:
 				n.rotation.y = yaw
 		if not shown:
 			continue
+		var canoe := world != null and Canoes.is_canoe(e)
+		if canoe:
+			# At sea it rises, falls and leans with the waves (Kyle, 2026-12-23).
+			var ride := Canoes.ride(world, e)
+			to.y += float(ride["lift"])
+			n.rotation.x = lerp_angle(n.rotation.x, -float(ride["pitch"]), minf(1.0, delta * 8.0))
+			n.rotation.z = lerp_angle(n.rotation.z, float(ride["roll"]), minf(1.0, delta * 8.0))
+		elif str(e.get("type", "")) == "animal":
+			to.y += SeaWaves.lift_of(e)   # sea animals ride the waves, so a trough leaves none in the air
 		if e.has("rider") and to.distance_to(cam_at) < 2.5:
 			n.position = to   # the canoe you sit in stays under you, not eased behind (Canoes)
+			var own: Variant = _own_boat_heading(e, id) if canoe else null
+			if own != null:
+				# The boat you steer turns with you each frame, not when the
+				# heading is next sent (every 0.2 s; Kyle, 2026-12-26: turns "very snappy").
+				yaw = float(own)
+				n.rotation.y = yaw
 		# One still for good: nothing to move (the trim pass, 2026-12-20).
 		if not n.position.is_equal_approx(to) or not is_equal_approx(n.rotation.y, yaw):
 			n.position = n.position.lerp(to, minf(1.0, delta * 12.0))
@@ -612,7 +642,7 @@ func _process_step(delta: float) -> void:
 		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
 		FrameBudget.spend(tf)
 	_process_system_views(delta)
-	# The tide moves seaweed (Sea.plant_lean): redrawn each tenth of a metre.
+	# The tide moves seaweed (Sea.plant_reach): redrawn each tenth of a metre.
 	# Only the tiles that hold such seaweed: every built tile, inland too,
 	# was drawn again each time (the coast stutter, Kyle, 2026-12-23).
 	if world != null and absf(world.tide_m - _tide_drawn) >= 0.1:
@@ -620,12 +650,19 @@ func _process_step(delta: float) -> void:
 		if not _tide_tiles.is_empty():
 			_models_dirty = true
 		for k in _tide_tiles:
+			if not _dirty_tiles.has(k):
+				_restyle_tiles[k] = true
 			_dirty_tiles[k] = true
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
-		# Plants move through their growth stages: redraw the built tiles.
+		# Plants move through their growth stages: redraw the built tiles,
+		# and the near models once (a tile already dirty for a change of its
+		# things still asks for them again when it is built).
+		_models_dirty = true
 		for k in _tiles:
+			if not _dirty_tiles.has(k):
+				_restyle_tiles[k] = true
 			_dirty_tiles[k] = true
 	# Art-pack models near the camera: when it moves, the set of models is
 	# found again around the new spot. The tiles stay as they are: the
@@ -773,13 +810,25 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 	return [Transform3D(pb0, p + Vector3(0, hm0 * (0.175 if picked else 0.5), 0)), col, tex_data("plant." + sp, 1)]
 
 
+## How tall (metres) model `mp` stands drawn with transform xf: its mesh's
+## top times the drawn height scale (1 m until the mesh is loaded).
+func _model_top(mp: String, xf: Transform3D) -> float:
+	var m: Mesh = null
+	if mp.begins_with(VoxelItems.PATH):
+		m = VoxelItems.mesh(mp.trim_prefix(VoxelItems.PATH))
+	else:
+		m = ModelMeshes.mesh(mp)
+	var top := m.get_aabb().end.y if m != null else 1.0
+	return maxf(top * xf.basis.get_scale().y, 0.01)
+
+
 ## A plant's transform with its foot at p and its middle `half` above it,
-## leaning over as far as the tide has left it (Sea.plant_lean).
+## seaweed tipped over so its top stays under the water (Sea.plant_reach).
 func _tide_leaned(e: Dictionary, b: Basis, p: Vector3, half: float, yaw: float, height_m: float) -> Transform3D:
 	if not Sea.tide_plant(e):
 		return Transform3D(b, p + Vector3(0, half, 0))
 	_tide_seen = true
-	var lean := Sea.plant_lean(world, e, height_m)
+	var lean := Sea.plant_lean(Sea.plant_reach(world, e), height_m)
 	if lean <= 0.0:
 		return Transform3D(b, p + Vector3(0, half, 0))
 	return Transform3D(Sea.lean_basis(b, yaw, lean), p + Sea.lean_basis(Basis(), yaw, lean) * Vector3(0, half, 0))
@@ -878,12 +927,14 @@ func _rebuild_models() -> void:
 			var xfs: Array[Transform3D] = [_scatter_model_xf(e, pair)]
 			if e["type"] == "item":
 				xfs = _pile_xfs(e, pair)   # a pile is drawn growing
-			var lean := 0.0
+			var reach := INF
 			if e["type"] == "plant":
-				# Seaweed the tide has left droops onto the bed (SeaweedDroop).
-				lean = Sea.plant_lean(world, e, PlantGrowth.height(e, clock.hours if clock != null else GameClock.START_HOUR))
+				# Seaweed stands no higher than the water (SeaweedDroop).
+				reach = Sea.plant_reach(world, e)
 			for mp0 in shown:
-				var mp := SeaweedDroop.path(mp0, lean)
+				var mp := mp0
+				if reach < INF:
+					mp = SeaweedDroop.path(mp0, reach / _model_top(mp0, xfs[0]))
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
@@ -958,7 +1009,7 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	var at := p
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))
-		var look := ItemDefs.look_id(e)   # a flint nodule, an obsidian hand axe (StoneLooks)
+		var look := GroundLook.variant(ItemDefs.look_id(e), int(e.get("id", 0)))   # a flint nodule, an obsidian hand axe (StoneLooks); a cobble's egg twin
 		var vlie := VoxelItems.lie(look) if pair[0].begins_with(VoxelItems.PATH) else -1.0
 		# Small things are drawn larger on the ground (GroundLook).
 		var gs := _ground_scale(pair[0])
@@ -1090,7 +1141,7 @@ func _model_pair(e: Dictionary) -> Array[String]:
 			return none
 		v = PlantGrowth.variant(e, (m["near"] as Array).size())
 	else:
-		var item := ItemDefs.look_id(e)   # its stone's own look (by_material, StoneLooks)
+		var item := GroundLook.variant(ItemDefs.look_id(e), int(e.get("id", 0)))   # its stone's own look (by_material, StoneLooks), a cobble's egg twin
 		if _item_pairs.has(item):
 			return _item_pairs[item]
 		var one := ""
@@ -1114,6 +1165,17 @@ func _model_pair(e: Dictionary) -> Array[String]:
 	var pair: Array[String] = [str(near[mini(v, near.size() - 1)]), str(far[mini(v, far.size() - 1)])]
 	return pair
 
+
+## The heading of boat `e` (id `id`) as the local player steering it has it
+## this frame, or null when they aren't its steerer (Canoes; Kyle, 2026-12-26).
+func _own_boat_heading(e: Dictionary, id: int) -> Variant:
+	if focus_node == null or not is_instance_valid(focus_node):
+		return null
+	var bid: Variant = focus_node.get("_boat_id")
+	var pid: Variant = focus_node.get("player_id")
+	if not (bid is int and pid is int) or int(bid) != id or not Canoes.steers(e, int(pid)):
+		return null
+	return focus_node.get("_boat_heading")
 
 ## True when any growth stage of a plant species has an art-pack model.
 func _species_modelled(sp: String) -> bool:
@@ -1237,14 +1299,12 @@ static func prewarm_models() -> void:
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
 					ModelMeshes.mesh(str(p))
-	var ids: Array = VoxelItems.ids()
-	for i in ids.size():
-		LoadProgress.at(0.5 + 0.4 * i / ids.size())
-		VoxelItems.mesh(ids[i])   # the voxel ground items, built from boxes
+	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
 		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
+	FireModels.prewarm()   # the campfire's stages and its flame, smoke and spark pictures (the bug hunt, 2026-12-24)
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
@@ -1322,8 +1382,16 @@ func _impostor_look(sp: String) -> Dictionary:
 			mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 			mat.set_shader_parameter("leaf_turn", leaves["turn"])
 			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
+			if imp.has("bare"):
+				mat.set_shader_parameter("bare_tex", load(String(imp["bare"])))
+				mat.set_shader_parameter("has_bare", true)
 		if built:
 			mat.set_shader_parameter("fade_in", Vector2(_built_near_m - built_fade(_built_near_m), _built_near_m))
+			# A built tree's crown takes the leaf cards' spring lift, not the
+			# pack models': with the pack models' its far view was far darker
+			# than its near parts in spring, and the hand-over dither showed
+			# as bright dots across every crown in it (Block, 2026-12-26).
+			mat.set_shader_parameter("spring_lift", SeasonLook.card_lift())
 		else:
 			mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
 		look = {"mesh": mesh, "material": mat, "h": float(imp.get("h", 10.0))}
@@ -1538,8 +1606,8 @@ func _model_mmi(path: String) -> MultiMeshInstance3D:
 	if mesh == null:
 		_model_mmis[path] = null
 		return null
-	if int(dp[1]) > 0:
-		mesh = SeaweedDroop.droop(mesh, float(dp[1]) / SeaweedDroop.LEVELS)
+	if int(dp[1]) >= 0:
+		mesh = SeaweedDroop.droop(mesh, SeaweedDroop.share_of(int(dp[1])))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	if not is_tree:
@@ -1599,7 +1667,7 @@ func _surf(key: String, flat: Color, tint := Color.WHITE, tiles := 3.0) -> Mater
 			_surface_shader = load(SURFACE_SHADER)
 		var w := ShaderMaterial.new()
 		w.shader = _surface_shader
-		w.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+		BlockTextures.bind_entity_pages(w, BlockTextures.entity_pages_of(_material))
 		w.set_shader_parameter("layer", float(layer))
 		w.set_shader_parameter("tint", tint)
 		w.set_shader_parameter("flat_colour", flat)
@@ -1749,6 +1817,7 @@ func _on_reset() -> void:
 	_tile_ids.clear()
 	_id_tile.clear()
 	_dirty_tiles.clear()
+	_restyle_tiles.clear()
 	_waiting_tiles.clear()
 	for mi in _near_trees.values():
 		(mi as MultiMeshInstance3D).multimesh.instance_count = 0
@@ -1881,9 +1950,30 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 	if lean > 0.0:
 		tilt_basis = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
 	var xf := Transform3D(tilt_basis, e["pos"])
+	var base: Vector3 = e["pos"]
 	for key in local:
 		for part in local[key]:
-			lists[key].append([xf * (part[0] as Transform3D), part[1], part[2]])
+			var pt := xf * (part[0] as Transform3D)
+			var col: Color = part[1]
+			# Each part fades by its tree's distance, as the far view does,
+			# not by its own (entity_textured.gdshader reads `fade_home`), so
+			# the two cover every pixel once between them across a crown. A
+			# trunk with a bark change keeps its colour's alpha for that.
+			if col.r < 2.0:
+				col.a = fade_home(base - pt.origin)
+			lists[key].append([pt, col, part[2]])
+
+
+## A built tree part's way back to its tree's base (`off`, in metres: x and z
+## within 15.75, y within 31.75, to a quarter metre) packed into one negative
+## number for its instance colour's alpha, which entity_textured.gdshader
+## (`fade_home_origin`) reads to fade the part by its tree's distance.
+## Exact as a 32-bit float (22 bits; Forward+ keeps instance colours as such).
+static func fade_home(off: Vector3) -> float:
+	var qx := clampi(roundi(off.x * 4.0), -63, 63) + 64
+	var qz := clampi(roundi(off.z * 4.0), -63, 63) + 64
+	var qy := clampi(roundi(off.y * 4.0), -127, 127) + 128
+	return -1.0 - float(qx + qz * 128 + qy * 16384)
 
 
 ## One crown clump of leaf cards: `count` quads at fixed pseudo-random
@@ -1964,13 +2054,32 @@ static func _crown_tint(tex: Color, bright: float) -> Color:
 	return t
 
 
+# Helpers fill this scratch material. Only cached materials reach the scene.
+var _scratch := StandardMaterial3D.new()
+
+
+func _flat(col: Color, tex: Texture2D = null, uv := Vector3.ONE, rough := 1.0) -> StandardMaterial3D:
+	var key := ["flat", col, tex, uv, rough]
+	if not _surfaces.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.albedo_texture = tex
+		m.uv1_scale = uv
+		m.roughness = rough
+		_surfaces[key] = m
+	return _surfaces[key]
+
+
 func _spawn_node(e: Dictionary, animate: bool) -> void:
 	if e["type"] == "log" and not animate and _batch_log(e):
 		return
 	var root := Node3D.new()
 	root.position = e["pos"]
 	var mi := MeshInstance3D.new()
-	var mat := StandardMaterial3D.new()
+	var mat := _scratch
+	mat.albedo_color = Color.WHITE
+	mat.albedo_texture = null
+	mat.uv1_scale = Vector3.ONE
 	mat.roughness = 1.0
 	var wood: Material = null   # textured bark and end grain for logs and stumps
 	match e["type"]:
@@ -2054,7 +2163,10 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = _blood_mesh(e, mi, mat)
 		_:
 			wood = Systems.mesh(self, e, root, mi, mat)   # a registered system's look (mills, shafts, machines, the press)
-	mi.material_override = wood if wood != null else mat
+	if wood != null:
+		mi.material_override = wood
+	elif mi.mesh != null:
+		mi.material_override = _flat(mat.albedo_color, mat.albedo_texture, mat.uv1_scale)
 	root.add_child(mi)
 	add_child(root)
 	_nodes[e["id"]] = root
@@ -2073,7 +2185,7 @@ func _batch_log(e: Dictionary) -> bool:
 		if _log_shader == null:
 			_log_shader = load(LOG_SHADER)
 		_log_material.shader = _log_shader
-		_log_material.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+		BlockTextures.bind_entity_pages(_log_material, BlockTextures.entity_pages_of(_material))
 		_log_material.set_shader_parameter("batched", 1.0)
 		_log_batches.material = _log_material
 	_log_batches.add(e, TreeLogic.SPECIES[species]["bark"], bark,
@@ -2146,7 +2258,7 @@ func _wood_material(species: String, flat: Color) -> Material:
 		_log_shader = load(LOG_SHADER)
 	var w := ShaderMaterial.new()
 	w.shader = _log_shader
-	w.set_shader_parameter("textures", _material.get_shader_parameter("textures"))
+	BlockTextures.bind_entity_pages(w, BlockTextures.entity_pages_of(_material))
 	w.set_shader_parameter("bark_layer", float(bark))
 	w.set_shader_parameter("end_layer", float(BlockTextures.entity_layer("endgrain." + species)))
 	w.set_shader_parameter("flat_colour", flat)
@@ -2371,8 +2483,7 @@ func _pack_hive(e: Dictionary, root: Node3D, mi: MeshInstance3D) -> bool:
 		mi.mesh = null
 		root.add_child(inst)
 	if bool(e.get("bees", false)):
-		var bee_mat := StandardMaterial3D.new()
-		bee_mat.albedo_color = Color(0.2, 0.15, 0.06)
+		var bee_mat := _flat(Color(0.2, 0.15, 0.06))
 		var bee_mesh := BoxMesh.new()
 		bee_mesh.size = Vector3(0.009, 0.007, 0.014)
 		for i in 6:
@@ -2431,7 +2542,7 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 	hm.radius = size.z * 0.45
 	hm.height = size.z * 0.9
 	head.mesh = hm
-	head.material_override = mat
+	head.material_override = _flat(mat.albedo_color)
 	head.position = Vector3(0, size.y * 0.75, size.x * 0.5)
 	root.add_child(head)
 

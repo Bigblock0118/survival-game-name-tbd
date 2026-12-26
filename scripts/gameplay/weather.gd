@@ -347,11 +347,13 @@ static func wind_chill_for(a: GameAuthority, pid: int) -> float:
 ## Rain on a burning fire in the open: it soaks and goes out (Block). Called
 ## for each fire from Fires.step_all. Returns a message when it goes out.
 ## The dome of a complete clay oven keeps the rain off its fire inside, so
-## an oven can be fired in the rain (Block, question 2253).
+## an oven can be fired in the rain (Block, question 2253); so does a sealed
+## updraft kiln's dome over its firebox (question 4310: a kiln fire lit in
+## the rain went out before its wood caught).
 static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 	if a.clock == null or Climate.is_fixed():
 		return ""
-	if Oven.complete(e):
+	if covers_fire(e):
 		e.erase("rain_h")
 		return ""
 	var stage := str(e.get("stage", ""))
@@ -380,6 +382,20 @@ static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 	return "The %s puts the fire out." % ("snow" if w["kind"] == "snow" else "rain")
 
 
+## Whether a dome keeps the rain off this fire: a complete clay oven or a
+## sealed kiln (questions 2253, 4310).
+static func covers_fire(e: Dictionary) -> bool:
+	return Oven.complete(e) or Kiln.complete(e)
+
+
+## Whether rain or snow is falling on this fire now, so a fire lit there
+## soaks and goes out (for the target box's warning).
+static func falls_on_fire(a: GameAuthority, e: Dictionary) -> bool:
+	if a.clock == null or Climate.is_fixed() or covers_fire(e):
+		return false
+	return precip(a.clock.hours, place(a.world, e["pos"])) > 0.0 and exposed(a.world, e["pos"])
+
+
 ## Does rain or snow falling now put out a light at pos?
 static func puts_out_light(a: GameAuthority, pos: Vector3) -> bool:
 	if a.clock == null or Climate.is_fixed():
@@ -402,13 +418,15 @@ static func rain_on_lights(a: GameAuthority, pid: int) -> void:
 
 
 ## Share of the hours from `from_h` to `to_h` that things set out at `pos`
-## keep drying: 1 under cover, more in dry weather with wind (Wind.dry_mult),
-## less while it rains on them.
+## keep drying: under cover only warm air changes it (1 in cool air), out in
+## the open more in dry weather with wind (Wind.dry_mult) and less while it
+## rains on them; warm air (and the sun, out in it) speeds it too (summer
+## heat, SummerHeat.dry_mult; Block, question 3533).
 static func dry_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: float) -> float:
 	if to_h <= from_h or Climate.is_fixed():
 		return 1.0
 	if not exposed(world, pos):
-		return 1.0
+		return SummerHeat.dry_over_at(SummerHeat.place(world, pos), false, from_h, to_h)   # warm air dries under a roof too
 	var stop := maxf(0.01, float(fx()["rain_dry_stop"]))
 	var where := place(world, pos)
 	var span := to_h - from_h
@@ -416,7 +434,25 @@ static func dry_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: floa
 	var sum := 0.0
 	for i in n:
 		var t := from_h + (float(i) + 0.5) * span / float(n)
-		var p := precip(t, where)
-		# Rain stops it; in dry weather the wind speeds it (Wind.dry_mult).
-		sum += (1.0 - clampf(p / stop, 0.0, 1.0)) * (Wind.dry_mult(t, where) if p <= 0.0 else 1.0)
+		var w := at(t, where)
+		var p := float(w["precip"])
+		# Rain stops it; in dry weather the wind speeds it, and warm air speeds whatever drying light rain leaves
+		# (the sun's cloud from the same weather).
+		sum += (1.0 - clampf(p / stop, 0.0, 1.0)) * (Wind.dry_mult(t, where) if p <= 0.0 else 1.0) * SummerHeat.dry_mult(t, where, true, float(w["cloud"]))
+	return sum / float(n)
+
+
+## Share of the hours from `from_h` to `to_h` that rain or snow falls on a
+## thing set out at `pos` (0 under cover and in a fixed climate), as a share
+## of the rain that stops drying (effects.rain_dry_stop).
+static func wet_share(world: VoxelWorld, pos: Vector3, from_h: float, to_h: float) -> float:
+	if to_h <= from_h or Climate.is_fixed() or not exposed(world, pos):
+		return 0.0
+	var stop := maxf(0.01, float(fx()["rain_dry_stop"]))
+	var where := place(world, pos)
+	var span := to_h - from_h
+	var n := clampi(int(ceil(span)), 1, 96)
+	var sum := 0.0
+	for i in n:
+		sum += clampf(precip(from_h + (float(i) + 0.5) * span / float(n), where) / stop, 0.0, 1.0)
 	return sum / float(n)

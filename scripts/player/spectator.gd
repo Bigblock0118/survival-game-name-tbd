@@ -29,7 +29,9 @@ const BLOCKED := [KEY_TAB, KEY_F6, KEY_M, KEY_E, KEY_Q, KEY_I, KEY_Z, KEY_F, KEY
 
 var authority: GameAuthority
 var player: Player
-var local_pid := 1
+var local_pid: int:
+	get:
+		return player.player_id if player != null else 0
 var active := false
 var flying := false       # flying freely instead of watching someone
 var watching := -1        # the watched player's id, or -1
@@ -56,7 +58,6 @@ func start(free_fly := false, from := Vector3.INF) -> void:
 		pitch = clampf(player.pitch, -1.2, 0.6)
 		_view = player.camera.global_position
 	active = true
-	local_pid = player.player_id
 	player.input_enabled = false
 	player.velocity = Vector3.ZERO
 	if from != Vector3.INF:
@@ -190,6 +191,10 @@ func _fly(delta: float) -> Vector3:
 			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 			float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL)),
 			float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+		var stick := PadInput.move_vector()   # a gamepad's left stick (PadInput)
+		if input.x == 0.0 and input.z == 0.0:
+			input.x = stick.x
+			input.z = stick.y
 		var b := Basis(Vector3.UP, yaw)
 		var v := b * Vector3(input.x, 0, input.z) + Vector3(0, input.y, 0)
 		if v.length() > 1.0:

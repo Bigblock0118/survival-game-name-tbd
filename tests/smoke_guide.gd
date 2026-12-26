@@ -7,8 +7,16 @@ extends RefCounted
 
 static func run(t) -> void:
 	print("-- field guide: current content and search")
+	var was_us := Units.imperial()
+	for us in [false, true]:
+		Units.set_imperial(us, false)
+		for table in ["boiling", "hot_stones"]:
+			var boiling_text := GuideBook.auto(table)
+			t.check(boiling_text.contains(Units.volume(1.0, 2)) and not boiling_text.to_lower().contains("litre"),
+				"%s gives rates for the displayed volume (US: %s)" % [table, us])
+	Units.set_imperial(was_us, false)
 	# A written page for every system that's in the game.
-	var want := ["hands_belt", "finding", "weaving", "tool_forms", "bone_work", "archery", "hide_work",
+	var want := ["worlds", "settings", "your_look", "hands_belt", "finding", "weaving", "tool_forms", "bone_work", "archery", "hide_work",
 		"swimming", "wild_plants", "tall_grass", "trails", "clothing", "wild_foods", "bees", "acorns", "smoking",
 		"storage", "raiders", "animals", "hunting", "butchery", "traps", "building", "walls", "beams", "roofs",
 		"shelter", "cellars", "smokehouses", "lighting", "maps", "coop"]
@@ -57,6 +65,21 @@ static func run(t) -> void:
 	t.check(wp.contains(str(GameData.plant("cattail")["name"])) and wp.contains(ItemDefs.item_name("withies")),
 		"the wild plants page lists each species and what it gives")
 
+	# The search index built a few pages at a time (the guide panel does it
+	# in the background) is the one built in one go, and an empty search
+	# doesn't build it (the bug hunt, 2026-12-24).
+	GuideBook.reset_index()
+	t.check(GuideBook.find("")["groups"][0][1].size() == GuideBook.all_pages().size() and not GuideBook.index_ready(),
+		"an empty search lists every page without building the search index")
+	var whole: Dictionary = GuideBook._index().duplicate(true)
+	GuideBook.reset_index()
+	var calls := 0
+	while not GuideBook.index_some(0) and calls < 100000:
+		calls += 1
+	var sliced: Dictionary = GuideBook._index()
+	t.check(calls > 100 and GuideBook.index_ready() and sliced.hash() == whole.hash() and sliced == whole,
+		"the search index built a page a call is the one built in one go (%d calls)" % calls)
+
 	# Search: every word must match, best pages first.
 	t.check(GuideBook.search("smokehouse")[0] == "entry:smokehouses", "searching 'smokehouse' puts the smokehouse page first")
 	t.check(GuideBook.title(GuideBook.search("bark box")[0]).to_lower().contains("bark box"), "a two-word search puts a page with those words in its title first")
@@ -103,7 +126,7 @@ static func run(t) -> void:
 		"search words are highlighted on the page without breaking its links")
 	t.check(GuideBook.highlight("[center][img=600]res://assets/guide/x.png[/img][/center] guide", "guide").count("[bgcolor=") == 1,
 		"highlighting leaves picture paths alone")
-	t.check(GuideBook.chapter_of("entry:cellars") == "Building", "a search result knows its chapter")
+	t.check(GuideBook.chapter_of("entry:cellars") == "Building and shelter", "a search result knows its chapter")
 	Units.set_imperial(true, false)
 	var us := GuideBook.search("°F").size()
 	Units.set_imperial(false, false)
@@ -170,6 +193,19 @@ static func run(t) -> void:
 	svp.size = Vector2i(1280, 720)
 	big.fit_screen()
 	t.check(big.size.x <= 1280 and big.position.x >= 0, "the guide fits a 1280 x 720 screen too %s" % str(big.size))
+	# The list and the page fill the guide's height on every screen shape, so a
+	# picture isn't cut off in a strip at the top (Block's ultrawide playtest,
+	# 2026-12-24: 3440 x 1440 shows the interface at 133%, about 2580 x 1080).
+	big.open_on("entry:first_shelters")
+	for screen in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1080), Vector2i(2580, 1080), Vector2i(1280, 1024)]:
+		svp.size = screen
+		big.fit_screen()
+		_lay_out(big)
+		var inner := big.size.y - 150.0   # less the binding, the top row and the page's Back/Next row
+		t.check(big._text.size.y >= inner - 120.0 and big._tree.size.y >= inner - 40.0
+			and big._text.get_global_rect().end.y <= big.get_global_rect().end.y + 0.5,
+			"the guide's page and list fill its height on a %s screen (page %d, list %d, guide %d high)"
+			% [str(screen), int(big._text.size.y), int(big._tree.size.y), int(big.size.y)])
 	svp.queue_free()
 
 	# Long lists on generated pages are joined and cut short (question 3002).
@@ -205,13 +241,16 @@ static func run(t) -> void:
 
 	# Moving around the guide (question 3004).
 	var nb := GuideBook.neighbours("entry:first_day")
-	t.check(nb[0] == "" and nb[1] == GuideBook.all_pages()[1], "the first page has no previous page and the second as its next")
+	var nb0 := GuideBook.neighbours(GuideBook.contents_page("start"))
+	t.check(GuideBook.neighbours(GuideBook.CONTENTS)[0] == "" and nb0[0] == GuideBook.CONTENTS and nb0[1] == "entry:first_day"
+		and nb[0] == GuideBook.contents_page("start") and nb[1] == GuideBook.all_pages()[1],
+		"the guide's Contents page comes first, then the first chapter's contents page, its first page and the second")
 	var nav := GuidePanel.new()
 	nav.setup()
 	nav.open_page("entry:fire")
 	t.check(nav._crumb.text.begins_with(GuideBook.chapter_of("entry:fire")) and nav._next_btn.text.ends_with(">") and not nav._prev_btn.disabled,
 		"a page shows its chapter and its Previous and Next pages")
-	t.check(nav.shown_text().begins_with("[i]On this page:[/i]") and nav._sections.size() >= 3, "a long page starts with links to its sections")
+	t.check(nav.shown_text().contains("\n[i]On this page:[/i]") and nav._sections.size() >= 3, "a long page starts with links to its sections")
 	nav.open_page("entry:water")
 	nav.go_back()
 	t.check(nav.current_page() == "entry:fire" and not nav._fwd.disabled, "Back goes back and Forward is ready")
@@ -247,3 +286,15 @@ static func run(t) -> void:
 		t.check(ptxt.contains("needs a belt") and not ptxt.contains("back slot"), "%s's page says it needs a belt, not the back slot" % pid)
 		t.check(GuideBook.purpose(pid).contains("Needs a belt"), "%s's hotbar line says it needs a belt" % pid)
 	t.check(GuideBook._item_text("grass_basket").contains("back slot") and GuideBook.purpose("grass_basket").contains("back"), "a grass basket still says back slot")
+
+
+## Lay a panel out now, as the next frame would: each container places its
+## children, from the top down (a container sorts only when its frame comes).
+static func _lay_out(c: Control) -> void:
+	for _pass in 2:
+		var todo: Array[Node] = [c]
+		while not todo.is_empty():
+			var n: Node = todo.pop_front()
+			if n is Container:
+				n.notification(Container.NOTIFICATION_SORT_CHILDREN)
+			todo.append_array(n.get_children())

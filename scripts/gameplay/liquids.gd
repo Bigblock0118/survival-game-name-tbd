@@ -188,6 +188,8 @@ static func use_on_vessel(a: GameAuthority, pid: int, id: int, v: Dictionary, ad
 	var what := ItemDefs.item_name(str(vs["item"])).to_lower()
 	if amount(from) <= 0.0001:
 		return a._fail(pid, ("The %s is empty." % what) if draw else "Yours is empty: fill it at water first.")
+	if draw and not SoakingJars.tanning(v).is_empty():
+		return a._fail(pid, "There are hides in the %s: lift them out first." % what)
 	if draw and not (v.get("food", []) as Array).is_empty():
 		return a._fail(pid, "There's food in the %s: take it out first." % what)
 	if draw and not (v.get("stones", []) as Array).is_empty():
@@ -243,3 +245,50 @@ static func sip_kcal(a: GameAuthority, v: Dictionary, st: Dictionary, sip: float
 		return ""
 	v["kcal"] = minf(float(Survival.cfg("nutrition")["max_kcal"]), float(v["kcal"]) + kcal)
 	return "%s: %s (%+d kcal)." % [name_of(st).capitalize(), str(d.get("taste", "faintly sweet")), roundi(kcal)]
+
+
+## The curing pass visits each placed stack once. Plain water and dry goods
+## have no liquid timers. Mead can be recorded by brew_h without a kind.
+static func step_placed(a: GameAuthority, hours: float) -> void:
+	var now := a.clock.hours
+	for v in a.entities.typed("vessel"):
+		var st: Dictionary = v["stack"]
+		if not st.has("liquid") and not st.has("brew_h"):
+			continue
+		var changed := Souring.step(st, hours, now)
+		if hours > 0.0 and not (kind(st) == FoodLiquids.BROTH and HotStones.boiling(v)):
+			if FoodLiquids.cool(a, st, v["pos"], hours) or (Dairy.ages(st) and Dairy.step_at(a, [st], v["pos"], hours, now)):
+				changed = true
+		if _ferment_and_drain(st, now) or changed:
+			a.entities.changed(int(v["id"]))
+	for e in a.entities.typed("storage"):
+		var aging := []
+		var changed := false
+		for st in Storage.contents(e):
+			if not st is Dictionary or (not st.has("liquid") and not st.has("brew_h")):
+				continue
+			if Souring.step(st, hours, now):
+				changed = true
+			if hours > 0.0:
+				if FoodLiquids.cool(a, st, e["pos"], hours):
+					changed = true
+				if Dairy.ages(st):
+					aging.append(st)
+					continue
+			if _ferment_and_drain(st, now):
+				changed = true
+		if not aging.is_empty():
+			if Dairy.step_stored(a, e, aging, hours, now):
+				changed = true
+			for st in aging:
+				if _ferment_and_drain(st, now):
+					changed = true
+		if changed:
+			a.entities.changed(int(e["id"]))
+
+
+## Do not short circuit: the next system reads what the previous one left.
+static func _ferment_and_drain(st: Dictionary, now: float) -> bool:
+	var sap := SapTaps.ferment(st, now)
+	var juice := Juicing.ferment(st, now)
+	return BeeNests.drain(st, now) or juice or sap

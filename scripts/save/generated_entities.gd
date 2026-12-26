@@ -125,6 +125,23 @@ static func _join(world: VoxelWorld, entities: EntityManager, list: Array, from:
 	entities.add_generated(out)
 
 
+## Co-op client: the host removed generated entity `id`. When its region
+## isn't made here yet, or a region's entities are still joining, the
+## removal is remembered with the saved changes waiting for their regions
+## (`PENDING`), so the seed's copy doesn't appear when the land is made
+## (`_join`). True when it was remembered.
+static func note_removed(world: VoxelWorld, id: int) -> bool:
+	var key := column_of(id)
+	var cc := Vector2i((key >> 16) - 32768, (key & 0xFFFF) - 32768)
+	if world.region_ready(cc) and joining(world) == 0:
+		return false   # its land is all in: taking the entity out is enough
+	var pend: Dictionary = world.get_meta(PENDING, {"removed": {}, "changed": {}})
+	(pend["removed"] as Dictionary)[id] = true
+	(pend["changed"] as Dictionary).erase(id)
+	world.set_meta(PENDING, pend)
+	return true
+
+
 ## Save data: generated entities only where they differ from the pristine
 ## copy, plus saved changes still waiting for a region not made yet.
 ##

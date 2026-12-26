@@ -82,8 +82,8 @@ static func rotate_autosaves(id: String) -> void:
 		return
 	for n in range(AUTOSAVES, 1, -1):
 		var older := autosave_n_path(id, n)
-		var newer := autosave_n_path(id, n - 1)
-		if not FileAccess.file_exists(newer):
+		var newer := SaveSystem.recoverable_path(autosave_n_path(id, n - 1))
+		if newer == "":
 			continue
 		if FileAccess.file_exists(older):
 			DirAccess.remove_absolute(older)

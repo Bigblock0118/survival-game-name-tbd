@@ -11,7 +11,9 @@ extends PanelContainer
 ## Every change goes through the authority.
 
 var authority: GameAuthority
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var addr := ""
 var _canvas: MapCanvas
 var _title: Label

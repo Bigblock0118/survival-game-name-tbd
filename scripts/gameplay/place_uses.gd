@@ -9,6 +9,8 @@ class_name PlaceUses
 
 static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, target: Dictionary) -> Dictionary:
 	var item: String = st["item"]
+	if HandLines.wants(a, pid, item, target):
+		return HandLines.use(a, pid, addr, target)   # a hand line from a canoe (Block, question 3565; Kyle, question 4955)
 	if item == "honeycomb" and Bees.wants_mead(a, pid, target):
 		return Bees.start_mead(a, pid, addr)
 	if Clothing.wants_treat(a.inventory(pid), item, target):
@@ -19,6 +21,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Salting.use(a, pid, addr, target)   # salt rubbed into meat, fish or a hide (question 2012)
 	if Whetting.wants(a, pid, st, target):
 		return Whetting.use(a, pid, addr, target)   # a bronze edge whetted on the stone in the off hand (question 3466)
+	if FishFrames.wants(a, pid, st, target):
+		return FishFrames.use(a, pid, addr, target)   # a raw fish in the off hand split open with a blade (Kyle, 2026-12-24)
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return Sealing.seal(a, pid, addr, target)
 	if Roofs.wants(a, pid, item, target):
@@ -31,6 +35,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Hollowing.use(a, pid, addr, target)
 	if Haulers.wants_lash(a, pid, item, target):
 		return Haulers.lash(a, pid, addr, target)
+	if Rafts.wants(a, item, target):
+		return Rafts.use(a, pid, addr, target)   # rope lashes a log into a raft (Kyle, 2026-12-24)
+	if HideBoats.wants(a, item, target):
+		return HideBoats.grease(a, pid, addr, target)   # fat greases a hide boat's hides (Kyle, 2026-12-24)
 	if Smokehouses.wants_hang(a, item, target):
 		return Smokehouses.hang(a, pid, addr, target)
 	if FireSpread.wants_torch(a, st, target):
@@ -80,7 +88,7 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return ShaftFurnace.use(a, pid, int(target["id"]), fe, addr)   # shaft furnace: the shaft, ore straight in (M9)
 			if Furnace.wants(item, fe):
 				return Furnace.use(a, pid, int(target["id"]), fe, addr)   # bowl furnace lining and tuyere (M9)
-			if Smelting.wants(item, fe):
+			if Smelting.wants(item, fe, st):
 				return Smelting.use(a, pid, int(target["id"]), fe, addr)   # crucible, charge, mould or bellows (M9)
 			if ColdWork.wants_anneal(item, fe):
 				return ColdWork.anneal(a, pid, int(target["id"]), fe, addr)   # anneal copper in the fire (Q654)
@@ -102,6 +110,12 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if Liming.wants_paste(item, fe):
 			return Liming.paste(a, pid, int(target["id"]), fe, addr)   # lime paste rolled into a scraped hide (question 2033)
 		if fe.get("type", "") == "vessel":
+			if SoakingJars.lidded(fe):
+				return a._fail(pid, SoakingJars.refuse_lidded(fe))   # the lid is on (question 3534 (b))
+			if SoakingJars.wants_bark(item, fe):
+				return SoakingJars.add_bark(a, pid, int(target["id"]), fe, addr)   # oak bark steeped into tan liquor
+			if SoakingJars.wants_soak(item, fe):
+				return SoakingJars.soak(a, pid, int(target["id"]), fe, addr)   # a hide put in to tan
 			if Liming.wants_stir(item, fe):
 				return Liming.stir(a, pid, int(target["id"]), fe, addr)   # lime putty into water: limewater
 			if Liming.wants_soak(item, fe):
@@ -137,10 +151,14 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Bees.bait(a, pid, int(target["id"]), fe, addr)
 		if Husbandry.wants_feed(a, item, target):
 			return Husbandry.feed(a, pid, int(target["id"]), fe, addr)
+	if Husbandry.is_live_item(item) and FishPonds.is_fish({"species": str(Husbandry.live_of(item).get("species", ""))}):
+		return FishPonds.release(a, pid, addr, target)   # a live fish into a pond
 	if Husbandry.is_live_item(item):
 		return Husbandry.let_out(a, pid, addr, target)
 	if TallGrass.placing_blocked(a, item, target):
 		return a._fail(pid, "Tall grass grows here: pull or cut it first.")   # Kyle, 2026-12-20
+	if SoftGround.placing_blocked(a, item, target):
+		return a._fail(pid, "The bog is too soft to build on.")   # Block, question 2504
 	if Traps.is_trap_item(item):
 		return Traps.set_trap(a, pid, addr, target)
 	if Storage.wants_pit(a, pid, item, target):
@@ -189,7 +207,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20), bricks laid in mortar (question 2031)
 	if Shapes.is_shape_item(item):
 		return Shapes.place(a, pid, addr, item, target)
-	if target.get("kind", "") != "voxel":
+	var into_water: bool = target.get("kind", "") == "water" and (ItemDefs.places_block(item) >= 0 or ItemDefs.places_cell(item) >= 0)
+	if target.get("kind", "") != "voxel" and not into_water:
 		return a._fail(pid, "Aim at the ground or a block face.")
 	if ItemDefs.places_block(item) >= 0:
 		return Digging.place_block(a, pid, addr, item, target)

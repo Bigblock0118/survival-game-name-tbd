@@ -7,7 +7,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   The Pesse canoe from the Netherlands (about 8040–7510 BC) is a hollowed Scots pine log about 3 m long ([Wikipedia](https://en.wikipedia.org/wiki/Pesse_canoe)).
   It is paddled in deep water, carrying one player and a small load (decided by Block, question 3531, 2026-12-23).
   First draft on main (pull request 658): a log over 3 m and up to 5 m hollowed where it lies, hitched and dragged to the water, "Get in" from its panel, a carved paddle for full speed (`docs/design/canoes.md`).
+  Fishing deeper from it (Block, question 3565 (b); Kyle, question 4955): a hand line let down from the canoe, first draft on branch `claude/canoe-hand-line-1798108846` (pull request 793) (`HandLines`).
   Open: questions 3560 to 3566 (log sizes, paddle, getting in and out, moving on land, tipping over, fishing from it, load size).
+  At sea it rides the waves, and a big wave from the side throws the paddler out (Kyle, 2026-12-23; question 3564 answered in part; first draft on main (pull request 643)).
 - **Maps:** now designed by Block (see "Maps" under "Tool stages"); still without a milestone (question 49).
 - **Food preparation and cleanliness:** now designed by Block (see "Food cleanliness" under "Tool stages"); placed in M5 by Block (2026-12-17; question 53).
 - **Storage and preservation:** dedicated smokehouses take smoking further; Block placed them in M5 as rooms with a firebox and chimney (see "Shelter classes" under M5).

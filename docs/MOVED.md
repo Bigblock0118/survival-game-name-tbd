@@ -192,3 +192,16 @@ Some long bullets held several systems; they were cut at the start of a sentence
 | The list of authority helpers under "Leave alone" | [docs/design/authority-helpers.md](design/authority-helpers.md) |
 
 The short rules (cells, digging, quality, tool wear, starting with nothing, saving) stay in `CLAUDE.md`.
+
+## Rules moved out of `CLAUDE.md` into `.claude/rules/` (2026-12-24)
+
+On 2026-12-24 (decided by Block) the long detail of some rules moved word for word into rule files that Claude Code loads only when a session works on matching files.
+Each bullet keeps its first line in `CLAUDE.md` with a link, and the "Current design" list was not touched.
+
+| Was in `CLAUDE.md` | Now in |
+| --- | --- |
+| "Engine and code": Worker threads; Keep every frame short; the debugger and worker threads | [.claude/rules/frame-time.md](../.claude/rules/frame-time.md) |
+| "Engine and code": UI look; Share materials; Keep draw calls down; Mind video memory | [.claude/rules/rendering.md](../.claude/rules/rendering.md) |
+| "Workflow", under "The smoke test is the gate": CI cancels outdated runs; Some jobs run on Block's PC; the walk job and its Low run; the lint | [.claude/rules/ci.md](../.claude/rules/ci.md) |
+
+A branch that edited one of those bullets before the move conflicts once: take `main`'s `CLAUDE.md` for that bullet and make the same change in the rule file.

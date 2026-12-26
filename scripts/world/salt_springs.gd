@@ -37,6 +37,7 @@ const NO_PICK := Vector2i(1 << 20, 1 << 20)
 static func of_region(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
 	if gen._net_salt.has(r):
 		return gen._net_salt[r]
+	gen._net_hold()   # column workers may be reading the cache (cached_near)
 	var out := PackedFloat32Array()
 	gen._net_salt[r] = out
 	if not gen.region_in_map(r) or not _has_spring(gen, r):
@@ -68,6 +69,7 @@ static func _ring_pick(gen: WorldGenerator) -> Vector2i:
 	if gen._net_salt.has("ring"):
 		var v: PackedFloat32Array = gen._net_salt["ring"]
 		return Vector2i(int(v[0]), int(v[1]))
+	gen._net_hold()
 	var cands: Array = []
 	for rz in range(-1, 3):
 		for rx in range(-1, 3):

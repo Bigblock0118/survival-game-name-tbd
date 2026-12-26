@@ -42,6 +42,11 @@ static func suitability(material_id: String, condition_id: String, role_id: Stri
 		w = wf[str(md["category"])]
 	for t in w:
 		s += float(w[t]) * trait_value(material_id, condition_id, t)
+	# A special use by rule (question 3445): a material the role lists under
+	# "special" gets that many points more, e.g. ash for bow limbs and shafts.
+	var sp: Dictionary = rd.get("special", {})
+	if sp.has(material_id):
+		s += float(sp[material_id])
 	return clampf(s, 0.0, 100.0)
 
 

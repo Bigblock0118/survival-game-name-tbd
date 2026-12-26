@@ -69,6 +69,8 @@ const SEA_CUT := 0.74            # how rare sea basins are (see is_sea)
 const SEA_FREE := 1              # no sea within this many basins of the start basin
 const SEA_NEAR := 2              # one basin this many from the start is always sea
 const SEA_IN := 80.0             # a river ends this far out from the shore
+const SEA_FLAT := 24.0           # a river into the sea lies at the sea's level from this far inland of the shore line
+const SEA_CLIMB := 2             # and above that climbs a block at most every this many points
 # Islands (asked for by Kyle, 2026-12-23: "add islands", so boats have a
 # reason later): most sea basins hold several, out in the open sea.
 # A mix of sizes (Block, question 3511, 2026-12-24: "we need more larger and
@@ -104,6 +106,28 @@ const ISLET_PEAK_LO := 1.0       # its top over the sea, metres
 const ISLET_PEAK_HI := 2.5
 const SHOAL_BAR_R := 16.0        # the bank's half width along the bar
 const SHOAL_RIM := 14.0          # the bank reaches this far round each islet
+# Skerries and sea stacks (Kyle, 2026-12-23: "diff sea terrain like the
+# shoals"; first draft): clusters of bare rock islets out from the shore on a
+# reef a boat must steer round, and tall rock pillars close in. An island's
+# w (its peak) says its kind: under SKERRY_W a sandy island, from SKERRY_W a
+# skerry (peak w - SKERRY_W), from STACK_W a sea stack (peak w - STACK_W).
+const SKERRY_W := 100.0
+const STACK_W := 1000.0
+const SKERRY_OUT_LO := 90.0      # a cluster's middle stands this far out from the shore
+const SKERRY_OUT_HI := 260.0
+const SKERRY_SPREAD := 55.0      # its skerries lie within this of its middle
+const SKERRY_R_LO := 4.0
+const SKERRY_R_HI := 13.0
+const SKERRY_PEAK_LO := 1.0
+const SKERRY_PEAK_HI := 4.5
+const REEF_R := 85.0             # the reef round a cluster
+const REEF_DEPTH := 1.0          # its tops lie this far under the sea at most
+const STACK_OUT_LO := 18.0       # a stack stands this far out from the shore
+const STACK_OUT_HI := 55.0
+const STACK_R_LO := 3.0
+const STACK_R_HI := 6.0
+const STACK_PEAK_LO := 8.0
+const STACK_PEAK_HI := 20.0
 const MOUTH_M := 120.0           # a river widens over this far before it ends in the sea
 const MOUTH_WIDE := 2.5          # to this many times its width
 const SIDES4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -177,6 +201,9 @@ static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Ar
 				for sh in shoals_of(b, s):
 					if mid.distance_to(Vector2(sh.x, sh.y)) < absf(sh.z) * (1.0 + ISLE_WOBBLE) + far:
 						out.append(sh)
+				for sk in skerries_of(b, s):
+					if mid.distance_to(Vector2(sk.x, sk.y)) < sk.z * (1.0 + ISLE_WOBBLE) + far:
+						out.append(sk)
 			for d in [Vector2i(1, 0), Vector2i(0, 1)]:
 				var nb: Vector2i = b + d
 				if absi(nb.x - b0.x) > 1 or absi(nb.y - b0.y) > 1 or not is_sea(nb, s):
@@ -220,9 +247,46 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_
 		if c.w <= 0.0:
 			continue
 		var d := isle_inside(c, x, z)
-		var h := clampf(0.5 + 0.5 * (d - best) / ISLE_BLEND, 0.0, 1.0)
-		best = lerpf(best, d, h) + ISLE_BLEND * h * (1.0 - h)
+		# (a skerry or stack joins the sea sharply: no beach of its own)
+		var k := ISLE_BLEND if c.w < SKERRY_W else minf(ISLE_BLEND, c.z * 0.3)
+		var h := clampf(0.5 + 0.5 * (d - best) / k, 0.0, 1.0)
+		best = lerpf(best, d, h) + k * h * (1.0 - h)
 	return best
+
+
+## A basin's islands, shoals and skerries come from the seed alone but take
+## 4 to 20 microseconds each to work out, and `seas_for` asks for them on
+## every call, so `Sea.at` and every system asking about the sea paid for
+## them each time (Kyle's all-pull-requests save, 2026-12-25: 0.2 to 0.3 ms a
+## call). The main thread keeps what it worked out per basin and seed, in
+## `Engine` metadata (static vars can be re-initialised); worker threads
+## (the generator, the mesher) work them out afresh, since a Dictionary must
+## not grow while other threads read it. The answers are the same either way.
+const MEMO_MAX := 4096
+
+
+static func _memo_get(kind: String, b: Vector2i, s: int) -> Variant:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id() or not Engine.has_meta("basins_memo"):
+		return null
+	var m: Dictionary = Engine.get_meta("basins_memo")
+	if int(m.get("seed", 0)) != s:
+		return null
+	var k: Dictionary = m.get(kind, {})
+	return k.get(b, null)
+
+
+static func _memo_put(kind: String, b: Vector2i, s: int, v: PackedVector4Array) -> PackedVector4Array:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return v
+	var m: Dictionary = Engine.get_meta("basins_memo") if Engine.has_meta("basins_memo") else {}
+	if int(m.get("seed", 0)) != s or int(m.get("n", 0)) > MEMO_MAX:
+		m = {"seed": s, "n": 0}
+		Engine.set_meta("basins_memo", m)
+	if not m.has(kind):
+		m[kind] = {}
+	(m[kind] as Dictionary)[b] = v
+	m["n"] = int(m.get("n", 0)) + 1
+	return v
 
 
 ## The islands of sea basin b: Vector4(x, z, radius, peak) each, from the
@@ -233,6 +297,13 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_
 ## less SEA_WOBBLE), and ISLE_GAP from every other island's; one with no room
 ## left after ISLE_TRIES places is left out. Static.
 static func islands_of(b: Vector2i, s: int) -> PackedVector4Array:
+	var got = _memo_get("isles", b, s)
+	if got != null:
+		return got
+	return _memo_put("isles", b, s, _islands_of(b, s))
+
+
+static func _islands_of(b: Vector2i, s: int) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	if not is_sea(b, s):
 		return out
@@ -278,35 +349,24 @@ static func islands_of(b: Vector2i, s: int) -> PackedVector4Array:
 ## peak), radius under ISLE_R_LO. None to three a basin, each on a stretch of
 ## shore no other sheet of sea comes near. Static.
 static func shoals_of(b: Vector2i, s: int) -> PackedVector4Array:
+	var got = _memo_get("shoals", b, s)
+	if got != null:
+		return got
+	return _memo_put("shoals", b, s, _shoals_of(b, s))
+
+
+static func _shoals_of(b: Vector2i, s: int) -> PackedVector4Array:
 	var out := PackedVector4Array()
 	if not is_sea(b, s):
 		return out
 	var l := lake(b, s)
-	var c := Vector2(l.x, l.y)
 	var hn := WorldGenerator.hash3(b.x, SALT + 90, b.y, s)
 	var n := 0 if hn < 0.15 else (1 if hn < 0.5 else (2 if hn < 0.8 else 3))
-	var p1 := float(s % 628) * 0.01
-	var p2 := float((s / 7) % 628) * 0.01
 	for i in n:
 		var a := (float(i) + WorldGenerator.hash3(b.x, SALT + 91 + i * 5, b.y, s) * 0.8) * TAU / float(n)
 		var dir := Vector2(cos(a), sin(a))
-		# The sheet's own shore on this bearing (its wobble, as in sea_dist).
-		var t := l.z
-		for k in 5:
-			var q := c + dir * t
-			var wob := 0.5 * sin(q.x * 0.0073 + 2.0 * sin(q.y * 0.0031 + p1)) + 0.36 * sin(q.y * 0.0091 + 2.0 * sin(q.x * 0.0043 + p2)) \
-				+ 0.14 * sin((q.x + q.y) * 0.027 + p1 + p2)
-			t = l.z - wob * SEA_WOBBLE
-		var shore := c + dir * t
-		var lonely := true
-		for dz in range(-1, 2):
-			for dx in range(-1, 2):
-				var nb := b + Vector2i(dx, dz)
-				if nb != b and is_sea(nb, s):
-					var l2 := lake(nb, s)
-					if shore.distance_to(Vector2(l2.x, l2.y)) < l2.z + SEA_WOBBLE + SEA_BLEND + 120.0:
-						lonely = false
-		if not lonely:
+		var shore := _shore_on(b, l, dir, s)
+		if shore.x == INF:
 			continue
 		var hs := [WorldGenerator.hash3(b.x, SALT + 92 + i * 5, b.y, s), WorldGenerator.hash3(b.x, SALT + 93 + i * 5, b.y, s),
 			WorldGenerator.hash3(b.x, SALT + 94 + i * 5, b.y, s), WorldGenerator.hash3(b.x, SALT + 95 + i * 5, b.y, s)]
@@ -345,12 +405,110 @@ static func shoals_of(b: Vector2i, s: int) -> PackedVector4Array:
 	return out
 
 
+## The point of sea basin b's own shore on bearing dir out from its middle
+## (its wobble, as in sea_dist), or INF where another sheet of sea comes
+## near enough to move it. Static.
+static func _shore_on(b: Vector2i, l: Vector4, dir: Vector2, s: int) -> Vector2:
+	var c := Vector2(l.x, l.y)
+	var p1 := float(s % 628) * 0.01
+	var p2 := float((s / 7) % 628) * 0.01
+	var t := l.z
+	for k in 5:
+		var q := c + dir * t
+		var wob := 0.5 * sin(q.x * 0.0073 + 2.0 * sin(q.y * 0.0031 + p1)) + 0.36 * sin(q.y * 0.0091 + 2.0 * sin(q.x * 0.0043 + p2)) \
+			+ 0.14 * sin((q.x + q.y) * 0.027 + p1 + p2)
+		t = l.z - wob * SEA_WOBBLE
+	var shore := c + dir * t
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var nb := b + Vector2i(dx, dz)
+			if nb != b and is_sea(nb, s):
+				var l2 := lake(nb, s)
+				if shore.distance_to(Vector2(l2.x, l2.y)) < l2.z + SEA_WOBBLE + SEA_BLEND + 120.0:
+					return Vector2(INF, INF)
+	return shore
+
+
+## The skerries and sea stacks of sea basin b, from the seed alone: none to
+## two clusters of skerries, each on its reef (a disc Vector4(x, z, radius,
+## -2)), and none to three stacks close in, all as islands whose w says
+## their kind (SKERRY_W, STACK_W). Kept off the shoals' bearings. Static.
+static func skerries_of(b: Vector2i, s: int) -> PackedVector4Array:
+	var got = _memo_get("skerries", b, s)
+	if got != null:
+		return got
+	return _memo_put("skerries", b, s, _skerries_of(b, s))
+
+
+static func _skerries_of(b: Vector2i, s: int) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	if not is_sea(b, s):
+		return out
+	var l := lake(b, s)
+	var hn := WorldGenerator.hash3(b.x, SALT + 110, b.y, s)
+	var n := 0 if hn < 0.3 else (1 if hn < 0.8 else 2)
+	for i in n:
+		# Half way between the shoals' bearings (shoals_of spaces them evenly).
+		var a := (float(i) + 0.5 + (WorldGenerator.hash3(b.x, SALT + 111 + i * 3, b.y, s) - 0.5) * 0.4) * TAU / float(maxi(n, 1)) + 0.9
+		var dir := Vector2(cos(a), sin(a))
+		var shore := _shore_on(b, l, dir, s)
+		if shore.x == INF:
+			continue
+		var mid := shore - dir * lerpf(SKERRY_OUT_LO, SKERRY_OUT_HI, WorldGenerator.hash3(b.x, SALT + 112 + i * 3, b.y, s))
+		out.append(Vector4(mid.x, mid.y, REEF_R, -2.0))
+		var m := 3 + int(WorldGenerator.hash3(b.x, SALT + 113 + i * 3, b.y, s) * 6.0)
+		for j in m:
+			var h1 := WorldGenerator.hash3(b.x + j * 13, SALT + 114 + i, b.y, s)
+			var h2 := WorldGenerator.hash3(b.x + j * 13, SALT + 115 + i, b.y, s)
+			var h3 := WorldGenerator.hash3(b.x + j * 13, SALT + 116 + i, b.y, s)
+			var p := mid + Vector2(cos(h1 * TAU), sin(h1 * TAU)) * sqrt(h2) * SKERRY_SPREAD
+			var r := lerpf(SKERRY_R_LO, SKERRY_R_HI, h3 * h3)
+			out.append(Vector4(p.x, p.y, r, SKERRY_W + lerpf(SKERRY_PEAK_LO, SKERRY_PEAK_HI, h2)))
+	var hk := WorldGenerator.hash3(b.x, SALT + 120, b.y, s)
+	var k := 0 if hk < 0.45 else (1 if hk < 0.8 else (2 if hk < 0.95 else 3))
+	for i in k:
+		var a := WorldGenerator.hash3(b.x, SALT + 121 + i * 3, b.y, s) * TAU
+		var dir := Vector2(cos(a), sin(a))
+		var shore := _shore_on(b, l, dir, s)
+		if shore.x == INF:
+			continue
+		var h2 := WorldGenerator.hash3(b.x, SALT + 122 + i * 3, b.y, s)
+		var h3 := WorldGenerator.hash3(b.x, SALT + 123 + i * 3, b.y, s)
+		var r := lerpf(STACK_R_LO, STACK_R_HI, h3)
+		var p := shore - dir * (lerpf(STACK_OUT_LO, STACK_OUT_HI, h2) + r)
+		out.append(Vector4(p.x, p.y, r, STACK_W + lerpf(STACK_PEAK_LO, STACK_PEAK_HI, h2 * h3)))
+	return out
+
+
+## Is (x, z) on bare rock out at sea: a skerry or a sea stack, a little past
+## its shore too (no beach round them). Static.
+static func rocky_isle(seas: PackedVector4Array, x: float, z: float) -> bool:
+	for c in seas:
+		if c.w >= SKERRY_W and isle_inside(c, x, z) > -6.0:
+			return true
+	return false
+
+
+## How much a reef lifts the sea bed at (x, z), 0 to 1 (full: REEF_DEPTH
+## under the sea), patchy, from the reefs in seas (`skerries_of`). Static.
+static func reef_lift(seas: PackedVector4Array, x: float, z: float) -> float:
+	var lift := 0.0
+	for c in seas:
+		if c.w > -1.5:
+			continue
+		var d := c.z - Vector2(x, z).distance_to(Vector2(c.x, c.y))
+		if d > 0.0:
+			var patch := 0.5 + 0.5 * sin(x * 0.21 + 2.0 * sin(z * 0.17)) * sin(z * 0.23 + 1.5 * sin(x * 0.13))
+			lift = maxf(lift, smoothstep(0.0, c.z * 0.6, d) * smoothstep(0.35, 0.75, patch))
+	return lift
+
+
 ## How much a shoal's bank lifts the sea bed at (x, z), 0 to 1 (full: a wade
 ## deep), from the banks in seas (`shoals_of`). Static.
 static func shoal_lift(seas: PackedVector4Array, x: float, z: float) -> float:
 	var lift := 0.0
 	for c in seas:
-		if c.w >= 0.0:
+		if c.w >= 0.0 or c.w < -1.5:
 			continue
 		var d := c.z - Vector2(x, z).distance_to(Vector2(c.x, c.y))
 		if d > 0.0:
@@ -369,6 +527,21 @@ static func isle_inside(c: Vector4, x: float, z: float) -> float:
 	return c.z * (1.0 + ISLE_WOBBLE * wob) - sqrt(dx * dx + dz * dz)
 
 
+## The island (x, z) stands on, from the islands in seas: Vector4(x, z,
+## radius, peak), or Vector4.ZERO off every island. Static.
+static func island_at(seas: PackedVector4Array, x: float, z: float) -> Vector4:
+	var best := Vector4.ZERO
+	var most := 0.0
+	for c in seas:
+		if c.w <= 0.0:
+			continue
+		var d := isle_inside(c, x, z)
+		if d > most:
+			most = d
+			best = c
+	return best
+
+
 ## How far an island's ground rises over the sea at (x, z), from the islands
 ## in seas (`seas_for`); below 0 off every island. Its beach lies level, as
 ## the mainland's does (Kyle, 2026-12-23: half-block steps up a sloping beach
@@ -381,6 +554,14 @@ static func isle_rise(seas: PackedVector4Array, x: float, z: float) -> float:
 			continue
 		var d := isle_inside(c, x, z)
 		if d <= 0.0:
+			continue
+		if c.w >= STACK_W:
+			# A sea stack: sheer sides, a ragged top.
+			top = maxf(top, (c.w - STACK_W) * smoothstep(0.0, minf(1.5, c.z * 0.3), d) * (0.9 + 0.1 * sin(x * 0.9 + z * 0.7)))
+			continue
+		if c.w >= SKERRY_W:
+			# A skerry: rock humps, steep from the water.
+			top = maxf(top, (c.w - SKERRY_W) * smoothstep(0.0, c.z * 0.45, d) * (0.7 + 0.3 * sin(x * 0.31 + 2.0 * sin(z * 0.27))))
 			continue
 		var t := smoothstep(minf(ISLE_BEACH, c.z * ISLE_BEACH_SHARE), c.z * 0.85, d)
 		var lump := 0.75 + 0.25 * sin(x * 0.067 + 2.0 * sin(z * 0.051)) + 0.15 * sin(z * 0.11 + x * 0.023)
@@ -848,7 +1029,7 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 			lev.resize(op.size())
 			var down := op.size() - 1
 			if to_sea:
-				down = maxi(1, _shore_index(op, s) - 2)
+				down = maxi(1, _sea_flat_index(op, s))
 			for i in op.size():
 				lev[i] = ll - floori(float(ll - ld) * mini(i, down) / down)
 			lev[op.size() - 1] = ld
@@ -910,7 +1091,8 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 		var fall := 0
 		if WorldGenerator.hash3(key, SALT + 50, 3, s) < FALL_CHANCE:
 			fall = FALL_MIN + int(WorldGenerator.hash3(key, SALT + 51, 3, s) * (FALL_MAX - FALL_MIN + 1))
-		var lev := _levels(gen, pts, int(lk.w), bas, RIVER_RISE, fall)
+		var lev := _levels(gen, pts, int(lk.w), bas, RIVER_RISE, fall, PackedFloat32Array(),
+			_sea_flat_index(pts, s) if bas["sea"] else -1)
 		var ri := _add(bas, RIVER, key, pts, lev, 4.5, 22.0, 2.5, -1, -1)
 		if bas["sea"]:
 			(bas["chans"][ri] as Dictionary)["mouth"] = true
@@ -996,6 +1178,21 @@ static func _shore_index(pts: PackedVector2Array, s: int) -> int:
 	return pts.size() - 1
 
 
+## Where a river into the sea comes down to the sea's level: the first
+## point that lies within SEA_FLAT of the shore line or out at sea. From
+## there on its water is the sea's (and takes the tide near the shore line,
+## Sea.TIDE_REACH); above it the river climbs a block at most every
+## SEA_CLIMB points, so it never reaches the shore, or crosses a bay,
+## standing above the sea (Kyle, 2026-12-23: a sea basin's rivers ran out
+## into the sea two and three blocks above it, a raised sheet of water
+## held by walls).
+static func _sea_flat_index(pts: PackedVector2Array, s: int) -> int:
+	for i in pts.size():
+		if sea_dist_at(pts[i].x, pts[i].y, s) < SEA_FLAT:
+			return i
+	return pts.size() - 1
+
+
 ## pts cut off SEA_IN out from the shore: a river into the sea ends there.
 ## Empty when it never reaches the sea.
 static func _end_at_sea(pts: PackedVector2Array, s: int) -> PackedVector2Array:
@@ -1049,7 +1246,7 @@ static func _keep_in(pts: PackedVector2Array, b: Vector2i, s: int) -> PackedVect
 ## upstream (natural ledges at the edge of the hills); the water drops
 ## `fall` blocks at once there (`_add` lists it in "falls").
 static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, bas: Dictionary, rise: float,
-		fall := 0, dome := PackedFloat32Array()) -> PackedInt32Array:
+		fall := 0, dome := PackedFloat32Array(), sea_from := -1) -> PackedInt32Array:
 	var s := gen.seed
 	var n := gen._net_noises()
 	var dstrata: FastNoiseLite = null if dome.is_empty() else Geology.noises(s)[0]
@@ -1090,7 +1287,14 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 			if gh - 3.0 > lv:
 				lv += 1
 				run = 0.0
-		if fall > 0 and i >= FALL_RUN and i < k - 1 - k / 5 and i > k / 5 and lv == lev[i + 1] \
+		# A river into the sea (`sea_from`, _sea_flat_index): at the sea's
+		# level from there on, and climbing slowly above it.
+		if sea_from >= 0:
+			@warning_ignore("integer_division")
+			var most := mouth + (sea_from - i + SEA_CLIMB - 1) / SEA_CLIMB if i < sea_from else mouth
+			if lv > most:
+				lv = maxi(most, lev[i + 1])
+		if fall > 0 and (sea_from < 0 or i < sea_from) and i >= FALL_RUN and i < k - 1 - k / 5 and i > k / 5 and lv == lev[i + 1] \
 				and _banks_above(pts, i, lv + fall + 2, s, n):
 			lv += fall
 			run = 0.0

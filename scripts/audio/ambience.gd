@@ -87,7 +87,7 @@ func setup(a: GameAuthority, player_id: int) -> void:
 	for bed in BEDS:
 		var p := AudioStreamPlayer.new()
 		p.stream = load_sound(String(bed_sound(bed)[0]), true)
-		p.bus = GameSettings.BUS_AMBIENT
+		p.bus = GameSettings.BUS_WIND if bed == "wind" or bed == "leaves" else GameSettings.BUS_AMBIENT
 		p.volume_db = -80.0
 		add_child(p)
 		_beds[bed] = p
@@ -369,7 +369,7 @@ func _ease_echo(fade: float) -> void:
 ## when wet is under 0.01, else set from `e` ({"wet", "room",
 ## "predelay_ms", "damping"}).
 static func apply_echo(e: Dictionary) -> void:
-	for nm in [GameSettings.BUS_EFFECTS, GameSettings.BUS_FOOTSTEPS, GameSettings.BUS_AMBIENT, GameSettings.BUS_ANIMALS]:
+	for nm in [GameSettings.BUS_EFFECTS, GameSettings.BUS_FOOTSTEPS, GameSettings.BUS_AMBIENT, GameSettings.BUS_WIND, GameSettings.BUS_ANIMALS]:
 		var bi := AudioServer.get_bus_index(nm)
 		if bi < 0:
 			continue

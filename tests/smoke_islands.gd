@@ -117,6 +117,9 @@ static func run(t) -> void:
 			var water := w.water_surface(x, z)
 			var h := w.gen_height(x, z)
 			if d > 2.0:
+				# A rock shelf on a rocky island shore lies at the sea's level, as on the mainland (TidePools).
+				if TidePools.shelf(x + 0.5, z + 0.5, seed, d):
+					continue
 				land += 1
 				if water >= 0 or h < Basins.SEA_LEVEL + 1:
 					land_wrong += 1
@@ -140,7 +143,39 @@ static func run(t) -> void:
 	t.check(to_shore.x != INF and Basins.sea_dist_at(to_shore.x, to_shore.y, seed, false) > 0.0,
 		"the jump to the nearest sea shore lands on the mainland, never an island")
 	w.free()
+	_memo(t, seed)
 	_shoals(t, seed)
+	_skerries(t, seed)
+
+
+## The main thread keeps each basin's islands and shoals once worked out
+## (Basins._memo_get; Kyle's all-pull-requests save, 2026-12-25: Sea.at cost
+## 0.2 to 0.3 ms a call): the kept answers are the ones worked out afresh, and
+## looking them up costs far less than working them out.
+static func _memo(t, seed: int) -> void:
+	var sb := Basins._near_sea(seed)
+	var same := true
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			var b := sb + Vector2i(dx, dz)
+			Basins.islands_of(b, seed)
+			Basins.shoals_of(b, seed)
+			Basins.skerries_of(b, seed)
+			same = same and Basins.skerries_of(b, seed) == Basins._skerries_of(b, seed) and Basins.islands_of(b, seed) == Basins._islands_of(b, seed) \
+				and Basins.shoals_of(b, seed) == Basins._shoals_of(b, seed)
+	t.check(same, "a basin's kept islands, shoals and skerries are the ones worked out afresh")
+	var n := 300
+	var t0 := Time.get_ticks_usec()
+	for i in n:
+		Basins.islands_of(sb, seed)
+		Basins.shoals_of(sb, seed)
+	var kept := float(Time.get_ticks_usec() - t0) / n
+	t0 = Time.get_ticks_usec()
+	for i in n:
+		Basins._islands_of(sb, seed)
+		Basins._shoals_of(sb, seed)
+	var fresh := float(Time.get_ticks_usec() - t0) / n
+	t.check(kept < fresh * 0.5, "the kept ones cost far less than working them out (%.1f us, against %.1f)" % [kept, fresh])
 
 
 ## Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have
@@ -216,3 +251,74 @@ static func _shoals(t, seed: int) -> void:
 	t.check(wade >= 3 and deep == 0, "the sandbank is a wade deep all along (%d places, %d deeper)" % [wade, deep])
 	t.check(sand == wade + deep, "and sandy (%d of %d)" % [sand, wade + deep])
 	w.free()
+
+
+## Skerries and sea stacks (Kyle, 2026-12-23): bare rock islets on a reef a
+## boat must steer round, and tall rock pillars close to the shore.
+static func _skerries(t, seed: int) -> void:
+	var seas := 0
+	var with := 0
+	var stacks := 0
+	var best := Vector4.ZERO
+	var stack := Vector4.ZERO
+	for bz in range(-6, 7):
+		for bx in range(-6, 7):
+			var b := Vector2i(bx, bz)
+			var list := Basins.skerries_of(b, seed)
+			if Basins.is_sea(b, seed):
+				seas += 1
+				for c in list:
+					if c.w < -1.5:
+						with += 1
+						break
+			for c in list:
+				if c.w >= Basins.STACK_W:
+					stacks += 1
+					if stack.z == 0.0 or Vector2(c.x, c.y).length() < Vector2(stack.x, stack.y).length():
+						stack = c
+				elif c.w >= Basins.SKERRY_W and (best.z == 0.0 or c.z > best.z and Vector2(c.x, c.y).length() < 6000.0):
+					best = c
+	t.check(seas > 0 and with * 2 >= seas and stacks > 0,
+		"most sea basins have skerries on a reef, and some sea stacks (%d of %d basins, %d stacks)" % [with, seas, stacks])
+	if best.z == 0.0 or stack.z == 0.0:
+		t.check(false, "the test seed has a skerry and a sea stack to look at")
+		return
+	for c in [best, stack]:
+		var w := VoxelWorld.new()
+		var mid := Vector3(c.x, 0.0, c.y)
+		w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
+		w.generate(seed, true, [mid])
+		w.ensure_regions_near([mid], 120.0)
+		var dry := 0
+		var bare := 0
+		var top := -1
+		for i in 16:
+			var ang := i * TAU / 16.0
+			for f in [0.0, 0.4]:
+				var x := floori(c.x + cos(ang) * c.z * f)
+				var z := floori(c.y + sin(ang) * c.z * f)
+				if w.water_surface(x, z) < 0:
+					dry += 1
+					if w.soil_at(x, z).x == 0:
+						bare += 1
+					top = maxi(top, w.gen_height(x, z))
+		if c.w >= Basins.STACK_W:
+			t.check(dry > 0 and bare == dry and top >= Basins.SEA_LEVEL + 7,
+				"a sea stack is a tall pillar of bare rock (%d m over the sea)" % (top - Basins.SEA_LEVEL))
+		else:
+			t.check(dry > 0 and bare == dry, "a skerry is bare rock, no beach or soil (%d of %d places)" % [bare, dry])
+			# The reef round the cluster: rock tops a metre or less under the sea.
+			var reef := Vector4.ZERO
+			for r in Basins.seas_for(Rect2(c.x, c.y, 0.0, 0.0), seed):
+				if r.w < -1.5:
+					reef = r
+			var shallow := 0
+			for i in 64:
+				var ang := i * 0.71
+				var x := floori(reef.x + cos(ang) * reef.z * 0.5 * float(i % 8) / 8.0)
+				var z := floori(reef.y + sin(ang) * reef.z * 0.5 * float(i % 8) / 8.0)
+				var water := w.water_surface(x, z)
+				if water >= 0 and water - w.gen_height(x, z) <= 1:
+					shallow += 1
+			t.check(reef.z > 0.0 and shallow >= 16, "a reef lies a metre or less under the sea round the skerries (%d of 64 places)" % shallow)
+		w.free()

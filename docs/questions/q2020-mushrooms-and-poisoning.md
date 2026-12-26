@@ -22,16 +22,16 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Block (2026-12-22, on a card): (a), one illness system for all.**
 2025. **Should mushrooms dry on a rack?** Built: no; fresh mushrooms spoil in about a day and a half, cooked ones in two days.
      Options: (a) **ceps, chanterelles and morels dry on a drying rack and keep for months** (recommended: how mushrooms were really kept, and a reason to gather them in autumn); (b) every kind dries, and a dried poisonous one stays poisonous; (c) no drying.
-     **Answered by Block (2026-12-22, on a card): (a), ceps, chanterelles and morels dry on a drying rack and keep for months.** Not built yet.
+     **Answered by Block (2026-12-22, on a card): (a), ceps, chanterelles and morels dry on a drying rack and keep for months.** Built (first draft on main, pull request 674).
 2026. **Can one player teach another a mushroom in co-op?** Built: no; each player studies or eats to learn.
      Options: (a) **a player who knows a kind tells a nearby player when either studies it** (recommended: fits Block's teaching aid); (b) knowledge is shared by every player in the world; (c) no teaching.
-     **Answered by Block (2026-12-22, on a card): (a), a player who knows a kind tells a nearby player when either studies it.** Not built yet.
+     **Answered by Block (2026-12-22, on a card): (a), a player who knows a kind tells a nearby player when either studies it.** Built (first draft on main, pull request 674).
 2027. **Should fly agaric do more than make you sick?** Built: sickness only ("Dizzy and sick" badge, health, water and food lost for some hours).
      Options: (a) **the view sways and blurs a little while it lasts** (recommended: true to life and tells the player what happened); (b) also slows you and stops sprinting; (c) sickness only, as built.
-     **Answered by Block (2026-12-22, on a card): (a), the view sways and blurs a little while it lasts, on top of the sickness.** Not built yet.
+     **Answered by Block (2026-12-22, on a card): (a), the view sways and blurs a little while it lasts, on top of the sickness.** Built (first draft on main, pull request 674).
 2028. **Should a hidden mushroom stand keep tall grass off its block all year?** Built: yes; every plant stand keeps its own block clear of tall grass, so a mushroom stand out of season leaves a small bare spot in a meadow.
      Options: (a) **let tall grass grow on a mushroom's block while nothing shows** (recommended: hides where they come up); (b) keep the spot clear, as built (like a fairy ring, a clue to where they grow).
-     **Answered by Block (2026-12-22, on a card): (a), tall grass grows on a mushroom's block while nothing shows.** Not built yet.
+     **Answered by Block (2026-12-22, on a card): (a), tall grass grows on a mushroom's block while nothing shows.** Built (first draft on main, pull request 674).
 2029. **More mushrooms later?** Built: the four pairs of question 2020 only.
      Options: (a) **honey fungus on stumps and dead logs, safe only cooked, beside the deadly funeral bell, with the tree regrowth work** (recommended); (b) puffballs and parasols on the meadow; (c) none for now.
-     **Answered by Block (2026-12-22, on a card): (b), puffballs and parasols on the meadow.** Not built yet.
+     **Answered by Block (2026-12-22, on a card): (b), puffballs and parasols on the meadow.** Built (first draft on main, pull request 674).

@@ -36,6 +36,7 @@ const CORNERS := [
 const WATER_DROP := 0.12
 const CURTAIN_MAX := 3     # cells (0.5 m) water may pour down a ledge beside its face
 const CURTAIN_OFF := 0.01  # metres a pouring face stands off the ledge it covers
+const WATER_OWN := 8.0         # a water top's vertex colour red is its own column's depth over this (the water shader's own_m)
 const WATER_DEEP := 6         # depth (blocks) past which water counts as deep
 const CS := 0.5   # cell size
 ## Neighbours of a block's top for path edges, in the bit order the block
@@ -56,8 +57,16 @@ static func _tint(x: int, y: int, z: int, salt: int) -> float:
 	return 0.93 + float(h) / 65535.0 * 0.12
 
 
+## A block's hash, for picking its look variant (`_layer`). The three odd
+## primes alone left the low bit as the parity of x + y + z, so a material
+## with two variants (sand, grass, dirt, granite) alternated them block by
+## block in a checkerboard (Kyle, 2026-12-25: the sea bed); the high bits are
+## folded down and mixed so neighbours pick their variants at random.
 static func _hash(x: int, y: int, z: int) -> int:
-	return ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 0x7FFFFFFF
+	var h: int = ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 0xFFFFFFFF
+	h = ((h ^ (h >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+	h = ((h ^ (h >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+	return (h ^ (h >> 16)) & 0x7FFFFFFF
 
 
 ## Texture face slot for direction d: 0 top, 1 side, 2 bottom.
@@ -259,7 +268,8 @@ static func worn_layers(tex: PackedInt32Array, worn: PackedByteArray) -> Vector4
 ## that meet there, each counted as water down from y (at most WATER_DEEP
 ## blocks), or as bank. A subdivided column (a half block on a river bed, a
 ## dug block water has flowed into) counts half a block of water where its
-## upper cell at the corner is water.
+## upper cell at the corner is water, and so does one under whole water
+## blocks (a sea bed 1.5 m down is a water block over a half block).
 static func _water_corner(pad: PackedInt32Array, cx: int, y: int, cz: int,
 		coff := PackedInt32Array(), cells := PackedInt32Array()) -> Vector2:
 	var depth := 0.0
@@ -287,8 +297,33 @@ static func _water_corner(pad: PackedInt32Array, cx: int, y: int, cz: int,
 			yy -= 1
 		if yy < 0:
 			n = WATER_DEEP   # deeper than this chunk shows
-		depth += n * 0.25
+		elif pad[p] == WATER:
+			n += _half_under(pad, coff, cells, x + z * P + yy * P2, 1 - (o & 1), 1 - (o >> 1))
+		depth += minf(n, WATER_DEEP) * 0.25
 	return Vector2(depth, bank)
+
+
+## Water in the upper half of padded block q, the bed under water blocks, at
+## its cell column (cx, cz): 0.5 in a wet half block, else 0.
+static func _half_under(pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array, q: int, cx: int, cz: int) -> float:
+	if pad[q] != SUBDIV or coff.is_empty() or coff[q] < 0:
+		return 0.0
+	return 0.5 if cells[coff[q] + cx + cz * 2 + 4] == WATER else 0.0
+
+
+## Mark a water top's four vertices (from `base`) with the water that stands
+## in its own column, in the colour's red (depth / WATER_OWN): the corner
+## depths (_water_corner) are means with the columns beside it, which can't
+## say whether the tide has left this one dry. `n` is the water counted so
+## far, `q` the padded block under it, (cx, cz) its cell column.
+static func _mark_own(wc: PackedColorArray, base: int, pad: PackedInt32Array, coff: PackedInt32Array,
+		cells: PackedInt32Array, n: float, q: int, cx: int, cz: int) -> void:
+	while q >= 0 and pad[q] == WATER and n < WATER_DEEP:
+		n += 1.0
+		q -= P2
+	n = float(WATER_DEEP) if q < 0 else n + _half_under(pad, coff, cells, q, cx, cz)
+	for k in range(base, base + 4):
+		wc[k].r = minf(n / WATER_OWN, 1.0)
 
 
 ## Material at cell (cx, cy, cz) counted from block p's own cells (each -1 to
@@ -392,6 +427,12 @@ static func _water_cells(wv: PackedVector3Array, wn: PackedVector3Array, wc: Pac
 			if d == 2:
 				for k in range(base, base + 4):
 					wu[k] = _water_corner(pad, x + int(round(wv[k].x - bpos.x)), y, z + int(round(wv[k].z - bpos.z)), coff, cells)
+				var solid: bool = cy == 0 or cells[co + cx + cz * 2] != WATER
+				if solid:
+					for k in range(base, base + 4):
+						wc[k].r = 0.5 / WATER_OWN
+				else:
+					_mark_own(wc, base, pad, coff, cells, 1.0, p - P2, cx, cz)
 			var low := d != 2 and _cell_at(pad, coff, cells, p, nx, ny - 1, nz) == WATER
 			for k in range(base, base + 4):
 				if wv[k].y > origin.y + 0.25:
@@ -1232,6 +1273,7 @@ static func build(snap: Dictionary) -> Dictionary:
 									if d == 2:
 										for k in range(sb, sb + 4):
 											wu[k] = _water_corner(pad, x + int(round(wv[k].x - bpos.x)), y, z + int(round(wv[k].z - bpos.z)), coff, cells)
+										_mark_own(wc, sb, pad, coff, cells, 0.0, p, fx, fz)
 									var sl := d != 2 and fy == 0 and _drop_below(pad, coff, cells, q)
 									for k in range(sb, sb + 4):
 										if wv[k].y > bpos.y + 0.75 and (top_open or d == 2):
@@ -1253,6 +1295,7 @@ static func build(snap: Dictionary) -> Dictionary:
 							# the bank meets it, for the shader's colour and foam.
 							for k in range(base, base + 4):
 								wu[k] = _water_corner(pad, x + int(round(wv[k].x - bpos.x)), y, z + int(round(wv[k].z - bpos.z)), coff, cells)
+							_mark_own(wc, base, pad, coff, cells, 0.0, p, 0, 0)
 						# A side over a lowered water surface (a step down, a
 						# waterfall's foot) reaches down to it: no seam.
 						var low := d != 2 and _drop_below(pad, coff, cells, q)

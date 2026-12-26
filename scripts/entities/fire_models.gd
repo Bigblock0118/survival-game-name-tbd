@@ -13,6 +13,8 @@ const FX := "res://assets/textures/fx/"
 const BASE: Array[String] = ["Scorched ground", "Rough stone ring", "Uneven ash bed"]
 ## The pack's flame and smoke cards are only placeholders (its README): never shown.
 const PLACEHOLDERS: Array[String] = ["Flame_preview", "Smoke_preview"]
+## The campfire models, one per look (parts() picks among them).
+const STAGE_FILES: Array[String] = ["campfire_unlit", "campfire_burning", "campfire_embers", "campfire_spent"]
 
 
 ## Which model and which of its parts a fire shows, and whether EntityViews
@@ -86,6 +88,32 @@ static func _tex(name: String) -> Texture2D:
 	if not Engine.has_meta(key):
 		Engine.set_meta(key, load(FX + name + ".png") if ResourceLoader.exists(FX + name + ".png") else null)
 	return Engine.get_meta(key)
+
+
+## Every stage's campfire model and the flame, smoke and spark pictures,
+## made behind the loading screen (EntityViews.prewarm_models): the first
+## fire laid and the first one lit each held a frame for 25 to 60 ms making
+## them, and a band camp's fire is lit as a player walks up to it.
+static func prewarm() -> void:
+	for file in STAGE_FILES:
+		var n := ModelMeshes.instance(path(file))
+		if n != null:
+			n.free()
+	has_fx()
+
+
+## Is every stage's campfire model made already (its meshes kept by VoxelItems)?
+static func prewarmed() -> bool:
+	if not Engine.has_meta(VoxelItems.META) or not Engine.has_meta("fire_fx_spark"):
+		return false
+	var meshes: Dictionary = (Engine.get_meta(VoxelItems.META) as Dictionary).get("meshes", {})
+	var made := {}
+	for mk in meshes:
+		made[str(mk).get_slice("#", 0)] = true
+	for file in STAGE_FILES:
+		if not made.has(path(file).trim_prefix(VoxelItems.PATH)):
+			return false
+	return true
 
 
 static func has_fx() -> bool:

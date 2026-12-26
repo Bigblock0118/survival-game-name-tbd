@@ -20,6 +20,7 @@ const FORWARDED := {
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
 	"request_thrust": [TYPE_VECTOR3],
+	"request_haul_line": [],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
@@ -36,6 +37,7 @@ const FORWARDED := {
 	"request_map_stroke": [],
 	"request_spin": [],
 	"request_wheel_spin": [TYPE_INT],
+	"request_hold_e": [TYPE_DICTIONARY],
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
 	"request_map_name": [TYPE_STRING, TYPE_STRING],
@@ -45,8 +47,10 @@ const FORWARDED := {
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
+	"request_drag": [TYPE_INT],
 	"request_board": [TYPE_BOOL],
 	"request_steer": [TYPE_FLOAT],
+	"request_paddle": [TYPE_BOOL],
 	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
@@ -64,6 +68,9 @@ const FORWARDED := {
 	"debug_skip_hours": [TYPE_FLOAT],
 	"debug_refill": [],
 	"debug_set_weather": [TYPE_STRING],
+	"debug_set_block_prank": [TYPE_BOOL],   # PRANK: remove before release (Kyle, 2026-12-24); any player can flip it, the last change wins (Kyle, 2026-12-24)
+	"debug_set_god": [TYPE_BOOL],
+	"debug_strand_whale": [],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -71,6 +78,10 @@ var forward: Callable
 ## Where the local player is, sent to the host by NetSession every net tick.
 var local_pos := Vector3.ZERO
 var local_yaw := 0.0
+## True once this game has joined a host and holds its world (NetSession):
+## from then on the land ahead of the player is made in the background.
+var land_ahead := false
+var _land_accum := 0.0
 
 
 ## True when `args` fits what the host accepts for `method`.
@@ -98,9 +109,34 @@ func _send(method: String, args: Array, res := {}) -> Dictionary:
 
 # The client simulates nothing: the host steps the world, the meters, the
 # fires and the animals, and sends the results.
-func tick(_delta: float) -> void:
+func tick(delta: float) -> void:
 	world.take_edits()
 	world.take_growth_edits()
+	if land_ahead:
+		_make_land_ahead(delta)
+
+
+## Land this player is walking toward is made in the background, a little
+## each frame, as the host's tick makes it for every player
+## (`VoxelWorld.queue_regions_near`, `step_regions`), and its entities join
+## over the next frames (`GeneratedEntities.join_some`). A client used to
+## make a region only when it first read a column of it, at once: a freeze
+## of seconds at every 512 m of new land (the 2026-12-23 bug test, Kyle).
+## The land comes from the seed, the same on every machine; what the host
+## changed in it is sent as before.
+func _make_land_ahead(delta: float) -> void:
+	var at: Array = [local_pos]
+	_land_accum += delta
+	if _land_accum >= UNLOAD_INTERVAL:
+		_land_accum = 0.0
+		world.queue_regions_near(at, world.keep_m + REGION_AHEAD_M)
+	FrameBudget.set_urgent(world.pending_region_m(at) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M)
+	var t0 := Time.get_ticks_usec()
+	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
+	FrameBudget.spend(t0)
+	t0 = Time.get_ticks_usec()
+	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))
+	FrameBudget.spend(t0)
 
 
 func cure_now() -> void:
@@ -164,6 +200,10 @@ func request_throw(_pid: int, dir: Vector3) -> Dictionary:
 
 func request_thrust(_pid: int, dir: Vector3) -> Dictionary:
 	return _send("request_thrust", [dir])
+
+
+func request_haul_line(_pid: int) -> Dictionary:
+	return _send("request_haul_line", [])
 
 
 func request_scoop(_pid: int, target: Dictionary) -> Dictionary:
@@ -232,6 +272,10 @@ func request_wheel_spin(_pid: int, id: int) -> Dictionary:
 	return _send("request_wheel_spin", [id])
 
 
+func request_hold_e(_pid: int, target: Dictionary) -> Dictionary:
+	return _send("request_hold_e", [target])
+
+
 func request_map_touch(_pid: int) -> Dictionary:
 	return _send("request_map_touch", [])
 
@@ -265,6 +309,10 @@ func request_hitch(_pid: int) -> Dictionary:
 	return _send("request_hitch", [])
 
 
+func request_drag(_pid: int, id: int) -> Dictionary:
+	return _send("request_drag", [id])
+
+
 ## Getting out shows at once in the mirror, so the player's own client
 ## doesn't seat them again before the host's state comes back.
 func request_board(pid: int, on: bool) -> Dictionary:
@@ -272,8 +320,14 @@ func request_board(pid: int, on: bool) -> Dictionary:
 		var e := Canoes.riding(self, pid)
 		players[pid].erase("boat")
 		if not e.is_empty():
-			e.erase("rider")
+			if int(e.get("rider", -1)) == pid:
+				e.erase("rider")
+			(e.get("crew", []) as Array).erase(pid)   # a hide boat's or raft's crew (Kyle, 2026-12-24)
 	return _send("request_board", [on])
+
+
+func request_paddle(_pid: int, on: bool) -> Dictionary:
+	return _send("request_paddle", [on])
 
 
 func request_steer(pid: int, yaw: float) -> Dictionary:
@@ -356,8 +410,23 @@ func debug_refill(_pid: int) -> void:
 	_send("debug_refill", [])
 
 
+func debug_set_god(_pid: int, on: bool) -> void:
+	_send("debug_set_god", [on])
+
+
+func debug_strand_whale(_pid: int) -> void:
+	_send("debug_strand_whale", [])
+
+
 func debug_set_weather(_pid: int, kind: String) -> void:
 	_send("debug_set_weather", [kind])
+
+
+## The Block prank can be flipped by any player (Kyle, 2026-12-24): the call
+## goes to the host, which applies it for everyone, and the last change wins.
+# PRANK: remove before release (Kyle, 2026-12-24)
+func debug_set_block_prank(_pid: int, on: bool) -> void:
+	_send("debug_set_block_prank", [on])
 
 
 ## The Jimbo debuff is the host's switch (Block, 2026-12-23): a client's

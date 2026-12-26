@@ -44,8 +44,27 @@ static func mark_index(mark: String) -> int:
 
 
 ## The next mark after `mark` (C).
-static func next_mark(mark: String) -> String:
-	return MARKS[(MARKS.find(mark) + 1) % MARKS.size()]
+static func next_mark(mark: String, a: GameAuthority = null, pid := 0) -> String:
+	var options := MARKS.duplicate()
+	if a != null:
+		for motif in CaveCamps.cfg()["motifs"]:
+			var id := str(motif["id"])
+			if Journal.has(a, pid, "carving:" + id):
+				options.append(id)
+	return options[(options.find(mark) + 1) % options.size()]
+
+
+static func cave_mark(id: String) -> bool:
+	for motif in CaveCamps.cfg()["motifs"]:
+		if motif["id"] == id:
+			return true
+	return false
+
+
+static func mark_name(id: String) -> String:
+	if id.begins_with("cave_"):
+		return str(Carvings.motif(id.get_slice("/", 0)).get("title", id))
+	return str(MARK_NAMES.get(id, id))
 
 
 ## True when paint right-clicked at this target would paint a block face.
@@ -233,7 +252,7 @@ static func scrape(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary
 	var m: Array = faces[key]
 	faces.erase(key)
 	a.world.set_block_data(b, "paint", faces, a.clock.hours)   # {} once bare: PaintViews draws nothing
-	a.feedback.emit(pid, "You scrape off %s in %s paint." % [MARK_NAMES.get(str(m[0]), str(m[0])), str(m[1])])
+	a.feedback.emit(pid, "You scrape off %s in %s paint." % [mark_name(str(m[0])), str(m[1])])
 	return {"ok": true, "action": "scrape_paint", "position": Vector3(b) + Vector3(0.5, 0.5, 0.5) + Vector3(n) * 0.5}
 
 
@@ -315,19 +334,34 @@ static func apply(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	if why != "":
 		return a._fail(pid, why)
 	var mark := str(target.get("mark", MARKS[0]))
-	if not MARKS.has(mark):
-		mark = MARKS[0]
+	var blocks: Array[Vector3i] = [b]
+	if cave_mark(mark):
+		if not Journal.has(a, pid, "carving:" + mark):
+			return a._fail(pid, "Copy that painting into your journal first.")
+		if not FACES.has(n) or n.y != 0:
+			return a._fail(pid, "Aim at the bottom left of a wall.")
+		blocks = Carvings.blocks({"base": b, "right": Vector3i(n.z, 0, -n.x)})
+		for cell in blocks:
+			if not a._in_reach(pid, Vector3(cell) + Vector3.ONE * 0.5 + Vector3(n) * 0.5):
+				return a._fail(pid, "Bring the whole painting within reach.")
+			if why_not(a, cell, n) != "":
+				return a._fail(pid, "The painting needs four clear faces, two across and two high.")
+	elif not MARKS.has(mark):
+		return a._fail(pid, "Unknown paint mark.")
 	var colour := str(paint_cfg(item).get("name", "red"))
-	var cur: Array = a.world.get_block_data(b, "paint")
-	var faces: Dictionary = (cur[0] as Dictionary).duplicate() if not cur.is_empty() else {}
-	var entry: Array = [mark, colour]
-	if not water_of(item).is_empty():
-		entry.append(a.clock.hours)   # water paint fades from now (strength)
-	faces[str(face_of(n))] = entry
-	a.world.set_block_data(b, "paint", faces, a.clock.hours)
+	# Keep the existing per-face record. Each quarter can fade or be scraped independently.
+	for i in blocks.size():
+		var cell := blocks[i]
+		var cur: Array = a.world.get_block_data(cell, "paint")
+		var faces: Dictionary = (cur[0] as Dictionary).duplicate() if not cur.is_empty() else {}
+		var entry: Array = [mark if blocks.size() == 1 else "%s/%d" % [mark, i], colour]
+		if not water_of(item).is_empty():
+			entry.append(a.clock.hours)
+		faces[str(face_of(n))] = entry
+		a.world.set_block_data(cell, "paint", faces, a.clock.hours)
 	Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "You daub %s in %s %spaint." % [MARK_NAMES.get(mark, mark), colour, "" if water_of(item).is_empty() else "water "])
+	a.feedback.emit(pid, "You daub %s in %s %spaint." % [mark_name(mark), colour, "" if water_of(item).is_empty() else "water "])
 	return {"ok": true, "action": "paint", "position": Vector3(b) + Vector3(0.5, 0.5, 0.5) + Vector3(n) * 0.5, "mark": mark}
 
 

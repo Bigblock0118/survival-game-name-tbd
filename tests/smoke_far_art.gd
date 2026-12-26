@@ -31,6 +31,16 @@ static func _sprites(t) -> void:
 		if not ResourceLoader.exists("res://assets/textures/entities/%s.png" % file):
 			bad.append("%s missing" % file)
 	t.check(bad.is_empty(), "frame sizes are sane and each sprite exists (%s)" % ", ".join(bad.slice(0, 6)))
+	# Every voxel plant model with a far sprite has its frame size: a merge
+	# that rewrote this file once dropped the sea plants' and meadowsweet's.
+	var no_frame: Array[String] = []
+	var vp = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/voxel_plants.json"))
+	if vp is Dictionary:
+		for k in vp:
+			var file := String(k).replace("plant.", "plant_")
+			if String(k).begins_with("plant.") and not frames.has(file) and ResourceLoader.exists("res://assets/textures/entities/%s.png" % file):
+				no_frame.append(file)
+	t.check(no_frame.is_empty(), "every voxel plant's far sprite has a frame size (missing: %s)" % ", ".join(no_frame.slice(0, 6)))
 	# A modelled plant is drawn at its model's frame, as large as its near model.
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)
@@ -81,6 +91,27 @@ static func _far_trees(t) -> void:
 				and ResourceLoader.exists(String(l["albedo"])) and ResourceLoader.exists(String(l["normal"]))
 			t.check(ok, "%s far view has size, frames and atlases" % sp)
 	t.check(BlockTextures.far_trees("birch").is_empty(), "birch (a pack tree) has no built far views")
+	# Compressed with mipmaps, like every picture the world draws (the video
+	# memory pass; five wildwood species went in uncompressed).
+	for sp in ["pine", "spruce", "elm", "yew", "alder", "beech", "linden", "ash", "maple", "hornbeam", "crab_apple", "wild_cherry"]:
+		var packed := BlockTextures.far_trees(sp).size() == 3
+		for l in BlockTextures.far_trees(sp):
+			for part in ["albedo", "normal"]:
+				var img: Image = (load(String(l[part])) as Texture2D).get_image()
+				packed = packed and img != null and img.is_compressed() and img.has_mipmaps()
+		t.check(packed, "%s's far view pictures are compressed with mipmaps" % sp)
+	# Trees that drop their leaves have a bare atlas in the same frames
+	# (Kyle, 2026-12-23: far bare trees were a speckle of crown pixels).
+	for sp: String in SeasonLook.cfg()["deciduous"]:
+		if BlockTextures.far_trees(sp).is_empty():
+			continue   # a pack tree (oak, birch): smoke_tree_pack checks its bare atlas
+		var bare_ok := BlockTextures.far_trees(sp).size() == 3
+		for l in BlockTextures.far_trees(sp):
+			var bt: Texture2D = load(String(l["bare"])) if l.has("bare") else null
+			var at: Texture2D = load(String(l["albedo"]))
+			bare_ok = bare_ok and bt != null and bt.get_size() == at.get_size()
+		t.check(bare_ok, "%s's far views each have a bare atlas the size of the leafy one" % sp)
+	t.check(not (BlockTextures.far_trees("pine")[0] as Dictionary).has("bare"), "an evergreen's far view has no bare atlas")
 	# A built tree, once a camera is known, goes to its far view's key; a
 	# birch keeps its own.
 	var ents := EntityManager.new()
@@ -102,5 +133,10 @@ static func _far_trees(t) -> void:
 	t.check(absf(xf.basis.get_scale().y - 14.0 / 16.0) < 0.001, "a far tree quad is scaled to the tree's height")
 	var look := views._impostor_look("pine#1")
 	t.check(not look.is_empty() and look["material"] is ShaderMaterial, "a built tree's far look makes a material")
+	t.check((look["material"] as ShaderMaterial).get_shader_parameter("has_bare") != true, "a pine's far look shows no bare picture")
+	for key in ["elm#0", "alder#2", "beech#1", "wild_cherry#0", "oak", "birch"]:
+		var bm: ShaderMaterial = views._impostor_look(key)["material"]
+		t.check(bm.get_shader_parameter("has_bare") == true and bm.get_shader_parameter("bare_tex") is Texture2D,
+			"%s's far look goes over to its bare picture as the leaves fall" % key)
 	views.queue_free()
 	ents.queue_free()

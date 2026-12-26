@@ -21,6 +21,7 @@ static func run(t, site: Vector3i) -> void:
 	_build(t, a, fid)
 	_fire_pots(t, a, fid)
 	_burn_lime(t, a, fid)
+	_light(t, a, fid)
 	_take_down(t, a, fid)
 	_look(t)
 	if not a.entities.get_entity(fid).is_empty():
@@ -156,6 +157,65 @@ static func _burn_lime(t, a: GameAuthority, fid: int) -> void:
 	t.check(a.count_item(1, "quicklime") == 4 and Kiln.chamber(e).is_empty(), "4 limestone give 4 quicklime (%d)" % a.count_item(1, "quicklime"))
 	t.check(GameData.item("quicklime").get("weight", 1.0) < GameData.item("limestone_rubble").get("weight", 0.0) * 0.7,
 		"quicklime weighs far less than the limestone it came from")
+
+
+## Lighting the firebox the way a player does (Block couldn't light one,
+## 2026-12-24, question 4310): the target box says to lay tinder first, tinder
+## and sticks right-clicked on, a fire drill held on it; then rain falling on a
+## sealed kiln doesn't put its fire out, as it does an open fire's.
+static func _light(t, a: GameAuthority, fid: int) -> void:
+	var e := a.entities.get_entity(fid)
+	t._clear_inv()
+	var box := HintBox.new()
+	FireHints.fill(_ctx(t, "fire_drill"), e, box)
+	var said := ""
+	for act in box.acts:
+		if str(act[0]) == "Hold LMB":
+			said = str(act[1])
+	t.check(said.contains("tinder in the firebox"), "holding a drill at a cold kiln, the box says to lay tinder in the firebox first (%s)" % said)
+	for item in ["tinder_bundle", "stick", "stick", "stick", "firewood"]:
+		a.give(1, item, 1)
+		_click(t, a, item, fid)
+	t.check(str(e["stage"]) == "laid" and (e["lay"] as Array).size() == 4, "tinder, sticks and wood go into the firebox (%s, %d)" % [e["stage"], (e["lay"] as Array).size()])
+	var r := {}
+	for i in 80:
+		r = t._swing("fire_drill", {"kind": "entity", "id": fid})
+		if r.get("lit", false) or not r.get("ok", false):
+			break
+	t.check(r.get("lit", false) and str(e["stage"]) in Fires.BURNING, "a fire drill held on the kiln lights its firebox (%s)" % r.get("reason", e["stage"]))
+	var saved_h: float = a.clock.hours
+	Climate.set_fixed(false)
+	Climate.set_weather_override("rain")
+	var open_f := Fires.make_fire((e["pos"] as Vector3) + Vector3(3.0, 0.0, 0.0))
+	open_f["stage"] = "kindling"
+	t.check(Weather.falls_on_fire(a, open_f) and not Weather.falls_on_fire(a, e), "rain falls on an open fire but not into a sealed kiln")
+	for i in 4:
+		Weather.rain_on_fire(a, e, 0.25)
+		Weather.rain_on_fire(a, open_f, 0.25)
+	t.check(str(e["stage"]) in Fires.BURNING and str(open_f["stage"]) == "out",
+		"an hour of rain puts out an open fire but not the kiln's (%s, %s)" % [e["stage"], open_f["stage"]])
+	Climate.set_weather_override("")
+	Climate.set_fixed(true)
+	a.clock.hours = saved_h
+	for k in ["lay", "cook"]:
+		e[k] = []
+	e["tinder"] = {}
+	e["stage"] = "out"
+	e["stage_h"] = 0.0
+	e["burn_h"] = 0.0
+	e["heat_v"] = 0.0
+
+
+static func _ctx(t, tool: String) -> HintCtx:
+	var c := HintCtx.new()
+	c.authority = t.authority
+	c.entities = t.authority.entities
+	c.world = t.authority.world
+	c.clock = t.authority.clock
+	c.pid = 1
+	c.tool = tool
+	c.tool_q = 50.0
+	return c
 
 
 static func _take_down(t, a: GameAuthority, fid: int) -> void:

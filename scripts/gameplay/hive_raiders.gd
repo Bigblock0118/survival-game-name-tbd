@@ -131,6 +131,7 @@ static func raid(a: GameAuthority, e: Dictionary, sp: String, h: float) -> void:
 		e["nest_open_h"] = h
 	e["combs"] = n - took
 	e["combs_h"] = a.clock.hours
+	Bees.mark_year(a, e)
 	var ate_brood := false
 	if n - took <= 0:
 		# Down to the brood: it eats that too, and the colony leaves.

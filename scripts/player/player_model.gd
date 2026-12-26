@@ -66,6 +66,8 @@ const FUR_LOOKS := {
 	"fox_hide": ["surface.player_fur", Color(0.66, 0.36, 0.18), Color(1.3, 0.7, 0.4)],
 	"badger_hide": ["surface.player_fur", Color(0.52, 0.51, 0.48), Color(0.86, 0.85, 0.82)],
 	"bear_hide": ["surface.player_fur", Color(0.36, 0.25, 0.16), Color(0.62, 0.44, 0.3)],
+	"otter_hide": ["surface.player_fur", Color(0.3, 0.22, 0.16), Color(0.56, 0.42, 0.3)],
+	"seal_hide": ["surface.player_fur", Color(0.46, 0.45, 0.42), Color(0.8, 0.78, 0.72)],
 }
 const LEATHER_LOOKS := {
 	"deer_hide": ["surface.player_hide", Color(0.5, 0.36, 0.25), Color(1.04, 0.98, 0.9)],
@@ -148,12 +150,14 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 	# Inner layers first, so the order of `worn` doesn't matter.
 	var order := ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face"]
 	var mats: Dictionary = worn.get("mats", {})
+	var plain := mat
 	for slot in order:
 		if not worn.has(slot):
 			continue
 		var id := str(worn[slot])
 		if id == "":
 			continue
+		mat = painted_material(plain, str(worn.get("tints", {}).get(slot, "")))
 		match slot:
 			"shirt":
 				if id == "rough_fibre_tunic":
@@ -198,7 +202,7 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 					_fur_hat(torso, mat, fur_look(str(mats.get(slot, "")), FUR_LOOKS["beaver_hide"]))
 	# The map in the map slot hangs at the hip (Block, question 2145).
 	if str(worn.get("map", "")) != "":
-		_hip_map(hips, mat, str(worn["map"]))
+		_hip_map(hips, plain, str(worn["map"]))
 	return root
 
 
@@ -235,7 +239,7 @@ static func material(look: Array) -> Material:
 		return _flat(look)
 	var m := ShaderMaterial.new()
 	m.shader = load(EntityViews.SURFACE_SHADER)
-	m.set_shader_parameter("textures", _textures())
+	BlockTextures.bind_entity_pages(m, _textures())
 	m.set_shader_parameter("layer", float(layer))
 	m.set_shader_parameter("flat_colour", look[1])
 	m.set_shader_parameter("tint", look[2])
@@ -252,7 +256,7 @@ static func body_material(look: Array) -> Material:
 		return _flat(look)
 	var m := ShaderMaterial.new()
 	m.shader = load(PLAYER_SHADER)
-	m.set_shader_parameter("textures", _textures())
+	BlockTextures.bind_entity_pages(m, _textures())
 	m.set_shader_parameter("layer", float(layer))
 	m.set_shader_parameter("flat_colour", look[1])
 	m.set_shader_parameter("tint", look[2])
@@ -267,9 +271,9 @@ static func _flat(look: Array) -> Material:
 	return sm
 
 
-static func _textures() -> Texture2DArray:
+static func _textures() -> Array:
 	if not Engine.has_meta("player_model_textures"):
-		Engine.set_meta("player_model_textures", BlockTextures.texture_array())
+		Engine.set_meta("player_model_textures", BlockTextures.entity_texture_pages())
 	return Engine.get_meta("player_model_textures")
 
 
@@ -958,3 +962,60 @@ static func _cloth_cloak(torso: Node3D, mat: Callable, look: Array) -> void:
 	_merged(cloak, "hems", edges, hem)
 	_box(cloak, Vector3(0.14, 0.45, 0.145), Vector3(0.09, 0.016, 0.016), mat.call(BONE)).name = "pin"
 
+
+
+static func worn_tints(inv: Dictionary) -> Dictionary:
+	var out := {}
+	var slots: Array = inv.get("worn", [])
+	for i in slots.size():
+		if slots[i] is Dictionary and slots[i].has("tint"):
+			out[Inventory.WORN_SLOTS[i]] = slots[i]["tint"]
+	var back = Inventory.get_slot(inv, "back:0")
+	if back is Dictionary and back.has("tint"):
+		out["back"] = back["tint"]
+	return out
+
+
+static func painted_look(lk: Array, pigment: String) -> Array:
+	if pigment == "":
+		return lk
+	var wash := Color.WHITE.lerp(Paint.colour_of(pigment), 0.75)
+	return [lk[0], lk[1] * wash, lk[2] * wash]
+
+
+static func painted_material(base: Callable, pigment: String) -> Callable:
+	if pigment == "":
+		return base
+	return func(lk: Array) -> Material: return base.call(painted_look(lk, pigment))
+
+
+## Held pack meshes share materials with other items. Override only this instance.
+static func paint_held(root: Node, pigment: String) -> void:
+	if pigment == "" or root == null:
+		return
+	var wash := Color.WHITE.lerp(Paint.colour_of(pigment), 0.75)
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var painted_mesh: Mesh
+		for i in mi.mesh.get_surface_count():
+			var src := mi.get_active_material(i)
+			if src == null:
+				continue
+			var copy := src.duplicate() as Material
+			if copy is BaseMaterial3D:
+				copy.albedo_color *= wash
+			elif copy is ShaderMaterial:
+				for key in ["tint", "flat_colour", "albedo"]:
+					var c = copy.get_shader_parameter(key)
+					if c is Color:
+						copy.set_shader_parameter(key, c * wash)
+			if mi.material_override != null:
+				mi.material_override = copy
+				break
+			if painted_mesh == null:
+				painted_mesh = mi.mesh.duplicate() as Mesh
+			painted_mesh.surface_set_material(i, copy)
+		if painted_mesh != null:
+			mi.mesh = painted_mesh

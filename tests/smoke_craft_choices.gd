@@ -50,8 +50,11 @@ static func run(t, site: Vector3i) -> void:
 	for x in all:
 		by[str(x["rid"])] = x
 	t.check(bool(by["haft"]["ready"]) and bool(by["haft"]["fits_held"]), "an axe haft can be carved now with the flake in hand")
-	t.check(not bool(by["stone_knife"]["ready"]) and str(by["stone_knife"]["why"]).contains("cordage"),
-		"a stone knife says what it lacks (\"%s\")" % str(by["stone_knife"]["why"]))
+	t.check(not bool(by["flail"]["ready"]) and str(by["flail"]["why"]).contains("cordage"),
+		"a flail says what it lacks (\"%s\")" % str(by["flail"]["why"]))
+	# Put together in the hands, not on the ground (Block, 2026-12-26).
+	t.check(not bool(by["stone_knife"]["ready"]) and str(by["stone_knife"]["why"]).contains("in your hands"),
+		"a stone knife says it is made in the hands (\"%s\")" % str(by["stone_knife"]["why"]))
 	var seen_missing := false
 	var order_ok := true
 	for x in all:
@@ -78,16 +81,20 @@ static func run(t, site: Vector3i) -> void:
 		and str(more[0]["label"]).begins_with("Show %d more" % int(vis["hidden"])),
 		"the pick list by the crosshair narrows the same way, opens on a recipe, with \"%s\" above picking it back up" % (str(more[0]["label"]) if more.size() > 0 else "?"))
 	var pr_all := CraftInWorld.rows(e, a, 1, true)
+	var flail := pr_all.filter(func(x): return str(x["id"]) == "flail")
+	t.check(pr_all.size() > pr.size() and flail.size() == 1 and bool(flail[0]["ok"]) and bool(flail[0]["greyed"]) and str(flail[0]["why"]).contains("cordage"),
+		"showing all lists the rest; a flail is greyed, says it needs cordage, and can still be chosen")
 	var knife := pr_all.filter(func(x): return str(x["id"]) == "stone_knife")
-	t.check(pr_all.size() > pr.size() and knife.size() == 1 and bool(knife[0]["ok"]) and bool(knife[0]["greyed"]) and str(knife[0]["why"]).contains("cordage"),
-		"showing all lists the rest; a stone knife is greyed, says it needs cordage, and can still be chosen")
+	t.check(knife.size() == 1 and not bool(knife[0]["ok"]) and bool(knife[0]["greyed"]),
+		"a stone knife is greyed and can't be chosen on the ground")
 	t.check(pr_all.any(func(x): return bool(x.get("heading", false))), "the long list in the world has headings too")
 	t._hold_last("chert_flake")
 	t.check(int(CraftChoices.visible_entries(all, ToolDefs.HAND)["hidden"]) == 0, "an empty hand shows everything")
 	t.check(int(CraftChoices.visible_entries(all, "chert_flake", "", true)["hidden"]) == 0, "show all shows everything")
 	var heads := (CraftChoices.visible_entries(all, ToolDefs.HAND)["rows"] as Array).filter(func(x): return x.has("heading"))
 	var head_names := heads.map(func(x): return str(x["heading"]))
-	t.check(heads.size() >= 3 and head_names[-1] == CraftChoices.MISSING_GROUP, "a long list gets headings, with \"%s\" last (%s)" % [CraftChoices.MISSING_GROUP, str(head_names)])
+	# Headings are the two runs now, each listed earliest first (Block, 2026-12-25; smoke_craft_order).
+	t.check(heads.size() >= 2 and head_names[-1] == CraftChoices.MISSING_GROUP, "a long list gets headings, with \"%s\" last (%s)" % [CraftChoices.MISSING_GROUP, str(head_names)])
 	var dig := (CraftChoices.visible_entries(all, "chert_flake", "dig st")["rows"] as Array).filter(func(x): return not x.has("heading"))
 	t.check(dig.size() == 3 and dig.all(func(x): return str(x["name"]).begins_with("Digging stick")),
 		"typing \"dig st\" finds the three digging sticks (%d)" % dig.size())
@@ -120,28 +127,32 @@ static func run(t, site: Vector3i) -> void:
 	var per_us := (Time.get_ticks_usec() - t0) / 20.0
 	t.check(per_us < 3000.0, "naming the likely craft for a stick takes %.0f us (the crosshair box keeps it until the inventory changes)" % per_us)
 
-	# Two hands: an axe head in the hand, a haft in the off-hand, hold R.
+	# Two hands: a plank in the hand, a stick in the off-hand, hold R: a
+	# pulley block worked in one go. (Hafted tools are joined part by part
+	# instead: smoke_hand_joins.gd.)
 	t._clear_inv()
 	_clear_off(a)
 	var inv := a.inventory(1)
-	inv["hotbar"][0] = _stack("stone_axe_head", 70.0)
+	inv["hotbar"][0] = _stack("plank", 70.0)
 	inv["sel"] = 0
-	inv["offhand"][0] = _stack("haft", 60.0)
+	inv["offhand"][0] = _stack("stick", 60.0)
+	a.give_stack(1, _stack("plank", 70.0))
 	a.give_stack(1, _stack("cordage", 55.0))
-	t.check(HandAssembly.match_recipe(a, 1) == "hafted_stone_axe", "a head in one hand and a haft in the other make a hafted axe, no list")
-	var p := HandAssembly.plan(a, 1, "hafted_stone_axe")
-	t.check(not bool(p["ok"]) and str(p["why"]).contains("cutting tool"), "carving the socket needs a cutting tool on you (\"%s\")" % str(p["why"]))
+	CraftChoices.remember(a, 1, "plank", "pulley_block")   # planks and a stick make several things: the last pick wins
+	t.check(HandAssembly.match_recipe(a, 1) == "pulley_block", "a plank in one hand and a stick in the other make a pulley block, no list (%s)" % HandAssembly.match_recipe(a, 1))
+	var p := HandAssembly.plan(a, 1, "pulley_block")
+	t.check(not bool(p["ok"]) and str(p["why"]).contains("cutting tool"), "carving the cheeks needs a cutting tool on you (\"%s\")" % str(p["why"]))
 	t.check(HandAssembly.hint_text(a, 1).contains("Hold R"), "the hint box says to hold R (\"%s\")" % HandAssembly.hint_text(a, 1))
 	inv["hotbar"][3] = _stack("chert_flake", 50.0)
-	p = HandAssembly.plan(a, 1, "hafted_stone_axe")
-	t.check(bool(p["ok"]) and int(p["total"]) == 4 + 2 + 5, "with a flake in the belt it plans 11 swings, the glue skipped without pitch (%d, %s)" % [int(p.get("total", 0)), str(p["why"])])
-	t.check(not HandAssembly.suits(GameData.recipe("spear_point")) and not HandAssembly.suits(GameData.recipe("copper_axe")),
-		"knapping and cold-hammering still need a workpiece")
+	p = HandAssembly.plan(a, 1, "pulley_block")
+	t.check(bool(p["ok"]) and int(p["total"]) == 6 + 8 + 4, "with a flake in the belt it plans 18 swings (%d, %s)" % [int(p.get("total", 0)), str(p["why"])])
+	t.check(not HandAssembly.suits(GameData.recipe("spear_point")) and HandAssembly.hands_from(GameData.recipe("copper_axe")) == 2,
+		"knapping needs a workpiece, and a copper axe's cold-hammering and grinding come before its hafting in the hands")
 	t.check(ReplicaAuthority.FORWARDED.has("request_hand_work") and ReplicaAuthority.args_ok("request_hand_work", []), "co-op clients forward request_hand_work")
 	a.players[1]["skills"] = {}
 	t.tick(5000)
 	var r := a.request_hand_work(1)
-	t.check(r.get("ok", false) and inv["offhand"][0] != null and inv["hotbar"][0] != null, "a swing works the socket and takes nothing yet")
+	t.check(r.get("ok", false) and inv["offhand"][0] != null and inv["hotbar"][0] != null, "a swing carves and takes nothing yet")
 	t.check(str(a.request_hand_work(1).get("reason", "")) == "rate", "a second swing straight after is too fast")
 	var n := 1
 	while not r.get("completed", false) and n < 40:
@@ -149,30 +160,31 @@ static func run(t, site: Vector3i) -> void:
 		r = a.request_hand_work(1)
 		n += 1
 	var made: Dictionary = r.get("output", {})
-	t.check(r.get("completed", false) and n == 11 and str(made.get("item", "")) == "hafted_stone_axe", "11 swings make a hafted stone axe (%d)" % n)
-	t.check(a.count_item(1, "stone_axe_head") == 0 and inv["offhand"][0] == null and a.count_item(1, "cordage") == 0 and a.count_item(1, "hafted_stone_axe") == 1,
-		"the head, haft and cordage are used and the axe is in the inventory")
-	t.check(Durability.fraction(inv["hotbar"][3]) < 0.999, "the flake on the belt wore carving the socket")
+	t.check(r.get("completed", false) and n == 18 and str(made.get("item", "")) == "pulley_block", "18 swings make a pulley block (%d)" % n)
+	t.check(a.count_item(1, "plank") == 0 and inv["offhand"][0] == null and a.count_item(1, "cordage") == 0 and a.count_item(1, "pulley_block") == 1,
+		"the planks, stick and cordage are used and the pulley block is in the inventory")
+	t.check(Durability.fraction(inv["hotbar"][3]) < 0.999, "the flake on the belt wore carving")
 	t.check(not a.players[1].has(HandAssembly.JOB) and HandAssembly.progress(a, 1) == 0.0, "the job is cleared when it's done")
 	# The same parts on a workpiece on the ground come out at the same quality.
-	var wp := Crafting.make_workpiece(_stack("stone_axe_head", 70.0), Vector3.ZERO, "ground")
-	wp["recipe"] = "hafted_stone_axe"
-	wp["taken"] = {"haft": [_stack("haft", 60.0)], "cordage": [_stack("cordage", 55.0)]}
-	wp["stage_tq"] = [50.0]
-	wp["stage"] = 4
+	var wp := Crafting.make_workpiece(_stack("plank", 70.0), Vector3.ZERO, "ground")
+	wp["recipe"] = "pulley_block"
+	wp["taken"] = {"plank": [_stack("plank", 70.0)], "stick": [_stack("stick", 60.0)], "cordage": [_stack("cordage", 55.0)]}
+	wp["stage_tq"] = [50.0, 50.0]
+	wp["stage"] = 3
 	var ref := Crafting.output_stack(wp, {}, ToolDefs.HAND, -1.0, a.craft_mods(1), 0.0)
 	t.check(absf(float(made.get("q", 0.0)) - float(ref["q"])) < 1.5, "in the hands it comes out as on the ground (%.1f vs %.1f)" % [float(made.get("q", 0.0)), float(ref["q"])])
 	# Changing what a hand holds starts over; missing parts say so.
-	inv["hotbar"][0] = _stack("stone_axe_head", 70.0)
-	inv["offhand"][0] = _stack("haft", 60.0)
+	inv["hotbar"][0] = _stack("plank", 70.0)
+	inv["offhand"][0] = _stack("stick", 60.0)
+	a.give_stack(1, _stack("plank", 70.0))
 	t.tick(5000)
 	var no := a.request_hand_work(1)
-	t.check(not no.get("ok", true) and a.count_item(1, "stone_axe_head") == 1, "without cordage it won't start, and nothing is taken")
+	t.check(not no.get("ok", true) and a.count_item(1, "plank") == 2, "without cordage it won't start, and nothing is taken")
 	a.give_stack(1, _stack("cordage", 55.0))
 	t.tick(5000)
 	a.request_hand_work(1)
 	t.check(int(a.players[1][HandAssembly.JOB]["hits"]) == 1, "with cordage the first swing goes")
-	inv["offhand"][0] = _stack("spear_point", 50.0)
+	inv["offhand"][0] = _stack("cordage", 50.0)
 	t.check(HandAssembly.progress(a, 1) == 0.0, "swapping what a hand holds drops the job")
 
 	_clear_off(a)

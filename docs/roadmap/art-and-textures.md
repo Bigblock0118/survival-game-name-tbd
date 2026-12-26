@@ -8,6 +8,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Plan
 
+- **Provenance records (asked for by Kyle, 2026-12-26; first draft on main, pull request 915, carried from Kyle's pull request 902):** each pull request that adds or changes art or sound carries a record of how it was made and its third-party sources, in [docs/release/provenance/](../release/provenance/README.md), beside its row in the asset register.
+
 - **Resolution (decided by Block):** 64×64 textures, one per 1 m block face. A 0.5 m cell shows its quarter of the texture.
 - **How they're drawn (decided by Block):** a texture array (one image per layer) sampled with world-position UVs, so cells and whole blocks line up seamlessly.
 - **One shade per material (asked for by Kyle, 2026-12-21; built):** neighbouring blocks of one textured material are drawn at the same brightness.
@@ -34,6 +36,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Yew: a solid, dark, rounded cone on a fluted trunk, its skirt hanging low.
   Each tree's instance data is cached, so felling one no longer rebuilds the whole forest (about 45 ms instead of 160 ms on the test map); the forest draws about 5.5 million triangles instead of 3.2 million.
   Every number is a first-draft choice, open to change.
+- **Old textures refreshed by Kyle with ChatGPT art (2026-12-24, asked for by Kyle):** the legacy item icons and voxel ground models are PR 705; the tree bark, leaf and needle, leaf cards (20 files; end grain is PR 731's) are on branch `claude/project-thread-uecmuj`.
+  Still to refresh, in order from the old-textures list: soil, grass, rock and mineral blocks, animal coats and surfaces, flat plant sprites; baked far views of pine, spruce, elm and yew need `tools/trees/bake_built_impostors.gd` run again.
 - **Brighter spring leaves (asked for by Kyle, 2026-12-17; later):** the leaf art is darker than fresh early-spring foliage, which the reference photos show as a light yellow-green.
   Brighten the broadleaf greens (oak, birch, elm) for spring in a later pass, not in the tree-shape rework.
   This changes Block's leaf card art, so agree the look with Block first.
@@ -209,6 +213,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Tall grass seed heads are purple-brown and feathery, so ripe grain is the only gold in a meadow.
       Pine, spruce, elm and yew are drawn from their parts within 60 m and as baked far views beyond (`tools/trees/bake_built_impostors.gd`, `far_trees` in `data/far_art.json`): 330 trees past 55 m went from about 1,070,000 triangles to 660.
       **Decided (Block, 2026-12-21, on the previews card):** all three go in, the trees with a 60 m hand-over.
+      Dotted crowns at the hand-over (Block's F10 run, 2026-12-26): the far views' spring brightness, parts fading by their tree and the dither's texture reads were fixed and the band narrowed to 6 m (pull request 885, merged on Block's word before his look on a graphics card, 2026-12-26: "can we merge that now and go back to it if it needs testing").
+      Still to check on a real graphics card: a tree inside the 6 m band keeps a faint, fine dot pattern for those few metres (its near parts are more detailed than its far view); if it still shows, next options are a narrower band or a smoother near look at that distance.
       Open: questions 1421 to 1423 (spring shoots on far evergreens, ripe grain colour, far sprite brightness).
       **Answered (Block, 2026-12-21):** question 1422 (b), ripe grain a little more golden; built on main after Block approved the previews (`tools/plants/golden_grain.py` recolours the four ripe cereal models, `scenes_voxel.py` carries the same colours, the ripe far sprites are re-baked).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).
@@ -230,6 +236,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     **Ground crafting models (Block's playtest, 2026-12-20: "many models are missing like hides, scraped hides, chert changes drastically from world model to crafting, knapping and carving are too small"; branch `claude/project-thread-09ztx3`):** the shaped piece is now built of cubes in its stone's or wood's own colours (the knapping stone's ground palettes, `knap` in `data/items.json`), its cells are larger (7 cm stone, 6 cm wood), and every other workpiece draws its stock's ground model instead of a placeholder shape (hides, scraped hides, all steps and repair work, the clay beside a coil pot).
     Size and what an assembly shows were questions 1180 to 1182 (`docs/questions/q1180-ground-crafting-look.md`), answered by Block on 2026-12-21: keep the sizes, and draw the parts already taken beside the stock during assembly (built, branch `claude/project-thread-ooiaz7`).
     Status: built; full smoke and boot tests pass; before/after previews shown to Block (`/mnt/project-files/previews/ground-crafting/`); waiting on review and questions 1180 to 1182.
+    **Knapped stone easier to read (Block, 2026-12-25, after playing the build from main b2bbe186: "Knapping voxels are to unclear some voxels look gone when they aren't"):** first draft on main (pull request 871): stone cells still there stand at least two cubes tall, the stone's edge cubes are drawn lighter, stone waste is no longer darker, and the flakes are smaller, thinner and lie outside the blank (`docs/design/crafting.md`).
+    Block approved the before and after pictures (2026-12-25: "Good"; `/mnt/project-files/previews/knapping-readable/`).
     Looks only.
   - Water look (asked for by Block, 2026-12-18: "Improve water textures"; first draft, previews shown to Block): water is tinted by its depth (clear and green-brown in the shallows, dark blue-green further out; the mesher writes each top corner's depth and bank share into the water UVs, `ChunkMesher._water_corner`), ripples are drifting gradient noise that follows the current, a broken foam line laps the banks, fast water gets foam streaks along the current, and white water churns wherever the surface steps down a block (the flow map's blue channel, `ChunkRenderer.white_water`) and streams down falling faces.
     Dams (thread "Build world generation phase 2", branch `claude/worldgen-dams`) feed it through the column flow data, `VoxelWorld.flow_changed` (rebuilds the flow map) and `VoxelWorld.spill_at` (extra white water at a spill or wheel race), both read only if present.
@@ -266,7 +274,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   **Decided (Block, 2026-12-22):** flint is black glass with its facets kept (chosen from four looks in `/mnt/project-files/previews/flint/`), which agrees with Kyle's black flint (PR 436, the same day).
   Tools knapped from flint go along a dark-to-light ramp (`look.ramp` in `data/materials.json`, `StoneLooks.tone`); the nodule and core icons and ground models were redrawn near-black with ripple rings on the broken face; the knapping piece, guide picture and guide text match.
   Block approved the built look in the game and the field guide picture ("that art is good", 2026-12-22).
-  Decided by Block (2026-12-22, on cards; not built yet): every knappable stone that breaks conchoidally (chert, flint, obsidian, quartzite) shows ripple rings on its broken face (question 1940), and pale stones' blue cast in midday light is left to a lighting pass over ground item shading and the sky fill together (question 1941).
+  Question 1940: first draft on main (pull request 690).
+  The broken faces of chert, flint, obsidian and quartzite show ripple rings. Question 1941 remains open for the lighting pass on pale stones and sky fill.
 - **Chert and flint told apart (Block, 2026-12-22: "chert stone and flint need different models"; built, branch `claude/project-thread-nlgilh`):** both stones had been the same knobbly nodule in the same cream rind, so on the ground only the small broken end told them apart.
   The chert stone is now a flat block broken out of its bed, tan-skinned, warm grey-brown and banded where it is broken, and the chert core takes the same warm banded tones; flint keeps the nodule Block approved; flakes and tools already differed (warm chert, black flint).
   Previews: `/mnt/project-files/previews/chert-flint/`; Block approved the look (2026-12-22).

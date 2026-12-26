@@ -213,7 +213,7 @@ func shared_part(k: String) -> Dictionary:
 		"settlements":
 			return authority.settlements   # the bands' goods and goodwill, for the trade window (Settlements)
 		"debug":
-			return {"jimbo": Jimbo.is_on(authority)}   # the F6 Jimbo debuff, the host's switch (Block, 2026-12-23)
+			return {"jimbo": Jimbo.is_on(authority), "block_prank": BlockPrank.is_on(authority)}   # PRANK: remove before release (Kyle, 2026-12-24) the "block_prank" key; Jimbo: the F6 Jimbo debuff, the host's switch (Block, 2026-12-23)
 	return {}
 
 
@@ -464,6 +464,12 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 	for e in d.get("put", []):
 		entities.put(e)
 	for id in d.get("del", []):
+		if GeneratedEntities.is_generated_id(int(id)):
+			# Removed on the host in land this client hasn't made yet (removals
+			# go to everyone at once, NetInterest), or whose things are still
+			# joining: remembered, so the seed's copy doesn't appear when the
+			# land is made here (the 2026-12-23 bug test, Kyle).
+			GeneratedEntities.note_removed(world, int(id))
 		entities.remove(int(id))
 	var chunks: Dictionary = d.get("chunks", {})
 	for cc in chunks:
@@ -508,6 +514,7 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		Climate.set_weather_override(str((st["climate"] as Dictionary).get("weather", "")))
 	if st.has("debug"):
 		Jimbo.set_on(authority, bool((st["debug"] as Dictionary).get("jimbo", false)))
+		authority.set_meta(BlockPrank.META, bool((st["debug"] as Dictionary).get("block_prank", false)))   # PRANK: remove before release (Kyle, 2026-12-24)
 	for pid in pl:
 		authority.inventory_changed.emit(pid)
 
@@ -607,6 +614,7 @@ static func leave_player(a: GameAuthority, pid: int) -> void:
 	if pid == 1 or not a.players.has(pid):
 		return
 	Canoes.get_out(a, pid)   # free the seat, so the canoe is shown empty and others can get in (Codex review of pull request 658)
+	Haulers.unhitch(a, pid)   # drop the traces, so someone else can pull the hauler while they're away
 	var p: Dictionary = a.players[pid]
 	p.erase("open_store")
 	a.away[pid] = p

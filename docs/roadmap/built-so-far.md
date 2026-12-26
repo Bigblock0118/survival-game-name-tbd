@@ -19,6 +19,7 @@ Only what would break the game or is certain to cause conflicts stays fixed (see
   Item definitions, a slot inventory, the inventory panel (I) and the debug spawn panel (F6).
 - **M1.1, carrying.** Weight no longer caps what you carry; it only slows you. Container size is the main limit.
 - **M1.2, hotbar and HUD.** A 6-slot hotbar plus a container worn on the back.
+  The hotbar has 8 slots since Block asked for it (2026-12-24); saves from before get the two new slots empty.
   Blocks stack to 16 and cells to 64.
   Tools wear with use, and durability scales with quality.
   A new, clearer HUD.

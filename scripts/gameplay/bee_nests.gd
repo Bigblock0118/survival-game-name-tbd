@@ -37,14 +37,16 @@ static func cfg() -> Dictionary:
 
 # --- the wild nest ---------------------------------------------------------
 
-## Where a wild nest's entrance is on the trunk: height_m up (at most a
-## third of the tree), on the side its id turns it to.
+## Where a wild nest's entrance is on the trunk: its own height up (at most
+## a third of the tree), on the side its id turns it to.
 static func nest_angle(e: Dictionary) -> float:
 	return float(int(e.get("id", 0)) % 628) / 100.0
 
 
+## Each hollow has its own height (BeeForecast.hollow_height, 0.8 to 2 m
+## up: Kyle's question 3011), at most a third of the tree.
 static func nest_height(e: Dictionary) -> float:
-	return minf(float(cfg().get("height_m", 1.3)), float(e.get("height", 10.0)) * 0.3)
+	return minf(BeeForecast.hollow_height(e), float(e.get("height", 10.0)) * 0.3)
 
 
 static func nest_pos(e: Dictionary) -> Vector3:
@@ -102,10 +104,12 @@ static func _comb_count_text(n: int) -> String:
 
 ## When the colony living there now arrived (brood taken before that was
 ## another colony's).
-static func colony_since(e: Dictionary) -> float:
+static func colony_since(a: GameAuthority, e: Dictionary) -> float:
 	if e.get("type", "") == "beehive":
 		return float(e.get("arrived_h", -1.0e9))
-	return float(e.get("gone_until", -1.0e9))
+	# A wild colony came back after it left, or swarmed in this bee year.
+	var y := BeeForecast.hours_of(BeeForecast.bee_year(a.clock.hours), float(BeeForecast.cfg().get("swarm_day", 22.0)))
+	return maxf(float(e.get("gone_until", -1.0e9)), y)
 
 
 ## Is there brood comb to take? While a colony lives there, or for
@@ -113,7 +117,7 @@ static func colony_since(e: Dictionary) -> float:
 static func brood_left(a: GameAuthority, e: Dictionary) -> bool:
 	var taken := float(e.get("brood_h", -1.0e9))
 	if Bees.bees_in(a, e):
-		return taken < colony_since(e)
+		return taken < colony_since(a, e)
 	if not e.has("left_h"):
 		return false
 	var left := float(e["left_h"])
@@ -127,6 +131,7 @@ static func take_brood(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Di
 		return a._fail(pid, why)
 	a.give_stack(pid, Quality.make_stack("brood_comb"))
 	e["brood_h"] = a.clock.hours
+	Bees.mark_year(a, e)
 	var msg := "You cut out the comb with bee grubs, pale grubs in their cells: rich food, but it spoils within a day or two."
 	var stung := 0.0
 	if Bees.bees_in(a, e):
@@ -291,11 +296,12 @@ static func drain(st: Dictionary, now: float) -> bool:
 
 ## Drain the crushed comb in set-down vessels, placed storage and what
 ## players carry (from the authority's curing pass).
-static func drain_all(a: GameAuthority) -> void:
+static func drain_all(a: GameAuthority, placed := true) -> void:
 	var now := a.clock.hours
-	for v in a.entities.typed("vessel"):
-		if drain(v["stack"], now):
-			a.entities.changed(int(v["id"]))
+	if placed:
+		for v in a.entities.typed("vessel"):
+			if drain(v["stack"], now):
+				a.entities.changed(int(v["id"]))
 	for pid in a.players:
 		var turned := false
 		for pair in Inventory.stacks(a.inventory(pid)):
@@ -303,10 +309,11 @@ static func drain_all(a: GameAuthority) -> void:
 				turned = true
 		if turned:
 			a.inventory_changed.emit(pid)
-	for e in a.entities.typed("storage"):
-		for st in Storage.contents(e):
-			if st is Dictionary and drain(st, now):
-				a.entities.changed(int(e["id"]))
+	if placed:
+		for e in a.entities.typed("storage"):
+			for st in Storage.contents(e):
+				if st is Dictionary and drain(st, now):
+					a.entities.changed(int(e["id"]))
 
 
 # --- crosshair lines (main.gd's look-at panel) -------------------------------
@@ -324,7 +331,8 @@ static func actions(a: GameAuthority, e: Dictionary, held: String) -> Array:
 			var alive := Bees.bees_in(a, e)
 			info = "Wild bees in a hollow (%s)." % ("smoked calm" if calm else "not smoked") if alive else "An empty bees' hollow."
 			if not is_open(e):
-				info += "  Their way in is a narrow crack in the bark."
+				if alive:
+					info += "  Their way in is a narrow crack in the bark."
 				acts.append(["RMB", "Cut the entrance wider (axe or adze)", is_cutter(held)])
 			elif bc > 0:
 				acts.append(["E", "Take a honeycomb (%d)" % bc, true])

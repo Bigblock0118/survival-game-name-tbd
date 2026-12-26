@@ -9,11 +9,16 @@ extends RefCounted
 ##   rest is one "show all" away (`visible_entries`);
 ## - what can be made right now comes first; what lacks parts, a tool, the
 ##   right surface or dry wood comes last, greyed, saying what is missing;
+## - each of the two runs earliest first: in order of when it can be made, by
+##   the making steps from bare hands (`CraftOrder`; Block, 2026-12-25);
 ## - the last thing the player chose from this stock is remembered (player
 ##   dict "craft_last", by stock item id) and comes first, and laying the same
 ##   stock again chooses it straight away (Workpieces.place);
-## - long lists get group headings (data/recipes.json "choices") and a few
-##   typed letters filter them;
+## - a long list opens on goal tiles (Tools, Hunting and traps, ...) and shows a
+##   short list inside the goal picked (`goal_tiles`; Block, 2026-12-26);
+## - long lists get headings for those runs ("Can make now", "Missing
+##   something"), and a few typed letters filter them by name or group
+##   (data/recipes.json "choices");
 ## - `likely` names the craft the crosshair suggests for stock in hand or an
 ##   unchosen workpiece.
 ## Static and UI-free: it reads the authority, never changes it, except
@@ -23,6 +28,7 @@ const LAST_KEY := "craft_last"
 const MISSING_GROUP := "Missing something"
 const CHOSEN_GROUP := "Making now"
 const LAST_GROUP := "Last time"
+const READY_GROUP := "Can make now"
 
 
 static func cfg() -> Dictionary:
@@ -152,12 +158,18 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 		for s in r.get("surfaces", {}):
 			where.append(str(GameData.surfaces().get(s, s)).to_lower())
 		return "made on %s" % " or ".join(where)
+	if HandAssembly.hands_only(r):
+		return HandAssembly.ground_short(r)   # joined in the hands (Block, 2026-12-26)
+	var soft := Crafting.stone_refusal(r, src)
+	if soft != "":
+		return soft.trim_suffix(".").to_lower()   # too soft a stone (Block, 2026-12-25)
 	if r.get("kind", "") == "repair" and Durability.fraction(src) >= 0.999:
 		return "still sharp: nothing to re-edge"
 	var dry := bool(r.get("dry_wood", false))
 	if dry and not Fires.stack_dry(src):
 		bits.append("dry %s" % ItemDefs.item_name(str(src["item"])).to_lower())
-	var parts := Workpieces.missing(a, pid, Crafting.all_uses(r), dry) if dry else _parts_missing(Crafting.all_uses(r), have)
+	var uses := Crafting.all_uses(r, Workpieces.glue_carried(a, pid, r))   # glued, a flake's handle needs no binding (Block, 2026-12-25)
+	var parts := Workpieces.missing(a, pid, uses, dry) if dry else _parts_missing(uses, have)
 	if parts != "":
 		bits.append(parts)
 	for w in tools_needed(r):
@@ -174,6 +186,8 @@ static func choosable(e: Dictionary, rid: String) -> bool:
 	var r := GameData.recipe(rid)
 	if Crafting.started(e) and str(e.get("recipe", "")) != rid:
 		return false
+	if HandAssembly.hands_only(r):
+		return false   # joined in the hands (Block, 2026-12-26)
 	if not (r.get("surfaces", {}) as Dictionary).has(str(e.get("surface", ""))):
 		return false
 	if r.get("kind", "") == "repair" and Durability.fraction(e["src"]) >= 0.999:
@@ -199,9 +213,10 @@ static func remember(a: GameAuthority, pid: int, item_id: String, rid: String) -
 
 ## Every recipe the workpiece's stock can become, as rows in display order:
 ## {rid, name, group, kind, ready, why, fits_held, last, chosen, locked,
-## choosable}.
-## Ready ones first (the remembered pick at the very top), by group, then
-## the rest by group. `locked`: work has started on another recipe.
+## choosable, step, output}.
+## Ready ones first (the remembered pick at the very top), then the rest,
+## each earliest first (`step`, CraftOrder). `locked`: work has started on
+## another recipe.
 static func entries(a: GameAuthority, pid: int, e: Dictionary) -> Array:
 	if e.is_empty():
 		return []
@@ -220,14 +235,16 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary) -> Array:
 		var why := missing_text(a, pid, e, rid, have)
 		out.append({"rid": rid, "name": str(r["name"]), "group": group_of(rid), "kind": str(r["kind"]),
 			"ready": why == "", "why": why, "fits_held": fits_held(r, tool_id), "last": rid == last,
-			"chosen": rid == cur, "locked": started and rid != cur, "choosable": choosable(e, rid), "order": n})
+			"chosen": rid == cur, "locked": started and rid != cur, "choosable": choosable(e, rid), "order": n,
+			"step": CraftOrder.recipe_step(rid), "stage": CraftOrder.stage_rank(str(r.get("output", ""))),
+			"output": str(r.get("output", ""))})
 		n += 1
 	out.sort_custom(_before)
 	return out
 
 
-## Where a row is listed: what is being made, the remembered pick, its
-## group when it can be made now, or "Missing something".
+## Where a row is listed: what is being made, the remembered pick, "Can
+## make now", or "Missing something".
 static func shown_group(x: Dictionary) -> String:
 	if bool(x["chosen"]):
 		return CHOSEN_GROUP
@@ -235,7 +252,7 @@ static func shown_group(x: Dictionary) -> String:
 		return MISSING_GROUP
 	if bool(x["last"]):
 		return LAST_GROUP
-	return str(x["group"])
+	return READY_GROUP
 
 
 static func _rank(x: Dictionary) -> int:
@@ -245,16 +262,23 @@ static func _rank(x: Dictionary) -> int:
 		LAST_GROUP:
 			return -1
 		MISSING_GROUP:
-			return 1000
-	return _group_rank(str(x["group"]))
+			return 1
+	return 0
 
 
+## In order of when it can be made (Block, 2026-12-25): fewer making steps
+## from bare hands first, then the rougher stage (improvised, basic,
+## refined), then the group, then the data's own order.
 static func _before(x: Dictionary, y: Dictionary) -> bool:
 	var rx := _rank(x)
 	var ry := _rank(y)
 	if rx != ry:
 		return rx < ry
-	if rx == 1000 and _group_rank(str(x["group"])) != _group_rank(str(y["group"])):
+	if int(x["step"]) != int(y["step"]):
+		return int(x["step"]) < int(y["step"])
+	if int(x["stage"]) != int(y["stage"]):
+		return int(x["stage"]) < int(y["stage"])
+	if _group_rank(str(x["group"])) != _group_rank(str(y["group"])):
 		return _group_rank(str(x["group"])) < _group_rank(str(y["group"]))
 	return int(x["order"]) < int(y["order"])
 
@@ -310,6 +334,82 @@ static func visible_entries(all: Array, tool_id: String, filter := "", show_all 
 		last_group = g
 		rows.append(x)
 	return {"rows": rows, "hidden": hidden}
+
+
+## The goal a recipe belongs to: its group, as the goal tiles name it.
+static func goal_of(x: Dictionary) -> String:
+	return str(x["group"])
+
+
+## The entries that belong to one goal ("" for everything), order kept.
+static func in_goal(all: Array, goal: String) -> Array:
+	if goal == "":
+		return all
+	return all.filter(func(x): return goal_of(x) == goal)
+
+
+## Goal tiles for a long list (Block, 2026-12-26, card "A: Pick a goal first":
+## the pick list "needs a more user friendly way to pick what to craft",
+## since any one order only suits one point in progression): one per goal
+## that has rows, in the data's group order, then "Everything", as
+## [{goal, ready, later, names, out}]. `ready` and `later` count the rows the
+## goal's own list would show (the held tool narrows each goal by itself, as
+## `visible_entries` does), `names` are the first few things it can make now,
+## `out` is the item whose picture stands for the goal (the earliest
+## ready one, else the earliest). Empty when a short list needs no tiles
+## (under data "goal_min" rows or only one goal), or when work has started
+## on one recipe: the whole list is then shown at once, as before.
+static func goal_tiles(all: Array, tool_id: String, show_all := false) -> Array:
+	var min_rows := int(cfg().get("goal_min", 9))
+	if all.size() < min_rows or all.any(func(x): return bool(x["chosen"])):
+		return []
+	var names := []
+	for x in all:
+		var g := goal_of(x)
+		if not names.has(g):
+			names.append(g)
+	if names.size() < 2:
+		return []
+	names.sort_custom(func(a, b): return _group_rank(a) < _group_rank(b))
+	var out := []
+	for g in names:
+		out.append(_tile(in_goal(all, g), g, tool_id, show_all))
+	out.append(_tile(all, "", tool_id, show_all))
+	return out
+
+
+static func _tile(part: Array, goal: String, tool_id: String, show_all: bool) -> Dictionary:
+	var shown: Array = visible_entries(part, tool_id, "", show_all)["rows"].filter(func(x): return not x.has("heading"))
+	var ready := 0
+	var first_ready := {}
+	var first := {}
+	var names := []
+	for x in shown:
+		if first.is_empty():
+			first = x
+		if bool(x["ready"]):
+			ready += 1
+			if first_ready.is_empty():
+				first_ready = x
+			if names.size() < 3:
+				names.append(str(x["name"]))
+	var pic: Dictionary = first_ready if not first_ready.is_empty() else first
+	return {"goal": goal, "ready": ready, "later": shown.size() - ready, "names": names,
+		"out": str(pic.get("output", "")) if not pic.is_empty() else ""}
+
+
+## The goal tile to highlight when the tiles open: the recipe being worked,
+## else the last pick, else the first ready one's goal; "" when nothing is
+## offered.
+static func start_goal(all: Array) -> String:
+	for key in ["chosen", "last"]:
+		for x in all:
+			if bool(x[key]):
+				return goal_of(x)
+	for x in all:
+		if bool(x["ready"]):
+			return goal_of(x)
+	return ""
 
 
 ## Should the list offer a typed filter? (A stick's 20-odd recipes do.)

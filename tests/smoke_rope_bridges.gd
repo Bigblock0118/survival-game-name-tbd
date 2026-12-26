@@ -164,7 +164,10 @@ static func _take_down(t, a: GameAuthority, id: int, site: Vector3i, ground_y: f
 	var r: Dictionary = a.request_interact(1, {"kind": "entity", "id": id})
 	t.check(not r.get("ok", true) and not a.entities.get_entity(id).is_empty(), "out of reach of both ends, E does nothing (%s)" % r.get("reason", ""))
 	t._stand(Vector3(site.x + 1.0, ground_y, site.z + 6.3))
+	var recovery = load("res://tests/smoke_no_free_items.gd")
+	var prior: Dictionary = recovery.snapshot(a)
 	r = a.request_interact(1, {"kind": "entity", "id": id})
+	recovery.returned(t, a, prior, {RopeBridges.ROPE: 5, "plank": 10}, "rope_bridges")
 	t.check(r.get("action", "") == "take_bridge" and a.entities.get_entity(id).is_empty() and a.count_item(1, RopeBridges.ROPE) == 5 and a.count_item(1, "plank") == 10,
 		"E at an end takes the bridge down, giving back its 5 ropes and 10 planks (%s)" % [r])
 	var deck := Vector3(site.x + 1.0, ground_y - 0.1, site.z + 3.0)

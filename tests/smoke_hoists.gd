@@ -215,7 +215,10 @@ static func _hint_and_model(t, a: GameAuthority, id: int, under: Dictionary) -> 
 
 static func _take_down(t, a: GameAuthority, id: int) -> void:
 	t._clear_inv()
+	var recovery = load("res://tests/smoke_no_free_items.gd")
+	var prior: Dictionary = recovery.snapshot(a)
 	var r: Dictionary = a.request_interact(1, {"kind": "entity", "id": id})
+	recovery.returned(t, a, prior, {Hoists.ITEM: 2, Hoists.ROPE: 1}, "hoists")
 	t.check(r.get("action", "") == "take_hoist" and a.entities.get_entity(id).is_empty() and a.count_item(1, Hoists.ITEM) == 2 and a.count_item(1, Hoists.ROPE) == 1,
 		"with nothing on the hook, E takes the hoist down: both pulleys and the rope back (%s)" % r.get("reason", r.get("action", "")))
 

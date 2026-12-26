@@ -48,19 +48,31 @@ const WORN_NAMES := {"hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "
 static func create() -> Dictionary:
 	GameData.ensure_loaded()
 	var bar := []
-	bar.resize(int(GameData.inventory_cfg().get("hotbar", 6)))
+	bar.resize(hotbar_slots())
 	return {"hotbar": bar, "back": [null], "worn": starting_clothes(), "offhand": [null], "map": [null], "sel": 0}
 
 
 const MAP_SLOT := "map:0"
 
 
-## Fill in areas an inventory from an older save lacks (the map slot), and
+## How many hotbar slots a player has (`inventory.hotbar` in data/items.json;
+## 8 since Block asked for it, 2026-12-24, 6 before).
+static func hotbar_slots() -> int:
+	return int(GameData.inventory_cfg().get("hotbar", 8))
+
+
+## Fill in areas an inventory from an older save lacks (the map slot, and the
+## hotbar slots added since: 6 became 8 on 2026-12-24, new ones empty), and
 ## move a minimap map held in the off-hand into the map slot (before the map
 ## slot, the off-hand was where a minimap map was held). Returns whether it
 ## changed anything.
 static func ensure_areas(inv: Dictionary) -> bool:
 	var changed := false
+	var bar: Array = inv.get("hotbar", [])
+	if bar.size() < hotbar_slots():
+		bar.resize(hotbar_slots())
+		inv["hotbar"] = bar
+		changed = true
 	if not inv.has("map"):
 		inv["map"] = [null]
 		changed = true
@@ -286,10 +298,16 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # stews of different pots stay apart (Stews)
 	if Salting.is_salted(a) != Salting.is_salted(b):
 		return false   # salted meat, fish and hides stay apart from fresh (Salting)
+	if not FishFrames.same(a, b):
+		return false   # raw fish of different species, and split fish, stay apart (FishFrames)
 	if str(a.get("hammered", "")) != str(b.get("hammered", "")):
 		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	if absf(float(a.get("tin", -1.0)) - float(b.get("tin", -1.0))) > 0.000001:
 		return false   # bronze of different tin shares stays apart (Smelting.tin_in, question 3467)
+	if a.has("prepared") or b.has("prepared"):
+		return false   # a head worked ready to haft carries its own work (HandAssembly)
+	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):
+		return false   # oak-tanned leather and fur stay apart from brain-tanned (SoakingJars)
 	return _materials_key(a) == _materials_key(b)
 
 
@@ -438,6 +456,7 @@ static func _merge(dst: Dictionary, src: Dictionary, n: int) -> void:
 	if dst.has("spoil") or src.has("spoil"):
 		# Food of different freshness averages (decided by Block).
 		dst["spoil"] = (float(dst.get("spoil", 0.0)) * have + float(src.get("spoil", 0.0)) * n) / float(have + n)
+	SeaBlooms.merge(dst, src, have, n)   # a bloom's poison averages too, so it can't be told apart
 	dst["count"] = have + n
 
 
@@ -602,6 +621,21 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 	return "" if moved else "No room there."
 
 
+## " (fresh oak)" for a raw item's first part, leaving out a word the name
+## already says: "Hare pelt (scraped)" is not followed by "(scraped hare)"
+## (the Stone Age playtest, 2026-12-24); "" when both words are in the name.
+static func _part_tag(title: String, condition: String, material: String) -> String:
+	var said := {}
+	for w in title.to_lower().replace("(", " ").replace(")", " ").replace(",", " ").split(" ", false):
+		said[w] = true
+	var words := PackedStringArray()
+	if condition != "" and not said.has(condition.replace("_", "-")) and not said.has(condition):
+		words.append(condition)
+	if material != "" and not said.has(material):
+		words.append(material)
+	return "" if words.is_empty() else " (%s)" % " ".join(words)
+
+
 ## Short label for lists and tooltips.
 static func label(st: Variant) -> String:
 	if st == null:
@@ -616,10 +650,14 @@ static func label(st: Variant) -> String:
 			s += " (%s)" % str(parts[0]["condition"]).replace("_", "-")   # the name says the stone already
 		elif not parts.is_empty() and not (Spoilage.is_spoiling(st) and str(parts[0]["condition"]) == "fresh"):
 			var md := GameData.material(parts[0]["material"])
-			s += " (%s %s)" % [parts[0]["condition"], (md.get("name", "") as String).get_slice(" ", 0).to_lower()]
+			s += _part_tag(s, str(parts[0]["condition"]), (md.get("name", "") as String).get_slice(" ", 0).to_lower())
+	# A name that says "(fresh)" loses it when the spoil tag below says
+	# "(fresh, 24 h)" (the Stone Age playtest, 2026-12-24).
+	if Spoilage.tag(st).begins_with(" (fresh,"):
+		s = s.replace(" (fresh)", "")
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st)
+	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):

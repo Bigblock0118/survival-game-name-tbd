@@ -28,6 +28,15 @@ static func target_type(a: GameAuthority, target: Dictionary) -> String:
 	return str(a.entities.get_entity(int(target["id"])).get("type", ""))
 
 
+## True when a right click takes the aimed thing up instead of using the held
+## item: it is lying on the ground (an item or a pile), and Shift is not held.
+## Shift+right click keeps the old right click (laying, placing, eating,
+## throwing). Block, 2026-12-26: "right click should be the pickup item key
+## bind", "shift right click would be the place to craft option".
+static func picks_up(a: GameAuthority, target: Dictionary, shift: bool) -> bool:
+	return not shift and target_type(a, target) == "item"
+
+
 ## True when the aimed entity takes items right-clicked onto it.
 static func target_takes(a: GameAuthority, target: Dictionary) -> bool:
 	var t := target_type(a, target)
@@ -65,8 +74,12 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Whetting.wants(a, pid, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
 		return true   # a bronze edge on the whetstone in the off hand (question 3466)
+	if FishFrames.wants(a, pid, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
+		return true   # a raw fish in the off hand split with a blade (FishFrames)
 	if Hollowing.wants(a, item, target) or Haulers.wants_lash(a, pid, item, target) or BeeNests.wants_open(a, item, target):
 		return true
+	if Rafts.wants(a, item, target) or HideBoats.wants(a, item, target):
+		return true   # lashing a raft, greasing a hide boat (Kyle, 2026-12-24)
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return true
 	if Smokehouses.wants_hang(a, item, target) or Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):

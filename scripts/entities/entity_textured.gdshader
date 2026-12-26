@@ -20,7 +20,7 @@ render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
-uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://scripts/entities/entity_pages.gdshaderinc"
 // Wind (WeatherView sets these every frame from Wind; see project.godot
 // [shader_globals]): plant sprites and leaf cards (mode 1) lean downwind
 // with their height above the instance origin and flutter.
@@ -51,8 +51,24 @@ varying flat float decid;
 varying flat float clump_n;
 varying flat vec2 fade_show;
 
+// A built tree's part carries the way back to its tree's base in its
+// colour's alpha (EntityViews.fade_home, below -0.5), so it fades by the
+// tree's distance as the tree's far view does: fading by each part's own
+// distance left the far side of a crown hidden by both looks at once.
+vec3 fade_home_origin(vec3 origin, float a) {
+	if (a > -0.5) {
+		return origin;
+	}
+	float q = -1.0 - a;
+	float qy = floor(q / 16384.0);
+	q -= qy * 16384.0;
+	float qz = floor(q / 128.0);
+	float qx = q - qz * 128.0;
+	return origin + vec3(qx - 64.0, qy - 128.0, qz - 64.0) * 0.25;
+}
+
 void vertex() {
-	fade_show = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	fade_show = fade_levels(fade_home_origin(MODEL_MATRIX[3].xyz, COLOR.a), MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	layer = INSTANCE_CUSTOM.r;
 	mode = INSTANCE_CUSTOM.g;
 	bright = INSTANCE_CUSTOM.b;
@@ -109,18 +125,21 @@ vec3 linear_to_srgb(vec3 c) {
 const float SPRITE_COVER_KEEP = 0.3;
 
 void fragment() {
-	if (fade_hidden(fade_show, FRAGCOORD.xy)) {
-		discard;
-	}
+	// Which pixels the dither leaves out is decided here, but they go only at
+	// the end: a discard before the texture reads leaves holes in the 2x2
+	// pixel groups a graphics card takes mip levels from, and real cards then
+	// read the wrong mip on the pixels kept, which showed as a dotted pattern
+	// across crowns being handed over (Block, 2026-12-26; fade_dither.gdshaderinc).
+	bool dither_out = fade_hidden(fade_show, FRAGCOORD.xy);
 	if (layer < 0.0) {
 		ALBEDO = srgb_to_linear(COLOR.rgb);
 	} else {
 		if (mode > 1.5) {
 			vec3 w = pow(abs(normalize(obj_n)), vec3(4.0));
 			w /= (w.x + w.y + w.z);
-			vec3 c = texture(textures, vec3(obj.yz, layer)).rgb * w.x
-				+ texture(textures, vec3(obj.xz, layer)).rgb * w.y
-				+ texture(textures, vec3(obj.yx, layer)).rgb * w.z;
+			vec3 c = ent_tex(vec3(obj.yz, layer)).rgb * w.x
+				+ ent_tex(vec3(obj.xz, layer)).rgb * w.y
+				+ ent_tex(vec3(obj.yx, layer)).rgb * w.z;
 			ALBEDO = c * srgb_to_linear(COLOR.rgb) * bright;
 		} else if (stem_tiles > 0.0) {
 			// Mip level from the seam-free half of the circle, so the wrap
@@ -130,7 +149,7 @@ void fragment() {
 			vec2 uv2 = vec2(fract(a + 0.5) * stem_tiles, tex_uv.y);
 			vec2 dx = abs(dFdx(uv.x)) < abs(dFdx(uv2.x)) ? dFdx(uv) : dFdx(uv2);
 			vec2 dy = abs(dFdy(uv.x)) < abs(dFdy(uv2.x)) ? dFdy(uv) : dFdy(uv2);
-			vec3 c = textureGrad(textures, vec3(uv, layer), dx, dy).rgb * bright;
+			vec3 c = ent_tex_grad(vec3(uv, layer), dx, dy).rgb * bright;
 			if (up_layer >= 0.0) {
 				// The plates reach up in uneven tongues: a broad, blurred
 				// read of the lower bark moves the edge up and down round
@@ -144,13 +163,13 @@ void fragment() {
 				float edge = up_rel / up_half - tongues * 1.1 - (lum - 0.4) * 1.4;
 				float f = smoothstep(-0.3, 0.3, edge);
 				if (f > 0.0) {
-					vec3 u = textureGrad(textures, vec3(uv, up_layer), dx, dy).rgb * up_bright;
+					vec3 u = ent_tex_grad(vec3(uv, up_layer), dx, dy).rgb * up_bright;
 					c = mix(c, u, f);
 				}
 			}
 			ALBEDO = c;
 		} else {
-			vec4 t = texture(textures, vec3(tex_uv, layer));
+			vec4 t = ent_tex(vec3(tex_uv, layer));
 			float keep = t.a;
 			if (mode > 0.5 && decid < 0.5) {
 				// A plant sprite (Block, 2026-12-20: plants must be easy to
@@ -180,10 +199,10 @@ void fragment() {
 					vec2 px = tex_uv * ts;
 					if (mode > 0.5) {
 						vec2 d = SPRING_TIP_PX / ts;
-						float edge = min(min(texture(textures, vec3(tex_uv + vec2(d.x, 0.0), layer)).a,
-							texture(textures, vec3(tex_uv - vec2(d.x, 0.0), layer)).a),
-							min(texture(textures, vec3(tex_uv + vec2(0.0, d.y), layer)).a,
-							texture(textures, vec3(tex_uv - vec2(0.0, d.y), layer)).a));
+						float edge = min(min(ent_tex(vec3(tex_uv + vec2(d.x, 0.0), layer)).a,
+							ent_tex(vec3(tex_uv - vec2(d.x, 0.0), layer)).a),
+							min(ent_tex(vec3(tex_uv + vec2(0.0, d.y), layer)).a,
+							ent_tex(vec3(tex_uv - vec2(0.0, d.y), layer)).a));
 						float shoot_cell = season_hash(vec3(floor(px / SPRING_TIP_CELL), layer + 5.0));
 						if (edge < 0.5 && shoot_cell < SPRING_TIP_SHARE) {
 							c = season_spring_shoot(c, SPRING_TIP_STRENGTH);
@@ -233,4 +252,7 @@ void fragment() {
 		}
 	}
 	ROUGHNESS = 1.0;
+	if (dither_out) {
+		discard;
+	}
 }

@@ -9,21 +9,18 @@ extends RefCounted
 ##              wet fur keeps you less warm)
 ##   stuffed_c  extra degrees when stuffed with grass (Block's grass uses);
 ##              stuffed with down instead (stack flag "down", M4.1 leftovers)
-##              it gives DOWN_MULT times as much but keeps only DOWN_WET_KEEP
+##              it gives tuning("down_mult") times as much but keeps only tuning("down_wet_keep")
 ##              of it when soaked; with raw wool (flag "wool", Q333) it
-##              gives WOOL_MULT as much and keeps WOOL_WET_KEEP wet (wool
+##              gives tuning("wool_mult") as much and keeps tuning("wool_wet_keep") wet (wool
 ##              stays warm when wet)
 ## A stack marked "treated" (fur treated with fat or beeswax, M4.1 batch 5)
 ## keeps treated_keep of its warmth when wet instead. The worn area itself
 ## (the equipment screen) is built by the HUD thread and passes the worn
 ## stacks here. First-draft numbers.
 
-const Q_FLOOR := 0.6        ## share of the warmth a quality-0 piece still gives
-const TREATED_KEEP := 0.8
-const DOWN_MULT := 1.6
-const DOWN_WET_KEEP := 0.2
-const WOOL_MULT := 1.3
-const WOOL_WET_KEEP := 0.8
+
+static func tuning(key: String) -> float:
+	return float(GameData.survival_cfg("equipment")[key])
 
 
 static func is_clothing(item_id: String) -> bool:
@@ -60,21 +57,21 @@ static func warmth(st: Dictionary, wet: float) -> float:
 	if d.is_empty():
 		return 0.0
 	var c := float(d.get("comfort_c", 0.0))
-	var keep := TREATED_KEEP if bool(st.get("treated", false)) else float(d.get("wet_keep", 1.0))
+	var keep := tuning("treated_keep") if bool(st.get("treated", false)) else float(d.get("wet_keep", 1.0))
 	var stuff := 0.0
 	var stuff_keep := keep
 	if bool(st.get("down", false)):
-		stuff = float(d.get("stuffed_c", 0.0)) * DOWN_MULT
-		stuff_keep = DOWN_WET_KEEP
+		stuff = float(d.get("stuffed_c", 0.0)) * tuning("down_mult")
+		stuff_keep = tuning("down_wet_keep")
 	elif bool(st.get("wool", false)):
-		stuff = float(d.get("stuffed_c", 0.0)) * WOOL_MULT
-		stuff_keep = WOOL_WET_KEEP
+		stuff = float(d.get("stuffed_c", 0.0)) * tuning("wool_mult")
+		stuff_keep = tuning("wool_wet_keep")
 	elif bool(st.get("stuffed", false)):
 		stuff = float(d.get("stuffed_c", 0.0))
 	var q := float(st.get("q", 50.0))
 	if q < 0.0:
 		q = 50.0
-	var m := lerpf(Q_FLOOR, 1.0, clampf(q, 0.0, 100.0) / 100.0) * condition_mult(st)
+	var m := lerpf(tuning("q_floor"), 1.0, clampf(q, 0.0, 100.0) / 100.0) * condition_mult(st)
 	var w := clampf(maxf(wet, float(st.get("wet", 0.0))), 0.0, 100.0) / 100.0
 	return m * (c * lerpf(1.0, keep, w) + stuff * lerpf(1.0, stuff_keep, w))
 
@@ -97,15 +94,14 @@ static func comfort_shift(worn: Array, wet: float) -> float:
 
 ## Worn condition (Block, Q57): clothing with a "durability" (game hours of
 ## wear at quality 50, GearWear) loses warmth as it wears thin, down to
-## WORN_OUT_KEEP of it just before it falls apart.
-const WORN_OUT_KEEP := 0.5
+## tuning("worn_out_keep") of it just before it falls apart.
 
 
 static func condition_mult(st: Dictionary) -> float:
 	var f := Durability.fraction(st)
 	if f < 0.0:
 		return 1.0
-	return lerpf(WORN_OUT_KEEP, 1.0, f)
+	return lerpf(tuning("worn_out_keep"), 1.0, f)
 
 
 ## Mobility (Block, Q57): the movement speed multiplier (<= 1) from worn
@@ -238,7 +234,7 @@ static func treatable(st: Variant) -> bool:
 	var parts: Array = d.get("parts", [])
 	if not parts.is_empty() and str(parts[0].get("role", "")) == "yarn":
 		return false   # woven cloth: fat is for fur and leather
-	return not d.has("starting") and float(d["clothing"].get("wet_keep", 1.0)) < TREATED_KEEP and not bool(st.get("treated", false))
+	return not d.has("starting") and float(d["clothing"].get("wet_keep", 1.0)) < tuning("treated_keep") and not bool(st.get("treated", false))
 
 
 ## The first untreated fur piece worn, else carried ({} = none).

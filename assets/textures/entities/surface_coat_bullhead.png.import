@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dc60bt6i70g2x"
+path="res://.godot/imported/surface_coat_bullhead.png-4838ee74f3f592e6c4c283a6a2554311.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_bullhead.png"
+dest_files=["res://.godot/imported/surface_coat_bullhead.png-4838ee74f3f592e6c4c283a6a2554311.image"]
+
+[params]
+

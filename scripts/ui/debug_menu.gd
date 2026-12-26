@@ -14,15 +14,22 @@ const SKIP_TO := [["Next dawn (06:00)", 6.0], ["Next noon (12:00)", 12.0],
 
 var authority: GameAuthority
 var clock: GameClock
-var pid := 1
+var pid: int:
+	get:
+		return authority.ui_pid if authority != null else 0
 var spawn: SpawnPanel
 var _tabs: TabContainer
 var _status: Label
 var _clock_stop: CheckButton
 var _weather_now: Label
 var _weather_buttons := {}
+var _god: CheckButton
 var _jimbo: CheckButton
 var _jimbo_who: Label
+var _block: CheckButton
+var _block_who: Label
+var _client_debug: CheckButton
+var _open_size := Vector2.ZERO
 
 
 func setup(a: GameAuthority, c: GameClock) -> void:
@@ -39,6 +46,9 @@ func setup(a: GameAuthority, c: GameClock) -> void:
 	_status.modulate = Color(1, 1, 1, 0.7)
 	outer.add_child(_status)
 	_tabs = TabContainer.new()
+	# Every page counts toward the size, so the panel keeps one size and place
+	# from tab to tab (the second Stone Age playtest, 2026-12-24: its buttons moved).
+	_tabs.use_hidden_tabs_for_min_size = true
 	outer.add_child(_tabs)
 	spawn = SpawnPanel.new()
 	spawn.name = "Items"
@@ -172,8 +182,35 @@ func _player_page() -> VBoxContainer:
 	_button(r1, "To the nearest sea shore", func(): action.emit("to_sea"))
 	_button(r1, "To the nearest island", func(): action.emit("to_island"))
 	_button(r1, "To the nearest floodplain", func(): action.emit("to_floodplain"))
+	_button(r1, "To the nearest taiga (flying)", func(): action.emit("to_taiga"))
+	var r2 := _row(p, "Sea")
+	_button(r2, "Wash a whale up on the nearest beach", func(): authority.debug_strand_whale(pid))
+	_god_row(p)
 	_jimbo_row(p)
+	_client_debug_row(p)
 	return p
+
+
+## Whether joined co-op players may use these debug tools (Block,
+## 2026-12-25; ClientDebug): the host's switch, off each time hosting starts.
+func _client_debug_row(p: VBoxContainer) -> void:
+	var r := _row(p, "Co-op")
+	_client_debug = CheckButton.new()
+	_client_debug.text = "Let joined players use the debug tools (off each time you host)"
+	_client_debug.focus_mode = Control.FOCUS_NONE
+	_client_debug.toggled.connect(func(on: bool): ClientDebug.set_allowed(authority, on))
+	r.add_child(_client_debug)
+
+
+## God mode (asked for by Kyle, 2026-12-24): nothing hurts you and every meter
+## stays full while it's on. Not saved; in co-op each player has their own.
+func _god_row(p: VBoxContainer) -> void:
+	var r := _row(p, "God mode")
+	_god = CheckButton.new()
+	_god.text = "God mode (nothing hurts you, meters stay full)"
+	_god.focus_mode = Control.FOCUS_NONE
+	_god.toggled.connect(func(on: bool): authority.debug_set_god(pid, on))
+	r.add_child(_god)
 
 
 ## The Jimbo debuff (Block, 2026-12-23, a playtest joke; Jimbo): off by
@@ -187,6 +224,7 @@ func _jimbo_row(p: VBoxContainer) -> void:
 		authority.debug_set_jimbo(pid, on)
 		_jimbo_refresh())
 	r.add_child(_jimbo)
+	_block_toggle(r)   # the Block prank sits beside it (Kyle, 2026-12-24)
 	var l := Label.new()
 	l.text = "When it's on, anyone with \"jimbo\" in their player name (any capitals) %s. " % Jimbo.effects_text() \
 		+ "It never takes items or health away by itself. In co-op only the host can switch it, and it counts for everyone. " \
@@ -197,9 +235,33 @@ func _jimbo_row(p: VBoxContainer) -> void:
 	p.add_child(l)
 	_jimbo_who = Label.new()
 	p.add_child(_jimbo_who)
+	var bl := Label.new()
+	bl.text = "Calm Seas: when on, the sea gets rough for some players. Any player can switch it, the last change wins; not saved."
+	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bl.custom_minimum_size = Vector2(860, 0)
+	bl.modulate = Color(1, 1, 1, 0.75)
+	p.add_child(bl)
+	_block_who = Label.new()
+	p.add_child(_block_who)
+
+
+## The Block prank (Kyle, 2026-12-24, a friendly joke): off by default, the
+## host's switch in co-op, not saved.
+# PRANK: remove before release (Kyle, 2026-12-24): this toggle, _block / _block_who, their refresh in _jimbo_refresh and the "Calm Seas" label
+func _block_toggle(r: HBoxContainer) -> void:
+	_block = CheckButton.new()
+	_block.text = "Calm Seas (a playtest joke, off by default)"   # PRANK: remove before release (Kyle, 2026-12-24); the Block lightning prank, named for the sea as a joke
+	_block.focus_mode = Control.FOCUS_NONE
+	_block.toggled.connect(func(on: bool):
+		authority.debug_set_block_prank(pid, on)
+		_jimbo_refresh())
+	r.add_child(_block)
 
 
 func _jimbo_refresh() -> void:
+	if _block != null:   # PRANK: remove before release (Kyle, 2026-12-24)
+		_block.set_pressed_no_signal(BlockPrank.is_on(authority))
+		_block_who.text = BlockPrank.affected_text(authority)   # any player can flip it, the last change wins (Kyle, 2026-12-24)
 	if _jimbo == null:
 		return
 	var client := authority is ReplicaAuthority
@@ -226,6 +288,7 @@ func _game_page() -> VBoxContainer:
 ## Move the clock forward through the authority and say where it landed.
 func skip_hours(h: float) -> void:
 	authority.debug_skip_hours(pid, h)
+	PlaytestLog.event("debug", {"skip_h": snappedf(h, 0.01)})
 	authority.feedback.emit(pid, "Time skipped to %s." % clock.label())
 	_update_status()
 
@@ -255,9 +318,16 @@ func open() -> void:
 	spawn.refresh()
 	_clock_stop.set_pressed_no_signal(clock.paused)
 	_jimbo_refresh()
+	if _client_debug != null:
+		_client_debug.set_pressed_no_signal(ClientDebug.allowed(authority))
+		_client_debug.disabled = authority is ReplicaAuthority
+	if _god != null:
+		_god.set_pressed_no_signal(GodMode.shown_on(authority, pid))
 	_update_status()
 	visible = true
-	size = get_combined_minimum_size()
+	# Never smaller than when it last opened, so it opens in the same place.
+	_open_size = _open_size.max(get_combined_minimum_size())
+	size = _open_size
 	position = ((get_viewport_rect().size - size) * 0.5).round()
 
 

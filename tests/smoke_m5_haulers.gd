@@ -100,10 +100,41 @@ static func run(t, site: Vector3i) -> void:
 	r = a.request_hitch(1)
 	t.check(r.get("action", "") == "unhitch" and not he.has("hitched"), "Unhitch leaves it standing")
 	t.check(ReplicaAuthority.FORWARDED.has("request_hitch"), "co-op clients forward request_hitch")
+	_death_and_leaving(t, a, hid, hp)
 
 	Storage.close(a, 1)
 	ents.remove(hid)
 	_done(t, a, saved_pos)
+
+
+## Dying or leaving the game while hitched drops the traces where the player
+## was (bug check, 2026-12-24): dying moved the player to where they woke and
+## the next step dragged the hauler and its load there, and a co-op player
+## who left kept it hitched, so nobody else could pull it.
+static func _death_and_leaving(t, a: GameAuthority, hid: int, hp: Vector3) -> void:
+	var he := a.entities.get_entity(hid)
+	a.players[1]["pos"] = hp + Vector3(0, 0, -1.0)
+	a.request_interact(1, {"kind": "entity", "id": hid})
+	t.check(a.request_hitch(1).get("action", "") == "hitch", "hitch up before dying")
+	Storage.close(a, 1)
+	var at: Vector3 = he["pos"]
+	PlayerSurvival.die(a, 1, "fall")
+	var wake: Vector3 = a.players[1]["pos"]
+	a.update_player_position(1, wake)
+	t.check(not he.has("hitched") and Haulers.hitched_to(a, 1).is_empty() and (he["pos"] as Vector3).distance_to(at) < 0.01,
+		"dying drops the traces: the hauler stays where its puller fell, not dragged to where they wake (%s from it)" % Units.length((he["pos"] as Vector3).distance_to(at)))
+	a.add_player(2, at + Vector3(0, 0, -1.0))
+	a.players[2]["name"] = "HaulTester"
+	Storage.open(a, 2, hid, he)
+	t.check(a.request_hitch(2).get("action", "") == "hitch" and int(he.get("hitched", -1)) == 2, "a second player hitches it up")
+	NetSync.leave_player(a, 2)
+	t.check(not he.has("hitched") and not (a.away.get(2, {}) as Dictionary).has("hauling"),
+		"when its puller leaves the game the hauler is left unhitched where it was")
+	a.players[1]["pos"] = at + Vector3(0, 0, -1.0)
+	a.request_interact(1, {"kind": "entity", "id": hid})
+	t.check(a.request_hitch(1).get("action", "") == "hitch", "another player can pull it after its puller has left")
+	a.request_hitch(1)
+	a.away.erase(2)
 
 
 static func _done(t, a: GameAuthority, saved_pos: Vector3) -> void:

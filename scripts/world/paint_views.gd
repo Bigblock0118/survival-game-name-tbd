@@ -23,6 +23,7 @@ var _sigs := {}                  # chunk coord -> paint signature drawn
 var _timer := 0.0
 var _mat: StandardMaterial3D
 var _wet_mat: StandardMaterial3D
+var _scene_mats := {}   # _scene_material's cache
 
 
 func now_h() -> float:
@@ -125,6 +126,17 @@ func _wet_material() -> StandardMaterial3D:
 	return _wet_mat
 
 
+## One material per copied scene's motif (and wet or set paint), shared by
+## every quarter of it the view draws (see "Share materials" in CLAUDE.md).
+func _scene_material(motif: String, wet: bool) -> StandardMaterial3D:
+	var key := "%s|%s" % [motif, wet]
+	if not _scene_mats.has(key):
+		var m := (_wet_material() if wet else _material()).duplicate() as StandardMaterial3D
+		m.albedo_texture = load(Carvings.decal_path({"motif": motif, "style": "cave"}))
+		_scene_mats[key] = m
+	return _scene_mats[key]
+
+
 func _build(coord: Vector3i, entries: Array) -> void:
 	if _meshes.has(coord):
 		(_meshes[coord] as Node).queue_free()
@@ -132,17 +144,28 @@ func _build(coord: Vector3i, entries: Array) -> void:
 	var holder := Node3D.new()
 	var fat: Array = []
 	var wet: Array = []
+	var scenes := {}   # "motif|wet" -> the quarters of copied scenes drawn with that motif's shared material
 	for en in entries:
-		(wet if float(en[4]) >= 0.0 else fat).append(en)
+		var id := str(en[2]).get_slice("/", 0)
+		if id.begins_with("cave_") and Paint.cave_mark(id):
+			var skey := "%s|%s" % [id, float(en[4]) >= 0.0]
+			if not scenes.has(skey):
+				scenes[skey] = []
+			(scenes[skey] as Array).append(en)
+		else:
+			(wet if float(en[4]) >= 0.0 else fat).append(en)
 	if not fat.is_empty():
 		holder.add_child(_mesh_of(fat, _material()))
 	if not wet.is_empty():
 		holder.add_child(_mesh_of(wet, _wet_material()))
+	for skey in scenes:
+		var parts := str(skey).split("|")
+		holder.add_child(_mesh_of(scenes[skey], _scene_material(parts[0], parts[1] == "true"), true))
 	add_child(holder)
 	_meshes[coord] = holder
 
 
-func _mesh_of(entries: Array, mat: Material) -> MeshInstance3D:
+func _mesh_of(entries: Array, mat: Material, quarter := false) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n_marks := float(Paint.MARKS.size())
@@ -161,11 +184,21 @@ func _mesh_of(entries: Array, mat: Material) -> MeshInstance3D:
 		var i := float(Paint.mark_index(str(en[2])))
 		var u0 := i / n_marks
 		var u1 := (i + 1.0) / n_marks
-		var tl := centre - right * SIZE + up * SIZE
-		var tr := centre + right * SIZE + up * SIZE
-		var br := centre + right * SIZE - up * SIZE
-		var bl := centre - right * SIZE - up * SIZE
-		for v in [[tl, Vector2(u0, 0)], [tr, Vector2(u1, 0)], [br, Vector2(u1, 1)], [tl, Vector2(u0, 0)], [br, Vector2(u1, 1)], [bl, Vector2(u0, 1)]]:
+		var v0 := 0.0
+		var v1 := 1.0
+		var half := SIZE
+		if quarter:
+			var index := int(str(en[2]).get_slice("/", 1))
+			u0 = 0.5 * (index % 2)
+			u1 = u0 + 0.5
+			v0 = 0.5 if index < 2 else 0.0
+			v1 = v0 + 0.5
+			half = 0.5
+		var tl := centre - right * half + up * half
+		var tr := centre + right * half + up * half
+		var br := centre + right * half - up * half
+		var bl := centre - right * half - up * half
+		for v in [[tl, Vector2(u0, v0)], [tr, Vector2(u1, v0)], [br, Vector2(u1, v1)], [tl, Vector2(u0, v0)], [br, Vector2(u1, v1)], [bl, Vector2(u0, v1)]]:
 			st.set_color(col)
 			st.set_normal(nf)
 			st.set_uv(v[1])

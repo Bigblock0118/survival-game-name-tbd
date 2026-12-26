@@ -11,6 +11,8 @@ Kyle picked it to build on 2026-12-23.
 - Mud is bare soil (`mud_on`) within `mud_water_m` of water, or wet from rain in the open (`Weather.ground_wet` at least `mud_wet`).
 - Aiming at the ground under a print reads it: "Red deer tracks in the snow, a few hours old, heading north".
 - Prints fade over game hours (`life_h` by ground).
+  Heavy rain in the open takes time off what a print has left, and the cut stays once the rain stops (Block, question 3552 (a), 2026-12-24): each hour of heavy rain since it was made takes `heavy_rain_age` hours off (1 at first, so it fades twice as fast while it pours).
+  Prints under a roof, in a rock shelter or under anything that covers (`Weather.exposed`, as for fires and drying) keep their time.
   In snow they also go when it thaws, and pale as new snow falls on them (`bury_cm`).
 - A print goes when its ground is dug away or built on.
 - A player in shoes leaves the outline of the shoe instead of a bare foot (asked for by Kyle, 2026-12-23): moccasins, fur foot wraps and rough fibre foot wraps each have their own, and the crosshair names them ("Moccasin footprints in the snow, fresh, heading east").
@@ -23,6 +25,10 @@ Kyle picked it to build on 2026-12-23.
   A retrodden column is taken out and put in again, so the oldest always come first: `Footprints.fade` (once a game hour, from `Trails.fade`) stops at the first young one, and past `max` the oldest is dropped.
 - `Footprints.clearness` works out how clear a print is when it is read or drawn; nothing ticks.
 - Rain's wetness is worked out once per 64 m square and quarter hour, since a herd asks at every step.
+- Heavy rain on a print (`Footprints.rain_hours`) is read back from the weather between the hour it was made and now, since the weather is worked out from the clock: nothing more is saved and co-op clients get the same answer as the host.
+  Each 64 m square (and 16 m of height, for snow up high) keeps whether each hour gone by had heavy rain (`weather.names.heavy` or more, rain not snow), read once, at the square's middle; the hour going on now is read again each quarter hour.
+  So held weather (F6) that was seen falling stays fallen once it is let go.
+  Whether a print is covered is read when it is read, as drying is: a roof built over a rained-on print after the rain gives it its time back, and one taken off charges it for rain before.
 - Saved with the trails state; a save from before loads with no prints, so the save version stays.
 - Co-op: a part of the trails state like "wear" (`Trails.put` and `drop`, `NetInterest.TRAIL_PARTS`), so clients get prints near them, up to 4 s after the step.
 - `FootprintViews` draws the prints within `view_m` as one MultiMesh with one material (one draw call), looking through the columns round the player a little each frame (`FrameBudget`; "footprints" in the F10 report).

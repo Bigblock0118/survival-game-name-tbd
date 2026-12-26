@@ -28,11 +28,11 @@ const SPARKS := 16
 ## What each stage of a load says, and its weight (about its seconds on a
 ## 4-core machine; only their proportions matter).
 const STAGES := {
-	"land": ["Shaping the land", 14.5],
-	"things": ["Scattering sticks and stones", 1.4],
-	"around": ["Raising the hills around you", 9.0],
-	"ground": ["Laying the ground", 3.7],
-	"models": ["Growing the trees and plants", 3.8],
+	"land": ["Shaping the land", 11.5],
+	"things": ["Scattering sticks and stones", 0.7],
+	"around": ["Raising the hills around you", 3.0],   # nothing more at a start (the view's land is made in "land"); the land at an F6 jump
+	"ground": ["Laying the ground", 3.3],
+	"models": ["Growing the trees and plants", 3.2],
 	"views": ["Filling the woods", 0.9],
 	"guide": ["Opening the field guide", 2.8],
 	"save": ["Remembering where you left off", 4.0],
@@ -45,7 +45,7 @@ const RELOAD := ["save", "camp"]   # Load last save, with the world already runn
 ## True of the game as it is: check a tip when its mechanic changes.
 const TIPS: Array[String] = [
 	"Nights are near freezing. Have a fire going by dusk and sleep beside it.",
-	"Look for fallen sticks under the trees, and for rounded hammerstones along the banks.",
+	"Look for fallen sticks under the trees, and for cobbles along the banks: struck on rock, a granite, quartzite or basalt one makes a hammerstone.",
 	"Chert stones wash down onto stream banks and gravel bars. Wet ones glint.",
 	"Boil pond water before you drink it. Springs and running streams are safer.",
 	"Press I at a thing to think about what it might be good for.",
@@ -56,7 +56,7 @@ const TIPS: Array[String] = [
 	"Leave nettle stalks on the ground for a day before you twist them into cordage.",
 	"Hang meat over a smoky fire or dry it on a rack, and it keeps far longer.",
 	"Weight only slows you down. It never stops you picking things up.",
-	"Following water downhill always leads to a lake.",
+	"Following water downhill always leads to a lake, or on to the sea.",
 	"Wet clothes let the cold in. Dry off by a fire before you set out again.",
 	"Lit fires burn. Don't stand in the flames.",
 	"You get better at what you do often, and you keep your skill when you die.",

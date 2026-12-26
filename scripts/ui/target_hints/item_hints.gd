@@ -20,12 +20,12 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	elif Firewood.kindles(st["item"]):
 		b.acts.append(["Hold LMB", "Kindling needs an axe or a sharp flake", false])
 	if int(st["count"]) > 1:   # one at a time; hold E takes the pile (Block, 2026-12-20)
-		b.acts.append(["E", "Pick up one (%s)" % Units.mass(Inventory.unit_weight(str(st["item"]))), true])
+		b.acts.append(["RMB", "Pick up one (%s)" % Units.mass(Inventory.unit_weight(str(st["item"]))), true])
 		var per_stack := mini(int(st["count"]), Inventory.stack_limit(str(st["item"])))
 		if per_stack > 1:   # Shift+E: one inventory stack's worth (Block, question 1160)
 			b.acts.append(["Shift+E", "Pick up a stack (%d, %s)" % [per_stack, Units.mass(Inventory.unit_weight(str(st["item"])) * per_stack)], true])
 	else:
-		b.acts.append(["E", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
+		b.acts.append(["RMB", "Pick up (%s)" % Units.mass(Inventory.stack_weight(st)), true])
 
 
 ## Eat the held food, or use a remedy. Null when it is neither.
@@ -35,8 +35,24 @@ static func rmb_eat(c: HintCtx, t: Dictionary, st: Dictionary, item: String, nam
 		return ["RMB", "Use the %s" % name if rwhy == "" else rwhy, rwhy == ""]
 	if Survival.is_food(item):
 		var why := Survival.refuse_eat(c.authority.vitals(c.pid), item)
-		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Survival.food_of(item).get("kcal", 0))] if why == "" else why, why == ""]
+		return ["RMB", "Eat the %s (%d kcal)" % [name, int(Salting.meal(st, Survival.food_of(item)).get("kcal", 0))] if why == "" else why, why == ""]
 	return null
+
+
+## Throw the held spear, harpoon or throwing stick wherever it is aimed (Kyle,
+## 2026-12-26: the harpoon showed "Throw" only over an animal, so it wasn't
+## clear how to use it). Animals have their own line (AnimalHints). Null when
+## the held item isn't thrown.
+static func rmb_throw(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if not Hunting.can_throw(item):
+		return null
+	if t.get("kind", "") == "entity" and str(c.entities.get_entity(int(t.get("id", -1))).get("type", "")) == "animal":
+		return null
+	if HarpoonLines.is_line_tool(item):
+		if HarpoonLines.holding(c.authority, c.pid):
+			return ["RMB", "Hold to haul in the line", true]
+		return ["RMB", "Throw the harpoon (on its %s line)" % Units.length(HarpoonLines.line_m(item)), true]
+	return ["RMB", "Throw the %s" % name, true]
 
 
 ## Place the held item on the ground it is aimed at. Null when it can't be placed.

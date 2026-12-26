@@ -113,8 +113,10 @@ static func anneal(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 		p["condition"] = "annealed"
 	st.erase("work")
 	a.inventory_changed.emit(pid)
-	var name := ItemDefs.item_name(str(st["item"])).to_lower()
-	var msg := "You heat the %s to a dull red glow and quench it: the copper is soft again, ready to hammer." % name
+	var name := ItemDefs.stack_name(st).to_lower()   # "bronze flat axe" for a bronze one
+	# Bronze anneals like copper (Block, question 4060 (a)): name the metal it is.
+	var metal := str(GameData.material(str(p.get("material", "copper"))).get("name", "copper")).to_lower()
+	var msg := "You heat the %s to a dull red glow and quench it: the %s is soft again, ready to hammer." % [name, metal]
 	if was == "brittle":
 		msg += "  The brittleness is gone, though the cracks it left still cost some quality."
 	elif st.has("dur") and was == "work_hardened":

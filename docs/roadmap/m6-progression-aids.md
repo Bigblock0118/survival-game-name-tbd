@@ -55,6 +55,14 @@ Numbers live in `data/discovery.json`.
      The suggestion at the top comes from the player's own history: the newest thing made or found that a recipe could turn into something not made yet ("Stone axe head could become a hafted stone axe.", a link to the recipe), else the next-step hint.
      The entries live in the player's state (`players[pid]["journal"]`), so they are saved and reach co-op clients; the authority writes them where those things happen (no new `request_*`).
      Nothing in the guide is locked.
+   - **A tech tree page beside the journal (asked for by Kyle, 2026-12-24):** "a tech tree that opens up with the new things you pick up; it will unlock the thing it can be used to craft with".
+     Decided by Kyle (2026-12-24): the tree only reveals; crafting stays open and so does every other guide page (Block's question 8 stands).
+     First draft on main (pull request 728; `TechTree`, `docs/design/progression-aids.md`): each thing picked up or made opens the recipes it goes into, a recipe unlocks once everything it needs has been come across, and needs not found yet show as ???.
+     Open: questions 4120 to 4122 (`docs/questions/q4120-tech-tree.md`).
+   - **A drawn tech tree (asked for by Block, 2026-12-26, plan approved on a card the same day: "Build it, reveal-only"):** "a true tree showing what each tool unlocks and growing to aid direction to progress, toggleable settings to only show certain segments".
+     Partly built on branch `claude/project-thread-kn5ghw` (draft pull request, number in its description): the same page drawn as boxes joined by lines, laid out by making step (`CraftOrder`), a Show choice (next steps, what I have found, the whole tree), segment toggles, and a click on a box showing what it needs and opens.
+     Still reveal-only: nothing is locked (Kyle's design and Block's question 8 stand).
+     The list stays as the page's second view; Kyle's data (`TechTree.known`, the recipe graph) is reused unchanged.
 5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
    Block approved the preview (2026-12-17, "Go").
    - **Built (first draft, branch `claude/project-thread-av4bjk`):** numbers in `data/discovery.json` "clues".
@@ -78,7 +86,7 @@ Numbers live in `data/discovery.json`.
 Finding one writes its step in the journal and unlocks its hint.
 - **First draft on main (pull request 578):** `OldSites` (`docs/design/old-work-sites.md`).
   Each region rolls once per kind; a site is found by walking up to it, which writes a journal line with a link to the step's guide page ("Old work sites" page in the guide).
-  Block answered questions 3400 to 3406 (`docs/questions/q3400-old-work-sites.md`, 2026-12-23): as built for how common, the kiln ring and the slag heap; more loot (3404 c, not built yet); text now, pictures after previews; later sites wait for the next age.
+  Block answered questions 3400 to 3406 (`docs/questions/q3400-old-work-sites.md`, 2026-12-23): as built for how common, the kiln ring and the slag heap; larger supplies at all four sites (3404 c, first draft on main (pull request 883)); text now, pictures after previews; later sites wait for the next age.
   Question 3401 answered (c): the hints stay as they are, and a site is also marked on a map you carry.
 - **Old work sites on the map (Block, question 3401 c): first draft on main (pull request 650).**
   Walking up to a site marks it on every map you carry whose marked page covers it, once per map, with an "Old work site" sign named for the kind ("Old charcoal mound"), not counted against the page's sign cap (`Maps.mark_place`, `OldSites.step`).

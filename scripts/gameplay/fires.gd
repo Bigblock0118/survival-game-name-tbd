@@ -260,16 +260,19 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	if HotStones.can_tong(tool_id):
 		return HotStones.tongs_fire(a, pid, id, e, tool_id, q)
 	if not can_ignite(tool_id):
-		return a._fail(pid, "Light a fire with a fire drill, bow drill or pyrite nodule on the hotbar.")
+		return a._fail_stop(pid, "Light a fire with a fire drill, bow drill or pyrite nodule on the hotbar.")
 	match str(e["stage"]):
 		"tinder", "kindling", "fuel":
-			return a._fail(pid, "It's already burning.")
+			return a._fail_stop(pid, "It's already burning.")
 		"embers":
-			return a._fail(pid, "It's still glowing: put dry kindling or fuel on it to bring it back.")
+			return a._fail_stop(pid, "It's still glowing: put dry kindling or fuel on it to bring it back.")
 	if (e.get("tinder", {}) as Dictionary).is_empty():
-		return a._fail(pid, "Put a tinder bundle on it first (right-click with tinder).")
+		return a._fail_stop(pid, "Put a tinder bundle on it first (right-click with tinder).")
 	if choked(e):
-		return a._fail(pid, "The pit is choked with ash: clear it with a wooden spade first.")
+		return a._fail_stop(pid, "The pit is choked with ash: clear it with a wooden spade first.")
+	var short := firing_refusal(e)
+	if short != "":
+		return a._fail_stop(pid, short)
 	var spark := Sparks.is_spark(tool_id)
 	if spark:
 		var why := Sparks.refusal(a, pid, e, tool_id)
@@ -353,6 +356,55 @@ static func lay_new(a: GameAuthority, pid: int, addr: String, target: Dictionary
 	return res
 
 
+## Why greenware can't be set in this fire pit: pots go in a bare pit, and
+## the playtest of 2026-12-24 found only "won't help the fire" said here.
+static func pot_pit_refusal(e: Dictionary) -> String:
+	if str(e.get("stage", "")) in ["laid", "out"]:
+		return "Take the tinder and wood back first (hold E): pots go in a bare pit."
+	return "Pots go in a bare pit: let this fire burn out first."
+
+
+## Whether this fire has the kindling a log needs (fire.json min_kindling):
+## pieces that caught, and pieces lying on it. A fire that is on fuel already,
+## or on its embers, has had it (Block, 2026-12-26).
+static func kindling_enough(e: Dictionary) -> bool:
+	if str(e.get("stage", "")) in ["fuel", "embers"]:
+		return true
+	var n := int(e.get("kindle_n", 0))
+	for pc in e.get("lay", []):
+		if piece_kind(str(pc["item"])) == "kindling":
+			n += 1
+	return n >= int(cfg().get("min_kindling", 0))
+
+
+## Game hours of fire a pot pit or kiln load needs, 0 for an ordinary fire
+## (fire.json: the firing's length, in a kiln times how fast its draught burns).
+static func firing_hours(e: Dictionary) -> float:
+	var h := 0.0
+	if Kiln.complete(e):
+		var kc := Kiln.cfg()
+		for p in Kiln.chamber(e):
+			h = maxf(h, float(kc["lime_hours"]) if bool(p.get("lime", false)) else float(kc["fire_hours"]))
+		return h * float(kc["burn_mult"])
+	if not Pottery.pieces(e).is_empty():
+		return float(Pottery.cfg()["fire_hours"])
+	return 0.0
+
+
+## Why a pit or kiln with a load in it can't be lit yet, or "": the wood laid
+## on it must burn for the whole firing (Block, 2026-12-26).
+static func firing_refusal(e: Dictionary) -> String:
+	var need := firing_hours(e)
+	if need <= 0.0:
+		return ""
+	var have := 0.0
+	for pc in e.get("lay", []):
+		have += piece_hours(pc)
+	if have + 0.0001 >= need:
+		return ""
+	return "Lay more wood first: this firing needs about %s of fire and the wood on it burns about %s." % [game_time(need), game_time(have)]
+
+
 ## Right-click the held item onto a fire: tinder, kindling, fuel or food.
 ## `whole` (Shift held): wood goes on as the whole stack in hand instead of
 ## one piece (Block, question 2303).
@@ -431,7 +483,11 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		a.feedback.emit(pid, "Tinder laid (%d%% dry). Add dry kindling (sticks), then hold left mouse with a fire drill to light it." % roundi(dry))
 		return {"ok": true, "action": "tinder", "id": id, "position": e["pos"]}
 	var kind := piece_kind(item)
+	if kind == "" and Pottery.fires(item) and not Kiln.built(e):
+		return a._fail(pid, pot_pit_refusal(e))   # 2026-12-24 playtest
 	if kind == "":
+		if Survival.is_food(item):   # playtest finding 19: say how to eat it instead
+			return a._fail(pid, "The %s won't help the fire: aim away from the fire to eat it." % ItemDefs.item_name(item).to_lower())
 		return a._fail(pid, "The %s won't help the fire." % ItemDefs.item_name(item).to_lower())
 	if part.is_empty():
 		part = fuel_part(item)
@@ -442,6 +498,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var pc := {"item": item, "material": part["material"], "condition": part["condition"]}
 	if kind == "fuel" and e["stage"] == "tinder":
 		return a._fail(pid, "%s would smother the tinder: get kindling going first." % ItemDefs.item_name(item))
+	if kind == "fuel" and not kindling_enough(e):
+		return a._fail(pid, "Lay at least %d dry sticks first: a log needs a bed of kindling to catch." % int(c["min_kindling"]))
 	var was: String = e["stage"]
 	var ev := {}
 	var n := 0              # pieces put on
@@ -1055,7 +1113,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var fired_n := _fired_count(e)
 		texts.append_array(Pottery.step(e, dt))
 		texts.append_array(Kiln.step(e, dt))   # pots and limestone in an updraft kiln's chamber
-		texts.append_array(Oven.step(e, dt))   # a clay oven's heat, drying and bread (question 2213)
+		texts.append_array(Oven.step(e, dt, Oven.dry_heat(a, e)))   # a clay oven's heat, drying (faster in summer heat, question 3533) and bread (question 2213)
 		texts.append_array(Charcoal.fire_beside(a, e, dt))   # a fire against a clamp's mound lights it (Q285)
 		texts.append_array(Mining.fire_set(a, e, dt))
 		texts.append_array(ShaftFurnace.step(a, e, dt))   # ore smelting straight down in a shaft furnace (M9)
@@ -1085,8 +1143,9 @@ static func _fired_count(e: Dictionary) -> int:
 
 
 ## How far along a portion on a fire looks (CookViews draws it so): 0 raw,
-## 1 browning (from SEAR_AT of its cooking time), 2 cooked, 3 charred.
-const SEAR_AT := 0.5
+## 1 browning (from sear_at of its cooking time), 2 cooked, 3 charred.
+static func sear_at() -> float:
+	return float(cfg().get("sear_at", 0.5))
 
 
 static func cook_look(ck: Dictionary) -> int:
@@ -1094,7 +1153,7 @@ static func cook_look(ck: Dictionary) -> int:
 		return 3
 	if bool(ck.get("cooked", false)):
 		return 2
-	return 1 if float(ck.get("done_h", 0.0)) * 60.0 >= float(cfg()["cook_minutes"]) * SEAR_AT else 0
+	return 1 if float(ck.get("done_h", 0.0)) * 60.0 >= float(cfg()["cook_minutes"]) * sear_at() else 0
 
 
 ## The looks of every portion on a fire added up: it changes whenever one

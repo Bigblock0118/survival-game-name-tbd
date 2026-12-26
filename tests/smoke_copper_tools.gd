@@ -78,6 +78,7 @@ static func _finish(t, a: GameAuthority, site: Vector3i, cast: String, tool: Str
 	var wid := int(a.request_place(1, "", tgt).get("id", -1))
 	var ch := a.request_craft_choose(1, wid, tool)
 	var r: Dictionary = t._work_with(wid, {"hammer": "hammerstone", "": ToolDefs.HAND, "carve": "chert_flake"})
+	r = load("res://tests/hand_join_helper.gd").haft(t, a, r, tool)
 	var out: Dictionary = r.get("output", {})
 	var cond := ""
 	for p in out.get("state", {}).get("parts", []):

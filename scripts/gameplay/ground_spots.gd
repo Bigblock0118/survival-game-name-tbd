@@ -235,6 +235,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, count: int, at: V
 		count = -1
 	if addrs.is_empty() or Inventory.get_slot(inv, addrs[0]) == null:
 		return a._fail(pid, "Nothing to drop.")
+	var aimed := at
+	at = FireClear.off_fire(a, at, a.players[pid]["pos"], SPOT * 0.75)   # aimed at a lit fire: set down beside it, the spot it falls in clear too
 	var yaw := facing_yaw(a.players[pid]["pos"], at)
 	var placed := 0
 	var first := -1
@@ -248,6 +250,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, count: int, at: V
 		if left > 0:
 			break   # no room for more on that block
 	if placed <= 0:
+		if at != aimed:
+			return a._fail(pid, "Not on the lit fire: set it down clear of the flames.")
 		return a._fail(pid, "No room to set it down there.")
 	a.inventory_changed.emit(pid)
 	var message := "Set down %d; the rest doesn't fit there." % placed if left > 0 else ""
@@ -340,11 +344,13 @@ static func refusal(a: GameAuthority, pid: int, st: Dictionary, at: Vector3) -> 
 	if (a.players[pid]["pos"] as Vector3).distance_to(at) > BodyBuild.reach_m(a, pid) + 0.5:
 		return "Too far away."
 	var item := str(st["item"])
+	var aimed := at
+	at = FireClear.off_fire(a, at, a.players[pid]["pos"], SPOT * 0.75)   # as set_down does
 	var yaw := facing_yaw(a.players[pid]["pos"], at)
 	for c in _tries(at):
 		if not _fit(a, c, footprint(item), yaw, at.y + 0.3, st, cap(item)).is_empty():
 			return ""
-	return "No room to set it down there."
+	return "Not on the lit fire: set it down clear of the flames." if at != aimed else "No room to set it down there."
 
 
 static func _fit(a: GameAuthority, c: Vector2i, fp: Vector2i, yaw: float, from_y: float, st: Dictionary, cap_n: int) -> Dictionary:
@@ -352,6 +358,9 @@ static func _fit(a: GameAuthority, c: Vector2i, fp: Vector2i, yaw: float, from_y
 	var y := _level_y(a, cells, from_y)
 	if is_nan(y):
 		return {}
+	var mid := _centre(cells)
+	if not FireClear.fire_under(a.entities, Vector3(mid.x, y, mid.y)).is_empty():
+		return {}   # no tidy spot on a lit fire (finding 26)
 	var on := occupant(a, c, y)
 	if on >= 0:
 		var pe := a.entities.get_entity(on)

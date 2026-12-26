@@ -6,7 +6,7 @@ When a branch changes this system, it updates this file in the same pull request
 The plan, the decisions and what is left are in `docs/roadmap/settlements-and-trade.md`; its questions 3420 to 3425 are in `docs/questions/q3420-settlements-test.md` (all answered by Block, 2026-12-23).
 
 First built as a simple test version (Block, 2026-12-23: "a simple test version of settlements for the Stone Age into copper, add more and refine as the next ages come in"; he chose the slice on a card the same day).
-Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlements.validate`, called by `GameData`).
+Numbers are in `data/trade.json`, including `night.from` and `night.to` for band activity hours, read and checked by `Settlements` (`Settlements.validate`, called by `GameData`).
 
 ## Band camps (`SettlementSites`, `scripts/world/settlement_sites.gd`)
 
@@ -31,8 +31,12 @@ Numbers are in `data/trade.json`, read and checked by `Settlements` (`Settlement
 - Each item the people have a use for is listed in `items` as `[kind, hours of work]`; anything else is no use to them and can't be traded to them.
   The kinds are food, salt, hides, stone, tools, pots, fuel, cloth and metal.
 - A unit's worth is its hours times a quality factor (`quality_mult`, 0.6 at quality 0 to 1.4 at 100; things without quality count 1).
-- What a band offers for a player's goods is worth times its need for that kind (`Settlements.need`): the kind's base want (`needs.kinds`) times the season's (`needs.seasons`: food and fuel most in winter, hides in autumn and winter), divided by 1 + what they already hold of that kind over `full_h` hours (half as much at 20 hours held).
-- What they ask for their own goods is worth times `their_mult` (1.15).
+- A band's want for a kind (`Settlements.need`) is the kind's base want (`needs.kinds`) times the season's (`needs.seasons`: food and fuel most in winter, hides in autumn and winter), divided by 1 + what they already hold of that kind over `full_h` hours (half as much at 20 hours held).
+- A trade is priced over the change it makes to what the band holds (`Settlements.prices`, since the goodwill loop fix, pull request 800): what they hand over comes out of their stores first, then what they're given goes in, and each kind is priced at their want averaged over that change (`mean_need`, the exact average of the want curve between the two amounts held).
+  What they offer for a player's goods is worth times that mean want; what they ask for their own is worth times `their_mult` (1.15) times the mean want, and never less than worth times `their_mult`, so they charge more for what they are short of.
+  So a band never gives more for a thing than it would ask for it back, a sale fetches the same whole or split, and no round of trades that leaves its stores as they were raises goodwill.
+  Before the fix, giving one salt and taking the band's salt back in the same trade was fair while the band was short of salt, and added about a quarter hour of goodwill each time (14 hours in 60 swaps); swapping salt for thread and back did the same (found by the first-band walk, vault task T-0105).
+  How a band prices what it is short of is question 5040, answered by Block (2026-12-24): keep it as built.
 - `Settlements.balance` gives how they see an offer: offer, ask, the credit from goodwill (a player's positive standing covers up to `credit_share`, half, of the ask; a debt counts against the offer), the ratio (offer plus credit over ask), whether they accept (offer plus credit at least the ask) and words for it (`balance_words`).
 - Goodwill is hours of work per player per band (`goodwill` in the record, keyed by player id as a string), within `cap`: a trade adds offer less ask (a gift or a generous trade raises it, taking on credit lowers it), and every other player gets `share` (a quarter) of each change (Block, question 2266).
   `standing_words` turns it into how they greet you.

@@ -249,9 +249,14 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		var back: Array = [e["stack"]]
 		if e.has("tie"):
 			back.append(e["tie"])
+		# Reserve space for both parts before giving either one. A failed
+		# second add would leave the first part on the marker and in hand.
+		var trial := a.inventory(pid).duplicate(true)
 		for s in back:
-			if a.give_stack(pid, s) <= 0:
+			if Inventory.add(trial, s) != int(s["count"]):
 				return a._fail(pid, "No room to carry it.")
+		for s in back:
+			Inventory.add(a.inventory(pid), s)
 		a.entities.remove(id)
 		a.inventory_changed.emit(pid)
 		Ownership.tell_owner(a, e, pid, "pulled up your marker stick.")

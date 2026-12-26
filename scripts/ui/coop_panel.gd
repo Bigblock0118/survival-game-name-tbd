@@ -18,6 +18,10 @@ extends PanelContainer
 ## once by itself and says so in a message (`invite_status`; question 2601),
 ## and the public IP is looked up online when the router gave none
 ## (InviteMaker, question 2600).
+##
+## Password (Block, 2026-12-25): typed by the host before Host this game,
+## and by a joiner before Join; blank lets anyone join (JoinGuard). It is
+## never saved, and the invite only says the game has one.
 
 signal host_requested(port: int, player_name: String, open_port: bool)
 signal join_requested(address: String, port: int, player_name: String)
@@ -31,6 +35,7 @@ var _name: LineEdit
 var _address: LineEdit
 var _port: SpinBox
 var _upnp: CheckBox
+var _password: LineEdit
 var _host_btn: Button
 var _join_btn: Button
 var _leave_btn: Button
@@ -79,6 +84,12 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	_port.max_value = 65535
 	_port.value = int(launch.get("port", NetSession.DEFAULT_PORT))
 	prow.add_child(_port)
+	_password = _row(box, "Password", "")
+	_password.name = "Password"
+	_password.secret = true
+	_password.max_length = 64
+	_password.placeholder_text = "blank: anyone can join"
+	_password.tooltip_text = "Hosting: players must type this password to join (blank lets anyone join). Joining: the password the host gave you."
 	_upnp = CheckBox.new()
 	_upnp.text = "Let my router open the way in for players (UPnP)"
 	_upnp.tooltip_text = "When you host, ask your home router to forward the port to this PC, so players over the internet can join without router settings. Many routers allow it; some have it turned off."
@@ -132,6 +143,11 @@ func _row(box: VBoxContainer, label: String, value: String) -> LineEdit:
 	e.custom_minimum_size = Vector2(260, 0)
 	row.add_child(e)
 	return e
+
+
+## The password typed in the panel ("" for none).
+func password() -> String:
+	return _password.text.strip_edges()
 
 
 ## Join: an empty address asks for one instead of joining nowhere.

@@ -495,7 +495,7 @@ func counts_line() -> String:
 
 ## The graphics options the run used.
 func settings_line() -> String:
-	var keys := ["view_m", "grass_m", "grass_detail_m", "tree_m", "animal_m", "shadows", "shadow_m", "msaa", "render_scale", "ssao", "bloom", "light_shadows", "fov", "window"]
+	var keys := ["view_m", "grass_m", "grass_detail_m", "tree_m", "animal_m", "shadows", "shadow_m", "msaa", "render_scale", "scaling_mode", "ssao", "bloom", "light_shadows", "fov", "window"]
 	var bits: Array[String] = []
 	for k in keys:
 		bits.append("%s %s" % [k, GameSettings.value_text("graphics", k)])

@@ -10,6 +10,16 @@ extends RefCounted
 
 static func run(t) -> void:
 	print("-- Co-op: easier joining")
+	var client := ReplicaAuthority.new()
+	var panels := [InventoryPanel.new(), DebugMenu.new(), WoodpilePanel.new(), TradePanel.new(),
+		MapPanel.new(), CraftPicker.new(), ChatBox.new(), SpawnPanel.new()]
+	for panel in panels:
+		panel.authority = client
+	client.ui_pid = 7
+	for panel in panels:
+		t.check(panel.pid == 7, "an already open panel follows the joined player: %s" % panel.get_script().resource_path)
+		panel.free()
+	client.free()
 	_split(t)
 	_prefs(t)
 	_name(t)

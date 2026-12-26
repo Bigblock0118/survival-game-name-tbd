@@ -7,7 +7,7 @@ extends RefCounted
 ## streams that join it, and ponds in hollows. Every river reach, stream and
 ## pond has its own still water level; the river and streams drop in steps.
 ## Limestone outcrops with chert nodules, granite basement rock and a few
-## granite erratic boulders (hammerstones).
+## granite erratic boulders (cobbles, knapping stones).
 
 ## World generation phase 2 (Block, Q32: a 1024 m map): the map is laid out
 ## in REGION-sized squares. Each region column has its own river running north
@@ -80,6 +80,17 @@ const WILDWOOD_WANDER_M := 90.0
 const WILDWOOD_EDGE_M := 60.0
 const WILDWOOD_CANOPY := 0.78   # the wildwood is a closed wood: its canopy is at least this, off the plains
 const LAT_DEG_PER_KM := 5.0
+# The northern forests (Block's biome list, number 4; first draft): north of
+# MIXED_FROM_DEG degrees the oaks, elms and yews give way to birch, pine and
+# spruce (a mixed forest, more conifers the further north), and north of
+# TAIGA_FROM_DEG to the taiga: spruce and pine with birch and larch. Each
+# edge wanders NORTH_WANDER_M either way with the forest noise and blends
+# over NORTH_EDGE_M (Block, question 2508). All of it lies north of the first
+# map (question 2502). The degrees are open (question 4400).
+const MIXED_FROM_DEG := 5.0
+const TAIGA_FROM_DEG := 15.0
+const NORTH_WANDER_M := 90.0
+const NORTH_EDGE_M := 60.0
 # Floodplains along the big rivers (Block's biome list, number 6; first
 # draft). Beside a basin river, where the land round it lies low, the valley
 # floor is a wide flat plain FLOOD_SOIL blocks of alluvial silt deep, just
@@ -178,6 +189,7 @@ var _hab_oc := PackedVector2Array()   # outcrops near the column being placed (_
 var _river_mps := 0.9
 var _stream_mps := 0.6
 var _outcrop_noise: FastNoiseLite   # set while placing scatter (plant habitats)
+var _forest_noise: FastNoiseLite    # the same, for the northern forests' plants (_habitat)
 const TREE_CELL := 8.0
 var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
@@ -186,6 +198,7 @@ var _forest_floor: int = BlockRegistry.id("forest_floor")   # leaf litter under 
 var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a salt spring (SaltSprings)
 var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
 var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
+var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raised bog, over peat (Fens)
 var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
@@ -205,7 +218,11 @@ var _job: Dictionary = {}   # the region being made (build_region, start_region)
 var _stats := {}
 var _ignore_erratics := false   # gen_block leaves erratics out (entity placement)
 var _place_noises := {}  # _noises() kept for _trees_around
-var _clump_cache := {}   # chunk column of a parent cell -> {Vector3i(gx, gz, salt): the parent's clump stands} (_clump_stands)
+var _clump_cache := {}   # chunk column of a parent cell -> {Vector2i(gx, gz): [[species' index in _plant_rows, the parent's clump stands], ...]} (GenPlacement._cell_clumps)
+var _plant_rows: Array = []   # the species placement goes through, in order (GenPlacement._plant_table)
+var _clump_rows := PackedInt32Array()     # of those, the ones that grow in clumps (index in _plant_rows)...
+var _clump_add := PackedInt64Array()      # ...each one's own part of its parent roll's hash...
+var _clump_most := PackedFloat64Array()   # ...and the most that roll can be and still pass (GenPlacement._cell_clumps)
 ## region -> {chunk column: true} holding entries in the two caches above, so
 ## a finished region drops the ones no region still to be made can read
 ## (GenPlacement.drop_settled; question 1602: they grew ~20 MB a region).
@@ -290,6 +307,48 @@ static func wildwood(x: float, z: float, forest: FastNoiseLite) -> float:
 	if south_m < -WILDWOOD_WANDER_M - WILDWOOD_EDGE_M:
 		return 0.0
 	return smoothstep(-0.5, 0.5, (south_m + forest.get_noise_2d(x * 0.6 + 3100.0, z * 0.6 - 1700.0) * WILDWOOD_WANDER_M) / WILDWOOD_EDGE_M)
+
+
+## How much of a northern forest band starting `from_deg` degrees north a
+## column is, 0 to 1, its edge bent by the forest noise (`off` keeps each
+## band's edge its own). 0 everywhere in and south of the first map.
+static func north_share(x: float, z: float, forest: FastNoiseLite, from_deg: float, off: Vector2) -> float:
+	var north_m := TILT_SOUTH * 0.5 - z - from_deg / LAT_DEG_PER_KM * 1000.0
+	if north_m < -NORTH_WANDER_M - NORTH_EDGE_M:
+		return 0.0
+	return smoothstep(-0.5, 0.5, (north_m + forest.get_noise_2d(x * 0.6 + off.x, z * 0.6 + off.y) * NORTH_WANDER_M) / NORTH_EDGE_M)
+
+
+## The northern mixed forest's share at a column (it goes on under the
+## taiga: the taiga is the far end of it). Static, so workers can call it.
+static func mixed_north(x: float, z: float, forest: FastNoiseLite) -> float:
+	return north_share(x, z, forest, MIXED_FROM_DEG, Vector2(-2300.0, 4100.0))
+
+
+## The taiga's share at a column. Static, so workers can call it.
+static func taiga(x: float, z: float, forest: FastNoiseLite) -> float:
+	return north_share(x, z, forest, TAIGA_FROM_DEG, Vector2(5300.0, 900.0))
+
+
+## How far north into the mixed forest a column lies, 0 at its southern
+## edge to 1 at the taiga's: the mixed forest holds more conifers further north.
+## The nearest dry point of taiga north of `from` (x, z), or (INF, INF): the
+## F6 panel's "To the nearest taiga" (asked for by Kyle, 2026-12-24). Reads
+## only the generator's noise and column data, never blocks.
+static func nearest_taiga(w: VoxelWorld, from: Vector2) -> Vector2:
+	var z0 := minf(from.y, TILT_SOUTH * 0.5 - TAIGA_FROM_DEG / LAT_DEG_PER_KM * 1000.0 + 200.0)
+	for step in 60:
+		var z := z0 - float(step) * 40.0
+		for k in 15:
+			var dx := float((k + 1) >> 1) * 60.0 * (1.0 if k % 2 == 1 else -1.0)
+			var x := from.x + dx
+			if Wind.biome_at(w, x, z) == "taiga" and w.water_surface(floori(x), floori(z)) < 0:
+				return Vector2(x, z)
+	return Vector2(INF, INF)
+
+
+static func north_frac(z: float) -> float:
+	return clampf((latitude_deg(z) - MIXED_FROM_DEG) / (TAIGA_FROM_DEG - MIXED_FROM_DEG), 0.0, 1.0)
 
 
 ## How closed the canopy is at a column, 0 to 0.85: the chance tree placement
@@ -419,19 +478,25 @@ static func on_moor(d: PackedFloat32Array, x: float, z: float, strata: FastNoise
 
 ## The biome layer at a column, for the player's Surroundings panel:
 ## "moor" on a granite dome's heath (Kyle, question 3333), else
-## "conifer_hills", "open_plains", "wildwood" or "lowland_forest" (the same masks the
-## terrain and tree placement use).
+## "taiga" (hills and woods alike beyond TAIGA_FROM_DEG, off the plains),
+## "conifer_hills", "open_plains", "wildwood", "mixed_forest" or
+## "lowland_forest" (the same masks the terrain and tree placement use).
+## Wind.biome_at keeps a cached copy: the two change together.
 func biome_at(x: float, z: float) -> String:
 	var n := _noises()
 	var dome := Geology.dome_of(floori(x / Geology.REGION), floori(z / Geology.REGION), seed)
 	if not dome.is_empty() and on_moor(dome, x, z, Geology.noises(seed)[0]):
 		return "moor"
+	if z < 0.0 and taiga(x, z, n["forest"]) > 0.5 and plains_mask(x, z, n["plains"]) <= 0.5:
+		return "taiga"
 	if hill_mask(x, z, n["hills"]) > 0.5:
 		return "conifer_hills"
 	if plains_mask(x, z, n["plains"]) > 0.5:
 		return "open_plains"
 	if wildwood(x, z, n["forest"]) > 0.5:
 		return "wildwood"
+	if z < 0.0 and mixed_north(x, z, n["forest"]) > 0.5:
+		return "mixed_forest"
 	return "lowland_forest"
 
 
@@ -580,12 +645,14 @@ func step_job(budget_ms: float) -> Variant:
 	if not _job.has("r"):
 		return null
 	var now := budget_ms < 0.0
-	if _job.has("gid"):
-		var gid: int = _job["gid"]
-		if not now and not WorkerThreadPool.is_group_task_completed(gid):
-			return null
-		WorkerThreadPool.wait_for_group_task_completion(gid)
-		_job.erase("gid")
+	if _job.has("gid") or _job.has("cols_ready"):
+		if _job.has("gid"):
+			var gid: int = _job["gid"]
+			if not now and not WorkerThreadPool.is_group_task_completed(gid):
+				return null
+			WorkerThreadPool.wait_for_group_task_completion(gid)
+			_job.erase("gid")
+		_job.erase("cols_ready")   # or _net_hold waited for them already
 		_columns_in()
 		_job["phase"] = "caves"
 		if not now:
@@ -824,6 +891,23 @@ func _reset_network() -> void:
 	_net_n = {}
 
 
+## Main thread, on a network cache miss, before the cache gets its new key:
+## the background region's column workers (`start_region`) read these caches
+## (`_net_*`) while the game runs, and adding to a Dictionary or Array while
+## workers read it can move its storage under them and crash the game
+## (.claude/rules/frame-time.md; the generator crash hunt, 2026-12-24). So a
+## miss while they run waits for them first, and `step_job` then hands their
+## data over as usual. Every region's own caches are filled in `_begin`
+## before its workers start, so this waits only for a lookup of land further
+## off (the F6 panel's nearest floodplain, a new caller). Workers never get
+## here: they only read the caches.
+func _net_hold() -> void:
+	if _job.has("gid") and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		WorkerThreadPool.wait_for_group_task_completion(int(_job["gid"]))
+		_job.erase("gid")
+		_job["cols_ready"] = true
+
+
 func _region_ok(r: Vector2i) -> bool:
 	return region_in_map(r)
 
@@ -848,6 +932,7 @@ func _ensure_nets(r: Vector2i, reach: int) -> void:
 func _streams_of(r: Vector2i) -> Array:
 	if _net_streams.has(r):
 		return _net_streams[r]
+	_net_hold()
 	var out: Array = []
 	_net_streams[r] = out
 	if not _region_ok(r):
@@ -914,6 +999,7 @@ func _streams_of(r: Vector2i) -> Array:
 func _fords_of(r: Vector2i) -> PackedInt32Array:
 	if _net_fords.has(r):
 		return _net_fords[r]
+	_net_hold()
 	var out := PackedInt32Array()
 	_net_fords[r] = out
 	if not _region_ok(r) or not in_first_map(r):
@@ -934,6 +1020,7 @@ func _fords_of(r: Vector2i) -> PackedInt32Array:
 func _ponds_of(r: Vector2i) -> Array[Vector4]:
 	if _net_ponds.has(r):
 		return _net_ponds[r]
+	_net_hold()
 	var out: Array[Vector4] = []
 	_net_ponds[r] = out
 	if not _region_ok(r):
@@ -1097,6 +1184,7 @@ func _basins_near(r: Vector2i) -> Array:
 func _chans_of(r: Vector2i) -> Array:
 	if _net_chan.has(r):
 		return _net_chan[r]
+	_net_hold()
 	# Channels whose valleys reach the region, and those near enough to keep
 	# its mountains back (Mountains.RIVER_GAP, `_column_data`).
 	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION).grow(8.0 + Mountains.RIVER_GAP)
@@ -1161,6 +1249,7 @@ func _stream_specs(r: Vector2i, d: int) -> Array:
 func _outcrops_of(r: Vector2i) -> PackedVector2Array:
 	if _net_outcrops.has(r):
 		return _net_outcrops[r]
+	_net_hold()
 	var out := PackedVector2Array()
 	_net_outcrops[r] = out
 	if not _region_ok(r):
@@ -1224,6 +1313,16 @@ func _ponds_near(r: Vector2i) -> Array[Vector4]:
 		for dx in range(-1, 2):
 			out.append_array(_ponds_of(r + Vector2i(dx, dz)))
 	return out
+
+
+## The fens whose lakes lie in the regions round (x, z), as Fens.among gives
+## them; kept per region (placement asks column by column). Main thread.
+var _fens_by_region: Dictionary = {}
+func fens_near(x: float, z: float) -> Array:
+	var reg := Vector2i(floori(x / REGION), floori(z / REGION))
+	if not _fens_by_region.has(reg):
+		_fens_by_region[reg] = Fens.among(_ponds_near(reg), seed)
+	return _fens_by_region[reg]
 
 
 ## The streams whose region is r's or above or below it (a chunk column's
@@ -1509,6 +1608,15 @@ func _column_data(i: int) -> void:
 	if not dome.is_empty():
 		dstrata = Geology.noises(sd)[0]
 		dtors = Geology.tors(dome, sd)
+	# The fens round basin lakes (Fens; Kyle, question 3101): one entry per
+	# pond, empty for a pond without one.
+	var pond_fens: Array[PackedFloat32Array] = []
+	var any_fen := false
+	for p in ponds:
+		var pf := Fens.of_pond(p, sd)
+		pond_fens.append(pf)
+		any_fen = any_fen or not pf.is_empty()
+	var bog_moss := _bog_moss
 	for lz in 16:
 		var z := cz * 16 + lz
 		var rc := river_center(z, sd, rivern, rx)
@@ -1526,6 +1634,7 @@ func _column_data(i: int) -> void:
 			var surface := VoxelDefs.GRASS
 			var sub := VoxelDefs.DIRT
 			var soil := 3 + int(detail.get_noise_2d(x + 500, z) * 1.5)
+			var scree := false   # loose stone on the mountains (Mountains.cover)
 			if hm > 0.5:
 				# Thin, stony soil on the hills; bare rock on the high ridges.
 				soil = maxi(1, soil - 1)
@@ -1644,6 +1753,7 @@ func _column_data(i: int) -> void:
 			var curtain := -1   # a waterfall's sheet: water up to the fall's top just below its lip
 			var pool_extra := 0.0   # a waterfall's plunge pool: metres deeper than the channel's own bed
 			var keep := -INF   # the banks of the channels and ponds here: the coast doesn't pull the ground below them
+			var vt := 1.0      # 0 in a basin channel, 1 outside its valley (a fen leaves valleys as they are)
 			for ci in nch:
 				var best := INF
 				var bl := 0
@@ -1681,6 +1791,7 @@ func _column_data(i: int) -> void:
 					var low := WorldGenerator.bank_floor(fl, best - hw)
 					fh = maxf(lerpf(fl, fh, t), low)
 					keep = maxf(keep, low)
+					vt = minf(vt, t)
 					wet_floor = maxf(wet_floor, low)
 				wd = minf(wd, best - hw + STREAM_HALF_WIDTH)
 				var ford_here := false
@@ -1713,17 +1824,34 @@ func _column_data(i: int) -> void:
 						ch_depth = SHALLOW_DEPTH
 			for gi in g_a.size():
 				gap = minf(gap, Mountains.gap(Basins.seg_dist(pc, g_a[gi], g_b[gi]), g_v[gi], g_r[gi]))
-			for p in ponds:
+			var fen_k := 0.0   # how much this column is fen ground, and raised bog (Fens)
+			var bog_k := 0.0
+			for pi in ponds.size():
+				var p := ponds[pi]
 				var pr := pond_r(p, x, z)
 				var dp := Vector2(x, z).distance_to(Vector2(p.x, p.y)) / pr
 				# Distance to water counts every pond, near or far (small spring
 				# pools too), so marsh and other placement read it right.
 				wd = minf(wd, (dp - 1.0) * pr + STREAM_HALF_WIDTH)
-				gap = minf(gap, Mountains.gap(dp * pr, 2.0 * pr, Mountains.pond_gap(pr)))
-				if (dp - 2.0) * pr > BANK_REACH:
+				var fen := pond_fens[pi] if any_fen else PackedFloat32Array()
+				var fen_w := 0.0
+				if not fen.is_empty():
+					fen_w = Fens.width(fen, atan2(z - p.y, x - p.x))
+				gap = minf(gap, Mountains.gap(dp * pr, maxf(2.0 * pr, pr + fen_w + Fens.BLEND) if fen_w > 0.0 else 2.0 * pr, Mountains.pond_gap(pr)))
+				if (dp - 2.0) * pr > BANK_REACH and (fen_w <= 0.0 or (dp - 1.0) * pr > fen_w + Fens.BLEND):
 					continue
 				var pl := int(p.w)
 				var t := smoothstep(1.0, 2.0, dp)
+				if fen_w > 0.0:
+					# A fen's ground lies flat at the lake's bank out to its
+					# edge, then rises to the land round it; valleys of the
+					# channels that cross it stay as they were.
+					var ds := (dp - 1.0) * pr
+					var a := atan2(z - p.y, x - p.x)
+					t = lerpf(t, minf(t, smoothstep(fen_w, fen_w + Fens.BLEND, ds)), vt)
+					var open := vt * smoothstep(6.0, 12.0, wd)
+					fen_k = maxf(fen_k, Fens.fen_share(fen, ds, a) * vt)
+					bog_k = maxf(bog_k, Fens.bog_share(fen, ds, a, detail.get_noise_2d(x * 2.0 + 900.0, z * 2.0)) * open)
 				var fl := pl + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, (dp - 1.0) * pr))
 				var low := WorldGenerator.bank_floor(fl, (dp - 1.0) * pr)
 				fh = maxf(lerpf(fl, fh, t), low)
@@ -1787,6 +1915,18 @@ func _column_data(i: int) -> void:
 							ch_depth = lerpf(OXBOW_DEEP, 1.0, smoothstep(0.3, 0.8, od / OXBOW_HALF))
 							if OXBOW_HALF - od <= SHALLOW_RING:
 								ch_depth = SHALLOW_DEPTH
+			# Fens and raised bogs (Fens): bare wet peat in the fen's hollows,
+			# and the bog's moss over deep peat, a block above the fen.
+			if fen_k > 0.0 and ch_kind == 0 and flood <= 0.0 and soil > 0 and surface == VoxelDefs.GRASS:
+				if bog_k > 0.0:
+					fh += bog_k * Fens.BOG_RISE
+					if bog_k > 0.5:
+						surface = bog_moss
+						soil = 4
+				elif fen_k > 0.6 and wd > 6.0 and clayn.get_noise_2d(x * 1.3 + 4100.0, z * 1.3) > Fens.PEAT_FROM:
+					surface = peat
+					soil = 3
+					fh -= 0.5
 			# The mountains on top (questions 3220 to 3224): thinning soil
 			# toward the tree line, alpine meadow above it, bare rock tops.
 			if mtn_col and gap > 0.0:
@@ -1796,16 +1936,38 @@ func _column_data(i: int) -> void:
 				if mt > 0.0:
 					hm = maxf(hm, Mountains.hill_share(mt))
 					var wob := Mountains.wobble(detail, x, z)
-					if Mountains.bare_rock(fh, wob) or rf.y > 0.0:
+					var bare := soil == 0
+					if rf.y > 0.0:
 						soil = 0
+					elif rf.z > 0.0:
+						scree = true
 					elif Mountains.above_tree_line(fh, wob):
-						soil = mini(soil, 1)
+						# Above the tree line the slope decides: bare rock where
+						# it is steep, scree round it, thin meadow where gentler.
+						var r1 := Mountains.rise(x + 2.0, z, mountn, large, ridgen, hillsn) * gap
+						var r2 := Mountains.rise(x, z + 2.0, mountn, large, ridgen, hillsn) * gap
+						var cv := Mountains.cover(fh, Vector2(r1 - mt, r2 - mt).length() * 0.5, wob, detail.get_noise_2d(x * 2.0 - 517.0, z * 2.0 + 331.0) * 2.0)
+						if cv == Mountains.ROCK:
+							soil = 0
+						elif cv == Mountains.SCREE:
+							scree = true
+						else:
+							soil = mini(soil, 1)
+					# Bare rock laid earlier (an outcrop, basalt, a tor) stays rock.
+					if scree and not bare:
+						surface = VoxelDefs.GRAVEL
+						sub = VoxelDefs.GRAVEL
+						soil = 2
 			# The sea (Kyle, questions 2450 and 2452): the land comes down to
 			# its shore, a beach along it, salt water out from it, deepening.
 			var beach := false
+			var rock_reef := false
+			var rock_shelf := false
 			var shoal := 0.0
+			var reef := 0.0
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
+				var wd_inland := wd   # (the rivers', streams' and ponds' alone, for the cliffs)
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
 				if sdist < Basins.SEA_COAST:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
@@ -1815,6 +1977,8 @@ func _column_data(i: int) -> void:
 				# it: it climbs from its beach to its top (Basins.isle_rise).
 				if sdist >= 0.0:
 					var rise := Basins.isle_rise(seas, x + 0.5, z + 0.5)
+					if Basins.rocky_isle(seas, x + 0.5, z + 0.5):
+						soil = 0   # (a skerry or a sea stack is bare rock)
 					if rise >= 0.0:
 						fh = maxf(Basins.SEA_LEVEL + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, sdist)), Basins.SEA_LEVEL + 1.0 + rise)
 				if sdist < Basins.SEA_COAST:
@@ -1826,6 +1990,12 @@ func _column_data(i: int) -> void:
 						shoal = Basins.shoal_lift(seas, x + 0.5, z + 0.5)
 						if shoal > 0.0:
 							sdeep = lerpf(sdeep, SHALLOW_DEPTH, shoal)
+						# A reef round the skerries: rock tops just under the sea.
+						reef = Basins.reef_lift(seas, x + 0.5, z + 0.5)
+						if reef > 0.0:
+							sdeep = minf(sdeep, lerpf(sdeep, Basins.REEF_DEPTH, reef))
+						if Basins.rocky_isle(seas, x + 0.5, z + 0.5):
+							reef = 1.0   # (the bed round a skerry's foot is rock too)
 						if -sdist <= SHALLOW_RING:
 							sdeep = SHALLOW_DEPTH
 						if ch_kind == 0 or (ch_level <= Basins.SEA_LEVEL and sdeep > ch_depth):
@@ -1835,8 +2005,51 @@ func _column_data(i: int) -> void:
 							flow = Vector2.ZERO
 							curtain = -1
 							pool_extra = 0.0
-					elif ch_kind == 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
+							# Sea biomes (Kyle, 2026-12-24): rocky reefs, bare rock
+							# on the bed, where the kelp forests grow (SeaBiomes).
+							rock_reef = SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd)
+					elif ch_kind == 0 and soil > 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
 						beach = true
+					# A rock shelf in place of the beach on some stretches, its
+					# hollows holding sea water whatever the tide (TidePools;
+					# Kyle, question 4957).
+					if TidePools.shelf(x + 0.5, z + 0.5, sd, sdist) and (ch_kind == 4 or (ch_kind == 0 and fh < Basins.SEA_LEVEL + BEACH_RISE)):
+						rock_shelf = true
+						beach = false
+						if ch_kind == 4:
+							ch_depth = TidePools.OUT_DEPTH
+						else:
+							fh = float(Basins.SEA_LEVEL)
+							var pd := TidePools.pool_depth(x, z, sd, sdist)
+							if pd > 0.0:
+								ch_kind = 5
+								ch_level = Basins.SEA_LEVEL
+								ch_depth = pd
+								flow = Vector2.ZERO
+								curtain = -1
+								pool_extra = 0.0
+					# A low sea cliff on part of the rocky shore (TidePools;
+					# question 4957): a foot ledge at high water, the face,
+					# its level top falling back to the land behind.
+					if ch_kind == 4 or (ch_kind == 0 and sdist > -TidePools.SHELF_OUT_M):
+						var cl := TidePools.cliff_h(x + 0.5, z + 0.5, sd)
+						if cl >= TidePools.CLIFF_MIN:
+							cl *= smoothstep(TidePools.CLIFF_RIVER_M.x, TidePools.CLIFF_RIVER_M.y, wd_inland)
+						if cl >= TidePools.CLIFF_MIN:
+							if ch_kind == 4:
+								# Deeper water at its foot, falling away as the sea's bed does.
+								rock_shelf = sdist > -TidePools.SHELF_OUT_M
+								ch_depth = maxf(ch_depth, TidePools.CLIFF_FOOT_DEPTH)
+							else:
+								var top := Basins.SEA_LEVEL + TidePools.cliff_ground(sdist, cl)
+								if sdist < TidePools.CLIFF_FOOT_M:
+									fh = float(Basins.SEA_LEVEL)
+									rock_shelf = true
+									beach = false
+								elif top > fh:
+									fh = top
+									beach = false
+									rock_shelf = sdist < TidePools.CLIFF_BARE_M
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false
@@ -1862,13 +2075,18 @@ func _column_data(i: int) -> void:
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
 				elif ch_kind == 4:
-					surface = VoxelDefs.SAND if shoal > 0.2 or bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
+					surface = VoxelDefs.GRAVEL if reef > 0.3 else VoxelDefs.SAND if shoal > 0.2 or bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
 				elif ch_kind == 1 and (at_ford or bford or pool_extra >= 0.5):
 					surface = VoxelDefs.GRAVEL   # (a plunge pool's bed is scoured to gravel)
 				else:
 					surface = VoxelDefs.SAND if bedn.get_noise_2d(x, z) > 0.0 else VoxelDefs.GRAVEL
 				sub = surface
-				soil = 2
+				soil = 0 if rock_shelf else 2   # a shelf's bed and pools are bare rock (TidePools)
+				if rock_reef and ch_kind == 4:
+					soil = 0   # bare rock from Geology, a whole block on top
+					bed_half = false
+			elif rock_shelf:
+				soil = 0
 			elif bar:
 				pass
 			elif beach:
@@ -1876,7 +2094,7 @@ func _column_data(i: int) -> void:
 					surface = VoxelDefs.SAND
 					sub = VoxelDefs.SAND
 					soil = 3
-			elif wd < 6.0 and clayn.get_noise_2d(x, z) > -0.25:
+			elif wd < 6.0 and soil > 0 and clayn.get_noise_2d(x, z) > -0.25:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3
@@ -1940,6 +2158,8 @@ func fill_column(cc: Vector2i) -> void:
 	var geo_ids := _geo_ids
 	var half_of: PackedInt32Array = _half_variant
 	var sd := seed
+	var moss_id := _bog_moss
+	var peat_id := _peat
 	var max_y := world.size_blocks.y
 	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
 	var cols: Array[ChunkData] = []
@@ -1972,8 +2192,8 @@ func fill_column(cc: Vector2i) -> void:
 					cave = cs
 			var soil := int(grounds[ci * 3 + 1])
 			var surface := int(grounds[ci * 3])
-			# Turf (grass, the moor's heath, the wildwood's leaf litter) is one block deep, on dirt.
-			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else surface
+			# Turf (grass, the moor's heath, the wildwood's leaf litter) is one block deep, on dirt; a bog's moss lies on peat.
+			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else (peat_id if surface == moss_id else surface)
 			var water_top := tops[ci]
 			var half := int(halves[ci])
 			var beds := Geology.column(x, z, sd, strata, fold)
@@ -2137,7 +2357,7 @@ func gen_block(x: int, y: int, z: int) -> int:
 		if y == h:
 			var hv := int((col[5] as PackedByteArray)[ci])
 			return hv if hv != 0 else surface
-		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else surface
+		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else (_peat if surface == _bog_moss else surface)
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
 	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids, h)

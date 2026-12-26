@@ -4,11 +4,12 @@ extends Node
 ## through GameAuthority, which validates and then calls set_micro/set_block.
 ## Coordinates: block (1 m) and cell ("micro", 0.5 m = block * 2 + local cell).
 
-## 1024 x 320 x 1024 blocks: the map's first 1024 m (world generation phase 2;
-## Block, Q32) and 320 blocks tall (Block, 2026-12-23: "height 0-320"; it was
-## 128). Most of a column is sky: `levels` says how many of its chunks can
-## hold anything, so loops over a column stop there.
-const SIZE_CHUNKS := Vector3i(64, 20, 64)
+## 1024 x 384 x 1024 blocks: the map's first 1024 m (world generation phase 2;
+## Block, Q32) and 384 blocks tall (Block, 2026-12-26, question 3830: "Raise
+## the ceiling to 384", room over the peaks for the deep sea's lift; it was
+## 320 from 2026-12-23 and 128 before). Most of a column is sky: `levels` says
+## how many of its chunks can hold anything, so loops over a column stop there.
+const SIZE_CHUNKS := Vector3i(64, 24, 64)
 
 var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
@@ -121,14 +122,35 @@ var ice_hours := -1.0
 ## How far the sea's surface stands below its generated level now, as a
 ## height (0 or less, metres; the tide, Sea.refresh). 0 in a fixed climate.
 var tide_m := 0.0
+## True in the running game: after a jump of the clock (a time skip) the
+## surface moves to its new height bit by bit (Sea.refresh). Tests leave it
+## off and get the tide of the hour at once. `tide_at_us` is when it last
+## moved (microseconds of real time; -1 not yet).
+var tide_eases := false
+var tide_at_us := -1
+## Game hour the sea's waves are read at (Sea.refresh); -1 turns them off
+## (a fixed climate), and the sea state lately worked out (SeaWaves.state).
+var wave_hours := -1.0
+var wave_cache := {}
+var wave_open := {}     # 4 m square Vector2i -> the waves' share the shallows round it leave (SeaWaves.open_share)
+var wave_beds := {}     # chunk column -> that share by its own bed, 16 squares (SeaWaves.bed_shares)
+var wave_depths := {}   # block column Vector2i -> the sea's depth at its corners (SeaWaves.sea_depth)
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
-## Co-op client: chunks the host changed in columns this client has not
-## filled yet (chunk coord -> ChunkData.to_save), kept until the column is
-## filled (`net_take_chunk`, `_finish_fill`). Filling a far column to write
-## them at once built its whole region, seconds at a time.
+## Changed chunks waiting for their column to be filled (chunk coord ->
+## ChunkData.to_save), written when it is (`net_take_chunk`, `_finish_fill`):
+## on a co-op client the host's changes in columns not filled here, and after
+## a load the save's changes in regions not made yet (`SaveSystem.apply_snapshot`,
+## which also saves them again). Filling a far column to write them at once
+## made its whole region, seconds at a time.
 var net_late := {}
+## Regions a load kept changed chunks aside for (`SaveSystem.apply_snapshot`;
+## region -> true): made in the background after the land round the
+## players, a bit at a time, so the far changes come back without the load
+## waiting for them (Kyle, 2026-12-24, question 93301: "load the land near
+## your saved spot first, and the rest a bit at a time after").
+var load_regions := {}
 var net_dirty := {}                      # chunk coord -> true
 ## Called with each chunk column (Vector2i) once the generator has filled it,
 ## so generated-looking state kept outside the chunks (game trails) can be
@@ -176,6 +198,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	_levels.clear()
 	_gen_levels.clear()
 	net_late.clear()
+	load_regions.clear()
 	_air = PackedByteArray()
 	_air.resize(VoxelDefs.CHUNK_VOLUME)   # all VoxelDefs.AIR (0)
 	_uniform[VoxelDefs.AIR] = _air
@@ -231,7 +254,7 @@ func _reset_column(cc: Vector2i) -> void:
 		if cy >= top and not c.pending:
 			# Sky above the column's top chunk is the shared air array already,
 			# with nothing in it (`levels`): a dropped row of columns reset
-			# all 20 chunks each in one frame (30 ms when the world grew to 320).
+			# every chunk of each in one frame (30 ms when the world grew to 320).
 			c.version += 1
 			c.pending = true
 			continue
@@ -308,12 +331,17 @@ func _finish_fill(cc: Vector2i) -> void:
 		on_filled.call(cc)
 	net_track = track
 	if not net_late.is_empty():
+		# Written as a load writes them: not a change the water, dams or
+		# regrowth wake for (the load drops its edit log too).
+		var logging := log_edits
+		log_edits = false
 		for cy in size_chunks.y:
 			var cd := Vector3i(cc.x, cy, cc.y)
 			if net_late.has(cd):
 				var late: Dictionary = net_late[cd]
 				net_late.erase(cd)
 				net_take_chunk(cd, late)
+		log_edits = logging
 
 
 ## Fill these chunk columns (Vector2i) on all worker threads and wait: used
@@ -342,7 +370,12 @@ func prefill(cols: Array) -> void:
 				g.fill_column(todo[i]), todo.size(), WorkerThreads.count(), true, "worldfill")
 		LoadProgress.wait_group(gid, todo.size(), 0.0, 0.4)
 	for i in todo.size():
-		_finish_fill(todo[i])
+		# Once only: finishing an earlier column can read this one (a camp
+		# piece across the border), which fills and finishes it on the spot;
+		# finishing it again reset its chunks' palettes under the pieces just
+		# stamped ("Out of bounds get index" loading a world, 2026-12-24).
+		if not filled.has(todo[i]):
+			_finish_fill(todo[i])
 		LoadProgress.at(0.4 + 0.2 * i / todo.size())
 
 
@@ -366,7 +399,8 @@ func prefill_start(cols: Array) -> int:
 		column(cc)   # and the column's data, unpacked first (pack_far)
 	if gen == null:
 		for cc in todo:
-			_finish_fill(cc)
+			if not filled.has(cc):   # once only (see prefill)
+				_finish_fill(cc)
 		return todo.size()
 	var g := gen
 	var job := {"todo": todo}
@@ -398,7 +432,8 @@ func _end_async(job: Dictionary) -> void:
 	for cc in job["todo"]:
 		_async_fill.erase(cc)
 	for cc in job["todo"]:
-		_finish_fill(cc)
+		if not filled.has(cc):   # once only (see prefill)
+			_finish_fill(cc)
 
 
 func _exit_tree() -> void:
@@ -1009,6 +1044,13 @@ func queue_regions_near(points: Array, reach: float, ahead: Array = []) -> int:
 	_region_queue.clear()
 	for f in found:
 		_region_queue.append(f[1])
+	# After them, the far regions a load left a save's changes for.
+	if not load_regions.is_empty():
+		for r in load_regions.keys():
+			if gen.is_built(r) and not gen.is_building(r):
+				load_regions.erase(r)
+			elif not near.has(r):
+				_region_queue.append(r)
 	return joined
 
 
@@ -1215,7 +1257,7 @@ func _place_carvings(r: Vector2i) -> void:
 
 ## How many chunks of column (cx, cz), from the bottom, can hold anything:
 ## one more than its highest chunk that isn't all air, has been edited or
-## holds block data. The world is 320 blocks tall (20 chunks) and most of a
+## holds block data. The world is 384 blocks tall (24 chunks) and most of a
 ## column is sky, so loops over a column's chunks (meshing, unloading, the
 ## ground under a point) stop here. A column not filled yet answers the
 ## whole height, so a caller never misses a chunk. Edits only raise it.

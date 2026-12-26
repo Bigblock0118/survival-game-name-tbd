@@ -18,11 +18,17 @@ const JUICE := {
 	"berry_juice": Color8(128, 24, 52),
 	"elderberry_juice": Color8(54, 22, 66),
 	"berry_wine": Color8(100, 22, 44),
+	"crab_apple_juice": Color8(196, 168, 84),
+	"crab_apple_wine": Color8(206, 176, 96),
+	"cherry_juice": Color8(104, 14, 34),
+	"cherry_wine": Color8(84, 12, 30),
 	"vinegar": Color8(150, 104, 60),
 }
 const MASH := {
 	"berry_mash": [Color8(168, 34, 58), Color8(142, 26, 48), Color8(120, 22, 44)],
 	"elderberry_mash": [Color8(66, 30, 80), Color8(52, 24, 66), Color8(44, 20, 54)],
+	"crab_apple_mash": [Color8(196, 192, 104), Color8(184, 180, 92), Color8(176, 168, 84)],
+	"cherry_mash": [Color8(134, 24, 40), Color8(118, 18, 34), Color8(100, 14, 30)],
 }
 const STEPS := 8
 

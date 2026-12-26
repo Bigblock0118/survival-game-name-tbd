@@ -24,9 +24,9 @@ const RISK_RED := 0.20     # ... and red
 ## held tool's narrowing come from CraftChoices (Block, 2026-12-19), with a
 ## "Show N more" row (MORE) unless `show_all`; without one, recipes that
 ## can't be chosen here come after the rest, greyed with the reason.
-static func rows(e: Dictionary, a: GameAuthority = null, pid := 1, show_all := false) -> Array:
+static func rows(e: Dictionary, a: GameAuthority = null, pid := 0, show_all := false, goal := "") -> Array:
 	if a != null:
-		return _choice_rows(e, a, pid, show_all)
+		return _choice_rows(e, a, a.ui_pid if pid == 0 else pid, show_all, goal)
 	var ok_rows := []
 	var no_rows := []
 	var started := Crafting.started(e)
@@ -40,6 +40,8 @@ static func rows(e: Dictionary, a: GameAuthority = null, pid := 1, show_all := f
 			why = "Work has started on something else."
 		elif r["kind"] == "repair" and not worn:
 			why = "Still sharp: nothing to re-edge yet."
+		elif Crafting.stone_refusal(r, e["src"]) != "":
+			why = Crafting.stone_refusal(r, e["src"])   # too soft a stone (Block, 2026-12-25)
 		elif not (r["surfaces"] as Dictionary).has(e["surface"]):
 			var on := PackedStringArray()
 			for s in r["surfaces"]:
@@ -57,8 +59,8 @@ static func rows(e: Dictionary, a: GameAuthority = null, pid := 1, show_all := f
 	return out
 
 
-static func _choice_rows(e: Dictionary, a: GameAuthority, pid: int, show_all: bool) -> Array:
-	var all := CraftChoices.entries(a, pid, e)
+static func _choice_rows(e: Dictionary, a: GameAuthority, pid: int, show_all: bool, goal := "") -> Array:
+	var all := CraftChoices.in_goal(CraftChoices.entries(a, pid, e), goal)
 	var vis := CraftChoices.visible_entries(all, a.held_tool(pid)[0], "", show_all)
 	var out := []
 	for x in vis["rows"]:
@@ -84,6 +86,47 @@ static func _choice_rows(e: Dictionary, a: GameAuthority, pid: int, show_all: bo
 	out.append({"id": TAKE, "label": "Abandon it (the work is lost)" if started and _lost_if_left(e) else (
 		"Take it apart" if started else "Pick it back up"), "tag": "", "ok": true, "why": "", "current": false})
 	return out
+
+
+## The goal tiles a long list opens on (`CraftChoices.goal_tiles`), each
+## {goal, label, ready, later, names, out, sub}, then a last tile {goal: TAKE}
+## for picking the stock back up or taking the work apart. [] when the list
+## is short or work has started on one recipe: `rows` is then shown straight
+## away, as before.
+static func goals(e: Dictionary, a: GameAuthority, pid := 0) -> Array:
+	if e.is_empty() or a == null:
+		return []
+	pid = a.ui_pid if pid == 0 else pid
+	var all := CraftChoices.entries(a, pid, e)
+	var tiles := CraftChoices.goal_tiles(all, a.held_tool(pid)[0])
+	if tiles.is_empty():
+		return []
+	for t in tiles:
+		t["label"] = "Everything" if str(t["goal"]) == "" else str(t["goal"])
+		var ready := int(t["ready"])
+		var later := int(t["later"])
+		if later == 0:
+			t["sub"] = "%d ready" % ready
+		elif ready == 0:
+			t["sub"] = "%d later" % later
+		else:
+			t["sub"] = "%d ready, %d later" % [ready, later]
+	tiles.append({"goal": TAKE, "label": "Take it apart" if Crafting.started(e) else "Pick it back up", "ready": 0, "later": 0,
+		"names": [], "out": "", "sub": ""})
+	return tiles
+
+
+## The tile to highlight when the tiles open: the last pick's goal, else
+## the first goal with something ready.
+static func first_tile(tiles: Array, e: Dictionary, a: GameAuthority, pid := 0) -> int:
+	if tiles.is_empty():
+		return 0
+	pid = a.ui_pid if pid == 0 else pid
+	var want := CraftChoices.start_goal(CraftChoices.entries(a, pid, e))
+	for i in tiles.size():
+		if str(tiles[i]["goal"]) == want and want != "":
+			return i
+	return 0
 
 
 ## Knapped or carved work can't be put back (Workpieces._abandon): taking

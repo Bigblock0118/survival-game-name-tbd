@@ -151,24 +151,26 @@ static func ferment(st: Dictionary, now: float) -> bool:
 
 ## Ferment the juice carried by players, standing in set-down vessels and
 ## kept in placed storage (from the authority's curing pass).
-static func ferment_all(a: GameAuthority) -> void:
+static func ferment_all(a: GameAuthority, placed := true) -> void:
 	var now := a.clock.hours
 	for pid in a.players:
-		var turned := false
+		var turned := ""
 		for pair in Inventory.stacks(a.inventory(pid)):
 			if ferment(pair[1], now):
-				turned = true
-		if turned:
+				turned = str((Liquids.defs().get(Liquids.kind(pair[1]), {}) as Dictionary).get("name", "wine"))
+		if turned != "":
 			a.inventory_changed.emit(pid)
-			a.feedback.emit(pid, str(cfg().get("fermented", "The berry juice you carry has fermented into a light berry wine.")))
-	for v in a.entities.typed("vessel"):
-		if ferment(v["stack"], now):
-			a.entities.changed(int(v["id"]))
-	for e in a.entities.typed("storage"):
-		var any := false
-		for st in Storage.contents(e):
-			if st is Dictionary and ferment(st, now):
-				any = true
-		if any:
-			a.entities.changed(int(e["id"]))
+			# Names what it became, so crab apple juice doesn't say berry wine (question 3441).
+			a.feedback.emit(pid, str(cfg().get("fermented", "The juice you carry has fermented into %s.")) % turned)
+	if placed:
+		for v in a.entities.typed("vessel"):
+			if ferment(v["stack"], now):
+				a.entities.changed(int(v["id"]))
+		for e in a.entities.typed("storage"):
+			var any := false
+			for st in Storage.contents(e):
+				if st is Dictionary and ferment(st, now):
+					any = true
+			if any:
+				a.entities.changed(int(e["id"]))
 	JuicePress.ferment_all(a, now)
