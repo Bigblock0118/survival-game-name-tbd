@@ -3328,50 +3328,48 @@ func _test_m2_crafting(site: Vector3i) -> void:
 		cq[cond] = float(r.get("output", {}).get("q", 0))
 		check(r.get("completed", false) and authority.count_item(1, "nettle_stalks") == 0, "%d turns twist 4 %s stalks into cordage" % [Weaving.total(GameData.recipe("cordage")), cond])
 	check(cq["retted"] > cq["fresh"], "cordage from retted nettle beats fresh (%.0f vs %.0f)" % [cq["retted"], cq["fresh"]])
-	# Assembly: hafted axe keeps its components' qualities.
+	# Assembly: the hafted axe keeps its components' qualities. It is put
+	# together part by part in the hands (Block, 2026-12-26; HandAssembly).
 	_clear_inv()
+	var inv_m2 := authority.inventory(1)
 	var head := Quality.make_stack("stone_axe_head")
 	head["q"] = 80.0
 	var haft := Quality.make_stack("haft")
 	haft["q"] = 60.0
-	authority.give_stack(1, head)
-	authority.give_stack(1, haft)
-	_select("stone_axe_head")
-	r = authority.request_place(1, "", top)
-	id = r.get("id", -1)
-	check(entities.get_entity(id).get("recipe", "") == "hafted_stone_axe", "an axe head goes straight to hafting")
-	var hit_axe := {"kind": "entity", "id": id}
-	_hold_last(ToolDefs.HAND)
+	inv_m2["offhand"][0] = head
+	inv_m2["hotbar"][0] = haft
+	inv_m2["sel"] = 0
 	tick(5000)
-	r = authority.request_swing(1, hit_axe)
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("cutting tool"), "step 1 (carve the socket) needs a cutting tool (%s)" % r.get("reason", ""))
-	_hold_last("chert_flake")
-	for i in 4:
+	r = authority.request_hand_work(1)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("cutting tool"), "carving the socket needs a cutting tool on you (%s)" % r.get("reason", ""))
+	var flake := Quality.make_stack("chert_flake")
+	flake["q"] = 50.0
+	inv_m2["hotbar"][3] = flake
+	for i in 6:
 		tick(5000)
-		r = authority.request_swing(1, hit_axe)
-	var wpa := entities.get_entity(id)
-	check(r.get("stage_done", false) and int(wpa.get("stage", 0)) == 1 and authority.count_item(1, "haft") == 0 and (wpa["taken"] as Dictionary).has("haft"),
-		"4 swings carve the socket; the haft is taken when that step is done")
-	_hold_last(ToolDefs.HAND)
-	for i in 2:
-		tick(5000)
-		r = authority.request_swing(1, hit_axe)
-	check(int(entities.get_entity(id).get("stage", 0)) == 2, "2 swings by hand seat the head")
-	tick(5000)
-	r = authority.request_swing(1, hit_axe)
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("cordage"), "can't bind it without cordage (%s)" % r.get("reason", ""))
+		r = authority.request_hand_work(1)
+	check(r.has("piece") and HandAssembly.is_piece(inv_m2["hotbar"][0]) and authority.count_item(1, "haft") == 0,
+		"6 swings carve the socket and seat the head; the haft is taken then")
+	check(HandAssembly.match_recipe(authority, 1) == "" and HandAssembly.hint_text(authority, 1).contains("cordage"), "it can't be bound without cordage in the off-hand")
 	var cord := Quality.make_stack("cordage")
 	cord["q"] = 50.0
-	authority.give_stack(1, cord)
+	inv_m2["offhand"][0] = cord
 	for i in 5:
 		tick(5000)
-		r = authority.request_swing(1, hit_axe)
+		r = authority.request_hand_work(1)
 	var axe: Dictionary = r.get("output", {})
 	var calc := Quality.compute([{"q": 80.0, "weight": 0.5}, {"q": 60.0, "weight": 0.3}, {"q": 50.0, "weight": 0.2}],
 		[0.95, 1.0, Skills.quality_mod(_skill_used(""))], "refined")
 	check(r.get("completed", false) and _approx(float(axe.get("q", 0)), float(calc["final"]), 0.1),
-		"hafted axe = weighted head 80 / haft 60 / cordage 50, x0.95 on the ground, flake q50 x1.0, x assembly skill (%.1f vs %.1f)" % [float(axe.get("q", 0)), float(calc["final"])])
+		"hafted axe = weighted head 80 / haft 60 / cordage 50, x0.95 in the hands, flake q50 x1.0, x assembly skill (%.1f vs %.1f)" % [float(axe.get("q", 0)), float(calc["final"])])
 	check(authority.count_item(1, "haft") == 0 and authority.count_item(1, "cordage") == 0, "haft and cordage used up")
+	_clear_inv()
+	var top_m2 := _top_target(site)
+	authority.give_stack(1, Quality.make_stack("stone_axe_head"))
+	_select("stone_axe_head")
+	r = authority.request_place(1, "", top_m2)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("in your hands"), "an axe head isn't laid on the ground to haft (%s)" % r.get("reason", ""))
+	_clear_inv()
 	# Stump is a 'wood' surface.
 	var stumps := entities.of_type("stump")
 	if not stumps.is_empty():
@@ -5746,15 +5744,9 @@ func _test_m4_resin_glue(site: Vector3i) -> void:
 		authority.give_stack(1, cd)
 		if glued:
 			authority.give(1, "spruce_pitch", 1)
-		_select("stone_axe_head")
-		var hw := authority.request_place(1, "", _top_target(site))
-		_hold_last("chert_flake")
-		var done := {}
-		for i in 30:
-			tick(5000)
-			done = authority.request_swing(1, _fire_at(int(hw.get("id", -1))))
-			if done.get("completed", false):
-				break
+		authority.give(1, "chert_flake", 1)   # carves the socket
+		# Put together in the hands (Block, 2026-12-26).
+		var done: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "hafted_stone_axe")
 		qs.append(float(done.get("output", {}).get("q", -1.0)))
 		if glued:
 			check(authority.count_item(1, "spruce_pitch") == 0, "the glue step uses the pitch")
@@ -5779,13 +5771,13 @@ func _test_m4_stone_knife(site: Vector3i) -> void:
 	cd["q"] = 50.0
 	authority.give_stack(1, cd)
 	authority.give(1, "spruce_pitch", 1)
-	_select("stick")
-	var w := authority.request_place(1, "", top)
-	var wid: int = w.get("id", -1)
-	check(authority.request_craft_choose(1, wid, "stone_knife").get("ok", false), "a stick can become a stone knife's handle")
-	_hold_last("stone_hand_axe")   # carve with the hand axe, so the flake to seat is the q70 one
-	var r := _work_until_done(wid, 40)
+	check(Crafting.choose(Crafting.make_workpiece(Quality.make_stack("stick"), Vector3.ZERO, "ground"), "stone_knife").contains("in your hands"),
+		"a stone knife is put together in the hands, not on a laid stick (Block, 2026-12-26)")
+	_hold_last("stone_hand_axe")   # carves the handle, so the flake to seat is the q70 one
+	var r: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "stone_knife")
 	var knife: Dictionary = r.get("output", {})
+	var w := {}
+	var wid := -1
 	check(r.get("completed", false) and knife.get("item", "") == "stone_knife", "carve a handle, slot it, seat a flake, glue and bind: a stone knife (q %.0f)" % float(knife.get("q", -1)))
 	check(authority.count_item(1, "chert_flake") == 0 and authority.count_item(1, "cordage") == 0 and authority.count_item(1, "spruce_pitch") == 0,
 		"the flake, cordage and pitch are used up")
@@ -8412,13 +8404,11 @@ func _test_m41_tool_forms(site: Vector3i) -> void:
 	authority.give_stack(1, pt)
 	authority.give_stack(1, Quality.make_stack("cordage", 1))
 	authority.give_stack(1, Quality.make_stack("birch_tar", 1))
-	_select("pole")
-	var w := authority.request_place(1, "", _top_target(site))
-	var wid: int = w.get("id", -1)
-	authority.request_craft_choose(1, wid, "stone_tipped_spear")
 	_hold_last("chert_flake")
-	var r := _work_until_done(wid)
+	var r: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "stone_tipped_spear")   # in the hands (Block, 2026-12-26)
 	var sp: Dictionary = r.get("output", {})
+	var w := {}
+	var wid := -1
 	check(r.get("completed", false) and sp.get("item", "") == "stone_tipped_spear" and authority.count_item(1, "birch_tar") == 0 and authority.count_item(1, "spear_point") == 0,
 		"a pole, a point, birch tar and cordage make a stone-tipped spear")
 	check(sp.get("state", {}).get("mods", []).has(1.15), "birch tar glues best (x1.15)")
@@ -9983,7 +9973,8 @@ func _test_m41_antler_and_more(site: Vector3i) -> void:
 	authority.give_stack(1, Quality.make_stack("pole", 1))
 	authority.give_stack(1, Quality.make_stack("barbed_point", 1))
 	authority.give_stack(1, Quality.make_stack("cordage", 2))
-	var hr := _work_with(_lay_and_choose("pole", "harpoon", site + Vector3i(0, 0, 2)), {})
+	authority.give_stack(1, Quality.make_stack("chert_flake", 1))   # splits the pole's tip
+	var hr: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "harpoon")   # in the hands (Block, 2026-12-26)
 	check(hr.get("completed", false) and hr.get("output", {}).get("item", "") == "harpoon" and authority.count_item(1, "barbed_point") == 0,
 		"a pole, a barbed antler point and cordage make a harpoon")
 	var htd := ToolDefs.tool_data("harpoon")
@@ -10711,27 +10702,30 @@ func _test_answered_crafting(site: Vector3i) -> void:
 	var r1 := {"ok": true}
 	authority._wear_held(1, "digging_stick_refined", -1, r1)
 	check(r1.get("broke", "") != "" and authority.inventory(1)["hotbar"][0] == null, "a one-piece tool leaves nothing")
-	# Q16: abandoning a half-hafted axe gives back the head and the haft as they went in.
+	# Q16: abandoning a half-made piece gives back its parts as they went in.
+	# (The hafted axe is put together in the hands now, Block 2026-12-26, so
+	# a ground recipe that takes a part early stands in for it.)
 	_clear_inv()
 	var top := _top_target(site + Vector3i(3, 0, 2))
 	_stand(Vector3(site.x + 3.5, site.y + 1.0, site.z + 3.5))
-	var head := Quality.make_stack("stone_axe_head")
-	head["q"] = 77.0
-	var haft := Quality.make_stack("haft")
-	haft["q"] = 63.0
-	authority.give_stack(1, head)
-	authority.give_stack(1, haft)
-	_select("stone_axe_head")
+	var hide := Quality.make_stack("leather")
+	hide["q"] = 77.0
+	var boards := Quality.make_stack("plank", 2)
+	boards["q"] = 63.0
+	authority.give_stack(1, hide)
+	authority.give_stack(1, boards)
+	_select("leather")
 	var w := authority.request_place(1, "", top)
 	var id: int = w.get("id", -1)
+	authority.request_craft_choose(1, id, "leather_bellows")
 	_hold_last("chert_flake")
 	for i in 4:
 		tick(5000)
 		authority.request_swing(1, {"kind": "entity", "id": id})
-	check(authority.count_item(1, "haft") == 0 and int(entities.get_entity(id).get("stage", 0)) == 1, "the socket is carved and the haft taken")
+	check(authority.count_item(1, "plank") == 0 and int(entities.get_entity(id).get("stage", 0)) == 1, "the boards are cut and taken")
 	var ab := authority.request_craft_take_back(1, id)
 	var back := {}
 	for pair in Inventory.stacks(authority.inventory(1)):
 		back[pair[1]["item"]] = float(pair[1]["q"])
-	check(ab.get("action", "") == "abandon" and not entities.entities.has(id) and _approx(float(back.get("stone_axe_head", 0)), 77.0)
-		and _approx(float(back.get("haft", 0)), 63.0), "abandoning gives the head (q77) and haft (q63) back unchanged")
+	check(ab.get("action", "") == "abandon" and not entities.entities.has(id) and _approx(float(back.get("leather", 0)), 77.0)
+		and _approx(float(back.get("plank", 0)), 63.0) and authority.count_item(1, "plank") == 2, "abandoning gives the leather (q77) and boards (q63) back unchanged")
