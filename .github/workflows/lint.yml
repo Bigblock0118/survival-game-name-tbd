@@ -4,6 +4,7 @@ name: GDScript lint
 # changes. Only problems the pull request adds fail; problems already on main
 # don't (tools/lint/gdlint_changed.py, settings in tools/lint/gdlintrc).
 # A separate small job: the smoke shards don't wait for it.
+# A second job, untyped, adds notes for untyped declarations on added lines; it never fails.
 # gdformat is not run: it would rewrap 326 of 339 game scripts (question 1930).
 # A newer push to the same pull request cancels its older lint still going.
 on:
@@ -34,3 +35,41 @@ jobs:
 
       - name: Lint changed GDScript files
         run: python3 tools/lint/gdlint_changed.py --base HEAD^1
+
+  # Godot's own untyped_declaration warning, on the lines a pull request adds
+  # only (tools/lint/untyped_new_lines.py). It writes notes on those lines and
+  # never fails the run; it is not a required check. About 27,000 untyped
+  # declarations are already on main, so the warning stays off for the project.
+  untyped:
+    name: untyped declarations (new lines)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GODOT_VERSION: "4.8-stable"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      - name: Untyped declarations on added lines
+        run: GODOT=~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 python3 tools/lint/untyped_new_lines.py --base HEAD^1
