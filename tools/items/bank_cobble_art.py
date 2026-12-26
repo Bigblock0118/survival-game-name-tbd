@@ -31,6 +31,42 @@ STONES = {
 }
 
 
+# The smooth egg shape lying on the ground beside the ridged lump (Block, 2026-12-26: "ridged
+# lumps and egg shapes can spawn still being the same item"): tones, a dark and a light grain
+# and how often each shows, for the four cobble rocks.
+EGGS = {
+    "granite_cobble": ([(134, 133, 130), (128, 127, 125), (140, 139, 135)], (88, 88, 92), (176, 174, 168), 29, 31),
+    "limestone_cobble": ([(196, 188, 168), (188, 180, 160), (204, 197, 178)], (170, 160, 138), (220, 214, 198), 71, 73),
+    "quartzite_cobble": ([(196, 176, 158), (184, 162, 144), (206, 188, 170)], (150, 130, 114), (222, 208, 194), 37, 41),
+    "basalt_cobble": ([(108, 100, 92), (96, 90, 84), (116, 108, 98)], (60, 58, 60), (128, 122, 116), 31, 43),
+}
+
+
+def egg_cells(look):
+    """A flattened egg about 15 by 11 by 12 cm, its top a little paler where it dried."""
+    rx, ry, rz = 0.072, 0.05, 0.058
+    out = {}
+    n = int(math.ceil(max(rx, ry, rz) / V)) + 1
+    tones, dark, light, dn, ln = EGGS[look]
+    for a in range(-n, n):
+        for b in range(0, 2 * n):
+            for k in range(-n, n):
+                x, y, z = (a + 0.5) * V, (b + 0.5) * V - ry, (k + 0.5) * V
+                sx = rx * (1.06 if x > 0 else 0.94)   # a touch egg-shaped: fuller at +x
+                if (x / sx) ** 2 + (y / ry) ** 2 + (z / rz) ** 2 > 1.0:
+                    continue
+                # tones in patches of 3 cells, so the stone reads smooth, with a few grains
+                h = (((a // 3) * 73856093) ^ ((b // 3) * 19349663) ^ ((k // 3) * 83492791) ^ 2025122) & 0xffff
+                g = ((a * 73856093) ^ (b * 19349663) ^ (k * 83492791)) & 0xffff
+                col = tones[(h >> 3) % len(tones)]
+                if g % dn == 0:
+                    col = dark
+                elif g % ln == 0:
+                    col = light
+                out[(a, b, k)] = col
+    return out
+
+
 def cells(look):
     """The quartzite cobble's cells (the same shape as the basalt cobble's), recoloured by rock.
 
@@ -100,6 +136,8 @@ def main():
         recolour_icon(look).save(ICONS % look)
         made[look] = d
         print(look + ":", len(d["c"]), "cells; icon", ICONS % look)
+    for look in EGGS:   # the egg-shaped cobbles, drawn on the ground by item id parity (GroundLook.variant)
+        write_line(look + "_egg", entry(egg_cells(look)))
     lines = [l for l in open(OUT).read().split("\n") if not l.strip().startswith('"round_stone":')]
     open(OUT, "w").write("\n".join(lines).replace(",\n}", "\n}"))   # the old round stone's line
     if len(sys.argv) > 1:

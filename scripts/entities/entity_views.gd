@@ -987,7 +987,7 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	var at := p
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))
-		var look := ItemDefs.look_id(e)   # a flint nodule, an obsidian hand axe (StoneLooks)
+		var look := GroundLook.variant(ItemDefs.look_id(e), int(e.get("id", 0)))   # a flint nodule, an obsidian hand axe (StoneLooks); a cobble's egg twin
 		var vlie := VoxelItems.lie(look) if pair[0].begins_with(VoxelItems.PATH) else -1.0
 		# Small things are drawn larger on the ground (GroundLook).
 		var gs := _ground_scale(pair[0])
@@ -1119,7 +1119,7 @@ func _model_pair(e: Dictionary) -> Array[String]:
 			return none
 		v = PlantGrowth.variant(e, (m["near"] as Array).size())
 	else:
-		var item := ItemDefs.look_id(e)   # its stone's own look (by_material, StoneLooks)
+		var item := GroundLook.variant(ItemDefs.look_id(e), int(e.get("id", 0)))   # its stone's own look (by_material, StoneLooks), a cobble's egg twin
 		if _item_pairs.has(item):
 			return _item_pairs[item]
 		var one := ""
