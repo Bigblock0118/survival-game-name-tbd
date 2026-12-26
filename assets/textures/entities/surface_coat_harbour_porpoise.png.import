@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c3845f13kh183"
+path="res://.godot/imported/surface_coat_harbour_porpoise.png-e4d3982ac02b07ca7d0e612130997038.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/surface_coat_harbour_porpoise.png"
+dest_files=["res://.godot/imported/surface_coat_harbour_porpoise.png-e4d3982ac02b07ca7d0e612130997038.image"]
+
+[params]
+
