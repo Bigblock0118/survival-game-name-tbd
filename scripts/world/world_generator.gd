@@ -1964,6 +1964,7 @@ func _column_data(i: int) -> void:
 			# The sea (Kyle, questions 2450 and 2452): the land comes down to
 			# its shore, a beach along it, salt water out from it, deepening.
 			var beach := false
+			var rock_reef := false
 			var shoal := 0.0
 			var reef := 0.0
 			if not seas.is_empty():
@@ -2006,6 +2007,9 @@ func _column_data(i: int) -> void:
 							flow = Vector2.ZERO
 							curtain = -1
 							pool_extra = 0.0
+							# Sea biomes (Kyle, 2026-12-24): rocky reefs, bare rock
+							# on the bed, where the kelp forests grow (SeaBiomes).
+							rock_reef = SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd)
 					elif ch_kind == 0 and soil > 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
 						beach = true
 			var h := int(round(fh))
@@ -2040,6 +2044,9 @@ func _column_data(i: int) -> void:
 					surface = VoxelDefs.SAND if bedn.get_noise_2d(x, z) > 0.0 else VoxelDefs.GRAVEL
 				sub = surface
 				soil = 2
+				if rock_reef and ch_kind == 4:
+					soil = 0   # bare rock from Geology, a whole block on top
+					bed_half = false
 			elif bar:
 				pass
 			elif beach:
