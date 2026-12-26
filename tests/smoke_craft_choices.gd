@@ -121,28 +121,29 @@ static func run(t, site: Vector3i) -> void:
 	var per_us := (Time.get_ticks_usec() - t0) / 20.0
 	t.check(per_us < 3000.0, "naming the likely craft for a stick takes %.0f us (the crosshair box keeps it until the inventory changes)" % per_us)
 
-	# Two hands: an axe head in the hand, a haft in the off-hand, hold R.
+	# Two hands: a pole in the hand, a spear point in the off-hand, hold R. (The
+	# hafted stone axe is joined part by part instead: smoke_hand_joins.gd.)
 	t._clear_inv()
 	_clear_off(a)
 	var inv := a.inventory(1)
-	inv["hotbar"][0] = _stack("stone_axe_head", 70.0)
+	inv["hotbar"][0] = _stack("pole", 70.0)
 	inv["sel"] = 0
-	inv["offhand"][0] = _stack("haft", 60.0)
+	inv["offhand"][0] = _stack("spear_point", 60.0)
 	a.give_stack(1, _stack("cordage", 55.0))
-	t.check(HandAssembly.match_recipe(a, 1) == "hafted_stone_axe", "a head in one hand and a haft in the other make a hafted axe, no list")
-	var p := HandAssembly.plan(a, 1, "hafted_stone_axe")
-	t.check(not bool(p["ok"]) and str(p["why"]).contains("cutting tool"), "carving the socket needs a cutting tool on you (\"%s\")" % str(p["why"]))
+	t.check(HandAssembly.match_recipe(a, 1) == "stone_tipped_spear", "a pole in one hand and a point in the other make a spear, no list")
+	var p := HandAssembly.plan(a, 1, "stone_tipped_spear")
+	t.check(not bool(p["ok"]) and str(p["why"]).contains("cutting tool"), "splitting the shaft needs a cutting tool on you (\"%s\")" % str(p["why"]))
 	t.check(HandAssembly.hint_text(a, 1).contains("Hold R"), "the hint box says to hold R (\"%s\")" % HandAssembly.hint_text(a, 1))
 	inv["hotbar"][3] = _stack("chert_flake", 50.0)
-	p = HandAssembly.plan(a, 1, "hafted_stone_axe")
-	t.check(bool(p["ok"]) and int(p["total"]) == 4 + 2 + 5, "with a flake in the belt it plans 11 swings, the glue skipped without pitch (%d, %s)" % [int(p.get("total", 0)), str(p["why"])])
+	p = HandAssembly.plan(a, 1, "stone_tipped_spear")
+	t.check(bool(p["ok"]) and int(p["total"]) == 3 + 2 + 4, "with a flake in the belt it plans 9 swings, the glue skipped without pitch (%d, %s)" % [int(p.get("total", 0)), str(p["why"])])
 	t.check(not HandAssembly.suits(GameData.recipe("spear_point")) and not HandAssembly.suits(GameData.recipe("copper_axe")),
 		"knapping and cold-hammering still need a workpiece")
 	t.check(ReplicaAuthority.FORWARDED.has("request_hand_work") and ReplicaAuthority.args_ok("request_hand_work", []), "co-op clients forward request_hand_work")
 	a.players[1]["skills"] = {}
 	t.tick(5000)
 	var r := a.request_hand_work(1)
-	t.check(r.get("ok", false) and inv["offhand"][0] != null and inv["hotbar"][0] != null, "a swing works the socket and takes nothing yet")
+	t.check(r.get("ok", false) and inv["offhand"][0] != null and inv["hotbar"][0] != null, "a swing splits the shaft and takes nothing yet")
 	t.check(str(a.request_hand_work(1).get("reason", "")) == "rate", "a second swing straight after is too fast")
 	var n := 1
 	while not r.get("completed", false) and n < 40:
@@ -150,30 +151,30 @@ static func run(t, site: Vector3i) -> void:
 		r = a.request_hand_work(1)
 		n += 1
 	var made: Dictionary = r.get("output", {})
-	t.check(r.get("completed", false) and n == 11 and str(made.get("item", "")) == "hafted_stone_axe", "11 swings make a hafted stone axe (%d)" % n)
-	t.check(a.count_item(1, "stone_axe_head") == 0 and inv["offhand"][0] == null and a.count_item(1, "cordage") == 0 and a.count_item(1, "hafted_stone_axe") == 1,
-		"the head, haft and cordage are used and the axe is in the inventory")
-	t.check(Durability.fraction(inv["hotbar"][3]) < 0.999, "the flake on the belt wore carving the socket")
+	t.check(r.get("completed", false) and n == 9 and str(made.get("item", "")) == "stone_tipped_spear", "9 swings make a stone-tipped spear (%d)" % n)
+	t.check(a.count_item(1, "pole") == 0 and inv["offhand"][0] == null and a.count_item(1, "cordage") == 0 and a.count_item(1, "stone_tipped_spear") == 1,
+		"the pole, point and cordage are used and the spear is in the inventory")
+	t.check(Durability.fraction(inv["hotbar"][3]) < 0.999, "the flake on the belt wore splitting the shaft")
 	t.check(not a.players[1].has(HandAssembly.JOB) and HandAssembly.progress(a, 1) == 0.0, "the job is cleared when it's done")
 	# The same parts on a workpiece on the ground come out at the same quality.
-	var wp := Crafting.make_workpiece(_stack("stone_axe_head", 70.0), Vector3.ZERO, "ground")
-	wp["recipe"] = "hafted_stone_axe"
-	wp["taken"] = {"haft": [_stack("haft", 60.0)], "cordage": [_stack("cordage", 55.0)]}
+	var wp := Crafting.make_workpiece(_stack("pole", 70.0), Vector3.ZERO, "ground")
+	wp["recipe"] = "stone_tipped_spear"
+	wp["taken"] = {"spear_point": [_stack("spear_point", 60.0)], "cordage": [_stack("cordage", 55.0)]}
 	wp["stage_tq"] = [50.0]
 	wp["stage"] = 4
 	var ref := Crafting.output_stack(wp, {}, ToolDefs.HAND, -1.0, a.craft_mods(1), 0.0)
 	t.check(absf(float(made.get("q", 0.0)) - float(ref["q"])) < 1.5, "in the hands it comes out as on the ground (%.1f vs %.1f)" % [float(made.get("q", 0.0)), float(ref["q"])])
 	# Changing what a hand holds starts over; missing parts say so.
-	inv["hotbar"][0] = _stack("stone_axe_head", 70.0)
-	inv["offhand"][0] = _stack("haft", 60.0)
+	inv["hotbar"][0] = _stack("pole", 70.0)
+	inv["offhand"][0] = _stack("spear_point", 60.0)
 	t.tick(5000)
 	var no := a.request_hand_work(1)
-	t.check(not no.get("ok", true) and a.count_item(1, "stone_axe_head") == 1, "without cordage it won't start, and nothing is taken")
+	t.check(not no.get("ok", true) and a.count_item(1, "pole") == 1, "without cordage it won't start, and nothing is taken")
 	a.give_stack(1, _stack("cordage", 55.0))
 	t.tick(5000)
 	a.request_hand_work(1)
 	t.check(int(a.players[1][HandAssembly.JOB]["hits"]) == 1, "with cordage the first swing goes")
-	inv["offhand"][0] = _stack("spear_point", 50.0)
+	inv["offhand"][0] = _stack("haft", 50.0)
 	t.check(HandAssembly.progress(a, 1) == 0.0, "swapping what a hand holds drops the job")
 
 	_clear_off(a)

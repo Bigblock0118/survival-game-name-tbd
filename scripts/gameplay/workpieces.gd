@@ -63,6 +63,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	if Durability.fraction(piece) >= 0.999:
 		choices = choices.filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	choices = choices.filter(func(rid: String): return Crafting.metal_ok(GameData.recipe(rid), piece))   # bronze-only work (question 3469)
+	choices = choices.filter(func(rid: String): return not HandAssembly.staged(GameData.recipe(rid)))   # joined in the hands (Block, 2026-12-26)
 	# The same stock as last time: choose what was made from it then, so a
 	# run of spear shafts takes one choice (Block, 2026-12-19; CraftChoices).
 	# Nothing is started, so E still changes it.
@@ -86,6 +87,9 @@ static func lay_refusal(a: GameAuthority, pid: int, st: Dictionary, spot: Dictio
 		return str(spot["error"])
 	if Looms.loom_only(str(st["item"])) and str(spot["surface"]) != Looms.SURFACE:
 		return "Spun thread is woven on a loom: right-click it onto a warp-weighted loom."
+	var hands := HandAssembly.lay_refusal(str(st["item"]), str(spot.get("surface", "")))
+	if hands != "":
+		return hands   # all it makes here is joined in the hands (Block, 2026-12-26)
 	var pos: Vector3 = spot["pos"]
 	if not a._in_reach(pid, pos):
 		return "Too far away."

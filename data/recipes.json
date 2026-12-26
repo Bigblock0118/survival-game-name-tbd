@@ -139,18 +139,19 @@
 				"..####..",
 				"...##..."]},
 
-		"axe_head": {"name": "Stone axe head", "input": "chert_nodule", "output": "stone_axe_head", "count": 1,
+		"axe_head": {"name": "Notched stone axe head", "input": "chert_nodule", "output": "stone_axe_head", "count": 1,
 			"stones": ["chert", "flint", "quartzite", "quartz", "basalt", "obsidian", "granite"], "refuse": "Limestone is too soft to take an edge. Knap chert, flint, quartzite, quartz, basalt or obsidian for a keen one, or granite for a rough one.",
 			"kind": "pattern", "blank": "nodule", "tool": "knap", "seconds": 0.7, "max_mistakes": 2,
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
 			"parts": [{"from": "input"}],
+			"_notch": "Two notches knapped into the butt's sides take the binding (Block, 2026-12-26: the notched head is part of knapping).",
 			"pattern": [
 				"........",
 				".######.",
 				".######.",
 				"..####..",
 				"..####..",
-				"..####..",
+				"...##...",
 				"..####..",
 				"........"]},
 
@@ -1079,7 +1080,7 @@
 			"parts": [{"from": "input"}]},
 
 		"hafted_stone_axe": {"name": "Hafted stone axe", "input": "stone_axe_head", "output": "hafted_stone_axe", "count": 1,
-			"kind": "steps", "tool": "",
+			"kind": "steps", "tool": "", "in_hands": "joins",
 			"stages": [
 				{"verb": "Carve a socket in the haft", "tool": "carve", "hits": 4, "seconds": 0.7, "uses": {"haft": 1}},
 				{"verb": "Seat the head in the socket", "tool": "", "hits": 2, "seconds": 1.0},
