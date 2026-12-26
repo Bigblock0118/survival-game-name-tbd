@@ -43,6 +43,15 @@ Block chose "Three skills and a picture check" from what the review still had op
 - **A picture comparison script.** `python3 tools/pictures/picture_diff.py before.png after.png` compares two pictures pixel by pixel and can write a picture that marks what differs, so a rendering change can show it left a shot alone.
   First draft on main (pull request 876); not yet used on a real rendering change.
 
+## Also chosen by Block (2026-12-26, a fifth card)
+
+Block chose "Docs link check and two skills" from what the reviews had left (his fourth card chose the scripted run to night 3, which is in `docs/roadmap/m6-stone-age-playtest.md`).
+
+- **A link check for the Markdown files.** `python3 .github/scripts/doc_links.py` reads every `.md` file git tracks and fails on a link to a file, folder or heading in the repository that isn't there; CI runs it in the `changes` job for every push, docs-only or not.
+  Partly built on branch `claude/docs-link-check-1798243675` (draft pull request); next step: the two skills and the rule's line in `CLAUDE.md`.
+- **Two more skills.** `playtest-build` (the weekly playtest's tagged build and its results) and `failing-check` (tracking down a red CI check), in the same form as the others.
+  Partly built on the same branch.
+
 ## Not chosen yet
 
 - Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.
