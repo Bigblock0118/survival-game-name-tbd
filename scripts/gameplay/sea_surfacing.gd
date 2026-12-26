@@ -33,16 +33,20 @@ static func up(id: int, sf: Dictionary, hours: float) -> bool:
 ## swimming depth otherwise. Nothing for other species.
 static func step(a: GameAuthority, e: Dictionary) -> void:
 	var s := Animals.spec(e["species"])
-	if not s.has("surfaces") or str(s.get("habitat", "")) != "water":
+	if (not s.has("surfaces") and not s.has("cruises")) or str(s.get("habitat", "")) != "water":
 		return
 	var pos: Vector3 = e["pos"]
 	var wh := FishHabits.water_here(a, pos.x, pos.z, pos.y + 1.0)
 	if wh.x <= 0.6:
 		return   # too little water to rise and dive in: keep the height it has
-	var is_up := up(int(e.get("id", 0)), s["surfaces"], a.clock.hours)
-	var y := wh.y + wh.x - UNDER_M
-	if not is_up:
-		y = wh.y + wh.x * clampf(FishHabits.swim_share(e["species"], a.clock.hour_of_day()), 0.05, 0.9)
+	var y := 0.0
+	if s.has("cruises"):
+		y = cruise_y(e["species"], wh)
+	else:
+		var is_up := up(int(e.get("id", 0)), s["surfaces"], a.clock.hours)
+		y = wh.y + wh.x - UNDER_M
+		if not is_up:
+			y = wh.y + wh.x * clampf(FishHabits.swim_share(e["species"], a.clock.hour_of_day()), 0.05, 0.9)
 	if absf(y - pos.y) < 0.02:
 		return
 	var np := Vector3(pos.x, y, pos.z)
@@ -51,3 +55,25 @@ static func step(a: GameAuthority, e: Dictionary) -> void:
 	e["pos"] = np
 	a.entities.moved(int(e["id"]))
 
+
+
+## A species that cruises just under the surface ("cruises" {"under_m",
+## "leg_m"}: the basking shark, Kyle, 2026-12-26: "basking shark is just
+## sitting at the top of the water"): its middle keeps under_m under the
+## surface now, which the tide moves, so only its dorsal fin and the tip of
+## its tail show; never lower than half its height off the bed. wh is
+## FishHabits.water_here: Vector2(depth, bed).
+static func cruise_y(species: String, wh: Vector2) -> float:
+	var c: Dictionary = Animals.spec(species).get("cruises", {})
+	var half := float(Animals.spec(species).get("size", [1.0, 1.0, 1.0])[1]) * 0.5
+	return maxf(wh.y + wh.x - float(c.get("under_m", 0.7)), wh.y + half)
+
+
+## How far a cruising animal swims on each leg (metres): Vector2(min, max),
+## or Vector2.ZERO for a species that doesn't cruise.
+static func cruise_leg(species: String) -> Vector2:
+	var c: Dictionary = Animals.spec(species).get("cruises", {})
+	if c.is_empty():
+		return Vector2.ZERO
+	var lm: Array = c.get("leg_m", [10.0, 30.0])
+	return Vector2(float(lm[0]), float(lm[lm.size() - 1]))
