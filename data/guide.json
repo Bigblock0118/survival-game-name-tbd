@@ -655,9 +655,9 @@
 					"id": "wider_land",
 					"title": "The wider land",
 					"text": [
-						"The land has no edge you will reach on foot: it runs on for about {m:8000} in every direction from where you start, and new country is made as you travel toward it.",
+						"The land has no edge you will reach on foot: it runs on for about {m:65000} in every direction from where you start, hours of travel,, and new country is made as you travel toward it.",
 						"Each stretch of country has its own river running south, its own streams from springs in the hills, limestone outcrops with chert, and fords with gravel bars.",
-						"[b]North is colder, south is warmer.[/b] The further north you go, the colder the air and the shorter the winter days; the south is milder. Tab's Surroundings names the region you are in by how far north or south it lies. See {entry:climate|seasons and weather}.",
+						"[b]North is colder, south is warmer.[/b] For about {m:10000} north and south of where you start the country keeps the climate you know. Beyond that the north turns colder with shorter winter days and the south milder, and far beyond, past {m:40000}, colder and hotter again. Tab's Surroundings names the region you are in by how far north or south it lies. See {entry:climate|seasons and weather}.",
 						"[b]Rock.[/b] Under the soil lie beds of sandstone, shale and limestone over granite, folded and in places broken along a fault. Green-stained {item:copper_ore|copper ore} shows near faults and where sandstone meets shale. Sandstone slabs on the fords grind stone {entry:tool_forms|axe and adze heads}.",
 						"[b]Volcanic country.[/b] Here and there an old volcano has left a low, broad rise of dark basalt over the beds, bare rock at its middle, with black obsidian round its old vent. Basalt cobbles and obsidian lumps lie on it for the taking (see {entry:knapping_stones|knapping stones}).",
 						"[b]Granite country.[/b] Far from the start a granite dome pushes up through the beds as an open, treeless heath. It holds the only {item:tin_stone|tin} in the land, which bronze needs: see {entry:granite_moor|the granite moor}."

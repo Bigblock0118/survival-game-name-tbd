@@ -76,9 +76,9 @@ static func season_hours(hours: float) -> float:
 
 
 ## Degrees north of the start band at a position (positive is colder): from
-## world generation (`WorldGenerator.latitude_deg`, 0 in the middle of the
-## first map, about 5 degrees a km north, held past 5 km; Block, questions
-## 160 and 164). A fixed climate (tests) keeps it at 0.
+## world generation (`WorldGenerator.latitude_deg`: 0 for 10,000 blocks each
+## way from the middle of the first map, then a middle and a far band; Block,
+## questions 91000 and 91005). A fixed climate (tests) keeps it at 0.
 static func latitude_at(_world: VoxelWorld, pos: Vector3) -> float:
 	if is_fixed():
 		return 0.0

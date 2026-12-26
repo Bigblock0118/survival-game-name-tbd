@@ -60,16 +60,27 @@ const RIVER_TOP := 24           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
 const RIVER_STEP_FAR := 256     # and every this many beyond it, so far valleys stay shallow
 const RIVER_STEP_OUT := 640     # and every this many north of z 0 and south of TILT_SOUTH
-                                # (rivers stay above the map floor out to SPAN_REGIONS)
+const RIVER_FLOOR := 4          # never below this, however far south (only the first map's strips read it)
 const TILT_SOUTH := 1024        # the first map's south edge: the land tilts beyond it
 ## Regions a new game opens on each side of region (0, 0) (VoxelWorld.set_span):
-## about 8 km each way: latitude runs about 5 km (Block, question 160) and the
-## land keeps going past it with the climate held at its ends (Block, question
-## 164); about 8 km is where single-precision positions start to show.
-const SPAN_REGIONS := 16
-## Latitude (Block, questions 160 and 164): degrees north of the start band,
-## changing LAT_DEG_PER_KM per km north (-z), held beyond LATITUDE_M.
-const LATITUDE_M := 5000.0
+## 65,536 blocks each way, the most the engine's single-precision positions
+## hold well (they step about 4 mm at the border; Block, question 91001,
+## replacing the 8 km of question 164). What each screen draws is kept round
+## its own camera (WorldOrigin), so nothing shakes on the way there.
+const SPAN_REGIONS := 128
+## Latitude in three bands each way from the start (Block, questions 91000
+## and 91005, replacing questions 160 and 164): the start's own climate for
+## BAND_TEMPERATE_M, then the middle climate (LAT_MIDDLE_DEG degrees) for
+## BAND_MIDDLE_M, then the far one (LAT_FAR_DEG) to the border. Each change is
+## spread over the first BAND_BLEND_M of the band it leads into, so there is
+## no hard line. `latitude_deg` and `z_of_latitude` are the only readers: a
+## biome placed by latitude turns its degrees into a distance with
+## `z_of_latitude`, never with a degrees-per-km number of its own.
+const BAND_TEMPERATE_M := 10000.0
+const BAND_MIDDLE_M := 30000.0
+const BAND_BLEND_M := 3000.0
+const LAT_MIDDLE_DEG := 10.0
+const LAT_FAR_DEG := 25.0
 # The southern wildwood of beech and linden (Block's biome list, number 5;
 # first draft): it begins WILDWOOD_FROM_DEG degrees south of the start, its
 # edge wandering WILDWOOD_WANDER_M either way with the forest noise and
@@ -79,7 +90,6 @@ const WILDWOOD_FROM_DEG := 4.0
 const WILDWOOD_WANDER_M := 90.0
 const WILDWOOD_EDGE_M := 60.0
 const WILDWOOD_CANOPY := 0.78   # the wildwood is a closed wood: its canopy is at least this, off the plains
-const LAT_DEG_PER_KM := 5.0
 # Floodplains along the big rivers (Block's biome list, number 6; first
 # draft). Beside a basin river, where the land round it lies low, the valley
 # floor is a wide flat plain FLOOD_SOIL blocks of alluvial silt deep, just
@@ -280,14 +290,14 @@ static func river_level(z: int) -> int:
 		return RIVER_TOP - z / RIVER_STEP
 	if z < TILT_SOUTH:
 		return RIVER_TOP - REGION / RIVER_STEP - (z - REGION) / RIVER_STEP_FAR
-	return RIVER_TOP - REGION / RIVER_STEP - (TILT_SOUTH - REGION) / RIVER_STEP_FAR - (z - TILT_SOUTH) / RIVER_STEP_OUT
+	return maxi(RIVER_FLOOR, RIVER_TOP - REGION / RIVER_STEP - (TILT_SOUTH - REGION) / RIVER_STEP_FAR - (z - TILT_SOUTH) / RIVER_STEP_OUT)
 
 
 ## How much of the wildwood a column is, 0 (none: everywhere in and north of
 ## the first map) to 1 (wholly), from the latitude and `forest` (the forest
 ## noise, which bends the edge). Static, so workers can call it.
 static func wildwood(x: float, z: float, forest: FastNoiseLite) -> float:
-	var south_m := z - TILT_SOUTH * 0.5 - WILDWOOD_FROM_DEG / LAT_DEG_PER_KM * 1000.0
+	var south_m := z - z_of_latitude(-WILDWOOD_FROM_DEG)
 	if south_m < -WILDWOOD_WANDER_M - WILDWOOD_EDGE_M:
 		return 0.0
 	return smoothstep(-0.5, 0.5, (south_m + forest.get_noise_2d(x * 0.6 + 3100.0, z * 0.6 - 1700.0) * WILDWOOD_WANDER_M) / WILDWOOD_EDGE_M)
@@ -307,12 +317,35 @@ static func wild_canopy(x: float, z: float, forest: FastNoiseLite, plains: FastN
 	return lerpf(c, maxf(c, WILDWOOD_CANOPY * (1.0 - 0.92 * plains_mask(x, z, plains))), ww)
 
 
-## Degrees north of the start band at z (north is -z), 0 in the middle of the
-## first 1024 m map: about 5 km each way,
-## held at its ends beyond that (Block, questions 160 and 164). Climate's
-## `latitude_at` reads this. Static, so workers can call it.
+## Degrees north of the start at z (north is -z, so the south is negative), in
+## three bands each way from the middle of the first 1024 m map (Block,
+## questions 91000 and 91005): 0 for BAND_TEMPERATE_M, LAT_MIDDLE_DEG for the
+## next BAND_MIDDLE_M, LAT_FAR_DEG beyond, each change spread over the first
+## BAND_BLEND_M of the next band. Climate's `latitude_at` reads this. Static,
+## so workers can call it.
 static func latitude_deg(z: float) -> float:
-	return clampf(TILT_SOUTH * 0.5 - z, -LATITUDE_M, LATITUDE_M) / 1000.0 * LAT_DEG_PER_KM
+	var north_m := TILT_SOUTH * 0.5 - z
+	var d := absf(north_m)
+	var lat := 0.0
+	if d > BAND_TEMPERATE_M + BAND_MIDDLE_M:
+		lat = lerpf(LAT_MIDDLE_DEG, LAT_FAR_DEG, minf((d - BAND_TEMPERATE_M - BAND_MIDDLE_M) / BAND_BLEND_M, 1.0))
+	elif d > BAND_TEMPERATE_M:
+		lat = LAT_MIDDLE_DEG * minf((d - BAND_TEMPERATE_M) / BAND_BLEND_M, 1.0)
+	return lat if north_m >= 0.0 else -lat
+
+
+## The z where the latitude first reaches `lat` degrees going out from the
+## start (north for a positive one, south for a negative one): where a biome
+## placed by latitude begins. The middle of the first map for 0, and the far
+## band's first full row for anything past LAT_FAR_DEG.
+static func z_of_latitude(lat: float) -> float:
+	var a := absf(lat)
+	var d := 0.0
+	if a > LAT_MIDDLE_DEG:
+		d = BAND_TEMPERATE_M + BAND_MIDDLE_M + minf((a - LAT_MIDDLE_DEG) / (LAT_FAR_DEG - LAT_MIDDLE_DEG), 1.0) * BAND_BLEND_M
+	elif a > 0.0:
+		d = BAND_TEMPERATE_M + a / LAT_MIDDLE_DEG * BAND_BLEND_M
+	return TILT_SOUTH * 0.5 - (d if lat >= 0.0 else -d)
 
 
 ## Stable keys for the water network's pieces, used to salt placement so a

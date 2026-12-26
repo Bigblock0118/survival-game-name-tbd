@@ -39,10 +39,14 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) as now, one or two near the start; (b) more of them, placed rarely across the whole world.
      Recommended: (a) until the far biomes exist.
      Open.
-91005. **How deep each of Block's three climate bands is, and how one joins the next** (Block, 2026-12-26: temperate the largest, the middle climate a bit smaller, the extreme climates the shortest).
-     Proposed, each way from the start with the border about 65,500 blocks out: temperate to 28,000 blocks, the middle band from 28,000 to 50,000 (22,000 deep), the extreme band from 50,000 to the border (about 15,500 deep).
-     Inside a band the climate holds; the change to the next band is spread over the band's last 3,000 blocks, so there is no hard line.
+91005. **How deep each of Block's three climate bands is** (Block, 2026-12-26: temperate the largest, the middle climate a bit smaller, the extreme climates the shortest).
+     First proposed, each way from the start with the border about 65,500 blocks out: temperate to 28,000 blocks, the middle band 22,000 deep, the extreme band about 15,500 deep.
+     Block answered "smaller initial band", and was then offered a temperate band of 15,000, 20,000 or 10,000 blocks each way, with the other two filling the rest.
+     **Answered by Block (2026-12-26, on a card): temperate 10,000 blocks each way, the middle band the next 30,000, the extreme band the last 25,500 or so, to the border.**
+     The card said that this makes the first change 25 minutes' sprint from the start, as he first asked, and that the temperate band is then no longer the largest.
      The middle band sits where the wildwood (south) and the mixed forest of Kyle's taiga draft (north, pull request 743) grow, and the extreme band where the taiga and sea ice are; the far south has the hottest climate but no biome of its own yet.
-     Options: (a) as proposed; (b) other depths from Block; (c) hard lines between the bands, no stretch of change.
-     Recommended: (a).
-     Open; put to Block with the plan.
+91006. **How one band joins the next, and how many degrees each band is.**
+     Built: inside a band the climate holds; the change to the next is spread evenly over the first 3,000 blocks of the band being entered (`WorldGenerator.BAND_BLEND_M`), so the temperate band is the start's climate for its whole 10,000 blocks and there is no hard line.
+     The middle band is 10 degrees of latitude (`LAT_MIDDLE_DEG`) and the extreme band 25 (`LAT_FAR_DEG`, the far end the climate already had), so by the climate's own numbers (`data/climate.json`, `c_per_lat_deg`) the year's mean in the middle band is about 6 °C colder to the north or warmer to the south than at the start, and in the extreme band about 15 °C, with the winters harder still to the north.
+     With those, the wildwood (from 4 degrees south) begins about 11,200 blocks south of the start, the mixed forest of Kyle's draft (5 degrees north) about 11,500 north, and its taiga and the sea ice (15 degrees north) about 41,000 north.
+     **As built until a playtest (Block's rule, 2026-12-24).**

@@ -50,15 +50,36 @@ static func run(t) -> void:
 		hi = maxf(hi, Basins.tilt_at(p.x, p.y, seed))
 	t.check(WorldGenerator.river_level(far_s) >= 4 and hi < 20.0,
 		"out at the span's ends rivers stay above the map floor and the hills under its roof (tilt %.1f)" % hi)
-	# Latitude (Block, questions 160 and 164): about 5 km each way, north
-	# colder, held at its ends past that while the land keeps going.
-	var lat_n := WorldGenerator.latitude_deg(-4000.0)
-	var lat_s := WorldGenerator.latitude_deg(5000.0)
-	t.check(absf(WorldGenerator.latitude_deg(512.0)) < 0.01 and lat_n > 0.0 and lat_s < 0.0
-		and WorldGenerator.latitude_deg(-7000.0) == WorldGenerator.latitude_deg(-6000.0)
-		and WorldGenerator.latitude_deg(-7000.0) > lat_n and WorldGenerator.latitude_deg(9000.0) == WorldGenerator.latitude_deg(8000.0)
-		and WorldGenerator.SPAN_REGIONS * WorldGenerator.REGION > WorldGenerator.LATITUDE_M + 2000,
-		"latitude is 0 at the start, rises north and falls south, and holds past 5 km where the land goes on (%.1f, %.1f)" % [lat_n, lat_s])
+	# Latitude in three bands each way (Block, questions 91000 and 91005): the
+	# start's climate for 10,000 blocks, the middle one for the next 30,000,
+	# the far one to the border, north colder and south warmer, each change
+	# spread over the first 3,000 blocks of the next band.
+	var mid := WorldGenerator.TILT_SOUTH * 0.5
+	var lat := func(north_m: float) -> float: return WorldGenerator.latitude_deg(mid - north_m)
+	var lat_n: float = lat.call(11500.0)
+	var lat_s: float = lat.call(-11500.0)
+	t.check(lat.call(0.0) == 0.0 and lat.call(9000.0) == 0.0 and lat.call(-9000.0) == 0.0 and lat.call(10000.0) == 0.0,
+		"latitude is 0 for the whole temperate band, 10,000 blocks each way from the start")
+	t.check(lat_n > 0.0 and lat_n < WorldGenerator.LAT_MIDDLE_DEG and is_equal_approx(lat_s, -lat_n)
+		and lat.call(13000.0) == WorldGenerator.LAT_MIDDLE_DEG and lat.call(20000.0) == lat.call(39000.0)
+		and lat.call(-20000.0) == -WorldGenerator.LAT_MIDDLE_DEG,
+		"it rises north and falls south into the middle band, and holds across it (%.1f, %.1f)" % [lat_n, lat_s])
+	t.check(lat.call(41500.0) > WorldGenerator.LAT_MIDDLE_DEG and lat.call(41500.0) < WorldGenerator.LAT_FAR_DEG
+		and lat.call(43000.0) == WorldGenerator.LAT_FAR_DEG and lat.call(50000.0) == lat.call(65000.0)
+		and lat.call(-60000.0) == -WorldGenerator.LAT_FAR_DEG
+		and WorldGenerator.SPAN_REGIONS * WorldGenerator.REGION > WorldGenerator.BAND_TEMPERATE_M + WorldGenerator.BAND_MIDDLE_M + WorldGenerator.BAND_BLEND_M + 2000,
+		"and again into the far band, which holds to the border where the land goes on")
+	# The bands' sizes as Block chose them (question 91005), and the border.
+	t.check(WorldGenerator.BAND_TEMPERATE_M == 10000.0 and WorldGenerator.BAND_MIDDLE_M == 30000.0
+		and WorldGenerator.SPAN_REGIONS * WorldGenerator.REGION == 65536,
+		"the bands are 10,000 and 30,000 blocks deep and the border is 65,536 blocks out, leaving 25,536 for the far band")
+	# Degrees turned back into a distance: where a biome placed by latitude begins.
+	var ok_back := WorldGenerator.z_of_latitude(0.0) == mid
+	for deg in [-25.0, -15.0, -10.0, -4.0, 4.0, 5.0, 10.0, 15.0, 25.0]:
+		ok_back = ok_back and absf(WorldGenerator.latitude_deg(WorldGenerator.z_of_latitude(deg)) - deg) < 0.001
+	t.check(ok_back and absf(mid - WorldGenerator.z_of_latitude(4.0) - 11200.0) < 0.01 and absf(mid - WorldGenerator.z_of_latitude(15.0) - 41000.0) < 0.01
+		and absf(WorldGenerator.z_of_latitude(-4.0) - mid - 11200.0) < 0.01,
+		"z_of_latitude finds where each latitude begins (4 degrees 11,200 blocks out, 15 degrees 41,000)")
 	var wet := 0
 	var tried := 0
 	for ch in w.gen._chans_of(Vector2i(-1, -1)) + w.gen._chans_of(Vector2i(-1, 0)):

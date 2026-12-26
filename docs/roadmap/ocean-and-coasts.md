@@ -13,7 +13,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Past the first 1024 m the land is drainage basins 2 km across, each with a lake that its rivers and streams run into (`Basins`, `docs/design/world.md`).
 - A lake spills into a lower side neighbour through an outflow river, and each chain of lakes ends in a closed lake at level 16 (`Basins.SINK_LEVEL`); about a third of lakes are closed (decided by Block, question 640).
 - The start basin's lake neither spills nor receives (decided by Block, question 642).
-- The map opens about 8 km on every side of the start and then stops (`WorldGenerator.SPAN_REGIONS`).
+- The map opens about 8 km on every side of the start and then stops (`WorldGenerator.SPAN_REGIONS`); pull request 910 takes that to about 65 km, 65,536 blocks (Block, 2026-12-26, `docs/roadmap/far-world.md`).
 
 ## What Kyle asked for
 
