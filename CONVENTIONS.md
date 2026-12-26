@@ -143,6 +143,10 @@ when this file and they disagree, they win. Keep this file in step with them
 - Far from every player the host lets go of untouched generated trees,
   plants, items and logs (`FarEntities`): don't keep a generated id to look
   up far away later.
+- Further out a region is stowed whole (`FarLand`): a slot of
+  `world.generated_entities` may hold an int id, a column or placement cache
+  entry `FarLand.STOWED`; read them via `column`, `FarLand.cached` or
+  `FarLand.ensure_entity`, which bring the region back.
 - Reading an unfilled chunk column fills it on the spot (5-20 ms): check
   `VoxelWorld.filled` / generator data first, or `prefill` an area on all
   threads (while playing: `prefill_start`, then `prefill_poll` later,

@@ -46,7 +46,7 @@ const SWEPT := "far_land_swept"   # Engine meta: old games' folders removed this
 
 static func _state(world: VoxelWorld) -> Dictionary:
 	if not world.has_meta(META):
-		world.set_meta(META, {"dir": "", "regions": {}, "mem": {}, "job": {}, "n": 0})
+		world.set_meta(META, {"dir": "", "regions": {}, "mem": {}, "job": {}, "back": {}, "n": 0})
 	var st: Dictionary = world.get_meta(META)
 	if int(st["n"]) > world.generated_entities.size():
 		# The world was made again under us (`generate` clears first; this is
@@ -63,12 +63,15 @@ static func clear(world: VoxelWorld) -> void:
 		var dir: String = world.get_meta(META)["dir"]
 		if dir != "":
 			_remove_dir(dir)
-	world.set_meta(META, {"dir": "", "regions": {}, "mem": {}, "job": {}, "n": 0})
+	world.set_meta(META, {"dir": "", "regions": {}, "mem": {}, "job": {}, "back": {}, "n": 0})
 
 
-## True if region r is stowed now.
+## True if region r is stowed now (or not all back yet).
 static func is_stowed(world: VoxelWorld, r: Vector2i) -> bool:
-	return world.has_meta(META) and (world.get_meta(META)["regions"] as Dictionary).has(r)
+	if not world.has_meta(META):
+		return false
+	var st: Dictionary = world.get_meta(META)
+	return (st["regions"] as Dictionary).has(r) or (st["back"] as Dictionary).has(r)
 
 
 ## The regions stowed now.
@@ -83,6 +86,11 @@ static func busy(world: VoxelWorld) -> bool:
 	return world.has_meta(META) and not (world.get_meta(META)["job"] as Dictionary).is_empty()
 
 
+## True while a region coming back still has entities' seed copies to unpack.
+static func coming_back(world: VoxelWorld) -> bool:
+	return world.has_meta(META) and not (world.get_meta(META)["back"] as Dictionary).is_empty()
+
+
 ## Every few seconds (the authority's region checks, after FarEntities.check):
 ## take back the stowed regions a player came near, and start stowing one far
 ## from every player.
@@ -92,7 +100,7 @@ static func check(world: VoxelWorld, points: Array) -> void:
 	var st := _state(world)
 	for r in (st["regions"] as Dictionary).keys():
 		if FarEntities._min_dist(r, points) <= world.keep_m + BACK_M:
-			take_back(world, r)
+			_begin_back(world, st, r)   # a little each frame (`step`): unpacking a region's entities took about 4 ms
 	var job: Dictionary = st["job"]
 	if not job.is_empty():
 		if FarEntities._min_dist(job["r"], points) <= world.keep_m + BACK_M:
@@ -103,7 +111,7 @@ static func check(world: VoxelWorld, points: Array) -> void:
 	var fe_work: Dictionary = fe.get("work", {})
 	var building = world.gen.job_region()
 	for r in world.gen.built_regions():
-		if (st["regions"] as Dictionary).has(r) or joining.has(r):
+		if (st["regions"] as Dictionary).has(r) or (st["back"] as Dictionary).has(r) or joining.has(r):
 			continue
 		if not fe_work.is_empty() and fe_work["r"] == r:
 			continue   # its entities are being let go: stowed after
@@ -137,8 +145,11 @@ static func step(world: VoxelWorld, budget_us := BUDGET_US) -> void:
 	var st: Dictionary = world.get_meta(META)
 	var job: Dictionary = st["job"]
 	if job.is_empty():
+		_step_back(world, st, Time.get_ticks_usec(), budget_us)
 		return
 	var t0 := Time.get_ticks_usec()
+	if not _step_back(world, st, t0, budget_us):
+		return
 	var rec: Dictionary = job["rec"]
 	var gen: Array = world.generated_entities
 	var ks: PackedInt64Array = job["ks"]
@@ -200,14 +211,54 @@ static func take_back(world: VoxelWorld, r: Vector2i) -> void:
 		st["job"] = {}
 		_apply(world, job["rec"])
 		return
-	if not (st["regions"] as Dictionary).has(r):
-		return
+	if (st["regions"] as Dictionary).has(r):
+		_begin_back(world, st, r)
+	var b = (st["back"] as Dictionary).get(r)
+	if b != null:
+		_unpack_ents(world, b, -1, 0)
+		st["back"].erase(r)
+
+
+## Region r's file read and its column data and caches put back (cheap);
+## its entities' seed copies are unpacked by `step` or `take_back`.
+static func _begin_back(world: VoxelWorld, st: Dictionary, r: Vector2i) -> void:
 	st["regions"].erase(r)
 	var bytes := _take(st, r)
 	if bytes.is_empty():
 		push_error("FarLand: region %s's stowed land is missing" % r)
 		return
-	_apply(world, bytes_to_var(bytes))
+	var rec: Dictionary = bytes_to_var(bytes)
+	var ents: Array = rec["ents"]
+	rec["ents"] = []
+	_apply(world, rec)
+	if not ents.is_empty():
+		st["back"][r] = {"ents": ents, "i": 0}
+
+
+## Unpack the seed copies of regions coming back for about `budget_us`
+## (from `t0`). True when none are left.
+static func _step_back(world: VoxelWorld, st: Dictionary, t0: int, budget_us: int) -> bool:
+	var back: Dictionary = st["back"]
+	while not back.is_empty():
+		var r = back.keys()[0]
+		if not _unpack_ents(world, back[r], budget_us, t0):
+			return false
+		back.erase(r)
+	return true
+
+
+## Put back the seed copies of a region coming back, part by part, for
+## about `budget_us` from `t0` (all when below 0). True when all are back.
+static func _unpack_ents(world: VoxelWorld, b: Dictionary, budget_us: int, t0: int) -> bool:
+	var ents: Array = b["ents"]
+	var i: int = b["i"]
+	while i < ents.size():
+		_apply(world, {"ents": [ents[i]], "cols": {}, "trees": {}, "clumps": {}})
+		i += 1
+		b["i"] = i
+		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
+			return i >= ents.size()
+	return true
 
 
 ## Take every stowed region back now (a world filled again from its copies).
@@ -219,6 +270,8 @@ static func take_all_back(world: VoxelWorld) -> void:
 	if not job.is_empty():
 		take_back(world, job["r"])
 	for r in (st["regions"] as Dictionary).keys():
+		take_back(world, r)
+	for r in (st["back"] as Dictionary).keys():
 		take_back(world, r)
 
 

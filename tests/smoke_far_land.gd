@@ -119,8 +119,19 @@ static func run(t) -> void:
 	t.check(not FarLand.busy(w) and not FarLand.is_stowed(w, r0) and _same_region(w, r0, per, gen_copy, cols, trees, clumps),
 		"turning round part way puts back what went")
 
-	# Coming near: the land, then the entities, back as they were.
+	# Coming near: the land at once, its entities' copies a little each frame.
 	_stow_all(w, far, -1)
+	var near_r0 := [Vector3(100, 0, 512 + 100.0 + 300.0)]   # within keep_m + BACK_M, not yet RELOAD_M
+	FarLand.check(w, near_r0)
+	t.check(FarLand.coming_back(w) and w.stowed_columns == 0, "coming near puts its land back at once, its entities' copies to follow")
+	var steps := 0
+	while FarLand.coming_back(w) and steps < 10000:
+		FarLand.step(w, 30)
+		steps += 1
+	t.check(steps > 1 and not FarLand.is_stowed(w, r0) and _same_region(w, r0, per, gen_copy, cols, trees, clumps),
+		"over a few frames, all as it went (%d steps)" % steps)
+	_stow_all(w, far, -1)
+	FarLand.check(w, near_r0)
 	FarEntities.check(w, em, [here])
 	FarLand.check(w, [here])
 	GeneratedEntities.join_all(w, em)
