@@ -326,6 +326,13 @@
 			"share_min": 0.5,
 			"share_max": 0.95
 		},
+		"store_room": {
+			"_about": "Store rooms (StoreRooms; asked for by Kyle, 2026-12-24; first-draft numbers): a closed room with no open gaps and no fire lit inside that isn't a cellar. Food in placed storage inside keeps at the air pulled toward the day's mean temperature by even_share times the room's insulation (an unheated store keeps the night's cool through the day), and, with its floor sunk below the ground around, toward the deep ground's temperature by sunk_share of a cellar's share, scaled by the depth over the cellar's depth_m. Raiders get into a store room or a cellar raid_mult as often. A fire lit in any closed room warms the food stored there by heat_share of the degrees it adds to the room's air (Shelters.fire_c; Kyle, question 4300 (a)), and a store room with a fire in it is no store room.",
+			"even_share": 0.8,
+			"sunk_share": 0.8,
+			"raid_mult": 0.15,
+			"heat_share": 1.0
+		},
 		"smokehouse": {
 			"_about": "Smokehouses (M5 PR 5; Block's criteria, question 51): a closed room min_m to max_m across with a ceiling at most ceiling_max_m, a firebox (a space at most firebox_m [x, y, z] holding a fire) joined to it by a single 1-block opening, and a chimney block on the far side from the firebox. Food on racks or on cords hung from beams inside smokes from the firebox fire at speed_mult times the setup (the chimney's quality times how well the room keeps the smoke and heat in), and hung cords smoke hang_mult faster again. The room holds per_block pieces per floor block times the setup; more than that and each smokes more slowly. A hung cord holds hang_max pieces. A fire burning in a closed room with no chimney fills it with smoke (Block, question 107): anyone inside loses smoke_health_per_hour health.",
 			"min_m": 4,
@@ -473,6 +480,7 @@
 			"eat_kcal_bonus": 0.1, "eat_heal": 2.0,
 			"jar": {"_about": "Brine jars (Block, question 2012 (b)): right-click a container of spring brine onto a placed pickling jar (pickling.jar_items) to pour up to brine_l litres in; a jar holds brine or vinegar, never both. While its lid is on and it holds at least l_per_portion litres for each portion of food_items in it, the jar's food spoils at jar_mult and its meat and fish soak: after soak_h game hours a stack is salted (as if rubbed with salt) and the brine drops by soak_l a portion.",
 				"brine_l": 3.0, "l_per_portion": 0.15, "jar_mult": 0.12, "soak_h": 48.0, "soak_l": 0.03}},
+		"damp": {"_about": "Damp and dry stores (DampStores; Kyle, question 4301 (a), 2026-12-24; first-draft numbers and lists). Cellars, caves, store rooms sunk at least damp_depth_m and storage pits lined with anything without pit_lining.dry are damp, and storage open to the sky is damp while precipitation is at least rain_min. A container with container.keeps_dry (or sealed_keeps_dry once sealed with pitch) keeps its food dry anywhere. In the damp, the foods in moulds spoil moulds_mult as fast and the foods in keeps keep_mult as fast.", "damp_depth_m": 2.5, "rain_min": 0.1, "moulds_mult": 1.6, "keep_mult": 0.85, "moulds": ["acorns", "acorn_meal", "acorn_grits", "beech_nuts", "berries_dried", "elderberries_dried", "cattail_flour", "cattail_root_dried", "grain_flour", "fish_dried", "fish_smoked", "meat_dried", "meat_smoked", "nettle_tops_dried", "dulse_dried", "kelp_dried", "grain_flatbread", "acorn_flatbread", "cattail_flatbread", "honey_flatbread", "sourdough_loaf", "acorn_loaf", "cattail_loaf"], "keeps": ["cattail_root", "young_cheese", "hard_cheese", "smoked_cheese", "meat_raw"]},
 		"store": {"_about": "Placed storage (Storage; decided by Block: set down; bowls are carried). A lined storage pit is a pit_grid [columns, rows] slot grid, and the ground keeps food pit_cool_c cooler than the air. Container rates are on the container item (container.spoil_mult, sealed_mult), lining rates on the lining item (pit_lining).", "pit_grid": [4, 3], "pit_cool_c": 6.0},
 		"sun_from_hour": 6.5,
 		"sun_to_hour": 19.0,
