@@ -31,6 +31,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Hollowing.use(a, pid, addr, target)
 	if Haulers.wants_lash(a, pid, item, target):
 		return Haulers.lash(a, pid, addr, target)
+	if Rafts.wants(a, item, target):
+		return Rafts.use(a, pid, addr, target)   # rope lashes a log into a raft (Kyle, 2026-12-24)
+	if HideBoats.wants(a, item, target):
+		return HideBoats.grease(a, pid, addr, target)   # fat greases a hide boat's hides (Kyle, 2026-12-24)
 	if Smokehouses.wants_hang(a, item, target):
 		return Smokehouses.hang(a, pid, addr, target)
 	if FireSpread.wants_torch(a, st, target):
