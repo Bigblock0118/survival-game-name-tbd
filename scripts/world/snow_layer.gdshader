@@ -13,6 +13,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "res://scripts/world/world_origin.gdshaderinc"
 uniform sampler2D cover : filter_nearest, repeat_disable;
 uniform vec2 cover_origin = vec2(0.0);
 uniform vec2 cover_centre = vec2(0.0);
@@ -71,7 +72,7 @@ void vertex() {
 		// so a lower neighbour's snow meets it with no gap.
 		VERTEX.y = cv.r + (UV2.x > 0.5 ? cm * 0.01 : -cm * 0.01);
 	}
-	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + world_origin;   // in the world, so the patches stay put when the origin moves
 }
 
 void fragment() {
