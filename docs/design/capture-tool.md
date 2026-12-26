@@ -62,6 +62,21 @@ godot --path . --write-movie D:/clips/batch1.avi --fixed-fps 60 -s res://tests/c
 
 `tests/smoke_capture_shots.gd` checks that the list reads, every shot can be filmed and names are used once, and that the path maths starts, ends and eases as it should.
 
+## The title screen loop
+
+The start screen's campfire video (`assets/ui/title.ogv`, `title.png`) is filmed with this tool (Block, 2026-12-24: the earlier AI-made clip replaced by one recorded from the game itself, to avoid risk).
+The shot is `title_campfire`: the default world's `camp` spot on an autumn night with a staged fire, the camera still and low, the fire left of centre so it shows beside the menu (which sits in the middle of the screen and pans the picture itself).
+To make it again, on a PC with a graphics card, with `override.cfg` set to 1280 by 720 as above:
+
+1. Record 8 s of lossless frames: `godot --path . --write-movie D:/clips/rec/f.png --fixed-fps 30 -s res://tests/capture/capture_shots.gd -- --shots=title_campfire`, and read the shot's `first_frame` in `D:/clips/rec/f.png.shots.json`.
+2. Make the loop: `godot --path . --write-movie D:/clips/loop.ogv --fixed-fps 30 -s res://tests/capture/loop_frames.gd -- --dir=D:/clips/rec --first=<first_frame> --count=240 --fade=60`.
+   It plays the frames back with the last 2 s cross-faded into the first 2, so the 6 s loop's last frame runs straight on into its first; Godot's Movie Maker writes Ogg Theora itself (in the editor build, which the stable download is), so no ffmpeg is needed.
+   Quality and keyframes come from `override.cfg`: `[editor]` `movie_writer/video_quality=0.55`, `movie_writer/ogv/encoding_speed=0`, `movie_writer/ogv/keyframe_interval=64` (about 300 KB for the 6 s).
+3. Drop the sound track, which Movie Maker always writes: `python tools/ui/ogg_video_only.py D:/clips/loop.ogv assets/ui/title.ogv` (a looped sound track once made Godot hang opening the title video).
+4. `title.png` is the loop's first frame: run step 2 again with a `.png` movie path and copy its frame 0.
+
+Two `override.cfg` lines help on a PC someone is playing on: `[display]` `window/size/no_focus=true` keeps the capture window from taking the keyboard, and `[application]` `config/use_custom_user_dir=true` with its own `config/custom_user_dir_name` keeps the runs away from the player's worlds and settings.
+
 ## Limits of this first draft
 
 - Shots are camera moves over the world; actions (knapping, felling, pouring bronze) are still recorded by playing, with OBS.
