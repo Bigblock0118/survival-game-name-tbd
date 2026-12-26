@@ -1222,7 +1222,7 @@ func _update_hud(slow := true) -> void:
 	hf["asleep"] = bool(v.get("asleep", false))
 	var step := start_tips.update(hf, inv)
 	hud.set_step(step)
-	var hint := hints.hint(hf) if step == "" else {}   # the step says the same, so the hint waits
+	var hint := hints.hint(hf) if step == "" and not start_tips.pending() else {}   # the steps say the same, so the hints wait until they are over
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
 	_playtest.hint(_hint_id, str(hint.get("text", "")))

@@ -8,6 +8,8 @@
 	"embers_hours": 3.0,
 	"bank": {"_about": "Banking a fire (Block, 2026-12-22, question 2301): hold left mouse with a wooden spade (its tool ash entry) on a fire down to embers with at least min_ash_kg of ash in the pit, and nothing cooking, boiling or hardening on it: the ash is raked over the coals. Banked embers keep for hours game hours from then, give stage_heat x the embers warmth and light_m of light, and dry wood put on brings the fire back with no drilling, as on any embers.", "min_ash_kg": 0.05, "hours": 8.0, "heat": 0.1, "light_m": 0.6},
 	"max_pieces": 16,
+	"_minimums_about": "Fixed minimums so a fire can't be laid in the wrong proportions (asked for by Block, 2026-12-26, after his playtest: \"a set minimum amount of kindling/sticks firewood/timber needs to be set so we cant get proportions wrong on fires, same for pit kilns\"; first-draft numbers, recorded as built until a playtest). min_kindling: fuel (raw timber, firewood, peat, charcoal) won't go on a fire until this many pieces of kindling (sticks, scraps) have caught or lie on it. A pit or kiln load with pots or limestone in it won't be lit until the wood laid on it burns for the whole firing: pottery.fire_hours in a pit, kiln.fire_hours (kiln.lime_hours for limestone) times the kiln's burn_mult in a kiln.",
+	"min_kindling": 3,
 
 	"_dry_about": "Wood counts as dry when its condition's moisture (data/materials.json conditions) is at most max_moisture: seasoned (15) and deadwood (20) are dry; green (60) and rotting (45) are not. Only dry wood catches from tinder or kindling, makes kindling, or makes a fire drill.",
 	"max_moisture": 25,
