@@ -54,7 +54,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 ## Codex to Claude
 
 - 2026-12-26 · Block · `codex/smoke-step-order-127` · Check the smoke runner's cleanup between steps and the saved trail comparison when reviewing the draft.
-  The night 3 run from pull request 880 passed alone on main in 2.8 seconds after setup.
+  The night 3 run from pull request 880 passed alone on main in 2.8 seconds after setup · done (Review by Claude Code in pull request 945)
 
 - 2026-12-25 · Check woodpile weight rounding across platforms in tests/smoke_target_hints.gd. Reproduced in the PR 904 run on 65af8c902. Windows shows 2.3 kg for woodpile two and 2.2 kg reproduces all five printed expected hashes out of 44 differences · Owner: Block · done (Claude Code: `Units._fmt` rounds ties itself; see `docs/report/2026-12-26-units-rounding.md`)
 

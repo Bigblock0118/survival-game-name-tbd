@@ -4,10 +4,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
-- Smoke test order (Block, first draft on branch `codex/smoke-step-order-127`).
+- Smoke test order (asked for by Block; first draft on main (pull request 945)).
   Add `-- --shuffle=127` to replay a local order with the same list of steps.
   CI keeps its normal order, and the recovery check follows the placements it needs.
-  Next check the full run and two shuffled runs for state shared across steps.
+  The full run in one process passes, and so do shuffled runs; steps no longer lean on state an earlier step left.
 
 - **Startup data checks** (first draft on main (pull request 909)). Check process outputs, loot, seeds, station items, live species, tool forms and recipe metals after merging the data parts and mods.
 
