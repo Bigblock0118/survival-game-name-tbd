@@ -32,9 +32,11 @@ Record decisions, status and partly built work for this part of the plan here.
   Measured with the walk test on a 4-core machine with no graphics card: High walking averages 15.1 ms a frame, the same as the 128-block world, with no frame over 100 ms; Low on 2 threads passes too.
   Generated land and entities are unchanged, but the world has 20 chunks a column, so the generation fingerprint changed and the save version is 50 (older saves are refused).
   Next step: mountain ranges (step 2).
-- **The 384-block ceiling (question 3830):** first draft on branch `claude/project-thread-ei2ooc`, in progress.
+- **The 384-block ceiling (question 3830):** first draft on main (pull request 903).
   `VoxelWorld.SIZE_CHUNKS` is 24 chunks tall; nothing else in the code assumed 20, since every loop over a column already stops at its `levels`.
-  Next step: measure it against `main` with the walk test on High and on Low with 2 threads, then run the smoke test.
+  The land, sea and peaks are where they were; the walk test on High and on Low with 2 threads costs the same as at 320 within run-to-run noise, and peak memory is within about 15 MB (`docs/report/2026-12-26-world-height-384.md`).
+  The generation fingerprint counts the new sky chunks, so the save version changed.
+  Next step: Kyle's deep sea (pull request 663) can rest on it and use the headroom.
 - **Step 2, mountain ranges:** first draft on main (pull request 567).
   Ranges rise where the hills are highest, the start map included, to peaks of about 200 to 220 m, with crags, ledged cliff faces on some slopes, broad valleys kept round every river, stream and pond, trees thinning to a tree line at 140 m, thin meadow above it and bare rock tops from about 182 m (`Mountains`; `docs/design/world.md`).
   The land round the start stays lowland: no rise within about 560 m of its middle, full by about 860 m (decided by Block, 2026-12-23, question 3226).
