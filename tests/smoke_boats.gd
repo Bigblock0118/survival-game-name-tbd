@@ -173,6 +173,21 @@ static func _hide_boat(t, a: GameAuthority, ents: EntityManager, site: Vector3i)
 	Canoes.settle(a, e)
 	t.check(Canoes.afloat(a.world, e) and absf(Canoes.length_of(e) - 4.5) < 0.01, "a hide boat floats and is 4.5 m long")
 	t.check(absf(Canoes.aabb(e).size.x - 4.5) < 0.1, "it is aimed at along its length")
+	# It eases into a turn rather than snapping round (Kyle, 2026-12-26).
+	var dt := 1.0 / 60.0
+	var s1 := Canoes.step(a.world, e, e["pos"], 0.0, 0.0, 0.0, 1.0, 1.0, dt, 0.0)
+	var full := deg_to_rad(float(Canoes.cfg(e)["turn_dps"]))
+	t.check(float(s1["spin"]) > 0.0 and float(s1["spin"]) < full * 0.5, "a hide boat swings into a turn, not all at once (%.3f of %.3f rad/s)" % [float(s1["spin"]), full])
+	var sp := 0.0
+	var hd := 0.0
+	for i in 60:
+		var si := Canoes.step(a.world, e, e["pos"], hd, 0.0, 0.0, 1.0, 1.0, dt, sp)
+		sp = si["spin"]
+		hd = si["heading"]
+	t.check(absf(sp - full) < 0.001, "and after a second it turns at its full rate")
+	var cd := {"type": "storage", "item": Quality.make_stack("dugout_canoe"), "pos": e["pos"]}
+	t.check(absf(float(Canoes.step(a.world, cd, e["pos"], 0.0, 0.0, 0.0, 1.0, 1.0, dt, 0.0)["spin"]) - deg_to_rad(float(Canoes.cfg(cd)["turn_dps"]))) < 0.001,
+		"a dugout canoe still turns at once, as before")
 	e["soak_t"] = a.clock.hours - 200.0
 	e["soak"] = 0.0
 	HideBoats.update(a, e)
@@ -188,6 +203,18 @@ static func _hide_boat(t, a: GameAuthority, ents: EntityManager, site: Vector3i)
 	t._stand(e["pos"])
 	r = a.request_place(1, "", {"kind": "entity", "id": id})
 	t.check(r.get("ok", false) and float(e["soak"]) == 0.0 and t._have("animal_fat") == 1 and HideBoats.leak_mult(e) == 1.0, "on the bank fat greases it, using one")
+	# Shift+E drags it with no panel open (Kyle, 2026-12-26).
+	Storage.close(a, 1)
+	r = a.request_drag(1, id)
+	t.check(r.get("action", "") == "hitch" and int(e.get("hitched", -1)) == 1 and Haulers.hitched_to(a, 1).get("id", -1) == id,
+		"Shift+E at the boat hitches it up to drag, with no panel open (%s)" % str(r))
+	t.check(Storage.open_entity(a, 1).is_empty(), "and opens no panel, so you can walk off with it")
+	r = a.request_drag(1, -1)
+	t.check(r.get("action", "") == "unhitch" and not e.has("hitched") and Haulers.hitched_to(a, 1).is_empty(), "Shift+E again lets go of it")
+	t._stand(e["pos"] + Vector3(30, 0, 0))
+	r = a.request_drag(1, id)
+	t.check(not r.get("ok", true) and not e.has("hitched"), "out of reach Shift+E doesn't hitch it")
+	t._stand(e["pos"])
 	t.check(Haulers.take_up_refusal(e) == "", "an empty hide boat can be taken up")
 	var tr := Storage.take_entity(a, 1, e)
 	t.check(tr.get("ok", false) and t._have(HideBoats.ITEM) == 1, "and comes back as one hide boat")

@@ -46,6 +46,7 @@ const FORWARDED := {
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
+	"request_drag": [TYPE_INT],
 	"request_board": [TYPE_BOOL],
 	"request_steer": [TYPE_FLOAT],
 	"request_paddle": [TYPE_BOOL],
@@ -299,6 +300,10 @@ func request_store_close(_pid: int) -> Dictionary:
 
 func request_hitch(_pid: int) -> Dictionary:
 	return _send("request_hitch", [])
+
+
+func request_drag(_pid: int, id: int) -> Dictionary:
+	return _send("request_drag", [id])
 
 
 ## Getting out shows at once in the mirror, so the player's own client
