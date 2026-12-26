@@ -326,6 +326,7 @@ static func on_hills(a: GameAuthority, x: float, z: float) -> bool:
 ## game's tick spreads the spawning over frames (`queue_population`).
 static func keep_population(a: GameAuthority) -> void:
 	_despawn_far(a)
+	CarcassGulls.gather(a)
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
 			continue   # nothing is made around a player who is out (one life)
@@ -342,6 +343,7 @@ const SPAWN_META := "animals_spawn_queue"
 ## walking into new land).
 static func queue_population(a: GameAuthority) -> void:
 	_despawn_far(a)
+	CarcassGulls.gather(a)   # gulls at dead whales (Kyle, 2026-12-26)
 	var q: Array = []
 	for pid in a.players:
 		if OneLife.is_out(a, pid):
@@ -390,7 +392,7 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 		return
 	var n := 0
 	for e in a.entities.typed_shared("animal"):
-		if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
+		if e["species"] == sp and not Husbandry.is_kept(e) and not Husbandry.is_young(e) and not CarcassGulls.is_carcass_gull(e) and (e["pos"] as Vector3).distance_to(pp) <= far:
 			n += 1
 	# Fewer where the species has been hunted or fished out (WildStocks,
 	# Block, question 2210).
@@ -681,6 +683,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 				var walk_in = WalkIns.pick(a, e) if back == null else null
 				if walk_in != null:
 					back = walk_in   # a trap or a food store draws it in (WalkIns)
+				if back == null:
+					back = CarcassGulls.goal(a, e)   # gulls stay round a dead whale (Kyle)
 				if back == null and leads:
 					route = SaltLicks.goal(a, e)   # off to lick salt at a spring (Block, question 2015 (b))
 				if route == null and back == null and leads and _rand(e, a, SALT_WANDER + 3) < float(cfg("routes").get("chance", 0.0)):
