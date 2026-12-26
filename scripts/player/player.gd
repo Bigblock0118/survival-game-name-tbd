@@ -658,6 +658,7 @@ func _physics_process_step(delta: float) -> void:
 		input = Vector2(
 			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 			float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+		input = PadInput.with_stick(input)   # a gamepad's left stick, analog (PadInput)
 	var basis_yaw := Basis(Vector3.UP, yaw)
 	var wish := basis_yaw * Vector3(input.x, 0, input.y)
 	if wish.length() > 1.0:
