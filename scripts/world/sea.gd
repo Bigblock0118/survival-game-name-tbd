@@ -139,6 +139,8 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 		world.tide_at_us = now
 	world.tide_m = to
 	world.wave_hours = -1.0 if Climate.is_fixed() else hours   # and the waves (SeaWaves)
+	if not Engine.has_meta(SeaWaves.WORLD_META) or (Engine.get_meta(SeaWaves.WORLD_META) as WeakRef).get_ref() != world:
+		Engine.set_meta(SeaWaves.WORLD_META, weakref(world))   # the sea its animals ride (SeaWaves.lift_of)
 
 
 ## The sea's surface `real_s` real seconds after it stood at `from`, on its

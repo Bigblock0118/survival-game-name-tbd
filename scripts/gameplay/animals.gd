@@ -50,7 +50,7 @@ static func size_of(e: Dictionary) -> Vector3:
 static func aabb_of(e: Dictionary) -> AABB:
 	var s := size_of(e)
 	var r := maxf(s.x, s.z) * 0.5
-	return AABB((e["pos"] as Vector3) - Vector3(r, 0, r), Vector3(2.0 * r, s.y, 2.0 * r))
+	return AABB((e["pos"] as Vector3) + Vector3(-r, SeaWaves.lift_of(e), -r), Vector3(2.0 * r, s.y, 2.0 * r))
 
 
 static func name_of(e: Dictionary) -> String:
