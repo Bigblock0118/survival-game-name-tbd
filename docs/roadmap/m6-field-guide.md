@@ -6,6 +6,8 @@ Block's notes: players needed the guidebook constantly, and it didn't match the 
 It should cover all current content, with a search function and images that show mechanics.
 Contextual hints and "Leads to" lines in the craft panel are a separate item (2); the guide stays the deeper reference.
 
+- **Block pictures**, first draft on main (pull request 932). The open page shows a textured cube or a placed piece icon. [Twenty examples](../previews/guide-blocks.png).
+
 - **Built (branch `claude/project-thread-1penst`):**
   - **Content:** written pages for every built system.
   - First draft on main (pull request 696, Codex): start screen, options and character pages, with boiling tables in the chosen units.

@@ -14,6 +14,8 @@ const NONE_ABOVE_M := 0.6     # things this long or longer are drawn life size
 ## this share of its height, this much wider.
 const GRASS_FLAT := 0.18
 const GRASS_WIDE := 1.1
+## The suffix of a look's egg-shaped twin (variant).
+const EGG := "_egg"
 
 
 ## The scale an item whose model is `longest` metres at its longest side is
@@ -28,6 +30,16 @@ static func scale_for(longest: float) -> float:
 		return boost
 	var t := (longest - lo) / (hi - lo)
 	return lerpf(boost, 1.0, t * t * (3.0 - 2.0 * t))
+
+
+## The look a loose item is drawn in on the ground: its own, or its "_egg"
+## twin when it has one and its id is odd (Block, 2026-12-26: "ridged lumps and
+## egg shapes can spawn still being the same item"). Look only: the item, its
+## icon and what it does are the same, and the id keeps it the same every time.
+static func variant(look: String, id: int) -> String:
+	if id % 2 != 0 and VoxelItems.has_model(look + EGG):
+		return look + EGG
+	return look
 
 
 ## The turn (radians) a loose ground item or a plant is drawn at, by its id

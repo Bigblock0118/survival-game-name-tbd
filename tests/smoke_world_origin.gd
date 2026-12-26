@@ -78,6 +78,14 @@ static func run(t) -> void:
 	# world, or all of them would jump at once when the origin moves.
 	var bad: Array[String] = _drawn_place_hashes("res://scripts")
 	t.check(bad.is_empty(), "no shader hashes a model's drawn position without adding world_origin (%s)" % ", ".join(bad))
+	# Game code: a node's `global_position` is where it is drawn. Only code
+	# that compares one drawn place with another, or sets a 2D control, reads
+	# it raw; the rest goes through WorldOrigin.world_of and place. A branch
+	# written before the far world reads it as a place in the world, which is
+	# right only within 1,024 blocks of the start (the ocean pack's whales,
+	# harpoon line and ink clouds did, 2026-12-26).
+	var raw: Array[String] = _raw_global_positions("res://scripts")
+	t.check(raw.is_empty(), "no game code reads or sets a node's global_position as a place in the world; use WorldOrigin.world_of or place (%s)" % ", ".join(raw))
 	var fade := FileAccess.get_file_as_string("res://scripts/entities/fade_dither.gdshaderinc")
 	t.check(fade.count("fade_hash(origin.xz + world_origin.xz)") == 2, "both fade ramps move each instance's band by its place in the world")
 	# Engine metadata and the scene are left as found.
@@ -100,6 +108,34 @@ static func _drawn_place_hashes(dir: String) -> Array[String]:
 			var code := line.split("//")[0]
 			if code.contains("MODEL_MATRIX[3].x") and re.search(code) != null and not code.contains("world_origin"):
 				out.append("%s:%d" % [f, n])
+			# The camera's position is a drawn one too: beside a place in
+			# the world (`world_pos`) it needs the origin added.
+			if code.contains("CAMERA_POSITION_WORLD") and code.contains("world_pos") and not code.contains("world_origin"):
+				out.append("%s:%d" % [f, n])
 	for d in DirAccess.get_directories_at(dir):
 		out.append_array(_drawn_place_hashes(dir + "/" + d))
+	return out
+
+
+## How many lines of each script may use `global_position` raw: each compares
+## two drawn places, or sets a 2D control. `world_origin.gd` is the helper.
+const RAW_OK := {"world_origin.gd": 3, "light_views.gd": 2, "pad_input.gd": 2, "main.gd": 1}
+
+
+## The script lines under `dir` that use a node's `global_position` beyond
+## the few in RAW_OK, as "file (lines found, allowed)".
+static func _raw_global_positions(dir: String) -> Array[String]:
+	var out: Array[String] = []
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".gd"):
+			continue
+		var n := 0
+		for line in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
+			if line.split("#")[0].contains("global_position"):
+				n += 1
+		var ok := int(RAW_OK.get(f, 0))
+		if n > ok:
+			out.append("%s (%d, %d allowed)" % [f, n, ok])
+	for d in DirAccess.get_directories_at(dir):
+		out.append_array(_raw_global_positions(dir + "/" + d))
 	return out

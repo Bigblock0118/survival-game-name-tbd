@@ -792,6 +792,21 @@ func _debug_action(what: String) -> void:
 				player.velocity = Vector3.ZERO
 				authority.update_player_position(local_pid, at)
 				hud.message("On the nearest river floodplain.")
+		"to_taiga":
+			# For testing the taiga (asked for by Kyle, 2026-12-24, pull request
+			# 743): the nearest dry taiga north of here, flying, above the ground.
+			var tp := WorldGenerator.nearest_taiga(world, Vector2(player.position.x, player.position.z))
+			if tp.x == INF:
+				hud.message("No taiga found north of here.")
+			else:
+				player.flying = true
+				# Its land isn't made until the jump, so the height is read after it.
+				_jump_far(Vector3(tp.x, 200.0, tp.y), "Crossing to the taiga")
+				var at := Vector3(tp.x, world.ground_height_at(tp.x, tp.y, 300.0) + 3.0, tp.y)
+				player.position = at
+				player.velocity = Vector3.ZERO
+				authority.update_player_position(local_pid, at)
+				hud.message("In the taiga, flying (V to land). Elk, lynx and capercaillie live here.", 8.0)
 		"to_spawn":
 			player.position = _spawn_point
 			player.velocity = Vector3.ZERO
@@ -921,6 +936,8 @@ func _open_workpiece(id: int) -> void:
 	# there is no crafting window any more (Block, questions 781 and 782).
 	craft_picker.open_on(id)
 	player.input_enabled = false
+	if craft_picker.visible:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)   # the tiles are clickable (Block, 2026-12-26)
 
 
 ## A recipe taken from the short list: say how to go on in the world.
@@ -1090,6 +1107,12 @@ func _on_inspected(target: Dictionary) -> void:
 	if Mushrooms.wants_study(authority, local_pid, target):
 		authority.request_study_mushroom(local_pid)   # I on a mushroom in hand studies it (question 2022)
 		return
+	if str(target.get("kind", "")) == "":
+		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
+		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast)
+		if sky != "":
+			hud.thought(sky)
+			return
 	var th := Thoughts.remark(authority, local_pid, target)
 	if not th.is_empty():
 		hud.thought(Thoughts.quoted(th))
@@ -1179,6 +1202,7 @@ func _update_lighting(delta: float) -> void:
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
+		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
 	# Underground (caves, question 661): the eye's daylight share.
 	_cave_t -= delta
 	if _cave_t <= 0.0:
@@ -1232,7 +1256,7 @@ func _update_hud(slow := true) -> void:
 	hf["asleep"] = bool(v.get("asleep", false))
 	var step := start_tips.update(hf, inv)
 	hud.set_step(step)
-	var hint := hints.hint(hf) if step == "" else {}   # the step says the same, so the hint waits
+	var hint := hints.hint(hf) if step == "" and not start_tips.pending() else {}   # the steps say the same, so the hints wait until they are over
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
 	_playtest.hint(_hint_id, str(hint.get("text", "")))

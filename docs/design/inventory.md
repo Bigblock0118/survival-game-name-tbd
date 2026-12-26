@@ -2,6 +2,8 @@
 
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
+- A right click on a thing lying on the ground picks it up (`RightClick.picks_up`, Block, 2026-12-26: "right click should be the pickup item key bind"); Shift+right click is the old right click, which eats, throws, lays or places.
+  E still picks up as before (question 92802).
 - Picking up set-down things (asked for by Block after the 2026-12-19 playtest; Block chose hold E on a card): **hold E** (`TakeUp.HOLD_S`, 0.4 s) on a placed thing picks it up whole with what is in or on it (`request_take_up`, `TakeUp`).
   It works on piles of things on the ground (more than one thing), laid workpieces, unlit fires (their tinder and wood), woodpiles, placed storage, drying racks, tubs, mortars, compost bins, traps, empty hives, sluices and set-down lights.
   What is inside comes into the inventory first, as far as it fits, and the thing itself last, so nothing is dropped: a big basket is emptied into your slots and then picked up, a small one comes up full, a rack's bark comes off and then the rack.

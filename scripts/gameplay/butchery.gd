@@ -99,6 +99,7 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 	for g in st.get("gives", []):
 		var out := Quality.make_stack(str(g[0]), maxi(1, roundi(int(g[1]) * float(e.get("yield", 1.0)))),
 			hide_choices(str(g[0]), str(e["species"])))
+		FishFrames.mark_species(out, str(e["species"]))   # a gutted fish keeps its species (Kyle, 2026-12-24)
 		if Spoilage.perishable(out["item"]):
 			out["spoil"] = float(e["spoil"])
 			if Spoilage.frac(out) >= 2.0:

@@ -23,13 +23,13 @@ static func _text(t) -> void:
 		and StartTips.STEPS_AT == 45.0, "the controls show alone for 45 seconds, then the steps (Block)")
 	var at := -1
 	var in_order := true
-	for w in ["granite, quartzite or basalt", "chert stones", "Hammerstone", "Stone hand axe", "Sharp flakes", "tinder", "Fire drill (2 dry sticks)", "raw timber", "sleep"]:
+	for w in ["granite, quartzite or basalt", "chert stones", "Hammerstone", "Stone hand axe", "Sharp flakes", "tinder", "Fire drill (2 dry sticks)", "raw timber", "sleep", "shelter"]:
 		var i := text.find(w, maxi(at, 0))
 		if i < 0:
 			in_order = false
 			print("   missing or out of order: ", w)
 		at = maxi(at, i)
-	t.check(in_order, "the steps go stones, hammerstone, hand axe and flakes, tinder and drill, fire, timber, sleep")
+	t.check(in_order, "the steps go stones, hammerstone, hand axe and flakes, tinder and drill, fire, timber, sleep, shelter")
 	var numbered := true
 	for i in StartTips.STEPS.size():
 		numbered = numbered and str(StartTips.STEPS[i]["text"]).begins_with("%d. " % (i + 1))
@@ -110,8 +110,10 @@ static func _hud(t) -> void:
 	text = st.update({"have": {"stone_hand_axe": 1, "chert_flake": 1, "tinder_bundle": 1, "fire_drill": 1}}, {})
 	t.check(text == str(StartTips.STEPS[4]["text"]), "steps done before they show are passed at once (here 3 and 4)")
 	text = st.update({"have": {}, "fire": true, "asleep": true}, {})
+	t.check(text == str(StartTips.STEPS[5]["text"]) and text.contains("night 3"), "after a fire and sleep beside it, step 6 asks for a shelter before night 3 (Block, 2026-12-26)")
+	text = st.update({"have": {}, "fire": true, "asleep": true, "sheltered": true}, {})
 	hud.set_step(text)
-	t.check(text == "" and not st.showing() and hud.step_text() == "", "after step 5 no step shows")
+	t.check(text == "" and not st.showing() and not st.pending() and hud.step_text() == "", "standing in a shelter finishes step 6, and no step shows")
 	st.skip()
 	t.check(st.update(none, {}) == "", "H with no step showing does nothing to the steps")
 	# A loaded world carries on at its kept step; one with none shows no steps.
@@ -159,6 +161,10 @@ static func _starts(t) -> void:
 	st.begin()
 	t.check(st.update({"have": {}}, {}) == "", "a player who has played the host's world before gets no steps")
 	st.start(hud, "", true, true)
+	t.check(st.pending() and st.update({"have": {}}, {}) == "", "during the 45 s of controls the steps are pending though none shows")
 	st.begin()
 	t.check(st.update({"have": {}}, {}) == str(StartTips.STEPS[0]["text"]), "a new player joining gets step 1 after the controls")
+	st.start(hud, "", true, false)
+	t.check(not st.pending(), "with the start steps turned off the older hints are not held back")
+	t.check(src.contains("hints.hint(hf) if step == \"\" and not start_tips.pending()"), "the next-step hints wait while the start steps are pending, so the old digging-stick tip can't show first (Block's playtest, 2026-12-26)")
 	hud.queue_free()

@@ -111,6 +111,8 @@ static func place(a: GameAuthority, species: String, w: Vector3) -> Variant:
 		return w
 	var share := clampf(swim_share(species, a.clock.hour_of_day()), 0.05, 0.95)
 	var y := wh.y + wh.x * share
+	if _s(species).has("cruises"):
+		y = SeaSurfacing.cruise_y(species, wh)   # just under the surface (basking shark)
 	var p := Vector3(w.x, y, w.z)
 	if not Animals._water_at(a, p):
 		return w   # the tide's top cell or a thin layer: keep the old mid-water spot

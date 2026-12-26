@@ -8,6 +8,8 @@
 	"embers_hours": 3.0,
 	"bank": {"_about": "Banking a fire (Block, 2026-12-22, question 2301): hold left mouse with a wooden spade (its tool ash entry) on a fire down to embers with at least min_ash_kg of ash in the pit, and nothing cooking, boiling or hardening on it: the ash is raked over the coals. Banked embers keep for hours game hours from then, give stage_heat x the embers warmth and light_m of light, and dry wood put on brings the fire back with no drilling, as on any embers.", "min_ash_kg": 0.05, "hours": 8.0, "heat": 0.1, "light_m": 0.6},
 	"max_pieces": 16,
+	"_minimums_about": "Fixed minimums so a fire can't be laid in the wrong proportions (asked for by Block, 2026-12-26, after his playtest: \"a set minimum amount of kindling/sticks firewood/timber needs to be set so we cant get proportions wrong on fires, same for pit kilns\"; first-draft numbers, recorded as built until a playtest). min_kindling: fuel (raw timber, firewood, peat, charcoal) won't go on a fire until this many pieces of kindling (sticks, scraps) have caught or lie on it. A pit or kiln load with pots or limestone in it won't be lit until the wood laid on it burns for the whole firing: pottery.fire_hours in a pit, kiln.fire_hours (kiln.lime_hours for limestone) times the kiln's burn_mult in a kiln.",
+	"min_kindling": 3,
 
 	"_dry_about": "Wood counts as dry when its condition's moisture (data/materials.json conditions) is at most max_moisture: seasoned (15) and deadwood (20) are dry; green (60) and rotting (45) are not. Only dry wood catches from tinder or kindling, makes kindling, or makes a fire drill.",
 	"max_moisture": 25,
@@ -22,6 +24,7 @@
 	"tinder": {
 		"birch_bark": {"fresh": 75, "retted": 95, "rotten": 30},
 		"cotton_grass": {"fresh": 85, "retted": 95, "rotten": 30},
+		"reindeer_lichen": {"fresh": 80, "retted": 90, "rotten": 30},
 		"pine": {"green": 0, "seasoned": 95, "deadwood": 90, "punky": 40},
 		"spruce": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
 		"birch": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
@@ -36,6 +39,7 @@
 		"crab_apple": {"green": 0, "seasoned": 70, "deadwood": 65, "punky": 30},
 		"wild_cherry": {"green": 0, "seasoned": 75, "deadwood": 70, "punky": 35},
 		"alder": {"green": 0, "seasoned": 80, "deadwood": 75, "punky": 40},
+		"larch": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
 		"grass": {"fresh": 30, "retted": 90, "rotten": 25}, "mullein": {"fresh": 90, "retted": 95, "rotten": 30}
 	},
 	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) are tinder by their wood. Green scraps won't take a spark at all (0): season them in a woodpile first. Resinous pine catches best.",
@@ -52,6 +56,7 @@
 		"peat_turf": "fuel",
 		"billet": "fuel",
 		"firewood": "fuel",
+		"driftwood": "fuel",
 		"charcoal": "fuel"
 	},
 	"_charcoal_fuel_about": "Charcoal as fuel (Block, question 287): charcoal is a fuel piece like raw timber. It burns as the 'charcoal' material (data/materials.json: hot and slow), and a right-click puts in a handful (charcoal_handful pieces) at a time. A fire's coal share (coal, the share of its burning time from charcoal) cuts its smoke: smoke from a fire is (1 - coal_smoke_cut x coal) as thick, for racks (Smoking) and for a room's smoke (Smokehouses.indoor_smoke).",
@@ -95,7 +100,7 @@
 	"pieces_per_billet": 8,
 	"quality_spread": 0.05,
 	"offcut": {"kindling": 1, "wood_scraps": 1},
-	"kindle_out": {"firewood": {"kindling": 1, "wood_scraps": 1}, "stick": {"kindling": 1, "wood_scraps": 1}},
+	"kindle_out": {"firewood": {"kindling": 1, "wood_scraps": 1}, "driftwood": {"kindling": 1, "wood_scraps": 1}, "stick": {"kindling": 1, "wood_scraps": 1}},
 
 	"_woodpile_about": "Wood dries only stacked in a woodpile (decided by Block). Right-click firewood onto the ground to start one; right-click any wood (raw timber, firewood, kindling, scraps, sticks) onto it to stack it; E takes back the driest piece. A pile holds up to woodpile_max_kg. Rain doesn't exist yet: when weather comes, a pile has to be out of the rain.",
 	"woodpile_max_kg": 36.0,
@@ -113,6 +118,13 @@
 	"_rack_about": "Bark dries only hung on a drying rack (decided by Block; items with cure_where rack in items.json). Right-click a drying rack onto the ground to set it up; right-click rack_items onto it to hang them, up to rack_max pieces; E takes back the driest piece, then the empty rack. Food drying joins the rack when spoilage comes (decided by Block). Rain doesn't exist yet: when weather comes, a rack has to be out of the rain.",
 	"rack_max": 12,
 	"rack_items": ["birch_bark"],
+	"_fish_frame_about": "Fish drying frames (FishFrames; asked for by Kyle, 2026-12-24; first-draft numbers). fish_frames: the frame items, set up like a drying rack (DryingRacks): bars, how many fish (max), half their width and their height in metres (the room they need). Only 'hangs' items go on a frame. A gutted fish keeps its species ('keeps_species' items carry the stack key 'fish', so raw fish of different species stay apart); dried or smoked fish taken off drop it. A whole raw fish ('splits') in the off hand is split open with a blade right-clicked at nothing in split_seconds; it dries in split_dry_mult of the time. stockfish: on a frame, with no fire near, fish dry in air from min_c to max_c at cold_dry_mult the speed, times (1 + wind_mult x the wind's strength); a fish from 'from' that did at least 'share' of its drying in that cold becomes 'item' instead of its dried item.",
+	"fish_frames": {"fish_frame_small": {"bars": 1, "max": 20, "half_m": 1.05, "height_m": 1.6},
+		"fish_frame": {"bars": 2, "max": 40, "half_m": 1.5, "height_m": 2.0},
+		"fish_frame_tall": {"bars": 3, "max": 60, "half_m": 1.5, "height_m": 2.6}},
+	"fish_frame": {"hangs": ["fish_raw"], "keeps_species": ["fish_raw"], "splits": ["fish_raw"],
+		"split_seconds": 2.0, "split_dry_mult": 0.6,
+		"stockfish": {"from": ["fish_raw"], "item": "stockfish", "min_c": -3.0, "max_c": 6.0, "cold_dry_mult": 0.55, "wind_mult": 0.6, "share": 0.6}},
 	"_rack_food_about": "Food drying on the rack (M4). Food with dries_into in items.json hangs one portion at a time and dries in its dry_h game hours, rack_food_sun_mult faster in daylight under open sky and rack_food_fire_mult faster within the fire's warmth radius (smoking proper comes later). While it dries it still spoils, at rack_food_spoil_mult of the usual rate, since air moves all round it; on a rack sunlight dries food rather than spoiling it. Dried while still fresh it comes off fresh; dried after it started spoiling it stays spoiled.",
 	"rack_food_sun_mult": 1.5,
 	"rack_food_fire_mult": 1.5,
@@ -136,7 +148,7 @@
 			"beech": {"yield": 1.05, "q": 88}, "linden": {"yield": 0.85, "q": 60}, "alder": {"yield": 0.95, "q": 84},
 			"ash": {"yield": 1.0, "q": 84}, "maple": {"yield": 1.0, "q": 82}, "hornbeam": {"yield": 1.1, "q": 92}, "crab_apple": {"yield": 1.05, "q": 88}, "wild_cherry": {"yield": 0.95, "q": 76},
 			"birch": {"yield": 1.0, "q": 78}, "hazel": {"yield": 0.95, "q": 75}, "willow": {"yield": 0.9, "q": 62},
-			"pine": {"yield": 0.9, "q": 60}, "spruce": {"yield": 0.88, "q": 58}
+			"pine": {"yield": 0.9, "q": 60}, "spruce": {"yield": 0.88, "q": 58}, "larch": {"yield": 0.95, "q": 66}
 		},
 		"conditions": {
 			"seasoned": {"yield": 1.0, "q": 1.0, "time": 1.0},
@@ -145,7 +157,7 @@
 			"punky": {"yield": 0.5, "q": 0.6, "time": 0.9}
 		}
 	},
-	"woodpile_items": ["billet", "firewood", "kindling", "wood_scraps", "stick", "plank", "heather", "gorse", "peat_turf"],
+	"woodpile_items": ["billet", "firewood", "driftwood", "kindling", "wood_scraps", "stick", "plank", "heather", "gorse", "peat_turf"],
 
 	"_ash_about": "Fire pit and ash (decided by Block). A burned-out fire leaves its pit (cold ashes), so it's easy to relight. Every piece that burns leaves ash_per_kg kg of ash per kg of wood. At ash_max_kg the fire is choked: nothing new catches and it can't be lit until the ash is cleared. Swing a wooden spade (its tool 'ash' entry) at a cold pit: each swing takes up to ash_per_scoop kg, given as one wood ash (fertilizer later). A swing at a pit with no ash left fills it in (the pit is removed).",
 	"ash_per_kg": 0.05,
@@ -239,6 +251,6 @@
 		"woodpile": {"catch": 0.5, "green_catch": 0.1, "max_hours": 6.0},
 		"items": {"categories": ["wood", "fibre"], "catch": 0.6, "green_catch": 0.15, "hours": 0.2},
 		"tree": {"catch": 0.12, "hours": 1.5, "flame_m": 3.0,
-			"species": {"pine": 1.6, "spruce": 1.8, "birch": 1.1, "yew": 0.8, "oak": 0.5, "elm": 0.5, "beech": 0.5, "linden": 0.6, "ash": 0.5, "maple": 0.5, "hornbeam": 0.45, "crab_apple": 0.5, "wild_cherry": 0.55, "alder": 0.6}}
+			"species": {"pine": 1.6, "spruce": 1.8, "birch": 1.1, "yew": 0.8, "oak": 0.5, "elm": 0.5, "beech": 0.5, "linden": 0.6, "ash": 0.5, "maple": 0.5, "hornbeam": 0.45, "crab_apple": 0.5, "wild_cherry": 0.55, "alder": 0.6, "larch": 1.3}}
 	}
 }

@@ -105,9 +105,9 @@
 			"broth": {"name": "broth", "drink": true, "taste": "savoury and warming", "dairy": {"turns_h": 48.0, "turns_into": "spoiled_broth", "heat_resets": true}, "_about": "Water that meat, fish or bones were boiled in (FoodLiquids, Block, question 254). Each boiled item's broth_kcal (data/items.json) goes into the stack's broth_kcal, shared out by litres as it is sipped or poured, so boiling it down makes it richer."},
 			"spoiled_broth": {"name": "broth gone off", "drink": false, "_about": "Broth kept too long (Block, question 450); once spoiled, pour it out. Reboiling before it spoils starts its age again."},
 			"beech_nut_oil": {"name": "beech nut oil", "drink": false, "fuel_l": 0.1, "_about": "Raw beech nuts pressed in the screw press, three to a pressing (JuicePress; Block, question 3305). Poured onto a lamp set down it fuels it like rendered fat. Not for drinking."},
-			"linseed_oil": {"name": "linseed oil", "drink": false, "fuel_l": 0.1, "finish": {"l": 0.02, "share": 0.5, "wear_mult": 0.7, "seconds": 1.5, "items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe", "stone_maul", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "wooden_mallet", "copper_axe", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "panning_dish", "tongs", "fire_drill", "bow_drill", "drop_spindle", "leister", "club", "flail", "throwing_stick", "wooden_spear", "stone_tipped_spear", "bow", "spear_thrower", "harpoon"], "_about": "A wood finish (Block, question 1757 (c); WoodFinish): l litres rubbed into a wooden or hafted tool in items make it wear wear_mult as much for share of its full durability. Wooden tools only (Block, question 1880 (b)): nothing rots yet."}, "taste": "bitter and nutty", "_about": "Flax seed pressed in the screw press (JuicePress; Block, question 1501). Poured onto a lamp set down it fuels it like rendered fat (FoodLiquids, fuel_l per lamp fuel_h). Not for drinking."},
+			"linseed_oil": {"name": "linseed oil", "drink": false, "fuel_l": 0.1, "finish": {"l": 0.02, "share": 0.5, "wear_mult": 0.7, "seconds": 1.5, "items": ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe", "stone_maul", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "wooden_mallet", "copper_axe", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "panning_dish", "tongs", "fire_drill", "bow_drill", "drop_spindle", "leister", "club", "flail", "throwing_stick", "wooden_spear", "stone_tipped_spear", "bow", "spear_thrower", "harpoon", "harpoon_line"], "_about": "A wood finish (Block, question 1757 (c); WoodFinish): l litres rubbed into a wooden or hafted tool in items make it wear wear_mult as much for share of its full durability. Wooden tools only (Block, question 1880 (b)): nothing rots yet."}, "taste": "bitter and nutty", "_about": "Flax seed pressed in the screw press (JuicePress; Block, question 1501). Poured onto a lamp set down it fuels it like rendered fat (FoodLiquids, fuel_l per lamp fuel_h). Not for drinking."},
 			"rendered_fat": {"name": "rendered fat", "drink": false, "melt_l": 0.1, "set_h": 1.0, "warm_m": 3.0, "melts": ["tallow", "animal_fat"], "fuel_l": 0.1, "_about": "Tallow or animal fat melted at a burning fire into a container (FoodLiquids, Block, question 254): melt_l per piece. Poured onto a fat lamp it fuels it (fuel_l per lamp fuel_h). Too rich to drink."},
-			"brine": {"name": "brine", "drink": false, "taste": "bitter with salt", "salt_g_per_l": 80.0, "sea_salt_g_per_l": 35.0, "crust_regrow_h": 24.0, "crust_scrape_s": 2.0, "_about": "Water from a salt spring (SaltSprings), salt_g_per_l grams of salt in each litre (salt_g on the stack). Too salty to drink. Boiled down in a fired clay pot on a fire it leaves salt (Salt.boil_down)."},
+			"brine": {"name": "brine", "drink": false, "taste": "bitter with salt", "salt_g_per_l": 80.0, "sea_salt_g_per_l": 35.0, "crust_regrow_h": 24.0, "crust_scrape_s": 2.0, "sun_l_per_h": 0.02, "sun_from_c": 10.0, "_sun_about": "A salt pan of brine set down in the open (SaltPans, Kyle, question 4951): the sun takes sun_l_per_h litres a game hour while the air is at least sun_from_c, times the weather's drying share (rain stops it). A full 4 l pan of sea water takes about eight game days of summer.", "_about": "Water from a salt spring (SaltSprings), salt_g_per_l grams of salt in each litre (salt_g on the stack). Too salty to drink. Boiled down in a fired clay pot on a fire it leaves salt (Salt.boil_down)."},
 			"vinegar": {"name": "vinegar", "drink": true, "kcal_per_l": 15.0, "taste": "sharp and sour", "_about": "Mead or birch wine that stood open to the air too long (Souring): sour_h on a liquid counts hours in a container with an open mouth (no lid, not stoppered), then it turns into sours_into."},
 			"honey": {"name": "honey", "drink": true, "kcal_per_l": 1870.0, "use_l": 0.15, "taste": "thick and sweet", "_about": "Drained from crushed honeycomb (BeeNests; Kyle's question 1043, answered by Block 2026-12-21): honey_l per comb, so a litre holds about the energy of the combs it came from. Poured into a full container of water it starts mead by measure (Bees.pour_honey, Block, question 1332), and use_l of it (a comb's honey_l) stands in for one honeycomb in a recipe stage's alt uses (LiquidUses, the honeyed food recipes)."},
 			"comb_honey": {"name": "crushed comb, still draining", "drink": false, "_about": "Honeycomb just crushed into a container: it drains into honey after drain_h game hours (BeeNests.drain_all)."},
@@ -224,6 +224,15 @@
 		"float_categories": ["wood", "fibre"],
 		"float_step_minutes": 0.25,
 		"water_c": 8.0,
+		"cold": {
+			"_about": "Cold water by season and cold shock (asked for by Kyle, 2026-12-24; ColdWater; first draft built to the recommended answers of questions 93721 to 93724, open until Kyle answers). water_c above is the water in a fixed climate (tests). Otherwise the sea's temperature is the seasonal mean air temperature (no weather, by latitude) sea.lag_share of a year earlier, its swing about the year's mean cut to sea.swing, between sea.min_c and sea.max_c: at the start latitude about 5 degrees in early spring and 15 in late summer, colder north. Rivers, streams and ponds (fresh) do the same with less lag and more swing. Cold shock: going in deeper than in_m in water under shock.below_c, for the first shock.minutes game minutes your breath lasts breath_cut less (all of it at full_c and colder, none at below_c), so a wave over your head can drown you (a game minute is 2 real seconds). Swim failure: swimming in water under tire.below_c tires your arms, from 0 to 100 over tire.minutes_cold game minutes at tire.full_c and colder, tire.minutes_warm just under below_c; out of the water they come back over tire.recover_minutes. From tire.slow_from swimming slows down to tire.slow_mult at 100, and at tire.no_climb you can't pull yourself out up a bank. Clothes: in the water, worn clothes still keep clothes.keep_per_c of the chill off for each degree of warmth they give wet, at most clothes.keep_max; each kilogram worn over clothes.free_kg slows swimming by clothes.slow_per_kg, at most clothes.slow_max.",
+			"in_m": 0.9,
+			"sea": {"lag_share": 0.17, "swing": 0.5, "min_c": 1.0, "max_c": 18.0},
+			"fresh": {"lag_share": 0.05, "swing": 0.8, "min_c": 0.5, "max_c": 22.0},
+			"shock": {"below_c": 15.0, "full_c": 5.0, "minutes": 15.0, "breath_cut": 0.75},
+			"tire": {"below_c": 20.0, "full_c": 5.0, "minutes_cold": 90.0, "minutes_warm": 300.0, "recover_minutes": 60.0, "slow_from": 50.0, "slow_mult": 0.35, "no_climb": 100.0},
+			"clothes": {"keep_per_c": 0.03, "keep_max": 0.35, "free_kg": 1.5, "slow_per_kg": 0.06, "slow_max": 0.3}
+		},
 		"skin_c": 33.0,
 		"cool_per_c_hour": 0.15,
 		"unsafe": {"_about": "Unsafe water (decided by Block): each sip of still pond water (no flowing water within safe_flow_within blocks, no spring within spring_within) has chance to upset your stomach some hours later (a pond_water course in poisoning, Block, question 2024, with its hours and costs). Springs, the river, streams and boiled water are safe.",
@@ -348,6 +357,18 @@
 		}
 	},
 
+	"sea_stings": {
+		"_about": "Sea animals that hurt you (asked for by Kyle, 2026-12-24; SeaDangers, first-draft tuning). Each kind: name (shown while it hurts), says (the line on a sting; {who} is the animal), eased, hours of pain (a guard shortens it by half its share), speed while it hurts (below 1 limps and stops sprinting) and feet (the share worn shoes keep off; 0: clothes guard it as they do bee stings, Stings.guard). A sting while one still hurts costs again_mult more. The weever (never seen, buried in the sand of the shallows) stings a barefoot wader by chance per_m per metre walked over sand no deeper than max_depth_m, in its months (Calendar months, 0 = early spring). Lion's mane stings hurt but don't kill from full health (question 4708).",
+		"again_mult": 1.5,
+		"kinds": {
+			"bite": {"name": "Eel bite", "says": "A {who} lunges out of the rocks and bites you", "eased": "The eel bite has eased.", "hours": 2.0, "speed": 1.0, "feet": 0.0},
+			"jelly": {"name": "Jellyfish stings", "says": "A {who} drifts against you and its tentacles sting your skin", "eased": "The jellyfish stings have eased.", "hours": 3.0, "speed": 1.0, "feet": 0.0},
+			"stingray": {"name": "Stingray wound", "says": "You tread on a {who} and its tail spine lashes into your foot", "eased": "The stingray wound in your foot has eased.", "hours": 12.0, "speed": 0.6, "feet": 0.5},
+			"weever": {"name": "Weever sting", "says": "Something in the sand stabs your bare foot: a weever's spines. The pain is fierce", "eased": "The weever sting in your foot has eased.", "hours": 6.0, "speed": 0.7, "feet": 1.0}
+		},
+		"weever": {"months": [3, 5], "max_depth_m": 0.9, "per_m": 0.004, "damage": 6.0}
+	},
+
 	"falls": {
 		"_about": "Falls and sprains (Block put them first, questions 330 and 2400; FallDamage, first-draft tuning). A fall is measured from the highest point in the air to where you land, on the ground or in water, but never as more than the most you were above the ground under you (looked for down to gap_look_m), so running or jumping down a slope counts only the hop over it; drops under report_min_m aren't reported (a jump, a step down). Each kilogram carried over load_free_kg makes the fall count load_per_kg higher, and each metre of water you land in takes water_m_per_m off it, at most water_max_m. Snow takes snow_m_per_cm off per cm to snow_max_m; bedding and bough or thatch roof pieces take soft_piece_m off; cushions do not stack. harm_m is [height it counts as, health lost] read between rows (and on along the last slope past them): nothing up to 4 m, death from full health at about 13 m. From sprain_from_m the ankle sprains for sprain_h game hours by the same height (at most sprain_max_h; Block, question 3290: worse for higher falls). Harm from 4 m and sprains from 6 m: Block, question 4050 (the first draft hurt from 3 m and sprained from 4 m). The limp slows you to limp_mild_speed with limp_mild_h hours or fewer left, down to limp_bad_speed with limp_bad_h or more, and stops sprinting; only time heals it (Block, question 3291). On landing the view dips dip_per_m for each metre over half the report height, at most dip_max_m. max_drop_m caps a reported drop.",
 		"report_min_m": 2.0,
@@ -426,11 +447,37 @@
 		"mark_max": 4
 	},
 
+	"sea_blooms": {
+		"_about": "Shellfish poisoning in a bloom (asked for by Kyle, 2026-12-24: sea food that poisons you; SeaBlooms): in months, each square of square_m on the coast blooms in a spell of spell_days with chance chance. Shellfish gathered there from a plant with blooms carry the poison through cooking and boiling; one portion gives a shellfish_toxin course of dose. Months 2 to 5 are late spring and summer, the months without an R. First-draft numbers.",
+		"months": [2, 5],
+		"square_m": 384.0,
+		"spell_days": 4.0,
+		"chance": 0.3,
+		"dose": 0.35
+	},
 	"poisoning": {
 		"_about": "Food poisoning (Block, 2026-12-22, questions 2021-2024): one illness system for spoiled food, raw shellfish, snails and elderberries, pond water and mushrooms (FoodPoisoning). Each thing eaten or drunk that makes you ill starts a course of its kind with a dose: nothing shows for onset_h game hours, then its phases run in turn, each for h hours, costing health, water and kcal per hour times the dose (vomit: the stomach empties at the phase's start). A phase with quiet true has no symptoms (the death cap's false recovery). While a course is in a phase with symptoms, health does not recover. Charcoal powder swallowed before a course's sickness starts multiplies its dose by charcoal (only kinds that have it); settles: an upset stomach of this kind ends within the remedy's settles_h. A raw_risk item's health is the health its course costs in all (dose = health / the kind's health per dose). once: a kind that can't run twice at a time (pond water). max_courses: courses kept at once. First-draft numbers.",
 		"max_courses": 12,
 		"_sway_about": "A phase with sway (0 to 1) makes the view sway and blur that much at dose 1, coming on over sway_in_h and wearing off over sway_out_h (fly agaric; Block, question 2027; DizzyView, FoodPoisoning.sway).",
 		"kinds": {
+			"shellfish_toxin": {
+				"name": "Shellfish poisoning",
+				"_about": "Paralytic shellfish poisoning from a bloom (SeaBlooms): it comes on within the hour, numbs the lips and hands, then weakens you; nothing settles it and charcoal doesn't help once eaten. A big meal of poisoned shellfish can kill.",
+				"onset_h": 0.5,
+				"phases": [
+					{"h": 3.0, "health": 2.0, "water": 1.0, "kcal": 10.0, "badge": "Numb", "text": "Your lips and fingertips tingle and go numb: those shellfish were poisoned by the sea."},
+					{"h": 8.0, "health": 3.0, "water": 1.5, "kcal": 20.0, "badge": "Weak and numb", "text": "A heavy weakness spreads through your arms and legs. Rest, drink and wait for it to pass."}
+				]
+			},
+			"acid": {
+				"name": "Acid burn",
+				"_about": "Acid weed (Desmarestia) eaten: its cells hold acid that burns the mouth and stomach. Short; a settling remedy ends it.",
+				"onset_h": 0.1,
+				"settles": true,
+				"phases": [
+					{"h": 3.0, "health": 2.5, "water": 2.0, "kcal": 20.0, "vomit": true, "badge": "Burnt stomach", "text": "Your mouth and stomach burn and you retch: that weed was sour with acid."}
+				]
+			},
 			"gut": {"name": "Upset stomach", "onset_h": 1.5, "settles": true, "charcoal": 0.5,
 				"phases": [{"h": 6.0, "health": 2.0, "water": 2.0, "kcal": 30.0, "vomit": true, "badge": "Upset stomach",
 					"text": "Your stomach cramps and you retch: something you ate was bad."}]},
@@ -451,7 +498,16 @@
 					"text": "The ground sways under you, your vision swims and you retch: that mushroom was poisonous."}]},
 			"gyromitrin": {"name": "False morel poisoning", "onset_h": 6.0, "charcoal": 0.5,
 				"phases": [{"h": 24.0, "health": 1.5, "water": 3.0, "kcal": 50.0, "vomit": true, "badge": "Poisoned",
-					"text": "Sickness, a pounding head and cramps: those cone mushrooms were poisonous."}]}
+					"text": "Sickness, a pounding head and cramps: those cone mushrooms were poisonous."}]},
+			"vitamin_a": {
+				"name": "Liver poisoning",
+				"_about": "Too much vitamin A from seal or walrus liver (sea food that poisons you, Kyle, 2026-12-24): a splitting headache, drowsiness and sickness some hours later, then peeling skin for a day or two. Charcoal and remedies don't help.",
+				"onset_h": 6.0,
+				"phases": [
+					{"h": 12.0, "health": 1.2, "water": 1.5, "kcal": 20.0, "vomit": true, "badge": "Splitting headache", "text": "A splitting headache, drowsiness and sickness: that liver was too rich. Eat liver of seals only a little at a time."},
+					{"h": 24.0, "health": 0.3, "badge": "Peeling skin", "text": "Your skin starts to peel in patches."}
+				]
+			}
 		}
 	},
 	"remedies": {

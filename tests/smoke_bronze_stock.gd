@@ -218,6 +218,7 @@ static func _sickle(t, a: GameAuthority, site: Vector3i) -> void:
 	var wid := _lay(t, a, site, blade if not blade.is_empty() else _bz("cast_sickle_blade"))
 	a.request_craft_choose(1, wid, "bronze_sickle")
 	r = t._work_with(wid, {"hammer": "copper_hammer", "": ToolDefs.HAND, "carve": "chert_flake"})
+	r = load("res://tests/hand_join_helper.gd").haft(t, a, r, "bronze_sickle")
 	var sk: Dictionary = r.get("output", {})
 	t.check(r.get("completed", false) and str(sk.get("item", "")) == "bronze_sickle" and ColdWork.metal_part(sk).get("condition", "") == "work_hardened",
 		"the blade is hammered hard and hafted into a bronze sickle (%s)" % r.get("reason", ""))

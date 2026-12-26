@@ -2,7 +2,9 @@
 
 **Review copy only.** Block asked for the actual drafts and rough videos to be submitted in Git for Claude Code to review (2026-12-23).
 None of these files is an approved post, a release trailer, newly recorded gameplay, or a release/stream date announcement.
-The videos use project title footage, historical development previews, actual item assets and field-guide illustrations.
+The videos use the game's own title footage, historical development previews, actual item assets and field-guide illustrations.
+They first held the old Grok-made title clip; on 2026-12-26 every shot of it was replaced at Block's request with the title clip recorded in the game (`assets/ui/title.ogv`) inside the picture frames and with gameplay recorded by the capture tool on the full-screen shots.
+Block's working copy of every promo file (these drafts with their scripts, the gameplay cuts, the raw clips and the end cards) is a promo folder on his PC with a review page; this folder stays the shared copy.
 The first three leave a silent track for narration; the next three use quiet game-owned ambience.
 All are vertical 1080 × 1920, 30 fps H.264/AAC.
 

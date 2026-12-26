@@ -3,7 +3,8 @@
 Asked for by Block, 2026-12-26: "8km is way to small i thought we set biom changes, southern, northern etc to start at 10k? it should take hours to run and feel infinite".
 Before this the map opened about 8 km each way from the start and the climate changed over about 5 km each way (Block, questions 160 and 164, 2026-12-17).
 Block answered question 91000 on a card the same day: no edge, the start's climate for 10 km each way, then the change over the next 10 km (`docs/questions/q91000-far-world.md`).
-Block then asked for a plan before any change ("we need a plan before we make changes", 2026-12-26), read it, and gave the go-ahead to build it on a card the same day with his band sizes (question 91005); merging waits for his look at it on his PC, since it changes how the world is drawn.
+Block then asked for a plan before any change ("we need a plan before we make changes", 2026-12-26), read it, and gave the go-ahead to build it on a card the same day with his band sizes (question 91005).
+He then asked for it to merge with the playtest's other work ("merge it with the rest", 2026-12-26, answering a post that it waited for his look), after Kyle's trees and ocean packs (pull requests 935 and 937).
 
 The border is the most the official Godot build holds well, about 65 km (65,536 blocks, 128 regions) each way (decided by Block, 2026-12-26, question 91001).
 Block had asked for 500 km or more, then dropped it: "the update seems excessive for the minor issue i was seeing, after thinking about it the max limit of the current engine fits my climate zone distance withou extreme wasted space that the sixe i was thinking would", and "partially confusing 1k blocks with 1k km".
@@ -30,26 +31,29 @@ One block is 1 m: give distances to Block in blocks as well as km.
 | Distance from the start | Sprinting | North | South |
 | --- | --- | --- | --- |
 | 0 to 10,000 blocks (10 km) | 25 minutes | temperate, midwinter drifting from -5 °C at the start to -10 °C at the band's edge | temperate, midwinter drifting from -5 °C to 0 °C at the band's edge |
-| 10,000 to 13,000 | | growing colder faster | growing warmer faster |
-| about 11,200 south, 11,500 north | 28 minutes | mixed forest begins (Kyle's draft, pull request 743) | the wildwood begins |
+| 10,000 to 13,000 | | growing colder faster; the northern mixed forest, a belt across it (Block, question 4400) | growing warmer faster |
+| about 11,200 south | 28 minutes | | the wildwood begins |
+| 13,000 north | 33 minutes | the taiga begins and runs to the border (Block, question 4400) | |
 | 13,000 to 40,000 | to 1 hour 40 | the middle band: the year's mean about 6 °C colder, midwinter about -13.5 °C | the middle band: about 6 °C warmer, midwinter about 3.5 °C |
 | 40,000 to 43,000 | | growing colder again | growing warmer again |
-| about 41,000 north | 1 hour 42 | taiga and sea ice begin (Kyle's draft; the sea ice is on main) | |
+| about 41,000 north | 1 hour 42 | sea ice begins | |
 | 43,000 to 65,536 (the border) | to 2 hours 40 | the extreme band: about 15 °C colder | the extreme band: about 15 °C warmer |
 
 East and west the climate does not change.
 
-## Plan (agreed by Block, 2026-12-26; being built on pull request 910)
+## Plan (agreed by Block, 2026-12-26; first draft on main, pull request 910)
 
-1. **Floating origin (first draft on branch `claude/project-thread-oz3lm8`, pull request 910).**
+1. **Floating origin (first draft on main, pull request 910).**
    Every world node is a child of `main`, and the game has no Godot physics, so `main` itself is moved by minus the origin when the camera strays more than 1024 m from it, in steps of 512 m, with the height left alone (`WorldOrigin`, `docs/design/world-origin.md`).
    It is a drawing setting on each player's own screen: game state, saves, co-op messages and every node's own position stay in world coordinates, a dedicated server shifts nothing, and each copy keeps its own origin (Block's worry, 2026-12-26: "moving origin is bad for co-op and would make servers pointless").
    Code that reads a `global_position` as a place in the world adds the origin back, and shaders that read world positions add the `world_origin` shader global.
-2. **The bigger map and the climate bands (first draft on the same branch; questions 91000, 91001, 91002 and 91005 answered, 91006 as built).**
+   The smoke test fails on a script that uses `global_position` raw outside a short list, and on a shader that sets the camera's drawn position beside a place in the world (`tests/smoke_world_origin.gd`): the ocean pack, written before this, did both in five places (whales, the harpoon line, squid ink, the star reading, waterfall sheets), put right in this pull request's merge of main.
+2. **The bigger map and the climate bands (first draft on main, pull request 910; questions 91000, 91001, 91002 and 91005 answered, 91006 as built).**
    `WorldGenerator.SPAN_REGIONS` is 128, and `latitude_deg` gives Block's three bands.
    `WorldGenerator.z_of_latitude` turns a latitude back into a place, so everything placed by climate (the wildwood, `Weather.place_lat`) takes its distance from the bands instead of its own formula.
    Rivers keep above the map floor however far south their strips' tilt runs (`RIVER_FLOOR`).
-   Kyle's taiga draft (pull request 743) turns degrees into distance with `LAT_DEG_PER_KM`, which is gone: it needs `WorldGenerator.z_of_latitude` instead, a small change on his branch.
+   Kyle's northern forests (pull request 743, merged in the trees pack) turned degrees into distance with `LAT_DEG_PER_KM`, which is gone: they are placed through `WorldGenerator.z_of_latitude` now, the mixed forest as a belt from about 10,000 to 13,000 blocks north and the taiga from 13,000 blocks north to the border (decided by Block, question 4400, 2026-12-26; `docs/design/taiga.md`).
+   The sea follows the air, so the colder midwinter of question 91007 makes the sea at the start about 2.5 °C at its coldest, where Kyle's cold water was built with 5 (`docs/design/cold-water.md`).
    The rare tin moors still lie 2 to 7 km from the start (question 2506); whether they repeat far out is question 91004, open.
 3. **Long trips (first checks done; a memory follow-up proposed).**
    The walk test can start anywhere (`tests/walk_test.gd -- --from=X,Z`): started 50,000 blocks north it makes the land, keeps the picture centred and holds its frame limits.

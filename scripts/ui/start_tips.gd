@@ -25,14 +25,15 @@ extends RefCounted
 ## inventory and never changes anything, so it needs no request_*.
 
 const SECTION := "start_tips"
-const CONTROLS := ["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. E picks things up, left mouse works, right mouse lays down or uses what you hold, and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]
+const CONTROLS := ["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. Right click picks things up (E does too), left mouse works, right click on the ground or a thing uses what you hold (Shift+right click lays it down to craft with), and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]
 const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip fades
 const STEPS := [
 	{"id": "stones", "text": "1. Find 3 hard stones along a stream or river and pick them up with E: a grey cobble of granite, quartzite or basalt (not pale limestone) and 2 chert stones. Chert also lies on limestone hills."},
 	{"id": "hammerstone", "text": "2. Right-click the cobble onto solid rock, press E and choose Hammerstone. Hold left mouse to strike it against the rock until it is shaped."},
 	{"id": "knap", "text": "3. With the hammerstone in hand, lay a chert stone on rock, press E and knap it into a Stone hand axe. Knap the other into Sharp flakes: a flake is your first knife."},
-	{"id": "fire_kit", "text": "4. Before dark, make fire. Gather 6 dry fallen sticks. Peel birch bark with a flake and press E on it to shred it into tinder. Lay a stick down, press E and make a Fire drill (2 dry sticks)."},
-	{"id": "fire", "text": "5. Right-click the tinder onto the ground, add 3 or 4 sticks and hold left mouse on it with the drill. Cut raw timber from a dead fallen log with the hand axe to keep it burning, and sleep beside it (Z)."},
+	{"id": "fire_kit", "text": "4. Before dark, make fire. Gather 5 dry fallen sticks: 2 for a fire drill and 3 to lay on the tinder. Only dry wood lights; green or rotting wood won't. Peel birch bark with a flake and press E on it to shred it into tinder. Lay a stick down, press E and make a Fire drill (2 dry sticks)."},
+	{"id": "fire", "text": "5. Right-click the tinder onto the ground, lay 3 dry sticks on it and hold left mouse on it with the drill. Sticks burn out in minutes: once they burn, add raw timber cut from a dead fallen log with the hand axe, which burns for hours, and sleep beside it (Z)."},
+	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3: a closed room with walls, a roof and a door. Cut hazel and willow poles and rods for wattle walls, roof it with boughs or thatch and close it with a hurdle door. G opens the guide's shelter page."},
 ]
 const KNIFE_ITEMS := ["chert_flake", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
@@ -99,6 +100,13 @@ func skip() -> void:
 	_keep()
 
 
+## The start steps are on and not over, even in the 45 s of controls before the
+## first shows: the next-step hints wait for them, so the older hint for a
+## stick doesn't show beside the new tips (Block's playtest, 2026-12-26).
+func pending() -> bool:
+	return step >= 0 and step < STEPS.size()
+
+
 func showing() -> bool:
 	return _begun and step >= 0 and step < STEPS.size()
 
@@ -119,6 +127,8 @@ static func done(id: String, f: Dictionary, inv: Dictionary) -> bool:
 			return (have.has("tinder_bundle") and ProgressHints._has_any(have, DRILLS)) or bool(f.get("fire", false))
 		"fire":
 			return bool(f.get("fire", false)) and bool(f.get("asleep", false))
+		"shelter":
+			return bool(f.get("sheltered", false))
 	return false
 
 

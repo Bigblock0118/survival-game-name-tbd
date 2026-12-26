@@ -100,3 +100,8 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   It wears rough fibre starting clothes (decided by Block: not craftable, and lower quality than anything a player can make; they become worn items with the wear slots) and draws worn baskets, the pack frame and the worn belt with its hung tools.
   The M4.1 fur clothing ships with its own models in `PlayerModel` (Block's rule).
   Front, three-quarter and back previews went to Block first.
+
+## A jewellery slot (planned, not built)
+
+- Shell beads (pull request 781) and copper beads have no slot to be worn in, so for now they are trade goods only.
+- Plan, following the recommendation of question 4958 (not yet confirmed by Kyle): one jewellery slot later for every ornament, shell and copper beads alike, drawn on the player with no stats, instead of a neck slot for shell beads alone.

@@ -44,13 +44,14 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Block answered "smaller initial band", and was then offered a temperate band of 15,000, 20,000 or 10,000 blocks each way, with the other two filling the rest.
      **Answered by Block (2026-12-26, on a card): temperate 10,000 blocks each way, the middle band the next 30,000, the extreme band the last 25,500 or so, to the border.**
      The card said that this makes the first change 25 minutes' sprint from the start, as he first asked, and that the temperate band is then no longer the largest.
-     The middle band sits where the wildwood (south) and the mixed forest of Kyle's taiga draft (north, pull request 743) grow, and the extreme band where the taiga and sea ice are; the far south has the hottest climate but no biome of its own yet.
+     The middle band sits where the wildwood (south) and Kyle's taiga (north, from 13,000 blocks; Block, question 4400) grow, and the sea ice begins with the extreme band; the far south has the hottest climate but no biome of its own yet.
 91006. **How one band joins the next, and how many degrees each band is.**
      Built: inside a band the climate holds; the change to the next is spread evenly over the first 3,000 blocks of the band being entered (`WorldGenerator.BAND_BLEND_M`), so the temperate band is the start's climate for its whole 10,000 blocks and there is no hard line.
      The middle band is 10 degrees of latitude (`LAT_MIDDLE_DEG`) and the extreme band 25 (`LAT_FAR_DEG`, the far end the climate already had), so by the climate's own numbers (`data/climate.json`, `c_per_lat_deg`) the year's mean in the middle band is about 6 °C colder to the north or warmer to the south than at the start, and in the extreme band about 15 °C, with the winters harder still to the north.
      With those, the wildwood begins about 11,200 blocks south of the start, and the sea ice (15 degrees north) about 41,000 north.
      Since question 91007's answer the temperate band is not flat: it drifts to 6 degrees at its edges, the change into the middle band runs from 6 to 10 degrees over those 3,000 blocks, and the wildwood's start is 7.6 degrees to stay where it was.
-     Kyle's draft (pull request 743) places its mixed forest from 5 degrees north and its taiga from 15: 5 degrees is now 8,333 blocks north, inside the temperate band, so that draft takes a number past 6 degrees (7.6 is 11,200 blocks) when it moves to `z_of_latitude`.
+     Kyle's northern forests (pull request 743) were placed from 5 degrees north (mixed forest) and 15 (taiga): 5 degrees is now 8,333 blocks north, inside the temperate band.
+     Block decided where they go on the bands (question 4400, on a card, 2026-12-26): the mixed forest a belt from about 10,000 to 13,000 blocks north, the taiga from 13,000 blocks north to the border (`MIXED_FROM_DEG` 6.2, `TAIGA_FROM_DEG` 10).
      **As built until a playtest (Block's rule, 2026-12-24).**
 91007. **Whether the temperate band keeps a little north-south change of its own.**
      Before, the first map itself ran from about 2.5 degrees south to 2.5 degrees north, so a walk of a few hundred blocks north of the start found a slightly harder winter: on the test seed a pond at 1.7 degrees north froze hard enough to walk on by day 17 of the first winter.

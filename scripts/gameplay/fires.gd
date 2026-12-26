@@ -270,6 +270,9 @@ static func drill(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		return a._fail_stop(pid, "Put a tinder bundle on it first (right-click with tinder).")
 	if choked(e):
 		return a._fail_stop(pid, "The pit is choked with ash: clear it with a wooden spade first.")
+	var short := firing_refusal(e)
+	if short != "":
+		return a._fail_stop(pid, short)
 	var spark := Sparks.is_spark(tool_id)
 	if spark:
 		var why := Sparks.refusal(a, pid, e, tool_id)
@@ -359,6 +362,47 @@ static func pot_pit_refusal(e: Dictionary) -> String:
 	if str(e.get("stage", "")) in ["laid", "out"]:
 		return "Take the tinder and wood back first (hold E): pots go in a bare pit."
 	return "Pots go in a bare pit: let this fire burn out first."
+
+
+## Whether this fire has the kindling a log needs (fire.json min_kindling):
+## pieces that caught, and pieces lying on it. A fire that is on fuel already,
+## or on its embers, has had it (Block, 2026-12-26).
+static func kindling_enough(e: Dictionary) -> bool:
+	if str(e.get("stage", "")) in ["fuel", "embers"]:
+		return true
+	var n := int(e.get("kindle_n", 0))
+	for pc in e.get("lay", []):
+		if piece_kind(str(pc["item"])) == "kindling":
+			n += 1
+	return n >= int(cfg().get("min_kindling", 0))
+
+
+## Game hours of fire a pot pit or kiln load needs, 0 for an ordinary fire
+## (fire.json: the firing's length, in a kiln times how fast its draught burns).
+static func firing_hours(e: Dictionary) -> float:
+	var h := 0.0
+	if Kiln.complete(e):
+		var kc := Kiln.cfg()
+		for p in Kiln.chamber(e):
+			h = maxf(h, float(kc["lime_hours"]) if bool(p.get("lime", false)) else float(kc["fire_hours"]))
+		return h * float(kc["burn_mult"])
+	if not Pottery.pieces(e).is_empty():
+		return float(Pottery.cfg()["fire_hours"])
+	return 0.0
+
+
+## Why a pit or kiln with a load in it can't be lit yet, or "": the wood laid
+## on it must burn for the whole firing (Block, 2026-12-26).
+static func firing_refusal(e: Dictionary) -> String:
+	var need := firing_hours(e)
+	if need <= 0.0:
+		return ""
+	var have := 0.0
+	for pc in e.get("lay", []):
+		have += piece_hours(pc)
+	if have + 0.0001 >= need:
+		return ""
+	return "Lay more wood first: this firing needs about %s of fire and the wood on it burns about %s." % [game_time(need), game_time(have)]
 
 
 ## Right-click the held item onto a fire: tinder, kindling, fuel or food.
@@ -454,6 +498,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var pc := {"item": item, "material": part["material"], "condition": part["condition"]}
 	if kind == "fuel" and e["stage"] == "tinder":
 		return a._fail(pid, "%s would smother the tinder: get kindling going first." % ItemDefs.item_name(item))
+	if kind == "fuel" and not kindling_enough(e):
+		return a._fail(pid, "Lay at least %d dry sticks first: a log needs a bed of kindling to catch." % int(c["min_kindling"]))
 	var was: String = e["stage"]
 	var ev := {}
 	var n := 0              # pieces put on

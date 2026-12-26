@@ -311,36 +311,38 @@ static func _roofs(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()
 
 
-## A stone axe head laid, its socket carved with a haft put in, then taken
-## apart, three times: the head and the haft come back, one each.
+## Leather laid for bellows, its boards cut from two planks put in, then taken
+## apart, three times: the leather and the planks come back, all of them.
+## (The axe used to be the example; it is joined in the hands now.)
 static func _workpiece(t, a: GameAuthority, site: Vector3i) -> void:
 	_clear_site(t, a, site)
 	t._clear_inv()
 	t._stand(Vector3(site.x + 0.5, site.y + 1.0, site.z + 1.5))
 	var at := Vector3(site) + Vector3(0.5, 1, 0.5)
-	a.give(1, "stone_axe_head", 1)
-	a.give(1, "haft", 1)
+	a.give(1, "leather", 1)
+	a.give(1, "plank", 2)
 	a.give(1, "chert_flake", 1)
 	var before := ledger(a, at)
 	var parts_in := 0
 	for round in ROUNDS:
-		t._select("stone_axe_head")
+		t._select("leather")
 		var r: Dictionary = a.request_place(1, "", t._top_target(site))
 		var id := int(r.get("id", -1))
 		if id < 0:
 			continue
+		a.request_craft_choose(1, id, "leather_bellows")
 		t._select("chert_flake")
 		for i in 4:
 			t.tick(5000)
 			a.request_swing(1, {"kind": "entity", "id": id})
-		if a.count_item(1, "haft") == 0:
+		if a.count_item(1, "plank") == 0:
 			parts_in += 1
 		t.tick(1000)
 		a.request_craft_take_back(1, id)
 		_pick_up_all(t, a, at)
 	var more := gains(before, ledger(a, at))
-	t.check(parts_in == ROUNDS and more.is_empty() and a.count_item(1, "stone_axe_head") == 1 and a.count_item(1, "haft") == 1,
-		"a workpiece with a part put in, taken apart %d times, gives back one head and one haft (%d with the haft in; %s)" % [
+	t.check(parts_in == ROUNDS and more.is_empty() and a.count_item(1, "leather") == 1 and a.count_item(1, "plank") == 2,
+		"a workpiece with parts put in, taken apart %d times, gives back one leather and two planks (%d with the planks in; %s)" % [
 			ROUNDS, parts_in, ", ".join(more)])
 	t._clear_inv()
 
