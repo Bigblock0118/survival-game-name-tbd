@@ -23,4 +23,11 @@ static func run(t) -> void:
 		t.check(not sv.layer.visible, "no layer before any snow lies")
 	t.check(SnowView.layer_m(1.0) == 0.0 and t._approx(SnowView.layer_m(30.0), 0.3, 0.0001) and t._approx(SnowView.layer_m(60.0), 0.6, 0.0001),
 		"the layer stands as high as the snow is deep, from a couple of centimetres")
+	# Block's look build stills (2026-12-26): just after a jump, or when snow
+	# had just begun, the ground round the player stayed bare while the far
+	# ground was white, since the block shader gave snow outside the shown
+	# cover map only far from the camera. Outside the map is open now.
+	var src := FileAccess.get_file_as_string("res://scripts/world/blocks.gdshader")
+	t.check(src.contains("if (!in_map || world_pos.y >= cv.r") and not src.contains("!in_map && far_out"),
+		"outside the shown cover map, near the camera too, top faces get their snow")
 	sv.free()

@@ -24,3 +24,6 @@ Kyle handed these drafts to Block's side on 2026-12-26; they are carried unchang
 
 Locally on the carry with `main` 19d643d28 merged: `smoke_world_origin`, `smoke_snow_layer`, `smoke_snow_tide`, `smoke_storm_surge`, `smoke_sea_waves`, `smoke_water_look`, `smoke_mountain_snow` (138 passed) and `smoke_far_sea` (5 passed); the changed shaders compile under OpenGL 3.
 How they look waits for Block's or Kyle's look (check-list lines 7 to 11 and 14 of the look build).
+- The same stills showed the ground round the player bare right after 20 hours of snow while the far ground was white.
+  The cover map is made a few rows a frame and only while snow lies, so just after a jump or when snow has just begun it still lay elsewhere (or nowhere), and the block shader gave snow outside the map only past `cover_far` from the camera.
+  Outside the shown map every top face now counts as open, near the camera too; `tests/smoke_snow_layer.gd` checks the shader's rule.

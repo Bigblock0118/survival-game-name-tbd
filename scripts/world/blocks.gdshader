@@ -24,8 +24,9 @@ global uniform float rain_wet;
 // most at any height), and a cover map around the camera (R = height of the
 // highest thing covering each 1 m column, from cover_origin over cover_size
 // metres). A top face at or above its column's cover height is open to the
-// sky and gets the snow; beyond the map (cover_far metres from cover_centre)
-// every top face counts as open, so far mountain tops show their snow.
+// sky and gets the snow; outside the shown map every top face counts as open,
+// so far mountain tops show their snow (cover_centre and cover_far are kept
+// for SnowView, which sets them; the layer shader fades by them).
 uniform float snow_any = 0.0;
 uniform sampler2D cover : filter_nearest, repeat_disable;
 uniform vec2 cover_origin = vec2(0.0);
@@ -309,11 +310,14 @@ void fragment() {
 		// first (whole numbers, so exactly), then compared.
 		vec2 cuv = (world_pos.xz - (cover_origin - world_origin.xz)) / cover_size;
 		bool in_map = cuv.x >= 0.0 && cuv.y >= 0.0 && cuv.x < 1.0 && cuv.y < 1.0;
-		vec2 off = abs(world_pos.xz - (cover_centre - world_origin.xz));
 		vec2 at = world_pos.xz + world_origin.xz;
-		bool far_out = max(off.x, off.y) > cover_far;
 		vec2 cv = texture(cover, cuv).rg;
-		if ((in_map && world_pos.y >= cv.r + cv.g * tide_m - 0.02) || (!in_map && far_out)) {
+		// Outside the shown map every top counts as open, near the camera too:
+		// the map is made a few rows a frame and only while snow lies, so just
+		// after a jump, or when snow has just begun, it still lies elsewhere
+		// (or nowhere), and the ground round the player was left bare while
+		// the far ground was white (Block's look build stills, 2026-12-26).
+		if (!in_map || world_pos.y >= cv.r + cv.g * tide_m - 0.02) {
 			// Patchy at first, whole once it is a few cm deep.
 			float patch = snow_noise(at * 1.3) * 0.6 + snow_noise(at * 4.1) * 0.4;
 			float cover_share = smoothstep(0.0, 1.0, snow_cm / 6.0 - patch * 0.9 + 0.2);
