@@ -323,5 +323,58 @@ func _run() -> void:
 		await _shot("in_the_sea_season%d" % season)
 		main.authority.debug_set_god(main.local_pid, true)
 
+	# 8. The 2 block tide (875): a shore before and 40 s after a 6 h skip.
+	main._debug_action("to_sea")
+	await _loaded()
+	main.hud.visible = false
+	main.authority.debug_set_weather(main.local_pid, "clear")
+	shore = Vector2(main.player.position.x, main.player.position.z)
+	out = _seaward(shore)
+	side = Vector2(-out.y, out.x)
+	var tcam := Vector3(shore.x, sea_y + 4.0, shore.y) - Vector3(out.x, 0, out.y) * 8.0 + Vector3(side.x, 0, side.y) * 6.0
+	for round in 2:
+		await _look(tcam, (out - side * 0.5).normalized(), -0.3)
+		await _shot("tide2_%d_before" % round)
+		_w("  tide before: target %.2f m, world %.2f m" % [Sea.tide_m(main.clock.hours), main.world.tide_m])
+		main.authority.debug_skip_hours(main.local_pid, 6.0)
+		var t6 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t6 < 45000:
+			await process_frame
+		await _look(tcam, (out - side * 0.5).normalized(), -0.3)
+		await _shot("tide2_%d_after_6h" % round)
+		_w("  tide after 6 h: target %.2f m, world %.2f m" % [Sea.tide_m(main.clock.hours), main.world.tide_m])
+
+	# 9. A gale out at sea (875 storm waves): 200 m or more out, from the surface and a canoe's eye.
+	var gale_at := Vector2.INF
+	for r in range(200, 1200, 20):
+		var q := shore + out * float(r)
+		if float(main.world.gen_height(floori(q.x), floori(q.y))) < sea_y - 12.0:
+			gale_at = q
+			break
+	if gale_at == Vector2.INF:
+		_w("no deep water 200 m+ out")
+	else:
+		main.authority.debug_set_weather(main.local_pid, "gale")
+		main._jump_far(Vector3(gale_at.x, sea_y + 3.0, gale_at.y), "Out at sea", true)
+		await _loaded()
+		main.hud.visible = false
+		await _wait(120)
+		_w("gale at %s, %.0f m out" % [gale_at, gale_at.distance_to(shore)])
+		var wdir := Vector2(1, 0)
+		for i in 4:
+			var d := wdir.rotated(TAU * i / 4.0)
+			await _look(Vector3(gale_at.x, sea_y + 0.9, gale_at.y), d, -0.05)
+			await _shot("gale_canoe_eye_%d" % i)
+		for h: float in [6.0, 20.0]:
+			await _look(Vector3(gale_at.x, sea_y + h, gale_at.y), out, -0.15)
+			await _shot("gale_from_%dm" % int(h))
+		var e := {"type": "storage", "item": Quality.make_stack(Canoes.ITEM), "pos": Vector3(gale_at.x + 4.0, sea_y, gale_at.y), "yaw": 0.0}
+		var cid := int(main.authority.entities.add(e))
+		await _wait(60)
+		await _look(Vector3(gale_at.x - 3.0, sea_y + 2.0, gale_at.y), Vector2(1, 0), -0.2)
+		await _shot("gale_canoe")
+		main.authority.entities.remove(cid)
+		await _time("gale at sea")
+		main.authority.debug_set_weather(main.local_pid, "clear")
 	_w("TOUR DONE, %d shots" % _n)
 	quit(0)
