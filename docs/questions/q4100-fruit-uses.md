@@ -6,6 +6,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
 4100. **Are the fruit's numbers right?**
+      **Answered (Block, 2026-12-24, on a card): (a), keep them until a playtest, as built.**
       As built: both dry in 48 hours (berries take 36) and then keep about three months; stewed crab apples keep three days and stewed cherries two.
       Four handfuls make a mash: crab apple mash gives 0.18 l of juice through a cloth and cherry mash 0.12 l (cherry stones take room), the press about a third more.
       Crab apple juice ferments in three days into a dry crab apple wine; cherry juice in two into cherry wine, as berry juice does.
@@ -13,11 +14,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Keep them until a playtest (recommended).
       (b) Change some now (say which).
 4101. **Should crab apple and cherry juice take honey for mead, and the mash make jam, like berries?**
+      **Answered (Block, 2026-12-24, on a card): (a), both, by the berry rules. Not built yet.**
       As built neither does: honey stirred into them does nothing, and there is no fruit jam.
       Options:
       (a) Both, by the berry rules: honeyed juice ferments into a fruit mead, mash and honey cook into jam (recommended: data only, and it rounds the fruit out).
       (b) Leave them as built.
 4102. **What should the press's leftovers do?**
+      **Answered (Block, 2026-12-24, on a card): (a), kept goats and sheep also eat apple pomace, as they eat linseed cake. Not built yet.**
       As built apple pomace is a little food and compost; cherry skins and stones are compost and paint a dark red mark like berry pulp.
       Options:
       (a) Also let kept goats and sheep eat apple pomace, as they eat linseed cake (recommended: farmers fed pomace to stock).
