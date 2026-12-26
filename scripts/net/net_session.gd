@@ -28,7 +28,7 @@ signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 7             # 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
+const PROTOCOL := 8             # 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -66,6 +66,13 @@ var lan_addresses := PackedStringArray()
 ## Host: the port forward asked of the home router (UPnP; Block, question
 ## 2080), when hosting with the switch on.
 var router := RouterPort.new()
+## Host: the join password and whose character is whose (JoinGuard, Block,
+## 2026-12-25), new each time hosting starts.
+var guard := JoinGuard.new()
+## Client: the password typed to join ("" for none), and this copy's player
+## key ("" reads JoinGuard.my_key; tests give each client its own).
+var join_password := ""
+var player_key := ""
 ## Why a link dropped (playtest reports, 2026-12-20): when each side last heard
 ## from the other, the longest frames here, and ENet's round trip and loss,
 ## printed with the drop. Real time on purpose: this is about the connection,
@@ -119,7 +126,8 @@ func roster() -> Array:
 
 ## `open_port`: ask the home router to forward the port (RouterPort, on a
 ## thread); its answer comes as a status message and in the Co-op panel.
-func host(port := DEFAULT_PORT, host_name := "Host", open_port := false) -> Error:
+## `password`: joiners must type it too ("" lets anyone join; JoinGuard).
+func host(port := DEFAULT_PORT, host_name := "Host", open_port := false, password := "") -> Error:
 	if online():
 		return ERR_ALREADY_IN_USE
 	var peer := ENetMultiplayerPeer.new()
@@ -133,6 +141,8 @@ func host(port := DEFAULT_PORT, host_name := "Host", open_port := false) -> Erro
 	mode = "host"
 	local_pid = 1
 	ClientDebug.set_allowed(authority, false)   # joined players get no debug tools until the host allows them
+	guard = JoinGuard.new()
+	guard.set_password(password)
 	authority.players[1]["name"] = host_name
 	NetSync.park_absent(authority, [1])
 	sync.start()
@@ -147,7 +157,7 @@ func host(port := DEFAULT_PORT, host_name := "Host", open_port := false) -> Erro
 
 ## An address typed with its port (`203.0.113.5:7777`) joins on that port
 ## (Block, question 2082); an empty one asks for the host's address.
-func join(address: String, port := DEFAULT_PORT, p_name := "Player") -> Error:
+func join(address: String, port := DEFAULT_PORT, p_name := "Player", password := "") -> Error:
 	if online():
 		return ERR_ALREADY_IN_USE
 	var split := JoinHelp.split_address(address, port)
@@ -173,6 +183,7 @@ func join(address: String, port := DEFAULT_PORT, p_name := "Player") -> Error:
 	net_port = port
 	mode = "client"
 	player_name = p_name
+	join_password = password
 	(authority as ReplicaAuthority).forward = _forward
 	_say("Connecting to %s:%d..." % [address, port])
 	return OK
@@ -389,9 +400,10 @@ func _on_peer_disconnected(peer: int) -> void:
 ## Host: a client says who it is, and which build it runs (`CoopBuild`,
 ## question 3025): a different build is refused before the world is sent.
 ## `build` has a default so an older client's three-argument hello still
-## arrives and gets the refusal instead of an error.
+## arrives and gets the refusal instead of an error. `cred` carries the
+## password's hash and the copy's player key (JoinGuard).
 @rpc("any_peer", "call_remote", "reliable")
-func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionary = {}) -> void:
+func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionary = {}, cred: Dictionary = {}) -> void:
 	if mode != "host":
 		return
 	var peer := multiplayer.get_remote_sender_id()
@@ -402,6 +414,11 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 		print("[co-op] Refused a join from another build: %s" % build_why)
 		_h_refused.rpc_id(peer, build_why)
 		return
+	var pass_why := guard.password_refusal(str(cred.get("password", "")), _peer_address(peer), Time.get_ticks_msec())
+	if pass_why != "":   # the host's join password (Block, 2026-12-25)
+		_h_refused.rpc_id(peer, pass_why)
+		return
+	var key := str(cred.get("key", ""))
 	var player_name_clean := p_name.strip_edges().left(24)
 	if player_name_clean == "":
 		player_name_clean = "Player"
@@ -415,16 +432,22 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	if out_why != "":   # out of a one-life world for good (Block, question 1700)
 		_h_refused.rpc_id(peer, out_why)
 		return
+	var key_why := JoinGuard.key_refusal(authority, player_name_clean, key)
+	if key_why != "":   # the character is another computer's (Block, 2026-12-25)
+		_h_refused.rpc_id(peer, key_why)
+		return
 	# Bring everyone else up to date first, so the snapshot and the deltas
 	# that follow it line up.
 	flush(false)
 	sync.baseline()   # the first player to join: every entity hashed now, matching the snapshot
 	var pid := NetSync.join_player(authority, player_name_clean, spawn_point)
+	JoinGuard.claim(authority, pid, key)
 	interest.forget(pid)   # the snapshot has everything
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
 	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (also in the authority's save, question 2901)
+	snap["block_prank"] = BlockPrank.is_on(authority)   # PRANK: remove before release (Kyle, 2026-12-24)
 	var pk := NetSync.pack(snap)
 	sync.resend_whole()   # the newcomer has trails, grass and dams only from the snapshot
 	_h_welcome.rpc_id(peer, pid, pk[0], pk[1])
@@ -541,10 +564,28 @@ func host_pushed(pid: int, push: Vector3) -> void:
 		_h_pushed.rpc_id(peer, push)
 
 
+## Host: the Block prank's bolt goes to every client, so all see and hear it.
+# PRANK: remove before release (Kyle, 2026-12-24)
+func host_prank_struck(pid: int, at: Vector3) -> void:
+	if mode != "host":
+		return
+	for peer in _peer_pid:
+		_h_prank_struck.rpc_id(peer, pid, at)
+
+
 func host_died(pid: int, cause: String, at: Vector3) -> void:
 	var peer := _peer_of(pid)
 	if peer > 0:
 		_h_died.rpc_id(peer, cause, at, authority.one_life)
+
+
+## Host: a peer's address, for counting wrong passwords (never printed).
+func _peer_address(peer: int) -> String:
+	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if mp == null:
+		return str(peer)
+	var pk := mp.get_peer(peer)
+	return pk.get_remote_address() if pk != null else str(peer)
 
 
 func _peer_of(pid: int) -> int:
@@ -562,7 +603,8 @@ func _on_connected() -> void:
 	_patient(1, true)
 	_say("Connected. Loading the host's world...")
 	connected.emit()
-	_c_hello.rpc_id(1, player_name, PROTOCOL, SaveSystem.VERSION, CoopBuild.info())
+	var cred := {"password": JoinGuard.hash_password(join_password), "key": player_key if player_key != "" else JoinGuard.my_key()}
+	_c_hello.rpc_id(1, player_name, PROTOCOL, SaveSystem.VERSION, CoopBuild.info(), cred)
 
 
 func _forward(method: String, args: Array) -> void:
@@ -586,6 +628,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 	local_pid = pid
 	Climate.set_weather_override(str((snap as Dictionary).get("weather", "")))
 	Jimbo.set_on(authority, bool((snap as Dictionary).get("jimbo", false)))
+	authority.set_meta(BlockPrank.META, bool((snap as Dictionary).get("block_prank", false)))   # PRANK: remove before release (Kyle, 2026-12-24)
 	var hv := int((snap as Dictionary).get("version", 0))
 	if hv != SaveSystem.VERSION:
 		_drop("The host runs a different build of the game (save version %d, yours %d): both need the same build to play together." % [hv, SaveSystem.VERSION])
@@ -673,6 +716,13 @@ func _h_respawned(pos: Vector3) -> void:
 func _h_pushed(push: Vector3) -> void:
 	if push.is_finite():
 		authority.player_pushed.emit(local_pid, push)
+
+
+@rpc("authority", "call_remote", "reliable")
+# PRANK: remove before release (Kyle, 2026-12-24)
+func _h_prank_struck(pid: int, at: Vector3) -> void:
+	if at.is_finite():
+		authority.prank_struck.emit(pid, at)
 
 
 @rpc("authority", "call_remote", "reliable")

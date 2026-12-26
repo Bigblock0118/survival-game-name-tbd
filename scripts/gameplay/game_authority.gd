@@ -19,6 +19,9 @@ signal player_died(player_id: int, cause: String, at: Vector3)
 signal player_respawned(player_id: int, pos: Vector3)
 ## Getting hurt throws the player a little away from what hurt them (Knockback; Kyle).
 signal player_pushed(player_id: int, push: Vector3)
+## The Block prank struck a player (BlockPrank): the host's and a solo game's weather view draws the bolt and flash there.
+# PRANK: remove before release (Kyle, 2026-12-24)
+signal prank_struck(player_id: int, at: Vector3)
 ## A chat line said (Chat; co-op text chat): pid 0 with no name is a system
 ## line (a join, a leave). The host's NetSession passes it to every client.
 signal chat_said(player_id: int, player_name: String, text: String)
@@ -680,6 +683,7 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		_cure_pass(true)
 	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
+	BlockPrank.step(self, delta)   # PRANK: remove before release (Kyle, 2026-12-24)
 	FireSpread.work(self)   # a big grass fire's spread rolls, a few each frame (question 732)
 	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
@@ -1157,6 +1161,13 @@ func debug_set_jimbo(pid: int, on: bool) -> void:
 	Jimbo.switch(self, pid, on)
 
 
+## Debug (F6, asked for by Kyle, 2026-12-24, a joke on Block): switch the
+## Block prank on or off. Host only; not saved.
+# PRANK: remove before release (Kyle, 2026-12-24)
+func debug_set_block_prank(pid: int, on: bool) -> void:
+	BlockPrank.switch(self, pid, on)
+
+
 func to_save() -> Dictionary:
 	settle_all()
 	var saved_players: Dictionary = players.duplicate(true)
@@ -1164,6 +1175,7 @@ func to_save() -> Dictionary:
 		(sp["vitals"] as Dictionary).erase(GodMode.KEY)   # god mode is never saved
 	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
+		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
 		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self)}
@@ -1177,7 +1189,10 @@ func from_save(d: Dictionary) -> void:
 	grass = TallGrass.from_save(d.get("grass"))
 	trails = Trails.from_save(d.get("trails"))
 	flow = WaterFlow.from_save(d.get("flow"))
+	WaterFlow.pending_from_save(self, d.get("flow_pending"))
 	Dams.from_save(self, d.get("dams"))
+	Dams.checks_from_save(self, d.get("dam_checks"))
+	Lightning.from_save(self, d.get("lightning"))
 	dam_next = maxi(dam_next, int(d.get("dam_next", 1)))
 	floated_until = float(d.get("floated_until", -1.0))
 	away = (d.get("away", {}) as Dictionary).duplicate(true)

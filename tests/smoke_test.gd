@@ -211,6 +211,7 @@ func _steps() -> Array:
 		["smoke_data_parts", func() -> void: load("res://tests/smoke_data_parts.gd").run(self)],
 		["smoke_mods", func() -> void: load("res://tests/smoke_mods.gd").run(self)],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
+		["smoke_pad_input", func() -> void: load("res://tests/smoke_pad_input.gd").run(self)],
 		["smoke_capture_shots", func() -> void: load("res://tests/smoke_capture_shots.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
 		["smoke_bench_coop", func() -> void: load("res://tests/smoke_bench_coop.gd").run(self)],
@@ -480,6 +481,7 @@ func _steps() -> Array:
 		["smoke_hoists", func() -> void: load("res://tests/smoke_hoists.gd").run(self, _find_flat_site(330, 300))],
 		["smoke_trail_markers", func() -> void: load("res://tests/smoke_trail_markers.gd").run(self, _find_flat_site(340, 310))],
 		["smoke_jimbo", func() -> void: load("res://tests/smoke_jimbo.gd").run(self, _find_flat_site(345, 320))],
+		["smoke_block_prank", func() -> void: load("res://tests/smoke_block_prank.gd").run(self, _find_flat_site(345, 320))],   # PRANK: remove before release (Kyle, 2026-12-24)
 		["smoke_god_mode", func() -> void: load("res://tests/smoke_god_mode.gd").run(self, Vector3i(-1, -1, -1))],
 		["smoke_bug_report", func() -> void: load("res://tests/smoke_bug_report.gd").run(self)],
 		["smoke_playtest_log", func() -> void: load("res://tests/smoke_playtest_log.gd").run(self)],
@@ -683,7 +685,7 @@ func _test_generation() -> void:
 ## streams joining it and ponds, each at its own still water level.
 func _test_world_layout() -> void:
 	print("-- world layout (generation phase 1)")
-	check(world.size_blocks == Vector3i(1024, 320, 1024), "the map is 1024 x 320 x 1024 blocks (Block, Q32; 320 tall, Block, 2026-12-23)")
+	check(world.size_blocks == Vector3i(1024, 384, 1024), "the map is 1024 x 384 x 1024 blocks (Block, Q32; 384 tall, Block, question 3830)")
 	var gs: Dictionary = world.gen_stats
 	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
 		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])

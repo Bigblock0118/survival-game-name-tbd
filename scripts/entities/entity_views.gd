@@ -49,6 +49,13 @@ var _log_material: ShaderMaterial   # the batched logs' shared bark material
 var _tile_ids := {}              # tile key -> {id: true} for trees and scatter
 var _id_tile := {}               # id -> tile key
 var _dirty_tiles := {}           # tile key -> true: rebuild when wanted
+## Dirty tiles whose things are all as they were, only drawn again for the
+## hour (plant stages) or the tide (seaweed): their rebuild doesn't ask for
+## the near models again, which the hour or tide did once already. Every
+## built tile turning dirty on the hour used to find every model near the
+## camera again for each near tile, about 10 ms a frame for the first few
+## frames after the hour (the tree stutter in Block's F10 run, 2026-12-25).
+var _restyle_tiles := {}
 var _waiting_tiles := {}         # tile key -> true: not built, marked while out of range (_rebuild_tiles)
 var _waiting_from := Vector3(INF, INF, INF)   # focus spot the waiting tiles were last looked at from
 const WAIT_RECHECK_M := 4.0      # focus movement that looks at the waiting tiles again
@@ -116,7 +123,7 @@ const TREE_NEAR_FADE_M := 2.0    # the full model hands over to the lighter one 
 ## tools/trees/bake_built_impostors.gd) beyond: a far tree is 2 triangles
 ## against 1,400 to 4,900 (Block, question 1122).
 const BUILT_NEAR_M := 60.0       # built trees are drawn from their parts within this, a far view beyond (the Graphics option "Tree detail distance" moves it: Low 30 m, question 1612)
-const BUILT_FADE_M := 14.0       # the parts hand over to the far view over this, ending at BUILT_NEAR_M (less on a shorter hand-over: built_fade)
+const BUILT_FADE_M := 6.0        # the parts hand over to the far view over this, ending at BUILT_NEAR_M (less on a shorter hand-over: built_fade; 14 m until 2026-12-26, question 88500)
 const BUILT_WARM_M := 40.0       # shapes are built this much further out, ahead of the camera
 const BUILT_BUDGET_US := 3000    # time a frame spends building the shapes of built trees not drawn before
 const IMPOSTOR_PREFIX := "imp."  # tile MultiMesh key of a pack species' far views ("imp.birch")
@@ -259,11 +266,13 @@ func _index(id: int, e: Dictionary) -> void:
 	if old != null and old != k:
 		(_tile_ids[old] as Dictionary).erase(id)
 		_dirty_tiles[old] = true
+		_restyle_tiles.erase(old)
 	if not _tile_ids.has(k):
 		_tile_ids[k] = {}
 	(_tile_ids[k] as Dictionary)[id] = true
 	_id_tile[id] = k
 	_dirty_tiles[k] = true
+	_restyle_tiles.erase(k)
 
 
 func _unindex(id: int) -> void:
@@ -274,6 +283,7 @@ func _unindex(id: int) -> void:
 	_id_tile.erase(id)
 	_tree_cache.erase(id)
 	_dirty_tiles[old] = true
+	_restyle_tiles.erase(old)
 
 
 ## Generated entities of a far region let go (FarEntities): out of the tile
@@ -295,6 +305,7 @@ func _on_unloaded(ids: Array) -> void:
 		_tree_cache.erase(id)
 		if _tiles.has(old):
 			_dirty_tiles[old] = true
+			_restyle_tiles.erase(old)
 
 
 func _free_tile(k: Vector2i) -> void:
@@ -305,6 +316,7 @@ func _free_tile(k: Vector2i) -> void:
 		_batches.drop_tile(k)
 	_tiles.erase(k)
 	_tide_tiles.erase(k)
+	_restyle_tiles.erase(k)
 
 
 ## Free tiles left far behind and mark the ones that came into range.
@@ -388,9 +400,11 @@ func _rebuild_tiles(all := false) -> void:
 		elif _tiles.has(k):
 			# A built tile out of range keeps its old look until freed.
 			_dirty_tiles.erase(k)
+			_restyle_tiles.erase(k)
 		else:
 			_waiting_tiles[k] = true
 			_dirty_tiles.erase(k)
+			_restyle_tiles.erase(k)
 	want.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _tile_dist(a, p) < _tile_dist(b, p))
 	# Nearest first, until TILE_BUDGET_US has gone (always one): a fixed
 	# count of tiles held some frames 30-60 ms where tiles are full.
@@ -430,8 +444,8 @@ func _set_edge_fade() -> void:
 
 
 ## How many metres the parts of a built tree hand over to its far view over,
-## for a hand-over distance: BUILT_FADE_M from 47 m on, less on a nearer one so
-## the tree still looks whole close up (Low's 30 m; question 1612).
+## for a hand-over distance: BUILT_FADE_M from 20 m on, less on a nearer one so
+## the tree still looks whole close up (question 1612).
 static func built_fade(near_m: float) -> float:
 	return minf(BUILT_FADE_M, near_m * 0.3)
 
@@ -477,8 +491,9 @@ func set_view_distance(d: float) -> void:
 
 ## Draw tile k's trees and scatter (an empty tile frees its MultiMeshes).
 func _build_tile(k: Vector2i) -> void:
-	if _focus.x != INF and _tile_dist(k, _focus) <= maxf(MODEL_FAR_M, _built_near_m) + MODEL_REFOCUS_M + MODEL_JITTER_M:
+	if not _restyle_tiles.has(k) and _focus.x != INF and _tile_dist(k, _focus) <= maxf(MODEL_FAR_M, _built_near_m) + MODEL_REFOCUS_M + MODEL_JITTER_M:
 		_models_dirty = true
+	_restyle_tiles.erase(k)
 	var ids: Dictionary = _tile_ids.get(k, {})
 	var trees: Array = []
 	var imps := {}   # pack species -> its trees, drawn as far views
@@ -627,12 +642,19 @@ func _process_step(delta: float) -> void:
 		if not _tide_tiles.is_empty():
 			_models_dirty = true
 		for k in _tide_tiles:
+			if not _dirty_tiles.has(k):
+				_restyle_tiles[k] = true
 			_dirty_tiles[k] = true
 	if clock != null and floori(clock.hours) != _plant_hour:
 		_plant_hour = floori(clock.hours)
 		_blood.refresh(_bloods, entities, clock.hours)   # drops dry darker as they age
-		# Plants move through their growth stages: redraw the built tiles.
+		# Plants move through their growth stages: redraw the built tiles,
+		# and the near models once (a tile already dirty for a change of its
+		# things still asks for them again when it is built).
+		_models_dirty = true
 		for k in _tiles:
+			if not _dirty_tiles.has(k):
+				_restyle_tiles[k] = true
 			_dirty_tiles[k] = true
 	# Art-pack models near the camera: when it moves, the set of models is
 	# found again around the new spot. The tiles stay as they are: the
@@ -1346,6 +1368,11 @@ func _impostor_look(sp: String) -> Dictionary:
 			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		if built:
 			mat.set_shader_parameter("fade_in", Vector2(_built_near_m - built_fade(_built_near_m), _built_near_m))
+			# A built tree's crown takes the leaf cards' spring lift, not the
+			# pack models': with the pack models' its far view was far darker
+			# than its near parts in spring, and the hand-over dither showed
+			# as bright dots across every crown in it (Block, 2026-12-26).
+			mat.set_shader_parameter("spring_lift", SeasonLook.card_lift())
 		else:
 			mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
 		look = {"mesh": mesh, "material": mat, "h": float(imp.get("h", 10.0))}
@@ -1771,6 +1798,7 @@ func _on_reset() -> void:
 	_tile_ids.clear()
 	_id_tile.clear()
 	_dirty_tiles.clear()
+	_restyle_tiles.clear()
 	_waiting_tiles.clear()
 	for mi in _near_trees.values():
 		(mi as MultiMeshInstance3D).multimesh.instance_count = 0
@@ -1903,9 +1931,30 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 	if lean > 0.0:
 		tilt_basis = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
 	var xf := Transform3D(tilt_basis, e["pos"])
+	var base: Vector3 = e["pos"]
 	for key in local:
 		for part in local[key]:
-			lists[key].append([xf * (part[0] as Transform3D), part[1], part[2]])
+			var pt := xf * (part[0] as Transform3D)
+			var col: Color = part[1]
+			# Each part fades by its tree's distance, as the far view does,
+			# not by its own (entity_textured.gdshader reads `fade_home`), so
+			# the two cover every pixel once between them across a crown. A
+			# trunk with a bark change keeps its colour's alpha for that.
+			if col.r < 2.0:
+				col.a = fade_home(base - pt.origin)
+			lists[key].append([pt, col, part[2]])
+
+
+## A built tree part's way back to its tree's base (`off`, in metres: x and z
+## within 15.75, y within 31.75, to a quarter metre) packed into one negative
+## number for its instance colour's alpha, which entity_textured.gdshader
+## (`fade_home_origin`) reads to fade the part by its tree's distance.
+## Exact as a 32-bit float (22 bits; Forward+ keeps instance colours as such).
+static func fade_home(off: Vector3) -> float:
+	var qx := clampi(roundi(off.x * 4.0), -63, 63) + 64
+	var qz := clampi(roundi(off.z * 4.0), -63, 63) + 64
+	var qy := clampi(roundi(off.y * 4.0), -127, 127) + 128
+	return -1.0 - float(qx + qz * 128 + qy * 16384)
 
 
 ## One crown clump of leaf cards: `count` quads at fixed pseudo-random
