@@ -27,8 +27,11 @@ static func _trees(t) -> void:
 		GameSettings.use_preset(p, false)
 		got.append(int(GameSettings.get_value("graphics", "tree_m")))
 	t.check(got == [30, 60, 60], "Low hands trees over at 30 m, Medium and High keep 60 m (%s)" % str(got))
-	t.check(EntityViews.built_fade(60.0) == EntityViews.BUILT_FADE_M and EntityViews.built_fade(30.0) < EntityViews.BUILT_FADE_M and EntityViews.built_fade(30.0) > 0.0,
-		"the hand-over band keeps its width at 60 m and narrows at 30 m")
+	# 6 m since 2026-12-26 (question 88500): wide enough at Low's 30 m too,
+	# so only a hand-over nearer than 20 m narrows it.
+	t.check(EntityViews.built_fade(60.0) == EntityViews.BUILT_FADE_M and EntityViews.built_fade(30.0) == EntityViews.BUILT_FADE_M \
+			and EntityViews.built_fade(10.0) < EntityViews.BUILT_FADE_M and EntityViews.built_fade(10.0) > 0.0,
+		"the hand-over band keeps its width at 60 and 30 m and narrows nearer in")
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)
 	t.get_root().add_child(ents)

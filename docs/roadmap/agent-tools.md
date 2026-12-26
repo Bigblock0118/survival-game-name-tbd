@@ -52,8 +52,25 @@ Block chose "Docs link check and two skills" from what the reviews had left (his
 - **Two more skills.** `playtest-build` (the weekly playtest's tagged build and its results) and `failing-check` (tracking down a red CI check), in the same form as the others.
   First draft on main (pull request 884); the playtest skill's tag push has not been run, since no playtest build has been asked for yet.
 
+## Also chosen by Block (2026-12-26): the Godot docs lookup for Codex
+
+Block said yes on 2026-12-26 to giving Codex the same Godot documentation lookup Claude Code's sessions have.
+
+- **Context7 for Codex.** `.codex/config.toml` names the Context7 documentation server, and `AGENTS.md` tells Codex when to ask it (library `/websites/godotengine_en_stable`, before an engine feature the repository doesn't use yet).
+  First draft on main (pull request 891).
+  The server answers without an account or a key, and no key goes in the file, since the repository is public.
+  Checked with the Codex command line 0.180.0 in a scratch copy: it lists the server from this file once the folder is trusted and not before; a lookup from a signed-in Codex session was not run.
+  Next step: Block's Codex trusts the repository folder on his PC (Codex asks the first time it opens a folder), and its first session after the merge shows whether `codex mcp list` names `context7`.
+  Kyle's Codex, if he uses one, gets the same server the same way.
+
 ## Not chosen yet
 
 - Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.
 - A Godot server for agents that can run the game and take screenshots, tried on Block's PC through Remote Control: offered on the third card with a test of the PC hooks under Git Bash, and not chosen.
 - A GDScript language server plugin: worth a trial on a PC first, nobody has asked for one.
+
+## Tried and dropped
+
+- Godot's shader baker on the Windows export (Block asked 2026-12-26): measured on Block's PC, it doubled the export time (43 s against 21 s), added 10 MB to the pck, and cut first-start CPU time by about 4% once the graphics driver's own cache was empty (20 to 25% only with that cache kept); CI can't bake (no headless export, and a Linux editor bakes Vulkan only while the game uses Direct3D 12).
+  Dropped; the branch `claude/shader-baking` keeps the preset and scripts, and `docs/report/2026-12-26-shader-baking-tried.md` has the table.
+

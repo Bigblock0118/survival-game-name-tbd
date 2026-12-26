@@ -170,6 +170,7 @@ The things to leave alone:
   An items part holds `{"items": {...}}`; a textures part any of `blocks`, `entities`, `models` and `items`; a guide part `chapters` (a chapter id already there gets the pages at its end, a new one needs a `title`), `sources` and `search_words`.
   An id or key defined twice (in the big file and a part, or in two parts) fails at startup and in CI (`.github/scripts/data_keys.py`), so the first one is never silently replaced; keys starting with `_` are notes.
   The big files stay valid and nothing has been moved out of them yet.
+  A new guide page is also listed in its chapter in `data/guide_layout.json`, in reading order, with a line in its "about" saying what the page is for (Block, 2026-12-25: the guide "more logically organized"); a page it doesn't list still shows, at the end of the chapter that takes its guide chapter id.
 
 ## Architecture (co-op ready; solo first)
 
@@ -498,6 +499,7 @@ Two people work on this repository, each possibly with their own Claude session.
   A session without the connector (Kyle's sessions, Codex, Copilot) searches with `grep` as before.
 - **Look Godot up instead of remembering it (Block, 2026-12-25).** Godot 4.8 came out in December 2026, later than most models learnt about the engine.
   A session that has the Context7 connector (Block's Claude sessions do) asks it for Godot's documentation, library `/websites/godotengine_en_stable`, before it uses an engine class, method, shader feature or command-line flag this repository doesn't use yet.
+  Codex gets the same lookup from `.codex/config.toml` (Block, 2026-12-26; when to use it is in `AGENTS.md`), which it reads only in a folder it has been told to trust; no key goes in that file.
   A session without it reads `docs.godotengine.org`.
 - **Local AI models (asked for by Block):** Claude Code can also run on a local Ollama model (Block uses `gemma4:12b`), started with `run_claude_local.bat` / `.sh` (setup in `docs/local_ai.md`).
   The launcher points the model at `CONVENTIONS.md`, a short copy of these rules sized for a small model.

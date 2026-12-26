@@ -1,0 +1,10 @@
+# Codex settings for this repository (Block, 2026-12-26; docs/roadmap/agent-tools.md).
+# Codex reads this file only in a folder it has been told to trust.
+#
+# Godot's documentation, looked up instead of remembered: Godot 4.8 is newer than
+# most models' knowledge of the engine. When to use it is in AGENTS.md.
+# The server answers without an account or a key, and no key ever goes in this
+# file: the repository is public.
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+enabled_tools = ["resolve-library-id", "query-docs"]

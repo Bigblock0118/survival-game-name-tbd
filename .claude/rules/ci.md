@@ -33,3 +33,8 @@ The gate itself (the smoke test, never merging a red check, the suite's steps, t
   A line that is meant can opt out with `# gdlint:ignore = RULE` on it or on the line before.
   gdtoolkit can't parse a few files Godot can (a one-line lambda with an `if` in it): those are reported as warnings and skipped.
   `gdformat` is not run and files are not reformatted with it: it would rewrap 326 of 339 game scripts and conflict with every open pull request (question 1930).
+- CI also notes untyped declarations on the lines a pull request adds (the `untyped declarations (new lines)` job in `lint.yml`; the untyped-code warning of the 2026-12-24 review, row 33): `tools/lint/untyped_new_lines.py` asks Godot 4.8 for its `UNTYPED_DECLARATION` warning on each changed `.gd` file and keeps only the ones on added lines.
+  It writes a note on each and never fails, and is not a required check; `--strict` makes it exit 1 if Block or Kyle want it to gate.
+  The warning stays off in `project.godot`: it would flag about 27,000 spots in 750 files already on main, and adding the types everywhere would conflict with every open branch.
+  Godot 4.8 prints these warnings only when they are turned into errors, so the tool uses a temporary, git-ignored `override.cfg` and `godot --headless --check-only`; it needs no import.
+  Run it before pushing with `python3 tools/lint/untyped_new_lines.py` (against `origin/main`).
