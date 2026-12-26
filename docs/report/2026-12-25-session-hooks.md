@@ -1,7 +1,7 @@
 # Session hooks for Claude Code on a PC
 
 Asked for by Block (2026-12-25): one of the four proposals he chose on a card from the tools review (`docs/roadmap/agent-tools.md`, added by pull request 862).
-It runs on both developers' PCs, so it waits for Kyle's agreement before it merges.
+It runs on both developers' PCs; Kyle agreed to it running in his sessions too (2026-12-26).
 
 ## What changed
 
@@ -38,6 +38,6 @@ That is the first thing to check after it merges: start a session, see the "Work
 
 ## What is left
 
-- Kyle's agreement.
+- Kyle's agreement: given 2026-12-26.
 - Each developer sets `GODOT` on their PC to their Godot 4.8 console build.
 - If the 6 seconds after each script edit is too slow on a PC, the hook can run in the background instead (`asyncRewake`).

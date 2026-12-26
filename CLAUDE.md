@@ -483,7 +483,7 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Pull before starting** (`git pull` on `main`), then branch from it.
   A local copy on a developer's PC (Codex's, or a Remote Control session's) starts every session with `git fetch origin`; on `main` with a clean working tree it runs `git pull --ff-only origin main`, and on its own branch it merges `origin/main` in (asked for by Block, 2026-12-23).
   It never stashes, resets, rebases or force-pushes to get there: a copy with uncommitted changes or on another agent's branch is left as it is and reported to the person.
-- **Session hooks on a PC (asked for by Block, 2026-12-25; `.claude/settings.json`).** Claude Code sessions on a developer's PC run two small scripts from `.claude/hooks/`; cloud threads in a project don't run a repository's hooks.
+- **Session hooks on a PC (asked for by Block, 2026-12-25, agreed by Kyle for his sessions too, 2026-12-26; `.claude/settings.json`).** Claude Code sessions on a developer's PC run two small scripts from `.claude/hooks/`; cloud threads in a project don't run a repository's hooks.
   `session_start.sh` fetches `origin`'s `main` when a session starts or resumes and prints the branch, how far it is behind `main` and whether there are uncommitted changes.
   It only reads and reports: the session still brings its copy up to date itself, by the rule above.
   `check_gd.sh` has Godot parse a GDScript file right after Claude edits or writes it (`--check-only`) and shows the session any error at once.
