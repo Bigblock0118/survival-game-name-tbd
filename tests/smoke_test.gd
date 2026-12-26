@@ -700,7 +700,7 @@ func _test_generation() -> void:
 ## streams joining it and ponds, each at its own still water level.
 func _test_world_layout() -> void:
 	print("-- world layout (generation phase 1)")
-	check(world.size_blocks == Vector3i(1024, 320, 1024), "the map is 1024 x 320 x 1024 blocks (Block, Q32; 320 tall, Block, 2026-12-23)")
+	check(world.size_blocks == Vector3i(1024, 384, 1024), "the map is 1024 x 384 x 1024 blocks (Block, Q32; 384 tall, Block, question 3830)")
 	var gs: Dictionary = world.gen_stats
 	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
 		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])
