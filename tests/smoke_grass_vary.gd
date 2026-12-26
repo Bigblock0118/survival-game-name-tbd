@@ -31,5 +31,5 @@ static func run(t) -> void:
 				all = false
 	t.check(all and count >= 4, "every grass material, near tufts and distant tufts, carries the bend (%d materials)" % count)
 	var sway := FileAccess.get_file_as_string("res://scripts/world/grass_sway.gdshaderinc")
-	t.check(sway.contains("floor(MODEL_MATRIX[3].xz * 64.0)") and sway.contains("if (grass_vary_h > 0.0)"),
+	t.check(sway.contains("floor((MODEL_MATRIX[3].xz + world_origin.xz) * 64.0)") and sway.contains("if (grass_vary_h > 0.0)"),
 		"the shader bends each tuft by where it stands, so it keeps its shape at every detail level")

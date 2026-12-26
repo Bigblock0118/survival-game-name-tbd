@@ -73,7 +73,33 @@ static func run(t) -> void:
 	thing.position = fine
 	t.check(thing.global_position.x == 0.00390625 and thing.global_position.z == -0.0078125,
 		"the smallest step a float has 50 km out shows exactly once drawn (%s)" % str(thing.global_position))
+	# Shaders: a pattern that goes by where a thing stands (a fade's jitter,
+	# a tuft's bend, a tree's tint, a sway's phase) reads its place in the
+	# world, or all of them would jump at once when the origin moves.
+	var bad: Array[String] = _drawn_place_hashes("res://scripts")
+	t.check(bad.is_empty(), "no shader hashes a model's drawn position without adding world_origin (%s)" % ", ".join(bad))
+	var fade := FileAccess.get_file_as_string("res://scripts/entities/fade_dither.gdshaderinc")
+	t.check(fade.count("fade_hash(origin.xz + world_origin.xz)") == 2, "both fade ramps move each instance's band by its place in the world")
 	# Engine metadata and the scene are left as found.
 	WorldOrigin.reset(root)
 	t.check(WorldOrigin.at() == Vector3.ZERO and root.position == Vector3.ZERO, "reset puts the origin back at 0")
 	root.queue_free()
+
+
+## The shader lines under `dir` that put a model's drawn position
+## (MODEL_MATRIX[3]) through a hash, floor, fract or dot without world_origin.
+static func _drawn_place_hashes(dir: String) -> Array[String]:
+	var out: Array[String] = []
+	var re := RegEx.create_from_string("(hash|floor|fract|dot)\\s*\\(")
+	for f in DirAccess.get_files_at(dir):
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")):
+			continue
+		var n := 0
+		for line in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
+			n += 1
+			var code := line.split("//")[0]
+			if code.contains("MODEL_MATRIX[3].x") and re.search(code) != null and not code.contains("world_origin"):
+				out.append("%s:%d" % [f, n])
+	for d in DirAccess.get_directories_at(dir):
+		out.append_array(_drawn_place_hashes(dir + "/" + d))
+	return out

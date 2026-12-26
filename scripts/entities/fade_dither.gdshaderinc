@@ -21,6 +21,8 @@
 // sprites' material sets as its fade_jitter so the two match).
 const float FADE_INSTANCE_JITTER = 1.5;
 
+#include "res://scripts/world/world_origin.gdshaderinc"
+
 // Shown from fade_in.x (nothing) to fade_in.y (all), hidden from fade_out.x
 // (all) to fade_out.y (nothing). Distances in metres from the camera.
 uniform vec2 fade_in = vec2(-2.0, -1.0);
@@ -32,6 +34,9 @@ float fade_ramp(vec2 r, float d) {
 }
 
 // 0..1 for a spot on the ground (quarter-metre cells, steady far from 0).
+// `xz` is a place in the world: a caller with a drawn position (shifted by
+// the floating origin, WorldOrigin) adds world_origin first, as fade_levels()
+// and fade_instance_levels() do, or every band would jump when the origin moves.
 float fade_hash(vec2 xz) {
 	vec3 q = fract(floor(xz * 4.0).xyx * vec3(0.1031, 0.1030, 0.0973));
 	q += dot(q, q.yzx + 33.33);
@@ -42,7 +47,7 @@ float fade_hash(vec2 xz) {
 vec2 fade_levels(vec3 origin, vec3 cam) {
 	float d = distance(origin, cam);
 	if (fade_jitter > 0.0) {
-		d += (fade_hash(origin.xz) * 2.0 - 1.0) * fade_jitter;
+		d += (fade_hash(origin.xz + world_origin.xz) * 2.0 - 1.0) * fade_jitter;
 	}
 	return vec2(fade_ramp(fade_in, d), fade_ramp(fade_out, d));
 }
@@ -51,7 +56,7 @@ vec2 fade_instance_levels(vec3 origin, vec3 cam, vec4 band) {
 	if (band.w < 1000.0) {
 		return vec2(1.0, 0.0);
 	}
-	float d = distance(origin, cam) + (fade_hash(origin.xz) * 2.0 - 1.0) * FADE_INSTANCE_JITTER;
+	float d = distance(origin, cam) + (fade_hash(origin.xz + world_origin.xz) * 2.0 - 1.0) * FADE_INSTANCE_JITTER;
 	return vec2(fade_ramp(band.xy, d), fade_ramp(vec2(band.z, band.w - 1000.0), d));
 }
 
