@@ -217,7 +217,7 @@ static func remember(a: GameAuthority, pid: int, item_id: String, rid: String) -
 ## Ready ones first (the remembered pick at the very top), then the rest,
 ## each earliest first (`step`, CraftOrder). `locked`: work has started on
 ## another recipe.
-static func entries(a: GameAuthority, pid: int, e: Dictionary) -> Array:
+static func entries(a: GameAuthority, pid: int, e: Dictionary, ready_only := false) -> Array:
 	if e.is_empty():
 		return []
 	var item := str(e["src"]["item"])
@@ -233,6 +233,11 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary) -> Array:
 		if not Crafting.metal_ok(r, e["src"]):
 			continue   # copper sheet doesn't offer the bronze saw (question 3469)
 		var why := missing_text(a, pid, e, rid, have)
+		# The crosshair never shows unavailable rows. Keep their original
+		# positions for the data-order tie break without building them.
+		if ready_only and why != "":
+			n += 1
+			continue
 		out.append({"rid": rid, "name": str(r["name"]), "group": group_of(rid), "kind": str(r["kind"]),
 			"ready": why == "", "why": why, "fits_held": fits_held(r, tool_id), "last": rid == last,
 			"chosen": rid == cur, "locked": started and rid != cur, "choosable": choosable(e, rid), "order": n,
@@ -423,13 +428,18 @@ static func wants_filter(all: Array) -> bool:
 ## something not already carried and that the held tool starts, otherwise
 ## the first ready one. "" when nothing can be made now.
 static func likely(a: GameAuthority, pid: int, e: Dictionary) -> String:
-	var all := entries(a, pid, e)
-	var ready := all.filter(func(x): return bool(x["ready"]))
+	if e.is_empty():
+		return ""
+	# A ready remembered choice always wins. Apply the same input, metal
+	# and readiness checks as entries before skipping the rest of the list.
+	var item := str(e["src"]["item"])
+	var last := last_pick(a, pid, item)
+	if last != "" and GameData.recipes_for_input(item).has(last):
+		if Crafting.metal_ok(GameData.recipe(last), e["src"]) and missing_text(a, pid, e, last) == "":
+			return last
+	var ready := entries(a, pid, e, true)
 	if ready.is_empty():
 		return ""
-	for x in ready:
-		if bool(x["last"]):
-			return str(x["rid"])
 	var rids := ready.map(func(x): return str(x["rid"]))
 	for rid in GuideBook.early_recipes():
 		if rids.has(rid) and a.count_item(pid, str(GameData.recipe(rid).get("output", ""))) == 0:
