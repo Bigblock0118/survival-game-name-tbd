@@ -134,6 +134,11 @@ The things to leave alone:
   It goes in the repository whole, so the other developer's copy, the smoke test in CI and the Windows export all run with it.
   The voxel world is our own sparse implementation.
   Godot shader files (`.gdshader`, Godot's own shading language) are allowed, like scenes (agreed by Block and Kyle, question 19).
+- **Driving the running game from an agent (Block, 2026-12-26).** A session on a developer's PC, or in a cloud container under `xvfb-run` (software rendering: layout and buttons, not light or speed), may run the real game hidden and press its menus, send keys and injected controller events, and take screenshots, through the Godot MCP Runtime server (MIT, `godot-mcp-runtime` 4.0.1; it is a developer tool run beside the game, not a plugin in it, and nothing of it is committed).
+  Block asked after a trial on his PC to keep it and use it where practical: for a menu, panel, HUD or input change, where the smoke and boot tests can't show a drawn frame or a pressed button.
+  Skill `run-game-mcp` has the steps and `tools/mcp-runtime/setup.sh` makes the copy to run it on.
+  Run it only on a throwaway clone with its own user folder (`override.cfg`), never in a working copy, and never press `Update`, `Save report` or the co-op host, UPnP and join buttons.
+  It does not replace the smoke test, and a controller change still needs a real pad tried by a person.
 - **Declare explicit types where `:=` can't infer them.** Several parse errors came from this. These are the patterns that have broken:
   - A ternary such as `var a: Array[String] = [...] if c else [...]` yields an untyped Array. Assign first, then reassign in an `if`.
   - Values read from a `Dictionary` or an untyped `Array` are Variant. Write `var x: int = d["k"]` or use `int(...)`, not `var x := d["k"]`.
@@ -238,6 +243,7 @@ Systems, one file each:
 - [Floodplains along big rivers](docs/design/floodplain.md): flat valley floors of deep silt beside basin rivers, oxbow ponds, alder carr and meadowsweet, none in the first map (`WorldGenerator.FLOOD_W`, `on_floodplain`).
 - [Footprints and animal tracks](docs/design/footprints.md): prints of players and land animals in snow, mud and sand, how they fade, reading them with the crosshair (`Footprints`, `FootprintViews`).
 - [Footsteps](docs/design/footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
+- [Gamepad and controller](docs/design/controller.md): a gamepad sending the keys and mouse buttons the game reads, held as long as its buttons are, its layout in `data/controls.json`, analog walking, the right stick as mouse look, the menu cursor (`PadInput`), button prompts and pictures that follow the pad (`PadPrompts`).
 - [Granite moor](docs/design/granite-moor.md): granite domes beyond the first map (`Geology.domes`), the heath upland, tors, peat hollows, heather, bilberry, gorse, bracken and cotton grass.
 - [Ground stone axes and adzes](docs/design/ground-stone.md): sandstone slabs, ground axes and adzes, hewing.
 - [Haulers: travois and sledge](docs/design/haulers.md): travois and sledge, hitching, lashed logs.
@@ -297,7 +303,7 @@ Systems, one file each:
 - [Tall grass](docs/design/tall-grass.md): swaths and clumps, stands drawn as scattered tufts (`GrassTufts`), pulling and cutting, regrowth, detail levels sent cell by cell, distant tufts out to 92 m (up to 256 m as a choice), the grass distance option, its tone, giving way round low plants.
 - [Target box and right-click hints](docs/design/target-hints.md): the crosshair box and its right-click line, one small helper per system in `scripts/ui/target_hints/` (`TargetHints`, `RmbHints`), where to add a hint.
 - [Textures and models](docs/design/textures-and-models.md): texture array, item icons, entity shaders, animal models, art-pack models, ground item models and size (`GroundLook`), voxel placed pieces (`VoxelShapes`).
-- [The Update button](docs/design/updates.md): the start screen's Update button, which copies can update themselves (from GitHub's main, from an unlisted link for exported builds, or a developer's clone on main pulling it with git), the playtest launcher (`GameUpdate`, `UpdateCheck`).
+- [The Update button](docs/design/updates.md): the start screen's Update button, which copies can update themselves (launcher copies from Block's signed playtest builds, exported builds from an unlisted signed link, a developer's clone on main pulling it with git), signed updates and the signing run (`GameUpdate.read_signed_feed`, `sign-update.yml`), the playtest launcher (`GameUpdate`, `UpdateCheck`).
 - [Tidal weirs](docs/design/tidal-weirs.md): low dry stone walls fitted on the sea flats at low water, in arms leading to a basket trap or net that catches more on the falling tide (`TidalWeirs`).
 - [Torches and lamps](docs/design/lights.md): torches and fat lamps, held light, snuffing, relighting, lighting one set in the ground from a fire starter (`TorchLighting`).
 - [Trail markers](docs/design/trail-markers.md): cairns of stacked stones, marker sticks with a tie, blazes cut into bark, each pointing the way, a torch set in one for night, the live minimap pointing home (`TrailMarkers`, `MarkerVoxels`, `BlazeViews`).
@@ -374,6 +380,12 @@ Two people work on this repository, each possibly with their own Claude session.
     Its smoke shards, walk and Windows export are skipped until it is marked ready for review, which starts the full run, so run the smoke test locally before marking it ready and watch that run before asking for a merge.
     GitHub judges required checks by the newest run of a commit, cancelled or not: don't push and mark a pull request ready in the same moment, since the two runs race and the cancelled one can be the newer (pull request 734 was refused with "smoke is cancelled, 6 expected"). If it happens, push a new commit or re-run the cancelled run.
     Why the draft skip is at job level, and the jobs that run on Block's PC (`PC_RUNNER`, `PC_SHARDS`): `.claude/rules/ci.md`.
+  - **Drafts are sorted by risk, and either developer can approve one (Block, 2026-12-26, on a card: "Sort by risk"; "either of us can approve drafts").** Kyle was the bottleneck, since nearly every draft of his waited for his own look.
+    A gameplay or data draft that the tests cover is marked ready by its own session as soon as its checks are green, and merges under the usual rules, with no look by a developer first.
+    Only a draft that changes how the game is drawn (art, textures, models, shaders, the look of the world) waits for a look, by Block or Kyle, either one is enough.
+    Such drafts are looked at together in one shared test build of several drafts (a branch of main with the drafts merged in, no pull request, nothing merges from it, as in `docs/report/2026-12-26-kyle-test-build.md`), rather than one at a time.
+    A bug found in the shared build is fixed on the draft that caused it.
+    Drafts already open before this rule stay as they are until Block or Kyle says otherwise, and a draft Block has put on hold (pull request 726) stays on hold.
   - **Don't merge main into a pull request that is only waiting (Block, 2026-12-24).** Each merge of main starts a full run, and the "Protect main" ruleset doesn't require branches to be up to date, so bring a waiting pull request up to date only when it conflicts with main, when main changed something it depends on, or just before it is merged.
   - **No free items (asked for by Kyle, 2026-12-23).** Placing a thing and taking it back, breaking it, letting it fall or taking it apart must never give back more than went in (Block found placed pieces giving back their whole stack, pull request 475; wood scraps laid as tinder came back as tinder bundles).
     `tests/smoke_no_free_items.gd` checks every placeable item on flat ground on its own; a branch that adds another way of giving things back (a placed system's take-down, parts coming back out, a piece that needs a frame or a wall to stand on) adds a round there, and watches for a stack's whole count being kept where one was meant.
@@ -409,6 +421,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - **The weekly playtest is played from a tagged build (asked for by Block, 2026-12-24; `docs/playtest/README.md`).**
     Pushing a tag named `playtest-YYYY-MM-DD` on a commit on `main` runs `.github/workflows/playtest-release.yml`, which exports the Windows build with the same checks as above and publishes it as a GitHub prerelease (public, like the repository; no update link, so the Update button ignores it).
     The check sheet in `docs/playtest/README.md` says what to look at; after a playtest, file its results in `docs/playtest/results/` and update each priority's `Played` line in `STATUS.md` to the tag, date and result, so the page shows what has actually been played.
+    `python3 tools/playtest/change_notes.py` lists what merged to main since the last playtest tag (or `--since` a day, tag or commit), sorted by the system whose design file each pull request changed, with save version changes, report files and new questions, for that playtest's check sheet (chosen by Block on a card, 2026-12-26).
     The normal export on pull requests and `main` is unchanged.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
@@ -424,6 +437,9 @@ Two people work on this repository, each possibly with their own Claude session.
   Run it from the repository root before and after a branch that adds or removes items, recipes or sources; it prints the short report, and `--named`, `--terminal`, `--all`, `--category CAT`, `--evidence ITEM` and `--json` show more.
   It only reports and never fails: it can't see an id that code builds from pieces, and a quoted id in a script means named, not given or used, so each line is a place to look, not proof.
   A new item that shows under "Nothing gives" or "Nothing uses" needs a recipe, a source or a use before it merges, or a line in its pull request saying why not.
+- **Test gaps (chosen by Block on a card, 2026-12-26): `python3 tools/progression/test_gaps.py`.** A report of the recipes, items, animals, plants and `request_*` actions that no file under `tests/` names; `--group`, `--where ID` and `--json` show more.
+  It only reports and never fails: a named id may still not be tested, and some tests walk every item or recipe without naming them, so each line is a place to look, not proof.
+  A branch that adds a recipe, an item, an animal or a plant runs it afterwards: what the branch added should not be listed, or its pull request says why it is.
 - **Keep `STATUS.md` current (suggested by an outside review Block shared, 2026-12-23).** It lists the top three to five priorities for the next playtest, each with its owner (the developer who asked for it), who is driving it, its state and its next step, linking into `docs/roadmap/`.
   Only Block or Kyle choose, reorder, add or drop a priority; record their choice there with who made it.
   A pull request that finishes a priority, starts one, changes who drives it or merges its pull request updates that priority's lines in the same branch.
@@ -488,7 +504,8 @@ Two people work on this repository, each possibly with their own Claude session.
     A session can check itself with a prompt such as: "Assess this task: is it small enough for Haiku 5.5, normal work for Sonnet 5.5, does it need Opus 5.5 (several files, co-op or authority, architecture), or would it need Fable 5.2 only if Opus 5.5 at high effort fails? Recommend one in a sentence and say why."
   - When a model keeps failing, stop and ask whether to move up one model or break the task into smaller pieces, rather than retrying the same way.
 - **Procedures are skills in `.claude/skills/` (Block, 2026-12-25; `docs/roadmap/agent-tools.md`).** The steps of what every session repeats (starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing another agent's pull request, an F10 run, the weekly playtest build, tracking down a failing check) are each a `SKILL.md` there, listed in `.claude/skills/README.md`.
-  Claude Code loads one when the work calls for it, in a cloud thread and on a PC alike, and GitHub Copilot reads the folder too; Codex and other agents open the file that fits before they start.
+  Claude Code loads one when the work calls for it, in a cloud thread and on a PC alike, and GitHub Copilot reads the folder too; other agents open the file that fits before they start.
+  Codex looks only in `.agents/skills/`, which holds a pointer file per skill written by `python3 .github/scripts/agent_skills.py` (Block, 2026-12-26): run it after adding, renaming or removing a skill or changing a description, and CI checks the two folders agree on a pull request that changes either.
   A skill holds commands and their order, never a rule or a decision: the rules stay in this file, and where a skill and this file differ, this file is right and the skill is fixed in the same pull request.
   A pull request that changes a procedure (a command, a script's name, a step's order) updates its skill.
 - **The code graph: ask it before changing what other systems call (Block, 2026-12-25).** Block's Claude sessions have a connector to Graphify, which keeps a graph of this repository's code: definitions, callers and the tests linked to a file.
@@ -499,6 +516,7 @@ Two people work on this repository, each possibly with their own Claude session.
   A session without the connector (Kyle's sessions, Codex, Copilot) searches with `grep` as before.
 - **Look Godot up instead of remembering it (Block, 2026-12-25).** Godot 4.8 came out in December 2026, later than most models learnt about the engine.
   A session that has the Context7 connector (Block's Claude sessions do) asks it for Godot's documentation, library `/websites/godotengine_en_stable`, before it uses an engine class, method, shader feature or command-line flag this repository doesn't use yet.
+  Codex gets the same lookup from `.codex/config.toml` (Block, 2026-12-26; when to use it is in `AGENTS.md`), which it reads only in a folder it has been told to trust; no key goes in that file.
   A session without it reads `docs.godotengine.org`.
 - **Local AI models (asked for by Block):** Claude Code can also run on a local Ollama model (Block uses `gemma4:12b`), started with `run_claude_local.bat` / `.sh` (setup in `docs/local_ai.md`).
   The launcher points the model at `CONVENTIONS.md`, a short copy of these rules sized for a small model.

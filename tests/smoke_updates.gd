@@ -36,9 +36,9 @@ static func run(t) -> void:
 	_checksum(t, full)
 	t.check(GameUpdate.feed_url() == "",
 		"the repository holds no update link: only a published build has one")
-	t.check(GameUpdate.source_zip_url(full).begins_with("https://codeload.github.com/Bigblock0118/survival-game-name-tbd/zip/")
+	t.check(GameUpdate.SIGNED_FEED.begins_with("https://github.com/Bigblock0118/survival-game-name-tbd/releases/download/")
 		and GameUpdate.save_file_url(full).ends_with("/%s/scripts/save/save_system.gd" % full),
-		"a source copy downloads GitHub's zip of the new commit")
+		"a source copy asks for the signed update on GitHub; a clone still reads the new main's save version")
 	var bat := GameUpdate.apply_script(4242, "C:/u/StoneAndEmbers-windows.zip", "C:/Games/SE", "C:/Games/SE/StoneAndEmbers.exe")
 	t.check(bat.contains("PID eq 4242") and bat.contains("tar -xf \"C:\\u\\StoneAndEmbers-windows.zip\" -C \"C:\\Games\\SE\"")
 		and bat.contains("start \"\" \"C:\\Games\\SE\\StoneAndEmbers.exe\"") and bat.contains("\r\n"),

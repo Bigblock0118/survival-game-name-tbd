@@ -147,7 +147,7 @@ when this file and they disagree, they win. Keep this file in step with them
   `VoxelWorld.filled` / generator data first, or `prefill` an area on all
   threads (while playing: `prefill_start`, then `prefill_poll` later,
   so the frame never waits on workers). Non-player ground changes go through `Trails.lay_generated`.
-- The world is 320 blocks (20 chunks) tall, mostly sky: loop over a
+- The world is 384 blocks (24 chunks) tall, mostly sky: loop over a
   column's chunks up to `VoxelWorld.levels(cx, cz)`, not `size_chunks.y`.
 - Never loop over every entity near the player: use an index
   (`item_ids_in_square`, `typed`, `within_xz`). Ask "is a fire near"
@@ -230,6 +230,9 @@ when this file and they disagree, they win. Keep this file in step with them
   `bump-save-version`, `add-item`, `open-question`, `review-agent-pr`,
   `f10-benchmark`, `playtest-build`, `failing-check` and others. Open the one that fits before you start. They hold
   commands, not rules: `CLAUDE.md` is right where they differ.
+  After adding or renaming a skill or changing its description, run
+  `python3 .github/scripts/agent_skills.py` (it writes Codex's pointer
+  files in `.agents/skills/`).
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
   wrong guess broke `main` once (a duplicate `GameData.color` with a parse
@@ -272,6 +275,9 @@ when this file and they disagree, they win. Keep this file in step with them
   A PR that changes only `docs/` and top-level `.md` files skips the Godot jobs in CI.
   A draft PR runs only CI's quick checks (JSON keys, question numbers, lint): the smoke
   test and the walk run once it is marked ready, so run the smoke test yourself first.
+  Drafts are sorted by risk (Block, 2026-12-26): a gameplay draft the tests cover is marked ready
+  once green; only a draft that changes how the game is drawn waits for a look by Block or Kyle
+  (either is enough), in a shared test build.
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.
