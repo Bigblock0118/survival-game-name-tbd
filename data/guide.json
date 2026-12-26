@@ -1698,7 +1698,7 @@
 						"[b]Carrying them.[/b] A live animal you carry still gets hungry, and has nothing to drink, so it weakens. After a few hours it struggles free and runs off, and one left too long hungry dies in your hands. Get it to a pen quickly. Put down on the open ground it wriggles away at once, and one shut in a basket or box gets out too.",
 						"[b]Goats and sheep.[/b] Wild goats and wild sheep graze the hills in small herds. Their young follow close: grab a {item:kid} or a {item:lamb} with E. Kept, they eat cut grass and greens; goats browse leaf litter and acorns too. A goat or ewe that has had young in your pen is in milk: right-click an empty water container onto it to milk it. Sheep moult in spring and summer: press E on a kept sheep then to pluck its loose {item:raw_wool}.",
 						"[b]Driving a herd.[/b] Grown goats and sheep are too wary to grab, but they run from you, and a {item:drive_fence} turns them like deer: they slide along it instead of through. Set two arms of fence in a V that narrows to a pen with its gate open, then walk up behind the herd. Once they are inside and you shut the gate, every grown goat and sheep in the pen is yours. Feed them and give them water before they run off. A pit with two arms meeting at it catches one or two alive too.",
-						"[b]Manure.[/b] Kept animals drop {item:manure} in their pen, and the ground they stand on grows richer. Till a patch where a pen stood and the plot starts out well fed. See {entry:composting|compost and manure}."
+						"[b]Manure.[/b] Kept animals drop {item:manure} in their pen, and the ground they stand on grows richer. Grass spreads back faster on this rich ground until you till it. Till a patch where a pen stood and the plot starts out well fed. See {entry:composting|compost and manure}."
 					]
 				},
 				{
@@ -1718,7 +1718,7 @@
 					"text": [
 						"A tilled plot's strengths run down with every harvest (see {entry:farming|fields and crops}). {item:wood_ash} brings ash strength back a little for a while; {item:manure} and {item:compost} bring back more, and for much longer. Right-click either onto a tilled plot to work it in.",
 						"[b]The compost bin.[/b] Drive {item:stake|stakes} into a ring and weave {item:withies} round them: a {recipe:compost_bin}. Right-click it onto the ground, then right-click green waste onto it: cut grass, pulled weeds, leaf litter, nettle tops, rotten food, hide scraps, manure or ash.",
-						"[b]Waiting.[/b] It rots down over about two weeks of game days, much slower in the cold. Press E on the bin to read how far along it is, and to dig out the compost once it's ready. An empty bin is picked back up with E."
+						"[b]Waiting.[/b] It rots down over about two weeks of game days, more slowly below 5 C. A fuller heap holds its warmth and rots faster in the cold. Press E on the bin to read how far along it is, and to dig out the compost once it's ready. An empty bin is picked back up with E."
 					]
 				}
 			]
