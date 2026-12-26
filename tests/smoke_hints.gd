@@ -140,15 +140,18 @@ static func _hafted(t) -> void:
 
 static func _instance(t) -> void:
 	var h := ProgressHints.new(false)
-	t.check(h.hint(_f({"stick": 1}))["id"] == "digging_stick", "the hint helper gives the next step's hint")
-	h.dismiss("digging_stick")
-	t.check(h.hint(_f({"stick": 1})).is_empty(), "H hides that step's hint")
-	t.check(h.hint(_f({"digging_stick_basic": 1}))["id"] == "hammerstone", "the next step's hint still shows")
+	t.check(h.hint(_f({"stick": 1})).is_empty() and h.hint(_f({"chert_flake": 1, "tinder_bundle": 1})).is_empty(),
+		"before the first fire the ladder shows no hint: the start steps teach it (Block, 2026-12-26)")
+	var lit := {"fire": true}
+	t.check(h.hint(_f({}, lit))["id"] == "timber", "the hint helper gives the next step's hint once a fire burns")
+	h.dismiss("timber")
+	t.check(h.hint(_f({}, lit)).is_empty(), "H hides that step's hint")
 	GameSettings.set_value("gameplay", "hints", false, false)
-	t.check(h.hint(_f({})).is_empty(), "hints off in Options: none shown")
+	t.check(h.hint(_f({}, lit)).is_empty(), "hints off in Options: none shown")
 	GameSettings.set_value("gameplay", "hints", true, false)
 	h.show_hidden()
-	t.check(h.hint(_f({"stick": 1}))["id"] == "digging_stick", "turning hints on again shows hidden ones again")
+	t.check(h.hint(_f({}, lit))["id"] == "timber", "turning hints on again shows hidden ones again")
+	h = ProgressHints.new(false)
 	t.check(str(h.hint(_f({}, {"fire": true}))["id"]) == "timber", "a fire nearby moves the hint to raw timber for it")
 	t.check(str(h.hint(_f({}))["id"]) == "timber", "lighting a fire is remembered after walking away from it")
 	t.check(str(h.hint(_f({"billet": 1}, {"fire": true}))["id"]).begins_with("hafted"), "a fire and raw timber move the hint to a hafted tool")
@@ -160,15 +163,12 @@ static func _instance(t) -> void:
 ## Direct lines, "Before dark", and the first night (Block, 2026-12-19).
 static func _first_night(t) -> void:
 	var h := ProgressHints.new(false)
-	var noon := h.hint(_f({"chert_flake": 1, "tinder_bundle": 1}, {"hour": 12.0}))
-	var eve := h.hint(_f({"chert_flake": 1, "tinder_bundle": 1}, {"hour": 16.5}))
-	t.check(noon["id"] == "drill" and not noon["text"].begins_with("Before dark") and noon["text"].contains("press E"),
-		"the drill hint says what to do and which key does it")
-	t.check(eve["id"] == "drill" and eve["text"].begins_with("Before dark: "), "late in the afternoon the steps to a fire say Before dark")
+	t.check(h.hint(_f({"chert_flake": 1, "tinder_bundle": 1}, {"hour": 12.0})).is_empty() and h.hint(_f({"chert_flake": 1, "tinder_bundle": 1}, {"hour": 16.5})).is_empty(),
+		"the steps to a fire are the start steps' job: no ladder hint before it, even in the afternoon")
 	t.check(not ProgressHints.new(false).hint(_f({"billet": 1, "clay_pot": 1}, {"hour": 17.0, "fire": true, "sheltered": true}))["text"].begins_with("Before dark"),
 		"later steps don't")
 	h = ProgressHints.new(false)
-	t.check(h.hint(_f({"fire_drill": 1}, {"hour": 22.0})).get("id", "") == "fire", "no fire yet at night: the fire hint, not the night lines")
+	t.check(h.hint(_f({"fire_drill": 1}, {"hour": 22.0})).get("id", "") == "", "no fire yet at night: no ladder hint and no night lines")
 	var by := h.hint(_f({}, {"hour": 22.0, "fire": true, "fire_h": 0.5}))
 	t.check(by["id"] == "night_load" and by["text"].contains("sleep") and by["text"].contains("Shift") and not by["text"].contains("spade"),
 		"first night by a fire low on wood: load it before you sleep, Shift for a whole stack")
