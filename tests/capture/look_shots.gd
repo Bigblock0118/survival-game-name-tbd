@@ -299,7 +299,10 @@ func _run() -> void:
 		_note("low tide %.2f m at hour %.1f" % [lv, main.clock.hours])
 		var flat := Vector3(shore.x, 0, shore.z) + to_sea * 12.0
 		flat.y = _ground(flat.x, flat.z)
-		await _shot("08_snow_tide_flats", flat - to_sea * 14.0 + Vector3(0, 5, 0), flat + to_sea * 6.0, 300)
+		var eye8 := flat - to_sea * 14.0
+		eye8.y = maxf(flat.y + 5.0, _ground(eye8.x, eye8.z) + 3.0)   # above the bank, not inside it
+		await _shot("08_snow_tide_flats", eye8, flat + to_sea * 6.0, 300)
+		await _shot("08_snow_tide_flats_high", flat - to_sea * 10.0 + Vector3(0, maxf(12.0, _ground(flat.x - to_sea.x * 10.0, flat.z - to_sea.z * 10.0) - flat.y + 8.0), 0), flat + to_sea * 8.0, 120)
 
 	# 9, 10, 11. Gale: the surge's edge, the far sea, white caps.
 	if _want("sea"):
