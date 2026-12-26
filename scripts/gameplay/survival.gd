@@ -246,7 +246,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	else:
 		# Warmer air brings you back faster (a big fire close by), up to a cap.
 		d = minf(float(b["warm_max_per_hour"]), float(b["warm_per_hour"]) + float(b["warm_per_c_hour"]) * (felt - comfort)) + heat
-	# Cold water (Kyle, questions 4800 to 4803): its temperature by season
+	# Cold water (Kyle, questions 78401 to 78404): its temperature by season
 	# (ctx "water_c", ColdWater.water_c), less the share wet clothes keep off.
 	var wc := float(ctx.get("water_c", cfg("water")["water_c"]))
 	var chill := water_chill_per_hour(depth, wc) * (1.0 - ColdWater.clothes_keep(ctx.get("worn")) if depth > 0.0 else 1.0)

@@ -6282,7 +6282,7 @@ func _test_m3_survival() -> void:
 		var depth := authority.water_depth(1)
 		check(depth > 0.0 and depth <= 3.0, "standing in the stream: water %.2f m deep at your feet" % depth)
 		authority.vitals(1)["wet"] = 0.0
-		# Past the cold shock's first minutes (ColdWater, question 4801): with
+		# Past the cold shock's first minutes (ColdWater, question 78402): with
 		# the head under that long, the gasp would drown you first.
 		authority.vitals(1)["cold_in_h"] = 1.0
 		clock.hours += 0.25

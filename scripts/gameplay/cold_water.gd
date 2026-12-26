@@ -2,7 +2,7 @@ class_name ColdWater
 extends RefCounted
 ## Cold water by season, cold shock and swim failure (asked for by Kyle,
 ## 2026-12-24; first draft built to the recommended answers of questions
-## 4800 to 4803, docs/design/cold-water.md). Numbers: data/survival.json
+## 78401 to 78404, docs/design/cold-water.md). Numbers: data/survival.json
 ## water "cold". Only reads the clock, the seed and the player's vitals, so
 ## the host and clients agree; the vitals change only in Survival.step.
 ##

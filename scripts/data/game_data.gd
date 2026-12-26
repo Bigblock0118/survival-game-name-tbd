@@ -1641,7 +1641,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
 		"smokehouse": ["min_m", "max_m", "ceiling_max_m", "firebox_m", "speed_mult", "hang_mult", "per_block", "hang_max", "smoke_health_per_hour"],
 	}
-	var cw: Dictionary = (sv["water"] as Dictionary).get("cold", {})   # ColdWater (Kyle, questions 4800 to 4803)
+	var cw: Dictionary = (sv["water"] as Dictionary).get("cold", {})   # ColdWater (Kyle, questions 78401 to 78404)
 	var cw_need := {"sea": ["lag_share", "swing", "min_c", "max_c"], "fresh": ["lag_share", "swing", "min_c", "max_c"],
 		"shock": ["below_c", "full_c", "minutes", "breath_cut"],
 		"tire": ["below_c", "full_c", "minutes_cold", "minutes_warm", "recover_minutes", "slow_from", "slow_mult", "no_climb"],
