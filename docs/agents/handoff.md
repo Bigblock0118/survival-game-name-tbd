@@ -35,6 +35,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 ## Claude to Codex
 
 - 2026-12-24 · review PR 725 (the loading pass: plant placement worked out per parent cell, the start's regions, a save's land made at its player, item models built on threads) · PR 725 · Owner: Kyle · open
+- 2026-12-24 · plan the glowing sea on warm summer nights (blue sparks at breaking waves, the shore wash and swimmers' and canoes' trails; a `sea_glow` uniform in `water.gdshader`); Kyle left it to Block as hard graphics work, so build it after pull requests 643 and 683 are on `main` · `docs/roadmap/glowing-sea.md`, `docs/questions/q4630-glowing-sea.md` · Owner: Kyle · open
 - 2026-12-24 · review PR 703 (pot bellows, bronze step 5: new registry hooks hold_e and take_up_if, request_hold_e, protocol 7) · PR 703 · Owner: Block · open
 - 2026-12-24 · review PR 672 (lidded soaking jar, oak-bark tanning) · PR 672 · Owner: Block · reviewed by Codex; its two findings (partial yield lost on a full inventory, steeping time dropped) fixed
 - 2026-12-24 · build Block's answer 2523 (b): a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first; claim a new block of question numbers for the choices it raises · `docs/questions/q2520-cave-camps.md`, `docs/design/paint.md`, `docs/design/cave-camps.md` · Owner: Block · taken (PR 693)
