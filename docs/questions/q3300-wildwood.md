@@ -50,6 +50,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Yes: litter wears to trail earth like grass, and litter creeps back over bare ground under beeches and lindens each autumn (recommended, in a follow-up).
       (b) Leave it: the wildwood floor shows no trails.
+      **Answered by Block (2026-12-26, on a card): (a), litter wears to trail earth like grass and creeps back each autumn, in a follow-up. Not built yet.**
 3308. **Should beech and linden trunks be thicker than question 91's 0.45 m?**
       Old wildwood trees were a metre or more through; the draft keeps them at 0.3 to 0.45 m so felling and timber stay as tuned.
       Options:
