@@ -107,6 +107,14 @@ static func model_lift() -> Vector3:
 	return Vector3(float(l[0]), float(l[1]), float(l[2]))
 
 
+## Spring lift for the built trees' leaf cards and crowns (entity_textured's
+## SPRING_LIFT_CARDS), which their far views take too, so a built tree is as
+## bright in spring on both sides of its hand-over (tree_impostor shader).
+static func card_lift() -> Vector3:
+	var l: Array = cfg()["spring"]["lift_cards"]
+	return Vector3(float(l[0]), float(l[1]), float(l[2]))
+
+
 ## Sets the shader global from the clock at a latitude (WeatherView).
 static func apply(hours: float, lat: float) -> void:
 	RenderingServer.global_shader_parameter_set("season_look", state(hours, lat))
