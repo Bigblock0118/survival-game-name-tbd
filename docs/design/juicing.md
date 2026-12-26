@@ -31,6 +31,8 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
   Looks: `PressVoxels` builds the placed press from voxel cubes (trough and spout, slatted basket, mash, board, frame, screw, crank turned by eighths with `turns`, juice level), cached per look; icon and ground model from `tools/items/juicing_art.py`.
   Hints: `PressHints` (target box, the right-click lines for mash, containers and setting it down); crank and draw refusals use the same reasons as the authority.
 - Oil seeds in the press (asked for by Block, 2026-12-21, question 1501 (c): the press also squeezes fruit and oil seeds): an item's `strains_into` may carry `takes` (how many make a pressing, 1 for mash) and `press_only` (never strained through a cloth: `Juicing.is_mash` is false, `Juicing.pressable` true).
+  Three raw `beech_nuts` give 0.03 l of `beech_nut_oil` before the press multiplier, with no cake.
+  Draw it into a container to fuel a lamp.
   `flax_seed` takes 3 for 0.03 l of `linseed_oil` (times the press's 1.3) and a `linseed_cake` (compost); right-clicking seed onto the press tips in a pressing's worth at a time (`JuicePress.capacity` is `max_load` pressings), and the crank turns only once the basket holds one (`JuicePress.ready`).
   Linseed oil is a liquid with `fuel_l` and no drinking, and `FoodLiquids.wants_lamp` pours any liquid with a `fuel_l` into a lamp set down, so the oil burns like rendered fat.
   Fruit (apples, cider) needs no code once fruit grows here: an item with `strains_into` goes in the press the same way. Beech nuts wait for beech trees (question 1756).
