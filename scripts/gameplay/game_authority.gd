@@ -50,6 +50,7 @@ var dams := {}         # dam id -> pool record (Dams)
 var dam_checks := {}   # block column Vector2i -> game hour its water is looked at for a new dam (Dams)
 var dam_next := 1
 var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
+var surge := {}   # storm surge walks per player and where its water lies (StormSurge; not saved)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
 var _unload_accum := 0.0
@@ -748,6 +749,8 @@ func tick(delta: float) -> void:
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
 	t = FrameTimes.lap("tick: floating items, live map", t)
+	StormSurge.step(self)   # storm surges over low shores (Kyle, questions 4804 to 4806)
+	t = FrameTimes.lap("tick: storm surge", t)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
 		return
