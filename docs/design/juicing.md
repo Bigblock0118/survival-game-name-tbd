@@ -35,7 +35,7 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
   Draw it into a container to fuel a lamp.
   `flax_seed` takes 3 for 0.03 l of `linseed_oil` (times the press's 1.3) and a `linseed_cake` (compost); right-clicking seed onto the press tips in a pressing's worth at a time (`JuicePress.capacity` is `max_load` pressings), and the crank turns only once the basket holds one (`JuicePress.ready`).
   Linseed oil is a liquid with `fuel_l` and no drinking, and `FoodLiquids.wants_lamp` pours any liquid with a `fuel_l` into a lamp set down, so the oil burns like rendered fat.
-  Fruit (apples, cider) needs no code once fruit grows here: an item with `strains_into` goes in the press the same way. Beech nuts wait for beech trees (question 1756).
+  Fruit (apples, cider) needs no code once fruit grows here: an item with `strains_into` goes in the press the same way.
 - Linseed oil as a wood finish (`WoodFinish`, `scripts/gameplay/wood_finish.gd`; Block, question 1757 (c); wooden tools only, question 1880 (b)): numbers in `data/survival.json` hydration liquids `linseed_oil` "finish".
   A carried container holding at least `l` (0.02 l) of linseed oil, right-clicked at nothing, rubs it into the first wooden or hafted tool in the finish's `items` that isn't oiled (the off-hand first, then every other slot; `PlaceUses` before drinking).
   The tool's stack gets `oiled`: uses of protection, `share` (half) of its full durability; while it lasts each use wears it `wear_mult` (0.7) as much (`Durability.wear` calls `WoodFinish.on_wear`), and its name shows "[oiled]".

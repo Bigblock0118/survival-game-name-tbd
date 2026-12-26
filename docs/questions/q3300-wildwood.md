@@ -62,7 +62,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 **Answered by Block (2026-12-24, on a card): (a), keep the pine and spruce hills as they are.** As built, until the northern forests are designed.
 
-**Answered by Block (2026-12-24, on a card): (a), edible raw as built, pressed for oil in a follow-up.** First draft on branch `codex/beech-nut-oil`, awaiting review of the press and lamp checks.
+**Answered by Block (2026-12-24, on a card): (a), edible raw as built, pressed for oil in a follow-up.** First draft on main (pull request 904): three raw nuts press into lamp oil.
 
 **Answered by Block (2026-12-24, on a card): (a), let the existing wild leek grow in wide carpets in spring.** Not built yet.
 
