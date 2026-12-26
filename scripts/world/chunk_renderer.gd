@@ -483,7 +483,7 @@ func stream_around(p: Vector3) -> void:
 				continue
 			# A column meshed to its top already is passed whole, and the
 			# others only up to their top chunk: the sky above it (most of the
-			# 320 blocks) has nothing to draw (`VoxelWorld.levels_ahead`).
+			# 384 blocks) has nothing to draw (`VoxelWorld.levels_ahead`).
 			var c2 := Vector2i(cx, cz)
 			if _col_done.has(c2):
 				continue

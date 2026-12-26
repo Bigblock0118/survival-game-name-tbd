@@ -43,6 +43,7 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 - New behaviour gets smoke checks in the same branch, as a new row in `_steps()` that passes alone with `--only`.
 - No free items: a new way of giving things back adds a round to `tests/smoke_no_free_items.gd`.
 - `python3 tools/progression/progression_check.py` before and after: a new item under "Nothing gives" or "Nothing uses" needs a recipe, a source or a use, or a line in the pull request saying why not.
+- `python3 tools/progression/test_gaps.py` after: a new recipe, item, animal or plant that no test names shows there, so add the check that uses it or say in the pull request why not.
 - Saved state changed: skill `bump-save-version`.
 
 ## Plan files

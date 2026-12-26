@@ -1,9 +1,9 @@
 class_name UpdateCheck
 extends Node
 ## The network side of the start screen's Update button (Kyle, 2026-12-22;
-## `docs/design/updates.md`): asks GitHub whether main (or the update link,
-## for an exported build) is newer than this copy, which save version
-## it has, downloads it and hands it to the launcher or the swap script.
+## `docs/design/updates.md`): asks for the signed update (`GameUpdate.read_signed_feed`)
+## and whether it is newer than this copy, which save version it has,
+## downloads it, checks it and hands it to the launcher or the swap script.
 ## A developer's git clone on main pulls it instead (Block, 2026-12-23), on a
 ## thread of its own, and starts again through a small script that imports first.
 ## One request at a time, on an HTTPRequest with its own thread.
@@ -76,9 +76,13 @@ func check() -> void:
 	if mode == "none":
 		_to("unavailable", "This copy can't update itself: start it from the playtest launcher (tools/playtest/play_game.bat), or ask for a newer build.")
 		return
+	if mode != "clone" and GameUpdate.update_key() == null:
+		_to("unavailable", "This copy has no update key, so it can't tell a real update from a fake one. Download the newest playtest build instead.")
+		return
 	_to("checking", "")
-	if mode == "release":
-		if not _get_url("release", GameUpdate.feed_url()):
+	if mode != "clone":
+		# A source or release copy installs only a signed update (GameUpdate.read_signed_feed).
+		if not _get_url("release", GameUpdate.signed_feed_for(mode)):
 			_to("failed", "Couldn't reach GitHub.")
 	elif not _get_url("commit", GameUpdate.API + "/commits/" + GameUpdate.BRANCH):
 		_to("failed", "Couldn't reach GitHub.")
@@ -98,9 +102,12 @@ func download() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(_path.get_base_dir())
 	DirAccess.remove_absolute(_path)
+	if not GameUpdate.is_sha256(_sha256):
+		_to("failed", "The update has no checksum, so it wasn't downloaded.")
+		return
 	_http.download_file = _path + ".part"   # renamed when whole, so a cut-off download is never installed
 	_http.timeout = 0.0
-	if _http.request(_url, _headers()) != OK:
+	if _http.request(_url, _headers(true)) != OK:
 		_to("failed", "The download didn't start.")
 		return
 	_step = "download"
@@ -196,8 +203,9 @@ func _pulled(r: Dictionary) -> void:
 	_to("ready", "")
 
 
-func _headers() -> PackedStringArray:
-	return PackedStringArray(["User-Agent: " + GameUpdate.USER_AGENT, "Accept: application/vnd.github+json"])
+func _headers(download := false) -> PackedStringArray:
+	return PackedStringArray(["User-Agent: " + GameUpdate.USER_AGENT,
+		"Accept: " + ("application/octet-stream" if download else "application/vnd.github+json")])
 
 
 func _get_url(step: String, url: String) -> bool:
@@ -231,18 +239,14 @@ func _on_done(result: int, code: int, _headers_in: PackedStringArray, body: Pack
 			DirAccess.remove_absolute(part)
 			_to("failed", "The download stopped (%s). Try again." % _why(result, code))
 			return
-		if _sha256 == "":
-			DirAccess.rename_absolute(part, _path)   # no checksum given (GitHub's zip, an older link): as before
-			_to("ready", "")
-			return
-		# The link gave the zip's SHA-256: check the whole file on a thread of its own
-		# (a build is hundreds of megabytes) before it is renamed, so a damaged or
-		# swapped download is never unpacked.
+		# The signed update gave the zip's SHA-256: check the whole file on a thread
+		# of its own (a build is hundreds of megabytes) before it is renamed, so a
+		# damaged or swapped download is never unpacked.
 		_verify = Thread.new()
 		_verify.start(_verify_zip.bind(part, _sha256, _verified))
 		return
 	if step == "release" and code == 404:
-		_to("unavailable", "No build has been published for download yet.")
+		_to("unavailable", "No update has been published for download yet.")
 		return
 	if step == "save" and (result != HTTPRequest.RESULT_SUCCESS or code != 200):
 		_to("available", "")   # the save version is only a warning
@@ -260,12 +264,11 @@ func _on_done(result: int, code: int, _headers_in: PackedStringArray, body: Pack
 				var who = c.get("committer", {})
 				if who is Dictionary:
 					remote_date = str(who.get("date", "")).left(10)
-			_url = GameUpdate.source_zip_url(remote)
 			_found()
 		"release":
-			var f := GameUpdate.read_feed(_json(body))
+			var f := GameUpdate.read_signed_feed(_json(body), GameUpdate.update_key(), GameUpdate.kind_for(mode))
 			if f.is_empty():
-				_to("failed", "The update link's answer isn't an update.")
+				_to("failed", "The update isn't signed with this game's update key, so it wasn't trusted.")
 				return
 			remote = str(f["commit"])
 			remote_title = str(f["title"])
