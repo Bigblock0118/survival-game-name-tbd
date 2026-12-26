@@ -48,9 +48,9 @@ Block chose "Three skills and a picture check" from what the review still had op
 Block chose "Docs link check and two skills" from what the reviews had left (his fourth card chose the scripted run to night 3, which is in `docs/roadmap/m6-stone-age-playtest.md`).
 
 - **A link check for the Markdown files.** `python3 .github/scripts/doc_links.py` reads every `.md` file git tracks and fails on a link to a file, folder or heading in the repository that isn't there; CI runs it in the `changes` job for every push, docs-only or not.
-  Partly built on branch `claude/docs-link-check-1798243675` (draft pull request); next step: the two skills and the rule's line in `CLAUDE.md`.
+  First draft on main (pull request 884); main had 500 such links and none broken when it was added.
 - **Two more skills.** `playtest-build` (the weekly playtest's tagged build and its results) and `failing-check` (tracking down a red CI check), in the same form as the others.
-  Partly built on the same branch.
+  First draft on main (pull request 884); the playtest skill's tag push has not been run, since no playtest build has been asked for yet.
 
 ## Not chosen yet
 
