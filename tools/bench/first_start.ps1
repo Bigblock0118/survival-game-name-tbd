@@ -37,10 +37,25 @@ function Clear-Caches {
     }
 }
 
+# Another game or editor on the PC (a Claude session playing, a CI job) makes a
+# run slower and looks like a result: wait for any other Godot or game process to
+# end (never stop it), and alternate the builds so drift hits both alike.
+function Wait-ForQuiet {
+    $limit = (Get-Date).AddMinutes(10)
+    while ((Get-Date) -lt $limit) {
+        $busy = Get-Process | Where-Object { $_.ProcessName -like "Godot*" -or $_.ProcessName -like "StoneAndEmbers*" }
+        if (-not $busy) { return }
+        Write-Host ("  waiting for: " + (($busy | ForEach-Object { $_.ProcessName }) -join ", "))
+        Start-Sleep -Seconds 15
+    }
+    Write-Host "  still busy after 10 minutes, measuring anyway (mark this run as noisy)"
+}
+
 $results = @()
-foreach ($exe in $Exe) {
-    $full = (Resolve-Path $exe).Path
-    for ($i = 1; $i -le $Runs; $i++) {
+for ($i = 1; $i -le $Runs; $i++) {
+    foreach ($exe in $Exe) {
+        $full = (Resolve-Path $exe).Path
+        Wait-ForQuiet
         Clear-Caches
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
         $proc = Start-Process -FilePath $full -PassThru
