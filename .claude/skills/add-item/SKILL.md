@@ -21,11 +21,13 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 - An inventory icon in `data/textures/<feature>.json` (the smoke test checks every item has one), and its look in the world.
 - Every model and texture is blocky voxel (`docs/roadmap/art-and-textures.md`), following `docs/texture_style.md`.
 - New art is shown to Block as a preview before it goes in.
+- Add the art's provenance record in `docs/release/provenance/` (template in its `README.md`; method and third-party source only, the rest goes in the private vault).
 - For sounds and textures, look at the free sources first (freesound.org, ambientcg.com, polyhaven.com, kenney.nl; CC0 or similar only; Block, 2026-12-22) and record each source and licence in the pull request and beside the files.
 
 ## Guide
 
 - A field guide page, or an update to the system's page, in `data/guide/<feature>.json`.
+- A new page is listed in its chapter in `data/guide_layout.json`, in reading order, with a line in its "about" saying what the page is for.
 - Numbers with units are written as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`, and in code go through `Units`.
 - A picture (`{img:NAME}`) carries no numbers with units.
 
@@ -42,6 +44,7 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 - New behaviour gets smoke checks in the same branch, as a new row in `_steps()` that passes alone with `--only`.
 - No free items: a new way of giving things back adds a round to `tests/smoke_no_free_items.gd`.
 - `python3 tools/progression/progression_check.py` before and after: a new item under "Nothing gives" or "Nothing uses" needs a recipe, a source or a use, or a line in the pull request saying why not.
+- `python3 tools/progression/test_gaps.py` after: a new recipe, item, animal or plant that no test names shows there, so add the check that uses it or say in the pull request why not.
 - Saved state changed: skill `bump-save-version`.
 
 ## Plan files

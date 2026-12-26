@@ -34,6 +34,8 @@ var host_on := false
 var one_life_on := false
 var host_name := "Player"
 var host_port := NetSession.DEFAULT_PORT
+## The join password while hosting ("" lets anyone join; JoinGuard). Not saved.
+var host_password := ""
 
 ## Block's title picture (question 751), shown behind the menu when present:
 ## his campfire video, looping, with its first frame as the still under it.
@@ -63,6 +65,7 @@ func _ready() -> void:
 	TextSize.watch(get_tree())
 	if change_scene:   # not in the smoke test, which keeps its own window
 		get_tree().set_auto_accept_quit(true)   # main turns it off to save on close
+		PadInput.ensure(get_tree())   # gamepads, from the start screen on (PadInput)
 		GameSettings.apply_audio()
 		GameSettings.apply_window(get_window())
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -521,6 +524,11 @@ func _join_page() -> void:
 	port.max_value = 65535
 	port.value = int(nl.get("port", NetSession.DEFAULT_PORT))
 	prow.add_child(port)
+	var pw := _field("Password", "")
+	pw.name = "JoinPassword"
+	pw.secret = true
+	pw.max_length = 64
+	pw.placeholder_text = "only if the host gave you one"
 	_note("The host plays and saves the world; you join it as you are in their save.")
 	_note("Host address: the host's public IP over the internet, or their home network address in the same house. If a join finds no host, the message says what to check (and the field guide's co-op page explains ports).")
 	var ask := _note("")
@@ -535,7 +543,7 @@ func _join_page() -> void:
 				addr.grab_focus()
 			return
 		var n := nm.text.strip_edges()
-		join_game(a, int(port.value), n if n != "" else "Player")
+		join_game(a, int(port.value), n if n != "" else "Player", pw.text.strip_edges())
 	_button("Join", go, row).name = "Join"
 	_button("Back", func(): show_page("main"), row)
 
@@ -548,8 +556,8 @@ func new_game(world_name: String, one_life := false) -> void:
 	_start({"world": w["id"], "load": "", "seed": int(w["seed"]), "one_life": one_life})
 
 
-func join_game(address: String, port: int, player_name: String) -> void:
-	_start({"join": {"mode": "join", "address": address, "port": port, "name": player_name}})
+func join_game(address: String, port: int, player_name: String, password := "") -> void:
+	_start({"join": {"mode": "join", "address": address, "port": port, "name": player_name, "password": password}})
 
 
 func _play(w: Dictionary, path: String) -> void:
@@ -580,7 +588,7 @@ func _start(l: Dictionary) -> void:
 		SaveSlots.set_launch(l)
 		var nl := NetSession.launch()
 		if host_on:
-			NetSession.set_launch(nl.merged({"mode": "host", "port": host_port, "name": host_name, "upnp": CoopPrefs.upnp()}, true))
+			NetSession.set_launch(nl.merged({"mode": "host", "port": host_port, "name": host_name, "upnp": CoopPrefs.upnp(), "password": host_password}, true))
 		elif nl["mode"] != "":
 			NetSession.set_launch(nl.merged({"mode": ""}, true))
 	if not change_scene:
@@ -657,6 +665,16 @@ func _host_rows() -> void:
 	port.value = host_port
 	port.value_changed.connect(func(v: float): host_port = int(v))
 	r.add_child(port)
+	# A join password (Block, 2026-12-25): blank lets anyone join.
+	var pw := LineEdit.new()
+	pw.name = "HostPassword"
+	pw.secret = true
+	pw.max_length = 64
+	pw.placeholder_text = "Password (blank: anyone can join)"
+	pw.custom_minimum_size = Vector2(150, 0)
+	pw.text = host_password
+	pw.text_changed.connect(func(t: String): host_password = t.strip_edges())
+	r.add_child(pw)
 	# Ask the router to open the port while hosting (UPnP; Block, question 2080).
 	var up := CheckBox.new()
 	up.name = "Upnp"

@@ -28,6 +28,7 @@ global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform float wind_gust;
 global uniform float rain_wet;
+#include "res://scripts/world/world_origin.gdshaderinc"
 // Undoes the node's own movement for the bark wrap, so the bark of a tree
 // going over (EntityViews._step_falls) stays put on it.
 uniform mat4 anchor = mat4(1.0);
@@ -51,8 +52,24 @@ varying flat float decid;
 varying flat float clump_n;
 varying flat vec2 fade_show;
 
+// A built tree's part carries the way back to its tree's base in its
+// colour's alpha (EntityViews.fade_home, below -0.5), so it fades by the
+// tree's distance as the tree's far view does: fading by each part's own
+// distance left the far side of a crown hidden by both looks at once.
+vec3 fade_home_origin(vec3 origin, float a) {
+	if (a > -0.5) {
+		return origin;
+	}
+	float q = -1.0 - a;
+	float qy = floor(q / 16384.0);
+	q -= qy * 16384.0;
+	float qz = floor(q / 128.0);
+	float qx = q - qz * 128.0;
+	return origin + vec3(qx - 64.0, qy - 128.0, qz - 64.0) * 0.25;
+}
+
 void vertex() {
-	fade_show = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	fade_show = fade_levels(fade_home_origin(MODEL_MATRIX[3].xyz, COLOR.a), MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	layer = INSTANCE_CUSTOM.r;
 	mode = INSTANCE_CUSTOM.g;
 	bright = INSTANCE_CUSTOM.b;
@@ -64,15 +81,15 @@ void vertex() {
 	up_bright = 1.0;
 	up_rel = 0.0;
 	decid = INSTANCE_CUSTOM.a < -0.5 ? -INSTANCE_CUSTOM.a : 0.0;
-	clump_n = season_hash(MODEL_MATRIX[3].xyz * 3.1);
+	clump_n = season_hash((MODEL_MATRIX[3].xyz + world_origin) * 3.1);
 	if (mode > 0.5) {
 		tex_uv = UV;
 		if (mode < 1.5) {
 			vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 			float hh = clamp(wp.y - MODEL_MATRIX[3].y, 0.0, 2.0);
-			float ph = dot(MODEL_MATRIX[3].xz, vec2(0.37, 0.21));
+			float ph = dot(MODEL_MATRIX[3].xz + world_origin.xz, vec2(0.37, 0.21));
 			float sway = wind_strength * (0.6 + 0.4 * sin(TIME * 1.7 + ph)) + wind_gust * 0.8;
-			float flutter = sin(TIME * 6.0 + ph * 3.0 + wp.x + wp.z) * 0.02 * (wind_strength + 0.15);
+			float flutter = sin(TIME * 6.0 + ph * 3.0 + wp.x + wp.z + world_origin.x + world_origin.z) * 0.02 * (wind_strength + 0.15);
 			vec3 disp = vec3(wind_dir.x, 0.0, wind_dir.y) * (sway * 0.12 * hh) + vec3(flutter, 0.0, flutter * 0.7) * hh;
 			mat3 m = mat3(MODEL_MATRIX);
 			VERTEX += vec3(dot(m[0], disp) / dot(m[0], m[0]), dot(m[1], disp) / dot(m[1], m[1]), dot(m[2], disp) / dot(m[2], m[2]));
@@ -109,9 +126,12 @@ vec3 linear_to_srgb(vec3 c) {
 const float SPRITE_COVER_KEEP = 0.3;
 
 void fragment() {
-	if (fade_hidden(fade_show, FRAGCOORD.xy)) {
-		discard;
-	}
+	// Which pixels the dither leaves out is decided here, but they go only at
+	// the end: a discard before the texture reads leaves holes in the 2x2
+	// pixel groups a graphics card takes mip levels from, and real cards then
+	// read the wrong mip on the pixels kept, which showed as a dotted pattern
+	// across crowns being handed over (Block, 2026-12-26; fade_dither.gdshaderinc).
+	bool dither_out = fade_hidden(fade_show, FRAGCOORD.xy);
 	if (layer < 0.0) {
 		ALBEDO = srgb_to_linear(COLOR.rgb);
 	} else {
@@ -233,4 +253,7 @@ void fragment() {
 		}
 	}
 	ROUGHNESS = 1.0;
+	if (dither_out) {
+		discard;
+	}
 }

@@ -15,6 +15,7 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 - **The moor's ground is a granite dome, a region feature like the volcanic fields** (decided by Block, 2026-12-23, question 2510 (a)).
 - **Tin comes from the moor's streams first** (decided by Block, 2026-12-23, question 2511 (a)): its grains are found by panning and the sluice below the dome, and digging the veins in the granite comes with deeper mining later.
 - **Tin moors are rare: one or two within the 8 km each way, none in the first map** (decided by Block, 2026-12-23, question 2506 (a)).
+  With the border out at about 65 km (pull request 910) they still lie 2 to 7 km from the start; whether they repeat far out is question 91004, open.
 - **Tin smelting is built with the moor, so bronze can start right after** (decided by Block, 2026-12-23, question 2512 (b)); its draft is below.
 - **All five moor plants come in the first draft:** heather, bilberry, gorse, bracken and cotton grass (decided by Block, 2026-12-23, question 2513 (a)).
 - **The moor has blanket peat in its wettest hollows, built with the moor** (decided by Block, 2026-12-23, question 2514 (b)); the fen and bog biome would have peat too.
@@ -29,7 +30,8 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 - Local features on top of them: drainage basins with lakes, rivers, streams, fords and waterfalls (`Basins`), marsh rings round ponds (reeds, rushes, sphagnum, cattails), limestone outcrops, karst caves, fissures and rock shelters, volcanic fields of basalt and obsidian (one region in three), salt springs on faults, beaver dams.
 - Rock from `Geology`: granite under beds of sandstone, shale and limestone with chert, one fault a region, copper ore along faults.
 - Soil traits per column (`Soil.traits`: hardness, nutrients, moisture, drainage) from five grounds: grass, dirt, clay, sand, gravel.
-- Latitude runs about 5 degrees a km, held at 25 degrees each way past 5 km (`WorldGenerator.latitude_deg`).
+- Latitude comes in three bands each way from the start (Block, 2026-12-26, questions 91000, 91005 and 91006; first draft on pull request 910): rising evenly from 0 to 6 degrees across the first 10,000 blocks (question 91007: midwinter about 5 °C colder at the temperate band's north edge, 5 °C warmer at its south edge), 10 degrees for the next 30,000 and 25 degrees to the border, each change spread over the first 3,000 blocks of the band entered (`WorldGenerator.latitude_deg`, and `z_of_latitude` for where a latitude begins).
+  Before that it ran 5 degrees a km and held at 25 degrees past 5 km.
   The air loses 0.6 °C of yearly mean a degree north and the yearly swing grows by 0.25 °C a degree (`data/climate.json` "temperature"), and the south is drier (`lat_wet`).
   So the far north (25 degrees) has a yearly mean near -5 °C, summers near 11 °C and winters near -21 °C, and the far south a mean near 25 °C with little winter.
 - The trees and plants don't follow latitude yet: the far north still grows the start's oak forest at a mean of -5 °C, which is the biggest realism gap.
@@ -100,7 +102,9 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 ### 4. Northern forests by latitude: mixed forest, then taiga
 
-- **Looks:** north of the start, oak gives way to birch, pine and spruce (mixed forest from about 5 degrees north), then dark spruce and pine taiga with birch and larch, lichen on the ground and deep winter snow (from about 15 degrees north).
+- **First draft on main (pull request 935, which carried Kyle's pull request 743 in his trees pack; Kyle, 2026-12-24):** planned in `docs/roadmap/taiga.md` with questions 4400 to 4409: the mixed forest and taiga by latitude, the larch, lingonberry, cloudberry, reindeer lichen and bilberry on the taiga's floor; elk, lynx and capercaillie come next.
+
+- **Looks:** north of the start, oak gives way to birch, pine and spruce (a mixed forest belt from about 10,000 blocks north), then dark spruce and pine taiga with birch and larch, lichen on the ground and deep winter snow (from 13,000 blocks north to the border; Block, question 4400, 2026-12-26).
 - **Climate:** already there in the numbers: cool to very cold winters, short winter days, long summer days (`Calendar.daylight`).
 - **Plants:** lingonberry, bilberry, cloudberry in wet hollows, reindeer lichen, birch bark everywhere.
 - **Animals:** elk and lynx (already decided to come), capercaillie, more wolves and bears; fewer boar and roe deer.

@@ -24,9 +24,11 @@ Where the first draft had to pick something to be built at all, it took the reco
 3435. **Should reed beds grow round the oxbows?**
       Built: cattails come up in their shallows like any pond's; reeds and rushes grow only round the listed ponds and lakes.
       Options: (a) reeds and rushes round oxbows too (recommended); (b) leave it.
+      **Answered by Block (2026-12-26, on a card): (a), reeds and rushes grow round oxbows too, as well as the listed ponds and lakes. Not built yet.**
 3436. **Should meadowsweet flavour mead?**
       Not built: it is only a remedy now, milder than willow bark.
       Options: (a) a meadowsweet mead (its old name, "meadwort"), stirred into the must (recommended); (b) only a remedy.
+      **Answered by Block (2026-12-26, on a card): (a), a meadowsweet mead ("meadwort") stirred into the must; meadowsweet stays a remedy too. Not built yet.**
 3437. **Should the floodplain bring mosquitoes (Block's listed hazard)?**
       Not built.
       Options: (a) in summer near still water at dusk, small bites that cost a little rest, kept off by smoke (recommended later); (b) none.

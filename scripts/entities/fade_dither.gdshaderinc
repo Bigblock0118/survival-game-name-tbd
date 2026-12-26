@@ -8,7 +8,9 @@
 // way (by a hash of where it stands, the same for both of its looks), so a
 // field of plants comes in plant by plant and not as one ring.
 // A shader that includes this calls fade_levels() in vertex() into a
-// `varying flat vec2` and discards in fragment() when fade_hidden() says so.
+// `varying flat vec2` and discards in fragment() when fade_hidden() says so,
+// at the end of fragment(), after its texture reads: a discard before them
+// gives real graphics cards the wrong mip level on the pixels kept.
 // Models lying in the world (EntityViews' plant and ground item models) share
 // their materials with the same things held or placed, so they carry their
 // band per instance instead: fade_instance_levels() reads it from
@@ -18,6 +20,8 @@
 // FADE_INSTANCE_JITTER (EntityViews.MODEL_JITTER_M, which the
 // sprites' material sets as its fade_jitter so the two match).
 const float FADE_INSTANCE_JITTER = 1.5;
+
+#include "res://scripts/world/world_origin.gdshaderinc"
 
 // Shown from fade_in.x (nothing) to fade_in.y (all), hidden from fade_out.x
 // (all) to fade_out.y (nothing). Distances in metres from the camera.
@@ -30,6 +34,9 @@ float fade_ramp(vec2 r, float d) {
 }
 
 // 0..1 for a spot on the ground (quarter-metre cells, steady far from 0).
+// `xz` is a place in the world: a caller with a drawn position (shifted by
+// the floating origin, WorldOrigin) adds world_origin first, as fade_levels()
+// and fade_instance_levels() do, or every band would jump when the origin moves.
 float fade_hash(vec2 xz) {
 	vec3 q = fract(floor(xz * 4.0).xyx * vec3(0.1031, 0.1030, 0.0973));
 	q += dot(q, q.yzx + 33.33);
@@ -40,7 +47,7 @@ float fade_hash(vec2 xz) {
 vec2 fade_levels(vec3 origin, vec3 cam) {
 	float d = distance(origin, cam);
 	if (fade_jitter > 0.0) {
-		d += (fade_hash(origin.xz) * 2.0 - 1.0) * fade_jitter;
+		d += (fade_hash(origin.xz + world_origin.xz) * 2.0 - 1.0) * fade_jitter;
 	}
 	return vec2(fade_ramp(fade_in, d), fade_ramp(fade_out, d));
 }
@@ -49,7 +56,7 @@ vec2 fade_instance_levels(vec3 origin, vec3 cam, vec4 band) {
 	if (band.w < 1000.0) {
 		return vec2(1.0, 0.0);
 	}
-	float d = distance(origin, cam) + (fade_hash(origin.xz) * 2.0 - 1.0) * FADE_INSTANCE_JITTER;
+	float d = distance(origin, cam) + (fade_hash(origin.xz + world_origin.xz) * 2.0 - 1.0) * FADE_INSTANCE_JITTER;
 	return vec2(fade_ramp(band.xy, d), fade_ramp(vec2(band.z, band.w - 1000.0), d));
 }
 

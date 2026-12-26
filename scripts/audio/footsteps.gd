@@ -183,7 +183,7 @@ func _play(id: int, pos: Vector3, snd: Dictionary, surface: String) -> void:
 	var p := _voices[_next]
 	_next = (_next + 1) % _voices.size()
 	p.stream = s
-	p.global_position = pos + Vector3(0, 0.1, 0)
+	WorldOrigin.place(p, pos + Vector3(0, 0.1, 0))
 	p.volume_db = float(snd["db"])
 	p.pitch_scale = float(snd["pitch"])
 	var own := id == pid

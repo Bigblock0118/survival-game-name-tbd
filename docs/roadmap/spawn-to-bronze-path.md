@@ -30,18 +30,18 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 
 - **Do:** start with nothing but rough fibre clothes; the first day is dry (`Weather.dry_start_share`).
   The old test kit is on the F6 panel and is not part of the road.
-- **Told by:** three first-day tips at the start (`main._start_tips`, Options → Gameplay "Tips at the start") and the guide's "Your first day" (`first_day`), which lists eight steps and a camp storage note.
+- **Told by:** the start tips, a numbered plan for the first night (`StartTips`, Options → Gameplay "Tips at the start"; Block, 2026-12-25) and the guide's "Your first day" (`first_day`), which lists eight steps and a camp storage note.
   The lowest ladder hint (sticks) shows at once.
 - **See it done:** the tips box shows the tips, then the sticks hint.
 
 ## 1. The first hour: water, sticks, stones, first edges
 
-- **Do:** drink at the stream (hold E), pick up sticks, make a rough digging stick by hand, find a hammerstone on a bank, find a chert stone, knap sharp flakes and a hand axe, carve a fitted digging stick and an axe haft, peel birch bark.
-- **Made with:** `improvised_digging_stick`, `sharp_flakes`, `hand_axe`, `basic_digging_stick`, `haft`, `tinder_from_bark`; chert and hammerstone placement in world generation (`WorldGenerator.OUTCROPS`, `BANK_CHERT`; the smoke test checks both are findable); knapping in `docs/design/crafting.md`.
+- **Do:** drink at the stream (hold E), pick up sticks, make a rough digging stick by hand, find a hard cobble (granite, quartzite or basalt) on a bank and strike it on solid rock into a hammerstone (Block, 2026-12-25), find a chert stone, knap sharp flakes and a hand axe, carve a fitted digging stick and an axe haft, peel birch bark.
+- **Made with:** `improvised_digging_stick`, `strike_hammerstone`, `sharp_flakes`, `hand_axe`, `basic_digging_stick`, `haft`, `tinder_from_bark`; chert and hammerstone placement in world generation (`WorldGenerator.OUTCROPS`, `BANK_CHERT`; the smoke test checks both are findable); knapping in `docs/design/crafting.md`.
 - **Told by:**
   - Hint: sticks, digging_stick, hammerstone, chert (no compass direction, Block question 750), edge.
   - Goal: make a stone tool.
-  - Guide: `first_day` (steps 1 to 4), `finding`, `pattern_work`, `knapping_stones`, `tool_forms`, `water`; sources for `hammerstone`, `chert_nodule`.
+  - Guide: `first_day` (steps 1 to 4), `finding`, `pattern_work`, `knapping_stones`, `tool_forms`, `water`; sources for `round_stone`, `hammerstone`, `chert_nodule`.
   - The craft pick list shows a "Leads to" line under each recipe (`GuideBook.leads_to`).
 - **See it done:** the goal "Make a stone tool" ticks; the hint moves on to tinder.
 - **Gap:** none found on the page.
@@ -82,6 +82,8 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
   - Journal: "First time in a real shelter".
 - **See it done:** the goal "Build an enclosed shelter" ticks; the Tab panel's Surroundings reads a closed room.
 - **Gap:** the night-3 success criterion (a hafted tool, a fire that keeps going and an enclosed shelter by night 3) has not been played through uncoached; STATUS.md lists it as proposed (Codex's open question 3024).
+  The smoke test plays it by script from an empty inventory (`tests/smoke_night3_run.gd`, pull request 880), which shows the road works but not that a new player finds it.
+  A second step plays it with hunger, thirst, cold and the weather on, to nightfall on day 3 (`tests/smoke_night3_survive.gd`, pull request 892; Block, question 88001).
 
 ## 5. Food, water and carrying
 
@@ -221,6 +223,7 @@ The phase notes below were written before that pull request and still say "no hi
    A player in a shelter with a low fire at night sees no night line.
 8. **The night-3 criterion hasn't been played uncoached.**
    It is a proposed checkpoint in STATUS.md, with Codex's question 3024.
+   A scripted run in the smoke test now plays it from nothing (pull request 880); the uncoached playtest is still to be held.
 
 What a playtest of this path should record, per phase: the time it took, whether the tester knew the next step without being told, which hint or guide page they used, and where they stopped.
 Phases 1 to 4 are the night-3 criterion; phases 7 to 10 are the existing copper end-to-end check run by hand; phases 12 to 14 have never been walked by a player from a fresh seed, and phase 12 needs the moor to exist near enough to reach.

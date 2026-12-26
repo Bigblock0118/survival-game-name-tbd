@@ -61,12 +61,12 @@ static func head_under(a: GameAuthority, pid: int) -> bool:
 		return ws != -INF and ws > p.y + Player.EYE
 	if a.world.get_micro(ex, ey, ez) != VoxelDefs.WATER:
 		return false
-	# Only the sea's top metre can stand empty, when the tide is out.
+	# The sea's top cells stand empty when the tide is out, as far as it falls.
 	var shift := Sea.surface_shift(a.world, p.x, p.z)
 	if shift == 0.0:
 		return true
 	var top := ey
-	while top - ey < 3 and a.world.get_micro(ex, top + 1, ez) == VoxelDefs.WATER:
+	while top - ey < 2 + ceili(-shift * 2.0) and a.world.get_micro(ex, top + 1, ez) == VoxelDefs.WATER:
 		top += 1
 	return p.y + Player.EYE < (top + 1) * 0.5 + shift
 
@@ -78,6 +78,9 @@ static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 	var climb := Climbing.activity(a, pid, mps)   # a ladder climb works like sprinting (question 1744)
 	if climb >= 0.0:
 		return climb
+	var soft := SoftGround.activity(a, pid, mps)   # bog ground tires you (Block, question 2504)
+	if soft >= 0.0:
+		return soft
 	if mps > float(act["sprint_above_mps"]):
 		return float(act["sprint"])
 	if mps > float(act["walk_above_mps"]):
@@ -116,6 +119,8 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			continue   # out of a one-life world: nothing steps them (question 1390)
 		var p: Dictionary = a.players[pid]
 		var move_act := move_activity(a, pid, real_s)
+		if not a.survival_frozen:
+			SeaDangers.step_wading(a, pid, float(p.get("move_m", 0.0)))   # the weever in the sand of the shallows
 		p["move_m"] = 0.0
 		if not a.survival_frozen:
 			live[pid] = [move_act, water_depth(a, pid), Survival.status_key(p["vitals"]), head_under(a, pid)]
@@ -152,6 +157,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			if live[pid][5]:
 				rain = Weather.wet_per_hour(Weather.report(t, live[pid][4], where), live[pid][6])
 			var ctx := {"air_c": Survival.air_c(t, live[pid][4], float(where["cool"])), "warmth_c": warmth_c(a, pid) - float(live[pid][7][0]), "burn_mult": live[pid][7][1], "drain_mult": live[pid][7][2], "activity": act, "water_depth_m": live[pid][1], "head_under": live[pid][3],
+				"water_c": ColdWater.water_c(a.world, p["pos"], t) if float(live[pid][1]) > 0.0 else 0.0,
 				"worn": Inventory.worn_stacks(a.inventory(pid)), "rain_wet_per_hour": rain,
 				"dry_mult": Wind.dry_mult(t, where) if live[pid][5] else 1.0,
 				"sun_c": SummerHeat.sun_c(t, where) if live[pid][5] else 0.0}   # the sun dries a wet player out in it (summer heat, question 3533)
@@ -514,6 +520,7 @@ static func eat(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 	if bad > 0.0:
 		msg += "  It tastes off."
 	msg += WildFoods.after_eating(a, pid, v, item)
+	msg += SeaBlooms.after_eating(v, st, item)   # shellfish from a bloom, acid weed
 	msg += Mushrooms.after_eating(a, pid, v, item)
 	Stews.after_eating(v, st)   # a poisonous mushroom in the pot poisons the stew
 	a.feedback.emit(pid, msg)

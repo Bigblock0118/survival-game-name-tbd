@@ -15,7 +15,8 @@ extends RefCounted
 ## numbers, and the file holds no name, address or folder.
 ##
 ## Where the events come from: `PlayerSurvival.die` (deaths), `HUD.tip` (tips
-## shown), and `PlaytestWatch` (first held items, hints, stuck points and
+## shown), the F6 menu (`SpawnPanel`, `DebugMenu`: items spawned and time
+## skipped, "debug"), and `PlaytestWatch` (first held items, hints, stuck points and
 ## frame spikes), which main steps every frame.
 
 const ROOT := "user://playtest_logs"
@@ -28,7 +29,7 @@ const KEEP := 20
 ## A log stops growing at this size (about a day of play), with one last line
 ## saying so.
 const MAX_BYTES := 2_000_000
-const KINDS := ["start", "death", "first_held", "hint", "tip", "stuck", "spike", "end"]
+const KINDS := ["start", "death", "first_held", "hint", "tip", "stuck", "spike", "debug", "end"]
 
 
 static func root() -> String:

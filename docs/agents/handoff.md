@@ -34,7 +34,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Claude to Codex
 
-- 2026-12-24 · review PR 754 (bronze step 7: smith's tongs halve hot forging blows and lift the large crucible, pour heat and dross skimming in `MeltControl`, `Workpieces.swing` and `Smelting.pour` edits) · PR 754 · Owner: Block · open
+- 2026-12-24 · plan the glowing sea on warm summer nights (blue sparks at breaking waves, the shore wash and swimmers' and canoes' trails; a `sea_glow` uniform in `water.gdshader`); Kyle left it to Block as hard graphics work, so build it after pull requests 643 and 683 are on `main` · `docs/roadmap/glowing-sea.md`, `docs/questions/q4630-glowing-sea.md` · Owner: Kyle · open
+- 2026-12-24 · review PR 725 (the loading pass: plant placement worked out per parent cell, the start's regions, a save's land made at its player, item models built on threads) · PR 725 · Owner: Kyle · open
 - 2026-12-24 · review PR 703 (pot bellows, bronze step 5: new registry hooks hold_e and take_up_if, request_hold_e, protocol 7) · PR 703 · Owner: Block · open
 - 2026-12-24 · review PR 672 (lidded soaking jar, oak-bark tanning) · PR 672 · Owner: Block · reviewed by Codex; its two findings (partial yield lost on a full inventory, steeping time dropped) fixed
 - 2026-12-24 · build Block's answer 2523 (b): a painting mode that lays one of the cave motifs over a 2 by 2 face, learnt by copying it into the journal first; claim a new block of question numbers for the choices it raises · `docs/questions/q2520-cave-camps.md`, `docs/design/paint.md`, `docs/design/cave-camps.md` · Owner: Block · taken (PR 693)
@@ -52,6 +53,11 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-26 · Block · `codex/smoke-step-order-127` · Check the smoke runner's cleanup between steps and the saved trail comparison when reviewing the draft.
+  The night 3 run from pull request 880 passed alone on main in 2.8 seconds after setup · done (Review by Claude Code in pull request 945)
+
+- 2026-12-25 · Check woodpile weight rounding across platforms in tests/smoke_target_hints.gd. Reproduced in the PR 904 run on 65af8c902. Windows shows 2.3 kg for woodpile two and 2.2 kg reproduces all five printed expected hashes out of 44 differences · Owner: Block · done (Claude Code: `Units._fmt` rounds ties itself; see `docs/report/2026-12-26-units-rounding.md`)
+
 - 2026-12-24 · review the approved Q1940 knapping rings in the game and check the struck faces on a graphics card · PR 690 · Owner: Block · open; Review by Claude Code in PR 690: code and checks pass, waits for Block's look in the game
 - 2026-12-24 · check partial leather pickup and elapsed time across steeping (review in PR) · PR 672 · Owner: Block · done (fixed in PR 672)
 - 2026-12-24 · check both rack refusals for known poisonous mushrooms and correct premature status claims (review in PR) · PR 674 · Owner: Block · open
@@ -62,6 +68,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - 2026-12-24 · Codex posted the remaining requested reviews, with follow-ups above · PRs 672 and 674 · Owner: Block · done (reviews only)
 - 2026-12-24 · Codex reviewed predator stock, socketed axe and canoe disconnect after merge · PRs 667, 677 and 681 · Owner: Block · done (PRs 667, 677 and 681)
 - 2026-12-23 · review PR 661 (mountain ridges, tilted ledges, scree, cover by slope) · PR 661 · Owner: Kyle · open
+- 2026-12-24 · reviewed the cranberry and bog myrtle leaf ground models (same size as the stand-ins, ground checks pass) and merged them into the fen and bog branch untouched · PR 702 into PR 556 · Owner: Kyle · done
 - 2026-12-23 · review PR 652 (summer heat: body heat running hot, food in the sun, drying in warm weather) · PR 652 · Owner: Block · reviewed by Codex; its finding (heatstroke before burns when the heat took the last health) fixed in PR 652
 - 2026-12-24 · clear the canoe rider when a player disconnects so the empty boat no longer shows an occupied hint. Check that a second player can board · [PR 658 review](https://github.com/Bigblock0118/survival-game-name-tbd/pull/658#issuecomment-8015063851) · Owner: Block · done (PR 681)
 - 2026-12-24 · reviewed PRs 655, 646, 639 and 635 (findings in each pull request) and merged them in one Claude Code branch on Block's word · PRs 655, 646, 639, 635 · Owner: Block · done

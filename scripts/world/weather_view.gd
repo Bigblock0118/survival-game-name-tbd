@@ -258,8 +258,8 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 	var top := cam + Vector3(0, HEIGHT_M * 0.35, 0)
 	var rain_back := rain_h * (HEIGHT_M * 0.6 / RAIN_FALL_MS)
 	var snow_back := (snow_h * (HEIGHT_M * 0.6 / SNOW_FALL_MS)).limit_length(AREA_M * 0.8)
-	rain.global_position = top - Vector3(rain_back.x, 0, rain_back.y)
-	snow.global_position = top - Vector3(snow_back.x, 0, snow_back.y)
+	WorldOrigin.place(rain, top - Vector3(rain_back.x, 0, rain_back.y))
+	WorldOrigin.place(snow, top - Vector3(snow_back.x, 0, snow_back.y))
 	_aim(rain, Vector3(rain_h.x, -RAIN_FALL_MS, rain_h.y))
 	_aim(snow, Vector3(snow_h.x, -SNOW_FALL_MS, snow_h.y))
 	rain.amount_ratio = precip if kind == "rain" else 0.0
@@ -274,7 +274,7 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 	_cloud_off += dir * mean * CLOUD_SPEED * delta
 	clouds.visible = cloud > 0.02 and not Climate.is_fixed()
 	if clouds.visible:
-		clouds.global_position = cam
+		WorldOrigin.place(clouds, cam)
 		clouds.scale = Vector3.ONE * far_m * 0.85
 		cloud_mat.set_shader_parameter("cover", cloud)
 		cloud_mat.set_shader_parameter("offset", _cloud_off)
@@ -287,7 +287,7 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 ## flakes are falling, and left still (not drawn) in dry weather.
 func _collide(on: bool, cam: Vector3) -> void:
 	if on:
-		collider.global_position = cam
+		WorldOrigin.place(collider, cam)
 	if on == collider.visible:
 		return
 	collider.visible = on
@@ -370,6 +370,17 @@ func _step_ground_strikes(hours: float, cam: Vector3, delta: float) -> void:
 			"bearing_deg": rad_to_deg(atan2(v.x, -v.y)), "power": g["power"]})
 		var cell: Vector2i = g["cell"]
 		_show_bolt(end, (cell.x * 73856093) ^ (cell.y * 19349663) ^ minute, Vector3(end - cam).length())
+
+
+## A bolt the Block prank calls down at `at` (BlockPrank): flash, thunder and bolt like a ground strike.
+# PRANK: remove before release (Kyle, 2026-12-24)
+func show_prank_strike(at: Vector3) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var from := WorldOrigin.world_of(cam) if cam != null else at
+	var v := Vector2(at.x - from.x, at.z - from.z)
+	_flash_from({"t": 0.0, "dist_m": maxf(Vector3(at - from).length(), 5.0),
+		"bearing_deg": rad_to_deg(atan2(v.x, -v.y)), "power": 1.0})
+	_show_bolt(at, hash(at), Vector3(at - from).length())
 
 
 ## How bright a bolt is at `f` of its life (0-1), between the BOLT_STROKES keys.

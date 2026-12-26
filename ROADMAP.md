@@ -69,6 +69,7 @@ Rules for tools, across every stage (see "Tool stages" below):
 Platform: Godot 4.8 stable, with the game's own code in GDScript.
 **Decided (Block, 2026-12-24):** plugins are allowed when necessary, especially when they can improve the game or are needed for core functionality; before that the rule was pure GDScript with no plugins or GDExtensions.
 Each plugin is proposed to Block or Kyle before it is added (`CLAUDE.md`, "Engine and code"); none has been chosen yet, and the first candidates are open questions 81801 to 81803.
+**Decided (Block, 2026-12-26):** keep the Godot MCP Runtime server and use it where practical to run the game hidden, press its menus and take screenshots from a session on a PC; it is a developer tool beside the game, not a plugin in it (`docs/roadmap/agent-tools.md`, skill `run-game-mcp`).
 Hardware targets (decided by Block, 2026-12-21): the game should reach the people who play Minecraft mods and Vintage Story, so it aims at Vintage Story's three published tiers: Minimum (about 25 FPS on Low: 2nd generation Core i3, 8 GB, a GTX 600 or Radeon HD 7000 class card from 2012 on, or 2016 integrated graphics; the GT 440 is dropped because it has no Vulkan, Block, 2026-12-21), Recommended (about 30 FPS on Medium: GT 1030 or RX 560, 16 GB) and Optimum (60 FPS on High: GTX 1070, 16 GB); the full table, how far the game is from each, and the test machines are in [hardware-targets](docs/roadmap/hardware-targets.md).
 Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card in the RTX 2060 class should run the game on Medium to High; Kyle's PC (Ryzen 7 5800X3D, Radeon RX 5600 XT 6 GB, 2560 x 1440) is the closest to that target, so his F10 runs are the measure for it.
 
@@ -145,9 +146,11 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [M4: Fire and foraging](docs/roadmap/m4-fire-and-foraging.md)
 - [World generation, phase 1 (decided by Block, 2026-12-16)](docs/roadmap/world-gen-phase-1.md)
 - [World generation, phase 2 (Block, questions 32, 34, 36, 52; started 2026-12-17)](docs/roadmap/world-gen-phase-2.md)
+- [A world that feels endless: a floating origin, the border out to about 65 km, the climate pushed out (asked for by Block, 2026-12-26)](docs/roadmap/far-world.md)
 - [World generation, phase 3: caves (asked for by Block, 2026-12-18)](docs/roadmap/world-gen-phase-3.md)
 - [World height 320 and mountains (asked for by Block, 2026-12-23; question 3220)](docs/roadmap/world-height-and-mountains.md)
 - [The ocean and coasts: rivers that lead to the sea (asked for by Kyle, 2026-12-23)](docs/roadmap/ocean-and-coasts.md)
+- [The glowing sea on summer nights (proposal; asked for by Kyle, 2026-12-24; left to Block)](docs/roadmap/glowing-sea.md)
 - [Seasons and weather, built (first draft, `claude/project-thread-obp08i`; Block, question 52)](docs/roadmap/seasons-and-weather.md)
 - [Wind and better weather effects (asked for by Block, 2026-12-18)](docs/roadmap/wind-and-weather-effects.md)
 - [Waterwheels and windmills (asked for by Block, 2026-12-21)](docs/roadmap/mills.md)
@@ -173,6 +176,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Start screen and main menu (asked for by Block, 2026-12-19)](docs/roadmap/m6-start-menu.md)
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
 - [The Jimbo debuff, a playtest joke (asked for by Block, 2026-12-23)](docs/roadmap/m6-jimbo-debuff.md)
+- [Controller support (asked for by Block, 2026-12-24)](docs/roadmap/controller-support.md)
 - [Bug reports from the game (asked for by Block, 2026-12-23)](docs/roadmap/m6-bug-reports.md)
 - [Local playtest log: deaths, hints, stuck points, frame spikes (asked for by Block, 2026-12-24)](docs/roadmap/m6-playtest-log.md)
 - [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)
@@ -184,10 +188,12 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 
 ### Not yet in a milestone
 
+- [Fen and bog: design draft, soft ground rules and a first draft of generation on main (pull request 556; started by Kyle, 2026-12-23; questions 3100 to 3109)](docs/roadmap/fen-and-bog.md)
 - [Trailer capture tool: scripted camera shots for trailers and clips (Block, 2026-12-23)](docs/roadmap/trailer-capture.md)
 - [Mods: data-only mods from a folder, items, recipes, guide pages and textures (decided by Block, 2026-12-24)](docs/roadmap/mods.md)
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
 - [The beech and linden wildwood (started by Kyle, 2026-12-23; questions 3300 to 3309 and 3440 to 3449)](docs/roadmap/wildwood.md)
+- [The northern mixed forest and the taiga (Block's biome list number 4; started by Kyle, 2026-12-24; questions 4400 to 4409)](docs/roadmap/taiga.md)
 - [River floodplains: silt plains, oxbow ponds, alder carr and meadowsweet (Block's biome list number 6; started by Kyle, 2026-12-23)](docs/roadmap/floodplain.md)
 - [Kyle's work in flight: sea, biomes, water, co-op fixes, with their pull requests (asked for by Kyle, 2026-12-23)](docs/roadmap/kyle-work-in-flight.md)
 - [Feature expansion direction and proposed priorities (Block, 2026-12-22)](docs/roadmap/feature-expansion.md)

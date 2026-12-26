@@ -19,6 +19,9 @@ signal player_died(player_id: int, cause: String, at: Vector3)
 signal player_respawned(player_id: int, pos: Vector3)
 ## Getting hurt throws the player a little away from what hurt them (Knockback; Kyle).
 signal player_pushed(player_id: int, push: Vector3)
+## The Block prank struck a player (BlockPrank): the host's and a solo game's weather view draws the bolt and flash there.
+# PRANK: remove before release (Kyle, 2026-12-24)
+signal prank_struck(player_id: int, at: Vector3)
 ## A chat line said (Chat; co-op text chat): pid 0 with no name is a system
 ## line (a join, a leave). The host's NetSession passes it to every client.
 signal chat_said(player_id: int, player_name: String, text: String)
@@ -47,6 +50,7 @@ var dams := {}         # dam id -> pool record (Dams)
 var dam_checks := {}   # block column Vector2i -> game hour its water is looked at for a new dam (Dams)
 var dam_next := 1
 var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
+var surge := {}   # storm surge walks per player and where its water lies (StormSurge; not saved)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
 var _unload_accum := 0.0
@@ -56,7 +60,7 @@ var _region_ahead := {}          # pid -> where they will be REGION_LOOK_S on at
 const UNLOAD_INTERVAL := 5.0   # seconds between drops of far untouched terrain
 const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass steps a frame
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
-const ENSURE_AHEAD_M := 128.0    # regions within keep_m + this are made behind the loading screen when a world starts (WorldStart)
+const ENSURE_AHEAD_M := 128.0    # a region still being made within keep_m + this (+ URGENT_AHEAD_M) of a player makes the frame budget urgent; a world's start makes at once only the view's regions (WorldStart.start_reach)
 const ENSURE_NOW_M := 96.0       # while playing, only a region within this of a player is made at once (VoxelWorld.ensure_regions_near); further out a late one is waited for
 const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
@@ -186,11 +190,12 @@ func load_speed_factor(pid: int) -> float:
 
 ## Movement speed multiplier: carried weight times the body's state times
 ## worn clothing (Clothing.mobility) times the ground underfoot (trails and
-## tall grass, Trails.ground_speed).
+## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
 		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) \
-		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid)
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
+		* SoftGround.walk_mult(world, players[pid]["pos"])
 
 
 ## The player took hold of a rope ladder or let go (Climbing; Block,
@@ -269,6 +274,7 @@ func can_sprint(pid: int) -> bool:
 func give_stack(pid: int, st: Dictionary) -> int:
 	var n := Inventory.add(inventory(pid), st)
 	if n > 0:
+		TechTree.learn(self, pid, str(st["item"]))   # opens its branches in the guide's tech tree (Kyle)
 		inventory_changed.emit(pid)
 	return n
 
@@ -561,6 +567,14 @@ func request_throw(pid: int, dir: Vector3) -> Dictionary:
 	return Hunting.throw(self, pid, dir)
 
 
+## Hold right click with a harpoon's line out: haul the animal on it in a
+## beat (HarpoonLines; Kyle, 2026-12-24).
+func request_haul_line(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return HarpoonLines.haul(self, pid)
+
+
 ## Collect a loose cell by hand, whatever is selected (hold E).
 func request_scoop(pid: int, target: Dictionary) -> Dictionary:
 	if not players.has(pid) or target.get("kind", "") != "voxel" or _asleep(pid):
@@ -633,6 +647,9 @@ func _cure_pass(spread: bool) -> void:
 	Liquids.step_placed(self, hours)
 	FrameTimes.lap("tick: curing, fire spread, trails: container liquids", started)   # under the tick part it is part of
 	Weirs.step(self)
+	TideWatch.step(self)   # the tide turning, told to players by the sea (question 4953)
+	Flotsam.step(self)   # a gale's driftwood and wrack on the beach (question 4950)
+	SaltPans.step(self, cured_until, clock.hours)   # the sun drying brine in salt pans (question 4951)
 	PlantSpread.step(self)
 	Trails.fade(self, Trails.FADE_SEED_CELLS if spread else -1)
 	cured_until = clock.hours
@@ -670,6 +687,8 @@ func tick(delta: float) -> void:
 		Animals.spawn_queued(self)   # one species for one player a frame
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
+		Strandings.step(self)   # now and then a dead whale on a beach (sea animals)
+		HarpoonLines.tick(self)   # lines whose animal died or was let go
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)
@@ -678,14 +697,18 @@ func tick(delta: float) -> void:
 		_cure_accum = 0.0
 		_cure_pass(true)
 	Gathering.cure_some(self, CURE_CELLS_PER_FRAME)
+	BlockPrank.step(self, delta)   # PRANK: remove before release (Kyle, 2026-12-24)
 	FireSpread.work(self)   # a big grass fire's spread rolls, a few each frame (question 732)
 	Trails.seed_some(self, TRAIL_CELLS_PER_FRAME, true)
 	t = FrameTimes.lap("tick: curing, fire spread, trails", t)
 	survive_now(SURVIVE_BUDGET_US)
 	t = FrameTimes.lap("tick: survival (every game minute)", t)
+	var hand_lines_down := has_meta(HandLines.META) and not (get_meta(HandLines.META) as Dictionary).is_empty()
 	for pid in players:
 		if players[pid].has("news"):
 			Ownership.deliver(self, pid)   # co-op: what others did to their things while away (Q530)
+		if hand_lines_down:
+			HandLines.step(self, pid)   # a hand line down from a canoe (question 4955)
 	_unload_accum += delta
 	if _unload_accum >= UNLOAD_INTERVAL:
 		_unload_accum = 0.0
@@ -698,6 +721,7 @@ func tick(delta: float) -> void:
 		world.ensure_regions_near(pts, ENSURE_NOW_M)
 		if far_entities:
 			FarEntities.check(world, entities, pts)
+			FarLand.check(world, pts)   # far regions stowed whole, taken back before a player comes near (question 91008)
 	# Faster region building (Block): further out, regions are made a
 	# little each frame in the background, well before that. Looked at
 	# every second, and ahead of a player who is moving (region_ahead).
@@ -721,6 +745,9 @@ func tick(delta: float) -> void:
 		tb = Time.get_ticks_usec()
 		FarEntities.step(world, entities, FrameBudget.take(FarEntities.BUDGET_US))   # a far region's untouched entities let go (question 1602)
 		FrameBudget.spend(tb)
+		tb = Time.get_ticks_usec()
+		FarLand.step(world, FrameBudget.take(FarLand.BUDGET_US))   # and then stowed whole (question 91008)
+		FrameBudget.spend(tb)
 		t = FrameTimes.lap("tick: far entities let go", t)
 	WaterFlow.step(self)
 	Dams.step(self)
@@ -728,7 +755,10 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: water flow, dams, mining", t)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
+	Seines.step_all(self)   # held seine ends follow their haulers (Kyle, 2026-12-24)
 	t = FrameTimes.lap("tick: floating items, live map", t)
+	StormSurge.step(self)   # storm surges over low shores (Kyle, questions 4804 to 4806)
+	t = FrameTimes.lap("tick: storm surge", t)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
 		return
@@ -1024,6 +1054,12 @@ func request_hitch(pid: int) -> Dictionary:
 	return Haulers.toggle(self, pid)
 
 
+## Shift+E at a hauler or boat hitches it up with no panel, Shift+E again
+## lets go (Haulers.toggle_at; Kyle, 2026-12-26).
+func request_drag(pid: int, id: int) -> Dictionary:
+	return Haulers.toggle_at(self, pid, id)
+
+
 ## "Get in" the open dugout canoe (on = true), or get out of the one the
 ## player sits in (Canoes; Block, question 3531).
 func request_board(pid: int, on: bool) -> Dictionary:
@@ -1031,6 +1067,11 @@ func request_board(pid: int, on: bool) -> Dictionary:
 
 
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
+## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
+func request_paddle(pid: int, on: bool) -> Dictionary:
+	return Canoes.paddle(self, pid, on)
+
+
 func request_steer(pid: int, yaw: float) -> Dictionary:
 	return Canoes.steer(self, pid, yaw)
 
@@ -1147,12 +1188,25 @@ func debug_set_god(pid: int, on: bool) -> void:
 	GodMode.switch(self, pid, on)
 
 
+## Debug (F6, asked for by Kyle, 2026-12-24): wash a whale up on the beach
+## nearest the player, as a storm would (Strandings).
+func debug_strand_whale(pid: int) -> void:
+	Strandings.debug_strand(self, pid)
+
+
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
 ## Jimbo debuff on or off for every player with "jimbo" in their name. Host
 ## only; shared with co-op clients through NetSync's shared state; saved with
 ## the world (Block, question 2901).
 func debug_set_jimbo(pid: int, on: bool) -> void:
 	Jimbo.switch(self, pid, on)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-24, a joke on Block): switch the
+## Block prank on or off. Host only; not saved.
+# PRANK: remove before release (Kyle, 2026-12-24)
+func debug_set_block_prank(pid: int, on: bool) -> void:
+	BlockPrank.switch(self, pid, on)
 
 
 func to_save() -> Dictionary:
@@ -1162,6 +1216,7 @@ func to_save() -> Dictionary:
 		(sp["vitals"] as Dictionary).erase(GodMode.KEY)   # god mode is never saved
 	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
+		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
 		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self)}
@@ -1175,7 +1230,10 @@ func from_save(d: Dictionary) -> void:
 	grass = TallGrass.from_save(d.get("grass"))
 	trails = Trails.from_save(d.get("trails"))
 	flow = WaterFlow.from_save(d.get("flow"))
+	WaterFlow.pending_from_save(self, d.get("flow_pending"))
 	Dams.from_save(self, d.get("dams"))
+	Dams.checks_from_save(self, d.get("dam_checks"))
+	Lightning.from_save(self, d.get("lightning"))
 	dam_next = maxi(dam_next, int(d.get("dam_next", 1)))
 	floated_until = float(d.get("floated_until", -1.0))
 	away = (d.get("away", {}) as Dictionary).duplicate(true)

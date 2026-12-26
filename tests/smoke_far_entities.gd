@@ -94,7 +94,7 @@ static func run(t) -> void:
 	FarEntities.step(w, em, -1)
 	em.remove(tree_id)
 	t.check(GeneratedEntities.from_save(w, em, full) and em.entities == snapshot and FarEntities.let_go(w) == 0,
-		"a load takes every one back and gives the saved world")
+		"a load whose changes reach a far region takes it back and gives the saved world")
 	a.free()
 
 

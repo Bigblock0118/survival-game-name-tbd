@@ -152,7 +152,7 @@ func _update_glints(delta: float) -> void:
 	var c := cfg()
 	if _scan_left <= 0.0 and focus_node != null:
 		_scan_left = 0.5
-		_spots = glint_spots(world, entities, focus_node.global_position, float(c.get("glint_m", 18.0)),
+		_spots = glint_spots(world, entities, WorldOrigin.world_of(focus_node), float(c.get("glint_m", 18.0)),
 			float(c.get("wet_m", 3.0)), int(c.get("glint_max", 24)))
 	while _glints.size() < _spots.size():
 		var sp := Sprite3D.new()

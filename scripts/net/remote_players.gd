@@ -140,7 +140,7 @@ func _body_yaw(p: Dictionary) -> float:
 ## Which motion kind each acted call is (ActionMotions.KINDS).
 const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_place": "place",
 	"request_throw": "throw", "request_thrust": "swing", "request_craft_strike": "swing", "request_craft_weave": "gather", "request_take_up": "gather",
-	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "gather", "request_hold_e": "gather", "request_eat": "eat", "request_drink": "drink"}
+	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "gather", "request_hold_e": "gather", "request_haul_line": "gather", "request_eat": "eat", "request_drink": "drink"}
 ## How long a remote motion plays (their cooldown isn't sent): seconds,
 ## stretched to the motion's own limits.
 const REMOTE_S := 0.6
@@ -330,6 +330,7 @@ func _build(pid: int, p: Dictionary, inv: Dictionary, body: String, look: Dictio
 	tag.modulate = Maps.player_color(pid)
 	tag.no_depth_test = false
 	root.add_child(tag)
+	ShotPrivacy.mark(tag)   # names are left out of bug report screenshots
 	# What they do while an emote plays ("waves"), under their name.
 	var says := Label3D.new()
 	says.name = "says"
@@ -341,5 +342,6 @@ func _build(pid: int, p: Dictionary, inv: Dictionary, body: String, look: Dictio
 	says.modulate = UiStyle.TEXT
 	says.visible = false
 	root.add_child(says)
+	ShotPrivacy.mark(says)
 	add_child(root)
 	return root

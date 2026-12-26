@@ -22,7 +22,8 @@ static func shore_dist(world: VoxelWorld, x: float, z: float) -> float:
 
 ## A place on the beach of the sea nearest `from` (x, z), a few metres up
 ## from the water, or Vector2(INF, INF) with no sea within `reach` basins
-## (the F6 panel's "To the nearest sea shore", tests).
+## (the F6 panel's "To the nearest sea shore", tests). The mainland's shore,
+## never an island's (`nearest_island`).
 static func nearest_shore(world: VoxelWorld, from: Vector2, reach := 5) -> Vector2:
 	var s := world.world_seed
 	var b0 := Basins.cell_of(from.x, from.y)
@@ -43,7 +44,7 @@ static func nearest_shore(world: VoxelWorld, from: Vector2, reach := 5) -> Vecto
 			var p := c
 			while r < Basins.CELL:
 				p = c + dir * r
-				if Basins.sea_dist_at(p.x, p.y, s) > 4.0:
+				if Basins.sea_dist_at(p.x, p.y, s, false) > 4.0:
 					break
 				r += 4.0
 			if r < Basins.CELL and world.in_map_xz(floori(p.x), floori(p.y)) and p.distance_to(from) < best_d:
@@ -51,6 +52,33 @@ static func nearest_shore(world: VoxelWorld, from: Vector2, reach := 5) -> Vecto
 				best = p
 	return best
 
+
+
+## A place on the beach of the island nearest `from` (x, z), on the side
+## facing `from`, or Vector2(INF, INF) with none within `reach` basins (the
+## F6 panel's "To the nearest island", tests; Kyle, 2026-12-23).
+static func nearest_island(world: VoxelWorld, from: Vector2, reach := 5) -> Vector2:
+	var s := world.world_seed
+	var b0 := Basins.cell_of(from.x, from.y)
+	var best := Vector2(INF, INF)
+	var best_d := INF
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			for c in Basins.islands_of(b0 + Vector2i(dx, dz), s):
+				var mid := Vector2(c.x, c.y)
+				if mid.distance_to(from) >= best_d + c.z * 2.0:
+					continue
+				# In from the sea toward the island's middle, to the first dry land.
+				var dir := (mid - from).normalized() if from.distance_to(mid) > 1.0 else Vector2.RIGHT
+				var p := mid - dir * c.z * 2.0
+				for i in int(c.z * 2.0 / 2.0):
+					if Basins.sea_dist_at(p.x, p.y, s) > 4.0:
+						break
+					p += dir * 2.0
+				if world.in_map_xz(floori(p.x), floori(p.y)) and p.distance_to(from) < best_d:
+					best_d = p.distance_to(from)
+					best = p
+	return best
 
 ## Does the sea at shore distance `d` (below 0 out at sea) and row z stay
 ## open water in the cold (Kyle, question 2455)? Salt water freezes late:
@@ -88,18 +116,42 @@ static func ice_free(world: VoxelWorld, x: int, z: int) -> bool:
 ## neap range, about the middle. The same for every player: only the clock.
 static func tide_m(hours: float) -> float:
 	var c := GameData.climate("tides")
-	var spring := float(c.get("spring_range_m", 1.0))
-	var neap := float(c.get("neap_range_m", 0.5))
+	var spring := float(c.get("spring_range_m", 2.0))
+	var neap := float(c.get("neap_range_m", 1.0))
 	var phase := SkyLight.moon_phase(hours)
 	var moon_angle := (hours / 24.0 - phase) * TAU   # the moon's hour angle
 	var r := lerpf(neap, spring, 0.5 + 0.5 * cos(phase * 2.0 * TAU))
 	return -0.5 * spring + 0.5 * r * cos(2.0 * moon_angle)
 
 
-## Tell the world the tide (each frame, with Ice.refresh).
+## Tell the world the tide (each frame, with Ice.refresh). In the running
+## game the surface never jumps: when the clock does (a time skip), it rises
+## or falls to its new height at catch_up_mps (Kyle, 2026-12-25: "rise and
+## lower slowly instead of snapping to the next tide"). Everything that asks
+## for the sea's surface reads this one height, so swimming, aiming and the
+## drawn water agree on the way. The first call sets it at once.
 static func refresh(world: VoxelWorld, hours: float) -> void:
-	world.tide_m = 0.0 if Climate.is_fixed() else tide_m(hours)
+	var to := 0.0 if Climate.is_fixed() else tide_m(hours)
+	if world.tide_eases:
+		var now := Time.get_ticks_usec()
+		if world.tide_at_us >= 0:
+			to = eased(world.tide_m, to, (now - world.tide_at_us) / 1000000.0)
+		world.tide_at_us = now
+	world.tide_m = to
 	world.wave_hours = -1.0 if Climate.is_fixed() else hours   # and the waves (SeaWaves)
+	if not Engine.has_meta(SeaWaves.WORLD_META) or (Engine.get_meta(SeaWaves.WORLD_META) as WeakRef).get_ref() != world:
+		Engine.set_meta(SeaWaves.WORLD_META, weakref(world))   # the sea its animals ride (SeaWaves.lift_of)
+
+
+## The sea's surface `real_s` real seconds after it stood at `from`, on its
+## way to `to`: at most catch_up_mps (data/climate.json "tides"), slowing
+## over the last stretch. The clock's own tide is far slower (about 4 mm a
+## second, 4 cm while everyone sleeps), so it is followed without a lag.
+## A long frame (loading) counts as a tenth of a second.
+static func eased(from: float, to: float, real_s: float) -> float:
+	var top := float(GameData.climate("tides").get("catch_up_mps", 0.06))
+	var pace := minf(top, 0.03 + absf(to - from) * 0.25)
+	return move_toward(from, to, pace * clampf(real_s, 0.0, 0.1))
 
 
 ## How far the tide runs up a river from the shore line (metres): the
@@ -109,6 +161,11 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 ## step up (Kyle, 2026-12-23: the river stood a step above the sea at low
 ## water, ending in a wall).
 const TIDE_REACH := 12.0
+
+
+## The water a river's tidal reach keeps in its channel at low tide
+## (metres), as the water shader draws it (its river_keeps_m).
+const RIVER_KEEPS_M := 0.3
 
 
 ## How near the sea's shore the F3 screen shows the tide line (metres): a
@@ -128,7 +185,7 @@ static func debug_line(world: VoxelWorld, hours: float, at := Vector2(INF, INF))
 		return ""
 	if world == null or Climate.is_fixed():
 		return "Tide off"
-	var now := tide_m(hours)
+	var now := world.tide_m if world.tide_eases else tide_m(hours)   # where it stands, on its way after a time skip
 	var soon := tide_m(hours + 0.1)
 	var way := "rising" if soon > now + 0.0005 else ("falling" if soon < now - 0.0005 else "turning")
 	return "Tide %s below high water, %s" % [Units.length(-now, 2), way]
@@ -150,7 +207,9 @@ static func tide_alpha(d: float) -> int:
 
 ## How far the water's surface at (x, z) (metres) stands off its blocks'
 ## top: the tide out at sea and, fading, up the last reach of a river that
-## lies at the sea's level (tide_share); nothing in other fresh water.
+## lies at the sea's level (tide_share), where the river never falls below
+## RIVER_KEEPS_M of water (a 2 m tide would bare its bed while the shader
+## still draws it running); nothing in other fresh water.
 ## Cheap when the tide is at its top.
 static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 	if world == null or world.tide_m >= -0.001:
@@ -158,14 +217,19 @@ static func surface_shift(world: VoxelWorld, x: float, z: float) -> float:
 	var d := Basins.sea_dist_at(x, z, world.world_seed)
 	if d < 0.0:
 		return world.tide_m
+	if d < TidePools.CAVE_REACH_M and TidePools.cave_sea(world, floori(x), floori(z)):
+		return world.tide_m   # a sea cave takes the whole tide (TidePools)
 	if d >= TIDE_REACH or world.water_surface(floori(x), floori(z)) != Basins.SEA_LEVEL:
 		return 0.0
-	return world.tide_m * tide_share(d)
+	if TidePools.pool_depth(floori(x), floori(z), world.world_seed, d) > 0.0:
+		return 0.0   # a tide pool keeps its water whatever the tide (TidePools)
+	var deep := maxf(0.5, float(Basins.SEA_LEVEL - world.gen_height(floori(x), floori(z))))
+	return maxf(world.tide_m * tide_share(d), RIVER_KEEPS_M - deep)
 
 
 ## Is the water cell (micro mx, my, mz) still under the sea's surface at
-## the tide now? Only the top metre of the sea can stand empty when the
-## tide is out: above that its blocks are still water in the world, but
+## the tide now? The sea's top cells stand empty when the tide is out, as
+## far down as it has fallen: they are still water in the world, but
 ## nothing treats them as water (aiming, animals, plants; Kyle,
 ## 2026-12-23: crabs and seaweed were left sitting on the dry flats).
 ## True for fresh water and whenever the tide is in. The caller has seen
@@ -174,10 +238,11 @@ static func water_left(world: VoxelWorld, mx: int, my: int, mz: int) -> bool:
 	if world == null or world.tide_m >= -0.001:
 		return true
 	var top := my
-	while top - my < 2 and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
+	var fall := ceili(-world.tide_m * 2.0)   # the cells the tide has fallen
+	while top - my < fall and world.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
 		top += 1
-	if top - my >= 2:
-		return true   # more than the tide's metre over it
+	if top - my >= fall:
+		return true   # more water over it than the tide has taken
 	var shift := surface_shift(world, (mx + 0.5) * 0.5, (mz + 0.5) * 0.5)
 	return (my + 0.5) * 0.5 < (top + 1) * 0.5 + shift
 
@@ -217,26 +282,52 @@ static func tide_plant(e: Dictionary) -> bool:
 	return bool(GameData.plant(str(e.get("species", ""))).get("low_tide_lies", false))
 
 
-## How far a sea plant with "low_tide_lies" (data/plants.json) lies over
-## when the tide has left it (0 standing, 1 flat on the bed; asked for by
-## Kyle, 2026-12-23: "make the plants lay down that are not in the water
-## anymore, like real life"). Seaweed stands only while the water holds it
-## up: as the water over it falls below its height it bends over, and out
-## of the water it lies flat. At high water it stands as it grows.
-static func plant_lean(world: VoxelWorld, e: Dictionary, height_m: float) -> float:
-	if world == null or world.tide_m >= -0.001 or height_m <= 0.01:
-		return 0.0
-	if not tide_plant(e):
-		return 0.0
+## How high (metres over its foot) a sea plant with "low_tide_lies"
+## (data/plants.json) can stand now: the water over it, less a hand so it
+## stays under the ripples, 0 out of the water, INF for any other plant.
+## Seaweed is held up by the water and goes no higher than its surface: what
+## would reach above lies along the surface, and out of the water it lies
+## on the bed (Kyle, 2026-12-23: "make the plants lay down that are not in
+## the water anymore", and 2026-12-24: "the plants should stay at the top
+## of the water not past it"). The same at any tide.
+const PLANT_UNDER_M := 0.08
+
+
+static func plant_reach(world: VoxelWorld, e: Dictionary) -> float:
+	if world == null or not tide_plant(e):
+		return INF
 	# From the column data, never the blocks: drawing reaches land no one
 	# has filled, and a block read there fills it on the spot.
-	var d := depth_generated(world, e["pos"])
-	var h := minf(height_m, d.x)   # what the high water holds up
-	if h <= 0.01:
+	return reach_in(depth_generated(world, e["pos"]).y)
+
+
+## Water shallower than this holds seaweed up not at all: it lies flat on
+## the bed, as it does on the flats (Kyle, 2026-12-26: eelgrass stood up a
+## hand high on bare sand at low tide, where the tide left a film the water
+## doesn't draw, then "spawned in when the water came back").
+const PLANT_DRY_M := 0.2
+## From PLANT_DRY_M up to here it rises with the water, so the tide lifts
+## it smoothly instead of all at once; deeper, it stands PLANT_UNDER_M
+## under the surface.
+const PLANT_FLOAT_M := 0.45
+
+
+## How high (metres) seaweed stands in `depth` metres of water (plant_reach).
+static func reach_in(depth: float) -> float:
+	if depth <= PLANT_DRY_M:
 		return 0.0
-	# Weed is soft: once the water over it is under half its height it has
-	# fallen over (Kyle, 2026-12-23: "these plants need to lay down more flat").
-	return clampf((h - d.y) / (h * 0.5), 0.0, 1.0)
+	if depth < PLANT_FLOAT_M:
+		return (depth - PLANT_DRY_M) / (PLANT_FLOAT_M - PLANT_DRY_M) * (PLANT_FLOAT_M - PLANT_UNDER_M)
+	return depth - PLANT_UNDER_M
+
+
+## How far a plant `height_m` tall that may stand only `reach` metres high
+## (plant_reach) is laid over, 0 standing to 1 flat: for a far sprite
+## (lean_basis), which tips as a whole so its top meets the water.
+static func plant_lean(reach: float, height_m: float) -> float:
+	if height_m <= 0.01 or reach >= height_m:
+		return 0.0
+	return clampf(acos(clampf(reach / height_m, 0.0, 1.0)) / 1.5, 0.0, 1.0)
 
 
 ## The basis of a plant drawn leaning over by `lean` (plant_lean), about

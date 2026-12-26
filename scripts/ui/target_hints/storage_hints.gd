@@ -12,10 +12,27 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.info = Canoes.describe(c.authority, e)
 		b.acts.append(["E", "Open it (Get in to paddle, Hitch up to drag it)", true])
 		b.acts.append(["Hold E", "Get in to paddle", true])
+		b.acts.append(_drag_act(c, e))
 		return
 	if Haulers.is_hauler(e):
 		b.info = Haulers.describe(c.authority, e)
+	else:
+		var sr := StoreRooms.storage_line(c.authority, e)   # store rooms (Kyle, 2026-12-24)
+		if sr != "":
+			b.info += "\n" + sr
+		var dl := Storage.damp_line(c.authority, e)   # damp or rained on (question 4301)
+		if dl != "":
+			b.info += "\n" + dl
 	b.acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) else "Open it", true])
+	if Haulers.is_hauler(e):
+		b.acts.append(_drag_act(c, e))
+
+
+## Shift+E drags a hauler or boat with no panel open (Kyle, 2026-12-26).
+static func _drag_act(c: HintCtx, e: Dictionary) -> Array:
+	if int(e.get("hitched", -1)) == c.pid:
+		return ["Shift+E", "Let go of it", true]
+	return ["Shift+E", "Drag it", true]
 
 
 ## Line a pit with the held item to store food in it.

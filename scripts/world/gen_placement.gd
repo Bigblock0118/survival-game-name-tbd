@@ -68,7 +68,8 @@ static func bank_stone(gen: WorldGenerator, a: int, b: int, c: int, x: int, z: i
 	return "chert"
 
 
-## The stone of a river-worn hammerstone cobble: the limestone or granite the
+## The stone of a river-worn cobble (a knapping stone like the chert, struck
+## into a hammerstone on a rock; Block, 2026-12-25): the limestone or granite the
 ## roll gave (`base`), but some granite-share cobbles are quartzite and, on a
 ## volcanic field, half are basalt: both are classic hard hammers (Block,
 ## question 1042, 2026-12-21). Only the stone changes, never how many cobbles lie.
@@ -172,6 +173,8 @@ static func _cave_finds(gen: WorldGenerator, cc: Vector2i) -> Array:
 ## no region still to be made can read them (`drop_settled`). Cleared by run().
 static func _trees_of_column(gen: WorldGenerator, cc: Vector2i, n: Dictionary) -> Array:
 	var trees = gen._tree_cache.get(cc)
+	if trees is int or trees is PackedByteArray:
+		trees = FarLand.cached(gen, gen._tree_cache, cc)   # stowed with a far region, or packed: as it was
 	if trees == null:
 		trees = _place_trees(gen, n, Rect2i(cc.x * 16, cc.y * 16, 16, 16))
 		gen._tree_cache[cc] = trees
@@ -270,6 +273,63 @@ const MEADOW_TREES := 0.15
 
 ## Trees standing in the block rectangle r (one chance per 5 m cell, the
 ## tree's cell kept in its position: floor(pos / 5)).
+## The northern forests' tree shares (Block's biome list, number 4; first
+## draft, the numbers are open: question 4401). North of
+## WorldGenerator.MIXED_FROM_DEG the oaks, elms and yews give way: up to
+## MIXED_CONIFER of them at the mixed forest's south edge, MIXED_CONIFER_N
+## at the taiga's, become pine, spruce or birch (MIXED_SPLIT: spruce, then
+## pine, the rest birch). In the taiga every tree is spruce, pine, birch or
+## larch (TAIGA_SPLIT), and its pines and spruces of higher ground are
+## larch or birch now and then (TAIGA_HILL_LARCH, TAIGA_HILL_BIRCH). Hashes of their own, so every tree south of the
+## north keeps its place, species and size.
+const MIXED_CONIFER := 0.3
+const MIXED_CONIFER_N := 0.75
+const MIXED_SPLIT := [0.4, 0.75]
+const TAIGA_SPLIT := [0.45, 0.72, 0.88]
+const TAIGA_HILL_LARCH := 0.15
+const TAIGA_HILL_BIRCH := 0.12
+## Bilberry's share of its moor density on the taiga's floor.
+const TAIGA_BILBERRY := 0.5
+
+
+## [species, height] of the tree cell (gx, gz) at (x, z) in the north, from
+## the species `sp` and `height` it would have had further south.
+static func _northern(gen: WorldGenerator, forest: FastNoiseLite, x: int, z: int, gx: int, gz: int, sp: String, height: float) -> Array:
+	var mx := WorldGenerator.mixed_north(x, z, forest)
+	if mx <= 0.0:
+		return [sp, height]
+	var tg := WorldGenerator.taiga(x, z, forest)
+	var h01 := WorldGenerator.hash3(gx, 14, gz, gen.seed)
+	var roll := WorldGenerator.hash3(gx, 23, gz, gen.seed)
+	var pick := WorldGenerator.hash3(gx, 24, gz, gen.seed)
+	var broad := sp == "oak" or sp == "birch" or sp == "elm" or sp == "yew"
+	if roll < tg:
+		if not broad:
+			# The pines and spruces (on higher ground and the hills), the odd
+			# one a larch or a birch.
+			if pick < TAIGA_HILL_LARCH:
+				return ["larch", 13.0 + h01 * 6.0]
+			if pick > 1.0 - TAIGA_HILL_BIRCH:
+				return ["birch", 9.0 + h01 * 5.0]
+			return [sp, height]
+		if pick < TAIGA_SPLIT[0]:
+			return ["spruce", 11.0 + h01 * 7.0]
+		if pick < TAIGA_SPLIT[1]:
+			return ["pine", 11.0 + h01 * 6.0]
+		if pick < TAIGA_SPLIT[2]:
+			return ["birch", 9.0 + h01 * 5.0]
+		return ["larch", 13.0 + h01 * 6.0]
+	if sp == "birch" or not broad:
+		return [sp, height]
+	if WorldGenerator.hash3(gx, 25, gz, gen.seed) < mx * lerpf(MIXED_CONIFER, MIXED_CONIFER_N, WorldGenerator.north_frac(z)):
+		if pick < MIXED_SPLIT[0]:
+			return ["spruce", 11.0 + h01 * 6.0]
+		if pick < MIXED_SPLIT[1]:
+			return ["pine", 11.0 + h01 * 6.0]
+		return ["birch", 9.0 + h01 * 5.0]
+	return [sp, height]
+
+
 ## Share of the lowland wood's tree cells the wildwood keeps: its beeches and
 ## lindens are bigger trees standing further apart, their crowns still closing.
 const WILDWOOD_KEEP := 0.55
@@ -288,6 +348,7 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 	var plains: FastNoiseLite = n["plains"]
 	var hills: FastNoiseLite = n["hills"]
 	var tree_oc := gen._outcrops_at(float(r.get_center().x), float(r.get_center().y))
+	var fens := gen.fens_near(r.get_center().x, r.get_center().y)
 	for gz in range(floori(r.position.y / float(cell)), floori((r.end.y - 1) / float(cell)) + 1):
 		for gx in range(floori(r.position.x / float(cell)), floori((r.end.x - 1) / float(cell)) + 1):
 			var x := gx * cell + int(WorldGenerator.hash3(gx, 10, gz, gen.seed) * cell)
@@ -325,6 +386,11 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			var roll := WorldGenerator.hash3(gx, 12, gz, gen.seed)
 			if roll > p:
 				continue
+			# A fen is open ground: the odd small birch on it, none on the
+			# bog's moss or the bare peat (neither is grass).
+			var fen := Fens.share_in(fens, x, z) if not fens.is_empty() else 0.0
+			if fen > 0.0 and WorldGenerator.hash3(gx, 19, gz, gen.seed) < fen * Fens.TREES_LOST:
+				continue
 			var hs := WorldGenerator.hash3(gx, 13, gz, gen.seed)
 			var sp: String
 			var height: float
@@ -349,6 +415,12 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			elif hb > 0.95:
 				sp = "yew"
 				height = 6.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 4.0
+			# The northern forests (Block's biome list, number 4): the mixed
+			# forest's conifers and birches, then the taiga's (_northern).
+			if z < 0:
+				var north := _northern(gen, forest, x, z, gx, gz, sp, height)
+				sp = north[0]
+				height = north[1]
 			# The southern wildwood (Block's biome list, number 5): beech and
 			# linden take the lowland wood's place, taller and wider apart
 			# (WILDWOOD_KEEP of the cells), with the odd oak among them. Elms
@@ -409,6 +481,10 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 				radius = 0.3 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.15   # old trees, still within question 91's 0.45 m
 			elif small:
 				radius = 0.2 + WorldGenerator.hash3(gx, 15, gz, gen.seed) * 0.08   # fruit trees stay slight
+			if fen > 0.5:
+				sp = "birch"
+				height = 5.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 3.0
+				radius = 0.2
 			if share < 1.0:
 				height *= lerpf(0.45, 1.0, share)   # stunted near the tree line
 				radius *= lerpf(0.7, 1.0, share)
@@ -450,8 +526,8 @@ static func _place_deadfall(gen: WorldGenerator, trees: Array, r: Rect2i) -> Arr
 	return out
 
 
-## Milestone 2 gathering: fallen sticks under trees, cobbles (hammerstones)
-## along the stream, chert nodules on the limestone hill, nettle patches in
+## Milestone 2 gathering: fallen sticks under trees, cobbles (knapping stones
+## of granite, limestone, quartzite or basalt) along the stream, chert nodules on the limestone hill, nettle patches in
 ## the damp valley. Deterministic from the seed.
 ## Cobbles along the banks of the drainage basins' rivers and streams (a
 ## sample every 5 m along each channel, either side) and on their fords'
@@ -501,7 +577,7 @@ static func _basin_cobbles(gen: WorldGenerator, r: Rect2i, reg: Vector2i) -> Arr
 						continue
 					var mat := "limestone" if WorldGenerator.hash3(key + salt, 43, side, gen.seed) < 0.3 else "granite"
 					var cond := "weathered" if WorldGenerator.hash3(key + salt, 44, side, gen.seed) < 0.3 else "sound"
-					out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", cobble_stone(gen, mat, key + salt, 56, side, x, z), cond), g))
+					out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", cobble_stone(gen, mat, key + salt, 56, side, x, z), cond), g))
 			along += seg
 	for f in gen._bfords_of(reg):
 		var fp: Vector2 = f["pos"]
@@ -524,7 +600,7 @@ static func _basin_cobbles(gen: WorldGenerator, r: Rect2i, reg: Vector2i) -> Arr
 			if WorldGenerator.hash3(fi, 49, j, gen.seed) < WorldGenerator.BANK_CHERT:
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, fi, 55, j, x, z), "weathered"), g))
 				continue
-			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", cobble_stone(gen, "limestone" if WorldGenerator.hash3(fi, 48, j, gen.seed) < 0.3 else "granite", fi, 56, j, x, z), "sound"), g))
+			out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", cobble_stone(gen, "limestone" if WorldGenerator.hash3(fi, 48, j, gen.seed) < 0.3 else "granite", fi, 56, j, x, z), "sound"), g))
 	return out
 
 
@@ -550,7 +626,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 		out.append(WorldGenerator._item(Gathering.stack_of("stick", t["species"], cond, 1 + int(h < 0.2)), g))
 	var river: FastNoiseLite = n["river"]
 	var stream: FastNoiseLite = n["stream"]
-	# Cobbles (hammerstones) along both banks of the river and every stream.
+	# Cobbles (knapping stones, the hard ones struck into hammerstones) along both banks of the river and every stream.
 	var banks: Array = []   # [x, z, half width, salt]
 	var rx := WorldGenerator.region_of(r.position.x)
 	var reg := Vector2i(rx, floori(float(r.position.y) / WorldGenerator.REGION))
@@ -590,7 +666,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				var hc := WorldGenerator.hash3(key + salt, 54, side, gen.seed)
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, key + salt, 55, side, x, z), "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
 				continue
-			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", cobble_stone(gen, mat, key + salt, 56, side, x, z), cond), g))
+			out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", cobble_stone(gen, mat, key + salt, 56, side, x, z), cond), g))
 	# Cobbles pile up on the gravel bars at the fords.
 	for fz in gen._fords_col(r):
 		if fz + 5 < r.position.y or fz - 5 >= r.end.y:
@@ -612,10 +688,11 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			if WorldGenerator.hash3(fi, 49, j, gen.seed) < WorldGenerator.BANK_CHERT:
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, fi, 55, j, x, z), "weathered"), g))
 				continue
-			out.append(WorldGenerator._item(Gathering.stack_of("hammerstone", cobble_stone(gen, mat, fi, 56, j, x, z), "sound"), g))
+			out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", cobble_stone(gen, mat, fi, 56, j, x, z), "sound"), g))
 	out.append_array(_basin_cobbles(gen, r, reg))
 	var outcrop: FastNoiseLite = n["outcrop"]
 	gen._outcrop_noise = outcrop
+	gen._forest_noise = n["forest"]
 	var cell := 5
 	var near_oc := PackedVector2Array()
 	var centre := Vector2(r.get_center())
@@ -640,9 +717,6 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				var oc_stone := "flint" if WorldGenerator.hash3(gx, 56, gz, gen.seed) < OUTCROP_FLINT else "chert"
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", oc_stone, cond), g))
 	cell = 7
-	var spi := 0
-	var species: Array = GameData.plants_cfg("species").keys()
-	species.sort()
 	# Plants grow in patches and clumps (PlantPlacement); one stand per block.
 	var taken := {}
 	# The fallen logs that can lie in r (from trees up to TREE_MARGIN away),
@@ -650,55 +724,145 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 	var logs := _place_deadfall(gen, trees, r.grow(WorldGenerator.TREE_MARGIN))
 	# The ponds around, listed once for every pond and marsh species.
 	var near_ponds := gen._ponds_near(reg)
-	for sp in species:
-		var pd := GameData.plant(sp)
-		if str(pd["where"]) == "stump":
-			continue   # shoots come up only on a felled stump (StumpShoots), never generated, and take no salt
-		# A species added later names its own place_salt, so the species
-		# before it keep their salts (and their stands where they were).
-		if not pd.has("place_salt"):
-			spi += 1
-		var where: String = pd["where"]
-		var dens := float(pd["density"])
-		var salt := int(pd.get("place_salt", 100 * spi))
+	var table := _plant_table(gen)
+	# Parents whose clumps can reach r (CLUMP_REACH), every species' at once:
+	# the stands of each parent cell are worked out once for all the species
+	# (`_cell_clumps`: a parent near a column edge serves up to 4 columns)
+	# and only the species with a clump there are listed, so a column no
+	# longer asks about every species in every cell (51 species in 16 to 25
+	# cells, most of them with nothing; the 2026-12-24 loading pass: two
+	# thirds of the time a region's entities took to place).
+	# `by_sp` keeps each species' clumps in the cells' order.
+	var by_sp := {}   # index in `table` -> [stands of one parent, ...]
+	var pr := r.grow(WorldGenerator.CLUMP_REACH)
+	for gz in range(maxi(floori(gen.world.min_blocks.z / float(cell)), floori(pr.position.y / float(cell))), floori((pr.end.y - 1) / float(cell)) + 1):
+		for gx in range(maxi(floori(gen.world.min_blocks.x / float(cell)), floori(pr.position.x / float(cell))), floori((pr.end.x - 1) / float(cell)) + 1):
+			var pc := Vector2i((gx * cell) >> 4, (gz * cell) >> 4)   # the parent cell's column (drop_settled)
+			var per = gen._clump_cache.get(pc)
+			if per is int or per is PackedByteArray:
+				per = FarLand.cached(gen, gen._clump_cache, pc)   # stowed with a far region, or packed: as it was
+			if per == null:
+				per = {}
+				gen._clump_cache[pc] = per
+				_note_cached(gen, pc)
+			var key := Vector2i(gx, gz)
+			var found = (per as Dictionary).get(key)
+			if found == null:
+				found = _cell_clumps(gen, table, gx, gz, cell, trees)
+				(per as Dictionary)[key] = found
+			for f in found:
+				var si: int = f[0]
+				if not by_sp.has(si):
+					by_sp[si] = []
+				(by_sp[si] as Array).append(f[1])
+	# Each species in turn (its order decides who gets a block two would
+	# take): its pond shallows, marsh ring or sea band, then its clumps.
+	# Stands are kept only inside r, after every earlier claim on the block.
+	var sea_basins = null
+	for si in table.size():
+		var row: Array = table[si]
+		var sp: String = row[0]
+		var pd: Dictionary = row[1]
+		var where: String = row[2]
+		var dens: float = row[3]
+		var salt: int = row[4]
 		if where == "stream_edge":
 			out.append_array(_place_pond_shallows(gen, sp, dens, salt, taken, r, near_ponds))
 		if where == "marsh":
 			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds, logs))
 			continue
 		if where.begins_with("sea_"):
-			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r))
+			if sea_basins == null:
+				sea_basins = Basins.seas_for(Rect2(r), gen.seed)   # once for every sea species
+			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r, sea_basins, row[6]))
+			if pd.has("pools"):
+				out.append_array(_place_pools(gen, sp, float(pd["pools"]), salt + 31, taken, r))   # tide pools too (question 4957)
 			continue
-		# Parents whose clumps can reach r (CLUMP_REACH); stands are kept
-		# only inside r, after every earlier claim on the same block.
-		var pr := r.grow(WorldGenerator.CLUMP_REACH)
-		for gz in range(maxi(floori(gen.world.min_blocks.z / float(cell)), floori(pr.position.y / float(cell))), floori((pr.end.y - 1) / float(cell)) + 1):
-			for gx in range(maxi(floori(gen.world.min_blocks.x / float(cell)), floori(pr.position.x / float(cell))), floori((pr.end.x - 1) / float(cell)) + 1):
-				# The clump's stands are worked out once per parent and kept
-				# (a parent near a column edge serves up to 4 columns); each
-				# column then claims the ones inside it in the same order.
-				# Clumps reach at most CLUMP_REACH, so a parent outside pr
-				# has no stand in r and needs no check.
-				var key := Vector3i(gx, gz, salt)
-				var pc := Vector2i((gx * cell) >> 4, (gz * cell) >> 4)   # the parent cell's column (drop_settled)
-				var per = gen._clump_cache.get(pc)
-				if per == null:
-					per = {}
-					gen._clump_cache[pc] = per
-					_note_cached(gen, pc)
-				var stands = (per as Dictionary).get(key)
-				if stands == null:
-					var x := gx * cell + int(WorldGenerator.hash3(gx, 60 + salt, gz, gen.seed) * cell)
-					var z := gz * cell + int(WorldGenerator.hash3(gx, 61 + salt, gz, gen.seed) * cell)
-					stands = [] if not gen._inside(x, z, 0) else _clump_stands(gen, sp, pd, where, dens, x, z, gx, gz, salt, trees)
-					(per as Dictionary)[key] = stands
-				for e in stands:
-					var ep: Vector3 = e["pos"]
-					var b := Vector2i(floori(ep.x), floori(ep.z))
-					if r.has_point(b) and not taken.has(b) and _free_site(gen, ep, logs):
-						taken[b] = true
-						out.append(e)
+		for stands in by_sp.get(si, []):
+			for e in stands:
+				var ep: Vector3 = e["pos"]
+				var b := Vector2i(floori(ep.x), floori(ep.z))
+				if r.has_point(b) and not taken.has(b) and _free_site(gen, ep, logs):
+					taken[b] = true
+					out.append(e)
 	return out
+
+
+## The plant species the generator places, in the order they claim ground
+## (by name), each as [species, its data, where, density, salt, the most its
+## parent roll can be and still pass, the most its parent weight can be]. Worked out once per generator
+## (`gen._plant_rows`). Stump shoots are left out: they come up only on a
+## felled stump (StumpShoots), are never generated and take no salt.
+## A species added later names its own place_salt, so the species before it
+## keep their salts (and their stands where they were).
+static func _plant_table(gen: WorldGenerator) -> Array:
+	if not gen._plant_rows.is_empty():
+		return gen._plant_rows
+	gen._clump_rows = PackedInt32Array()
+	gen._clump_add = PackedInt64Array()
+	gen._clump_most = PackedFloat64Array()
+	var species: Array = GameData.plants_cfg("species").keys()
+	species.sort()
+	var spi := 0
+	var rows: Array = []
+	for sp in species:
+		var pd := GameData.plant(sp)
+		if str(pd["where"]) == "stump" or str(pd["where"]) == "farmed":
+			continue
+		if not pd.has("place_salt"):
+			spi += 1
+		var dens := float(pd["density"])
+		# A parent's roll passes at most at density times the weight inside
+		# a colony (PlantPlacement.parent_weight), in its full habitat.
+		var cover := float(pd.get("patch_cover", 1.0))
+		var most := 1.0 / PlantPlacement.mean_clump(pd)
+		if cover < 1.0:
+			most = 1.0 / ((cover + (1.0 - cover) * PlantPlacement.OFF_PATCH) * PlantPlacement.mean_clump(pd))
+		var where := str(pd["where"])
+		var salt := int(pd.get("place_salt", 100 * spi))
+		if where != "marsh" and not where.begins_with("sea_"):   # the species that grow in clumps (_cell_clumps)
+			gen._clump_rows.append(rows.size())
+			gen._clump_add.append((62 + salt) * 668265263)
+			gen._clump_most.append(dens * most)
+		rows.append([str(sp), pd, where, dens, salt, dens * most, most])
+	gen._plant_rows = rows
+	return rows
+
+
+## The clumps whose parent stand is in 7 m cell (gx, gz), for every species
+## that grows in clumps: [[index in `table`, its stands], ...], only the
+## species with a stand. Most species have none in a cell: a parent's roll
+## is looked at first, against the most it could ever need (`table`'s last
+## entry: the same roll `_clump_stands` makes, so the outcome is the same),
+## and only one that could pass has its habitat and colony worked out.
+static func _cell_clumps(gen: WorldGenerator, table: Array, gx: int, gz: int, cell: int, trees: Array) -> Array:
+	var found: Array = []
+	var s := gen.seed
+	# WorldGenerator.hash3(gx, 62 + salt, gz, seed), with the part that is
+	# the same for every species worked out once and each species' own part
+	# read from a list (`_plant_table` made both lists).
+	var base := gx * 374761393 + gz * 1442695041 + s * 144665
+	var which: PackedInt32Array = gen._clump_rows
+	var add: PackedInt64Array = gen._clump_add
+	var most: PackedFloat64Array = gen._clump_most
+	for k in which.size():
+		var h: int = (base + add[k]) & 0xFFFFFFFF
+		h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+		h = h ^ (h >> 16)
+		var roll := float(h & 0xFFFF) / 65536.0
+		if roll > most[k]:
+			continue
+		var si := which[k]
+		var row: Array = table[si]
+		var salt: int = row[4]
+		var x := gx * cell + int(WorldGenerator.hash3(gx, 60 + salt, gz, s) * cell)
+		var z := gz * cell + int(WorldGenerator.hash3(gx, 61 + salt, gz, s) * cell)
+		if not gen._inside(x, z, 0):
+			continue
+		var stands := _clump_stands(gen, row[0], row[1], row[2], row[3], x, z, gx, gz, salt, trees, roll, row[6])
+		if not stands.is_empty():
+			found.append([si, stands])
+	return found
 
 
 ## Whether a plant stand can come up at g: not on a tree's block (trees
@@ -727,11 +891,22 @@ static func log_over(logs: Array, p: Vector3) -> bool:
 
 ## Every stand the clump of parent cell (gx, gz) can have, before claims:
 ## [] when the parent cell has no clump. Stand positions are block centres.
-static func _clump_stands(gen: WorldGenerator, sp: String, pd: Dictionary, where: String, dens: float, x: int, z: int, gx: int, gz: int, salt: int, trees: Array) -> Array:
+## `roll` is the parent's roll when the caller has made it already, and
+## `most` the most PlantPlacement.parent_weight can be for the species (its
+## weight inside a colony): a roll that fails even at that is turned down
+## before the colony field is worked out (16 hashes), which is most of them
+## outside the species' habitat.
+static func _clump_stands(gen: WorldGenerator, sp: String, pd: Dictionary, where: String, dens: float, x: int, z: int, gx: int, gz: int, salt: int, trees: Array, roll := -1.0, most := INF) -> Array:
 	var p := _habitat(gen, where, x, z) * dens
+	# A plant of the south ("not_taiga") thins out into the taiga and is
+	# gone in it (wild grains, blackberry, elder, ramsons; question 4403).
+	if p > 0.0 and z < 0 and bool(pd.get("not_taiga", false)):
+		p *= 1.0 - WorldGenerator.taiga(x, z, gen._forest_noise)
 	if p <= 0.0:
 		return []
-	if WorldGenerator.hash3(gx, 62 + salt, gz, gen.seed) > p * PlantPlacement.parent_weight(pd, x, z, salt, gen.seed):
+	if roll < 0.0:
+		roll = WorldGenerator.hash3(gx, 62 + salt, gz, gen.seed)
+	if roll > p * most or roll > p * PlantPlacement.parent_weight(pd, x, z, salt, gen.seed):
 		return []
 	var g := _plant_site(gen, where, x, z, trees)
 	if g == Vector3.INF:
@@ -764,6 +939,26 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 			# The granite moor (Block's biome plan): its heath, and the peat
 			# of its wet hollows (_plant_site checks the ground itself).
 			return 0.0 if Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty() else 1.0
+		"fen", "bog", "bog_pool":
+			# Fens and raised bogs (Fens): the fen's wet grass, the bog's
+			# moss (_plant_site checks the ground), the fen lake's edge.
+			var fens := gen.fens_near(x, z)
+			if fens.is_empty():
+				return 0.0
+			if where == "bog_pool":
+				return 1.0 if Fens.shore_in(fens, x, z) < Fens.POOL_EDGE else 0.0
+			return 1.0 if Fens.share_in(fens, x, z) > 0.5 else 0.0
+		"taiga":
+			# The taiga's floor (Block's biome list, number 4), off the water's edge.
+			return 0.0 if z >= 0 or dist < 5.0 else WorldGenerator.taiga(x, z, gen._forest_noise)
+		"taiga_wet":
+			# The taiga's wet ground: round its ponds, streams and bogs.
+			return 0.0 if z >= 0 or dist < 2.5 or dist > 12.0 else WorldGenerator.taiga(x, z, gen._forest_noise)
+		"moor_taiga":
+			# The moor's heath and the taiga's floor alike (bilberry).
+			if not Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty():
+				return 1.0
+			return 0.0 if z >= 0 or dist < 5.0 else WorldGenerator.taiga(x, z, gen._forest_noise) * TAIGA_BILBERRY
 	return 0.0
 
 
@@ -779,31 +974,40 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 		return Vector3.INF
 	if where == "stream_edge":
 		return _shallow_bed(gen, x, z)
+	# The trees a woodland plant needs near it are looked for first: that
+	# reads only the cached trees, a fifth of what reading the ground costs,
+	# and most sites of an under-a-tree species have no such tree (a stand
+	# is at its block's centre, and only x and z count).
+	var c := Vector3(x + 0.5, 0.0, z + 0.5)
+	if where == "forest" and _trees_around(gen, c, 4.0, false) == 0:
+		return Vector3.INF
+	if where == "under_oak" and _trees_around(gen, c, 3.0, true) == 0:
+		return Vector3.INF
+	if where == "under_beech" and _trees_around(gen, c, 4.0, false, "beech") == 0:
+		return Vector3.INF   # beech mast (the wildwood)
+	if where == "under_crab_apple" and _trees_around(gen, c, 3.0, false, "crab_apple") == 0:
+		return Vector3.INF   # fallen fruit (the wildwood's edges)
+	if where == "under_wild_cherry" and _trees_around(gen, c, 3.0, false, "wild_cherry") == 0:
+		return Vector3.INF
+	if where == "under_birch" and _trees_around(gen, c, 3.0, false, "birch") == 0:
+		return Vector3.INF   # ceps and fly agarics (Block, question 2020)
 	var g := gen._ground(x, z)
 	if g == Vector3.INF:
 		return Vector3.INF
 	var on := VoxelDefs.GRASS
-	if where == "moor":
+	if where == "moor" or (where == "moor_taiga" and not Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty()):
 		on = gen._heath
 	elif where == "moor_wet":
 		on = gen._peat
+	elif where == "bog":
+		on = gen._bog_moss
 	var top := gen.gen_ground(x, gen._surface(x, z), z)
 	# On the wildwood's leaf litter only woodland plants come up: under the
 	# closed canopy there is little undergrowth.
-	if top != on and not (top == gen._forest_floor and where in FLOOR_WHERES):
+	if top != on and not (top == gen._forest_floor and where in FLOOR_WHERES) and not (where == "bog_pool" and top == VoxelDefs.CLAY):
 		return Vector3.INF
-	if where == "forest" and _trees_around(gen, g, 4.0, false) == 0:
-		return Vector3.INF
-	if where == "under_oak" and _trees_around(gen, g, 3.0, true) == 0:
-		return Vector3.INF
-	if where == "under_beech" and _trees_around(gen, g, 4.0, false, "beech") == 0:
-		return Vector3.INF   # beech mast (the wildwood)
-	if where == "under_crab_apple" and _trees_around(gen, g, 3.0, false, "crab_apple") == 0:
-		return Vector3.INF   # fallen fruit (the wildwood's edges)
-	if where == "under_wild_cherry" and _trees_around(gen, g, 3.0, false, "wild_cherry") == 0:
-		return Vector3.INF
-	if where == "under_birch" and _trees_around(gen, g, 3.0, false, "birch") == 0:
-		return Vector3.INF   # ceps and fly agarics (Block, question 2020)
+	if (where == "taiga" or (where == "moor_taiga" and on == VoxelDefs.GRASS)) and _trees_around(gen, g, 5.0, false) == 0:
+		return Vector3.INF   # the dwarf shrubs and lichens of the taiga's floor grow under its trees
 	return g
 
 
@@ -918,15 +1122,31 @@ const SEA_WHERE := {
 	"sea_flats": {"out": [0.0, 60.0], "deep": [0.4, 1.0], "bed": VoxelDefs.SAND},   # sand the low tide bares
 	"sea_sand": {"out": [2.0, 90.0], "deep": [0.4, 2.6], "bed": VoxelDefs.SAND},
 	"sea_gravel": {"out": [3.0, 200.0], "deep": [0.9, 6.1], "bed": VoxelDefs.GRAVEL},
+	# Seabird nests on the dry land of the islands out at sea, skerries and
+	# stacks too, never a shoal's islets (Kyle, 2026-12-24; Animals.on_island).
+	"sea_island": {"out": [-INF, 0.0], "deep": [0.0, 0.0], "bed": -1},
+	# Sea biomes (asked for by Kyle, 2026-12-24; SeaBiomes): kelp forests on
+	# the rocky reefs, seagrass meadows on sheltered sand, mussel beds on the
+	# rock and gravel of the low-water line. "bed" ROCK_BED is any bare rock.
+	"sea_meadow": {"out": [3.0, 140.0], "deep": [0.4, 4.1], "bed": VoxelDefs.SAND, "zone": "meadow"},
+	"sea_reef": {"out": [12.0, 600.0], "deep": [2.0, 24.0], "bed": ROCK_BED},
+	"sea_rocks": {"out": [0.0, 40.0], "deep": [0.4, 2.1], "bed": ROCK_OR_GRAVEL},
+	"sea_oyster": {"out": [4.0, 150.0], "deep": [0.4, 6.1], "bed": ROCK_OR_GRAVEL},
 }
+const ROCK_BED := -2
+const ROCK_OR_GRAVEL := -3
 
 
 ## The sea plants and shore crabs of one sea `where` in r: a grid point every
 ## 2 blocks inside its band, kept by density and the species' patches
 ## (PlantPlacement.parent_weight), standing on the bed under the water.
-static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+## `seas`: Basins.seas_for(r), listed once by the caller for every sea
+## species. `most`: the most the species' patch weight can be (`_plant_table`):
+## a point whose roll fails even at that is passed over before its patch
+## field is worked out, which is most points (the loading pass, 2026-12-24:
+## a region at the coast took three times as long to place as one inland).
+static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: float, salt: int, taken: Dictionary, r: Rect2i, seas: PackedVector4Array, most := INF) -> Array:
 	var out: Array = []
-	var seas := Basins.seas_for(Rect2(r), gen.seed)
 	if seas.is_empty():
 		return out
 	var wh: Dictionary = SEA_WHERE[pd["where"]]
@@ -937,29 +1157,80 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 		for x in range(r.position.x + posmod(-r.position.x, 2), r.end.x, 2):
 			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
 				continue
-			if WorldGenerator.hash3(x, 69 + salt, z, gen.seed) > w * PlantPlacement.parent_weight(pd, x, z, salt + 7, gen.seed):
+			var roll := WorldGenerator.hash3(x, 69 + salt, z, gen.seed)
+			if roll > w * most or roll > w * PlantPlacement.parent_weight(pd, x, z, salt + 7, gen.seed):
 				continue
 			var out_m := -Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
 			if out_m < float(band[0]) or out_m > float(band[1]):
 				continue
-			var bed := _sea_bed(gen, x, z)
+			if pd["where"] == "sea_island" and not _seabird_isle(seas, gen.seed, x + 0.5, z + 0.5):
+				continue
+			if wh.get("zone", "") == "meadow" and not SeaBiomes.in_meadow(x + 0.5, z + 0.5, out_m, gen.seed):
+				continue
+			var bed := _sea_bed(gen, x, z, ceili(float(deep[1])))
 			if bed.w < float(deep[0]) or bed.w > float(deep[1]):
 				continue
-			if int(wh["bed"]) >= 0 and gen.gen_ground(x, gen._surface(x, z), z) != int(wh["bed"]):
+			if not _sea_bed_is(gen, x, z, int(wh["bed"])):
 				continue
 			taken[Vector2i(x, z)] = true
 			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)), x, z, salt, gen.seed))
 	return out
 
 
+## Is (x, z) on an island out at sea, or a skerry or stack, where seabirds
+## nest (as Animals.on_island has it, from the seas alone)? Static.
+static func _seabird_isle(seas: PackedVector4Array, s: int, x: float, z: float) -> bool:
+	if Basins.sea_dist(seas, x, z, s, false) >= 0.0:
+		return false
+	var isle := Basins.island_at(seas, x, z)
+	return isle.z >= Basins.ISLE_R_LO or isle.w >= Basins.SKERRY_W
+
+
+## Is the bed at (x, z) of the kind a sea `where` asks for: a block id, -1
+## any, ROCK_BED bare rock, ROCK_OR_GRAVEL either.
+static func _sea_bed_is(gen: WorldGenerator, x: int, z: int, want: int) -> bool:
+	if want == -1:
+		return true
+	var g := gen.gen_ground(x, gen._surface(x, z), z)
+	if want >= 0:
+		return g == want
+	if want == ROCK_OR_GRAVEL and g == VoxelDefs.GRAVEL:
+		return true
+	return VoxelDefs.harvest_class(g) == VoxelDefs.CLASS_STONE and g != VoxelDefs.GRAVEL
+
+
+## Weed and shore crabs in the tide pools on the rock shelves (TidePools;
+## Kyle, question 4957): a chance `dens` per pool block, on its bed.
+static func _place_pools(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i) -> Array:
+	var out: Array = []
+	var seas := Basins.seas_for(Rect2(r), gen.seed)
+	if seas.is_empty():
+		return out
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
+				continue
+			if WorldGenerator.hash3(x, 71 + salt, z, gen.seed) > dens:
+				continue
+			var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed)
+			if TidePools.pool_depth(x, z, gen.seed, sdist) <= 0.0:
+				continue
+			var bed := _sea_bed(gen, x, z)
+			if bed.w < 0.4:
+				continue
+			taken[Vector2i(x, z)] = true
+			out.append(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)))
+	return out
+
+
 ## The top of the bed at column (x, z) and the depth of water over it
 ## (w, metres; 0 on dry ground).
-static func _sea_bed(gen: WorldGenerator, x: int, z: int) -> Vector4:
+static func _sea_bed(gen: WorldGenerator, x: int, z: int, most := 8) -> Vector4:
 	var h := gen._surface(x, z)
 	var top := float(h) + (0.5 if gen.gen_is_half(x, h, z) else 1.0)
 	var depth := 0.5 if gen.gen_is_wet_half(x, h, z) else 0.0
 	var y := h + 1
-	while depth < 8.0 and gen.gen_block(x, y, z) == VoxelDefs.WATER:
+	while depth < float(most) and gen.gen_block(x, y, z) == VoxelDefs.WATER:
 		depth += 1.0
 		y += 1
 	return Vector4(x + 0.5, top, z + 0.5, depth)

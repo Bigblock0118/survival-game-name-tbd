@@ -209,17 +209,21 @@ static func text_for(step: String, f: Dictionary) -> String:
 	var pos: Vector3 = f.get("pos", Vector3.ZERO)
 	match step:
 		"sticks":
-			return "Pick up fallen sticks under the trees (E): look for dry ones, not rotting or green."
+			return "Pick up fallen sticks under the trees (right click): look for dry ones, not rotting or green."
 		"digging_stick":
 			if held == "stick" and str(f.get("aim", "")) == "voxel":
 				return "Lay this stick on the ground (right-click), press E on it and make a digging stick."
 			return "Right-click a stick onto the ground, press E on it and make a digging stick by hand."
 		"hammerstone":
-			return "Find a rounded hammerstone on a stream or river bank and pick it up (E)."
+			# Struck from a hard bank cobble on rock (Block, 2026-12-25), a knapping
+			# stone like the chert (the same item, Block, 2026-12-25).
+			if have.has("chert_nodule"):
+				return "Right-click a granite, quartzite or basalt cobble onto solid rock, press E and strike it into a hammerstone."
+			return "Pick up a granite, quartzite or basalt cobble by a stream (right click): it makes a hammerstone."
 		"chert":
 			var oc := nearest_outcrop(pos, f.get("outcrops", PackedVector2Array(WorldGenerator.OUTCROPS)))
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
-				return "Pick up a chert stone (E) from among the stones of this limestone hill."
+				return "Pick up a chert stone (right click) from among the stones of this limestone hill."
 			# Some wash down among the bank cobbles too (WorldGenerator.BANK_CHERT).
 			# No compass direction (Block, question 750: no directional hints).
 			return "Find a chert stone among the stream cobbles, or on a limestone hill."
@@ -473,7 +477,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
 		"dressed": dressed_warm(inv),
-		"hand_craft": HandAssembly.hint_text(authority, pid) if Inventory.get_slot(inv, Hands.OFFHAND) != null and held != null else ""}
+		"hand_craft": HandAssembly.hint_text(authority, pid) if held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held)) else ""}
 
 
 ## {"id", "text"} of the hint to show now, or {} (hints off, all steps done,
@@ -513,12 +517,12 @@ func hint(f: Dictionary) -> Dictionary:
 		id = str(shelter_hint(f.get("have", {}))[0])
 	elif step == "hafted":
 		id = str(hafted_hint(f.get("have", {}))[0])
-	if step == "" or dismissed.has(id):
+	# The steps up to the first fire are the start steps' job now (Block,
+	# 2026-12-26: "couldn't we remove the original tips?"): the ladder starts
+	# at what comes after the fire.
+	if step == "" or before_fire(step) or dismissed.has(id):
 		return {}
-	var text := text_for(step, f)
-	if before_fire(step) and float(f.get("hour", 12.0)) >= EVENING_H:
-		text = "Before dark: " + text   # nights are close to freezing (Block, 2026-12-19)
-	return {"id": id, "text": text}
+	return {"id": id, "text": text_for(step, f)}
 
 
 ## H: hide this step's hint for good.

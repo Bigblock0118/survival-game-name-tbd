@@ -23,6 +23,7 @@ A tester who wants the log read sends the file themselves.
 - `tip`: each help tip when it first shows (`HUD.tip`).
 - `stuck`: movement keys held for 3 seconds on foot (not flying, boating, climbing, asleep or in a menu) while moving less than 0.4 blocks sideways, at most once every 30 seconds, with the place and the held item.
 - `spike`: a frame over 100 ms (the line the walk test uses), with its length in ms, the place and the game hour; none in the first 20 seconds while the world settles, none while the window is out of focus, at most 80 a log.
+- `debug`: what the F6 menu did, so a tester's first held items can be told from ones found by play: an item spawned with its count (`SpawnPanel._give`), the test kit or building kit given, or a time skip in game hours (`DebugMenu.skip_hours`) (the second Stone Age playtest, 2026-12-24).
 - `end`: how many events of each kind the log holds.
 
 ## Not logged

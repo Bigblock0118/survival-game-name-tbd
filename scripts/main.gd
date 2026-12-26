@@ -62,6 +62,7 @@ var snow_view: SnowView         # lying snow and ice in the block and water shad
 
 func _ready() -> void:
 	UserDataMove.run()   # main.tscn run on its own skips the start screen
+	PadInput.ensure(get_tree())   # gamepads (PadInput); the start screen adds it first
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# The window's close button saves first, like Esc → Quit game (Block,
 	# question 752): main handles the close request (_notification).
@@ -152,10 +153,11 @@ func _start_world() -> void:
 	_resume_one_life(launch)
 	apply_graphics()
 	_begin_playtest_log(launch)
-	if not loaded:
-		hud.tip("Early spring, day 1. You have nothing. F1 shows the controls, Tab opens the inventory, G the field guide.", 10.0)
-		if GameSettings.get_value("gameplay", "start_tips"):
-			_start_tips()
+	# A plan for the first night, each step held until done or skipped, in every
+	# new world and for a new player joining (Block, 2026-12-25; a joiner's
+	# start in _on_net_joined).
+	if launch["mode"] != "join":
+		start_tips.start(hud, world_id, not loaded, bool(GameSettings.get_value("gameplay", "start_tips")))
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
@@ -243,7 +245,7 @@ func _back_to_menu(notice: String) -> void:
 		return
 	if is_instance_valid(loading):
 		loading.drop()
-	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice}, true))
+	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice, "password": ""}, true))
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred(START_SCENE)
 
@@ -257,13 +259,6 @@ func _can_emote() -> bool:
 		if panel != null and panel.visible:
 			return false
 	return not bool(authority.vitals(local_pid).get("asleep", false))
-
-
-## The first-day tips (Options → Gameplay → Tips at the start).
-func _start_tips() -> void:
-	hud.tip("Look for fallen sticks under the trees, stones along the stream and chert stones on limestone hills. G → \"Your first day\" walks you through the first tools.", 14.0)
-	hud.tip("Right-click a stick or knapping stone onto a rock, stump or the ground, then press E on it to choose what to make. F6 opens the debug menu (test kit, items, time).", 16.0)
-	hud.tip("Nights are near freezing: have a fire going by dusk and sleep beside it (Z). The first day stays dry. Watch your body heat, water, food and rest (top left); hold E at the stream to drink.", 18.0)
 
 
 # --- co-op (M6 playtest; NetSession does the networking) ---------------------
@@ -284,10 +279,10 @@ func _start_net(launch: Dictionary) -> void:
 	coop_panel.host_requested.connect(func(port, nm, open_port):
 		if OneLife.is_over(authority):   # an ended one-life world is only looked around (question 1391)
 			hud.message("This one-life world has ended: it can't be hosted.")
-		elif net.host(port, nm, open_port) == OK:
+		elif net.host(port, nm, open_port, coop_panel.password()) == OK:
 			NetSession.remember_name(nm))   # "Your name" starts with it next time (question 2431)
 	coop_panel.join_requested.connect(func(addr, port, nm):
-		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm})
+		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm, "password": coop_panel.password()})
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	coop_panel.leave_requested.connect(_leave_coop)
@@ -298,6 +293,7 @@ func _start_net(launch: Dictionary) -> void:
 	authority.player_died.connect(net.host_died)
 	authority.player_died.connect(_note_one_life_end)
 	authority.player_pushed.connect(net.host_pushed)
+	authority.prank_struck.connect(net.host_prank_struck)   # PRANK: remove before release (Kyle, 2026-12-24)
 	net.joined.connect(_on_net_joined)
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
@@ -310,7 +306,7 @@ func _start_net(launch: Dictionary) -> void:
 		hud.message(str(launch["notice"]), 12.0)
 	match launch["mode"]:
 		"host":
-			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp()))) == OK:
+			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp())), str(launch.get("password", ""))) == OK:
 				NetSession.remember_name(str(launch["name"]))   # question 2431
 		"join":
 			player.input_enabled = false
@@ -328,7 +324,7 @@ func _start_net(launch: Dictionary) -> void:
 			# The name only once the host has taken the join (question 2431): a
 			# refused join (another build, the name in use) leaves it as it was.
 			net.joined.connect(func(_pid: int): NetSession.remember_name(str(launch["name"])))
-			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
+			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]), str(launch.get("password", "")))
 
 
 ## Joined a host: this machine now plays the id the host gave it.
@@ -351,6 +347,8 @@ func _on_net_joined(pid: int) -> void:
 	LoadProgress.stage("views")
 	views.build_near_now()
 	player.input_enabled = true
+	# A player new to this world (no look chosen yet) gets the start tips too (Block, 2026-12-25).
+	start_tips.start(hud, "", PlayerLook.needs_choice(authority, pid), bool(GameSettings.get_value("gameplay", "start_tips")))
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
@@ -568,6 +566,7 @@ func apply_graphics() -> void:
 		# not a few seconds later in the middle of play.
 		_ready_regions(authority.players[local_pid]["pos"])
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
+	vp.scaling_3d_mode = GameSettings.scaling_mode_for(String(GameSettings.get_value("graphics", "scaling_mode")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),
 		bool(GameSettings.get_value("graphics", "bloom")), float(GameSettings.get_value("graphics", "night_brightness")),
@@ -688,7 +687,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_open_chat()
 		KEY_H:
-			if not _menu_open and _hint_id != "":
+			if _menu_open:
+				pass
+			elif start_tips.showing():
+				start_tips.skip()   # H skips the start step shown (Block, 2026-12-25)
+			elif _hint_id != "":
 				hints.dismiss(_hint_id)
 
 
@@ -789,22 +792,47 @@ func _debug_action(what: String) -> void:
 				player.velocity = Vector3.ZERO
 				authority.update_player_position(local_pid, at)
 				hud.message("On the nearest river floodplain.")
+		"to_taiga":
+			# For testing the taiga (asked for by Kyle, 2026-12-24, pull request
+			# 743): the nearest dry taiga north of here, flying, above the ground.
+			var tp := WorldGenerator.nearest_taiga(world, Vector2(player.position.x, player.position.z))
+			if tp.x == INF:
+				hud.message("No taiga found north of here.")
+			else:
+				player.flying = true
+				# Its land isn't made until the jump, so the height is read after it.
+				_jump_far(Vector3(tp.x, 200.0, tp.y), "Crossing to the taiga")
+				var at := Vector3(tp.x, world.ground_height_at(tp.x, tp.y, 300.0) + 3.0, tp.y)
+				player.position = at
+				player.velocity = Vector3.ZERO
+				authority.update_player_position(local_pid, at)
+				hud.message("In the taiga, flying (V to land). Elk, lynx and capercaillie live here.", 8.0)
 		"to_spawn":
 			player.position = _spawn_point
 			player.velocity = Vector3.ZERO
 			authority.update_player_position(local_pid, _spawn_point)
 			hud.message("Back at the spawn point.")
-		"to_sea":
-			# The beach nearest the player (testing the sea, question 2450).
-			var shore := Sea.nearest_shore(world, Vector2(player.position.x, player.position.z))
+		"to_sea", "to_island":
+			# The beach nearest the player (testing the sea, question 2450),
+			# or an island's (Kyle, 2026-12-23).
+			var isle := what == "to_island"
+			var from := Vector2(player.position.x, player.position.z)
+			var shore := Sea.nearest_island(world, from) if isle else Sea.nearest_shore(world, from)
 			if shore.x == INF:
-				hud.message("No sea within reach of here.")
+				hud.message("No island within reach of here." if isle else "No sea within reach of here.")
 			else:
-				var at := Vector3(shore.x, 0.0, shore.y)
-				world.ensure_regions_near([at], 96.0)
-				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
-				_jump_far(at, "Crossing to the sea")
-				hud.message("On the nearest sea shore.")
+				# The land there is made inside _jump_far, behind its loading
+				# screen: made here first, the window stood still with nothing
+				# on it for as long as that took (Kyle, 2026-12-24: "my game is
+				# frozen again when i tp to the beach"; 25 s here, 77 s on his PC).
+				_jump_far(Vector3(shore.x, 0.0, shore.y), "Crossing to the island" if isle else "Crossing to the sea", true)
+				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
+		"to_north_mid", "to_north_far", "to_south_mid", "to_south_far":
+			# For testing the far world (pull request 910): into a climate
+			# band, flying, since it may be open water there.
+			player.flying = true
+			_jump_far(DebugMenu.band_spot(what, player.position.x), "Crossing to %s" % DebugMenu.BAND_JUMPS[what][1], true)
+			hud.message("In %s, %s from the start, flying (V to land)." % [DebugMenu.BAND_JUMPS[what][1], Units.length(absf(player.position.z - WorldGenerator.TILT_SOUTH * 0.5), 0)], 8.0)
 		"coop":
 			_open_coop()
 
@@ -814,13 +842,17 @@ func _debug_action(what: String) -> void:
 ## Without that the first frames after the jump made it all at once (Kyle,
 ## 2026-12-23: the game froze on the jump to the moor; 8 s in the chunk
 ## meshes and 42 s in the region check here).
-func _jump_far(at: Vector3, title: String) -> void:
+## `on_ground`: stand on the ground at `at`, read once its land is made,
+## whatever height was passed in.
+func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 	if is_instance_valid(loading):
 		loading.drop()   # still fading out from the last load
 	loading = LoadingScreen.open(self, title)
 	loading.follow(["around", "ground", "views"])
 	LoadProgress.stage("around")
 	_ready_regions(at)
+	if on_ground:
+		at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
 	player.position = at
 	player.velocity = Vector3.ZERO
 	authority.update_player_position(local_pid, at)
@@ -904,6 +936,8 @@ func _open_workpiece(id: int) -> void:
 	# there is no crafting window any more (Block, questions 781 and 782).
 	craft_picker.open_on(id)
 	player.input_enabled = false
+	if craft_picker.visible:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)   # the tiles are clickable (Block, 2026-12-26)
 
 
 ## A recipe taken from the short list: say how to go on in the world.
@@ -1063,6 +1097,7 @@ var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
+var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 
 
 ## I at a thing (or at nothing, for the held item): the character's remark,
@@ -1072,6 +1107,12 @@ func _on_inspected(target: Dictionary) -> void:
 	if Mushrooms.wants_study(authority, local_pid, target):
 		authority.request_study_mushroom(local_pid)   # I on a mushroom in hand studies it (question 2022)
 		return
+	if str(target.get("kind", "")) == "":
+		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
+		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast)
+		if sky != "":
+			hud.thought(sky)
+			return
 	var th := Thoughts.remark(authority, local_pid, target)
 	if not th.is_empty():
 		hud.thought(Thoughts.quoted(th))
@@ -1109,15 +1150,19 @@ func _process(delta: float) -> void:
 			t = FrameTimes.lap("autosave", t)
 	elif CharacterCreator.is_open(self) and not net.online():
 		authority.step_background_land()
+	# The floating origin (docs/design/world-origin.md): the drawn world stays
+	# centred on the camera; game state keeps world coordinates.
+	WorldOrigin.follow(self, player.camera)
+	var cam_at := WorldOrigin.world_of(player.camera)
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	t = FrameTimes.lap("sky and lighting", t)
-	weather_view.update(clock.hours, player.camera.global_position, delta, player.camera.far)
+	weather_view.update(clock.hours, cam_at, delta, player.camera.far)
 	weather_view.set_light(lighting.last)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
-	snow_view.update(clock.hours, player.camera.global_position)
-	fall_mist.update(player.camera.global_position, delta)
+	snow_view.update(clock.hours, cam_at)
+	fall_mist.update(cam_at, delta)
 	fall_mist.set_light(lighting.last)
 	t = FrameTimes.lap("weather, snow and ice", t)
 	_hud_slow_t -= delta
@@ -1157,14 +1202,15 @@ func _update_lighting(delta: float) -> void:
 	if not Climate.is_fixed():
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
+		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
 	# Underground (caves, question 661): the eye's daylight share.
 	_cave_t -= delta
 	if _cave_t <= 0.0:
 		_cave_t = 0.25
-		_cave_sky = Caves.eye_sky(world, player.camera.global_position)
+		_cave_sky = Caves.eye_sky(world, WorldOrigin.world_of(player.camera))
 		ambience.cave_sky = _cave_sky   # cave sounds hear by the same share
 	lighting.cave_sky = lerpf(lighting.cave_sky, _cave_sky, clampf(delta * 3.0, 0.0, 1.0))
-	lighting.update(clock.hours, player.camera.global_position, delta, String(_structure.get("class", "none")), lit)
+	lighting.update(clock.hours, WorldOrigin.world_of(player.camera), delta, String(_structure.get("class", "none")), lit)
 
 
 ## How often the meters and status badges are worked out again (seconds):
@@ -1207,7 +1253,10 @@ func _update_hud(slow := true) -> void:
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
 	goals.observe(hf)
-	var hint := hints.hint(hf)
+	hf["asleep"] = bool(v.get("asleep", false))
+	var step := start_tips.update(hf, inv)
+	hud.set_step(step)
+	var hint := hints.hint(hf) if step == "" and not start_tips.pending() else {}   # the steps say the same, so the hints wait until they are over
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
 	_playtest.hint(_hint_id, str(hint.get("text", "")))

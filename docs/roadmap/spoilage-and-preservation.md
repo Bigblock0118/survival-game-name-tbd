@@ -45,6 +45,7 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
       Other rack food still dries.
       Which foods smoke, the hours and the qualities are first-draft choices, open to change.
       Green-grass smudge smoke stays with M4.1 (grass uses).
+    - **Fish frames and stockfish (Kyle, 2026-12-24):** pole frames for 20 to 60 fish, split fish and stockfish from cold drying; first draft on branch `claude/project-thread-cv5hkk` (pull request 791), planned in `docs/roadmap/ocean-and-coasts.md` (stage 4).
 - **Clay oven and sourdough bread (decided by Block, question 2213, 2026-12-22: the oven and bread first):** a domed clay oven heated by a fire inside, baking on its hot floor, and sourdough bread that keeps longer than flatbread.
   - **Built (first draft, PR 496, merged 2026-12-23):** `Oven` on a cold fire pit from 12 cob, dough that rises by warmth, loaves that keep 14 days (`docs/design/clay-oven-and-bread.md`).
   - **Decided by Block (2026-12-23):** the oven is cob daubed on a fire pit (question 2250); dough rises on its own with no starter (question 2251); every flour makes bread, acorn and cattail loaves denser and keeping less long (question 2252).
@@ -53,6 +54,15 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
     2253, 2255 and 2256 are first draft on main (pull request 653; `docs/questions/q2250-clay-oven-bread.md`).
   - **Pies: later, after a bread playtest (decided by Block, question 2258, 2026-12-23).**
   - Butter churned from cream, vegetables soured in brine and sausages in gut casings were offered with it and wait until later (question 2213).
+- **Store rooms (asked for by Kyle, 2026-12-24: "food spoiling add store rooms and stuff to keep food longer"):** an unheated closed room keeps stored food better than a hut, without the 5 m dig a cellar needs.
+  - **First draft on main (pull request 739):** any closed room with no open gaps and no fire inside is a store room: it evens out the day by its insulation, leans toward the deep ground's cool the deeper its floor is sunk (a shallow cellar, like a pit house or a store dug into a hillside), and keeps foxes and wolves out (cellars too); the storage target box, the Surroundings panel and a new "Store rooms" field guide page say so (`StoreRooms`, `docs/design/shelters-cellars-smokehouses.md`).
+  - **Decided by Kyle (2026-12-24): animals must not spawn in a store room.** Built in the same pull request: wild animals never spawn, appear with their herd or bed down inside any closed room (store rooms, cellars and shut huts).
+  - Already built and kept as they are: lidded and sealed bark boxes, lined storage pits, pickling and brine jars, the raised cache, deep cellars, caves and limewashed rooms.
+  - **Decided by Kyle (2026-12-24, question 4300 (a)): a fire warms the food stored in its room.** Built in the same pull request: food in storage in a closed room with a fire or embers keeps at the room's added warmth, so a cold store apart from the hut is worth building.
+  - **Decided by Kyle (2026-12-24, question 4301 (a)): stores are damp or dry.** Built in the same pull request (`DampStores`): cellars, caves, deep-sunk store rooms and grass-lined pits are damp, and open storage is damp in the rain; lidded jars, sealed bark boxes, the raised cache and bark-lined pits keep dry; damp moulds dried and smoked food, grain, flour, nuts and bread faster, and keeps roots, cheese and raw meat a little better.
+  - **Decided by Kyle (2026-12-24, question 4302 (b)): no mice or rats for now.**
+  - Open, with recommendations (questions 4303 to 4305): snow and ice stores, a raised granary, and the first-draft numbers.
+  - Next: Block's review, then a food playtest.
 - **Later:** cellars come with M5 building (see "M5: Building"), built as rooms that meet a cellar's criteria; smokehouses are built the same way (decided by Block, 2026-12-16).
   Cleanliness is designed (see "Food cleanliness") but not yet placed.
 

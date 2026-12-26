@@ -55,6 +55,7 @@ static func hour_chance(a: GameAuthority, e: Dictionary) -> float:
 		p *= float(c["fire_mult"])
 	if a.world != null:
 		p *= LimeWash.raid_mult(a.world, pos)   # pests keep out of a limewashed room
+	p *= StoreRooms.raid_mult(a, pos)   # shut walls and doors keep foxes and wolves out (Kyle, 2026-12-24)
 	return p
 
 

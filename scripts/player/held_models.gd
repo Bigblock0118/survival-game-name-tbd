@@ -56,6 +56,7 @@ const PACK := {
 	"bow": "bow", "spear_thrower": "spear_thrower", "bone_awl": "bone_awl", "bone_needle": "eyed_bone_needle",
 	"pressure_flaker": "pressure_flaker", "chert_flake": "sharp_chert_flake", "mussel_shell": "mussel_shell",
 	"pyrite": "pyrite_nodule", "antler_hammer": "antler_soft_hammer", "harpoon": "barbed_antler_harpoon",
+	"harpoon_line": "barbed_antler_harpoon",   # its own voxel cells (tools/items/harpoon_line_art.py) only
 	"tusk_scraper": "tusk_scraper", "arrow": "arrow", "dart": "dart",
 	"sickle": "sickle",   # no pack file: its voxel model (tools/items/sickle_art.py) only
 }
@@ -68,7 +69,7 @@ static func has_model(tool_id: String) -> bool:
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "flail", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "antler_awl", "antler_needle", "pressure_flaker",
-		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "tusk_scraper", "incisor_chisel",
+		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "harpoon_line", "tusk_scraper", "incisor_chisel",
 		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle"]
 
 
@@ -165,19 +166,32 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			hb.position = Vector3(0, 0.6, 0.1)
 			t.add_child(hb)
 		"hammerstone":
-			# A rounded river cobble, its striking ends pecked rough and pale.
+			# Pecked from a cobble into a squat loaf (Block, 2026-12-25: "clearly
+			# refined" from the stone), its two flat striking ends pale from blows.
 			t.rotation_degrees = Vector3(-15, 0, 20)
 			var cob := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.05
-			sm.height = 0.09
-			sm.radial_segments = 14
-			sm.rings = 7
-			cob.mesh = sm
-			cob.scale = Vector3(1.0, 1.0, 0.82)
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.042
+			cm.bottom_radius = 0.042
+			cm.height = 0.11
+			cm.radial_segments = 10
+			cob.mesh = cm
+			cob.scale = Vector3(1.0, 1.0, 0.86)
 			cob.position.y = 0.02
 			cob.material_override = mat.call(STONE)
 			t.add_child(cob)
+			for e in [-1.0, 1.0]:
+				var face := MeshInstance3D.new()
+				var fm := CylinderMesh.new()
+				fm.top_radius = 0.036
+				fm.bottom_radius = 0.036
+				fm.height = 0.006
+				fm.radial_segments = 10
+				face.mesh = fm
+				face.scale = Vector3(1.0, 1.0, 0.86)
+				face.position.y = 0.02 + e * 0.056
+				face.material_override = mat.call(LIMESTONE)   # the battered, paler face
+				t.add_child(face)
 		"stone_hand_axe":
 			# A bifacial hand axe: flake scars on both faces, cortex left on the butt.
 			t.rotation_degrees = Vector3(-20, 0, 0)
@@ -443,10 +457,11 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 			seg(t, Vector3(0, 0.06, 0), Vector3(0, 0.1, 0), 0.009, 0.004, mat.call(BONE), 9)
 			seg(t, Vector3(0, 0.1, 0), Vector3(0, 0.106, 0), 0.004, 0.0025, mat.call(SCORCHED), 8)
 		"chert_flake":
-			# A thin sharp flake struck from a core, held between the fingers.
+			# A long, thin blade flake struck from a core (Block, 2026-12-25: "flakes
+			# should have a more blade shape"), held between the fingers.
 			t.rotation_degrees = Vector3(-50, 0, 0)
 			var fl := MeshInstance3D.new()
-			fl.mesh = lens(leaf(0.085, 0.04), 0.008, true, 73)
+			fl.mesh = lens(leaf(0.105, 0.03), 0.007, true, 73)
 			fl.material_override = mat.call(CHERT)
 			fl.position = Vector3(0, 0.03, 0)
 			fl.rotation_degrees = Vector3(0, 90, 0)

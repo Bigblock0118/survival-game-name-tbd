@@ -76,7 +76,7 @@ static func place(world, pos: Vector3) -> Dictionary:
 ## A place on the latitude's line through the start (x 0, no hills): the
 ## weather a whole latitude band gets on average (lying snow, Snow).
 static func place_lat(lat: float) -> Dictionary:
-	var z := float(WorldGenerator.TILT_SOUTH) * 0.5 - lat * 1000.0 / WorldGenerator.LAT_DEG_PER_KM
+	var z := WorldGenerator.z_of_latitude(lat)
 	return {"x": 0.0, "z": z, "hill": 0.0, "lat": lat, "cool": 0.0}
 
 

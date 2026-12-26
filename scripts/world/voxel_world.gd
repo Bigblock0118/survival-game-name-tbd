@@ -4,11 +4,12 @@ extends Node
 ## through GameAuthority, which validates and then calls set_micro/set_block.
 ## Coordinates: block (1 m) and cell ("micro", 0.5 m = block * 2 + local cell).
 
-## 1024 x 320 x 1024 blocks: the map's first 1024 m (world generation phase 2;
-## Block, Q32) and 320 blocks tall (Block, 2026-12-23: "height 0-320"; it was
-## 128). Most of a column is sky: `levels` says how many of its chunks can
-## hold anything, so loops over a column stop there.
-const SIZE_CHUNKS := Vector3i(64, 20, 64)
+## 1024 x 384 x 1024 blocks: the map's first 1024 m (world generation phase 2;
+## Block, Q32) and 384 blocks tall (Block, 2026-12-26, question 3830: "Raise
+## the ceiling to 384", room over the peaks for the deep sea's lift; it was
+## 320 from 2026-12-23 and 128 before). Most of a column is sky: `levels` says
+## how many of its chunks can hold anything, so loops over a column stop there.
+const SIZE_CHUNKS := Vector3i(64, 24, 64)
 
 var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
@@ -121,18 +122,35 @@ var ice_hours := -1.0
 ## How far the sea's surface stands below its generated level now, as a
 ## height (0 or less, metres; the tide, Sea.refresh). 0 in a fixed climate.
 var tide_m := 0.0
+## True in the running game: after a jump of the clock (a time skip) the
+## surface moves to its new height bit by bit (Sea.refresh). Tests leave it
+## off and get the tide of the hour at once. `tide_at_us` is when it last
+## moved (microseconds of real time; -1 not yet).
+var tide_eases := false
+var tide_at_us := -1
 ## Game hour the sea's waves are read at (Sea.refresh); -1 turns them off
 ## (a fixed climate), and the sea state lately worked out (SeaWaves.state).
 var wave_hours := -1.0
 var wave_cache := {}
+var wave_open := {}     # 4 m square Vector2i -> the waves' share the shallows round it leave (SeaWaves.open_share)
+var wave_beds := {}     # chunk column -> that share by its own bed, 16 squares (SeaWaves.bed_shares)
+var wave_depths := {}   # block column Vector2i -> the sea's depth at its corners (SeaWaves.sea_depth)
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
-## Co-op client: chunks the host changed in columns this client has not
-## filled yet (chunk coord -> ChunkData.to_save), kept until the column is
-## filled (`net_take_chunk`, `_finish_fill`). Filling a far column to write
-## them at once built its whole region, seconds at a time.
+## Changed chunks waiting for their column to be filled (chunk coord ->
+## ChunkData.to_save), written when it is (`net_take_chunk`, `_finish_fill`):
+## on a co-op client the host's changes in columns not filled here, and after
+## a load the save's changes in regions not made yet (`SaveSystem.apply_snapshot`,
+## which also saves them again). Filling a far column to write them at once
+## made its whole region, seconds at a time.
 var net_late := {}
+## Regions a load kept changed chunks aside for (`SaveSystem.apply_snapshot`;
+## region -> true): made in the background after the land round the
+## players, a bit at a time, so the far changes come back without the load
+## waiting for them (Kyle, 2026-12-24, question 93301: "load the land near
+## your saved spot first, and the rest a bit at a time after").
+var load_regions := {}
 var net_dirty := {}                      # chunk coord -> true
 ## Called with each chunk column (Vector2i) once the generator has filled it,
 ## so generated-looking state kept outside the chunks (game trails) can be
@@ -166,8 +184,11 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	Climate.set_seed(p_seed)   # the weather follows the world seed
 	refresh_tables()
 	_uniform.clear()
+	FarLand.clear(self)   # stowed regions belonged to the old land (their files go)
 	columns.clear()
 	packed_columns = 0
+	stowed_columns = 0
+	_chunk_drop.clear()
 	_col_list.clear()
 	_pack_scan = []
 	_pack_i = 0
@@ -180,6 +201,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	_levels.clear()
 	_gen_levels.clear()
 	net_late.clear()
+	load_regions.clear()
 	_air = PackedByteArray()
 	_air.resize(VoxelDefs.CHUNK_VOLUME)   # all VoxelDefs.AIR (0)
 	_uniform[VoxelDefs.AIR] = _air
@@ -235,7 +257,7 @@ func _reset_column(cc: Vector2i) -> void:
 		if cy >= top and not c.pending:
 			# Sky above the column's top chunk is the shared air array already,
 			# with nothing in it (`levels`): a dropped row of columns reset
-			# all 20 chunks each in one frame (30 ms when the world grew to 320).
+			# every chunk of each in one frame (30 ms when the world grew to 320).
 			c.version += 1
 			c.pending = true
 			continue
@@ -312,12 +334,17 @@ func _finish_fill(cc: Vector2i) -> void:
 		on_filled.call(cc)
 	net_track = track
 	if not net_late.is_empty():
+		# Written as a load writes them: not a change the water, dams or
+		# regrowth wake for (the load drops its edit log too).
+		var logging := log_edits
+		log_edits = false
 		for cy in size_chunks.y:
 			var cd := Vector3i(cc.x, cy, cc.y)
 			if net_late.has(cd):
 				var late: Dictionary = net_late[cd]
 				net_late.erase(cd)
 				net_take_chunk(cd, late)
+		log_edits = logging
 
 
 ## Fill these chunk columns (Vector2i) on all worker threads and wait: used
@@ -416,6 +443,7 @@ func _exit_tree() -> void:
 	prefill_poll(true)   # no fill workers left writing into freed chunks
 	if gen != null:
 		gen.wait_workers()   # nor a background region's column workers calling into a freed generator
+	FarLand.clear(self)   # its stowed regions' files
 
 ## Fill every chunk column (tests, benchmarks, tools that read the whole
 ## map); on all threads, or one column at a time on this one.
@@ -705,6 +733,8 @@ func drop_column(cc: Vector2i) -> void:
 	prefill_poll(true)   # fill workers read `columns` (see `_chunk_raw`)
 	if columns.get(cc) is PackedByteArray:
 		packed_columns -= 1
+	elif columns.get(cc) is int:
+		stowed_columns -= 1   # stowed with its far region (FarLand): not taken back
 	columns.erase(cc)
 	_gen_levels.erase(cc)
 
@@ -712,10 +742,14 @@ func drop_column(cc: Vector2i) -> void:
 ## The generator data of chunk column cc (see `columns`), or null where none
 ## is loaded. Read every column through this (or the readers below it): a
 ## column far from every player is kept packed (`pack_far`) and is unpacked
-## here, in place, the first time anything reads it again. Main thread: fill
-## workers get their columns unpacked before they start.
+## here, in place, the first time anything reads it again, and a column
+## stowed with its far region (`FarLand.STOWED`) brings its region back first.
+## Main thread: fill workers get their columns unpacked before they start.
 func column(cc: Vector2i) -> Variant:
 	var c = columns.get(cc)
+	if c is int:
+		FarLand.take_back(self, WorldGenerator.region_of_column(cc))
+		c = columns.get(cc)
 	if c is PackedByteArray:
 		c = _unpack(c)
 		columns[cc] = c   # an existing key: the dictionary doesn't move under fill workers
@@ -731,6 +765,12 @@ func column(cc: Vector2i) -> Variant:
 const PACK_FAR_M := 256.0      # beyond keep_m: columns at least this much further from every player are packed
 const PACK_BUDGET_US := 600    # time one call of `pack_far` spends (once a frame, from the shared frame budget)
 var packed_columns := 0        # columns held packed now
+var stowed_columns := 0        # columns stowed with their far region (FarLand)
+## Columns whose empty chunk objects wait to be dropped until no fill workers
+## run (`drop_pending_chunks_later`): a long trip left about 24,000 of them
+## per 1,000 blocks, 28 MB, when they were dropped only if packing found no
+## fill running.
+var _chunk_drop: Array[Vector2i] = []
 var unpacked_total := 0        # packed columns read again since the world was made (tests, probes)
 var _col_list: Array[Vector2i] = []   # every column given data, in order (`set_column`), for `pack_far` to look through without listing the dictionary
 var _pack_scan: Array[Vector2i] = []   # the list `pack_far` is looking through, a part each call
@@ -762,6 +802,14 @@ static func _unpack(p: PackedByteArray) -> Array:
 ## left, so making new land doesn't unpack them again. Returns how many it
 ## packed.
 func pack_far(points: Array, budget_us := PACK_BUDGET_US) -> int:
+	if not _chunk_drop.is_empty() and _async_jobs.is_empty():   # fill workers read `chunks`: no erasing under them
+		var t1 := Time.get_ticks_usec()
+		while not _chunk_drop.is_empty():
+			var dc: Vector2i = _chunk_drop.pop_back()
+			if not filled.has(dc) and _far_from(dc, points, keep_m + PACK_FAR_M):
+				_drop_pending_chunks(dc)
+			if budget_us >= 0 and Time.get_ticks_usec() - t1 >= budget_us:
+				return 0
 	if _pack_i >= _pack_size:
 		# A new look through every column only once there are new ones or a
 		# player has moved on, so standing still costs nothing.
@@ -789,6 +837,8 @@ func pack_far(points: Array, budget_us := PACK_BUDGET_US) -> int:
 			n += 1
 			if drop_chunks:
 				_drop_pending_chunks(cc)
+			else:
+				_chunk_drop.append(cc)
 		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
 			break
 	return n
@@ -808,6 +858,12 @@ func _far_from(cc: Vector2i, points: Array, far: float) -> bool:
 		if _col_dist(cc, p) <= far:
 			return false
 	return true
+
+
+## Drop column cc's empty chunk objects the next time no fill workers run
+## (`pack_far`), if it is still far and not filled then.
+func drop_pending_chunks_later(cc: Vector2i) -> void:
+	_chunk_drop.append(cc)
 
 
 ## Forget the chunk objects of a column that isn't filled (each only shares
@@ -1020,6 +1076,13 @@ func queue_regions_near(points: Array, reach: float, ahead: Array = []) -> int:
 	_region_queue.clear()
 	for f in found:
 		_region_queue.append(f[1])
+	# After them, the far regions a load left a save's changes for.
+	if not load_regions.is_empty():
+		for r in load_regions.keys():
+			if gen.is_built(r) and not gen.is_building(r):
+				load_regions.erase(r)
+			elif not near.has(r):
+				_region_queue.append(r)
 	return joined
 
 
@@ -1226,7 +1289,7 @@ func _place_carvings(r: Vector2i) -> void:
 
 ## How many chunks of column (cx, cz), from the bottom, can hold anything:
 ## one more than its highest chunk that isn't all air, has been edited or
-## holds block data. The world is 320 blocks tall (20 chunks) and most of a
+## holds block data. The world is 384 blocks tall (24 chunks) and most of a
 ## column is sky, so loops over a column's chunks (meshing, unloading, the
 ## ground under a point) stop here. A column not filled yet answers the
 ## whole height, so a caller never misses a chunk. Edits only raise it.

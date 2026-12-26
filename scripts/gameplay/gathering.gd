@@ -147,6 +147,8 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, qui
 		return Farming.harvest(a, pid, id, e, quiet)
 	var d := GameData.plant(e["species"])
 	var name := str(d.get("name", e["species"]))
+	if bool(d.get("look_only", false)):
+		return a._fail(pid, "%s: nothing on it to gather." % name)   # a plant that gives nothing yet (bogbean; Kyle, question 3104)
 	if plant_picked(e) and not e.has("left"):
 		var h := regrow_left(a, e)
 		return a._fail(pid, "%s: picked clean. It grows back in about %s." % [name, Fires.game_time(h)])
@@ -203,6 +205,7 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 			gives[gi]["count"] = Classes.scaled_count(int(gives[gi]["count"]), fm, roll)
 	for g in gives:
 		var st := _give_stack(g)
+		SeaBlooms.on_gather(e, st, a.clock.hours)   # shellfish from a coast in a bloom carry its poison
 		var n := a.give_stack(pid, st)
 		total += n
 		if n > 0:

@@ -6,7 +6,8 @@ extends RefCounted
 ## smoke) and every meter is held full, so they can't starve, thirst, freeze,
 ## drown or tire. Off by default and never saved (`GameAuthority.to_save` drops
 ## the mark), so every world starts with it off. In co-op each player switches
-## their own (`ReplicaAuthority.debug_set_god` forwards it to the host).
+## their own (`ReplicaAuthority.debug_set_god` forwards it to the host) when
+## the host lets joined players use the debug tools (`ClientDebug`).
 ## It never gives items.
 
 const META := "god_players"

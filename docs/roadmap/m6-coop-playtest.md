@@ -67,7 +67,7 @@ His order: connection and player ids, the request bridge, remote player models, 
   - Easier joining (decided by Block, 2026-12-22, questions 2080 to 2082): first draft on main (pull request 508).
     Hosting has an "Open the port on my router (UPnP)" switch, on by default and remembered, and the Co-op panel and a message say whether the router agreed (`RouterPort`).
     The Host address box starts empty or with the last address joined (`CoopPrefs`), and Join with it empty asks for the host's address; an address typed with its port (`203.0.113.5:7777`) uses that port (`JoinHelp.split_address`).
-    Next step: a real join over the internet through a router that allows UPnP; the router keeps the port with no time limit (Block, question 2430, 2026-12-23); "Your name" starts with the last name used for joining or hosting, beside the address (Block, question 2431, 2026-12-23): first draft on main (pull request 649).
+    Next step: a real join over the internet through a router that allows UPnP; the router keeps the port for 2 hours, renewed while hosting (Block, question 2430, changed 2026-12-25); "Your name" starts with the last name used for joining or hosting, beside the address (Block, question 2431, 2026-12-23): first draft on main (pull request 649).
   - Copy invite button (asked for by Block, 2026-12-23): first draft on main (pull request 522); next step a real paste to a friend.
     While hosting, the Co-op panel's Copy invite puts a short invite on the clipboard: the address and port to type, where to type it, and the save version both need (`CoopInvite`).
     It uses the router's public address when UPnP opened the port, else this PC's Tailscale address, else its home network address with a note on swapping in the public IP.
@@ -78,6 +78,13 @@ His order: connection and player ids, the request bridge, remote player models, 
     A joined game makes the land ahead of its own player in the background as the host does, instead of each region at once when first read (the joiner froze 8.5 s walking 180 m from where it joined, on a 4-core machine with no graphics card).
     A generated thing the host removed in land a client hasn't made yet no longer stands again for that client when it makes the land.
     Next step: a real two-PC or two-window join; Kyle sent it for review before trying one (2026-12-24).
+  - Debug tools host-only (decided by Block, 2026-12-25): first draft on main (pull request 865).
+    A joined player's F6 debug calls are refused unless the host ticks "Let joined players use the debug tools" (F6 Player page, off each time hosting starts); a second hello from a joined peer is ignored.
+    Next step: a real join with an outside player.
+  - Join protection for outside testers (decided by Block, 2026-12-25): first draft on main (pull request 882).
+    An optional host password (blank lets anyone join), each character kept for the computer that made it, bug report screenshots taken without name tags, chat or messages, and the router's forward asked for 2 hours and renewed while hosting (changing question 2430's answer, at Block's word).
+    A router that refuses a time limit gets a forward with none (Block, question 88201, 2026-12-26); a player moving to a new computer copies the key file (Block, question 88202, 2026-12-26).
+    Next step: a real join with an outside player.
   - Build check (decided by Block, question 3025, 2026-12-23): first draft on main (pull request 601).
     The invite names the build (commit and a fingerprint of the game data including the per-feature `data/items/`, `data/guide/` and `data/textures/` files, `CoopBuild`), and the host refuses a player whose protocol, save version or game data differ before it sends its world, naming both builds.
     Next step: a real join between two copies, one with a changed data file; question 3480 answered by Block: only the data must match, the commit is shown.

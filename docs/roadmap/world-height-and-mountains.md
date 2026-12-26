@@ -15,11 +15,14 @@ Record decisions, status and partly built work for this part of the plan here.
 - **How steep (decided by Block, 2026-12-23, question 3223):** mostly walkable in half-metre steps, with cliffs only on some faces.
 - **The start keeps its lowland (decided by Block, 2026-12-23, question 3226):** no mountains within about 560 m of the start's middle, rising in by about 860 m, so the first days' land stays as it was and ranges come into sight from it.
 - **Colder up high (decided by Block, 2026-12-23, question 3225):** the air cools with height for everything (players, snow and ice, food keeping, frost, sap), about 12 °C colder at the peaks than in the valleys, far more than real air cools over that height since the peaks stand for much higher mountains, so snow lies on the tops most of the year.
+- **The ceiling goes up to 384 blocks (decided by Block, 2026-12-26, question 3830):** Block picked "Raise the ceiling to 384" on a card asking how much headroom the peaks should keep once Kyle's deep sea (pull request 663) lifts the land 64 blocks: about 100 m over the lifted peaks instead of about 36 m under 320.
+  The higher ceiling is built on its own, from `main`, with the land, sea and peaks where they are now; whether and how the deep sea's lift uses it is Kyle's pull request.
 - **Mountain rock (decided by Block, 2026-12-23, question 3224):** the geology already under them (folded strata, granite cores, faults) carries on upward, so ore and stone follow the same rules on a mountain as below.
 - Three steps, each its own pull request:
   1. The 320-block ceiling, with the sky above the land costing nothing (pull request 546).
   2. Mountain ranges with peaks near 200 m (pull request 567).
   3. Lying snow on the highest tops, with the air colder higher up (pull request 579).
+  Then, on its own: the 384-block ceiling (question 3830).
 
 ## Status
 
@@ -29,6 +32,11 @@ Record decisions, status and partly built work for this part of the plan here.
   Measured with the walk test on a 4-core machine with no graphics card: High walking averages 15.1 ms a frame, the same as the 128-block world, with no frame over 100 ms; Low on 2 threads passes too.
   Generated land and entities are unchanged, but the world has 20 chunks a column, so the generation fingerprint changed and the save version is 50 (older saves are refused).
   Next step: mountain ranges (step 2).
+- **The 384-block ceiling (question 3830):** first draft on main (pull request 903).
+  `VoxelWorld.SIZE_CHUNKS` is 24 chunks tall; nothing else in the code assumed 20, since every loop over a column already stops at its `levels`.
+  The land, sea and peaks are where they were; the walk test on High and on Low with 2 threads costs the same as at 320 within run-to-run noise, and peak memory is within about 15 MB (`docs/report/2026-12-26-world-height-384.md`).
+  The generation fingerprint counts the new sky chunks, so the save version changed.
+  Next step: Kyle's deep sea (pull request 663) can rest on it and use the headroom.
 - **Step 2, mountain ranges:** first draft on main (pull request 567).
   Ranges rise where the hills are highest, the start map included, to peaks of about 200 to 220 m, with crags, ledged cliff faces on some slopes, broad valleys kept round every river, stream and pond, trees thinning to a tree line at 140 m, thin meadow above it and bare rock tops from about 182 m (`Mountains`; `docs/design/world.md`).
   The land round the start stays lowland: no rise within about 560 m of its middle, full by about 860 m (decided by Block, 2026-12-23, question 3226).

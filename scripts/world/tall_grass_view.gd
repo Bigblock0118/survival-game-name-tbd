@@ -253,7 +253,7 @@ func _process(delta: float) -> void:
 func _process_step(delta: float) -> void:
 	if world == null or target == null:
 		return
-	var p := target.global_position if target.is_inside_tree() else target.position
+	var p := WorldOrigin.world_of(target) if target.is_inside_tree() else target.position
 	if world.times_made != _made:   # the world was made again (joining a host): none of this grass is its
 		_made = world.times_made
 		for cc: Vector2i in _cols.keys():
@@ -1354,8 +1354,8 @@ func _camera_pos() -> Vector3:
 	if is_inside_tree():
 		var cam := get_viewport().get_camera_3d()
 		if cam != null:
-			return cam.global_position
-	return target.global_position if target.is_inside_tree() else target.position
+			return WorldOrigin.world_of(cam)
+	return WorldOrigin.world_of(target) if target.is_inside_tree() else target.position
 
 
 ## Keep the near columns' cells in step with the camera: a column's are

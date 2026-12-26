@@ -13,6 +13,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
+#include "res://scripts/world/world_origin.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -71,13 +72,16 @@ void vertex() {
 		fade_show = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	}
 	leaf_pos = VERTEX;
-	tree_seed = fract(dot(MODEL_MATRIX[3].xz, vec2(0.1371, 0.0713)));
+	tree_seed = fract(dot(MODEL_MATRIX[3].xz + world_origin.xz, vec2(0.1371, 0.0713)));
 }
 
 void fragment() {
-	if (fade_hidden(fade_show, FRAGCOORD.xy)) {
-		discard;
-	}
+	// Which pixels the dither leaves out is decided here, but they go only at
+	// the end: a discard before the texture reads leaves holes in the 2x2
+	// pixel groups a graphics card takes mip levels from, and real cards then
+	// read the wrong mip on the pixels kept, which showed as a dotted pattern
+	// across crowns being handed over (Block, 2026-12-26; fade_dither.gdshaderinc).
+	bool dither_out = fade_hidden(fade_show, FRAGCOORD.xy);
 	vec4 c = albedo_color;
 	if (px_tex) {
 		c *= texture(albedo_px, UV);
@@ -99,4 +103,7 @@ void fragment() {
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = scissor;
 	ROUGHNESS = roughness_v;
+	if (dither_out) {
+		discard;
+	}
 }

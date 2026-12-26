@@ -26,9 +26,11 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 	var core := float(v["core"])
 	var normal := float(Survival.cfg("body")["normal_c"])
 	if felt_c < need - 0.05:
+		# "get dry" only when wet (the second Stone Age playtest, 2026-12-24).
+		var dry := ", get dry," if cold.has("wet") or cold.has("water") else ","
 		out.append(["Losing heat", COLD if core >= float(Survival.cfg("body")["shiver_below"]) else BAD,
-			"The air feels %s; you need %s to stay warm. Find a fire or shelter, get dry, or keep moving." % [
-				Units.temp(felt_c, 0), Units.temp(need, 0)]])
+			"The air feels %s; you need %s to stay warm. Find a fire or shelter%s or keep moving." % [
+				Units.temp(felt_c, 0), Units.temp(need, 0), dry]])
 	elif core < normal - 0.05:
 		out.append(["Warming up", GOOD, "Warm enough here: your body is warming back toward %s." % Units.temp(normal, 0)])
 	# Body heat running hot (Block, questions 2503 and 3630).
