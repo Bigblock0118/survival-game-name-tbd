@@ -128,6 +128,12 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
+		elif arg.begins_with("--shuffle="):
+			var value := arg.trim_prefix("--shuffle=")
+			if value.is_valid_int():
+				_shuffle_steps(steps, int(value))
+			else:
+				check(false, "--shuffle needs an integer seed")
 	# Reuse the placement fixtures for their recovery checks. Full runs
 	# and CI shards already run each fixture once.
 	if only.has("smoke_no_free_items"):
@@ -138,6 +144,11 @@ func _run() -> void:
 			continue
 		var t0 := Time.get_ticks_msec()
 		(step[1] as Callable).call()
+		# All steps run in one frame. Queued views still receive signals from
+		# later steps after their clocks or players have gone away.
+		for child in root.get_children():
+			if is_instance_valid(child) and child.is_queued_for_deletion():
+				child.free()
 		print("  [step %s: %.1f s]" % [step[0], (Time.get_ticks_msec() - t0) / 1000.0])
 		_check_script_errors(str(step[0]))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
@@ -156,6 +167,24 @@ func _run() -> void:
 	# still there, so the run doesn't end in thousands of engine errors.
 	load("res://tests/exit_cleanup.gd").free_cached_resources()
 	quit(1 if fails.size() > 0 else 0)
+
+
+## Local only. A private generator leaves the game's random stream alone.
+func _shuffle_steps(steps: Array, order_seed: int) -> void:
+	print("== --shuffle=%d ==" % order_seed)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = order_seed
+	for i in range(steps.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: Array = steps[i]
+		steps[i] = steps[j]
+		steps[j] = tmp
+	# This recovery check consumes the fixtures listed beside --only.
+	for i in steps.size():
+		if steps[i][0] == "smoke_no_free_items":
+			steps.append(steps[i])
+			steps.remove_at(i)
+			break
 
 
 ## A failed check for each script error since the last call.
@@ -2352,6 +2381,38 @@ func _test_mover(site: Vector3i) -> void:
 
 func _test_save_load(site: Vector3i) -> void:
 	print("-- save / load")
+	# The comparison is against the seed. Earlier steps can change natural
+	# ground without marking it player-edited, even far from the test site.
+	var shared_world := world
+	var shared_entities := entities
+	var shared_authority := authority
+	var shared_clock := clock
+	var shared_ms := int(fake_ms[0])
+	var fixed := Climate.is_fixed()
+	world = VoxelWorld.new()
+	root.add_child(world)
+	world.generate(SEED, true)
+	world.fill_all()
+	entities = EntityManager.new()
+	root.add_child(entities)
+	GeneratedEntities.spawn_all(world, entities)
+	_setup_authority()
+	# Include a real edit in the save as well as the one made after it.
+	world.set_block(site.x + 4, site.y, site.z, VoxelDefs.GRANITE)
+	_save_round_trip(site)
+	authority.free()
+	clock.free()
+	entities.free()
+	world.free()
+	world = shared_world
+	entities = shared_entities
+	authority = shared_authority
+	clock = shared_clock
+	fake_ms[0] = shared_ms
+	Climate.set_fixed(fixed)
+
+
+func _save_round_trip(site: Vector3i) -> void:
 	var path := "user://test_save.sav"
 	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
 	_swing(ToolDefs.HAND, _top_target(site + Vector3i(0, 0, 1)))   # leaves damage on a cell
@@ -2447,6 +2508,8 @@ func _test_save_load(site: Vector3i) -> void:
 			if _only_trail_earth(world.chunks[k], fresh.chunks[k]):
 				trail_chunks += 1
 			else:
+				if mismatch == 0:
+					print("  first unedited chunk differing from fresh generation: ", k)
 				mismatch += 1
 	check(mismatch == 0, "every unedited chunk matches a fresh generation (apart from game trails worn to trail earth, in %d)" % trail_chunks)
 	fresh.free()

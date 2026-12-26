@@ -187,8 +187,11 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	Climate.set_seed(p_seed)   # the weather follows the world seed
 	refresh_tables()
 	_uniform.clear()
+	FarLand.clear(self)   # stowed regions belonged to the old land (their files go)
 	columns.clear()
 	packed_columns = 0
+	stowed_columns = 0
+	_chunk_drop.clear()
 	_col_list.clear()
 	_pack_scan = []
 	_pack_i = 0
@@ -443,6 +446,7 @@ func _exit_tree() -> void:
 	prefill_poll(true)   # no fill workers left writing into freed chunks
 	if gen != null:
 		gen.wait_workers()   # nor a background region's column workers calling into a freed generator
+	FarLand.clear(self)   # its stowed regions' files
 
 ## Fill every chunk column (tests, benchmarks, tools that read the whole
 ## map); on all threads, or one column at a time on this one.
@@ -732,6 +736,8 @@ func drop_column(cc: Vector2i) -> void:
 	prefill_poll(true)   # fill workers read `columns` (see `_chunk_raw`)
 	if columns.get(cc) is PackedByteArray:
 		packed_columns -= 1
+	elif columns.get(cc) is int:
+		stowed_columns -= 1   # stowed with its far region (FarLand): not taken back
 	columns.erase(cc)
 	_gen_levels.erase(cc)
 
@@ -739,10 +745,14 @@ func drop_column(cc: Vector2i) -> void:
 ## The generator data of chunk column cc (see `columns`), or null where none
 ## is loaded. Read every column through this (or the readers below it): a
 ## column far from every player is kept packed (`pack_far`) and is unpacked
-## here, in place, the first time anything reads it again. Main thread: fill
-## workers get their columns unpacked before they start.
+## here, in place, the first time anything reads it again, and a column
+## stowed with its far region (`FarLand.STOWED`) brings its region back first.
+## Main thread: fill workers get their columns unpacked before they start.
 func column(cc: Vector2i) -> Variant:
 	var c = columns.get(cc)
+	if c is int:
+		FarLand.take_back(self, WorldGenerator.region_of_column(cc))
+		c = columns.get(cc)
 	if c is PackedByteArray:
 		c = _unpack(c)
 		columns[cc] = c   # an existing key: the dictionary doesn't move under fill workers
@@ -758,6 +768,12 @@ func column(cc: Vector2i) -> Variant:
 const PACK_FAR_M := 256.0      # beyond keep_m: columns at least this much further from every player are packed
 const PACK_BUDGET_US := 600    # time one call of `pack_far` spends (once a frame, from the shared frame budget)
 var packed_columns := 0        # columns held packed now
+var stowed_columns := 0        # columns stowed with their far region (FarLand)
+## Columns whose empty chunk objects wait to be dropped until no fill workers
+## run (`drop_pending_chunks_later`): a long trip left about 24,000 of them
+## per 1,000 blocks, 28 MB, when they were dropped only if packing found no
+## fill running.
+var _chunk_drop: Array[Vector2i] = []
 var unpacked_total := 0        # packed columns read again since the world was made (tests, probes)
 var _col_list: Array[Vector2i] = []   # every column given data, in order (`set_column`), for `pack_far` to look through without listing the dictionary
 var _pack_scan: Array[Vector2i] = []   # the list `pack_far` is looking through, a part each call
@@ -789,6 +805,14 @@ static func _unpack(p: PackedByteArray) -> Array:
 ## left, so making new land doesn't unpack them again. Returns how many it
 ## packed.
 func pack_far(points: Array, budget_us := PACK_BUDGET_US) -> int:
+	if not _chunk_drop.is_empty() and _async_jobs.is_empty():   # fill workers read `chunks`: no erasing under them
+		var t1 := Time.get_ticks_usec()
+		while not _chunk_drop.is_empty():
+			var dc: Vector2i = _chunk_drop.pop_back()
+			if not filled.has(dc) and _far_from(dc, points, keep_m + PACK_FAR_M):
+				_drop_pending_chunks(dc)
+			if budget_us >= 0 and Time.get_ticks_usec() - t1 >= budget_us:
+				return 0
 	if _pack_i >= _pack_size:
 		# A new look through every column only once there are new ones or a
 		# player has moved on, so standing still costs nothing.
@@ -816,6 +840,8 @@ func pack_far(points: Array, budget_us := PACK_BUDGET_US) -> int:
 			n += 1
 			if drop_chunks:
 				_drop_pending_chunks(cc)
+			else:
+				_chunk_drop.append(cc)
 		if budget_us >= 0 and Time.get_ticks_usec() - t0 >= budget_us:
 			break
 	return n
@@ -835,6 +861,12 @@ func _far_from(cc: Vector2i, points: Array, far: float) -> bool:
 		if _col_dist(cc, p) <= far:
 			return false
 	return true
+
+
+## Drop column cc's empty chunk objects the next time no fill workers run
+## (`pack_far`), if it is still far and not filled then.
+func drop_pending_chunks_later(cc: Vector2i) -> void:
+	_chunk_drop.append(cc)
 
 
 ## Forget the chunk objects of a column that isn't filled (each only shares
