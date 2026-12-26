@@ -34,7 +34,7 @@ static func run(t) -> void:
 	var calm := SeaWaves.total_m(0.0)
 	var gale := SeaWaves.total_m(1.0)
 	var storm := SeaWaves.total_m(0.8)
-	t.check(calm < 0.15 and gale >= 1.0 and storm > calm * 5.0 and storm < gale and SeaWaves.total_m(0.4) < storm,
+	t.check(calm < 0.15 and gale >= 2.5 and storm > 1.8 and storm > calm * 5.0 and storm < gale and SeaWaves.total_m(0.4) < storm,
 		"crests grow with the wind: %.2f m in calm weather, %.2f m in a thunderstorm's wind, %.2f m in a gale" % [calm, storm, gale])
 	var steep := 0.0
 	var sums_ok := true
@@ -105,11 +105,11 @@ static func run(t) -> void:
 		top[kind] = hi
 		low[kind] = lo
 	var rough := SeaWaves.roughness(w, deep_at.x, deep_at.y)
-	t.check(float(top["clear"]) < 0.12 and float(top["storm"]) > 0.3 and float(top["gale"]) > float(top["storm"]) and float(top["gale"]) <= gale + 0.001
-		and float(low["gale"]) < -0.4,
+	t.check(float(top["clear"]) < 0.2 and float(top["storm"]) > 0.3 and float(top["gale"]) > float(top["storm"]) and float(top["gale"]) <= gale + 0.001
+		and float(top["gale"]) > 1.5 and float(low["gale"]) < -1.5,
 		"over deep water a storm's waves stand far higher than a calm day's (crests %.2f m clear, %.2f m thunderstorm, %.2f m gale; gale troughs %.2f m)" % [top["clear"], top["storm"], top["gale"], low["gale"]])
 	t.check(shallow_top == 0.0 and not inland_any, "the shallows by the shore and the land have no waves, storm or not")
-	t.check(moved > 0.0 and moved < 0.2, "the surface moves smoothly from moment to moment (%.3f m at most in a 16th of a second)" % moved)
+	t.check(moved > 0.0 and moved < 0.35, "the surface moves smoothly from moment to moment (%.3f m at most in a 16th of a second)" % moved)
 	t.check(absf(rough - gale) < 0.001, "the sea's roughness over deep water in a gale is the gale's crest height")
 	# Swimming and breath follow the waves (still Climate gale).
 	var flat := Basins.SEA_LEVEL + 1.0
@@ -127,7 +127,7 @@ static func run(t) -> void:
 		if h < trough_h:
 			trough_h = h
 			trough_hours = hours
-	var feet := Vector3(deep_at.x, flat - 2.5, deep_at.y)   # under the deepest trough
+	var feet := Vector3(deep_at.x, flat - 5.5, deep_at.y)   # under the deepest trough
 	Sea.refresh(w, crest_hours)
 	var crest_top := flat + Sea.surface_shift(w, deep_at.x, deep_at.y) + crest_h   # (the tide moves the still surface)
 	var at_crest := Swimming.surface_at(w, feet)
@@ -140,11 +140,60 @@ static func run(t) -> void:
 		"a swimmer's water surface rises on a crest and drops in a trough (%.2f m between them)" % (at_crest - at_trough))
 	t.check(absf(over_blocks - crest_top) < 0.001 and over_crest == -INF,
 		"inside a crest you are still in the water, and above it you aren't")
+	_bad_weather(t, w, shore, toward)
+	_swimmer(t, w, deep_at)
 	_canoe(t, w, deep_at, shallow_at)
 	Climate.set_weather_override(was_override)
 	Climate.set_fixed(was_fixed)
 	Sea.refresh(w, 100.0)
 	w.free()
+
+
+## Bad weather makes a big sea (Kyle, 2026-12-26), and even its deepest
+## troughs at the lowest tide leave water over the bed.
+static func _bad_weather(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
+	var gale := SeaWaves.total_m(1.0)
+	var low := float(GameData.climate("tides")["spring_range_m"])
+	var least := 9.0
+	for i in range(1, 160):
+		var q := shore - toward * (i * 2.0)
+		var d := SeaWaves.sea_depth(w, q.x, q.y)
+		var share := SeaWaves.deep_share(d)
+		if share > 0.0 and d - low > 0.25:
+			least = minf(least, d - low - share * gale)
+	t.check(least > 0.0 and least < 9.0, "a gale's deepest trough at the lowest tide never bares the sea's bed (%.2f m left at least)" % least)
+
+
+## A swimmer rides a gale's sea: floating with no keys pressed, the water
+## lifts and drops them with it and their eyes stay out of it nearly always.
+static func _swimmer(t, w: VoxelWorld, at: Vector2) -> void:
+	Climate.set_weather_override("gale")
+	var mover := VoxelMover.new(w, EntityManager.new())
+	Sea.refresh(w, 200.0)
+	var still := Basins.SEA_LEVEL + 1.0 + Sea.surface_shift(w, at.x, at.y)
+	var pos := Vector3(at.x, still + SeaWaves.height(w, at.x, at.y) - float(Swimming.cfg()["chest_m"]), at.y)
+	var vel := Vector3.ZERO
+	var under := 0
+	var out := 0
+	var hi := -INF
+	var lo := INF
+	var dt := 1.0 / 60.0
+	for i in 3600:
+		Sea.refresh(w, 200.0 + i * dt / SeaWaves.SECONDS_PER_HOUR)
+		var s := Swimming.surface_at(w, pos)
+		if s == -INF:
+			out += 1
+			pos.y -= dt * 3.0
+			continue
+		if s > pos.y + Player.EYE:
+			under += 1
+		var r := Swimming.step(mover, w, pos, vel, false, Vector3.ZERO, false, false, 1.0, dt)
+		pos = r["pos"]
+		vel = r["vel"]
+		hi = maxf(hi, pos.y)
+		lo = minf(lo, pos.y)
+	t.check(hi - lo > 2.0 and under < 180 and out < 60,
+		"a swimmer floating in a gale rides the waves (%.1f m up and down in a minute; eyes under %.1f s, dropped clear of the water %.1f s)" % [hi - lo, under * dt, out * dt])
 
 
 ## A canoe rides the waves, and big ones from the side roll it (Kyle,

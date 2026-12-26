@@ -197,6 +197,28 @@ static func height(world: VoxelWorld, x: float, z: float) -> float:
 	return share * open_height(state(world, x, z, world.wave_hours), x, z, world.wave_hours)
 
 
+## How fast the waves lift the surface at (x, z) now (metres a real second,
+## below 0 while it falls). 0 where `height` is 0. A swimmer is carried up
+## and down with it: a storm sea rises faster than anyone swims.
+static func rise_mps(world: VoxelWorld, x: float, z: float) -> float:
+	if world == null or world.wave_hours < 0.0:
+		return 0.0
+	var share := deep_share(sea_depth(world, x, z))
+	if share <= 0.0:
+		return 0.0
+	var st := state(world, x, z, world.wave_hours)
+	var kx: PackedFloat32Array = st["kx"]
+	var kz: PackedFloat32Array = st["kz"]
+	var om: PackedFloat32Array = st["omega"]
+	var a: PackedFloat32Array = st["amp"]
+	var t := world.wave_hours * SECONDS_PER_HOUR
+	var v := 0.0
+	for i in N:
+		if a[i] > 0.0:
+			v -= a[i] * om[i] * cos(kx[i] * x + kz[i] * z - fposmod(om[i] * t, TAU))
+	return v * share
+
+
 ## The slope of the waves at (x, z) now: how much the surface rises per
 ## metre east (x) and south (z). Zero where `height` is 0. What tilts a
 ## boat, and what rolls one lying across the waves (Canoes).
