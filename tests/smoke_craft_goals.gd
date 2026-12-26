@@ -91,6 +91,17 @@ static func run(t) -> void:
 	picker.take()
 	t.check(not picker._on_tiles and picker._goal == "Tools" and picker.is_open() and picker._rows.size() < all.size(),
 		"a tile opens a shorter list for its goal (%d rows)" % picker._rows.size())
+	t.check(picker._grid.get_child_count() == picker._rows.size() and picker._rows.all(func(r): return not r.get("heading", false)),
+		"a goal's recipes are tiles, one for each row, with no heading rows (%d)" % picker._rows.size())
+	var no_tex := 0
+	for tile in picker._grid.get_children():
+		if ((tile.get_child(0) as VBoxContainer).get_child(0) as TextureRect).texture == null:
+			no_tex += 1
+	t.check(no_tex == 0, "every recipe tile shows an item picture (%d without)" % no_tex)
+	# The cursor over a tile highlights it; the highlight moves without rebuilding the tiles.
+	var first_tile_node: Node = picker._grid.get_child(0)
+	picker.hover(2)
+	t.check(picker._sel == 2 and picker._grid.get_child(0) == first_tile_node, "the cursor over a tile highlights it without rebuilding the tiles")
 	picker.back()
 	t.check(picker.is_open() and picker._on_tiles, "Esc goes back from the list to the tiles")
 	picker.move(tools_at - picker._tsel)
@@ -100,9 +111,20 @@ static func run(t) -> void:
 		if str(picker._rows[i]["id"]) == "club":
 			club_at = i
 	t.check(club_at >= 0, "the Tools list holds the club")
-	picker.move(club_at - picker._sel)
-	picker.take()
-	t.check(not picker.is_open() and got.size() == 1 and got[0] == [id, "club"], "taking a row in a goal hands on that recipe (%s)" % [got])
+	picker.hover(club_at)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	picker._tile_input(press, club_at)
+	t.check(picker.is_open(), "the button going down on a tile takes nothing yet")
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	picker._tile_input(release, club_at)
+	t.check(not picker.is_open() and got.size() == 1 and got[0] == [id, "club"], "a click on a recipe tile hands on that recipe (%s)" % [got])
+	var other := CraftPicker.new()
+	t.check(other.get_class() == "PanelContainer", "the picker is a panel")
+	other.queue_free()
 
 	# The pick-it-up tile closes the list and hands the stock back.
 	var back_got := []

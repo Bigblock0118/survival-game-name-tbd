@@ -91,12 +91,11 @@ static func run(t) -> void:
 	picker.take()
 	var icons := 0
 	var with_tex := 0
-	for row in picker._list.get_children():
-		if row is HBoxContainer:
-			icons += 1
-			if ((row as HBoxContainer).get_child(0) as TextureRect).texture != null:
-				with_tex += 1
-	t.check(icons > 0 and with_tex >= icons - 1, "each row in the list shows an icon (%d of %d rows)" % [with_tex, icons])
+	for tile in picker._grid.get_children():
+		icons += 1
+		if ((tile.get_child(0) as VBoxContainer).get_child(0) as TextureRect).texture != null:
+			with_tex += 1
+	t.check(icons > 0 and with_tex == icons, "each tile in the list shows a picture (%d of %d tiles)" % [with_tex, icons])
 	var knife_at := -1
 	for i in picker._rows.size():
 		if str(picker._rows[i]["id"]) == "stone_knife":

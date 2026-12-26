@@ -252,7 +252,7 @@ func _run() -> void:
 		var win_was: Vector2i = main.get_window().size
 		main.get_window().size = Vector2i(1280, 720)
 		await _frames(1)
-		pk._redraw()
+		pk._apply_selection()
 		var vp: Vector2 = pk.get_viewport_rect().size
 		print("pick list at %s size %s of %s" % [pk.position, pk.size, vp])
 		_expect(pk.position.y >= 0.0 and pk.position.y + pk.size.y <= vp.y + 0.5 and pk.position.x > vp.x * 0.5,
@@ -288,17 +288,20 @@ func _run() -> void:
 		_expect(pk.selected_id() == "basic_digging_stick" and not player.outline_preview.is_empty(),
 			"scrolling picks a carving and its outline is previewed on the stick")
 		var sel_before: int = Inventory.selected(inv)
+		# The tiles are clickable (Block, 2026-12-26): a click on a tile takes it
+		# when the button comes up (the cursor itself can't be checked headless).
 		var lp := InputEventMouseButton.new()
 		lp.button_index = MOUSE_BUTTON_LEFT
 		lp.pressed = true
-		root.push_input(lp)
+		pk._tile_input(lp, pk._sel)
 		await _frames(2)
 		_expect(pk.visible, "the list stays open while the button is down")
 		var lr := InputEventMouseButton.new()
 		lr.button_index = MOUSE_BUTTON_LEFT
 		lr.pressed = false
-		root.push_input(lr)
+		pk._tile_input(lr, pk._sel)
 		await _frames(3)
+
 		var wpe: Dictionary = main.entities.of_type("workpiece")[-1]
 		_expect(not pk.visible and player.input_enabled and str(wpe["recipe"]) == "basic_digging_stick" and not Crafting.started(wpe)
 			and Inventory.selected(inv) == sel_before and player.outline_preview.is_empty(),
