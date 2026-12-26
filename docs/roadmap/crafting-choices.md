@@ -34,9 +34,10 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
 - **Tools put together part by part in the hands (asked for by Block, 2026-12-26):** first draft on main (pull request 923).
   Block: "putting together an axe be two handed not ground placed you take the notched axe head (which should be part of knapping) in the off hand and the handle in the main hold the craft button, then have the cordage in the off hand or pitch and do the same".
   The axe head's knapping outline has a notch in each side of the butt, and the knapped item is the notched stone axe head.
+  Its icon and ground model show the notches too (drawn by `tools/items/notched_axe_head_art.py`; Block, 2026-12-26, shown a before and after sheet: "it looks good").
   A recipe marked `"in_hands": "joins"` is joined one part at a time with hold R (the craft button is unchanged): the head and the haft make an unfinished piece (`hand_piece`), then each later part goes in the off-hand (`HandAssembly`; `docs/design/crafting.md`).
   The stone-age hafted tools are never worked on the ground; a metal tool's cast head is hammered and ground on a workpiece, which then hands it back ready to haft.
-  Next step: Block's try in the game; question 92305 (the notched head's picture) waits for him.
+  Next step: Block's try in the game.
 ## Decisions
 
 - **Decided (Block, 2026-12-20, Q830):** laying the same stock again keeps last time's pick set straight away; E changes it before the first strike (as built).

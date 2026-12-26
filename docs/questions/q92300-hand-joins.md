@@ -14,5 +14,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
        Options: (a) **hold R with the piece in the off-hand and the main hand empty to take it apart, every part back unchanged** (recommended: matches question 16); (b) no taking apart.
 92304. **A piece with only optional parts left:** built as finished by holding R with the off-hand empty (a stone knife glued and not bound, so glue and cordage together can still both go on; Block, 2026-12-25: "Glue or cordage, either", both best).
        Options: (a) **as built** (recommended); (b) finish it as soon as nothing required is left, so glue first leaves no chance to bind it too.
-92305. **The notched head's picture:** the knapping outline has the notches, but the head's icon and ground model are still the old drawing.
-       Options: (a) **redraw the icon and ground model with the notches, shown as a preview first** (recommended); (b) keep the old drawing.
+92305. **The notched head's picture:** the head's icon and ground model now show the notches, drawn by `tools/items/notched_axe_head_art.py`.
+       **Answered by Block, 2026-12-26:** shown the before and after sheet, "it looks good".
