@@ -1,0 +1,32 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/session_start.sh\"",
+            "timeout": 40,
+            "statusMessage": "Fetching origin"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.claude/hooks/check_gd.sh\"",
+            "timeout": 90,
+            "statusMessage": "Checking the script with Godot"
+          }
+        ]
+      }
+    ]
+  }
+}
