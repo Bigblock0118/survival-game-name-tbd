@@ -244,7 +244,7 @@ func _back_to_menu(notice: String) -> void:
 		return
 	if is_instance_valid(loading):
 		loading.drop()
-	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice}, true))
+	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice, "password": ""}, true))
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred(START_SCENE)
 
@@ -278,10 +278,10 @@ func _start_net(launch: Dictionary) -> void:
 	coop_panel.host_requested.connect(func(port, nm, open_port):
 		if OneLife.is_over(authority):   # an ended one-life world is only looked around (question 1391)
 			hud.message("This one-life world has ended: it can't be hosted.")
-		elif net.host(port, nm, open_port) == OK:
+		elif net.host(port, nm, open_port, coop_panel.password()) == OK:
 			NetSession.remember_name(nm))   # "Your name" starts with it next time (question 2431)
 	coop_panel.join_requested.connect(func(addr, port, nm):
-		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm})
+		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm, "password": coop_panel.password()})
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	coop_panel.leave_requested.connect(_leave_coop)
@@ -304,7 +304,7 @@ func _start_net(launch: Dictionary) -> void:
 		hud.message(str(launch["notice"]), 12.0)
 	match launch["mode"]:
 		"host":
-			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp()))) == OK:
+			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp())), str(launch.get("password", ""))) == OK:
 				NetSession.remember_name(str(launch["name"]))   # question 2431
 		"join":
 			player.input_enabled = false
@@ -322,7 +322,7 @@ func _start_net(launch: Dictionary) -> void:
 			# The name only once the host has taken the join (question 2431): a
 			# refused join (another build, the name in use) leaves it as it was.
 			net.joined.connect(func(_pid: int): NetSession.remember_name(str(launch["name"])))
-			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
+			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]), str(launch.get("password", "")))
 
 
 ## Joined a host: this machine now plays the id the host gave it.

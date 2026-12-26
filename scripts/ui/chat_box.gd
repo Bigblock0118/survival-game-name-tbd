@@ -85,6 +85,7 @@ func _init() -> void:
 func setup(a: GameAuthority, h: HUD) -> void:
 	authority = a
 	hud = h
+	ShotPrivacy.mark(self)   # chat is left out of bug report screenshots
 	if not a.chat_said.is_connected(add_line):
 		a.chat_said.connect(add_line)
 
