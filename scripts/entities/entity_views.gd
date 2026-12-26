@@ -116,7 +116,7 @@ const TREE_NEAR_FADE_M := 2.0    # the full model hands over to the lighter one 
 ## tools/trees/bake_built_impostors.gd) beyond: a far tree is 2 triangles
 ## against 1,400 to 4,900 (Block, question 1122).
 const BUILT_NEAR_M := 60.0       # built trees are drawn from their parts within this, a far view beyond (the Graphics option "Tree detail distance" moves it: Low 30 m, question 1612)
-const BUILT_FADE_M := 14.0       # the parts hand over to the far view over this, ending at BUILT_NEAR_M (less on a shorter hand-over: built_fade)
+const BUILT_FADE_M := 6.0        # the parts hand over to the far view over this, ending at BUILT_NEAR_M (less on a shorter hand-over: built_fade; 14 m until 2026-12-26, question 88500)
 const BUILT_WARM_M := 40.0       # shapes are built this much further out, ahead of the camera
 const BUILT_BUDGET_US := 3000    # time a frame spends building the shapes of built trees not drawn before
 const IMPOSTOR_PREFIX := "imp."  # tile MultiMesh key of a pack species' far views ("imp.birch")
@@ -430,8 +430,8 @@ func _set_edge_fade() -> void:
 
 
 ## How many metres the parts of a built tree hand over to its far view over,
-## for a hand-over distance: BUILT_FADE_M from 47 m on, less on a nearer one so
-## the tree still looks whole close up (Low's 30 m; question 1612).
+## for a hand-over distance: BUILT_FADE_M from 20 m on, less on a nearer one so
+## the tree still looks whole close up (question 1612).
 static func built_fade(near_m: float) -> float:
 	return minf(BUILT_FADE_M, near_m * 0.3)
 
@@ -1332,6 +1332,11 @@ func _impostor_look(sp: String) -> Dictionary:
 			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 		if built:
 			mat.set_shader_parameter("fade_in", Vector2(_built_near_m - built_fade(_built_near_m), _built_near_m))
+			# A built tree's crown takes the leaf cards' spring lift, not the
+			# pack models': with the pack models' its far view was far darker
+			# than its near parts in spring, and the hand-over dither showed
+			# as bright dots across every crown in it (Block, 2026-12-26).
+			mat.set_shader_parameter("spring_lift", SeasonLook.card_lift())
 		else:
 			mat.set_shader_parameter("fade_in", Vector2(TREE_MODEL_M - TREE_FADE_M, TREE_MODEL_M))
 		look = {"mesh": mesh, "material": mat, "h": float(imp.get("h", 10.0))}
@@ -1889,9 +1894,30 @@ func _tree_parts(e: Dictionary, lists: Dictionary) -> void:
 	if lean > 0.0:
 		tilt_basis = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
 	var xf := Transform3D(tilt_basis, e["pos"])
+	var base: Vector3 = e["pos"]
 	for key in local:
 		for part in local[key]:
-			lists[key].append([xf * (part[0] as Transform3D), part[1], part[2]])
+			var pt := xf * (part[0] as Transform3D)
+			var col: Color = part[1]
+			# Each part fades by its tree's distance, as the far view does,
+			# not by its own (entity_textured.gdshader reads `fade_home`), so
+			# the two cover every pixel once between them across a crown. A
+			# trunk with a bark change keeps its colour's alpha for that.
+			if col.r < 2.0:
+				col.a = fade_home(base - pt.origin)
+			lists[key].append([pt, col, part[2]])
+
+
+## A built tree part's way back to its tree's base (`off`, in metres: x and z
+## within 15.75, y within 31.75, to a quarter metre) packed into one negative
+## number for its instance colour's alpha, which entity_textured.gdshader
+## (`fade_home_origin`) reads to fade the part by its tree's distance.
+## Exact as a 32-bit float (22 bits; Forward+ keeps instance colours as such).
+static func fade_home(off: Vector3) -> float:
+	var qx := clampi(roundi(off.x * 4.0), -63, 63) + 64
+	var qz := clampi(roundi(off.z * 4.0), -63, 63) + 64
+	var qy := clampi(roundi(off.y * 4.0), -127, 127) + 128
+	return -1.0 - float(qx + qz * 128 + qy * 16384)
 
 
 ## One crown clump of leaf cards: `count` quads at fixed pseudo-random

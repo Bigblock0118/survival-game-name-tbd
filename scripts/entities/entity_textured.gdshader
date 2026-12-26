@@ -51,8 +51,24 @@ varying flat float decid;
 varying flat float clump_n;
 varying flat vec2 fade_show;
 
+// A built tree's part carries the way back to its tree's base in its
+// colour's alpha (EntityViews.fade_home, below -0.5), so it fades by the
+// tree's distance as the tree's far view does: fading by each part's own
+// distance left the far side of a crown hidden by both looks at once.
+vec3 fade_home_origin(vec3 origin, float a) {
+	if (a > -0.5) {
+		return origin;
+	}
+	float q = -1.0 - a;
+	float qy = floor(q / 16384.0);
+	q -= qy * 16384.0;
+	float qz = floor(q / 128.0);
+	float qx = q - qz * 128.0;
+	return origin + vec3(qx - 64.0, qy - 128.0, qz - 64.0) * 0.25;
+}
+
 void vertex() {
-	fade_show = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	fade_show = fade_levels(fade_home_origin(MODEL_MATRIX[3].xyz, COLOR.a), MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	layer = INSTANCE_CUSTOM.r;
 	mode = INSTANCE_CUSTOM.g;
 	bright = INSTANCE_CUSTOM.b;
