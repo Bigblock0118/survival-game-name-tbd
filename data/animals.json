@@ -548,8 +548,8 @@
 	},
 	"strandings": {
 		"_about": "A dead whale washed up on a beach (asked for by Kyle, 2026-12-24; Strandings): rolled once each game day for each player within sea_within_m of the sea, chance_per_day, or after_storm_chance when the day before had a thunderstorm or a gale (Wind mean of gale_ms or more, sampled every storm_sample_h hours; whales wash up after storms, Kyle), on a beach near_m from them; it lies there going off from spoil_start, and players within news_m hear the gulls over it.",
-		"chance_per_day": 0.02,
-		"after_storm_chance": 0.3,
+		"chance_per_day": 0.002,
+		"after_storm_chance": 0.02,
 		"gale_ms": 14.0,
 		"storm_sample_h": 2.0,
 		"sea_within_m": 300.0,
