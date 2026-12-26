@@ -119,7 +119,12 @@ static func run(t, site: Vector3i) -> void:
 	var pond := _find_pond(w)
 	t.check(pond.x >= 0, "found still water for the ice tests")
 	if pond.x >= 0:
+		# The test world is all in the temperate band (latitude 0; Block,
+		# questions 91000 and 91005), where this pond never freezes hard enough
+		# to walk on, so the pond is read as lying in the middle band north.
+		Climate.hold_latitude(WorldGenerator.LAT_MIDDLE_DEG)
 		var plat := Climate.latitude_at(w, Vector3(pond.x, pond.y, pond.z))
+		t.check(plat == WorldGenerator.LAT_MIDDLE_DEG, "the pond is read as lying in the middle band north")
 		var pdepth := Ice.depth_at(w, pond.x, pond.z)
 		var cold := _find(winter0, func(h: float) -> bool: return Ice.still_cm(h, plat, 0.0, pdepth) >= float(Snow.cfg()["walk_cm"]) + 0.5, 6.0, 112.0 * 24.0 * 3.0)
 		t.check(cold > 0.0, "the pond freezes hard in winter (lat %.1f, %s)" % [plat, Calendar.date_text(maxf(cold, 0.0))])
@@ -169,6 +174,8 @@ static func run(t, site: Vector3i) -> void:
 			t.check(Ice.thick_cm(w, fast.x, fast.z, cold) < Ice.still_cm(cold, Climate.latitude_at(w, Vector3(fast)), Climate.cool_c(float(w.gen_height(fast.x, fast.z))), Ice.depth_at(w, fast.x, fast.z)),
 				"running water freezes thinner than a pond")
 
+	Climate.hold_latitude(NAN)
+	t.check(Climate.latitude_at(w, Vector3(site.x, site.y, site.z)) == 0.0, "the test site reads its own latitude again")
 	Climate.set_fixed(true)
 	w.ice_hours = -1.0
 	a.clock.hours = saved_h

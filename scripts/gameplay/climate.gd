@@ -32,7 +32,7 @@ static func cfg(section: String) -> Dictionary:
 
 static func _state() -> Dictionary:
 	if not Engine.has_meta(META):
-		Engine.set_meta(META, {"seed": 1, "fixed": false})
+		Engine.set_meta(META, {"seed": 1, "fixed": false, "lat": NAN})
 	return Engine.get_meta(META)
 
 
@@ -80,9 +80,19 @@ static func season_hours(hours: float) -> float:
 ## way from the middle of the first map, then a middle and a far band; Block,
 ## questions 91000 and 91005). A fixed climate (tests) keeps it at 0.
 static func latitude_at(_world: VoxelWorld, pos: Vector3) -> float:
-	if is_fixed():
+	var s := _state()
+	if s["fixed"]:
 		return 0.0
-	return WorldGenerator.latitude_deg(pos.z)
+	var held: float = s["lat"]
+	return WorldGenerator.latitude_deg(pos.z) if is_nan(held) else held
+
+
+## Tests: read every place as lying at `lat` degrees north, whatever its z
+## (NAN: each place's own latitude again). The test world is its first map
+## only, all of it in the temperate band (latitude 0), so a test of a hard
+## northern winter on real water or ground holds the latitude instead.
+static func hold_latitude(lat: float) -> void:
+	_state()["lat"] = lat
 
 
 ## Degrees colder at height `y` (m) than in the lowland: c_per_m_up for each

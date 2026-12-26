@@ -80,6 +80,13 @@ static func run(t) -> void:
 	t.check(ok_back and absf(mid - WorldGenerator.z_of_latitude(4.0) - 11200.0) < 0.01 and absf(mid - WorldGenerator.z_of_latitude(15.0) - 41000.0) < 0.01
 		and absf(WorldGenerator.z_of_latitude(-4.0) - mid - 11200.0) < 0.01,
 		"z_of_latitude finds where each latitude begins (4 degrees 11,200 blocks out, 15 degrees 41,000)")
+	# The F6 jumps into the bands land inside the map, in the band they name.
+	var jumps_ok := DebugMenu.BAND_JUMPS.size() == 4
+	for what in DebugMenu.BAND_JUMPS:
+		var spot := DebugMenu.band_spot(what, 300.0)
+		var want: float = DebugMenu.BAND_JUMPS[what][0]
+		jumps_ok = jumps_ok and WorldGenerator.latitude_deg(spot.z) == want and absf(spot.z) < WorldGenerator.SPAN_REGIONS * WorldGenerator.REGION - 1000 and spot.x == 300.0
+	t.check(jumps_ok, "the F6 climate band jumps land well inside the map, each in its band")
 	var wet := 0
 	var tried := 0
 	for ch in w.gen._chans_of(Vector2i(-1, -1)) + w.gen._chans_of(Vector2i(-1, 0)):

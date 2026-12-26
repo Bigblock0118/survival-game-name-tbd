@@ -50,3 +50,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
      The middle band is 10 degrees of latitude (`LAT_MIDDLE_DEG`) and the extreme band 25 (`LAT_FAR_DEG`, the far end the climate already had), so by the climate's own numbers (`data/climate.json`, `c_per_lat_deg`) the year's mean in the middle band is about 6 °C colder to the north or warmer to the south than at the start, and in the extreme band about 15 °C, with the winters harder still to the north.
      With those, the wildwood (from 4 degrees south) begins about 11,200 blocks south of the start, the mixed forest of Kyle's draft (5 degrees north) about 11,500 north, and its taiga and the sea ice (15 degrees north) about 41,000 north.
      **As built until a playtest (Block's rule, 2026-12-24).**
+91007. **Whether the temperate band keeps a little north-south change of its own.**
+     Before, the first map itself ran from about 2.5 degrees south to 2.5 degrees north, so a walk of a few hundred blocks north of the start found a slightly harder winter: on the test seed a pond at 1.7 degrees north froze hard enough to walk on by day 17 of the first winter.
+     With the temperate band flat (question 91000: "as at the start" for its whole 10,000 blocks) every place within 10,000 blocks has the start's winter: snow on 10 to 30 days, and the same pond read at the start's latitude never froze hard enough to walk on in three winters (`tests/smoke_winter.gd` now reads it as lying in the middle band).
+     So walkable ice, frozen traps and long snow are first met in the middle band north, about 25 minutes' sprint away.
+     Options: (a) as built, a flat temperate band; (b) a slight drift inside it, from 2.5 degrees south at its southern end to 2.5 north at its northern end (1.5 °C either way), so the north of the band has short spells of walkable ice; (c) a colder winter at the start itself, for every band.
+     Recommended: (a), which is what the bands were described as; (b) is a small change if winters near the start feel too mild in a playtest.
+     Open.

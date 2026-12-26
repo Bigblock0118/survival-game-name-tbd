@@ -812,6 +812,12 @@ func _debug_action(what: String) -> void:
 				# frozen again when i tp to the beach"; 25 s here, 77 s on his PC).
 				_jump_far(Vector3(shore.x, 0.0, shore.y), "Crossing to the island" if isle else "Crossing to the sea", true)
 				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
+		"to_north_mid", "to_north_far", "to_south_mid", "to_south_far":
+			# For testing the far world (pull request 910): into a climate
+			# band, flying, since it may be open water there.
+			player.flying = true
+			_jump_far(DebugMenu.band_spot(what, player.position.x), "Crossing to %s" % DebugMenu.BAND_JUMPS[what][1], true)
+			hud.message("In %s, %s from the start, flying (V to land)." % [DebugMenu.BAND_JUMPS[what][1], Units.length(absf(player.position.z - WorldGenerator.TILT_SOUTH * 0.5), 0)], 8.0)
 		"coop":
 			_open_coop()
 

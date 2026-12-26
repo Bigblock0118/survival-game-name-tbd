@@ -21,3 +21,4 @@ So what each screen draws is kept centred on its own camera (`WorldOrigin`, `scr
   The shaders that do: `blocks`, `water`, `grass_sway` (include), `pack_tree`, `tree_impostor` and `entity_textured`.
 - **Precision left:** the positions the game keeps step 4 mm at the border, 65,536 blocks out (Godot's "maximum recommended single-precision range for any 3D game"), which walking does not show; that is why the border is there (Block, question 91001).
 - **Tests:** `tests/smoke_world_origin.gd` (a found step): the origin's steps, `world_of` and `place` round trips, the shader global, and that no game state moves when the origin does.
+  `tests/walk_test.gd -- --from=X,Z` starts the walk at that place instead of the map's start (`--from=300,-50000` is 50,000 blocks north) and also checks that the camera is drawn within `SHIFT_M` of the centre the whole way while the player's own position stays its place in the world.

@@ -24,6 +24,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Latitude is `WorldGenerator.latitude_deg(z)`, in three bands each way from the middle of the first map (Block, 2026-12-26, questions 91000 and 91005): 0 for `BAND_TEMPERATE_M` (10,000 blocks), `LAT_MIDDLE_DEG` (10) for the next `BAND_MIDDLE_M` (30,000) and `LAT_FAR_DEG` (25) from there to the border, north positive.
   Each change is a straight ramp over the first `BAND_BLEND_M` (3,000 blocks) of the band entered, so the temperate band is the start's climate throughout (question 91006, as built).
   `WorldGenerator.z_of_latitude(lat)` is the other way round, the z where a latitude is first reached: place anything that depends on climate through it (the wildwood, `Weather.place_lat`), never with a degrees-per-km number of its own.
+  F6's Player page jumps into each band, flying (`DebugMenu.BAND_JUMPS`, `band_spot`: 2,000 blocks past where the band's climate is first reached).
   A river strip's level falls with its tilt to the south and is held at `RIVER_FLOOR` (4), which only matters beyond the first map, where no strips are cut.
   So far from the start a 32-bit float no longer holds a position finely enough to draw from: what each screen draws is kept centred on its camera by `WorldOrigin` (`docs/design/world-origin.md`), and positions themselves step 4 mm at the border, which walking does not show.
   Outcrop centres are kept in `VoxelWorld.outcrops` (hints point to the nearest one).
