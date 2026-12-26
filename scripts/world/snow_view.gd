@@ -9,7 +9,11 @@ extends Node
 ## (`WIN` metres, one texel a metre, R = the height of the highest thing
 ## that covers the column) a few columns a frame, and only while snow lies.
 ## A top face at or above its column's cover height gets the snow; beyond the
-## map every top face counts as open. Water freezes in the water shader by
+## map every top face counts as open. Sea water's cover moves with the tide
+## (G = the share of the tide it takes, Sea.surface_shift): the flats the
+## tide leaves get their snow near the camera as they do beyond the map
+## (Kyle, 2026-12-26: "snow starts far away and is not close to the
+## player", standing on the flats at low water). Water freezes in the water shader by
 ## the current (the flow map it already reads) and the still-water ice
 ## thickness at the camera's latitude.
 ##
@@ -47,7 +51,7 @@ func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void
 	world = w
 	block_mat = blocks
 	water_mat = water
-	_img = Image.create(WIN, WIN, false, Image.FORMAT_RF)
+	_img = Image.create(WIN, WIN, false, Image.FORMAT_RGF)
 	_img.fill(Color(1e6, 0, 0))
 	_tex = ImageTexture.create_from_image(_img)
 	block_mat.set_shader_parameter("cover", _tex)
@@ -99,6 +103,7 @@ func update(hours: float, cam: Vector3) -> void:
 	water_mat.set_shader_parameter("deep_ice_levels", Snow.levels(hours, lat, "deep_ice"))
 	water_mat.set_shader_parameter("sea_ice_cm", Ice.sea_cm(hours, lat))
 	water_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
+	block_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
 	SeaWaves.to_shader(water_mat, world, cam, hours)
 	if snow_any < 0.05:
 		_build_row = -1
@@ -108,7 +113,7 @@ func update(hours: float, cam: Vector3) -> void:
 		_build_origin = want
 		_build_row = 0
 		_build_col = 0
-		_next = Image.create(WIN, WIN, false, Image.FORMAT_RF)
+		_next = Image.create(WIN, WIN, false, Image.FORMAT_RGF)
 		# Moved on with nothing edited: the part of the shown map that is
 		# still in the window is copied over and only the new strip is found.
 		_reuse = Rect2i()
@@ -137,7 +142,8 @@ func _build_rows(t0: int, budget: int) -> void:
 				return
 			var x := _build_origin.x + _build_col
 			if not _reuse.has_point(Vector2i(x, z)):
-				_next.set_pixel(_build_col, _build_row, Color(cover_height(world, x, z), 0, 0))
+				var cv := cover_at(world, x, z)
+				_next.set_pixel(_build_col, _build_row, Color(cv.x, cv.y, 0))
 			_build_col += 1
 		_build_col = 0
 		_build_row += 1
@@ -152,22 +158,44 @@ func _build_rows(t0: int, budget: int) -> void:
 ## full block or water, a half block's middle, the base of a shape that covers
 ## (a roof's slope lies inside its block). Very high when unknown.
 static func cover_height(w: VoxelWorld, x: int, z: int) -> float:
+	return cover_at(w, x, z).x
+
+
+## cover_height and the share of the tide that cover takes (Vector2): 1 for
+## the sea's water, less up the last reach of a river at the sea's level
+## (Sea.tide_share), 0 for anything else. The shader lowers the cover by
+## the tide times the share, so the flats the tide leaves are open to the sky.
+static func cover_at(w: VoxelWorld, x: int, z: int) -> Vector2:
 	var g := w.gen_height(x, z)
 	if g < 0:
-		return 1e6
+		return Vector2(1e6, 0.0)
 	var y := mini(g + UP, w.size_blocks.y - 1)
 	while y >= 0:
 		var m := w.get_block(x, y, z)
 		if m == VoxelDefs.SUBDIV:
 			if w.is_half_block(x, y, z):
-				return float(y) + 0.5
+				return Vector2(float(y) + 0.5, 0.0)
 			for my in range(y * 2 + 1, y * 2 - 1, -1):
 				for k in 4:
 					if w.is_solid_micro(x * 2 + (k & 1), my, z * 2 + (k >> 1)):
-						return float(my + 1) * 0.5
+						return Vector2(float(my + 1) * 0.5, 0.0)
 		elif m == VoxelDefs.WATER:
-			return float(y + 1)
+			return Vector2(float(y + 1), tide_share_at(w, x, y, z))
 		elif m != VoxelDefs.AIR and (VoxelDefs.covers(m) or Roofs.ridge_closed(w, Vector3i(x, y, z), m)):
-			return float(y) if w.is_shape_state(m) else float(y + 1)
+			return Vector2(float(y) if w.is_shape_state(m) else float(y + 1), 0.0)
 		y -= 1
-	return 0.0
+	return Vector2.ZERO
+
+
+## The share of the tide the water whose top block is (x, y, z) takes, as
+## Sea.surface_shift reads it: all of it out at sea, fading up a river's
+## last reach at the sea's level, none in other water.
+static func tide_share_at(w: VoxelWorld, x: int, y: int, z: int) -> float:
+	if y != Basins.SEA_LEVEL:
+		return 0.0
+	var d := Basins.sea_dist_at(x + 0.5, z + 0.5, w.world_seed)
+	if d < 0.0:
+		return 1.0
+	if d >= Sea.TIDE_REACH:
+		return 0.0
+	return Sea.tide_share(d)
