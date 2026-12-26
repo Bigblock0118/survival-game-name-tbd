@@ -98,7 +98,7 @@ static func run(t, site: Vector3i) -> void:
 	var deep := StoreRooms.judge(w, {"closed": true, "openings": 0, "shutters": 0, "doors": 0, "floor_y": roundi(Shelters.ground_avg(w, b.x, b.z)) - 6,
 		"lo": b, "hi": b, "insulation": 0.6})
 	t.check(str(deep["kind"]) == "cellar" and float(deep["raid"]) < 1.0, "a room deep enough is still a cellar, sealed against raiders too")
-	t.check(GuideBook.exists("entry:store_rooms") and GuideBook.chapter_of("entry:store_rooms") == "Building", "the field guide has a store rooms page in Building")
+	t.check(GuideBook.exists("entry:store_rooms") and GuideBook.chapter_of("entry:store_rooms") == GuideBook.chapter_of("entry:cellars"), "the field guide has a store rooms page in the building chapter, beside cellars")
 	changed.reverse()
 	for c in changed:
 		var p: Vector3i = c[0]

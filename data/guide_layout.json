@@ -142,6 +142,7 @@
 				"roofs",
 				"shelter",
 				"cellars",
+				"store_rooms",
 				"smokehouses",
 				"rope_works"
 			]
@@ -506,6 +507,7 @@
 		"roofs": "Starting a roof, its pitch, coverings and corners.",
 		"shelter": "How the game judges a room, insulation, a fire indoors and a house for winter.",
 		"cellars": "A deep closed room that keeps food cool.",
+		"store_rooms": "Closed rooms without a fire that keep stored food cooler and keep raiders out.",
 		"smokehouses": "A closed room with a firebox and chimney for smoking food.",
 		"rope_works": "Rope ladders, rope bridges, hoists and pole tripods.",
 		"wild_plants": "Plants that grow in patches, gathering them, the seasons, berry bushes and fibre plants.",
