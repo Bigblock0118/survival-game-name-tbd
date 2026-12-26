@@ -11,7 +11,7 @@ extends RefCounted
 ## How far round it an animal looks for water still standing (metres), in
 ## rings SEARCH_STEP_M apart of at most SEARCH_POINTS points (fish need
 ## deeper water than crabs, often further out).
-const SEARCH_M := 32.0
+const SEARCH_M := 48.0
 const SEARCH_STEP_M := 2.0
 const SEARCH_POINTS := 16
 ## With none found it looks again this many game hours later.

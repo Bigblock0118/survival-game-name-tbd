@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dpruierfm77ex"
+path="res://.godot/imported/bark_larch.png-26b6e338f9802b463826e27ddd75923c.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/bark_larch.png"
+dest_files=["res://.godot/imported/bark_larch.png-26b6e338f9802b463826e27ddd75923c.image"]
+
+[params]
+

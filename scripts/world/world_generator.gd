@@ -80,6 +80,17 @@ const WILDWOOD_WANDER_M := 90.0
 const WILDWOOD_EDGE_M := 60.0
 const WILDWOOD_CANOPY := 0.78   # the wildwood is a closed wood: its canopy is at least this, off the plains
 const LAT_DEG_PER_KM := 5.0
+# The northern forests (Block's biome list, number 4; first draft): north of
+# MIXED_FROM_DEG degrees the oaks, elms and yews give way to birch, pine and
+# spruce (a mixed forest, more conifers the further north), and north of
+# TAIGA_FROM_DEG to the taiga: spruce and pine with birch and larch. Each
+# edge wanders NORTH_WANDER_M either way with the forest noise and blends
+# over NORTH_EDGE_M (Block, question 2508). All of it lies north of the first
+# map (question 2502). The degrees are open (question 4400).
+const MIXED_FROM_DEG := 5.0
+const TAIGA_FROM_DEG := 15.0
+const NORTH_WANDER_M := 90.0
+const NORTH_EDGE_M := 60.0
 # Floodplains along the big rivers (Block's biome list, number 6; first
 # draft). Beside a basin river, where the land round it lies low, the valley
 # floor is a wide flat plain FLOOD_SOIL blocks of alluvial silt deep, just
@@ -178,6 +189,7 @@ var _hab_oc := PackedVector2Array()   # outcrops near the column being placed (_
 var _river_mps := 0.9
 var _stream_mps := 0.6
 var _outcrop_noise: FastNoiseLite   # set while placing scatter (plant habitats)
+var _forest_noise: FastNoiseLite    # the same, for the northern forests' plants (_habitat)
 const TREE_CELL := 8.0
 var _tree_grid := {}      # Vector2i cell -> trees in it (see _near_trees)
 var _tree_grid_of = null  # the tree list the grid was built from
@@ -206,7 +218,11 @@ var _job: Dictionary = {}   # the region being made (build_region, start_region)
 var _stats := {}
 var _ignore_erratics := false   # gen_block leaves erratics out (entity placement)
 var _place_noises := {}  # _noises() kept for _trees_around
-var _clump_cache := {}   # chunk column of a parent cell -> {Vector3i(gx, gz, salt): the parent's clump stands} (_clump_stands)
+var _clump_cache := {}   # chunk column of a parent cell -> {Vector2i(gx, gz): [[species' index in _plant_rows, the parent's clump stands], ...]} (GenPlacement._cell_clumps)
+var _plant_rows: Array = []   # the species placement goes through, in order (GenPlacement._plant_table)
+var _clump_rows := PackedInt32Array()     # of those, the ones that grow in clumps (index in _plant_rows)...
+var _clump_add := PackedInt64Array()      # ...each one's own part of its parent roll's hash...
+var _clump_most := PackedFloat64Array()   # ...and the most that roll can be and still pass (GenPlacement._cell_clumps)
 ## region -> {chunk column: true} holding entries in the two caches above, so
 ## a finished region drops the ones no region still to be made can read
 ## (GenPlacement.drop_settled; question 1602: they grew ~20 MB a region).
@@ -291,6 +307,48 @@ static func wildwood(x: float, z: float, forest: FastNoiseLite) -> float:
 	if south_m < -WILDWOOD_WANDER_M - WILDWOOD_EDGE_M:
 		return 0.0
 	return smoothstep(-0.5, 0.5, (south_m + forest.get_noise_2d(x * 0.6 + 3100.0, z * 0.6 - 1700.0) * WILDWOOD_WANDER_M) / WILDWOOD_EDGE_M)
+
+
+## How much of a northern forest band starting `from_deg` degrees north a
+## column is, 0 to 1, its edge bent by the forest noise (`off` keeps each
+## band's edge its own). 0 everywhere in and south of the first map.
+static func north_share(x: float, z: float, forest: FastNoiseLite, from_deg: float, off: Vector2) -> float:
+	var north_m := TILT_SOUTH * 0.5 - z - from_deg / LAT_DEG_PER_KM * 1000.0
+	if north_m < -NORTH_WANDER_M - NORTH_EDGE_M:
+		return 0.0
+	return smoothstep(-0.5, 0.5, (north_m + forest.get_noise_2d(x * 0.6 + off.x, z * 0.6 + off.y) * NORTH_WANDER_M) / NORTH_EDGE_M)
+
+
+## The northern mixed forest's share at a column (it goes on under the
+## taiga: the taiga is the far end of it). Static, so workers can call it.
+static func mixed_north(x: float, z: float, forest: FastNoiseLite) -> float:
+	return north_share(x, z, forest, MIXED_FROM_DEG, Vector2(-2300.0, 4100.0))
+
+
+## The taiga's share at a column. Static, so workers can call it.
+static func taiga(x: float, z: float, forest: FastNoiseLite) -> float:
+	return north_share(x, z, forest, TAIGA_FROM_DEG, Vector2(5300.0, 900.0))
+
+
+## How far north into the mixed forest a column lies, 0 at its southern
+## edge to 1 at the taiga's: the mixed forest holds more conifers further north.
+## The nearest dry point of taiga north of `from` (x, z), or (INF, INF): the
+## F6 panel's "To the nearest taiga" (asked for by Kyle, 2026-12-24). Reads
+## only the generator's noise and column data, never blocks.
+static func nearest_taiga(w: VoxelWorld, from: Vector2) -> Vector2:
+	var z0 := minf(from.y, TILT_SOUTH * 0.5 - TAIGA_FROM_DEG / LAT_DEG_PER_KM * 1000.0 + 200.0)
+	for step in 60:
+		var z := z0 - float(step) * 40.0
+		for k in 15:
+			var dx := float((k + 1) >> 1) * 60.0 * (1.0 if k % 2 == 1 else -1.0)
+			var x := from.x + dx
+			if Wind.biome_at(w, x, z) == "taiga" and w.water_surface(floori(x), floori(z)) < 0:
+				return Vector2(x, z)
+	return Vector2(INF, INF)
+
+
+static func north_frac(z: float) -> float:
+	return clampf((latitude_deg(z) - MIXED_FROM_DEG) / (TAIGA_FROM_DEG - MIXED_FROM_DEG), 0.0, 1.0)
 
 
 ## How closed the canopy is at a column, 0 to 0.85: the chance tree placement
@@ -420,19 +478,25 @@ static func on_moor(d: PackedFloat32Array, x: float, z: float, strata: FastNoise
 
 ## The biome layer at a column, for the player's Surroundings panel:
 ## "moor" on a granite dome's heath (Kyle, question 3333), else
-## "conifer_hills", "open_plains", "wildwood" or "lowland_forest" (the same masks the
-## terrain and tree placement use).
+## "taiga" (hills and woods alike beyond TAIGA_FROM_DEG, off the plains),
+## "conifer_hills", "open_plains", "wildwood", "mixed_forest" or
+## "lowland_forest" (the same masks the terrain and tree placement use).
+## Wind.biome_at keeps a cached copy: the two change together.
 func biome_at(x: float, z: float) -> String:
 	var n := _noises()
 	var dome := Geology.dome_of(floori(x / Geology.REGION), floori(z / Geology.REGION), seed)
 	if not dome.is_empty() and on_moor(dome, x, z, Geology.noises(seed)[0]):
 		return "moor"
+	if z < 0.0 and taiga(x, z, n["forest"]) > 0.5 and plains_mask(x, z, n["plains"]) <= 0.5:
+		return "taiga"
 	if hill_mask(x, z, n["hills"]) > 0.5:
 		return "conifer_hills"
 	if plains_mask(x, z, n["plains"]) > 0.5:
 		return "open_plains"
 	if wildwood(x, z, n["forest"]) > 0.5:
 		return "wildwood"
+	if z < 0.0 and mixed_north(x, z, n["forest"]) > 0.5:
+		return "mixed_forest"
 	return "lowland_forest"
 
 
@@ -1897,9 +1961,13 @@ func _column_data(i: int) -> void:
 			# The sea (Kyle, questions 2450 and 2452): the land comes down to
 			# its shore, a beach along it, salt water out from it, deepening.
 			var beach := false
+			var rock_reef := false
+			var rock_shelf := false
 			var shoal := 0.0
+			var reef := 0.0
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
+				var wd_inland := wd   # (the rivers', streams' and ponds' alone, for the cliffs)
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
 				if sdist < Basins.SEA_COAST:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
@@ -1909,6 +1977,8 @@ func _column_data(i: int) -> void:
 				# it: it climbs from its beach to its top (Basins.isle_rise).
 				if sdist >= 0.0:
 					var rise := Basins.isle_rise(seas, x + 0.5, z + 0.5)
+					if Basins.rocky_isle(seas, x + 0.5, z + 0.5):
+						soil = 0   # (a skerry or a sea stack is bare rock)
 					if rise >= 0.0:
 						fh = maxf(Basins.SEA_LEVEL + 1.0 - BANK_DIP * (1.0 - smoothstep(0.0, BANK_TAPER, sdist)), Basins.SEA_LEVEL + 1.0 + rise)
 				if sdist < Basins.SEA_COAST:
@@ -1920,6 +1990,12 @@ func _column_data(i: int) -> void:
 						shoal = Basins.shoal_lift(seas, x + 0.5, z + 0.5)
 						if shoal > 0.0:
 							sdeep = lerpf(sdeep, SHALLOW_DEPTH, shoal)
+						# A reef round the skerries: rock tops just under the sea.
+						reef = Basins.reef_lift(seas, x + 0.5, z + 0.5)
+						if reef > 0.0:
+							sdeep = minf(sdeep, lerpf(sdeep, Basins.REEF_DEPTH, reef))
+						if Basins.rocky_isle(seas, x + 0.5, z + 0.5):
+							reef = 1.0   # (the bed round a skerry's foot is rock too)
 						if -sdist <= SHALLOW_RING:
 							sdeep = SHALLOW_DEPTH
 						if ch_kind == 0 or (ch_level <= Basins.SEA_LEVEL and sdeep > ch_depth):
@@ -1929,8 +2005,51 @@ func _column_data(i: int) -> void:
 							flow = Vector2.ZERO
 							curtain = -1
 							pool_extra = 0.0
-					elif ch_kind == 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
+							# Sea biomes (Kyle, 2026-12-24): rocky reefs, bare rock
+							# on the bed, where the kelp forests grow (SeaBiomes).
+							rock_reef = SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd)
+					elif ch_kind == 0 and soil > 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
 						beach = true
+					# A rock shelf in place of the beach on some stretches, its
+					# hollows holding sea water whatever the tide (TidePools;
+					# Kyle, question 4957).
+					if TidePools.shelf(x + 0.5, z + 0.5, sd, sdist) and (ch_kind == 4 or (ch_kind == 0 and fh < Basins.SEA_LEVEL + BEACH_RISE)):
+						rock_shelf = true
+						beach = false
+						if ch_kind == 4:
+							ch_depth = TidePools.OUT_DEPTH
+						else:
+							fh = float(Basins.SEA_LEVEL)
+							var pd := TidePools.pool_depth(x, z, sd, sdist)
+							if pd > 0.0:
+								ch_kind = 5
+								ch_level = Basins.SEA_LEVEL
+								ch_depth = pd
+								flow = Vector2.ZERO
+								curtain = -1
+								pool_extra = 0.0
+					# A low sea cliff on part of the rocky shore (TidePools;
+					# question 4957): a foot ledge at high water, the face,
+					# its level top falling back to the land behind.
+					if ch_kind == 4 or (ch_kind == 0 and sdist > -TidePools.SHELF_OUT_M):
+						var cl := TidePools.cliff_h(x + 0.5, z + 0.5, sd)
+						if cl >= TidePools.CLIFF_MIN:
+							cl *= smoothstep(TidePools.CLIFF_RIVER_M.x, TidePools.CLIFF_RIVER_M.y, wd_inland)
+						if cl >= TidePools.CLIFF_MIN:
+							if ch_kind == 4:
+								# Deeper water at its foot, falling away as the sea's bed does.
+								rock_shelf = sdist > -TidePools.SHELF_OUT_M
+								ch_depth = maxf(ch_depth, TidePools.CLIFF_FOOT_DEPTH)
+							else:
+								var top := Basins.SEA_LEVEL + TidePools.cliff_ground(sdist, cl)
+								if sdist < TidePools.CLIFF_FOOT_M:
+									fh = float(Basins.SEA_LEVEL)
+									rock_shelf = true
+									beach = false
+								elif top > fh:
+									fh = top
+									beach = false
+									rock_shelf = sdist < TidePools.CLIFF_BARE_M
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false
@@ -1956,13 +2075,18 @@ func _column_data(i: int) -> void:
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
 				elif ch_kind == 4:
-					surface = VoxelDefs.SAND if shoal > 0.2 or bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
+					surface = VoxelDefs.GRAVEL if reef > 0.3 else VoxelDefs.SAND if shoal > 0.2 or bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
 				elif ch_kind == 1 and (at_ford or bford or pool_extra >= 0.5):
 					surface = VoxelDefs.GRAVEL   # (a plunge pool's bed is scoured to gravel)
 				else:
 					surface = VoxelDefs.SAND if bedn.get_noise_2d(x, z) > 0.0 else VoxelDefs.GRAVEL
 				sub = surface
-				soil = 2
+				soil = 0 if rock_shelf else 2   # a shelf's bed and pools are bare rock (TidePools)
+				if rock_reef and ch_kind == 4:
+					soil = 0   # bare rock from Geology, a whole block on top
+					bed_half = false
+			elif rock_shelf:
+				soil = 0
 			elif bar:
 				pass
 			elif beach:
@@ -1970,7 +2094,7 @@ func _column_data(i: int) -> void:
 					surface = VoxelDefs.SAND
 					sub = VoxelDefs.SAND
 					soil = 3
-			elif wd < 6.0 and clayn.get_noise_2d(x, z) > -0.25:
+			elif wd < 6.0 and soil > 0 and clayn.get_noise_2d(x, z) > -0.25:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3

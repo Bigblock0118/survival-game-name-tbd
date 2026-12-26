@@ -28,14 +28,15 @@
 		"dpad_left": "I",
 		"dpad_right": "X"
 	},
-	"_play_layer": "While the layer button (back) is held: these instead. A tap of the layer button alone sends its own play binding (G).",
+	"_play_layer": "While the layer button (back) is held: these instead. A tap of the layer button alone sends its own play binding (G). A chord such as Shift+mouse_right presses its keys first and lets them go last (Block, 2026-12-26: right click picks up, Shift+right click places).",
 	"play_layer": {
 		"a": "Z",
 		"b": "H",
 		"x": "R",
 		"y": "C",
 		"rb": "B",
-		"lb": "T"
+		"lb": "T",
+		"lt": "Shift+mouse_right"
 	},
 	"_menu": "In menus and panels (cursor shown): the left stick moves the cursor, the right stick scrolls.",
 	"menu": {

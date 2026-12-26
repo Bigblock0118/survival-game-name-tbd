@@ -338,9 +338,19 @@ func _steps() -> Array:
 		["smoke_sea", func() -> void: load("res://tests/smoke_sea.gd").run(self)],
 		["smoke_sea_waves", func() -> void: load("res://tests/smoke_sea_waves.gd").run(self)],
 		["smoke_sea_life", func() -> void: load("res://tests/smoke_sea_life.gd").run(self)],
+		["smoke_coast_finds", func() -> void: load("res://tests/smoke_coast_finds.gd").run(self)],
 		["smoke_islands", func() -> void: load("res://tests/smoke_islands.gd").run(self)],
 		["smoke_seabirds", func() -> void: load("res://tests/smoke_seabirds.gd").run(self)],
+		["smoke_sea_animals", func() -> void: load("res://tests/smoke_sea_animals.gd").run(self)],
+		["smoke_seals", func() -> void: load("res://tests/smoke_seals.gd").run(self)],
+		["smoke_squid_eels", func() -> void: load("res://tests/smoke_squid_eels.gd").run(self)],
+		["smoke_cold_water", func() -> void: load("res://tests/smoke_cold_water.gd").run(self)],
+		["smoke_storm_surge", func() -> void: load("res://tests/smoke_storm_surge.gd").run(self)],
+		["smoke_sea_fog", func() -> void: load("res://tests/smoke_sea_fog.gd").run(self)],
+		["smoke_tide_pools", func() -> void: load("res://tests/smoke_tide_pools.gd").run(self)],
 		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
+		["smoke_sea_dangers", func() -> void: load("res://tests/smoke_sea_dangers.gd").run(self)],
+		["smoke_sea_poisons", func() -> void: load("res://tests/smoke_sea_poisons.gd").run(self)],
 		["smoke_chum", func() -> void: load("res://tests/smoke_chum.gd").run(self)],
 		["smoke_fish_ponds", func() -> void: load("res://tests/smoke_fish_ponds.gd").run(self)],
 		["smoke_tidal_weir", func() -> void: load("res://tests/smoke_tidal_weir.gd").run(self)],
@@ -366,6 +376,7 @@ func _steps() -> Array:
 		["smoke_double_doors", func() -> void: load("res://tests/smoke_double_doors.gd").run(self, _find_flat_site(190, 260))],
 		["smoke_m5_stakes", func() -> void: load("res://tests/smoke_m5_stakes.gd").run(self, _find_flat_site(170, 280))],
 		["smoke_m5_weir", func() -> void: load("res://tests/smoke_m5_weir.gd").run(self)],
+		["smoke_fish_frames", func() -> void: load("res://tests/smoke_fish_frames.gd").run(self)],
 		["smoke_weir_wood", func() -> void: load("res://tests/smoke_weir_wood.gd").run(self)],
 		["smoke_m5_pigments", func() -> void: load("res://tests/smoke_m5_pigments.gd").run(self, _find_flat_site(350, 300))],
 		["smoke_m5_farming", func() -> void: load("res://tests/smoke_m5_farming.gd").run(self, _find_flat_site(230, 330))],
@@ -438,6 +449,7 @@ func _steps() -> Array:
 		["smoke_moor_gives", func() -> void: load("res://tests/smoke_moor_gives.gd").run(self, _find_flat_site(150, 236))],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_harpoon_line", func() -> void: load("res://tests/smoke_harpoon_line.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_ground_raids", func() -> void: load("res://tests/smoke_ground_raids.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_tap_bark", func() -> void: load("res://tests/smoke_tap_bark.gd").run(self, Vector3i(-1, -1, -1))],
@@ -468,6 +480,7 @@ func _steps() -> Array:
 		["smoke_spinning", func() -> void: load("res://tests/smoke_spinning.gd").run(self, _find_flat_site(240, 260))],
 		["smoke_cordage", func() -> void: load("res://tests/smoke_cordage.gd").run(self, _find_flat_site(250, 270))],
 		["smoke_wildwood", func() -> void: load("res://tests/smoke_wildwood.gd").run(self, _find_flat_site(250, 270))],
+		["smoke_taiga", func() -> void: load("res://tests/smoke_taiga.gd").run(self)],
 		["smoke_litter_trails", func() -> void: load("res://tests/smoke_litter_trails.gd").run(self, _find_flat_site(262, 282))],
 		["smoke_flax_crop", func() -> void: load("res://tests/smoke_flax_crop.gd").run(self, _find_flat_site(256, 276))],
 		["smoke_soil_nutrients", func() -> void: load("res://tests/smoke_soil_nutrients.gd").run(self, _find_flat_site(470, 400))],
@@ -475,6 +488,10 @@ func _steps() -> Array:
 		["smoke_weed_tufts", func() -> void: load("res://tests/smoke_weed_tufts.gd").run(self, _find_flat_site(540, 450))],
 		["smoke_rope_ladders", func() -> void: load("res://tests/smoke_rope_ladders.gd").run(self, _find_flat_site(256, 290))],
 		["smoke_canoes", func() -> void: load("res://tests/smoke_canoes.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_boats", func() -> void: load("res://tests/smoke_boats.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_star_sky", func() -> void: load("res://tests/smoke_star_sky.gd").run(self)],
+		["smoke_sea_sighting", func() -> void: load("res://tests/smoke_star_sky.gd").sea_sighting(self)],
+		["smoke_hand_lines", func() -> void: load("res://tests/smoke_hand_lines.gd").run(self, _find_flat_site(380, 320))],
 		["smoke_steer_refusals", func() -> void: load("res://tests/smoke_steer_refusals.gd").run(self)],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
 		["smoke_forwarding_all", func() -> void: load("res://tests/smoke_forwarding_all.gd").run(self)],
@@ -491,6 +508,7 @@ func _steps() -> Array:
 		["smoke_cold_work", func() -> void: load("res://tests/smoke_cold_work.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_copper_stock", func() -> void: load("res://tests/smoke_copper_stock.gd").run(self, _find_flat_site(330, 150))],
 		["smoke_antler_working", func() -> void: load("res://tests/smoke_antler_working.gd").run(self, _find_flat_site(335, 160))],
+		["smoke_place_in_water", func() -> void: load("res://tests/smoke_place_in_water.gd").run(self, _find_flat_site(352, 160))],
 		["smoke_smelting", func() -> void: load("res://tests/smoke_smelting.gd").run(self, _find_flat_site(340, 170))],
 		["smoke_copper_tools", func() -> void: load("res://tests/smoke_copper_tools.gd").run(self, _find_flat_site(350, 190))],
 		["smoke_tin_smelting", func() -> void: load("res://tests/smoke_tin_smelting.gd").run(self, _find_flat_site(350, 190))],
@@ -590,6 +608,7 @@ func _steps() -> Array:
 		["smoke_outline_colours", func() -> void: load("res://tests/smoke_outline_colours.gd").run(self)],
 		["smoke_widescreen", func() -> void: load("res://tests/smoke_widescreen.gd").run(self)],
 		["smoke_loading_screen", func() -> void: load("res://tests/smoke_loading_screen.gd").run(self)],
+		["smoke_loading_speed", func() -> void: load("res://tests/smoke_loading_speed.gd").run(self)],
 		["smoke_start_menu", func() -> void: load("res://tests/smoke_start_menu.gd").run(self)],
 		["smoke_text_size", func() -> void: load("res://tests/smoke_text_size.gd").run(self)],
 		["smoke_updates", func() -> void: load("res://tests/smoke_updates.gd").run(self)],
@@ -656,7 +675,7 @@ func _test_generation() -> void:
 			species[e["species"]] = true
 	report["scatter"] = kinds
 	check(int(kinds.get("tree", 0)) > 300, "forest has trees (%d)" % int(kinds.get("tree", 0)))
-	# Beech and linden grow only in the wildwood, south of the first map (smoke_wildwood), alders only in the floodplains' carr (smoke_floodplain).
+	# Beech and linden grow only in the wildwood, south of the first map (smoke_wildwood), alders only in the floodplains' carr (smoke_floodplain), larches only in the taiga (smoke_taiga).
 	var missing: Array[String] = []
 	for sp in ["pine", "spruce", "yew", "oak", "birch", "elm"]:
 		if not species.has(sp):
@@ -3309,50 +3328,48 @@ func _test_m2_crafting(site: Vector3i) -> void:
 		cq[cond] = float(r.get("output", {}).get("q", 0))
 		check(r.get("completed", false) and authority.count_item(1, "nettle_stalks") == 0, "%d turns twist 4 %s stalks into cordage" % [Weaving.total(GameData.recipe("cordage")), cond])
 	check(cq["retted"] > cq["fresh"], "cordage from retted nettle beats fresh (%.0f vs %.0f)" % [cq["retted"], cq["fresh"]])
-	# Assembly: hafted axe keeps its components' qualities.
+	# Assembly: the hafted axe keeps its components' qualities. It is put
+	# together part by part in the hands (Block, 2026-12-26; HandAssembly).
 	_clear_inv()
+	var inv_m2 := authority.inventory(1)
 	var head := Quality.make_stack("stone_axe_head")
 	head["q"] = 80.0
 	var haft := Quality.make_stack("haft")
 	haft["q"] = 60.0
-	authority.give_stack(1, head)
-	authority.give_stack(1, haft)
-	_select("stone_axe_head")
-	r = authority.request_place(1, "", top)
-	id = r.get("id", -1)
-	check(entities.get_entity(id).get("recipe", "") == "hafted_stone_axe", "an axe head goes straight to hafting")
-	var hit_axe := {"kind": "entity", "id": id}
-	_hold_last(ToolDefs.HAND)
+	inv_m2["offhand"][0] = head
+	inv_m2["hotbar"][0] = haft
+	inv_m2["sel"] = 0
 	tick(5000)
-	r = authority.request_swing(1, hit_axe)
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("cutting tool"), "step 1 (carve the socket) needs a cutting tool (%s)" % r.get("reason", ""))
-	_hold_last("chert_flake")
-	for i in 4:
+	r = authority.request_hand_work(1)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("cutting tool"), "carving the socket needs a cutting tool on you (%s)" % r.get("reason", ""))
+	var flake := Quality.make_stack("chert_flake")
+	flake["q"] = 50.0
+	inv_m2["hotbar"][3] = flake
+	for i in 6:
 		tick(5000)
-		r = authority.request_swing(1, hit_axe)
-	var wpa := entities.get_entity(id)
-	check(r.get("stage_done", false) and int(wpa.get("stage", 0)) == 1 and authority.count_item(1, "haft") == 0 and (wpa["taken"] as Dictionary).has("haft"),
-		"4 swings carve the socket; the haft is taken when that step is done")
-	_hold_last(ToolDefs.HAND)
-	for i in 2:
-		tick(5000)
-		r = authority.request_swing(1, hit_axe)
-	check(int(entities.get_entity(id).get("stage", 0)) == 2, "2 swings by hand seat the head")
-	tick(5000)
-	r = authority.request_swing(1, hit_axe)
-	check(not r.get("ok", true) and str(r.get("reason", "")).contains("cordage"), "can't bind it without cordage (%s)" % r.get("reason", ""))
+		r = authority.request_hand_work(1)
+	check(r.has("piece") and HandAssembly.is_piece(inv_m2["hotbar"][0]) and authority.count_item(1, "haft") == 0,
+		"6 swings carve the socket and seat the head; the haft is taken then")
+	check(HandAssembly.match_recipe(authority, 1) == "" and HandAssembly.hint_text(authority, 1).contains("cordage"), "it can't be bound without cordage in the off-hand")
 	var cord := Quality.make_stack("cordage")
 	cord["q"] = 50.0
-	authority.give_stack(1, cord)
+	inv_m2["offhand"][0] = cord
 	for i in 5:
 		tick(5000)
-		r = authority.request_swing(1, hit_axe)
+		r = authority.request_hand_work(1)
 	var axe: Dictionary = r.get("output", {})
 	var calc := Quality.compute([{"q": 80.0, "weight": 0.5}, {"q": 60.0, "weight": 0.3}, {"q": 50.0, "weight": 0.2}],
 		[0.95, 1.0, Skills.quality_mod(_skill_used(""))], "refined")
 	check(r.get("completed", false) and _approx(float(axe.get("q", 0)), float(calc["final"]), 0.1),
-		"hafted axe = weighted head 80 / haft 60 / cordage 50, x0.95 on the ground, flake q50 x1.0, x assembly skill (%.1f vs %.1f)" % [float(axe.get("q", 0)), float(calc["final"])])
+		"hafted axe = weighted head 80 / haft 60 / cordage 50, x0.95 in the hands, flake q50 x1.0, x assembly skill (%.1f vs %.1f)" % [float(axe.get("q", 0)), float(calc["final"])])
 	check(authority.count_item(1, "haft") == 0 and authority.count_item(1, "cordage") == 0, "haft and cordage used up")
+	_clear_inv()
+	var top_m2 := _top_target(site)
+	authority.give_stack(1, Quality.make_stack("stone_axe_head"))
+	_select("stone_axe_head")
+	r = authority.request_place(1, "", top_m2)
+	check(not r.get("ok", true) and str(r.get("reason", "")).contains("in your hands"), "an axe head isn't laid on the ground to haft (%s)" % r.get("reason", ""))
+	_clear_inv()
 	# Stump is a 'wood' surface.
 	var stumps := entities.of_type("stump")
 	if not stumps.is_empty():
@@ -5727,15 +5744,9 @@ func _test_m4_resin_glue(site: Vector3i) -> void:
 		authority.give_stack(1, cd)
 		if glued:
 			authority.give(1, "spruce_pitch", 1)
-		_select("stone_axe_head")
-		var hw := authority.request_place(1, "", _top_target(site))
-		_hold_last("chert_flake")
-		var done := {}
-		for i in 30:
-			tick(5000)
-			done = authority.request_swing(1, _fire_at(int(hw.get("id", -1))))
-			if done.get("completed", false):
-				break
+		authority.give(1, "chert_flake", 1)   # carves the socket
+		# Put together in the hands (Block, 2026-12-26).
+		var done: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "hafted_stone_axe")
 		qs.append(float(done.get("output", {}).get("q", -1.0)))
 		if glued:
 			check(authority.count_item(1, "spruce_pitch") == 0, "the glue step uses the pitch")
@@ -5760,13 +5771,13 @@ func _test_m4_stone_knife(site: Vector3i) -> void:
 	cd["q"] = 50.0
 	authority.give_stack(1, cd)
 	authority.give(1, "spruce_pitch", 1)
-	_select("stick")
-	var w := authority.request_place(1, "", top)
-	var wid: int = w.get("id", -1)
-	check(authority.request_craft_choose(1, wid, "stone_knife").get("ok", false), "a stick can become a stone knife's handle")
-	_hold_last("stone_hand_axe")   # carve with the hand axe, so the flake to seat is the q70 one
-	var r := _work_until_done(wid, 40)
+	check(Crafting.choose(Crafting.make_workpiece(Quality.make_stack("stick"), Vector3.ZERO, "ground"), "stone_knife").contains("in your hands"),
+		"a stone knife is put together in the hands, not on a laid stick (Block, 2026-12-26)")
+	_hold_last("stone_hand_axe")   # carves the handle, so the flake to seat is the q70 one
+	var r: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "stone_knife")
 	var knife: Dictionary = r.get("output", {})
+	var w := {}
+	var wid := -1
 	check(r.get("completed", false) and knife.get("item", "") == "stone_knife", "carve a handle, slot it, seat a flake, glue and bind: a stone knife (q %.0f)" % float(knife.get("q", -1)))
 	check(authority.count_item(1, "chert_flake") == 0 and authority.count_item(1, "cordage") == 0 and authority.count_item(1, "spruce_pitch") == 0,
 		"the flake, cordage and pitch are used up")
@@ -5820,10 +5831,12 @@ func _test_m4_foraging_plants() -> void:
 			continue   # the flood meadows lie outside the first map (smoke_floodplain counts these)
 		if str(GameData.plant(sp)["where"]).begins_with("sea_"):
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
-		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet", "fen", "bog", "bog_pool"]:
+		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet", "fen", "bog", "bog_pool", "moor_taiga"]:
 			continue   # grow only on a granite dome or in a fen, beyond the test world's first map: tests/smoke_moor.gd and smoke_fen.gd count them
-		if str(GameData.plant(sp).get("where", "")) == "stump":
-			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
+		if str(GameData.plant(sp).get("where", "")) in ["taiga", "taiga_wet"]:
+			continue   # the taiga lies far north of the first map: tests/smoke_taiga.gd counts them
+		if str(GameData.plant(sp).get("where", "")) in ["stump", "farmed"]:
+			continue   # shoots come up only on a felled stump, farmed shellfish only where a player sets them out, never generated: tests/smoke_stump_shoots.gd and smoke_sea_life.gd check them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
 		return
@@ -6286,6 +6299,9 @@ func _test_m3_survival() -> void:
 		var depth := authority.water_depth(1)
 		check(depth > 0.0 and depth <= 3.0, "standing in the stream: water %.2f m deep at your feet" % depth)
 		authority.vitals(1)["wet"] = 0.0
+		# Past the cold shock's first minutes (ColdWater, question 93722): with
+		# the head under that long, the gasp would drown you first.
+		authority.vitals(1)["cold_in_h"] = 1.0
 		clock.hours += 0.25
 		authority.survive_now()
 		check(_approx(float(authority.vitals(1)["wet"]), Survival.wet_cap(depth), 0.5), "a quarter hour in %.2f m of water wets you to %d (%s)" % [depth, roundi(Survival.wet_cap(depth)), Survival.wet_name(authority.vitals(1))])
@@ -8388,13 +8404,11 @@ func _test_m41_tool_forms(site: Vector3i) -> void:
 	authority.give_stack(1, pt)
 	authority.give_stack(1, Quality.make_stack("cordage", 1))
 	authority.give_stack(1, Quality.make_stack("birch_tar", 1))
-	_select("pole")
-	var w := authority.request_place(1, "", _top_target(site))
-	var wid: int = w.get("id", -1)
-	authority.request_craft_choose(1, wid, "stone_tipped_spear")
 	_hold_last("chert_flake")
-	var r := _work_until_done(wid)
+	var r: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "stone_tipped_spear")   # in the hands (Block, 2026-12-26)
 	var sp: Dictionary = r.get("output", {})
+	var w := {}
+	var wid := -1
 	check(r.get("completed", false) and sp.get("item", "") == "stone_tipped_spear" and authority.count_item(1, "birch_tar") == 0 and authority.count_item(1, "spear_point") == 0,
 		"a pole, a point, birch tar and cordage make a stone-tipped spear")
 	check(sp.get("state", {}).get("mods", []).has(1.15), "birch tar glues best (x1.15)")
@@ -9959,7 +9973,8 @@ func _test_m41_antler_and_more(site: Vector3i) -> void:
 	authority.give_stack(1, Quality.make_stack("pole", 1))
 	authority.give_stack(1, Quality.make_stack("barbed_point", 1))
 	authority.give_stack(1, Quality.make_stack("cordage", 2))
-	var hr := _work_with(_lay_and_choose("pole", "harpoon", site + Vector3i(0, 0, 2)), {})
+	authority.give_stack(1, Quality.make_stack("chert_flake", 1))   # splits the pole's tip
+	var hr: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "harpoon")   # in the hands (Block, 2026-12-26)
 	check(hr.get("completed", false) and hr.get("output", {}).get("item", "") == "harpoon" and authority.count_item(1, "barbed_point") == 0,
 		"a pole, a barbed antler point and cordage make a harpoon")
 	var htd := ToolDefs.tool_data("harpoon")
@@ -10687,27 +10702,30 @@ func _test_answered_crafting(site: Vector3i) -> void:
 	var r1 := {"ok": true}
 	authority._wear_held(1, "digging_stick_refined", -1, r1)
 	check(r1.get("broke", "") != "" and authority.inventory(1)["hotbar"][0] == null, "a one-piece tool leaves nothing")
-	# Q16: abandoning a half-hafted axe gives back the head and the haft as they went in.
+	# Q16: abandoning a half-made piece gives back its parts as they went in.
+	# (The hafted axe is put together in the hands now, Block 2026-12-26, so
+	# a ground recipe that takes a part early stands in for it.)
 	_clear_inv()
 	var top := _top_target(site + Vector3i(3, 0, 2))
 	_stand(Vector3(site.x + 3.5, site.y + 1.0, site.z + 3.5))
-	var head := Quality.make_stack("stone_axe_head")
-	head["q"] = 77.0
-	var haft := Quality.make_stack("haft")
-	haft["q"] = 63.0
-	authority.give_stack(1, head)
-	authority.give_stack(1, haft)
-	_select("stone_axe_head")
+	var hide := Quality.make_stack("leather")
+	hide["q"] = 77.0
+	var boards := Quality.make_stack("plank", 2)
+	boards["q"] = 63.0
+	authority.give_stack(1, hide)
+	authority.give_stack(1, boards)
+	_select("leather")
 	var w := authority.request_place(1, "", top)
 	var id: int = w.get("id", -1)
+	authority.request_craft_choose(1, id, "leather_bellows")
 	_hold_last("chert_flake")
 	for i in 4:
 		tick(5000)
 		authority.request_swing(1, {"kind": "entity", "id": id})
-	check(authority.count_item(1, "haft") == 0 and int(entities.get_entity(id).get("stage", 0)) == 1, "the socket is carved and the haft taken")
+	check(authority.count_item(1, "plank") == 0 and int(entities.get_entity(id).get("stage", 0)) == 1, "the boards are cut and taken")
 	var ab := authority.request_craft_take_back(1, id)
 	var back := {}
 	for pair in Inventory.stacks(authority.inventory(1)):
 		back[pair[1]["item"]] = float(pair[1]["q"])
-	check(ab.get("action", "") == "abandon" and not entities.entities.has(id) and _approx(float(back.get("stone_axe_head", 0)), 77.0)
-		and _approx(float(back.get("haft", 0)), 63.0), "abandoning gives the head (q77) and haft (q63) back unchanged")
+	check(ab.get("action", "") == "abandon" and not entities.entities.has(id) and _approx(float(back.get("leather", 0)), 77.0)
+		and _approx(float(back.get("plank", 0)), 63.0) and authority.count_item(1, "plank") == 2, "abandoning gives the leather (q77) and boards (q63) back unchanged")

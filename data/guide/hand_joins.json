@@ -1,0 +1,6 @@
+{
+	"_about": "Where the unfinished piece joined in the hands comes from (HandAssembly; Block, 2026-12-26).",
+	"sources": {
+		"hand_piece": "Made in your hands: hold a {item:stone_axe_head} in your off-hand (F) and an {item:haft} in your hand and hold R. Then pitch or tar in your off-hand glues it (optional), and {item:cordage} binds it into a {item:hafted_stone_axe}: see {entry:timed_jobs|timed jobs}."
+	}
+}

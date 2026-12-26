@@ -20,6 +20,7 @@ const FORWARDED := {
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
 	"request_thrust": [TYPE_VECTOR3],
+	"request_haul_line": [],
 	"request_scoop": [TYPE_DICTIONARY],
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
@@ -46,8 +47,10 @@ const FORWARDED := {
 	"request_store_close": [],
 	"request_store_take_up": [],
 	"request_hitch": [],
+	"request_drag": [TYPE_INT],
 	"request_board": [TYPE_BOOL],
 	"request_steer": [TYPE_FLOAT],
+	"request_paddle": [TYPE_BOOL],
 	"request_cut_loose": [],
 	"request_craft_choose": [TYPE_INT, TYPE_STRING],
 	"request_craft_orient": [TYPE_INT, TYPE_STRING],
@@ -67,6 +70,7 @@ const FORWARDED := {
 	"debug_set_weather": [TYPE_STRING],
 	"debug_set_block_prank": [TYPE_BOOL],   # PRANK: remove before release (Kyle, 2026-12-24); any player can flip it, the last change wins (Kyle, 2026-12-24)
 	"debug_set_god": [TYPE_BOOL],
+	"debug_strand_whale": [],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -198,6 +202,10 @@ func request_thrust(_pid: int, dir: Vector3) -> Dictionary:
 	return _send("request_thrust", [dir])
 
 
+func request_haul_line(_pid: int) -> Dictionary:
+	return _send("request_haul_line", [])
+
+
 func request_scoop(_pid: int, target: Dictionary) -> Dictionary:
 	return _send("request_scoop", [target])
 
@@ -301,6 +309,10 @@ func request_hitch(_pid: int) -> Dictionary:
 	return _send("request_hitch", [])
 
 
+func request_drag(_pid: int, id: int) -> Dictionary:
+	return _send("request_drag", [id])
+
+
 ## Getting out shows at once in the mirror, so the player's own client
 ## doesn't seat them again before the host's state comes back.
 func request_board(pid: int, on: bool) -> Dictionary:
@@ -308,8 +320,14 @@ func request_board(pid: int, on: bool) -> Dictionary:
 		var e := Canoes.riding(self, pid)
 		players[pid].erase("boat")
 		if not e.is_empty():
-			e.erase("rider")
+			if int(e.get("rider", -1)) == pid:
+				e.erase("rider")
+			(e.get("crew", []) as Array).erase(pid)   # a hide boat's or raft's crew (Kyle, 2026-12-24)
 	return _send("request_board", [on])
+
+
+func request_paddle(_pid: int, on: bool) -> Dictionary:
+	return _send("request_paddle", [on])
 
 
 func request_steer(pid: int, yaw: float) -> Dictionary:
@@ -394,6 +412,10 @@ func debug_refill(_pid: int) -> void:
 
 func debug_set_god(_pid: int, on: bool) -> void:
 	_send("debug_set_god", [on])
+
+
+func debug_strand_whale(_pid: int) -> void:
+	_send("debug_strand_whale", [])
 
 
 func debug_set_weather(_pid: int, kind: String) -> void:

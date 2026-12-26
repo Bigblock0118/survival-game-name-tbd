@@ -1,0 +1,4 @@
+{
+	"_about": "An unfinished piece joined in the hands is drawn by its tool's look (HandAssembly.piece_look); its own icon, for lists that name only the id, is the hafted stone axe's.",
+	"items": {"hand_piece": "hafted_stone_axe"}
+}

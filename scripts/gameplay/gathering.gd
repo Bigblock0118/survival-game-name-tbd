@@ -205,6 +205,7 @@ static func _gather(a: GameAuthority, pid: int, id: int, e: Dictionary, quiet :=
 			gives[gi]["count"] = Classes.scaled_count(int(gives[gi]["count"]), fm, roll)
 	for g in gives:
 		var st := _give_stack(g)
+		SeaBlooms.on_gather(e, st, a.clock.hours)   # shellfish from a coast in a bloom carry its poison
 		var n := a.give_stack(pid, st)
 		total += n
 		if n > 0:

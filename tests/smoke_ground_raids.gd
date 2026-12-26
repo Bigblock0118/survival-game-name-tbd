@@ -61,7 +61,7 @@ static func run(t, site: Vector3i) -> void:
 	basket["item"]["contents"][0] = Quality.make_stack("acorns", 6)
 	var bid := ents.add(basket)
 	basket["raid_h"] = a.clock.hours - 48.0
-	var ground := a._spawn_item(Quality.make_stack("acorns", 40), spot + Vector3(0, 0, 8))
+	var ground := a._spawn_item(Quality.make_stack("acorns", 400), spot + Vector3(0, 0, 8))   # enough that 48 hours of raids never eat it all and reach the basket
 	var before := int(ents.get_entity(ground)["count"])
 	Raiders.step(a, bid, basket)
 	var in_basket := int(Storage.contents(basket)[0]["count"])
