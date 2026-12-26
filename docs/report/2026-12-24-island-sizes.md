@@ -7,6 +7,6 @@ First draft on branch `claude/project-thread-zfockj`, stacked on Kyle's islands 
 - Each is placed where it keeps `ISLE_GAP` (40 m) from every other island's shore and 120 m from the mainland's, trying four places before it is left out.
 - Over eight seeds (377 sea basins): islands in 98% of sea basins (81% before), 3.0 a basin (1.4 before); 354 under 80 m across (none before) and 139 over 320 m across (67 before).
 - Shoals and their islets (10 to 28 m round) are unchanged; the smallest island is now 30 m round, so the islets stay smaller than any island.
-- Save version 93 (main's next when main was merged in on 2026-12-26); the generation golden file is written again.
+- Save version 94 (main's next once pull request 910 took 93, 2026-12-26); the generation golden file's version line is written again.
 - `smoke_islands` checks the mix of sizes and that no two islands of a basin crowd each other.
 - Preview: a top-down map before and after, shown to Block (`previews/islands/island_sizes_v1.png` in the project files).
