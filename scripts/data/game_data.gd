@@ -851,6 +851,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				stage_names.append(str(stg2[0]))
 			if not stage_names.has(str(d["gives_stage"])) or not (d.get("months", {}) as Dictionary).has(str(d["gives_stage"])):
 				errors.append("%s: gives_stage must be one of its stages and have months" % w)
+		if d.has("left_stage") and not (d.get("stages", []) as Array).any(func(x) -> bool: return str(x[0]) == str(d["left_stage"])):
+			errors.append("%s: left_stage must be one of its stages" % w)
 		if d.has("picked_keeps") and (float(d["picked_keeps"]) <= 0.0 or float(d["picked_keeps"]) >= 1.0):
 			errors.append("%s: picked_keeps must be a growth between 0 and 1" % w)
 		if (d.get("gives", []) as Array).is_empty() and not bool(d.get("look_only", false)):
