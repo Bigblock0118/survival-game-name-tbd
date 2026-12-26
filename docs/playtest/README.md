@@ -29,6 +29,7 @@ Note anything you had to ask the other person about.
 
 ## Check sheet
 
+Each playtest's own sheet, with what is new for a player that week, is in `docs/playtest/sheets/` (first one: [2026-12-26](sheets/2026-12-26.md)); the standing block below is the base it builds on.
 Mark each line yes, no or "didn't reach it", with a few words on a no.
 Copy this block into the playtest's report (below) and fill it in.
 
