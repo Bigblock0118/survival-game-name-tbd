@@ -86,7 +86,8 @@ static func run(t) -> void:
 					deep += 1
 			elif d > 2.0:
 				land_cols += 1
-				if top < 0 and h < Basins.SEA_LEVEL + 1:
+				# A rock shelf (TidePools) lies level with the sea at high tide.
+				if top < 0 and h < Basins.SEA_LEVEL + 1 and not (h == Basins.SEA_LEVEL and TidePools.shelf(x + 0.5, z + 0.5, seed, d)):
 					land_low += 1
 				if top < 0 and d < 8.0 and w.soil_at(x, z).x == VoxelDefs.SAND:
 					beach += 1
