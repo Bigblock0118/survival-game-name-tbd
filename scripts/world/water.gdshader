@@ -113,6 +113,7 @@ uniform float graze_cos = 0.2;          // water seen at less than this cosine t
 uniform float graze_roughness = 0.3;   // the roughness it reaches seen exactly edge-on (keeps half-float lighting in range)
 uniform float graze_min_cos = 0.03;   // water is never lit as if seen at less than this cosine (about 2 degrees); its shine fades out below it
 
+uniform float far_hole_m = 140.0;   // FarSea's sheet is cut away within this of the eye, where the chunks' own water is drawn
 uniform float own_m = 8.0;   // a top face's colour red is its own column's depth over this (ChunkMesher.WATER_OWN)
 
 varying vec3 world_pos;
@@ -121,6 +122,7 @@ varying vec2 water;   // depth, bank share
 varying float salt;   // 1 on the sea, 0 on fresh water
 varying vec3 wave;    // the sea's waves here: height (m), slope along x and z
 varying float tide_left;   // the sea's water left over the bed with the tide out (1 elsewhere)
+varying float far_sheet;   // 1 on FarSea's flat sheet out past the drawn chunks (its UV.y is 2), else 0
 
 // 1 where the flow map covers this place, 0 past its edge.
 float in_flow_map(vec2 uv) {
@@ -129,6 +131,7 @@ float in_flow_map(vec2 uv) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	far_sheet = step(1.5, UV.y);
 	// The tide: the sea (the flow map's alpha under 0.75) stands tide_m
 	// lower, and a river's last reach at the sea's level a share of it
 	// (alpha 0.75 for all of it up to 1 for none; Sea.tide_alpha).
@@ -158,7 +161,7 @@ void vertex() {
 	// With the tide out less water lies over the bed: the depth tint goes by
 	// what is left, so a film over the flats is clear, not deep water's
 	// colour laid on the sand (Kyle, 2026-12-23: "weird water texture").
-	water = vec2(max(UV.x + drop, 0.0), UV.y);
+	water = vec2(max(UV.x + drop, 0.0), UV.y * (1.0 - far_sheet));
 	// What is left over the bed is counted for this block's own column, which
 	// the mesher writes in the colour's red (ChunkMesher._mark_own), the same
 	// water the game itself counts there. UV.x can't say it: it is a mean with
@@ -170,7 +173,8 @@ void vertex() {
 	// Waves: the sea's top faces over deep water rise and fall.
 	wave = vec3(0.0);
 	// (the open sea only, not a river's tidal reach: alpha under 0.75)
-	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
+	// (and not on FarSea's sheet: its corners lie 64 m apart, too far to carry a wave)
+	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y) * (1.0 - far_sheet);
 	if (deep_sea > 0.0) {
 		// None past the map's edge, dying down over the last 64 m to it.
 		vec2 rim = min(map_uv, 1.0 - map_uv) * world_size;
@@ -238,6 +242,12 @@ void fragment() {
 	// surface would lie on the bed or under it (a film of water over the dry
 	// flats; Kyle, 2026-12-23), so none is drawn there.
 	if (f_tide_left < 0.04) {
+		discard;
+	}
+	// FarSea's sheet only shows past the chunks' own water (Kyle's picture
+	// tour, 2026-12-26: from 40 m up the drawn sea ended in a stepped edge
+	// with a grey band of sky under the horizon beyond it).
+	if (far_sheet > 0.5 && length(world_pos.xz - CAMERA_POSITION_WORLD.xz) < far_hole_m) {
 		discard;
 	}
 	// Daylight share underground (cave pools, Caves.shade_vertices), as AO.
@@ -310,11 +320,21 @@ void fragment() {
 		// Far off, fine foam would shimmer: fade it to an even veil.
 		float aa = clamp(1.6 - length(fwidth(world_pos.xz)) * 6.0, 0.0, 1.0);
 		fast = mix(max(fm.b, white * 0.5) * 0.35, fast, aa);
-		// White caps on the high crests of a rough sea, streaked downwind.
+		// White caps on the high crests of a rough sea: lace and streaks of
+		// foam along the wind, thickest where a crest's downwind face is
+		// steep, never a solid patch. Before, the crest's height alone
+		// filled whole patches white where the wave trains met, drawn as
+		// large ovals with ragged edges (Kyle's picture tour, 2026-12-26).
 		float caps = 0.0;
 		if (wave_caps > 0.0 && f_wave.x > 0.0) {
-			float broken = gnoise(wp * vec2(0.5, 1.7) - vec2(TIME * 0.8, 0.0)).x * 0.6 + gnoise(wp * vec2(1.6, 4.1) - vec2(TIME * 1.3, 0.0)).x * 0.4;
-			caps = wave_caps * 0.85 * smoothstep(0.5, 0.8, f_wave.x / wave_total + broken * 0.55) * mix(0.6, 1.0, aa);
+			float crest = smoothstep(0.55, 0.95, f_wave.x / wave_total);
+			float face = smoothstep(-0.02, 0.12, -dot(f_wave.yz, wd));   // the side the crest is spilling down
+			float streak = gnoise(wp * vec2(0.35, 2.6) - vec2(TIME * 0.9, 0.0)).x * 0.5 + 0.5;
+			float lace = gnoise(wp * vec2(2.2, 5.5) - vec2(TIME * 1.4, TIME * 0.3)).x * 0.5 + 0.5;
+			float pattern = smoothstep(0.5, 0.78, streak * 0.55 + lace * 0.45 + crest * 0.25 - 0.1);
+			// Far off the lace would shimmer: an even thin veil on the crests instead.
+			pattern = mix(crest * 0.3, pattern, aa);
+			caps = wave_caps * 0.8 * crest * mix(0.35, 1.0, face) * pattern;
 		}
 		float foam = clamp(max(max(shore * 0.9 * aa, fast), caps), 0.0, 1.0);
 		ALBEDO = mix(col, foam_colour, foam);
