@@ -1,0 +1,1041 @@
+extends RefCounted
+## A scripted run from nothing to night 3 (chosen by Block on a card,
+## 2026-12-25): a new player with an empty inventory plays the opening of
+## docs/roadmap/spawn-to-bronze-path.md through the game's own requests, with
+## only what the world gives, and reaches M6's success criterion: stone tools,
+## a hafted tool, a fire kept through a night and a closed shelter, before the
+## third night. A merge that breaks that road fails this step.
+##
+## What it is and isn't:
+## - Everything the player gets comes from a request a client could send
+##   (pick up, lay down, strike, swing, weave, place). Nothing is given, and
+##   nothing made is taken from an old camp: only sticks and stones are
+##   picked up.
+## - The test moves the player (travel isn't what is checked) and counts the
+##   game time the work and the walking would take: each swing its own
+##   seconds where the game names them, the walking at Player.WALK slowed by
+##   the load. The clock is moved by that, so fires burn and stalks ret as
+##   they would.
+## - Hunger, thirst and cold are frozen and the weather is the tests' fixed
+##   clear sky: this is the road, not the meters or the rain.
+## - It shows the road works, not that a person finds it: that is the
+##   uncoached playtest's job.
+## Found by tests/step_finder.gd; it finds its own site.
+
+const PID := 7411                # the run's own player, new and empty-handed
+const WALK_MPS := 4.3            # Player.WALK
+const SWING_S := 1.2             # counted seconds for a swing the test doesn't read the time of
+const HAND_S := 1.0              # a pick-up, a set-down, a right-click
+const FLAKING := ["chert", "flint", "quartzite", "quartz", "basalt", "obsidian"]
+const HARD := ["granite", "quartzite", "basalt"]
+const BLADES := ["chert_flake", "stone_hand_axe", "hafted_stone_axe"]
+const AXES := ["hafted_stone_axe", "stone_hand_axe"]
+const UP := Vector3i(0, 1, 0)
+const NO_SITE := Vector3i(-1, -1, -1)
+
+
+static func run(t) -> void:
+	print("-- a scripted run from nothing to night 3")
+	var c := _begin(t)
+	if c.is_empty():
+		return
+	var ok := _sticks_and_digging_stick(c) and _nettles(c) and _hammerstone(c) and _stone_tools(c) and _haft(c) \
+		and _fire_makings(c) and _fuel(c) and _poles_and_boughs(c) and _light_fire(c) and _night(c) \
+		and _hafted_axe(c) and _wattle(c) and _hut(c)
+	_wrap_up(c, ok)
+	_end(c)
+
+
+# --- setting up and putting back ----------------------------------------------------
+
+
+## The run's own player at a flat site beside solid rock, with nothing, at
+## 08:00 on day 1. {} when the test world has no such place.
+static func _begin(t) -> Dictionary:
+	var a: GameAuthority = t.authority
+	var w: VoxelWorld = a.world
+	var rock := NO_SITE
+	var site := NO_SITE
+	# An outcrop away from the one the other steps knap on, with flat grass near.
+	for o in w.outcrops:
+		if o.distance_to(WorldGenerator.OUTCROP_CENTER) < 150.0:
+			continue
+		rock = _rock_near(w, t, o)
+		if rock == NO_SITE:
+			continue
+		site = t._find_flat_site_near(Vector3(rock) + Vector3(0.5, 1.0, 0.5), 48.0)
+		if site != NO_SITE:
+			break
+	t.check(site != NO_SITE and rock != NO_SITE, "found flat ground beside solid rock to play the opening on (site %s, rock %s)" % [site, rock])
+	if site == NO_SITE or rock == NO_SITE:
+		return {}
+	var at := Vector3(site.x + 3.5, site.y + 1, site.z + 1.5)
+	a.add_player(PID, at)
+	var c := {"t": t, "a": a, "site": site, "rock": rock, "walk_s": 0.0, "work_s": 0.0, "wait_h": 0.0,
+		"goals": ProgressGoals.new(), "blocks": [], "lopped": [], "fire": -1, "fed": 0,
+		"saved_hours": a.clock.hours, "saved_frozen": a.survival_frozen, "saved_scale": a.clock.time_scale,
+		"saved_climate": Climate.is_fixed()}
+	var before := {}
+	for e in a.entities.within_xz(at, 14.0, ["item", "fire", "workpiece"]):
+		before[int(e["id"])] = true
+	c["before"] = before
+	a.survival_frozen = true
+	Climate.set_fixed(true)
+	a.clock.time_scale = 1.0
+	a.clock.hours = GameClock.START_HOUR   # a new game's first morning
+	a.survived_until = a.clock.hours
+	a.cured_until = a.clock.hours
+	a.players[PID]["last_swing"] = int(a.now_ms.call()) - 60000
+	var inv := a.inventory(PID)
+	var empty := not Inventory.has_pack(inv)
+	for addr in Inventory.addresses(inv):
+		empty = empty and Inventory.get_slot(inv, addr) == null
+	t.check(empty and Inventory.hotbar_size(inv) == 8, "the run's player starts with nothing: 8 empty hotbar slots and no basket")
+	_note(c, "starts at the site")
+	return c
+
+
+## A whole block of rock at the surface near outcrop o, with air above it
+## and level ground to stand on beside it, or NO_SITE.
+static func _rock_near(w: VoxelWorld, t, o: Vector2) -> Vector3i:
+	var best := NO_SITE
+	var best_d := 1e9
+	for dz in range(-14, 15):
+		for dx in range(-14, 15):
+			var x := int(o.x) + dx
+			var z := int(o.y) + dz
+			var y := w.surface_block_y(x, z)
+			var m := w.get_block(x, y, z)
+			if m == VoxelDefs.SUBDIV or VoxelDefs.harvest_class(m) != VoxelDefs.CLASS_STONE:
+				continue
+			if w.get_block(x, y + 1, z) != VoxelDefs.AIR or w.surface_block_y(x, z + 1) != y:
+				continue
+			var p := Vector3(x + 0.5, y + 1, z + 0.5)
+			var clear := true
+			for box in t.entities.colliders_near(p):
+				if (box as AABB).grow(1.5).has_point(p):
+					clear = false
+			var d := Vector2(dx, dz).length()
+			if clear and d < best_d:
+				best_d = d
+				best = Vector3i(x, y, z)
+	return best
+
+
+## Take the run's player, what it left lying and what it built out again, and
+## put the clock back.
+static func _end(c: Dictionary) -> void:
+	var a: GameAuthority = c["a"]
+	var w: VoxelWorld = a.world
+	for b: Vector3i in c["blocks"]:
+		if w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
+			w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	var site: Vector3i = c["site"]
+	var before: Dictionary = c["before"]
+	var mid := Vector3(site.x + 3.5, site.y + 1, site.z + 1.5)
+	for e in a.entities.within_xz(mid, 14.0, ["item", "fire", "workpiece"]):
+		if not before.has(int(e["id"])):
+			a.entities.remove(int(e["id"]))
+	var rock: Vector3i = c["rock"]
+	for e in a.entities.within_xz(Vector3(rock) + Vector3(0.5, 1.0, 0.5), 4.0, ["item", "workpiece"]):
+		if str(e.get("type", "")) == "workpiece":
+			a.entities.remove(int(e["id"]))
+	for id: int in c["lopped"]:
+		var tr := a.entities.get_entity(id)
+		tr.erase("boughs")
+		tr.erase("boughs_h")
+	a.players.erase(PID)
+	a.survival_frozen = bool(c["saved_frozen"])
+	Climate.set_fixed(bool(c["saved_climate"]))
+	a.clock.time_scale = float(c["saved_scale"])
+	a.clock.hours = float(c["saved_hours"])
+	a.survived_until = a.clock.hours
+	a.cured_until = a.clock.hours
+
+
+# --- the run's hands and feet ---------------------------------------------------------
+
+
+static func _note(c: Dictionary, what: String) -> void:
+	var a: GameAuthority = c["a"]
+	print("     . %s  %s   [%s]" % [a.clock.label(), what, _carried(c)])
+
+
+## What the player carries, for the log.
+static func _carried(c: Dictionary) -> String:
+	var a: GameAuthority = c["a"]
+	var inv := a.inventory(PID)
+	var out := PackedStringArray()
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st != null:
+			out.append("%d %s" % [int(st.get("count", 1)), str(st["item"])])
+	return ", ".join(out)
+
+
+static func _pos(c: Dictionary) -> Vector3:
+	return (c["a"] as GameAuthority).players[PID]["pos"]
+
+
+## Count `real_s` seconds of play: the clock moves as it would.
+static func _spend(c: Dictionary, real_s: float, key := "work_s") -> void:
+	var a: GameAuthority = c["a"]
+	c[key] = float(c[key]) + real_s
+	a.clock.hours += real_s * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+
+
+## Let the world catch up with the clock: curing, fires, the journal.
+static func _sync(c: Dictionary) -> void:
+	var a: GameAuthority = c["a"]
+	a.cure_now()
+	a.survive_now()
+
+
+## Wait `h` game hours (resting by the fire, or the night).
+static func _wait(c: Dictionary, h: float) -> void:
+	var a: GameAuthority = c["a"]
+	a.clock.hours += h
+	c["wait_h"] = float(c["wait_h"]) + h
+	_sync(c)
+	_observe(c)
+
+
+## Walk to `p` (the time counted at the walking speed, slowed by the load).
+static func _walk(c: Dictionary, p: Vector3) -> void:
+	var a: GameAuthority = c["a"]
+	var from := _pos(c)
+	var d := Vector2(p.x - from.x, p.z - from.z).length()
+	_spend(c, d / (WALK_MPS * clampf(a.speed_factor(PID), 0.3, 1.0)), "walk_s")
+	a.update_player_position(PID, p)
+
+
+## Walk up to an entity: a step from it, on the ground it is on.
+static func _walk_to(c: Dictionary, e: Dictionary, off := Vector3(1.0, 0, 0)) -> void:
+	if str(e.get("type", "")) == "log":
+		_walk(c, TreeLogic.log_aabb(e).get_center() + Vector3(0, 0, 0.8))
+	else:
+		_walk(c, (e["pos"] as Vector3) + off)
+
+
+## Stand beside block b (one step south of it), to work on its top.
+static func _walk_by(c: Dictionary, b: Vector3i) -> void:
+	var a: GameAuthority = c["a"]
+	_walk(c, Vector3(b.x + 0.5, a.world.surface_block_y(b.x, b.z + 1) + 1, b.z + 1.5))
+
+
+static func _top(b: Vector3i) -> Dictionary:
+	return {"kind": "voxel", "micro": Vector3i(b.x * 2, b.y * 2 + 1, b.z * 2), "normal": UP}
+
+
+static func _ent(id: int) -> Dictionary:
+	return {"kind": "entity", "id": id}
+
+
+static func _mat(st: Dictionary) -> String:
+	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
+	return "" if parts.is_empty() else str((parts[0] as Dictionary).get("material", ""))
+
+
+static func _cond(st: Dictionary) -> String:
+	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
+	return "" if parts.is_empty() else str((parts[0] as Dictionary).get("condition", ""))
+
+
+## The hotbar address of a carried `item` (of one of `mats`, when given), or "".
+static func _addr(c: Dictionary, item: String, mats: Array = []) -> String:
+	var a: GameAuthority = c["a"]
+	var inv := a.inventory(PID)
+	for i in Inventory.hotbar_size(inv):
+		var st = inv["hotbar"][i]
+		if st != null and str(st["item"]) == item and (mats.is_empty() or mats.has(_mat(st))):
+			return "hotbar:%d" % i
+	return ""
+
+
+static func _count(c: Dictionary, item: String) -> int:
+	return (c["a"] as GameAuthority).count_item(PID, item)
+
+
+static func _free_slots(c: Dictionary) -> int:
+	var inv := (c["a"] as GameAuthority).inventory(PID)
+	var n := 0
+	for i in Inventory.hotbar_size(inv):
+		if inv["hotbar"][i] == null:
+			n += 1
+	return n
+
+
+## Hold a carried `item` (number keys). False when none is carried.
+static func _hold(c: Dictionary, item: String, mats: Array = []) -> bool:
+	var a: GameAuthority = c["a"]
+	var addr := _addr(c, item, mats)
+	if addr == "":
+		return false
+	a.request_select(PID, Inventory.index_of(addr))
+	return true
+
+
+## Hold the first of `items` that is carried; "" when none is.
+static func _hold_any(c: Dictionary, items: Array) -> String:
+	for it: String in items:
+		if _hold(c, it):
+			return it
+	return ""
+
+
+## One left click on an entity: {"ok", ...} as the authority answers.
+static func _swing(c: Dictionary, id: int, secs := SWING_S) -> Dictionary:
+	var a: GameAuthority = c["a"]
+	c["t"].tick(5000)
+	_spend(c, secs)
+	return a.request_swing(PID, _ent(id))
+
+
+## E on an entity.
+static func _use(c: Dictionary, id: int) -> Dictionary:
+	var a: GameAuthority = c["a"]
+	c["t"].tick(5000)
+	_spend(c, HAND_S)
+	return a.request_interact(PID, _ent(id))
+
+
+## E on a lying item: the one thing, or the whole pile as far as it fits.
+static func _take(c: Dictionary, e: Dictionary) -> int:
+	var a: GameAuthority = c["a"]
+	_walk_to(c, e, Vector3(0.6, 0, 0))
+	c["t"].tick(1000)
+	_spend(c, HAND_S)
+	# A tap of E takes one thing lying alone; holding E takes a whole pile.
+	var r := {}
+	if TakeUp.holds(e):
+		r = a.request_take_up(PID, _ent(int(e["id"])))
+	else:
+		r = a.request_interact(PID, _ent(int(e["id"])))
+	if not r.get("ok", false):
+		print("     ! %s wasn't picked up: %s" % [str(e.get("item", "")), str(r.get("reason", r))])
+	return int(r.get("count", 0)) if r.get("ok", false) else 0
+
+
+## The nearest entity of `type` to `from` that `want` accepts, or {}.
+static func _nearest(c: Dictionary, type: String, from: Vector3, want: Callable, skip: Dictionary = {}) -> Dictionary:
+	var a: GameAuthority = c["a"]
+	var best := {}
+	var best_d := 1e12
+	for e: Dictionary in a.entities.of_type(type):
+		if skip.has(int(e["id"])):
+			continue
+		var p: Vector3 = e["pos"]
+		var d := Vector2(p.x - from.x, p.z - from.z).length_squared()
+		if d < best_d and want.call(e):
+			best_d = d
+			best = e
+	return best
+
+
+## Pick up lying `item`s (of `mats` and `conds`, when given) nearest first,
+## until `n` are carried. Only what lies loose in the world: sticks and stones.
+static func _gather(c: Dictionary, item: String, n: int, mats: Array = [], conds: Array = [], from := Vector3.INF) -> int:
+	var skip := {}
+	var have := func() -> int:
+		var total := 0
+		var inv := (c["a"] as GameAuthority).inventory(PID)
+		for i in Inventory.hotbar_size(inv):
+			var st = inv["hotbar"][i]
+			if st != null and str(st["item"]) == item and (mats.is_empty() or mats.has(_mat(st))):
+				total += int(st.get("count", 1))
+		return total
+	var site: Vector3i = c["site"]
+	var camp := Vector3(site.x + 3.5, site.y + 1, site.z + 1.5)
+	for guard in 40:
+		if have.call() >= n:
+			break
+		var near := _pos(c) if from == Vector3.INF else from
+		var e := _nearest(c, "item", near, func(x: Dictionary) -> bool:
+			return str(x["item"]) == item and (mats.is_empty() or mats.has(_mat(x))) and (conds.is_empty() or conds.has(_cond(x))) \
+				and Vector2(x["pos"].x - camp.x, x["pos"].z - camp.z).length() > 14.0, skip)
+		if e.is_empty():
+			break
+		skip[int(e["id"])] = true
+		_take(c, e)
+	return have.call()
+
+
+## Where the camp's things lie: level, open blocks round the work place,
+## clear of the hut, the doorway and the fire (found once, nearest first).
+static func _stash_blocks(c: Dictionary) -> Array:
+	if c.has("stash"):
+		return c["stash"]
+	var a: GameAuthority = c["a"]
+	var s: Vector3i = c["site"]
+	var bench := _bench(c)
+	var fire := _fire_block(c)
+	var out: Array = []
+	for dz in range(-3, 6):
+		for dx in range(3, 10):
+			var b := Vector3i(s.x + dx, s.y, s.z + dz)
+			if b == bench or (absi(b.x - fire.x) <= 1 and absi(b.z - fire.z) <= 1):
+				continue
+			if a.world.surface_block_y(b.x, b.z) != s.y or a.world.get_block(b.x, b.y, b.z) == VoxelDefs.SUBDIV \
+					or a.world.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
+				continue
+			out.append(b)
+	out.sort_custom(func(u: Vector3i, v: Vector3i) -> bool:
+		return (u - bench).length_squared() < (v - bench).length_squared())
+	c["stash"] = out
+	return out
+
+
+## How many of `item` the run has: carried, and lying at the camp.
+static func _owned(c: Dictionary, item: String) -> int:
+	var a: GameAuthority = c["a"]
+	var s: Vector3i = c["site"]
+	var before: Dictionary = c["before"]
+	var n := _count(c, item)
+	for e in a.entities.within_xz(Vector3(s.x + 3.5, s.y + 1, s.z + 1.5), 12.0, ["item"]):
+		if str(e.get("item", "")) == item and not before.has(int(e["id"])):
+			n += int(e.get("count", 1))
+	return n
+
+
+## Set every carried stack down at the camp but the items in `keep`.
+static func _stash(c: Dictionary, keep: Array) -> void:
+	var a: GameAuthority = c["a"]
+	var inv := a.inventory(PID)
+	for i in Inventory.hotbar_size(inv):
+		var st = inv["hotbar"][i]
+		if st == null or keep.has(str(st["item"])):
+			continue
+		var done := false
+		for b: Vector3i in _stash_blocks(c):
+			var at := Vector3(b.x + 0.5, b.y + 1, b.z + 0.5)
+			_walk(c, at + Vector3(0, 0, -1.0))
+			_spend(c, HAND_S)
+			var r := a.request_drop(PID, "hotbar:%d" % i, -1, at)
+			if r.get("ok", false) and inv["hotbar"][i] == null:
+				done = true
+				break
+		if not done:
+			print("     ! could not set down %s at the camp" % str(st["item"]))
+
+
+## Pick `item` back up from the camp until `n` are carried (all of it with -1).
+static func _fetch(c: Dictionary, item: String, n := -1) -> int:
+	var a: GameAuthority = c["a"]
+	var s: Vector3i = c["site"]
+	var mid := Vector3(s.x + 3.5, s.y + 1, s.z + 1.5)
+	var before: Dictionary = c["before"]
+	for e in a.entities.within_xz(mid, 12.0, ["item"]):
+		if before.has(int(e["id"])):
+			continue   # it lay there before the run: not ours
+		if n >= 0 and _count(c, item) >= n:
+			break
+		if str(e.get("item", "")) == item:
+			_take(c, a.entities.get_entity(int(e["id"])))
+	return _count(c, item)
+
+
+## Lay the carried `item` on top of block b as a workpiece: its id, or -1.
+static func _lay(c: Dictionary, item: String, b: Vector3i, mats: Array = []) -> int:
+	var a: GameAuthority = c["a"]
+	if not _hold(c, item, mats):
+		print("     ! no %s carried to lay down" % item)
+		return -1
+	_walk_by(c, b)
+	var tgt := _top(b)
+	tgt["lay"] = true
+	_spend(c, HAND_S)
+	var r := a.request_place(PID, "", tgt)
+	if not r.get("ok", false) or not r.has("id"):
+		print("     ! laying %s down was refused: %s" % [item, str(r.get("reason", r))])
+		return -1
+	return int(r["id"])
+
+
+## Choose what a laid workpiece becomes (E, the pick list).
+static func _choose(c: Dictionary, wid: int, recipe: String) -> bool:
+	var a: GameAuthority = c["a"]
+	var e := a.entities.get_entity(wid)
+	if e.is_empty():
+		return false
+	if str(e.get("recipe", "")) == recipe:
+		return true
+	_spend(c, HAND_S)
+	var r := a.request_craft_choose(PID, wid, recipe)
+	if not r.get("ok", false):
+		print("     ! %s can't be chosen: %s" % [recipe, str(r.get("reason", ""))])
+	return r.get("ok", false)
+
+
+## Work a steps workpiece to its end, holding for each stage the first
+## carried tool that does it. The last answer.
+static func _work(c: Dictionary, wid: int, n := 80) -> Dictionary:
+	var a: GameAuthority = c["a"]
+	var r := {}
+	for i in n:
+		var e := a.entities.get_entity(wid)
+		if e.is_empty():
+			return r
+		var need := str(Crafting.current_stage(e).get("tool", ""))
+		if need != "":
+			var held := ""
+			var inv := a.inventory(PID)
+			for k in Inventory.hotbar_size(inv):
+				var st = inv["hotbar"][k]
+				if held == "" and st != null and ToolDefs.tool_data(str(st["item"])).has(need):
+					held = str(st["item"])
+					a.request_select(PID, k)
+			if held == "":
+				return {"ok": false, "reason": "no tool carried that can %s" % need}
+		var secs := maxf(0.3, Workpieces.swing_seconds(a, PID, e))
+		r = _swing(c, wid, secs)
+		if r.get("completed", false):
+			return r
+		if not r.get("ok", false):
+			return r
+	return r
+
+
+## Strike a pattern to its outline, edge first, the cell least likely to cost
+## the outline each time, as a careful player would. The last answer.
+static func _pattern(c: Dictionary, wid: int) -> Dictionary:
+	var a: GameAuthority = c["a"]
+	var last := {}
+	for guard in 400:
+		var e := a.entities.get_entity(wid)
+		if e.is_empty():
+			break
+		var hit := -1
+		var best := 2.0
+		var tq: float = a.held_tool(PID)[1]
+		for y in int(e["h"]):
+			for x in int(e["w"]):
+				if Crafting.cell(e, x, y) == "#" and Crafting.outline(e, x, y) == "." and Crafting.on_edge(e, x, y):
+					var risk := float(Crafting.strike_risk(e, y * int(e["w"]) + x, tq)["outline"])
+					if risk < best:
+						best = risk
+						hit = y * int(e["w"]) + x
+		if hit < 0:
+			break
+		c["t"].tick(5000)
+		_spend(c, maxf(0.3, Workpieces.swing_seconds(a, PID, e)))
+		last = a.request_craft_strike(PID, wid, hit)
+		if not last.get("ok", false) and not last.get("ruined", false):
+			break
+	return last
+
+
+## Weave or twist a workpiece cell by cell, each the way the recipe wants.
+static func _weave(c: Dictionary, wid: int) -> Dictionary:
+	var a: GameAuthority = c["a"]
+	var r := {}
+	for i in 400:
+		var e := a.entities.get_entity(wid)
+		if e.is_empty() or not e.has("woven") or Weaving.current_row(e) < 0:
+			return r
+		var cell := str(e["woven"]).find(" ")
+		var over := Weaving.target(Crafting.recipe_of(e), e, cell) == "X"
+		c["t"].tick(2000)
+		_spend(c, maxf(0.3, Workpieces.swing_seconds(a, PID, e)))
+		r = a.request_craft_weave(PID, wid, cell, over)
+		if r.get("completed", false) or r.get("ruined", false) or not r.get("ok", false):
+			return r
+	return r
+
+
+## What the game would see this frame: the goals take it in as main does.
+static func _observe(c: Dictionary) -> void:
+	var a: GameAuthority = c["a"]
+	var structure := Shelters.evaluate(a.world, _pos(c))
+	(c["goals"] as ProgressGoals).observe(ProgressHints.facts(a, PID, {}, structure))
+
+
+static func _goal(c: Dictionary, id: String) -> bool:
+	return (c["goals"] as ProgressGoals).done.has(id)
+
+
+static func _bench(c: Dictionary) -> Vector3i:
+	var s: Vector3i = c["site"]
+	return Vector3i(s.x + 5, s.y, s.z + 1)
+
+
+# --- the road ---------------------------------------------------------------------------
+
+
+## Step 1 of "Your first day": sticks under the trees, and one snapped into a
+## rough digging stick with bare hands.
+static func _sticks_and_digging_stick(c: Dictionary) -> bool:
+	var t = c["t"]
+	var n := _gather(c, "stick", 8, [], ["deadwood"])
+	t.check(n >= 8, "dry fallen sticks picked up under the trees (%d)" % n)
+	if n < 8:
+		return false
+	var wid := _lay(c, "stick", _bench(c))
+	var r := {}
+	if wid >= 0 and _choose(c, wid, "improvised_digging_stick"):
+		r = _work(c, wid)
+	t.check(r.get("completed", false) and _count(c, "digging_stick_improvised") == 1,
+		"a stick snapped by hand into a rough digging stick (%s)" % str(r.get("reason", "")))
+	_note(c, "sticks and a rough digging stick")
+	return r.get("completed", false)
+
+
+## Nettle stalks, picked early and left on the ground at the camp for the cordage.
+static func _nettles(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	var skip := {}
+	for guard in 6:
+		if _count(c, "nettle_stalks") >= 4:
+			break
+		var p := _nearest(c, "plant", _pos(c), func(x: Dictionary) -> bool:
+			return str(x["species"]) == "nettle" and PlantGrowth.ready(x, a.clock.hours) and not Gathering.plant_picked(x), skip)
+		if p.is_empty():
+			break
+		skip[int(p["id"])] = true
+		_walk_to(c, p, Vector3.ZERO)
+		_use(c, int(p["id"]))
+	var n := _count(c, "nettle_stalks")
+	t.check(n >= 4, "nettle stalks gathered with E for cordage (%d)" % n)
+	_stash(c, ["stick"])
+	_sync(c)
+	_note(c, "nettle stalks left at the camp")
+	return n >= 4
+
+
+## A hard cobble from the bank, laid on solid rock and struck against it into
+## a hammerstone (Block, 2026-12-25).
+static func _hammerstone(c: Dictionary) -> bool:
+	var t = c["t"]
+	var rock: Vector3i = c["rock"]
+	var n := _gather(c, "chert_nodule", 1, HARD, ["sound"], Vector3(rock) + Vector3(0.5, 1, 0.5))
+	var r := {}
+	if n >= 1:
+		var wid := _lay(c, "chert_nodule", rock, HARD)
+		if wid >= 0 and _choose(c, wid, "strike_hammerstone"):
+			r = _work(c, wid)
+	t.check(r.get("completed", false) and _count(c, "hammerstone") == 1,
+		"a hard cobble struck on solid rock becomes a hammerstone (%d cobble, %s)" % [n, str(r.get("reason", ""))])
+	_note(c, "a hammerstone")
+	return r.get("completed", false)
+
+
+## Sharp flakes, a hand axe and an axe head knapped from stones that flake.
+## A knap that breaks is tried again on the next stone, as a player would.
+static func _stone_tools(c: Dictionary) -> bool:
+	var t = c["t"]
+	var rock: Vector3i = c["rock"]
+	var by_rock := Vector3(rock) + Vector3(0.5, 1, 0.5)
+	_gather(c, "chert_nodule", 4, FLAKING, ["sound"], by_rock)
+	# Flakes: four blows of the hammerstone.
+	var r := {}
+	var wid := _lay(c, "chert_nodule", rock, FLAKING)
+	if wid >= 0 and _choose(c, wid, "sharp_flakes"):
+		r = _work(c, wid)
+	t.check(r.get("completed", false) and _count(c, "chert_flake") == 3, "a stone laid on the rock gives 3 sharp flakes under the hammerstone (%s)" % str(r.get("reason", "")))
+	if _count(c, "chert_flake") < 1:
+		return false
+	var tries := {}
+	for out: Array in [["hand_axe", "stone_hand_axe"], ["axe_head", "stone_axe_head"]]:
+		tries[out[0]] = 0
+		for attempt in 5:
+			if _count(c, str(out[1])) > 0:
+				break
+			tries[out[0]] = int(tries[out[0]]) + 1
+			if _free_slots(c) < 3:
+				_stash(c, ["hammerstone", "chert_nodule", "stone_hand_axe", "stone_axe_head"])   # a broken knap's core and flakes
+			if _addr(c, "chert_nodule", FLAKING) == "":
+				_gather(c, "chert_nodule", 3, FLAKING, ["sound"], by_rock)
+			wid = _lay(c, "chert_nodule", rock, FLAKING)
+			if wid < 0 or not _choose(c, wid, str(out[0])) or not _hold(c, "hammerstone"):
+				break
+			r = _pattern(c, wid)
+			if not r.get("completed", false) and not (c["a"] as GameAuthority).entities.get_entity(wid).is_empty():
+				(c["a"] as GameAuthority).request_craft_take_back(PID, wid)   # stuck: abandon it
+	t.check(_count(c, "stone_hand_axe") == 1, "a stone hand axe knapped to its outline (%d tries)" % int(tries["hand_axe"]))
+	t.check(_count(c, "stone_axe_head") == 1, "a stone axe head knapped to its outline (%d tries)" % int(tries["axe_head"]))
+	_observe(c)
+	t.check(_goal(c, "stone_tool"), "goal: Make a stone tool")
+	_stash(c, ["chert_flake", "stone_hand_axe"])
+	_fetch(c, "stick", 8)
+	_note(c, "flakes, a hand axe and an axe head")
+	return _count(c, "stone_hand_axe") == 1 and (_count(c, "stone_axe_head") == 1 or _fetch(c, "stone_axe_head") == 1)
+
+
+## An axe haft carved from a stick with a flake.
+static func _haft(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	_stash(c, ["chert_flake", "stone_hand_axe", "stick"])
+	_fetch(c, "chert_flake", 2)   # set down at the camp while the hands were full of stones
+	var tries := 0
+	for attempt in 5:
+		if _count(c, "haft") > 0:
+			break
+		tries += 1
+		if _count(c, "stick") < 3:
+			_gather(c, "stick", 8, [], ["deadwood"])
+		var wid := _lay(c, "stick", _bench(c))
+		if wid < 0 or not _choose(c, wid, "haft") or not _hold(c, "chert_flake"):
+			break
+		var r := _pattern(c, wid)
+		if not r.get("completed", false) and not a.entities.get_entity(wid).is_empty():
+			a.request_craft_take_back(PID, wid)
+	t.check(_count(c, "haft") == 1, "an axe haft carved from a stick with a flake (%d tries)" % tries)
+	_note(c, "an axe haft")
+	return _count(c, "haft") == 1
+
+
+## Birch bark shredded into tinder, and a fire drill carved from two dry sticks.
+static func _fire_makings(c: Dictionary) -> bool:
+	var t = c["t"]
+	var birch := _nearest(c, "tree", _pos(c), func(x: Dictionary) -> bool:
+		return str(x["species"]) == "birch" and Gathering.bark_left(x) > 0)
+	var r := {}
+	if not birch.is_empty() and _hold(c, "chert_flake"):
+		_walk_to(c, birch, Vector3(1.0, 0, 0))
+		for i in 8:
+			r = _swing(c, int(birch["id"]), 0.6)
+			if r.get("completed", false) or not r.get("ok", false):
+				break
+	t.check(_count(c, "birch_bark") >= 1, "a flake peels a sheet of birch bark off a standing birch (%s)" % str(r.get("reason", "")))
+	r = {}
+	var wid := _lay(c, "birch_bark", _bench(c))
+	if wid >= 0 and _choose(c, wid, "tinder_from_bark"):
+		r = _work(c, wid)
+	t.check(r.get("completed", false) and _count(c, "tinder_bundle") == 1, "the bark shredded by hand into a tinder bundle (%s)" % str(r.get("reason", "")))
+	if _count(c, "stick") < 6:
+		_gather(c, "stick", 8, [], ["deadwood"])
+	r = {}
+	wid = _lay(c, "stick", _bench(c))
+	if wid >= 0 and _choose(c, wid, "fire_drill_sticks"):
+		r = _work(c, wid)
+	t.check(r.get("completed", false) and _count(c, "fire_drill") == 1, "two dry sticks and a flake make a fire drill (%s)" % str(r.get("reason", "")))
+	_stash(c, ["chert_flake", "stone_hand_axe"])
+	_note(c, "tinder and a fire drill")
+	return _owned(c, "tinder_bundle") >= 1 and _owned(c, "fire_drill") >= 1
+
+
+## Dry raw timber cut off dead fallen logs with the hand axe, for the night.
+static func _fuel(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	var want := 12
+	var got := 0
+	var skip := {}
+	var per := Fires.piece_hours({"item": "billet", "material": "oak", "condition": "deadwood"})
+	for guard in 12:
+		if got >= want:
+			break
+		var lg := _nearest(c, "log", _pos(c), func(x: Dictionary) -> bool:
+			return str(x["condition"]) == "deadwood" and float(x["length"]) >= 1.0, skip)
+		if lg.is_empty() or _hold_any(c, AXES) == "":
+			break
+		_walk_to(c, lg)
+		var r := {}
+		for cut in 4:
+			if _count(c, "billet") >= 8 or float(a.entities.get_entity(int(lg["id"])).get("length", 0.0)) < 0.6:
+				break
+			for i in Gathering.buck_needed(lg) + 2:
+				r = _swing(c, int(lg["id"]))
+				if r.get("completed", false) or not r.get("ok", false):
+					break
+			if not r.get("completed", false):
+				print("     ! bucking stopped: %s" % str(r.get("reason", r)))
+				break
+		skip[int(lg["id"])] = true
+		if _count(c, "billet") > 0:
+			_stash(c, ["chert_flake", "stone_hand_axe"])
+		got = _owned(c, "billet")
+	t.check(got >= want, "dry raw timber cut off dead fallen logs with the hand axe (%d lengths, an oak one burns %.1f h)" % [got, per])
+	_note(c, "raw timber at the camp")
+	return got >= 6
+
+
+## Hazel poles and rods for the wattle, and boughs for the roof.
+static func _poles_and_boughs(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	var skip := {}
+	var cut := 0
+	var poles := 0
+	var rods := 0
+	for guard in 40:
+		poles = _owned(c, "pole")
+		rods = _owned(c, "withies")
+		if poles >= 12 and rods >= 48:
+			break
+		if _free_slots(c) < 2:
+			_stash(c, ["chert_flake", "stone_hand_axe"])
+			if _free_slots(c) < 2:
+				break   # nowhere left to set things down
+		var p := _nearest(c, "plant", _pos(c), func(x: Dictionary) -> bool:
+			return str(x["species"]) in ["hazel_coppice", "willow"] and PlantGrowth.ready(x, a.clock.hours) and not Gathering.plant_picked(x), skip)
+		if p.is_empty() or _hold_any(c, AXES) == "":
+			break
+		skip[int(p["id"])] = true
+		_walk_to(c, p, Vector3.ZERO)
+		var r := {}
+		for i in 12:
+			r = _swing(c, int(p["id"]))
+			if r.get("completed", false) or not r.get("ok", false):
+				break
+		if r.get("completed", false):
+			cut += 1
+		else:
+			print("     ! cutting %s stopped: %s" % [str(p["species"]), str(r.get("reason", r))])
+	_stash(c, ["chert_flake", "stone_hand_axe"])
+	poles = _owned(c, "pole")
+	rods = _owned(c, "withies")
+	t.check(poles >= 12 and rods >= 48, "poles and rods cut from hazel and willow shoots with the hand axe (%d poles, %d rods, %d thickets)" % [poles, rods, cut])
+	# Boughs: E on a standing tree with a blade in hand.
+	var trees := {}
+	for guard in 6:
+		if _count(c, "boughs") >= 9:
+			break
+		var tr := _nearest(c, "tree", _pos(c), func(_x: Dictionary) -> bool: return true, trees)
+		if tr.is_empty() or _hold_any(c, AXES) == "":
+			break
+		trees[int(tr["id"])] = true
+		(c["lopped"] as Array).append(int(tr["id"]))
+		_walk_to(c, tr, Vector3(1.2, 0, 0))
+		for i in 8:
+			if _count(c, "boughs") >= 9:
+				break
+			var r := _use(c, int(tr["id"]))
+			if not r.get("ok", false) or str(r.get("action", "")) != "lop":
+				if str(r.get("reason", "")).find("No boughs left") < 0:
+					print("     ! lopping stopped: %s" % str(r.get("reason", r)))
+				break
+	var boughs := _owned(c, "boughs")
+	t.check(boughs >= 9, "boughs lopped off standing trees with E, a blade in hand (%d)" % boughs)
+	_note(c, "poles, rods and boughs for the hut")
+	return poles >= 12 and rods >= 48 and boughs >= 9
+
+
+static func _fire_block(c: Dictionary) -> Vector3i:
+	var s: Vector3i = c["site"]
+	return Vector3i(s.x + 4, s.y, s.z - 1)
+
+
+## Tinder on the ground, dry sticks and raw timber on it, and the drill.
+static func _light_fire(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	# Before dark: the afternoon's rest is waited out by the fire's place.
+	_walk_by(c, _fire_block(c))
+	var h := a.clock.hour_of_day()
+	if a.clock.day() == 1 and h < 17.0:
+		_wait(c, 17.0 - h)
+	_fetch(c, "tinder_bundle")
+	_fetch(c, "fire_drill")
+	_fetch(c, "stick", 6)
+	if _count(c, "stick") < 4:
+		_gather(c, "stick", 6, [], ["deadwood"])
+	_fetch(c, "billet", 4)
+	var fb := _fire_block(c)
+	_walk_by(c, fb)
+	var fid := -1
+	if _hold(c, "tinder_bundle"):
+		_spend(c, HAND_S)
+		var r := a.request_place(PID, "", _top(fb))
+		fid = int(r.get("id", -1))
+		if fid < 0:
+			print("     ! the fire lay was refused: %s" % str(r.get("reason", r)))
+	var f := a.entities.get_entity(fid)
+	t.check(not f.is_empty() and str(f.get("type", "")) == "fire", "tinder right-clicked onto the ground lays a fire")
+	if f.is_empty():
+		return false
+	c["fire"] = fid
+	var laid := 0
+	if _hold(c, "stick"):
+		for i in 3:
+			_spend(c, HAND_S)
+			laid += int(a.request_place(PID, "", _ent(fid)).get("ok", false))
+	if _hold(c, "billet"):
+		for i in 4:
+			_spend(c, HAND_S)
+			laid += int(a.request_place(PID, "", _ent(fid)).get("ok", false))
+	var strokes := 0
+	var r2 := {}
+	if _hold(c, "fire_drill"):
+		for i in 200:
+			strokes += 1
+			r2 = _swing(c, fid, 0.6)
+			if r2.get("lit", false) or not r2.get("ok", false):
+				break
+	_sync(c)
+	_observe(c)
+	t.check(r2.get("lit", false) and str(f["stage"]) in Fires.LIT, "the fire drill lights it (%d strokes, %d pieces laid on, %s)" % [strokes, laid, str(r2.get("reason", ""))])
+	t.check(_goal(c, "fire"), "goal: Light a fire")
+	_note(c, "a fire lit, with %.1f h of wood on it" % Fires.hours_left(f))
+	return r2.get("lit", false)
+
+
+## Feed the fire from the camp's raw timber: up to n lengths.
+static func _feed(c: Dictionary, n: int) -> int:
+	var a: GameAuthority = c["a"]
+	var fid := int(c["fire"])
+	if _count(c, "billet") < n:
+		_fetch(c, "billet", n)
+	_walk_by(c, _fire_block(c))
+	var put := 0
+	if _hold(c, "billet"):
+		for i in n:
+			_spend(c, HAND_S)
+			var r := a.request_place(PID, "", _ent(fid))
+			if not r.get("ok", false):
+				break
+			put += 1
+	c["fed"] = int(c["fed"]) + put
+	return put
+
+
+## The first night by the fire: it is fed when it burns low, and still burns
+## in the morning.
+static func _night(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	var fid := int(c["fire"])
+	var low := 99.0
+	var out_at := ""
+	for guard in 60:
+		var h := a.clock.hour_of_day()
+		if a.clock.day() >= 2 and h >= ProgressGoals.NIGHT_TO + 0.5:
+			break
+		var f := a.entities.get_entity(fid)
+		if f.is_empty() or not str(f["stage"]) in Fires.LIT:
+			out_at = a.clock.label()
+			break
+		low = minf(low, Fires.hours_left(f))
+		if Fires.hours_left(f) < 2.0:
+			_feed(c, 3)
+		_wait(c, 0.5)
+	var f2 := a.entities.get_entity(fid)
+	var lit := not f2.is_empty() and str(f2["stage"]) in Fires.LIT
+	_observe(c)
+	t.check(lit and out_at == "", "the fire still burns in the morning (%s; fed %d lengths in all; lowest %.1f h of wood; %s)" % [
+		a.clock.label(), int(c["fed"]), low, "never out" if out_at == "" else "out at " + out_at])
+	t.check(_goal(c, "night_fire"), "goal: Keep a fire going through the night")
+	_note(c, "the morning after the first night")
+	return lit and _goal(c, "night_fire")
+
+
+## Cordage twisted from the nettle stalks, then head, haft and cordage bound
+## into a hafted stone axe.
+static func _hafted_axe(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	_stash(c, ["chert_flake", "stone_hand_axe"])
+	_fetch(c, "nettle_stalks")
+	var cond := ""
+	var addr := _addr(c, "nettle_stalks")
+	if addr != "":
+		cond = _cond(Inventory.get_slot(a.inventory(PID), addr))
+	var r := {}
+	var wid := _lay(c, "nettle_stalks", _bench(c))
+	if wid >= 0 and _choose(c, wid, "cordage"):
+		r = _weave(c, wid)
+	t.check(r.get("completed", false) and _count(c, "cordage") >= 1, "nettle stalks twist turn by turn into cordage (%s stalks; %s)" % [cond, str(r.get("reason", ""))])
+	_fetch(c, "stone_axe_head")
+	_fetch(c, "haft")
+	r = {}
+	wid = _lay(c, "stone_axe_head", _bench(c))
+	if wid >= 0 and _choose(c, wid, "hafted_stone_axe"):
+		r = _work(c, wid)
+	_observe(c)
+	t.check(r.get("completed", false) and _count(c, "hafted_stone_axe") == 1, "head, haft and cordage bound into a hafted stone axe (%s)" % str(r.get("reason", "")))
+	t.check(_goal(c, "hafted"), "goal: Make a hafted tool")
+	_note(c, "a hafted stone axe")
+	return _count(c, "hafted_stone_axe") == 1
+
+
+## One long weave of rods on poles, cut into four wattle panels.
+static func _wattle(c: Dictionary) -> bool:
+	var t = c["t"]
+	_stash(c, ["withies", "pole"])   # the weave fills both hands: 48 rods and 12 poles
+	_fetch(c, "withies", 48)
+	_fetch(c, "pole", 12)
+	var r := {}
+	var wid := _lay(c, "withies", _bench(c))
+	if wid >= 0 and _choose(c, wid, "wattle_panel"):
+		r = _weave(c, wid)
+	t.check(r.get("completed", false) and _count(c, "wattle_panel") == 4, "rods woven in and out of 12 poles make 4 wattle panels (%s)" % str(r.get("reason", "")))
+	_note(c, "four wattle panels")
+	return _count(c, "wattle_panel") == 4
+
+
+## A narrow hut: wattle on three sides, a bough roof laid straight onto the
+## walls, the fourth side left as the doorway.
+static func _hut(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	var w: VoxelWorld = a.world
+	var s: Vector3i = c["site"]
+	var inside := Vector3i(s.x + 1, s.y + 1, s.z + 1)
+	var mid := Vector3(inside.x + 0.5, inside.y, inside.z + 0.5)
+	var west := inside + Vector3i(-1, 0, 0)
+	var east := inside + Vector3i(1, 0, 0)
+	var north := inside + Vector3i(0, 0, -1)
+	_stash(c, ["wattle_panel"])
+	_walk(c, mid)
+	var stood := 0
+	for b: Vector3i in [west, east, north]:
+		_spend(c, HAND_S)
+		var r := a.request_place(PID, _addr(c, "wattle_panel"), _top(b + Vector3i(0, -1, 0)))
+		if r.get("ok", false) and VoxelDefs.seals(w.get_block(b.x, b.y, b.z)):
+			stood += 1
+			(c["blocks"] as Array).append(b)
+		else:
+			print("     ! a panel wasn't stood at %s: %s" % [b, str(r.get("reason", r))])
+	# The fourth panel closes the gable over the north wall, if it stands there.
+	var gable := north + UP
+	_spend(c, HAND_S)
+	var rg := a.request_place(PID, _addr(c, "wattle_panel"), _top(north))
+	var gabled: bool = rg.get("ok", false) and VoxelDefs.seals(w.get_block(gable.x, gable.y, gable.z))
+	if gabled:
+		(c["blocks"] as Array).append(gable)
+	t.check(stood == 3, "three wattle panels stand as the hut's walls (the fourth %s)" % ("closes the gable" if gabled else "doesn't stand on a panel: " + str(rg.get("reason", ""))))
+	_fetch(c, "boughs")
+	# West wall's top, from outside, rising east; then the piece above it over the room; then the east wall's.
+	var roofed := 0
+	_walk(c, Vector3(west.x - 1.0, west.y, west.z + 0.5))
+	for b: Vector3i in [west, west + UP]:
+		_spend(c, HAND_S)
+		var r := a.request_place(PID, _addr(c, "boughs"), _top(b))
+		if r.get("ok", false) and r.has("block"):
+			roofed += 1
+			(c["blocks"] as Array).append(r["block"])
+		else:
+			print("     ! boughs weren't laid from %s: %s" % [b, str(r.get("reason", r))])
+	_walk(c, Vector3(east.x + 2.0, east.y, east.z + 0.5))
+	_spend(c, HAND_S)
+	var re := a.request_place(PID, _addr(c, "boughs"), _top(east))
+	if re.get("ok", false) and re.has("block"):
+		roofed += 1
+		(c["blocks"] as Array).append(re["block"])
+	else:
+		print("     ! boughs weren't laid on the east wall: %s" % str(re.get("reason", re)))
+	t.check(roofed == 3, "boughs laid straight onto the walls roof the hut, with no rafters (%d pieces)" % roofed)
+	_walk(c, mid)
+	_sync(c)
+	_observe(c)
+	var st := Shelters.evaluate(w, mid)
+	var room: Dictionary = st.get("room", {})
+	t.check(str(st["class"]) in ["shelter", "solid_shelter"], "standing inside, the game calls it a %s (%d walls, roof %s m up, %s openings)" % [
+		str(st["name"]), int(st["walls"]), str(st["roof_m"]), str(room.get("openings", "?"))])
+	t.check(_goal(c, "shelter"), "goal: Build an enclosed shelter")
+	_note(c, "a roofed hut")
+	return str(st["class"]) in ["shelter", "solid_shelter"]
+
+
+## The road as a whole: the first five goals, and the time it took.
+static func _wrap_up(c: Dictionary, ok: bool) -> void:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	var g: ProgressGoals = c["goals"]
+	var want := ["stone_tool", "hafted", "fire", "night_fire", "shelter"]
+	var missing := want.filter(func(id: String) -> bool: return not g.done.has(id))
+	t.check(ok and missing.is_empty(), "the whole road from nothing was played: stone tools, a hafted tool, a fire kept through a night, a closed shelter (missing %s)" % str(missing))
+	var third_night := 2.0 * 24.0 + ProgressGoals.NIGHT_FROM
+	t.check(ok and a.clock.hours < third_night, "and it is done by %s, before the third night (%.1f game hours of work, %.1f of walking, %.1f waited by the fire)" % [
+		a.clock.label(), float(c["work_s"]) / 120.0, float(c["walk_s"]) / 120.0, float(c["wait_h"])])
