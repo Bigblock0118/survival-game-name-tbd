@@ -170,6 +170,7 @@ The things to leave alone:
   An items part holds `{"items": {...}}`; a textures part any of `blocks`, `entities`, `models` and `items`; a guide part `chapters` (a chapter id already there gets the pages at its end, a new one needs a `title`), `sources` and `search_words`.
   An id or key defined twice (in the big file and a part, or in two parts) fails at startup and in CI (`.github/scripts/data_keys.py`), so the first one is never silently replaced; keys starting with `_` are notes.
   The big files stay valid and nothing has been moved out of them yet.
+  A new guide page is also listed in its chapter in `data/guide_layout.json`, in reading order, with a line in its "about" saying what the page is for (Block, 2026-12-25: the guide "more logically organized"); a page it doesn't list still shows, at the end of the chapter that takes its guide chapter id.
 
 ## Architecture (co-op ready; solo first)
 
