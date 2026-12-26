@@ -79,11 +79,19 @@ func _init() -> void:
 	add_child(sun)
 
 
+## Fog density for a view distance: thicker for a shorter view, so it hides
+## where the drawn land ends, but never thicker than at `fog.min_view_m`
+## (Medium's 160 m), so Low isn't hazy close up (Kyle, 2026-12-25).
+static func fog_density_for(view_m: float) -> float:
+	var fc: Dictionary = SkyLight.cfg()["fog"]
+	return float(fc["density_per_view"]) / maxf(view_m, float(fc["min_view_m"]))
+
+
 ## Graphics options that touch the light (main.apply_graphics).
 func apply_graphics(view_m: float, shadows: bool, shadow_m: float, bloom: bool, night_pct: float, adapt := true) -> void:
 	self.adapt = adapt
 	_view_m = view_m
-	env.fog_density = float(SkyLight.cfg()["fog"]["density_per_view"]) / view_m
+	env.fog_density = fog_density_for(view_m)
 	env.glow_enabled = bloom
 	shadows_on = shadows
 	sun.shadow_enabled = shadows and sun.light_energy > 0.0

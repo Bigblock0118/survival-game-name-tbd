@@ -62,6 +62,8 @@ static func _water(c: HintCtx, t: Dictionary) -> Array:
 	var wacts: Array = [["Hold E", "Drink: a sip about every second", true]]
 	var held = Inventory.held(c.authority.inventory(c.pid))
 	var wrmb: Array = RmbHints.action(c, t) if held != null and WaterContainers.holds_water(held["item"]) else []
+	if held != null and (ItemDefs.places_cell(str(held["item"])) >= 0 or ItemDefs.places_block(str(held["item"])) >= 0):
+		wrmb = ["RMB", "Drop it in: it sinks to the bottom", true]   # sand, dirt, rubble, blocks (Kyle, 2026-12-24)
 	var mc: Vector3i = t.get("micro", Vector3i.ZERO)
 	if Salt.is_brine_water(c.world, mc.x >> 1, mc.z >> 1):
 		# A salt spring (question 2010): brine, no drinking it.

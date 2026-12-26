@@ -28,11 +28,11 @@ const SPARKS := 16
 ## What each stage of a load says, and its weight (about its seconds on a
 ## 4-core machine; only their proportions matter).
 const STAGES := {
-	"land": ["Shaping the land", 14.5],
-	"things": ["Scattering sticks and stones", 1.4],
-	"around": ["Raising the hills around you", 9.0],
-	"ground": ["Laying the ground", 3.7],
-	"models": ["Growing the trees and plants", 3.8],
+	"land": ["Shaping the land", 11.5],
+	"things": ["Scattering sticks and stones", 0.7],
+	"around": ["Raising the hills around you", 3.0],   # nothing more at a start (the view's land is made in "land"); the land at an F6 jump
+	"ground": ["Laying the ground", 3.3],
+	"models": ["Growing the trees and plants", 3.2],
 	"views": ["Filling the woods", 0.9],
 	"guide": ["Opening the field guide", 2.8],
 	"save": ["Remembering where you left off", 4.0],
