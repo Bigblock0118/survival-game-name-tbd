@@ -109,4 +109,8 @@ static func _fmt(x: float, decimals: int) -> String:
 		decimals = 0 if absf(x - roundf(x)) < 0.05 else 1
 	if decimals == 0:
 		return "%d" % roundi(x)
-	return ("%." + str(decimals) + "f") % x
+	# Round here, half away from zero, before formatting: "%.1f" leaves an
+	# exact tie such as 2.25 to the platform's C library, which gives 2.2 on
+	# Linux and 2.3 on Windows (Codex's Windows smoke runs, 2026-12-25).
+	var scale := pow(10.0, decimals)
+	return ("%." + str(decimals) + "f") % (roundf(x * scale) / scale)
