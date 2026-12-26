@@ -61,4 +61,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Measured on pull request 910 (a scripted trip of 8,000 blocks through new land, headless, Medium): about 76 MB more memory for every 1,000 blocks, never given back until the world is loaded again; main does the same today, but with the border at 65,536 blocks a straight run to it would add about 5 GB, more than the Minimum tier's 8 GB machine has to spare.
      Options: (a) build it next, as its own pull request: a region further than a set distance from every player is let go whole, its columns and its list of generated things packed or written beside the save, and taken back when someone returns (step 5 of `docs/roadmap/memory-release.md`, taken further); (b) leave it until a playtest shows a long trip running short of memory; (c) a simpler stop-gap, a note in the game when memory runs high that saving and loading frees it.
      Recommended: (a), since "hours of running" is what the bigger world is for.
-     Open.
+     **Answered by Block (2026-12-26, on a card): (a), build it next, as its own pull request in its own thread, after pull request 910.**
