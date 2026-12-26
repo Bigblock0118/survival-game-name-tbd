@@ -186,11 +186,12 @@ func load_speed_factor(pid: int) -> float:
 
 ## Movement speed multiplier: carried weight times the body's state times
 ## worn clothing (Clothing.mobility) times the ground underfoot (trails and
-## tall grass, Trails.ground_speed).
+## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
 		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) \
-		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid)
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
+		* SoftGround.walk_mult(world, players[pid]["pos"])
 
 
 ## The player took hold of a rope ladder or let go (Climbing; Block,
@@ -269,6 +270,7 @@ func can_sprint(pid: int) -> bool:
 func give_stack(pid: int, st: Dictionary) -> int:
 	var n := Inventory.add(inventory(pid), st)
 	if n > 0:
+		TechTree.learn(self, pid, str(st["item"]))   # opens its branches in the guide's tech tree (Kyle)
 		inventory_changed.emit(pid)
 	return n
 
