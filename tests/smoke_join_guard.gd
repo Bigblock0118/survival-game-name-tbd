@@ -107,7 +107,8 @@ static func _shot(t) -> void:
 	ShotPrivacy.mark(off)
 	ShotPrivacy.mark(tag)
 	var hidden := ShotPrivacy.hide_all(t.get_root().get_tree())
-	t.check(not msg.visible and not tag.visible and other.visible and hidden.size() == 2,
+	# Other marked nodes (a HUD an earlier step made) may be hidden too; ours are.
+	t.check(not msg.visible and not tag.visible and other.visible and hidden.has(msg) and hidden.has(tag) and not hidden.has(off),
 		"bug report shot: names, chat and messages are hidden for the picture")
 	ShotPrivacy.restore(hidden)
 	t.check(msg.visible and tag.visible and not off.visible, "bug report shot: and shown again after, as they were")
