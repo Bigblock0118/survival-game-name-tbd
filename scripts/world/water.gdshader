@@ -370,7 +370,7 @@ void fragment() {
 		// grazing angle, so at 0.88 to 0.97 cover it drew a vertical seam
 		// through the fall (build 15's picture tour on Kyle's card,
 		// 2026-12-26). It fades out over the last stretch of angle instead.
-		float side_facing = abs(dot(normalize(world_normal), normalize(CAMERA_POSITION_WORLD - world_pos)));
+		float side_facing = abs(dot(normalize(world_normal), normalize(CAMERA_POSITION_WORLD + world_origin - world_pos)));
 		ALPHA *= smoothstep(side_edge_lo, side_edge_hi, side_facing);
 	}
 	// Seen almost edge-on (the far sea towards the horizon) smooth water's
