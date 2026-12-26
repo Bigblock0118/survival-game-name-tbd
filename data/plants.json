@@ -2154,6 +2154,18 @@
 				0.55,
 				0.4
 			],
+			"stages": [
+				[
+					"empty",
+					0
+				],
+				[
+					"mature",
+					1.0
+				]
+			],
+			"picked_keeps": 0.99,
+			"left_stage": "mature",
 			"height_m": 0.3,
 			"gives": [
 				{
@@ -2173,6 +2185,18 @@
 				0.66,
 				0.5
 			],
+			"stages": [
+				[
+					"empty",
+					0
+				],
+				[
+					"mature",
+					1.0
+				]
+			],
+			"picked_keeps": 0.99,
+			"left_stage": "mature",
 			"height_m": 0.35,
 			"gives": [
 				{
@@ -2192,6 +2216,18 @@
 				0.42,
 				0.3
 			],
+			"stages": [
+				[
+					"empty",
+					0
+				],
+				[
+					"mature",
+					1.0
+				]
+			],
+			"picked_keeps": 0.99,
+			"left_stage": "mature",
 			"height_m": 0.25,
 			"gives": [
 				{

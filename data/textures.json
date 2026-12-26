@@ -1975,6 +1975,18 @@
 		"plant.acid_weed_mature": [
 			"plant_acid_weed_mature_1",
 			"plant_acid_weed_mature_2"
+		],
+		"plant.duck_nest_empty": [
+			"plant_duck_nest_empty_1",
+			"plant_duck_nest_empty_2"
+		],
+		"plant.goose_nest_empty": [
+			"plant_goose_nest_empty_1",
+			"plant_goose_nest_empty_2"
+		],
+		"plant.grouse_nest_empty": [
+			"plant_grouse_nest_empty_1",
+			"plant_grouse_nest_empty_2"
 		]
 	},
 	"model_dir": "res://assets/models/",
@@ -3291,6 +3303,24 @@
 			"near": [
 				"voxel:plant.acid_weed_mature_1",
 				"voxel:plant.acid_weed_mature_2"
+			]
+		},
+		"plant.duck_nest_empty": {
+			"near": [
+				"voxel:plant.duck_nest_empty_1",
+				"voxel:plant.duck_nest_empty_2"
+			]
+		},
+		"plant.goose_nest_empty": {
+			"near": [
+				"voxel:plant.goose_nest_empty_1",
+				"voxel:plant.goose_nest_empty_2"
+			]
+		},
+		"plant.grouse_nest_empty": {
+			"near": [
+				"voxel:plant.grouse_nest_empty_1",
+				"voxel:plant.grouse_nest_empty_2"
 			]
 		}
 	},

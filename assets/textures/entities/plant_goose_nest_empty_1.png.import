@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dfjlxapdyecv1"
+path="res://.godot/imported/plant_goose_nest_empty_1.png-b5d8e7f0c3554bf15c5b780425c123e9.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/plant_goose_nest_empty_1.png"
+dest_files=["res://.godot/imported/plant_goose_nest_empty_1.png-b5d8e7f0c3554bf15c5b780425c123e9.image"]
+
+[params]
+
