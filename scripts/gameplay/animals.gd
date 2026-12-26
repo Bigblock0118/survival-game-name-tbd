@@ -223,8 +223,9 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var p = land_spot(a, x, z, g)
 	if p == null or StoreRooms.indoors(a.world, p):
 		return null   # never inside a closed room, a store room or cellar (Kyle, 2026-12-24)
-	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
-	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
+	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507),
+	# or to a list of them (the elk in the northern mixed forest and the taiga).
+	if s.has("biome") and not in_biome(s["biome"], Wind.biome_at(a.world, x, z)):
 		return null
 	if hab != "shore" and on_beach(a, x, z):
 		return null   # (land animals come from inland: Kyle, 2026-12-23)
@@ -282,6 +283,11 @@ static func in_months(months: Variant, m: int) -> bool:
 	var lo := int(months[0])
 	var hi := int(months[1])
 	return (m >= lo and m <= hi) if lo <= hi else (m >= lo or m <= hi)
+## Is `biome` one of a species' "biome" value: one name or a list of names?
+static func in_biome(allowed: Variant, biome: String) -> bool:
+	if allowed is Array:
+		return biome in (allowed as Array)
+	return str(allowed) == biome
 
 
 ## Does a water species live in the water at (x, z)? Its "waters": fresh
