@@ -30,6 +30,7 @@ Note anything you had to ask the other person about.
 ## Check sheet
 
 Each playtest's own sheet, with what is new for a player that week, is in `docs/playtest/sheets/` (first one: [2026-12-26](sheets/2026-12-26.md)); the standing block below is the base it builds on.
+What merged since the build before, sorted by system with each save version change, comes from `python3 tools/playtest/change_notes.py` (chosen by Block on a card, 2026-12-26); the person or agent writing a sheet picks from it what a player will meet.
 Mark each line yes, no or "didn't reach it", with a few words on a no.
 Copy this block into the playtest's report (below) and fill it in.
 

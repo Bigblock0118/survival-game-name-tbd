@@ -409,6 +409,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - **The weekly playtest is played from a tagged build (asked for by Block, 2026-12-24; `docs/playtest/README.md`).**
     Pushing a tag named `playtest-YYYY-MM-DD` on a commit on `main` runs `.github/workflows/playtest-release.yml`, which exports the Windows build with the same checks as above and publishes it as a GitHub prerelease (public, like the repository; no update link, so the Update button ignores it).
     The check sheet in `docs/playtest/README.md` says what to look at; after a playtest, file its results in `docs/playtest/results/` and update each priority's `Played` line in `STATUS.md` to the tag, date and result, so the page shows what has actually been played.
+    `python3 tools/playtest/change_notes.py` lists what merged to main since the last playtest tag (or `--since` a day, tag or commit), sorted by the system whose design file each pull request changed, with save version changes, report files and new questions, for that playtest's check sheet (chosen by Block on a card, 2026-12-26).
     The normal export on pull requests and `main` is unchanged.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
@@ -424,6 +425,9 @@ Two people work on this repository, each possibly with their own Claude session.
   Run it from the repository root before and after a branch that adds or removes items, recipes or sources; it prints the short report, and `--named`, `--terminal`, `--all`, `--category CAT`, `--evidence ITEM` and `--json` show more.
   It only reports and never fails: it can't see an id that code builds from pieces, and a quoted id in a script means named, not given or used, so each line is a place to look, not proof.
   A new item that shows under "Nothing gives" or "Nothing uses" needs a recipe, a source or a use before it merges, or a line in its pull request saying why not.
+- **Test gaps (chosen by Block on a card, 2026-12-26): `python3 tools/progression/test_gaps.py`.** A report of the recipes, items, animals, plants and `request_*` actions that no file under `tests/` names; `--group`, `--where ID` and `--json` show more.
+  It only reports and never fails: a named id may still not be tested, and some tests walk every item or recipe without naming them, so each line is a place to look, not proof.
+  A branch that adds a recipe, an item, an animal or a plant runs it afterwards: what the branch added should not be listed, or its pull request says why it is.
 - **Keep `STATUS.md` current (suggested by an outside review Block shared, 2026-12-23).** It lists the top three to five priorities for the next playtest, each with its owner (the developer who asked for it), who is driving it, its state and its next step, linking into `docs/roadmap/`.
   Only Block or Kyle choose, reorder, add or drop a priority; record their choice there with who made it.
   A pull request that finishes a priority, starts one, changes who drives it or merges its pull request updates that priority's lines in the same branch.
