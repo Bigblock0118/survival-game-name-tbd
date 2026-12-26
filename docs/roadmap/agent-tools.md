@@ -32,9 +32,19 @@ Nothing here changes the game, and the rules for how to work stay in `CLAUDE.md`
 - **Faster CI.** Rebalance the smoke shards, since one shard took about 16 minutes while the others took 3 to 7, and keep the import between runs.
   First draft on main (pull request 864); detail and measured times in `docs/roadmap/ci-speed.md`.
 - **A security review before outside testers play** (the Update button's download, the mods folder, co-op and the bug report's scrubbing).
-  Asked for as its own thread; not started.
+  Done in its own thread on 2026-12-25; its first fixes are on main (pull request 865), and what is left stays with that thread.
+
+## Also chosen by Block (2026-12-25, a third card)
+
+Block chose "Three skills and a picture check" from what the review still had open.
+
+- **Three more skills.** `add-placed-system`, `ready-pull-request` and `art-preview`, in the same form as the first seven (ten in all).
+  First draft on main (pull request 876).
+- **A picture comparison script.** `python3 tools/pictures/picture_diff.py before.png after.png` compares two pictures pixel by pixel and can write a picture that marks what differs, so a rendering change can show it left a shot alone.
+  First draft on main (pull request 876); not yet used on a real rendering change.
 
 ## Not chosen yet
 
-- Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later (same card).
-- A Godot server for agents that can run the game and take screenshots, and a GDScript language server plugin: worth a trial on a PC first, nobody has asked for one.
+- Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.
+- A Godot server for agents that can run the game and take screenshots, tried on Block's PC through Remote Control: offered on the third card with a test of the PC hooks under Git Bash, and not chosen.
+- A GDScript language server plugin: worth a trial on a PC first, nobody has asked for one.
