@@ -41,4 +41,14 @@ Every number below is tuning that can change after the next playtest.
   The third start tip says to hold E at the stream to drink (drinking is hold E); the ladder gets a hafted tool step in parts, cordage first; the shelter lines no longer ask for rafters or cordage a narrow reed-thatched hut doesn't need, name pole uprights and ask for a door; the night lines name Shift+right-click, banking with a spade and leaf litter; "Your first day" links "First shelters" and says what needs cordage.
   The journal leads with the ladder's step, so a side find no longer hides it, and the Tab panel spells out the status badges, whose tooltips could never be hovered.
   Decided (Block, 2026-12-24, questions 3880 to 3882 in `docs/questions/q3880-night-3-path.md`): the hafted tool step comes before the shelter, the journal shows the ladder's step first and then what the newest find could become, and the Tab panel lists the badges while the chips can be hovered, all as built.
+- **Hammerstones struck from bank cobbles (decided by Block, 2026-12-25):** "The hammerstone should be made by striking a hard stone on a rock to shape instead of being a separate stone in the world to make early game easier to understand."
+  The banks lay cobbles that are knapping stones, the same item as the chert and the other stones (Block, 2026-12-25: "make the round stones the same item as the other stones"); one laid on solid rock and struck by hand becomes a hammerstone; only hard stones count (Block, on a card: "Only hard stones": granite, quartzite and basalt, limestone refused as too soft).
+  Chert, flint, quartz and obsidian are refused as too brittle to be struck into one, and granite and limestone don't knap.
+  Raw-stone recipes take a granite, basalt, quartzite or limestone cobble, and hot stones any knapping stone.
+  The hammerstone looks shaped from the cobble (Block, 2026-12-25: "hammerstones should be clearly refined frome the stone shape"): a squat loaf with flat, pale striking ends, where the cobble is a smooth egg.
+  First draft on main (pull request 870; `docs/report/2026-12-25-bank-cobbles-and-start-tips.md`).
+- **Blade flakes, a handle and pressure flaking (decided by Block, 2026-12-25):** "flakes should have a more blade shape, be able to add a handle, and use a pressure flaker to make a higher quility".
+  Sharp flakes are drawn as long, narrow blades; carrying a pressure flaker while striking them adds an optional retouch that raises their quality, as for points and scrapers.
+  The handle is the stone knife (a flake set in a slotted stick), which now holds with glue alone or cordage alone, both together best (Block, on a card: "Glue or cordage, either").
+  First draft on main (pull request 870).
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).
