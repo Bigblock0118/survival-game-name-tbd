@@ -1,7 +1,7 @@
 # The night 3 run: a door, and a second run that has to stay alive (2026-12-26)
 
 Block answered the two questions the scripted run to night 3 left open (pull request 880, `docs/report/2026-12-25-night3-run.md`), both on cards on 2026-12-26: "Add a door" (question 88002) and "Add a second run with them on" (question 88001).
-Pull request PRNUM2. No game code, data or save version change: `tests/smoke_night3_run.gd` grows, and `tests/smoke_night3_survive.gd` is a new smoke step.
+Pull request 892. No game code, data or save version change: `tests/smoke_night3_run.gd` grows, and `tests/smoke_night3_survive.gd` is a new smoke step.
 
 ## The door (question 88002)
 
