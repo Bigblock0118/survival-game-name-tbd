@@ -17,7 +17,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 3822. **Where else does weathered limestone show?** (open)
       (a) Only on bare mountain rock and cliff faces above the tree line (recommended).
       (b) Also on the lowland's bare limestone hilltops and outcrops.
-3823. **Does it need one of the generator's last block-state slots?** (open)
-      The generator has 64 generated block states and few are free once the moor, fen and wildwood are in (`docs/roadmap/biomes.md`).
-      (a) Take one slot for it (recommended if one is free when it is built).
-      (b) Reuse an existing block's look instead (option (c) of question 3820).
+3823. **Should weathered limestone take one of the first 64 block states, which the generator writes fastest, or a later one?** (open)
+      Block states are 16-bit, so there is no cap on how many block types the game has. The first 64 states are the generator's raw-byte set, and a block past them is placed through the slower palette path, which has not been measured for bare rock. Half-height ground blocks must sit in the first 64.
+      (a) One of the first 64 states, if one is free when it is built (recommended: bare mountain rock is generated in bulk, so the fast path helps).
+      (b) A later state, on the slower palette path.
