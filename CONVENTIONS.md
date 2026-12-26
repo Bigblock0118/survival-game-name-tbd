@@ -230,6 +230,9 @@ when this file and they disagree, they win. Keep this file in step with them
   `bump-save-version`, `add-item`, `open-question`, `review-agent-pr`,
   `f10-benchmark`, `playtest-build`, `failing-check` and others. Open the one that fits before you start. They hold
   commands, not rules: `CLAUDE.md` is right where they differ.
+  After adding or renaming a skill or changing its description, run
+  `python3 .github/scripts/agent_skills.py` (it writes Codex's pointer
+  files in `.agents/skills/`).
 - Before fixing a bug, confirm the cause: grep for the function you think is
   missing or wrong (`git grep -n "func color" -- scripts`). A fix built on a
   wrong guess broke `main` once (a duplicate `GameData.color` with a parse

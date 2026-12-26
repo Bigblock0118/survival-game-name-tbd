@@ -3,7 +3,9 @@
 Asked for by Block (2026-12-25, from the tools review; `docs/roadmap/agent-tools.md`).
 Each folder here holds one `SKILL.md`: a short description that says when it applies, and the steps.
 Claude Code lists the descriptions at the start of a session and loads a skill's steps only when the work calls for it, or when someone types `/<name>`.
-GitHub Copilot reads this folder too; Codex and other agents open the file that fits before they start (`AGENTS.md`).
+GitHub Copilot reads this folder too.
+Codex looks for skills only in `.agents/skills`, so that folder holds a small pointer file for each skill here, written by a script (Block, 2026-12-26): the same name and description, and one instruction, to open the real file.
+Other agents open the file that fits before they start (`AGENTS.md`).
 
 - `CLAUDE.md` holds the rules; a skill holds only the commands and their order.
   Where the two differ, `CLAUDE.md` is right: fix the skill in the same pull request.
@@ -11,6 +13,8 @@ GitHub Copilot reads this folder too; Codex and other agents open the file that 
   A new rule goes in `CLAUDE.md`, with who decided it.
 - Keep each one short, one sentence per line, and use only `name` and `description` in the front matter, so every agent can read it.
 - A new skill is for steps that several sessions have repeated, not for one task.
+- After adding, renaming or removing a skill, or changing its description, run `python3 .github/scripts/agent_skills.py` and commit what it changes in `.agents/skills/`.
+  CI checks the two folders agree on a pull request that changes either (`--check`).
 
 | Skill | Use it when |
 |---|---|

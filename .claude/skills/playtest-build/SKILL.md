@@ -31,6 +31,13 @@ A tag publishes a public prerelease, so push one only when Block or Kyle ask for
    gh api repos/Bigblock0118/survival-game-name-tbd/releases/tags/playtest-YYYY-MM-DD --jq '.html_url, .assets[].name'
    ```
 5. Give the person the release's link, the commit and the save version, and say that everyone plays from that one zip, not from a clone.
+6. For the playtest's own check sheet (`docs/playtest/sheets/`), list what merged since the last playtest build, sorted by system.
+   ```
+   git fetch origin main --tags
+   python3 tools/playtest/change_notes.py --until playtest-YYYY-MM-DD
+   ```
+   With no earlier playtest tag, name the start: `--since YYYY-MM-DD`, a tag or a commit.
+   It lists every pull request; pick what a player will meet for the sheet, since tools and tests are in its last section.
 
 If the workflow fails, read its log (skill `failing-check`) and fix the cause on `main` through a pull request.
 The fixed commit needs a tag of its own: the person deletes the failed release and tag on GitHub first (`docs/playtest/README.md`), or says which other name starting with `playtest-` to use.

@@ -421,6 +421,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - **The weekly playtest is played from a tagged build (asked for by Block, 2026-12-24; `docs/playtest/README.md`).**
     Pushing a tag named `playtest-YYYY-MM-DD` on a commit on `main` runs `.github/workflows/playtest-release.yml`, which exports the Windows build with the same checks as above and publishes it as a GitHub prerelease (public, like the repository; no update link, so the Update button ignores it).
     The check sheet in `docs/playtest/README.md` says what to look at; after a playtest, file its results in `docs/playtest/results/` and update each priority's `Played` line in `STATUS.md` to the tag, date and result, so the page shows what has actually been played.
+    `python3 tools/playtest/change_notes.py` lists what merged to main since the last playtest tag (or `--since` a day, tag or commit), sorted by the system whose design file each pull request changed, with save version changes, report files and new questions, for that playtest's check sheet (chosen by Block on a card, 2026-12-26).
     The normal export on pull requests and `main` is unchanged.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
@@ -436,6 +437,9 @@ Two people work on this repository, each possibly with their own Claude session.
   Run it from the repository root before and after a branch that adds or removes items, recipes or sources; it prints the short report, and `--named`, `--terminal`, `--all`, `--category CAT`, `--evidence ITEM` and `--json` show more.
   It only reports and never fails: it can't see an id that code builds from pieces, and a quoted id in a script means named, not given or used, so each line is a place to look, not proof.
   A new item that shows under "Nothing gives" or "Nothing uses" needs a recipe, a source or a use before it merges, or a line in its pull request saying why not.
+- **Test gaps (chosen by Block on a card, 2026-12-26): `python3 tools/progression/test_gaps.py`.** A report of the recipes, items, animals, plants and `request_*` actions that no file under `tests/` names; `--group`, `--where ID` and `--json` show more.
+  It only reports and never fails: a named id may still not be tested, and some tests walk every item or recipe without naming them, so each line is a place to look, not proof.
+  A branch that adds a recipe, an item, an animal or a plant runs it afterwards: what the branch added should not be listed, or its pull request says why it is.
 - **Keep `STATUS.md` current (suggested by an outside review Block shared, 2026-12-23).** It lists the top three to five priorities for the next playtest, each with its owner (the developer who asked for it), who is driving it, its state and its next step, linking into `docs/roadmap/`.
   Only Block or Kyle choose, reorder, add or drop a priority; record their choice there with who made it.
   A pull request that finishes a priority, starts one, changes who drives it or merges its pull request updates that priority's lines in the same branch.
@@ -500,7 +504,8 @@ Two people work on this repository, each possibly with their own Claude session.
     A session can check itself with a prompt such as: "Assess this task: is it small enough for Haiku 5.5, normal work for Sonnet 5.5, does it need Opus 5.5 (several files, co-op or authority, architecture), or would it need Fable 5.2 only if Opus 5.5 at high effort fails? Recommend one in a sentence and say why."
   - When a model keeps failing, stop and ask whether to move up one model or break the task into smaller pieces, rather than retrying the same way.
 - **Procedures are skills in `.claude/skills/` (Block, 2026-12-25; `docs/roadmap/agent-tools.md`).** The steps of what every session repeats (starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing another agent's pull request, an F10 run, the weekly playtest build, tracking down a failing check) are each a `SKILL.md` there, listed in `.claude/skills/README.md`.
-  Claude Code loads one when the work calls for it, in a cloud thread and on a PC alike, and GitHub Copilot reads the folder too; Codex and other agents open the file that fits before they start.
+  Claude Code loads one when the work calls for it, in a cloud thread and on a PC alike, and GitHub Copilot reads the folder too; other agents open the file that fits before they start.
+  Codex looks only in `.agents/skills/`, which holds a pointer file per skill written by `python3 .github/scripts/agent_skills.py` (Block, 2026-12-26): run it after adding, renaming or removing a skill or changing a description, and CI checks the two folders agree on a pull request that changes either.
   A skill holds commands and their order, never a rule or a decision: the rules stay in this file, and where a skill and this file differ, this file is right and the skill is fixed in the same pull request.
   A pull request that changes a procedure (a command, a script's name, a step's order) updates its skill.
 - **The code graph: ask it before changing what other systems call (Block, 2026-12-25).** Block's Claude sessions have a connector to Graphify, which keeps a graph of this repository's code: definitions, callers and the tests linked to a file.

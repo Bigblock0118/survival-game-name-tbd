@@ -88,6 +88,11 @@ jobs:
           if [ -z "$tag" ]; then
             echo "No playtest tag points at $SHA: nothing signed."; exit 1
           fi
+          # A build from before signed updates has no update key and would install
+          # unsigned updates again, so it is never signed.
+          if ! git cat-file -e "$SHA:scripts/update/update_key.pem" 2>/dev/null; then
+            echo "$tag is from before signed updates (no scripts/update/update_key.pem): nothing signed."; exit 1
+          fi
           echo "TAG=$tag" >> "$GITHUB_ENV"
 
       - name: Zip the project files
