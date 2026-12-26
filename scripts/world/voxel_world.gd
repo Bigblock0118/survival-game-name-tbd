@@ -131,6 +131,7 @@ var tide_at_us := -1
 ## (a fixed climate), and the sea state lately worked out (SeaWaves.state).
 var wave_hours := -1.0
 var wave_cache := {}
+var wave_depths := {}   # block column Vector2i -> the sea's depth at its corners (SeaWaves.sea_depth)
 ## Co-op host (NetSync): chunks whose blocks or per-block data changed since the
 ## host last sent them. Only kept while `net_track` is on.
 var net_track := false
