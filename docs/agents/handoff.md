@@ -56,6 +56,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - 2026-12-24 · check partial leather pickup and elapsed time across steeping (review in PR) · PR 672 · Owner: Block · done (fixed in PR 672)
 - 2026-12-24 · check both rack refusals for known poisonous mushrooms and correct premature status claims (review in PR) · PR 674 · Owner: Block · open
 - 2026-12-23 · review the approved legacy item voxel ground models and icons before merge; check appearance and performance in Godot · branch `codex/legacy-item-voxel-art` · Owner: Kyle · open
+- 2026-12-23 · review the approved 19-texture terrain art refresh, especially variant blending and the grass-to-dirt side face in the live game · branch `codex/terrain-texture-refresh` · Owner: Kyle · open
 
 ## Done
 
