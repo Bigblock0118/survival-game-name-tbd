@@ -22,6 +22,11 @@ The rules for that are under "Several AI agents work here" in the Workflow secti
   Take the tasks there whose owner is you; Claude Code reviews your pull request before Block is asked to merge it, and repository asks still go in `docs/agents/handoff.md`.
 - The steps of the procedures every session repeats are in `.claude/skills/<name>/SKILL.md` (Block, 2026-12-25), listed in `.claude/skills/README.md`: starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing a pull request, an F10 run and driving the running game on a PC (`run-game-mcp`).
   Open the one that fits before you start; they hold commands and their order, and `CLAUDE.md` is right where the two differ.
+- Look Godot up instead of remembering it (Block, 2026-12-25; for Codex, 2026-12-26): Godot 4.8 is newer than most models' knowledge of the engine.
+  `.codex/config.toml` gives Codex the Context7 documentation server (tools `resolve-library-id` and `query-docs`); Codex reads that file only in a folder it has been told to trust.
+  Before you use an engine class, method, shader feature or command-line flag this repository doesn't use yet, ask it for Godot's documentation with the library id `/websites/godotengine_en_stable`.
+  When the server isn't listed (`codex mcp list`) or doesn't answer, read `docs.godotengine.org` instead and say so in the pull request.
+  It is information, like a search: never put a key for it, or anything about the developers or their PCs, in that file or in a query.
 - `STATUS.md` lists the top priorities for the next playtest; keep a priority's lines there current when your branch changes its state.
 - Open pull requests are the list of who is working on what: list them before you start and before you edit `docs/roadmap/`, `docs/design/` or `docs/questions/`, and open a draft pull request with your first push.
 - Don't push to another agent's branch or rewrite the lines its open pull request changes.

@@ -57,16 +57,33 @@ Block chose "Docs link check and two skills" from what the reviews had left (his
 - **The Godot MCP Runtime server.** A session on a PC can run the game with no window, press its menus, send keys, mouse and injected controller events, read the interface's buttons and take screenshots.
   Block approved a trial on his PC on 2026-12-26 and then said to keep it and use it where practical.
   The trial, on a fresh clone of `main` with Godot 4.8: it started in about 10 s after the first import (60 s); every start screen, Options, Esc menu and Load game button that was pressed responded; a new world, a save, a load, movement and the inventory worked; and it showed no errors of its own.
-  On `main` as it was then (before pull request 834, the controller work, merged) it showed two things: opening the pause menu focuses no button, and `ui_accept` has no pad button; 834 may already change both, which a run on its branch would confirm.
+  On `main` as it was then (before pull request 834, the controller work, merged) it showed two things: opening the pause menu focuses no button, and `ui_accept` has no pad button; Block has since tried 834 with a real controller.
   It has no joypad input type; events injected from a script reach focus and the `ui_*` actions like a real pad, but not device connection or button prompts.
   What it leaves in a copy: an autoload line in `project.godot` (removed when the game stops), a `.mcp/` folder, and a `.mcp/` line in `.gitignore` that stays.
   Without a custom user folder the game opens the developer's real saves and logs, which the trial hit once at the start and put right with `override.cfg`.
   First draft on this branch: skill `run-game-mcp`, `tools/mcp-runtime/` (`setup.sh` makes the throwaway clone and installs the server pinned to 4.0.1 with `--ignore-scripts`, `driver.mjs` and `call.mjs` talk to it) and a rule in `CLAUDE.md`.
-  Next step: use it on the next menu, panel or input change on a PC, add what goes wrong to the skill, and try it on pull request 834's branch once a thread has the controller work ready.
+  Next step: use it on the next menu, panel or input change on a PC, and add what goes wrong to the skill.
   It also runs in a cloud thread (tried 2026-12-26 with `xvfb-run`, the software OpenGL fallback): the start screen, Options, a new world, the character creator and the HUD were drawn and read, so layout, text and which button reacts can be checked there without Remote Control, while light, colour and speed still need Block's PC.
   Not done: nothing runs it in CI.
+
+## Also chosen by Block (2026-12-26): the Godot docs lookup for Codex
+
+Block said yes on 2026-12-26 to giving Codex the same Godot documentation lookup Claude Code's sessions have.
+
+- **Context7 for Codex.** `.codex/config.toml` names the Context7 documentation server, and `AGENTS.md` tells Codex when to ask it (library `/websites/godotengine_en_stable`, before an engine feature the repository doesn't use yet).
+  First draft on main (pull request 891).
+  The server answers without an account or a key, and no key goes in the file, since the repository is public.
+  Checked with the Codex command line 0.180.0 in a scratch copy: it lists the server from this file once the folder is trusted and not before; a lookup from a signed-in Codex session was not run.
+  Next step: Block's Codex trusts the repository folder on his PC (Codex asks the first time it opens a folder), and its first session after the merge shows whether `codex mcp list` names `context7`.
+  Kyle's Codex, if he uses one, gets the same server the same way.
 
 ## Not chosen yet
 
 - Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.
 - A GDScript language server plugin: worth a trial on a PC first, nobody has asked for one.
+
+## Tried and dropped
+
+- Godot's shader baker on the Windows export (Block asked 2026-12-26): measured on Block's PC, it doubled the export time (43 s against 21 s), added 10 MB to the pck, and cut first-start CPU time by about 4% once the graphics driver's own cache was empty (20 to 25% only with that cache kept); CI can't bake (no headless export, and a Linux editor bakes Vulkan only while the game uses Direct3D 12).
+  Dropped; the branch `claude/shader-baking` keeps the preset and scripts, and `docs/report/2026-12-26-shader-baking-tried.md` has the table.
+

@@ -26,6 +26,7 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 ## Guide
 
 - A field guide page, or an update to the system's page, in `data/guide/<feature>.json`.
+- A new page is listed in its chapter in `data/guide_layout.json`, in reading order, with a line in its "about" saying what the page is for.
 - Numbers with units are written as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`, and in code go through `Units`.
 - A picture (`{img:NAME}`) carries no numbers with units.
 
