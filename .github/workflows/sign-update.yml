@@ -12,10 +12,23 @@ name: Sign update
 # can't change what is signed or reach the key. The environment's deployment
 # rule allows only main, so no branch or pull request run can read the key
 # either. Steps for setting up the key: docs/design/updates.md.
+#
+# The "check-key" job is a dry run: when this file, the game's key or the
+# signing script changes on main (or from "Run workflow" on the Actions page),
+# it signs a throwaway file with the secret and checks it against main's
+# scripts/update/update_key.pem, publishing nothing, so a missing or wrong key
+# shows up before the next playtest tag.
 on:
   workflow_run:
     workflows: ["Playtest release"]
     types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sign-update.yml
+      - .github/scripts/sign_update.py
+      - scripts/update/update_key.pem
+  workflow_dispatch:
 
 concurrency:
   group: sign-update
@@ -25,9 +38,33 @@ permissions:
   contents: write
 
 jobs:
+  check-key:
+    name: check the signing key (dry run, publishes nothing)
+    if: github.event_name != 'workflow_run' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: update-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Sign a throwaway file and check it with the game's key
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          head -c 4096 /dev/urandom > dry-run.zip
+          python3 .github/scripts/sign_update.py sign --zip dry-run.zip \
+            --url "https://example.invalid/dry-run.zip" --commit "$GITHUB_SHA" --kind source \
+            --title "Dry run" --date "$(date -u +%F)" --save-version 0 --out dry-run.json
+          python3 .github/scripts/sign_update.py check --feed dry-run.json --key scripts/update/update_key.pem --zip dry-run.zip
+          echo "The signing key matches the game's update key. Nothing was published."
+
   sign:
     name: sign the update for ${{ github.event.workflow_run.head_branch }}
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: update-signing
