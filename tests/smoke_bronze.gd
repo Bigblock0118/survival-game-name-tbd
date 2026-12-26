@@ -100,6 +100,7 @@ static func _alloy(t, a: GameAuthority, site: Vector3i) -> void:
 	var out: Dictionary = r.get("output", {})
 	t.check(r.get("action", "") == "pour" and ItemDefs.stone_of(out) == "bronze" and str(out.get("item", "")) == "cast_axe_head",
 		"the copper axe mould casts a bronze axe head (%s)" % r.get("reason", ""))
+	t.check(Journal.has(a, 1, "casting") and Journal.has(a, 1, "bronze"), "the journal notes a first casting and the first bronze (2026-12-24)")
 	t.check(absf(Smelting.bath_kg(cr) - (kg0 - 0.5)) < 0.001 and absf(Smelting.tin_share(cr) - share) < 0.001,
 		"a pour takes 0.5 kg of the bath and leaves its mix as it was")
 	var q_bz := float(out.get("q", 0.0))

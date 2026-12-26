@@ -1,0 +1,153 @@
+name: Playtest release
+
+# Builds the Windows export for a tag and publishes it as a GitHub prerelease,
+# so the weekly playtest is played from one named build that Block and Kyle can
+# both download, not from whatever main was when each of them last pulled
+# (asked for by Block, 2026-12-24; docs/playtest/README.md).
+# Start it by pushing a tag named playtest-YYYY-MM-DD on a commit that is on
+# main. It never runs for a branch, a pull request or a push to main, so the
+# normal export (export-windows.yml) is unchanged.
+# The prerelease is public, because the repository is: anyone with the link can
+# download it. It carries no update link (scripts/update/build_feed.txt stays
+# empty), so the Update button doesn't offer it (docs/design/updates.md).
+on:
+  push:
+    tags:
+      - "playtest-*"
+
+# One build per tag; a second push of the same tag waits instead of racing.
+concurrency:
+  group: playtest-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: build and publish ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GODOT_VERSION: "4.8-stable"
+      TEMPLATE_DIR: "4.8.stable"
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A playtest build is of main only: a tag on a branch's commit would hand
+      # players something that never went through review.
+      - name: The tag must be on main
+        run: |
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "Tag $TAG ($GITHUB_SHA) is not on main; tag a commit that is."
+            exit 1
+          fi
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      - name: Cache Windows export template
+        id: cache-templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.TEMPLATE_DIR }}
+          key: godot-templates-windows-${{ env.GODOT_VERSION }}
+
+      - name: Download the Windows export template
+        if: steps.cache-templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p /tmp/tpl ~/.local/share/godot/export_templates/${TEMPLATE_DIR}
+          unzip -q -o /tmp/templates.tpz 'templates/windows_release_x86_64.exe' 'templates/windows_debug_x86_64.exe' 'templates/version.txt' -d /tmp/tpl
+          cp /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${TEMPLATE_DIR}/
+          rm -rf /tmp/templates.tpz /tmp/tpl
+
+      # So the game's start screen and F10 report name the commit being played.
+      - name: Write the build's commit
+        run: echo "${GITHUB_SHA}" > scripts/update/build_commit.txt
+
+      - name: Import project (builds the class_name cache)
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
+
+      - name: Export "Windows Desktop"
+        run: |
+          set -o pipefail
+          mkdir -p build/windows
+          ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            --export-release "Windows Desktop" build/windows/StoneAndEmbers.exe 2>&1 | tee export.log
+          if grep -qE "SCRIPT ERROR|ERROR:" export.log; then
+            echo "Errors in the export log"; exit 1
+          fi
+
+      # The same checks as the normal export: a pck far smaller than it was
+      # means data files were left out, and nothing from tests, tools or docs
+      # may go into a build players get.
+      - name: Check the build
+        run: |
+          ls -l build/windows
+          exe=$(stat -c %s build/windows/StoneAndEmbers.exe)
+          pck=$(stat -c %s build/windows/StoneAndEmbers.pck)
+          [ "$exe" -gt 50000000 ] || { echo "exe too small: $exe"; exit 1; }
+          [ "$pck" -gt 100000000 ] || { echo "pck too small: $pck"; exit 1; }
+          ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            --export-pack "Windows Desktop" /tmp/pack.zip > /dev/null 2>&1
+          for f in data/items.json data/blocks.json assets/models/voxel_items.json $(git ls-files 'data/*/*.json'); do
+            unzip -l /tmp/pack.zip | grep -q " $f$" || { echo "$f missing from the export"; exit 1; }
+          done
+          if unzip -l /tmp/pack.zip | grep -qE " (tests|tools|docs)/"; then
+            echo "tests, tools or docs went into the export"; exit 1
+          fi
+
+      - name: Zip the build
+        run: |
+          cd build/windows
+          zip -q -9 "../StoneAndEmbers-windows-${TAG}.zip" StoneAndEmbers.exe StoneAndEmbers.pck
+
+      - name: Write the release text
+        run: |
+          save_version=$(sed -n 's/^const VERSION := \([0-9]*\).*/\1/p' scripts/save/save_system.gd | head -1)
+          {
+            echo "Playtest build \`${TAG}\`, commit \`${GITHUB_SHA:0:9}\` (main), save version ${save_version}."
+            echo
+            echo "- Unzip it anywhere and run \`StoneAndEmbers.exe\`. Windows only, and not signed, so Windows may ask you to confirm."
+            echo "- Co-op needs everyone on this same build."
+            echo "- Worlds saved by another save version won't load; this build's is ${save_version}."
+            echo "- This build has no Update button link: for the next playtest, download the next prerelease."
+            echo "- What to look at, and how to report it: [docs/playtest/README.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/docs/playtest/README.md)."
+            echo "- The priorities under test: [STATUS.md](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_SHA}/STATUS.md)."
+          } > release-notes.md
+          prev=$(git tag --list 'playtest-*' --sort=-creatordate | grep -vx "$TAG" | head -1 || true)
+          echo "PREV_TAG=${prev}" >> "$GITHUB_ENV"
+
+      - name: Publish the prerelease
+        run: |
+          args=(--prerelease --verify-tag --title "Playtest ${TAG#playtest-}" --notes-file release-notes.md --generate-notes)
+          if [ -n "${PREV_TAG}" ]; then args+=(--notes-start-tag "${PREV_TAG}"); fi
+          gh release create "$TAG" "build/StoneAndEmbers-windows-${TAG}.zip" "${args[@]}"
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest-export-log
+          path: export.log
+          if-no-files-found: ignore

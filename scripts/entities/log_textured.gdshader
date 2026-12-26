@@ -4,7 +4,7 @@
 // albedo colour. The mesh is a CylinderMesh in metres, centred on the origin.
 shader_type spatial;
 
-uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://scripts/entities/entity_pages.gdshaderinc"
 uniform float bark_layer = -1.0;
 uniform float end_layer = -1.0;
 // Every log and stump of a species shares one material (EntityViews._wood_material),
@@ -63,7 +63,7 @@ void fragment() {
 	if (layer < 0.0) {
 		ALBEDO = flat_c;
 	} else if (cap > 0.5) {
-		ALBEDO = texture(textures, vec3(cap_uv, layer)).rgb;
+		ALBEDO = ent_tex(vec3(cap_uv, layer)).rgb;
 	} else {
 		float r = mid_radius;
 		float tiles = max(1.0, round(6.2832 * r));
@@ -75,7 +75,7 @@ void fragment() {
 		vec2 uv2 = vec2(a2 * tiles, -obj.y);
 		vec2 dx = abs(dFdx(uv.x)) < abs(dFdx(uv2.x)) ? dFdx(uv) : dFdx(uv2);
 		vec2 dy = abs(dFdy(uv.x)) < abs(dFdy(uv2.x)) ? dFdy(uv) : dFdy(uv2);
-		ALBEDO = textureGrad(textures, vec3(uv, layer), dx, dy).rgb;
+		ALBEDO = ent_tex_grad(vec3(uv, layer), dx, dy).rgb;
 	}
 	ROUGHNESS = 1.0;
 }

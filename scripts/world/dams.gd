@@ -507,6 +507,36 @@ static func mirror(a: GameAuthority, data: Variant) -> void:
 		w.mark_flow_changed(r)
 
 
+## A column as `to_save` writes it ("Vector2i(12, -40)"), or null when the
+## text isn't exactly that. Saves and the host's pools are read with these
+## instead of str_to_var, so a pool takes only the two shapes it saves.
+static func parse_cell(t: String) -> Variant:
+	var p := _pair(t, "Vector2i")
+	if p.is_empty() or not p[0].is_valid_int() or not p[1].is_valid_int():
+		return null
+	return Vector2i(p[0].to_int(), p[1].to_int())
+
+
+## A flow as `to_save` writes it ("Vector2(0.5, -1)"), or null.
+static func parse_flow(t: String) -> Variant:
+	var p := _pair(t, "Vector2")
+	if p.is_empty() or not p[0].is_valid_float() or not p[1].is_valid_float():
+		return null
+	var v := Vector2(p[0].to_float(), p[1].to_float())
+	return v if v.is_finite() else null
+
+
+## The two numbers of "<type>(a, b)" as text, or [] when it isn't that.
+static func _pair(t: String, type: String) -> PackedStringArray:
+	var s := t.strip_edges()
+	if not s.begins_with(type + "(") or not s.ends_with(")"):
+		return PackedStringArray()
+	var parts := s.substr(type.length() + 1, s.length() - type.length() - 2).split(",")
+	if parts.size() != 2:
+		return PackedStringArray()
+	return PackedStringArray([parts[0].strip_edges(), parts[1].strip_edges()])
+
+
 static func _grow(r: Rect2i, c: Vector2i) -> Rect2i:
 	if r.size == Vector2i.ZERO:
 		return Rect2i(c, Vector2i.ONE)
@@ -522,13 +552,24 @@ static func from_save(a: GameAuthority, data: Variant) -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	for k in data:
+		if typeof(data[k]) != TYPE_DICTIONARY:
+			continue
 		var s: Dictionary = data[k]
+		var seed_c = parse_cell(str(s.get("seed", "")))
+		if seed_c == null:
+			continue
 		var cols := {}
-		for ck in s.get("cols", {}):
-			var rec: Array = s["cols"][ck]
-			cols[str_to_var(ck)] = [int(rec[0]), str_to_var(str(rec[1])), int(rec[2])]
+		var raw_cols = s.get("cols", {})
+		if typeof(raw_cols) == TYPE_DICTIONARY:
+			for ck in raw_cols:
+				var rec = raw_cols[ck]
+				var c = parse_cell(str(ck))
+				if c == null or typeof(rec) != TYPE_ARRAY or (rec as Array).size() < 3:
+					continue
+				var flow = parse_flow(str(rec[1]))
+				cols[c] = [int(rec[0]), flow if flow != null else Vector2.ZERO, int(rec[2])]
 		var due := float(s.get("due", -1.0))
-		var d := {"seed": str_to_var(str(s["seed"])), "base": int(s["base"]), "level": int(s["level"]),
+		var d := {"seed": seed_c, "base": int(s.get("base", 0)), "level": int(s.get("level", 0)),
 			"q": float(s.get("q", 0.0)), "due": INF if due < 0.0 else due, "cols": cols, "spill": []}
 		var id := int(k)
 		a.dams[id] = d
@@ -536,7 +577,11 @@ static func from_save(a: GameAuthority, data: Variant) -> void:
 		for c in cols:
 			a.world.set_water_over(c.x, c.y, int(d["level"]), Vector2.ZERO)
 		var leaks: Array = []
-		for sk in s.get("spill", []):
-			leaks.append(str_to_var(str(sk)))
+		var raw_spill = s.get("spill", [])
+		if typeof(raw_spill) == TYPE_ARRAY:
+			for sk in raw_spill:
+				var c = parse_cell(str(sk))
+				if c != null:
+					leaks.append(c)
 		if not leaks.is_empty():
 			_set_spill(a, id, leaks)

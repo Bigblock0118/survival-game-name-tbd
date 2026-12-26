@@ -20,7 +20,7 @@ render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 
-uniform sampler2DArray textures : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://scripts/entities/entity_pages.gdshaderinc"
 // Wind (WeatherView sets these every frame from Wind; see project.godot
 // [shader_globals]): plant sprites and leaf cards (mode 1) lean downwind
 // with their height above the instance origin and flutter.
@@ -118,9 +118,9 @@ void fragment() {
 		if (mode > 1.5) {
 			vec3 w = pow(abs(normalize(obj_n)), vec3(4.0));
 			w /= (w.x + w.y + w.z);
-			vec3 c = texture(textures, vec3(obj.yz, layer)).rgb * w.x
-				+ texture(textures, vec3(obj.xz, layer)).rgb * w.y
-				+ texture(textures, vec3(obj.yx, layer)).rgb * w.z;
+			vec3 c = ent_tex(vec3(obj.yz, layer)).rgb * w.x
+				+ ent_tex(vec3(obj.xz, layer)).rgb * w.y
+				+ ent_tex(vec3(obj.yx, layer)).rgb * w.z;
 			ALBEDO = c * srgb_to_linear(COLOR.rgb) * bright;
 		} else if (stem_tiles > 0.0) {
 			// Mip level from the seam-free half of the circle, so the wrap
@@ -130,7 +130,7 @@ void fragment() {
 			vec2 uv2 = vec2(fract(a + 0.5) * stem_tiles, tex_uv.y);
 			vec2 dx = abs(dFdx(uv.x)) < abs(dFdx(uv2.x)) ? dFdx(uv) : dFdx(uv2);
 			vec2 dy = abs(dFdy(uv.x)) < abs(dFdy(uv2.x)) ? dFdy(uv) : dFdy(uv2);
-			vec3 c = textureGrad(textures, vec3(uv, layer), dx, dy).rgb * bright;
+			vec3 c = ent_tex_grad(vec3(uv, layer), dx, dy).rgb * bright;
 			if (up_layer >= 0.0) {
 				// The plates reach up in uneven tongues: a broad, blurred
 				// read of the lower bark moves the edge up and down round
@@ -144,13 +144,13 @@ void fragment() {
 				float edge = up_rel / up_half - tongues * 1.1 - (lum - 0.4) * 1.4;
 				float f = smoothstep(-0.3, 0.3, edge);
 				if (f > 0.0) {
-					vec3 u = textureGrad(textures, vec3(uv, up_layer), dx, dy).rgb * up_bright;
+					vec3 u = ent_tex_grad(vec3(uv, up_layer), dx, dy).rgb * up_bright;
 					c = mix(c, u, f);
 				}
 			}
 			ALBEDO = c;
 		} else {
-			vec4 t = texture(textures, vec3(tex_uv, layer));
+			vec4 t = ent_tex(vec3(tex_uv, layer));
 			float keep = t.a;
 			if (mode > 0.5 && decid < 0.5) {
 				// A plant sprite (Block, 2026-12-20: plants must be easy to
@@ -180,10 +180,10 @@ void fragment() {
 					vec2 px = tex_uv * ts;
 					if (mode > 0.5) {
 						vec2 d = SPRING_TIP_PX / ts;
-						float edge = min(min(texture(textures, vec3(tex_uv + vec2(d.x, 0.0), layer)).a,
-							texture(textures, vec3(tex_uv - vec2(d.x, 0.0), layer)).a),
-							min(texture(textures, vec3(tex_uv + vec2(0.0, d.y), layer)).a,
-							texture(textures, vec3(tex_uv - vec2(0.0, d.y), layer)).a));
+						float edge = min(min(ent_tex(vec3(tex_uv + vec2(d.x, 0.0), layer)).a,
+							ent_tex(vec3(tex_uv - vec2(d.x, 0.0), layer)).a),
+							min(ent_tex(vec3(tex_uv + vec2(0.0, d.y), layer)).a,
+							ent_tex(vec3(tex_uv - vec2(0.0, d.y), layer)).a));
 						float shoot_cell = season_hash(vec3(floor(px / SPRING_TIP_CELL), layer + 5.0));
 						if (edge < 0.5 && shoot_cell < SPRING_TIP_SHARE) {
 							c = season_spring_shoot(c, SPRING_TIP_STRENGTH);

@@ -148,10 +148,13 @@ static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 	var total := 0
 	var need := {}   # every item the worked stages use, to check together
 	var stages := Crafting.stages(r)
+	var glued := false
+	var unbound := false
 	for i in stages.size():
 		var sg := Workpieces.stage_variant(a, pid, stages[i])
-		var opt := bool(sg.get("optional", false))
+		var opt := Crafting.optional_now({"glued": 1.0} if glued else {}, sg)
 		if opt and Workpieces.optional_unmet(a, pid, sg) != "":
+			unbound = unbound or (glued and bool(sg.get("unless_glued", false)) and not bool(sg.get("optional", false)))
 			continue
 		var tool := {}
 		if str(sg.get("tool", "")) != "":
@@ -166,6 +169,8 @@ static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 			return {"ok": false, "why": "To %s you need a burning fire or embers beside you." % str(sg["verb"]).to_lower()}
 		for k in sg.get("uses", {}):
 			need[k] = int(need.get(k, 0)) + int(sg["uses"][k])
+		if sg.has("glue"):
+			glued = true
 		out.append({"sg": sg, "tool": tool, "index": i})
 		total += int(sg["hits"])
 	# The stock in the main hand is taken as the stock, so a part of the same
@@ -179,7 +184,7 @@ static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 	var miss := Workpieces.missing(a, pid, need, dry)
 	if miss != "":
 		return {"ok": false, "why": "You need %s for the %s." % [miss, ItemDefs.item_name(str(r["output"])).to_lower()]}
-	return {"ok": true, "why": "", "stages": out, "total": total}
+	return {"ok": true, "why": "", "stages": out, "total": total, "unbound": unbound}
 
 
 ## The job in progress if it is still this recipe, else a fresh one.
@@ -347,6 +352,10 @@ static func _finish(a: GameAuthority, pid: int, rid: String, p: Dictionary, out:
 			Workpieces._note_tool_form(r, sg, str(tool["item"]), wp)
 	wp["taken"] = taken
 	wp["stage_tq"] = tqs
+	if bool(p.get("unbound", false)):
+		var ub: Array = wp.get("bonuses", [])
+		ub.append(Crafting.GLUE_ALONE.duplicate())   # glued, not bound (Block, 2026-12-25)
+		wp["bonuses"] = ub
 	wp["stage"] = Crafting.stages(r).size()   # every stage done: no current one
 	Workpieces._apply_tool_bonus(r, wp)
 	var kind := Skills.kind_of(r)

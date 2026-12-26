@@ -36,6 +36,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Emotes`
 - `Felling`
 - `FireBurns`
+- `FireClear` (items never lie on a lit campfire: drops slide off past its edge, no tidy spot on one; finding 26)
 - `FireHardening`
 - `FirePots`
 - `Fires`

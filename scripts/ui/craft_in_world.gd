@@ -40,6 +40,8 @@ static func rows(e: Dictionary, a: GameAuthority = null, pid := 0, show_all := f
 			why = "Work has started on something else."
 		elif r["kind"] == "repair" and not worn:
 			why = "Still sharp: nothing to re-edge yet."
+		elif Crafting.stone_refusal(r, e["src"]) != "":
+			why = Crafting.stone_refusal(r, e["src"])   # too soft a stone (Block, 2026-12-25)
 		elif not (r["surfaces"] as Dictionary).has(e["surface"]):
 			var on := PackedStringArray()
 			for s in r["surfaces"]:

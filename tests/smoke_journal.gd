@@ -25,6 +25,8 @@ static func run(t) -> void:
 	t.check(not Journal.suggestion(a, 1).contains("hafted stone axe"), "a step already done isn't suggested again")
 	var page := Journal.page_text(a, 1)
 	t.check(page.find("hafted stone axe, day") < page.find("First fire"), "the journal lists the newest first")
+	t.check(Journal.line({"k": "bronze", "h": 30.0}) == "Poured the first bronze, day 2" and Journal.line({"k": "tin_smelted", "h": 0.0}).begins_with("Smelted tin")
+		and Journal.line({"k": "casting", "h": 0.0}).begins_with("Poured a first casting"), "the casting, tin and bronze journal entries read as lines")
 	# A side find never hides the road's next step (the night-3 path review, 2026-12-24).
 	Journal.found(a, 1, "birch_bark")
 	var road := Journal.ladder_suggestion(a, 1)

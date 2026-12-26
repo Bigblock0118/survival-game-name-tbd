@@ -16,6 +16,7 @@ static func run(t) -> void:
 	a.survival_frozen = true
 	_data(t)
 	_trade_selection(t)
+	_goodwill_loops(t)
 	var s := _sites(t, a)
 	if s.is_empty():
 		return
@@ -279,6 +280,74 @@ static func _trade_selection(t) -> void:
 	var pieces := Inventory.stacks(inv).filter(func(x): return x[1]["item"] == "chert_nodule")
 	t.check(Inventory.same_kind(offered, asked) and got.get("ok", false) and pieces.size() == 1 and is_equal_approx(float(pieces[0][1]["q"]), 54.0),
 		"a same-kind gift doesn't alter the quality of the quoted goods")
+	a.free()
+
+
+## No round of trades that leaves a band's stores as they were raises
+## goodwill (the first-band walk, vault T-0105: giving one salt and taking
+## it back in the same trade added a quarter of an hour of goodwill every
+## time, about 14 hours over 60 swaps, and swapping salt for thread and back
+## did the same). Prices follow the band's want over the change in what it
+## holds (Settlements.prices). Runs on a small authority of its own, through
+## the real request_trade.
+static func _goodwill_loops(t) -> void:
+	var a := GameAuthority.new()
+	a.entities = EntityManager.new()
+	a.clock = GameClock.new()
+	a.add_child(a.entities)
+	a.add_child(a.clock)
+	a.add_player(1, Vector3.ZERO)
+	var spring_h := (Calendar.year(a.clock.hours) - 1) * Calendar.year_days() * 24.0 + 0.3 * Calendar.season_days() * 24.0
+	a.clock.hours = maxf(a.clock.hours, spring_h)
+	var inv := a.inventory(1)
+	var rec := {"sid": "loop", "name": "Loop band", "season": Settlements.season_no(a.clock.hours),
+		"stores": [Quality.make_stack("salt", 1)], "goodwill": {}, "brought": {}}
+	a.settlements = {"bands": {"loop": rec}}
+	var id := a.entities.add({"type": Settlements.TYPE, "sid": "loop", "name": "Test", "role": "elder", "pos": Vector3.ZERO})
+	t.check(Settlements.need(rec, "salt", a.clock.hours) > float(Settlements.cfg("needs")["their_mult"]),
+		"the test band is short of salt: it wants it more than it marks its own goods up")
+	# The same thing given and taken back, 60 times.
+	Inventory._put(inv, "hotbar:0", Quality.make_stack("salt", 1))
+	var done := 0
+	for i in 60:
+		var at := _addr_of(inv, "salt")
+		var res := a.request_trade(1, id, [[at, 1, Storage.selection_key(Inventory.get_slot(inv, at))]],
+			[[0, 1, Storage.selection_key(rec["stores"][0])]])
+		if res.get("ok", false):
+			done += 1
+	t.check(Settlements.goodwill(rec, 1) <= 0.0001 and a.count_item(1, "salt") == 1,
+		"60 trades of a salt for their salt raise no goodwill (%.2f h, %d done)" % [Settlements.goodwill(rec, 1), done])
+	# Two things they are short of, swapped one for the other and back.
+	rec["stores"] = [Quality.make_stack("salt", 1), Quality.make_stack("thread", 1)]
+	rec["goodwill"] = {}
+	Inventory._put(inv, "hotbar:0", Quality.make_stack("salt", 1))
+	var first := -1.0
+	for i in 60:
+		var mine := "salt" if a.count_item(1, "salt") > 0 else "thread"
+		var theirs := "thread" if mine == "salt" else "salt"
+		var at := _addr_of(inv, mine)
+		var si := -1
+		for j in (rec["stores"] as Array).size():
+			if rec["stores"][j]["item"] == theirs:
+				si = j
+		if at == "" or si < 0:
+			break
+		a.request_trade(1, id, [[at, 1, Storage.selection_key(Inventory.get_slot(inv, at))]],
+			[[si, 1, Storage.selection_key(rec["stores"][si])]])
+		if i == 0:
+			first = Settlements.goodwill(rec, 1)
+	t.check(Settlements.goodwill(rec, 1) <= maxf(first, 0.0) + 0.0001,
+		"swapping salt for thread and back never adds to the goodwill of the first trade (%.2f h, first %.2f h)" % [Settlements.goodwill(rec, 1), first])
+	# A sale is worth the same whole or one piece at a time.
+	rec["stores"] = []
+	var whole := float(Settlements.prices(rec, [Quality.make_stack("fish_dried", 4)], [], a.clock.hours)["offer"])
+	var parts := 0.0
+	for i in 4:
+		parts += float(Settlements.prices(rec, [Quality.make_stack("fish_dried", 1)], [], a.clock.hours)["offer"])
+		Settlements._store_add(rec["stores"], Quality.make_stack("fish_dried", 1))
+	t.check(t._approx(whole, parts, 0.001), "four dried fish fetch the same in one trade or four (%.3f, %.3f)" % [whole, parts])
+	t.check(float(Settlements.prices({"stores": []}, [], [Quality.make_stack("salt", 1)], a.clock.hours)["ask"])
+		> Settlements.ask_value([Quality.make_stack("salt", 1)]) + 0.0001, "they ask more for what they are short of")
 	a.free()
 
 
