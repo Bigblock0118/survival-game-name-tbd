@@ -51,3 +51,8 @@ Contextual hints and "Leads to" lines in the craft panel are a separate item (2)
   Six new diagrams on the weather, snow and ice, fishing, keeping a fire, mill power and storage pages (`tools/guide/guide_art13.py`; previews approved by Block, 2026-12-25).
   Then, from Block (2026-12-25: "We need 3-4 chapter tabs, such as guides, mechanics, blocks and items, as well as the tabs you just added"): Guides, Mechanics, Blocks and Items tabs over the list, and a generated page for every block under Blocks; question 87201 asks whether the Guides and Mechanics split is right.
   Next: the hunting, berry juice, where-to-find, sea life and river fish pages are split once their open pull requests merge.
+
+- **The search index no longer makes slow frames (2026-12-26, asked for through Block's coordinator when the walk check failed on main):** first draft on main (pull request 949).
+  The index is built a page a frame from the start of a world, and an item page read through every recipe and item about a dozen times, so the day's new items and recipes pushed single pages to 45 to 70 ms and the walk check over its limit of 6 frames over 100 ms.
+  The look-ups are now tables built once (`DataLookups`), every page reads as before, and all pages index in about a tenth of the time (`docs/report/2026-12-26-guide-index-speed.md`).
+  Not done: the index still builds at least one page a frame whatever is left of the frame's budget, which is fine while the slowest page takes a few milliseconds.
