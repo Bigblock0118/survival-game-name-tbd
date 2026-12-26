@@ -18,9 +18,11 @@ static func run(t, site: Vector3i) -> void:
 	t._clear_inv()
 	# Data: the box trap and live items have recipes and icons.
 	var icons_ok := true
-	for it in ["box_trap", "live_hare", "live_grouse", "piglet", "wolf_pup", "duckling", "gosling"]:
+	for it in ["box_trap", "live_hare", "live_grouse", "piglet", "wolf_pup", "duckling", "gosling", "aurochs_calf"]:
 		if BlockTextures.icon(it) == null:
 			icons_ok = false
+	t.check(Husbandry.live_item("aurochs", true) == "aurochs_calf" and Husbandry.live_item("aurochs", false) == "",
+		"an aurochs calf is the young aurochs's live item (Block, question 3444: calves now)")
 	t.check(icons_ok and not GameData.recipe("box_trap").is_empty() and bool(Traps.kind_cfg("box_trap").get("live", false)),
 		"the box trap (planks) and the live animals have recipes, icons and a live trap kind")
 	# A young boar beside its sow: E grabs it, and the sow charges.

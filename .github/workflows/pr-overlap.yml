@@ -27,12 +27,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # --git reads the open pull requests from one trees-only fetch instead
+      # of one API call each (about 85 a push before; the repository's hourly
+      # allowance ran out on 2026-12-24), so the checkout keeps git's history
+      # without file contents.
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
           sparse-checkout-cone-mode: false
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Overlap and freshness report
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 .github/scripts/pr_overlap.py --pr ${{ github.event.pull_request.number }} --comment
+        run: python3 .github/scripts/pr_overlap.py --pr ${{ github.event.pull_request.number }} --comment --git

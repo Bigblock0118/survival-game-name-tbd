@@ -118,6 +118,18 @@ static func run(t) -> void:
 	pv.scan(Vector3(700, 40, 100))
 	t.check(g.gen.is_building(r) and g.filled.size() == filled_before, "the paint scan leaves land no one has filled alone (it finished the region in one frame)")
 	pv.free()
+	# A lookup of the water network that misses its cache on the main thread
+	# while the region's column workers run waits for them before adding its
+	# key: adding to a table workers read can move it under them and crash
+	# the game (the generator crash hunt, 2026-12-24; .claude/rules/frame-time.md).
+	var far_r := Vector2i(40, 40)
+	t.check(g.gen._job.has("gid") and not g.gen._net_chan.has(far_r), "the region's column workers are still out (for the next check)")
+	g.gen._chans_of(far_r)
+	t.check(g.gen._net_chan.has(far_r) and not g.gen._job.has("gid") and g.gen.is_building(r),
+		"a network lookup of far land while they run waits for them first, and the region stays in progress")
+	g.ensure_regions_near([Vector3(700, 0, 100)], 10.0)
+	t.check(g.gen.is_built(r) and not g.gen.is_building(r) and g.generated_entities.size() == a.generated_entities.size(),
+		"and the region is then finished from their data as usual")
 	g.gen.wait_workers()
 	# The authority works out where a player is heading from how far they
 	# moved since its last look; a jump across the map isn't a heading.

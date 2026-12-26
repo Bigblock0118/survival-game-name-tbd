@@ -24,17 +24,30 @@ extends RefCounted
 
 const SECTION := "hints"
 const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "drill", "fire", "timber", "hafted", "shelter",
-	"pottery", "copper", "charcoal", "crucible", "mould", "casting"]
+	"pottery", "copper", "charcoal", "crucible", "mould", "casting", "tin", "furnace", "bronze", "bronze_tools"]
 ## The copper age steps after the shelter (asked for by Block, 2026-12-18):
 ## each is done by carrying anything it or a later step makes.
 const FIRED := ["clay_pot", "clay_bowl", "storage_jar", "water_jar", "pot_lid", "clay_lamp", "potsherd", "grog", "fireclay", "unfired_crucible", "fireclay_pot"]
 const COPPER_FINDS := ["malachite_grains", "copper_ore", "native_copper", "crushed_ore", "picked_ore"]
 const CAST := ["copper_axe", "copper_knife", "copper_chisel", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "copper_cake"]
+## The bronze steps after the first casting (the spawn-to-bronze path page,
+## 2026-12-24): tin is carried (black sand, washed stone, an ingot or a piece),
+## smelted (an ingot or a piece of one), cast into bronze (a stack of bronze
+## metal, which `facts` reports) and worked into the smith's tools.
+const TIN_FINDS := ["tin_sand", "tin_stone", "tin_cake", "tin_piece"]
+const TIN_INGOTS := ["tin_cake", "tin_piece"]
+const FURNACE_PARTS := ["furnace_lining", "tuyere", "furnace_shaft"]
+const BRONZE_TOOLS := ["bronze_sickle", "bronze_saw", "socketed_axe", "smith_tongs"]
 const FIRE_NEAR_M := 8.0
 const CHERT_ITEMS := ["chert_nodule", "chert_flake", "chert_core", "stone_hand_axe", "stone_axe_head", "scraper", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
 const SHELTERED := ["shelter", "solid_shelter"]
-const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter"]
+## Pieces that make a wall a roof can sit on (`Roofs.is_wall_top`); brush walls
+## seal a gap but carry no roof, so they are left out (the shelter path review,
+## 2026-12-24: brush walls, cob and wall logs were not counted).
+const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
+	"wall_log", "cob", "wattle_daub_block", "log_block", "mud_brick_block"]
+const DOORS := ["hurdle_door", "plank_door"]
 const EVENING_H := 15.0       # from here the steps to a fire say "Before dark"
 const NIGHT_FROM_H := 18.0     # the first-night lines show from dusk ...
 const NIGHT_TO_H := 7.0        # ... to after dawn
@@ -58,18 +71,27 @@ func _init(load_settings := true) -> void:
 
 # --- facts -------------------------------------------------------------------
 
+## Every stack the player carries (null slots left out): hotbar, back
+## container, pack, pouches, the off-hand, the map slot and the belt.
+static func carried_stacks(inv: Dictionary) -> Array:
+	var sts: Array = []
+	for pair in Inventory.stacks(inv):
+		if pair[1] != null:
+			sts.append(pair[1])
+	for st in inv.get("offhand", []) + inv.get("map", []):
+		if st != null:
+			sts.append(st)
+	for st in Belt.hangs(inv):
+		if st != null:
+			sts.append(st)
+	return sts
+
+
 ## Every item id the player carries, with counts: hotbar, back container, pack,
 ## pouches, the off-hand, the map slot and tools hung on the belt (worn clothes aside).
 static func carried(inv: Dictionary) -> Dictionary:
 	var out := {}
-	var sts: Array = []
-	for pair in Inventory.stacks(inv):
-		sts.append(pair[1])
-	for st in inv.get("offhand", []) + inv.get("map", []):
-		sts.append(st)
-	for st in Belt.hangs(inv):
-		sts.append(st)
-	for st in sts:
+	for st in carried_stacks(inv):
 		if st == null:
 			continue
 		var id := str(st["item"])
@@ -82,6 +104,13 @@ static func _has_any(have: Dictionary, ids: Array) -> bool:
 		if have.has(id):
 			return true
 	return false
+
+
+static func _has_all(have: Dictionary, ids: Array) -> bool:
+	for id in ids:
+		if not have.has(id):
+			return false
+	return true
 
 
 static func _has_action(have: Dictionary, action: String) -> bool:
@@ -128,6 +157,10 @@ static func done_steps(f: Dictionary) -> Dictionary:
 		cast = cast or str(id).begins_with("cast_")
 	d["mould"] = mould
 	d["casting"] = cast
+	d["tin"] = _has_any(have, TIN_FINDS)
+	d["furnace"] = _has_any(have, TIN_INGOTS)
+	d["bronze_tools"] = _has_any(have, BRONZE_TOOLS)
+	d["bronze"] = bool(f.get("bronze", false)) or bool(d["bronze_tools"])
 	return d
 
 
@@ -182,7 +215,11 @@ static func text_for(step: String, f: Dictionary) -> String:
 				return "Lay this stick on the ground (right-click), press E on it and make a digging stick."
 			return "Right-click a stick onto the ground, press E on it and make a digging stick by hand."
 		"hammerstone":
-			return "Find a rounded hammerstone on a stream or river bank and pick it up (E)."
+			# Struck from a hard bank cobble on rock (Block, 2026-12-25), a knapping
+			# stone like the chert (the same item, Block, 2026-12-25).
+			if have.has("chert_nodule"):
+				return "Right-click a granite, quartzite or basalt cobble onto solid rock, press E and strike it into a hammerstone."
+			return "Pick up a granite, quartzite or basalt cobble (E) by a stream: struck on solid rock, it makes a hammerstone."
 		"chert":
 			var oc := nearest_outcrop(pos, f.get("outcrops", PackedVector2Array(WorldGenerator.OUTCROPS)))
 			if oc.distance_to(Vector2(pos.x, pos.z)) <= WorldGenerator.OUTCROP_RADIUS:
@@ -222,6 +259,18 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "A hollow chipped into a sandstone slab, or cut in clay and fired, would give molten copper a shape."
 		"casting":
 			return "Melt over charcoal. Carry tongs and right-click the fire with a mould. Hammer, grind and haft the axe head."
+		"tin":
+			if have.has("tin_sand"):
+				return "Carry two handfuls of black tin sand and swirl the panning dish in water: tin stone stays behind."
+			return "Copper alone stays soft. Tin lies on a granite moor, far away: pan its streams for heavy black sand."
+		"furnace":
+			if _has_all(have, FURNACE_PARTS):
+				return "Stack lining, tuyere and shaft on a fire pit, add tin stone and charcoal, and work the bellows."
+			return "Tin stone melts only in a shaft furnace: pit-fire a fireclay lining, tuyere and shaft (guide: Furnaces)."
+		"bronze":
+			return "Melt tin into copper in a crucible, about 1 part to 9, and cast it in your moulds: bronze is harder."
+		"bronze_tools":
+			return "Bronze means a metal hammer, anvil forging, a whetstone, sickle, saw and socketed axe (guide: Bronze working)."
 	return ""
 
 
@@ -256,6 +305,10 @@ static func shelter_hint(have: Dictionary) -> Array:
 		if GameData.item(str(id)).has("roof_cover"):
 			cover = true
 	if walls and cover:
+		if not _has_any(have, DOORS) and not have.has("cordage"):
+			# A hurdle door is tied with cordage; reed thatch isn't, so a
+			# player can get here with none (the shelter path review).
+			return ["shelter_door", "Close the room with walls and a door: a hurdle door wants 2 cordage (nettles retted a day, or cut grass)."]
 		return ["shelter", "Close every side with walls and a hurdle door under the roof: a closed room holds the night's warmth."]
 	if walls:
 		return ["shelter_cover", "Right-click boughs or thatch (reeds tied with rushes) onto a wall or pole upright; narrow huts need no rafters."]
@@ -300,7 +353,9 @@ static func held_hint(f: Dictionary) -> Array:
 		return []
 	match str(f.get("held", "")):
 		"clay":
-			return ["lay_clay", "Laid with Shift+right-click instead of placed, clay could become a chimney block."]
+			# The pot first: this line hides the ladder's pottery step while clay
+			# is held (the held-item review, 2026-12-24).
+			return ["lay_clay", "Laid with Shift+right-click, clay coils into a pot: press E on it. Later it makes chimney blocks too."]
 		"limestone_rubble":
 			return ["lay_limestone", "Laid with Shift+right-click instead of placed, limestone rubble could become a fat lamp."]
 	return []
@@ -356,6 +411,18 @@ static func pelt_hint(f: Dictionary, done: Dictionary) -> Array:
 	return []
 
 
+## Raw fish (the fish-to-stores review, 2026-12-24: raw fish keeps under a day
+## and nothing after the catch said to dry it): once the first fire is lit, a
+## player carrying raw fish is told a drying rack dries it and smoke beside a
+## fire keeps it longer. H hides it.
+static func fish_hint(f: Dictionary, done: Dictionary) -> Array:
+	if not bool(done.get("fire", false)):
+		return []
+	if int(f.get("have", {}).get("fish_raw", 0)) <= 0:
+		return []
+	return ["fish_keep", "Raw fish spoils within a day: hang it on a drying rack to dry, or on a rack beside a fire to smoke it."]
+
+
 ## Warm clothes (Block, question 4531): once a shelter is built, the first
 ## time the air the player feels is colder than they need ("cold", the HUD's
 ## Losing heat badge) while they wear nothing warmer than the clothes a game
@@ -382,6 +449,15 @@ static func dressed_warm(inv: Dictionary) -> bool:
 	return false
 
 
+## True when the player carries anything of bronze: a casting, a bar, a tool
+## whose metal part is bronze (the copper items cast from a bronze melt).
+static func bronze_carried(inv: Dictionary) -> bool:
+	for st in carried_stacks(inv):
+		if ItemDefs.stone_of(st) == "bronze":
+			return true
+	return false
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
@@ -396,10 +472,11 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
 		fire_h = maxf(fire_h, Fires.hours_left(e))
-	return {"have": carried(inv), "held": "" if held == null else str(held["item"]),
+	return {"have": carried(inv), "bronze": bronze_carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
-		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "dressed": dressed_warm(inv),
+		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
+		"dressed": dressed_warm(inv),
 		"hand_craft": HandAssembly.hint_text(authority, pid) if Inventory.get_slot(inv, Hands.OFFHAND) != null and held != null else ""}
 
 
@@ -429,6 +506,9 @@ func hint(f: Dictionary) -> Dictionary:
 	var pelt := pelt_hint(f, done)
 	if not pelt.is_empty() and not dismissed.has(pelt[0]) and not before_fire(step):
 		return {"id": pelt[0], "text": pelt[1]}
+	var fish := fish_hint(f, done)
+	if not fish.is_empty() and not dismissed.has(fish[0]) and not before_fire(step):
+		return {"id": fish[0], "text": fish[1]}
 	var first_map := map_hint(f, done)
 	if not first_map.is_empty() and not dismissed.has(first_map[0]) and not before_fire(step):
 		return {"id": first_map[0], "text": first_map[1]}

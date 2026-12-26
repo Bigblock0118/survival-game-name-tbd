@@ -1100,6 +1100,17 @@ func build_all_now() -> Dictionary:
 		_apply(r)
 		LoadProgress.at(0.95)
 	_dirty_time.clear()
+	# The water's flow map too, when the focus is far from the one built
+	# (a load, a join or an F6 jump): built a little each frame it took a
+	# minute or more after a jump to the sea, while the frame's background
+	# time went to the new land, and until then the sea there was drawn as
+	# still fresh water outside the old map: no swell, no tide and no white
+	# caps while swimming and boats felt them (Kyle, 2026-12-25: "the water
+	# texture freezes not the hit box"). Behind the loading screen it costs
+	# about 0.4 to 0.7 s.
+	if focus_node != null and is_instance_valid(focus_node) and _flow_stale(focus_node.global_position):
+		LoadProgress.at(0.97)
+		refresh_flow(focus_node.global_position)
 	return {"chunks_meshed": work.size(), "wall_ms": (t1 - t0) / 1000.0,
 		"upload_ms": (Time.get_ticks_usec() - t1) / 1000.0, "cpu_ms_total": cpu_ms, "tris": total_tris}
 

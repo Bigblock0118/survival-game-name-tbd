@@ -250,10 +250,21 @@ static func add_charge(a: GameAuthority, pid: int, id: int, e: Dictionary, addr:
 			ItemDefs.item_name(item).to_lower(), Units.mass(will[1]), Units.mass(will[0]), _mix_of(will[0], will[1])])
 		return {"ok": true, "action": "charge", "id": id}
 	var n := floori((charge_kg(cr) + 0.0001) / lot_kg())
-	a.feedback.emit(pid, "Into the crucible: %s. Enough for %d cast%s of %s, and %d%% of the next (%s of copper at most)." % [
+	a.feedback.emit(pid, "Into the crucible: %s. Enough for %d cast%s of %s, and %d%% of the next (%s of copper at most).%s" % [
 		ItemDefs.item_name(item).to_lower(), n, "" if n == 1 else "s", Units.mass(lot_kg()),
-		roundi(100.0 * fmod(charge_kg(cr) + 0.0001, lot_kg()) / lot_kg()), Units.mass(holds_kg(cr))])
+		roundi(100.0 * fmod(charge_kg(cr) + 0.0001, lot_kg()) / lot_kg()), Units.mass(holds_kg(cr)), tin_note(cr)])
 	return {"ok": true, "action": "charge", "id": id}
+
+
+## Copper loaded after tin changes the mix, so each copper piece says it again
+## (the second Stone Age playtest, 2026-12-24: the mix was told only when the
+## tin went in, as 1 part tin to 1 of copper, and next at the melt). "" with
+## no tin in the crucible or its charge.
+static func tin_note(cr: Dictionary) -> String:
+	var will := _tin_after(cr)
+	if float(will[1]) <= 0.0:
+		return ""
+	return "  With the tin in it that makes %s of tin to %s of copper, %s." % [Units.mass(will[1]), Units.mass(will[0]), _mix_of(will[0], will[1])]
 
 
 ## The metal a piece of stock melts back as when it isn't copper ("" for
@@ -529,6 +540,9 @@ static func pour(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 			res["tongs_burnt"] = true
 			msg += "  The %s are charred through." % tname
 	_give(a, pid, cast, e["pos"])
+	Journal.note(a, pid, "casting")   # the first casting poured (the spawn-to-bronze path page, 2026-12-24)
+	if share > 0.0:
+		Journal.note(a, pid, "bronze")
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	if bath_kg(cr) > 0.0:
@@ -620,7 +634,28 @@ static func describe(e: Dictionary) -> String:
 	var cr := crucible_of(e)
 	if cr.is_empty():
 		return ""
-	return "A crucible sits in it, %s.%s%s" % [FireHeat.words(float(cr["t"])), _contents(cr), MeltControl.describe(cr)]
+	return "A crucible sits in it, %s.%s%s%s" % [FireHeat.words(float(cr["t"])), _contents(cr), MeltControl.describe(cr), too_cool(e)]
+
+
+## A burning fire that can't bring its crucible up to melting heat says so
+## (the second Stone Age playtest, 2026-12-24: wood with a little charcoal held
+## the crucible about 1030 °C, under copper's 1085 °C, with no word why).
+## Read without the bellows: a blast lasts only moments, and pumping is part
+## of the advice. "" when the fire will get there, or nothing waits to melt.
+static func too_cool(e: Dictionary) -> String:
+	var cr := crucible_of(e)
+	if cr.is_empty() or not str(e.get("stage", "")) in ["kindling", "fuel"] or molten(cr):
+		return ""
+	var waits := float(cr.get("cu_kg", 0.0)) > 0.0
+	for ch in cr.get("charge", []):
+		if float(ch.get("cu", 0.0)) > 0.0:
+			waits = true
+	if not waits:
+		return ""
+	var need := melt_point(cr)
+	if target_c(null, e) >= need:
+		return ""
+	return "  This fire can't get the crucible hot enough to melt the %s (%s): add charcoal, or pump the bellows." % [metal_word(cr), Units.temp(need, 0)]
 
 
 static func _give(a: GameAuthority, pid: int, st: Dictionary, pos: Vector3) -> void:

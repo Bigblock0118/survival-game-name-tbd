@@ -143,10 +143,14 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 			return Bees.bait(a, pid, int(target["id"]), fe, addr)
 		if Husbandry.wants_feed(a, item, target):
 			return Husbandry.feed(a, pid, int(target["id"]), fe, addr)
+	if Husbandry.is_live_item(item) and FishPonds.is_fish({"species": str(Husbandry.live_of(item).get("species", ""))}):
+		return FishPonds.release(a, pid, addr, target)   # a live fish into a pond
 	if Husbandry.is_live_item(item):
 		return Husbandry.let_out(a, pid, addr, target)
 	if TallGrass.placing_blocked(a, item, target):
 		return a._fail(pid, "Tall grass grows here: pull or cut it first.")   # Kyle, 2026-12-20
+	if SoftGround.placing_blocked(a, item, target):
+		return a._fail(pid, "The bog is too soft to build on.")   # Block, question 2504
 	if Traps.is_trap_item(item):
 		return Traps.set_trap(a, pid, addr, target)
 	if Storage.wants_pit(a, pid, item, target):

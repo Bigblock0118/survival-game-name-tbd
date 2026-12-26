@@ -71,6 +71,10 @@ var _e_hold_bed := false  # E is held on bedding: make camp there (HomeCamp)
 var _e_pump_id := -1     # the placed thing holding E works again and again (Systems "hold_e": pot bellows), or -1
 var _e_pump_t := 0.0     # seconds to the next beat of it
 var _e_bed := Vector3i.ZERO
+## A held left click or E that the authority stopped (already burning,
+## nothing to do, no room): nothing more is sent until it is pressed again
+## (HeldStop; vault task T-0137).
+var held_stop := HeldStop.new()
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
 var _climb_sent := -1    # climbing as last told the authority (-1: not yet)
@@ -328,6 +332,13 @@ func _tap_e(stack := false) -> void:
 	elif r.has("lie_at"):
 		lie_at(r["lie_at"])
 	_tool_changed()
+
+
+## The co-op host's answer to a held request (main's `_on_net_result`): a
+## "stop" ends the held left click or E as in solo (HeldStop), if it is still held.
+func held_stopped(method: String, res: Dictionary) -> void:
+	if HeldStop.BUTTON_OF.has(method):
+		held_stop.note(str(HeldStop.BUTTON_OF[method]), res, HeldStop.in_hand_of(authority.inventory(player_id)))
 
 
 ## Lie down on a bed the authority put you on (E on bedding).
@@ -858,6 +869,9 @@ func _process_step(delta: float) -> void:
 	_step_e_hold(delta)
 	_step_e_pump(delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
+	var in_hand := HeldStop.in_hand_of(inv)
+	held_stop.step(HeldStop.LMB, Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT), in_hand)
+	held_stop.step(HeldStop.E, Input.is_key_pressed(KEY_E), in_hand)
 	if not _queued_work.is_empty() and _cooldown <= 0.0:
 		if input_enabled and int(target.get("id", -1)) == int(_queued_work["id"]):
 			_do_work_cell(int(_queued_work["id"]), int(_queued_work["cell"]), bool(_queued_work["first"]))
@@ -933,22 +947,25 @@ func _process_step(delta: float) -> void:
 			feedback.play_motion("drink", _cooldown)
 			acted.emit("request_drink", rd, {})
 	elif active and Input.is_key_pressed(KEY_E) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
-			and _is_loose_target():
+			and _is_loose_target() and not held_stop.blocks(HeldStop.E) and not held_stop.moved(HeldStop.E, target, in_hand):
 		# Hold E: scoop loose material with the free hand, whatever is held.
 		var wait_h := authority.swing_seconds(player_id, target, true)
 		var th := target
 		var rh := authority.request_scoop(player_id, th)
+		held_stop.note(HeldStop.E, rh, in_hand)   # no room: say it once and stop (T-0137)
 		_cooldown = wait_h if wait_h > 0.0 else 0.3
 		feedback.on_swing(rh, th, _cooldown, "scoop")
 		swing_result.emit(rh, th)
 		_last_hl_key = ""
 	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell") and not _hand_work_target().is_empty():
 		pass   # weaving and coiling go one click at a time (_work_cell)
-	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell"):
+	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target.has("cell") and not held_stop.blocks(HeldStop.LMB) \
+			and not held_stop.moved(HeldStop.LMB, target, in_hand):
 		# Strike the aimed cell of a workpiece where it lies (Block).
 		var tw := target
 		var wwait := authority.swing_seconds(player_id, tw)
 		var rw := authority.request_craft_strike(player_id, int(tw["id"]), int(tw["cell"]))
+		held_stop.note(HeldStop.LMB, rw, in_hand)
 		_cooldown = wwait if wwait > 0.0 else 0.3
 		if rw.get("reason", "") == "rate":
 			_cooldown = 0.05
@@ -959,10 +976,12 @@ func _process_step(delta: float) -> void:
 		feedback.on_swing(rw, tw, _cooldown)
 		swing_result.emit(rw, tw)
 		_last_hl_key = ""
-	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not held_stop.blocks(HeldStop.LMB) \
+			and not held_stop.moved(HeldStop.LMB, target, in_hand):   # aim moved to another thing: a fresh press for it (2026-12-24 playtest)
 		var wait := authority.swing_seconds(player_id, target)
 		var t := target
 		var res := authority.request_swing(player_id, t)
+		held_stop.note(HeldStop.LMB, res, in_hand)   # already burning, nothing to do: say it once and stop (T-0137)
 		_cooldown = wait if wait > 0.0 else 0.3
 		feedback.on_swing(res, t, _cooldown)
 		swing_result.emit(res, t)
@@ -1122,7 +1141,7 @@ func _draw_highlight() -> void:
 	# What a left click works on: yellow, deepening to orange as work on it
 	# accumulates (not red: red means a piece can't go there; aim-outlines.md).
 	var prog := authority.work_progress(player_id, target)
-	var col := Color(1, 0.9, 0.4, 0.95).lerp(Color(1.0, 0.55, 0.1, 1.0), clampf(prog, 0.0, 1.0))
+	var col := OutlineColours.work(prog)
 	if target["kind"] == "water":
 		var wc: Vector3i = target["micro"]
 		_box(AABB(Vector3(wc) * 0.5, Vector3.ONE * 0.5).grow(0.008), Color(0.5, 0.8, 1.0, 0.8))
@@ -1171,9 +1190,9 @@ func _workpiece_cell(e: Dictionary, i: int) -> void:
 		var lv := authority.skill_level(player_id, Skills.kind_of(Crafting.recipe_of(e)))
 		var risk := float(Crafting.strike_risk(e, i, ht[1], lv, ht[0])["outline"])
 		if risk >= CraftInWorld.RISK_RED:
-			c = Color(1.0, 0.25, 0.15, 1.0)
+			c = OutlineColours.risk(true)
 		elif risk >= CraftInWorld.RISK_AMBER:
-			c = Color(1.0, 0.7, 0.2, 1.0)
+			c = OutlineColours.risk(false)
 		if Crafting.outline(e, x, y) == "#":
 			c = Color(1.0, 0.85, 0.35, 0.55)   # part of the outline: striking it is a mistake
 	_box(WorkpieceModels.cell_box(e, i).grow(0.004), c)
@@ -1217,9 +1236,9 @@ func _coil_marks(e: Dictionary) -> void:
 	var half := Coiling.half_at(e, i)
 	var c := Color(1, 1, 1, 0.95)
 	if half != Coiling.target_half(r, n):
-		c = Color(1.0, 0.7, 0.2, 1.0)
+		c = OutlineColours.risk(false)
 	if n > 0 and half > int(e["laid"][n - 1]) + 1:
-		c = Color(1.0, 0.25, 0.15, 1.0)
+		c = OutlineColours.risk(true)
 	_lines(HandWorkModels.coil_ring(e, n, half), c)
 
 
@@ -1244,17 +1263,18 @@ func _outline(e: Dictionary, rim := false) -> void:
 func _draw_run_preview() -> void:
 	var start: Vector3i = _beam_start["block"]
 	var plan := Beams.plan_to(authority, player_id, str(_beam_start["item"]), start, str(_beam_start["level"]), _beam_pitch, target)
-	var col: Color = PlaceGhost.OK_COLOR if plan["ok"] else PlaceGhost.NO_COLOR
+	var good: bool = plan["ok"]
+	var col: Color = OutlineColours.ok() if good else OutlineColours.no()
 	var blocks: Array = plan["blocks"]
 	var states: Array = plan["states"]
 	if blocks.is_empty():
-		_box(AABB(Vector3(start), Vector3.ONE).grow(-0.3), col)
+		_ghost_box(AABB(Vector3(start), Vector3.ONE).grow(-0.3), col, good)
 	for i in blocks.size():
 		var parts: Array = []
 		for sb in VoxelDefs.shape_boxes(int(states[i])):
 			parts.append(AABB(Vector3(blocks[i]) + sb.position, sb.size))
 		for bx in PlaceGhost.merged(parts):   # one box a block: a sloping run isn't one box
-			_box((bx as AABB).grow(0.01), col)
+			_ghost_box((bx as AABB).grow(0.01), col, good)
 	var why := str(plan.get("why", ""))
 	if why != _beam_why:
 		_beam_why = why
@@ -1268,9 +1288,20 @@ func _draw_run_preview() -> void:
 func _draw_ghost() -> void:
 	if _ghost.is_empty():
 		return
-	var col: Color = PlaceGhost.OK_COLOR if _ghost["ok"] else PlaceGhost.NO_COLOR
+	var good: bool = _ghost["ok"]
+	var col: Color = OutlineColours.ok() if good else OutlineColours.no()
 	for bx in _ghost["boxes"]:
-		_box((bx as AABB).grow(0.01), col)
+		_ghost_box((bx as AABB).grow(0.01), col, good)
+
+
+## One place outline: a "can't" box is drawn twice in the colour-blind sets
+## (a second box a little inside), so it differs in shape, not only colour.
+func _ghost_box(a: AABB, col: Color, good: bool) -> void:
+	if good:
+		_box(a, col)
+		return
+	for b in OutlineColours.no_boxes(a):
+		_box(b as AABB, col)
 
 
 func _box(a: AABB, c: Color) -> void:

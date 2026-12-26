@@ -32,7 +32,12 @@ static func holds(e: Dictionary) -> bool:
 		"item":
 			return int(e.get("count", 1)) > 1   # one thing alone comes up on the tap
 		"fire":
-			return str(e.get("stage", "")) in ["laid", "out"]   # never a burning fire
+			if not str(e.get("stage", "")) in ["laid", "out"]:
+				return false   # never a burning fire
+			# A bare pit has nothing to take back (the second Stone Age playtest,
+			# 2026-12-24: it still offered "Take back all the wood and tinder").
+			return Kiln.built(e) or Oven.built(e) or not (e.get("lay", []) as Array).is_empty() \
+				or not (e.get("tinder", {}) as Dictionary).is_empty() or not (e.get("cook", []) as Array).is_empty()
 		"woodpile":
 			return not Charcoal.is_clamp(e)
 		"beehive":

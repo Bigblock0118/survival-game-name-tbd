@@ -19,6 +19,9 @@ extends RefCounted
 ## (in the big file and a part, or in two parts), an unknown top-level key or
 ## a part that doesn't parse is an error, so the game fails at startup (and
 ## the smoke test fails) instead of one silently replacing the other.
+## Mods (`Mods`, Block, 2026-12-24) go through the same merges: their files
+## come after the folder's parts (`extra`), so a mod can't replace the game's
+## own ids either.
 ## Main thread only.
 
 const ITEMS_DIR := "res://data/items/"
@@ -60,18 +63,27 @@ static func read(path: String, errors: Array[String]) -> Dictionary:
 	return json.data
 
 
-## Merge data/items/*.json (or `dir`) into the parsed data/items.json.
-static func merge_items(base: Dictionary, errors: Array[String], dir: String = ITEMS_DIR) -> void:
-	_merge_tables(base, ["items"], "data/items.json", dir, errors)
+## Merge data/items/*.json (or `dir`), then the files in `extra`, into the
+## parsed data/items.json.
+static func merge_items(base: Dictionary, errors: Array[String], dir: String = ITEMS_DIR, extra: Array[String] = []) -> void:
+	_merge_tables(base, ["items"], "data/items.json", _with(dir, extra), errors)
 
 
-## Merge data/textures/*.json (or `dir`) into the parsed data/textures.json.
-static func merge_textures(base: Dictionary, errors: Array[String], dir: String = TEXTURES_DIR) -> void:
-	_merge_tables(base, TEXTURE_TABLES, "data/textures.json", dir, errors)
+## Merge data/textures/*.json (or `dir`), then `extra`, into the parsed
+## data/textures.json.
+static func merge_textures(base: Dictionary, errors: Array[String], dir: String = TEXTURES_DIR, extra: Array[String] = []) -> void:
+	_merge_tables(base, TEXTURE_TABLES, "data/textures.json", _with(dir, extra), errors)
 
 
-## Merge data/guide/*.json (or `dir`) into the parsed data/guide.json.
-static func merge_guide(base: Dictionary, errors: Array[String], dir: String = GUIDE_DIR) -> void:
+## Merge the recipe files in `paths` ({"recipes": {id: {...}}}) into the
+## parsed data/recipes.json. Only mods add recipes this way so far.
+static func merge_recipes(base: Dictionary, errors: Array[String], paths: Array[String]) -> void:
+	_merge_tables(base, ["recipes"], "data/recipes.json", paths, errors)
+
+
+## Merge data/guide/*.json (or `dir`), then `extra`, into the parsed
+## data/guide.json.
+static func merge_guide(base: Dictionary, errors: Array[String], dir: String = GUIDE_DIR, extra: Array[String] = []) -> void:
 	if not base.has("chapters") or typeof(base["chapters"]) != TYPE_ARRAY:
 		base["chapters"] = []
 	var chapters: Array = base["chapters"]
@@ -91,7 +103,7 @@ static func merge_guide(base: Dictionary, errors: Array[String], dir: String = G
 			base[table] = {}
 		for k in (base[table] as Dictionary):
 			from[table][k] = "data/guide.json"
-	for path in files(dir):
+	for path in _with(dir, extra):
 		var part := read(path, errors)
 		var label := _label(path)
 		for key in part:
@@ -147,8 +159,17 @@ static func _merge_chapter(ch, chapters: Array, chapter_at: Dictionary, entry_fr
 		into.append(e)
 
 
-## Merge the named {id: ...} tables of every part in `dir` into `base`.
-static func _merge_tables(base: Dictionary, tables: Array, base_label: String, dir: String, errors: Array[String]) -> void:
+## A folder's part files, then `extra`.
+static func _with(dir: String, extra: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	if dir != "":
+		out = files(dir)
+	out.append_array(extra)
+	return out
+
+
+## Merge the named {id: ...} tables of every file in `paths` into `base`.
+static func _merge_tables(base: Dictionary, tables: Array, base_label: String, paths: Array[String], errors: Array[String]) -> void:
 	var from := {}
 	for t in tables:
 		from[t] = {}
@@ -156,7 +177,7 @@ static func _merge_tables(base: Dictionary, tables: Array, base_label: String, d
 			base[t] = {}
 		for k in (base[t] as Dictionary):
 			from[t][k] = base_label
-	for path in files(dir):
+	for path in paths:
 		var part := read(path, errors)
 		var label := _label(path)
 		for key in part:
@@ -184,5 +205,13 @@ static func _merge_dict(base: Dictionary, table: String, add, from: Dictionary, 
 		into[k] = add[k]
 
 
+## A file's path as errors name it: "data/items/salt.json", "mods/x/items.json".
+static func label_of(path: String) -> String:
+	return _label(path)
+
+
 static func _label(path: String) -> String:
-	return path.trim_prefix("res://")
+	var mods := Mods.root()
+	if path.begins_with(mods + "/"):
+		return "mods/" + path.substr(mods.length() + 1)
+	return path.trim_prefix("res://").trim_prefix("user://")

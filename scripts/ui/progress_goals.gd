@@ -14,14 +14,22 @@ const GOALS := [
 	["fire", "Light a fire"],
 	["night_fire", "Keep a fire going through the night"],
 	["shelter", "Build an enclosed shelter"],
+	["solid_shelter", "Build a Solid shelter"],
+	["water", "Make a water container"],
+	["snare", "Make a snare for food"],
+	["clothes", "Wear warm clothes"],
 	["pottery", "Fire a clay pot"],
 	["copper", "Find copper"],
 	["charcoal", "Make charcoal"],
 	["casting", "Cast a copper tool"],
+	["tin", "Find tin on a granite moor"],
+	["furnace", "Smelt tin in a shaft furnace"],
+	["bronze", "Cast a bronze tool"],
 ]
 ## Goals reached by carrying what a next-step hint's step makes (the copper
 ## age; asked for by Block, 2026-12-18).
-const STEP_GOALS := ["pottery", "copper", "charcoal", "casting"]
+## The bronze goals come the same way (the spawn-to-bronze path page, 2026-12-24).
+const STEP_GOALS := ["pottery", "copper", "charcoal", "casting", "tin", "furnace", "bronze"]
 const SHOWN := 3
 const NIGHT_FROM := 21.0     # a fire seen burning from this hour...
 const NIGHT_TO := 5.0        # ...to this one counts as burning at night
@@ -60,6 +68,22 @@ func observe(f: Dictionary) -> void:
 		done["fire"] = true
 	if bool(f.get("sheltered", false)):
 		done["shelter"] = true
+	# A house for winter (Block, question 85702): standing in a room the
+	# Surroundings line calls a Solid shelter, after the first closed room.
+	if bool(f.get("solid", false)):
+		done["solid_shelter"] = true
+		done["shelter"] = true
+	# Food, water and hides (the spawn-to-bronze path page, 2026-12-24): a
+	# vessel for water, a snare for meat, and clothes warmer than the ones a
+	# game starts in each tick off once carried or worn.
+	for id in have:
+		var d := GameData.item(str(id))
+		if d.has("holds_water_l"):
+			done["water"] = true
+		if str(id) == "snare":
+			done["snare"] = true
+	if bool(f.get("dressed", false)):
+		done["clothes"] = true
 	var steps := ProgressHints.done_steps(f)
 	for g in STEP_GOALS:
 		if bool(steps.get(g, false)):

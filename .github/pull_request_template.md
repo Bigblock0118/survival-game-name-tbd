@@ -1,6 +1,7 @@
 Agent: Claude Code / Codex / none (written by hand)
 Owner: Block / Kyle (the developer who asked for this and decides how it goes)
 Based on: origin/main / stacked on PR N because ... (branch from origin/main unless the change can't work without the other PR)
+Model: Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.2 / another agent's model (the model that did the work; leave the line out if you can't tell)
 
 ## What and why
 

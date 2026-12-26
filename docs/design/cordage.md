@@ -37,7 +37,7 @@ The spindle, thread and loom are in [spinning and weaving](spinning-and-weaving.
 - Hold right click on it with an empty hand to turn it (`request_wheel_spin`, `SpinningWheels.turn`; within `reach_m` + 0.75 of the eye, a turn each `stroke_s`).
   Fibre on the distaff comes first, then carried fibre, then two threads (on the wheel or carried) to ply into twine.
   A thread takes `strokes` (4) turns, fewer than a drop spindle, and is better (`q_mult` 1.08); twine takes `ply_strokes` (3).
-  Progress is in `players[pid].wheel_work` (not saved); the entity's `turns` counts turns so every player sees it go round.
+  Progress is in `players[pid].wheel_work` (saved with the player, like `spin_work`); the entity's `turns` counts turns so every player sees it go round.
 - `SpinningWheelModel` draws it (`RackModels.build` for rack `wheel`): a voxel bench, legs, wheel post, spindle head and drive band, with the spoked wheel on a `Pivot` turned by `turns` and eased over each turn, the fibre bundle on the distaff and thread balls.
 - In co-op `request_wheel_spin` is forwarded (`ReplicaAuthority.FORWARDED`, `NetSession` actions; remote players play the gather motion).
 

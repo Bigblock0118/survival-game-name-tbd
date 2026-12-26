@@ -10,11 +10,16 @@ extends RefCounted
 ## UPnP calls wait on the network (finding the router takes up to
 ## DISCOVER_MS), so they run on a thread of their own that touches only its
 ## locals (`_open`, `_close`); `poll` picks the answer up on the main thread.
-## The forward has no lease (many routers take only permanent ones), so a game
-## that crashes leaves it on the router until the router restarts; the next
-## hosting on the same port asks for it again, which routers accept.
+## The forward is asked for LEASE_S and asked again every RENEW_MS while
+## hosting (Block, 2026-12-25, replacing question 2430's no time limit), so a
+## game that crashes leaves it on the router for at most LEASE_S. A router
+## that takes only forwards with no time limit gets one (`answer.permanent`),
+## as before. The next hosting on the same port asks for it again, which
+## routers accept.
 
 const DISCOVER_MS := 2000
+const LEASE_S := 7200           # 2 hours (Block, 2026-12-25)
+const RENEW_MS := 3600000       # asked again every hour while hosting (real time: the router's clock)
 const DESCRIPTION := "Stone and Embers co-op"
 
 ## "" (never asked), "asking", "open" (the router agreed), "refused" (a
@@ -26,7 +31,9 @@ var answer := {}
 var _upnp: UPNP = null
 var _thread: Thread = null
 var _closing: Thread = null
+var _renewing: Thread = null
 var _close_when_done := false
+var _opened_ms := 0             # when the router last agreed (real time)
 
 
 ## Ask the router to forward UDP `p` to this computer (on a thread).
@@ -41,7 +48,7 @@ func start(p: int) -> void:
 	var upnp := UPNP.new()
 	UPNPDevice.new()   # the devices the thread finds  # gdlint:ignore = expression-not-assigned
 	_thread = Thread.new()
-	_thread.start(RouterPort._open.bind(upnp, p))
+	_thread.start(RouterPort._open.bind(upnp, p, LEASE_S))
 
 
 ## Main thread, every frame: true once, when the router's answer has come in
@@ -51,6 +58,7 @@ func poll() -> bool:
 	if _closing != null and not _closing.is_alive():
 		_closing.wait_to_finish()
 		_closing = null
+	_renew_poll(Time.get_ticks_msec())
 	if _thread == null or _thread.is_alive():
 		return false
 	var res: Dictionary = _thread.wait_to_finish()
@@ -70,6 +78,7 @@ func take(res: Dictionary) -> void:
 	var r := int(res.get("result", -1))
 	if str(res.get("step", "")) == "map" and r == UPNP.UPNP_RESULT_SUCCESS:
 		state = "open"
+		_opened_ms = Time.get_ticks_msec()
 	elif str(res.get("step", "")) == "map":
 		state = "refused"
 	else:
@@ -79,6 +88,7 @@ func take(res: Dictionary) -> void:
 ## Hosting stopped: take the forward away (on a thread). While the router is
 ## still being asked, that happens when its answer comes.
 func close() -> void:
+	_renew_wait()
 	if state == "asking":
 		_close_when_done = true
 		state = "closed"
@@ -96,6 +106,7 @@ func close() -> void:
 ## The game is closing or the scene changing: wait for both threads, taking
 ## the forward away first if it is still open.
 func finish() -> void:
+	_renew_wait()
 	if _thread != null:
 		var res: Dictionary = _thread.wait_to_finish()
 		_thread = null
@@ -111,17 +122,55 @@ func finish() -> void:
 
 ## Thread: find the router, forward the port, read its internet address.
 ## Only its arguments and locals here.
-static func _open(upnp: UPNP, p: int) -> Dictionary:
+static func _open(upnp: UPNP, p: int, lease: int) -> Dictionary:
 	var r := upnp.discover(DISCOVER_MS, 2, "InternetGatewayDevice")
 	if r != UPNP.UPNP_RESULT_SUCCESS:
 		return {"result": r, "step": "discover"}
 	var gw := upnp.get_gateway()
 	if gw == null or not gw.is_valid_gateway():
 		return {"result": UPNP.UPNP_RESULT_INVALID_GATEWAY, "step": "gateway"}
-	r = upnp.add_port_mapping(p, p, DESCRIPTION, "UDP", 0)
+	var permanent := lease == 0
+	r = upnp.add_port_mapping(p, p, DESCRIPTION, "UDP", lease)
+	if r == UPNP.UPNP_RESULT_ONLY_PERMANENT_LEASE_SUPPORTED:
+		permanent = true
+		r = upnp.add_port_mapping(p, p, DESCRIPTION, "UDP", 0)
 	if r != UPNP.UPNP_RESULT_SUCCESS:
 		return {"result": r, "step": "map"}
-	return {"result": r, "step": "map", "external": upnp.query_external_address(), "upnp": upnp}
+	return {"result": r, "step": "map", "external": upnp.query_external_address(), "upnp": upnp, "permanent": permanent}
+
+
+## Thread: ask for the same forward again before its lease runs out.
+static func _renew(upnp: UPNP, p: int, lease: int) -> int:
+	return upnp.add_port_mapping(p, p, DESCRIPTION, "UDP", lease)
+
+
+## True when the forward is due to be asked for again at `now_ms`: open,
+## with a time limit, RENEW_MS after the router last agreed.
+func renew_due(now_ms: int) -> bool:
+	return state == "open" and _upnp != null and not bool(answer.get("permanent", false)) \
+		and _renewing == null and now_ms - _opened_ms >= RENEW_MS
+
+
+## Main thread: start the renewal when it is due, and pick its answer up.
+## A router that says no now keeps the old forward until its lease runs out;
+## the next renewal asks again.
+func _renew_poll(now_ms: int) -> void:
+	if _renewing != null and not _renewing.is_alive():
+		var r: int = _renewing.wait_to_finish()
+		_renewing = null
+		if r == UPNP.UPNP_RESULT_SUCCESS:
+			_opened_ms = now_ms
+		else:
+			_opened_ms = now_ms - RENEW_MS + 60000   # try again in a minute
+	if renew_due(now_ms):
+		_renewing = Thread.new()
+		_renewing.start(RouterPort._renew.bind(_upnp, port, LEASE_S))
+
+
+func _renew_wait() -> void:
+	if _renewing != null:
+		_renewing.wait_to_finish()
+		_renewing = null
 
 
 ## Thread: take the forward away.

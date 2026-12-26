@@ -292,6 +292,20 @@ static func paper_theme() -> Theme:
 	t.set_color("font_hover_color", "Button", INK_HEAD)
 	t.set_color("font_pressed_color", "Button", INK_HEAD)
 	t.set_color("font_disabled_color", "Button", INK_DIM)
+	# The guide's tabs (Block, 2026-12-25) use the same tab art as the buttons.
+	var flat := StyleBoxEmpty.new()
+	flat.content_margin_left = 12
+	flat.content_margin_right = 12
+	flat.content_margin_top = 4
+	flat.content_margin_bottom = 4
+	t.set_stylebox("tab_unselected", "TabBar", flat)
+	t.set_stylebox("tab_hovered", "TabBar", art_box("tab_normal", Vector4(12, 4, 12, 4)))
+	t.set_stylebox("tab_selected", "TabBar", art_box("tab_selected", Vector4(12, 4, 12, 4)))
+	t.set_stylebox("tab_focus", "TabBar", StyleBoxEmpty.new())
+	t.set_color("font_unselected_color", "TabBar", INK_DIM)
+	t.set_color("font_hovered_color", "TabBar", INK_HEAD)
+	t.set_color("font_selected_color", "TabBar", INK_HEAD)
+	t.set_constant("h_separation", "TabBar", 4)
 	for cls in ["VScrollBar", "HScrollBar"]:
 		t.set_stylebox("scroll", cls, art_box("scroll_track", Vector4(0, 0, 0, 0)))
 		t.set_stylebox("grabber", cls, art_box("scroll_thumb", Vector4(0, 0, 0, 0)))

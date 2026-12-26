@@ -20,9 +20,12 @@ static func run(t) -> void:
 	var lk := Basins.lake(sb, seed)
 	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
 	var shore := Vector2(lk.x, lk.y)
+	# The mainland's shore, not an island's (islands, pull request 627): the
+	# first land out from the sea's middle can be an island, with open sea
+	# again behind it.
 	for i in 400:
 		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+		if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:
 			break
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
@@ -275,6 +278,20 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 		"aiming down at the flats finds the sea at high water and the bed at low water")
 	t.check(not Animals._water_at(a, flat + Vector3(0, 0.05, 0)) and Animals.habitat_spot(a, "edible_crab", flat.x, flat.z) == null,
 		"no crab lives on the dry flats at low water")
+	# Land animals keep off the flats the tide leaves, so the tide can't catch
+	# them there under the water (Kyle, 2026-12-23: "runing under water").
+	t.check(Animals.land_spot(a, flat.x, flat.z, flat.y) == null and Animals.habitat_spot(a, "hare", flat.x, flat.z) == null,
+		"no land animal walks or spawns on the flats at low water")
+	# Nor do they spawn on the beach (Kyle: "normal animals are spawning on the beaches").
+	var sand := Vector2.INF
+	for i in range(0, 40):
+		var q := shore + toward * (i * 0.5)
+		if w.soil_at(floori(q.x), floori(q.y)).x == VoxelDefs.SAND and w.water_surface(floori(q.x), floori(q.y)) < 0:
+			sand = q
+			break
+	t.check(sand != Vector2.INF and Animals.on_beach(a, sand.x, sand.y) and Animals.habitat_spot(a, "hare", sand.x, sand.y) == null
+		and Animals.habitat_spot(a, "wolf", sand.x, sand.y) == null,
+		"land animals don't spawn on the sand beach")
 	# A crab left on the flats walks back to the water; a cod is taken there.
 	var crab := Animals.make("edible_crab", flat + Vector3(0, 0.05, 0))
 	var steps := 0

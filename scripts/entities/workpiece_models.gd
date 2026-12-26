@@ -16,6 +16,16 @@ extends RefCounted
 ## knapping stone's 8 x 8 blank lies 56 cm across (it was 42) and a stick's
 ## 3 x 12 lies 72 cm long (it was 42); each cell is VOX_STONE or VOX_WOOD
 ## cubes across (a rebuild after each strike stays a few milliseconds).
+##
+## Reading what is left (Block, 2026-12-25: "Knapping voxels are to unclear
+## some voxels look gone when they aren't"): every stone cell still there
+## stands at least MIN_CUBES_STONE cubes tall, its top cubes along the
+## stock's edge catch the light (RIM_LIGHT, as a knapped edge does; the
+## sides facing open ground half as much), stone
+## outside the outline is no longer drawn darker, and the flakes struck off
+## are smaller and thinner and lie outside the blank, so nothing inside the
+## blank's footprint is a flake and nothing there that is stock looks like a
+## hole or a flake.
 ## Looks only: nothing here reads or changes game state.
 
 const CELL_STONE_M := 0.07    # one grid cell of a knapping piece, metres
@@ -25,7 +35,12 @@ const VOX_WOOD := 2           # and of wood
 const STONE_T := 0.15         # thickest point of a stone piece
 const WOOD_T_CELLS := 1.6     # thickest point of a wooden piece, in cells
 const EDGE_T := 0.18          # edge thickness as a share of the thickest point
-const WASTE := 0.86           # stock outside the outline is drawn this much darker
+const WASTE := 0.86           # wood outside the outline is drawn this much darker
+const MIN_CUBES_STONE := 2    # the lowest a stone cell still there is drawn, in cubes
+const RIM_LIGHT := 0.55       # how far a stone piece's edge cubes lean toward RIM_PALE
+const RIM_PALE := Color8(236, 232, 224)
+const FLAKE_STONE := Vector2(0.4, 0.3)   # a stone flake's size in cells: least, and the most added
+const FLAKE_WOOD := Vector2(0.7, 0.6)    # and a shaving's
 const META := "survival_workpiece_mats"
 const TOPS_META := "survival_workpiece_tops"
 
@@ -68,6 +83,12 @@ static func vox_size(e: Dictionary) -> float:
 ## Cubes across one cell.
 static func vox_of(e: Dictionary) -> int:
 	return VOX_STONE if is_stone(e) else VOX_WOOD
+
+
+## The fewest cubes a cell still there is drawn tall, so a thin rim cell
+## never reads as struck off.
+static func min_cubes(e: Dictionary) -> int:
+	return MIN_CUBES_STONE if is_stone(e) else 1
 
 
 ## The piece's footprint on the ground (x across the grid's width, z down
@@ -169,10 +190,11 @@ static func cell_tops(e: Dictionary) -> PackedFloat32Array:
 	if cache.has(key):
 		return cache[key]
 	var v := vox_size(e)
+	var low := float(min_cubes(e))
 	var t := cell_heights(distances(e), is_stone(e), top_t(e))
 	for i in t.size():
 		if t[i] > 0.0:
-			t[i] = maxf(1.0, roundf(t[i] / v)) * v
+			t[i] = maxf(low, roundf(t[i] / v)) * v
 	if cache.size() >= 16:
 		cache.clear()
 	cache[key] = t
@@ -306,6 +328,7 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 				if Crafting.cell(e, x + o.x, y + o.y) == ".":
 					fresh[y * w + x] = 1
 	var marked := not Crafting.recipe_of(e).is_empty()
+	var low := min_cubes(e)
 	# Column heights in cubes over the whole grid.
 	var gw := w * VOX
 	var gh := h * VOX
@@ -336,7 +359,7 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 					var u := (i + 0.5) / VOX
 					var q := (j + 0.5) / VOX
 					var t := lerpf(lerpf(c00, c10, u), lerpf(c01, c11, u), q)
-					hv[(y * VOX + j) * gw + x * VOX + i] = maxi(1, roundi(t / v))
+					hv[(y * VOX + j) * gw + x * VOX + i] = maxi(low, roundi(t / v))
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -344,7 +367,7 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 	var oz := -h * 0.5 * cs
 	var split := bool(pal.get("split", false))
 	# Per cell, worked out once: what each cell is (0 not stock, 1 stock,
-	# 2 struck off), how dark (stock outside the outline), and whether its
+	# 2 struck off), how dark (wood outside the outline), and whether its
 	# top shows the inside.
 	var kind := PackedByteArray()
 	kind.resize(w * h)
@@ -356,12 +379,16 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 	for ci in w * h:
 		var g := grid[ci]
 		kind[ci] = 1 if g == "#" else (2 if g == "." else 0)
-		dims[ci] = WASTE if marked and Crafting.outline(e, ci % w, ci / w) != "#" else 1.0
+		dims[ci] = WASTE if marked and not stone and Crafting.outline(e, ci % w, ci / w) != "#" else 1.0
 		inner[ci] = 1 if fresh[ci] == 1 or split else 0
 	# Palettes in the voxel ground items' tone (see _quad).
 	var rind := _toned(pal["rind"])
 	var inside := _toned(pal["inside"])
 	var scar: Color = (_toned([pal["scar"]]) as Array)[0]
+	# The same, lit, for a stone piece's edge cubes.
+	var rind_lit := _toned(_lit(pal["rind"]))
+	var inside_lit := _toned(_lit(pal["inside"]))
+	var scar_lit: Color = (_toned(_lit([pal["scar"]])) as Array)[0]
 	var nr := rind.size()
 	var ni := inside.size()
 	for gz in gh:
@@ -378,12 +405,22 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 			var z0 := oz + gz * v
 			var x1 := x0 + v
 			var z1 := z0 + v
+			# A stone column with no stock beside it (struck off, the blank's
+			# rim or a cut corner) is on the edge, and its top catches the light.
+			var edge := false
+			if stone:
+				edge = gx == 0 or gz == 0 or gx == gw - 1 or gz == gh - 1 \
+					or hv[gz * gw + gx - 1] == 0 or hv[gz * gw + gx + 1] == 0 \
+					or hv[(gz - 1) * gw + gx] == 0 or hv[(gz + 1) * gw + gx] == 0
 			# The top: cortex or bark where untouched, the inside where worked.
 			var tc: Color
 			if inner[ci] == 1:
-				tc = scar if stone and hsh % 7 == 0 else inside[hsh % ni]
+				if stone and hsh % 7 == 0:
+					tc = scar_lit if edge else scar
+				else:
+					tc = inside_lit[hsh % ni] if edge else inside[hsh % ni]
 			else:
-				tc = rind[hsh % nr]
+				tc = rind_lit[hsh % nr] if edge else rind[hsh % nr]
 			var yt := hc * v
 			_quad(verts, norms, cols, Vector3(x0, yt, z0), Vector3(x1, yt, z0), Vector3(x1, yt, z1), Vector3(x0, yt, z1), Vector3.UP, tc * dim)
 			# The sides down to the next column (or the ground).
@@ -405,6 +442,9 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 				# One face for the whole step (the shader breaks it into pixels).
 				var sh := absi(hsh + di * 83492791)
 				var sc: Color = (inside[sh % ni] if worked else rind[sh % nr]) * shade
+				# A stone side facing open ground is the edge too: half lit.
+				if stone and hn == 0:
+					sc = sc.lerp((inside_lit[sh % ni] if worked else rind_lit[sh % nr]) * shade, 0.5)
 				var y0 := hn * v
 				var y1 := yt
 				if true:
@@ -430,7 +470,7 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 			lx = lz
 			lz = tmp
 		var c: Color = (_toned([_pick(chip_col, int(float(b[1]) * 1000.0))]) as Array)[0]
-		_box(verts, norms, cols, at - Vector3(lx * 0.5, 0, lz * 0.5), at + Vector3(lx * 0.5, v * (0.7 if stone else 0.5), lz * 0.5), c)
+		_box(verts, norms, cols, at - Vector3(lx * 0.5, 0, lz * 0.5), at + Vector3(lx * 0.5, v * (0.4 if stone else 0.5), lz * 0.5), c)
 	var m := ArrayMesh.new()
 	if verts.is_empty():
 		return m
@@ -482,6 +522,15 @@ static func _toned(arr: Array) -> Array:
 	var out := []
 	for c: Color in arr:
 		out.append(VoxelItems.seen(c).srgb_to_linear())
+	return out
+
+
+## Colours given as in the icons, leaned toward RIM_PALE (a stone piece's
+## edge, catching the light).
+static func _lit(arr: Array) -> Array:
+	var out := []
+	for c: Color in arr:
+		out.append(c.lerp(RIM_PALE, RIM_LIGHT))
 	return out
 
 
@@ -548,14 +597,17 @@ static func cell_box(e: Dictionary, i: int, tops := PackedFloat32Array()) -> AAB
 
 
 ## Where the struck-off pieces lie: one [position, yaw, size] per removed cell
-## ('.'), thrown a little outward from where it came off, seeded by the
-## workpiece and cell so they stay put between rebuilds.
+## ('.'), thrown a little outward from where it came off and on past the
+## blank's footprint (struck cells included), so a flake never lies where
+## the stock is or was, seeded by the workpiece and cell so they stay put
+## between rebuilds.
 static func debitage(e: Dictionary) -> Array:
 	var w := int(e["w"])
 	var h := int(e["h"])
 	var cs := cell_size(e)
 	var out := []
 	var seed := int(e.get("id", 0)) * 977
+	var fs := FLAKE_STONE if is_stone(e) else FLAKE_WOOD
 	for y in h:
 		for x in w:
 			if Crafting.cell(e, x, y) != ".":
@@ -564,9 +616,27 @@ static func debitage(e: Dictionary) -> Array:
 			var p := Vector2((x - w * 0.5 + 0.5) * cs, (y - h * 0.5 + 0.5) * cs)
 			var out_dir := p.normalized() if p.length() > 0.001 else Vector2(1, 0)
 			out_dir = out_dir.rotated((_hash(seed + i) - 0.5) * 1.6)
-			p += out_dir * (0.04 + 0.12 * _hash(seed + i * 3 + 1))
-			out.append([Vector3(p.x, 0.0, p.y), _hash(seed + i * 5 + 2) * TAU, cs * (0.7 + 0.6 * _hash(seed + i * 7 + 3))])
+			var size := cs * (fs.x + fs.y * _hash(seed + i * 7 + 3))
+			p += out_dir * (0.5 * cs + 0.03 + 0.09 * _hash(seed + i * 3 + 1))
+			var steps := 0
+			while steps < 24 and _on_blank(e, p, size * 0.5):
+				p += out_dir * cs * 0.5
+				steps += 1
+			out.append([Vector3(p.x, 0.0, p.y), _hash(seed + i * 5 + 2) * TAU, size])
 	return out
+
+
+## Is any of the square of half-width r round p (metres from the piece's
+## centre) over a cell of the blank, stock or struck off?
+static func _on_blank(e: Dictionary, p: Vector2, r: float) -> bool:
+	var w := int(e["w"])
+	var h := int(e["h"])
+	var cs := cell_size(e)
+	for o in [Vector2(-r, -r), Vector2(r, -r), Vector2(-r, r), Vector2(r, r), Vector2.ZERO]:
+		var q: Vector2 = p + o
+		if Crafting.cell(e, floori(q.x / cs + w * 0.5), floori(q.y / cs + h * 0.5)) != " ":
+			return true
+	return false
 
 
 static func _hash(n: int) -> float:

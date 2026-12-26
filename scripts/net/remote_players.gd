@@ -330,6 +330,7 @@ func _build(pid: int, p: Dictionary, inv: Dictionary, body: String, look: Dictio
 	tag.modulate = Maps.player_color(pid)
 	tag.no_depth_test = false
 	root.add_child(tag)
+	ShotPrivacy.mark(tag)   # names are left out of bug report screenshots
 	# What they do while an emote plays ("waves"), under their name.
 	var says := Label3D.new()
 	says.name = "says"
@@ -341,5 +342,6 @@ func _build(pid: int, p: Dictionary, inv: Dictionary, body: String, look: Dictio
 	says.modulate = UiStyle.TEXT
 	says.visible = false
 	root.add_child(says)
+	ShotPrivacy.mark(says)
 	add_child(root)
 	return root

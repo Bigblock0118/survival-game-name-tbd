@@ -22,7 +22,8 @@ static func shore_dist(world: VoxelWorld, x: float, z: float) -> float:
 
 ## A place on the beach of the sea nearest `from` (x, z), a few metres up
 ## from the water, or Vector2(INF, INF) with no sea within `reach` basins
-## (the F6 panel's "To the nearest sea shore", tests).
+## (the F6 panel's "To the nearest sea shore", tests). The mainland's shore,
+## never an island's (`nearest_island`).
 static func nearest_shore(world: VoxelWorld, from: Vector2, reach := 5) -> Vector2:
 	var s := world.world_seed
 	var b0 := Basins.cell_of(from.x, from.y)
@@ -43,7 +44,7 @@ static func nearest_shore(world: VoxelWorld, from: Vector2, reach := 5) -> Vecto
 			var p := c
 			while r < Basins.CELL:
 				p = c + dir * r
-				if Basins.sea_dist_at(p.x, p.y, s) > 4.0:
+				if Basins.sea_dist_at(p.x, p.y, s, false) > 4.0:
 					break
 				r += 4.0
 			if r < Basins.CELL and world.in_map_xz(floori(p.x), floori(p.y)) and p.distance_to(from) < best_d:
@@ -51,6 +52,33 @@ static func nearest_shore(world: VoxelWorld, from: Vector2, reach := 5) -> Vecto
 				best = p
 	return best
 
+
+
+## A place on the beach of the island nearest `from` (x, z), on the side
+## facing `from`, or Vector2(INF, INF) with none within `reach` basins (the
+## F6 panel's "To the nearest island", tests; Kyle, 2026-12-23).
+static func nearest_island(world: VoxelWorld, from: Vector2, reach := 5) -> Vector2:
+	var s := world.world_seed
+	var b0 := Basins.cell_of(from.x, from.y)
+	var best := Vector2(INF, INF)
+	var best_d := INF
+	for dz in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			for c in Basins.islands_of(b0 + Vector2i(dx, dz), s):
+				var mid := Vector2(c.x, c.y)
+				if mid.distance_to(from) >= best_d + c.z * 2.0:
+					continue
+				# In from the sea toward the island's middle, to the first dry land.
+				var dir := (mid - from).normalized() if from.distance_to(mid) > 1.0 else Vector2.RIGHT
+				var p := mid - dir * c.z * 2.0
+				for i in int(c.z * 2.0 / 2.0):
+					if Basins.sea_dist_at(p.x, p.y, s) > 4.0:
+						break
+					p += dir * 2.0
+				if world.in_map_xz(floori(p.x), floori(p.y)) and p.distance_to(from) < best_d:
+					best_d = p.distance_to(from)
+					best = p
+	return best
 
 ## Does the sea at shore distance `d` (below 0 out at sea) and row z stay
 ## open water in the cold (Kyle, question 2455)? Salt water freezes late:
@@ -111,11 +139,21 @@ static func refresh(world: VoxelWorld, hours: float) -> void:
 const TIDE_REACH := 12.0
 
 
+## How near the sea's shore the F3 screen shows the tide line (metres): a
+## little past how far the tide runs up a river (TIDE_REACH).
+const NEAR_SEA_M := 64.0
+
+
 ## The tide as a line for the F3 screen: how far the sea stands below high
 ## water now, and whether it is rising or falling (Kyle, 2026-12-24: after a
 ## time skip the sea looked as if it hadn't moved; high water comes round
 ## about every 12 and a half hours, so half a day's skip lands on the same level).
-static func debug_line(world: VoxelWorld, hours: float) -> String:
+## With `at` (the player's x, z) the line is left out ("") more than
+## NEAR_SEA_M from the shore, so an inland stream shows no tide (the Stone
+## Age playtest, 2026-12-24).
+static func debug_line(world: VoxelWorld, hours: float, at := Vector2(INF, INF)) -> String:
+	if world != null and at.x != INF and shore_dist(world, at.x, at.y) > NEAR_SEA_M:
+		return ""
 	if world == null or Climate.is_fixed():
 		return "Tide off"
 	var now := tide_m(hours)

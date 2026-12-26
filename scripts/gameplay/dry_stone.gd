@@ -54,7 +54,9 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if not world.in_bounds_block(b.x, b.y, b.z):
 		return a._fail(pid, "Out of bounds.")
 	var cur := world.get_micro(c.x, c.y, c.z)
-	if cur == VoxelDefs.WATER:
+	if cur == VoxelDefs.WATER and mortar_of(item) == "" and Sea.at(world, c.x >> 1, c.z >> 1) and not Sea.water_left(world, c.x, c.y, c.z):
+		cur = VoxelDefs.AIR   # sea flats the tide has left: a tidal weir is built at low water (TidalWeirs)
+	elif cur == VoxelDefs.WATER:
 		return a._fail(pid, "Stones can't be fitted under water." if mortar_of(item) == "" else "Bricks can't be laid under water.")
 	if cur != VoxelDefs.AIR:
 		return a._fail(pid, "That space is taken.")
