@@ -96,17 +96,21 @@ Questions for Block (and Kyle) to answer, one line each, so the register can say
 
 ## 4. Kyle's ChatGPT-made art
 
-Pull requests by or for Kyle say plainly that **ChatGPT** made some art:
-- Open pull request 722 (tree bark, leaves, needles, end grain): "Kyle's new ChatGPT art", 26 PNGs, not on `main` yet.
-- Open pull request 556 (fen and bog): "ChatGPT makes every visual asset of this biome", including plant models, far sprites and two icons.
-  Its art pull requests 577, 678 and 702 (Codex, Kyle-approved) merged into that branch only, so no bog art is on `main` today.
-- Open Codex pull requests 705 (35 icons and 30 ground models, Kyle), 707 (19 terrain textures, "the user-approved artwork pack", Kyle), 628 (sand, Block), 630 (mushrooms, Block): art "approved" by the owner and put in by Codex.
-  The pull requests do not say whether the pictures came from an image generator or from scripts Codex wrote.
+Pull requests by or for Kyle say plainly that **ChatGPT** made some art.
+Checked on `main` on 2026-12-26 (this section said on 2026-12-24 that none of it was on `main`; that has changed):
+- **On `main`:** the fen and bog art.
+  Pull request 556 merged with its 36 voxel plant models and 36 far sprites (Codex's pull request 577, made by `tools/plants/bog_models.py`), the cranberry and bog myrtle icons (678) and their ground models (702); the pull requests call it "ChatGPT's".
+  Also on `main`: the duck, goose and grouse nest and egg art (Codex's pull request 680, carried by 854).
+- **Not on `main` yet (open):** pull request 722 (tree bark, leaves, needles, end grain, "Kyle's new ChatGPT art", 26 PNGs), 705 (35 icons and 30 ground models), 707 (19 terrain textures, "the user-approved artwork pack"), 628 (sand, Block) and 630 (mushrooms, Block): art "approved" by its owner and put in by Codex.
 
-None of this is on `main` yet.
-When any of these merges, its files go in this register as AI-assisted, with the tool named.
-Decide before merging whether the game will carry AI-generated pictures at all.
-That decision decides the Steam form's answer (see the disclosure draft).
+**A list Block sent on 2026-12-26 (who wrote it is not confirmed)** says ChatGPT did "artwork creation and refinement" for: voxel vegetation and mushroom models, bird nests and egg models, terrain textures (sand, soil, grass, stone, leaf litter), tree bark, foliage, needles and wood growth rings, and inventory icons, ground models, crafting materials, clothing and construction assets.
+It says Claude did earlier procedural textures, code-generated tree, wildlife and object models, and the art's integration, texture mapping, model rendering and animation.
+The list names no files, so it matches the pull requests above by kind only.
+
+Not settled by any of this: whether "ChatGPT" means pictures made by an image generator or models and textures that Codex's scripts drew from ChatGPT's descriptions (Codex runs inside the ChatGPT app, and the pull requests say the plant art was "made by `tools/plants/bog_models.py`"), and which plan or account was used.
+Kyle's pull requests say it is the art itself, so Block's 2026-12-24 statement that outside art was only reference does not cover it.
+Each file that ships from this goes in this register as AI-assisted, with the tool named, once Kyle says how it was made.
+Decide whether the game will carry AI-generated pictures at all: that decides the Steam form's answer (see the disclosure draft).
 
 ## 5. Not shipped in the game (but public)
 
