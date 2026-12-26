@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dodgmtutdvjxg"
+path="res://.godot/imported/leaves_larch.png-8ce857e5cbe9b74849409869484e939b.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/leaves_larch.png"
+dest_files=["res://.godot/imported/leaves_larch.png-8ce857e5cbe9b74849409869484e939b.image"]
+
+[params]
+
