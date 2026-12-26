@@ -135,15 +135,24 @@ static func place_block(a: GameAuthority, pid: int, addr: String, item: String, 
 	if not world.in_bounds_block(b.x, b.y, b.z):
 		return a._fail(pid, "Out of bounds.")
 	var cur := world.get_block(b.x, b.y, b.z)
+	var sank := false
+	if target.get("kind", "") == "water":
+		# Aimed at water: the block sinks through it to the bed and puts the
+		# water out of its way (Kyle, 2026-12-24).
+		b = GameAuthority.block_of(target["micro"])
+		while b.y > 0 and world.get_block(b.x, b.y - 1, b.z) in [VoxelDefs.AIR, VoxelDefs.WATER]:
+			b.y -= 1
+		cur = world.get_block(b.x, b.y, b.z)
+		sank = true
 	# A half-height step aimed at takes the block, set into it level with the
 	# whole ground beside it (HalfSteps; Block, 2026-12-20).
-	var set_in := HalfSteps.sets_in(world, target)
+	var set_in := not sank and HalfSteps.sets_in(world, target)
 	if cur != VoxelDefs.AIR and cur != VoxelDefs.WATER and not set_in:
 		return a._fail(pid, "An intact block needs a fully clear %s space." % Units.length(1.0, 0))
 	var box := AABB(Vector3(b), Vector3.ONE)
 	if set_in:
 		box = AABB(Vector3(b) + Vector3(0, 0.5, 0), Vector3(1, 0.5, 1))   # only its upper half is open
-	if not a._in_reach(pid, box.get_center()):
+	if not a._in_reach(pid, box.get_center()) and not (sank and a._in_reach(pid, GameAuthority.micro_center(target["micro"]))):
 		return a._fail(pid, "Too far away.")
 	var why := blocked_by_bodies(a, box)
 	if why != "":
@@ -163,18 +172,18 @@ static func place_block(a: GameAuthority, pid: int, addr: String, item: String, 
 static func place_cell(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
 	var world := a.world
 	var c: Vector3i = target["micro"] + target["normal"]
+	if target.get("kind", "") == "water":
+		c = target["micro"]   # aimed at water: into the water cell itself
 	var b := GameAuthority.block_of(c)
 	if not world.in_bounds_block(b.x, b.y, b.z):
 		return a._fail(pid, "Out of bounds.")
 	var cur := world.get_micro(c.x, c.y, c.z)
-	if cur == VoxelDefs.WATER:
-		return a._fail(pid, "Can't place into water yet.")
-	if cur != VoxelDefs.AIR:
+	if cur != VoxelDefs.AIR and cur != VoxelDefs.WATER:
 		return a._fail(pid, "That space is taken.")
-	while c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.AIR:
+	# It drops through air and sinks through water to the bed, and the water
+	# makes way for it (Kyle, 2026-12-24: sand into the sea).
+	while c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) in [VoxelDefs.AIR, VoxelDefs.WATER]:
 		c.y -= 1
-	if world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.WATER:
-		return a._fail(pid, "Can't place into water yet.")
 	var center := GameAuthority.micro_center(c)
 	if not a._in_reach(pid, center) and not a._in_reach(pid, GameAuthority.micro_center(target["micro"])):
 		return a._fail(pid, "Too far away.")
