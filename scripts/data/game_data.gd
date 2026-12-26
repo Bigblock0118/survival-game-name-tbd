@@ -172,6 +172,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	}
 	Engine.set_meta(META, db)
 	_validate(db, errors)
+	DataRefs.new().validate(db, errors)
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
 	_validate_caves(db, errors)

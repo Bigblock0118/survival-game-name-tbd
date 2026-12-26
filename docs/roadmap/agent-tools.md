@@ -61,7 +61,7 @@ Block chose "Docs link check and two skills" from what the reviews had left (his
   It has no joypad input type; events injected from a script reach focus and the `ui_*` actions like a real pad, but not device connection or button prompts.
   What it leaves in a copy: an autoload line in `project.godot` (removed when the game stops), a `.mcp/` folder, and a `.mcp/` line in `.gitignore` that stays.
   Without a custom user folder the game opens the developer's real saves and logs, which the trial hit once at the start and put right with `override.cfg`.
-  First draft on this branch: skill `run-game-mcp`, `tools/mcp-runtime/` (`setup.sh` makes the throwaway clone and installs the server pinned to 4.0.1 with `--ignore-scripts`, `driver.mjs` and `call.mjs` talk to it) and a rule in `CLAUDE.md`.
+  First draft on main (pull request 895): skill `run-game-mcp`, `tools/mcp-runtime/` (`setup.sh` makes the throwaway clone and installs the server pinned to 4.0.1 with `--ignore-scripts`, `driver.mjs` and `call.mjs` talk to it) and a rule in `CLAUDE.md`.
   Next step: use it on the next menu, panel or input change on a PC, and add what goes wrong to the skill.
   It also runs in a cloud thread (tried 2026-12-26 with `xvfb-run`, the software OpenGL fallback): the start screen, Options, a new world, the character creator and the HUD were drawn and read, so layout, text and which button reacts can be checked there without Remote Control, while light, colour and speed still need Block's PC.
   Not done: nothing runs it in CI.
@@ -87,6 +87,7 @@ Block chose "All of those and a rain run" from what the reviews and that night's
   First draft on main (pull request 898).
   Checked with the Codex command line 0.180.0 in a scratch copy: the prompt it builds lists all twelve skills from `.agents/skills`; a signed-in Codex session picking one was not run.
   GitHub Copilot reads both folders, so it may list each skill twice; the pointer sends it to the same file.
+  The thirteenth skill, `run-game-mcp`, merged the same hour (pull request 895) and had no pointer on main; pull request 906 adds it.
 - **A list of what no test names.** `python3 tools/progression/test_gaps.py` lists the recipes, items, animals, plants and `request_*` actions that no file under `tests/` names, as a report that never fails, like the progression check.
   First draft on main (pull request 898).
   Its first run, on main as of 2026-12-26: every one of the 51 request actions and all 41 animals are named in a test; 43 of 400 recipes, 41 of 650 items and 2 of 65 plants are not (the list is in `docs/report/2026-12-26-test-gaps-and-change-notes.md`).
@@ -95,7 +96,8 @@ Block chose "All of those and a rain run" from what the reviews and that night's
   First draft on main (pull request 898); skill `playtest-build` and `docs/playtest/README.md` name it.
   It reads only git, so it needs a clone with main's history and the tags.
   Not done: no playtest tag exists yet, so its default start (the newest `playtest-*` tag) has only been run against a tag made in a scratch copy; the prerelease's own text still uses GitHub's unsorted list.
-- **A third night 3 run, in the rain.** A game test, so it gets its own pull request and its plan lines go in [the Stone Age playtest plan](m6-stone-age-playtest.md); not on main yet.
+- **A third night 3 run, in the rain.** A game test, so it has its own pull request and its plan lines are in [the Stone Age playtest plan](m6-stone-age-playtest.md).
+  First draft on main (pull request 906).
 
 ## Not chosen yet
 

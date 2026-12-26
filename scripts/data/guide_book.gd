@@ -1326,8 +1326,20 @@ static func auto(name: String) -> String:
 				roundi(float(fh["keep_minutes_l"])), int(fh["max_stones"]), ", ".join(cl)])
 		"ash":
 			var fa := GameData.fire_cfg()
-			lines.append("About %s per %s of wood burned. At %s the fire is choked: nothing new catches and it can't be lit. Once it has gone out, hold the left mouse button on the pit with a %s to scoop out the ash (one %s per spadeful). With no ash left, the spade fills the pit in." % [
-				Units.mass(float(fa["ash_per_kg"]) * 10.0), Units.mass(10.0, 0), Units.mass(float(fa["ash_max_kg"])), link("item:wooden_spade"), link("item:wood_ash")])
+			# How soon a kept fire gets there, in lengths of raw timber and
+			# hours of oak (found by the night 3 run in the rain, 2026-12-26:
+			# its camp fire in the open was choked after a day to a day and a half).
+			var per_length := float(GameData.item("billet").get("weight", 0.0)) * float(fa["ash_per_kg"])
+			var lengths := floori(float(fa["ash_max_kg"]) / maxf(per_length, 0.0001))
+			var oak_h := roundi(lengths * Fires.piece_hours({"item": "billet", "material": "oak", "condition": "deadwood"}))
+			lines.append("About %s per %s of wood burned. At %s the fire is choked: nothing new catches and it can't be lit." % [
+				Units.mass(float(fa["ash_per_kg"]) * 10.0), Units.mass(10.0, 0), Units.mass(float(fa["ash_max_kg"]))])
+			# The plain-words rhythm holds only while the numbers give it.
+			var rhythm := ": a fire kept going day and night needs clearing every day or two" if oak_h >= 24 and oak_h <= 72 else ""
+			lines.append("[b]How soon:[/b] about %d lengths of %s fill the pit. That is about %d hours of dry oak burning in still air, and sooner in wind or with wood that burns faster%s." % [
+				lengths, link("item:billet", ItemDefs.item_name("billet").to_lower()), oak_h, rhythm])
+			lines.append("[b]Clearing it:[/b] ash can't be scooped from under a fire or its embers, so let it go out first. Then hold the left mouse button on the cold pit with a %s (one %s per spadeful). Stop when it is empty: with no ash left, the spade fills the pit in. Lay new tinder and light it again." % [
+				link("item:wooden_spade"), link("item:wood_ash")])
 		"woodpile":
 			lines.append("A pile holds up to %s." % Units.mass(Woodpiles.max_kg(), 0))
 		"fire_heat":

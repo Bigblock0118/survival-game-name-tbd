@@ -21,6 +21,7 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 - An inventory icon in `data/textures/<feature>.json` (the smoke test checks every item has one), and its look in the world.
 - Every model and texture is blocky voxel (`docs/roadmap/art-and-textures.md`), following `docs/texture_style.md`.
 - New art is shown to Block as a preview before it goes in.
+- Add the art's provenance record in `docs/release/provenance/` (template in its `README.md`) and its row in `docs/release/asset-register.md`.
 - For sounds and textures, look at the free sources first (freesound.org, ambientcg.com, polyhaven.com, kenney.nl; CC0 or similar only; Block, 2026-12-22) and record each source and licence in the pull request and beside the files.
 
 ## Guide

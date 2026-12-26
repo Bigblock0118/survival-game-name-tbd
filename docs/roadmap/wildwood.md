@@ -37,7 +37,9 @@ Kyle saw the previews, played it in the test copy on his PC and had the leaf lit
   Its coat and hide pictures are borrowed and recoloured, a first draft (question 3443); its bellow is cut from recordings of cattle, its tame descendants, pitched a little down (Kyle's sound pass, 2026-12-24, question 3444; it still snorts like the boar when it watches or bolts).
 - **Trails and regrowth on the litter floor (decided by Block, question 3307 (a), 2026-12-24):** leaf litter wears into trail earth like grass, and bare ground under beeches and lindens takes litter again each autumn instead of greening over with grass.
   First draft on main (pull request 766); `docs/design/wildwood.md`.
-- **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302), a spring carpet (3304), beech nut oil (3305), aurochs horns and calves (3443, 3444).
+- **Beech nut oil (decided by Block, question 3305 (a), 2026-12-24):** beech nuts stay good raw, and three of them press into lamp oil in the screw press, with no cake.
+  First draft on main (pull request 904); `docs/design/juicing.md`.
+- **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302), a spring carpet (3304), aurochs horns and calves (3443, 3444).
 
 ## Clashes to line up
 
