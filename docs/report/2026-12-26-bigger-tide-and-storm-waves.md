@@ -21,3 +21,7 @@ Asked for by Kyle: "lets make the tide move 2 blocks now" and "bigger waves and 
 
 No save change.
 Not seen on a graphics card yet.
+
+An empty canoe now goes up and down with the tide as well as the waves (`Canoes.sea_lift`).
+It used to be drawn at the height the tide had when it was left, so once the tide had turned a wave could stand over it (seen in a test tour on Kyle's PC).
+Aiming at it, opening it and getting in use the same height, and on a flat at low water it lies on the bed.

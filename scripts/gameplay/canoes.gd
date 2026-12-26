@@ -135,9 +135,50 @@ static func surface(world: VoxelWorld, x: float, z: float, y: float, waves := fa
 	return s + SeaWaves.height(world, x, z) if waves else s
 
 
+## A canoe kept further than this below the sea's top isn't on the sea
+## (metres; the biggest tide and a hull's draft fit in it).
+const SEA_KEPT_M := 3.0
+
+
+## How far (metres) the sea has lifted or dropped canoe `e` from where it is
+## kept, with nobody in it: up and down with the tide and the waves (Kyle's
+## bigger tide and waves, 2026-12-26), and down on the bed where the ebb
+## leaves too little water. 0 for one that is paddled (its place already
+## rides them), hitched up, on land, on a deck or in fresh water the tide
+## doesn't reach. The place it is kept never changes until someone gets in
+## or out (settle), so what draws, aims at or reaches for it adds this.
+static func sea_lift(world: VoxelWorld, e: Dictionary) -> float:
+	if world == null or e.has("rider") or e.has("hitched"):
+		return 0.0
+	var p: Vector3 = e["pos"]
+	var top := Basins.SEA_LEVEL + 1.0
+	if p.y > top + 0.25 or p.y < top - SEA_KEPT_M:
+		return 0.0
+	var mx := floori(p.x * 2.0)
+	var mz := floori(p.z * 2.0)
+	var my := floori(top * 2.0) - 1
+	if world.get_micro(mx, my, mz) != VoxelDefs.WATER:
+		return 0.0
+	var y := top + Sea.surface_shift(world, p.x, p.z) + SeaWaves.height(world, p.x, p.z) - float(cfg().get("draft_m", 0.15))
+	while (my + 1) * 0.5 > y:
+		if VoxelDefs.is_solid(world.get_micro(mx, my, mz)):
+			return (my + 1) * 0.5 - p.y   # aground
+		my -= 1
+	return y - p.y
+
+
+## Where canoe `e` is right now, moved by the sea (`sea_lift`): what a hand
+## reaches for. The world comes from Sea.refresh, for callers with none.
+static func place_now(e: Dictionary) -> Vector3:
+	var world: VoxelWorld = null
+	if Engine.has_meta(SeaWaves.WORLD_META):
+		world = (Engine.get_meta(SeaWaves.WORLD_META) as WeakRef).get_ref()
+	return (e["pos"] as Vector3) + Vector3(0, sea_lift(world, e), 0)
+
+
 ## How the sea's waves move canoe `e` right now (Kyle, 2026-12-23: "make
-## them rise with the waves"): `lift` metres over where it is kept (0 for a
-## paddled one, whose place already rides the waves), `pitch` and `roll` in
+## them rise with the waves"): `lift` metres over where it is kept
+## (`sea_lift`: the tide and the waves), `pitch` and `roll` in
 ## radians (bow up, and the right-hand side up, looking along the bow), and
 ## `beam` the slope across it, which is what rolls it. All 0 away from the
 ## deep sea, on land or hitched up.
@@ -145,19 +186,19 @@ static func ride(world: VoxelWorld, e: Dictionary) -> Dictionary:
 	var out := {"lift": 0.0, "pitch": 0.0, "roll": 0.0, "beam": 0.0}
 	if e.has("hitched"):
 		return out
+	out["lift"] = sea_lift(world, e)
 	var p: Vector3 = e["pos"]
 	if SeaWaves.roughness(world, p.x, p.z) <= 0.0:
 		return out
 	var h := SeaWaves.height(world, p.x, p.z)
 	var draft := float(cfg().get("draft_m", 0.15))
 	var still := float(Basins.SEA_LEVEL + 1) + Sea.surface_shift(world, p.x, p.z)
-	var off := p.y + draft - still - (h if e.has("rider") else 0.0)
-	if absf(off) > 1.5:
+	var off := p.y + float(out["lift"]) + draft - still - h
+	if absf(off) > (1.5 if e.has("rider") else 0.01):
 		return out   # not on the sea's surface (on a deck, a pile, the bed)
 	var sl := SeaWaves.slope(world, p.x, p.z)
 	var yaw := float(e.get("yaw", 0.0))
 	var beam := sl.x * cos(yaw) - sl.y * sin(yaw)
-	out["lift"] = 0.0 if e.has("rider") else h
 	out["pitch"] = atan(sl.x * sin(yaw) + sl.y * cos(yaw))
 	out["roll"] = atan(beam)
 	out["beam"] = beam
@@ -287,7 +328,7 @@ static func board_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
 		return "Unhitch the hauler before you get in."
 	if Climbing.is_climbing(a, pid):
 		return "Let go of the ladder first."
-	if not a._in_reach(pid, e["pos"]):
+	if not a._in_reach(pid, place_now(e)):
 		return "Too far away."
 	if not afloat(a.world, e):
 		return "Drag it into the water first: it floats where the water is at least %s deep (Hitch up in its panel)." % Units.length(float(cfg().get("float_m", 0.3)))
@@ -436,7 +477,7 @@ static func exit_spot(world: VoxelWorld, mover: VoxelMover, pos: Vector3, look: 
 
 ## The box round canoe `e` along its heading (aiming at it, its outline).
 static func aabb(e: Dictionary) -> AABB:
-	var p: Vector3 = e["pos"]
+	var p := place_now(e)
 	var r := float(e.get("radius", 0.3))
 	var half := float(e.get("length", 4.0)) * 0.5
 	var yaw := float(e.get("yaw", 0.0))

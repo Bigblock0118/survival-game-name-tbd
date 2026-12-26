@@ -43,7 +43,8 @@ The open choices of this first draft are questions 3560 to 3566 (`docs/questions
 
 Asked for by Kyle, 2026-12-23 ("make them rise with the waves"); first draft on main (pull request 643), with the sea's waves (`docs/design/sea.md`).
 A paddled canoe rides the sea's surface as the waves stand right now: `Canoes.step` sets it on `Canoes.surface(..., true)`, the still surface plus `SeaWaves.height`, so the paddler rises on a crest and drops in a trough.
-A canoe left alone is kept at the still surface (`rest_y`, `settle`), and its view adds the wave (`Canoes.ride` gives `lift`).
+A canoe left alone is kept at the height the still surface had when it was left (`rest_y`, `settle`).
+  `Canoes.sea_lift` is how far the tide and the waves have moved it since (down onto the bed where the ebb leaves too little water); its view, its aim box and the reach to it all add it, so it never stands under a wave or in the air (2026-12-26).
 `Canoes.ride(world, e)` also gives the pitch and roll from the water's slope (`SeaWaves.slope`), and `EntityViews` leans the hull by them.
 Away from the deep sea (fresh water, the shallows, on land, hitched up) all of it is 0.
 A wave from the side can throw the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"; it answers questions 3564 and 3802 in part).
