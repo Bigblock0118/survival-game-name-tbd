@@ -6,7 +6,7 @@
 		"stroke_s": 0.6,
 		"move_cancel_m": 1.5,
 		"live_step_m": 4.0,
-		"hill_y": 42,
+		"hill_y": 106,
 		"forest_trees": 2,
 		"forest_radius_m": 6.0,
 		"trail_cols": 2,

@@ -28,7 +28,7 @@
 		"anomaly_period_h": 60.0,
 		"c_per_lat_deg": 0.6,
 		"amp_per_lat_deg": 0.25,
-		"cool_from_m": 50.0,
+		"cool_from_m": 114.0,
 		"c_per_m_up": 0.075,
 		"cool_max_c": 14.0
 	},

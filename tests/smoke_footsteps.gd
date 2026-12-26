@@ -5,7 +5,7 @@ extends RefCounted
 ## for the local player and others. Kept in its own file so parallel branches
 ## don't collide in smoke_test.gd; run from there with `t` = the smoke test.
 
-const SITE := Vector3i(10, 40, 10)   # a strip of test blocks, put back after
+const SITE := Vector3i(10, 40 + Basins.LIFT, 10)   # a strip of test blocks, put back after
 
 
 static func run(t) -> void:

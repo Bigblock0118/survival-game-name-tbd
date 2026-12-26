@@ -65,7 +65,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Untouched game and old sites: first draft on the same branch: more game on islands, deer and boar only on the larger islands (decided by Kyle, 2026-12-23: "lets keep it for larger islands"), and an old camp on most bigger islands.
    How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
    Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
-7. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
+7. **A deep open sea (asked for by Kyle, 2026-12-23: "make the open sea way deeper"): first draft on branch `claude/deep-sea-17980671104686` (pull request 663).**
+   The sea was 14 blocks over the world's floor, so it could be 12 m deep at most.
+   Kyle chose "about 75 m deep (lift the world 64)" on a card: every height the world is made at stands 64 blocks higher (`Basins.LIFT`), the open sea falls to about 50 m past the shelf and its deeps reach 74 m.
+   Save version 82; new worlds only.
+   Open questions 3830 to 3833 in `docs/questions/q3830-deep-sea.md`; 3830 is for Block (the headroom over his peaks is about 36 m where it was about 100).
+   Next step: Block's answer to 3830, then Kyle's look on his graphics card.
+8. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 
