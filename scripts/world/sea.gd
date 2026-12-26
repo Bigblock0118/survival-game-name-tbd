@@ -298,8 +298,27 @@ static func plant_reach(world: VoxelWorld, e: Dictionary) -> float:
 		return INF
 	# From the column data, never the blocks: drawing reaches land no one
 	# has filled, and a block read there fills it on the spot.
-	var d := depth_generated(world, e["pos"])
-	return maxf(0.0, d.y - PLANT_UNDER_M)
+	return reach_in(depth_generated(world, e["pos"]).y)
+
+
+## Water shallower than this holds seaweed up not at all: it lies flat on
+## the bed, as it does on the flats (Kyle, 2026-12-26: eelgrass stood up a
+## hand high on bare sand at low tide, where the tide left a film the water
+## doesn't draw, then "spawned in when the water came back").
+const PLANT_DRY_M := 0.2
+## From PLANT_DRY_M up to here it rises with the water, so the tide lifts
+## it smoothly instead of all at once; deeper, it stands PLANT_UNDER_M
+## under the surface.
+const PLANT_FLOAT_M := 0.45
+
+
+## How high (metres) seaweed stands in `depth` metres of water (plant_reach).
+static func reach_in(depth: float) -> float:
+	if depth <= PLANT_DRY_M:
+		return 0.0
+	if depth < PLANT_FLOAT_M:
+		return (depth - PLANT_DRY_M) / (PLANT_FLOAT_M - PLANT_DRY_M) * (PLANT_FLOAT_M - PLANT_UNDER_M)
+	return depth - PLANT_UNDER_M
 
 
 ## How far a plant `height_m` tall that may stand only `reach` metres high

@@ -357,6 +357,11 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	var fills := w.chunks.size()
 	var far_reach := Sea.plant_reach(w, {"type": "plant", "species": "kelp", "pos": far, "id": 3})
 	t.check(w.chunks.size() == fills and far_reach < 1.0, "the water over seaweed out at sea is worked out without filling chunks (%.2f m)" % far_reach)
+	t.check(Sea.reach_in(0.0) == 0.0 and Sea.reach_in(Sea.PLANT_DRY_M) == 0.0
+		and Sea.reach_in(0.3) > 0.0 and Sea.reach_in(0.3) < Sea.reach_in(0.4)
+		and absf(Sea.reach_in(Sea.PLANT_FLOAT_M - 0.0001) - (Sea.PLANT_FLOAT_M - Sea.PLANT_UNDER_M)) < 0.001
+		and absf(Sea.reach_in(1.0) - (1.0 - Sea.PLANT_UNDER_M)) < 0.001,
+		"seaweed lies flat in a film of water and rises smoothly with the tide (%.2f at 0.3 m)" % Sea.reach_in(0.3))
 	t.check(reach_lo == 0.0 and absf(reach_hi - (by_data.x - Sea.PLANT_UNDER_M)) < 0.001 and Sea.plant_reach(w, crabs) == INF,
 		"seaweed the tide leaves stands no higher than the bed, at high water no higher than just under the surface (%.2f m); shore crabs aren't held (%.2f, %.2f)" % [reach_hi, reach_lo, Sea.plant_reach(w, crabs)])
 	t.check(Sea.plant_lean(reach_hi, reach_hi + 1.5) > 0.3 and Sea.plant_lean(reach_hi, reach_hi * 0.5) == 0.0 and Sea.plant_lean(0.0, 1.0) > 0.99,
