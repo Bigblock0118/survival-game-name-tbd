@@ -128,6 +128,12 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
+		elif arg.begins_with("--shuffle="):
+			var value := arg.trim_prefix("--shuffle=")
+			if value.is_valid_int():
+				_shuffle_steps(steps, int(value))
+			else:
+				check(false, "--shuffle needs an integer seed")
 	# Reuse the placement fixtures for their recovery checks. Full runs
 	# and CI shards already run each fixture once.
 	if only.has("smoke_no_free_items"):
@@ -138,6 +144,11 @@ func _run() -> void:
 			continue
 		var t0 := Time.get_ticks_msec()
 		(step[1] as Callable).call()
+		# All steps run in one frame. Queued views still receive signals from
+		# later steps after their clocks or players have gone away.
+		for child in root.get_children():
+			if is_instance_valid(child) and child.is_queued_for_deletion():
+				child.free()
 		print("  [step %s: %.1f s]" % [step[0], (Time.get_ticks_msec() - t0) / 1000.0])
 		_check_script_errors(str(step[0]))
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
@@ -156,6 +167,24 @@ func _run() -> void:
 	# still there, so the run doesn't end in thousands of engine errors.
 	load("res://tests/exit_cleanup.gd").free_cached_resources()
 	quit(1 if fails.size() > 0 else 0)
+
+
+## Local only. A private generator leaves the game's random stream alone.
+func _shuffle_steps(steps: Array, order_seed: int) -> void:
+	print("== --shuffle=%d ==" % order_seed)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = order_seed
+	for i in range(steps.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = steps[i]
+		steps[i] = steps[j]
+		steps[j] = tmp
+	# This recovery check consumes the fixtures listed beside --only.
+	for i in steps.size():
+		if steps[i][0] == "smoke_no_free_items":
+			steps.append(steps[i])
+			steps.remove_at(i)
+			break
 
 
 ## A failed check for each script error since the last call.
@@ -2334,6 +2363,7 @@ func _test_mover(site: Vector3i) -> void:
 func _test_save_load(site: Vector3i) -> void:
 	print("-- save / load")
 	var path := "user://test_save.sav"
+	var saved_wear: Dictionary = authority.trails["wear"].duplicate(true)
 	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
 	_swing(ToolDefs.HAND, _top_target(site + Vector3i(0, 0, 1)))   # leaves damage on a cell
 	var dmg_key := GameAuthority.work_key("cell", _top_target(site + Vector3i(0, 0, 1))["micro"])
@@ -2421,15 +2451,25 @@ func _test_save_load(site: Vector3i) -> void:
 	fresh.generate(SEED, true)
 	fresh.fill_all()
 	world.fill_all()
+	# A loaded column includes trails over leaf litter too. Rebuild those
+	# from the pre-save wear, independently of what the load returned.
+	var expected := GameAuthority.new()
+	expected.world = fresh
+	expected.clock = clock
+	expected.trails["wear"] = saved_wear
 	var mismatch := 0
 	var trail_chunks := 0
 	for k in world.chunks:
 		if not world.chunks[k].modified and world.chunks[k].blocks != fresh.chunks[k].blocks:
+			Trails.restamp(expected, Vector2i(k.x, k.z))
 			if _only_trail_earth(world.chunks[k], fresh.chunks[k]):
 				trail_chunks += 1
 			else:
+				if mismatch == 0:
+					print("  first unedited chunk differing from fresh generation: ", k)
 				mismatch += 1
 	check(mismatch == 0, "every unedited chunk matches a fresh generation (apart from game trails worn to trail earth, in %d)" % trail_chunks)
+	expected.free()
 	fresh.free()
 
 
