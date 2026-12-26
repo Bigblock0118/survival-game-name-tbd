@@ -97,7 +97,7 @@ Asked for by Kyle, 2026-12-24: "can we add dif sea biomes lie kelp forests in de
   - Queen scallops (`scallops`, in the seagrass meadows): 3 raw scallops and a scallop shell (a scraper and ash scoop).
   - Soft-shell clams (`soft_clams`, on sandy shallows): dug with a digging stick (`dig`), 3 raw clams.
 - Models, items and icons from `tools/items/shellfish_beds_art.py` (pictures 10 and 11 shown to Kyle); far sprites from `tools/plants/far_sprites.py`.
-- Not built yet: mussel and oyster farming (question 4125).
+- Not built yet: mussel and oyster farming (question 77206).
 - Checks in `tests/smoke_sea_life.gd` (`_biomes`, and the beds in `_plants`).
 
 ## At low water
