@@ -56,13 +56,22 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
    Dugout canoes rise, fall and lean with the waves (asked for by Kyle, 2026-12-23: "make them rise with the waves"), and a big wave from the side throws the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"); on the same branch.
    Open: how high (question 3800), rough seas and swimming (3801), bigger boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
-6. **Bigger boats and finding the way at sea (asked for by Kyle, 2026-12-24): first draft on branch `claude/project-thread-w5onr1`, built on pull request 643.**
+6. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on main (pull request 627).**
+   Most sea basins hold one to three islands out in the open sea, each a level beach with a low top climbing behind it; how it works is in `docs/design/sea.md`.
+   The beach lies level like the mainland's (decided by Kyle, 2026-12-23, after zigzag bands of shadow on a sloping island beach at low sun: half-block steps each throwing one).
+   Next: Kyle's look at a picture and in the game, then Block's review.
+   What makes islands worth a boat (decided by Kyle, 2026-12-23, question 3510): both seabird colonies (nesting seabirds with eggs, feathers and down in spring, only on islands), built first, and untouched game and old sites (full game stocks, a likelier old camp or work site).
+   The seabirds are the common eider, the herring gull and the puffin (decided by Kyle, 2026-12-23, on a card): first draft on main (pull request 638); their sounds and butchery are questions 3514 and 3515.
+   Untouched game and old sites: first draft on the same branch: more game on islands, deer and boar only on the larger islands (decided by Kyle, 2026-12-23: "lets keep it for larger islands"), and an old camp on most bigger islands.
+   How many, how far out and what grows are questions 3511 to 3513 (`docs/questions/q3510-islands.md`).
+   Shoals (asked for by Kyle, 2026-12-23: "shoals on the beach that have smaller islands that would be a cool base spot", "shoals beaches as well"): first draft on the same branch, a wade-deep sandbank from the mainland's beach out to one to three small sandy islets; how common is question 3517.
+7. **Bigger boats and finding the way at sea (asked for by Kyle, 2026-12-24): first draft on branch `claude/project-thread-w5onr1`, built on pull request 643.**
    Kyle picked "a log raft first, then a hide-covered boat that carries more and handles rougher water" and "finding your way at sea by landmarks and stars, with islands marked on maps" from the ocean list.
    The six first-draft choices are Claude's recommended picks, taken for Kyle by the project's coordinator, to be changed after a playtest if he wants (question 4900); Kyle approved the pictures of both boats ("Looks good", 2026-12-24).
    Built: the log raft (four to six logs lashed with rope, two aboard, never rolls, washed over in a storm), the hide boat (rawhide over bent rods, three aboard, rides storm waves better, greased again with fat), seats for a crew who paddle with the steerer, the still star and the Plough and W turning round it read with I, and coasts and islands seen from a boat drawn on the live map.
    How it works is in `docs/design/rafts-and-hide-boats.md` and `docs/design/finding-the-way.md`; open questions 4900 to 4908 in `docs/questions/q4900-boats-and-navigation.md`.
    Next: Kyle's look in the game on his graphics card, then islands on old bark maps once pull request 627 is on main.
-7. **Later:** the shore biomes of `docs/roadmap/biomes.md`.
+8. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 
 ## What it costs
 

@@ -20,9 +20,12 @@ static func run(t) -> void:
 	var lk := Basins.lake(sb, seed)
 	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
 	var shore := Vector2(lk.x, lk.y)
+	# The mainland's shore, not an island's (islands, pull request 627): the
+	# first land out from the sea's middle can be an island, with open sea
+	# again behind it.
 	for i in 400:
 		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
+		if Basins.sea_dist_at(shore.x, shore.y, seed, false) >= 0.0:
 			break
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
