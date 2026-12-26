@@ -5845,8 +5845,8 @@ func _test_m4_foraging_plants() -> void:
 			continue   # grow only on a granite dome or in a fen, beyond the test world's first map: tests/smoke_moor.gd and smoke_fen.gd count them
 		if str(GameData.plant(sp).get("where", "")) in ["taiga", "taiga_wet"]:
 			continue   # the taiga lies far north of the first map: tests/smoke_taiga.gd counts them
-		if str(GameData.plant(sp).get("where", "")) == "stump":
-			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
+		if str(GameData.plant(sp).get("where", "")) in ["stump", "farmed"]:
+			continue   # shoots come up only on a felled stump, farmed shellfish only where a player sets them out, never generated: tests/smoke_stump_shoots.gd and smoke_sea_life.gd check them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
 		return
