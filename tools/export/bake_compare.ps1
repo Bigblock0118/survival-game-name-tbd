@@ -20,9 +20,13 @@ $root = (Get-Location).Path
 $report = Join-Path $root "bake_compare.txt"
 $lines = @()
 $lines += "Shader baker export comparison, $(Get-Date -Format s)"
-$lines += "Commit: $(git rev-parse --short HEAD)"
+$commit = "unknown (git not on PATH)"
+if (Get-Command git -ErrorAction SilentlyContinue) { $commit = (git rev-parse --short HEAD) }
+$lines += "Commit: $commit"
 
-& $Godot --headless --path $root --import | Out-Null
+$ErrorActionPreference = "Continue"
+& $Godot --headless --path $root --import 2>&1 | Out-Null
+$ErrorActionPreference = "Stop"
 
 $presets = @(
     @{ Name = "Windows Desktop"; Dir = "build\windows" },
@@ -34,7 +38,11 @@ foreach ($p in $presets) {
     New-Item -ItemType Directory -Force $dir | Out-Null
     $out = Join-Path $dir "StoneAndEmbers.exe"
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
-    & $Godot --path $root --export-release $p.Name $out 2>&1 | Tee-Object -FilePath (Join-Path $dir "export.log") | Out-Null
+    # Godot writes warnings to stderr; in Windows PowerShell 5.1 a redirected native
+    # stderr line becomes an error record and would stop the script under "Stop".
+    $ErrorActionPreference = "Continue"
+    & $Godot --path $root --export-release $p.Name $out 2>&1 | ForEach-Object { "$_" } | Set-Content -Encoding utf8 -Path (Join-Path $dir "export.log")
+    $ErrorActionPreference = "Stop"
     $sw.Stop()
     $exe = Get-Item $out
     $pck = Get-Item (Join-Path $dir "StoneAndEmbers.pck")

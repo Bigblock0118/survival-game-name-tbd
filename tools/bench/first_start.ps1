@@ -20,7 +20,10 @@ param(
     [switch]$ClearDriverCache
 )
 $ErrorActionPreference = "Stop"
-$user = Join-Path $env:APPDATA "Godot\app_userdata\Stone and Embers"
+# `powershell -File ... -Exe a,b` hands over the one string "a,b" (the comma list only
+# becomes an array when called from inside PowerShell), so split it here.
+$Exe = @($Exe | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+$user =Join-Path $env:APPDATA "Godot\app_userdata\Stone and Embers"
 $cacheDirs = @(
     (Join-Path $user "shader_cache"), (Join-Path $user "vulkan"), (Join-Path $user "d3d12"),
     (Join-Path $env:TEMP "Godot\shader_cache")
@@ -53,8 +56,8 @@ function Wait-ForQuiet {
 
 $results = @()
 for ($i = 1; $i -le $Runs; $i++) {
-    foreach ($exe in $Exe) {
-        $full = (Resolve-Path $exe).Path
+    foreach ($build in $Exe) {
+        $full = (Resolve-Path $build).Path
         Wait-ForQuiet
         Clear-Caches
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
