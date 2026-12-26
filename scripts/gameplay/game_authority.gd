@@ -1157,13 +1157,12 @@ func debug_set_jimbo(pid: int, on: bool) -> void:
 
 func to_save() -> Dictionary:
 	settle_all()
-	WaterFlow.flush(self)   # edits still waiting: their water and dam checks go in the save
 	var saved_players: Dictionary = players.duplicate(true)
 	for sp in saved_players.values():
 		(sp["vitals"] as Dictionary).erase(GodMode.KEY)   # god mode is never saved
 	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
-		"dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
+		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
 		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self)}
@@ -1177,7 +1176,7 @@ func from_save(d: Dictionary) -> void:
 	grass = TallGrass.from_save(d.get("grass"))
 	trails = Trails.from_save(d.get("trails"))
 	flow = WaterFlow.from_save(d.get("flow"))
-	WaterFlow.forget_pending(self)
+	WaterFlow.pending_from_save(self, d.get("flow_pending"))
 	Dams.from_save(self, d.get("dams"))
 	Dams.checks_from_save(self, d.get("dam_checks"))
 	Lightning.from_save(self, d.get("lightning"))

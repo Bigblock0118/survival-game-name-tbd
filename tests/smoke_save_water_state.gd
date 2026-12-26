@@ -37,23 +37,31 @@ static func run(t) -> void:
 	t.check(a.dam_checks.size() == 1 and a.dam_checks.has(Vector2i(3, 4)),
 		"a saved dam check is read only as a column and a game hour (%d kept)" % a.dam_checks.size())
 
-	# An edit beside running water still waiting to be looked at goes into
-	# the save as the dam check it makes.
+	# Edits beside running water still waiting to be looked at are saved
+	# (the queue and the world's edit log), saving changes nothing, and a
+	# load puts them back in place of the ones the world before had.
 	a.dam_checks.clear()
 	var v := Vector3i(c.x, level + 3, c.y)   # open air over the stream
 	a.set_meta(WaterFlow.PENDING_META, [[[v], t.clock.hours + 1.0, 0]])
+	w.edit_log.append(v + Vector3i(0, 1, 0))
 	d = a.to_save()
-	t.check(not a.has_meta(WaterFlow.PENDING_META) and a.dam_checks.has(c)
-		and (d.get("dam_checks", {}) as Dictionary).has(var_to_str(c)),
-		"a save looks at the edits still waiting first, so the dam checks they make are saved")
-
-	# Loading drops what the world left behind was still doing.
-	a.set_meta(WaterFlow.PENDING_META, [[[v + Vector3i(0, 1, 0)], t.clock.hours, 0]])
+	var sp_list: Array = d.get("flow_pending", [])
+	t.check(sp_list.size() == 2 and (a.get_meta(WaterFlow.PENDING_META) as Array).size() == 1 and w.edit_log.size() == 1,
+		"a save keeps the edits whose water wasn't looked at yet, and changes nothing (%d)" % sp_list.size())
+	a.set_meta(WaterFlow.PENDING_META, [[[v + Vector3i(0, 2, 0)], t.clock.hours, 0]])
 	a.set_meta(Dams.SETTLE_META, [[987654, 16]])
 	a.from_save(d)
-	t.check(not a.has_meta(WaterFlow.PENDING_META), "a load drops the edits the world before it had still to look at")
+	var q: Array = a.get_meta(WaterFlow.PENDING_META) if a.has_meta(WaterFlow.PENDING_META) else []
+	t.check(q.size() == 2 and (q[0][0] as Array) == [v] and (q[1][0] as Array) == [v + Vector3i(0, 1, 0)],
+		"a load puts the saved edits back in place of the ones the world before it had")
 	t.check(not a.has_meta(Dams.SETTLE_META) or (a.get_meta(Dams.SETTLE_META) as Array).is_empty(),
-		"and the beaver ponds it was still filling, by pool ids of that world")
+		"and drops the beaver ponds that world was still filling, by its pool ids")
+	WaterFlow.note_edits(a, -1)
+	t.check(a.dam_checks.has(c) and not a.has_meta(WaterFlow.PENDING_META),
+		"once looked at after the load, they make the dam check they would have")
+	WaterFlow.pending_from_save(a, [{"due": "x", "blocks": PackedInt32Array([1, 2, 3])},
+		{"due": 1.0, "blocks": [1, 2, 3]}, {"due": INF, "blocks": PackedInt32Array([1, 2, 3])}])
+	t.check(not a.has_meta(WaterFlow.PENDING_META), "saved edits are read only as a game hour and whole block numbers")
 
 	# Lightning's one fire an hour holds through a load.
 	var hour := Lightning.hour_now(a)
