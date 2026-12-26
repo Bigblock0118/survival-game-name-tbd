@@ -347,6 +347,7 @@ func _steps() -> Array:
 		["smoke_cold_water", func() -> void: load("res://tests/smoke_cold_water.gd").run(self)],
 		["smoke_storm_surge", func() -> void: load("res://tests/smoke_storm_surge.gd").run(self)],
 		["smoke_sea_fog", func() -> void: load("res://tests/smoke_sea_fog.gd").run(self)],
+		["smoke_tide_pools", func() -> void: load("res://tests/smoke_tide_pools.gd").run(self)],
 		["smoke_river_fish", func() -> void: load("res://tests/smoke_river_fish.gd").run(self)],
 		["smoke_sea_dangers", func() -> void: load("res://tests/smoke_sea_dangers.gd").run(self)],
 		["smoke_sea_poisons", func() -> void: load("res://tests/smoke_sea_poisons.gd").run(self)],
@@ -488,6 +489,7 @@ func _steps() -> Array:
 		["smoke_boats", func() -> void: load("res://tests/smoke_boats.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_star_sky", func() -> void: load("res://tests/smoke_star_sky.gd").run(self)],
 		["smoke_sea_sighting", func() -> void: load("res://tests/smoke_star_sky.gd").sea_sighting(self)],
+		["smoke_hand_lines", func() -> void: load("res://tests/smoke_hand_lines.gd").run(self, _find_flat_site(380, 320))],
 		["smoke_steer_refusals", func() -> void: load("res://tests/smoke_steer_refusals.gd").run(self)],
 		["smoke_rope_bridges", func() -> void: load("res://tests/smoke_rope_bridges.gd").run(self, _find_flat_site(300, 330))],
 		["smoke_forwarding_all", func() -> void: load("res://tests/smoke_forwarding_all.gd").run(self)],
@@ -697,7 +699,7 @@ func _test_generation() -> void:
 ## streams joining it and ponds, each at its own still water level.
 func _test_world_layout() -> void:
 	print("-- world layout (generation phase 1)")
-	check(world.size_blocks == Vector3i(1024, 320, 1024), "the map is 1024 x 320 x 1024 blocks (Block, Q32; 320 tall, Block, 2026-12-23)")
+	check(world.size_blocks == Vector3i(1024, 384, 1024), "the map is 1024 x 384 x 1024 blocks (Block, Q32; 384 tall, Block, question 3830)")
 	var gs: Dictionary = world.gen_stats
 	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
 		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])
@@ -5833,8 +5835,8 @@ func _test_m4_foraging_plants() -> void:
 			continue   # sea plants grow only on a sea coast, never in the test world: smoke_sea_life checks them
 		if str(GameData.plant(sp).get("where", "")) in ["moor", "moor_wet", "fen", "bog", "bog_pool"]:
 			continue   # grow only on a granite dome or in a fen, beyond the test world's first map: tests/smoke_moor.gd and smoke_fen.gd count them
-		if str(GameData.plant(sp).get("where", "")) == "stump":
-			continue   # shoots come up only on a felled stump, never generated: tests/smoke_stump_shoots.gd checks them
+		if str(GameData.plant(sp).get("where", "")) in ["stump", "farmed"]:
+			continue   # shoots come up only on a felled stump, farmed shellfish only where a player sets them out, never generated: tests/smoke_stump_shoots.gd and smoke_sea_life.gd check them
 		check((by.get(sp, []) as Array).size() > 5, "%s grows in the world (%d patches)" % [GameData.plant(sp)["name"], (by.get(sp, []) as Array).size()])
 	if not by.has("ramps"):
 		return
@@ -6297,7 +6299,7 @@ func _test_m3_survival() -> void:
 		var depth := authority.water_depth(1)
 		check(depth > 0.0 and depth <= 3.0, "standing in the stream: water %.2f m deep at your feet" % depth)
 		authority.vitals(1)["wet"] = 0.0
-		# Past the cold shock's first minutes (ColdWater, question 78402): with
+		# Past the cold shock's first minutes (ColdWater, question 90022): with
 		# the head under that long, the gasp would drown you first.
 		authority.vitals(1)["cold_in_h"] = 1.0
 		clock.hours += 0.25
