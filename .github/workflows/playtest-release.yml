@@ -8,8 +8,9 @@ name: Playtest release
 # main. It never runs for a branch, a pull request or a push to main, so the
 # normal export (export-windows.yml) is unchanged.
 # The prerelease is public, because the repository is: anyone with the link can
-# download it. It carries no update link (scripts/update/build_feed.txt stays
-# empty), so the Update button doesn't offer it (docs/design/updates.md).
+# download it. Its exported build carries no update link (scripts/update/build_feed.txt
+# stays empty), so it doesn't update itself; sign-update.yml then signs this
+# tag's project files for copies run by the playtest launcher (docs/design/updates.md).
 on:
   push:
     tags:

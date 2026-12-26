@@ -147,6 +147,7 @@ Each F10 run is done after standing still for a minute, so new land has finished
   The start screen checks for an update by itself, in every copy that can update (decided by Block, 2026-12-23, questions 2151 and 2441).
   The playtest launcher (`tools/playtest/play_game.bat`) stays in the repository, and testers who run from source are pointed at it (decided by Block, 2026-12-23, question 2152).
   Launcher copies follow `main`, so every merge reaches them (decided by Block, 2026-12-23, question 2153).
+  Changed by Block (2026-12-26, on a card): launcher copies install only the signed playtest builds he publishes, and every update a launcher copy or published build installs must be signed with the game's update key; the launcher checks Godot's download against Godot's own SHA-512 (first draft on main (pull request 894)).
   How Block pushes an update out is in `docs/design/updates.md` ("How to push an update").
 - **Walk check on Low with 2 threads (Block, question 1617).**
   `tests/walk_test.gd` takes `--preset=N` and `--threads=N`; the `walk` job runs it on High as before and on Low with `taskset -c 0,1` and `--threads=2`, with the same limits (no frame over 300 ms, at most 6 over 100 ms).
