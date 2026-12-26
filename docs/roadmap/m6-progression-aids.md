@@ -59,6 +59,10 @@ Numbers live in `data/discovery.json`.
      Decided by Kyle (2026-12-24): the tree only reveals; crafting stays open and so does every other guide page (Block's question 8 stands).
      First draft on main (pull request 728; `TechTree`, `docs/design/progression-aids.md`): each thing picked up or made opens the recipes it goes into, a recipe unlocks once everything it needs has been come across, and needs not found yet show as ???.
      Open: questions 4120 to 4122 (`docs/questions/q4120-tech-tree.md`).
+   - **A drawn tech tree (asked for by Block, 2026-12-26, plan approved on a card the same day: "Build it, reveal-only"):** "a true tree showing what each tool unlocks and growing to aid direction to progress, toggleable settings to only show certain segments".
+     Partly built on branch `claude/project-thread-kn5ghw` (draft pull request, number in its description): the same page drawn as boxes joined by lines, laid out by making step (`CraftOrder`), a Show choice (next steps, what I have found, the whole tree), segment toggles, and a click on a box showing what it needs and opens.
+     Still reveal-only: nothing is locked (Kyle's design and Block's question 8 stand).
+     The list stays as the page's second view; Kyle's data (`TechTree.known`, the recipe graph) is reused unchanged.
 5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
    Block approved the preview (2026-12-17, "Go").
    - **Built (first draft, branch `claude/project-thread-av4bjk`):** numbers in `data/discovery.json` "clues".
