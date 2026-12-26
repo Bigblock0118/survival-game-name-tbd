@@ -35,6 +35,7 @@ Stage only the files you mean to commit, not `git add -A`.
 
 ```
 python3 .github/scripts/data_keys.py
+python3 .github/scripts/doc_links.py
 python3 tools/lint/gdlint_changed.py
 ```
 
