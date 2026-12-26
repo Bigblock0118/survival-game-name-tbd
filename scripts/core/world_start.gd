@@ -59,7 +59,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	var views: EntityViews = pausable(m, EntityViews.new(ents))
 	m.views = views
 	views.clock = m.clock
-	views.world = w   # the tide, for seaweed (Sea.plant_lean)
+	views.world = w   # the water over seaweed (Sea.plant_reach)
 	LoadProgress.stage("things")
 	GeneratedEntities.spawn_all(w, ents)
 	w.region_built.connect(func(_r: Vector2i, list: Array) -> void:
