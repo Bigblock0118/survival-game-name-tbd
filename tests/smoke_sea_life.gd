@@ -295,11 +295,17 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	t.check(Animals.land_spot(a, flat.x, flat.z, flat.y) == null and Animals.habitat_spot(a, "hare", flat.x, flat.z) == null,
 		"no land animal walks or spawns on the flats at low water")
 	# Nor do they spawn on the beach (Kyle: "normal animals are spawning on the beaches").
+	# Along the shore either way too: the sandy stretch found above can meet
+	# the sea at a spot with no dry beach (TidePools' rocky shores beside it).
 	var sand := Vector2.INF
-	for i in range(0, 40):
-		var q := shore + toward * (i * 0.5)
-		if w.soil_at(floori(q.x), floori(q.y)).x == VoxelDefs.SAND and w.water_surface(floori(q.x), floori(q.y)) < 0:
-			sand = q
+	var side := Vector2(-toward.y, toward.x)
+	for j in [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24, 28, -28, 32, -32]:
+		for i in range(0, 40):
+			var q := shore + side * float(j) + toward * (i * 0.5)
+			if w.soil_at(floori(q.x), floori(q.y)).x == VoxelDefs.SAND and w.water_surface(floori(q.x), floori(q.y)) < 0:
+				sand = q
+				break
+		if sand != Vector2.INF:
 			break
 	t.check(sand != Vector2.INF and Animals.on_beach(a, sand.x, sand.y) and Animals.habitat_spot(a, "hare", sand.x, sand.y) == null
 		and Animals.habitat_spot(a, "wolf", sand.x, sand.y) == null,
