@@ -13,6 +13,11 @@ Kyle handed these drafts to Block's side on 2026-12-26; they are carried unchang
 
 - The far sea sheet was never built in the game: its job resized `_job["sea"]`, which resized a copy, so the first row wrote into an empty array (a script error every frame) and no sheet was made.
   `FarSea.new_job` sizes the mask before it goes in the job, and `tests/smoke_far_sea.gd` builds a sheet round the shore nearest the start.
+- Stills of the look build on Block's RTX 4070 (D3D12) showed two more faults in the far sea.
+  The camera's far plane was the view distance plus 20 m, so the sheet, meant to reach 3 km, was cut off a few metres past the drawn water in a straight edge.
+  Its squares stopped 48 m off every shore, and since no land is drawn past the chunks, the sky showed through in dark stepped gaps round islands and coasts.
+  The far plane now reaches the sheet's corners (`FarSea.FAR_M`; chunks keep their own visibility range and the cloud deck stays just inside the view), and every square that touches the sea is drawn, islands left out.
+  `tests/smoke_far_sea.gd` checks the shore line's square is sea, a square well inland is not, and the far plane reaches the corners; it still needs a look on a card.
 - Design lines for the far sheet and the gale caps in `docs/design/sea.md`, which 941 left for later.
 
 ## Tested
