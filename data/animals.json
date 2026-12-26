@@ -565,7 +565,19 @@
 		"news_m": 260.0,
 		"species": [
 			"minke_whale"
-		]
+		],
+		"gulls": {
+			"_about": "Herring gulls gather round a stranded carcass (Kyle, 2026-12-26; CarcassGulls): count [min, max] by its id, put down ring_m from it, walking within stay_m of it.",
+			"count": [
+				6,
+				10
+			],
+			"ring_m": [
+				2.5,
+				8.0
+			],
+			"stay_m": 8.0
+		}
 	},
 	"whale_sightings": {
 		"_about": "Whales seen far out at sea (WhaleSightings, a view only): a back and a blow surfacing every surface_s real seconds a few times as it swims by, between dist_m from the player over sea at least open_m from the shore; the next comes gap_s later.",

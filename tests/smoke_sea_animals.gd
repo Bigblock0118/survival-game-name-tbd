@@ -161,6 +161,46 @@ static func _cruising(t, a: GameAuthority, shore: Vector2, toward: Vector2) -> v
 	a.entities.remove(id)
 
 
+## Gulls gather round a dead whale (Kyle, 2026-12-26: "dead wails should
+## bring in meat eating birds like seaguls"), stay by it and keep their
+## number as the population pass runs.
+static func _gulls(t, a: GameAuthority, cr: Dictionary) -> void:
+	var cid := int(cr["id"])
+	var at: Vector3 = cr["pos"]
+	var mine := func() -> Array:
+		var out: Array = []
+		for g in a.entities.typed_shared("animal"):
+			if int(g.get("carcass_of", -1)) == cid:
+				out.append(g)
+		return out
+	var flock: Array = mine.call()
+	var c := CarcassGulls.cfg()
+	var ring: Array = c["ring_m"]
+	var close := true
+	for g: Dictionary in flock:
+		close = close and str(g["species"]) == "gull" and Vector2(g["pos"].x, g["pos"].z).distance_to(Vector2(at.x, at.z)) <= float(ring[1]) + 0.5
+	t.check(flock.size() >= 4 and flock.size() <= int(c["count"][1]) and close,
+		"gulls gather round the dead whale as it washes up (%d)" % flock.size())
+	t.check(Butchery.describe(cr).contains("gull"), "its description says gulls are picking at it")
+	CarcassGulls.gather(a)
+	t.check(mine.call().size() == flock.size(), "the population pass doesn't put down more than the flock")
+	if not flock.is_empty():
+		var one: Dictionary = flock[0]
+		a.entities.remove(int(one["id"]))
+		CarcassGulls.gather(a)
+		t.check(mine.call().size() >= flock.size() - 1 and mine.call().size() <= CarcassGulls.flock_size(cid), "the flock keeps its number while the whale lies there")
+	var g2: Array = mine.call()
+	if not g2.is_empty():
+		var near := true
+		var moved := false
+		for k in 6:
+			a.clock.hours += 0.05
+			var goal = CarcassGulls.goal(a, g2[0])
+			near = near and goal != null and Vector2((goal as Vector3).x, (goal as Vector3).z).distance_to(Vector2(at.x, at.z)) <= maxf(float(c["stay_m"]), float(ring[1])) + 0.5
+			moved = moved or (goal != null and (goal as Vector3) != (g2[0]["pos"] as Vector3))
+		t.check(near and moved, "a gull wanders and pecks within %s of the whale" % Units.length(float(c["stay_m"]), 0))
+
+
 ## A dead whale on the beach: placed on dry land by the sea, gulls tell the
 ## player, and it butchers in many steps.
 static func _strandings(t, a: GameAuthority, shore: Vector2, toward: Vector2) -> void:
@@ -195,7 +235,13 @@ static func _strandings(t, a: GameAuthority, shore: Vector2, toward: Vector2) ->
 		t.check(Butchery.describe(e).contains("Minke whale") and Butchery.describe(e).contains("flense"),
 			"its description says what it is and what comes next")
 		t.check(Butchery.steps(e).size() >= 5, "a whale takes many butchery steps")
+		_gulls(t, a, e)
 		a.entities.remove(id)
+		CarcassGulls.gather(a)
+		var left := 0
+		for g in a.entities.typed_shared("animal"):
+			left += 1 if int(g.get("carcass_of", -1)) == id else 0
+		t.check(left == 0, "its gulls fly off once the whale is gone")
 	# The F6 button washes one up close by, through the authority.
 	var n_before := a.entities.typed_shared("carcass").size()
 	a.debug_strand_whale(pid)

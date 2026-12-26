@@ -32,6 +32,9 @@ When a branch changes this system, it updates this file in the same pull request
 ### Whales washed up
 
 - `Strandings` (`scripts/gameplay/strandings.gd`, host only, from `GameAuthority.tick`): once each game day, for each player within `sea_within_m` of the sea, a roll of `chance_per_day` (0.2%), or `after_storm_chance` (2%) when the day before had a thunderstorm (`Weather.storminess`) or a gale (`Wind` mean of `gale_ms` or more) at any two-hourly sample (asked for by Kyle, 2026-12-24: whales wash up after storms).
+- `CarcassGulls` (`scripts/gameplay/carcass_gulls.gd`; asked for by Kyle, 2026-12-26: "dead wails should bring in meat eating birds like seaguls"): a stranded whale brings a flock of 6 to 10 herring gulls (`strandings.gulls` `count`, fixed by its id), put down 2.5 to 8 m round it as it washes up.
+  They wander and peck within `stay_m` (8 m) of it, scatter from a player like any gull and come back when the scare is over; the carcass reads "picked at by a herring gull".
+  The population pass (`Animals.queue_population`) tops the flock up while a player is near and sends the gulls off once the carcass is cut up or gone; they carry `carcass_of` and aren't counted as the island's own gulls.
 - It puts a minke whale carcass on a beach 40 to 150 m from the player, 1 to 7 m up from the sea's edge on dry land no more than 3 m above the sea, in land already made, lying along the shore, already going off a little (`spoil_start`), marked `stranded`.
 - The F6 menu's Player page has "Wash a whale up on the nearest beach" (asked for by Kyle, 2026-12-24, for testing): `GameAuthority.debug_strand_whale` calls `Strandings.debug_strand`, which looks 8 to 40 m out first, then out to 90 and 150 m, and says so when no beach is that near; a co-op client's button is forwarded to the host (`ReplicaAuthority.FORWARDED`).
 - Players within `news_m` hear "Gulls are crowding and crying over the shore to the ...: something big has washed up."
