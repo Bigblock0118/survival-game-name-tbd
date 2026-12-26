@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bcty55dgs0rdc"
+path="res://.godot/imported/endgrain_larch.png-a9931ce32a1975c545e24312adbfdf99.image"
+
+[deps]
+
+source_file="res://assets/textures/entities/endgrain_larch.png"
+dest_files=["res://.godot/imported/endgrain_larch.png-a9931ce32a1975c545e24312adbfdf99.image"]
+
+[params]
+
