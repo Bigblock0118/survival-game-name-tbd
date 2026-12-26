@@ -15,7 +15,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Boiling`
 - `Boughs` (E on a tree or felled log with a blade: lop a bough for roofs and brush walls)
 - `Bowls`
-- `Canoes` (dugout canoes: getting in and out, the canoe following its rider and heading, floating, refusals; question 3531)
+- `Canoes` (boats: the dugout canoe, the raft and the hide boat; getting in and out, seats and crew paddling, the boat following its steerer and heading, floating, refusals; question 3531, Kyle 2026-12-24)
 - `BrickHearths`
 - `Butchery`
 - `Cellars`
@@ -40,6 +40,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `FireHardening`
 - `FirePots`
 - `Fires`
+- `Flotsam` (driftwood and wrack a gale throws up on the beach, one wash per stretch of shore per gale; from the curing pass)
 - `Footprints` (prints of players and land animals in snow, mud and sand, and reading them; from `Trails.step`)
 - `Furnace`
 - `FireSpread`
@@ -48,8 +49,11 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `GearWear`
 - `GroundSpots` (setting things down on the ground: spots, piles)
 - `HandAssembly`
+- `HandLines` (a hand line fished from a canoe: bites by depth, hauling in; kept in the authority's meta, not saved)
 - `Hands` (the off-hand)
+- `HarpoonLines` (the harpoon on a line: holding, hauling, snapping)
 - `HeatTreating`
+- `HideBoats` (hide boats: soaking afloat, leaking, greasing with fat; Kyle, 2026-12-24)
 - `HiveRaiders` (badgers and bears raiding hives: hourly rolls, live walk-ins, tipped hives)
 - `Hollowing` (a trough or, from a longer log, a dugout canoe)
 - `HomeCamp` (camps as respawn points)
@@ -88,6 +92,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `PlayerSurvival`
 - `Pottery`
 - `Predators`
+- `Rafts` (log rafts lashed log by log where the logs lie, storm waves washing over; Kyle, 2026-12-24)
 - `Raiders`
 - `Reaping` (the sickle's sweep of stands and shattering cereal ears; called from `Interactions`)
 - `Resin`
@@ -96,6 +101,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Salt` (brine drawn at salt springs, boiled down into salt in clay pots)
 - `SaltLicks` (deer, goats and sheep walking to salt springs to lick the crust, and spawning there; question 2015)
 - `Salting` (salt rubbed into meat, fish and hides)
+- `SaltPans` (the sun drying brine in a salt pan set down in the open; from the curing pass)
 - `SapTaps`
 - `Settlements` (the Stone Age bands' records, seasonal goods, goodwill and `request_trade`; their people near players)
 - `Settling`
@@ -119,6 +125,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `TakeUp` (hold E: pick a placed thing up whole)
 - `Tamping` (swing a pole or timber at loose earth or gravel: packed earth or a gravel path)
 - `Thrust` (left click with a spear, fish spear or harpoon: a jab along the look line)
+- `TideWatch` (a player by the sea told when the tide turns to come in; from the curing pass)
 - `TorchLighting` (hold LMB with a fire starter on a torch or lamp set in the ground: light it from carried tinder)
 - `Trails`
 - `Traps`

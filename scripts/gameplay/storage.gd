@@ -412,7 +412,7 @@ static func _tell_taken(a: GameAuthority, pid: int, e: Dictionary, from: String,
 
 ## Right-click an item onto placed storage: put the whole stack in.
 static func put(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
-	if not a._in_reach(pid, e["pos"]):
+	if not a._in_reach(pid, Canoes.place_now(e) if Canoes.is_canoe(e) else e["pos"]):
 		return a._fail(pid, "Too far away.")
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)

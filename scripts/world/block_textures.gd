@@ -457,6 +457,13 @@ static func tile_size() -> int:
 	return _db()["tile"]
 
 
+## Read-only first world tile, or null for a flat-colour face.
+static func face_image(state: int, face: int) -> Image:
+	if not is_textured(state, face):
+		return null
+	return _db()["images"][mesh_table()[state * STRIDE + face * 2]]
+
+
 ## True when face fi (0 top, 1 side, 2 bottom) of material m has art.
 static func is_textured(m: int, fi: int) -> bool:
 	return mesh_table()[m * STRIDE + fi * 2 + 1] > 0

@@ -1385,7 +1385,12 @@ static func auto(name: String) -> String:
 					hab_name += {"fast": ", in running water", "slow": ", in slow or still water", "still": ", in still water"}.get(str(s["current"]), "")
 				if s.has("cold_c"):   # the Arctic char: cold lakes only
 					hab_name += ", only where summers stay cold"
+				# Months by water (river fish); a species of the sea alone (the
+				# basking shark in summer) shows its sea months.
 				var fm: Array = FishWaters.months_by_water(s).get("fresh", [])
+				var sm: Array = FishWaters.months_by_water(s).get("sea", [])
+				if str(s.get("waters", "fresh")) == "sea" and sm.size() == 2:
+					hab_name += ", only %s to %s" % [Calendar.month_label(int(sm[0])), Calendar.month_label(int(sm[1]))]
 				if fm.size() == 2:
 					hab_name += ", inland only %s to %s" % [Calendar.month_label(int(fm[0])), Calendar.month_label(int(fm[1]))]
 				lines.append("  •  [b]%s[/b]: %s, active %s%s" % [s.get("name", sp), hab_name, when, note])
@@ -1455,9 +1460,12 @@ const WHERE_NAMES := {"valley": "damp valley ground", "stream_edge": "stream and
 	"bog": "on the moss of raised bogs", "bog_pool": "at the edges of bog pools", "fen": "in sedge fens",
 	"moor_taiga": "on granite moors and under the taiga's trees", "taiga": "under the taiga's trees", "taiga_wet": "on wet ground in the taiga",
 	"floodplain": "on the flood meadows of big rivers",
-	"sea_beach": "on the beach along the tide line", "sea_edge": "at the sea's edge", "sea_flats": "on sand the low tide bares", "sea_sand": "on sandy sea shallows", "sea_gravel": "on gravel out in the sea",
-	"stump": "on the stump of a felled tree, a few seasons after felling"}
-const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge",
+	"sea_beach": "on the beach along the tide line", "sea_edge": "at the sea's edge", "sea_flats": "on sand the low tide bares",
+	"sea_gravel": "on gravel out in the sea", "sea_meadow": "in seagrass meadows on sheltered sand", "sea_oyster": "on reefs and sheltered gravel shallows",
+	"sea_reef": "in kelp forests on rocky reefs", "sea_rocks": "on rocks and gravel at low water", "sea_sand": "on sandy sea shallows",
+	"stump": "on the stump of a felled tree, a few seasons after felling",
+	"farmed": "only where you set it out yourself, in the shallow sea"}
+const HABITAT_NAMES := {"open": "open ground", "forest": "forest", "water": "rivers, streams and ponds", "shore": "near the water's edge", "coast": "on the coast, hauled out by the sea",
 	"hills": "the hills", "any": "anywhere"}
 
 

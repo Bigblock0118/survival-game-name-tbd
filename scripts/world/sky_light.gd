@@ -42,6 +42,54 @@ static func sun_dir(hour: float, decl_deg := NAN, lat_deg := NAN) -> Vector3:
 	return body_dir(sun_hour_angle(hour), d, l)
 
 
+## The turning sky (Kyle, 2026-12-24: finding your way at sea; data/lighting.json
+## "star_sky"). Stars sit at a right ascension and declination, like a real
+## star chart, and turn once a day round the still star over north.
+static func star_cfg() -> Dictionary:
+	return cfg().get("star_sky", {})
+
+
+## The sky's latitude for the stars at world z: the lighting latitude plus how
+## far north of the start band z is, so the still star climbs going north.
+static func star_lat_deg(z: float) -> float:
+	var c := star_cfg()
+	var base := float(cfg()["sun"]["latitude_deg"])
+	return clampf(base + WorldGenerator.latitude_deg(z), 0.0, float(c.get("pole_max_deg", 80.0)))
+
+
+## How far the sky has turned (radians) at a game time: the hour angle of a
+## star at right ascension 0. It goes round with the sun each day and one turn
+## more a year (year_turns), as the real sky does.
+static func star_turn(total_hours: float) -> float:
+	var hour := fposmod(total_hours, 24.0)
+	var year := total_hours / 24.0 / maxf(1.0, Calendar.year_days())
+	return sun_hour_angle(hour) + fposmod(year * float(star_cfg().get("year_turns", 1.0)), 1.0) * TAU
+
+
+## Direction to a star at right ascension `ra_h` (hours) and declination `dec`.
+static func star_dir(ra_h: float, dec: float, turn: float, lat_deg: float) -> Vector3:
+	return body_dir(turn - ra_h / 24.0 * TAU, dec, lat_deg)
+
+
+## Direction to the still star (the pole star) at a latitude.
+static func pole_dir(lat_deg: float) -> Vector3:
+	return body_dir(0.0, 90.0, lat_deg)
+
+
+## Every named star as [direction, brightness, group name], the still star
+## first.
+static func named_stars(turn: float, lat_deg: float) -> Array:
+	var c := star_cfg()
+	var out: Array = []
+	var pole: Dictionary = c.get("pole", {})
+	if not pole.is_empty():
+		out.append([star_dir(float(pole["ra_h"]), float(pole["dec"]), turn, lat_deg), float(pole.get("bright", 1.0)), str(pole.get("name", ""))])
+	for g in c.get("groups", []):
+		for st in g["stars"]:
+			out.append([star_dir(float(st[0]), float(st[1]), turn, lat_deg), float(st[2]), str(g["name"])])
+	return out
+
+
 ## Sun elevation in degrees (negative below the horizon).
 static func elevation_deg(dir: Vector3) -> float:
 	return rad_to_deg(asin(clampf(dir.y, -1.0, 1.0)))
