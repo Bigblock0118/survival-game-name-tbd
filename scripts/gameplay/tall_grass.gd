@@ -241,6 +241,7 @@ static func _trees_by_column(world: VoxelWorld) -> Dictionary:
 	if world.has_meta("grass_canopy_trees"):
 		return world.get_meta("grass_canopy_trees")
 	var by_col := {}
+	FarLand.take_all_back(world)   # rebuilt only after the world is made again, when none is stowed
 	for e in world.generated_entities:
 		if str(e.get("type", "")) != "tree":
 			continue
