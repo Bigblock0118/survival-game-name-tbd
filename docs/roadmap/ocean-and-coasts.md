@@ -100,6 +100,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Built to the recommended answers of questions 78401 to 78404 (`docs/questions/q78400-cold-water.md`), open until Kyle answers; how it works is in `docs/design/cold-water.md`.
 8. **Storm surges (asked for by Kyle, 2026-12-24): first draft on branch `claude/storm-surges-1798106472` (pull request 790).**
 9. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
+   Onshore gales raise the sea over high tide, real water comes up over low shores and drains after, fires under it go out and loose things wash off, and a warning comes an hour ahead.
+   Built to the recommended answers of questions 4810 to 4812 (`docs/questions/q4810-storm-surges.md`), open until Kyle answers; how it works is in `docs/design/storm-surge.md`.
 
 ## What it costs
 
