@@ -134,9 +134,22 @@ static func throw(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dic
 		return a._fail(pid, "")
 	var tool_id: String = st["item"]
 	var q := float(st.get("q", -1.0))
+	var on_line := HarpoonLines.is_line_tool(tool_id)
+	if on_line and HarpoonLines.holding(a, pid):
+		return a._fail(pid, "The harpoon is already fast in an animal: hold right click to haul it in.")
 	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var res := _fly(a, pid, dir, roll, tool_id, damage(tool_id, "throw", q), "throw")
+	if on_line:
+		# A harpoon on a line stays in the hand: fast in what it struck, or
+		# hauled back after a miss (HarpoonLines; Kyle, 2026-12-24).
+		var addr := Inventory.selected_addr(inv)
+		a._wear_held(pid, tool_id, -1, res)
+		if res.has("broke"):
+			return res
+		HarpoonLines.after_throw(a, pid, tool_id, addr, res)
+		a.inventory_changed.emit(pid)
+		return res
 	# The thrown tool wears, leaves the hand and lands on the ground.
 	a._wear_held(pid, tool_id, -1, res)
 	if res.has("broke"):
@@ -235,6 +248,7 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 		var ch := hit_chance(tool_id, td, str(target["state"]) == "flee" or str(target["state"]) == "hunt")
 		if roll < minf(1.0, ch * Classes.mult(a, pid, "throw_hit")):   # the hunter's eye, the forager's (Classes)
 			land = target["pos"]
+			res["target"] = int(target["id"])
 			_hit(a, pid, int(target["id"]), target, dmg, res)
 		else:
 			res["missed"] = true
