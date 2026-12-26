@@ -5,6 +5,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
 3820. **How should bare mountain rock look so lying snow stands out against it?** (open; asked for by Kyle, 2026-12-23: "add plans for new limestone")
+      **Answered by Block (2026-12-26, on a card): (a), a new weathered limestone block on bare mountain rock above the tree line; lowland limestone keeps its look. Not built yet.**
       Limestone is drawn nearly white, so on the mountains snow and bare rock look alike in the previews (`/mnt/project-files/mountain-previews/` in Kyle's project; the pull request shows them).
       (a) A new block, weathered limestone: the top block of bare mountain rock above the tree line is a darker, grey, lichen-spotted limestone; breaking it gives limestone rubble, and the rock under it stays limestone (recommended: snow stands out, lowland limestone keeps its look).
       (b) Darken every limestone block in the game, lowland outcrops and dry stone included.
