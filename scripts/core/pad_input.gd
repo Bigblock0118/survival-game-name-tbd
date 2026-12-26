@@ -24,8 +24,14 @@ extends Node
 const PATH := "res://data/controls.json"
 const META_DEVICE := "pad_device"   # Engine meta: the pad last used, for move_vector()
 const META_DEAD_ZONE := "pad_dead_zone"
-## The device id on events made here, so they aren't taken for the keyboard.
+## The device id on mouse events made here, so they aren't taken for the
+## mouse. Keys keep the keyboard's id (InputEvent.DEVICE_ID_KEYBOARD): Godot's
+## ui_accept, ui_up and the rest match only that, so with any other id Enter
+## and the arrows never pressed or moved between a menu's buttons (Block's pad
+## test, 2026-12-25). Keys made here are known by `_own` instead.
 const SYNTH_DEVICE := 7101
+## How many keys sent recently are remembered as made here.
+const OWN_KEEP := 64
 
 const BUTTONS := {
 	"a": JOY_BUTTON_A, "b": JOY_BUTTON_B, "x": JOY_BUTTON_X, "y": JOY_BUTTON_Y,
@@ -53,6 +59,8 @@ var device := -1
 ## The screen size and cursor used when not in a tree (tests).
 var test_screen := Vector2(1600, 900)
 var test_cursor := Vector2(800, 450)
+## The view-to-window transform used when not in a tree (tests): the HUD size.
+var test_window := Transform2D.IDENTITY
 
 var _down := {}        # pad button name -> was it down last step
 var _held := {}        # pad button name -> the binding its press sent
@@ -65,6 +73,7 @@ var _cursor_set := Vector2(-INF, -INF)
 var _scroll := 0.0
 var _toggled := {}     # key name held down by a toggle -> true for toggle_sprint
 var _pad_last := false # the pad, not the keyboard or mouse, was used last (PadPrompts)
+var _own: Array = []   # key events sent here and not yet seen by _input
 
 
 ## Adds the one PadInput under the root (kept across scene changes), unless
@@ -193,8 +202,21 @@ func _input(event: InputEvent) -> void:
 		if used:
 			_set_pad_last(true)
 		get_viewport().set_input_as_handled()
-	elif event.device != SYNTH_DEVICE and _pad_last and _by_hand(event):
+	elif not _is_own(event) and _pad_last and _by_hand(event):
 		_set_pad_last(false)
+
+
+## An event this node made: a mouse event with SYNTH_DEVICE, or one of the
+## keys it sent (the same object comes back through Input).
+func _is_own(event: InputEvent) -> bool:
+	if event.device == SYNTH_DEVICE:
+		return true
+	if event is InputEventKey:
+		var i := _own.find(event)
+		if i >= 0:
+			_own.remove_at(i)
+			return true
+	return false
 
 
 ## A key or mouse event made by a hand on the keyboard or mouse, not by this
@@ -296,6 +318,9 @@ func _press(n: String, captured: bool) -> void:
 		_layer_used = true
 	if not captured and n.begins_with("dpad_"):
 		_dpad_last = true
+		if _focus_first():
+			_held[n] = ""   # the first press shows where focus is; the next one moves it
+			return
 	if b == CLICK_OR_ENTER:
 		b = "Enter" if _dpad_last else "mouse_left"
 	if b.begins_with(TOGGLE) or b.begins_with(TOGGLE_SPRINT):
@@ -340,7 +365,7 @@ func _send(b: String, pressed: bool) -> void:
 		sink.call(_mouse_event(int(MOUSE[b]), pressed))
 		return
 	var k := InputEventKey.new()
-	k.device = SYNTH_DEVICE
+	k.device = InputEvent.DEVICE_ID_KEYBOARD
 	k.keycode = OS.find_keycode_from_string(b)
 	k.physical_keycode = k.keycode
 	k.pressed = pressed
@@ -348,6 +373,9 @@ func _send(b: String, pressed: bool) -> void:
 	k.shift_pressed = (pressed and k.keycode == KEY_SHIFT) or (k.keycode != KEY_SHIFT and Input.is_key_pressed(KEY_SHIFT))
 	k.ctrl_pressed = (pressed and k.keycode == KEY_CTRL) or (k.keycode != KEY_CTRL and Input.is_key_pressed(KEY_CTRL))
 	k.alt_pressed = Input.is_key_pressed(KEY_ALT)
+	_own.append(k)
+	if _own.size() > OWN_KEEP:
+		_own.pop_front()
 	sink.call(k)
 
 
@@ -356,7 +384,7 @@ func _mouse_event(button: int, pressed: bool) -> InputEventMouseButton:
 	m.device = SYNTH_DEVICE
 	m.button_index = button as MouseButton
 	m.pressed = pressed
-	m.position = _mouse_pos()
+	m.position = _window_pos(_mouse_pos())
 	m.global_position = m.position
 	var mask := Input.get_mouse_button_mask()
 	var bit := 1 << (button - 1)
@@ -376,7 +404,7 @@ func _look(r: Vector2, delta: float) -> void:
 	m.device = SYNTH_DEVICE
 	m.relative = r * float(cfg.get("look_rad_s", 3.2)) * delta * px_per_rad
 	m.screen_relative = m.relative
-	m.position = _mouse_pos()
+	m.position = _window_pos(_mouse_pos())
 	m.global_position = m.position
 	m.button_mask = Input.get_mouse_button_mask()
 	sink.call(m)
@@ -410,6 +438,56 @@ func _scroll_by(y: float, delta: float) -> void:
 
 func _mouse_pos() -> Vector2:
 	return get_viewport().get_mouse_position() if is_inside_tree() else test_cursor
+
+
+## A point in the game's 2D view as the window sees it: events sent through
+## Input are in window pixels, and the view is scaled by the HUD size
+## (UiScale's content scale, 1.33 on a 1440p screen), so a click sent at the
+## view's own cursor position landed up and left of the cursor and missed the
+## button under it (Block's pad test, 2026-12-25).
+func _window_pos(p: Vector2) -> Vector2:
+	return get_viewport().get_final_transform() * p if is_inside_tree() else test_window.basis_xform(p) + test_window.origin
+
+
+## With nothing focused, the D-pad first focuses the button nearest the
+## cursor (one under it first), so arrows and Enter have something to work
+## on; Godot's own keys do nothing until a control has focus. True when it did.
+func _focus_first() -> bool:
+	if not is_inside_tree():
+		return false
+	var vp := get_viewport()
+	if vp.gui_get_focus_owner() != null:
+		return false
+	var best := focus_target(vp, _mouse_pos())
+	if best == null:
+		return false
+	best.grab_focus()
+	return true
+
+
+## The visible control that takes focus nearest `at` (containing it first).
+## Walks only 2D branches of the tree, never the 3D world.
+static func focus_target(root: Node, at: Vector2) -> Control:
+	var best: Control = null
+	var best_d := INF
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is Node3D:
+			continue
+		if n is CanvasItem and not (n as CanvasItem).is_visible_in_tree():
+			continue
+		if n is Control:
+			var c := n as Control
+			if c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and (c as BaseButton).disabled):
+				var r := c.get_global_rect()
+				var d := 0.0 if r.has_point(at) else r.get_center().distance_to(at)
+				if d < best_d:
+					best_d = d
+					best = c
+		for ch in n.get_children():
+			stack.append(ch)
+	return best
 
 
 func _screen() -> Vector2:
