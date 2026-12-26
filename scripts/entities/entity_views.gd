@@ -1266,10 +1266,7 @@ static func prewarm_models() -> void:
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
 					ModelMeshes.mesh(str(p))
-	var ids: Array = VoxelItems.ids()
-	for i in ids.size():
-		LoadProgress.at(0.5 + 0.4 * i / ids.size())
-		VoxelItems.mesh(ids[i])   # the voxel ground items, built from boxes
+	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
@@ -1352,6 +1349,9 @@ func _impostor_look(sp: String) -> Dictionary:
 			mat.set_shader_parameter("autumn_col", leaves["autumn_col"])
 			mat.set_shader_parameter("leaf_turn", leaves["turn"])
 			mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
+			if imp.has("bare"):
+				mat.set_shader_parameter("bare_tex", load(String(imp["bare"])))
+				mat.set_shader_parameter("has_bare", true)
 		if built:
 			mat.set_shader_parameter("fade_in", Vector2(_built_near_m - built_fade(_built_near_m), _built_near_m))
 			# A built tree's crown takes the leaf cards' spring lift, not the
