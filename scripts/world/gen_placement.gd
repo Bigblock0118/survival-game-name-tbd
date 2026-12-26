@@ -771,6 +771,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			if sea_basins == null:
 				sea_basins = Basins.seas_for(Rect2(r), gen.seed)   # once for every sea species
 			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r, sea_basins, row[6]))
+			if pd.has("pools"):
+				out.append_array(_place_pools(gen, sp, float(pd["pools"]), salt + 31, taken, r))   # tide pools too (question 4957)
 			continue
 		for stands in by_sp.get(si, []):
 			for e in stands:
