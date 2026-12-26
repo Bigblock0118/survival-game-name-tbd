@@ -11,7 +11,7 @@ This page is the routine; the plan for the playtest's goals is [M6 playtest](../
 2. Tag it and push the tag: `git tag playtest-YYYY-MM-DD <commit>` then `git push origin playtest-YYYY-MM-DD`.
    The tag name must start with `playtest-`.
 3. The `Playtest release` workflow (`.github/workflows/playtest-release.yml`) exports the Windows build with the same checks as the normal export, refuses a tag that isn't on `main`, and publishes a GitHub prerelease named for the tag.
-   Its text gives the commit, the save version and the changes since the previous playtest tag.
+   Its text gives the commit, the save version and the changes since the previous playtest tag (the first playtest tag has no list of changes, since that would be the whole history and GitHub refuses a release text that long).
    It takes about as long as the normal export (10 to 20 minutes).
 4. Everyone downloads that one zip from the Releases page, unzips it and runs `StoneAndEmbers.exe`.
    Co-op needs everyone on the same build.
