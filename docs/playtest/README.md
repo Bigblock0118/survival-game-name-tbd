@@ -18,7 +18,8 @@ This page is the routine; the plan for the playtest's goals is [M6 playtest](../
    Nobody plays the weekly playtest from a clone or a test copy with other branches merged in (the "Test what will merge" rule in `CLAUDE.md`).
 
 The prerelease is public, as the repository is.
-It has no Update button link, so it doesn't change what the Update button offers.
+The exported build in it has no Update button link, so it doesn't update itself.
+Once it is published, the "Sign update" workflow signs the tagged commit's project files and makes them the update for copies run by the playtest launcher (Block, 2026-12-26; `docs/design/updates.md`, "Signed updates"); if that run waits for or fails on the signing key, the prerelease is still there.
 To remove one, delete the release and the tag on GitHub.
 
 ## Playing it
