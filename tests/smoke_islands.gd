@@ -100,6 +100,9 @@ static func run(t) -> void:
 			var water := w.water_surface(x, z)
 			var h := w.gen_height(x, z)
 			if d > 2.0:
+				# A rock shelf on a rocky island shore lies at the sea's level, as on the mainland (TidePools).
+				if TidePools.shelf(x + 0.5, z + 0.5, seed, d):
+					continue
 				land += 1
 				if water >= 0 or h < Basins.SEA_LEVEL + 1:
 					land_wrong += 1
