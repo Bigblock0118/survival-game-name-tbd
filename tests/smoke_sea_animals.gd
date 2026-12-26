@@ -32,6 +32,7 @@ static func run(t) -> void:
 	a.world = w
 	w.tide_m = 0.0
 	_surfacing(t, a, shore, toward)
+	_cruising(t, a, shore, toward)
 	_strandings(t, a, shore, toward)
 	_sightings(t, w, shore, toward)
 	a.world = was
@@ -103,6 +104,60 @@ static func _surfacing(t, a: GameAuthority, shore: Vector2, toward: Vector2) -> 
 			lowest = minf(lowest, y)
 	a.clock.hours = was_h
 	t.check(saw_up and saw_down and lowest < surface - 0.5, "a porpoise rises to the surface to breathe and dives again")
+	a.entities.remove(id)
+
+
+## A basking shark cruises just under the surface (Kyle, 2026-12-26: "basking
+## shark is just sitting at the top of the water"): only its fin and tail tip
+## out, following the tide, and it keeps swimming.
+static func _cruising(t, a: GameAuthority, shore: Vector2, toward: Vector2) -> void:
+	var spot := Vector3.INF
+	for i in range(4, 200):
+		var p := shore - toward * (i * 2.0)
+		var wh := FishHabits.water_here(a, p.x, p.y)
+		if FishHabits.depth_fits("basking_shark", wh.x - 1.0) and Sea.at(a.world, floori(p.x), floori(p.y)):
+			spot = Vector3(p.x, SeaSurfacing.cruise_y("basking_shark", wh), p.y)
+			break
+	t.check(spot != Vector3.INF, "a basking shark finds deep enough sea near the shore")
+	if spot == Vector3.INF:
+		return
+	var under := float(Animals.spec("basking_shark")["cruises"]["under_m"])
+	var surface := func(p: Vector3) -> float:
+		var wh := FishHabits.water_here(a, p.x, p.z, p.y + 1.0)
+		return wh.y + wh.x
+	t.check(absf(spot.y - (surface.call(spot) - under)) < 0.01, "a basking shark's middle keeps %.2f m under the surface" % under)
+	# Its back (the body's top, about 0.55 m over its middle) is under, its
+	# dorsal fin (about 1.27 m over) out.
+	t.check(spot.y + 0.55 < surface.call(spot) and spot.y + 1.27 > surface.call(spot), "only its dorsal fin and tail tip show over the water")
+	var e := Animals.make("basking_shark", spot + Vector3(0, 1.5, 0))
+	var id := a.entities.add(e)
+	SeaSurfacing.step(a, e)
+	t.check(absf((e["pos"] as Vector3).y - (surface.call(e["pos"]) - under)) < 0.03, "a shark left too high goes back under the surface")
+	var tide := a.world.tide_m
+	a.world.tide_m = tide - 0.9
+	SeaSurfacing.step(a, e)
+	var low_ok := absf((e["pos"] as Vector3).y - (surface.call(e["pos"]) - under)) < 0.03
+	a.world.tide_m = tide
+	SeaSurfacing.step(a, e)
+	t.check(low_ok and absf((e["pos"] as Vector3).y - (surface.call(e["pos"]) - under)) < 0.03, "it follows the tide down and up")
+	# It swims on and never stops for long.
+	var pl: Dictionary = a.players[1]
+	var was_pp: Vector3 = pl["pos"]
+	pl["pos"] = spot + Vector3(500, 0, 500)
+	var was_h := a.clock.hours
+	var start: Vector3 = e["pos"]
+	var idle_steps := 0
+	for k in 300:
+		a.clock.hours = was_h + float(k) * 0.1 * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+		Animals.step(a, e, 0.1)
+		if str(e["state"]) == "idle":
+			idle_steps += 1
+	var moved := Vector2(start.x, start.z).distance_to(Vector2((e["pos"] as Vector3).x, (e["pos"] as Vector3).z))
+	a.clock.hours = was_h
+	pl["pos"] = was_pp
+	t.check(moved > 5.0 and idle_steps < 30, "a basking shark keeps swimming slowly (%.1f m in 30 s, idle %d of 300 steps)" % [moved, idle_steps])
+	var p2: Vector3 = e["pos"]
+	t.check(not Animals._water_at(a, p2) or absf(p2.y - (surface.call(p2) - under)) < 0.05, "and stays just under the surface as it goes")
 	a.entities.remove(id)
 
 

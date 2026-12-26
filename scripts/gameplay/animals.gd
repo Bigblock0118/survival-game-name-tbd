@@ -713,6 +713,9 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 				else:
 					var ang := _rand(e, a, SALT_WANDER) * TAU
 					var d := 2.0 + _rand(e, a, SALT_WANDER + 1) * 5.0
+					var leg := SeaSurfacing.cruise_leg(e["species"])
+					if leg.y > 0.0:
+						d = lerpf(leg.x, leg.y, _rand(e, a, SALT_WANDER + 1))   # a slow cruise on (basking shark)
 					th = Time.get_ticks_usec()
 					var want := AnimalGroups.clamp_to_herd(a, e, pos + Vector3(cos(ang) * d, 0, sin(ang) * d))
 					FrameTimes.add(FT_HERDS, th)
@@ -726,6 +729,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 			if not _move(a, e, float(s["walk"]), dt) or Vector2(pos.x, pos.z).distance_to(Vector2((e["goal"] as Vector3).x, (e["goal"] as Vector3).z)) < 0.3:
 				e["state"] = "idle"
 				e["until_h"] = a.clock.hours + 0.02 + _rand(e, a, SALT_WANDER + 2) * 0.1
+				if spec(e["species"]).has("cruises"):
+					e["until_h"] = a.clock.hours   # never stops: it swims on (basking shark)
 
 
 ## How long a scare lasts, in game hours (twice as long while bleeding).
