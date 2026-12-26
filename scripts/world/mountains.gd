@@ -1,6 +1,6 @@
 class_name Mountains
 extends RefCounted
-## Mountain ranges in the 320-block world (Block, 2026-12-23, questions 3220
+## Mountain ranges in the tall world (384 blocks since question 3830) (Block, 2026-12-23, questions 3220
 ## to 3224): peaks near 200 m wherever the mountain noise is highest, near the
 ## start too (3221); mostly walkable in half-metre steps with cliff faces on
 ## some slopes (3223); conifers thinning to a tree line about 60 m below the
