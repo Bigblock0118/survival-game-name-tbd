@@ -60,6 +60,8 @@ See `steam-ai-disclosure-draft.md` for why that matters for Steam.
 
 ## 3. Supplied by Block or Kyle: how they were made is NOT recorded
 
+**Newer evidence (2026-12-26): section 7 and the [addendum record](provenance/2026-12-26-chatgpt-addendum.md) say more about the motion, UI and fireplace packs than the rows below; where they differ, read both and note the source of each.**
+
 The repository calls these "Block's art packs".
 It never says which tool or person made them, or under which licence.
 Block and Kyle know.
@@ -107,7 +109,8 @@ Checked on `main` on 2026-12-26 (this section said on 2026-12-24 that none of it
 It says Claude did earlier procedural textures, code-generated tree, wildlife and object models, and the art's integration, texture mapping, model rendering and animation.
 The list names no files, so it matches the pull requests above by kind only.
 
-Not settled by any of this: whether "ChatGPT" means pictures made by an image generator or models and textures that Codex's scripts drew from ChatGPT's descriptions (Codex runs inside the ChatGPT app, and the pull requests say the plant art was "made by `tools/plants/bog_models.py`"), and which plan or account was used.
+Not settled by this list alone: whether "ChatGPT" means pictures made by an image generator or models and textures that scripts drew (Codex runs inside the ChatGPT app, and the pull requests say the plant art was "made by `tools/plants/bog_models.py`").
+The addendum of 2026-12-26 (section 7) says the later natural-history and item art is script-generated, with the generators preserved, and that the plan was ChatGPT Plus (Kyle).
 Kyle's pull requests say it is the art itself, so Block's 2026-12-24 statement that outside art was only reference does not cover it.
 Each file that ships from this goes in this register as AI-assisted, with the tool named, once Kyle says how it was made.
 Decide whether the game will carry AI-generated pictures at all: that decides the Steam form's answer (see the disclosure draft).
@@ -126,8 +129,34 @@ Nothing for the store page has been made yet.
 
 ## 6. Checks before release
 
-1. Answer the questions in section 3, then fix that table.
+1. Answer the questions in section 3 and the open items in section 7, then fix those tables.
 2. Ship the Apache 2.0 and OFL texts and a short credits screen (fonts; CC0 authors are optional but already collected).
 3. Decide the unused smooth `.glb` files: delete them or accept they ship.
 4. Re-run the sound counts: `git ls-files assets/sounds | grep -c wav` and compare with `SOURCES.md` after pull request 785 merges.
 5. Update this file whenever a pull request adds art.
+
+## 7. Evidence received 2026-12-26: the provenance addendum
+
+Block passed on an "artwork provenance addendum" dated 2026-12-26, written for Kyle, Block and Claude.
+It is a report, kept here as evidence: its own to-do list is not an instruction from Block or Kyle.
+The full record is [provenance/2026-12-26-chatgpt-addendum.md](provenance/2026-12-26-chatgpt-addendum.md).
+The photograph references it lists (titles and links, no photographs) are kept in the vault's rights page.
+
+Each line says what the addendum adds and where it differs from what was recorded before.
+
+| Group | Recorded before | The addendum (2026-12-26) | Now |
+|---|---|---|---|
+| Motion pack v03 | "Made with ChatGPT (Kyle, 2026-12-26)", method open | ChatGPT delivery of 2026-12-17; skeletal clips exported from Blender, not image generation; both shipped GLBs match the archive by SHA-256 | Maker and method known. Keyframe script and any hand edits unknown. |
+| UI pack | Maker ChatGPT (Kyle), method open | Delivery of 2026-12-17; 45 pictures are ChatGPT originals with the script-or-generator question open; 3 plates rendered from game models; 44 of 44 imported files match; fonts are separate | Maker known. Method of the 45 and the smokehouse cutaway unverified. |
+| Fireplace and smoke | Maker ChatGPT (Kyle), method open | Delivery of 2026-12-17; flame flipbook and the four smoke puffs match the archive; first drawing method unverified | Maker known. Method unverified. |
+| Bog, moor, nests, mushrooms, sand, leaf litter, legacy items, terrain refresh, tree textures | "ChatGPT's" in Kyle's pull requests; image generator or script unknown | Made by scripts ChatGPT wrote; generators preserved; photographs only as references | Method known where the generator is kept. Nest scripts are not in this repository. |
+| Older tree models and textures, 32 tool models, mussel shell, 13 terrain albedo textures | Kyle: ChatGPT (same day) | "Need independent source verification"; origin not established | **Still unknown.** The two statements disagree and both stay on record. |
+| Account and plan | Unknown | ChatGPT Plus, confirmed by Kyle for the 2026-12-17 to 2026-12-23 deliveries; no invoice seen | Plan stated by Kyle. Invoice and account holder open. |
+| Terms | Not checked | OpenAI's consumer Terms of Use (effective 2026-01-01) assign OpenAI's interest in output to the user as far as the law allows; no claim of exclusive copyright | Read once, by the addendum's author. Not a legal opinion. |
+| Hand finishing | Unknown | None documented in the archives; later human changes unverified | Unknown until Kyle and Block attest. |
+| Title video | Replaced by a recording of the game (Block, 2026-12-24) | Says the same | No change. |
+
+Who can answer what is still open:
+- **Kyle:** hand edits; the scripts or records for the UI pictures, flame, smoke and baked maps; the invoice and account; the older tree, tool, mussel and terrain packs.
+- **Block:** any Grok or Meshy material that ships and the Meshy plan; whether AI-made pictures ship at all; the Steam answer.
+- Do not write "hand-drawn", "exclusive copyright" or "all AI art was only reference" anywhere without a record that says so.
