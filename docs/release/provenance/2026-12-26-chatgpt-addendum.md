@@ -60,14 +60,24 @@ Anything marked open is not in the game yet, so it is not in the Steam inventory
   The Business terms are separate.
   Nobody has checked whether the account used was a personal one, which the addendum assumes.
 
+## Block's statement (2026-12-26, after the addendum)
+
+Block wrote: "the answers would cover the art nothing was hand made by myself or kyle. and if it isnt attributed to kyles claude it is chat gpt" (Block, 2026-12-26 09:17 UTC).
+This is Block's statement, kept apart from what the files themselves show.
+Read with the addendum it means three things:
+- Nobody, Block or Kyle, made any of this art by hand.
+  It is Block's word for both of them; Kyle has not attested in his own words.
+- Art that is not attributed to Kyle's Claude was made by ChatGPT.
+  That covers the older tree models and textures, the 32 tool models, the mussel shell and the 13 terrain textures, which the addendum could not trace.
+  For those four packs the maker is now ChatGPT on Block's statement, not on a record in the files.
+- It does not say how any of it was first drawn (a script or an image generator), so that stays unverified.
+
 ## Still unknown
 
-- Whether anyone painted, sculpted, edited a texture or keyframed a motion by hand: Kyle and Block to say (who, which files, when, with what tool), or to state that nobody did.
+- Hand finishing: Block says nobody did any (above); Kyle's own attestation is still wanted for the record.
 - The first authoring method of the UI pictures, the smokehouse cutaway, the flame and smoke images and the six baked maps: a script or an image generator.
   The scripts or tool records, if they exist, are with Kyle.
 - A covering invoice and the account holder, for the Plus plan; the plan for any art made on other dates.
-- The older tree models and their textures, the 32 tool models, the mussel shell and the 13 terrain albedo textures.
-  Kyle's note of the same day says ChatGPT made them; the addendum says they need their own source check.
-  Both are in the register, and they stay marked unknown until a record turns up.
+- The older tree models and their textures, the 32 tool models, the mussel shell and the 13 terrain albedo textures: the maker is ChatGPT on Kyle's note and Block's statement, but no file or archive shows it, and how they were drawn is unverified.
 - Any Grok or Meshy material that ships, and the Meshy plan (register sections 3 and 4).
 - Block's and Kyle's decision on whether AI-made pictures ship at all.

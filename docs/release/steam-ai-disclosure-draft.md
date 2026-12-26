@@ -46,7 +46,7 @@ Sorted by how clear it is:
 | Art redrawn from AI concept art (most textures, icons, voxel models) | Block said on 2026-12-24 that Grok, Meshy AI and ChatGPT made concept art only, used as examples, and that Claude drew a pixelated version | **Not AI-image or AI-3D output**, but drawn by AI assistants from AI-made references, as Block described it. Kyle's note and the addendum of 2026-12-26 describe the later natural-history and item art differently (next rows), so this row may cover less than it did. Same judgement call as the generator row, see question 1. |
 | Title screen campfire video (`title.ogv`) | Recorded from the game itself with the capture tool (Block, 2026-12-24, replacing the Grok clip "to avoid risk") | **No** entry of its own: it is the game's own render, like a screenshot. The Grok clip it replaced no longer ships. |
 | Motion clips, UI pictures, flame and smoke images (delivered 2026-12-17) | ChatGPT delivered them (addendum, 2026-12-26; Kyle). The clips are skeletal animation exported from Blender, not an image model. The UI pictures and the flame and smoke images were first drawn by a script or an image generator: **unverified**. Three guide plates were rendered from game models. | **Yes, AI-made (ChatGPT).** Disclose them. Register section 7. |
-| Tree models, tool models, mussel shell, 13 terrain textures (older packs) | Kyle's note says ChatGPT; the addendum says their source still needs its own check | **Probably yes (ChatGPT), unverified.** Register sections 3 and 7. |
+| Tree models, tool models, mussel shell, 13 terrain textures (older packs) | Kyle's note and Block's statement of 2026-12-26 say ChatGPT; the addendum could not trace them and no file shows it | **Yes, AI-made (ChatGPT) on Block's word; how they were drawn is unverified.** Register sections 3 and 7. |
 | Later natural-history and item art (moor, fen and bog, nests and eggs, mushrooms, sand, leaf litter, legacy items, terrain refresh, tree textures) | Scripts that ChatGPT wrote build the voxel geometry and draw the pixels; photographs were references only (addendum). The addendum says this is not image generation. | **Yes.** The addendum advises counting script-generated art as pre-generated AI content too. Part of it is on `main` (moor, bog, some nests); the rest is in open pull requests (705, 707, 722, 731, 628, 630, 679). |
 | Store page and trailers | Nothing made yet. `docs/promotion/` has Codex-assembled drafts of our own footage and art, with no AI voice or music | **Depends on what is made.** Disclose any AI picture, voice or music used there. |
 
@@ -57,8 +57,7 @@ Sorted by how clear it is:
 > Much of that art was made by scripts that build the geometry or draw the pixels; some older delivered images have no preserved record of how they were first drawn.
 > The developers directed, reviewed and chose the art and put it into Godot.
 > Real photographs were visual references for the nature art and were not used as pixels.
-> [UNKNOWN, Kyle to confirm: the older tree and tool models, the mussel shell and 13 terrain textures were made with ChatGPT; the addendum could not show it.]
-> [UNKNOWN, Kyle and Block: whether anyone finished any of it by hand. Do not write that anything was hand-drawn without a record.]
+> Block says none of it was made by hand by him or Kyle; the older tree, tool, mussel and terrain art is ChatGPT's on his word, though no record shows how it was first drawn. [Kyle to confirm in his own words before submitting.]
 > Music and recorded sounds are public-domain (CC0) works by human authors.
 > No AI generates content while the game is running.
 
@@ -80,11 +79,11 @@ A form that says "none" while a pack was machine-made is the risk to avoid, and 
    Is it fine to say the field guide and item text were written with AI assistance?
    If not, someone has to say what was rewritten by hand.
 3. **The older packs (Kyle).**
-   Kyle says ChatGPT made the older tree models, the tool models, the mussel shell and the 13 terrain textures; the addendum of 2026-12-26 says they still need their own source check.
-   Kyle should say how they were made and whether any shipped as it came, and keep any record he has.
+   Kyle and Block say ChatGPT made the older tree models, the tool models, the mussel shell and the 13 terrain textures (Block, 2026-12-26: anything not Kyle's Claude's is ChatGPT's); the addendum could not trace them.
+   Kyle should keep any record of how they were drawn and confirm none shipped finished by hand.
 4. **Whether AI-made pictures ship at all, and hand finishing.**
    The motion, UI and fireplace packs, and the later script-made art, are ChatGPT output (addendum, Kyle).
-   Block and Kyle decide whether they stay, and say whether anyone finished any of it by hand.
+   Block and Kyle decide whether they stay. Block says nobody finished any of it by hand; Kyle should say so himself.
    If the game is to carry none, say so before pull requests 705, 707, 722 and 628 merge.
 5. **Store page and trailers.**
    Will any picture, voice or music on the store page be AI-made?

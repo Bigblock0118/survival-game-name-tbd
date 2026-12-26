@@ -150,13 +150,18 @@ Each line says what the addendum adds and where it differs from what was recorde
 | UI pack | Maker ChatGPT (Kyle), method open | Delivery of 2026-12-17; 45 pictures are ChatGPT originals with the script-or-generator question open; 3 plates rendered from game models; 44 of 44 imported files match; fonts are separate | Maker known. Method of the 45 and the smokehouse cutaway unverified. |
 | Fireplace and smoke | Maker ChatGPT (Kyle), method open | Delivery of 2026-12-17; flame flipbook and the four smoke puffs match the archive; first drawing method unverified | Maker known. Method unverified. |
 | Bog, moor, nests, mushrooms, sand, leaf litter, legacy items, terrain refresh, tree textures | "ChatGPT's" in Kyle's pull requests; image generator or script unknown | Made by scripts ChatGPT wrote; generators preserved; photographs only as references | Method known where the generator is kept. Nest scripts are not in this repository. |
-| Older tree models and textures, 32 tool models, mussel shell, 13 terrain albedo textures | Kyle: ChatGPT (same day) | "Need independent source verification"; origin not established | **Still unknown.** The two statements disagree and both stay on record. |
+| Older tree models and textures, 32 tool models, mussel shell, 13 terrain albedo textures | Kyle: ChatGPT (same day) | "Need independent source verification"; origin not established | Maker: ChatGPT, on Kyle's note and **Block's statement of 2026-12-26 (below)**; no file or archive shows it. Method unverified. |
 | Account and plan | Unknown | ChatGPT Plus, confirmed by Kyle for the 2026-12-17 to 2026-12-23 deliveries; no invoice seen | Plan stated by Kyle. Invoice and account holder open. |
 | Terms | Not checked | OpenAI's consumer Terms of Use (effective 2026-01-01) assign OpenAI's interest in output to the user as far as the law allows; no claim of exclusive copyright | Read once, by the addendum's author. Not a legal opinion. |
-| Hand finishing | Unknown | None documented in the archives; later human changes unverified | Unknown until Kyle and Block attest. |
+| Hand finishing | Unknown | None documented in the archives; later human changes unverified | Block says nobody, Block or Kyle, made any art by hand (below). Kyle has not attested himself. |
 | Title video | Replaced by a recording of the game (Block, 2026-12-24) | Says the same | No change. |
 
+**Block's statement (2026-12-26 09:17 UTC):** "the answers would cover the art nothing was hand made by myself or kyle. and if it isnt attributed to kyles claude it is chat gpt".
+It is Block's word, kept apart from what the files show.
+It means no hand-made art by Block or Kyle, and ChatGPT as the maker of anything not attributed to Kyle's Claude, which covers the older packs the addendum could not trace.
+It does not say whether a script or an image generator first drew any of it.
+
 Who can answer what is still open:
-- **Kyle:** hand edits; the scripts or records for the UI pictures, flame, smoke and baked maps; the invoice and account; the older tree, tool, mussel and terrain packs.
+- **Kyle:** his own word on hand edits (Block has said none); the scripts or records for the UI pictures, flame, smoke and baked maps and for how the older packs were drawn; the invoice and account.
 - **Block:** any Grok or Meshy material that ships and the Meshy plan; whether AI-made pictures ship at all; the Steam answer.
 - Do not write "hand-drawn", "exclusive copyright" or "all AI art was only reference" anywhere without a record that says so.
