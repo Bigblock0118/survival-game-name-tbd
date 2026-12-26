@@ -566,6 +566,14 @@ func request_throw(pid: int, dir: Vector3) -> Dictionary:
 	return Hunting.throw(self, pid, dir)
 
 
+## Hold right click with a harpoon's line out: haul the animal on it in a
+## beat (HarpoonLines; Kyle, 2026-12-24).
+func request_haul_line(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return HarpoonLines.haul(self, pid)
+
+
 ## Collect a loose cell by hand, whatever is selected (hold E).
 func request_scoop(pid: int, target: Dictionary) -> Dictionary:
 	if not players.has(pid) or target.get("kind", "") != "voxel" or _asleep(pid):
@@ -678,6 +686,7 @@ func tick(delta: float) -> void:
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
 		Strandings.step(self)   # now and then a dead whale on a beach (sea animals)
+		HarpoonLines.tick(self)   # lines whose animal died or was let go
 	t = FrameTimes.lap("tick: animals", t)
 	if people:
 		Settlements.step(self, delta)   # the bands' people near players (settlements, first test version)

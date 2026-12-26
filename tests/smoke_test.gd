@@ -440,6 +440,7 @@ func _steps() -> Array:
 		["smoke_moor_gives", func() -> void: load("res://tests/smoke_moor_gives.gd").run(self, _find_flat_site(150, 236))],
 		["smoke_playtest_fixes", func() -> void: load("res://tests/smoke_playtest_fixes.gd").run(self, _find_flat_site(440, 260))],
 		["smoke_spear_thrust", func() -> void: load("res://tests/smoke_spear_thrust.gd").run(self, _find_flat_site(360, 300))],
+		["smoke_harpoon_line", func() -> void: load("res://tests/smoke_harpoon_line.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_strikes", func() -> void: load("res://tests/smoke_strikes.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_ground_raids", func() -> void: load("res://tests/smoke_ground_raids.gd").run(self, _find_flat_site(360, 300))],
 		["smoke_tap_bark", func() -> void: load("res://tests/smoke_tap_bark.gd").run(self, Vector3i(-1, -1, -1))],
