@@ -19,8 +19,25 @@ What is built:
   CI, the playtest release and the Update button still use "Windows Desktop" only, so nothing changes for players yet.
 - `tools/export/bake_compare.ps1` exports both presets on Block's PC and writes the export time and the exe and PCK sizes.
 - `tools/bench/first_start.ps1` starts each build with Godot's shader caches deleted and writes the time until the window shows and the processor seconds used, three runs each.
-- Checked here: the preset file parses and `--export-pack` with it works.
-  Not checked here: the bake itself (no graphics card), so no numbers yet.
+- The scripts were run on Block's PC (Windows, RTX 4070) on 2026-12-26 from a worktree of this branch; they had three bugs, fixed in commit cf8d26f1d.
 
-Decision after Block's test: keep the baked preset for the weekly playtest build only if the first start is clearly shorter; otherwise delete the preset.
-Making it the normal build would need a PC-side export step, since CI cannot bake.
+Result (three cold first starts of each build, alternating):
+
+| | Windows Desktop | with baked shaders |
+|---|---|---|
+| Export time | 21.2 s | 43.2 s |
+| pck size | 330.4 MB | 340.6 MB |
+| exe size | 99.7 MB | 99.7 MB |
+| Window shows | 0.5 to 0.6 s | 0.5 to 0.6 s |
+| CPU seconds in the first 30 s, Godot's cache cleared | 5.9 to 7.1 | 4.8 to 5.5 |
+| Same, graphics driver's cache cleared too | 14.0 to 14.7 | 13.3 to 14.1 |
+
+- The bake ran ("Baking shaders (483 steps)") with no errors in the log.
+- With the driver's own cache empty, as on a new player's PC, both builds use 13 to 15 s of CPU and baking saves about 4%.
+  Most of a new player's first-start cost is the driver compiling, which baking doesn't remove.
+- Three runs each is a small sample, and the PC was busy for part of the session (one run is noisy).
+  Whether baking means less stutter in game was not measured.
+
+Recommendation: don't keep the baked preset.
+It doubles the export time, can only be made on Block's PC (CI cannot bake), and saves little where it matters.
+Block decides whether to keep the preset anyway for playtest builds.

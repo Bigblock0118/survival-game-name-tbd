@@ -173,4 +173,4 @@ Each F10 run is done after standing still for a minute, so new land has finished
 - The voxel speed research (`docs/report/2026-12-21-voxel-speed-research.md`, questions 1620 to 1629) is the other input: question 1629 is the preset below Low, and question 1628 asked how to write the tiers (target, resolution and preset); Block's tiers give the preset and frame rate, and the screen resolution for each tier is still open there.
   Nothing is built until Block or Kyle answers them.
 
-- Shader baking on export (Block asked 2026-12-26; draft pull request): a second preset, "Windows Desktop (baked shaders)", and two PC scripts to compare first start; CI cannot bake (headless, Linux), so it stays a PC-side try until Block's numbers say whether to keep it. See `docs/report/2026-12-26-shader-baking.md`.
+- Shader baking on export (Block asked 2026-12-26; draft pull request 890): tried on Block's PC; it saved about 4% of first-start CPU time with a cold driver cache (20 to 25% with the driver's cache kept), doubled the export time and can't be made in CI, so the recommendation is not to keep it. See `docs/report/2026-12-26-shader-baking.md`.
