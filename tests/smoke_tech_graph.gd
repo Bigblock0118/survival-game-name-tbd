@@ -23,8 +23,10 @@ static func run(t) -> void:
 	t.check((hafted["ins"] as Dictionary).has("stone_axe_head") and (hafted["ins"] as Dictionary).has("haft"),
 		"the hafted axe's box is joined to its head and haft")
 	var casting: Dictionary = nodes.get("cast_axe_head", {})
-	t.check(not casting.is_empty() and (casting["ins"] as Dictionary).has("axe_mould"),
-		"a process joins boxes too: the axe mould makes the cast axe head")
+	t.check(not casting.is_empty() and (casting["ins"] as Dictionary).has("group:clay_moulds"),
+		"a process joins boxes too: a baked clay mould makes the cast axe head")
+	t.check(g["of"]["axe_mould"] == g["of"]["hoe_mould"] and g["of"]["unfired_axe_mould"] == g["of"]["unfired_hoe_mould"] and g["of"]["axe_mould"] != g["of"]["unfired_axe_mould"],
+		"the moulds are two boxes: unfired and baked")
 	var has_tool_edge := false
 	for nid in nodes:
 		for src in nodes[nid]["ins"]:

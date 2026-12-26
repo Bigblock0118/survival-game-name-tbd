@@ -145,7 +145,6 @@ static func build() -> Dictionary:
 	# 1. Every way to come by an item: {"in": [item ids], "works": [{"word", "ok"}], "kind"}.
 	var ways := {}
 	var touched := {}   # items that take part in the graph
-	var best_tool := {}   # work key -> earliest tool item
 	for rid in needs:
 		var r: Dictionary = recipes[rid]
 		var outs: Array[String] = [str(r.get("output", ""))]
