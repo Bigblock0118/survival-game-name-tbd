@@ -51,8 +51,8 @@ static func pick_spot(a: GameAuthority, e: Dictionary) -> Vector3:
 		var ang := WorldGenerator.hash3(id, day, t, SALT) * TAU
 		var d := r * (0.25 + 0.75 * WorldGenerator.hash3(id, day, t, SALT + 1))
 		var p = Animals.land_spot(a, pos.x + cos(ang) * d, pos.z + sin(ang) * d, pos.y)
-		if p == null or Animals.fenced_off(a, e["species"], p):
-			continue
+		if p == null or Animals.fenced_off(a, e["species"], p) or StoreRooms.indoors(a.world, p):
+			continue   # wild animals don't bed down in your rooms (Kyle, 2026-12-24)
 		var s := cover_score(a, kind, p)
 		if s > best_score + 0.01:
 			best_score = s
