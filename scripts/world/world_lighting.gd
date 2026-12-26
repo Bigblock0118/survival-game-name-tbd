@@ -37,6 +37,10 @@ var cave_sky := 1.0
 var shadows_on := true
 var last := {}
 var _view_m := 160.0
+## Sea fog where the eye is, 0-1, eased (SeaFog; Kyle, question 4954).
+var sea_fog := 0.0
+var _sea_fog_target := 0.0
+var _sea_fog_t := 0.0
 var _mist_y := NAN
 var _sky_key := Vector4(INF, INF, INF, INF)
 var _star_key := Vector2(INF, INF)
@@ -81,6 +85,15 @@ func _init() -> void:
 	sun.shadow_blur = 1.5
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY   # the sky draws its own discs
 	add_child(sun)
+
+
+## Look up the sea fog where the eye is, twice a second (main, each frame).
+func follow_sea_fog(world: VoxelWorld, pos: Vector3, hours: float, delta: float) -> void:
+	_sea_fog_t -= delta
+	if _sea_fog_t > 0.0:
+		return
+	_sea_fog_t = 0.5
+	_sea_fog_target = SeaFog.strength(world, pos, hours)
 
 
 ## Graphics options that touch the light (main.apply_graphics).
@@ -129,6 +142,21 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	env.background_energy_multiplier = 1.0 + flash * 2.5
 	env.fog_light_color = s["fog"]
 	env.fog_light_energy = float(s["fog_energy"]) * cave_mult
+	# Sea fog (question 4954): thicker fog toward a few tens of metres of
+	# sight, greyed toward the daylight's own white.
+	sea_fog = lerpf(sea_fog, _sea_fog_target, clampf(delta * 0.25, 0.0, 1.0)) if delta > 0.0 else _sea_fog_target
+	var base := float(SkyLight.cfg()["fog"]["density_per_view"]) / _view_m
+	if sea_fog > 0.001:
+		var sf := SeaFog.cfg()
+		env.fog_density = lerpf(base, maxf(base, SeaFog.density(float(sf["view_m"]))), sea_fog)
+		var grey := Color(sf["colour"][0], sf["colour"][1], sf["colour"][2]) * clampf(float(s["ambient_energy"]) / 0.6, 0.05, 1.0)
+		env.fog_light_color = (s["fog"] as Color).lerp(grey, sea_fog)
+		env.fog_sun_scatter = float(SkyLight.cfg()["fog"]["sun_scatter"]) * (1.0 - sea_fog)
+		env.fog_sky_affect = lerpf(float(SkyLight.cfg()["fog"]["sky_affect"]), 1.0, sea_fog)   # the sky and sun lost in it
+	elif env.fog_density != base:
+		env.fog_density = base
+		env.fog_sun_scatter = float(SkyLight.cfg()["fog"]["sun_scatter"])
+		env.fog_sky_affect = float(SkyLight.cfg()["fog"]["sky_affect"])
 	# Morning mist: height fog that settles a little below the eye and
 	# follows the ground slowly as you move.
 	var fc: Dictionary = SkyLight.cfg()["fog"]
