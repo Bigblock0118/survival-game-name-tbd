@@ -543,11 +543,20 @@ static func paddle(a: GameAuthority, pid: int, on: bool) -> Dictionary:
 ## +1 turns left (A), -1 right (D); `mult` the paddle and load share.
 ## The bow leads: where it would leave deep enough water (a bank, a shallow,
 ## a bridge deck) the canoe stops, and can still turn and back off. A
-## current carries it. Returns {pos, heading, speed, grounded}.
+## current carries it. `spin` is how fast it was turning (radians a second):
+## a boat with `turn_accel_dps2` swings into and out of a turn at that rate
+## instead of all at once (Kyle, 2026-12-26: the hide boat's turns were
+## "very snappy"); one without it turns at once, as the dugout always has.
+## Returns {pos, heading, speed, grounded, spin}.
 static func step(world: VoxelWorld, e: Dictionary, pos: Vector3, heading: float, speed: float,
-		fwd: float, turn: float, mult: float, delta: float) -> Dictionary:
+		fwd: float, turn: float, mult: float, delta: float, spin: float = 0.0) -> Dictionary:
 	var c := cfg(e)
-	heading = wrapf(heading + turn * deg_to_rad(float(c.get("turn_dps", 70.0))) * delta, -PI, PI)
+	var want := turn * deg_to_rad(float(c.get("turn_dps", 70.0)))
+	if c.has("turn_accel_dps2"):
+		spin = move_toward(spin, want, deg_to_rad(float(c["turn_accel_dps2"])) * delta)
+	else:
+		spin = want
+	heading = wrapf(heading + spin * delta, -PI, PI)
 	var target := fwd * float(c.get("paddle_mps", 1.6)) * mult
 	if fwd < 0.0:
 		target *= float(c.get("back_mult", 0.5))
@@ -572,7 +581,7 @@ static func step(world: VoxelWorld, e: Dictionary, pos: Vector3, heading: float,
 	var s := surface(world, np.x, np.z, hull_y, true)   # riding the waves at sea
 	if s != -INF:
 		np.y = s - float(c.get("draft_m", 0.15)) + seat_m(e)
-	return {"pos": np, "heading": heading, "speed": speed, "grounded": grounded}
+	return {"pos": np, "heading": heading, "speed": speed, "grounded": grounded, "spin": spin}
 
 
 ## Where a seated player at `pos` gets out, looking along `look`: the first
