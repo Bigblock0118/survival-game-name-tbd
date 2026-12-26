@@ -26,7 +26,7 @@ static func run(t) -> void:
 	var head := MaterialAdvice.ranked("hafted_stone_axe", 0)
 	var stones := _mats(head)
 	stones.sort()
-	var want: Array = (GameData.recipe("axe_head")["stones"] as Array).duplicate()   # granite and limestone cobbles don't knap (Block, 2026-12-25)
+	var want: Array = (GameData.recipe("axe_head")["stones"] as Array).duplicate()   # limestone cobbles don't knap, granite does, roughly (Block, 2026-12-26)
 	want.sort()
 	t.check(stones == want, "a stone axe head ranks exactly the stones that knap (got %s)" % [stones])
 	# Chopping heads count toughness (Block, question 3130): quartzite and
@@ -119,5 +119,5 @@ static func run(t) -> void:
 	MaterialAdvice.stock_line(qstack)
 	MaterialAdvice.tree_line("birch")
 	t.check((Engine.get_meta(MaterialAdvice.CACHE) as Dictionary).size() == keys_before, "a second look at the same stone or a wood adds nothing to the cache")
-	t.check(MaterialAdvice.stock_line(Quality.make_stack("chert_nodule", 1, [{"material": "obsidian", "condition": "sound"}])).contains("of 6 stones"), "obsidian ranks among the knapping stones only")
+	t.check(MaterialAdvice.stock_line(Quality.make_stack("chert_nodule", 1, [{"material": "obsidian", "condition": "sound"}])).contains("of 7 stones"), "obsidian ranks among the knapping stones only")
 	t.check(MaterialAdvice.stock_line(Quality.make_stack("stone_hand_axe", 1)) == "", "a finished tool on the ground gets no stock line")

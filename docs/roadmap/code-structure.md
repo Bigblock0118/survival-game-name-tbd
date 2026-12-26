@@ -4,6 +4,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 
 ## Status
 
+- **Startup data checks** (first draft on main (pull request 909)). Check process outputs, loot, seeds, station items, live species, tool forms and recipe metals after merging the data parts and mods.
+
 - **Block storage** (moved from the status table in `ROADMAP.md`, 2026-12-18): Step 1 (states, palettes, per-block data, saves by name): first draft built. Step 2, shapes (posts and bedding, support and falling): first draft built. Facing, two-block pieces, opening pieces, beams, rafters, sloped roofs and corner pieces: first draft on main (M5)
 
 ## Plan

@@ -52,6 +52,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-25 · Check woodpile weight rounding across platforms in tests/smoke_target_hints.gd. Reproduced in the PR 904 run on 65af8c902. Windows shows 2.3 kg for woodpile two and 2.2 kg reproduces all five printed expected hashes out of 44 differences · Owner: Block · done (Claude Code: `Units._fmt` rounds ties itself; see `docs/report/2026-12-26-units-rounding.md`)
+
 - 2026-12-24 · review the approved Q1940 knapping rings in the game and check the struck faces on a graphics card · PR 690 · Owner: Block · open; Review by Claude Code in PR 690: code and checks pass, waits for Block's look in the game
 - 2026-12-24 · check partial leather pickup and elapsed time across steeping (review in PR) · PR 672 · Owner: Block · done (fixed in PR 672)
 - 2026-12-24 · check both rack refusals for known poisonous mushrooms and correct premature status claims (review in PR) · PR 674 · Owner: Block · open

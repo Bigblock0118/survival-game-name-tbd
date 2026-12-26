@@ -76,6 +76,33 @@ static func run(t, site: Vector3i) -> void:
 	t.check(FoodLiquids.wants_lamp(a, held, {"kind": "entity", "id": lamp}), "a container of linseed oil can be poured into a lamp")
 	r = a.request_place(1, "", {"kind": "entity", "id": lamp})
 	t.check(r.get("action", "") == "fill_lamp" and float(le["stack"]["burn_h"]) > 0.0, "the oil fuels the lamp (%s of light)" % Fires.game_time(float(le["stack"].get("burn_h", 0.0))))
+	# The same press and lamp can take beech nut oil once the trough is empty.
+	t._clear_inv()
+	a.give(1, "beech_nuts", 3)
+	t._select("beech_nuts")
+	t.check(RightClick.eats(a, 1, "beech_nuts", {"kind": "none"})
+		and not RightClick.eats(a, 1, "beech_nuts", tgt) and RightClick.sends(a, 1, "beech_nuts", tgt)
+		and not Juicing.is_mash("beech_nuts"), "eat raw nuts away from the press, press them without cloth")
+	r = a.request_place(1, "", tgt)
+	t.check(r.get("action", "") == "fill_press" and JuicePress.loaded(e) == 3
+		and a.count_item(1, "beech_nuts") == 0, "one pressing uses three beech nuts")
+	for i in n:
+		t.tick(int(JuicePress.turn_seconds() * 1000.0) + 50)
+		r = a.request_swing(1, tgt)
+		if r.get("completed", false):
+			break
+	tr = e["trough"]
+	t.check(r.get("completed", false) and Liquids.kind(tr) == "beech_nut_oil"
+		and absf(Liquids.amount(tr) - JuicePress.litres_of("beech_nuts")) < 0.001
+		and JuicePress.loaded(e) == 0 and e["pulp"].is_empty(), "the nuts yield beech nut oil without flax cake")
+	a.give_stack(1, Quality.make_stack("bark_container"))
+	t._select("bark_container")
+	r = a.request_place(1, "", tgt)
+	t.check(r.get("action", "") == "draw_press" and Liquids.kind(Inventory.held(a.inventory(1))) == "beech_nut_oil",
+		"draw beech nut oil into a container")
+	le["stack"]["burn_h"] = 0.0
+	r = a.request_place(1, "", {"kind": "entity", "id": lamp})
+	t.check(r.get("action", "") == "fill_lamp" and float(le["stack"]["burn_h"]) > 0.0, "beech nut oil fuels a lamp")
 	a.entities.remove(lamp)
 	a.entities.remove(pid)
 	t._clear_inv()

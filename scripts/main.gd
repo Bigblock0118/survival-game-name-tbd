@@ -293,6 +293,7 @@ func _start_net(launch: Dictionary) -> void:
 	authority.player_died.connect(net.host_died)
 	authority.player_died.connect(_note_one_life_end)
 	authority.player_pushed.connect(net.host_pushed)
+	authority.prank_struck.connect(net.host_prank_struck)   # PRANK: remove before release (Kyle, 2026-12-24)
 	net.joined.connect(_on_net_joined)
 	net.left.connect(_back_to_menu)
 	net.result_arrived.connect(_on_net_result)
@@ -1236,7 +1237,7 @@ func _update_hud(slow := true) -> void:
 	hf["asleep"] = bool(v.get("asleep", false))
 	var step := start_tips.update(hf, inv)
 	hud.set_step(step)
-	var hint := hints.hint(hf) if step == "" else {}   # the step says the same, so the hint waits
+	var hint := hints.hint(hf) if step == "" and not start_tips.pending() else {}   # the steps say the same, so the hints wait until they are over
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
 	_playtest.hint(_hint_id, str(hint.get("text", "")))
