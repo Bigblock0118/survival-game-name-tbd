@@ -62,6 +62,7 @@ var snow_view: SnowView         # lying snow and ice in the block and water shad
 
 func _ready() -> void:
 	UserDataMove.run()   # main.tscn run on its own skips the start screen
+	PadInput.ensure(get_tree())   # gamepads (PadInput); the start screen adds it first
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# The window's close button saves first, like Esc → Quit game (Block,
 	# question 752): main handles the close request (_notification).
@@ -244,7 +245,7 @@ func _back_to_menu(notice: String) -> void:
 		return
 	if is_instance_valid(loading):
 		loading.drop()
-	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice}, true))
+	NetSession.set_launch(NetSession.launch().merged({"mode": "", "notice": notice, "password": ""}, true))
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred(START_SCENE)
 
@@ -278,10 +279,10 @@ func _start_net(launch: Dictionary) -> void:
 	coop_panel.host_requested.connect(func(port, nm, open_port):
 		if OneLife.is_over(authority):   # an ended one-life world is only looked around (question 1391)
 			hud.message("This one-life world has ended: it can't be hosted.")
-		elif net.host(port, nm, open_port) == OK:
+		elif net.host(port, nm, open_port, coop_panel.password()) == OK:
 			NetSession.remember_name(nm))   # "Your name" starts with it next time (question 2431)
 	coop_panel.join_requested.connect(func(addr, port, nm):
-		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm})
+		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm, "password": coop_panel.password()})
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	coop_panel.leave_requested.connect(_leave_coop)
@@ -304,7 +305,7 @@ func _start_net(launch: Dictionary) -> void:
 		hud.message(str(launch["notice"]), 12.0)
 	match launch["mode"]:
 		"host":
-			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp()))) == OK:
+			if net.host(int(launch["port"]), str(launch["name"]), bool(launch.get("upnp", CoopPrefs.upnp())), str(launch.get("password", ""))) == OK:
 				NetSession.remember_name(str(launch["name"]))   # question 2431
 		"join":
 			player.input_enabled = false
@@ -322,7 +323,7 @@ func _start_net(launch: Dictionary) -> void:
 			# The name only once the host has taken the join (question 2431): a
 			# refused join (another build, the name in use) leaves it as it was.
 			net.joined.connect(func(_pid: int): NetSession.remember_name(str(launch["name"])))
-			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]))
+			net.join(str(launch["address"]), int(launch["port"]), str(launch["name"]), str(launch.get("password", "")))
 
 
 ## Joined a host: this machine now plays the id the host gave it.
@@ -564,6 +565,7 @@ func apply_graphics() -> void:
 		# not a few seconds later in the middle of play.
 		_ready_regions(authority.players[local_pid]["pos"])
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
+	vp.scaling_3d_mode = GameSettings.scaling_mode_for(String(GameSettings.get_value("graphics", "scaling_mode")))
 	vp.scaling_3d_scale = float(GameSettings.get_value("graphics", "render_scale")) / 100.0
 	lighting.apply_graphics(view, shadows, float(GameSettings.get_value("graphics", "shadow_m")),
 		bool(GameSettings.get_value("graphics", "bloom")), float(GameSettings.get_value("graphics", "night_brightness")),

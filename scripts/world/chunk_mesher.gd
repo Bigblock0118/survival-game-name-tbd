@@ -56,8 +56,16 @@ static func _tint(x: int, y: int, z: int, salt: int) -> float:
 	return 0.93 + float(h) / 65535.0 * 0.12
 
 
+## A block's hash, for picking its look variant (`_layer`). The three odd
+## primes alone left the low bit as the parity of x + y + z, so a material
+## with two variants (sand, grass, dirt, granite) alternated them block by
+## block in a checkerboard (Kyle, 2026-12-25: the sea bed); the high bits are
+## folded down and mixed so neighbours pick their variants at random.
 static func _hash(x: int, y: int, z: int) -> int:
-	return ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 0x7FFFFFFF
+	var h: int = ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 0xFFFFFFFF
+	h = ((h ^ (h >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+	h = ((h ^ (h >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+	return (h ^ (h >> 16)) & 0x7FFFFFFF
 
 
 ## Texture face slot for direction d: 0 top, 1 side, 2 bottom.

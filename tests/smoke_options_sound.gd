@@ -40,6 +40,24 @@ static func _settings(t) -> void:
 	Units.set_imperial(false, false)
 	t.check(GameSettings.value_text("graphics", "view_m") == Units.length(300.0, 0) and GameSettings.value_text("sound", "master") == "80%"
 		and GameSettings.value_text("gameplay", "autosave_min") == "Every 5 min", "option values read in the player's units and words")
+	# Upscaling (FSR 1.0 beside Render scale): bilinear by default, in no preset, so choosing it never makes the preset Custom.
+	GameSettings.reset(false)
+	t.check(String(GameSettings.get_value("graphics", "scaling_mode")) == "bilinear"
+		and GameSettings.scaling_mode_for("bilinear") == Viewport.SCALING_3D_MODE_BILINEAR
+		and GameSettings.scaling_mode_for("fsr") == Viewport.SCALING_3D_MODE_FSR
+		and GameSettings.scaling_mode_for("junk") == Viewport.SCALING_3D_MODE_BILINEAR,
+		"upscaling defaults to bilinear and maps onto the viewport's scaling modes")
+	var in_preset := false
+	for pr in GameSettings.PRESETS:
+		in_preset = in_preset or pr.has("scaling_mode")
+	t.check(not in_preset, "no graphics preset sets the upscaling mode (only a player's choice does)")
+	GameSettings.set_value("graphics", "scaling_mode", "fsr", false)
+	t.check(String(GameSettings.get_value("graphics", "scaling_mode")) == "fsr" and GameSettings.preset_name() == "Medium"
+		and GameSettings.value_text("graphics", "scaling_mode") == "FSR",
+		"choosing FSR keeps the preset and reads as FSR")
+	GameSettings.set_value("graphics", "scaling_mode", "fsr2", false)
+	t.check(String(GameSettings.get_value("graphics", "scaling_mode")) == "bilinear", "an unknown upscaling choice falls back to bilinear")
+	GameSettings.reset(false)
 	GameSettings.set_value("accessibility", "mouse_sens", 150, false)
 	GameSettings.set_value("accessibility", "message_s", 200, false)
 	GameSettings.set_value("gameplay", "autosave_min", 0, false)
