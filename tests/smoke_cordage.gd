@@ -155,7 +155,15 @@ static func _wheel(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> 
 	t._clear_inv()
 	a.give_stack(1, Quality.make_stack("spinning_wheel"))
 	t._select("spinning_wheel")
-	var r: Dictionary = a.request_place(1, "", t._top_target(site + Vector3i(2, 0, 0)))
+	# Flat ground can still hold a placed item with no collider.
+	var spot := site + Vector3i(2, 0, 0)
+	for dx in range(2, 6):
+		var candidate := site + Vector3i(dx, 0, 0)
+		if Storage.free_spot(a, Storage._top_pos(t._top_target(candidate)["micro"])):
+			spot = candidate
+			break
+	t._stand(Vector3(spot) + Vector3(0.5, 1, -0.7))
+	var r: Dictionary = a.request_place(1, "", t._top_target(spot))
 	var wid: int = r.get("id", -1)
 	var we := ents.get_entity(wid)
 	t.check(SpinningWheels.is_wheel(we), "the spinning wheel is set up as placed storage (%s)" % r.get("reason", ""))
@@ -164,7 +172,6 @@ static func _wheel(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> 
 	var model := RackModels.build(we)
 	t.check(model != null and model.find_child("Pivot", true, false) != null, "the wheel builds its model with a turning wheel")
 	model.free()
-	t._stand(Vector3(site.x + 2.5, site.y + 1, site.z + 0.5) + Vector3(0, 0, -1.2))
 	# Fibre goes on the distaff; a stick does not.
 	a.give_stack(1, Quality.make_stack("stick", 1))
 	t._select("stick")
@@ -218,7 +225,7 @@ static func _wheel(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> 
 	t.check(spun.get("item", "") == "twine" and a.count_item(1, "twine") == 1 and a.count_item(1, "thread") == 0,
 		"with no fibre the wheel plies two threads into twine (%s)" % spun.get("reason", ""))
 	# Too far from it: refused.
-	t._stand(Vector3(site.x + 2.5, site.y + 1, site.z + 0.5) + Vector3(0, 0, -6.0))
+	t._stand(Vector3(spot) + Vector3(0.5, 1, -5.5))
 	t._give_raw("flax_stalks", "flax", "retted", 2)
 	t._hold_last(ToolDefs.HAND)
 	t.tick(2000)

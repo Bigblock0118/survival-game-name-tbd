@@ -67,6 +67,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Options: (a) build it next, as its own pull request: a region further than a set distance from every player is let go whole, its columns and its list of generated things packed or written beside the save, and taken back when someone returns (step 5 of `docs/roadmap/memory-release.md`, taken further); (b) leave it until a playtest shows a long trip running short of memory; (c) a simpler stop-gap, a note in the game when memory runs high that saving and loading frees it.
      Recommended: (a), since "hours of running" is what the bigger world is for.
      **Answered by Block (2026-12-26, on a card): (a), build it next, as its own pull request in its own thread, after pull request 910.**
+     Built as `FarLand`, first draft on main (pull request 930; `docs/roadmap/memory-release.md` step 6, questions 93001 and 93002).
 91009. **How the colder winter and the drift across the temperate band are reached (numbers).**
      Block gave the result (question 91007): the coldest part of winter about -5 °C at the start, and 5 °C colder or warmer at the temperate band's edges.
      Built: the day's mean still follows the year's sine (10 °C, plus or minus 10), and the cold half of the year dips up to 5 °C further (`winter_dip_c`, times the square of the sine), so midwinter's mean is -5 °C while spring, summer and early autumn stay as they were: the first day of a new game is 0.5 °C colder, the first day of winter 2.6 °C colder.
