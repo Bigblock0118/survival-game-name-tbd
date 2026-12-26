@@ -4,8 +4,8 @@ extends RefCounted
 ## same item as the chert ("make the round stones the same item as the other
 ## stones"), not ready hammerstones; a hard one (granite, quartzite, basalt)
 ## laid on solid rock and struck against it becomes a hammerstone of its
-## stone; limestone is refused as too soft and chert as too brittle; granite
-## and limestone won't knap. Found by tests/step_finder.gd.
+## stone; limestone is refused as too soft and chert as too brittle. Granite
+## knaps too, to a rougher edge (Block, 2026-12-26). Found by tests/step_finder.gd.
 
 
 static func run(t) -> void:
@@ -45,10 +45,14 @@ static func run(t) -> void:
 	no = a.request_craft_choose(1, wid, "strike_hammerstone")
 	t.check(not no.get("ok", false) and str(no.get("reason", "")).contains("shatter"), "a chert stone won't be struck into a hammerstone (%s)" % no.get("reason", ""))
 	_clear(t, a, site, wid)
-	# Granite doesn't flake to an edge.
-	wid = _lay(t, a, site, "granite")
+	# Limestone is too soft to take an edge; granite knaps, to a rougher one (Block, 2026-12-26).
+	wid = _lay(t, a, site, "limestone")
 	no = a.request_craft_choose(1, wid, "hand_axe")
-	t.check(not no.get("ok", false) and str(no.get("reason", "")).contains("flake"), "a granite cobble won't knap into a hand axe (%s)" % no.get("reason", ""))
+	t.check(not no.get("ok", false) and str(no.get("reason", "")).contains("soft"), "a limestone cobble won't knap into a hand axe (%s)" % no.get("reason", ""))
+	_clear(t, a, site, wid)
+	wid = _lay(t, a, site, "granite")
+	var yes := a.request_craft_choose(1, wid, "hand_axe")
+	t.check(yes.get("ok", false), "a granite cobble can be knapped into a hand axe (%s)" % yes.get("reason", ""))
 	_clear(t, a, site, wid)
 	# Granite, quartzite and basalt shape into a hammerstone of their own stone, with no tool.
 	for stone in ["granite", "quartzite", "basalt"]:
@@ -108,8 +112,8 @@ static func _data(t) -> void:
 			"%s starts from a bank cobble, not a hammerstone or a chert stone" % rid)
 	for rid in ["sharp_flakes", "hand_axe", "axe_head", "adze_head", "scraper"]:
 		var kr := GameData.recipe(rid)
-		t.check((kr.get("stones", []) as Array).has("chert") and not (kr.get("stones", []) as Array).has("granite") and not (kr.get("stones", []) as Array).has("limestone"),
-			"%s knaps only stones that flake" % rid)
+		t.check((kr.get("stones", []) as Array).has("chert") and (kr.get("stones", []) as Array).has("granite") and not (kr.get("stones", []) as Array).has("limestone"),
+			"%s knaps the stones that flake, and granite roughly, but not limestone" % rid)
 	var sinkers := true
 	for rid in ["fishing_net", "fishing_net_twine"]:
 		for sg in Crafting.stages(GameData.recipe(rid)):
