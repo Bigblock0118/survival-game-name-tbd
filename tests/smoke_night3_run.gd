@@ -23,6 +23,11 @@ extends RefCounted
 ##   which calls `play(t, true)` here: that player also drinks at a stream,
 ##   eats what it forages, warms up by the fire, sleeps in the hut and has to
 ##   be alive and well when the third night falls.
+## - The road with the meters on and a morning of rain on day 2 is
+##   tests/smoke_night3_rain.gd (chosen by Block on a card, 2026-12-26),
+##   which calls `play(t, true, true)`: the rain puts the fire out, the
+##   player gets wet, shelters in the hut, makes new tinder, lights the fire
+##   again and dries off by it (`_rain_spell`).
 ## - It shows the road works, not that a person finds it: that is the
 ##   uncoached playtest's job.
 ## Found by tests/step_finder.gd; it finds its own site.
@@ -36,6 +41,13 @@ const HARD := ["granite", "quartzite", "basalt"]
 const BLADES := ["chert_flake", "stone_hand_axe", "hafted_stone_axe"]
 const AXES := ["hafted_stone_axe", "stone_hand_axe"]
 const RAW_FOODS := ["bird_egg", "cattail_root"]   # what the run with the meters on eats raw
+const RAIN_FROM_H := 10.0        # the run in the rain: the hour of day 2 the rain sets in
+const RAIN_ROOF_H := 0.5         # ...and how long it is waited out under the roof at the end
+const RAIN_KIND := "rain"        # the F6 weather held meanwhile (data/climate.json debug_weather)
+const AFTER_RAIN_KIND := "cloudy"   # ...and while the fire is lit again and the player dries
+const ASH_CLEAR_SHARE := 0.5     # with the meters on: a pit this full of ash in the morning is burned out and cleared
+const ASH_FROM_H := 6.0          # ...when that is decided: from this hour
+const ASH_TO_H := 11.0           # ...to this one, so the fire is back before dark
 const UP := Vector3i(0, 1, 0)
 const NO_SITE := Vector3i(-1, -1, -1)
 
@@ -47,8 +59,10 @@ static func run(t) -> void:
 
 ## The road. With `meters` the survival meters and the weather run too, and
 ## the player looks after itself between the jobs (`_tend`, `_live_until`).
-static func play(t, meters: bool) -> void:
-	var c := _begin(t, meters)
+## With `rain` as well, it rains on the camp on the morning of day 2
+## (`_rain_spell`).
+static func play(t, meters: bool, rain := false) -> void:
+	var c := _begin(t, meters, rain)
 	if c.is_empty():
 		return
 	var ok := _sticks_and_digging_stick(c) and _tend(c) and _nettles(c) and _tend(c) and _hammerstone(c) and _stone_tools(c) \
@@ -58,7 +72,7 @@ static func play(t, meters: bool) -> void:
 		# Nobody cold waits for the dark: the hut goes up the same day, the
 		# nights are slept in it, and the days after are for water, food and wood.
 		ok = ok and _tend(c) and _hafted_axe(c) and _wattle(c) and _tend(c) and _door(c) and _hut(c) and _tend(c) \
-			and _first_night_asleep(c) and _to_the_third_night(c)
+			and _first_night_asleep(c) and (not rain or _rain_spell(c)) and _to_the_third_night(c)
 	else:
 		ok = ok and _night(c) and _hafted_axe(c) and _wattle(c) and _door(c) and _hut(c)
 	_wrap_up(c, ok)
@@ -70,13 +84,14 @@ static func play(t, meters: bool) -> void:
 
 ## The run's own player at a flat site beside solid rock, with nothing, at
 ## 08:00 on day 1. {} when the test world has no such place. The run with the
-## meters on takes the next such place, so the two never share a camp.
-static func _begin(t, meters := false) -> Dictionary:
+## meters on takes the next such place and the run in the rain the one after,
+## so no two share a camp.
+static func _begin(t, meters := false, rain := false) -> Dictionary:
 	var a: GameAuthority = t.authority
 	var w: VoxelWorld = a.world
 	var rock := NO_SITE
 	var site := NO_SITE
-	var pass_by := 1 if meters else 0
+	var pass_by := 2 if rain else (1 if meters else 0)
 	# An outcrop away from the one the other steps knap on, with flat grass near.
 	for o in w.outcrops:
 		if o.distance_to(WorldGenerator.OUTCROP_CENTER) < 150.0:
@@ -89,24 +104,27 @@ static func _begin(t, meters := false) -> Dictionary:
 			continue
 		rock = r
 		site = s
-		if pass_by <= 0:
-			break
 		pass_by -= 1
+		if pass_by < 0:
+			break
+	if pass_by >= 0:
+		site = NO_SITE   # fewer such places than runs: never share another run's camp
 	t.check(site != NO_SITE and rock != NO_SITE, "found flat ground beside solid rock to play the opening on (site %s, rock %s)" % [site, rock])
 	if site == NO_SITE or rock == NO_SITE:
 		return {}
 	var at := Vector3(site.x + 3.5, site.y + 1, site.z + 1.5)
 	a.add_player(PID, at)
 	var c := {"t": t, "a": a, "site": site, "rock": rock, "walk_s": 0.0, "work_s": 0.0, "wait_h": 0.0,
-		"goals": ProgressGoals.new(), "blocks": [], "lopped": [], "fire": -1, "fed": 0, "meters": meters,
+		"goals": ProgressGoals.new(), "blocks": [], "lopped": [], "fire": -1, "fed": 0, "meters": meters, "rain": rain,
 		"saved_hours": a.clock.hours, "saved_frozen": a.survival_frozen, "saved_scale": a.clock.time_scale,
-		"saved_climate": Climate.is_fixed(), "others": {}}
+		"saved_climate": Climate.is_fixed(), "saved_weather": Climate.weather_override(), "others": {}}
 	var before := {}
 	for e in a.entities.within_xz(at, 14.0, ["item", "fire", "workpiece"]):
 		before[int(e["id"])] = true
 	c["before"] = before
 	a.survival_frozen = not meters
 	Climate.set_fixed(not meters)
+	Climate.set_weather_override("")   # the natural weather, until the run in the rain holds its own
 	if meters:
 		_meters_on(c)
 	a.clock.time_scale = 1.0
@@ -176,6 +194,7 @@ static func _end(c: Dictionary) -> void:
 	_meters_off(c)
 	a.survival_frozen = bool(c["saved_frozen"])
 	Climate.set_fixed(bool(c["saved_climate"]))
+	Climate.set_weather_override(str(c["saved_weather"]))
 	a.clock.time_scale = float(c["saved_scale"])
 	a.clock.hours = float(c["saved_hours"])
 	a.survived_until = a.clock.hours
@@ -616,7 +635,8 @@ static func _meters_on(c: Dictionary) -> void:
 			a.players.erase(pid)
 	c["died"] = ""
 	c["low"] = {"core": 99.0, "water": 999.0, "kcal": 99999.0, "health": 999.0, "awake": 0.0, "wet": 0.0}
-	c["did"] = {"sips": 0, "trips": 0, "eggs": 0, "roots": 0, "warm_h": 0.0, "sleeps": 0, "slept_h": 0.0, "cold_wakes": 0, "wood": 0}
+	c["did"] = {"sips": 0, "trips": 0, "eggs": 0, "roots": 0, "warm_h": 0.0, "sleeps": 0, "slept_h": 0.0, "cold_wakes": 0, "wood": 0,
+		"ash_clears": 0, "relights": 0}
 	var on_died := func(pid: int, cause: String, at: Vector3) -> void:
 		if pid == PID:
 			c["died"] = "%s at %s, by (%d, %d)" % [cause, a.clock.label(), roundi(at.x), roundi(at.z)]
@@ -676,8 +696,29 @@ static func _by_fire(c: Dictionary) -> void:
 ## Feed the fire when it burns low, while the camp has raw timber.
 static func _mind_fire(c: Dictionary, below_h := 2.5, n := 3) -> void:
 	var a: GameAuthority = c["a"]
-	if _fire_lit(c) and Fires.hours_left(a.entities.get_entity(int(c["fire"]))) < below_h and _owned(c, "billet") > 0:
+	if _feedable(c) and Fires.hours_left(a.entities.get_entity(int(c["fire"]))) < below_h:
 		_feed(c, n)
+
+
+## Whether wood put on the fire now would do any good: it is lit, the camp
+## has raw timber, the pit isn't choked with ash (nothing new catches then)
+## and it isn't being left to burn out for its ash to be cleared.
+static func _feedable(c: Dictionary) -> bool:
+	var f := (c["a"] as GameAuthority).entities.get_entity(int(c["fire"]))
+	return _fire_lit(c) and not Fires.choked(f) and not bool(c.get("burn_out", false)) and _owned(c, "billet") > 0
+
+
+## The fire is cold: it never caught, burned out, or the rain put it out.
+static func _fire_cold(c: Dictionary) -> bool:
+	var f := (c["a"] as GameAuthority).entities.get_entity(int(c["fire"]))
+	return not f.is_empty() and str(f["stage"]) in ["laid", "out"]
+
+
+## How full of ash the fire pit is: 1 chokes it (the target box shows both
+## weights).
+static func _ash_share(c: Dictionary) -> float:
+	var f := (c["a"] as GameAuthority).entities.get_entity(int(c["fire"]))
+	return 0.0 if f.is_empty() else Fires.ash_kg(f) / float(Fires.cfg()["ash_max_kg"])
 
 
 ## What a player does between two jobs once a meter warns: warm up by the
@@ -897,7 +938,7 @@ static func _live_until(c: Dictionary, until_h: float) -> void:
 		var night := h >= ProgressGoals.NIGHT_FROM or h < ProgressGoals.NIGHT_TO
 		var slice := minf(0.25, until_h - a.clock.hours)
 		if bool(v.get("asleep", false)):
-			if _fire_lit(c) and Fires.hours_left(a.entities.get_entity(int(c["fire"]))) < 0.75 and _owned(c, "billet") > 0:
+			if _feedable(c) and Fires.hours_left(a.entities.get_entity(int(c["fire"]))) < 0.75:
 				a.request_wake(PID)   # the fire is burning low
 				continue
 			_wait(c, slice)
@@ -906,6 +947,17 @@ static func _live_until(c: Dictionary, until_h: float) -> void:
 			if not bool(woke.get("asleep", false)) and float(woke["core"]) < float(fa["wake_below_core_c"]) + 0.05:
 				c["did"]["cold_wakes"] = int(c["did"]["cold_wakes"]) + 1
 			continue
+		# The pit's ash (`_restart_fire`): a cold fire is cleared and lit again
+		# once no rain falls on it, and a pit half full in the morning is left
+		# to burn out for that, since ash can't be cleared from under a fire.
+		if _fire_cold(c) and float(c.get("no_fire_until", -1.0)) < a.clock.hours and not Weather.falls_on_fire(a, a.entities.get_entity(int(c["fire"]))):
+			if _restart_fire(c):
+				continue
+			c["no_fire_until"] = a.clock.hours + 2.0
+		elif not night and h >= ASH_FROM_H and h < ASH_TO_H and _fire_lit(c) and not bool(c.get("burn_out", false)) \
+				and _ash_share(c) >= ASH_CLEAR_SHARE and float(c.get("keep_fire_until", -1.0)) < a.clock.hours:
+			c["burn_out"] = true
+			_note(c, "the pit is %d%% full of ash: the fire is left to burn out, to clear it" % roundi(_ash_share(c) * 100.0))
 		_mind_fire(c)
 		if not Survival.temp_stage(v).is_empty() and _fire_lit(c):
 			_by_fire(c)
@@ -966,6 +1018,251 @@ static func _to_the_third_night(c: Dictionary) -> bool:
 	return true
 
 
+## The run in the rain's morning of day 2 (chosen by Block on a card,
+## 2026-12-26): the weather is held at rain over the camp. The fire stands in
+## the open, so it soaks and goes out however much wood is on it, and the
+## player beside it gets wet. It has no tinder left, so still in the rain it
+## scoops the cold pit's ash out (`_clear_ash`), peels new bark and shreds
+## it, then waits under the hut's roof, where the rain no longer wets it.
+## When the rain stops it lays the tinder on the fire place with dry sticks
+## and raw timber, drills the fire alight again and dries off beside it.
+static func _rain_spell(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	c["keep_fire_until"] = 24.0 + RAIN_FROM_H + 3.0   # this morning the rain sees to the fire
+	_live_until(c, 24.0 + RAIN_FROM_H)
+	if not _alive(c):
+		return false
+	if bool(a.vitals(PID).get("asleep", false)):
+		a.request_wake(PID)
+	_mind_fire(c, 4.0, 4)   # nobody can say it went out for want of wood
+	var f := a.entities.get_entity(int(c["fire"]))
+	Climate.set_weather_override(RAIN_KIND)
+	var wx := Weather.report(a.clock.hours, 0.0, Weather.place(a.world, f["pos"]))
+	var falling := float(wx["precip"]) > 0.0 and str(wx["kind"]) == "rain"
+	t.check(_fire_lit(c) and falling and Weather.falls_on_fire(a, f), "rain sets in over the camp at %s and falls on the burning fire, which stands in the open (%s, %s, %.1f h of wood on it)" % [
+		a.clock.label(), str(wx["name"]), Fires.stage_name(f), Fires.hours_left(f)])
+	if not _fire_lit(c) or not falling:
+		return false
+	# Beside the fire in the rain until it is out.
+	var out_h := float(Weather.fx()["fire_out_h"]) / float(wx["precip"])
+	var wet_before := float(a.vitals(PID)["wet"])
+	var wood_h := Fires.hours_left(f)
+	var from := a.clock.hours
+	_by_fire(c)
+	for guard in ceili((out_h + 1.0) / 0.25):
+		if not _alive(c) or str(f["stage"]) == "out":
+			break
+		wood_h = Fires.hours_left(f)
+		_wait(c, 0.25)
+	if not _alive(c):
+		return false
+	var took := a.clock.hours - from
+	var wet_rain := float(a.vitals(PID)["wet"])
+	t.check(str(f["stage"]) == "out" and wood_h > 0.5 and took >= out_h - 0.01 and took <= out_h + 0.5,
+		"the rain puts the fire out after %.2f h (%.2f h at this rain by data/climate.json), with %.1f h of wood still on it" % [took, out_h, wood_h])
+	_observe(c)
+	t.check(wet_rain >= wet_before + 10.0 and not Survival.wet_stage(a.vitals(PID)).is_empty(), "the player beside it is %s: wetness %d, from %d" % [
+		Survival.wet_name(a.vitals(PID)).to_lower(), roundi(wet_rain), roundi(wet_before)])
+	_note(c, "the rain has put the fire out")
+	# Still in the rain, what can be done for the fire is done: the cold pit's
+	# ash cleared and new tinder made.
+	_clear_ash(c)
+	var tinder := _alive(c) and _new_tinder(c)
+	if not _alive(c):
+		return false
+	var wet_work := float(a.vitals(PID)["wet"])
+	t.check(tinder and wet_work > wet_rain, "that work in the rain leaves it %s (wetness %d)" % [Survival.wet_name(a.vitals(PID)).to_lower(), roundi(wet_work)])
+	# Under the roof while it rains on.
+	_walk(c, c["hut"])
+	var wet_in := float(a.vitals(PID)["wet"])
+	_wait(c, RAIN_ROOF_H)
+	if not _alive(c):
+		return false
+	var wet_roof := float(a.vitals(PID)["wet"])
+	var roof_rate := (wet_in - wet_roof) / RAIN_ROOF_H
+	var still := Weather.precip(a.clock.hours, Weather.place(a.world, _pos(c))) > 0.0
+	t.check(still and wet_roof <= wet_in, "under the hut's roof the rain no longer wets it: wetness %d to %d in %.1f h while it rains on" % [
+		roundi(wet_in), roundi(wet_roof), RAIN_ROOF_H])
+	# The rain stops: an overcast, dry afternoon.
+	Climate.set_weather_override(AFTER_RAIN_KIND)
+	t.check(not Weather.falls_on_fire(a, f) and Weather.precip(a.clock.hours, Weather.place(a.world, f["pos"])) <= 0.0, "the rain stops at %s" % a.clock.label())
+	var relit := _relight(c)
+	if not _alive(c):
+		return false
+	var wet_lit := float(a.vitals(PID)["wet"])
+	var dry_h := _dry_off(c) if relit else -1.0
+	var v := a.vitals(PID)
+	var fire_rate := float(c["did"].get("dry_rate", 0.0))
+	t.check(relit and dry_h > 0.0 and Survival.wet_stage(v).is_empty() and fire_rate > roof_rate, "by the fire again it is dry after %.2f h (wetness %d to %d), and dries faster there than under the roof with no fire (%.0f against %.0f an hour); body %s" % [
+		dry_h, roundi(wet_lit), roundi(float(v["wet"])), fire_rate, roof_rate, Units.temp(float(v["core"]))])
+	Climate.set_weather_override("")   # the natural weather again
+	_note(c, "dry again by the fire lit after the rain")
+	return relit and _alive(c)
+
+
+## A cold fire made good again: the pit's ash scooped out when there is
+## enough to matter, then new tinder and the drill.
+static func _restart_fire(c: Dictionary) -> bool:
+	if _ash_share(c) >= 0.25:
+		_clear_ash(c)
+	return _alive(c) and _relight(c)
+
+
+## The cold pit's ash scooped out with a wooden spade, carved first from a
+## length of raw timber when the camp has none. What lay unburnt on the fire
+## comes off before it (E), as the game asks; the last scoop is the one that
+## empties the pit, since a swing at an empty pit fills it in.
+static func _clear_ash(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	var fid := int(c["fire"])
+	var f := a.entities.get_entity(fid)
+	var ash := Fires.ash_kg(f)
+	if _owned(c, "wooden_spade") < 1:
+		_stash(c, ["chert_flake"])
+		if _count(c, "chert_flake") < 1:
+			_fetch(c, "chert_flake", 1)
+		var tries := 0
+		for attempt in 4:
+			if _count(c, "wooden_spade") > 0:
+				break
+			tries += 1
+			_fetch(c, "billet", 1)
+			var wid := _lay(c, "billet", _bench(c))
+			if wid < 0 or not _choose(c, wid, "wooden_spade") or not _hold(c, "chert_flake"):
+				break
+			var r := _pattern(c, wid)
+			if not r.get("completed", false) and not a.entities.get_entity(wid).is_empty():
+				a.request_craft_take_back(PID, wid)
+		t.check(_count(c, "wooden_spade") == 1, "a wooden spade carved from a length of raw timber with a flake, for the fire's ash (%d tries)" % tries)
+	_stash(c, ["wooden_spade"])
+	_fetch(c, "wooden_spade", 1)
+	_walk_by(c, _fire_block(c))
+	var off := 0
+	for i in 24:
+		if (f["lay"] as Array).is_empty() and (f["tinder"] as Dictionary).is_empty():
+			break
+		var r := _use(c, fid)
+		if str(r.get("action", "")) != "take_back":
+			break
+		off += 1
+	var scoops := 0
+	var r2 := {}
+	if _hold(c, "wooden_spade"):
+		for i in 40:
+			if Fires.ash_kg(f) <= 0.0001:
+				break
+			r2 = _swing(c, fid, 0.6)
+			if not r2.get("ok", false):
+				break
+			scoops += 1
+	var kept := _count(c, "wood_ash")
+	var still := not a.entities.get_entity(fid).is_empty()
+	t.check(still and scoops > 0 and Fires.ash_kg(f) <= 0.0001, "the cold pit's ash is scooped out with the spade: %s in %d scoops, %d wood ash kept, %d unburnt pieces taken off first (%s)" % [
+		Units.mass(ash), scoops, kept, off, str(r2.get("reason", ""))])
+	_stash(c, [])
+	_note(c, "the fire pit cleared of ash")
+	if still and Fires.ash_kg(f) <= 0.0001:
+		c["did"]["ash_clears"] = int(c["did"]["ash_clears"]) + 1
+		return true
+	return false
+
+
+## New tinder for a fire to be lit again (the one bundle went into the first
+## fire): a sheet of birch bark peeled with a flake and shredded by hand.
+static func _new_tinder(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	_stash(c, ["chert_flake"])
+	if _count(c, "chert_flake") < 1:
+		_fetch(c, "chert_flake", 1)
+	var r := _peel_bark(c)
+	t.check(_count(c, "birch_bark") >= 1, "a flake peels a new sheet of birch bark for tinder (%s)" % str(r.get("reason", "")))
+	r = _shred_tinder(c)
+	var dryness := 0.0
+	if _hold(c, "tinder_bundle"):
+		var st = Inventory.get_slot(a.inventory(PID), _addr(c, "tinder_bundle"))
+		dryness = Fires.tinder_dryness(_mat(st), _cond(st))
+	t.check(r.get("completed", false) and _count(c, "tinder_bundle") == 1 and dryness > 0.0, "and it shreds into a tinder bundle that will take an ember (%d%% dry; %s)" % [roundi(dryness), str(r.get("reason", ""))])
+	_stash(c, [])
+	return _owned(c, "tinder_bundle") >= 1
+
+
+## Light the cold fire: new tinder unless the camp has a bundle ready, dry
+## sticks and raw timber on the fire place, and the drill, a new one if the
+## first has worn out.
+static func _relight(c: Dictionary) -> bool:
+	var t = c["t"]
+	var a: GameAuthority = c["a"]
+	var fid := int(c["fire"])
+	var f := a.entities.get_entity(fid)
+	var r := {}
+	if _owned(c, "tinder_bundle") < 1:
+		_new_tinder(c)
+	if _owned(c, "fire_drill") < 1:
+		_fetch(c, "stick")
+		r = _carve_drill(c)
+		t.check(r.get("completed", false) and _count(c, "fire_drill") == 1, "the first fire drill has worn out, so two dry sticks and a flake make another (%s)" % str(r.get("reason", "")))
+	_stash(c, ["tinder_bundle", "fire_drill"])
+	_fetch(c, "tinder_bundle", 1)
+	_fetch(c, "fire_drill", 1)
+	_fetch(c, "stick", 4)
+	if _count(c, "stick") < 3:
+		_gather(c, "stick", 4, [], ["deadwood"])
+	_fetch(c, "billet", 3)
+	_walk_by(c, _fire_block(c))
+	r = {}
+	if _hold(c, "tinder_bundle"):
+		_spend(c, HAND_S)
+		r = a.request_place(PID, "", _ent(fid))
+	t.check(r.get("ok", false) and str(f["stage"]) == "laid", "the new tinder goes onto the cold fire place (%s%s)" % [Fires.stage_name(f), "; " + str(r["reason"]) if r.has("reason") else ""])
+	var laid := 0
+	for item: String in ["stick", "billet"]:
+		if _hold(c, item):
+			for i in 3:
+				_spend(c, HAND_S)
+				laid += int(a.request_place(PID, "", _ent(fid)).get("ok", false))
+	var strokes := 0
+	var r2 := {}
+	if _hold(c, "fire_drill"):
+		for i in 200:
+			strokes += 1
+			r2 = _swing(c, fid, 0.6)
+			if r2.get("lit", false) or not r2.get("ok", false):
+				break
+	_sync(c)
+	_observe(c)
+	t.check(r2.get("lit", false) and _fire_lit(c), "the fire drill lights it again (%d strokes, %d pieces laid on, %s)" % [strokes, laid, str(r2.get("reason", ""))])
+	if _fire_lit(c):
+		c["did"]["relights"] = int(c["did"]["relights"]) + 1
+		c["burn_out"] = false
+		_mind_fire(c, 4.0, 3)
+	_note(c, "the fire lit again, with %.1f h of wood on it" % Fires.hours_left(f))
+	return _fire_lit(c)
+
+
+## By the fire until the clothes are dry, feeding it when it burns low: the
+## game hours it took, or -1 when they never dried.
+static func _dry_off(c: Dictionary) -> float:
+	var a: GameAuthority = c["a"]
+	var from := a.clock.hours
+	_by_fire(c)
+	for guard in 32:
+		if not _alive(c) or not _fire_lit(c):
+			return -1.0
+		if Survival.wet_stage(a.vitals(PID)).is_empty():
+			return a.clock.hours - from
+		_mind_fire(c)
+		_by_fire(c)
+		var wet := float(a.vitals(PID)["wet"])
+		_wait(c, 0.25)
+		if not c["did"].has("dry_rate"):
+			c["did"]["dry_rate"] = (wet - float(a.vitals(PID)["wet"])) / 0.25   # the first quarter hour by the fire
+		c["did"]["warm_h"] = float(c["did"]["warm_h"]) + 0.25
+	return -1.0
+
+
 ## What the run with the meters on has to show at nightfall on day 3.
 static func _wrap_up_meters(c: Dictionary, ok: bool) -> void:
 	var t = c["t"]
@@ -988,6 +1285,9 @@ static func _wrap_up_meters(c: Dictionary, ok: bool) -> void:
 		Survival.temp_name(v), Survival.water_name(v), Survival.food_name(v), Survival.rest_name(v), Survival.health_name(v), _body(c)])
 	t.check(int(did["sips"]) > 0 and int(did["sleeps"]) >= 2, "it drank at the stream (%d sips on %d walks there), ate %d raw eggs and %d cattail roots, cut %d more lengths of wood, warmed up by the fire for %.1f h and slept %d times (%.1f h, woken by the cold %d times)" % [
 		int(did["sips"]), int(did["trips"]), int(did["eggs"]), int(did["roots"]), int(did["wood"]), float(did["warm_h"]), int(did["sleeps"]), float(did["slept_h"]), int(did["cold_wakes"])])
+	var f := a.entities.get_entity(int(c["fire"]))
+	t.check(not f.is_empty() and str(f["stage"]) in Fires.BURNING and (not c["rain"] or int(did["relights"]) > 0), "and its fire burns at nightfall on day 3 (%s, %.1f h of wood on it, %s of ash): the pit was cleared of ash %d times and the fire lit again %d times" % [
+		Fires.stage_name(f), Fires.hours_left(f), Units.mass(Fires.ash_kg(f)), int(did["ash_clears"]), int(did["relights"])])
 	print("     . the worst of the three days: body %.1f, water %d, %d kcal, %.0f h awake, health %d, wetness %d" % [
 		float(low["core"]), roundi(float(low["water"])), roundi(float(low["kcal"])), float(low["awake"]), roundi(float(low["health"])), roundi(float(low["wet"]))])
 	print("     . %.1f game hours of work, %.1f of walking, %.1f resting or asleep" % [float(c["work_s"]) / 120.0, float(c["walk_s"]) / 120.0, float(c["wait_h"])])
@@ -1124,6 +1424,20 @@ static func _haft(c: Dictionary) -> bool:
 ## Birch bark shredded into tinder, and a fire drill carved from two dry sticks.
 static func _fire_makings(c: Dictionary) -> bool:
 	var t = c["t"]
+	var r := _peel_bark(c)
+	t.check(_count(c, "birch_bark") >= 1, "a flake peels a sheet of birch bark off a standing birch (%s)" % str(r.get("reason", "")))
+	r = _shred_tinder(c)
+	t.check(r.get("completed", false) and _count(c, "tinder_bundle") == 1, "the bark shredded by hand into a tinder bundle (%s)" % str(r.get("reason", "")))
+	r = _carve_drill(c)
+	t.check(r.get("completed", false) and _count(c, "fire_drill") == 1, "two dry sticks and a flake make a fire drill (%s)" % str(r.get("reason", "")))
+	_stash(c, ["chert_flake", "stone_hand_axe"])
+	_note(c, "tinder and a fire drill")
+	return _owned(c, "tinder_bundle") >= 1 and _owned(c, "fire_drill") >= 1
+
+
+## A sheet of bark peeled off the nearest birch that has some, with a flake:
+## the last swing's result.
+static func _peel_bark(c: Dictionary) -> Dictionary:
 	var birch := _nearest(c, "tree", _pos(c), func(x: Dictionary) -> bool:
 		return str(x["species"]) == "birch" and Gathering.bark_left(x) > 0)
 	var r := {}
@@ -1133,22 +1447,26 @@ static func _fire_makings(c: Dictionary) -> bool:
 			r = _swing(c, int(birch["id"]), 0.6)
 			if r.get("completed", false) or not r.get("ok", false):
 				break
-	t.check(_count(c, "birch_bark") >= 1, "a flake peels a sheet of birch bark off a standing birch (%s)" % str(r.get("reason", "")))
-	r = {}
+	return r
+
+
+## The carried bark shredded by hand on the work place into a tinder bundle:
+## the work's result.
+static func _shred_tinder(c: Dictionary) -> Dictionary:
 	var wid := _lay(c, "birch_bark", _bench(c))
 	if wid >= 0 and _choose(c, wid, "tinder_from_bark"):
-		r = _work(c, wid)
-	t.check(r.get("completed", false) and _count(c, "tinder_bundle") == 1, "the bark shredded by hand into a tinder bundle (%s)" % str(r.get("reason", "")))
+		return _work(c, wid)
+	return {}
+
+
+## Two dry sticks and a flake worked into a fire drill: the work's result.
+static func _carve_drill(c: Dictionary) -> Dictionary:
 	if _count(c, "stick") < 6:
 		_gather(c, "stick", 8, [], ["deadwood"])
-	r = {}
-	wid = _lay(c, "stick", _bench(c))
+	var wid := _lay(c, "stick", _bench(c))
 	if wid >= 0 and _choose(c, wid, "fire_drill_sticks"):
-		r = _work(c, wid)
-	t.check(r.get("completed", false) and _count(c, "fire_drill") == 1, "two dry sticks and a flake make a fire drill (%s)" % str(r.get("reason", "")))
-	_stash(c, ["chert_flake", "stone_hand_axe"])
-	_note(c, "tinder and a fire drill")
-	return _owned(c, "tinder_bundle") >= 1 and _owned(c, "fire_drill") >= 1
+		return _work(c, wid)
+	return {}
 
 
 ## Dry raw timber cut off dead fallen logs with the hand axe, for the night.

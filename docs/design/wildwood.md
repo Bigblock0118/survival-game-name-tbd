@@ -24,6 +24,7 @@ The plan and what is still to come are in `docs/roadmap/wildwood.md`; the open c
   Bare ground under the wildwood (dirt dug open, or an unused trail's earth) takes litter back, not grass: where the generator laid the litter floor, or within `spread.litter` `radius_m` (6 m) of a beech or linden, `PlantSpread.creep_grass` lays `forest_floor` again only in autumn (`seasons`), with `per_day` (0.5) chance a game day, and keeps the column watched through the rest of the year (`PlantSpread.litter_ground`, `litter_falls`; `data/plants.json` "spread").
   Blocks the generator writes must be among the first 64 states (`BlockRegistry.IDENTITY_MAX`), so it sits after `salt_crust_half` in `data/blocks.json`.
 - **Uses:** beech mast (`beech_mast`, where `under_beech`) lies under beeches like acorns under oaks and gives `beech_nuts`, a food eaten raw.
+  Three nuts also make one pressing of lamp oil (Block, question 3305).
   A linden's bark strips like an elm's (`Gathering.BAST`, `Gathering.strips`) into `linden_bast`, which rets and twists into cord and rope (`linden_bast_cord`, `linden_bast_rope`) of the strongest inner bark (tensile 86 against elm's 78).
   Beech is a hard, hot-burning wood and a good charcoal wood; linden is soft, easy to work and a poor fuel (`data/materials.json`, `data/fire.json`).
 - Beaver dams are built in the wildwood's streams as in the lowland forest.
