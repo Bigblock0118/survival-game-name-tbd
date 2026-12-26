@@ -124,7 +124,7 @@ static func low_groups(v: Dictionary) -> Array[String]:
 
 ## Every effect that applies now: [stage dict, ...] including nutrient groups.
 static func _effects(v: Dictionary) -> Array:
-	var out := [temp_stage(v), water_stage(v), food_stage(v), rest_stage(v), Remedies.acting_health_stage(v), FallDamage.effect(v)]
+	var out := [temp_stage(v), water_stage(v), food_stage(v), rest_stage(v), Remedies.acting_health_stage(v), FallDamage.effect(v), SeaDangers.effect(v)]
 	var groups: Dictionary = cfg("nutrition")["groups"]
 	for g in low_groups(v):
 		out.append(groups[g])
@@ -314,6 +314,7 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	events.append_array(FoodPoisoning.step(v, dt))   # spoiled food, raw shellfish, pond water, mushrooms
 	events.append_array(Remedies.step(v, dt))   # yarrow, moss, salve, willow bark
 	events.append_array(FallDamage.step(v, dt))   # a sprained ankle heals with time (question 3291)
+	events.append_array(SeaDangers.step(v, dt))   # a sea sting eases with time
 	# Heatstroke costs health (body heat, question 2503).
 	var hot := SummerHeat.hot_stage(v)
 	# Heatstroke is the cause only when its harm takes the last health, not when something earlier this step already had.

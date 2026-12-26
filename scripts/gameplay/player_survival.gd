@@ -119,6 +119,8 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			continue   # out of a one-life world: nothing steps them (question 1390)
 		var p: Dictionary = a.players[pid]
 		var move_act := move_activity(a, pid, real_s)
+		if not a.survival_frozen:
+			SeaDangers.step_wading(a, pid, float(p.get("move_m", 0.0)))   # the weever in the sand of the shallows
 		p["move_m"] = 0.0
 		if not a.survival_frozen:
 			live[pid] = [move_act, water_depth(a, pid), Survival.status_key(p["vitals"]), head_under(a, pid)]
