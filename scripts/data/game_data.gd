@@ -1570,6 +1570,8 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("lighting.json sun: one_split_below_deg must be 0 to 90")
 	if float(lt["moon"].get("cycle_days", 0.0)) <= 0.0:
 		errors.append("lighting.json moon: cycle_days must be above 0")
+	if float(lt["fog"].get("min_view_m", 0.0)) <= 0.0:
+		errors.append("lighting.json fog: min_view_m must be above 0")
 	var keys: Array = lt["keys"]
 	if keys.size() < 2:
 		errors.append("lighting.json: needs at least 2 keys")
