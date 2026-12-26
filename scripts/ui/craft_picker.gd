@@ -39,6 +39,8 @@ const TILE_W := 112.0
 const TILE_H := 104.0
 const TILE_GAP := 6.0
 const TILE_ICON_PX := 40.0
+const TILE_NAME_PX := 12         # a tile's name, font size
+const TILE_NAME_LINES := 3       # lines a tile's name may take (tile_name)
 const VIEW_ROWS := 4          # rows of tiles visible at once; the grid scrolls past that
 const NEED_PX := 24.0         # an icon in the "takes" strip
 const SHORT := Color(0.9, 0.45, 0.35)   # a part not carried in full
@@ -411,10 +413,15 @@ func _tile_box(i: int, tex: Texture2D, name_text: String, sub: String, dim: bool
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(v)
 	v.add_child(_icon_rect(tex, TILE_ICON_PX, dim))
-	var l := _plain_label(name_text, Color(UiStyle.TEXT, 0.5) if dim else UiStyle.TEXT, 12)
+	var font := get_theme_font("font", "Label")
+	var short := CraftPicker.tile_name(name_text, font, TILE_NAME_PX, TILE_W - 14.0, TILE_NAME_LINES)
+	if short != name_text:
+		pc.tooltip_text = name_text
+	var l := _plain_label(short, Color(UiStyle.TEXT, 0.5) if dim else UiStyle.TEXT, TILE_NAME_PX)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.max_lines_visible = 3
+	l.max_lines_visible = TILE_NAME_LINES
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.custom_minimum_size = Vector2(TILE_W - 14.0, 0)   # without a width the wrapped name is one letter wide and tall
 	v.add_child(l)
 	var sl := _plain_label(sub, UiStyle.TEXT_DIM, 11)
@@ -423,6 +430,26 @@ func _tile_box(i: int, tex: Texture2D, name_text: String, sub: String, dim: bool
 	sl.custom_minimum_size = Vector2(TILE_W - 14.0, 0)
 	v.add_child(sl)
 	return pc
+
+
+## A tile's name, shortened to fit its TILE_NAME_LINES lines: a long note in
+## brackets is left off ("Stone sickle (three flakes glued in a haft)" shows
+## as "Stone sickle"), and the whole name goes in the tile's tooltip. Before,
+## the name was cut off mid-note on the third line (build 15's picture tour on
+## Kyle's card, 2026-12-26). Kept whole when it fits; a name too long even
+## without its note ends in "…" (the label's overrun).
+static func tile_name(t: String, font: Font, px: int, width: float, lines: int) -> String:
+	if font == null or CraftPicker._lines_of(t, font, px, width) <= lines:
+		return t
+	var cut := t.find(" (")
+	if cut > 0:
+		return t.substr(0, cut)
+	return t
+
+
+static func _lines_of(t: String, font: Font, px: int, width: float) -> int:
+	var h := font.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, width, px).y
+	return roundi(h / maxf(1.0, font.get_height(px)))
 
 
 func _tile_input(event: InputEvent, i: int) -> void:
