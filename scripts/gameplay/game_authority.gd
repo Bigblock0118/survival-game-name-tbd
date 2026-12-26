@@ -1037,6 +1037,12 @@ func request_hitch(pid: int) -> Dictionary:
 	return Haulers.toggle(self, pid)
 
 
+## Shift+E at a hauler or boat hitches it up with no panel, Shift+E again
+## lets go (Haulers.toggle_at; Kyle, 2026-12-26).
+func request_drag(pid: int, id: int) -> Dictionary:
+	return Haulers.toggle_at(self, pid, id)
+
+
 ## "Get in" the open dugout canoe (on = true), or get out of the one the
 ## player sits in (Canoes; Block, question 3531).
 func request_board(pid: int, on: bool) -> Dictionary:

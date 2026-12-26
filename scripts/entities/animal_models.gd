@@ -1216,16 +1216,23 @@ static func _stingray(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	box(tail, Vector3(0, 0.014, -0.26), Vector3(0.006, 0.006, 0.09), _part(ctx, Color(0.82, 0.78, 0.66)), Vector3(0.15, 0, 0))
 	if rig != null:
 		rig.gait = "fish"
+		rig.tail = tail
+
+
 ## Veined squid: a long tapering mantle with a diamond of fins at its rear
 ## end, a short head with big eyes, eight short arms and two longer
 ## tentacles reaching forward (+z). It swims fins first, so the mantle is the
 ## "tail" that sways; the arms are the "head".
 static func _squid(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
 	var fin := _coat(ctx, Color(1.1, 1.08, 1.06))
 	var mantle := _pivot(b, Vector3(0, 0, 0.04), "Tail")
+	for i in 5:
 		var z := -0.04 - i * 0.055
 		var w := 0.07 * (1.0 - float(i) * 0.15)
 		box(mantle, Vector3(0, 0, z), Vector3(w, w * 0.95, 0.058), fur)
+	for sd: float in [-1.0, 1.0]:
 		box(mantle, Vector3(0.05 * sd, 0, -0.25), Vector3(0.06, 0.008, 0.1), fin, Vector3(0, 0.5 * sd, 0))
 	box(b, Vector3(0, 0, 0.055), Vector3(0.055, 0.05, 0.072), fur)   # the head, from the mantle to the arms
 	_box_eyes(b, 0.03, 0.008, 0.07, 0.016)
@@ -1233,7 +1240,10 @@ static func _squid(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	for j in 8:
 		var ang := float(j) * TAU / 8.0
 		box(arms, Vector3(cos(ang) * 0.016, sin(ang) * 0.016, 0.04), Vector3(0.01, 0.01, 0.08), pale)
+	for sd: float in [-1.0, 1.0]:
 		box(arms, Vector3(0.008 * sd, -0.004, 0.09), Vector3(0.008, 0.008, 0.18), pale)
+	if rig != null:
+		rig.gait = "fish"
 		rig.tail = mantle
 		rig.head = arms
 
@@ -1242,11 +1252,15 @@ static func _squid(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 ## over the bed, each in three joints curling up at the tip. The arms are the
 ## rig's legs (the crab gait sways them about their roots).
 static func _octopus(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
+	var fur := _coat(ctx)
+	var pale := _m(ctx, "pale")
+	var dark := _m(ctx, "dark")
 	var head := _pivot(b, Vector3(0, 0.02, 0), "Head")
 	box(head, Vector3(0, 0.03, -0.03), Vector3(0.09, 0.08, 0.11), fur)
 	box(head, Vector3(0, 0.07, -0.05), Vector3(0.07, 0.04, 0.08), fur)
 	box(head, Vector3(0, -0.005, 0.0), Vector3(0.1, 0.04, 0.09), fur)
 	_box_eyes(head, 0.046, 0.016, 0.02, 0.014)
+	var legs: Array[Node3D] = []
 	var phases: Array[float] = []
 	for j in 8:
 		var ang := float(j) * TAU / 8.0 + PI / 8.0
@@ -1263,6 +1277,8 @@ static func _octopus(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	var tail := _pivot(b, Vector3(0, 0.05, -0.06), "Tail")
 	box(tail, Vector3(0, 0.0, 0.0), Vector3(0.05, 0.03, 0.04), fur)
 	_legs(rig, legs, phases, 0.12, "crab")
+	if rig != null:
+		rig.head = head
 		rig.tail = tail
 
 

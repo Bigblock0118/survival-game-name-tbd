@@ -71,7 +71,7 @@ A type no system registered costs one dictionary lookup in the `_` branches.
 - `TrailMarkers` (`cairn`, `marker_stick`; Block, 2026-12-22): its `place_on` sets a marker where C chose to mark the trail and cuts a blaze into a tree with a blade; its `use_on` builds a cairn up and ties a stick.
 - `Seines` (`seine`; Kyle, 2026-12-24): the beach seine, whose held ends follow their players from the authority's tick (`Seines.step_all`); `spot: false`, since it lies in water.
 - `Settlements` (`person`; Block, 2026-12-23): the bands' people, not a placed thing but an entity type drawn and aimed at through the registry; its `views` hook (`PeopleViews`) moves them by the clock, and `spot: false` keeps them out of the set-down check.
-- `ShellfishFarms` (no types; Kyle, 2026-12-24, question 77206): its `place_on` drives a stake into the shallow sea bed as a mussel pole or lays four oyster shells as an oyster bed, both plant stands (`docs/design/sea-life.md`); its `rmb_hint` says which, or why not.
+- `ShellfishFarms` (no types; Kyle, 2026-12-24, question 90016): its `place_on` drives a stake into the shallow sea bed as a mussel pole or lays four oyster shells as an oyster bed, both plant stands (`docs/design/sea-life.md`); its `rmb_hint` says which, or why not.
 - Not yet: the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; each moves in when a branch next changes it (Block, question 1650).
 - Still named outside the registry: `TallGrass.CLEARS` (types that keep grass from growing back under them) and the lightning targets.
   What blocks a set-down is one shared list since question 1651 (`PlacedThings`).
