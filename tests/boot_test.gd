@@ -259,6 +259,22 @@ func _run() -> void:
 			"the pick list fits the window, right of the crosshair (a stick's 20 recipes scroll)")
 		main.get_window().size = win_was
 		await _frames(1)
+		# A stick's long list opens on goal tiles (Block, 2026-12-26): scroll to
+		# Tools and press E to open that short list.
+		_expect(pk._on_tiles and pk._grid.visible and pk._grid.get_child_count() >= 3, "a stick's list opens on goal tiles")
+		var tools_tile := -1
+		for i in pk._tiles.size():
+			if str(pk._tiles[i]["goal"]) == "Tools":
+				tools_tile = i
+		for i in absi(tools_tile - pk._tsel):
+			var tw := InputEventMouseButton.new()
+			tw.button_index = MOUSE_BUTTON_WHEEL_DOWN if tools_tile > pk._tsel else MOUSE_BUTTON_WHEEL_UP
+			tw.pressed = true
+			root.push_input(tw)
+		await _frames(2)
+		root.push_input(_key(KEY_E))
+		await _frames(2)
+		_expect(pk.visible and not pk._on_tiles and pk._goal == "Tools", "E on the Tools tile opens the Tools list")
 		var want := -1
 		for i in pk._rows.size():
 			if str(pk._rows[i]["id"]) == "basic_digging_stick":

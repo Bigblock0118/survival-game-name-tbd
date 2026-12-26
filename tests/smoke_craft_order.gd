@@ -85,8 +85,10 @@ static func run(t) -> void:
 	var picker := CraftPicker.new()
 	t.root.add_child(picker)
 	picker.setup(a)
-	picker._show_all = true
 	picker.open_on(id)
+	t.check(picker._on_tiles, "a stick's long list opens on the goal tiles")
+	picker._tsel = picker._tiles.size() - 2   # "Everything": the whole list, as before
+	picker.take()
 	var icons := 0
 	var with_tex := 0
 	for row in picker._list.get_children():

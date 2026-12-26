@@ -15,6 +15,14 @@ extends PanelContainer
 ## (Block, 2026-12-25: "the crafting choices should be visual and in order
 ## of when it can be made"; the order is CraftChoices', from CraftOrder).
 
+## A long list opens on goal tiles first (Block, 2026-12-26, card "A: Pick a
+## goal first": the pick list "needs a more user friendly way to pick what to
+## craft", since any one order suits only one point in progression): one tile
+## per goal (Tools, Hunting and traps, ...) with how many things are ready,
+## then the short list inside the goal, earliest first. A short list, or work
+## already started, skips the tiles. Esc, Q or right click goes back from a
+## goal's list to the tiles, and closes from the tiles.
+
 signal chosen(id: int, rid: String)
 signal take_back(id: int)
 signal guide_requested(page: String)
@@ -29,6 +37,14 @@ const WIDTH := 360.0
 const ICON_PX := 28.0         # a row's icon of what it makes
 const NEED_PX := 24.0         # an icon in the "takes" strip
 const SHORT := Color(0.9, 0.45, 0.35)   # a part not carried in full
+const LIST_HINT := "Scroll or move the mouse: pick  ·  Left click or E: take it  ·  G: field guide  ·  Right click or Esc: close"
+const TILE_HINT := "Scroll or move the mouse: choose  ·  Left click or E: open  ·  Right click or Esc: close"
+const COLS := 3               # goal tiles per row
+const TILE_W := 112.0
+const TILE_H := 92.0
+const TILE_ICON_PX := 40.0
+const TILE_PX_X := 70.0       # mouse travel per tile sideways
+const TILE_PX_Y := 60.0       # ... and per row of tiles
 
 var authority: GameAuthority
 var pid: int:
@@ -39,6 +55,12 @@ var _rows: Array = []
 var _sel := 0
 var _show_all := false   # "Show N more" taken: list what the held tool doesn't start too
 var _travel := 0.0
+var _travel_x := 0.0
+var _tiles: Array = []   # the goal tiles (CraftInWorld.goals); empty for a short list
+var _on_tiles := false   # the tiles are showing, not a goal's list
+var _tsel := 0
+var _goal := ""          # the goal whose list is showing
+var _grid: GridContainer
 var _lmb_down := false
 var _title: Label
 var _list: VBoxContainer
@@ -61,6 +83,12 @@ func setup(a: GameAuthority) -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 1)
 	box.add_child(_list)
+	_grid = GridContainer.new()
+	_grid.columns = COLS
+	_grid.add_theme_constant_override("h_separation", 6)
+	_grid.add_theme_constant_override("v_separation", 6)
+	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_grid)
 	_needs = HBoxContainer.new()
 	_needs.add_theme_constant_override("separation", 8)
 	_needs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -76,7 +104,7 @@ func setup(a: GameAuthority) -> void:
 	_hint.add_theme_color_override("font_color", Color(UiStyle.TEXT_DIM, 0.75))
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.custom_minimum_size = Vector2(WIDTH, 0)
-	_hint.text = "Scroll or move the mouse: pick  ·  Left click or E: take it  ·  G: field guide  ·  Right click or Esc: close"
+	_hint.text = LIST_HINT
 	box.add_child(_hint)
 	authority.entities.entity_removed.connect(func(id): if id == wp_id and visible: close())
 	authority.entities.entity_changed.connect(func(id): if id == wp_id and visible: _refresh(false))
@@ -90,8 +118,13 @@ func is_open() -> bool:
 func open_on(id: int) -> void:
 	wp_id = id
 	_travel = 0.0
+	_travel_x = 0.0
 	_lmb_down = false
 	_show_all = false
+	_goal = ""
+	_tiles = CraftInWorld.goals(workpiece(), authority, pid)
+	_on_tiles = not _tiles.is_empty()
+	_tsel = CraftInWorld.first_tile(_tiles, workpiece(), authority, pid)
 	_refresh(true)
 	visible = true
 
@@ -110,6 +143,8 @@ func workpiece() -> Dictionary:
 
 ## The row picked now: its recipe id, CraftInWorld.TAKE, or "".
 func selected_id() -> String:
+	if _on_tiles:
+		return ""
 	return str(_rows[_sel]["id"]) if _sel >= 0 and _sel < _rows.size() else ""
 
 
@@ -123,6 +158,10 @@ func preview() -> Dictionary:
 
 
 func move(step: int) -> void:
+	if _on_tiles:
+		_tsel = clampi(_tsel + step, 0, _tiles.size() - 1)
+		_redraw()
+		return
 	if _rows.is_empty():
 		return
 	var to := clampi(_sel + step, 0, _rows.size() - 1)
@@ -135,9 +174,35 @@ func move(step: int) -> void:
 	_redraw()
 
 
+## Back from a goal's list to the goal tiles; closes from the tiles, or from
+## a list that has no tiles (Esc, Q or right click).
+func back() -> void:
+	if visible and not _on_tiles and not _tiles.is_empty():
+		_on_tiles = true
+		_show_all = false
+		_refresh(false)
+		return
+	close()
+
+
 ## Take the highlighted row (left click release or E).
 func take() -> void:
 	var e := workpiece()
+	if _on_tiles:
+		if e.is_empty():
+			close()
+			return
+		var tile: Dictionary = _tiles[_tsel]
+		if str(tile["goal"]) == CraftInWorld.TAKE:
+			var id := wp_id
+			close()
+			take_back.emit(id)
+			return
+		_goal = str(tile["goal"])
+		_on_tiles = false
+		_show_all = false
+		_refresh(true)
+		return
 	if e.is_empty() or _rows.is_empty():
 		close()
 		return
@@ -162,13 +227,27 @@ func _refresh(reset: bool) -> void:
 	if e.is_empty():
 		return
 	var keep := selected_id()
-	_rows = CraftInWorld.rows(e, authority, pid, _show_all)
+	if not _tiles.is_empty():
+		var goal := str(_tiles[_tsel]["goal"])
+		_tiles = CraftInWorld.goals(e, authority, pid)
+		_on_tiles = _on_tiles and not _tiles.is_empty()
+		_tsel = clampi(_tsel, 0, maxi(0, _tiles.size() - 1))
+		for i in _tiles.size():
+			if str(_tiles[i]["goal"]) == goal:
+				_tsel = i
+	_rows = [] if _on_tiles else CraftInWorld.rows(e, authority, pid, _show_all, _goal)
 	_sel = CraftInWorld.first_row(_rows)
 	if not reset:
 		for i in _rows.size():
 			if str(_rows[i]["id"]) == keep:
 				_sel = i
-	_title.text = "Make from the %s" % ItemDefs.stack_name(e["src"]).to_lower()
+	var from := ItemDefs.stack_name(e["src"]).to_lower()
+	if _on_tiles:
+		_title.text = "Make from the %s: what for?" % from
+	elif _goal != "" and not _tiles.is_empty():
+		_title.text = "Make from the %s: %s" % [from, _goal.to_lower()]
+	else:
+		_title.text = "Make from the %s" % from
 	_redraw()
 
 
@@ -176,6 +255,14 @@ func _redraw() -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
+	for c in _grid.get_children():
+		_grid.remove_child(c)
+		c.queue_free()
+	_list.visible = not _on_tiles
+	_grid.visible = _on_tiles
+	if _on_tiles:
+		_draw_tiles()
+		return
 	var first := clampi(_sel - SHOW_ROWS / 2, 0, maxi(0, _rows.size() - SHOW_ROWS))
 	var last := mini(_rows.size(), first + SHOW_ROWS)
 	if first > 0:
@@ -198,6 +285,7 @@ func _redraw() -> void:
 	if last < _rows.size():
 		_list.add_child(_row_label("      ▼ %d more" % (_rows.size() - last), UiStyle.TEXT_DIM, 11))
 	var e := workpiece()
+	_hint.text = LIST_HINT
 	_draw_needs(e)
 	_detail.text = "" if e.is_empty() or _rows.is_empty() else "\n".join(CraftInWorld.row_detail(e, _rows[_sel]))
 	reset_size()
@@ -207,17 +295,26 @@ func _redraw() -> void:
 
 ## The icon of what row `id` makes from this piece, in the stock's stone or
 ## metal (a flint hand axe from flint); for the take-back row the stock's
-## own; null for "Show N more" or an item without an icon.
+## own; null for "Show N more". Never a gap for a recipe: a made thing
+## without its own picture falls back to its plain one, then the stock's.
 static func icon_for(e: Dictionary, id: String) -> Texture2D:
 	if e.is_empty() or id == "" or id == CraftInWorld.MORE:
 		return null
 	var src: Dictionary = e["src"]
 	if id == CraftInWorld.TAKE:
 		return BlockTextures.icon(ItemDefs.look_id(src))
-	var out := str(GameData.recipe(id).get("output", ""))
-	if out == "":
-		return null
-	return BlockTextures.icon(StoneLooks.key_for(out, ItemDefs.stone_of(src)))
+	return output_icon(e, str(GameData.recipe(id).get("output", "")))
+
+
+## The picture of item `out` made from this piece (see `icon_for`).
+static func output_icon(e: Dictionary, out: String) -> Texture2D:
+	var src: Dictionary = e["src"]
+	var tex: Texture2D = null
+	if out != "":
+		tex = BlockTextures.icon(StoneLooks.key_for(out, ItemDefs.stone_of(src)))
+		if tex == null:
+			tex = BlockTextures.icon(out)
+	return tex if tex != null else BlockTextures.icon(ItemDefs.look_id(src))
 
 
 ## What recipe `rid` takes besides the piece itself, with how many are
@@ -232,6 +329,62 @@ static func needs_for(a: GameAuthority, pid: int, rid: String) -> Array:
 	for k in uses:
 		out.append({"item": str(k), "need": int(uses[k]), "have": int(have.get(k, 0))})
 	return out
+
+
+## The goal tiles: the picture of what the goal makes first, its name and
+## how many things are ready. The highlighted tile says what is ready.
+func _draw_tiles() -> void:
+	var e := workpiece()
+	for i in _tiles.size():
+		var t: Dictionary = _tiles[i]
+		var tex: Texture2D = null
+		if not e.is_empty():
+			tex = BlockTextures.icon(ItemDefs.look_id(e["src"])) if str(t["goal"]) == CraftInWorld.TAKE else output_icon(e, str(t["out"]))
+		var dim := str(t["goal"]) != CraftInWorld.TAKE and int(t["ready"]) == 0
+		_grid.add_child(_tile_box(tex, str(t["label"]), str(t["sub"]), i == _tsel, dim))
+	for c in _needs.get_children():
+		_needs.remove_child(c)
+		c.queue_free()
+	_needs.visible = false
+	var tile: Dictionary = _tiles[_tsel]
+	var names: Array = tile["names"]
+	if str(tile["goal"]) == CraftInWorld.TAKE:
+		_detail.text = "Put the stock back in your hands." if not Crafting.started(e) else "Give back what was put in, or lose the work."
+	elif names.is_empty():
+		_detail.text = "Nothing here can be made yet: open it to see what each needs."
+	else:
+		_detail.text = "Ready now: %s%s" % [", ".join(names), " ..." if int(tile["ready"]) > names.size() else ""]
+	_hint.text = TILE_HINT
+	reset_size()
+	_place()
+	preview_changed.emit()
+
+
+func _tile_box(tex: Texture2D, name_text: String, sub: String, sel: bool, dim: bool) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(TILE_W, TILE_H)
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiStyle.ACCENT, 0.22) if sel else Color(0.0, 0.0, 0.0, 0.28)
+	sb.border_color = UiStyle.ACCENT if sel else Color(UiStyle.ACCENT, 0.22)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.set_content_margin_all(4)
+	pc.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(v)
+	v.add_child(_icon_rect(tex, TILE_ICON_PX, dim))
+	var l := _plain_label(name_text, UiStyle.ACCENT if sel else UiStyle.TEXT, 13)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	var sl := _plain_label(sub, UiStyle.TEXT_DIM, 11)
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sl)
+	return pc
 
 
 func _draw_needs(e: Dictionary) -> void:
@@ -314,11 +467,25 @@ func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventMouseMotion:
-		_travel += (event as InputEventMouseMotion).relative.y
-		var steps := int(_travel / ROW_PX)
-		if steps != 0:
-			_travel -= steps * ROW_PX
-			move(steps)
+		var rel := (event as InputEventMouseMotion).relative
+		if _on_tiles:
+			# Tiles sit in a grid: sideways travel steps along a row, up and down by a row.
+			_travel_x += rel.x
+			_travel += rel.y
+			var sx := int(_travel_x / TILE_PX_X)
+			var sy := int(_travel / TILE_PX_Y)
+			if sx != 0:
+				_travel_x -= sx * TILE_PX_X
+			if sy != 0:
+				_travel -= sy * TILE_PX_Y
+			if sx != 0 or sy != 0:
+				move(sx + sy * COLS)
+		else:
+			_travel += rel.y
+			var steps := int(_travel / ROW_PX)
+			if steps != 0:
+				_travel -= steps * ROW_PX
+				move(steps)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -334,7 +501,7 @@ func _input(event: InputEvent) -> void:
 			elif _lmb_down:
 				take()
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
-			close()
+			back()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var k: int = (event as InputEventKey).keycode
@@ -342,12 +509,16 @@ func _input(event: InputEvent) -> void:
 		if k == KEY_E or k == KEY_ENTER or k == KEY_KP_ENTER:
 			take()
 		elif k == KEY_ESCAPE or k == KEY_Q:
-			close()
+			back()
 		elif k == KEY_UP or k == KEY_W:
-			move(-1)
+			move(-COLS if _on_tiles else -1)
 		elif k == KEY_DOWN or k == KEY_S:
+			move(COLS if _on_tiles else 1)
+		elif _on_tiles and (k == KEY_LEFT or k == KEY_A):
+			move(-1)
+		elif _on_tiles and (k == KEY_RIGHT or k == KEY_D):
 			move(1)
-		elif k == KEY_G:
+		elif k == KEY_G and not _on_tiles:
 			var e := workpiece()
 			if not e.is_empty():
 				var page := CraftInWorld.guide_page(e, selected_id())
