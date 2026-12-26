@@ -1,0 +1,144 @@
+class_name FarSea
+extends MeshInstance3D
+## The open sea out past the drawn chunks (Kyle's picture tour, 2026-12-26:
+## seen from 40 m up the drawn sea ended in a stepped edge, chunk by chunk,
+## with a wide grey band of sky under the horizon beyond it).
+##
+## One flat sheet at the sea's height, drawn with the chunks' own water
+## material, so it takes the same tide, colour, ripples and fog, and fills
+## in the sea out to RADIUS_M round the camera. It is made of CELL_M squares
+## where `Basins.sea_dist` says open sea (MARGIN_M off every shore, so it
+## never lies over a beach or an island), worked out a few rows a frame from
+## the frame's shared budget when the camera has moved REBUILD_M from where
+## it was last made. The water shader cuts it away within `far_hole_m` of the
+## eye, where the chunks draw their own water, and gives it no waves (its
+## corners are too far apart to carry them). Client side only; it changes
+## nothing in the world.
+
+const CELL_M := 64.0
+const RADIUS_M := 3072.0      # fog has hidden the sea by here at every view distance
+const MARGIN_M := 48.0        # a square's middle at least this far out from the shore
+const REBUILD_M := 512.0      # the sheet is made again when the camera is this far from its middle
+const HOLE_IN_M := 16.0       # the sheet starts this far inside the view distance, under the last chunks' water
+const SINK_M := 0.2           # under the sea's top, so the chunks' water lies over it where both are drawn
+const DEPTH_UV := 60.0        # the depth the shader is told (open, deep sea colour)
+const BUDGET_US := 1500
+
+var world: VoxelWorld
+var renderer: ChunkRenderer
+
+var _mid := Vector2(INF, INF)   # where the sheet is made round (snapped to REBUILD_M)
+var _job := {}                  # rows being worked out: {mid, row, sea (PackedByteArray), seas}
+
+
+func _init(w: VoxelWorld = null, r: ChunkRenderer = null) -> void:
+	name = "FarSea"
+	world = w
+	renderer = r
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if r != null:
+		material_override = r.water_material
+
+
+static func cells() -> int:
+	return int(RADIUS_M * 2.0 / CELL_M)
+
+
+func _process(_delta: float) -> void:
+	if world == null or renderer == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var cam_at := WorldOrigin.world_of(cam)   # the camera's place in the world, not where it is drawn
+	var at := Vector2(cam_at.x, cam_at.z)
+	renderer.water_material.set_shader_parameter("far_hole_m", maxf(0.0, renderer.view_distance - HOLE_IN_M))
+	var want := (at / REBUILD_M).round() * REBUILD_M
+	if _job.is_empty() and want != _mid:
+		_job = {"mid": want, "row": 0, "sea": PackedByteArray(), "seas": {}}
+		(_job["sea"] as PackedByteArray).resize(cells() * cells())
+	if _job.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	var budget := FrameBudget.take(BUDGET_US)
+	var done := FarSea.work_rows(_job, world.world_seed, t0 + budget)
+	FrameBudget.spend(t0)
+	FrameTimes.add("far sea sheet", t0)
+	if done:
+		_mid = _job["mid"]
+		mesh = FarSea.sheet(_job["sea"])
+		position = Vector3(_mid.x, Basins.SEA_LEVEL + 1.0 - ChunkMesher.WATER_DROP - SINK_M, _mid.y)
+		_job = {}
+
+
+## Work out rows of the sea mask until `until_us`; true once every row is done.
+## A square is sea where its middle is MARGIN_M out from every shore. Static,
+## so the smoke test can run it whole (until_us below 0: no limit).
+static func work_rows(job: Dictionary, s: int, until_us: int) -> bool:
+	var n := cells()
+	var mid: Vector2 = job["mid"]
+	var sea: PackedByteArray = job["sea"]
+	var seas: Dictionary = job["seas"]
+	var x0 := mid.x - RADIUS_M
+	var z0 := mid.y - RADIUS_M
+	var block := 8   # squares a side that share one list of sea sheets
+	while int(job["row"]) < n:
+		var j := int(job["row"])
+		for i in n:
+			var key := Vector2i(i / block, j / block)
+			if not seas.has(key):
+				seas[key] = Basins.seas_for(Rect2(x0 + key.x * block * CELL_M, z0 + key.y * block * CELL_M,
+					block * CELL_M, block * CELL_M), s)
+			var x := x0 + (float(i) + 0.5) * CELL_M
+			var z := z0 + (float(j) + 0.5) * CELL_M
+			sea[j * n + i] = 1 if Basins.sea_dist(seas[key], x, z, s) < -MARGIN_M else 0
+		job["row"] = j + 1
+		if until_us >= 0 and Time.get_ticks_usec() >= until_us:
+			break
+	job["sea"] = sea
+	return int(job["row"]) >= n
+
+
+## The sheet's mesh round its middle: one quad for each run of sea squares
+## along a row. Its UV says deep (DEPTH_UV) and marks it as the far sheet
+## (UV.y 2); its colour is full depth (red) and full daylight (alpha).
+static func sheet(sea: PackedByteArray) -> ArrayMesh:
+	var n := cells()
+	var v := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var col := PackedColorArray()
+	var idx := PackedInt32Array()
+	for j in n:
+		var i := 0
+		while i < n:
+			if sea[j * n + i] == 0:
+				i += 1
+				continue
+			var e := i
+			while e + 1 < n and sea[j * n + e + 1] != 0:
+				e += 1
+			var xa := -RADIUS_M + float(i) * CELL_M
+			var xb := -RADIUS_M + float(e + 1) * CELL_M
+			var za := -RADIUS_M + float(j) * CELL_M
+			var zb := za + CELL_M
+			var b := v.size()
+			v.append_array([Vector3(xa, 0, za), Vector3(xb, 0, za), Vector3(xb, 0, zb), Vector3(xa, 0, zb)])
+			for k in 4:
+				nn.append(Vector3.UP)
+				uv.append(Vector2(DEPTH_UV, 2.0))
+				col.append(Color(1, 1, 1, 1))
+			idx.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+			i = e + 1
+	var m := ArrayMesh.new()
+	if v.is_empty():
+		return m
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_INDEX] = idx
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
