@@ -270,6 +270,7 @@ func can_sprint(pid: int) -> bool:
 func give_stack(pid: int, st: Dictionary) -> int:
 	var n := Inventory.add(inventory(pid), st)
 	if n > 0:
+		TechTree.learn(self, pid, str(st["item"]))   # opens its branches in the guide's tech tree (Kyle)
 		inventory_changed.emit(pid)
 	return n
 
@@ -1163,6 +1164,7 @@ func to_save() -> Dictionary:
 		(sp["vitals"] as Dictionary).erase(GodMode.KEY)   # god mode is never saved
 	return {"players": saved_players, "work": work.duplicate(), "cured_until": cured_until,
 		"survived_until": survived_until, "grass": TallGrass.to_save(grass), "trails": Trails.to_save(trails), "flow": WaterFlow.to_save(flow), "dams": Dams.to_save(dams), "dam_next": dam_next,
+		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
 		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self)}
@@ -1176,7 +1178,10 @@ func from_save(d: Dictionary) -> void:
 	grass = TallGrass.from_save(d.get("grass"))
 	trails = Trails.from_save(d.get("trails"))
 	flow = WaterFlow.from_save(d.get("flow"))
+	WaterFlow.pending_from_save(self, d.get("flow_pending"))
 	Dams.from_save(self, d.get("dams"))
+	Dams.checks_from_save(self, d.get("dam_checks"))
+	Lightning.from_save(self, d.get("lightning"))
 	dam_next = maxi(dam_next, int(d.get("dam_next", 1)))
 	floated_until = float(d.get("floated_until", -1.0))
 	away = (d.get("away", {}) as Dictionary).duplicate(true)

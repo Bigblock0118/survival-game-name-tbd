@@ -31,11 +31,18 @@ var _sections: Array[int] = []   # paragraph of each "On this page" section, as 
 var _full := false               # the page's long lists opened ("and N more" clicked)
 var _page := ""
 var _history: Array[String] = []
+var _quiet := false   # the list is being folded or selected by code: a selection it moves opens nothing
+var _tabs: TabBar
+var _tab := "guides"   # the tab whose chapters the list shows (GuideBook.tabs)
 var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## The player's journal page (Block's progression aid 4), set by main:
 ## returns its BBCode (Journal.page_text for the local player).
 var journal_text := Callable()
 const JOURNAL := "journal"
+## The player's tech tree page (Kyle, 2026-12-24), set by main: returns its
+## BBCode (TechTree.page_text for the local player).
+var tech_text := Callable()
+const TECH := "tech_tree"
 ## A search result's line of matching text: how long, and its font size (base).
 const SNIPPET_CHARS := 70
 const INDEX_BUDGET_US := 1500   # time a frame gives the search index while it is built (`_process`)
@@ -48,11 +55,19 @@ const SCREEN_SHARE := 0.85
 const LIST_SHARE := 0.28
 const LIST_MIN := 270.0
 const LIST_MAX := 440.0
-const READ_WIDTH := 760.0
+const READ_WIDTH := 680.0   # about 90 characters a line at the base text size (was 760, Block 2026-12-25: easier to read)
 const PAGE_MIN := 420.0
 ## "On this page" links appear on a page with this many bold-headed sections or more.
 const SECTIONS_MIN := 3
 const SECTION_CHARS := 28
+## Easier reading (Block, 2026-12-25): extra space between the page's lines,
+## and a section heading's size.
+const LINE_GAP := 4
+const HEADING_SIZE := 18
+const PARA_MAX := 320       # a paragraph longer than this (letters) is cut into short ones
+const PARA_AIM := 200       # each at least this long, ending at a sentence
+const PARA_MIN_LEFT := 90   # never leaving a scrap shorter than this at the end
+const BULLET := "  •  "   # how GuideBook's generated tables start a line
 
 
 func setup() -> void:
@@ -125,6 +140,16 @@ func setup() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 4)
 	cols.add_child(left)
+	# Tabs over the list (Block, 2026-12-25: "We need 3-4 chapter tabs, such as
+	# guides, mechanics, blocks and items"), each showing its own chapters.
+	_tabs = TabBar.new()
+	_tabs.focus_mode = Control.FOCUS_NONE
+	_tabs.clip_tabs = false
+	for t in GuideBook.tabs():
+		_tabs.add_tab(str(t["title"]))
+		_tabs.set_tab_tooltip(_tabs.tab_count - 1, str(t.get("about", "")))
+	_tabs.tab_changed.connect(_on_tab_changed)
+	left.add_child(_tabs)
 	left.add_child(_found)
 	left.add_child(_tree)
 	var right := VBoxContainer.new()
@@ -147,6 +172,7 @@ func setup() -> void:
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text.add_theme_color_override("default_color", UiStyle.INK)
 	_text.meta_underlined = true
+	_text.add_theme_constant_override("line_separation", LINE_GAP)
 	_text.meta_clicked.connect(func(meta): follow(str(meta)))
 	right.add_child(_text)
 	_preview = PatternPreview.new()
@@ -252,22 +278,47 @@ func _fill_tree() -> void:
 					si.set_custom_color(0, UiStyle.INK_DIM)
 					si.set_custom_font_size(0, TextSize.px(SNIPPET_FONT))
 		return
-	if journal_text.is_valid():
+	if _tab == "guides":
+		var ci0 := _tree.create_item(root)
+		ci0.set_text(0, "Contents")
+		ci0.set_metadata(0, GuideBook.CONTENTS)
+		ci0.set_custom_color(0, UiStyle.INK_HEAD)
+		if _page == GuideBook.CONTENTS:
+			ci0.select(0)
+	if journal_text.is_valid() and _tab == "guides":
 		var ji := _tree.create_item(root)
 		ji.set_text(0, "Your journal")
 		ji.set_metadata(0, JOURNAL)
 		ji.set_custom_color(0, Color(0.95, 0.86, 0.62))
 		if _page == JOURNAL:
 			ji.select(0)
+	if tech_text.is_valid() and _tab == "guides":
+		var ti := _tree.create_item(root)
+		ti.set_text(0, "Your tech tree")
+		ti.set_metadata(0, TECH)
+		ti.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		if _page == TECH:
+			ti.select(0)
+	var here := GuideBook.chapter_of(_page)
 	for ch in GuideBook.chapters():
+		if str(ch.get("tab", "guides")) != _tab:
+			continue
 		var pages: Array = ch["pages"]
 		var shown := pages
 		var ci := _tree.create_item(root)
 		ci.set_text(0, ch["title"])
-		ci.set_selectable(0, false)
 		ci.set_custom_color(0, UiStyle.INK_HEAD)
-		# The generated chapters are long: fold them unless searching.
-		ci.collapsed = ch["title"] == GuideBook.RECIPES_CHAPTER or ch["title"] == GuideBook.ITEMS_CHAPTER
+		if ch.has("id"):
+			# A written chapter's heading opens its contents page (Block, 2026-12-25).
+			ci.set_metadata(0, GuideBook.contents_page(ch["id"]))
+			ci.set_tooltip_text(0, str(ch.get("about", "")))
+			if _page == GuideBook.contents_page(ch["id"]):
+				ci.select(0)
+		else:
+			ci.set_selectable(0, false)
+		# Every chapter is folded but the one being read, so the list is a
+		# short table of chapters (Block, 2026-12-25: "easier to read").
+		ci.collapsed = ch["title"] != here
 		if ch.has("folders"):
 			# Generated chapters come in folders (question 3005), folded.
 			for f in ch["folders"]:
@@ -293,7 +344,49 @@ func _page_item(parent: TreeItem, p: String) -> void:
 		it.select(0)
 
 
+## Show the list of one tab's chapters ("guides", "mechanics", "blocks", "items"),
+## as a page opened elsewhere does for its own tab. A search's results stay.
+func show_tab(id: String) -> void:
+	var i := -1
+	var all := GuideBook.tabs()
+	for k in all.size():
+		if str(all[k]["id"]) == id:
+			i = k
+	if i < 0 or (id == _tab and _tabs.current_tab == i):
+		return
+	_tab = id
+	_quiet = true
+	_tabs.current_tab = i
+	_quiet = false
+	if not searching():
+		_fill_tree()
+
+
+func current_tab() -> String:
+	return _tab
+
+
+## A tab clicked: its chapters, folded but the one being read; a search is cleared.
+func _on_tab_changed(i: int) -> void:
+	if _quiet:
+		return
+	var all := GuideBook.tabs()
+	if i < 0 or i >= all.size():
+		return
+	_tab = str(all[i]["id"])
+	if searching():
+		_search.text = ""
+		_hits = {}
+	_fill_tree()
+	if GuideBook.tab_of(_page) == _tab:
+		_select_in_tree(_page)
+	elif _tree.get_root() != null and _tree.get_root().get_first_child() != null:
+		_tree.scroll_to_item(_tree.get_root().get_first_child())
+
+
 func _on_tree_selected() -> void:
+	if _quiet:
+		return
 	var it := _tree.get_selected()
 	if it != null and it.get_metadata(0) != null:
 		var p := str(it.get_metadata(0))
@@ -303,17 +396,18 @@ func _on_tree_selected() -> void:
 
 ## Show a page ("entry:ID", "recipe:ID" or "item:ID").
 func open_page(page: String, remember := true) -> void:
-	if page == JOURNAL and journal_text.is_valid():
+	if _special(page):
 		if remember and _page != "" and _page != page:
 			_history.append(_page)
 			_forward.clear()
 		_page = page
 		_full = false
-		_page_title.text = "Your journal"
+		_page_title.text = "Your journal" if page == JOURNAL else "Your tech tree"
 		_show_text()
 		_text.scroll_to_line(0)
 		_preview.show_pattern({}, "")
 		_update_nav()
+		show_tab("guides")
 		_select_in_tree(page)
 		return
 	if not GuideBook.exists(page):
@@ -330,7 +424,13 @@ func open_page(page: String, remember := true) -> void:
 	var pat := GuideBook.pattern(page)
 	_preview.show_pattern(pat, GameData.recipe(page.get_slice(":", 1)).get("input", "") if not pat.is_empty() else "")
 	_update_nav()
+	show_tab(GuideBook.tab_of(page))
 	_select_in_tree(page)
+
+
+## The player's own pages (journal, tech tree), shown from main's callables.
+func _special(page: String) -> bool:
+	return (page == JOURNAL and journal_text.is_valid()) or (page == TECH and tech_text.is_valid())
 
 
 ## A link in the page: another page, a section of this one ("sec:N"), or the
@@ -357,36 +457,126 @@ func _show_text() -> void:
 	if _page == JOURNAL and journal_text.is_valid():
 		_text.text = str(journal_text.call())
 		return
+	if _page == TECH and tech_text.is_valid():
+		_text.text = str(tech_text.call())
+		return
 	var body := GuideBook.text(_page, _full)
-	body = _with_contents(body)
+	# keys as the pad's buttons while it is in use
+	body = _with_contents(PadPrompts.words(body), PadPrompts.words(GuideBook.summary(_page)))
 	_text.text = GuideBook.highlight(body, str(_found_now()["query"])) if searching() else body
 
 
-## Put an "On this page" line of links to the page's sections (paragraphs
-## that open with a bold heading) at its top, when it has SECTIONS_MIN or
-## more, and note where each is shown.
-func _with_contents(body: String) -> String:
+## Lay a page out to read easily (Block, 2026-12-25): its summary line first,
+## a paragraph that opens with a bold lead ending in "." or ":" shown as a
+## heading on its own line, and an "On this page" line of links to the page's
+## sections (paragraphs that open with a bold heading) at its top when it has
+## SECTIONS_MIN or more. Notes the paragraph each section is shown at.
+func _with_contents(body: String, about := "") -> String:
 	var lines := body.split("\n")
 	var names := PackedStringArray()
 	var at: Array[int] = []
+	var out := PackedStringArray()
 	var tags := RegEx.new()
 	tags.compile("\\[[^\\]]*\\]")
 	for i in lines.size():
 		var ln := lines[i]
 		if not ln.begins_with("[b]") or not ln.contains("[/b]"):
+			out.append_array(_short_paragraphs(ln))
 			continue
-		var name := tags.sub(ln.substr(3, ln.find("[/b]") - 3), "", true).strip_edges().trim_suffix(":").trim_suffix(".").strip_edges()
+		var lead := ln.substr(3, ln.find("[/b]") - 3)
+		var name := tags.sub(lead, "", true).strip_edges().trim_suffix(":").trim_suffix(".").strip_edges()
 		if name == "":
+			out.append_array(_short_paragraphs(ln))
 			continue
 		names.append(name if name.length() <= SECTION_CHARS else name.left(SECTION_CHARS - 1) + "…")
-		at.append(i)
-	if names.size() < SECTIONS_MIN:
-		return body
-	var links := PackedStringArray()
-	for k in names.size():
-		links.append("[color=%s][url=sec:%d]%s[/url][/color]" % [UiStyle.INK_LINK, k, names[k]])
-		_sections.append(at[k] + 2)   # the contents line and the blank line after it come first
-	return "[i]On this page:[/i] %s\n\n%s" % ["  ·  ".join(links), body]
+		at.append(out.size())
+		var stripped := lead.strip_edges()
+		if (stripped.ends_with(".") or stripped.ends_with(":")) and not lead.contains("[") and lead.length() <= 60:
+			out.append(_heading(name))
+			var rest := ln.substr(ln.find("[/b]") + 4).strip_edges()
+			if rest != "":
+				out.append_array(_short_paragraphs(rest))
+		else:
+			out.append_array(_short_paragraphs(ln))
+	var head := PackedStringArray()
+	if about != "":
+		head.append("[i][color=%s]%s[/color][/i]" % [UiStyle.INK_DIM.to_html(false), about])
+		head.append("")
+	if names.size() >= SECTIONS_MIN:
+		var links := PackedStringArray()
+		for k in names.size():
+			links.append("[color=%s][url=sec:%d]%s[/url][/color]" % [UiStyle.INK_LINK, k, names[k]])
+		head.append("[i]On this page:[/i] %s" % "  ·  ".join(links))
+		head.append("")
+		for k in names.size():
+			_sections.append(at[k] + head.size())
+	head.append_array(_bullet_lists(out))
+	return "\n".join(head)
+
+
+## A long paragraph cut into short ones of a few sentences each, with a
+## blank line between (Block, 2026-12-25: "less massive blocks of text").
+## Cuts only between sentences, outside any BBCode tag pair; tables,
+## lists and pictures stay whole.
+static func _short_paragraphs(ln: String) -> PackedStringArray:
+	var out := PackedStringArray([ln])
+	if ln.length() <= PARA_MAX or ln.begins_with("[ul]") or ln.begins_with("[table") or ln.begins_with("[center]") or ln.contains("[cell]"):
+		return out
+	var cuts: Array[int] = []
+	var depth := 0
+	var i := 0
+	while i < ln.length() - 2:
+		var c := ln[i]
+		if c == "[":
+			var close := ln.find("]", i)
+			if close < 0:
+				break
+			var tag := ln.substr(i + 1, close - i - 1)
+			if tag.begins_with("/"):
+				depth -= 1
+			elif not tag.begins_with("img"):
+				depth += 1
+			i = close + 1
+			continue
+		if depth == 0 and (c == "." or c == "?" or c == "!") and ln[i + 1] == " ":
+			var nx := ln[i + 2]
+			if nx == nx.to_upper() and nx != nx.to_lower() or nx == "[":
+				cuts.append(i + 1)
+		i += 1
+	out.clear()
+	var start := 0
+	for at in cuts:
+		if at - start >= PARA_AIM and ln.length() - at >= PARA_MIN_LEFT:
+			if not out.is_empty():
+				out.append("")
+			out.append(ln.substr(start, at - start).strip_edges())
+			start = at
+	if not out.is_empty():
+		out.append("")
+	out.append(ln.substr(start).strip_edges())
+	return out
+
+
+## Runs of "  •  " lines (the generated tables) as one list, so a long line
+## wraps under its own text instead of under the bullet. Keeps the line count.
+static func _bullet_lists(lines: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	var run := PackedStringArray()
+	for ln in lines + PackedStringArray([""]):
+		if ln.begins_with(BULLET):
+			run.append(ln.trim_prefix(BULLET))
+			continue
+		if not run.is_empty():
+			out.append("[ul]" + "\n".join(run) + "[/ul]")
+			run.clear()
+		out.append(ln)
+	out.resize(out.size() - 1)
+	return out
+
+
+## A section heading on its own line, in the heading font.
+func _heading(name: String) -> String:
+	return "[font=%s][font_size=%d][color=%s]%s[/color][/font_size][/font]" % [UiStyle.FONT_HEAD, TextSize.px(HEADING_SIZE), UiStyle.INK_HEAD.to_html(false), name]
 
 
 ## The Back and Forward buttons, the chapter line and Previous and Next.
@@ -394,10 +584,14 @@ func _update_nav() -> void:
 	_back.disabled = _history.is_empty()
 	_fwd.disabled = _forward.is_empty()
 	var nb: Array[String] = ["", ""]
-	if _page != JOURNAL:
+	if not _special(_page):
 		nb = GuideBook.neighbours(_page)
 	_crumb.text = ""
-	if _page != "" and _page != JOURNAL:
+	if _page == GuideBook.CONTENTS:
+		_crumb.text = "Field guide"
+	elif _page.begins_with("chapter:"):
+		_crumb.text = "Chapter contents"
+	elif _page != "" and not _special(_page):
 		var folder := GuideBook.folder_of(_page)
 		_crumb.text = GuideBook.chapter_of(_page) + ("  ›  " + folder if folder != "" else "")
 	_prev_btn.text = "< " + GuideBook.title(nb[0]) if nb[0] != "" else ""
@@ -425,12 +619,35 @@ func _select_in_tree(page: String) -> void:
 	var it := _find_item(_tree.get_root(), page)
 	if it == null:
 		return
+	_quiet = true
+	# Its folder and chapter open first: an item selected while folded away
+	# isn't drawn as selected once they open.
+	var up0 := it.get_parent()
+	while up0 != null:
+		up0.collapsed = false
+		up0 = up0.get_parent()
+	it.select(0)
+	if not searching():
+		# Fold the other chapters, open this one (and its folder).
+		var top := it
+		while top.get_parent() != null and top.get_parent() != _tree.get_root():
+			top = top.get_parent()
+		var ch := _tree.get_root().get_first_child()
+		while ch != null:
+			if ch != top:
+				ch.collapsed = true
+			ch = ch.get_next()
+		top.collapsed = false
 	var up := it.get_parent()
 	while up != null:
 		up.collapsed = false
 		up = up.get_parent()
-	if not it.is_selected(0):
-		it.select(0)
+	_quiet = false
+	# The chapter's heading first, so it stays in view above the page when both fit.
+	var head := it
+	while head.get_parent() != null and head.get_parent() != _tree.get_root():
+		head = head.get_parent()
+	_tree.scroll_to_item(head)
 	_tree.scroll_to_item(it)
 
 
@@ -493,12 +710,30 @@ func current_page() -> String:
 
 
 func open_on(page := "") -> void:
+	var fresh := page == ""
 	if page == "" and _page == "":
-		page = "entry:first_day"
+		page = GuideBook.CONTENTS
 	visible = true
 	if page != "":
 		open_page(page)
+	if fresh:
+		show_tab(GuideBook.tab_of(_page))
+		_fold_all()
 	fit_screen()
+
+
+## Every chapter folded: the guide begins with the list of chapters only
+## (Block, 2026-12-25: "The left side tabs need to be expandable and begin collapsed").
+func _fold_all() -> void:
+	if _tree.get_root() == null or searching():
+		return
+	_quiet = true
+	var it := _tree.get_root().get_first_child()
+	while it != null:
+		it.collapsed = true
+		it = it.get_next()
+	_quiet = false
+	_tree.scroll_to_item(_tree.get_root().get_first_child())
 
 
 func _ready() -> void:

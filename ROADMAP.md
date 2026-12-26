@@ -69,6 +69,7 @@ Rules for tools, across every stage (see "Tool stages" below):
 Platform: Godot 4.8 stable, with the game's own code in GDScript.
 **Decided (Block, 2026-12-24):** plugins are allowed when necessary, especially when they can improve the game or are needed for core functionality; before that the rule was pure GDScript with no plugins or GDExtensions.
 Each plugin is proposed to Block or Kyle before it is added (`CLAUDE.md`, "Engine and code"); none has been chosen yet, and the first candidates are open questions 81801 to 81803.
+**Decided (Block, 2026-12-26):** keep the Godot MCP Runtime server and use it where practical to run the game hidden, press its menus and take screenshots from a session on a PC; it is a developer tool beside the game, not a plugin in it (`docs/roadmap/agent-tools.md`, skill `run-game-mcp`).
 Hardware targets (decided by Block, 2026-12-21): the game should reach the people who play Minecraft mods and Vintage Story, so it aims at Vintage Story's three published tiers: Minimum (about 25 FPS on Low: 2nd generation Core i3, 8 GB, a GTX 600 or Radeon HD 7000 class card from 2012 on, or 2016 integrated graphics; the GT 440 is dropped because it has no Vulkan, Block, 2026-12-21), Recommended (about 30 FPS on Medium: GT 1030 or RX 560, 16 GB) and Optimum (60 FPS on High: GTX 1070, 16 GB); the full table, how far the game is from each, and the test machines are in [hardware-targets](docs/roadmap/hardware-targets.md).
 Performance target (decided by Block, 2026-12-21; now the Optimum tier): a card in the RTX 2060 class should run the game on Medium to High; Kyle's PC (Ryzen 7 5800X3D, Radeon RX 5600 XT 6 GB, 2560 x 1440) is the closest to that target, so his F10 runs are the measure for it.
 
@@ -173,6 +174,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Start screen and main menu (asked for by Block, 2026-12-19)](docs/roadmap/m6-start-menu.md)
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
 - [The Jimbo debuff, a playtest joke (asked for by Block, 2026-12-23)](docs/roadmap/m6-jimbo-debuff.md)
+- [Controller support (asked for by Block, 2026-12-24)](docs/roadmap/controller-support.md)
 - [Bug reports from the game (asked for by Block, 2026-12-23)](docs/roadmap/m6-bug-reports.md)
 - [Local playtest log: deaths, hints, stuck points, frame spikes (asked for by Block, 2026-12-24)](docs/roadmap/m6-playtest-log.md)
 - [Trail markers: cairns, marker sticks, blazes, night torches and the minimap home arrow (asked for by Block, 2026-12-22)](docs/roadmap/trail-markers.md)

@@ -11,14 +11,15 @@ This page is the routine; the plan for the playtest's goals is [M6 playtest](../
 2. Tag it and push the tag: `git tag playtest-YYYY-MM-DD <commit>` then `git push origin playtest-YYYY-MM-DD`.
    The tag name must start with `playtest-`.
 3. The `Playtest release` workflow (`.github/workflows/playtest-release.yml`) exports the Windows build with the same checks as the normal export, refuses a tag that isn't on `main`, and publishes a GitHub prerelease named for the tag.
-   Its text gives the commit, the save version and the changes since the previous playtest tag.
+   Its text gives the commit, the save version and the changes since the previous playtest tag (the first playtest tag has no list of changes, since that would be the whole history and GitHub refuses a release text that long).
    It takes about as long as the normal export (10 to 20 minutes).
 4. Everyone downloads that one zip from the Releases page, unzips it and runs `StoneAndEmbers.exe`.
    Co-op needs everyone on the same build.
    Nobody plays the weekly playtest from a clone or a test copy with other branches merged in (the "Test what will merge" rule in `CLAUDE.md`).
 
 The prerelease is public, as the repository is.
-It has no Update button link, so it doesn't change what the Update button offers.
+The exported build in it has no Update button link, so it doesn't update itself.
+Once it is published, the "Sign update" workflow signs the tagged commit's project files and makes them the update for copies run by the playtest launcher (Block, 2026-12-26; `docs/design/updates.md`, "Signed updates"); if that run waits for or fails on the signing key, the prerelease is still there.
 To remove one, delete the release and the tag on GitHub.
 
 ## Playing it
@@ -29,6 +30,8 @@ Note anything you had to ask the other person about.
 
 ## Check sheet
 
+Each playtest's own sheet, with what is new for a player that week, is in `docs/playtest/sheets/` (first one: [2026-12-26](sheets/2026-12-26.md)); the standing block below is the base it builds on.
+What merged since the build before, sorted by system with each save version change, comes from `python3 tools/playtest/change_notes.py` (chosen by Block on a card, 2026-12-26); the person or agent writing a sheet picks from it what a player will meet.
 Mark each line yes, no or "didn't reach it", with a few words on a no.
 Copy this block into the playtest's report (below) and fill it in.
 

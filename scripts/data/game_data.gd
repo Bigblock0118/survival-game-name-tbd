@@ -17,6 +17,8 @@ const MATERIALS_PATH := "res://data/materials.json"
 const ITEMS_PATH := "res://data/items.json"
 const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
+## The field guide's chapters in reading order and a line for each page (Block, 2026-12-25).
+const GUIDE_LAYOUT_PATH := "res://data/guide_layout.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill", "materials",
@@ -121,6 +123,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var gd := _read(GUIDE_PATH, errors)
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
+	var gl := _read(GUIDE_LAYOUT_PATH, errors)
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
@@ -150,6 +153,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"craft": rc.get("settings", {}), "flaws": rc.get("flaws", {}), "salvage": rc.get("salvage", {}),
 		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}), "search_words": gd.get("search_words", {}),
+		"guide_layout": gl,
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
@@ -415,6 +419,13 @@ static func guide_chapters() -> Array:
 	return _db()["guide"]
 
 
+## The field guide's layout (data/guide_layout.json): "chapters" in reading
+## order, each {"id", "title", "about", "takes", "pages"}, and "about": a line
+## per written page.
+static func guide_layout() -> Dictionary:
+	return _db()["guide_layout"]
+
+
 ## Other words the field guide's search also tries for a word players type
 ## ("firestarter" -> ["fire drill"]; question 3000), from data/guide.json.
 static func guide_search_words() -> Dictionary:
@@ -579,6 +590,11 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_choices(db, errors)
 	_validate_guide(db, errors)
 	_validate_survival(db["survival"], errors)
+	var damp: Dictionary = ((db["survival"] as Dictionary).get("spoilage", {}) as Dictionary).get("damp", {})   # DampStores (question 4301)
+	for k in ["moulds", "keeps"]:
+		for it in damp.get(k, []):
+			if not (db["items"] as Dictionary).has(str(it)) or not ((db["items"] as Dictionary)[str(it)] as Dictionary).has("spoil"):
+				errors.append("survival spoilage.damp.%s: '%s' is not a food that spoils" % [k, str(it)])
 	_validate_pounding(db, errors)
 	for k in ["span_min_m", "span_max_m", "quality_mult_min", "quality_mult_max", "search_m", "free_top"]:
 		if not (db["beams"] as Dictionary).has(k):
@@ -726,6 +742,56 @@ static func _validate_guide(db: Dictionary, errors: Array[String]) -> void:
 					ok = ResourceLoader.exists(GuideBook.image_path(id))
 			if not ok:
 				errors.append("guide: '{%s:%s}' points at nothing" % [kind, id])
+	_validate_guide_layout(db["guide_layout"], entries, db["guide"], errors)
+
+
+## Every page the layout lists, or gives a line, is a written page, listed
+## once; every chapter has an id and a title; a guide chapter is taken once.
+static func _validate_guide_layout(lay: Dictionary, entries: Dictionary, guide: Array, errors: Array[String]) -> void:
+	var listed := {}
+	var taken := {}
+	var ids := {}
+	var known := {}
+	for ch in guide:
+		if ch is Dictionary:
+			known[str(ch.get("id", ""))] = true
+	for ch in lay.get("chapters", []):
+		if not (ch is Dictionary) or str(ch.get("id", "")) == "" or str(ch.get("title", "")) == "" or ids.has(ch.get("id", "")):
+			errors.append("guide_layout.json: every chapter needs its own id and a title")
+			continue
+		ids[ch["id"]] = true
+		for p in ch.get("pages", []):
+			if not entries.has(p):
+				errors.append("guide_layout.json: chapter %s lists '%s', which no guide page has" % [ch["id"], p])
+			elif listed.has(p):
+				errors.append("guide_layout.json: page '%s' is listed twice" % p)
+			listed[p] = true
+		for t in ch.get("takes", []):
+			if taken.has(t) or not known.has(t):
+				errors.append("guide_layout.json: chapter %s takes '%s', which is no guide chapter or is taken twice" % [ch["id"], t])
+			taken[t] = true
+	for p in lay.get("about", {}):
+		if not entries.has(p):
+			errors.append("guide_layout.json: a line about '%s', which no guide page has" % p)
+	# The tabs (Block, 2026-12-25): a chapter's tab must be one of them; a
+	# block is listed in one folder at most, and only a block that exists.
+	var tab_ids := {}
+	for t in lay.get("tabs", []):
+		if not (t is Dictionary) or str(t.get("id", "")) == "" or str(t.get("title", "")) == "" or tab_ids.has(t.get("id", "")):
+			errors.append("guide_layout.json: every tab needs its own id and a title")
+			continue
+		tab_ids[t["id"]] = true
+	if not tab_ids.is_empty():
+		for ch in lay.get("chapters", []):
+			if ch is Dictionary and ch.has("tab") and not tab_ids.has(ch["tab"]):
+				errors.append("guide_layout.json: chapter %s is under tab '%s', which isn't one" % [ch.get("id", ""), ch["tab"]])
+	var foldered := {}
+	var folders: Dictionary = lay.get("block_folders", {})
+	for f in folders:
+		for b in folders[f]:
+			if foldered.has(b) or BlockRegistry.state_of(str(b)) < 0:
+				errors.append("guide_layout.json: block folder %s lists '%s', which is no block or is listed twice" % [f, b])
+			foldered[b] = true
 
 
 
@@ -1639,6 +1705,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 					errors.append("survival equipment: invalid '%s'" % k)
 	var sub_need := {
 		"cellar": ["depth_m", "radius_m", "doors_max", "earth_c", "share_min", "share_max"],
+		"store_room": ["even_share", "sunk_share", "raid_mult", "heat_share"],
 		"smokehouse": ["min_m", "max_m", "ceiling_max_m", "firebox_m", "speed_mult", "hang_mult", "per_block", "hang_max", "smoke_health_per_hour"],
 	}
 	var pk: Dictionary = (sv["spoilage"] as Dictionary).get("pickling", {})   # Pickling (question 612)
@@ -1653,6 +1720,10 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for k in ["brine_l", "l_per_portion", "jar_mult", "soak_h", "soak_l"]:
 		if not bj.has(k):
 			errors.append("survival spoilage.salting.jar: missing '%s'" % k)
+	var dp: Dictionary = (sv["spoilage"] as Dictionary).get("damp", {})   # DampStores (question 4301)
+	for k in ["damp_depth_m", "rain_min", "moulds_mult", "keep_mult", "moulds", "keeps"]:
+		if not dp.has(k):
+			errors.append("survival spoilage.damp: missing '%s'" % k)
 	for sub in sub_need:
 		var sd: Dictionary = (sv["shelter"] as Dictionary).get(sub, {})
 		for k in sub_need[sub]:
@@ -2081,6 +2152,12 @@ static func role_takes(role_id: String, category: String) -> bool:
 static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 	var dc: Dictionary = db["discovery"]
 	var items: Dictionary = db["items"]
+	var tt: Dictionary = dc.get("tech_tree", {})
+	for k in ["intro", "count", "empty", "ready", "branches", "made", "needs_more", "hidden"]:
+		if str(tt.get(k, "")) == "":
+			errors.append("discovery.json: tech_tree has no '%s' text" % k)
+	if str(tt.get("count", "")).count("%d") != 3:
+		errors.append("discovery.json: tech_tree 'count' needs three %d (found, unlocked, all)")
 	for part in (dc.get("camps", {}).get("loot", {}) as Dictionary):
 		for d in dc["camps"]["loot"][part]:
 			if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):

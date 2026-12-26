@@ -51,8 +51,24 @@ varying flat float decid;
 varying flat float clump_n;
 varying flat vec2 fade_show;
 
+// A built tree's part carries the way back to its tree's base in its
+// colour's alpha (EntityViews.fade_home, below -0.5), so it fades by the
+// tree's distance as the tree's far view does: fading by each part's own
+// distance left the far side of a crown hidden by both looks at once.
+vec3 fade_home_origin(vec3 origin, float a) {
+	if (a > -0.5) {
+		return origin;
+	}
+	float q = -1.0 - a;
+	float qy = floor(q / 16384.0);
+	q -= qy * 16384.0;
+	float qz = floor(q / 128.0);
+	float qx = q - qz * 128.0;
+	return origin + vec3(qx - 64.0, qy - 128.0, qz - 64.0) * 0.25;
+}
+
 void vertex() {
-	fade_show = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	fade_show = fade_levels(fade_home_origin(MODEL_MATRIX[3].xyz, COLOR.a), MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	layer = INSTANCE_CUSTOM.r;
 	mode = INSTANCE_CUSTOM.g;
 	bright = INSTANCE_CUSTOM.b;
@@ -109,9 +125,12 @@ vec3 linear_to_srgb(vec3 c) {
 const float SPRITE_COVER_KEEP = 0.3;
 
 void fragment() {
-	if (fade_hidden(fade_show, FRAGCOORD.xy)) {
-		discard;
-	}
+	// Which pixels the dither leaves out is decided here, but they go only at
+	// the end: a discard before the texture reads leaves holes in the 2x2
+	// pixel groups a graphics card takes mip levels from, and real cards then
+	// read the wrong mip on the pixels kept, which showed as a dotted pattern
+	// across crowns being handed over (Block, 2026-12-26; fade_dither.gdshaderinc).
+	bool dither_out = fade_hidden(fade_show, FRAGCOORD.xy);
 	if (layer < 0.0) {
 		ALBEDO = srgb_to_linear(COLOR.rgb);
 	} else {
@@ -233,4 +252,7 @@ void fragment() {
 		}
 	}
 	ROUGHNESS = 1.0;
+	if (dither_out) {
+		discard;
+	}
 }

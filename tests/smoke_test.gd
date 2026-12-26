@@ -211,6 +211,7 @@ func _steps() -> Array:
 		["smoke_data_parts", func() -> void: load("res://tests/smoke_data_parts.gd").run(self)],
 		["smoke_mods", func() -> void: load("res://tests/smoke_mods.gd").run(self)],
 		["smoke_question_numbers", func() -> void: load("res://tests/smoke_question_numbers.gd").run(self)],
+		["smoke_pad_input", func() -> void: load("res://tests/smoke_pad_input.gd").run(self)],
 		["smoke_capture_shots", func() -> void: load("res://tests/smoke_capture_shots.gd").run(self)],
 		["smoke_bench_report", func() -> void: load("res://tests/smoke_bench_report.gd").run(self)],
 		["smoke_bench_coop", func() -> void: load("res://tests/smoke_bench_coop.gd").run(self)],
@@ -290,6 +291,7 @@ func _steps() -> Array:
 		["smoke_camps", func() -> void: load("res://tests/smoke_camps.gd").run(self)],
 		["smoke_camp_decay", func() -> void: load("res://tests/smoke_camp_decay.gd").run(self, _find_flat_site(360, 170))],
 		["smoke_journal", func() -> void: load("res://tests/smoke_journal.gd").run(self)],
+		["smoke_tech_tree", func() -> void: load("res://tests/smoke_tech_tree.gd").run(self)],
 		["smoke_teaching", func() -> void: load("res://tests/smoke_teaching.gd").run(self)],
 		["smoke_carvings_clues", func() -> void: load("res://tests/smoke_carvings_clues.gd").run(self)],
 		["smoke_cave_camps", func() -> void: load("res://tests/smoke_cave_camps.gd").run(self)],
@@ -374,6 +376,7 @@ func _steps() -> Array:
 		["test_answered_trails", func() -> void: _test_answered_trails(_find_flat_site(420, 300))],
 		["test_roofs", func() -> void: _test_roofs(_find_flat_site(300, 380))],
 		["test_cellars", func() -> void: _test_cellars(_find_flat_site(340, 140))],
+		["smoke_store_rooms", func() -> void: load("res://tests/smoke_store_rooms.gd").run(self, _find_flat_site(340, 140))],
 		["test_smokehouses", func() -> void: _test_smokehouses(_find_flat_site(380, 200))],
 		["smoke_m5_husbandry", func() -> void: load("res://tests/smoke_m5_husbandry.gd").run(self, _find_flat_site(60, 380))],
 		["smoke_husbandry_answers", func() -> void: load("res://tests/smoke_husbandry_answers.gd").run(self, _find_flat_site(90, 410))],
@@ -681,7 +684,7 @@ func _test_generation() -> void:
 ## streams joining it and ponds, each at its own still water level.
 func _test_world_layout() -> void:
 	print("-- world layout (generation phase 1)")
-	check(world.size_blocks == Vector3i(1024, 320, 1024), "the map is 1024 x 320 x 1024 blocks (Block, Q32; 320 tall, Block, 2026-12-23)")
+	check(world.size_blocks == Vector3i(1024, 384, 1024), "the map is 1024 x 384 x 1024 blocks (Block, Q32; 384 tall, Block, question 3830)")
 	var gs: Dictionary = world.gen_stats
 	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
 		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])
@@ -10270,14 +10273,16 @@ func _test_cellars(site: Vector3i) -> void:
 		"a sealed room dug %s down is a cellar (%s)" % [Units.length(float(r["depth"])), str(r["why"])])
 	var inside := Cellars.temp_c(w, b, 22.0)
 	check(inside < 22.0 and inside >= float(Cellars.cfg()["earth_c"]), "food in the cellar keeps near the ground's temperature (%s on a %s day)" % [Units.temp(inside), Units.temp(22.0)])
-	# Food in a box in the cellar keeps better than the same box above ground.
+	# Food in a box in the cellar keeps better than the same box above ground
+	# (crab apples, which the cellar's damp leaves alone: acorns go mouldy in
+	# an open box there, Kyle, question 4301 (a)).
 	var down := {"type": "storage", "pos": Vector3(b) + Vector3(0.5, 0.0, 0.5), "item": Quality.make_stack("bark_box")}
-	down["item"]["contents"][0] = Quality.make_stack("acorns")
+	down["item"]["contents"][0] = Quality.make_stack("crab_apples")
 	var up := {"type": "storage", "pos": Vector3(site.x + 0.5, site.y + 1, site.z + 8.5), "item": Quality.make_stack("bark_box")}
-	up["item"]["contents"][0] = Quality.make_stack("acorns")
+	up["item"]["contents"][0] = Quality.make_stack("crab_apples")
 	Storage.step(authority, down, 200.0, 212.0)
 	Storage.step(authority, up, 200.0, 212.0)
-	check(Spoilage.frac(Storage.contents(down)[0]) < Spoilage.frac(Storage.contents(up)[0]), "acorns stored in the cellar keep longer than above ground")
+	check(Spoilage.frac(Storage.contents(down)[0]) < Spoilage.frac(Storage.contents(up)[0]), "crab apples stored in the cellar keep longer than above ground")
 	check(Cellars.status_text(w, room, 22.0).begins_with("Cellar: yes"), "the Surroundings panel says it's a cellar")
 	# A shutter (a window) or a shaft open to the sky spoils it.
 	put.call(site.x + 4, f + 1, site.z + 1, BlockRegistry.state_of("plank_shutter", {"facing": "east"}))
