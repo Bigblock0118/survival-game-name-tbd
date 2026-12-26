@@ -1560,7 +1560,7 @@
 					"text": [
 						"A tilled plot's strengths run down with every harvest (see {entry:farming|fields and crops}). {item:wood_ash} brings ash strength back a little for a while; {item:manure} and {item:compost} bring back more, and for much longer. Right-click either onto a tilled plot to work it in.",
 						"[b]The compost bin.[/b] Drive {item:stake|stakes} into a ring and weave {item:withies} round them: a {recipe:compost_bin}. Right-click it onto the ground, then right-click green waste onto it: cut grass, pulled weeds, leaf litter, nettle tops, rotten food, hide scraps, manure or ash.",
-						"[b]Waiting.[/b] It rots down over about two weeks of game days, more slowly below 5 C. A fuller heap holds its warmth and rots faster in the cold. Press E on the bin to read how far along it is, and to dig out the compost once it's ready. An empty bin is picked back up with E."
+						"[b]Waiting.[/b] It rots down over about two weeks of game days, more slowly below {c:5}. A fuller heap holds its warmth and rots faster in the cold. Press E on the bin to read how far along it is, and to dig out the compost once it's ready. An empty bin is picked back up with E."
 					]
 				}
 			]
