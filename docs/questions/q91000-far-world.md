@@ -12,24 +12,27 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Recommended: (a), which reads "start at 10k" as where the changes begin.
      **Answered by Block (2026-12-26, on a card): (a), no edge; the climate stays as at the start for 10 km each way, then changes over the next 10 km and holds.**
      Not built yet: Block asked for a plan before any change (2026-12-26), so pull request 910 is parked until he agrees it.
-     Block's later direction (2026-12-26) sets the border itself: "500km seems like a better minimum world border ideally larger"; the climate distances in (a) stand unless question 91003 changes them.
+     The border itself is question 91001; the climate distances in (a) stand.
 91001. **How the world reaches a border of 500 km or more** (Block, 2026-12-26: "500km seems like a better minimum world border ideally larger"; and of the floating origin first planned, "moving origin is bad for co-op and would make servers pointless").
      Godot's official builds keep positions in single precision, whose smallest step is 8 mm at 65 km, 31 mm from 262 km and 62 mm past 524 km (Godot's documentation, "Large world coordinates"), so 500 km out walking would snap whatever is done on screen.
      Options: (a) a double-precision build of the same Godot 4.8 stable source (`precision=double`), compiled by us for both developers' PCs, CI and the exports: nothing shifts, co-op keeps one set of coordinates, and the border is only a number; it changes the "Godot 4.8 stable only" rule under "Leave alone", host and players must run the same build, and its speed and memory cost is not yet measured; (b) the official build with a floating origin, a border of about 65 km; (c) the official build with every position stored as a region and an offset, a rewrite of every system that holds a position, every co-op message and the save; (d) talk it through with Kyle first.
      Recommended: (a), the only one that reaches 500 km without rewriting how every position is stored.
-     Asked of Block on a card (2026-12-26); open.
+     **Answered by Block (2026-12-26): (b), the official build, with the border at its limit of about 65 km.**
+     His words: "the update seems excessive for the minor issue i was seeing, after thinking about it the max limit of the current engine fits my climate zone distance withou extreme wasted space that the sixe i was thinking would", and "partially confusing 1k blocks with 1k km".
+     So the 500 km border is dropped, the engine rule is unchanged and no double-precision build is planned.
 91002. **How far out the border is,** given at least 500 km (Block).
-     With a double-precision build the limit is no longer precision: 500 km is about 20 hours of sprinting one way, 1,000 km about 43.
+     With a double-precision build the limit would no longer be precision: 500 km is about 20 hours of sprinting one way, 1,000 km about 43; on the official build 65 km is about 2 hours 40 minutes.
      Options: (a) about 1,000 km each way (2,048 regions); (b) about 500 km each way (1,024 regions); (c) another distance.
      Recommended: (a), since Block asked for larger where possible and it costs nothing until someone walks there.
-     Open; it waits for question 91001.
+     **Answered by Block (2026-12-26), with question 91001: the limit of the official build, 128 regions, 65,536 blocks, about 65 km each way.**
 91003. **Whether the climate bands stretch with a world this size.**
      Block's question 91000 answer puts all the change between 10 and 20 km north and south of the start, which in a 500 km world leaves everything beyond as the far north or the far south, and no change at all going east or west.
      Options: (a) as answered, the change between 10 and 20 km; (b) the same 10 km of start climate, then a much longer run of change; (c) climate that also varies in large patches east and west.
      No recommendation yet: it is Block's and Kyle's to shape, and it touches Kyle's taiga draft (pull request 743).
-     Open; it waits for question 91001.
+     **Withdrawn (2026-12-26): it was asked only for a 500 km world.**
+     Block dropped that size and said the engine's limit "fits my climate zone distance", so his question 91000 answer stands as it is.
 91004. **Whether tin moors repeat far from the start** (changes Block's question 2506 answer, made for an 8 km map: one or two in the whole world, 2 to 7 km from the start).
-     In a world 500 km or more across that leaves tin only near the start.
+     In a world 65 km each way that leaves tin only near the start.
      Options: (a) as now, one or two near the start; (b) more of them, placed rarely across the whole world.
-     Recommended: decide it with question 91003.
+     Recommended: (a) until the far biomes exist.
      Open.
