@@ -438,7 +438,7 @@ static func run(t) -> void:
 			if Basins.sea_dist_at(qx + 0.5, qz + 0.5, seed) < -2.0:
 				deepest = maxi(deepest, w.water_surface(qx, qz) - w.gen_height(qx, qz))
 				bed_low = mini(bed_low, w.gen_height(qx, qz))
-	t.check(deepest >= 9 and deepest <= 12 and bed_low >= 2, "far out the sea has deeps (deepest %d m, lowest bed at %d)" % [deepest, bed_low])
+	t.check(deepest >= 60 and deepest <= 74 and bed_low >= 2, "far out the open sea is deep (deepest %d m, lowest bed at %d)" % [deepest, bed_low])
 	t.check(Sea.open_at_dist(-100.0, north_z) and not Sea.open_at_dist(-10.0, north_z) and Sea.open_at_dist(-10.0, 512.0) and not Sea.open_at_dist(5.0, 512.0),
 		"in the far north only a strip by the shore can freeze")
 	w.free()
