@@ -12,7 +12,7 @@ Holding a key matters in many places (hold E to pick up, pump bellows or make ca
 
 Each stage is its own pull request, so a pad can be tried after each one.
 
-1. **The pad drives the keys and mouse the game already reads** (first draft on branch `claude/project-thread-wk7ovd`, pull request 834).
+1. **The pad drives the keys and mouse the game already reads** (first draft on main, pull request 834; Block tried it on a real pad, 2026-12-26: "controller works now", after the menu fix of 2026-12-25).
    `PadInput` (`scripts/core/pad_input.gd`) turns a gamepad into the same key and mouse button presses, held as long as the pad button is held, so every hold, Shift and Ctrl rule above works with a pad without touching the 16 scripts.
    The left stick walks with analog speed and the right stick looks; in menus (cursor shown) the left stick moves the cursor, A clicks, the D-pad moves like the arrow keys and B backs out like Esc.
    The layout, dead zones, look speed and cursor speed are in `data/controls.json`.
@@ -21,7 +21,7 @@ Each stage is its own pull request, so a pad can be tried after each one.
 2. **Button prompts.**
    Hints, the target box's right-click line and the field guide say "X" or "RT" instead of "E" or "left click" while the pad was the last thing used, switching back on the keyboard.
    They follow the pad: Xbox letters for Xbox pads and Steam Input, PlayStation shapes for PlayStation pads (decided by Block, question 83401, 2026-12-24).
-   First draft on the same branch, pull request 834 (`PadPrompts`): the target box draws the button pictures, and hints, tips, messages and the field guide name the buttons.
+   First draft on main, pull request 834 (`PadPrompts`): the target box draws the button pictures, and hints, tips, messages and the field guide name the buttons.
    The F1 controls list still shows the keyboard; the field guide's "Playing with a controller" page has the pad's.
 3. **Hotbar and inventory by pad.**
    A radial or list picker for the hotbar, and moving stacks in the inventory with the D-pad as well as the cursor.
