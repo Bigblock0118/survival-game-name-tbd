@@ -20,10 +20,12 @@ const FILL_BUDGET := 2
 const FILL_BATCH := 12           # chunk columns filled on the worker threads at a time, ahead of meshing (_dispatch)
 const FILL_SCAN := 48            # queued chunks looked at in a frame while they wait for such a fill
 var _flow_seed := -1              # world seed the flow map was built for
+var _flow_drawn := Vector2i.ZERO   # the origin of the map the shader has now
 var _flow_dirty := false          # the world's flow changed (dams): build again
 var _flow_regions: Array = []     # made regions over the window when built (_flow_region_key)
 var _flow_origin := Vector2i.ZERO # the flow window's north-west corner
 const FLOW_BUDGET_US := 2000      # time a frame spends building the next flow map
+const FLOW_LATE_M := 200.0        # nearer than this to the drawn map's edge, the next one takes all of that time
 # The flow map being built (_start_flow, _flow_step); phase -1 when none.
 var _fj_phase := -1
 var _fj_i := 0
@@ -100,6 +102,7 @@ func _init(w: VoxelWorld) -> void:
 	water_material.set_shader_parameter("flow_max", FLOW_MAX)
 	if world.has_signal("flow_changed"):   # dams (world generation's branch)
 		world.connect("flow_changed", func(_r) -> void: _flow_dirty = true)
+	water_material.set_shader_parameter("sea_top", Basins.SEA_LEVEL + 1.0 - ChunkMesher.WATER_DROP)
 	refresh_flow(Vector3(512.0, 0.0, 512.0))
 
 
@@ -196,6 +199,7 @@ func _flow_step(budget_us: int) -> bool:
 				water_material.set_shader_parameter("flow", ImageTexture.create_from_image(img))
 				water_material.set_shader_parameter("world_size", Vector2(FLOW_WIN, FLOW_WIN))
 				water_material.set_shader_parameter("flow_origin", Vector2(_flow_origin))
+				_flow_drawn = _flow_origin
 				_fj_phase = -1
 				_fj_bytes = PackedByteArray()
 				_fj_tops = PackedInt32Array()
@@ -363,6 +367,15 @@ static func _white_spread(tops: PackedInt32Array, steps: PackedInt32Array, w: in
 					out[q] = v
 
 
+## Is p so near the edge of the flow map being drawn (or past it) that the
+## next one can't wait for spare time? With no time to spare a frame gives it
+## a tenth of its budget, a minute or more for a map: a boat or a flight gets
+## past the edge by then, where the tide and the current aren't known.
+func _flow_late(p: Vector3) -> bool:
+	var inside := Rect2(Vector2(_flow_drawn), Vector2(FLOW_WIN, FLOW_WIN)).grow(-FLOW_LATE_M)
+	return not inside.has_point(Vector2(p.x, p.z))
+
+
 func _flow_stale(p: Vector3) -> bool:
 	if _flow_dirty or _flow_seed != world.world_seed or _flow_region_key(_flow_origin) != _flow_regions:
 		return true
@@ -406,7 +419,8 @@ func _process_step(_delta: float) -> void:
 		_start_flow(fp)
 	if _fj_phase >= 0:
 		var tf := Time.get_ticks_usec()
-		_flow_step(FrameBudget.take(FLOW_BUDGET_US))   # from the frame's shared background budget
+		# From the frame's shared background budget, unless it is late.
+		_flow_step(FLOW_BUDGET_US if _flow_late(fp) else FrameBudget.take(FLOW_BUDGET_US))
 		FrameBudget.spend(tf)
 	if focus_node != null and is_instance_valid(focus_node):
 		stream_around(focus_node.global_position)
