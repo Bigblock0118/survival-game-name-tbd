@@ -9,7 +9,11 @@ extends Node
 ## (`WIN` metres, one texel a metre, R = the height of the highest thing
 ## that covers the column) a few columns a frame, and only while snow lies.
 ## A top face at or above its column's cover height gets the snow; beyond the
-## map every top face counts as open. Water freezes in the water shader by
+## map every top face counts as open. Sea water's cover moves with the tide
+## (G = the share of the tide it takes, Sea.surface_shift): the flats the
+## tide leaves get their snow near the camera as they do beyond the map
+## (Kyle, 2026-12-26: "snow starts far away and is not close to the
+## player", standing on the flats at low water). Water freezes in the water shader by
 ## the current (the flow map it already reads) and the still-water ice
 ## thickness at the camera's latitude.
 ##
@@ -17,11 +21,24 @@ extends Node
 ## at each of Snow's height levels (`Snow.levels`) with the cooling per
 ## metre (Climate.cool_c), and the shaders pick them by the face's height,
 ## so the mountain tops stay white while the valleys thaw.
+##
+## Snow builds up (Kyle, 2026-12-26: "the more it snows it should build
+## up", card: a raised snow layer near you): near the camera a snow surface
+## is drawn over each open column, raised by the depth lying there, from
+## LAYER_MIN_CM up to Snow's max_cm, with a side down to the column's top
+## where it steps. One mesh of WIN by WIN columns and one material (one draw
+## call, no shadows), placed with the cover map; its shader reads the cover
+## map (B: 1 water, 2 a sloped cover; no layer on either) and the depth by
+## height, and thins the layer out over the last LAYER_FADE_M before
+## `cover_far`, past which the block shader's white tops go on alone.
 
 const WIN := 96
 const STEP := 16                # the window moves in whole steps
 const BUDGET_US := 1500         # time spent building per frame
 const UP := 24                  # blocks above the generated surface scanned
+const LAYER_MIN_CM := 2.0       # the raised layer shows from this depth (thinner snow is the block shader's white alone)
+const LAYER_FADE_M := 8.0       # the layer thins out over this before cover_far
+const LAYER_SHADER := "res://scripts/world/snow_layer.gdshader"
 
 var world: VoxelWorld
 var block_mat: ShaderMaterial
@@ -40,6 +57,8 @@ var _next: Image
 var snow_cm := 0.0                    # at the camera
 var ice_cm := 0.0
 var snow_any := 0.0                   # the most at any height
+var layer: MeshInstance3D             # the raised snow layer near the camera
+var layer_mat: ShaderMaterial
 
 
 func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void:
@@ -47,7 +66,7 @@ func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void
 	world = w
 	block_mat = blocks
 	water_mat = water
-	_img = Image.create(WIN, WIN, false, Image.FORMAT_RF)
+	_img = Image.create(WIN, WIN, false, Image.FORMAT_RGBF)
 	_img.fill(Color(1e6, 0, 0))
 	_tex = ImageTexture.create_from_image(_img)
 	block_mat.set_shader_parameter("cover", _tex)
@@ -72,11 +91,94 @@ func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void
 	water_mat.set_shader_parameter("ice_shallow_m", float(c["shallow_m"]))
 	water_mat.set_shader_parameter("deep_ice_levels", none)
 	water_mat.set_shader_parameter("ice_deep_m", float(c["deep_m"]))
+	_make_layer(t)
+
+
+func _make_layer(t: Dictionary) -> void:
+	layer_mat = ShaderMaterial.new()
+	layer_mat.shader = load(LAYER_SHADER)
+	layer_mat.set_shader_parameter("cover", _tex)
+	layer_mat.set_shader_parameter("cover_far", WIN * 0.5 - float(STEP))
+	layer_mat.set_shader_parameter("fade_m", LAYER_FADE_M)
+	layer_mat.set_shader_parameter("min_cm", LAYER_MIN_CM)
+	layer_mat.set_shader_parameter("cool_from_m", float(t["cool_from_m"]))
+	layer_mat.set_shader_parameter("cool_per_m", float(t["c_per_m_up"]))
+	layer_mat.set_shader_parameter("cool_max_c", float(t["cool_max_c"]))
+	layer_mat.set_shader_parameter("level_c", Snow.LEVEL_C)
+	var none := PackedFloat32Array()
+	none.resize(Snow.LEVELS)
+	none.fill(0.0)
+	layer_mat.set_shader_parameter("snow_levels", none)
+	layer = MeshInstance3D.new()
+	layer.name = "SnowLayer"
+	layer.mesh = layer_mesh(WIN)
+	layer.material_override = layer_mat
+	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	layer.extra_cull_margin = 16384.0   # the shader moves the columns up and down
+	layer.visible = false
+	add_child(layer)
+
+
+## The layer's mesh: `n` by `n` one-metre columns, each a top and four sides.
+## UV is the column (cover map texel), UV2.x 1 on a top edge and 0 on a
+## side's foot, which the shader puts at the column's top.
+static func layer_mesh(n: int) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var sides := [
+		[Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, -1)],   # north edge
+		[Vector3(1, 0, 1), Vector3(0, 0, 1), Vector3(0, 0, 1)],    # south
+		[Vector3(0, 0, 1), Vector3(0, 0, 0), Vector3(-1, 0, 0)],   # west
+		[Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(1, 0, 0)],    # east
+	]
+	for z in n:
+		for x in n:
+			var o := Vector3(x, 0, z)
+			var cell := Vector2(x, z)
+			var b := verts.size()
+			for c in [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(0, 0, 1)]:
+				verts.append(o + c)
+				norms.append(Vector3.UP)
+				uvs.append(cell)
+				uv2s.append(Vector2(1, 0))
+			idx.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+			for sd in sides:
+				b = verts.size()
+				var a: Vector3 = o + sd[0]
+				var e: Vector3 = o + sd[1]
+				for v in [[a, 1.0], [e, 1.0], [e, 0.0], [a, 0.0]]:
+					verts.append(v[0])
+					norms.append(sd[2])
+					uvs.append(cell)
+					uv2s.append(Vector2(v[1], 0))
+				idx.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_TEX_UV2] = uv2s
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+## How high the raised layer stands over open ground for `cm` of lying snow
+## (metres; 0 below LAYER_MIN_CM): footprints in snow are lifted onto it.
+static func layer_m(cm: float) -> float:
+	return cm / 100.0 if cm >= LAYER_MIN_CM else 0.0
 
 
 func _set_origin(o: Vector2i) -> void:
 	_origin = o
 	block_mat.set_shader_parameter("cover_origin", Vector2(o))
+	if layer != null:
+		layer.position = Vector3(o.x, 0.0, o.y)
+		layer_mat.set_shader_parameter("cover_origin", Vector2(o))
 
 
 ## Each frame from main.
@@ -94,11 +196,15 @@ func update(hours: float, cam: Vector3) -> void:
 	block_mat.set_shader_parameter("snow_levels", sn)
 	block_mat.set_shader_parameter("snow_any", snow_any)
 	block_mat.set_shader_parameter("cover_centre", Vector2(cam.x, cam.z))
+	layer_mat.set_shader_parameter("snow_levels", sn)
+	layer_mat.set_shader_parameter("cover_centre", Vector2(cam.x, cam.z))
+	layer.visible = snow_any >= LAYER_MIN_CM and _shown_edit >= 0
 	water_mat.set_shader_parameter("snow_levels", sn)
 	water_mat.set_shader_parameter("ice_levels", ic)
 	water_mat.set_shader_parameter("deep_ice_levels", Snow.levels(hours, lat, "deep_ice"))
 	water_mat.set_shader_parameter("sea_ice_cm", Ice.sea_cm(hours, lat))
 	water_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
+	block_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
 	SeaWaves.to_shader(water_mat, world, cam, hours)
 	if snow_any < 0.05:
 		_build_row = -1
@@ -108,7 +214,7 @@ func update(hours: float, cam: Vector3) -> void:
 		_build_origin = want
 		_build_row = 0
 		_build_col = 0
-		_next = Image.create(WIN, WIN, false, Image.FORMAT_RF)
+		_next = Image.create(WIN, WIN, false, Image.FORMAT_RGBF)
 		# Moved on with nothing edited: the part of the shown map that is
 		# still in the window is copied over and only the new strip is found.
 		_reuse = Rect2i()
@@ -137,7 +243,8 @@ func _build_rows(t0: int, budget: int) -> void:
 				return
 			var x := _build_origin.x + _build_col
 			if not _reuse.has_point(Vector2i(x, z)):
-				_next.set_pixel(_build_col, _build_row, Color(cover_height(world, x, z), 0, 0))
+				var cv := cover_at(world, x, z)
+				_next.set_pixel(_build_col, _build_row, Color(cv.x, cv.y, cv.z))
 			_build_col += 1
 		_build_col = 0
 		_build_row += 1
@@ -152,22 +259,48 @@ func _build_rows(t0: int, budget: int) -> void:
 ## full block or water, a half block's middle, the base of a shape that covers
 ## (a roof's slope lies inside its block). Very high when unknown.
 static func cover_height(w: VoxelWorld, x: int, z: int) -> float:
+	return cover_at(w, x, z).x
+
+
+## cover_height (x), the share of the tide that cover takes (y): 1 for the
+## sea's water, less up the last reach of a river at the sea's level
+## (Sea.tide_share), 0 for anything else; the block shader lowers the cover
+## by the tide times the share, so the flats the tide leaves are open to the
+## sky. And what the cover is (z): 0 a flat top, 1 water, 2 a sloped cover
+## (a roof's slope), which take no raised snow layer.
+static func cover_at(w: VoxelWorld, x: int, z: int) -> Vector3:
 	var g := w.gen_height(x, z)
 	if g < 0:
-		return 1e6
+		return Vector3(1e6, 0.0, 0.0)
 	var y := mini(g + UP, w.size_blocks.y - 1)
 	while y >= 0:
 		var m := w.get_block(x, y, z)
 		if m == VoxelDefs.SUBDIV:
 			if w.is_half_block(x, y, z):
-				return float(y) + 0.5
+				return Vector3(float(y) + 0.5, 0.0, 0.0)
 			for my in range(y * 2 + 1, y * 2 - 1, -1):
 				for k in 4:
 					if w.is_solid_micro(x * 2 + (k & 1), my, z * 2 + (k >> 1)):
-						return float(my + 1) * 0.5
+						return Vector3(float(my + 1) * 0.5, 0.0, 0.0)
 		elif m == VoxelDefs.WATER:
-			return float(y + 1)
+			return Vector3(float(y + 1), tide_share_at(w, x, y, z), 1.0)
 		elif m != VoxelDefs.AIR and (VoxelDefs.covers(m) or Roofs.ridge_closed(w, Vector3i(x, y, z), m)):
-			return float(y) if w.is_shape_state(m) else float(y + 1)
+			if w.is_shape_state(m):
+				return Vector3(float(y), 0.0, 2.0)
+			return Vector3(float(y + 1), 0.0, 0.0)
 		y -= 1
-	return 0.0
+	return Vector3.ZERO
+
+
+## The share of the tide the water whose top block is (x, y, z) takes, as
+## Sea.surface_shift reads it: all of it out at sea, fading up a river's
+## last reach at the sea's level, none in other water.
+static func tide_share_at(w: VoxelWorld, x: int, y: int, z: int) -> float:
+	if y != Basins.SEA_LEVEL:
+		return 0.0
+	var d := Basins.sea_dist_at(x + 0.5, z + 0.5, w.world_seed)
+	if d < 0.0:
+		return 1.0
+	if d >= Sea.TIDE_REACH:
+		return 0.0
+	return Sea.tide_share(d)
