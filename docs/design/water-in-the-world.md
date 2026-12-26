@@ -2,6 +2,10 @@
 
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
+- Putting ground into water (asked for by Kyle, 2026-12-24: "cant place sand in the water"): a loose cell (sand, dirt, gravel, rubble) right-clicked onto water, or onto the bed under it, sinks through the water to the bed and takes the place of the water there (`Digging.place_cell`); a whole block aimed at water sinks as far as whole water blocks go (`Digging.place_block`).
+  Before, a cell refused to go into water at all ("Can't place into water yet"), which also stopped it where the tide had left the sea's top cells.
+  The water's level isn't raised by what goes in, and loose material doesn't slump on the bed yet (`Settling` treats water as solid).
+
 - Moving water (first draft): the river and streams have a current (`VoxelWorld.flow_at`) that carries swimmers and floating wood or fibre items (`FloatingItems`); you swim with `Swimming` (float, Space up, Ctrl down, pull out at banks), hold your breath under water and can drown; water fills empty blocks the player opens beside or under it (`WaterFlow`), never rising above its level.
   Floating items are found a little at a time (the spike pass, 2026-12-23): `FloatingItems._scan` goes through the active area a cell at a time, paced to look at every item about once a second (`SCAN_PERIOD_S`; before, every item was looked at each half-second step) and at most `SCAN_BUDGET_US` (1 ms) a frame, and keeps those lying in water that float (authority meta `SCAN_META`, never saved); each step moves only those, and a round drops any it didn't see.
   Looking at every item at each step held single frames 6 to 7 ms in Block's F10 runs (18 ms standing and 16 to 65 ms sprinting on the cloud machine, now 3 and 5 ms, the average no higher); an item set down in a stream starts drifting within about a second (`set_budget_us`: the smoke test looks at every item at each step).
