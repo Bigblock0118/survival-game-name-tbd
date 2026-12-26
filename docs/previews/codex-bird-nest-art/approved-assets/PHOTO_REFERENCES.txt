@@ -1,0 +1,32 @@
+ORIGINAL ART — visual research sources
+Photographs and image descriptions informed materials, proportions,
+nest construction, and shell colors. Game-defined egg counts were retained.
+No reference photograph is included or copied into the textures.
+
+DUCK (mallard):
+- Birdfact, Mallard duck nest: https://www.birdfact.com/articles/how-do-birds-mate
+  Photo: https://images.birdfact.com/mallard-duck-nest.jpg
+- Getty Images, "Nest of the Anas platyrhynchos."
+- Getty Images, "Mallard Duck nest lined with dry grass and down feathers and filled with 8 eggs."
+  Both Getty photos surfaced in the mallard nest image search.
+
+GOOSE (greylag):
+- Aladdin birdwatching, Greylag Goose: https://aladdin.st/bird-watching/europe/greylag_goose.html
+  Photo: https://aladdin.st/bird-watching/maps/greylag_goose3.jpg
+- Lebendige Röhrichte, greylag goose nest:
+  https://www.lebendige-roehrichte.de/lebensraeume-und-arten/roehrichtbewohner
+- Getty Images, "Nest of the grey goose with eggs in reedland with twigs and feathers."
+
+GROUSE (red grouse):
+Photograph records and descriptions from web search:
+- Alan Stewart / Geograph, "Grouse eggs":
+  https://commons.wikimedia.org/wiki/File:Grouse_eggs_-_geograph.org.uk_-_815428.jpg
+- UK Centre for Ecology & Hydrology, EPIC D6, bird egg red grouse, p. 116:
+  https://wiki.ceh.ac.uk/download/attachments/115802239/EPIC_D6.pdf?api=v2&modificationDate=1263909651000&version=1#page=118
+- Cambridge, Wildlife and Land Use in Highland Scotland, nest in heather photo:
+  https://www.cambridge.org/core/services/aop-cambridge-core/content/view/ACC187B95B044058CD6B35ED1ADFA912/S0030605300011078a.pdf/div-class-title-wildlife-and-land-use-in-highland-scotland-div.pdf#page=7
+
+PICKED EGGS:
+- Hobby Farms, egg sizes: https://www.hobbyfarms.com/eggs-guide-quail-chicken-duck-goose/
+- Getty Images, "Hard boiled chicken egg, guinea fowl egg and quail egg on gray background."
+- Recept Guru, duck egg: https://receptguru.cafeblog.hu/2019/07/25/az-ajandek-kacsatojas-esete-mit-erdemes-tudni-rola/

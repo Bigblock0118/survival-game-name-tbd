@@ -4,8 +4,9 @@ All files here come from Block's UI art pack `survival_ui_art_v01` (2026-12-17, 
 
 ## Title screen
 
-- `title.ogv` and `title.png`: Block's campfire video (sent 2026-12-19, 736 by 384, 6 s), made into a 4 s seamless loop by cross-fading its last 2 seconds into its first 2, with no sound, as Ogg Theora (the format Godot plays); `title.png` is the loop's first frame.
-  Made with ffmpeg: `xfade=transition=fade:duration=2:offset=2.0417` over the clip from 2 s on and its first 2 s, then `-an -q:v 8 -g:v 64`.
+- `title.ogv` and `title.png`: a campfire at night recorded from the game itself (Block, 2026-12-24: replaced the earlier AI-made clip "to avoid risk"), 1280 by 720, 30 frames a second, a 6 s seamless loop with no sound, as Ogg Theora (the format Godot plays); `title.png` is the loop's first frame.
+  Filmed with the capture tool's `title_campfire` shot (`tests/capture/shots.json`; the default world's `camp` spot, an autumn night, a staged fire) on Block's PC, as 8 s of PNG frames; the loop cross-fades the last 2 s into the first 2 and was written by Godot's own Movie Maker, its Vorbis track then dropped (`tests/capture/loop_frames.gd` and `tools/ui/ogg_video_only.py`; steps in `docs/design/capture-tool.md`).
+  No AI image or video model, and no outside footage: only the game's own render.
 - `title_logo.png`: drawn by `tools/ui/make_title_logo.py` (Merriweather Bold, after Block's title mockup).
 
 ## Gamepad buttons

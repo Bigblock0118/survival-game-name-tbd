@@ -759,8 +759,8 @@ SOUNDS = {
 }
 
 
-# No free CC0 recording found yet (2026-12-19): these stay generated.
-GENERATED = ["fox_yelp", "goat_snort", "hare_scream", "beaver_slap", "run_hop"]
+# No free CC0 recording found yet (2026-12-19; the fox yelp is recorded since 2026-12-24): these stay generated.
+GENERATED = ["goat_snort", "hare_scream", "beaver_slap", "run_hop"]
 
 
 if __name__ == "__main__":

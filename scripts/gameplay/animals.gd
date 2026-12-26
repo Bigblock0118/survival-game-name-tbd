@@ -134,6 +134,14 @@ static func _water_at(a: GameAuthority, p: Vector3) -> bool:
 	return a.world.get_micro(mx, my, mz) == VoxelDefs.WATER and Sea.water_left(a.world, mx, my, mz)
 
 
+## Water for a land animal's feet: the sea's blocks count whatever the tide,
+## so land animals keep off the flats the tide leaves and aren't caught
+## there under the water when it comes back in (Kyle, 2026-12-23: animals
+## running under the water).
+static func _wet_for_land(a: GameAuthority, p: Vector3) -> bool:
+	return a.world.get_micro(floori(p.x * 2.0), floori(p.y * 2.0), floori(p.z * 2.0)) == VoxelDefs.WATER
+
+
 static func _in_world(a: GameAuthority, p: Vector3) -> bool:
 	return a.world.in_bounds_block(floori(p.x), 0, floori(p.z))
 
@@ -148,7 +156,7 @@ static func land_spot(a: GameAuthority, x: float, z: float, from_y: float) -> Va
 	if absf(g - from_y) > 1.05:
 		return null
 	p.y = g
-	if _water_at(a, p + Vector3(0, 0.1, 0)):
+	if _wet_for_land(a, p + Vector3(0, 0.1, 0)):
 		return null
 	return p
 
@@ -213,14 +221,25 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	var top := float(a.world.size_blocks.y) - 1.0
 	var g := a.world.ground_height_at(x, z, top)
 	var p = land_spot(a, x, z, g)
-	if p == null:
-		return null
+	if p == null or StoreRooms.indoors(a.world, p):
+		return null   # never inside a closed room, a store room or cellar (Kyle, 2026-12-24)
 	# A species kept to one biome (the aurochs in the wildwood: Block, question 2507).
 	if s.has("biome") and Wind.biome_at(a.world, x, z) != str(s["biome"]):
 		return null
+	if hab != "shore" and on_beach(a, x, z):
+		return null   # (land animals come from inland: Kyle, 2026-12-23)
+	if (cfg("spawn").get("no_island", []) as Array).has(species) and on_any_island(a, x, z):
+		return null   # goats, sheep and beavers keep to the mainland (Kyle, 2026-12-24)
+	if (cfg("spawn").get("big_island_only", []) as Array).has(species) and on_any_island(a, x, z):
+		# Deer and boar keep herds only on the larger islands (Kyle, 2026-12-23).
+		var isle := Basins.island_at(Basins.seas_for(Rect2(x, z, 0.0, 0.0), a.world.world_seed), x, z)
+		if isle.z < float(cfg("spawn").get("big_island_r", 120.0)):
+			return null
 	var trees := a.entities.near(p, 6.0, "tree").size()
 	if hab == "shore":
 		return p if water_m(a, x, z) <= float(cfg("spawn").get("shore_m", 4.0)) else null
+	if hab == "island":
+		return p if on_island(a, x, z) else null
 	if hab == "hills":
 		return p if on_hills(a, x, z) else null
 	if hab == "open" and trees > 0:
@@ -228,6 +247,39 @@ static func habitat_spot(a: GameAuthority, species: String, x: float, z: float) 
 	if hab == "forest" and trees < 2:
 		return null
 	return p
+
+
+## Is (x, z) a sand beach (the generator's sand top, by the sea or a lake)?
+## Land animals don't spawn there, though they may wander down to it.
+static func on_beach(a: GameAuthority, x: float, z: float) -> bool:
+	return a.world.soil_at(floori(x), floori(z)).x == VoxelDefs.SAND
+
+
+## Dry land on an island out at sea (seabirds, Kyle, question 3510): land
+## by the sea's distance, sea by the mainland's alone (Basins), and not one
+## of a shoal's small islets a wade from the beach (Basins.shoals_of).
+static func on_island(a: GameAuthority, x: float, z: float) -> bool:
+	var s := a.world.world_seed
+	var seas := Basins.seas_for(Rect2(x, z, 0.0, 0.0), s)
+	if not (Basins.sea_dist(seas, x, z, s) > 0.0 and Basins.sea_dist(seas, x, z, s, false) < 0.0):
+		return false
+	return Basins.island_at(seas, x, z).z >= Basins.ISLE_R_LO
+
+
+## Dry land on any island, a shoal's islets too (deer and boar keep off them).
+static func on_any_island(a: GameAuthority, x: float, z: float) -> bool:
+	var s := a.world.world_seed
+	return Basins.sea_dist_at(x, z, s) > 0.0 and Basins.sea_dist_at(x, z, s, false) < 0.0
+
+
+## Is month m (0 early spring to 11 late winter) within [first, last], which
+## may run over the year's end? True with no months given.
+static func in_months(months: Variant, m: int) -> bool:
+	if not (months is Array) or (months as Array).size() < 2:
+		return true
+	var lo := int(months[0])
+	var hi := int(months[1])
+	return (m >= lo and m <= hi) if lo <= hi else (m >= lo or m <= hi)
 
 
 ## Does a water species live in the water at (x, z)? Its "waters": fresh
@@ -335,8 +387,13 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	# Fewer where the species has been hunted or fished out (WildStocks,
 	# Block, question 2210).
 	var max_n := WildStocks.max_near(max_near_now(a, sp), WildStocks.level_for(a, sp, pp))
+	if spec(sp)["habitat"] != "island" and on_island(a, pp.x, pp.z):
+		# Untouched game (Kyle, question 3510): islands no one hunts teem.
+		max_n = ceili(max_n * float(cfg("spawn").get("island_mult", 1.0)))
 	if n >= max_n:
 		return
+	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):
+		return   # away for the season (the puffin, Kyle, question 3510)
 	for t in int(sc["tries"]):
 		var r1 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN)
 		var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
@@ -541,7 +598,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return
 	if Herding.pen_wild(a, int(e.get("id", 0)), e, dt):
 		return   # driven into a closed pen: kept now (Block, question 421)
-	if Husbandry.is_young(e) and _step_young(a, e, dt):
+	if Husbandry.is_young(e) and str(lay_s.get("habitat", "")) != "water" and _step_young(a, e, dt):   # fry swim like the grown fish (FishPonds)
 		return
 	if FireSpread.animal_flees(a, e, spec(e["species"]), dt):
 		return   # run from a spreading fire (Kyle, question 523)
@@ -743,7 +800,7 @@ static func _reach_spot(a: GameAuthority, e: Dictionary, pos: Vector3, v: Vector
 	if absf(g - pos.y) > reach:
 		return null
 	var p := Vector3(x, g, z)
-	if _water_at(a, p + Vector3(0, 0.1, 0)):
+	if _wet_for_land(a, p + Vector3(0, 0.1, 0)):
 		return null
 	return p
 
@@ -935,6 +992,8 @@ static func lay(a: GameAuthority, e: Dictionary, cfg_lay: Dictionary) -> int:
 		return -1
 	if a.clock.hours < float(e["lay_h"]) or e["state"] == "flee":
 		return -1
+	if not in_months(cfg_lay.get("months"), Calendar.month(a.clock.hours)):
+		return -1   # lays only in its nesting season (seabirds)
 	e["lay_h"] = a.clock.hours + every * (0.75 + 0.5 * _rand(e, a, SALT_LAY + 1))
 	var item := str(cfg_lay.get("item", "bird_egg"))
 	var pos: Vector3 = e["pos"]
@@ -944,6 +1003,9 @@ static func lay(a: GameAuthority, e: Dictionary, cfg_lay: Dictionary) -> int:
 			lying += 1
 	if lying >= 3:
 		return -1
+	# More left in the nest beside the egg: an eider lines it with down.
+	for w in cfg_lay.get("with", []):
+		a._spawn_item(Quality.make_stack(str(w[0]), int(w[1])), pos + Vector3(0.12, 0.0, 0.08))
 	return a._spawn_item(Quality.make_stack(item, 1), pos)
 
 

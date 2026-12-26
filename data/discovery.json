@@ -1,10 +1,10 @@
 {
-  "_doc": "Immersive progression aids (asked for by Block, 2026-12-17). 'thoughts': what the character remarks on when inspecting something (Thoughts). A thought is about one of its 'on' subjects (item:ID, tree, tree:SPECIES, log, stump, plant:SPECIES, block:TYPE, fire, carcass, water) and shows only while every 'with' group is carried (each group: any one of its item ids, or action:NAME for a carried tool with that action). The most specific thought (most groups) wins. Text is the character's own words, never a recipe list, and carries no numbers with units.",
+  "_doc": "Immersive progression aids (asked for by Block, 2026-12-17). 'thoughts': what the character remarks on when inspecting something (Thoughts). A thought is about one of its 'on' subjects (item:ID, tree, tree:SPECIES, log, stump, plant:SPECIES, block:TYPE, fire, carcass, fish, fish:SPECIES, water) and shows only while every 'with' group is carried (each group: any one of its item ids, or action:NAME for a carried tool with that action). The most specific thought (most groups) wins. Text is the character's own words, never a recipe list, and carries no numbers with units.",
   "settings": {
     "nothing": "Nothing comes to mind about this yet."
   },
   "camps": {
-    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. A lean_to camp has a lean-to standing (Camps.lean_to_blocks: posts, a beam, thatched rafters, wattle side walls, a leaf bed; Block, 2026-12-20), each piece keeping the stack in `lean_to_pieces`, and `lean_to` loot lying beside it. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
+    "_doc": "Abandoned camps (Block's aid 2): world generation places `count` old campsites per 512 m region (Camps). Islands (Kyle, question 3510): an island of island_min_r or more holds a whole old camp, every part, by island_chance. The first lies `first_m` from `first_near` (the spawn search centre) so a new player can find it; the rest keep `spacing_m` apart. Each has a cold fire pit with `fire` lying beside it, and the first has every part; the others get `extra_parts` of lean_to, knapping and snare. A lean_to camp has a lean-to standing (Camps.lean_to_blocks: posts, a beam, thatched rafters, wattle side walls, a leaf bed; Block, 2026-12-20), each piece keeping the stack in `lean_to_pieces`, and `lean_to` loot lying beside it. Loot: item, count, material and condition of its first part, dur (fraction of full durability) and q_mult (quality).",
     "count": 5,
     "first_near": [108, 128],
     "first_m": [30, 70],
@@ -14,6 +14,8 @@
     "snare_m": [6.0, 12.0],
     "tries": 60,
     "extra_parts": 2,
+    "island_chance": 0.75,
+    "island_min_r": 60.0,
     "lean_to_pieces": {
       "post": {"item": "wooden_post", "material": "oak", "condition": "seasoned"},
       "beam": {"item": "hewn_beam", "material": "oak", "condition": "seasoned"},
@@ -142,12 +144,26 @@
       "charcoal": "Lit a charcoal mound",
       "clay_oven": "Built a clay oven",
       "kiln": "Built an updraft kiln",
+      "casting": "Poured a first casting",
+      "tin_smelted": "Smelted tin in a shaft furnace",
+      "bronze": "Poured the first bronze",
       "shelter": "First time in a real shelter",
       "camp": "Came upon an old camp",
       "cave_camp": "Came upon an old camp in a cave",
       "carving": "Copied a rock drawing: %s"
     },
     "drawings": "Rock drawings copied"
+  },
+  "tech_tree": {
+    "_doc": "The tech tree page in the field guide (asked for by Kyle, 2026-12-24; TechTree). Everything a player has had in their hands opens the recipes it goes into; a recipe is unlocked once they have come across all it needs, and what they haven't shows as ???. It only reveals: crafting and the other guide pages stay open (Kyle, 2026-12-24; Block, question 8). `count` takes things found, recipes unlocked and all recipes; `needs_more` and `hidden` take a number.",
+    "intro": "Each new thing you pick up or make opens the branches it leads to. A recipe unlocks once you have come across everything it needs; ??? is something you haven't found yet.",
+    "count": "%d things found, %d of %d recipes unlocked.",
+    "empty": "Nothing found yet. Pick something up to start your tree.",
+    "ready": "Unlocked, not made yet",
+    "branches": "Branches",
+    "made": "Made",
+    "needs_more": "needs %d more",
+    "hidden": "%d more recipes are still hidden."
   },
   "old_sites": {
     "_doc": "Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds; OldSites). World generation rolls each kind once per 512 m region against its `chance`, then tries up to `tries` places (an adit starts from the region's rock outcrops and searches `search_m` blocks round one for a rock face with `depth` blocks of rock behind it, `min_depth` at least). A site keeps `spacing_m` from the other old sites of its region and `camp_m` from its camps. Open ground sites (mound, heap, kiln ring) need one level over a `radius` footprint, `from_water_m` from water, `tree_clear_m` clear of trees. Walking within `find_m` writes `note` in the journal with a link (`link`) to the guide `page`, and says `found`; every map you carry with a marked page there marks the site once with the `map_sign` sign named `map_name`, and says `map_marked` (Block, question 3401). Per kind: `loot` lies about (the same item fields as the camps' loot; `chance` for some, `at` for an adit: end or mid of the tunnel); the charcoal mound's earth ring (`ring_m` radius from and to, `gap` chance a block has washed away, `earth` block); the slag heap's `rubble` block and `hearth_m` (its smelting hearth's distance); the kiln ring's `bricks` still laid (a kiln's first courses: 4 is the firebox) and `ash`.",
@@ -330,9 +346,10 @@
     {"id": "hammerstone_chert", "on": ["item:hammerstone"], "with": [], "text": "Heavy and round. It would knock the edge off a harder stone, if I had the right one."},
     {"id": "hammerstone_knap", "on": ["item:hammerstone"], "with": [["chert_nodule"]], "text": "Struck right, at the edge of that chert, this would shear off a flake sharp as anything."},
     {"id": "nodule", "on": ["item:chert_nodule"], "with": [], "text": "Glassy under the rind. If I had a good round hammerstone, this would break into edges."},
+    {"id": "cobble_hammer", "on": ["item:chert_nodule"], "with": [], "text": "A hard granite, quartzite or basalt cobble, struck on solid rock, would make a hammerstone. Limestone crumbles; chert shatters."},
     {"id": "nodule_knap", "on": ["item:chert_nodule"], "with": [["hammerstone", "antler_hammer"]], "text": "Laid on something firm and struck at the edge, this could become flakes, a hand axe, even an axe head."},
     {"id": "flake", "on": ["item:chert_flake"], "with": [], "text": "This edge cuts wood and grass well enough on its own."},
-    {"id": "flake_knife", "on": ["item:chert_flake"], "with": [["stick"]], "text": "Seated in a slot at the end of a stick, this flake would make a knife I could really grip."},
+    {"id": "flake_knife", "on": ["item:chert_flake"], "with": [["stick"]], "text": "Glued or bound into a slot at the end of a stick, this flake would make a knife I could really grip."},
     {"id": "flake_point", "on": ["item:chert_flake"], "with": [["pole"], ["hammerstone", "antler_hammer"]], "text": "Thinned into a leaf shape, this flake could tip a spear."},
     {"id": "flake_burin", "on": ["item:chert_flake"], "with": [["hammerstone", "antler_hammer"], ["antler", "bone", "bone_splinter"]], "text": "A small chip struck off the end would leave a steep chisel corner. That would cut a groove in bone or antler."},
     {"id": "antler_burin", "on": ["item:antler"], "with": [["burin"]], "text": "Two grooves along the beam and the splinter between them would lever out whole: a straight blank for a hook or a point."},
@@ -369,7 +386,7 @@
     {"id": "limestone", "on": ["block:limestone"], "with": [], "text": "Pale limestone. Chert grows in stone like this, in knobs and seams."},
     {"id": "gravel", "on": ["block:gravel"], "with": [], "text": "Washed stones. Some of the darker, glassier ones might be chert."},
     {"id": "hazel", "on": ["plant:hazel_coppice", "plant:willow"], "with": [], "text": "Straight shoots. Cut, they'd make poles and willow rods for weaving."},
-    {"id": "withies_wattle", "on": ["item:withies"], "with": [["pole"]], "text": "Woven between upright poles, these would make a wall panel."},
+    {"id": "withies_wattle", "on": ["item:withies"], "with": [["pole"]], "text": "Woven between upright poles, these would make a wall panel. Daubed with clay, it would keep far more heat in."},
     {"id": "pole_rafter", "on": ["item:pole"], "with": [["action:chop"]], "text": "Trimmed and notched at the foot, a pole like this would lean as a rafter."},
     {"id": "reeds_thatch", "on": ["item:reeds", "plant:reeds"], "with": [], "text": "Reeds shed rain. Bundled and tied, they'd thatch a roof."},
     {"id": "cattail", "on": ["plant:cattail"], "with": [], "text": "The roots are starchy food. The fluffy heads would catch a spark."},
@@ -381,8 +398,11 @@
     {"id": "mushroom_cone", "on": ["plant:morel", "plant:false_morel", "item:morel", "item:false_morel"], "with": [], "text": "Wrinkled little cones, up with the spring. Cut one open and look: pitted like honeycomb, or folded like a brain?"},
     {"id": "mushroom_cooked", "on": ["item:field_mushroom_cooked", "item:death_cap_cooked", "item:chanterelle_cooked", "item:false_chanterelle_cooked", "item:cep_cooked", "item:fly_agaric_cooked", "item:morel_cooked", "item:false_morel_cooked"], "with": [], "text": "Cooked down like this, one mushroom looks much like another. I hope I knew what it was before it went on the fire."},
     {"id": "elder_raw", "on": ["item:elderberries"], "with": [], "text": "Elderberries are sour and bitter raw, and they'd turn the stomach. Boil them first."},
-    {"id": "carcass", "on": ["carcass"], "with": [["action:butcher"]], "text": "Skin first, then the guts, then joint it. Nothing should go to waste: hide, sinew, bone, fat."},
+    {"id": "carcass", "on": ["carcass"], "with": [["action:butcher"]], "text": "Skin it or pluck it first, then the guts, then joint it; a fish only wants gutting. Nothing should go to waste: hide, sinew, bone, fat."},
+    {"id": "fish_raw", "on": ["item:fish_raw"], "with": [], "text": "Raw fish won't last the day. Hung on a rack it would dry; in a fire's smoke it would keep far longer."},
     {"id": "carcass_bare", "on": ["carcass"], "with": [], "text": "I'd need a sharp edge to skin and joint this."},
+    {"id": "fish_spear", "on": ["fish"], "with": [["wooden_spear", "stone_tipped_spear", "leister", "harpoon"]], "text": "Stand still over it, let it settle in the current, then strike. Gutted and hung on a rack, it would keep."},
+    {"id": "fish_bare", "on": ["fish"], "with": [], "text": "Fish, holding in the current. A long straight stick with a hard point might take one, if I'm quick and patient."},
     {"id": "bone", "on": ["item:bone"], "with": [["hammerstone"]], "text": "Cracked with a stone, this would give marrow and splinters to grind into an awl or a needle."},
     {"id": "clay_pot_sherds", "on": ["item:clay_pot", "item:clay_bowl"], "with": [["hammerstone"]], "text": "If I needed grit for fireclay, this would knock apart into sherds on a flat stone."},
     {"id": "potsherd", "on": ["item:potsherd"], "with": [], "text": "Fired clay never softens again. Pounded to grit in a mortar, it would stiffen fresh clay against great heat."},
@@ -392,6 +412,12 @@
     {"id": "charcoal", "on": ["item:charcoal"], "with": [], "text": "Light, black and clean. It burns hotter than any wood: hot enough, perhaps, to melt that green stone."},
     {"id": "crucible", "on": ["item:crucible"], "with": [], "text": "Thick-walled and small. Bedded deep in glowing charcoal, it could hold whatever melts."},
     {"id": "cast_head", "on": ["item:cast_axe_head", "item:cast_knife_blade", "item:cast_chisel", "item:cast_hoe_blade"], "with": [], "text": "Soft from the mould. Hammered hard at the edge and hafted, it would outlast any stone."},
+    {"id": "heather", "on": ["item:heather"], "with": [], "text": "Heather grows where granite shows through the soil. Heavy black grains may wash down the streams of such country."},
+    {"id": "tin_sand", "on": ["item:tin_sand"], "with": [], "text": "Heavy black grains from the granite streams. Two handfuls swirled in a dish of water might wash down to the heavy stone itself."},
+    {"id": "tin_stone", "on": ["item:tin_stone"], "with": [], "text": "Dark and dense. A crucible never gets it hot enough: it would want a shaft furnace and a hard blast of bellows."},
+    {"id": "furnace_parts", "on": ["item:furnace_lining", "item:tuyere", "item:furnace_shaft"], "with": [], "text": "Fired clay that takes a fierce fire. A lined pit, a tuyere for the blast and a shaft on top would make a furnace that holds its heat."},
+    {"id": "tin_ingot", "on": ["item:tin_cake", "item:tin_piece"], "with": [], "text": "Soft and dull, no good for a tool on its own. Melted into copper, about one part in nine, it would harden the metal."},
+    {"id": "large_crucible", "on": ["item:large_crucible"], "with": [], "text": "Room for a whole charge. Nine parts copper to one of tin, melted together in it, would pour as bronze."},
     {"id": "water", "on": ["water"], "with": [["bark_container", "bark_tub", "bladder_flask"]], "text": "Pond water is safer boiled. Running water is cleaner."}
   ]
 }

@@ -186,11 +186,12 @@ func load_speed_factor(pid: int) -> float:
 
 ## Movement speed multiplier: carried weight times the body's state times
 ## worn clothing (Clothing.mobility) times the ground underfoot (trails and
-## tall grass, Trails.ground_speed).
+## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
 		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) \
-		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid)
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
+		* SoftGround.walk_mult(world, players[pid]["pos"])
 
 
 ## The player took hold of a rope ladder or let go (Climbing; Block,
@@ -269,6 +270,7 @@ func can_sprint(pid: int) -> bool:
 func give_stack(pid: int, st: Dictionary) -> int:
 	var n := Inventory.add(inventory(pid), st)
 	if n > 0:
+		TechTree.learn(self, pid, str(st["item"]))   # opens its branches in the guide's tech tree (Kyle)
 		inventory_changed.emit(pid)
 	return n
 
@@ -333,7 +335,7 @@ func give_test_kit(pid: int, at: Vector3) -> void:
 func _spawn_item(st: Dictionary, pos: Vector3) -> int:
 	var e := st.duplicate(true)
 	e["type"] = "item"
-	e["pos"] = pos
+	e["pos"] = FireClear.off_fire(self, pos)   # never on a lit fire (finding 26)
 	return entities.add(e, true)
 
 
@@ -354,6 +356,17 @@ func _fail(pid: int, text: String) -> Dictionary:
 	if text != "":
 		feedback.emit(pid, text)
 	return {"ok": false, "reason": text}
+
+
+## A refusal that holding the key won't change (the fire is already burning,
+## nothing to do with that here, no room): the result says "stop", so a held
+## left click or E ends there and starts again only on a new press
+## (`HeldStop`; Block's playtest, vault task T-0137). A refusal that can
+## change while held (too far away, still working) stays a plain `_fail`.
+func _fail_stop(pid: int, text: String) -> Dictionary:
+	var r := _fail(pid, text)
+	r["stop"] = true
+	return r
 
 
 func _eye(pid: int) -> Vector3:
@@ -1081,10 +1094,31 @@ func debug_give_stack(pid: int, st: Dictionary) -> int:
 	if n < int(st["count"]):
 		var rest := st.duplicate(true)
 		rest["count"] = int(st["count"]) - n
-		var p: Vector3 = players[pid]["pos"]
-		_spawn_item(rest, Vector3(p.x, world.ground_height_at(p.x, p.z, p.y + 1.0), p.z))
+		_spawn_item(rest, _debug_drop_spot(pid))
 	inventory_changed.emit(pid)
 	return n
+
+
+## Where debug items that don't fit are dropped: on the ground in front of the
+## player, beside any pile already lying there and away from fires, not all at
+## their feet (the F6 building kit stacked 137 pieces into a tower on a lit
+## fire and round the camera; Stone Age playtest finding 27, 2026-12-24).
+func _debug_drop_spot(pid: int) -> Vector3:
+	var p: Vector3 = players[pid]["pos"]
+	var yaw := float(players[pid].get("yaw", 0.0))
+	var ahead := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var side := Vector3(-ahead.z, 0.0, ahead.x)
+	var spot := p + ahead * 1.5
+	spot.y = world.ground_height_at(spot.x, spot.z, p.y + 1.0)
+	for k in 24:
+		var row := floori(k / 6.0)
+		var col := floori((k % 6 + 1) / 2.0) * (1 if k % 2 == 0 else -1)   # 0, -1, 1, -2, 2, -3
+		var at := p + ahead * (1.5 + 0.7 * row) + side * (0.7 * col)
+		at.y = world.ground_height_at(at.x, at.z, p.y + 1.0)
+		if entities.near(at, 0.45, "item").is_empty() and entities.near(at, 1.5, "fire").is_empty():
+			spot = at
+			break
+	return spot
 
 
 ## Debug: move the clock forward (never back), then cure everything for the

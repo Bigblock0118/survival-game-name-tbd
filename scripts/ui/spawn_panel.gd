@@ -83,6 +83,7 @@ func setup(a: GameAuthority) -> void:
 	kit.text = "Give test kit (six tools and a basket)"
 	kit.pressed.connect(func():
 		authority.give_test_kit(pid, authority.players[pid]["pos"])
+		PlaytestLog.event("debug", {"gave": "test kit"})
 		authority.feedback.emit(pid, "Test kit added (anything that didn't fit is at your feet)."))
 	left.add_child(kit)
 	var bkit := Button.new()
@@ -146,6 +147,7 @@ func _give_building_kit() -> void:
 	for e in GameData.test_kit().get("building", []):
 		var st := Quality.make_stack(str(e[0]), int(e[1]))
 		dropped += int(st["count"]) - authority.debug_give_stack(pid, st)
+	PlaytestLog.event("debug", {"gave": "building kit"})
 	authority.feedback.emit(pid, "Building kit added%s." % ("" if dropped == 0 else " (%d didn't fit and are at your feet)" % dropped))
 
 
@@ -201,6 +203,7 @@ func _give() -> void:
 		return
 	var st := _stack()
 	var n := authority.debug_give_stack(pid, st)
+	PlaytestLog.event("debug", {"item": str(st["item"]), "count": int(st["count"])})   # so the log tells F6 items from found ones
 	authority.feedback.emit(pid, "Spawned %d x %s%s." % [int(st["count"]), GameData.item(st["item"])["name"],
 		"" if n == int(st["count"]) else " (%d didn't fit and were dropped at your feet)" % (int(st["count"]) - n)])
 

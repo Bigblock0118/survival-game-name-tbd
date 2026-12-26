@@ -177,7 +177,8 @@ static func far_material(src: Material) -> Material:
 	var w := ShaderMaterial.new()
 	w.shader = load(BAKED_SHADER)
 	if s != null:
-		for k in ["textures", "layer", "tiles"]:
+		BlockTextures.bind_entity_pages(w, BlockTextures.entity_pages_of(s))
+		for k in ["layer", "tiles"]:
 			w.set_shader_parameter(k, s.get_shader_parameter(k))
 	else:
 		w.set_shader_parameter("layer", -1.0)

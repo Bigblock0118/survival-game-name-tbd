@@ -8,6 +8,8 @@ extends PanelContainer
 ## the recipes and items), so this panel only displays them.
 
 signal closed
+## Esc in the search box: the box keeps the key, so the guide asks main to close it (playtest finding 22).
+signal close_requested
 
 var _tree: Tree
 var _search: LineEdit
@@ -34,8 +36,13 @@ var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## returns its BBCode (Journal.page_text for the local player).
 var journal_text := Callable()
 const JOURNAL := "journal"
+## The player's tech tree page (Kyle, 2026-12-24), set by main: returns its
+## BBCode (TechTree.page_text for the local player).
+var tech_text := Callable()
+const TECH := "tech_tree"
 ## A search result's line of matching text: how long, and its font size (base).
 const SNIPPET_CHARS := 70
+const INDEX_BUDGET_US := 1500   # time a frame gives the search index while it is built (`_process`)
 const SNIPPET_FONT := 13
 ## The guide fills most of the screen (question 3003, Block 2026-12-23): this
 ## share of it, with the page list taking LIST_SHARE of that (within
@@ -108,6 +115,10 @@ func setup() -> void:
 	_found.visible = false
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 14)
+	# The list and the page take the guide's whole height below the top row:
+	# without this the row kept its minimum height, a strip at the top of a
+	# big window that cut pictures off (Block's playtest, ultrawide, 2026-12-24).
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(cols)
 	_tree = Tree.new()
 	_tree.hide_root = true
@@ -252,6 +263,13 @@ func _fill_tree() -> void:
 		ji.set_custom_color(0, Color(0.95, 0.86, 0.62))
 		if _page == JOURNAL:
 			ji.select(0)
+	if tech_text.is_valid():
+		var ti := _tree.create_item(root)
+		ti.set_text(0, "Your tech tree")
+		ti.set_metadata(0, TECH)
+		ti.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		if _page == TECH:
+			ti.select(0)
 	for ch in GuideBook.chapters():
 		var pages: Array = ch["pages"]
 		var shown := pages
@@ -296,13 +314,13 @@ func _on_tree_selected() -> void:
 
 ## Show a page ("entry:ID", "recipe:ID" or "item:ID").
 func open_page(page: String, remember := true) -> void:
-	if page == JOURNAL and journal_text.is_valid():
+	if _special(page):
 		if remember and _page != "" and _page != page:
 			_history.append(_page)
 			_forward.clear()
 		_page = page
 		_full = false
-		_page_title.text = "Your journal"
+		_page_title.text = "Your journal" if page == JOURNAL else "Your tech tree"
 		_show_text()
 		_text.scroll_to_line(0)
 		_preview.show_pattern({}, "")
@@ -324,6 +342,11 @@ func open_page(page: String, remember := true) -> void:
 	_preview.show_pattern(pat, GameData.recipe(page.get_slice(":", 1)).get("input", "") if not pat.is_empty() else "")
 	_update_nav()
 	_select_in_tree(page)
+
+
+## The player's own pages (journal, tech tree), shown from main's callables.
+func _special(page: String) -> bool:
+	return (page == JOURNAL and journal_text.is_valid()) or (page == TECH and tech_text.is_valid())
 
 
 ## A link in the page: another page, a section of this one ("sec:N"), or the
@@ -349,6 +372,9 @@ func _show_text() -> void:
 	_sections.clear()
 	if _page == JOURNAL and journal_text.is_valid():
 		_text.text = str(journal_text.call())
+		return
+	if _page == TECH and tech_text.is_valid():
+		_text.text = str(tech_text.call())
 		return
 	var body := GuideBook.text(_page, _full)
 	body = _with_contents(PadPrompts.words(body))   # keys as the pad's buttons while it is in use
@@ -387,10 +413,10 @@ func _update_nav() -> void:
 	_back.disabled = _history.is_empty()
 	_fwd.disabled = _forward.is_empty()
 	var nb: Array[String] = ["", ""]
-	if _page != JOURNAL:
+	if not _special(_page):
 		nb = GuideBook.neighbours(_page)
 	_crumb.text = ""
-	if _page != "" and _page != JOURNAL:
+	if _page != "" and not _special(_page):
 		var folder := GuideBook.folder_of(_page)
 		_crumb.text = GuideBook.chapter_of(_page) + ("  ›  " + folder if folder != "" else "")
 	_prev_btn.text = "< " + GuideBook.title(nb[0]) if nb[0] != "" else ""
@@ -476,6 +502,9 @@ func _on_search_key(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and (event.keycode == KEY_UP or event.keycode == KEY_DOWN):
 		move_in_list(-1 if event.keycode == KEY_UP else 1)
 		_search.accept_event()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_search.accept_event()
+		close_requested.emit()
 
 
 func current_page() -> String:
@@ -493,6 +522,19 @@ func open_on(page := "") -> void:
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_on_screen_resized)
+
+
+## The search index is built in the background from the start of a world, a
+## few pages a frame from the frame's shared budget (FrameBudget), so the
+## first search, or the first G on something aimed at, doesn't stop the game
+## for 3 to 4 seconds (the bug hunt, 2026-12-24). Again after the units change.
+func _process(_delta: float) -> void:
+	if GuideBook.index_ready():
+		return
+	var t0 := Time.get_ticks_usec()
+	GuideBook.index_some(FrameBudget.take(INDEX_BUDGET_US))
+	FrameBudget.spend(t0)
+	FrameTimes.add("field guide search index", t0)
 
 
 func _on_screen_resized() -> void:

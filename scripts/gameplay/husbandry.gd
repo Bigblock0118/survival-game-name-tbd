@@ -63,6 +63,8 @@ static func is_young(e: Dictionary) -> bool:
 
 
 static func young_cfg(species: String) -> Dictionary:
+	if str(Animals.spec(species).get("habitat", "")) == "water":
+		return FishPonds.cfg().get("fry", {})   # pond fry (FishPonds)
 	return (cfg().get("young", {}) as Dictionary).get(species, {})
 
 
@@ -381,18 +383,23 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	if h < 1.0:
 		return false
 	e["need_h"] = a.clock.hours
-	var pen := pen_of(a, e["pos"])
+	var fish := FishPonds.is_fish(e)
+	var pen := FishPonds.pond_of(a, e["pos"]) if fish else pen_of(a, e["pos"])
 	var dog := is_dog(e)
+	if fish and bool(pen["closed"]):
+		e["fed"] = 1.0   # a pond fish finds its own food
 	# Manure and dung for the hours it was kept (Q138).
-	_drop_manure(a, e)
-	_add_dung(a, e, h)
+	if not fish:
+		_drop_manure(a, e)
+		_add_dung(a, e, h)
 	# Run off when not penned (a dog stays with you).
 	if not bool(pen["closed"]) and not dog:
 		e["loose_h"] = float(e.get("loose_h", 0.0)) + h
 		if float(e["loose_h"]) >= float(c.get("escape_h", 6.0)):
 			e.erase("kept")
 			e["state"] = "idle"
-			a.feedback.emit(int(e.get("owner", 1)), "Your %s got out and ran off: pen it in with pen hurdles all round." % Animals.name_of(e).to_lower())
+			a.feedback.emit(int(e.get("owner", 1)), ("Your %s swam off: the water it was in runs out of the pond." if fish
+				else "Your %s got out and ran off: pen it in with pen hurdles all round.") % Animals.name_of(e).to_lower())
 			a.entities.changed(id)
 			return true
 	else:
@@ -421,7 +428,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 			e.erase("young")
 			e["hp"] = float(Animals.spec(e["species"])["hp"])
 	# Breeding.
-	if not is_young(e) and not dog and fed >= 0.5 and bool(pen["closed"]):
+	if not is_young(e) and not dog and fed >= 0.5 and bool(pen["closed"]) \
+			and (not fish or (FishPonds.breeds(e["species"]) and FishPonds.spawning(a, e["species"]))):
 		_breed(a, id, e, pen)
 	a.entities.changed(id)
 	return true
@@ -430,6 +438,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 static func _breed(a: GameAuthority, id: int, e: Dictionary, pen: Dictionary) -> void:
 	var c := cfg()
 	var every := float((c.get("breed_days", {}) as Dictionary).get(e["species"], 0.0)) * 24.0
+	if FishPonds.is_fish(e):
+		every = float((FishPonds.cfg().get("breed_days", {}) as Dictionary).get(e["species"], 0.0)) * 24.0
 	if every <= 0.0 or a.clock.hours < float(e.get("bred_h", e.get("born_h", 0.0))) + every:
 		return
 	var cells: Array = pen["cells"]
@@ -445,7 +455,7 @@ static func _breed(a: GameAuthority, id: int, e: Dictionary, pen: Dictionary) ->
 		crowd += 1
 		if o["species"] == e["species"] and not is_young(o) and float(o.get("fed", 0.0)) >= 0.5:
 			mates += 1
-	if mates < 1 or (crowd + 2) * int(c.get("space_per", 4)) > cells.size():
+	if mates < 1 or (crowd + 2) * int(pen.get("space_per", c.get("space_per", 4))) > cells.size():
 		return
 	e["bred_h"] = a.clock.hours
 	e["birth_h"] = a.clock.hours   # in milk from now (goats and sheep, Q333)
@@ -459,6 +469,10 @@ static func _breed(a: GameAuthority, id: int, e: Dictionary, pen: Dictionary) ->
 	y["need_h"] = a.clock.hours
 	y["hp"] = float(y["hp"]) * 0.3
 	a.entities.add(y)
+	if FishPonds.is_fish(e):
+		e.erase("birth_h")
+		a.feedback.emit(int(e.get("owner", 1)), "Young %s fry are growing in your pond." % Animals.name_of(e).to_lower())
+		return
 	a.feedback.emit(int(e.get("owner", 1)), "A young %s was born in your pen." % Animals.name_of(e).to_lower())
 
 
@@ -472,8 +486,8 @@ static func can_lay(e: Dictionary) -> bool:
 ## A kept animal's walk: it doesn't run from its keeper; a dog out of a pen
 ## follows its owner. Returns true when this step handled it.
 static func step_move(a: GameAuthority, e: Dictionary, dt: float) -> bool:
-	if not is_kept(e):
-		return false
+	if not is_kept(e) or FishPonds.is_fish(e):
+		return false   # a kept fish swims like a wild one (it can't leave its pond)
 	var s := Animals.spec(e["species"])
 	var walk := float(s["walk"]) * (0.6 if is_young(e) else 1.0)
 	if is_dog(e):
@@ -704,6 +718,10 @@ static func step_live_stack(hours_now: float, st: Dictionary) -> String:
 	var c := cfg()
 	st["need_h"] = hours_now
 	st["held_h"] = float(st.get("held_h", 0.0)) + h
+	var lsp := str(live_of(str(st["item"])).get("species", ""))
+	if str(Animals.spec(lsp).get("habitat", "")) == "water":
+		# A fish out of the water lives only a few hours (FishPonds), and never runs off.
+		return "dead" if float(st["held_h"]) >= float(FishPonds.cfg().get("dies_h", 3.0)) else "changed"
 	var fed := maxf(0.0, float(st.get("fed", 0.6)) - float(c.get("hunger_per_h", 0.02)) * h)
 	st["fed"] = fed
 	# No water while carried: it loses health, twice as fast once hungry.
@@ -719,6 +737,8 @@ static func step_live_stack(hours_now: float, st: Dictionary) -> String:
 static func _release(a: GameAuthority, st: Dictionary, pos: Vector3, dead: bool) -> void:
 	var lv := live_of(str(st["item"]))
 	var e := Animals.make(str(lv["species"]), pos)
+	if FishPonds.is_fish(e) and a.world.get_block(floori(pos.x), floori(pos.y), floori(pos.z)) != VoxelDefs.WATER:
+		dead = true   # a fish dropped on land dies there
 	if bool(lv.get("young", false)):
 		e["young"] = true
 		e["hp"] = float(e["hp"]) * 0.3
@@ -751,7 +771,9 @@ static func step_carried(a: GameAuthority) -> void:
 				var pos: Vector3 = a.players[pid]["pos"]
 				Inventory.remove(inv, addr, 1)
 				_release(a, st, pos + Vector3(0.8, 0.0, 0.0), r == "dead")
+				var fish_died := r == "dead" and FishPonds.is_fish({"species": str(live_of(str(st["item"])).get("species", ""))})
 				a.feedback.emit(pid, ("The %s struggles free and runs off: let a carried animal out in a pen within a few hours." % nm) if r == "free" \
+					else ("The %s died out of the water: let a live fish go into a pond within a few hours." % nm) if fish_died \
 					else "The %s died while you carried it: it had no water and too little food." % nm)
 		if changed:
 			a.inventory_changed.emit(pid)
