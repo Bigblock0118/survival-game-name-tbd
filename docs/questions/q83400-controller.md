@@ -10,7 +10,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
        **Answered by Block (2026-12-24): (a), keep this layout.**
 83401. **Button prompts:** not built yet (stage 2): hints and the target box still say "E" and "left click" with a pad.
        Options: (a) **follow the pad: Xbox letters for Xbox pads and Steam Input, PlayStation shapes for PlayStation pads** (recommended); (b) Xbox letters always; (c) plain words ("interact button") with no pad pictures.
-       **Answered by Block (2026-12-24): (a), follow the pad. NEEDS CODE (stage 2).**
+       **Answered by Block (2026-12-24): (a), follow the pad.**
+       **Built (2026-12-24, pull request 834): `PadPrompts` swaps key and click words for the pad's button names and pictures in hints, tips, messages, the target box and the field guide, Xbox or PlayStation by the pad's name.**
 83402. **Sprint and sneak on the pad:** built as hold (hold L3 to sprint, hold R3 to sneak), as Shift and Ctrl are held on the keyboard.
        Options: (a) hold, as built; (b) **toggle: click L3 once to sprint until you stop, click R3 once to sneak until clicked again** (recommended: holding a stick in while steering it is tiring); (c) an option in Options, toggle by default.
        **Answered by Block (2026-12-24): (b), toggle.**

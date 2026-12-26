@@ -155,6 +155,12 @@ static func _menu(t) -> void:
 	p.step(_st({"a": true}), dt, false)
 	p.step(_st({"a": false}), dt, false)
 	t.check(_keys(got) == ["+Down", "-Down", "+Enter", "-Enter"], "the D-pad is the arrow keys, and A after it is Enter %s" % str(_keys(got)))
+	# Godot's ui_down and ui_accept match only keys from the keyboard's device:
+	# with the pad's own id the menus never moved or pressed (Block's pad test).
+	var down: InputEvent = got[0] if not got.is_empty() else null
+	var enter: InputEvent = got[2] if got.size() > 2 else null
+	t.check(down != null and down.is_action_pressed("ui_down") and enter != null and enter.is_action_pressed("ui_accept"),
+		"the D-pad's arrow and A's Enter are Godot's ui_down and ui_accept, so menu buttons move and press")
 	got.clear()
 	p.step(_st({}, {"lx": -1.0}), dt, false)
 	p.step(_st({"a": true}), dt, false)
@@ -169,7 +175,47 @@ static func _menu(t) -> void:
 		p.step(_st({}, {"ry": -1.0}), dt, false)
 	var ups := _keys(got).count("+mouse4")
 	t.check(ups >= 4 and _keys(got).count("+mouse5") == 0, "the right stick pushed up scrolls up in menus (%d notches in half a second)" % ups)
+	# A bigger HUD (UiScale's content scale) scales the view: the click is sent
+	# in window pixels, under the cursor, not up and left of it.
+	got.clear()
+	p.test_window = Transform2D.IDENTITY.scaled(Vector2(4.0 / 3.0, 4.0 / 3.0))
+	p.step(_st({}, {"lx": -1.0}), dt, false)
+	p.step(_st({"a": true}), dt, false)
+	p.step(_st({"a": false}), dt, false)
+	click = got[0] if not got.is_empty() and got[0] is InputEventMouseButton else null
+	t.check(click != null and click.position.is_equal_approx(p.test_cursor * 4.0 / 3.0),
+		"with the HUD at 133%% A clicks at the cursor in window pixels (%s for %s)" % [str(click.position if click != null else null), str(p.test_cursor)])
 	p.free()
+	_focus(t)
+
+
+## With nothing focused, the D-pad first focuses the button nearest the cursor.
+static func _focus(t) -> void:
+	var root := Control.new()
+	root.size = Vector2(1600, 900)
+	var a := Button.new()
+	a.position = Vector2(100, 100)
+	a.size = Vector2(200, 40)
+	var b := Button.new()
+	b.position = Vector2(100, 300)
+	b.size = Vector2(200, 40)
+	var hidden := Button.new()
+	hidden.position = Vector2(700, 700)
+	hidden.size = Vector2(200, 40)
+	hidden.visible = false
+	var off := Button.new()
+	off.position = Vector2(1000, 100)
+	off.size = Vector2(200, 40)
+	off.disabled = true
+	var world := Node3D.new()
+	for c in [a, b, hidden, off, world]:
+		root.add_child(c)
+	t.root.add_child(root)   # is_visible_in_tree is false outside a tree
+	t.check(PadInput.focus_target(root, Vector2(150, 320)) == b, "the D-pad focuses the button under the cursor")
+	t.check(PadInput.focus_target(root, Vector2(150, 150)) == a, "or the nearest one")
+	t.check(PadInput.focus_target(root, Vector2(800, 710)) != hidden and PadInput.focus_target(root, Vector2(1100, 120)) != off,
+		"never a hidden or greyed-out button")
+	root.free()
 
 
 ## Through Godot's own Input: the key really reads as held, then not. F13,
@@ -221,14 +267,17 @@ static func _prompts(t, cfg: Dictionary) -> void:
 	if b != null:
 		b.free()
 	# A real key press hands the prompts back to the keyboard; the pad's own don't.
-	var p := PadInput.new()
+	var pg := _pad()
+	var p: PadInput = pg[0]
+	var got: Array = pg[1]
 	p._set_pad_last(true)
+	p._send("E", true)
+	var sent: InputEvent = got[0] if not got.is_empty() else InputEventKey.new()
+	p._input(sent)
+	var still := PadPrompts.active()
 	var k := InputEventKey.new()
 	k.keycode = KEY_E
-	k.device = PadInput.SYNTH_DEVICE
-	p._input(k)
-	var still := PadPrompts.active()
-	k.device = 0
+	k.pressed = true
 	p._input(k)
 	t.check(still and not PadPrompts.active(), "a key the pad sent keeps the pad's prompts, a key typed brings the keyboard's back")
 	p.free()
