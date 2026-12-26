@@ -704,6 +704,7 @@ func tick(delta: float) -> void:
 		world.ensure_regions_near(pts, ENSURE_NOW_M)
 		if far_entities:
 			FarEntities.check(world, entities, pts)
+			FarLand.check(world, pts)   # far regions stowed whole, taken back before a player comes near (question 91008)
 	# Faster region building (Block): further out, regions are made a
 	# little each frame in the background, well before that. Looked at
 	# every second, and ahead of a player who is moving (region_ahead).
@@ -726,6 +727,9 @@ func tick(delta: float) -> void:
 	if far_entities:
 		tb = Time.get_ticks_usec()
 		FarEntities.step(world, entities, FrameBudget.take(FarEntities.BUDGET_US))   # a far region's untouched entities let go (question 1602)
+		FrameBudget.spend(tb)
+		tb = Time.get_ticks_usec()
+		FarLand.step(world, FrameBudget.take(FarLand.BUDGET_US))   # and then stowed whole (question 91008)
 		FrameBudget.spend(tb)
 		t = FrameTimes.lap("tick: far entities let go", t)
 	WaterFlow.step(self)

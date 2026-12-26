@@ -179,6 +179,9 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 	if not GeneratedEntities.from_save(world, entities, data["entities"], remade):
 		return {"ok": false, "error": "Save was made from a different world."}
 	authority.from_save(data["authority"])
+	if authority.far_entities:
+		for pid in authority.players:   # far regions stay let go (from_save): the ones round each player come back now
+			FarEntities.arrive(world, entities, authority.players[pid]["pos"])
 	pool_rect = Dams.pools_rect(authority, pool_rect)
 	if pool_rect.size != Vector2i.ZERO:
 		world.mark_flow_changed(pool_rect)

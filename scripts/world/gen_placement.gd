@@ -173,6 +173,8 @@ static func _cave_finds(gen: WorldGenerator, cc: Vector2i) -> Array:
 ## no region still to be made can read them (`drop_settled`). Cleared by run().
 static func _trees_of_column(gen: WorldGenerator, cc: Vector2i, n: Dictionary) -> Array:
 	var trees = gen._tree_cache.get(cc)
+	if trees is int or trees is PackedByteArray:
+		trees = FarLand.cached(gen, gen._tree_cache, cc)   # stowed with a far region, or packed: as it was
 	if trees == null:
 		trees = _place_trees(gen, n, Rect2i(cc.x * 16, cc.y * 16, 16, 16))
 		gen._tree_cache[cc] = trees
@@ -693,6 +695,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				var key := Vector3i(gx, gz, salt)
 				var pc := Vector2i((gx * cell) >> 4, (gz * cell) >> 4)   # the parent cell's column (drop_settled)
 				var per = gen._clump_cache.get(pc)
+				if per is int or per is PackedByteArray:
+					per = FarLand.cached(gen, gen._clump_cache, pc)   # stowed with a far region, or packed: as it was
 				if per == null:
 					per = {}
 					gen._clump_cache[pc] = per
