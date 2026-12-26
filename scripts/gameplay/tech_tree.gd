@@ -51,6 +51,17 @@ static func known(a: GameAuthority, pid: int) -> Dictionary:
 	return out
 
 
+## Everything the journal notes as made: {item id: true} (the drawn tree's
+## "made" boxes).
+static func made_set(a: GameAuthority, pid: int) -> Dictionary:
+	var out := {}
+	for en in Journal.entries(a, pid):
+		var key := str(en["k"])
+		if key.begins_with("made:"):
+			out[key.get_slice(":", 1)] = true
+	return out
+
+
 static func made(a: GameAuthority, pid: int, item_id: String) -> bool:
 	return Journal.has(a, pid, "made:" + item_id)
 
