@@ -142,6 +142,7 @@ static func run(t) -> void:
 		"inside a crest you are still in the water, and above it you aren't")
 	_bad_weather(t, w, shore, toward)
 	_swimmer(t, w, deep_at)
+	_fish(t, w, deep_at)
 	_canoe(t, w, deep_at, shallow_at)
 	Climate.set_weather_override(was_override)
 	Climate.set_fixed(was_fixed)
@@ -194,6 +195,47 @@ static func _swimmer(t, w: VoxelWorld, at: Vector2) -> void:
 		lo = minf(lo, pos.y)
 	t.check(hi - lo > 2.0 and under < 180 and out < 60,
 		"a swimmer floating in a gale rides the waves (%.1f m up and down in a minute; eyes under %.1f s, dropped clear of the water %.1f s)" % [hi - lo, under * dt, out * dt])
+
+
+## Fish and other swimming sea animals ride a gale's waves with the water:
+## at every depth they stay under its surface and over the bed, and the box
+## that aims at them goes where they are drawn. Crabs stay on the bed.
+static func _fish(t, w: VoxelWorld, at: Vector2) -> void:
+	Climate.set_weather_override("gale")
+	var closest := INF
+	var dug := INF
+	var top_moves := 0.0
+	var boxed := 0.0
+	var depth := SeaWaves.sea_depth(w, at.x, at.y)
+	var bed := Basins.SEA_LEVEL + 1.0 - depth
+	var crab := Animals.make("edible_crab", Vector3(at.x, bed + 0.1, at.y))
+	var trout := Animals.make("trout", Vector3(at.x, bed + 4.0, at.y))
+	var others := 0.0
+	for i in 600:
+		Sea.refresh(w, 200.0 + i * 0.0005)
+		var still := Basins.SEA_LEVEL + 1.0 + w.tide_m
+		var surface := still + SeaWaves.height(w, at.x, at.y)
+		for d in [0.4, 1.0, 2.0, 3.0]:
+			var her := Animals.make("herring", Vector3(at.x, still - float(d), at.y))
+			if her["pos"].y < bed + 0.2:
+				continue
+			var lift := SeaWaves.lift_of(her)
+			closest = minf(closest, surface - (her["pos"].y + lift))
+			dug = minf(dug, her["pos"].y + lift - bed)
+			top_moves = maxf(top_moves, absf(lift))
+			boxed = maxf(boxed, absf(Animals.aabb_of(her).position.y - her["pos"].y - lift))
+		others = maxf(others, maxf(absf(SeaWaves.lift_of(crab)), absf(SeaWaves.lift_of(trout))))
+	t.check(closest > 0.1 and dug > 0.1 and top_moves > 1.5,
+		"in a gale fish ride the waves and stay in the water (%.2f m under it at the nearest, %.2f m over the bed, moved %.1f m at most)" % [closest, dug, top_moves])
+	t.check(boxed < 0.001 and others == 0.0, "the box that aims at a fish rides with it; a crab on the bed and fresh water fish stay")
+	var her2 := Animals.make("herring", Vector3(at.x, Basins.SEA_LEVEL - 1.0, at.y))
+	var t0 := Time.get_ticks_usec()
+	for i in 1000:
+		SeaWaves.lift_of(her2)
+	print("  sea animals' lift in a gale: %.1f us each" % ((Time.get_ticks_usec() - t0) / 1000.0))
+	Climate.set_weather_override("clear")
+	Sea.refresh(w, 200.0)
+	t.check(SeaWaves.lift_of(her2) == 0.0, "a calm sea leaves fish where they are")
 
 
 ## A canoe rides the waves, and big ones from the side roll it (Kyle,

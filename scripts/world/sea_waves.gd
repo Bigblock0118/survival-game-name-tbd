@@ -197,6 +197,49 @@ static func height(world: VoxelWorld, x: float, z: float) -> float:
 	return share * open_height(state(world, x, z, world.wave_hours), x, z, world.wave_hours)
 
 
+## Engine metadata: the world whose waves carry sea animals (`lift_of`), set
+## by Sea.refresh each frame, so an animal's box (Animals.aabb_of, which has
+## no world to ask) and its drawn body read the same sea.
+const WORLD_META := "sea_waves_world"
+## Seas whose biggest crests stand lower than this leave the animals still.
+const CARRY_FROM_M := 0.3
+## A swimmer this deep under the still surface or deeper isn't moved.
+const CARRY_DEPTH_M := 6.0
+
+
+## How far (metres) the waves lift or drop sea animal `e` from where it is
+## kept: with the whole wave at the surface, less the deeper it swims, so no
+## storm trough leaves a fish hanging in the air (Kyle's bigger waves,
+## 2026-12-26). 0 for land and fresh water animals and ones that live on the
+## bed, in a calm sea and in a fixed climate. What draws it and what aims at
+## it or hits it both add this; the place it is kept never changes.
+static func lift_of(e: Dictionary) -> float:
+	if not Engine.has_meta(WORLD_META):
+		return 0.0
+	var s := Animals.spec(str(e["species"]))
+	if str(s.get("habitat", "")) != "water" or str(s.get("waters", "fresh")) == "fresh" or bool(s.get("bottom", false)):
+		return 0.0
+	var ref = Engine.get_meta(WORLD_META)
+	var world: VoxelWorld = (ref as WeakRef).get_ref()
+	if world == null or world.wave_hours < 0.0:
+		return 0.0
+	var p: Vector3 = e["pos"]
+	var st := state(world, p.x, p.z, world.wave_hours)
+	if float(st["total"]) < CARRY_FROM_M:
+		return 0.0
+	var still := Basins.SEA_LEVEL + 1.0 + world.tide_m
+	var share := clampf(1.0 - (still - p.y) / CARRY_DEPTH_M, 0.0, 1.0)
+	if share <= 0.0:
+		return 0.0
+	var depth := sea_depth(world, p.x, p.z)
+	var deep := deep_share(depth)
+	if deep <= 0.0:
+		return 0.0
+	var lift := share * deep * open_height(st, p.x, p.z, world.wave_hours)
+	var bed := Basins.SEA_LEVEL + 1.0 - depth
+	return maxf(lift, minf(0.0, bed + 0.2 - p.y))   # never into the bed
+
+
 ## How fast the waves lift the surface at (x, z) now (metres a real second,
 ## below 0 while it falls). 0 where `height` is 0. A swimmer is carried up
 ## and down with it: a storm sea rises faster than anyone swims.
