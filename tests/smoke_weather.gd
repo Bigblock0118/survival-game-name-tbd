@@ -64,10 +64,11 @@ static func run(t, site: Vector3i) -> void:
 		"the first day's clear-sky range (%s to %s) matches early spring from before seasons" % [Units.temp(first_lo), Units.temp(first_hi)])
 	t.check(Climate.air_c(mid_winter, 10.0) < Climate.air_c(mid_winter) - 5.0 and Climate.air_c(mid_summer, 10.0) < Climate.air_c(mid_summer), "the latitude hook: further north is colder, most of all in winter")
 	var lat_n := Climate.latitude_at(w, Vector3(10, 60, 512.0 - 20000.0))
-	t.check(absf(Climate.latitude_at(w, Vector3(10, 60, 512))) < 0.01 and Climate.latitude_at(w, Vector3(10, 60, 512.0 - 9000.0)) == 0.0
+	var lat_band := Climate.latitude_at(w, Vector3(10, 60, 512.0 - 9000.0))
+	t.check(absf(Climate.latitude_at(w, Vector3(10, 60, 512))) < 0.01 and lat_band > 5.0 and lat_band < WorldGenerator.LAT_EDGE_DEG
 		and lat_n > 9.0 and lat_n < 11.0
 		and absf(Climate.latitude_at(w, Vector3(10, 60, 512.0 - 60000.0)) - 25.0) < 0.01 and Climate.latitude_at(w, Vector3(10, 60, 512.0 + 20000.0)) < -5.0,
-		"latitude comes from world generation: 0 for the temperate band, about 10 degrees in the middle band, 25 in the far one (%.1f at 20,000 blocks)" % lat_n)
+		"latitude comes from world generation: 0 at the start, drifting to 6 at the temperate band's edge, about 10 degrees in the middle band, 25 in the far one (%.1f at 9,000 blocks, %.1f at 20,000)" % [lat_band, lat_n])
 	t.check(Surroundings.region_name(0.0) == "Temperate lowlands" and Surroundings.region_name(24.0) == "Far north" and Surroundings.region_name(-20.0) == "Warm south",
 		"the region name follows the latitude")
 	Climate.set_fixed(true)

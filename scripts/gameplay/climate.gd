@@ -32,7 +32,7 @@ static func cfg(section: String) -> Dictionary:
 
 static func _state() -> Dictionary:
 	if not Engine.has_meta(META):
-		Engine.set_meta(META, {"seed": 1, "fixed": false, "lat": NAN})
+		Engine.set_meta(META, {"seed": 1, "fixed": false})
 	return Engine.get_meta(META)
 
 
@@ -76,23 +76,14 @@ static func season_hours(hours: float) -> float:
 
 
 ## Degrees north of the start band at a position (positive is colder): from
-## world generation (`WorldGenerator.latitude_deg`: 0 for 10,000 blocks each
-## way from the middle of the first map, then a middle and a far band; Block,
-## questions 91000 and 91005). A fixed climate (tests) keeps it at 0.
+## world generation (`WorldGenerator.latitude_deg`: rising evenly to 6 across
+## the 10,000 blocks each way from the middle of the first map, then a middle
+## and a far band; Block, questions 91000, 91005 and 91007). A fixed climate
+## (tests) keeps it at 0.
 static func latitude_at(_world: VoxelWorld, pos: Vector3) -> float:
-	var s := _state()
-	if s["fixed"]:
+	if is_fixed():
 		return 0.0
-	var held: float = s["lat"]
-	return WorldGenerator.latitude_deg(pos.z) if is_nan(held) else held
-
-
-## Tests: read every place as lying at `lat` degrees north, whatever its z
-## (NAN: each place's own latitude again). The test world is its first map
-## only, all of it in the temperate band (latitude 0), so a test of a hard
-## northern winter on real water or ground holds the latitude instead.
-static func hold_latitude(lat: float) -> void:
-	_state()["lat"] = lat
+	return WorldGenerator.latitude_deg(pos.z)
 
 
 ## Degrees colder at height `y` (m) than in the lowland: c_per_m_up for each
@@ -118,7 +109,11 @@ static func seasonal_mean_c(hours: float, lat := 0.0, cool := 0.0) -> float:
 	var amp := float(t["amplitude_c"]) + float(t["amp_per_lat_deg"]) * lat
 	var d := Calendar.day_of_year(h)
 	var mean := float(t["mean_c"]) - float(t["c_per_lat_deg"]) * lat - cool
-	return mean + amp * sin(TAU * (d - (float(t["warmest_day"]) - yd * 0.25)) / yd)
+	var year := sin(TAU * (d - (float(t["warmest_day"]) - yd * 0.25)) / yd)
+	# The cold half of the year dips further, deepest at midwinter (Block,
+	# question 91007): nothing at the equinoxes or in summer.
+	var dip := float(t["winter_dip_c"]) * year * year if year < 0.0 else 0.0
+	return mean + amp * year - dip
 
 
 ## Coldest-hour to warmest-hour swing on this day, with this much cloud.

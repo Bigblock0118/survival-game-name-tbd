@@ -12,6 +12,9 @@ The climate comes in three bands north and south of the start (decided by Block,
 Each way from the start: temperate for 10,000 blocks, the middle band for the next 30,000, the extreme band for the last 25,500 or so (answered by Block on a card, 2026-12-26, question 91005).
 He first described the temperate band as the largest, then asked for a "smaller initial band" and picked 10,000, so the first change is about 25 minutes' sprint from the start, as he first asked.
 How the bands join, and their degrees, are as built until a playtest (question 91006).
+Winter (decided by Block, 2026-12-26, question 91007): "the coldest part of winter should freeze ponds -5c +5-5 north or south befor next zone".
+At the start the coldest part of winter is about -5 °C, so ponds freeze there; across the temperate band that drifts by up to 5 °C, colder to its north edge and warmer to its south edge, where ponds may not freeze.
+The numbers that reach it are as built until a playtest (question 91009).
 One block is 1 m: give distances to Block in blocks as well as km.
 
 ## Why the map stopped at 8 km, and why 65 km is the limit
@@ -26,10 +29,10 @@ One block is 1 m: give distances to Block in blocks as well as km.
 
 | Distance from the start | Sprinting | North | South |
 | --- | --- | --- | --- |
-| 0 to 10,000 blocks (10 km) | 25 minutes | temperate, as at the start | temperate, as at the start |
-| 10,000 to 13,000 | | growing colder | growing warmer |
+| 0 to 10,000 blocks (10 km) | 25 minutes | temperate, midwinter drifting from -5 °C at the start to -10 °C at the band's edge | temperate, midwinter drifting from -5 °C to 0 °C at the band's edge |
+| 10,000 to 13,000 | | growing colder faster | growing warmer faster |
 | about 11,200 south, 11,500 north | 28 minutes | mixed forest begins (Kyle's draft, pull request 743) | the wildwood begins |
-| 13,000 to 40,000 | to 1 hour 40 | the middle band: the year's mean about 6 °C colder | the middle band: about 6 °C warmer |
+| 13,000 to 40,000 | to 1 hour 40 | the middle band: the year's mean about 6 °C colder, midwinter about -13.5 °C | the middle band: about 6 °C warmer, midwinter about 3.5 °C |
 | 40,000 to 43,000 | | growing colder again | growing warmer again |
 | about 41,000 north | 1 hour 42 | taiga and sea ice begin (Kyle's draft; the sea ice is on main) | |
 | 43,000 to 65,536 (the border) | to 2 hours 40 | the extreme band: about 15 °C colder | the extreme band: about 15 °C warmer |

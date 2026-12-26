@@ -69,24 +69,30 @@ const TILT_SOUTH := 1024        # the first map's south edge: the land tilts bey
 ## its own camera (WorldOrigin), so nothing shakes on the way there.
 const SPAN_REGIONS := 128
 ## Latitude in three bands each way from the start (Block, questions 91000
-## and 91005, replacing questions 160 and 164): the start's own climate for
-## BAND_TEMPERATE_M, then the middle climate (LAT_MIDDLE_DEG degrees) for
-## BAND_MIDDLE_M, then the far one (LAT_FAR_DEG) to the border. Each change is
-## spread over the first BAND_BLEND_M of the band it leads into, so there is
-## no hard line. `latitude_deg` and `z_of_latitude` are the only readers: a
-## biome placed by latitude turns its degrees into a distance with
-## `z_of_latitude`, never with a degrees-per-km number of its own.
+## and 91005, replacing questions 160 and 164): the temperate band for
+## BAND_TEMPERATE_M, drifting evenly from the start's own climate to
+## LAT_EDGE_DEG degrees at its edge (Block, question 91007: the coldest part
+## of winter about 5 degrees colder at its north edge and 5 warmer at its
+## south edge), then the middle climate (LAT_MIDDLE_DEG degrees) for
+## BAND_MIDDLE_M, then the far one (LAT_FAR_DEG) to the border. Each change
+## between bands is spread over the first BAND_BLEND_M of the band it leads
+## into, so there is no hard line. `latitude_deg` and `z_of_latitude` are the
+## only readers: a biome placed by latitude turns its degrees into a distance
+## with `z_of_latitude`, never with a degrees-per-km number of its own, and
+## one meant to begin past the temperate band takes more than LAT_EDGE_DEG.
 const BAND_TEMPERATE_M := 10000.0
 const BAND_MIDDLE_M := 30000.0
 const BAND_BLEND_M := 3000.0
+const LAT_EDGE_DEG := 6.0
 const LAT_MIDDLE_DEG := 10.0
 const LAT_FAR_DEG := 25.0
 # The southern wildwood of beech and linden (Block's biome list, number 5;
-# first draft): it begins WILDWOOD_FROM_DEG degrees south of the start, its
+# first draft): it begins WILDWOOD_FROM_DEG degrees south of the start (past
+# the temperate band's edge, about 11,200 blocks south), its
 # edge wandering WILDWOOD_WANDER_M either way with the forest noise and
 # blending over WILDWOOD_EDGE_M (edges blend over tens of metres: Block,
 # question 2508). All of it lies south of the first map (question 2502).
-const WILDWOOD_FROM_DEG := 4.0
+const WILDWOOD_FROM_DEG := 7.6
 const WILDWOOD_WANDER_M := 90.0
 const WILDWOOD_EDGE_M := 60.0
 const WILDWOOD_CANOPY := 0.78   # the wildwood is a closed wood: its canopy is at least this, off the plains
@@ -319,18 +325,19 @@ static func wild_canopy(x: float, z: float, forest: FastNoiseLite, plains: FastN
 
 ## Degrees north of the start at z (north is -z, so the south is negative), in
 ## three bands each way from the middle of the first 1024 m map (Block,
-## questions 91000 and 91005): 0 for BAND_TEMPERATE_M, LAT_MIDDLE_DEG for the
-## next BAND_MIDDLE_M, LAT_FAR_DEG beyond, each change spread over the first
+## questions 91000, 91005 and 91007): rising evenly from 0 to LAT_EDGE_DEG
+## across BAND_TEMPERATE_M, LAT_MIDDLE_DEG for the next BAND_MIDDLE_M,
+## LAT_FAR_DEG beyond, each change between bands spread over the first
 ## BAND_BLEND_M of the next band. Climate's `latitude_at` reads this. Static,
 ## so workers can call it.
 static func latitude_deg(z: float) -> float:
 	var north_m := TILT_SOUTH * 0.5 - z
 	var d := absf(north_m)
-	var lat := 0.0
+	var lat := LAT_EDGE_DEG * d / BAND_TEMPERATE_M
 	if d > BAND_TEMPERATE_M + BAND_MIDDLE_M:
 		lat = lerpf(LAT_MIDDLE_DEG, LAT_FAR_DEG, minf((d - BAND_TEMPERATE_M - BAND_MIDDLE_M) / BAND_BLEND_M, 1.0))
 	elif d > BAND_TEMPERATE_M:
-		lat = LAT_MIDDLE_DEG * minf((d - BAND_TEMPERATE_M) / BAND_BLEND_M, 1.0)
+		lat = lerpf(LAT_EDGE_DEG, LAT_MIDDLE_DEG, minf((d - BAND_TEMPERATE_M) / BAND_BLEND_M, 1.0))
 	return lat if north_m >= 0.0 else -lat
 
 
@@ -340,11 +347,11 @@ static func latitude_deg(z: float) -> float:
 ## band's first full row for anything past LAT_FAR_DEG.
 static func z_of_latitude(lat: float) -> float:
 	var a := absf(lat)
-	var d := 0.0
+	var d := a / LAT_EDGE_DEG * BAND_TEMPERATE_M
 	if a > LAT_MIDDLE_DEG:
 		d = BAND_TEMPERATE_M + BAND_MIDDLE_M + minf((a - LAT_MIDDLE_DEG) / (LAT_FAR_DEG - LAT_MIDDLE_DEG), 1.0) * BAND_BLEND_M
-	elif a > 0.0:
-		d = BAND_TEMPERATE_M + a / LAT_MIDDLE_DEG * BAND_BLEND_M
+	elif a > LAT_EDGE_DEG:
+		d = BAND_TEMPERATE_M + (a - LAT_EDGE_DEG) / (LAT_MIDDLE_DEG - LAT_EDGE_DEG) * BAND_BLEND_M
 	return TILT_SOUTH * 0.5 - (d if lat >= 0.0 else -d)
 
 

@@ -17,10 +17,11 @@
 	},
 
 	"temperature": {
-		"_about": "Air temperature (degrees C). The day's mean follows a sine over the year: mean_c, plus or minus amplitude_c, warmest at warmest_day (day of the year; the coldest half a year later). The day's range (coldest hour to warmest hour, at the hours in survival.json climate) is range_c, plus range_season_c times how long the day is compared with the equinox (summer days swing more), cut by up to cloud_range_cut when the sky is overcast. Weather adds a slow anomaly of up to anomaly_c either way, changing over about anomaly_period_h. Going north (latitude, degrees north of the start band, Climate.latitude_at) costs c_per_lat_deg on the mean and adds amp_per_lat_deg to the yearly swing. Going up (Block, question 3225: colder for everything) costs c_per_m_up for each metre of height above cool_from_m, up to cool_max_c, on the air, the day's mean and the deep ground alike, far more than real air cools over that height since the mountain tops stand for much higher mountains (about 12 degrees at peaks near 210 m; Climate.cool_c). The start numbers give about 1.5 to 12 degrees on the first day, as before seasons.",
+		"_about": "Air temperature (degrees C). The day's mean follows a sine over the year: mean_c, plus or minus amplitude_c, warmest at warmest_day (day of the year; the coldest half a year later). The cold half of the year dips winter_dip_c further at midwinter, fading to nothing at the equinoxes (the dip times the square of the sine), so the coldest day's mean at the start is mean_c - amplitude_c - winter_dip_c, about -5 (Block, question 91007: the coldest part of winter freezes ponds), and spring, summer and early autumn stay as they were. The day's range (coldest hour to warmest hour, at the hours in survival.json climate) is range_c, plus range_season_c times how long the day is compared with the equinox (summer days swing more), cut by up to cloud_range_cut when the sky is overcast. Weather adds a slow anomaly of up to anomaly_c either way, changing over about anomaly_period_h. Going north (latitude, degrees north of the start band, Climate.latitude_at) costs c_per_lat_deg on the mean and adds amp_per_lat_deg to the yearly swing. Going up (Block, question 3225: colder for everything) costs c_per_m_up for each metre of height above cool_from_m, up to cool_max_c, on the air, the day's mean and the deep ground alike, far more than real air cools over that height since the mountain tops stand for much higher mountains (about 12 degrees at peaks near 210 m; Climate.cool_c). The start numbers give about 1.5 to 12 degrees on the first day, as before seasons.",
 		"mean_c": 10.0,
 		"amplitude_c": 10.0,
 		"warmest_day": 42.0,
+		"winter_dip_c": 5.0,
 		"range_c": 10.5,
 		"range_season_c": 1.5,
 		"cloud_range_cut": 0.6,
@@ -239,12 +240,12 @@
 		"trap_wear_max": 30.0
 	},
 	"regions": {
-		"_about": "Region names in Tab's Surroundings panel by latitude (degrees north of the start band, Climate.latitude_at; world generation runs about 5 degrees a km and holds at 25 past 5 km). A position takes the last band whose min_deg it reaches. The temperature itself comes from temperature.c_per_lat_deg and amp_per_lat_deg.",
+		"_about": "Region names in Tab's Surroundings panel by latitude (degrees north of the start band, Climate.latitude_at; WorldGenerator.latitude_deg: 0 to 6 across the temperate band's 10,000 blocks, 10 in the middle band, 25 in the far one). A position takes the last band whose min_deg it reaches. The temperature itself comes from temperature.c_per_lat_deg and amp_per_lat_deg.",
 		"bands": [
 			{"min_deg": -1000, "name": "Warm south"},
 			{"min_deg": -15, "name": "Mild south"},
-			{"min_deg": -5, "name": "Temperate lowlands"},
-			{"min_deg": 5, "name": "Cool north"},
+			{"min_deg": -7, "name": "Temperate lowlands"},
+			{"min_deg": 7, "name": "Cool north"},
 			{"min_deg": 15, "name": "Cold north"},
 			{"min_deg": 22, "name": "Far north"}
 		]
