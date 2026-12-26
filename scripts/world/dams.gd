@@ -445,7 +445,9 @@ static func _open(w: VoxelWorld, c: Vector2i, y: int, cols: Dictionary) -> bool:
 	var m := w.get_block(c.x, y, c.y)
 	if m == VoxelDefs.AIR:
 		return true
-	return m == VoxelDefs.WATER and cols.has(c)
+	# WaterFlow can fill a dug bypass before the dam check is due.
+	# Above the standing surface this is runoff, not another pool.
+	return m == VoxelDefs.WATER and (cols.has(c) or y > w.water_surface(c.x, c.y))
 
 
 ## The head of fall at a spill next to (x, z) within `reach` blocks (for
