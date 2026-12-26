@@ -10,3 +10,5 @@ See "Open questions" in `ROADMAP.md` for the rules.
      "No edge" in practice means one so far out nobody reaches it: positions lose a millimetre more of precision every time the distance doubles, so somewhere past a hundred kilometres the cap is set where walking still feels smooth.
      The southern wildwood and Kyle's taiga are placed by latitude, so they move out with the climate.
      Recommended: (a), which reads "start at 10k" as where the changes begin.
+     **Answered by Block (2026-12-26, on a card): (a), no edge; the climate stays as at the start for 10 km each way, then changes over the next 10 km and holds.**
+     Not built yet: Block asked for a plan before any change (2026-12-26), so pull request 910 is parked until he agrees it.
