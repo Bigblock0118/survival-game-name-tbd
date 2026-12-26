@@ -124,7 +124,8 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    The six first-draft choices are Claude's recommended picks, taken for Kyle by the project's coordinator, to be changed after a playtest if he wants (question 4900); Kyle approved the pictures of both boats ("Looks good", 2026-12-24).
    Built: the log raft (four to six logs lashed with rope, two aboard, never rolls, washed over in a storm), the hide boat (rawhide over bent rods, three aboard, rides storm waves better, greased again with fat), seats for a crew who paddle with the steerer, the still star and the Plough and W turning round it read with I, and coasts and islands seen from a boat drawn on the live map.
    How it works is in `docs/design/rafts-and-hide-boats.md` and `docs/design/finding-the-way.md`; open questions 4900 to 4908 in `docs/questions/q4900-boats-and-navigation.md`.
-   Next: Kyle's look in the game on his graphics card, then islands on old bark maps once pull request 627 is on main.
+   Kyle's first try in the game (2026-12-26): dragging a boat goes on Shift+E with no panel open, since the panel kept him from walking ("should be hold shift and e to drag it"; decided by Kyle); the hide boat was "very slow" and its turns "very snapy", so it paddles faster and swings into turns, and the boat you steer is drawn at your own heading each frame (built).
+   Next: Kyle tries those fixes, then islands on old bark maps once pull request 627 is on main.
 
 ## What it costs
 

@@ -82,6 +82,7 @@ var _climb_why_t := 0.0  # the last "can't climb" message, so it isn't repeated 
 var boating := false   # sitting in a dugout canoe (Canoes; Block, question 3531)
 var _boat_id := -1        # the canoe sat in, as last seen
 var _boat_heading := 0.0  # its bow's heading, stepped here and sent to the authority
+var _boat_spin := 0.0     # how fast it is turning, radians a second (Canoes.step)
 var _boat_speed := 0.0    # m/s along the heading (it glides on when you stop paddling)
 var _boat_left_t := 0.0   # just got out: don't sit down again before the authority hears
 var _boat_space := false  # Space was let go since sitting down (so the press that gets out is a new one)
@@ -177,7 +178,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			# event reaches the craft panel that just opened, which closes on E.
 			get_viewport().set_input_as_handled()
 			_e_shift = event.shift_pressed   # Shift+E: a stack's worth off a pile (question 1160)
-			if target.get("kind", "") == "entity" and TakeUp.holds(entities.get_entity(int(target["id"]))):
+			if _e_shift and _shift_drag():
+				pass   # Shift+E hitched up or let go of a hauler or boat (Kyle, 2026-12-26)
+			elif target.get("kind", "") == "entity" and TakeUp.holds(entities.get_entity(int(target["id"]))):
 				# Hold E picks it up whole (TakeUp): a tap acts when E comes up.
 				_e_hold_id = int(target["id"])
 				_e_hold_t = 0.0
@@ -773,6 +776,7 @@ func _boat_seat(delta: float) -> Dictionary:
 		_boat_heading = float(e.get("yaw", 0.0))
 		_steer_sent = _boat_heading
 		_boat_speed = 0.0
+		_boat_spin = 0.0
 		_boat_space = false
 		_paddle_sent = false
 		position = seat
@@ -812,9 +816,10 @@ func _step_boat(e: Dictionary, input: Vector2, space: bool, delta: float) -> voi
 		on_floor = true
 		return
 	var mult := Canoes.paddle_mult(Canoes.held_item(authority, player_id), e) * Canoes.load_mult(e) * Canoes.crew_mult(e) * HideBoats.leak_mult(e)
-	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta)
+	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta, _boat_spin)
 	position = r["pos"]
 	_boat_heading = r["heading"]
+	_boat_spin = r["spin"]
 	_boat_speed = r["speed"]
 	velocity = Vector3(sin(_boat_heading), 0.0, cos(_boat_heading)) * _boat_speed
 	on_floor = true
@@ -1484,3 +1489,19 @@ static func set_down_at(t: Dictionary, feet: Vector3, dir: Vector3) -> Vector3:
 	if fwd.length() < 0.01:
 		fwd = Vector3.FORWARD
 	return feet + fwd.normalized() * 1.0 + Vector3(0, 0.7, 0)
+
+
+## Shift+E at a drag sled, sledge or boat hitches it up to drag it, with no
+## panel to open (you can't walk with one open); Shift+E again, aimed
+## anywhere but a pile, lets go of the one you pull (Kyle, 2026-12-26: "should
+## be hold shift and e to drag it"). True when it was used.
+func _shift_drag() -> bool:
+	var e := entities.get_entity(int(target["id"])) if target.get("kind", "") == "entity" else {}
+	if not e.is_empty() and Haulers.is_hauler(e):
+		authority.request_drag(player_id, int(e["id"]))
+		return true
+	if (authority.players.get(player_id, {}) as Dictionary).has("hauling") and not _is_loose_target() \
+			and not (not e.is_empty() and str(e.get("type", "")) == "item"):
+		authority.request_drag(player_id, -1)
+		return true
+	return false
