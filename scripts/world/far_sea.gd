@@ -56,7 +56,7 @@ func _process(_delta: float) -> void:
 		return
 	var cam_at := WorldOrigin.world_of(cam)   # the camera's place in the world, not where it is drawn
 	var at := Vector2(cam_at.x, cam_at.z)
-	renderer.water_material.set_shader_parameter("far_hole_m", maxf(0.0, renderer.view_distance - HOLE_IN_M))
+	renderer.water_material.set_shader_parameter("far_hole_m", FarSea.hole_m(renderer.view_distance, cam_at.y))
 	var want := (at / REBUILD_M).round() * REBUILD_M
 	if _job.is_empty() and want != _mid:
 		_job = new_job(want)
@@ -72,6 +72,17 @@ func _process(_delta: float) -> void:
 		mesh = FarSea.sheet(_job["sea"])
 		position = Vector3(_mid.x, Basins.SEA_LEVEL + 1.0 - ChunkMesher.WATER_DROP - SINK_M, _mid.y)
 		_job = {}
+
+
+## How far round the eye (across the ground) the sheet is cut away. The
+## chunks stop at the view distance from the eye itself, so seen from high
+## up they reach less far across the sea: the hole shrinks with the eye's
+## height over the sea, or a ring of neither the chunks' water nor the sheet
+## showed round the drawn sea when flying (Block's look build stills, 2026-12-26).
+static func hole_m(view_m: float, eye_y: float) -> float:
+	var r := maxf(0.0, view_m - HOLE_IN_M)
+	var h := maxf(0.0, eye_y - float(Basins.SEA_LEVEL))
+	return sqrt(maxf(0.0, r * r - h * h))
 
 
 ## A new job for the sheet round `mid`. The mask is sized before it goes in
@@ -112,8 +123,9 @@ static func work_rows(job: Dictionary, s: int, until_us: int) -> bool:
 	return int(job["row"]) >= n
 
 
-## The sheet's mesh round its middle: one quad for each run of sea squares
-## along a row. Its UV says deep (DEPTH_UV) and marks it as the far sheet
+## The sheet's mesh round its middle: one quad for each sea square, so
+## neighbours share whole edges (runs along a row met the next row's runs at
+## T-junctions, which showed hairline cracks across the sea). Its UV says deep (DEPTH_UV) and marks it as the far sheet
 ## (UV.y 2); its colour is full depth (red) and full daylight (alpha).
 static func sheet(sea: PackedByteArray) -> ArrayMesh:
 	var n := cells()
@@ -128,11 +140,8 @@ static func sheet(sea: PackedByteArray) -> ArrayMesh:
 			if sea[j * n + i] == 0:
 				i += 1
 				continue
-			var e := i
-			while e + 1 < n and sea[j * n + e + 1] != 0:
-				e += 1
 			var xa := -RADIUS_M + float(i) * CELL_M
-			var xb := -RADIUS_M + float(e + 1) * CELL_M
+			var xb := xa + CELL_M
 			var za := -RADIUS_M + float(j) * CELL_M
 			var zb := za + CELL_M
 			var b := v.size()
@@ -142,7 +151,7 @@ static func sheet(sea: PackedByteArray) -> ArrayMesh:
 				uv.append(Vector2(DEPTH_UV, 2.0))
 				col.append(Color(1, 1, 1, 1))
 			idx.append_array([b, b + 1, b + 2, b, b + 2, b + 3])
-			i = e + 1
+			i += 1
 	var m := ArrayMesh.new()
 	if v.is_empty():
 		return m

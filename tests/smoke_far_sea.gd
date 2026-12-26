@@ -46,3 +46,10 @@ static func run(t) -> void:
 	t.check(FarSea.FAR_M >= FarSea.RADIUS_M * sqrt(2.0), "the camera's far plane while the sheet is drawn reaches its corners")
 	var mesh := FarSea.sheet(sea)
 	t.check(mesh != null and mesh.get_surface_count() > 0, "the sheet builds a mesh from the mask")
+	if mesh != null and mesh.get_surface_count() > 0:
+		var verts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		t.check(verts.size() == wet * 4, "one quad for each sea square, so no T-junction cracks between rows (%d vertices)" % verts.size())
+	t.check(t._approx(FarSea.hole_m(160.0, float(Basins.SEA_LEVEL)), 144.0, 0.01)
+		and FarSea.hole_m(160.0, float(Basins.SEA_LEVEL) + 100.0) < 113.0
+		and FarSea.hole_m(160.0, float(Basins.SEA_LEVEL) + 200.0) == 0.0,
+		"the hole round the eye shrinks with its height over the sea, where the chunks reach less far")
