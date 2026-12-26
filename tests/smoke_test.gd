@@ -687,7 +687,7 @@ func _test_generation() -> void:
 ## streams joining it and ponds, each at its own still water level.
 func _test_world_layout() -> void:
 	print("-- world layout (generation phase 1)")
-	check(world.size_blocks == Vector3i(1024, 320, 1024), "the map is 1024 x 320 x 1024 blocks (Block, Q32; 320 tall, Block, 2026-12-23)")
+	check(world.size_blocks == Vector3i(1024, 384, 1024), "the map is 1024 x 384 x 1024 blocks (Block, Q32; 384 tall, Block, question 3830)")
 	var gs: Dictionary = world.gen_stats
 	check(int(gs.get("streams", 0)) >= 3 and int(gs.get("ponds", 0)) >= 3,
 		"%d streams join the river and %d ponds lie in hollows" % [int(gs.get("streams", 0)), int(gs.get("ponds", 0))])
@@ -4722,15 +4722,15 @@ func _test_m4_fire(site: Vector3i) -> void:
 	check(not f.is_empty(), "a second fire lay (%s)" % r.get("reason", "ok"))
 	if f.is_empty():
 		return
-	_give_raw("stick", "birch", "deadwood", 2)
+	_give_raw("stick", "birch", "deadwood", 3)   # logs need 3 kindling first (fire.json min_kindling; Block, 2026-12-26)
 	_select("stick")
-	authority.request_place(1, "", _fire_at(fid))
-	authority.request_place(1, "", _fire_at(fid))
+	for i in 3:
+		authority.request_place(1, "", _fire_at(fid))
 	_give_raw("billet", "oak", "seasoned", 3)
 	_select("billet")
 	for i in 3:
 		authority.request_place(1, "", _fire_at(fid))
-	check((f["lay"] as Array).size() == 5 and authority.count_item(1, "billet") == 0, "2 sticks and 3 billets laid on the tinder")
+	check((f["lay"] as Array).size() == 6 and authority.count_item(1, "billet") == 0, "3 sticks and 3 billets laid on the tinder")
 	authority.inventory(1)["hotbar"][Inventory.hotbar_size(authority.inventory(1)) - 1] = drill.duplicate(true)
 	authority.inventory(1)["sel"] = Inventory.hotbar_size(authority.inventory(1)) - 1
 	for i in Fires.strokes_needed(f, "fire_drill", 50.0):
@@ -4840,15 +4840,15 @@ func _test_m4_fire(site: Vector3i) -> void:
 	authority.give_stack(1, Gathering.stack_of("tinder_bundle", "birch_bark", "retted"))
 	_select("tinder_bundle")
 	authority.request_place(1, "", _fire_at(fid))
-	_give_raw("stick", "birch", "deadwood", 2)
+	_give_raw("stick", "birch", "deadwood", 3)
 	_select("stick")
-	authority.request_place(1, "", _fire_at(fid))
-	authority.request_place(1, "", _fire_at(fid))
+	for i in 3:
+		authority.request_place(1, "", _fire_at(fid))
 	_give_raw("billet", "oak", "seasoned", 6)
 	for i in 6:
 		_select("billet")   # billets stack to 4, so the 6 fill two slots
 		authority.request_place(1, "", _fire_at(fid))
-	check((f["lay"] as Array).size() == 8, "the night fire holds 2 sticks and all 6 billets (%d pieces)" % (f["lay"] as Array).size())
+	check((f["lay"] as Array).size() == 9, "the night fire holds 3 sticks and all 6 billets (%d pieces)" % (f["lay"] as Array).size())
 	for i in Fires.strokes_needed(f, "fire_drill", 50.0):
 		authority.inventory(1)["hotbar"][Inventory.hotbar_size(authority.inventory(1)) - 1] = drill.duplicate(true)
 		authority.inventory(1)["sel"] = Inventory.hotbar_size(authority.inventory(1)) - 1
@@ -5024,6 +5024,7 @@ func _test_m4_firewood(site: Vector3i) -> void:
 	_give_raw("firewood", "oak", "seasoned", 2)
 	_select("kindling")
 	authority.request_place(1, "", _fire_at(int(f["id"])))
+	authority.request_place(1, "", _fire_at(int(f["id"])))   # three kindling in all: the firewood waits for that (Block, 2026-12-26)
 	_select("firewood")
 	authority.request_place(1, "", _fire_at(int(f["id"])))
 	f["stage"] = "laid"

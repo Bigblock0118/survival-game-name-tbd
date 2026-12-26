@@ -43,7 +43,7 @@ Every number below is tuning that can change after the next playtest.
   Decided (Block, 2026-12-24, questions 3880 to 3882 in `docs/questions/q3880-night-3-path.md`): the hafted tool step comes before the shelter, the journal shows the ladder's step first and then what the newest find could become, and the Tab panel lists the badges while the chips can be hovered, all as built.
 - **Hammerstones struck from bank cobbles (decided by Block, 2026-12-25):** "The hammerstone should be made by striking a hard stone on a rock to shape instead of being a separate stone in the world to make early game easier to understand."
   The banks lay cobbles that are knapping stones, the same item as the chert and the other stones (Block, 2026-12-25: "make the round stones the same item as the other stones"); one laid on solid rock and struck by hand becomes a hammerstone; only hard stones count (Block, on a card: "Only hard stones": granite, quartzite and basalt, limestone refused as too soft).
-  Chert, flint, quartz and obsidian are refused as too brittle to be struck into one, and granite and limestone don't knap.
+  Chert, flint, quartz and obsidian are refused as too brittle to be struck into one, limestone doesn't knap, and granite knaps to a rougher edge (Block, 2026-12-26, chose "Granite too, poorer" after his playtest).
   Raw-stone recipes take a granite, basalt, quartzite or limestone cobble, and hot stones any knapping stone.
   The hammerstone looks shaped from the cobble (Block, 2026-12-25: "hammerstones should be clearly refined frome the stone shape"): a squat loaf with flat, pale striking ends, where the cobble is a smooth egg.
   First draft on main (pull request 870; `docs/report/2026-12-25-bank-cobbles-and-start-tips.md`).

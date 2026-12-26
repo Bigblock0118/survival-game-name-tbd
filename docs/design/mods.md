@@ -22,6 +22,7 @@ Keys starting with `_` are notes, as in the game's own files.
 `GameData.reload_data` reads the game's data and its parts, then merges each mod in folder-name order through the same merges (`Mods.merge_data`, `DataParts.merge_items`, `merge_recipes`, `merge_guide`), so an id the game or an earlier mod already has is refused, never replaced.
 A mod with any error is left out whole, nothing of it kept (Block, question 82602): a file that doesn't parse, an unknown key, an id defined twice, an icon for an item that isn't the mod's own, or a picture that is missing or won't load.
 Then the game's checks run on everything together.
+Startup checks the merged item ids used by processing, camps, seeds and stations, plus live species, recipe and stage tool forms and recipe metals. An error names the data file, key and unknown id.
 If the data with mods has errors the game's own data doesn't, the mods are tried one at a time in name order (each on top of those kept so far), and each one that adds errors is left out with them as its reasons; with no mods, or no errors, the data is loaded once.
 So a mod left out never shows as a game data error, and `GameData.errors()` stays the game's own.
 `BlockTextures` merges the loaded mods' icons as full paths (`Mods.merge_textures`) and draws them from the plain PNG (`Image.load_from_file`), since files outside the project aren't imported.

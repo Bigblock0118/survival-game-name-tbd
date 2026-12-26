@@ -1,5 +1,5 @@
 extends RefCounted
-## Smoke checks for the mountain ranges in the 320-block world (Block,
+## Smoke checks for the mountain ranges in the tall world (Block,
 ## 2026-12-23, questions 3220 to 3224): peaks near 200 m with headroom left
 ## under the ceiling, mostly walkable slopes with some cliff faces, rivers,
 ## streams and ponds kept in broad valleys, trees thinning to a tree line,
@@ -52,7 +52,8 @@ static func run(t) -> void:
 	t.check(low_ok, "no rise where the mountain noise is below FROM")
 	t.check(samples == 3000, "mountains rise over a good share of the land (%d of %d spots)" % [samples, tries])
 	t.check(top >= 180.0 and top <= 245.0, "the highest peaks are near 200 m (%.0f m)" % top)
-	t.check(top < 320.0 - 60.0, "headroom is left under the 320 m ceiling (%.0f m)" % top)
+	var ceiling := float(VoxelWorld.SIZE_CHUNKS.y * VoxelDefs.CHUNK)
+	t.check(top < ceiling - 60.0, "headroom is left under the %.0f m ceiling (%.0f m)" % [ceiling, top])
 	var fw := walk * 100.0 / maxf(1.0, samples)
 	var fh := hop * 100.0 / maxf(1.0, samples)
 	var fc := cliff * 100.0 / maxf(1.0, samples)

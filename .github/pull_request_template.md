@@ -13,7 +13,7 @@ Model: Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.2 / another agent's model (th
 
 ## Art provenance
 
-<!-- Only if this adds or changes art or sound: name its row in docs/release/asset-register.md (how it was made, third-party sources and licences). Otherwise write none. -->
+<!-- Only if this adds or changes art or sound: link the new record in docs/release/provenance/. Otherwise write none. -->
 
 ## How it was tested
 

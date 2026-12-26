@@ -1,6 +1,7 @@
 extends RefCounted
-## Smoke checks for the 320-block-tall world (Block, 2026-12-23: "height
-## 0-320"; it was 128). Most of a column is sky, so `VoxelWorld.levels` says
+## Smoke checks for the 384-block-tall world (Block, 2026-12-26, question
+## 3830: "Raise the ceiling to 384"; it was 320 from 2026-12-23 and 128
+## before). Most of a column is sky, so `VoxelWorld.levels` says
 ## how many of its chunks can hold anything and loops over a column stop
 ## there; `levels_ahead` guesses it from the generator data before a column
 ## is filled. Own file so parallel branches don't collide in smoke_test.gd;
@@ -8,9 +9,9 @@ extends RefCounted
 
 
 static func run(t) -> void:
-	print("-- world height 320: levels of a column")
+	print("-- world height 384: levels of a column")
 	var w: VoxelWorld = t.world
-	t.check(w.size_blocks.y == 320 and w.size_chunks.y == 20, "the world is 320 blocks (20 chunks) tall (%d)" % w.size_blocks.y)
+	t.check(w.size_blocks.y == 384 and w.size_chunks.y == 24, "the world is 384 blocks (24 chunks) tall (%d)" % w.size_blocks.y)
 	# A filled column: every chunk from its levels up is untouched sky, the
 	# one under it holds something.
 	# Away from the test sites: the column is made again from the seed below.
