@@ -1568,6 +1568,16 @@
 						"[b]Don't eat much liver.[/b] A seal's or walrus's {item:seal_liver|liver} holds so much of what keeps eyes and skin healthy that it poisons you: some hours after a portion comes a splitting headache, drowsiness and sickness, and after more of it the skin peels. Cooking doesn't help. Eat the meat and the blubber, and liver only now and then, a little at a time.",
 						"Hunt a haul-out too often and the animals there thin out, like any game (see {entry:game_stocks|game and fish stocks})."
 					]
+				},
+				{
+					"id": "squid_octopus",
+					"title": "Squid, octopus and eels",
+					"text": [
+						"[b]Squid[/b] come inshore in small schools from late spring to autumn. By day they keep low; at night they rise to hunt near the surface. Startle one and it shoots away backwards, leaving a dark cloud of ink in the water where it was.",
+						"[b]Octopus[/b] live alone among the rocks and gravel on the sea bed, red-brown and hard to see, out hunting at night. It inks and jets off when you come at it.",
+						"Clean a squid or an octopus and you get its meat and its ink sac. {item:squid_ink} is a dark brown-black liquid: paint and mark maps with it like a water paint.",
+						"[b]Eels[/b] live in the rivers, lakes and the sea alike. In autumn the grown eels leave the fresh water on their long journey to the sea, and the rivers fill with them, most of all on dark, moonless nights. That is when to set your fish traps and weirs: they take far more eels than at any other time of year. An eel is rich, fatty food, and smokes well."
+					]
 				}
 			]
 		},
@@ -2340,6 +2350,7 @@
 		"walrus_tusk": "Take the tusks from a walrus carcass, far north: two long curved tusks of ivory. Split and ground like a boar tusk, one makes a scraper; bands value them highly.",
 		"walrus_hide": "Skin a walrus carcass, far north. The hide is very thick and heavy: scrape it with a {item:scraper} before it rots.",
 		"walrus_hide_scraped": "Scrape a fresh walrus hide with a {item:scraper}, then hang it on a {item:drying_rack} to dry into rawhide.",
-		"walrus_rawhide": "Hang a scraped walrus hide on a {item:drying_rack}: it dries into thick rawhide. Cut round and round, it gives a great length of the strongest thong (cordage)."
+		"walrus_rawhide": "Hang a scraped walrus hide on a {item:drying_rack}: it dries into thick rawhide. Cut round and round, it gives a great length of the strongest thong (cordage).",
+		"squid_ink": "Clean a squid or octopus caught in the sea (see {entry:squid_octopus|squid, octopus and eels}). Paint and mark with it like a water paint."
 	}
 }
