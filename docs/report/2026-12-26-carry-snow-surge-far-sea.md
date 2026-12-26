@@ -1,0 +1,21 @@
+# Carry of Kyle's snow, storm surge and far sea drafts (pull requests 936, 938, 941)
+
+Kyle handed these drafts to Block's side on 2026-12-26; they are carried unchanged in one branch, so each is marked merged when the carry merges.
+
+## Fitted to the larger world (pull request 910)
+
+- 936: the snow layer's shader read the drawn position for its patch noise, so its patches would jump each time the world origin moves; it now adds `world_origin`.
+- 938: `StormSurge.show` was passed `player.global_position`, a drawn place; it now gets `player.position`, beside 910's `cam_at` in `main.gd`.
+- 941: the far sea sheet followed `cam.global_position`; it now uses `WorldOrigin.world_of(cam)`, and the hole round the eye adds `world_origin` to the camera.
+- 938 and 941 both changed the deep-sea wave line in `water.gdshader`: the line keeps 938's `UV.x - over` and 941's `(1.0 - far_sheet)`.
+
+## Fixed
+
+- The far sea sheet was never built in the game: its job resized `_job["sea"]`, which resized a copy, so the first row wrote into an empty array (a script error every frame) and no sheet was made.
+  `FarSea.new_job` sizes the mask before it goes in the job, and `tests/smoke_far_sea.gd` builds a sheet round the shore nearest the start.
+- Design lines for the far sheet and the gale caps in `docs/design/sea.md`, which 941 left for later.
+
+## Tested
+
+Locally on the carry with `main` 19d643d28 merged: `smoke_world_origin`, `smoke_snow_layer`, `smoke_snow_tide`, `smoke_storm_surge`, `smoke_sea_waves`, `smoke_water_look`, `smoke_mountain_snow` (138 passed) and `smoke_far_sea` (5 passed); the changed shaders compile under OpenGL 3.
+How they look waits for Block's or Kyle's look (check-list lines 7 to 11 and 14 of the look build).

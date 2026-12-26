@@ -55,8 +55,7 @@ func _process(_delta: float) -> void:
 	renderer.water_material.set_shader_parameter("far_hole_m", maxf(0.0, renderer.view_distance - HOLE_IN_M))
 	var want := (at / REBUILD_M).round() * REBUILD_M
 	if _job.is_empty() and want != _mid:
-		_job = {"mid": want, "row": 0, "sea": PackedByteArray(), "seas": {}}
-		(_job["sea"] as PackedByteArray).resize(cells() * cells())
+		_job = new_job(want)
 	if _job.is_empty():
 		return
 	var t0 := Time.get_ticks_usec()
@@ -69,6 +68,15 @@ func _process(_delta: float) -> void:
 		mesh = FarSea.sheet(_job["sea"])
 		position = Vector3(_mid.x, Basins.SEA_LEVEL + 1.0 - ChunkMesher.WATER_DROP - SINK_M, _mid.y)
 		_job = {}
+
+
+## A new job for the sheet round `mid`. The mask is sized before it goes in
+## the dictionary: resizing it through `_job["sea"]` resized a copy, so the
+## first row ran off an empty array and the sheet was never built.
+static func new_job(mid: Vector2) -> Dictionary:
+	var sea := PackedByteArray()
+	sea.resize(cells() * cells())
+	return {"mid": mid, "row": 0, "sea": sea, "seas": {}}
 
 
 ## Work out rows of the sea mask until `until_us`; true once every row is done.
