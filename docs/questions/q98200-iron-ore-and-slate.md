@@ -15,3 +15,4 @@ Iron ore and slate rock in world generation (asked for by Block, 2026-12-27; pul
 98203. **Iron ore before the iron age:** should either ore have a use before the bloomery?
      Options: (a) **hematite grinds into red ochre powder** in the mortar, the same pigment as the ochre seams, and limonite waits for the bloomery; (b) **both wait** for the bloomery, with no use until then.
      Recommended: (a): hematite is red ochre's own mineral, and it gives a reason to dig the ore before iron.
+     **Answered by Block (2026-12-27, on a card): (b) both wait for the bloomery.**

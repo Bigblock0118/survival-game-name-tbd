@@ -18,8 +18,7 @@ Started 2026-12-27 on branch `claude/project-thread-slfx9s`: plan only so far, n
 - **Iron ore:** two ores, so the land shows them.
   Hematite is red-grey, hard ironstone; limonite is soft, rusty brown ore where iron-bearing rock lies weathered near the ground (the rusty "iron hat" miners looked for).
   Each has its block, its rubble (collected as the ore item) and a half block.
-  Hematite can be ground into red ochre powder, the same pigment as the ochre seams (if Block agrees).
-  Nothing smelts either ore until the iron age; the ores are there to be found, mined and stockpiled.
+  Neither ore has a use until the bloomery (Block, question 98203 (b), 2026-12-27); the ores are there to be found, mined and stockpiled.
   How the ore lies in the rock is the second open question.
 - **New block states:** slate, its rubble, half, paving and four dry stone finishes; hematite and limonite with their rubble and halves: about 14.
   The generator's old limit of 64 ground states is gone (pull request 973), so they can sit anywhere in `data/blocks.json`.
