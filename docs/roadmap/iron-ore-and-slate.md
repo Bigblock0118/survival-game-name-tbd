@@ -1,7 +1,8 @@
 # Iron ore and slate rock
 
 Asked for by Block (2026-12-27), from the short list of the missing blocks research ("these are good additions we can start on now as well"): items 1 and 2, iron ore in the rock (hematite and limonite) and a slate rock band.
-First draft on branch `claude/project-thread-slfx9s` (pull request 982): slate belts, the ironstone bed with hematite and limonite, their blocks, items, art, guide page and checks. Next: the full smoke run, main's next save version and the generation golden, then marked ready.
+First draft on main (pull request 982): slate belts, the ironstone bed with hematite and limonite, their blocks, items, art, guide page and checks (save version 96).
+Next: iron smelting in the bloomery (pull request 987), bog iron in the fens (its own pull request), slate roofs later.
 
 ## Scope
 
@@ -24,7 +25,7 @@ First draft on branch `claude/project-thread-slfx9s` (pull request 982): slate b
   The generator's old limit of 64 ground states is gone (pull request 973), so they can sit anywhere in `data/blocks.json`.
 - **Art:** textures, icons and ground looks in the game's 64 x 64 stylised style (`tools/ground/iron_slate_textures.py`, `tools/items/iron_slate_art.py`).
   Preview `previews/iron-slate/iron_slate_v1.png` (blocks, a cut through a hill, the items): "art is good for now" (Block, 2026-12-27).
-- **Save version and generation golden:** this changes what the seed makes, so the branch takes main's next save version and writes `tests/golden/generation.txt` again only just before it is marked ready.
+- **Save version and generation golden:** this changes what the seed makes, so the branch took main's next save version, 96, and wrote `tests/golden/generation.txt` again just before it was marked ready.
   The hot springs and boulders branches change generation at the same time.
 - **Uses:** the bloomery (its own pull request, 987) smelts both ores; bog iron, from Kyle's fen questions 3105 and 3106, is its own pull request after this one.
 - **Numbers as built until a playtest:** belt width and spacing (`BELT_HALF`, `BELT_FREQ`), the bed's height and patches (`IRON_FROM`, `IRON_PATCH`, `IRON_THICK`), `LIMONITE_DEPTH`, the slab chance (0.45), and toughness and mine spans; see question 98204.
