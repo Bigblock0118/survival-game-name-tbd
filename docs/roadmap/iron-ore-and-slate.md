@@ -29,4 +29,4 @@ Started 2026-12-27 on branch `claude/project-thread-slfx9s`: plan only so far, n
 
 ## Open questions
 
-Listed in this branch's question file once its pull request has a number.
+Questions 98201 to 98203 in `docs/questions/q98200-iron-ore-and-slate.md`: where slate shows, how iron ore lies, and whether hematite grinds into ochre.
