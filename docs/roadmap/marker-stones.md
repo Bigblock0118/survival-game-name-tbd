@@ -9,8 +9,9 @@ Design: `docs/design/marker-stones.md`. Questions in `docs/questions/` from this
 - **Decided by Block (2026-12-27): build boulders and surface marker stones.**
 - **Decided by Block (2026-12-27, question 98401): keep the granite boulders, add boulders of the local rock, and make every boulder a varied shape and size instead of a large cube.**
 - **Found on main while planning:** erratic granite boulders already exist (`WorldGenerator._place_erratics`, 2x2 and one or two blocks tall, in about 6 of 10 cells of 40 m, always granite wherever they stand). So "boulders" here means new boulders that are not always granite, and the stones are the new part.
+- **Decided by Block (2026-12-27): every loose cobble shows one of 3 or 4 looks (same item, so they still stack; the look is only drawn differently to add variety).** Built as four looks per cobble (ridged, egg, flat, angular), chosen by id. The new shapes wait for Block's look at `previews/marker-stones/cobble_styles_v1.png` before the pull request is marked ready.
 - **First draft on branch `claude/boulders-marker-stones`:** see the pull request.
-- **Waits on:** the save version and the generation golden, taken just before the pull request is marked ready (iron ore with slate and hot springs change generation too). Art for the sandstone and shale cobbles waits for Block's look.
+- **Waits on:** the save version and the generation golden, taken just before the pull request is marked ready (iron ore with slate and hot springs change generation too). Art for the sandstone and shale cobbles approved by Block (2026-12-27: "the art looks good").
 
 ## Plan
 

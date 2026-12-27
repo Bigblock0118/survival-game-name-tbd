@@ -28,6 +28,15 @@ static func _data(t) -> void:
 	t.check(MarkerStones.ore_item("copper_ore") == "copper_ore" and MarkerStones.ore_item("granite") == "",
 		"copper ore marks the copper ore item")
 	t.check(VoxelItems.has_model("copper_ore"), "a copper ore lump has a ground model")
+	# Every cobble has 3 or 4 looks that lie on the ground, all the same item (Block, 2026-12-27): a new rock's cobble
+	# is added to tools/items/bank_cobble_art.py, which draws its looks, and shows up here until it has them.
+	for m in by:
+		var look := str((by[m] as Dictionary).get("look", ""))
+		if look.ends_with("_cobble"):
+			var looks := 0
+			for st in [""] + GroundLook.STYLES:
+				looks += 1 if VoxelItems.has_model(look + st) else 0
+			t.check(looks >= 3, "the %s cobble has %d looks on the ground (3 or 4 wanted)" % [m, looks])
 
 
 ## Every block Geology.rock can return, over the beds, a fault, a volcanic field

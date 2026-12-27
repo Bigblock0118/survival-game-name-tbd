@@ -14,7 +14,9 @@ Plan: `docs/roadmap/marker-stones.md`. Code: `MarkerStones` (`scripts/world/mark
 
 - One chance per `markers.cell` m cell (data/discovery.json "markers"), more where the soil is thin or the rock bare (`exposed`), none on water, inside a boulder or on a volcanic field (its basalt and obsidian stones are there already).
 - The stone is the knapping stone (`chert_nodule`, one item for every stone, Block 2026-12-25) of the rock below: granite, limestone, sandstone or shale cobbles.
-  Ridged lump or egg shape by id parity, as the other cobbles are (Block, 2026-12-26).
+  Every cobble shows one of four looks, picked by its id so it is the same for every player and after a reload: a ridged lump, an egg, a flat disc and an angular chunk (Block, 2026-12-27: "3-4 styles ... they are all still the same item so they can stack just visually show different"; `GroundLook.STYLES`).
+  Looks are only the ground model: they never change the item, its stack or its icon.
+  A new rock's cobble gets its looks by adding its tones to `STONES` and `EGGS` in `tools/items/bank_cobble_art.py` and running it; `GroundLook.variant` finds the `_egg`, `_flat` and `_angular` models by name, and `smoke_marker_stones` fails until every `*_cobble` has at least three looks.
 - A rock needs an entry in `markers.rocks` (block name to stone material) or a stone material of its own name in the knapping stone's `by_material`; `smoke_marker_stones` fails on a rock the generator makes that has neither.
 - Sandstone and shale are too soft to knap or strike into a hammerstone, like limestone (Block, 2026-12-25): the pick list refuses them with the reason.
 
