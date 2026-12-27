@@ -22,5 +22,5 @@ First draft; they finish the see-it-work aids of round 2 of simpler building (`d
 
 ## Open
 
-- The colours need Block's look (they change how the game is drawn): pictures in `previews/building-round-2/`.
+- Block looked at the colours (`previews/building-round-2/beam_load_colours_v1.png`) and said they look good (2026-12-27).
 - A ladder leaned up a wall from the ground is recorded as an open idea, not built.

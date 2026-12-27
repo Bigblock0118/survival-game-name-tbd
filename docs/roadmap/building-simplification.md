@@ -201,12 +201,11 @@ Mockups for the three options: `previews/building-round-2/` in the project folde
   Wall parts (panels, wall logs, plank and log blocks, poles, rafters) stack 32 so one stack covers a small hut, small building stock 64, and the weight of a full stack of heavy blocks is the limit that remains (`docs/design/inventory.md`, `docs/report/2026-12-27-stack-sizes.md`).
 - **Cut-stone block, fired-brick block and wooden ladder (question 95101 option B, art approved by Block 2026-12-27): first draft on main (pull request 985).**
   Whole wall blocks like the plank block, and a wooden ladder on the rope ladder's system (`docs/report/2026-12-27-stone-brick-ladder.md`, `docs/design/early-building.md`, `docs/design/rope-works.md`).
-- **What would fall, and beam load colours (option A's last two aids; the coordinator passed on that they were in the B Block picked, 2026-12-27): first draft on branch `claude/project-thread-1owzwu` (the pull request that adds `scripts/gameplay/what_if.gd`).**
+- **What would fall, and beam load colours (option A's last two aids; the coordinator passed on that they were in the B Block picked, 2026-12-27): first draft on main (pull request 992); Block looked at the colours and said they look good (2026-12-27).**
   `WhatIf.fall_if_removed` predicts the settling wave of a take-down without touching the world (a read-only overlay, `WhatIfWorld`, runs the real support rules: `Shapes.supported`, `Beams.bears`, `Roofs.held`), and the crosshair box of a post, wall, beam, rafter or laid earth block adds "Taking it down also brings down: ..." (`BuildHints.fall_line`, kept for each piece and world edit).
   `LoadMarkers` outlines a beam or rafter run you aim at, and every run within 14 blocks while you hold a beam or rafter pole: the "can" colour well within its span, amber from 80% of it, red (drawn twice in the colour-blind sets) past it.
   Not predicted: the creak and cave-in of a mined earth roof (`Mining`, which has its own warning) and loose ground slumping.
   Checks: `tests/smoke_what_if.gd`.
-  The colours change how the game is drawn, so they wait for Block's look (`previews/building-round-2/`).
 - **Open idea, not decided (suggested by the coordinator, 2026-12-27): a ladder leaned up a wall from the ground.**
   The wooden ladder now hangs down from a ledge like the rope ladder; one stood on the ground and leant against a wall would need its own placing rule (a lean angle, what holds its foot and top).
   Nobody has chosen it, and it was not in option B; it stays here until Block or Kyle ask for it.
