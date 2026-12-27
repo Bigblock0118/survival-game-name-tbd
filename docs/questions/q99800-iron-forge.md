@@ -8,6 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 99801. **How should the smith's forge hearth be built?**
       Options: (a) **a low clay-walled charcoal hearth built round a fire pit**, a fired tuyere at its side for the blower, kept between uses and mended with clay like the bloomery; (b) **a waist-high hearth of stone or fired brick with a chimney hood**, more to build and worked standing, the look of a later smithy; (c) **any fire pit with a tuyere laid in and a blower beside it** works as a forge, with nothing new to build.
       Recommended: (a): early Iron Age smiths worked low clay hearths blown through a tuyere, and it reuses the bloomery's clay building.
+      **Answered by Block (2026-12-27, on a card): (b), a raised stone hearth with a hood ("Raised stone hearth with hood"): waist-high, of stone or fired brick, with a chimney hood, worked standing.**
 
 99802. **Should iron need a blown forge's heat to be worked?**
       A wood fire stops near 900 °C, and iron is worked at a yellow to white heat, about 1100 to 1300 °C, which takes charcoal and forced air.
