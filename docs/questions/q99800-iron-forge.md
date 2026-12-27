@@ -20,6 +20,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Now the "anvil stone" is the stone ground under the workpiece.
       Options: (a) **a dressed stone anvil you place and forge on instead of bare stone ground, then an iron anvil on a stump forged from many bars**, taking fewer blows and giving better quality; (b) forging stays on bare stone ground, and an iron anvil is added later that forges faster and better; (c) like (a), but iron tools with eyes or punched holes need the iron anvil, and the stone anvil does bars and simple pieces.
       Recommended: (a): a placed anvil makes the smithy a place to build, and the iron anvil is a goal that doesn't block the first iron tools.
+      **Answered by Block (2026-12-27, on a card): (a), a placed stone anvil, then an iron anvil ("Stone anvil, then iron anvil"): forging is done on a dressed stone anvil instead of bare stone ground, and later an iron anvil on a stump, forged from many bars, takes fewer blows and gives better quality.**
 
 99804. **Should a hot piece keep a heat that drops while it is hammered?**
       Options: (a) **the piece has a heat that drops as it is hammered, shown by its glow; hammering it too cold adds flaws and too hot burns it, so it goes back in the fire**; (b) keep the fixed heat-then-hammer stages as built; (c) the glow and reheats are there, but hammering it cold only slows the work.
