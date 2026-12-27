@@ -23,7 +23,7 @@ Nothing is built until they are answered.
 - Whether iron needs a blown forge's heat to be worked (question 99802): a wood fire stops near 900 °C, and iron is worked at a yellow to white heat, about 1100 to 1300 °C, which takes charcoal and forced air.
   **Decided by Block (2026-12-27): iron's hot stages work only beside a forge hearth with a blower going; copper and bronze still forge beside a plain fire.**
 - What an anvil is (question 99803): **decided by Block (2026-12-27): a dressed stone anvil you place and forge on, instead of bare stone ground, then an iron anvil on a stump, forged from many bars, which takes fewer blows and gives better quality.**
-- Whether a hot piece keeps a heat that drops while it is hammered, read by its glow (question 99804).
+- A hot piece's heat while it is hammered (question 99804): **decided by Block (2026-12-27): the piece has a heat that drops as it is hammered, shown by its glow; hammering it too cold adds flaws and too hot burns it, so it goes back in the fire.**
 - Which blowers come now: the hand-cranked fan, and when its belt drive comes (question 99805).
 - What this step covers and what waits: forge welding, steeled edges, quenching and tempering (question 99806; Block, question 98705 (c): steeled edges come in a later step).
 - Whether the trip hammer also works iron brought hot from a forge beside it (question 99807).

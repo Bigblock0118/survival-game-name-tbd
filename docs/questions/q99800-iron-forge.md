@@ -25,6 +25,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 99804. **Should a hot piece keep a heat that drops while it is hammered?**
       Options: (a) **the piece has a heat that drops as it is hammered, shown by its glow; hammering it too cold adds flaws and too hot burns it, so it goes back in the fire**; (b) keep the fixed heat-then-hammer stages as built; (c) the glow and reheats are there, but hammering it cold only slows the work.
       Recommended: (a): reading the glow and reheating in time is the heart of smithing, and the game already shows heat by colour (`FireHeat`).
+      **Answered by Block (2026-12-27, on a card): (a), the piece cools and is reheated by its glow ("Piece cools; reheat by glow"): its heat drops as it is hammered, shown by its glow; hammering it too cold adds flaws and too hot burns it.**
 
 99805. **Which blowers come with this step?**
       Block, question 3970 (a): the hand-cranked wooden fan comes with iron, then belt-driven.
