@@ -172,7 +172,6 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	}
 	Engine.set_meta(META, db)
 	_validate(db, errors)
-	DataRefs.new().validate(db, errors)
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
 	_validate_caves(db, errors)
@@ -181,6 +180,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
+	DataRefs.new().validate(db, errors, Settlements.data())
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
