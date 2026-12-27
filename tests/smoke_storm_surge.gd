@@ -97,6 +97,39 @@ static func run(t) -> void:
 	var stick := em.get_entity(iid)
 	t.check(stick.is_empty() or not StormSurge.flooded(w, stick["pos"]), "a stick on the flooded beach washes off, ashore further up or lost")
 	t.check(Swimming.surface_at(w, Vector3(land.x + 0.5, gy + 0.05, land.y + 0.5)) > gy + 0.2, "a player on the beach stands in the flood's water")
+	# Its surface is one smooth slope, not a wall where its cells end (Kyle,
+	# 2026-12-26: "broken water", straight strips of bare bed out at sea).
+	var worst := 0.0
+	var seen := 0
+	var high := 0.0
+	var out := (Vector2(sea.x - land.x, sea.y - land.y)).normalized()
+	for side in [out, out.rotated(0.6), out.rotated(-0.6)]:
+		var last := NAN
+		for k in range(0, 40):
+			var q := Vector2(sea.x + 0.5, sea.y + 0.5) + (side as Vector2) * float(k)
+			if not w.filled.has(Vector2i(floori(q.x) >> 4, floori(q.y) >> 4)) or not Sea.at(w, floori(q.x), floori(q.y)):
+				last = NAN
+				continue
+			var sy := Swimming.surface_at(w, Vector3(q.x, Basins.SEA_LEVEL + 0.6, q.y))
+			if is_finite(last) and is_finite(sy):
+				worst = maxf(worst, absf(sy - last))
+				seen += 1
+			high = maxf(high, sy - Basins.SEA_LEVEL - 1.0)
+			last = sy
+	t.check(seen > 30 and high > 0.7 and worst < 0.35, "the raised sea slopes away with no step (%.2f m high, at most %.2f m a metre, %d places)" % [high, worst, seen])
+	var marked := 0
+	var plain := 0
+	for cy in 2:
+		var water: Array = ChunkMesher.build(w.snapshot_for_mesh(Vector3i(sea.x >> 4, (Basins.SEA_LEVEL >> 4) + cy, sea.y >> 4)))["water"]
+		if water.is_empty():
+			continue
+		var wv: PackedVector3Array = water[Mesh.ARRAY_VERTEX]
+		var wc: PackedColorArray = water[Mesh.ARRAY_COLOR]
+		for i in wv.size():
+			if wv[i].y + ((Basins.SEA_LEVEL >> 4) + cy) * 16.0 > Basins.SEA_LEVEL + 1.5:
+				marked += 1 if wc[i].g > 0.5 else 0
+				plain += 0 if wc[i].g > 0.5 else 1
+	t.check(marked > 0 and plain == 0, "the mesher marks the surge's water, so it is drawn at the surge's height (%d corners, %d missed)" % [marked, plain])
 	# The storm passes: the water drains away.
 	StormSurge.force(0.0)
 	_walk(a)
@@ -106,6 +139,11 @@ static func run(t) -> void:
 			if w.get_micro(col.x * 2, base + j, col.y * 2) == VoxelDefs.WATER:
 				left += 1
 	t.check(left == 0, "after the storm the surge's water drains away (%d cells left)" % left)
+	# With no surge about, a pool someone made on the beach is their own.
+	StormSurge.set_cells(w, land.x, land.y, 4)
+	var pool := Swimming.surface_at(w, Vector3(land.x + 0.5, Basins.SEA_LEVEL + 2.6, land.y + 0.5))
+	t.check(not StormSurge.up(w) and absf(pool - Basins.SEA_LEVEL - 3.0) < 0.01, "in quiet weather a pool on the beach stands at its own top (%.2f)" % pool)
+	StormSurge.set_cells(w, land.x, land.y, 0)
 	# The player walks off: water laid where they were drains too.
 	StormSurge.force(1.5)
 	_walk(a)
@@ -134,4 +172,5 @@ static func _walk(a: GameAuthority) -> void:
 			if int(rec[0]) < 256 or int(rec[1]) != int(a.surge.get("ver", 0)):
 				busy = true
 		if not busy and i > 0:
+			StormSurge.step(a)   # the drawn surface follows the water just laid
 			return
