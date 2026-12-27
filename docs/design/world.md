@@ -3,7 +3,7 @@
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - World (world generation phase 1, first draft; 1024 m from phase 2, Block, Q32): a 1024 × 384 × 1024 map (384 blocks tall since Block picked "Raise the ceiling to 384", question 3830, 2026-12-26; 320 from his "height 0-320", 2026-12-23, and 128 before).
-  First draft on branch `claude/project-thread-mkkzkf` (Kyle's pull request 663 carried onto main), not on main: every height the world is made at stands `Basins.LIFT` (64, a multiple of 16) blocks above the world's floor, as room under the sea for deep water (asked for by Kyle, 2026-12-23).
+  First draft on main (pull request 952, carrying Kyle's pull request 663): every height the world is made at stands `Basins.LIFT` (64, a multiple of 16) blocks above the world's floor, as room under the sea for deep water (asked for by Kyle, 2026-12-23).
   The sea is at 78, a closed lake at 80, the lowland about 94, the tree line 204, the rock line 246, peaks about 264 to 284, pressed down over 294 (`Mountains.SOFT_FROM`), and the cooling with height starts at 114 (`cool_from_m`); the rock beds, the hashes that place chert, ore and cave finds, and the map's hill shading (`hill_y`) are lifted with it, so the land comes out as before, 64 blocks higher, over 64 more blocks of granite.
   New code that needs a height takes it from these constants or adds `Basins.LIFT`, never a bare number.
   With the 384 ceiling (question 3830) about 100 m of headroom is left over the peaks.

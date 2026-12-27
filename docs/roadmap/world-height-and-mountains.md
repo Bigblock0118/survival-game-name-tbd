@@ -10,7 +10,7 @@ Record decisions, status and partly built work for this part of the plan here.
 - **Mountains waited on this:** Block placed true mountains after a taller world (question 34; `world-gen-phase-3.md`, "Waiting on other work" in `biomes.md`).
 - **How tall the land gets (decided by Block, 2026-12-23, question 3220):** mountain ranges with peaks near 200 m in some basins.
   Today's valleys, rivers, the start map and the sea stay as they are, with headroom left above the peaks for trees and building.
-  Open, question 3830: a deep sea asked for by Kyle (2026-12-23) lifts every height 64 blocks on branch `claude/deep-sea-17980671104686` (pull request 663), which leaves about 36 m over the peaks under the 320 ceiling; Block has not answered yet.
+  Question 3830: a deep sea asked for by Kyle (2026-12-23) lifts every height 64 blocks (first draft on main, pull request 952, carrying pull request 663); under the 320 ceiling that left about 36 m over the peaks, so Block raised the ceiling to 384 (below).
 - **Where the mountains go (decided by Block, 2026-12-23, question 3221):** anywhere the hills are highest, near the start too, so the first map's land changes where a range rises in it.
 - **What grows up there (decided by Block, 2026-12-23, question 3222):** conifers thin out to a tree line about 60 m below the peaks, alpine meadow above it, and bare rock and lying snow on the highest tops through most of the year.
 - **How steep (decided by Block, 2026-12-23, question 3223):** mostly walkable in half-metre steps, with cliffs only on some faces.
@@ -37,7 +37,7 @@ Record decisions, status and partly built work for this part of the plan here.
   `VoxelWorld.SIZE_CHUNKS` is 24 chunks tall; nothing else in the code assumed 20, since every loop over a column already stops at its `levels`.
   The land, sea and peaks are where they were; the walk test on High and on Low with 2 threads costs the same as at 320 within run-to-run noise, and peak memory is within about 15 MB (`docs/report/2026-12-26-world-height-384.md`).
   The generation fingerprint counts the new sky chunks, so the save version changed.
-  Next step: Kyle's deep sea (pull request 663) can rest on it and use the headroom.
+  Kyle's deep sea rests on it: first draft on main (pull request 952, carrying pull request 663).
 - **Step 2, mountain ranges:** first draft on main (pull request 567).
   Ranges rise where the hills are highest, the start map included, to peaks of about 200 to 220 m, with crags, ledged cliff faces on some slopes, broad valleys kept round every river, stream and pond, trees thinning to a tree line at 140 m, thin meadow above it and bare rock tops from about 182 m (`Mountains`; `docs/design/world.md`).
   The land round the start stays lowland: no rise within about 560 m of its middle, full by about 860 m (decided by Block, 2026-12-23, question 3226).
