@@ -80,6 +80,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Embers.catch_ember(a, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(a, pid, int(target["id"]), fe, addr)
+			if Bloomery.wants(item, fe):
+				return Bloomery.use(a, pid, int(target["id"]), fe, addr)   # bloomery: clay courses, tuyere, ore (Block, 2026-12-27)
+			if OreRoasting.wants(item, fe):
+				return OreRoasting.put_in(a, pid, int(target["id"]), fe, addr)   # iron ore roasting in the fire (question 98703)
 			if Kiln.wants(item, fe):
 				return Kiln.use(a, pid, int(target["id"]), fe, addr)   # updraft kiln: bricks, sealing clay, pots and limestone (2026-12-22)
 			if Oven.wants(item, fe):

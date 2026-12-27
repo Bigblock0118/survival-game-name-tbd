@@ -1429,6 +1429,13 @@ func _place() -> void:
 		return   # held right click hauls the line in (_process; HarpoonLines)
 	if st == null and _wheel_target() >= 0:
 		return   # held right click at a great wheel spins (_process; SpinningWheels)
+	if st == null and RightClick.target_type(authority, target) == "fire" \
+			and Bloomery.wants_air(entities.get_entity(int(target["id"]))):
+		var ra := authority.request_place(player_id, "", target)   # the bloomery's tuyere: closed, half, wide open (question 98702)
+		if ra.get("ok", false):
+			feedback.play_motion("place", 0.3)
+			acted.emit("request_place", ra, target)
+		return
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
 		# or spear-thrower shoots an arrow or dart.

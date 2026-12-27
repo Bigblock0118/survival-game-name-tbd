@@ -11,7 +11,7 @@ extends RefCounted
 static func action(c: HintCtx, t: Dictionary) -> Array:
 	var st = c.held()
 	if st == null:
-		return []
+		return FireHints.rmb_empty(c, t)
 	return CKeyHints.add_to(_action(c, t, st), str(st["item"]), c.c_settings)   # ends with what C is set to (question 2104)
 
 

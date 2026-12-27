@@ -101,6 +101,8 @@ func _recipes(db: Dictionary, metals: Dictionary) -> void:
 		var path := "recipes.json recipes.%s" % id
 		for metal in row.get("metals", []):
 			_check(path + ".metals", str(metal), metals)
+		for metal in row.get("not_metals", []):
+			_check(path + ".not_metals", str(metal), metals)
 		if str(row.get("form", "")) != "":
 			_check(path + ".form", str(row.form), forms)
 		var stages: Array = row.get("stages", [])

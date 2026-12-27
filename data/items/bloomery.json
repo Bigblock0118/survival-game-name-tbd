@@ -1,0 +1,18 @@
+{
+	"_about": "The bloomery and the first iron (asked for by Block, 2026-12-27; docs/roadmap/bloomery.md, questions 98701 to 98706). The iron stock and tools themselves are the copper items with their metal part in wrought iron (by_material in data/items.json), forged hot from iron bars.",
+	"items": {
+		"straw_clay": {"name": "Straw-tempered clay", "category": "material", "stage": "basic", "weight": 0.7, "stack": 32,
+			"_about": "Clay and sand kneaded stiff with chopped straw or grass, the bloomery's building clay (straw-tempered bloomery linings, decided by Block; question 98701 (a)): laid in courses round a cold fire pit to build the bloomery's shaft, and daubed into its broken front to close it again after each smelt (Bloomery).",
+			"look": {"shape": "pile", "color": [0.6, 0.45, 0.32]}},
+		"roasted_hematite": {"name": "Roasted hematite", "category": "material", "material": "hematite", "weight": 0.7, "stack": 64,
+			"_about": "Hematite ore roasted in an open fire (OreRoasting; Block, question 98703 (a)): dried, cracked and brittle, it breaks small and smelts down into a bigger bloom than raw ore.",
+			"look": {"shape": "rock", "color": [0.42, 0.16, 0.12]}},
+		"roasted_limonite": {"name": "Roasted limonite", "category": "material", "material": "limonite", "weight": 0.5, "stack": 64,
+			"_about": "Limonite ore roasted in an open fire (OreRoasting; Block, question 98703 (a)): the water driven out turns the rusty brown ore red, and it smelts down into a bigger bloom than raw ore.",
+			"look": {"shape": "rock", "color": [0.52, 0.24, 0.14]}},
+		"iron_bloom": {"name": "Iron bloom", "category": "part", "stage": "refined", "weight": 0.75, "stack": 4,
+			"_about": "A lump of spongy iron soaked with slag, pulled glowing from the bloomery (Bloomery; Block, question 98704 (a)). Iron never melts in a bloomery: it gathers at the bottom as a bloom. Beaten hot on an anvil stone over three heats it squeezes out its slag and closes up into one iron bar (recipe consolidate_bloom); it keeps cold, so the beating can wait.",
+			"parts": [{"role": "metal_stock", "weight": 1.0, "default": "wrought_iron", "default_condition": "cast"}],
+			"look": {"shape": "rock", "color": [0.36, 0.33, 0.32]}}
+	}
+}
