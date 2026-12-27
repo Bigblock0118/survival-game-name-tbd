@@ -62,6 +62,7 @@ Nothing records where you found ore; you remember it or mark a sign by hand.
 
 **Decided (Block, 2026-12-27, question 95504 (a)):** a companion within the teaching range gets your finds once, with whose find it was.
 **Still open:** which finds mark themselves (95503).
+**Partly built** on branch `claude/project-thread-pe56e5` (pull request to come): finds marked on carried maps and shared within 6 m, built to 95503's recommended option (a) until Block answers.
 
 **Touches:** `Panning`, rock and ore studying, `Maps` (a new `find` sign in `data/maps.json`), `docs/design/maps.md`, `docs/design/copper-working.md`.
 **Save version:** none expected (one more entry in a page's `signs`, as for old sites).
