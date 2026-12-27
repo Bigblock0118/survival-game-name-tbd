@@ -8,22 +8,22 @@ extends RefCounted
 static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 	var st = c.held()
 	var off = Inventory.get_slot(c.authority.inventory(c.pid), Hands.OFFHAND)
-	var line := ""
+	var hand_line := ""
 	if st == null and HandAssembly.is_piece(off):
-		line = "Take the unfinished piece apart"
+		hand_line = "Take the unfinished piece apart"
 	elif st != null and off != null:
 		if st["item"] == "arrowhead" and off["item"] == "withies":
-			line = "Start an arrow (F for a dart)"
+			hand_line = "Start an arrow (F for a dart)"
 		elif st["item"] == "withies" and off["item"] == "arrowhead":
-			line = "Start a dart (F for an arrow)"
+			hand_line = "Start a dart (F for an arrow)"
 		elif HandAssembly.is_piece(st) or HandAssembly.is_piece(off):
 			var rid := HandAssembly.match_recipe(c.authority, c.pid)
 			if rid in ["arrow", "dart"]:
-				line = "Continue the " + rid
-	if line != "":
+				hand_line = "Continue the " + rid
+	if hand_line != "":
 		if box[0] == "":
 			box = ["In your hands", "", []]
-		box[2].push_front(["Hold R", line, true])
+		box[2].push_front(["Hold R", hand_line, true])
 	if box[0] == "":
 		return box
 	if st == null:
