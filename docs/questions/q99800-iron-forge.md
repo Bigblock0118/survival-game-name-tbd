@@ -1,0 +1,38 @@
+# Questions 99801 to 99899
+
+Raised by the iron forge, anvils and blowers, Iron Age step 2 (asked for by Block, 2026-12-27; pull request 998, `docs/roadmap/iron-forge.md`).
+Each stays open until Block or Kyle answers it.
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+99801. **How should the smith's forge hearth be built?**
+      Options: (a) **a low clay-walled charcoal hearth built round a fire pit**, a fired tuyere at its side for the blower, kept between uses and mended with clay like the bloomery; (b) **a waist-high hearth of stone or fired brick with a chimney hood**, more to build and worked standing, the look of a later smithy; (c) **any fire pit with a tuyere laid in and a blower beside it** works as a forge, with nothing new to build.
+      Recommended: (a): early Iron Age smiths worked low clay hearths blown through a tuyere, and it reuses the bloomery's clay building.
+
+99802. **Should iron need a blown forge's heat to be worked?**
+      A wood fire stops near 900 °C, and iron is worked at a yellow to white heat, about 1100 to 1300 °C, which takes charcoal and forced air.
+      Options: (a) **iron's hot stages work only beside a forge hearth with a blower going**, while copper and bronze still forge beside a plain fire as now; (b) iron still forges beside a plain fire, and a blown forge takes fewer heats and gives better quality; (c) keep it as built in pull request 987, iron forging beside any fire.
+      Recommended: (a).
+
+99803. **What should an anvil be?**
+      Now the "anvil stone" is the stone ground under the workpiece.
+      Options: (a) **a dressed stone anvil you place and forge on instead of bare stone ground, then an iron anvil on a stump forged from many bars**, taking fewer blows and giving better quality; (b) forging stays on bare stone ground, and an iron anvil is added later that forges faster and better; (c) like (a), but iron tools with eyes or punched holes need the iron anvil, and the stone anvil does bars and simple pieces.
+      Recommended: (a): a placed anvil makes the smithy a place to build, and the iron anvil is a goal that doesn't block the first iron tools.
+
+99804. **Should a hot piece keep a heat that drops while it is hammered?**
+      Options: (a) **the piece has a heat that drops as it is hammered, shown by its glow; hammering it too cold adds flaws and too hot burns it, so it goes back in the fire**; (b) keep the fixed heat-then-hammer stages as built; (c) the glow and reheats are there, but hammering it cold only slows the work.
+      Recommended: (a): reading the glow and reheating in time is the heart of smithing, and the game already shows heat by colour (`FireHeat`).
+
+99805. **Which blowers come with this step?**
+      Block, question 3970 (a): the hand-cranked wooden fan comes with iron, then belt-driven.
+      Options: (a) **the hand-cranked fan with iron bearings now (hold E to crank, a steady blast hotter than pot bellows), and driving it by a mill belt in a later step**; (b) both the hand-cranked fan and its mill belt drive now; (c) no fan yet, pot bellows blow the forge for now.
+      Recommended: (a): it keeps this step a manageable size.
+
+99806. **How much should this step cover?**
+      Block, question 98705 (c): steeled edges come in a later step.
+      Options: (a) **the hearth, anvils, the fan and iron's working heat, with forge welding, steeled edges, quenching and tempering in the next steps**; (b) also forge welding now (joining pieces at a white heat for bigger stock such as an iron pot, chain or long bars); (c) also steeled edges, quenching and tempering now.
+      Recommended: (a): smaller steps reach a playtest sooner, and welding and steel build on the forge's heat once it works.
+
+99807. **Should the mill's trip hammer also beat and draw iron?**
+      Options: (a) **yes: it beats blooms and draws iron bars and sheet, but only for a piece brought hot from a forge hearth next to it**; (b) not yet: iron is worked by hand only, and the trip hammer keeps doing copper and bronze.
+      Recommended: (a): it joins the forge to the mill power already built.

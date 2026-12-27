@@ -57,7 +57,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        Next: none of the bronze plan lines above is left unbuilt; what comes next is for Block or Kyle to choose (carts and wheelbarrows stay a suggestion, question 2218).
     Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
-  The bloomery and the first iron are built: first draft on main (pull request 987), plan in `bloomery.md`, with the forge, anvil and blowers next (asked for by Block, 2026-12-27).
+  The bloomery and the first iron are built: first draft on main (pull request 987), plan in `bloomery.md`, with the forge, anvils and blowers next (asked for by Block, 2026-12-27; planned in `iron-forge.md`, pull request 998).
   Too little air never reaches the heat; too much wastes charcoal.
   - Tools: iron and steel tools that hold an edge far longer; specialised tools for mining, forestry, farming and building.
     Metal hammers are needed for proper forging.

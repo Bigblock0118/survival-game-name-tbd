@@ -2,7 +2,7 @@
 
 Asked for by Block (2026-12-27): "after bloomery we will need to work on iron age forges and other blacksmithing mechanics like blowers anvils etc...".
 It is Iron Age step 2, after the bloomery and the first iron (`bloomery.md`, pull request 987).
-Planning only so far: open questions QNUM01 to QNUM07 (`docs/questions/qQNUM00-iron-forge.md`), sent to Block as cards on 2026-12-27.
+Planning only so far: open questions 99801 to 99807 (`docs/questions/q99800-iron-forge.md`), sent to Block as cards on 2026-12-27.
 Nothing is built until they are answered.
 
 ## What the game has now
@@ -19,16 +19,16 @@ Nothing is built until they are answered.
 
 ## What this step decides
 
-- How the smith's forge hearth is built (question QNUM01).
-- Whether iron needs a blown forge's heat to be worked (question QNUM02): a wood fire stops near 900 °C, and iron is worked at a yellow to white heat, about 1100 to 1300 °C, which takes charcoal and forced air.
-- What an anvil is: a placed stone anvil, an iron anvil, and what each allows (question QNUM03).
-- Whether a hot piece keeps a heat that drops while it is hammered, read by its glow (question QNUM04).
-- Which blowers come now: the hand-cranked fan, and when its belt drive comes (question QNUM05).
-- What this step covers and what waits: forge welding, steeled edges, quenching and tempering (question QNUM06; Block, question 98705 (c): steeled edges come in a later step).
-- Whether the trip hammer also works iron brought hot from a forge beside it (question QNUM07).
+- How the smith's forge hearth is built (question 99801).
+- Whether iron needs a blown forge's heat to be worked (question 99802): a wood fire stops near 900 °C, and iron is worked at a yellow to white heat, about 1100 to 1300 °C, which takes charcoal and forced air.
+- What an anvil is: a placed stone anvil, an iron anvil, and what each allows (question 99803).
+- Whether a hot piece keeps a heat that drops while it is hammered, read by its glow (question 99804).
+- Which blowers come now: the hand-cranked fan, and when its belt drive comes (question 99805).
+- What this step covers and what waits: forge welding, steeled edges, quenching and tempering (question 99806; Block, question 98705 (c): steeled edges come in a later step).
+- Whether the trip hammer also works iron brought hot from a forge beside it (question 99807).
 
 ## Later steps (not decided)
 
-- Forge welding, steeled edges, quench and temper, unless question QNUM06 brings them into this step.
-- The belt-driven fan from mill power, unless question QNUM05 brings it into this step.
+- Forge welding, steeled edges, quench and temper, unless question 99806 brings them into this step.
+- The belt-driven fan from mill power, unless question 99805 brings it into this step.
 - Iron goods that need the forge: more tools (saw, chisel, hoe, sickle, spade shoe), fittings and the treadle spinning wheel's iron parts (Block, question 1562).
