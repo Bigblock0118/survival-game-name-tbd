@@ -23,6 +23,7 @@ Keys starting with `_` are notes, as in the game's own files.
 A mod with any error is left out whole, nothing of it kept (Block, question 82602): a file that doesn't parse, an unknown key, an id defined twice, an icon for an item that isn't the mod's own, or a picture that is missing or won't load.
 Then the game's checks run on everything together.
 Startup checks the merged item ids used by processing, camps, seeds and stations, plus live species, recipe and stage tool forms and recipe metals. An error names the data file, key and unknown id.
+Action lists also check their item, material, plant, block and tool action names. A carried copper prefix must match at least one item id.
 If the data with mods has errors the game's own data doesn't, the mods are tried one at a time in name order (each on top of those kept so far), and each one that adds errors is left out with them as its reasons; with no mods, or no errors, the data is loaded once.
 So a mod left out never shows as a game data error, and `GameData.errors()` stays the game's own.
 `BlockTextures` merges the loaded mods' icons as full paths (`Mods.merge_textures`) and draws them from the plain PNG (`Image.load_from_file`), since files outside the project aren't imported.

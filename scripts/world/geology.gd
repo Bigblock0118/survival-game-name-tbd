@@ -16,7 +16,7 @@ extends RefCounted
 ## threads (see ChunkMesher's threading rule). Callers make their own noises
 ## with noises() and look the block ids up once with ids().
 
-const BASE_Y := 12            # bottom of the beds (granite below), before folding
+const BASE_Y := 12 + Basins.LIFT            # bottom of the beds (granite below), before folding
 const SHALE_FROM := 7         # bed heights above BASE_Y: sandstone below, shale from here
 const LIMESTONE_FROM := 13    # limestone (with chert) from here up
 const BASE_NOISE := 3.0       # the old strata wobble, blocks
@@ -288,7 +288,7 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector3, ore_ids:
 		var depth := h - y
 		if depth < roundi(lerpf(float(BASALT_DEPTH[0]), float(BASALT_DEPTH[1]), col.z)):
 			if col.z >= OBSIDIAN_FROM and depth < OBSIDIAN_DEPTH \
-					and WorldGenerator.hash3(x, y, z, world_seed + SALT + 24) < OBSIDIAN_CHANCE * (col.z - OBSIDIAN_FROM) / (1.0 - OBSIDIAN_FROM) * 1.2:
+					and WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed + SALT + 24) < OBSIDIAN_CHANCE * (col.z - OBSIDIAN_FROM) / (1.0 - OBSIDIAN_FROM) * 1.2:
 				return ore_ids[4]
 			return ore_ids[3]
 	var s := y - col.x
@@ -298,8 +298,8 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector3, ore_ids:
 	if s < 0.0:
 		return VoxelDefs.GRANITE
 	if s >= LIMESTONE_FROM:
-		return VoxelDefs.CHERT if WorldGenerator.hash3(x, y, z, world_seed) < CHERT_CHANCE else VoxelDefs.LIMESTONE
-	var roll := WorldGenerator.hash3(x, y, z, world_seed + SALT)
+		return VoxelDefs.CHERT if WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed) < CHERT_CHANCE else VoxelDefs.LIMESTONE
+	var roll := WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed + SALT)
 	if col.y > 0.0 and roll < ORE_FAULT_CHANCE * col.y:
 		return ore_ids[2]
 	if absf(s - SHALE_FROM) < 1.0 and roll < ORE_CONTACT_CHANCE:

@@ -125,6 +125,15 @@ func add_player(id: int, pos: Vector3) -> void:
 	players[id]["last_sip"] = -100000
 
 
+## Host supplies the sea current for the same collision move as river flow.
+func swim_drift(pos: Vector3) -> Vector2:
+	var share := Swimming.rough_share(world, pos)
+	if share <= 0.0:
+		return Vector2.ZERO
+	var dir: Vector2 = SeaWaves.state(world, pos.x, pos.z, world.wave_hours)["dir"]
+	return dir * share * float(Swimming.cfg()["gale_drift_mps"])
+
+
 func update_player_position(id: int, pos: Vector3) -> void:
 	if (players[id] as Dictionary).has("out"):
 		players[id]["pos"] = pos   # one life: an out player's view, with no body to wear trails (OneLife)
@@ -225,9 +234,13 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 
 
 ## A gesture other players see (co-op emotes, Emotes; asked for by Block):
-## wave, come here, yes, no... Changes nothing in the world.
+## wave, come here, yes, no... Changes nothing in the world, but your own
+## dogs answer "Come here" and "Stop" (Dogs).
 func request_emote(pid: int, emote: String) -> Dictionary:
-	return Emotes.request(self, pid, emote)
+	var res := Emotes.request(self, pid, emote)
+	if bool(res.get("ok", false)):
+		Dogs.on_emote(self, pid, emote)   # "Come here" calls your dogs, "Stop" makes them stay (question 95508)
+	return res
 
 
 ## A line of text chat everyone sees (Chat; asked for by Block, 2026-12-23).

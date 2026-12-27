@@ -70,7 +70,9 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
    Dugout canoes rise, fall and lean with the waves (asked for by Kyle, 2026-12-23: "make them rise with the waves"), and a big wave from the side throws the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"); on the same branch.
-   Open: rough seas and swimming (3801), bigger boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
+   Rough seas carry swimmers downwind and cost them more energy (3801, first draft on main, pull request 966).
+   See [swimming in rough seas](../questions/q96600-rough-swimming.md) for the playtest values.
+   Open: bigger boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
 6. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on main (pull request 627).**
    Most sea basins hold islands out in the open sea, each a level beach with a low top climbing behind it; how it works is in `docs/design/sea.md`.
    A mix of larger and smaller islands (decided by Block, 2026-12-24, question 3511: "we need more larger and smaller islands"): a large island about 300 to 400 m across in about half the sea basins, more medium ones and small ones 60 to 100 m across, about three a basin; first draft on branch `claude/project-thread-zfockj` (pull request 732), the largest stays about 400 m across until a playtest (decided by Block, 2026-12-24, question 4210).
@@ -128,6 +130,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    How it works is in `docs/design/rafts-and-hide-boats.md` and `docs/design/finding-the-way.md`; open questions 4900 to 4908 in `docs/questions/q4900-boats-and-navigation.md`.
    Kyle's first try in the game (2026-12-26): dragging a boat goes on Shift+E with no panel open, since the panel kept him from walking ("should be hold shift and e to drag it"; decided by Kyle); the hide boat was "very slow" and its turns "very snapy", so it paddles faster and swings into turns, and the boat you steer is drawn at your own heading each frame (built).
    Next: Kyle tries those fixes, then islands on old bark maps once pull request 627 is on main.
+7. **A deep open sea (asked for by Kyle, 2026-12-23: "make the open sea way deeper"): first draft on main (pull request 952, carrying Kyle's pull request 663; merged on Block's word, 2026-12-27).**
+   The sea was 14 blocks over the world's floor, so it could be 12 m deep at most.
+   Kyle chose "about 75 m deep (lift the world 64)" on a card: every height the world is made at stands 64 blocks higher (`Basins.LIFT`), the open sea falls to about 50 m past the shelf and its deeps reach 74 m.
+   Block raised the ceiling to 384 for it (question 3830, 2026-12-26), so the peaks keep about 100 m of headroom.
+   New worlds only (the save version changes).
+   Open questions 3831 to 3833 in `docs/questions/q3830-deep-sea.md`.
+   Block looked at graphics card pictures before it merged; how deep water looks from above and under it is question 3832, open for Kyle.
 
 ## What it costs
 
@@ -148,4 +157,4 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
 - Waves on the deep sea (Kyle, 2026-12-23): first draft on main (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
-  Next step: Kyle looks at the bigger storm sea (2026-12-26) on his PC, then answers questions 3801 to 3805 (`docs/questions/q3800-sea-waves.md`).
+  Next step: Kyle looks at the bigger storm sea (2026-12-26) on his PC, then checks questions 3802 to 3805 (`docs/questions/q3800-sea-waves.md`).

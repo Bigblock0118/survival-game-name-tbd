@@ -24,7 +24,7 @@ static func run(t) -> void:
 
 	# --- cooling with height ------------------------------------------------------
 	t.check(Climate.cool_c(from - 20.0) == 0.0 and Climate.cool_c(from) == 0.0, "no cooling in the lowland")
-	var peak := Climate.cool_c(210.0)
+	var peak := Climate.cool_c(210.0 + Basins.LIFT)
 	t.check(peak > 10.5 and peak < 13.5, "about 12 degrees colder at a 210 m peak (%.1f)" % peak)
 	t.check(absf(Climate.cool_c(from + 40.0) - 40.0 * per) < 0.001 and Climate.cool_c(1000.0) == top,
 		"cooling grows with height and stops at its cap")
@@ -86,19 +86,19 @@ static func run(t) -> void:
 		var z := 250.0
 		var gh := float(w.gen_height(floori(x), floori(z)))
 		var low := Snow.lying_cm(w, Vector3(x, gh + 1.0, z), snowy)
-		var high := Snow.lying_cm(w, Vector3(x, 210.0, z), snowy)
+		var high := Snow.lying_cm(w, Vector3(x, 210.0 + Basins.LIFT, z), snowy)
 		t.check(high >= 5.0 and low < 0.5, "snow lies at 210 m but not on the valley floor (%.1f vs %.1f cm)" % [high, low])
 
 	# --- a climber feels it ---------------------------------------------------------
 	a.clock.hours = h0
-	a.players[1]["pos"] = Vector3(300.0, 40.0, 250.0)
+	a.players[1]["pos"] = Vector3(300.0, 40.0 + Basins.LIFT, 250.0)
 	var air_low := a.air_c(1)
-	a.players[1]["pos"] = Vector3(300.0, 210.0, 250.0)
+	a.players[1]["pos"] = Vector3(300.0, 210.0 + Basins.LIFT, 250.0)
 	var air_high := a.air_c(1)
-	t.check(absf((air_low - air_high) - (Climate.cool_c(210.0) - Climate.cool_c(40.0))) < 0.01,
+	t.check(absf((air_low - air_high) - (Climate.cool_c(210.0 + Basins.LIFT) - Climate.cool_c(40.0 + Basins.LIFT))) < 0.01,
 		"a climber at 210 m feels the colder air (%s against %s)" % [Units.temp(air_high, 1), Units.temp(air_low, 1)])
-	var where_low := Weather.place(w, Vector3(300.0, 40.0, 250.0))
-	var where_high := Weather.place(w, Vector3(300.0, 210.0, 250.0))
+	var where_low := Weather.place(w, Vector3(300.0, 40.0 + Basins.LIFT, 250.0))
+	var where_high := Weather.place(w, Vector3(300.0, 210.0 + Basins.LIFT, 250.0))
 	t.check(float(where_high["cool"]) > 10.0 and float(where_low["cool"]) == 0.0, "the weather's place carries the cooling")
 	# Rain in the valley falls as snow on the tops.
 	var below := float(Weather.cfg()["snow_below_c"])
@@ -106,7 +106,7 @@ static func run(t) -> void:
 	h = start
 	while h < start + year_h and not turned:
 		var r_low := Weather.report(h, 0.0, where_low)
-		if str(r_low["kind"]) == "rain" and float(r_low["air_c"]) < below + Climate.cool_c(210.0) - 1.0:
+		if str(r_low["kind"]) == "rain" and float(r_low["air_c"]) < below + Climate.cool_c(210.0 + Basins.LIFT) - 1.0:
 			var r_high := Weather.report(h, 0.0, where_high)
 			turned = str(r_high["kind"]) == "snow"
 		h += 1.0
@@ -124,7 +124,7 @@ static func run(t) -> void:
 	if iced > 0.0:
 		var px := 300
 		var pz := 250
-		t.check(Ice.thick_cm(null, px, pz, iced, 210.0) > Ice.thick_cm(null, px, pz, iced, 30.0),
+		t.check(Ice.thick_cm(null, px, pz, iced, 210.0 + Basins.LIFT) > Ice.thick_cm(null, px, pz, iced, 30.0 + Basins.LIFT),
 			"a column's ice follows the water's height")
 
 	# --- the shaders get the levels --------------------------------------------------
@@ -134,9 +134,9 @@ static func run(t) -> void:
 	wm.shader = load("res://scripts/world/water.gdshader")
 	var sv := SnowView.new(w, bm, wm)
 	var at := snowy if snowy > 0.0 else start
-	sv.update(at, Vector3(300.0, 40.0, 250.0))
+	sv.update(at, Vector3(300.0, 40.0 + Basins.LIFT, 250.0))
 	var got = bm.get_shader_parameter("snow_levels")
-	var want := Snow.levels(at, Climate.latitude_at(w, Vector3(300.0, 40.0, 250.0)), "snow")
+	var want := Snow.levels(at, Climate.latitude_at(w, Vector3(300.0, 40.0 + Basins.LIFT, 250.0)), "snow")
 	t.check(got is PackedFloat32Array and str(got) == str(want) and float(bm.get_shader_parameter("snow_any")) == sv.snow_any,
 		"the block shader gets the snow at every height level")
 	t.check(float(bm.get_shader_parameter("cool_per_m")) == per and float(wm.get_shader_parameter("cool_from_m")) == from,

@@ -172,7 +172,6 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	}
 	Engine.set_meta(META, db)
 	_validate(db, errors)
-	DataRefs.new().validate(db, errors)
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
 	_validate_caves(db, errors)
@@ -181,6 +180,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
+	DataRefs.new().validate(db, errors, Settlements.data())
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
@@ -1326,6 +1326,11 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for f in hb.get("dog", {}).get("tames_with", []):
 		if not items.has(f):
 			errors.append("animals.json husbandry dog: unknown item '%s'" % f)
+	for sp in hb.get("dog", {}).get("warns", []):
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry dog warns: unknown species '%s'" % sp)
+	if not str(hb.get("dog", {}).get("fights", "defend")) in ["defend", "never", "any"]:
+		errors.append("animals.json husbandry dog fights: must be defend, never or any (question 95509: defend)")
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):

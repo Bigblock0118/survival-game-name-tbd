@@ -326,10 +326,12 @@ static func events(before: Dictionary, e: Dictionary) -> Array:
 	if st != was:
 		if st == "flee":
 			out.append("alarm")
-		elif st in ["charge", "hunt", "chase"] and not was in ["charge", "hunt", "chase"]:
+		elif st in ["charge", "hunt", "chase", "fight"] and not was in ["charge", "hunt", "chase", "fight"]:
 			out.append("charge")
 		elif st == "alert":
 			out.append("alert")
+		elif st == "growl":
+			out.append("charge")   # a dog growling a warning (Dogs): its kind's charge sound
 	return out
 
 

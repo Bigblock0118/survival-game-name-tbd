@@ -40,8 +40,10 @@ extends RefCounted
 ##   one of milk onto them, liquid "milk"); sheep moult in spring and summer
 ##   and E plucks raw wool.
 ## - Dogs: a wolf pup fed meat or fish grows tame; a tame wolf is a dog. It
-##   follows its owner when out of a pen, never bites, and keeps raiders off
-##   placed storage near it (Raiders).
+##   follows its owner or stays to guard a spot, warns of danger, goes off
+##   hungry when unfed, and keeps raiders off placed storage near it
+##   (Raiders); its commands, warnings, hunger and fights are in Dogs
+##   (Block, question 95508, 2026-12-27).
 
 const SALT := 5521
 
@@ -168,6 +170,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		if is_young(e):
 			return grab(a, pid, id, e)
 		return a._fail(pid, "The %s is too quick and wary to catch by hand: try a box trap, or catch its young." % Animals.name_of(e).to_lower())
+	if is_dog(e):
+		return Dogs.command(a, pid, id, e)   # follow or stay (Block, question 95508)
 	if wool_ready(a, e):
 		return pluck(a, pid, id, e)
 	var item := live_item(e["species"], is_young(e))
@@ -404,11 +408,21 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 			return true
 	else:
 		e["loose_h"] = 0.0
-	var fed := maxf(0.0, float(e.get("fed", 0.0)) - float(c.get("hunger_per_h", 0.02)) * h)
-	e["fed"] = fed
+	var fed := 0.0
+	if dog:
+		# A dog's own hunger: empty, it finds its own scraps (no health lost)
+		# and in time leaves for good (Dogs, question 95508).
+		if Dogs.step_needs(a, id, e, h):
+			return true
+		fed = float(e["fed"])
+	else:
+		fed = maxf(0.0, float(e.get("fed", 0.0)) - float(c.get("hunger_per_h", 0.02)) * h)
+		e["fed"] = fed
 	var watered := bool(pen["water"]) or dog
 	var hp := float(e.get("health", 80.0))
-	if fed > 0.0 and watered:
+	if dog and fed <= 0.0:
+		pass   # off finding food: neither mending nor starving
+	elif fed > 0.0 and watered:
 		hp += float(c.get("health_gain_h", 0.5)) * h * (float(c.get("cover_mult", 2.0)) if bool(pen["cover"]) else 1.0)
 	else:
 		hp -= float(c.get("health_loss_h", 1.0)) * h * (2.0 if fed <= 0.0 and not watered else 1.0)
@@ -490,16 +504,8 @@ static func step_move(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 		return false   # a kept fish swims like a wild one (it can't leave its pond)
 	var s := Animals.spec(e["species"])
 	var walk := float(s["walk"]) * (0.6 if is_young(e) else 1.0)
-	if is_dog(e):
-		var owner: Dictionary = a.players.get(int(e.get("owner", 1)), {})
-		if not owner.is_empty():
-			var op: Vector3 = owner["pos"]
-			var d := Vector2(op.x - (e["pos"] as Vector3).x, op.z - (e["pos"] as Vector3).z).length()
-			if d > float(cfg().get("dog", {}).get("follow_m", 4.0)) and d < 40.0:
-				e["goal"] = op
-				e["state"] = "walk"
-				Animals._move(a, e, float(s["run"]) * 0.5 if d > 10.0 else walk * 1.5, dt)
-				return true
+	if is_dog(e) and Dogs.step_move(a, e, dt):
+		return true   # follows, stays, growls or fights (Dogs)
 	match str(e.get("state", "idle")):
 		"walk":
 			var g: Vector3 = e["goal"]
@@ -520,8 +526,8 @@ static func step_move(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 static func dog_near(a: GameAuthority, p: Vector3) -> bool:
 	var r := float(cfg().get("dog", {}).get("guard_m", 12.0))
 	for e in a.entities.near(p, r, "animal"):
-		if is_dog(e):
-			return true
+		if Dogs.on_duty(e):
+			return true   # a hungry dog is off finding food (Dogs)
 	return false
 
 
@@ -530,6 +536,8 @@ static func describe(e: Dictionary) -> String:
 	var s := "Fed %d%%, health %d%%" % [roundi(100.0 * float(e.get("fed", 0.0))), roundi(float(e.get("health", 0.0)))]
 	if e["species"] == "wolf" and not is_dog(e):
 		s += ", %d%% tame" % roundi(100.0 * float(e.get("tame", 0.0)))
+	if is_dog(e):
+		s += ", " + Dogs.describe(e)
 	if float(e.get("milk_l", 0.0)) >= 0.05:
 		s += ", %s of milk waiting" % Units.volume(float(e["milk_l"]))
 	elif in_milk(a_hours(e), e):
