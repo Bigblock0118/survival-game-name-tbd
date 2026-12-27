@@ -10,3 +10,5 @@ First draft on branch `claude/project-thread-zfockj`, stacked on Kyle's islands 
 - Save version 94 (main's next once pull request 910 took 93, 2026-12-26); the generation golden file's version line is written again.
 - `smoke_islands` checks the mix of sizes and that no two islands of a basin crowd each other.
 - Preview: a top-down map before and after, shown to Block (`previews/islands/island_sizes_v1.png` in the project files).
+
+Seabird nests (2026-12-27): with the larger islands, ground below the sea's level along an island's shore is under the sea in the world even where the generator's column holds no water, and one gull nest lay in the water (smoke_seabirds, CI shard 2). A seabird nest now needs its ground at or above the sea's level (`GenPlacement._place_sea`); the first map's fingerprint is unchanged.

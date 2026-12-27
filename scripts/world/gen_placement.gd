@@ -1165,6 +1165,11 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 				continue
 			if pd["where"] == "sea_island" and not _seabird_isle(seas, gen.seed, x + 0.5, z + 0.5):
 				continue
+			# Ground below the sea's level along a larger island's shore is under
+			# the sea in the world even where the generator's column holds no
+			# water over it, so a nest there lay in the water (pull request 732).
+			if pd["where"] == "sea_island" and gen._surface(x, z) < Basins.SEA_LEVEL:
+				continue
 			if wh.get("zone", "") == "meadow" and not SeaBiomes.in_meadow(x + 0.5, z + 0.5, out_m, gen.seed):
 				continue
 			var bed := _sea_bed(gen, x, z, ceili(float(deep[1])))
