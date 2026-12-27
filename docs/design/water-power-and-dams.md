@@ -10,6 +10,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The current must point away from the seed with running water along the line between them.
   Overlapping dams reduce it only once.
   The overlay is indexed by chunk outside the generated columns and rebuilt from the host or saved pool records.
+  Live dam updates include whether the pool is filling so clients distinguish it from a draining pool.
   An undershot wheel reads the reduced speed through `WaterPower.sample` until the pool spills.
   Players can start a log wall or fit dry stone on a solid submerged bed (92402).
   Mortared brick still needs dry ground.

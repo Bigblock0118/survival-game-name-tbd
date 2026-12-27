@@ -508,6 +508,17 @@ static func head_near(w: VoxelWorld, x: int, z: int, reach := 2) -> Vector3:
 	return best
 
 
+## A draining pool and a rising one both have a due time and no spill.
+## Send the actual overlay membership with live updates only.
+static func for_clients(a: GameAuthority) -> Dictionary:
+	var out := to_save(a.dams)
+	for id: int in a.dams:
+		var seed: Vector2i = a.dams[id]["seed"]
+		var seeds: Dictionary = a.world.filling_dams.get(Vector2i(seed.x >> 4, seed.y >> 4), {})
+		out[str(id)]["filling"] = seeds.has(id)
+	return out
+
+
 static func to_save(dams: Dictionary) -> Dictionary:
 	var out := {}
 	for id in dams:
@@ -677,5 +688,5 @@ static func from_save(a: GameAuthority, data: Variant) -> void:
 					leaks.append(c)
 		if not leaks.is_empty():
 			_set_spill(a, id, leaks)
-		elif due >= 0.0:
+		elif due >= 0.0 and s.get("filling", true) == true:
 			_filling(a.world, id, seed_c, true)
