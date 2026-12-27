@@ -3,7 +3,7 @@ extends RefCounted
 const Join = preload("res://tests/hand_join_helper.gd")
 
 
-static func run(t) -> void:
+static func run(t: SceneTree) -> void:
 	var a: GameAuthority = t.authority
 	var frozen := a.survival_frozen
 	a.survival_frozen = true
@@ -12,7 +12,7 @@ static func run(t) -> void:
 	a.survival_frozen = frozen
 
 
-static func round_trip(t, a: GameAuthority) -> void:
+static func round_trip(t: SceneTree, a: GameAuthority) -> void:
 	t._clear_inv()
 	var inv := a.inventory(1)
 	inv["sel"] = 0
@@ -39,7 +39,7 @@ static func round_trip(t, a: GameAuthority) -> void:
 	t.tick(5000)
 	t.check(not a.request_hand_take_apart(1).get("ok", false), "replay returns nothing")
 	t.check(audit.gains(before, audit.ledger(a, a.players[1]["pos"])).is_empty(), "no extra parts in pack or on ground")
-	for pair in Inventory.stacks(inv):
+	for pair: Array in Inventory.stacks(inv):
 		expected.erase(pair[1])
 	t.check(expected.is_empty(), "original stacks including quality and glue returned")
 	t._clear_inv()

@@ -53,7 +53,7 @@ static func run(t, site: Vector3i) -> void:
 static func ledger(a: GameAuthority, at: Vector3) -> Dictionary:
 	var out := {}
 	var inv := a.inventory(1)
-	for addr in Inventory.addresses(inv) + [Inventory.MAP_SLOT, Hands.OFFHAND]:
+	for addr: String in Inventory.addresses(inv) + [Inventory.MAP_SLOT, Hands.OFFHAND]:
 		var st = Inventory.get_slot(inv, addr)
 		if st != null:
 			out[st["item"]] = int(out.get(st["item"], 0)) + int(st["count"])

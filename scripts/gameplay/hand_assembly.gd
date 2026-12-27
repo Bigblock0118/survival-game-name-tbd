@@ -598,11 +598,11 @@ static func take_apart(a: GameAuthority, pid: int) -> Dictionary:
 	var stock: Dictionary = wp.get("prepared_src", wp["src"])
 	var back := [stock]
 	var prior: Dictionary = stock.get("prepared", {}).get("wp", {}).get("taken", {})
-	for key in wp["taken"]:
+	for key: String in wp["taken"]:
 		var parts: Array = wp["taken"][key]
 		back.append_array(parts.slice(prior.get(key, []).size()))
 	var dropped := false
-	for part in back:
+	for part: Dictionary in back:
 		if Workpieces._give_or_drop(a, pid, part.duplicate(true), a.players[pid]["pos"]) >= 0:
 			dropped = true
 	a.inventory_changed.emit(pid)

@@ -3,11 +3,11 @@ extends RefCounted
 const Join = preload("res://tests/hand_join_helper.gd")
 
 
-static func run(t) -> void:
+static func run(t: SceneTree) -> void:
 	var a: GameAuthority = t.authority
 	var frozen := a.survival_frozen
 	a.survival_frozen = true
-	for rid in ["arrow", "dart"]:
+	for rid: String in ["arrow", "dart"]:
 		t._clear_inv()
 		var inv := a.inventory(1)
 		inv["sel"] = 0
@@ -22,7 +22,7 @@ static func run(t) -> void:
 		t.check(res.has("piece") and res.get("recipe") == rid, "first join: " + str(res.get("reason", rid)))
 		t.check(int(inv["offhand"][0]["count"]) == 2 and a.count_item(1, "arrowhead" if rid == "arrow" else "withies") == 2, "one pair consumed")
 		Join._clear_off(inv)
-		for part in ["spruce_pitch", "feathers", "sinew"]:
+		for part: String in ["spruce_pitch", "feathers", "sinew"]:
 			if part == "spruce_pitch" and rid == "arrow":
 				continue
 			inv["offhand"][0] = Quality.make_stack(part)
