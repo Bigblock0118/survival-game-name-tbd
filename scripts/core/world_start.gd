@@ -146,6 +146,8 @@ static func surroundings(m: Node) -> void:
 	m.add_child(m.fall_mist)
 	m.leak_markers = LeakMarkers.new()   # where the room you stand in leaks, outlined in red
 	m.add_child(m.leak_markers)
+	m.load_markers = LoadMarkers.new()   # how loaded the beam you aim at, or every beam near you while you hold one, is
+	m.add_child(m.load_markers)
 	m.add_child(FarSea.new(w, renderer))   # the open sea out past the drawn chunks (Kyle's picture tour, 2026-12-26)
 	ambience.setup(authority, m.local_pid)
 	weather_view.lightning_struck.connect(ambience.thunder)
