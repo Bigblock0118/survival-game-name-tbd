@@ -3719,6 +3719,8 @@ func _test_crafting_depth() -> void:
 	check(_approx(Skills.xp(authority.players[1], "carve"), 123.0), "skills are kept through death")
 	for eid in entities.items_near(death_at, 2.0):
 		entities.remove(eid)
+	for rem in entities.near(death_at, 3.0, Remains.TYPE):   # what was carried lies in the remains (Remains)
+		entities.remove(int(rem["id"]))
 	authority.debug_refill(1)
 	# Guide pages for the new rules.
 	var axe_page := GuideBook.plain("recipe:hafted_stone_axe")

@@ -72,6 +72,7 @@ A type no system registered costs one dictionary lookup in the `_` branches.
 - `Seines` (`seine`; Kyle, 2026-12-24): the beach seine, whose held ends follow their players from the authority's tick (`Seines.step_all`); `spot: false`, since it lies in water.
 - `Settlements` (`person`; Block, 2026-12-23): the bands' people, not a placed thing but an entity type drawn and aimed at through the registry; its `views` hook (`PeopleViews`) moves them by the clock, and `spot: false` keeps them out of the set-down check.
 - `ShellfishFarms` (no types; Kyle, 2026-12-24, question 93716): its `place_on` drives a stake into the shallow sea bed as a mussel pole or lays four oyster shells as an oyster bed, both plant stands (`docs/design/sea-life.md`); its `rmb_hint` says which, or why not.
+- `Remains` (`remains`; Block, question 95501, 2026-12-27): a dead player's body with their gear heaped beside it; E takes the next stack and `take_up` makes hold E take all that fits, its `step` spoils the heap and lets the gear go loose after `remains_fade_days`.
 - Not yet: the core placed things (fire, woodpile, storage, rack, mortar, vessel, trap, beehive, light), whose lines carry more special cases; each moves in when a branch next changes it (Block, question 1650).
 - Still named outside the registry: `TallGrass.CLEARS` (types that keep grass from growing back under them) and the lightning targets.
   What blocks a set-down is one shared list since question 1651 (`PlacedThings`).
