@@ -15,7 +15,11 @@ const SEED := 20261215
 ## Rebalanced 2026-12-25 (asked for by Block): the sea and region steps had
 ## grown one shard to 780 s of steps beside 117, 218 and 482 s; cut at
 ## smoke_sea and smoke_region_jobs they are about 330, 365, 420 and 480 s.
-const SHARD_STARTS: Array[String] = ["smoke_sea", "smoke_region_jobs", "smoke_crucible"]
+## Rebalanced 2026-12-27: the sea steps had grown shard 2 to 871 s of steps
+## beside 420, 434 and 397, and its CI job hit the 25 minute cap once on a
+## slower runner. Cut at smoke_sea_waves, smoke_storm_surge and smoke_moor they
+## are about 560, 560, 490 and 500 s (found steps included).
+const SHARD_STARTS: Array[String] = ["smoke_sea_waves", "smoke_storm_surge", "smoke_moor"]
 
 var fails: Array[String] = []
 var passes := 0
