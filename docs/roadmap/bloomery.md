@@ -2,7 +2,7 @@
 
 Asked for by Block (2026-12-27): "begin working on a bloomery and its uses so we can start implementing uses for the new iron being added".
 This is the first step of the Iron Age (Stage 5 in `later-ages.md` and `tool-stages.md`).
-Partly built: first draft on branch `claude/project-thread-dtm7iz` (pull request 987), stacked on the iron ore pull request 982 and merging after it.
+Partly built: first draft on branch `claude/project-thread-dtm7iz` (pull request 987).
 Built there to Block's answers (questions 98701 to 98706, all answered 2026-12-27): the clay bloomery, ore roasting, the iron bloom, wrought iron and its first uses; design in `docs/design/bloomery.md`.
 Next step: Block's look at the art preview (`previews/bloomery/`), the save version bump and the full smoke run, then ready for review.
 
@@ -20,8 +20,7 @@ Steps 2 to 4 are planned in their own pull requests; this file covers step 1.
 
 ## What it builds on
 
-- **Iron ore** comes from the iron ore and slate branch (pull request 982, `iron-ore-and-slate.md`): a red hematite ironstone bed in the shale or slate, weathered to brown limonite near the ground (Block, question 98202), with no use until the bloomery (Block, question 98203).
-  This branch uses those ore items, so it merges after 982.
+- **Iron ore** comes from the iron ore and slate work (first draft on main, pull request 982, `iron-ore-and-slate.md`): a red hematite ironstone bed in the shale or slate, weathered to brown limonite near the ground (Block, question 98202), with no use until the bloomery (Block, question 98203).
   Bog iron is Kyle's (questions 3105 and 3106, `fen-and-bog.md`); once it exists it can be one more charge line.
 - **Charcoal** from the charcoal mound, the **pot bellows** and hand bellows (`docs/design/copper-working.md`), the **metal hammer**, **hot forging on a stone anvil** and **smith's tongs** from the Bronze Age.
 - **Straw-tempered bloomery linings** (decided by Block; "Tall grass" under M4, `m4-fire-and-foraging.md`).
