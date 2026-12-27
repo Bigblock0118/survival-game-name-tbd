@@ -312,9 +312,13 @@ static func shelter_hint(have: Dictionary) -> Array:
 		return ["shelter", "Close every side with walls and a hurdle door under the roof: a closed room holds the night's warmth."]
 	if walls:
 		return ["shelter_cover", "Right-click boughs or thatch (reeds tied with rushes) onto a wall or pole upright; narrow huts need no rafters."]
+	# The cheap kind (Block, question 95103): brush walls and boughs need no
+	# weaving, so they get their own line once the player holds either.
+	if have.has("brush_wall") or (have.has("boughs") and have.has("pole_upright")):
+		return ["shelter_brush", "Set brush walls between pole uprights, then right-click boughs onto the pole tops for a roof."]
 	if int(have.get("withies", 0)) > 0 and int(have.get("pole", 0)) > 0:
 		return ["shelter_wattle", "Willow rods woven between poles make a wattle panel, a wall for a shelter."]
-	return ["shelter_poles", "Hazel and willow shoots, cut with a flake or axe, give poles and willow rods for wattle walls."]
+	return ["shelter_poles", "Cheapest shelter: brush walls and a bough roof on pole uprights. Or weave willow rods on poles into wattle."]
 
 
 ## Steps on the way to the first fire (they say "Before dark" in the evening).
