@@ -61,6 +61,7 @@ const FORWARDED := {
 	"request_drink": [TYPE_VECTOR3I],
 	"request_eat": [TYPE_STRING],
 	"request_study_mushroom": [],
+	"request_study_outcrop": [TYPE_VECTOR3I],
 	"request_sleep": [],
 	"request_wake": [],
 	"give_test_kit": [TYPE_VECTOR3],
@@ -180,6 +181,13 @@ func cure_now() -> void:
 
 func survive_now(_budget_us := -1) -> void:
 	pass
+
+
+var host_drift := Vector2.ZERO
+
+
+func swim_drift(_pos: Vector3) -> Vector2:
+	return host_drift
 
 
 func update_player_position(id: int, pos: Vector3) -> void:
@@ -414,6 +422,10 @@ func request_eat(_pid: int, addr: String) -> Dictionary:
 
 func request_study_mushroom(_pid: int) -> Dictionary:
 	return _send("request_study_mushroom", [])
+
+
+func request_study_outcrop(_pid: int, mc: Vector3i) -> Dictionary:
+	return _send("request_study_outcrop", [mc])
 
 
 func request_sleep(_pid: int) -> Dictionary:

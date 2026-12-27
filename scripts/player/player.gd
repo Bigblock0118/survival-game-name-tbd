@@ -703,7 +703,7 @@ func _physics_process_step(delta: float) -> void:
 		var sr := Swimming.step(mover, world, position, velocity, on_floor, wish,
 			keys and Input.is_key_pressed(KEY_SPACE), keys and Input.is_key_pressed(KEY_CTRL),
 			authority.speed_factor(player_id) * ColdWater.swim_mult(vit, Inventory.worn_stacks(authority.inventory(player_id))),
-			delta, ColdWater.can_climb(vit))
+			delta, ColdWater.can_climb(vit), authority.swim_drift(position))
 		position = sr["pos"]
 		velocity = sr["vel"]
 		on_floor = sr["on_floor"]

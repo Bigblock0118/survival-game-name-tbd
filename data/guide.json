@@ -590,7 +590,7 @@
 					"title": "Water, swimming and drowning",
 					"text": [
 						"The river and streams flow: the current carries you, and floating wood and fibre drift downstream. Water fills holes you dig beside it, piece by piece too: it runs into a dug step or over a half block at its level, but never rises above its own level. Banks step down to the water on a half block.",
-						"Every river, stream, pond and lake is shallow at its very edge, about {cm:50} deep, so you can wade in, drink and fill a container there before the bed drops away. In deep water you swim: you float, Space rises, Ctrl sinks, and you pull yourself out at a bank. Under water you hold your breath; when it runs out you start to drown.",
+						"In rough seas you burn food faster and drift downwind. Swim for the shallows where the waves die away. Every river, stream, pond and lake is shallow at its very edge, about {cm:50} deep, so you can wade in, drink and fill a container there before the bed drops away. In deep water you swim: you float, Space rises, Ctrl sinks, and you pull yourself out at a bank. Under water you hold your breath; when it runs out you start to drown.",
 						"Cold water cools you faster the deeper you stand in it, and wading soaks your clothes. A torch goes out under water. Cross at the fords: knee-deep with gravel bars.",
 						"[b]Cold water.[/b] Water warms and cools with the seasons, slower than the air. The sea is coldest in early spring, about {c:3}, and warmest in late summer, about {c:15}; rivers and ponds follow the air more closely and are near freezing in winter. Going into cold water takes your breath away: for the first moments you can hold it only a short while, so keep your head up. A long swim in cold water numbs your arms: you swim slower, and at last you can't pull yourself up a bank, so make for a shallow shore you can walk out on. Wet fur and wool still keep a little of the cold off, but heavy clothes slow your swimming.",
 						"Still pond water can make you ill unless you boil it first. Running water is safe. See {entry:water|water}."
@@ -761,7 +761,8 @@
 						"[b]Swirling a panful.[/b] Stand in a stream over a sand or gravel bed in water no deeper than your chest and right-click the water with the dish in hand, a few times over, to wash a panful. Each panful may leave {item:malachite_grains|green malachite grains} and now and then a {item:native_copper} nugget, and always shows you its colour.",
 						"[b]Reading the colour.[/b] A thick green streak means copper ore lies close upstream; a few specks mean it is far off, or to one side; grey sand means none at all. Work your way up the stream toward the richest pans to find the green-stained {item:copper_ore|copper ore} it comes from, often near a fault or where sandstone meets shale (see {entry:wider_land|the wider land}).",
 						"[b]A bed works out.[/b] Every panful takes a little from that patch of the bed, so its pans grow poorer; move along the stream to fresh gravel.",
-						"Breaking copper ore rock sometimes frees a nugget of native copper too."
+						"Breaking copper ore rock sometimes frees a nugget of native copper too.",
+						"[b]Your map remembers.[/b] A good trail of copper or tin in the pan, a nugget, or copper ore rock you look over (I) marks itself on the {entry:maps|map} you carry, one sign for each stretch, renamed when you find richer. A companion standing beside you gets your finds written on their map too, with your name."
 					]
 				},
 				{
