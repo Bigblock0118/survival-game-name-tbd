@@ -83,6 +83,7 @@ Moving a full chest means emptying it and refilling it at the new place.
 
 **Decided (Block, 2026-12-27, question 95505 (a)):** build it: lifted whole up to a weight limit, heavier ones still need a hauler.
 The weight limit is a tuning number, built as what a pack frame carries until a playtest.
+Partly built on branch `claude/project-thread-xpma6x` (thread "Carry full baskets and chests"): lifting, carrying and setting down; next step tests and the guide page.
 
 **Touches:** `Storage`, `TakeUp`, `Hands`, `Haulers`, `FallDamage` for the knock, `docs/design/storage.md`, `docs/design/haulers.md`, `docs/design/inventory.md`.
 **Save version:** possibly one, if a carried container is a new place in the player dict; check on build.
