@@ -23,7 +23,7 @@ Started as a draft pull request on branch `claude/project-thread-uiwbl5` (owner:
 - **Floodplain** (`docs/roadmap/floodplain.md`, pull request 582 on main): its deep alluvial silt is 6 blocks of topsoil.
   Question 3431 (should silt have its own block) is Kyle's and stays open; this branch keeps the plain's soil as topsoil all the way down (no subsoil layer), which is what makes deep silt visibly the richest ground, and does not add a silt block.
 - **Shores** (`docs/roadmap/ocean-and-coasts.md`, pull request 519 on main): salt marsh plants, samphire, oysters and the rest of the salt marsh stay Kyle's. This branch adds only the mud ground at river and stream mouths; the plants that would grow on it, and mud-dwelling shellfish, are for him to add.
-- **Farming** already has soil nutrients (`docs/design/soil-nutrients.md` in the design list, `SoilNutrients`): this branch adds two ground kinds to `data/soil.json`, it changes none of the nutrient rules.
+- **Farming** already has soil nutrients (`docs/design/farming.md`, `SoilNutrients`): this branch adds two ground kinds to `data/soil.json`, it changes none of the nutrient rules.
 
 ## Not built here
 
