@@ -21,6 +21,7 @@ Nothing is built until they are answered.
 
 - How the smith's forge hearth is built (question 99801): **decided by Block (2026-12-27): a raised, waist-high hearth of stone or fired brick with a chimney hood, worked standing.**
 - Whether iron needs a blown forge's heat to be worked (question 99802): a wood fire stops near 900 °C, and iron is worked at a yellow to white heat, about 1100 to 1300 °C, which takes charcoal and forced air.
+  **Decided by Block (2026-12-27): iron's hot stages work only beside a forge hearth with a blower going; copper and bronze still forge beside a plain fire.**
 - What an anvil is: a placed stone anvil, an iron anvil, and what each allows (question 99803).
 - Whether a hot piece keeps a heat that drops while it is hammered, read by its glow (question 99804).
 - Which blowers come now: the hand-cranked fan, and when its belt drive comes (question 99805).

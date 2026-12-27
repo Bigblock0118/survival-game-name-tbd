@@ -14,6 +14,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       A wood fire stops near 900 °C, and iron is worked at a yellow to white heat, about 1100 to 1300 °C, which takes charcoal and forced air.
       Options: (a) **iron's hot stages work only beside a forge hearth with a blower going**, while copper and bronze still forge beside a plain fire as now; (b) iron still forges beside a plain fire, and a blown forge takes fewer heats and gives better quality; (c) keep it as built in pull request 987, iron forging beside any fire.
       Recommended: (a).
+      **Answered by Block (2026-12-27, on a card): (a), iron needs a blown forge ("Iron needs a blown forge"): iron's hot stages work only beside a forge hearth with a blower going; copper and bronze still forge beside a plain fire.**
 
 99803. **What should an anvil be?**
       Now the "anvil stone" is the stone ground under the workpiece.
