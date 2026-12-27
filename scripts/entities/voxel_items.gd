@@ -50,6 +50,7 @@ const VOXEL_FISHING := "res://assets/models/voxel_items_fishing.json"
 const VOXEL_COAST := "res://assets/models/voxel_items_coast.json"
 const VOXEL_MUD_SUBSOIL := "res://assets/models/voxel_items_mud_subsoil.json"   # subsoil and mud heaps (tools/ground/mud_subsoil_models.py)
 const VOXEL_PLANKS := "res://assets/models/voxel_items_planks.json"   # the plank building parts (tools/items/plank_parts_art.py)
+const VOXEL_STONE_BRICK := "res://assets/models/voxel_items_stone_brick_ladder.json"   # the cut-stone block, fired-brick block and wooden ladder (tools/items/stone_brick_ladder_art.py)
 ## Fen and bog items (ChatGPT's art, handed over by Kyle; docs/roadmap/fen-and-bog.md).
 const VOXEL_BOG := "res://assets/models/voxel_items_bog.json"
 ## The sea animals' items (blubber, shark liver; tools/items/sea_animal_art.py).
@@ -102,7 +103,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_MUD_SUBSOIL]:
+		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:
