@@ -1431,7 +1431,8 @@ const DOME_BANK := 16.0           # its water level goes by the lowest ground th
 static func _add_dome_streams(gen: WorldGenerator, bas: Dictionary) -> void:
 	var s := gen.seed
 	var b: Vector2i = bas["b"]
-	var domes := Geology.domes(s)
+	# owner_at considers only the containing cell and its eight neighbours.
+	var domes := Geology.domes_near(s, cell_min(b) + Vector2.ONE * CELL * 0.5, CELL * 1.5)
 	for di in range(0, domes.size(), 3):
 		var c := Vector2(domes[di], domes[di + 1])
 		var o := owner_at(c.x, c.y, s)
