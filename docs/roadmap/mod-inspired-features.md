@@ -127,7 +127,7 @@ Pack animals (horses, cattle) are a later-age suggestion waiting on taming (ques
 
 **Decided (Block, 2026-12-27, question 95508, "a and be for dogs", read as options (a) and (b) together):** the dog follows when called, warns of danger and later helps hunt, and can also be left at camp as a guard.
 **Decided (Block, 2026-12-27, question 95509 (a)):** it fights only to defend you or the camp, can be hurt and can die.
-**Step one:** first draft on branch `claude/project-thread-aq57g5` (pull request 961): E or the "Come here" and "Stop" gestures to follow or stay, growling at danger, going off hungry and leaving if starved, and fighting only to defend you or its camp (95509 (a)); design in `docs/design/husbandry.md`, questions 96101 and 96102.
+**Step one:** first draft on main (pull request 961): E or the "Come here" and "Stop" gestures to follow or stay, growling at danger, going off hungry and leaving if starved, and fighting only to defend you or its camp (95509 (a)); design in `docs/design/husbandry.md`, questions 96101 (answered by Block: E on the dog, plus the Come here and Stop gestures) and 96102.
 
 **Touches:** `Husbandry`, `Animals` (a follower step), `Senses`, `Wounds`/`Footprints` for step two, `data/animals.json`, `docs/design/husbandry.md`, `docs/design/animals-hunting-traps.md`.
 **Save version:** probably (a kept animal gains follow and hunger state); check on build.
