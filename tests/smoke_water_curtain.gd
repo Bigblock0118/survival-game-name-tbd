@@ -6,7 +6,7 @@ extends RefCounted
 ## showing under it (ChunkMesher._curtain_cells, _curtain). Run from
 ## smoke_test.gd with `t` = the smoke test.
 
-const AT := Vector3i(70, 100, 40)   # high in the air, inside one chunk
+const AT := Vector3i(70, 100 + Basins.LIFT, 40)   # high in the air, inside one chunk
 
 
 static func run(t) -> void:
