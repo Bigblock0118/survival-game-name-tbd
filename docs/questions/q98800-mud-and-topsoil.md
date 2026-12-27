@@ -5,13 +5,16 @@ Answered questions stay, marked answered, so their numbers are never reused.
 Where the first draft had to pick something to be built at all, it took the recommended option; that is a builder's choice, not a decision.
 
 98801. **What should subsoil mean to play?**
+       **Answered by Block, 2026-12-27: (a), its own item, poor to farm, and an alternative base for cob, daub and mud bricks (card).**
        Today every soil column is turf on the same dirt all the way down.
        The proposal puts a paler, stonier, clay-rich subsoil under the dark topsoil, so digging shows layers.
        Options: (a) **its own item, poor to farm, and an alternative base for cob, daub and mud bricks** (recommended: it gives the layers a reason and matches how cob was really made; subsoil is poorer than clay, so the recipes take more of it); (b) dug up as plain dirt, but bare subsoil is poor to farm; (c) looks only: dug up as dirt and farmed the same.
 98802. **How should mud underfoot behave?**
+       **Answered by Block, 2026-12-27: (a), soft like the bog: it slows and tires you and refuses buildings (card).**
        Mud is wet, fine earth on the beds and shores of still water and on estuary flats.
        Options: (a) **soft like the bog: it slows and tires you and refuses buildings** (recommended: the same rule as the bog, decided by Block in question 2504 (a), so players learn one rule); (b) it slows you but you can build on it; (c) it only takes deep prints (the footprints already know mud).
 98803. **Where should mud form?**
+       **Answered by Block, 2026-12-27: (a), the beds of still water, muddy low shores of ponds and lakes, and estuary flats at river and stream mouths (card).**
        Options: (a) **the beds of still water, muddy low shores of ponds and lakes, and estuary flats where a river or stream meets the sea** (recommended); (b) only estuary flats and fen lake beds, so ponds keep their clay and sand; (c) also the banks of every river and stream.
 98804. **Does a bare subsoil plot farm worse than topsoil?**
        Built (the recommended reading of question 98801): subsoil can be tilled, but its own traits apply, not the topsoil's: low nutrients, hard to break, slow to drain.
