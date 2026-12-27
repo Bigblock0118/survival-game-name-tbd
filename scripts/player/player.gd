@@ -882,8 +882,10 @@ func _process_step(delta: float) -> void:
 	var pigment := "" if held == null else str(held.get("tint", ""))
 	if pigment != "" and tid == ToolDefs.HAND:
 		tid = str(held["item"])
-	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
 	var off = Inventory.get_slot(inv, "offhand:0")
+	if tid == ToolDefs.HAND and held != null and (off != null or HandAssembly.is_piece(held)):
+		tid = ItemDefs.look_id(held)   # a part held to join in the hands shows in the hand (Block, 2026-12-27)
+	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
 	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
@@ -925,7 +927,7 @@ func _process_step(delta: float) -> void:
 			var hs := HandAssembly.swing_seconds(authority, player_id)
 			_cooldown = 0.05 if hw.get("reason", "") == "rate" else (maxf(hs, 0.3) if hw.get("ok", false) or hw.get("pending", false) else 1.5)
 			if hw.get("ok", false) or hw.get("pending", false):
-				feedback.play_motion(ActionMotions.pick("hands", "gather"), _cooldown)
+				feedback.play_motion(ActionMotions.pick("hands", "join"), _cooldown)
 				acted.emit("request_hand_work", hw, {})
 			return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \

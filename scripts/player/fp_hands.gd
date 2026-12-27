@@ -13,6 +13,59 @@ static func cfg() -> Dictionary:
 	return GameData.motions().get("fp_hands", {})
 
 
+## How big an item without a held model is drawn in a hand (its voxel item
+## model's longest side, m).
+static func item_size() -> float:
+	return float(cfg().get("item_m", 0.13))
+
+
+## How long a long thin item without a held model (a haft, a pole) is drawn
+## in a hand, and how far it is turned up toward the eye otherwise (degrees).
+static func long_size() -> float:
+	return float(cfg().get("long_m", 0.34))
+
+
+static func face_deg() -> float:
+	return float(cfg().get("face_deg", 50.0))
+
+
+## A held item without a held model, in a hand (HeldModels.in_hand).
+static func item_model(item_id: String) -> Node3D:
+	return HeldModels.in_hand(item_id, item_size(), long_size(), float(cfg().get("tilt", -35.0)), face_deg())
+
+
+## The numbers for bringing both hands together to join parts in them
+## (data/motions.json "fp_join").
+static func join_cfg() -> Dictionary:
+	return GameData.motions().get("fp_join", {})
+
+
+## A left fist and forearm under the off-hand's model (parent), holding what
+## the off-hand holds: the right hand's grip mirrored (fp_hands "off").
+static func build_off(parent: Node3D, look: Array, mat: Callable) -> Node3D:
+	var c := cfg()
+	var oc: Dictionary = c.get("off", {})
+	var root := Node3D.new()
+	root.name = "FpHandsOff"
+	parent.add_child(root)
+	var m: Material = mat.call(look)
+	var fist := _v(c.get("fist"), Vector3(0.09, 0.1, 0.085))
+	var at := _v(oc.get("at"), Vector3(0.0, -0.06, 0.02))
+	var wo := _v(c.get("wrist"), Vector3(0.012, -0.055, 0.05)) - _v(c.get("at"), Vector3.ZERO)
+	var elbow := _v(oc.get("elbow"), Vector3(-0.13, -0.34, 0.42))
+	_fist(root, at, fist, float(c.get("tilt", -35.0)), m, -1.0)
+	_arm(root, "arm_l", at + Vector3(-wo.x, wo.y, wo.z), elbow, float(c.get("arm_w", 0.085)), m)
+	for mi in root.get_children():
+		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return root
+
+
+## How much of the tool pivot's move the elbows follow during a motion
+## (0 = elbows stay put, 1 = they move with the hand); they never turn with it.
+static func shoulder_follow() -> float:
+	return clampf(float(cfg().get("shoulder_follow", 0.5)), 0.0, 1.0)
+
+
 static func _v(a, dflt: Vector3) -> Vector3:
 	if a is Array and (a as Array).size() == 3:
 		return Vector3(float(a[0]), float(a[1]), float(a[2]))
@@ -58,7 +111,9 @@ static func layout(item_id: String) -> Dictionary:
 
 ## Build the hands for item_id in look under parent (the tool pivot). mat
 ## turns a look into a Material. Returns the node holding them.
-static func build(parent: Node3D, item_id: String, look: Array, mat: Callable) -> Node3D:
+## left_free: false while the off-hand holds something, so a two-handed
+## tool's left hand isn't drawn on its shaft as well.
+static func build(parent: Node3D, item_id: String, look: Array, mat: Callable, left_free := true) -> Node3D:
 	var c := cfg()
 	var root := Node3D.new()
 	root.name = "FpHands"
@@ -73,7 +128,7 @@ static func build(parent: Node3D, item_id: String, look: Array, mat: Callable) -
 	var elbow := _v(c.get("elbow"), Vector3(0.13, -0.34, 0.42))
 	_fist(root, right, fist, tilt, m)
 	_arm(root, "arm_r", right + wrist_off, elbow, w, m)
-	if lay["left"] != null:
+	if lay["left"] != null and left_free:
 		var left: Vector3 = lay["left"]
 		# The left fist sits in its own node, so a baked motion can move it off
 		# the shaft to where the motion pack puts the left hand.
@@ -131,6 +186,36 @@ static func aim(hands: Node3D, side: String, to, hand = null) -> void:
 	mi.transform = Transform3D(Basis(x, y * (length / rest_len), x.cross(y)), a + y * length * 0.5)
 
 
+## Where a forearm ("r" or "l") of the hands built by build() starts, in the
+## tool pivot's space; hand (left only, pivot space) is where the left fist
+## is put, null for its rest on the shaft. null when that arm isn't drawn.
+static func wrist_of(hands: Node3D, side: String, hand = null) -> Variant:
+	var mi := hands.get_node_or_null("arm_" + side) as Node3D
+	if mi == null:
+		return null
+	if side == "l" and hands.get_node_or_null("hand_l") != null:
+		var hl := hands.get_node("hand_l") as Node3D
+		var at: Vector3 = hl.get_meta("rest") if hand == null else hand as Vector3
+		return at + (mi.get_meta("wrist_off") as Vector3)
+	return mi.get_meta("wrist")
+
+
+## An elbow point (in the tool root's space, root: the tool root's place
+## under the camera) kept where the forearm reads as joined to the fist from
+## the eye: at least fp_hands "view" "front_m" in front of the camera and
+## "drop_m" below the wrist (in the same space). A baked swing that lifts the
+## elbow beside the head otherwise points the forearm at the camera, where
+## it shows end on as a loose block beside the fist (Block, 2026-12-27).
+static func in_view(elbow: Vector3, wrist: Vector3, root: Vector3) -> Vector3:
+	var vc: Dictionary = cfg().get("view", {})
+	var front := float(vc.get("front_m", 0.1))
+	var drop := float(vc.get("drop_m", 0.1))
+	var e := elbow + root   # camera space: the tool root isn't turned
+	e.z = minf(e.z, -front)
+	e.y = minf(e.y, wrist.y + root.y - drop)
+	return e - root
+
+
 ## Elbow and left-fist positions in pivot space, from the displayed
 ## transforms (or the current grip's rest pose).
 static func points(hands: Node3D, rest := false) -> Dictionary:
@@ -150,8 +235,9 @@ static func points(hands: Node3D, rest := false) -> Dictionary:
 
 
 ## A fist: a box leaning with the shaft, and a thumb wrapped over the grip.
-static func _fist(parent: Node3D, at: Vector3, sz: Vector3, tilt: float, m: Material) -> void:
+## side: 1 for the right fist (thumb on its left), -1 for the left.
+static func _fist(parent: Node3D, at: Vector3, sz: Vector3, tilt: float, m: Material, side := 1.0) -> void:
 	var rot := Vector3(deg_to_rad(tilt), 0, 0)   # radians, as PlayerModel._box takes
 	PlayerModel._box(parent, at, sz, m, rot)
-	var thumb := Basis.from_euler(rot) * Vector3(-sz.x * 0.45, sz.y * 0.2, -sz.z * 0.35)
+	var thumb := Basis.from_euler(rot) * Vector3(-sz.x * 0.45 * side, sz.y * 0.2, -sz.z * 0.35)
 	PlayerModel._box(parent, at + thumb, sz * Vector3(0.35, 0.45, 0.45), m, rot)
