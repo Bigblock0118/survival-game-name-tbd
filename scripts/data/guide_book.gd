@@ -1603,7 +1603,7 @@ static func _recipe_text(rid: String, full := true) -> String:
 
 
 static func _how_to_get(iid: String, full := true) -> String:
-	var by := GameData.recipes_making(iid)
+	var by := DataLookups.making(iid)
 	if not by.is_empty():
 		return "Made by: %s." % link_list(by, full)
 	return expand(GameData.source(iid))
@@ -1612,7 +1612,7 @@ static func _how_to_get(iid: String, full := true) -> String:
 ## Links to the recipes that take this item as stock or as an extra part.
 static func _used_in(iid: String, full := true) -> String:
 	var ls := []
-	for rid in GameData.recipes():
+	for rid in DataLookups.touching(iid):
 		var r := GameData.recipe(rid)
 		if r.get("kind", "") != "repair" and (r.get("input", "") == iid or Crafting.all_uses(r).has(iid)):
 			ls.append(rid)
@@ -1860,9 +1860,8 @@ static func _item_text(iid: String, full := true) -> String:
 			link("item:" + str(shoot["ammo"]), ItemDefs.item_name(shoot["ammo"]).to_lower() + "s"), Units.length(float(shoot["range_m"])), ItemDefs.item_name(shoot["ammo"]).to_lower()])
 	if d.get("category", "") == "ammo":
 		var by := PackedStringArray()
-		for other in GameData.items():
-			if str(ToolDefs.tool_data(other).get("shoot", {}).get("ammo", "")) == iid:
-				by.append(link("item:" + other))
+		for other in DataLookups.shot_by(iid):
+			by.append(link("item:" + other))
 		lines.append("[b]What it does:[/b] shot from a %s (damage %d at full quality). Stacks average their quality." % [" or ".join(by), int(d["ammo"]["damage"])])
 	if d.get("category", "") == "container" and Belt.is_pouch(iid):
 		lines.append("[b]What it does:[/b] needs a belt: it only works hung from a belt loop, so wear a %s (braided from cordage, no tool needed) or a %s first (Tab), then drag the pouch onto one of its loops. It holds a few small things (up to %s each)." % [link("recipe:cord_belt", "cord belt"), link("item:leather_belt"), Units.mass(Belt.pouch_max_kg(iid), 2)])
@@ -1882,21 +1881,19 @@ static func _item_text(iid: String, full := true) -> String:
 		var cooks: String = d.get("cooks_into", "")
 		if cooks != "":
 			lines.append("[b]Cooked:[/b] becomes %s, %d kcal. Right-click it onto a burning %s to cook it." % [link("item:" + cooks), int(Survival.food_of(cooks).get("kcal", 0)), link("entry:fire_keeping", "fire")])
-		for other in GameData.items():
-			if GameData.item(other).get("cooks_into", "") == iid:
-				lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire_keeping", "fire")])
+		for other in DataLookups.cooked_from(iid):
+			lines.append("[b]Made by cooking:[/b] %s over a %s." % [link("item:" + other), link("entry:fire_keeping", "fire")])
 		var boils: String = d.get("boils_into", "")
 		if boils != "":
 			lines.append("[b]Boiled:[/b] becomes %s, %d kcal. Put it in a bark pot of water on the embers (see %s)." % [link("item:" + boils), int(Survival.food_of(boils).get("kcal", 0)), link("entry:boiling", "boiling")])
-		for other in GameData.items():
-			if GameData.item(other).get("boils_into", "") == iid:
-				lines.append("[b]Made by boiling:[/b] %s in a bark pot (see %s)." % [link("item:" + other), link("entry:boiling", "boiling")])
+		for other in DataLookups.boiled_from(iid):
+			lines.append("[b]Made by boiling:[/b] %s in a bark pot (see %s)." % [link("item:" + other), link("entry:boiling", "boiling")])
 	var how := _how_to_get(iid, full)
 	if how != "":
 		lines.append("[b]How to get it:[/b] " + how)
 	var stock := []
 	var fixes := []
-	for rid in GameData.recipes_for_input(iid):
+	for rid in DataLookups.for_input(iid):
 		if GameData.recipe(rid)["kind"] == "repair":
 			fixes.append(rid)
 		else:
@@ -1906,18 +1903,10 @@ static func _item_text(iid: String, full := true) -> String:
 	if not fixes.is_empty():
 		lines.append("[b]When it wears:[/b] %s. Right-click the worn tool onto a surface, then hold the left mouse button on it. See %s." % [
 			link_list(fixes, full), link("entry:repair")])
-	var extra := []
-	for rid in GameData.recipes():
-		if Crafting.all_uses(GameData.recipe(rid)).has(iid):
-			extra.append(rid)
+	var extra := DataLookups.using(iid)
 	if not extra.is_empty():
 		lines.append("[b]Also needed for:[/b] %s." % link_list(extra, full))
-	var tool_for := []
-	var t: Dictionary = ToolDefs.tool_data(iid)
-	for rid in GameData.recipes():
-		var need: String = GameData.recipe(rid).get("tool", "")
-		if need != "" and t.has(need):
-			tool_for.append(rid)
+	var tool_for := DataLookups.needing_tool(ToolDefs.tool_data(iid))
 	if not tool_for.is_empty():
 		lines.append("[b]The tool for:[/b] %s." % link_list(tool_for, full))
 	var world := WorldUses.sentence(iid)
