@@ -1,6 +1,6 @@
 # The bloomery and wrought iron
 
-First draft on branch `claude/project-thread-dtm7iz` (pull request 987).
+First draft on main (pull request 987).
 Asked for by Block (2026-12-27); built to his answers to questions 98701 to 98706 (`docs/questions/q98700-bloomery.md`); plan in `docs/roadmap/bloomery.md`.
 
 ## Building it (question 98701 (a))
