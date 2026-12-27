@@ -49,10 +49,11 @@ static func _every_rock(t) -> void:
 	for y in range(1, base + 45):
 		for vol in [-1.0, -0.2, 0.0, 0.3, 0.7, 0.95]:
 			for close in [0.0, 1.0]:
-				for n in 24:
-					var col := Vector3(float(base + (n % 5) - 2), close, vol)
-					var b := Geology.rock(n * 7, y, n * 13, 20261215, col, ids, base + 25)
-					seen[b] = true
+				for w in [0.0, 1.0, 4.0, 5.0]:   # no slate belt, a slate belt, an ironstone bed in either
+					for n in 24:
+						var col := Vector4(float(base + (n % 5) - 2), close, vol, w)
+						var b := Geology.rock(n * 7, y, n * 13, 20261215, col, ids, base + 25)
+						seen[b] = true
 	var names := []
 	var missing := []
 	for b in seen:

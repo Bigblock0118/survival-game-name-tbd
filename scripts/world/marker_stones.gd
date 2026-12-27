@@ -47,7 +47,7 @@ static func rock_at(gen: WorldGenerator, x: int, y: int, z: int) -> int:
 	if gen._geo_main.is_empty():
 		gen._geo_main = Geology.noises(gen.seed)
 	var h := gen.world.gen_height(x, z)
-	return Geology.rock(x, y, z, gen.seed, Geology.column(x, z, gen.seed, gen._geo_main[0], gen._geo_main[1]), gen._geo_ids, h)
+	return Geology.rock(x, y, z, gen.seed, Geology.column(x, z, gen.seed, gen._geo_main[0], gen._geo_main[1], gen._geo_main[2]), gen._geo_ids, h)
 
 
 ## The rock under the soil of column (x, z), as its block state, or -1.
