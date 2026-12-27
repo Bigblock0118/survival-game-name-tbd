@@ -215,19 +215,28 @@ static func _habits(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
 	w.tide_m = 0.0
 	var wrong := []
 	var found := {}
-	for i in range(2, 400):   # out to 800 m: the deep sea's cod water starts 220 m or more out
-		var p := shore - toward * (i * 2.0)
-		for sp in ["cod", "herring", "flounder", "edible_crab", "lobster"]:
-			var s = Animals.habitat_spot(a, sp, p.x, p.y)
-			if s == null:
-				continue
-			found[sp] = int(found.get(sp, 0)) + 1
-			var wh := FishHabits.water_here(a, p.x, p.y)
-			var r := FishHabits.depth_range(sp)
-			if wh.x < r.x or wh.x > r.y:
-				wrong.append("%s in %.1f m" % [sp, wh.x])
-			if Animals.spec(sp).has("beds") and not (Animals.spec(sp)["beds"] as Array).has(FishHabits.bed_kind(a, p.x, p.y, wh.y)):
-				wrong.append("%s on %s" % [sp, FishHabits.bed_kind(a, p.x, p.y, wh.y)])
+	# Out to 800 m: the deep sea's cod water starts 220 m or more from any
+	# land. Islands can stand across the first line out (the test coast faces
+	# one about 700 m off since the island sizes of pull request 732, and the
+	# strait to it stays shelf deep), so lines fanning out from it are tried
+	# until both fish are found.
+	for turn in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]:
+		if int(found.get("cod", 0)) > 0 and int(found.get("herring", 0)) > 0:
+			break
+		var dir := toward.rotated(turn)
+		for i in range(2, 400):
+			var p := shore - dir * (i * 2.0)
+			for sp in ["cod", "herring", "flounder", "edible_crab", "lobster"]:
+				var s = Animals.habitat_spot(a, sp, p.x, p.y)
+				if s == null:
+					continue
+				found[sp] = int(found.get(sp, 0)) + 1
+				var wh := FishHabits.water_here(a, p.x, p.y)
+				var r := FishHabits.depth_range(sp)
+				if wh.x < r.x or wh.x > r.y:
+					wrong.append("%s in %.1f m" % [sp, wh.x])
+				if Animals.spec(sp).has("beds") and not (Animals.spec(sp)["beds"] as Array).has(FishHabits.bed_kind(a, p.x, p.y, wh.y)):
+					wrong.append("%s on %s" % [sp, FishHabits.bed_kind(a, p.x, p.y, wh.y)])
 	t.check(int(found.get("cod", 0)) > 0 and int(found.get("herring", 0)) > 0, "cod and herring find water deep enough off this coast (%s)" % [found])
 	t.check(wrong.is_empty(), "every sea animal spawns only in its own depth and on its own bed (%s)" % [wrong.slice(0, 4)])
 	t.check(FishHabits.depth_range("cod").x >= 5.0 and FishHabits.depth_range("herring").x >= 3.0, "adult cod keep to deep water, herring to open water")
