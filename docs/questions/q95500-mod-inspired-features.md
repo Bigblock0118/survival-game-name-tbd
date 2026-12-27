@@ -12,9 +12,11 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 95502. **In co-op, who may take your dropped things?** Today anyone who reaches them can, as with any item on the ground.
       Options: (a) **anyone, as it is now** (recommended: no new rule, and a friend can bring your things back); (b) only you for the first few game hours, then anyone; (c) only you, until the remains fade.
+      **Answered by Block (2026-12-27, on a card): (a), anyone, as now.** Recorded in `docs/roadmap/mod-inspired-features.md`.
 
 95503. **Which prospecting finds mark themselves on your map?** Panning already tells you what showed in the pan, and nothing records where.
       Options: (a) **a panning that shows a streak or a nugget, and an ore outcrop you studied, each as a small auto sign naming what was found and how rich** (recommended: it is what players lose track of); (b) panning only; (c) none, the player marks signs by hand as now.
+      **Answered by Block (2026-12-27, on a card): (a), a panning streak or nugget and a studied ore outcrop mark themselves.** Recorded in `docs/roadmap/mod-inspired-features.md`.
 
 95504. **How are finds shared in co-op?** Maps travel with each player's inventory, so a sign on one map is not on another.
       Options: (a) **a companion within the teaching range (6 m) gets your finds written on their carried map once, with whose find it was** (recommended: it reuses teaching and needs no new item); (b) a later copy-map action that hands a page's signs over; (c) not shared, each player marks their own.
@@ -38,3 +40,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 95509. **Does the dog fight?** (asked only if 95508 (a) or (b) is picked)
       Options: (a) **it fights only to defend you or the camp, can be hurt and can die** (recommended); (b) it never fights, only warns and runs; (c) it fights anything hostile it senses.
+      **Answered by Block (2026-12-27, on a card): (a), the dog fights only to defend you or the camp, can be hurt and can die.** Recorded in `docs/roadmap/mod-inspired-features.md`.
