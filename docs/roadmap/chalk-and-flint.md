@@ -1,0 +1,40 @@
+# Chalk with flint bands
+
+Asked for by Block (2026-12-27), item 4 of the short list from the missing blocks research ("these are good additions we can start on now as well"; "we are building them now, Kyle is waiting on a credit reset to go back to working on this project").
+Chalk cliffs were listed under the shore biomes in `docs/roadmap/biomes.md` ("Shores along Kyle's coast"), which Kyle planned; Block asked for chalk to be built now while Kyle is away, so Kyle can carry on from it.
+Started 2026-12-27 on branch `claude/chalk-flint-bands`: plan only so far, nothing built.
+
+## What is there today
+
+- `Geology` lays granite, then sandstone, shale and, from 13 blocks above the base of the beds, limestone with 3.5% chert; breaking limestone frees a flint nodule 3% of the time (`data/items.json`, flint `quarried`).
+- Limestone outcrops show at the surface as bare rock hills (`WorldGenerator.outcrop_r`); the beds fold, so limestone also shows on hillsides and in cuts.
+- Flint is black glass in a white rind (`docs/design/rock-and-soil.md`), the best knapping stone, and today it is rare: 3% of broken limestone.
+
+## Scope
+
+- Chalk as a rock: soft, pure white, fine-grained limestone that forms the top of the limestone beds in some places, with flint laid in it as bands, which is how flint lies in real chalk (rows of nodules along the bedding every metre or so, a black line across a white cliff face).
+- Flint bands: a block (`flint_band`, chalk full of black nodules) laid in a thin bed at set heights in the chalk, so a chalk face shows black stripes.
+  Breaking one frees flint nodules far more often than limestone does.
+- Chalk rubble as the broken form, for the kiln (burns to lime like limestone, softer and purer) and for soil lime.
+- Not here: sea cliffs and shore biomes themselves (Kyle's, `ocean-and-coasts.md`; chalk only has to look right where a chalk bed meets the sea), seabird eggs and rope-ladder ledges, caves in chalk (`Caves` stays as it is), the chalk grassland plants and animals (a later biome pass, if Block wants one), marble and other metamorphic rock.
+
+## Draft design (a proposal until Block or Kyle answer its questions)
+
+- **Where chalk lies:** in belts of the upper limestone beds where chalk replaces limestone, with the ragged edge the volcanic fields and slate belts use, so they read as "chalk downs".
+  The ground over chalk gets a thin, pale, lime-rich soil (the same thin soil rule the volcanic field uses) so hillsides show white where the soil is cut.
+  Where a belt meets the sea (Kyle's coast, `Sea.shore_dist`), the terrain already makes a face, and the face is white.
+- **Flint bands in the chalk:** one block thick every 5 to 8 blocks of chalk, patchy rather than unbroken (about 60% of columns along a band), with a few loose nodules (3%) between them.
+  A band reads as a black stripe in any cut face, so players can find flint by reading a cliff.
+- **Blocks:** `chalk`, `chalk_rubble`, `chalk_half`, `flint_band`, `flint_band_half` (the half blocks are the half-metre steps all rock has): 5 generated states.
+  Chalk is toughness 2.5 (a bone or wooden tool does little, stone digs it), weaker than limestone (4.0); its rubble is `chalk_rubble`.
+  Chalk gets no dry stone walls: it crumbles in frost and weathers away, which is why real chalk country built in flint and timber (decided by the design, open to Block).
+- **Items:** `chalk_rubble` (bulk, burns to lime in the kiln).
+  `flint_band` breaks to `chalk_rubble` and frees a flint nodule 55% of the time (`quarried` entry on the flint item, as limestone does at 3%).
+- **Art:** chalk texture (white with fine grey flecks and faint bedding), flint band texture (chalk with black nodules in a row), rubble and half variants and the `chalk_rubble` icon, in the game's 64 x 64 stylised style; a preview goes to Block before any of it goes in.
+- **Field guide:** a chalk page and the flint page updated: where flint lies, how to read a chalk face.
+- **How it fits the other rock branches:** pull request 982 puts slate belts into the shale beds and iron ore into an ironstone bed in the shale or slate; this branch only touches `Geology.rock`'s limestone branch (`s >= LIMESTONE_FROM`), so the two don't overlap, and hot springs (983) and boulders (984) read the rock below without changing it.
+- **Save version and generation golden:** this changes what the seed makes, so the branch takes main's next save version and writes `tests/golden/generation.txt` again only just before it is marked ready (Block, question 4600).
+
+## Open questions
+
+Written once the pull request has its number (questions are numbered from the pull request's number): where chalk shows, what flint bands look like, and what chalk is used for.

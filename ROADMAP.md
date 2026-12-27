@@ -183,6 +183,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
 - [The intended path from spawn to bronze, with what the game tells the player at each step (asked for by Block, 2026-12-24)](docs/roadmap/spawn-to-bronze-path.md)
 - [Later ages](docs/roadmap/later-ages.md)
+- [Chalk with flint bands: a chalk rock with black flint stripes in its faces (asked for by Block, 2026-12-27)](docs/roadmap/chalk-and-flint.md)
 - [Settlements, NPC people and trade (Block, question 2216, 2026-12-22; a simple test version for the Stone Age into copper built now, Block, 2026-12-23)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
 
