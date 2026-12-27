@@ -225,9 +225,13 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 
 
 ## A gesture other players see (co-op emotes, Emotes; asked for by Block):
-## wave, come here, yes, no... Changes nothing in the world.
+## wave, come here, yes, no... Changes nothing in the world, but your own
+## dogs answer "Come here" and "Stop" (Dogs).
 func request_emote(pid: int, emote: String) -> Dictionary:
-	return Emotes.request(self, pid, emote)
+	var res := Emotes.request(self, pid, emote)
+	if bool(res.get("ok", false)):
+		Dogs.on_emote(self, pid, emote)   # "Come here" calls your dogs, "Stop" makes them stay (question 95508)
+	return res
 
 
 ## A line of text chat everyone sees (Chat; asked for by Block, 2026-12-23).

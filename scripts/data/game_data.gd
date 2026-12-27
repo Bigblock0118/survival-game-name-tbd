@@ -1326,6 +1326,11 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for f in hb.get("dog", {}).get("tames_with", []):
 		if not items.has(f):
 			errors.append("animals.json husbandry dog: unknown item '%s'" % f)
+	for sp in hb.get("dog", {}).get("warns", []):
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry dog warns: unknown species '%s'" % sp)
+	if not str(hb.get("dog", {}).get("fights", "defend")) in ["defend", "never", "any"]:
+		errors.append("animals.json husbandry dog fights: must be defend, never or any (question 95509)")
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):
