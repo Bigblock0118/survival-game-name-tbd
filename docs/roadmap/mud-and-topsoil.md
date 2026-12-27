@@ -5,7 +5,10 @@ Started as a draft pull request on branch `claude/project-thread-uiwbl5` (owner:
 
 ## Status
 
-- Draft: this plan is written, nothing is built yet; its choices are in `docs/questions/` (numbers from the pull request, see below).
+- Partly built on branch `claude/project-thread-uiwbl5` (draft pull request 988): subsoil and mud blocks and items, the generator (subsoil layer, mud on pond and lake floors and low shores, estuary flats), mud as soft ground, tilling bare subsoil, cob, daub and mud brick recipes from subsoil and mud, field guide page, check `tests/smoke_mud_topsoil.gd`.
+- Decided by Block, 2026-12-27 (cards): own items, poor to farm, cob base (question 98801 (a)); soft like the bog (98802 (a)); still water, low shores and estuaries (98803 (a)).
+- Waiting: Block's look at the art (`previews/mud-topsoil/mud_subsoil_v1.png`), then the save version and generation golden just before ready, and a look at the real game's colours on a graphics card.
+- How it works now: `docs/design/mud-and-topsoil.md`.
 
 ## What and why
 
