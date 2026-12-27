@@ -16,3 +16,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 93303. **Should the models built behind the loading screen be kept on disk between runs?**
       Each start of the game builds about 850 voxel item models and the trees' trunk points again, about 3 s on the test machine after this pass (it was 4 s).
       Options: (a) keep the built surfaces in a file in the user folder, named by a hash of the model files and the builder, and read that in a fraction of a second; (b) **leave it until a slow machine's F10 or load times say it matters** (recommended: a stale file is a trap for anyone changing art).
+      **Answered by Block (2026-12-27, on a card): (a), keep the built surfaces in a file in the user folder, named by a hash of the model files and the builder.** Not built yet.
