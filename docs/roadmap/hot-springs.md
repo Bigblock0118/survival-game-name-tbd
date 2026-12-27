@@ -3,7 +3,7 @@
 Asked for by Block (2026-12-27, "these are good additions we can start on now as well"), the third of six additions from the missing blocks and terrain report: hot springs in the volcanic fields, a landmark you can see from far off and a warm place to recover in winter.
 The idea came from `docs/roadmap/biomes.md` ("Small features that could come with any biome").
 Kyle had no work on it when this was started (no branch or pull request, 2026-12-27).
-Status: first draft on branch `claude/hot-springs` (draft pull request), design below, questions in `docs/questions/`.
+Status: first draft on main (pull request 983), see the design file; open question 98303 is built to its recommendation.
 
 ## Plan
 
@@ -27,10 +27,10 @@ Status: first draft on branch `claude/hot-springs` (draft pull request), design 
 
 ## Work list
 
-- [ ] Plan, questions and draft pull request.
-- [ ] Generation: pool, sinter ring, vents and sulphur patches (`HotSprings`).
-- [ ] Art: sinter and sulphur ground textures, a preview for Block before they go in.
-- [ ] Soaking warms (`Survival`, `ColdWater.water_c`), no ice or snow, no drinking.
-- [ ] Steam plumes (`SteamViews`).
-- [ ] Vents burn, sulphur item.
-- [ ] Guide page, tests, save version and generation golden.
+- [x] Plan, questions and draft pull request.
+- [x] Generation: pool, sinter ring, vents and sulphur patches (`HotSprings`).
+- [x] Art: sinter and sulphur ground textures, a preview for Block before they go in.
+- [x] Soaking warms (`Survival`, `ColdWater.water_c`), no ice or snow, no drinking.
+- [x] Steam plumes (`SteamViews`).
+- [x] Vents burn; no sulphur item yet (Block, 98302).
+- [x] Guide page, tests, save version and generation golden.
