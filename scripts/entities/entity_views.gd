@@ -2134,6 +2134,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			root.position = (e["pos"] as Vector3)
 		"workpiece":
 			_workpiece_mesh(e, root, mat)
+			IronGlow.apply(root, e)   # hot iron glows by its heat (question 99804)
 		"fire":
 			FireMeshes._fire_mesh(self, e, root, mat)
 		"woodpile":

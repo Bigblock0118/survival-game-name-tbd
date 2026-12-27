@@ -10,6 +10,7 @@ extends RefCounted
 
 
 const COLD := preload("res://tests/smoke_cold_work.gd")
+const FORGE := preload("res://tests/smoke_forge.gd")
 
 
 static func run(t) -> void:
@@ -269,29 +270,28 @@ static func _take_down(t, a: GameAuthority, fid: int) -> void:
 ## Question 98704 (a): the bloom is beaten hot on an anvil stone into one
 ## iron bar, and an iron bar forges an iron axe head (question 98706 (c)).
 static func _forge(t, a: GameAuthority, site: Vector3i) -> void:
-	var anvil := site + Vector3i(-2, 0, 0)
-	var was := a.world.get_block(anvil.x, anvil.y, anvil.z)
-	a.world.set_block(anvil.x, anvil.y, anvil.z, VoxelDefs.GRANITE)
-	t._stand(Vector3(anvil.x + 0.5, anvil.y + 1, anvil.z + 2.5))
-	var fid := COLD._fire(t, anvil)
+	# Iron is worked on an anvil beside a blown forge (Block, questions 99802, 99803).
+	var b := site + Vector3i(-4, 0, 0)
+	t._stand(Vector3(b.x + 2.0, b.y + 1, b.z + 2.4))
+	var ids: Array = FORGE.ready_forge(t, a, b)
+	var fid: int = ids[0]
+	var anvil: int = ids[1]
+	var here := Vector3(b.x + 2.0, b.y + 1, b.z + 0.5)
 	t._clear_inv()
 	a.give_stack(1, Quality.make_stack("iron_bloom", 1, [{"material": "wrought_iron", "condition": "cast", "q": 60.0}]))
 	t._select("iron_bloom")
-	var tgt: Dictionary = t._top_target(anvil)
-	tgt["lay"] = true
+	var tgt := {"kind": "entity", "id": anvil, "lay": true}
 	var wid := int(a.request_place(1, "", tgt).get("id", -1))
-	t.check(a.request_craft_choose(1, wid, "consolidate_bloom").get("ok", false), "a bloom on the anvil stone can be beaten into a bar")
+	t.check(a.request_craft_choose(1, wid, "consolidate_bloom").get("ok", false), "a bloom on the anvil can be beaten into a bar")
 	var r: Dictionary = t._work_with(wid, {"forge": "copper_hammer", "": ToolDefs.HAND})
 	var bar: Dictionary = r.get("output", {})
 	t.check(r.get("completed", false) and str(bar.get("item", "")) == "copper_bar" and ItemDefs.stack_name(bar) == "Iron bar",
 		"three heats beat the bloom into an iron bar (%s %s)" % [ItemDefs.stack_name(bar) if not bar.is_empty() else "-", r.get("reason", "")])
-	for it in a.entities.near(Vector3(anvil.x + 0.5, anvil.y + 1, anvil.z + 0.5), 3.0, "item"):
+	for it in a.entities.near(here, 3.0, "item"):
 		a.entities.remove(int(it["id"]))
 	t._clear_inv()
 	a.give_stack(1, bar.duplicate(true) if not bar.is_empty() else _iron("copper_bar"))
 	t._select("copper_bar")
-	tgt = t._top_target(anvil)
-	tgt["lay"] = true
 	wid = int(a.request_place(1, "", tgt).get("id", -1))
 	t.check(not a.request_craft_choose(1, wid, "copper_nails").get("ok", false), "an iron bar isn't offered the copper smith's cold nails")
 	t.check(a.request_craft_choose(1, wid, "forge_iron_axe_head").get("ok", false), "an iron bar can be forged into an axe head")
@@ -299,10 +299,10 @@ static func _forge(t, a: GameAuthority, site: Vector3i) -> void:
 	var head: Dictionary = r.get("output", {})
 	t.check(r.get("completed", false) and str(head.get("item", "")) == "cast_axe_head" and ItemDefs.stack_name(head).begins_with("Forged iron"),
 		"the iron bar is forged into an iron axe head (%s %s)" % [ItemDefs.stack_name(head) if not head.is_empty() else "-", r.get("reason", "")])
-	for it in a.entities.near(Vector3(anvil.x + 0.5, anvil.y + 1, anvil.z + 0.5), 3.0, "item"):
+	for it in a.entities.near(here, 3.0, "item"):
 		a.entities.remove(int(it["id"]))
 	if not t.entities.get_entity(wid).is_empty():
 		t.entities.remove(wid)
 	t.entities.remove(fid)
-	a.world.set_block(anvil.x, anvil.y, anvil.z, was)
+	t.entities.remove(anvil)
 	t._clear_inv()

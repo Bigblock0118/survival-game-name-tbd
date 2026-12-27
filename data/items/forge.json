@@ -1,0 +1,21 @@
+{
+	"_about": "Items of the smith's forge step, Iron Age step 2 (asked for by Block, 2026-12-27; questions 99801 to 99807): the stone and iron anvils (Anvils) and the wooden fan (Machines kind fan). The forge hearth itself is built of cut-stone or fired-brick blocks on a fire pit (Forge).",
+	"items": {
+		"stone_anvil": {"name": "Stone anvil", "category": "part", "stage": "refined", "weight": 11.0, "stack": 1,
+			"_about": "A slab of hard stone pecked flat and ground true on top (Block, question 99803 (a)). Set down on the ground, hot work is laid on its face and forged there; iron is worked only on an anvil, beside a blown forge hearth (Anvils).",
+			"parts": [{"role": "percussor", "label": "Stone", "weight": 1.0, "default": "granite", "default_condition": "sound", "materials": ["granite", "basalt"]}],
+			"look": {"shape": "box", "color": [0.7, 0.69, 0.66]}},
+		"iron_anvil": {"name": "Iron anvil", "category": "part", "stage": "refined", "weight": 9.0, "stack": 1,
+			"_about": "A block anvil of wrought iron, six blooms beaten together, set in the top of a sawn stump (Block, question 99803 (a)). Hot work on its face takes fewer blows and comes out better than on stone (Anvils).",
+			"parts": [{"role": "metal_stock", "label": "Iron", "weight": 0.8, "default": "wrought_iron", "default_condition": "annealed"}, {"role": "vessel_wall", "label": "Stump", "weight": 0.2, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.38, 0.37, 0.37]}},
+		"fan_blower": {"name": "Wooden fan", "category": "part", "stage": "refined", "weight": 18.0, "stack": 1,
+			"_about": "A drum of vanes on an axle in a round plank case, blowing through a square spout (Block, question 99805 (b)). Set down with its spout to a fire or forge, hold E to crank it, or belt it to a mill shaft so it turns by itself: a steady blast as hot as pot bellows' (Machines kind fan).",
+			"parts": [{"role": "vessel_wall", "label": "Case and vanes", "weight": 0.8, "default": "oak", "default_condition": "seasoned"}, {"role": "hide", "label": "Bearings", "weight": 0.2, "default": "wolf_hide", "default_condition": "tanned"}],
+			"look": {"shape": "box", "color": [0.6, 0.45, 0.3]}},
+		"iron_fan": {"name": "Iron fan", "category": "part", "stage": "refined", "weight": 22.0, "stack": 1,
+			"_about": "The fan with a case of iron sheet riveted along its seams, on iron-shod skids (asked for by Block, 2026-12-27: \"make metal blower as well\"). Cranked by hand or belted to a mill like the wooden fan, its tight case blows a hotter blast (Machines kind fan, iron_c).",
+			"parts": [{"role": "metal_stock", "label": "Case", "weight": 0.8, "default": "wrought_iron", "default_condition": "annealed"}, {"role": "hide", "label": "Bearings", "weight": 0.2, "default": "wolf_hide", "default_condition": "tanned"}],
+			"look": {"shape": "box", "color": [0.55, 0.55, 0.57]}}
+	}
+}

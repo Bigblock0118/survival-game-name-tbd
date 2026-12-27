@@ -158,6 +158,8 @@ static func surface_at(a: GameAuthority, target: Dictionary) -> Dictionary:
 			var e := a.entities.get_entity(int(target["id"]))
 			if Looms.is_loom(e):
 				return Looms.spot(a, int(target["id"]), e)   # spun thread warps a loom (Looms)
+			if Anvils.is_anvil(e):
+				return Anvils.spot(e)   # hot work on an anvil's face (question 99803)
 			match e.get("type", ""):
 				"stump":
 					return {"pos": (e["pos"] as Vector3) + Vector3(0, float(e["height"]), 0), "surface": "wood", "where": "on the stump"}
@@ -402,7 +404,14 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		a.feedback.emit(pid, "No %s: skipping \"%s\"." % [optional_unmet(a, pid, sg), str(sg["verb"]).to_lower()])
 		_note_unbound(e, sg)
 		return _finish(a, pid, id, e, ht, {"ok": true, "action": "craft", "progress": 1.0})
-	if bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
+	var iron := IronHeat.applies(e, sg)
+	if iron:
+		var cold := IronHeat.refusal(a, e)   # iron only beside a blown forge hearth (question 99802)
+		if cold != "":
+			return a._fail(pid, cold)
+		if str(sg.get("tool", "")) != "" and ht[0] == ToolDefs.HAND:
+			return IronHeat.reheat(a, pid, id, e)   # an empty hand puts it back in the fire (question 99804)
+	elif bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
 		return a._fail(pid, "To %s you need a burning fire or embers right beside the workpiece." % str(sg["verb"]).to_lower())
 	if not Crafting.tool_ok(sg, ht[0]):
 		return a._fail(pid, "Hold %s on the hotbar to %s." % [Crafting.tool_word(sg), str(sg["verb"]).to_lower()])
@@ -414,9 +423,12 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	var per := maxi(MetalHammer.per_blow(sg, ht[0]), SmithTongs.per_blow(a, pid, sg))   # smith's tongs hold the hot piece (question 4410)
+	per += Anvils.extra_blows(e, sg)   # the iron anvil takes fewer blows (question 99803)
 	var step := mini(per, int(sg["hits"]) - int(e["hits"]))   # a metal hammer takes fewer blows (question 3464)
 	e["hits"] = int(e["hits"]) + maxi(1, step)
 	ColdWork.hit(e, sg, maxi(1, step))
+	if iron:
+		IronHeat.after_hit(a, pid, e, sg, maxi(1, step))   # the piece heats in the fire or cools under the hammer (question 99804)
 	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}
 	if sg.get("tool", "") != "":
 		a._wear_held(pid, ht[0], -1, out)
@@ -720,6 +732,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	var kind := Skills.kind_of(r)
 	var st := Crafting.output_stack(e, extras, ht[0], ht[1], a.craft_mods(pid), a.skill_level(pid, kind))
 	ColdWork.after_finish(a, pid, e, st)
+	IronHeat.after_finish(a, pid, e, st)   # flaws struck too cold, burns in the fire (question 99804)
 	if bool(e.get("sealed", false)):
 		st["sealed"] = true
 	for f in e.get("flags", []):

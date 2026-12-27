@@ -4,6 +4,8 @@ docs/roadmap/iron-forge.md):
   iron_anvil   a block anvil of wrought iron set in the top of a sawn wooden stump
   fan_blower   a wooden fan case on a low frame: a round drum with a crank on one side, a pulley
                wheel for a mill belt on the other and a square spout at the front for the tuyere
+  iron_fan     the same fan with a case of riveted iron sheet on an iron-shod frame, its spout
+               longer, an iron pulley and crank (asked for by Block, 2026-12-27: "make metal blower as well")
 
 Each model is a grid of small cells, y up, standing on the ground. From them this script writes
   - the 64x64 inventory icons, `assets/textures/items/<id>.png`, drawn by
@@ -103,9 +105,23 @@ def iron_anvil():
     return g
 
 
+SHEET = [(156, 156, 160), (146, 146, 150), (164, 162, 166)]
+SEAM = (112, 110, 114)
+RIVET = (86, 84, 86)
+
+
 def fan_blower():
     """A round wooden case 50 cm across and 30 wide on two low skids, its spout to the front (+z).
     A crank on the left (-x) end of the iron axle, a pulley wheel for a belt on the right (+x)."""
+    return _fan(False)
+
+
+def iron_fan():
+    """The fan with its case of iron sheet riveted along the seams, on skids shod with iron."""
+    return _fan(True)
+
+
+def _fan(iron):
     g = Grid(V)
     R = 10
     cy = 13
@@ -116,20 +132,28 @@ def fan_blower():
                 if d > R:
                     continue
                 side = x in (-6, 5)
-                if side:
-                    g.put(x, y, z, WOOD_DARK if abs(d - (R - 0.6)) < 0.6 else pick(WOOD, y // 3))
+                rim = abs(d - (R - 0.6)) < 0.6
+                if iron and side:
+                    g.put(x, y, z, (RIVET if _h(y, z) % 3 == 0 else SEAM) if rim else pick(SHEET, y // 4, z // 4))
+                elif iron and d > R - 1.2:
+                    g.put(x, y, z, RIVET if x in (-5, 4) and (y + z) % 3 == 0 else (SEAM if x == 0 else pick(SHEET, x // 3, y, z)))
+                elif side:
+                    g.put(x, y, z, WOOD_DARK if rim else pick(WOOD, y // 3))
                 elif d > R - 1.2:
                     g.put(x, y, z, WOOD_DARK if (y + z) % 4 == 0 else pick(WOOD, y, z))
-    for z in range(0, 16):   # the square spout, low at the front
+    for z in range(0, 20 if iron else 16):   # the square spout, low at the front
         for x in range(-3, 3):
             for y in range(cy - R, cy - R + 6):
                 edge = x in (-3, 2) or y in (cy - R, cy - R + 5)
                 if edge:
-                    g.put(x, y, z + R - 2, pick(WOOD, z // 4))
+                    if iron:
+                        g.put(x, y, z + R - 2, RIVET if z % 5 == 2 and x in (-3, 2) else pick(SHEET, z // 4, y))
+                    else:
+                        g.put(x, y, z + R - 2, pick(WOOD, z // 4))
     for z in range(-R + 1, R + 2):   # the skids
         for x in (-6, -5, 4, 5):
             for y in (0, 1, 2):
-                g.put(x, y, z, WOOD_DARK)
+                g.put(x, y, z, (SEAM if y == 0 else WOOD_DARK) if iron else WOOD_DARK)
     for x in range(-9, 9):   # the iron axle through the case
         for y in (cy - 1, cy):
             for z in (-1, 0):
@@ -150,6 +174,8 @@ def fan_blower():
             for x in (7, 8, 9):
                 if x == 8 and d > 4:
                     g.put(x, y, z, LEATHER)
+                elif iron:
+                    g.put(x, y, z, SEAM if d > 4 else pick(IRON, y, z))
                 else:
                     g.put(x, y, z, WOOD_DARK if d > 4 else WOOD[1])
     return g
@@ -166,7 +192,7 @@ def hollow(g):
     return g
 
 
-MODELS = {"stone_anvil": stone_anvil, "iron_anvil": iron_anvil, "fan_blower": fan_blower}
+MODELS = {"stone_anvil": stone_anvil, "iron_anvil": iron_anvil, "fan_blower": fan_blower, "iron_fan": iron_fan}
 
 
 def main():
@@ -182,8 +208,8 @@ def main():
     with open(BOX_FILE, "w") as f:
         f.write("{\n" + ",\n".join('  "%s": %s' % (k, json.dumps(v, separators=(",", ":"))) for k, v in boxes.items()) + "\n}\n")
     if len(sys.argv) > 1:
-        labels = [("stone_anvil", "Stone anvil"), ("iron_anvil", "Iron anvil on its stump"), ("fan_blower", "Fan blower")]
-        sheet = Image.new("RGBA", (16 + 260 * 3, 420), (226, 220, 206, 255))
+        labels = [("stone_anvil", "Stone anvil"), ("iron_anvil", "Iron anvil on its stump"), ("fan_blower", "Wooden fan"), ("iron_fan", "Iron fan")]
+        sheet = Image.new("RGBA", (16 + 260 * len(labels), 420), (226, 220, 206, 255))
         dr = ImageDraw.Draw(sheet)
         for n, (key, label) in enumerate(labels):
             sheet.alpha_composite(voxel_icons.render(made[key], size=240, ss=2, lay=False), (16 + 260 * n, 8))

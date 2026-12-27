@@ -178,7 +178,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 				frame.add_child(_node("bearings", true))
 				frame.add_child(_mover(rec, "shaft" + _metal(e), pivot("shaft"), Vector3.RIGHT))
 	else:
-		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) in ["rope_walk", "bellows"] else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
+		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) in ["rope_walk", "bellows", "fan"] else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
 		match str(e.get("kind", "")):
 			"stamp_mill":
 				frame.add_child(_node("stamp.frame", true))
@@ -204,6 +204,12 @@ func build(e: Dictionary, root: Node3D) -> void:
 				frame.add_child(_mover(rec, "bellows.cams", pivot("bellows.cams"), Vector3.RIGHT))
 				for k in 2:
 					frame.add_child(_mover(rec, "bellows.top", pivot("bellows.top") + Vector3(-0.22 + 0.44 * k, 0, 0), Vector3.RIGHT, -BELLOWS_STROKE, float(k) * PI))
+			"fan":
+				# The wooden or iron fan as it stands (Block, question 99805 (b)).
+				var fm := MeshInstance3D.new()
+				var it := str((e.get("stack", {}) as Dictionary).get("item", "fan_blower"))
+				fm.mesh = VoxelItems.mesh(it) if VoxelItems.has_model(it) else null
+				frame.add_child(fm)
 			"trip_hammer":
 				# The cams press the helve's tail down twice a turn, lifting
 				# the head, and let it fall on the anvil.
