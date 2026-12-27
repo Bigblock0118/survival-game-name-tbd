@@ -48,7 +48,7 @@ static func room(st: Dictionary) -> float:
 static func kind(st: Dictionary) -> String:
 	if amount(st) <= 0.0001:
 		return ""
-	if st.has("brew_h"):
+	if st.has("brew_h") and st.get("liquid") != "meadwort":
 		return MEAD
 	return str(st.get("liquid", WATER))
 
@@ -79,7 +79,7 @@ static func can_mix(from: Dictionary, to: Dictionary) -> bool:
 	if into == "":
 		return true
 	var k := kind(from)
-	return k == into and k != MEAD
+	return k == into and k not in [MEAD, "meadwort"]
 
 
 ## Forget what a container held once it's empty.
@@ -126,7 +126,7 @@ static func transfer(from: Dictionary, to: Dictionary, litres: float = -1.0) -> 
 		return 0.0
 	var was_empty := kind(to) == ""
 	var k := kind(from)
-	if was_empty and k == MEAD:
+	if was_empty and k in [MEAD, "meadwort"]:
 		# The brew's honey goes along: brew_kcal is per full container
 		# (Bees.sip_extra), so keep its strength per litre.
 		var per_l := float(from.get("brew_kcal", 0.0)) / maxf(capacity(from), 0.001)

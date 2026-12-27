@@ -28,7 +28,7 @@ Where the first draft had to pick something to be built at all, it took the reco
 3436. **Should meadowsweet flavour mead?**
       Not built: it is only a remedy now, milder than willow bark.
       Options: (a) a meadowsweet mead (its old name, "meadwort"), stirred into the must (recommended); (b) only a remedy.
-      **Answered by Block (2026-12-26, on a card): (a), a meadowsweet mead ("meadwort") stirred into the must; meadowsweet stays a remedy too. Not built yet.**
+      **Answered by Block (2026-12-26, on a card): (a), a meadowsweet mead ("meadwort") stirred into the must; meadowsweet stays a remedy too. First draft on branch `codex/meadwort-182`.**
 3437. **Should the floodplain bring mosquitoes (Block's listed hazard)?**
       Not built.
       Options: (a) in summer near still water at dusk, small bites that cost a little rest, kept off by smoke (recommended later); (b) none.
