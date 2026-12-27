@@ -136,6 +136,16 @@ static func run(t) -> void:
 	picker.open_on(id)
 	picker.back()
 	t.check(not picker.is_open(), "Esc on the tiles closes the list")
+	# A name too long for a tile's three lines leaves off its note in brackets
+	# (build 15's picture tour: "Stone sickle (three flakes glued in a" was cut off).
+	var font: Font = ThemeDB.fallback_font
+	var w := CraftPicker.TILE_W - 14.0
+	var px := CraftPicker.TILE_NAME_PX
+	var long_name := "Stone sickle (three flakes glued in a grooved haft)"
+	var shown := CraftPicker.tile_name(long_name, font, px, w, CraftPicker.TILE_NAME_LINES)
+	t.check(CraftPicker._lines_of(long_name, font, px, w) <= CraftPicker.TILE_NAME_LINES or shown == "Stone sickle",
+		"a tile name too long for its lines drops its bracketed note (%s)" % shown)
+	t.check(CraftPicker.tile_name("Club", font, px, w, CraftPicker.TILE_NAME_LINES) == "Club", "a short tile name is kept whole")
 
 	# A short list and started work skip the tiles.
 	var chosen := e.duplicate(true)

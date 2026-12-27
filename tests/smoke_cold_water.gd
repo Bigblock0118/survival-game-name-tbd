@@ -34,8 +34,10 @@ static func run(t) -> void:
 			fresh_lo_day = Calendar.day_of_year(h)
 	Climate.set_fixed(was_fixed)
 	var yd := Calendar.year_days()
-	t.check(sea_lo > 3.0 and sea_lo < 7.0 and sea_hi > 13.0 and sea_hi < 17.0,
-		"the sea runs about 5 to 15 degrees through the year at the start (%.1f to %.1f)" % [sea_lo, sea_hi])
+	# Its low was about 5 before the start's midwinter went to -5 (Block,
+	# question 91007): the sea follows the air, so it is colder in winter too.
+	t.check(sea_lo > 1.0 and sea_lo < 5.0 and sea_hi > 13.0 and sea_hi < 17.0,
+		"the sea runs about 2.5 to 15 degrees through the year at the start (%.1f to %.1f)" % [sea_lo, sea_hi])
 	t.check(sea_lo_day < yd * 0.25, "the sea is coldest in spring (day %.0f of %.0f)" % [sea_lo_day, yd])
 	t.check(fposmod(sea_lo_day - fresh_lo_day, yd) > yd * 0.05, "the sea lags the ponds and rivers")
 	t.check(fresh_lo < sea_lo, "ponds and rivers get colder than the sea in winter")

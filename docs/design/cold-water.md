@@ -6,7 +6,8 @@ When a branch changes this system, it updates this file in the same pull request
 
 - **The water's temperature** (`ColdWater.water_c`, `season_c`; `data/survival.json` water "cold").
   It follows the seasonal mean air temperature (no day-to-day weather) by latitude, some time behind it, with a smaller swing about the year's mean.
-  The sea lags about two months and swings half as far: at the start latitude about 5 degrees in early spring and 15 in late summer, colder north (`sea`).
+  The sea lags about two months and swings half as far: at the start latitude about 2.5 degrees in early spring and 15 in late summer, colder north (`sea`).
+  The low was about 5 before the start's midwinter went to -5 °C (Block, question 91007, pull request 910): the water follows the air's seasonal mean.
   Rivers, streams and ponds lag less and swing more, down near freezing in winter (`fresh`).
   Which one is from the seed: `Sea.at` for the column.
   A fixed climate (tests) keeps the old single `water.water_c` (8 degrees).

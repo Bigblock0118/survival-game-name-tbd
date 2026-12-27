@@ -3,7 +3,7 @@
 Part of "Current design" in `CLAUDE.md`. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 The plan and what is still to come are in `docs/roadmap/wildwood.md`; the open choices are questions 3300 to 3309 and 3440 to 3449.
 
-- **Where it lies:** `WorldGenerator.wildwood(x, z, forest)` gives a column's share of wildwood, 0 to 1, from its latitude: it begins `WILDWOOD_FROM_DEG` (4) degrees south of the start, the edge wandering `WILDWOOD_WANDER_M` (90 m) with the forest noise and blending over `WILDWOOD_EDGE_M` (60 m; Block, question 2508).
+- **Where it lies:** `WorldGenerator.wildwood(x, z, forest)` gives a column's share of wildwood, 0 to 1, from its latitude: it begins `WILDWOOD_FROM_DEG` (7.6) degrees south of the start (`WorldGenerator.z_of_latitude`: about 11,200 blocks south, where the middle climate band begins, past the temperate band's edge at 6 degrees; Block, questions 91000, 91005 and 91007), the edge wandering `WILDWOOD_WANDER_M` (90 m) with the forest noise and blending over `WILDWOOD_EDGE_M` (60 m; Block, question 2508).
   It is 0 everywhere in and north of the first 1024 m map (Block, question 2502), which the smoke test checks.
   `biome_at` (and `Wind.biome_at`, its cached copy: the two change together) answers `"wildwood"` where the share is over half, off the hills and plains; the Surroundings panel calls it "Beech and linden wildwood".
   Static functions of the seed's noise and latitude, so workers call them and playing costs nothing new.

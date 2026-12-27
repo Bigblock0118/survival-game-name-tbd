@@ -167,18 +167,31 @@ static func step(world: VoxelWorld, entities: EntityManager, budget_us := BUDGET
 		st["work"] = {}
 
 
-## Take every region back now (a load compares the save with all of them).
+## Take every region back now.
 static func take_all_back(world: VoxelWorld, entities: EntityManager) -> void:
 	if not world.has_meta(META):
 		return
+	FarLand.take_all_back(world)   # the seed's copies of stowed regions first
 	for r in (world.get_meta(META)["recs"] as Dictionary).keys():
 		_take_back(world, entities, r)
 	GeneratedEntities.join_all(world, entities)
 
 
+## Take these regions back if they are let go (a load whose changes reach
+## them; `GeneratedEntities.from_save`).
+static func take_back_regions(world: VoxelWorld, entities: EntityManager, list: Array) -> void:
+	if not world.has_meta(META):
+		return
+	var recs: Dictionary = world.get_meta(META)["recs"]
+	for r in list:
+		if recs.has(r):
+			_take_back(world, entities, r)
+
+
 ## Queue a region's entities that were let go to join again, a few each frame
 ## (`GeneratedEntities.join_some`); a save treats them as still joining.
 static func _take_back(world: VoxelWorld, entities: EntityManager, r: Vector2i) -> void:
+	FarLand.take_back(world, r)   # its seed copies, if its land is stowed
 	var st := _state(world)
 	var idx: PackedInt64Array = st["recs"][r]
 	st["recs"].erase(r)

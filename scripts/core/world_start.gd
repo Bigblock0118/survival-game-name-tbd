@@ -29,6 +29,7 @@ static func pausable(m: Node, n: Node) -> Node:
 ## The clock, the land around the start, its entities and their views, the
 ## authority, the local player at the spawn, and the first meshes and models.
 static func world(m: Node, launch: Dictionary) -> void:
+	WorldOrigin.reset(m as Node3D)   # the floating origin starts at the world's origin
 	m.clock = pausable(m, GameClock.new())
 	var w: VoxelWorld = pausable(m, VoxelWorld.new())
 	m.world = w

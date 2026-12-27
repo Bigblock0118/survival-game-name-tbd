@@ -62,6 +62,7 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Rivers keep running south for ever: past the first map they drop a block every 640 m (`RIVER_STEP_OUT`) and the land and rock beds tilt with them (`WorldGenerator.tilt`, since replaced by drainage basins below), rising to the north, so valleys keep their depth and rivers stay above the map floor out to the span's ends.
      The water current map is a 1024 m window that follows the player (`ChunkRenderer.FLOW_WIN`), tall grass shade is worked out per chunk column, and saves keep the span.
      Latitude (`WorldGenerator.latitude_deg`, degrees north of the start band, 5 a km, 0 in the middle of the first map) runs about 5 km each way and holds at its ends beyond that; the seasons thread's `Climate.latitude_at` reads it.
+     Changed on pull request 910 (Block, 2026-12-26, questions 91000 to 91006; `docs/roadmap/far-world.md`): 128 regions (65,536 blocks) on every side, and the latitude in three bands, rising from 0 to 6 degrees across the first 10,000 blocks each way (question 91007), 10 degrees for the next 30,000 and 25 beyond.
      Save version 29.
      Tests in `tests/smoke_map_span.gd`.
    - **Faster region building, first draft, on `claude/worldgen-threaded-regions` (chosen by Block, 2026-12-17, as the next step):** a region took about 2.3 s on the main thread (0.7 s of column data, 1.6 s placing its trees, plants and things) plus up to 0.3 s finding rock carvings, a pause each time a player came near new land.

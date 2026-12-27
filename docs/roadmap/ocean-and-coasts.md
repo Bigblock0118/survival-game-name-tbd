@@ -13,7 +13,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Past the first 1024 m the land is drainage basins 2 km across, each with a lake that its rivers and streams run into (`Basins`, `docs/design/world.md`).
 - A lake spills into a lower side neighbour through an outflow river, and each chain of lakes ends in a closed lake at level 16 (`Basins.SINK_LEVEL`); about a third of lakes are closed (decided by Block, question 640).
 - The start basin's lake neither spills nor receives (decided by Block, question 642).
-- The map opens about 8 km on every side of the start and then stops (`WorldGenerator.SPAN_REGIONS`).
+- The map opens about 8 km on every side of the start and then stops (`WorldGenerator.SPAN_REGIONS`); pull request 910 takes that to about 65 km, 65,536 blocks (Block, 2026-12-26, `docs/roadmap/far-world.md`).
 
 ## What Kyle asked for
 
@@ -115,11 +115,11 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    He answered "all recommended" to questions 4950 to 4957 (`docs/questions/q4950-coast-survival.md`), which says how each works.
    Already there before it: sea water boiling to salt (main), seabird nests and eggs on islands and stacks (pull request 659), shoals bared at a low spring tide (pull request 627), shell tools (pull request 682).
    Built in four pull requests, each from main unless it says otherwise:
-   - **Beachcombing and salt:** first draft on branch `claude/project-thread-e62qbz` (pull request 781): what a gale throws up along the tide line (`Flotsam`, `docs/design/beachcombing.md`), shell fishhooks and shell beads, and the salt pan (`SaltPans`, `docs/design/salt.md`); open questions 4958 (wearing beads) and 4959 (the numbers).
-   - **Sea fog and the tide cutting you off** (questions 4953, 4954): first draft on branch `claude/sea-fog-1798105722` (pull request 789); it needs a look on Kyle's graphics card before it is ready.
-   - **Fishing from the canoe** (question 4955): first draft on branch `claude/canoe-hand-line-1798108846` (pull request 793), a hand line let down from the canoe (`HandLines`).
-   - **Rocky shores: tide pools, low sea cliffs and sea caves** (question 4957): first draft on branch `claude/tide-pools-1798114536` (pull request 810).
-   - **Bird cliffs** (question 4956): not built yet; it waits for pull request 659, which adds the seabird nests.
+   - **Beachcombing and salt:** first draft on main (pull request 781): what a gale throws up along the tide line (`Flotsam`, `docs/design/beachcombing.md`), shell fishhooks and shell beads, and the salt pan (`SaltPans`, `docs/design/salt.md`); open questions 4958 (wearing beads) and 4959 (the numbers).
+   - **Sea fog and the tide cutting you off** (questions 4953, 4954): first draft on main (pull request 789); Kyle hasn't looked at it on his graphics card yet.
+   - **Fishing from the canoe** (question 4955): first draft on main (pull request 793), a hand line let down from the canoe (`HandLines`), the shell hook line too.
+   - **Rocky shores: tide pools, low sea cliffs and sea caves** (question 4957): first draft on main (pull request 810).
+   - **Bird cliffs** (question 4956): not built yet; the nests (pull request 659) and the cliffs (pull request 810) are on main, and Kyle handed the rest to Block's side on 2026-12-26 (the next step is in question 4956).
 7. **Bigger boats and finding the way at sea (asked for by Kyle, 2026-12-24): first draft on branch `claude/project-thread-w5onr1`, built on pull request 643.**
    Kyle picked "a log raft first, then a hide-covered boat that carries more and handles rougher water" and "finding your way at sea by landmarks and stars, with islands marked on maps" from the ocean list.
    The six first-draft choices are Claude's recommended picks, taken for Kyle by the project's coordinator, to be changed after a playtest if he wants (question 4900); Kyle approved the pictures of both boats ("Looks good", 2026-12-24).

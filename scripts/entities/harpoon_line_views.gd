@@ -92,7 +92,7 @@ func _process(_dt: float) -> void:
 		seen[pid] = true
 		var from := hand_at(p)
 		if focus_node is Player and int(pid) == (focus_node as Player).player_id:
-			from = focus_node.global_position + Vector3(0, 1.2, 0)
+			from = WorldOrigin.world_of(focus_node) + Vector3(0, 1.2, 0)
 		var to: Vector3 = (e["pos"] as Vector3) + Vector3(0, Animals.size_of(e).y * 0.5, 0)
 		_draw(int(pid), points(from, to, float((e["line"] as Dictionary).get("len", 0.0))), false)
 	for pid in _lines.keys():
@@ -117,7 +117,7 @@ func _cast_head(pid: int, p: Dictionary) -> Array:
 		return []
 	var from := hand_at(p)
 	if focus_node is Player and pid == (focus_node as Player).player_id:
-		from = focus_node.global_position + Vector3(0, 1.2, 0)
+		from = WorldOrigin.world_of(focus_node) + Vector3(0, 1.2, 0)
 	var at := Vector3(float(lc["at"][0]), float(lc["at"][1]), float(lc["at"][2]))
 	var f := el / OUT_S if el < OUT_S else 1.0 - (el - OUT_S) / back
 	return [from, from.lerp(at, clampf(f, 0.0, 1.0))]

@@ -168,6 +168,9 @@ The things to leave alone:
   Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`.
 - **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`, `season_look`) are declared in `project.godot` [shader_globals] and set by `WeatherView`; `spin_time` (the clock turning parts go by) is set by `SpinParts.tick`.
   A shader that uses one declares it `global uniform`; a new global needs its entry in `project.godot` too, or every shader using it fails to compile.
+- **A node's `global_position` is where it is drawn, not where it is in the world (Block's far world, 2026-12-26).** What each screen draws is kept centred on its camera (`WorldOrigin`), so far from the start the two differ by the origin.
+  Read a node's place in the world with `WorldOrigin.world_of(node)`, set one with `WorldOrigin.place(node, pos)`, and in a shader add the `world_origin` global to a world position (`docs/design/world-origin.md`); a node's own `position` under `main` is still its world position.
+  Place anything by climate through `WorldGenerator.latitude_deg` and `z_of_latitude`, never with a degrees-per-km number of its own (`docs/design/world.md`).
 - **Game data lives in `data/*.json`** (blocks, materials, curing, items, quality, carrying, durability, test kit, recipes, survival, fire, animals, tool forms, maps, action motions and the field guide text) and is validated at startup by `GameData`.
   Tune numbers there, not in code.
 - **New items, guide pages and art go in their own small file (Block, 2026-12-24; `DataParts`).** `data/items.json`, `data/guide.json` and `data/textures.json` were edited by most open pull requests at once, so beside each the game also reads every `*.json` in `data/items/`, `data/guide/` and `data/textures/` (in name order) and merges it in.
@@ -335,6 +338,7 @@ Systems, one file each:
 - [World details](docs/design/world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](docs/design/world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.
 - [World lighting](docs/design/world-lighting.md): sky, sun and moon, eye adaptation, held-light shadows.
+- [World origin](docs/design/world-origin.md): what each screen draws kept centred on its camera so the map can reach 65,536 blocks from the start, reading a node's place through `WorldOrigin.world_of`, the `world_origin` shader global (`WorldOrigin`).
 - [Authority helpers](docs/design/authority-helpers.md): the list of focused helpers `game_authority.gd` forwards to.
 
 ## Workflow
@@ -450,7 +454,7 @@ Two people work on this repository, each possibly with their own Claude session.
   New behaviour gets new smoke-test checks in the same branch.
 - **New items come with their art (decided by Block).** A branch that adds an item, placed piece or world object also adds its textures: an inventory icon in `data/textures.json` or the feature's own `data/textures/<feature>.json` (the smoke test checks every item has one) and its look in the world, following `docs/texture_style.md`.
   Block has the Python generator scripts that made the current art.
-- **Every art pull request carries its provenance record (asked for by Kyle, 2026-12-26).** A branch that adds or changes art or sound adds `docs/release/provenance/<yyyy-mm-dd>-<topic>.md`, saying how it was made and naming any third-party source and its licence, plus its row in `docs/release/asset-register.md`; the template and rules are in `docs/release/provenance/README.md`.
+- **Every art pull request carries its provenance record (asked for by Block and Kyle, 2026-12-26).** A branch that adds or changes art or sound adds `docs/release/provenance/<yyyy-mm-dd>-<topic>.md`, saying only how it was made and naming any third-party source and its licence; who or what tool made it, which account or plan, approvals and anything unknown go in the private vault, not in the public repository (Block, 2026-12-26: the public repository carries as little as possible); the template and rules are in `docs/release/provenance/README.md`.
 - **Progression check (asked for by Block, 2026-12-24, from the project review): `python3 tools/progression/progression_check.py`.** A report of the items nothing gives and the items nothing uses, read from recipes and their outputs, items' own process fields (`boils_into`, `crushes_into`, ...), blocks' `yields` and `drops`, the other `data/*.json` files, quoted ids in `scripts/`, and the guide's `sources` and `{item:...}` links, including the per-feature parts in `data/items/` and `data/guide/`.
   Run it from the repository root before and after a branch that adds or removes items, recipes or sources; it prints the short report, and `--named`, `--terminal`, `--all`, `--category CAT`, `--evidence ITEM` and `--json` show more.
   It only reports and never fails: it can't see an id that code builds from pieces, and a quoted id in a script means named, not given or used, so each line is a place to look, not proof.
@@ -479,6 +483,13 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Pull before starting** (`git pull` on `main`), then branch from it.
   A local copy on a developer's PC (Codex's, or a Remote Control session's) starts every session with `git fetch origin`; on `main` with a clean working tree it runs `git pull --ff-only origin main`, and on its own branch it merges `origin/main` in (asked for by Block, 2026-12-23).
   It never stashes, resets, rebases or force-pushes to get there: a copy with uncommitted changes or on another agent's branch is left as it is and reported to the person.
+- **Session hooks on a PC (asked for by Block, 2026-12-25, agreed by Kyle for his sessions too, 2026-12-26; `.claude/settings.json`).** Claude Code sessions on a developer's PC run two small scripts from `.claude/hooks/`; cloud threads in a project don't run a repository's hooks.
+  `session_start.sh` fetches `origin`'s `main` when a session starts or resumes and prints the branch, how far it is behind `main` and whether there are uncommitted changes.
+  It only reads and reports: the session still brings its copy up to date itself, by the rule above.
+  `check_gd.sh` has Godot parse a GDScript file right after Claude edits or writes it (`--check-only`) and shows the session any error at once.
+  It catches syntax errors and `:=` from a value with no type, not what only fails when the code runs (a typed array from a ternary, a static function named after a built-in method), so it replaces no test.
+  It needs Godot as the `GODOT` environment variable or on `PATH` (on Windows the console build, which prints errors), set on each PC and never in a committed file; without it, or before the project's first import, it does nothing.
+  Keep hooks few, quick and read-only: a hook never changes the working tree, git or settings, and a new one is proposed to Block or Kyle first, since it runs on both developers' PCs.
 - **Start of every session, and of every new task in a long session (Block, 2026-12-24).** Branches started on an old copy, or on top of other unmerged branches, caused most of the merge conflicts and some doubled work (`docs/report/2026-12-24-stale-clones.md`).
   Do these five things before building anything:
   1. `git fetch origin`, then start the new branch from it: `git switch -c <branch> origin/main`.

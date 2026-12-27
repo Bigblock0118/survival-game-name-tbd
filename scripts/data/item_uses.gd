@@ -22,39 +22,15 @@ static func _heading_re() -> RegEx:
 ## Written guide pages ("entry:ID") whose text names the item ({item:IID}),
 ## in reading order.
 static func entries_mentioning(iid: String) -> Array[String]:
-	var out: Array[String] = []
-	var tok := "{item:" + iid
-	for ch in GameData.guide_chapters():
-		for en in ch.get("entries", []):
-			for line in en.get("text", []):
-				var s := str(line)
-				var i := s.find(tok)
-				# The id must end there ("}" or "|"), so bark doesn't match bark_bucket.
-				if i >= 0 and s.substr(i + tok.length(), 1) in ["}", "|"]:
-					out.append("entry:" + str(en["id"]))
-					break
-	return out
+	# The id must end at its token's end, so bark doesn't match bark_bucket
+	# (`DataLookups.named_in`); read from a table built once.
+	return DataLookups.pages_naming_item(iid)
 
 
 ## Written pages that name a recipe making or using the item, for items the
 ## text never names directly.
 static func entries_by_recipe(iid: String) -> Array[String]:
-	var rids: Array[String] = []
-	for rid in GameData.recipes():
-		var r := GameData.recipe(rid)
-		if str(r.get("output", "")) == iid or str(r.get("input", "")) == iid or Crafting.all_uses(r).has(iid):
-			rids.append(rid)
-	var out: Array[String] = []
-	for ch in GameData.guide_chapters():
-		for en in ch.get("entries", []):
-			var joined := " ".join(PackedStringArray(en.get("text", [])))
-			for rid in rids:
-				var tok := "{recipe:" + rid
-				var i := joined.find(tok)
-				if i >= 0 and joined.substr(i + tok.length(), 1) in ["}", "|"]:
-					out.append("entry:" + str(en["id"]))
-					break
-	return out
+	return DataLookups.pages_naming_recipes(DataLookups.touching(iid))
 
 
 ## The guide pages to read about the item: pages naming it, else pages naming
@@ -73,7 +49,7 @@ static func guide_pages(iid: String) -> Array[String]:
 ## Recipes (not repairs) that take the item as stock or as a part, by recipe id.
 static func used_in(iid: String) -> Array[String]:
 	var out: Array[String] = []
-	for rid in GameData.recipes():
+	for rid in DataLookups.touching(iid):
 		var r := GameData.recipe(rid)
 		if r.get("kind", "") == "repair" or str(r.get("output", "")) == iid:
 			continue

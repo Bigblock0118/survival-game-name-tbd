@@ -16,10 +16,11 @@ static func run(t) -> void:
 	var spring_left := (28.0 - Calendar.day_of_year(0.0)) * day
 	var mid_summer := spring_left + 14.0 * day + 12.0
 	var mid_winter := spring_left + 70.0 * day + 12.0
-	# The same x, three latitudes: the start band, 4 km north, 2 km south.
+	# The same x, three latitudes: the start band, the far north band
+	# (44,000 blocks north) and the middle band south (20,000 blocks south).
 	var start := Vector3(40.5, 200.0, 512.0)
-	var north := Vector3(40.5, 200.0, 512.0 - 4000.0)
-	var south := Vector3(40.5, 200.0, 512.0 + 2000.0)
+	var north := Vector3(40.5, 200.0, 512.0 - 44000.0)
+	var south := Vector3(40.5, 200.0, 512.0 + 20000.0)
 	var lat_n := Climate.latitude_at(w, north)
 	var lat_s := Climate.latitude_at(w, south)
 	t.check(absf(Climate.latitude_at(w, start)) < 0.01 and lat_n > 15.0 and lat_s < -5.0,

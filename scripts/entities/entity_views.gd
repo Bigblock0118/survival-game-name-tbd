@@ -363,7 +363,7 @@ func _park_far_nodes(p: Vector3, keep: float) -> void:
 ## True when a parked kind of node at `pos` is drawn now: within the view
 ## distance, as the tiles are, or always without a focus (tests).
 func _node_in_range(pos: Vector3) -> bool:
-	return not _streaming() or _tile_dist(tile_of(pos), focus_node.global_position) <= view_distance + TILE * 0.5
+	return not _streaming() or _tile_dist(tile_of(pos), WorldOrigin.world_of(focus_node)) <= view_distance + TILE * 0.5
 
 
 func _spawn_parked(e: Dictionary) -> void:
@@ -382,7 +382,7 @@ func _rebuild_tiles(all := false) -> void:
 			_build_tile(k)
 		_dirty_tiles.clear()
 		return
-	var p := focus_node.global_position
+	var p := WorldOrigin.world_of(focus_node)
 	# Tiles marked while out of range wait apart and are looked at again only
 	# once the focus has moved WAIT_RECHECK_M: new land marks hundreds of
 	# them, and looking at all of them every frame cost about 0.5 ms (the
@@ -429,7 +429,7 @@ func _rebuild_tiles(all := false) -> void:
 func build_near_now() -> void:
 	if _streaming():
 		_focus_tile = Vector2i(-99999, -99999)
-		_stream_tiles(focus_node.global_position)
+		_stream_tiles(WorldOrigin.world_of(focus_node))
 	_rebuild_tiles(true)
 	_far.spawn_some(entities, -1, _spawn_parked)
 
@@ -575,14 +575,14 @@ func _process_system_views(delta: float) -> void:
 		if v.is_empty():
 			continue
 		var vc: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-		v.process(delta, entities, vc.global_position if vc != null else Vector3.ZERO, vc != null)
+		v.process(delta, entities, WorldOrigin.world_of(vc) if vc != null else Vector3.ZERO, vc != null)
 
 
 func _process_step(delta: float) -> void:
 	if not _falls.is_empty():
 		_step_falls(delta)
 	# Animals move every frame: ease their nodes toward the authority's state.
-	var cam_at := focus_node.global_position if focus_node != null and focus_node.is_inside_tree() else Vector3(INF, INF, INF)
+	var cam_at := WorldOrigin.world_of(focus_node) if focus_node != null and focus_node.is_inside_tree() else Vector3(INF, INF, INF)
 	for id in _animals:
 		var e := entities.get_entity(id)
 		if e.is_empty() or not _nodes.has(id):
@@ -636,7 +636,7 @@ func _process_step(delta: float) -> void:
 				(ch as AnimalRig).lying = lie   # bedded down (AnimalBeds)
 				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
 	if _streaming():
-		_stream_tiles(focus_node.global_position)
+		_stream_tiles(WorldOrigin.world_of(focus_node))
 	if not _far.queue.is_empty():
 		var tf := Time.get_ticks_usec()
 		_far.spawn_some(entities, FrameBudget.take(FarNodes.SPAWN_BUDGET_US), _spawn_parked)
@@ -670,8 +670,8 @@ func _process_step(delta: float) -> void:
 	var cam: Camera3D = null
 	if is_inside_tree():
 		cam = get_viewport().get_camera_3d()
-	if cam != null and cam.global_position.distance_to(_focus) > MODEL_REFOCUS_M:
-		_focus = cam.global_position
+	if cam != null and WorldOrigin.world_of(cam).distance_to(_focus) > MODEL_REFOCUS_M:
+		_focus = WorldOrigin.world_of(cam)
 		_models_dirty = true
 		if not _built_far:
 			# A camera is known: built trees take the near parts / far view
@@ -682,7 +682,7 @@ func _process_step(delta: float) -> void:
 	_rebuild_tiles()
 	# The tiles' parts drawn a block at a time, each within its own range of
 	# the camera (TileBatches; the draw call pass, 2026-12-21).
-	_batches.update(cam.global_position if cam != null else null)
+	_batches.update(WorldOrigin.world_of(cam) if cam != null else null)
 	var lt0 := Time.get_ticks_usec()
 	_log_batches.update(FrameBudget.take(LOG_BUDGET_US))
 	FrameBudget.spend(lt0)
