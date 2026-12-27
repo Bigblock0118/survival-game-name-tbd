@@ -16,6 +16,11 @@ extends RefCounted
 ## patchy ironstone bed of red hematite lies in the shale (or slate), weathered
 ## into brown limonite where it comes near the ground.
 ##
+## Chalk downs (Block, 2026-12-27, question 98601; docs/roadmap/chalk-and-flint.md):
+## in long winding belts the upper limestone beds are chalk, soft white rock
+## with bands of flint a block thick every 4 to 8 blocks (Block, question
+## 98602); the generator thins the soil over a belt so the chalk shows.
+##
 ## Static and stateless on purpose: WorldGenerator.fill_column runs on worker
 ## threads (see ChunkMesher's threading rule). Callers make their own noises
 ## with noises() and look the block ids up once with ids().
@@ -49,6 +54,18 @@ const IRON_FROM := 10
 const IRON_PATCH := -0.1           # patch noise over this has the bed (a bit over half the land)
 const IRON_THICK := 0.35           # patch noise over this: the bed is two blocks thick
 const LIMONITE_DEPTH := 4
+## Chalk downs: belts of chalk across the land, one every CHALK_PERIOD metres
+## along a direction that is fixed by the seed, wandering with a slow noise, so
+## the first map (1024 m, and long enough in every direction used) always holds
+## one. A belt's half width wobbles between CHALK_HALF.
+const CHALK_PERIOD := 1000.0
+const CHALK_HALF := [110.0, 175.0]   # a belt's half width, metres
+const CHALK_ANGLE := [0.35, 1.2]     # the belts' direction, radians from the x axis
+const CHALK_WANDER := 110.0          # how far a belt wanders, metres (slow noise)
+const CHALK_EDGE := 18.0             # ragged edge, metres (fast noise)
+const CHALK_THIN_FROM := 0.3        # belt strength from which the soil is thin
+const CHALK_FLINT_EVERY := 6         # a flint band in every slot of this many blocks of chalk (band 1 block, somewhere in its first 3)
+const CHALK_FLINT_PATCH := 0.65      # share of a band's 4 m patches that hold flint
 const REGION := 512
 ## Volcanic fields: one region in VOLCANO_CHANCE has one; in the first map
 ## exactly one of the three regions away from the start does (never the
@@ -135,11 +152,11 @@ static func _belt_zero(belt: FastNoiseLite, p: Vector2) -> Vector2:
 
 
 ## Block states [sandstone, shale, copper_ore, basalt, obsidian, slate,
-## hematite_ore, limonite_ore] (main thread; pass to workers).
+## hematite_ore, limonite_ore, chalk, flint_band] (main thread; pass to workers).
 static func ids() -> PackedInt32Array:
 	return PackedInt32Array([BlockRegistry.id("sandstone"), BlockRegistry.id("shale"), BlockRegistry.id("copper_ore"),
 		BlockRegistry.id("basalt"), BlockRegistry.id("obsidian"), BlockRegistry.id("slate"), BlockRegistry.id("hematite_ore"),
-		BlockRegistry.id("limonite_ore")])
+		BlockRegistry.id("limonite_ore"), BlockRegistry.id("chalk"), BlockRegistry.id("flint_band")])
 
 
 ## The volcanic field of region (rx, rz): [vent x, vent z, radius], or empty
@@ -349,6 +366,35 @@ static func tor_height(t: Vector2, x: int, z: int, world_seed: int) -> float:
 	return best
 
 
+## How deep into a chalk belt column (x, z) lies: 0 outside, 1 along the
+## belt's middle (a static function of the seed, like volcanic()). Belts run
+## across the land in one direction, a belt every CHALK_PERIOD metres, with a
+## wandering middle and a ragged edge; none over a volcanic field or a moor.
+static func chalk(x: float, z: float, world_seed: int, strata: FastNoiseLite, fold: FastNoiseLite) -> float:
+	var ang: float = float(CHALK_ANGLE[0]) + WorldGenerator.hash3(11, SALT + 90, 13, world_seed) * (float(CHALK_ANGLE[1]) - float(CHALK_ANGLE[0]))
+	var off := WorldGenerator.hash3(12, SALT + 91, 14, world_seed) * CHALK_PERIOD
+	var u := x * cos(ang) + z * sin(ang) + fold.get_noise_2d(x * 0.55 + 400.0, z * 0.55 - 250.0) * CHALK_WANDER * 2.0 \
+		+ strata.get_noise_2d(x * 0.6 + 40.0, z * 0.6) * CHALK_EDGE
+	var p := fposmod(u + off, CHALK_PERIOD) - CHALK_PERIOD * 0.5
+	var along := x * -sin(ang) + z * cos(ang)
+	var half := lerpf(float(CHALK_HALF[0]), float(CHALK_HALF[1]), 0.5 + 0.5 * fold.get_noise_2d(along * 0.6 - 900.0, 77.0))
+	return clampf(1.0 - absf(p) / half, 0.0, 1.0)
+
+
+## The block at k blocks above the bottom of the limestone beds, in chalk:
+## chalk, with a band of flint (flint_band, one block) in each slot of
+## CHALK_FLINT_EVERY blocks at a height the seed picks (the band follows the
+## beds, so it folds with them), in 4 m patches. ore_ids: from ids().
+static func chalk_rock(x: int, y: int, z: int, world_seed: int, k: int, ore_ids: PackedInt32Array) -> int:
+	var slot := floori(float(k) / float(CHALK_FLINT_EVERY))
+	var at := k - slot * CHALK_FLINT_EVERY
+	if at != int(WorldGenerator.hash3(slot, SALT + 95, 0, world_seed) * 3.0):
+		return ore_ids[8]
+	if WorldGenerator.hash3(x >> 2, SALT + 96 + slot, z >> 2, world_seed) < CHALK_FLINT_PATCH:
+		return ore_ids[9]
+	return ore_ids[8]
+
+
 ## Height of the fold at column (x, z), blocks.
 static func fold_offset(x: float, z: float, fold: FastNoiseLite) -> float:
 	var u := x * 0.8 + z * 0.6 + fold.get_noise_2d(x, z) * FOLD_WARP
@@ -406,8 +452,9 @@ static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold:
 ## The rock at (x, y, z) in a column whose beds are col (from column()) and
 ## whose ground is at height h (basalt lies under the ground of a volcanic
 ## field, obsidian near it round the vent; the ironstone bed is limonite
-## within LIMONITE_DEPTH of it). ore_ids: from ids().
-static func rock(x: int, y: int, z: int, world_seed: int, col: Vector4, ore_ids: PackedInt32Array, h: int) -> int:
+## within LIMONITE_DEPTH of it). ore_ids: from ids(). chalk_in: how deep into a
+## chalk belt the column lies (chalk(); 0 for none).
+static func rock(x: int, y: int, z: int, world_seed: int, col: Vector4, ore_ids: PackedInt32Array, h: int, chalk_in := 0.0) -> int:
 	if col.z > 0.0:
 		var depth := h - y
 		if depth < roundi(lerpf(float(BASALT_DEPTH[0]), float(BASALT_DEPTH[1]), col.z)):
@@ -422,6 +469,8 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector4, ore_ids:
 	if s < 0.0:
 		return VoxelDefs.GRANITE
 	if s >= LIMESTONE_FROM:
+		if chalk_in > 0.0 and col.z == 0.0:
+			return chalk_rock(x, y, z, world_seed, y - ceili(col.x + LIMESTONE_FROM), ore_ids)
 		return VoxelDefs.CHERT if WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed) < CHERT_CHANCE else VoxelDefs.LIMESTONE
 	var roll := WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed + SALT)
 	if col.y > 0.0 and roll < ORE_FAULT_CHANCE * col.y:
