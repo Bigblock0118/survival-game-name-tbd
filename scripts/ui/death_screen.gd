@@ -157,7 +157,7 @@ static func texts(info: Dictionary) -> Dictionary:
 		lines.append(lived_text(lived))
 	var at: Vector3 = info.get("at", Vector3.ZERO)
 	var spawn: Vector3 = info.get("spawn", at)
-	lines.append("Everything you carried lies where you fell, %s." % where_text(at, spawn))
+	lines.append("Everything you carried lies heaped beside your body where you fell, %s." % where_text(at, spawn))
 	if bool(info.get("camp", false)):
 		lines.append("Your clothes stay on you. You wake on your bed at camp, with fresh strength.")
 	else:
