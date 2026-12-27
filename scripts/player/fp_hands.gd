@@ -151,12 +151,23 @@ static func build(parent: Node3D, item_id: String, look: Array, mat: Callable, l
 
 ## A forearm from the wrist to the elbow, named so a baked motion can turn it
 ## (aim) about the wrist; it keeps its rest direction and length as meta.
+## Its box starts "sink_m" back inside the fist, so no end face or gap shows
+## at the wrist from any side (Block, 2026-12-27: gaps circled on the promo
+## stills); "wrist" and "len" stay the wrist-to-elbow line the motions aim.
 static func _arm(parent: Node3D, n: String, wrist: Vector3, elbow: Vector3, w: float, m: Material) -> void:
-	var mi := PlayerModel._strap(parent, wrist, elbow, w, w, m)
+	var dir := (elbow - wrist).normalized()
+	var sink := sink_m()
+	var mi := PlayerModel._strap(parent, wrist - dir * sink, elbow, w, w, m)
 	mi.name = n
 	mi.set_meta("wrist", wrist)
 	mi.set_meta("len", wrist.distance_to(elbow))
-	mi.set_meta("rest_dir", (elbow - wrist).normalized())
+	mi.set_meta("box_len", wrist.distance_to(elbow) + sink)
+	mi.set_meta("rest_dir", dir)
+
+
+## How far a forearm's box reaches back into its fist past the wrist, m.
+static func sink_m() -> float:
+	return clampf(float(cfg().get("sink_m", 0.04)), 0.0, 0.1)
 
 
 ## Stretch a forearm ("r" or "l") of the hands built by build() from its
@@ -183,7 +194,9 @@ static func aim(hands: Node3D, side: String, to, hand = null) -> void:
 	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
 	if x.dot(Vector3.RIGHT) < 0.0:
 		x = -x
-	mi.transform = Transform3D(Basis(x, y * (length / rest_len), x.cross(y)), a + y * length * 0.5)
+	var sink := float(mi.get_meta("box_len")) - rest_len
+	var box := length + sink
+	mi.transform = Transform3D(Basis(x, y * (box / (rest_len + sink)), x.cross(y)), a - y * sink + y * box * 0.5)
 
 
 ## Where a forearm ("r" or "l") of the hands built by build() starts, in the
@@ -226,8 +239,8 @@ static func points(hands: Node3D, rest := false) -> Dictionary:
 		var arm := hands.get_node_or_null("arm_" + side) as Node3D
 		if arm == null:
 			continue
-		var half := float(arm.get_meta("len")) * 0.5
-		out["arm_" + side] = (arm.get_meta("wrist") as Vector3) + (arm.get_meta("rest_dir") as Vector3) * half * 2.0 if rest else arm.position + arm.basis.y * half
+		var half := float(arm.get_meta("box_len")) * 0.5
+		out["arm_" + side] = (arm.get_meta("wrist") as Vector3) + (arm.get_meta("rest_dir") as Vector3) * float(arm.get_meta("len")) if rest else arm.position + arm.basis.y * half
 	var left := hands.get_node_or_null("hand_l") as Node3D
 	if left != null:
 		out["hand_l"] = left.get_meta("rest") if rest else left.position

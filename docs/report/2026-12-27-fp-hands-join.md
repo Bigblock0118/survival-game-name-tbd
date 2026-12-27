@@ -8,6 +8,7 @@ What the player sees:
 
 - During a swing each forearm runs from its fist down out of the bottom of the view, instead of swinging round the grip with the tool (strike, cut, dig) or pointing at the camera as a loose block (the baked chop).
 - With nothing in the hand, the fist sits a little higher so its forearm shows.
+- No gap or step shows where the forearm meets the fist: each forearm starts inside its fist (Block circled the gaps on the first pictures).
 - A haft, axe head, flake, cord or other part held to join shows in the hand that holds it; the off-hand draws its item in a left fist with its forearm.
 - A part-built piece shows as the tool it is becoming.
 - Holding R to join brings both hands up together in front of the chest, each with what it holds, and the joined piece shows after each step; the hands ease back down after the last join.

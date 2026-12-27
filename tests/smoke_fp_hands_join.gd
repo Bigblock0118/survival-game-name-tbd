@@ -14,6 +14,7 @@ static func run(t) -> void:
 	_parts_show(t, fb)
 	_hands_come_together(t, fb)
 	_forearms_stay_joined(t, fb)
+	_no_gap_at_wrist(t, fb)
 	cam.queue_free()
 
 
@@ -125,3 +126,42 @@ static func _forearms_stay_joined(t, fb: ActionFeedback) -> void:
 		"mid-strike the elbow stays on the shoulder instead of swinging round the grip with the tool")
 	fb._motion = ""
 	fb._process(0.0)
+
+
+## Each forearm's box starts inside its fist, at rest and mid-swing, so no
+## gap or end face shows at the wrist (Block, 2026-12-27, circled on the
+## before and after stills).
+static func _no_gap_at_wrist(t, fb: ActionFeedback) -> void:
+	var fist_sz := FpHands._v(FpHands.cfg().get("fist"), Vector3(0.09, 0.1, 0.085))
+	var bad := ""
+	for st in [["hands", "", "", 0.0], ["haft", "stone_axe_head", "", 0.0], ["hafted_stone_axe", "", "chop", 0.6], ["hammerstone", "", "strike", 0.4]]:
+		fb.set_offhand(str(st[1]))
+		fb.set_tool(str(st[0]))
+		fb.set_tool(str(st[0]))
+		if str(st[2]) != "":
+			fb.play_motion(str(st[2]), 1.0)
+			fb._process(float(st[3]) * fb._motion_len)
+		var holders: Array = [fb._tool_pivot.get_node_or_null("FpHands"), fb._off_root.get_node_or_null("FpHandsOff")]
+		for hands in holders:
+			if hands == null or (hands as Node).is_queued_for_deletion():
+				continue
+			for arm_n in ["arm_r", "arm_l"]:
+				var arm := (hands as Node3D).get_node_or_null(arm_n) as MeshInstance3D
+				if arm == null:
+					continue
+				var near_end: Vector3 = arm.position - arm.basis.y * (arm.mesh as BoxMesh).size.y * 0.5
+				var inside := false
+				for f in (hands as Node3D).find_children("*", "MeshInstance3D", true, false):
+					var mi := f as MeshInstance3D
+					if not (mi.mesh is BoxMesh) or not (mi.mesh as BoxMesh).size.is_equal_approx(fist_sz):
+						continue
+					var local: Vector3 = near_end if mi.get_parent() == hands else (mi.get_parent() as Node3D).transform.affine_inverse() * near_end
+					local = mi.transform.affine_inverse() * local
+					if absf(local.x) <= fist_sz.x * 0.5 and absf(local.y) <= fist_sz.y * 0.5 and absf(local.z) <= fist_sz.z * 0.5:
+						inside = true
+				if not inside:
+					bad += " %s %s %s;" % [st[0], st[2], arm_n]
+		fb._motion = ""
+		fb._process(0.0)
+	fb.set_offhand("")
+	t.check(bad == "", "every forearm starts inside its fist, at rest and mid-swing%s" % bad)
