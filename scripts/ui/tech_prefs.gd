@@ -6,18 +6,19 @@ class_name TechPrefs
 ## CoopPrefs; the values sit in Engine metadata (CLAUDE.md on static vars).
 ## Tests pass persist = false so they never touch the player's file.
 
+const DEFAULT_ENDS := true
 const META := "tech_prefs"
 const SECTION := "tech_tree"
 
 
 static func _values() -> Dictionary:
 	if not Engine.has_meta(META):
-		var d := {"mode": TechGraph.MODE_FOUND, "off": "", "ends": false}
+		var d := {"mode": TechGraph.MODE_FOUND, "off": "", "ends": DEFAULT_ENDS}
 		var cf := ConfigFile.new()
 		if cf.load(Units.SETTINGS_PATH) == OK:
 			d["mode"] = clean_mode(str(cf.get_value(SECTION, "mode", TechGraph.MODE_FOUND)))
 			d["off"] = str(cf.get_value(SECTION, "off", ""))
-			d["ends"] = bool(cf.get_value(SECTION, "ends", false))
+			d["ends"] = bool(cf.get_value(SECTION, "ends", DEFAULT_ENDS))
 		Engine.set_meta(META, d)
 	return Engine.get_meta(META)
 
