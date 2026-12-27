@@ -8941,7 +8941,7 @@ func _test_m41_bows(site: Vector3i) -> void:
 	authority.give_stack(1, Quality.make_stack("sinew"))
 	authority.give(1, "chert_flake", 1)
 	var r: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "arrow")
-	var arrow: Dictionary = r.get("output", {})
+	var arrow: Dictionary = r.get("output", {}).duplicate(true)   # snapshot before stacking changes the held arrow
 	check(r.get("completed", false) and arrow.get("item", "") == "arrow" and arrow["state"]["mods"].has(1.15) and authority.count_item(1, "feathers") == 0,
 		"a willow rod, an arrowhead, birch tar, feathers and sinew make an arrow")
 	check(GameData.item("arrow")["category"] == "ammo" and Inventory.stack_limit("arrow") > 1, "arrows are ammunition and stack")
