@@ -2,10 +2,11 @@
 docs/roadmap/iron-forge.md):
   stone_anvil  a dressed block of hard stone, a little wider at the foot, its top ground flat and smooth
   iron_anvil   a block anvil of wrought iron set in the top of a sawn wooden stump
-  fan_blower   a wooden fan case on a low frame: a round drum with a crank on one side, a pulley
+  fan_blower   a snail-shaped wooden fan case on a low trestle, a crank on one side, a pulley
                wheel for a mill belt on the other and a square spout at the front for the tuyere
-  iron_fan     the same fan with a case of riveted iron sheet on an iron-shod frame, its spout
-               longer, an iron pulley and crank (asked for by Block, 2026-12-27: "make metal blower as well")
+  iron_fan     a smith's hand blower drawn after the old cast and sheet iron ones (asked for by Block,
+               2026-12-27: "make metal blower as well", then "use actually forge blowers as reference"):
+               a snail-shaped iron case with a round outlet, a gear case and long crank, a three-legged stand
 
 Each model is a grid of small cells, y up, standing on the ground. From them this script writes
   - the 64x64 inventory icons, `assets/textures/items/<id>.png`, drawn by
@@ -111,53 +112,128 @@ RIVET = (86, 84, 86)
 
 
 def fan_blower():
-    """A round wooden case 50 cm across and 30 wide on two low skids, its spout to the front (+z).
-    A crank on the left (-x) end of the iron axle, a pulley wheel for a belt on the right (+x)."""
+    """A wooden fan case shaped like a snail shell, about 50 cm across and 20 wide, on a low wooden
+    trestle, its spout leaving the case's widest turn toward the front (+z). A crank on the left (-x)
+    end of the iron axle, a pulley wheel for a mill belt on the right (+x)."""
     return _fan(False)
 
 
 def iron_fan():
-    """The fan with its case of iron sheet riveted along the seams, on skids shod with iron."""
+    """A smith's hand blower after the old cast and sheet iron ones: a snail-shaped iron fan case
+    about 45 cm across with its round outlet pipe, a gear case at its side with a long crank and
+    wooden knob, the whole on a three-legged iron stand, and a small pulley for a mill belt."""
     return _fan(True)
+
+
+def _volute(g, cx0, cx1, cy, cz, r0, r1, side_col, rim_col):
+    """A fan case across x from cx0 to cx1: a disc whose edge widens from r0 to r1 round one turn,
+    starting at the top (toward -z) and ending at the top again, where the outlet leaves forward."""
+    for x in range(cx0, cx1 + 1):
+        for y in range(cy - r1 - 1, cy + r1 + 2):
+            for z in range(cz - r1 - 1, cz + r1 + 2):
+                dy, dz = y + 0.5 - cy, z + 0.5 - cz
+                d = math.hypot(dy, dz)
+                ang = (math.atan2(-dz, dy) + 2 * math.pi) % (2 * math.pi)   # 0 at the top, round toward -z
+                r = r0 + (r1 - r0) * ang / (2 * math.pi)
+                if d > r:
+                    continue
+                if x in (cx0, cx1):
+                    g.put(x, y, z, rim_col(x, y, z) if d > r - 1.0 else side_col(x, y, z))
+                elif d > r - 1.0:
+                    g.put(x, y, z, rim_col(x, y, z))
 
 
 def _fan(iron):
     g = Grid(V)
-    R = 10
-    cy = 13
-    for x in range(-6, 6):   # the drum, across x
-        for y in range(cy - R, cy + R):
-            for z in range(-R, R):
+    if iron:
+        sheet = lambda x, y, z: pick(SHEET, x // 2, y // 3, z // 3)
+        rim = lambda x, y, z: RIVET if (y + z) % 4 == 0 and x in (-2, 3) else SEAM
+        cy, r0, r1 = 25, 6, 12
+        _volute(g, -2, 3, cy, 0, r0, r1, sheet, rim)
+        for z in range(0, 17):   # the round outlet pipe, off the widest turn at the top, to the front
+            for x in range(-1, 3):
+                for y in range(cy + r1 - 4, cy + r1 + 1):
+                    d = math.hypot(x - 0.5, y - (cy + r1 - 2))
+                    if d > 2.6 or (d < 1.5 and z < 16):
+                        continue
+                    g.put(x, y, z, SEAM if z in (15, 16) else pick(SHEET, z // 3, y))
+        for z in (15, 16):   # its flange, to meet the tuyere
+            for x in range(-2, 4):
+                for y in range(cy + r1 - 5, cy + r1 + 2):
+                    if math.hypot(x - 0.5, y - (cy + r1 - 2)) <= 3.4:
+                        g.put(x, y, z, SEAM)
+        for x in range(-6, -2):   # the gear case at the side, smaller than the fan case, its cap on top
+            for y in range(cy - 3, cy + 7):
+                for z in range(-3, 3):
+                    if math.hypot(max(0, abs(y + 0.5 - cy - 2) - 3), max(0, abs(z + 0.5) - 1)) > 2.6:
+                        continue
+                    g.put(x, y, z, SEAM if x == -6 and (y + z) % 5 == 0 else pick(IRON, x, y // 2, z // 2))
+        for x in (-5, -4):
+            for z in (-1, 0):
+                g.put(x, cy + 7, z, RIVET)
+        for x in range(-9, -6):   # the crank's shaft out of the gear case, high up
+            for y in (cy + 4, cy + 5):
+                for z in (-1, 0):
+                    g.put(x, y, z, pick(IRON, x, y, z))
+        for y in range(cy - 6, cy + 6):   # the long crank arm hanging down
+            for z in (-1, 0):
+                g.put(-9, y, z, pick(IRON, y, z))
+        for x in range(-14, -9):   # its wooden knob
+            for y in (cy - 7, cy - 6):
+                for z in (-1, 0):
+                    g.put(x, y, z, pick(WOOD, x, y, z))
+        for x in range(4, 7):   # the axle on through to a small pulley for a belt
+            for y in (cy - 1, cy):
+                for z in (-1, 0):
+                    g.put(x, y, z, pick(IRON, x, y, z))
+        for y in range(cy - 4, cy + 4):
+            for z in range(-4, 4):
                 d = math.hypot(y + 0.5 - cy, z + 0.5)
-                if d > R:
-                    continue
-                side = x in (-6, 5)
-                rim = abs(d - (R - 0.6)) < 0.6
-                if iron and side:
-                    g.put(x, y, z, (RIVET if _h(y, z) % 3 == 0 else SEAM) if rim else pick(SHEET, y // 4, z // 4))
-                elif iron and d > R - 1.2:
-                    g.put(x, y, z, RIVET if x in (-5, 4) and (y + z) % 3 == 0 else (SEAM if x == 0 else pick(SHEET, x // 3, y, z)))
-                elif side:
-                    g.put(x, y, z, WOOD_DARK if rim else pick(WOOD, y // 3))
-                elif d > R - 1.2:
-                    g.put(x, y, z, WOOD_DARK if (y + z) % 4 == 0 else pick(WOOD, y, z))
-    for z in range(0, 20 if iron else 16):   # the square spout, low at the front
-        for x in range(-3, 3):
-            for y in range(cy - R, cy - R + 6):
-                edge = x in (-3, 2) or y in (cy - R, cy - R + 5)
-                if edge:
-                    if iron:
-                        g.put(x, y, z + R - 2, RIVET if z % 5 == 2 and x in (-3, 2) else pick(SHEET, z // 4, y))
-                    else:
-                        g.put(x, y, z + R - 2, pick(WOOD, z // 4))
-    for z in range(-R + 1, R + 2):   # the skids
+                if d <= 4:
+                    for x in (7, 8, 9):
+                        g.put(x, y, z, LEATHER if x == 8 and d > 3 else (SEAM if d > 3 else pick(IRON, y, z)))
+        # the three-legged stand: a ring under the case, legs splayed to the ground
+        hub_y = cy - r0 - 1
+        for (fx, fz) in ((0.5, 14.0), (-11.0, -9.0), (12.0, -9.0)):
+            for y in range(0, hub_y + 1):
+                f = 1.0 - y / hub_y
+                lx = int(round(0.5 + (fx - 0.5) * f))
+                lz = int(round(0.0 + fz * f))
+                foot = 2 if y == 0 else 0   # a broad cast foot on the ground
+                for ox in range(-foot, 2 + foot):
+                    for oz in range(-foot, 2 + foot):
+                        g.put(lx + ox - 1, y, lz + oz - 1, SEAM if y < 2 else pick(IRON, y // 3, lx, lz))
+                if 0 < y < hub_y - 1:   # the legs are flat cast bars, wider one way
+                    g.put(lx + (1 if fx > 0.5 else -2), y, lz, pick(IRON, y, lx))
+        for x in range(-3, 5):
+            for z in range(-3, 3):
+                g.put(x, hub_y, z, pick(IRON, x, z))
+        return g
+    side = lambda x, y, z: WOOD_DARK if (y // 2 + z // 2 + x) % 7 == 0 else pick(WOOD, y // 3)
+    rim = lambda x, y, z: WOOD_DARK if (y + z) % 4 == 0 else pick(WOOD, y, z)
+    cy, r0, r1 = 17, 7, 12
+    _volute(g, -4, 3, cy, 0, r0, r1, side, rim)
+    for z in range(0, 18):   # the square spout off the widest turn, to the front
+        for x in range(-2, 2):
+            for y in range(cy + r1 - 5, cy + r1 + 1):
+                if x in (-2, 1) or y in (cy + r1 - 5, cy + r1):
+                    g.put(x, y, z, WOOD_DARK if z in (16, 17) else pick(WOOD, z // 4, y))
+    for z in range(-12, 12):   # the trestle: two long rails on four posts
         for x in (-6, -5, 4, 5):
-            for y in (0, 1, 2):
-                g.put(x, y, z, (SEAM if y == 0 else WOOD_DARK) if iron else WOOD_DARK)
-    for x in range(-9, 9):   # the iron axle through the case
+            for y in (5, 6):
+                g.put(x, y, z, WOOD_DARK)
+    for (x, z) in ((-6, -12), (-6, 10), (4, -12), (4, 10)):
+        for y in range(0, 5):
+            for ox in (0, 1):
+                for oz in (0, 1):
+                    g.put(x + ox, y, z + oz, pick(WOOD, x, y, z))
+    for x in range(-6, 6):   # cross bars under the case
+        for z in (-4, 3):
+            g.put(x, 7, z, WOOD_DARK)
+    for x in range(-9, 6):
         for y in (cy - 1, cy):
             for z in (-1, 0):
-                if x < -6 or x > 5:
+                if x < -4 or x > 3:
                     g.put(x, y, z, pick(IRON, x, y, z))
     for y in range(cy, cy + 6):   # the crank arm, then its wooden handle
         for z in (-1, 0):
@@ -171,13 +247,8 @@ def _fan(iron):
             d = math.hypot(y + 0.5 - cy, z + 0.5)
             if d > 5:
                 continue
-            for x in (7, 8, 9):
-                if x == 8 and d > 4:
-                    g.put(x, y, z, LEATHER)
-                elif iron:
-                    g.put(x, y, z, SEAM if d > 4 else pick(IRON, y, z))
-                else:
-                    g.put(x, y, z, WOOD_DARK if d > 4 else WOOD[1])
+            for x in (6, 7, 8):
+                g.put(x, y, z, LEATHER if x == 7 and d > 4 else (WOOD_DARK if d > 4 else WOOD[1]))
     return g
 
 

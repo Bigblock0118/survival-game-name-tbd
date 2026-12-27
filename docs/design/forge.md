@@ -45,7 +45,7 @@ Numbers are in `data/metal.json` ("forge", "iron_heat") and `data/survival.json`
 
 ## Fans (`Machines`, kind `fan`; question 99805 (b))
 
-- The wooden fan (`fan_blower`: plank case and vanes, leather, stakes and a fireclay spout) and the iron fan (`iron_fan`, asked for by Block, 2026-12-27: a riveted iron-sheet case forged at the anvil) are machines of kind `fan`, set with their spout to a fire like the mill bellows.
+- The wooden fan (`fan_blower`: a snail-shaped plank case on a trestle, leather, stakes and a fireclay spout) and the iron fan (`iron_fan`, asked for by Block, 2026-12-27: a snail-shaped iron case forged at the anvil, a gear case and long crank, a three-legged stand, drawn after old smith's hand blowers) are machines of kind `fan`, set with their spout to a fire like the mill bellows.
 - Belted to a mill shaft (`min_w` to `max_w`), while a fire burns in front of it, a fan keeps it blasting `keep_h` ahead and as hot as pot bellows (`hot_until`).
 - Hold E cranks it by hand (`Machines.crank`, the `hold_e` hook), each turn keeping it `hand_keep_h` ahead; a fan with a fire burning in front of it isn't picked up by hold E (`take_up_if`).
 - The iron fan also sets `fan_until`, and `Smelting.target_c` adds `iron_c` while it blows (`Machines.iron_fan_blowing`).

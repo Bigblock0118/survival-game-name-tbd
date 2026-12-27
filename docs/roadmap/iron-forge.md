@@ -30,7 +30,8 @@ Next step: the four smoke shards, then ready for review.
 - What this step covers (question 99806): **decided by Block (2026-12-27): the hearth, anvils, the fan and iron's working heat; forge welding, steeled edges, quenching and tempering come in the next steps.**
 - The trip hammer on iron (question 99807): **decided by Block (2026-12-27): it beats blooms and draws iron bars and sheet, only for a piece brought hot from a forge hearth next to it.**
 - An iron fan as well as the wooden one: **asked for by Block (2026-12-27): "art is good make metal blower as well".**
-  Built as a second fan with a riveted iron-sheet case, forged on an anvil from an iron sheet and rivets, cranked or belted like the wooden fan and blowing hotter (its look was shown to Block first).
+  Built as a second fan forged on an anvil from an iron sheet and rivets, cranked or belted like the wooden fan and blowing hotter.
+  Its look: **asked for by Block (2026-12-27): "use actually forge blowers as reference."** It is drawn after old hand-cranked smith's blowers (a snail-shaped iron case with a round outlet, a gear case with a long crank, a three-legged stand), and the wooden fan got a snail-shaped case on a trestle; Block: "the art looks good now".
 
 ## As built (first draft on branch `claude/project-thread-dtm7iz`, pull request 998)
 
