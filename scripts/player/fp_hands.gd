@@ -51,10 +51,8 @@ static func build_off(parent: Node3D, look: Array, mat: Callable) -> Node3D:
 	var m: Material = mat.call(look)
 	var fist := _v(c.get("fist"), Vector3(0.09, 0.1, 0.085))
 	var at := _v(oc.get("at"), Vector3(0.0, -0.06, 0.02))
-	var wo := _v(c.get("wrist"), Vector3(0.012, -0.055, 0.05)) - _v(c.get("at"), Vector3.ZERO)
 	var elbow := _v(oc.get("elbow"), Vector3(-0.13, -0.34, 0.42))
-	_fist(root, at, fist, float(c.get("tilt", -35.0)), m, -1.0)
-	_arm(root, "arm_l", at + Vector3(-wo.x, wo.y, wo.z), elbow, float(c.get("arm_w", 0.085)), m)
+	_limb(root, root, "l", at, at, elbow, fist, float(c.get("arm_w", 0.085)), m, -1.0)
 	for mi in root.get_children():
 		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
@@ -121,13 +119,10 @@ static func build(parent: Node3D, item_id: String, look: Array, mat: Callable, l
 	var m: Material = mat.call(look)
 	var lay := layout(item_id)
 	var fist := _v(c.get("fist"), Vector3(0.09, 0.1, 0.085))
-	var tilt := float(c.get("tilt", -35.0))
 	var w := float(c.get("arm_w", 0.085))
 	var right: Vector3 = lay["right"]
-	var wrist_off := _v(c.get("wrist"), Vector3(0.012, -0.055, 0.05)) - _v(c.get("at"), Vector3.ZERO)
 	var elbow := _v(c.get("elbow"), Vector3(0.13, -0.34, 0.42))
-	_fist(root, right, fist, tilt, m)
-	_arm(root, "arm_r", right + wrist_off, elbow, w, m)
+	_limb(root, root, "r", right, right, elbow, fist, w, m, 1.0)
 	if lay["left"] != null and left_free:
 		var left: Vector3 = lay["left"]
 		# The left fist sits in its own node, so a baked motion can move it off
@@ -137,10 +132,7 @@ static func build(parent: Node3D, item_id: String, look: Array, mat: Callable, l
 		hl.position = left
 		hl.set_meta("rest", left)
 		root.add_child(hl)
-		_fist(hl, Vector3.ZERO, fist, tilt, m)
-		var lw := Vector3(-wrist_off.x, wrist_off.y, wrist_off.z)
-		_arm(root, "arm_l", left + lw, lay["left_elbow"], w, m)
-		(root.get_node("arm_l") as Node3D).set_meta("wrist_off", lw)
+		_limb(hl, root, "l", Vector3.ZERO, left, lay["left_elbow"], fist, w, m, -1.0)
 		for mi in hl.get_children():
 			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mi in root.get_children():
@@ -149,37 +141,46 @@ static func build(parent: Node3D, item_id: String, look: Array, mat: Callable, l
 	return root
 
 
+## A hand at the end of its forearm, the way other blocky games draw a
+## first-person arm (Block, 2026-12-27: "the hand and arm should connect more
+## realistically", "use othe blocky art style games as reference"): the fist
+## is the forearm's end, turned with it and a little wider, so hand and arm
+## read as one straight limb and a swing moves the elbow, not the wrist.
+## fist_parent holds the fist (the left one's own node), arm_parent the
+## forearm; at is the fist's centre in fist_parent, at_arm the same point in
+## arm_parent; elbow is where the forearm runs to (arm_parent's space).
+static func _limb(fist_parent: Node3D, arm_parent: Node3D, s: String, at: Vector3, at_arm: Vector3, elbow: Vector3, sz: Vector3, w: float, m: Material, side: float) -> void:
+	var dir := (elbow - at_arm).normalized()
+	_fist(fist_parent, s, at, sz, m, side)
+	_turn_fist(fist_parent, s, -dir)
+	var off := dir * sz.y * 0.5
+	_arm(arm_parent, "arm_" + s, at_arm + off, elbow, w, m)
+	var mi := arm_parent.get_node("arm_" + s) as Node3D
+	mi.set_meta("wrist_off", off)
+	mi.set_meta("hand_half", sz.y * 0.5)
+	mi.set_meta("hand_at", at_arm)
+
+
 ## A forearm from the wrist to the elbow, named so a baked motion can turn it
 ## (aim) about the wrist; it keeps its rest direction and length as meta.
 ## Its box starts "sink_m" back inside the fist, so no end face or gap shows
-## at the wrist from any side (Block, 2026-12-27: gaps circled on the promo
-## stills); "wrist" and "len" stay the wrist-to-elbow line the motions aim.
+## at the wrist; "wrist" and "len" stay the wrist-to-elbow line the motions aim.
 static func _arm(parent: Node3D, n: String, wrist: Vector3, elbow: Vector3, w: float, m: Material) -> void:
 	var dir := (elbow - wrist).normalized()
 	var sink := sink_m()
-	var mi := PlayerModel._strap(parent, wrist - dir * sink, elbow, w, w, m)
+	var past := past_m()
+	var mi := PlayerModel._strap(parent, wrist - dir * sink, elbow + dir * past, w, w, m)
 	mi.name = n
 	mi.set_meta("wrist", wrist)
 	mi.set_meta("len", wrist.distance_to(elbow))
-	mi.set_meta("box_len", wrist.distance_to(elbow) + sink)
+	mi.set_meta("box_len", wrist.distance_to(elbow) + sink + past)
+	mi.set_meta("past", past)
 	mi.set_meta("rest_dir", dir)
 	mi.transform = Transform3D(_arm_basis(dir), mi.position)
-	# The wrist: a short block turned halfway between the fist and the
-	# forearm, so the bend steps down in two small turns instead of one
-	# sharp corner (Block, 2026-12-27: "smoothed out more").
-	var wb := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	var wsz := _v(cfg().get("wrist_box"), Vector3(0.98, 0.05, 0.98))
-	bm.size = Vector3(w * wsz.x, wsz.y, w * wsz.z)
-	wb.mesh = bm
-	wb.material_override = m
-	wb.name = n.replace("arm", "wrist")
-	parent.add_child(wb)
-	_place_wrist(wb, wrist, dir)
 
 
-## A forearm's turn: y along it, x kept as near the fist's x (right) as it
-## can be, so its side faces run on from the fist's instead of rolling.
+## A limb's turn: y along it, x kept as near right as it can be, so the
+## forearm's side faces run on from the fist's instead of rolling.
 static func _arm_basis(y: Vector3) -> Basis:
 	var x := Vector3.RIGHT - y * y.dot(Vector3.RIGHT)
 	if x.length() < 0.1:
@@ -188,19 +189,16 @@ static func _arm_basis(y: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
-## Puts a wrist block at the wrist, turned halfway between the fist (its
-## tilt) and the forearm running toward `dir`.
-static func _place_wrist(wb: Node3D, wrist: Vector3, dir: Vector3) -> void:
-	var fist := Quaternion(Basis.from_euler(Vector3(deg_to_rad(float(cfg().get("tilt", -35.0))), 0, 0)))
-	var up := -dir
-	var ab := _arm_basis(up)
-	var q := fist.slerp(Quaternion(ab.orthonormalized()), 0.5)
-	wb.transform = Transform3D(Basis(q), wrist - up * float(cfg().get("wrist_drop_m", 0.018)))
-
-
 ## How far a forearm's box reaches back into its fist past the wrist, m.
 static func sink_m() -> float:
 	return clampf(float(cfg().get("sink_m", 0.04)), 0.0, 0.1)
+
+
+## How far a forearm's box runs on past the elbow, m, so it always leaves
+## the view instead of ending in a block end on screen, as other blocky
+## games draw the arm.
+static func past_m() -> float:
+	return clampf(float(cfg().get("past_m", 0.3)), 0.0, 1.0)
 
 
 ## Stretch a forearm ("r" or "l") of the hands built by build() from its
@@ -213,24 +211,29 @@ static func aim(hands: Node3D, side: String, to, hand = null) -> void:
 	var mi := hands.get_node_or_null("arm_" + side) as MeshInstance3D
 	if mi == null:
 		return
-	var a: Vector3 = mi.get_meta("wrist")
+	var at: Vector3 = mi.get_meta("hand_at")
+	var fist_parent: Node3D = hands
 	var hl := hands.get_node_or_null("hand_l") as Node3D
 	if side == "l" and hl != null:
 		hl.position = hl.get_meta("rest") if hand == null or to == null else hand as Vector3
-		a = hl.position + (mi.get_meta("wrist_off") as Vector3)
+		at = hl.position
+		fist_parent = hl
+	var hy := float(mi.get_meta("hand_half"))
 	var rest_len := float(mi.get_meta("len"))
 	var y: Vector3 = mi.get_meta("rest_dir")
 	var length := rest_len
-	if to != null and ((to as Vector3) - a).length() > 0.05:
-		y = ((to as Vector3) - a).normalized()
-		length = ((to as Vector3) - a).length()
-	var sink := float(mi.get_meta("box_len")) - rest_len
-	var box := length + sink
+	if to != null and ((to as Vector3) - at).length() > hy + 0.05:
+		# The fist turns with the forearm: the wrist sits on the line from
+		# the fist's centre to the elbow.
+		y = ((to as Vector3) - at).normalized()
+		length = ((to as Vector3) - at).length() - hy
+	var a := at + y * hy
+	var past := float(mi.get_meta("past"))
+	var sink := float(mi.get_meta("box_len")) - rest_len - past
+	var box := length + sink + past
 	var b := _arm_basis(y)
-	mi.transform = Transform3D(Basis(b.x, b.y * (box / (rest_len + sink)), b.z), a - y * sink + y * box * 0.5)
-	var wb := hands.get_node_or_null("wrist_" + side) as Node3D
-	if wb != null:
-		_place_wrist(wb, a, y)
+	mi.transform = Transform3D(Basis(b.x, b.y * (box / float(mi.get_meta("box_len"))), b.z), a - y * sink + y * box * 0.5)
+	_turn_fist(fist_parent, side, -y)
 
 
 ## Where a forearm ("r" or "l") of the hands built by build() starts, in the
@@ -274,17 +277,33 @@ static func points(hands: Node3D, rest := false) -> Dictionary:
 		if arm == null:
 			continue
 		var half := float(arm.get_meta("box_len")) * 0.5
-		out["arm_" + side] = (arm.get_meta("wrist") as Vector3) + (arm.get_meta("rest_dir") as Vector3) * float(arm.get_meta("len")) if rest else arm.position + arm.basis.y * half
+		out["arm_" + side] = (arm.get_meta("wrist") as Vector3) + (arm.get_meta("rest_dir") as Vector3) * float(arm.get_meta("len")) if rest else arm.position + arm.basis.y * half - arm.basis.y.normalized() * float(arm.get_meta("past"))
 	var left := hands.get_node_or_null("hand_l") as Node3D
 	if left != null:
 		out["hand_l"] = left.get_meta("rest") if rest else left.position
 	return out
 
 
-## A fist: a box leaning with the shaft, and a thumb wrapped over the grip.
-## side: 1 for the right fist (thumb on its left), -1 for the left.
-static func _fist(parent: Node3D, at: Vector3, sz: Vector3, tilt: float, m: Material, side := 1.0) -> void:
-	var rot := Vector3(deg_to_rad(tilt), 0, 0)   # radians, as PlayerModel._box takes
-	PlayerModel._box(parent, at, sz, m, rot)
-	var thumb := Basis.from_euler(rot) * Vector3(-sz.x * 0.45 * side, sz.y * 0.2, -sz.z * 0.35)
-	PlayerModel._box(parent, at + thumb, sz * Vector3(0.35, 0.45, 0.45), m, rot)
+## A fist: a box with a thumb wrapped over the grip, named so it can turn
+## with its forearm (_turn_fist). side: 1 for the right fist (thumb on its
+## left), -1 for the left.
+static func _fist(parent: Node3D, s: String, at: Vector3, sz: Vector3, m: Material, side := 1.0) -> void:
+	var f := PlayerModel._box(parent, at, sz, m)
+	f.name = "fist_" + s
+	f.set_meta("at", at)
+	var th := PlayerModel._box(parent, at, sz * Vector3(0.35, 0.45, 0.45), m)
+	th.name = "thumb_" + s
+	th.set_meta("off", Vector3(-sz.x * 0.45 * side, sz.y * 0.2, -sz.z * 0.35))
+
+
+## Turns a fist and its thumb so the fist's up runs along `up` (from the
+## elbow through the wrist), its sides square with the forearm's.
+static func _turn_fist(parent: Node3D, s: String, up: Vector3) -> void:
+	var f := parent.get_node_or_null("fist_" + s) as Node3D
+	var th := parent.get_node_or_null("thumb_" + s) as Node3D
+	if f == null or th == null:
+		return
+	var b := _arm_basis(up.normalized())
+	var at: Vector3 = f.get_meta("at")
+	f.transform = Transform3D(b, at)
+	th.transform = Transform3D(b, at + b * (th.get_meta("off") as Vector3))

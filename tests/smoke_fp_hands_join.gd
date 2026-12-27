@@ -129,11 +129,13 @@ static func _forearms_stay_joined(t, fb: ActionFeedback) -> void:
 
 
 ## Each forearm's box starts inside its fist, at rest and mid-swing, so no
-## gap or end face shows at the wrist (Block, 2026-12-27, circled on the
-## before and after stills).
+## gap or end face shows at the wrist, and the fist turns with its forearm
+## (Block, 2026-12-27, circled on the before and after stills: "the hand and
+## arm should connect more realistically").
 static func _no_gap_at_wrist(t, fb: ActionFeedback) -> void:
 	var fist_sz := FpHands._v(FpHands.cfg().get("fist"), Vector3(0.09, 0.1, 0.085))
 	var bad := ""
+	var crooked := ""
 	for st in [["hands", "", "", 0.0], ["haft", "stone_axe_head", "", 0.0], ["hafted_stone_axe", "", "chop", 0.6], ["hammerstone", "", "strike", 0.4]]:
 		fb.set_offhand(str(st[1]))
 		fb.set_tool(str(st[0]))
@@ -161,7 +163,14 @@ static func _no_gap_at_wrist(t, fb: ActionFeedback) -> void:
 						inside = true
 				if not inside:
 					bad += " %s %s %s;" % [st[0], st[2], arm_n]
+				# The fist is the forearm's end, turned with it (one straight limb).
+				var s: String = str(arm_n).substr(4)
+				var fist_holder: Node3D = (hands as Node3D).get_node_or_null("hand_l") if s == "l" and (hands as Node3D).get_node_or_null("hand_l") != null else hands
+				var fist_n := fist_holder.get_node_or_null("fist_" + s) as Node3D
+				if fist_n == null or fist_n.basis.y.normalized().dot(-arm.basis.y.normalized()) < 0.99:
+					crooked += " %s %s %s;" % [st[0], st[2], arm_n]
 		fb._motion = ""
 		fb._process(0.0)
 	fb.set_offhand("")
 	t.check(bad == "", "every forearm starts inside its fist, at rest and mid-swing%s" % bad)
+	t.check(crooked == "", "every fist runs on in line with its forearm, as other blocky games draw the arm%s" % crooked)

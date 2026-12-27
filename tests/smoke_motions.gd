@@ -136,8 +136,8 @@ static func _hands(t) -> void:
 	var holder := Node3D.new()
 	var built := FpHands.build(holder, "digging_stick_basic", PlayerModel.SKIN, PlayerModel.material)
 	var hl := built.get_node_or_null("hand_l")
-	t.check(built.get_child_count() == 7 and hl != null and hl.get_child_count() == 2,
-		"two fists with thumbs (the left in its own node), two forearms and their wrists are built (%d parts)" % built.get_child_count())
+	t.check(built.get_child_count() == 5 and hl != null and hl.get_child_count() == 2,
+		"two fists with thumbs (the left in its own node) and two forearms are built (%d parts)" % built.get_child_count())
 	holder.free()
 	t.check(FpHands.look_of({"worn": []}) == PlayerModel.SKIN, "bare hands are skin")
 	var worn := []
