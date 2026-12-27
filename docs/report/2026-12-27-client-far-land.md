@@ -2,7 +2,7 @@
 
 Question 93001, answered by Block on 2026-12-27 on a card: (b), the land's data only, first, in its own pull request; far things are not let go yet.
 Step 7 of `docs/roadmap/memory-release.md`; design in `docs/design/regions-on-demand.md` and `docs/design/coop.md`.
-First draft on branch `claude/project-thread-7izv52` (pull request 963).
+First draft on main (pull request 963).
 
 ## What grew
 
