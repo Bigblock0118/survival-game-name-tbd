@@ -4,7 +4,8 @@ Asked for by Block (2026-12-27): "begin working on a bloomery and its uses so we
 This is the first step of the Iron Age (Stage 5 in `later-ages.md` and `tool-stages.md`).
 Partly built: first draft on branch `claude/project-thread-dtm7iz` (pull request 987).
 Built there to Block's answers (questions 98701 to 98706, all answered 2026-12-27): the clay bloomery, ore roasting, the iron bloom, wrought iron and its first uses; design in `docs/design/bloomery.md`.
-Next step: Block's look at the art preview (`previews/bloomery/`), the save version bump and the full smoke run, then ready for review.
+Block looked at the art previews (`previews/bloomery/`) and asked for the bar, pick and nails redraw, then OK'd the redrawn picks (2026-12-27); all four smoke shards pass on the branch with main in.
+Next step: its merge; then the forge and anvil, then blowers.
 
 ## What comes after (Block, 2026-12-27)
 
@@ -43,7 +44,7 @@ Iron is forged, never cast, so iron tools are hammered out from bars hot.
 - **The first uses** built in this branch are question 6.
 - Settings go in `data/metal.json` under `bloomery`, logic in a focused helper (`Bloomery`) plugged in through the system registry or the fire entity like the shaft furnace, never in `game_authority.gd`.
 - **Art:** the bloomery in its stages, the bloom, wrought iron and the first iron items, in the game's voxel style, shown to Block as a preview before any goes in, with a provenance record.
-- **Save version:** a new entity or fire state needs a save version bump just before the pull request is marked ready.
+- **Save version:** unchanged; the bloomery's state is new keys on its fire entity, which older saves simply lack.
 
 ## Open questions
 
