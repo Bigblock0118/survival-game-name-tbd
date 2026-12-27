@@ -1,0 +1,34 @@
+# The iron forge, anvils and blowers
+
+Asked for by Block (2026-12-27): "after bloomery we will need to work on iron age forges and other blacksmithing mechanics like blowers anvils etc...".
+It is Iron Age step 2, after the bloomery and the first iron (`bloomery.md`, pull request 987).
+Planning only so far: open questions QNUM01 to QNUM07 (`docs/questions/qQNUM00-iron-forge.md`), sent to Block as cards on 2026-12-27.
+Nothing is built until they are answered.
+
+## What the game has now
+
+- **Hot forging** (Block, question 3465 (a); `docs/design/copper-working.md`): a workpiece laid on stone ground, with a fire burning beside it, is heated by hand and drawn with a metal hammer (tool action `forge`, metal hammer only).
+  Copper and bronze bars, sheet, wire, nails, rivets, the bronze saw and the smith's tongs are made this way.
+  The "anvil stone" is the stone ground under the workpiece; there is no anvil item or placed anvil.
+- **Smith's tongs** (Block, question 4410 (a)): carried, they halve the blows of a hot forging stage.
+- **Blowers:** the hand leather bellows (crucible and shaft furnace), the paired pot bellows (Block, questions 3970 to 3972: hold E, a steady blast about 100 °C hotter) and the mill bellows worked by cams (Block, question 3973 (a): as hot as the hand bellows).
+  The hand-cranked wooden fan, then belt-driven, was moved to the iron age (Block, question 3970 (a)).
+- **The trip hammer** (Block, questions 1900 to 1905): mill-driven, it crushes ore, re-edges copper tools and draws ingots into bar and sheet.
+- **The bloomery branch** (pull request 987): iron is forged from bars on an anvil stone beside a fire, like copper (bloom into bar, iron sheet, wire, nails, rivets, hinge straps, axe, pick, knife, hammer and tongs heads).
+  Its hot stages ask only for a fire beside the workpiece, so a plain wood fire works iron as well as copper.
+
+## What this step decides
+
+- How the smith's forge hearth is built (question QNUM01).
+- Whether iron needs a blown forge's heat to be worked (question QNUM02): a wood fire stops near 900 °C, and iron is worked at a yellow to white heat, about 1100 to 1300 °C, which takes charcoal and forced air.
+- What an anvil is: a placed stone anvil, an iron anvil, and what each allows (question QNUM03).
+- Whether a hot piece keeps a heat that drops while it is hammered, read by its glow (question QNUM04).
+- Which blowers come now: the hand-cranked fan, and when its belt drive comes (question QNUM05).
+- What this step covers and what waits: forge welding, steeled edges, quenching and tempering (question QNUM06; Block, question 98705 (c): steeled edges come in a later step).
+- Whether the trip hammer also works iron brought hot from a forge beside it (question QNUM07).
+
+## Later steps (not decided)
+
+- Forge welding, steeled edges, quench and temper, unless question QNUM06 brings them into this step.
+- The belt-driven fan from mill power, unless question QNUM05 brings it into this step.
+- Iron goods that need the forge: more tools (saw, chisel, hoe, sickle, spade shoe), fittings and the treadle spinning wheel's iron parts (Block, question 1562).
