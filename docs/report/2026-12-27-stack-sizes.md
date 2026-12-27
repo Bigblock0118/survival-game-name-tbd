@@ -310,3 +310,9 @@ So a full stack of the heaviest pieces is more than a person can carry at a walk
 | `withies` | part | 0.05 | 16 | 32 | 1.6 |
 | `manure` | waste | 0.5 | 16 | 32 | 16.0 |
 | `rotten_food` | waste | 0.1 | 32 | 64 | 6.4 |
+
+## Weight follow-up (Block, 2026-12-27, chose "both, a smaller step each")
+
+Carry limits went from 40, 80 and 150 kg to 50 kg full speed, 100 kg no sprint and 185 kg half speed.
+The log, mud-brick, wattle-and-daub and fired-brick blocks were lightened to 6 kg each (were 8, 10.4, 14 and 9.8), so a full stack of 32 weighs 192 kg.
+Hauler loads (pole drag about 90 kg, sledge about 220 kg) are unchanged.
