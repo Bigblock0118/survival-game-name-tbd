@@ -13,8 +13,8 @@ extends Node3D
 
 const CHECK_EVERY_S := 1.0
 const LIFE_S := 14.0
-const POOL_PUFFS := 16
-const VENT_PUFFS := 9
+const POOL_PUFFS := 26
+const VENT_PUFFS := 14
 
 var authority: GameAuthority
 var focus_node: Node3D
@@ -130,8 +130,8 @@ static func column(kind: String, radius: float, seed_v: int, mesh: Mesh) -> CPUP
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(0.95, 0.95, 0.96, 0.0))
 	ramp.set_color(1, Color(0.9, 0.9, 0.92, 0.0))
-	ramp.add_point(0.1, Color(0.96, 0.96, 0.97, 0.5))
-	ramp.add_point(0.6, Color(0.92, 0.92, 0.94, 0.3))
+	ramp.add_point(0.1, Color(0.96, 0.96, 0.97, 0.75))
+	ramp.add_point(0.6, Color(0.92, 0.92, 0.94, 0.5))
 	p.color_ramp = ramp
 	p.mesh = mesh
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -143,7 +143,7 @@ static func column(kind: String, radius: float, seed_v: int, mesh: Mesh) -> CPUP
 ## fire smoke's puff sheet, drawn white).
 static func puff_mesh(kind: String) -> QuadMesh:
 	var q := QuadMesh.new()
-	q.size = Vector2(6.0, 6.0) if kind == "pool" else Vector2(2.6, 2.6)
+	q.size = Vector2(8.0, 8.0) if kind == "pool" else Vector2(2.6, 2.6)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
