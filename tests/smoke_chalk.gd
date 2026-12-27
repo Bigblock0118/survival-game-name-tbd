@@ -10,8 +10,8 @@ static func run(t) -> void:
 	var w: VoxelWorld = t.world
 	var gen: WorldGenerator = w.gen
 	var ids := Geology.ids()
-	var chalk := ids[5]
-	var band := ids[6]
+	var chalk := ids[8]
+	var band := ids[9]
 	t.check(chalk == BlockRegistry.id("chalk") and band == BlockRegistry.id("flint_band") and chalk > 0 and band > 0,
 		"chalk and flint_band are blocks (states %d and %d)" % [chalk, band])
 	var halves_ok := true

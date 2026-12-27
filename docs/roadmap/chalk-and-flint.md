@@ -2,7 +2,7 @@
 
 Asked for by Block (2026-12-27), item 4 of the short list from the missing blocks research ("these are good additions we can start on now as well"; "we are building them now, Kyle is waiting on a credit reset to go back to working on this project").
 Chalk cliffs were listed under the shore biomes in `docs/roadmap/biomes.md` ("Shores along Kyle's coast"), which Kyle planned; Block asked for chalk to be built now while Kyle is away, so Kyle can carry on from it.
-Started 2026-12-27 on branch `claude/chalk-flint-bands` (draft pull request 986): questions 98601 to 98603 answered by Block the same day. First draft built on the branch: belts, flint bands, blocks, items, recipes, guide page and tests (report: `docs/report/2026-12-27-chalk-and-flint.md`); Block OK'd the chalk and flint art from the preview ("Those look good", 2026-12-27, previews/chalk/chalk_flint_v2.png). Still to do: chalk cobble looks and marker stone once pull request 984 (boulders and marker stones) is on main, then the save version and generation golden just before ready.
+Started 2026-12-27 on branch `claude/chalk-flint-bands` (draft pull request 986): questions 98601 to 98603 answered by Block the same day. First draft built on the branch: belts, flint bands, blocks, items, recipes, guide page and tests (report: `docs/report/2026-12-27-chalk-and-flint.md`); Block OK'd the chalk and flint art from the preview ("Those look good", 2026-12-27, previews/chalk/chalk_flint_v2.png). Chalk cobble looks (`chalk_cobble`, with `flint_band` marked as chalk) and the marker stone are in, and the branch took save version 100 with the generation golden written again.
 
 ## What is there today
 
