@@ -158,7 +158,7 @@ static func run(t, site: Vector3i) -> void:
 		t.check(Geology.volcanic(vx, vz, sd, strata) > 0.9 and Geology.volcanic(vx + int(v[2] * 2.0), vz, sd, strata) == 0.0,
 			"the field is strongest at its vent and ends within its radius")
 		var ids := Geology.ids()
-		var col := Vector3(0.0, 0.0, 1.0)
+		var col := Vector4(0.0, 0.0, 1.0, 0.0)
 		var obs := 0
 		var bas := 0
 		for k in 60:
@@ -168,8 +168,8 @@ static func run(t, site: Vector3i) -> void:
 			elif b == ids[3]:
 				bas += 1
 		t.check(obs > 0 and bas > 0 and obs + bas == 60, "near the vent the rock under the ground is basalt with obsidian (%d basalt, %d obsidian)" % [bas, obs])
-		t.check(Geology.rock(vx, 10, vz, sd, Vector3(30.0, 0.0, 1.0), ids, 41) != ids[3], "deep down the field's rock is the old beds again")
-		var edge := Vector3(30.0, 0.0, 0.2)
+		t.check(Geology.rock(vx, 10, vz, sd, Vector4(30.0, 0.0, 1.0, 0.0), ids, 41) != ids[3], "deep down the field's rock is the old beds again")
+		var edge := Vector4(30.0, 0.0, 0.2, 0.0)
 		var eo := 0
 		for k in 60:
 			if Geology.rock(vx + k, 40, vz, sd, edge, ids, 41) == ids[4]:

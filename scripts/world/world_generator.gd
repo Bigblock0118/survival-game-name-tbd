@@ -229,7 +229,7 @@ var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet h
 var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raised bog, over peat (Fens)
 var _subsoil: int = BlockRegistry.id("subsoil")   # the paler earth under the topsoil (question 98801)
 var _mud: int = BlockRegistry.id("mud")   # wet earth of still-water beds, muddy shores and estuary flats (question 98803)
-var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian]
+var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian, slate, hematite_ore, limonite_ore]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
 var cave_passages := {}
@@ -2228,6 +2228,7 @@ func fill_column(cc: Vector2i) -> void:
 	var geo := Geology.noises(seed)
 	var strata: FastNoiseLite = geo[0]
 	var fold: FastNoiseLite = geo[1]
+	var belt: FastNoiseLite = geo[2]
 	var geo_ids := _geo_ids
 	var half_of: PackedInt32Array = _half_variant
 	var sd := seed
@@ -2280,7 +2281,7 @@ func fill_column(cc: Vector2i) -> void:
 			var low := _subsoil
 			var water_top := tops[ci]
 			var half := int(halves[ci])
-			var beds := Geology.column(x, z, sd, strata, fold)
+			var beds := Geology.column(x, z, sd, strata, fold, belt)
 			var top := maxi(h, water_top)
 			var y_from := 0
 			if cave.is_empty() and beds.z <= 0.0:
@@ -2404,7 +2405,7 @@ const CHERT_BELOW := 2294
 ## One block of a column without caves or a volcanic field, as fill_column's
 ## own loop makes it (the blocks round the quick limestone run).
 static func _fill_block(x: int, y: int, z: int, sd: int, h: int, soil: int, half: int, surface: int, sub: int,
-		beds: Vector3, geo_ids: PackedInt32Array, half_of: PackedInt32Array) -> int:
+		beds: Vector4, geo_ids: PackedInt32Array, half_of: PackedInt32Array) -> int:
 	if y == 0:
 		return VoxelDefs.BEDROCK
 	if y > h:
@@ -2479,7 +2480,7 @@ func gen_block(x: int, y: int, z: int) -> int:
 		return _peat if surface == _bog_moss else surface
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
-	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids, h)
+	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1], _geo_main[2]), _geo_ids, h)
 	if y == h and (col[5] as PackedInt32Array)[ci] == ROCK_HALF and _half_variant[r] != 0:
 		return _half_variant[r]
 	return r
