@@ -4,6 +4,9 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - The HUD shows the structure class where you stand and Tab has a Surroundings panel (in a row across the whole inventory panel, beside Current goals; weather, temperature, day, season, region, biome, structure status and what the next tier, a cellar or a smokehouse needs; Block's "Player feedback").
   `Shelters.evaluate` (M5 PR 2, first draft) flood-fills the room around the player through blocks that don't seal (at most 24 across, 12 high; open sky stops it and each gap to the sky is an opening) and gives Block's classes: open air, covered, partial (3+ walls), shelter (a closed room, at most 3 openings), solid shelter (insulation at least `solid_min`).
+  Where a room leaks is marked in the world (the building review's round 2; Block chose option B on question 95101, 2026-12-27; first draft): `Shelters.room_at` also returns "gaps", one box of room cells next to open sky per opening (at most `MAX_GAP_MARKS`), and `LeakMarkers` (a node made in `WorldStart.surroundings`, fed from `Main` with each structure check) outlines them in the "can't" colour while the player is in a partial shelter that is not closed yet.
+  A closed shelter's allowed gaps are not marked.
+  The panel's "Open gaps here: N" line says they are outlined in red.
   A gap of up to 2 open blocks is one opening, bigger gaps one per 2 blocks (Block, question 81).
   Insulation is the mean `insulation` of the walling and roofing blocks in `data/blocks.json`, placed pieces scaled by quality and green wood; a wall two blocks thick adds `thick_share` of the outer block's (Block, question 90).
   Warmth goes through `warmth_sources["shelter"]` (numbers in `data/survival.json` "shelter"; fires inside a closed room add more; `Shelters.step` warms the room over game time, kept in `players[pid].room_heat_c`).

@@ -49,6 +49,7 @@ const EFFECTS := {
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const N6 := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]
 const CACHE_META := "survival_shelter_cache"
+const MAX_GAP_MARKS := 12   # open gaps marked in the world (LeakMarkers)
 
 
 static func cfg() -> Dictionary:
@@ -58,7 +59,7 @@ static func cfg() -> Dictionary:
 ## {"class", "name", "effect", "roof_m" (-1 = none), "walls" (0-4),
 ##  "next": [String], "cellar": String, "smokehouse": String,
 ##  "room": {"closed", "cells", "area", "width", "depth", "ceiling",
-##           "openings", "insulation", "too_big"} (closed room only),
+##           "openings", "gaps", "insulation", "too_big"} (closed room only),
 ##  "interior": {Vector3i: true} (closed room only)}
 ## pos: the player's feet. with_cellar: also measure the depth below the
 ## ground around (a few dozen column reads; the panel asks, the HUD doesn't).
@@ -127,6 +128,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 		start += Vector3i.UP
 	var interior := {}
 	var sky := {}            # open-sky cells next to the room
+	var leak_from := {}      # sky cell -> the room cell it was reached from (where the room leaks)
 	var queue: Array[Vector3i] = [start]
 	interior[start] = true
 	var lo := start
@@ -157,6 +159,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 				continue
 			if not _roofed(world, n, ceil_m):
 				sky[n] = true
+				leak_from[n] = p
 				continue
 			interior[n] = true
 			queue.append(n)
@@ -170,21 +173,30 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	# Openings: groups of open-sky cells touching each other, by size.
 	var openings := 0
 	var seen := {}
+	var gaps: Array = []   # one {lo, hi} box of room cells per opening, for the leak marks
 	for s in sky:
 		if seen.has(s):
 			continue
 		var n_cells := 0
 		var stack: Array[Vector3i] = [s]
 		seen[s] = true
+		var g_lo := Vector3i(1 << 30, 1 << 30, 1 << 30)
+		var g_hi := Vector3i(-(1 << 30), -(1 << 30), -(1 << 30))
 		while not stack.is_empty():
 			var q: Vector3i = stack.pop_back()
 			n_cells += 1
+			if leak_from.has(q):
+				var rc: Vector3i = leak_from[q]
+				g_lo = Vector3i(mini(g_lo.x, rc.x), mini(g_lo.y, rc.y), mini(g_lo.z, rc.z))
+				g_hi = Vector3i(maxi(g_hi.x, rc.x), maxi(g_hi.y, rc.y), maxi(g_hi.z, rc.z))
 			for d in N6:
 				var m: Vector3i = q + d
 				if sky.has(m) and not seen.has(m):
 					seen[m] = true
 					stack.append(m)
 		openings += ceili(float(n_cells) / float(per_open))
+		if g_lo.x <= g_hi.x and gaps.size() < MAX_GAP_MARKS and not too_big:
+			gaps.append({"lo": g_lo, "hi": g_hi})
 	var cols := {}
 	for p in interior:
 		cols[Vector2i(p.x, p.z)] = true
@@ -201,7 +213,7 @@ static func room_at(world: VoxelWorld, start: Vector3i) -> Dictionary:
 	var closed := not too_big and openings <= int(c["openings_max"])
 	return {"closed": closed, "too_big": too_big, "cells": interior.size(), "area": cols.size(),
 		"width": hi.x - lo.x + 1, "depth": hi.z - lo.z + 1, "ceiling": hi.y - lo.y + 1,
-		"openings": openings, "insulation": ins, "interior": interior, "paved": paved,
+		"openings": openings, "gaps": gaps, "insulation": ins, "interior": interior, "paved": paved,
 		"washed": float(washed) / float(ins_n) if ins_n > 0 else 0.0,
 		"floor_y": lo.y, "lo": lo, "hi": hi,
 		"doors": (pieces["doors"] as Dictionary).size(), "shutters": (pieces["shutters"] as Dictionary).size(),
@@ -397,7 +409,7 @@ static func next_tier(cls: String, walls: int, room: Dictionary = {}) -> Array[S
 				if bool(room["too_big"]):
 					out.append("This space is too big or too tall to close in")
 				else:
-					out.append("Open gaps here: %d" % int(room["openings"]))
+					out.append("Open gaps here: %d (outlined in red)" % int(room["openings"]))
 			out.append("Room at most %s across, ceiling at most %s; up to %s across heats normally from one fire" % [
 				Units.length(span, 0), Units.length(ceil_m, 0), Units.length(easy, 0)])
 		"shelter":

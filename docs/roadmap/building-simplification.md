@@ -187,3 +187,12 @@ This section is the plan for round 2.
 Planned order if Block picks B or C: A's aids first (one pull request), then the new parts in the order planks and floors, stairs, cut stone and brick, ladder (one pull request per theme, each with its art preview before the art goes in), then C's strip and drag last.
 Block's rule that all models and textures use the blocky voxel style applies to every new part.
 Mockups for the three options: `previews/building-round-2/` in the project folder (not in the repository).
+
+### Round 2 progress
+
+- **Leak marks and beam readout: first draft on branch `claude/project-thread-1owzwu` (pull request 951).**
+  Open gaps of the room you stand in are outlined in red (`Shelters.room_at` "gaps", `LeakMarkers`), and a placed beam or rafter says how much of its span it uses (`BuildHints`).
+  Checks: `tests/smoke_build_aids.gd`.
+- **Not built yet from option A:** colouring beams and rafters in the world by load, and a warning of what would fall before a swing at a post, beam or wall.
+  The warning needs a way to ask "what would settle if this block went" without changing the world, which the settle code (`Shapes.settle`, `Beams.settle`, `Roofs.settle`) doesn't have; it is the next step for option A.
+- **Next:** the new parts (planks and floors first, stairs, cut stone and brick, ladder), each its own pull request with art previewed to Block first (question 95102).
