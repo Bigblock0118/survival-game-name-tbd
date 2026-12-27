@@ -19,12 +19,12 @@ const COURSE_H := 0.3
 const ARCH_W := 0.14     # half width of the front arch
 const ARCH_H := 0.3
 
-const CLAY := [Color8(150, 140, 126), Color8(138, 128, 114), Color8(160, 150, 136), Color8(132, 122, 108)]   # as the straw-tempered clay item
-const STRAW := Color8(196, 170, 110)
-const FIRED := [Color8(176, 102, 66), Color8(166, 94, 60), Color8(184, 112, 72), Color8(158, 88, 58)]
-const MEND := [Color8(156, 146, 130), Color8(146, 136, 120)]
+const CLAY := [Color8(198, 186, 166), Color8(188, 176, 156), Color8(206, 194, 174), Color8(180, 168, 148)]   # the straw-tempered clay item, as drawn in the world
+const STRAW := Color8(232, 208, 142)
+const FIRED := [Color8(214, 138, 94), Color8(204, 128, 86), Color8(222, 148, 102), Color8(196, 120, 80)]
+const MEND := [Color8(206, 194, 174), Color8(196, 184, 164)]
 const SOOT := [Color8(58, 50, 46), Color8(72, 62, 54), Color8(46, 40, 38)]
-const TUYERE := [Color8(196, 150, 112), Color8(186, 140, 104)]
+const TUYERE := [Color8(214, 180, 140), Color8(204, 170, 130)]
 const DARK := Color8(30, 24, 22)
 const GLOW := [Color8(255, 236, 170), Color8(255, 214, 120), Color8(255, 190, 90)]
 
