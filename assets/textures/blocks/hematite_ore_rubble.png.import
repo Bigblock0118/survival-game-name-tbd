@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bs4gbd6ifupou"
+path="res://.godot/imported/hematite_ore_rubble.png-8c69487572ce94d6b1af7c6a03d86b06.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/hematite_ore_rubble.png"
+dest_files=["res://.godot/imported/hematite_ore_rubble.png-8c69487572ce94d6b1af7c6a03d86b06.image"]
+
+[params]
+

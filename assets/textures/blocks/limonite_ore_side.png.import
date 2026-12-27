@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://o7wi40nck8cq"
+path="res://.godot/imported/limonite_ore_side.png-05a4773f049aa7b56734b8c5b2429133.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/limonite_ore_side.png"
+dest_files=["res://.godot/imported/limonite_ore_side.png-05a4773f049aa7b56734b8c5b2429133.image"]
+
+[params]
+
