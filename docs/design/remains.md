@@ -1,11 +1,12 @@
 # Remains where you fell
 
 Built for question 95501 (Block, 2026-12-27, on a card: "a body lying where you fell, with your gear heaped beside it as one pile"), idea 1 of `docs/roadmap/mod-inspired-features.md`, after the Vintage Story mod Player Corpse.
-First draft on branch `claude/project-thread-r6qf1x` (pull request 956).
+First draft on main (pull request 956).
 
 ## What the player sees
 
 - When you die, your body lies where you fell, on its back, drawn from your own look (skin, hair, body, height and build) wearing what you wore.
+  The body shows that character's own clothes as worn when they fell (each slot's garment, its material and dye), never a generic set (Block, 2026-12-27, when he looked at the preview).
 - Everything you carried (hotbar, back, off hand, the belt's tools) lies heaped at its right side as one pile: a low bundle with the first few things on top.
   Worn clothes still stay on you, and the map slot's map still comes with you and marks where you fell (`Maps.mark_auto`), as before.
 - The target box says "Your remains" (or "Remains of" a name in co-op), how many things lie there and the first few of them.
