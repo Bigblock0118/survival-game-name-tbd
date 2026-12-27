@@ -126,6 +126,49 @@ static func _try_new(a: GameAuthority, c: Vector2i, need: Variant = null) -> voi
 	var q := WaterPower.discharge_m3s(w, c.x, c.y, a.clock.hours)
 	a.dams[id] = {"seed": c, "base": level, "level": level, "cols": {}, "spill": [], "q": q,
 		"due": a.clock.hours + float(cfg().get("rise_minutes", 20)) / 60.0}
+	_filling(w, id, c, true)
+
+
+## Index only nearby chunks, including ones that have not streamed in.
+## Keep generated flow and the still pool overlay untouched.
+static func _filling(w: VoxelWorld, id: int, seed: Vector2i, active: bool) -> void:
+	var reach := int(cfg()["downstream_m"])
+	var area := Rect2i(seed - Vector2i.ONE * reach, Vector2i.ONE * (reach * 2 + 1))
+	var changed := false
+	for x in range(area.position.x >> 4, ((area.end.x - 1) >> 4) + 1):
+		for z in range(area.position.y >> 4, ((area.end.y - 1) >> 4) + 1):
+			var cc := Vector2i(x, z)
+			var seeds: Dictionary = w.filling_dams.get(cc, {})
+			if active and not seeds.has(id):
+				seeds[id] = seed
+				w.filling_dams[cc] = seeds
+				changed = true
+			elif not active and seeds.erase(id):
+				if seeds.is_empty():
+					w.filling_dams.erase(cc)
+				changed = true
+	if changed:
+		w.mark_flow_changed(area)
+
+
+## A current must point away from the upstream seed and be connected
+## to it by running water. Overlapping reaches only reduce it once.
+static func downstream_flow(w: VoxelWorld, c: Vector2i, v: Vector2, seeds: Dictionary) -> Vector2:
+	var reach := int(cfg()["downstream_m"])
+	for seed: Vector2i in seeds.values():
+		var offset := Vector2(c - seed)
+		if offset.length_squared() > reach * reach or offset.dot(v) <= 0.0:
+			continue
+		var steps := maxi(absi(c.x - seed.x), absi(c.y - seed.y))
+		var connected := true
+		for i in range(1, steps):
+			var p := c - Vector2i((offset * (float(i) / steps)).round())
+			if w.base_flow_at(p.x, p.y) == Vector2.ZERO:
+				connected = false
+				break
+		if connected:
+			return v * float(cfg()["current_share"])
+	return v
 
 
 ## Fill the ponds of beaver dams just laid (`VoxelWorld.dam_seeds`), one
@@ -217,6 +260,7 @@ static func _step_pool(a: GameAuthority, id: int, need: Variant = null) -> void:
 		return
 	if up["ok"]:
 		_fill(a, id, level + 1, up["blocks"])
+		_filling(a.world, id, seed, true)
 		d["due"] = a.clock.hours + rise_h
 		return
 	_set_spill(a, id, up["leaks"])
@@ -235,7 +279,7 @@ static func _fill(a: GameAuthority, id: int, y: int, blocks: Array) -> void:
 		w.set_block(c.x, y, c.y, VoxelDefs.WATER)
 		if not cols.has(c):
 			# The generator's own water here, to give back when it drains.
-			cols[c] = [w.water_surface(c.x, c.y), w.flow_at(c.x, c.y), y]
+			cols[c] = [w.water_surface(c.x, c.y), w.column_flow(c.x, c.y), y]
 		w.set_water_over(c.x, c.y, y, Vector2.ZERO)
 		r = Rect2i(c, Vector2i.ONE) if r.size == Vector2i.ZERO else r.expand(c).expand(c + Vector2i.ONE)
 	d["level"] = y
@@ -251,6 +295,7 @@ static func _drain_top(a: GameAuthority, id: int) -> void:
 	var cols: Dictionary = d["cols"]
 	var level := int(d["level"])
 	var r := Rect2i()
+	_filling(w, id, d["seed"], false)
 	var before: Array = cols.keys()
 	for c in before:
 		var rec: Array = cols[c]
@@ -325,6 +370,7 @@ static func _drain_fed(w: VoxelWorld, cols: Array, y: int, r: Rect2i) -> Rect2i:
 static func _set_spill(a: GameAuthority, id: int, leaks: Array) -> void:
 	var w := a.world
 	var d: Dictionary = a.dams[id]
+	_filling(w, id, d["seed"], false)
 	_clear_spill(a, id)
 	var level := int(d["level"])
 	var out: Array = []
@@ -502,6 +548,7 @@ static func clear_pools(a: GameAuthority) -> Rect2i:
 	var r := Rect2i()
 	for id in a.dams:
 		var d: Dictionary = a.dams[id]
+		_filling(w, int(id), d["seed"], false)
 		for c in d.get("spill", []):
 			w.spills.erase(c)
 			r = _grow(r, c)
@@ -590,6 +637,7 @@ static func _grow(r: Rect2i, c: Vector2i) -> Rect2i:
 ## Rebuild the pools from a save and put their water back into the world's
 ## column data (the blocks themselves are in the saved chunks).
 static func from_save(a: GameAuthority, data: Variant) -> void:
+	a.world.filling_dams.clear()
 	a.dams = {}
 	a.dam_checks = {}
 	a.dam_next = 1
@@ -629,3 +677,5 @@ static func from_save(a: GameAuthority, data: Variant) -> void:
 					leaks.append(c)
 		if not leaks.is_empty():
 			_set_spill(a, id, leaks)
+		elif due >= 0.0:
+			_filling(a.world, id, seed_c, true)

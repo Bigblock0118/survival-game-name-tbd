@@ -33,6 +33,9 @@ static func _play(t, a: GameAuthority, c: Vector2i, along: Vector2i, level: int)
 	var bed := Vector3i(wet.x, w.gen_height(wet.x, wet.y) + 1, wet.y)
 	for item in ["dirt", "granite_rubble", "wall_log", "dry_stone"]:
 		var attempt := _place(a, bed, item)
+		if item == "wall_log" or item == "dry_stone":
+			var stands: bool = attempt.ok and (w.get_micro(attempt.cell.x, attempt.cell.y, attempt.cell.z) == DryStone.state_for("granite_rubble") if item == "dry_stone" else w.get_block(bed.x, bed.y, bed.z) == attempt.shape)
+			t.check(stands, "%s stands on a solid submerged bed: %s" % [item, attempt])
 		# Placement rules can change independently of the dam simulation.
 		if attempt.ok:
 			t.check(w.get_block(bed.x, bed.y, bed.z) != VoxelDefs.WATER, item + " reaches the bed")
@@ -41,10 +44,21 @@ static func _play(t, a: GameAuthority, c: Vector2i, along: Vector2i, level: int)
 			t.check(str(attempt.reason).contains("water") and a.count_item(1,
 				"granite_rubble" if item == "dry_stone" else item) == 1,
 				"%s is refused without spending it: %s" % [item, attempt])
+	var current := w.flow_at(down.x, down.y)
+	var power := WaterPower.wheel_power_w(w, down.x, down.y, "undershot")
 	_build(t, a, wall)
 	_wait(a, 0.1)
 	t.check(w.water_surface(up.x, up.y) == level, "the impoundment takes game time")
+	var weak := w.flow_at(down.x, down.y)
+	var watts := WaterPower.wheel_power_w(w, down.x, down.y, "undershot")
+	t.check(weak.length() < current.length() and weak.dot(current) > 0.0 and watts < power
+		and w.water_surface(down.x, down.y) == level, "a filling dam slows the current and wheel without lowering the stream")
+	Dams.mirror(a, Dams.to_save(a.dams))
+	t.check(w.flow_at(down.x, down.y).is_equal_approx(weak), "mirrored filling dams keep the reduced current")
 	_wait(a, 2.0)
+	t.check(w.flow_at(down.x, down.y).is_equal_approx(current)
+		and is_equal_approx(WaterPower.wheel_power_w(w, down.x, down.y, "undershot"), power),
+		"spilling restores downstream current and wheel power")
 	t.check(a.dams.size() == 1 and w.water_surface(up.x, up.y) == top and not w.spills.is_empty(),
 		"an intact dirt wall raises one pool to its crest and spills")
 	t.check(w.water_surface(down.x, down.y) == level, "the downstream channel stays at stream level")
