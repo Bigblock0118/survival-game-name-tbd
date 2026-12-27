@@ -33,8 +33,8 @@ const MOOR_PEAT_FROM := 0.2  # dome strength from which hollows hold peat
 const MOOR_PEAT_DIP := 1.5   # how far a peat hollow lies below the ground round it, metres
 const RIVER_HALF_WIDTH := 5.0
 ## Column half marker for a bare rock top that ends halfway up its block: the
-## rock itself comes from Geology (fill_column, gen_block). 255 is never a state.
-const ROCK_HALF := 255
+## rock itself comes from Geology (fill_column, gen_block). -1 is never a state.
+const ROCK_HALF := -1
 const RIVER_VALLEY := 26.0
 # Banks taper into the water (asked for by Block, 2026-12-19): within
 # BANK_TAPER metres of the water's edge the bank floor dips BANK_DIP lower,
@@ -1430,9 +1430,9 @@ func _assemble(indices: Array) -> void:
 		var hs: PackedInt32Array = col["heights"]
 		var wd: PackedFloat32Array = col["water_dist"]
 		var fl: PackedVector2Array = col["water_flow"]
-		var gr: PackedByteArray = col["grounds"]
+		var gr: PackedInt32Array = col["grounds"]
 		var tp: PackedInt32Array = col["tops"]
-		var hv: PackedByteArray = col["halves"]
+		var hv: PackedInt32Array = col["halves"]
 		world.set_column(_col_todo[i],
 			hs.duplicate(), wd.duplicate(), fl.duplicate(), gr.duplicate(), tp.duplicate(), hv.duplicate())
 		col.clear()
@@ -1449,7 +1449,7 @@ func _column_data(i: int) -> void:
 	tops.resize(256)
 	# Quarter-block terrain: the half-height state of each column's top block
 	# (0 when the top is a whole block).
-	var halves := PackedByteArray()
+	var halves := PackedInt32Array()   # block states: any state can be generated
 	halves.resize(256)
 	var half_of: PackedInt32Array = _half_variant
 	var bed_half_of: PackedInt32Array = _bed_half_variant
@@ -1461,7 +1461,7 @@ func _column_data(i: int) -> void:
 	flows.resize(256)
 	# Soil per column (Block, Q54): the generated top soil block (0 = bare
 	# rock), its depth in blocks, and how far into the hills (0-255).
-	var grounds := PackedByteArray()
+	var grounds := PackedInt32Array()   # the top soil is a block state: any state can be generated
 	grounds.resize(256 * 3)
 	var river_mps := _river_mps
 	var stream_mps := _stream_mps
@@ -2200,9 +2200,9 @@ func _column_data(i: int) -> void:
 func fill_column(cc: Vector2i) -> void:
 	var col: Array = world.columns[cc]
 	var heights: PackedInt32Array = col[0]
-	var grounds: PackedByteArray = col[3]
+	var grounds: PackedInt32Array = col[3]
 	var tops: PackedInt32Array = col[4]
-	var halves: PackedByteArray = col[5]
+	var halves: PackedInt32Array = col[5]
 	var geo := Geology.noises(seed)
 	var strata: FastNoiseLite = geo[0]
 	var fold: FastNoiseLite = geo[1]
@@ -2212,7 +2212,13 @@ func fill_column(cc: Vector2i) -> void:
 	var moss_id := _bog_moss
 	var peat_id := _peat
 	var max_y := world.size_blocks.y
-	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
+	var solid: PackedByteArray = _solid
+	# The first states are every chunk's identity palette and go in as raw
+	# bytes; any later state gets the next byte of its chunk's own short list
+	# (`ext`, `ext_pal`), which VoxelWorld turns into the chunk's palette.
+	var ident_n := BlockRegistry.IDENTITY_MAX
+	var ext := {}
+	var ext_pal: Array[PackedInt32Array] = []
 	var cols: Array[ChunkData] = []
 	for cy in world.size_chunks.y:
 		cols.append(world.chunks[Vector3i(cc.x, cy, cc.y)])
@@ -2225,6 +2231,7 @@ func fill_column(cc: Vector2i) -> void:
 		var fresh := PackedByteArray()
 		fresh.resize(VoxelDefs.CHUNK_VOLUME)
 		bufs.append(fresh)
+		ext_pal.append(PackedInt32Array())
 	var er: Dictionary = world.erratics
 	var carves: Dictionary = (col[6] as Dictionary) if col.size() > 6 else {}
 	var pools: Dictionary = (col[7] as Dictionary) if col.size() > 7 else {}
@@ -2277,7 +2284,12 @@ func fill_column(cc: Vector2i) -> void:
 							continue
 						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub, beds, geo_ids, half_of)
 						var cy := y >> 4
-						bufs[cy][ci + (y & 15) * 256] = m
+						var b := m
+						if m >= ident_n:
+							b = _ext_byte(ext, ext_pal, cy, m)
+							if b < 0:
+								continue
+						bufs[cy][ci + (y & 15) * 256] = b
 						non_air[cy] += 1
 						if solid[m] == 1:
 							opaque[cy] += 1
@@ -2298,12 +2310,17 @@ func fill_column(cc: Vector2i) -> void:
 					var cm := Caves.cave_block(x, y, z, sd, cave, h, cave_ids, cave_ch)
 					if cm == VoxelDefs.AIR or cm >= BlockRegistry.IDENTITY_MAX:
 						if pools.is_empty() or y > int(pools.get(ci, -1)):
-							continue   # formations are shapes outside the identity palette: Caves.stamp lays them
+							continue   # formations (shapes past the identity palette) are laid by Caves.stamp
 						m = VoxelDefs.WATER   # a still cave pool (question 666)
 					elif cm > 0:
 						m = cm
 				var cy := y >> 4
-				bufs[cy][ci + (y & 15) * 256] = m
+				var b := m
+				if m >= ident_n:
+					b = _ext_byte(ext, ext_pal, cy, m)
+					if b < 0:
+						continue
+				bufs[cy][ci + (y & 15) * 256] = b
 				non_air[cy] += 1
 				if solid[m] == 1:
 					opaque[cy] += 1
@@ -2314,6 +2331,8 @@ func fill_column(cc: Vector2i) -> void:
 					var cy := y >> 4
 					var bi := ci + (y & 15) * 256
 					var old: int = bufs[cy][bi]
+					if old >= ident_n:
+						old = ext_pal[cy][old - ident_n]
 					if old == VoxelDefs.AIR:
 						non_air[cy] += 1
 					if solid[old] == 1:
@@ -2323,11 +2342,32 @@ func fill_column(cc: Vector2i) -> void:
 						opaque[cy] += 1
 	for k in cols.size():
 		cols[k].blocks = bufs[k]
+		cols[k].gen_extra = ext_pal[k]
 		cols[k].blocks_shared = false
 		cols[k].micro = {}
 		cols[k].version += 1
 		cols[k].non_air = non_air[k]
 		cols[k].opaque_full = opaque[k]
+
+
+## The byte of block state m (past the identity palette) in chunk cy of a
+## column being filled: its place in that chunk's short list `pal[cy]`,
+## added the first time (`ext` remembers it). -1 when the chunk's palette is
+## full (255 entries; the generator writes a handful past the identity
+## palette). Static and touching only what it is given: fill_column's workers.
+static func _ext_byte(ext: Dictionary, pal: Array[PackedInt32Array], cy: int, m: int) -> int:
+	var key := (cy << 16) | m
+	var b: Variant = ext.get(key)
+	if b != null:
+		return b
+	var list: PackedInt32Array = pal[cy]
+	var n := BlockRegistry.IDENTITY_MAX + list.size()
+	if n >= ChunkData.SUBDIV:
+		return -1
+	list.append(m)
+	pal[cy] = list
+	ext[key] = n
+	return n
 
 
 ## Chert in the limestone: hash3's low 16 bits below this (the same test as
@@ -2388,7 +2428,7 @@ func gen_block(x: int, y: int, z: int) -> int:
 	if e != null and y >= (e as Vector2i).x and y <= (e as Vector2i).y:
 		return VoxelDefs.GRANITE
 	var h: int = (col[0] as PackedInt32Array)[ci]
-	var gr: PackedByteArray = col[3]
+	var gr: PackedInt32Array = col[3]
 	if y == 0:
 		return VoxelDefs.BEDROCK
 	if y > h:
@@ -2406,13 +2446,13 @@ func gen_block(x: int, y: int, z: int) -> int:
 	var surface := int(gr[ci * 3])
 	if y > h - soil:
 		if y == h:
-			var hv := int((col[5] as PackedByteArray)[ci])
+			var hv: int = (col[5] as PackedInt32Array)[ci]
 			return hv if hv != 0 else surface
 		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else (_peat if surface == _bog_moss else surface)
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
 	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids, h)
-	if y == h and int((col[5] as PackedByteArray)[ci]) == ROCK_HALF and _half_variant[r] != 0:
+	if y == h and (col[5] as PackedInt32Array)[ci] == ROCK_HALF and _half_variant[r] != 0:
 		return _half_variant[r]
 	return r
 

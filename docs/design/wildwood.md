@@ -22,7 +22,7 @@ The plan and what is still to come are in `docs/roadmap/wildwood.md`; the open c
   It loosens to loose dirt, has its own soil traits (rich and moist: `data/soil.json`), sounds soft underfoot, and is not tilled.
   It wears into trails like grass (Block, question 3307 (a), 2026-12-24; `Trails.wears`): enough walking turns it to trail earth, with no trodden stage of its own, and game trails laid through the wildwood show as trail earth too.
   Bare ground under the wildwood (dirt dug open, or an unused trail's earth) takes litter back, not grass: where the generator laid the litter floor, or within `spread.litter` `radius_m` (6 m) of a beech or linden, `PlantSpread.creep_grass` lays `forest_floor` again only in autumn (`seasons`), with `per_day` (0.5) chance a game day, and keeps the column watched through the rest of the year (`PlantSpread.litter_ground`, `litter_falls`; `data/plants.json` "spread").
-  Blocks the generator writes must be among the first 64 states (`BlockRegistry.IDENTITY_MAX`), so it sits after `salt_crust_half` in `data/blocks.json`.
+  It sits after `salt_crust_half` in `data/blocks.json`, since blocks the generator wrote had to be among the first 64 states then; since 2026-12-27 the generator writes any state (`docs/design/block-states.md`).
 - **Uses:** beech mast (`beech_mast`, where `under_beech`) lies under beeches like acorns under oaks and gives `beech_nuts`, a food eaten raw.
   Three nuts also make one pressing of lamp oil (Block, question 3305).
   A linden's bark strips like an elm's (`Gathering.BAST`, `Gathering.strips`) into `linden_bast`, which rets and twists into cord and rope (`linden_bast_cord`, `linden_bast_rope`) of the strongest inner bark (tensile 86 against elm's 78).
