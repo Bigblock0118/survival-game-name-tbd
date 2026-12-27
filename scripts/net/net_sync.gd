@@ -205,7 +205,7 @@ func shared_part(k: String) -> Dictionary:
 		"climate":
 			return {"weather": Climate.weather_override()}
 		"dams":
-			return Dams.to_save(authority.dams)
+			return Dams.for_clients(authority)
 		"one_life":
 			return authority.one_life
 		"stocks":

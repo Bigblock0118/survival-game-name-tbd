@@ -53,6 +53,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-27 · check a wheel below a filling dam on a joining client and after the spill · `scripts/world/dams.gd` · Owner: Block · blocked (PR 972, shard 3 frame budget check failed twice, 92401)
+
 - 2026-12-26 · Block · Pull request 948 follows up on 946 for the two shuffled orders.
   Claude Code reviewed terrain reuse and clock restoration, and Codex added the suggested clearing of wave caches.
 
