@@ -89,9 +89,8 @@ static func part_source(iid: String, idx: int, depth := 0) -> Dictionary:
 		var traced := false
 		var any_mat := false
 		var sources: Array = []   # [item, part index] its material comes from
-		for other in GameData.items():
-			if str(GameData.item(other).get("greenware", {}).get("fires_into", "")) == iid:
-				sources.append([other, _part_index(other, role)])
+		for other in DataLookups.fired_from(iid):
+			sources.append([other, _part_index(other, role)])
 		for rid in GameData.recipes_making(iid):
 			var r := GameData.recipe(rid)
 			var rparts: Array = r.get("parts", [])
@@ -536,6 +535,7 @@ static func short_line(mid: String, by_role: Dictionary) -> String:
 ## playing doesn't build them in one frame (60 to 120 ms on the Low walk
 ## check's slow machine). Called behind the loading screen (`WorldStart`).
 static func warm() -> void:
+	DataLookups.warm()   # the reverse look-ups the rankings and the guide's pages read
 	for tid in GameData.items():
 		if not TOOL_CATEGORIES.has(str(GameData.item(tid).get("category", ""))):
 			continue
