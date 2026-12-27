@@ -440,23 +440,14 @@ static func source(item_id: String) -> String:
 
 
 ## Recipe ids that make this item, in file order (repairs don't count).
+## From a table built once (`DataLookups`); the caller gets its own copy.
 static func recipes_making(item_id: String) -> Array[String]:
-	var out: Array[String] = []
-	var rs: Dictionary = _db()["recipes"]
-	for rid in rs:
-		if rs[rid].get("output", "") == item_id and rs[rid].get("kind", "") != "repair":
-			out.append(rid)
-	return out
+	return DataLookups.making(item_id).duplicate()
 
 
-## Recipe ids that start from this item, in file order.
+## Recipe ids that start from this item, in file order (a copy, as above).
 static func recipes_for_input(item_id: String) -> Array[String]:
-	var out: Array[String] = []
-	var rs: Dictionary = _db()["recipes"]
-	for rid in rs:
-		if rs[rid].get("input", "") == item_id:
-			out.append(rid)
-	return out
+	return DataLookups.for_input(item_id).duplicate()
 
 
 static func _read(path: String, errors: Array[String]) -> Dictionary:
