@@ -27,6 +27,7 @@ var _origin := Vector3.ZERO   # where the look round now running began
 var _next := -1               # its next column, -1 when idle
 var _buf := PackedFloat32Array()
 var _depths := {}
+var _snow_lift := 0.0         # how high the raised snow layer stands this look round (SnowView.layer_m)
 
 
 func setup(a: GameAuthority, focus: Node3D) -> void:
@@ -81,6 +82,10 @@ func _begin(p: Vector3) -> void:
 	_next = 0
 	_buf = PackedFloat32Array()
 	_depths = {}
+	# Prints in snow lie on the raised snow layer (SnowView), not under it.
+	_snow_lift = 0.0
+	if authority.world != null and authority.clock != null:
+		_snow_lift = SnowView.layer_m(Snow.depth_cm(authority.clock.hours, Climate.latitude_at(authority.world, p), Climate.cool_at(authority.world, p)))
 
 
 ## Go on with the look round for `budget_us` (all of it below 0).
@@ -117,7 +122,7 @@ func _add(p: Array) -> void:
 	var tint: Color = (TINT[p[Footprints.GROUND]] as Color).srgb_to_linear()   # the shader takes instance colours as they are
 	# The transform's rows: turned about Y by yaw, sized, moved to the print.
 	_buf.append_array([c, 0.0, sn, float(p[Footprints.X]) - _origin.x,
-		0.0, 1.0, 0.0, float(p[Footprints.Y]) - _origin.y + LIFT_M,
+		0.0, 1.0, 0.0, float(p[Footprints.Y]) - _origin.y + LIFT_M + (_snow_lift if str(p[Footprints.GROUND]) == "snow" else 0.0),
 		-sn, 0.0, c, float(p[Footprints.Z]) - _origin.z,
 		tint.r, tint.g, tint.b, sqrt(clear),
 		float(PRINTS.find(k["print"])), 0.0, 0.0, 0.0])

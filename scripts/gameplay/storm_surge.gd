@@ -78,12 +78,175 @@ static func level_m(world: VoxelWorld, hours: float, pos: Vector3) -> float:
 	return s + (Sea.tide_m(hours) if not Climate.is_fixed() else 0.0)
 
 
+## The surge at a player's place now: {"surge", "tide", "level" (how far the
+## sea stands over its generated top, 0 where it doesn't)}. Fades out with a
+## player more than half of sea_taper_m off the coast, to none at sea_taper_m.
+static func stands(world: VoxelWorld, hours: float, p: Vector3) -> Dictionary:
+	var c := cfg()
+	var d := Sea.shore_dist(world, p.x, p.z)
+	var tide := 0.0 if Climate.is_fixed() else Sea.tide_m(hours)
+	if not is_finite(d) or absf(d) > float(c["coast_near_m"]):
+		return {"surge": 0.0, "tide": tide, "level": 0.0}
+	var s := surge_m(hours, Weather.place(world, p), landward(world, p.x, p.z))
+	var taper := float(c["sea_taper_m"])
+	s *= smoothstep(-taper, -taper * 0.5, d)
+	var level := s + tide
+	return {"surge": s, "tide": tide, "level": level if level > LEAST_M else 0.0}
+
+
+## A surge standing less than this over high tide is left out.
+const LEAST_M := 0.05
+## Real seconds the surge's water is still taken for its own after the sea
+## round a player has drained: the shore drains last.
+const OFF_S := 30
+
+
+## How far (metres) from a player the surge's lift is whole, and where it is
+## gone: well inside the square its water is laid in.
+static func fade_m() -> Vector2:
+	var out := maxf(4.0, float(cfg()["player_reach_m"]) - 8.0)
+	return Vector2(out * 0.375, out)
+
+
+## Move the lift round player `pid` towards what the surge asks for, as the
+## tide moves (Sea.eased), kept in VoxelWorld.surge_spots for everything
+## that asks for the sea's surface. It never rises over the water already
+## laid round them (`laid`: the host's walk is done; a client looks), so
+## nobody stands under a surface with no water in it.
+static func ease_spot(world: VoxelWorld, pid: int, p: Vector3, hours: float, laid := true) -> void:
+	var spot: Dictionary = world.surge_spots.get(pid, {})
+	if spot.is_empty():
+		spot = {"m": 0.0, "goal": 0.0, "at_h": -INF, "us": Time.get_ticks_usec(), "cap": 0.0, "on": false}
+		world.surge_spots[pid] = spot
+	spot["at"] = Vector2(p.x, p.z)
+	if absf(hours - float(spot["at_h"])) >= float(cfg()["update_h"]) * 0.5:
+		spot["at_h"] = hours
+		var now := stands(world, hours, p)
+		spot["goal"] = float(now["level"]) - float(now["tide"]) if float(now["level"]) > 0.0 else 0.0
+	var us := Time.get_ticks_usec()
+	var m := float(spot["m"])
+	var to := float(spot["goal"])
+	if (to > m or bool(spot["on"])) and (not world.tide_eases or us >= int(spot.get("look_us", 0))):
+		spot["look_us"] = us + 500000
+		var stood := _laid_m(world, p)
+		spot["cap"] = stood.x if laid else 0.0
+		if to > 0.0 or m > 0.0 or stood.y > 0.0:
+			spot["on"] = true
+			spot["wet_us"] = us
+		elif not world.tide_eases or us - int(spot["wet_us"]) > OFF_S * 1000000:
+			spot["on"] = false
+	if to > m:
+		to = clampf(float(spot["cap"]) - world.tide_m, m, to)
+	spot["m"] = Sea.eased(m, to, (us - int(spot["us"])) / 1000000.0) if world.tide_eases else to
+	spot["us"] = us
+
+
+## The lift (metres over the tide) round player `pid` now.
+static func spot_m(world: VoxelWorld, pid: int) -> float:
+	return float((world.surge_spots.get(pid, {}) as Dictionary).get("m", 0.0))
+
+
+## Is a surge up, or still draining, round any player? Only then is water over
+## the sea's top level near the shore the surge's: in quiet weather it is a
+## pool someone dug or dammed, and stands at its own top.
+static func up(world: VoxelWorld) -> bool:
+	for spot in world.surge_spots.values():
+		if bool(spot["on"]):
+			return true
+	return false
+
+
+## How far (metres) the surge lifts the sea's surface at (x, z) over the tide
+## now: each player's lift, whole round them and fading out (fade_m), the
+## highest counting. The water shader works out the same.
+static func lift_m(world: VoxelWorld, x: float, z: float) -> float:
+	var out := 0.0
+	for spot in world.surge_spots.values():
+		var m := float(spot["m"])
+		if m > out:
+			var f := fade_m()
+			out = maxf(out, m * (1.0 - smoothstep(f.x, f.y, (spot["at"] as Vector2).distance_to(Vector2(x, z)))))
+	return out
+
+
+## How far (metres) the surge's water cells stand over the sea's generated
+## top in the column at (x, z): 0 with none, or in a lake or river above it.
+static func over_m(world: VoxelWorld, x: float, z: float) -> float:
+	var bx := floori(x)
+	var bz := floori(z)
+	if not world.filled.has(Vector2i(bx >> 4, bz >> 4)):
+		return 0.0
+	var most := int(cfg()["max_cells"])
+	var mx := floori(x * 2.0)
+	var mz := floori(z * 2.0)
+	var n := 0
+	for j in range(1, most + 1):
+		if world.get_micro(mx, base_cell() + j, mz) == VoxelDefs.WATER:
+			n = j
+	if n == 0 or world.water_surface(bx, bz) > Basins.SEA_LEVEL or Sea.shore_dist(world, x, z) > float(cfg()["land_reach_m"]):
+		return 0.0
+	return n * 0.5
+
+
+## How high (metres over the sea's generated top) water is laid all round a
+## place: the least and the most of some sea columns about it, as far as the
+## lift reaches (INF and 0 with no sea there).
+static func _laid_m(world: VoxelWorld, p: Vector3) -> Vector2:
+	var least := INF
+	var most := 0.0
+	var f := fade_m()
+	for k in 16:
+		var q := Vector2(p.x, p.z) + Vector2.from_angle(k * TAU / 16.0) * (f.y if k % 2 == 0 else (f.x if k % 4 == 1 else f.x * 0.4))
+		if world.filled.has(Vector2i(floori(q.x) >> 4, floori(q.y) >> 4)) and _kind(world, floori(q.x), floori(q.y)) == 1:
+			var over := over_m(world, q.x, q.y)
+			least = minf(least, over)
+			most = maxf(most, over)
+	return Vector2(least, most)
+
+
+## Tell the water shader the surge round the local player, each frame from
+## main. A client works out its own lift here (the host's step does it for
+## the host's world).
+static func show(world: VoxelWorld, pid: int, p: Vector3, hours: float, mat: ShaderMaterial, client: bool) -> void:
+	if client:
+		ease_spot(world, pid, p, hours)
+	mat.set_shader_parameter("surge_on", 1.0 if up(world) else 0.0)
+	mat.set_shader_parameter("surge_m", spot_m(world, pid))
+	mat.set_shader_parameter("surge_at", Vector2(p.x, p.z))
+	mat.set_shader_parameter("surge_fade", fade_m())
+
+
+## For the mesher (ChunkMesher._mark_surge): the bed's top block of each
+## column of chunk `cc` and the ring round it, -1 where no surge can flood;
+## empty when the chunk holds no surge's water.
+static func mesh_input(world: VoxelWorld, cc: Vector3i) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var lo := base_cell() + 1
+	var hi := base_cell() + int(cfg()["max_cells"])
+	if cc.y < lo >> 5 or cc.y > hi >> 5 or not world.has_column_data():
+		return out
+	if Basins.seas_for(Rect2(cc.x * 16, cc.z * 16, 16, 16), world.world_seed, float(cfg()["land_reach_m"])).is_empty():
+		return out
+	out.resize(18 * 18)
+	for z in 18:
+		for x in 18:
+			var bx := cc.x * 16 + x - 1
+			var bz := cc.z * 16 + z - 1
+			out[x + z * 18] = -1 if world.water_surface(bx, bz) > Basins.SEA_LEVEL else world.gen_height(bx, bz)
+	return out
+
+
 ## Each frame from GameAuthority.tick: walk the shore round each player near
 ## the sea a little at a time, laying or draining the surge's water.
 static func step(a: GameAuthority) -> void:
 	if a.clock == null or a.world == null:
 		return
 	var c := cfg()
+	for pid in a.world.surge_spots.keys():
+		if not a.players.has(pid):
+			a.world.surge_spots.erase(pid)
+	for pid in a.players:
+		ease_spot(a.world, pid, a.players[pid]["pos"], a.clock.hours, int((a.surge.get(pid, {}) as Dictionary).get("i", -1)) < 0)
 	var t0 := Time.get_ticks_usec()
 	var budget := FrameBudget.take(int(c["budget_us"]))
 	for pid in a.players:
@@ -116,7 +279,7 @@ static func _squares(a: GameAuthority) -> Array:
 	var out := []
 	for pid in a.players:
 		var st: Dictionary = a.surge.get(pid, {})
-		if st.is_empty() or (int(st["n_sea"]) == 0 and int(st["n_land"]) == 0):
+		if st.is_empty() or int(st["n"]) == 0:
 			continue
 		var c: Vector2i = st["centre"]
 		var r := int(st["r"])
@@ -171,37 +334,26 @@ static func _step_player(a: GameAuthority, pid: int, t0: int, budget: int) -> vo
 	if st.is_empty() or hours - float(st["at"]) >= float(c["update_h"]) or hours < float(st["at"]):
 		var d := Sea.shore_dist(a.world, p.x, p.z)
 		var near := is_finite(d) and absf(d) <= float(c["coast_near_m"])
-		if not near and (st.is_empty() or (int(st["n_sea"]) == 0 and int(st["n_land"]) == 0 and int(st["i"]) < 0)):
+		if not near and (st.is_empty() or (int(st["n"]) == 0 and int(st["i"]) < 0)):
 			a.surge.erase(pid)   # nothing laid round here: nothing to do away from the coast
 			return
-		var s := 0.0
-		var tide := 0.0
-		var inland := Vector2.ZERO
+		var now := stands(a.world, hours, p)
 		if near:
-			inland = landward(a.world, p.x, p.z)
-			var where := Weather.place(a.world, p)
-			s = surge_m(hours, where, inland)
-			tide = Sea.tide_m(hours) if not Climate.is_fixed() else 0.0
-			_warn(a, pid, hours, s + tide, where, inland, st)
+			_warn(a, pid, hours, float(now["surge"]) + float(now["tide"]), Weather.place(a.world, p), landward(a.world, p.x, p.z), st)
 		var centre := Vector2i(snappedi(floori(p.x), 8), snappedi(floori(p.z), 8))
 		if not near and st.has("centre"):
 			centre = st["centre"]   # drain where it was laid
-		# The flood on land stands at surge plus tide; the sea's columns are
-		# drawn lowered by the tide (Sea.surface_shift), so they take the
-		# tide's cells more to meet it level.
-		# Whole blocks only: water filling just the lower half of a block is
-		# drawn as a bank all round, white with lapping foam (the first
-		# pictures; ChunkMesher._water_corner), so the level goes in 1 m
-		# steps, rounded.
-		var n_land := maxi(0, roundi(s + tide)) * 2
-		var n_sea := 0 if n_land == 0 else n_land + roundi(-tide) * 2
-		var changed: bool = st.is_empty() or n_sea != int(st["n_sea"]) or n_land != int(st["n_land"]) or centre != st["centre"]
+		# Whole blocks of water, up to or over the level: the surface is drawn
+		# and swum at the level itself (lift_m), so its cells' tops never
+		# show. They stay while the drawn surface is still going down.
+		var n := ceili(maxf(float(now["level"]), a.world.tide_m + spot_m(a.world, pid)) - 0.01) * 2
+		n = clampi(n, 0, int(c["max_cells"]) / 2 * 2)
+		var changed: bool = st.is_empty() or n != int(st["n"]) or centre != st["centre"]
 		st["at"] = hours
-		st["surge"] = s
-		st["level"] = s + tide
+		st["surge"] = now["surge"]
+		st["level"] = now["level"]
 		if changed:
-			st["n_sea"] = n_sea
-			st["n_land"] = n_land
+			st["n"] = n
 			st["centre"] = centre
 			st["r"] = int(c["player_reach_m"])
 			st["i"] = 0   # walk the square again
@@ -212,7 +364,7 @@ static func _step_player(a: GameAuthority, pid: int, t0: int, budget: int) -> vo
 	if _walk_some(a, st, t0, budget):
 		st["i"] = -1
 		if bool(st.get("wet_seen", false)):
-			wreck(a, st["centre"], int(st["r"]))
+			wreck(a, st["centre"], int(st["r"]), float(st["level"]))
 		for k in ["wet_seen", "queue", "seen", "phase"]:
 			st.erase(k)
 
@@ -227,15 +379,13 @@ static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -
 	var r := int(st["r"])
 	var side := r * 2 + 1
 	var centre: Vector2i = st["centre"]
-	var n_land := int(st["n_land"])
-	var n_sea := int(st["n_sea"])
+	var n := int(st["n"])
 	if not st.has("phase"):
 		st["phase"] = 0
 		st["queue"] = []
 		st["seen"] = {}
 	var queue: Array = st["queue"]
 	var seen: Dictionary = st["seen"]
-	var taper := float(cfg()["sea_taper_m"])
 	while true:
 		if Time.get_ticks_usec() - t0 >= budget:
 			return false
@@ -249,7 +399,7 @@ static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -
 			if seen.has(q):
 				continue
 			seen[q] = true
-			if _kind(w, q.x, q.y) != 2 or not set_cells(w, q.x, q.y, n_land):
+			if _kind(w, q.x, q.y) != 2 or not set_cells(w, q.x, q.y, n):
 				continue
 			_note_wet(a, st, q)
 			for nb in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -272,11 +422,9 @@ static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -
 			continue
 		if _kind(w, x, z) != 1:
 			continue
-		var d := Sea.shore_dist(w, x + 0.5, z + 0.5)
-		var n := ceili(n_sea * 0.5 * clampf(1.0 + d / taper, 0.0, 1.0)) * 2
 		if set_cells(w, x, z, n):
 			_note_wet(a, st, Vector2i(x, z))
-		if n_land > 0:
+		if n > 0:
 			for nb in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 				var o: Vector2i = Vector2i(x, z) + nb
 				if absi(o.x - centre.x) <= r and absi(o.y - centre.y) <= r:
@@ -291,8 +439,8 @@ static func _note_wet(a: GameAuthority, st: Dictionary, col: Vector2i) -> void:
 		_laid(a)[cc] = [256, int(a.surge.get("ver", 0))]
 
 
-## What block column (x, z) is to the surge: 1 the sea (within sea_taper_m
-## of the shore, at the sea's generated level), 2 the shore it can flood
+## What block column (x, z) is to the surge: 1 the sea (at its
+## generated level), 2 the shore it can flood
 ## (out to land_reach_m, no river or pond above the sea there), 0 neither or
 ## not filled.
 static func _kind(world: VoxelWorld, x: int, z: int) -> int:
@@ -300,7 +448,7 @@ static func _kind(world: VoxelWorld, x: int, z: int) -> int:
 		return 0
 	var c := cfg()
 	var d := Sea.shore_dist(world, x + 0.5, z + 0.5)
-	if not is_finite(d) or d > float(c["land_reach_m"]) or d < -float(c["sea_taper_m"]):
+	if not is_finite(d) or d > float(c["land_reach_m"]):
 		return 0
 	var top := world.water_surface(x, z)
 	if d < 0.0:
@@ -347,8 +495,10 @@ static func _put(world: VoxelWorld, mx: int, my: int, mz: int, m: int) -> void:
 
 
 ## Is this place under the surge's water (a water cell over the sea's
-## generated top, on the shore)?
-static func flooded(world: VoxelWorld, pos: Vector3) -> bool:
+## generated top, on the shore) that stands `level` metres over that top?
+static func flooded(world: VoxelWorld, pos: Vector3, level := INF) -> bool:
+	if pos.y + 0.05 > Basins.SEA_LEVEL + 1.0 + level:
+		return false   # its cells reach over the water's own height
 	var my := floori((pos.y + 0.1) * 2.0)
 	if my <= base_cell() or my > base_cell() + int(cfg()["max_cells"]):
 		return false
@@ -359,19 +509,19 @@ static func flooded(world: VoxelWorld, pos: Vector3) -> bool:
 ## fires under it go out, loose things on the ground under it wash off,
 ## wash_keep of them (by their id) thrown up landward where the water ends,
 ## the rest gone with the sea.
-static func wreck(a: GameAuthority, centre: Vector2i, r: int) -> void:
+static func wreck(a: GameAuthority, centre: Vector2i, r: int, level: float) -> void:
 	var c := cfg()
 	var from := Vector3(centre.x, 0.0, centre.y)
 	for f in a.entities.within_xz(from + Vector3(0.5, 0.0, 0.5), float(r), ["fire"]):
-		if str(f.get("stage", "")) != "out" and flooded(a.world, f["pos"]):
+		if str(f.get("stage", "")) != "out" and flooded(a.world, f["pos"], level):
 			put_out(a, f)
 	var corner := Vector2(centre.x - r, centre.y - r)
 	for id in a.entities.item_ids_in_square(corner, r * 2.0 + 1.0):
 		var e := a.entities.get_entity(id)
-		if e.is_empty() or not flooded(a.world, e["pos"]):
+		if e.is_empty() or not flooded(a.world, e["pos"], level):
 			continue
 		var keep := float(posmod(hash(int(id) * 7919 + 17), 1000)) / 1000.0 < float(c["wash_keep"])
-		var to := wrack_spot(a.world, e["pos"]) if keep else Vector3.INF
+		var to := wrack_spot(a.world, e["pos"], level) if keep else Vector3.INF
 		if to == Vector3.INF:
 			a.entities.remove(id)
 		else:
@@ -397,7 +547,7 @@ static func put_out(a: GameAuthority, f: Dictionary) -> void:
 ## Where a thing washed off at `pos` comes ashore: the first dry ground
 ## landward (up the distance to the shore) within wrack_search_m, on top of
 ## it. Vector3.INF when there is none.
-static func wrack_spot(world: VoxelWorld, pos: Vector3) -> Vector3:
+static func wrack_spot(world: VoxelWorld, pos: Vector3, level := INF) -> Vector3:
 	var inland := landward(world, pos.x, pos.z)
 	if inland == Vector2.ZERO:
 		return Vector3.INF
@@ -407,7 +557,7 @@ static func wrack_spot(world: VoxelWorld, pos: Vector3) -> Vector3:
 		var z := pos.z + inland.y * k
 		var g := world.ground_height_at(x, z, pos.y + 6.0)
 		var p := Vector3(x, g, z)
-		if is_finite(g) and not flooded(world, p) and world.get_micro(floori(x * 2.0), floori((g + 0.1) * 2.0), floori(z * 2.0)) != VoxelDefs.WATER:
+		if is_finite(g) and not flooded(world, p, level) and world.get_micro(floori(x * 2.0), floori((g + 0.1) * 2.0), floori(z * 2.0)) != VoxelDefs.WATER:
 			return p
 	return Vector3.INF
 
