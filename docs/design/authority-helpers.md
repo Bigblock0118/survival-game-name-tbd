@@ -84,6 +84,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Oven` (the clay bread oven built in cob over a cold fire pit: drying, heating, baking risen dough on its floor, taking out, knocking down)
 - `Ownership`
 - `Panning`
+- `ProspectFinds` (prospecting finds marked on carried maps, I on copper ore rock, finds shown to companions within 6 m; Block, 2026-12-27, question 95504)
 - `Pounding` (threshing floors and crushing stones: laying, beating, tossing grain in the wind, crushing, the mill hook)
 - `Pickling`
 - `PlaceUses`

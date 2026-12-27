@@ -15,6 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 95503. **Which prospecting finds mark themselves on your map?** Panning already tells you what showed in the pan, and nothing records where.
       Options: (a) **a panning that shows a streak or a nugget, and an ore outcrop you studied, each as a small auto sign naming what was found and how rich** (recommended: it is what players lose track of); (b) panning only; (c) none, the player marks signs by hand as now.
+      Built as (a) on pull request 958 until answered: `data/metal.json` "finds" `marks` lists the kinds, so (b) or (c) is a one-line change.
 
 95504. **How are finds shared in co-op?** Maps travel with each player's inventory, so a sign on one map is not on another.
       Options: (a) **a companion within the teaching range (6 m) gets your finds written on their carried map once, with whose find it was** (recommended: it reuses teaching and needs no new item); (b) a later copy-map action that hands a page's signs over; (c) not shared, each player marks their own.
