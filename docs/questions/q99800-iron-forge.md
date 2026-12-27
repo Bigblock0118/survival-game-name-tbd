@@ -31,6 +31,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Block, question 3970 (a): the hand-cranked wooden fan comes with iron, then belt-driven.
       Options: (a) **the hand-cranked fan with iron bearings now (hold E to crank, a steady blast hotter than pot bellows), and driving it by a mill belt in a later step**; (b) both the hand-cranked fan and its mill belt drive now; (c) no fan yet, pot bellows blow the forge for now.
       Recommended: (a): it keeps this step a manageable size.
+      **Answered by Block (2026-12-27, on a card): (b), the cranked fan and its belt drive both in this step ("Cranked fan and belt drive"): the fan is cranked by hand or belted to a mill shaft so no one has to crank.**
 
 99806. **How much should this step cover?**
       Block, question 98705 (c): steeled edges come in a later step.

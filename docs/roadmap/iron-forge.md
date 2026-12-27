@@ -24,12 +24,11 @@ Nothing is built until they are answered.
   **Decided by Block (2026-12-27): iron's hot stages work only beside a forge hearth with a blower going; copper and bronze still forge beside a plain fire.**
 - What an anvil is (question 99803): **decided by Block (2026-12-27): a dressed stone anvil you place and forge on, instead of bare stone ground, then an iron anvil on a stump, forged from many bars, which takes fewer blows and gives better quality.**
 - A hot piece's heat while it is hammered (question 99804): **decided by Block (2026-12-27): the piece has a heat that drops as it is hammered, shown by its glow; hammering it too cold adds flaws and too hot burns it, so it goes back in the fire.**
-- Which blowers come now: the hand-cranked fan, and when its belt drive comes (question 99805).
+- Which blowers come now (question 99805): **decided by Block (2026-12-27): the wooden fan comes in this step both hand-cranked and belted to a mill shaft, so no one has to crank.**
 - What this step covers and what waits: forge welding, steeled edges, quenching and tempering (question 99806; Block, question 98705 (c): steeled edges come in a later step).
 - Whether the trip hammer also works iron brought hot from a forge beside it (question 99807).
 
 ## Later steps (not decided)
 
 - Forge welding, steeled edges, quench and temper, unless question 99806 brings them into this step.
-- The belt-driven fan from mill power, unless question 99805 brings it into this step.
 - Iron goods that need the forge: more tools (saw, chisel, hoe, sickle, spade shoe), fittings and the treadle spinning wheel's iron parts (Block, question 1562).
