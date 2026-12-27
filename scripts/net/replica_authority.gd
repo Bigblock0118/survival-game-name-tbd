@@ -182,6 +182,13 @@ func survive_now(_budget_us := -1) -> void:
 	pass
 
 
+var host_drift := Vector2.ZERO
+
+
+func swim_drift(_pos: Vector3) -> Vector2:
+	return host_drift
+
+
 func update_player_position(id: int, pos: Vector3) -> void:
 	if players.has(id):
 		Canoes.follow(self, id, players[id]["pos"], pos)   # the mirror's canoe stays under its rider between the host's updates

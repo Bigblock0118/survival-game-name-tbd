@@ -15,8 +15,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Built: crests up to 3 m in a gale and about 2.1 m in a thunderstorm, 22 to 80 m from crest to crest; at the lowest tide the deepest trough still leaves water over the bed.
       The exact heights are as built until a playtest (Block's rule, 2026-12-24).
 3801. **Does a rough sea make swimming harder?**
-      **Answered by Block (2026-12-26, on a card): (b), swimming in a rough sea also tires you faster and the waves carry you downwind. Not built yet.**
-      Built: a swimmer rides up and down with the waves, and a crest over the eyes counts as under water for breath; nothing else changes.
+      **Answered by Block (2026-12-26, on a card): (b), swimming in a rough sea also tires you faster and the waves carry you downwind. First draft on branch codex/rough-swimming-186.**
+      Built: a swimmer rides up and down with the waves, and a crest over the eyes counts as under water for breath. The host supplies downwind drift and charges the extra energy cost.
       Options:
       (a) Leave it at that.
       (b) Swimming in a rough sea also tires you faster and the waves carry you downwind (recommended, once the heights are settled: it makes a storm at sea a danger of its own and matches what boats will meet).
