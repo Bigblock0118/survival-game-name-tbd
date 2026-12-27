@@ -146,7 +146,6 @@ static func run(t) -> void:
 	t.check(w.get_micro(mc.x, mc.y, mc.z) == VoxelDefs.WATER, "the pool's middle cell is water")
 	var res := PlayerSurvival.drink(a, 1, mc)
 	t.check(not bool(res.get("ok", false)), "the pool's water can't be drunk")
-	var vent := Vector2(vx, vz)
 	var ground := float(w.gen_height(floori(vx), floori(vz)))
 	var p: Dictionary = a.players[1]
 	var health0 := Survival.health(p["vitals"])
