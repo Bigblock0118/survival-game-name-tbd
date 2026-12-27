@@ -3,7 +3,7 @@
 Part of the plan in `ROADMAP.md`.
 Block asked for research on popular Vintage Story mods and for features the game may want (2026-12-27); the research is in `docs/report/2026-12-27-vintage-story-mod-ideas.md`.
 Ideas only come from what the mods do for players, not from their code or art, and no Vintage Story files are used.
-Block picked five of the seven ideas on 2026-12-27 ("1. Marker on your dropped items ... 5. Dogs ...").
+Block picked five of the seven ideas, and has answered some of their questions, on 2026-12-27 ("1. Marker on your dropped items ... 5. Dogs ...").
 Picking an idea puts it in the plan; nothing here is built, and Block has not yet said which to build first.
 The designs below are proposals: each choice that is still open is a question in `docs/questions/q95500-mod-inspired-features.md` (numbers 95501 to 95509, named under each idea) and stays open until Block or Kyle answers it.
 
@@ -41,7 +41,8 @@ What is missing: close up, loose stacks in a 0.5 m ring are easy to miss in fore
 - The remains fade away after a long time with the pile's contents left lying, so nothing piles up in a world.
 - One life only worlds: the remains are where a ended player's things lie, and the others can still collect them (as now).
 
-**Needs Block:** the form of the marker (question 95501) and whether other players may take your things in co-op (95502).
+**Decided (Block, 2026-12-27, question 95501 (a)):** the form is a body lying where you fell with your gear heaped beside it as one pile.
+**Still open:** whether other players may take your things in co-op (95502).
 
 **Touches:** `player_survival.gd`, `GroundSpots`, a new small helper for the marker and its view, `docs/design/survival.md`, `docs/design/inventory.md`.
 **Save version:** none expected (entities carry a type and a position); check on build.
@@ -59,7 +60,8 @@ Nothing records where you found ore; you remember it or mark a sign by hand.
   The sign keeps whose find it was.
 - A tin find matters most, since tin moors are rare far out (Q91004).
 
-**Needs Block:** which finds mark themselves (95503), and how sharing works (95504).
+**Decided (Block, 2026-12-27, question 95504 (a)):** a companion within the teaching range gets your finds once, with whose find it was.
+**Still open:** which finds mark themselves (95503).
 
 **Touches:** `Panning`, rock and ore studying, `Maps` (a new `find` sign in `data/maps.json`), `docs/design/maps.md`, `docs/design/copper-working.md`.
 **Save version:** none expected (one more entry in a page's `signs`, as for old sites).
@@ -79,7 +81,8 @@ Moving a full chest means emptying it and refilling it at the new place.
 - Larger or heavier ones are not lifted: they need emptying or a hauler, so the travois and sledge keep their job.
 - Dropping it (dying, falling in water) sets it down where you are; fragile contents (pots, greenware) take the same knock the fall table gives them.
 
-**Needs Block:** whether to build it (95505); the weight limit is a tuning number, built as what a pack frame carries until a playtest.
+**Decided (Block, 2026-12-27, question 95505 (a)):** build it: lifted whole up to a weight limit, heavier ones still need a hauler.
+The weight limit is a tuning number, built as what a pack frame carries until a playtest.
 
 **Touches:** `Storage`, `TakeUp`, `Hands`, `Haulers`, `FallDamage` for the knock, `docs/design/storage.md`, `docs/design/haulers.md`, `docs/design/inventory.md`.
 **Save version:** possibly one, if a carried container is a new place in the player dict; check on build.
@@ -99,7 +102,8 @@ The larger world gives little reason yet to walk far.
 - All rare, placed per region from the seed like `OldSites`, farther out than the first map so they give a reason to cross the larger world; each writes a journal line once and marks itself on a carried map like the old work sites.
 - No tech unlock and no combat: the reward is knowledge, a find and a landmark.
 
-**Needs Block:** which kinds (95506); how rare is a tuning number (95507, as built until a playtest).
+**Decided (Block, 2026-12-27, question 95506 (a)):** all three kinds.
+How rare is a tuning number (95507, as built until a playtest).
 
 **Touches:** a new helper beside `old_sites.gd` (a `Ruins` placer), `data/discovery.json`, `WorldGenerator._finish_job`, `Maps`, `Journal`, field guide pages, art for the finds.
 **Save version:** yes: it changes what the seed generates, so bump `SaveSystem.VERSION` and rewrite `tests/golden/generation.txt` (`bump-save-version` skill).
@@ -120,7 +124,8 @@ Pack animals (horses, cattle) are a later-age suggestion waiting on taming (ques
 - A dog fights only to defend you, can be hurt, and can die; it is one kept animal in the save like the goat.
 - Horses and cattle stay a later decision (question 2218), after dogs show how well following and commands work.
 
-**Needs Block:** how far the dog goes (95508), and whether it can fight (95509).
+**Decided (Block, 2026-12-27, question 95508, "a and be for dogs", read as options (a) and (b) together):** the dog follows when called, warns of danger and later helps hunt, and can also be left at camp as a guard.
+**Still open:** whether it can fight (95509).
 
 **Touches:** `Husbandry`, `Animals` (a follower step), `Senses`, `Wounds`/`Footprints` for step two, `data/animals.json`, `docs/design/husbandry.md`, `docs/design/animals-hunting-traps.md`.
 **Save version:** probably (a kept animal gains follow and hunger state); check on build.
