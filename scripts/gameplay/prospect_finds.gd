@@ -12,8 +12,8 @@ extends RefCounted
 ## awake within the teaching distance gets them written on their carried maps
 ## once, with whose find it was (Block, question 95504 (a)); what they were
 ## given is kept in players[pid]["finds_got"] so a sign they scrape off stays
-## off. Which finds mark themselves is data/metal.json "finds" marks (question
-## 95503, built to its recommended option until Block answers). Host only.
+## off. Which finds mark themselves is data/metal.json "finds" marks (Block,
+## question 95503 (a)). Host only.
 
 
 static func cfg() -> Dictionary:

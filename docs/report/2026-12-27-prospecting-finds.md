@@ -8,7 +8,7 @@ Asked for by Block (2026-12-27, idea 2 of `docs/roadmap/mod-inspired-features.md
 - Finds: a panful with a good trail of copper (0.2 richness and up, "rich" from 0.45), a dark line of tin sand (0.15 and up, "rich" from 0.45), a native copper nugget, and copper ore rock looked over with I (`request_study_outcrop`, forwarded for co-op clients).
 - One sign per metal per 64 m square; a richer find there moves and renames it.
 - Each player keeps their finds in the player dict (`finds`, newest 200), and a companion awake within 6 m gets them written on their carried maps once, naming whose find it was (`finds_got`), checked from the host's tick every 0.02 game hours.
-- Which finds mark themselves is the `marks` list in `data/metal.json` "finds": built to question 95503's recommended option (a) until Block answers.
+- Which finds mark themselves is the `marks` list in `data/metal.json` "finds": as Block chose in question 95503 (a).
 - The panning guide page has a line on it.
 
 ## Save version
