@@ -12,6 +12,9 @@ extends RefCounted
 ## "honey_per_l" litres a litre of juice.
 
 
+const AMBER := Color8(224, 153, 53)
+
+
 static func cfg() -> Dictionary:
 	return (Juicing.cfg().get("mead", {}) as Dictionary)
 
@@ -50,3 +53,37 @@ static func sweeten(a: GameAuthority, pid: int, id: int, v: Dictionary, st: Dict
 	a.feedback.emit(pid, "You stir %s of honey into the juice in the %s. Keep it from leaking and, in about %s, it ferments into berry mead." % [
 		Units.volume(need, 2), what, Fires.game_time(ferment_h)])
 	return {"ok": true, "action": "sweeten_juice", "id": id, "moved_l": need}
+
+
+static func flavoured(st: Dictionary) -> bool:
+	return st.get("liquid") in ["meadwort", "flower_must", "flower_mead"]
+
+
+## Keep the age and food value of the original brew (question 3436).
+static func brewing(a: GameAuthority, st: Dictionary) -> bool:
+	if JarLids.has_lid(st) or Sealing.leaks(st):
+		return false
+	match Liquids.kind(st):
+		Liquids.MEAD:
+			return st.has("brew_h") and not Bees.is_mead(a, st)
+		"berry_must":
+			return st.has(Juicing.AGE_KEY) and a.clock.hours - float(st[Juicing.AGE_KEY]) < float(Liquids.defs()["berry_must"]["ferment_h"])
+	return false
+
+
+static func stir_tops(a: GameAuthority, pid: int, id: int, v: Dictionary, addr: String) -> Dictionary:
+	if not a._in_reach(pid, v["pos"]):
+		return a._fail(pid, "Too far away.")
+	var st: Dictionary = v["stack"]
+	if not brewing(a, st):
+		return a._fail(pid, "Stir the flowers in while the mead is still fermenting.")
+	var need := int(cfg()["tops_per_vessel"])
+	var inv := a.inventory(pid)
+	if int(Inventory.get_slot(inv, addr)["count"]) < need:
+		return a._fail(pid, "You need %d meadowsweet tops." % need)
+	Inventory.remove(inv, addr, need)
+	st["liquid"] = "flower_must" if Liquids.kind(st) == "berry_must" else "meadwort"
+	a.inventory_changed.emit(pid)
+	a.entities.changed(id)
+	a.feedback.emit(pid, "You stir in the flowers. Let the Meadwort finish fermenting.")
+	return {"ok": true, "action": "stir_meadowsweet", "id": id}
