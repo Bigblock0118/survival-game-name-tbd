@@ -1,0 +1,6 @@
+{
+	"sources": {
+		"subsoil": "Dig down through the topsoil: below the dirt lies this paler, stonier earth (see {entry:digging|digging}). Loosen it with a digging stick or spade, then scoop it up. It is poor ground to farm and a fair stand-in for clay in {recipe:cob_subsoil}, {recipe:daub_subsoil} and {recipe:wet_mud_brick_subsoil}.",
+		"mud": "Wet, dark earth on the floors of ponds and lakes, on low muddy shores and on the flats where a river meets the sea. Loosen it, then scoop it up. Walking on it is slow, and nothing can be built on it. It stands in for clay in {recipe:daub_mud} and {recipe:wet_mud_brick_mud}."
+	}
+}

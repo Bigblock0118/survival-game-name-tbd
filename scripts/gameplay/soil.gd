@@ -16,7 +16,10 @@ static func cfg() -> Dictionary:
 ## The traits of the column at (x, z), each 0-1, plus "ground" (the generated
 ## top soil type name), "depth" (blocks) and "quality". {} on bare rock or
 ## outside the world.
-static func traits(world: VoxelWorld, x: int, z: int) -> Dictionary:
+## `ground` names the ground the traits are for when it isn't the generated
+## top soil: bare subsoil dug down to and tilled has its own, poorer traits
+## (question 98801), and none of a floodplain's silt.
+static func traits(world: VoxelWorld, x: int, z: int, ground := "") -> Dictionary:
 	var sg := world.soil_at(x, z)
 	if sg.x < 0:
 		return {}
@@ -26,7 +29,9 @@ static func traits(world: VoxelWorld, x: int, z: int) -> Dictionary:
 	if top == 0 or depth <= 0:
 		return {}
 	var c := cfg()
-	var gname := BlockRegistry.type_name(top)
+	var gname := BlockRegistry.type_name(top) if ground == "" else ground
+	if ground != "":
+		depth = mini(depth, WorldGenerator.SUBSOIL_FROM)
 	var base: Dictionary = (c.get("grounds", {}) as Dictionary).get(gname, {})
 	if base.is_empty():
 		return {}
