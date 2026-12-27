@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://mishuyluamlg"
+path="res://.godot/imported/dry_stone_clay_slate.png-2e56cd1ed8bf03118503d8351ffef43a.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/dry_stone_clay_slate.png"
+dest_files=["res://.godot/imported/dry_stone_clay_slate.png-2e56cd1ed8bf03118503d8351ffef43a.image"]
+
+[params]
+
