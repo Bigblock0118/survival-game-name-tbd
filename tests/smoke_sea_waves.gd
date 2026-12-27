@@ -378,7 +378,7 @@ static func _canoe(t, w: VoxelWorld, deep_at: Vector2, shallow_at: Vector2) -> v
 		"an empty canoe goes up and down with the tide and the waves, and lies on the bed where the ebb leaves it (tide down to %.1f, off by %.3f and %.3f)" % [low, off, box_off])
 
 
-static func _floating_item(t, w: VoxelWorld, deep: Vector2, shallow: Vector2) -> void:
+static func _floating_item(t: SceneTree, w: VoxelWorld, deep: Vector2, shallow: Vector2) -> void:
 	Climate.set_weather_override("gale")
 	for at: Vector2 in [deep, shallow]:
 		var p := Vector3(at.x, Basins.SEA_LEVEL + 1.0 - FloatingItems.SINK, at.y)

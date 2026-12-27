@@ -40,14 +40,14 @@ static func draw_waves(world: VoxelWorld, batches: Dictionary) -> void:
 	if world == null or batches.is_empty():
 		return
 	var lifts := {}
-	for mm in batches:
-		for slot in batches[mm]:
+	for mm: MultiMesh in batches:
+		for slot: Array in batches[mm]:
 			var p: Vector3 = slot[2]
 			if not lifts.has(p):
 				lifts[p] = draw_lift(world, p)
 			var xf: Transform3D = slot[1]
 			xf.origin.y += float(lifts[p])
-			(mm as MultiMesh).set_instance_transform(slot[0], xf)
+			mm.set_instance_transform(slot[0], xf)
 
 
 static func floats(st: Dictionary) -> bool:

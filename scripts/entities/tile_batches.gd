@@ -163,7 +163,7 @@ func _join(key: String, block: Vector2i) -> void:
 		for tz in BLOCK:
 			var e: Array = by.get(Vector2i(block.x * BLOCK + tx, block.y * BLOCK + tz), [])
 			if not e.is_empty() and bool(e[2]):
-				for slot in e[3]:
+				for slot: Array in e[3]:
 					moving.append([buf.size() / stride + int(slot[0]), slot[1], slot[2]])
 				buf.append_array(e[0])
 	var mi: MultiMeshInstance3D = _nodes.get(nk)
