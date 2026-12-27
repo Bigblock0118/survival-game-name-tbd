@@ -37,4 +37,4 @@ Measured on main `2932a82` (headless, High, a new game, then walking 2 km east i
    What grew: the seed's copy of the let-go trees and plants (about 60 MB per 1,000 blocks), empty chunk objects left by columns dropped while fill workers ran (28), the placement caches of columns beside regions never made (20), packed column data (18) and empty entity buckets (4).
    Now a region further than `keep_m` + 512 m from every player is stowed whole (`FarLand`): its let-go entities' seed copies, packed column data and placement caches are written to a file in the user folder and come back before a player comes near; empty chunk objects and buckets are dropped as they appear, and a load leaves far regions let go.
    After 8,000 blocks memory ended about 130 MB above the start (`docs/report/2026-12-26-far-land.md`).
-   Next: a co-op client's memory on long trips (question 93001).
+   Next: a co-op client's memory on long trips, the land's data first in its own pull request (decided by Block, 2026-12-27, question 93001 (b)); not built yet.
