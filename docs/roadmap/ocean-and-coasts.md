@@ -70,7 +70,9 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Low swell in calm weather growing into a storm sea with the wind, only over deep water; swimmers ride it.
    Made so boats can ride it later: game code can ask the water's height at any spot (`SeaWaves.height`).
    Dugout canoes rise, fall and lean with the waves (asked for by Kyle, 2026-12-23: "make them rise with the waves"), and a big wave from the side throws the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"); on the same branch.
-   Open: rough seas and swimming (3801), bigger boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
+   Rough seas carry swimmers downwind and cost them more energy (3801, first draft on main, pull request 966).
+   See [swimming in rough seas](../questions/q96600-rough-swimming.md) for the playtest values.
+   Open: bigger boats in a storm (3802), surf and lakes (3803), floating things (3804), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
 6. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on main (pull request 627).**
    Most sea basins hold islands out in the open sea, each a level beach with a low top climbing behind it; how it works is in `docs/design/sea.md`.
    A mix of larger and smaller islands (decided by Block, 2026-12-24, question 3511: "we need more larger and smaller islands"): a large island about 300 to 400 m across in about half the sea basins, more medium ones and small ones 60 to 100 m across, about three a basin; first draft on branch `claude/project-thread-zfockj` (pull request 732), the largest stays about 400 m across until a playtest (decided by Block, 2026-12-24, question 4210).
@@ -155,4 +157,4 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
 - Waves on the deep sea (Kyle, 2026-12-23): first draft on main (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
-  Next step: Kyle looks at the bigger storm sea (2026-12-26) on his PC, then answers questions 3801 to 3805 (`docs/questions/q3800-sea-waves.md`).
+  Next step: Kyle looks at the bigger storm sea (2026-12-26) on his PC, then checks questions 3802 to 3805 (`docs/questions/q3800-sea-waves.md`).

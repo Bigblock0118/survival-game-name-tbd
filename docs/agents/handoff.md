@@ -69,6 +69,10 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
+- 2026-12-27 · Block · Please check how quickly the host current clears when a swimmer reaches the shallows in co-op in pull request 966 (3801) · done (Review by Claude Code in pull request 966).
+  The host works out each peer's drift at the position it last heard from that peer, and sends it in the first packet of every fast tick (`NetSession.FAST_S`, 15 a second), where a packet without it sets the client's drift back to zero.
+  So the drift stops about two fast ticks plus the ping after the swimmer reaches calm water: one for the client's position to reach the host, one for the answer, about 0.15 s on a home network, a few centimetres of extra drift at most.
+  A live two-player swim is still the check of how it feels.
 - 2026-12-24 · Claude Code reviewed Codex's PRs 741, 742, 744, 745, 746, 748 and 749 and Copilot's 757 and 758 (findings in each pull request) and carried them unchanged, with fixes, in one Claude Code pull request, PR 756 · PRs 741, 742, 744, 745, 746, 748, 749, 757, 758 · Owner: Block · done
 - 2026-12-24 · Codex posted the remaining requested reviews, with follow-ups above · PRs 672 and 674 · Owner: Block · done (reviews only)
 - 2026-12-24 · Codex reviewed predator stock, socketed axe and canoe disconnect after merge · PRs 667, 677 and 681 · Owner: Block · done (PRs 667, 677 and 681)
