@@ -899,7 +899,7 @@ func _finish_job() -> Array:
 ## True when an erratic boulder stands in the column under p.
 func _in_erratic(p: Vector3) -> bool:
 	var e = world.erratics.get(Vector2i(floori(p.x), floori(p.z)))
-	return e != null and p.y >= float((e as Vector2i).x) - 0.01
+	return e != null and p.y >= float((e as Vector3i).x) - 0.01
 
 
 func _update_stats() -> void:
@@ -2374,10 +2374,15 @@ func fill_column(cc: Vector2i) -> void:
 					opaque[cy] += 1
 			var e = er.get(Vector2i(x, z))
 			if e != null:
-				var span: Vector2i = e
+				var span: Vector3i = e   # first y, last y, block state (granite, or the local rock of a boulder)
 				for y in range(span.x, mini(span.y + 1, max_y)):
 					var cy := y >> 4
 					var bi := ci + (y & 15) * 256
+					var nb: int = span.z
+					if nb >= ident_n:
+						nb = _ext_byte(ext, ext_pal, cy, span.z)
+						if nb < 0:
+							continue
 					var old: int = bufs[cy][bi]
 					if old >= ident_n:
 						old = ext_pal[cy][old - ident_n]
@@ -2385,8 +2390,8 @@ func fill_column(cc: Vector2i) -> void:
 						non_air[cy] += 1
 					if solid[old] == 1:
 						opaque[cy] -= 1
-					bufs[cy][bi] = VoxelDefs.GRANITE
-					if solid[VoxelDefs.GRANITE] == 1:
+					bufs[cy][bi] = nb
+					if solid[span.z] == 1:
 						opaque[cy] += 1
 	for k in cols.size():
 		cols[k].blocks = bufs[k]
@@ -2473,8 +2478,8 @@ func gen_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.AIR
 	var ci := (x & 15) + (z & 15) * 16
 	var e = null if _ignore_erratics else world.erratics.get(Vector2i(x, z))
-	if e != null and y >= (e as Vector2i).x and y <= (e as Vector2i).y:
-		return VoxelDefs.GRANITE
+	if e != null and y >= (e as Vector3i).x and y <= (e as Vector3i).y:
+		return (e as Vector3i).z
 	var h: int = (col[0] as PackedInt32Array)[ci]
 	var gr: PackedInt32Array = col[3]
 	if y == 0:
@@ -2518,32 +2523,28 @@ func _wdist(x: int, z: int) -> float:
 
 ## Erratic boulders of region r: one chance per 40 m cell, kept wholly
 ## inside the region so a region's boulders never reach a column of another.
+## Granite wherever they stand (carried in from elsewhere), in varied shapes
+## and sizes (Block, 2026-12-27; MarkerStones.lay_blob).
 func _place_erratics(r: Vector2i) -> void:
 	var cell := 40
 	var w := world.size_blocks.x
 	var d := world.size_blocks.z
 	var lo := r * REGION
 	var hi := Vector2i(mini(lo.x + REGION, w), mini(lo.y + REGION, d))
+	var classes: Array = MarkerStones.cfg().get("erratics", {}).get("classes", [])
+	var reach := MarkerStones.reach_of(classes)
 	for gz in range(floori(float(lo.y) / cell), ceili(float(hi.y) / cell)):
 		for gx in range(floori(float(lo.x) / cell), ceili(float(hi.x) / cell)):
 			if hash3(gx, 1, gz, seed) > 0.6:
 				continue
 			var x := gx * cell + 4 + int(hash3(gx, 2, gz, seed) * (cell - 8))
 			var z := gz * cell + 4 + int(hash3(gx, 3, gz, seed) * (cell - 8))
-			if x < lo.x or z < lo.y or x + 1 >= hi.x or z + 1 >= hi.y:
+			if x - reach < lo.x or z - reach < lo.y or x + reach >= hi.x or z + reach >= hi.y:
 				continue
 			if _wdist(x, z) < 5.0:
 				continue
-			var base := _surface(x, z)
-			var tall := 1 + int(hash3(gx, 4, gz, seed) * 2.0)
-			for dz in 2:
-				for dx in 2:
-					var own := _surface(x + dx, z + dz)
-					var b := mini(own, base)
-					if own == b and gen_is_half(x + dx, own, z + dz):
-						b -= 1   # the boulder replaces a half-height top block
-					if b + 1 <= base + tall:
-						world.erratics[Vector2i(x + dx, z + dz)] = Vector2i(b + 1, base + tall)
+			MarkerStones.lay_blob(self, classes, Vector2i(x, z), gx, gz, seed + MarkerStones.SALT + 2, VoxelDefs.GRANITE)
+	MarkerStones.place_boulders(self, r)   # boulders of the local rock (Block, 2026-12-27)
 
 
 
