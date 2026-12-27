@@ -37,6 +37,7 @@ static func run(t, site: Vector3i) -> void:
 	_beams(t, a, site)
 	_roofs(t, a, site)
 	_workpiece(t, a, site)
+	load("res://tests/smoke_hand_take_apart.gd").round_trip(t, a)
 	_partial_recovery(t, a, site)
 	_kiln(t, a, site)
 	_greenware_slump(t, a, site)
@@ -52,7 +53,7 @@ static func run(t, site: Vector3i) -> void:
 static func ledger(a: GameAuthority, at: Vector3) -> Dictionary:
 	var out := {}
 	var inv := a.inventory(1)
-	for addr in Inventory.addresses(inv) + [Inventory.MAP_SLOT]:
+	for addr in Inventory.addresses(inv) + [Inventory.MAP_SLOT, Hands.OFFHAND]:
 		var st = Inventory.get_slot(inv, addr)
 		if st != null:
 			out[st["item"]] = int(out.get(st["item"], 0)) + int(st["count"])

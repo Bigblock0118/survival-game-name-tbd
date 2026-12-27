@@ -42,6 +42,7 @@ var _flinch_s := 0.35
 var sway := Vector2.ZERO
 var target := {}
 var input_enabled := true
+var _apart_hold := 0.0
 var _cooldown := 0.0
 var _sprinting := false   # moving at a sprint this frame (a sprint thrust's recovery; question 911)
 var _highlight: MeshInstance3D
@@ -899,6 +900,11 @@ func _process_step(delta: float) -> void:
 			_do_work_cell(int(_queued_work["id"]), int(_queued_work["cell"]), bool(_queued_work["first"]))
 		else:
 			_queued_work = {}
+	# A fresh hold only: finishing a join while R stays down must never undo it.
+	if not Input.is_key_pressed(KEY_R):
+		_apart_hold = 0.0
+	elif not input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED or not HandAssembly.can_take_apart(authority, player_id) or authority.vitals(player_id).get("asleep", false):
+		_apart_hold = -1.0
 	var active: bool = input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 		and not target.is_empty() and not authority.vitals(player_id).get("asleep", false)
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 and Input.is_key_pressed(KEY_R) \
@@ -920,6 +926,14 @@ func _process_step(delta: float) -> void:
 			return
 		# Hold R with one part in each hand (a head and a haft): join them
 		# in the hands, no workpiece and no list (HandAssembly; Block).
+		if _apart_hold >= 0.0 and HandAssembly.can_take_apart(authority, player_id):
+			_apart_hold += delta
+			if _apart_hold >= 0.65:
+				var result := authority.request_hand_take_apart(player_id)
+				if result.get("reason", "") != "rate":
+					_apart_hold = -1.0
+					acted.emit("request_hand_take_apart", result, {})
+			return
 		if HandAssembly.match_recipe(authority, player_id) != "":
 			var hw := authority.request_hand_work(player_id)
 			var hs := HandAssembly.swing_seconds(authority, player_id)
