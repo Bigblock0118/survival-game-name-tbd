@@ -10,6 +10,7 @@ Chalk with flint bands in world generation (asked for by Block, 2026-12-27; pull
 98602. **How flint lies in the chalk:** what shape do the flint bands take?
      Options: (a) **bands in the face**, a block-thick patchy black stripe every 5 to 8 blocks, so a cliff face reads as striped, plus a few loose nodules between; (b) **scattered nodules** only, like chert in limestone today, nothing to read from a distance; (c) **both**, bands plus a high chance of a loose nodule when you break plain chalk.
      Recommended: (a), which is how flint lies in real chalk and lets players find flint by looking at a face.
+     **Answered by Block (2026-12-27, on a card): (c), bands plus a good chance of a loose nodule when plain chalk is broken.**
 
 98603. **What chalk is for:** does chalk rubble have a use besides the kiln?
      Options: (a) **lime only**, chalk rubble burns to quicklime in the kiln like limestone, too soft for dry stone walls; (b) **lime and whitewash chalk**, also ground in the mortar to a white powder that thins limewash and marks surfaces (a white pigment); (c) **no use yet**, chalk is only there to be dug and to hold flint.
