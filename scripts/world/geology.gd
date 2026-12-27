@@ -11,6 +11,10 @@ extends RefCounted
 ## beds to a depth that grows toward its vent (VENT_*), with obsidian near
 ## the ground round the vent. The generator raises a low, broad rise there
 ## and leaves its middle bare (WorldGenerator._column_data).
+## Slate and iron ore (Block, 2026-12-27, questions 98201 and 98202): long,
+## winding slate belts cross the land, where the shale beds are slate, and a
+## patchy ironstone bed of red hematite lies in the shale (or slate), weathered
+## into brown limonite where it comes near the ground.
 ##
 ## Static and stateless on purpose: WorldGenerator.fill_column runs on worker
 ## threads (see ChunkMesher's threading rule). Callers make their own noises
@@ -30,6 +34,21 @@ const CHERT_CHANCE := 0.035
 const ORE_FAULT_CHANCE := 0.22   # per block of sandstone or shale on a fault plane
 const ORE_CONTACT_CHANCE := 0.04 # per block at the sandstone-shale contact
 const SALT := 131
+## Slate belts (Block, question 98201 (a)): where the belt noise is near zero.
+## Its zero line is moved to pass through a point of the first map, so every
+## world has a belt there.
+const BELT_FREQ := 0.0003          # the belt noise: belts about 1.5 km apart, wandering over kilometres
+const BELT_HALF := 0.08            # |noise| below this is slate: belts about 150 to 300 m wide, an eighth of the land
+const BELT_RAGGED := 0.02          # how far the strata noise moves a belt's edge, in noise units
+const BELT_FROM_START := [250.0, 420.0]   # the first map's belt passes this far from Mountains.START, metres
+## The ironstone bed (Block, question 98202 (a)): one or two blocks of
+## hematite at IRON_FROM above the bottom of the beds (in the shale), where
+## the patch noise is over IRON_PATCH; within LIMONITE_DEPTH of the ground it
+## is limonite.
+const IRON_FROM := 10
+const IRON_PATCH := -0.1           # patch noise over this has the bed (a bit over half the land)
+const IRON_THICK := 0.35           # patch noise over this: the bed is two blocks thick
+const LIMONITE_DEPTH := 4
 const REGION := 512
 ## Volcanic fields: one region in VOLCANO_CHANCE has one; in the first map
 ## exactly one of the three regions away from the start does (never the
@@ -78,14 +97,47 @@ static func noises(world_seed: int) -> Array[FastNoiseLite]:
 	fold.frequency = 0.004
 	fold.fractal_octaves = 2
 	fold.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	return [strata, fold]
+	var belt := FastNoiseLite.new()
+	belt.seed = world_seed + SALT + 40
+	belt.frequency = BELT_FREQ
+	belt.fractal_octaves = 1
+	belt.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	# Shift the belt noise so its zero line passes through a point of the first map.
+	var ang := WorldGenerator.hash3(0, SALT + 41, 0, world_seed) * TAU
+	var r := lerpf(float(BELT_FROM_START[0]), float(BELT_FROM_START[1]), WorldGenerator.hash3(0, SALT + 42, 0, world_seed))
+	var p := Mountains.START + Vector2(cos(ang), sin(ang)) * r
+	p = p.clamp(Vector2(100.0, 100.0), Vector2(Basins.FIRST - 100.0, Basins.FIRST - 100.0))
+	var q := _belt_zero(belt, p)
+	belt.offset = Vector3(q.x - p.x, q.y - p.y, 0.0)   # sampled at (x, z) + offset, so the zero at q now lies at p
+	return [strata, fold, belt]
 
 
-## Block states [sandstone, shale, copper_ore, basalt, obsidian] (main
-## thread; pass to workers).
+## A point near p where the belt noise crosses zero: walk east from p until
+## its sign changes, then halve the step to the crossing.
+static func _belt_zero(belt: FastNoiseLite, p: Vector2) -> Vector2:
+	var v0 := belt.get_noise_2d(p.x, p.y)
+	var a := p
+	var b := p
+	for i in 400:
+		b = p + Vector2(20.0 * (i + 1), 0.0)
+		if signf(belt.get_noise_2d(b.x, b.y)) != signf(v0):
+			break
+		a = b
+	for i in 20:
+		var m := (a + b) * 0.5
+		if signf(belt.get_noise_2d(m.x, m.y)) == signf(v0):
+			a = m
+		else:
+			b = m
+	return (a + b) * 0.5
+
+
+## Block states [sandstone, shale, copper_ore, basalt, obsidian, slate,
+## hematite_ore, limonite_ore] (main thread; pass to workers).
 static func ids() -> PackedInt32Array:
 	return PackedInt32Array([BlockRegistry.id("sandstone"), BlockRegistry.id("shale"), BlockRegistry.id("copper_ore"),
-		BlockRegistry.id("basalt"), BlockRegistry.id("obsidian")])
+		BlockRegistry.id("basalt"), BlockRegistry.id("obsidian"), BlockRegistry.id("slate"), BlockRegistry.id("hematite_ore"),
+		BlockRegistry.id("limonite_ore")])
 
 
 ## The volcanic field of region (rx, rz): [vent x, vent z, radius], or empty
@@ -260,8 +312,10 @@ static func fault_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
 ## (BASE_Y with wobble, fold and fault), y = how close the column is to a
 ## fault plane (1 on it, 0 from FAULT_ZONE away or outside its reach), z =
 ## how deep into a volcanic field it lies (volcanic()), or, negative, how deep
-## into a granite dome (moor()): a region has one or the other.
-static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold: FastNoiseLite) -> Vector3:
+## into a granite dome (moor()): a region has one or the other; w = 1 if the
+## column is in a slate belt (only when the belt noise, noises()[2], is
+## given), plus 2 x the ironstone bed's thickness there in blocks (0 to 2).
+static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold: FastNoiseLite, belt: FastNoiseLite = null) -> Vector4:
 	var base := BASE_Y + int(strata.get_noise_2d(x, z) * BASE_NOISE) + fold_offset(x, z, fold) + roundi(Basins.tilt_at(x, z, world_seed))
 	var f := fault_of(floori(x / float(REGION)), floori(z / float(REGION)), world_seed)
 	var rx := x + 0.5 - f[0]
@@ -277,13 +331,22 @@ static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold:
 	var vol := volcanic(x, z, world_seed, strata)
 	if vol <= 0.0:
 		vol = -moor(x, z, world_seed, strata)
-	return Vector3(base, close, vol)
+	var bits := 0
+	if belt != null:
+		var nb := absf(belt.get_noise_2d(x, z))
+		if nb < BELT_HALF + BELT_RAGGED and nb + strata.get_noise_2d(x * 0.5 + 300.0, z * 0.5) * BELT_RAGGED < BELT_HALF:
+			bits = 1
+	var patch := strata.get_noise_2d(x * 0.35 - 500.0, z * 0.35 + 200.0)
+	if patch > IRON_PATCH:
+		bits += 4 if patch > IRON_THICK else 2
+	return Vector4(base, close, vol, bits)
 
 
 ## The rock at (x, y, z) in a column whose beds are col (from column()) and
 ## whose ground is at height h (basalt lies under the ground of a volcanic
-## field, obsidian near it round the vent). ore_ids: from ids().
-static func rock(x: int, y: int, z: int, world_seed: int, col: Vector3, ore_ids: PackedInt32Array, h: int) -> int:
+## field, obsidian near it round the vent; the ironstone bed is limonite
+## within LIMONITE_DEPTH of it). ore_ids: from ids().
+static func rock(x: int, y: int, z: int, world_seed: int, col: Vector4, ore_ids: PackedInt32Array, h: int) -> int:
 	if col.z > 0.0:
 		var depth := h - y
 		if depth < roundi(lerpf(float(BASALT_DEPTH[0]), float(BASALT_DEPTH[1]), col.z)):
@@ -304,4 +367,9 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector3, ore_ids:
 		return ore_ids[2]
 	if absf(s - SHALE_FROM) < 1.0 and roll < ORE_CONTACT_CHANCE:
 		return ore_ids[2]
-	return ore_ids[0] if s < SHALE_FROM else ore_ids[1]
+	if s < SHALE_FROM:
+		return ore_ids[0]
+	var w := int(col.w)
+	if s >= IRON_FROM and s < IRON_FROM + (w >> 1):
+		return ore_ids[7] if h - y < LIMONITE_DEPTH else ore_ids[6]
+	return ore_ids[5] if w & 1 else ore_ids[1]
