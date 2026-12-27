@@ -108,7 +108,7 @@ func setup() -> void:
 	_info.custom_minimum_size = Vector2(0, INFO_H)
 	right.add_child(_info)
 	_mode_boxes[TechPrefs.mode()].set_pressed_no_signal(true)
-	_ends_box.set_pressed_no_signal(TechPrefs.ends())
+	_ends_box.set_pressed_no_signal(not TechPrefs.ends())
 	var off := TechPrefs.off()
 	for id in _seg_boxes:
 		(_seg_boxes[id] as CheckBox).set_pressed_no_signal(not off.has(id))
@@ -205,7 +205,7 @@ func _on_mode(on: bool, mode: String) -> void:
 
 
 func _on_ends(on: bool) -> void:
-	TechPrefs.set_ends(on)
+	TechPrefs.set_ends(not on)
 	_rebuild(true)
 
 

@@ -33,6 +33,12 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 				"workpiece":
 					return {"ok": true, "action": "workpiece", "id": int(target["id"])}
 				"fire":
+					var blo := Bloomery.interact(a, pid, int(target["id"]), e)
+					if not blo.is_empty():
+						return blo   # the bloom out of the bloomery, or how it stands (Block, 2026-12-27)
+					var roa := OreRoasting.take_out(a, pid, int(target["id"]), e)
+					if not roa.is_empty():
+						return roa   # roasted ore raked out of the fire (question 98703)
 					var kil := Kiln.take_out(a, pid, int(target["id"]), e)
 					if not kil.is_empty():
 						return kil   # pots and quicklime out of the kiln's chamber

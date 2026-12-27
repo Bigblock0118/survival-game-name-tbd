@@ -105,7 +105,7 @@ The top priorities for the next playtest, with who owns and drives each, are on 
 | Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21) | First draft on main | [mills](docs/roadmap/mills.md) |
 | Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on main | [mechanical-power](docs/roadmap/mechanical-power.md) |
 | Rope works | Rope ladders, rope bridges and hoist pulleys (Block, question 1560, 2026-12-21) | First drafts on main, every question (1740 to 1747) answered and built | [rope-works](docs/roadmap/rope-works.md) |
-| Later | Bronze, iron, kinetics, industry | Bronze started (first drafts on main); iron, kinetics and industry not started | [later-ages](docs/roadmap/later-ages.md) |
+| Later | Bronze, iron, kinetics, industry | Bronze and iron started (first drafts on main: bronze, the bloomery and first iron tools); kinetics and industry not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | First draft built | [hud-and-equipment](docs/roadmap/hud-and-equipment.md) |
 | Maps | Stone Age maps and the off-hand slot (decided by Block, 2026-12-16; see "Maps") | First draft on main | [maps](docs/roadmap/maps.md) |
@@ -184,6 +184,8 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [The intended path from spawn to bronze, with what the game tells the player at each step (asked for by Block, 2026-12-24)](docs/roadmap/spawn-to-bronze-path.md)
 - [Later ages](docs/roadmap/later-ages.md)
 - [Iron ore and slate rock: hematite, limonite and a slate band in the rock, for the iron age and later slate roofs (asked for by Block, 2026-12-27)](docs/roadmap/iron-ore-and-slate.md)
+- [The bloomery and the first iron: Iron Age step 1, then forges, anvils and blowers (asked for by Block, 2026-12-27)](docs/roadmap/bloomery.md)
+- [Chalk with flint bands: a chalk rock with black flint stripes in its faces (asked for by Block, 2026-12-27)](docs/roadmap/chalk-and-flint.md)
 - [Settlements, NPC people and trade (Block, question 2216, 2026-12-22; a simple test version for the Stone Age into copper built now, Block, 2026-12-23)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
 

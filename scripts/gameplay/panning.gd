@@ -140,7 +140,7 @@ static func tin_richness(w: VoxelWorld, x: int, z: int) -> float:
 	# No dome within the walk's reach: no tin (the common case, and cheap).
 	var far := step * steps + Geology.REGION
 	var near := false
-	for d in _domes(sd):
+	for d in _domes(sd, Vector2(x, z), far):
 		if absf(d.x - x) < far and absf(d.y - z) < far:
 			near = true
 	if not near:
@@ -167,10 +167,10 @@ static func tin_richness(w: VoxelWorld, x: int, z: int) -> float:
 	return clampf(r, 0.0, 1.0)
 
 
-## The world's dome middles, as [x, z] each.
-static func _domes(world_seed: int) -> PackedVector2Array:
+## Candidate dome middles within panning reach, as [x, z] each.
+static func _domes(world_seed: int, point: Vector2, reach: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var d := Geology.domes(world_seed)
+	var d := Geology.domes_near(world_seed, point, reach)
 	for i in range(0, d.size(), 3):
 		out.append(Vector2(d[i], d[i + 1]))
 	return out

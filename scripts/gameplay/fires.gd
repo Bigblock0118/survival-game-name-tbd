@@ -1024,6 +1024,12 @@ static func describe(e: Dictionary, fan := 1.0) -> PackedStringArray:
 	var kd := Kiln.describe(e)
 	if kd != "":
 		out.append(kd)
+	var bld := Bloomery.describe(e)
+	if bld != "":
+		out.append(bld)
+	var rod := OreRoasting.describe(e)
+	if rod != "":
+		out.append(rod)
 	var ov := Oven.describe(e)
 	if ov != "":
 		out.append(ov)
@@ -1102,6 +1108,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		var fan := fan_mult(a, e) if str(e["stage"]) in ["kindling", "fuel"] else 1.0
 		fan *= Smelting.burn_mult(a, e)   # bellows burn the fuel faster (M9)
 		fan *= Kiln.burn_mult(e)   # a kiln's draught draws the fire hard
+		fan *= Bloomery.burn_mult(e)   # a bloomery's air: more air, hotter and faster (Block, 2026-12-27)
 		fan *= Oven.burn_mult(e)   # a clay oven's small door draws less air
 		var texts := step(e, dt, fan)
 		var drowned := Weather.rain_on_fire(a, e, dt)   # rain puts fires out (Block)
@@ -1117,10 +1124,14 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(Charcoal.fire_beside(a, e, dt))   # a fire against a clamp's mound lights it (Q285)
 		texts.append_array(Mining.fire_set(a, e, dt))
 		texts.append_array(ShaftFurnace.step(a, e, dt))   # ore smelting straight down in a shaft furnace (M9)
+		var bloom_look := Bloomery.look_key(e)
+		texts.append_array(Bloomery.step(a, e, dt))   # iron ore into a bloom (Block, 2026-12-27)
+		texts.append_array(OreRoasting.step(e, dt))   # iron ore roasting in the fire (question 98703)
 		texts.append_array(Smelting.step(a, e, dt))   # a crucible in the fire heats, smelts and melts (M9)   # fire-setting cracks the rock beside it (Q602)
 		if FireSpread.is_wild(e):
 			texts.clear()   # a patch of burning grass doesn't report like a campfire
 		var heat_moved := FireHeat.note(a, e)   # its heat as colour and number (question 3535)
+		heat_moved = heat_moved or bloom_look != Bloomery.look_key(e)
 		if heat_moved or before != e["stage"] or band != fuel_band(e) or cooked != cook_looks(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
 				or had_pot != Boiling.has_pot(e) or fired_n != _fired_count(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))

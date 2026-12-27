@@ -36,7 +36,7 @@ static func run(t) -> void:
 			if str(lc.get("tab", "guides")) == str(tb["id"]):
 				order.append(str(lc["id"]))
 	t.check(written.slice(0, order.size()) == order, "the written chapters come in the layout's order under each tab, Guides first")
-	t.check(GuideBook.chapter_of("entry:smelting") == "Copper and bronze" and GuideBook.chapter_of("entry:farming") == "Farming and keeping animals"
+	t.check(GuideBook.chapter_of("entry:smelting") == "Copper, bronze and iron" and GuideBook.chapter_of("entry:farming") == "Farming and keeping animals"
 		and GuideBook.chapter_of("entry:stews") == GuideBook.chapter_of("entry:fire") and GuideBook.chapter_of("entry:bug_reports") != GuideBook.chapter_of("entry:first_day"),
 		"related pages share a chapter: metal together, farming out of hunting, cooking with fire, help pages out of Getting started")
 
@@ -119,7 +119,7 @@ static func run(t) -> void:
 		if not it.collapsed:
 			open_heads.append(it.get_text(0))
 		it = it.get_next()
-	t.check(open_heads == ["Copper and bronze"] and g._crumb.text == "Chapter contents" and g._page_title.text == "Copper and bronze",
+	t.check(open_heads == ["Copper, bronze and iron"] and g._crumb.text == "Chapter contents" and g._page_title.text == "Copper, bronze and iron",
 		"a chapter's heading opens its contents page and unfolds it")
 	g.free()
 

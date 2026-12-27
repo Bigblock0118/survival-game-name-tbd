@@ -36,7 +36,7 @@ static func holds(e: Dictionary) -> bool:
 				return false   # never a burning fire
 			# A bare pit has nothing to take back (the second Stone Age playtest,
 			# 2026-12-24: it still offered "Take back all the wood and tinder").
-			return Kiln.built(e) or Oven.built(e) or not (e.get("lay", []) as Array).is_empty() \
+			return Kiln.built(e) or Oven.built(e) or Bloomery.built(e) or not (e.get("lay", []) as Array).is_empty() \
 				or not (e.get("tinder", {}) as Dictionary).is_empty() or not (e.get("cook", []) as Array).is_empty()
 		"woodpile":
 			return not Charcoal.is_clamp(e)
@@ -55,6 +55,8 @@ static func label(e: Dictionary) -> String:
 		"fire":
 			if Kiln.built(e):
 				return "Take the kiln down (the bricks come back)"
+			if Bloomery.built(e):
+				return "Knock the bloomery down"
 			if Oven.built(e):
 				return "Knock the clay oven down"
 			return "Take back all the wood and tinder"
@@ -85,6 +87,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 		"fire":
 			if Kiln.built(e):
 				return Kiln.take_down(a, pid, id, e)
+			if Bloomery.built(e):
+				return Bloomery.take_down(a, pid, id, e)
 			if Oven.built(e):
 				return Oven.take_down(a, pid, id, e)
 			return _repeat(a, pid, id, func() -> Dictionary: return Fires.interact(a, pid, id, e), ["take_back"])

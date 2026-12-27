@@ -23,7 +23,7 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 - **The moor's ground is a granite dome, a region feature like the volcanic fields** (decided by Block, 2026-12-23, question 2510 (a)).
 - **Tin comes from the moor's streams first** (decided by Block, 2026-12-23, question 2511 (a)): its grains are found by panning and the sluice below the dome, and digging the veins in the granite comes with deeper mining later.
 - **Tin moors are rare: one or two within the 8 km each way, none in the first map** (decided by Block, 2026-12-23, question 2506 (a)).
-  With the border out at about 65 km (pull request 910) they still lie 2 to 7 km from the start; more of them, placed rarely across the whole world, is decided (Block, 2026-12-27, question 91004 (b)) and not built yet.
+  The nearby tin moors stay 2 to 7 km from the start. Others occur rarely out to the border (Block, question 91004 (b), first draft on main (pull request 996)). See question 99601 for spacing.
 - **Tin smelting is built with the moor, so bronze can start right after** (decided by Block, 2026-12-23, question 2512 (b)); its draft is below.
 - **All five moor plants come in the first draft:** heather, bilberry, gorse, bracken and cotton grass (decided by Block, 2026-12-23, question 2513 (a)).
 - **The moor has blanket peat in its wettest hollows, built with the moor** (decided by Block, 2026-12-23, question 2514 (b)); the fen and bog biome would have peat too.
@@ -197,7 +197,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 A first sketch for Block to shape through questions 2510 to 2519; nothing here is decided beyond question 2500.
 Partly built, first draft on main (pull request 535, Kyle, 2026-12-23); its design is in `docs/design/granite-moor.md`.
-Built: the granite dome in world generation (one or two a world, none in the first map), the rolling upland of heath on thin soil, tors and boulders, peat hollows, the five plants with models for every season, and the ragged edge (question 2508).
+Built: the granite dome in world generation (one or two nearby, rare further out, none in the first map), the rolling upland of heath on thin soil, tors and boulders, peat hollows, the five plants with models for every season, and the ragged edge (question 2508).
 Also built: what the plants give (heather, bilberries, gorse, bracken, cotton grass) with icons and ground models, gorse and heather as fuel, heather and bracken beds, peat cut into turves that dry in a peat stack and burn slow and low (question 2517 (a)), and a field guide page.
 Kyle approved the look from previews on 2026-12-23 ("looks right"); the previews in `docs/previews/moor/` wait for Block's view.
 Stream tin is built too: streams that cross a dome carry black tin sand, found by pan and sluice and washed in the pan to tin stone (question 2511 (a)).
@@ -207,7 +207,7 @@ Questions from building it, 3330 to 3335, were answered by Kyle on 2026-12-23 (`
 
 - **The ground (decided by Block, question 2510 (a)):** a granite dome is a region feature like a volcanic field: `Geology` pushes granite up through the beds in a broad, ragged round area a few hundred metres across, and `WorldGenerator._column_data` raises the land over it into a rolling upland some 10 to 15 m above the land round it.
   Soil there is thin and sandy (one block, low nutrients, well drained), tors of bare granite blocks stand on the highest points, and boulders lie scattered on the slopes.
-  None in the first map (question 2502), and one or two in the whole map beyond it (question 2506 (a)).
+  None in the first map (question 2502), and one or two nearby (question 2506 (a)), with rare further moors on the larger map (91004).
 - **Water:** the dome's slopes are high ground, so the drainage basins' streams start on it and run off it; the streams' beds there are gravel and coarse sand.
 - **Tin (decided by Block, question 2511 (a): stream tin now, veins later):** tin stone (cassiterite) lies in thin veins in the dome's granite near its edges; the streams wear it out and carry the heavy black grains down into their gravel.
   `Panning.richness` already follows a stream upstream and counts copper ore under the ground; it would count tin veins the same way, so a pan shows "heavy black grains" below a tin-bearing dome.

@@ -30,6 +30,8 @@ static func run(t) -> void:
 	for k in 900:
 		var x := int(WorldGenerator.hash3(k, 11, 0, 5) * (w.size_blocks.x - 2)) + 1
 		var z := int(WorldGenerator.hash3(k, 12, 0, 5) * (w.size_blocks.z - 2)) + 1
+		if w.erratics.has(Vector2i(x, z)):
+			continue   # a boulder is another rock set over the beds (MarkerStones)
 		var beds := Geology.column(x, z, gen.seed, noises[0], noises[1])
 		lo = minf(lo, beds.x)
 		hi = maxf(hi, beds.x)
