@@ -47,13 +47,15 @@ const BARE_FROM := 0.78
 const THIN_FROM := 0.5
 ## Granite domes (Block's biome plan, 2026-12-23, questions 2506 and 2510: the
 ## granite moor): granite pushed up through the beds in a broad, ragged round
-## area, a region feature like a volcanic field. One, or two, in the whole
-## map and none in the first map; never in a region with a volcanic field.
+## area, a region feature like a volcanic field. One or two nearby, rare further out
+## and none in the first map; never in a region with a volcanic field.
 const DOME_R := [140.0, 185.0]     # dome radius, metres (with its wandering edge it must fit inside one region)
 const DOME_WARP := 0.3             # how far its edge wanders, share of its radius
 const DOME_FAR := [2000.0, 5000.0] # the first dome's distance from the first map's middle, metres
 const DOME_FAR_2 := [3500.0, 7000.0]
 const DOME_SECOND := 0.5           # chance of a second dome
+const FAR_TILE := 16             # one candidate per square of this many regions
+const FAR_START := 8000.0         # keep the original near search area clear
 const DOME_LIFT := 80.0            # blocks the granite stands higher inside a dome
 const DOME_LIFT_FULL := 0.3        # dome strength from which the granite is fully up
 ## Tors: stacks of weathered granite slabs on a dome's high ground.
@@ -130,7 +132,7 @@ static func volcanic(x: float, z: float, world_seed: int, strata: FastNoiseLite)
 	return clampf(1.0 - d / r, 0.0, 1.0)
 
 
-## The granite domes of this world: [x, z, radius] for each (one or two).
+## The original nearby granite domes: [x, z, radius] for each (one or two).
 ## Each sits inside one 512 m region with its wandering edge, like a volcanic
 ## field, in a region that has no field.
 static func domes(world_seed: int) -> PackedFloat32Array:
@@ -150,12 +152,68 @@ static func domes(world_seed: int) -> PackedFloat32Array:
 			if vent_of(rx, rz, world_seed).is_empty():
 				break
 			rx += 1 if cos(ang) >= 0.0 else -1
-		var rad: float = float(DOME_R[0]) + WorldGenerator.hash3(rx, SALT + 44, rz, world_seed) * (float(DOME_R[1]) - float(DOME_R[0]))
-		var margin := rad * (1.0 + DOME_WARP) + 8.0
-		out.append(rx * REGION + margin + WorldGenerator.hash3(rx, SALT + 45, rz, world_seed) * (REGION - 2.0 * margin))
-		out.append(rz * REGION + margin + WorldGenerator.hash3(rx, SALT + 46, rz, world_seed) * (REGION - 2.0 * margin))
-		out.append(rad)
+		_append_dome(out, rx, rz, world_seed)
 	return out
+
+
+static func _append_dome(out: PackedFloat32Array, rx: int, rz: int, world_seed: int) -> void:
+	var rad: float = float(DOME_R[0]) + WorldGenerator.hash3(rx, SALT + 44, rz, world_seed) * (float(DOME_R[1]) - float(DOME_R[0]))
+	var margin := rad * (1.0 + DOME_WARP) + 8.0
+	out.append(rx * REGION + margin + WorldGenerator.hash3(rx, SALT + 45, rz, world_seed) * (REGION - 2.0 * margin))
+	out.append(rz * REGION + margin + WorldGenerator.hash3(rx, SALT + 46, rz, world_seed) * (REGION - 2.0 * margin))
+	out.append(rad)
+
+
+## One seed pick per tile. A negative coordinate belongs to the tile to its
+## left, including on the north and west edges of the map.
+static func _candidate(tx: int, tz: int, sd: int) -> Vector2i:
+	return Vector2i(tx * FAR_TILE + floori(WorldGenerator.hash3(tx, SALT + 47, tz, sd) * FAR_TILE),
+		tz * FAR_TILE + floori(WorldGenerator.hash3(tx, SALT + 48, tz, sd) * FAR_TILE))
+
+
+static func _far_dome(r: Vector2i, sd: int) -> PackedFloat32Array:
+	var span := WorldGenerator.SPAN_REGIONS
+	if r.x < -span or r.y < -span or r.x >= span or r.y >= span or not vent_of(r.x, r.y, sd).is_empty():
+		return PackedFloat32Array()
+	var d := PackedFloat32Array()
+	_append_dome(d, r.x, r.y, sd)
+	var centre := Vector2(d[0], d[1])
+	if centre.distance_to(Vector2.ONE * Basins.FIRST * 0.5) < FAR_START + d[2] * (1.0 + DOME_WARP):
+		return PackedFloat32Array()
+	var owner := Basins.owner_at(d[0], d[1], sd)
+	if Basins.is_sea(Vector2i(int(owner.x), int(owner.y)), sd):
+		return PackedFloat32Array()
+	return d
+
+
+## The original pair first (their stream keys depend on order), then only
+## the far candidates in tiles touching the query. Callers check exact range.
+static func domes_near(sd: int, point: Vector2, reach: float) -> PackedFloat32Array:
+	var out := domes(sd)
+	var width := float(FAR_TILE * REGION)
+	for tz: int in range(floori((point.y - reach) / width), floori((point.y + reach) / width) + 1):
+		for tx: int in range(floori((point.x - reach) / width), floori((point.x + reach) / width) + 1):
+			var r := _candidate(tx, tz, sd)
+			var d := _far_dome(r, sd)
+			if not d.is_empty() and absf(d[0] - point.x) <= reach and absf(d[1] - point.y) <= reach:
+				out.append_array(d)
+	return out
+
+
+## F6 only. Stop once no point outside the searched square can be closer.
+static func nearest_dome(sd: int, point: Vector2) -> Vector2:
+	var reach := float(FAR_TILE * REGION)
+	var best := Vector2.INF
+	while true:
+		var ds := domes_near(sd, point, reach)
+		for i: int in range(0, ds.size(), 3):
+			var c := Vector2(ds[i], ds[i + 1])
+			if point.distance_squared_to(c) < point.distance_squared_to(best):
+				best = c
+		if point.distance_to(best) <= reach:
+			return best
+		reach *= 2.0
+	return best
 
 
 ## The granite dome of region (rx, rz): [x, z, radius], or empty.
@@ -166,6 +224,9 @@ static func dome_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
 	for i in range(0, d.size(), 3):
 		if floori(d[i] / REGION) == rx and floori(d[i + 1] / REGION) == rz:
 			return d.slice(i, i + 3)
+	var r := Vector2i(rx, rz)
+	if _candidate(floori(float(rx) / FAR_TILE), floori(float(rz) / FAR_TILE), world_seed) == r:
+		return _far_dome(r, world_seed)
 	return PackedFloat32Array()
 
 

@@ -769,13 +769,8 @@ func _debug_action(what: String) -> void:
 		"to_moor":
 			# For testing the moor (pull request 535): above the middle of the
 			# nearest granite dome, flying, since its land may not be made yet.
-			var domes := Geology.domes(world.world_seed)
 			var here := Vector2(player.position.x, player.position.z)
-			var best := Vector2.INF
-			for i in range(0, domes.size(), 3):
-				var c := Vector2(domes[i], domes[i + 1])
-				if here.distance_to(c) < here.distance_to(best):
-					best = c
+			var best := Geology.nearest_dome(world.world_seed, here)
 			if best == Vector2.INF:
 				hud.message("This world has no granite moor.")
 			else:
