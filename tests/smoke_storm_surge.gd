@@ -50,7 +50,7 @@ static func run(t) -> void:
 	a.setup(w, em, clock)
 	a.wildlife = false
 	a.people = false
-	at.y = w.ground_height_at(at.x, at.z, 60.0)
+	at.y = w.ground_height_at(at.x, at.z, VoxelWorld.ceiling_y())
 	a.add_player(1, at + Vector3(0, 0.1, 0))
 	var reach := int(c["player_reach_m"])
 	c["player_reach_m"] = 24
@@ -63,7 +63,7 @@ static func run(t) -> void:
 		var bx := floori(p.x)
 		var bz := floori(p.y)
 		var d := Sea.shore_dist(w, bx + 0.5, bz + 0.5)
-		if d > 1.0 and land.x < 0 and w.water_surface(bx, bz) < 0 and floori(w.ground_height_at(bx + 0.5, bz + 0.5, 60.0) * 2.0) <= base + 3:
+		if d > 1.0 and land.x < 0 and w.water_surface(bx, bz) < 0 and floori(w.ground_height_at(bx + 0.5, bz + 0.5, VoxelWorld.ceiling_y()) * 2.0) <= base + 3:
 			land = Vector2i(bx, bz)
 		if d < -3.0 and d > -12.0 and w.water_surface(bx, bz) == Basins.SEA_LEVEL:
 			sea = Vector2i(bx, bz)
@@ -74,7 +74,7 @@ static func run(t) -> void:
 	var ch := w.chunk_at(Vector3i(land.x >> 4, (base + 1) >> 5, land.y >> 4))
 	var was_mod := ch.modified
 	# A lit fire and a stick on the beach.
-	var gy := w.ground_height_at(land.x + 0.5, land.y + 0.5, 60.0)
+	var gy := w.ground_height_at(land.x + 0.5, land.y + 0.5, VoxelWorld.ceiling_y())
 	var fire := Fires.make_fire(Vector3(land.x + 0.5, gy, land.y + 0.5))
 	fire["stage"] = "fuel"
 	var fid := em.add(fire)

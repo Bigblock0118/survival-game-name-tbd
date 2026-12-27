@@ -8,7 +8,7 @@
 		"live_step_m": 4.0,
 		"_sea_about": "Seen from a boat (Kyle, 2026-12-24: islands and coasts you sail within sight of drawn on your map; SeaSighting): a map in the map slot also marks the land and water out to its tier's sea_sight_m, every sea_step_m paddled, in squares sea_coarse times as big past twice its sight_m (the far shore is rougher), and only squares not marked better in the last sea_keep_h hours.",
 		"sea_step_m": 24.0, "sea_coarse": 2, "sea_keep_h": 24.0,
-		"hill_y": 42,
+		"hill_y": 106,
 		"forest_trees": 2,
 		"forest_radius_m": 6.0,
 		"trail_cols": 2,
@@ -62,6 +62,7 @@
 		"waymark": {"name": "Trail marker", "px": ["...ooooo...", "....###....", "...#####...", "....###....", "..#######..", "...#####...", ".#########.", "..#######..", "###########"]},
 		"fell": {"name": "Where I fell", "auto_only": true, "px": ["...........", ".##.....##.", ".###...###.", "..###.###..", "...#ooo#...", "....ooo....", "...#ooo#...", "..###.###..", ".###...###.", ".##.....##.", "..........."]},
 		"old_site": {"name": "Old work site", "auto_only": true, "px": ["..#........", ".###...#...", ".#.#..###..", "#####.#.#..", "#.#.###.###", "###########", "#.#.#.#.#.#", "###########", ".oo.o..o.oo"]},
+		"find": {"name": "Prospecting find", "auto_only": true, "px": ["....o......", ".o....o..o.", "...o.......", "..o.oo.o...", "#..ooooo..#", "#.........#", ".#.......#.", "..#.....#..", "...#####..."]},
 		"cairn": {"name": "Meeting place", "px": ["....###....", "...#...#...", "....###....", "..##...##..", ".#.......#.", "..#######..", ".#..#.#..#.", "#...#.#...#", ".#########."]}
 
 	}

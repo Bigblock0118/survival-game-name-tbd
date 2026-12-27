@@ -15,7 +15,11 @@ static func animal(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		for f in Husbandry.eats(e["species"]).slice(0, 3):
 			foods.append(ItemDefs.item_name(str(f)).to_lower())
 		b.acts.append(["RMB", "Feed it (%s...)" % ", ".join(foods), Husbandry.eats(e["species"]).has(khi)])
-		if Husbandry.live_item(e["species"], Husbandry.is_young(e)) != "" and not Husbandry.is_dog(e):
+		if Husbandry.is_dog(e):
+			if int(e.get("owner", 1)) == c.pid:
+				var stay := Dogs.mode(e) == Dogs.MODE_STAY
+				b.acts.append(["E", "Call it to follow you" if stay else "Tell it to stay and guard here", not Dogs.hungry(e)])
+		elif Husbandry.live_item(e["species"], Husbandry.is_young(e)) != "":
 			b.acts.append(["E", "Pick it up", true])
 	elif Husbandry.is_young(e):
 		b.title = "Young " + b.title.to_lower()

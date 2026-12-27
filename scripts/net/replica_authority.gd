@@ -61,6 +61,7 @@ const FORWARDED := {
 	"request_drink": [TYPE_VECTOR3I],
 	"request_eat": [TYPE_STRING],
 	"request_study_mushroom": [],
+	"request_study_outcrop": [TYPE_VECTOR3I],
 	"request_sleep": [],
 	"request_wake": [],
 	"give_test_kit": [TYPE_VECTOR3],
@@ -82,6 +83,17 @@ var local_yaw := 0.0
 ## from then on the land ahead of the player is made in the background.
 var land_ahead := false
 var _land_accum := 0.0
+## A joined game gives back the seed's land far from every player it knows of,
+## as the host does (question 93001 (b), Block, 2026-12-27: the land's data
+## first, in its own pull request): filled columns no player changed are
+## dropped (`VoxelWorld.unload_far`), far column data is packed
+## (`VoxelWorld.pack_far`) and far regions' column data and placement caches
+## are stowed in a file (`FarLand`). All of it is the seed's alone, so it comes
+## back exactly and needs nothing from the host; a chunk the host changed is
+## marked changed here (`net_take_chunk`) and kept. Its generated entities stay
+## (FarLand stows only the seed copies of entities FarEntities let go, which a
+## client never does): far things are not let go yet. A test can turn it off.
+var far_land := true
 
 
 ## True when `args` fits what the host accepts for `method`.
@@ -108,7 +120,8 @@ func _send(method: String, args: Array, res := {}) -> Dictionary:
 
 
 # The client simulates nothing: the host steps the world, the meters, the
-# fires and the animals, and sends the results.
+# fires and the animals, and sends the results. It only makes the seed's land
+# ahead of its player and gives back the seed's land far from every player.
 func tick(delta: float) -> void:
 	world.take_edits()
 	world.take_growth_edits()
@@ -127,9 +140,13 @@ func tick(delta: float) -> void:
 func _make_land_ahead(delta: float) -> void:
 	var at: Array = [local_pos]
 	_land_accum += delta
+	var pts := _known_points()
 	if _land_accum >= UNLOAD_INTERVAL:
 		_land_accum = 0.0
 		world.queue_regions_near(at, world.keep_m + REGION_AHEAD_M)
+		if far_land:
+			world.unload_far(pts)   # filled columns no player changed, far from every player: they fill again from the seed
+			FarLand.check(world, pts)   # far regions' land stowed whole, taken back before a player comes near
 	FrameBudget.set_urgent(world.pending_region_m(at) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M)
 	var t0 := Time.get_ticks_usec()
 	world.step_regions(float(FrameBudget.take_region(int(REGION_BUDGET_MS * 1000.0))) / 1000.0)
@@ -137,6 +154,25 @@ func _make_land_ahead(delta: float) -> void:
 	t0 = Time.get_ticks_usec()
 	GeneratedEntities.join_some(world, entities, FrameBudget.take(GeneratedEntities.JOIN_BUDGET_US))
 	FrameBudget.spend(t0)
+	if far_land:
+		t0 = Time.get_ticks_usec()
+		world.pack_far(pts, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed
+		FrameBudget.spend(t0)
+		t0 = Time.get_ticks_usec()
+		FarLand.step(world, FrameBudget.take(FarLand.BUDGET_US))
+		FrameBudget.spend(t0)
+
+
+## Where this game's player and every other player it knows of stand: the
+## land is kept round each of them, so drawing or hearing another player far
+## off never fills or takes back land over and over.
+func _known_points() -> Array:
+	var pts: Array = [local_pos]
+	for pid in players:
+		var p = players[pid].get("pos")
+		if p is Vector3:
+			pts.append(p)
+	return pts
 
 
 func cure_now() -> void:
@@ -145,6 +181,13 @@ func cure_now() -> void:
 
 func survive_now(_budget_us := -1) -> void:
 	pass
+
+
+var host_drift := Vector2.ZERO
+
+
+func swim_drift(_pos: Vector3) -> Vector2:
+	return host_drift
 
 
 func update_player_position(id: int, pos: Vector3) -> void:
@@ -379,6 +422,10 @@ func request_eat(_pid: int, addr: String) -> Dictionary:
 
 func request_study_mushroom(_pid: int) -> Dictionary:
 	return _send("request_study_mushroom", [])
+
+
+func request_study_outcrop(_pid: int, mc: Vector3i) -> Dictionary:
+	return _send("request_study_outcrop", [mc])
 
 
 func request_sleep(_pid: int) -> Dictionary:

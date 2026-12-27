@@ -6,7 +6,7 @@ extends RefCounted
 ## ridge caps closed against the roof (BuildingJoins, PieceModels,
 ## ChunkMesher._ridge_saddle). Run from smoke_test.gd with `t` = the smoke test.
 
-const AT := Vector3i(36, 112, 36)   # high in the air, inside one chunk
+const AT := Vector3i(36, 112 + Basins.LIFT, 36)   # high in the air, inside one chunk
 
 
 static func run(t) -> void:

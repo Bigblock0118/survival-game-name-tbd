@@ -779,7 +779,7 @@ func _debug_action(what: String) -> void:
 				hud.message("This world has no granite moor.")
 			else:
 				player.flying = true
-				_jump_far(Vector3(best.x, 110.0, best.y), "Crossing to the granite moor")
+				_jump_far(Vector3(best.x, 110.0 + Basins.LIFT, best.y), "Crossing to the granite moor")
 				hud.message("Above the granite moor, flying (V to land once the ground shows). Its streams carry tin.", 8.0)
 		"to_floodplain":
 			# For testing the floodplain (pull request 582): the nearest plain
@@ -789,7 +789,7 @@ func _debug_action(what: String) -> void:
 				hud.message("No floodplain along the big rivers near here.")
 			else:
 				var at := Vector3(fp.x, 0.0, fp.y)
-				at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
+				at.y = world.ground_height_at(at.x, at.z, VoxelWorld.ceiling_y()) + 0.1
 				player.position = at
 				player.velocity = Vector3.ZERO
 				authority.update_player_position(local_pid, at)
@@ -803,8 +803,8 @@ func _debug_action(what: String) -> void:
 			else:
 				player.flying = true
 				# Its land isn't made until the jump, so the height is read after it.
-				_jump_far(Vector3(tp.x, 200.0, tp.y), "Crossing to the taiga")
-				var at := Vector3(tp.x, world.ground_height_at(tp.x, tp.y, 300.0) + 3.0, tp.y)
+				_jump_far(Vector3(tp.x, 200.0 + Basins.LIFT, tp.y), "Crossing to the taiga")
+				var at := Vector3(tp.x, world.ground_height_at(tp.x, tp.y, VoxelWorld.ceiling_y()) + 3.0, tp.y)
 				player.position = at
 				player.velocity = Vector3.ZERO
 				authority.update_player_position(local_pid, at)
@@ -854,7 +854,7 @@ func _jump_far(at: Vector3, title: String, on_ground := false) -> void:
 	LoadProgress.stage("around")
 	_ready_regions(at)
 	if on_ground:
-		at.y = world.ground_height_at(at.x, at.z, 200.0) + 0.1
+		at.y = world.ground_height_at(at.x, at.z, VoxelWorld.ceiling_y()) + 0.1
 	player.position = at
 	player.velocity = Vector3.ZERO
 	authority.update_player_position(local_pid, at)
@@ -1115,6 +1115,8 @@ func _on_inspected(target: Dictionary) -> void:
 		if sky != "":
 			hud.thought(sky)
 			return
+	if ProspectFinds.wants_study(authority, target):
+		authority.request_study_outcrop(local_pid, target["micro"])   # ore rock marks itself on your maps (Block, 2026-12-27)
 	var th := Thoughts.remark(authority, local_pid, target)
 	if not th.is_empty():
 		hud.thought(Thoughts.quoted(th))

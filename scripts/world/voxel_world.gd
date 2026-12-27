@@ -11,6 +11,12 @@ extends Node
 ## how many of its chunks can hold anything, so loops over a column stop there.
 const SIZE_CHUNKS := Vector3i(64, 24, 64)
 
+
+## The world's top, in metres: where a scan down a column for the ground
+## starts when it has no height of its own to start from.
+static func ceiling_y() -> float:
+	return float(SIZE_CHUNKS.y * VoxelDefs.CHUNK)
+
 var size_chunks := SIZE_CHUNKS
 var size_blocks := SIZE_CHUNKS * VoxelDefs.CHUNK
 ## The map's west and north edges (world generation phase 2, step 3): chunk
