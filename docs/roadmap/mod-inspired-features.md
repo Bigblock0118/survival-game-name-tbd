@@ -104,6 +104,7 @@ The larger world gives little reason yet to walk far.
 
 **Decided (Block, 2026-12-27, question 95506 (a)):** all three kinds.
 How rare is a tuning number (95507, as built until a playtest).
+**Status:** being built on branch `claude/project-thread-j7wxtg` (thread "Add Stone Age ruins to find"), its world generation part to merge after the deep sea (pull request 952).
 
 **Touches:** a new helper beside `old_sites.gd` (a `Ruins` placer), `data/discovery.json`, `WorldGenerator._finish_job`, `Maps`, `Journal`, field guide pages, art for the finds.
 **Save version:** yes: it changes what the seed generates, so bump `SaveSystem.VERSION` and rewrite `tests/golden/generation.txt` (`bump-save-version` skill).
