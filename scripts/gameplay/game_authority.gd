@@ -1417,6 +1417,12 @@ func request_study_outcrop(pid: int, mc: Vector3i) -> Dictionary:
 	return ProspectFinds.study(self, pid, mc)
 
 
+## I on a standing stone at block b: read the line it marks to the solstice
+## sunrise (Ruins; Block, question 95506).
+func request_study_ruin(pid: int, b: Vector3i) -> Dictionary:
+	return Ruins.study(self, pid, b)
+
+
 ## Lie down and sleep where you are (Z). Time runs faster once every player
 ## is asleep. You wake when rested, when too cold, or on request_wake.
 func request_sleep(pid: int) -> Dictionary:

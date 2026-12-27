@@ -1110,9 +1110,17 @@ func _on_inspected(target: Dictionary) -> void:
 	if Mushrooms.wants_study(authority, local_pid, target):
 		authority.request_study_mushroom(local_pid)   # I on a mushroom in hand studies it (question 2022)
 		return
+	var stones := Ruins.stones_of_target(authority.world, target)
+	if not stones.is_empty():
+		# A standing stone: the line it marks to the solstice sunrise (Ruins).
+		var m: Vector3i = target["micro"]
+		authority.request_study_ruin(local_pid, Vector3i(m.x >> 1, m.y >> 1, m.z >> 1))
+		hud.thought("\u201c%s\u201d" % Ruins.stones_thought(stones))
+		return
 	if str(target.get("kind", "")) == "":
 		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
-		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast)
+		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast,
+			lighting.declination, Ruins.reads_sunrise(authority, local_pid))
 		if sky != "":
 			hud.thought(sky)
 			return
