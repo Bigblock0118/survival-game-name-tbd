@@ -10,6 +10,14 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 
 - **Kyle builds the biomes, alongside his rivers to the sea** (decided by Block, 2026-12-23: "kyle is building these for now not us"); Block asked for this plan to be on GitHub as soon as possible so Kyle can work from it.
   Claude sessions don't build biomes unless Block or Kyle asks.
+- **Block approved six more blocks and terrain features to start now (2026-12-27: "these are good additions we can start on now as well"), from the missing blocks research against Vintage Story and TerraFirmaCraft.**
+  Three of them belong to this plan: chalk with flint bands (the chalk cliffs under "Shores along Kyle's coast"), mud, mudflats and a topsoil over subsoil layer (salt marsh and estuary), and bog iron under the fen (question 3105).
+  On 2026-12-27 Kyle had no open pull request or branch on any of them.
+  Block then asked for them to be built now by Claude sessions (2026-12-27: "we are building them now kyle is waiting on a credit reset to go back to working on this project"), so the rule above that Claude sessions don't build biomes is lifted for these three.
+  Chalk with flint bands and mud with topsoil layers each have their own thread and pull request.
+  Mud with topsoil layers: first draft on main (pull request 988), plan in `docs/roadmap/mud-and-topsoil.md`: the `mud` ground exists for still-water beds, low shores and estuary flats, so Kyle's salt marsh and estuary shores can use it, and the sea's sand shallows stay sand away from river mouths.
+  Bog iron is its own pull request after the hematite and limonite ore (pull request 982), and question 3105 stays open until Block or Kyle answers it.
+  The other three are built by Claude sessions in their own pull requests, as they sit outside the biomes: hematite and limonite ore with a slate rock band (pull request 982), hot springs and steaming ground in the volcanic fields (pull request 983), and boulders with surface marker stones.
 - **The granite moor with tin in the streams is designed first** (decided by Block, 2026-12-23, question 2500 (a)); its design draft is below.
 - **Layout: climate biomes by latitude and wetness, local biomes by ground and water** (decided by Block, 2026-12-23, question 2501 (a)), as described under "How biomes could be laid out".
 - **The moor's ground is a granite dome, a region feature like the volcanic fields** (decided by Block, 2026-12-23, question 2510 (a)).

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ctplmhm3cwbxt"
+path="res://.godot/imported/mud_side.png-b02a85058743111aea864e12c1b244ed.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/mud_side.png"
+dest_files=["res://.godot/imported/mud_side.png-b02a85058743111aea864e12c1b244ed.image"]
+
+[params]
+
