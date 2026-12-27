@@ -111,6 +111,7 @@ static func _hud(t) -> void:
 	t.check(text == str(StartTips.STEPS[4]["text"]), "steps done before they show are passed at once (here 3 and 4)")
 	text = st.update({"have": {}, "fire": true, "asleep": true}, {})
 	t.check(text == str(StartTips.STEPS[5]["text"]) and text.contains("night 3"), "after a fire and sleep beside it, step 6 asks for a shelter before night 3 (Block, 2026-12-26)")
+	t.check(text.contains("brush walls") and text.contains("bough roof"), "step 6 names the cheap shelter, brush walls and a bough roof (Block, question 95103)")
 	text = st.update({"have": {}, "fire": true, "asleep": true, "sheltered": true}, {})
 	hud.set_step(text)
 	t.check(text == "" and not st.showing() and not st.pending() and hud.step_text() == "", "standing in a shelter finishes step 6, and no step shows")

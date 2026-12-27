@@ -91,6 +91,7 @@ Systems, one file each:
 - [Progression hints and goals](progression-hints.md): next-step hints, tips box, Leads to lines, current goals.
 - [Quarter-block terrain](quarter-block-terrain.md): half-height ground blocks, so hills rise in 0.5 m steps.
 - [Regions built on demand](regions-on-demand.md): building regions near players and in the background, chunk dictionary.
+- [Remains where you fell](remains.md): dying leaves your own body lying where you fell with everything you carried heaped beside it as one pile, E taking the next stack and hold E all that fits, the heap spoiling as on the ground, the body gone after a month with the gear left loose (`Remains`, `RemainsMeshes`).
 - [River and lake fish](river-fish.md): the Atlantic salmon's autumn run, grayling, roach, bream, tench and burbot, then Arctic char, chub, dace, minnow, bullhead, barbel, rudd and the sturgeon's spring run, each in the current, months and cold that suit it (`FishWaters`: `current`, `months`, `cold_c`).
 - [Rock and soil traits](rock-and-soil.md): geology, faults, copper ore, soil traits.
 - [Rope ladders, bridges and hoists](rope-works.md): rope ladders hung over an edge and climbing them (`RopeLadders`, `Climbing`, `LadderVoxels`), rope bridges strung between pairs of posts or trees (`RopeBridges`, `BridgeVoxels`), hoists with a hook and a block and tackle (`Hoists`, `HoistVoxels`).
