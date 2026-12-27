@@ -15,3 +15,4 @@ Chalk with flint bands in world generation (asked for by Block, 2026-12-27; pull
 98603. **What chalk is for:** does chalk rubble have a use besides the kiln?
      Options: (a) **lime only**, chalk rubble burns to quicklime in the kiln like limestone, too soft for dry stone walls; (b) **lime and whitewash chalk**, also ground in the mortar to a white powder that thins limewash and marks surfaces (a white pigment); (c) **no use yet**, chalk is only there to be dug and to hold flint.
      Recommended: (a), the smallest change that gives chalk a reason to be dug, with the powder left for a later pass.
+     **Answered by Block (2026-12-27, on a card): (b), lime and a white powder.**
