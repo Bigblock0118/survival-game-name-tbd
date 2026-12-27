@@ -38,7 +38,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Place the ore under the fen now and leave smelting to the iron age (recommended: worlds made now have it when iron arrives, with no second change to generation).
       (b) Add the ore with the iron age.
-      Not answered yet.
+      **Answered by Block (2026-12-27): (a), the ore placed now, while Kyle is away ("we are building them now kyle is waiting on a credit reset to go back to working on this project"); as its own bog iron ore and block, picked on a card ("Its own bog iron ore").**
+      Built in pull request BOGPR (`docs/roadmap/iron-ore-and-slate.md`).
 3106. **Bog oak (old blackened trunks in the peat)?**
       Options:
       (a) Later (recommended).

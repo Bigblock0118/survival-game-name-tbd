@@ -227,6 +227,7 @@ var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a sal
 var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
 var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
 var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raised bog, over peat (Fens)
+var _bog_iron: int = BlockRegistry.id("bog_iron")   # the bed of bog iron under some fen peat hollows (Fens.IRON_SOIL)
 var _subsoil: int = BlockRegistry.id("subsoil")   # the paler earth under the topsoil (question 98801)
 var _mud: int = BlockRegistry.id("mud")   # wet earth of still-water beds, muddy shores and estuary flats (question 98803)
 var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian, slate, hematite_ore, limonite_ore]
@@ -1985,6 +1986,9 @@ func _column_data(i: int) -> void:
 					surface = peat
 					soil = 3
 					fh -= 0.5
+					# Bog iron settles under the peat where iron-rich water seeps out: in patches, a block under the three of peat.
+					if clayn.get_noise_2d(x * 0.6 - 2300.0, z * 0.6 + 900.0) > Fens.IRON_FROM:
+						soil = Fens.IRON_SOIL
 			# The mountains on top (questions 3220 to 3224): thinning soil
 			# toward the tree line, alpine meadow above it, bare rock tops.
 			if mtn_col and gap > 0.0:
@@ -2234,6 +2238,7 @@ func fill_column(cc: Vector2i) -> void:
 	var sd := seed
 	var moss_id := _bog_moss
 	var peat_id := _peat
+	var bog_iron_id := _bog_iron
 	var max_y := world.size_blocks.y
 	var solid: PackedByteArray = _solid
 	# The first states are every chunk's identity palette and go in as raw
@@ -2279,6 +2284,9 @@ func fill_column(cc: Vector2i) -> void:
 			# Turf lies on topsoil (dirt), and where the soil is deep enough its lowest block is the paler subsoil (question 98801).
 			var low_y := (h - soil + 1) if turf and soil >= SUBSOIL_FROM and soil < FLOOD_SOIL else -1
 			var low := _subsoil
+			if surface == peat_id and soil == Fens.IRON_SOIL:
+				low_y = h - soil + 1   # a fen hollow's bog iron, under its peat
+				low = bog_iron_id
 			var water_top := tops[ci]
 			var half := int(halves[ci])
 			var beds := Geology.column(x, z, sd, strata, fold, belt)
@@ -2477,6 +2485,8 @@ func gen_block(x: int, y: int, z: int) -> int:
 			return hv if hv != 0 else surface
 		if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor:
 			return _subsoil if soil >= SUBSOIL_FROM and soil < FLOOD_SOIL and y == h - soil + 1 else VoxelDefs.DIRT
+		if surface == _peat and soil == Fens.IRON_SOIL and y == h - soil + 1:
+			return _bog_iron
 		return _peat if surface == _bog_moss else surface
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)

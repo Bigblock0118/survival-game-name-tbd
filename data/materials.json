@@ -103,6 +103,8 @@
 			"traits": {"hardness": 55, "toughness": 40, "fracture": 25, "workability": 30, "density": 5000}},
 		"limonite": {"name": "Iron ore (limonite)", "category": "stone",
 			"traits": {"hardness": 25, "toughness": 20, "fracture": 30, "workability": 50, "density": 3800}},
+		"bog_iron": {"name": "Bog iron", "category": "stone",
+			"traits": {"hardness": 15, "toughness": 15, "fracture": 30, "workability": 55, "density": 2900}},
 		"malachite": {"name": "Copper ore (malachite)", "category": "stone",
 			"traits": {"hardness": 30, "toughness": 30, "fracture": 30, "workability": 45, "density": 3200}},
 		"copper": {"name": "Copper", "category": "metal",

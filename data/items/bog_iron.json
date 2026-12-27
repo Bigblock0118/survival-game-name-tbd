@@ -1,0 +1,7 @@
+{
+	"_about": "Bog iron under the fen's peat (Block, 2026-12-27, its own ore on a card; Kyle's question 3105 (a); docs/roadmap/iron-ore-and-slate.md). An ore for the bloomery. Art: tools/items/bog_iron_art.py and tools/ground/bog_iron_textures.py.",
+	"items": {
+		"bog_iron_ore": {"name": "Bog iron", "category": "bulk", "material": "bog_iron", "weight": 0.5, "stack": 64, "places_cell": "LOOSE_BOG_IRON",
+			"_about": "Knobbly, rusty nodules dug from the bed under a fen's peat hollows: a lean iron ore, for the bloomery."}
+	}
+}
