@@ -3,6 +3,7 @@
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - Copper working (M8, asked for by Block, 2026-12-18; first draft): `Panning` (numbers in `data/metal.json` "placer" and "panning", validated by `GameData._validate_metal`): the panning dish right-clicked on stream water over a sand or gravel bed (at most `max_depth_m`) swirls a panful in `swirls` right-clicks (progress on the dish stack's `pan`); a panful gives `malachite_grains` and sometimes `native_copper` by the bed's `pay_left`, and always a reading.
+  A good panful (a good trail of copper or tin, or a nugget) marks itself on the maps you carry, and so does copper ore rock studied with I (`ProspectFinds`, `docs/design/maps.md`).
   `Panning.richness(world, x, z)` follows `flow_at` upstream and counts `copper_ore` just under `gen_height` through `gen_block` only (no chunk fills); each panful adds to the authority's `work` under a "pan" key per `cell_m` patch, working it poorer.
   Native copper is also `quarried` from copper ore rock.
   The plank sluice (`Sluices`) came back with mining and crushing (Block, question 280): see [Mining](mining.md).
