@@ -53,7 +53,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
-- 2026-12-27 · Meadwort (3436) · `codex/meadwort-182` · Owner: Block · blocked: waiting for Block to approve the cup icon.
+- 2026-12-27 Â· Meadwort (3436) Â· `codex/meadwort-182` Â· Owner: Block Â· blocked: waiting for Block to approve the cup icon.
 
 - 2026-12-26 Â· Block Â· Pull request 948 follows up on 946 for the two shuffled orders.
   Claude Code reviewed terrain reuse and clock restoration, and Codex added the suggested clearing of wave caches.
