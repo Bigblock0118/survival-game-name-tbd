@@ -6,6 +6,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 95101. **How far should round 2 of simpler building go?**
        Options: (a) see it work only: mark the open gaps of a room, colour beams and rafters by how loaded they are, say what would fall before a swing, no rule changes; (b) **(a), plus more parts to build with: plank blocks, plank floors, stairs, cut-stone and fired-brick wall blocks, a fixed ladder** (recommended: it answers "full creativity" and a second storey, and the aids make the new parts easy to place right); (c) (b), plus one build strip for every setting of a held piece and a drag that covers a whole roof area; (d) something else.
+       **Answered by Block (2026-12-27, on a card): (b), the see-it-work aids plus more parts to build with.** Built in this order: the aids first, then planks and floors, stairs, cut stone and brick, a ladder.
 95102. **Which new parts come first, if (b) or (c)?**
        Options: (a) **planks first: plank block, plank floor slab, then stairs** (recommended: the wood is already made by hand and nothing today places it); (b) stone first: cut-stone block and stone stairs; (c) stairs and floors first, in wood and stone together.
        Each part needs its art previewed to Block before it goes in (the blocky voxel style).
