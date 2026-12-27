@@ -53,6 +53,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-27 - Check reed and rush stands at an oxbow after the F6 floodplain jump - scripts/world/gen_placement.gd - Owner: Block - open
+
 - 2026-12-26 · Block · Pull request 948 follows up on 946 for the two shuffled orders.
   Claude Code reviewed terrain reuse and clock restoration, and Codex added the suggested clearing of wave caches.
 

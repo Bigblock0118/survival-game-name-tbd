@@ -135,6 +135,7 @@ static func _generated(t) -> void:
 	var alders := 0
 	var alders_off := 0
 	var trees_on := 0
+	var marsh := {}
 	var sweet := 0
 	var sweet_off := 0
 	for e in w.generated_entities:
@@ -147,10 +148,17 @@ static func _generated(t) -> void:
 				alders += 1
 				if not on:
 					alders_off += 1
+		elif on and e["type"] == "plant" and e["species"] in ["rushes", "reeds"]:
+			for d in sides:
+				var x := floori(p.x) + d.x
+				var z := floori(p.z) + d.y
+				if w.water_surface(x, z) >= 0 and w.flow_at(x, z) == Vector2.ZERO:
+					marsh[e["species"]] = true
 		elif e["type"] == "plant" and e["species"] == "meadowsweet":
 			sweet += 1
 			if not on:
 				sweet_off += 1
+	t.check(marsh.size() == 2, "reeds and rushes grow beside still oxbow water on the floodplain")
 	t.check(alders > 40 and alders_off == 0, "alder carr grows on the floodplain and nowhere else (%d alders, %d off it)" % [alders, alders_off])
 	t.check(alders * 2 > trees_on, "most of the floodplain's trees are alders (%d of %d)" % [alders, trees_on])
 	t.check(sweet > 40 and sweet_off == 0, "meadowsweet grows on the flood meadows and nowhere else (%d, %d off it)" % [sweet, sweet_off])
