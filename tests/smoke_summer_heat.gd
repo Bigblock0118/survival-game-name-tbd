@@ -80,7 +80,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(Time.get_ticks_usec() - t1 < maxi(50, (t1 - t0) / 4), "a second thing catching up on the same days reads the kept average (%d us, then %d us)" % [t1 - t0, Time.get_ticks_usec() - t1])
 
 	# Weather.dry_share carries the heat to woodpiles, peat, cut grass and racks.
-	var spot := Vector3(site) + Vector3(0.5, float(a.world.ground_height_at(site.x + 0.5, site.z + 0.5, 64.0)) + 0.1, 0.5)
+	var spot := Vector3(site) + Vector3(0.5, float(a.world.ground_height_at(site.x + 0.5, site.z + 0.5, VoxelWorld.ceiling_y())) + 0.1, 0.5)
 	var dry_noon := _find(summer0 + noon, func(h: float) -> bool:
 		return Weather.precip(h, Weather.place(a.world, spot)) <= 0.0 and SummerHeat.heat_c(h, SummerHeat.place(a.world, spot), true) > from_c + 5.0)
 	t.check(dry_noon > 0.0, "found a dry, hot summer noon at the test site")
@@ -119,7 +119,7 @@ static func run(t, site: Vector3i) -> void:
 	Spoilage.step_item(a, meat, 0.25, dry_noon + 0.125)
 	var keeps := float(Spoilage.def_of("meat_raw")["keeps_h"])
 	var shade_gain := 0.25 * Spoilage.temp_mult(air_s) / keeps
-	var open_sky := a.world.ground_height_at(top.x, top.z, 64.0) <= top.y + 0.3
+	var open_sky := a.world.ground_height_at(top.x, top.z, VoxelWorld.ceiling_y()) <= top.y + 0.3
 	t.check(not open_sky or Spoilage.frac(meat) > shade_gain * 1.2, "meat left in the summer noon sun spoils faster than in the air's warmth alone (%.4f vs %.4f)" % [Spoilage.frac(meat), shade_gain])
 
 	_body_heat(t, s_sun)

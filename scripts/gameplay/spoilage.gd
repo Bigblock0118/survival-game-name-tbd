@@ -180,7 +180,7 @@ static func step_item(a: GameAuthority, e: Dictionary, hours: float, now_h: floa
 	var dt := hours / slices
 	var pos: Vector3 = e["pos"]
 	var warm := Fires.warmth_near(a.entities, pos)
-	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 0.3
+	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, VoxelWorld.ceiling_y()) <= pos.y + 0.3
 	var sun := float(cfg()["sun_mult"])
 	var lat := Climate.latitude_at(a.world, pos)   # the air and sun where it lies
 	var cool := Climate.cool_at(a.world, pos)
