@@ -46,4 +46,4 @@ Iron is forged, never cast, so iron tools are hammered out from bars hot.
 
 ## Open questions
 
-Questions to come in this pull request's question file.
+Questions 98701 to 98706 in `docs/questions/q98700-bloomery.md`: how it is built, how the air is set, roasting, the bloom, how good iron is, and the first uses.
