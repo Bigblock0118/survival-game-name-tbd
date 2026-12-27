@@ -6,10 +6,12 @@ The first draft is built to the recommendations until Block answers; any can cha
 98301. **Do the steam vents burn you?** The yellow patches of sulphur ground round the volcano are where steam breaks out of the rock.
      Options: (a) **standing on a vent burns you** (health a game hour, thrown back like a fire), the warm pool itself stays safe, so a careful player walks round the yellow; (b) vents only look dangerous and never harm; (c) the pool is scalding near its middle too, with a warm rim to sit in.
      Recommended: (a), a real hazard that is easy to see and avoid, and a pool you can safely recover in.
+     **Answered by Block (2026-12-27, on a card): (a).** Vents burn, the pool is safe.
 
 98302. **What is sulphur for?** The yellow crust could give sulphur lumps that burn with a choking blue flame.
      Options: (a) **nothing yet: the crust only marks the vents**, and sulphur waits for a use (matches, fumigating, black powder much later); (b) lumps as a strong tinder that catches from a spark even when damp, with fumes that hurt in a closed room; (c) lumps only as a trade good for the bands.
      Recommended: (a) now, so no item is added with nothing to do; (b) when the fire system next opens up.
+     **Answered by Block (2026-12-27, on a card): (a).** No sulphur item yet.
 
 98303. **Warm water to carry.** Block's report called the springs "warm water to warm up in during winter".
      Options: (a) **the pool is for soaking only**, its water can't be drunk or bottled; (b) a clay pot or bark container can be filled with the hot water to heat a camp or start a boil with a head start; (c) as (b) but the mineral taste makes it unfit to drink or cook with.

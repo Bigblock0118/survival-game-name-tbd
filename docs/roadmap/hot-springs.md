@@ -12,13 +12,13 @@ Status: first draft on branch `claude/hot-springs` (draft pull request), design 
 - **The pool.** A small pond (radius 2.5 to 4.0 m, a few blocks deep so you can sit in it) carved by the generator like the salt spring's, its water hot at about 38 to 42 degrees all year.
   A ring of pale `sinter` crust (silica laid down by the water) runs round it, so it can be told from far off.
 - **Steaming ground.** Two to four vents (fumaroles) on the field's slopes: a small patch of yellow `sulphur_crust` ground with steam rising from it.
-  Standing on a vent burns (a small, steady harm, like a hot stone), so a careful player walks round the yellow.
+  Standing on a vent burns (a steady harm, like a fire, decided by Block, question 98301 (a)), so a careful player walks round the yellow; the pool itself is safe.
 - **Seen from a distance.** A plume of steam over the pool and over each vent, visible from far off (like the band camps' smoke), thicker in cold air because steam condenses, so it is easiest to find on a winter's day.
 - **Warm to recover in winter.** Standing or swimming in the pool warms your body instead of chilling it, up to normal: a winter refuge near a volcano.
   The pool never freezes and lying snow melts off the sinter ring.
   Leaving it wet in the cold chills you as always, so it is better to dry by a fire after.
 - **Not for drinking.** Its water tastes of sulphur and minerals, so sips and water carriers refuse it (as brine), at first.
-- **Sulphur.** The yellow crust, broken with a pick or a hammer stone, gives sulphur lumps (an item) that burn with a blue flame: a use is open (question below).
+- **Sulphur.** No sulphur item yet: the crust only marks the vents (decided by Block, question 98302 (a)); a use such as strong tinder waits for the fire system.
 
 ## What is not in the first draft
 
