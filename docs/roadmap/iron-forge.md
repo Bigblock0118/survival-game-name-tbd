@@ -3,8 +3,9 @@
 Asked for by Block (2026-12-27): "after bloomery we will need to work on iron age forges and other blacksmithing mechanics like blowers anvils etc...".
 It is Iron Age step 2, after the bloomery and the first iron (`bloomery.md`, pull request 987).
 Block answered questions 99801 to 99807 (`docs/questions/q99800-iron-forge.md`) on cards on 2026-12-27.
-Partly built: first draft on branch `claude/project-thread-dtm7iz` (pull request 998), the plan so far.
-Next step: build the stone hearth, the anvils, the fan and iron's working heat, with art previews first.
+Partly built: first draft on branch `claude/project-thread-dtm7iz` (pull request 998): the forge hearth, the stone and iron anvils, iron's working heat, the wooden and iron fans and the trip hammer on iron (`docs/design/forge.md`).
+Block looked at the art previews on 2026-12-27 ("art is good").
+Next step: the four smoke shards, then ready for review.
 
 ## What the game has now
 
@@ -28,6 +29,17 @@ Next step: build the stone hearth, the anvils, the fan and iron's working heat, 
 - Which blowers come now (question 99805): **decided by Block (2026-12-27): the wooden fan comes in this step both hand-cranked and belted to a mill shaft, so no one has to crank.**
 - What this step covers (question 99806): **decided by Block (2026-12-27): the hearth, anvils, the fan and iron's working heat; forge welding, steeled edges, quenching and tempering come in the next steps.**
 - The trip hammer on iron (question 99807): **decided by Block (2026-12-27): it beats blooms and draws iron bars and sheet, only for a piece brought hot from a forge hearth next to it.**
+- An iron fan as well as the wooden one: **asked for by Block (2026-12-27): "art is good make metal blower as well".**
+  Built as a second fan with a riveted iron-sheet case, forged on an anvil from an iron sheet and rivets, cranked or belted like the wooden fan and blowing hotter (its look was shown to Block first).
+
+## As built (first draft on branch `claude/project-thread-dtm7iz`, pull request 998)
+
+- The forge: stone or brick blocks laid one a course on a cold fire pit, three courses, a tuyere, then a hood of two blocks; taken down for exactly what went in.
+- Iron's hot stages need an anvil and a blown forge within 2.2 m; copper and bronze keep bare stone and a plain fire, and may use an anvil too.
+- The stone anvil is pecked from a granite or basalt cobble; the iron anvil is forged from an iron bloom and set in a stump, and takes one more hit a blow.
+- The piece's heat: each turn in the forge brings it 45% of the way to the forge's heat; each blow takes 40 °C off; below 850 °C a blow adds a flaw, over 1350 °C it burns; each flaw costs 2 quality, each burn 4.
+- The wooden fan keeps a fire blasting as hot as pot bellows; the iron fan 80 °C hotter again.
+- The tuning numbers are questions 99808 to 99812, as built until a playtest.
 
 ## Later steps (not decided)
 

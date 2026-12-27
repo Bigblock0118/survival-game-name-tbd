@@ -43,3 +43,26 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **yes: it beats blooms and draws iron bars and sheet, but only for a piece brought hot from a forge hearth next to it**; (b) not yet: iron is worked by hand only, and the trip hammer keeps doing copper and bronze.
       Recommended: (a): it joins the forge to the mill power already built.
       **Answered by Block (2026-12-27, on a card): (a), yes ("Yes, hot from a forge beside it"): the trip hammer beats blooms and draws iron bars and sheet, only for a piece brought hot from a forge hearth next to it.**
+
+99808. **How many blocks build the forge?**
+      Built: three courses of one stone or brick block each, then a hood of two more of the same kind (`data/metal.json` "forge" `courses`, `hood_blocks`), and a fired tuyere.
+      Five blocks is about a day's quarrying or a kiln load of bricks, a real step past the bloomery's clay without being a wall's worth.
+      **As built until a playtest (Block's rule, 2026-12-24).**
+
+99809. **How close must the anvil and the trip hammer be to the forge?**
+      Built: within 2.2 m of the forge's pit (`work_m`, `trip_m`), so the anvil and the trip hammer stand right beside it, as a smith carries the hot piece one step.
+      **As built until a playtest (Block's rule, 2026-12-24).**
+
+99810. **How fast does iron heat and cool on the anvil?**
+      Built: each turn in the forge brings the piece 45% of the way to the forge's heat (`share`), each hammer blow takes 40 °C off (`blow_c`), and it cools toward the air with a half-hour time constant (`cool_tau_h`), so a heat gives about seven to nine good blows before it dulls below a working heat.
+      **As built until a playtest (Block's rule, 2026-12-24).**
+
+99811. **At what heats does iron crack or burn, and what does it cost?**
+      Built: a blow below 850 °C (`work_c`, a cherry red) adds a flaw and a turn that leaves it over 1350 °C (`burn_c`, sparkling white) burns it; each flaw costs 2 quality points and each burn 4 (`flaw_q`, `burn_q`), the piece never below 1.
+      A blown charcoal forge reaches 1370 °C, so a piece left in for many turns burns.
+      **As built until a playtest (Block's rule, 2026-12-24).**
+
+99812. **How much do the iron anvil and the fans help?**
+      Built: on the iron anvil each blow counts one more hit (`iron_anvil_blows`), and its surface quality is 1.1 against the stone anvil's 1.0.
+      The wooden fan keeps a fire blasting 0.32 h ahead belted to a mill (15 to 200 W) and 0.02 h a crank by hand, as hot as pot bellows (100 °C over the plain blast); the iron fan blows 80 °C hotter again (`iron_c`).
+      **As built until a playtest (Block's rule, 2026-12-24).**

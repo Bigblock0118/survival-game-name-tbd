@@ -145,6 +145,18 @@ static func _build(t, a: GameAuthority, fid: int) -> void:
 
 ## Question 99803 (a): a stone anvil set down beside the forge is a surface.
 static func _anvil(t, a: GameAuthority, site: Vector3i) -> int:
+	for pair in [["granite_slab", "stone_anvil_granite"], ["basalt_slab", "stone_anvil_basalt"]]:
+		var slab: String = pair[0]
+		var rid: String = pair[1]
+		t._clear_inv()
+		a.give(1, slab, 1)
+		var tg: Dictionary = t._top_target(site + Vector3i(3, 0, 1))
+		tg["lay"] = true
+		var sr := _click(t, a, slab, tg)
+		var sid := int(sr.get("id", -1))
+		t.check(sid >= 0 and a.request_craft_choose(1, sid, rid).get("ok", false), "a %s laid down can be pecked into a stone anvil (%s)" % [slab, sr.get("reason", "")])
+		if sid >= 0:
+			a.entities.remove(sid)
 	t._clear_inv()
 	a.give(1, "stone_anvil", 1)
 	var b := site + Vector3i(3, 0, 0)
