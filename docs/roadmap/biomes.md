@@ -181,6 +181,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 ### Small features that could come with any biome
 
 - Hot springs in the volcanic fields: warm water to warm up in during winter, sulphur.
+  Block picked this on 2026-12-27; the plan is in `docs/roadmap/hot-springs.md`.
 - Sinkholes on limestone ground that open into the caves below.
 - Shell middens on shores and old trackways in bogs as finds, placed like the decayed camps.
 
