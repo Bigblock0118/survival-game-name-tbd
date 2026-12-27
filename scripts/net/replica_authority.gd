@@ -447,6 +447,8 @@ func request_study_mushroom(_pid: int) -> Dictionary:
 
 func request_study_outcrop(_pid: int, mc: Vector3i) -> Dictionary:
 	return _send("request_study_outcrop", [mc])
+
+
 func request_study_ruin(_pid: int, b: Vector3i) -> Dictionary:
 	return _send("request_study_ruin", [b])
 
