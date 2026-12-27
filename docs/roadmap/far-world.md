@@ -54,7 +54,7 @@ East and west the climate does not change.
    Rivers keep above the map floor however far south their strips' tilt runs (`RIVER_FLOOR`).
    Kyle's northern forests (pull request 743, merged in the trees pack) turned degrees into distance with `LAT_DEG_PER_KM`, which is gone: they are placed through `WorldGenerator.z_of_latitude` now, the mixed forest as a belt from about 10,000 to 13,000 blocks north and the taiga from 13,000 blocks north to the border (decided by Block, question 4400, 2026-12-26; `docs/design/taiga.md`).
    The sea follows the air, so the colder midwinter of question 91007 makes the sea at the start about 2.5 °C at its coldest, where Kyle's cold water was built with 5 (`docs/design/cold-water.md`).
-   The rare tin moors still lie 2 to 7 km from the start (question 2506); whether they repeat far out is question 91004, open.
+   The rare tin moors still lie 2 to 7 km from the start (question 2506); more of them, placed rarely across the whole world, is decided (Block, 2026-12-27, question 91004 (b)) and not built yet.
 3. **Long trips (first checks done; a memory follow-up proposed).**
    The walk test can start anywhere (`tests/walk_test.gd -- --from=X,Z`): started 50,000 blocks north it makes the land, keeps the picture centred and holds its frame limits.
    A scripted trip of 8,000 blocks north from 9,000 out, across the first band edge (headless, Medium, at three times a sprint): the save afterwards is 197 KB, since a save holds only what was changed.

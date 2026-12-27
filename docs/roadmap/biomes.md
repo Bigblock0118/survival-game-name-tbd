@@ -15,6 +15,7 @@ Build only what Block or Kyle selects, after the questions it needs are answered
 - **The moor's ground is a granite dome, a region feature like the volcanic fields** (decided by Block, 2026-12-23, question 2510 (a)).
 - **Tin comes from the moor's streams first** (decided by Block, 2026-12-23, question 2511 (a)): its grains are found by panning and the sluice below the dome, and digging the veins in the granite comes with deeper mining later.
 - **Tin moors are rare: one or two within the 8 km each way, none in the first map** (decided by Block, 2026-12-23, question 2506 (a)).
+  With the larger world, more tin moors are also placed rarely across the whole world (decided by Block, 2026-12-27, question 91004 (b)); not built yet.
   With the border out at about 65 km (pull request 910) they still lie 2 to 7 km from the start; whether they repeat far out is question 91004, open.
 - **Tin smelting is built with the moor, so bronze can start right after** (decided by Block, 2026-12-23, question 2512 (b)); its draft is below.
 - **All five moor plants come in the first draft:** heather, bilberry, gorse, bracken and cotton grass (decided by Block, 2026-12-23, question 2513 (a)).

@@ -20,6 +20,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Frames only (recommended: the frame is the tool for a big winter catch).
       (b) Any rack.
+      **Answered by Block (2026-12-27, on a card): (a), frames only, as built.**
 93704. **Are the seine's catch numbers right?**
       As built: a haul needs 15 square metres swept, catches about one fish per 100 square metres times each species' odds (herring 1.2 down to cod 0.08), at most 24, thins the stock by a quarter of the catch, and the net lasts about 40 hauls on sand (13 over rock).
       Options:
@@ -30,8 +31,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Leave it to the swept area (recommended).
       (b) A share less for a staked end.
+      **Answered by Block (2026-12-27, on a card): (a), only the area swept counts, as built.**
 93706. **Should dried and smoked fish keep their species too?**
       As built only raw fish keep it; dried and smoked fish lose it when taken off the frame, so they stack together.
       Options:
       (a) Leave it as built (recommended: fewer stacks).
       (b) Keep the species on every fish item.
+      **Answered by Block (2026-12-27, on a card): (a), as built.**

@@ -38,7 +38,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      In a world 65 km each way that leaves tin only near the start.
      Options: (a) as now, one or two near the start; (b) more of them, placed rarely across the whole world.
      Recommended: (a) until the far biomes exist.
-     Open.
+     **Answered by Block (2026-12-27, on a card): (b), more tin moors, placed rarely across the whole world (changes his question 2506 answer for the larger world).** Not built yet.
 91005. **How deep each of Block's three climate bands is** (Block, 2026-12-26: temperate the largest, the middle climate a bit smaller, the extreme climates the shortest).
      First proposed, each way from the start with the border about 65,500 blocks out: temperate to 28,000 blocks, the middle band 22,000 deep, the extreme band about 15,500 deep.
      Block answered "smaller initial band", and was then offered a temperate band of 15,000, 20,000 or 10,000 blocks each way, with the other two filling the rest.
