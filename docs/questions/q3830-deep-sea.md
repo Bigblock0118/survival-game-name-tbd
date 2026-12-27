@@ -10,8 +10,9 @@ Part of the open questions in `ROADMAP.md`; the plan is in `docs/roadmap/ocean-a
 - **3831 (open): what the deep sea is for.**
   Nothing lives or lies deeper than the shelf yet: sea life is placed by distance from the shore and depth near it.
   Options: deep-water fish for boats, wrecks or finds on the bed, nothing until boats exist.
-- **3832 (open): diving.**
+- **3832 (open): diving, and how deep water looks.**
   A swimmer can dive as deep as breath lasts; light does not dim with depth and there is no pressure.
+  Pictures on Block's graphics card (2026-12-27, pull request 952) show what that means now: the water's surface seen from under it fades out between 4 and 8 m down, and from 12 m the bed shows clear to the horizon with the sky through the water and no tint or fog; seen from above, 48 m of sea has the colour of 6 m, since the water mesh carries depth only to 6 blocks (`ChunkMesher.WATER_DEEP`).
   Options: leave it; darker water with depth; harm below some depth.
 - **3833 (open): the 64 blocks of granite under the land.**
   The rock beds are lifted with the land, so mining meets the same rock at the same depth under the ground, and below the beds there are now 64 more blocks of plain granite down to the floor.
