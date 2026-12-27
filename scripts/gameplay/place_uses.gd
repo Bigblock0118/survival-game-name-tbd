@@ -112,6 +112,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if fe.get("type", "") == "vessel":
 			if SoakingJars.lidded(fe):
 				return a._fail(pid, SoakingJars.refuse_lidded(fe))   # the lid is on (question 3534 (b))
+			if item == "meadowsweet_tops" and Liquids.kind(fe["stack"]) in ["mead", "berry_must", "meadwort", "flower_must", "flower_mead", "berry_mead"]:
+				return BerryMead.stir_tops(a, pid, int(target["id"]), fe, addr)
 			if SoakingJars.wants_bark(item, fe):
 				return SoakingJars.add_bark(a, pid, int(target["id"]), fe, addr)   # oak bark steeped into tan liquor
 			if SoakingJars.wants_soak(item, fe):

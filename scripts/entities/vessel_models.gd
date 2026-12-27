@@ -27,16 +27,16 @@ static func has_model(item_id: String) -> bool:
 
 ## The model of item_id holding fill (0..1) of its capacity, standing on y = 0
 ## and centred on x and z; boiling water shows white. Null for other items.
-static func build(item_id: String, fill := 0.0, boiling := false) -> Node3D:
+static func build(item_id: String, fill := 0.0, boiling := false, flowers := false) -> Node3D:
 	if not has_model(item_id):
 		return null
 	var root := Node3D.new()
 	root.name = "Vessel_" + item_id
 	match KINDS[item_id]:
 		"pail":
-			_pail(root, fill, boiling)
+			_pail(root, fill, boiling, flowers)
 		"trough":
-			_trough(root, fill, boiling)
+			_trough(root, fill, boiling, flowers)
 		"skin":
 			_skin(root)
 	return root
@@ -91,7 +91,9 @@ static func _pix(c: Color) -> Material:
 	return AnimalModels._tex(AnimalModels.PIX, c, tint, 1.0 / (16.0 * PX))
 
 
-static func _water(boiling: bool) -> Material:
+static func _water(boiling: bool, flowers: bool) -> Material:
+	if flowers:
+		return _pix(BerryMead.AMBER)
 	if boiling:
 		return _pix(Color(0.86, 0.9, 0.92))
 	return _tex("surface.pix_water", Color(0.16, 0.38, 0.48), 0.8)
@@ -103,7 +105,7 @@ static func _box(root: Node3D, c: Vector3, sz: Vector3, m: Material, yaw := 0.0)
 
 ## An eight-sided birch-bark pail: four flat walls and four corner staves, a
 ## floor, wooden lugs on two sides and a stepped withy handle over the top.
-static func _pail(root: Node3D, fill: float, boiling: bool) -> void:
+static func _pail(root: Node3D, fill: float, boiling: bool, flowers: bool) -> void:
 	var bark := _tex("surface.pix_birch", Color(0.55, 0.48, 0.4), 0.5)   # darker (Block, 2026-12-21: "the pail needs to be darker"; was 0.88)
 	var w := 0.28       # across the flats
 	var h := 0.38
@@ -132,14 +134,14 @@ static func _pail(root: Node3D, fill: float, boiling: bool) -> void:
 		var floor_y := PX * 2.0
 		var y := floor_y + (h - floor_y - PX * 1.5) * clampf(fill, 0.0, 1.0)
 		var inner := w - t * 2.0 - 0.004
-		var water := _water(boiling)
+		var water := _water(boiling, flowers)
 		_box(root, Vector3(0, y - PX * 0.5, 0), Vector3(inner * 0.72, PX, inner), water)
 		_box(root, Vector3(0, y - PX * 0.5, 0), Vector3(inner, PX, inner * 0.72), water)
 
 
 ## A hollowed log trough: thick sides and ends with stepped corners, the
 ## hollow floor, and its water.
-static func _trough(root: Node3D, fill: float, boiling: bool) -> void:
+static func _trough(root: Node3D, fill: float, boiling: bool, flowers: bool) -> void:
 	var wood := _tex("surface.pix_wood", Color(0.55, 0.4, 0.26))
 	var l := 1.2
 	var w := 0.5
@@ -155,7 +157,7 @@ static func _trough(root: Node3D, fill: float, boiling: bool) -> void:
 	if fill > 0.01:
 		var floor_y := PX * 3.0
 		var y := floor_y + (h - floor_y - PX * 1.5) * clampf(fill, 0.0, 1.0)
-		_box(root, Vector3(0, y - PX * 0.5, 0), Vector3(w - t * 2.0 - 0.004, PX, l - t * 2.0 - 0.004), _water(boiling))
+		_box(root, Vector3(0, y - PX * 0.5, 0), Vector3(w - t * 2.0 - 0.004, PX, l - t * 2.0 - 0.004), _water(boiling, flowers))
 
 
 ## A waterskin standing on its base: a teardrop of stacked leather blocks,

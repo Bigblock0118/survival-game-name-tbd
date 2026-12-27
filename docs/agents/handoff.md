@@ -67,6 +67,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
+- 2026-12-27 · Meadwort (3436) · `codex/meadwort-182` · Owner: Block · done: Block approved the cup icon (2026-12-27); Review by Claude Code in pull request 965, carried with its status lines updated.
 - 2026-12-27 · Block · Please check how quickly the host current clears when a swimmer reaches the shallows in co-op in pull request 966 (3801) · done (Review by Claude Code in pull request 966).
   The host works out each peer's drift at the position it last heard from that peer, and sends it in the first packet of every fast tick (`NetSession.FAST_S`, 15 a second), where a packet without it sets the client's drift back to zero.
   So the drift stops about two fast ticks plus the ping after the swimmer reaches calm water: one for the client's position to reach the host, one for the answer, about 0.15 s on a home network, a few centimetres of extra drift at most.

@@ -26,6 +26,8 @@ static func look(pot: Dictionary, boiling: bool) -> String:
 		return "stew.%s.%s" % ["thick" if bool(f.get("thick", false)) else "thin", ",".join(PackedStringArray(f.get("parts", [])))]
 	if Liquids.amount(pot["stack"]) <= 0.0001:
 		return ""
+	if BerryMead.flavoured(pot["stack"]):
+		return "meadwort." + ("boil" if boiling else "still")
 	var kind := "broth" if Liquids.kind(pot["stack"]) == FoodLiquids.BROTH else "water"
 	return "%s.%s" % [kind, "boil" if boiling else "still"]
 
@@ -53,6 +55,8 @@ static func build(key: String) -> Mesh:
 				g.put(Vector3i(k.x, c.y, k.z), chunks[absi(k.x * 3 + k.z * 7) % chunks.size()])
 	else:
 		var base: Array = BROTH if bits[0] == "broth" else WATER
+		if bits[0] == "meadwort":
+			base = [Color8(197, 121, 43), Color8(229, 163, 59), Color8(255, 236, 180)]
 		g.box(a, b, _speckled.bind(base, [BOIL] if bits.size() > 1 and bits[1] == "boil" else [], 0.18))
 	return g.mesh()
 
