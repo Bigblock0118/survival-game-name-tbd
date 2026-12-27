@@ -12,8 +12,8 @@ Agent: Claude Code. Owner: Block.
 
 ## Save version
 
-`SaveSystem.VERSION` is 98: this branch changes what the seed generates (stones, lumps, boulders and the erratics' stored form), and main stood at 97 (pull request 982) when this branch took its last merge of main.
-`tests/golden/generation.txt` was written again at 98.
+`SaveSystem.VERSION` is 99: this branch changes what the seed generates (stones, lumps, boulders and the erratics' stored form), and main stood at 98 (pull request 996) when this branch took its last merge of main.
+`tests/golden/generation.txt` was written again at 99.
 
 ## Older checks changed
 
