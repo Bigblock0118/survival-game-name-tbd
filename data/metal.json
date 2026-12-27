@@ -30,6 +30,22 @@
 		]
 	},
 
+	"_finds_about": "Prospecting finds saved to the map (ProspectFinds; asked for by Block, 2026-12-27, from the Vintage Story mod ideas). marks lists which finds mark themselves on the maps you carry (Block, question 95503 (a): pan streaks, nuggets and studied ore rock; take an entry out to stop it). A find's kind gives its metal and levels: the first level whose min the richness read reaches (1 for a nugget or rock) names the sign; a higher rank moves and renames the metal's sign in its cell_m square. outcrop_blocks are the rock I studies. A companion awake within the teaching distance gets your finds once, checked every share_every_h game hours (question 95504 (a)). max_finds caps the finds a player keeps, oldest dropped first. Readings' thresholds match the panning readings above: a good trail of copper, a dark line of tin.",
+	"finds": {
+		"marks": ["pan_copper", "pan_tin", "nugget", "outcrop"],
+		"icon": "find",
+		"cell_m": 64.0,
+		"max_finds": 200,
+		"share_every_h": 0.02,
+		"outcrop_blocks": ["copper_ore", "copper_ore_half"],
+		"kinds": {
+			"pan_copper": {"metal": "copper", "levels": [{"min": 0.45, "rank": 2, "name": "Copper in the pan, rich"}, {"min": 0.2, "rank": 1, "name": "Copper in the pan"}]},
+			"nugget": {"metal": "copper", "levels": [{"min": 0.0, "rank": 3, "name": "Copper nugget"}]},
+			"outcrop": {"metal": "copper", "levels": [{"min": 0.0, "rank": 4, "name": "Copper ore in the rock"}]},
+			"pan_tin": {"metal": "tin", "levels": [{"min": 0.45, "rank": 2, "name": "Tin in the pan, rich"}, {"min": 0.15, "rank": 1, "name": "Tin in the pan"}]}
+		}
+	},
+
 	"_crushed_about": "Washing crushed ore (Block, question 601): a panful of crushed ore (one item, from the inventory) in any water gives about grains malachite grains, with a native copper nugget at chance nugget. The bed doesn't matter. A sluice load of crushed ore gives catch_share of that.",
 	"crushed": {
 		"item": "crushed_ore",

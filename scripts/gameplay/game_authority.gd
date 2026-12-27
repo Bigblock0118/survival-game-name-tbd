@@ -759,6 +759,7 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: water flow, dams, mining", t)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
+	ProspectFinds.step(self)   # finds shown to companions beside you (Block, question 95504)
 	Seines.step_all(self)   # held seine ends follow their haulers (Kyle, 2026-12-24)
 	t = FrameTimes.lap("tick: floating items, live map", t)
 	StormSurge.step(self)   # storm surges over low shores (Kyle, questions 4804 to 4806)
@@ -1331,6 +1332,11 @@ func request_study_mushroom(pid: int) -> Dictionary:
 ## sunrise (Ruins; Block, question 95506).
 func request_study_ruin(pid: int, b: Vector3i) -> Dictionary:
 	return Ruins.study(self, pid, b)
+
+
+## I at copper ore rock: the maps you carry mark it (ProspectFinds; Block, 2026-12-27).
+func request_study_outcrop(pid: int, mc: Vector3i) -> Dictionary:
+	return ProspectFinds.study(self, pid, mc)
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player

@@ -62,6 +62,7 @@ const FORWARDED := {
 	"request_drink": [TYPE_VECTOR3I],
 	"request_eat": [TYPE_STRING],
 	"request_study_mushroom": [],
+	"request_study_outcrop": [TYPE_VECTOR3I],
 	"request_sleep": [],
 	"request_wake": [],
 	"give_test_kit": [TYPE_VECTOR3],
@@ -384,6 +385,10 @@ func request_study_mushroom(_pid: int) -> Dictionary:
 
 func request_study_ruin(_pid: int, b: Vector3i) -> Dictionary:
 	return _send("request_study_ruin", [b])
+
+
+func request_study_outcrop(_pid: int, mc: Vector3i) -> Dictionary:
+	return _send("request_study_outcrop", [mc])
 
 
 func request_sleep(_pid: int) -> Dictionary:

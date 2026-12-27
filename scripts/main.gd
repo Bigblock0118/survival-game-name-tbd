@@ -1124,6 +1124,8 @@ func _on_inspected(target: Dictionary) -> void:
 		if sky != "":
 			hud.thought(sky)
 			return
+	if ProspectFinds.wants_study(authority, target):
+		authority.request_study_outcrop(local_pid, target["micro"])   # ore rock marks itself on your maps (Block, 2026-12-27)
 	var th := Thoughts.remark(authority, local_pid, target)
 	if not th.is_empty():
 		hud.thought(Thoughts.quoted(th))
