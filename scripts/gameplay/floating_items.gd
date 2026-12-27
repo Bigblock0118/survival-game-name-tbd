@@ -11,6 +11,45 @@ extends RefCounted
 const SINK := 0.08   # how far a floating item rides below the surface (m)
 
 
+## Only a buoyant item already settled at the waterline rides the sea.
+## Keep its centre for every piece of a pile and both levels of detail.
+static func wave_anchor(world: VoxelWorld, e: Dictionary) -> Vector3:
+	var p: Vector3 = e["pos"]
+	if world == null or absf(p.y + SINK - (Basins.SEA_LEVEL + 1.0)) > 0.001:
+		return Vector3.INF
+	if floats(e) and absf(surface_over(world, p) - p.y - SINK) < 0.001:
+		return p
+	return Vector3.INF
+
+
+## Record indices at batch creation. Never scan the scatter each frame.
+static func slots(entries: Array) -> Array:
+	var moving := []
+	for i in entries.size():
+		var entry: Array = entries[i]
+		if entry.size() > 3 and entry[3] != Vector3.INF:
+			moving.append([i, entry[0], entry[3]])
+	return moving
+
+
+static func draw_lift(world: VoxelWorld, p: Vector3) -> float:
+	return Sea.surface_shift(world, p.x, p.z) + SeaWaves.height(world, p.x, p.z)
+
+
+static func draw_waves(world: VoxelWorld, batches: Dictionary) -> void:
+	if world == null or batches.is_empty():
+		return
+	var lifts := {}
+	for mm in batches:
+		for slot in batches[mm]:
+			var p: Vector3 = slot[2]
+			if not lifts.has(p):
+				lifts[p] = draw_lift(world, p)
+			var xf: Transform3D = slot[1]
+			xf.origin.y += float(lifts[p])
+			(mm as MultiMesh).set_instance_transform(slot[0], xf)
+
+
 static func floats(st: Dictionary) -> bool:
 	var cats: Array = GameData.survival_cfg("water")["float_categories"]
 	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
