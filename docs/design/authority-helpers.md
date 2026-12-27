@@ -29,6 +29,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `CraftChoices`
 - `Dairy` (milk souring by temperature, soured milk curdling at the boil, straining curds; question 420)
 - `Digging`
+- `Dogs` (a dog told to follow or stay, its warnings, hunger and fights; the "Come here" and "Stop" gestures call it; question 95508)
 - `Doors`
 - `DriveTrain` (shafts, gear boxes, pulleys and rope belts carrying mill power: placing, belting, networks, sharing the power)
 - `DryingRacks`
