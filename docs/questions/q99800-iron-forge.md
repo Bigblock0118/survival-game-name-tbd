@@ -42,3 +42,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 99807. **Should the mill's trip hammer also beat and draw iron?**
       Options: (a) **yes: it beats blooms and draws iron bars and sheet, but only for a piece brought hot from a forge hearth next to it**; (b) not yet: iron is worked by hand only, and the trip hammer keeps doing copper and bronze.
       Recommended: (a): it joins the forge to the mill power already built.
+      **Answered by Block (2026-12-27, on a card): (a), yes ("Yes, hot from a forge beside it"): the trip hammer beats blooms and draws iron bars and sheet, only for a piece brought hot from a forge hearth next to it.**

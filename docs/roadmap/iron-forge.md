@@ -2,8 +2,9 @@
 
 Asked for by Block (2026-12-27): "after bloomery we will need to work on iron age forges and other blacksmithing mechanics like blowers anvils etc...".
 It is Iron Age step 2, after the bloomery and the first iron (`bloomery.md`, pull request 987).
-Planning only so far: open questions 99801 to 99807 (`docs/questions/q99800-iron-forge.md`), sent to Block as cards on 2026-12-27.
-Nothing is built until they are answered.
+Block answered questions 99801 to 99807 (`docs/questions/q99800-iron-forge.md`) on cards on 2026-12-27.
+Partly built: first draft on branch `claude/project-thread-dtm7iz` (pull request 998), the plan so far.
+Next step: build the stone hearth, the anvils, the fan and iron's working heat, with art previews first.
 
 ## What the game has now
 
@@ -17,7 +18,7 @@ Nothing is built until they are answered.
 - **The bloomery branch** (pull request 987): iron is forged from bars on an anvil stone beside a fire, like copper (bloom into bar, iron sheet, wire, nails, rivets, hinge straps, axe, pick, knife, hammer and tongs heads).
   Its hot stages ask only for a fire beside the workpiece, so a plain wood fire works iron as well as copper.
 
-## What this step decides
+## What this step decides (Block's answers, 2026-12-27)
 
 - How the smith's forge hearth is built (question 99801): **decided by Block (2026-12-27): a raised, waist-high hearth of stone or fired brick with a chimney hood, worked standing.**
 - Whether iron needs a blown forge's heat to be worked (question 99802): a wood fire stops near 900 °C, and iron is worked at a yellow to white heat, about 1100 to 1300 °C, which takes charcoal and forced air.
@@ -26,7 +27,7 @@ Nothing is built until they are answered.
 - A hot piece's heat while it is hammered (question 99804): **decided by Block (2026-12-27): the piece has a heat that drops as it is hammered, shown by its glow; hammering it too cold adds flaws and too hot burns it, so it goes back in the fire.**
 - Which blowers come now (question 99805): **decided by Block (2026-12-27): the wooden fan comes in this step both hand-cranked and belted to a mill shaft, so no one has to crank.**
 - What this step covers (question 99806): **decided by Block (2026-12-27): the hearth, anvils, the fan and iron's working heat; forge welding, steeled edges, quenching and tempering come in the next steps.**
-- Whether the trip hammer also works iron brought hot from a forge beside it (question 99807).
+- The trip hammer on iron (question 99807): **decided by Block (2026-12-27): it beats blooms and draws iron bars and sheet, only for a piece brought hot from a forge hearth next to it.**
 
 ## Later steps (not decided)
 
