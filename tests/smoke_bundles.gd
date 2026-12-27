@@ -86,15 +86,16 @@ static func run(t, site: Vector3i) -> void:
 
 	# --- Stack limit and a full bundle spilling into a new slot keep the order.
 	var inv2 := Inventory.create()
-	var big := Gathering.stack_of("stick", "oak", "deadwood", 10)
-	t.check(Inventory.add(inv2, big) == 10, "10 oak sticks go in")
+	var lim: int = Inventory.stack_limit("stick")
+	var big := Gathering.stack_of("stick", "oak", "deadwood", lim - 6)
+	t.check(Inventory.add(inv2, big) == lim - 6, "%d oak sticks go in" % (lim - 6))
 	var mixed := Gathering.stack_of("stick", "birch", "seasoned", 9)
-	t.check(Inventory.add(inv2, mixed) == 9 and Inventory.count_item(inv2, "stick") == 19, "9 birch top the bundle up to 16 and start another")
+	t.check(Inventory.add(inv2, mixed) == 9 and Inventory.count_item(inv2, "stick") == lim + 3, "9 birch top the bundle up to %d and start another" % lim)
 	var n_full := 0
 	var birch_all := 0
 	for pair in Inventory.stacks(inv2):
 		var st: Dictionary = pair[1]
-		if int(st["count"]) == 16:
+		if int(st["count"]) == lim:
 			n_full += 1
 		birch_all += int(Bundles.kinds(st).get("birch/seasoned", 0))
 	t.check(n_full == 1 and birch_all == 9, "the overflow keeps every birch stick counted (%d)" % birch_all)

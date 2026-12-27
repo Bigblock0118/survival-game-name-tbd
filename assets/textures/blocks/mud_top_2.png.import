@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cdg6jtkukt645"
+path="res://.godot/imported/mud_top_2.png-07ca2d621d3bd0111e97b40e0985fa72.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/mud_top_2.png"
+dest_files=["res://.godot/imported/mud_top_2.png-07ca2d621d3bd0111e97b40e0985fa72.image"]
+
+[params]
+

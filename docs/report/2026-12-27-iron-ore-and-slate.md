@@ -11,7 +11,7 @@ Asked for by Block (2026-12-27), items 1 and 2 of his short list from the missin
 
 ## Save version
 
-`SaveSystem.VERSION` 95 → 96, and `tests/golden/generation.txt` written again: the world's shale now holds slate belts and the ironstone bed, so a world saved before would meet different rock at its edges.
+`SaveSystem.VERSION` 96 → 97, and `tests/golden/generation.txt` written again: the world's shale now holds slate belts and the ironstone bed, so a world saved before would meet different rock at its edges.
 
 ## Checks
 
