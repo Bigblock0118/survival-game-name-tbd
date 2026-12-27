@@ -1,7 +1,7 @@
 extends RefCounted
 ## Smoke checks for dogs, step one (Block, question 95508, 2026-12-27: a dog
 ## follows, stays to guard, warns, goes hungry and leaves, and fights to
-## defend (question 95509's recommended option until it is answered); Dogs).
+## only to defend you or the camp (Block, question 95509 (a)); Dogs).
 ## A found step (tests/step_finder.gd): it finds its own site.
 
 
@@ -29,7 +29,7 @@ static func run(t) -> void:
 	# Data: the dog's rules are known.
 	var dc: Dictionary = Dogs.cfg()
 	t.check(Dogs.fights() == "defend" and (dc["warns"] as Array).has("wolf") and (dc["warns"] as Array).has("bear"),
-		"a dog defends by default and warns of wolves and bears (data; question 95509 open)")
+		"a dog fights only to defend and warns of wolves and bears (data; Block, question 95509 (a))")
 
 	var dog := _dog(a, at + Vector3(1.5, 0, 0))
 	var did := int(dog["id"])

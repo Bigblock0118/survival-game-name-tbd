@@ -22,8 +22,8 @@ extends RefCounted
 ##   to find its own: it no longer follows, guards or warns, and doesn't come
 ##   when called, but doesn't starve (it finds scraps). After leave_h hours
 ##   hungry it leaves for good. Feeding it brings it back at once.
-## - Fighting (question 95509, still open; built to its recommended option
-##   (a) until it is answered): "fights" is "defend" (it goes for an animal
+## - Fighting (Block, question 95509 (a), 2026-12-27: only to defend you or
+##   the camp; it can be hurt and can die): "fights" is "defend" (it goes for an animal
 ##   hunting or charging its owner within defend_m, or one hunting or charging
 ##   within guard_m of the spot it guards), "never" (it only warns) or "any"
 ##   (anything in warns within warn_m). It bites every bite_s for its own
@@ -67,7 +67,7 @@ static func owner_of(e: Dictionary) -> int:
 	return int(e.get("owner", 1))
 
 
-## How the dog fights: "defend", "never" or "any" (question 95509).
+## How the dog fights: "defend" (Block, question 95509 (a)), "never" or "any".
 static func fights() -> String:
 	var f := str(cfg().get("fights", "defend"))
 	return f if f in ["defend", "never", "any"] else "defend"
