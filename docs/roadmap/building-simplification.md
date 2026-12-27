@@ -201,4 +201,6 @@ Mockups for the three options: `previews/building-round-2/` in the project folde
   A plank block, a quarter-height plank floor and wooden stairs, from split planks, in the weathered look Block approved (`docs/report/2026-12-27-plank-parts.md`, `docs/design/planks-stakes-weirs.md`).
 - **Bigger stacks for building parts (asked for by Block, 2026-12-27: "we need more than one stack of a single part just to make a simple structure"): first draft on branch `claude/project-thread-rs0fif`.**
   Wall parts (panels, wall logs, plank and log blocks, poles, rafters) stack 32 so one stack covers a small hut, small building stock 64, and the weight of a full stack of heavy blocks is the limit that remains (`docs/design/inventory.md`, `docs/report/2026-12-27-stack-sizes.md`).
-- **Next:** cut stone and fired brick blocks and a ladder, with their art previewed to Block first (question 95102).
+- **Cut-stone block, fired-brick block and wooden ladder (question 95101 option B, art approved by Block 2026-12-27): first draft on branch `claude/project-thread-1owzwu` (the pull request that adds `tools/items/stone_brick_ladder_art.py`).**
+  Whole wall blocks like the plank block, and a wooden ladder on the rope ladder's system (`docs/report/2026-12-27-stone-brick-ladder.md`, `docs/design/early-building.md`, `docs/design/rope-works.md`).
+- **Next:** beam load colours and the "what would fall" warning (option A), once a side-effect-free settle query exists.

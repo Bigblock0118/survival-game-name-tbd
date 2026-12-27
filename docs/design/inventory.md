@@ -64,4 +64,5 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Both direct stacking and nearby bare-ground stacking refuse a covered or lit charcoal clamp.
   - Container size is the main carrying limit.
     Weight only slows you down.
+    A full storage basket, plank box or storage jar lifted whole in both hands (Shift+E, `Lifting`; see [storage](storage.md)) counts in the carried weight too, slows you further by its own weight and stops sprinting.
     The HUD's load bar shows the exact weight against the heaviest load (`HUD.load_text`; Block, Q2).

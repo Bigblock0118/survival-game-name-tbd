@@ -71,6 +71,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 - `log_block` (insulation 0.55): two wall logs, pegged one on the other; its own faces `log_block` and `log_block_top`, three round bark logs to a block (Block asked for a better face than the log wall's, 2026-12-22; Block chose version a of three, 2026-12-22).
 - `wattle_daub_block` (0.65): two wattle panels a hand apart, packed and plastered with four daub; the daub face.
 - `mud_brick_block` (0.6): four mud bricks in two courses; faces `mud_brick` and `mud_brick_top`.
+- Later whole blocks of the same kind (Block, question 95101 option B, 2026-12-27): `plank_block` (see `planks-stakes-weirs.md`), `stone_block` (0.35; eight rubble of one rock squared with a hammerstone and laid dry, one recipe `stone_block_<rock>` per rock, one output item; face `stone_block`) and `brick_block` (0.55; four fireclay bricks bedded in lime mortar, using the brick wall's faces).
 - All three are steps recipes with no tool, so they are made in the hands (`HandAssembly`, hold R): the stock in one hand and a part it uses in the other.
 - Mud bricks: recipe `wet_mud_brick` (2 clay, 1 sand, 2 chopped grass make 2) gives greenware with `greenware.dries_into` instead of `fires_into`.
   It dries in the open like unfired clay (rain soaks it, water or a long soaking slumps it back into clay; `Pottery.dry_item`), and when dry `Pottery.dry_stack` retypes it into `mud_brick`.

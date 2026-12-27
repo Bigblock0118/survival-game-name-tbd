@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cgjov0csayolr"
+path="res://.godot/imported/stone_block.png-e782bc95755bf2ddbf3a2b3854a41db4.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/stone_block.png"
+dest_files=["res://.godot/imported/stone_block.png-e782bc95755bf2ddbf3a2b3854a41db4.image"]
+
+[params]
+
