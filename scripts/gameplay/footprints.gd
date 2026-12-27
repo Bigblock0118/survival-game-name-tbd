@@ -132,7 +132,10 @@ static func ground_at(a: GameAuthority, pos: Vector3, hour := INF) -> String:
 	var m := _under(w, pos)
 	if m == VoxelDefs.SAND or m == VoxelDefs.LOOSE_SAND:
 		return "sand"
-	if not (c["mud_on"] as Array).has(BlockRegistry.type_name(m)):
+	var gname := BlockRegistry.type_name(m)
+	if gname == "mud" or gname == "loose_mud" or gname == "mud_half":
+		return "mud"   # mud always takes a print (question 98802)
+	if not (c["mud_on"] as Array).has(gname):
 		return ""
 	if w.wdist(floori(pos.x), floori(pos.z)) <= float(c["mud_water_m"]):
 		return "mud"
