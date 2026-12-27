@@ -72,7 +72,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    Dugout canoes rise, fall and lean with the waves (asked for by Kyle, 2026-12-23: "make them rise with the waves"), and a big wave from the side throws the paddler out (decided by Kyle, 2026-12-23: "if the waves are too big and they are sideways to them they can flip off the canoe"); on the same branch.
    Rough seas carry swimmers downwind and cost them more energy (3801, first draft on main, pull request 966).
    See [swimming in rough seas](../questions/q96600-rough-swimming.md) for the playtest values.
-   Floating items ride the waves without moving their pickup points (3804, Block, first draft on branch `codex/floating-waves-187`).
+   Floating items ride the waves without moving their pickup points (3804, Block, first draft on main (pull request 1000, carrying 969)).
    Open: bigger boats in a storm (3802), surf and lakes (3803), how fast the sea rises (3805), the canoe's tipping numbers and what happens to its load (3806, 3564).
 6. **Islands (asked for by Kyle, 2026-12-23: "add islands", "i want there to be a reason the use boats later on"): first draft on main (pull request 627).**
    Most sea basins hold islands out in the open sea, each a level beach with a low top climbing behind it; how it works is in `docs/design/sea.md`.

@@ -36,7 +36,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Low breaking waves along sea beaches in a storm (a look of its own: foam lines running up the sand).
       (c) Low wind waves on lakes too.
 3804. **Should things on the water ride the waves?**
-      **Answered by Block (2026-12-26, on a card): (a), floating items bob with the waves; the rest stays as it is. First draft on branch `codex/floating-waves-187`.**
+      **Answered by Block (2026-12-26, on a card): (a), floating items bob with the waves; the rest stays as it is. First draft on main (pull request 1000, carrying 969).**
       Only the drawn height of floating items changes, leaving sea ice, fish, seaweed and crabs as they were.
       Options:
       (a) Floating items bob with the waves; the rest stays as it is, being under water or in the shallows where there are no waves (recommended).
