@@ -38,7 +38,8 @@ Next: iron smelting in the bloomery (pull request 987), slate roofs later.
 - **Its own ore (Block, on a card, 2026-12-27: "Its own bog iron ore"):** a one-block bed under the bare peat of a fen's wet hollows, as its own block and item with their own look, not the rock's limonite; the bloomery gets one more ore.
 - In patches (`Fens.IRON_FROM`), a peat hollow is three blocks of peat on one of bog iron (`Fens.IRON_SOIL`); the moor's peat and the raised bog's moss have none.
 - Bog iron is dug like hard earth (a digging stick or spade) into loose bog iron, collected as the `bog_iron_ore` item (0.5 kg, a bulk ore); it has a field guide page ("Bog iron").
-- Art: `tools/ground/bog_iron_textures.py` and `tools/items/bog_iron_art.py`; preview `previews/bog-iron/bog_iron_v1.png` (the blocks, a dug fen hollow, the item): "looks good" (Block, 2026-12-27).
+- The bloomery (pull request 987) takes it as a leaner charge than limonite, and it roasts in an open fire into roasted bog iron like the other ores (question 98703 (a)).
+- Art: `tools/ground/bog_iron_textures.py` and `tools/items/bog_iron_art.py`; preview `previews/bog-iron/bog_iron_v1.png` (the blocks, a dug fen hollow, the item): "looks good" (Block, 2026-12-27); roasted bog iron's icon, preview `previews/bog-iron/roasted_v1.png`.
 - Bog oak (question 3106) stays Kyle's.
 - Numbers as built until a playtest: question 99501.
 

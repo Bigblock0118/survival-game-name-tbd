@@ -899,6 +899,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if st == null and RightClick.target_type(self, target) == "fire":
+		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	# Explicit back-slot action: only set a worn container down as storage.

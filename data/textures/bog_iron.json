@@ -1,8 +1,8 @@
 {
-	"_about": "Bog iron's block, loose block and item icon (tools/ground/bog_iron_textures.py, tools/items/bog_iron_art.py).",
+	"_about": "Bog iron's block, loose block and item icons (raw and roasted) (tools/ground/bog_iron_textures.py, tools/items/bog_iron_art.py).",
 	"blocks": {
 		"BOG_IRON": {"all": ["bog_iron"]},
 		"LOOSE_BOG_IRON": {"all": ["loose_bog_iron"]}
 	},
-	"items": {"bog_iron_ore": "bog_iron_ore"}
+	"items": {"bog_iron_ore": "bog_iron_ore", "roasted_bog_iron": "roasted_bog_iron"}
 }

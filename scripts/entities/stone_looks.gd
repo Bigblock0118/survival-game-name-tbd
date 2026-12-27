@@ -31,6 +31,14 @@ const CHERT_MID := Color8(150, 144, 146)
 const COPPER_MID := Color8(193, 117, 68)
 const COPPER_RG := 1.4
 const COPPER_SAT := 0.5
+## The middle bronze of the bronze-made models (CopperModels "bz", the smith's
+## tongs): an iron pair is drawn with its bronze recoloured (the bloomery,
+## 2026-12-27). A colour is bronze when it is yellow-brown: red over green
+## between BRONZE_RG and COPPER_RG, green over blue, and at least BRONZE_SAT
+## saturated (only a bronze-made item is asked: it has no wood to mistake).
+const BRONZE_MID := Color(0.72, 0.57, 0.29)
+const BRONZE_RG := 1.1
+const BRONZE_SAT := 0.35
 
 
 ## The key item_id is drawn by when knapped from stone: "<item>~<stone>",
@@ -54,8 +62,10 @@ static func recolours(item_id: String, stone: String) -> bool:
 		"stone":
 			return ToolDefs.is_edge_role(str((parts[0] as Dictionary).get("role", "")))
 		"metal":
-			# A copper tool or casting cast in another metal (bronze).
-			return stone != "copper" and str((parts[0] as Dictionary).get("default", "")) == "copper"
+			# A copper tool or casting cast in another metal (bronze, iron), or
+			# a bronze-made one (the smith's tongs) in iron.
+			var made := str((parts[0] as Dictionary).get("default", ""))
+			return made in ["copper", "bronze"] and stone != made and stone != "copper"
 	return false
 
 
@@ -127,6 +137,35 @@ static func is_copper(c: Color) -> bool:
 	return c.r >= hi and c.r / c.g >= COPPER_RG and (hi - lo) / maxf(hi, 0.001) >= COPPER_SAT
 
 
+## True when colour c (as drawn, 0-1, at any light) is the models' bronze.
+static func is_bronze(c: Color) -> bool:
+	var l := _lum(c)
+	if l < 30.0 or l > LUM_MAX or c.g <= 0.0 or c.b <= 0.0:
+		return false
+	var hi := maxf(c.r, maxf(c.g, c.b))
+	var lo := minf(c.r, minf(c.g, c.b))
+	var rg := c.r / c.g
+	return c.r >= hi and rg >= BRONZE_RG and rg < COPPER_RG and c.g > c.b and (hi - lo) / maxf(hi, 0.001) >= BRONZE_SAT
+
+
+## Bronze colour c in metal: that metal's colour, as much lighter or darker as
+## c is than the middle bronze. Anything else is kept.
+static func recolour_bronze(c: Color, metal: String) -> Color:
+	if not is_metal(metal) or metal == "bronze" or not is_bronze(c):
+		return c
+	var m := tone(metal, _lum(c) / _lum(BRONZE_MID))
+	m.a = c.a
+	return m
+
+
+## Colour c of item_id's model in stone: as recolour, except that a
+## bronze-made item's bronze is what turns (iron smith's tongs).
+static func recolour_for(item_id: String, c: Color, stone: String) -> Color:
+	if str((GameData.item(item_id).get("parts", [{}]) as Array)[0].get("default", "")) == "bronze":
+		return recolour_bronze(c, stone)
+	return recolour(c, stone)
+
+
 ## True when colour c (as drawn, 0-1) is the models' chert.
 static func is_chert(c: Color, light := 1.0) -> bool:
 	if light <= 0.0:
@@ -174,14 +213,15 @@ static func icon(key: String, base: Texture2D) -> Texture2D:
 		img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
 	var metal := is_metal(stone)
-	var mid := _lum(COPPER_MID if metal else CHERT_MID)
+	var from_bronze := metal and str((GameData.item(split(key)[0]).get("parts", [{}]) as Array)[0].get("default", "")) == "bronze"
+	var mid := _lum((BRONZE_MID if from_bronze else COPPER_MID) if metal else CHERT_MID)
 	for y in img.get_height():
 		for x in img.get_width():
 			var p := img.get_pixel(x, y)
 			if p.a < 0.05:
 				continue
 			if metal:
-				if is_copper(p):
+				if is_bronze(p) if from_bronze else is_copper(p):
 					var m := tone(stone, _lum(p) / mid)
 					m.a = p.a
 					img.set_pixel(x, y, m)

@@ -1,7 +1,10 @@
 {
-	"_about": "Bog iron under the fen's peat (Block, 2026-12-27, its own ore on a card; Kyle's question 3105 (a); docs/roadmap/iron-ore-and-slate.md). An ore for the bloomery. Art: tools/items/bog_iron_art.py and tools/ground/bog_iron_textures.py.",
+	"_about": "Bog iron under the fen's peat (Block, 2026-12-27, its own ore on a card; Kyle's question 3105 (a); docs/roadmap/iron-ore-and-slate.md). A lean ore for the bloomery, roasted like the others (data/metal.json). Art: tools/items/bog_iron_art.py and tools/ground/bog_iron_textures.py.",
 	"items": {
 		"bog_iron_ore": {"name": "Bog iron", "category": "bulk", "material": "bog_iron", "weight": 0.5, "stack": 64, "places_cell": "LOOSE_BOG_IRON",
-			"_about": "Knobbly, rusty nodules dug from the bed under a fen's peat hollows: a lean iron ore, for the bloomery."}
+			"_about": "Knobbly, rusty nodules dug from the bed under a fen's peat hollows: a lean iron ore, for the bloomery."},
+		"roasted_bog_iron": {"name": "Roasted bog iron", "category": "material", "material": "bog_iron", "weight": 0.4, "stack": 64,
+			"_about": "Bog iron roasted in an open fire (OreRoasting; Block, question 98703 (a)): dried, cracked and red-brown, it smelts down into a bigger bloom than raw bog iron.",
+			"look": {"shape": "rock", "color": [0.4, 0.18, 0.12]}}
 	}
 }

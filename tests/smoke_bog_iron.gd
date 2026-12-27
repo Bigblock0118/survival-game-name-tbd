@@ -20,7 +20,13 @@ static func run(t) -> void:
 		"bog iron is its own material")
 	t.check(BlockTextures.is_textured(bog, 0) and BlockTextures.is_textured(bog, 2) and BlockTextures.is_textured(loose, 0),
 		"bog iron and loose bog iron have textures")
-	t.check(VoxelItems.has_model("bog_iron_ore"), "bog iron has its voxel model on the ground")
+	t.check(VoxelItems.has_model("bog_iron_ore") and VoxelItems.has_model("roasted_bog_iron"), "bog iron and roasted bog iron have their voxel models on the ground")
+	# The bloomery takes it: leaner than limonite raw and roasted, and roasting helps (question 98703 (a)).
+	t.check(Bloomery.is_ore("bog_iron_ore") and Bloomery.is_ore("roasted_bog_iron"), "the bloomery takes bog iron, raw or roasted")
+	t.check(Bloomery.charge_kg("bog_iron_ore") > 0.0 and Bloomery.charge_kg("bog_iron_ore") < Bloomery.charge_kg("limonite_ore")
+		and Bloomery.charge_kg("roasted_bog_iron") > Bloomery.charge_kg("bog_iron_ore") and Bloomery.charge_kg("roasted_bog_iron") < Bloomery.charge_kg("roasted_limonite"),
+		"bog iron is a leaner charge than limonite, and roasting it gives more iron")
+	t.check(OreRoasting.into("bog_iron_ore") == "roasted_bog_iron", "bog iron roasts in an open fire into roasted bog iron")
 	# The nearest fen to the start in the test world, made in a world of its own.
 	var sd: int = t.world.world_seed
 	var pick := Vector2i.ZERO
