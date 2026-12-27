@@ -8,14 +8,19 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var sl := Storage.describe(e)
 	b.title = sl[0].get_slice(":", 0)
 	b.info = sl[0].get_slice(": ", 1)
+	var cargo := Lifting.cargo_line(e)   # baskets and boxes riding on it (Lifting)
 	if Canoes.is_canoe(e):
 		b.info = Canoes.describe(c.authority, e)
 		b.acts.append(["E", "Open it (Get in to paddle, Hitch up to drag it)", true])
 		b.acts.append(["Hold E", "Get in to paddle", true])
 		b.acts.append(_drag_act(c, e))
+		if cargo != "":
+			b.info += "\n" + cargo
 		return
 	if Haulers.is_hauler(e):
 		b.info = Haulers.describe(c.authority, e)
+		if cargo != "":
+			b.info += "\n" + cargo
 	else:
 		var sr := StoreRooms.storage_line(c.authority, e)   # store rooms (Kyle, 2026-12-24)
 		if sr != "":
@@ -26,6 +31,33 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) else "Open it", true])
 	if Haulers.is_hauler(e):
 		b.acts.append(_drag_act(c, e))
+	elif Lifting.liftable(e):
+		b.acts.append(_lift_act(c, e))
+
+
+## Shift+E lifts a full basket, box or jar whole into both hands (Lifting;
+## Block, question 95505 (a)), or says why not.
+static func _lift_act(_c: HintCtx, e: Dictionary) -> Array:
+	var kg := Lifting.kg_of(e)
+	if kg > Lifting.max_kg():
+		return ["Shift+E", "Too heavy to lift full (%s, at most %s)" % [Units.mass(kg), Units.mass(Lifting.max_kg(), 0)], false]
+	return ["Shift+E", "Lift it whole, with what's in it (%s)" % Units.mass(kg), true]
+
+
+## Right click while carrying a basket or box in both hands: where it goes
+## down, or why not ([] when nothing is carried).
+static func rmb_lifted(c: HintCtx, t: Dictionary) -> Array:
+	if c.authority == null or not Lifting.is_lifting(c.authority, c.pid):
+		return []
+	var h := Lifting.held(c.authority, c.pid)
+	var nm := Lifting.name_of(h)
+	if c.entity_type(t) == "storage":
+		var e: Dictionary = c.entities.get_entity(int(t["id"]))
+		if Haulers.is_hauler(e):
+			var lw := Lifting.load_refusal(c.authority, c.pid, e)
+			return ["RMB", "Set the %s on it" % nm if lw == "" else lw, lw == ""]
+	var why := Storage.placement_refusal(c.authority, c.pid, str(h["item"]["item"]), t)
+	return ["RMB", "Set the %s down here" % nm if why == "" else why, why == ""]
 
 
 ## Shift+E drags a hauler or boat with no panel open (Kyle, 2026-12-26).

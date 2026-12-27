@@ -149,6 +149,9 @@ static func step_players(a: GameAuthority, hours: float, now_h: float) -> void:
 		for pair in Inventory.stacks(a.inventory(pid)):
 			if perishable(pair[1]["item"]):
 				food.append(pair[1])
+		for st in Lifting.held_stacks(a, pid):   # in a basket or box carried in both hands
+			if perishable(st["item"]):
+				food.append(st)
 		if food.is_empty():
 			continue
 		var before := _tags(food)
