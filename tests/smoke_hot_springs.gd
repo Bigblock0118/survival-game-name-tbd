@@ -170,4 +170,8 @@ static func run(t) -> void:
 	t.check(src.size() > 1 and float(src[0]["d"]) <= float(src[1]["d"]), "the nearest source comes first")
 	t.check(SteamViews.density(-5.0) > SteamViews.density(10.0) and SteamViews.density(10.0) > SteamViews.density(30.0), "steam is thicker in the cold")
 	t.check(SteamViews.sources_for(w, Vector3(g[0] + 3000.0, 90.0, g[1])).is_empty(), "no steam is drawn from far away")
+	var col := SteamViews.column("pool", 3.0, 5, SteamViews.puff_mesh("pool"))
+	SteamViews.tune(col, SteamViews.density(-5.0), Vector3(0.05, 0.0, 0.0))
+	t.check(is_equal_approx(col.color.a, SteamViews.density(-5.0)) and col.gravity.x > 0.0, "a column takes the air's thickness and the wind's lean")
+	col.free()
 	w.free()

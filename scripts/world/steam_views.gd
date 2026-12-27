@@ -81,10 +81,13 @@ func _process(delta: float) -> void:
 			add_child(p)
 			WorldOrigin.place(p, (s["pos"] as Vector3) + Vector3(0, 0.3, 0))
 			_cols[key] = p
-		var n: CPUParticles3D = _cols[key]
-		n.gravity = g
-		n.color = Color(1, 1, 1, dens)
-		n.amount_ratio = lerpf(0.5, 1.0, dens)
+		tune(_cols[key], dens, g)
+
+
+## One column's look for the air: its thickness and the wind's lean.
+static func tune(n: CPUParticles3D, dens: float, drift: Vector3) -> void:
+	n.gravity = drift
+	n.color = Color(1, 1, 1, dens)
 
 
 ## The wind's pull on the steam: it leans downwind, more in a strong wind.
