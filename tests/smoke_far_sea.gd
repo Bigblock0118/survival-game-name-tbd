@@ -40,9 +40,17 @@ static func run(t) -> void:
 		var j := int(floor((p.y - mid.y + FarSea.RADIUS_M) / FarSea.CELL_M))
 		return sea[j * n + i]
 	t.check(at.call(shore) == 1, "the square on the shore line is drawn as sea, so no gap opens between the shore and the sheet")
-	var inland := shore + toward * 256.0
-	t.check(Basins.sea_dist_at(inland.x, inland.y, seed) > FarSea.CELL_M and at.call(inland) == 0,
-		"a square well inland is left out")
+	# Every square whose middle lies well inland of the mainland's shore is
+	# left out (sampled; the margin covers the seas listed per block).
+	var inland := 0
+	var wrong := 0
+	for k in range(0, n * n, 7):
+		var p := mid + Vector2(-FarSea.RADIUS_M + (float(k % n) + 0.5) * FarSea.CELL_M,
+			-FarSea.RADIUS_M + (float(k / n) + 0.5) * FarSea.CELL_M)
+		if Basins.sea_dist_at(p.x, p.y, seed, false) > FarSea.REACH_M + 16.0:
+			inland += 1
+			wrong += sea[k]
+	t.check(inland > 0 and wrong == 0, "squares well inland are left out (%d of %d sampled drawn)" % [wrong, inland])
 	t.check(FarSea.FAR_M >= FarSea.RADIUS_M * sqrt(2.0), "the camera's far plane while the sheet is drawn reaches its corners")
 	var mesh := FarSea.sheet(sea)
 	t.check(mesh != null and mesh.get_surface_count() > 0, "the sheet builds a mesh from the mask")
