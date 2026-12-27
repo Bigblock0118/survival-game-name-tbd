@@ -63,9 +63,12 @@ static func _data(t) -> void:
 		"cold nail-making takes a copper bar but not an iron one")
 	for rid in ["forge_iron_sheet", "forge_iron_wire", "forge_iron_nails", "forge_iron_rivets", "iron_hinge_straps", "forge_iron_axe_head", "forge_iron_pick_head", "forge_iron_knife_blade", "forge_iron_hammer_head", "consolidate_bloom"]:
 		var r := GameData.recipe(rid)
-		var hot := not r.is_empty()
+		var hot := false
 		for sg in r.get("stages", []):
-			hot = hot and bool(sg.get("fire", false))
+			hot = hot or bool(sg.get("fire", false))
+		for sg in r.get("stages", []):
+			if str(sg.get("tool", "")) == "forge":
+				hot = hot and bool(sg.get("fire", false))   # every forging blow at a fire (coiling wire after may be cold)
 		t.check(hot and (rid == "consolidate_bloom" or Crafting.metal_ok(r, bar_wp) and not Crafting.metal_ok(r, cu_wp)),
 			"%s is hot work, offered only for iron" % rid)
 	t.check(Crafting.metal_ok(GameData.recipe("smith_tongs"), bar_wp), "iron bars forge smith's tongs too (question 98706)")
