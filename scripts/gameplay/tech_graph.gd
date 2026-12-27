@@ -10,7 +10,7 @@ extends RefCounted
 ## A node is an item, or a group of items drawn as one box (every animal's
 ## pelt, say; data/discovery.json "tech_graph" "groups"). Its column is the
 ## making step `CraftOrder` works out. An edge goes from what a node needs to
-## the node: an "input" (a recipe's stock or part), a "tool" (the earliest
+## the node: an "input" (a recipe's stock or part), a "tool" (each
 ## item that does the work) or a "process" (the item it is made from).
 ##
 ## Only reveals: the graph says what a player has come across, what they can
@@ -215,15 +215,11 @@ static func build() -> Dictionary:
 			for i in way["in"]:
 				_link(nodes, of, str(i), str(of[id]), str(way["kind"]))
 			for w in way["works"]:
-				var pick := ""
 				for t in w["ok"]:
 					var does: Array = nodes[of[t]]["does"]
 					if not does.has(w["word"]):
 						does.append(w["word"])
-					if pick == "" or CraftOrder.item_step(t) < CraftOrder.item_step(pick):
-						pick = t
-				if pick != "":
-					_link(nodes, of, pick, str(of[id]), "tool")
+					_link(nodes, of, t, str(of[id]), "tool")
 	var segs := []
 	for rule in cfg().get("segments", []):
 		segs.append({"id": str(rule["id"]), "name": str(rule["name"])})
@@ -317,7 +313,7 @@ static func _state(st: Dictionary, nid: String) -> String:
 ## The nodes to draw: {nid: true}. `off` holds the segment ids switched off.
 ## An end product: something that leads to no other box and is no tool. The
 ## tree's trunk and branches are the rest. With `ends` false the end products
-## stay out of the drawing, except what the player has made or found (they
+## stay out of the drawing, even when made or found (they
 ## are listed under the box they come from).
 static func is_end(n: Dictionary) -> bool:
 	return (n["outs"] as Dictionary).is_empty() and (n["does"] as Array).is_empty()
@@ -339,7 +335,7 @@ static func visible(g: Dictionary, st: Dictionary, mode: String, off: Dictionary
 		if bool(n["leaf"]) or off.has(n["seg"]):
 			continue
 		var s := _state(st, nid)
-		if not ends and is_end(n) and s != MADE and s != HAVE:
+		if not ends and is_end(n):
 			continue
 		match mode:
 			MODE_ALL:
