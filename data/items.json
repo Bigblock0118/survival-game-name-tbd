@@ -838,6 +838,8 @@
 			"quarried": [
 				{"_about": "Q1 (Block): breaking chert in the ground sometimes frees a sound nodule; rubble otherwise.", "from": "chert", "chance": 0.2, "material": "chert"},
 				{"_about": "Flint grows as nodules in the limestone, rarer than the chert beds (2026-12-20).", "from": "limestone", "chance": 0.03, "material": "flint"},
+				{"_about": "Flint bands in the chalk (Block, 2026-12-27, question 98602): a band of chalk full of flint breaks out whole nodules more often than not.", "from": "flint_band", "chance": 0.55, "material": "flint"},
+				{"_about": "Loose flint nodules in plain chalk too (Block, question 98602, bands plus nodules).", "from": "chalk", "chance": 0.12, "material": "flint"},
 				{"_about": "Quartz veins run through the granite (2026-12-20).", "from": "granite", "chance": 0.04, "material": "quartz"},
 				{"_about": "Hard quartzite bands in the sandstone (2026-12-20).", "from": "sandstone", "chance": 0.04, "material": "quartzite"},
 				{"_about": "Fine-grained basalt breaks out in blocks (2026-12-20).", "from": "basalt", "chance": 0.15, "material": "basalt"},

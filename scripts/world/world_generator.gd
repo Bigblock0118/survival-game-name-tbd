@@ -223,7 +223,7 @@ var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a sal
 var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
 var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
 var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raised bog, over peat (Fens)
-var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian]
+var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian, chalk, flint_band]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
 var cave_passages := {}
@@ -1651,6 +1651,8 @@ func _column_data(i: int) -> void:
 	var vstrata: FastNoiseLite = null
 	if not vent.is_empty():
 		vstrata = Geology.noises(sd)[0]
+	# The noises of the chalk belts (Geology.chalk).
+	var chalk_n := Geology.noises(sd)
 	# The granite dome of this column's geology region, and its tors.
 	var dome := Geology.dome_of(floori(cx * 16.0 / Geology.REGION), floori(cz * 16.0 / Geology.REGION), sd)
 	var dstrata: FastNoiseLite = null
@@ -1734,6 +1736,15 @@ func _column_data(i: int) -> void:
 							if th > 0.0:
 								soil = 0
 								fh += th
+			# Chalk downs (Block, 2026-12-27, question 98601): thin, pale soil over
+			# a chalk belt, the chalk bare in ragged patches along its middle.
+			if vent.is_empty() and dome.is_empty():
+				var ch := Geology.chalk(x, z, sd, chalk_n[0], chalk_n[1])
+				if ch > 0.0:
+					if ch > 0.6 and hash3(x >> 1, 97, z >> 1, sd) < (ch - 0.6) * 0.3:
+						soil = 0
+					elif ch > Geology.CHALK_THIN_FROM:
+						soil = mini(soil, 2)
 			var fh_nat := fh   # the land before the waters shape it (floodplains)
 			var wet_floor := -INF   # the highest floor a water's valley keeps the ground at here
 			# Valleys: each river reach, stream and pond pulls the ground down
@@ -2255,9 +2266,11 @@ func fill_column(cc: Vector2i) -> void:
 			var water_top := tops[ci]
 			var half := int(halves[ci])
 			var beds := Geology.column(x, z, sd, strata, fold)
+			# Chalk downs (Geology.chalk): the upper beds are chalk with bands of flint.
+			var chalk_in := Geology.chalk(x, z, sd, strata, fold) if beds.z == 0.0 else 0.0
 			var top := maxi(h, water_top)
 			var y_from := 0
-			if cave.is_empty() and beds.z <= 0.0:
+			if cave.is_empty() and beds.z <= 0.0 and chalk_in <= 0.0:
 				# The limestone under a tall column (a mountain's is most of its
 				# height) in one quick run: the same blocks Geology.rock gives
 				# (limestone with its chert), without a call per block.
@@ -2282,7 +2295,7 @@ func fill_column(cc: Vector2i) -> void:
 					for y in range(0, mini(top + 1, max_y)):
 						if y >= lim0 and y <= lim1:
 							continue
-						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub, beds, geo_ids, half_of)
+						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub, beds, geo_ids, half_of, 0.0)
 						var cy := y >> 4
 						var b := m
 						if m >= ident_n:
@@ -2303,7 +2316,7 @@ func fill_column(cc: Vector2i) -> void:
 				elif y > h - soil:
 					m = (half if half != 0 else surface) if y == h else sub
 				else:
-					m = Geology.rock(x, y, z, sd, beds, geo_ids, h)
+					m = Geology.rock(x, y, z, sd, beds, geo_ids, h, chalk_in)
 					if y == h and half == ROCK_HALF and half_of[m] != 0:
 						m = half_of[m]
 				if not cave.is_empty() and y <= h:
@@ -2378,14 +2391,14 @@ const CHERT_BELOW := 2294
 ## One block of a column without caves or a volcanic field, as fill_column's
 ## own loop makes it (the blocks round the quick limestone run).
 static func _fill_block(x: int, y: int, z: int, sd: int, h: int, soil: int, half: int, surface: int, sub: int,
-		beds: Vector3, geo_ids: PackedInt32Array, half_of: PackedInt32Array) -> int:
+		beds: Vector3, geo_ids: PackedInt32Array, half_of: PackedInt32Array, chalk_in: float) -> int:
 	if y == 0:
 		return VoxelDefs.BEDROCK
 	if y > h:
 		return VoxelDefs.WATER
 	if y > h - soil:
 		return (half if half != 0 else surface) if y == h else sub
-	var m := Geology.rock(x, y, z, sd, beds, geo_ids, h)
+	var m := Geology.rock(x, y, z, sd, beds, geo_ids, h, chalk_in)
 	if y == h and half == ROCK_HALF and half_of[m] != 0:
 		m = half_of[m]
 	return m
@@ -2451,7 +2464,9 @@ func gen_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else (_peat if surface == _bog_moss else surface)
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
-	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids, h)
+	var beds := Geology.column(x, z, seed, _geo_main[0], _geo_main[1])
+	var chalk_in := Geology.chalk(x, z, seed, _geo_main[0], _geo_main[1]) if beds.z == 0.0 else 0.0
+	var r := Geology.rock(x, y, z, seed, beds, _geo_ids, h, chalk_in)
 	if y == h and (col[5] as PackedInt32Array)[ci] == ROCK_HALF and _half_variant[r] != 0:
 		return _half_variant[r]
 	return r

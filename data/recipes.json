@@ -1774,6 +1774,20 @@
 			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.9},
 			"parts": []},
 
+		"white_paint": {"name": "Chalk paint (1 chalk powder, 1 fat or tallow)", "input": "chalk_powder", "output": "white_paint", "count": 4,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Work the chalk powder into fat until it's a smooth white paste", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"animal_fat": 1}, "alt": [{"uses": {"tallow": 1}}]}],
+			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
+			"parts": []},
+
+		"limewash_chalk": {"name": "Chalk limewash (1 lime putty, 1 chalk powder, makes 6)", "input": "lime_putty", "output": "limewash", "count": 6,
+			"kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Stir the chalk powder into the lime putty, thinning it with a little water", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"chalk_powder": 1}}],
+			"surfaces": {"stone": 1.0, "wood": 0.95, "ground": 0.85},
+			"parts": []},
+
 		"red_paint": {"name": "Red ochre paint (1 ochre powder, 1 fat or tallow)", "input": "ochre_powder", "output": "red_paint", "count": 4,
 			"kind": "steps", "tool": "",
 			"stages": [

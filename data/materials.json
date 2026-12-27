@@ -87,6 +87,8 @@
 			"traits": {"hardness": 55, "toughness": 10, "fracture": 100, "workability": 35, "edge_retention": 30, "density": 2400},
 			"cut_speed": 1.25,
 			"look": {"color": [40, 36, 46]}},
+		"chalk": {"name": "Chalk", "category": "stone",
+			"traits": {"hardness": 12, "toughness": 20, "fracture": 30, "workability": 80, "density": 1900}},
 		"limestone": {"name": "Limestone", "category": "stone",
 			"traits": {"hardness": 40, "toughness": 45, "fracture": 25, "workability": 55, "density": 2500}},
 		"pyrite": {"name": "Pyrite", "category": "stone",

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dftmeaprjs438"
+path="res://.godot/imported/flint_band_side.png-6e59a7c90749d10545f04922299d09f7.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/flint_band_side.png"
+dest_files=["res://.godot/imported/flint_band_side.png-6e59a7c90749d10545f04922299d09f7.image"]
+
+[params]
+

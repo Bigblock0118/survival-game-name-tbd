@@ -2,7 +2,7 @@
 
 Asked for by Block (2026-12-27), item 4 of the short list from the missing blocks research ("these are good additions we can start on now as well"; "we are building them now, Kyle is waiting on a credit reset to go back to working on this project").
 Chalk cliffs were listed under the shore biomes in `docs/roadmap/biomes.md` ("Shores along Kyle's coast"), which Kyle planned; Block asked for chalk to be built now while Kyle is away, so Kyle can carry on from it.
-Started 2026-12-27 on branch `claude/chalk-flint-bands` (draft pull request 986): questions 98601 to 98603 answered by Block the same day, build under way.
+Started 2026-12-27 on branch `claude/chalk-flint-bands` (draft pull request 986): questions 98601 to 98603 answered by Block the same day. First draft built on the branch: belts, flint bands, blocks, items, recipes, guide page and tests (report: `docs/report/2026-12-27-chalk-and-flint.md`); the art goes to Block as a preview before the pull request is marked ready.
 
 ## What is there today
 
@@ -16,12 +16,12 @@ Started 2026-12-27 on branch `claude/chalk-flint-bands` (draft pull request 986)
 - Flint bands: a block (`flint_band`, chalk full of black nodules) laid in a thin bed at set heights in the chalk, so a chalk face shows black stripes.
   Breaking one frees flint nodules far more often than limestone does.
 - Chalk rubble as the broken form, for the kiln (burns to lime like limestone, softer and purer), and ground in the mortar to a white chalk powder that thins limewash and works as a white pigment (Block, question 98603).
-- Not here: sea cliffs and shore biomes themselves (Kyle's, `ocean-and-coasts.md`; chalk only has to look right where a chalk bed meets the sea), seabird eggs and rope-ladder ledges, caves in chalk (`Caves` stays as it is), the chalk grassland plants and animals (a later biome pass, if Block wants one), marble and other metamorphic rock.
+- Not here: sea cliffs and shore biomes themselves (Kyle's, `ocean-and-coasts.md`; chalk only has to look right where a chalk bed meets the sea), seabird eggs and rope-ladder ledges, the chalk grassland plants and animals (a later biome pass, if Block wants one), marble and other metamorphic rock.
 
 ## Draft design (a proposal until Block or Kyle answer its questions)
 
 - **Where chalk lies:** in belts of the upper limestone beds where chalk replaces limestone, with the ragged edge the volcanic fields and slate belts use, so they read as "chalk downs".
-  The ground over chalk gets a thin, pale, lime-rich soil (the same thin soil rule the volcanic field uses) so hillsides show white where the soil is cut.
+  The ground over chalk gets a thin, pale, lime-rich soil (two blocks at most, with bare chalk patches along the middle of a belt) so hillsides show white where the soil is cut.
   Where a belt meets the sea (Kyle's coast, `Sea.shore_dist`), the terrain already makes a face, and the face is white.
 - **Flint bands in the chalk:** one block thick every 5 to 8 blocks of chalk, patchy rather than unbroken (about 60% of columns along a band); plain chalk also frees a flint nodule fairly often when broken (about 12%; Block, question 98602, bands plus nodules).
   A band reads as a black stripe in any cut face, so players can find flint by reading a cliff.
