@@ -37,4 +37,4 @@ Started 2026-12-27 on branch `claude/chalk-flint-bands`: plan only so far, nothi
 
 ## Open questions
 
-Written once the pull request has its number (questions are numbered from the pull request's number): where chalk shows, what flint bands look like, and what chalk is used for.
+Questions 98601 to 98603 in `docs/questions/q98600-chalk-and-flint.md`: where chalk shows, how flint lies in it, and what chalk is for.
