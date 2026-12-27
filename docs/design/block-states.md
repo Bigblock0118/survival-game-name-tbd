@@ -10,5 +10,4 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Saves store palettes as block names; unknown names load as the `unknown` block.
   Today's 20 blocks must stay first in `blocks.json`, in `VoxelDefs` order.
   Half-height ground states (`half_of`) must sit within the first 64 states, so a new one goes before the first type with properties (`wattle_wall`), shifting the later states; saves keep them by name.
-  The limit stays at 64 states (decided by Block, question 3823, 2026-12-27): when generated ground needs room, blocks nothing generates in bulk move past it instead (planned first: the post, the old leaf bedding and the unknown block).
   `worn` (0 to 4) marks a ground top's wear for the path edges the mesher and block shader draw (see `docs/design/textures-and-models.md`).
