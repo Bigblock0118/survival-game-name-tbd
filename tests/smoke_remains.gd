@@ -19,6 +19,11 @@ static func run(t) -> void:
 	a.give_stack(1, Quality.make_stack("chert_flake", 1))
 	a.give_stack(1, Quality.make_stack("stick", 5))
 	a.give_stack(1, Quality.make_stack("raspberries", 6))
+	# Dressed in something other than the starting clothes, so the body
+	# must show this character's own clothes (Block, 2026-12-27).
+	var worn_inv: Array = a.inventory(1)["worn"]
+	worn_inv[Inventory.WORN_SLOTS.find("shirt")] = Quality.make_stack("hunter_vest", 1)
+	worn_inv[Inventory.WORN_SLOTS.find("jacket")] = Quality.make_stack("cloth_cloak", 1)
 	var items_before: int = a.entities.items_near(at, 3.0).size()
 	PlayerSurvival.die(a, 1, "thirst")
 	var found: Array = a.entities.near(at, 3.0, Remains.TYPE)
@@ -31,7 +36,9 @@ static func run(t) -> void:
 	t.check(a.entities.items_near(at, 3.0).size() == items_before, "nothing you carried lies loose: it is all in the heap")
 	t.check(Remains.gear(e).size() == 3 and Remains.count(e) == 12, "the heap holds the 3 stacks you carried, 12 things (%d, %d)" % [Remains.gear(e).size(), Remains.count(e)])
 	t.check(Ownership.owner_of(e) == 1 and e.has("look") and str(e.get("body", "")) in PlayerModel.BODIES, "the remains are yours, with your look and body")
-	t.check(not (e["worn"] as Dictionary).is_empty(), "the body is drawn wearing what you wore")
+	var ew: Dictionary = e["worn"]
+	t.check(str(ew.get("shirt", "")) == "hunter_vest" and str(ew.get("jacket", "")) == "cloth_cloak" and not ew.has("back"),
+		"the body wears what you wore when you fell, not the starting clothes (%s)" % str(ew))
 	t.check(Systems.owns(Remains.TYPE) and EntityManager.aabb_of(e).has_point((e["pos"] as Vector3) + Vector3(0, 0.1, 0)), "the remains are aimed at through the registry")
 	t.check(TakeUp.holds(e), "hold E works on the remains")
 
@@ -51,7 +58,13 @@ static func run(t) -> void:
 	var heap := node.get_node_or_null("Heap")
 	t.check(node.get_node_or_null("Body") != null and heap != null and heap.get_child_count() >= 2,
 		"the remains are drawn as the body with the gear heaped beside it (%d pieces)" % (0 if heap == null else heap.get_child_count()))
+	var plain := e.duplicate(true)
+	plain["worn"] = Inventory.worn_ids({"worn": Inventory.starting_clothes(), "back": [null]})
+	var node2 := RemainsMeshes.build(plain, StandardMaterial3D.new())
+	t.check(_nodes(node.get_node("Body")) != _nodes(node2.get_node("Body")),
+		"the body is drawn in its own clothes: it differs from one in the starting clothes")
 	node.free()
+	node2.free()
 
 	# The heap lies out: food spoils in it.
 	var berries: Dictionary = {}
@@ -122,3 +135,10 @@ static func run(t) -> void:
 	PlayerSurvival.die(a, 1, "thirst")
 	t.check(a.entities.near(at, 3.0, Remains.TYPE).is_empty(), "dying with nothing carried leaves no remains")
 	a.players[1] = saved_p
+
+
+static func _nodes(n: Node) -> int:
+	var k := 1
+	for ch in n.get_children():
+		k += _nodes(ch)
+	return k
