@@ -82,9 +82,9 @@ static func _sunrise(t) -> void:
 	var morning := 7.0
 	t.check(SkyReading.line(SkyLight.sun_dir(morning, Ruins.SOLSTICE_DECL), morning, 0.0, 0.0, 0.0, Ruins.SOLSTICE_DECL, true).contains("midsummer"),
 		"once the stones are read, the morning sun at midsummer says so")
-	t.check(SkyReading.line(SkyLight.sun_dir(morning, 0.0), morning, 0.0, 0.0, 0.0, 0.0, true).contains("due east"),
+	t.check(SkyReading.line(SkyLight.sun_dir(9.0, 0.0), 9.0, 0.0, 0.0, 0.0, 0.0, true).contains("due east"),
 		"at the equinox it says the sun rose due east")
-	t.check(SkyReading.line(SkyLight.sun_dir(9.0, -Ruins.SOLSTICE_DECL), 9.0, 0.0, 0.0, 0.0, -Ruins.SOLSTICE_DECL, true).contains("midwinter"),
+	t.check(SkyReading.line(SkyLight.sun_dir(11.0, -Ruins.SOLSTICE_DECL), 11.0, 0.0, 0.0, 0.0, -Ruins.SOLSTICE_DECL, true).contains("midwinter"),
 		"at midwinter it says so")
 	t.check(SkyReading.line(SkyLight.sun_dir(morning, Ruins.SOLSTICE_DECL), morning, 0.0, 0.0, 0.0, Ruins.SOLSTICE_DECL, false).contains("climbs out of the east"),
 		"before the stones are read, the morning sun says only east")
