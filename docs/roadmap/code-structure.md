@@ -11,6 +11,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Shuffled runs still find steps that lean on an earlier step's state, the next step (Codex, vault task T-0127): seed 127 fails the rack's half-dried fish (`test_m4_food_drying`), and seed 3520 the rotten trout's guts (`test_m41_animals`), two crafting qualities (`test_m2_crafting`) and drilling a torch alight (`smoke_torch_lighting`).
 
 - **Startup data checks** (first draft on main (pull request 909)). Check process outputs, loot, seeds, station items, live species, tool forms and recipe metals after merging the data parts and mods.
+- **Action lists**, first draft on main (pull request 954). Startup reports the file, key and bad id when a typo would silently disable an action.
 
 - **Block storage** (moved from the status table in `ROADMAP.md`, 2026-12-18): Step 1 (states, palettes, per-block data, saves by name): first draft built. Step 2, shapes (posts and bedding, support and falling): first draft built. Facing, two-block pieces, opening pieces, beams, rafters, sloped roofs and corner pieces: first draft on main (M5)
 
