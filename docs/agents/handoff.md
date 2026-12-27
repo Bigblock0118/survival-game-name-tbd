@@ -53,6 +53,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-27 · check floating wood offshore and near shore across the model fade in a gale · `scripts/entities/entity_views.gd` · Owner: Block · open (3804, needs a test build look by Block or Kyle)
+
 - 2026-12-26 · Block · Pull request 948 follows up on 946 for the two shuffled orders.
   Claude Code reviewed terrain reuse and clock restoration, and Codex added the suggested clearing of wave caches.
 

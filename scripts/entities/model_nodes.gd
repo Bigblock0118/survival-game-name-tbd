@@ -26,6 +26,7 @@ const PARAMS := ["girth_k"]
 const CELL_M := 16.0
 
 var parent: Node3D
+var riders := {}   # near MultiMesh -> floating slots
 var _pools := {}   # model path -> Array of MeshInstance3D (trees) or {cell: MultiMeshInstance3D} (plants, items)
 
 
@@ -71,6 +72,7 @@ func place_cells(path: String, mi: MultiMeshInstance3D, entries: Array) -> void:
 	var pool: Dictionary = _pools.get(path, {})
 	for c in pool.keys():
 		if not by_cell.has(c):
+			riders.erase((pool[c] as MultiMeshInstance3D).multimesh)
 			(pool[c] as Node).queue_free()
 			pool.erase(c)
 	for c in by_cell:
@@ -89,6 +91,11 @@ func place_cells(path: String, mi: MultiMeshInstance3D, entries: Array) -> void:
 		var list: Array = by_cell[c]
 		cm.multimesh.instance_count = list.size()
 		cm.multimesh.buffer = EntityViews._pack(list)
+		var moving := FloatingItems.slots(list)
+		if moving.is_empty():
+			riders.erase(cm.multimesh)
+		else:
+			riders[cm.multimesh] = moving
 	if pool.is_empty():
 		_pools.erase(path)
 	else:
