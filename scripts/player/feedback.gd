@@ -7,6 +7,11 @@ extends Node3D
 const RATE := 22050
 ## Where the held tool sits under the camera at rest (its pivot's parent).
 const TOOL_ROOT := Vector3(0.34, -0.32, -0.55)
+## Where the off-hand's model sits under the camera at rest, and its turn.
+const OFF_ROOT := Vector3(-0.3, -0.36, -0.5)
+const OFF_TURN := Vector3(0, 12, 0)
+## The motion played while joining parts in the hands (HandAssembly).
+const JOIN_MOTION := "join"
 
 var _sounds := {}
 var _players: Array[AudioStreamPlayer3D] = []
@@ -23,6 +28,12 @@ var _hands_look: Array = []
 var show_hands := true
 var _off_root: Node3D
 var _off_id := "-"
+var _off_look: Array = []
+var _off_busy := false
+## Joining parts in the hands (HandAssembly): both hands come up together
+## while a "join" motion plays and a moment after (fp_join in motions.json).
+var _join := 0.0
+var _join_hold := 0.0
 var _motion := ""          # ActionMotions motion playing on the held tool
 var _motion_t := 0.0
 var _motion_len := 0.5
@@ -84,8 +95,8 @@ func setup(camera: Camera3D) -> void:
 	_tool_root.add_child(_tool_pivot)
 	# The off-hand (Hands): what the left hand holds, lower left.
 	_off_root = Node3D.new()
-	_off_root.position = Vector3(-0.3, -0.36, -0.5)
-	_off_root.rotation_degrees = Vector3(0, 12, 0)
+	_off_root.position = OFF_ROOT
+	_off_root.rotation_degrees = OFF_TURN
 	camera.add_child(_off_root)
 
 
@@ -162,24 +173,35 @@ func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
 	cp.emitting = true
 
 
-## Rebuild the off-hand model when what it holds changes ("" = empty).
-## Tools and maps have models; anything else isn't drawn yet.
+## Rebuild the off-hand model when what it holds changes ("" = empty):
+## its held model, else its voxel item model scaled to the hand, held in a
+## left fist (FpHands.build_off) so the part shows in the left hand
+## (Block, 2026-12-27: parts weren't visible while combining them).
 func set_offhand(item_id: String, pigment := "") -> void:
-	if (item_id == _off_id and pigment == _off_pigment) or _off_root == null:
+	if (item_id == _off_id and pigment == _off_pigment and _hands_look == _off_look) or _off_root == null:
 		return
+	if (item_id != "") != _off_busy:
+		_off_busy = item_id != ""
+		_tool_id = "-"   # the main hand's left grip comes and goes with it (set_tool next frame)
 	_off_id = item_id
 	_off_pigment = pigment
+	_off_look = _hands_look
 	for c in _off_root.get_children():
+		_off_root.remove_child(c)
 		c.queue_free()
 	if item_id == "":
 		return
 	var model := HeldModels.build(item_id, _material)
-	if model == null and pigment != "":
-		model = HeldModels.painted_fallback(item_id)
+	if model == null:
+		model = FpHands.item_model(item_id)
+	if model == null:
+		model = HeldModels.painted_fallback(item_id, FpHands.item_size())
 	if model != null:
 		PlayerModel.paint_held(model, pigment)
 		_off_root.add_child(model)
 		LightViews.mark_holder(model, LightViews.HOLDER_LAYERS[0])
+	if show_hands:
+		FpHands.build_off(_off_root, _hands_look if not _hands_look.is_empty() else PlayerModel.SKIN, PlayerModel.body_material)
 
 
 ## Flames and light on a held torch or lamp (Lights.glow of the hand's and
@@ -211,7 +233,7 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 	_pigment = pigment
 	PlayerModel.paint_held(_tool_pivot, pigment)
 	if show_hands:
-		FpHands.build(_tool_pivot, StoneLooks.split(tool_id)[0], hands_look, PlayerModel.body_material)
+		FpHands.build(_tool_pivot, StoneLooks.split(tool_id)[0], hands_look, PlayerModel.body_material, not _off_busy)
 		if not arm_pose.is_empty():
 			_aim_arms(arm_pose)
 	LightViews.mark_holder(_tool_pivot, LightViews.HOLDER_LAYERS[0])
@@ -283,8 +305,13 @@ func _build_tool(tool_id: String) -> void:
 			_part(CylinderMesh.new(), Vector3(0.014, 0.6, 0.014), Vector3(0, 0.05, -0.12), Vector3(0, 0, 80), haft)
 			_part(CylinderMesh.new(), Vector3(0.012, 0.35, 0.012), Vector3(0, 0.1, -0.12), Vector3(-20, 0, 0), wood)
 		_:
-			# Any other item: its ground shape, scaled to the hand, with its
-			# colour over the matching detail texture.
+			# Any other item: its voxel item model scaled to the hand (a part
+			# held to join in the hands, HandAssembly), else its ground shape
+			# with its colour over the matching detail texture.
+			var vm := FpHands.item_model(tool_id)
+			if vm != null:
+				_tool_pivot.add_child(vm)
+				return
 			var shape := EntityViews.shape_of(tool_id)
 			var mesh := EntityViews._shape_mesh(shape)
 			var col := ItemDefs.color(tool_id)
@@ -365,6 +392,8 @@ func play_motion(motion: String, seconds: float) -> void:
 	_motion = motion
 	_motion_len = ActionMotions.duration(motion, seconds)
 	_motion_t = 0.0
+	if motion == JOIN_MOTION:
+		_join_hold = _motion_len + float(FpHands.join_cfg().get("hold_s", 0.4))
 
 
 ## The motion playing now ("" at rest).
@@ -373,6 +402,7 @@ func current_motion() -> String:
 
 
 func _process(delta: float) -> void:
+	_pose_join(delta)
 	if _motion == "" or _tool_pivot == null:
 		return
 	_motion_t += delta / maxf(0.05, _motion_len)
@@ -391,16 +421,45 @@ func _process(delta: float) -> void:
 	# The baked endpoints are from the pack's grip, not necessarily ours.
 	# Ease elbows and the left hand to the actual selected grip at each end.
 	var rest := _arm_points(true, target)
+	# The forearms stay on the shoulders: their elbows follow the pivot's move
+	# (part of it, fp_hands "shoulder_follow") but not its turn, so a swing
+	# bends the wrist instead of swinging the whole forearm round the grip
+	# like part of the tool (Block, 2026-12-27: the hand didn't look attached).
+	var shoulders := _arm_points(true, Transform3D(Basis.IDENTITY, target.origin * FpHands.shoulder_follow()))
 	var authored := ActionMotions.fp_arms(_motion, _motion_t)
 	var clip_w := smoothstep(0.0, 0.1, minf(_motion_t, 1.0 - _motion_t))
 	var arms := {}
 	for k in rest:
-		var desired: Vector3 = (rest[k] as Vector3).lerp(authored.get(k, rest[k]), clip_w)
+		var base: Vector3 = shoulders[k] if str(k).begins_with("arm_") else rest[k]
+		var desired: Vector3 = base.lerp(authored.get(k, base), clip_w)
 		arms[k] = (_blend_arms.get(k, rest[k]) as Vector3).lerp(desired, w) if _blending else desired
 	_aim_arms(arms)
 	if w >= 1.0:
 		_blending = false
 		_blend_arms.clear()
+
+
+## Bring both hands up together while parts are joined in them, so what
+## each hand holds stays in view through the hold of R; ease back after.
+func _pose_join(delta: float) -> void:
+	if _tool_root == null or _off_root == null:
+		return
+	_join_hold = maxf(0.0, _join_hold - delta)
+	var want := 1.0 if _join_hold > 0.0 else 0.0
+	if want == 0.0 and _join == 0.0:
+		return
+	var c := FpHands.join_cfg()
+	_join = move_toward(_join, want, delta * float(c.get("ease", 6.0)))
+	var k := smoothstep(0.0, 1.0, _join)
+	var wob := sin(float(Time.get_ticks_msec()) * 0.012) * float(c.get("wobble_m", 0.006)) * k
+	_tool_root.position = TOOL_ROOT.lerp(FpHands._v(c.get("right"), TOOL_ROOT), k) + Vector3(0, wob, 0)
+	_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("left"), OFF_ROOT), k) - Vector3(0, wob, 0)
+	_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("left_turn"), OFF_TURN), k)
+
+
+## How far the hands are brought together for joining parts, 0 to 1.
+func join_amount() -> float:
+	return _join
 
 
 func _arm_points(rest := false, pivot: Transform3D = Transform3D.IDENTITY) -> Dictionary:
@@ -428,6 +487,13 @@ func _aim_arms(arms: Dictionary) -> void:
 	for side in ["r", "l"]:
 		var to = arms.get("arm_" + side)
 		var hand = arms.get("hand_" + side)
+		if to != null and hands != null:
+			# Keep the elbow below the wrist and in front of the eye, so the
+			# forearm runs on from the fist out of the bottom of the view
+			# instead of pointing at the camera (FpHands.in_view).
+			var wrist = FpHands.wrist_of(hands, side, null if hand == null else inv * (hand as Vector3))
+			if wrist != null:
+				to = FpHands.in_view(to as Vector3, _tool_pivot.transform * (wrist as Vector3), _tool_root.position)
 		FpHands.aim(hands, side, null if to == null else inv * (to as Vector3), null if hand == null else inv * (hand as Vector3))
 
 
