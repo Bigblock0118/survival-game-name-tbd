@@ -10,6 +10,7 @@ Iron ore and slate rock in world generation (asked for by Block, 2026-12-27; pul
 98202. **How iron ore lies in the rock:** what shape do the deposits take?
      Options: (a) **an ironstone bed**, a patchy bed one or two blocks thick of red hematite in the shale or slate, showing as a red stripe on hillsides and cliffs, weathered into brown limonite where it lies within a few blocks of the ground; (b) **veins along faults**, like copper, with limonite where they reach the ground; (c) **both**.
      Recommended: (a), which reads from a distance, follows the folds the beds already have, and keeps iron apart from copper's faults.
+     **Answered by Block (2026-12-27, on a card): (a) an ironstone bed.**
 
 98203. **Iron ore before the iron age:** should either ore have a use before the bloomery?
      Options: (a) **hematite grinds into red ochre powder** in the mortar, the same pigment as the ochre seams, and limonite waits for the bloomery; (b) **both wait** for the bloomery, with no use until then.
