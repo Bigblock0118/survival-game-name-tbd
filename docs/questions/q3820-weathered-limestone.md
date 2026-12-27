@@ -23,3 +23,6 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) One of the first 64 states, if one is free when it is built (recommended: bare mountain rock is generated in bulk, so the fast path helps).
       (b) A later state, on the slower palette path.
       **Answered by Block (2026-12-26, on a card): (a), one of the first 64 states if one is free when it is built. Not built yet.**
+      None was free when it came to be built: bog moss took the last one (state 63).
+      **Then answered by Block (2026-12-27, on a card): move rarely used blocks out, so the limit stays at 64. The post, the old leaf bedding and the unknown block move past the first 64 states, freeing three: weathered limestone and its half step take two, and one stays free for the next generated ground block. Not built yet.**
+      The other options were raising the limit to 128 (recommended on the card) and laying weathered limestone block by block after the land is made.

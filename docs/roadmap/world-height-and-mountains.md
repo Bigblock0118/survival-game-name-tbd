@@ -57,4 +57,5 @@ Record decisions, status and partly built work for this part of the plan here.
   Kyle said to send it for review and looked at it on his graphics card in his test copy of all open pull requests: "looks good" (2026-12-24).
   Next step: Block's review.
 - **Weathered limestone (asked for by Kyle, 2026-12-23: "add plans for new limestone"):** limestone is drawn nearly white, so lying snow and bare rock look alike on the mountains.
-  Planned, not built: a darker, grey weathered limestone on bare mountain rock so the snow stands out; how it looks, behaves and where it shows are open (questions 3820 to 3823, `docs/questions/q3820-weathered-limestone.md`).
+  Planned, not built: a darker, grey weathered limestone on bare mountain rock above the tree line so the snow stands out, breaking and quarrying like limestone (decided by Block, questions 3820 to 3822, `docs/questions/q3820-weathered-limestone.md`).
+  It and its half step take two of the generator's first 64 block states, freed by moving the post, the old leaf bedding and the unknown block past them (decided by Block, question 3823, 2026-12-27).
