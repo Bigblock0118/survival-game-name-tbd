@@ -32,6 +32,12 @@ var guide_panel: GuidePanel
 var _guide_return_wp := -1   # workpiece to reopen when the guide closes
 var _guide_return_inv := false   # reopen the inventory when the guide closes (a link in its details)
 var _spawn_point := Vector3.ZERO
+## Look build only (never merged): where the nearest ruins lie in seed 20261215
+## (docs/report/2026-12-27-stone-age-ruins.md), for the F6 "next old ruin" jump.
+const LOOK_RUINS: Array[Array] = [
+	["a burial mound", -370, 232], ["a hut ring", -735, 451], ["standing stones", -1350, 44],
+	["standing stones", 67, 1880], ["standing stones", -398, 1978], ["a hut ring", 1485, 1577]]
+var _look_ruin_i := 0
 ## Co-op (M6 playtest): the network session, the other players' models and
 ## which player this machine plays (1 solo and on the host; the host's id
 ## for us when joined).
@@ -795,6 +801,13 @@ func _debug_action(what: String) -> void:
 				player.velocity = Vector3.ZERO
 				authority.update_player_position(local_pid, at)
 				hud.message("On the nearest river floodplain.")
+		"to_ruin":
+			# Look build only: fly to the next of the seed's known ruins.
+			var lr: Array = LOOK_RUINS[_look_ruin_i % LOOK_RUINS.size()]
+			_look_ruin_i += 1
+			player.flying = true
+			_jump_far(Vector3(float(lr[1]), 80.0 + Basins.LIFT, float(lr[2])), "Crossing to " + str(lr[0]))
+			hud.message("Above %s (%d of %d), flying. Land with V; the ruin is within a few dozen blocks." % [lr[0], (_look_ruin_i - 1) % LOOK_RUINS.size() + 1, LOOK_RUINS.size()], 10.0)
 		"to_taiga":
 			# For testing the taiga (asked for by Kyle, 2026-12-24, pull request
 			# 743): the nearest dry taiga north of here, flying, above the ground.

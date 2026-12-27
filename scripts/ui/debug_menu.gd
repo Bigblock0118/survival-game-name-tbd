@@ -198,6 +198,7 @@ func _player_page() -> VBoxContainer:
 	_button(r1, "To the nearest island", func(): action.emit("to_island"))
 	_button(r1, "To the nearest floodplain", func(): action.emit("to_floodplain"))
 	_button(r1, "To the nearest taiga (flying)", func(): action.emit("to_taiga"))
+	_button(r1, "LOOK BUILD: next old ruin (flying)", func(): action.emit("to_ruin"))
 	var r2 := _row(p, "Sea")
 	_button(r2, "Wash a whale up on the nearest beach", func(): authority.debug_strand_whale(pid))
 	var r3 := _row(p, "Climate bands (flying)")
