@@ -15,7 +15,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A new action needs its kind there and a motion in the data.
   First person also draws your own hands (`FpHands`, Block, question 175): the right fist and forearm round the held item, the left hand up a two-handed tool's shaft, in skin or worn mitts' fur, under the tool's pivot so they follow every motion (numbers in `data/motions.json` "fp_hands").
   Visual only: nothing reads game state.
-  The forearms stay joined to the fists (Block, 2026-12-27, from the promo clips: "the hand doesn't look attached to the arm in fpov"): in a hand-made motion each elbow follows only part of the pivot's move (`FpHands.shoulder_follow`, "shoulder_follow" 0.5), as if on the shoulder, instead of swinging round the grip with the tool.
+  The forearms stay joined to the fists (Block, 2026-12-27, from the promo clips: "the hand doesn't look attached to the arm in fpov"): in a hand-made motion each elbow follows only part of the pivot's move (`FpHands.shoulder_follow`, "shoulder_follow" 0.5), as if on the shoulder, instead of swinging round the grip with the tool; first draft on main (pull request 989).
   In every motion, baked ones too, `FpHands.in_view` keeps each elbow in front of the eye and below its wrist ("view": front_m, drop_m), so a forearm runs on from its fist out of the bottom of the view and never points at the camera.
   An empty hand sits a little higher ("loose"), so its forearm shows.
   Each forearm's box starts "sink_m" back inside its fist, so no gap or end face shows at the wrist from any side (Block circled them on the first pictures, 2026-12-27).

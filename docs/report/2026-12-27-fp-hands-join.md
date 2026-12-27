@@ -1,7 +1,7 @@
 # First-person hands joined to the arms, and parts shown while joining
 
 Asked for by Block (2026-12-27), from watching the promo drafts: in first person the hand didn't look attached to the arm, and the tool, part-built tool or parts weren't visible in the hands while combining them.
-Branch `claude/project-thread-drp0wn`.
+First draft on main (pull request 989).
 The third thing he saw, a separate log falling beside the felled one, is fixed in its own branch.
 
 What the player sees:
@@ -18,7 +18,8 @@ How it works: `docs/design/action-animations.md` (first-person hands).
 The numbers are in `data/motions.json` ("fp_hands" and the new "fp_join"); the new motion is "join" (kind "join").
 Drawing only: nothing reads or changes game state, and the save version is unchanged.
 
-Tested: new smoke step `smoke_fp_hands_join` (parts drawn in both hands, the hands brought together and back, every forearm in view and below its wrist through chop, strike, cut and dig, the off-hand hiding a second left hand on the axe), with `smoke_motion_pack`, `smoke_motions` and `smoke_character_look` passing.
+Tested: new smoke step `smoke_fp_hands_join` (parts drawn in both hands, the hands brought together and back, every forearm in view and below its wrist through chop, strike, cut and dig, the off-hand hiding a second left hand on the axe), with `smoke_motion_pack`, `smoke_motions` and `smoke_character_look` passing, and all four smoke shards passing with main merged in.
+Every fist stays in line with its forearm (`_no_gap_at_wrist`).
 Before and after pictures (software renderer, shapes only) are in `/mnt/project-files/previews/fp-hands/`.
 
-Left: Block's or Kyle's look in the game, since it changes how the game is drawn.
+Block looked at the pictures and OK'd them (2026-12-27).
