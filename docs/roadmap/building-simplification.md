@@ -153,7 +153,7 @@ M6 material recovery follow-up (Block, 2026-12-23): first draft on main (pull re
 Block played `playtest-2026-12-26b` and wrote on the Building lines: "walls, roofs (corners included), beams and whole-block walls went up without fighting the game", but "building parts are confusing and hard to place in a way they actually work, needs to be simple for players to have full creativity in builds" (`docs/playtest/results/2026-12-26.md`).
 He also saw no player-built shelter by night 3.
 This section is the plan for round 2.
-**Nothing here is decided: the order of work waits for Block's pick on questions 2121 to 2123 (the numbers are fixed by pull request 1212's rule of PR number times 100, see `docs/questions/q2120-building-round-2.md`).**
+**Nothing here is decided: the order of work waits for Block's pick on questions 95101 to 95103 (`docs/questions/q95100-building-round-2.md`, numbered from pull request 951).**
 
 ### What is still hard, from the code on main (`d875b980`)
 
