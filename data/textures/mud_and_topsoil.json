@@ -1,0 +1,36 @@
+{
+	"blocks": {
+		"SUBSOIL": {
+			"all": [
+				"subsoil_1",
+				"subsoil_2"
+			]
+		},
+		"LOOSE_SUBSOIL": {
+			"all": [
+				"loose_subsoil"
+			]
+		},
+		"MUD": {
+			"top": [
+				"mud_top_1",
+				"mud_top_2"
+			],
+			"side": [
+				"mud_side"
+			],
+			"bottom": [
+				"mud_side"
+			]
+		},
+		"LOOSE_MUD": {
+			"all": [
+				"loose_mud"
+			]
+		}
+	},
+	"items": {
+		"subsoil": "subsoil",
+		"mud": "mud"
+	}
+}

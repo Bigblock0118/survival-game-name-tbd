@@ -130,6 +130,10 @@ const FLOOD_LOW := 6.0
 const FLOOD_HIGH := 13.0
 const FLOOD_RISE := 1.0
 const FLOOD_PATCH := -0.3
+const SUBSOIL_FROM := 3          # soil this deep or more has subsoil as its lowest block (not a floodplain's silt), question 98805
+const MUD_SHORE_M := 3.0         # still water's muddy low shore reaches this far from the water's edge (question 98803)
+const MUD_ESTUARY_M := 60.0      # estuary mud: within this of a river or stream by the sea, fading out (question 98806)
+const MUD_FLAT_DEPTH := 1.5      # and on the sea's shallows no deeper than this at high water
 const FLOOD_SOIL := 6           # soil depth on the plain (elsewhere at most 4): Soil and placement read it
 const FLOOD_REACH := FLOOD_W + FLOOD_WANDER + 2.0
 const OXBOW_HALF := 4.5
@@ -223,6 +227,8 @@ var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a sal
 var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
 var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
 var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raised bog, over peat (Fens)
+var _subsoil: int = BlockRegistry.id("subsoil")   # the paler earth under the topsoil (question 98801)
+var _mud: int = BlockRegistry.id("mud")   # wet earth of still-water beds, muddy shores and estuary flats (question 98803)
 var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian, slate, hematite_ore, limonite_ore]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
@@ -1875,6 +1881,7 @@ func _column_data(i: int) -> void:
 			for gi in g_a.size():
 				gap = minf(gap, Mountains.gap(Basins.seg_dist(pc, g_a[gi], g_b[gi]), g_v[gi], g_r[gi]))
 			var fen_k := 0.0   # how much this column is fen ground, and raised bog (Fens)
+			var pond_d := INF   # metres from the nearest pond or lake's edge (negative inside), for muddy shores
 			var bog_k := 0.0
 			for pi in ponds.size():
 				var p := ponds[pi]
@@ -1883,6 +1890,7 @@ func _column_data(i: int) -> void:
 				# Distance to water counts every pond, near or far (small spring
 				# pools too), so marsh and other placement read it right.
 				wd = minf(wd, (dp - 1.0) * pr + STREAM_HALF_WIDTH)
+				pond_d = minf(pond_d, (dp - 1.0) * pr)
 				var fen := pond_fens[pi] if any_fen else PackedFloat32Array()
 				var fen_w := 0.0
 				if not fen.is_empty():
@@ -2015,9 +2023,11 @@ func _column_data(i: int) -> void:
 			var rock_shelf := false
 			var shoal := 0.0
 			var reef := 0.0
+			var estuary := 0.0   # how much this coast column lies in a river or stream's mouth: mudflats (question 98803)
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
 				var wd_inland := wd   # (the rivers', streams' and ponds' alone, for the cliffs)
+				estuary = (1.0 - smoothstep(MUD_ESTUARY_M * 0.5, MUD_ESTUARY_M, wd_inland)) * smoothstep(-0.35, 0.25, bedn.get_noise_2d(x * 0.12 + 500.0, z * 0.12))
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
 				if sdist < Basins.SEA_COAST:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
@@ -2125,8 +2135,14 @@ func _column_data(i: int) -> void:
 				water_top = maxi(ch_level, curtain)
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
+					# Still water settles mud on its floor, except in the shallow ring where the shore's sand lies (question 98803).
+					if surface == VoxelDefs.SAND and ch_depth > SHALLOW_DEPTH and clayn.get_noise_2d(x * 0.7 + 3000.0, z * 0.7) > -0.2:
+						surface = _mud
 				elif ch_kind == 4:
 					surface = VoxelDefs.GRAVEL if reef > 0.3 else VoxelDefs.SAND if shoal > 0.2 or bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
+					# Estuary mudflats: the sea's shallows at a river or stream's mouth (question 98803).
+					if estuary > 0.3 and ch_depth <= MUD_FLAT_DEPTH and reef <= 0.3 and not rock_shelf:
+						surface = _mud
 				elif ch_kind == 1 and (at_ford or bford or pool_extra >= 0.5):
 					surface = VoxelDefs.GRAVEL   # (a plunge pool's bed is scoured to gravel)
 				else:
@@ -2142,9 +2158,15 @@ func _column_data(i: int) -> void:
 				pass
 			elif beach:
 				if soil > 0:
-					surface = VoxelDefs.SAND
-					sub = VoxelDefs.SAND
+					surface = _mud if estuary > 0.3 else VoxelDefs.SAND
+					sub = surface
 					soil = 3
+			elif surface == VoxelDefs.GRASS and soil > 0 and pond_d >= 0.0 and pond_d < MUD_SHORE_M + clayn.get_noise_2d(x * 1.9 + 1500.0, z * 1.9) * 1.2 \
+					and clayn.get_noise_2d(x * 0.7 + 3000.0, z * 0.7) > -0.35:
+				# The low shore of still water: mud where the ground is wet (question 98803).
+				surface = _mud
+				sub = _mud
+				soil = 2
 			elif wd < 6.0 and soil > 0 and clayn.get_noise_2d(x, z) > -0.25:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
@@ -2252,7 +2274,11 @@ func fill_column(cc: Vector2i) -> void:
 			var soil := int(grounds[ci * 3 + 1])
 			var surface := int(grounds[ci * 3])
 			# Turf (grass, the moor's heath, the wildwood's leaf litter) is one block deep, on dirt; a bog's moss lies on peat.
-			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else (peat_id if surface == moss_id else surface)
+			var turf := surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor
+			var sub := VoxelDefs.DIRT if turf else (peat_id if surface == moss_id else surface)
+			# Turf lies on topsoil (dirt), and where the soil is deep enough its lowest block is the paler subsoil (question 98801).
+			var low_y := (h - soil + 1) if turf and soil >= SUBSOIL_FROM and soil < FLOOD_SOIL else -1
+			var low := _subsoil
 			var water_top := tops[ci]
 			var half := int(halves[ci])
 			var beds := Geology.column(x, z, sd, strata, fold, belt)
@@ -2283,7 +2309,7 @@ func fill_column(cc: Vector2i) -> void:
 					for y in range(0, mini(top + 1, max_y)):
 						if y >= lim0 and y <= lim1:
 							continue
-						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub, beds, geo_ids, half_of)
+						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub if y != low_y else low, beds, geo_ids, half_of)
 						var cy := y >> 4
 						var b := m
 						if m >= ident_n:
@@ -2302,7 +2328,7 @@ func fill_column(cc: Vector2i) -> void:
 				elif y > h:
 					m = VoxelDefs.WATER
 				elif y > h - soil:
-					m = (half if half != 0 else surface) if y == h else sub
+					m = (half if half != 0 else surface) if y == h else (low if y == low_y else sub)
 				else:
 					m = Geology.rock(x, y, z, sd, beds, geo_ids, h)
 					if y == h and half == ROCK_HALF and half_of[m] != 0:
@@ -2449,7 +2475,9 @@ func gen_block(x: int, y: int, z: int) -> int:
 		if y == h:
 			var hv: int = (col[5] as PackedInt32Array)[ci]
 			return hv if hv != 0 else surface
-		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else (_peat if surface == _bog_moss else surface)
+		if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor:
+			return _subsoil if soil >= SUBSOIL_FROM and soil < FLOOD_SOIL and y == h - soil + 1 else VoxelDefs.DIRT
+		return _peat if surface == _bog_moss else surface
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
 	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1], _geo_main[2]), _geo_ids, h)

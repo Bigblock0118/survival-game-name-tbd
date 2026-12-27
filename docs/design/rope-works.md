@@ -26,6 +26,9 @@ The plan and what is still to come are in `docs/roadmap/rope-works.md`; open que
 - Settings: `data/survival.json` "rope_works" "ladder", checked at startup by `RopeLadders.validate`.
 - Look: `LadderVoxels` builds the hung ladder in voxel cubes (two ropes down the face, a rung every `rung_m` knotted at both ends, the ropes back over the edge to a peg), one mesh per half-metre of length, turned by the yaw.
   The rolled ladder's icon and ground model come from `tools/items/rope_works_art.py`.
+- **Wooden ladder** (Block, question 95101 option B, 2026-12-27): `wooden_ladder` (2 poles, 8 sticks, 2 cordage; no rope) is a ladder item with `ladder.kind` `wood`.
+  `RopeLadders.is_ladder_item` is true for any item with a `ladder` block, `is_wooden` for kind `wood`, and `item_of(e)` reads which one a hung ladder is from its stack.
+  Everything else (hanging, climbing, taking up) is shared; the wooden ladder has its own model (`LadderVoxels._build_wood`: square pole rails, pegged rungs) and target-box words.
 - Target box and right-click line: `LadderHints`.
 - Field guide: "Rope ladders, bridges and hoists" (`rope_works`) in the Building chapter.
 
