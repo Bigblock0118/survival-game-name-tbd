@@ -42,6 +42,8 @@ static func is_hauler_item(item_id: String) -> bool:
 static func take_up_refusal(e: Dictionary) -> String:
 	if not is_hauler(e):
 		return ""
+	if not Lifting.cargo_of(e).is_empty():
+		return "Lift the %s off before picking it up." % Lifting.name_of(Lifting.cargo_of(e)[0])
 	if Canoes.is_canoe(e):
 		return Canoes.take_up_refusal(e)
 	if int(e.get("hitched", -1)) >= 0:
@@ -156,9 +158,8 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> vo
 
 ## Weight of the hauler and everything on it.
 static func load_kg(e: Dictionary) -> float:
-	var kg := Inventory.stack_weight(e["item"])
-	for st in Storage.contents(e):
-		kg += Inventory.stack_weight(st)
+	var kg := Inventory.stack_weight(e["item"])   # the hauler with its grid's contents
+	kg += Lifting.cargo_kg(e)   # baskets and boxes set on it (Lifting)
 	if e.has("log"):
 		kg += log_kg(e["log"])
 	return kg

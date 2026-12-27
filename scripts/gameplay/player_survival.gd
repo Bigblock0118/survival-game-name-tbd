@@ -413,6 +413,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	# player to where they wake would otherwise drag the hauler and its load
 	# there with them (Haulers.follow), and keep the canoe's seat taken.
 	Haulers.unhitch(a, pid)
+	Lifting.drop(a, pid, at)   # a basket or box carried in both hands is set down where they fell
 	Canoes.get_out(a, pid)
 	p["pos"] = wake["pos"]
 	p["woke_at_camp"] = bool(wake["camp"])

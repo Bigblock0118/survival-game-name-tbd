@@ -871,6 +871,7 @@ func _process(delta: float) -> void:
 
 
 func _process_step(delta: float) -> void:
+	LiftViews.sync(camera, Lifting.held(authority, player_id), LiftViews.FIRST_PERSON)   # a basket or box in both hands (Lifting)
 	if _flinch_t > 0.0:
 		_flinch_t = maxf(0.0, _flinch_t - delta / _flinch_s)
 		_aim_camera()
@@ -1410,6 +1411,16 @@ func place_ghost() -> Dictionary:
 
 
 func _place() -> void:
+	if Lifting.is_lifting(authority, player_id):
+		# Right click with a basket or box in both hands sets it down where
+		# you aim, or onto a hauler or boat (Lifting).
+		var rd := authority.request_lift_down(player_id, target)
+		if rd.get("ok", false):
+			feedback.play("place", place_sound_at(rd, target, position), -4.0)
+			feedback.play_motion("place", 0.3)
+			acted.emit("request_place", rd, target)
+			_last_hl_key = ""
+		return
 	if _work_cell(false) or _move_outline():
 		return
 	if RightClick.picks_up(authority, target, Input.is_key_pressed(KEY_SHIFT)):
@@ -1505,6 +1516,20 @@ static func set_down_at(t: Dictionary, feet: Vector3, dir: Vector3) -> Vector3:
 ## be hold shift and e to drag it"). True when it was used.
 func _shift_drag() -> bool:
 	var e := entities.get_entity(int(target["id"])) if target.get("kind", "") == "entity" else {}
+	# Shift+E at a storage basket, plank box or jar lifts it whole into both
+	# hands; Shift+E while carrying one sets it down just ahead (Lifting;
+	# Block, question 95505 (a)).
+	if Lifting.is_lifting(authority, player_id):
+		var rd := authority.request_lift(player_id, -1)
+		if rd.get("ok", false):
+			feedback.play_motion("place", 0.3)
+			acted.emit("request_place", rd, {})
+		return true
+	if not e.is_empty() and Lifting.liftable(e) and not (authority.players.get(player_id, {}) as Dictionary).has("hauling"):
+		var rl := authority.request_lift(player_id, int(e["id"]))
+		if rl.get("ok", false):
+			acted.emit("request_take_up", rl, target)
+		return true
 	if not e.is_empty() and Haulers.is_hauler(e):
 		authority.request_drag(player_id, int(e["id"]))
 		return true
