@@ -44,6 +44,9 @@ What is missing: close up, loose stacks in a 0.5 m ring are easy to miss in fore
 
 **Decided (Block, 2026-12-27, question 95501 (a)):** the form is a body lying where you fell with your gear heaped beside it as one pile.
 **Decided (Block, 2026-12-27, question 95502 (a)):** anyone may take your things in co-op, as now.
+**Built (first draft on branch `claude/project-thread-r6qf1x`, pull request 956; `docs/design/remains.md`):** your body lies where you fell with your gear heaped at its side as one pile, held by the remains entity itself (`Remains`) rather than ground piles, since a `GroundSpots` pile holds only one kind of thing.
+E takes the next stack, hold E all that fits, and the body goes with the last of it; the owner is told who took what.
+The body fades after 30 game days with the gear left lying loose (a tuning number, question 95601).
 
 **Touches:** `player_survival.gd`, `GroundSpots`, a new small helper for the marker and its view, `docs/design/survival.md`, `docs/design/inventory.md`.
 **Save version:** none expected (entities carry a type and a position); check on build.

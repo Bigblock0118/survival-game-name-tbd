@@ -370,7 +370,6 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var p: Dictionary = a.players[pid]
 	var at: Vector3 = p["pos"]
 	var inv := a.inventory(pid)
-	var k := 0
 	# Worn clothes never drop (Block, Q60): you respawn wearing them. Carried
 	# starting clothes go back on if their slot is free.
 	var kept: Array = (inv.get("worn", []) as Array).duplicate()
@@ -383,6 +382,9 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var belt_addrs: Array[String] = []
 	for i in Belt.hangs(inv).size():
 		belt_addrs.append("belt:%d" % i)
+	# Everything else carried is heaped beside your body where you fell
+	# (Remains; Block, question 95501).
+	var dropped: Array = []
 	for addr in ["back:0", "offhand:0"] + hotbar_addrs(inv) + belt_addrs:
 		var st = Inventory.get_slot(inv, addr)
 		if st == null:
@@ -392,11 +394,8 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 			if wi >= 0 and wi < kept.size() and kept[wi] == null:
 				kept[wi] = st
 			continue
-		var off := Vector3(cos(k * 1.3) * 0.5, 0.0, sin(k * 1.3) * 0.5)
-		var pos := at + off
-		pos.y = a.world.ground_height_at(pos.x, pos.z, at.y + 1.0)
-		a._spawn_item(st, pos)
-		k += 1
+		dropped.append(st)
+	Remains.leave(a, pid, at, dropped)
 	for i in Belt.hangs(inv).size():
 		Belt.hangs(inv)[i] = null
 	var fresh := Inventory.create()
@@ -428,7 +427,7 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 	var map_line := ""
 	if kept_map != null:
 		map_line = " Your %s stays with you%s." % [ItemDefs.item_name(str(kept_map["item"])).to_lower(), ", marked where you fell" if fell_marked else ""]
-	a.feedback.emit(pid, "You died of %s. Your clothes stay on you; everything you carried lies where you fell (%d, %d).%s" % [cause_text(cause), roundi(at.x), roundi(at.z), map_line])
+	a.feedback.emit(pid, "You died of %s. Your clothes stay on you; everything you carried lies heaped beside your body where you fell (%d, %d).%s" % [cause_text(cause), roundi(at.x), roundi(at.z), map_line])
 	if str(wake["lost"]) != "":
 		a.feedback.emit(pid, str(wake["lost"]) + " You wake where you first started.")
 	a.inventory_changed.emit(pid)
