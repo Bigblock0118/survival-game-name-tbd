@@ -93,7 +93,7 @@ static func run(t) -> void:
 			if col == null:
 				continue
 			var hs: PackedInt32Array = col[0]
-			var gr: PackedByteArray = col[3]
+			var gr: PackedInt32Array = col[3]
 			var tops: PackedInt32Array = col[4]
 			for ci in 256:
 				var h := hs[ci]
