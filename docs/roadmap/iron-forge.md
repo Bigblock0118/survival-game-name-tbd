@@ -3,9 +3,9 @@
 Asked for by Block (2026-12-27): "after bloomery we will need to work on iron age forges and other blacksmithing mechanics like blowers anvils etc...".
 It is Iron Age step 2, after the bloomery and the first iron (`bloomery.md`, pull request 987).
 Block answered questions 99801 to 99807 (`docs/questions/q99800-iron-forge.md`) on cards on 2026-12-27.
-Partly built: first draft on branch `claude/project-thread-dtm7iz` (pull request 998): the forge hearth, the stone and iron anvils, iron's working heat, the wooden and iron fans and the trip hammer on iron (`docs/design/forge.md`).
+First draft on main (pull request 998): the forge hearth, the stone and iron anvils, iron's working heat, the wooden and iron fans and the trip hammer on iron (`docs/design/forge.md`).
 Block looked at the art previews on 2026-12-27 ("art is good").
-Next step: the four smoke shards, then ready for review.
+Next step: forge welding (Block, question 99806 (a)).
 
 ## What the game has now
 
@@ -33,7 +33,7 @@ Next step: the four smoke shards, then ready for review.
   Built as a second fan forged on an anvil from an iron sheet and rivets, cranked or belted like the wooden fan and blowing hotter.
   Its look: **asked for by Block (2026-12-27): "use actually forge blowers as reference."** It is drawn after old hand-cranked smith's blowers (a snail-shaped iron case with a round outlet, a gear case with a long crank, a three-legged stand), and the wooden fan got a snail-shaped case on a trestle; Block: "the art looks good now".
 
-## As built (first draft on branch `claude/project-thread-dtm7iz`, pull request 998)
+## As built (first draft on main, pull request 998)
 
 - The forge: stone or brick blocks laid one a course on a cold fire pit, three courses, a tuyere, then a hood of two blocks; taken down for exactly what went in.
 - Iron's hot stages need an anvil and a blown forge within 2.2 m; copper and bronze keep bare stone and a plain fire, and may use an anvil too.
