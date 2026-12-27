@@ -761,7 +761,8 @@
 						"[b]Swirling a panful.[/b] Stand in a stream over a sand or gravel bed in water no deeper than your chest and right-click the water with the dish in hand, a few times over, to wash a panful. Each panful may leave {item:malachite_grains|green malachite grains} and now and then a {item:native_copper} nugget, and always shows you its colour.",
 						"[b]Reading the colour.[/b] A thick green streak means copper ore lies close upstream; a few specks mean it is far off, or to one side; grey sand means none at all. Work your way up the stream toward the richest pans to find the green-stained {item:copper_ore|copper ore} it comes from, often near a fault or where sandstone meets shale (see {entry:wider_land|the wider land}).",
 						"[b]A bed works out.[/b] Every panful takes a little from that patch of the bed, so its pans grow poorer; move along the stream to fresh gravel.",
-						"Breaking copper ore rock sometimes frees a nugget of native copper too."
+						"Breaking copper ore rock sometimes frees a nugget of native copper too.",
+						"[b]Your map remembers.[/b] A good trail of copper or tin in the pan, a nugget, or copper ore rock you look over (I) marks itself on the {entry:maps|map} you carry, one sign for each stretch, renamed when you find richer. A companion standing beside you gets your finds written on their map too, with your name."
 					]
 				},
 				{
