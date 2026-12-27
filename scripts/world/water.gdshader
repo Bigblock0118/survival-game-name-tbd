@@ -34,6 +34,15 @@ uniform float ice_shallow_m = 2.0;   // fresh ice goes from ice_levels to deep_i
 uniform float ice_deep_m = 5.0;
 uniform float tide_m = 0.0;       // the sea's surface off its blocks' top (Sea.tide_m, 0 or less)
 uniform float sea_top = 14.88;    // where the mesher draws the sea's surface with the tide in (ChunkRenderer sets it)
+// A storm surge (StormSurge): how far it lifts the drawn sea over the tide
+// round the player now (surge_m at surge_at, whole out to surge_fade.x
+// metres and none from surge_fade.y). Its water is laid in whole cells, so
+// the surface is drawn at the surge's own smooth height whatever the cells'
+// top, and never ends in a wall where they do.
+uniform vec2 surge_at = vec2(0.0);
+uniform float surge_m = 0.0;
+uniform float surge_on = 0.0;   // 1 while a surge is up or draining (StormSurge.up): else that water is someone's own pool
+uniform vec2 surge_fade = vec2(24.0, 64.0);
 uniform float river_keeps_m = 0.3;   // water a river's tidal reach keeps at low tide
 uniform float thin_fade_m = 0.14;    // sea water thinner than this over the flats fades out (only the last film: at 0.3 the half-metre shallows went clear on a small ebb)
 uniform float sea_ice_cm = 0.0;   // ice on still sea water (Ice.sea_cm)
@@ -114,6 +123,7 @@ uniform float graze_cos = 0.2;          // water seen at less than this cosine t
 uniform float graze_roughness = 0.3;   // the roughness it reaches seen exactly edge-on (keeps half-float lighting in range)
 uniform float graze_min_cos = 0.03;   // water is never lit as if seen at less than this cosine (about 2 degrees); its shine fades out below it
 
+uniform float far_hole_m = 140.0;   // FarSea's sheet is cut away within this of the eye, where the chunks' own water is drawn
 uniform float own_m = 8.0;   // a top face's colour red is its own column's depth over this (ChunkMesher.WATER_OWN)
 
 varying vec3 world_pos;
@@ -122,6 +132,7 @@ varying vec2 water;   // depth, bank share
 varying float salt;   // 1 on the sea, 0 on fresh water
 varying vec3 wave;    // the sea's waves here: height (m), slope along x and z
 varying float tide_left;   // the sea's water left over the bed with the tide out (1 elsewhere)
+varying float far_sheet;   // 1 on FarSea's flat sheet out past the drawn chunks (its UV.y is 2), else 0
 
 // 1 where the flow map covers this place, 0 past its edge.
 float in_flow_map(vec2 uv) {
@@ -130,6 +141,7 @@ float in_flow_map(vec2 uv) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + world_origin;   // in the world, as SeaWaves and the flow map read it
+	far_sheet = step(1.5, UV.y);
 	// The tide: the sea (the flow map's alpha under 0.75) stands tide_m
 	// lower, and a river's last reach at the sea's level a share of it
 	// (alpha 0.75 for all of it up to 1 for none; Sea.tide_alpha).
@@ -144,13 +156,26 @@ void vertex() {
 		tide_a = abs(world_pos.y - sea_top) < 0.3 ? 0.0 : 1.0;
 	}
 	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
-	float drop = tide_m * sea;
+	float level = tide_m + surge_m * (1.0 - smoothstep(surge_fade.x, surge_fade.y, distance(world_pos.xz, surge_at)));
+	float drop = level * sea;
 	salt = 1.0 - smoothstep(0.5, 0.75, tide_a);
+	// Water a surge laid over the sea's top or the shore (the mesher marks it
+	// in the colour's green, ChunkMesher._mark_surge) is drawn at the one
+	// level the sea round it has. Its cells ended in dead straight walls out
+	// in the sea, with the bed showing through the side (Kyle, 2026-12-26:
+	// "broken water").
+	bool surged = COLOR.g > 0.5 && surge_on > 0.5;
+	float over = 0.0;   // how far its cells stand over the sea's own
+	if (surged) {
+		over = world_pos.y - sea_top;
+		drop = level - over;
+		salt = 1.0;
+	}
 	// A river keeps running down its channel with the tide out: its last
 	// reach (fresh water, alpha from 0.75) is never drawn down past
 	// river_keeps_m of water, or a narrow stream ended in a cut above a dry
 	// bed (Kyle, 2026-12-23: "broken when the tide goes out").
-	if (tide_a > 0.74 && NORMAL.y > 0.5) {
+	if (tide_a > 0.74 && NORMAL.y > 0.5 && !surged) {
 		drop = max(drop, min(0.0, river_keeps_m - UV.x));
 	}
 	VERTEX.y += drop;
@@ -159,7 +184,7 @@ void vertex() {
 	// With the tide out less water lies over the bed: the depth tint goes by
 	// what is left, so a film over the flats is clear, not deep water's
 	// colour laid on the sand (Kyle, 2026-12-23: "weird water texture").
-	water = vec2(max(UV.x + drop, 0.0), UV.y);
+	water = vec2(max(UV.x + drop, 0.0), UV.y * (1.0 - far_sheet));
 	// What is left over the bed is counted for this block's own column, which
 	// the mesher writes in the colour's red (ChunkMesher._mark_own), the same
 	// water the game itself counts there. UV.x can't say it: it is a mean with
@@ -167,11 +192,15 @@ void vertex() {
 	// nothing while you could still wade in it and aim at it (Kyle,
 	// 2026-12-26: "why is the water see through here?"), and before that the
 	// shore's half-block ring did (2026-12-24).
-	tide_left = drop < -0.001 ? (NORMAL.y > 0.5 ? COLOR.r * own_m : 0.0) + drop : 1.0;
+	tide_left = drop < -0.001 || surged ? (NORMAL.y > 0.5 ? COLOR.r * own_m : 0.0) + drop : 1.0;
+	if (surged && NORMAL.y <= 0.5) {
+		tide_left = 0.0;   // no sides: the surface runs on over the edge of its cells
+	}
 	// Waves: the sea's top faces over deep water rise and fall.
 	wave = vec3(0.0);
 	// (the open sea only, not a river's tidal reach: alpha under 0.75)
-	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x) * step(0.5, NORMAL.y);
+	// (and not on FarSea's sheet: its corners lie 64 m apart, too far to carry a wave)
+	float deep_sea = step(tide_a, 0.745) * smoothstep(wave_deep.x, wave_deep.y, UV.x - over) * step(0.5, NORMAL.y) * (1.0 - far_sheet);
 	if (deep_sea > 0.0) {
 		// None past the map's edge, dying down over the last 64 m to it.
 		vec2 rim = min(map_uv, 1.0 - map_uv) * world_size;
@@ -239,6 +268,12 @@ void fragment() {
 	// surface would lie on the bed or under it (a film of water over the dry
 	// flats; Kyle, 2026-12-23), so none is drawn there.
 	if (f_tide_left < 0.04) {
+		discard;
+	}
+	// FarSea's sheet only shows past the chunks' own water (Kyle's picture
+	// tour, 2026-12-26: from 40 m up the drawn sea ended in a stepped edge
+	// with a grey band of sky under the horizon beyond it).
+	if (far_sheet > 0.5 && length(world_pos.xz - (CAMERA_POSITION_WORLD.xz + world_origin.xz)) < far_hole_m) {
 		discard;
 	}
 	// Daylight share underground (cave pools, Caves.shade_vertices), as AO.
@@ -311,11 +346,21 @@ void fragment() {
 		// Far off, fine foam would shimmer: fade it to an even veil.
 		float aa = clamp(1.6 - length(fwidth(world_pos.xz)) * 6.0, 0.0, 1.0);
 		fast = mix(max(fm.b, white * 0.5) * 0.35, fast, aa);
-		// White caps on the high crests of a rough sea, streaked downwind.
+		// White caps on the high crests of a rough sea: lace and streaks of
+		// foam along the wind, thickest where a crest's downwind face is
+		// steep, never a solid patch. Before, the crest's height alone
+		// filled whole patches white where the wave trains met, drawn as
+		// large ovals with ragged edges (Kyle's picture tour, 2026-12-26).
 		float caps = 0.0;
 		if (wave_caps > 0.0 && f_wave.x > 0.0) {
-			float broken = gnoise(wp * vec2(0.5, 1.7) - vec2(TIME * 0.8, 0.0)).x * 0.6 + gnoise(wp * vec2(1.6, 4.1) - vec2(TIME * 1.3, 0.0)).x * 0.4;
-			caps = wave_caps * 0.85 * smoothstep(0.5, 0.8, f_wave.x / wave_total + broken * 0.55) * mix(0.6, 1.0, aa);
+			float crest = smoothstep(0.55, 0.95, f_wave.x / wave_total);
+			float face = smoothstep(-0.02, 0.12, -dot(f_wave.yz, wd));   // the side the crest is spilling down
+			float streak = gnoise(wp * vec2(0.35, 2.6) - vec2(TIME * 0.9, 0.0)).x * 0.5 + 0.5;
+			float lace = gnoise(wp * vec2(2.2, 5.5) - vec2(TIME * 1.4, TIME * 0.3)).x * 0.5 + 0.5;
+			float pattern = smoothstep(0.5, 0.78, streak * 0.55 + lace * 0.45 + crest * 0.25 - 0.1);
+			// Far off the lace would shimmer: an even thin veil on the crests instead.
+			pattern = mix(crest * 0.3, pattern, aa);
+			caps = wave_caps * 0.8 * crest * mix(0.35, 1.0, face) * pattern;
 		}
 		float foam = clamp(max(max(shore * 0.9 * aa, fast), caps), 0.0, 1.0);
 		ALBEDO = mix(col, foam_colour, foam);

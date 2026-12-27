@@ -576,7 +576,9 @@ func apply_graphics() -> void:
 	views.set_heat_shimmer(bool(GameSettings.get_value("graphics", "bloom")))   # heat haze over hot fires follows Bloom (question 3740)
 	renderer.set_shadows(shadows)
 	views.set_shadows(shadows)
-	player.camera.far = view + 20.0
+	# Out past the view for FarSea's sheet, which fills in the open sea to its
+	# corners; nothing else is made out there, so nothing else draws farther.
+	player.camera.far = maxf(view + 20.0, FarSea.FAR_M)
 	player.camera.fov = float(GameSettings.get_value("graphics", "fov"))
 	GameSettings.apply_window(get_window())
 
@@ -1157,11 +1159,12 @@ func _process(delta: float) -> void:
 	_update_lighting(delta)
 	LightViews.pick_shadows(get_tree(), player.camera.global_position, views.light_shadows)
 	t = FrameTimes.lap("sky and lighting", t)
-	weather_view.update(clock.hours, cam_at, delta, player.camera.far)
+	weather_view.update(clock.hours, cam_at, delta, renderer.view_distance + 20.0)   # the cloud deck sits just inside the view, not FarSea's far plane
 	weather_view.set_light(lighting.last)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	snow_view.update(clock.hours, cam_at)
+	StormSurge.show(world, local_pid, player.position, clock.hours, renderer.water_material, net.is_client())
 	fall_mist.update(cam_at, delta)
 	fall_mist.set_light(lighting.last)
 	t = FrameTimes.lap("weather, snow and ice", t)

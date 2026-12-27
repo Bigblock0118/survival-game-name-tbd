@@ -245,7 +245,7 @@ static func sea_lift(world: VoxelWorld, e: Dictionary) -> float:
 	var my := floori(top * 2.0) - 1
 	if world.get_micro(mx, my, mz) != VoxelDefs.WATER:
 		return 0.0
-	var y := top + Sea.surface_shift(world, p.x, p.z) + SeaWaves.height(world, p.x, p.z) - float(cfg(e).get("draft_m", 0.15))
+	var y := top + Sea.surface_shift(world, p.x, p.z, true) + SeaWaves.height(world, p.x, p.z) - float(cfg(e).get("draft_m", 0.15))
 	while (my + 1) * 0.5 > y:
 		if VoxelDefs.is_solid(world.get_micro(mx, my, mz)):
 			return (my + 1) * 0.5 - p.y   # aground
@@ -278,7 +278,7 @@ static func ride(world: VoxelWorld, e: Dictionary) -> Dictionary:
 		return out
 	var h := SeaWaves.height(world, p.x, p.z)
 	var draft := float(cfg(e).get("draft_m", 0.15))
-	var still := float(Basins.SEA_LEVEL + 1) + Sea.surface_shift(world, p.x, p.z)
+	var still := float(Basins.SEA_LEVEL + 1) + Sea.surface_shift(world, p.x, p.z, true)
 	var off := p.y + float(out["lift"]) + draft - still - h
 	if absf(off) > (1.5 if e.has("rider") else 0.01):
 		return out   # not on the sea's surface (on a deck, a pile, the bed)
