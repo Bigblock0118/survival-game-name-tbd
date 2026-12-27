@@ -172,7 +172,7 @@ var _half := PackedInt32Array()          # BlockRegistry half_base: half-height 
 var _half_top := PackedInt32Array()      # BlockRegistry half_top: what fills a half block's upper half (air, or water on a bed)
 var _step := PackedByteArray()           # BlockRegistry step: how a piece stands over a half-height step (HalfSteps)
 var _sill := PackedFloat32Array()        # BlockRegistry sill: a door's threshold box over a step, 6 floats per state
-var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
+var _uniform := {}                       # byte -> shared PackedByteArray for uniform chunks
 
 
 ## Generate a world from the seed. Only the generator's per-column data, the
@@ -589,10 +589,20 @@ func refresh_tables() -> void:
 	_sill = BlockRegistry.tables()["sill"]
 
 
-## A chunk the generator just wrote: identity palette, no data, and a uniform
-## chunk shares one array per block state (most of the sky is all air).
+## A chunk the generator just wrote: the identity palette and the states past
+## it the generator wrote there (`gen_extra`), no data, and a uniform chunk
+## shares one array per byte (most of the sky is all air; the bytes mean the
+## same in every chunk only up to the identity palette, but each chunk reads
+## them through its own palette).
 func _after_generate(c: ChunkData) -> void:
-	c.reset_palette(BlockRegistry.tables()["identity"])
+	var ident: PackedInt32Array = BlockRegistry.tables()["identity"]
+	if c.gen_extra.is_empty():
+		c.reset_palette(ident)
+	else:
+		var pal := ident.duplicate()
+		pal.append_array(c.gen_extra)
+		c.reset_palette(pal)
+		c.gen_extra = PackedInt32Array()
 	c.data = {}
 	c.modified = false
 	c.blocks_shared = false
@@ -615,8 +625,8 @@ func has_column_data() -> bool:
 ## Store one chunk column's generator data (see `columns`). The arrays are
 ## kept as given: pass copies of anything a worker still holds.
 func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Array,
-		flows: PackedVector2Array, grounds: PackedByteArray, tops: PackedInt32Array,
-		halves: PackedByteArray) -> void:
+		flows: PackedVector2Array, grounds: PackedInt32Array, tops: PackedInt32Array,
+		halves: PackedInt32Array) -> void:
 	if not _async_jobs.is_empty():
 		prefill_poll(true)   # fill workers read `columns` (see `_chunk_raw`)
 	# Pools behind dams keep their raised water when a column comes back
@@ -922,7 +932,7 @@ func wet_over(c: Array, i: int, top: int) -> bool:
 		return true
 	if top < 0 or top != h:
 		return false
-	var hv := int((c[5] as PackedByteArray)[i])
+	var hv: int = (c[5] as PackedInt32Array)[i]
 	return hv != 0 and hv < _half_top.size() and _half_top[hv] == VoxelDefs.WATER
 
 
@@ -941,7 +951,7 @@ func soil_at(x: int, z: int) -> Vector3i:
 	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return Vector3i(-1, -1, -1)
-	var gr: PackedByteArray = c[3]
+	var gr: PackedInt32Array = c[3]
 	var i := ((x & 15) + (z & 15) * 16) * 3
 	return Vector3i(gr[i], gr[i + 1], gr[i + 2])
 
