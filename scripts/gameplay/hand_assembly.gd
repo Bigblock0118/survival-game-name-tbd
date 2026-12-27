@@ -101,6 +101,9 @@ static func match_recipe(a: GameAuthority, pid: int) -> String:
 				fits.append(str(rid))
 	if fits.is_empty():
 		return ""
+	# Identical parts. F swaps the pair before the first join.
+	if fits.has("arrow") and fits.has("dart"):
+		return "arrow" if main["item"] == "arrowhead" else "dart"
 	for rid in fits:
 		if CraftChoices.last_pick(a, pid, str(GameData.recipe(rid)["input"])) == rid:
 			return rid
@@ -502,12 +505,16 @@ static func piece_look(st: Dictionary) -> String:
 
 ## Why a staged recipe isn't worked on the ground (the pick list, laying).
 static func ground_refusal(r: Dictionary) -> String:
+	if r["output"] == "dart":
+		return "Make a dart in your hands: arrowhead in your off-hand, willow rod in your main hand, hold R."
 	return "The %s is put together in your hands: hold the %s in your off-hand (F) and %s in your hand, then hold R." % [
 		ItemDefs.item_name(str(r["output"])).to_lower(), ItemDefs.item_name(str(r["input"])).to_lower(), _part_words(r, 0)]
 
 
 ## The short form for the pick list's greyed row.
 static func ground_short(r: Dictionary) -> String:
+	if r["output"] == "dart":
+		return "hold R with a willow rod in hand and an arrowhead in the off-hand"
 	return "made in your hands: hold R with the %s and %s" % [ItemDefs.item_name(str(r["input"])).to_lower(), _part_words(r, 0)]
 
 
@@ -575,8 +582,38 @@ static func progress(a: GameAuthority, pid: int) -> float:
 	return clampf(float(j.get("hits", 0)) / maxf(1.0, float(j.get("total", 1))), 0.0, 1.0)
 
 
+static func can_take_apart(a: GameAuthority, pid: int) -> bool:
+	return Inventory.held(a.inventory(pid)) == null and is_piece(_off(a, pid))
+
+
+static func take_apart(a: GameAuthority, pid: int) -> Dictionary:
+	if a.vitals(pid).get("asleep", false) or not can_take_apart(a, pid):
+		return a._fail(pid, "")
+	var wp: Dictionary = _off(a, pid)["piece"]["wp"]
+	if not a._rate_ok(pid, 1.0):
+		return {"ok": false, "reason": "rate"}
+	# Consume first. Replay cannot return these parts a second time.
+	Inventory.remove(a.inventory(pid), Hands.OFFHAND, 1)
+	a.players[pid].erase(JOB)
+	var stock: Dictionary = wp.get("prepared_src", wp["src"])
+	var back := [stock]
+	var prior: Dictionary = stock.get("prepared", {}).get("wp", {}).get("taken", {})
+	for key: String in wp["taken"]:
+		var parts: Array = wp["taken"][key]
+		back.append_array(parts.slice(prior.get(key, []).size()))
+	var dropped := false
+	for part: Dictionary in back:
+		if Workpieces._give_or_drop(a, pid, part.duplicate(true), a.players[pid]["pos"]) >= 0:
+			dropped = true
+	a.inventory_changed.emit(pid)
+	a.feedback.emit(pid, "Taken apart. No room for some parts: look at your feet." if dropped else "Taken apart.")
+	return {"ok": true, "action": "take_apart"}
+
+
 ## A line for the hint box: what holding R would make now, or "".
 static func hint_text(a: GameAuthority, pid: int) -> String:
+	if can_take_apart(a, pid):
+		return "Hold R to take the unfinished piece apart and recover its parts."
 	var rid := match_recipe(a, pid)
 	if rid == "":
 		# An unfinished piece held with nothing that fits it: what it wants next.
@@ -747,6 +784,7 @@ static func _finish_join(a: GameAuthority, pid: int, rid: String, p: Dictionary,
 		var in_st: Dictionary = Inventory.remove(inv, _stock_addr(a, pid, rid), 1)
 		if in_st.has("prepared"):
 			wp = (in_st["prepared"]["wp"] as Dictionary).duplicate(true)   # hammered and ground on the ground first
+			wp["prepared_src"] = in_st
 		else:
 			wp = Crafting.make_workpiece(in_st, Vector3.ZERO, _hand_surface(r))
 			wp.erase("pos")   # it lives in a hand, not in the world
@@ -761,8 +799,13 @@ static func _finish_join(a: GameAuthority, pid: int, rid: String, p: Dictionary,
 	# glued, its binding not needed) it stays a piece, so the binding can still
 	# go on, and an empty off-hand finishes it (question 92304).
 	var done := j >= js.size() - 1
+	var remainder := {}
 	if addr != "":
 		Inventory.remove(inv, addr, 1)   # the piece, now worked on, goes back where it was
+	elif rid in ["arrow", "dart"]:
+		addr = Inventory.selected_addr(inv)
+		if Inventory.held(inv) != null:
+			remainder = Inventory.remove(inv, addr, int(Inventory.held(inv)["count"]))
 	elif Inventory.held(inv) == null:
 		addr = Inventory.selected_addr(inv)   # the main hand the haft left
 	elif _off(a, pid) == null:
@@ -786,6 +829,8 @@ static func _finish_join(a: GameAuthority, pid: int, rid: String, p: Dictionary,
 	var dropped := -1
 	if addr != "" and Inventory.get_slot(inv, addr) == null:
 		Inventory._put(inv, addr, piece)
+		if not remainder.is_empty():
+			dropped = Workpieces._give_or_drop(a, pid, remainder, a.players[pid]["pos"])
 	else:
 		dropped = Workpieces._give_or_drop(a, pid, piece, a.players[pid]["pos"])
 	a.inventory_changed.emit(pid)
