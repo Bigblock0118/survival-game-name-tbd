@@ -1,0 +1,9 @@
+{
+	"_about": "Faces and icons of the plank building parts, drawn by tools/items/plank_parts_art.py (Block approved the weathered look, 2026-12-27).",
+	"blocks": {
+		"PLANK_BLOCK": {"top": ["plank_block_top"], "side": ["plank_block"], "bottom": ["plank_block_top"]},
+		"PLANK_FLOOR": {"top": ["plank_block_top"], "side": ["plank_block"], "bottom": ["plank_block_top"]},
+		"WOODEN_STAIRS": {"top": ["plank_block_top"], "side": ["plank_block"], "bottom": ["plank_block_top"]}
+	},
+	"items": {"plank_block": "plank_block", "plank_floor": "plank_floor", "wooden_stairs": "wooden_stairs"}
+}

@@ -46,7 +46,7 @@ const SHELTERED := ["shelter", "solid_shelter"]
 ## seal a gap but carry no roof, so they are left out (the shelter path review,
 ## 2026-12-24: brush walls, cob and wall logs were not counted).
 const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
-	"wall_log", "cob", "wattle_daub_block", "log_block", "mud_brick_block"]
+	"wall_log", "cob", "wattle_daub_block", "log_block", "mud_brick_block", "plank_block"]
 const DOORS := ["hurdle_door", "plank_door"]
 const EVENING_H := 15.0       # from here the steps to a fire say "Before dark"
 const NIGHT_FROM_H := 18.0     # the first-night lines show from dusk ...

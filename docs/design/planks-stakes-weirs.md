@@ -4,6 +4,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
 
 - Planks are split from raw timber with wooden wedges driven by a wooden mallet (the "drive" crafting tool).
   A bronze saw (tool action `saw`) cuts raw timber into 4 planks with no wedge instead of 2 (`saw_planks`; Block, question 3469 (a); `docs/design/copper-working.md`).
+  Planks build three parts (Block, 2026-12-27, questions 95101 and 95102 (a); first draft on branch `claude/plank-parts`): a plank block (4 planks, a whole sealing block like the log block, insulation 0.5), a plank floor (2 planks, a quarter-block-high piece that holds things up but seals and covers nothing, like a mat) and wooden stairs (3 planks, two half-block steps, four facings, placed rising away from the player, never joining a wall line; `Shapes.is_stairs`).
+  Each is made in the hands with the plank picked in the craft list (hold R), placed in one click, and comes back whole; their weathered faces are `plank_block` and `plank_block_top` (`tools/items/plank_parts_art.py`; Block asked for a rougher, weathered plank, 2026-12-27).
   A wooden mallet swung at lying raw timber with a wedge carried splits it into firewood at the best yield (0.9; `split.needs` on the mallet).
   Stakes (M5 leftovers, first draft) are pointed from poles; a pen hurdle (willow rods woven on 3 stakes) is placed like a panel only with a mallet carried (`drive_in`), and no land animal crosses one (`Animals.fenced_off`).
   Pen hurdles also stand in water, driven into the bed (right-click the water's surface; `Shapes.bed_block`): a wattle fish weir.
