@@ -9,6 +9,9 @@ extends RefCounted
 
 
 static func action(c: HintCtx, t: Dictionary) -> Array:
+	var lifted := StorageHints.rmb_lifted(c, t)   # a basket or box in both hands (Lifting)
+	if not lifted.is_empty():
+		return lifted
 	var st = c.held()
 	if st == null:
 		return []
