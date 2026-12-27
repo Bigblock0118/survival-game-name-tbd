@@ -2878,8 +2878,8 @@ func _test_walls(site: Vector3i) -> void:
 	# One weave makes 4 wattle panels from 4 panels' rods and poles (Block, question 2103).
 	var wr := GameData.recipe("wattle_panel")
 	var wx: Dictionary = wr.get("extras", {})
-	check(int(wr.get("count", 1)) == 4 and int(wx.get("withies", 0)) + 1 == 48 and int(wx.get("pole", 0)) == 12,
-		"one wattle weave makes 4 panels from 48 willow rods and 12 poles")
+	check(int(wr.get("count", 1)) == 4 and int(wx.get("withies", 0)) + 1 == 32 and int(wx.get("pole", 0)) == 8,
+		"one wattle weave makes 4 panels from 32 willow rods and 8 poles, a pen hurdle's rods for each panel")
 	# Saves keep the facing and open state by name.
 	var c := world.chunk_at(Vector3i(w.x >> 4, w.y >> 4, w.z >> 4))
 	var saved: Dictionary = c.to_save()

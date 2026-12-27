@@ -10,7 +10,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 95102. **Which new parts come first, if (b) or (c)?**
        Options: (a) **planks first: plank block, plank floor slab, then stairs** (recommended: the wood is already made by hand and nothing today places it); (b) stone first: cut-stone block and stone stairs; (c) stairs and floors first, in wood and stone together.
        Each part needs its art previewed to Block before it goes in (the blocky voxel style).
+       **Answered by Block (2026-12-27, on a card): (a), planks first: plank block, plank floor slab, then stairs.**
 95103. **Should the first shelter be made cheaper to build?**
        The cheap kinds (brush walls and bough roofs) exist but nothing points a new player at them, and a wattle weave costs 48 rods and 12 poles for 4 panels.
        Options: (a) **hint the cheap shelter in the start tips and the shelter goal, no balance change** (recommended: no numbers change); (b) hint it and cut the wattle weave's rods and poles; (c) leave it.
        This is about materials and hints, not placing; it is asked here because Block saw no shelter by night 3.
+       **Answered by Block (2026-12-27, on a card): (b), hint it and cut the wattle weave's cost.** Built on this branch: start tip 6 and the shelter hint name the cheap kind (pole uprights, brush walls, a bough roof; `ProgressHints.shelter_hint`, `shelter_brush`), and one wattle weave now takes 32 willow rods and 8 poles for its 4 panels (was 48 and 12), a pen hurdle's 8 rods for each panel.

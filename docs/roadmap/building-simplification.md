@@ -193,6 +193,8 @@ Mockups for the three options: `previews/building-round-2/` in the project folde
 - **Leak marks and beam readout: first draft on branch `claude/project-thread-1owzwu` (pull request 951).**
   Open gaps of the room you stand in are outlined in red (`Shelters.room_at` "gaps", `LeakMarkers`), and a placed beam or rafter says how much of its span it uses (`BuildHints`).
   Checks: `tests/smoke_build_aids.gd`.
+- **Cheaper first shelter (question 95103 (b), answered by Block 2026-12-27): first draft on the same branch.**
+  The start tip and shelter hints name brush walls and a bough roof, and one wattle weave takes 32 rods and 8 poles instead of 48 and 12.
 - **Not built yet from option A:** colouring beams and rafters in the world by load, and a warning of what would fall before a swing at a post, beam or wall.
   The warning needs a way to ask "what would settle if this block went" without changing the world, which the settle code (`Shapes.settle`, `Beams.settle`, `Roofs.settle`) doesn't have; it is the next step for option A.
-- **Next:** the new parts (planks and floors first, stairs, cut stone and brick, ladder), each its own pull request with art previewed to Block first (question 95102).
+- **Next:** the new parts, planks first (plank block, plank floor slab, stairs; question 95102 (a), answered by Block 2026-12-27), then cut stone and brick and a ladder, with the plank art previewed to Block first.
