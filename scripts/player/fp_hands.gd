@@ -163,6 +163,39 @@ static func _arm(parent: Node3D, n: String, wrist: Vector3, elbow: Vector3, w: f
 	mi.set_meta("len", wrist.distance_to(elbow))
 	mi.set_meta("box_len", wrist.distance_to(elbow) + sink)
 	mi.set_meta("rest_dir", dir)
+	mi.transform = Transform3D(_arm_basis(dir), mi.position)
+	# The wrist: a short block turned halfway between the fist and the
+	# forearm, so the bend steps down in two small turns instead of one
+	# sharp corner (Block, 2026-12-27: "smoothed out more").
+	var wb := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	var wsz := _v(cfg().get("wrist_box"), Vector3(0.98, 0.05, 0.98))
+	bm.size = Vector3(w * wsz.x, wsz.y, w * wsz.z)
+	wb.mesh = bm
+	wb.material_override = m
+	wb.name = n.replace("arm", "wrist")
+	parent.add_child(wb)
+	_place_wrist(wb, wrist, dir)
+
+
+## A forearm's turn: y along it, x kept as near the fist's x (right) as it
+## can be, so its side faces run on from the fist's instead of rolling.
+static func _arm_basis(y: Vector3) -> Basis:
+	var x := Vector3.RIGHT - y * y.dot(Vector3.RIGHT)
+	if x.length() < 0.1:
+		x = y.cross(Vector3.FORWARD)
+	x = x.normalized()
+	return Basis(x, y, x.cross(y))
+
+
+## Puts a wrist block at the wrist, turned halfway between the fist (its
+## tilt) and the forearm running toward `dir`.
+static func _place_wrist(wb: Node3D, wrist: Vector3, dir: Vector3) -> void:
+	var fist := Quaternion(Basis.from_euler(Vector3(deg_to_rad(float(cfg().get("tilt", -35.0))), 0, 0)))
+	var up := -dir
+	var ab := _arm_basis(up)
+	var q := fist.slerp(Quaternion(ab.orthonormalized()), 0.5)
+	wb.transform = Transform3D(Basis(q), wrist - up * float(cfg().get("wrist_drop_m", 0.018)))
 
 
 ## How far a forearm's box reaches back into its fist past the wrist, m.
@@ -191,12 +224,13 @@ static func aim(hands: Node3D, side: String, to, hand = null) -> void:
 	if to != null and ((to as Vector3) - a).length() > 0.05:
 		y = ((to as Vector3) - a).normalized()
 		length = ((to as Vector3) - a).length()
-	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
-	if x.dot(Vector3.RIGHT) < 0.0:
-		x = -x
 	var sink := float(mi.get_meta("box_len")) - rest_len
 	var box := length + sink
-	mi.transform = Transform3D(Basis(x, y * (box / (rest_len + sink)), x.cross(y)), a - y * sink + y * box * 0.5)
+	var b := _arm_basis(y)
+	mi.transform = Transform3D(Basis(b.x, b.y * (box / (rest_len + sink)), b.z), a - y * sink + y * box * 0.5)
+	var wb := hands.get_node_or_null("wrist_" + side) as Node3D
+	if wb != null:
+		_place_wrist(wb, a, y)
 
 
 ## Where a forearm ("r" or "l") of the hands built by build() starts, in the
