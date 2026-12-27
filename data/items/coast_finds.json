@@ -6,7 +6,7 @@
 			"category": "material",
 			"stage": "raw",
 			"weight": 0.5,
-			"stack": 16,
+			"stack": 32,
 			"bundle": true,
 			"cure_speed": 2.0,
 			"starts_pile": true,
@@ -93,7 +93,7 @@
 			"category": "part",
 			"stage": "basic",
 			"weight": 0.003,
-			"stack": 16,
+			"stack": 32,
 			"_about": "A hook ground from a mussel shell on sandstone (asked for by Kyle, 2026-12-24, question 4952). Brittler than bone: tied to a line it makes a shell hook and line, which catches fish better than a gorge and not as well as a bone hook.",
 			"parts": [
 				{
@@ -117,7 +117,7 @@
 			"category": "part",
 			"stage": "basic",
 			"weight": 0.03,
-			"stack": 4,
+			"stack": 8,
 			"parts": [
 				{
 					"role": "binding",
@@ -156,7 +156,7 @@
 			"category": "material",
 			"stage": "basic",
 			"weight": 0.03,
-			"stack": 8,
+			"stack": 16,
 			"_about": "Twelve shell beads on a cord (asked for by Kyle, 2026-12-24, question 4952): an ornament the bands trade for. Not worn yet: there is no neck slot (question 4958).",
 			"parts": [
 				{
