@@ -122,7 +122,9 @@ static func time_text(unix: int) -> String:
 
 ## A seed for a new world (Block, question 750: every new world is different).
 static func random_seed() -> int:
-	return randi() % 2000000000 + 1
+	# LOOK BUILD ONLY (never merged): every new world uses the test seed, so the ruins
+	# in docs/report/2026-12-27-stone-age-ruins.md are where the look list says.
+	return DEFAULT_SEED
 
 
 static func info_path(id: String) -> String:
