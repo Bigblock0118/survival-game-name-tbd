@@ -18,7 +18,7 @@ extends RefCounted
 ## use), which stands and is quick to walk on (Trails.ground_speed).
 
 ## Loose block type -> the block it is tamped into.
-const TAMPS := {"loose_dirt": "packed_earth", "loose_clay": "packed_earth", "loose_gravel": "packed_gravel", "gravel": "packed_gravel"}
+const TAMPS := {"loose_dirt": "packed_earth", "loose_clay": "packed_earth", "loose_subsoil": "packed_earth", "loose_gravel": "packed_gravel", "gravel": "packed_gravel"}
 
 
 ## The tamp entry of the held item, or {}.

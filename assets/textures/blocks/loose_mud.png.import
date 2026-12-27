@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c3csjtadnyov8"
+path="res://.godot/imported/loose_mud.png-8a32b9cc9361b7c24bfaf2a3c50f72cd.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/loose_mud.png"
+dest_files=["res://.godot/imported/loose_mud.png-8a32b9cc9361b7c24bfaf2a3c50f72cd.image"]
+
+[params]
+

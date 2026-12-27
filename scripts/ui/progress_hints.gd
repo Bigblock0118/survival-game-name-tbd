@@ -46,7 +46,7 @@ const SHELTERED := ["shelter", "solid_shelter"]
 ## seal a gap but carry no roof, so they are left out (the shelter path review,
 ## 2026-12-24: brush walls, cob and wall logs were not counted).
 const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
-	"wall_log", "cob", "wattle_daub_block", "log_block", "mud_brick_block"]
+	"wall_log", "cob", "wattle_daub_block", "log_block", "mud_brick_block", "plank_block", "stone_block", "brick_block"]
 const DOORS := ["hurdle_door", "plank_door"]
 const EVENING_H := 15.0       # from here the steps to a fire say "Before dark"
 const NIGHT_FROM_H := 18.0     # the first-night lines show from dusk ...
@@ -481,7 +481,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
 		"dressed": dressed_warm(inv),
-		"hand_craft": HandAssembly.hint_text(authority, pid) if held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held)) else ""}
+		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}
 
 
 ## {"id", "text"} of the hint to show now, or {} (hints off, all steps done,

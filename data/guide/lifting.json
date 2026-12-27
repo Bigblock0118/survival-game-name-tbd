@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide page for carrying a full basket, box or jar in both hands (Lifting; Block, question 95505 (a), 2026-12-27).",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "lifting",
+					"title": "Carrying a full basket or box",
+					"text": [
+						"A full {item:storage_basket|storage basket}, {item:plank_box|plank box} or {item:storage_jar|storage jar} doesn't have to be emptied to move it. Aim at it and press [b]Shift+E[/b]: you lift it whole, with everything in it, in both hands. The box under the crosshair shows what it weighs.",
+						"Only one that isn't too heavy can be lifted: the limit is about what a pack frame carries. A heavier one has to be emptied a little, or loaded on a {item:travois|drag sled} or {item:plank_sledge|sledge} (see {entry:carrying|carrying}).",
+						"[b]While you carry it[/b] you walk slower the heavier it is, and you can't sprint, climb a ladder, swim or pull a hauler. Both hands are busy: tools, E, eating and drinking wait until it's down, and you need your off-hand empty to lift it.",
+						"[b]Setting it down.[/b] Right click sets it down where you aim, on clear ground. Shift+E sets it down on the ground just ahead of you. Right click at a drag sled, sledge or boat sets it on board: it rides there and weighs on the load. Open the sled or boat (E) and press [b]Lift it off[/b] to take it back into your arms. A sledge takes two, the others one.",
+						"Deep water, a fall that hurts you or dying makes you set it down where you are, still full. Nothing in it is lost."
+					]
+				}
+			]
+		}
+	]
+}

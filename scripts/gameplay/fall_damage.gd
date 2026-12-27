@@ -242,6 +242,9 @@ static func land(a: GameAuthority, pid: int, drop_m: float, at: Vector3) -> Dict
 		v[SPRAIN] = maxf(had, sprain)
 		lines.append("You've sprained your ankle: you'll limp, and can't sprint, for about %d game hours." % ceili(sprain_left(v)) if had <= 0.0
 			else "Your sprained ankle is worse: about %d game hours more of limping." % ceili(sprain_left(v)))
+	if Lifting.is_lifting(a, pid):
+		lines.append("You drop the %s as you land." % Lifting.name_of(Lifting.held(a, pid)))
+		Lifting.drop(a, pid, pos)   # a hurtful fall shakes a basket or box from your arms (Lifting)
 	if Survival.health(v) <= 0.0:
 		PlayerSurvival.die(a, pid, "fall")
 		out["died"] = true
