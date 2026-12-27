@@ -14,7 +14,7 @@ static func run(t) -> void:
 	_data(t)
 	var sd: int = t.world.world_seed
 	var domes := Geology.domes(sd)
-	t.check(domes.size() == 3 or domes.size() == 6, "a world has one or two granite domes (%d)" % (domes.size() / 3))
+	t.check(domes.size() == 3 or domes.size() == 6, "the near map has one or two granite domes (%d)" % (domes.size() / 3))
 	var strata: FastNoiseLite = Geology.noises(sd)[0]
 	var ok := 0
 	for i in range(0, domes.size(), 3):
@@ -42,7 +42,7 @@ static func run(t) -> void:
 			var r2 := Vector2i(floori(d2[i] / Geology.REGION), floori(d2[i + 1] / Geology.REGION))
 			if WorldGenerator.in_first_map(r2) or not Geology.vent_of(r2.x, r2.y, s2 * 7919).is_empty() or absi(r2.x) > 15 or absi(r2.y) > 15:
 				bad += 1
-	t.check(bad == 0, "every seed has one or two domes, out of the first map and its volcanic fields, inside the map (%d bad)" % bad)
+	t.check(bad == 0, "every seed has one or two nearby domes, out of the first map and its volcanic fields, inside the map (%d bad)" % bad)
 	if domes.size() >= 3:
 		_dome(t, sd, domes.slice(0, 3), strata)
 

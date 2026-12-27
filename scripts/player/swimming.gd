@@ -80,10 +80,17 @@ static func climb_velocity(mover: VoxelMover, world: VoxelWorld, pos: Vector3, w
 	return sqrt(2.0 * Player.GRAVITY * maxf(rise, 0.0))
 
 
+## Ignore the low swell on a calm day. The shore fade is in roughness.
+static func rough_share(world: VoxelWorld, pos: Vector3) -> float:
+	var start := float(cfg()["rough_from_m"])
+	var height := SeaWaves.roughness(world, pos.x, pos.z)
+	return clampf((height - start) / (float(SeaWaves.cfg()["storm_m"]) - start), 0.0, 1.0)
+
+
 ## One movement step while swimming. `wish` is the horizontal input (length
 ## up to 1); `up` is Space, `down` is Ctrl. Returns {pos, vel, on_floor, climbed}.
 static func step(mover: VoxelMover, world: VoxelWorld, pos: Vector3, vel: Vector3, on_floor: bool,
-		wish: Vector3, up: bool, down: bool, speed_factor: float, delta: float, can_climb := true) -> Dictionary:
+		wish: Vector3, up: bool, down: bool, speed_factor: float, delta: float, can_climb := true, drift := Vector2.ZERO) -> Dictionary:
 	var c := cfg()
 	var surface := surface_at(world, pos)
 	var swim_up := float(c["swim_up_mps"])
@@ -108,7 +115,7 @@ static func step(mover: VoxelMover, world: VoxelWorld, pos: Vector3, vel: Vector
 			if cv > 0.0:
 				vel.y = cv
 				climbed = true
-	var cur := current_at(world, pos)
+	var cur := current_at(world, pos) + drift
 	# The sea's waves carry a swimmer up and down with the water, less the
 	# deeper they are (SeaWaves; Kyle, 2026-12-26: a storm sea rises faster
 	# than anyone swims, so without it every crest went over their head).

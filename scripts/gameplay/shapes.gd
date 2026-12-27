@@ -249,7 +249,12 @@ static func state_facing(first: int, facing: String, inset := "") -> int:
 ## walls, doors, shutters, hurdles and drive fences.
 static func is_line_piece(s: int) -> bool:
 	return BlockRegistry.property(s, "facing") != "" and BlockRegistry.property(s, "end") == "" \
-		and BlockRegistry.property(s, "pitch") == ""
+		and BlockRegistry.property(s, "pitch") == "" and not is_stairs(s)
+
+
+## Wooden stairs face along the way they rise, so they never join a wall line.
+static func is_stairs(s: int) -> bool:
+	return BlockRegistry.type_name(s) == "wooden_stairs"
 
 
 ## The axis a line piece in state s runs along: "x" (facing north or south)

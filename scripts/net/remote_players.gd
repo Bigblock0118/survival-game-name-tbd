@@ -70,6 +70,8 @@ func _process(delta: float) -> void:
 		var target: Vector3 = p["pos"]
 		n.position = target if n.position.distance_to(target) > 4.0 else n.position.lerp(target, clampf(delta * EASE, 0.0, 1.0))
 		var model: Node3D = n.get_node("PlayerModel")
+		var lifted = p.get("lifted")
+		LiftViews.sync(model, lifted if lifted is Dictionary else {}, LiftViews.ON_BODY)   # a basket or box in both hands (Lifting)
 		# The camera looks down -Z at yaw 0; the model faces +Z.
 		model.rotation.y = lerp_angle(model.rotation.y, _body_yaw(p), clampf(delta * EASE, 0.0, 1.0))
 		var asleep := bool((p["vitals"] as Dictionary).get("asleep", false))

@@ -24,8 +24,9 @@ static func run(t) -> void:
 		"materials": {"bronze": {"category": "metal"}, "oak": {"category": "wood"}},
 		"recipes": {"cut": {"form": "axe", "stages": [{"form": "axe"}], "metals": ["bronze"]}},
 	}
+	_action_cases(t, db)
 	var errors: Array[String] = []
-	DataRefs.new().validate(db, errors)
+	DataRefs.new().validate(db, errors, db.get("trade", {}))
 	t.check(errors.is_empty(), "valid references pass: %s" % str(errors))
 	var cases := {
 		"items": ["ok.grinds_into", "ok.bakes_into", "ok.draws_into.item", "ok.saws_into.item",
@@ -51,15 +52,54 @@ static func _bad(t, db: Dictionary, file: String, path: String, id: String) -> v
 	for i in keys.size() - 1:
 		row = row[int(keys[i])] if row is Array else row[keys[i]]
 	var key := keys[-1]
-	if key == "uses":
+	if key == "uses" or path.ends_with("mould.needs"):
 		row[key] = {id: 1}
 	elif row[key] is Array:
 		row[key][0] = id
 	else:
 		row[key] = id
 	var errors: Array[String] = []
-	DataRefs.new().validate(db, errors)
+	DataRefs.new().validate(db, errors, db.get("trade", {}))
 	var label := file + ".json " + path.replace(".0.", "[0].")
 	t.check(errors.size() == 1 and errors[0].contains(file + ".json")
 		and errors[0].contains(label.get_slice(" ", 1)) and errors[0].contains(id),
 		"%s rejects %s: %s" % [label, id, str(errors)])
+
+
+static func _action_cases(t, db: Dictionary) -> void:
+	var cases := {
+		"survival": {
+			"spoilage.pickling.jar_items": ["ok"], "spoilage.pickling.never": ["ok"],
+			"spoilage.salting.food_items": ["ok"], "spoilage.salting.hides_rot_into": ["ok"],
+			"spoilage.salting.cheese_items": ["ok"], "soaking_jars.bark": "ok",
+			"soaking_jars.jar_items": ["ok"], "power.belt.items": ["ok"], "mills.grinds": ["ok"],
+			"hydration.liquids.linseed_oil.finish.items": ["ok"],
+			"hydration.liquids.rendered_fat.melts": ["ok"],
+			"hydration.liquids.curds_whey.dairy.strains.item": "ok",
+		},
+		"fire": {"fuel_once_going": ["ok"], "heat_treat.items": ["ok"], "stew.thickeners": ["ok"]},
+		"items": {
+			"ok.tool.split.needs": "ok", "ok.drive_in": "ok", "ok.mould.needs": {"ok": 1},
+			"ok.mould.metals": ["bronze"], "ok.pot_lid.closes": ["ok"], "ok.lop.tools": ["carve"],
+			"ok.tap.bore_with": ["stitch"], "ok.quarried.from": "granite",
+		},
+		"metal": {"smith_tongs.item": "ok", "smelting.dross.items": ["ok"],
+			"smelting.dross.skim_with": ["ok"], "smelting.pour_tongs.heavy": ["ok"]},
+		"animals": {"weirs.piece": "ok", "footprints.mud_on": ["dirt"]},
+		"trade": {"band.wear.all.shirt": "ok", "band.wear.cold.hat": "ok",
+			"band.wear.mats.shirt": "oak", "band.wear.furs": ["oak"], "band.copper_carried": ["o"]},
+		"discovery": {"old_sites.kinds.mound.earth": "dirt", "old_sites.kinds.heap.rubble": "granite_rubble"},
+		"plants": {"reaping.sweeps": ["flax"], "trails.trample": ["flax"]},
+	}
+	db["trade"] = {}
+	for file in cases:
+		for path in cases[file]:
+			var row: Dictionary = db[file]
+			var keys: PackedStringArray = path.split(".")
+			for i in keys.size() - 1:
+				row = row.get_or_add(keys[i], {})
+			row[keys[-1]] = cases[file][path]
+			_bad(t, db.duplicate(true), file, path, "typo")
+	_bad(t, db.duplicate(true), "items", "ok.mould.metals", "oak")
+	db.items.ok.quarried = [{"from": "granite"}]
+	_bad(t, db.duplicate(true), "items", "ok.quarried.0.from", "typo")

@@ -442,6 +442,8 @@ func fast(pid: int = -1) -> Array:
 		ids.append(id)
 		pos.append_array([ep.x, ep.y, ep.z, float(e.get("yaw", 0.0))])
 	var out: Array = [{"moves": moves, "hours": clock.hours, "scale": clock.time_scale}]
+	if near != Vector3.INF:
+		out[0]["swim_drift"] = authority.swim_drift(near)
 	var i := 0
 	while i < ids.size():
 		var n := mini(FAST_ANIMALS, ids.size() - i)
@@ -563,6 +565,8 @@ static func mirror_players(authority: Object, pl: Dictionary, pd: Dictionary, go
 ## their views keep following them.
 static func apply_fast(d: Dictionary, entities: EntityManager, authority: GameAuthority, clock: GameClock,
 		local_pid: int) -> void:
+	if authority is ReplicaAuthority and d.has("moves"):
+		(authority as ReplicaAuthority).host_drift = d.get("swim_drift", Vector2.ZERO)
 	var moves: Dictionary = d.get("moves", {})
 	for pid in moves:
 		if pid == local_pid or not authority.players.has(pid):

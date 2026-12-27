@@ -93,6 +93,7 @@ The details are first-draft ideas, and the open choices are under "Open question
 
 **Tracks to read and follow (decided by Block, question 2214, 2026-12-22: players and animals):** the snow footprints decided in question 78 are built for players and animals together.
 Animals leave tracks in snow, mud and sand that fade over hours, and the crosshair reads them ("deer tracks, a few hours old").
+Hours-old tracks can lead to a newly appeared animal or herd (Block, answer 3551), first draft on main (pull request 962).
 Kyle picked it to build on 2026-12-23: first draft on main (pull request 657) (`Footprints`, `FootprintViews`; design in `docs/design/footprints.md`), with its open choices in questions 3550 to 3553.
 Kyle looked at them in the game on his own graphics card (2026-12-23): "the foot prints look good".
 **Shoe prints (asked for by Kyle, 2026-12-23):** a player wearing shoes leaves the outline of the shoe instead of a bare foot, one outline for each kind of footwear, in the same pull request.

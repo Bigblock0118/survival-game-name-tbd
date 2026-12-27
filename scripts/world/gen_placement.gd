@@ -38,6 +38,7 @@ static func entities_for_column(gen: WorldGenerator, cc: Vector2i, n: Dictionary
 	out.append_array(GroundStone.place_basin_slabs(gen, gen._bfords_of(Vector2i(floori(float(r.position.x) / WorldGenerator.REGION), floori(float(r.position.y) / WorldGenerator.REGION))), r))
 	out.append_array(_cave_finds(gen, cc))
 	out.append_array(_volcanic_stones(gen, r))
+	out.append_array(MarkerStones.place(gen, r))   # stones that show the rock below (Block, 2026-12-27)
 	return out
 
 
@@ -1004,7 +1005,7 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	var top := gen.gen_ground(x, gen._surface(x, z), z)
 	# On the wildwood's leaf litter only woodland plants come up: under the
 	# closed canopy there is little undergrowth.
-	if top != on and not (top == gen._forest_floor and where in FLOOR_WHERES) and not (where == "bog_pool" and top == VoxelDefs.CLAY):
+	if top != on and not (top == gen._forest_floor and where in FLOOR_WHERES) and not (where == "bog_pool" and (top == VoxelDefs.CLAY or top == gen._mud)):
 		return Vector3.INF
 	if (where == "taiga" or (where == "moor_taiga" and on == VoxelDefs.GRASS)) and _trees_around(gen, g, 5.0, false) == 0:
 		return Vector3.INF   # the dwarf shrubs and lichens of the taiga's floor grow under its trees

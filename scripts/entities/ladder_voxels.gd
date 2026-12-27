@@ -15,9 +15,15 @@ const HALF_W := 0.2
 const FACE_Z := 0.04
 
 
+const POLE := [Color8(170, 132, 90), Color8(158, 120, 80), Color8(180, 142, 98)]
+const WOOD_PEG := [Color8(196, 168, 124), Color8(178, 150, 108)]
+
+
 static func mesh(e: Dictionary) -> Mesh:
 	var steps := maxi(1, roundi(float(e.get("len", 1.0)) * 2.0))
 	var rung := float(RopeLadders.cfg().get("rung_m", 0.4))
+	if RopeLadders.is_wooden(RopeLadders.item_of(e)):
+		return VoxelShapes.cached("ladder.wood.%d.%d" % [steps, roundi(rung * 100.0)], _build_wood.bind(float(steps) * 0.5, rung))
 	return VoxelShapes.cached("ladder.%d.%d" % [steps, roundi(rung * 100.0)], _build.bind(float(steps) * 0.5, rung))
 
 
@@ -47,5 +53,25 @@ static func _build(length: float, rung: float) -> Mesh:
 		for s in [-1.0, 1.0]:
 			var x: float = HALF_W * s
 			g.box(Vector3(x - 0.03, y - 0.04, FACE_Z - 0.03), Vector3(x + 0.03, y + 0.04, FACE_Z + 0.04), KNOT)
+		y -= rung
+	return g.mesh()
+
+
+## The wooden ladder: two square pole rails down the face, rungs pegged through
+## them (a pale peg end at each rail), the rails running back over the edge to
+## two pegs driven into the top.
+static func _build_wood(length: float, rung: float) -> Mesh:
+	var g := VoxelShapes.new(CELL)
+	for s in [-1.0, 1.0]:
+		var x: float = HALF_W * s
+		g.box(Vector3(x - 0.035, -length + 0.02, FACE_Z - 0.01), Vector3(x + 0.035, 0.02, FACE_Z + 0.07), POLE)
+		g.box(Vector3(x - 0.035, 0.0, -0.3), Vector3(x + 0.035, 0.07, FACE_Z + 0.07), POLE)
+		g.box(Vector3(x - 0.02, 0.0, -0.37), Vector3(x + 0.02, 0.12, -0.31), WOOD_PEG)
+	var y := -0.25
+	while y > -length + 0.05:
+		g.box(Vector3(-HALF_W - 0.04, y - 0.03, FACE_Z + 0.0), Vector3(HALF_W + 0.04, y + 0.03, FACE_Z + 0.06), RUNG)
+		for s in [-1.0, 1.0]:
+			var x: float = HALF_W * s
+			g.box(Vector3(x - 0.012, y - 0.012, FACE_Z + 0.06), Vector3(x + 0.012, y + 0.012, FACE_Z + 0.08), WOOD_PEG)
 		y -= rung
 	return g.mesh()

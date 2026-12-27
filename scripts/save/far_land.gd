@@ -29,7 +29,9 @@ extends RefCounted
 ## filled), so a save never needs a file back. Nothing here is saved: a load
 ## or a world made again takes back what it needs (`take_all_back`, `take_back`).
 ## Co-op: the host stows by every player's position, like FarEntities; a
-## client steps nothing far (`ReplicaAuthority.tick`).
+## joined client stows its land's data too, by every player it knows of, but
+## lets no entity go, so it has no seed copies to stow (question 93001 (b),
+## `ReplicaAuthority._make_land_ahead`).
 
 const META := "far_land"
 ## Regions further than keep_m + STOW_M from every player are stowed, and

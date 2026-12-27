@@ -1,0 +1,27 @@
+{
+	"_about": "Field guide page for dogs, step one (Block, question 95508, 2026-12-27; Dogs, docs/design/husbandry.md). Keep it in step with data/animals.json husbandry.dog.",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "dogs",
+					"title": "Your dog",
+					"text": [
+						"Some wolves at night have pups at heel. Grab one with E (its mother comes for you), let it out onto the ground and feed it {item:meat_raw|raw meat}, {item:fish_raw|raw fish} or a {item:bone} again and again: it grows tame into your dog. See {entry:husbandry|keeping animals}.",
+						"[b]Follow or stay.[/b] Your dog follows at your heel. Press E on it to tell it to stay and guard the spot where it stands, and E again to call it back. From further off, use the emote wheel (hold B): [b]Come here[/b] calls your dogs running, [b]Stop[/b] makes them stay where they are. A dog only answers its owner.",
+						"[b]Guarding.[/b] A dog keeps foxes, wolves, badgers and bears off your stores and hives near it, so leave it at camp when you go out, or take it with you.",
+						"[b]Warnings.[/b] A dog smells danger long before you see it. When a wolf, bear, boar, lynx, fox or badger comes within a good distance, it stops, faces it and growls, and you hear which way.",
+						"[b]Fighting.[/b] A dog goes for an animal that hunts or charges you, or one that comes at the camp it guards. It bites and gets bitten: it can be badly hurt and it can die. It lets the animal go once it runs.",
+						"[b]Feeding.[/b] Right-click meat or fish onto your dog now and then. A dog left with nothing goes off to find its own food: it won't follow, guard, warn or come when called until you feed it. Leave it hungry for two days and it goes back to the wild for good."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"hound": ["dog"],
+		"whistle": ["dog"],
+		"guard": ["dog"]
+	}
+}

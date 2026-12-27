@@ -1,0 +1,20 @@
+{
+	"_about": "Field guide page for the surface marker stones, ore lumps and boulders (Block, 2026-12-27; MarkerStones, docs/design/marker-stones.md). Keep it in step with data/discovery.json markers.",
+	"chapters": [
+		{
+			"id": "maps_chapter",
+			"entries": [
+				{
+					"id": "marker_stones",
+					"title": "Reading the ground",
+					"text": [
+						"A loose stone on open ground is usually the rock under it. A {item:chert_nodule|granite cobble} lies over granite, a limestone one over limestone, and the soft sandstone and shale ones over those beds. Where the soil is thin and the rock close, there are more of them.",
+						"[b]Boulders.[/b] Big grey granite boulders stand about the country whatever lies under them: they were carried in long ago. A boulder of any other rock stands over its own: a tan one over sandstone, a pale one over limestone. Boulders come small and large, round and lumpy.",
+						"[b]Green lumps.[/b] A green-stained lump of {item:copper_ore} lying on the ground means copper ore close under it, within a few blocks of the surface. Dig there, or pan the nearest stream: see {entry:panning|panning}.",
+						"[b]Using them.[/b] Hard cobbles (granite, quartzite, basalt) can be struck into a hammerstone and knapped. Limestone, sandstone and shale are too soft to take an edge or the blows, but they tell you what you are standing on."
+					]
+				}
+			]
+		}
+	]
+}

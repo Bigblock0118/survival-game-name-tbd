@@ -36,3 +36,6 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   It works for a beam level with the top roof pieces or one block up, not where something stands on the beam or the roof climbs on over it.
   A lone side stays a lone side; two sides that meet close the ridge, gable ends too, and then the beam seals, keeps rain off and keeps heat in like the roof beside it (`Roofs.ridge_closed`, `ridge_coverings`; question 1810).
   An edit to a roof piece redraws the beam's chunk when it is a diagonal neighbour (`VoxelWorld.redraw_above_sides`).
+- What would fall and load colours (Block's option B, question 95101, 2026-12-27; first draft): `WhatIf.fall_if_removed` predicts a take-down's settling wave on `WhatIfWorld`, a read-only overlay of the world, using the real rules (`Shapes.supported`, `Beams.bears`, `Roofs.held`) and never writing to the world; a mined earth roof's cave-in (`Mining`) and slumping ground are not predicted.
+  `LoadMarkers` outlines the aimed run, or every run near you while you hold a beam or rafter pole: green under 80% of its span limit, amber to 100%, red past it (doubled in the colour-blind sets).
+

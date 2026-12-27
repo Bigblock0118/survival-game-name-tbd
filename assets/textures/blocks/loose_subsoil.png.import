@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bbwtcufhexjeq"
+path="res://.godot/imported/loose_subsoil.png-a90c03d05297e6b9ac75587a6fb4da56.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/loose_subsoil.png"
+dest_files=["res://.godot/imported/loose_subsoil.png-a90c03d05297e6b9ac75587a6fb4da56.image"]
+
+[params]
+
