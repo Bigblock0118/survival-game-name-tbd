@@ -16,7 +16,9 @@ const META := "survival_block_registry"
 const MAX_STATES := 65536
 const SUBDIV := 255
 ## States 0..IDENTITY_MAX-1 form every chunk's identity palette, so the world
-## generator can write state ids as raw bytes.
+## generator writes those state ids as raw bytes. It can write any later state
+## too: each chunk gets its own short list for those (ChunkData.gen_extra), so
+## a generated block can be anywhere in data/blocks.json.
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
@@ -326,8 +328,6 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 				if solid[s] == 1 or bd.has("shape") or bd.has("subdivides"):
 					errors.append("blocks.json: %s is a half block, so it can't be solid, a shape or subdivide" % tn)
 					solid[s] = 0
-				if s >= IDENTITY_MAX:
-					errors.append("blocks.json: half block %s must be within the first %d states (the generator writes it)" % [tn, IDENTITY_MAX])
 				half[s] = full
 				var up := _type_state(bd.get("half_top", ""), type_names, type_first, tn, "half_top", errors, 0)
 				half_top[s] = up

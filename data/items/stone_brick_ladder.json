@@ -1,0 +1,16 @@
+{
+	"_about": "The cut-stone block, fired-brick block and wooden ladder (Block, 2026-12-27, question 95101 option B). Art: tools/items/stone_brick_ladder_art.py.",
+	"items": {
+		"stone_block": {"name": "Cut-stone block", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "STONE_BLOCK",
+			"_about": "A whole block of wall: eight rubble stones squared with a hammerstone and laid dry in four courses. Placed like any block, with no facing; it comes back whole when taken down. Stone keeps heat in less than brick or logs.",
+			"look": {"shape": "box", "color": [0.62, 0.6, 0.55]}},
+		"brick_block": {"name": "Fired-brick block", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "BRICK_BLOCK",
+			"_about": "A whole block of brick wall: four fireclay bricks laid in lime mortar in two crossed rows. Placed like any block, with no facing; it comes back whole when taken down.",
+			"look": {"shape": "brick", "color": [0.78, 0.63, 0.47]}},
+		"wooden_ladder": {"name": "Wooden ladder", "category": "part", "stage": "basic", "weight": 3.2, "stack": 16,
+			"_about": "Two pole rails with sticks pegged through them for rungs (Block, 2026-12-27). Right-click it onto the top of firm ground or a floor at an edge to peg it there and let it down over the edge, as with the rope ladder; walk into it to climb. E at the top takes it up again. It needs no rope.",
+			"ladder": {"length_m": 4.0, "kind": "wood"},
+			"parts": [{"role": "spade_blade", "label": "Wood", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "rod", "color": [0.62, 0.48, 0.32]}}
+	}
+}

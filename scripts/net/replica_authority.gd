@@ -48,6 +48,9 @@ const FORWARDED := {
 	"request_store_take_up": [],
 	"request_hitch": [],
 	"request_drag": [TYPE_INT],
+	"request_lift": [TYPE_INT],
+	"request_lift_down": [TYPE_DICTIONARY],
+	"request_lift_cargo": [],
 	"request_board": [TYPE_BOOL],
 	"request_steer": [TYPE_FLOAT],
 	"request_paddle": [TYPE_BOOL],
@@ -58,9 +61,11 @@ const FORWARDED := {
 	"request_craft_weave": [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	"request_craft_take_back": [TYPE_INT],
 	"request_hand_work": [],
+	"request_hand_take_apart": [],
 	"request_drink": [TYPE_VECTOR3I],
 	"request_eat": [TYPE_STRING],
 	"request_study_mushroom": [],
+	"request_study_outcrop": [TYPE_VECTOR3I],
 	"request_sleep": [],
 	"request_wake": [],
 	"give_test_kit": [TYPE_VECTOR3],
@@ -355,6 +360,18 @@ func request_drag(_pid: int, id: int) -> Dictionary:
 	return _send("request_drag", [id])
 
 
+func request_lift(_pid: int, id: int) -> Dictionary:
+	return _send("request_lift", [id])
+
+
+func request_lift_down(_pid: int, target: Dictionary) -> Dictionary:
+	return _send("request_lift_down", [target])
+
+
+func request_lift_cargo(_pid: int) -> Dictionary:
+	return _send("request_lift_cargo", [])
+
+
 ## Getting out shows at once in the mirror, so the player's own client
 ## doesn't seat them again before the host's state comes back.
 func request_board(pid: int, on: bool) -> Dictionary:
@@ -395,6 +412,10 @@ func request_hand_work(_pid: int) -> Dictionary:
 	return _send("request_hand_work", [])
 
 
+func request_hand_take_apart(_pid: int) -> Dictionary:
+	return _send("request_hand_take_apart", [])
+
+
 func request_craft_orient(_pid: int, id: int, op: String) -> Dictionary:
 	return _send("request_craft_orient", [id, op])
 
@@ -421,6 +442,10 @@ func request_eat(_pid: int, addr: String) -> Dictionary:
 
 func request_study_mushroom(_pid: int) -> Dictionary:
 	return _send("request_study_mushroom", [])
+
+
+func request_study_outcrop(_pid: int, mc: Vector3i) -> Dictionary:
+	return _send("request_study_outcrop", [mc])
 
 
 func request_sleep(_pid: int) -> Dictionary:

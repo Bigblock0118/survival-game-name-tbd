@@ -200,10 +200,17 @@ static func _world_facts(t) -> void:
 	var stones := 0
 	var near_hill := 0
 	var nodules := 0
+	# Marker stones and ore lumps lie on open ground over their own rock, not
+	# by water or on hills (Block, 2026-12-27; MarkerStones): leave them out.
+	var markers := {}
+	for m in MarkerStones.place(w.gen, Rect2i(0, 0, w.size_blocks.x, w.size_blocks.z)):
+		markers[m["pos"]] = true
 	for e in w.generated_entities:
 		if str(e.get("type", "")) != "item":
 			continue
 		var p: Vector3 = e["pos"]
+		if markers.has(p):
+			continue
 		if e["item"] == "chert_nodule" and ItemDefs.stone_of(e) in ["granite", "limestone"]:   # bank cobbles (Block, 2026-12-25)
 			stones += 1
 			if w.wdist(int(p.x), int(p.z)) <= 6.0:
@@ -245,7 +252,7 @@ static func _building(t) -> void:
 	var fire := {"fire": true}
 	h.hint(_f({"billet": 1, "hafted_stone_axe": 1}, fire))   # a fire, raw timber and a hafted tool: the shelter comes next
 	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("willow rods"),
-		"after a fire, the shelter hint starts with poles and willow rods from hazel and willow")
+		"after a fire, the shelter hint names the cheap shelter and willow rods for wattle")
 	t.check(h.hint(_f({"withies": 12, "pole": 3}, fire))["id"] == "shelter_wattle", "poles and willow rods: a wattle panel next")
 	var tc := h.hint(_f({"wattle_panel": 2}, fire))
 	t.check(tc["id"] == "shelter_cover" and tc["text"].contains("thatch") and tc["text"].contains("rushes") and tc["text"].contains("pole upright")
@@ -262,6 +269,12 @@ static func _building(t) -> void:
 		and h.hint(_f({"mud_brick_block": 2}, fire))["id"] == "shelter_cover",
 		"wall logs, cob and whole wall blocks count as walls for the shelter hint (shelter path review)")
 	t.check(h.hint(_f({"brush_wall": 4}, fire))["id"] != "shelter_cover", "brush walls alone don't: a roof won't sit on them")
+	var brush := h.hint(_f({"brush_wall": 4}, fire))
+	t.check(brush["id"] == "shelter_brush" and brush["text"].contains("pole uprights") and brush["text"].contains("boughs") and brush["text"].length() <= 110,
+		"holding brush walls: stand pole uprights, set the walls between them and roof with boughs (Block, question 95103)")
+	t.check(h.hint(_f({"boughs": 6, "pole_upright": 4}, fire))["id"] == "shelter_brush", "boughs and pole uprights point at the same cheap shelter")
+	t.check(ProgressHints.shelter_hint({})[1].contains("Cheapest shelter") and ProgressHints.shelter_hint({})[1].length() <= 110,
+		"the first shelter line names the cheap kind (Block, question 95103)")
 	h.dismiss("shelter_poles")
 	t.check(h.hint(_f({"withies": 1, "pole": 1}, fire))["id"] == "shelter_wattle", "hiding one shelter hint leaves the next ones")
 	var clay := h.hint(_f({}, {"held": "clay", "aim": "voxel"}))

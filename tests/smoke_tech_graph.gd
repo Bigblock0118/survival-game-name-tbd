@@ -27,6 +27,15 @@ static func run(t) -> void:
 		"a process joins boxes too: a baked clay mould makes the cast axe head")
 	t.check(g["of"]["axe_mould"] == g["of"]["hoe_mould"] and g["of"]["unfired_axe_mould"] == g["of"]["unfired_hoe_mould"] and g["of"]["axe_mould"] != g["of"]["unfired_axe_mould"],
 		"the moulds are two boxes: unfired and baked")
+	var missing_tools := []
+	for dst: String in nodes:
+		for recipe: Dictionary in nodes[dst]["ways"]:
+			for work: Dictionary in recipe["works"]:
+				for item: String in work["ok"]:
+					var source: String = g["of"][item]
+					if source != dst and not nodes[dst]["ins"].has(source):
+						missing_tools.append([source, dst])
+	t.check(missing_tools.is_empty(), "every capable tool links to its product")
 	var has_tool_edge := false
 	for nid in nodes:
 		for src in nodes[nid]["ins"]:
@@ -64,6 +73,12 @@ static func run(t) -> void:
 	t.check(TechGraph.visible(g, st0, TechGraph.MODE_FOUND, {}).is_empty(), "the tree starts empty with nothing found")
 	t.check(vnext.has("hafted_stone_axe") and vfound.has("hafted_stone_axe"), "a ready box is in the next steps and the found view")
 	t.check(vnext.size() < vall.size() and vfound.size() < vall.size() / 2, "next steps and what is found show far less than the whole tree (%d, %d of %d)" % [vnext.size(), vfound.size(), vall.size()])
+	var branches := TechGraph.visible(g, st1, TechGraph.MODE_ALL, {}, false)
+	var hidden := 0
+	for box: String in vall:
+		if not nodes[box]["leaf"] and TechGraph.is_end(nodes[box]) and not branches.has(box):
+			hidden += 1
+	t.check(TechPrefs.DEFAULT_ENDS and hidden > 0, "finished goods appear by default and can be hidden")
 	var vtools := TechGraph.visible(g, st1, TechGraph.MODE_ALL, {"tools": true})
 	var tool_shown := false
 	for nid in vtools:
@@ -84,11 +99,11 @@ static func run(t) -> void:
 	var total := 0
 	for nid in vall:
 		for src in nodes[nid]["ins"]:
-			if vall.has(src):
+			if vall.has(src) and nodes[nid]["ins"][src] != "tool":
 				total += 1
 				if (lay["pos"][src] as Vector2i).x <= (lay["pos"][nid] as Vector2i).x:
 					left_of += 1
-	t.check(total > 0 and float(left_of) / total > 0.9, "lines run left to right (%d of %d)" % [left_of, total])
+	t.check(total > 0 and float(left_of) / total > 0.9, "material and process lines run left to right (%d of %d)" % [left_of, total])
 	# Choices kept between runs.
 	TechPrefs.reset_cache()
 	TechPrefs.set_mode(TechGraph.MODE_ALL, false)
@@ -98,8 +113,10 @@ static func run(t) -> void:
 	t.check(TechPrefs.mode() == TechGraph.MODE_FOUND, "an unknown Show choice falls back to found")
 	TechPrefs.set_off({}, false)
 	# The panel.
+	TechPrefs.set_ends(true, false)
 	var panel := TechTreePanel.new()
 	panel.setup()
+	t.check(not panel._ends_box.button_pressed, "hide finished goods starts unchecked")
 	panel.refresh({"known": kn, "made": {}})
 	t.check(panel._view.vis.has("hafted_stone_axe"), "the panel draws the hafted axe once its needs are found")
 	panel._show_info("hafted_stone_axe")

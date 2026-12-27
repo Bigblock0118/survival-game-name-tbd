@@ -101,6 +101,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if is_shaft(item):
 		return _stack_on(a, pid, id, e, addr)
 	var sc := Smelting.cfg()
+	if Bloomery.is_iron(st):
+		return a._fail(pid, "Iron won't melt down in a shaft furnace: no fire you can build gets it that hot.")   # the bloomery, 2026-12-27
 	var metal := metal_of(item)
 	if metal == "" and (sc["refuse"] as Dictionary).has(item):
 		return a._fail(pid, str(sc["refuse"][item]))

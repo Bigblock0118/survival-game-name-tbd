@@ -140,7 +140,7 @@ static func tin_richness(w: VoxelWorld, x: int, z: int) -> float:
 	# No dome within the walk's reach: no tin (the common case, and cheap).
 	var far := step * steps + Geology.REGION
 	var near := false
-	for d in _domes(sd):
+	for d in _domes(sd, Vector2(x, z), far):
 		if absf(d.x - x) < far and absf(d.y - z) < far:
 			near = true
 	if not near:
@@ -167,10 +167,10 @@ static func tin_richness(w: VoxelWorld, x: int, z: int) -> float:
 	return clampf(r, 0.0, 1.0)
 
 
-## The world's dome middles, as [x, z] each.
-static func _domes(world_seed: int) -> PackedVector2Array:
+## Candidate dome middles within panning reach, as [x, z] each.
+static func _domes(world_seed: int, point: Vector2, reach: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	var d := Geology.domes(world_seed)
+	var d := Geology.domes_near(world_seed, point, reach)
 	for i in range(0, d.size(), 3):
 		out.append(Vector2(d[i], d[i + 1]))
 	return out
@@ -313,6 +313,7 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 	if tin > 0:
 		tin_text += " You keep %d handful%s of black tin sand." % [tin, "" if tin == 1 else "s"]
 	a.feedback.emit(pid, reading(r) + found + ((" " + tin_text) if tin_text != "" else ""))
+	ProspectFinds.on_pan(a, pid, pos, r, got.y, rt)   # a good find marks itself on the maps you carry (Block, 2026-12-27)
 	return {"ok": true, "action": "pan", "progress": 1.0, "completed": true, "grains": got.x, "nuggets": got.y, "richness": r, "tin": tin, "tin_richness": rt}
 
 

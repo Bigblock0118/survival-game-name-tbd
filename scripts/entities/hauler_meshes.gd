@@ -115,7 +115,7 @@ static func _hauler_pack(ev: EntityViews, file: String, root: Node3D, back: floa
 
 ## What a hauler shows besides moving: a load (1) and a lashed log (2).
 static func _hauler_state(ev: EntityViews, e: Dictionary) -> int:
-	return int(Storage.used(e) > 0) + (2 if e.has("log") else 0)
+	return int(Storage.used(e) > 0) + (2 if e.has("log") else 0) + 4 * Lifting.cargo_of(e).size()
 
 
 ## A log lashed onto a hauler (Haulers, question 151): lying along it, its

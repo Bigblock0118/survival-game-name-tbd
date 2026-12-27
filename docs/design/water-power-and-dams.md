@@ -6,6 +6,14 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Anything new that reads current strength (panning, sluices, mills) goes through it.
   The waterwheel mill (`docs/design/mills.md`) reads `wheel_power_w` at its wheel's column: undershot in a current, breastshot beside a spill.
   Dams (Block chose real pools, first draft): a wall the player builds across running water holds back a pool that rises a block at a time to its lowest point and spills there (`Dams`, pools in the authority's `dams`, saved, and read back from a save or the co-op host only in the `Vector2i(x, y)` and `Vector2(x, y)` text `Dams.to_save` writes (`Dams.parse_cell`, `parse_flow`; Block, 2026-12-25); numbers in `data/survival.json` "water" "dams"); the pool's surface and still current sit over the generator's in `VoxelWorld.water_over` (re-applied when a column reloads; never write `columns` water directly), spills are `spill_at` (white water) and `spill_info` (head of fall, flow) and give `WaterPower.wheel_power_w` its head, and `VoxelWorld.flow_changed(rect)` / `flow_version` tell the water look.
+  While the pool fills, running water within 12 m downstream of its seed keeps its depth and moves at half speed (92401).
+  The current must point away from the seed with running water along the line between them.
+  Overlapping dams reduce it only once.
+  The overlay is indexed by chunk outside the generated columns and rebuilt from the host or saved pool records.
+  Live dam updates include whether the pool is filling so clients distinguish it from a draining pool.
+  An undershot wheel reads the reduced speed through `WaterPower.sample` until the pool spills.
+  Players can start a log wall or fit dry stone on a solid submerged inland bed (92402).
+  Mortared brick still needs dry ground.
   A channel dug round the wall can drain the pool. Water already in the cut above its standing surface counts as an open route for the flood. Water at the surface of a separate pool still bounds it. See [downstream flow and building underwater](../questions/q92400-building-dams.md).
   The columns waiting to be looked at for a new dam (`GameAuthority.dam_checks`) are saved too, as `Vector2i(x, y)` text and a game hour (`Dams.checks_to_save`, `checks_from_save`, read with `parse_cell`; Grok's save review, fixed for Block, 2026-12-25).
   A load first gives back every pool standing before it (`Dams.clear_pools`, from `SaveSystem.apply_snapshot`): an F9 to a save made before a pool was used to leave that pool's water surface and spill in the column data with its water blocks gone.

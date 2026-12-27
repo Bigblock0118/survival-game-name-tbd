@@ -28,7 +28,7 @@
 		"approach_m": 6.0, "approach_prints": 6, "approach_recent_h": 3.0, "approach_oldest_h": 6.0,
 		"max": 6000, "view_m": 32, "bury_cm": 3.0, "mud_water_m": 2.0, "mud_wet": 0.35, "heavy_rain_age": 1.0,
 		"life_h": {"snow": 36.0, "mud": 24.0, "sand": 10.0},
-		"mud_on": ["dirt", "cut_dirt", "loose_dirt", "clay", "loose_clay", "trail_earth", "packed_earth", "peat"],
+		"mud_on": ["dirt", "cut_dirt", "loose_dirt", "clay", "loose_clay", "trail_earth", "packed_earth", "peat", "mud", "loose_mud", "mud_half", "subsoil", "loose_subsoil"],
 		"walkers": {
 			"eider": {"print": "web", "size_m": 0.42, "name": "Eider tracks"}, "gull": {"print": "web", "size_m": 0.4, "name": "Gull tracks"}, "puffin": {"print": "web", "size_m": 0.32, "name": "Puffin tracks"},
 			"player": {"print": "foot", "size_m": 0.62, "name": "Footprints"},
@@ -442,7 +442,7 @@
 	"traps": {
 		"snare": {"water": false, "catch": {"hare": 0.05, "grouse": 0.03, "fox": 0.015}, "break_chance": {"grass": 0.5, "nettle": 0.15, "spruce_root": 0.1, "willow_bast": 0.12, "sinew": 0.05, "rawhide": 0.06, "default": 0.2}},
 		"deadfall": {"water": false, "set_name": "Deadfall", "catch": {"hare": 0.04, "grouse": 0.04, "fox": 0.01},
-			"keeps": ["sandstone_slab", "granite_rubble", "limestone_rubble", "sandstone_rubble", "shale_rubble"],
+			"keeps": ["sandstone_slab", "granite_rubble", "limestone_rubble", "sandstone_rubble", "shale_rubble", "slate_rubble"],
 			"springs": true, "heavy_kg": 5.0, "heavy_species": ["fox"],
 			"baits": {"greens": {"items": ["dandelion_greens", "nettle_tops", "ramps", "cattail_root", "acorns", "einkorn_grain", "barley_grain"], "draws": ["hare", "grouse"]},
 				"meat": {"items": ["meat_raw", "fish_raw", "animal_fat", "bird_egg", "beetle_grubs"], "draws": ["fox", "grouse"]}},

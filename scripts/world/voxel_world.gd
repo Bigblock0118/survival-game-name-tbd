@@ -60,11 +60,14 @@ var chunks := {}
 ##   blocks, and the hill share (0-255). Soil reads its traits from these
 ##   (Block, Q54).
 var columns := {}
-## Erratic boulders from the generator: block column Vector2i(x, z) ->
-## Vector2i(first y, last y) of granite, written when the column is filled.
+## Boulders from the generator: block column Vector2i(x, z) ->
+## Vector3i(first y, last y, block state): granite for the erratics, the
+## local rock for a rock boulder (MarkerStones.place_boulders); written when
+## the column is filled.
 var erratics := {}
 ## The generator that made this world, kept to fill chunk columns on demand.
 var gen: WorldGenerator = null
+var filling_dams := {}   # chunk column -> {pool id: upstream seed}, independent of column storage
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
 var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
 var flow_version := 0  # bumped by mark_flow_changed
@@ -172,7 +175,7 @@ var _half := PackedInt32Array()          # BlockRegistry half_base: half-height 
 var _half_top := PackedInt32Array()      # BlockRegistry half_top: what fills a half block's upper half (air, or water on a bed)
 var _step := PackedByteArray()           # BlockRegistry step: how a piece stands over a half-height step (HalfSteps)
 var _sill := PackedFloat32Array()        # BlockRegistry sill: a door's threshold box over a step, 6 floats per state
-var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
+var _uniform := {}                       # byte -> shared PackedByteArray for uniform chunks
 
 
 ## Generate a world from the seed. Only the generator's per-column data, the
@@ -204,6 +207,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	_pack_size = 0
 	_pack_from = []
 	water_over.clear()
+	filling_dams.clear()
 	spills.clear()
 	erratics.clear()
 	filled.clear()
@@ -589,10 +593,20 @@ func refresh_tables() -> void:
 	_sill = BlockRegistry.tables()["sill"]
 
 
-## A chunk the generator just wrote: identity palette, no data, and a uniform
-## chunk shares one array per block state (most of the sky is all air).
+## A chunk the generator just wrote: the identity palette and the states past
+## it the generator wrote there (`gen_extra`), no data, and a uniform chunk
+## shares one array per byte (most of the sky is all air; the bytes mean the
+## same in every chunk only up to the identity palette, but each chunk reads
+## them through its own palette).
 func _after_generate(c: ChunkData) -> void:
-	c.reset_palette(BlockRegistry.tables()["identity"])
+	var ident: PackedInt32Array = BlockRegistry.tables()["identity"]
+	if c.gen_extra.is_empty():
+		c.reset_palette(ident)
+	else:
+		var pal := ident.duplicate()
+		pal.append_array(c.gen_extra)
+		c.reset_palette(pal)
+		c.gen_extra = PackedInt32Array()
 	c.data = {}
 	c.modified = false
 	c.blocks_shared = false
@@ -615,8 +629,8 @@ func has_column_data() -> bool:
 ## Store one chunk column's generator data (see `columns`). The arrays are
 ## kept as given: pass copies of anything a worker still holds.
 func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Array,
-		flows: PackedVector2Array, grounds: PackedByteArray, tops: PackedInt32Array,
-		halves: PackedByteArray) -> void:
+		flows: PackedVector2Array, grounds: PackedInt32Array, tops: PackedInt32Array,
+		halves: PackedInt32Array) -> void:
 	if not _async_jobs.is_empty():
 		prefill_poll(true)   # fill workers read `columns` (see `_chunk_raw`)
 	# Pools behind dams keep their raised water when a column comes back
@@ -703,7 +717,7 @@ func base_water_surface(x: int, z: int) -> int:
 ## The generator's own current at (x, z), under any dam pool.
 func base_flow_at(x: int, z: int) -> Vector2:
 	var o = _base_over(x, z)
-	return flow_at(x, z) if o == null else (o as Array)[3]
+	return column_flow(x, z) if o == null else (o as Array)[3]
 
 
 func _base_over(x: int, z: int) -> Variant:
@@ -896,6 +910,17 @@ func wdist(x: int, z: int) -> float:
 
 ## Generator current at column (x, z) in m/s (x, z); zero where not loaded.
 func flow_at(x: int, z: int) -> Vector2:
+	var v := column_flow(x, z)
+	if filling_dams.is_empty() or v == Vector2.ZERO:
+		return v
+	var cc := Vector2i(x >> 4, z >> 4)
+	if filling_dams.has(cc):
+		return Dams.downstream_flow(self, Vector2i(x, z), v, filling_dams[cc])
+	return v
+
+
+## Record this unscaled current when a pool covers the channel.
+func column_flow(x: int, z: int) -> Vector2:
 	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return Vector2.ZERO
@@ -922,7 +947,7 @@ func wet_over(c: Array, i: int, top: int) -> bool:
 		return true
 	if top < 0 or top != h:
 		return false
-	var hv := int((c[5] as PackedByteArray)[i])
+	var hv: int = (c[5] as PackedInt32Array)[i]
 	return hv != 0 and hv < _half_top.size() and _half_top[hv] == VoxelDefs.WATER
 
 
@@ -941,7 +966,7 @@ func soil_at(x: int, z: int) -> Vector3i:
 	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return Vector3i(-1, -1, -1)
-	var gr: PackedByteArray = c[3]
+	var gr: PackedInt32Array = c[3]
 	var i := ((x & 15) + (z & 15) * 16) * 3
 	return Vector3i(gr[i], gr[i + 1], gr[i + 2])
 

@@ -33,7 +33,7 @@ const STEPS := [
 	{"id": "knap", "text": "3. With the hammerstone in hand, lay a chert stone on rock, press E and knap it into a Stone hand axe. Knap the other into Sharp flakes: a flake is your first knife."},
 	{"id": "fire_kit", "text": "4. Before dark, make fire. Gather 5 dry fallen sticks: 2 for a fire drill and 3 to lay on the tinder. Only dry wood lights; green or rotting wood won't. Peel birch bark with a flake and press E on it to shred it into tinder. Lay a stick down, press E and make a Fire drill (2 dry sticks)."},
 	{"id": "fire", "text": "5. Right-click the tinder onto the ground, lay 3 dry sticks on it and hold left mouse on it with the drill. Sticks burn out in minutes: once they burn, add raw timber cut from a dead fallen log with the hand axe, which burns for hours, and sleep beside it (Z)."},
-	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3: a closed room with walls, a roof and a door. Cut hazel and willow poles and rods for wattle walls, roof it with boughs or thatch and close it with a hurdle door. G opens the guide's shelter page."},
+	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3: a closed room with walls, a roof and a door. The cheapest is pole uprights at the corners, brush walls between them (2 stakes, 4 sticks and 5 boughs each, boughs lopped from trees with a flake or axe) and a bough roof; woven wattle walls and thatch are sturdier. Close the last gap with a hurdle door. G opens the guide's shelter page."},
 ]
 const KNIFE_ITEMS := ["chert_flake", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]

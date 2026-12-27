@@ -17,7 +17,7 @@ static func _vessel_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 		# Block's voxel pail, trough and waterskin, holding what it holds.
 		var fill := Liquids.amount(e["stack"]) / maxf(Liquids.capacity(e["stack"]), 0.001)
 		mi.mesh = null
-		root.add_child(VesselModels.build(vid, fill, HotStones.boiling(e)))
+		root.add_child(VesselModels.build(vid, fill, HotStones.boiling(e), BerryMead.flavoured(e["stack"])))
 		return null
 	if _pack_vessel(ev, e, root, mi):
 		return null
@@ -45,6 +45,8 @@ static func _vessel_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 		w.mesh = wm
 		var wmat := StandardMaterial3D.new()
 		wmat.albedo_color = Color(0.85, 0.88, 0.9) if HotStones.boiling(e) else Color(0.2, 0.3, 0.35)
+		if BerryMead.flavoured(e["stack"]):
+			wmat.albedo_color = BerryMead.AMBER
 		w.material_override = wmat
 		w.position.y = 0.02 + 0.22 * fill
 		root.add_child(w)
@@ -70,7 +72,7 @@ static func _soaking_jar(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 		var wm := BoxMesh.new()
 		wm.size = Vector3(0.19, 0.01, 0.19)
 		w.mesh = wm
-		var c := SoakingJars.liquid_colour(st)
+		var c := BerryMead.AMBER if BerryMead.flavoured(st) else SoakingJars.liquid_colour(st)
 		w.material_override = ev._surf("detail.soft", c, c, 4.0)
 		w.position.y = 0.395 + 0.04 * clampf(Liquids.amount(st) / maxf(Liquids.capacity(st), 0.001), 0.0, 1.0)
 		root.add_child(w)
@@ -101,9 +103,9 @@ static func _pack_vessel(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 	if w != null:
 		var top := w.position.y + w.get_aabb().get_center().y
 		w.position.y -= top * 0.8 * (1.0 - clampf(fill, 0.0, 1.0))   # empty would be near the floor
-		if HotStones.boiling(e):
+		if HotStones.boiling(e) or BerryMead.flavoured(e["stack"]):
 			var wm := StandardMaterial3D.new()
-			wm.albedo_color = Color(0.85, 0.88, 0.9)
+			wm.albedo_color = BerryMead.AMBER if BerryMead.flavoured(e["stack"]) else Color(0.85, 0.88, 0.9)
 			w.material_override = wm
 	return true
 
@@ -134,6 +136,7 @@ static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: Mesh
 			root.add_child(HideBoatMeshes.node(e))   # a hide boat
 		else:
 			root.add_child(CanoeMeshes.node(e))
+		LiftViews.add_cargo(root, e)   # baskets and boxes set aboard (Lifting)
 		mi.mesh = null
 		return null
 	if not Haulers.is_hauler(e) and _pack_storage(ev, e, root, mi):
@@ -146,6 +149,7 @@ static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: Mesh
 		ev._hauler_look[e["id"]] = HaulerMeshes._hauler_state(ev, e)
 		if e.has("log"):
 			HaulerMeshes._hauler_log(ev, e["log"], root)
+		LiftViews.add_cargo(root, e)   # baskets and boxes set on it (Lifting)
 		return HaulerMeshes._travois_mesh(ev, e, root, mi, mat) if item == "travois" else HaulerMeshes._sledge_mesh(ev, e, root, mi, mat)
 	# A basket or sack with a voxel item model stands as that model (Block,
 	# question 961), like the hives and bags.

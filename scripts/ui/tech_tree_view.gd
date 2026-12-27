@@ -48,6 +48,7 @@ var zoom := 1.0
 var pan := Vector2.ZERO
 var _xs := {}   # grid column -> pixels
 var _pos := {}  # nid -> top-left in tree pixels
+var _tool_lines := PackedVector2Array()
 var _drag := false
 var _moved := 0.0
 
@@ -68,7 +69,35 @@ func set_data(g: Dictionary, st: Dictionary, shown: Dictionary, layout: Dictiona
 	if selected != "" and not vis.has(selected):
 		selected = ""
 	_place()
+	_bundle_tools()
 	queue_redraw()
+
+
+## One batch in tree coordinates, reused while panning and zooming. Tools
+## sharing a destination meet in its gutter. Selection traces each link.
+func _bundle_tools() -> void:
+	_tool_lines.clear()
+	for dst: String in vis:
+		var ins: Dictionary = graph["nodes"][dst]["ins"]
+		var end: Vector2 = _pos[dst] + Vector2(0, NODE_H * 0.5)
+		var joint := end - Vector2(8, 0)
+		var low := joint.y
+		var high := joint.y
+		var connected := false
+		for src: String in ins:
+			if ins[src] != "tool" or not vis.has(src):
+				continue
+			if mask_far and states.get(src, {}).get("s", TechGraph.FAR) not in [TechGraph.MADE, TechGraph.HAVE]:
+				continue
+			var start: Vector2 = _pos[src] + Vector2(NODE_W, NODE_H * 0.5)
+			var elbow := Vector2(joint.x, start.y)
+			_tool_lines.append(start)
+			_tool_lines.append(elbow)
+			low = minf(low, start.y)
+			high = maxf(high, start.y)
+			connected = true
+		if connected:
+			_tool_lines.append_array(PackedVector2Array([Vector2(joint.x, low), Vector2(joint.x, high), joint, end]))
 
 
 func _place() -> void:
@@ -240,6 +269,12 @@ func _draw() -> void:
 				end_x = float(_xs.get(int(cols[j]["x0"]) + int(cols[j]["n"]) - 1, 0.0)) + NODE_W
 				j += 1
 			draw_line(_to_screen(Vector2(band_x, HEAD_H - 2.0)), _to_screen(Vector2(end_x, HEAD_H - 2.0)), UiStyle.INK_DIM, 1.5)
+	# The tool batch is behind the individual highlighted paths.
+	if not _tool_lines.is_empty():
+		draw_set_transform(pan, 0.0, Vector2.ONE * zoom)
+		var ink := Color(EDGE_COLS["tool"], 0.035 if dim_others else (0.25 if mask_far else 0.085))
+		draw_multiline(_tool_lines, ink, 1.2, true)
+		draw_set_transform(Vector2.ZERO)
 	# lines
 	for nid in vis:
 		if not _pos.has(nid):
@@ -253,6 +288,8 @@ func _draw() -> void:
 			var kind := str(n["ins"][src])
 			var col: Color = EDGE_COLS.get(kind, EDGE_COLS["input"])
 			var hot: bool = dim_others and (nid == selected or src == selected)
+			if kind == "tool" and not hot:
+				continue
 			# Outside the whole-tree view, only the lines out of what the player
 			# has (and the picked box's own) are drawn: the branches that grew.
 			if mask_far and not hot:
@@ -265,7 +302,15 @@ func _draw() -> void:
 			if not view.intersects(Rect2(minf(a.x, d.x), minf(a.y, d.y), absf(a.x - d.x), absf(a.y - d.y) + 1.0)):
 				continue
 			var w := (2.5 if hot else 1.4) * clampf(zoom, 0.6, 1.5)
-			if d.x > a.x + 6.0:
+			if kind == "tool":
+				# Run highlighted links between rows, even for later tools
+				# pointing back to an earlier recipe or into their own column.
+				var right := a.x + 6.0 * zoom
+				var left := d.x - 8.0 * zoom
+				var lane := a.y + (NODE_H + GAP_Y) * 0.5 * zoom
+				draw_polyline(PackedVector2Array([a, Vector2(right, a.y), Vector2(right, lane),
+					Vector2(left, lane), Vector2(left, d.y), d]), col, w, true)
+			elif d.x > a.x + 6.0:
 				var mx := (a.x + d.x) * 0.5
 				draw_polyline(PackedVector2Array([a, Vector2(mx, a.y), Vector2(mx, d.y), d]), col, w, true)
 			else:

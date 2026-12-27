@@ -7,9 +7,11 @@ extends RefCounted
 ##
 ## Bytes are indices into the chunk's `palette` of 16-bit block states
 ## (BlockRegistry). Every chunk starts with the shared identity palette
-## (index i = state i for the first states), so the generator writes state ids
-## as raw bytes; other states get palette entries when first placed. 255 stays
-## the subdivided marker, so a chunk holds up to 255 different states.
+## (index i = state i for the first states), so the generator writes those
+## state ids as raw bytes; any later state the generator writes gets the next
+## byte of the chunk's own list (`gen_extra`, made on the worker), and a state
+## placed later gets a palette entry when first placed. 255 stays the
+## subdivided marker, so a chunk holds up to 255 different states.
 ## Uniform chunks (all air, all one stone) share one array (VoxelWorld).
 ## GDScript packed arrays are shared by reference, not copied on write, so a
 ## chunk copies a shared array (`blocks_shared`, the identity palette) before
@@ -37,6 +39,11 @@ var blocks_shared := false # `blocks` is shared with other chunks: copy before w
 ## array until VoxelWorld fills the chunk's column from the generator, which
 ## it does the first time anything reads or writes the column.
 var pending := false
+## The states past the identity palette that the generator wrote into this
+## chunk, in byte order (byte IDENTITY_MAX + i is gen_extra[i]). Set by the
+## fill worker; VoxelWorld appends them to the identity palette when it
+## finishes the fill, and clears it.
+var gen_extra := PackedInt32Array()
 var _lookup := {}          # block state -> palette index, for entries past the identity prefix
 var _palette_shared := true
 

@@ -59,3 +59,9 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
 - Straining through a cloth stains that cloth, and cloth can be dipped in juice to dye it (`Dyes`, `docs/design/dyes.md`).
 - Co-op: no new `request_*`; straining is a `request_place` on the vessel entity, and the press uses `request_place`, `request_swing` and `request_interact` on its entity, which syncs.
 - Tests: `tests/smoke_juicing.gd` (step `smoke_juicing`).
+
+- Meadwort (Block, question 3436) takes one meadowsweet top per vessel (`juicing.mead.tops_per_vessel`).
+  Right-click the set-down, watertight vessel with the tops before fermentation ends, with the lid off.
+  Honey water keeps its honey strength and start time (`brew_h`) as `meadwort`.
+  Honeyed berry juice keeps its pressing clock as `flower_must` and becomes `flower_mead` through `Juicing.ferment`.
+  Both keep the original food value and souring rules.

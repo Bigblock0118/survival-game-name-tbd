@@ -1,0 +1,27 @@
+{
+	"_about": "Field guide page for slate and the iron ores (Block, questions 98201 to 98203, 2026-12-27). Keep it in step with Geology (scripts/world/geology.gd) and data/items/iron_slate.json.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "slate_and_iron_ore",
+					"title": "Slate and iron ore",
+					"text": [
+						"[b]Slate belts.[/b] Long, winding belts of country cross the land, a few hundred paces wide, where the shale beds were squeezed and baked into {item:slate_rubble|slate}: harder, darker and bluer than shale, its faces scored with fine lines that lean across the rock instead of lying flat. One crosses the land near where you start; follow it and it runs on for kilometres.",
+						"[b]Working slate.[/b] Break slate with a hammerstone and scoop up the rubble for dry stone walls, or break it in place: it splits off thin, even {item:slate_slab|slate slabs} more often than shale splits off its slabs. Laid flat, slabs make paving, and a fire laid on paving is a hearth.",
+						"[b]The ironstone bed.[/b] A bed of iron ore runs through the shale, and through slate where a belt crosses it, a little above the sandstone. Where it is there, it shows on hillsides, cliffs and pit walls as a red stripe one or two blocks thick; in places it thins out and is gone.",
+						"[b]Hematite and limonite.[/b] Deep in the rock the bed is {item:hematite_ore|hematite}: hard, heavy, red-grey ironstone flecked with steel-grey grains. Where it comes within a few blocks of the ground, water has rusted it into soft, brown {item:limonite_ore|limonite}, easier to break. A rusty brown patch where the soil is thin is the sign of iron below.",
+						"Both ores smelt in a {entry:bloomery}, raw or, better, roasted first in an open fire."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"hematite_ore": "Break the red ironstone bed in shale or slate with a hammerstone, deeper than a few blocks under the ground, then scoop up the ore.",
+		"limonite_ore": "Break the rusty brown ore where the ironstone bed lies near the ground, then scoop it up. It is soft and breaks easily.",
+		"slate_rubble": "Break slate with a hammerstone, then scoop up the rubble. Slate lies in long belts where the shale beds are dark, blue-grey and finely lined.",
+		"slate_slab": "Break slate rock in place: it often splits off a thin, even slab. Lay slabs as paving; a fire laid on paving is a hearth that keeps its embers longer."
+	}
+}

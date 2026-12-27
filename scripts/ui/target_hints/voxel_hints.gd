@@ -11,6 +11,12 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 	var mc: Vector3i = t["micro"]
 	var bm := c.world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
 	b.title = VoxelDefs.material_name(m)
+	var run := BuildHints.run_line(c.authority, bm, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+	if run != "":
+		b.info = run   # a beam or rafter: its span and how close to its limit it is
+	var falls := BuildHints.fall_line(c.authority, bm, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1))
+	if falls != "":
+		b.info = falls if b.info == "" else b.info + "\n" + falls   # what taking it down would bring down too
 	if Shapes.is_bedding(bm):
 		# E lies down on it and sleeps (Kyle, 2026-12-20).
 		b.title = VoxelDefs.material_name(bm)

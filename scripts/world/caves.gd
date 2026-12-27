@@ -297,7 +297,9 @@ static func _hard_rock(gen: WorldGenerator, x: int, y: int, z: int, any_rock := 
 static func is_rock(gen: WorldGenerator, b: int, any_rock := true) -> bool:
 	if b == VoxelDefs.GRANITE or b == gen._geo_ids[0]:
 		return true
-	return any_rock and (b == VoxelDefs.LIMESTONE or b == VoxelDefs.CHERT or b == gen._geo_ids[1] or b == gen._geo_ids[2])
+	return any_rock and (b == VoxelDefs.LIMESTONE or b == VoxelDefs.CHERT or b == gen._geo_ids[1] or b == gen._geo_ids[2] \
+		or b == gen._geo_ids[5] or b == gen._geo_ids[6] or b == gen._geo_ids[7] \
+		or b == gen._geo_ids[8] or b == gen._geo_ids[9])   # (chalk and its flint band are rock too)
 
 
 ## Fissure caves: narrow cracks along region r's fault line, open to the
@@ -464,9 +466,9 @@ static func _carve_column(w: VoxelWorld, cc: Vector2i, segs: PackedFloat32Array,
 	var rough := float(c.get("wall_rough", 0.2))
 	var heights: PackedInt32Array = col[0]
 	var wd: PackedFloat32Array = col[1]
-	var grounds: PackedByteArray = col[3]
+	var grounds: PackedInt32Array = col[3]
 	var tops: PackedInt32Array = col[4]
-	var halves: PackedByteArray = col[5]
+	var halves: PackedInt32Array = col[5]
 	var carves: Dictionary = (col[6] as Dictionary) if col.size() > 6 else {}
 	var changed := false
 	for lz in 16:
@@ -803,9 +805,9 @@ static func _set_runnel(w: VoxelWorld, p: Vector2i, level: int, flow: Vector2) -
 	var hs: PackedInt32Array = col[0]
 	var wd: PackedFloat32Array = col[1]
 	var fl: PackedVector2Array = col[2]
-	var gr: PackedByteArray = col[3]
+	var gr: PackedInt32Array = col[3]
 	var tp: PackedInt32Array = col[4]
-	var hv: PackedByteArray = col[5]
+	var hv: PackedInt32Array = col[5]
 	hs[ci] = level - 1
 	wd[ci] = 0.0
 	fl[ci] = flow

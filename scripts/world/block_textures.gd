@@ -141,7 +141,7 @@ static func reload_textures() -> bool:
 	var items: Dictionary = data.get("items", {})
 	var looks := ItemDefs.material_looks()
 	for iid in items:
-		if not GameData.has_item(iid) and not looks.has(iid):
+		if not GameData.has_item(iid) and not looks.has(iid) and iid != "meadwort":
 			errors.append("textures.json: unknown item %s" % iid)
 			continue
 		var p := String(items[iid]) + ".png"
