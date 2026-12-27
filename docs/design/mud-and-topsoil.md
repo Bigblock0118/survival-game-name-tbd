@@ -1,6 +1,6 @@
 # Subsoil and mud (current design)
 
-First draft on branch `claude/project-thread-uiwbl5` (pull request 988); this is how it works now and it may change.
+First draft on main (pull request 988); this is how it works now and it may change.
 Plan: `docs/roadmap/mud-and-topsoil.md`; questions 98801 to 98807 (`docs/questions/q98800-mud-and-topsoil.md`).
 Item 5 of the six terrain additions Block approved on 2026-12-27, built while Kyle is away.
 
