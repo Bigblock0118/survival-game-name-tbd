@@ -116,6 +116,7 @@ static func state(world: VoxelWorld, x: float, z: float, hours: float) -> Dictio
 		total += v
 	st["amp"] = a
 	st["total"] = total
+	st["dir"] = w["dir"]
 	st["strength"] = float(w["strength"])
 	st["bucket"] = bucket
 	st["override"] = Climate.weather_override().hash()

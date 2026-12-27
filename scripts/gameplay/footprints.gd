@@ -15,9 +15,9 @@ extends RefCounted
 ## in cm]. It is a part of the trails state, set and dropped through
 ## `Trails.put` and `Trails.drop`, so co-op clients get it by place with the
 ## rest (question 2091, NetInterest). An entry is taken out and put in again
-## when trodden anew, so the oldest always come first and `fade` stops at the
+## when trodden anew. Backdated arrivals can follow newer prints. Fade stops at the
 ## first young one. Numbers in data/animals.json "footprints". Runs on the
-## host only (from `Trails.step`); a client reads the replicated entries.
+## host only (from `Trails.step` and `Animals.add_wild`); a client reads the replicated entries.
 
 const WALKER := 0
 const HOUR := 1
@@ -54,41 +54,79 @@ static func shod(a: GameAuthority, pid: int) -> String:
 	return id if (cfg()["shoes"] as Dictionary).has(id) else "player"
 
 
-## Every print, oldest first.
+## One approach per wild group (3551). Trace back over loaded, walkable
+## ground, then record oldest first. No searches for a better route.
+static func arrival(a: GameAuthority, species: String, pos: Vector3, outward: Vector3) -> void:
+	var animal := Animals.spec(species)
+	if animal.get("habitat", "") == "water" or animal.has("lays") or kind(species).is_empty():
+		return
+	var c := cfg()
+	var count := int(c["approach_prints"])
+	var step := outward.normalized() * float(c["approach_m"]) / count
+	var back: Array[Vector3] = []
+	var p := pos
+	for i in count:
+		var next := p + step
+		if not a.world.filled.has(Vector2i(floori(next.x) >> 4, floori(next.z) >> 4)):
+			break
+		var on_land: Variant = Animals.land_spot(a, next.x, next.z, p.y)
+		if on_land == null:
+			break
+		p = on_land
+		back.append(p)
+	for i in range(back.size() - 1, -1, -1):
+		var age := lerpf(float(c["approach_recent_h"]), float(c["approach_oldest_h"]),
+			float(i) / maxi(1, count - 1))
+		var hour := a.clock.hours - age
+		# Looking into last summer would reset the current snow series.
+		if hour < Snow.anchor_hour(a.clock.hours):
+			continue
+		lay(a, species, back[i] + step, back[i], hour)
+
+
+## Every print in insertion order.
 static func all(a: GameAuthority) -> Dictionary:
 	return a.trails.get("prints", {})
 
 
 ## `walker` stepped from `from` onto another column at `to` (feet positions):
 ## leave its print there if the ground takes one. Returns whether it did.
-static func lay(a: GameAuthority, walker: String, from: Vector3, to: Vector3) -> bool:
+static func lay(a: GameAuthority, walker: String, from: Vector3, to: Vector3, hour := INF) -> bool:
 	if kind(walker).is_empty():
 		return false
 	var w := a.world
 	if absf(w.ground_height_at(to.x, to.z, to.y + 0.3) - to.y) > 0.1:
 		return false   # in the air or swimming
-	var ground := ground_at(a, to)
+	var ground := ground_at(a, to, hour)
 	if ground == "":
 		return false
 	var k := Vector2i(floori(to.x), floori(to.z))
 	var way := Vector2(to.x - from.x, to.z - from.z).normalized()
 	var px := clampf(to.x + way.x * 0.35, k.x + EDGE_M, k.x + 1.0 - EDGE_M)
 	var pz := clampf(to.z + way.y * 0.35, k.y + EDGE_M, k.y + 1.0 - EDGE_M)
-	var depth := Snow.lying_cm(w, to, a.clock.hours) if ground == "snow" else 0.0
+	if hour == INF:
+		hour = a.clock.hours
+	else:
+		# An old approach cannot displace a newer real step or crowd out
+		# the live tracks in a full log.
+		var existing: Array = all(a).get(k, [])
+		if all(a).size() >= int(cfg()["max"]) or (not existing.is_empty() and float(existing[HOUR]) >= hour):
+			return false
+	var depth := Snow.lying_cm(w, to, hour) if ground == "snow" else 0.0
 	Trails.drop(a, "prints", k)
 	while all(a).size() >= int(cfg()["max"]):
 		for old in all(a):
 			Trails.drop(a, "prints", old)
 			break
-	Trails.put(a, "prints", k, [walker, a.clock.hours, px, to.y, pz, atan2(way.x, way.y), ground, depth])
+	Trails.put(a, "prints", k, [walker, hour, px, to.y, pz, atan2(way.x, way.y), ground, depth])
 	return true
 
 
 ## What the ground under feet at `pos` takes prints as: "snow", "sand", "mud"
 ## or "" (dry soil, grass, rock, a floor).
-static func ground_at(a: GameAuthority, pos: Vector3) -> String:
+static func ground_at(a: GameAuthority, pos: Vector3, hour := INF) -> String:
 	var w := a.world
-	if Snow.lying_cm(w, pos, a.clock.hours) >= float(Snow.cfg()["show_cm"]):
+	if Snow.lying_cm(w, pos, a.clock.hours if hour == INF else hour) >= float(Snow.cfg()["show_cm"]):
 		return "snow"
 	var c := cfg()
 	var m := _under(w, pos)
@@ -98,7 +136,8 @@ static func ground_at(a: GameAuthority, pos: Vector3) -> String:
 		return ""
 	if w.wdist(floori(pos.x), floori(pos.z)) <= float(c["mud_water_m"]):
 		return "mud"
-	if _rain_wet(a, pos) >= float(c["mud_wet"]) and Snow.exposed(w, pos):
+	var wet := _rain_wet(a, pos) if hour == INF else Weather.ground_wet(hour, Weather.place(w, pos))
+	if wet >= float(c["mud_wet"]) and Snow.exposed(w, pos):
 		return "mud"
 	return ""
 
@@ -265,8 +304,9 @@ static func heading(yaw: float) -> String:
 
 
 ## Forget the prints that have outlived the longest-lasting ground (from
-## `Trails.fade`, once a game hour). The oldest come first, so it stops at the
-## first young one; what goes sooner reads as gone until then (`clearness`).
+## `Trails.fade`, once a game hour). Stop at the
+## first young one. Backdated prints behind it still disappear on time
+## through `clearness`, even if their slots are reclaimed a few hours later.
 static func fade(a: GameAuthority) -> int:
 	var longest := _longest_h()
 	var gone: Array[Vector2i] = []
@@ -303,9 +343,11 @@ static func shoes_missing(items: Dictionary) -> Array[String]:
 
 static func validate(db: Dictionary, errors: Array[String]) -> void:
 	var c: Dictionary = db["animals"].get("footprints", {})
-	for n in ["max", "mud_water_m", "mud_wet", "bury_cm", "view_m"]:
+	for n in ["approach_m", "approach_prints", "approach_recent_h", "approach_oldest_h", "max", "mud_water_m", "mud_wet", "bury_cm", "view_m"]:
 		if float(c.get(n, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: %s must be above 0" % n)
+	if int(c.get("approach_prints", 0)) < 1 or float(c.get("approach_recent_h", 0)) > float(c.get("approach_oldest_h", 0)):
+		errors.append("animals.json footprints: check approach count and age range")
 	if float(c.get("heavy_rain_age", -1.0)) < 0.0:
 		errors.append("animals.json footprints: heavy_rain_age must be 0 or more")
 	for g in ["snow", "mud", "sand"]:

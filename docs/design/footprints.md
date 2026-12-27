@@ -22,7 +22,9 @@ Kyle picked it to build on 2026-12-23.
 
 - `Footprints.lay` is called from `Trails.step`, on the host.
 - One print a column, the newest: `trails["prints"]`, column -> [walker, game hour, x, height, z, yaw, ground, snow depth].
-  A retrodden column is taken out and put in again, so the oldest always come first: `Footprints.fade` (once a game hour, from `Trails.fade`) stops at the first young one, and past `max` the oldest is dropped.
+  The log keeps insertion order. A fresh step replaces the previous print on its column. At the limit the earliest insertion goes first. Hourly cleanup stops at the first young entry. An older arrival print behind it can occupy a slot longer, but still fades from view on time.
+- A wild animal or herd leaves one trail leading toward its spawn (Block, 3551). The host checks loaded, walkable ground behind the leader, stopping at water or a steep step. Fish, birds, births and released animals leave no approach trail.
+  Each print uses snow depth and wetness at its own hour. A newer print, a full log or a time before the current summer snow reset prevents an old print. See [playtest values](../questions/q96200-old-tracks.md).
 - `Footprints.clearness` works out how clear a print is when it is read or drawn; nothing ticks.
 - Rain's wetness is worked out once per 64 m square and quarter hour, since a herd asks at every step.
 - Heavy rain on a print (`Footprints.rain_hours`) is read back from the weather between the hour it was made and now, since the weather is worked out from the clock: nothing more is saved and co-op clients get the same answer as the host.

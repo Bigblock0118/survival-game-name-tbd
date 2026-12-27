@@ -96,7 +96,7 @@ static func _check_pool(t, w: VoxelWorld, spring: PackedFloat32Array) -> void:
 				else:
 					crusted += 1
 					if targets.size() < 2 and Salt.is_crust(top):
-						for y in range(160, 0, -1):
+						for y in range(160 + Basins.LIFT * 2, 0, -1):
 							var mc := Vector3i(x * 2, y, z * 2)
 							if w.get_micro(mc.x, mc.y, mc.z) == top:
 								targets.append({"kind": "voxel", "micro": mc, "material": top, "normal": Vector3i.UP, "position": GameAuthority.micro_center(mc) + Vector3(0, 0.25, 0)})
@@ -170,7 +170,7 @@ static func _check_scraping(t, w: VoxelWorld, targets: Array[Dictionary]) -> voi
 
 ## The top cell's material at block column (x, z).
 static func _top_cell(w: VoxelWorld, x: int, z: int) -> int:
-	for y in range(160, 0, -1):
+	for y in range(160 + Basins.LIFT * 2, 0, -1):
 		var m := w.get_micro(x * 2, y, z * 2)
 		if m != VoxelDefs.AIR:
 			return m
@@ -195,7 +195,7 @@ static func run_brine(t) -> void:
 	var cx := floori(spring[0])
 	var cz := floori(spring[1])
 	var top_y := -1
-	for y in range(160, 0, -1):
+	for y in range(160 + Basins.LIFT * 2, 0, -1):
 		if w.get_micro(cx * 2, y, cz * 2) == VoxelDefs.WATER:
 			top_y = y
 			break

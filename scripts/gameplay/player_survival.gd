@@ -71,6 +71,17 @@ static func head_under(a: GameAuthority, pid: int) -> bool:
 	return p.y + Player.EYE < (top + 1) * 0.5 + shift
 
 
+## Only the food cost changes. A swimmer treading water works too.
+static func swim_burn(a: GameAuthority, pid: int, depth: float) -> float:
+	if depth <= 0.0 or not Canoes.riding(a, pid).is_empty():
+		return 1.0
+	var pos: Vector3 = a.players[pid]["pos"]
+	var share := Swimming.rough_share(a.world, pos)
+	if share <= 0.0:
+		return 1.0
+	return 1.0 + share * float(Swimming.cfg()["gale_extra_burn"])
+
+
 ## Movement exertion over the last `real_s` real seconds, from distance moved.
 static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 	var act := Survival.cfg("activity")
@@ -134,6 +145,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 			live[pid].append(Weather.exposed(a.world, (p["pos"] as Vector3) + Vector3(0, 1.0, 0)))
 			live[pid].append(Weather.rain_shed(Inventory.worn_stacks(a.inventory(pid))))
 			live[pid].append([Jimbo.colder_c(a, pid), Jimbo.hunger_mult(a, pid) * Classes.mult(a, pid, "hunger") * BodyBuild.hunger_mult(a, pid), Classes.mult(a, pid, "thirst")])   # the F6 Jimbo debuff (Block, 2026-12-23) and the class (Classes)
+			live[pid][7][1] *= swim_burn(a, pid, live[pid][1])
 	GodMode.keep_all(a)
 	var t0 := Time.get_ticks_usec()
 	var done := 0
