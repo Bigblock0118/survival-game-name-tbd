@@ -5,6 +5,7 @@ Iron ore and slate rock in world generation (asked for by Block, 2026-12-27; pul
 98201. **Where slate shows:** where in the world are the shale beds slate instead?
      Options: (a) **winding slate belts**, long bands about 150 to 300 m wide running across the land, with at least one crossing the first map; (b) **under mountain ranges** only, where real slate is made, so it is near the start only where mountains are; (c) **round the granite domes** only, 2 to 7 km out, rare and far.
      Recommended: (a), so slate is findable early and makes hillsides look different, without tying it to where mountains happen to rise.
+     **Answered by Block (2026-12-27, on a card): (a) winding slate belts.**
 
 98202. **How iron ore lies in the rock:** what shape do the deposits take?
      Options: (a) **an ironstone bed**, a patchy bed one or two blocks thick of red hematite in the shale or slate, showing as a red stripe on hillsides and cliffs, weathered into brown limonite where it lies within a few blocks of the ground; (b) **veins along faults**, like copper, with limonite where they reach the ground; (c) **both**.
