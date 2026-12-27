@@ -18,7 +18,7 @@ const ABOVE := 0.4             # above TO the rise levels off toward RISE * (1 +
 const CRAG := 12.0              # ridged crags on the high ground, metres
 const CALM := 0.7              # the share of the hills' ridges smoothed away at the full rise
 const HILL_RIDGE := 12.0       # WorldGenerator.base_height's ridge metres
-const SOFT_FROM := 230.0       # heights over this are pressed down...
+const SOFT_FROM := 230.0 + Basins.LIFT       # heights over this are pressed down...
 const SOFT_K := 0.35           # ...to this share of what is over it, so no peak reaches the ceiling
 ## Cliff faces on some slopes (question 3223): in patches of the land where
 ## the cliff noise is high, the rise is cut into ledges CLIFF_STEP metres
@@ -56,9 +56,9 @@ const POND_GAP := 120.0        # at most: a pond keeps 10 m and three of its rad
 ## What grows up there (question 3222): the tree line, a band below it where
 ## the trees thin out and shrink, and the bare rock tops (all in metres, with
 ## a few metres of noise so the lines aren't level).
-const TREE_LINE := 140.0
+const TREE_LINE := 140.0 + Basins.LIFT
 const TREE_THIN := 30.0
-const ROCK_LINE := 182.0
+const ROCK_LINE := 182.0 + Basins.LIFT
 const LINE_NOISE := 6.0
 
 

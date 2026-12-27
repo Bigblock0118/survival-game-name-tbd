@@ -128,6 +128,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    How it works is in `docs/design/rafts-and-hide-boats.md` and `docs/design/finding-the-way.md`; open questions 4900 to 4908 in `docs/questions/q4900-boats-and-navigation.md`.
    Kyle's first try in the game (2026-12-26): dragging a boat goes on Shift+E with no panel open, since the panel kept him from walking ("should be hold shift and e to drag it"; decided by Kyle); the hide boat was "very slow" and its turns "very snapy", so it paddles faster and swings into turns, and the boat you steer is drawn at your own heading each frame (built).
    Next: Kyle tries those fixes, then islands on old bark maps once pull request 627 is on main.
+7. **A deep open sea (asked for by Kyle, 2026-12-23: "make the open sea way deeper"): first draft on branch `claude/project-thread-mkkzkf`, Kyle's pull request 663 carried onto main (Block, 2026-12-27).**
+   The sea was 14 blocks over the world's floor, so it could be 12 m deep at most.
+   Kyle chose "about 75 m deep (lift the world 64)" on a card: every height the world is made at stands 64 blocks higher (`Basins.LIFT`), the open sea falls to about 50 m past the shelf and its deeps reach 74 m.
+   Block raised the ceiling to 384 for it (question 3830, 2026-12-26), so the peaks keep about 100 m of headroom.
+   New worlds only (the save version changes).
+   Open questions 3831 to 3833 in `docs/questions/q3830-deep-sea.md`.
+   Next step: Block or Kyle look at it in a new world (it changes how the world looks).
 
 ## What it costs
 
