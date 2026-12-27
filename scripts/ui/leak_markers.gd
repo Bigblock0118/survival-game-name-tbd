@@ -20,7 +20,6 @@ func _init() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
-	mat.no_depth_test = true   # seen through the wall pieces round the gap
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_node.material_override = mat
 	_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
