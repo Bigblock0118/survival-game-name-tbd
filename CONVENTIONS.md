@@ -26,7 +26,8 @@ when this file and they disagree, they win. Keep this file in step with them
 - Stone and Embers: a hardcore, realism-focused survival crafting game. Godot 4.8 stable only,
   GDScript for the game's own code: no C# and no engine modules. A plugin (an add-on or a
   GDExtension) is allowed only when it is necessary (Block, 2026-12-24), and only after Block or
-  Kyle has agreed to that plugin: never add one on your own. Godot `.gdshader` files are allowed.
+  Kyle has agreed to that plugin: never add one on your own. A native library of our own is
+  allowed only after a measured need on the Minimum hardware tier, proposed first (Block, 2026-12-27). Godot `.gdshader` files are allowed.
   A shader's `global uniform` (wind, rain wetness) must also be listed in
   `project.godot` [shader_globals].
 - Two developers, Block and Kyle, with equal say. `ROADMAP.md` is the plan:

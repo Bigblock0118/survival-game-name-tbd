@@ -130,6 +130,7 @@ The things to leave alone:
 - **GDScript for the game's own code; a plugin when it is necessary (changed by Block, 2026-12-24).** The game's own code stays GDScript: no C# and no engine modules, which need a custom build of the engine.
   A plugin (a Godot add-on or a GDExtension) is allowed when it is necessary, especially when it can improve the game or is needed for core functionality (Block, 2026-12-24: "We can allow plugins when necessary", "Especially if they can improve the game or are needed for core functionality").
   Before that the rule was no GDExtensions and no plugins at all.
+  A small native library of the game's own (C++ or Rust, as a GDExtension) for its slowest loops is allowed too, but only after a measured need on the Minimum hardware tier, and proposed first like any plugin (Block, 2026-12-27, question 81803 (b)).
   A plugin is still new scope, like any feature the roadmap doesn't list: propose it to Block or Kyle before adding it, saying which plugin, what it is needed for and why GDScript alone can't do it, and record the answer in `ROADMAP.md`.
   It goes in the repository whole, so the other developer's copy, the smoke test in CI and the Windows export all run with it.
   The voxel world is our own sparse implementation.

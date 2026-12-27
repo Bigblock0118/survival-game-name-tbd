@@ -120,7 +120,7 @@ Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sp
 - **The voxel item models are built on every worker thread** (`VoxelItems.prewarm`), the same meshes.
 - Next step: Kyle's PC (a load timed on his processor, and an F10 run for the graphics card's side: triangles, draws and video memory were not measured here).
 - A load makes only the land round the saved spot; a save's changes in far land not made yet wait for it, and that land is made in the background after the load (decided by Kyle, 2026-12-24, question 93301; first draft on main (pull request 725)).
-- Open: models kept on disk between runs (question 93303).
+- Models built behind the loading screen are kept in a file in the user folder between runs, named by a hash of the model files and the builder (decided by Block, 2026-12-27, question 93303 (a)); not built yet.
 - Not part of this pass: the wildwood's far tree pictures (uncompressed, no mipmaps; its own thread), far views of built trees, a node each for far logs, stumps, fires and traps (question 1122).
 
 ## Test machines
@@ -152,6 +152,7 @@ Each F10 run is done after standing still for a minute, so new land has finished
   **Direct3D 12 crash, fixed on main (pull request 738, 2026-12-24):** a playtest build of main at 27415866 closed as soon as a world drew on Block's PC, and so did main run from the project, both on Direct3D 12 (Godot's fatal `MAX_SUBRESOURCES` check); with `--rendering-driver vulkan` it played.
   The cause was one texture array of 600 layers x 7 mip levels, over Direct3D 12's 4096; pull request 738 splits it into a block array and an entity array and adds a smoke check, and Windows stays on Direct3D 12.
   **Entity textures in pages, first draft on main (pull request 819, 2026-12-24; asked for by Kyle through Block):** with every open pull request merged the entity array would have reached 643 layers (4,501 layers x mip levels) and crashed again, so it is cut into pages of 512 layers, three of them, room for 1,536 (`docs/report/2026-12-24-entity-texture-pages.md`); whether every system should share one set of pages is question 81900.
+  Every system is to share one set of entity texture pages instead of building four copies (decided by Block, 2026-12-27, question 81900 (a)); not built yet.
   The build stays a CI artifact for now (question 1721) and stays two files, the `.exe` and the `.pck`, in one zip (question 1722); both decided by Block, 2026-12-21.
 - **Update button (asked for by Kyle, 2026-12-22; first draft on main (pull request 480); `docs/design/updates.md`).**
   The start screen has an Update button: a copy run from its project files through the playtest launcher (`tools/playtest/play_game.bat`) downloads Block's newest main from GitHub and installs it on restart, warning when old worlds won't load and that co-op needs the same version; a git clone is told to `git pull`.

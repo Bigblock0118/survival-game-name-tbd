@@ -16,3 +16,4 @@ Until then, every system stays co-op ready (the Architecture rules in `CLAUDE.md
 - Chunk sync. Every edit goes through the authority, which is already in place.
 - Autosave every 5 minutes.
 - Any player can continue any workpiece.
+- Steam joining: once the studio's Steamworks account exists, the GodotSteam plugin adds inviting a friend from the Steam overlay as a second way to join beside the address, behind one helper so the game still runs without Steam (decided by Block, 2026-12-27, question 81801 (a)); not built yet.

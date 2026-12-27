@@ -11,3 +11,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
        Options:
        (a) Share one set, built once by `BlockTextures` for the session and dropped by `tests/exit_cleanup.gd` with the rest (recommended: the pictures are identical, and it cuts video memory on 6 GB cards).
        (b) Leave the copies as they are.
+       **Answered by Block (2026-12-27, on a card): (a), share one set.** Not built yet.
