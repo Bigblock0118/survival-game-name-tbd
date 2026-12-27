@@ -37,6 +37,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Block, question 98705 (c): steeled edges come in a later step.
       Options: (a) **the hearth, anvils, the fan and iron's working heat, with forge welding, steeled edges, quenching and tempering in the next steps**; (b) also forge welding now (joining pieces at a white heat for bigger stock such as an iron pot, chain or long bars); (c) also steeled edges, quenching and tempering now.
       Recommended: (a): smaller steps reach a playtest sooner, and welding and steel build on the forge's heat once it works.
+      **Answered by Block (2026-12-27, on a card): (a) ("Forge, anvil, fan; welding next"): this step is the hearth, anvils, the fan and iron's working heat; forge welding, steeled edges, quenching and tempering come in the next steps.**
 
 99807. **Should the mill's trip hammer also beat and draw iron?**
       Options: (a) **yes: it beats blooms and draws iron bars and sheet, but only for a piece brought hot from a forge hearth next to it**; (b) not yet: iron is worked by hand only, and the trip hammer keeps doing copper and bronze.
