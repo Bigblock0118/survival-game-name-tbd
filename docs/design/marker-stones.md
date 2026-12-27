@@ -25,6 +25,9 @@ Plan: `docs/roadmap/marker-stones.md`. Code: `MarkerStones` (`scripts/world/mark
 
 ## Boulders
 
-- The erratics stay as they were: granite from elsewhere, 2x2, one or two blocks tall.
-- Rock boulders are bigger (3x3 with ragged corners, two or three blocks tall), rarer, and made of the local rock (`rock_under`), so one over sandstone is sandstone.
-  They are blocks, kept in `VoxelWorld.erratics` as a span and a block state, written when their region is made; breaking one gives that rock's rubble.
+- Every boulder is a blob of varied size and shape, not a cube (Block, 2026-12-27: "make them all varied shapes and sizes instead of just large cubes"): `MarkerStones.lay_blob` picks a size class by its share, an ellipse turned any way, and a dome of columns higher in the middle with a little roughness, each standing on its own ground and never taller than its width allows.
+- The erratics keep their places and chances (one chance per 40 m cell) and stay granite wherever they stand: carried in from elsewhere (Block, 2026-12-27, question 98401).
+- Rock boulders are rarer (one chance per 96 m cell) and made of the local rock (`rock_under`), so one over sandstone is sandstone.
+  They are never made of an ore.
+- Classes are in `data/discovery.json` "markers" (`erratics.classes`, `boulders.classes`): a share, a radius range in blocks and a height range.
+- Boulders are blocks, kept in `VoxelWorld.erratics` as a span and a block state (a column maps to `Vector3i(first y, last y, block state)`), written when their region is made and kept wholly inside it; breaking one gives that rock's rubble.

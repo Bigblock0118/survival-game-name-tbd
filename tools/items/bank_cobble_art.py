@@ -28,6 +28,10 @@ V = 0.012
 STONES = {
     "granite_cobble": ([(134, 133, 130), (128, 127, 125), (140, 139, 135)], (88, 88, 92), (176, 174, 168), 29, 31),
     "limestone_cobble": ([(196, 188, 168), (188, 180, 160), (204, 197, 178)], (170, 160, 138), (220, 214, 198), 71, 73),
+    # Marker stones (Block, 2026-12-27): the soft rocks that lie under much of the ground. Sandstone is warm tan and
+    # grainy, shale a dark blue-grey that splits in flat plates.
+    "sandstone_cobble": ([(190, 160, 118), (182, 152, 110), (198, 170, 126)], (150, 122, 86), (216, 194, 150), 33, 47),
+    "shale_cobble": ([(92, 94, 102), (86, 88, 96), (100, 102, 110)], (58, 60, 68), (132, 134, 142), 37, 53),
 }
 
 
@@ -39,6 +43,8 @@ EGGS = {
     "limestone_cobble": ([(196, 188, 168), (188, 180, 160), (204, 197, 178)], (170, 160, 138), (220, 214, 198), 71, 73),
     "quartzite_cobble": ([(196, 176, 158), (184, 162, 144), (206, 188, 170)], (150, 130, 114), (222, 208, 194), 37, 41),
     "basalt_cobble": ([(108, 100, 92), (96, 90, 84), (116, 108, 98)], (60, 58, 60), (128, 122, 116), 31, 43),
+    "sandstone_cobble": ([(190, 160, 118), (182, 152, 110), (198, 170, 126)], (150, 122, 86), (216, 194, 150), 33, 47),
+    "shale_cobble": ([(92, 94, 102), (86, 88, 96), (100, 102, 110)], (58, 60, 68), (132, 134, 142), 37, 53),
 }
 
 
@@ -143,7 +149,8 @@ def main():
     if len(sys.argv) > 1:
         from PIL import Image, ImageDraw
         ham = json.load(open("assets/models/voxelized.json"))["hammerstone"]
-        pics = [(made["granite_cobble"], "Granite cobble"), (made["limestone_cobble"], "Limestone cobble"), (ham, "Hammerstone (struck)")]
+        pics = [(made["granite_cobble"], "Granite cobble"), (made["limestone_cobble"], "Limestone cobble"),
+                (made["sandstone_cobble"], "Sandstone cobble"), (made["shale_cobble"], "Shale cobble"), (ham, "Hammerstone (struck)")]
         sheet = Image.new("RGBA", (16 + 272 * len(pics), 300), (226, 220, 206, 255))
         dr = ImageDraw.Draw(sheet)
         for n, (d, label) in enumerate(pics):

@@ -7,6 +7,7 @@ Design: `docs/design/marker-stones.md`. Questions in `docs/questions/` from this
 ## Status
 
 - **Decided by Block (2026-12-27): build boulders and surface marker stones.**
+- **Decided by Block (2026-12-27, question 98401): keep the granite boulders, add boulders of the local rock, and make every boulder a varied shape and size instead of a large cube.**
 - **Found on main while planning:** erratic granite boulders already exist (`WorldGenerator._place_erratics`, 2x2 and one or two blocks tall, in about 6 of 10 cells of 40 m, always granite wherever they stand). So "boulders" here means new boulders that are not always granite, and the stones are the new part.
 - **First draft on branch `claude/boulders-marker-stones`:** see the pull request.
 - **Waits on:** the save version and the generation golden, taken just before the pull request is marked ready (iron ore with slate and hot springs change generation too). Art for the sandstone and shale cobbles waits for Block's look.
@@ -15,7 +16,7 @@ Design: `docs/design/marker-stones.md`. Questions in `docs/questions/` from this
 
 - Marker stones: loose stones lying on open ground whose rock is the rock under the soil there, read from `Geology.rock` (the function that fills the blocks), so any rock a branch adds to `Geology.rock` is read the same way.
 - Ore lumps lie over shallow ore: a green-stained lump of the existing copper ore item over copper ore within the panning depth. A new ore adds one line to `data/discovery.json` "markers".
-- Boulders of the local rock, bigger than the erratics, on open ground: a landmark, cover, and a clue to the rock below.
+- Boulders of the local rock on open ground, and the granite erratics reshaped, all in varied sizes and shapes: a landmark, cover, and a clue to the rock below.
 - A field guide page, "Reading the ground", and smoke checks that fail when a rock the generator can make has no marker.
 
 ## Not in this plan

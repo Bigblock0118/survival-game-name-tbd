@@ -60,8 +60,10 @@ var chunks := {}
 ##   blocks, and the hill share (0-255). Soil reads its traits from these
 ##   (Block, Q54).
 var columns := {}
-## Erratic boulders from the generator: block column Vector2i(x, z) ->
-## Vector2i(first y, last y) of granite, written when the column is filled.
+## Boulders from the generator: block column Vector2i(x, z) ->
+## Vector3i(first y, last y, block state): granite for the erratics, the
+## local rock for a rock boulder (MarkerStones.place_boulders); written when
+## the column is filled.
 var erratics := {}
 ## The generator that made this world, kept to fill chunk columns on demand.
 var gen: WorldGenerator = null
