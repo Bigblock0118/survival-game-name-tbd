@@ -12,7 +12,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The overlay is indexed by chunk outside the generated columns and rebuilt from the host or saved pool records.
   Live dam updates include whether the pool is filling so clients distinguish it from a draining pool.
   An undershot wheel reads the reduced speed through `WaterPower.sample` until the pool spills.
-  Players can start a log wall or fit dry stone on a solid submerged bed (92402).
+  Players can start a log wall or fit dry stone on a solid submerged inland bed (92402).
   Mortared brick still needs dry ground.
   A channel dug round the wall can drain the pool. Water already in the cut above its standing surface counts as an open route for the flood. Water at the surface of a separate pool still bounds it. See [downstream flow and building underwater](../questions/q92400-building-dams.md).
   The columns waiting to be looked at for a new dam (`GameAuthority.dam_checks`) are saved too, as `Vector2i(x, y)` text and a game hour (`Dams.checks_to_save`, `checks_from_save`, read with `parse_cell`; Grok's save review, fixed for Block, 2026-12-25).

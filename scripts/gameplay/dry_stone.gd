@@ -63,6 +63,8 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 	if cur == VoxelDefs.WATER:
 		if mortar_of(item) != "":
 			return a._fail(pid, "Bricks can't be laid under water.")
+		if Sea.at(world, b.x, b.z) and Sea.water_left(world, c.x, c.y, c.z):
+			return a._fail(pid, "Wait for low tide to fit stones on the flats.")
 	elif cur != VoxelDefs.AIR:
 		return a._fail(pid, "That space is taken.")
 	while cur == VoxelDefs.AIR and c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.AIR:

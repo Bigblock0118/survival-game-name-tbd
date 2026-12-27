@@ -159,7 +159,7 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 	var cur := world.get_block(b.x, b.y, b.z)
 	# Pieces driven in on stakes (pen hurdles) stand in water too, on the
 	# bed of a stream or pond: the wattle of a fish weir (M5 leftovers).
-	if cur == VoxelDefs.WATER and (driven or item == "wall_log"):
+	if cur == VoxelDefs.WATER and (driven or (item == "wall_log" and not Sea.at(world, b.x, b.z))):
 		cur = VoxelDefs.AIR
 	if cur == VoxelDefs.WATER:
 		out["why"] = "%s can't stand in water." % ItemDefs.item_name(item)

@@ -784,7 +784,7 @@
 					"title": "Dams and beaver ponds",
 					"text": [
 						"Running water can be held back. Build a wall of earth, sod, stone or any solid block right across a stream, from one bank to the other. Once it closes the channel, the water behind it starts to rise, a block at a time over game time, until it stands level with the lowest point of the wall or of the banks. There the pond spills over.",
-						"Start a log wall on the submerged bed, or press C with rubble to fit dry stone against solid ground under water.",
+						"Start a log wall on a submerged stream bed, or press C with rubble to fit dry stone against solid ground under water.",
 						"While the pond fills, the stream just below stays as deep but runs slower. A wheel in that current gives less power until the pond spills.",
 						"[b]Where it spills.[/b] The overflow pours down as white water. That fall is what a {entry:mills|waterwheel} set below it uses: the higher the pond stands above the water below, the more work the falling water can do.",
 						"[b]Breaking a dam.[/b] Take a block out of the wall and the pond drains back through the gap, a block at a time, until the stream runs at its old level again. A wall that doesn't reach both banks holds nothing back: the water goes round.",
