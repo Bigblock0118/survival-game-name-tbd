@@ -12,7 +12,7 @@
 						"[b]Working slate.[/b] Break slate with a hammerstone and scoop up the rubble for dry stone walls, or break it in place: it splits off thin, even {item:slate_slab|slate slabs} more often than shale splits off its slabs. Laid flat, slabs make paving, and a fire laid on paving is a hearth.",
 						"[b]The ironstone bed.[/b] A bed of iron ore runs through the shale, and through slate where a belt crosses it, a little above the sandstone. Where it is there, it shows on hillsides, cliffs and pit walls as a red stripe one or two blocks thick; in places it thins out and is gone.",
 						"[b]Hematite and limonite.[/b] Deep in the rock the bed is {item:hematite_ore|hematite}: hard, heavy, red-grey ironstone flecked with steel-grey grains. Where it comes within a few blocks of the ground, water has rusted it into soft, brown {item:limonite_ore|limonite}, easier to break. A rusty brown patch where the soil is thin is the sign of iron below.",
-						"Neither ore can be smelted yet: iron needs a bloomery, which is still to come. Dig and keep the ore for then."
+						"Both ores smelt in a {entry:bloomery}, raw or, better, roasted first in an open fire."
 					]
 				}
 			]

@@ -3,7 +3,7 @@ extends RefCounted
 ## The bloomery's look (Bloomery; asked for by Block, 2026-12-27), in the
 ## blocky voxel style of the placed pieces (VoxelShapes): a round shaft of
 ## straw-tempered clay, tapering as it rises, built course by course round
-## the fire pit. Unfired clay is brown with pale straw flecks; once smelted
+## the fire pit. Unfired clay is grey-brown with pale straw flecks; once smelted
 ## in, it bakes orange-red and soots round the top. A clay tuyere pipe goes
 ## in low on the left (-x) for the bellows, and the arch at the front (+z)
 ## shows broken open after a bloom is pulled, or freshly daubed shut. While
@@ -19,10 +19,10 @@ const COURSE_H := 0.3
 const ARCH_W := 0.14     # half width of the front arch
 const ARCH_H := 0.3
 
-const CLAY := [Color8(140, 104, 72), Color8(132, 98, 68), Color8(146, 110, 78), Color8(126, 94, 64)]
+const CLAY := [Color8(150, 140, 126), Color8(138, 128, 114), Color8(160, 150, 136), Color8(132, 122, 108)]   # as the straw-tempered clay item
 const STRAW := Color8(196, 170, 110)
 const FIRED := [Color8(176, 102, 66), Color8(166, 94, 60), Color8(184, 112, 72), Color8(158, 88, 58)]
-const MEND := [Color8(150, 112, 80), Color8(142, 106, 74)]
+const MEND := [Color8(156, 146, 130), Color8(146, 136, 120)]
 const SOOT := [Color8(58, 50, 46), Color8(72, 62, 54), Color8(46, 40, 38)]
 const TUYERE := [Color8(196, 150, 112), Color8(186, 140, 104)]
 const DARK := Color8(30, 24, 22)

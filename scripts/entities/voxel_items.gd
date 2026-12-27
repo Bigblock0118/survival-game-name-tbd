@@ -50,6 +50,7 @@ const VOXEL_FISHING := "res://assets/models/voxel_items_fishing.json"
 const VOXEL_COAST := "res://assets/models/voxel_items_coast.json"
 const VOXEL_PLANKS := "res://assets/models/voxel_items_planks.json"   # the plank building parts (tools/items/plank_parts_art.py)
 const VOXEL_IRON_SLATE := "res://assets/models/voxel_items_iron_slate.json"   # iron ores and slate (tools/items/iron_slate_art.py)
+const VOXEL_BLOOMERY := "res://assets/models/voxel_items_bloomery.json"   # straw-tempered clay, roasted ore, the iron bloom (tools/items/bloomery_art.py)
 ## Fen and bog items (ChatGPT's art, handed over by Kyle; docs/roadmap/fen-and-bog.md).
 const VOXEL_BOG := "res://assets/models/voxel_items_bog.json"
 ## The sea animals' items (blubber, shark liver; tools/items/sea_animal_art.py).
@@ -102,7 +103,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_IRON_SLATE]:
+		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_IRON_SLATE, VOXEL_BLOOMERY]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:
@@ -238,7 +239,7 @@ static func boxes(item_id: String) -> Array:
 	# A tool knapped from another stone: its chert boxes in that stone.
 	var out := []
 	for b in bx:
-		var c := StoneLooks.recolour(Color8(int(b[6]), int(b[7]), int(b[8])), sp[1])
+		var c := StoneLooks.recolour_for(sp[0], Color8(int(b[6]), int(b[7]), int(b[8])), sp[1])
 		out.append([b[0], b[1], b[2], b[3], b[4], b[5], c.r8, c.g8, c.b8])
 	return out
 
@@ -253,7 +254,7 @@ static func cells(item_id: String) -> Dictionary:
 	var out := d.duplicate()
 	var cs := []
 	for c in d.get("c", []):
-		var col := StoneLooks.recolour(Color8(int(c[3]), int(c[4]), int(c[5])), sp[1])
+		var col := StoneLooks.recolour_for(sp[0], Color8(int(c[3]), int(c[4]), int(c[5])), sp[1])
 		cs.append([c[0], c[1], c[2], col.r8, col.g8, col.b8])
 	out["c"] = cs
 	return out
