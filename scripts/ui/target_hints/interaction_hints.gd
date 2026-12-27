@@ -6,8 +6,8 @@ extends RefCounted
 
 
 static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
-	var st = c.held()
-	var off = Inventory.get_slot(c.authority.inventory(c.pid), Hands.OFFHAND)
+	var st: Variant = c.held()
+	var off: Variant = Inventory.get_slot(c.authority.inventory(c.pid), Hands.OFFHAND)
 	var hand_line := ""
 	if st == null and HandAssembly.is_piece(off):
 		hand_line = "Take the unfinished piece apart"

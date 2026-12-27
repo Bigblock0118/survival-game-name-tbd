@@ -8939,7 +8939,8 @@ func _test_m41_bows(site: Vector3i) -> void:
 	authority.give_stack(1, Quality.make_stack("birch_tar"))
 	authority.give_stack(1, Quality.make_stack("feathers"))
 	authority.give_stack(1, Quality.make_stack("sinew"))
-	var r := _work_with(_lay_and_choose("withies", "arrow", site + Vector3i(2, 0, 0)), {"carve": "chert_flake"})
+	authority.give(1, "chert_flake", 1)
+	var r: Dictionary = load("res://tests/hand_join_helper.gd").make(self, authority, "arrow")
 	var arrow: Dictionary = r.get("output", {})
 	check(r.get("completed", false) and arrow.get("item", "") == "arrow" and arrow["state"]["mods"].has(1.15) and authority.count_item(1, "feathers") == 0,
 		"a willow rod, an arrowhead, birch tar, feathers and sinew make an arrow")
