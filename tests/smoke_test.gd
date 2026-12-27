@@ -22,6 +22,21 @@ var passes := 0
 var report := {}
 var fake_ms := [0]
 
+## These steps need a new player's skills and time, clear placement sites,
+## or seed entities untouched by other steps, including in the default order.
+const FRESH_STEPS := [
+	"test_m4_foraging_plants", "smoke_player_hud_answers", "smoke_litter_trails",
+	"smoke_ground_raids", "smoke_canoes", "smoke_herding",
+	"test_digging", "test_m41_animals", "smoke_pounding", "smoke_night3_rain",
+	"test_spade_and_place", "test_loose_placement", "test_items", "test_water_world",
+	"test_m2_crafting", "test_m3_survival", "test_m4_firewood", "test_m4_food_drying",
+	"test_m41_coppice", "test_answered_trails", "smoke_quick_save", "smoke_torch_lighting",
+	"smoke_settlements", "smoke_m5_weir", "smoke_weir_wood", "smoke_camps",
+	"smoke_flake_blades", "smoke_one_life_coop", "smoke_m5_farming", "smoke_long_beds",
+	"smoke_regions", "test_save_load",
+]
+
+var fixture_world: VoxelWorld
 var world: VoxelWorld
 var entities: EntityManager
 var renderer: ChunkRenderer
@@ -143,7 +158,10 @@ func _run() -> void:
 		if not only.is_empty() and not only.has(step[0]):
 			continue
 		var t0 := Time.get_ticks_msec()
-		(step[1] as Callable).call()
+		if FRESH_STEPS.has(step[0]):
+			_run_fixture(step[0], step[1])
+		else:
+			(step[1] as Callable).call()
 		# All steps run in one frame. Queued views still receive signals from
 		# later steps after their clocks or players have gone away.
 		for child in root.get_children():
@@ -151,6 +169,9 @@ func _run() -> void:
 				child.free()
 		print("  [step %s: %.1f s]" % [step[0], (Time.get_ticks_msec() - t0) / 1000.0])
 		_check_script_errors(str(step[0]))
+	if fixture_world != null:
+		fixture_world.free()
+		fixture_world = null
 	report["memory_static_mb"] = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("")
 	print("== Measurements ==")
@@ -798,7 +819,7 @@ func _test_meshing() -> void:
 	check(st["tris"] > 10000, "terrain meshed (%d triangles in %d chunks)" % [st["tris"], st["chunks_meshed"]])
 	var bad := 0
 	var total := 0
-	for cc in [Vector3i(6, 1, 8), Vector3i(10, 1, 10), Vector3i(4, 1, 4)]:
+	for cc in [Vector3i(6, 1 + (Basins.LIFT >> 4), 8), Vector3i(10, 1 + (Basins.LIFT >> 4), 10), Vector3i(4, 1 + (Basins.LIFT >> 4), 4)]:
 		var res := ChunkMesher.build(world.snapshot_for_mesh(cc))
 		var a: Array = res["opaque"]
 		if a.is_empty():
@@ -895,7 +916,7 @@ func _test_textures() -> void:
 	var verts := 0
 	var grass_up := 0
 	var grass_shades := {}
-	for cc in [Vector3i(6, 1, 8), Vector3i(10, 1, 10), Vector3i(4, 1, 4)]:
+	for cc in [Vector3i(6, 1 + (Basins.LIFT >> 4), 8), Vector3i(10, 1 + (Basins.LIFT >> 4), 10), Vector3i(4, 1 + (Basins.LIFT >> 4), 4)]:
 		var a: Array = ChunkMesher.build(world.snapshot_for_mesh(cc))["opaque"]
 		if a.is_empty():
 			continue
@@ -2379,40 +2400,72 @@ func _test_mover(site: Vector3i) -> void:
 	check(q.x < tp.x - float(tree["radius"]) - 0.25, "tree trunk blocks movement")
 
 
-func _test_save_load(site: Vector3i) -> void:
-	print("-- save / load")
-	# The comparison is against the seed. Earlier steps can change natural
-	# ground without marking it player-edited, even far from the test site.
+## Keep tests of untouched ground, generated entities and first-time player
+## actions independent of the shared building sites and progression.
+func _run_fixture(step: String, run_step: Callable) -> void:
 	var shared_world := world
 	var shared_entities := entities
 	var shared_authority := authority
 	var shared_clock := clock
 	var shared_ms := int(fake_ms[0])
 	var fixed := Climate.is_fixed()
-	world = VoxelWorld.new()
-	root.add_child(world)
-	world.generate(SEED, true)
-	world.fill_all()
+	var shared_seed := Climate.weather_seed()
+	var shared_bank := banked
+	banked = {}
+	fake_ms[0] = 0
+	if fixture_world == null:
+		fixture_world = VoxelWorld.new()
+		root.add_child(fixture_world)
+		fixture_world.generate(SEED, true)
+		fixture_world.fill_all()
+	world = fixture_world
+	# Other steps generate maps with other seeds. Reusing our terrain
+	# skips generate(), which normally sets this global weather seed.
+	Climate.set_seed(world.world_seed)
+	world.pop_dirty()
 	entities = EntityManager.new()
 	root.add_child(entities)
 	GeneratedEntities.spawn_all(world, entities)
 	_setup_authority()
-	# Include a real edit in the save as well as the one made after it.
-	world.set_block(site.x + 4, site.y, site.z, VoxelDefs.GRANITE)
-	_save_round_trip(site)
+	_stand(Vector3(main_site) + Vector3(0.5, 1.0, 0.5))
+	run_step.call()
+	world.on_filled = Callable()
 	authority.free()
 	clock.free()
 	entities.free()
-	world.free()
+	# Reuse the seed, rebuilding columns touched by edits or natural wear.
+	# A load can replace the whole world, including its generation caches.
+	if step == "test_save_load" or step == "smoke_regions":
+		world.free()
+		fixture_world = null
+	else:
+		var columns := {}
+		for coord: Vector3i in world.pop_dirty():
+			columns[Vector2i(coord.x, coord.z)] = true
+		if not columns.is_empty():
+			world.regenerate_columns(columns.keys())
+		world.water_over.clear()
+		world.spills.clear()
+		world.wave_open.clear()
+		world.wave_beds.clear()
+		world.wave_depths.clear()
+		# Old edits would consume the next player's water and growth budgets.
+		world.edit_log.clear()
+		world.growth_log.clear()
 	world = shared_world
 	entities = shared_entities
 	authority = shared_authority
 	clock = shared_clock
 	fake_ms[0] = shared_ms
+	banked = shared_bank
+	Climate.set_seed(shared_seed)
 	Climate.set_fixed(fixed)
 
 
-func _save_round_trip(site: Vector3i) -> void:
+func _test_save_load(site: Vector3i) -> void:
+	print("-- save / load")
+	# Include a real edit in the save as well as the one made after it.
+	world.set_block(site.x + 4, site.y, site.z, VoxelDefs.GRANITE)
 	var path := "user://test_save.sav"
 	_stand(Vector3(site.x + 0.5, site.y + 1, site.z + 0.5))
 	_swing(ToolDefs.HAND, _top_target(site + Vector3i(0, 0, 1)))   # leaves damage on a cell
@@ -2433,7 +2486,7 @@ func _save_round_trip(site: Vector3i) -> void:
 	report["save"] = r
 	for i in 3:
 		_swing(ToolDefs.HAND, _top_target(site + Vector3i(0, 0, 2)))
-	world.set_block(10, 40, 10, VoxelDefs.GRANITE)
+	world.set_block(10, 40 + Basins.LIFT, 10, VoxelDefs.GRANITE)
 	entities.remove(entities.of_type("tree")[5]["id"])
 	clock.hours += 5.0
 	check(world.checksum() != sum_before, "world changed after save")
@@ -2487,7 +2540,7 @@ func _save_round_trip(site: Vector3i) -> void:
 	check(made_ok and entities.made_ids("plant").size() == made_before and made_before < entities.ids_of_type("plant").size() / 10,
 		"made_ids lists a type's entities that aren't generated, and forgets a removed one")
 	check(world.checksum() == sum_before, "edited chunks restored exactly")
-	check(world.get_block(10, 40, 10) == VoxelDefs.AIR, "chunk edited after the save was reverted to generator output")
+	check(world.get_block(10, 40 + Basins.LIFT, 10) == VoxelDefs.AIR, "chunk edited after the save was reverted to generator output")
 	check(var_to_str(entities.to_save()) == ents_before, "entities restored exactly (incl. tree cut state)")
 	check(var_to_str(authority.inventory(1)) == inv_before, "inventory restored")
 	check(var_to_str(authority.work) == work_before, "cell damage and cut progress restored")
@@ -7117,7 +7170,7 @@ func _test_m4_spoilage(site: Vector3i) -> void:
 	# Food left in the open spoils faster in daylight.
 	var gx := float(site.x) + 3.5
 	var gz := float(site.z) + 3.5
-	var pos := Vector3(gx, world.ground_height_at(gx, gz, 64.0), gz)
+	var pos := Vector3(gx, world.ground_height_at(gx, gz, VoxelWorld.ceiling_y()), gz)
 	var day := {"type": "item", "item": "fish_raw", "count": 1, "q": -1.0, "state": {}, "pos": pos}
 	Spoilage.step_item(authority, day, 0.5, 13.0)
 	var exp := 0.5 / float(Spoilage.def_of("fish_raw")["keeps_h"]) * Spoilage.temp_mult(Survival.air_c(12.75)) * float(Spoilage.cfg()["sun_mult"])
