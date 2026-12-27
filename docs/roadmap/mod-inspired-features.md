@@ -5,8 +5,8 @@ Block asked for research on popular Vintage Story mods and for features the game
 Ideas only come from what the mods do for players, not from their code or art, and no Vintage Story files are used.
 Block picked five of the seven ideas, and has answered some of their questions, on 2026-12-27 ("1. Marker on your dropped items ... 5. Dogs ...").
 Picking an idea puts it in the plan.
-Block asked for the marker on your dropped things to be built first (2026-12-27); it is a first draft on branch `claude/project-thread-r6qf1x` (pull request 956), and the other four are not built.
-The designs below are proposals: each choice that is still open is a question in `docs/questions/q95500-mod-inspired-features.md` (numbers 95501 to 95509, named under each idea) and stays open until Block or Kyle answers it.
+Block then asked for all five to be built (2026-12-27), each in its own pull request; their progress is in those pull requests, not here.
+The designs below are proposals: each choice is a question in `docs/questions/q95500-mod-inspired-features.md` (numbers 95501 to 95509, named under each idea) and stays open until Block or Kyle answers it; all nine but 95507 (a tuning number, as built until a playtest) are now answered.
 
 ## Not picked (ideas only)
 
@@ -43,10 +43,9 @@ What is missing: close up, loose stacks in a 0.5 m ring are easy to miss in fore
 - One life only worlds: the remains are where a ended player's things lie, and the others can still collect them (as now).
 
 **Decided (Block, 2026-12-27, question 95501 (a)):** the form is a body lying where you fell with your gear heaped beside it as one pile.
-**Still open:** whether other players may take your things in co-op (95502).
+**Decided (Block, 2026-12-27, question 95502 (a)):** anyone may take your things in co-op, as now.
 **Built (first draft on branch `claude/project-thread-r6qf1x`, pull request 956; `docs/design/remains.md`):** your body lies where you fell with your gear heaped at its side as one pile, held by the remains entity itself (`Remains`) rather than ground piles, since a `GroundSpots` pile holds only one kind of thing.
-E takes the next stack, hold E all that fits, and the body goes with the last of it.
-Until 95502 is answered anyone may take from it, as now, and the owner is told.
+E takes the next stack, hold E all that fits, and the body goes with the last of it; the owner is told who took what.
 The body fades after 30 game days with the gear left lying loose (a tuning number, question 95601).
 
 **Touches:** `player_survival.gd`, `GroundSpots`, a new small helper for the marker and its view, `docs/design/survival.md`, `docs/design/inventory.md`.
@@ -66,7 +65,7 @@ Nothing records where you found ore; you remember it or mark a sign by hand.
 - A tin find matters most, since tin moors are rare far out (Q91004).
 
 **Decided (Block, 2026-12-27, question 95504 (a)):** a companion within the teaching range gets your finds once, with whose find it was.
-**Still open:** which finds mark themselves (95503).
+**Decided (Block, 2026-12-27, question 95503 (a)):** a panning streak or nugget and an ore outcrop you studied each mark themselves.
 
 **Touches:** `Panning`, rock and ore studying, `Maps` (a new `find` sign in `data/maps.json`), `docs/design/maps.md`, `docs/design/copper-working.md`.
 **Save version:** none expected (one more entry in a page's `signs`, as for old sites).
@@ -130,7 +129,7 @@ Pack animals (horses, cattle) are a later-age suggestion waiting on taming (ques
 - Horses and cattle stay a later decision (question 2218), after dogs show how well following and commands work.
 
 **Decided (Block, 2026-12-27, question 95508, "a and be for dogs", read as options (a) and (b) together):** the dog follows when called, warns of danger and later helps hunt, and can also be left at camp as a guard.
-**Still open:** whether it can fight (95509).
+**Decided (Block, 2026-12-27, question 95509 (a)):** it fights only to defend you or the camp, can be hurt and can die.
 
 **Touches:** `Husbandry`, `Animals` (a follower step), `Senses`, `Wounds`/`Footprints` for step two, `data/animals.json`, `docs/design/husbandry.md`, `docs/design/animals-hunting-traps.md`.
 **Save version:** probably (a kept animal gains follow and hunger state); check on build.

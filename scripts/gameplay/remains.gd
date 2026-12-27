@@ -20,8 +20,7 @@ extends RefCounted
 ## piles up in a world.
 ##
 ## Anyone may take from it, as with anything on the ground (question 95502
-## is open: until it is answered, today's rule stands); the owner is told who
-## did (Ownership).
+## (a), answered by Block); the owner is told who did (Ownership).
 
 const TYPE := "remains"
 ## Most stacks drawn in the heap beside the body (the rest are under them).

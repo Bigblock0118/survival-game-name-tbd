@@ -24,5 +24,5 @@ First draft on branch `claude/project-thread-r6qf1x` (pull request 956).
 - Drawn as `PlayerModel.build` turned to lie face up with its feet at the entity's place, and a bundle box with up to six voxel item models on it (`RemainsMeshes`); one shared bundle material is kept on the view.
 - The save holds the entity like any other (`store_var`), so the save version didn't change.
 - Co-op: a host-made entity; E and hold E go through `request_interact` and `request_take_up`, already forwarded, so no new call.
-  Anyone may take from anyone's remains, as with anything on the ground, and the owner is told who took what (`Ownership.tell_owner`); whether that should change is question 95502, still open.
+  Anyone may take from anyone's remains, as with anything on the ground (question 95502 (a), answered by Block, `docs/questions/q95500-mod-inspired-features.md`), and the owner is told who took what (`Ownership.tell_owner`).
 - One life only: an out player's remains stay for the others to collect.
