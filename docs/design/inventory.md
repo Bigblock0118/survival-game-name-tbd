@@ -46,7 +46,11 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Picking up, gathering or crafting fills the hotbar first (asked for by Kyle, 2026-12-20): matching stacks are topped up first (hotbar, then basket, then pouches), and what is left takes the first empty hotbar slot, then the back container, then belt pouches (`Inventory._auto_order`).
     A back container (basket, pack frame) goes on the back first if the back slot is empty.
     Before 2026-12-20 only tools went to the hotbar first, and materials went to the basket first.
-  - Full blocks stack to 16, partial blocks (cells) to 64, tools to 1.
+  - Stack sizes (Block, 2026-12-27: "larger stack sizes for most items notably the building items", since one stack of a part was not enough for a simple structure): building parts stack 16 when a piece weighs under about 6 kg (wattle and brush panels, wall logs, plank blocks, stairs, poles, rafters) and 8 for the heaviest whole-block pieces (log, mud brick and wattle-and-daub blocks, hewn beams); small building stock stacks 32 (planks, bricks, stakes, boughs, thatch, daub, mortar, plaster) and cob 64; most other food, material and part stacks are doubled to at most 64.
+    Hides and pelts, machine parts (gear boxes, shafts, pulleys, clutches), doughs, teas, traps and the full dirt and sod blocks (16) keep their old sizes.
+    Cells (partial blocks) stay at 64 and tools at 1.
+    Weight is the other limit: slots and stack sizes decide what fits, and carried weight only slows you (`carry` in `data/items.json`: full speed to 40 kg, slowest at 150 kg, no sprint above 80 kg), so a full stack of heavy pieces slows you whatever its size.
+    Numbers are first-draft (`docs/report/2026-12-27-stack-sizes.md` has every old and new size).
   - Stacks merge when the item, quality tier and every part's material and condition match (`Inventory.same_kind`).
   - Bundles (Block, question 820, after the 2026-12-19 playtest): an item marked `"bundle": true` in `data/items.json` (sticks, firewood, kindling and wood scraps; Block, question 821) stacks across trees and quality tiers when its wood is as dry: one stack each for green, dry (dead or seasoned, `Fires.wood_dry`) and punky.
     The stack keeps a tally of its pieces by tree and state (`"mix"`, only while it holds more than one kind) and its one part is always a real piece from the tally (the front one), so fire, drills and crafting read a real tree and state; its quality is the pieces' average (`Bundles`).

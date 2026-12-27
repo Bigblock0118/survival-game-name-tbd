@@ -199,4 +199,6 @@ Mockups for the three options: `previews/building-round-2/` in the project folde
   The warning needs a way to ask "what would settle if this block went" without changing the world, which the settle code (`Shapes.settle`, `Beams.settle`, `Roofs.settle`) doesn't have; it is the next step for option A.
 - **Plank parts (question 95102 (a), answered by Block 2026-12-27): first draft on branch `claude/project-thread-1owzwu` (the pull request that adds `tools/items/plank_parts_art.py`).**
   A plank block, a quarter-height plank floor and wooden stairs, from split planks, in the weathered look Block approved (`docs/report/2026-12-27-plank-parts.md`, `docs/design/planks-stakes-weirs.md`).
+- **Bigger stacks for building parts (asked for by Block, 2026-12-27: "we need more than one stack of a single part just to make a simple structure"): first draft on branch `claude/project-thread-rs0fif`.**
+  Panels, wall logs, plank blocks, stairs, poles and rafters stack 16, the heaviest whole-block pieces 8, bricks, planks, stakes and thatch 32, so the example hut's 22 panels fit in two stacks instead of six (`docs/design/inventory.md`, `docs/report/2026-12-27-stack-sizes.md`).
 - **Next:** cut stone and fired brick blocks and a ladder, with their art previewed to Block first (question 95102).
