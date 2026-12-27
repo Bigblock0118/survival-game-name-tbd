@@ -1,0 +1,21 @@
+{
+	"_about": "Subsoil and mud (Block, 2026-12-27, questions 98801 and 98802): the paler earth under the topsoil and the wet earth of still-water beds and estuary flats. Both dig up as loose bulk, set back as loose cells; subsoil and mud stand in for clay in cob, daub and mud bricks (recipes with their own amounts).",
+	"items": {
+		"subsoil": {
+			"name": "Subsoil",
+			"category": "bulk",
+			"material": "soil",
+			"weight": 0.55,
+			"stack": 64,
+			"places_cell": "LOOSE_SUBSOIL"
+		},
+		"mud": {
+			"name": "Mud",
+			"category": "bulk",
+			"material": "soil",
+			"weight": 0.7,
+			"stack": 64,
+			"places_cell": "LOOSE_MUD"
+		}
+	}
+}

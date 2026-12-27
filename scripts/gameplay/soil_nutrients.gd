@@ -37,9 +37,9 @@ static func feeds(species: String) -> String:
 
 ## The soil's own level of each nutrient at block b: Soil.traits' nutrients,
 ## tilted by ground (ground_tilt) and varied by a smooth field of its own.
-static func soil_levels(world: VoxelWorld, b: Vector3i) -> Dictionary:
+static func soil_levels(world: VoxelWorld, b: Vector3i, ground := "") -> Dictionary:
 	var c := cfg()
-	var t := Soil.traits(world, b.x, b.z)
+	var t := Soil.traits(world, b.x, b.z, ground)
 	var total := float(t.get("nutrients", 0.5))
 	var tilt: Dictionary = (c.get("ground_tilt", {}) as Dictionary).get(str(t.get("ground", "")), {})
 	var v := float(c.get("variation", 0.0))
@@ -57,8 +57,8 @@ static func soil_levels(world: VoxelWorld, b: Vector3i) -> Dictionary:
 
 ## A new plot record's nutrients: the soil's levels plus extra (a pen's
 ## dung, question 138) on each. base stays the soil's own.
-static func start(world: VoxelWorld, b: Vector3i, extra: float, hours: float) -> Dictionary:
-	var base := soil_levels(world, b)
+static func start(world: VoxelWorld, b: Vector3i, extra: float, hours: float, ground := "") -> Dictionary:
+	var base := soil_levels(world, b, ground)
 	var p := {"base": base, "nut_h": hours, "sown": false}
 	for k in keys():
 		p[k] = minf(1.0, float(base[k]) + extra)

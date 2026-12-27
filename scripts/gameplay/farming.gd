@@ -141,7 +141,7 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 	var w := a.world
 	var s := w.ground_block(b.x, b.y, b.z)
 	if not tillable(s):
-		return a._fail(pid, "Only grass or dirt can be tilled.")
+		return a._fail(pid, "Only grass, dirt or subsoil can be tilled.")
 	# A half-height block is refused until it is levelled (Block, question
 	# 190): fill it up to a whole block or dig it down first.
 	if w.is_half_block(b.x, b.y, b.z):
@@ -152,7 +152,8 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 	for t in ["plant", "tree", "fire", "storage", "trap", "woodpile"]:
 		if not a.entities.near(top, 0.7, t).is_empty():
 			return a._fail(pid, "Something is growing or standing there.")
-	var t := Soil.traits(w, b.x, b.z)
+	var under := "subsoil" if BlockRegistry.type_name(s) == "subsoil" else ""   # bare subsoil has its own, poorer traits (question 98801)
+	var t := Soil.traits(w, b.x, b.z, under)
 	var hard := float(t.get("hardness", 0.35))
 	var power := HoeEdge.power(a, pid, tool_id) * lerpf(1.3, 0.5, clampf(hard, 0.0, 1.0))   # a bronze hoe tills faster (question 4260)
 	var key := GameAuthority.work_key("till", b)
@@ -166,7 +167,7 @@ static func till(a: GameAuthority, pid: int, tool_id: String, b: Vector3i) -> Di
 	var dung := Husbandry.dung_at(a, b)
 	w.set_block(b.x, b.y, b.z, tilled_id())
 	var ash := FireSpread.ash_fert(a, b.x, b.z)   # recently burned ground is richer (Kyle, question 522)
-	var p := SoilNutrients.start(w, b, dung, a.clock.hours)
+	var p := SoilNutrients.start(w, b, dung, a.clock.hours, under)
 	p["fert"] = SoilNutrients.fert_amounts("wood_ash", float(ash[0]))
 	p["fert_h"] = ash[1]
 	p["wet"] = 0.0
