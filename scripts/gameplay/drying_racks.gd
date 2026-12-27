@@ -245,7 +245,7 @@ static func dry_food(a: GameAuthority, e: Dictionary, hours: float, now_h: float
 	var smoke_f: Dictionary = house["fire"] if not house.is_empty() else Smoking.fire_at(a, pos)
 	var house_m := float(house.get("mult", 1.0))
 	var smoke_q := Smoking.smoke_quality(smoke_f) if not smoke_f.is_empty() else 0.0
-	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, 64.0) <= pos.y + 1.5
+	var open_sky := a.world == null or a.world.ground_height_at(pos.x, pos.z, VoxelWorld.ceiling_y()) <= pos.y + 1.5
 	var rained_on := Weather.exposed(a.world, pos)
 	var where := Weather.place(a.world, pos)
 	var rain_stop := maxf(0.01, float(Weather.fx()["rain_dry_stop"]))
