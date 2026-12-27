@@ -57,6 +57,7 @@ var _played_s := 0.0
 var loading: LoadingScreen       # up while a world is made or loaded (Kyle, 2026-12-22)
 var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
 var fall_mist: FallMist         # spray and mist at the nearest waterfalls' feet (Kyle, question 644)
+var leak_markers: LeakMarkers   # red outlines on a leaking room's open gaps (the building review, round 2)
 var snow_view: SnowView         # lying snow and ice in the block and water shaders (question 200)
 
 
@@ -1185,6 +1186,7 @@ func _process(delta: float) -> void:
 		_structure_t = 0.5
 		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
 		hud.set_structure(_structure)
+		leak_markers.show_for(_structure)
 	FrameTimes.lap("shelter check and the rest of main", t)
 
 
