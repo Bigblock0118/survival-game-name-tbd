@@ -5,11 +5,11 @@ extends RefCounted
 
 
 static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
-	b.title = "Rope ladder"
+	b.title = "Wooden ladder" if RopeLadders.is_wooden(RopeLadders.item_of(e)) else "Rope ladder"
 	b.info = RopeLadders.describe(e)
 	b.acts.append(["W / S", "Walk into it to climb; Space lets go", true])
 	var top := (c.pos + Vector3(0, Player.EYE, 0)).distance_to(e["pos"]) <= ToolDefs.reach_m() + 0.75 and c.pos.y >= (e["pos"] as Vector3).y - 1.0
-	b.acts.append(["E", "Untie it and roll it up" if top else "Untie it at the top", top])
+	b.acts.append(["E", ("Take it up" if RopeLadders.is_wooden(RopeLadders.item_of(e)) else "Untie it and roll it up") if top else "Untie it at the top", top])
 
 
 ## Right-click a carried ladder onto the top of the ground at an edge.

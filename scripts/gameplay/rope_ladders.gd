@@ -32,8 +32,21 @@ static func grab_side_m() -> float:
 	return float(cfg().get("grab_side_m", 0.4))
 
 
+## Any item with a "ladder" block hangs this way: the rope ladder, and the
+## wooden ladder (kind "wood"; Block, 2026-12-27, question 95101 option B).
 static func is_ladder_item(item_id: String) -> bool:
-	return item_id == ITEM
+	return GameData.has_item(item_id) and GameData.item(item_id).has("ladder")
+
+
+## True for a ladder of pole rails and pegged rungs, false for a rope one.
+static func is_wooden(item_id: String) -> bool:
+	return str((GameData.item(item_id).get("ladder", {}) as Dictionary).get("kind", "")) == "wood"
+
+
+## The item a hung ladder was made from (its stack), "rope_ladder" when unset.
+static func item_of(e: Dictionary) -> String:
+	var st = e.get("stack")
+	return str(st["item"]) if st is Dictionary and st.has("item") else ITEM
 
 
 ## How far a ladder item reaches, in metres.
@@ -85,6 +98,16 @@ static func at(entities: EntityManager, feet: Vector3) -> Dictionary:
 	return {}
 
 
+## A cell a ladder can be pegged to or stop at: solid ground, or a carrying
+## building piece (a plank, stone or brick block, a floor, stairs; Block,
+## 2026-12-27), which are shapes and not solid cells.
+static func _firm(world: VoxelWorld, x: int, y: int, z: int) -> bool:
+	if world.is_solid_micro(x, y, z):
+		return true
+	var m := world.get_micro(x, y, z)
+	return VoxelDefs.is_shape(m) and VoxelDefs.carries(m)
+
+
 ## Where a ladder right-clicked onto `target` would hang: {ok, pos, yaw, len}
 ## or {ok: false, why}. `look` is the player's horizontal look direction: the
 ## ladder goes over the edge they face.
@@ -93,7 +116,7 @@ static func plan(world: VoxelWorld, target: Dictionary, look: Vector3, item_id: 
 		return {"ok": false, "why": "Peg the ladder down on top of the ground at an edge, and let it down over the edge."}
 	var mc: Vector3i = target["micro"]
 	var m := world.get_micro(mc.x, mc.y, mc.z)
-	if not world.is_solid_micro(mc.x, mc.y, mc.z) or VoxelDefs.is_loose(m):
+	if not _firm(world, mc.x, mc.y, mc.z) or VoxelDefs.is_loose(m):
 		return {"ok": false, "why": "The peg won't hold in loose ground: peg the ladder into firm ground."}
 	var dir := Vector3i(0, 0, 1)
 	if absf(look.x) > absf(look.z):
@@ -101,14 +124,14 @@ static func plan(world: VoxelWorld, target: Dictionary, look: Vector3, item_id: 
 	else:
 		dir = Vector3i(0, 0, 1 if look.z > 0.0 else -1)
 	var col := mc + dir
-	if world.is_solid_micro(col.x, mc.y, col.z) or world.is_solid_micro(col.x, mc.y + 1, col.z):
+	if _firm(world, col.x, mc.y, col.z) or _firm(world, col.x, mc.y + 1, col.z):
 		return {"ok": false, "why": "There's no edge there to let the ladder down over: face the drop."}
 	var top := float(mc.y + 1) * VoxelDefs.MICRO_SIZE
 	var most := length_of(item_id)
 	var drop := 0.0
 	var y := mc.y
 	while drop < most:
-		if world.is_solid_micro(col.x, y, col.z):
+		if _firm(world, col.x, y, col.z):
 			break
 		drop += VoxelDefs.MICRO_SIZE
 		y -= 1
@@ -146,7 +169,7 @@ static func hang(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add({"type": TYPE, "pos": pos, "yaw": snappedf(float(p["yaw"]), PI / 2.0), "len": float(p["len"]), "stack": piece, "by": pid}, true)
 	var short := float(p["len"]) < length_of(str(piece["item"])) - 0.01
-	a.feedback.emit(pid, "You peg the ladder down and let it over the edge: it hangs %s%s. Walk into it to climb (W up, S down, Space lets go)." % [
+	a.feedback.emit(pid, "You peg the ladder down and let it over the edge: it reaches %s%s. Walk into it to climb (W up, S down, Space lets go)." % [
 		Units.length(float(p["len"]), 1), " to the ground" if short else ", its whole length"])
 	return {"ok": true, "action": "hang_ladder", "id": id, "position": pos}
 
@@ -165,13 +188,16 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, "No room to carry the ladder.")
 	a.entities.remove(id)
 	a.inventory_changed.emit(pid)
-	Ownership.tell_owner(a, e, pid, "rolled up your rope ladder.")
-	a.feedback.emit(pid, "You pull the peg, haul the ladder up and roll it.")
+	var wood := is_wooden(item_of(e))
+	Ownership.tell_owner(a, e, pid, "took up your wooden ladder." if wood else "rolled up your rope ladder.")
+	a.feedback.emit(pid, "You pull the pegs and lift the ladder off the edge." if wood else "You pull the peg, haul the ladder up and roll it.")
 	return {"ok": true, "action": "take_ladder", "id": id}
 
 
 ## A line for the target box.
 static func describe(e: Dictionary) -> String:
+	if is_wooden(item_of(e)):
+		return "Reaches %s. Two pole rails with rungs pegged through them, pegged at the top." % Units.length(float(e.get("len", 0.0)), 1)
 	return "Hangs %s. Two ropes with stick rungs knotted between them, pegged at the top." % Units.length(float(e.get("len", 0.0)), 1)
 
 

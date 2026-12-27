@@ -199,4 +199,6 @@ Mockups for the three options: `previews/building-round-2/` in the project folde
   The warning needs a way to ask "what would settle if this block went" without changing the world, which the settle code (`Shapes.settle`, `Beams.settle`, `Roofs.settle`) doesn't have; it is the next step for option A.
 - **Plank parts (question 95102 (a), answered by Block 2026-12-27): first draft on branch `claude/project-thread-1owzwu` (the pull request that adds `tools/items/plank_parts_art.py`).**
   A plank block, a quarter-height plank floor and wooden stairs, from split planks, in the weathered look Block approved (`docs/report/2026-12-27-plank-parts.md`, `docs/design/planks-stakes-weirs.md`).
-- **Next:** cut stone and fired brick blocks and a ladder, with their art previewed to Block first (question 95102).
+- **Cut-stone block, fired-brick block and wooden ladder (question 95101 option B, art approved by Block 2026-12-27): first draft on branch `claude/project-thread-1owzwu` (the pull request that adds `tools/items/stone_brick_ladder_art.py`).**
+  Whole wall blocks like the plank block, and a wooden ladder on the rope ladder's system (`docs/report/2026-12-27-stone-brick-ladder.md`, `docs/design/early-building.md`, `docs/design/rope-works.md`).
+- **Next:** beam load colours and the "what would fall" warning (option A), once a side-effect-free settle query exists.

@@ -1,0 +1,8 @@
+{
+	"_about": "Faces and icons of the cut-stone block, fired-brick block and wooden ladder, drawn by tools/items/stone_brick_ladder_art.py (Block approved the look, 2026-12-27). The brick block uses the brick wall's faces.",
+	"blocks": {
+		"STONE_BLOCK": {"top": ["stone_block"], "side": ["stone_block"], "bottom": ["stone_block"]},
+		"BRICK_BLOCK": {"top": ["brick_wall_top"], "side": ["brick_wall_side"], "bottom": ["brick_wall_top"]}
+	},
+	"items": {"stone_block": "stone_block", "brick_block": "brick_block", "wooden_ladder": "wooden_ladder"}
+}
