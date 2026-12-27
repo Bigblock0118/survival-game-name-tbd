@@ -2,7 +2,9 @@
 
 Asked for by Block (2026-12-27): "begin working on a bloomery and its uses so we can start implementing uses for the new iron being added".
 This is the first step of the Iron Age (Stage 5 in `later-ages.md` and `tool-stages.md`).
-Started 2026-12-27 on branch `claude/project-thread-dtm7iz`: plan only so far, nothing built.
+Partly built: first draft on branch `claude/project-thread-dtm7iz` (pull request 987), stacked on the iron ore pull request 982 and merging after it.
+Built there to Block's answers (questions 98701 to 98706, all answered 2026-12-27): the clay bloomery, ore roasting, the iron bloom, wrought iron and its first uses; design in `docs/design/bloomery.md`.
+Next step: Block's look at the art preview (`previews/bloomery/`), the save version bump and the full smoke run, then ready for review.
 
 ## What comes after (Block, 2026-12-27)
 
@@ -25,7 +27,7 @@ Steps 2 to 4 are planned in their own pull requests; this file covers step 1.
 - **Straw-tempered bloomery linings** (decided by Block; "Tall grass" under M4, `m4-fire-and-foraging.md`).
 - **The airflow balance** (`later-ages.md`, Stage 5): more air means higher heat, but the fuel also burns faster; too little air never reaches the heat, too much wastes charcoal.
 
-## Draft design (a proposal until Block or Kyle answer its questions)
+## How it was planned (built as `docs/design/bloomery.md` says, to the answers below)
 
 How it went in history, which the draft follows: a clay shaft about waist to chest high is built over a hearth pit, with a clay pipe (tuyere) near its foot for the bellows.
 It is dried and preheated with wood, then filled with charcoal, and roasted, broken ore and more charcoal go in at the top in turns for several hours while the bellows blow steadily.
@@ -46,4 +48,13 @@ Iron is forged, never cast, so iron tools are hammered out from bars hot.
 
 ## Open questions
 
-Questions 98701 to 98706 in `docs/questions/q98700-bloomery.md`: how it is built, how the air is set, roasting, the bloom, how good iron is, and the first uses.
+Questions 98701 to 98706 in `docs/questions/q98700-bloomery.md`, all answered by Block on cards (2026-12-27):
+
+- 98701 (a), decided by Block: a straw-tempered clay shaft built in courses on a cold fire pit, a fired tuyere at its foot, dried, kept between smelts and mended with clay.
+- 98702 (c), decided by Block: both a tuyere opening set by right click (closed, half, open) and the bellows' pace count.
+- 98703 (a), decided by Block: roasting in an open fire helps (a bigger bloom) but isn't needed.
+- 98704 (c), decided by Block: a spongy bloom pulled with tongs and beaten hot on a stone anvil over two or three heats into bars; a cold bloom keeps.
+- 98705 (c), decided by Block: wrought iron a little better than bronze; steeled edges later, better again.
+- 98706 (c), decided by Block: iron bars, nails, rivets and fittings, the iron axe, pick and knife, plus the iron hammer and iron tongs, all in this branch.
+
+Numbers chosen while building (how much iron a piece gives, drying times, the air bands) are in `data/metal.json` and are tuning numbers, as built until a playtest.

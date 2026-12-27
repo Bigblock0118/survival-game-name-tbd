@@ -61,7 +61,7 @@ static func _data(t) -> void:
 	var cu_wp := {"state": {"parts": [{"material": "copper"}]}}
 	t.check(not Crafting.metal_ok(GameData.recipe("copper_nails"), bar_wp) and Crafting.metal_ok(GameData.recipe("copper_nails"), cu_wp),
 		"cold nail-making takes a copper bar but not an iron one")
-	for rid in ["forge_iron_nails", "forge_iron_rivets", "forge_iron_axe_head", "forge_iron_pick_head", "forge_iron_knife_blade", "forge_iron_hammer_head", "consolidate_bloom"]:
+	for rid in ["forge_iron_sheet", "forge_iron_wire", "forge_iron_nails", "forge_iron_rivets", "iron_hinge_straps", "forge_iron_axe_head", "forge_iron_pick_head", "forge_iron_knife_blade", "forge_iron_hammer_head", "consolidate_bloom"]:
 		var r := GameData.recipe(rid)
 		var hot := not r.is_empty()
 		for sg in r.get("stages", []):

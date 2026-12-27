@@ -22,6 +22,7 @@ Systems, one file each:
 - [Birch sap and syrup](sap-and-syrup.md): tapping birches, sap, syrup, birch wine, tap scars.
 - [Block states, palettes and per-block data](block-states.md): 16-bit block states from `data/blocks.json`, chunk palettes, per-block data.
 - [Block prank (a playtest joke, "Calm Seas" in game)](block-prank.md): the F6 switch beside Jimbo's, off by default and not saved, that strikes players with "block" in their name with lightning and lights fires at their feet, any player can flip it and the last change wins (`BlockPrank`).
+- [Bloomery and wrought iron](bloomery.md): a straw-tempered clay shaft built in courses on a fire pit, the tuyere's air set by an empty-handed right click, ore roasting, the iron bloom beaten into bars, iron worked only hot (`Bloomery`, `OreRoasting`).
 - [Bug reports](bug-reports.md): F8, Esc → Report a bug... and the start screen's button, the report saved in the user folder with a screenshot, private details scrubbed out, nothing sent by itself, Block's "If Agent showed up" line (`BugReport`, `BugReportPanel`).
 - [Building on half-height steps](half-steps.md): pieces reaching down to or lying on a half step, door thresholds, whole blocks set into a step (`HalfSteps`).
 - [Camps as respawn points](camp-respawn.md): what makes a camp (bed, fire pit, roof), hold E on the bed to make camp, waking there after death (`HomeCamp`).
