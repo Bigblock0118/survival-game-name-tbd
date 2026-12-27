@@ -313,6 +313,7 @@ static func use(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 	if tin > 0:
 		tin_text += " You keep %d handful%s of black tin sand." % [tin, "" if tin == 1 else "s"]
 	a.feedback.emit(pid, reading(r) + found + ((" " + tin_text) if tin_text != "" else ""))
+	ProspectFinds.on_pan(a, pid, pos, r, got.y, rt)   # a good find marks itself on the maps you carry (Block, 2026-12-27)
 	return {"ok": true, "action": "pan", "progress": 1.0, "completed": true, "grains": got.x, "nuggets": got.y, "richness": r, "tin": tin, "tin_richness": rt}
 
 

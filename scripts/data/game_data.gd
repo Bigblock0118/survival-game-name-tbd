@@ -172,7 +172,6 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	}
 	Engine.set_meta(META, db)
 	_validate(db, errors)
-	DataRefs.new().validate(db, errors)
 	_validate_blocks(db, errors)
 	_validate_soil(db, errors)
 	_validate_caves(db, errors)
@@ -181,6 +180,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
+	DataRefs.new().validate(db, errors, Settlements.data())
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
@@ -601,6 +601,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	RopeBridges.validate(db, errors)
 	Hoists.validate(db, errors)
 	PotBellows.validate(db, errors)   # bronze step 5 (Block, questions 3970 to 3972)
+	Remains.validate(db, errors)   # your remains where you fell (Block, question 95501)
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
 	Footprints.validate(db, errors)
@@ -1326,6 +1327,11 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for f in hb.get("dog", {}).get("tames_with", []):
 		if not items.has(f):
 			errors.append("animals.json husbandry dog: unknown item '%s'" % f)
+	for sp in hb.get("dog", {}).get("warns", []):
+		if not (an.get("species", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry dog warns: unknown species '%s'" % sp)
+	if not str(hb.get("dog", {}).get("fights", "defend")) in ["defend", "never", "any"]:
+		errors.append("animals.json husbandry dog fights: must be defend, never or any (question 95509: defend)")
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):
@@ -1690,7 +1696,7 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 		"fatigue": ["start_awake", "exertion_extra_per_hour", "full_rest_hours", "full_rest_floor_h", "min_to_sleep", "sleep_min_core_c",
 			"wake_below_core_c", "collapse_hours", "sleep_time_scale", "stages"],
 		"activity": ["work", "work_minutes", "walk", "sprint", "walk_above_mps", "sprint_above_mps"],
-		"respawn": ["hydration", "kcal", "groups", "awake", "camp_radius_m", "camp_fire_up_m", "camp_roof_m"],
+		"respawn": ["hydration", "kcal", "groups", "awake", "camp_radius_m", "camp_fire_up_m", "camp_roof_m", "remains_fade_days"],
 		"water": ["river_mps", "stream_mps", "swim_mps", "swim_up_mps", "float_mps", "chest_m", "wading_push", "climb_out_m", "climb_from_m", "fill_minutes", "max_fills_per_step", "breath_minutes", "breath_recover_minutes", "drown_minutes", "float_categories", "float_step_minutes", "water_c", "cold", "skin_c", "cool_per_c_hour", "unsafe", "power", "dams"],
 		"health": ["start", "recover_per_hour", "stages", "normal_name"],
 		"shelter": ["ceiling_max_m", "room_max_m", "heat_easy_m", "openings_max", "blocks_per_opening", "thick_share", "solid_min", "covered_c",

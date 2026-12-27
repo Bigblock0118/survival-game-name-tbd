@@ -47,6 +47,7 @@ static func _list() -> Array:
 		Settlements,
 		ShellfishFarms,
 		Seines,
+		Remains,
 	]
 
 

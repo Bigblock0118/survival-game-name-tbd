@@ -44,6 +44,9 @@ What is missing: close up, loose stacks in a 0.5 m ring are easy to miss in fore
 
 **Decided (Block, 2026-12-27, question 95501 (a)):** the form is a body lying where you fell with your gear heaped beside it as one pile.
 **Decided (Block, 2026-12-27, question 95502 (a)):** anyone may take your things in co-op, as now.
+**Built (first draft on main (pull request 956); `docs/design/remains.md`):** your body lies where you fell with your gear heaped at its side as one pile, held by the remains entity itself (`Remains`) rather than ground piles, since a `GroundSpots` pile holds only one kind of thing.
+E takes the next stack, hold E all that fits, and the body goes with the last of it; the owner is told who took what.
+The body fades after 30 game days with the gear left lying loose (a tuning number, question 95601).
 
 **Touches:** `player_survival.gd`, `GroundSpots`, a new small helper for the marker and its view, `docs/design/survival.md`, `docs/design/inventory.md`.
 **Save version:** none expected (entities carry a type and a position); check on build.
@@ -129,6 +132,7 @@ Pack animals (horses, cattle) are a later-age suggestion waiting on taming (ques
 
 **Decided (Block, 2026-12-27, question 95508, "a and be for dogs", read as options (a) and (b) together):** the dog follows when called, warns of danger and later helps hunt, and can also be left at camp as a guard.
 **Decided (Block, 2026-12-27, question 95509 (a)):** it fights only to defend you or the camp, can be hurt and can die.
+**Step one:** first draft on main (pull request 961): E or the "Come here" and "Stop" gestures to follow or stay, growling at danger, going off hungry and leaving if starved, and fighting only to defend you or its camp (95509 (a)); design in `docs/design/husbandry.md`, questions 96101 (answered by Block: E on the dog, plus the Come here and Stop gestures) and 96102.
 
 **Touches:** `Husbandry`, `Animals` (a follower step), `Senses`, `Wounds`/`Footprints` for step two, `data/animals.json`, `docs/design/husbandry.md`, `docs/design/animals-hunting-traps.md`.
 **Save version:** probably (a kept animal gains follow and hunger state); check on build.

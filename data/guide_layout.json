@@ -248,6 +248,7 @@
 				"threshing",
 				"clay_oven",
 				"husbandry",
+				"dogs",
 				"dairy"
 			]
 		},
@@ -563,6 +564,7 @@
 		"threshing": "Beating grain free of its stalks and tossing it in the wind.",
 		"clay_oven": "Sourdough from any flour, and baking it in a domed clay oven.",
 		"husbandry": "Catching young animals, carrying them, keeping goats and sheep, and manure.",
+		"dogs": "Raising a wolf pup into a dog, telling it to follow or stay, its warnings, fights and feeding.",
 		"dairy": "Milk souring, curds and whey, and pressing and aging cheese.",
 		"panning": "Panning stream gravel for copper grains, and reading their colour.",
 		"mining": "Antler picks, mauls and fire-setting to break out ore, then crushing and washing it.",

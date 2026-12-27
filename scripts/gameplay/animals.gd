@@ -466,10 +466,18 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 			e["until_h"] = hour
 			if lick != null:
 				SaltLicks.spawned(a, e, lick)
-			var eid := a.entities.add(e)
+			var eid := add_wild(a, e, Vector3(cos(ang), 0, sin(ang)))
 			Husbandry.spawn_young(a, eid, e)
 			AnimalGroups.spawn_members(a, eid, e, size)
 			break
+
+
+## Only the host population pass adds a wild leader. Births, group
+## members and animals released from captivity have no approach of their own.
+static func add_wild(a: GameAuthority, e: Dictionary, outward: Vector3) -> int:
+	var id := a.entities.add(e)
+	Footprints.arrival(a, e.species, e.pos, outward)
+	return id
 
 
 # --- stepping --------------------------------------------------------------

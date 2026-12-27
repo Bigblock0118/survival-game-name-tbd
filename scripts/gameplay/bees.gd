@@ -413,11 +413,15 @@ static func sip_extra(a: GameAuthority, v: Dictionary, st: Dictionary, sip: floa
 	var cap := WaterContainers.capacity(st["item"])
 	var kcal := float(st["brew_kcal"]) * sip / maxf(cap, 0.001)
 	v["kcal"] = minf(float(Survival.cfg("nutrition")["max_kcal"]), float(v["kcal"]) + kcal)
+	if Liquids.kind(st) == "meadwort":
+		return "Meadwort: fragrant and warming (%+d kcal)." % roundi(kcal) if is_mead(a, st) else "Meadowsweet honey water, still fermenting (%+d kcal)." % roundi(kcal)
 	return "Mead: sweet and warming (%+d kcal)." % roundi(kcal) if is_mead(a, st) else "Honey water (%+d kcal). It isn't mead yet." % roundi(kcal)
 
 
 ## Emptied or refilled: the brew is gone.
 static func clear_brew(st: Dictionary) -> void:
+	if st.get("liquid") == "meadwort":
+		st.erase("liquid")
 	st.erase("brew_h")
 	st.erase("brew_kcal")
 	st.erase("brew_combs")
