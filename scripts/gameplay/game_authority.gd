@@ -1205,6 +1205,10 @@ func request_hand_work(pid: int) -> Dictionary:
 	return HandAssembly.work(self, pid)
 
 
+func request_hand_take_apart(pid: int) -> Dictionary:
+	return HandAssembly.take_apart(self, pid)
+
+
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
 ## is dropped at the player's feet.
 func debug_give_stack(pid: int, st: Dictionary) -> int:
