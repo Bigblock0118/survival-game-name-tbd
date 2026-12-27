@@ -1,7 +1,7 @@
 {
 	"_about": "The bloomery and the first iron (asked for by Block, 2026-12-27; docs/roadmap/bloomery.md, questions 98701 to 98706). The iron stock and tools themselves are the copper items with their metal part in wrought iron (by_material in data/items.json), forged hot from iron bars.",
 	"items": {
-		"straw_clay": {"name": "Straw-tempered clay", "category": "material", "stage": "basic", "weight": 0.7, "stack": 32,
+		"straw_clay": {"name": "Straw-tempered clay", "category": "material", "stage": "basic", "weight": 0.7, "stack": 64,
 			"_about": "Clay and sand kneaded stiff with chopped straw or grass, the bloomery's building clay (straw-tempered bloomery linings, decided by Block; question 98701 (a)): laid in courses round a cold fire pit to build the bloomery's shaft, and daubed into its broken front to close it again after each smelt (Bloomery).",
 			"look": {"shape": "pile", "color": [0.6, 0.45, 0.32]}},
 		"roasted_hematite": {"name": "Roasted hematite", "category": "material", "material": "hematite", "weight": 0.7, "stack": 64,
