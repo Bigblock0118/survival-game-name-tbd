@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide page for the plank building parts (Block, questions 95101 and 95102, 2026-12-27). Keep it in step with data/items/plank_parts.json and the recipes plank_block, plank_floor and wooden_stairs.",
+	"chapters": [
+		{
+			"id": "building_chapter",
+			"entries": [
+				{
+					"id": "plank_building",
+					"title": "Plank blocks, floors and stairs",
+					"text": [
+						"Split planks ({recipe:plank}, sawn or split from a log) build in three shapes, each made in your hands like the whole wall blocks: hold planks in one hand and the rest of the planks in the other, and hold R.",
+						"[b]Plank block.[/b] Four planks pegged in two crossed courses make a {recipe:plank_block}, a whole block of wall or fill with no facing to set. It keeps out the wind, holds a roof up and insulates a little less than a log block.",
+						"[b]Plank floor.[/b] Two planks pegged edge to edge make a {recipe:plank_floor}, a quarter-block-high floor to stand on, over earth or on top of walls for a second storey. It holds up what is set on it, and it is only a floor: it doesn't seal a room or keep rain off what is under it, so roof the house as usual.",
+						"[b]Wooden stairs.[/b] Three planks make {recipe:wooden_stairs}: two steps, each half a block high, which you walk up without jumping. They rise away from you as you place them, so stand at the foot and aim at the ground in front of you. Stairs never join a wall line.",
+						"The boards are green and grey as they weather. Pick any of them up again and you get the part back, nothing more."
+					]
+				}
+			]
+		}
+	]
+}

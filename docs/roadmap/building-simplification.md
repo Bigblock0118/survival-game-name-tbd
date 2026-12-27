@@ -197,4 +197,6 @@ Mockups for the three options: `previews/building-round-2/` in the project folde
   The start tip and shelter hints name brush walls and a bough roof, and one wattle weave takes 32 rods and 8 poles instead of 48 and 12.
 - **Not built yet from option A:** colouring beams and rafters in the world by load, and a warning of what would fall before a swing at a post, beam or wall.
   The warning needs a way to ask "what would settle if this block went" without changing the world, which the settle code (`Shapes.settle`, `Beams.settle`, `Roofs.settle`) doesn't have; it is the next step for option A.
-- **Next:** the new parts, planks first (plank block, plank floor slab, stairs; question 95102 (a), answered by Block 2026-12-27), then cut stone and brick and a ladder, with the plank art previewed to Block first.
+- **Plank parts (question 95102 (a), answered by Block 2026-12-27): first draft on branch `claude/project-thread-1owzwu` (the pull request that adds `tools/items/plank_parts_art.py`).**
+  A plank block, a quarter-height plank floor and wooden stairs, from split planks, in the weathered look Block approved (`docs/report/2026-12-27-plank-parts.md`, `docs/design/planks-stakes-weirs.md`).
+- **Next:** cut stone and fired brick blocks and a ladder, with their art previewed to Block first (question 95102).

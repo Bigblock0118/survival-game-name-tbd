@@ -139,6 +139,7 @@
 				"first_shelters",
 				"building",
 				"walls",
+				"plank_building",
 				"beams",
 				"roofs",
 				"shelter",
@@ -411,7 +412,10 @@
 			"limewashed_dry_stone_obsidian",
 			"wattle_daub_block",
 			"log_block",
-			"mud_brick_block"
+			"mud_brick_block",
+			"plank_block",
+			"plank_floor",
+			"wooden_stairs"
 		],
 		"Roofs, beams and posts": [
 			"beam",
@@ -506,6 +510,7 @@
 		"first_shelters": "A first night's shelter from boughs, poles and stone, with no axe or spade needed.",
 		"building": "Placing and taking down building parts, support, posts and bedding.",
 		"walls": "Wall pieces, whole wall blocks, doors, shutters and double doors.",
+		"plank_building": "Plank blocks, quarter-height plank floors and wooden stairs, and how to make them.",
 		"beams": "Hewing beams, trimming rafters and laying them across in one click.",
 		"roofs": "Starting a roof, its pitch, coverings and corners.",
 		"shelter": "How the game judges a room, insulation, a fire indoors and a house for winter.",
