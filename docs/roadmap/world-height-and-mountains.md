@@ -58,4 +58,4 @@ Record decisions, status and partly built work for this part of the plan here.
   Next step: Block's review.
 - **Weathered limestone (asked for by Kyle, 2026-12-23: "add plans for new limestone"):** limestone is drawn nearly white, so lying snow and bare rock look alike on the mountains.
   Planned, not built: a darker, grey weathered limestone on bare mountain rock above the tree line so the snow stands out, breaking and quarrying like limestone (decided by Block, questions 3820 to 3822, `docs/questions/q3820-weathered-limestone.md`).
-  It and its half block wait for the generator to write any block state, not only the first 64 (decided by Block, question 3823, 2026-12-27).
+  The generator can now write any block state, not only the first 64 (decided by Block, question 3823, 2026-12-27; first draft on main (pull request 973)), so it and its half block go at the end of `data/blocks.json`; the block itself is not built yet.
