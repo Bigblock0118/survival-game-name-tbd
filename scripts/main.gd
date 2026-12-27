@@ -58,6 +58,7 @@ var loading: LoadingScreen       # up while a world is made or loaded (Kyle, 202
 var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
 var fall_mist: FallMist         # spray and mist at the nearest waterfalls' feet (Kyle, question 644)
 var leak_markers: LeakMarkers   # red outlines on a leaking room's open gaps (the building review, round 2)
+var load_markers: LoadMarkers   # green, amber or red outlines on a beam or rafter by how much of its span it uses
 var snow_view: SnowView         # lying snow and ice in the block and water shaders (question 200)
 
 
@@ -769,13 +770,8 @@ func _debug_action(what: String) -> void:
 		"to_moor":
 			# For testing the moor (pull request 535): above the middle of the
 			# nearest granite dome, flying, since its land may not be made yet.
-			var domes := Geology.domes(world.world_seed)
 			var here := Vector2(player.position.x, player.position.z)
-			var best := Vector2.INF
-			for i in range(0, domes.size(), 3):
-				var c := Vector2(domes[i], domes[i + 1])
-				if here.distance_to(c) < here.distance_to(best):
-					best = c
+			var best := Geology.nearest_dome(world.world_seed, here)
 			if best == Vector2.INF:
 				hud.message("This world has no granite moor.")
 			else:
@@ -1189,6 +1185,8 @@ func _process(delta: float) -> void:
 		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
 		hud.set_structure(_structure)
 		leak_markers.show_for(_structure)
+	var held_now = Inventory.held(authority.inventory(local_pid))
+	load_markers.update(authority, str(held_now["item"]) if held_now != null else "", player.target, player.position, delta)
 	FrameTimes.lap("shelter check and the rest of main", t)
 
 

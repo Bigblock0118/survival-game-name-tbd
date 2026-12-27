@@ -1,0 +1,14 @@
+{
+	"_about": "Slate and the iron ores in the rock (Block, 2026-12-27, questions 98201 to 98203; docs/roadmap/iron-ore-and-slate.md). Neither ore has a use until the bloomery (question 98203 (b)). Art: tools/items/iron_slate_art.py and tools/ground/iron_slate_textures.py.",
+	"items": {
+		"hematite_ore": {"name": "Hematite", "category": "bulk", "material": "hematite", "weight": 0.8, "stack": 64, "places_cell": "HEMATITE_ORE_RUBBLE",
+			"_about": "Red-grey ironstone broken from the ironstone bed in the shale or slate: an iron ore, for the bloomery once it is built."},
+		"limonite_ore": {"name": "Limonite", "category": "bulk", "material": "limonite", "weight": 0.6, "stack": 64, "places_cell": "LIMONITE_ORE_RUBBLE",
+			"_about": "Soft, rusty brown ore where the ironstone bed lies weathered near the ground: an iron ore, for the bloomery once it is built."},
+		"slate_rubble": {"name": "Slate rubble", "category": "bulk", "material": "slate", "weight": 0.5, "stack": 64, "places_cell": "SLATE_RUBBLE", "dry_stone": "DRY_STONE_SLATE", "crushes_into": {"item": "gravel", "work": 5}},
+		"slate_slab": {"name": "Slate slab", "category": "part", "stage": "basic", "weight": 5.0, "stack": 16, "places_shape": "SLATE_PAVING",
+			"quarried": {"_about": "Slate splits into thin, even sheets more readily than shale splits along its beds (question 98201). Laid as paving, a fire on it is a hearth.", "from": "slate", "chance": 0.45},
+			"parts": [{"role": "percussor", "label": "Stone", "weight": 1.0, "default": "slate", "default_condition": "sound"}],
+			"look": {"shape": "flake", "color": [0.3, 0.32, 0.37]}}
+	}
+}

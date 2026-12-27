@@ -46,7 +46,12 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Picking up, gathering or crafting fills the hotbar first (asked for by Kyle, 2026-12-20): matching stacks are topped up first (hotbar, then basket, then pouches), and what is left takes the first empty hotbar slot, then the back container, then belt pouches (`Inventory._auto_order`).
     A back container (basket, pack frame) goes on the back first if the back slot is empty.
     Before 2026-12-20 only tools went to the hotbar first, and materials went to the basket first.
-  - Full blocks stack to 16, partial blocks (cells) to 64, tools to 1.
+  - Stack sizes (Block, 2026-12-27: "larger stack sizes for most items notably the building items", since it took more than one stack of a single part to make a simple structure): one stack of a wall part covers a small hut, a room 3 blocks across inside with walls two blocks high being about 30 pieces.
+    Wall and frame parts stack 32 (wattle and brush panels, wall logs, plank blocks and floors, log, mud brick and wattle-and-daub blocks, poles, rafters, posts), hewn beams, stairs, hurdles and slabs 16, small building stock 64 (planks, bricks, stakes, thatch, daub, mortar, plaster, cob); most other food, material and part stacks are doubled to at most 64.
+    Hides and pelts, machine parts (gear boxes, shafts, pulleys, clutches), doughs, teas, traps and the full dirt and sod blocks (16) keep their old sizes.
+    Cells (partial blocks) stay at 64 and tools at 1.
+    Weight is the other limit: slots and stack sizes decide what fits, and carried weight only slows you (`carry` in `data/items.json`: full speed to 40 kg, half speed at 150 kg, no sprint above 80 kg), so a full stack of the heaviest blocks (a stack of 32 log blocks is 256 kg) is carried at half speed or hauled on a sledge.
+    Numbers are first-draft (`docs/report/2026-12-27-stack-sizes.md` has every old and new size).
   - Stacks merge when the item, quality tier and every part's material and condition match (`Inventory.same_kind`).
   - Bundles (Block, question 820, after the 2026-12-19 playtest): an item marked `"bundle": true` in `data/items.json` (sticks, firewood, kindling and wood scraps; Block, question 821) stacks across trees and quality tiers when its wood is as dry: one stack each for green, dry (dead or seasoned, `Fires.wood_dry`) and punky.
     The stack keeps a tally of its pieces by tree and state (`"mix"`, only while it holds more than one kind) and its one part is always a real piece from the tally (the front one), so fire, drills and crafting read a real tree and state; its quality is the pieces' average (`Bundles`).
@@ -59,4 +64,5 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Both direct stacking and nearby bare-ground stacking refuse a covered or lit charcoal clamp.
   - Container size is the main carrying limit.
     Weight only slows you down.
+    A full storage basket, plank box or storage jar lifted whole in both hands (Shift+E, `Lifting`; see [storage](storage.md)) counts in the carried weight too, slows you further by its own weight and stops sprinting.
     The HUD's load bar shows the exact weight against the heaviest load (`HUD.load_text`; Block, Q2).

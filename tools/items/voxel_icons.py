@@ -23,7 +23,7 @@ def rot(yaw, pitch, lay=True, spin=0.0):
     return rx(pitch) @ ry(yaw) @ ry(spin) @ L
 
 def render(d, size=64, ss=4, yaw=math.radians(45), pitch=math.radians(30), lay=True, spin=0.0,
-           light=(0.62, 1.0, 0.82), margin=0.1, shadow=0.55):
+           light=(0.62, 1.0, 0.82), margin=0.1, shadow=0.55, span_m=None):
     cells, v, o = cells_of(d)
     filled = {p for p, _ in cells}
     R = rot(yaw, pitch, lay, spin)
@@ -43,7 +43,7 @@ def render(d, size=64, ss=4, yaw=math.radians(45), pitch=math.radians(30), lay=T
     allp = np.concatenate([q[0] for q in polys])
     mn = allp[:, :2].min(0); mx = allp[:, :2].max(0)
     S = size * ss
-    span = max(mx - mn) / (1 - 2 * margin)
+    span = max(mx - mn) / (1 - 2 * margin) if span_m is None else span_m   # span_m: one fixed scale for a sheet
     c = (mn + mx) / 2
     def to_px(w):
         x = (w[:, 0] - c[0]) / span * S + S / 2

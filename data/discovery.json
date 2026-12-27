@@ -129,6 +129,26 @@
     "wet_m": 3.0,
     "glint_max": 24
   },
+  "markers": {
+    "_doc": "Surface marker stones and rock boulders (Block, 2026-12-27; MarkerStones, docs/design/marker-stones.md). Loose stones lie on open ground and are the rock under the soil there: one chance per cell m cell, `chance` times exposed[soil depth] (soil depth 0 and 1; deeper soil counts 1). A rock block with no entry in rocks becomes the knapping stone material of its own name, if the knapping stone has one; chert counts as limestone. Over an ore block within ore_depth blocks under the soil (the panning depth) a lump of the ore's item lies, one chance per cell of ore_chance. Boulders (the granite erratics, 40 m cells as before, and the rock boulders of the local rock, one chance of boulders.chance per boulders.cell m cell) are blobs: a size class by its share, a radius range in blocks and a height range, an ellipse turned any way, higher in the middle. Tuning numbers, as built until a playtest.",
+    "cell": 8,
+    "chance": 0.05,
+    "exposed": [4.0, 2.0],
+    "ore_depth": 6,
+    "ore_chance": 0.1,
+    "rocks": {"chert": "limestone"},
+    "ores": {"copper_ore": "copper_ore", "hematite_ore": "hematite_ore", "limonite_ore": "limonite_ore"},
+    "erratics": {"classes": [
+      {"share": 0.5, "radius": [0.8, 1.5], "tall": [1.0, 2.0]},
+      {"share": 0.35, "radius": [1.5, 2.6], "tall": [2.0, 3.0]},
+      {"share": 0.15, "radius": [2.6, 3.6], "tall": [3.0, 4.5]}
+    ]},
+    "boulders": {"cell": 96, "chance": 0.35, "classes": [
+      {"share": 0.4, "radius": [1.0, 1.8], "tall": [1.0, 2.5]},
+      {"share": 0.4, "radius": [1.8, 3.0], "tall": [2.0, 3.5]},
+      {"share": 0.2, "radius": [3.0, 4.2], "tall": [3.0, 5.0]}
+    ]}
+  },
   "journal": {
     "_doc": "The personal journal tab in the field guide (Block's aid 4; Journal). Entry texts by key; made, found and kill take the item or animal name.",
     "camp_m": 8.0,
@@ -147,6 +167,8 @@
       "casting": "Poured a first casting",
       "tin_smelted": "Smelted tin in a shaft furnace",
       "bronze": "Poured the first bronze",
+      "bloomery": "Built a bloomery",
+      "iron_bloom": "Pulled the first iron bloom",
       "shelter": "First time in a real shelter",
       "camp": "Came upon an old camp",
       "cave_camp": "Came upon an old camp in a cave",
@@ -470,6 +492,9 @@
     {"id": "potsherd", "on": ["item:potsherd"], "with": [], "text": "Fired clay never softens again. Pounded to grit in a mortar, it would stiffen fresh clay against great heat."},
     {"id": "copper_ore", "on": ["item:copper_ore", "block:copper_ore"], "with": [], "text": "Green-stained stone, heavy for its size. Crushed on a rock, the greenest bits could be picked out."},
     {"id": "malachite", "on": ["item:malachite_grains", "item:picked_ore"], "with": [], "text": "Green and heavy. Enough of it, in a fire far hotter than wood gives, might run out as metal."},
+    {"id": "hematite_ore", "on": ["item:hematite_ore", "block:hematite_ore"], "with": [], "text": "Red-grey, far heavier than the rock round it, glinting like dull metal. Something is locked in this stone."},
+    {"id": "limonite_ore", "on": ["item:limonite_ore", "block:limonite_ore"], "with": [], "text": "Soft, rusty brown and heavy: the red bed gone to rust near the air. The same something is in it."},
+    {"id": "slate", "on": ["item:slate_rubble", "block:slate"], "with": [], "text": "Darker and harder than shale, splitting into thin, even sheets: good paving for a floor or a hearth."},
     {"id": "native_copper", "on": ["item:native_copper"], "with": [], "text": "Soft enough to dent with a stone. Hammered cold it would take an edge; melted with more, it could be cast."},
     {"id": "charcoal", "on": ["item:charcoal"], "with": [], "text": "Light, black and clean. It burns hotter than any wood: hot enough, perhaps, to melt that green stone."},
     {"id": "crucible", "on": ["item:crucible"], "with": [], "text": "Thick-walled and small. Bedded deep in glowing charcoal, it could hold whatever melts."},

@@ -42,6 +42,7 @@ var _flinch_s := 0.35
 var sway := Vector2.ZERO
 var target := {}
 var input_enabled := true
+var _apart_hold := 0.0
 var _cooldown := 0.0
 var _sprinting := false   # moving at a sprint this frame (a sprint thrust's recovery; question 911)
 var _highlight: MeshInstance3D
@@ -871,6 +872,7 @@ func _process(delta: float) -> void:
 
 
 func _process_step(delta: float) -> void:
+	LiftViews.sync(camera, Lifting.held(authority, player_id), LiftViews.FIRST_PERSON)   # a basket or box in both hands (Lifting)
 	if _flinch_t > 0.0:
 		_flinch_t = maxf(0.0, _flinch_t - delta / _flinch_s)
 		_aim_camera()
@@ -882,8 +884,10 @@ func _process_step(delta: float) -> void:
 	var pigment := "" if held == null else str(held.get("tint", ""))
 	if pigment != "" and tid == ToolDefs.HAND:
 		tid = str(held["item"])
-	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
 	var off = Inventory.get_slot(inv, "offhand:0")
+	if tid == ToolDefs.HAND and held != null and (off != null or HandAssembly.is_piece(held)):
+		tid = ItemDefs.look_id(held)   # a part held to join in the hands shows in the hand (Block, 2026-12-27)
+	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
 	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
@@ -899,6 +903,11 @@ func _process_step(delta: float) -> void:
 			_do_work_cell(int(_queued_work["id"]), int(_queued_work["cell"]), bool(_queued_work["first"]))
 		else:
 			_queued_work = {}
+	# A fresh hold only: finishing a join while R stays down must never undo it.
+	if not Input.is_key_pressed(KEY_R):
+		_apart_hold = 0.0
+	elif not input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED or not HandAssembly.can_take_apart(authority, player_id) or authority.vitals(player_id).get("asleep", false):
+		_apart_hold = -1.0
 	var active: bool = input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 		and not target.is_empty() and not authority.vitals(player_id).get("asleep", false)
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 and Input.is_key_pressed(KEY_R) \
@@ -920,12 +929,20 @@ func _process_step(delta: float) -> void:
 			return
 		# Hold R with one part in each hand (a head and a haft): join them
 		# in the hands, no workpiece and no list (HandAssembly; Block).
+		if _apart_hold >= 0.0 and HandAssembly.can_take_apart(authority, player_id):
+			_apart_hold += delta
+			if _apart_hold >= 0.65:
+				var result := authority.request_hand_take_apart(player_id)
+				if result.get("reason", "") != "rate":
+					_apart_hold = -1.0
+					acted.emit("request_hand_take_apart", result, {})
+			return
 		if HandAssembly.match_recipe(authority, player_id) != "":
 			var hw := authority.request_hand_work(player_id)
 			var hs := HandAssembly.swing_seconds(authority, player_id)
 			_cooldown = 0.05 if hw.get("reason", "") == "rate" else (maxf(hs, 0.3) if hw.get("ok", false) or hw.get("pending", false) else 1.5)
 			if hw.get("ok", false) or hw.get("pending", false):
-				feedback.play_motion(ActionMotions.pick("hands", "gather"), _cooldown)
+				feedback.play_motion(ActionMotions.pick("hands", "join"), _cooldown)
 				acted.emit("request_hand_work", hw, {})
 			return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
@@ -1410,6 +1427,16 @@ func place_ghost() -> Dictionary:
 
 
 func _place() -> void:
+	if Lifting.is_lifting(authority, player_id):
+		# Right click with a basket or box in both hands sets it down where
+		# you aim, or onto a hauler or boat (Lifting).
+		var rd := authority.request_lift_down(player_id, target)
+		if rd.get("ok", false):
+			feedback.play("place", place_sound_at(rd, target, position), -4.0)
+			feedback.play_motion("place", 0.3)
+			acted.emit("request_place", rd, target)
+			_last_hl_key = ""
+		return
 	if _work_cell(false) or _move_outline():
 		return
 	if RightClick.picks_up(authority, target, Input.is_key_pressed(KEY_SHIFT)):
@@ -1429,6 +1456,13 @@ func _place() -> void:
 		return   # held right click hauls the line in (_process; HarpoonLines)
 	if st == null and _wheel_target() >= 0:
 		return   # held right click at a great wheel spins (_process; SpinningWheels)
+	if st == null and RightClick.target_type(authority, target) == "fire" \
+			and Bloomery.wants_air(entities.get_entity(int(target["id"]))):
+		var ra := authority.request_place(player_id, "", target)   # the bloomery's tuyere: closed, half, wide open (question 98702)
+		if ra.get("ok", false):
+			feedback.play_motion("place", 0.3)
+			acted.emit("request_place", ra, target)
+		return
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
 		# or spear-thrower shoots an arrow or dart.
@@ -1505,6 +1539,20 @@ static func set_down_at(t: Dictionary, feet: Vector3, dir: Vector3) -> Vector3:
 ## be hold shift and e to drag it"). True when it was used.
 func _shift_drag() -> bool:
 	var e := entities.get_entity(int(target["id"])) if target.get("kind", "") == "entity" else {}
+	# Shift+E at a storage basket, plank box or jar lifts it whole into both
+	# hands; Shift+E while carrying one sets it down just ahead (Lifting;
+	# Block, question 95505 (a)).
+	if Lifting.is_lifting(authority, player_id):
+		var rd := authority.request_lift(player_id, -1)
+		if rd.get("ok", false):
+			feedback.play_motion("place", 0.3)
+			acted.emit("request_place", rd, {})
+		return true
+	if not e.is_empty() and Lifting.liftable(e) and not (authority.players.get(player_id, {}) as Dictionary).has("hauling"):
+		var rl := authority.request_lift(player_id, int(e["id"]))
+		if rl.get("ok", false):
+			acted.emit("request_take_up", rl, target)
+		return true
 	if not e.is_empty() and Haulers.is_hauler(e):
 		authority.request_drag(player_id, int(e["id"]))
 		return true

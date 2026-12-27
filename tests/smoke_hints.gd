@@ -200,10 +200,17 @@ static func _world_facts(t) -> void:
 	var stones := 0
 	var near_hill := 0
 	var nodules := 0
+	# Marker stones and ore lumps lie on open ground over their own rock, not
+	# by water or on hills (Block, 2026-12-27; MarkerStones): leave them out.
+	var markers := {}
+	for m in MarkerStones.place(w.gen, Rect2i(0, 0, w.size_blocks.x, w.size_blocks.z)):
+		markers[m["pos"]] = true
 	for e in w.generated_entities:
 		if str(e.get("type", "")) != "item":
 			continue
 		var p: Vector3 = e["pos"]
+		if markers.has(p):
+			continue
 		if e["item"] == "chert_nodule" and ItemDefs.stone_of(e) in ["granite", "limestone"]:   # bank cobbles (Block, 2026-12-25)
 			stones += 1
 			if w.wdist(int(p.x), int(p.z)) <= 6.0:

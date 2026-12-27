@@ -182,7 +182,7 @@ static func load_kg(e: Dictionary) -> float:
 	var kg := 0.0
 	for st in Storage.contents(e):
 		kg += Inventory.stack_weight(st)
-	return kg
+	return kg + Lifting.cargo_kg(e)   # baskets and boxes set aboard (Lifting)
 
 
 ## Its length: the log's for a canoe or raft, its own for a hide boat.
@@ -446,6 +446,8 @@ static func board_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
 		return "Unhitch it first."
 	if a.players[pid].has("hauling"):
 		return "Unhitch the hauler before you get in."
+	if Lifting.is_lifting(a, pid):
+		return "Set the %s down first: it rides aboard if you right click it onto the boat." % Lifting.name_of(Lifting.held(a, pid))
 	if Climbing.is_climbing(a, pid):
 		return "Let go of the ladder first."
 	if not a._in_reach(pid, place_now(e)):

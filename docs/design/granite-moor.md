@@ -4,7 +4,9 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
 Planned by Block (2026-12-23, `docs/roadmap/biomes.md`, questions 2500 to 2517) and built by Kyle (Block, 2026-12-23: "kyle is building these for now"); first draft on main (pull request 535).
 When a branch changes this system, it updates this file in the same pull request.
 
-- **Where:** a world has one granite dome, or two (`Geology.domes`, from the seed alone): the first 2 to 5 km from the middle of the first map, the second (half of all worlds) 3.5 to 7 km away on roughly the other side.
+- **Where:** a world has one nearby granite dome, or two (`Geology.domes`, from the seed alone): the first 2 to 5 km from the middle of the first map, the second (half of all worlds) 3.5 to 7 km away on roughly the other side.
+  Distant moors (Block, 91004, first draft on main (pull request 996)) use one candidate region per 16 by 16 regions. The seed picks its coordinates independently of exploration order. Reject candidates whose widest edge reaches inside 8 km, whose centre belongs to a sea basin or whose region has a vent. Spacing and distance await playtesting (99601).
+  Each region tests its own tile. Basin streams check only the owning cell and its neighbours. Panning checks tiles within reach of the upstream walk. F6 expands its search until the best dome is closer than anything outside the search square.
   None is in the first map (questions 2502 and 2506 (a)), and a dome never shares its 512 m region with a volcanic field.
   A dome is 140 to 185 m in radius with a wandering edge, and lies inside one region with that edge (`Geology.dome_of`, `moor_in`), so a column needs only its own region's dome, as with volcanic fields.
 - **Rock (question 2510 (a)):** inside a dome the granite stands up through the beds (`Geology.rock`, `DOME_LIFT`): `Geology.column` gives the dome's strength as a negative third number (a volcanic field's is positive; a region has one or the other).
@@ -44,5 +46,5 @@ When a branch changes this system, it updates this file in the same pull request
   Save version 63 (main is at 62; the open sea life, wildwood and floodplain branches hold 59 to 61): four new block states sit among the generator's first 64 (`BlockRegistry.IDENTITY_MAX`), shifting the later states, and ground and plants beyond the first map change; the first map's generation fingerprint is unchanged.
 - **Getting there for testing:** the F6 panel's Player page has "To the nearest granite moor (flying)", which sets you above the middle of the nearest dome with flying on (`main.gd` "to_moor").
   The jump makes and draws the land there behind the loading screen, as a load does (`main.gd` `_jump_far`, used by the sea shore jump too): without it the first frames after the jump made it all at once and the game froze (reported by Kyle, 2026-12-23).
-- **Checks:** `tests/smoke_moor.gd` (generation) and `tests/smoke_moor_gives.gd` (items, fuel, beds, peat cutting and the peat stack).
+- **Checks:** `tests/smoke_moor.gd` (nearby generation), `tests/smoke_far_moors.gd` (distant tin) and `tests/smoke_moor_gives.gd` (items, fuel, beds, peat cutting and the peat stack).
 - **Not built** (next steps in `docs/roadmap/biomes.md`): heather thatch, dyes, peat smoke, a field guide picture, birch and rowan in the gullies (question 3332 (a): later, with a rowan model); Kyle's answers to questions 3330 to 3335 are in `docs/questions/q3330-granite-moor-build.md`.
