@@ -125,6 +125,15 @@ func add_player(id: int, pos: Vector3) -> void:
 	players[id]["last_sip"] = -100000
 
 
+## Host supplies the sea current for the same collision move as river flow.
+func swim_drift(pos: Vector3) -> Vector2:
+	var share := Swimming.rough_share(world, pos)
+	if share <= 0.0:
+		return Vector2.ZERO
+	var dir: Vector2 = SeaWaves.state(world, pos.x, pos.z, world.wave_hours)["dir"]
+	return dir * share * float(Swimming.cfg()["gale_drift_mps"])
+
+
 func update_player_position(id: int, pos: Vector3) -> void:
 	if (players[id] as Dictionary).has("out"):
 		players[id]["pos"] = pos   # one life: an out player's view, with no body to wear trails (OneLife)
