@@ -87,6 +87,8 @@ Moving a full chest means emptying it and refilling it at the new place.
 
 **Decided (Block, 2026-12-27, question 95505 (a)):** build it: lifted whole up to a weight limit, heavier ones still need a hauler.
 The weight limit is a tuning number, built as what a pack frame carries until a playtest.
+First draft on branch `claude/project-thread-xpma6x` (pull request 960): Shift+E at a storage basket, plank box or storage jar lifts it whole up to 40 kg (`Lifting`), carried in both hands slower by its weight with no sprinting, climbing, swimming or hauling, and tools, E, eating and drinking waiting; right click sets it down where aimed, or onto a drag sled, sledge or boat as cargo (lifted off from its panel); deep water, a hurtful fall, a jump or dying set it down where you are.
+Its open questions are 96001 to 96004 (`docs/questions/q96000-carry-full-containers.md`): which key (built Shift+E, since hold E already empties a box), whether fragile things break when it is dropped (built: nothing breaks), and two tuning numbers.
 
 **Touches:** `Storage`, `TakeUp`, `Hands`, `Haulers`, `FallDamage` for the knock, `docs/design/storage.md`, `docs/design/haulers.md`, `docs/design/inventory.md`.
 **Save version:** possibly one, if a carried container is a new place in the player dict; check on build.

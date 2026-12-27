@@ -36,6 +36,7 @@
 				"reading_hud",
 				"hands_belt",
 				"carrying",
+				"lifting",
 				"progression",
 				"finding",
 				"discovery"
@@ -456,6 +457,7 @@
 		"reading_hud": "What every part of the screen tells you, from the box under the crosshair to the meters and badges.",
 		"hands_belt": "Your off-hand, belt, pouch and the container on your back, and what each one holds.",
 		"carrying": "Hotbar, stacks, weight, and setting things down on the ground and picking them up again.",
+		"lifting": "Lifting a full basket, box or jar whole and carrying it in both hands, and setting it on a sled or boat.",
 		"progression": "Tool stages from improvised to bronze, and why a better stage works faster and reaches higher quality.",
 		"finding": "Where each kind of stone, wood, plant and animal is found, near the start and further out.",
 		"discovery": "Learning by looking: the I key, your character's thoughts, the journal and signs left in the world.",
