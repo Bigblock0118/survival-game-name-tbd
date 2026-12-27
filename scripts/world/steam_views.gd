@@ -1,0 +1,160 @@
+class_name SteamViews
+extends Node3D
+## Steam over a hot spring's pool and its vents, seen from far off (Block,
+## 2026-12-27; HotSprings): a broad, slow cloud over the pool and a thin plume
+## from each vent, for every source within show_m of the player (the nearest
+## max_shown), bent by the wind. Steam condenses in cold air, so the clouds
+## are thick on a winter's day and thin in the summer heat: the springs are
+## easiest to find in the cold, when they are most wanted.
+##
+## Reads only the world's hot spring groups (made by world generation on every
+## machine, HotSprings.sources_near), so it works the same on co-op clients.
+## Visual only. A few nodes at most; one mesh and material for each kind.
+
+const CHECK_EVERY_S := 1.0
+const LIFE_S := 14.0
+const POOL_PUFFS := 16
+const VENT_PUFFS := 9
+
+var authority: GameAuthority
+var focus_node: Node3D
+var _cols := {}      # source key -> CPUParticles3D
+var _mesh := {}      # "pool" / "vent" -> QuadMesh
+var _timer := 0.0
+
+
+func setup(a: GameAuthority, focus: Node3D) -> void:
+	authority = a
+	focus_node = focus
+
+
+static func cfg() -> Dictionary:
+	return Survival.cfg("water")["hot"]["steam"]
+
+
+## The steam sources shown from `at`: [{"key", "pos", "kind", "r", "d"}],
+## nearest first, at most max_shown, each within show_m.
+static func sources_for(world: VoxelWorld, at: Vector3) -> Array:
+	var c := cfg()
+	var found: Array = HotSprings.sources_near(world, at, float(c["show_m"]))
+	for s in found:
+		var p: Vector3 = s["pos"]
+		s["d"] = Vector2(p.x - at.x, p.z - at.z).length()
+		s["key"] = "%s:%d:%d" % [s["kind"], roundi(p.x), roundi(p.z)]
+	found.sort_custom(func(x, y): return float(x["d"]) < float(y["d"]))
+	return found.slice(0, int(c["max_shown"]))
+
+
+## How thick the steam is in air of `air_c` degrees (0 to 1): thin from
+## thin_from_c up, thickest from thick_below_c down.
+static func density(air_c: float) -> float:
+	var c := cfg()
+	var lo := float(c["thick_below_c"])
+	var hi := float(c["thin_from_c"])
+	return lerpf(float(c["min_density"]), 1.0, clampf((hi - air_c) / maxf(0.01, hi - lo), 0.0, 1.0))
+
+
+func _process(delta: float) -> void:
+	_timer -= delta
+	if _timer > 0.0 or authority == null or authority.world == null or focus_node == null:
+		return
+	_timer = CHECK_EVERY_S
+	var at := WorldOrigin.world_of(focus_node)
+	var want := {}
+	for s in sources_for(authority.world, at):
+		want[str(s["key"])] = s
+	for key in _cols.keys():
+		if not want.has(key):
+			(_cols[key] as Node).queue_free()
+			_cols.erase(key)
+	var hours := authority.clock.hours if authority.clock != null else 0.0
+	var air := Survival.air_c(hours, Climate.latitude_at(authority.world, at), Climate.cool_at(authority.world, at))
+	var dens := density(air)
+	var g := _drift(hours)
+	for key in want:
+		var s: Dictionary = want[key]
+		var kind := str(s["kind"])
+		if not _cols.has(key):
+			if not _mesh.has(kind):
+				_mesh[kind] = puff_mesh(kind)
+			var p := column(kind, float(s["r"]), hash(key), _mesh[kind])
+			add_child(p)
+			WorldOrigin.place(p, (s["pos"] as Vector3) + Vector3(0, 0.3, 0))
+			_cols[key] = p
+		var n: CPUParticles3D = _cols[key]
+		n.gravity = g
+		n.color = Color(1, 1, 1, dens)
+		n.amount_ratio = lerpf(0.5, 1.0, dens)
+
+
+## The wind's pull on the steam: it leans downwind, more in a strong wind.
+func _drift(hours: float) -> Vector3:
+	var w := Wind.at(hours)
+	var dir: Vector2 = w["dir"]
+	var push := minf(float(w["mean_ms"]) * 0.01, 0.1)
+	return Vector3(dir.x * push, 0.0, dir.y * push)
+
+
+## One source's steam: a pool's broad low cloud (wide at the foot) or a vent's
+## thin tall plume.
+static func column(kind: String, radius: float, seed_v: int, mesh: Mesh) -> CPUParticles3D:
+	var c := cfg()
+	var pool := kind == "pool"
+	var h := float(c["pool_height_m"] if pool else c["vent_height_m"])
+	var p := CPUParticles3D.new()
+	p.amount = POOL_PUFFS if pool else VENT_PUFFS
+	p.lifetime = LIFE_S
+	p.preprocess = LIFE_S
+	p.randomness = 0.4
+	p.seed = seed_v
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = radius * (0.7 if pool else 0.5)
+	p.direction = Vector3.UP
+	p.spread = 12.0 if pool else 5.0
+	var v := h / LIFE_S
+	p.initial_velocity_min = v * 0.8
+	p.initial_velocity_max = v * 1.2
+	p.gravity = Vector3.ZERO
+	p.angle_min = 0.0
+	p.angle_max = 360.0
+	p.angular_velocity_min = -6.0
+	p.angular_velocity_max = 6.0
+	p.anim_offset_max = 1.0
+	var sc := Curve.new()
+	sc.add_point(Vector2(0.0, 0.4))
+	sc.add_point(Vector2(1.0, 1.4 if pool else 1.0))
+	p.scale_amount_curve = sc
+	p.scale_amount_min = 0.85
+	p.scale_amount_max = 1.15
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.95, 0.95, 0.96, 0.0))
+	ramp.set_color(1, Color(0.9, 0.9, 0.92, 0.0))
+	ramp.add_point(0.1, Color(0.96, 0.96, 0.97, 0.5))
+	ramp.add_point(0.6, Color(0.92, 0.92, 0.94, 0.3))
+	p.color_ramp = ramp
+	p.mesh = mesh
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-h, -2.0, -h), Vector3(h * 2.0, h * 1.6 + 6.0, h * 2.0))
+	return p
+
+
+## The puff quad with its material, shared by every source of a kind (the
+## fire smoke's puff sheet, drawn white).
+static func puff_mesh(kind: String) -> QuadMesh:
+	var q := QuadMesh.new()
+	q.size = Vector2(6.0, 6.0) if kind == "pool" else Vector2(2.6, 2.6)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.particles_anim_h_frames = 2
+	m.particles_anim_v_frames = 2
+	m.particles_anim_loop = false
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = FireModels._tex("smoke_puffs_2x2")
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.disable_receive_shadows = true
+	m.render_priority = 1
+	q.material = m
+	return q
