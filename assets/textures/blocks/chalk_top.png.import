@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bpwsn4cfgbyoh"
+path="res://.godot/imported/chalk_top.png-6cec4dc80618212197550151860870b0.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/chalk_top.png"
+dest_files=["res://.godot/imported/chalk_top.png-6cec4dc80618212197550151860870b0.image"]
+
+[params]
+

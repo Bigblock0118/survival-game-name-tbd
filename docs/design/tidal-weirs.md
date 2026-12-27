@@ -7,7 +7,7 @@ Numbers: `data/animals.json` `tidal_weirs`; open questions 4625 and 4626 (`docs/
 
 ## Building one
 
-- Dry stone (`DryStone`, rubble fitted with C) is refused under water, except on sea cells the tide has left (`Sea.at` and not `Sea.water_left`): a tidal weir is built at low water.
+- Dry stone (`DryStone`, rubble fitted with C) can be fitted on a submerged inland bed (92402), but at sea only on cells the tide has left (`Sea.at` and not `Sea.water_left`): a tidal weir is built at low water.
   The fitted cell replaces the bared sea water; at high water the sea stands round it.
 - Bricks in mortar are still refused under any water.
 
