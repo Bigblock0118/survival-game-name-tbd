@@ -46,7 +46,7 @@ static func _data(t) -> void:
 	t.check(ResourceLoader.exists("res://assets/textures/items/smith_tongs.png") and CopperModels.has_model("smith_tongs") and CopperModels.has_held("smith_tongs"),
 		"the smith's tongs have an icon and a model in the hand")
 	var r := GameData.recipe("smith_tongs")
-	t.check(str(r.get("input", "")) == "copper_bar" and (r.get("metals", []) as Array) == ["bronze"], "smith's tongs are forged from bronze bars only")
+	t.check(str(r.get("input", "")) == "copper_bar" and (r.get("metals", []) as Array) == ["bronze", "wrought_iron"], "smith's tongs are forged from bronze or iron bars only (iron added by Block, question 98706)")
 	var wear: Dictionary = Smelting.cfg()["pour_tongs"]["wear"]
 	t.check(float(wear.get("smith_tongs", 9.0)) < float(wear.get("copper_tongs", 0.0)) and float(wear["copper_tongs"]) < float(wear["tongs"]),
 		"the heat wears smith's tongs least of all tongs")
