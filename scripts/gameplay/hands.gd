@@ -32,6 +32,9 @@ static func two_handed(item_id: String) -> bool:
 ## work for the message ("felling", "knapping"...); `tool_id` is what the main
 ## hand holds (a two-handed tool needs the off-hand empty for any use).
 static func busy_reason(a: GameAuthority, pid: int, tool_id: String, what := "") -> String:
+	var full := Lifting.hands_full(a, pid)   # a basket or box carried in both hands (Lifting)
+	if full != "":
+		return full
 	var off = offhand(a, pid)
 	if off == null:
 		return ""

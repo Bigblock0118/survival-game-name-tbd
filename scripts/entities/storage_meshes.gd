@@ -136,6 +136,7 @@ static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: Mesh
 			root.add_child(HideBoatMeshes.node(e))   # a hide boat
 		else:
 			root.add_child(CanoeMeshes.node(e))
+		LiftViews.add_cargo(root, e)   # baskets and boxes set aboard (Lifting)
 		mi.mesh = null
 		return null
 	if not Haulers.is_hauler(e) and _pack_storage(ev, e, root, mi):
@@ -148,6 +149,7 @@ static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: Mesh
 		ev._hauler_look[e["id"]] = HaulerMeshes._hauler_state(ev, e)
 		if e.has("log"):
 			HaulerMeshes._hauler_log(ev, e["log"], root)
+		LiftViews.add_cargo(root, e)   # baskets and boxes set on it (Lifting)
 		return HaulerMeshes._travois_mesh(ev, e, root, mi, mat) if item == "travois" else HaulerMeshes._sledge_mesh(ev, e, root, mi, mat)
 	# A basket or sack with a voxel item model stands as that model (Block,
 	# question 961), like the hives and bags.

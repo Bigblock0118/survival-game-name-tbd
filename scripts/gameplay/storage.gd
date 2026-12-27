@@ -482,12 +482,13 @@ static func take_entity(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary
 ## Food inside spoils at the storage's rate, out of the sun; a pit is
 ## cooler. Everything else cures as if carried. True if what shows changed.
 static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) -> bool:
-	if hours <= 0.0 or used(e) == 0:
+	if hours <= 0.0 or (used(e) == 0 and Lifting.cargo_of(e).is_empty()):
 		return false
 	var stacks := []
 	for c in contents(e):
 		if c != null:
 			stacks.append(c)
+	stacks.append_array(Lifting.cargo_stacks(e))   # baskets and boxes riding on a hauler or boat (Lifting)
 	var changed := false
 	for st in stacks:
 		if Curing.advance(st, hours, Curing.CARRIED):

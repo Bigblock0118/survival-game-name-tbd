@@ -115,6 +115,7 @@ const EDGE_FADE_M := 24.0        # sprites and shapes thin out over this, ending
 const EDGE_JITTER_M := 6.0       # and each at its own distance, this far either way
 const FADE_PREFIX := "fade."     # tile MultiMesh key of the sprites or shapes of things with a near model ("fade.plant")
 const TREE_MODEL_M := 25.0       # standing trees with a pack model use it within this (Block), its baked far view beyond
+const TRUNK_SURFACE_Y := 1.0         # a model surface reaching down below this (model units) is the trunk, not the crown
 const TREE_NEAR_M := 12.0        # full-detail tree model within this, its lighter one beyond
 const TREE_FADE_M := 4.0         # the lighter model hands over to the far view over this, ending at TREE_MODEL_M
 const TREE_NEAR_FADE_M := 2.0    # the full model hands over to the lighter one over this, ending at TREE_NEAR_M
@@ -135,7 +136,7 @@ var _cut_nodes := {}             # tree id -> Node3D with its cut marks and chip
 var _cut_prof := {}              # tree id -> trunk profile at the cut ("model path|profile")
 var _felled := {}                # felled tree's foot (Vector3i, cm) -> its last state, until its log comes
 var _falls: Array = []           # trees going over: see _start_fall
-var _clipped := {}               # "model path|cut" -> the tree model above the cut (falls)
+var _clipped := {}               # "model path|cut" -> [trunk, crown] meshes of the tree model above the cut (falls)
 
 ## Game clock for plant growth stages (PlantGrowth); plants are redrawn once
 ## a game hour so stands move through their stages. Set by main.
@@ -2689,17 +2690,23 @@ func _start_fall(t: Dictionary, lg: Dictionary, log_root: Node3D) -> void:
 	var mat: ShaderMaterial = null
 	var mp := _tree_model_path(t)
 	var mesh: Mesh = null
+	var trunk_mesh: Mesh = null
 	var mxf := Transform3D.IDENTITY
 	if mp != "":
 		mxf = _tree_model_xf(t, mp)
-		mesh = _model_above_cut(mp, FellingViews.CUT_Y / maxf(mxf.basis.get_scale().y, 0.01))
-	if mesh != null:
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.transform = to_local * mxf
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.add_child(mi)
-		crown.append(mi)
+		var parts := _model_above_cut(mp, FellingViews.CUT_Y / maxf(mxf.basis.get_scale().y, 0.01))
+		trunk_mesh = parts[0]
+		mesh = parts[1]
+	if mesh != null or trunk_mesh != null:
+		for pair in [[trunk_mesh, trunk], [mesh, crown]]:
+			if pair[0] == null:
+				continue
+			var mi := MeshInstance3D.new()
+			mi.mesh = pair[0]
+			mi.transform = to_local * mxf
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.add_child(mi)
+			(pair[1] as Array).append(mi)
 	else:
 		var lists := {}
 		for key in TREE_PARTS:
@@ -2831,17 +2838,22 @@ func _landing_burst(f: Dictionary) -> void:
 
 
 ## A tree model without what lies below `y_min` in its own frame (the
-## stump's part and the roots), kept per model and cut height (a pack tree
-## is one shape, scaled per tree).
-func _model_above_cut(mp: String, y_min: float) -> Mesh:
+## stump's part and the roots), as [trunk, crown] meshes (either may be null),
+## kept per model and cut height (a pack tree is one shape, scaled per tree).
+## The trunk is the surfaces that reach down to the ground (the model's bark
+## surface): it is shown only while the tree goes over and goes when the log
+## shows. Left in the crown it sank through the log as a second one after the
+## landing (Block, 2026-12-27).
+func _model_above_cut(mp: String, y_min: float) -> Array:
 	var key := "%s|%d" % [mp, roundi(y_min * 50.0)]
 	if _clipped.has(key):
 		return _clipped[key]
 	var src := ModelMeshes.merged(TreeGirth.base_of(mp))
 	if src == null:
-		return null
+		return [null, null]
 	var pts := TreeGirth.positions(mp)   # the trunk at the tree's own step
-	var out := ArrayMesh.new()
+	var trunk := ArrayMesh.new()
+	var crown := ArrayMesh.new()
 	for s in src.get_surface_count():
 		var a := src.surface_get_arrays(s)
 		a[Mesh.ARRAY_VERTEX] = pts[s]
@@ -2849,8 +2861,13 @@ func _model_above_cut(mp: String, y_min: float) -> Mesh:
 		var kept := FellingViews.keep_above(a[Mesh.ARRAY_VERTEX], idx, y_min)
 		if kept.is_empty():
 			continue
+		var low := INF
+		for v in (pts[s] as PackedVector3Array):
+			low = minf(low, v.y)
 		a[Mesh.ARRAY_INDEX] = kept
+		var out := trunk if low < TRUNK_SURFACE_Y else crown
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(s))
-	_clipped[key] = out
-	return out
+	var both: Array = [trunk if trunk.get_surface_count() > 0 else null, crown if crown.get_surface_count() > 0 else null]
+	_clipped[key] = both
+	return both
