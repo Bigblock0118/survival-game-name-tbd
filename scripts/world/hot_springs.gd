@@ -168,7 +168,7 @@ static func pond_of(gen: WorldGenerator, r: Vector2i) -> Vector4:
 	var s := of_region(gen, r)
 	if s.is_empty():
 		return Vector4.ZERO
-	return Vector4(s[0], s[1], s[2], s[3])
+	return Vector4(s[0], s[1], s[2], s[3] + 0.5)   # the half marks it hot (is_hot)
 
 
 ## Region r's group read from the cache alone (for a column fill on a worker:
@@ -178,10 +178,28 @@ static func cached(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
 
 
 ## Metres from (x, z) to the pool's edge (negative inside); INF with no group.
+## The edge is uneven: the same lobed shore the generator gives the water.
 static func pool_dist(g: PackedFloat32Array, x: float, z: float) -> float:
 	if g.size() < HEAD:
 		return INF
-	return Vector2(x + 0.5 - g[0], z + 0.5 - g[1]).length() - g[2]
+	var d := Vector2(x + 0.5 - g[0], z + 0.5 - g[1])
+	return d.length() - lobed(g[0], g[1], g[2], atan2(d.y, d.x))
+
+
+## The pool's radius toward angle `a` (Block, 2026-12-27: a smooth round pool
+## doesn't fit a block world): a ragged shore, up to LAKE_LOBE wider or
+## narrower, from a few harmonics seeded by the pool's place. Static: the
+## generator's pond_r calls it on workers.
+static func lobed(cx: float, cz: float, r: float, a: float) -> float:
+	var k := WorldGenerator.pond_key(Vector4(cx, cz, r, 0.0))
+	var wave := 0.4 * sin(2.0 * a + float(k % 7)) + 0.3 * sin(3.0 * a + float(k % 5) * 1.3) + 0.2 * sin(5.0 * a + float(k % 11)) + 0.1 * sin(7.0 * a + float(k % 13))
+	return r * (1.0 + WorldGenerator.LAKE_LOBE * wave)
+
+
+## A pond tuple marks a hot pool by a half in its level (the level is read with
+## int()), so pond_r knows to give it the ragged shore.
+static func is_hot(p: Vector4) -> bool:
+	return absf(p.w - floorf(p.w) - 0.5) < 0.01
 
 
 ## Is the ground at (x, z) sinter crust, `d` metres from the pool's edge?

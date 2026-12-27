@@ -446,6 +446,8 @@ static func pond_key(p: Vector4) -> int:
 ## Static: workers call it.
 static func pond_r(p: Vector4, x: float, z: float) -> float:
 	if p.z <= LAKE_MIN:
+		if HotSprings.is_hot(p):
+			return HotSprings.lobed(p.x, p.y, p.z, atan2(z - p.y, x - p.x))
 		return p.z
 	var k := pond_key(p)
 	var a := atan2(z - p.y, x - p.x)
