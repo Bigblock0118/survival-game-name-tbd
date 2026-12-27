@@ -20,7 +20,7 @@ Where they form was decided by Kyle (question 3101 (a)), the flat moss block too
   Bogbean is `look_only`: a plant that gives nothing, which `GameData` allows only with that key; E on it answers "nothing on it to gather".
   Cranberries eat, dry and mash like other berries and keep 240 h before they start to spoil.
   The two new items' icons are ChatGPT's; so are their ground models (`assets/models/voxel_items_bog.json`).
-- **Bog iron** (Block, 2026-12-27, Kyle's question 3105 (a); first draft on main, pull request BOGPR): in patches (`IRON_FROM`, a noise), a peat hollow's soil is `IRON_SOIL` (4) instead of 3: three blocks of peat on one of `bog_iron`, written as the column's lowest soil block (`fill_column`'s `low`, and `gen_block`).
+- **Bog iron** (Block, 2026-12-27, Kyle's question 3105 (a); first draft on main, pull request 995): in patches (`IRON_FROM`, a noise), a peat hollow's soil is `IRON_SOIL` (4) instead of 3: three blocks of peat on one of `bog_iron`, written as the column's lowest soil block (`fill_column`'s `low`, and `gen_block`).
   `bog_iron` is dug like peat into `loose_bog_iron`, collected as the `bog_iron_ore` item (`data/items/bog_iron.json`), for the bloomery.
 - **Not built:** the dead bog pine (question 3107), uses for bog myrtle leaves, dark pool water (question 3103), pools on the bog, bog oak (question 3106), a biome name for wind and animals, the fen's own field guide page (bog iron has one).
 - **Saves:** generation changes beyond the first map, so `SaveSystem.VERSION` is bumped; the generation golden file's fingerprint (the first 1024 m) is unchanged.

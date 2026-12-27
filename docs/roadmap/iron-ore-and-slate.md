@@ -2,7 +2,7 @@
 
 Asked for by Block (2026-12-27), from the short list of the missing blocks research ("these are good additions we can start on now as well"): items 1 and 2, iron ore in the rock (hematite and limonite) and a slate rock band.
 First draft on main (pull request 982): slate belts, the ironstone bed with hematite and limonite, their blocks, items, art, guide page and checks (save version 97).
-Bog iron under the fen's peat: first draft on main (pull request BOGPR).
+Bog iron under the fen's peat: first draft on main (pull request 995).
 Next: iron smelting in the bloomery (pull request 987), slate roofs later.
 
 ## Scope
@@ -40,7 +40,7 @@ Next: iron smelting in the bloomery (pull request 987), slate roofs later.
 - Bog iron is dug like hard earth (a digging stick or spade) into loose bog iron, collected as the `bog_iron_ore` item (0.5 kg, a bulk ore); it has a field guide page ("Bog iron").
 - Art: `tools/ground/bog_iron_textures.py` and `tools/items/bog_iron_art.py`; preview `previews/bog-iron/bog_iron_v1.png` (the blocks, a dug fen hollow, the item): "looks good" (Block, 2026-12-27).
 - Bog oak (question 3106) stays Kyle's.
-- Numbers as built until a playtest: question BOGQ1.
+- Numbers as built until a playtest: question 99501.
 
 ## Open questions
 
