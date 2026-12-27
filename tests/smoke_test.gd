@@ -6488,9 +6488,10 @@ func _test_m3_survival() -> void:
 	check(died.size() == 1 and died[0][1] == "hypothermia", "core below 28 °C: death by hypothermia (%s)" % [died])
 	check(Inventory.stacks(authority.inventory(1)).is_empty() and authority.inventory(1)["back"][0] == null, "you respawn with nothing")
 	var left := {}
-	for id in entities.items_near(death_at, 2.0):
-		left[entities.get_entity(id)["item"]] = true
-	check(left.has("hammerstone") and left.has("bark_basket"), "your things lie where you died (hammerstone, basket with its contents)")
+	for rem in entities.near(death_at, 3.0, Remains.TYPE):   # heaped beside your body (Remains; Block, question 95501)
+		for st in Remains.gear(rem):
+			left[st["item"]] = true
+	check(left.has("hammerstone") and left.has("bark_basket"), "your things lie heaped by your body where you died (hammerstone, basket with its contents)")
 	check((authority.players[1]["pos"] as Vector3).distance_to(spawn) < 0.01, "back at the spawn point")
 	check(float(authority.vitals(1)["core"]) > 36.9 and int(authority.players[1]["deaths"]) == 1, "fresh body temperature after respawn")
 	authority.vitals(1)["water"] = 0.0
@@ -6507,6 +6508,8 @@ func _test_m3_survival() -> void:
 	authority.player_died.disconnect(on_died)
 	for id in entities.items_near(death_at, 2.0):
 		entities.remove(id)
+	for rem in entities.near(death_at, 3.0, Remains.TYPE):
+		entities.remove(int(rem["id"]))
 
 	# Saved with the player, and frozen meters don't move.
 	authority.debug_refill(1)
