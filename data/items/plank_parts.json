@@ -1,0 +1,17 @@
+{
+	"_about": "The plank building parts (Block, 2026-12-27, questions 95101 and 95102): split planks made into a whole block, a quarter-height floor and stairs. Placed like the whole wall blocks; the stairs face away from the player and rise that way. Art: tools/items/plank_parts_art.py.",
+	"items": {
+		"plank_block": {"name": "Plank block", "category": "material", "stage": "basic", "weight": 5.0, "stack": 4, "places_shape": "PLANK_BLOCK",
+			"_about": "A whole block of wall or fill: four split planks laid in two crossed courses and pegged. Placed like any block, with no facing.",
+			"parts": [{"role": "spade_blade", "label": "Wood", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.58, 0.49, 0.36]}},
+		"plank_floor": {"name": "Plank floor", "category": "material", "stage": "basic", "weight": 2.4, "stack": 8, "places_shape": "PLANK_FLOOR",
+			"_about": "A quarter-height floor piece: two planks laid edge to edge and pegged together. Stands on a block or the ground and holds up what is set on it; it seals and covers nothing, like a mat.",
+			"parts": [{"role": "spade_blade", "label": "Wood", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "sheet", "color": [0.58, 0.49, 0.36]}},
+		"wooden_stairs": {"name": "Wooden stairs", "category": "material", "stage": "basic", "weight": 3.6, "stack": 4, "places_shape": "WOODEN_STAIRS",
+			"_about": "Two steps up one block, each half a block high (the walking step is 0.5 m): two stringers and two treads of split plank. Placed rising away from you.",
+			"parts": [{"role": "spade_blade", "label": "Wood", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.58, 0.49, 0.36]}}
+	}
+}
