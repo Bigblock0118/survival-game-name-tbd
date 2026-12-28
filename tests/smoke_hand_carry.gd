@@ -93,7 +93,7 @@ static func _steady(t, fb: ActionFeedback) -> void:
 	carry.motion_scale = 0.0
 	_reach(carry, 1.0, 0.0, false)
 	var quiet := _reach(carry, 2.0, 4.3, false)
-	t.check(quiet.x < 0.0001 and quiet.y < 0.0001, "turned down to nothing, walking doesn't bob them")
+	t.check(quiet.x < 0.0001 and quiet.y < 0.005, "turned down to nothing, walking doesn't bob them (breathing only)")
 	carry.motion_scale = 1.0
 	fb.show_joint(true, Vector3(0, -0.2, -0.5))
 	_reach(carry, 1.0, 4.3, false)
