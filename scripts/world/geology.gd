@@ -36,8 +36,8 @@ const FAULT_REACH := 150.0    # a fault's displacement dies out this far from it
 const FAULT_ZONE := 10.0      # broken ground either side of a fault plane, metres
 const FAULT_THROW := [4, 9]   # blocks the far side is dropped or raised by
 const CHERT_CHANCE := 0.035
-const ORE_FAULT_CHANCE := 0.22   # per block of sandstone or shale on a fault plane
-const ORE_CONTACT_CHANCE := 0.04 # per block at the sandstone-shale contact
+const ORE_FAULT_CHANCE := 0.35   # per block of sandstone or shale on a fault plane (was 0.22: copper was too rare, Block 2026-12-28)
+const ORE_CONTACT_CHANCE := 0.12 # per block at the sandstone-shale contact (was 0.04)
 const SALT := 131
 ## Slate belts (Block, question 98201 (a)): where the belt noise is near zero.
 ## Its zero line is moved to pass through a point of the first map, so every
@@ -51,8 +51,8 @@ const BELT_FROM_START := [250.0, 420.0]   # the first map's belt passes this far
 ## the patch noise is over IRON_PATCH; within LIMONITE_DEPTH of the ground it
 ## is limonite.
 const IRON_FROM := 10
-const IRON_PATCH := -0.1           # patch noise over this has the bed (a bit over half the land)
-const IRON_THICK := 0.35           # patch noise over this: the bed is two blocks thick
+const IRON_PATCH := 0.2            # patch noise over this has the bed (about a sixth of the land; was -0.1, a bit over half: iron was too easy to find, Block 2026-12-28)
+const IRON_THICK := 0.5            # patch noise over this: the bed is two blocks thick (was 0.35)
 const LIMONITE_DEPTH := 4
 ## Chalk downs: belts of chalk across the land, one every CHALK_PERIOD metres
 ## along a direction that is fixed by the seed, wandering with a slow noise, so
