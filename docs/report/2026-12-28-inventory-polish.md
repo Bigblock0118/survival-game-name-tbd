@@ -7,7 +7,8 @@ The look is today's; only the inventory screen changed (the tech tree and the HU
 
 - The screen ran off the window: on `main` a85df746 it was 976 px tall in a 1600x900 window with nothing hovered, and 1129 px at 1920x1080 with a stone axe hovered.
   It now fits both without scrolling in that test, and scrolls in a smaller window or with an unusually long description (`scripts/ui/fit_scroll.gd`).
-- Layout: what there is to read on top, then what you wear and carry, the hotbar at the very bottom, and the item details down the right side.
+- Layout: your figure top left; in the middle what there is to read, then your slots with the hotbar at the very bottom; the item details down the right side.
+- The slots you carry things in are bigger (76 px), and the thin drop strip is a 128 px "Drop item" square; letting go of a drag off the screen drops too.
 - Time, season, weather, wind, temperature and shelter are tiles with a small picture, the short answer and the exact figures (`scripts/ui/glance_bar.gd`; the pictures are `GlanceIcons`, shared with the HUD).
 - Your body in exact figures, calories and nutrition included (`scripts/ui/vitals_sheet.gd`).
 - The full shelter needs and the working-out of an item's quality are behind buttons.
@@ -22,6 +23,6 @@ The look is today's; only the inventory screen changed (the tech tree and the HU
 
 ## Checks
 
-- `tests/smoke_inventory_fit.gd` is new.
+- `tests/smoke_inventory_fit.gd` is new; it drags a stack for real, off the screen and onto the panel.
 - `tests/smoke_ui_style.gd`: the check that surroundings and goals sit under all the inventory's columns now expects what is acting on you and the goals side by side, beside the details.
 - `tests/smoke_pad_picker.gd`: the controller check now opens the screen in a 1920x1080 window, since the hotbar at the bottom is scrolled out of the tiny test window.

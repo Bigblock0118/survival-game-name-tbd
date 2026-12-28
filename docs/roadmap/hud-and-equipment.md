@@ -93,6 +93,8 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     The inventory screen keeps today's style: it now fits the window (it scrolls when it can't), the item details stand the full height on the right, headings and the item's name use the heading font, and slots show their icon without a cut-off name (first draft on main, pull request 1129).
   - **Inventory layout (Block, 2026-12-28: "Can we make it so the hotbar is at the bottom of the menu, the inventory items directly above it, and the text at the top. The on screen text needs to be somewhat simplified and clearer to read and follow, possibly small pictures to make things like temperature, season, time etc... easy to tell at a glance as well as the exact data for when it's needed").**
     Built that way in pull request 1129, with the pictures shared with the HUD (`GlanceIcons`).
+  - **Figure, slots and dropping (Block, 2026-12-28: "Move player model up, and make the inventory section the main focus on the center, the right side works as is. The drop items should be drag off inventory screen or a designated drop square that's easier than the thin bar, probably 1.5-2x the size of an inventory slot and labeled drop item.").**
+    Built in pull request 1129: figure top left, bigger slots in the middle, a "Drop item" square, and dragging off the screen drops.
   - **Exact figures on the inventory screen (Block, 2026-12-28: "more precise data can be on an inventory screen", and "hunger should be percentage and not calories on the hud, calories and nutrition should be in a menu").**
     The inventory screen lists them (pull request 1129); the HUD's side of this is the HUD's own branch.
     The tech tree and the main HUD parts of that direction are being done separately.

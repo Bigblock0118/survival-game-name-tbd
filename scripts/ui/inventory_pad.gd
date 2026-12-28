@@ -235,6 +235,10 @@ func _input(event: InputEvent) -> void:
 				var t := target_at(m.position)
 				if t != null and t == _press_on and not get_viewport().gui_is_dragging():
 					act(t)
+				elif t == null and _press_on == null and carry != "" \
+						and not panel.get_global_rect().has_point(m.position):
+					panel.drop_from(carry, -1)   # put down off the screen: dropped
+					cancel()
 				_press_on = null
 		elif m.button_index == MOUSE_BUTTON_RIGHT and carry != "":
 			if m.pressed:

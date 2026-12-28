@@ -4,7 +4,8 @@ extends PanelContainer
 ##   Drag a slot onto another: move, merge or swap. Ctrl+drag: move one.
 ##   Shift+click: send the stack between hotbar and basket.
 ##   Right-click: split the stack in half into a free slot.
-##   Drag onto "Drop on the ground" to drop it. Hover for the details.
+##   Drag onto the "Drop item" square, or off the screen, to drop it.
+##   Hover for the details.
 ##   Opened from placed storage (E on a basket or box), it also shows the
 ##   storage's slot grid on top ("store:N"); shift-click moves stacks between
 ##   the storage and what you carry.
@@ -34,6 +35,16 @@ var _drop: DropZone
 const INFO_FONT := 14
 ## Room left round the panel at the screen's edges.
 const MARGIN := 8.0
+## The slots you carry things in are bigger than the worn ones: they are what
+## the screen is for (Block, 2026-12-28).
+const CARRY_SLOT := 76.0
+## The "Drop item" square, between 1.5 and 2 slots a side.
+const DROP_SIDE := 128.0
+## The figure's column.
+const SIDE_WIDTH := 350.0
+
+var _dragging := {}           # the drag data of a slot of ours being dragged
+var _let_go_off := false      # its button came up outside the panel
 
 var _title: Label             # the hovered item's name, over its details
 var _details: Label
@@ -92,7 +103,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	outer.add_child(title)
 	_hint = Label.new()
 	var hint := _hint
-	hint.text = "Drag to move  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split  ·  Tab / Esc closes"
+	hint.text = "Drag to move, or off this screen to drop  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
@@ -106,9 +117,45 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 22)
 	body.add_child(cols)
-	# The details stand the whole height on the right; beside them, from the
-	# top: what there is to read, your slots, and the hotbar at the bottom
-	# (Block, 2026-12-28).
+	# Three columns (Block, 2026-12-28): your figure at the top left, what you
+	# carry in the middle with the words above it and the hotbar at the bottom,
+	# and the hovered item's details down the right.
+	var you_col := VBoxContainer.new()
+	you_col.add_theme_constant_override("separation", 8)
+	cols.add_child(you_col)
+	you_col.add_child(_caption("Worn"))
+	# You: the body with the wear slots beside it (EquipmentView).
+	_you = EquipmentView.new()
+	_you.build(_new_slot)
+	you_col.add_child(_you)
+	you_col.add_child(HSeparator.new())
+	you_col.add_child(_caption("Shelter and camp"))
+	_shelter = Label.new()
+	_shelter.add_theme_font_size_override("font_size", INFO_FONT)
+	_shelter.add_theme_constant_override("line_spacing", 2)
+	_shelter.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_shelter.custom_minimum_size.x = SIDE_WIDTH
+	you_col.add_child(_shelter)
+	_shelter_btn = _fold_button(func() -> void:
+		shelter_open = not shelter_open
+		refresh_surroundings())
+	you_col.add_child(_shelter_btn)
+	# Current goals (ProgressGoals; Block, M6 playtest): folds away on its header.
+	_goals_btn = _fold_button(func() -> void:
+		goals_open = not goals_open
+		_save_goals_open()
+		refresh_goals())
+	you_col.add_child(_goals_btn)
+	_goals = Label.new()
+	_goals.add_theme_font_size_override("font_size", INFO_FONT)
+	_goals.add_theme_constant_override("line_spacing", 2)
+	_goals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_goals.custom_minimum_size.x = SIDE_WIDTH
+	you_col.add_child(_goals)
+	var cf := ConfigFile.new()
+	if cf.load(Units.SETTINGS_PATH) == OK:
+		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
+	refresh_goals()
 	var main_col := VBoxContainer.new()
 	main_col.add_theme_constant_override("separation", 10)
 	cols.add_child(main_col)
@@ -116,13 +163,6 @@ func setup(a: GameAuthority, p: Player) -> void:
 	main_col.add_child(_glance)
 	_vitals = VitalsSheet.new()
 	main_col.add_child(_vitals)
-	var info := HBoxContainer.new()
-	info.add_theme_constant_override("separation", 22)
-	main_col.add_child(info)
-	var sur_col := VBoxContainer.new()
-	sur_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(sur_col)
-	sur_col.add_child(_caption("Right now"))
 	_surround = RichTextLabel.new()
 	_surround.bbcode_enabled = true
 	_surround.fit_content = true
@@ -133,58 +173,19 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_surround.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# A starting width, or the first measure wraps a word a line and comes out
 	# thousands of pixels tall (the screen opened off centre).
-	_surround.custom_minimum_size.x = 400
-	sur_col.add_child(_surround)
-	var shelter_col := VBoxContainer.new()
-	shelter_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(shelter_col)
-	shelter_col.add_child(_caption("Shelter and camp"))
-	_shelter = Label.new()
-	_shelter.add_theme_font_size_override("font_size", INFO_FONT)
-	_shelter.add_theme_constant_override("line_spacing", 2)
-	_shelter.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_shelter.custom_minimum_size.x = 400
-	shelter_col.add_child(_shelter)
-	_shelter_btn = _fold_button(func() -> void:
-		shelter_open = not shelter_open
-		refresh_surroundings())
-	shelter_col.add_child(_shelter_btn)
-	var goal_col := VBoxContainer.new()
-	goal_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(goal_col)
-	# Current goals (ProgressGoals; Block, M6 playtest): folds away on its header.
-	_goals_btn = _fold_button(func() -> void:
-		goals_open = not goals_open
-		_save_goals_open()
-		refresh_goals())
-	goal_col.add_child(_goals_btn)
-	_goals = Label.new()
-	_goals.add_theme_font_size_override("font_size", INFO_FONT)
-	_goals.add_theme_constant_override("line_spacing", 2)
-	_goals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_goals.custom_minimum_size.x = 240
-	_goals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	goal_col.add_child(_goals)
-	main_col.add_child(HSeparator.new())
-	var gear := HBoxContainer.new()
-	gear.add_theme_constant_override("separation", 22)
-	main_col.add_child(gear)
-	# You: the body with the wear slots beside it (EquipmentView).
-	var you_col := VBoxContainer.new()
-	you_col.add_child(_caption("Worn"))
-	_you = EquipmentView.new()
-	_you.build(_new_slot)
-	you_col.add_child(_you)
-	var cf := ConfigFile.new()
-	if cf.load(Units.SETTINGS_PATH) == OK:
-		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
-	refresh_goals()
-	gear.add_child(you_col)
-	# Your slots sit at the bottom, the hotbar last of all.
+	_surround.custom_minimum_size.x = 660
+	main_col.add_child(_surround)
+	# Your slots, framed, in the middle of what is left, the hotbar last of all.
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_col.add_child(space)
+	var bag := PanelContainer.new()
+	bag.add_theme_stylebox_override("panel", HUD.panel_style(Color(0, 0, 0, 0.3)))
+	bag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	main_col.add_child(bag)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
-	left.size_flags_vertical = Control.SIZE_SHRINK_END
-	gear.add_child(left)
+	bag.add_child(left)
 	# Open storage (a placed basket or box): its slot grid on top.
 	_store_box = VBoxContainer.new()
 	_store_box.add_theme_constant_override("separation", 4)
@@ -229,30 +230,14 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_store_box.add_child(_store_grid)
 	_store_box.add_child(HSeparator.new())
 	_store_box.visible = false
-	# The load and the drop strip stay above the slots.
-	var load_row := HBoxContainer.new()
-	load_row.add_theme_constant_override("separation", 6)
-	left.add_child(load_row)
-	var load_icon := TextureRect.new()
-	load_icon.texture = GlanceIcons.icon("load")
-	load_icon.custom_minimum_size = Vector2(20, 20)
-	load_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	load_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	load_row.add_child(load_icon)
-	_load = Label.new()
-	_load.add_theme_font_size_override("font_size", INFO_FONT)
-	load_row.add_child(_load)
-	_drop = DropZone.new()
-	_drop.panel = self
-	left.add_child(_drop)
-	# Back + basket.
+	# Back, off-hand and map, with the square to drop things on at the right.
 	var back_row := HBoxContainer.new()
 	back_row.add_theme_constant_override("separation", 12)
 	left.add_child(back_row)
 	var back_col := VBoxContainer.new()
 	back_row.add_child(back_col)
 	back_col.add_child(_caption("Back"))
-	_back = _new_slot("back:0")
+	_back = _new_slot("back:0", "", CARRY_SLOT)
 	back_col.add_child(_back)
 	_set_back_down = Button.new()
 	_set_back_down.text = "Set it down"
@@ -270,39 +255,61 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var off_cap := _caption("")
 	KeyBinds.label(off_cap, "Off-hand (F)")
 	off_col.add_child(off_cap)
-	off_col.add_child(_new_slot("offhand:0"))
+	off_col.add_child(_new_slot("offhand:0", "", CARRY_SLOT))
 	# The map slot (Block, 2026-12-22): a bark or slab map here is the
 	# minimap and stays with you when you die.
 	var map_col := VBoxContainer.new()
 	back_row.add_child(map_col)
 	map_col.add_child(_caption("Map"))
-	var map_slot := _new_slot(Inventory.MAP_SLOT)
+	var map_slot := _new_slot(Inventory.MAP_SLOT, "", CARRY_SLOT)
 	map_slot.tooltip_text = "Map slot: a birch bark or wooden slab map here marks itself as you walk and shows as a minimap. It stays with you when you die."
 	map_col.add_child(map_slot)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_row.add_child(gap)
+	_drop = DropZone.new()
+	_drop.panel = self
+	_drop.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	back_row.add_child(_drop)
+	# The basket and pouches sit directly above the hotbar, column over column.
 	var pack_col := VBoxContainer.new()
-	back_row.add_child(pack_col)
+	left.add_child(pack_col)
 	_pack_title = _caption("Basket")
 	pack_col.add_child(_pack_title)
 	_pack_grid = GridContainer.new()
-	_pack_grid.columns = 6
+	_pack_grid.columns = 8
 	_pack_grid.add_theme_constant_override("h_separation", 4)
 	_pack_grid.add_theme_constant_override("v_separation", 4)
 	pack_col.add_child(_pack_grid)
 	_pouch_title = _caption("Belt pouches")
 	pack_col.add_child(_pouch_title)
 	_pouch_grid = GridContainer.new()
-	_pouch_grid.columns = 6
+	_pouch_grid.columns = 8
 	_pouch_grid.add_theme_constant_override("h_separation", 4)
 	_pouch_grid.add_theme_constant_override("v_separation", 4)
 	pack_col.add_child(_pouch_grid)
-	# Hotbar.
-	left.add_child(_caption("Hotbar (1-8 to hold)"))
+	# Hotbar, with what you carry altogether.
+	var bar_head := HBoxContainer.new()
+	bar_head.add_theme_constant_override("separation", 6)
+	left.add_child(bar_head)
+	var bar_cap := _caption("Hotbar (1-8 to hold)")
+	bar_cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar_head.add_child(bar_cap)
+	var load_icon := TextureRect.new()
+	load_icon.texture = GlanceIcons.icon("load")
+	load_icon.custom_minimum_size = Vector2(20, 20)
+	load_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	load_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bar_head.add_child(load_icon)
+	_load = Label.new()
+	_load.add_theme_font_size_override("font_size", INFO_FONT)
+	bar_head.add_child(_load)
 	_hotbar_row = HBoxContainer.new()
 	_hotbar_row.add_theme_constant_override("separation", 4)
 	left.add_child(_hotbar_row)
 	var inv := authority.inventory(pid)
 	for i in Inventory.hotbar_size(inv):
-		_hotbar_row.add_child(_new_slot("hotbar:%d" % i, str(i + 1)))
+		_hotbar_row.add_child(_new_slot("hotbar:%d" % i, str(i + 1), CARRY_SLOT))
 	# Details.
 	var dp := PanelContainer.new()
 	dp.add_theme_stylebox_override("panel", HUD.panel_style(Color(0, 0, 0, 0.3)))
@@ -368,8 +375,9 @@ func _caption(t: String) -> Label:
 	return l
 
 
-func _new_slot(addr: String, hint := "") -> ItemSlot:
+func _new_slot(addr: String, hint := "", side := ItemSlot.SIZE) -> ItemSlot:
 	var s := ItemSlot.new().setup(addr, true, hint)
+	s.set_side(side)
 	s.slot_dropped.connect(_on_dropped)
 	s.slot_clicked.connect(_on_clicked)
 	s.slot_hovered.connect(_on_hover)
@@ -512,7 +520,7 @@ func refresh() -> void:
 			_slots.erase((c as ItemSlot).addr)
 			c.free()
 		for i in n:
-			_pack_grid.add_child(_new_slot("pack:%d" % i))
+			_pack_grid.add_child(_new_slot("pack:%d" % i, "", CARRY_SLOT))
 	_pack_title.text = "Basket (%d slots)" % n if n > 0 else "No basket worn: put one on the Back slot"
 	# Pouch slots depend on the pouches hanging on the belt.
 	var pn := Belt.pouch_slots(inv).size()
@@ -521,7 +529,7 @@ func refresh() -> void:
 			_slots.erase((c as ItemSlot).addr)
 			c.free()
 		for i in pn:
-			_pouch_grid.add_child(_new_slot("pouch:%d" % i))
+			_pouch_grid.add_child(_new_slot("pouch:%d" % i, "", CARRY_SLOT))
 	_pouch_title.text = "Belt pouches (%d slots, small items)" % pn
 	_pouch_title.visible = pn > 0
 	_pouch_grid.visible = pn > 0
@@ -555,7 +563,7 @@ func _refresh_store(inv: Dictionary) -> void:
 		if item != "":
 			_store_grid.columns = Storage.grid_of(e).x
 			for i in store.size():
-				_store_grid.add_child(_new_slot("store:%d" % i))
+				_store_grid.add_child(_new_slot("store:%d" % i, "", CARRY_SLOT))
 	_store_box.visible = item != ""
 	if item != "":
 		var g := Storage.grid_of(e)
@@ -611,6 +619,27 @@ func _free_slot(inv: Dictionary, area: String) -> String:
 func drop_from(addr: String, count: int) -> void:
 	authority.request_drop(pid, addr, count, Player.set_down_at({}, player.position, player.look_dir()))
 	refresh()
+
+
+## Dragging a slot off the screen drops it (Block, 2026-12-28). Only a button
+## that came up out there does: a drag cancelled or closed keeps the item.
+func _input(event: InputEvent) -> void:
+	var m := event as InputEventMouseButton
+	if m == null or m.pressed or m.button_index != MOUSE_BUTTON_LEFT or _dragging.is_empty():
+		return
+	_let_go_off = not Rect2(Vector2.ZERO, size).has_point((make_input_local(m) as InputEventMouseButton).position)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		var data: Variant = get_viewport().gui_get_drag_data()
+		var ours: bool = visible and data is Dictionary and (data as Dictionary).has("slot_from")
+		_dragging = data if ours else {}
+		_let_go_off = false
+	elif what == NOTIFICATION_DRAG_END and not _dragging.is_empty():
+		if visible and _let_go_off and not get_viewport().gui_is_drag_successful():
+			drop_from(str(_dragging["slot_from"]), int(_dragging["count"]))
+		_dragging = {}
 
 
 func _on_hover(addr: String) -> void:
@@ -678,18 +707,25 @@ func _set_uses(iid: String) -> void:
 	_uses.visible = _uses.text != ""
 
 
-## Drag a slot here to drop it on the ground in front of you.
+## The square to drag a slot onto to drop it in front of you (off the screen
+## does the same).
 class DropZone extends PanelContainer:
 	var panel: InventoryPanel
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 40)
-		add_theme_stylebox_override("panel", HUD.panel_style(Color(0.35, 0.12, 0.08, 0.25)))
+		custom_minimum_size = Vector2(InventoryPanel.DROP_SIDE, InventoryPanel.DROP_SIDE)
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.35, 0.12, 0.08, 0.45)
+		box.border_color = Color(0.85, 0.45, 0.3, 0.8)
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(4)
+		add_theme_stylebox_override("panel", box)
 		var l := Label.new()
-		l.modulate = Color(1, 1, 1, 0.7)
-		l.text = "Drag here to drop on the ground"
+		l.text = "Drop item"
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 13)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_override("font", UiStyle.heading_font())
+		l.add_theme_font_size_override("font_size", 18)
 		add_child(l)
 
 	func _can_drop_data(_at: Vector2, data: Variant) -> bool:

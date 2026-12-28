@@ -17,7 +17,7 @@ var _diet: Label
 func _init() -> void:
 	add_theme_constant_override("separation", 4)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 4)
 	add_child(grid)

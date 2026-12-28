@@ -35,12 +35,21 @@ static func run(t) -> void:
 	var screen: Vector2 = p.get_viewport_rect().size
 	var end := p.position + p.get_combined_minimum_size()
 	t.check(p.position.y >= 0.0 and end.y <= screen.y, "the inventory opens inside the screen (%s on %s)" % [str(end), str(screen)])
-	# The words on top, your slots under them, the hotbar last (Block, 2026-12-28).
+	# Your figure top left, the words over your slots in the middle, the hotbar
+	# last, and the details on the right (Block, 2026-12-28).
 	var slots: Node = p._hotbar_row.get_parent()
 	var main_col: Node = p._glance.get_parent()
+	var cols: Node = main_col.get_parent()
 	t.check(slots.get_child(slots.get_child_count() - 1) == p._hotbar_row
-		and slots.get_parent().get_parent() == main_col and main_col.get_child(0) == p._glance,
+		and main_col.get_child(main_col.get_child_count() - 1) == slots.get_parent()
+		and main_col.get_child(0) == p._glance,
 		"the words are on top and the hotbar is last")
+	t.check(cols.get_child(0) == p._you.get_parent() and cols.get_child(1) == main_col and p._you.get_index() == 1,
+		"your figure is at the top left and your slots are in the middle")
+	t.check(p._drop.custom_minimum_size.x >= 1.5 * p._hotbar_row.get_child(0).custom_minimum_size.x
+		and p._drop.custom_minimum_size.x == p._drop.custom_minimum_size.y,
+		"the drop area is a square, at least one and a half slots a side")
+	t.check((p._drop.get_child(0) as Label).text == "Drop item", "and says Drop item")
 	var words: String = p._glance.words()
 	t.check(words.contains("time: 08:00") or words.contains("Day "), "the top bar shows the day and time")
 	t.check(words.contains("temperature: Feels ") and words.contains("you need "), "and the temperature with what you need")
@@ -77,6 +86,61 @@ static func run(t) -> void:
 	t.check(need.x > p._scroll.custom_minimum_size.x and need.y > p._scroll.custom_minimum_size.y,
 		"and what doesn't show is there to scroll to")
 	inv["hotbar"][0] = held
+	_drag_off(t, p)
 	p.close()
 	p.free()
 	t.get_root().size = window
+
+
+## A real drag: let go off the screen and the stack is on the ground; let go on
+## the panel's own bare space, or close the screen mid-drag, and it stays.
+static func _drag_off(t, p: InventoryPanel) -> void:
+	t.get_root().size = Vector2i(1920, 1080)
+	var inv: Dictionary = t.authority.inventory(1)
+	var held: Variant = inv["hotbar"][0]
+	var player := Player.new()
+	var cam := Camera3D.new()   # a drop is set down in front of where you look
+	t.get_root().add_child(cam)
+	player.camera = cam
+	player.position = t.authority.players[1]["pos"]
+	p.player = player
+	inv["hotbar"][0] = Quality.make_stack("stick", 3)
+	p.refresh()
+	p._place()
+	_lay_out(p)
+	_drag(t, p, p.position + Vector2(6, 6))
+	t.check(inv["hotbar"][0] != null, "let go on the panel, the stack stays where it was")
+	_drag(t, p, Vector2(3, p.get_viewport_rect().size.y - 3))
+	t.check(inv["hotbar"][0] == null, "dragged off the screen, it is dropped")
+	p.player = null
+	player.free()
+	cam.free()
+	inv["hotbar"][0] = held
+
+
+## Containers place their children a frame later; do it now, outermost first.
+static func _lay_out(n: Node) -> void:
+	if n is Container:
+		n.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	for c in n.get_children():
+		_lay_out(c)
+
+
+static func _drag(t, p: InventoryPanel, to: Vector2) -> void:
+	var from: Vector2 = (p._slots["hotbar:0"] as Control).get_global_rect().get_center()
+	var root: Window = t.get_root()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = from
+	root.push_input(press, true)
+	for at in [from + Vector2(20, -20), to]:
+		var move := InputEventMouseMotion.new()
+		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		move.position = at
+		move.relative = Vector2(20, -20)
+		root.push_input(move, true)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.position = to
+	root.push_input(release, true)

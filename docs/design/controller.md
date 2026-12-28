@@ -44,6 +44,7 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
   When the screen is too small to show everything, the D-pad scrolls its next spot into view.
 - The pad's click on a slot picks the stack up and a second puts it down (move, merge or swap, through the panel's `_on_dropped`), so nothing is held down.
   It acts as the button comes up, so holding A or RT and moving the stick still drags.
+  A with a picked-up stack off the inventory screen drops it, as dragging it off does (Block, 2026-12-28).
   Carrying, X puts one down and B (Esc) puts the stack back; LB or RB (the `PageUp` and `PageDown` they already send) is Shift+click.
   Only clicks with `PadInput.SYNTH_DEVICE` are read, so the mouse drags as before.
 - F1 has two controller pages (`PadHelp`, `scripts/ui/pad_help.gd`), made from `data/controls.json` with the pad's button names; they are last, or first while the pad is in use, and View and Menu together open F1.
