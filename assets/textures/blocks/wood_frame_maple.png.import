@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://435jnaowxmeg"
+path="res://.godot/imported/wood_frame_maple.png-84605e65cbb9b693a48f0fdc2abc9c3b.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_maple.png"
+dest_files=["res://.godot/imported/wood_frame_maple.png-84605e65cbb9b693a48f0fdc2abc9c3b.image"]
+
+[params]
+

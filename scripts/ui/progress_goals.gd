@@ -22,14 +22,18 @@ const GOALS := [
 	["copper", "Find copper"],
 	["charcoal", "Make charcoal"],
 	["casting", "Cast a copper tool"],
+	["timber_house", "Raise a timber house with a copper chisel"],
 	["tin", "Find tin on a granite moor"],
 	["furnace", "Smelt tin in a shaft furnace"],
 	["bronze", "Cast a bronze tool"],
+	["iron_bloom", "Pull an iron bloom"],
+	["iron_tools", "Forge an iron bar or tool"],
 ]
 ## Goals reached by carrying what a next-step hint's step makes (the copper
 ## age; asked for by Block, 2026-12-18).
 ## The bronze goals come the same way (the spawn-to-bronze path page, 2026-12-24).
-const STEP_GOALS := ["pottery", "copper", "charcoal", "casting", "tin", "furnace", "bronze"]
+## The iron goals follow bronze (asked for by Block, 2026-12-28).
+const STEP_GOALS := ["pottery", "copper", "charcoal", "casting", "tin", "furnace", "bronze", "iron_bloom", "iron_tools"]
 const SHOWN := 3
 const NIGHT_FROM := 21.0     # a fire seen burning from this hour...
 const NIGHT_TO := 5.0        # ...to this one counts as burning at night
@@ -84,6 +88,8 @@ func observe(f: Dictionary) -> void:
 			done["snare"] = true
 	if bool(f.get("dressed", false)):
 		done["clothes"] = true
+	if bool(f.get("timber_house", false)):
+		done["timber_house"] = true
 	var steps := ProgressHints.done_steps(f)
 	for g in STEP_GOALS:
 		if bool(steps.get(g, false)):

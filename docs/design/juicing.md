@@ -66,4 +66,4 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
   Right-click the set-down, watertight vessel with the tops before fermentation ends, with the lid off.
   Honey water keeps its honey strength and start time (`brew_h`) as `meadwort`.
   Honeyed berry juice keeps its pressing clock as `flower_must` and becomes `flower_mead` through `Juicing.ferment`.
-  Both keep the original food value and souring rules.
+  Both keep the original food value and souring rules. A sip of finished Meadwort eases aches for three game hours (97101, 97103). The longer remaining remedy wins. Unfinished must and honey water give no relief.

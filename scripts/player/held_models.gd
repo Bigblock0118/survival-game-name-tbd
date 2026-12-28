@@ -70,7 +70,7 @@ static func has_model(tool_id: String) -> bool:
 		"wooden_mallet", "club", "flail", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "antler_awl", "antler_needle", "pressure_flaker",
 		"chert_flake", "mussel_shell", "pyrite", "antler_hammer", "harpoon", "harpoon_line", "tusk_scraper", "incisor_chisel",
-		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle"]
+		"bark_torch", "pitch_torch", "tallow_torch", "mullein_torch", "fat_lamp", "clay_lamp", "panning_dish", "drop_spindle", "iron_shod_spade"]
 
 
 ## The model for tool_id, or null when it has none.

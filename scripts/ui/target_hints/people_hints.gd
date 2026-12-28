@@ -13,4 +13,4 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.info = "%s  ·  %s" % [str(b.info), Fighters.state_words(e)] if b.info != "" else Fighters.state_words(e)
 		b.acts.append(["LMB", "Strike", true])
 		return
-	b.acts.append(["E", "Trade", true])
+	b.acts.append(["E", "Order or mend a copper tool, or trade" if Smithies.is_smith(e) else "Trade", true])

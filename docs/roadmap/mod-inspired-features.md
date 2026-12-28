@@ -111,6 +111,7 @@ The larger world gives little reason yet to walk far.
 **Decided (Block, 2026-12-27, question 95506 (a)):** all three kinds.
 How rare is a tuning number (95507, as built until a playtest).
 **Status:** first draft on main (pull request 957; design `docs/design/ruins.md`, questions 95701 to 95704), save version 103; Block said yes to merging it (2026-12-27).
+Block answered 95701 to 95703 on cards (2026-12-28): hut rings get a ring of half-block post holes inside the stone footing (95701 (b), first draft on main (pull request 1015), save version 107), only a player who has read the stones is told the season by the sunrise (95702 (a), as built), and taking grave goods has no consequence (95703 (a), as built).
 
 **Touches:** a new helper beside `old_sites.gd` (a `Ruins` placer), `data/discovery.json`, `WorldGenerator._finish_job`, `Maps`, `Journal`, field guide pages, art for the finds.
 **Save version:** yes: it changes what the seed generates, so bump `SaveSystem.VERSION` and rewrite `tests/golden/generation.txt` (`bump-save-version` skill).

@@ -142,10 +142,14 @@ func _body_yaw(p: Dictionary) -> float:
 ## Which motion kind each acted call is (ActionMotions.KINDS).
 const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_place": "place",
 	"request_throw": "throw", "request_thrust": "swing", "request_craft_strike": "swing", "request_craft_weave": "gather", "request_take_up": "gather",
-	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "gather", "request_hold_e": "gather", "request_haul_line": "gather", "request_eat": "eat", "request_drink": "drink"}
+	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "gather", "request_grind": "gather", "request_hold_e": "gather", "request_haul_line": "gather", "request_eat": "eat", "request_drink": "drink"}
 ## How long a remote motion plays (their cooldown isn't sent): seconds,
 ## stretched to the motion's own limits.
 const REMOTE_S := 0.6
+## The joints a walking player keeps their own stride in while they throw.
+const LEGS := ["hip_l", "hip_r", "knee_l", "knee_r", "hips_pos"]
+## A raised throw whose spear has been gone this long was lost on the way.
+const RAISED_LOST_S := 1.0
 
 
 ## The lowest LightViews holder slot (1 to 3) no shown player has: their
@@ -195,6 +199,20 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 	if method == "request_emote":
 		_emote(s, str(res.get("emote", "")) if res.get("ok", false) else "")
 		return
+	if method == "request_throw_ready":
+		if res.get("ok", false) and bool(res.get("on", false)):
+			_begin_motion(s, "throw")
+			s["motion_len"] = ActionMotions.duration("throw", REMOTE_S)
+			s["raised"] = 0.0
+		else:
+			_lower(s)
+		return
+	if method == "request_throw" and not res.get("ok", false):
+		_lower(s)
+		return
+	if method == "request_throw" and str(res.get("action", "")) == "throw":
+		_let_fly(s)
+		return
 	var kind: String = KIND_OF.get(method, "swing")
 	var held := str(s.get("held", ""))
 	if kind == "throw":
@@ -208,7 +226,33 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
 
 
+## Their arm, drawn back or about to be, throws: on from the wait, or from
+## there when the raise never arrived. The hand is empty as it follows through.
+func _let_fly(s: Dictionary) -> void:
+	if not s.has("raised"):
+		_begin_motion(s, "throw")
+		s["motion_len"] = ActionMotions.duration("throw", REMOTE_S)
+		s["motion_t"] = float(ActionMotions.throw_windup()["hold"])
+	s.erase("raised")
+	s["loosed"] = true
+	var hand := _hand(s["node"])
+	if hand != null:
+		hand.visible = false
+
+
+## A raised throw let go of without throwing.
+func _lower(s: Dictionary) -> void:
+	if not s.has("raised"):
+		return
+	var model := (s["node"] as Node3D).get_node_or_null("PlayerModel") as Node3D
+	s["motion_from"] = ActionMotions.capture_pose(model)
+	s["motion"] = ""
+	s.erase("raised")
+
+
 func _begin_motion(s: Dictionary, motion: String) -> void:
+	s.erase("raised")
+	_show_hand(s)
 	var model := (s["node"] as Node3D).get_node_or_null("PlayerModel") as Node3D
 	if str(s.get("motion", "")) != "":
 		s["motion_from"] = ActionMotions.capture_pose(model)
@@ -231,6 +275,14 @@ func _emote(s: Dictionary, id: String) -> void:
 		says.text = Emotes.says(id)
 		says.visible = true
 		says.set_meta("until_s", s["motion_len"])
+
+
+static func _show_hand(s: Dictionary) -> void:
+	if s.has("loosed"):
+		s.erase("loosed")
+		var hand := _hand(s["node"])
+		if hand != null:
+			hand.visible = true
 
 
 ## What the player is doing now (an emote), under their name until it ends.
@@ -272,15 +324,25 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 		base = r["pose"]
 		tilt = r["tilt"]
 	var motion := str(s.get("motion", ""))
+	var leave: Array = []
 	if motion != "":
 		var t: float = float(s.get("motion_t", 0.0)) + delta / maxf(0.05, float(s.get("motion_len", 0.5)))
+		if s.has("raised"):
+			t = minf(t, float(ActionMotions.throw_windup()["hold"]))
+			# Gone from their hand with no throw heard of: stop waiting.
+			s["raised"] = 0.0 if Hunting.can_throw(str(s.get("held", ""))) else float(s["raised"]) + delta
+			if float(s["raised"]) > RAISED_LOST_S:
+				_lower(s)
 		s["motion_t"] = t
-		if t >= 1.0:
+		if t >= 1.0 or str(s.get("motion", "")) == "":
 			s["motion"] = ""
 			motion = ""
+			_show_hand(s)
+		elif motion == "throw" and s.has("rig") and float((s["rig"] as Dictionary).get("speed", 0.0)) > 0.4:
+			leave = LEGS   # walking with the spear raised
 	var length := float(s.get("motion_len", 0.5))
 	var w := ActionMotions.transition_weight(float(s.get("motion_t", 0.0)) * length, length) if motion != "" else 1.0
-	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w)
+	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w, leave)
 	if w >= 1.0:
 		s.erase("motion_from")
 	return tilt
@@ -296,9 +358,14 @@ func _near_fire(at: Vector3) -> bool:
 	return false
 
 
-## In water deeper than chest height: swimming.
+## In water deeper than chest height: swimming. Read only where the land
+## is filled: reading it anywhere else made the land there on the spot, its
+## region and all, to draw a player far away (a joined game drawing the host,
+## up to 17 s of the join, 2026-12-28). Until then the body walks.
 func _deep(at: Vector3) -> bool:
 	if authority == null or authority.world == null:
+		return false
+	if not authority.world.filled.has(Vector2i(floori(at.x) >> 4, floori(at.z) >> 4)):
 		return false
 	var surface := Swimming.surface_at(authority.world, at)
 	return surface != -INF and surface - at.y > float(Swimming.cfg()["chest_m"])

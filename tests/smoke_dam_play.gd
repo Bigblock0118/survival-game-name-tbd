@@ -146,7 +146,10 @@ static func _wall(w: VoxelWorld, c: Vector2i, across: Vector2i, top: int) -> Arr
 			var bed := w.gen_height(p.x, p.y)
 			if bed > top:
 				break
-			for y in range(bed + 1, top + 1):
+			# A dry half-height bank top is set into first (a block aimed at its
+			# top goes into the step), or the pool's water runs under the wall.
+			var from := bed if w.is_half_block(p.x, bed, p.y) and not w.is_wet_half(p.x, bed, p.y) else bed + 1
+			for y in range(from, top + 1):
 				blocks.append(Vector3i(p.x, y, p.y))
 	return blocks
 

@@ -17,14 +17,20 @@ const SHADE := Color(0.08, 0.02, 0.01, 0.88)
 
 ## One line of advice for the next life, by cause of death.
 const TIPS := {
-	"hypothermia": "Cold creeps up on you. Stay dry, wear what warm clothes you have, and be by a fire or under a roof before night falls.",
-	"thirst": "Drink often: aim at water and press E. Springs and running streams are safer than standing ponds.",
-	"starvation": "Eat before you're very hungry. Hard work and shivering burn through food fast; cattail roots by the water are an easy early meal.",
-	"illness": "Bad water and spoiled food make you ill. Boil pond water, and don't eat food that has gone off.",
-	"drowning": "Watch your breath under water, and come up before it runs out.",
-	"burns": "Lit fires burn. Step out of the flames at once.",
-	"fall": "Climb down rather than drop from high places. A heavy load makes a fall worse, and deep water breaks one.",
-	"heatstroke": "Summer sun, heavy clothes and hard work heat you up. Rest in the shade, drink, and cool off in water before you overheat.",
+	"hypothermia": "The cold builds up slowly. Stay dry, wear your warmest clothes, and get to a fire or under a roof before dark.",
+	"thirst": "Drink often: look at water and press E. Springs and running streams are safer than ponds.",
+	"starvation": "Eat before you get very hungry. Hard work and shivering use up food quickly. Cattail roots by the water are an easy early meal.",
+	"illness": "Bad water and spoiled food make you ill. Boil pond water before you drink it, and don't eat food that has gone off.",
+	"bees": "Calm the bees with smoke before you disturb the nest.",
+	"cave_in": "Support the roof before you dig farther.",
+	"smoke": "Get into fresh air. Give an indoor fire a chimney.",
+	"food_poisoning": "Avoid spoiled food and mushrooms you don't know.",
+	"bad_water": "Boil pond water before you drink it.",
+	"weever": "Watch where you step in shallow water.",
+	"drowning": "Keep an eye on your breath under water, and surface before it runs out.",
+	"burns": "Standing in fire burns you. If you step into the flames, get out at once.",
+	"fall": "Climb down from high places instead of jumping. A heavy load makes a fall hurt more, and deep water softens it.",
+	"heatstroke": "Summer sun, heavy clothes and hard work make you hot. Rest in the shade, drink, or cool off in water before you overheat.",
 	"bandit": "The ash-marked want your goods, not your life: once you're beaten down they rob you and go. Strike them again after that and they fight to kill. When they follow you, make for a band's camp.",
 	"person": "A band's people fight to drive you off. Once you're beaten down they let you be, unless you strike again.",
 }
@@ -106,7 +112,7 @@ func open(info: Dictionary) -> void:
 	_title.text = t["title"]
 	_cause.text = t["cause"]
 	_body.text = t["body"]
-	_tip.text = t["tip"]
+	_tip.text = PadPrompts.words(t["tip"])
 	_tip.visible = t["tip"] != ""
 	var one_life := info.has("one_life_over") or info.has("one_life_out")   # no getting up again (OneLife)
 	_wake_btn.text = wake_label(info)
@@ -168,7 +174,7 @@ static func texts(info: Dictionary) -> Dictionary:
 	if deaths > 1:
 		lines.append("Deaths in this world: %d." % deaths)
 	return {"title": "You died", "cause": "Of %s." % PlayerSurvival.cause_text(cause),
-		"body": "\n".join(lines), "tip": str(TIPS.get(cause, ""))}
+		"body": "\n".join(lines), "tip": str(TIPS.get(cause, "Keep your distance from wild animals." if not Animals.spec(cause).is_empty() else ""))}
 
 
 ## "You lasted 2 days and 5 hours."

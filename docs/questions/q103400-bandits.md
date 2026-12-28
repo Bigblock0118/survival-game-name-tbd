@@ -42,3 +42,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 103408. **What happens to a camp of the ash-marked once it is cleared?**
       Built: it stays empty for good, its stash left for the taking (the coordinator's default, 2026-12-28, until Kyle picks).
       Options: (a) **stays cleared, as built** (recommended: simplest, and either other option can be added on top); (b) a new group moves into an emptied camp after a season, so it can be raided again; (c) the roaming groups come from the nearest camp, and clearing every camp near a player stops them in that area.
+
+103409. **Does a person a player killed still count in their band's size?**
+      Since main gained band growth and shrinking (`SettlementGrowth`, Block, question 2269), a band's size is the length of its people list, and a killed person stays in that list marked `dead` (so they are never brought out again).
+      So a band whose people were killed still counts them: it is no nearer to being abandoned and no further from growing.
+      Built: dead people still count (nothing changed when the two were merged).
+      Options: (a) **a killed person is taken out of the band at the next winter turn** (recommended: a band that lost people shrinks and may move away, which fits Block's growth rules); (b) dead people still count, as built; (c) a band that lost half its people to a player leaves its camp at once.

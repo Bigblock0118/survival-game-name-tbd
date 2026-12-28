@@ -1,0 +1,59 @@
+{
+	"_about": "Domesticated cereals from saved wild grain seed (Block, question 2215 (a)). Copies einkorn and barley item shapes.",
+	"items": {
+		"emmer_ears": {
+			"name": "Emmer wheat ears",
+			"category": "material",
+			"weight": 0.03,
+			"stack": 64,
+			"threshes_into": {"item": "emmer_threshed", "work": 3, "also": {"straw": 1}},
+			"look": {"shape": "bundle", "color": [0.84, 0.66, 0.3]}
+		},
+		"emmer_threshed": {
+			"name": "Threshed emmer wheat (in husks)",
+			"category": "material",
+			"weight": 0.03,
+			"stack": 64,
+			"winnows_into": {"item": "emmer_grain", "work": 2, "also": {"chaff": 1}},
+			"look": {"shape": "pile", "color": [0.8, 0.62, 0.28]}
+		},
+		"emmer_grain": {
+			"name": "Emmer wheat grain",
+			"category": "material",
+			"weight": 0.03,
+			"stack": 64,
+			"sow": "emmer",
+			"grinds_into": "grain_flour",
+			"grind_work": 6,
+			"rubs_into": {"item": "grain_flour", "work": 4},
+			"look": {"shape": "pile", "color": [0.78, 0.58, 0.26]}
+		},
+		"domestic_barley_ears": {
+			"name": "Domestic barley ears",
+			"category": "material",
+			"weight": 0.03,
+			"stack": 64,
+			"threshes_into": {"item": "domestic_barley_threshed", "work": 3, "also": {"straw": 1}},
+			"look": {"shape": "bundle", "color": [0.88, 0.78, 0.4]}
+		},
+		"domestic_barley_threshed": {
+			"name": "Threshed domestic barley (in husks)",
+			"category": "material",
+			"weight": 0.03,
+			"stack": 64,
+			"winnows_into": {"item": "domestic_barley_grain", "work": 2, "also": {"chaff": 1}},
+			"look": {"shape": "pile", "color": [0.86, 0.74, 0.38]}
+		},
+		"domestic_barley_grain": {
+			"name": "Domestic barley grain",
+			"category": "material",
+			"weight": 0.03,
+			"stack": 64,
+			"sow": "barley",
+			"grinds_into": "grain_flour",
+			"grind_work": 6,
+			"rubs_into": {"item": "grain_flour", "work": 4},
+			"look": {"shape": "pile", "color": [0.84, 0.72, 0.36]}
+		}
+	}
+}
