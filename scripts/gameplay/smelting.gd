@@ -355,7 +355,7 @@ static func target_c(a: GameAuthority, e: Dictionary) -> float:
 	var t := float(c["ambient_c"])
 	match str(e["stage"]):
 		"kindling", "fuel":
-			t = lerpf(float(c["wood_c"]), float(c["charcoal_c"]), clampf(float(e.get("coal", 0.0)), 0.0, 1.0)) + Furnace.heat_bonus(e)
+			t = CoalFuel.fuel_c(e, c) + Furnace.heat_bonus(e)   # (coke burns hotter: question 100603)
 		"embers":
 			t = float(c["embers_c"])
 	if blasting(a, e) and t > float(c["ambient_c"]):
@@ -412,7 +412,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 				continue
 			var got := float(ch["cu"])
 			var had := float(cr.get("pool", 0.0))
-			cr["pool_q"] = (float(cr.get("pool_q", 50.0)) * had + float(ch["q"]) * got) / maxf(had + got, 0.0001)
+			cr["pool_q"] = (float(cr.get("pool_q", 50.0)) * had + float(ch["q"]) * CoalFuel.sulphur_mult(e) * got) / maxf(had + got, 0.0001)   # (raw coal's sulphur)
 			cr["pool"] = had + got
 			MeltControl.add_dross(cr, str(ch["item"]), got)   # ore leaves dross on the melt (question 4411)
 			charge.remove_at(i)
