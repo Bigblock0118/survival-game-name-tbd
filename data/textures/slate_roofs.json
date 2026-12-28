@@ -1,0 +1,8 @@
+{
+	"_about": "Faces and icon of slate roofs, drawn by tools/ground/slate_roof_textures.py and tools/items/slate_roof_art.py (Block, 2026-12-28).",
+	"blocks": {
+		"SLATE_ROOF": {"top": ["slate_roof"], "side": ["slate_roof"], "bottom": ["slate_roof"]},
+		"SLATE_CAP": {"top": ["slate_roof"], "side": ["slate_roof"], "bottom": ["beam_side"]}
+	},
+	"items": {"roofing_slate": "roofing_slate"}
+}

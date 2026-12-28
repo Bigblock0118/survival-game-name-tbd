@@ -86,6 +86,8 @@ var _boat_heading := 0.0  # its bow's heading, stepped here and sent to the auth
 var _boat_spin := 0.0     # how fast it is turning, radians a second (Canoes.step)
 var _boat_speed := 0.0    # m/s along the heading (it glides on when you stop paddling)
 var _boat_left_t := 0.0   # just got out: don't sit down again before the authority hears
+var treading := false   # walking a treadwheel (Treadwheels; Block, question 100805 (a))
+var _tread_left_t := 0.0   # just stepped out: don't stand on the treads again before the authority hears
 var _boat_space := false  # Space was let go since sitting down (so the press that gets out is a new one)
 var _steer_sent := 0.0
 var _steer_t := 0.0
@@ -218,6 +220,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_cycle_pitch()
 		elif event.keycode == KEY_R and _turn_outline(event.shift_pressed):
 			pass   # R at a piece before the first strike: turn (Shift: mirror) its outline
+		elif event.keycode == KEY_R:
+			_say_why_not_joined(event.shift_pressed)
 		elif event.keycode == KEY_V:
 			flying = not flying
 			velocity = Vector3.ZERO
@@ -249,6 +253,23 @@ func _turn_outline(mirror: bool) -> bool:
 		feedback.play("place", e["pos"], -14.0)
 	_last_hl_key = ""
 	return true
+
+
+## A fresh R press that joins nothing says what is missing (CraftWhy, through
+## the authority). A map and a piece to take apart have R to themselves.
+func _say_why_not_joined(shift: bool) -> void:
+	var held = Inventory.held(authority.inventory(player_id))
+	var slot_map = Inventory.get_slot(authority.inventory(player_id), Inventory.MAP_SLOT)
+	if (held != null and Maps.is_map(str(held["item"]))) or (shift and slot_map != null and Maps.tier_cfg(str(slot_map["item"])).has("touch")):
+		return
+	if target.get("kind", "") == "entity":
+		var e := entities.get_entity(int(target["id"]))
+		if e.get("type", "") == "workpiece" and Crafting.recipe_of(e).get("kind", "") == "pattern" and Crafting.started(e):
+			authority.feedback.emit(player_id, "The outline stays where it is once the first cell is struck.")
+			return
+	if HandAssembly.can_take_apart(authority, player_id) or HandAssembly.match_recipe(authority, player_id) != "":
+		return   # held R does it (_process)
+	authority.request_hand_work(player_id)
 
 
 ## Right click on a cell of a piece before the first strike: the outline's
@@ -673,7 +694,9 @@ func _physics_process_step(delta: float) -> void:
 	var in_water := false
 	var boat := {} if flying else _boat_seat(delta)
 	boating = not boat.is_empty()
-	var ladder := {} if flying or boating else _ladder_hold(wish, delta)
+	var tread := {} if flying or boating else _tread_hold(delta)
+	treading = not tread.is_empty()
+	var ladder := {} if flying or boating or treading else _ladder_hold(wish, delta)
 	climbing = not ladder.is_empty()
 	if flying:
 		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
@@ -683,6 +706,17 @@ func _physics_process_step(delta: float) -> void:
 		# Dugout canoes (Block, question 3531): W and S paddle, A and D turn, Space gets out.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
 		_step_boat(boat, input if keys else Vector2.ZERO, keys and Input.is_key_pressed(KEY_SPACE), delta)
+	elif treading:
+		# A treadwheel (Block, question 100805 (a)): you walk the treads in
+		# place while the wheel turns under you; Space steps out.
+		position = Treadwheels.seat_pos(tread)
+		velocity = Vector3.ZERO
+		on_floor = true
+		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep and Input.is_key_pressed(KEY_SPACE):
+			authority.request_tread(player_id, false)
+			_tread_left_t = 1.0
+			var out_dir := Vector3(0, 0, 1) if str(tread.get("axis", "x")) == "x" else Vector3(1, 0, 0)
+			position = (tread["pos"] as Vector3) + out_dir * 1.8 + Vector3(0, 0.05, 0)
 	elif climbing:
 		# Rope ladders (Block, question 1560): W up, S down, Space lets go.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
@@ -759,6 +793,14 @@ func _physics_process_step(delta: float) -> void:
 	var eye := (Canoes.eye_m(Canoes.riding(authority, player_id)) if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
+
+
+## The treadwheel the player walks in this frame, or {} (Treadwheels).
+func _tread_hold(delta: float) -> Dictionary:
+	_tread_left_t = maxf(_tread_left_t - delta, 0.0)
+	if _tread_left_t > 0.0:
+		return {}
+	return Treadwheels.riding(authority, player_id)
 
 
 ## The canoe the player sits in this frame, or {} (Canoes). Sitting down
@@ -887,6 +929,9 @@ func _process_step(delta: float) -> void:
 	var off = Inventory.get_slot(inv, "offhand:0")
 	if tid == ToolDefs.HAND and held != null and (off != null or HandAssembly.is_piece(held)):
 		tid = ItemDefs.look_id(held)   # a part held to join in the hands shows in the hand (Block, 2026-12-27)
+	var stone := StoneStriking.held_look(authority, player_id)
+	if stone != "":
+		tid = stone   # a knapping stone shows in the hand, rougher shaped with each blow (Block, 2026-12-28)
 	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
 	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
@@ -1057,7 +1102,11 @@ func _wants_line_strike() -> bool:
 	if kind == "entity" and entities.get_entity(int(target["id"])).get("type", "") == "animal":
 		return thrusts
 	var f := Thrust.find(world, entities, eye_position(), look_dir(), item)
-	return not f.is_empty() and float(f["distance"]) <= float(target.get("distance", INF)) + 0.5
+	if not f.is_empty() and float(f["distance"]) <= float(target.get("distance", INF)) + 0.5:
+		return true
+	# PvP (Kyle, 2026-12-28): another player in front of what is aimed at takes the blow.
+	var pf := Pvp.find(authority, player_id, eye_position(), look_dir(), minf(Thrust.reach_m(item), float(target.get("distance", INF)) + 0.5))
+	return not pf.is_empty()
 
 
 func _thrust(held) -> void:
@@ -1473,7 +1522,7 @@ func _place() -> void:
 			_last_hl_key = ""
 		return
 	if st == null or not RightClick.sends(authority, player_id, st["item"], _with_marker(st, target)):
-		authority.feedback.emit(player_id, "Select a block, crafting material or food on the hotbar (1-8) to use it.")
+		authority.feedback.emit(player_id, CraftWhy.right_click(authority, player_id, st))
 		return
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])

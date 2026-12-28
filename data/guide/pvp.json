@@ -1,0 +1,20 @@
+{
+	"_about": "Field guide page for PvP (asked for by Kyle, 2026-12-28). Keep it in step with Pvp (scripts/gameplay/pvp.gd) and data/survival.json pvp.",
+	"chapters": [
+		{
+			"id": "coop_chapter",
+			"entries": [
+				{
+					"id": "pvp",
+					"title": "PvP: hurting other players",
+					"text": [
+						"In a co-op world players can't hurt each other unless the host allows it. The host ticks [b]Players can hurt each other (PvP)[/b] in the Esc menu's Co-op...; the choice is saved with the world, and only the host can change it.",
+						"With PvP on, whatever hurts an animal hurts a player: a blow with a club, a tool or bare hands, a spear's thrust, a thrown spear or stick, an arrow or a dart. The blow hits whichever is nearer on your line, an animal or a player. A hit throws them back, and they see which way it came from.",
+						"A thrown spear misses a running player more often than one standing still, as it does a running deer.",
+						"A player killed by another dies as from anything else: what they carried is left where they fell, and they start again. In a one-life world they are out for good."
+					]
+				}
+			]
+		}
+	]
+}

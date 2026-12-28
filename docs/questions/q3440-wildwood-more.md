@@ -35,7 +35,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options:
       (a) Its own sounds with the next sound pass; calves and taming wait for the cattle work (recommended).
       (b) Calves now, as young animals that follow the herd.
-      Sounds built with the next sound pass (asked for by Kyle, 2026-12-24: real recordings for the animals in the game): the aurochs bellows with four CC0 recordings of cattle, pitched a little down (`aurochs_bellow`); calves and taming stay open.
+      Sounds built with the next sound pass (asked for by Kyle, 2026-12-24: real recordings for the animals in the game): the aurochs bellows with four CC0 recordings of cattle, pitched a little down (`aurochs_bellow`); calves came with pull request 839 and taming with pull request 1064 (`docs/design/cattle.md`).
 3445. **Should the new woods do anything the old ones don't?**
       As built ash, maple, hornbeam, crab apple and wild cherry are woods with their own numbers (ash tough and springy, hornbeam the hardest and the hottest fuel), so they rank for tool parts and burn accordingly, and nothing else.
       Options:
@@ -44,9 +44,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 **Answered by Block (2026-12-24, on a card): (b), ash for bows and spear shafts by rule, as well as the numbers.** Built on main (pull request 729; `docs/design/material-advice.md`).
 
-**Answered by Block (2026-12-24, on a card): (b), calves now: young aurochs that follow the herd.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (b), calves now: young aurochs that follow the herd.** First draft on main (pull request 839).
 
-**Answered by Block (2026-12-24, on a card): (a), add the horns as an item with a use, in a follow-up.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (a), add the horns as an item with a use, in a follow-up.** Partly built on main (pull request 839): the horn item drops from jointing an aurochs; its use is not built yet.
 
 **Answered by Block (2026-12-24, on a card): (a), as built: it fights back.** As built.
 

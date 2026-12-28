@@ -24,26 +24,18 @@ static func run(t) -> void:
 	var was := a.world.get_block(site.x, site.y, site.z)
 	# On bare ground there is no rock to strike it against.
 	a.world.set_block(site.x, site.y, site.z, VoxelDefs.DIRT)
-	var wid := _lay(t, a, site, "granite")
-	var no := a.request_craft_choose(1, wid, "strike_hammerstone")
-	t.check(not no.get("ok", false), "a cobble on bare ground can't be struck into a hammerstone (%s)" % no.get("reason", ""))
-	_clear(t, a, site, wid)
+	_struck(t, a, site)
+	# The workpiece way is gone: no pick list, no choosing (Block, 2026-12-28).
 	a.world.set_block(site.x, site.y, site.z, VoxelDefs.GRANITE)   # solid rock
-	# Limestone is too soft.
-	wid = _lay(t, a, site, "limestone")
+	var wid := _lay(t, a, site, "granite")
 	var shown := 0
 	for rows in [CraftInWorld.rows(t.entities.get_entity(wid)), CraftInWorld.rows(t.entities.get_entity(wid), a, 1, true)]:
 		for row in rows:
-			if str(row.get("id", "")) == "strike_hammerstone" and str(row.get("why", "")).contains("soft"):
+			if str(row.get("id", "")) == "strike_hammerstone":
 				shown += 1
-	no = a.request_craft_choose(1, wid, "strike_hammerstone")
-	t.check(not no.get("ok", false) and str(no.get("reason", "")).contains("soft") and shown == 2,
-		"a limestone cobble is refused as too soft, and the pick list says why (%s)" % no.get("reason", ""))
-	_clear(t, a, site, wid)
-	# Chert shatters: knap it instead.
-	wid = _lay(t, a, site, "chert")
-	no = a.request_craft_choose(1, wid, "strike_hammerstone")
-	t.check(not no.get("ok", false) and str(no.get("reason", "")).contains("shatter"), "a chert stone won't be struck into a hammerstone (%s)" % no.get("reason", ""))
+	var no := a.request_craft_choose(1, wid, "strike_hammerstone")
+	t.check(not no.get("ok", false) and str(no.get("reason", "")).contains("left click") and shown == 0 and CraftChoices.likely(a, 1, t.entities.get_entity(wid)) != "strike_hammerstone",
+		"a laid cobble no longer offers a hammerstone, only strike it in the hand (%s)" % no.get("reason", ""))
 	_clear(t, a, site, wid)
 	# Limestone is too soft to take an edge; granite knaps, to a rougher one (Block, 2026-12-26).
 	wid = _lay(t, a, site, "limestone")
@@ -54,19 +46,95 @@ static func run(t) -> void:
 	var yes := a.request_craft_choose(1, wid, "hand_axe")
 	t.check(yes.get("ok", false), "a granite cobble can be knapped into a hand axe (%s)" % yes.get("reason", ""))
 	_clear(t, a, site, wid)
-	# Granite, quartzite and basalt shape into a hammerstone of their own stone, with no tool.
-	for stone in ["granite", "quartzite", "basalt"]:
-		wid = _lay(t, a, site, stone)
-		var ch := a.request_craft_choose(1, wid, "strike_hammerstone")
-		var r: Dictionary = t._work_with(wid, {"": ToolDefs.HAND})
-		var out: Dictionary = r.get("output", {})
-		t.check(ch.get("ok", false) and r.get("completed", false) and str(out.get("item", "")) == "hammerstone" and ItemDefs.stone_of(out) == stone
-			and a.count_item(1, "chert_nodule") == 0,
-			"a %s cobble struck on rock by hand becomes a %s hammerstone (%s, %s)" % [stone, stone, ch.get("reason", ""), r.get("reason", "")])
-		_clear(t, a, site, wid)
 	a.world.set_block(site.x, site.y, site.z, was)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
+
+
+## Left click on rock with a cobble in hand (Block, 2026-12-28: "Just hit it").
+static func _struck(t, a: GameAuthority, site: Vector3i) -> void:
+	var tgt: Dictionary = t._top_target(site)
+	# On bare ground there is nothing to strike it against.
+	a.world.set_block(site.x, site.y, site.z, VoxelDefs.DIRT)
+	_take(t, a, "granite", 1)
+	var r := _hit(a, tgt)
+	t.check(str(r.get("action", "")) != StoneStriking.ACTION and a.count_item(1, "chert_nodule") == 1,
+		"a cobble struck on bare ground stays a cobble (%s)" % str(r.get("reason", r.get("action", ""))))
+	a.world.set_block(site.x, site.y, site.z, VoxelDefs.GRANITE)
+	# Each hard stone takes its blows and becomes a hammerstone in the hand.
+	var rock := a.world.get_block(site.x, site.y, site.z)
+	for stone in ["granite", "quartzite", "basalt"]:
+		_take(t, a, stone, 3)
+		var looks: Array = [StoneStriking.held_look(a, 1)]
+		var early := false
+		for i in StoneStriking.blows_needed() - 1:
+			r = _hit(a, tgt)
+			early = early or r.get("completed", false) or a.count_item(1, "hammerstone") > 0
+			looks.append(StoneStriking.held_look(a, 1))
+		var changed := {}
+		for l in looks:
+			changed[l] = true
+		t.check(not early and changed.size() == looks.size() and VoxelItems.has_model(str(looks[-1])),
+			"a %s cobble changes shape in the hand with each blow (%s)" % [stone, ", ".join(PackedStringArray(looks))])
+		r = _hit(a, tgt)
+		var held = Inventory.held(a.inventory(1))
+		t.check(r.get("completed", false) and r.get("release", false) and held != null and str(held["item"]) == "hammerstone" and ItemDefs.stone_of(held) == stone
+			and a.count_item(1, "chert_nodule") == 2 and a.count_item(1, "hammerstone") == 1 and StoneStriking.blows(a, 1, held) == 0,
+			"blow %d leaves a %s hammerstone in the hand and the other two cobbles carried (%s)" % [StoneStriking.blows_needed(), stone, str(r.get("reason", ""))])
+	t.check(StoneStriking.blows_needed() == 4, "about four blows finish it (%d)" % StoneStriking.blows_needed())
+	t.check(a.world.get_block(site.x, site.y, site.z) == rock, "the rock it is struck on is not broken")
+	# A blow too soon after the last is not counted.
+	_take(t, a, "granite", 1)
+	_hit(a, tgt)
+	r = a.request_swing(1, tgt)
+	t.check(str(r.get("reason", "")) == "rate" and StoneStriking.blows(a, 1, Inventory.held(a.inventory(1))) == 1, "blows are paced (%s)" % str(r.get("reason", "")))
+	# A soft stone crumbles and teaches; a brittle one is kept.
+	for stone in ["limestone", "sandstone", "shale", "slate", "chalk"]:
+		_take(t, a, stone, 2)
+		r = _hit(a, tgt)
+		t.check(r.get("crumbled", false) and r.get("stop", false) and a.count_item(1, "chert_nodule") == 1 and a.count_item(1, "hammerstone") == 0,
+			"a %s cobble crumbles on the rock, one of two (%s)" % [stone, str(r)])
+	t.check(str(GameData.recipe("strike_hammerstone").get("soft_text", "")) == "Too soft. Try a harder, heavier stone.", "and says to try a harder, heavier stone")
+	for stone in ["chert", "flint", "quartz", "obsidian"]:
+		_take(t, a, stone, 1)
+		r = _hit(a, tgt)
+		t.check(not r.get("ok", false) and r.get("stop", false) and str(r.get("reason", "")).contains("shatter") and a.count_item(1, "chert_nodule") == 1,
+			"a %s stone is not spent on the rock (%s)" % [stone, str(r.get("reason", ""))])
+	# The stop after the last blow lasts until the button is let go.
+	var held_stop := HeldStop.new()
+	held_stop.note(HeldStop.LMB, {"stop": true, "release": true}, "0:chert_nodule")
+	held_stop.step(HeldStop.LMB, true, "0:hammerstone")
+	var kept := held_stop.blocks(HeldStop.LMB)
+	held_stop.step(HeldStop.LMB, false, "0:hammerstone")
+	t.check(kept and not held_stop.blocks(HeldStop.LMB), "the held button doesn't go on to strike with the new hammerstone")
+	# The crosshair says what a blow does.
+	_take(t, a, "granite", 1)
+	var c := HintCtx.new()
+	c.authority = a
+	c.world = a.world
+	c.pid = 1
+	c.tool = ToolDefs.HAND
+	c.target = tgt.duplicate()
+	c.target["material"] = a.world.get_micro(tgt["micro"].x, tgt["micro"].y, tgt["micro"].z)
+	c.target["position"] = GameAuthority.micro_center(tgt["micro"])
+	c.entities = a.entities
+	var box := HintBox.new()
+	VoxelHints.fill(c, box)
+	t.check(box.acts.any(func(x: Array): return str(x[1]) == "Strike to shape a hammerstone"), "the crosshair on rock says to strike (%s)" % str(box.acts))
+
+
+## `n` cobbles of `stone` in hand, nothing else carried.
+static func _take(t, a: GameAuthority, stone: String, n: int) -> void:
+	t._clear_inv()
+	a.players[1].erase(StoneStriking.STATE)
+	a.give_stack(1, Quality.make_stack("chert_nodule", n, [{"material": stone, "condition": "sound"}]))
+	t._select("chert_nodule")
+
+
+## One left click, a swing's time after the last.
+static func _hit(a: GameAuthority, tgt: Dictionary) -> Dictionary:
+	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000
+	return a.request_swing(1, tgt)
 
 
 static func _lay(t, a: GameAuthority, site: Vector3i, stone: String) -> int:

@@ -1,0 +1,39 @@
+{
+	"_about": "Field guide page for summer heat, heatstroke, food warming and faster drying. Keep it in step with docs/design/summer-heat.md, SummerHeat, data/climate.json summer_heat and data/survival.json body.hot.",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "summer_heat",
+					"title": "Summer heat",
+					"text": [
+						"Hot weather acts on the same body temperature meter as cold, pushing your core above its normal {c:37}. It also speeds up food spoilage in the open and helps wet things dry faster.",
+						"[b]Heating up.[/b] Your heat load combines the air temperature, shelter or wind cooling, direct sunshine out in the open (strongest at midsummer noon, up to {dc:12} under a clear sky), half the warmth rating of the clothes you wear, and hard physical work (up to {dc:6} more). Being soaked cools you down. Standing beside a fire does not overheat you. When the heat load climbs past {c:30}, the [b]Heating up[/b] badge appears and your core slowly rises.",
+						"[b]Heat stages.[/b] [b]Hot[/b] starts just past normal ({c:37}) and makes you thirsty faster. [b]Overheating[/b] starts a little warmer (past {c:38}): thirst doubles, you move and craft slower, tire faster and stop healing. Above {c:40} is [b]Heatstroke[/b]: you cannot sprint, work and movement drop sharply, and you lose health until you cool down or die.",
+						"[b]Cooling down.[/b] Step into shade or a shelter, take off heavy clothes, stop sprinting or chopping, drink water, get caught in the rain or take a swim. Once your heat load drops to {c:30} or below, the [b]Cooling down[/b] badge shows as your body returns to normal.",
+						"[b]Food and drying.[/b] Food left under an open summer sky heats with the sun and spoils much faster than in cool air or shade, so keep stores under cover or in a cool cellar. Above {c:15}, warm air and sunshine dry woodpiles, drying racks, greenware, mud bricks, damp cob ovens and wet players or clothes faster, up to twice as fast."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"heatstroke": [
+			"summer heat",
+			"overheating",
+			"hot"
+		],
+		"overheating": [
+			"summer heat",
+			"heatstroke",
+			"hot"
+		],
+		"summer heat": [
+			"heatstroke",
+			"overheating",
+			"shade",
+			"drying"
+		]
+	}
+}

@@ -242,6 +242,20 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 			target = e
 	var res := {"ok": true, "action": "throw"}
 	var land := eye + d * maxf(0.0, stop - 0.2)
+	# PvP (Kyle, 2026-12-28): another player nearer on the line than any animal.
+	var pf := Pvp.find(a, pid, eye, d, td)
+	if not pf.is_empty():
+		var tp: int = pf["pid"]
+		if roll < 0.0:
+			roll = WorldGenerator.hash3(tp, int(a.clock.hours * 3600.0), pid, 9919)
+		var pch := hit_chance(tool_id, float(pf["distance"]), Pvp.moving(a, tp))
+		if roll < minf(1.0, pch * Classes.mult(a, pid, "throw_hit")):
+			land = a.players[tp]["pos"]
+			Pvp.hit(a, pid, tp, dmg, res)
+		else:
+			res["missed"] = true
+			a.feedback.emit(pid, "You missed %s." % Pvp.name_of(a, tp))
+		target = {}
 	if not target.is_empty():
 		if roll < 0.0:
 			roll = WorldGenerator.hash3(int(target["id"]), int(a.clock.hours * 3600.0), pid, 9917)

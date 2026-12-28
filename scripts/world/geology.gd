@@ -21,6 +21,12 @@ extends RefCounted
 ## with bands of flint a block thick every 4 to 8 blocks (Block, question
 ## 98602); the generator thins the soil over a belt so the chalk shows.
 ##
+## Coal basins (Block, 2026-12-28, question 100601 (a); docs/roadmap/coal-seams.md):
+## in wide basins, one in each COAL_CELL square, the upper beds over the
+## limestone are coal measures, shale and sandstone with seams of coal a block
+## or two thick, thicker and more of them toward the basin's middle, so a
+## slope, stream or cliff cut through a basin shows black stripes.
+##
 ## Static and stateless on purpose: WorldGenerator.fill_column runs on worker
 ## threads (see ChunkMesher's threading rule). Callers make their own noises
 ## with noises() and look the block ids up once with ids().
@@ -65,7 +71,28 @@ const CHALK_WANDER := 110.0          # how far a belt wanders, metres (slow nois
 const CHALK_EDGE := 18.0             # ragged edge, metres (fast noise)
 const CHALK_THIN_FROM := 0.3        # belt strength from which the soil is thin
 const CHALK_FLINT_EVERY := 6         # a flint band in every slot of this many blocks of chalk (band 1 block, somewhere in its first 3)
-const CHALK_FLINT_PATCH := 0.65      # share of a band's 4 m patches that hold flint
+const CHALK_FLINT_PATCH := 0.65      # share of a band's patches that hold flint
+const CHALK_FLINT_WAVE := 1.6        # how far, in blocks, a band rises and falls along a face
+## Coal basins: one in each COAL_CELL square (the squares start COAL_OFF from
+## 0 so the first map lies inside square (0, 0)), radius COAL_R with a ragged
+## edge (COAL_RAGGED of the radius); the first map's basin lies COAL_FIRST from
+## Mountains.START with its middle inside the first map (COAL_FIRST_IN), radius
+## COAL_FIRST_R, so every world has one there and none at the start. In a
+## basin the beds from COAL_BASE blocks above the limestone's bottom (COAL_BASE
+## at the edge, 0 from COAL_FULL in) are coal measures, with seams at
+## COAL_SEAMS, two blocks thick from COAL_THICK in.
+const COAL_CELL := 2800.0
+const COAL_OFF := -1000.0
+const COAL_R := [300.0, 450.0]
+const COAL_MARGIN := 620.0
+const COAL_RAGGED := 0.22
+const COAL_FIRST := [520.0, 680.0]
+const COAL_FIRST_R := [300.0, 340.0]
+const COAL_FIRST_IN := 250.0      # the first map's basin middle stays this far inside the map
+const COAL_BASE := 12
+const COAL_FULL := 0.6
+const COAL_SEAMS := [3, 9, 15]
+const COAL_THICK := 0.45
 const REGION := 512
 ## Volcanic fields: one region in VOLCANO_CHANCE has one; in the first map
 ## exactly one of the three regions away from the start does (never the
@@ -152,11 +179,11 @@ static func _belt_zero(belt: FastNoiseLite, p: Vector2) -> Vector2:
 
 
 ## Block states [sandstone, shale, copper_ore, basalt, obsidian, slate,
-## hematite_ore, limonite_ore, chalk, flint_band] (main thread; pass to workers).
+## hematite_ore, limonite_ore, chalk, flint_band, coal] (main thread; pass to workers).
 static func ids() -> PackedInt32Array:
 	return PackedInt32Array([BlockRegistry.id("sandstone"), BlockRegistry.id("shale"), BlockRegistry.id("copper_ore"),
 		BlockRegistry.id("basalt"), BlockRegistry.id("obsidian"), BlockRegistry.id("slate"), BlockRegistry.id("hematite_ore"),
-		BlockRegistry.id("limonite_ore"), BlockRegistry.id("chalk"), BlockRegistry.id("flint_band")])
+		BlockRegistry.id("limonite_ore"), BlockRegistry.id("chalk"), BlockRegistry.id("flint_band"), BlockRegistry.id("coal")])
 
 
 ## The volcanic field of region (rx, rz): [vent x, vent z, radius], or empty
@@ -383,16 +410,79 @@ static func chalk(x: float, z: float, world_seed: int, strata: FastNoiseLite, fo
 
 ## The block at k blocks above the bottom of the limestone beds, in chalk:
 ## chalk, with a band of flint (flint_band, one block) in each slot of
-## CHALK_FLINT_EVERY blocks at a height the seed picks (the band follows the
-## beds, so it folds with them), in 4 m patches. ore_ids: from ids().
+## CHALK_FLINT_EVERY blocks at a height the seed picks. The bands undulate a
+## block or two along the face (CHALK_FLINT_WAVE) instead of running dead level,
+## and fill in ragged patches of 2 to 4 m, so a cut shows broken, wandering
+## seams of flint (Block, 2026-12-28: the level, evenly dotted rows looked like
+## a domino). ore_ids: from ids().
 static func chalk_rock(x: int, y: int, z: int, world_seed: int, k: int, ore_ids: PackedInt32Array) -> int:
-	var slot := floori(float(k) / float(CHALK_FLINT_EVERY))
-	var at := k - slot * CHALK_FLINT_EVERY
+	var wave := roundi(CHALK_FLINT_WAVE * (0.65 * sin(x * 0.14 + z * 0.10) + 0.35 * sin(x * 0.31 - z * 0.23)))
+	var kk := k - wave
+	var slot := floori(float(kk) / float(CHALK_FLINT_EVERY))
+	var at := kk - slot * CHALK_FLINT_EVERY
 	if at != int(WorldGenerator.hash3(slot, SALT + 95, 0, world_seed) * 3.0):
 		return ore_ids[8]
-	if WorldGenerator.hash3(x >> 2, SALT + 96 + slot, z >> 2, world_seed) < CHALK_FLINT_PATCH:
+	# 4 m patches roughened by a 2 m hash, so the edge of a patch is ragged
+	var r := WorldGenerator.hash3(x >> 2, SALT + 96 + slot, z >> 2, world_seed) \
+		+ 0.5 * (WorldGenerator.hash3(x >> 1, SALT + 98 + slot, z >> 1, world_seed) - 0.5)
+	if r < CHALK_FLINT_PATCH:
 		return ore_ids[9]
 	return ore_ids[8]
+
+
+## The coal basin of square (cx, cz) of COAL_CELL: [middle x, middle z,
+## radius]. Square (0, 0)'s basin is the first map's, COAL_FIRST from
+## Mountains.START and inside the map; every other lies COAL_MARGIN inside its square, so a
+## column needs only its own square's basin.
+static func coal_basin_of(cx: int, cz: int, world_seed: int) -> PackedFloat32Array:
+	if cx == 0 and cz == 0:
+		# A direction from the start whose point, kept inside the first map,
+		# is still COAL_FIRST[0] away (the first of eight turns that is).
+		var ang0 := WorldGenerator.hash3(0, SALT + 100, 0, world_seed) * TAU
+		var far := lerpf(float(COAL_FIRST[0]), float(COAL_FIRST[1]), WorldGenerator.hash3(0, SALT + 101, 0, world_seed))
+		var m := Vector2.ZERO
+		for i in 8:
+			var ang := ang0 + TAU * float(i) / 8.0
+			m = (Mountains.START + Vector2(cos(ang), sin(ang)) * far).clamp(Vector2(COAL_FIRST_IN, COAL_FIRST_IN), Vector2(Basins.FIRST - COAL_FIRST_IN, Basins.FIRST - COAL_FIRST_IN))
+			if m.distance_to(Mountains.START) >= float(COAL_FIRST[0]):
+				break
+		return PackedFloat32Array([m.x, m.y, lerpf(float(COAL_FIRST_R[0]), float(COAL_FIRST_R[1]), WorldGenerator.hash3(0, SALT + 102, 0, world_seed))])
+	var span := COAL_CELL - 2.0 * COAL_MARGIN
+	return PackedFloat32Array([
+		COAL_OFF + cx * COAL_CELL + COAL_MARGIN + WorldGenerator.hash3(cx, SALT + 103, cz, world_seed) * span,
+		COAL_OFF + cz * COAL_CELL + COAL_MARGIN + WorldGenerator.hash3(cx, SALT + 104, cz, world_seed) * span,
+		lerpf(float(COAL_R[0]), float(COAL_R[1]), WorldGenerator.hash3(cx, SALT + 105, cz, world_seed))])
+
+
+## How deep into a coal basin column (x, z) lies: 0 outside, 1 at its middle,
+## with a ragged edge (a static function of the seed, like chalk()).
+static func coal(x: float, z: float, world_seed: int, strata: FastNoiseLite) -> float:
+	var b := coal_basin_of(floori((x - COAL_OFF) / COAL_CELL), floori((z - COAL_OFF) / COAL_CELL), world_seed)
+	var dx := x - b[0]
+	var dz := z - b[1]
+	var r := b[2] * (1.0 + COAL_RAGGED * strata.get_noise_2d(x * 0.5 - 700.0, z * 0.5 + 350.0))
+	var d2 := dx * dx + dz * dz
+	if d2 >= r * r:
+		return 0.0
+	return 1.0 - sqrt(d2) / r
+
+
+## The block at k blocks above the bottom of the limestone beds in a coal basin
+## coal_in deep (coal()): limestone (with chert) below the coal measures, which
+## start COAL_BASE blocks up at the edge and at the bottom from COAL_FULL in;
+## in the measures, coal seams at COAL_SEAMS (two blocks thick from COAL_THICK
+## in), the shale over each seam and sandstone between. ore_ids: from ids();
+## -1 where the column is limestone here.
+static func coal_rock(k: int, coal_in: float, ore_ids: PackedInt32Array) -> int:
+	var k0 := roundi(float(COAL_BASE) * (1.0 - smoothstep(0.0, COAL_FULL, coal_in)))
+	if k < k0:
+		return -1
+	var thick := 2 if coal_in >= COAL_THICK else 1
+	for seam in COAL_SEAMS:
+		var sk := int(seam)
+		if sk >= k0 and k >= sk and k < sk + thick:
+			return ore_ids[10]
+	return ore_ids[0] if posmod(k - 3, 6) >= 4 else ore_ids[1]
 
 
 ## Height of the fold at column (x, z), blocks.
@@ -421,7 +511,9 @@ static func fault_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
 ## how deep into a volcanic field it lies (volcanic()), or, negative, how deep
 ## into a granite dome (moor()): a region has one or the other; w = 1 if the
 ## column is in a slate belt (only when the belt noise, noises()[2], is
-## given), plus 2 x the ironstone bed's thickness there in blocks (0 to 2).
+## given), plus 2 x the ironstone bed's thickness there in blocks (0 to 2),
+## plus 8 x how deep into a coal basin it lies (coal()) in fifteenths (0 to
+## 15; never over a volcanic field or a granite dome).
 static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold: FastNoiseLite, belt: FastNoiseLite = null) -> Vector4:
 	var base := BASE_Y + int(strata.get_noise_2d(x, z) * BASE_NOISE) + fold_offset(x, z, fold) + roundi(Basins.tilt_at(x, z, world_seed))
 	var f := fault_of(floori(x / float(REGION)), floori(z / float(REGION)), world_seed)
@@ -446,6 +538,8 @@ static func column(x: int, z: int, world_seed: int, strata: FastNoiseLite, fold:
 	var patch := strata.get_noise_2d(x * 0.35 - 500.0, z * 0.35 + 200.0)
 	if patch > IRON_PATCH:
 		bits += 4 if patch > IRON_THICK else 2
+	if vol == 0.0:
+		bits += 8 * roundi(coal(x, z, world_seed, strata) * 15.0)
 	return Vector4(base, close, vol, bits)
 
 
@@ -471,6 +565,10 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector4, ore_ids:
 	if s >= LIMESTONE_FROM:
 		if chalk_in > 0.0 and col.z == 0.0:
 			return chalk_rock(x, y, z, world_seed, y - ceili(col.x + LIMESTONE_FROM), ore_ids)
+		if int(col.w) >= 8:
+			var m := coal_rock(y - ceili(col.x + LIMESTONE_FROM), float(int(col.w) >> 3) / 15.0, ore_ids)
+			if m >= 0:
+				return m
 		return VoxelDefs.CHERT if WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed) < CHERT_CHANCE else VoxelDefs.LIMESTONE
 	var roll := WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed + SALT)
 	if col.y > 0.0 and roll < ORE_FAULT_CHANCE * col.y:
@@ -480,6 +578,11 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector4, ore_ids:
 	if s < SHALE_FROM:
 		return ore_ids[0]
 	var w := int(col.w)
-	if s >= IRON_FROM and s < IRON_FROM + (w >> 1):
+	if s >= IRON_FROM and s < IRON_FROM + ((w >> 1) & 3):
 		return ore_ids[7] if h - y < LIMONITE_DEPTH else ore_ids[6]
 	return ore_ids[5] if w & 1 else ore_ids[1]
+
+
+## How deep into a coal basin the beds col (from column()) lie, 0 to 1.
+static func coal_in(col: Vector4) -> float:
+	return float(int(col.w) >> 3) / 15.0

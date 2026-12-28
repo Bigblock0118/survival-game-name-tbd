@@ -1,0 +1,8 @@
+{
+	"_about": "Sawdust by-product from sawing raw timber (Block, question 3531 (a)). Used as tinder in fires.",
+	"items": {
+		"sawdust": {"name": "Sawdust", "category": "material", "stage": "raw", "weight": 0.03, "stack": 64, "cure_speed": 4.0, "tinder": true,
+			"parts": [{"role": "fuel", "weight": 1.0, "default": "birch", "default_condition": "seasoned"}],
+			"look": {"shape": "pile", "color": [0.82, 0.72, 0.52]}}
+	}
+}

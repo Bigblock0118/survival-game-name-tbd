@@ -16,7 +16,9 @@ static func run(t) -> void:
 	t.check(sand >= 0 and shale >= 0 and ore >= 0 and sand < BlockRegistry.IDENTITY_MAX and ore < BlockRegistry.IDENTITY_MAX,
 		"sandstone, shale and copper ore are blocks in every chunk's identity palette")
 	# Beds keep their order upward in every column: granite, sandstone,
-	# shale, limestone (ore and chert sit inside them).
+	# shale, limestone (ore and chert sit inside them), then in a coal basin
+	# the coal measures over the limestone (shale, sandstone and coal;
+	# question 100601).
 	var rank := {VoxelDefs.GRANITE: 0, sand: 1, shale: 2, VoxelDefs.LIMESTONE: 3}
 	var counts := {}
 	var out_of_order := 0
@@ -45,10 +47,13 @@ static func run(t) -> void:
 					ore_near += 1
 				else:
 					ore_far += 1
-			if rank.has(b):
-				if int(rank[b]) < last:
+			var r := int(rank.get(b, -1))
+			if Geology.coal_in(beds) > 0.0 and y >= ceili(beds.x + Geology.LIMESTONE_FROM) and (b == sand or b == shale or b == ids[10]):
+				r = 4
+			if r >= 0:
+				if r < last:
 					out_of_order += 1
-				last = maxi(last, int(rank[b]))
+				last = maxi(last, r)
 		if beds.y > 0.0:
 			near_cols += 1
 		else:

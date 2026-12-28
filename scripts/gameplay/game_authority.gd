@@ -234,6 +234,16 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 	return {"ok": true, "action": "sneak", "sneak": on}
 
 
+## PvP on or off for this world (Kyle, 2026-12-28; Pvp): the host's switch in
+## the Co-op menu, saved with the world. Not a request_*: like the F6 Jimbo
+## switch it is the host's alone, never forwarded from a client
+## (ReplicaAuthority refuses it), and it changes no world or inventory state.
+func set_pvp(pid: int, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return {"ok": false}
+	return Pvp.switch(self, pid, on)
+
+
 ## A gesture other players see (co-op emotes, Emotes; asked for by Block):
 ## wave, come here, yes, no... Changes nothing in the world, but your own
 ## dogs answer "Come here" and "Stop" (Dogs).
@@ -440,6 +450,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 	var ht := [ToolDefs.HAND, -1.0] if hand else held_tool(pid)
 	var tool_id: String = ht[0]
+	if not hand and StoneStriking.wants(self, pid, target):
+		return StoneStriking.seconds()
 	if target.get("kind", "") == "entity":
 		var e := entities.get_entity(target["id"])
 		match e.get("type", ""):
@@ -561,6 +573,8 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 				if bool(took.get("ok", false)):
 					Settlements.took_piece(self, pid, took.get("block", Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)), took)   # a band's lean-to: theft (question 3422)
 				return took
+			if StoneStriking.wants(self, pid, target):
+				return StoneStriking.strike(self, pid, target)   # a cobble in hand struck on rock (Block, 2026-12-28)
 			if Salt.wants_scrape(world, ht[0], mc):
 				return Salt.scrape(self, pid, ht[0], ht[1], mc)
 			if Tamping.wants(self, pid, mc):
@@ -741,7 +755,7 @@ func tick(delta: float) -> void:
 		var pts: Array = []
 		for pid in players:
 			pts.append(players[pid]["pos"])
-		world.unload_far(pts)
+		world.unload_far(pts + Arrivals.points(self))   # nor round where a joined player is held (Arrivals)
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
 		world.ensure_regions_near(pts, ENSURE_NOW_M)
@@ -758,10 +772,14 @@ func tick(delta: float) -> void:
 		for pid in players:
 			rpts.append(players[pid]["pos"])
 			rahead.append(region_ahead(pid, _region_accum))
+		for at in Arrivals.points(self):   # where a joined player is held is made first (Arrivals)
+			rpts.append(at)
+			rahead.append(at)
 		_region_accum = 0.0
 		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	var pts_now := step_background_land()
+	Arrivals.step(self)   # a held joined player taken where they went once the land there is made
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
 	var tb := Time.get_ticks_usec()
 	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
@@ -1144,6 +1162,11 @@ func request_board(pid: int, on: bool) -> Dictionary:
 	return Canoes.board(self, pid, on)
 
 
+## Step out of a treadwheel (Space; Treadwheels.tread). E steps in.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	return Treadwheels.tread(self, pid, on)
+
+
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
 ## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
 func request_paddle(pid: int, on: bool) -> Dictionary:
@@ -1304,7 +1327,7 @@ func to_save() -> Dictionary:
 		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
-		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self)}
+		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -1329,6 +1352,7 @@ func from_save(d: Dictionary) -> void:
 	WildStocks.from_save(self, d.get("stocks"))
 	Settlements.from_save(self, d.get("settlements"))
 	Jimbo.from_save(self, d.get("jimbo"))   # saves from before question 2901 load with it off (no save version bump)
+	Pvp.from_save(self, d.get("pvp"))   # saves from before PvP load with it off (no save version bump)
 	world.take_edits()
 	_settle_next = {}
 	for p in players.values() + away.values():
@@ -1425,7 +1449,7 @@ func request_study_outcrop(pid: int, mc: Vector3i) -> Dictionary:
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
-## is asleep. You wake when rested, when too cold, or on request_wake.
+## is asleep. Rested, you stay asleep until too cold, parched or starving, or request_wake.
 func request_sleep(pid: int) -> Dictionary:
 	return PlayerSurvival.sleep(self, pid)
 
@@ -1469,6 +1493,9 @@ func step_background_land() -> Array:
 	var here: Array = []
 	for pid in players:
 		here.append(players[pid]["pos"])
+	for at in Arrivals.points(self):   # a held joined player's land is pressing too (Arrivals)
+		pts_now.append(at)
+		here.append(at)
 	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
 		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
 	var tb := Time.get_ticks_usec()
