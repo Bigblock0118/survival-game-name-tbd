@@ -25,6 +25,7 @@ static func run(t) -> void:
 		_kill_and_drops(t, a, home)
 		_flee_and_leave(t, a, home)
 	_band(t, a)
+	_raids(t, a)
 	_clear(a)
 	t._clear_inv()
 	a.settlements = saved_set
@@ -247,3 +248,99 @@ static func _band(t, a: GameAuthority) -> void:
 	for e in a.entities.typed("item"):
 		if (e["pos"] as Vector3).distance_to(g) < 40.0 and str(e.get("item", "")) in ["club", "wooden_spear", "throwing_stick"]:
 			a.entities.remove(int(e["id"]))
+
+
+## A band warns, then raids a player's stores; a gift calls it off; at most
+## once a season; raiders take the best and go home (questions 2270, 2272, 2273).
+static func _raids(t, a: GameAuthority) -> void:
+	var sites := SettlementSites.sites_of(a.world)
+	if sites.is_empty():
+		return
+	_clear(a)
+	var s: Dictionary = sites[0]
+	var sid := str(s["id"])
+	a.settlements = {}
+	var rec := Settlements.record(a, sid)
+	var g: Vector3 = s["pos"]
+	var sp = null
+	for r: float in [70.0, 50.0, 100.0, 35.0]:
+		for i in 12:
+			var x := g.x + cos(float(i) * TAU / 12.0) * r
+			var z := g.z + sin(float(i) * TAU / 12.0) * r
+			sp = Animals.land_spot(a, x, z, a.world.ground_height_at(x, z, g.y + 30.0))
+			if sp != null:
+				break
+		if sp != null:
+			break
+	if sp == null:
+		t.check(false, "a spot for the stores near the band camp")
+		return
+	var at: Vector3 = sp
+	var basket := Quality.make_stack("grass_basket")
+	basket["contents"] = [Quality.make_stack("meat_dried", 8), Quality.make_stack("stick", 2), null, null, null, null]
+	var store_id := a.entities.add({"type": "storage", "pos": at, "item": basket, "by": 1}, true)
+	var store := a.entities.get_entity(store_id)
+	a.clock.hours = float(int(a.clock.hours / 24.0) * 24 + 12)
+	rec["goodwill"] = {"1": 0.0}
+	t._stand(at + Vector3(200, 0, 0))
+	a.set_meta("band_raid_acc", 999.0)
+	BandRaids.step(a, 1.0)
+	t.check(not rec.has("raid"), "no raid while the band holds nothing against you (and isn't starving)")
+	rec["goodwill"]["1"] = -20.0
+	a.set_meta("band_raid_acc", 999.0)
+	BandRaids.step(a, 1.0)
+	t.check(rec.has("raid") and int(rec["raid"]["store"]) == store_id, "low standing: they warn they will come for your stores")
+	rec["goodwill"]["1"] = 5.0
+	a.set_meta("band_raid_acc", 999.0)
+	BandRaids.step(a, 1.0)
+	t.check(not rec.has("raid"), "a gift or a fair trade calls it off")
+	rec["goodwill"]["1"] = -20.0
+	a.set_meta("band_raid_acc", 999.0)
+	BandRaids.step(a, 1.0)
+	a.clock.hours += float(BandRaids.cfg()["warn_h"]) + 0.5
+	a.set_meta("band_raid_acc", 999.0)
+	BandRaids.step(a, 1.0)
+	t.check(a.entities.typed(Settlements.TYPE).filter(func(e: Dictionary) -> bool: return e.has("raid")).is_empty(),
+		"no raid while nobody is near the stores (question 2272)")
+	t._stand(at + Vector3(10, 0, 0))
+	a.set_meta("band_raid_acc", 999.0)
+	BandRaids.step(a, 1.0)
+	var raiders: Array = a.entities.typed(Settlements.TYPE).filter(func(e: Dictionary) -> bool: return e.has("raid"))
+	t.check(not raiders.is_empty() and str((raiders[0] as Dictionary)["fight"]) == "raid", "with a player near, the raid comes (%d)" % raiders.size())
+	var elder := false
+	for e in raiders:
+		elder = elder or str(e.get("role", "")) == "elder"
+	t.check(not elder, "the elder stays home")
+	t.check(int(rec.get("raided_sn", -1)) == Settlements.season_no(a.clock.hours), "and it counts as the season's raid")
+	# Once a season: no new warning.
+	a.set_meta("band_raid_acc", 999.0)
+	BandRaids.step(a, 1.0)
+	t.check(not rec.has("raid"), "at most once a season")
+	if raiders.is_empty():
+		return
+	var r: Dictionary = raiders[0]
+	# A player standing in the way is fought off; beaten down, they go back to the stores.
+	t._stand(Settlements.pos_at(r, a.clock.hours) + Vector3(1.5, 0, 0))
+	r["t1"] = a.clock.hours - 0.001
+	Fighters.step(a, 0.1)
+	t.check(str(r["fight"]) == "fight", "a raider fights a player who stands in the way")
+	t._stand(at + Vector3(60, 0, 0))
+	# At the stores: they take the best and go home.
+	r["pos"] = at + Vector3(0.8, 0, 0)
+	r["to"] = r["pos"]
+	r["fight"] = "raid"
+	r["t1"] = a.clock.hours - 0.001
+	Fighters.step(a, 0.1)
+	var left := 0
+	for c in Storage.contents(store):
+		if c != null:
+			left += 1
+	t.check(left == 0 and (r["taken"] as Array).size() == 2 and str(r["fight"]) == "leave", "a raider at the stores takes from them and goes home")
+	var food0 := Settlements.held_h(rec, "food")
+	r["pos"] = r["home"]
+	r["to"] = r["home"]
+	r["t1"] = a.clock.hours - 0.001
+	Fighters.step(a, 0.1)
+	t.check(a.entities.get_entity(int(r["id"])).is_empty() and Settlements.held_h(rec, "food") > food0, "home, what they took joins the band's stores")
+	_clear(a)
+	a.entities.remove(store_id)

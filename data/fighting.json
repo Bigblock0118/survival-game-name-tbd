@@ -20,6 +20,21 @@
     "chase_m": 45.0,
     "weapons": {"hunter": "wooden_spear", "fisher": "club", "gatherer": "club", "toolmaker": "club", "elder": "throwing_stick"}
   },
+  "raids": {
+    "_doc": "A band raids a player's stores (Block, questions 2270, 2272, 2273): when the player's standing with it is at or below standing_below_h, or in a hungry season (hungry_seasons, the band holding under hungry_food_h hours of food) when stores within reach_m of its fire hold plenty_food portions. It warns first and comes warn_h game hours later, once a player is within near_m of the stores, at most once a season; raiders (up to 'raiders', never the elder) come from come_m off, fight a player within defend_m, and take take_stacks stacks.",
+    "check_s": 10.0,
+    "standing_below_h": -10.0,
+    "hungry_seasons": ["winter"],
+    "hungry_food_h": 6.0,
+    "plenty_food": 12,
+    "reach_m": 400.0,
+    "warn_h": 18.0,
+    "near_m": 30.0,
+    "raiders": 3,
+    "come_m": 35.0,
+    "defend_m": 5.0,
+    "take_stacks": 4
+  },
   "bandits": {
     "_doc": "check_s: real seconds between spawn rolls; chance_per_h: chance per game hour a group comes for a player out in the wilds (times season_mult). from_day: no bandits before this game day, so the first nights stay the animals' and the cold's. band_keep_m: they never come, or follow, within this of a band camp. group: how many, [lo, hi]. spawn_m: how far off they show up; follow_m: how far they keep while they follow; follow_s: real seconds they follow before they attack. despawn_m: gone once this far from every player. take_stacks: how many stacks they take from a beaten player, the most valuable first (by what a band would give for them). weapons: what they fight with; loot: what each may carry of their own, [item, chance], dropped if they are killed.",
     "check_s": 5.0,

@@ -47,7 +47,7 @@ static func cfg(section: String) -> Dictionary:
 ## data/fighting.json names only real weapons and loot (GameData).
 static func validate(errors: Array[String]) -> void:
 	var d := data()
-	for s in ["fight", "band", "bandits"]:
+	for s in ["fight", "band", "raids", "bandits"]:
 		if not d.has(s):
 			errors.append("fighting.json: missing section '%s'" % s)
 	var names: Array = []
@@ -154,7 +154,7 @@ static func struck(a: GameAuthority, pid: int, id: int, e: Dictionary, dmg: floa
 static func _dies(a: GameAuthority, pid: int, id: int, e: Dictionary, res: Dictionary) -> void:
 	var at := Settlements.pos_at(e, a.clock.hours)
 	var drops: Array = [{"item": weapon_of(e), "count": 1, "q": float(cfg("fight").get("weapon_q", 35.0))}]
-	var own: Array = Bandits.carried(e) if str(e.get("type", "")) == "bandit" else []
+	var own: Array = Bandits.carried(e) if str(e.get("type", "")) == "bandit" else (e.get("taken", []) as Array)
 	for st in own:
 		drops.append((st as Dictionary).duplicate(true))
 	for st in drops:
@@ -206,6 +206,7 @@ static func settle(a: GameAuthority, e: Dictionary) -> void:
 static func step(a: GameAuthority, delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	Bandits.step(a, delta)
+	BandRaids.step(a, delta)
 	for t in TYPES:
 		for e in a.entities.typed(t):
 			if in_fight(e):
@@ -228,12 +229,18 @@ static func _step_one(a: GameAuthority, e: Dictionary) -> void:
 	if st == "follow":
 		Bandits.follow_step(a, e)
 		return
+	if st == "raid":
+		BandRaids.raid_step(a, e)
+		return
+	if st != "fight" and BandRaids.is_raider(e):
+		BandRaids.leave_step(a, e)
+		return
 	if st == "fight" and not _foe_ok(a, foe):
 		_calm(a, e, foe)
 		return
 	if st == "fight":
 		var fp: Vector3 = a.players[foe]["pos"]
-		if str(e.get("type", "")) == "person" and not Settlements.may_chase(a, e, fp):
+		if str(e.get("type", "")) == "person" and not BandRaids.is_raider(e) and not Settlements.may_chase(a, e, fp):
 			_calm(a, e, foe)
 			return
 		var d := Vector2(fp.x - at.x, fp.z - at.z).length()
@@ -369,6 +376,14 @@ static func _calm(a: GameAuthority, e: Dictionary, pid: int) -> void:
 	if str(e.get("type", "")) == "bandit":
 		start(a, e, "leave", pid)
 		return
+	if BandRaids.is_raider(e):
+		# Driven you off (or lost you): back to the stores, or home with what they have.
+		var store := a.entities.get_entity(int(e.get("raid", -1)))
+		var go := "raid" if (e.get("taken", []) as Array).is_empty() and not store.is_empty() else "leave"
+		var y := bool(e.get("yielded", false))
+		start(a, e, go, pid)
+		e["yielded"] = y
+		return
 	settle(a, e)
 	e.erase("fight")
 	e.erase("foe")
@@ -380,7 +395,7 @@ static func _calm(a: GameAuthority, e: Dictionary, pid: int) -> void:
 ## What person `e` is doing and how hurt they look, for the target box.
 static func state_words(e: Dictionary) -> String:
 	var st := str(e.get("fight", ""))
-	var doing: String = {"follow": "following you", "fight": "fighting", "flee": "running away", "leave": "leaving"}.get(st, "")
+	var doing: String = {"follow": "following you", "fight": "fighting", "flee": "running away", "leave": "leaving", "raid": "raiding"}.get(st, "")
 	var share := hp(e) / maxf(1.0, max_hp())
 	var hurt := "unhurt" if share >= 0.99 else ("hurt" if share >= float(cfg("fight").get("flee_share", 0.35)) else "badly hurt")
 	return hurt if doing == "" else "%s, %s" % [doing, hurt]

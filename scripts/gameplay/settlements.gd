@@ -603,6 +603,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 	var despawn_m := float(pc.get("despawn_m", 140.0))
 	var out := {}   # sid -> [person entities]
 	for e in a.entities.typed(TYPE):
+		if e.has("raid"):
+			continue   # raiders out at a player's stores: BandRaids and Fighters run them
 		var sid := str(e.get("sid", ""))
 		if not out.has(sid):
 			out[sid] = []
@@ -681,10 +683,14 @@ static func _come_out(a: GameAuthority, s: Dictionary, rec: Dictionary, room: in
 	var spots := SettlementSites.work_spots(s)
 	var people: Array = rec["people"]
 	var cold := Calendar.season(a.clock.hours) in ["autumn", "winter"]
+	var raiding := {}
+	for o in a.entities.typed(TYPE):
+		if o.has("raid") and str(o.get("sid", "")) == str(s["id"]):
+			raiding[int(o.get("n", -1))] = true
 	for i in mini(room, people.size()):
 		var pd: Dictionary = people[i]
-		if bool(pd.get("dead", false)):
-			continue   # killed by a player: they stay dead (Fighters)
+		if bool(pd.get("dead", false)) or raiding.has(i):
+			continue   # killed by a player, they stay dead; out raiding, they aren't home (Fighters, BandRaids)
 		var sp: Vector3 = spots[i % spots.size()]
 		var g = Animals.land_spot(a, sp.x, sp.z, (s["pos"] as Vector3).y)
 		var at: Vector3 = g if g != null else s["pos"]
