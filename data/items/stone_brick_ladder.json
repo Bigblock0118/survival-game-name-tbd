@@ -1,10 +1,10 @@
 {
 	"_about": "The cut-stone block, fired-brick block and wooden ladder (Block, 2026-12-27, question 95101 option B). Art: tools/items/stone_brick_ladder_art.py.",
 	"items": {
-		"stone_block": {"name": "Cut-stone block", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "STONE_BLOCK",
+		"stone_block": {"name": "Cut-stone block", "place_hint": "stack two high for a wall, then roof it; a wide gap needs a beam", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "STONE_BLOCK",
 			"_about": "A whole block of wall: eight rubble stones squared with a hammerstone and laid dry in four courses. Placed like any block, with no facing; it comes back whole when taken down. Stone keeps heat in less than brick or logs.",
 			"look": {"shape": "box", "color": [0.62, 0.6, 0.55]}},
-		"brick_block": {"name": "Fired-brick block", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "BRICK_BLOCK",
+		"brick_block": {"name": "Fired-brick block", "place_hint": "stack two high for a wall, then roof it; a wide gap needs a beam", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "BRICK_BLOCK",
 			"_about": "A whole block of brick wall: four fireclay bricks laid in lime mortar in two crossed rows. Placed like any block, with no facing; it comes back whole when taken down.",
 			"look": {"shape": "brick", "color": [0.78, 0.63, 0.47]}},
 		"wooden_ladder": {"name": "Wooden ladder", "category": "part", "stage": "basic", "weight": 3.2, "stack": 16,

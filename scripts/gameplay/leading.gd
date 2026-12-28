@@ -7,20 +7,23 @@ extends RefCounted
 ## Draft.
 ##
 ## On the animal's entity:
-## - "halter", "yoke": the stacks of what it wears, given back whole.
+## - "halter", "yoke", "saddle": the stacks of what it wears, given back whole
+##   (the pack saddle and what rides on it: Packs).
 ## - "led": the player who holds its rope. It walks after them and stops
 ##   follow_m short; further off than lose_m the rope slips and it stands.
 ## - "tie_at": where it was left standing. It grazes within tie_m of the spot
 ##   and never runs off, penned or not.
 ##
 ## Right-click a halter, then (cattle only) a yoke, onto a kept grown one that
-## is tame enough; E leads it or leaves it standing; hold E takes the gear off, yoke
-## first. Everything goes through request_place, request_interact and
+## is tame enough; E leads it or leaves it standing; hold E takes the gear off,
+## the halter last. Everything goes through request_place, request_interact and
 ## request_take_up, which co-op clients already forward, and each frame's step
 ## runs on the host (Husbandry.step_move).
 
 const HALTER := "rope_halter"
 const YOKE := "ox_yoke"
+## What can be put on one: the item, and the entity field that keeps it.
+const GEAR := {HALTER: "halter", YOKE: "yoke", Packs.SADDLE: "saddle"}
 
 
 static func cfg() -> Dictionary:
@@ -67,7 +70,7 @@ static func tied(e: Dictionary) -> bool:
 
 
 static func is_gear(item: String) -> bool:
-	return item == HALTER or item == YOKE
+	return GEAR.has(item)
 
 
 ## Does right-clicking `item` at the target put it on an animal?
@@ -85,18 +88,27 @@ static func refusal(e: Dictionary, item: String) -> String:
 		return "The %s won't be led." % nm
 	if item == YOKE and not Cattle.is_line(e):
 		return "The %s is too small to pull. The yoke is for cattle." % nm
+	if item == Packs.SADDLE and not Cattle.is_line(e):
+		return "The %s is too small for packs. The saddle is for cattle." % nm
 	if Husbandry.is_young(e):
 		return "It's too young for that: wait until it is grown."
-	if item == YOKE and not has_halter(e):
+	if item != HALTER and not has_halter(e):
 		return "Put a halter on it first."
-	if e.has("halter" if item == HALTER else "yoke"):
+	if e.has(GEAR[item]):
 		return "It wears one already."
-	var need := float(cfg().get("halter_tame" if item == HALTER else "yoke_tame", 0.0))
+	var need := tame_for(item)
 	if Cattle.tame(e) + 0.0001 < need and is_flock(e):
 		return "The %s shies away from the halter. Feed it by hand a few more times first." % nm
 	if Cattle.tame(e) + 0.0001 < need:
 		return "The %s tosses its head and won't have it: it must be %d%% tame first (now %d%%). Feed it by hand." % [nm, roundi(need * 100.0), Cattle.percent(e)]
 	return ""
+
+
+## How tame (0 to 1) one must be to wear this.
+static func tame_for(item: String) -> float:
+	if item == Packs.SADDLE:
+		return float(Packs.cfg().get("tame", 0.4))
+	return float(cfg().get("halter_tame" if item == HALTER else "yoke_tame", 0.0))
 
 
 static func put_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:
@@ -116,6 +128,9 @@ static func put_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 		e["halter"] = worn
 		_stand(e)
 		a.feedback.emit(pid, "You slip the halter over the %s's head. Press E on it to lead it." % nm)
+	elif item == Packs.SADDLE:
+		e["saddle"] = worn
+		a.feedback.emit(pid, "You strap the pack saddle on the %s. Lift a full basket or box (Shift+E on it) and right-click it on." % nm)
 	else:
 		e["yoke"] = worn
 		a.feedback.emit(pid, "You set the yoke on the %s's neck. Lead it up to a plank sledge and press Shift+E on the sledge to hitch it." % nm)
@@ -123,9 +138,14 @@ static func put_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Str
 	return {"ok": true, "action": "put_on", "item": item, "id": id}
 
 
-## Hold E: the yoke comes off first (dropping what it pulls), then the halter.
+## Hold E: what it carries comes off first, one at a time, then the pack
+## saddle, the yoke (dropping what it pulls) and the halter.
 static func take_off(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	var key := "yoke" if has_yoke(e) else "halter"
+	if not Lifting.cargo_of(e).is_empty():
+		if a.players[pid].has("hauling"):
+			return a._fail(pid, "Let go of the hauler first (Shift+E).")
+		return Lifting.take_cargo(a, pid, e)
+	var key := outermost(e)
 	if not e.has(key):
 		return a._fail(pid, "")
 	var st: Dictionary = (e[key] as Dictionary).duplicate(true)
@@ -133,13 +153,30 @@ static func take_off(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, a._room_for(pid, str(st["item"])))
 	if key == "yoke":
 		Draft.unhitch(a.entities, e)
-	else:
+	elif key == "halter":
 		_let_go(e)
 		e.erase("tie_at")
 	e.erase(key)
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You take the %s off the %s." % [key, Husbandry.name_of(e).to_lower()])
+	a.feedback.emit(pid, "You take the %s off the %s." % ["pack saddle" if key == "saddle" else key, Husbandry.name_of(e).to_lower()])
 	return {"ok": true, "action": "take_up", "item": str(st["item"])}
+
+
+## The next piece of gear to come off.
+static func outermost(e: Dictionary) -> String:
+	for k in ["saddle", "yoke"]:
+		if e.has(k):
+			return k
+	return "halter"
+
+
+## What hold E does to it, for the target box.
+static func take_label(e: Dictionary) -> String:
+	var cargo := Lifting.cargo_of(e)
+	if not cargo.is_empty():
+		return "Lift the %s off its saddle" % Lifting.name_of(cargo[-1])
+	var key := outermost(e)
+	return "Take its %s off" % ("pack saddle" if key == "saddle" else key)
 
 
 ## E on one with a halter: lead it, or leave it standing. A friend may lead
@@ -218,7 +255,7 @@ static func step_move(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 	e["state"] = "walk"
 	var from: Vector3 = e["pos"]
 	e.erase("stam")   # walking on a rope never wears it out (AnimalStamina)
-	Animals._move(a, e, float(cfg().get("lead_mps", 4.6)) * Draft.speed_mult(a, e), dt)
+	Animals._move(a, e, float(cfg().get("lead_mps", 4.6)) * Draft.speed_mult(a, e) * Packs.speed_mult(e), dt)
 	Draft.follow(a, e, from)
 	return true
 
@@ -231,7 +268,7 @@ static func _flat(p: Vector3, q: Vector3) -> float:
 ## (Butchery.swing).
 static func gear_stacks(e: Dictionary) -> Array:
 	var out := []
-	for k in ["halter", "yoke"]:
+	for k in GEAR.values():
 		if e.has(k):
 			out.append((e[k] as Dictionary).duplicate(true))
 	return out
@@ -241,7 +278,7 @@ static func gear_stacks(e: Dictionary) -> Array:
 static func describe(a_pid: int, e: Dictionary) -> String:
 	if not has_halter(e):
 		return ""
-	var s := ", yoked" if has_yoke(e) else ""
+	var s := (", yoked" if has_yoke(e) else "") + Packs.describe(e)
 	if e.has("pulls"):
 		s += ", in the traces"
 	if not e.has("led"):

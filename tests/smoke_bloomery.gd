@@ -283,7 +283,7 @@ static func _forge(t, a: GameAuthority, site: Vector3i) -> void:
 	var tgt := {"kind": "entity", "id": anvil, "lay": true}
 	var wid := int(a.request_place(1, "", tgt).get("id", -1))
 	t.check(a.request_craft_choose(1, wid, "consolidate_bloom").get("ok", false), "a bloom on the anvil can be beaten into a bar")
-	var r: Dictionary = t._work_with(wid, {"forge": "copper_hammer", "": ToolDefs.HAND})
+	var r: Dictionary = t._work_with(wid, {"forge": "copper_hammer:bronze", "": ToolDefs.HAND})   # a bloom takes a bronze hammer (Block, 2026-12-28)
 	var bar: Dictionary = r.get("output", {})
 	t.check(r.get("completed", false) and str(bar.get("item", "")) == "copper_bar" and ItemDefs.stack_name(bar) == "Iron bar",
 		"three heats beat the bloom into an iron bar (%s %s)" % [ItemDefs.stack_name(bar) if not bar.is_empty() else "-", r.get("reason", "")])

@@ -53,7 +53,7 @@ static func pick(item_id: String, kind: String, action := "") -> String:
 		var by_f: String = str((d.get("by_form", {}) as Dictionary).get(form, ""))
 		if by_f != "":
 			return by_f
-	if kind == "scoop" and item_id == "wooden_spade":
+	if kind == "scoop" and item_id in ["wooden_spade", "iron_shod_spade"]:
 		return "scoop"
 	if kind in ["throw", "shoot"]:
 		# A launcher names how it is used: the bow is drawn, the spear-thrower thrown.

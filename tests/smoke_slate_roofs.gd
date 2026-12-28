@@ -82,8 +82,9 @@ static func run(t) -> void:
 
 ## Block (2026-12-28): "the roofs shouldn't have gaps". A straight roof piece
 ## standing on a full wall block draws the wall on up to the slab: one strip
-## along the eave and a wedge at each gable end (three quads, 6 triangles); on
-## nothing, or on a wall of model panels or a post, it draws none.
+## along the eave and a wedge at each gable end (three quads seen from both
+## sides, 12 triangles); on
+## nothing, or on a wall of model panels, it draws none; a post is carried up.
 static func _infill(t, site: Vector3i) -> void:
 	var w: VoxelWorld = t.world
 	var b := site + Vector3i(0, 3, 0)
@@ -104,7 +105,7 @@ static func _infill(t, site: Vector3i) -> void:
 		var wall_only := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
 		w.set_block(b.x, b.y, b.z, roof)
 		var both := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
-		t.check(both - roof_only - wall_only + empty == 6, "a %s roof piece on a wall block draws the wall up to its slab: eave strip and two gable wedges (%d extra triangles)" % [kind, both - roof_only - wall_only + empty])
+		t.check(both - roof_only - wall_only + empty == 12, "a %s roof piece on a wall block draws the wall up to its slab: eave strip and two gable wedges (%d extra triangles)" % [kind, both - roof_only - wall_only + empty])
 		# Roof pieces on both sides along the ridge leave no gable end: only the eave strip.
 		w.set_block(b.x + 1, b.y, b.z, roof)
 		w.set_block(b.x - 1, b.y, b.z, roof)
@@ -129,7 +130,8 @@ static func _infill(t, site: Vector3i) -> void:
 	var post_alone := 0
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	post_alone = int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
-	t.check(on_post - post_alone == air_below - empty, "a roof piece over a post draws no wall infill (%d vs %d)" % [on_post - post_alone, air_below - empty])
+	var more := (on_post - post_alone) - (air_below - empty)
+	t.check(more > 0 and more % 8 == 0, "a roof piece over a post carries the post's four sides up to its slab, and no wall (%d extra triangles)" % more)
 	w.set_block(below.x, below.y, below.z, VoxelDefs.AIR)
 
 
@@ -149,11 +151,11 @@ static func _infill_ground(t, site: Vector3i) -> void:
 		var extra := _extra_tris(w, b, roof, BlockRegistry.id(nm), VoxelDefs.AIR)
 		t.check(extra == 10, "a roof piece standing on %s has a low strip under its eave, no slab (%d extra triangles)" % [nm, extra])
 	_strip_look(t, w, b, roof)
-	for nm in ["cut_sod", "cut_dirt", "packed_earth", "cob", "brick_wall"]:
+	for nm in ["cut_sod", "cut_dirt", "packed_earth", "cob", "brick_wall", "log_block", "framed_wall"]:
 		var extra := _extra_tris(w, b, roof, BlockRegistry.id(nm), VoxelDefs.AIR)
-		t.check(extra == 6, "a roof piece on a %s wall still closes the gap (%d extra triangles)" % [nm, extra])
+		t.check(extra == 12, "a roof piece on a %s wall still closes the gap (%d extra triangles)" % [nm, extra])
 	var rooted := _extra_tris(w, b, roof, VoxelDefs.GRASS, VoxelDefs.CUT_SOD)
-	t.check(rooted == 6, "a turf wall whose top sod rooted into grass still closes the gap (%d extra triangles)" % rooted)
+	t.check(rooted == 12, "a turf wall whose top sod rooted into grass still closes the gap (%d extra triangles)" % rooted)
 
 
 ## The strip on grass is plain dirt, without the grass edge, and low.
