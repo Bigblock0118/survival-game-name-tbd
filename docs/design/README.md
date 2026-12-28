@@ -153,5 +153,6 @@ Systems, one file each:
 - [World details](world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.
 - [World lighting](world-lighting.md): sky, sun and moon, eye adaptation, held-light shadows.
+- [How wolves hunt a player](wolf-packs.md): `WolfPacks`, the pack's shared plan, following, surrounding, striking from behind, backing off, waiting out a fire.
 - [World origin](world-origin.md): what each screen draws kept centred on its camera so the map can reach 65,536 blocks from the start, reading a node's place through `WorldOrigin.world_of`, the `world_origin` shader global (`WorldOrigin`).
 - [Authority helpers](authority-helpers.md): the list of focused helpers `game_authority.gd` forwards to.
