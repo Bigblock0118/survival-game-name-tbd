@@ -261,6 +261,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"tin":
 			if have.has("tin_sand"):
 				return "Carry two handfuls of black tin sand and swirl the panning dish in water: tin stone stays behind."
+			if bool(f.get("worn_copper", false)):
+				return "Your copper tool is worn. A smith at a band camp can make it like new: ask any camp's people where."
 			return "Copper alone stays soft. Tin lies on a granite moor, far away: pan its streams for heavy black sand."
 		"furnace":
 			if _has_all(have, FURNACE_PARTS):
@@ -467,6 +469,15 @@ static func bronze_carried(inv: Dictionary) -> bool:
 	return false
 
 
+## True when the player carries a copper tool worn past half that a copper
+## smith would take in (Smithies; Block, 2026-12-28).
+static func worn_copper(inv: Dictionary) -> bool:
+	for st in carried_stacks(inv):
+		if Smithies.casts().has(str(st["item"])) and absf(Durability.fraction(st) - 0.25) <= 0.25 and not Smithies.mended_piece(st).is_empty():
+			return true
+	return false
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
@@ -481,7 +492,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
 		fire_h = maxf(fire_h, Fires.hours_left(e))
-	return {"have": carried(inv), "bronze": bronze_carried(inv), "held": "" if held == null else str(held["item"]),
+	return {"have": carried(inv), "bronze": bronze_carried(inv), "worn_copper": worn_copper(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",

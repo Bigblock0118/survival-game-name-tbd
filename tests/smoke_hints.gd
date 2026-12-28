@@ -100,6 +100,7 @@ static func _bronze(t) -> void:
 	t.check(_next(_f({"copper_axe": 1, "tin_cake": 1}, {"bronze": true})) == "bronze_tools", "a bronze casting done: the smith's tools next")
 	t.check(_next(_f({"bronze_sickle": 1})) == "" and _next(_f({"socketed_axe": 1})) == "" and _next(_f({"smith_tongs": 1})) == "",
 		"a bronze sickle, saw, socketed axe or smith's tongs: the road is walked")
+	t.check(ProgressHints.text_for("tin", _f(cu, {"worn_copper": true})).contains("smith"), "a worn copper tool: the hint points to the smith")
 	var inv := Inventory.create()
 	t.check(not ProgressHints.bronze_carried(inv), "nothing carried is no bronze")
 	Inventory.add(inv, Quality.make_stack("copper_axe", 1, [{"material": "copper", "condition": "work_hardened", "q": 60.0}]))

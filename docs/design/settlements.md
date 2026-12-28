@@ -104,6 +104,26 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - A band's people say when the trader comes by or leaves, on E (`Settlements.says`, the one place where a person tells a player news).
 - Tests: `tests/smoke_traders.gd`.
 
+## The copper smith (`Smithies`, `scripts/gameplay/smithies.gd`; `SmithySites`, `scripts/world/smithy_sites.gd`)
+
+- Asked for by Block (2026-12-28: "a smith casts and mends your tools"; questions 107001 to 107003); the plan is `docs/roadmap/traders-and-smiths.md`, the numbers are `data/trade.json` "smith" (question 107005, as built until a playtest).
+- A band has a smith when one of its people has the role `smith`.
+  The first one is chosen once copper is known (`settle_first`): the nearest known camp `from_m` away from the player who had the copper, asked again as more land is made while none is that far.
+  Later ones come with settlement growth, whose specialists include a smith.
+  Other camps' people say where the first smith works (`Smithies.news`, through `Settlements.says`).
+- The smith joins and the smithy goes up between two visits, just before the people come out (`ready_camp`): a thatched shed of the lean-tos' own pieces, open at the front, with a furnace and bellows before it, a stone anvil and a basket of charcoal.
+  `SmithySites.find_place` picks the flattest ground to one side of the fire and takes none with more than a block of slope, water, trees, or anything a player built or set down; with no room the smith works by the fire and looks again next visit.
+  The record keeps only where it stands (`rec["smithy"]`: `o`, `r`, `f`); its pieces, spots and things follow from that.
+- Taking a piece of the shed down is theft like a lean-to's, and the band puts missing pieces back at most once a season.
+  The furnace, bellows, anvil and basket carry `smithy` (the band's id) and can't be used, lifted or taken while the smith is there (`hands_off`); once the smith has moved on they are anyone's.
+- An order (`request_smith_order`, forwarded from co-op clients): a new copper tool for the metal it takes, or a worn or poor copper tool mended, paid for in goods on the trade window's balance bar (`Settlements.balance` with `work_h`), where goodwill counts as in any trade.
+  Copper, tool and goods are taken together or not at all, and an ingot offered as payment can't also be the metal.
+- A cast piece is new and of the smith's own `quality`; mending brings the wear back to new and lifts every part poorer than that to it, never lowering a better one (`mended_piece`).
+  Only copper: bronze and iron are left alone.
+- One order at a time for each player, kept on the band's record (`rec["orders"][pid]`) with the finished stack and the hour it is ready; E on the smith hands it over.
+  If the smith is gone when the player comes back, the finished piece lies where the anvil stood (`leave_behind`).
+- Tests: `tests/smoke_smith.gd`.
+
 ## Registry
 
 `Settlements` is registered in `Systems._list()` with the type `"person"`: `aabb`, `interact`, `hint`, `mesh` (`PeopleViews.mesh_for`), `spot: false` (people take no spot from things set down), and the view `PeopleViews`.
