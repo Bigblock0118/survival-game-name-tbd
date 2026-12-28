@@ -395,8 +395,9 @@ static func texture_array() -> Texture2DArray:
 ## mutate the returned array. Set them on a material with bind_entity_pages.
 static func entity_texture_pages() -> Array[Texture2DArray]:
 	var db := _db()
-	var key := _entity_pages_key(db)
-	if Engine.has_meta(ENTITY_PAGES_META) and str(Engine.get_meta(ENTITY_PAGES_KEY_META, "")) == key:
+	# Two ints, not a hash of the registry: bodies ask for this once a textured box.
+	var key := Vector2i(entity_rev(), int(db.get("tile", 0)))
+	if Engine.has_meta(ENTITY_PAGES_META) and Engine.get_meta(ENTITY_PAGES_KEY_META, Vector2i(-1, -1)) == key:
 		return Engine.get_meta(ENTITY_PAGES_META)
 	clear_entity_pages()
 	var out: Array[Texture2DArray] = []
@@ -432,16 +433,9 @@ static func entity_page_builds() -> int:
 	return int(Engine.get_meta(ENTITY_PAGES_BUILDS_META, 0))
 
 
-## Lightweight snapshot of the loaded entity texture registry so a reload or
-## mutation invalidates the shared pages.
-static func _entity_pages_key(db: Dictionary) -> String:
-	return "%d|%d|%d|%d|%d" % [
-		int(db.get("entity_rev", 0)),
-		int(db.get("tile", 0)),
-		(db.get("entity_names", []) as Array).size(),
-		(db.get("entity_layers", {}) as Dictionary).hash(),
-		(db.get("entity_variants", {}) as Dictionary).hash(),
-	]
+## Goes up each time the textures are read again (reload_textures).
+static func entity_rev() -> int:
+	return int(_db().get("entity_rev", 0))
 
 
 ## Set the entity texture pages (entity_texture_pages, or a material's own,

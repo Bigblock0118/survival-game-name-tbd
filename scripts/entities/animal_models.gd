@@ -522,11 +522,10 @@ static func _tex(key: String, flat: Color, tint: Color, tiles: float) -> Materia
 	var layer := BlockTextures.entity_layer(key)
 	if layer < 0:
 		return _flat(flat * Color(tint.r, tint.g, tint.b).clamp())
-	var pages := BlockTextures.entity_texture_pages()
-	var pid := pages[0].get_instance_id() if not pages.is_empty() and pages[0] != null else 0
-	var ck := "t|%s|%s|%s|%d" % [key, tint.to_html(), tiles, pid]
+	var ck := "t|%s|%s|%s|%d" % [key, tint.to_html(), tiles, BlockTextures.entity_rev()]
 	if cache.has(ck):
 		return cache[ck]
+	var pages := BlockTextures.entity_texture_pages()
 	var w := ShaderMaterial.new()
 	w.shader = load(SURFACE_SHADER)
 	BlockTextures.bind_entity_pages(w, pages)
