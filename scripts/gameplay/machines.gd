@@ -430,7 +430,8 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 	else:
 		Mortars._put_done(e, out)
 	for also in (en.get("also", {}) as Dictionary):
-		Mortars._put_done(e, Quality.make_stack(str(also), int(en["also"][also]) * int(b["sets"])))
+		var ap := [{"material": _fibre(one), "condition": _wood_condition(one)}] if kind == "saw" else []
+		Mortars._put_done(e, Quality.make_stack(str(also), int(en["also"][also]) * int(b["sets"]), ap))
 	if kind == "thresher":
 		_winnow(e)
 

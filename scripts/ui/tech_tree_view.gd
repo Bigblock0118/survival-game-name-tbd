@@ -1,19 +1,20 @@
 class_name TechTreeView
 extends Control
-## The drawn tech tree (asked for by Block, 2026-12-26): boxes joined by lines,
-## laid out left to right by making step (`TechGraph`). Drag to pan, the wheel
-## zooms, a click picks a box (the lines of what it needs and opens stand out
-## and the rest dims). Draws only; `TechTreePanel` owns the choices and the
-## text under it.
+## The drawn tech tree (asked for by Block, 2026-12-26; the trunk tree, 2026-12-28):
+## boxes joined by one line per real need, laid out left to right by how many
+## steps each is from the start (`TechGraph`), with a stripe for its age. Drag
+## to pan, the wheel zooms, a click picks a box (its way back to what the
+## player has lights up in orange and the rest dims). Draws only;
+## `TechTreePanel` owns the choices and the text under it.
 
 signal picked(nid: String)
 
-const NODE_W := 204.0
+const NODE_W := 236.0
 const NODE_H := 46.0
-const GAP_X := 46.0     # between making steps
-const SUB_GAP := 14.0   # between the columns of one step
+const GAP_X := 46.0     # between depths
+const SUB_GAP := 14.0   # between the columns of one depth
 const GAP_Y := 10.0
-const HEAD_H := 34.0    # the stage headings over the columns
+const HEAD_H := 6.0     # room over the first row
 const ZOOM_MIN := 0.25
 const ZOOM_MAX := 2.0
 const READABLE_ZOOM := 0.6   # a tree that fits at this zoom or more opens whole
@@ -32,6 +33,9 @@ const FILL := {
 	"short": Color(0.91, 0.84, 0.69),
 	"far": Color(0.84, 0.77, 0.62),
 }
+const PAGE := Color(0.894, 0.827, 0.671)   # the guide's page, dimmed boxes fade into it so no line shows through
+const COL_WAY := Color(0.83, 0.40, 0.10)   # the way to the picked box
+const STRIPE_W := 5.0
 const EDGE_COLS := {
 	"input": Color(0.42, 0.33, 0.22),
 	"tool": Color(0.22, 0.40, 0.52),
@@ -48,7 +52,7 @@ var zoom := 1.0
 var pan := Vector2.ZERO
 var _xs := {}   # grid column -> pixels
 var _pos := {}  # nid -> top-left in tree pixels
-var _tool_lines := PackedVector2Array()
+var _way := {}   # the picked box and everything it is drawn joined to: {nid: true}
 var _drag := false
 var _moved := 0.0
 
@@ -69,35 +73,15 @@ func set_data(g: Dictionary, st: Dictionary, shown: Dictionary, layout: Dictiona
 	if selected != "" and not vis.has(selected):
 		selected = ""
 	_place()
-	_bundle_tools()
+	_set_way()
 	queue_redraw()
 
 
-## One batch in tree coordinates, reused while panning and zooming. Tools
-## sharing a destination meet in its gutter. Selection traces each link.
-func _bundle_tools() -> void:
-	_tool_lines.clear()
-	for dst: String in vis:
-		var ins: Dictionary = graph["nodes"][dst]["ins"]
-		var end: Vector2 = _pos[dst] + Vector2(0, NODE_H * 0.5)
-		var joint := end - Vector2(8, 0)
-		var low := joint.y
-		var high := joint.y
-		var connected := false
-		for src: String in ins:
-			if ins[src] != "tool" or not vis.has(src):
-				continue
-			if mask_far and states.get(src, {}).get("s", TechGraph.FAR) not in [TechGraph.MADE, TechGraph.HAVE]:
-				continue
-			var start: Vector2 = _pos[src] + Vector2(NODE_W, NODE_H * 0.5)
-			var elbow := Vector2(joint.x, start.y)
-			_tool_lines.append(start)
-			_tool_lines.append(elbow)
-			low = minf(low, start.y)
-			high = maxf(high, start.y)
-			connected = true
-		if connected:
-			_tool_lines.append_array(PackedVector2Array([Vector2(joint.x, low), Vector2(joint.x, high), joint, end]))
+func _set_way() -> void:
+	_way.clear()
+	if selected != "" and (graph.get("nodes", {}) as Dictionary).has(selected):
+		for nid in TechGraph.way_to(graph, selected):
+			_way[nid] = true
 
 
 func _place() -> void:
@@ -178,6 +162,7 @@ func focus_on(nid: String) -> void:
 
 func select(nid: String) -> void:
 	selected = nid
+	_set_way()
 	queue_redraw()
 	picked.emit(nid)
 
@@ -225,6 +210,21 @@ func _resized_fit() -> void:
 	fit()
 
 
+## A name that does not fit one line, split at a space into two that do (empty when it fits, or cannot be split).
+func _two_lines(font: Font, text: String, fsize: int, max_w: float) -> PackedStringArray:
+	if max_w <= 4.0 or not text.contains(" ") or font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x <= max_w:
+		return PackedStringArray()
+	var best := -1
+	var at := text.find(" ")
+	while at != -1:
+		if font.get_string_size(text.left(at), HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x <= max_w:
+			best = at
+		at = text.find(" ", at + 1)
+	if best == -1:
+		return PackedStringArray()
+	return PackedStringArray([text.left(best), text.substr(best + 1)])
+
+
 func _fit_text(font: Font, text: String, fsize: int, max_w: float) -> String:
 	if max_w <= 4.0 or font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x <= max_w:
 		return text
@@ -244,77 +244,49 @@ func _draw() -> void:
 	var dim_others := selected != ""
 	var related := {}
 	if dim_others:
-		related[selected] = true
-		for s in nodes[selected]["ins"]:
-			related[s] = true
+		related = _way.duplicate()
 		for o in nodes[selected]["outs"]:
 			related[o] = true
-	# stage headings
-	var hs := maxi(8, roundi(TextSize.px(14) * clampf(zoom, 0.8, 1.2)))
-	var last_band := "\u0000"
-	var band_x := 0.0
-	var cols: Array = lay.get("cols", [])
-	for i in cols.size():
-		var c: Dictionary = cols[i]
-		var b := TechGraph.band_name(int(c["step"]))
-		var x0: float = _xs.get(int(c["x0"]), 0.0)
-		if b != last_band:
-			last_band = b
-			band_x = x0
-			var sx := _to_screen(Vector2(x0, 4.0))
-			draw_string(bold, sx + Vector2(0, hs), b, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, UiStyle.INK_HEAD)
-			var end_x := x0 + NODE_W
-			var j := i
-			while j < cols.size() and TechGraph.band_name(int(cols[j]["step"])) == b:
-				end_x = float(_xs.get(int(cols[j]["x0"]) + int(cols[j]["n"]) - 1, 0.0)) + NODE_W
-				j += 1
-			draw_line(_to_screen(Vector2(band_x, HEAD_H - 2.0)), _to_screen(Vector2(end_x, HEAD_H - 2.0)), UiStyle.INK_DIM, 1.5)
-	# The tool batch is behind the individual highlighted paths.
-	if not _tool_lines.is_empty():
-		draw_set_transform(pan, 0.0, Vector2.ONE * zoom)
-		var ink := Color(EDGE_COLS["tool"], 0.035 if dim_others else (0.25 if mask_far else 0.085))
-		draw_multiline(_tool_lines, ink, 1.2, true)
-		draw_set_transform(Vector2.ZERO)
-	# lines
-	for nid in vis:
-		if not _pos.has(nid):
-			continue
-		var n: Dictionary = nodes[nid]
-		var pb: Vector2 = _pos[nid]
-		for src in n["ins"]:
-			if not vis.has(src) or not _pos.has(src):
+	# lines: one per real need, going in at the left of the box that needs it;
+	# the way back is drawn last, over the grey ones
+	for pass_hot in [false, true]:
+		for nid in vis:
+			if not _pos.has(nid):
 				continue
-			var pa: Vector2 = _pos[src]
-			var kind := str(n["ins"][src])
-			var col: Color = EDGE_COLS.get(kind, EDGE_COLS["input"])
-			var hot: bool = dim_others and (nid == selected or src == selected)
-			if kind == "tool" and not hot:
-				continue
-			# Outside the whole-tree view, only the lines out of what the player
-			# has (and the picked box's own) are drawn: the branches that grew.
-			if mask_far and not hot:
-				var ss := str((states.get(src, {}) as Dictionary).get("s", TechGraph.FAR))
-				if ss != TechGraph.MADE and ss != TechGraph.HAVE:
+			var n: Dictionary = nodes[nid]
+			var pb: Vector2 = _pos[nid]
+			for src in n["main"]:
+				if not vis.has(src) or not _pos.has(src):
 					continue
-			col.a = 0.95 if hot else (0.10 if dim_others else (0.5 if mask_far else 0.22))
-			var a := _to_screen(Vector2(pa.x + NODE_W, pa.y + NODE_H * 0.5))
-			var d := _to_screen(Vector2(pb.x, pb.y + NODE_H * 0.5))
-			if not view.intersects(Rect2(minf(a.x, d.x), minf(a.y, d.y), absf(a.x - d.x), absf(a.y - d.y) + 1.0)):
-				continue
-			var w := (2.5 if hot else 1.4) * clampf(zoom, 0.6, 1.5)
-			if kind == "tool":
-				# Run highlighted links between rows, even for later tools
-				# pointing back to an earlier recipe or into their own column.
-				var right := a.x + 6.0 * zoom
-				var left := d.x - 8.0 * zoom
-				var lane := a.y + (NODE_H + GAP_Y) * 0.5 * zoom
-				draw_polyline(PackedVector2Array([a, Vector2(right, a.y), Vector2(right, lane),
-					Vector2(left, lane), Vector2(left, d.y), d]), col, w, true)
-			elif d.x > a.x + 6.0:
-				var mx := (a.x + d.x) * 0.5
-				draw_polyline(PackedVector2Array([a, Vector2(mx, a.y), Vector2(mx, d.y), d]), col, w, true)
-			else:
-				draw_line(a, d, col, w, true)
+				if (_way.has(nid) and _way.has(src)) != pass_hot:
+					continue
+				var pa: Vector2 = _pos[src]
+				var kind := str(n["ins"].get(src, "input"))
+				var col: Color = EDGE_COLS.get(kind, EDGE_COLS["input"])
+				var hot: bool = _way.has(nid) and _way.has(src)
+				var fresh: bool = dim_others and src == selected
+				if hot:
+					col = COL_WAY
+				col.a = 0.95 if (hot or fresh) else (0.14 if dim_others else 0.6)
+				var a := _to_screen(Vector2(pa.x + NODE_W, pa.y + NODE_H * 0.5))
+				var d := _to_screen(Vector2(pb.x, pb.y + NODE_H * 0.5))
+				if not view.intersects(Rect2(minf(a.x, d.x), minf(a.y, d.y), absf(a.x - d.x), absf(a.y - d.y) + 1.0)):
+					continue
+				var w := (3.0 if hot else 1.5) * clampf(zoom, 0.6, 1.5)
+				if pb.x - (pa.x + NODE_W) > GAP_X + 1.0:
+					# a line that skips columns leaves by the gap right of its box and
+					# runs along the gap between two rows, where no box is, before it
+					# comes in at the left of its box
+					var lane_y := pb.y - GAP_Y * 0.5 if pa.y < pb.y else pb.y + NODE_H + GAP_Y * 0.5
+					var gx := _to_screen(Vector2(pa.x + NODE_W + 7.0, 0.0)).x
+					var mx2 := d.x - 12.0 * zoom
+					var ly := _to_screen(Vector2(0.0, lane_y)).y
+					draw_polyline(PackedVector2Array([a, Vector2(gx, a.y), Vector2(gx, ly), Vector2(mx2, ly), Vector2(mx2, d.y), d]), col, w, true)
+				elif d.x > a.x + 6.0:
+					var mx := d.x - 12.0 * zoom
+					draw_polyline(PackedVector2Array([a, Vector2(mx, a.y), Vector2(mx, d.y), d]), col, w, true)
+				else:
+					draw_line(a, d, col, w, true)
 	# boxes
 	var fs := maxi(7, roundi(TextSize.px(13) * zoom))
 	var fs_small := maxi(6, roundi(TextSize.px(11) * zoom))
@@ -342,15 +314,20 @@ func _draw() -> void:
 				ring = COL_SHORT
 		var dim := dim_others and not related.has(nid)
 		var fill: Color = FILL.get(s, FILL["far"])
-		var alpha := 0.38 if dim else 1.0
-		fill.a = alpha
-		ring.a = alpha
+		var alpha := 0.55 if dim else 1.0
+		if dim:
+			fill = fill.lerp(PAGE, 0.45)
+			ring = ring.lerp(PAGE, 0.45)
 		draw_rect(Rect2(tl, sz), fill)
 		var thick := (3.0 if nid == selected else (2.0 if s == TechGraph.MADE or s == TechGraph.READY else 1.2)) * clampf(zoom, 0.6, 1.4)
 		draw_rect(Rect2(tl, sz), UiStyle.ACCENT if nid == selected else ring, false, thick)
+		var stripe := TechGraph.era_color(str(n2["era"]))
+		if dim:
+			stripe = stripe.lerp(PAGE, 0.45)
+		draw_rect(Rect2(tl + Vector2(thick * 0.5, thick * 0.5), Vector2(STRIPE_W * zoom, sz.y - thick)), stripe)
 		var ink := UiStyle.INK
 		ink.a = alpha * (0.55 if s == TechGraph.FAR else 1.0)
-		var pad := 6.0 * zoom
+		var pad := 6.0 * zoom + STRIPE_W * zoom
 		var icon_px := (NODE_H - 12.0) * zoom
 		var tex: Texture2D = null
 		if not hidden:
@@ -371,6 +348,14 @@ func _draw() -> void:
 				sub = "needs " + ", ".join(PackedStringArray(st.get("miss", [])))
 			TechGraph.READY:
 				sub = "can make now"
+		if sub == "" and not hidden and not (n2["common"] as Array).is_empty():
+			sub = "+ " + ", ".join(PackedStringArray(n2["common"]))
+		var two := _two_lines(bold, label, fs, tw)
+		if not two.is_empty():
+			# a name too long for one line takes two and the small line goes
+			draw_string(bold, Vector2(tx, tl.y + sz.y * 0.40), two[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+			draw_string(bold, Vector2(tx, tl.y + sz.y * 0.76), _fit_text(bold, two[1], fs, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+			continue
 		draw_string(bold, Vector2(tx, tl.y + sz.y * 0.42), _fit_text(bold, label, fs, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 		if sub != "" and zoom >= 0.55:
 			var subcol := Color(0.5, 0.35, 0.2, alpha) if s == TechGraph.SHORT else Color(ink.r, ink.g, ink.b, alpha * 0.8)

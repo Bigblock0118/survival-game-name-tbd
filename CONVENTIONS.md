@@ -206,6 +206,8 @@ when this file and they disagree, they win. Keep this file in step with them
   to merge. Put a follow-up on its pull request's branch instead of stacking a
   new pull request on it. Don't split one feature into a pull request per file
   or step, and don't mix unrelated systems.
+- Once the first outside playtest pair has agreed to a date (Block, 2026-12-28), Block's sessions take only
+  bugs, crash reporting and half-built work until Block and Kyle pass their own run; Kyle chooses for Kyle's own work.
 - Start each session with `git fetch origin`; on a clean `main` run
   `git pull --ff-only origin main`, on your own branch merge `origin/main`.
   Never stash, reset or rebase to get there; tell the person instead.
