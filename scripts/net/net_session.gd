@@ -381,6 +381,56 @@ static func link_wait_ms(joining: bool) -> int:
 	return JOIN_WAIT_MS if joining else LINK_WAIT_MS
 
 
+## A long frame is coming on this side while playing (a far jump, a save
+## loaded or a longer view makes its land at once behind the loading screen:
+## 64 s on Kyle's PC for an F6 jump of 3 km, 2026-12-28, past LINK_WAIT_MS,
+## and the link dropped). Both ends of each link wait JOIN_WAIT_MS again, as
+## they do for a join, and go back the same way once the game runs
+## (`_settle`). The word is sent before the frame starts: an RPC otherwise
+## leaves with the next poll, which is after it.
+func long_frame_ahead() -> void:
+	if mode == "host":
+		_host_busy()
+	elif mode == "client" and _joined:
+		_patient(1, true)
+		_c_busy.rpc_id(1)
+		_send_now()
+
+
+## Host: every link waits, and every client is told to.
+func _host_busy() -> void:
+	if _peer_pid.is_empty():
+		return
+	for peer in _peer_pid:
+		_patient(peer, true)
+		_h_busy.rpc_id(peer)
+	_send_now()
+
+
+## Put what is waiting to be sent on the wire now.
+func _send_now() -> void:
+	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if mp != null and mp.host != null:
+		mp.host.flush()
+
+
+## Host: a client is about to be silent for a long frame. The host may be
+## next: a client that jumps far has the host make the land round its new
+## place, so the other links wait too.
+@rpc("any_peer", "call_remote", "reliable")
+func _c_busy() -> void:
+	if mode != "host" or not _peer_pid.has(multiplayer.get_remote_sender_id()):
+		return
+	_host_busy()
+
+
+## Client: the host is about to be silent for a long frame.
+@rpc("authority", "call_remote", "reliable")
+func _h_busy() -> void:
+	if mode == "client":
+		_patient(1, true)
+
+
 func _on_peer_disconnected(peer: int) -> void:
 	_joining.erase(peer)
 	if not _peer_pid.has(peer):
@@ -749,9 +799,12 @@ func _watch_link(delta: float) -> void:
 		_frames.append([now, ms])
 		if ms >= LONG_FRAME_MS:
 			print("[co-op] Long frame: %.1f s (a link drops after %d s with no answer)." % [ms / 1000.0, LINK_WAIT_MS / 1000])
+	if mode == "host" and ms >= LONG_FRAME_MS:
+		for peer in _joining:
+			_joining[peer] = 0   # a long frame here (land made at once for a player who jumped far): a waiting link counts again from its next word
 	if mode == "client" and _joined and _joining.has(1):
-		if ms >= LONG_FRAME_MS:
-			_joining[1] = 0   # still drawing the host's land: count from the next frame
+		if ms >= LONG_FRAME_MS or now - int(_heard_ms.get(1, now)) >= LONG_FRAME_MS:
+			_joining[1] = 0   # still drawing the host's land, or the host is in a long frame of its own: count from the next frame
 		_settle(1, now)
 	while not _frames.is_empty() and now - int(_frames[0][0]) > WORST_KEEP_MS:
 		_frames.pop_front()

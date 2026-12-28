@@ -79,6 +79,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A client's `ReplicaAuthority.request_chat` only forwards it (in `FORWARDED`, not in `ACTIONS`); the host's `NetSession._on_chat_said` sends every line to every client, its sender too (`_h_chat`), so all see one order, and `_c_request` lets `request_chat` through while paused and for an out one-life player.
   Joins and leaves are system lines (`Chat.system`, pid 0) instead of HUD messages; a refusal comes back to the sender as a note (`ChatBox.on_result`).
   The box escapes `[` so a player's BBCode shows as typed; `/mute`, `/unmute` and `/help` are read on the typing player's screen only (`Chat.command`), and muted names are kept in the box for the session.
+  A long frame while playing gets the same wait (Kyle's playtest, 2026-12-28: an F6 jump of 3 km froze his game 64 s making the land, the host dropped him at 60 s, and his game found out 90 s later).
+  The side about to make land at once (`main._ready_regions`: a far jump, a save loaded, a longer view) calls `NetSession.long_frame_ahead` first: its own links wait `JOIN_WAIT_MS` again and the other side is told to (`_c_busy`, `_h_busy`), sent at once (`_send_now`), since an RPC otherwise leaves with the next poll, after the frame.
+  A client's word has the host make every link wait and tell every client, because the host makes the land round the client's new place next.
+  The links go back as after a join (`_settle`); a long frame on the host starts a waiting link's count again, and a client doesn't count while the host is silent.
 - Others' things (Block, Q530, 2026-12-18): everything is shared like one camp, and the owner is told (`Ownership`).
   Anyone can finish, take apart or pick up another player's workpiece, empty or take up their trap, take from or pick up their storage, and kill their kept animals; whoever does it gets what comes of it (taking a piece apart gives them every part, whoever put it in).
   Workpieces, traps and placed storage record who set them as `by`; kept animals keep their `owner`; things from before have none, and nobody is told about them.

@@ -131,6 +131,8 @@ func _exit_tree() -> void:
 ## Make the regions round `at` now, behind the loading screen or the load
 ## (WorldStart.ready_regions).
 func _ready_regions(at: Vector3) -> void:
+	if net != null:
+		net.long_frame_ahead()   # online, the links wait out the long frame this is (NetSession)
 	WorldStart.ready_regions(world, at)
 
 
