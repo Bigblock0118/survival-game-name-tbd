@@ -146,6 +146,8 @@ static func _fits(gen: WorldGenerator, p: Vector2, clear: float, rect: Rect2, vt
 		return false
 	if Mountains.rise(p.x, p.y, mount, large, ridge, hills) > 1.0:
 		return false
+	if Basins.sea_dist_at(p.x, p.y, gen.seed) < clear + Basins.SEA_COAST:
+		return false   # on land only: one stood on a pillar out at sea (Kyle, 2026-12-28)
 	return gen._channel_dist(p.x, p.y, river, stream) >= clear + CHANNEL_CLEAR and gen._lake_dist(p.x, p.y) >= clear + CHANNEL_CLEAR
 
 

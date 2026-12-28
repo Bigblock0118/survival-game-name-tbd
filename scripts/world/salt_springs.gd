@@ -130,6 +130,8 @@ static func _place(gen: WorldGenerator, r: Vector2i) -> PackedFloat32Array:
 			continue   # the pool lies in low land, not on a mountain's slope
 		if gen._channel_dist(p.x, p.y, river, stream) < rad + CHANNEL_CLEAR or gen._lake_dist(p.x, p.y) < rad + CHANNEL_CLEAR:
 			continue
+		if Basins.sea_dist_at(p.x, p.y, gen.seed) < rad + Basins.SEA_COAST:
+			continue   # on land only (Kyle, 2026-12-28)
 		var fh := WorldGenerator.natural_height(p.x, p.y, large, detail, hills, ridge, Basins.tilt_at(p.x, p.y, gen.seed), mount)
 		var col := Geology.column(floori(p.x), floori(p.y), gen.seed, geo[0], geo[1])
 		if fh - col.x < MIN_BEDS:

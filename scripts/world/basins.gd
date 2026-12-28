@@ -80,6 +80,7 @@ const SEA_R_LO := 640.0          # a sea basin's water reaches this far from its
 const SEA_R_HI := 940.0
 const SEA_LINK_R := 740.0        # the strait joining two sea basins side by side
 const SEA_WOBBLE := 140.0        # bays and headlands move the shore at most this far
+const SOURCE_DRY := 60.0         # no river or stream rises nearer the shore than this
 const SEA_BLEND := 160.0         # how smoothly two sheets of sea join
 const SEA_COAST := 160.0         # the land comes down to the shore over this many metres
 const SEA_CORNER_R := 900.0      # the open water where four sea basins meet
@@ -1284,6 +1285,7 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 		(bas["avoid"] as Array).append({"pts": ip, "rect": Rect2(lo, hi - lo)})
 	var n := 3 + int(WorldGenerator.hash3(b.x, SALT + 10, b.y, s) * 3.0)
 	var a0 := WorldGenerator.hash3(b.x, SALT + 11, b.y, s) * TAU
+	var sheets := _sheets(Rect2(cell_min(b), Vector2(CELL, CELL)), s)   # a neighbour's sea may run in here
 	for i in n:
 		var ang := a0 + i * TAU / n + (WorldGenerator.hash3(b.x * 7 + i, SALT + 12, b.y, s) - 0.5) * 0.6
 		var near_gap := false
@@ -1300,6 +1302,8 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 			var o := owner_at(p.x, p.y, s)
 			if Vector2i(int(o.x), int(o.y)) != b or o.z < DIVIDE_MARGIN:
 				break
+			if not bas["sea"] and sea_dist(sheets, p.x, p.y, s) < SOURCE_DRY:
+				break   # no river rises in the sea
 			last = dist
 			dist += 24.0
 		if last < lk.z + 300.0:
@@ -1340,6 +1344,8 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 			into = ((bas["chans"][parent] as Dictionary)["lev"] as PackedInt32Array)[at]
 		var lev := _levels(gen, pts, into, bas, RIVER_RISE, fall, PackedFloat32Array(),
 			_sea_flat_index(pts, s) if bas["sea"] else -1, -1 if bas["sea"] or parent >= 0 else _lake_flat_index(pts, lk))
+		if _over_sea(pts, lev, s):
+			continue
 		var ri := _add(bas, RIVER, key, pts, lev, 4.5, 22.0, 2.5, parent, at)
 		if bas["sea"]:
 			(bas["chans"][ri] as Dictionary)["mouth"] = true
@@ -1544,6 +1550,24 @@ static func _end_at_sea(pts: PackedVector2Array, s: int) -> PackedVector2Array:
 		if sea_dist_at(pts[i].x, pts[i].y, s) <= -SEA_IN:
 			return pts.slice(0, i + 1)
 	return PackedVector2Array()
+
+
+## Would a channel stand up out of the sea: its source by the shore or out at
+## sea, or its water above the sea's level past the shore line (Kyle's hot
+## spring on a pillar in the sea, 2026-12-28, was the same mistake)?
+static func _over_sea(pts: PackedVector2Array, lev: PackedInt32Array, s: int) -> bool:
+	var box := Rect2(pts[0], Vector2.ZERO)
+	for p in pts:
+		box = box.expand(p)
+	var sheets := _sheets(box, s, SOURCE_DRY)
+	if sheets.is_empty():
+		return false
+	if sea_dist(sheets, pts[0].x, pts[0].y, s) < SOURCE_DRY:
+		return true
+	for i in range(0, pts.size(), 2):
+		if lev[i] > SEA_LEVEL and sea_dist(sheets, pts[i].x, pts[i].y, s) < 0.0:
+			return true
+	return false
 
 
 static func _key(b: Vector2i, i: int, kind: int) -> int:
@@ -1755,6 +1779,8 @@ static func _add_streams(gen: WorldGenerator, bas: Dictionary, ri: int, count: i
 			if not ok:
 				continue
 			var lev := _levels(gen, pts, rl[vi], bas, STREAM_RISE)
+			if _over_sea(pts, lev, s):
+				continue
 			_add(bas, STREAM, key, pts, lev, WorldGenerator.STREAM_HALF_WIDTH, WorldGenerator.VALLEY_HALF_WIDTH, 2.0, ri, vi)
 			break
 
@@ -1849,6 +1875,8 @@ static func _add_dome_streams(gen: WorldGenerator, bas: Dictionary) -> void:
 			if not _dome_stream_clear(bas, pts, ci):
 				continue
 			var lev := _levels(gen, pts, (ch["lev"] as PackedInt32Array)[vi], bas, STREAM_RISE, 0, dome)
+			if _over_sea(pts, lev, s):
+				continue
 			var parent := ci if int(ch["kind"]) == RIVER else -1
 			var at := _add(bas, STREAM, key, pts, lev, WorldGenerator.STREAM_HALF_WIDTH, WorldGenerator.VALLEY_HALF_WIDTH, 2.0, parent, vi if parent >= 0 else -1)
 			(chans[at] as Dictionary)["dome"] = di / 3
