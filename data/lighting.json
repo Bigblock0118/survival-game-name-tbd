@@ -41,6 +41,18 @@
 		"mist_density": 0.02,
 		"mist_above_m": 2.0
 	},
+	"under_water": {
+		"_about": "The view from under water (UnderwaterView; Kyle, 2026-12-28): murky lakes and ponds (still), blue sea, rivers that show the water flowing, from still_mps of current up to full_mps. silt: how strongly wisps of silt show in fresh water. colour: what far things fade to in full daylight; sight_m: how far you see before they are gone in it; dim_per_m: how fast the light goes with depth (light left = e to the minus depth x this). min_light: the colour's share left on the darkest night. bed_light: how strong the light rippling over the bed is in full sun, gone by bed_light_to_m deep. shafts: the sun's shafts. ease_s: seconds for the look to come in or go.",
+		"still": {"colour": [0.33, 0.36, 0.22], "sight_m": 8.0, "dim_per_m": 0.17},
+		"river": {"colour": [0.27, 0.41, 0.35], "sight_m": 14.0, "dim_per_m": 0.12, "still_mps": 0.05, "full_mps": 0.35},
+		"sea": {"colour": [0.10, 0.37, 0.60], "sight_m": 19.0, "dim_per_m": 0.08},
+		"silt": 0.45,
+		"min_light": 0.03,
+		"bed_light": 0.8,
+		"bed_light_to_m": 10.0,
+		"shafts": 0.13,
+		"ease_s": 0.2
+	},
 	"exposure": 1.0,
 	"eyes": {"max_boost": 2.5, "full_light": 0.6, "dark_s": 20.0, "light_s": 2.0, "local_light": 0.5,
 		"open": {"none": 1.0, "covered": 0.7, "partial": 0.55, "shelter": 0.25, "solid_shelter": 0.15}},
