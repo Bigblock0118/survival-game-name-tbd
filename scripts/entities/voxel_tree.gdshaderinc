@@ -7,6 +7,7 @@
 #include "res://scripts/world/world_origin.gdshaderinc"
 #include "res://scripts/entities/fade_dither.gdshaderinc"
 #include "res://scripts/entities/tree_girth.gdshaderinc"
+#include "res://scripts/entities/tree_wind.gdshaderinc"
 
 // 0-3 lower bark, 4-7 upper bark, 8-11 leaf (data/voxel_trees.json).
 uniform vec3 tones[12] : source_color;
@@ -75,6 +76,16 @@ void vertex() {
 	// In steps, so a tree going over (its own place given) keeps its leaves.
 	vec2 spot = still_at.z > 0.5 ? still_at.xy : MODEL_MATRIX[3].xz + world_origin.xz;
 	tree_seed = floor(fract(dot(spot, vec2(0.1371, 0.0713))) * 64.0) / 64.0;
+	if (bake == 0 && !hidden) {
+		vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float up = wp.y - MODEL_MATRIX[3].y;
+		vec3 push = tree_sway(spot, up);
+		if (leaf) {
+			push += leaf_flutter(wp + world_origin, up);
+		}
+		mat3 m = mat3(MODEL_MATRIX);
+		VERTEX += vec3(dot(m[0], push) / dot(m[0], m[0]), dot(m[1], push) / dot(m[1], m[1]), dot(m[2], push) / dot(m[2], m[2]));
+	}
 }
 
 vec3 bark_colour(vec3 cell) {

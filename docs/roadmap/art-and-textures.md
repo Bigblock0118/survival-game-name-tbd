@@ -45,6 +45,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     De-limbing would build on those two rather than add a third way.
     The voxel trees already keep trunk, branches and leaves as separate parts of each model, so the branches can be shown and taken away on their own.
     How it would work is question 108503.
+- **Trees move in the wind (asked for by Block, 2026-12-28; first draft on main with the overlapping hand-overs):** trunks bend above 3 m and leaves stir, driven by the same wind as the grass, near and far (`docs/design/voxel-trees.md`).
+  Next step: a look on a graphics card, with its frame time.
 - **Old textures refreshed by Kyle with ChatGPT art (2026-12-24, asked for by Kyle):** the legacy item icons and voxel ground models are PR 705; the tree bark, leaf and needle, leaf cards (20 files; end grain is PR 731's) are on branch `claude/project-thread-uecmuj`.
   Still to refresh, in order from the old-textures list: soil, grass, rock and mineral blocks, animal coats and surfaces, flat plant sprites; baked far views of pine, spruce, elm and yew need `tools/trees/bake_built_impostors.gd` run again.
 - **Brighter spring leaves (asked for by Kyle, 2026-12-17; later):** the leaf art is darker than fresh early-spring foliage, which the reference photos show as a light yellow-green.
@@ -230,7 +232,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       Pine, spruce, elm and yew are drawn from their parts within 60 m and as baked far views beyond (`tools/trees/bake_built_impostors.gd`, `far_trees` in `data/far_art.json`): 330 trees past 55 m went from about 1,070,000 triangles to 660.
       **Decided (Block, 2026-12-21, on the previews card):** all three go in, the trees with a 60 m hand-over.
       Dotted crowns at the hand-over (Block's F10 run, 2026-12-26): the far views' spring brightness, parts fading by their tree and the dither's texture reads were fixed and the band narrowed to 6 m (pull request 885, merged on Block's word before his look on a graphics card, 2026-12-26: "can we merge that now and go back to it if it needs testing").
-      Still to check on a real graphics card: a tree inside the 6 m band keeps a faint, fine dot pattern for those few metres (its near parts are more detailed than its far view); if it still shows, next options are a narrower band or a smoother near look at that distance.
+      With the voxel trees the dots came back larger (the far view was brighter than the model and a different shape): the hand-overs now overlap and the far view's light matches (asked for by Block, 2026-12-28; first draft on main with the wind below, `docs/design/voxel-trees.md`).
+      Still to check on a real graphics card: the few dots left at a crown's edge; if they still bother, the next option is handing over further out, which costs frame time.
       Open: questions 1421 to 1423 (spring shoots on far evergreens, ripe grain colour, far sprite brightness).
       **Answered (Block, 2026-12-21):** question 1422 (b), ripe grain a little more golden; built on main after Block approved the previews (`tools/plants/golden_grain.py` recolours the four ripe cereal models, `scenes_voxel.py` carries the same colours, the ripe far sprites are re-baked).
       Still smooth, not items: some placed pieces are built from round parts in code (traps, sap spouts, racks' poles, the placed loom, rope on the haulers, fire stones; question 961).

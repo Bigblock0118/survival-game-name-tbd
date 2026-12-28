@@ -177,9 +177,24 @@ static func _views(t) -> void:
 	for want in [[60.0, 25.0], [30.0, 12.5]]:
 		views.set_tree_distance(want[0])
 		var f_out: Vector2 = far_mat.get_shader_parameter("fade_out")
-		ok = ok and is_equal_approx(f_out.y, want[1]) and f_out.is_equal_approx(imp_mat.get_shader_parameter("fade_in")) \
-			and (near_mat.get_shader_parameter("fade_out") as Vector2).is_equal_approx(far_mat.get_shader_parameter("fade_in"))
-	t.check(ok, "full, lighter and far trees hand over at the same distances, 25 m and 12.5 m on Low")
+		# Each next look is whole before the one before starts to go, or the
+		# sky shows through the crown where their shapes differ.
+		var far_in: Vector2 = imp_mat.get_shader_parameter("fade_in")
+		var light_in: Vector2 = far_mat.get_shader_parameter("fade_in")
+		ok = ok and is_equal_approx(f_out.y, want[1]) and is_equal_approx(far_in.y, f_out.x) \
+			and is_equal_approx(light_in.y, (near_mat.get_shader_parameter("fade_out") as Vector2).x) and light_in.x < light_in.y and far_in.x < far_in.y
+	t.check(ok, "full, lighter and far trees overlap as they hand over, out to 25 m and 12.5 m on Low")
+	t.check(float(imp_mat.get_shader_parameter("sway")) == 1.0 and is_equal_approx(float(imp_mat.get_shader_parameter("specular_v")), 0.1)
+		and is_equal_approx(float(imp_mat.get_shader_parameter("shade")), float(VoxelTrees.look("beech").get("far_shade", 0.0))),
+		"the far view sways with the model and takes its matt light and brightness")
+	var bending := true
+	for code_of in [VoxelTrees.SHADER, VoxelTrees.OPEN_SHADER, "res://scripts/entities/tree_impostor.gdshader"]:
+		var names: Array = (load(code_of) as Shader).get_shader_uniform_list().map(func(u): return String(u["name"]))
+		var src := FileAccess.get_file_as_string(code_of)
+		if code_of != "res://scripts/entities/tree_impostor.gdshader":
+			src = FileAccess.get_file_as_string("res://scripts/entities/voxel_tree.gdshaderinc")
+		bending = bending and src.contains("tree_wind.gdshaderinc") and src.contains("tree_sway(") and not names.is_empty()
+	t.check(bending, "both voxel tree shaders and the far view bend in the wind, and compile")
 	views.set_tree_distance(60.0)
 	# Right by the camera the lighter copy is there too, only for its shadow.
 	views.shadows = true

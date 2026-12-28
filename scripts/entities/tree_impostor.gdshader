@@ -14,6 +14,7 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/world/season.gdshaderinc"
 #include "res://scripts/world/world_origin.gdshaderinc"
+#include "res://scripts/entities/tree_wind.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 // The bare tree in the same frames (the bake tools' `_bare.png`); a species
@@ -27,6 +28,8 @@ uniform float half_w = 4.0;
 uniform float y0 = 0.0;
 uniform float y1 = 12.0;
 uniform float roughness_v = 0.9;
+// The model's own shine; a voxel tree's cells are matt (voxel_tree.gdshaderinc).
+uniform float specular_v = 0.5;
 // Pixels with less cover than this are cut out (textures.json impostor
 // "scissor"; the built trees' fine sprays want less than the pack trees).
 uniform float scissor = 0.5;
@@ -42,6 +45,8 @@ uniform bool deciduous = false;
 uniform vec3 autumn_col = vec3(0.8, 0.6, 0.2);
 uniform vec4 leaf_turn = vec4(0.2, 0.6, 0.45, 0.95);
 uniform vec3 twig_col = vec3(0.24, 0.21, 0.19);
+// 1 where the near model bends in the wind (the voxel trees), else 0.
+uniform float sway = 0.0;
 // Fresh spring leaves (Kyle, 2026-12-19): SeasonLook.model_lift().
 uniform vec3 spring_lift = vec3(0.45, 1.22, 1.12);
 
@@ -53,6 +58,9 @@ varying flat float tree_seed;
 
 // The smallest a small clump of falling leaves is drawn, in pixels.
 const float LEAF_CLUMP_PX = 5.0;
+
+// Far trees stop swaying between these distances: a pixel of it only shimmers.
+const vec2 SWAY_FAR_M = vec2(60.0, 100.0);
 
 // Smooth noise, 0..1, one value a metre of `p`.
 float clump_noise(vec2 p, float seed) {
@@ -94,6 +102,14 @@ void vertex() {
 	// leaves the shadow it throws where it was and the crown in front of it.
 	if (distance(CAMERA_POSITION_WORLD, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01) {
 		VERTEX -= normalize((inverse(MODEL_MATRIX) * vec4(CAMERA_DIRECTION_WORLD, 0.0)).xyz) * half_w * (0.4 + 1.3 * (1.0 - UV.y));
+	}
+	// The top of the quad leans with the wind as the model's crown does
+	// (0.8: a straight lean meets the model's curved bend mid-crown).
+	float lean = sway * (1.0 - smoothstep(SWAY_FAR_M.x, SWAY_FAR_M.y, distance(origin, MAIN_CAM_INV_VIEW_MATRIX[3].xyz)));
+	if (lean > 0.0) {
+		vec3 push = tree_sway(origin.xz + world_origin.xz, y1 * length(MODEL_MATRIX[1].xyz)) * (0.8 * lean * (1.0 - UV.y));
+		mat3 m = mat3(MODEL_MATRIX);
+		VERTEX += vec3(dot(m[0], push) / dot(m[0], m[0]), dot(m[1], push) / dot(m[1], m[1]), dot(m[2], push) / dot(m[2], m[2]));
 	}
 	NORMAL = vec3(d.x, 0.0, d.y);
 	TANGENT = right;
@@ -188,6 +204,7 @@ void fragment() {
 	// crown takes the light as evenly as the many-layered model does.
 	NORMAL = normalize(mix(normalize((VIEW_MATRIX * vec4(MODEL_NORMAL_MATRIX * n, 0.0)).xyz), NORMAL, normal_flat));
 	ROUGHNESS = roughness_v;
+	SPECULAR = specular_v;
 	if (dither_out) {
 		discard;
 	}

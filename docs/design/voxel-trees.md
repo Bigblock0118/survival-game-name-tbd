@@ -16,6 +16,12 @@ This is how the game works right now: an early draft that may change. When a bra
   A crown with limbs is a shell of leaves about 0.9 m thick, open underneath, with leaves round the twigs' ends, so the limbs show from below and the outline stays the same.
 - A trunk thicker or thinner than the model's is so all the way up: in full to 0.3 of the height, less and less to the top (the `girth` heights in `data/textures/voxel_trees.json`), so it narrows evenly (Kyle, 2026-12-28: "thick to thin tree should be smoother"; it used to end at 0.3, a bottle's shoulder).
 - Three looks by distance, handed over by the usual dither: the full model within 12 m, one with 20 cm leaf cells (the same 10 cm wood) to 25 m, and a baked far view beyond.
+  Each hand-over overlaps (Block, 2026-12-28: dotted leaves): the next look fades in while the one before is still whole, and only then does that one fade out, so the sky never shows through a crown where their shapes differ (`EntityViews._tree_far_in`, `_set_tree_fades`).
+  The far view is matt like the model and each species has a brightness to match it (`data/voxel_trees.json` "far_shade", measured side by side).
+  A few dots stay at a crown's edge where the model reaches past the flat far picture, since a crown's near side looks taller from below than a picture at its trunk.
+- Trees move in the wind (Block, 2026-12-28; `tree_wind.gdshaderinc`, the globals the grass uses): above 3 m a tree bends downwind, about 15 cm at the top of a 10 m tree and 45 cm at 18 m in a full wind, and its leaf cells stir a few centimetres.
+  Below 3 m the trunk is still, where nests, sap taps and blazes are drawn and an axe lands.
+  The far view takes the same bend, easing off from 60 m to 100 m, and shadows move with the trees.
   The Graphics option Tree detail distance scales both: 25 m at 60, about 19 m at 45, 12.5 m at 30 (Low), with the full model within at most 60% of that (`EntityViews.set_tree_distance`).
 - Within 12 m a tree throws its shadow from the lighter copy, not the full model, since the shadow passes draw every triangle again (`EntityViews._tree_throws_shadow`; `light_copy` in `voxel_tree.gdshaderinc`).
   There the lighter leaves move 15 cm away from the light, so they don't blotch the finer crown in front of them.
