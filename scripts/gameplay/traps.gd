@@ -49,6 +49,35 @@ static func is_sprung(e: Dictionary) -> bool:
 	return bool(e.get("sprung", false))
 
 
+## True when a water trap set at sea has been left dry by the ebb (question
+## 2457): no catch while stranded, and it starts again once the sea covers it.
+## Checks the tide at `hour` when rolling past hours (Traps.step) with a live
+## climate, or the world's current tide_m when checking now (target hints,
+## WalkIns, or tests in a fixed climate). Freshwater traps are never stranded.
+static func stranded(a: GameAuthority, e: Dictionary, hour: float = NAN) -> bool:
+	if a == null or a.world == null or not in_water(str(e.get("kind", ""))):
+		return false
+	var w: VoxelWorld = a.world
+	var pos: Vector3 = e["pos"]
+	if not Sea.at(w, floori(pos.x), floori(pos.z)):
+		return false
+	var mx: int = floori(pos.x * 2.0)
+	var mz: int = floori(pos.z * 2.0)
+	var bed: float = w.ground_height_at(pos.x, pos.z, pos.y + 1.0)
+	var my: int = floori((bed + 0.1) * 2.0)
+	if w.get_micro(mx, my, mz) != VoxelDefs.WATER:
+		return true
+	if is_nan(hour) or Climate.is_fixed():
+		return not Sea.water_left(w, mx, my, mz)
+	var top: int = my
+	var fall: int = ceili(float(GameData.climate("tides").get("spring_range_m", 2.0)) * 2.0)
+	while top - my < fall and w.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
+		top += 1
+	if top - my >= fall:
+		return false
+	return (my + 0.5) * 0.5 >= (top + 1) * 0.5 + Sea.tide_m(hour)
+
+
 ## Right click a trap item onto the ground (land traps) or onto water.
 static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var inv := a.inventory(pid)
@@ -216,6 +245,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	while a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		e["rolled_h"] = float(e["rolled_h"]) + 1.0
 		var hour := int(floor(float(e["rolled_h"])))
+		if in_water(e["kind"]) and stranded(a, e, float(e["rolled_h"])):
+			continue   # ebb left it dry: no catch this hour (question 2457)
 		if in_water(e["kind"]) and Ice.trap_frozen(a, e, float(e["rolled_h"])):
 			continue   # frozen in: no catch this hour (question 126)
 		var k := 0
