@@ -167,6 +167,7 @@ static func _together(t, site: Vector3i) -> void:
 					var root := Node3D.new()
 					dv.build(ents.get_entity(k), root)
 					roots.append(root)
+				SpinParts.follow((dv._pieces[sid]["parts"] as Array)[0], {"a0": 1.0, "rate": 0.0, "t0": 0.0})   # laid at another moment
 				var step := func() -> void:
 					dv._rate_t = DriveViews.RATE_S
 					dv.process(0.0, ents, p, false)
@@ -177,6 +178,11 @@ static func _together(t, site: Vector3i) -> void:
 					if float(s["lift"]) == 0.0 and float(s["rock"]) == 0.0 and not _spin(roots[2], s).is_equal_approx(shaft):
 						wrong.append(_spin(roots[2], s))
 				t.check(shaft.length() > 0.1 and wrong.is_empty() and not (dv._pieces[id]["line"]["parts"] as Array).is_empty(), "a %s facing %d with its shaft at %d turns with it, the same way and as fast (shaft %s, wrong %s)" % [row[1], turn * 90, int(side), str(shaft), str(wrong)])
+				var off := 0.0
+				var at := SpinParts.now()
+				for s: Dictionary in (dv._pieces[id]["parts"] as Array) + (dv._pieces[id]["line"]["parts"] as Array):
+					off = maxf(off, absf(angle_difference(SpinParts.angle(s, at), SpinParts.angle((dv._pieces[sid]["parts"] as Array)[0], at))))
+				t.check(off < 0.01, "and stands at the shaft's own angle, so the shaft runs straight on into it (%.3f)" % off)
 				ents.get_entity(id)["w"] = 0.0
 				step.call()
 				var join := _spin(roots[2], (dv._pieces[id]["line"]["parts"] as Array)[0])

@@ -56,6 +56,7 @@ const CRANK_RAD_S := 6.0
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
 var _rate_t := 0.0
+var _aligned := false # every joined run's parts stand at one angle (_align)
 var _ends_ver := -1   # the drive pieces' version the machines' ends were last looked at
 var _epoch := 0.0   # SpinParts.epoch() the parts are anchored to
 var _throws := {}   # clutch id -> its record, while its lever is swinging
@@ -366,6 +367,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 			_join_ends(rec, e, DriveTrain.nets(_ents, _nets)["cell"])
 		_turn(rec, e)
 	_pieces[id] = rec
+	_aligned = false
 	_rate_t = RATE_S   # work the speeds out again next frame
 
 
@@ -422,7 +424,10 @@ func _turn(rec: Dictionary, e: Dictionary) -> void:
 	if Grindstones.is_grindstone(e):
 		return   # the stone goes by whoever grinds on it
 	var works := float(e.get("w", 0.0)) > 0.0 or str(e.get("kind", "")) == "fan"
-	_set_rate(rec, line if works and line > 0.0 else machine_rate(e))
+	var own := line if works and line > 0.0 else machine_rate(e)
+	if own == line and not is_equal_approx(float(rec["rate"]), own):
+		_aligned = false   # it joins in with its shaft: at the shaft's angle
+	_set_rate(rec, own)
 
 
 ## The part each machine's own shaft is drawn with, where a side belt's
@@ -683,6 +688,29 @@ func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: boo
 				_clutch_rates(ents, n, id, rec)
 				continue
 			_set_rate(rec, _net_rate(ents, n, id))
+		if moved or not _aligned:
+			_aligned = true
+			_align(n)
+
+
+## Every part that turns with a joined run stands at one angle, so a square
+## shaft runs straight on through its joints whenever its pieces were laid.
+## Only after something was drawn, laid or taken up: they keep step from then.
+func _align(n: Dictionary) -> void:
+	var lead := {}   # [network, speed] -> the part the others follow (a treadwheel turns slower than its shaft)
+	for id in _pieces:
+		var net := int((n["net_of"] as Dictionary).get(id, -1))
+		if net < 0:
+			continue
+		var rec: Dictionary = _pieces[id]
+		var groups: Array = rec["sides"] if rec.has("sides") else [rec, rec.get("line", {})]
+		for g: Dictionary in groups:
+			for s: Dictionary in g.get("parts", []):
+				var key := Vector2(net, float(s["rate"]))
+				if lead.has(key):
+					SpinParts.follow(s, lead[key])
+				else:
+					lead[key] = s
 
 
 ## How fast the parts of piece `id`'s network turn.
