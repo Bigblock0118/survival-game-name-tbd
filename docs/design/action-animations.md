@@ -52,7 +52,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Rebuilding a remote body for clothing or character appearance retains its motion phase, stance state, joint offsets, facing and emote, with the new body's own scale.
   All five other baked clips and the first-person eat clip are unchanged.
 
-- The hands between swings, first person (asked for by Block, 2026-12-28; first draft on branch `claude/tool-weight-idle`; `HandCarry`, `scripts/player/hand_carry.gd`, numbers in `data/motions.json` "fp_carry").
+- The hands between swings, first person (asked for by Block, 2026-12-28; first draft on main, pull request 1175; `HandCarry`, `scripts/player/hand_carry.gd`, numbers in `data/motions.json` "fp_carry").
   They breathe at rest, bob in a figure of eight with each pair of steps on the ground, and the tool drops lower at a sprint.
   They lag 1 to 3 degrees behind a turn of the head, more for a heavier item, and a new item in the main hand comes up from below in 0.18 s.
   While a piece is held up and worked place by place they stay still, so the hand stays on the piece.
