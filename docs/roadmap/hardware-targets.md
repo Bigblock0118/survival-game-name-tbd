@@ -123,6 +123,18 @@ Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sp
 - Models built behind the loading screen are kept in a ZSTD-compressed file in the user folder between runs, named by a hash of the model files and the builder (decided by Block, 2026-12-27, question 93303 (a)); first draft on main (pull request 1123; `ModelCache`, `46.84 MB` on disk, `EntityViews.prewarm_models()` `10.1 s` cold / `~8.9 s` build-only vs `5.4 s` warm on an i7-12700F, 20 threads).
 - Not part of this pass: the wildwood's far tree pictures (uncompressed, no mipmaps; its own thread), far views of built trees, a node each for far logs, stumps, fires and traps (question 1122).
 
+## Partly built: the land loading pass (2026-12-28)
+
+Asked for by Kyle (2026-12-28: "making chunk of land load faster"); first draft on branch `claude/project-thread-lpx9gz` (pull request 1090); report `docs/report/2026-12-28-land-loading.md`.
+Measured first on `main` f9a6631a0 (4-core cloud machine, no graphics card, held to 60 frames a second): on High, land came in at about 18 chunk columns a second, half of what a flight at 14 m/s uncovers, and the worker threads stood idle most of the time.
+
+- **A chunk column's blocks are filled about nine times faster, the same blocks** (the granite under the beds in runs and whole chunks; the generation fingerprint is unchanged, no save change).
+- **The chunk mesher keeps its share of the worker threads busy**: lanes that go straight on to the next chunk, at high priority (the engine ran its low priority tasks on one thread of four), with finished meshes uploaded before the next are sent.
+- **New land goes first**: ahead of chunks meshed again for their ground group, and not held up behind columns whose region is still being made; a player's edit goes ahead of both.
+- Flying at 14 m/s on High there, the nearest land not drawn yet was about 290 m off where it had been about 180 m (the view is 300 m), and after a longer view was chosen its land was in after about 19 s where it took 49 s.
+- Next step: Kyle's PC, where the graphics card draws too (a flight and a jump on High, and an F10 run), since nothing here measured drawing.
+- Not part of this pass: making a region's own data and entities faster (land waits on its region when flying far; `docs/design/regions-on-demand.md`), and meshing a chunk only once when it comes in at the view's edge (it is meshed again for its ground group when that joins, 95 KB of arrays a chunk being too much to keep).
+
 ## Test machines
 
 The machines Block has, and the tier each one stands for:

@@ -107,13 +107,29 @@ static func note(state: Dictionary, part: String, k: Vector2i) -> void:
 static func put(a: GameAuthority, part: String, k: Vector2i, v: Variant) -> void:
 	if not a.trails.has(part):
 		a.trails[part] = {}
-	(a.trails[part] as Dictionary)[k] = v
+	var d: Dictionary = a.trails[part]
+	if part == "wear" and not d.has(k) and int(a.trails.get("_by_col_n", -1)) == d.size():
+		# `restamp`'s index of worn columns, kept in step: making it again
+		# for every new trail column cost each filled chunk column half a
+		# millisecond while new land came in (the land loading pass, 2026-12-28).
+		var by_col: Dictionary = a.trails["_by_col"]
+		var key := Vector2i(k.x >> 4, k.y >> 4)
+		if not by_col.has(key):
+			by_col[key] = []
+		(by_col[key] as Array).append(k)
+		a.trails["_by_col_n"] = d.size() + 1
+	d[k] = v
 	note(a.trails, part, k)
 
 
 ## Drop column k of `part`, noted for co-op when it was there.
 static func drop(a: GameAuthority, part: String, k: Vector2i) -> void:
 	if (a.trails.get(part, {}) as Dictionary).erase(k):
+		if part == "wear" and int(a.trails.get("_by_col_n", -1)) == (a.trails[part] as Dictionary).size() + 1:
+			var list = (a.trails["_by_col"] as Dictionary).get(Vector2i(k.x >> 4, k.y >> 4))
+			if list != null:
+				(list as Array).erase(k)
+			a.trails["_by_col_n"] = (a.trails[part] as Dictionary).size()
 		note(a.trails, part, k)
 
 
