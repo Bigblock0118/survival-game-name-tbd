@@ -68,7 +68,8 @@ static func _data(t) -> void:
 			bad.append(e)
 	t.check(bad.is_empty(), "data/fighting.json names only real weapons and loot (%s)" % str(bad))
 	t.check(Systems.owns(Bandits.TYPE) and Systems.hook(Bandits.TYPE, "hint").is_valid(), "bandits are a registered type with a target box")
-	t.check(not Systems.hook(Bandits.TYPE, "interact").is_valid(), "bandits have no E: there is no trading with them")
+	var r := Bandits.interact(t.authority, 1, 0, {})
+	t.check(not r.get("ok", false) and r.get("action", "") != "open_trade", "E on a bandit opens no trade: there is no talking to them")
 	t.check(Fighters.max_hp() >= 80.0 and Fighters.max_hp() <= 120.0, "a person is about as strong as a player (question 2271)")
 
 

@@ -234,10 +234,16 @@ static func carried(e: Dictionary) -> Array:
 	return (e.get("loot", []) as Array) + (e.get("taken", []) as Array)
 
 
+## E on one of the ash-marked: there is no talking to them.
+static func interact(a: GameAuthority, pid: int, _id: int, _e: Dictionary) -> Dictionary:
+	return a._fail(pid, "The ash-marked won't trade or talk. Fight them off, or get away to a band's camp.")
+
+
 static func system_hooks() -> Dictionary:
 	return {
 		"types": {TYPE: {
 			"aabb": Settlements.aabb_of,
+			"interact": interact,
 			"hint": BanditHints.fill,
 			"mesh": PeopleViews.mesh_for,
 			"spot": false,
