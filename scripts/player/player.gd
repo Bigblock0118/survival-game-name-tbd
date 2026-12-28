@@ -1587,7 +1587,7 @@ func _draw_ghost() -> void:
 	for bx in _ghost["boxes"]:
 		_ghost_box((bx as AABB).grow(0.01), line, good)
 	if not solids.is_empty():
-		var tint := Color(col.r, col.g, col.b, 0.10 if good else 0.09)
+		var tint := Color(col.r, col.g, col.b, 0.045 if good else 0.04)
 		_fill_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		PlaceGhost.fill(_fill_mesh, solids, tint)
 		_fill_mesh.surface_end()
