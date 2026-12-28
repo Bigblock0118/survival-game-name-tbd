@@ -2,7 +2,7 @@
 
 Asked for by Kyle (2026-12-28: "new winter dangers"); he picked blizzards, frostbite, hungrier wolves and thin ice from a list of six.
 Heavy snow on roofs and avalanches were on the same list and were not picked.
-Status: first draft on branch `claude/project-thread-at5tq6` (pull request 1057); the design is in [docs/design/winter-dangers.md](../design/winter-dangers.md), and its numbers, as built until a playtest, are questions 105701 to 105704.
+Status: first draft on main (pull request 1136, carrying Kyle's pull request 1057); the design is in [docs/design/winter-dangers.md](../design/winter-dangers.md), and its numbers, as built until a playtest, are questions 113601 to 113604.
 Next step: the storm's frame time and the thin ice looked at on a graphics card by Kyle or Block.
 
 What Kyle picked, as it was put to him:
