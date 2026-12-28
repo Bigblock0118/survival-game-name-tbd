@@ -253,6 +253,17 @@ static func _strandings(t, a: GameAuthority, shore: Vector2, toward: Vector2) ->
 				"the F6 whale lies within reach of the player")
 			a.entities.remove(int(ce["id"]))
 	t.check(ReplicaAuthority.args_ok("debug_strand_whale", []), "a co-op client's F6 button reaches the host")
+	# The F6 crab button (Kyle, 2026-12-28, testing crabs): one on the sea
+	# bed near the player, where a crab can live.
+	var crab_id := Animals.debug_spawn_near(a, pid, "edible_crab")
+	var crab := a.entities.get_entity(crab_id) if crab_id >= 0 else {}
+	t.check(not crab.is_empty() and crab["species"] == "edible_crab"
+		and Animals.habitat_spot(a, "edible_crab", crab["pos"].x, crab["pos"].z) != null
+		and Vector2(crab["pos"].x, crab["pos"].z).distance_to(Vector2(pl["pos"].x, pl["pos"].z)) <= 62.0
+		and ReplicaAuthority.args_ok("debug_spawn_crab", []),
+		"the F6 button puts an edible crab on the sea bed near the player, for clients too")
+	if crab_id >= 0:
+		a.entities.remove(crab_id)
 	var sc := Strandings.cfg()
 	t.check(float(sc["after_storm_chance"]) > float(sc["chance_per_day"]) * 4.0,
 		"whales wash up most often after a storm")
