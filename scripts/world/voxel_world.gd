@@ -435,7 +435,7 @@ func prefill_start(cols: Array) -> int:
 	var job := {"todo": todo}
 	job["gid"] = WorkerThreadPool.add_group_task(func(i: int) -> void:
 		if columns.has(todo[i]):
-			g.fill_column(todo[i]), todo.size(), WorkerThreads.fill_count(), true, "worldfill_async")
+			g.fill_column(todo[i]), todo.size(), WorkerThreads.land_count(), true, "worldfill_async")
 	_async_jobs.append(job)
 	for cc in todo:
 		_async_fill[cc] = job

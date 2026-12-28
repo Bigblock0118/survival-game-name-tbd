@@ -166,7 +166,27 @@ static func _queue_order(t) -> void:
 		dist.append(ChunkRenderer._col_dist(cc, Vector3(600, 0, 600)) + (ChunkRenderer.REFETCH_LATER_M if r._refetch.has(cc) else 0.0))
 	var order := ChunkRenderer.nearest_first(kept, dist)
 	t.check(order == [far, near], "land not drawn yet queues ahead of a nearer chunk meshed again for its ground group")
-	t.check(r.max_in_flight >= 2 and r.fill_batch >= 12 and WorkerThreads.mesh_count() >= 1 and WorkerThreads.mesh_count() <= WorkerThreads.count()
-		and WorkerThreads.fill_count() >= 1 and WorkerThreads.fill_count() <= WorkerThreads.count(),
-		"the mesh and fill workers' shares of the threads are within the pool (%d in flight, %d columns a batch)" % [r.max_in_flight, r.fill_batch])
+	t.check(r.max_in_flight == r.max_lanes * ChunkRenderer.IN_FLIGHT_PER_LANE and r.fill_batch >= 12 and WorkerThreads.land_count() >= 1
+		and WorkerThreads.land_count() <= maxi(1, WorkerThreads.count() / 2 + 1),
+		"the mesh lanes and fill batches take half the threads (%d lanes, %d in flight, %d columns a batch)" % [r.max_lanes, r.max_in_flight, r.fill_batch])
+	# The lanes mesh what they are sent, each chunk once, and stop when none is left.
+	var w: VoxelWorld = t.world
+	var sent: Array = []
+	for cy in w.levels(30, 30):
+		var cc := Vector3i(30, cy, 30)
+		if w.chunk_needs_mesh(cc):
+			sent.append(cc)
+			r._send(w.snapshot_for_mesh(cc))
+	for task in r._tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
+	r._tasks.clear()
+	var got := {}
+	for res in r._results:
+		got[res["coord"]] = int(got.get(res["coord"], 0)) + 1
+	var once := got.size() == sent.size()
+	for cc in sent:
+		if int(got.get(cc, 0)) != 1:
+			once = false
+	t.check(not sent.is_empty() and once and r._lanes == 0 and r._lane_queue.is_empty(),
+		"the mesh lanes mesh each chunk sent once and end when none is left (%d chunks)" % sent.size())
 	r.free()
