@@ -162,6 +162,8 @@ static func _cave_finds(gen: WorldGenerator, cc: Vector2i) -> Array:
 			if roll < bone:
 				out.append(WorldGenerator._item(Gathering.stack_of("bone", "bone", "sound"), pos))
 			elif roll < bone + ochre:
+				if not _is_rock(gen.gen_ground(x, y0 - 1, z)):
+					continue   # a clay patch: seams show only in the rock (Kyle, 2026-12-28)
 				out.append(Gathering.make_plant("ochre_seam", pos))
 			elif roll < bone + ochre + chert:
 				var cave_stone := "flint" if WorldGenerator.hash3(x, y0 - Basins.LIFT, z, gen.seed + Caves.SALT + 8) < CAVE_FLINT else "chert"
@@ -276,19 +278,18 @@ const MEADOW_TREES := 0.15
 ## tree's cell kept in its position: floor(pos / 5)).
 ## The northern forests' tree shares (Block's biome list, number 4; first
 ## draft, the numbers are open: question 4401). North of
-## WorldGenerator.MIXED_FROM_DEG the oaks, elms and yews give way: up to
+## WorldGenerator.MIXED_FROM_DEG the oaks, ashes, maples, elms and yews give way: up to
 ## MIXED_CONIFER of them at the mixed forest's south edge, MIXED_CONIFER_N
 ## at the taiga's, become pine, spruce or birch (MIXED_SPLIT: spruce, then
-## pine, the rest birch). In the taiga every tree is spruce, pine, birch or
-## larch (TAIGA_SPLIT), and its pines and spruces of higher ground are
-## larch or birch now and then (TAIGA_HILL_LARCH, TAIGA_HILL_BIRCH). Hashes of their own, so every tree south of the
-## north keeps its place, species and size.
+## pine, the rest birch). The taiga's own trees come from Woodlands.TAIGA_MIX.
+## Hashes of their own, so every tree south of the north keeps its place,
+## species and size.
 const MIXED_CONIFER := 0.3
 const MIXED_CONIFER_N := 0.75
 const MIXED_SPLIT := [0.4, 0.75]
-const TAIGA_SPLIT := [0.45, 0.72, 0.88]
-const TAIGA_HILL_LARCH := 0.15
-const TAIGA_HILL_BIRCH := 0.12
+## The broadleaves a kind of wood gives (Woodlands) that the elms by the water,
+## the odd yew, the mixed forest's conifers and the wildwood take the place of.
+const BROADLEAVES := ["oak", "birch", "ash", "maple"]
 ## Bilberry's share of its moor density on the taiga's floor.
 const TAIGA_BILBERRY := 0.5
 
@@ -297,31 +298,10 @@ const TAIGA_BILBERRY := 0.5
 ## the species `sp` and `height` it would have had further south.
 static func _northern(gen: WorldGenerator, forest: FastNoiseLite, x: int, z: int, gx: int, gz: int, sp: String, height: float) -> Array:
 	var mx := WorldGenerator.mixed_north(x, z, forest)
-	if mx <= 0.0:
+	if mx <= 0.0 or not sp in ["oak", "elm", "yew", "ash", "maple"]:
 		return [sp, height]
-	var tg := WorldGenerator.taiga(x, z, forest)
 	var h01 := WorldGenerator.hash3(gx, 14, gz, gen.seed)
-	var roll := WorldGenerator.hash3(gx, 23, gz, gen.seed)
 	var pick := WorldGenerator.hash3(gx, 24, gz, gen.seed)
-	var broad := sp == "oak" or sp == "birch" or sp == "elm" or sp == "yew"
-	if roll < tg:
-		if not broad:
-			# The pines and spruces (on higher ground and the hills), the odd
-			# one a larch or a birch.
-			if pick < TAIGA_HILL_LARCH:
-				return ["larch", 13.0 + h01 * 6.0]
-			if pick > 1.0 - TAIGA_HILL_BIRCH:
-				return ["birch", 9.0 + h01 * 5.0]
-			return [sp, height]
-		if pick < TAIGA_SPLIT[0]:
-			return ["spruce", 11.0 + h01 * 7.0]
-		if pick < TAIGA_SPLIT[1]:
-			return ["pine", 11.0 + h01 * 6.0]
-		if pick < TAIGA_SPLIT[2]:
-			return ["birch", 9.0 + h01 * 5.0]
-		return ["larch", 13.0 + h01 * 6.0]
-	if sp == "birch" or not broad:
-		return [sp, height]
 	if WorldGenerator.hash3(gx, 25, gz, gen.seed) < mx * lerpf(MIXED_CONIFER, MIXED_CONIFER_N, WorldGenerator.north_frac(z)):
 		if pick < MIXED_SPLIT[0]:
 			return ["spruce", 11.0 + h01 * 6.0]
@@ -343,6 +323,9 @@ const WILDWOOD_FRUIT := 0.3
 
 static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array:
 	var out: Array = []
+	if gen._geo_main.is_empty():
+		gen._geo_main = Geology.noises(gen.seed)
+	var geo := gen._geo_main
 	var cell := 5
 	var forest: FastNoiseLite = n["forest"]
 	var species_n: FastNoiseLite = n["species"]
@@ -402,11 +385,24 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			else:
 				sp = "oak" if hs < 0.55 else "birch"
 				height = 9.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 5.0
+			# Outside the first map the ground picks the kind of wood instead:
+			# oak, birch, pine, spruce, ash, yew or larch (Woodlands; Kyle, 2026-12-28).
+			var in_taiga := false
+			var woods := Woodlands.share(x, z)
+			var kinds := woods > 0.0 and WorldGenerator.hash3(gx, 26, gz, gen.seed) < woods
+			if kinds:
+				var tg := WorldGenerator.taiga(x, z, forest) if z < 0 else 0.0
+				in_taiga = WorldGenerator.hash3(gx, 23, gz, gen.seed) < tg
+				var kw := Woodlands.weights(x, z, y, gen.seed, n, geo, tg)
+				sp = Woodlands.species(kw, WorldGenerator.hash3(gx, 27, gz, gen.seed), WorldGenerator.hash3(gx, 28, gz, gen.seed), in_taiga)
+				height = Woodlands.height(sp, WorldGenerator.hash3(gx, 14, gz, gen.seed))
 			# Bow woods (M4.1): elms along the lowland waters, the odd yew
 			# under the forest canopy. A separate hash, so every other tree
 			# keeps its place and size.
 			var hb := WorldGenerator.hash3(gx, 18, gz, gen.seed)
-			if sp == "oak" or sp == "birch":
+			if in_taiga:
+				pass   # (neither grows so far north)
+			elif sp in BROADLEAVES:
 				if hb < 0.3 and gen._wdist(x, z) < 40.0:
 					sp = "elm"
 					height = 12.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 5.0
@@ -417,8 +413,13 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 				sp = "yew"
 				height = 6.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 4.0
 			# The northern forests (Block's biome list, number 4): the mixed
-			# forest's conifers and birches, then the taiga's (_northern).
-			if z < 0:
+			# forest's conifers and birches (_northern); the taiga's trees are
+			# picked above.
+			if kinds and sp in BROADLEAVES and flood_wd < 0.0 and not in_taiga and gen._wdist(x, z) < Woodlands.ALDER_M \
+					and WorldGenerator.hash3(gx, 29, gz, gen.seed) < Woodlands.ALDER_SHARE:
+				sp = "alder"   # alders line the water
+				height = 11.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 6.0
+			if z < 0 and not in_taiga:
 				var north := _northern(gen, forest, x, z, gx, gz, sp, height)
 				sp = north[0]
 				height = north[1]
@@ -426,11 +427,11 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# linden take the lowland wood's place, taller and wider apart
 			# (WILDWOOD_KEEP of the cells), with the odd oak among them. Elms
 			# by the water and yews stay.
-			# Pines and spruces off the hills give way too (the hills keep
-			# theirs: question 3306).
+			# Pines and spruces off the hills give way too; the hills keep their
+			# own woods (question 3306).
 			var big := false
 			var small := false
-			if sp == "oak" or sp == "birch" or ((sp == "pine" or sp == "spruce") and ww > 0.0 and WorldGenerator.hill_mask(x, z, hills) <= 0.5):
+			if (sp in BROADLEAVES or sp == "pine" or sp == "spruce") and ww > 0.0 and WorldGenerator.hill_mask(x, z, hills) <= 0.5:
 				var open_c := WorldGenerator.canopy(x, z, forest, plains)
 				var h01 := WorldGenerator.hash3(gx, 14, gz, gen.seed)
 				# Where the wildwood thins out (its blending edge, and the
@@ -447,11 +448,12 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 					if roll > p * WILDWOOD_KEEP:
 						continue
 					var hw := WorldGenerator.hash3(gx, 20, gz, gen.seed)
-					if hw < 0.46:
+					var beech := Woodlands.beech_share(x, z, gen.seed, n, geo)
+					if hw < beech:
 						sp = "beech"
 						height = 15.0 + h01 * 6.0
 						big = true
-					elif hw < 0.7:
+					elif hw < Woodlands.WILD_TWO:
 						sp = "linden"
 						height = 14.0 + h01 * 5.0
 						big = true
@@ -726,6 +728,13 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				var cond := "flawed" if hc < 0.15 else ("weathered" if hc < 0.4 else "sound")
 				var oc_stone := "flint" if WorldGenerator.hash3(gx, 56, gz, gen.seed) < OUTCROP_FLINT else "chert"
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", oc_stone, cond), g))
+	# The blocks something lies on already by an outcrop: no ochre seam or
+	# pyrite nodule comes up on a chert stone.
+	var lain := {}
+	if not near_oc.is_empty():
+		for e in out:
+			if e["type"] == "item":
+				lain[Vector2i(floori(e["pos"].x), floori(e["pos"].z))] = true
 	cell = 7
 	# Plants grow in patches and clumps (PlantPlacement); one stand per block.
 	var taken := {}
@@ -794,9 +803,13 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			for e in stands:
 				var ep: Vector3 = e["pos"]
 				var b := Vector2i(floori(ep.x), floori(ep.z))
+				if where == "outcrop" and lain.has(b):
+					continue
 				if r.has_point(b) and not taken.has(b) and _free_site(gen, ep, logs):
 					taken[b] = true
 					out.append(e)
+		if sp == "ramps":
+			out.append_array(_place_wildwood_ramps(gen, taken, r, logs))
 	return out
 
 
@@ -941,9 +954,10 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 			return 1.0 if dist >= 1.3 and dist < WorldGenerator.STREAM_HALF_WIDTH - 0.2 else 0.0
 		"forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry":
 			return 1.0
-		"outcrop_edge":
-			var orr := WorldGenerator.outcrop_r(x, z, gen._outcrop_noise, gen._hab_oc)
-			return 1.0 if orr >= 0.95 and orr < 1.4 else 0.0
+		"outcrop":
+			# The bare middle of a limestone outcrop, where the ground has no
+			# soil (_plant_site checks for the rock itself).
+			return 1.0 if WorldGenerator.outcrop_r(x, z, gen._outcrop_noise, gen._hab_oc) < WorldGenerator.OUTCROP_BARE else 0.0
 		"floodplain":
 			# The flood meadows (WorldGenerator.FLOOD_W), off the water's edge.
 			return 1.0 if dist >= 4.0 and WorldGenerator.on_floodplain(gen.world, x, z) else 0.0
@@ -979,7 +993,8 @@ const FLOOR_WHERES := ["forest", "under_oak", "under_birch", "under_beech", "und
 
 
 ## Where a stand of this `where` goes at column (x, z), or Vector3.INF: the
-## stream bed under shallow water for stream_edge, else a grass block top
+## stream bed under shallow water for stream_edge, bare rock for outcrop (the
+## ochre seams and pyrite nodules; Kyle, 2026-12-28), else a grass block top
 ## (near trees for forest, near an oak for under_oak).
 static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, trees: Array) -> Vector3:
 	if not gen._inside(x, z, 1):
@@ -1006,6 +1021,8 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	var g := gen._ground(x, z)
 	if g == Vector3.INF:
 		return Vector3.INF
+	if where == "outcrop":
+		return g if _is_rock(gen.gen_ground(x, gen._surface(x, z), z)) else Vector3.INF
 	var on := VoxelDefs.GRASS
 	if where == "moor" or (where == "moor_taiga" and not Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty()):
 		on = gen._heath
@@ -1021,6 +1038,12 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	if (where == "taiga" or (where == "moor_taiga" and on == VoxelDefs.GRASS)) and _trees_around(gen, g, 5.0, false) == 0:
 		return Vector3.INF   # the dwarf shrubs and lichens of the taiga's floor grow under its trees
 	return g
+
+
+## Whether block state m is solid rock (what ochre seams and pyrite nodules
+## lie on), not soil, clay, gravel or rubble.
+static func _is_rock(m: int) -> bool:
+	return VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_STONE
 
 
 ## A clump: the first stand at g, more around it on suitable ground that no
@@ -1087,6 +1110,44 @@ static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int
 					continue
 				taken[Vector2i(x, z)] = true
 				out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, gen.seed))
+	return out
+
+
+## Wide, ragged carpets of wild leek (ramps) on the wildwood's leaf-litter
+## floor (Block, question 3304 (a); tuning numbers, as built until a playtest).
+const WILDWOOD_RAMPS_PATCH_M := 32.0
+const WILDWOOD_RAMPS_COVER := 0.35
+const WILDWOOD_RAMPS_FILL := 0.6
+const WILDWOOD_RAMPS_STEP := 2
+const WILDWOOD_RAMPS_SALT := 13030
+
+
+static func _place_wildwood_ramps(gen: WorldGenerator, taken: Dictionary, r: Rect2i, logs: Array) -> Array:
+	var min_z := int(WorldGenerator.z_of_latitude(-WorldGenerator.WILDWOOD_FROM_DEG) - WorldGenerator.WILDWOOD_WANDER_M - WorldGenerator.WILDWOOD_EDGE_M - 16.0)
+	if r.end.y < min_z:
+		return []
+	var out: Array = []
+	var cut := PlantPlacement.cut_for(WILDWOOD_RAMPS_COVER)
+	for z in range(r.position.y + posmod(-r.position.y, WILDWOOD_RAMPS_STEP), r.end.y, WILDWOOD_RAMPS_STEP):
+		for x in range(r.position.x + posmod(-r.position.x, WILDWOOD_RAMPS_STEP), r.end.x, WILDWOOD_RAMPS_STEP):
+			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
+				continue
+			var top := gen.gen_ground(x, gen._surface(x, z), z)
+			if top != gen._forest_floor:
+				continue
+			var f := PlantPlacement.field(x + 0.5, z + 0.5, WILDWOOD_RAMPS_PATCH_M, WILDWOOD_RAMPS_SALT, gen.seed)
+			var rag := (WorldGenerator.hash3(x, WILDWOOD_RAMPS_SALT + 1, z, gen.seed) - 0.5) * 0.08
+			if f + rag <= cut:
+				continue
+			if WorldGenerator.hash3(x, WILDWOOD_RAMPS_SALT + 2, z, gen.seed) > WILDWOOD_RAMPS_FILL:
+				continue
+			var g := gen._ground(x, z)
+			if g == Vector3.INF or not _free_site(gen, g, logs):
+				continue
+			taken[Vector2i(x, z)] = true
+			var leek := PlantPlacement.maybe_young(Gathering.make_plant("ramps", g), x, z, WILDWOOD_RAMPS_SALT, gen.seed)
+			leek["spring_only"] = true   # the carpets die back; the valley's leeks don't
+			out.append(leek)
 	return out
 
 

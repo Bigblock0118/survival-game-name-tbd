@@ -153,8 +153,6 @@ func _start_world() -> void:
 	WorldStart.panels(self)
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
-	if net.mode == "host":
-		NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join: hosting began before the load brought them back (2026-12-28)
 	if launch["mode"] != "join":
 		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
 	_resume_one_life(launch)
@@ -591,6 +589,7 @@ func apply_graphics() -> void:
 	# corners; nothing else is made out there, so nothing else draws farther.
 	player.camera.far = maxf(view + 20.0, FarSea.FAR_M)
 	player.camera.fov = float(GameSettings.get_value("graphics", "fov"))
+	player.move_feel.fov_reset()
 	GameSettings.apply_window(get_window())
 
 
@@ -678,6 +677,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_toggle_panel(debug_menu)
 		"map":
 			_toggle_map()
+		"coords":
+			if not _menu_open:
+				GameSettings.set_value("gameplay", "coordinates", not bool(GameSettings.get_value("gameplay", "coordinates")))
 		KEY_F1:
 			_debug_action("help")
 		KEY_F2:
@@ -962,6 +964,8 @@ func _on_pick_chosen(id: int, rid: String) -> void:
 		hud.tip("Weave one row at a time. At each crossing, left-click passes the weft (the strand you weave in) over, and right-click passes it under. In the marked row, gold bars mean over and blue marks mean under.", 10.0)
 	elif Coiling.is_coil(r):
 		hud.tip("Build the pot from the base up. Aim beside it, at the next coil's height and as far out as the gold outline. Left-click to lay the coil, then right-click to smooth it into the one below.", 10.0)
+	elif ClayForm.forms(rid):
+		hud.tip("Form it piece by piece, like a coil pot. Left-click lays the next piece out to the gold line, then right-click smooths it in.", 10.0)
 	elif r["kind"] == "pattern":
 		hud.tip("Left-click to strike away the material outside the gold outline, working in from the edge. Before your first strike, press R to turn the outline or right-click to move it.", 10.0)
 
@@ -1080,12 +1084,14 @@ func _load_save(path: String) -> String:
 	var r := SaveSystem.load_game(path, world, entities, authority, clock)
 	if not r["ok"]:
 		return str(r["error"])
+	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
+	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]
-	player.yaw = pv["yaw"]
-	player.pitch = pv["pitch"]
-	player.flying = pv["flying"]
+	player.yaw = float(pv.get("yaw", 0.0))
+	player.pitch = float(pv.get("pitch", 0.0))
+	player.flying = bool(pv.get("flying", false))
 	player.velocity = Vector3.ZERO
 	player._apply_look()
 	hurt_fx.reset()   # a save with less health is not a hit
@@ -1132,6 +1138,9 @@ func _on_inspected(target: Dictionary) -> void:
 		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
 		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast,
 			lighting.declination, Ruins.reads_sunrise(authority, local_pid))
+		var storm := Blizzards.sky_line(world, player.position, authority.clock.hours) if player.look_dir().y > 0.2 else ""
+		if storm != "":
+			sky = storm
 		if sky != "":
 			hud.thought(sky)
 			return
@@ -1183,8 +1192,10 @@ func _process(delta: float) -> void:
 	t = FrameTimes.lap("sky and lighting", t)
 	weather_view.update(clock.hours, cam_at, delta, renderer.view_distance + 20.0)   # the cloud deck sits just inside the view, not FarSea's far plane
 	weather_view.set_light(lighting.last)
+	weather_view.set_veil(lighting.blizzard, lighting.env.fog_light_color * lighting.env.fog_light_energy)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
+	world.ice_holes = authority.ice_holes
 	snow_view.update(clock.hours, cam_at)
 	StormSurge.show(world, local_pid, player.position, clock.hours, renderer.water_material, net.is_client())
 	fall_mist.update(cam_at, delta)
@@ -1231,6 +1242,7 @@ func _update_lighting(delta: float) -> void:
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
+		lighting.follow_blizzard(world, WorldOrigin.world_of(player.camera), clock.hours, delta)
 	# Underground (caves, question 661): the eye's daylight share.
 	_cave_t -= delta
 	if _cave_t <= 0.0:
@@ -1262,6 +1274,8 @@ func _update_hud(slow := true) -> void:
 		_hud_slow_t = HUD_SLOW_S
 		var felt := authority.felt_c(local_pid)
 		var warmth := authority.warmth_breakdown(local_pid)
+		var lat := Climate.latitude_at(world, player.position)
+		hud.set_sky(Weather.report(clock.hours, lat, Weather.place(world, player.position)), clock.hours, lat)
 		_losing_heat = felt < Survival.comfort_c(v, worn) - 0.05
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
@@ -1278,7 +1292,7 @@ func _update_hud(slow := true) -> void:
 	var info := _target_info()
 	var awp := _aimed_workpiece()
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
-	hud.target_bottom = player.target.has("spot") or player.hand_join.working()
+	hud.target_bottom = player.target.has("spot") or player.target.has("clay") or player.hand_join.working() or (awp >= 0 and Smithing.on_show(entities.get_entity(awp)))
 	if player.hand_join.working():
 		info = HandMoveHints.hands(player.hand_join.piece)
 	if craft_picker.visible:
@@ -1286,6 +1300,7 @@ func _update_hud(slow := true) -> void:
 	elif bool(v.get("asleep", false)):
 		info = ["", "", []]   # asleep: the box would cover the sleeping text (Stone Age playtest, 2026-12-24)
 	hud.set_target(info[0], info[1], info[2])
+	hud.set_heat(Smithing.gauge_for(authority, local_pid, awp) if str(info[0]) != "" else {})
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
 	hf["status"] = _badges   # the HUD badges' names, for the first-time tips
@@ -1305,6 +1320,7 @@ func _update_hud(slow := true) -> void:
 	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
+	hud.set_coords(authority.players[local_pid]["pos"], bool(GameSettings.get_value("gameplay", "coordinates")))
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
 

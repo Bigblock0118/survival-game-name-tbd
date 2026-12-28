@@ -89,6 +89,17 @@ static func shelf(x: float, z: float, sd: int, sdist: float) -> bool:
 	return rocky(x, z, sd) > ROCKY_FROM
 
 
+## The pool laid out in cell (kx, kz) of POOL_CELL blocks: Vector3(x, z,
+## radius), radius 0 for none. Only its columns that lie on a shelf at the
+## right distance from the shore hold water (`pool_depth`).
+static func pool_in_cell(kx: int, kz: int, sd: int) -> Vector3:
+	if WorldGenerator.hash3(kx, SALT + 1, kz, sd) > POOL_CHANCE:
+		return Vector3.ZERO
+	return Vector3((kx + 0.2 + 0.6 * WorldGenerator.hash3(kx, SALT + 2, kz, sd)) * POOL_CELL,
+		(kz + 0.2 + 0.6 * WorldGenerator.hash3(kx, SALT + 3, kz, sd)) * POOL_CELL,
+		lerpf(POOL_R.x, POOL_R.y, WorldGenerator.hash3(kx, SALT + 4, kz, sd)))
+
+
 ## The depth of the pool at block column (x, z) in metres (0: none), the
 ## column `sdist` from the shore. Only on a shelf, between POOL_FROM_M and
 ## POOL_TO_M in from the shore line.
@@ -101,15 +112,8 @@ static func pool_depth(x: int, z: int, sd: int, sdist: float) -> float:
 	var cz := floori(float(z) / POOL_CELL)
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
-			var kx := cx + dx
-			var kz := cz + dz
-			if WorldGenerator.hash3(kx, SALT + 1, kz, sd) > POOL_CHANCE:
-				continue
-			var px := (kx + 0.2 + 0.6 * WorldGenerator.hash3(kx, SALT + 2, kz, sd)) * POOL_CELL
-			var pz := (kz + 0.2 + 0.6 * WorldGenerator.hash3(kx, SALT + 3, kz, sd)) * POOL_CELL
-			var r := lerpf(POOL_R.x, POOL_R.y, WorldGenerator.hash3(kx, SALT + 4, kz, sd))
-			var d := Vector2(x + 0.5 - px, z + 0.5 - pz).length()
-			if d < r:
+			var p := pool_in_cell(cx + dx, cz + dz, sd)
+			if p.z > 0.0 and Vector2(x + 0.5 - p.x, z + 0.5 - p.y).length() < p.z:
 				return POOL_DEPTH
 	return 0.0
 

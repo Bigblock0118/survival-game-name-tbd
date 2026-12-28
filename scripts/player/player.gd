@@ -45,7 +45,10 @@ var target := {}
 var input_enabled := true
 var _apart_hold := 0.0
 var _cooldown := 0.0
+var _guard_held := false   # right click held to raise the shield in the off-hand (Guard)
+var _guard_told := true    # what the authority was last told (true at first, so a loaded game starts with it down)
 var _sprinting := false   # moving at a sprint this frame (a sprint thrust's recovery; question 911)
+var move_feel := MoveFeel.new()   # step easing, forgiving jumps, sprint and load view angle
 var _highlight: MeshInstance3D
 var _hl_mesh: ImmediateMesh
 var _last_hl_key := ""
@@ -261,6 +264,8 @@ func _turn_outline(mirror: bool) -> bool:
 	if held != null and Maps.is_map(str(held["item"])):
 		return false
 	var e := _placeable_outline()
+	if e.is_empty() and target.get("kind", "") == "entity" and Smithing.handles(entities.get_entity(int(target["id"]))):
+		e = entities.get_entity(int(target["id"]))   # hot metal stood on end or hung over the edge (Smithing)
 	if e.is_empty():
 		return false
 	var res := authority.request_craft_orient(player_id, int(target["id"]), "flip_fit" if mirror else "turn_fit")
@@ -314,10 +319,10 @@ func _hand_work_target() -> Dictionary:
 	if target.get("kind", "") != "entity" or not target.has("cell"):
 		return {}
 	var e := entities.get_entity(int(target["id"]))
-	return e if e.get("type", "") == "workpiece" and HandWorkModels.handles(e) else {}
+	return e if e.get("type", "") == "workpiece" and (HandWorkModels.handles(e) or ClayForm.applies(e)) else {}
 
 
-## A click on a weave or coil pot: left passes the weft over the aimed
+## A click on a weave, a coil pot or clay being formed: left passes the weft over the aimed
 ## crossing or lays the next coil out to the aimed cell (`first`), right
 ## passes it under or smooths the last coil in. One per click, as each needs
 ## its own choice. False when the crosshair isn't on one.
@@ -341,12 +346,13 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 		return
 	var r := Crafting.recipe_of(e)
 	var ht := authority.held_tool(player_id)
+	var clay_s := ClayForm.seconds(authority, player_id, e) if ClayForm.applies(e) else 0.0   # before the click: it can end the stage
 	var res := authority.request_craft_weave(player_id, id, cell, first)
 	if res.get("reason", "") == "rate":
 		_cooldown = 0.05
 		_queued_work = {"id": id, "cell": cell, "first": first}
 		return
-	var secs := Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
+	var secs := clay_s if clay_s > 0.0 else Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
 	var went: bool = res.get("ok", false) or res.get("pending", false)
 	_cooldown = secs if went else 0.3
 	if went:
@@ -501,6 +507,7 @@ func knockback(push: Vector3) -> void:
 	velocity += push
 	if push.y > 0.0:
 		on_floor = false
+		move_feel.forget_jump()   # thrown off your feet: no late jump
 
 
 ## Flinch the view by `deg` over `seconds` (a hit; HurtEffects), with a thud.
@@ -707,6 +714,7 @@ func _physics_process_step(delta: float) -> void:
 	_sprinting = false
 	var on_land := false
 	var in_water := false
+	var stepped := 0.0   # m the body was lifted up a step this frame
 	var boat := {} if flying else _boat_seat(delta)
 	boating = not boat.is_empty()
 	var tread := {} if flying or boating else _tread_hold(delta)
@@ -774,16 +782,20 @@ func _physics_process_step(delta: float) -> void:
 			_wind_where = Weather.place(world, position)
 		if _wind_open:
 			speed *= Wind.walk_mult(authority.clock.hours, wish, _wind_where)
+		if on_floor:
+			speed *= SnowTrails.walk_ease(authority, position, wish)   # a path trodden in deep snow is easier going
 		var accel := 12.0 if on_floor else 3.0
 		var target_v := wish * speed
 		velocity.x = lerpf(velocity.x, target_v.x, clampf(accel * delta, 0.0, 1.0))
 		velocity.z = lerpf(velocity.z, target_v.z, clampf(accel * delta, 0.0, 1.0))
 		velocity.y -= GRAVITY * delta
-		if on_floor and not asleep and KeyBinds.held("jump") and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		var may_jump := not asleep and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED
+		if move_feel.jump(KeyBinds.held("jump"), may_jump, on_floor, velocity.y, delta):
 			# Wading at a high bank, Space pulls you out; elsewhere it's a jump.
 			velocity.y = maxf(JUMP, Swimming.climb_velocity(mover, world, position, wish, ColdWater.can_climb(authority.vitals(player_id))))
 		var r := mover.move(position, velocity * delta + Swimming.wading_drift(world, position, delta), on_floor)
 		position = r["pos"]
+		stepped = r["stepped"]
 		on_floor = r["on_floor"]
 		if on_floor and velocity.y < 0.0:
 			velocity.y = 0.0
@@ -801,12 +813,15 @@ func _physics_process_step(delta: float) -> void:
 		authority.request_land(player_id, drop, position)
 	if not on_land:
 		_set_sneak(false)   # no sneaking while flying, climbing or swimming
+		move_feel.forget_jump()
 	if int(climbing) != _climb_sent:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
 	# The eye drops while sneaking or sitting in a canoe and rises again after.
 	var eye := (Canoes.eye_m(Canoes.riding(authority, player_id)) if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
-	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
+	camera.position.y = move_feel.eye_y(camera.position.y, eye, stepped, delta)
+	camera.fov = move_feel.fov(camera.fov, _sprinting, authority.load_speed_factor(player_id),
+		float(GameData.carry_cfg()["slowest_speed"]), delta)
 	authority.update_player_position(player_id, position)
 
 
@@ -909,6 +924,18 @@ func _ladder_hold(wish: Vector3, delta: float) -> Dictionary:
 	return e
 
 
+## The shield in the off-hand stays up while the right click that raised it
+## is held (Guard; Kyle, 2026-12-28).
+func _step_guard() -> void:
+	if _guard_held and (not input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED \
+			or not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or not Guard.able(authority, player_id)):
+		_guard_held = false
+	if _guard_held != _guard_told:
+		_guard_told = _guard_held
+		authority.request_guard(player_id, _guard_held)
+	feedback.guard_up = _guard_held and _cooldown <= 0.0
+
+
 ## Tell the authority when the sneak key is pressed or let go.
 func _set_sneak(on: bool) -> void:
 	if on == sneaking:
@@ -949,11 +976,16 @@ func _process_step(delta: float) -> void:
 	var stone := StoneStriking.held_look(authority, player_id)
 	if stone != "":
 		tid = stone   # a knapping stone shows in the hand, rougher shaped with each blow (Block, 2026-12-28)
+	var work := {} if held == null or not held.has("smith") else held as Dictionary
+	if not work.is_empty():
+		tid = Smithing.grip(authority, player_id)   # the tongs grip the metal (Block, 2026-12-28)
 	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
+	feedback.set_work(work, 0.0 if work.is_empty() else Smithing.now_c(authority, work["smith"]["wp"]))
 	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()
+	_step_guard()
 	throw_windup.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
 	_step_e_hold(delta)
 	_step_e_pump(delta)
@@ -1167,6 +1199,8 @@ func _aim_spot(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 		_no_spot_t = 0.0
 	var id := int(t["id"]) if t.get("kind", "") == "entity" else -1
 	var e := entities.get_entity(id) if id >= 0 else {}
+	if ClayForm.applies(e):
+		return t   # one click a piece, not a sweep
 	if e.get("type", "") != "workpiece" or not HandMoves.applies(e):
 		if _sweep_id < 0:
 			return t
@@ -1201,7 +1235,7 @@ func _wants_line_strike() -> bool:
 	if kind == "" or (kind == "water" and thrusts):
 		return true
 	if kind == "entity" and entities.get_entity(int(target["id"])).get("type", "") == "animal":
-		return thrusts
+		return thrusts or Weapons.own_reach(item)   # an axe or knife swings short of an animal too far off
 	var f := Thrust.find(world, entities, eye_position(), look_dir(), item)
 	if not f.is_empty() and float(f["distance"]) <= float(target.get("distance", INF)) + 0.5:
 		return true
@@ -1252,13 +1286,22 @@ func _update_target() -> void:
 		var we := entities.get_entity(et["id"])
 		if we.get("type", "") == "item":
 			t["ground_item"] = true   # Q sets a thing down on this pile (set_down_at)
-		if we.get("type", "") == "workpiece" and HandWorkModels.handles(we):
+		if we.get("type", "") == "workpiece" and ClayForm.applies(we):
+			t["clay"] = true
+			t["cell"] = ClayMoveModels.cell_at(we, origin, dir)   # clay formed as a coil pot is (ClayForm)
+		elif we.get("type", "") == "workpiece" and HandWorkModels.handles(we):
 			# Weaving and coil pots where they lie (Block, questions 781 and
 			# 782): the aimed crossing, or the cell beside the pot.
 			var hc := HandWorkModels.cell_at(we, origin, dir)
 			if hc >= 0:
 				t["cell"] = hc
 				t["position"] = HandWorkModels.cell_center(we, hc, dir)
+		elif we.get("type", "") == "workpiece" and Smithing.handles(we):
+			# Hot metal: the part of it aimed at (Smithing; Block, 2026-12-28).
+			var sc := SmithModels.cell_at(we, origin, dir)
+			if sc >= 0:
+				t["cell"] = sc
+				t["position"] = SmithModels.cell_center(we, sc)
 		elif we.get("type", "") == "workpiece":
 			# Knapping and carving where it lies (Block): the aimed cell.
 			var wc := WorkpieceModels.cell_at(we, origin, dir)
@@ -1270,6 +1313,8 @@ func _update_target() -> void:
 			"material": vt["material"], "position": vt["position"]}
 	t = _aim_spot(t, origin, dir)
 	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", "")) + (":s%d:%d" % [int(t["spot"]), _spot_state(int(t["id"]))] if t.has("spot") else "")
+	if t.has("cell") and ClayForm.applies(entities.get_entity(int(t["id"]))):
+		key += ":f%d" % _spot_state(int(t["id"]))
 	if _coil_in_view(t):
 		key += ":%d" % roundi(atan2(dir.x, dir.z) * 12.0)   # the pot's outline turns to face you
 	if t.get("kind", "") == "voxel" and Tamping.wants(authority, player_id, t["micro"]):
@@ -1298,7 +1343,7 @@ func _update_target() -> void:
 ## a stroke lands (a co-op client's a moment later, a friend's too).
 func _spot_state(id: int) -> int:
 	var e := entities.get_entity(id)
-	return int(e.get("stage", 0)) * 1000 + int(e.get("hits", 0))
+	return int(e.get("stage", 0)) * 1000 + int(e.get("hits", 0)) * 10 + int(e.get("lay", 0))
 
 
 ## True when the aim goes through the water's surface to a thing in the water
@@ -1381,10 +1426,18 @@ func _draw_highlight() -> void:
 			_hl_mesh.surface_end()
 			HandMoveModels.draw_marks(_hl_mesh, e, HandMoveModels.place(e), int(target["spot"]))
 			return
+		if target.has("cell") and ClayForm.applies(e):
+			_hl_mesh.surface_add_vertex(e["pos"])
+			_hl_mesh.surface_add_vertex(e["pos"])
+			_hl_mesh.surface_end()
+			HandMoveModels.draw_clay(_hl_mesh, e, int(target["cell"]), eye_position())
+			return
 		if e.get("type", "") == "workpiece" and HandWorkModels.is_weave(e):
 			_weave_marks(e)
 		elif e.get("type", "") == "workpiece" and HandWorkModels.is_coil(e):
 			_coil_marks(e)
+		elif e.get("type", "") == "workpiece" and Smithing.handles(e):
+			_forge_marks(e)
 		elif e.get("type", "") == "workpiece" and str(Crafting.recipe_of(e).get("kind", "")) == "pattern":
 			_outline(e)
 			if target.has("cell"):
@@ -1394,7 +1447,11 @@ func _draw_highlight() -> void:
 		elif e.get("type", "") == "item":
 			_corners(ItemPick.corners(e, 0.02), col)   # turned with its model
 		elif not e.is_empty():
-			_box(EntityManager.aabb_of(e).grow(0.02), col)
+			var ln := AimShapes.outline(e, 0.02)   # the shape it is aimed at by, turned with it
+			if ln.is_empty():
+				_box(entities.aim_box(e).grow(0.02), col)
+			else:
+				_lines(ln, col)
 	_hl_mesh.surface_end()
 
 
@@ -1418,6 +1475,27 @@ func _workpiece_cell(e: Dictionary, i: int) -> void:
 		if Crafting.outline(e, x, y) == "#":
 			c = Color(1.0, 0.85, 0.35, 0.55)   # part of the outline: striking it is a mistake
 	_box(WorkpieceModels.cell_box(e, i).grow(0.004), c)
+
+
+## Metal being forged: the goal's outline in gold round the parts not right
+## yet, faint where they are, and the aimed place boxed: white when a blow
+## there moves the metal, dim when it can't.
+func _forge_marks(e: Dictionary) -> void:
+	var ln := SmithModels.goal_lines(e)
+	for g: float in [0.0015, 0.0085, 0.01]:
+		_lines(SmithModels.goal_lines(e, g)["want"], Color(0.12, 0.06, 0.02, 1.0))   # a dark edge each side: gold alone is lost on yellow-hot metal
+	for g: float in [0.0035, 0.005, 0.0065]:
+		_lines(SmithModels.goal_lines(e, g)["want"], Color(1.0, 0.82, 0.3, 1.0))
+	_lines(ln["want"], Color(1.0, 0.82, 0.3, 1.0))
+	_lines(ln["right"], Color(1.0, 0.82, 0.3, 0.35))
+	if StepGuide.helping():
+		var next := Smithing.next_cell(e)
+		if next >= 0:
+			_lines(SmithModels.cell_lines(e, next), Color(0.55, 0.8, 1.0, 1.0))
+	if not target.has("cell"):
+		return
+	var can := Smithing.strike_refusal(authority, e) == "" and Smithing.tool_refusal(e, Inventory.held(authority.inventory(player_id))) == "" and Smithing.would(e, int(target["cell"]), tool_id()) == ""
+	_lines(SmithModels.cell_lines(e, int(target["cell"])), Color(1, 1, 1, 0.95 if can else 0.3))
 
 
 ## A weave where it lies: the row being worked framed in gold, the
@@ -1611,6 +1689,17 @@ func _place() -> void:
 			_last_hl_key = ""
 		return
 	if _work_cell(false) or _move_outline():
+		return
+	if RightClick.lifts_work(authority, player_id, target):
+		var rl := authority.request_take_up(player_id, target)   # metal off the anvil or out of the coals, in tongs (Block, 2026-12-28)
+		if rl.get("ok", false):
+			feedback.play("place", target.get("position", position), -8.0)
+			feedback.play_motion("place", 0.35)
+			acted.emit("request_take_up", rl, target)
+			_last_hl_key = ""
+		return
+	if Guard.wants(authority, player_id, target, Input.is_key_pressed(KEY_SHIFT)):
+		_guard_held = true   # held right click raises the shield (_step_guard)
 		return
 	if RightClick.picks_up(authority, target, Input.is_key_pressed(KEY_SHIFT)):
 		_tap_e()   # right click on a thing lying on the ground picks it up, as E does (Block, 2026-12-26); Shift+right click is the old right click

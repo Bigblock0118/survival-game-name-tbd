@@ -31,8 +31,8 @@ static func _data(t) -> void:
 		t.check(ResourceLoader.exists("res://assets/textures/items/%s.png" % wall), "%s has an inventory icon" % wall)
 		t.check(VoxelItems.has_model(wall), "%s has a ground model" % wall)
 		var st := BlockRegistry.states_of_type(wall)
-		t.check(st.size() == 1 and VoxelDefs.seals(st[0]) and VoxelDefs.carries(st[0]) and VoxelDefs.drops(st[0]) == wall,
-			"%s is one sealing wall block that comes back as itself" % wall)
+		t.check(not st.is_empty() and VoxelDefs.seals(st[0]) and VoxelDefs.carries(st[0]) and VoxelDefs.drops(st[0]) == wall,
+			"%s is a sealing wall block (one for each wood) that comes back as itself" % wall)
 		var cut: Dictionary = Crafting.stages(GameData.recipe(wall))[0]
 		t.check(Crafting.tool_ok(cut, "copper_chisel"), "%s is cut with a copper chisel" % wall)
 		t.check(not Crafting.tool_ok(cut, "incisor_chisel") and not Crafting.tool_ok(cut, "copper_knife") and not Crafting.tool_ok(cut, "chert_flake"),

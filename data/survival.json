@@ -258,7 +258,7 @@
 		"min_w": 10.0,
 		"max_w": 2500.0,
 		"hopper": 128,
-		"grinds": ["acorns", "barley_grain", "cattail_root_dried", "einkorn_grain"],
+		"grinds": ["acorns", "barley_grain", "cattail_root_dried", "domestic_barley_grain", "einkorn_grain", "emmer_grain"],
 		"sample_h": 0.1,
 		"max_samples": 8,
 		"redraw_share": 0.2,
@@ -293,8 +293,8 @@
 		"bellows": {"min_w": 20.0, "max_w": 250.0, "keep_h": 0.32, "hopper": 0, "height_cells": 5,
 			"_about": "Mill bellows (Block, question 1473): while a fire burns in front of them and at least min_w reaches them, they keep its blast keep_h ahead (0.32 h: as far as four pumps by hand). They take power only while that fire burns.",
 			"takes_line": "The bellows take nothing in: set them with their nozzles to a fire or furnace."},
-		"fan": {"min_w": 15.0, "max_w": 200.0, "keep_h": 0.32, "hand_keep_h": 0.02, "iron_c": 80.0, "hopper": 0, "height_cells": 2,
-			"_about": "The wooden fan (Block, question 99805 (b), 2026-12-27): belted to a mill, while a fire burns in front of it and at least min_w reaches it, it keeps the fire blasting keep_h ahead and as hot as pot bellows (hot_until); held E cranks it by hand, each turn keeping it hand_keep_h ahead. It takes power only while that fire burns. The iron fan (Block, 2026-12-27: \"make metal blower as well\") is the same with a riveted iron case: its blast runs iron_c hotter still.", "takes_line": "The fan takes nothing in: set it with its spout to a fire or forge."},
+		"fan": {"min_w": 15.0, "max_w": 200.0, "keep_h": 0.32, "hand_keep_h": 0.17, "iron_c": 80.0, "hopper": 0, "height_cells": 2,
+			"_about": "The wooden fan (Block, question 99805 (b), 2026-12-27): belted to a mill, while a fire burns in front of it and at least min_w reaches it, it keeps the fire blasting keep_h ahead and as hot as pot bellows (hot_until); held E cranks it by hand, each turn keeping it hand_keep_h ahead (about 20 s of real time, so one player can crank, then lift the iron and hammer it: Block, 2026-12-28). It takes power only while that fire burns. The iron fan (Block, 2026-12-27: \"make metal blower as well\") is the same with a riveted iron case: its blast runs iron_c hotter still.", "takes_line": "The fan takes nothing in: set it with its spout to a fire or forge."},
 		"trip_hammer": {"min_w": 20.0, "max_w": 1000.0, "kj_per_kg": 12.0, "reedge_kj": 30.0, "draw_kj": 40.0, "hopper": 32, "height_cells": 3,
 			"_about": "Trip hammer (Block, question 1473; Block, 2026-12-22: both crushing ore and hammering copper): it crushes what the crushing stone does at kj_per_kg, and re-edges a worn copper tool (its reedge_ repair recipe) for reedge_kj, hammering the copper harder as the hand re-edge does. It draws a copper ingot out into a bar and beats a bar into sheet (each item's draws_into; Block, question 1901 (b)) for draw_kj each, the copper keeping its quality, work-hardened. A cast copper piece gets its recipe's opening hammer stages done for reedge_kj (Block, question 1901 (c)), so finishing it by hand starts past them.",
 			"takes_line": "The trip hammer crushes ore, rubble, bone and shells, draws copper ingots into bars and bars into sheet, hammers the edges of cast copper heads, and re-edges worn copper tools."},
@@ -394,6 +394,17 @@
 		"weever": {"months": [3, 5], "max_depth_m": 0.9, "per_m": 0.004, "damage": 6.0}
 	},
 
+	"frostbite": {
+		"_about": "Frostbite (Kyle, 2026-12-28; Frostbite, first draft). Hands and feet each go numb, 0 to 100. When the air as it feels (wind, fire and shelter counted) is below from_c, less c_per_warmth degrees for each degree of clothing warmth worn there (gloves, shoes), numbness rises per_c_h a game hour for each degree below, up to wet_mult times as fast soaked. Above it numbness falls ease_per_h plus ease_per_c_h a degree. From numb_at they are numb, at 100 frostbitten: bite_health lost (never below least_health) and an injury of bite_h game hours that heals warm_heal_mult times as fast where it feels at least warm_c. effects: work_time is how much longer a swing takes, craft the quality of what you make, speed and sprint your walking.",
+		"from_c": -3.0, "c_per_warmth": 6.0, "per_c_h": 4.5, "wet_mult": 1.6,
+		"ease_per_h": 12.0, "ease_per_c_h": 4.0,
+		"numb_at": 50.0, "bite_h": 48.0, "bite_health": 10.0, "least_health": 5.0, "warm_c": 10.0, "warm_heal_mult": 2.0,
+		"effects": {
+			"hands": {"numb": {"work_time": 1.25, "craft": 0.9}, "bitten": {"work_time": 1.6, "craft": 0.8}},
+			"feet": {"numb": {"speed": 0.9, "sprint": true}, "bitten": {"speed": 0.7, "sprint": false}}
+		}
+	},
+
 	"falls": {
 		"_about": "Falls and sprains (Block put them first, questions 330 and 2400; FallDamage, first-draft tuning). A fall is measured from the highest point in the air to where you land, on the ground or in water, but never as more than the most you were above the ground under you (looked for down to gap_look_m), so running or jumping down a slope counts only the hop over it; drops under report_min_m aren't reported (a jump, a step down). Each kilogram carried over load_free_kg makes the fall count load_per_kg higher, and each metre of water you land in takes water_m_per_m off it, at most water_max_m. Snow takes snow_m_per_cm off per cm to snow_max_m; bedding and bough or thatch roof pieces take soft_piece_m off; cushions do not stack. harm_m is [height it counts as, health lost] read between rows (and on along the last slope past them): nothing up to 4 m, death from full health at about 13 m. From sprain_from_m the ankle sprains for sprain_h game hours by the same height (at most sprain_max_h; Block, question 3290: worse for higher falls). Harm from 4 m and sprains from 6 m: Block, question 4050 (the first draft hurt from 3 m and sprained from 4 m). The limp slows you to limp_mild_speed with limp_mild_h hours or fewer left, down to limp_bad_speed with limp_bad_h or more, and stops sprinting; only time heals it (Block, question 3291). On landing the view dips dip_per_m for each metre over half the report height, at most dip_max_m. max_drop_m caps a reported drop.",
 		"report_min_m": 2.0,
@@ -435,6 +446,7 @@
 		"name_has": "block", "strike_s": 30.0, "fire_s": 45.0, "damage": 5.0, "min_health": 10.0
 	},
 
+	"guard": {"_about": "Shields and armour (Kyle, 2026-12-28; Guard, Armour). A raised shield covers its own arc in front; it is down for open_s after each blow you strike yourself; walking with it up goes at walk of your pace. armour_most: the most all your worn armour together stops of a blow.", "open_s": 0.5, "walk": 0.6, "armour_most": 0.5},
 	"pvp": {
 		"_about": "PvP (asked for by Kyle, 2026-12-28; Pvp): off by default, the host's switch in the Co-op menu, saved with the world. With it on, a strike, thrust, throw or shot that meets another player hurts them by the blow's animal damage times damage_mult. A player is hit as a box body_width_m wide and body_height_m tall (times their build), grown by aim_slack_m for strikes along the look line; a throw at a player moving at moving_mps or faster hits less often, like a running animal.",
 		"damage_mult": 1.0,
@@ -657,6 +669,14 @@
 		}
 	},
 
+	"building": {
+		"_about": "How far a crafted wall, roof or floor block reaches past what holds it (Block, 2026-12-28, after the varied-house test: realism is the goal but building stays free). A block with solid ground, a wall or a post under it stands as always. Over a gap it also hangs from a block that does stand, along a row of blocks at its own height, up to this many blocks away: so a lid, a lintel over a doorway, a short overhang or a stepped-in dome goes up without beams, while a wider room still needs a hewn beam or a post. Stone and brick hold little out; timber holds more; a block type not listed holds none (earth blocks, which stay where they are put, are not affected). Tuning numbers: as built until a playtest.",
+		"hang_reach": {
+			"stone_block": 1, "brick_block": 1, "mud_brick_block": 1, "wattle_daub_block": 1,
+			"framed_wall": 1, "framed_braced_wall": 1, "framed_plank_wall": 1,
+			"log_block": 2, "rough_log_block": 2, "plank_block": 2, "plank_floor": 2
+		}
+	},
 	"trail_markers": {
 		"_about": "Trail markers for finding the way back and along a route (Block, 2026-12-22: simple, easy ways to mark trails; TrailMarkers). Cheap, first-day things: a cairn of stones, a stick pushed into the ground with a tie, a blaze cut through a tree's bark. A cairn's top stone and a stick's lean point the way the player faced.",
 		"cairn": {

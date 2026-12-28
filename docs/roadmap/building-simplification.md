@@ -228,15 +228,35 @@ What a probe of main found (2026-12-28, not committed):
 
 ### Round 3 progress
 
-- **The quickest first house (part A): first draft on main once pull request 1056 merges.**
+- **The quickest first house (part A): first draft on main (pull request 1056).**
   A guide page `earth_house`, first in the building chapter; a crafted block aimed at a gap says to lay a hewn beam across; a building block's right-click line says what it is for (`place_hint` in its item).
   The start tip and shelter hints are written in pull request 1051 (agreed between the two threads): sod or dirt blocks first, brush walls and a bough roof second.
   Checks: `tests/smoke_earth_house.gd`.
-- **Rough direct parts (option B's "parts"; decided by Block, question 105601: both): first draft on main once pull request 1056 merges (Block approved the rough log look, 2026-12-28: "that looks better we can go with that").**
+- **Rough direct parts (option B's "parts"; decided by Block, question 105601: both): first draft on main (pull request 1056; Block approved the rough log look, 2026-12-28: "that looks better we can go with that").**
   The rough log block: three raw timbers laid together in the hands, no tool, bark on; a whole block that seals and holds a roof but keeps little heat in (0.3, against 0.55 for the hewn log block).
   Its shape `rough_log_stack` is nine stepped round logs along x, so the wall shows grooves and bulging logs instead of a flat face (Block: "they look to flat").
   The brush wall is now six boughs laid together in the hands, with no stakes or sticks, and still holds a bough roof.
   Checks: `tests/smoke_rough_parts.gd`.
-- **Varied-house test: not started.**
-  L-shape, two storeys, round hut, overhang, mixed materials and odd roofs, each tried on main, with a picture of every house that worked or failed and a list of the rules that got in the way.
+- **Wood type on building blocks (asked for by Block, 2026-12-28: "all wood building materials should have color and texture to match the tree they come from"; picked "Tint per wood, all wood blocks"): first draft on main (pull request 1124; Block looked at the colours, 2026-12-28: "Those look good"; he will improve the overall textures later, once the game plays well).**
+  The log, rough log, plank, floor and stair blocks have one state per wood (a `wood` property), taken from the stack they were placed from and kept when taken down; each wood has its own colour, and a rough log shows the tree's own bark.
+  The timber house's three framed walls (pull request 1074) take their wood too: the frame, braces and pegs are recoloured and the daub filling stays.
+  Not yet: item icons, ground models and held models by wood, other wooden parts (doors, beams, posts, ladders), and a different grain pattern per wood.
+  Checks: `tests/smoke_wood_blocks.gd`.
+- **Varied-house test and its fixes, on main (pull request 1147; questions 114701 and 114702, answered by Block 2026-12-28 and built).**
+  Block's answer to the results (2026-12-28): "Those notes need to be used to improve the building system. Realism is a main goal, but we still want creative building and freedom."
+  Built: a crafted block may sit past what holds it by a reach that depends on the material (wood and planks two blocks, stone and brick one; question 114701, "Reach two blocks"), and the room check ignores a porch or overhang outside the walls (question 114702); see `docs/design/early-building.md` and `tests/smoke_house_varied.gd`.
+  The list below is what the test found before those fixes.
+  Each house was built through the real placing rules (`request_place`, one block at a time, in any order a player could use), on main after pull request 1124.
+  Pictures: `previews/varied-houses/` (earth and mixed, beams and thatch, refused stone).
+  What worked:
+  - Earth blocks (sod, dirt) make any shape a Solid shelter with no recipe: an L-shape, a round hut with a stepped-in dome and a flat lid, because they float beside any block.
+  - A mixed house (stone, log and plank courses with a sod lid) is a shelter, apart from one plank block at the lid's edge.
+  - A crafted-block room 5 x 3 is a shelter once three hewn beams run across it and the lid goes on top; a thatch gable roof laid straight on log walls is a shelter too.
+  What was refused (stone, log, plank and rough log blocks, and plank floors, all the same):
+  - A lid, an upper floor, an overhang or a stepped-in dome has nothing under it, so every block that is not directly over a wall is refused ("needs a wall, a post or solid ground under it"): 5 lid blocks on a small L-shape, 12 on the round dome, 20 on a one-block overhang, the whole upper floor of a two-storey house.
+  - A block over an open doorway is refused until the door is hung; then it goes on. The message says to lay a hewn beam, which is not the fix.
+  - A roof that sticks out past the walls makes the room check count the open space under it, so the house reads "partial" even with every wall up.
+  - A single-slope thatch roof leaves the room only partly covered (needs both slopes and a ridge).
+  - A tall wall of crafted blocks needs its lintel beam or door in before the next course.
+  Not tried: hip and valley roofs, gable roofs on an L-shape, ladders against a wall, stairs between two real floors.
 - Open: whether earth blocks should keep floating anywhere (question 105602).

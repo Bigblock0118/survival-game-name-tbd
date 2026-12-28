@@ -10,13 +10,19 @@ Numbers are in `data/survival.json` "sea_stings" and on each species in `data/an
 - **Lion's mane jellyfish** (`lions_mane_jellyfish`): a red-brown bell trailing a mane of long tentacles, two to four together, near the surface out where the water is 2 m deep or more, early to late summer (`months` {"sea": [3, 5]}).
   It stings a player in the water within 1.8 m, with a pause between stings: painful, never deadly from full health (question 4708).
 - **Moon jellyfish** (`moon_jellyfish`): a clear bell with four lilac rings, in swarms of six to ten; its sting is a faint prickle.
+- **Both jellyfish are hard to see from above the water (Kyle, 2026-12-28: "way too easy to see them in the water").**
+  Their clear parts (`AnimalModels._glass`, `scripts/entities/jelly.gdshader`) are always drawn after the sea's surface and fade by the water between them and an eye in the air: a faint smudge just under the surface, gone about a metre and a half down.
+  Under water they show as clear bells, so a swimmer who looks ahead can still go round them.
+  Before, whether the sea covered them hung on the draw order, and their stacked see-through boxes added up to solid white.
+  `StormSurge.show` tells them the sea's drawn height each frame (`AnimalModels.set_sea_surface`), and the joined far mesh keeps the same material.
+- **They go down with the tide:** every swimmer at sea keeps at least 0.4 m under the surface as it stands now (`FishHabits.sink_with_tide`); before, a falling tide left jellyfish hanging over the water.
 - **Common stingray** (`common_stingray`): lies on sand and mud from 0.4 to 8 m deep in summer.
   Walk up to it and come within 0.7 m and it lashes your foot, then swims off; sneak (shuffle your feet) and it glides off from 1.6 m without striking (question 5111).
   Speared, it gives raw fish and fish skin.
 - **Conger eel** (`conger_eel`): big, grey, on rocky beds 1.5 m deep or more, out at night; it bites a swimmer within 1.1 m.
 - **Weever**: never an entity.
   Wading barefoot (water at most 0.9 m deep) over sand in the sea in summer, each metre walked has a small chance (0.4%) of treading on one: a fierce sting and a limp.
-- **Orca** (`orca`): family pods of three to five in deeper water, rare, surfacing like the dolphins (`surfaces`, `SeaSurfacing`); drawn with `AnimalModels._cetacean` plus its white eye patch, flank lobe and grey saddle.
+- **Orca** (`orca`): family pods of three to five in deeper water, rare, surfacing like the dolphins (`surfaces`, `SeaSurfacing`); drawn by `SeaModels` with its white eye patch, flank lobe and grey saddle.
   It puts porpoises and dolphins within 40 m to flight (`hunts`); seals join the list once they are on main (pull request 797).
   Passing within 4 m of a player's canoe it may tip them out (30%, then not again for 40 s: `tips_canoes`, `SeaDangers.tip_over`, which is `Canoes.get_out`; the client drops into the water when the seat goes).
   It never attacks a swimmer (question 4707).

@@ -62,6 +62,7 @@ const TYPE := "machine"
 const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator"}
 const BLOWERS := ["bellows", "fan"]   # kinds that blow into the fire in front of them
 const CARRIERS := ["conveyor", "elevator"]   # kinds that move what they hold on (Chutes.carry; automation, Block, 2026-12-28)
+const CRANK_COAST_S := 1.5   # real seconds a hand cranked fan is seen turning after its last turn
 
 
 static func cfg(kind := "") -> Dictionary:
@@ -362,6 +363,10 @@ static func _blow(a: GameAuthority, id: int, e: Dictionary, hours: float) -> boo
 	var lit := not f.is_empty() and str(f["stage"]) in ["kindling", "fuel", "embers"]
 	var shown := lit != bool(e.get("lit", false))
 	e["lit"] = lit
+	if bool(e.get("cranked", false)) and a.clock.hours > float(e.get("crank_until", 0.0)):
+		e.erase("cranked")   # let go: it runs down
+		e.erase("crank_until")
+		shown = true
 	if not lit:
 		if float(e.get("w", 0.0)) != 0.0:
 			e["w"] = 0.0
@@ -428,6 +433,7 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 		out = Quality.make_stack(str(en["item"]), n)
 	if Spoilage.is_spoiling(one) and Spoilage.perishable(str(en["item"])):
 		out["spoil"] = Spoilage.frac(one)
+	Domestication.copy_line(one, out)
 	if kind == "thresher" and GameData.item(str(en["item"])).has("winnows_into"):
 		_add_mid(e, out)   # the fan takes it next
 	else:
@@ -466,6 +472,7 @@ static func _winnow(e: Dictionary) -> void:
 	var out := Quality.make_stack(str(en["item"]), int(en.get("count", 1)) * sets)
 	if Spoilage.is_spoiling(mid) and Spoilage.perishable(str(en["item"])):
 		out["spoil"] = Spoilage.frac(mid)
+	Domestication.copy_line(mid, out)
 	Mortars._put_done(e, out)
 	for also in (en.get("also", {}) as Dictionary):
 		Mortars._put_done(e, Quality.make_stack(str(also), int(en["also"][also]) * sets))
@@ -706,6 +713,8 @@ static func describe(e: Dictionary) -> PackedStringArray:
 			out[1] = "blowing, %s reaching it" % Units.power(w)
 		elif not bool(e.get("lit", false)):
 			out[1] = "still: no fire burning in front of it"
+		elif bool(e.get("cranked", false)):
+			out[1] = "blowing, cranked by hand"
 		elif kind == "fan":
 			out[1] = "still: hold E to crank it, or belt it to a mill shaft"
 		return out
@@ -783,6 +792,10 @@ static func crank(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Diction
 	if is_iron_fan(e):
 		f["fan_until"] = maxf(float(f.get("fan_until", 0.0)), until)
 	a.entities.changed(int(f["id"]))
+	e["crank_until"] = a.clock.hours + CRANK_COAST_S * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+	if not bool(e.get("cranked", false)):
+		e["cranked"] = true   # it is seen turning (DriveViews.machine_rate) until _blow stops it
+		a.entities.changed(id)
 	if first:
 		a.feedback.emit(pid, "You turn the crank and the fan hums: a steady blast roars through the spout and the coals go white.")
 	return {"ok": true, "action": "crank_fan", "id": id, "fire": int(f["id"])}

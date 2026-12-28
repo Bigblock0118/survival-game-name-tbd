@@ -106,6 +106,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 - An item's `place_hint` (sod, dirt and the whole wall blocks) is added to its right-click line: "Place the sod block (a ring two high with a roof on top makes a hut)".
   `PlaceGhost` adds it for shapes and `ItemHints.rmb_place` for the rest.
 - A whole wall block aimed at air with nothing below says "needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." (`Shapes.plan`).
+  If the block could reach, it says how far it reaches instead: "Cut-stone block reaches only 1 m past a wall or post. To roof a wider gap, lay a hewn beam across it first."
 - Checks: `tests/smoke_earth_house.gd`.
 
 ## Rough parts from gathered materials (Block, question 105601, 2026-12-28)
@@ -114,3 +115,32 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   It seals, covers and holds a roof, keeps little heat in (0.3), and is drawn as nine stepped round logs so the wall has grooves.
 - The brush wall is six boughs laid together in the hands, with no stakes or sticks.
   It still holds a light roof (boughs, thatch or bark).
+
+## Wood on building blocks (Block, 2026-12-28)
+
+- The log block, rough log block, plank block, plank floor and wooden stairs have a `wood` property in `data/blocks.json`: "plain" first, then one value per wood in `data/materials.json`.
+  A world saved before it names the type alone, which `BlockRegistry.id_of_saved` reads as the plain state, so old saves load and look as they did.
+- `Shapes.place` takes the wood from the stack (`Shapes.wood_of`: its first part's material) and `Shapes.with_wood` picks the state; the stack, with its wood, stays in the block's data and comes back on take-down.
+  Generated camps and ruins lay plain pieces.
+- Looks are data, in `data/textures/wood_blocks.json`: `wood_colours` (a seasoned plank of each wood) and `wood_looks` groups (plank, hewn log, rough log) that name neutral grain pictures (`tools/items/wood_block_art.py` makes them from the approved art) and a shade per face.
+  `BlockTextures._wood_looks` writes a tint per face into the mesh table (stride 9) and `ChunkMesher._col` multiplies it into the vertex colour, so the mesher still reads nothing but its snapshot.
+  A rough log's side is the tree's own bark picture (`bark_<wood>`), drawn untinted; hazel and willow have none yet and take a darkened grain.
+- The timber house's framed walls have the property too, but their frame is wood and their filling is daub, so a tint would colour both: each wood has its own strip of recoloured tiles (`wood_frame_<wood>.png`, 7 tiles; `tools/items/wood_frame_art.py` finds the frame by the geometry the faces were drawn with and writes `data/textures/wood_frames.json`), drawn untinted (`faces_by_wood`, `strip#tile`).
+- Code and data that name one of these blocks look it up by type (`BlockRegistry.type_name`, `state_of`), never `BlockRegistry.id("plank_block")`, which is -1 now that the state is `plank_block[wood=plain]` (the ox cart's road list and `smoke_carts` were changed for this).
+- A new wooden block type gets the property and a group; its other states need no change.
+- Checks: `tests/smoke_wood_blocks.gd`.
+
+## How far a crafted block reaches (Block, question 114701, 2026-12-28)
+
+- A crafted block that has nothing directly under it still stands when a block that does stand is next to it along the same level, up to a reach in blocks that depends on the material (`data/survival.json` `building.hang_reach`, read by `Shapes.hang_reach`).
+  Wood and planks reach two (log, rough log, plank block, plank floor); cut stone, brick, mud brick, wattle and daub and the framed walls reach one.
+  The reach is counted through blocks that are there, so a gap that is wider than the reach needs a hewn beam, a post or a wall, and a hanging block does not carry another hanging block past its own reach.
+  Earth blocks (sod, dirt) still float beside any block.
+- The same test (`Shapes.supported`) runs when a block is placed and when the blocks under it are taken away (`Shapes.settle`), so a block that lost its holder falls as before.
+- Block chose "reach two blocks" and asked that realism stay a main goal beside creative building and freedom, so the numbers differ by material; the per-material numbers are tuning numbers, as built until a playtest (Block's rule, 2026-12-24).
+- Checks: `tests/smoke_house_varied.gd`.
+
+## The room is what walls enclose (Block, question 114702, 2026-12-28)
+
+- `Shelters.room_at` does not take in a cell at floor level (or one above) that is not between walls: a line along x or z from it must run under roof to something that seals on both sides (`_between_walls`).
+  A porch or an eave outside the walls is therefore not part of the room, and a doorway cell with a wall on each side is, so a house with an overhang is judged by its walls and its doorway.
