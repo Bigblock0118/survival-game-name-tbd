@@ -75,7 +75,7 @@ His order: connection and player ids, the request bridge, remote player models, 
     An out player of a one-life world is counted in neither number.
     Once the new HUD (pull request 1130) is in, the chip joins the badges it keeps on screen.
     New helper `CoopSleep`; `main.gd` only asks it for the two lines.
-  - **Where a new player starts** (the question below): a player joining this world for the first time starts beside the host's camp.
+  - **Where a new player starts** (question 116701, open): proposed, a player joining this world for the first time starts beside the host's camp.
     It applies only while the host has a camp that still passes `HomeCamp.missing`; otherwise they start at the world's start, as now.
     Until they make their own camp they wake at that same spot after dying.
     Returning players come back where they left, as now.
