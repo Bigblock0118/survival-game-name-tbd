@@ -19,15 +19,15 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   Food in a slot shows a freshness bar.
   A repeated message stacks ("x3").
   F1 help is split into pages by topic (F1 steps through them, then closes).
-- **Simpler HUD (asked for by Block, 2026-12-28; first draft on branch `claude/project-thread-ew01mx`, pull request 1130).**
+- **Simpler HUD (asked for by Block, 2026-12-28; first draft on main (pull request 1130)).**
   "Overall should be simplified, health hunger/thirst. body temp, wet, and exhaustion should be indicated but it doesn't need a full bar", with exact data on an inventory screen (pull request 1129).
   Meters top left, the date and time box moved to bottom left, bars keep their numbers in less bright colours, hunger as a percentage with calories and nutrition in a menu.
   Block OK'd the look on a mock-up before it was built.
 - **Minimap and block coordinates (asked for by Block, 2026-12-28).** "We need to also improve the mini map display, and add a toggle for block coordinates."
   Block picked "Build it as drawn" on the mock-up (birch bark map): colour washes for water, woods and rock, compass points, a scale bar and the facing, with coordinates off until N or Options switch them on.
-  First draft on the same pull request.
+  First draft on main (pull request 1130).
   The X, Y and Z letters are yellow and the numbers white (Block, 2026-12-28).
-- **Players and waypoints on the maps (asked for by Block, 2026-12-28; first draft, pull request 1130).**
+- **Players and waypoints on the maps (asked for by Block, 2026-12-28; first draft on main (pull request 1130)).**
   "Mini map and map screen also should show co-op players, and when a player travels off the map should show the marker on the side they traveled so they can still find there way back, as well as a system for markers that show the waypoint the same way off which edge it is."
   A sign ticked "Show the way to it" is the waypoint (`docs/design/maps.md`).
   Others show live only on live maps and not while PvP is on (question 113002, Block, 2026-12-28).
@@ -109,7 +109,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     Built in pull request 1129: figure top left, bigger slots in the middle, a "Drop item" square, and dragging off the screen drops.
     Larger packs are planned for later in the game (Block, 2026-12-28: "This looks good, as long as it will still work with larger packs, as we intend more later game additions"), so the screen takes a pack of any size.
   - **Exact figures on the inventory screen (Block, 2026-12-28: "more precise data can be on an inventory screen", and "hunger should be percentage and not calories on the hud, calories and nutrition should be in a menu").**
-    The inventory screen lists them (pull request 1129); the HUD's side of this is the HUD's own branch.
+    The inventory screen lists them (pull request 1129); the HUD's side of this is pull request 1130.
     The tech tree and the main HUD parts of that direction are being done separately.
 - **Equipment depth (decided by Block, 2026-12-16, from his features document):** clothing and equipment change the survival meters in clear, readable ways, with the same quality and condition rules as tools.
   - The Tab equipment screen shows the player model with worn items (Block's document lists hat, shirt, jacket or cloak, belt, pants, gloves, shoes or boots and backpack; the decided nine slots also have face or scarf, question 56).
