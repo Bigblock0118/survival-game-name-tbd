@@ -747,10 +747,16 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	var dropped := _give_or_drop(a, pid, st, e["pos"])
 	if dropped >= 0:
 		out["item_entity"] = dropped
-	# What else the work gives (the marrow out of a cracked bone).
+	# What else the work gives (the marrow out of a cracked bone, sawdust from sawing).
 	var also: Dictionary = r.get("also", {})
+	var src_parts: Array = ((e.get("src", {}) as Dictionary).get("state", {}) as Dictionary).get("parts", [])
 	for k in also:
-		_give_or_drop(a, pid, Quality.make_stack(str(k), int(also[k])), e["pos"])
+		var ap := []
+		if _is_wood(str(k)) and not src_parts.is_empty():
+			var sp: Dictionary = src_parts[0]
+			if GameData.material(str(sp.get("material", ""))).get("category", "") == "wood":
+				ap = [{"material": str(sp["material"]), "condition": str(sp.get("condition", "seasoned"))}]
+		_give_or_drop(a, pid, Quality.make_stack(str(k), int(also[k]), ap), e["pos"])
 	if not also.is_empty():
 		out["also"] = also
 	a.inventory_changed.emit(pid)

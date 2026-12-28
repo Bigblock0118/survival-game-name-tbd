@@ -1388,7 +1388,7 @@
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
 			"parts": [{"from": "input"}]},
 
-		"saw_planks": {"name": "Sawn planks (4, from raw timber; uses a saw)", "input": "billet", "output": "plank", "count": 4,
+		"saw_planks": {"name": "Sawn planks (4, from raw timber; uses a saw)", "input": "billet", "output": "plank", "count": 4, "also": {"sawdust": 1},
 			"kind": "steps", "tool": "",
 			"_about": "Block, question 3469 (a), 2026-12-23: a bronze saw cuts raw timber into four planks by hand with no wedge, as the saw mill does, where splitting gives two.",
 			"stages": [
