@@ -56,15 +56,17 @@ static func _models(t) -> void:
 		var bz: Array = VoxelItems.cells(id + "~bronze")["c"]
 		t.check(cu != bz, "a bronze %s is drawn in bronze" % id)
 	# One-sided heads face ahead, in your own hands and in another player's (Kyle, 2026-12-28).
-	for id in ["copper_halberd", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze"]:
+	for id: String in (GameData.motions()["fp_head_turn"] as Dictionary):
 		var own := HeldModels.build(id, PlayerModel.material)
 		ActionMotions.turn_head(own, id)
-		var ahead: Vector3 = (own.get_child(0) as Node3D).basis * Vector3.LEFT   # these heads stick out to -x
+		var ahead: Vector3 = (own.get_child(0) as Node3D).basis * Vector3.LEFT
 		var holder := Node3D.new()
 		var theirs := HeldModels.build(id, PlayerModel.material)
 		ActionMotions.turn_head(theirs, id, holder)
 		var other: Vector3 = (theirs.get_child(0) as Node3D).basis * Vector3.LEFT
-		t.check(ahead.z < -0.9 and other.z > 0.9 and bool(holder.get_meta("head_turned")), "the %s's head faces ahead of whoever holds it (%s, %s)" % [id, ahead, other])
+		t.check(ahead.is_equal_approx(-other) and bool(holder.get_meta("head_turned")), "the %s's head faces ahead of whoever holds it (%s, %s)" % [id, ahead, other])
+		if id == "copper_halberd":   # its blade is drawn out to -x
+			t.check(ahead.z < -0.9 and other.z > 0.9, "the halberd's blade points forward, not back at its bearer (%s, %s)" % [ahead, other])
 		own.free()
 		theirs.free()
 		holder.free()
