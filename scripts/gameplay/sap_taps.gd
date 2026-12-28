@@ -213,8 +213,8 @@ static func ferment_all(a: GameAuthority, placed := true) -> void:
 	var now := a.clock.hours
 	for pid in a.players:
 		var turned := false
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if ferment(pair[1], now):
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if ferment(st, now):
 				turned = true
 		if turned:
 			a.inventory_changed.emit(pid)
