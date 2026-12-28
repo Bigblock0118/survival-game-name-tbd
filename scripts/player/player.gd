@@ -1025,6 +1025,19 @@ func _process_step(delta: float) -> void:
 			acted.emit("request_wheel_spin", rw, {})
 		return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and _grind_target() >= 0 \
+			and not authority.vitals(player_id).get("asleep", false):
+		# Hold right click at a grindstone with a worn tool in hand: grind its
+		# edge a stroke at a time (Grindstones; Block, question 101917).
+		var gid := _grind_target()
+		var rg := authority.request_grind(player_id, gid)
+		var gs := float(Grindstones.cfg(str(entities.get_entity(gid).get("kind", "treadle"))).get("stroke_s", 0.6))
+		_cooldown = 0.05 if rg.get("reason", "") == "rate" else (gs if rg.get("ok", false) else 1.5)
+		if rg.get("ok", false):
+			feedback.play_motion(ActionMotions.pick("hands", "gather"), gs)
+			acted.emit("request_grind", rg, {})
+		return
+	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and HarpoonLines.is_line_tool(str(held["item"])) \
 			and HarpoonLines.holding(authority, player_id) and not authority.vitals(player_id).get("asleep", false):
 		# Hold right click with a harpoon fast in an animal: haul it in on
@@ -1472,6 +1485,13 @@ func _wheel_target() -> int:
 	return int(target["id"]) if SpinningWheels.is_wheel(entities.get_entity(int(target["id"]))) else -1
 
 
+## The grindstone aimed at, or -1 (Grindstones).
+func _grind_target() -> int:
+	if target.get("kind", "") != "entity":
+		return -1
+	return int(target["id"]) if Grindstones.is_grindstone(entities.get_entity(int(target["id"]))) else -1
+
+
 ## The target a right-click with stack `st` sends: the aimed target with
 ## the settings C chose for the held item (panel inset, roof corners, paint
 ## mark, fitted stones) and Shift's lay. The place preview (PlaceGhost)
@@ -1543,6 +1563,8 @@ func _place() -> void:
 		return   # held right click hauls the line in (_process; HarpoonLines)
 	if st == null and _wheel_target() >= 0:
 		return   # held right click at a great wheel spins (_process; SpinningWheels)
+	if st != null and _grind_target() >= 0:
+		return   # held right click at a grindstone grinds the tool in hand (_process; Grindstones)
 	if st == null and RightClick.target_type(authority, target) == "fire" \
 			and Bloomery.wants_air(entities.get_entity(int(target["id"]))):
 		var ra := authority.request_place(player_id, "", target)   # the bloomery's tuyere: closed, half, wide open (question 98702)

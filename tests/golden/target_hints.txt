@@ -1746,3 +1746,19 @@ carcass roe deer | meat_raw	1791877828
 carcass roe deer | bark_torch	411293151
 carcass roe deer | tongs	411293151
 carcass roe deer | ochre_powder	411293151
+grindstone treadle | 	1062683773
+grindstone treadle | wooden_spade	1062683773
+grindstone treadle | hammerstone	1062683773
+grindstone treadle | stone_hand_axe	1062683773
+grindstone treadle | stone_knife	1062683773
+grindstone treadle | chert_flake	1062683773
+grindstone treadle | fire_drill	1062683773
+grindstone treadle | pyrite	1062683773
+grindstone treadle | tinder_bundle	999651318
+grindstone treadle | stick	1062683773
+grindstone treadle | billet	1062683773
+grindstone treadle | bark_bucket:water	3677528890
+grindstone treadle | meat_raw	3207833314
+grindstone treadle | bark_torch	1062683773
+grindstone treadle | tongs	1062683773
+grindstone treadle | ochre_powder	1062683773

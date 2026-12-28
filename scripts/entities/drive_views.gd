@@ -16,8 +16,9 @@ extends RefCounted
 ## One per EntityViews; main thread.
 
 const FILE := "res://assets/models/power_models.json"
-## Automation step 2's parts (tools/items/drive_parts_art.py), merged in.
-const FILE_PARTS := "res://assets/models/power_models_drive_parts.json"
+## Automation's parts, merged in: step 2's drive parts (tools/items/drive_parts_art.py)
+## and the grindstones (tools/items/grindstone_art.py).
+const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json"]
 const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
@@ -46,6 +47,9 @@ const TRIP_TIP := 0.07
 ## How fast a walked treadwheel turns, radians a second (about a walking pace
 ## on its treads).
 const TREAD_RAD_S := 0.6
+## How fast a grindstone's stone turns while someone grinds on it, radians a
+## second (a treadle about one turn a second).
+const GRIND_RAD_S := 6.0
 
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
@@ -61,9 +65,11 @@ static func _parts() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
 		var d = JSON.parse_string(f) if f != "" else null
 		var out: Dictionary = d if d is Dictionary else {}
-		var f2 := FileAccess.get_file_as_string(FILE_PARTS) if FileAccess.file_exists(FILE_PARTS) else ""
-		var d2 = JSON.parse_string(f2) if f2 != "" else null
-		if d2 is Dictionary:
+		for fp: String in FILES_PARTS:
+			var f2 := FileAccess.get_file_as_string(fp) if FileAccess.file_exists(fp) else ""
+			var d2 = JSON.parse_string(f2) if f2 != "" else null
+			if not d2 is Dictionary:
+				continue
 			for k in d2:
 				if k == "_pivots":
 					var pv: Dictionary = out.get("_pivots", {})
@@ -172,6 +178,16 @@ func build(e: Dictionary, root: Node3D) -> void:
 		frame.add_child(_node("tread.frame", true))
 		frame.add_child(_mover(rec, "tread.wheel", pivot("tread.wheel"), Vector3.RIGHT))
 		_set_rate(rec, TREAD_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
+	elif Grindstones.is_grindstone(e):
+		# The grindstones (automation step 3): the stone turns while someone
+		# grinds on it; the powered one's stub pulley with it.
+		frame.rotation.y = float(e.get("yaw", 0.0))
+		var gk := "grind.powered" if Grindstones.powered(e) else "grind.treadle"
+		frame.add_child(_node(gk + ".frame", true))
+		frame.add_child(_mover(rec, gk + ".wheel", pivot(gk + ".wheel"), Vector3.RIGHT))
+		if Grindstones.powered(e):
+			frame.add_child(_mover(rec, "grind.powered.stub", pivot("grind.powered.stub"), Vector3.RIGHT))
+		_set_rate(rec, GRIND_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
 	elif DriveTrain.is_drive(e):
 		if str(e.get("axis", "x")) == "z":
 			frame.rotation.y = -PI * 0.5   # local X along world Z
@@ -452,6 +468,9 @@ func update(e: Dictionary) -> bool:
 		return false   # a rope walk's strands come and go with its load
 	if Treadwheels.is_tread(e):
 		_set_rate(_pieces[id], TREAD_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
+		return true
+	if Grindstones.is_grindstone(e):
+		_set_rate(_pieces[id], GRIND_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
 		return true
 	if (_pieces[id] as Dictionary).has("loaded") and bool(_pieces[id]["loaded"]) != (Machines.loaded(e) > 0):
 		return false   # timber put on the saw's carriage or all sawn

@@ -39,6 +39,7 @@ const FORWARDED := {
 	"request_map_stroke": [],
 	"request_spin": [],
 	"request_wheel_spin": [TYPE_INT],
+	"request_grind": [TYPE_INT],
 	"request_hold_e": [TYPE_DICTIONARY],
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
@@ -328,6 +329,10 @@ func request_spin(_pid: int) -> Dictionary:
 
 func request_wheel_spin(_pid: int, id: int) -> Dictionary:
 	return _send("request_wheel_spin", [id])
+
+
+func request_grind(_pid: int, id: int) -> Dictionary:
+	return _send("request_grind", [id])
 
 
 func request_hold_e(_pid: int, target: Dictionary) -> Dictionary:

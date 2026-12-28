@@ -131,6 +131,18 @@ static func _text(t) -> void:
 	t.check(PadPrompts.active() or card.all_text() == "Knap it\n2/6  O skips\nRight-click\nlay it down\nF\nchoose what to make\nHold left click\nknap it\nPress F on it.",
 		"the start step card shows the player's keys: %s" % card.all_text().replace("\n", " | "))
 	card.free()
+	var ip := InventoryPanel.new()
+	ip.persist_goals = false
+	ip.goals = ProgressGoals.new()
+	t.root.add_child(ip)
+	ip.setup(t.authority, null)
+	var said := []
+	for lab in ip.find_children("*", "Label", true, false):
+		said.append((lab as Label).text)
+	said = said.filter(func(x: String) -> bool: return x.contains("closes") or x.begins_with("Off-hand"))
+	t.check(said.size() == 2 and str(said).contains("U / Esc closes") and str(said).contains("Off-hand (E)")
+		and ip._board.tooltip_text.contains("Up and S paddle, J and D turn"), "the inventory's help lines name the player's keys: %s" % str(said))
+	ip.free()
 	KeyBinds.reset(false)
 
 

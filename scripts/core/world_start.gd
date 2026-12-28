@@ -279,6 +279,7 @@ static func panels(m: Node) -> void:
 	hud.add_child(emote_wheel)
 	emote_wheel.can_open = m._can_emote
 	emote_wheel.picked.connect(func(id): m.player.emote(id))
+	HotbarWheel.add(m, hud)   # hold LB or RB on a pad (Block, 2026-12-28)
 	# T: the co-op text chat at the bottom left (Chat, ChatBox; Block).
 	var chat_box := ChatBox.new()
 	m.chat_box = chat_box
