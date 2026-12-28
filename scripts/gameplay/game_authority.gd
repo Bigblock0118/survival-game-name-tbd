@@ -1234,6 +1234,12 @@ func request_hand_take_apart(pid: int) -> Dictionary:
 	return HandAssembly.take_apart(self, pid)
 
 
+## Mend a worn or carried garment with an awl, thread and matching patch (Mending).
+## Empty `addr` picks the most worn mendable garment.
+func request_mend(pid: int, addr := "") -> Dictionary:
+	return Mending.mend(self, pid, addr)
+
+
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
 ## is dropped at the player's feet.
 func debug_give_stack(pid: int, st: Dictionary) -> int:
