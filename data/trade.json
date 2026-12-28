@@ -58,7 +58,7 @@
     "meat_raw": ["food", 0.5], "meat_cooked": ["food", 0.6], "meat_dried": ["food", 1.2], "meat_smoked": ["food", 1.4],
     "raspberries": ["food", 0.2], "blackberries": ["food", 0.2], "berries_dried": ["food", 0.4],
     "acorns": ["food", 0.15], "acorn_meal": ["food", 0.5], "cattail_flour": ["food", 0.6],
-    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "grain_flour": ["food", 0.6],
+    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "emmer_grain": ["food", 0.5], "domestic_barley_grain": ["food", 0.5], "grain_flour": ["food", 0.6],
     "honeycomb": ["food", 1.5], "bird_egg": ["food", 0.3], "tallow": ["food", 0.8], "young_cheese": ["food", 1.5], "hard_cheese": ["food", 2.5],
     "salt": ["salt", 1.5],
     "hare_pelt": ["hides", 0.6], "fox_pelt": ["hides", 1.2], "lynx_pelt": ["hides", 2.6], "wolf_pelt": ["hides", 2.0], "beaver_pelt": ["hides", 2.0], "otter_pelt": ["hides", 2.4], "seal_skin": ["hides", 2.2], "walrus_hide": ["hides", 3.0],

@@ -53,12 +53,14 @@ static func shatters(species: String) -> bool:
 
 
 ## The share of a species' gives kept when gathered with tool_id: 1 with a
-## sickle or for a species that doesn't shatter, else 1 - shatter.
-static func keep(species: String, tool_id: String) -> float:
+## sickle or for a species that doesn't shatter, else 1 - shatter (scaled down
+## by saved seed line via Domestication.shatter_frac).
+static func keep(species: String, tool_id: String, line := 0) -> float:
 	if reaps_with(tool_id) or not shatters(species):
 		return 1.0
 	var sp: Dictionary = (cfg()["species"] as Dictionary)[species]
-	return clampf(1.0 - float(sp.get("shatter", 0.0)), 0.0, 1.0)
+	var sh := float(sp.get("shatter", 0.0)) * Domestication.shatter_frac(species, line)
+	return clampf(1.0 - sh, 0.0, 1.0)
 
 
 ## Apply shattering to a fresh gather's gives (in place). Returns how many

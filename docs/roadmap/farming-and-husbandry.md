@@ -22,7 +22,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   First draft built (PR 494, merged 2026-12-22): see "Three soil nutrients, crop rotation and weeds" below and `docs/design/farming.md`.
   **Wild grains domesticated by saving seed (decided by Block, question 2215, 2026-12-22: over generations):** seed kept from the best-grown plots carries a line value that rises a little with each sowing.
   As it rises, fewer ears fall off and yields go up; past a threshold the seed becomes the domestic crop (wild einkorn to emmer, wild barley to domestic barley).
-  Not built yet: it needs its own branch.
+  First draft on branch `gemini/grain-domestication` (draft pull request pending art review; `Domestication`, `docs/design/farming.md`).
 - **Stages 1–2 (Stone Age):**
   - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
   - Clear and loosen ground with a digging stick, then an early wooden hoe.
