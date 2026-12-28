@@ -92,7 +92,7 @@
 					"text": [
 						"Open Options from the start screen or press Esc while playing. Press F1 for controls.",
 						"[b]Sound[/b] has separate sliders for footsteps, animals, ambient sounds and music, plus a [b]Wind[/b] slider. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
-						"[b]Easier on your hands and eyes[/b] (also in Accessibility): [b]Toggle hold actions[/b] makes one press keep digging, sweeping, joining, drinking, turning a wheel, sprinting or sneaking, until you press again or the work is done. [b]Camera motion[/b] turns down how much the view moves by itself, from hits, landings and dizziness.",
+						"[b]Easier on your hands and eyes[/b] (also in Accessibility): [b]Toggle hold actions[/b] makes one press keep digging, sweeping, joining, drinking, turning a wheel, sprinting or sneaking, until you press again or the work is done. [b]Camera motion[/b] turns down how much the view moves by itself, from hits, landings, dizziness and sprinting.",
 						"For a smoother view, try a lower [b]Graphics[/b] preset. Press Apply or leave Options to see the change. Under [b]Gameplay[/b] you can change how often the game saves and turn first-day tips on or off. Stuck on a first-day tip? Turn on [b]Tip help[/b] there: it outlines what the tip asks for and, after a few minutes without progress, says which way to look."
 					]
 				},
@@ -696,7 +696,7 @@
 					"id": "wildwood",
 					"title": "The wildwood",
 					"text": [
-						"Far to the south, about {m:1300} past where you start, the birch and oak woods give way to an older, darker forest of [b]beech[/b] and [b]linden[/b]. The change comes over a few dozen paces, with the odd oak still among them. Pines and spruces keep to the hills, elms to the water.",
+						"Far to the south, about {m:1300} past where you start, the birch and oak woods give way to an older, darker forest of [b]beech[/b] and [b]linden[/b]. The change comes over a few dozen paces, with the odd oak still among them. Beech leads on dry ground and chalk, linden on damp ground. Pines and spruces keep to the hills, elms to the water.",
 						"[b]Beeches[/b] are tall, with a smooth grey trunk bare of branches well above your head. They turn copper late in autumn and hold their leaves longer than any other tree. [b]Lindens[/b] fork low, with shoots round the foot; they turn yellow early and are the first to stand bare.",
 						"[b]The floor[/b] is bare earth under a thin layer of fallen leaves, not grass: little grows in the shade of the closed crowns, and you can see a long way between the trunks. Dug, it comes up as loose dirt. Walking wears it into trails like grass, and in autumn the falling leaves cover bare ground under the beeches and lindens again: grass doesn't creep in under them.",
 						"[b]Beech nuts[/b] lie under the beeches: press E to gather {item:beech_nuts}. They keep for months. Eat them raw or put three in {entry:juicing|the juice press} for lamp oil.",
@@ -711,7 +711,7 @@
 					"title": "The northern forests and the taiga",
 					"text": [
 						"Walk north from where you start and the winters grow longer and colder. About {m:10000} north the oaks, elms and yews begin to thin out among more [b]birch, pine and spruce[/b]: the northern mixed forest, with more conifers the further north you go.",
-						"About {m:13000} north the last broadleaves are gone and the [b]taiga[/b] begins: dark spruce and pine forest with birch and larch, the same on the hills as in the valleys. Snow lies long there, and the days are short in winter and long in summer.",
+						"About {m:13000} north the last broadleaves are gone and the [b]taiga[/b] begins: dark spruce woods on damp ground, pine woods on sand, and woods of birch and larch between them. Snow lies long there, and the days are short in winter and long in summer.",
 						"[b]Larch[/b] is the conifer that loses its needles: soft, light green tufts in summer, gold in autumn, bare all winter. Its red-brown heartwood is hard and full of resin, and lasts outdoors and in wet ground like oak. It burns hot and spits.",
 						"[b]The forest floor[/b] under the conifers is carpeted with dwarf shrubs. [b]Lingonberry[/b] has glossy dark evergreen leaves and red berries from late summer into the winter: press E for {item:lingonberries}, sour, but they keep for weeks. [b]Bilberry[/b] grows there too, with blue-black {item:bilberries} in mid summer.",
 						"[b]Reindeer lichen[/b] makes pale grey cushions on the drier ground. Two tufts of {item:reindeer_lichen} crumble into a tinder nest, but a patch picked bare takes a long time to grow back.",

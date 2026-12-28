@@ -144,14 +144,14 @@ static func _generated(t) -> void:
 			if on:
 				trees_on += 1
 			if e["species"] == "alder":
-				alders += 1
-				if not on:
-					alders_off += 1
+				alders += 1 if on else 0
+				if not on and (Woodlands.share(p.x, p.z) == 0.0 or w.wdist(floori(p.x), floori(p.z)) >= Woodlands.ALDER_M):
+					alders_off += 1   # (outside the first map alders line the other waters too: Woodlands)
 		elif e["type"] == "plant" and e["species"] == "meadowsweet":
 			sweet += 1
 			if not on:
 				sweet_off += 1
-	t.check(alders > 40 and alders_off == 0, "alder carr grows on the floodplain and nowhere else (%d alders, %d off it)" % [alders, alders_off])
+	t.check(alders > 40 and alders_off == 0, "alder carr grows on the floodplain, and off it alders only line the water (%d alders, %d away from both)" % [alders, alders_off])
 	t.check(alders * 2 > trees_on, "most of the floodplain's trees are alders (%d of %d)" % [alders, trees_on])
 	t.check(sweet > 40 and sweet_off == 0, "meadowsweet grows on the flood meadows and nowhere else (%d, %d off it)" % [sweet, sweet_off])
 	# The F6 panel's "To the nearest floodplain" finds this one from its middle.

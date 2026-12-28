@@ -65,6 +65,7 @@ const OPTIONS := [
 	["accessibility", "hud_width", "full", "choice", ["full", "21:9", "16:9"], "HUD width"],
 	["accessibility", "text_size", 100, "range", [75, 150, 5], "Text size"],
 	["accessibility", "outline_colours", "standard", "choice", ["standard", "blue_vermillion", "cyan_magenta"], "Outline colours"],   # the aim and place outlines for colour-blind players (OutlineColours; docs/design/aim-outlines.md)
+	["accessibility", "menu_look", "leather", "choice", ["leather", "parchment"], "Menu look"],   # the menus' panels: dark leather, or a parchment page in a leather cover (Block, 2026-12-28; MenuSkin)
 	["accessibility", "hold_toggle", false, "bool", [], "Toggle hold actions"],   # click once to keep working, sprinting or sneaking, click again to stop (Block, 2026-12-28; HoldToggle)
 	["accessibility", "camera_motion", 100, "range", [0, 100, 10], "Camera motion"],   # how much the view moves by itself: hits, knocks, landings, dizziness (Block, 2026-12-28; camera_motion)
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
@@ -78,9 +79,10 @@ const OPTIONS := [
 ## options menu (Block, question 2708, 2026-12-23).
 const TIPS := {
 	"gameplay/step_help": "Outlines what a start tip asks for, and after a few minutes on one says which way to look",
+	"accessibility/menu_look": "Dark leather panels, or parchment pages like the field guide. The HUD and inventory stay leather",
 	"gameplay/playtest_log": "Writes deaths, hints, stuck spots and slow frames to a text file in the game's folder. Nothing is sent anywhere",
 	"accessibility/hold_toggle": "Press once to keep chopping, mining, drinking, turning a wheel, sprinting or sneaking, and press again to stop. Work also stops when it is done",
-	"accessibility/camera_motion": "How much the view moves by itself, such as jolts from hits and landings and the dizzy sway (0% holds it still)",
+	"accessibility/camera_motion": "How much the view moves by itself, such as jolts from hits and landings, the dizzy sway and the wider view at a sprint (0% holds it still)",
 	"accessibility/outline_colours": "The colours of the lines round what you aim at and where a piece goes: the other sets use blue and orange or cyan and magenta, and draw a place that won't work twice, for colour-blind players",
 	"graphics/preset": "Sets every graphics option at once: Low for older computers, High for strong graphics cards",
 	"graphics/view_m": "How far the land is drawn (further costs speed)",
@@ -353,6 +355,8 @@ static func value_text(section: String, key: String, shown := false) -> String:
 			return "%d° (%d° wide)" % [int(v), roundi(fov_wide(float(v), screen_aspect()))]
 		"graphics/window":
 			return String(v).capitalize()
+		"accessibility/menu_look":
+			return "Parchment" if String(v) == "parchment" else "Dark leather"
 		"graphics/scaling_mode":
 			return "FSR" if String(v) == "fsr" else "Bilinear"
 		"graphics/max_fps":

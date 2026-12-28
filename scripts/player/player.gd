@@ -48,6 +48,7 @@ var _cooldown := 0.0
 var _guard_held := false   # right click held to raise the shield in the off-hand (Guard)
 var _guard_told := true    # what the authority was last told (true at first, so a loaded game starts with it down)
 var _sprinting := false   # moving at a sprint this frame (a sprint thrust's recovery; question 911)
+var move_feel := MoveFeel.new()   # step easing, forgiving jumps, sprint and load view angle
 var _highlight: MeshInstance3D
 var _hl_mesh: ImmediateMesh
 var _last_hl_key := ""
@@ -352,10 +353,10 @@ func _hand_work_target() -> Dictionary:
 	if target.get("kind", "") != "entity" or not target.has("cell"):
 		return {}
 	var e := entities.get_entity(int(target["id"]))
-	return e if e.get("type", "") == "workpiece" and HandWorkModels.handles(e) else {}
+	return e if e.get("type", "") == "workpiece" and (HandWorkModels.handles(e) or ClayForm.applies(e)) else {}
 
 
-## A click on a weave or coil pot: left passes the weft over the aimed
+## A click on a weave, a coil pot or clay being formed: left passes the weft over the aimed
 ## crossing or lays the next coil out to the aimed cell (`first`), right
 ## passes it under or smooths the last coil in. One per click, as each needs
 ## its own choice. False when the crosshair isn't on one.
@@ -379,12 +380,13 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 		return
 	var r := Crafting.recipe_of(e)
 	var ht := authority.held_tool(player_id)
+	var clay_s := ClayForm.seconds(authority, player_id, e) if ClayForm.applies(e) else 0.0   # before the click: it can end the stage
 	var res := authority.request_craft_weave(player_id, id, cell, first)
 	if res.get("reason", "") == "rate":
 		_cooldown = 0.05
 		_queued_work = {"id": id, "cell": cell, "first": first}
 		return
-	var secs := Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
+	var secs := clay_s if clay_s > 0.0 else Crafting.strike_seconds(r, ht[0], ht[1], ht[2])
 	var went: bool = res.get("ok", false) or res.get("pending", false)
 	_cooldown = secs if went else 0.3
 	if went:
@@ -541,6 +543,7 @@ func knockback(push: Vector3) -> void:
 	velocity += push
 	if push.y > 0.0:
 		on_floor = false
+		move_feel.forget_jump()   # thrown off your feet: no late jump
 
 
 ## Flinch the view by `deg` over `seconds` (a hit; HurtEffects), with a thud.
@@ -747,6 +750,7 @@ func _physics_process_step(delta: float) -> void:
 	_sprinting = false
 	var on_land := false
 	var in_water := false
+	var stepped := 0.0   # m the body was lifted up a step this frame
 	var boat := {} if flying else _boat_seat(delta)
 	boating = not boat.is_empty()
 	var tread := {} if flying or boating else _tread_hold(delta)
@@ -821,11 +825,13 @@ func _physics_process_step(delta: float) -> void:
 		velocity.x = lerpf(velocity.x, target_v.x, clampf(accel * delta, 0.0, 1.0))
 		velocity.z = lerpf(velocity.z, target_v.z, clampf(accel * delta, 0.0, 1.0))
 		velocity.y -= GRAVITY * delta
-		if on_floor and not asleep and KeyBinds.held("jump") and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		var may_jump := not asleep and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED
+		if move_feel.jump(KeyBinds.held("jump"), may_jump, on_floor, velocity.y, delta):
 			# Wading at a high bank, Space pulls you out; elsewhere it's a jump.
 			velocity.y = maxf(JUMP, Swimming.climb_velocity(mover, world, position, wish, ColdWater.can_climb(authority.vitals(player_id))))
 		var r := mover.move(position, velocity * delta + Swimming.wading_drift(world, position, delta), on_floor)
 		position = r["pos"]
+		stepped = r["stepped"]
 		on_floor = r["on_floor"]
 		if on_floor and velocity.y < 0.0:
 			velocity.y = 0.0
@@ -843,13 +849,16 @@ func _physics_process_step(delta: float) -> void:
 		authority.request_land(player_id, drop, position)
 	if not on_land:
 		_set_sneak(false)   # no sneaking while flying, climbing or swimming
+		move_feel.forget_jump()
 		holds.release(HoldToggle.SNEAK)
 	if int(climbing) != _climb_sent:
 		_climb_sent = int(climbing)   # the first frame also clears a "climbing" left in a save
 		authority.request_climb(player_id, climbing)   # meters and others' view (questions 1744, 1745)
 	# The eye drops while sneaking or sitting in a canoe and rises again after.
 	var eye := (Canoes.eye_m(Canoes.riding(authority, player_id)) if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
-	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
+	camera.position.y = move_feel.eye_y(camera.position.y, eye, stepped, delta)
+	camera.fov = move_feel.fov(camera.fov, _sprinting, authority.load_speed_factor(player_id),
+		float(GameData.carry_cfg()["slowest_speed"]), delta)
 	authority.update_player_position(player_id, position)
 
 
@@ -1203,6 +1212,8 @@ func _aim_spot(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 		_no_spot_t = 0.0
 	var id := int(t["id"]) if t.get("kind", "") == "entity" else -1
 	var e := entities.get_entity(id) if id >= 0 else {}
+	if ClayForm.applies(e):
+		return t   # one click a piece, not a sweep
 	if e.get("type", "") != "workpiece" or not HandMoves.applies(e):
 		if _sweep_id < 0:
 			return t
@@ -1288,7 +1299,10 @@ func _update_target() -> void:
 		var we := entities.get_entity(et["id"])
 		if we.get("type", "") == "item":
 			t["ground_item"] = true   # Q sets a thing down on this pile (set_down_at)
-		if we.get("type", "") == "workpiece" and HandWorkModels.handles(we):
+		if we.get("type", "") == "workpiece" and ClayForm.applies(we):
+			t["clay"] = true
+			t["cell"] = ClayMoveModels.cell_at(we, origin, dir)   # clay formed as a coil pot is (ClayForm)
+		elif we.get("type", "") == "workpiece" and HandWorkModels.handles(we):
 			# Weaving and coil pots where they lie (Block, questions 781 and
 			# 782): the aimed crossing, or the cell beside the pot.
 			var hc := HandWorkModels.cell_at(we, origin, dir)
@@ -1312,6 +1326,8 @@ func _update_target() -> void:
 			"material": vt["material"], "position": vt["position"]}
 	t = _aim_spot(t, origin, dir)
 	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", "")) + (":s%d:%d" % [int(t["spot"]), _spot_state(int(t["id"]))] if t.has("spot") else "")
+	if t.has("cell") and ClayForm.applies(entities.get_entity(int(t["id"]))):
+		key += ":f%d" % _spot_state(int(t["id"]))
 	if _coil_in_view(t):
 		key += ":%d" % roundi(atan2(dir.x, dir.z) * 12.0)   # the pot's outline turns to face you
 	if t.get("kind", "") == "voxel" and Tamping.wants(authority, player_id, t["micro"]):
@@ -1340,7 +1356,7 @@ func _update_target() -> void:
 ## a stroke lands (a co-op client's a moment later, a friend's too).
 func _spot_state(id: int) -> int:
 	var e := entities.get_entity(id)
-	return int(e.get("stage", 0)) * 1000 + int(e.get("hits", 0))
+	return int(e.get("stage", 0)) * 1000 + int(e.get("hits", 0)) * 10 + int(e.get("lay", 0))
 
 
 ## True when the aim goes through the water's surface to a thing in the water
@@ -1422,6 +1438,12 @@ func _draw_highlight() -> void:
 			_hl_mesh.surface_add_vertex(e["pos"])
 			_hl_mesh.surface_end()
 			HandMoveModels.draw_marks(_hl_mesh, e, HandMoveModels.place(e), int(target["spot"]))
+			return
+		if target.has("cell") and ClayForm.applies(e):
+			_hl_mesh.surface_add_vertex(e["pos"])
+			_hl_mesh.surface_add_vertex(e["pos"])
+			_hl_mesh.surface_end()
+			HandMoveModels.draw_clay(_hl_mesh, e, int(target["cell"]), eye_position())
 			return
 		if e.get("type", "") == "workpiece" and HandWorkModels.is_weave(e):
 			_weave_marks(e)

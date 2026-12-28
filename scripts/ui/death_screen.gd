@@ -74,12 +74,19 @@ func _init() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", HUD.panel_style(Color(0.05, 0.04, 0.03, 0.94)))
+	MenuSkin.dress(_panel, Color(0.05, 0.04, 0.03, 0.94))
 	_panel.custom_minimum_size = Vector2(460, 0)
 	center.add_child(_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	_panel.add_child(box)
+	var skull := TextureRect.new()   # the death screen's medallion, over its words
+	skull.texture = UiStyle.menu_art("death")
+	skull.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	skull.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	skull.custom_minimum_size = Vector2(56, 56)
+	skull.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	box.add_child(skull)
 	_title = _line(box, 34)
 	_title.add_theme_font_override("font", UiStyle.heading_font())
 	_title.add_theme_color_override("font_color", Color(0.86, 0.36, 0.26))
@@ -88,9 +95,10 @@ func _init() -> void:
 	_body.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	_tip = _line(box, 15)
 	_tip.add_theme_color_override("font_color", UiStyle.ACCENT)
-	_wake_btn = _button(box, "Get up", wake_pressed)
-	_load_btn = _button(box, "Load last save", load_pressed)
-	_menu_btn = _button(box, "Main menu", menu_pressed)
+	box.add_child(HSeparator.new())
+	_wake_btn = _button(box, "Get up", "resume", wake_pressed)
+	_load_btn = _button(box, "Load last save", "reload", load_pressed)
+	_menu_btn = _button(box, "Main menu", "home", menu_pressed)
 
 
 func _line(box: VBoxContainer, size: int) -> Label:
@@ -103,9 +111,10 @@ func _line(box: VBoxContainer, size: int) -> Label:
 	return l
 
 
-func _button(box: VBoxContainer, text: String, sig: Signal) -> Button:
+func _button(box: VBoxContainer, text: String, medallion: String, sig: Signal) -> Button:
 	var b := Button.new()
 	b.text = text
+	UiStyle.menu_button(b, medallion)
 	b.pressed.connect(sig.emit)
 	box.add_child(b)
 	return b

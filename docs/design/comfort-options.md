@@ -24,7 +24,8 @@ Checked by `tests/smoke_hold_toggle.gd`.
 ## Camera motion
 
 - Options → Accessibility → "Camera motion" (`accessibility/camera_motion`, 0 to 100%, 100% by default).
-- It scales how far the view moves by itself: the jolt of a hit, the dip of a landing and the dizzy sway.
+- It scales how far the view moves by itself: the jolt of a hit, the dip of a landing, the dizzy sway, and the view angle opening at a sprint or closing under a load (`MoveFeel.fov`).
+- The view easing up over a half-block step is left alone, since it takes motion away.
 - Mouse and stick look, and the camera's place on the body, are never scaled.
 - A new effect that moves the view by itself (or the hands with your walking) multiplies by `GameSettings.camera_motion()`.
 

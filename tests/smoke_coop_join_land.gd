@@ -18,7 +18,7 @@ static func run(t) -> void:
 		and snap.find("world.keep_m = keep") > snap.find("SaveSystem.apply_snapshot("),
 		"the snapshot is applied with the load's reach, and keep_m is put back after")
 	var replica := (load("res://scripts/net/replica_authority.gd") as GDScript).source_code
-	t.check(replica.contains("world.queue_regions_near(at, world.keep_m + REGION_AHEAD_M)") and not snap.contains("ensure_regions_near"),
+	t.check(replica.contains("world.queue_regions_near(at, world.keep_m + region_ahead_m)") and not snap.contains("ensure_regions_near"),
 		"the rest of the land round the joined player is begun in the background, nothing more made at once")
 	# The same reach made land the way a load does: within it at once, the
 	# rest queued.
