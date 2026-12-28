@@ -11,7 +11,7 @@
 						"A {item:copper_chisel} cuts the mortises and tenons that hold a pegged frame, so a copper age house can be framed in timber. There is no plan to follow: build any shape you like.",
 						"[b]Framed walls.[/b] Two {recipe:hewn_beam}s and a filling make two whole blocks of wall, placed in one click with no facing. Fill the frame with a {recipe:wattle_panel} and {recipe:daub} for a {recipe:framed_wall}, or add crossed braces for a {recipe:framed_braced_wall}. Set split planks in grooves for a {recipe:framed_plank_wall}. Daub keeps more heat in than boards.",
 						"[b]Make it a timber house.[/b] Close a room with at least 8 framed wall blocks in its walls. Lay {recipe:plank_floor}s (or plank blocks) under at least half of it. Hang a {recipe:plank_door} on strap hinges: have {recipe:copper_hinge_straps} and {recipe:copper_nails} with you and hold the hinges when you fit the boards to the battens. Roof it as you like.",
-						"Stand inside and the [b]Here:[/b] line says [b]timber house[/b]. If it doesn't yet, the Surroundings list on the inventory screen ([b]Tab[/b]) says what is still missing."
+						"Stand inside and the [b]Here:[/b] line says [b]timber house[/b]. If it doesn't yet, Shelter and camp on the inventory screen ([b]Tab[/b]) says what is still missing."
 					]
 				}
 			]

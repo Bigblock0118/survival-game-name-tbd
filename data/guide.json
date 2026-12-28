@@ -127,7 +127,7 @@
 						"[b]Right of the hotbar:[/b] your load, as the exact weight against the heaviest load you can move. Weight only slows you down; it never stops you picking things up.",
 						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Exhaustion[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
 						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room, plus the summer heat badges Heating up and Cooling down.",
-						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body (in the look you chose on the character creator the first time you came into this world; it stays for the rest of that world), and a Surroundings panel that lists every badge and shows the weather, temperature, region, biome and what the room you're in needs to count as a better shelter, a cellar or a smokehouse.",
+						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body (in the look you chose on the character creator the first time you came into this world; it stays for the rest of that world), and above your gear small pictures for the time, season, weather, wind, temperature and shelter with the figures under them, your body's exact numbers (calories and nutrition too), Right now, which lists every badge, and Shelter and camp, which says what would make this a better shelter; All shelter needs lists what a cellar and a smokehouse take. Your hotbar is at the bottom.",
 						"F1 lists every control and where each option is (Esc → Options...). G opens this guide. M reads a map you hold."
 					]
 				},
@@ -1712,7 +1712,7 @@
 					"title": "Building basics",
 					"text": [
 						"Building parts are placed as whole blocks with the right mouse button. Swinging at a part (left mouse, with anything) takes it down whole, and you get it back as it was.",
-						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
+						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Crafted blocks may also reach a block or two sideways past a wall (timber two, stone and brick one). Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
 						"[b]Placing.[/b] Hold a piece and aim at the top of a block: an outline shows where it will go, green when it can and red when it can't, and the box under the crosshair says how it will stand or why the spot won't take it. Right-click to place it. The yellow box is what a left click works on; it deepens to orange as the work goes on.",
 						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel thicket and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
@@ -1792,7 +1792,7 @@
 					"id": "shelter",
 					"title": "Rooms and shelter",
 					"text": [
-						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The top left shows the result; the Tab panel's Surroundings say what the next step needs.",
+						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The top left shows the result; Shelter and camp on the inventory screen (Tab) says what the next step needs.",
 						"{img:shelter_classes}",
 						"{auto:shelter_classes}",
 						"[b]Insulation[/b] is the average of the walls and roof around you: sod and earth hold heat better than bark and wattle, and quality counts. A room warms up over time, and cools when you open it.",
@@ -1807,7 +1807,7 @@
 					"text": [
 						"A cellar is a closed room dug deep: its floor at least 5 blocks below the ground around it, with no open gaps or windows, and at most 3 doors.",
 						"{img:cellar}",
-						"Food in storage inside keeps cool, close to the steady temperature of the deep ground, so it spoils far more slowly. Better insulation keeps it cooler. The Tab panel's Surroundings say what your room still lacks.",
+						"Food in storage inside keeps cool, close to the steady temperature of the deep ground, so it spoils far more slowly. Better insulation keeps it cooler. Shelter and camp on the inventory screen (Tab) says what your room still lacks.",
 						"A cellar is sealed, so foxes and wolves can't get at the food in it. A shallower dug-in room is a {entry:store_rooms|store room}."
 					]
 				},
@@ -1821,7 +1821,7 @@
 						"[b]It keeps out thieves.[/b] Foxes and wolves seldom get into a room with shut walls and doors. A {item:raised_cache} keeps them off out in the open.",
 						"[b]A fire spoils it.[/b] A fire or glowing embers inside make it a heated room: it stops keeping food cool, and food stored beside a fire keeps warmer and spoils sooner. Light the fire next door.",
 						"[b]Damp or dry.[/b] Cellars, caves, stores dug deep and pits lined with grass are damp, and rain gets into anything stored under open sky. In the damp, dried and smoked food, flour, meal, nuts and bread go mouldy faster, while roots, cheese and raw meat keep a little better. A lidded clay jar, a bark box sealed with pitch, a raised cache or a pit lined with birch bark keeps its food dry anywhere.",
-						"Point at a store in the room to see how cool it keeps now; the Tab panel's Surroundings say what the room still needs.",
+						"Point at a store in the room to see how cool it keeps now; Shelter and camp on the inventory screen (Tab) says what the room still needs.",
 						"Colder still: {entry:snow_stores|pack a pit or a cellar with winter snow}."
 					]
 				},
@@ -1832,7 +1832,7 @@
 						"A smokehouse is a closed room 4 to 12 blocks across, with a firebox: a small space holding a fire, joined to the room by a single 1-block opening, and a {item:chimney} on the far side of the room.",
 						"{img:smokehouse_cutaway}",
 						"Make a {recipe:chimney} from clay and stones: hold clay and Shift+right-click to lay it down to craft with (a plain right-click would place it as a block). The {item:fat_lamp} is chipped from limestone rubble the same way.",
-						"Food on racks or hung on cords from the beams inside smokes from the firebox, faster than beside an open fire. The Tab panel's Surroundings say what your room still lacks."
+						"Food on racks or hung on cords from the beams inside smokes from the firebox, faster than beside an open fire. Shelter and camp on the inventory screen (Tab) says what your room still lacks."
 					]
 				},
 				{
