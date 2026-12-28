@@ -13,7 +13,9 @@ Asked for by Kyle, 2026-12-28: "i like the snow maybe we should leave a trail in
 - Tall grass is pressed down as the snow deepens and is out of sight from `bury_cm` (20 cm).
   Buried grass can't be pulled, cut or hidden in, and doesn't slow walking (the snow does); the target box says "The tall grass here is buried under the snow".
   A stand under a roof has no snow on it and stays.
-- Walking speed in snow is as before, on a trail too ([question 109702](../questions/q109700-snow-trails.md)).
+- A trail is easier going: it slows a player only by the snow left in it, so the more it is trodden the faster it is (Kyle, [question 109702](../questions/q109700-snow-trails.md)).
+  In 30 cm of snow a player walks at 64% of full speed off a trail, 82% on one walked once and 95% on one trodden right down.
+  Breaking a new trail and stepping off one are as slow as before.
 
 ## How it works
 
@@ -21,6 +23,10 @@ Asked for by Kyle, 2026-12-28: "i like the snow maybe we should leave a trail in
 - `trails["snow"]`: column -> [pressed cells (4 by 4, bit x + 4 z), groove in cm, game hour, ground height].
   Nothing ticks: `SnowTrails.groove` works out what has filled in since from `Snow.fallen_cm` (every rise of the snow's depth), so host and clients get the same answer.
   `SnowTrails.fade` (from `Trails.fade`, once a game hour) forgets the filled ones, 500 columns a call.
+- `SnowTrails.walk_ease` gives the speed on a path, over `Snow.walk_mult` for untouched snow.
+  It reads the path 55 cm ahead in the direction walked, since the snow under the feet is always freshly pressed.
+  `player.gd` applies it like the wind's, as it needs the direction, so the inventory's speed figure doesn't include it.
+  Animals and dragged loads keep their speeds.
 - Saved with the trails state; a save from before loads with none, so the save version stays.
 - Co-op: a part of the trails state like "prints" (`Trails.NET_PARTS`, `NetInterest.TRAIL_PARTS`), so other players' and animals' trails arrive up to 4 s after the step, a joined player's own too.
 - `SnowTrailViews` draws them: one MultiMesh, one instance a trodden column, one draw call, only where `SnowView`'s raised layer stands (about 30 m).

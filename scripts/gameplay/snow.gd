@@ -327,10 +327,14 @@ static func exposed(world: VoxelWorld, pos: Vector3) -> bool:
 
 ## Walking speed multiplier for the snow at a player's feet.
 static func walk_mult(world: VoxelWorld, pos: Vector3, hours: float) -> float:
-	var d := lying_cm(world, pos, hours)
-	if d < float(cfg()["show_cm"]):
-		return 1.0
+	return depth_mult(lying_cm(world, pos, hours))
+
+
+## Walking speed multiplier for wading through `d` cm of snow.
+static func depth_mult(d: float) -> float:
 	var c := cfg()
+	if d < float(c["show_cm"]):
+		return 1.0
 	return 1.0 - minf(float(c["walk_cut_max"]), d * float(c["walk_cut_per_cm"]))
 
 

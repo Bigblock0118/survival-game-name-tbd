@@ -61,6 +61,7 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   **Snow builds up (asked for by Kyle, 2026-12-26: "the more it snows it should build up"; he picked a raised snow layer near the player on a card over a shader-only look; first draft on main (pull request 936)):** near the camera (about 30 m) a snow surface stands over each open column as high as the snow lying there (from 2 cm up to 60 cm), with sides down to the ground where it steps, so grass, low plants and things on the ground are buried as it deepens and you stand in it; farther off the white tops go on alone.
   Footprints in snow are drawn on it.
   **Trails in the snow (asked for by Kyle, 2026-12-28: "maybe we should leave a trail in the snow"; first draft on branch `claude/project-thread-nqw1hh`, pull request 1097):** walking presses a path into it, deeper each time, that new snow and drift fill again ([design](../design/snow-trails.md)).
+  A trodden path is faster to walk than untouched deep snow (decided by Kyle, 2026-12-28, question 109702).
   **Deep snow hides the tall grass (Kyle, 2026-12-28: "snow should not show the grass in it"; same pull request):** from 20 cm it is out of sight and can't be pulled.
   Kyle on the previews, 2026-12-28: "love the trailes" and, of the grass, "way better"; the dark strip of ground under snowy steps is covered too, at Kyle's ask.
   Next: Kyle's look at both on his graphics card.
