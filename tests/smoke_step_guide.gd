@@ -106,18 +106,40 @@ static func _world(t) -> void:
 	var guide := StepGuide.new()
 	guide.setup(a, views, null)
 	var f := {"have": {}}
-	var was: bool = bool(GameSettings.get_value("gameplay", "step_outlines"))
-	GameSettings.set_value("gameplay", "step_outlines", true)
+	var was: bool = bool(GameSettings.get_value("gameplay", "step_help"))
+	var off := true
+	for o: Array in GameSettings.OPTIONS:
+		if o[0] == "gameplay" and o[1] == "step_help":
+			off = not bool(o[2])
+	t.check(off, "tip help is off until the player switches it on")
+	GameSettings.set_value("gameplay", "step_help", false)
 	guide.update("stones", f, a.inventory(1))
 	guide.show_near(at)
-	t.check(_shown(guide) >= 1, "a hard cobble lying near is outlined")
-	GameSettings.set_value("gameplay", "step_outlines", false)
+	t.check(_shown(guide) == 0, "with tip help off nothing is outlined")
+	t.check(str(guide.card("stones", f, a.inventory(1)).get("note", "")).contains("Options → Gameplay"),
+		"the tip says where to switch the help on")
+	t.check(guide.card("", f, a.inventory(1)).is_empty(), "no note without a step")
+	GameSettings.set_value("gameplay", "step_help", true)
 	guide.update("stones", f, a.inventory(1))
 	guide.show_near(at)
-	t.check(_shown(guide) == 0, "with the option off nothing is outlined")
-	GameSettings.set_value("gameplay", "step_outlines", was)
+	t.check(_shown(guide) >= 1, "with tip help on a hard cobble lying near is outlined")
+	t.check(not guide.card("stones", f, a.inventory(1)).has("note"), "and the note about switching it on is gone")
 	var line := guide.where_line(at, Vector3(1, 0, 0))
 	t.check(line.contains("hard cobble") and line.contains("ahead of you"), "the stuck line says where the nearest one lies: %s" % line)
+	var p := Player.new()
+	p.setup(a, t.world, ents)
+	t.get_root().add_child(p)
+	p.set_process(false)
+	p.set_physics_process(false)
+	p.position = at
+	guide.player = p
+	guide.stuck_s = StepGuide.STUCK_S + 1.0
+	t.check(guide.update("stones", f, a.inventory(1)).contains("hard cobble"), "a stuck player with tip help on is told where to look")
+	GameSettings.set_value("gameplay", "step_help", false)
+	t.check(guide.update("stones", f, a.inventory(1)) == "", "and with it off is told nothing about where")
+	GameSettings.set_value("gameplay", "step_help", was)
+	guide.player = null
+	p.free()
 	t.check(StepGuide.STUCK_S >= 120.0, "the exact tip waits a few minutes")
 	ents.remove(id)
 	guide.free()

@@ -67,7 +67,7 @@ const OPTIONS := [
 	["accessibility", "outline_colours", "standard", "choice", ["standard", "blue_vermillion", "cyan_magenta"], "Outline colours"],   # the aim and place outlines for colour-blind players (OutlineColours; docs/design/aim-outlines.md)
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
-	["gameplay", "step_outlines", true, "bool", [], "Outline what a tip asks for"],
+	["gameplay", "step_help", false, "bool", [], "Tip help (outlines and directions)"],
 	["gameplay", "hints", true, "bool", [], "Next-step hints"],
 	["gameplay", "playtest_log", true, "bool", [], "Playtest log"],
 ]
@@ -75,6 +75,7 @@ const OPTIONS := [
 ## One line on what a graphics option does, shown as its tooltip in the
 ## options menu (Block, question 2708, 2026-12-23).
 const TIPS := {
+	"gameplay/step_help": "Outlines what a start tip asks for, and after a few minutes on one says which way to look",
 	"gameplay/playtest_log": "Writes deaths, hints, stuck spots and slow frames to a text file in the game's folder. Nothing is sent anywhere",
 	"accessibility/outline_colours": "The colours of the lines round what you aim at and where a piece goes: the other sets use blue and orange or cyan and magenta, and draw a place that won't work twice, for colour-blind players",
 	"graphics/preset": "Sets every graphics option at once: Low for older computers, High for strong graphics cards",

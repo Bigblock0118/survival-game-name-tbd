@@ -2,7 +2,7 @@ class_name StepCard
 extends VBoxContainer
 ## The start step in the tips box: its number and name, pictures of what it
 ## takes and makes, the keys to press, one short line, and the exact line once
-## the player is stuck (Block, 2026-12-28: "each step shows the item's picture
+## the player is stuck, or where to switch that help on (Block, 2026-12-28: "each step shows the item's picture
 ## and the key to press, so there's less to read"; what is on it is
 ## StepNeeds.card's and StartTips'). With a gamepad in use the keys are drawn
 ## as its buttons (PadPrompts).
@@ -11,6 +11,7 @@ const PIC := 40.0
 const TITLE := Color(0.98, 0.91, 0.7)
 const BODY := Color(0.86, 0.8, 0.62)
 const MORE := Color(0.75, 0.9, 1.0)
+const NOTE := Color(1, 1, 1, 0.55)
 const DONE := Color(0.62, 0.85, 0.5)
 ## How keys read on the card with keyboard and mouse.
 const KEY_NAMES := {"RMB": "Right-click", "LMB": "Left-click", "Hold LMB": "Hold left click"}
@@ -55,6 +56,9 @@ func show_step(line: String, card: Dictionary, number: int, total: int, more: St
 	_words(self, 13, BODY, PadPrompts.words(body(line)))
 	if more != "":
 		_words(self, 13, MORE, PadPrompts.words(more))
+	var note := str(card.get("note", ""))
+	if note != "":
+		_words(self, 11, NOTE, PadPrompts.words(note))
 
 
 ## The step's text without its number.

@@ -61,5 +61,6 @@ First draft on branch `claude/project-thread-slok9v` (pull request 1054); design
 - Soft outlines on what the current step needs, which can be turned off (decided by Block).
 - Pictures and keys in the tips, so there is less to read (decided by Block).
 - A more exact tip after a few minutes without progress, such as which way to look (decided by Block).
+- The outlines and the direction lines are one switch, off by default, and the tips say where to find it (decided by Block, 2026-12-28).
 
 Next: Block's look at the pictures; merge after pull requests 1050 and 1051, carrying their changes to steps 2 and 6 into the cards.

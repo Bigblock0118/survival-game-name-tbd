@@ -34,6 +34,7 @@ const RIM := 0.16             # width of the soft rim on a rock's top
 ## Without progress this long, the tip says where to look.
 ## As built until a playtest (a tuning number).
 const STUCK_S := 180.0
+const HELP_NOTE := "Stuck? Tip help shows outlines and which way to look: Esc → Options → Gameplay."
 const FAR_STEPS := [32.0, 64.0, 128.0]
 const WHERE_EVERY_S := 2.0
 
@@ -51,7 +52,7 @@ var rocks: Array = []         # top of each solid rock found, nearest first
 var _seen := {}               # StepNeeds.counts at the last look, to see gains
 var _said_stuck := false      # this wait is already in the playtest log
 var _fire := false
-var _outline := true
+var _help := false
 var _root := Node3D.new()
 var _shells: Array = []       # MeshInstance3D, reused
 var _rim := ImmediateMesh.new()
@@ -101,11 +102,27 @@ func setup(p_authority: GameAuthority, p_views: EntityViews, p_player: Player) -
 	player = p_player
 
 
+## The step's card (StepNeeds), with a line saying where help is switched on
+## while it is off (Block, 2026-12-28: "a toggle set to off by default but
+## mentioned in the tips so a player who needs them can find them").
+func card(id: String, f: Dictionary, inv: Dictionary) -> Dictionary:
+	var c := StepNeeds.card(id, f, inv)
+	if not c.is_empty() and not helping():
+		c["note"] = HELP_NOTE
+	return c
+
+
+## Options → Gameplay "Tip help": the outlines and where-to-look line, off
+## until the player switches it on.
+static func helping() -> bool:
+	return bool(GameSettings.get_value("gameplay", "step_help"))
+
+
 ## The step now shown, with what the player carries (main, each slow HUD
 ## update). Returns the line saying where to look, "" until the player is
-## stuck.
+## stuck, and while help is off.
 func update(id: String, f: Dictionary, inv: Dictionary) -> String:
-	_outline = bool(GameSettings.get_value("gameplay", "step_outlines"))
+	_help = helping()
 	var counts := StepNeeds.counts(f, inv) if id != "" else {}
 	var fire := bool(f.get("fire", false))
 	if id != step:
@@ -129,7 +146,7 @@ func update(id: String, f: Dictionary, inv: Dictionary) -> String:
 	if not _said_stuck:
 		_said_stuck = true
 		PlaytestLog.event("start_step_stuck", {"step": step})   # where testers get stuck (Block's outside playtest)
-	return where_line(player.position, player.look_dir())
+	return where_line(player.position, player.look_dir()) if _help else ""
 
 
 ## True when any count went up.
@@ -153,7 +170,7 @@ func _process(delta: float) -> void:
 	_rim_mat.albedo_color = Color(1, 1, 1, alpha)
 	_sleeve_mat.set_shader_parameter("color", Color(COLOR, alpha))
 	var pos := player.position
-	if wants.has("rock"):
+	if _help and wants.has("rock"):
 		_scan_rock(pos)
 	elif not rocks.is_empty():
 		rocks = []
@@ -168,7 +185,7 @@ func _process(delta: float) -> void:
 func show_near(pos: Vector3) -> void:
 	var used := 0
 	_built = false
-	if _outline:
+	if _help:
 		var items := []
 		for want: String in wants:
 			match StepNeeds.type_of(want):
@@ -368,7 +385,7 @@ static func _rock(w: VoxelWorld, m: int) -> bool:
 
 func _draw_rims(pos: Vector3) -> void:
 	var shown := []
-	if _outline:
+	if _help:
 		for r: Vector3 in rocks:
 			if Vector2(r.x - pos.x, r.z - pos.z).length() <= ROCK_M:
 				shown.append(r)

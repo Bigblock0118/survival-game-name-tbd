@@ -6,6 +6,6 @@ Asked for by Block: outline what a step needs, put pictures and keys in the tips
 - `StepCard`: the card in the tips box; the step texts are now one short line each.
 - `StepGuide`: the outlines and the stuck line.
 - `EntityViews.drawn_model`: the mesh and places of a ground item, read for its outline.
-- Option "Outline what a tip asks for" (on by default).
+- Option "Tip help (outlines and directions)", off by default; the step cards say where to switch it on (Block, 2026-12-28). The field guide page "Options and sound" says so too.
 - No new `request_*`, no save format or generation change.
 - Checks: `tests/smoke_step_guide.gd`.
