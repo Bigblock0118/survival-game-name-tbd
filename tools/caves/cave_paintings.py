@@ -35,17 +35,17 @@ class Pen:
     def fill(self, pts, ink="red"):
         (self.r if ink == "red" else self.b).polygon(pts, fill=255)
 
-    def line(self, pts, w=14, ink="black"):
+    def line(self, pts, w=14, ink="black", val=255):
         d = self.b if ink == "black" else self.r
-        d.line(pts, fill=255, width=w, joint="curve")
+        d.line(pts, fill=val, width=w, joint="curve")
         for p in (pts[0], pts[-1]):
-            d.ellipse([p[0] - w / 2, p[1] - w / 2, p[0] + w / 2, p[1] + w / 2], fill=255)
+            d.ellipse([p[0] - w / 2, p[1] - w / 2, p[0] + w / 2, p[1] + w / 2], fill=val)
 
     def outline(self, pts, w=12):
         self.line(list(pts) + [pts[0]], w)
 
-    def blob(self, c, rx, ry, ink="red"):
-        (self.r if ink == "red" else self.b).ellipse([c[0] - rx, c[1] - ry, c[0] + rx, c[1] + ry], fill=255)
+    def blob(self, c, rx, ry, ink="red", val=255):
+        (self.r if ink == "red" else self.b).ellipse([c[0] - rx, c[1] - ry, c[0] + rx, c[1] + ry], fill=val)
 
 
 def smooth(pts, n=6):
@@ -228,7 +228,211 @@ def m_torch(p, rnd):
     p.line([(930, 160), (850, 440), (890, 700), (960, 900)], 18)
 
 
-MOTIFS = {"cave_hands": m_hands, "cave_deer": m_deer, "cave_boar": m_boar, "cave_bear": m_bear, "cave_torch": m_torch}
+def heron(p, ox, oy, k, dip=False, flip=False):
+    body = smooth(place([
+        (0.02, 0.42), (0.14, 0.28), (0.34, 0.25), (0.48, 0.30),
+        (0.50, 0.41), (0.36, 0.49), (0.16, 0.50), (0.04, 0.46)
+    ], ox, oy, k, flip))
+    p.fill(body)
+    p.outline(body, max(6, int(k * 0.024)))
+    # tail plume
+    p.line(place([(0.04, 0.44), (-0.06, 0.47)], ox, oy, k, flip), max(5, int(k * 0.018)))
+    p.line(place([(0.05, 0.40), (-0.05, 0.39)], ox, oy, k, flip), max(5, int(k * 0.016)))
+    if dip:
+        neck_pts = [(0.44, 0.32), (0.50, 0.16), (0.60, 0.10), (0.69, 0.17), (0.72, 0.31)]
+        head_c = (0.72, 0.31)
+        beak = [(0.75, 0.34), (0.88, 0.55)]
+        crest = [(0.68, 0.26), (0.60, 0.18)]
+        eye = (0.74, 0.30)
+    else:
+        neck_pts = [(0.44, 0.31), (0.49, 0.18), (0.46, 0.06), (0.53, -0.02)]
+        head_c = (0.53, -0.02)
+        beak = [(0.59, -0.02), (0.82, 0.03)]
+        crest = [(0.48, -0.05), (0.37, -0.09)]
+        eye = (0.55, -0.03)
+    # bold continuous neck (charcoal casing punched out over red ochre fill)
+    npts = place(neck_pts, ox, oy, k, flip)
+    nw_out = max(12, int(k * 0.072))
+    nw_in = max(8, int(k * 0.038))
+    p.line(npts, nw_out, "black")
+    p.line(npts, nw_in, "black", val=0)
+    p.line(npts, nw_in, "red")
+    # head drawn directly on the neck tip
+    hc = place([head_c], ox, oy, k, flip)[0]
+    rx, ry = k * 0.062, k * 0.048
+    p.blob(hc, rx + k * 0.014, ry + k * 0.014, "black")
+    p.blob(hc, rx, ry, "black", val=0)
+    p.blob(hc, rx, ry, "red")
+    p.line(place(beak, ox, oy, k, flip), max(5, int(k * 0.019)))
+    p.line(place(crest, ox, oy, k, flip), max(4, int(k * 0.014)))
+    p.blob(place([eye], ox, oy, k, flip)[0], k * 0.012, k * 0.012, "black")
+    # long wading legs
+    for leg in [[(0.24, 0.48), (0.20, 0.72), (0.22, 1.00)], [(0.34, 0.48), (0.41, 0.70), (0.34, 1.00)]]:
+        p.line(place(leg, ox, oy, k, flip), max(6, int(k * 0.022)))
+
+
+def duck(p, ox, oy, k, flip=False):
+    body = smooth(place([
+        (0.0, 0.46), (0.08, 0.56), (0.22, 0.42), (0.50, 0.40),
+        (0.66, 0.34), (0.76, 0.44), (0.74, 0.60), (0.58, 0.68),
+        (0.22, 0.68), (0.05, 0.58)
+    ], ox, oy, k, flip))
+    p.fill(body)
+    p.outline(body, max(5, int(k * 0.040)))
+    # continuous neck stroke directly joining body and head
+    npts = place([(0.61, 0.42), (0.64, 0.24)], ox, oy, k, flip)
+    p.line(npts, max(12, int(k * 0.14)), "black")
+    p.line(npts, max(8, int(k * 0.08)), "black", val=0)
+    p.line(npts, max(8, int(k * 0.08)), "red")
+    hc = place([(0.65, 0.22)], ox, oy, k, flip)[0]
+    p.blob(hc, k * 0.125, k * 0.11, "black")
+    p.blob(hc, k * 0.095, k * 0.082, "black", val=0)
+    p.blob(hc, k * 0.095, k * 0.082, "red")
+    p.line(place([(0.74, 0.22), (0.91, 0.25)], ox, oy, k, flip), max(5, int(k * 0.042)))
+    p.blob(place([(0.69, 0.20)], ox, oy, k, flip)[0], k * 0.022, k * 0.022, "black")
+    p.line(place([(0.24, 0.52), (0.44, 0.54)], ox, oy, k, flip), max(4, int(k * 0.026)))
+
+
+def fish(p, ox, oy, k, flip=False):
+    body = smooth(place([
+        (0.18, 0.50), (0.34, 0.32), (0.62, 0.28), (0.86, 0.42),
+        (0.96, 0.50), (0.86, 0.58), (0.62, 0.72), (0.34, 0.68)
+    ], ox, oy, k, flip))
+    tail = place([(0.22, 0.50), (0.02, 0.30), (0.09, 0.50), (0.02, 0.70)], ox, oy, k, flip)
+    p.fill(tail)
+    p.outline(tail, max(5, int(k * 0.038)))
+    p.fill(body)
+    p.outline(body, max(5, int(k * 0.042)))
+    p.line(place([(0.44, 0.30), (0.38, 0.18), (0.56, 0.28)], ox, oy, k, flip), max(4, int(k * 0.028)))
+    p.line(place([(0.68, 0.36), (0.64, 0.50), (0.68, 0.64)], ox, oy, k, flip), max(4, int(k * 0.026)))
+    p.blob(place([(0.81, 0.46)], ox, oy, k, flip)[0], k * 0.028, k * 0.028, "black")
+
+
+def wolf(p, ox, oy, k, flip=False):
+    body = smooth(place([
+        (0.10, 0.44), (0.24, 0.36), (0.48, 0.36), (0.66, 0.30),
+        (0.76, 0.25), (0.84, 0.28), (0.98, 0.35), (0.96, 0.42),
+        (0.82, 0.44), (0.70, 0.50), (0.48, 0.52), (0.26, 0.52),
+        (0.12, 0.50)
+    ], ox, oy, k, flip))
+    p.fill(body, "black")
+    # bushy drooping tail
+    tail = smooth(place([
+        (0.13, 0.42), (0.01, 0.46), (-0.12, 0.59), (-0.06, 0.64),
+        (0.06, 0.55), (0.15, 0.50)
+    ], ox, oy, k, flip), 4)
+    p.fill(tail, "black")
+    # pointed ears
+    p.fill(place([(0.70, 0.28), (0.66, 0.12), (0.77, 0.24)], ox, oy, k, flip), "black")
+    p.fill(place([(0.76, 0.27), (0.79, 0.14), (0.84, 0.28)], ox, oy, k, flip), "black")
+    # crouching legs
+    for leg in [
+        [(0.18, 0.48), (0.11, 0.66), (0.16, 0.80)],
+        [(0.28, 0.49), (0.24, 0.67), (0.29, 0.80)],
+        [(0.58, 0.48), (0.63, 0.67), (0.71, 0.80)],
+        [(0.66, 0.46), (0.74, 0.64), (0.82, 0.78)],
+    ]:
+        p.line(place(leg, ox, oy, k, flip), max(7, int(k * 0.048)), "black")
+
+
+def seated_person(p, ox, oy, k, facing=1, reach=True, ink="black"):
+    """A stick figure seated on the ground at (ox, oy) facing +1 (right) or -1 (left)."""
+    w = max(8, int(k * 0.072))
+    hip = (ox, oy - k * 0.18)
+    neck = (ox + facing * k * 0.07, oy - k * 0.66)
+    head = (ox + facing * k * 0.09, oy - k * 0.81)
+    p.blob(head, k * 0.10, k * 0.11, ink)
+    p.line([neck, hip], w, ink)
+    # bent knees reaching toward the fire
+    knee = (ox + facing * k * 0.26, oy - k * 0.27)
+    foot = (ox + facing * k * 0.31, oy)
+    p.line([hip, knee, foot], w, ink)
+    # back leg tucked slightly
+    knee2 = (ox + facing * k * 0.18, oy - k * 0.20)
+    foot2 = (ox + facing * k * 0.22, oy)
+    p.line([hip, knee2, foot2], max(6, int(w * 0.82)), ink)
+    sh = (ox + facing * k * 0.06, oy - k * 0.56)
+    if reach:
+        p.line([sh, (ox + facing * k * 0.30, oy - k * 0.47), (ox + facing * k * 0.40, oy - k * 0.51)], w, ink)
+    p.line([sh, (ox - facing * k * 0.10, oy - k * 0.34)], max(6, int(w * 0.85)), ink)
+
+
+def m_waterbirds(p, rnd):
+    # Wavy waterlines separating wading birds from the fish below
+    top_wave = [(70 + i * 24, 585 + math.sin(i * 0.36) * 11) for i in range(38)]
+    bot_wave = [(130 + i * 26, 622 + math.sin(i * 0.42 + 1.4) * 8) for i in range(30)]
+    p.line(top_wave, 11, "black")
+    p.line(bot_wave, 7, "black")
+    # Reeds on the banks
+    for base, tip, r in [((105, 585), (85, 290), 12), ((128, 585), (145, 340), 10), ((900, 585), (925, 305), 12)]:
+        p.line([base, ((base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2), tip], 8, "black")
+        p.blob(tip, r, r * 2.1, "black")
+    # Two tall wading herons facing across the water
+    heron(p, 130, 175, 420, dip=False, flip=False)
+    heron(p, 895, 205, 390, dip=True, flip=True)
+    # Two plump ducks swimming on the waterline
+    duck(p, 355, 435, 195, flip=False)
+    duck(p, 675, 455, 170, flip=True)
+    # A shoal of five fish swimming below
+    fish(p, 120, 650, 210, flip=False)
+    fish(p, 415, 635, 195, flip=False)
+    fish(p, 690, 660, 200, flip=False)
+    fish(p, 265, 765, 205, flip=False)
+    fish(p, 555, 770, 190, flip=False)
+
+
+def m_wolves_deer(p, rnd):
+    # Central proud stag in red ochre
+    deer(p, 305, 330, 395, stag=True, flip=False)
+    # Four crouching wolves drawn in charcoal ringing the stag closely
+    wolf(p, 95, 165, 270, flip=False)
+    wolf(p, 925, 175, 260, flip=True)
+    wolf(p, 110, 645, 280, flip=False)
+    wolf(p, 915, 640, 275, flip=True)
+
+
+def m_family_fire(p, rnd):
+    # Rough rock overhang framing the family ("under the rock")
+    arch = [
+        (82, 815), (96, 560), (132, 345), (255, 190), (420, 128),
+        (540, 116), (725, 165), (868, 305), (922, 535), (942, 815)
+    ]
+    p.line(arch, 20, "black")
+    p.line([(125, 808), (350, 802), (512, 808), (690, 802), (900, 808)], 11, "black")
+    # Hearth sticks and stones
+    p.line([(445, 782), (580, 758)], 16, "black")
+    p.line([(450, 758), (575, 782)], 16, "black")
+    for sx, sy, rx, ry in [(438, 790, 20, 13), (475, 794, 18, 12), (512, 796, 22, 13), (549, 794, 18, 12), (586, 790, 20, 13)]:
+        p.blob((sx, sy), rx, ry, "black")
+    # Bright red flame with radiating heat lines
+    flame = [
+        (512, 768), (458, 725), (446, 645), (468, 568), (492, 618),
+        (512, 430), (540, 582), (566, 525), (582, 638), (566, 728)
+    ]
+    p.fill(smooth(flame, 4), "red")
+    for i in range(7):
+        a = -2.45 + i * 0.41
+        p.line([
+            (512 + math.cos(a) * 145, 585 + math.sin(a) * 145),
+            (512 + math.cos(a) * 200, 585 + math.sin(a) * 200)
+        ], 12, "red")
+    # Seated family: tall adults on the flanks, small children closer to the flame
+    seated_person(p, 215, 795, 345, facing=1, reach=True)
+    seated_person(p, 355, 795, 220, facing=1, reach=True)
+    seated_person(p, 670, 795, 210, facing=-1, reach=True)
+    seated_person(p, 805, 795, 335, facing=-1, reach=True)
+
+
+MOTIFS = {
+    "cave_hands": m_hands,
+    "cave_deer": m_deer,
+    "cave_boar": m_boar,
+    "cave_bear": m_bear,
+    "cave_torch": m_torch,
+    "cave_waterbirds": m_waterbirds,
+    "cave_wolves_deer": m_wolves_deer,
+    "cave_family_fire": m_family_fire,
+}
 
 
 def wear(size, seed, base=0.75):
@@ -264,6 +468,15 @@ def _mul(a, b):
     return Image.frombytes("L", a.size, bytes(x * y // 255 for x, y in zip(a.tobytes(), b.tobytes())))
 
 
+def _font(names, size):
+    for n in names:
+        try:
+            return ImageFont.truetype(n, size)
+        except OSError:
+            pass
+    return ImageFont.load_default()
+
+
 def sketch(pen, title):
     W, H = 600, 520
     im = Image.new("RGB", (W, H), (220, 208, 178))
@@ -276,8 +489,8 @@ def sketch(pen, title):
             px[x, y] = (c[0] + v, c[1] + v, c[2] + v)
     d = ImageDraw.Draw(im)
     d.rectangle([6, 6, W - 7, H - 7], outline=(120, 104, 84), width=3)
-    fnt = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 26)
-    small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf", 16)
+    fnt = _font(["/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", "georgiab.ttf", "timesbd.ttf"], 26)
+    small = _font(["/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf", "georgia.ttf", "times.ttf"], 16)
     tw = d.textlength(title, font=fnt)
     d.text(((W - tw) / 2, 20), title, fill=(58, 44, 32), font=fnt)
     cap = "copied from a painting in a cave"
@@ -293,10 +506,17 @@ def sketch(pen, title):
 
 
 def main():
+    import argparse
     import json
+    ap = argparse.ArgumentParser(description="Draw cave camp paintings (decal and guide sketch).")
+    ap.add_argument("--only", default="", help="Comma-separated motif ids to draw (default: all).")
+    args = ap.parse_args()
+    only = {s.strip() for s in args.only.split(",") if s.strip()}
     motifs = json.load(open("data/discovery.json"))["cave_camps"]["motifs"]
     for i, m in enumerate(motifs):
         mid = m["id"]
+        if only and mid not in only:
+            continue
         pen = Pen()
         MOTIFS[mid](pen, random.Random(mid))
         decal(pen, 100 + i).save("assets/textures/carvings/carving_%s_cave.png" % mid)

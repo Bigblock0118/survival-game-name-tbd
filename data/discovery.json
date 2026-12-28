@@ -120,7 +120,10 @@
       {"id": "cave_deer", "title": "The red deer herd", "page": "entry:animals", "tells": "Stags and hinds walk one behind the other, drawn in charcoal and filled with red."},
       {"id": "cave_boar", "title": "The wounded boar", "page": "entry:hunting", "tells": "A boar with spears in its flank turns on the hunters."},
       {"id": "cave_bear", "title": "The great bear", "page": "entry:hive_raiders", "tells": "A bear rears up, huge beside the small figures, drawn where it once slept."},
-      {"id": "cave_torch", "title": "Light into the dark", "page": "entry:lighting", "tells": "A figure carries a burning torch into the cave, its flames drawn in red."}
+      {"id": "cave_torch", "title": "Light into the dark", "page": "entry:lighting", "tells": "A figure carries a burning torch into the cave, its flames drawn in red."},
+      {"id": "cave_waterbirds", "title": "Waterbirds and fish", "page": "entry:fishing", "tells": "Herons and ducks wade over a shoal of fish, drawn in charcoal and filled with red."},
+      {"id": "cave_wolves_deer", "title": "Wolves round a deer", "page": "entry:hunting", "tells": "A pack of wolves rings a stag, crouching low in charcoal around its red flank."},
+      {"id": "cave_family_fire", "title": "A family round a fire", "page": "entry:fire", "tells": "Tall and small figures sit together round a bright red flame under the rock."}
     ]
   },
   "clues": {
