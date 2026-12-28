@@ -165,6 +165,7 @@ const BEACH_M := 11.0             # a sand beach this wide along the shore
 const BEACH_VARY := 6.0           # give or take this
 const BEACH_RISE := 3.0           # and only on ground this far above the sea or less
 const LAKE_MIN := 20.0            # ponds wider than this are lakes (pond_r)
+const LAKE_STILL := 0.6            # a river's current is gone this far in toward a lake's middle (where its channel ends)
 const LAKE_LOBE := 0.25             # marsh plants grow this far beyond a pond's edge
 ## The first outcrop is the original one (tests and saves know it). These are
 ## region (0, 0)'s; other regions get OUTCROPS_PER_REGION from the seed.
@@ -1959,12 +1960,18 @@ func _column_data(i: int) -> void:
 				fh = maxf(lerpf(fl, fh, t), low)
 				keep = maxf(keep, low)
 				wet_floor = maxf(wet_floor, low)
-				if dp < 1.0 and ch_kind == 0:
-					ch_kind = 3
-					ch_level = pl
-					ch_depth = lerpf(3.0, 1.0, smoothstep(0.3, 0.8, dp))
+				if dp < 1.0 and (ch_kind == 0 or (p.z > LAKE_MIN and ch_kind <= 2 and ch_level == pl)):
+					var pd := lerpf(3.0, 1.0, smoothstep(0.3, 0.8, dp))
 					if (1.0 - dp) * pr <= SHALLOW_RING:
-						ch_depth = SHALLOW_DEPTH
+						pd = SHALLOW_DEPTH
+					# A river running into or out of a lake (Kyle, 2026-12-28): its
+					# current dies away out in the lake, and its bed's shallow edges
+					# don't stand up through the deeper lake.
+					flow *= smoothstep(LAKE_STILL, 1.0, dp)
+					if ch_kind == 0 or pd >= ch_depth:
+						ch_kind = 3
+						ch_level = pl
+						ch_depth = pd
 			# A floodplain beside a big river (FLOOD_W): the floor flattened
 			# toward just above the river, deep silt, oxbow ponds.
 			var flood := 0.0

@@ -133,6 +133,7 @@ const STACK_R_LO := 3.0
 const STACK_R_HI := 6.0
 const STACK_PEAK_LO := 8.0
 const STACK_PEAK_HI := 20.0
+const LAKE_FLAT := 24.0          # a river into a lake lies at the lake's level from this far outside its shore
 const MOUTH_M := 120.0           # a river widens over this far before it ends in the sea
 const MOUTH_WIDE := 2.5          # to this many times its width
 const SIDES4: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -1032,7 +1033,9 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 			var ld := mini(ll, level_of(gen, to))
 			var lev := PackedInt32Array()
 			lev.resize(op.size())
-			var down := op.size() - 1
+			# It reaches that level before the lake's shore: a block higher, it
+			# stood out in the lake as a wall of water (Kyle, 2026-12-28).
+			var down := maxi(1, _lake_flat_index(op, lake(to, s)))
 			if to_sea:
 				down = maxi(1, _sea_flat_index(op, s))
 			for i in op.size():
@@ -1097,7 +1100,7 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 		if WorldGenerator.hash3(key, SALT + 50, 3, s) < FALL_CHANCE:
 			fall = FALL_MIN + int(WorldGenerator.hash3(key, SALT + 51, 3, s) * (FALL_MAX - FALL_MIN + 1))
 		var lev := _levels(gen, pts, int(lk.w), bas, RIVER_RISE, fall, PackedFloat32Array(),
-			_sea_flat_index(pts, s) if bas["sea"] else -1)
+			_sea_flat_index(pts, s) if bas["sea"] else -1, -1 if bas["sea"] else _lake_flat_index(pts, lk))
 		var ri := _add(bas, RIVER, key, pts, lev, 4.5, 22.0, 2.5, -1, -1)
 		if bas["sea"]:
 			(bas["chans"][ri] as Dictionary)["mouth"] = true
@@ -1148,6 +1151,8 @@ static func _layout_start(gen: WorldGenerator, bas: Dictionary) -> void:
 			z += STEP
 		pts.append(target)
 		lev.append(int(lk.w))
+		for i in range(_lake_flat_index(pts, lk), lev.size()):
+			lev[i] = int(lk.w)
 		tails.append(_add(bas, RIVER, _key(b, rx, 2), pts, lev, WorldGenerator.RIVER_HALF_WIDTH, WorldGenerator.RIVER_VALLEY, 3.0, -1, -1))
 		_add_streams(gen, bas, tails[rx], 1)
 	# A river down each side of the first map, joining its tail.
@@ -1194,6 +1199,16 @@ static func _shore_index(pts: PackedVector2Array, s: int) -> int:
 static func _sea_flat_index(pts: PackedVector2Array, s: int) -> int:
 	for i in pts.size():
 		if sea_dist_at(pts[i].x, pts[i].y, s) < SEA_FLAT:
+			return i
+	return pts.size() - 1
+
+
+## The first point of pts within LAKE_FLAT of lake lk's shore (its last with
+## none): from there on a river into the lake lies at the lake's level.
+static func _lake_flat_index(pts: PackedVector2Array, lk: Vector4) -> int:
+	for i in pts.size():
+		var p := pts[i]
+		if p.distance_to(Vector2(lk.x, lk.y)) < WorldGenerator.pond_r(lk, p.x, p.y) + LAKE_FLAT:
 			return i
 	return pts.size() - 1
 
@@ -1251,7 +1266,7 @@ static func _keep_in(pts: PackedVector2Array, b: Vector2i, s: int) -> PackedVect
 ## upstream (natural ledges at the edge of the hills); the water drops
 ## `fall` blocks at once there (`_add` lists it in "falls").
 static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, bas: Dictionary, rise: float,
-		fall := 0, dome := PackedFloat32Array(), sea_from := -1) -> PackedInt32Array:
+		fall := 0, dome := PackedFloat32Array(), sea_from := -1, lake_from := -1) -> PackedInt32Array:
 	var s := gen.seed
 	var n := gen._net_noises()
 	var dstrata: FastNoiseLite = null if dome.is_empty() else Geology.noises(s)[0]
@@ -1281,6 +1296,9 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 	for i in range(k - 2, -1, -1):
 		var p := pts[i]
 		run += p.distance_to(pts[i + 1])
+		if lake_from >= 0 and i >= lake_from:
+			lev[i] = mouth   # in its lake and just before it (_lake_flat_index)
+			continue
 		var t := tilt_at(p.x, p.y, s)
 		var lv := lev[i + 1]
 		var target := ll + floori(t - rel)
