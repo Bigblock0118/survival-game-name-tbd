@@ -811,6 +811,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 		(out["state"] as Dictionary).merge(r["state"], true)   # a snare tied from twine keeps its plies (Cords)
 	if (wp["src"] as Dictionary).has("tin"):
 		out["tin"] = wp["src"]["tin"]   # forged bronze keeps its tin share (Smelting.tin_in, question 3467)
+	if (wp["src"] as Dictionary).has("arsenic"):
+		out["arsenic"] = wp["src"]["arsenic"]
 	return out
 
 

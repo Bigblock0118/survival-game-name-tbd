@@ -11,6 +11,7 @@ static func run(t) -> void:
 	_rules(t)
 	_looks(t)
 	_ground(t)
+	_hide(t)
 	_hands(t)
 
 
@@ -114,7 +115,7 @@ static func _ground(t) -> void:
 	_swing(t, a, id, 1)
 	t.check(int(e["stage"]) == 2 and int(e.get("rough", 0)) == 1, "a wrap skipped and gone back to is one loose place (%d)" % int(e.get("rough", 0)))
 	var lines := Crafting.mod_lines(e, ToolDefs.HAND, -1.0)
-	t.check(lines.any(func(l): return str(l[0]) == "1 loose or uneven place" and float(l[1]) < 1.0 and float(l[1]) > 0.95), "it shows as a small loss in the quality (%s)" % str(lines))
+	t.check(lines.any(func(l): return str(l[0]) == "1 loose, thin or uneven place" and float(l[1]) < 1.0 and float(l[1]) > 0.95), "it shows as a small loss in the quality (%s)" % str(lines))
 	var back = bytes_to_var(var_to_bytes(e))
 	t.check(int(back["rough"]) == 1 and HandMoves.applies(back), "a half-worked piece is saved with its loose place")
 	for i in 3:
@@ -140,6 +141,57 @@ static func _ground(t) -> void:
 	a.survival_frozen = false
 
 
+## A hide: every patch scraped once is a clean hide; staying on a clean patch
+## warns, then wears it thin, which costs a little quality (question 109103).
+static func _hide(t) -> void:
+	var a: GameAuthority = t.authority
+	a.survival_frozen = true
+	var saved_skills: Dictionary = a.players[1].get("skills", {}).duplicate(true)
+	a.players[1]["skills"] = {}
+	t._clear_inv()
+	var inv := a.inventory(1)
+	inv["sel"] = 0
+	inv["hotbar"][0] = _stack("scraper", 50.0)
+	inv["hotbar"][1] = _stack("grass_brush", 50.0)
+	var id := _lay(a, "hare_pelt", "scrape_hare")
+	var e := a.entities.get_entity(id)
+	t.check(HandMoves.applies(e) and str(HandMoves.stage_look(e)["look"]) == "scrape", "a hare pelt is scraped patch by patch")
+	var said := []
+	var hear := func(_pid: int, text: String) -> void: said.append(text)
+	a.feedback.connect(hear)
+	_swing(t, a, id, 0)
+	var before := hash(HandMoveModels.mesh(e).surface_get_arrays(0)[Mesh.ARRAY_COLOR])
+	_swing(t, a, id, 1, true)
+	t.check(not e.has("over") and e["spots"] == [0, 1], "staying on a patch that isn't clean yet just scrapes it")
+	_swing(t, a, id, 0, true)
+	t.check(int(e.get("rough", 0)) == 0 and said.any(func(s): return str(s).contains("wears thin")), "a first stroke on a clean patch only warns (%s)" % str(said))
+	_swing(t, a, id, 0, true)
+	t.check(int(e.get("rough", 0)) == 1 and e.get("thin", []) == [0] and int(e["hits"]) == 2, "the next wears it thin (%s)" % str(e.get("thin", [])))
+	t.check(hash(HandMoveModels.mesh(e).surface_get_arrays(0)[Mesh.ARRAY_COLOR]) != before, "and the thin patch shows")
+	for i in 3:
+		_swing(t, a, id, 0, true)
+	t.check(int(e.get("rough", 0)) == 1, "a patch is worn thin only once (%d)" % int(e.get("rough", 0)))
+	a.feedback.disconnect(hear)
+	# The aim: open patches first, a clean one only when nothing else is near.
+	var xf := HandMoveModels.place(e)
+	var pts := HandMoveModels.spots(e)
+	var eye: Vector3 = xf * pts[0] + Vector3(0.0, 1.5, 0.0)
+	var got := HandMoveModels.aim(e, xf, eye, (xf * pts[0] - eye).normalized())
+	t.check(int(got.get("spot", 0)) == -1 and int(got.get("over", -1)) == 0, "looking straight at a clean patch is staying on it (%s)" % str(got))
+	for k in [2, 3]:
+		_swing(t, a, id, k)
+	inv["sel"] = 1
+	t.check(int(e["stage"]) == 1 and not e.has("thin") and str(HandMoves.stage_look(e)["look"]) == "brush", "all scraped: on to brushing the fur")
+	_swing(t, a, id, 0)
+	_swing(t, a, id, 0, true)
+	t.check(not e.has("over"), "brushing never wears it thin")
+	var r := _swing(t, a, id, 1)
+	t.check(r.get("completed", false), "and the pelt is done (%s)" % str(r.get("reason", "")))
+	t._clear_inv()
+	a.players[1]["skills"] = saved_skills
+	a.survival_frozen = false
+
+
 static func _lay(a: GameAuthority, item: String, rid: String, st := {}) -> int:
 	var pos: Vector3 = a.players[1]["pos"] + Vector3(0.8, 0.0, 0.0)
 	var wp := Crafting.make_workpiece(_stack(item) if st.is_empty() else st, pos, "ground")
@@ -148,9 +200,11 @@ static func _lay(a: GameAuthority, item: String, rid: String, st := {}) -> int:
 	return a.entities.add(wp)
 
 
-static func _swing(t, a: GameAuthority, id: int, spot: int) -> Dictionary:
+static func _swing(t, a: GameAuthority, id: int, spot: int, over := false) -> Dictionary:
 	t.tick(5000)
 	var tgt := {"kind": "entity", "id": id}
+	if over:
+		tgt["over"] = true
 	if spot >= 0:
 		tgt["spot"] = spot
 	return a.request_swing(1, tgt)

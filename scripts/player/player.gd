@@ -19,6 +19,7 @@ const WALK := 4.3
 const SPRINT := 6.8
 const FLY := 14.0
 const JUMP := 6.2          # apex ~1.2 m: clears a full 1 m block
+const OVER_S := 0.8         # s a scraper stays on a patch that is done before it counts as a stroke (HandMoves.wear)
 const GRAVITY := 16.0
 const EYE := 1.62
 const MOUSE_SENS := 0.0022
@@ -59,6 +60,8 @@ var _beam_why := ""
 var _ghost := {}   # where a right-click would place the held building piece (PlaceGhost)
 var _held_key := ""
 var _sweep_id := -1      # the piece worked by hand moves that left click is held on, or -1
+var _over_at := -1
+var _over_t := 0.0       # seconds it has stayed on a patch that is done and wears thin
 var _no_spot_t := 0.0    # seconds a held left click has been on none of its marks
 ## The outline of the recipe highlighted in the pick list, drawn on the stone
 ## while the list is open (CraftPicker.preview; question 780).
@@ -78,6 +81,7 @@ var _e_bed := Vector3i.ZERO
 ## nothing to do, no room): nothing more is sent until it is pressed again
 ## (HeldStop; vault task T-0137).
 var held_stop := HeldStop.new()
+var throw_windup := ThrowWindup.new()   # the spear drawn back while right click is held
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
 var _climb_sent := -1    # climbing as last told the authority (-1: not yet)
@@ -956,6 +960,7 @@ func _process_step(delta: float) -> void:
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()
+	throw_windup.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
 	_step_e_hold(delta)
 	_step_e_pump(delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
@@ -1120,6 +1125,7 @@ func _process_step(delta: float) -> void:
 			_between_spots(delta)   # sweeping between the marked places: no swing, and the hold goes on
 			return
 		_no_spot_t = 0.0
+		_over_at = -1
 		var wait := authority.swing_seconds(player_id, target)
 		var t := target
 		var res := authority.request_swing(player_id, t)
@@ -1136,6 +1142,21 @@ func _process_step(delta: float) -> void:
 ## Holding left click on a piece worked by hand moves with the aim on none of
 ## its marks: after a second say what to do, once a hold.
 func _between_spots(delta: float) -> void:
+	if target.has("over"):   # a scraper held on clean skin (question 109103)
+		_no_spot_t = 0.0
+		if int(target["over"]) != _over_at:
+			_over_at = int(target["over"])
+			_over_t = 0.0
+		_over_t += delta
+		if _over_t >= OVER_S:
+			_over_t = 0.0
+			var t := {"kind": "entity", "id": int(target["id"]), "spot": _over_at, "over": true, "position": target["position"], "normal": Vector3i.UP}
+			var res := authority.request_swing(player_id, t)
+			if res.get("ok", false):
+				feedback.on_swing(res, t, 0.4)
+				_last_hl_key = ""
+		return
+	_over_at = -1
 	var was := _no_spot_t
 	_no_spot_t += delta
 	if was < 1.0 and _no_spot_t >= 1.0:
@@ -1164,6 +1185,8 @@ func _aim_spot(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 	_sweep_id = id if held else -1
 	var got := HandMoveModels.aim(e, HandMoveModels.place(e), origin, dir)
 	t["spot"] = int(got.get("spot", -1))
+	if got.has("over"):
+		t["over"] = int(got["over"])
 	t["position"] = got.get("pos", t["position"])
 	return t
 
@@ -1667,6 +1690,8 @@ func _place() -> void:
 			feedback.play_motion("place", 0.3)
 			acted.emit("request_place", ra, target)
 		return
+	if st != null and Hunting.can_throw(st["item"]) and not into and throw_windup.start(self, st):
+		return   # the arm goes back; it flies when right click is let go (ThrowWindup)
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
 		# or spear-thrower shoots an arrow or dart.

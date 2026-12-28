@@ -22,6 +22,7 @@ const JOINT := 0.81        # where a head set across its haft sits
 const SEAT_M := 0.16       # how far off a head starts before it is seated
 const NOOSE_R := 0.1
 const BEND_M := 0.12       # how far a bow's middle bends
+const HIDE_SNAP := 0.34     # a patch of a big hide reaches further than a notch, m
 const MARK_M := 0.02       # half a mark's side
 const GOLD := Color(1.0, 0.82, 0.3)
 
@@ -84,6 +85,8 @@ static func _along(look: String, n: int, l: float) -> Array:
 
 ## The current stage's work spots in local space, in order.
 static func spots(e: Dictionary) -> PackedVector3Array:
+	if HideMoveModels.handles(e):
+		return HideMoveModels.spots(e, _hits(e))
 	var out := PackedVector3Array()
 	var lk := HandMoves.stage_look(e)
 	var rods: Array = _spec(e).get("rods", [])
@@ -127,27 +130,33 @@ static func spots(e: Dictionary) -> PackedVector3Array:
 
 ## How near a look line must pass to a spot to work it: past the middle of
 ## the way to the next one, so a sweep never falls between two.
-static func snap(pts: PackedVector3Array) -> float:
+static func snap(pts: PackedVector3Array, most := 0.12) -> float:
 	var least := INF
 	for i in range(1, pts.size()):
 		least = minf(least, pts[i].distance_to(pts[i - 1]))
-	return clampf(least * 0.65, 0.03, 0.12)
+	return clampf(least * 0.65, 0.03, most)
 
 
 ## The open spot a look line works: {"spot", "pos"}, or {} for none near
-## enough. The next spot in order wins over others about as near.
+## enough; {"spot": -1, "over", "pos"} on a patch that is done and wears.
+## The next spot in order wins over others about as near.
 static func aim(e: Dictionary, xf: Transform3D, origin: Vector3, dir: Vector3) -> Dictionary:
 	var pts := spots(e)
 	var did := _did(e)
 	var nxt := HandMoves.next_spot(did, pts.size())
-	var reach := snap(pts) * xf.basis.x.length()
+	var reach := snap(pts, HIDE_SNAP if HideMoveModels.handles(e) else 0.12) * xf.basis.x.length()
 	var best := {}
 	var best_d := INF
+	var over := -1   # a patch that is done and would wear thin
+	var over_d := reach
 	for k in pts.size():
-		if did.has(k):
-			continue
 		var p := xf * pts[k]
 		var d := (origin + dir * maxf(0.0, (p - origin).dot(dir))).distance_to(p)
+		if did.has(k):
+			if d < over_d:
+				over_d = d
+				over = k
+			continue
 		if d > reach * (1.15 if k == nxt else 1.0):
 			continue
 		if k == nxt:
@@ -155,6 +164,8 @@ static func aim(e: Dictionary, xf: Transform3D, origin: Vector3, dir: Vector3) -
 		if d < best_d:
 			best_d = d
 			best = {"spot": k, "pos": p}
+	if best.is_empty() and over >= 0 and bool(HandMoves.stage_look(e).get("wears", false)):
+		return {"spot": -1, "over": over, "pos": xf * pts[over]}
 	return best
 
 
@@ -166,7 +177,7 @@ static func near(e: Dictionary, origin: Vector3, dir: Vector3) -> bool:
 
 ## What a look line can hit of the piece where it lies.
 static func aabb(e: Dictionary) -> AABB:
-	var h := Vector2(0.2, 0.1)
+	var h := HideMoveModels.half(e) if HideMoveModels.handles(e) else Vector2(0.2, 0.1)
 	var rods: Array = _spec(e).get("rods", [])
 	for i in rods.size():
 		h.x = maxf(h.x, float(rods[i]["len"]) * 0.5 + 0.05)
@@ -190,6 +201,7 @@ static func draw_marks(im: ImmediateMesh, e: Dictionary, xf: Transform3D, aimed:
 	var nxt := HandMoves.next_spot(did, pts.size())
 	if nxt < 0:
 		return
+	var big := clampf(snap(pts, HIDE_SNAP) / 0.09, 1.0, 2.0)   # easy to see on a wide hide too
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	if hand != Vector3.INF and not did.is_empty() and str(HandMoves.stage_look(e)["look"]) == "wrap":
 		_bar(im, xf, pts[int(did[-1])], xf.affine_inverse() * hand, 0.004, EntityViews.item_color(_used(e, int(e["stage"]))))
@@ -204,7 +216,7 @@ static func draw_marks(im: ImmediateMesh, e: Dictionary, xf: Transform3D, aimed:
 		if did.has(k):
 			continue
 		var c := Color(GOLD, 1.0) if k == nxt else Color(GOLD.lerp(Color.WHITE, 0.3), 0.55)
-		var h := MARK_M
+		var h := MARK_M * big
 		if k == aimed:
 			c = Color(1, 1, 1, 1)
 			h *= 1.3
@@ -385,12 +397,16 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var seed := int(e.get("id", 0))
-	var rods := _build(e)
-	for i in rods.size():
-		if not bool(rods[i]["hide"]):
-			_rod(verts, norms, cols, rods[i], seed + i * 31)
-	_extras(verts, norms, cols, e, rods)
-	if not e.has("n"):
+	var sheet := HideMoveModels.handles(e)
+	if sheet:
+		HideMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
+	else:
+		var rods := _build(e)
+		for i in rods.size():
+			if not bool(rods[i]["hide"]):
+				_rod(verts, norms, cols, rods[i], seed + i * 31)
+		_extras(verts, norms, cols, e, rods)
+	if not sheet and not e.has("n"):
 		_shavings(verts, norms, cols, e, seed)
 	var m := ArrayMesh.new()
 	if verts.is_empty():

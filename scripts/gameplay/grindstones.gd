@@ -92,7 +92,7 @@ static func refusal(st: Variant) -> String:
 	var m := metal_of(st)
 	if m in (cfg().get("metals", []) as Array):
 		return ""
-	if m == "copper":
+	if m == "copper" or m == Arsenic.metal():
 		return "Copper is too soft for the stone: re-edge the %s with a hammer instead (anneal it in a fire first if it has grown brittle)." % name
 	if m != "":
 		return "The stone only grinds bronze and iron edges."

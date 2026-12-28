@@ -328,6 +328,8 @@ static func drawn(st: Dictionary, item_id: String) -> Dictionary:
 	var out := Quality.make_stack(item_id, 1, [{"material": "copper" if mat == "" else mat, "condition": cond, "q": clampf(float(st.get("q", 1.0)), 1.0, 100.0)}])
 	if st.has("tin"):
 		out["tin"] = st["tin"]   # drawn bronze keeps its tin share (question 3467)
+	if st.has("arsenic"):
+		out["arsenic"] = st["arsenic"]
 	return out
 
 
