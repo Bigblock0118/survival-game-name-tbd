@@ -1223,6 +1223,7 @@ func _process(delta: float) -> void:
 	t = FrameTimes.lap("sky and lighting", t)
 	weather_view.update(clock.hours, cam_at, delta, renderer.view_distance + 20.0)   # the cloud deck sits just inside the view, not FarSea's far plane
 	weather_view.set_light(lighting.last)
+	weather_view.set_veil(lighting.blizzard, lighting.env.fog_light_color * lighting.env.fog_light_energy)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
 	world.ice_holes = authority.ice_holes

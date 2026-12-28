@@ -3,11 +3,12 @@
 Asked for by Kyle (2026-12-28: "new winter dangers"); he picked blizzards, frostbite, hungrier wolves and thin ice from a list of six.
 Heavy snow on roofs and avalanches were on the same list and were not picked.
 Status: first draft on branch `claude/project-thread-at5tq6` (pull request 1057); the design is in [docs/design/winter-dangers.md](../design/winter-dangers.md), and its numbers, as built until a playtest, are questions 105701 to 105704.
-Next step: a look at the whiteout and the thin ice in the game by Kyle or Block, since both change how the world is drawn.
+Next step: the storm's frame time and the thin ice looked at on a graphics card by Kyle or Block.
 
 What Kyle picked, as it was put to him:
 
 - **Blizzards (decided by Kyle, 2026-12-28):** you can barely see, the wind chill is brutal and your tracks fill in; the sky warns you first, so you can get to shelter.
+  After trying it, Kyle asked for "less white wash and more snow blowing to block your view" (2026-12-28), and said the pictures of the new one look "way better": blowing snow hides the land, with only a light haze behind it.
 - **Frostbite (decided by Kyle, 2026-12-28):** bare hands and feet go numb, then get injured, which slows your work and walking; mitts, foot wraps and warming up by a fire prevent it.
 - **Hungrier wolves (decided by Kyle, 2026-12-28):** in winter the packs are bigger, come out earlier and go for your animals and meat.
 - **Thin ice (decided by Kyle, 2026-12-28):** "thinner ice cracks if you run on it or if you walk if it is too thin".

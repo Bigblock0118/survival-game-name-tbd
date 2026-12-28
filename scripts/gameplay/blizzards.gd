@@ -129,7 +129,7 @@ static func sky_line(world: VoxelWorld, pos: Vector3, hours: float) -> String:
 static func validate(c: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	for k in ["min_precip", "full_precip", "min_wind", "full_wind", "least", "view_m", "indoor_share", "colour", "extra_chill_c", "walk_cut",
-			"drift_cm_per_h", "flake_mps", "warn_ahead_h", "warn_again_h", "tell_again_h"]:
+			"drift_cm_per_h", "flake_mps", "flakes", "billows", "billow_alpha", "warn_ahead_h", "warn_again_h", "tell_again_h"]:
 		if not c.has(k):
 			errors.append("climate.json blizzard: missing '%s'" % k)
 	if errors.is_empty():

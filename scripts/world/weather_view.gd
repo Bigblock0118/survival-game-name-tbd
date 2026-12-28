@@ -56,6 +56,7 @@ var _bolt_t := 0.0
 var rain: GPUParticles3D
 var snow: GPUParticles3D
 var splash: GPUParticles3D
+var blizzard: BlizzardSnow    # the driven snow of a blizzard
 var collider: GPUParticlesCollisionHeightField3D
 var clouds: MeshInstance3D
 var cloud_mat: ShaderMaterial
@@ -84,6 +85,8 @@ func _ready() -> void:
 	rain = _make(RAIN_MAX, _rain_mesh(), Vector3(0, -RAIN_FALL_MS, 0), 1.4, 0.03, true)
 	snow = _make(SNOW_MAX, _snow_mesh(), Vector3(0, -SNOW_FALL_MS, 0), 12.0, 0.6, false)
 	splash = _make_splash()
+	blizzard = BlizzardSnow.new()
+	add_child(blizzard)
 	var rm: ParticleProcessMaterial = rain.process_material
 	rm.sub_emitter_mode = ParticleProcessMaterial.SUB_EMITTER_AT_COLLISION
 	rm.sub_emitter_amount_at_collision = 1
@@ -222,6 +225,15 @@ func set_light(s: Dictionary) -> void:
 	var shine := 0.5 + 0.5 * light
 	rain_mat.set_shader_parameter("light", shine)
 	snow_mat.albedo_color = Color(0.96 * shine, 0.97 * shine, 1.0 * shine, 0.85)
+	blizzard.set_light(shine)
+
+
+## From main: how far the cloud deck is lost in a blizzard (WorldLighting.blizzard),
+## and the colour of the air it is lost in, so the land doesn't fade under a dark, clear sky.
+func set_veil(share: float, air: Color) -> void:
+	cloud_mat.set_shader_parameter("veil", clampf(share, 0.0, 1.0))
+	var lin := air.srgb_to_linear()
+	cloud_mat.set_shader_parameter("veil_col", Vector3(lin.r, lin.g, lin.b))
 
 
 ## Each frame from main: the weather at the clock's time, around `cam`.
@@ -254,16 +266,18 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 	# so they still land around the camera.
 	var speed := float(wind["speed_ms"])
 	var rain_h := Vector2(dir.x, dir.y) * speed * 0.9
-	var snow_h := Vector2(dir.x, dir.y) * minf(speed * 0.6, lerpf(SNOW_BLOW_MAX, float(Blizzards.cfg()["flake_mps"]), Blizzards.strength(w)))
+	var snow_h := Vector2(dir.x, dir.y) * minf(speed * 0.6, SNOW_BLOW_MAX)
+	var storm := Blizzards.strength(w)
+	blizzard.update(storm, dir * float(Blizzards.cfg()["flake_mps"]) * lerpf(0.7, 1.0, storm), cam)
 	var top := cam + Vector3(0, HEIGHT_M * 0.35, 0)
 	var rain_back := rain_h * (HEIGHT_M * 0.6 / RAIN_FALL_MS)
 	var snow_back := (snow_h * (HEIGHT_M * 0.6 / SNOW_FALL_MS)).limit_length(AREA_M * 0.8)
 	WorldOrigin.place(rain, top - Vector3(rain_back.x, 0, rain_back.y))
 	WorldOrigin.place(snow, top - Vector3(snow_back.x, 0, snow_back.y))
-	_aim(rain, Vector3(rain_h.x, -RAIN_FALL_MS, rain_h.y))
-	_aim(snow, Vector3(snow_h.x, -SNOW_FALL_MS, snow_h.y))
+	aim(rain, Vector3(rain_h.x, -RAIN_FALL_MS, rain_h.y))
+	aim(snow, Vector3(snow_h.x, -SNOW_FALL_MS, snow_h.y))
 	rain.amount_ratio = precip if kind == "rain" else 0.0
-	snow.amount_ratio = precip if kind == "snow" else 0.0
+	snow.amount_ratio = precip * (1.0 - storm) if kind == "snow" else 0.0   # the storm brings its own flakes
 	rain.emitting = kind == "rain" and precip > 0.0
 	snow.emitting = kind == "snow" and precip > 0.0
 	_drops_s = snow.lifetime + 1.0 if rain.emitting or snow.emitting else maxf(0.0, _drops_s - delta)
@@ -295,7 +309,7 @@ func _collide(on: bool, cam: Vector3) -> void:
 	collider.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_ALWAYS if on else GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
 
 
-func _aim(p: GPUParticles3D, vel: Vector3) -> void:
+static func aim(p: GPUParticles3D, vel: Vector3) -> void:
 	var m: ParticleProcessMaterial = p.process_material
 	var d := vel.normalized()
 	if m.direction.distance_to(d) < 0.01:

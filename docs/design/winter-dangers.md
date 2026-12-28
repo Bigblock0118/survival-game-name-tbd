@@ -8,7 +8,10 @@ A fixed climate (tests) has none of them.
 
 - A blizzard is snow of at least `min_precip` in a wind of at least `min_wind`; `Blizzards.strength` (0-1) reads it off a `Weather.report`, so it comes from the clock and the seed and every co-op player has the same one.
 - Measured over several winters: 2 to 5 a winter near the start, by the place (hills and shower bands), about 4 at 12 degrees north, 1 in the driest far north, each about half a day long.
-- The whiteout: `WorldLighting.follow_blizzard` looks it up twice a second and eases the fog toward `view_m` of sight, over any sea fog; under a roof it is `indoor_share` of that.
+- The whiteout: `WorldLighting.follow_blizzard` looks it up twice a second and eases the haze toward `view_m` of sight, over any sea fog; under a roof it is `indoor_share` of that.
+- The haze is light on purpose: blowing snow hides the land, not a flat white wash (Kyle, 2026-12-28, after the first test: "less white wash and more snow blowing to block your view").
+- `BlizzardSnow` (`scripts/world/blizzard_snow.gd`, owned by `WeatherView`) draws it: `flakes` streaking flat along the wind and `billows`, wide ragged sheets of snow (`snow_billow.gdshader`), both stopped by roofs; the Low preset draws 45% of them, and nothing is drawn outside a blizzard.
+- The cloud deck fades into the haze (`WeatherView.set_veil`), so pale land never stands under a dark, clear sky.
 - `Weather.wind_chill_for` adds up to `extra_chill_c`, which shelter keeps out as it does other wind; `walk_mult` (in `GameAuthority.speed_factor`) slows walking in the open.
 - `Footprints.drift_hours` counts the hours of drifting over a print, kept per square like heavy rain; `drift_cm_per_h` buries it.
 - `Blizzards.warn` (each game minute, `PlayerSurvival.step_all`) tells a player once that one is coming, `warn_ahead_h` ahead, then that it is on them and that it is over; looking up at the sky (I) says so too.

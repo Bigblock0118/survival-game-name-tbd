@@ -2,7 +2,7 @@
 
 Numbers of the first draft of [Winter dangers](../roadmap/winter-dangers.md), which Kyle asked for on 2026-12-28.
 
-105701. **How often do blizzards come, and how hard are they?** Built: 2 to 5 a winter, by the place, each about half a day, told 3 game hours ahead, about 13 m of sight at full strength, up to 9 °C more wind chill, walking 25% slower.
+105701. **How often do blizzards come, and how hard are they?** Built: 2 to 5 a winter, by the place, each about half a day, told 3 game hours ahead, haze at about 36 m at full strength with blowing snow in front of it (first 13 m of plain haze, changed by Kyle, 2026-12-28), up to 9 °C more wind chill, walking 25% slower.
      Why: rare enough to be an event, long enough that shelter matters.
      **As built until a playtest (Block's rule, 2026-12-24).**
 
