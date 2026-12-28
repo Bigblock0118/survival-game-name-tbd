@@ -1,5 +1,5 @@
 {
-	"_about": "Field guide page for cattle, step one (Block, 2026-12-28 and question 333; Cattle, docs/design/cattle.md). Keep it in step with data/animals.json husbandry.cattle.",
+	"_about": "Field guide page for cattle, (Block, 2026-12-28 and question 333; Cattle, Leading, Draft; docs/design/cattle.md and draft-animals.md). Keep it in step with data/animals.json husbandry.cattle and husbandry.leading.",
 	"chapters": [
 		{
 			"id": "hunting_chapter",
@@ -15,6 +15,18 @@
 						"[b]Breeding tamer ones.[/b] A calf born in your pen starts out as tame as its parents had become, and hand feeding takes it further than them. So feed them all by hand, and keep the tamest to breed from. After two generations or so the calves are cattle, not aurochs, and theirs will be as tame as can be. A herd nobody feeds by hand stays wild.",
 						"[b]Milk.[/b] A cow that has had a calf in your pen gives far more milk than a goat, but she must be at least half tame before she stands still for it. Right-click a water container onto her. See {entry:dairy|milk and cheese}."
 					]
+				},
+				{
+					"id": "draft_animals",
+					"title": "Leading animals and ox teams",
+					"text": [
+						"Goats, sheep and cattle can walk home on a rope, and a tame ox can pull far more than you can. It takes a grown animal that you keep and have fed by hand until it trusts you (see {entry:cattle|from aurochs to cattle}).",
+						"[b]The halter.[/b] Knot a {recipe:rope_halter|rope halter} from rope, with no tools at all. Right-click it onto a kept grown goat, sheep, aurochs or cow. One that is still too wild shies away, so feed it by hand a few more times.",
+						"[b]Leading.[/b] Press E on one with a halter to take its rope, and it walks after you. You can lead two at once. Go too far ahead, swim or fall, and the rope slips out of your hand. Press E again to tie it up: it grazes round that spot and doesn't run off, but it still needs food and water.",
+						"[b]The yoke.[/b] Carve an {recipe:ox_yoke|ox yoke} once you have a copper knife or chisel. Right-click it onto a cow that wears a halter. It has to be much tamer for this than for the halter, so it is usually one born in your pen. Goats and sheep are too small to pull.",
+						"[b]Pulling.[/b] Lead the yoked one beside a {item:plank_sledge|plank sledge} and press Shift+E on the sledge to hitch it, and again to unhitch it. Lead the ox and the sledge comes along, with nearly three times the load you could drag yourself. A heavy load slows it, and trails, snow and frozen ground help it as they help you (see {entry:haulers|haulers}). Tie the ox up and it waits in its traces.",
+						"[b]Taking the gear off.[/b] Hold E on the animal: the yoke comes off first, then the halter."
+					]
 				}
 			]
 		}
@@ -27,7 +39,16 @@
 			"cattle"
 		],
 		"ox": [
-			"cattle"
+			"cattle",
+			"draft animals"
+		],
+		"halter": [
+			"leading",
+			"draft animals"
+		],
+		"yoke": [
+			"ox",
+			"draft animals"
 		],
 		"bull": [
 			"cattle"

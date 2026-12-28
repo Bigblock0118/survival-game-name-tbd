@@ -13,11 +13,11 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Decided (Block, 2026-12-28, on a card, question 109102):** as a skill grows, one stroke covers two or three places, so making the same thing again is quick but still done by hand.
 - **Decided (Block, 2026-12-28, on a card, question 109103):** bad work only lowers the quality and never loses the piece; knapping can still break, as now.
 - **Decided (Block, 2026-12-28, on a card, question 109104):** big things such as racks, boats and mills are put up part by part where they will stand, and several players can work on one; small things are still made on the ground.
-- **Partly built:** slice 1 (below), 18 crafts of the first day, is a first draft on branch `claude/project-thread-pldxbi` (pull request 1091): [design](../design/hand-moves.md), [report](../report/2026-12-28-hand-moves.md).
+- **Partly built:** slice 1 (below), 18 crafts of the first day, is a first draft on main (pull request 1091), handed to Block as a test build with pictures ("looks good", 2026-12-28): [design](../design/hand-moves.md), [report](../report/2026-12-28-hand-moves.md).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
 - Tuning numbers built for slice 1 are questions 109105 to 109107, as built until a playtest.
-- Next step: Block tries slice 1 in a test build; no other craft is moved over before that.
+- Next step: slice 2, hides and clothes.
 - The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)

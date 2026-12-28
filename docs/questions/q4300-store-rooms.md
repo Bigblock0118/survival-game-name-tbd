@@ -28,7 +28,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Snow pits and later ice houses kept food and drink cold through the warm months.
       Options: (a) snow gathered in winter and packed into a store keeps it near 0 °C, melting away by the outside warmth over weeks; (b) later, with the Bronze Age or after a food playtest; (c) no.
       Recommended: (b), since lying snow is built but the melt over months is a new slow simulation.
-      **Answered by Block (2026-12-28, on a card): (a), build it now ("Yes, build it now"): snow packed into a pit or cellar in winter keeps it near freezing, melting away over weeks with the outside warmth.** Not built yet.
+      **Answered by Block (2026-12-28, on a card): (a), build it now ("Yes, build it now"): snow packed into a pit or cellar in winter keeps it near freezing, melting away over weeks with the outside warmth.** First draft on main (pull request 1080, `docs/design/snow-stores.md`).
 4304. **Should a granary or store hut raised on posts come as its own building?**
       The raised food cache (a pole tripod) is built and raiders never reach it.
       Options: (a) a raised floor of planks on posts, walled and roofed, counting as a dry store room out of every raider's reach; (b) wait for question 4301's answer, since a granary's point is dryness; (c) no.

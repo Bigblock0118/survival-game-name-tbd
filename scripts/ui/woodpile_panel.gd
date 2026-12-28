@@ -38,14 +38,14 @@ func setup(a: GameAuthority) -> void:
 	box.add_child(_rows)
 	var all := Button.new()
 	all.text = "Take the whole pile"
-	all.tooltip_text = "As much as you can carry, driest first (or hold E on the pile)."
+	KeyBinds.tooltip(all, "As much as you can carry, driest first (or hold E on the pile).")
 	all.focus_mode = Control.FOCUS_NONE
 	all.pressed.connect(func() -> void:
 		authority.request_take_up(pid, {"kind": "entity", "id": pile_id})
 		refresh())
 	box.add_child(all)
 	var hint := Label.new()
-	hint.text = "Driest first  ·  Hold E on a woodpile takes the whole pile  ·  E / Esc closes"
+	KeyBinds.label(hint, "Driest first  ·  Hold E on a woodpile takes the whole pile  ·  E / Esc closes")
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	box.add_child(hint)
@@ -126,7 +126,7 @@ static func row_text(st: Dictionary) -> String:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+	if visible and KeyBinds.is_press(event) and KeyBinds.hit(event, "use"):
 		finished.emit()
 		get_viewport().set_input_as_handled()
 

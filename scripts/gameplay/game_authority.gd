@@ -203,7 +203,7 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Lifting.speed_mult(self, pid) \
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Draft.leader_mult(self, pid) * Lifting.speed_mult(self, pid) \
 		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
 		* SoftGround.walk_mult(world, players[pid]["pos"])
 
@@ -917,6 +917,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if addr != "back:0" and ColdStores.wants(self, pid, st, target):
+		return ColdStores.pack(self, pid, int(target["id"]))   # snow into a pit or cellar (question 4303)
 	if st == null and RightClick.target_type(self, target) == "fire":
 		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:

@@ -24,6 +24,12 @@ static func make(animal: Dictionary) -> Dictionary:
 	if Husbandry.is_young(animal):
 		c["young"] = true   # drawn and sized as the young one it was
 		c["yield"] = Husbandry.scale_of(animal)   # a young one gives less (Husbandry)
+	if Cattle.is_cattle(animal):
+		c["bred"] = Cattle.bred(animal)   # drawn as the cow it was
+		c["coat"] = Cattle.coat_of(animal)
+	var gear := Leading.gear_stacks(animal)
+	if not gear.is_empty():
+		c["gear"] = gear   # its halter and yoke, taken off at the first cut
 	return c
 
 
@@ -85,6 +91,9 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		return a._fail(pid, "")
 	if not a._rate_ok(pid, swing_seconds(tool_id, q, edge)):
 		return {"ok": false, "reason": "rate"}
+	for st_gear in e.get("gear", []):
+		a._spawn_item(st_gear, e["pos"])
+	e.erase("gear")
 	var need := swings_needed(e, tool_id, edge)
 	e["work"] = int(e["work"]) + 1
 	var res := {"ok": true, "action": "butcher", "verb": st["verb"], "progress": float(e["work"]) / need}
