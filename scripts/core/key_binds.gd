@@ -19,6 +19,7 @@ class_name KeyBinds
 
 const SECTION := "keys"
 const META := "key_binds"             # Engine meta: {action: code}
+const META_DEFAULTS := "key_binds_defaults"   # Engine meta: defaults(), only read
 const META_STAMP := "key_binds_stamp" # Engine meta: goes up with every change
 const GROUP := "key_text"             # nodes whose text or tooltip names keys (label, tooltip)
 const NONE := 0                       # an action with no key
@@ -195,9 +196,12 @@ static func defaults() -> Dictionary:
 	return d
 
 
-## Whether any key differs from the default.
+## Whether any key differs from the default. The HUD asks several times a frame,
+## so the defaults are kept instead of being built again each time.
 static func any_moved() -> bool:
-	return _binds() != defaults()
+	if not Engine.has_meta(META_DEFAULTS):
+		Engine.set_meta(META_DEFAULTS, defaults())
+	return _binds() != Engine.get_meta(META_DEFAULTS)
 
 
 ## Goes up with every change, for text that is only rebuilt when it differs.
