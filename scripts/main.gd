@@ -165,6 +165,7 @@ func _start_world() -> void:
 	# start in _on_net_joined).
 	if launch["mode"] != "join":
 		start_tips.start(hud, world_id, not loaded, bool(GameSettings.get_value("gameplay", "start_tips")))
+		unlock_notes.start(world_id)
 	for e in GameData.errors():
 		hud.message("DATA ERROR: " + e, 30.0)
 	for e in Mods.problems():   # mods left out, with why (Block, 2026-12-24)
@@ -1108,7 +1109,7 @@ var _cave_t := 0.0        # seconds until the eye's daylight underground is chec
 var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
-var _unlock_notes := UnlockNotes.new()   # one tips line per newly unlocked recipe (Block, question 4122)
+var unlock_notes := UnlockNotes.new()   # one tips line and unread dots for what a find opens (Block, question 4122)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
 var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 var step_guide: StepGuide   # outlines and the stuck line for the step shown
@@ -1301,10 +1302,10 @@ func _update_hud(slow := true) -> void:
 	var step := start_tips.update(hf, inv)
 	var step_id := start_tips.step_id()
 	hud.set_step(step, step_guide.card(step_id, hf, inv), start_tips.step + 1, StartTips.STEPS.size(), step_guide.update(step_id, hf, inv))
-	var hint := start_tips.hint_beside(hints, hf, step)
+	var hint := start_tips.hint_now(hints, hf, step)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
-	var uline := _unlock_notes.poll(authority, local_pid, float(hf["now"]), ProgressHints.on())
+	var uline := unlock_notes.poll(authority, local_pid, ProgressHints.on())
 	if uline != "":
 		hud.tip(uline)
 	_playtest.hint(_hint_id, str(hint.get("text", "")))

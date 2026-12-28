@@ -35,6 +35,7 @@ var _history: Array[String] = []
 var _quiet := false   # the list is being folded or selected by code: a selection it moves opens nothing
 var _tabs: TabBar
 var _tech_panel: TechTreePanel   # the drawn tech tree, shown in place of the page text
+var _tech_seen := false   # the tree was shown since the guide opened
 var _tech_list := false          # the tech tree page shows its list instead of the drawing
 var _wide := false               # the page column is as wide as it gets (the drawn tree)
 var _refit_waiting := false      # a second fit_screen is due next frame (_refit_next_frame)
@@ -45,6 +46,12 @@ var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## The player's journal page (Block's progression aid 4), set by main:
 ## returns its BBCode (Journal.page_text for the local player).
 var journal_text := Callable()
+## What has been opened and not looked at yet (UnlockNotes.unread, shared), and
+## what to call when some is looked at: a small dot until then (Block,
+## 2026-12-28, question 4122).
+var unread := {}
+var _dot: Texture2D
+var on_seen := Callable()
 const JOURNAL := "journal"
 ## The player's tech tree page (Kyle, 2026-12-24), set by main: returns its
 ## BBCode (TechTree.page_text for the local player).
@@ -327,6 +334,8 @@ func _fill_tree() -> void:
 		ti.set_text(0, "Your tech tree")
 		ti.set_metadata(0, TECH)
 		ti.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		if not unread.is_empty():
+			ti.set_icon(0, unread_dot())
 		if _page == TECH:
 			ti.select(0)
 	var here := GuideBook.chapter_of(_page)
@@ -359,6 +368,9 @@ func _fill_tree() -> void:
 				fi.collapsed = true
 				for p in f["pages"]:
 					_page_item(fi, p)
+					if unread.has(_page_output(p)):
+						fi.set_icon(0, unread_dot())
+						ci.set_icon(0, unread_dot())
 			continue
 		for p in shown:
 			_page_item(ci, p)
@@ -370,8 +382,58 @@ func _page_item(parent: TreeItem, p: String) -> void:
 	it.set_metadata(0, p)
 	if GuideBook.planned(p):
 		it.set_custom_color(0, UiStyle.INK_DIM)
+	if unread.has(_page_output(p)):
+		it.set_icon(0, unread_dot())
 	if p == _page:
 		it.select(0)
+
+
+## The item a "recipe:ID" or "item:ID" page is about, "" for any other page.
+static func _page_output(page: String) -> String:
+	if page.begins_with("item:"):
+		return page.substr(5)
+	if page.begins_with("recipe:"):
+		return str(GameData.recipe(page.substr(7)).get("output", ""))
+	return ""
+
+
+## The unread dot: a small amber disc, drawn once per panel (not kept in
+## Engine metadata, which outlives the renderer).
+func unread_dot() -> Texture2D:
+	if _dot != null:
+		return _dot
+	var img := Image.create(10, 10, false, Image.FORMAT_RGBA8)
+	for y in 10:
+		for x in 10:
+			var a := clampf(4.5 - Vector2(x - 4.5, y - 4.5).length(), 0.0, 1.0)
+			img.set_pixel(x, y, Color(0.95, 0.62, 0.16, a))
+	_dot = ImageTexture.create_from_image(img)
+	return _dot
+
+
+## Look at what is unread: the drawn tree takes each box as it is picked, and
+## leaving the guide after seeing the tree takes all of them.
+func _mark_seen(ids: Array) -> void:
+	if unread.is_empty() or not on_seen.is_valid():
+		return
+	var had := unread.size()
+	on_seen.call(ids)
+	if unread.size() != had:
+		_fill_tree()
+
+
+## The tech tree boxes holding something unread (TechTreePanel.unread).
+func _unread_boxes() -> Dictionary:
+	var of: Dictionary = TechGraph.graph().get("of", {})
+	var out := {}
+	for id in unread:
+		if of.has(id):
+			out[of[id]] = true
+	return out
+
+
+func _on_box_seen(box: Variant) -> void:
+	_mark_seen(TechGraph.graph()["nodes"].get(box, {}).get("members", [box]))
 
 
 ## Show the list of one tab's chapters ("guides", "mechanics", "blocks", "items"),
@@ -442,6 +504,8 @@ func open_page(page: String, remember := true) -> void:
 		return
 	if not GuideBook.exists(page):
 		return
+	if unread.has(_page_output(page)):
+		_mark_seen([_page_output(page)])
 	if remember and _page != "" and _page != page:
 		_history.append(_page)
 		_forward.clear()
@@ -513,6 +577,10 @@ func _show_text() -> void:
 			fit_screen()
 			_refit_next_frame()
 	if tree_on:
+		_tech_seen = true
+		# A tree without the dot hook ignores these.
+		_tech_panel.set("unread", _unread_boxes())
+		_tech_panel.set("on_seen", _on_box_seen)
 		_tech_panel.refresh(tech_state.call())
 		return
 	if _page == JOURNAL and journal_text.is_valid():
@@ -900,6 +968,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close() -> void:
+	if _tech_seen:
+		_tech_seen = false
+		_mark_seen(unread.keys())
 	visible = false
 	if _search.is_inside_tree():
 		_search.release_focus()

@@ -68,7 +68,7 @@ const OPTIONS := [
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
 	["gameplay", "step_help", false, "bool", [], "Tip help (outlines and directions)"],
-	["gameplay", "hints", true, "bool", [], "Next-step hints"],
+	["gameplay", "hints", true, "bool", [], "Warnings and new-thing tips"],
 	["gameplay", "playtest_log", true, "bool", [], "Playtest log"],
 ]
 

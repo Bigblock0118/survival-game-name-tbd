@@ -260,7 +260,9 @@ static func panels(m: Node) -> void:
 	guide_panel.setup()
 	guide_panel.close_requested.connect(m._close_guide)   # Esc from its search box
 	MaterialAdvice.warm()   # the crosshair's best-material lines, built now and not on the first look (the Low walk check's 340 ms frame)
-	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached)
+	guide_panel.unread = m.unlock_notes.unread
+	guide_panel.on_seen = m.unlock_notes.seen
+	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached, m.goals.text())
 	guide_panel.tech_text = func() -> String: return TechTree.page_text(m.authority, m.local_pid)
 	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid)}
 	# E on a workpiece: the short list by the crosshair (Block, question 780).

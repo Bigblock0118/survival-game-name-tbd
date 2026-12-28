@@ -163,7 +163,7 @@ static func ladder_suggestion(a: GameAuthority, pid: int, reached := {}) -> Stri
 ## find (a shell, a herb) never hides the way to tools, fire and shelter
 ## (the night-3 path review, 2026-12-24; it used to show only the history's
 ## suggestion whenever there was one).
-static func page_text(a: GameAuthority, pid: int, reached := {}) -> String:
+static func page_text(a: GameAuthority, pid: int, reached := {}, goals := "") -> String:
 	var out := ""
 	var road := ladder_suggestion(a, pid, reached)
 	var from_history := history_suggestion(a, pid)
@@ -173,6 +173,8 @@ static func page_text(a: GameAuthority, pid: int, reached := {}) -> String:
 		out += "[i]%s[/i] %s\n" % [str(cfg().get("also", "From what you've found:") if road != "" else cfg().get("next", "Next, perhaps:")), from_history]
 	if out != "":
 		out += "\n"
+	if goals != "":
+		out += "[b]%s[/b]\n%s\n\n" % [str(cfg().get("goals", "Early goals")), goals]
 	var j := entries(a, pid)
 	if j.is_empty():
 		return out + str(cfg().get("empty", "Nothing written yet."))
