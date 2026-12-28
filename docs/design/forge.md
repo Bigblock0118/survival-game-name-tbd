@@ -53,5 +53,5 @@ Numbers are in `data/metal.json` ("forge", "iron_heat") and `data/survival.json`
 ## The trip hammer on iron (question 99807 (a))
 
 - The trip hammer takes iron (an iron bloom or bar) only while a blown forge is within `trip_m` (`Machines.add`), and stalls on an iron load when none is (`Machines.step`).
-- It takes its first bloom only from somebody carrying a bronze or iron hammer (`IronGate.trip_refusal`), which sets `bloom_ok` on the machine; chutes feed it blooms only after that (`IronGate.chute_ok`; question 107102).
+- It beats blooms with no bronze or iron hammer asked for, put in by hand or fed by a chute (Block, question 107102, 2026-12-28).
 - It beats an iron bloom into an iron bar (`iron_bloom` `draws_into` `copper_bar`) and a bar into sheet as for copper, the iron drawn hot (`annealed`).

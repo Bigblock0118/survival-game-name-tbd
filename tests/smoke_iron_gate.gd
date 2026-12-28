@@ -2,9 +2,9 @@ extends RefCounted
 ## Smoke checks for "iron needs bronze" (Block, on cards, 2026-12-28; question
 ## 107101; docs/roadmap/bronze-landmarks.md): hematite, limonite and bog iron
 ## break only under a bronze or iron pick, cracked by fire or not; a bloom is
-## beaten only with a bronze or iron hammer; the trip hammer takes blooms once
-## somebody with such a hammer has set it up; no loose iron ore lies on the
-## ground; and iron somebody already has still works. Found by itself.
+## beaten by hand only with a bronze or iron hammer, but a trip hammer takes
+## blooms from anybody (question 107102); no loose iron ore lies on the ground;
+## and iron somebody already has still works. Found by itself.
 
 const FORGE := preload("res://tests/smoke_forge.gd")
 
@@ -50,7 +50,7 @@ static func _data(t) -> void:
 		known = known and BlockRegistry.id(str(nm)) > 0 and ToolDefs.action_for(BlockRegistry.id(str(nm))) == "break"
 	for m in c["metals"]:
 		known = known and str(GameData.material(str(m)).get("category", "")) == "metal"
-	t.check(known and not GameData.item(str(c["pick"])).is_empty() and not GameData.item(str(c["hammer"])).is_empty(),
+	t.check(known and not GameData.item(str(c["pick"])).is_empty(),
 		"the iron gate names blocks that are broken with a pick, and metals and tools that exist")
 	t.check(IronGate.is_ore(BlockRegistry.id("hematite_ore_half")) and IronGate.is_ore(BlockRegistry.id("limonite_ore_half")), "half blocks of iron ore count too")
 	t.check(not IronGate.is_ore(BlockRegistry.id("copper_ore")) and not IronGate.is_ore(BlockRegistry.id("hematite_ore_rubble"))
@@ -137,8 +137,8 @@ static func _bloom(t, a: GameAuthority, site: Vector3i) -> void:
 	t._clear_inv()
 
 
-## The trip hammer: refused without the hammer, taken with it, and only then
-## fed by a chute; iron bars go in as before.
+## The trip hammer beats blooms with no bronze hammer about, put in by hand or
+## fed by a chute (Block, question 107102).
 static func _trip(t, a: GameAuthority, site: Vector3i) -> void:
 	var ids: Array = FORGE.ready_forge(t, a, site)
 	var id := int(a.entities.add({"type": "machine", "kind": "trip_hammer", "pos": Vector3(site.x + 0.5, site.y + 1, site.z + 1.5), "yaw": 0.0, "load": {}, "mid": {},
@@ -149,16 +149,9 @@ static func _trip(t, a: GameAuthority, site: Vector3i) -> void:
 	a.give_stack(1, _tool("copper_hammer", "copper"))
 	t._select("iron_bloom")
 	var r := Machines.add(a, 1, id, e, Inventory.selected_addr(a.inventory(1)))
-	t.check(not r.get("ok", false) and str(r.get("reason", "")).contains("bronze or iron hammer") and Machines.loaded(e) == 0,
-		"the trip hammer takes no bloom from somebody with only a copper hammer (%s)" % r.get("reason", ""))
-	t.check(Chutes.room_for(a, e, _iron_bloom()) == 0, "and a chute can't feed it one")
-	var bar := Quality.make_stack("copper_bar", 1, [{"material": "wrought_iron", "condition": "annealed", "q": 55.0}])
-	t.check(Chutes.room_for(a, e, bar) > 0, "iron bars still go under it")
-	a.give_stack(1, _tool("copper_hammer", "bronze"))
-	r = Machines.add(a, 1, id, e, Inventory.selected_addr(a.inventory(1)))
-	t.check(r.get("ok", false) and Machines.loaded(e) == 2, "with a bronze hammer carried it takes the blooms (%s)" % r.get("reason", ""))
+	t.check(r.get("ok", false) and Machines.loaded(e) == 2, "the trip hammer takes blooms from somebody with only a copper hammer (%s)" % r.get("reason", ""))
 	e["load"] = {}
-	t.check(Chutes.room_for(a, e, _iron_bloom()) > 0, "and from then on a chute can feed it")
+	t.check(Chutes.room_for(a, e, _iron_bloom()) > 0, "and a chute can feed it them")
 	a.entities.remove(id)
 	for i in ids:
 		a.entities.remove(int(i))

@@ -160,8 +160,6 @@ static func room_for(a: GameAuthority, r: Dictionary, st: Dictionary) -> int:
 				return 0
 			if kind == "trip_hammer" and Bloomery.is_iron(st) and Forge.blown_near(a, r["pos"], float(Forge.cfg()["trip_m"])).is_empty():
 				return 0   # iron only hot from a blown forge beside it (question 99807)
-			if not IronGate.chute_ok(r, item):
-				return 0
 			var load: Dictionary = r.get("load", {})
 			if not load.is_empty() and (str(load["item"]) != item or not Inventory.same_kind(load, st)):
 				return 0

@@ -26,7 +26,9 @@ Asked how bog iron and the loose lumps should need bronze too, Block picked "Bot
   A hammerstone, a stone maul, an antler pick and a copper pick are refused with a line that says what is needed, also on rock cracked by fire.
 - **Bog iron:** a hard, rusted crust under the fen's peat that takes the same pick.
 - **Loose lumps:** iron ore no longer lies on the ground; copper ore and coal lumps still do.
-- **The bloom:** only a bronze or iron hammer beats it into a bar or an iron anvil, and a trip hammer takes its first bloom only from somebody carrying one.
+- **The bloom:** by hand, only a bronze or iron hammer beats it into a bar or an iron anvil.
+  A mill's trip hammer beats blooms with no bronze asked for (decided by Block, question 107102, 2026-12-28).
+- **Cave-ins:** a roof of iron ore that falls comes down as loose ore anybody can scoop (decided by Block, question 107103, 2026-12-28).
 - **Iron somebody already has:** ore, blooms, bars and tools stay as they are; bars still forge under a copper hammer, and an iron pick or hammer does whatever a bronze one does.
 
 First draft on main (pull request 1071); code in `IronGate`, checks in `tests/smoke_iron_gate.gd`.

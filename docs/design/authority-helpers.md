@@ -61,7 +61,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `HotStones`
 - `Hunting`
 - `Interactions`
-- `IronGate` (iron needs bronze: which pick breaks iron ore, which hammer beats a bloom, the trip hammer's first bloom; question 107101)
+- `IronGate` (iron needs bronze: which pick breaks iron ore, which hammer beats a bloom by hand; question 107101)
 - `JarLids`
 - `GodMode` (the F6 god mode, nothing hurts and meters stay full; `debug_set_god`)
 - `Jimbo` (the F6 Jimbo debuff, a playtest joke; `debug_set_jimbo`)

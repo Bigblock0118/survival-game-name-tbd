@@ -10,7 +10,7 @@ Plan: `docs/roadmap/bronze-landmarks.md`; questions 107101 to 107103.
 - Bog iron is now a hard crust (harvest `stone`, "Bog iron crust"), not soft ground for a spade.
 - No loose hematite or limonite lies on the ground.
 - Beating a bloom into a bar or an iron anvil takes a bronze or iron hammer; the recipe pages say so by themselves.
-- The trip hammer takes its first bloom only from somebody carrying such a hammer; chutes feed it blooms after that.
+- A mill's trip hammer still beats blooms with no bronze hammer (question 107102), and iron ore brought down by a cave-in still falls loose (question 107103), both decided by Block.
 - Guide pages for iron ore, bog iron, the bloomery and the forge say all this.
 
 ## Iron somebody already has
