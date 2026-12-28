@@ -1076,6 +1076,11 @@ static func compact_actions(actions: Array) -> Array:
 	return actions.slice(0, 1) if can.is_empty() else can.slice(0, 2)
 
 
+## Is the box under the crosshair up?
+func target_shown() -> bool:
+	return _target_box.visible
+
+
 ## The heat of the metal being forged, in the target box ({} for none; Smithing.gauge_for).
 func set_heat(gauge: Dictionary) -> void:
 	_heat.show_heat(gauge)

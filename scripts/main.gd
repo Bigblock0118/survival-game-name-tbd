@@ -605,6 +605,8 @@ func _option_changed(section: String, _key: String) -> void:
 		"gameplay":
 			if _key == "hints" and ProgressHints.on():
 				hints.show_hidden()   # turning hints on again shows the hidden ones
+			if _key == "step_help":
+				GhostPart.show_all(get_tree())
 
 
 var _close_asked := false   # a close request already tried to save (a second one quits)

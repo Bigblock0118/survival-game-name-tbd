@@ -2317,6 +2317,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			else:
 				_workpiece_mesh(e, root, mat)
 				IronGlow.apply(root, e)   # hot iron glows by its heat (question 99804)
+			GhostPart.add(self, e, root)
 		"fire":
 			FireMeshes._fire_mesh(self, e, root, mat)
 		"woodpile":
