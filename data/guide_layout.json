@@ -204,6 +204,8 @@
 			"pages": [
 				"animals",
 				"hunting",
+				"weapons",
+				"shields_armour",
 				"footprints",
 				"butchery",
 				"traps",
@@ -633,6 +635,8 @@
 		"haulers": "Pole drag sleds and plank sledges: hitching, dragging, lashing logs and loading full containers.",
 		"raiders": "Foxes and wolves that take food from your stores while you're away.",
 		"animals": "Where animals live, their hours, herds, packs and what they can sense.",
+		"weapons": "Every weapon from the war club to the bronze sword, what each is good at, and sling stones.",
+		"shields_armour": "Raising a shield, what it stops, and padded and hide armour.",
 		"hunting": "Striking, throwing and shooting, stalking, wounds and following tracks.",
 		"footprints": "Tracks in snow, sand and mud, shoe prints, hunter tracking and how rain and thaw fade prints.",
 		"butchery": "Skinning, gutting and jointing a carcass.",

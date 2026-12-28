@@ -34,6 +34,8 @@ var _hands_look: Array = []
 ## Draw your own hands round the held item (FpHands; Block, question 175).
 var show_hands := true
 var _off_root: Node3D
+var guard_up := false    # the off-hand's shield raised in front (Guard; set by the player each frame)
+var _guard_k := 0.0      # how far it is raised, 0 to 1
 var _joint := false          # a piece is held up and worked (show_joint)
 var _joint_at := Vector3.ZERO
 var _joint_hid: Array = []   # the parts' models hidden meanwhile
@@ -506,6 +508,7 @@ func current_motion() -> String:
 
 func _process(delta: float) -> void:
 	_pose_join(delta)
+	_pose_guard(delta)
 	if _motion == "" or _tool_pivot == null:
 		return
 	_motion_t += delta / maxf(0.05, _motion_len) * (-1.0 if _rewind else 1.0)
@@ -570,6 +573,18 @@ func _pose_join(delta: float) -> void:
 	_tool_root.position = TOOL_ROOT.lerp(FpHands._v(c.get("right"), TOOL_ROOT), k) + Vector3(0, wob, 0)
 	_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("left"), OFF_ROOT), k) - Vector3(0, wob, 0)
 	_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("left_turn"), OFF_TURN), k)
+
+
+## Swing the off-hand's shield up before the body while it is raised, and
+## back down after (Guard; data/motions.json "fp_guard").
+func _pose_guard(delta: float) -> void:
+	if _off_root == null or _join > 0.0 or (not guard_up and _guard_k == 0.0):
+		return
+	var c: Dictionary = GameData.motions().get("fp_guard", {})
+	_guard_k = move_toward(_guard_k, 1.0 if guard_up else 0.0, delta * float(c.get("ease", 8.0)))
+	var k := smoothstep(0.0, 1.0, _guard_k)
+	_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("at"), OFF_ROOT), k)
+	_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("turn"), OFF_TURN), k)
 
 
 ## Hold a joined piece up and work it at `at` (before the camera): the models
