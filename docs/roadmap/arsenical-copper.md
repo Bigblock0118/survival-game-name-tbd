@@ -13,8 +13,11 @@ Smelting is on `main`, so it no longer waits.
 - Grey ore pockets in the fault copper, the crushing step, mixed smelting, castings and stock that keep their arsenic, the fumes, the field guide page "Grey ore and hard copper" and its art (`docs/design/copper-working.md`).
 - Built to the recommended answers of questions 107901 to 107903.
 
+- The art is approved (Block, 2026-12-28: "the art looks good").
+- A first-time tip for it (`data/tips/arsenical_copper.json`), read once pull request 1094 is on `main`.
+
 ## Left to do
 
-- Block's or Kyle's look at the art.
+- Block's answers to questions 107901 and 107902.
 - The save version from the merge queue and the generation golden file, since the start area's rock changes.
 - Numbers (shares, casting quality, fume time) are first drafts for a playtest.
