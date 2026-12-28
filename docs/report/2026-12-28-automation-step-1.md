@@ -15,4 +15,4 @@ Plan: `docs/roadmap/automation.md`; questions 100801 to 100807, all answered by 
 
 ## Save version
 
-Taken as 103 (main was at 102): saves now hold `chute` entities (hoppers with their `contents`, gates with `sort`) and the `conveyor` and `elevator` machine kinds, which an older build doesn't know.
+Taken as 104 (main was at 103): saves now hold `chute` entities (hoppers with their `contents`, gates with `sort`) and the `conveyor` and `elevator` machine kinds, which an older build doesn't know.
