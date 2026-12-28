@@ -96,3 +96,12 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 
 - `GameData._validate_item` checks the item keys these systems read, so a renamed block fails at startup instead of making the use do nothing in play (added in the 2026-12-21 bug check): `dry_stone` names a block; each `finish` entry's `onto` and `makes` name blocks and `per_block` is at least 1; `tamp` has `power` and `swing` above 0; `lop` has a `tools` list and `per_tree` of at least 1.
   `bed_rest` (bough beds) is not checked yet.
+
+## The quickest first house (round 3 of simpler building, Block, 2026-12-28)
+
+- A wooden spade cuts `sod_block` (grass) and `dirt_block` (dirt) in about eight seconds each (`ToolDefs.CUT_YIELD`).
+  They place like any block and stay where they are put, so a ring two high with a roof over it, and a doorway, is a Solid shelter with no recipe; the guide page `earth_house` says so.
+- An item's `place_hint` (sod, dirt and the whole wall blocks) is added to its right-click line: "Place the sod block (a ring two high with a roof on top makes a hut)".
+  `PlaceGhost` adds it for shapes and `ItemHints.rmb_place` for the rest.
+- A whole wall block aimed at air with nothing below says "needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." (`Shapes.plan`).
+- Checks: `tests/smoke_earth_house.gd`.

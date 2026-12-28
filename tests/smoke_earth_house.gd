@@ -53,6 +53,9 @@ static func run(t) -> void:
 				_put(t, a, w, "stone_block", Vector3i(c.x + dx, f + 1, c.z + dz))
 	var why := _why(t, a, w, "stone_block", Vector3i(c.x, f + 1, c.z))
 	t.check(why.contains("lay a hewn beam"), "a cut-stone block over an empty gap says to lay a beam across (%s)" % why)
+	# A building block says what it is for on the right-click line.
+	for item in ["sod_block", "dirt_block", "stone_block", "log_block", "plank_block", "brick_block", "mud_brick_block", "wattle_daub_block"]:
+		t.check(str(GameData.item(item).get("place_hint", "")) != "", "%s carries a place hint" % item)
 	_flatten(w, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
