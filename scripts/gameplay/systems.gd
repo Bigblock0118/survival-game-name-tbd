@@ -33,6 +33,7 @@ const META := "systems_registry"
 static func _list() -> Array:
 	return [
 		Sluices,
+		TinTroughs,
 		Pounding,
 		Compost,
 		Mills,

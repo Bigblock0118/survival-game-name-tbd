@@ -9,6 +9,11 @@ extends RefCounted
 ## Block's rule, 2026-12-24).
 
 const SALT := 9249
+## Things players set down that a band neither moves in over nor builds over.
+const PLACED: Array[String] = ["fire", "workpiece", "storage", "kiln", "furnace", "bloomery", "forge",
+	"anvil", "rack", "machine", "mill", "chute", "compost", "juice_press", "hoist",
+	"pot_bellows", "pounding", "marker", "trap", "seine", "sluice", "rope_bridge",
+	"rope_ladder", "drive_train", "shellfish_farm"]
 
 
 static func cfg() -> Dictionary:
@@ -50,7 +55,6 @@ static func on_season_advance(a: GameAuthority, rec: Dictionary, prev_sn: int, n
 	var min_p := maxi(1, int(c.get("min_people", 2)))
 	var max_p := maxi(min_p, int(c.get("max_people", 8)))
 	var per_shelter := maxi(1, int(c.get("people_per_shelter", 2)))
-	var max_extra := maxi(0, int(c.get("max_extra_shelters", 2)))
 	var start_p := int(rec.get("start_people", (rec.get("people", []) as Array).size()))
 	var supplied_left := float(rec.get("supplied_h", 0.0))
 	for sn in range(prev_sn + 1, new_sn + 1):
@@ -73,15 +77,20 @@ static func on_season_advance(a: GameAuthority, rec: Dictionary, prev_sn: int, n
 			var gw := int(rec.get("good_winters", 0)) + 1
 			rec["good_winters"] = gw
 			var people: Array = rec.get("people", [])
-			if gw >= grow_need and people.size() < max_p:
+			# Food alone takes a band to max_people; bronze takes it on from there (BronzeTrade).
+			var by_bronze := people.size() >= max_p and BronzeTrade.can_grow(rec, people.size())
+			if gw >= grow_need and (people.size() < max_p or by_bronze):
 				rec["good_winters"] = 0
+				var was_village := BronzeTrade.is_village(rec)
+				if by_bronze:
+					BronzeTrade.spend(rec)
 				people.append(_new_person(a.world.world_seed if a.world != null else 0, str(rec.get("sid", "")), sn, people, copper))
 				rec["people"] = people
 				var built := (rec.get("extra_shelters", []) as Array).size() + int(rec.get("pending_shelters", 0))
-				var want := mini(max_extra, maxi(0, (people.size() - start_p) / per_shelter))
+				var want := mini(BronzeTrade.max_shelters(rec), maxi(0, (people.size() - start_p) / per_shelter))
 				if want > built:
 					rec["pending_shelters"] = int(rec.get("pending_shelters", 0)) + (want - built)
-				rec["last_change"] = "grew"
+				rec["last_change"] = "village" if by_bronze and not was_village else "grew"
 				rec["change_told"] = false
 				out["grew"] = int(out["grew"]) + 1
 		else:
@@ -167,6 +176,7 @@ static func _resettle(a: GameAuthority, rec: Dictionary, sn: int) -> void:
 	rec["good_winters"] = 0
 	rec["short_winters"] = 0
 	rec["supplied_h"] = 0.0
+	rec["bronze_h"] = 0.0
 	rec["pending_shelters"] = 0
 	rec["extra_shelters"] = []
 	rec["mend_season"] = -1
@@ -183,11 +193,7 @@ static func _player_occupies(a: GameAuthority, s: Dictionary, rec: Dictionary) -
 	var center: Vector3 = s["pos"]
 	var sid := str(s["id"])
 	if a.entities != null:
-		var check_types := ["fire", "workpiece", "storage", "kiln", "furnace", "bloomery", "forge",
-			"anvil", "rack", "machine", "mill", "chute", "compost", "juice_press", "hoist",
-			"pot_bellows", "pounding", "marker", "trap", "seine", "sluice", "rope_bridge",
-			"rope_ladder", "drive_train", "shellfish_farm"]
-		for e in a.entities.within_xz(center, clear_m, check_types):
+		for e in a.entities.within_xz(center, clear_m, PLACED):
 			var et := str(e.get("type", ""))
 			if et == "fire" and str(e.get("band", "")) == sid and str(e.get("stage", "")) == "out":
 				continue   # the camp's own cold hearth
@@ -365,7 +371,7 @@ static func apply_camp_changes(a: GameAuthority, s: Dictionary, rec: Dictionary)
 	if pend <= 0:
 		return stamped
 	for _i in pend:
-		var added := _stamp_extra_shelter(a.world, s, rec)
+		var added := _stamp_extra_shelter(a, s, rec)
 		if added.is_empty():
 			break
 		if not rec.has("extra_shelters"):
@@ -399,26 +405,52 @@ static func _restore_camp(w: VoxelWorld, s: Dictionary) -> int:
 	return n
 
 
-static func _stamp_extra_shelter(w: VoxelWorld, s: Dictionary, rec: Dictionary) -> Dictionary:
+## Where a grown camp's extra lean-tos may go, best first, as [the spot it
+## faces from, the way from that spot to it]: one on each side of the fire,
+## closing the ring with the two that were there, then behind those, facing the
+## open ground, then further out all round, facing in.
+static func shelter_spots(s: Dictionary) -> Array[Array]:
 	var g: Vector3 = s["pos"]
 	var f: Vector3i = s["fwd"]
 	var right := Vector3i(-f.z, 0, f.x)
-	var existing_n := (rec.get("extra_shelters", []) as Array).size()
-	var offsets: Array[Array] = [
-		[g + Vector3(right) * 5.0, -right],
-		[g - Vector3(right) * 5.0, right],
-		[g + Vector3(right) * 7.0, -right],
-		[g - Vector3(right) * 7.0, right],
-	]
+	var ahead := Vector3(f) * 6.0
+	var out: Array[Array] = [[g, right], [g, -right], [g + ahead, right], [g - ahead, -right], [g + ahead, -right], [g - ahead, right]]
+	for far in range(3, 9):
+		for aside: float in [0.0, 4.0, -4.0, 8.0, -8.0]:
+			for d: Vector3i in [right, -right, f, -f]:
+				out.append([g + Vector3(d) * float(far) + Vector3(-d.z, 0, d.x) * aside, d])
+	return out
+
+
+## The ground a lean-to put up at `spot` stands on, or -INF where that isn't
+## made yet, lies over a block higher or lower than the fire, or isn't bare,
+## dry and level natural ground with nothing on it.
+static func _level_ground(a: GameAuthority, spot: Vector3, fwd: Vector3i) -> float:
+	var w := a.world
+	var y := -INF
+	for b in Camps.lean_to_footprint({"pos": spot, "fwd": fwd}):
+		if not w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) or w.water_surface(b.x, b.z) >= 0:
+			return -INF
+		var gy := w.ground_height_at(b.x + 0.5, b.z + 0.5, spot.y + 3.0)
+		if absf(gy - spot.y) > 1.01 or (y != -INF and absf(gy - y) > 0.01):
+			return -INF
+		if not w.ground_block(b.x, ceili(gy) - 1, b.z) in [VoxelDefs.GRASS, VoxelDefs.DIRT] or w.get_block(b.x, floori(gy + 0.5), b.z) != VoxelDefs.AIR:
+			return -INF
+		y = gy
+	var mid := spot + Vector3(fwd) * float(Camps.LEAN_FRONT + 1)
+	return -INF if not a.entities.within_xz(mid, 2.5, PLACED + (["tree"] as Array[String])).is_empty() else y
+
+
+static func _stamp_extra_shelter(a: GameAuthority, s: Dictionary, rec: Dictionary) -> Dictionary:
+	var w := a.world
 	var kinds: Dictionary = Camps.cfg().get("lean_to_pieces", {})
-	for idx in offsets.size():
-		var pair: Array = offsets[(idx + existing_n) % offsets.size()]
+	for pair in shelter_spots(s):
 		var base_p: Vector3 = pair[0]
 		var fwd: Vector3i = pair[1]
-		var cc := Vector2i(floori(base_p.x) >> 4, floori(base_p.z) >> 4)
-		if not w.filled.has(cc) or SmithySites.near(rec, base_p):
+		var mid := base_p + Vector3(fwd) * float(Camps.LEAN_FRONT + 1)
+		var gy := -INF if SmithySites.near(rec, mid) else _level_ground(a, base_p, fwd)
+		if gy == -INF:
 			continue
-		var gy := w.ground_height_at(base_p.x, base_p.z, g.y + 3.0)
 		var pos := Vector3(base_p.x, gy, base_p.z)
 		var lean := {"pos": pos, "fwd": fwd, "parts": ["lean_to"]}
 		var placed := 0
@@ -475,6 +507,8 @@ static func announce_change(a: GameAuthority, rec: Dictionary, pid: int) -> void
 	match ch:
 		"grew":
 			a.feedback.emit(pid, "%s has grown since your last visit: more people share the fire now." % nm)
+		"village":
+			a.feedback.emit(pid, str(BronzeTrade.cfg().get("village", "%s has grown into a village.")) % nm)
 		"shrank":
 			a.feedback.emit(pid, "%s looks thinner than before: hard times have driven some away." % nm)
 		"raided":
