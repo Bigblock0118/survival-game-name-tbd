@@ -62,6 +62,16 @@ CU = [(186, 112, 62), (176, 104, 56), (194, 120, 68)]
 CU_L = [(222, 164, 108), (214, 156, 100)]   # filed bright: a copper clutch's sliding half
 CU_LD = [(196, 136, 84)]
 CU_D = [(146, 84, 46)]
+# The drawn stock and what it makes (Block, question 1904): on the ground each
+# is drawn in its metal's own colour.
+METAL_ITEMS = ("copper_bar", "copper_sheet", "copper_nails", "copper_rivets", "copper_wire", "copper_pot", "copper_hinge_straps")
+# The filed-bright CU_L is a shade too yellow to be recoloured
+# (StoneLooks.COPPER_RG), so on the ground it is drawn a little redder.
+CU_L_GROUND = {CU_L[0]: (222, 156, 100), CU_L[1]: (214, 150, 96)}
+
+
+def ground_metal(rgb):
+    return CU_L_GROUND.get(tuple(rgb), rgb)
 
 
 def copper_shaft_rod():
@@ -1055,9 +1065,9 @@ def main():
         kits[k] = centred(f())
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
-        # The bar keeps its metal's own colour: toned copper is too grey for
-        # StoneLooks to know it, so bronze and iron bars would look like it.
-        shade = (lambda rgb: rgb) if k == "copper_bar" else toned
+        # A metal thing keeps its own colour: toned copper is too grey for
+        # StoneLooks to know it, so bronze and iron ones would look like it.
+        shade = ground_metal if k in METAL_ITEMS else toned
         ground[k] = {"v": d["v"], "o": [round(x, 4) for x in d["o"]], "c": [c[:3] + list(shade(c[3:6])) for c in d["c"]], "src": "tools/items/power_art.py"}
     write_lines("assets/models/voxel_items_power.json", ground)
     for k, d in kits.items():
