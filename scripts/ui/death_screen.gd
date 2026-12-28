@@ -37,6 +37,8 @@ const TIPS := {
 	"boar": "A wild boar charges if you come close, and fire won't stop it. Keep your distance.",
 	"aurochs": "An aurochs turns on anyone who hurts it or comes too close. Give the herd plenty of room.",
 	"elk": "A wounded elk turns on its hunter. Be ready to get clear after your first blow.",
+	"adder": "An adder hisses in the grass close by before you tread on it. Stand still and look, or sneak. Shoes stop the bite.",
+	"wolverine": "A wolverine goes for you if you crowd it. Back away and give it room.",
 	"walrus": "A walrus defends its beach all year. Keep away from where they haul out.",
 	"grey_seal": "Some grey seal bulls defend their beach in autumn. Don't walk in among them.",
 	"lions_mane_jellyfish": "Watch the water for jellyfish and swim round them. Clothes keep off part of the sting.",

@@ -79,11 +79,11 @@ const OPTIONS := [
 ## One line on what a graphics option does, shown as its tooltip in the
 ## options menu (Block, question 2708, 2026-12-23).
 const TIPS := {
-	"gameplay/step_help": "Outlines what a start tip asks for, and after a few minutes on one says which way to look",
+	"gameplay/step_help": "Outlines what a start tip asks for and the part a piece needs next, marks where to strike rock, and after a few minutes on a tip says which way to look",
 	"accessibility/menu_look": "Dark leather panels, or parchment pages like the field guide. The HUD and inventory stay leather",
 	"gameplay/playtest_log": "Writes deaths, hints, stuck spots and slow frames to a text file in the game's folder. Nothing is sent anywhere",
 	"accessibility/hold_toggle": "Press once to keep chopping, mining, drinking, turning a wheel, sprinting or sneaking, and press again to stop. Work also stops when it is done",
-	"accessibility/camera_motion": "How much the view moves by itself, such as jolts from hits and landings, the dizzy sway and the wider view at a sprint (0% holds it still)",
+	"accessibility/camera_motion": "How much the view moves by itself, such as jolts from hits and landings, the dizzy sway, the wider view at a sprint and your hands' walking bob (0% holds them still)",
 	"accessibility/outline_colours": "The colours of the lines round what you aim at and where a piece goes: the other sets use blue and orange or cyan and magenta, and draw a place that won't work twice, for colour-blind players",
 	"graphics/preset": "Sets every graphics option at once: Low for older computers, High for strong graphics cards",
 	"graphics/view_m": "How far the land is drawn (further costs speed)",
