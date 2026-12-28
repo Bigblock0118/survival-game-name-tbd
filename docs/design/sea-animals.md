@@ -18,7 +18,7 @@ When a branch changes this system, it updates this file in the same pull request
   Before, its height was set only when it spawned, so a falling tide left it sitting above the water, where it could not move.
 - Carcasses: a porpoise gives 3 blubber, 6 meat, 4 bone and a sinew; a dolphin 5 blubber, 12 meat, 6 bone, 2 sinew; a basking shark 4 shark liver and 20 raw fish; a stranded minke whale 20 blubber, 32 meat, 12 bone and 4 sinew in five steps (flense the blubber twice, cut the meat twice, take the bones).
 - Blubber is food (160 kcal) and lamp fuel; shark liver is lamp fuel; both are in the fat lamp's and clay lamp's `fuels`.
-- Models: `AnimalModels._cetacean` (one body plan for porpoise, dolphin and minke: dark back over a pale belly, flippers, dorsal fin, flukes on a tail pivot that beat up and down, the rig's `fluke` gait) and `_basking_shark`; coats and the two items' icons and ground models from `tools/items/sea_animal_art.py`.
+- Models: small-voxel models in each animal's own shape and markings (`SeaModels`, Kyle, 2026-12-28; [textures-and-models.md](textures-and-models.md)); the tail and flukes beat up and down on the tail's pivot (the rig's `fluke` gait), and the basking shark swims with its mouth held open. The two items' icons and ground models are from `tools/items/sea_animal_art.py`.
   The stranded whale lies belly down (`LIE_FLAT`).
 - Sounds: stand-in fish splashes in `data/sound.json` until the real animal sounds work replaces them.
 
@@ -58,8 +58,8 @@ When a branch changes this system, it updates this file in the same pull request
   `WildFoods.after_eating` starts the course of any item's `poison` that isn't a mushroom's (the same lines as in pull request 813, so the two merge cleanly).
 - Seal skin and otter pelt go the beaver pelt's way (scrape, then dry into rawhide or brain-tan and smoke into tanned sealskin or otter fur); walrus hide is scraped and dried into rawhide that cuts into 36 cordage; sealskin and otter fur make foot wraps, mitts, a hat or a cloak, and a walrus tusk makes a tusk scraper.
 - Seals and walrus count in the "seals" game stock (`WildStocks`); seal and walrus tracks use the webbed-foot print, made bigger, and the otter the beaver's (question 93733).
-- Models (`AnimalModels._seal`, `_walrus`, `_otter`): the seals and walrus lie on their bellies and sway their hind flippers as they go (the "fluke" gait); the otter walks on four legs.
-  Coats and item art from `tools/items/seal_art.py` (`assets/models/voxel_items_seals.json`).
+- Models (`SeaModels`, as above): the seals and walrus lie on their bellies and sway their hind flippers as they go (the "fluke" gait); the otter walks on four legs.
+  Item art from `tools/items/seal_art.py` (`assets/models/voxel_items_seals.json`).
 - Field guide entry "Seals, walrus and otters"; stand-in sounds (`data/sound.json`) until the sound clips thread wires seal calls; tests in `tests/smoke_seals.gd`; no save version change (the new keys are on animal entities, saved like the rest).
 
 ## First draft on main (pull request 937)
