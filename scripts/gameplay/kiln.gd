@@ -68,6 +68,13 @@ static func _hot(e: Dictionary) -> bool:
 	return str(e.get("stage", "out")) in Fires.BURNING or str(e.get("stage", "out")) == "embers"
 
 
+## Game hours of hot fire a piece in the chamber needs.
+static func piece_hours(p: Dictionary) -> float:
+	if p.has("bakes"):
+		return CoalFuel.coke_hours()
+	return float(cfg()["lime_hours"]) if bool(p.get("lime", false)) else float(cfg()["fire_hours"])
+
+
 ## Whether a right-click of this item on this fire is kiln work.
 static func wants(item_id: String, e: Dictionary) -> bool:
 	if e.get("type", "") != "fire":
@@ -91,10 +98,9 @@ static func refusal(a: GameAuthority, id: int, e: Dictionary) -> String:
 		return "Let the fire die and the pit cool before you build round it."
 	if built(e):
 		return ""
-	if Oven.built(e):
-		return "A clay oven stands over this pit already."
-	if Furnace.lined(e) or not Pottery.pieces(e).is_empty() or Boiling.has_pot(e) or not (e.get("stones", []) as Array).is_empty():
-		return "Clear the pit first: take out what is in it (E)."
+	var there := FireStations.build_refusal(e)
+	if there != "":
+		return there
 	var c := cfg()
 	var p: Vector3 = e["pos"]
 	var r := float(c["clear_m"])
@@ -336,7 +342,8 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 				text = "You lift the %s out of the kiln, but it only thuds when tapped: the fire was too cool. Use drier wood or charcoal." % ItemDefs.item_name(got[0]["item"]).to_lower()
 			Journal.made(a, pid, str(got[0]["item"]))
 		"cracked":
-			text = "The %s cracked in the kiln: you pick out %d potsherds." % [nm, int(got[0]["count"])]
+			text = "The %s cracked in the kiln: you pick out %d potsherds." % [nm, int(got[0]["count"])] if not got.is_empty() \
+				else "The %s cracked in the kiln and falls to crumbs in your hand." % nm
 		_:
 			if float(p["heat_h"]) <= 0.0:
 				text = "You take the %s back out, unfired." % nm
