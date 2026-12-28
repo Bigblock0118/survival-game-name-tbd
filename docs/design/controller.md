@@ -32,5 +32,19 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
   The pictures are 16 px pixel art saved at 32 px in `assets/ui/pad/` (`xbox_*` and `ps_*`), drawn by `tools/ui/pad_glyphs.py` (Block approved the preview, 2026-12-24).
 - Steam Input presents any controller as an Xbox-style pad, so the same layout works through Steam with no Steam code; an action manifest would need a Steamworks plugin (stage 5 of the roadmap file).
 
+## Hotbar and inventory (stage 3; Block, 2026-12-28)
+
+- A tap of a `hotbar_wheel` button (LB, RB) sends its own binding when it comes up; held for `hotbar_hold_s` it opens `HotbarWheel` (`scripts/ui/hotbar_wheel.gd`, built by `WorldStart.panels`).
+  The right stick points at a slot and keeps it when let go, and does not turn the view meanwhile; releasing the button holds that slot through `Player.select_slot`, so through `GameAuthority.request_select`.
+  B, a panel or menu opening, sleep, death or unplugging the pad closes it with what was held kept.
+  Where the wheel may not open (`Main._can_emote` says when), a long press is still a step.
+- In an open inventory `InventoryPad` (`scripts/ui/inventory_pad.gd`, a child of the panel) takes the D-pad: `PadInput` warps the cursor to the next slot, drop zone or button that way instead of sending an arrow key, and A clicks there instead of pressing Enter.
+  With nothing under the cursor the D-pad goes to the held slot, and the cursor starts there when the panel opens with the pad in use.
+- The pad's click on a slot picks the stack up and a second puts it down (move, merge or swap, through the panel's `_on_dropped`), so nothing is held down.
+  It acts as the button comes up, so holding A or RT and moving the stick still drags.
+  Carrying, X puts one down and B (Esc) puts the stack back; LB or RB (the `PageUp` and `PageDown` they already send) is Shift+click.
+  Only clicks with `PadInput.SYNTH_DEVICE` are read, so the mouse drags as before.
+- F1 has a controller page (`PadHelp`, `scripts/ui/pad_help.gd`), made from `data/controls.json` with the pad's button names; it is last, or first while the pad is in use, and View and Menu together open F1.
+
 - A binding can be a chord such as `Shift+mouse_right`: its keys go down first and come up last, as a keyboard does it (`PadInput._send`; Block, 2026-12-26).
   Layer + LT is Shift+right click, which places or lays where plain right click (LT) now picks up what lies on the ground.
