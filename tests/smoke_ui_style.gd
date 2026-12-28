@@ -79,8 +79,6 @@ static func run(t) -> void:
 
 	# Inventory (Block: use the panel's whole width for its reading text).
 	var ip := InventoryPanel.new()
-	ip.persist_goals = false
-	ip.goals = ProgressGoals.new()
 	t.get_root().add_child(ip)
 	ip.setup(t.authority, null)
 	# Camera-less inventory views (used by UI checks) must still show gear

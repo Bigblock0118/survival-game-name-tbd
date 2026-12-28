@@ -230,7 +230,6 @@ static func panels(m: Node) -> void:
 	var inv_panel := InventoryPanel.new()
 	m.inv_panel = inv_panel
 	hud.add_child(inv_panel)
-	inv_panel.goals = m.goals
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
 	inv_panel.play_requested.connect(m._close_panels)

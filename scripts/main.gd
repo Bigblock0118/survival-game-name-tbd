@@ -1110,7 +1110,7 @@ var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
 var unlock_notes := UnlockNotes.new()   # one tips line and unread dots for what a find opens (Block, question 4122)
-var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
+var goals := ProgressGoals.new()   # the local player's early goals (listed in the journal)
 var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 var step_guide: StepGuide   # outlines and the stuck line for the step shown
 

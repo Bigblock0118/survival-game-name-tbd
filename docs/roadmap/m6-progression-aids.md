@@ -66,7 +66,7 @@ Numbers live in `data/discovery.json`.
    - **Fewer places that push advice (decided by Block, 2026-12-28):** "Let StartTips cover only the first few minutes (controls + first stone/fire) and then retire; merge the rest into pull-based discovery (I to inspect, G Journal/Tech Tree, and your optional Pinned Project)."
      Partly built (branch `claude/project-thread-uxolp5`): the start steps end with the first fire (the shelter step Block asked for that week goes with it), the next step along the road is no longer shown on screen, and the journal lists the early goals.
      Kept on screen, as the building session's reading since the message named neither: warnings (the first night by a fire, cold, spoiling pelt or fish, two parts in the hands) and the first-time tips Block asked for on all added content.
-     Still to do: take "Current goals" off the Tab screen once pull request 1129 has merged; the tech tree's "Next to try" line gives way to the pinned project in pull request 1146.
+     "Current goals" is off the Tab screen too (its list is in the journal); the tech tree's "Next to try" line gives way to the pinned project in pull request 1146.
      Open: questions 4120 and 4121 (`docs/questions/q4120-tech-tree.md`).
    - **A drawn tech tree (asked for by Block, 2026-12-26, plan approved on a card the same day: "Build it, reveal-only"):** "a true tree showing what each tool unlocks and growing to aid direction to progress, toggleable settings to only show certain segments".
      First draft on main (pull request 917): the same page drawn as boxes joined by lines, laid out by making step (`CraftOrder`), a Show choice (next steps, what I have found, the whole tree), segment toggles, and a click on a box showing what it needs and opens.

@@ -443,17 +443,6 @@ static func _goals(t) -> void:
 	t.check(f.has("hour") and f.has("fire_ids"), "hint facts carry the hour and the fires nearby for the goals")
 	t.check(ProgressHints.facts(a, 1, {}, {"class": "solid_shelter"})["solid"] and not ProgressHints.facts(a, 1, {}, {"class": "shelter"})["solid"],
 		"hint facts say when the player stands in a Solid shelter")
-	var p := InventoryPanel.new()
-	p.persist_goals = false
-	p.goals = ProgressGoals.new()
-	t.get_root().add_child(p)
-	p.setup(a, null)
-	p.goals_open = true
-	p.refresh_goals()
-	t.check(p.goals_text().contains("Make a stone tool"), "Tab shows the current goals under Surroundings")
-	p._goals_btn.pressed.emit()
-	t.check(p.goals_text() == "" and not p.goals_open, "the goals header folds the list away")
-	p.queue_free()
 
 
 static func _hud(t) -> void:

@@ -8,6 +8,8 @@ Asked for by Block, from a review Block posted: three of its points.
 - One line when something new is found opens work, and an amber dot on the new recipes in the field guide (and on tech tree boxes once pull request 1146 is in), instead of one "Unlocked:" line a minute.
 - The start steps end when the first fire is lit, with one line naming I, the journal and the tech tree.
 - The next step along the road is no longer shown on screen; the journal asks for it and now lists the early goals too.
+- "Current goals" is off the Tab screen; the goals are in the journal.
+- The start tips are one short line each.
 - Options → Gameplay "Next-step hints" is now "Warnings and new-thing tips".
 
 ## How it compared with main
@@ -20,7 +22,6 @@ Asked for by Block, from a review Block posted: three of its points.
 ## Kept, and why
 
 - Warnings (first night, cold, spoiling pelt and fish, two parts in the hands) and first-time tips stay on screen. The message named neither, and Block asked the same week for tips on all added content.
-- "Current goals" stays on the Tab screen until the inventory redraw (pull request 1129) merges, then it comes off.
 
 ## The cost
 
@@ -28,5 +29,4 @@ Asked for by Block, from a review Block posted: three of its points.
 
 ## Still to do
 
-- Remove "Current goals" from the Tab screen after pull request 1129.
 - Check the dots on tech tree boxes once pull request 1146 is in.
