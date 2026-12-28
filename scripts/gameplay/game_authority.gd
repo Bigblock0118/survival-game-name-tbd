@@ -63,7 +63,7 @@ const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass ste
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
 const ENSURE_AHEAD_M := 128.0    # a region still being made within keep_m + this (+ URGENT_AHEAD_M) of a player makes the frame budget urgent; a world's start makes at once only the view's regions (WorldStart.start_reach)
 const ENSURE_NOW_M := 96.0       # while playing, only a region within this of a player is made at once (VoxelWorld.ensure_regions_near); further out a late one is waited for
-const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
+const REGION_AHEAD_M := 512.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near; Block, question 3450)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
 const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
 const REGION_CHECK_S := 1.0      # seconds between looks at which regions to make in the background
@@ -106,6 +106,8 @@ var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
 func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world = w
 	entities = e
+	entities.clock = c
+	entities.world = w
 	clock = c
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
@@ -206,7 +208,7 @@ func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
 		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Draft.leader_mult(self, pid) * Lifting.speed_mult(self, pid) \
 		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) * Blizzards.walk_mult(self, pid) \
-		* SoftGround.walk_mult(world, players[pid]["pos"])
+		* SoftGround.walk_mult(world, players[pid]["pos"]) * Guard.walk_mult(self, pid)
 
 
 ## The player took hold of a rope ladder or let go (Climbing; Block,
@@ -233,6 +235,12 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 		return {"ok": false}
 	players[pid]["sneak"] = on
 	return {"ok": true, "action": "sneak", "sneak": on}
+
+
+## The shield in the off-hand raised or lowered (right click held; Guard,
+## Kyle, 2026-12-28).
+func request_guard(pid: int, on: bool) -> Dictionary:
+	return Guard.set_up(self, pid, on)
 
 
 ## PvP on or off for this world (Kyle, 2026-12-28; Pvp): the host's switch in
@@ -1338,6 +1346,12 @@ func debug_set_god(pid: int, on: bool) -> void:
 ## nearest the player, as a storm would (Strandings).
 func debug_strand_whale(pid: int) -> void:
 	Strandings.debug_strand(self, pid)
+
+
+## Debug (F6, asked for by Kyle, 2026-12-28, testing crabs): an edible crab
+## on the sea bed near the player, where one could live.
+func debug_spawn_crab(pid: int) -> void:
+	Animals.debug_spawn_near(self, pid, "edible_crab")
 
 
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the

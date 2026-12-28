@@ -194,7 +194,7 @@ static func clear_refusal(e: Dictionary) -> String:
 		return "Let the embers go out first."
 	if not ((e["lay"] as Array).is_empty() and (e["tinder"] as Dictionary).is_empty() and (e["cook"] as Array).is_empty()):
 		return "Take what's on it off first (E)."
-	return ""
+	return FireStations.fill_refusal(e) if ash_kg(e) <= 0.0001 else ""
 
 
 ## Swing a wooden spade at a cold fire pit: scoop out ash as wood ash, or,
@@ -212,10 +212,6 @@ static func clear_ash(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_i
 	if not a._rate_ok(pid, clear_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var res := {"ok": true, "action": "clear_ash", "completed": true}
-	if ash_kg(e) <= 0.0001 and not (FireHardening.list(e).is_empty() and (e.get("stones", []) as Array).is_empty() and HeatTreating.buried(e).is_empty() and Pottery.pieces(e).is_empty()):
-		return a._fail(pid, "Take the stones and pots out first (press E, or use tongs while it burns).")
-	if ash_kg(e) <= 0.0001 and Kiln.built(e):
-		return a._fail(pid, "A kiln stands over this pit: take it down first (hold E).")
 	if ash_kg(e) <= 0.0001:
 		a.entities.remove(id)
 		res["action"] = "fill_pit"
@@ -387,7 +383,7 @@ static func firing_hours(e: Dictionary) -> float:
 	if Kiln.complete(e):
 		var kc := Kiln.cfg()
 		for p in Kiln.chamber(e):
-			h = maxf(h, float(kc["lime_hours"]) if bool(p.get("lime", false)) else float(kc["fire_hours"]))
+			h = maxf(h, Kiln.piece_hours(p))
 		return h * float(kc["burn_mult"])
 	if not Pottery.pieces(e).is_empty():
 		return float(Pottery.cfg()["fire_hours"])

@@ -20,12 +20,20 @@ var selected := false
 var key_hint := ""         # "1".."6" on hotbar slots
 var interactive := false  # inventory screen: drag, drop and click
 var dim := false          # e.g. pack slots when no basket is worn
+var slot_px := SIZE          # how big it is drawn (set_side)
 
 
 func _init() -> void:
 	custom_minimum_size = Vector2(SIZE, SIZE)
 	size = custom_minimum_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## A bigger or smaller slot than the usual SIZE.
+func set_side(px: float) -> void:
+	slot_px = px
+	custom_minimum_size = Vector2(px, px)
+	size = custom_minimum_size
 
 
 func setup(a: String, is_interactive: bool, hint := "") -> ItemSlot:
@@ -79,11 +87,12 @@ func _get_drag_data(_at: Vector2) -> Variant:
 	var shown: Dictionary = (stack as Dictionary).duplicate()
 	if one:
 		shown["count"] = 1
+	preview.set_side(slot_px)
 	preview.show_stack(shown)
 	preview.modulate = Color(1, 1, 1, 0.8)
 	var holder := Control.new()
 	holder.add_child(preview)
-	preview.position = -Vector2(SIZE, SIZE) * 0.5
+	preview.position = -Vector2(slot_px, slot_px) * 0.5
 	set_drag_preview(holder)
 	return {"slot_from": addr, "count": 1 if one else -1, "store": store_id, "from_key": shown_key}
 
@@ -124,32 +133,41 @@ func _draw() -> void:
 	draw_style_box(_box(look), r)
 	var font := get_theme_default_font()
 	if key_hint != "":
-		draw_string(font, Vector2(4, 13), KeyBinds.badge(key_hint), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
+		# On the inventory screen an empty wear slot or loop says what goes in it in the middle.
+		if interactive and stack == null and not key_hint.is_valid_int():
+			draw_string(font, Vector2(0, slot_px * 0.5 + 4), KeyBinds.badge(key_hint), HORIZONTAL_ALIGNMENT_CENTER, slot_px, 11, Color(1, 1, 1, 0.45))
+		else:
+			draw_string(font, Vector2(4, 13), KeyBinds.badge(key_hint), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
 	if stack == null:
 		return
 	var st: Dictionary = stack
 	var id: String = st["item"]
 	var d := GameData.item(id)
-	_draw_icon(d, id, st, Rect2(Vector2(12, 8), Vector2(SIZE - 24, SIZE - 28)))
-	# Name (small, bottom).
-	var short := ItemDefs.stack_name(st)
-	if short.length() > 11:
-		short = short.substr(0, 10) + "."
-	draw_string(font, Vector2(3, SIZE - 8), short, HORIZONTAL_ALIGNMENT_LEFT, SIZE - 6, 10, Color(1, 1, 1, 0.85))
+	# The inventory screen shows a painted icon alone and larger: names cut off at
+	# slot width read badly, and hovering gives the whole name. The HUD keeps them.
+	if interactive and BlockTextures.icon(ItemDefs.look_id(st)) != null:
+		_draw_icon(d, id, st, Rect2(Vector2(9, 9), Vector2(slot_px - 18, slot_px - 18)))
+	else:
+		_draw_icon(d, id, st, Rect2(Vector2(12, 8), Vector2(slot_px - 24, slot_px - 28)))
+		# Name (small, bottom).
+		var short := ItemDefs.stack_name(st)
+		if short.length() > 11:
+			short = short.substr(0, 10) + "."
+		draw_string(font, Vector2(3, slot_px - 8), short, HORIZONTAL_ALIGNMENT_LEFT, slot_px - 6, 10, Color(1, 1, 1, 0.85))
 	# Count.
 	if int(st["count"]) > 1:
 		var c := str(int(st["count"]))
-		draw_string_outline(font, Vector2(SIZE - 4 - 7 * c.length(), 24), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
-		draw_string(font, Vector2(SIZE - 4 - 7 * c.length(), 24), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+		draw_string_outline(font, Vector2(slot_px - 4 - 7 * c.length(), 24), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
+		draw_string(font, Vector2(slot_px - 4 - 7 * c.length(), 24), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	# Quality tier strip (left edge).
 	var q := float(st.get("q", -1.0))
 	if q >= 0.0:
-		draw_rect(Rect2(1, 16, 3, SIZE - 34), TIER_COLORS.get(Quality.tier(q), Color.WHITE))
+		draw_rect(Rect2(1, 16, 3, slot_px - 34), TIER_COLORS.get(Quality.tier(q), Color.WHITE))
 	# Durability bar.
 	var f := Durability.fraction(st)
 	if f >= 0.0:
-		draw_rect(Rect2(4, SIZE - 5, SIZE - 8, 3), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(4, SIZE - 5, (SIZE - 8) * f, 3), Color(0.9, 0.2, 0.15).lerp(Color(0.3, 0.85, 0.3), f) if f < 0.5 \
+		draw_rect(Rect2(4, slot_px - 5, slot_px - 8, 3), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(4, slot_px - 5, (slot_px - 8) * f, 3), Color(0.9, 0.2, 0.15).lerp(Color(0.3, 0.85, 0.3), f) if f < 0.5 \
 			else Color(0.95, 0.8, 0.2).lerp(Color(0.3, 0.85, 0.3), (f - 0.5) * 2.0))
 	# Freshness bar (top edge) for food that spoils: green while fresh,
 	# amber as it nears the turn, red once it is spoiling.
@@ -157,13 +175,13 @@ func _draw() -> void:
 		var sp := clampf(Spoilage.frac(st), 0.0, 2.0)
 		var left := 1.0 - sp * 0.5
 		var col := Color(0.3, 0.85, 0.3).lerp(Color(0.95, 0.8, 0.2), clampf(sp, 0.0, 1.0)) if sp < 1.0 else Color(0.9, 0.25, 0.15)
-		draw_rect(Rect2(14, 2, SIZE - 28, 3), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(14, 2, (SIZE - 28) * left, 3), col)
+		draw_rect(Rect2(14, 2, slot_px - 28, 3), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(14, 2, (slot_px - 28) * left, 3), col)
 	# Container fill.
 	if st.has("contents"):
 		var used := Inventory.used_slots(st)
 		var total := (st["contents"] as Array).size()
-		draw_string(font, Vector2(SIZE - 26, 24), "%d/%d" % [used, total], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1, 0.8))
+		draw_string(font, Vector2(slot_px - 26, 24), "%d/%d" % [used, total], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1, 0.8))
 
 
 ## Placeholder icons until the visual pass: a pile for loose material, a

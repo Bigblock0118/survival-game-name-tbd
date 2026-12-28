@@ -445,11 +445,16 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 		return
 	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):
 		return   # away for the season (the puffin, Kyle, question 3510)
-	for t in int(sc["tries"]):
+	# A kind whose ground is a narrow band (the crab's sea bed off a shore)
+	# may look harder and nearer, so a shore has some soon after the player
+	# comes (spawn_tries, spawn_min_m; Kyle, 2026-12-28: no crabs found).
+	var tries := int(spec(sp).get("spawn_tries", sc["tries"]))
+	var rmin := float(spec(sp).get("spawn_min_m", sc["radius_min_m"]))
+	for t in tries:
 		var r1 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN)
 		var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
 		var ang := r1 * TAU
-		var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
+		var d := lerpf(rmin, float(sc["radius_max_m"]), r2)
 		var cx := pp.x + cos(ang) * d
 		var cz := pp.z + sin(ang) * d
 		# Deer, goats and sheep near a salt spring often come for its salt
@@ -507,6 +512,21 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 
 ## Only the host population pass adds a wild leader. Births, group
 ## members and animals released from captivity have no approach of their own.
+## Debug (the F6 crab button): one `species` at the nearest spot its habitat
+## allows, out to 60 m from the player. Returns its id, or -1 if none fits.
+static func debug_spawn_near(a: GameAuthority, pid: int, species: String) -> int:
+	if not a.players.has(pid):
+		return -1
+	var pp: Vector3 = a.players[pid]["pos"]
+	for r in range(2, 62, 2):
+		for k in 16:
+			var ang := TAU * float(k) / 16.0
+			var p = habitat_spot(a, species, pp.x + cos(ang) * r, pp.z + sin(ang) * r)
+			if p != null:
+				return add_wild(a, make(species, p), Vector3(cos(ang), 0, sin(ang)))
+	return -1
+
+
 static func add_wild(a: GameAuthority, e: Dictionary, outward: Vector3, group_size := 1) -> int:
 	var id := a.entities.add(e)
 	Footprints.arrival(a, e.species, e.pos, outward, group_size)
@@ -664,6 +684,9 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return   # drawn into its shell, or buried in the sand (ShoreLife)
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
+	FishHabits.sink_with_tide(a, e)   # swimmers stay under the falling tide's surface
+	if Weapons.staggered(a, e):
+		return   # reeling from a war club's blow (Weapons)
 	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
 	if HaulOuts.step(a, e, dt):
 		return   # seals, walrus and otters: hauled out, or off to sea (HaulOuts)
@@ -1166,16 +1189,17 @@ static func bite(a: GameAuthority, pid: int, e: Dictionary) -> void:
 	var v := a.vitals(pid)
 	if a._asleep(pid):
 		PlayerSurvival.wake(a, pid)
-	Survival.hurt(v, float(s["bite_damage"]))
-	Knockback.push_from(a, pid, e["pos"], float(s["bite_damage"]))   # thrown back from the animal (Kyle)
+	var g := Guard.take(a, pid, float(s["bite_damage"]), e["pos"])   # a raised shield and armour (Kyle, 2026-12-28)
+	Survival.hurt(v, float(g["dmg"]))
+	Knockback.push_from(a, pid, e["pos"], float(g["dmg"]))   # thrown back from the animal (Kyle)
 	if Survival.health(v) <= 0.0:
 		PlayerSurvival.die(a, pid, str(e["species"]))
 		e["state"] = "leave" if e["species"] == "wolf" else "flee"
 		return
 	if bool(s.get("charge", false)):
-		a.feedback.emit(pid, "The %s gores you (health %d). Strike it hard or get clear." % [name_of(e).to_lower(), roundi(Survival.health(v))])
+		a.feedback.emit(pid, "The %s gores you (health %d). Strike it hard or get clear.%s" % [name_of(e).to_lower(), roundi(Survival.health(v)), g["note"]])
 		return
-	a.feedback.emit(pid, "The %s bites you (health %d). Fight it off, or get to a fire." % [name_of(e).to_lower(), roundi(Survival.health(v))])
+	a.feedback.emit(pid, "The %s bites you (health %d). Fight it off, or get to a fire.%s" % [name_of(e).to_lower(), roundi(Survival.health(v)), g["note"]])
 
 
 # --- chargers (the boar) ---------------------------------------------------

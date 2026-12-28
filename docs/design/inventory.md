@@ -52,7 +52,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Cells (partial blocks) stay at 64 and tools at 1.
     Weight is the other limit: slots and stack sizes decide what fits, and carried weight only slows you (`carry` in `data/items.json`: full speed to 50 kg, half speed at 185 kg, no sprint above 100 kg; Block, 2026-12-27, "a smaller step each": limits up from 40, 150 and 80 kg, and the log, mud-brick, wattle-and-daub and fired-brick blocks lightened to 6 kg each), so a full stack of 32 of those blocks (192 kg) is carried at about half speed or hauled on a sledge.
     Numbers are first-draft (`docs/report/2026-12-27-stack-sizes.md` has every old and new size).
-  - Stacks merge when the item, quality tier and every part's material and condition match (`Inventory.same_kind`).
+  - Stacks merge when the item, quality tier and every part's material and condition match (`Inventory.same_kind`) and nothing else they carry keeps them apart ([stack-state](stack-state.md)).
   - Bundles (Block, question 820, after the 2026-12-19 playtest): an item marked `"bundle": true` in `data/items.json` (sticks, firewood, kindling and wood scraps; Block, question 821) stacks across trees and quality tiers when its wood is as dry: one stack each for green, dry (dead or seasoned, `Fires.wood_dry`) and punky.
     The stack keeps a tally of its pieces by tree and state (`"mix"`, only while it holds more than one kind) and its one part is always a real piece from the tally (the front one), so fire, drills and crafting read a real tree and state; its quality is the pieces' average (`Bundles`).
     Pieces leave in a fixed order (the front kind, then the most common), and laying a stick down to carve brings the best one for carving to the front (`Bundles.best_for_crafting`).
@@ -66,3 +66,23 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Weight only slows you down.
     A full storage basket, plank box or storage jar lifted whole in both hands (Shift+E, `Lifting`; see [storage](storage.md)) counts in the carried weight too, slows you further by its own weight and stops sprinting.
     The HUD's load bar shows the exact weight against the heaviest load (`HUD.load_text`; Block, Q2).
+- The Tab screen (Block, 2026-12-28, kept in its own style and polished; `InventoryPanel`):
+  - The title and the how-to line stay put, and everything under them is in a `FitScroll` (`scripts/ui/fit_scroll.gd`), which is as large as its content until the window runs out and scrolls after that, so nothing is cut off.
+    A pad's D-pad scrolls the slot it moves to into view.
+  - Three columns (Block, 2026-12-28): your figure with what you wear at the top left, what you carry in the middle, and the hovered item's details down the whole right side.
+  - The middle, from the top:
+    `GlanceBar`, small pictures for the time, season, weather, wind, temperature and shelter (the shared `GlanceIcons`, also for the HUD), each with the short answer large and the exact figures small under it;
+    `VitalsSheet`, your body in exact figures (health, body heat, water, food as a percentage and calories, hours awake, wet, breath, nutrition), the numbers the HUD only hints at;
+    every status badge spelled out;
+    then your slots in a frame, bigger (76 px) than the worn ones: back, off-hand and map with the "Drop item" square at the right, the basket and pouches, and the hotbar at the very bottom.
+  - Packs of any size fit (Block, 2026-12-28: "it will still work with larger packs, as we intend more later game additions").
+    When packs, pouches or an open box make more than two rows of slots, the slots draw at 62 px and the square at 1.75 of one; past 16 slots a grid goes 10 across; an open box takes the place of the words above the slots.
+    What still doesn't fit scrolls in the pack's or the box's own list (`InventoryPanel._fit_lists`), and the drop square and the hotbar stay where they are; a controller's D-pad walks and scrolls the lists.
+    Measured with three leather pouches as well: a 40 slot pack needs no scrolling at 1920x1080, an 80 slot one scrolls its list.
+  - Under your figure: "Shelter and camp" (the next step; "All shelter needs" lists every tier, cellar and smokehouse) and "Current goals".
+    `InventoryPanel.surroundings_text()` still gives the whole report in words.
+  - Dragging a stack onto the "Drop item" square (128 px), or letting go of it off the inventory screen, drops it (Block, 2026-12-28); a cancelled drag keeps it.
+  - An item's details show what it is and does; "How the quality is worked out" opens the parts' figures and how its materials rank (`DetailLines`).
+  - A slot on this screen draws its painted icon alone, with no cut-off name; hovering shows the whole name large over the details.
+    An item with no painted icon keeps its name, and so do the HUD's slots.
+  - An empty wear slot or belt loop says what goes in it in the middle of the slot.

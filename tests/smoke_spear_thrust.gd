@@ -59,8 +59,13 @@ static func run(t, site: Vector3i) -> void:
 	var side := Vector3(0, 0, 1)
 	if not e2.is_empty():
 		t.tick(5000)
-		var box := Animals.aabb_of(e2)
-		var near_miss := (Vector3(box.get_center().x, box.get_center().y, box.end.z + 0.2) - eye).normalized()
+		# Its drawn nose, not the corner of a square round it (AimShapes; Kyle, 2026-12-28).
+		var nose := Vector3.ZERO
+		for p: Array in AimShapes.animal(e2)["parts"]:
+			var c := (p[0] as Transform3D).origin + Vector3(0, 0, (p[1] as AABB).size.z * 0.5)
+			if c.z > nose.z:
+				nose = c
+		var near_miss := ((e2["pos"] as Vector3) + nose + side * 0.2 - eye).normalized()
 		var rn := a.request_thrust(1, near_miss)
 		t.check(rn.get("hit", false), "a thrust 0.2 m beside the deer still catches it")
 		e2 = ents.get_entity(did)

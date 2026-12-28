@@ -1,0 +1,38 @@
+{
+	"entities": {
+		"plant.ochre_seam_dug": [
+			"plant_ochre_seam_dug_1",
+			"plant_ochre_seam_dug_2"
+		],
+		"plant.pyrite_nodules_dug": [
+			"plant_pyrite_nodules_dug_1",
+			"plant_pyrite_nodules_dug_2"
+		]
+	},
+	"models": {
+		"plant.ochre_seam_mature": {
+			"near": [
+				"voxel:plant.ochre_seam_mature_1",
+				"voxel:plant.ochre_seam_mature_2"
+			]
+		},
+		"plant.ochre_seam_dug": {
+			"near": [
+				"voxel:plant.ochre_seam_dug_1",
+				"voxel:plant.ochre_seam_dug_2"
+			]
+		},
+		"plant.pyrite_nodules_mature": {
+			"near": [
+				"voxel:plant.pyrite_nodules_mature_1",
+				"voxel:plant.pyrite_nodules_mature_2"
+			]
+		},
+		"plant.pyrite_nodules_dug": {
+			"near": [
+				"voxel:plant.pyrite_nodules_dug_1",
+				"voxel:plant.pyrite_nodules_dug_2"
+			]
+		}
+	}
+}

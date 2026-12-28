@@ -13,6 +13,7 @@ Systems, one file each:
 
 - [Action animations](action-animations.md): action motions, stances, first-person hands, the baked motion pack.
 - [Aim outlines](aim-outlines.md): the boxes round what you aim at, one per thing: yellow to orange for what a left click works on, green or red for where a right click places a piece (`PlaceGhost.merged`).
+- [Aim shapes](aim-shapes.md): the shape each thing is aimed at, hit and outlined by, following its model (`AimShapes`).
 - [Animals, animal AI, hunting, butchery and traps](animals-hunting-traps.md): species, animal AI, senses, herds, wounds, predators, hunting, butchery, traps.
 - [Beachcombing](beachcombing.md): driftwood, wrack, bones and logs a gale throws up along the tide line, one wash per stretch of shore per gale (`Flotsam`), shell fishhooks and shell beads.
 - [Beams, rafters and roofs](beams-and-roofs.md): beams and rafters placed in runs, roof coverings, corners, layers.
@@ -98,6 +99,7 @@ Systems, one file each:
 - [The northern mixed forest and the taiga](taiga.md): the mixed forest and taiga by latitude (`WorldGenerator.mixed_north`, `taiga`), their trees (`GenPlacement._northern`), the larch (`TreeModels._larch`), lingonberry, cloudberry, reindeer lichen and bilberry on the taiga's floor, south plants kept out (`not_taiga`), the elk, lynx and capercaillie kept to the north (a species' `biome` list, `Animals.in_biome`).
 - [PvP: players hurting each other](pvp.md): the host's switch in the Co-op menu, off by default and saved with the world; blows, throws and shots that meet another player hurt them like an animal (`Pvp`).
 - [Playtest log](playtest-log.md): a local text file for each play in `user://playtest_logs/` with deaths and causes, first held items, hints and tips shown, stuck points and frame spikes, nothing sent anywhere and an option to turn it off (`PlaytestLog`, `PlaytestWatch`).
+- [Kinds of forest](woodlands.md): oak, birch, pine, spruce, ash and elm, yew and larch woods by the ground outside the first map (`Woodlands`), alders by the water, the wildwood's beech and linden woods, the climate edges' bays.
 - [The beech and linden wildwood](wildwood.md): the southern wildwood by latitude (`WorldGenerator.wildwood`), beech and linden trees, the leaf litter forest floor, beech nuts, linden inner bark, its other trees (ash, maple, hornbeam, crab apple, wild cherry; `TreeModels.BROADLEAF`), fallen fruit, the aurochs (a species kept to one `biome`).
 - [Threshing floors and crushing stones](pounding.md): beating ears and winnowing grain in the wind on a threshing floor, crushing ore, bones, shells and rubble on the crushing stone (sandstone, granite or basalt, wearing), grinding flour on the saddle quern, the flail, straw uses (`Pounding`, `PoundingVoxels`).
 - [Plant growth, spread and trails](plants-and-trails.md): growth stages, spread, grass creeping back, trails, their trodden, trail earth and packed earth looks.
@@ -129,6 +131,7 @@ Systems, one file each:
 - [Spinning and weaving cloth](spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
 - [Spoilage, health and food storage](spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes, damp and dry stores (`DampStores`).
 - [Squid, octopus and eel runs](squid-octopus-eels.md): the veined squid in schools and the curled octopus on rocky beds, both inking as they bolt (`InkClouds`), squid ink as a sepia paint, the eels' autumn run down the rivers, more eels about and in traps on dark nights (`FishRuns`).
+- [What stacks together, and what ages while carried](stack-state.md): which stacks and piles may join (`StackState`), averaging part-done work, and spoiling, drying and leaking everywhere on the player (`CarriedStacks`).
 - [Start screen, main menu and worlds](start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Stone Age ruins](ruins.md): standing stones lined up with a solstice sunrise, burial mounds over a stone cist with grave goods and hut rings with a midden, rare beyond the first map, noted in the journal and on carried maps, I on a stone teaching the season from the sunrise (`Ruins`, `SkyReading.season_line`).
 - [Storage, racks and raiders](storage.md): slot-grid containers, placed storage, racks, raiders, a full basket, box or jar lifted whole and carried in both hands, set down or set on a hauler or boat (`Lifting`, `LiftViews`).
@@ -153,6 +156,7 @@ Systems, one file each:
 - [Walls, doors and openings](walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.
+- [Weapons, shields and armour](weapons.md): war club, axe and knife blows, metal spears, dagger, sword, halberd and sling (`Weapons`: edge metal, reach, stagger), the raised shield and armour (`Guard`).
 - [Where a new world starts](new-world-start.md): the start spot chosen with water, dry sticks, tinder, a dead log and shelter materials close by, without changing what the seed generates (`StartSpot`).
 - [Wild game and fish stocks](wild-stocks.md): stocks per 256 m square that kills, catches and live takes thin and that grow back over game weeks, wolves and bears in one predator stock, followed by spawning and trap catches, remarked on by I (`WildStocks`).
 - [Wild foods and bees](wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead, the wild nest and brood comb (`BeeNests`), nests that move each spring and foretell the winter's snow (`BeeForecast`), honey, stings (`Stings`), hive raiders (`HiveRaiders`).
