@@ -697,6 +697,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
 	FishHabits.sink_with_tide(a, e)   # swimmers stay under the falling tide's surface
+	if Weapons.staggered(a, e):
+		return   # reeling from a war club's blow (Weapons)
 	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
 	if HaulOuts.step(a, e, dt):
 		return   # seals, walrus and otters: hauled out, or off to sea (HaulOuts)
@@ -1199,16 +1201,17 @@ static func bite(a: GameAuthority, pid: int, e: Dictionary) -> void:
 	var v := a.vitals(pid)
 	if a._asleep(pid):
 		PlayerSurvival.wake(a, pid)
-	Survival.hurt(v, float(s["bite_damage"]))
-	Knockback.push_from(a, pid, e["pos"], float(s["bite_damage"]))   # thrown back from the animal (Kyle)
+	var g := Guard.take(a, pid, float(s["bite_damage"]), e["pos"])   # a raised shield and armour (Kyle, 2026-12-28)
+	Survival.hurt(v, float(g["dmg"]))
+	Knockback.push_from(a, pid, e["pos"], float(g["dmg"]))   # thrown back from the animal (Kyle)
 	if Survival.health(v) <= 0.0:
 		PlayerSurvival.die(a, pid, str(e["species"]))
 		e["state"] = "leave" if e["species"] == "wolf" else "flee"
 		return
 	if bool(s.get("charge", false)):
-		a.feedback.emit(pid, "The %s gores you (health %d). Strike it hard or get clear." % [name_of(e).to_lower(), roundi(Survival.health(v))])
+		a.feedback.emit(pid, "The %s gores you (health %d). Strike it hard or get clear.%s" % [name_of(e).to_lower(), roundi(Survival.health(v)), g["note"]])
 		return
-	a.feedback.emit(pid, "The %s bites you (health %d). Fight it off, or get to a fire." % [name_of(e).to_lower(), roundi(Survival.health(v))])
+	a.feedback.emit(pid, "The %s bites you (health %d). Fight it off, or get to a fire.%s" % [name_of(e).to_lower(), roundi(Survival.health(v)), g["note"]])
 
 
 # --- chargers (the boar) ---------------------------------------------------
