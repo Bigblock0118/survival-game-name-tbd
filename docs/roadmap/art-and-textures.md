@@ -36,6 +36,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Yew: a solid, dark, rounded cone on a fluted trunk, its skirt hanging low.
   Each tree's instance data is cached, so felling one no longer rebuilds the whole forest (about 45 ms instead of 160 ms on the test map); the forest draws about 5.5 million triangles instead of 3.2 million.
   Every number is a first-draft choice, open to change.
+- **Trees made of voxels (asked for by Kyle, 2026-12-28; first draft on branch `claude/project-thread-b6g85f`, draft pull request):** every species in its natural shape, built of 10 cm voxels ("dont make the trees square just make them for voxels"; Kyle picked 10 cm cells everywhere over 20 cm leaves from pictures).
+  This changes Block's 2026-12-19 choice to go back from 20 cm voxel birches and oaks to the pack models; Block's view of the new ones, passed on by Kyle, is "way better good job".
+  Next step: Kyle tries it on a real graphics card for frame rate and look (`docs/design/voxel-trees.md`).
 - **Old textures refreshed by Kyle with ChatGPT art (2026-12-24, asked for by Kyle):** the legacy item icons and voxel ground models are PR 705; the tree bark, leaf and needle, leaf cards (20 files; end grain is PR 731's) are on branch `claude/project-thread-uecmuj`.
   Still to refresh, in order from the old-textures list: soil, grass, rock and mineral blocks, animal coats and surfaces, flat plant sprites; baked far views of pine, spruce, elm and yew need `tools/trees/bake_built_impostors.gd` run again.
 - **Brighter spring leaves (asked for by Kyle, 2026-12-17; later):** the leaf art is darker than fresh early-spring foliage, which the reference photos show as a light yellow-green.
