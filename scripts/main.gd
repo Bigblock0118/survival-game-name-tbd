@@ -811,6 +811,13 @@ func _debug_action(what: String) -> void:
 			player.flying = true
 			_jump_far(Vector3(739.0 if hot else 0.0, 80.0 + Basins.LIFT, 303.0 if hot else -400.0), "Crossing to the hot spring" if hot else "Crossing to the slate belt")
 			hud.message("Above the hot spring pool (vents lie 20 to 120 m to its west), flying. Land with V." if hot else "Above the slate belt, flying. Land with V; walk the hillsides.", 10.0)
+		"to_chalk", "to_fen":
+			# Look build only: the first map's chalk belt, and the nearest fen (a lake
+			# 2.8 km out in seed 20261215; its bare peat hollows ring the water).
+			var chalk := what == "to_chalk"
+			player.flying = true
+			_jump_far(Vector3(800.0 if chalk else -1416.0, 80.0 + Basins.LIFT, 260.0 if chalk else 2453.0), "Crossing to the chalk downs" if chalk else "Crossing to the fen")
+			hud.message("Above the chalk belt, flying. Land with V; the white rock shows where the soil is thin." if chalk else "Above the fen lake, flying. Land on the shore ring of bare peat with V and dig down.", 10.0)
 		"to_taiga":
 			# For testing the taiga (asked for by Kyle, 2026-12-24, pull request
 			# 743): the nearest dry taiga north of here, flying, above the ground.

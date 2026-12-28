@@ -202,6 +202,8 @@ func _player_page() -> VBoxContainer:
 	_button(r1, "LOOK BUILD: next old ruin (flying)", func(): action.emit("to_ruin"))
 	_button(r1, "LOOK BUILD: hot spring (flying)", func(): action.emit("to_hot_spring"))
 	_button(r1, "LOOK BUILD: slate and iron belt (flying)", func(): action.emit("to_slate_belt"))
+	_button(r1, "LOOK BUILD: chalk downs (flying)", func(): action.emit("to_chalk"))
+	_button(r1, "LOOK BUILD: fen with bog iron (flying)", func(): action.emit("to_fen"))
 	var r2 := _row(p, "Sea")
 	_button(r2, "Wash a whale up on the nearest beach", func(): authority.debug_strand_whale(pid))
 	var r3 := _row(p, "Climate bands (flying)")
