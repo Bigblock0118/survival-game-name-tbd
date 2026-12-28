@@ -27,7 +27,7 @@ const KEYS: Array[String] = ["river_y", "river_look", "fall_warned", "rapid_warn
 
 
 static func forget(e: Dictionary) -> void:
-	for k in KEYS:
+	for k: String in KEYS:
 		e.erase(k)
 
 
@@ -78,7 +78,7 @@ static func rolls(e: Dictionary, cur: Vector2) -> bool:
 ## Metres down the river to the next waterfall within HEAR_M of `p`, or -1.
 static func fall_ahead(world: VoxelWorld, p: Vector3) -> float:
 	var best := -1.0
-	for f in world.fall_feet:
+	for f: Dictionary in world.fall_feet:
 		var foot: Vector3 = f["pos"]
 		if absf(foot.x - p.x) > HEAR_M or absf(foot.z - p.z) > HEAR_M or p.y < foot.y + float(f["drop"]) * 0.5:
 			continue
@@ -128,9 +128,9 @@ static func follow(a: GameAuthority, e: Dictionary) -> bool:
 		if rolls(e, cur):
 			_throw(a, e, "The rapids catch the %s from the side and roll it over, throwing you out" % Canoes.noun(e))
 			return true
-		for pid in Canoes.aboard(e):
-			if a.players.has(int(pid)):
-				var v: Dictionary = a.players[int(pid)]["vitals"]
+		for pid: int in Canoes.aboard(e):
+			if a.players.has(pid):
+				var v: Dictionary = a.players[pid]["vitals"]
 				v["wet"] = minf(100.0, float(v["wet"]) + WASH_WET)
 	_look_ahead(a, e, p, cur, level)
 	return false
@@ -147,7 +147,7 @@ static func _look_ahead(a: GameAuthority, e: Dictionary, p: Vector3, cur: Vector
 		var m := fall_ahead(a.world, p)
 		if m >= 0.0:
 			e["fall_warned"] = now
-			_tell(a, e, "You hear a waterfall down the river, about %s off. Get to the bank and drag the %s round it, or it will throw you out." % [Units.length(m), Canoes.noun(e)])
+			_tell(a, e, "You hear a waterfall down the river, about %s off. Get to the bank and drag the %s round it, or it will throw you out." % [Units.length(m, 0), Canoes.noun(e)])
 	if not rolls(e, cur) or absf(now - float(e.get("rapid_warned", -1000.0))) < float(Canoes.cfg(e).get("warn_every_h", 0.05)):
 		return
 	var s := step_ahead(a.world, p, level)
@@ -157,18 +157,18 @@ static func _look_ahead(a: GameAuthority, e: Dictionary, p: Vector3, cur: Vector
 
 
 static func _tell(a: GameAuthority, e: Dictionary, line: String) -> void:
-	for pid in Canoes.aboard(e):
-		a.feedback.emit(int(pid), line)
+	for pid: int in Canoes.aboard(e):
+		a.feedback.emit(pid, line)
 
 
 ## Everyone and the whole load go into the river; the boat stays afloat.
 static func _throw(a: GameAuthority, e: Dictionary, line: String) -> void:
 	var who := Canoes.aboard(e)
-	for pid in who:
-		Canoes.get_out(a, int(pid))
+	for pid: int in who:
+		Canoes.get_out(a, pid)
 	var n := spill(a, e)
-	for pid in who:
-		a.feedback.emit(int(pid), line + (", and its load with you." if n > 0 else "."))
+	for pid: int in who:
+		a.feedback.emit(pid, line + (", and its load with you." if n > 0 else "."))
 
 
 ## Tip boat `e`'s load into the water round it: what floats drifts off with
@@ -187,6 +187,14 @@ static func spill(a: GameAuthority, e: Dictionary) -> int:
 		a._spawn_item(c[i], pos)
 		c[i] = null
 		n += 1
+	# A basket or box lashed on top (Lifting's cargo) sinks to the bed whole.
+	for c2: Dictionary in Lifting.cargo_of(e):
+		var box: Dictionary = c2.duplicate(true)
+		box["type"] = "storage"
+		box["pos"] = Vector3(at.x, a.world.ground_height_at(at.x, at.z, at.y + 0.5), at.z)
+		a.entities.add(box, true)
+		n += 1
+	e.erase(Lifting.CARGO)
 	if n > 0:
 		a.entities.changed(int(e["id"]))
 	return n
