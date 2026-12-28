@@ -1,4 +1,4 @@
-# Report: the tech tree as a trunk (draft)
+# Report: the tech tree as a trunk
 
 Asked for by Block, 2026-12-28, from his build 6 check sheet: "its too difficult to follow the tech tree through progression".
 He chose "A, plus B's path on click" on a card from three mock-ups (`previews/tech-tree-follow/`).
@@ -13,6 +13,6 @@ He chose "A, plus B's path on click" on a card from three mock-ups (`previews/te
 
 ## Status
 
-First draft on branch `claude/project-thread-e20aeo` (pull request 1031): the trunk tree, the era stripes and the way-there list are built, and the tech tree smoke step passes.
-Waiting for Block's or Kyle's look at the drawing (it changes how the game is drawn).
+First draft on main (pull request 1031): the trunk tree, the era stripes and the way-there list are built, and the tech tree smoke step passes.
+Block looked at the picture of the real layout and said "all good" (2026-12-28).
 Pictures made with the software renderer draw the box text blurred (the same on main), so the look of the text is judged on a real card.
