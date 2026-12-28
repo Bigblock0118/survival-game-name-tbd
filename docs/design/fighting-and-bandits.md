@@ -1,0 +1,54 @@
+# Fighting people, the ash-marked bandits and band raids (current design)
+
+Part of "Current design" in `CLAUDE.md`.
+This is how the game works right now: an early draft that may change.
+When a branch changes this system, it updates this file in the same pull request.
+Asked for by Kyle (2026-12-28: "we need some type of enemy's to make the game hard", "maybe bandits"), built on Block's answers to questions 2265 and 2270 to 2275 (`docs/roadmap/settlements-and-trade.md`).
+The plan and the lore are in `docs/roadmap/bandits.md`; its questions are 103401 to 103499 (`docs/questions/q103400-bandits.md`).
+Numbers are in `data/fighting.json`, read and checked by `Fighters` (`Fighters.validate`, called by `GameData`).
+
+## Fighting (`Fighters`, `scripts/gameplay/fighters.gd`)
+
+- Every person is a fighter: a band's people (entity type `person`, `Settlements`) and the ash-marked (type `bandit`, `Bandits`); `Fighters.TYPES` lists both.
+- A strike along the look line (`Thrust.find`), a throw or a shot (`Hunting._fly`) asks `Fighters.on_line` for a person nearer than any animal.
+  One already fighting, and every bandit, gets the animals' aim slack; a calm band person only the look line itself, so a near miss at a wolf never hits the trader beside it.
+  `Hunting.land_strike` and `_fly` send a hit person to `Fighters.struck` with the blow's own damage (tool, quality, class, Jimbo), as for an animal; no new `request_*` is needed, so co-op clients strike through `request_thrust`, `request_throw` and the shot as before.
+- A person has `hp` (100, a player's health, question 2271).
+  Struck, they turn on the player (`fight: "fight"`, `foe`), and below `flee_share` (35%) they break off and run (`flee`).
+  Killed, they drop their weapon at `weapon_q`, and anything they carried (a bandit's own things and what it took, a raider's take).
+- In a fight a person runs in short legs, `plan_s` (0.4 s) at `run_mps` (4.4 m/s): each leg is one entity change of the same walk (`pos`, `to`, `t0`, `t1`) that `PeopleViews` eases along on every machine, turning up to 90 degrees each way round what blocks them, never through ground.
+- Within reach of their weapon (`max_reach_m` at most) and with a clear line, they strike every swing of the weapon times `swing_mult` (1.8): `Hunting.damage` for the weapon at `weapon_q` times `damage_mult`, with knockback, waking a sleeper; the blow is drawn with the weapon's motion (`swing_h`, `swing`).
+- They fight to drive a player off, not to kill (question 2273): at `yield_health` (25) they let the player be (`yielded`), and a bandit robs them first; a player who strikes again after that is fought to the death (`kill`).
+  A death to them is any death (causes `bandit` and `person`, with their words and tips on the death screen; question 2275).
+- A fighter who can't reach their foe for `give_up_s` (a shut door, deep water) gives up; one who flees calms after `flee_s`.
+- Runs on the host only, from `GameAuthority.tick` with the people switch (`Fighters.step`, its own `FrameTimes` line), which also rolls for bandits and raids; tests keep the switch off unless they ask.
+- The target box shows what they are doing and how hurt they look (`Fighters.state_words`); fighting people show "Strike" instead of "Trade", and the trade window is refused while they fight.
+
+## A band's people (`Settlements.struck`, `killed`, `may_chase`)
+
+- Striking one of a band's people costs `standing_hit_h` (12 hours) of that player's goodwill with the band (theirs alone, not shared), and every one of its people about the camp turns on them, each with the weapon of their role (`band.weapons`: hunters spears, elders throwing sticks, the rest clubs).
+- They chase only within `chase_m` (45 m) of their fire, then walk back to their work.
+- Killed, a person stays dead (`dead` in the band's record, never drawn again) and the band's standing with the killer falls to the lowest (`-cap`).
+
+## The ash-marked (`Bandits`, `scripts/gameplay/bandits.gd`)
+
+- Every `check_s` (5 s) the host rolls `chance_per_h` (3.5% a game hour, times `season_mult`: 1.8 in winter, 0.8 in summer) for one player out in the wilds: never before game day `from_day` (3), never within `band_keep_m` (150 m) of a band camp, only on land; one group at a time in a world.
+- A group of `group` (2 to 3) shows up `spawn_m` (50 m) off on land already made, with a line on screen (the warning), and follows at `follow_m` (28 m) for `follow_s` (30 s), then a whistle and they attack (`follow` state, `Bandits.follow_step`).
+  A player who reaches a band camp's reach is let go.
+- Each carries a weapon (`weapons`: clubs, a spear, a throwing stick) and maybe a thing or two of their own (`loot`), and wears hides with a wolf-fur cloak (`wear`) on the player body with a look of their own.
+- Striking one turns the whole group on the striker.
+- A player beaten to `yield_health` is robbed (`Bandits.rob`) of the `take_stacks` (3) stacks from hotbar, pack, pouch and off-hand that a band would give most for (`Settlements.unit_worth`), and the group leaves; gone once `despawn_m` (120 m) from every player.
+- Not yet: the ash on their faces (their look waits for Kyle's preview), hidden camps of their own, bands rewarding players who drive them off (question 103406).
+
+## Band raids (`BandRaids`, `scripts/gameplay/band_raids.gd`)
+
+- Every `check_s` (10 s) each band with a record looks for a cause (question 2270): a player whose standing with it is at or below `standing_below_h` (-10), or a hungry season (`hungry_seasons`, winter, with under `hungry_food_h` hours of food in its stores) while a player's stores within `reach_m` (400 m) of its fire hold `plenty_food` (12) portions.
+- It warns first (`rec.raid`, a line on screen about a broken spear by the stores) and comes `warn_h` (18 game hours) later, once a player is within `near_m` (30 m) of the stores, waking a sleeper; nobody near, no raid (question 2272).
+  A gift or a fair trade that lifts the standing, or the hunger ending, calls it off; at most one raid a season (`raided_sn`).
+- Up to `raiders` (3) of the band's living people, never the elder, come from the band's side (`person` entities with `raid` set, left out of the camp's own people in `Settlements.step`): they make for the stores, fight a player within `defend_m` (5 m) to drive them off (killing only one who keeps fighting, question 2273), take the `take_stacks` (4) stacks a band values most, and go home, where what they took joins the band's stores.
+- No standing is lost by fighting raiders off beyond what a blow costs (question 2274 is about players raiding a band, which is not built yet).
+
+## Save and co-op
+
+- No save format change: fighters are entities (their fight state in their own keys) and the bands' records keep `dead`, `raid` and `raided_sn` as new keys; a save from before loads as it was.
+- The host runs every fight, as it runs wolves (question 2275); clients see fighters through the entity updates and draw them with `PeopleViews`.

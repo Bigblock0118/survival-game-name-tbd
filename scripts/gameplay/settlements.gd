@@ -430,6 +430,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var rec := record(a, str(e.get("sid", "")))
 	if rec.is_empty():
 		return a._fail(pid, "")
+	if Fighters.in_fight(e):
+		return a._fail(pid, "%s won't trade with you now." % str(e.get("name", "They")))
 	catch_up(a, rec)
 	TraderAnger.expire(a, rec)
 	var angry := TraderAnger.refusal(rec, pid, e)
@@ -437,6 +439,55 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, angry)   # no trade window while they are angry
 	a.feedback.emit(pid, "%s, %s of %s. %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec["name"]), standing_words(rec, pid)])
 	return {"ok": true, "action": "open_trade", "id": id}
+
+
+# --- fighting (Block, questions 2265 and 2271; Fighters) ------------------------
+
+## Player `pid` struck person `e`: the band holds it against them
+## (standing_hit_h off their goodwill, theirs alone), and every one of its
+## people out near the camp turns on them. Those already running keep running.
+static func struck(a: GameAuthority, pid: int, e: Dictionary) -> void:
+	var rec := record_of_person(a, e)
+	if not rec.is_empty():
+		_standing_drop(rec, pid, float(Fighters.cfg("band").get("standing_hit_h", 12.0)))
+	for o in a.entities.typed(TYPE):
+		if str(o.get("sid", "")) != str(e.get("sid", "")) or o == e:
+			continue
+		if str(o.get("fight", "")) == "flee" or (str(o.get("fight", "")) == "fight" and int(o.get("foe", -1)) == pid):
+			continue
+		Fighters.start(a, o, "fight", pid)
+
+
+## Player `pid` killed person `e`: they stay dead (their band won't bring
+## them out again) and the band's standing with the killer falls to the lowest.
+static func killed(a: GameAuthority, pid: int, e: Dictionary) -> void:
+	var rec := record_of_person(a, e)
+	if rec.is_empty():
+		return
+	var n := int(e.get("n", -1))
+	var people: Array = rec.get("people", [])
+	if n >= 0 and n < people.size():
+		(people[n] as Dictionary)["dead"] = true
+	_standing_drop(rec, pid, 2.0 * float(cfg("goodwill").get("cap", 40.0)))
+	struck(a, pid, e)
+
+
+static func _standing_drop(rec: Dictionary, pid: int, hours: float) -> void:
+	var cap := float(cfg("goodwill").get("cap", 40.0))
+	if not rec.has("goodwill"):
+		rec["goodwill"] = {}
+	var g: Dictionary = rec["goodwill"]
+	g[str(pid)] = clampf(float(g.get(str(pid), 0.0)) - hours, -cap, cap)
+
+
+## Whether person `e` will still chase a foe at `foe_pos`: only within
+## chase_m of their own fire.
+static func may_chase(a: GameAuthority, e: Dictionary, foe_pos: Vector3) -> bool:
+	var s := SettlementSites.site(a.world, str(e.get("sid", "")))
+	if s.is_empty():
+		return false
+	var f: Vector3 = s["pos"]
+	return Vector2(foe_pos.x - f.x, foe_pos.z - f.z).length() <= float(Fighters.cfg("band").get("chase_m", 45.0))
 
 
 ## Player pid trades with person `id`'s band (host): `give` is [[inventory
@@ -450,6 +501,8 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	var e := a.entities.get_entity(id)
 	if str(e.get("type", "")) != TYPE:
 		return a._fail(pid, "There is no one to trade with.")
+	if Fighters.in_fight(e):
+		return a._fail(pid, "%s won't trade with you now." % str(e.get("name", "They")))
 	var p_pos: Vector3 = a.players[pid]["pos"]
 	if p_pos.distance_to(e["pos"]) > float(cfg("people").get("reach_m", 3.5)) + 3.0:
 		return a._fail(pid, "Come closer to trade.")
@@ -560,6 +613,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 	var despawn_m := float(pc.get("despawn_m", 140.0))
 	var out := {}   # sid -> [person entities]
 	for e in a.entities.typed(TYPE):
+		if e.has("raid"):
+			continue   # raiders out at a player's stores: BandRaids and Fighters run them
 		var sid := str(e.get("sid", ""))
 		if not out.has(sid):
 			out[sid] = []
@@ -598,6 +653,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 		if not brec.is_empty():
 			TraderAnger.tick(a, s, brec)
 		for e in out[sid]:
+			if Fighters.in_fight(e):
+				continue   # in a fight, Fighters moves them
 			if not brec.is_empty() and TraderAnger.watch(a, brec, e):
 				continue   # angry: they stand and face the player
 			_walk_on(a, s, e)
@@ -643,8 +700,14 @@ static func _come_out(a: GameAuthority, s: Dictionary, rec: Dictionary, room: in
 	var spots := SettlementSites.work_spots(s)
 	var people: Array = rec["people"]
 	var cold := Calendar.season(a.clock.hours) in ["autumn", "winter"]
+	var raiding := {}
+	for o in a.entities.typed(TYPE):
+		if o.has("raid") and str(o.get("sid", "")) == str(s["id"]):
+			raiding[int(o.get("n", -1))] = true
 	for i in mini(room, people.size()):
 		var pd: Dictionary = people[i]
+		if bool(pd.get("dead", false)) or raiding.has(i):
+			continue   # killed by a player, they stay dead; out raiding, they aren't home (Fighters, BandRaids)
 		var sp: Vector3 = spots[i % spots.size()]
 		var g = Animals.land_spot(a, sp.x, sp.z, (s["pos"] as Vector3).y)
 		var at: Vector3 = g if g != null else s["pos"]
