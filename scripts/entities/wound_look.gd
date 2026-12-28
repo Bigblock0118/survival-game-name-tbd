@@ -17,6 +17,12 @@ static func hold(entities: EntityManager, id: int, seconds: float) -> void:
 	entities.set_meta(LANDS, d)
 
 
+## The blow arrived (the spear drawn flying got there).
+static func release(entities: EntityManager, id: int) -> void:
+	if entities.has_meta(LANDS):
+		(entities.get_meta(LANDS) as Dictionary).erase(id)
+
+
 static func held(entities: EntityManager, id: int) -> bool:
 	if not entities.has_meta(LANDS):
 		return false

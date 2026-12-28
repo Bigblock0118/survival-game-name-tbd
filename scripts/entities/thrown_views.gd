@@ -56,7 +56,8 @@ func show_throw(pid: int, res: Dictionary) -> void:
 	_flights.append(flight)
 	_place(flight)
 	if res.has("target") and authority.entities != null:
-		WoundLook.hold(authority.entities, int(res["target"]), float(flight["s"]))   # it reels as the spear arrives
+		flight["hit"] = int(res["target"])   # it reels as the spear arrives
+		WoundLook.hold(authority.entities, int(res["target"]), float(flight["s"]) + 1.0)
 
 
 ## Where pid's throwing hand is when it lets go.
@@ -81,6 +82,9 @@ func _process(delta: float) -> void:
 	for i in range(_flights.size() - 1, -1, -1):
 		var f: Dictionary = _flights[i]
 		f["t"] = float(f["t"]) + delta
+		if f.has("hit") and float(f["t"]) >= float(f["s"]):
+			WoundLook.release(authority.entities, int(f["hit"]))
+			f.erase("hit")
 		if float(f["t"]) >= float(f["s"]) + float(f["fall_s"]):
 			(f["node"] as Node3D).queue_free()
 			_flights.remove_at(i)
