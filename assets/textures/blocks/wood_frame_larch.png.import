@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bl4u87jmnmcwj"
+path="res://.godot/imported/wood_frame_larch.png-7ece9dc6117e8f88971be917b95c5a9c.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_larch.png"
+dest_files=["res://.godot/imported/wood_frame_larch.png-7ece9dc6117e8f88971be917b95c5a9c.image"]
+
+[params]
+

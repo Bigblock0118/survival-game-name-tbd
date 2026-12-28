@@ -13,3 +13,4 @@ These are Claude's suggestions for later, not decisions.
 4122. **Telling the player when something unlocks:** nothing says so as it happens.
       Should a short line in the tips box say "Unlocked: hafted stone axe (field guide)" the first time a recipe unlocks?
       Suggestion: yes, at most one line a minute so picking up a pile of new things doesn't flood the box.
+      **Answered by Block (2026-12-28, on a card): yes ("One tips line, at most a minute"): the tips box says "Unlocked: hafted stone axe (field guide)" the first time a recipe unlocks, no more than one line a minute.** First draft on main (pull request 1118; `UnlockNotes`, `scripts/ui/unlock_notes.gd`).

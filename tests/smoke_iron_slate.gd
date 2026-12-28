@@ -106,7 +106,7 @@ static func run(t) -> void:
 	var lr := BlockRegistry.id("limonite_ore_rubble")
 	t.check(VoxelDefs.breaks_to(slate) == sr and VoxelDefs.breaks_to(hem) == hr and VoxelDefs.breaks_to(lim) == lr
 		and VoxelDefs.harvest_class(slate) == VoxelDefs.CLASS_STONE and VoxelDefs.harvest_class(hem) == VoxelDefs.CLASS_STONE,
-		"slate and the iron ores break with a hammerstone into their own rubble")
+		"slate and the iron ores break into their own rubble")
 	t.check(ItemDefs.places_cell("slate_rubble") == sr and ItemDefs.places_cell("hematite_ore") == hr and ItemDefs.places_cell("limonite_ore") == lr,
 		"their rubble is collected as slate rubble, hematite and limonite")
 	t.check(str(GameData.item("slate_slab").get("quarried", {}).get("from", "")) == "slate"

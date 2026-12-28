@@ -20,7 +20,7 @@ First draft on main (pull request 1006), asked for by Block (2026-12-28), questi
 
 ## Finding coal (Block, question 100602 (a))
 
-- Coal is an ore to `MarkerStones` (`data/discovery.json` markers.ores): a lump lies on open ground over a seam within `ore_depth` blocks under the soil, like the copper and iron ore lumps.
+- Coal is an ore to `MarkerStones` (`data/discovery.json` markers.ores): a lump lies on open ground over a seam within `ore_depth` blocks under the soil, like the copper ore lumps.
 - `CoalFuel.bank_lump`: inside a basin, `coal_fuel.bank_coal` (35%) of the stream-bank and gravel-bar cobbles (`GenPlacement`'s bank, ford and drainage-basin cobbles) are washed-down coal lumps instead; only the stone changes, never how many cobbles lie.
 
 ## Burning (Block, question 100603: "heat, smelting, forging, and coke"; `CoalFuel`)

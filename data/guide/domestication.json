@@ -1,0 +1,28 @@
+{
+	"_about": "Field guide page for grain domestication over generations of saved seed (Block, question 2215 (a)).",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "domestication",
+					"title": "Saving seed and domestic grain",
+					"text": [
+						"Wild cereals shatter when ripe, spilling a share of their ears unless reaped with a sickle. Keep seed from well-grown plots to breed a steadier crop over several harvests.",
+						"[b]Saved seed lines.[/b] Each harvest of {item:einkorn_grain|einkorn} or {item:barley_grain|barley} from a well-tended plot carries a line value one step higher. Threshing and winnowing keep that line on the clean grain, and stacks from different lines stay separate in your pack.",
+						"[b]Better ears.[/b] As the line rises, fewer ears shatter when gathered by hand and the stand yields more. After five good harvests the harvest turns into domestic grain: wild einkorn becomes {item:emmer_grain|emmer wheat} and wild barley becomes {item:domestic_barley_grain|domestic barley}.",
+						"[b]Domestic grain.[/b] {item:emmer_ears|Emmer} and {item:domestic_barley_ears|domestic barley} yield heavier harvests and do not shatter by hand, though a sickle still sweeps several stands at once."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"emmer_ears": "Harvested from a {item:emmer_grain|emmer} plot, or bred from well-grown wild einkorn seed saved over several harvests.",
+		"emmer_threshed": "Beaten from {item:emmer_ears} on a threshing floor (see {entry:threshing|threshing}).",
+		"emmer_grain": "Threshed and tossed from {item:emmer_ears} (see {entry:threshing|threshing}). Sow 2 in a tilled plot or grind into {item:grain_flour}.",
+		"domestic_barley_ears": "Harvested from a {item:domestic_barley_grain|domestic barley} plot, or bred from well-grown wild barley seed saved over several harvests.",
+		"domestic_barley_threshed": "Beaten from {item:domestic_barley_ears} on a threshing floor (see {entry:threshing|threshing}).",
+		"domestic_barley_grain": "Threshed and tossed from {item:domestic_barley_ears} (see {entry:threshing|threshing}). Sow 2 in a tilled plot or grind into {item:grain_flour}."
+	}
+}
