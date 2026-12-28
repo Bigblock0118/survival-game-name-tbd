@@ -9,7 +9,7 @@ extends Control
 
 signal picked(nid: String)
 
-const NODE_W := 204.0
+const NODE_W := 236.0
 const NODE_H := 46.0
 const GAP_X := 46.0     # between depths
 const SUB_GAP := 14.0   # between the columns of one depth
@@ -33,6 +33,7 @@ const FILL := {
 	"short": Color(0.91, 0.84, 0.69),
 	"far": Color(0.84, 0.77, 0.62),
 }
+const PAGE := Color(0.894, 0.827, 0.671)   # the guide's page, dimmed boxes fade into it so no line shows through
 const COL_WAY := Color(0.83, 0.40, 0.10)   # the way to the picked box
 const STRIPE_W := 5.0
 const EDGE_COLS := {
@@ -209,6 +210,21 @@ func _resized_fit() -> void:
 	fit()
 
 
+## A name that does not fit one line, split at a space into two that do (empty when it fits, or cannot be split).
+func _two_lines(font: Font, text: String, fsize: int, max_w: float) -> PackedStringArray:
+	if max_w <= 4.0 or not text.contains(" ") or font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x <= max_w:
+		return PackedStringArray()
+	var best := -1
+	var at := text.find(" ")
+	while at != -1:
+		if font.get_string_size(text.left(at), HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x <= max_w:
+			best = at
+		at = text.find(" ", at + 1)
+	if best == -1:
+		return PackedStringArray()
+	return PackedStringArray([text.left(best), text.substr(best + 1)])
+
+
 func _fit_text(font: Font, text: String, fsize: int, max_w: float) -> String:
 	if max_w <= 4.0 or font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x <= max_w:
 		return text
@@ -231,33 +247,46 @@ func _draw() -> void:
 		related = _way.duplicate()
 		for o in nodes[selected]["outs"]:
 			related[o] = true
-	# lines: one per real need, going in at the left of the box that needs it
-	for nid in vis:
-		if not _pos.has(nid):
-			continue
-		var n: Dictionary = nodes[nid]
-		var pb: Vector2 = _pos[nid]
-		for src in n["main"]:
-			if not vis.has(src) or not _pos.has(src):
+	# lines: one per real need, going in at the left of the box that needs it;
+	# the way back is drawn last, over the grey ones
+	for pass_hot in [false, true]:
+		for nid in vis:
+			if not _pos.has(nid):
 				continue
-			var pa: Vector2 = _pos[src]
-			var kind := str(n["ins"].get(src, "input"))
-			var col: Color = EDGE_COLS.get(kind, EDGE_COLS["input"])
-			var hot: bool = _way.has(nid) and _way.has(src)
-			var fresh: bool = dim_others and src == selected
-			if hot:
-				col = COL_WAY
-			col.a = 0.95 if (hot or fresh) else (0.14 if dim_others else 0.6)
-			var a := _to_screen(Vector2(pa.x + NODE_W, pa.y + NODE_H * 0.5))
-			var d := _to_screen(Vector2(pb.x, pb.y + NODE_H * 0.5))
-			if not view.intersects(Rect2(minf(a.x, d.x), minf(a.y, d.y), absf(a.x - d.x), absf(a.y - d.y) + 1.0)):
-				continue
-			var w := (3.0 if hot else 1.5) * clampf(zoom, 0.6, 1.5)
-			if d.x > a.x + 6.0:
-				var mx := d.x - 12.0 * zoom
-				draw_polyline(PackedVector2Array([a, Vector2(mx, a.y), Vector2(mx, d.y), d]), col, w, true)
-			else:
-				draw_line(a, d, col, w, true)
+			var n: Dictionary = nodes[nid]
+			var pb: Vector2 = _pos[nid]
+			for src in n["main"]:
+				if not vis.has(src) or not _pos.has(src):
+					continue
+				if (_way.has(nid) and _way.has(src)) != pass_hot:
+					continue
+				var pa: Vector2 = _pos[src]
+				var kind := str(n["ins"].get(src, "input"))
+				var col: Color = EDGE_COLS.get(kind, EDGE_COLS["input"])
+				var hot: bool = _way.has(nid) and _way.has(src)
+				var fresh: bool = dim_others and src == selected
+				if hot:
+					col = COL_WAY
+				col.a = 0.95 if (hot or fresh) else (0.14 if dim_others else 0.6)
+				var a := _to_screen(Vector2(pa.x + NODE_W, pa.y + NODE_H * 0.5))
+				var d := _to_screen(Vector2(pb.x, pb.y + NODE_H * 0.5))
+				if not view.intersects(Rect2(minf(a.x, d.x), minf(a.y, d.y), absf(a.x - d.x), absf(a.y - d.y) + 1.0)):
+					continue
+				var w := (3.0 if hot else 1.5) * clampf(zoom, 0.6, 1.5)
+				if pb.x - (pa.x + NODE_W) > GAP_X + 1.0:
+					# a line that skips columns leaves by the gap right of its box and
+					# runs along the gap between two rows, where no box is, before it
+					# comes in at the left of its box
+					var lane_y := pb.y - GAP_Y * 0.5 if pa.y < pb.y else pb.y + NODE_H + GAP_Y * 0.5
+					var gx := _to_screen(Vector2(pa.x + NODE_W + 7.0, 0.0)).x
+					var mx2 := d.x - 12.0 * zoom
+					var ly := _to_screen(Vector2(0.0, lane_y)).y
+					draw_polyline(PackedVector2Array([a, Vector2(gx, a.y), Vector2(gx, ly), Vector2(mx2, ly), Vector2(mx2, d.y), d]), col, w, true)
+				elif d.x > a.x + 6.0:
+					var mx := d.x - 12.0 * zoom
+					draw_polyline(PackedVector2Array([a, Vector2(mx, a.y), Vector2(mx, d.y), d]), col, w, true)
+				else:
+					draw_line(a, d, col, w, true)
 	# boxes
 	var fs := maxi(7, roundi(TextSize.px(13) * zoom))
 	var fs_small := maxi(6, roundi(TextSize.px(11) * zoom))
@@ -286,13 +315,15 @@ func _draw() -> void:
 		var dim := dim_others and not related.has(nid)
 		var fill: Color = FILL.get(s, FILL["far"])
 		var alpha := 0.55 if dim else 1.0
-		fill.a = alpha
-		ring.a = alpha
+		if dim:
+			fill = fill.lerp(PAGE, 0.45)
+			ring = ring.lerp(PAGE, 0.45)
 		draw_rect(Rect2(tl, sz), fill)
 		var thick := (3.0 if nid == selected else (2.0 if s == TechGraph.MADE or s == TechGraph.READY else 1.2)) * clampf(zoom, 0.6, 1.4)
 		draw_rect(Rect2(tl, sz), UiStyle.ACCENT if nid == selected else ring, false, thick)
 		var stripe := TechGraph.era_color(str(n2["era"]))
-		stripe.a = alpha
+		if dim:
+			stripe = stripe.lerp(PAGE, 0.45)
 		draw_rect(Rect2(tl + Vector2(thick * 0.5, thick * 0.5), Vector2(STRIPE_W * zoom, sz.y - thick)), stripe)
 		var ink := UiStyle.INK
 		ink.a = alpha * (0.55 if s == TechGraph.FAR else 1.0)
@@ -319,6 +350,12 @@ func _draw() -> void:
 				sub = "can make now"
 		if sub == "" and not hidden and not (n2["common"] as Array).is_empty():
 			sub = "+ " + ", ".join(PackedStringArray(n2["common"]))
+		var two := _two_lines(bold, label, fs, tw)
+		if not two.is_empty():
+			# a name too long for one line takes two and the small line goes
+			draw_string(bold, Vector2(tx, tl.y + sz.y * 0.40), two[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+			draw_string(bold, Vector2(tx, tl.y + sz.y * 0.76), _fit_text(bold, two[1], fs, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+			continue
 		draw_string(bold, Vector2(tx, tl.y + sz.y * 0.42), _fit_text(bold, label, fs, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 		if sub != "" and zoom >= 0.55:
 			var subcol := Color(0.5, 0.35, 0.2, alpha) if s == TechGraph.SHORT else Color(ink.r, ink.g, ink.b, alpha * 0.8)
