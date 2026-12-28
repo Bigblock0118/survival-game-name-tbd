@@ -66,3 +66,11 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     Weight only slows you down.
     A full storage basket, plank box or storage jar lifted whole in both hands (Shift+E, `Lifting`; see [storage](storage.md)) counts in the carried weight too, slows you further by its own weight and stops sprinting.
     The HUD's load bar shows the exact weight against the heaviest load (`HUD.load_text`; Block, Q2).
+- The Tab screen (Block, 2026-12-28, kept in its own style and polished; `InventoryPanel`):
+  - The title and the how-to line stay put, and everything under them is in a `FitScroll` (`scripts/ui/fit_scroll.gd`), which is as large as its content until the window runs out and scrolls after that, so nothing is cut off.
+    A pad's D-pad scrolls the slot it moves to into view.
+  - The item details stand the whole height on the right.
+    Left of them are what you wear, your slots and hotbar, and under those Surroundings, Shelter and camp, and Current goals side by side, so a long description doesn't push them off the screen.
+  - A slot on this screen draws its painted icon alone, with no cut-off name; hovering shows the whole name large over the details.
+    An item with no painted icon keeps its name, and so do the HUD's slots.
+  - An empty wear slot or belt loop says what goes in it in the middle of the slot.

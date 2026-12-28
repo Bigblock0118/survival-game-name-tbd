@@ -96,10 +96,10 @@ static func run(t) -> void:
 		"camera-less placement cannot consume the worn basket")
 	inv["back"][0] = old_back
 	ip.refresh()
-	var outer: Control = ip.get_child(0)
+	var outer: Control = ip._scroll.body
 	var row: Control = ip._surround.get_parent().get_parent()
-	t.check(row.get_parent() == outer and ip._goals.get_parent().get_parent() == row,
-		"Surroundings and goals sit side by side under all the inventory's columns")
+	t.check(row.get_parent().get_parent().get_parent() == outer and ip._goals.get_parent().get_parent() == row,
+		"Surroundings and goals sit side by side under the gear columns, beside the details")
 	t.check(ip._surround.get_theme_font_size("font_size") >= 14 and ip._details.get_theme_font_size("font_size") >= 14
 		and ip._details.vertical_alignment == VERTICAL_ALIGNMENT_TOP, "inventory reading text is 14 px or more, details from the top")
 	t.check(ip.position.y >= 0.0, "the inventory opens with its title on screen")

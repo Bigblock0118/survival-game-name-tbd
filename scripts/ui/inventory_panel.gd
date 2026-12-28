@@ -28,10 +28,14 @@ var _pouch_title: Label
 var _hotbar_row: HBoxContainer
 var _load: Label
 var _hint: Label             # the how-to line under the title (InventoryPad swaps it for the pad's)
+var _scroll: FitScroll       # everything under that line, scrolled when the screen is too small
 var _drop: DropZone
 ## Size of the reading text (Surroundings, goals, item details).
 const INFO_FONT := 14
+## Room left round the panel at the screen's edges.
+const MARGIN := 8.0
 
+var _title: Label             # the hovered item's name, over its details
 var _details: Label
 ## Uses and field guide links under the details (ItemUses; asked for by Block,
 ## 2026-12-18). A click on a link asks main to open the guide on that page.
@@ -55,6 +59,7 @@ var _you: EquipmentView
 ## Weather, temperature, date, season, region and structure status
 ## (Surroundings; Block's shelter decisions, "Player feedback").
 var _surround: Label
+var _shelter: Label           # the structure you are in and your camp, beside it
 var _surround_t := 0.0
 var goals: ProgressGoals    # set by main: the local player's early goals
 var goals_open := true      # the goals list unfolded (kept in user://settings.cfg)
@@ -85,32 +90,61 @@ func setup(a: GameAuthority, p: Player) -> void:
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
 	KeyBinds.label(hint, hint.text)   # the keys the player put them on
+	# The title and the hint stay put; the rest scrolls if it can't all show.
+	_scroll = FitScroll.new()
+	outer.add_child(_scroll)
+	var body := _scroll.body
+	body.add_theme_constant_override("separation", 10)
+	body.minimum_size_changed.connect(func() -> void: _fit.call_deferred())
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 22)
-	outer.add_child(cols)
+	body.add_child(cols)
+	# The details stand the whole height on the right; everything else is beside them.
+	var main_col := VBoxContainer.new()
+	main_col.add_theme_constant_override("separation", 10)
+	cols.add_child(main_col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 22)
+	main_col.add_child(top)
 	# You: the body with the wear slots beside it (EquipmentView).
 	var you_col := VBoxContainer.new()
-	you_col.add_child(_caption("Worn (drag clothing onto a slot)"))
+	you_col.add_child(_caption("Worn"))
 	_you = EquipmentView.new()
 	_you.build(_new_slot)
 	you_col.add_child(_you)
-	# Surroundings and goals run across the whole panel under the columns
-	# (Block, after the M6 playtest: the narrow column was hard to read).
+	# Surroundings and goals run wide under your gear (Block, after the M6
+	# playtest: the narrow column was hard to read), beside the details, so a
+	# long description doesn't push them off the screen.
 	var info := HBoxContainer.new()
 	info.add_theme_constant_override("separation", 22)
 	var sur_col := VBoxContainer.new()
 	sur_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sur_col.size_flags_stretch_ratio = 1.6
+	sur_col.size_flags_stretch_ratio = 0.8
 	info.add_child(sur_col)
 	sur_col.add_child(_caption("Surroundings"))
 	_surround = Label.new()
 	_surround.add_theme_font_size_override("font_size", INFO_FONT)
 	_surround.add_theme_constant_override("line_spacing", 2)
 	_surround.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# A starting width, or the first measure wraps a word a line and comes out
+	# thousands of pixels tall (the screen opened off centre).
+	_surround.custom_minimum_size.x = 320
 	_surround.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sur_col.add_child(_surround)
+	var shelter_col := VBoxContainer.new()
+	shelter_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shelter_col.size_flags_stretch_ratio = 1.4
+	info.add_child(shelter_col)
+	shelter_col.add_child(_caption("Shelter and camp"))
+	_shelter = Label.new()
+	_shelter.add_theme_font_size_override("font_size", INFO_FONT)
+	_shelter.add_theme_constant_override("line_spacing", 2)
+	_shelter.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_shelter.custom_minimum_size.x = 420
+	shelter_col.add_child(_shelter)
 	var goal_col := VBoxContainer.new()
 	goal_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	goal_col.size_flags_stretch_ratio = 0.8
 	info.add_child(goal_col)
 	# Current goals (ProgressGoals; Block, M6 playtest): folds away on its header.
 	_goals_btn = Button.new()
@@ -126,16 +160,17 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_goals.add_theme_font_size_override("font_size", INFO_FONT)
 	_goals.add_theme_constant_override("line_spacing", 2)
 	_goals.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_goals.custom_minimum_size.x = 240
 	_goals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	goal_col.add_child(_goals)
 	var cf := ConfigFile.new()
 	if cf.load(Units.SETTINGS_PATH) == OK:
 		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
 	refresh_goals()
-	cols.add_child(you_col)
+	top.add_child(you_col)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
-	cols.add_child(left)
+	top.add_child(left)
 	# Open storage (a placed basket or box): its slot grid on top.
 	_store_box = VBoxContainer.new()
 	_store_box.add_theme_constant_override("separation", 4)
@@ -259,6 +294,14 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var dbox := VBoxContainer.new()
 	dbox.add_theme_constant_override("separation", 8)
 	dp.add_child(dbox)
+	_title = Label.new()
+	_title.add_theme_font_override("font", UiStyle.heading_font())
+	_title.add_theme_font_size_override("font_size", 18)
+	_title.add_theme_color_override("font_color", UiStyle.ACCENT)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title.custom_minimum_size = Vector2(380, 0)
+	_title.visible = false
+	dbox.add_child(_title)
 	dbox.add_child(_details)
 	_uses = RichTextLabel.new()
 	_uses.bbcode_enabled = true
@@ -272,8 +315,8 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_uses.meta_underlined = true
 	_uses.meta_clicked.connect(func(meta): guide_requested.emit(str(meta)))
 	dbox.add_child(_uses)
-	outer.add_child(HSeparator.new())
-	outer.add_child(info)
+	main_col.add_child(HSeparator.new())
+	main_col.add_child(info)
 	visible = false
 	add_child(InventoryPad.new(self))   # picking up and moving stacks with a pad
 
@@ -281,8 +324,9 @@ func setup(a: GameAuthority, p: Player) -> void:
 func _caption(t: String) -> Label:
 	var l := Label.new()
 	l.text = t
-	l.add_theme_font_size_override("font_size", 13)
-	l.modulate = Color(1, 1, 1, 0.8)
+	l.add_theme_font_override("font", UiStyle.heading_font())
+	l.add_theme_font_size_override("font_size", 15)
+	l.add_theme_color_override("font_color", UiStyle.ACCENT)
 	return l
 
 
@@ -343,10 +387,33 @@ func open() -> void:
 	refresh_goals()   # filled before it shows, not a second later with old goals (playtest finding 25)
 	_surround_t = 0.0
 	visible = true
+	_scroll.scroll_vertical = 0
+	_scroll.scroll_horizontal = 0
+	_place()
+	if not get_viewport().size_changed.is_connected(_place):
+		get_viewport().size_changed.connect(_place)
+
+
+## Sized to the window and centred, but never past the top or left edge (the
+## title was cut off).
+func _place() -> void:
+	if not visible:
+		return
+	position = Vector2(MARGIN, MARGIN)
+	_fit()
+	position = ((get_viewport_rect().size - size) * 0.5).round().max(position)
+
+
+## No taller or wider than the screen from where the panel stands: what
+## doesn't fit is scrolled. It doesn't move, so slots stay under the mouse.
+func _fit() -> void:
+	if not visible or not is_inside_tree():
+		return
+	var room := get_viewport_rect().size - Vector2(MARGIN, MARGIN) - position
+	var around := get_theme_stylebox("panel").get_minimum_size()
+	around.y = get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	_scroll.fit(room - around)
 	size = get_combined_minimum_size()
-	# Centred, but never above the top edge (the title was cut off).
-	position = ((get_viewport_rect().size - size) * 0.5).round()
-	position.y = maxf(position.y, 8.0)
 
 
 ## Open on placed storage (E on it): its grid shows above your own.
@@ -433,7 +500,7 @@ func refresh() -> void:
 	_load.text = "Load %s   speed %s%s" % [Units.mass(w), Percent.of(authority.speed_factor(pid)),
 		"" if authority.can_sprint(pid) else "   (too heavy to sprint)"]
 	_show_details()
-	size = get_combined_minimum_size()
+	_fit()
 
 
 ## Rebuild the storage grid when what is open changes.
@@ -524,6 +591,7 @@ static func empty_help() -> String:
 func _show_details() -> void:
 	var st = Inventory.get_slot(authority.inventory_view(pid), hovered) if hovered != "" else null
 	if st == null:
+		_title.visible = false
 		_details.text = empty_help()
 		_set_uses("")
 		return
@@ -550,7 +618,9 @@ func _show_details() -> void:
 	if not th.is_empty():
 		lines.append("")
 		lines.append(Thoughts.quoted(th))
-	_details.text = "\n".join(lines)
+	_title.visible = not lines.is_empty()
+	_title.text = lines[0] if _title.visible else ""
+	_details.text = "\n".join(lines.slice(1))
 	_set_uses(str(st["item"]))
 
 
@@ -569,8 +639,9 @@ class DropZone extends PanelContainer:
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(0, 40)
-		add_theme_stylebox_override("panel", HUD.panel_style(Color(0.35, 0.12, 0.08, 0.45)))
+		add_theme_stylebox_override("panel", HUD.panel_style(Color(0.35, 0.12, 0.08, 0.25)))
 		var l := Label.new()
+		l.modulate = Color(1, 1, 1, 0.7)
 		l.text = "Drag here to drop on the ground"
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 13)
@@ -584,12 +655,16 @@ class DropZone extends PanelContainer:
 
 
 func refresh_surroundings() -> void:
+	# The report's first block is the day and weather; the rest is shelter and camp.
 	var text := Surroundings.text(Surroundings.report(authority, pid))
+	var cut := text.find("\n\n")
+	var now := text.left(cut)
 	# What each HUD badge means: their tooltips can't be hovered while playing.
 	var acting := HudStatus.explained(HudStatus.of(authority, pid))
 	if acting != "":
-		text += "\n\nActing on you now:\n" + acting
-	_surround.text = text
+		now += "\n\nActing on you now:\n" + acting
+	_surround.text = now
+	_shelter.text = text.substr(cut + 2)
 
 
 func refresh_goals() -> void:
@@ -612,7 +687,7 @@ func _save_goals_open() -> void:
 
 
 func surroundings_text() -> String:
-	return _surround.text
+	return _surround.text + "\n\n" + _shelter.text
 
 
 func _process(delta: float) -> void:

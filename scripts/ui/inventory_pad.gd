@@ -102,7 +102,8 @@ func pad_move(dir: Vector2, from: Vector2) -> Vector2:
 	for c in all:
 		rects.append(c.get_global_rect())
 	var i := next_rect(rects, all.find(here), dir)
-	return rects[i].get_center()
+	var moved := panel._scroll.reveal(all[i])   # it may be scrolled out of view
+	return rects[i].get_center() + moved
 
 
 ## The index of the rect next from `at` toward `dir` (a unit axis), or `at`.

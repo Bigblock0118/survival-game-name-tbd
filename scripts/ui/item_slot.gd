@@ -124,18 +124,27 @@ func _draw() -> void:
 	draw_style_box(_box(look), r)
 	var font := get_theme_default_font()
 	if key_hint != "":
-		draw_string(font, Vector2(4, 13), KeyBinds.badge(key_hint), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
+		# On the inventory screen an empty wear slot or loop says what goes in it in the middle.
+		if interactive and stack == null and not key_hint.is_valid_int():
+			draw_string(font, Vector2(0, SIZE * 0.5 + 4), KeyBinds.badge(key_hint), HORIZONTAL_ALIGNMENT_CENTER, SIZE, 11, Color(1, 1, 1, 0.45))
+		else:
+			draw_string(font, Vector2(4, 13), KeyBinds.badge(key_hint), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
 	if stack == null:
 		return
 	var st: Dictionary = stack
 	var id: String = st["item"]
 	var d := GameData.item(id)
-	_draw_icon(d, id, st, Rect2(Vector2(12, 8), Vector2(SIZE - 24, SIZE - 28)))
-	# Name (small, bottom).
-	var short := ItemDefs.stack_name(st)
-	if short.length() > 11:
-		short = short.substr(0, 10) + "."
-	draw_string(font, Vector2(3, SIZE - 8), short, HORIZONTAL_ALIGNMENT_LEFT, SIZE - 6, 10, Color(1, 1, 1, 0.85))
+	# The inventory screen shows a painted icon alone and larger: names cut off at
+	# slot width read badly, and hovering gives the whole name. The HUD keeps them.
+	if interactive and BlockTextures.icon(ItemDefs.look_id(st)) != null:
+		_draw_icon(d, id, st, Rect2(Vector2(9, 9), Vector2(SIZE - 18, SIZE - 18)))
+	else:
+		_draw_icon(d, id, st, Rect2(Vector2(12, 8), Vector2(SIZE - 24, SIZE - 28)))
+		# Name (small, bottom).
+		var short := ItemDefs.stack_name(st)
+		if short.length() > 11:
+			short = short.substr(0, 10) + "."
+		draw_string(font, Vector2(3, SIZE - 8), short, HORIZONTAL_ALIGNMENT_LEFT, SIZE - 6, 10, Color(1, 1, 1, 0.85))
 	# Count.
 	if int(st["count"]) > 1:
 		var c := str(int(st["count"]))
