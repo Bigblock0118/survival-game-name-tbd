@@ -1395,7 +1395,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		if float(ct.get("climb_m", 0.0)) < float(ct.get("step_m", 0.0)) or float((items[it]["container"]["haul"] as Dictionary).get("ground", {}).get("full_step", 0.0)) <= 0.0:
 			errors.append("%s haul cart: climb_m must be at least step_m, and ground needs a full_step above 0" % it)
 		for b in (ct.get("road", []) as Array) + (ct.get("mud", []) as Array):
-			if BlockRegistry.id(str(b)) < 0:
+			if BlockRegistry.state_of(str(b)) < 0:   # a block type (a plank floor has a state for every wood)
 				errors.append("%s haul cart: unknown block '%s'" % [it, b])
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
