@@ -589,6 +589,7 @@ func apply_graphics() -> void:
 	# corners; nothing else is made out there, so nothing else draws farther.
 	player.camera.far = maxf(view + 20.0, FarSea.FAR_M)
 	player.camera.fov = float(GameSettings.get_value("graphics", "fov"))
+	player.move_feel.fov_reset()
 	GameSettings.apply_window(get_window())
 
 
