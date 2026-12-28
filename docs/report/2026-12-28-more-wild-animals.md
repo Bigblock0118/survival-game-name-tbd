@@ -1,6 +1,6 @@
 # Eight more wild animals
 
-Asked for by Kyle, 2026-12-28; pull request 1107, stacked on the small-voxel sea animals (branch `claude/project-thread-a2vcte`).
+Asked for by Kyle, 2026-12-28; pull request 1107, built on the small-voxel sea animals (pull request 1108).
 
 - Raven, adder, wolverine, pine marten, mountain hare, red squirrel, white-tailed eagle and pond turtle, each with a small-voxel model, a carcass and tracks where it leaves any.
 - What each does, and where the code is: `docs/design/more-wild-animals.md`.

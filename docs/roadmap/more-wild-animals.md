@@ -3,7 +3,7 @@
 Asked for by Kyle, 2026-12-28 ("any other animals we should add?").
 Offered ten animals of Stone Age northern Europe that were not in the game, Kyle picked eight of them: "1,2,3,4,6,7,8,10".
 
-**Status:** first draft on branch `claude/project-thread-xnno1j` (pull request 1107, stacked on Kyle's small-voxel sea animals, branch `claude/project-thread-a2vcte`, which merges first).
+**Status:** first draft on main (pull request 1107).
 Next: a look at them in the running game.
 
 1. **Raven:** circles over carcasses, so it can be followed to meat, and picks at kills left lying out.
