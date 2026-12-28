@@ -9,7 +9,7 @@ The next-step hint ladder ends at the first bronze tools, and most systems added
 ## What this adds
 
 - A one-line tip the first time the player carries, looks at or feels something new (`FirstTips`, `docs/design/progression-hints.md`).
-- 156 tips covering the field guide's 181 pages; the other 25 pages are listed with why they need none.
+- 160 tips covering the field guide's 185 pages; the other 25 pages are listed with why they need none.
 - A smoke check that fails when a guide page has neither, so a new feature has to bring its own tip.
 - The same as a rule in `CLAUDE.md` and the `add-item` skill.
 

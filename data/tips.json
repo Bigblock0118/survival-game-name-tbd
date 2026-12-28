@@ -156,7 +156,11 @@
 		"sawdust": {"page": "sawdust", "when": {"have": ["sawdust"]}, "text": "Sawdust from sawing planks lights like tinder once it is dry."},
 		"stone_brick_ladder": {"page": "stone_brick_ladder", "when": {"have": ["stone_block", "brick_block", "wooden_ladder"]}, "text": "Stones squared with a hammerstone and laid in courses make a whole cut-stone block."},
 		"summer_heat": {"page": "summer_heat", "when": {"status": ["Heating up"]}, "text": "You are overheating: get into shade, shed heavy clothes, rest or get wet."},
-		"tidal_weirs": {"page": "tidal_weirs", "when": {"have": ["granite_rubble", "basalt_rubble"]}, "text": "On a shallow coast, a low stone wall built at low tide steers fish into a trap or net."}
+		"tidal_weirs": {"page": "tidal_weirs", "when": {"have": ["granite_rubble", "basalt_rubble"]}, "text": "On a shallow coast, a low stone wall built at low tide steers fish into a trap or net."},
+		"cattle": {"page": "cattle", "when": {"have": ["aurochs_calf", "aurochs_hide", "aurochs_horn"]}, "text": "Feed aurochs by hand to tame them: calves born in your pen start as tame as their parents."},
+		"drive_parts": {"page": "drive_parts", "when": {"have": ["crown_gear", "upright_shaft", "flywheel", "bin_trip"]}, "text": "A crown gear turns a drive upward, a flywheel rides out lulls, a bin trip stops it when a store fills."},
+		"mending": {"page": "mending", "when": {"have": ["bone_awl", "antler_awl", "copper_awl", "hide_scraps"]}, "text": "Mend worn clothes with an awl, thread and a patch: hold the awl and right-click into open air."},
+		"settlement_growth": {"page": "settlement_growth", "when": {"aim_entity": ["person"]}, "text": "Camps you trade with and feed through winters grow. Ones left short can move away."}
 	},
 	"no_tip": {
 		"first_day": "the start steps and the controls tip teach it",
