@@ -246,17 +246,31 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 			td = dist
 			target = e
 	# A person on the line before any animal (Fighters): a band's people or a bandit.
-	var pf := Fighters.on_line(a.entities, eye, d, td, slack)
-	if not pf.is_empty():
-		target = pf["e"]
-		td = float(pf["distance"])
+	var pp := Fighters.on_line(a.entities, eye, d, td, slack)
+	if not pp.is_empty():
+		target = pp["e"]
+		td = float(pp["distance"])
 	var res := {"ok": true, "action": "throw"}
 	var land := eye + d * maxf(0.0, stop - 0.2)
-	if not target.is_empty() and Fighters.is_person(target):
+	# PvP (Kyle, 2026-12-28): another player nearer on the line than any animal or person.
+	var pf := Pvp.find(a, pid, eye, d, td)
+	if not pf.is_empty():
+		var tp: int = pf["pid"]
+		if roll < 0.0:
+			roll = WorldGenerator.hash3(tp, int(a.clock.hours * 3600.0), pid, 9919)
+		var pch := hit_chance(tool_id, float(pf["distance"]), Pvp.moving(a, tp))
+		if roll < minf(1.0, pch * Classes.mult(a, pid, "throw_hit")):
+			land = a.players[tp]["pos"]
+			Pvp.hit(a, pid, tp, dmg, res)
+		else:
+			res["missed"] = true
+			a.feedback.emit(pid, "You missed %s." % Pvp.name_of(a, tp))
+		target = {}
+	elif not target.is_empty() and Fighters.is_person(target):
 		if roll < 0.0:
 			roll = WorldGenerator.hash3(int(target["id"]), int(a.clock.hours * 3600.0), pid, 9917)
 		if roll < minf(1.0, hit_chance(tool_id, td, Fighters.in_fight(target)) * Classes.mult(a, pid, "throw_hit")):
-			land = pf["at"]
+			land = pp["at"]
 			res["target"] = int(target["id"])
 			Fighters.struck(a, pid, int(target["id"]), target, dmg * Jimbo.strike_mult(a, pid), res)
 		else:

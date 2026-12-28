@@ -81,7 +81,10 @@ def norm_lum(L, lo=0.0, hi=1.0):
     return lo + (hi - lo) * np.clip((L - a) / max(b - a, 1e-4), 0, 1)
 
 
-SUB_RAMP = [(0.0, col(88, 68, 45)), (0.5, col(134, 106, 70)), (1.0, col(168, 138, 98))]
+# Subsoil sits next to the dirt above it, so it is only a little paler and
+# yellower, with about the same grain (Block, 2026-12-28, test build 6: the
+# first draft was far busier and more orange than the dirt and looked out of place).
+SUB_RAMP = [(0.0, col(98, 74, 50)), (0.5, col(118, 90, 61)), (1.0, col(136, 107, 75))]
 MUD_RAMP = [(0.0, col(38, 31, 24)), (0.5, col(72, 60, 46)), (1.0, col(108, 94, 74))]
 
 
@@ -105,17 +108,17 @@ def pebbles(seed, count, light, dark, size=(1, 3)):
 
 def subsoil_face(src, seed):
     d = load(src)
-    L = norm_lum(lum(d[..., :3]), 0.1, 0.9)
-    L = np.clip(L + 0.10 * band(seed, 1, 4), 0, 1)
+    L = norm_lum(lum(d[..., :3]), 0.12, 0.88)
+    L = np.clip(L + 0.08 * band(seed, 1, 4), 0, 1)
     rgb = ramp(L, SUB_RAMP)
     # Clay streaks: long soft pale and rusty bands.
     streak = band(seed + 1, 2, 5)
-    rgb = mix(rgb, col(176, 140, 96), np.clip(streak - 0.9, 0, 1) * 0.55)
-    rgb = mix(rgb, col(128, 90, 52), np.clip(-streak - 1.0, 0, 1) * 0.5)
+    rgb = mix(rgb, col(132, 104, 72), np.clip(streak - 1.0, 0, 1) * 0.35)
+    rgb = mix(rgb, col(108, 80, 52), np.clip(-streak - 1.0, 0, 1) * 0.3)
     # Small stones: pale chips and grey flints.
-    m, s = pebbles(seed + 2, 14, 1.0, -1.0, size=(1, 2))
-    rgb = mix(rgb, col(184, 170, 142), m * (s > 0) * 0.8)
-    rgb = mix(rgb, col(104, 96, 84), m * (s < 0) * 0.75)
+    m, s = pebbles(seed + 2, 9, 1.0, -1.0, size=(1, 1))
+    rgb = mix(rgb, col(148, 128, 100), m * (s > 0) * 0.55)
+    rgb = mix(rgb, col(88, 76, 62), m * (s < 0) * 0.5)
     return rgb
 
 

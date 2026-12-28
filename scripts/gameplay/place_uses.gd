@@ -207,6 +207,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Woodpiles.lay_new(a, pid, addr, target)
 	if Fires.is_tinder(item):
 		return Fires.lay_new(a, pid, addr, target)
+	if bool(target.get("lay", false)) and Workpieces.wants(item, target):
+		return Workpieces.place(a, pid, addr, target)
 	if Survival.is_food(item) or (Remedies.is_remedy(item) and Remedies.wants(a.vitals(pid), item)):
 		return a.request_eat(pid, addr)
 	if Workpieces.wants(item, target):

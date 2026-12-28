@@ -13,7 +13,15 @@ First draft on main (pull request 534); open questions 2520 to 2523 (`docs/quest
   - the bed: two floor cells end to end 2 to 4.5 m from the hearth, as deep in as it can be (`bed`, a leaf-litter bed laid by `CaveCamps.stamp` as its chunk column fills, through `Shapes.stamp_generated`);
   - up to `paintings_shelter` or `paintings_deep` painted faces: 2 by 2 rock blocks looking into the room with open air in front, a shelter's deepest first (its back wall) or a chamber's nearest the hearth.
 - Its entities go with the region's other generated entities, after the abandoned camps': a cold hearth (`Fires.make_fire`, `ash`, and `char` kg of charcoal in it for paint, `Paint.take_charcoal`) and the `loot` (plus `loot_deep` in a chamber: a fat lamp, a bone needle, an antler tine) on free floor cells round it, nearest first; an entry with `chance` lies there only sometimes, rolled from the seed.
-- The paintings are rock carving sites (`Carvings`, style "cave"): `WorldClues` draws them as decals (`assets/textures/carvings/carving_<id>_cave.png`), and standing in front of one copies its sketch (`assets/guide/carving_<id>.png`) into the journal with a link to the guide page it hints at (question 2522: hands, painting; red deer, animals; a boar, hunting; a bear, bears and badgers; a torch, lighting).
+- The paintings are rock carving sites (`Carvings`, style "cave"): `WorldClues` draws them as decals (`assets/textures/carvings/carving_<id>_cave.png`), and standing in front of one copies its sketch (`assets/guide/carving_<id>.png`) into the journal with a link to the guide page it hints at (question 2522: eight motifs):
+  - `cave_hands` — Hands on the rock (`entry:painting`)
+  - `cave_deer` — The red deer herd (`entry:animals`)
+  - `cave_boar` — The wounded boar (`entry:hunting`)
+  - `cave_bear` — The great bear (`entry:hive_raiders`)
+  - `cave_torch` — Light into the dark (`entry:lighting`)
+  - `cave_waterbirds` — Waterbirds and fish (`entry:fishing`)
+  - `cave_wolves_deer` — Wolves round a deer (`entry:hunting`)
+  - `cave_family_fire` — A family round a fire (`entry:fire`)
   Their motifs are their own list (`CaveCamps.cfg()["motifs"]`, through `Carvings.all_motifs`), so outcrop carvings never pick one.
   A painting keeps the rock its blocks were generated as (`rock`), and is gone once any of them changes (`Carvings.intact`).
 - Walking within `find_m` of a camp's hearth notes "Came upon an old camp in a cave" in the journal (`CaveCamps.step` from `Journal.step`).

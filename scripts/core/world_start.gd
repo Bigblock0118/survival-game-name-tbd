@@ -179,7 +179,7 @@ static func surroundings(m: Node) -> void:
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
 	var footprints := FootprintViews.new()   # footprints and animal tracks in snow, mud and sand (Footprints)
-	footprints.setup(authority, player)
+	footprints.setup(authority, player, m.local_pid)
 	pausable(m, footprints)
 	var ink := InkClouds.new()   # ink a squid or octopus leaves when it bolts (Kyle)
 	ink.setup(authority, player)
