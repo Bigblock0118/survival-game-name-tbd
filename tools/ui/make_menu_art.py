@@ -178,10 +178,10 @@ def tick_box(on, dim):
 
 
 def knob(fill):
-    img, d = canvas(18, 18)
-    circle(d, 9, 9, 8.5, fill=BRASS_DARK)
-    circle(d, 9, 9, 7.2, fill=BRASS)
-    circle(d, 9, 9, 4.6, fill=fill)
+    img, d = canvas(16, 16)  # no taller than the engine's, so menus keep their height
+    circle(d, 8, 8, 7.6, fill=BRASS_DARK)
+    circle(d, 8, 8, 6.4, fill=BRASS)
+    circle(d, 8, 8, 4.1, fill=fill)
     return img
 
 

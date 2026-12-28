@@ -234,18 +234,19 @@ static func theme() -> Theme:
 ## The leather theme's own switches, tick boxes, sliders, arrows, scroll bars
 ## and rules, in place of the engine's grey ones (Block's audit, 2026-12-28).
 static func _controls(t: Theme) -> void:
-	var row := StyleBoxEmpty.new()
-	var lit := StyleBoxFlat.new()
-	lit.bg_color = Color(ACCENT, 0.1)
-	lit.set_corner_radius_all(4)
-	for sb in [row, lit]:
-		sb.content_margin_left = 6
-		sb.content_margin_right = 6
-		sb.content_margin_top = 3
-		sb.content_margin_bottom = 3
 	# A switch or tick box is its own picture; the row behind it stays leather.
-	for pair in [["CheckButton", "switch"], ["CheckBox", "tick"]]:
+	# The rows are as tall as the engine's (24 px), so a long menu still fits.
+	for pair in [["CheckButton", "switch", 1], ["CheckBox", "tick", 2]]:
 		var cls: String = pair[0]
+		var row := StyleBoxEmpty.new()
+		var lit := StyleBoxFlat.new()
+		lit.bg_color = Color(ACCENT, 0.1)
+		lit.set_corner_radius_all(4)
+		for sb in [row, lit]:
+			sb.content_margin_left = 6
+			sb.content_margin_right = 6
+			sb.content_margin_top = int(pair[2])
+			sb.content_margin_bottom = int(pair[2])
 		for state in ["normal", "pressed", "disabled"]:
 			t.set_stylebox(state, cls, row)
 		t.set_stylebox("hover", cls, lit)
