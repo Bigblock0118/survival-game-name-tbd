@@ -55,6 +55,8 @@ func show_throw(pid: int, res: Dictionary) -> void:
 		entity_views.set_in_flight(flight["id"], true)
 	_flights.append(flight)
 	_place(flight)
+	if res.has("target") and authority.entities != null:
+		WoundLook.hold(authority.entities, int(res["target"]), float(flight["s"]))   # it reels as the spear arrives
 
 
 ## Where pid's throwing hand is when it lets go.

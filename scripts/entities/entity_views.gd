@@ -693,6 +693,8 @@ func _process_step(delta: float) -> void:
 		if not n.scale.is_equal_approx(sc):
 			n.scale = sc
 		_animal_far(n, e, to, cam_at)
+		if str(e.get("type", "")) == "animal":
+			WoundLook.apply(entities, n, e)   # flinch and limp
 		var lie := str(e.get("state", "")) == "bed"
 		var tucked := ShoreLife.hidden(e)
 		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie") and bool(n.get_meta("tucked", false)) == tucked:

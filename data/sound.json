@@ -34,7 +34,7 @@
 	},
 	"animals": {
 		"_about": "Animal sounds (asked for by Block, playtest 2026-12-19; first draft). AnimalSounds (scripts/audio/animal_sounds.gd, under Ambience) listens to the animals within hear_m of the ear every check_s: calls now and then while they go about their day, a sound when their state changes (alert: stops to watch; alarm: bolts; charge: a boar charging, a wolf or fox closing in; hurt: hit; bite: bites a player; death: killed, heard where its carcass lies), and footsteps from the nearest max_steps animals on the move (run within run_m, walk within walk_m). Files in assets/sounds/animals/: recordings of the real animals (CC0, sources in SOURCES.md there), four clips to a sound so calls don't repeat (Kyle, 2026-12-24), a few still made by tools/audio/make_animals.py. One-shots follow their animal. When a herd bolts together only one of them sounds each event within herd_gap_s. Inside a closed room x inside_share; underground the cave's outside share; under water the settings' muffle.",
-		"check_s": 0.25,
+		"wounded_per_min": 1.5, "check_s": 0.25,
 		"hear_m": 90.0,
 		"run_m": 24.0,
 		"walk_m": 9.0,

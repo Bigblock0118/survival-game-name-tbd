@@ -206,8 +206,9 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 		return
 	if method == "request_throw_ready":
 		if res.get("ok", false) and bool(res.get("on", false)):
-			_begin_motion(s, "throw")
-			s["motion_len"] = ActionMotions.duration("throw", REMOTE_S)
+			var raise := "shoot" if Hunting.can_shoot(str(s.get("held", ""))) else "throw"
+			_begin_motion(s, raise)
+			s["motion_len"] = ActionMotions.duration(raise, REMOTE_S if raise == "throw" else 1.2)
 			s["raised"] = 0.0
 		else:
 			_lower(s)
@@ -217,6 +218,9 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 		return
 	if method == "request_throw" and str(res.get("action", "")) == "throw":
 		_let_fly(s)
+		return
+	if method == "request_throw" and s.has("raised") and str(s.get("motion", "")) == "shoot":
+		s.erase("raised")   # their drawn bow looses: on from where it waits
 		return
 	var kind: String = KIND_OF.get(method, "swing")
 	var held := str(s.get("held", ""))
@@ -333,9 +337,10 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 	if motion != "":
 		var t: float = float(s.get("motion_t", 0.0)) + delta / maxf(0.05, float(s.get("motion_len", 0.5)))
 		if s.has("raised"):
-			t = minf(t, float(ActionMotions.throw_windup()["hold"]))
+			t = minf(t, float(ActionMotions.windup(motion)["hold"]))
 			# Gone from their hand with no throw heard of: stop waiting.
-			s["raised"] = 0.0 if Hunting.can_throw(str(s.get("held", ""))) else float(s["raised"]) + delta
+			var held_now := str(s.get("held", ""))
+			s["raised"] = 0.0 if Hunting.can_throw(held_now) or Hunting.can_shoot(held_now) else float(s["raised"]) + delta
 			if float(s["raised"]) > RAISED_LOST_S:
 				_lower(s)
 		s["motion_t"] = t

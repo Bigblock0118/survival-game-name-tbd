@@ -32,12 +32,34 @@ var far := false:
 			_have_last = false   # it stood still while far: no speed from a stale spot
 		far = v
 var _base_y := NAN
+var _rest_y := 0.0           # its height without the flinch and limp sags
+## A blow and a bad wound, set by WoundLook: it reels for FLINCH_S when
+## struck, and a hurt leg is held up with the body sagging past it.
+const FLINCH_S := 0.45
+const LIMP_LIFT := 0.6       # radians the hurt leg is held off its stride
+var limp_leg := -1           # the hurt leg, -1 when sound
+var limp_dip := 0.0          # metres the body sags on the limp
+var _flinch_t := FLINCH_S
+var _flinch_side := 1.0
 
 var _last := Vector3.ZERO
 var _have_last := false
 var _speed := 0.0
 var _phase := 0.0
 var _t := 0.0
+
+
+## Reel from a blow, away to `side` (+1 or -1).
+func flinch(side: float) -> void:
+	_flinch_t = 0.0
+	_flinch_side = side
+
+
+## How far into the reel it is, 0 to 1 and back (0 at rest).
+func flinch_amount() -> float:
+	if _flinch_t >= FLINCH_S:
+		return 0.0
+	return sin(PI * pow(_flinch_t / FLINCH_S, 0.6))
 
 
 func _process(delta: float) -> void:
@@ -58,7 +80,24 @@ func _process_step(delta: float) -> void:
 	_have_last = true
 	if is_nan(_base_y):
 		_base_y = position.y
-	position.y = move_toward(position.y, _base_y - (lie_drop if lying else 0.0), delta * 0.8)
+		_rest_y = position.y
+	_rest_y = move_toward(_rest_y, _base_y - (lie_drop if lying else 0.0), delta * 0.8)
+	var sag := 0.0
+	if _flinch_t < FLINCH_S:
+		_flinch_t += delta
+		var k := flinch_amount()
+		sag = k * 0.04
+		if gait == "fish" or gait == "fluke":
+			rotation.y = sin(_flinch_t * 40.0) * 0.3 * k
+		else:
+			rotation.z = _flinch_side * 0.22 * k   # knocked aside, forequarters up
+			rotation.x = -0.16 * k
+			position.z = -0.08 * k
+	var hurt_step := 0.0   # weight on the hurt leg, 0 to 1
+	if limp_leg >= 0 and limp_leg < legs.size() and not lying:
+		hurt_step = maxf(0.0, sin(_phase + leg_phase[limp_leg])) * clampf(_speed / 0.4, 0.0, 1.0)
+		sag += limp_dip * hurt_step
+	position.y = _rest_y - sag
 	if far:
 		return
 	if lying and gait != "fish" and gait != "fluke":
@@ -107,6 +146,8 @@ func _process_step(delta: float) -> void:
 				amp = 0.9
 			for i in legs.size():
 				legs[i].rotation.x = sin(_phase + leg_phase[i]) * amp * moving
+				if i == limp_leg:   # barely used, held off the ground
+					legs[i].rotation.x = legs[i].rotation.x * 0.2 + LIMP_LIFT
 			if head != null:
 				if moving > 0.05:
 					# Head bob with the stride (birds jerk the head forward).
@@ -117,6 +158,8 @@ func _process_step(delta: float) -> void:
 					var look := sin(_t * 0.37 + jitter) * 0.5 + sin(_t * 0.11 + jitter * 2.0) * 0.3
 					var dip := maxf(0.0, sin(_t * 0.23 + jitter * 3.0) - 0.6) * 1.2
 					head.rotation = Vector3(dip, look * 0.6, 0.0)
+				# Thrown up by a blow; hung low when badly hurt.
+				head.rotation.x += (0.22 if limp_leg >= 0 else 0.0) - 0.45 * flinch_amount()
 			if tail != null:
 				tail.rotation.x = -moving * 0.25 + sin(_t * 1.3 + jitter) * 0.05
 			for i in ears.size():

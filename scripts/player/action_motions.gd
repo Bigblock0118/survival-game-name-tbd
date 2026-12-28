@@ -71,6 +71,13 @@ static func throw_windup() -> Dictionary:
 	return _data().get("throw_windup", {"hold": 0.45, "release": 0.56})
 
 
+## Where a drawn motion waits and lets go: "throw" by hand, "shoot" for a bow.
+static func windup(motion: String) -> Dictionary:
+	if motion == "shoot":
+		return _data().get("shoot_windup", {"hold": 0.65, "release": 0.7})
+	return throw_windup()
+
+
 ## How long a motion plays when the action takes `wanted_s` seconds
 ## (the swing's cooldown): clamped to the motion's min_s..max_s.
 static func duration(motion: String, wanted_s: float) -> float:

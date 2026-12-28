@@ -25,6 +25,7 @@ static func on_hit(a: GameAuthority, e: Dictionary, dmg: float, pid: int = -1) -
 	settle(a, e)
 	e["bleed"] = float(e.get("bleed", 0.0)) + dmg * float(c.get("bleed_per_dmg", 0.6))
 	e["bleed_h"] = a.clock.hours
+	e["hurt_h"] = a.clock.hours
 	if pid >= 0:
 		e["wounded_by"] = pid
 	if not _in_water(e):
@@ -71,19 +72,42 @@ static func speed_mult(e: Dictionary) -> float:
 ## it goes, and turn it into a carcass when it bleeds out. True when it died
 ## (the animal entity is gone).
 static func step(a: GameAuthority, e: Dictionary) -> bool:
+	var c := cfg()
+	# Badly hurt, it keeps dripping for a while after the bleeding eases, and
+	# more often, so it can still be followed (Block, 2026-12-28).
+	var bad := limping(e) and a.clock.hours - float(e["hurt_h"]) < float(c.get("trail_h", 6.0))
 	if not bleeding(e):
+		if bad:
+			_trail(a, e, float(c.get("limp_drop_m", 1.5)), float(c.get("drop_min", 1.5)))
 		return false
 	settle(a, e)
 	if float(e["hp"]) <= 0.0:
 		bleed_out(a, e)
 		return true
-	var c := cfg()
-	if not _in_water(e) and float(e["bleed"]) >= float(c.get("drop_min", 1.5)):
-		var last: Vector3 = e.get("drop_at", e["pos"])
-		if last.distance_to(e["pos"]) >= float(c.get("drop_m", 2.5)):
-			drop(a, e["pos"], float(e["bleed"]))
-			e["drop_at"] = e["pos"]
+	if bad:
+		_trail(a, e, float(c.get("limp_drop_m", 1.5)), maxf(float(e["bleed"]), float(c.get("drop_min", 1.5))))
+	elif float(e["bleed"]) >= float(c.get("drop_min", 1.5)):
+		_trail(a, e, float(c.get("drop_m", 2.5)), float(e["bleed"]))
 	return false
+
+
+## A drop once it has gone `gap_m` from the last one (none in water).
+static func _trail(a: GameAuthority, e: Dictionary, gap_m: float, rate: float) -> void:
+	if _in_water(e):
+		return
+	var last: Vector3 = e.get("drop_at", e["pos"])
+	if last.distance_to(e["pos"]) >= gap_m:
+		drop(a, e["pos"], rate)
+		e["drop_at"] = e["pos"]
+
+
+## Badly hurt: struck, and under limp_share of its full health. It limps
+## (WoundLook) and leaves a closer trail.
+static func limping(e: Dictionary) -> bool:
+	if not e.has("hurt_h"):
+		return false
+	var full := float(Animals.spec(e["species"]).get("hp", 1.0))
+	return float(e.get("hp", full)) < full * float(cfg().get("limp_share", 0.4))
 
 
 ## The animal bleeds out: a carcass where it fell. Counts as a kill for the
