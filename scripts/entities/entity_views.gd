@@ -1116,6 +1116,17 @@ func _pile_xfs(e: Dictionary, pair: Array[String]) -> Array[Transform3D]:
 	return out
 
 
+## The near model of ground item `e` and where each of its stack is drawn, for
+## the start step's outline (StepGuide): [mesh, [Transform3D]], or [] when it
+## has none built. Reads only.
+func drawn_model(e: Dictionary) -> Array:
+	var pair := _model_pair(e)
+	if pair.is_empty():
+		return []
+	var m := _model_mesh(pair[0])
+	return [] if m == null else [m, _pile_xfs(e, pair)]
+
+
 ## The art-pack model to draw a plant or ground item with ("" = its sprite
 ## or shape): only near the camera, full detail closest, lighter further.
 ## Where the two hand over, both are drawn (model_paths_at).

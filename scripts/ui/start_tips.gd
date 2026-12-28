@@ -27,13 +27,15 @@ extends RefCounted
 const SECTION := "start_tips"
 const CONTROLS := ["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. Right click picks things up (E does too), left mouse works, right click on the ground or a thing uses what you hold (Shift+right click lays it down to craft with), and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]
 const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip fades
+## One short line each: the pictures, counts and keys on the card are
+## StepNeeds.card's (Block, 2026-12-28: "so there's less to read").
 const STEPS := [
-	{"id": "stones", "text": "1. Find 3 hard stones along a stream or river and pick them up with E: a grey cobble of granite, quartzite or basalt (not pale limestone) and 2 chert stones. Chert also lies on limestone hills."},
-	{"id": "hammerstone", "text": "2. Right-click the cobble onto solid rock, press E and choose Hammerstone. Hold left mouse to strike it against the rock until it is shaped."},
-	{"id": "knap", "text": "3. With the hammerstone in hand, lay a chert stone on rock, press E and knap it into a Stone hand axe. Knap the other into Sharp flakes: a flake is your first knife."},
-	{"id": "fire_kit", "text": "4. Before dark, make fire. Gather 5 dry fallen sticks: 2 for a fire drill and 3 to lay on the tinder. Only dry wood lights; green or rotting wood won't. Peel birch bark with a flake and press E on it to shred it into tinder. Lay a stick down, press E and make a Fire drill (2 dry sticks)."},
-	{"id": "fire", "text": "5. Right-click the tinder onto the ground, lay 3 dry sticks on it and hold left mouse on it with the drill. Sticks burn out in minutes: once they burn, add raw timber cut from a dead fallen log with the hand axe, which burns for hours, and sleep beside it (Z)."},
-	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3: a closed room with walls, a roof and a door. The cheapest is pole uprights at the corners, brush walls between them (2 stakes, 4 sticks and 5 boughs each, boughs lopped from trees with a flake or axe) and a bough roof; woven wattle walls and thatch are sturdier. Close the last gap with a hurdle door. G opens the guide's shelter page."},
+	{"id": "stones", "text": "1. Look along a stream or river for a grey cobble of granite, quartzite or basalt (not pale limestone) and 2 chert stones."},
+	{"id": "hammerstone", "text": "2. Strike the cobble on solid rock until it is a Hammerstone."},
+	{"id": "knap", "text": "3. With the hammerstone in hand, make a Stone hand axe, then Sharp flakes: a flake is your first knife."},
+	{"id": "fire_kit", "text": "4. Before dark: only dry wood lights. Make a tinder bundle from birch bark and a Fire drill (2 dry sticks)."},
+	{"id": "fire", "text": "5. Once it burns, add raw timber from a dead fallen log: it lasts for hours. Then sleep beside it."},
+	{"id": "shelter", "text": "6. The nights freeze. Before night 3, close in a shelter: pole uprights at the corners, brush walls between them, a bough roof and a door."},
 ]
 const KNIFE_ITEMS := ["chert_flake", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
@@ -89,6 +91,11 @@ func update(f: Dictionary, inv: Dictionary) -> String:
 	if moved:
 		_keep()
 	return "" if step >= STEPS.size() else str(STEPS[step]["text"])
+
+
+## The id of the step showing, "" when none does.
+func step_id() -> String:
+	return str(STEPS[step]["id"]) if showing() else ""
 
 
 ## H while a step shows: on to the next one.

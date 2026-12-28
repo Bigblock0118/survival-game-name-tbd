@@ -67,6 +67,7 @@ const OPTIONS := [
 	["accessibility", "outline_colours", "standard", "choice", ["standard", "blue_vermillion", "cyan_magenta"], "Outline colours"],   # the aim and place outlines for colour-blind players (OutlineColours; docs/design/aim-outlines.md)
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
+	["gameplay", "step_outlines", true, "bool", [], "Outline what a tip asks for"],
 	["gameplay", "hints", true, "bool", [], "Next-step hints"],
 	["gameplay", "playtest_log", true, "bool", [], "Playtest log"],
 ]
