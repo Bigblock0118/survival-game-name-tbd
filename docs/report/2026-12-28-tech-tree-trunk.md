@@ -13,4 +13,6 @@ He chose "A, plus B's path on click" on a card from three mock-ups (`previews/te
 
 ## Status
 
-Draft: the code is being written.
+First draft on branch `claude/project-thread-e20aeo` (pull request 1031): the trunk tree, the era stripes and the way-there list are built, and the tech tree smoke step passes.
+Waiting for Block's or Kyle's look at the drawing (it changes how the game is drawn).
+Pictures made with the software renderer draw the box text blurred (the same on main), so the look of the text is judged on a real card.
