@@ -346,6 +346,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - stop for review.
   - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
 - **Don't expand scope unasked.** Raise open design decisions with the person you're working with instead of picking for them.
+- **New features pause once outside testers have a date (Block, 2026-12-28).** From the day the first outside pair agrees to a date until Block and Kyle pass their own run, Block's sessions take only bugs, crash reporting and half-built work; Kyle chooses for Kyle's own work ([M6 playtest](docs/roadmap/m6-stone-age-playtest.md)).
 - **Model routing (asked for by Block, 2026-12-20; model names brought up to date 2026-12-28, asked for by Block):** pick the Claude model by the task, for both developers' sessions.
   - **Haiku 5.5:** small, localized, low-risk changes, mostly data or text.
   - **Sonnet 5.6 (the default):** normal feature or bug work that follows existing patterns, done cleanly in one or two turns.
