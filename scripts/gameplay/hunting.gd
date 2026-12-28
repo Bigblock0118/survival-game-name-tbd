@@ -233,8 +233,7 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 	var td := stop
 	var slack := float(cfg().get("aim_slack_m", 0.25))
 	for e in a.entities.typed_shared("animal"):
-		var box := Animals.aabb_of(e).grow(slack)
-		var hit = box.intersects_ray(eye, d)
+		var hit = AimShapes.animal_hit(e, eye, d, slack)
 		if hit == null:
 			continue
 		var dist := (hit as Vector3).distance_to(eye)

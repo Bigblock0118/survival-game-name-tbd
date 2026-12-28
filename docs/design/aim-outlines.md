@@ -5,11 +5,12 @@ Rule: one outline per thing, and each colour means one thing.
 
 - **Yellow, deepening to orange as work goes on: what a left click works on.**
   One box: the aimed cell, or the whole block when the held tool cuts whole blocks, or the aimed thing (a log, an item, an animal).
+  It is turned with the thing and fits what is drawn; a tree's follows its trunk up to 5 m (Kyle, 2026-12-28; `aim-shapes.md`).
   It deepens to orange, not red, so red always means "can't".
   The faint white box round the whole block that used to stand behind an aimed cell is gone.
   Water is pale blue, as before.
 - **A wild plant's box is about the plant's size, and soft** (second Stone Age playtest, 2026-12-24: a yarrow's box hid a pot set down in it and the fire pit beside it).
-  `EntityManager.plant_aabb` makes it about the species' height across and tall (worked out once per species), between 0.3 m and the 0.8 by 0.7 m box every plant had before, and `EntityManager.raycast` aims at something else the look line meets within 0.9 m behind where it enters a plant's box (a pot, a fire pit, an item) instead of the plant.
+  It is as wide and tall as the plant's stage is drawn (`EntityManager.aim_box`; before 2026-12-28 one size a species, up to 0.8 by 0.7 m), and `EntityManager.raycast` aims at something else the look line meets within 0.9 m behind where it enters a plant's box (a pot, a fire pit, an item) instead of the plant.
   First draft on main (pull request 855).
 - **The aim reaches through water to things in it** (`Player._reach_under_water`; asked for by Kyle, 2026-12-23): a plant growing in the water, an item on the bed or a fish is aimed at instead of the water's surface, as long as it is nearer than the bed.
   Holding something that works the water itself (a container to fill, a pan or a sluice) still aims at the water; open water with nothing in it is aimed at as before, so drinking by hand (hold E) is unchanged.

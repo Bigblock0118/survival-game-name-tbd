@@ -1410,7 +1410,11 @@ func _draw_highlight() -> void:
 		elif e.get("type", "") == "item":
 			_corners(ItemPick.corners(e, 0.02), col)   # turned with its model
 		elif not e.is_empty():
-			_box(EntityManager.aabb_of(e).grow(0.02), col)
+			var ln := AimShapes.outline(e, 0.02)   # the shape it is aimed at by, turned with it
+			if ln.is_empty():
+				_box(entities.aim_box(e).grow(0.02), col)
+			else:
+				_lines(ln, col)
 	_hl_mesh.surface_end()
 
 
