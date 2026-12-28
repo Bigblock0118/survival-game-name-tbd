@@ -125,6 +125,14 @@ static func set_rate(s: Dictionary, rate: float) -> void:
 	_send(s)
 
 
+## Stand at the same angle as `lead` from now on, at its own speed.
+static func follow(s: Dictionary, lead: Dictionary) -> void:
+	var t := now()
+	s["a0"] = fposmod(angle(lead, t), TAU)
+	s["t0"] = t
+	_send(s)
+
+
 ## Anchor it to the shader clock again (after `epoch()` changed).
 static func rebase(s: Dictionary) -> void:
 	set_rate(s, float(s["rate"]))
