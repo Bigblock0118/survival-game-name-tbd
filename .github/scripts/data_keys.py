@@ -47,7 +47,7 @@ def check(path):
 # Big file -> (folder of parts, the {id: ...} tables a part adds to).
 PARTS = {
     "data/items.json": ("data/items", ["items"]),
-    "data/textures.json": ("data/textures", ["blocks", "entities", "models", "items"]),
+    "data/textures.json": ("data/textures", ["blocks", "entities", "models", "items", "wood_colours", "wood_looks"]),
     "data/guide.json": ("data/guide", ["sources", "search_words"]),
 }
 

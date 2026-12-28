@@ -1,0 +1,5 @@
+{
+	"_about": "Cattle: the coat CattleModels tints, and the halter, yoke, pack saddle and calf icons (tools/items/cattle_art.py).",
+	"entities": {"surface.coat_cattle": "surface_coat_cattle"},
+	"items": {"rope_halter": "rope_halter", "ox_yoke": "ox_yoke", "pack_saddle": "pack_saddle"}
+}

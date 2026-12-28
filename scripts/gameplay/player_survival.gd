@@ -86,6 +86,9 @@ static func swim_burn(a: GameAuthority, pid: int, depth: float) -> float:
 static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 	var act := Survival.cfg("activity")
 	var mps := float(a.players[pid].get("move_m", 0.0)) / maxf(real_s, 0.001)
+	var tread := Treadwheels.activity(a, pid)   # walking a treadwheel tires you (question 100805 (a))
+	if tread >= 0.0:
+		return tread
 	var climb := Climbing.activity(a, pid, mps)   # a ladder climb works like sprinting (question 1744)
 	if climb >= 0.0:
 		return climb
@@ -454,9 +457,21 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 
 
 ## What a death's cause reads as after "You died of ".
+const HARM_NAMES := {
+	"bees": "bee stings", "cave_in": "a cave-in", "smoke": "smoke inhalation",
+	"food_poisoning": "food poisoning", "bad_water": "drinking contaminated water",
+	"weever": "a weever sting",
+}
+
+
 static func cause_text(cause: String) -> String:
 	if cause.begins_with(Pvp.CAUSE):
 		return Pvp.cause_text(cause)   # killed by another player (PvP, Kyle)
+	if HARM_NAMES.has(cause):
+		return HARM_NAMES[cause]
+	if not Animals.spec(cause).is_empty():
+		var animal := Animals.name_of({"species": cause}).to_lower()
+		return ("an " if animal.left(1) in "aeiou" else "a ") + animal
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
 		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke"}.get(cause, cause)
 

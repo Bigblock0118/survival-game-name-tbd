@@ -41,13 +41,16 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 				b.acts.append(["Hold LMB", "%s: needs a blown forge hearth beside it" % sg["verb"], false])
 			elif iron and str(sg.get("tool", "")) != "" and tool == ToolDefs.HAND:
 				b.acts.append(["Hold LMB", "Put it back in the fire for a heat", true])
-			elif not Crafting.tool_ok(sg, tool):
+			elif not Crafting.tool_ok(sg, tool) or not IronGate.tool_ok(sg, Inventory.held(c.authority.inventory(c.pid))):
 				b.acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], Crafting.tool_word(sg)], false])
 			elif not iron and bool(sg.get("fire", false)) and not Resin.fire_near(c.authority, e["pos"]):
 				b.acts.append(["Hold LMB", "%s: needs a fire right beside it" % sg["verb"], false])
 			elif miss != "":
 				b.acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], miss], false])
 			else:
+				if HandMoves.applies(e):
+					b.early = HandMoveHints.ground(e)   # worked place by place (question 109101)
+					return
 				b.acts.append(["Hold LMB", str(sg["verb"]), true])
 			b.acts.append(["E", "What to make  ·  take it apart", true])
 

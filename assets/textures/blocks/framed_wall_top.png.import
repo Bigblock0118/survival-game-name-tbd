@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ccldjuut57335"
+path="res://.godot/imported/framed_wall_top.png-b8152023484dd038abbc00bb70e62ed1.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/framed_wall_top.png"
+dest_files=["res://.godot/imported/framed_wall_top.png-b8152023484dd038abbc00bb70e62ed1.image"]
+
+[params]
+

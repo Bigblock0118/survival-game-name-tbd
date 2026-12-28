@@ -23,8 +23,10 @@ static func run(t) -> void:
 			t.check(Systems.flag(ty, "takes") and Systems.flag(ty, "take_up") and Systems.flag(ty, "redraw"),
 				"%s takes right-clicked things, comes up on hold E and is drawn again when it changes" % ty)
 		t.check(not ty in RightClick.TAKES and not ty in TakeUp.TYPES, "%s is no longer named in the shared lists" % ty)
-	t.check(Systems.steps(Mills.TYPE) and Systems.steps(Machines.TYPE) and not Systems.steps(DriveTrain.TYPE) and not Systems.steps(JuicePress.TYPE),
-		"mills and machines have a curing step, shafts and the press none (as before)")
+	# Drive pieces have one since automation step 2: a full-bin trip throws
+	# itself and a flywheel keeps its reading (DriveParts.step).
+	t.check(Systems.steps(Mills.TYPE) and Systems.steps(Machines.TYPE) and Systems.steps(DriveTrain.TYPE) and Systems.steps(Treadwheels.TYPE) and not Systems.steps(JuicePress.TYPE),
+		"mills, machines, drive pieces and treadwheels have a curing step, the press none")
 	t.check(Systems.steps(Sluices.TYPE) and Systems.steps(Compost.TYPE) and not Systems.steps(Pounding.TYPE),
 		"the sluice and the compost bin have a curing step, threshing floors and crushing stones none (as before; question 1650)")
 	t.check(Systems.hook(Pounding.TYPE, "work").is_valid() and not Systems.hook(Sluices.TYPE, "work").is_valid(),
