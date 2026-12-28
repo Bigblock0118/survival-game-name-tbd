@@ -140,7 +140,7 @@
     "ore_depth": 6,
     "ore_chance": 0.1,
     "rocks": {"chert": "limestone", "flint_band": "chalk"},
-    "ores": {"copper_ore": "copper_ore", "hematite_ore": "hematite_ore", "limonite_ore": "limonite_ore", "coal": "coal"},
+    "ores": {"copper_ore": "copper_ore", "grey_copper_ore": "grey_copper_ore", "hematite_ore": "hematite_ore", "limonite_ore": "limonite_ore", "coal": "coal"},
     "erratics": {"classes": [
       {"share": 0.5, "radius": [0.8, 1.5], "tall": [1.0, 2.0]},
       {"share": 0.35, "radius": [1.5, 2.6], "tall": [2.0, 3.0]},

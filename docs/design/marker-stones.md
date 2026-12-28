@@ -24,6 +24,7 @@ Plan: `docs/roadmap/marker-stones.md`. Code: `MarkerStones` (`scripts/world/mark
 
 - Over an ore block within `ore_depth` (6, the panning depth) under the soil, a lump of the ore's item lies on the ground, rarer than the stones.
 - `markers.ores` maps an ore block to its item: `copper_ore` to the copper ore item.
+- Grey copper ore leaves grey lumps the same way (arsenical copper, pull request 1079).
 
 ## Boulders
 
