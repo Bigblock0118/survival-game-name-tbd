@@ -613,6 +613,17 @@ static func moving_piece(a: GameAuthority, pid: int) -> Dictionary:
 	out["worked"] = worked
 	out["taken"] = taken
 	out["rough"] = rough
+	# Glue already worked in, by an earlier join or this one (GlueBead).
+	if pa != "":
+		var glued: Dictionary = Inventory.get_slot(inv, pa)["piece"]["wp"]
+		if glued.has("glued"):
+			out["glued"] = glued["glued"]
+			out["glued_with"] = glued.get("glued_with", "")
+	for k in at:
+		var sg: Dictionary = p["stages"][k]["sg"]
+		if sg.has("glue"):
+			out["glued"] = sg["glue"]
+			out["glued_with"] = (sg["uses"] as Dictionary).keys()[0] if not (sg.get("uses", {}) as Dictionary).is_empty() else ""
 	return out
 
 

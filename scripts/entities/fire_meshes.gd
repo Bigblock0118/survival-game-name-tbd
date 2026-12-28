@@ -329,6 +329,10 @@ static func _fire_rest_burning(ev: EntityViews, e: Dictionary, root: Node3D, sta
 	# the pack's models bring their own ember bed from kindling on.
 	if not packed or stage == "tinder":
 		_fire_coals(ev, root, stage, seed, hk)
+	elif heat_c >= HOT_COALS_C:
+		# A fire hotter than a wood fire: a glowing bed in its heat's colour
+		# over the pack's own (Block, 2026-12-28).
+		_fire_coals(ev, root, "embers", seed, hk, 0.09)
 	if big > 0.0 and fx:
 		_pack_flames(ev, root, big, seed, hk)
 	elif big > 0.0:
@@ -382,11 +386,15 @@ static func _wild_fire_mesh(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		_fire_light(ev, e, root, stage)
 
 
-static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: float, hk := 0.5) -> void:
+## Above this a fire's coals are drawn in its heat's colour, degrees C.
+const HOT_COALS_C := 1000.0
+
+
+static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: float, hk := 0.5, lift := 0.02) -> void:
 	var embers := stage == "embers"
 	var coals := VoxelShapes.cached_node("fire.coals.embers" if embers else "fire.coals", _coal_mesh.bind(embers))
 	coals.material_override = _flame_material(ev, 2, seed, 1.0 if stage == "embers" else 0.7, hk)
-	coals.position.y = 0.02
+	coals.position.y = lift
 	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(coals)
 

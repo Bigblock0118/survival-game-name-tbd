@@ -63,8 +63,9 @@ static func tint(st: Dictionary) -> Color:
 
 
 ## Multiply the materials of a model built for one stack (a held tool, a
-## part in the hand) by its tint. Materials are copied, since they are shared.
-static func paint(root: Node, look: Color) -> void:
+## part in the hand) by its tint. Materials are copied, since they are shared;
+## `cache` keeps the copies so each is made once.
+static func paint(root: Node, look: Color, cache: Dictionary) -> void:
 	if root == null or look == PLAIN:
 		return
 	var rgb := Color(look.r, look.g, look.b, 1.0)
@@ -76,7 +77,16 @@ static func paint(root: Node, look: Color) -> void:
 			var src := mi.get_active_material(i)
 			if src == null:
 				continue
-			var copy := src.duplicate() as Material
+			var made := [src, look]
+			var copy: Material = cache.get(made)
+			if copy != null:
+				if mi.material_override != null:
+					mi.material_override = copy
+					break
+				mi.set_surface_override_material(i, copy)
+				continue
+			copy = src.duplicate() as Material
+			cache[made] = copy
 			if copy is BaseMaterial3D:
 				(copy as BaseMaterial3D).albedo_color *= rgb
 				(copy as BaseMaterial3D).roughness = lerpf(0.28, (copy as BaseMaterial3D).roughness, look.a)

@@ -18,6 +18,9 @@ var _players: Array[AudioStreamPlayer3D] = []
 var _next_player := 0
 var _particles: Array[CPUParticles3D] = []
 var _next_particles := 0
+var _tool_tint := Color.WHITE   # the held stacks' MaterialLook
+var _off_tint := Color.WHITE
+var _look_materials := {}
 var _puffs: Array[CPUParticles3D] = []   # dust, steam and smoke (MaterialCues)
 var _next_puff := 0
 var _sparks: Array[CPUParticles3D] = []
@@ -257,9 +260,10 @@ func sparks(at: Vector3, normal: Vector3, color: Color, amount: int) -> void:
 ## its held model, else its voxel item model scaled to the hand, held in a
 ## left fist (FpHands.build_off) so the part shows in the left hand
 ## (Block, 2026-12-27: parts weren't visible while combining them).
-func set_offhand(item_id: String, pigment := "") -> void:
-	if (item_id == _off_id and pigment == _off_pigment and _hands_look == _off_look) or _off_root == null:
+func set_offhand(item_id: String, pigment := "", look := Color.WHITE) -> void:
+	if (item_id == _off_id and pigment == _off_pigment and _hands_look == _off_look and look == _off_tint) or _off_root == null:
 		return
+	_off_tint = look
 	if (item_id != "") != _off_busy:
 		_off_busy = item_id != ""
 		_tool_id = "-"   # the main hand's left grip comes and goes with it (set_tool next frame)
@@ -279,6 +283,7 @@ func set_offhand(item_id: String, pigment := "") -> void:
 	if model != null:
 		PlayerModel.paint_held(model, pigment)
 		_off_root.add_child(model)
+		MaterialLook.paint(model, look, _look_materials)
 		LightViews.mark_holder(model, LightViews.HOLDER_LAYERS[0])
 	if show_hands:
 		FpHands.build_off(_off_root, _hands_look if not _hands_look.is_empty() else PlayerModel.SKIN, PlayerModel.body_material)
@@ -296,8 +301,8 @@ func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
 
 ## Rebuild the held-tool model (and the hands holding it, FpHands) when the
 ## selection or the hands' look (bare skin or worn mitts) changes.
-func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := "") -> void:
-	if _loosed or (tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment):
+func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := "", look := Color.WHITE) -> void:
+	if _loosed or (tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment and look == _tool_tint):
 		return   # just thrown: the hands stay as they are till the arm has followed through
 	var same_grip := tool_id == _tool_id
 	var arm_pose := _arm_points() if same_grip else {}
@@ -312,6 +317,8 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 		_build_tool(tool_id)
 	_pigment = pigment
 	PlayerModel.paint_held(_tool_pivot, pigment)
+	_tool_tint = look
+	MaterialLook.paint(_tool_pivot, look, _look_materials)   # green wood, wet clay
 	if show_hands:
 		FpHands.build(_tool_pivot, StoneLooks.split(tool_id)[0], hands_look, PlayerModel.body_material, not _off_busy)
 		if not arm_pose.is_empty():

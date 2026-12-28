@@ -80,6 +80,7 @@ var _log_shader: Shader
 var _surface_shader: Shader
 var _flame_shader: Shader
 var _surfaces := {}            # "key|tint|flat|tiles" -> Material, shared by built pieces
+var _glue_mats := {}           # GlueBead's two materials
 ## Logs, stumps and their marks share their materials (Kyle, 2026-12-20): a
 ## material each for the thousands of generated logs used up the graphics
 ## card's descriptor heap on a long run, and then new trees, water and
@@ -2362,6 +2363,7 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	var col := item_color(e["src"])
 	mat.albedo_color = col
 	var r := Crafting.recipe_of(e)
+	GlueBead.add(root, e, Transform3D(HandMoveModels.place(e).basis if HandMoves.applies(e) else Basis.IDENTITY, Vector3.ZERO), _glue_mats)
 	if HandWorkModels.handles(e):
 		_hand_work_mesh(e, root, col)
 		return

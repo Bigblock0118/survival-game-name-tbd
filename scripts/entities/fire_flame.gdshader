@@ -61,6 +61,19 @@ vec3 heat_colour(vec3 c, float k) {
 	return mix(c, vec3(l) * vec3(1.0, 0.95, 0.82), u * 0.6) * (1.0 + 0.25 * u);
 }
 
+// Coals hotter than a wood fire (heat over 0.5): orange, then bright yellow
+// (about 0.8, a charcoal fire), then near white (a blown one), so the working
+// heat of a kiln or furnace reads by eye (Block, 2026-12-28).
+vec3 coal_colour(float k) {
+	vec3 orange = vec3(1.0, 0.47, 0.07);
+	vec3 yellow = vec3(1.0, 0.84, 0.22);
+	vec3 white = vec3(1.0, 0.97, 0.86);
+	if (k < 0.8) {
+		return mix(orange, yellow, clamp((k - 0.5) / 0.3, 0.0, 1.0));
+	}
+	return mix(yellow, white, clamp((k - 0.8) / 0.18, 0.0, 1.0));
+}
+
 vec3 srgb_to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
@@ -106,6 +119,11 @@ void fragment() {
 		float glow = clamp(cracks * 0.9 + smoothstep(0.55, 0.8, n) * 0.6, 0.0, 1.0) * pulse;
 		vec3 coal = vec3(0.07, 0.05, 0.045);
 		vec3 hot = heat_colour(mix(vec3(0.75, 0.12, 0.02), vec3(1.0, 0.55, 0.15), glow), heat);
+		float above = clamp((heat - 0.5) * 2.5, 0.0, 1.0);   // past a wood fire
+		if (above > 0.0) {
+			hot = mix(hot, coal_colour(heat) * (0.8 + 0.2 * glow), above);
+			glow = mix(glow, max(glow, 0.55 + 0.45 * n), above);   // less black crust
+		}
 		ALBEDO = mix(srgb_to_linear(coal), srgb_to_linear(hot) * 2.0, glow * strength);
 	}
 }
