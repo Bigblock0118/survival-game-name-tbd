@@ -146,6 +146,7 @@
 				"building_chapter"
 			],
 			"pages": [
+				"earth_house",
 				"first_shelters",
 				"building",
 				"walls",
@@ -331,6 +332,7 @@
 			"pages": [
 				"people",
 				"traders",
+				"copper_smith",
 				"settlement_growth",
 				"coop",
 				"pvp",
@@ -473,6 +475,7 @@
 			"limewashed_dry_stone_slate",
 			"wattle_daub_block",
 			"log_block",
+			"rough_log_block",
 			"mud_brick_block",
 			"plank_block",
 			"plank_floor",
@@ -583,6 +586,7 @@
 		"swimming": "Currents, swimming, water filling what you dig, and drowning.",
 		"dams": "Damming a stream, where it spills, breaking a dam, and beaver ponds.",
 		"trails": "How walking wears paths into the ground, and how they fade again.",
+		"earth_house": "The quickest first house: sod and dirt blocks cut with a wooden spade, no recipes.",
 		"first_shelters": "A first night's shelter from boughs, poles and stone, with no axe or spade needed.",
 		"building": "Placing and taking down building parts, support, posts and bedding.",
 		"walls": "Wall pieces, whole wall blocks, doors, shutters and double doors.",
@@ -686,6 +690,7 @@
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
 		"grindstones": "The treadle and powered grindstones that grind worn stone, bronze and iron edges keen.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
+		"copper_smith": "The smith at a band camp who casts and mends copper tools, and what the work costs.",
 		"traders": "The walking traders who bring copper and salt, and when to meet them.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"settlement_growth": "How supplied bands grow with specialists and extra shelters, and how neglected camps shrink or move away.",

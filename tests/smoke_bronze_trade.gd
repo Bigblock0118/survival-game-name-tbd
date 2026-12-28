@@ -74,6 +74,10 @@ static func _trade(t, a: GameAuthority, s: Dictionary) -> void:
 	for i in (rec["stores"] as Array).size():
 		if str(rec["stores"][i]["item"]) == "copper_knife":
 			at = i
+	var had := float(rec["bronze_h"])
+	Settlements.receive(rec, [_of("copper_bar", "bronze")])
+	t.check(float(rec["bronze_h"]) > had, "bronze paid to a band's smith counts too")
+	rec["bronze_h"] = had
 	r = a.request_trade(1, int(who["id"]), [], [[at, 1, Storage.selection_key(rec["stores"][at])]])
 	if not bool(r.get("ok", false)):   # their standing with the player covers only half of it
 		BronzeTrade.record(rec, [], [rec["stores"][at]])
@@ -129,6 +133,10 @@ static func _village(t, a: GameAuthority, s: Dictionary) -> void:
 static func _shelters(t, a: GameAuthority, s: Dictionary, rec: Dictionary) -> void:
 	for p in a.world.columns_near(s["pos"], 16.0):
 		a.world.prefill([p])
+	var sm := SmithySites.find_place(a, s)
+	t.check(not sm.is_empty(), "there is room for a smithy at the camp")
+	if not sm.is_empty():
+		rec["smithy"] = sm
 	SettlementGrowth.apply_camp_changes(a, s, rec)
 	var leans := SettlementGrowth.all_lean_tos(s, rec)
 	t.check(leans.size() == 6, "a village raises four more shelters round its fire (%d found level ground)" % (leans.size() - 2))
@@ -153,4 +161,9 @@ static func _shelters(t, a: GameAuthority, s: Dictionary, rec: Dictionary) -> vo
 	var inside := 0
 	for sp in SettlementSites.work_spots(s):
 		inside += 1 if used.has(Vector2i(floori(sp.x), floori(sp.z))) else 0
+	var on_smithy := 0
+	for fb in (SmithySites.floor_blocks(sm) if not sm.is_empty() else []):
+		on_smithy += 1 if used.has(Vector2i(fb[0].x, fb[0].z)) else 0
+	t.check(on_smithy == 0, "no added shelter runs into the smithy (%d)" % on_smithy)
+	rec.erase("smithy")
 	t.check(inside == 0, "no added shelter stands on a spot where the people work (%d)" % inside)

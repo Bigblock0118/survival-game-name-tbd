@@ -110,13 +110,33 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 ## Bronze and villages (`BronzeTrade`, `scripts/gameplay/bronze_trade.gd`)
 
 - Bronze is the trade good that makes villages grow (Block, 2026-12-28; it lets a fed camp become a village, question 107504, answered by Block; numbers are question 107505, as built until a playtest; `data/trade.json` "materials" and "growth" "bronze").
-- Each trade adds the bronze a band gained, in hours of work, to `bronze_h` on its record, and takes off what was bought back from it (`BronzeTrade.record`).
+- Each trade, and each payment to its smith, adds the bronze a band gained, in hours of work, to `bronze_h` on its record, and takes off what was bought back from it (`BronzeTrade.record`).
 - Food takes a band to `growth.max_people` (8) and no further.
   A band that size, fed through the winter, grows by one more for each `person_h` (30) hours of bronze it holds, which that uses up, to `max_people` (14); bronze alone, in a hungry winter, does nothing.
 - Past 8 people it is a village (`is_village`): the first visit after says so, and it raises up to 4 extra shelters instead of 2.
 - When food alone won't make them more, its people say on E that bronze would bring others, or, with enough in hand, that there will be more of them in spring (`BronzeTrade.wish`, from `Settlements.says`).
 - Only bands count it: what a walking trader takes in is traded on.
 - Tests: `tests/smoke_bronze_trade.gd`.
+
+## The copper smith (`Smithies`, `scripts/gameplay/smithies.gd`; `SmithySites`, `scripts/world/smithy_sites.gd`)
+
+- Asked for by Block (2026-12-28: "a smith casts and mends your tools"; questions 107001 to 107003); the plan is `docs/roadmap/traders-and-smiths.md`, the numbers are `data/trade.json` "smith" (question 107005, as built until a playtest).
+- A band has a smith when one of its people has the role `smith`.
+  The first one is chosen once copper is known (`settle_first`): the nearest known camp `from_m` away from the player who had the copper, asked again as more land is made while none is that far.
+  Later ones come with settlement growth, whose specialists include a smith.
+  Other camps' people say where the first smith works (`Smithies.news`, through `Settlements.says`).
+- The smith joins and the smithy goes up between two visits, just before the people come out (`ready_camp`): a thatched shed of the lean-tos' own pieces, open at the front, its thatch coming down over the posts with no gap under the eaves, with a furnace and bellows before it, a stone anvil and a basket of charcoal.
+  `SmithySites.find_place` picks the flattest ground to one side of the fire and takes none with more than a block of slope, water, trees, or anything a player built or set down; with no room the smith works by the fire and looks again next visit.
+  The record keeps only where it stands (`rec["smithy"]`: `o`, `r`, `f`); its pieces, spots and things follow from that.
+- Taking a piece of the shed down is theft like a lean-to's, and the band puts missing pieces back at most once a season.
+  The furnace, bellows, anvil and basket carry `smithy` (the band's id) and can't be used, lifted or taken while the smith is there (`hands_off`); once the smith has moved on they are anyone's.
+- An order (`request_smith_order`, forwarded from co-op clients): a new copper tool for the metal it takes, or a worn or poor copper tool mended, paid for in goods on the trade window's balance bar (`Settlements.balance` with `work_h`), where goodwill counts as in any trade.
+  Copper, tool and goods are taken together or not at all, and an ingot offered as payment can't also be the metal.
+- A cast piece is new and of the smith's own `quality`; mending brings the wear back to new and lifts every part poorer than that to it, never lowering a better one (`mended_piece`).
+  Only copper: bronze and iron are left alone.
+- One order at a time for each player, kept on the band's record (`rec["orders"][pid]`) with the finished stack and the hour it is ready; E on the smith hands it over.
+  If the smith or the whole band is gone when the player comes back (`SettlementGrowth`), the finished piece lies where the anvil stood and the shed stands empty (`leave_behind`, `rec["old_smithy"]`); it doesn't keep a new band from moving in.
+- Tests: `tests/smoke_smith.gd`.
 
 ## Registry
 
@@ -132,7 +152,7 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - Camp changes stamped on approach (`SettlementGrowth.apply_camp_changes`, host only): queues extra lean-tos around the fire (`extra_shelters`, stored as JSON-safe dicts so saves and co-op agree; covered by `Settlements.mend` and `took_piece`), or decays an abandoned camp's roofs, walls and beds leaving cold ashes and bare posts (`BandSmoke` stops puffing for abandoned bands).
 - Resettling (Block, question 102602 (b)): an abandoned camp counts `empty_winters` across winter turns; once it reaches `resettle_winters` and no player has structures, lit fires, paint, storage or tilled ground within `resettle_clear_m`, a fresh small band (`resettle_people`, bumped `band_gen`, cleared goodwill/met/brought/raids) moves in, restores the base lean-tos and beds, relights the fire (`Settlements.keep_fire`), and brings smoke back (`BandSmoke`).
 - Raids hook: `SettlementGrowth.mark_raided(a, sid, severity)` (host only) halves stores, removes people, and abandons the camp if below `min_people`; raids themselves are not built yet (questions 2270 to 2275).
-- Where an extra lean-to goes (`SettlementGrowth.shelter_spots`): one on each side of the fire, facing it like the two that were there, then behind those, facing the open ground, then further out all round, facing in; only on bare, dry, level grass or dirt with no tree or player's thing on it.
+- Where an extra lean-to goes (`SettlementGrowth.shelter_spots`, clear of the smithy): one on each side of the fire, facing it like the two that were there, then behind those, facing the open ground, then further out all round, facing in; only on bare, dry, level grass or dirt with no tree or player's thing on it.
   Before pull request 1075 the first two stood with their backs a block from the fire, over the people's work spots.
   Camps already grown keep the shelters they have.
 - Tests: `tests/smoke_settlement_growth.gd` (step `smoke_settlement_growth`).

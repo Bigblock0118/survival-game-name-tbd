@@ -197,6 +197,8 @@ static func _player_occupies(a: GameAuthority, s: Dictionary, rec: Dictionary) -
 			var et := str(e.get("type", ""))
 			if et == "fire" and str(e.get("band", "")) == sid and str(e.get("stage", "")) == "out":
 				continue   # the camp's own cold hearth
+			if str(e.get("smithy", "")) == sid:
+				continue   # left by the band's own smith (Smithies)
 			if et == "trap" and bool(e.get("generated", false)):
 				continue
 			return true
@@ -210,6 +212,10 @@ static func _player_occupies(a: GameAuthority, s: Dictionary, rec: Dictionary) -
 		var bed_b := Camps.bed_block(lean)
 		camp_blocks[bed_b] = true
 		camp_blocks[bed_b + (lean["fwd"] as Vector3i)] = true
+	for k in ["smithy", "old_smithy"]:
+		if rec.has(k):
+			for piece in SmithySites.pieces(rec[k]):
+				camp_blocks[piece[0]] = true
 	var cx0 := floori(center.x - clear_m) >> 4
 	var cx1 := floori(center.x + clear_m) >> 4
 	var cz0 := floori(center.z - clear_m) >> 4
@@ -365,7 +371,7 @@ static func apply_camp_changes(a: GameAuthority, s: Dictionary, rec: Dictionary)
 	if pend <= 0:
 		return stamped
 	for _i in pend:
-		var added := _stamp_extra_shelter(a, s)
+		var added := _stamp_extra_shelter(a, s, rec)
 		if added.is_empty():
 			break
 		if not rec.has("extra_shelters"):
@@ -435,13 +441,14 @@ static func _level_ground(a: GameAuthority, spot: Vector3, fwd: Vector3i) -> flo
 	return -INF if not a.entities.within_xz(mid, 2.5, PLACED + (["tree"] as Array[String])).is_empty() else y
 
 
-static func _stamp_extra_shelter(a: GameAuthority, s: Dictionary) -> Dictionary:
+static func _stamp_extra_shelter(a: GameAuthority, s: Dictionary, rec: Dictionary) -> Dictionary:
 	var w := a.world
 	var kinds: Dictionary = Camps.cfg().get("lean_to_pieces", {})
 	for pair in shelter_spots(s):
 		var base_p: Vector3 = pair[0]
 		var fwd: Vector3i = pair[1]
-		var gy := _level_ground(a, base_p, fwd)
+		var mid := base_p + Vector3(fwd) * float(Camps.LEAN_FRONT + 1)
+		var gy := -INF if SmithySites.near(rec, mid) else _level_ground(a, base_p, fwd)
 		if gy == -INF:
 			continue
 		var pos := Vector3(base_p.x, gy, base_p.z)
