@@ -1057,7 +1057,11 @@ func _wants_line_strike() -> bool:
 	if kind == "entity" and entities.get_entity(int(target["id"])).get("type", "") == "animal":
 		return thrusts
 	var f := Thrust.find(world, entities, eye_position(), look_dir(), item)
-	return not f.is_empty() and float(f["distance"]) <= float(target.get("distance", INF)) + 0.5
+	if not f.is_empty() and float(f["distance"]) <= float(target.get("distance", INF)) + 0.5:
+		return true
+	# PvP (Kyle, 2026-12-28): another player in front of what is aimed at takes the blow.
+	var pf := Pvp.find(authority, player_id, eye_position(), look_dir(), minf(Thrust.reach_m(item), float(target.get("distance", INF)) + 0.5))
+	return not pf.is_empty()
 
 
 func _thrust(held) -> void:
