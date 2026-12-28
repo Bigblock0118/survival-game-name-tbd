@@ -47,6 +47,8 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			b.acts.append(["E", "Pull the grass by hand (%d cut grass)" % n_grass, true])
 		else:
 			b.acts.append(["E", "Pull the grass: still growing back (%d%%)" % roundi(grass_g * 100.0), false])
+	elif TallGrass.buried(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)):
+		b.info = "The tall grass here is buried under the snow"
 	if Salt.is_crust(m):
 		var key := Salt.scrape_key(c.world, mc)
 		if key != "":
@@ -56,7 +58,11 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			b.acts.append(["Hold LMB", msg, ready])
 		elif Salt.can_scrape(tool):
 			b.acts.append(["Hold LMB", "No salt spring feeding this crust", false])
-	if Salt.is_crust(m) and Salt.can_scrape(tool):
+	var stone = Inventory.held(c.authority.inventory(c.pid))
+	if StoneStriking.kind(stone) == "hard" and StoneStriking.is_rock(c.world, mc):
+		var n := StoneStriking.blows(c.authority, c.pid, stone)
+		b.acts.append(["Hold LMB", "Strike to shape a hammerstone" + ("" if n == 0 else " (%d of %d)" % [n, StoneStriking.blows_needed()]), true])
+	elif Salt.is_crust(m) and Salt.can_scrape(tool):
 		pass   # scraping, not digging, with a flake or knife
 	elif ToolDefs.can_cut(tool, bm):
 		var n := ToolDefs.cut_swings(tool, bm)
@@ -77,8 +83,10 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 		else:
 			var verb := "Loosen" if action == "loosen" else "Break"
 			if ToolDefs.hits_per_cell(tool, m) == 0:
-				var need := "a hammerstone" if action == "break" else "a digging tool"
+				var need := "a digging tool" if action != "break" else ("a bronze pick" if IronGate.is_ore(m) else "a hammerstone")
 				b.acts.append(["Hold LMB", "%s it: needs %s (you hold %s)" % [verb, need, ToolDefs.label(tool).to_lower()], false])
+			elif action == "break" and IronGate.ore_refusal(c.authority, c.pid, tool, m) != "":
+				b.acts.append(["Hold LMB", "Break it: needs a bronze pick", false])
 			else:
 				var into := VoxelDefs.material_name(VoxelDefs.breaks_to(m)).to_lower()
 				b.acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, step_text(c, tool, m)], true])

@@ -1,0 +1,20 @@
+{
+	"_about": "A piece of metal being forged, lifted off the anvil or out of the coals and carried in tongs (Block, 2026-12-28: \"the tongs should physically hold the iron\"). The whole workpiece, its shape and its heat, lives in the stack's \"smith\"; it is named and drawn as its own metal (Smithing.stack_name, SmithModels).",
+	"items": {
+		"forge_work": {
+			"name": "Metal being forged",
+			"category": "part",
+			"stage": "refined",
+			"weight": 1.0,
+			"stack": 1,
+			"look": {
+				"shape": "rod",
+				"color": [
+					0.62,
+					0.36,
+					0.24
+				]
+			}
+		}
+	}
+}

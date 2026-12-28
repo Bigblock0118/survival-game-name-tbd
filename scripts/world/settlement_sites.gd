@@ -79,7 +79,7 @@ static func find_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Array
 	var out: Array = []
 	# Only this region's old camps and old work sites count, so a region comes
 	# out the same whichever regions were made before it.
-	var others: Array = _in_region(Camps.sites_of(gen.world), r) + _in_region(OldSites.sites_of(gen.world), r) + _in_region(Ruins.sites_of(gen.world), r)
+	var others: Array = _in_region(Camps.sites_of(gen.world), r) + _in_region(OldSites.sites_of(gen.world), r) + _in_region(Ruins.sites_of(gen.world), r) + _in_region(TinCamps.sites_of(gen.world), r)
 	var tries := int(c.get("tries", 80))
 	var count := int(c.get("per_region", 1))
 	for i in count:
@@ -197,4 +197,4 @@ static func work_spots(s: Dictionary) -> Array:
 	var g: Vector3 = s["pos"]
 	var f := Vector3(s["fwd"])
 	var r := Vector3(-f.z, 0, f.x)
-	return [g + r * 1.4, g - r * 1.4, g + f * 1.6 + r * 0.4, g - f * 1.6 - r * 0.4, g + r * 4.0 + f * 0.8, g - r * 4.0 - f * 0.8]
+	return [g + r * 1.4, g - r * 1.4, g + f * 1.6 + r * 0.4, g - f * 1.6 - r * 0.4, g + r * 3.0 + f * 3.0, g - r * 3.0 - f * 3.0]

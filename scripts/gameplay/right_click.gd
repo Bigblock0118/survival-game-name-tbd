@@ -37,6 +37,15 @@ static func picks_up(a: GameAuthority, target: Dictionary, shift: bool) -> bool:
 	return not shift and target_type(a, target) == "item"
 
 
+## True when a right click lifts the aimed metal off the anvil or out of the
+## coals (Smithing), unless a piece is in hand already.
+static func lifts_work(a: GameAuthority, pid: int, target: Dictionary) -> bool:
+	if target.get("kind", "") != "entity" or not Smithing.lifts(a.entities.get_entity(int(target["id"]))):
+		return false
+	var held = Inventory.held(a.inventory(pid))
+	return held == null or not Smithing.is_piece(str(held["item"]))
+
+
 ## True when the aimed entity takes items right-clicked onto it.
 static func target_takes(a: GameAuthority, target: Dictionary) -> bool:
 	var t := target_type(a, target)
@@ -50,11 +59,13 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Storage.is_placeable(item) or Storage.wants_pit(a, pid, item, target):
 		return true
-	if Husbandry.wants_milk(a, item, target):
+	if Husbandry.wants_milk(a, item, target) or Leading.wants(a, item, target):
 		return true
 	if Mortars.is_mortar_item(item) or Bees.is_hive_item(item) or DryingRacks.is_rack_item(item) or HotStones.is_pit_liner(item):
 		return true
 	if Embers.is_ember(item) or Traps.is_trap_item(item):
+		return true
+	if Smithing.is_piece(item):
 		return true
 	if Panning.wants(item, target) or Systems.is_kit(item) or Systems.wants_place_on(a, item, target):
 		return true
@@ -83,6 +94,8 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return true
 	if Smokehouses.wants_hang(a, item, target) or Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
+		return true
+	if Mending.wants(a.inventory(pid), item, target):
 		return true
 	if Lights.is_torch(item) and FireSpread.wants_torch(a, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
 		return true

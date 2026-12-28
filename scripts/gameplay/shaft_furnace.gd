@@ -104,6 +104,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if Bloomery.is_iron(st):
 		return a._fail(pid, "Iron won't melt down in a shaft furnace: no fire you can build gets it that hot.")   # the bloomery, 2026-12-27
 	var metal := metal_of(item)
+	if Arsenic.of_item(item) > 0.0 or Smelting.remelt_metal(st) == Arsenic.metal():
+		return a._fail(pid, "The shaft would burn the arsenic off: melt it with the green ore's copper in a crucible instead.")
 	if metal == "" and (sc["refuse"] as Dictionary).has(item):
 		return a._fail(pid, str(sc["refuse"][item]))
 	var sh := shaft_of(e)
@@ -137,7 +139,16 @@ static func _stack_on(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: 
 	var ss: Dictionary = (Inventory.get_slot(inv, addr) as Dictionary).duplicate(true)
 	ss["count"] = 1
 	Inventory.remove(inv, addr, 1)
-	e["furnace"]["shaft"] = {"st": ss, "charge": [], "pool": 0.0, "pool_q": 50.0, "cakes": 0, "cake_q": 50.0, "t": float(Smelting.cfg()["ambient_c"])}
+	# Metal left clinging in it from an earlier firing is still in there.
+	var pool := float(ss.get("pool", 0.0))
+	var pool_q := float(ss.get("pool_q", 50.0))
+	ss.erase("pool")
+	ss.erase("pool_q")
+	var metal := str(ss.get("pool_metal", "copper"))
+	ss.erase("pool_metal")
+	e["furnace"]["shaft"] = {"st": ss, "charge": [], "pool": pool, "pool_q": pool_q, "cakes": 0, "cake_q": 50.0, "t": float(Smelting.cfg()["ambient_c"])}
+	if pool > 0.0:
+		e["furnace"]["shaft"]["metal"] = metal
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	a.feedback.emit(pid, "You stack the fireclay shaft on the bowl furnace. Light charcoal in it, right-click ore or native copper onto it, and work the bellows: the copper runs down into an ingot at the bottom.")
@@ -243,6 +254,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if float(sh.get("pool", 0.0)) > 0.0001:
 		st["pool"] = sh["pool"]
 		st["pool_q"] = sh.get("pool_q", 50.0)
+		st["pool_metal"] = metal_in(sh)
 	if a.give_stack(pid, st) == 0:
 		return a._fail(pid, a._room_for(pid, str(st["item"])))
 	for ch in sh["charge"]:

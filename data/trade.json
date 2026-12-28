@@ -12,11 +12,11 @@
     "map_sign": "Band camp"
   },
   "band": {
-    "_doc": "A Stone Age band: people (count from [lo, hi]) with a name and a role each; 'goods' is what they hold to trade at the start of each season (count from [lo, hi], chance to have it at all), 'copper_goods' joins it once any player has smelted copper (traders passing through; walking traders come later).",
+    "_doc": "A Stone Age band: people (count from [lo, hi]) with a name and a role each; 'goods' is what they hold to trade at the start of each season (count from [lo, hi], chance to have it at all). Copper comes only with the walking traders (Block, question 3424; 'traders').",
     "name_parts": [["Al", "Ber", "Cal", "Dun", "El", "Far", "Gar", "Hol", "Is", "Kor", "Lun", "Mor", "Nar", "Os", "Ral", "Sel", "Tor", "Ul", "Ver", "Wen"], ["a", "en", "o", "ik", "an", "u", "ir", "el", "as", "un", "eth", "i"]],
     "people": [3, 5],
     "roles": ["hunter", "fisher", "gatherer", "toolmaker", "elder"],
-    "role_names": {"hunter": "hunter", "fisher": "fisher", "gatherer": "gatherer", "toolmaker": "toolmaker", "elder": "elder"},
+    "role_names": {"hunter": "hunter", "fisher": "fisher", "gatherer": "gatherer", "toolmaker": "toolmaker", "elder": "elder", "potter": "potter", "weaver": "weaver", "smith": "smith"},
     "goods": [
       {"item": "fish_dried", "count": [4, 10], "chance": 0.9},
       {"item": "meat_dried", "count": [3, 8], "chance": 0.8},
@@ -35,13 +35,7 @@
       {"item": "salt", "count": [2, 6], "chance": 0.4},
       {"item": "beeswax", "count": [1, 4], "chance": 0.3}
     ],
-    "copper_goods": [
-      {"item": "copper_awl", "count": [1, 1], "chance": 0.8},
-      {"item": "copper_bead", "count": [2, 6], "chance": 0.7},
-      {"item": "copper_fishhook", "count": [1, 3], "chance": 0.6},
-      {"item": "copper_knife", "count": [1, 1], "chance": 0.25}
-    ],
-    "_copper_doc": "Copper reaches the bands once a player's journal shows smelted or cast copper (a key starting with one of these) or someone carries smelted or cast copper (an item id starting with one of copper_carried), as it reached Stone Age peoples by trade long before they smelted it.",
+    "_copper_doc": "Walking traders set out once a player's journal shows smelted or cast copper (a key starting with one of these) or someone carries smelted or cast copper (an item id starting with one of copper_carried), as it reached Stone Age peoples by trade long before they smelted it.",
     "copper_journal": ["found:copper_cake", "found:copper_bar", "found:cast_", "made:copper_", "made:cast_"],
     "copper_carried": ["copper_cake", "copper_bar", "cast_"],
     "_wear_doc": "What the people wear (PlayerModel), by season: hide tunics and leggings, moccasins, and furs in the cold.",
@@ -52,13 +46,53 @@
       "furs": ["wolf_hide", "fox_hide", "beaver_hide", "hare_hide"]
     }
   },
+  "smith": {
+    "_doc": "The copper village smith (Block, 2026-12-28, questions 107001 to 107003; Smithies, SmithySites). from_m: how far the first smith's camp lies from where copper was first smelted. quality: the smith's own work, for new pieces and as the least a mended one comes back as. casts: what the smith makes, the copper it takes (kg) and its hours of work, the price on the balance bar. mend_share: mending costs at most this share of casting it anew. wait_h: game hours until a piece is ready. metal: what counts as copper brought, kg each. ground: what a smithy can stand on. All numbers as built until a playtest (question 107005).",
+    "from_m": [500.0, 1000.0],
+    "quality": 65.0,
+    "casts": {
+      "copper_axe": {"kg": 0.5, "work_h": 9.0},
+      "copper_pick": {"kg": 0.5, "work_h": 9.0},
+      "copper_adze": {"kg": 0.5, "work_h": 9.0},
+      "copper_hoe": {"kg": 0.5, "work_h": 8.0},
+      "copper_hammer": {"kg": 0.5, "work_h": 8.0},
+      "copper_chisel": {"kg": 0.5, "work_h": 6.0},
+      "copper_knife": {"kg": 0.5, "work_h": 6.0},
+      "copper_tongs": {"kg": 0.5, "work_h": 7.0}
+    },
+    "mend_share": 0.6,
+    "wait_h": {"cast": 8.0, "mend": 5.0},
+    "metal": {"copper_cake": 0.5, "copper_bar": 0.5, "native_copper": 0.03},
+    "wear": {"shirt": "smith_tunic"},
+    "tree_clear_m": 1.6,
+    "ground": ["grass", "trodden_grass", "forest_floor", "heath", "dirt", "packed_earth", "subsoil", "sand", "gravel", "clay"]
+  },
+  "traders": {
+    "_doc": "Walking traders with copper and salt (Block, 2026-12-28; Traders, docs/design/settlements.md), out once any player has smelted copper. Each trader walks a round of block_regions x block_regions neighbouring regions and stops stay_days at each region's band camp; a camp is reached at arrive_h and left at leave_h hours into the stop. goods: what the pack holds at the start of a round (as band.goods). from_m: how far off a trader is first and last seen, walking in and out. All numbers as built until a playtest (question 107004).",
+    "block_regions": 2,
+    "stay_days": 2,
+    "arrive_h": 9.0,
+    "leave_h": 41.0,
+    "from_m": 34.0,
+    "role": "trader",
+    "goods": [
+      {"item": "copper_cake", "count": [2, 5], "chance": 1.0},
+      {"item": "native_copper", "count": [2, 6], "chance": 0.5},
+      {"item": "salt", "count": [6, 16], "chance": 1.0},
+      {"item": "copper_awl", "count": [1, 2], "chance": 0.8},
+      {"item": "copper_bead", "count": [3, 8], "chance": 0.7},
+      {"item": "copper_fishhook", "count": [2, 4], "chance": 0.7},
+      {"item": "copper_knife", "count": [1, 1], "chance": 0.35}
+    ],
+    "wear": {"back": "pack_frame"}
+  },
   "_items_doc": "What things are worth to the people: [kind, hours of work to get or make one, roughly]. Quality scales it (quality_mult at quality 0 and 100).",
   "items": {
     "fish_raw": ["food", 0.4], "fish_cooked": ["food", 0.5], "fish_dried": ["food", 1.0], "fish_smoked": ["food", 1.2],
     "meat_raw": ["food", 0.5], "meat_cooked": ["food", 0.6], "meat_dried": ["food", 1.2], "meat_smoked": ["food", 1.4],
     "raspberries": ["food", 0.2], "blackberries": ["food", 0.2], "berries_dried": ["food", 0.4],
     "acorns": ["food", 0.15], "acorn_meal": ["food", 0.5], "cattail_flour": ["food", 0.6],
-    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "grain_flour": ["food", 0.6],
+    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "emmer_grain": ["food", 0.5], "domestic_barley_grain": ["food", 0.5], "grain_flour": ["food", 0.6],
     "honeycomb": ["food", 1.5], "bird_egg": ["food", 0.3], "tallow": ["food", 0.8], "young_cheese": ["food", 1.5], "hard_cheese": ["food", 2.5],
     "salt": ["salt", 1.5],
     "hare_pelt": ["hides", 0.6], "fox_pelt": ["hides", 1.2], "lynx_pelt": ["hides", 2.6], "wolf_pelt": ["hides", 2.0], "beaver_pelt": ["hides", 2.0], "otter_pelt": ["hides", 2.4], "seal_skin": ["hides", 2.2], "walrus_hide": ["hides", 3.0],
@@ -75,12 +109,18 @@
     "firewood": ["fuel", 0.3], "driftwood": ["fuel", 0.25], "salt_pan": ["pots", 5.0], "charcoal": ["fuel", 0.5],
     "cloth": ["cloth", 6.0], "thread": ["cloth", 1.0],
     "native_copper": ["metal", 3.0], "copper_cake": ["metal", 10.0], "copper_bar": ["metal", 12.0],
-    "copper_awl": ["metal", 8.0], "copper_bead": ["metal", 4.0], "copper_fishhook": ["metal", 5.0], "copper_blade": ["metal", 10.0], "copper_knife": ["metal", 14.0]
+    "copper_awl": ["metal", 8.0], "copper_bead": ["metal", 4.0], "copper_fishhook": ["metal", 5.0], "copper_blade": ["metal", 10.0], "copper_knife": ["metal", 14.0],
+    "cast_knife_blade": ["metal", 11.0], "cast_chisel": ["metal", 9.0], "cast_axe_head": ["metal", 16.0], "cast_hoe_blade": ["metal", 12.0], "cast_adze_head": ["metal", 14.0], "cast_hammer_head": ["metal", 15.0], "cast_pick_head": ["metal", 18.0], "cast_sickle_blade": ["metal", 13.0], "cast_socketed_axe_head": ["metal", 16.0],
+    "copper_chisel": ["metal", 11.0], "copper_axe": ["metal", 20.0], "copper_hoe": ["metal", 15.0], "copper_adze": ["metal", 18.0], "copper_hammer": ["metal", 18.0], "copper_pick": ["metal", 22.0], "bronze_sickle": ["metal", 16.0], "socketed_axe": ["metal", 20.0], "bronze_saw": ["metal", 18.0]
+  },
+  "_materials_doc": "What a thing's main material changes (BronzeTrade; Block, 2026-12-28: bronze is the trade good that makes villages grow): the kind it counts as and what its worth above is multiplied by. Things cast in bronze share the copper ones' ids. As built until a playtest (question 107505).",
+  "materials": {
+    "bronze": {"kind": "bronze", "mult": 1.6}
   },
   "quality_mult": [0.6, 1.4],
   "_needs_doc": "How much a band wants each kind of thing (1 = as worth), times the season's own; 'full_h' is the hours of work of a kind they hold at which they want it half as much.",
   "needs": {
-    "kinds": {"food": 1.0, "salt": 1.4, "hides": 0.9, "stone": 0.7, "tools": 1.0, "pots": 1.3, "fuel": 0.8, "cloth": 1.4, "metal": 1.6, "ornaments": 1.5},
+    "kinds": {"food": 1.0, "salt": 1.4, "hides": 0.9, "stone": 0.7, "tools": 1.0, "pots": 1.3, "fuel": 0.8, "cloth": 1.4, "metal": 1.6, "bronze": 1.8, "ornaments": 1.5},
     "seasons": {
       "spring": {"food": 1.4, "fuel": 0.8, "hides": 0.8},
       "summer": {"food": 0.9, "fuel": 0.6, "hides": 0.9},
@@ -143,5 +183,37 @@
     "hide_near_m": 70.0,
     "max_shown": 4,
     "height_m": 32.0
+  },
+  "growth": {
+    "_doc": "Settlement growth and shrinking between visits (Block, question 2269 (a); SettlementGrowth). As built until a playtest (Block's rule, 2026-12-24).",
+    "supply_kinds": ["food", "fuel"],
+    "supply_goal_h": 12.0,
+    "grow_winters": 1,
+    "shrink_winters": 2,
+    "abandon_winters": 4,
+    "min_people": 2,
+    "max_people": 8,
+    "people_per_shelter": 2,
+    "max_extra_shelters": 2,
+    "specialist_roles": ["potter", "weaver", "smith"],
+    "specialist_goods": {
+      "potter": [{"item": "clay_pot", "count": [1, 2], "chance": 0.8}, {"item": "storage_jar", "count": [1, 1], "chance": 0.45}],
+      "weaver": [{"item": "cloth", "count": [1, 2], "chance": 0.7}, {"item": "thread", "count": [2, 5], "chance": 0.8}],
+      "smith": [{"item": "copper_awl", "count": [1, 2], "chance": 0.85}, {"item": "copper_knife", "count": [1, 1], "chance": 0.5}]
+    },
+    "raid_loss": 1,
+    "resettle_winters": 3,
+    "resettle_people": 3,
+    "resettle_clear_m": 16.0,
+    "bronze": {
+      "_doc": "What bronze does for a band's growth (question 107504; BronzeTrade): a band fed through the winter grows past max_people above only with bronze players brought it, one person for each person_h hours of it (a good bronze tool or so), up to max_people here; past the first it is a village and raises up to max_extra_shelters. wish and thanks: what its people say on E when food alone won't make them more; village: said on the first visit after it became one. Numbers as built until a playtest (question 107505).",
+      "kind": "bronze",
+      "person_h": 30.0,
+      "max_people": 14,
+      "max_extra_shelters": 4,
+      "wish": "\"We eat well, but food alone brings no one new. If we had bronze, others would come and live by us.\"",
+      "thanks": "\"Word of the bronze has gone round. If the winter is kind, there will be more of us in spring.\"",
+      "village": "%s is becoming a village: the bronze you brought them has drawn new families to their fires."
+    }
   }
 }

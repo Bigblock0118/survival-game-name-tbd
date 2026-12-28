@@ -128,6 +128,8 @@ static func choose(wp: Dictionary, rid: String) -> String:
 		return "That can't be made from this."
 	if HandAssembly.hands_only(r):
 		return HandAssembly.ground_refusal(r)   # joined in the hands, never on the ground (Block, 2026-12-26)
+	if StoneStriking.is_struck(rid):
+		return str(r["refuse"])   # struck in the hand on rock, never laid (Block, 2026-12-28)
 	if not metal_ok(r, wp["src"]):
 		return metal_refusal(r)   # the bronze saw (Block, question 3469)
 	var soft := stone_refusal(r, wp["src"])
@@ -218,7 +220,11 @@ static func edge_category(tool_id: String) -> String:
 
 
 static func tool_word(r: Dictionary) -> String:
+	if r.has("tool_metals"):
+		return IronGate.hammer_word()   # beating a bloom (IronGate)
 	if str(r.get("edge", "")) == "metal":
+		if str(r.get("form", "")) == "chisel":
+			return "a copper chisel"   # the timber frame's joints
 		if str(r.get("tool", "")) == "carve":
 			return "a copper knife or chisel"   # the juice press's screw thread
 		return "a copper adze" if str(r.get("form", "")) == "adze" else "a copper adze or axe"
@@ -705,6 +711,8 @@ static func progress(wp: Dictionary) -> float:
 		return Weaving.progress(wp)
 	if Coiling.is_coil(r):
 		return Coiling.progress(wp)
+	if Smithing.handles(wp):
+		return Smithing.progress(wp)
 	if is_steps(r):
 		var ss := stages(r)
 		var total := 0
@@ -731,6 +739,9 @@ static func mod_lines(wp: Dictionary, tool_id: String, tool_q: float, skill := 0
 	var n := int(wp.get("mistakes", 0))
 	if n > 0:
 		out.append(["%d mistake%s" % [n, "" if n == 1 else "s"], 1.0 - float(cfg["mistake_penalty"]) * n * Skills.mistake_mult(skill)])
+	var loose := HandMoves.quality_line(wp, skill)
+	if not loose.is_empty():
+		out.append(loose)
 	var fl := flaws_in_outline(wp) if r["kind"] == "pattern" else 0
 	if fl > 0:
 		out.append(["%d flaw%s inside the outline" % [fl, "" if fl == 1 else "s"], pow(1.0 - float(cfg["flaw_penalty"]), fl)])
@@ -800,6 +811,8 @@ static func output_stack(wp: Dictionary, extras: Dictionary, tool_id: String, to
 		(out["state"] as Dictionary).merge(r["state"], true)   # a snare tied from twine keeps its plies (Cords)
 	if (wp["src"] as Dictionary).has("tin"):
 		out["tin"] = wp["src"]["tin"]   # forged bronze keeps its tin share (Smelting.tin_in, question 3467)
+	if (wp["src"] as Dictionary).has("arsenic"):
+		out["arsenic"] = wp["src"]["arsenic"]
 	return out
 
 

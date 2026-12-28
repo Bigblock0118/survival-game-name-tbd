@@ -259,7 +259,7 @@ Split out of M4 and numbered like M3.1, so no other milestone moves. Much bigger
     **Honey-preserved food:** cooked meat or fish sealed in honey keeps about 3 months.
     **Honey flatbread:** acorn meal or cattail flour baked with honey.
     Every number is a first-draft choice, open to change.
-  - **Tie-ins on the plan, not built yet (asked for by Block):** overwintering and swarming seasons (need seasons); waxed tinder that resists damp (needs weather and rain); bowstring wax (with bows, Stage 2); wax polish for leather (with hide work); candles and fat lamps (M5) and lost-wax casting (M8) were already planned.
+  - **Tie-ins on the plan, not built yet (asked for by Block):** overwintering (swarming once a year is on main, `BeeForecast`); waxed tinder that resists damp (needs weather and rain); bowstring wax (with bows, Stage 2); wax polish for leather (with hide work); candles and fat lamps (M5) and lost-wax casting (M8) were already planned.
   - **Hive raiders (asked for by Block, 2026-12-16; first draft built on `claude/project-thread-777p0v`, 2026-12-21).** Block chose the badger and the brown bear together (2026-12-21), both as real animals (`HiveRaiders`, numbers in `data/animals.json` "hive_raiders").
     The **badger** (new species: night, forest, flees people) digs at hives on the ground: it eats a comb or two, and the brood with the last of them (the colony leaves), and leaves the hive tipped over; a tipped hive makes no comb until E sets it upright.
     A hive set on a post or wall top, a metre or more above the ground on every side ("raised", worked out when it is set down), is out of a badger's reach.

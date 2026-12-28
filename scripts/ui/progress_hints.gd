@@ -24,11 +24,13 @@ extends RefCounted
 
 const SECTION := "hints"
 const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "drill", "fire", "timber", "hafted", "shelter",
-	"pottery", "copper", "charcoal", "crucible", "mould", "casting", "tin", "furnace", "bronze", "bronze_tools"]
+	"pottery", "copper", "charcoal", "crucible", "mould", "casting", "tin", "furnace", "bronze", "bronze_tools",
+	"iron_ore", "iron_bloom", "iron_tools"]
 ## The copper age steps after the shelter (asked for by Block, 2026-12-18):
 ## each is done by carrying anything it or a later step makes.
 const FIRED := ["clay_pot", "clay_bowl", "storage_jar", "water_jar", "pot_lid", "clay_lamp", "potsherd", "grog", "fireclay", "unfired_crucible", "fireclay_pot"]
-const COPPER_FINDS := ["malachite_grains", "copper_ore", "native_copper", "crushed_ore", "picked_ore"]
+const COPPER_FINDS := ["malachite_grains", "copper_ore", "native_copper", "crushed_ore", "picked_ore",
+	"grey_copper_ore", "picked_grey_ore"]
 const CAST := ["copper_axe", "copper_knife", "copper_chisel", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "copper_cake"]
 ## The bronze steps after the first casting (the spawn-to-bronze path page,
 ## 2026-12-24): tin is carried (black sand, washed stone, an ingot or a piece),
@@ -38,16 +40,21 @@ const TIN_FINDS := ["tin_sand", "tin_stone", "tin_cake", "tin_piece"]
 const TIN_INGOTS := ["tin_cake", "tin_piece"]
 const FURNACE_PARTS := ["furnace_lining", "tuyere", "furnace_shaft"]
 const BRONZE_TOOLS := ["bronze_sickle", "bronze_saw", "socketed_axe", "smith_tongs"]
+## The iron steps after bronze (asked for by Block, 2026-12-28): iron ore
+## (raw or roasted), a bloom pulled from the bloomery, and wrought iron worked
+## into a bar, part or tool. Iron bars and tools reuse copper item ids with
+## material "wrought_iron", so `facts` checks stack materials (`iron_carried`).
+const IRON_ORES := ["bog_iron_ore", "hematite_ore", "limonite_ore", "roasted_bog_iron", "roasted_hematite", "roasted_limonite"]
+const ROASTED_IRON_ORES := ["roasted_bog_iron", "roasted_hematite", "roasted_limonite"]
 const FIRE_NEAR_M := 8.0
 const CHERT_ITEMS := ["chert_nodule", "chert_flake", "chert_core", "stone_hand_axe", "stone_axe_head", "scraper", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
 const SHELTERED := ["shelter", "solid_shelter"]
-## Pieces that make a wall a roof can sit on (`Roofs.is_wall_top`); brush walls
-## seal a gap but carry no roof, so they are left out (the shelter path review,
-## 2026-12-24: brush walls, cob and wall logs were not counted).
-const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
-	"wall_log", "cob", "wattle_daub_block", "log_block", "mud_brick_block", "plank_block", "stone_block", "brick_block"]
-const DOORS := ["hurdle_door", "plank_door"]
+## Pieces that make a wall of a shelter (the shelter path review, 2026-12-24:
+## cob and wall logs were not counted; brush walls carry a light roof since
+## 2026-12-28, Block).
+const WALL_PIECES := ["brush_wall", "wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
+	"wall_log", "cob", "wattle_daub_block", "log_block", "rough_log_block", "mud_brick_block", "plank_block", "stone_block", "brick_block"]
 const EVENING_H := 15.0       # from here the steps to a fire say "Before dark"
 const NIGHT_FROM_H := 18.0     # the first-night lines show from dusk ...
 const NIGHT_TO_H := 7.0        # ... to after dawn
@@ -57,6 +64,9 @@ const COMPASS := ["east", "south-east", "south", "south-west", "west", "north-we
 var dismissed := {}          # step id -> true (hidden with H)
 var reached := {}            # sticky steps reached this session ("fire", "shelter")
 var persist := true          # tests pass false so the settings file is left alone
+var first_tips := FirstTips.new()   # the tips for added content, once each
+var _night_seen := {}        # post-shelter night line id -> night number last shown
+var _active_night := ""      # post-shelter night line currently showing (keeps it up until resolved or dismissed)
 
 
 func _init(load_settings := true) -> void:
@@ -67,6 +77,8 @@ func _init(load_settings := true) -> void:
 	if cf.load(Units.SETTINGS_PATH) == OK:
 		for id in cf.get_value(SECTION, "dismissed", []):
 			dismissed[str(id)] = true
+		for id in cf.get_value(SECTION, "met", []):
+			first_tips.met[str(id)] = true
 
 
 # --- facts -------------------------------------------------------------------
@@ -161,6 +173,9 @@ static func done_steps(f: Dictionary) -> Dictionary:
 	d["furnace"] = _has_any(have, TIN_INGOTS)
 	d["bronze_tools"] = _has_any(have, BRONZE_TOOLS)
 	d["bronze"] = bool(f.get("bronze", false)) or bool(d["bronze_tools"])
+	d["iron_ore"] = _has_any(have, IRON_ORES)
+	d["iron_bloom"] = have.has("iron_bloom")
+	d["iron_tools"] = bool(f.get("iron", false))
 	return d
 
 
@@ -218,7 +233,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 			# Struck from a hard bank cobble on rock (Block, 2026-12-25), a knapping
 			# stone like the chert (the same item, Block, 2026-12-25).
 			if have.has("chert_nodule"):
-				return "Right-click a granite, quartzite or basalt cobble onto solid rock, press E and strike it into a hammerstone."
+				return "Hold a granite, quartzite or basalt cobble and left click solid rock to strike it into a hammerstone."
 			return "Pick up a granite, quartzite or basalt cobble by a stream (right click): it makes a hammerstone."
 		"chert":
 			var oc := nearest_outcrop(pos, f.get("outcrops", PackedVector2Array(WorldGenerator.OUTCROPS)))
@@ -237,40 +252,50 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "Right-click tinder onto the ground, add 3 or 4 dry sticks, then hold left click on it with the drill."
 		"timber":
 			if not _has_action(have, "chop"):
-				return "Sticks burn out in minutes. Knap a hand axe, cut dry raw timber from a dead fallen log: it burns for hours."
-			return "Sticks burn out in minutes. Cut dry raw timber from a dead fallen log with your axe: it burns for hours."
+				return "Sticks burn out fast. Knap a hand axe and cut timber from a dry dead log: it burns for hours."
+			return "Sticks burn out fast. Use your axe to cut timber from a dry dead log: it burns for hours."
 		"hafted":
 			return str(hafted_hint(have)[1])
 		"shelter":
 			return str(shelter_hint(have)[1])
 		"pottery":
-			return "Shift+right-click to lay clay. Choose a pot, coil and smooth its walls, let it dry, then fire it in a pit."
+			return "Dig clay at a pond or stream bed. Shift+right-click to lay it down, coil a pot, dry and pit-fire it."
 		"copper":
 			if have.has("panning_dish"):
-				return "Pan stream gravel for a few green grains. Look upstream for ore to mine, crush and wash with the dish."
-			return "A shallow dish carved from dry raw timber would show what a stream's gravel carries."
+				return "Pan stream gravel for green copper grains, then look upstream for the ore. Crush and wash what you mine."
+			return "Carve a panning dish from dry timber to find out what is in a stream's gravel."
 		"charcoal":
-			return "Seal a woodpile with loads of earth. Push a lit torch through the earth to start the charcoal mound."
+			return "To make charcoal, cover a woodpile with earth, then push a lit torch into it."
 		"crucible":
 			if not _has_any(have, ["potsherd", "grog", "fireclay"]):
-				return "Chip a hammerstone hollow to make a mortar. Break a fired pot and grind the potsherds into grog for fireclay."
-			return "Fireclay coiled into a small, thick cup and pit-fired would make a crucible to melt copper in."
+				return "Make a mortar by chipping a hollow into a stone. Grind broken pot sherds in it to get grog for fireclay."
+			return "A small, thick cup coiled from fireclay and pit-fired makes a crucible for melting copper."
 		"mould":
-			return "A hollow chipped into a sandstone slab, or cut in clay and fired, would give molten copper a shape."
+			return "For a mould to shape copper, chip a hollow in a sandstone slab, or cut one in clay and fire it."
 		"casting":
-			return "Melt over charcoal. Carry tongs and right-click the fire with a mould. Hammer, grind and haft the axe head."
+			return "Melt copper over charcoal: carry tongs and right-click the fire with a mould. Then hammer, grind and haft."
 		"tin":
 			if have.has("tin_sand"):
-				return "Carry two handfuls of black tin sand and swirl the panning dish in water: tin stone stays behind."
-			return "Copper alone stays soft. Tin lies on a granite moor, far away: pan its streams for heavy black sand."
+				return "With two handfuls of black tin sand, swirl your panning dish in water. The tin stone stays behind."
+			if bool(f.get("worn_copper", false)):
+				return "A copper smith at a camp can make your worn copper tool like new. Ask the people at any camp the way."
+			return "Copper alone is soft. To harden it, find tin: pan the streams of a far granite moor for black sand."
 		"furnace":
 			if _has_all(have, FURNACE_PARTS):
-				return "Stack lining, tuyere and shaft on a fire pit, add tin stone and charcoal, and work the bellows."
-			return "Tin stone melts only in a shaft furnace: pit-fire a fireclay lining, tuyere and shaft (guide: Furnaces)."
+				return "Stack the lining, tuyere and shaft on a fire pit. Add tin stone and charcoal, then work the bellows."
+			return "Tin stone needs a shaft furnace. Pit-fire a fireclay lining, tuyere and shaft (guide: Furnaces)."
 		"bronze":
-			return "Melt tin into copper in a crucible, about 1 part to 9, and cast it in your moulds: bronze is harder."
+			return "For harder bronze, melt 1 part tin with 9 parts copper in a crucible and cast it in your moulds."
 		"bronze_tools":
-			return "Bronze means a metal hammer, anvil forging, a whetstone, sickle, saw and socketed axe (guide: Bronze working)."
+			return "Bronze brings a metal hammer, anvil work, a whetstone, sickle, saw and socketed axe (guide: Bronze working)."
+		"iron_ore":
+			return "Look for iron ore in shale and slate beds, or for bog iron in fens (guide: Slate and iron ore, Bog iron)."
+		"iron_bloom":
+			if _has_any(have, ROASTED_IRON_ORES):
+				return "Smelt your roasted ore in a clay bloomery with charcoal and bellows to get a bloom (guide: Bloomery)."
+			return "Smelt ore with charcoal in a clay bloomery to get a bloom. Roasting it first helps (guide: Bloomery)."
+		"iron_tools":
+			return "Beat the hot bloom on an anvil beside a forge with a blower to make iron bars and tools (guide: Forge)."
 	return ""
 
 
@@ -282,21 +307,27 @@ static func text_for(step: String, f: Dictionary) -> String:
 static func hafted_hint(have: Dictionary) -> Array:
 	if not have.has("cordage"):
 		if have.has("nettle_stalks"):
-			return ["hafted_cordage", "Leave nettle stalks on the ground a day to ret, then lay them down and press E to twist cordage."]
-		return ["hafted_cordage", "Nettle stalks (E on nettles) left on the ground a day twist into cordage; 4 cut grass make weaker cordage."]
+			return ["hafted_cordage", "Lay nettle stalks on the ground for a day to ret, then press E on them to twist them into cordage."]
+		return ["hafted_cordage", "For cordage, press E on nettles and leave the stalks a day. Or use 4 cut grass for weaker cordage."]
+	# An unfinished piece in the pack: its first parts are already in it. It
+	# may be another tool than the axe, so no part is assumed.
+	if have.has(HandAssembly.PIECE):
+		return ["hafted_bind", "Hold the unfinished tool, its next part (an axe: cordage) in the off-hand (F): hold R and look over the marks."]
 	if not have.has("stone_axe_head"):
-		return ["hafted_head", "Lay a chert stone on rock, press E and knap a stone axe head with the hammerstone."]
+		return ["hafted_head", "Lay another knapping stone on rock, press E and knap it into a Notched stone axe head."]
 	if not have.has("haft"):
-		return ["hafted_haft", "Lay a stick down, press E and carve an axe haft with a sharp flake."]
-	return ["hafted_bind", "Lay the axe head down, press E, choose Hafted stone axe and work it with a flake: haft and cordage bind it."]
+		return ["hafted_haft", "Lay a stick down, press E and use a sharp flake to carve it into an axe haft."]
+	# Joined in the hands only (Block, 2026-12-26; HandAssembly): the hint used
+	# to say press E, which the game refuses (the early hurdles check, 2026-12-28).
+	return ["hafted_bind", "Axe head in your off-hand (F), haft in hand: hold R and look over the marks. Then the same with cordage."]
 
 
 ## The shelter step in parts (asked for by the M5 work: building is hard to
 ## find): [sub-id, text] for the next missing piece, poles and withies, then
-## wattle walls, then a covering, then closing the room with a door. A narrow
-## hut takes its covering straight on a wall or post top, so no rafters are
-## asked for (the guide's "Roofs"; the night-3 path review, 2026-12-24), and
-## reed thatch is tied with rushes, so cordage isn't either.
+## walls, then a covering, then closing the sides. A narrow hut takes its
+## covering straight on a wall or post top, so no rafters are asked for (the
+## guide's "Roofs"; the night-3 path review, 2026-12-24). A door is named as a
+## later upgrade, since a room with an open doorway already counts as a shelter.
 ## Each sub-id is hidden with H on its own.
 static func shelter_hint(have: Dictionary) -> Array:
 	var walls := _has_any(have, WALL_PIECES)
@@ -304,21 +335,21 @@ static func shelter_hint(have: Dictionary) -> Array:
 	for id in have:
 		if GameData.item(str(id)).has("roof_cover"):
 			cover = true
-	if walls and cover:
-		if not _has_any(have, DOORS) and not have.has("cordage"):
-			# A hurdle door is tied with cordage; reed thatch isn't, so a
-			# player can get here with none (the shelter path review).
-			return ["shelter_door", "Close the room with walls and a door: a hurdle door wants 2 cordage (nettles retted a day, or cut grass)."]
-		return ["shelter", "Close every side with walls and a hurdle door under the roof: a closed room holds the night's warmth."]
-	if walls:
-		return ["shelter_cover", "Right-click boughs or thatch (reeds tied with rushes) onto a wall or pole upright; narrow huts need no rafters."]
+	# The fastest kind (Block, on a card, 2026-12-28): spade-cut blocks place
+	# straight as walls and roof.
+	if not walls and (have.has("sod_block") or have.has("dirt_block")):
+		return ["shelter_earth", "Right-click sod or dirt blocks to build walls two high, then add a roof. An open doorway is fine."]
 	# The cheap kind (Block, question 95103): brush walls and boughs need no
 	# weaving, so they get their own line once the player holds either.
-	if have.has("brush_wall") or (have.has("boughs") and have.has("pole_upright")):
-		return ["shelter_brush", "Set brush walls between pole uprights, then right-click boughs onto the pole tops for a roof."]
+	if have.has("brush_wall") or (not walls and have.has("boughs") and have.has("pole_upright")):
+		return ["shelter_brush", "Put brush walls on three sides of one block. Then, from outside, right-click boughs onto their tops."]
+	if walls and cover:
+		return ["shelter", "Wall in the sides under your roof. An open doorway is fine, and you can add a door later for warmth."]
+	if walls:
+		return ["shelter_cover", "Right-click boughs or thatch (reeds and rushes) onto walls or pole uprights. Narrow huts need no rafters."]
 	if int(have.get("withies", 0)) > 0 and int(have.get("pole", 0)) > 0:
-		return ["shelter_wattle", "Willow rods woven between poles make a wattle panel, a wall for a shelter."]
-	return ["shelter_poles", "Cheapest shelter: brush walls and a bough roof on pole uprights. Or weave willow rods on poles into wattle."]
+		return ["shelter_wattle", "Weave willow rods between poles to make a wattle panel, which works as a shelter wall."]
+	return ["shelter_poles", "Quickest shelter: cut sod or dirt blocks with a wooden spade. Brush walls or woven willow rods also work."]
 
 
 ## Steps on the way to the first fire (they say "Before dark" in the evening).
@@ -332,20 +363,43 @@ static func is_night(hour: float) -> bool:
 
 
 ## The first night (Block, 2026-12-19: guide the player through it): once a
-## fire has been lit and before there is a shelter, at night, [id, text] to
-## stay by the fire, load it with wood before sleeping, or sleep beside it;
-## [] otherwise. f["fire_h"] is the most game hours of wood left in a lit fire
-## near the player (facts).
+## fire has been lit, at night, [id, text] to stay by the fire, load it with
+## wood before sleeping, or sleep beside it; [] otherwise. Once a shelter is
+## built, the low/dead fire lines still show, worded for the shelter's fire,
+## and `hint` keeps each rare (at most once a night per line, hidden by H).
+## f["fire_h"] is the most game hours of wood left in a lit fire near the
+## player (facts).
 static func night_hint(f: Dictionary, done: Dictionary) -> Array:
-	if not bool(done.get("fire", false)) or bool(done.get("shelter", false)) or not is_night(float(f.get("hour", 12.0))):
+	if not bool(done.get("fire", false)) or not is_night(float(f.get("hour", 12.0))):
+		return []
+	if bool(done.get("shelter", false)):
+		if not bool(f.get("fire", false)):
+			return ["night_shelter_back", "Your shelter gets cold at night without heat. Light a fire by it, or go back to the one there."]
+		if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
+			if _has_spade(f):
+				return ["night_shelter_load", "The fire by your shelter is low, so load it with wood before you sleep, or bank the embers with your spade."]
+			return ["night_shelter_load", "The fire by your shelter is low, so load it with wood before you sleep (Shift+right-click adds the stack)."]
 		return []
 	if not bool(f.get("fire", false)):
-		return ["night_back", "Night is cold away from a fire: go back to yours, or light a new one, and stay beside it."]
+		return ["night_back", "Nights are cold away from a fire. Go back to yours, or light a new one, and stay beside it."]
 	if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
-		if int(f.get("have", {}).get("wooden_spade", 0)) > 0:
-			return ["night_load", "Load the fire before you sleep (Shift+right-click puts on a whole stack), or bank its embers with your spade."]
-		return ["night_load", "Load the fire before you sleep: right-click raw timber or dry sticks on it (Shift puts on the whole stack)."]
-	return ["night_sleep", "The fire will last: sleep beside it on leaf litter (E under oaks to gather, E on the bed) or on the ground (Z)."]
+		if _has_spade(f):
+			return ["night_load", "Add more wood before you sleep (Shift+right-click adds a whole stack), or bank the embers with your spade."]
+		return ["night_load", "Add wood before you sleep: right-click timber or dry sticks on the fire (Shift adds the whole stack)."]
+	return ["night_sleep", "The fire will last. Sleep beside it on the ground (Z), or on a bed of leaf litter gathered under oaks (E)."]
+
+
+## Which night index `f` belongs to (evening 18:00..23:59 and following
+## morning 00:00..06:59 share one night id).
+static func night_id(f: Dictionary) -> int:
+	var day := int(f.get("day", 0))
+	return day if float(f.get("hour", 12.0)) >= NIGHT_FROM_H else day - 1
+
+
+## A spade that can bank a fire's embers is carried.
+static func _has_spade(f: Dictionary) -> bool:
+	var have: Dictionary = f.get("have", {})
+	return int(have.get("wooden_spade", 0)) + int(have.get("iron_shod_spade", 0)) > 0
 
 
 ## A hint for what is in the hand, before the ladder: clay and limestone
@@ -359,9 +413,9 @@ static func held_hint(f: Dictionary) -> Array:
 		"clay":
 			# The pot first: this line hides the ladder's pottery step while clay
 			# is held (the held-item review, 2026-12-24).
-			return ["lay_clay", "Laid with Shift+right-click, clay coils into a pot: press E on it. Later it makes chimney blocks too."]
+			return ["lay_clay", "Shift+right-click to lay clay down, then press E on it to coil a pot. Later it makes chimney blocks too."]
 		"limestone_rubble":
-			return ["lay_limestone", "Laid with Shift+right-click instead of placed, limestone rubble could become a fat lamp."]
+			return ["lay_limestone", "Shift+right-click lays limestone rubble down to craft with: it can be made into a fat lamp."]
 	return []
 
 
@@ -377,7 +431,7 @@ static func map_hint(f: Dictionary, done: Dictionary) -> Array:
 			return []
 	if int(have.get("birch_bark", 0)) <= 0 or not _has_action(have, "carve"):
 		return []
-	return ["map_first", "Birch bark and a sharp edge make a map: lay the bark (Shift+right-click) and scratch it. In your map slot it maps the land as you walk."]
+	return ["map_first", "You can make a map: lay birch bark (Shift+right-click) and scratch it with a sharp edge. In your map slot it records where you walk."]
 
 
 ## Pelts and hides (the pelt-to-clothes review, 2026-12-24: no hint ever
@@ -406,12 +460,12 @@ static func pelt_hint(f: Dictionary, done: Dictionary) -> Array:
 			fresh = true
 	if fresh:
 		if not _has_action(have, "scrape"):
-			return ["pelt_scrape", "A fresh pelt rots in a few days: knap a stone scraper from chert, then lay the pelt down (right-click), press E and scrape it."]
-		return ["pelt_scrape", "A fresh pelt rots in a few days: right-click it onto the ground, press E and scrape the flesh off with your scraper."]
+			return ["pelt_scrape", "A fresh pelt rots in a few days, so knap a stone scraper from chert. Then right-click the pelt down, press E and scrape it."]
+		return ["pelt_scrape", "A fresh pelt rots in a few days. Right-click it onto the ground, press E and scrape the flesh off with your scraper."]
 	if scraped:
-		return ["pelt_tan", "On a drying rack a scraped pelt dries into rawhide. Laid down (E) and brain-tanned, it smokes into fur (dehair a hide first for leather)."]
+		return ["pelt_tan", "Dry a scraped pelt on a rack to get rawhide. Or lay it down, press E to brain-tan it, then smoke it into fur. For leather, dehair a hide first."]
 	if tanned:
-		return ["pelt_smoke", "Hang the brain-tanned pelt on a drying rack right beside a burning fire: the smoke sets the tan into soft fur or leather."]
+		return ["pelt_smoke", "Hang the brain-tanned pelt on a drying rack next to a burning fire. The smoke turns it into soft fur or leather."]
 	return []
 
 
@@ -424,7 +478,7 @@ static func fish_hint(f: Dictionary, done: Dictionary) -> Array:
 		return []
 	if int(f.get("have", {}).get("fish_raw", 0)) <= 0:
 		return []
-	return ["fish_keep", "Raw fish spoils within a day: hang it on a drying rack to dry, or on a rack beside a fire to smoke it."]
+	return ["fish_keep", "Raw fish spoils within a day. Hang it on a drying rack to dry it, or put the rack by a fire to smoke it."]
 
 
 ## Warm clothes (Block, question 4531): once a shelter is built, the first
@@ -438,7 +492,7 @@ static func cold_hint(f: Dictionary, done: Dictionary) -> Array:
 		return []
 	if not bool(f.get("cold", false)) and not bool(done.get("cold", false)):
 		return []
-	return ["cold_clothes", "Starting clothes keep little warmth: scraped, brain-tanned and smoked hides make fur and leather clothes (field guide: Clothing)."]
+	return ["cold_clothes", "Your starting clothes are thin. Scrape, brain-tan and smoke hides to make warm fur and leather (field guide: Clothing)."]
 
 
 ## True when a worn piece gives warmth and isn't one of the clothes a game
@@ -462,6 +516,26 @@ static func bronze_carried(inv: Dictionary) -> bool:
 	return false
 
 
+## True when the player carries a copper tool worn past half that a copper
+## smith would take in (Smithies; Block, 2026-12-28).
+static func worn_copper(inv: Dictionary) -> bool:
+	for st in carried_stacks(inv):
+		if Smithies.casts().has(str(st["item"])) and absf(Durability.fraction(st) - 0.25) <= 0.25 and not Smithies.mended_piece(st).is_empty():
+			return true
+	return false
+
+
+## True when the player carries worked wrought iron: an iron bar, sheet, wire,
+## nail, head, tool, tongs, anvil or fan (any wrought_iron stack except a raw
+## bloom). Checks the stack's material via Bloomery.is_iron so copper or bronze
+## items that share the same id never count as iron.
+static func iron_carried(inv: Dictionary) -> bool:
+	for st in carried_stacks(inv):
+		if Bloomery.is_iron(st) and str(st.get("item", "")) != "iron_bloom":
+			return true
+	return false
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
@@ -470,17 +544,31 @@ static func bronze_carried(inv: Dictionary) -> bool:
 static func facts(authority: GameAuthority, pid: int, target: Dictionary, structure: Dictionary) -> Dictionary:
 	var inv := authority.inventory(pid)
 	var held = Inventory.held(inv)
+	var aim_entity := ""   # what is looked at, for the first-time tips
+	var aim_blocks: Array = []
+	if str(target.get("kind", "")) == "entity" and authority.entities != null:
+		aim_entity = str(authority.entities.get_entity(int(target.get("id", -1))).get("type", ""))
+	elif str(target.get("kind", "")) == "voxel" and target.has("micro"):
+		var mc: Vector3i = target["micro"]
+		var bm := authority.world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+		if bm != VoxelDefs.SUBDIV:
+			aim_blocks.append(BlockRegistry.type_name(bm))
+		if target.has("material"):
+			aim_blocks.append(BlockRegistry.type_name(int(target["material"])))
 	var pos: Vector3 = authority.players.get(pid, {}).get("pos", Vector3.ZERO)
 	var fire_ids: Array = []
 	var fire_h := 0.0   # the most wood left in a lit fire near (night_hint)
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
 		fire_h = maxf(fire_h, Fires.hours_left(e))
-	return {"have": carried(inv), "bronze": bronze_carried(inv), "held": "" if held == null else str(held["item"]),
+	return {"have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "worn_copper": worn_copper(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
+		"day": floori(authority.clock.hours / 24.0) if authority.clock != null else 0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
+		"timber_house": bool((structure.get("timber", {}) as Dictionary).get("done", false)),
 		"dressed": dressed_warm(inv),
+		"aim_entity": aim_entity, "aim_blocks": aim_blocks,
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}
 
 
@@ -499,8 +587,22 @@ func hint(f: Dictionary) -> Dictionary:
 	if not held.is_empty() and not dismissed.has(held[0]):
 		return {"id": held[0], "text": held[1]}
 	var night := night_hint(f, done)
-	if not night.is_empty() and not dismissed.has(night[0]):
-		return {"id": night[0], "text": night[1]}
+	if not night.is_empty():
+		var nid := str(night[0])
+		if nid.begins_with("night_shelter_"):
+			var nidx := night_id(f)
+			if not dismissed.has(nid) and (_active_night == nid or int(_night_seen.get(nid, -999)) != nidx):
+				_active_night = nid
+				_night_seen[nid] = nidx
+				return {"id": nid, "text": night[1]}
+			if _active_night == nid:
+				_active_night = ""
+		else:
+			_active_night = ""
+			if not dismissed.has(nid):
+				return {"id": nid, "text": night[1]}
+	else:
+		_active_night = ""
 	var step := next_step(done)
 	var cold := cold_hint(f, done)
 	if not cold.is_empty():
@@ -516,6 +618,13 @@ func hint(f: Dictionary) -> Dictionary:
 	var first_map := map_hint(f, done)
 	if not first_map.is_empty() and not dismissed.has(first_map[0]) and not before_fire(step):
 		return {"id": first_map[0], "text": first_map[1]}
+	# The first time something added is met, its own tip comes before the ladder.
+	if not before_fire(step) and not bool(f.get("asleep", false)):
+		var first := first_tips.next(f, dismissed, GameData.tips())
+		if first.get("saved", false):
+			_save()
+		if first.has("text"):
+			return {"id": first["id"], "text": first["text"]}
 	var id := step
 	if step == "shelter":
 		id = str(shelter_hint(f.get("have", {}))[0])
@@ -524,7 +633,9 @@ func hint(f: Dictionary) -> Dictionary:
 	# The steps up to the first fire are the start steps' job now (Block,
 	# 2026-12-26: "couldn't we remove the original tips?"): the ladder starts
 	# at what comes after the fire.
-	if step == "" or before_fire(step) or dismissed.has(id):
+	# While the shelter start step shows it says how to build one, so only the
+	# shelter line waits for it (StartTips.hint_beside).
+	if step == "" or before_fire(step) or dismissed.has(id) or (step == "shelter" and bool(f.get("shelter_step", false))):
 		return {}
 	return {"id": id, "text": text_for(step, f)}
 
@@ -534,6 +645,8 @@ func dismiss(step: String) -> void:
 	if step == "":
 		return
 	dismissed[step] = true
+	if step.begins_with(FirstTips.PREFIX):
+		first_tips.dismissed(step)
 	_save()
 
 
@@ -545,6 +658,7 @@ static func on() -> bool:
 ## Turning hints on again in Options shows the hidden ones again.
 func show_hidden() -> void:
 	dismissed.clear()
+	first_tips.forget()
 	_save()
 
 
@@ -554,4 +668,5 @@ func _save() -> void:
 	var cf := ConfigFile.new()
 	cf.load(Units.SETTINGS_PATH)
 	cf.set_value(SECTION, "dismissed", dismissed.keys())
+	cf.set_value(SECTION, "met", first_tips.met.keys())
 	cf.save(Units.SETTINGS_PATH)

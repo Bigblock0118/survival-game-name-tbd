@@ -224,7 +224,7 @@ static func _finish(a: GameAuthority, pid: int, item: String, out: Dictionary, b
 			out["why"] = "Something is in the way."
 			return out
 	var rec := {"kind": out["kind"], "dir": d, "blocks": blocks, "limit_m": limit, "pitch": out.get("pitch", ""), "length_m": length_m}
-	var why := why_not(world, rec)
+	var why := BeamBrackets.brace(a, pid, out, rec, why_not(world, rec))   # iron brackets in the off hand
 	out["span_m"] = span_of(world, rec)
 	if why != "":
 		out["why"] = why
@@ -365,6 +365,7 @@ static func place(a: GameAuthority, pid: int, _addr: String, item: String, targe
 		rec["pitch"] = plan["pitch"]
 	else:
 		rec["level"] = plan["level"]
+	BeamBrackets.take(a, pid, plan, stacks)
 	a.beams[id] = rec
 	for i in blocks.size():
 		var bb: Vector3i = blocks[i]
@@ -398,11 +399,11 @@ static func why_not(world: VoxelWorld, rec: Dictionary) -> String:
 	var n := blocks.size()
 	var bear := _bearings(world, rec)
 	if bear.is_empty() or bear[0] > 0.5 or bear[bear.size() - 1] < n - 0.5:
-		# A pole upright is too slight for a hewn beam (Block, question 1143):
+		# A pole upright or brush wall is too slight for a hewn beam (question 1143):
 		# say so when the beam would rest on one.
 		var with_poles := _bearings(world, rec, false)
 		if not with_poles.is_empty() and with_poles[0] <= 0.5 and with_poles[with_poles.size() - 1] >= n - 0.5:
-			return "A pole upright is too slight to carry a hewn beam: rest it on a wooden post, a wall or a block."
+			return "A pole upright or brush wall is too slight to carry a hewn beam: rest it on a wooden post, a stronger wall or a block."
 		if bear.is_empty() or bear[0] > 0.5:
 			return "The beam needs something to rest its start on: a block, a post or a wall."
 		return "The beam needs something to rest its far end on."
@@ -522,6 +523,8 @@ static func describe(a: GameAuthority, b: Vector3i) -> String:
 		Units.length(float(rec["span_m"]), 1), Units.length(float(rec["limit_m"]), 1)]
 	if rec.get("kind", "") == "rafter":
 		line += ", pitch %s" % str(rec["pitch"]).replace("_", ":")
+	if BeamBrackets.braced(rec):
+		line += ", braced with iron"
 	return line
 
 

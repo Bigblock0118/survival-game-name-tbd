@@ -18,6 +18,7 @@ extends RefCounted
 
 const SURFACE_SHADER := "res://scripts/entities/surface_textured.gdshader"
 const META := "survival_animal_model_materials"
+const JELLY_SHADER := preload("res://scripts/entities/jelly.gdshader")
 const PIX := "surface.pix"
 ## surface.pix averages about this grey, so part colours are divided by it.
 const PIX_MEAN := 0.87
@@ -29,6 +30,7 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"cod", "herring", "flounder", "edible_crab", "lobster",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "eider", "gull", "puffin",
+	"sand_eel", "stickleback", "sand_goby", "hermit_crab",   # ShoreLifeModels
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale", "grey_seal", "harbour_seal", "walrus", "eurasian_otter", "orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel", "veined_squid", "curled_octopus", "elk", "lynx", "capercaillie"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
@@ -37,9 +39,10 @@ const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder"
 	"orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel", "veined_squid", "curled_octopus",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
-	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon"]
+	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon",
+	"sand_eel", "stickleback", "sand_goby", "hermit_crab"]
 ## The stranded whale lies belly down on the beach, as they wash up.
-const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus"]
+const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus", "sand_goby", "hermit_crab"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -103,6 +106,9 @@ const LOOK := {
 	# down the spine, a pale ring round the muzzle, long pale horns, dark tips.
 	"aurochs": {"px": 0.06, "flat": Color(0.16, 0.12, 0.1),
 		"pale": Color(0.78, 0.7, 0.56), "dark": Color(0.08, 0.07, 0.06), "horn": Color(0.86, 0.8, 0.66)},
+	# Cattle bred from aurochs (CattleModels): one pale coat, tinted.
+	"cattle": {"px": 0.05, "flat": Color(0.8, 0.76, 0.7),
+		"pale": Color(0.84, 0.72, 0.62), "dark": Color(0.12, 0.1, 0.09), "horn": Color(0.86, 0.8, 0.66)},
 	# The taiga's animals (asked for by Kyle, 2026-12-24): the elk, dark
 	# brown with pale grey-brown legs and palmate antlers; the lynx, sandy grey
 	# with dark spots, a black-tipped stub tail and ear tufts; the
@@ -230,6 +236,24 @@ static func has_model(species: String) -> bool:
 	return species in SPECIES
 
 
+## What a live animal's look depends on besides its size: a change means its
+## model is built again (EntityViews), and one far mesh is shared per value
+## (AnimalFar).
+static func look_key(e: Dictionary) -> String:
+	var sp := str(e.get("species", ""))
+	var key := "%s|%s" % [sp, Husbandry.is_young(e)]
+	if Leading.is_flock(e) and Leading.has_halter(e):
+		key += "|halter"
+	if Cattle.is_line(e):
+		var g := Cattle.gear_of(e)
+		key += "|%d|%s%s%s" % [Cattle.coat_of(e) if Cattle.is_cattle(e) else -1, g["halter"], g["yoke"], g["pulling"]]
+		if g["saddle"]:
+			key += "|saddle"
+			for st in g["cargo"]:
+				key += "|" + str((st as Dictionary).get("item", ""))
+	return key
+
+
 ## The model for an "animal" or "carcass" entity, or null for a species
 ## without one. steps_total: the carcass's number of butchery steps (from
 ## Butchery.steps(e).size()), so its look follows the work done.
@@ -248,6 +272,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		# down on chicks, stripes on piglets, no horns or tusks, a big head.
 		# A young one's carcass keeps that look and its small size.
 		"young": Husbandry.is_young(e),
+		"halter": Leading.has_halter(e),
+		"gear": Cattle.gear_of(e),
 	}
 	if dead:
 		# Going off: duller and greyer-green, darker still once rotten.
@@ -310,7 +336,15 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		"bear":
 			_bear(body, ctx, rig)
 		"aurochs":
-			_aurochs(body, ctx, rig)
+			if Cattle.is_cattle(e) or bool(ctx["young"]):
+				ctx["sp"] = "cattle"
+				var coat := Cattle.coat_of(e) if Cattle.is_cattle(e) else 0   # wild calves are red
+				if bool(ctx["young"]):
+					CattleModels.calf(body, ctx, rig, coat)
+				else:
+					CattleModels.grown(body, ctx, rig, coat)
+			else:
+				_aurochs(body, ctx, rig)
 		"elk":
 			_elk(body, ctx, rig)
 		"lynx":
@@ -388,6 +422,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_rudd(body, ctx, rig)
 		"sturgeon":
 			_sturgeon(body, ctx, rig)
+		"sand_eel", "stickleback", "sand_goby", "hermit_crab":
+			ShoreLifeModels.fill(body, sp, int(e.get("id", 0)), rig)   # beaches and tide pools (Kyle, 2026-12-28)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -419,7 +455,9 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"veined_squid": Vector3(0.1, 0.1, 0.55), "curled_octopus": Vector3(0.5, 0.12, 0.5),
 		"arctic_char": Vector3(0.07, 0.1, 0.42), "chub": Vector3(0.07, 0.11, 0.42), "dace": Vector3(0.03, 0.06, 0.22),
 		"minnow": Vector3(0.014, 0.02, 0.08), "bullhead": Vector3(0.03, 0.03, 0.13), "barbel": Vector3(0.09, 0.11, 0.62),
-		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8)}[sp]
+		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8),
+		"sand_eel": Vector3(0.01, 0.015, 0.17), "stickleback": Vector3(0.009, 0.017, 0.066),
+		"sand_goby": Vector3(0.012, 0.012, 0.078), "hermit_crab": Vector3(0.1, 0.056, 0.14)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
@@ -492,27 +530,22 @@ static func _bare(ctx: Dictionary, darker: bool) -> Material:
 
 static func _tex(key: String, flat: Color, tint: Color, tiles: float) -> Material:
 	var cache := _cache()
-	var ck := "t|%s|%s|%s" % [key, tint.to_html(), tiles]
+	var layer := BlockTextures.entity_layer(key)
+	if layer < 0:
+		return _flat(flat * Color(tint.r, tint.g, tint.b).clamp())
+	var ck := "t|%s|%s|%s|%d" % [key, tint.to_html(), tiles, BlockTextures.entity_rev()]
 	if cache.has(ck):
 		return cache[ck]
-	var layer := BlockTextures.entity_layer(key)
-	var m: Material
-	if layer < 0:
-		m = _flat(flat * Color(tint.r, tint.g, tint.b).clamp())
-	else:
-		var w := ShaderMaterial.new()
-		w.shader = load(SURFACE_SHADER)
-		if not cache.has("array"):
-			# One set of GPU arrays for every animal material, not one each.
-			cache["array"] = BlockTextures.entity_texture_pages()
-		BlockTextures.bind_entity_pages(w, cache["array"])
-		w.set_shader_parameter("layer", float(layer))
-		w.set_shader_parameter("tint", tint)
-		w.set_shader_parameter("flat_colour", flat)
-		w.set_shader_parameter("tiles", tiles)
-		m = w
-	cache[ck] = m
-	return m
+	var pages := BlockTextures.entity_texture_pages()
+	var w := ShaderMaterial.new()
+	w.shader = load(SURFACE_SHADER)
+	BlockTextures.bind_entity_pages(w, pages)
+	w.set_shader_parameter("layer", float(layer))
+	w.set_shader_parameter("tint", tint)
+	w.set_shader_parameter("flat_colour", flat)
+	w.set_shader_parameter("tiles", tiles)
+	cache[ck] = w
+	return w
 
 
 static func _flat(c: Color, gloss := false) -> Material:
@@ -1150,18 +1183,40 @@ static func _basking_shark(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 
 
 ## A see-through material for jellyfish: colour c at alpha, shared by colour.
+## It is drawn after the water's surface (render_priority) and fades itself by
+## the water over it (jelly.gdshader), so it never flickers between the two.
 static func _glass(c: Color, alpha: float) -> Material:
 	var cache := _cache()
 	var ck := "g|%s|%s" % [c.to_html(), alpha]
 	if cache.has(ck):
 		return cache[ck]
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(c.r, c.g, c.b, alpha)
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.roughness = 0.25
-	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cache[ck] = sm
-	return sm
+	var m := ShaderMaterial.new()
+	m.shader = JELLY_SHADER
+	m.render_priority = 1
+	m.set_shader_parameter("colour", Color(c.r, c.g, c.b, alpha))
+	m.set_shader_parameter("surface_y", float(cache.get("sea_surface", -1000.0)))
+	cache[ck] = m
+	var all: Array = cache.get("glass", [])
+	all.append(m)
+	cache["glass"] = all
+	return m
+
+
+## Whether a part's material is a jellyfish's see-through one.
+static func is_glass(m: Material) -> bool:
+	return m is ShaderMaterial and (m as ShaderMaterial).shader == JELLY_SHADER
+
+
+## Tell the jellyfish how high the sea's drawn surface stands (each frame,
+## from StormSurge.show): with an eye in the air they fade by the water over
+## them.
+static func set_sea_surface(y: float) -> void:
+	var cache := _cache()
+	if float(cache.get("sea_surface", -1000.0)) == y:
+		return
+	cache["sea_surface"] = y
+	for m: ShaderMaterial in cache.get("glass", []):
+		m.set_shader_parameter("surface_y", y)
 
 
 ## Jellyfish: a domed bell of stacked boxes, see-through, that pulses (the
@@ -1175,7 +1230,7 @@ static func _jellyfish(b: Node3D, ctx: Dictionary, rig: AnimalRig, lion: bool) -
 	var bell_c: Color = look["flat"] * mul
 	var pale_c: Color = look["pale"] * mul
 	var w := 0.46 if lion else 0.28
-	var bell_m := _glass(bell_c, 0.78 if lion else 0.42)
+	var bell_m := _glass(bell_c, 0.32 if lion else 0.12)   # four layers deep seen from above
 	var bell := _pivot(b, Vector3(0, 0.0, 0), "Head")
 	for i in 4:
 		var k := 1.0 - i * 0.22
@@ -1190,7 +1245,7 @@ static func _jellyfish(b: Node3D, ctx: Dictionary, rig: AnimalRig, lion: bool) -
 		for j in 4:
 			var ang := j * TAU / 4.0 + PI / 4.0
 			box(bell, Vector3(cos(ang) * w * 0.14, w * 0.29, sin(ang) * w * 0.14), Vector3(w * 0.12, w * 0.02, w * 0.12), ring)
-	var tm := _glass(pale_c, 0.7 if lion else 0.5)
+	var tm := _glass(pale_c, 0.45 if lion else 0.2)
 	# The stomach and the short column of the mouth under the bell's middle.
 	for i in 3:
 		box(b, Vector3(0, w * (0.08 - i * 0.07), 0), Vector3(w * (0.3 - i * 0.07), w * 0.06, w * (0.3 - i * 0.07)), tm)
@@ -1203,7 +1258,7 @@ static func _jellyfish(b: Node3D, ctx: Dictionary, rig: AnimalRig, lion: bool) -
 		var ln := long * (0.6 + 0.4 * float((j * 7) % 5) / 4.0)
 		box(tent, Vector3(cos(ang) * r, -ln * 0.5, sin(ang) * r), Vector3(0.012, ln, 0.012), tm)
 	if lion:
-		var arm := _glass(Color(0.9, 0.5, 0.3) * mul, 0.8)
+		var arm := _glass(Color(0.9, 0.5, 0.3) * mul, 0.45)
 		for j in 4:
 			var ang := j * TAU / 4.0
 			box(tent, Vector3(cos(ang) * w * 0.08, -0.14, sin(ang) * w * 0.08), Vector3(0.05, 0.28, 0.05), arm, Vector3(0.15 * cos(ang), 0, 0.15 * sin(ang)))
@@ -1940,6 +1995,8 @@ static func _caprine(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> 
 				box(horn, Vector3(0.03 * s, 0.03, 0.1), Vector3(0.03, 0.08, 0.035), hm, Vector3(0.3, 0, 0))
 		if goat:
 			box(head, Vector3(0, -hl * 0.42, hl * 0.62), Vector3(0.04, 0.09, 0.04), dark)   # beard
+	if bool(ctx.get("halter", false)):
+		CattleModels.small_halter(ctx, head, W, hl)
 	var legs: Array[Node3D] = []
 	if young:
 		# Long legs under a short body: lift the body, legs reach the ground.
@@ -2558,6 +2615,7 @@ static func _aurochs(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		rig.head = head
 		rig.tail = tail
 		rig.ears = ears
+	CattleModels.gear(ctx, b, head, mid, Vector3(W, H, L))
 
 
 ## Elk (asked for by Kyle, 2026-12-24): the deer's build made huge and

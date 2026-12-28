@@ -1,0 +1,34 @@
+{
+	"_about": "Field guide page for herding wild goats, sheep and aurochs with drive fences. Keep it in step with docs/design/herding.md, Herding and data/animals.json drive_fences.",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "herding",
+					"title": "Herding goats, sheep and aurochs",
+					"text": [
+						"Grown wild goats, sheep and aurochs can be driven with {item:drive_fence|drive fences} into a covered pit or straight into a closed hurdle pen and kept. Young ones are not driven; catch them by hand instead (see {entry:husbandry|keeping animals}).",
+						"[b]Drive fences.[/b] Wild deer, boar, goats, sheep and aurochs will not cross a drive fence and slide along it instead. Build two fence arms in a wide V leading toward a pit, a pen gate or a cliff edge, then approach from behind so the frightened herd funnels along the arms. With a hunter close behind, a panicking herd runs straight over an edge rather than turning aside, and the rest follow.",
+						"[b]Catching them in pits.[/b] Wild goats and sheep only fall into a pit trap on hill ground, aurochs only in the wildwood where they live, and either only when two drive-fence arms meet at the pit. A driven pit takes one or two alive, never the whole herd. Press E on the pit to haul them out beside it; they are loose kept animals until penned and will run off if left unpenned.",
+						"[b]Closing a pen.[/b] If you drive wild grown goats, sheep or aurochs inside a closed pen made of fences, {item:pen_hurdle|pen hurdles} or walls and shut them in, they become kept animals of the nearest player within {m:40}. The pen must be properly enclosed by enough barrier pieces and big enough inside, or a hollow without a fence will not count.",
+						"[b]What goes wrong.[/b] An open gap in the fence lets the herd scatter. Without drive fences meeting at the pit, goats, sheep and aurochs will not fall in, and animals hauled out of a pit on open ground escape if you do not have a pen ready."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"herding": [
+			"drive fence",
+			"herd",
+			"goats",
+			"sheep",
+			"aurochs"
+		],
+		"herd": [
+			"herding",
+			"drive fence"
+		]
+	}
+}

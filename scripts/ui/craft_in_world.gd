@@ -33,7 +33,7 @@ static func rows(e: Dictionary, a: GameAuthority = null, pid := 0, show_all := f
 	var worn := Durability.fraction(e["src"]) < 0.999
 	for rid in GameData.recipes_for_input(str(e["src"]["item"])):
 		var r := GameData.recipe(rid)
-		if not Crafting.metal_ok(r, e["src"]):
+		if not Crafting.metal_ok(r, e["src"]) or StoneStriking.is_struck(rid):
 			continue   # bronze-only work for copper stock (question 3469)
 		var why := ""
 		if started and str(e["recipe"]) != rid:
@@ -47,7 +47,7 @@ static func rows(e: Dictionary, a: GameAuthority = null, pid := 0, show_all := f
 			for s in r["surfaces"]:
 				on.append(str(GameData.surfaces().get(s, s)).to_lower())
 			why = "Made only on %s." % " or ".join(on)
-		var row := {"id": rid, "label": str(r["name"]), "tag": tag_of(r), "ok": why == "", "why": why,
+		var row := {"id": rid, "label": str(r["name"]), "tag": tag_of(r, str(rid)), "ok": why == "", "why": why,
 			"current": str(e["recipe"]) == rid}
 		if why == "":
 			ok_rows.append(row)
@@ -76,7 +76,7 @@ static func _choice_rows(e: Dictionary, a: GameAuthority, pid: int, show_all: bo
 			why = why.left(1).to_upper() + why.substr(1) + "."
 		elif why != "":
 			why = "Needs " + why + " (choose it now and fetch them while you work)."
-		out.append({"id": str(x["rid"]), "label": str(x["name"]), "tag": tag_of(r), "ok": ok, "why": why,
+		out.append({"id": str(x["rid"]), "label": str(x["name"]), "tag": tag_of(r, str(x["rid"])), "ok": ok, "why": why,
 			"current": bool(x["chosen"]), "greyed": not bool(x["ready"])})
 	if int(vis["hidden"]) > 0 or show_all:
 		var tool := ToolDefs.label(a.held_tool(pid)[0]).to_lower()
@@ -152,7 +152,7 @@ static func first_row(list: Array) -> int:
 
 
 ## A short word for how a recipe is worked.
-static func tag_of(r: Dictionary) -> String:
+static func tag_of(r: Dictionary, rid := "") -> String:
 	match str(r["kind"]):
 		"pattern":
 			return Skills.kind_name(Skills.kind_of(r)).to_lower()
@@ -162,6 +162,8 @@ static func tag_of(r: Dictionary) -> String:
 			return "coiling"
 		"repair":
 			return "re-edge"
+	if not Smithing.recipe_cfg(rid).is_empty():
+		return "shaped hot"
 	var n := Crafting.stages(r).size()
 	return "%d step%s" % [n, "" if n == 1 else "s"]
 
@@ -195,7 +197,10 @@ static func row_detail(e: Dictionary, row: Dictionary) -> PackedStringArray:
 		"coil":
 			out.append("Built where it stands, from the base up: left click lays each coil out to its width, right click smooths it into the one below (%d coils)." % Coiling.total(r))
 		_:
-			out.append("First: %s, with %s." % [str(first["verb"]).to_lower(), Crafting.tool_word(first)])
+			if Smithing.recipe_cfg(str(row["id"])).is_empty():
+				out.append("First: %s, with %s." % [str(first["verb"]).to_lower(), Crafting.tool_word(first)])
+			else:
+				out.append("Shaped hot on the anvil with %s: strike it to the gold outline." % Crafting.tool_word({"tool": "forge"}))
 	if bool(row["current"]) and Crafting.is_steps(r):
 		var dl := Crafting.describe(e)
 		for i in range(2, dl.size()):

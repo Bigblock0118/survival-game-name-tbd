@@ -1,0 +1,6 @@
+{
+	"_about": "The first-time tip for the iron tools page (FirstTips, read once pull request 1094 is on main).",
+	"tips": {
+		"iron_tools": {"page": "iron_tools", "when": {"have": ["iron_bloom", "iron_spade_shoe", "iron_bracket", "iron_straps"]}, "text": "Iron bars and sheet forge into more tools, beam brackets and door straps (guide: Iron tools)."}
+	}
+}

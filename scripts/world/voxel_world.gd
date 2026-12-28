@@ -69,7 +69,7 @@ var erratics := {}
 var gen: WorldGenerator = null
 var filling_dams := {}   # chunk column -> {pool id: upstream seed}, independent of column storage
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
-var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
+var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills (a head below 0 is not read yet: `spill_info`)
 var flow_version := 0  # bumped by mark_flow_changed
 var dam_seeds: Array = []   # Vector2i upstream water columns of beaver dams just laid, for Dams to fill their pools
 var _region_queue: Array[Vector2i] = []   # regions to make in the background, nearest first (step_regions)
@@ -135,6 +135,8 @@ var quiet_edits := false
 ## Game hour the ice is read at (Ice.refresh); -1 turns ice off (tests, a
 ## fixed climate). Frozen water cells then block movement (Ice.holds).
 var ice_hours := -1.0
+## Holes broken in the ice (GameAuthority.ice_holes; ThinIce): column -> game hour.
+var ice_holes := {}
 ## How far the sea's surface stands below its generated level now, as a
 ## height (0 or less, metres; the tide, Sea.refresh). 0 in a fixed climate.
 var tide_m := 0.0
@@ -146,6 +148,9 @@ var tide_eases := false
 ## How far storm surges lift the sea round each player now: player id ->
 ## {"at": Vector2, "m": metres over the tide, ...} (StormSurge.ease_spot).
 var surge_spots := {}
+## True while water a storm surge laid is still in the world, waiting to be
+## drained or under a player's surge (the host's StormSurge.step sets it).
+var surge_laid := false
 var tide_at_us := -1
 ## Game hour the sea's waves are read at (Sea.refresh); -1 turns them off
 ## (a fixed climate), and the sea state lately worked out (SeaWaves.state).
@@ -339,6 +344,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	CaveCamps.stamp(self, [cc])
 	OldSites.stamp(self, [cc])
 	Ruins.stamp(self, [cc])
+	TinCamps.stamp(self, [cc])
 	SettlementSites.stamp(self, [cc])   # band camps' lean-tos (settlements)
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)
@@ -430,7 +436,7 @@ func prefill_start(cols: Array) -> int:
 	var job := {"todo": todo}
 	job["gid"] = WorkerThreadPool.add_group_task(func(i: int) -> void:
 		if columns.has(todo[i]):
-			g.fill_column(todo[i]), todo.size(), WorkerThreads.count(), true, "worldfill_async")
+			g.fill_column(todo[i]), todo.size(), WorkerThreads.land_count(), true, "worldfill_async")
 	_async_jobs.append(job)
 	for cc in todo:
 		_async_fill[cc] = job
@@ -443,10 +449,48 @@ func prefill_poll(wait := false) -> bool:
 	var i := 0
 	while i < _async_jobs.size():
 		var job: Dictionary = _async_jobs[i]
-		if wait or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
+		if wait or job.has("done") or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
 			_end_async(job)
 		else:
 			i += 1
+	return _async_jobs.is_empty()
+
+
+## `prefill_poll` for the chunk renderer while playing (the land loading
+## pass, asked for by Kyle, 2026-12-28): the columns of fills whose workers
+## are done are finished for about `budget_us` a call (always `at_least`),
+## the rest on later calls, so a large batch coming in doesn't finish every
+## column in one frame. True when no fill is left in flight or waiting to be
+## finished. A column still waiting is finished at once by anything that
+## touches it, as while its workers ran (`_fill`).
+func prefill_poll_some(budget_us: int, at_least := 1) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var i := 0
+	var n := 0
+	while i < _async_jobs.size():
+		var job: Dictionary = _async_jobs[i]
+		if not job.has("done"):
+			if not WorkerThreadPool.is_group_task_completed(int(job["gid"])):
+				i += 1
+				continue
+			WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+			job["done"] = true
+		var todo: Array[Vector2i] = job["todo"]
+		var k := int(job.get("next", 0))
+		var spent := false
+		while k < todo.size() and not spent:
+			if not filled.has(todo[k]):   # once only (see prefill)
+				_async_fill.erase(todo[k])
+				_finish_fill(todo[k])
+				n += 1
+				spent = n >= at_least and Time.get_ticks_usec() - t0 >= budget_us
+			k += 1
+		job["next"] = k
+		if k < todo.size():
+			return false   # the rest next call
+		_async_jobs.erase(job)   # (gone already if finishing a column ended the job, `_end_async`)
+		for cc in todo:
+			_async_fill.erase(cc)
 	return _async_jobs.is_empty()
 
 
@@ -478,7 +522,9 @@ func fills_held() -> bool:
 
 
 func _end_async(job: Dictionary) -> void:
-	WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+	if not job.has("done"):   # (waited for already by `prefill_poll_some`)
+		WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+		job["done"] = true
 	_async_jobs.erase(job)
 	for cc in job["todo"]:
 		_async_fill.erase(cc)
@@ -636,7 +682,8 @@ func refresh_tables() -> void:
 func _after_generate(c: ChunkData) -> void:
 	var ident: PackedInt32Array = BlockRegistry.tables()["identity"]
 	if c.gen_extra.is_empty():
-		c.reset_palette(ident)
+		if not c.has_palette(ident):   # (a chunk made for this fill has it already)
+			c.reset_palette(ident)
 	else:
 		var pal := ident.duplicate()
 		pal.append_array(c.gen_extra)
@@ -776,8 +823,16 @@ func spill_at(x: int, z: int) -> float:
 ## 1, head of fall in metres, water over it in m^3/s, or -1 for a waterfall:
 ## the river's own), zero where none.
 func spill_info(x: int, z: int) -> Vector3:
-	var s = spills.get(Vector2i(x, z), falls.get(Vector2i(x, z)))
-	return Vector3.ZERO if s == null else s
+	var k := Vector2i(x, z)
+	var s = spills.get(k)
+	if s == null:
+		s = falls.get(k)
+		return Vector3.ZERO if s == null else s
+	var v: Vector3 = s
+	if v.y < 0.0:   # the head not read yet: the spill was set on land not filled then (`Dams._set_spill`)
+		v.y = Dams.head_at(self, k, int(-v.y) - 1)
+		spills[k] = v
+	return v
 
 
 ## The water at these block columns changed (a pool rose, fell or spills).
@@ -2021,6 +2076,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["half_top"] = t["half_top"]
 	snap["piece"] = t["piece"]
 	snap["roof_kind"] = t["roof_kind"]
+	snap["wall"] = t["wall"]
 	snap["step"] = t["step"]
 	snap["sill"] = t["sill"]
 	snap["worn"] = t["worn"]
@@ -2039,6 +2095,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	# around the chunk; empty when the chunk is wholly above the ground.
 	snap["sky"] = Caves.sky_input(self, cc)
 	snap["surge"] = StormSurge.mesh_input(self, cc)
+	snap["tide_pools"] = TidePools.mesh_input(self, cc)
 	snap["fall_sheet"] = FallSheet.for_column(self, cc.x, cc.z)
 	var cv := GameData.caves_cfg()
 	snap["sky_lit"] = float(cv.get("lit_m", 2.0))

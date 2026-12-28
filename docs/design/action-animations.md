@@ -32,6 +32,17 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   `ActionMotions.unturn` takes the pack's turn ("fp_turn", 90 degrees for chop) back out of the baked keys, fading it in with how far the pack has turned, so the chop still starts and ends at rest and mid-swing the axe sits exactly where the pack swings it.
   A new axe-like tool whose head isn't forward at rest gets an "fp_head_turn" entry.
 
+- Throwing by hand (Block, 2026-12-28: "spear throwing needs animation"; before it, the spear vanished from the hand on the click and was never seen to fly).
+  Right click with a throwing stick or spear draws the arm back (`ThrowWindup`, `scripts/player/throw_windup.gd`), it waits there while the button is held, and it goes when the button is let go, so a quick click draws back and throws in one.
+  `request_throw` is sent at the moment it leaves the hand, aimed where you look then; the throw's own rules are unchanged (`Hunting.throw`).
+  Switching item, opening a menu, falling asleep or another action lowers the arm again, throwing nothing.
+  Others see the arm go up and down through `request_throw_ready`, which changes nothing in the world; a walking player keeps their stride under the raised spear.
+  The hand is empty as the arm follows through (`ActionFeedback.loose`, `RemotePlayers._let_fly`).
+  The flight is drawn by `ThrownViews` from the throw's result ("thrown", "fly_end", "land", "landed"): a spear point first on a shallow arc, a throwing stick turning over, and the item on the ground is not drawn until it gets there (`EntityViews.set_in_flight`).
+  A harpoon on a line keeps `HarpoonLineViews`' cast; bows and spear-throwers shoot on the click as before, and their arrows and darts are not yet drawn in the air.
+  First person has its own keys for this motion (motions.json "fp_override"), since the motion pack's left the throw hard to read from the eye; third person is still the pack's.
+  Numbers: motions.json "throw_windup" and "throw_flight".
+
 - Player visual polish (Block, 2026-12-22; first draft on main, pull request 511, carried on from Codex's PR 500): `PlayerRig` uses a render-only 0.24 s smoothstep crossfade from the last displayed stance to the live target, including swim tilt and root lift; a large position correction resets its stride rather than playing a sprint.
   Walking and running add a small pelvis/torso counter-turn, head counter-turn, arm flex and lateral weight shift (`stances.gait` in `data/motions.json`).
   Action motions retain the base stance at their start and end without changing mid-clip authored keys, game timing or network state.

@@ -19,7 +19,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Block added (2026-12-21): metal shafts and gears can transmit more power than wooden ones, so the wood and stone parts come first and metal parts are the stronger tier (a power limit a piece, per material; the numbers are not chosen).
 1525. **What can a belt be made of?** Built: rope, or cordage, one for every 4 m of rope round the two wheels.
       Options: (a) **rope or cordage** (recommended for a first draft); (b) rope only; (c) rope, and later leather belts that lose less.
-      **Answered by Block (2026-12-21, on a card): (c), rope for now, and later leather belts that lose less.** Not built yet: leather belts later, sent to the coordinator.
+      **Answered by Block (2026-12-21, on a card): (c), rope for now, and later leather belts that lose less.** First draft on main (pull request 1019): the leather drive belt.
 1526. **How should the rope walk's length count?** Rope is one item of a fixed length (the spinning wheel thread's), so a walk lays as many at once as it has 4 m lengths, and each lay costs a fixed bit of work for walking the top down: a longer walk wastes less.
       Options: (a) **lays more at once** (recommended); (b) ropes carry their length (a new state on rope, so a long rope is one stack, which would change how rope stacks everywhere); (c) a fixed walk, its length only a minimum.
       **Answered by Block (2026-12-21, on a card): (a), a longer walk lays more ropes at once** (as built).

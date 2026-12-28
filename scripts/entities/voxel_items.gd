@@ -35,6 +35,13 @@ const VOXEL_MILLS := "res://assets/models/voxel_items_mills.json"
 ## Shafts, gear boxes, pulleys and the powered machines lying on the ground,
 ## same format. Made by tools/items/power_art.py.
 const VOXEL_POWER := "res://assets/models/voxel_items_power.json"
+## Weapons, shields, armour, their cast parts and moulds, same format as
+## VOXEL_POWER (Kyle, 2026-12-28). Made by tools/items/weapons_art.py.
+const VOXEL_WEAPONS := "res://assets/models/voxel_weapons.json"
+## Automation step 2's drive parts lying on the ground, same format. Made by tools/items/drive_parts_art.py.
+const VOXEL_DRIVE_PARTS := "res://assets/models/voxel_items_drive_parts.json"
+## The grindstones on the ground, same format. Made by tools/items/grindstone_art.py.
+const VOXEL_GRINDSTONE := "res://assets/models/voxel_items_grindstone.json"
 ## Box models (same format as FILE_MORE) for the threshing and grain follow-ups. Made by tools/items/grain_art.py.
 const VOXEL_GRAIN := "res://assets/models/voxel_items_grain.json"
 ## Box models (same format) for what the granite moor gives. Made by tools/items/moor_art.py.
@@ -49,12 +56,22 @@ const VOXEL_FISHING := "res://assets/models/voxel_items_fishing.json"
 ## Box models (same format) for the coast's beachcombing and salt items: driftwood, shell hooks and beads, salt pans. Made by tools/items/coast_art.py.
 const VOXEL_COAST := "res://assets/models/voxel_items_coast.json"
 const VOXEL_MUD_SUBSOIL := "res://assets/models/voxel_items_mud_subsoil.json"   # subsoil and mud heaps (tools/ground/mud_subsoil_models.py)
+const VOXEL_ROUGH_LOG := "res://assets/models/voxel_items_rough_log.json"   # the rough log block (tools/items/rough_log_art.py)
 const VOXEL_PLANKS := "res://assets/models/voxel_items_planks.json"   # the plank building parts (tools/items/plank_parts_art.py)
+const VOXEL_TIMBER := "res://assets/models/voxel_items_timber.json"   # the framed walls (tools/items/timber_frame_art.py)
 const VOXEL_SLATE_ROOF := "res://assets/models/voxel_items_slate_roof.json"   # the roofing slate (tools/items/slate_roof_art.py)
 const VOXEL_IRON_SLATE := "res://assets/models/voxel_items_iron_slate.json"   # iron ores and slate (tools/items/iron_slate_art.py)
 const VOXEL_BOG_IRON := "res://assets/models/voxel_items_bog_iron.json"   # bog iron (tools/items/bog_iron_art.py)
+const VOXEL_DOMESTICATION := "res://assets/models/voxel_items_domestication.json"   # emmer and domestic barley items (tools/items/domestication_art.py)
 const VOXEL_FRUIT_PRESERVES := "res://assets/models/voxel_items_fruit_preserves.json"   # crab apple and cherry jam (tools/items/fruit_preserves_art.py)
+const VOXEL_CART := "res://assets/models/voxel_items_cart.json"   # the ox cart's bed and wheel (tools/items/cart_art.py)
+const VOXEL_CATTLE := "res://assets/models/voxel_items_cattle.json"   # the halter, the yoke and the calf (tools/items/cattle_art.py)
 const VOXEL_SAWDUST := "res://assets/models/voxel_items_sawdust.json"   # sawdust (tools/items/sawdust_art.py)
+## The spade shoe, bracket and strap fittings (boxes) and the iron-shod
+## spade (cells), tools/items/iron_tools_art.py.
+const VOXEL_IRON_TOOLS := "res://assets/models/voxel_items_iron_tools.json"
+const VOXEL_IRON_SPADE := "res://assets/models/voxel_items_iron_spade.json"
+const VOXEL_ARSENIC := "res://assets/models/voxel_items_arsenic.json"   # grey copper ore (tools/items/grey_ore_art.py)
 const VOXEL_STONE_BRICK := "res://assets/models/voxel_items_stone_brick_ladder.json"   # the cut-stone block, fired-brick block and wooden ladder (tools/items/stone_brick_ladder_art.py)
 const VOXEL_BLOOMERY := "res://assets/models/voxel_items_bloomery.json"   # straw-tempered clay, roasted ore, the iron bloom (tools/items/bloomery_art.py)
 const VOXEL_FORGE := "res://assets/models/voxel_items_forge.json"   # the stone and iron anvils and the fan blower (tools/items/forge_art.py)
@@ -84,6 +101,7 @@ const VOXEL_TOOLS := "res://assets/models/voxel_items_tools.json"
 ## marker points: key -> {"v", "parts": {name: {"c", "tag"}}, "points",
 ## "standard"}. Drawn through "voxel:<key>" model paths (ModelMeshes).
 const SCENES := "res://assets/models/voxel_scenes.json"
+const SCENES_DOMESTICATION := "res://assets/models/voxel_scenes_domestication.json"   # emmer and domestic barley crop scenes (tools/items/domestication_art.py)
 ## Prefix of the ground-item model paths EntityViews draws through these.
 const PATH := "voxel:"
 ## Voxel meshes are stored indexed (a corner shared by the faces meeting
@@ -113,7 +131,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON, VOXEL_CHUTES, VOXEL_COAL, VOXEL_FRUIT_PRESERVES, VOXEL_SAWDUST]:
+		for box_file in [FILE_MORE, VOXEL_ARSENIC, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_ROUGH_LOG, VOXEL_TIMBER, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON, VOXEL_CHUTES, VOXEL_COAL, VOXEL_FRUIT_PRESERVES, VOXEL_SAWDUST, VOXEL_CATTLE, VOXEL_IRON_TOOLS, VOXEL_DOMESTICATION]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:
@@ -123,7 +141,7 @@ static func _cache() -> Dictionary:
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}
-		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER]:
+		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_WEAPONS, VOXEL_DRIVE_PARTS, VOXEL_GRINDSTONE, VOXEL_IRON_SPADE, VOXEL_CART]:
 			var f4 := FileAccess.get_file_as_string(extra) if FileAccess.file_exists(extra) else ""
 			var ex = JSON.parse_string(f4) if f4 != "" else null
 			if ex is Dictionary:
@@ -133,6 +151,13 @@ static func _cache() -> Dictionary:
 		var f3 := FileAccess.get_file_as_string(SCENES) if FileAccess.file_exists(SCENES) else ""
 		var sc = JSON.parse_string(f3) if f3 != "" else null
 		d["scenes"] = sc if sc is Dictionary else {}
+		for sc_file in [SCENES_DOMESTICATION]:
+			var fs := FileAccess.get_file_as_string(sc_file) if FileAccess.file_exists(sc_file) else ""
+			var more_sc = JSON.parse_string(fs) if fs != "" else null
+			if more_sc is Dictionary:
+				for k in more_sc:
+					if not String(k).begins_with("_"):
+						(d["scenes"] as Dictionary)[k] = more_sc[k]
 		d["meshes"] = {}
 		Engine.set_meta(META, d)
 	return Engine.get_meta(META)
@@ -442,8 +467,10 @@ static func _boxes_commit(made: Array) -> ArrayMesh:
 ## `from` and `to`: this job's share of the loading step (LoadProgress).
 static func prewarm(item_ids: Array, from := 0.0, to := 1.0) -> void:
 	var meshes: Dictionary = _cache()["meshes"]
+	var cached_items := ModelCache.load_items()
 	var jobs: Array = []   # [item id, true for a cell model, its boxes or cells]
 	var outs: Array = []   # a Dictionary per job, filled by its worker
+	var from_cache: Array = []   # [item id, true for a cell model, made, cell v]
 	for id in item_ids:
 		var item_id := String(id)
 		if meshes.has(item_id):
@@ -452,24 +479,44 @@ static func prewarm(item_ids: Array, from := 0.0, to := 1.0) -> void:
 			mesh(item_id)   # a scene's parts, merged (ModelMeshes)
 			continue
 		var cell_model := is_voxelized(item_id)
+		if cached_items.has(item_id):
+			var entry: Variant = cached_items[item_id]
+			if entry is Array and (entry as Array).size() == 2 and bool((entry as Array)[0]) == cell_model and (entry as Array)[1] is Array:
+				var cell_v := float(cells(item_id).get("v", 0.02)) if cell_model else 0.0
+				from_cache.append([item_id, cell_model, (entry as Array)[1], cell_v])
+				continue
 		jobs.append([item_id, cell_model, cells(item_id) if cell_model else boxes(item_id)])
 		outs.append({})
+	var build_from := from
+	if not from_cache.is_empty():
+		var cache_to := to if jobs.is_empty() else lerpf(from, to, 0.35)
+		build_from = cache_to
+		for i in from_cache.size():
+			LoadProgress.at(lerpf(from, cache_to, float(i) / from_cache.size()))
+			var fc: Array = from_cache[i]
+			if bool(fc[1]):
+				meshes[fc[0]] = _grid_commit(fc[2] as Array, float(fc[3]), false, "", true)
+			else:
+				meshes[fc[0]] = _boxes_commit(fc[2] as Array)
 	if jobs.is_empty():
 		return
 	if jobs.size() > 1 and WorkerThreads.count() > 1:
 		var gid := WorkerThreadPool.add_group_task(_prewarm_job.bind(jobs, outs), jobs.size(), WorkerThreads.count(), true, "voxel items")
-		LoadProgress.wait_group(gid, jobs.size(), from, lerpf(from, to, 0.85))
+		LoadProgress.wait_group(gid, jobs.size(), build_from, lerpf(build_from, to, 0.85))
 	else:
 		for i in jobs.size():
 			_prewarm_job(i, jobs, outs)
+	var built := {}
 	for i in jobs.size():
-		LoadProgress.at(lerpf(lerpf(from, to, 0.85), to, float(i) / jobs.size()))
+		LoadProgress.at(lerpf(lerpf(build_from, to, 0.85), to, float(i) / jobs.size()))
 		var job: Array = jobs[i]
 		var made: Array = (outs[i] as Dictionary)["made"]
+		built[job[0]] = [bool(job[1]), made]
 		if job[1]:
 			meshes[job[0]] = _grid_commit(made, float((job[2] as Dictionary).get("v", 0.02)), false, "", true)
 		else:
 			meshes[job[0]] = _boxes_commit(made)
+	ModelCache.store_items(built)
 
 
 ## One of `prewarm`'s jobs, on a worker thread: reads its own job, fills its

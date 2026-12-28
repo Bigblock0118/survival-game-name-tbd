@@ -17,6 +17,7 @@ extends RefCounted
 
 const LMB := "lmb"   # hold left click: request_swing, request_craft_strike
 const E := "e"       # hold E: request_scoop
+const UNTIL_UP := "*"   # stopped until the button is let go
 
 ## The held action each request belongs to.
 const BUTTON_OF := {
@@ -32,7 +33,10 @@ var _on := {}        # button -> the thing the hold has worked on since it was p
 ## The request's result: a "stop" ends the held `button` until it is pressed again.
 func note(button: String, res: Dictionary, in_hand: String) -> void:
 	if bool(res.get("stop", false)):
-		_stopped[button] = in_hand
+		# "release": only letting go works it again, even when what is in hand
+		# changed (the cobble that just became a hammerstone mustn't go on to
+		# break the rock it was struck on).
+		_stopped[button] = UNTIL_UP if bool(res.get("release", false)) else in_hand
 
 
 ## True while the held `button` is stopped: send nothing more for it.
@@ -65,7 +69,7 @@ func moved(button: String, target: Dictionary, in_hand: String) -> bool:
 func step(button: String, down: bool, in_hand: String) -> void:
 	if not down:
 		_on.erase(button)
-	if _stopped.has(button) and (not down or str(_stopped[button]) != in_hand):
+	if _stopped.has(button) and (not down or (str(_stopped[button]) != UNTIL_UP and str(_stopped[button]) != in_hand)):
 		_stopped.erase(button)
 		_on.erase(button)
 
