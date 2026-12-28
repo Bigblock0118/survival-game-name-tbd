@@ -16,7 +16,9 @@ static func _ground(t) -> void:
 	var w: VoxelWorld = t.world
 	var chert := {}
 	for e in w.generated_entities:
-		if str(e.get("item", "")) == "chert_nodule":
+		# Chert and flint only: marker stones, the same item in other rock, are
+		# strewn afterwards and may lie beside a seam (MarkerStones).
+		if str(e.get("item", "")) == "chert_nodule" and str(e["state"]["parts"][0]["material"]) in ["chert", "flint"]:
 			chert[Vector3i((e["pos"] as Vector3).floor())] = true
 	var count := {"ochre_seam": 0, "pyrite_nodules": 0}
 	var off_rock: Array[String] = []
