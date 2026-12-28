@@ -10,6 +10,7 @@ Step two (halter, yoke, leading and an ox on the sledge) is planned in `docs/roa
 - **Keeping them.** An aurochs calf is grabbed with E like other young ones (`docs/design/husbandry.md`), and grown aurochs are driven into closed pens and two-armed pits like goats and sheep (Block, question 1323 (c); `docs/design/herding.md`).
   A pit takes one only in the wildwood (`Traps.lives_here` reads the species' `biome`).
 - **Food and room.** `husbandry.eats.aurochs`; a portion fills one `portion_mult` as much as a goat, so it eats about twice as much, and the pen needs `space_per` cells for each before they breed.
+- **Hand feeding, passed to calves** (Block, question 106401 (a), 2026-12-28).
 - **Two numbers on the entity,** both 0 to 1: `bred`, what it was born with (missing means 0, from the wild), and `tame`, how used to people it is now.
   Food given by hand adds `tame_per_fed` times the share of a full belly it took in (times `young_mult` for a calf), never past `bred` + `reach` (`Cattle.on_fed`).
   A calf born in a pen starts, both numbers, at the mean of its mother's `tame` and the tamest fed mate's (`Cattle.on_born`, from `Husbandry._breed`).
