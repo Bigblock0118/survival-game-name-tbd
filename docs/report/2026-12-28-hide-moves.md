@@ -1,4 +1,4 @@
-# Hand moves, slice 2: hides and clothes (pull request SLICE2)
+# Hand moves, slice 2: hides and clothes (pull request 1127)
 
 Carries on [slice 1](2026-12-28-hand-moves.md) to Block's answers to questions 109101 to 109103; the plan is [`docs/roadmap/hands-on-crafting.md`](../roadmap/hands-on-crafting.md) and the design [`docs/design/hand-moves.md`](../design/hand-moves.md).
 
@@ -13,7 +13,7 @@ Carries on [slice 1](2026-12-28-hand-moves.md) to Block's answers to questions 1
 ## Choices that are mine, not Block's
 
 - Scraping, rubbing, stretching and cutting out go in any order; cutting a strip, lacing and sewing go in turn.
-- How long the scraper may rest on a clean patch, and how near a mark counts on a big hide: questions SLICE2Q, as built until a playtest.
+- How long the scraper may rest on a clean patch, and how near a mark counts on a big hide: questions 112701 and 112702, as built until a playtest.
 - The leather drive belt and the leather bellows still count swings; they belong to the slice for machines.
 
 ## Tests
