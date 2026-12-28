@@ -39,12 +39,16 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 
 - **Decided:** leather belts, upright shafts with crown gears, a flywheel and a full-bin trip all come in this step (Block, question 100806 (a), 2026-12-28).
 
-- **Leather belts:** already decided (Block, question 1525 (c)), not built: lose less than rope and carry more.
+- **Leather belts:** decided by Block (question 1525 (c)): rope belts first, leather belts later that lose less.
+  (This line used to add "and carry more", which Block's answer doesn't say; built as losing less only.)
 - **Upright shafts and crown gears:** power straight up or down between floors without a belt.
-- **Flywheel:** a heavy wheel that stores a little power, so a wind lull or gust no longer stalls the machines.
+- **Flywheel:** a heavy wheel that carries the drive through a wind lull or gust, so it no longer stalls the machines.
+  Built as a moving average of the sources' power over the last few minutes, not stored energy (`docs/design/drive-parts.md`).
 - **Full-bin trip:** a weighted lever under a store that throws a clutch when the store is full and back when it is emptied, so a line stops itself instead of overflowing.
 - **Treadwheel (decided: Block, question 100805 (a), 2026-12-28):** a big wheel a person walks in to turn a shaft, power where there is no stream or wind.
 - **Horse whim (decided: Block, question 100805 (a), once draft animals can be tamed):** a draft animal walking a circle to turn an upright shaft, once animals can be tamed and harnessed.
+- **Decided:** the art for the five drive parts (previews/automation/drive_parts_v1.png): "art looks good" (Block, 2026-12-28); the built models are drive_parts_v2.png.
+- Built as `docs/design/drive-parts.md` describes; its tuning numbers are questions 101901 to 101905 (`docs/questions/q101900-drive-parts.md`).
 
 ### Step 3: more machines, each the powered form of a hand job
 
@@ -61,4 +65,5 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 
 - Every question (100801 to 100807, `docs/questions/q100800-automation.md`) answered by Block on cards (2026-12-28).
 - Step 1 (moving things): hoppers, chutes, the sorting gate, machine outlets, the belt conveyor and the bucket elevator, first draft on main (pull request 1008; `docs/design/chutes.md`, smoke step `smoke_chutes`), with their field guide page.
-- Steps 2 and 3 not started; each comes as its own pull request, with art previews first.
+- Step 2 (drive parts): crown gears, upright shafts, the flywheel, the full-bin trip, the leather drive belt and the treadwheel, first draft on main (pull request 1019; `docs/design/drive-parts.md`, smoke step `smoke_drive_parts`), with their field guide page.
+- Step 3 not started; it comes as its own pull request, with art previews first. The horse whim waits for draft animals.
