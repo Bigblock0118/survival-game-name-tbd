@@ -430,7 +430,7 @@ func prefill_start(cols: Array) -> int:
 	var job := {"todo": todo}
 	job["gid"] = WorkerThreadPool.add_group_task(func(i: int) -> void:
 		if columns.has(todo[i]):
-			g.fill_column(todo[i]), todo.size(), WorkerThreads.count(), true, "worldfill_async")
+			g.fill_column(todo[i]), todo.size(), WorkerThreads.fill_count(), true, "worldfill_async")
 	_async_jobs.append(job)
 	for cc in todo:
 		_async_fill[cc] = job
@@ -443,10 +443,48 @@ func prefill_poll(wait := false) -> bool:
 	var i := 0
 	while i < _async_jobs.size():
 		var job: Dictionary = _async_jobs[i]
-		if wait or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
+		if wait or job.has("done") or WorkerThreadPool.is_group_task_completed(int(job["gid"])):
 			_end_async(job)
 		else:
 			i += 1
+	return _async_jobs.is_empty()
+
+
+## `prefill_poll` for the chunk renderer while playing (the land loading
+## pass, asked for by Kyle, 2026-12-28): the columns of fills whose workers
+## are done are finished for about `budget_us` a call (always `at_least`),
+## the rest on later calls, so a large batch coming in doesn't finish every
+## column in one frame. True when no fill is left in flight or waiting to be
+## finished. A column still waiting is finished at once by anything that
+## touches it, as while its workers ran (`_fill`).
+func prefill_poll_some(budget_us: int, at_least := 1) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var i := 0
+	var n := 0
+	while i < _async_jobs.size():
+		var job: Dictionary = _async_jobs[i]
+		if not job.has("done"):
+			if not WorkerThreadPool.is_group_task_completed(int(job["gid"])):
+				i += 1
+				continue
+			WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+			job["done"] = true
+		var todo: Array[Vector2i] = job["todo"]
+		var k := int(job.get("next", 0))
+		var spent := false
+		while k < todo.size() and not spent:
+			if not filled.has(todo[k]):   # once only (see prefill)
+				_async_fill.erase(todo[k])
+				_finish_fill(todo[k])
+				n += 1
+				spent = n >= at_least and Time.get_ticks_usec() - t0 >= budget_us
+			k += 1
+		job["next"] = k
+		if k < todo.size():
+			return false   # the rest next call
+		_async_jobs.erase(job)   # (gone already if finishing a column ended the job, `_end_async`)
+		for cc in todo:
+			_async_fill.erase(cc)
 	return _async_jobs.is_empty()
 
 
@@ -478,7 +516,9 @@ func fills_held() -> bool:
 
 
 func _end_async(job: Dictionary) -> void:
-	WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+	if not job.has("done"):   # (waited for already by `prefill_poll_some`)
+		WorkerThreadPool.wait_for_group_task_completion(int(job["gid"]))
+		job["done"] = true
 	_async_jobs.erase(job)
 	for cc in job["todo"]:
 		_async_fill.erase(cc)
@@ -636,7 +676,8 @@ func refresh_tables() -> void:
 func _after_generate(c: ChunkData) -> void:
 	var ident: PackedInt32Array = BlockRegistry.tables()["identity"]
 	if c.gen_extra.is_empty():
-		c.reset_palette(ident)
+		if not c.has_palette(ident):   # (a chunk made for this fill has it already)
+			c.reset_palette(ident)
 	else:
 		var pal := ident.duplicate()
 		pal.append_array(c.gen_extra)
