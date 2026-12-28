@@ -114,7 +114,7 @@ static func follow(a: GameAuthority, ox: Dictionary, from: Vector3) -> void:
 	if not ox.has("held"):
 		ox["held"] = true
 		if ox.has("led"):
-			a.feedback.emit(int(ox["led"]), "The cart's wheels stop at the step. Lead the ox another way, or make the step half as high.")
+			a.feedback.emit(int(ox["led"]), "That step is too high for the cart. Lead the ox another way, or cut the step down to one block or less.")
 
 
 ## How fast it goes with what it pulls (1 with nothing).

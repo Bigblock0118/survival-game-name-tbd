@@ -1357,6 +1357,8 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			continue
 		if not items.has(Carts.WHEEL) or float(ct.get("step_m", 0.0)) <= 0.0 or int(ct.get("wheels", 0)) <= 0:
 			errors.append("%s haul cart: needs a '%s' item, and wheels and step_m above 0" % [it, Carts.WHEEL])
+		if float(ct.get("climb_m", 0.0)) < float(ct.get("step_m", 0.0)) or float((items[it]["container"]["haul"] as Dictionary).get("ground", {}).get("full_step", 0.0)) <= 0.0:
+			errors.append("%s haul cart: climb_m must be at least step_m, and ground needs a full_step above 0" % it)
 		for b in (ct.get("road", []) as Array) + (ct.get("mud", []) as Array):
 			if BlockRegistry.id(str(b)) < 0:
 				errors.append("%s haul cart: unknown block '%s'" % [it, b])

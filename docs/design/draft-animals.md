@@ -37,7 +37,10 @@ The herd itself is in [cattle](cattle.md).
   - The ground sets its pace (`Carts.ground_at`, the item's `haul.ground`): full pace on a "road", which is a trail worn to packed earth, tamped earth or gravel, paving, slabs, planks or brick; half on open grass; least in mud, peat and bog.
     Rain that leaves the ground wetter than `wet_from` slows it off the road only, and frozen ground carries it better than soft ground.
     Slow off the road and fast on it is Block's choice (on a card, 2026-12-28: "Slow off road, fast on roads"), over a cart that only goes on roads or one that goes anywhere.
-  - A step of more than `step_m` up or down, so a whole block but not a half, stops the cart and the ox with it, and tells the leader once (`Draft.follow`, `Haulers.drag_to` returning false).
+  - A half block's step (`step_m`) doesn't slow it.
+    A whole block's step, up or down, is heaved over at a crawl (Block, on a card, 2026-12-28: "Yes, but slowly"; `Carts.on_full_step`, the ground "full_step"): the pace holds while any part of the cart within `FOOT_M` of its axle is astride the step, about 4 seconds for each block empty and 5 loaded.
+    It is drawn at the mean height of the ground it stands over, so it rises across the step (`Carts.drawn_y`).
+  - A step of more than `climb_m`, so two blocks, stops the cart and the ox with it, and tells the leader once (`Draft.follow`, `Haulers.drag_to` returning false).
   - Drawn by `CartModels` from `assets/models/cart_models.json`; `CartRoll` turns the wheels as far as it has rolled.
 - **For later loads:** a plough or the horse whim is hitched the same way once its `haul` has an `ox` part, or by setting the same two ids.
 - **Co-op:** everything goes through `request_place`, `request_interact`, `request_take_up`, `request_drag` and `request_lift_down`, which clients already forward, and the walking runs on the host.

@@ -1,8 +1,8 @@
 extends RefCounted
 ## Smoke checks for the ox cart (Block, 2026-12-28: "Bronze, carts: oxen pull
 ## them, so roads become worth building"): its wheels go on and come back
-## whole, only a yoked ox pulls it, roads and mud set its pace, and a whole
-## block's step stops it (Carts, Draft). A found step.
+## whole, only a yoked ox pulls it, roads and mud set its pace, a whole
+## block's step slows it to a crawl and two stop it (Carts, Draft). A found step.
 
 const Team := preload("res://tests/smoke_ox_team.gd")
 
@@ -139,34 +139,76 @@ static func _ground(t, a: GameAuthority, at: Vector3) -> void:
 	a.entities.remove(int(e["id"]))
 
 
-static func _steps(t, a: GameAuthority, _at: Vector3) -> void:
+static func _steps(t, a: GameAuthority, at: Vector3) -> void:
 	var e := {"type": "storage", "pos": Vector3.ZERO, "item": Quality.make_stack("cart_bed")}
-	t.check(not Carts.too_steep(e, Vector3.ZERO, Vector3(0.1, 0.5, 0)) and not Carts.too_steep(e, Vector3.ZERO, Vector3(0.1, -0.5, 0)), "it takes a half step, up or down")
-	t.check(Carts.too_steep(e, Vector3.ZERO, Vector3(0.1, 1.0, 0)) and Carts.too_steep(e, Vector3.ZERO, Vector3(0.1, -1.0, 0)), "not a whole one")
+	t.check(not Carts.too_steep(e, Vector3.ZERO, Vector3(0.1, 1.0, 0)) and not Carts.too_steep(e, Vector3.ZERO, Vector3(0.1, -1.0, 0)), "it takes a whole step, up or down")
+	t.check(Carts.too_steep(e, Vector3.ZERO, Vector3(0.1, 1.5, 0)) and Carts.too_steep(e, Vector3.ZERO, Vector3(0.1, -1.5, 0)), "not a higher one")
 	var sledge := {"type": "storage", "pos": Vector3.ZERO, "item": Quality.make_stack("plank_sledge")}
-	t.check(not Carts.too_steep(sledge, Vector3.ZERO, Vector3(0.1, 1.0, 0)), "a sledge still goes over it")
-	# A wall one block high between the ox and its cart.
+	t.check(not Carts.too_steep(sledge, Vector3.ZERO, Vector3(0.1, 1.5, 0)), "a sledge still goes over it")
 	var w: VoxelWorld = a.world
-	var c := _cart(a, _at, 2)
-	var ox := Team._geared(a, _at + Vector3(2.3, 0, 0), true)
+	var earth := BlockRegistry.id("packed_earth")
+	var b := Vector3i(floori(at.x) + 1, floori(at.y), floori(at.z))
+	var was := {}
+	for y in 2:
+		for x in 4:
+			was[b + Vector3i(x, y, 0)] = w.get_block(b.x + x, b.y + y, b.z)
+	# A bank one block high between the ox and its cart, then two.
+	for x in 4:
+		w.set_block(b.x + x, b.y, b.z, earth)
+	var c := _cart(a, at - Vector3(0.3, 0, 0), 2)   # its wheels still short of the bank
+	c["yaw"] = PI * 0.5
+	var ox := _team(a, c, at + Vector3(2.0, 0, 0))
+	var flat := Haulers.pull_mult(a, c, Draft.ox_cfg(c))
+	t.check(not Carts.on_full_step(w, c), "a step still ahead doesn't slow it")
+	var slow := 0
+	var least := 1.0
+	var drawn := []
+	for i in 27:
+		_pull(a, ox, 0.1)
+		var m := Haulers.pull_mult(a, c, Draft.ox_cfg(c))
+		if Haulers.ground_of(a, c) == "full_step":
+			slow += 1
+			least = minf(least, m)
+			drawn.append(Carts.drawn_y(w, c))
+	t.check(absf(float(c["pos"].y) - at.y - 1.0) < 0.01 and not ox.has("held"), "a whole block's step is climbed (%.2f m up)" % (float(c["pos"].y) - at.y))
+	t.check(slow >= 8 and slow <= 14 and least < flat * 0.25, "at a crawl while it is astride it (%d of 27 steps, %.2f against %.2f)" % [slow, least, flat])
+	t.check(Haulers.ground_of(a, c) != "full_step", "and at its own pace once it is over")
+	var rises := drawn.size() > 2
+	for i in range(1, drawn.size()):
+		rises = rises and drawn[i] >= drawn[i - 1] - 0.001 and drawn[i] - drawn[i - 1] < 0.35
+	t.check(rises, "it is drawn rising over the step, not jumping (%s)" % str(drawn))
+	_part(a, c, ox)
+	for x in 4:
+		w.set_block(b.x + x, b.y + 1, b.z, earth)
+	c = _cart(a, at, 2)
+	ox = _team(a, c, at + Vector3(2.3, 0, 0))
+	for i in 30:
+		_pull(a, ox, 0.1)
+	t.check(float((c["pos"] as Vector3).x) < b.x and ox.has("held") and absf(c["pos"].y - at.y) < 0.01, "two blocks stop the cart (%.2f m on)" % Leading._flat(at, c["pos"]))
+	t.check(Leading._flat(ox["pos"], c["pos"]) < float(Draft.ox_cfg(c)["rope_m"]) + 0.2, "and the ox with it (%.2f m ahead)" % Leading._flat(ox["pos"], c["pos"]))
+	for at_b: Vector3i in was:
+		w.set_block(at_b.x, at_b.y, at_b.z, was[at_b])
+	_pull(a, ox, 0.1)
+	t.check(not ox.has("held"), "with the way clear it goes on")
+	_part(a, c, ox)
+
+
+## An ox put straight into a cart's shafts.
+static func _team(a: GameAuthority, c: Dictionary, p: Vector3) -> Dictionary:
+	var ox := Team._geared(a, p, true)
 	ox["pulls"] = int(c["id"])
 	ox["shafts"] = true
 	c["ox"] = int(ox["id"])
-	var b := Vector3i(floori(_at.x) + 1, floori(_at.y), floori(_at.z))
-	var was := w.get_block(b.x, b.y, b.z)
-	w.set_block(b.x, b.y, b.z, BlockRegistry.id("packed_earth"))
-	var stood: Vector3 = c["pos"]
-	for i in 30:
-		var from: Vector3 = ox["pos"]
-		ox["pos"] = from + Vector3(0.1, 0, 0)
-		Draft.follow(a, ox, from)
-	t.check(float((c["pos"] as Vector3).x) < b.x and ox.has("held") and absf(c["pos"].y - stood.y) < 0.01, "a whole block in its way stops the cart (%.2f m on)" % Leading._flat(stood, c["pos"]))
-	t.check(Leading._flat(ox["pos"], c["pos"]) < float(Draft.ox_cfg(c)["rope_m"]) + 0.2, "and the ox with it (%.2f m ahead)" % Leading._flat(ox["pos"], c["pos"]))
-	w.set_block(b.x, b.y, b.z, was)
-	var back: Vector3 = ox["pos"]
-	ox["pos"] = back + Vector3(0.1, 0, 0)
-	Draft.follow(a, ox, back)
-	t.check(not ox.has("held"), "with the way clear it goes on")
+	return ox
+
+
+static func _pull(a: GameAuthority, ox: Dictionary, m: float) -> void:
+	var from: Vector3 = ox["pos"]
+	ox["pos"] = from + Vector3(m, 0, 0)
+	Draft.follow(a, ox, from)
+
+
+static func _part(a: GameAuthority, c: Dictionary, ox: Dictionary) -> void:
 	a.entities.remove(int(c["id"]))
 	a.entities.remove(int(ox["id"]))
 

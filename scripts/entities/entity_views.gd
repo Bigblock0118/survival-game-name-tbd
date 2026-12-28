@@ -615,6 +615,8 @@ func _process_step(delta: float) -> void:
 			n.rotation.z = lerp_angle(n.rotation.z, float(ride["roll"]), minf(1.0, delta * 8.0))
 		elif str(e.get("type", "")) == "animal":
 			to.y += SeaWaves.lift_of(e)   # sea animals ride the waves, so a trough leaves none in the air
+		elif e.has("ox") and world != null and Carts.is_cart(e):
+			to.y = Carts.drawn_y(world, e)   # heaved over a step, not jumping up it
 		if e.has("rider") and to.distance_to(cam_at) < 2.5:
 			n.position = to   # the canoe you sit in stays under you, not eased behind (Canoes)
 			var own: Variant = _own_boat_heading(e, id) if canoe else null

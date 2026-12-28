@@ -39,7 +39,7 @@
 						"[b]Hitching.[/b] You can't pull a cart yourself. Lead a yoked ox up to it (see {entry:draft_animals|leading animals and ox teams}) and press Shift+E on the cart. Press Shift+E again to take the ox out. Load it through its panel with E, and set up to four full baskets, boxes or jars on it with right click.",
 						"[b]Roads.[/b] On a road the ox walks at its own pace. A path worn hard by many feet counts as one, and so do packed earth and gravel you ram down yourself (see {entry:first_shelters|tamping}), stone or brick paving, and planks. A lighter trail is nearly as good. Open grass halves its pace, and tall grass and stony or wooded ground are slower still.",
 						"[b]Mud and rain.[/b] Mud, peat and bog hold the wheels, and long rain turns open ground heavy. A road stays firm in the wet, and frozen ground carries a cart better than soft ground does. Snow slows it: use a sledge then.",
-						"[b]Hills.[/b] The wheels climb a half-block step, up or down, and stop at a whole one. The box under the crosshair names the ground it stands on. For a steep hill, dig or lay a road of half steps, or change to {item:pack_saddle|pack saddles}.",
+						"[b]Hills.[/b] The wheels roll over a half-block step without slowing, up or down. At a whole block the ox has to heave the cart over, and that goes at a crawl. A step of two blocks stops it. The box under the crosshair names the ground it stands on. On a hill you cross often, a road of half steps saves a lot of time.",
 						"[b]Taking it apart.[/b] Empty it and unhitch the ox. Hold E takes the wheels off one at a time, then the cart itself."
 					]
 				}

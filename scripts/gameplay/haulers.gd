@@ -146,7 +146,7 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> vo
 
 ## Slide a hauler after whoever pulls it (a player, or an ox: Draft), now at
 ## `to`, on `rope` metres of traces. False when it is held fast (a cart at a
-## step too high for its wheels).
+## step too high to heave it up).
 static func drag_to(a: GameAuthority, e: Dictionary, to: Vector3, rope: float) -> bool:
 	var p: Vector3 = e["pos"]
 	var flat := Vector2(to.x - p.x, to.z - p.z)

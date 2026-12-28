@@ -11,10 +11,13 @@ extends RefCounted
 ##
 ## It rolls at the ox's full pace on a road (packed trail, gravel path,
 ## paving, planks), crawls over open ground, worst in mud and wet ground, and
-## a step higher than `step_m` stops it. Its numbers are in its item's
+## and the ox heaves it over a whole block's step at a crawl (Block,
+## 2026-12-28: "Yes, but slowly"). Only a step higher than `climb_m` stops it. Its numbers are in its item's
 ## `haul` block: "ox", "ground" and "cart".
 
 const WHEEL := "cart_wheel"
+const FOOT_M := 0.6      # how far before and behind the axle a step is felt
+const FOOT_N := 6        # and in how many parts that length is looked at
 
 static var _wet := {}   # cart id -> [hour bucket, ground wetness], a cache only
 
@@ -114,10 +117,12 @@ static func hitch_refusal(e: Dictionary) -> String:
 	return "A cart is too heavy to pull yourself. Lead a yoked ox up to it, then press Shift+E on it."
 
 
-## What the ground under the cart is: "road", "mud", "wet", or what
-## Haulers.ground_at calls it. Snow, ice and frozen ground come first, as
+## What the ground under the cart is: "full_step" (being heaved over one),
+## "road", "mud", "wet", or what Haulers.ground_at calls it. Snow, ice and frozen ground come first, as
 ## they lie on top of a road.
 static func ground_at(a: GameAuthority, e: Dictionary) -> String:
+	if on_full_step(a.world, e):
+		return "full_step"
 	var p: Vector3 = e["pos"]
 	var base := Haulers.ground_at(a, p)
 	if base in ["snow", "ice"]:
@@ -163,9 +168,44 @@ static func _wet_at(a: GameAuthority, e: Dictionary) -> float:
 	return float(had[1])
 
 
-## Is the step from `from` to `to` more than its wheels can climb, or drop?
+## Is the step from `from` to `to` more than the ox can heave it up, or down?
 static func too_steep(e: Dictionary, from: Vector3, to: Vector3) -> bool:
-	return is_cart(e) and absf(to.y - from.y) > float(cfg(e).get("step_m", 0.6))
+	return is_cart(e) and absf(to.y - from.y) > float(cfg(e).get("climb_m", 1.1))
+
+
+## Heights of the ground along the cart, from FOOT_M behind its axle to FOOT_M
+## before it. What it could never climb (a wall, a drop) reads as its own height.
+static func _heights(w: VoxelWorld, e: Dictionary) -> PackedFloat32Array:
+	var p: Vector3 = e["pos"]
+	var yaw := float(e.get("yaw", 0.0))
+	var climb := float(cfg(e).get("climb_m", 1.1))
+	var out := PackedFloat32Array()
+	for i in FOOT_N + 1:
+		var d := lerpf(-FOOT_M, FOOT_M, float(i) / FOOT_N)
+		var y := w.ground_height_at(p.x + sin(yaw) * d, p.z + cos(yaw) * d, p.y + 1.2)
+		out.append(y if absf(y - p.y) <= climb else p.y)
+	return out
+
+
+## Is the cart astride a step of more than `step_m`, going up or down? Two
+## half steps close together are not one: each is looked at by itself.
+static func on_full_step(w: VoxelWorld, e: Dictionary) -> bool:
+	var h := _heights(w, e)
+	var most := float(cfg(e).get("step_m", 0.6))
+	for i in FOOT_N:
+		if absf(h[i + 1] - h[i]) > most:
+			return true
+	return false
+
+
+## How high to draw it: the mean of the ground it stands over, so it rises
+## over a step as it crosses it instead of jumping up (EntityViews).
+static func drawn_y(w: VoxelWorld, e: Dictionary) -> float:
+	var h := _heights(w, e)
+	var sum := 0.0
+	for y in h:
+		sum += y
+	return sum / h.size()
 
 
 # --------------------------------------------------------------------------
