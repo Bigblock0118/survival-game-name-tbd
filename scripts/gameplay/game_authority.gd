@@ -1126,6 +1126,26 @@ func request_quick_move(pid: int, addr: String, selection := {}) -> Dictionary:
 	return {"ok": true, "action": "move"}
 
 
+## The switch that fills a worn basket before the hotbar (BagRules).
+func request_bag_first(pid: int, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	BagRules.set_first(inventory(pid), on)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
+
+
+## Keep a kind of item for the basket once its stacks are full, or stop.
+func request_bag_item(pid: int, item_id: String, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	var why := BagRules.set_item(inventory(pid), item_id, on)
+	if why != "":
+		return _fail(pid, why)
+	inventory_changed.emit(pid)
+	return {"ok": true, "action": "bag"}
+
+
 ## The inventory as the inventory panel sees it: with the open storage's
 ## slots as "store:N" (see Storage.view). Read-only for callers.
 func inventory_view(pid: int) -> Dictionary:

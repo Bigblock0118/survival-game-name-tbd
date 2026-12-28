@@ -399,9 +399,11 @@ static func _auto_order(inv: Dictionary, item_id: String) -> Array[String]:
 		order.append("back:0")
 	if Maps.is_live(item_id) and inv.has("map"):
 		order.append(MAP_SLOT)   # a minimap map picked up goes in the empty map slot first
-	order.append_array(_area_addrs(inv, "hotbar"))
-	order.append_array(_area_addrs(inv, "pack"))
-	order.append_array(_area_addrs(inv, "pouch"))
+	var areas: Array[String] = ["hotbar", "pack", "pouch"]
+	if BagRules.wants_bag(inv, item_id):   # the player's switch or filter
+		areas = ["pack", "pouch", "hotbar"]
+	for area in areas:
+		order.append_array(_area_addrs(inv, area))
 	return order
 
 

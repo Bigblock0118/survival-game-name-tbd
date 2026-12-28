@@ -46,6 +46,12 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Picking up, gathering or crafting fills the hotbar first (asked for by Kyle, 2026-12-20): matching stacks are topped up first (hotbar, then basket, then pouches), and what is left takes the first empty hotbar slot, then the back container, then belt pouches (`Inventory._auto_order`).
     A back container (basket, pack frame) goes on the back first if the back slot is empty.
     Before 2026-12-20 only tools went to the hotbar first, and materials went to the basket first.
+    With a basket or pack worn, a player can change that for themselves (`BagRules`, `BagRow`; asked for by Block, 2026-12-28: "Make it a toggle for baskets and packs, possibly an item filter you can select an item like grass to keep filling inventory once a stack is filled even with a open hot bar").
+    Both are off to start, so the hotbar fills first as above.
+    "Gathered things go here first" sends materials, parts, food, bulk and waste to the basket, then pouches, then the hotbar; tools, pots and skins, ammunition and clothing go to the hotbar as before.
+    A kind added to the filter (up to 8; drag a stack onto "Add item", press its picture to take it off) never starts a new hotbar stack while the basket or a pouch has room.
+    Stacks already started are topped up first either way.
+    The choices are kept on the player's inventory (`bag_first`, `bag_items`), saved with the world and kept through death.
   - Stack sizes (Block, 2026-12-27: "larger stack sizes for most items notably the building items", since it took more than one stack of a single part to make a simple structure): one stack of a wall part covers a small hut, a room 3 blocks across inside with walls two blocks high being about 30 pieces.
     Wall and frame parts stack 32 (wattle and brush panels, wall logs, plank blocks and floors, log, mud brick and wattle-and-daub blocks, poles, rafters, posts), hewn beams, stairs, hurdles and slabs 16, small building stock 64 (planks, bricks, stakes, thatch, daub, mortar, plaster, cob); most other food, material and part stacks are doubled to at most 64.
     Hides and pelts, machine parts (gear boxes, shafts, pulleys, clutches), doughs, teas, traps and the full dirt and sod blocks (16) keep their old sizes.

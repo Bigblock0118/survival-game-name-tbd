@@ -9,6 +9,7 @@ static func run(t) -> void:
 	_hints(t)
 	_put_away(t)
 	_heavy(t)
+	_pickup(t)
 	_screen(t)
 
 
@@ -100,6 +101,39 @@ static func _heavy(t) -> void:
 	t.check(LoadCulprits.tag("hotbar:0", inv["hotbar"][0]) == "", "a light one doesn't")
 
 
+static func _pickup(t) -> void:
+	var inv := _inv()
+	Inventory.add(inv, _stick("seasoned", 3))
+	t.check(inv["hotbar"][0] != null, "with a basket on, the hotbar still fills first until you say otherwise")
+	inv = _inv()
+	BagRules.set_first(inv, true)
+	Inventory.add(inv, _stick("seasoned", 3))
+	t.check(inv["hotbar"][0] == null and Inventory.pack(inv)[0] != null, "switched on, sticks go in the basket")
+	Inventory.add(inv, Quality.make_stack("hafted_stone_axe"))
+	t.check(inv["hotbar"][0] != null and str(inv["hotbar"][0]["item"]) == "hafted_stone_axe", "a tool still goes to the hotbar")
+	Inventory.add(inv, Quality.make_stack("clay_pot"))
+	t.check(inv["hotbar"][1] != null and str(inv["hotbar"][1]["item"]) == "clay_pot", "and so does a pot")
+
+	inv = _inv()
+	t.check(BagRules.set_item(inv, "stick", true) == "", "sticks can be kept for the basket")
+	var full := Inventory.stack_limit("stick")
+	inv["hotbar"][0] = _stick("seasoned", full - 2)
+	Inventory.add(inv, _stick("seasoned", 5))
+	t.check(int(inv["hotbar"][0]["count"]) == full, "the stack in the hotbar is filled first")
+	t.check(inv["hotbar"][1] == null and int(Inventory.pack(inv)[0]["count"]) == 3,
+		"and the rest goes in the basket, though the hotbar has room")
+	BagRules.set_item(inv, "stick", false)
+	t.check(BagRules.items(inv).is_empty() and not BagRules.wants_bag(inv, "stick"), "taken off the list, they don't")
+	var bare := Inventory.create()
+	BagRules.set_first(bare, true)
+	Inventory.add(bare, _stick("seasoned", 3))
+	t.check(bare["hotbar"][0] != null, "with no basket the switch does nothing")
+	BagRules.set_item(inv, "stick", true)
+	var fresh := Inventory.create()
+	BagRules.carry_over(inv, fresh)
+	t.check(BagRules.items(fresh) == ["stick"], "the choice is kept through death")
+
+
 ## The real screen: carrying lights slots up, a right click puts one down
 ## without ending the drag, and the load line shows what weighs most.
 static func _screen(t) -> void:
@@ -142,6 +176,20 @@ static func _screen(t) -> void:
 	t.check(b.heavy and b.heavy_tag == Units.mass(8.0), "pointing at the load lights the heaviest stack and weighs it")
 	p._load.mouse_exited.emit()
 	t.check(not b.heavy and b.heavy_tag == "", "until you look away")
+
+	var back: Variant = inv["back"][0]
+	inv["back"][0] = Quality.make_stack("storage_basket")
+	p.refresh()
+	_lay_out(p)
+	p._bag_row.first.button_pressed = true
+	t.check(p._bag_row.visible and BagRules.first(inv), "the switch beside the basket sets basket first")
+	p._bag_row.add._drop_data(Vector2.ZERO, {"slot_from": "hotbar:1"})
+	t.check(BagRules.items(inv) == ["stick"] and p._bag_row.chips.get_child_count() == 1, "a dragged stack adds its kind")
+	(p._bag_row.chips.get_child(0) as Button).pressed.emit()
+	t.check(BagRules.items(inv).is_empty() and p._bag_row.chips.get_child_count() == 0, "and its picture takes it off")
+	inv["back"][0] = back
+	inv.erase("bag_first")
+	inv.erase("bag_items")
 	p.close()
 	p.free()
 	inv["hotbar"][0] = kept[0]

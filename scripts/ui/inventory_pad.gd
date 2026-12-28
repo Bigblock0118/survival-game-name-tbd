@@ -166,6 +166,9 @@ func act(t: Control) -> void:
 	elif t is InventoryPanel.DropZone and carry != "":
 		panel.drop_from(carry, -1)
 		cancel()
+	elif t is BagRow.AddButton and carry != "":
+		(t as BagRow.AddButton).row.keep(carry)
+		cancel()
 
 
 ## X while carrying: one of the stack goes down on `t`.

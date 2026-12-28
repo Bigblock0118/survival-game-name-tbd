@@ -27,6 +27,7 @@ var _back_placement: Label
 var _basket_tip_seen := false
 var _pack_grid: GridContainer
 var _pack_title: Label
+var _bag_row: BagRow          # the basket-first switch and filter
 var _pouch_grid: GridContainer   # slots of the pouches on the belt (Block, Q45)
 var _pouch_title: Label
 var _hotbar_row: HBoxContainer
@@ -306,8 +307,13 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_pack_scroll = _list()
 	left.add_child(_pack_scroll)
 	var pack_col := _pack_scroll.body
+	var pack_head := HBoxContainer.new()
+	pack_head.add_theme_constant_override("separation", 16)
+	pack_col.add_child(pack_head)
 	_pack_title = _caption("Basket")
-	pack_col.add_child(_pack_title)
+	pack_head.add_child(_pack_title)
+	_bag_row = BagRow.new(self)
+	pack_head.add_child(_bag_row)
 	_pack_grid = GridContainer.new()
 	_pack_grid.columns = 8
 	_pack_grid.add_theme_constant_override("h_separation", 4)
@@ -597,6 +603,7 @@ func refresh() -> void:
 		for i in n:
 			_pack_grid.add_child(_new_slot("pack:%d" % i, "", CARRY_SLOT))
 	_pack_title.text = "Basket (%d slots)" % n if n > 0 else "No basket worn: put one on the Back slot"
+	_bag_row.show_for(inv)
 	# Pouch slots depend on the pouches hanging on the belt.
 	var pn := Belt.pouch_slots(inv).size()
 	if _pouch_grid.get_child_count() != pn:
