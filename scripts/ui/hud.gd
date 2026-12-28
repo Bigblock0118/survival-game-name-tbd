@@ -234,6 +234,7 @@ var _help: PanelContainer
 var _pause: PanelContainer
 var _world_pause_btn: Button
 var _world_pause_note: Label
+var pin_box: HudPin   # the pinned tech tree project, bottom right
 var _messages: Array = []    # [Label, time_left]
 var _air: Label
 var _shelter: Label   # structure class where the player stands (Shelters)
@@ -281,6 +282,8 @@ func _init() -> void:
 	_build_hotbar()
 	_build_messages()
 	_build_minimap()
+	pin_box = HudPin.new()
+	_root.add_child(pin_box)
 	_perf = _label(_root, 13)
 	_perf.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_perf.position = Vector2(-420, 12)
@@ -647,6 +650,19 @@ func _build_pause() -> void:
 	_root.add_child(bug_report)
 
 
+## The pinned project sits in the bottom right corner, above the hotbar row in
+## a window too narrow for both; the sound captions keep above it.
+func _place_pin(vs: Vector2, right: float) -> void:
+	if not pin_box.visible:
+		return
+	pin_box.size = pin_box.get_combined_minimum_size()
+	var at := Vector2(right - pin_box.size.x - 14.0, vs.y - pin_box.size.y - 12.0)
+	if at.x < _bottom.position.x + _bottom.size.x + 16.0:
+		at.y = _bottom.position.y - pin_box.size.y - 16.0
+	pin_box.position = at
+	_captions.position.y = minf(_captions.position.y, at.y - _captions.size.y - 8.0)
+
+
 # --- per frame ---------------------------------------------------------------
 
 func _process(delta: float) -> void:
@@ -700,6 +716,7 @@ func _process_step(delta: float) -> void:
 	_tips_box.position = Vector2(right - _tips_box.size.x - 14.0, tips_y)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
+	_place_pin(vs, right)
 	# The held item stays readable; it brightens for a moment when it changes.
 	_held_time = maxf(0.0, _held_time - delta)
 	# The held item's name and use show when it changes, then fade out (the

@@ -1,9 +1,9 @@
 class_name TechTreeView
 extends Control
 ## The drawn tech tree (asked for by Block, 2026-12-26; the trunk tree, 2026-12-28):
-## boxes joined by one line per real need, laid out left to right by how many
-## steps each is from the start (`TechGraph`), with a stripe for its age. Drag
-## to pan, the wheel zooms, a click picks a box (its way back to what the
+## boxes joined by one line per real need, laid out left to right in one band
+## per age, then by how many steps in (`TechGraph`); the turning points are
+## larger with a double frame. Drag to pan, the wheel zooms, a click picks a box (its way back to what the
 ## player has lights up in orange and the rest dims). Draws only;
 ## `TechTreePanel` owns the choices and the card beside it.
 
@@ -16,11 +16,12 @@ const SUB_GAP := 18.0   # between the columns of one depth
 const GAP_Y := 12.0
 const HEAD_H := 6.0     # room over the first row, under the column names
 const RADIUS := 7.0     # corners of boxes and line bends
-const ZOOM_MIN := 0.25
+const ZOOM_MIN := 0.12   # far enough out to see all the ages at once
 const ZOOM_MAX := 2.0
 const READABLE_ZOOM := 0.6   # a tree that fits at this zoom or more opens whole
 const OPEN_ZOOM := 0.85      # otherwise it opens at this one, on the box to try next
 const PLAIN_ZOOM := 0.45     # under this a box shows its picture only (the name on hover)
+const OVERVIEW_ZOOM := 0.3   # under this the turning points are named at a readable size
 const CLICK_SLOP := 5.0
 
 const COL_MADE := Color(0.31, 0.49, 0.22)
@@ -37,10 +38,14 @@ const FILL := {
 }
 const PAGE := Color(0.894, 0.827, 0.671)   # the guide's page, dimmed boxes fade into it so no line shows through
 const CANVAS := Color(0.845, 0.773, 0.610)   # the sheet the tree lies on, a shade under the page
-const CANVAS_BAND := Color(0.30, 0.22, 0.10, 0.045)   # every other depth
+const BAND_TINT := 0.075   # how much of its age's colour washes a band
+const BAND_TINT_ODD := 0.14   # every other one a shade stronger, so the edge shows
+const KEY_GROW := 5.0   # how far a turning point's outer frame stands out
+const KEY_EDGE := Color(0.34, 0.22, 0.08)
+const COL_UNREAD := Color(0.93, 0.66, 0.10)
+const COL_PIN := Color(0.70, 0.16, 0.10)
 const CANVAS_EDGE := Color(0.50, 0.40, 0.26)
 const COL_WAY := Color(0.86, 0.38, 0.06)   # the way to the picked box
-const STRIPE_W := 6.0
 
 var graph: Dictionary = {}
 var states: Dictionary = {}
@@ -48,8 +53,11 @@ var vis: Dictionary = {}
 var lay: Dictionary = {}
 var mask_far := true   # far boxes show "???" (not in the whole-tree view)
 var selected := ""
+var pinned := ""   # the player's pinned project (`TechPin`), marked with a pin
+var unread: Dictionary = {}   # box id -> true: newly unlocked, drawn with a dot
 var zoom := 1.0
 var pan := Vector2.ZERO
+var _chips := {}   # turning point -> its name tag's rect, far out
 var _xs := {}   # grid column -> pixels
 var _pos := {}  # nid -> top-left in tree pixels
 var _way := {}   # the picked box and everything it is drawn joined to: {nid: true}
@@ -101,9 +109,23 @@ func _place() -> void:
 		_pos[nid] = Vector2(float(_xs.get(p.x, 0.0)), HEAD_H + p.y * (NODE_H + GAP_Y))
 
 
-## The height of the strip of column names across the top of the sheet.
+## The height of the strip of age names across the top of the sheet.
 func _top() -> float:
-	return TextSize.px(12) + 12.0
+	return TextSize.px(16) + 16.0
+
+
+## The bands: one per run of columns of the same age, {"era", "x0", "x1"} in
+## tree pixels, the edges half way across the gap between two ages.
+func _bands() -> Array:
+	var out: Array = []
+	for c in lay.get("cols", []):
+		var x0 := float(_xs.get(int(c["x0"]), 0.0)) - GAP_X * 0.5
+		var x1 := x0 + int(c["n"]) * (NODE_W + SUB_GAP) - SUB_GAP + GAP_X
+		if not out.is_empty() and str(out[-1]["era"]) == str(c["era"]):
+			out[-1]["x1"] = x1
+		else:
+			out.append({"era": str(c["era"]), "x0": x0, "x1": x1})
+	return out
 
 
 ## Size of the drawn tree in tree pixels.
@@ -125,8 +147,11 @@ func fit() -> void:
 		pan = Vector2(12.0, _top() + 4.0)
 		queue_redraw()
 		return
-	zoom = clampf(minf((size.x - 24.0) / ts.x, (size.y - _foot - _top() - 12.0) / ts.y), ZOOM_MIN, 1.0)
+	var room := size.y - _foot - _top() - 12.0
+	zoom = clampf(minf((size.x - 24.0) / ts.x, room / ts.y), ZOOM_MIN, 1.0)
 	pan = Vector2(12.0, _top() + 4.0)
+	if zoom < OVERVIEW_ZOOM:   # a thin strip far out: nearer the middle, with room for the names under it
+		pan.y += maxf(0.0, room - ts.y * zoom) * 0.3
 	queue_redraw()
 
 
@@ -211,7 +236,13 @@ func _gui_input(event: InputEvent) -> void:
 				_moved = 0.0
 			else:
 				if _drag and mb.button_index == MOUSE_BUTTON_LEFT and _moved < CLICK_SLOP:
-					select(_node_at(mb.position))
+					var tag := landmark_at(mb.position)
+					if tag != "":   # a name tag: go to that turning point
+						zoom = OPEN_ZOOM
+						select(tag)
+						focus_on(tag)
+					else:
+						select(_node_at(mb.position))
 				_drag = false
 			accept_event()
 	elif event is InputEventMouseMotion and _drag:
@@ -226,14 +257,25 @@ func _resized_fit() -> void:
 	fit()
 
 
-## The box under the mouse, named when the boxes are too small to read.
+## The box under the mouse: its name when the boxes are too small to read, and
+## where to look for what it (or what it misses) is, when that is written.
 func _get_tooltip(at_position: Vector2) -> String:
-	if zoom >= 0.7:
-		return ""
 	var nid := _node_at(at_position)
 	if nid == "":
 		return ""
-	return TechGraph.label("unknown") if _is_hidden(nid) else str(graph["nodes"][nid]["name"])
+	var lines := PackedStringArray()
+	var st: Dictionary = states.get(nid, {})
+	var state := str(st.get("s", TechGraph.FAR))
+	if not _is_hidden(nid):
+		if state == TechGraph.SHORT:
+			for pair in TechGraph.missing_clues(graph, st.get("miss", [])):
+				lines.append("%s: %s" % [pair[0], pair[1]])
+		if state != TechGraph.MADE and state != TechGraph.HAVE and TechGraph.clue(nid) != "":
+			lines.append(TechGraph.clue(nid))
+	if lines.is_empty() and zoom >= 0.7:
+		return ""
+	var head := TechGraph.label("unknown") if _is_hidden(nid) else str(graph["nodes"][nid]["name"])
+	return head if lines.is_empty() else head + "\n" + "\n".join(lines)
 
 
 func _is_hidden(nid: String) -> bool:
@@ -352,6 +394,8 @@ func _draw_lines(nodes: Dictionary, related: Dictionary) -> void:
 				elif dim_others:
 					col.a = 0.13
 				var pts := _route(_pos[src], _pos[nid])
+				if TechGraph.is_keystone(str(nid)):
+					pts[pts.size() - 1].x -= KEY_GROW * zoom
 				if pts.size() > 4 and not hot and not fresh:
 					col.a *= 0.4   # a line that crosses columns stays in the background
 				var bounds := Rect2(pts[0], Vector2.ZERO)
@@ -361,9 +405,10 @@ func _draw_lines(nodes: Dictionary, related: Dictionary) -> void:
 					continue
 				var w := (3.5 if hot else 1.8) * clampf(zoom, 0.55, 1.4)
 				var line := _rounded(pts, RADIUS * zoom)
-				if str(n["ins"].get(src, "input")) == "tool":
+				var kind := str(n["ins"].get(src, "input"))
+				if kind == "tool" or kind == "process":
 					var dashes := PackedVector2Array()
-					var dash := maxf(4.0, 7.0 * zoom)
+					var dash := maxf(4.0, 7.0 * zoom) if kind == "tool" else maxf(1.5, 2.5 * zoom)
 					var left := dash
 					var draw_on := true
 					for i in line.size() - 1:
@@ -406,14 +451,16 @@ func _draw() -> void:
 		related = _way.duplicate()
 		for o in nodes[selected]["outs"]:
 			related[o] = true
-	# every other depth a shade darker, so the eye can count the steps
-	var cols: Array = lay.get("cols", [])
-	for i in cols.size():
-		var c: Dictionary = cols[i]
-		if i % 2 == 1:
-			var x0 := _to_screen(Vector2(float(_xs.get(int(c["x0"]), 0.0)) - GAP_X * 0.5, 0.0)).x
-			var wide := (int(c["n"]) * (NODE_W + SUB_GAP) - SUB_GAP + GAP_X) * zoom
-			draw_rect(Rect2(x0, 1.0, wide, size.y - 2.0).intersection(Rect2(Vector2.ZERO, size)), CANVAS_BAND)
+	# a soft band for each age, washed with its colour
+	var bands := _bands()
+	for i in bands.size():
+		var x0 := _to_screen(Vector2(float(bands[i]["x0"]), 0.0)).x
+		var x1 := _to_screen(Vector2(float(bands[i]["x1"]), 0.0)).x
+		var r := Rect2(x0, 1.0, x1 - x0, size.y - 2.0).intersection(Rect2(Vector2(1.0, 0.0), size - Vector2(2.0, 0.0)))
+		if r.size.x <= 0.0:
+			continue
+		draw_rect(r, CANVAS.lerp(TechGraph.era_color(str(bands[i]["era"])), BAND_TINT_ODD if i % 2 == 1 else BAND_TINT))
+		draw_line(Vector2(r.position.x, 1.0), Vector2(r.position.x, size.y - 1.0), Color(CANVAS_EDGE, 0.35), 1.0)
 	_draw_lines(nodes, related)
 	var fs := maxi(7, roundi(TextSize.px(14) * zoom))
 	var fs_small := maxi(6, roundi(TextSize.px(12) * zoom))
@@ -453,18 +500,17 @@ func _draw() -> void:
 			lift = 6.0 * zoom
 			shade = Color(COL_WAY if nid == selected else COL_READY, 0.55)
 		var edge: Color = COL_WAY if nid == selected else (COL_WAY if dim_others and _way.has(nid) else ring)
+		if TechGraph.is_keystone(str(nid)):
+			# a turning point: an outer frame round the box
+			var frame_col := KEY_EDGE.lerp(PAGE, 0.55) if dim else KEY_EDGE
+			var grow := KEY_GROW * zoom
+			draw_style_box(_box(fill.lightened(0.1), frame_col, maxf(1.5, 3.0 * zoom), (RADIUS + KEY_GROW) * zoom, lift, shade), Rect2(tl, sz).grow(grow))
+			lift = 0.0
 		draw_style_box(_box(fill, edge, thick, RADIUS * zoom, lift, shade), Rect2(tl, sz))
-		var stripe := TechGraph.era_color(str(n2["era"]))
-		if dim:
-			stripe = stripe.lerp(PAGE, 0.55)
-		var band := _box(stripe, stripe, 0.0, 0.0)
-		band.corner_radius_top_left = roundi(RADIUS * zoom) - 1
-		band.corner_radius_bottom_left = roundi(RADIUS * zoom) - 1
-		draw_style_box(band, Rect2(tl + Vector2(thick, thick), Vector2(STRIPE_W * zoom, sz.y - thick * 2.0)))
 		var pad := 7.0 * zoom
 		var well_px := (NODE_H - 14.0) * zoom
 		var plain := zoom < PLAIN_ZOOM
-		var wx := tl.x + thick + STRIPE_W * zoom + pad
+		var wx := tl.x + thick + pad
 		if plain:
 			well_px = sz.y - thick * 2.0
 			wx = tl.x + (sz.x - well_px) * 0.5
@@ -480,7 +526,17 @@ func _draw() -> void:
 		else:
 			var q := maxi(8, roundi(TextSize.px(20) * zoom))
 			draw_string(bold, Vector2(ir.position.x, ir.get_center().y + q * 0.36), "?", HORIZONTAL_ALIGNMENT_CENTER, ir.size.x, q, Color(COL_FAR.darkened(0.25), alpha))
-		if s == TechGraph.MADE and not dim:
+		if nid == pinned:
+			# the player's own pin, standing in the top left corner
+			var head := tl + Vector2(5.0 * zoom, -2.0 * zoom)
+			var pr := maxf(4.0, 7.0 * zoom)
+			draw_line(head, head + Vector2(pr * 0.7, pr * 1.6), KEY_EDGE, maxf(1.0, 2.0 * zoom), true)
+			draw_circle(head, pr, COL_PIN, true, -1.0, true)
+			draw_circle(head - Vector2(pr, pr) * 0.3, pr * 0.3, Color(1, 0.9, 0.8), true, -1.0, true)
+		if unread.has(nid):
+			var dot := tl + Vector2(sz.x - 5.0 * zoom, 5.0 * zoom)
+			draw_circle(dot, maxf(4.0, 5.0 * zoom), COL_UNREAD, true, -1.0, true)
+		if s == TechGraph.MADE and not dim and not unread.has(nid):
 			# a tick in the box's corner: made
 			var c2 := tl + Vector2(sz.x - 4.0 * zoom, 4.0 * zoom)
 			var r := 8.5 * zoom
@@ -520,28 +576,84 @@ func _draw() -> void:
 			continue
 		draw_string(bold, Vector2(tx, tl.y + sz.y * 0.43), _fit_text(bold, label, fs, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 		draw_string(font, Vector2(tx, tl.y + sz.y * 0.77), _fit_text(font, sub, fs_small, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, fs_small, subcol)
-	_draw_column_names(bold, cols)
+	_draw_landmarks()
+	_draw_age_names(bands)
 	_draw_legend(font)
 
 
-## How far along each column is, pinned to the top of the sheet.
-func _draw_column_names(bold: Font, cols: Array) -> void:
-	var fs := TextSize.px(12)
-	var bar := Rect2(1.0, 1.0, size.x - 2.0, _top())
-	draw_rect(bar, Color(CANVAS, 0.96))
-	draw_line(Vector2(1.0, bar.end.y), Vector2(size.x - 1.0, bar.end.y), Color(CANVAS_EDGE, 0.55), 1.0)
-	var last_right := -INF
-	for c in cols:
-		var step := int(c["step"])
-		var text := TechGraph.label("step_start") if step == 0 else TechGraph.label("step_n") % step
-		var x0 := _to_screen(Vector2(float(_xs.get(int(c["x0"]), 0.0)), 0.0)).x
-		var wide := (int(c["n"]) * (NODE_W + SUB_GAP) - SUB_GAP) * zoom
-		var tw := bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var x := x0 + (wide - tw) * 0.5
-		if x < last_right + 8.0 or x + tw > size.x - 4.0 or x < 4.0:
+## The turning point whose name tag is at `at`, "" if none.
+func landmark_at(at: Vector2) -> String:
+	for nid in _chips:
+		if (_chips[nid] as Rect2).has_point(at):
+			return str(nid)
+	return ""
+
+
+## Far out the boxes are too small to read, so the turning points in view get
+## their names under the tree, each on a lead from its box: the backbone of
+## the whole climb at a glance.
+func _draw_landmarks() -> void:
+	_chips.clear()
+	if zoom >= OVERVIEW_ZOOM:
+		return
+	var font := UiStyle.heading_font()
+	var fs := TextSize.px(13)
+	var h := float(fs) + 12.0
+	var under := _to_screen(Vector2(0.0, tree_size().y)).y + 22.0
+	var marks: Array = []
+	for nid in TechGraph.cfg().get("keystones", []):
+		if _pos.has(nid):
+			marks.append(str(nid))
+	marks.sort_custom(func(a: String, b: String) -> bool: return _pos[a].x < _pos[b].x)
+	for nid in marks:
+		var name_text: String = "???" if _is_hidden(nid) else str(graph["nodes"][nid]["name"])
+		var w := font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 20.0
+		var mid := _to_screen(_pos[nid] + Vector2(NODE_W, NODE_H) * 0.5)
+		if mid.x < 0.0 or mid.x > size.x:
 			continue
-		last_right = x + tw
-		draw_string(bold, Vector2(x, bar.position.y + fs + 4.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.INK_HEAD)
+		var tag := Rect2(clampf(mid.x - w * 0.5, 4.0, maxf(4.0, size.x - w - 4.0)), under, w, h)
+		var clear := false
+		while not clear:
+			clear = true
+			for other in _chips.values():
+				if (other as Rect2).grow(4.0).intersects(tag):
+					tag.position.y = (other as Rect2).end.y + 7.0
+					clear = false
+		_chips[nid] = tag
+		draw_line(mid, Vector2(clampf(mid.x, tag.position.x + 4.0, tag.end.x - 4.0), tag.position.y), Color(KEY_EDGE, 0.55), 1.5, true)
+		draw_circle(mid, 4.0, KEY_EDGE)
+	for nid in _chips:
+		var tag: Rect2 = _chips[nid]
+		var state := str((states.get(nid, {}) as Dictionary).get("s", TechGraph.FAR))
+		draw_style_box(_box(FILL.get(state, FILL["far"]), KEY_EDGE, 2.5, 6.0), tag)
+		var name_text: String = "???" if _is_hidden(str(nid)) else str(graph["nodes"][nid]["name"])
+		draw_string(font, tag.position + Vector2(10.0, (h + fs) * 0.5 - 2.0), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.INK_HEAD)
+
+
+## Each band's age, pinned to the top of the sheet: in the middle of the part
+## of the band in view.
+func _draw_age_names(bands: Array) -> void:
+	var heading := UiStyle.heading_font()
+	var fs := TextSize.px(16)
+	var bar := Rect2(1.0, 1.0, size.x - 2.0, _top())
+	draw_rect(bar, Color(CANVAS, 1.0))
+	draw_line(Vector2(1.0, bar.end.y), Vector2(size.x - 1.0, bar.end.y), Color(CANVAS_EDGE, 0.55), 1.0)
+	for b in bands:
+		var x0 := maxf(1.0, _to_screen(Vector2(float(b["x0"]), 0.0)).x)
+		var x1 := minf(size.x - 1.0, _to_screen(Vector2(float(b["x1"]), 0.0)).x)
+		if x1 - x0 < 6.0:
+			continue
+		var col := TechGraph.era_color(str(b["era"]))
+		draw_rect(Rect2(x0 + 2.0, bar.end.y - 5.0, x1 - x0 - 4.0, 4.0), col)
+		var text := TechGraph.era_name(str(b["era"]))
+		var tw := heading.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var use := fs
+		if tw > x1 - x0 - 8.0:
+			use = maxi(8, floori(fs * (x1 - x0 - 8.0) / tw))
+			if use < TextSize.px(11):
+				continue
+			tw = heading.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, use).x
+		draw_string(heading, Vector2((x0 + x1 - tw) * 0.5, bar.position.y + fs + 3.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, use, UiStyle.INK_HEAD)
 
 
 ## What the colours and lines mean, along the foot of the sheet (two rows on a
@@ -549,14 +661,11 @@ func _draw_column_names(bold: Font, cols: Array) -> void:
 func _draw_legend(font: Font) -> void:
 	var fs := TextSize.px(12)
 	var entries: Array = []
-	for s in ["made", "ready", "short", "far"]:
-		entries.append({"kind": "box", "fill": FILL[s], "edge": {"made": COL_MADE, "ready": COL_READY, "short": COL_SHORT, "far": COL_FAR}[s], "text": TechGraph.label("state_" + s)})
-	var eras: Array = TechGraph.cfg().get("eras", []).duplicate()
-	eras.reverse()
-	for rule in eras:
-		entries.append({"kind": "stripe", "fill": Color.html(str(rule["color"])), "text": str(rule["name"])})
-	entries.append({"kind": "line", "dash": false, "text": TechGraph.label("line_made_from")})
-	entries.append({"kind": "line", "dash": true, "text": TechGraph.label("line_tool")})
+	for k in ["made", "ready", "short", "far"]:
+		entries.append({"kind": "box", "fill": FILL[k], "edge": {"made": COL_MADE, "ready": COL_READY, "short": COL_SHORT, "far": COL_FAR}[k], "text": TechGraph.label("key_" + k)})
+	entries.append({"kind": "keystone", "text": TechGraph.label("keystone")})
+	for k in ["input", "tool", "process"]:
+		entries.append({"kind": "line", "dash": {"input": 0.0, "tool": 4.0, "process": 1.5}[k], "text": TechGraph.label({"input": "line_made_from", "tool": "line_tool", "process": "line_process"}[k])})
 	var rows: Array = [[]]
 	var used := 14.0
 	for e in entries:
@@ -578,12 +687,16 @@ func _draw_legend(font: Font) -> void:
 			match str(e["kind"]):
 				"box":
 					draw_style_box(_box(e["fill"], e["edge"], 2.0, 3.0), Rect2(x, mid - 6.0, 16.0, 12.0))
-				"stripe":
-					draw_rect(Rect2(x + 5.0, mid - 7.0, 6.0, 14.0), e["fill"])
+				"keystone":
+					draw_style_box(_box(FILL["have"], KEY_EDGE, 2.0, 4.0), Rect2(x - 1.0, mid - 8.0, 18.0, 16.0))
+					draw_style_box(_box(FILL["have"], COL_HAVE, 1.0, 2.0), Rect2(x + 3.0, mid - 4.0, 10.0, 8.0))
 				"line":
-					if bool(e["dash"]):
-						for k in 3:
-							draw_line(Vector2(x + k * 6.0, mid), Vector2(x + k * 6.0 + 4.0, mid), UiStyle.INK, 2.0)
+					var dash := float(e["dash"])
+					if dash > 0.0:
+						var at := 0.0
+						while at < 16.0:
+							draw_line(Vector2(x + at, mid), Vector2(x + minf(at + dash, 16.0), mid), UiStyle.INK, 2.0)
+							at += dash * 1.7
 					else:
 						draw_line(Vector2(x, mid), Vector2(x + 16.0, mid), UiStyle.INK, 2.0)
 			draw_string(font, Vector2(x + 22.0, mid + fs * 0.36), str(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.INK)

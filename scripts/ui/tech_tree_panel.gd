@@ -15,6 +15,12 @@ extends VBoxContainer
 signal open_page(page: String)
 signal list_requested
 
+## Boxes with something newly unlocked ({box id: true}), drawn with a dot;
+## `on_seen` is called with the box id when one is picked. Both are filled by
+## the unlock notes and work empty.
+var unread: Dictionary = {}
+var on_seen := Callable()
+
 const WAY_FULL := 12
 const CARD_W := 340.0
 const ICON_PX := 22     # pictures in the card's lists
@@ -32,6 +38,7 @@ var _seg_menu: MenuButton
 var _seg_ids: Array[String] = []
 var _seg_names: Array[String] = []
 var _ends_box: Button
+var _pin_button: Button
 var _snap := {}
 var _states := {}
 var _quiet := false
@@ -151,6 +158,10 @@ func _build_card(into: Control) -> void:
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func() -> void: _view.select(""))
 	top.add_child(close)
+	_pin_button = _button("")
+	_pin_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_pin_button.pressed.connect(_on_pin)
+	col.add_child(_pin_button)
 	col.add_child(HSeparator.new())
 	_info = _rich(true)
 	_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -226,6 +237,8 @@ func _rebuild(refit: bool) -> void:
 	var mode := TechPrefs.mode()
 	var vis := TechGraph.visible(g, _states, mode, TechPrefs.off(), TechPrefs.ends())
 	var lay := TechGraph.layout(g, vis)
+	_view.unread = unread
+	_view.pinned = TechPin.pinned(_seed())
 	_view.set_data(g, _states, vis, lay, mode != TechGraph.MODE_ALL)
 	_update_counts(g, mode)
 	_update_head(g, kn)
@@ -238,7 +251,10 @@ func _rebuild(refit: bool) -> void:
 func _fit_if_sized() -> void:
 	if _pending_fit and _view.size.x > 40.0 and _view.size.y > 40.0:
 		_pending_fit = false
-		_view.frame(TechGraph.next_try(TechGraph.graph(), _states))
+		# Open where the player's own project goes on, else by the next box in reach.
+		var g := TechGraph.graph()
+		var own := TechPin.next_boxes(g, _snap.get("known", {}), TechPin.pinned(_seed()))
+		_view.frame(own[0] if not own.is_empty() else TechGraph.next_try(g, _states))
 
 
 func _on_view_resized() -> void:
@@ -246,6 +262,22 @@ func _on_view_resized() -> void:
 		_fit_if_sized()
 	elif _view.selected != "":
 		_view.keep_in_view(_view.selected)
+
+
+func _seed() -> int:
+	return int(_snap.get("seed", 0))
+
+
+## Pin the picked box as the project, or take its pin down.
+func _on_pin() -> void:
+	var nid := _view.selected
+	if nid == "":
+		return
+	TechPin.set_pin(_seed(), "" if TechPin.pinned(_seed()) == nid else nid)
+	_view.pinned = TechPin.pinned(_seed())
+	_view.queue_redraw()
+	_update_head(TechGraph.graph(), _snap.get("known", {}))
+	_show_info(nid)
 
 
 ## Segment names with how many boxes each has in this Show choice.
@@ -262,18 +294,18 @@ func _update_counts(g: Dictionary, mode: String) -> void:
 	_seg_menu.text = TechGraph.label("segments_n") % [_seg_ids.size() - TechPrefs.off().size(), _seg_ids.size()] + "  ▾"
 
 
+## The line over the tree: the player's own pinned project (the page names no
+## goal of its own; Block, 2026-12-28), then the counts.
 func _update_head(g: Dictionary, kn: Dictionary) -> void:
 	var t := TechTree.count_line(kn, TechTree.unlocked(kn).size())
-	var nid := TechGraph.next_try(g, _states)
-	var next := TechGraph.label("nothing_next")
-	if nid != "":
-		var n: Dictionary = g["nodes"][nid]
-		var line := "[url=node:%s]%s[/url]" % [nid, n["name"]]
-		var miss: Array = _states[nid]["miss"]
-		if not miss.is_empty():
-			line += " (needs %s)" % ", ".join(PackedStringArray(miss))
-		next = TechGraph.label("next_try") % line
-	_head.text = "[b]%s[/b]     [color=#6b5640]%s[/color]" % [next, t]
+	var nid := TechPin.pinned(_seed())
+	var lead := TechGraph.label("pick")
+	if TechGraph.next_try(g, _states) == "":
+		lead = TechGraph.label("nothing_next")
+	var lines := TechPin.next_lines(g, kn, nid)
+	if not lines.is_empty():
+		lead = "%s: [url=node:%s]%s[/url] (%s)" % [TechGraph.label("pinned"), nid, g["nodes"][nid]["name"], ", ".join(lines)]
+	_head.text = "[b]%s[/b]     [color=#6b5640]%s[/color]" % [lead, t]
 
 
 func _on_mode(on: bool, mode: String) -> void:
@@ -376,6 +408,11 @@ func _show_info(nid: String) -> void:
 		_card.visible = false
 		return
 	_card.visible = true
+	if unread.has(nid):
+		unread.erase(nid)
+		_view.queue_redraw()
+		if on_seen.is_valid():
+			on_seen.call(nid)
 	var n: Dictionary = g["nodes"][nid]
 	var st: Dictionary = _states.get(nid, {})
 	var s := str(st.get("s", TechGraph.FAR))
@@ -385,9 +422,16 @@ func _show_info(nid: String) -> void:
 	var state_col: Color = {TechGraph.MADE: TechTreeView.COL_MADE.darkened(0.2), TechGraph.READY: TechTreeView.COL_READY.darkened(0.4),
 		TechGraph.SHORT: TechTreeView.COL_SHORT}.get(s, UiStyle.INK_DIM)
 	_card_state.add_theme_color_override("font_color", state_col)
+	var have := s == TechGraph.MADE or s == TechGraph.HAVE
+	_pin_button.visible = not have or TechPin.pinned(_seed()) == nid
+	_pin_button.text = TechGraph.label("unpin" if TechPin.pinned(_seed()) == nid else "pin")
 	var miss: Array = st.get("miss", [])
 	if not miss.is_empty() and s != TechGraph.FAR:
 		_info.append_text("[color=#a8552f][b]Still needed: %s[/b][/color]\n" % ", ".join(PackedStringArray(miss)))
+		for pair in TechGraph.missing_clues(g, miss):
+			_info.append_text("[color=#6b5640][i]%s: %s[/i][/color]\n" % [pair[0], pair[1]])
+	if not have and TechGraph.clue(nid) != "":
+		_info.append_text("[color=#6b5640][i]%s[/i][/color]\n" % TechGraph.clue(nid))
 	if str(n.get("about", "")) != "":
 		_info.append_text(str(n["about"]) + "\n")
 	var way := TechGraph.way_to(g, nid)

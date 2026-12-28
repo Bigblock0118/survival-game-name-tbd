@@ -132,6 +132,7 @@ static func run(t) -> void:
 	t.check(not (nodes["copper_bar"]["main"] as Array).has("iron_bloom") and (nodes["iron_bloom"]["main"] as Array).has("bloomery")
 		and (nodes["copper_cake"]["main"] as Array).has("crucible"), "steps a station does are linked (crucible, bloomery) and an iron bar is no step to a copper bar")
 	_progression(t, g)
+	_landmarks(t, g)
 	t.check(nodes["stone_hand_axe"]["era"] == "stone" and nodes["copper_axe"]["era"] == "copper" and nodes["iron_anvil"]["era"] == "iron",
 		"each box has an era for its stripe")
 	var way := TechGraph.way_to(g, str(g["of"]["copper_axe"]))
@@ -242,3 +243,86 @@ static func _progression(t, g: Dictionary) -> void:
 		"a bronze pick counts as the bronze pick box and puts iron ore within reach")
 	var built := TechGraph.states(g, {"journal:forge": true}, {"journal:forge": true})
 	t.check(built["forge_hearth"]["s"] == TechGraph.MADE, "a forge the journal notes as built counts as made")
+
+
+## Block, 2026-12-28: age bands, turning points, clues and the pinned project.
+static func _landmarks(t, g: Dictionary) -> void:
+	var nodes: Dictionary = g["nodes"]
+	var order := TechGraph.era_order()
+	var back := 0
+	var all := {}
+	for nid in nodes:
+		if not bool(nodes[nid]["leaf"]):
+			all[nid] = true
+		for src in nodes[nid]["main"]:
+			if order.find(str(nodes[src]["era"])) > order.find(str(nodes[nid]["era"])):
+				back += 1
+	t.check(back == 0 and order.size() == 5, "no line runs back into an older age (%d)" % back)
+	var lay := TechGraph.layout(g, all)
+	var seen: Array = []
+	var runs := true
+	for c: Dictionary in lay["cols"]:
+		if seen.is_empty() or str(seen[-1]) != str(c["era"]):
+			runs = runs and not seen.has(str(c["era"]))
+			seen.append(str(c["era"]))
+	t.check(runs and seen == order, "the tree is laid out as one band per age, oldest first: %s" % str(seen))
+	t.check(nodes["updraft_kiln"]["era"] == "hearth" and nodes["fireclay"]["era"] == "hearth" and nodes["crucible"]["era"] == "copper",
+		"the hearth and clay age holds the clay work and the kiln")
+	for k in TechGraph.cfg()["keystones"]:
+		t.check(nodes.has(str(k)) and (g["trunk"] as Dictionary).has(str(k)), "turning point %s is a box in the trunk" % k)
+	for k in TechGraph.cfg()["clues"]:
+		t.check((g["of"] as Dictionary).has(str(k)), "the clue for %s is for a box in the tree" % k)
+	var tin := str(nodes[g["of"]["tin_sand"]]["name"])
+	var found := TechGraph.missing_clues(g, [tin, "no such thing"])
+	t.check(found.size() == 1 and str(found[0][1]).contains("granite moor"), "a missing thing says where to look")
+	# Fit shows every age at once on an ordinary screen, far enough out to name the turning points.
+	var wide := {}
+	for nid in nodes:
+		if (g["trunk"] as Dictionary).has(nid) and not bool(nodes[nid]["leaf"]):
+			wide[nid] = true
+	var view := TechTreeView.new()
+	view.size = Vector2(1540, 690)
+	view.set_data(g, {}, wide, TechGraph.layout(g, wide), false)
+	view.fit()
+	t.check(view.tree_size().x * view.zoom <= view.size.x and view.zoom < TechTreeView.OVERVIEW_ZOOM,
+		"Fit shows all five ages (%.0f px wide at zoom %.3f)" % [view.tree_size().x, view.zoom])
+	view.free()
+	# The pinned project.
+	TechPin.reset_cache()
+	TechPin.set_pin(7, "", false)
+	t.check(TechPin.view({}, 7, false).is_empty(), "nothing pinned shows nothing")
+	TechPin.set_pin(7, "hafted_stone_axe", false)
+	var v := TechPin.view({}, 7, false)
+	t.check(str(v.get("title", "")) == str(nodes["hafted_stone_axe"]["name"]) and (v["lines"] as PackedStringArray).size() == TechPin.SHOWN
+		and str(v["lines"][0]).begins_with("Find "), "a pin shows the next two things to find: %s" % str(v.get("lines")))
+	var kn := {}
+	for x in TechGraph.way_to(g, "hafted_stone_axe"):
+		if x != "hafted_stone_axe":
+			for m in nodes[x]["members"]:
+				kn[str(m)] = true
+	var last := TechPin.next_lines(g, kn, "hafted_stone_axe")
+	t.check(last.size() == 1 and last[0] == "Make " + str(nodes["hafted_stone_axe"]["name"]), "with every part in hand it says to make it: %s" % str(last))
+	kn["hafted_stone_axe"] = true
+	t.check(TechPin.view(kn, 7, false).is_empty() and TechPin.pinned(7) == "", "a pin the player now has comes down")
+	var pinner := HudPin.new()
+	pinner.show_view({"title": "A", "lines": PackedStringArray(["Find B", "Make C"]), "icon": "hammerstone"})
+	t.check(pinner.visible and pinner._lines.text == "Find B\nMake C", "the corner lists the next steps")
+	pinner.show_view({})
+	t.check(not pinner.visible, "and hides without a pin")
+	pinner.free()
+	var panel := TechTreePanel.new()
+	panel.setup()
+	var picked: Array = []
+	panel.unread = {"hammerstone": true}
+	panel.on_seen = func(nid: String) -> void: picked.append(nid)
+	panel.refresh({"known": {}, "made": {}, "seed": 7})
+	panel._view.select("hammerstone")
+	t.check(panel._view.unread.is_empty() and picked == ["hammerstone"], "picking a box with a dot clears it and says so")
+	TechPin.set_pin(7, "hammerstone", false)
+	panel.refresh({"known": {}, "made": {}, "seed": 7})
+	panel._show_info("hammerstone")
+	t.check(panel._view.pinned == "hammerstone" and panel._pin_button.text == TechGraph.label("unpin") and panel._head.get_parsed_text().begins_with("Pinned"),
+		"the page shows the pinned project")
+	TechPin.set_pin(7, "", false)
+	panel.free()
+	TechPin.reset_cache()

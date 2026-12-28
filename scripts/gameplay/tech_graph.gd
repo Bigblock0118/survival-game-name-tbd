@@ -427,7 +427,59 @@ static func _prune(nodes: Dictionary, of: Dictionary) -> Dictionary:
 		nodes[nid]["depth"] = _depth(nodes, str(nid), memo, {})
 		if str(nodes[nid].get("era", "")) == "":
 			nodes[nid]["era"] = _era_of(nodes[nid])
+	_ages(nodes)
 	return trunk
+
+
+## The page draws one band per age (Block, 2026-12-28), so no line may run
+## back into an older one: a box is as late as its own era rule says, or as
+## the latest thing it is drawn joined to. `age_depth` is its place inside the
+## band (0 at the left edge).
+static func _ages(nodes: Dictionary) -> void:
+	var order := era_order()
+	var by_depth: Array = nodes.keys()
+	by_depth.sort_custom(func(a, b) -> bool: return int(nodes[a]["depth"]) < int(nodes[b]["depth"]))
+	for nid in by_depth:
+		var n: Dictionary = nodes[nid]
+		var rank := maxi(0, order.find(str(n["era"])))
+		for src in n["main"]:
+			rank = maxi(rank, order.find(str(nodes[src]["era"])))
+		n["era"] = order[rank]
+		var inside := 0
+		for src in n["main"]:
+			if str(nodes[src]["era"]) == str(n["era"]):
+				inside = maxi(inside, int(nodes[src]["age_depth"]) + 1)
+		n["age_depth"] = inside
+
+
+## The ages, oldest first (data/discovery.json "era_order").
+static func era_order() -> Array:
+	return cfg().get("era_order", ["stone"])
+
+
+## Is box `nid` one of the turning points, drawn larger with a double frame
+## (data/discovery.json "keystones")?
+static func is_keystone(nid: String) -> bool:
+	return (cfg().get("keystones", []) as Array).has(nid)
+
+
+## Where in the world box `nid` is found, "" when nothing is written for it
+## (data/discovery.json "clues").
+static func clue(nid: String) -> String:
+	return str((cfg().get("clues", {}) as Dictionary).get(nid, ""))
+
+
+## The clues for what a box still misses: [[name, line], ...].
+static func missing_clues(g: Dictionary, miss: Array) -> Array:
+	var out := []
+	for nid in cfg().get("clues", {}):
+		var node_id := str((g["of"] as Dictionary).get(nid, ""))
+		if node_id == "":
+			continue
+		var nm := str(g["nodes"][node_id]["name"])
+		if miss.has(nm):
+			out.append([nm, clue(str(nid))])
+	return out
 
 
 static func _depth(nodes: Dictionary, nid: String, memo: Dictionary, visiting: Dictionary) -> int:
@@ -668,8 +720,8 @@ static func next_try(g: Dictionary, st: Dictionary) -> String:
 # --- layout ---------------------------------------------------------------------------
 
 ## Where each shown box goes, in grid cells: {"pos": {nid: Vector2i(column,
-## row)}, "cols": [{"step", "x0", "n", "era", "band"}] (one per depth, `n`
-## columns wide; `era` is the commonest era in it), "width": columns, "height":
+## row)}, "cols": [{"step", "x0", "n", "era", "band"}] (one per age and place
+## in it, oldest age first, `n` columns wide), "width": columns, "height":
 ## rows}. A column with many boxes is cut into several of `rows_per_column`;
 ## the order in a column follows the boxes it joins to, to keep the lines short.
 static func layout(g: Dictionary, vis: Dictionary) -> Dictionary:
@@ -678,10 +730,13 @@ static func layout(g: Dictionary, vis: Dictionary) -> Dictionary:
 	var seg_ix := {}
 	for i in (g["segments"] as Array).size():
 		seg_ix[g["segments"][i]["id"]] = i
-	var by_step := {}
+	var by_step := {}   # age rank * 1000 + place in the age -> boxes
 	var kids := {}   # nid -> the shown boxes drawn joined to it
+	var order_of := era_order()
+	var group := {}
 	for nid in vis:
-		var step: int = nodes[nid]["depth"]
+		var step: int = order_of.find(str(nodes[nid]["era"])) * 1000 + int(nodes[nid]["age_depth"])
+		group[nid] = step
 		if not by_step.has(step):
 			by_step[step] = []
 		(by_step[step] as Array).append(str(nid))
@@ -721,7 +776,7 @@ static func layout(g: Dictionary, vis: Dictionary) -> Dictionary:
 				else:
 					links = kids.get(nid, [])
 				for o in links:
-					if int(nodes[o]["depth"]) != int(step):
+					if int(group[o]) != int(step):
 						tot += float(y[o])
 						cnt += 1
 				key[nid] = tot / cnt if cnt > 0 else float(y[nid])
@@ -737,17 +792,9 @@ static func layout(g: Dictionary, vis: Dictionary) -> Dictionary:
 	for step in steps:
 		var arr3: Array = by_step[step]
 		var n_sub := ceili(float(arr3.size()) / rows)
-		var era_n := {}
 		for i in arr3.size():
 			pos[arr3[i]] = Vector2i(x + i / rows, i % rows)
-			var e := str(nodes[arr3[i]]["era"])
-			era_n[e] = int(era_n.get(e, 0)) + 1
-		var era := ""
-		var best := 0
-		for e in era_n:
-			if int(era_n[e]) > best:
-				best = int(era_n[e])
-				era = str(e)
+		var era := str(order_of[int(step) / 1000])
 		height = maxi(height, mini(arr3.size(), rows))
 		cols.append({"step": step, "x0": x, "n": n_sub, "era": era, "band": era_name(era)})
 		x += n_sub
