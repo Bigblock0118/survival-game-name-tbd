@@ -35,6 +35,13 @@ On Block's PC (RTX 4070, about 1640 x 925), graphics card time per frame of abou
 Ambient occlusion on Medium is the one part a slow card would feel, and it can be switched off by itself in the graphics options.
 It hasn't been measured on a slow card, and the sky's share of the shade wasn't measured by itself.
 
+## Made stronger after Block's look
+
+Block saw the before and after pictures on 2026-12-28 and chose "Stronger corners and rings" on a card.
+Corners now go down to 0.80, 0.60 and 0.42 of a block's brightness (0.87, 0.74 and 0.60 before), and the rings to 58 percent darker to the eye (about a quarter before).
+Two faults hid part of the first version: built walls that fill their block (plank, log, stone, brick) had no corner shading, so rooms looked flat, and the rings lay under the spreading roots of most trees.
+Both are fixed, and meshing the same 134 chunks takes as long as the first version did (6.17 to 6.20 against 6.04 to 6.33 ms a chunk).
+
 ## Found on the graphics card
 
 The first pictures had small white glowing spots.

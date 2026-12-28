@@ -19,7 +19,7 @@ Block gave the ranges for the land tone (7 to 9 percent), the roughness (0.96 to
      Options: (a) **as built**; (b) lighter.
      Recommended: (a), since less didn't show beside bright water.
      **As built until a playtest (Block's rule, 2026-12-24).**
-115005. **How dark the ground is at a trunk's foot:** 60 percent at the trunk, gone 0.60 m from it (`ContactShade`).
-     The first version had 42 percent and 0.45 m.
+115005. **How dark the ground is at a trunk's foot:** 58 percent darker to the eye where the roots end, gone 0.95 m from there (`ContactShade`).
+     The first version had 42 percent in linear light, about a quarter to the eye, and 0.45 m from the trunk, mostly under the roots.
      **Answered by Block (2026-12-28, on the same card as 115001):** "Stronger corners and rings"; the exact numbers are the session's.
      **As built until a playtest (Block's rule, 2026-12-24).**

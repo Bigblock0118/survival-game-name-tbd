@@ -8,13 +8,20 @@ extends MultiMeshInstance3D
 ## the things within FAR_M of the camera, so one draw call, placed again by
 ## EntityViews when the camera has moved a few metres. The four numbers of an
 ## instance's custom data are how far the level ground reaches from its middle
-## (-x, +x, -z, +z, metres), so a disc never hangs out over a step's edge.
+## (-x, +x, -z, +z, metres), so a disc never hangs out over a step's edge. The
+## disc is flat, so its transform's height carries how much of it the foot of
+## the thing covers: the dark starts there and not under the roots.
 
 const FAR_M := 32.0
-const TREE_REACH_M := 0.60    # the ring round a trunk
-const STONE_REACH_M := 0.14   # round a stone
+const TREE_REACH_M := 0.95    # the ring round a trunk, out from its roots
+const STONE_REACH_M := 0.16   # round a stone
 const LIFT_M := 0.012         # over the ground, so the two don't fight
 const WALL_M := 4.0           # "no edge near"
+## How much wider than its trunk (`radius`) a tree's foot is drawn, where the
+## roots spread; smoke_damp_and_contact holds these to the models.
+const FOOT := {"birch": 2.1, "oak": 2.1, "crab_apple": 2.0, "hornbeam": 1.85, "beech": 1.55, "linden": 1.6, "maple": 1.6,
+	"ash": 1.45, "alder": 1.3, "yew": 1.3}
+const FOOT_ELSE := 1.4
 
 
 func _init() -> void:
@@ -39,7 +46,7 @@ func place(world: VoxelWorld, entities: EntityManager, focus: Vector3, slack: fl
 	var spots: Array = []
 	if world != null:
 		for e in entities.within_xz(focus, FAR_M + slack, ["tree", "stump"]):
-			spots.append([e["pos"], float(e.get("radius", 0.2)), TREE_REACH_M])
+			spots.append([e["pos"], foot_r(e), TREE_REACH_M])
 		for e in entities.within_xz(focus, FAR_M * 0.5 + slack, ["item"]):
 			if str((GameData.item(str(e.get("item", ""))).get("look", {}) as Dictionary).get("shape", "")) == "rock":
 				spots.append([e["pos"], 0.09, STONE_REACH_M])
@@ -48,10 +55,21 @@ func place(world: VoxelWorld, entities: EntityManager, focus: Vector3, slack: fl
 		var at: Vector3 = spots[i][0]
 		var r: float = spots[i][1]
 		var full: float = r + float(spots[i][2])
-		multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(full, 1.0, full)), at + Vector3(0, LIFT_M, 0)))
+		multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(full, r / full, full)), at + Vector3(0, LIFT_M, 0)))
 		var c := level_reach(world, at, full)
 		# In shares of the disc's own radius, as the shader measures.
 		multimesh.set_instance_custom_data(i, Color(c.x / full, c.y / full, c.z / full, c.w / full))
+
+
+## How far a tree's or stump's foot reaches from its middle, metres.
+static func foot_r(e: Dictionary) -> float:
+	var r: float = e.get("radius", 0.2)
+	return r * foot_of(str(e.get("species", ""))) if str(e["type"]) == "tree" else r
+
+
+## How many times its trunk's radius a tree's foot is wide.
+static func foot_of(species: String) -> float:
+	return FOOT.get(species, FOOT_ELSE)
 
 
 ## How far the ground stays level from `at` toward -x, +x, -z and +z, looked at

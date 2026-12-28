@@ -32,6 +32,8 @@ Nothing here adds a texture array, a layer, a material per block or a triangle.
   The mesher marks each vertex by how near an edge it lies, in 128ths under the look bits of UV.x (2 on it, 1 half a metre off), and the shader draws the band from the value between them.
   The sea's band sits at its top level and doesn't follow the tide.
 - **Rings at the foot of trunks and stones** (`ContactShade`): one MultiMesh of soft dark discs on the ground, one draw call, for trees and stumps within 32 m of the camera and loose stones within 16 m, placed again with the near models.
+  A tree's roots spread 1.3 to 2.1 times as wide as its trunk (`FOOT`, held to the models by the smoke check), so the ring starts where they end and fades out 0.95 m on; sized to the trunk alone it lay hidden under them.
+  Its strength is written as it looks (58 percent darker, like the blocks' corner numbers) and turned into linear light in the shader, where the same share would look much fainter.
   A disc is cut off where the level ground ends (`level_reach`), so none hangs over a step.
 
 Checks: `tests/smoke_corner_shading.gd`, `tests/smoke_block_looks.gd`, `tests/smoke_damp_and_contact.gd`.

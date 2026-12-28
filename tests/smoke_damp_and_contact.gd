@@ -63,6 +63,18 @@ static func check_contact(t, w: VoxelWorld) -> void:
 	ring.place(w, ents, at, 6.0)
 	t.check(ring.multimesh.instance_count == 1, "only the trunk near the camera has a ring (%d)" % ring.multimesh.instance_count)
 	ring.free()
+	# The roots spread wider than the trunk, by as much as the models show:
+	# a ring sized to the trunk alone lies hidden under them.
+	for sp: String in ["oak", "birch", "beech", "spruce"]:
+		var path := str((BlockTextures.model(VoxelTrees.model_key(sp, 0))["near"] as Array)[0])
+		var tr := TreeGirth.trunk_of(path)
+		var ds: Array[float] = []
+		for v in VoxelTrees.trunk_points(path):
+			if v.y > -0.05 and v.y < 0.15:   # what shows, not the buried roots
+				ds.append(Vector2(v.x, v.z).distance_to(tr["c"]))
+		ds.sort()
+		var k: float = ds[int(ds.size() * 0.8)] / float(tr["r"]) if not ds.is_empty() else 0.0
+		t.check(absf(k - ContactShade.foot_of(sp)) < 0.2, "the %s's foot is as wide as its ring takes it to be (%.2f times its trunk)" % [sp, k])
 	for x in range(-2, 3):
 		for z in range(-2, 3):
 			w.set_block(b.x + x, b.y, b.z + z, VoxelDefs.AIR)
