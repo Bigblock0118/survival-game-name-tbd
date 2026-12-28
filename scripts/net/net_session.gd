@@ -43,6 +43,7 @@ var entities: EntityManager
 var authority: GameAuthority
 var clock: GameClock
 var spawn_point := Vector3.ZERO
+var _hellos: Dictionary = {}   # host: peer -> a held hello's arguments, answered once the land where the joiner stands is made (Arrivals)
 var sync: NetSync
 var interest := NetInterest.new()   # host: what each client gets now, and what waits until it comes near
 
@@ -284,6 +285,10 @@ func poll(delta: float) -> void:
 	_tick += delta
 	_fast += delta
 	if mode == "host":
+		for peer in Arrivals.joins_ready(authority):   # held hellos whose land is made (Arrivals)
+			if _hellos.has(peer):
+				_take_hello(peer, _hellos[peer], true)
+				_hellos.erase(peer)
 		if _tick >= TICK_S:
 			_tick = 0.0
 			flush()
@@ -423,6 +428,8 @@ func _send_now() -> void:
 
 func _on_peer_disconnected(peer: int) -> void:
 	_joining.erase(peer)
+	_hellos.erase(peer)
+	Arrivals.drop_join(authority, peer)
 	if not _peer_pid.has(peer):
 		return
 	var pid: int = _peer_pid[peer]
@@ -446,7 +453,18 @@ func _on_peer_disconnected(peer: int) -> void:
 func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionary = {}, cred: Dictionary = {}) -> void:
 	if mode != "host":
 		return
-	var peer := multiplayer.get_remote_sender_id()
+	_take_hello(multiplayer.get_remote_sender_id(), [p_name, protocol, save_version, build, cred])
+
+
+## Host: a hello's checks and the welcome (`args` as `_c_hello` takes them).
+## A joiner who would stand in land not made yet waits for it (Arrivals):
+## `held_done` once that land is made.
+func _take_hello(peer: int, args: Array, held_done := false) -> void:
+	var p_name: String = args[0]
+	var protocol: int = args[1]
+	var save_version: int = args[2]
+	var build: Dictionary = args[3]
+	var cred: Dictionary = args[4]
 	if _peer_pid.has(peer):
 		return   # already joined: a second hello is ignored (Block, 2026-12-25)
 	var build_why := CoopBuild.refusal(protocol, save_version, build)
@@ -475,6 +493,9 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	var key_why := JoinGuard.key_refusal(authority, player_name_clean, key)
 	if key_why != "":   # the character is another computer's (Block, 2026-12-25)
 		_h_refused.rpc_id(peer, key_why)
+		return
+	if not held_done and Arrivals.join_held(authority, peer, Arrivals.join_spot(authority, player_name_clean, spawn_point)):
+		_hellos[peer] = args   # answered once the land where they'll stand is made (poll)
 		return
 	# Bring everyone else up to date first, so the snapshot and the deltas
 	# that follow it line up.
@@ -590,7 +611,8 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 	if not pos.is_finite() or world_paused:
 		return
 	var t0 := Time.get_ticks_usec()
-	authority.update_player_position(pid, pos)
+	if not Arrivals.hold(authority, pid, pos):   # into land not made yet: held until it is (Arrivals)
+		authority.update_player_position(pid, pos)
 	authority.update_player_facing(pid, yaw)
 	FrameTimes.add(CoopBench.FT_REQUESTS, t0)
 
