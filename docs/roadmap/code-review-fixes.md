@@ -22,7 +22,7 @@ Each finding was checked against `main` first; the ones that held up are fixed h
 4. Land filled in twice while the world is made ([regions](../design/regions-on-demand.md)). First draft on main (report `docs/report/2026-12-28-fill-once.md`).
 5. Right click, holding to eat ([inventory](../design/inventory.md)), keys and menus. First draft on main (report `docs/report/2026-12-28-hold-to-eat.md`).
 6. The crafting list, optional stages and joining by hand ([crafting](../design/crafting.md), [the plan](crafting-choices.md)). First draft on main (the pull request that changed this line).
-7. The controller. Not started.
+7. The controller: button names in the prompts, working with the left stick held, dropping one ([controller](../design/controller.md)). First draft on main.
 8. Smaller fixes. Not started.
 
 ## Second pass (decided by Block, 2026-12-28; after the first)

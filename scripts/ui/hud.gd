@@ -1184,8 +1184,8 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if possible else UiStyle.TEXT_DIM)
 	row.add_child(badge)
-	var tl := _label(row, 13)
-	tl.text = KeyBinds.words(text)
+	var tl := _label(row, 13, false)
+	tl.text = PadPrompts.words(text)
 	fit_label(tl, ACTION_W)
 	if not possible:
 		tl.modulate = Color(1, 1, 1, 0.5)

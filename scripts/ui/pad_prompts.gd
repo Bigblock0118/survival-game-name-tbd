@@ -28,6 +28,10 @@ const NAMES := {
 ## Words the hint text uses for a key, as data/controls.json names it.
 const KEY_WORDS := {"LMB": "mouse_left", "RMB": "mouse_right", "Esc": "Escape"}
 
+## Verbs that say what a click does ("right click picks it up").
+const DOES: Array[String] = ["does", "picks", "places", "lays", "puts", "opens", "takes", "uses", "sets", "goes", "eats", "throws",
+	"turns", "drinks", "leaves", "passes", "twists", "moves", "hauls", "works", "splits"]
+
 
 static func active() -> bool:
 	return Engine.has_meta(META_ACTIVE) and bool(Engine.get_meta(META_ACTIVE))
@@ -106,6 +110,10 @@ static func parts(key: String, keys := {}) -> Array:
 	if k == "W / S" or k == "WASD" or k == "W/A/S/D":
 		out.append({"button": "lstick"})
 		return out
+	var whole := _chord(k, keys)   # a button that sends the chord itself (View and LT for Shift+RMB)
+	if not whole.is_empty():
+		out.append_array(whole)
+		return out
 	var bits := k.split("+")
 	for i in bits.size():
 		var b := buttons_for(bits[i].strip_edges(), keys)
@@ -118,6 +126,22 @@ static func parts(key: String, keys := {}) -> Array:
 			out.append({"text": "+"})
 		out.append({"button": str(b[1])})
 	return out
+
+
+## The parts of a chord ("Shift+RMB") that one pad button sends whole, or [].
+static func _chord(k: String, keys: Dictionary) -> Array:
+	if not k.contains("+"):
+		return []
+	var bits := k.split("+")
+	var as_named: Array[String] = []
+	for b in bits:
+		as_named.append(str(KEY_WORDS.get(b.strip_edges(), b.strip_edges())))
+	var b2: Array = (_keys() if keys.is_empty() else keys).get("+".join(as_named), [])
+	if b2.is_empty():
+		return []
+	if str(b2[0]) == "":
+		return [{"button": str(b2[1])}]
+	return [{"button": str(b2[0])}, {"text": "+"}, {"button": str(b2[1])}]
 
 
 static func name_of(button: String, pad_style := "") -> String:
@@ -155,36 +179,63 @@ static func words(text: String) -> String:
 
 
 static func words_for(text: String, keys: Dictionary, pad_style: String) -> String:
-	var s := text
-	s = _sub(s, "(?i)\\b(shift\\+)?(left[- ]click(?:s|ing)?|LMB)\\b", keys, pad_style, "LMB")
-	s = _sub(s, "(?i)\\b(shift\\+)?(right[- ]click(?:s|ing)?|RMB)\\b", keys, pad_style, "RMB")
-	var re := RegEx.create_from_string("\\b(press|Press|hold|Hold|tap|Tap) ((?:Shift\\+|Ctrl\\+)?(?:[A-Z]|Tab|Space|Esc))\\b")
+	var name := func(k: String) -> String: return parts_words(parts(k, keys), pad_style)   # "" when no button sends it
+	# A capital before a verb is a key: "H skips", "Z gets you up" (not "20 C is").
+	var re := RegEx.create_from_string("(?<!\\d )\\b([B-HJ-Z]) (?!(?:is|as|was|has)\\b)(?=[a-z]+s\\b)")
+	var s := _each(re, text, func(m: RegExMatch) -> String:
+		var n: String = name.call(m.get_string(1))
+		return m.get_string(0) if n == "" else n + " ")
+	# "WASD to fly", "the WASD keys".
+	s = _each(RegEx.create_from_string("\\b(?:the )?WASD(?: keys)?\\b"), s, func(m: RegExMatch) -> String:
+		return ("The " if m.get_start() == 0 else "the ") + name.call("WASD").to_lower())
+	# "hold the left mouse button", "right mouse on it": the button's name.
+	re = RegEx.create_from_string("(?i)\\b(shift\\+)?(?:the )?(left|right) mouse(?: button)?\\b")
 	s = _each(re, s, func(m: RegExMatch) -> String:
-		var p := parts(m.get_string(2), keys)
-		return m.get_string(0) if p.is_empty() else "%s %s" % [m.get_string(1), parts_words(p, pad_style)])
+		var n: String = name.call(_click_key(m.get_string(1), m.get_string(2)))
+		return m.get_string(0) if n == "" else n)
+	s = _clicks(s, name)
+	re = RegEx.create_from_string("\\b(press|Press|hold|Hold|tap|Tap) ((?:Shift\\+|Ctrl\\+)?(?:[A-Z]|Tab|Space|Esc))\\b")
+	s = _each(re, s, func(m: RegExMatch) -> String:
+		var n: String = name.call(m.get_string(2))
+		return m.get_string(0) if n == "" else "%s %s" % [m.get_string(1), n])
 	re = RegEx.create_from_string("\\(((?:Shift\\+|Ctrl\\+)?(?:[A-Z]|Tab|Space|Esc))\\)")
 	s = _each(re, s, func(m: RegExMatch) -> String:
-		var p := parts(m.get_string(1), keys)
-		return m.get_string(0) if p.is_empty() else "(%s)" % parts_words(p, pad_style))
+		var n: String = name.call(m.get_string(1))
+		return m.get_string(0) if n == "" else "(%s)" % n)
 	re = RegEx.create_from_string("\\b(Tab|Esc)\\b")
-	s = _each(re, s, func(m: RegExMatch) -> String:
-		var p := parts(m.get_string(1), keys)
-		return m.get_string(0) if p.is_empty() else parts_words(p, pad_style))
-	return s
-
-
-static func _sub(s: String, pattern: String, keys: Dictionary, pad_style: String, key: String) -> String:
-	var re := RegEx.create_from_string(pattern)
 	return _each(re, s, func(m: RegExMatch) -> String:
-		var k := ("Shift+" if m.get_string(1) != "" else "") + key
-		var p := parts(k, keys)
-		if p.is_empty():
-			return m.get_string(0)
-		# "right-click a stick" reads "press LT on a stick"-like: a verb first.
-		if not m.get_string(0).to_lower().contains("click"):
-			return parts_words(p, pad_style)   # LMB, RMB: a key name already
-		var cap := m.get_string(0).substr(0, 1) == m.get_string(0).substr(0, 1).to_upper()
-		return ("Press " if cap else "press ") + parts_words(p, pad_style))
+		var n: String = name.call(m.get_string(1))
+		return m.get_string(0) if n == "" else n)
+
+
+static func _click_key(shift: String, side: String) -> String:
+	return ("Shift+" if shift != "" else "") + ("LMB" if side.to_lower() == "left" else "RMB")
+
+
+## Click words by what the sentence does with them: "right-click a stick" is
+## "press LT a stick"-like, "hold right click" is "hold LT", "a right click"
+## "a press of LT", and "right click picks it up" "LT picks it up".
+static func _clicks(text: String, name: Callable) -> String:
+	var re := RegEx.create_from_string("(?i)\\b(hold(?:ing|s)? |a )?(shift\\+)?(?:(left|right)([- ])click(?:s|ing)?|(LMB|RMB))\\b(?= ([a-z]+))?")
+	return _each(re, text, func(m: RegExMatch) -> String:
+		var said := m.get_string(0)
+		var before := m.get_string(1)
+		var bare := m.get_string(5)
+		var side := m.get_string(3) if bare == "" else ("left" if bare.to_upper() == "LMB" else "right")
+		var n: String = name.call(_click_key(m.get_string(2), side))
+		if n == "":
+			return said
+		if before.to_lower().begins_with("hold") or bare != "":
+			return before + n
+		if before != "":
+			return before + "press of " + n
+		if m.get_string(4) == " " and m.get_string(6) in DOES:
+			return n
+		var cap := said.left(1) == said.left(1).to_upper()
+		if m.get_string(2) != "":   # "Shift" is a capital anywhere: only a sentence's first word is "Press"
+			var ahead := text.left(m.get_start()).strip_edges()
+			cap = ahead == "" or ahead.right(1) in [".", "!", "?", ":"]
+		return ("Press " if cap else "press ") + n)
 
 
 ## `s` with every match of `re` replaced by `f(match)`.
