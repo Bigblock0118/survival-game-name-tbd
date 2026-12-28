@@ -129,6 +129,9 @@ static func step_all(a: GameAuthority, budget_us: int = -2) -> void:
 			wet.erase(id)
 			continue
 		var p: Vector3 = e["pos"]
+		if not filled_at(a.world, p):
+			wet.erase(id)   # its land was let go since the look found it
+			continue
 		var surf := surface_over(a.world, p)
 		if surf == -INF:
 			wet.erase(id)   # it came ashore, or was picked up and set down on land
@@ -142,6 +145,8 @@ static func step_all(a: GameAuthority, budget_us: int = -2) -> void:
 			# Against a bank (no water at the same level) or the map edge, it stops.
 			if n.x < a.world.min_blocks.x + 0.5 or n.z < a.world.min_blocks.z + 0.5 or n.x > a.world.size_blocks.x - 0.5 or n.z > a.world.size_blocks.z - 0.5:
 				break
+			if not filled_at(a.world, n):
+				break   # it waits at the edge of unfilled land rather than fill it now
 			var ns := surface_over(a.world, Vector3(n.x, q.y - 0.3, n.z))
 			if ns == -INF:
 				break
@@ -246,9 +251,16 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 ## 2026-12-19).
 static func _in_water(a: GameAuthority, e: Dictionary) -> bool:
 	var p: Vector3 = e["pos"]
-	# A column not filled yet is the generator's: dry there means dry, and
-	# reading its cells would fill it on this frame (a hitch).
-	if not a.world.filled.has(Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)) \
-			and a.world.water_surface(floori(p.x), floori(p.z)) < 0:
+	# A column not filled yet is left alone, wet or dry: reading its cells
+	# fills it on this frame. Items lying in a stream's unfilled columns took
+	# 12 to 400 ms a frame early in the Low walk (2026-12-28). It is looked at
+	# again once a player comes near enough to fill it.
+	if not filled_at(a.world, p):
 		return false
 	return surface_over(a.world, p) != -INF
+
+
+## True when the land under p has been filled, so its cells can be read
+## without filling it on this frame.
+static func filled_at(world: VoxelWorld, p: Vector3) -> bool:
+	return world.filled.has(Vector2i(floori(p.x) >> 4, floori(p.z) >> 4))
