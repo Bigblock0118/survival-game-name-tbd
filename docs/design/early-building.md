@@ -125,5 +125,6 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   `BlockTextures._wood_looks` writes a tint per face into the mesh table (stride 9) and `ChunkMesher._col` multiplies it into the vertex colour, so the mesher still reads nothing but its snapshot.
   A rough log's side is the tree's own bark picture (`bark_<wood>`), drawn untinted; hazel and willow have none yet and take a darkened grain.
 - The timber house's framed walls have the property too, but their frame is wood and their filling is daub, so a tint would colour both: each wood has its own strip of recoloured tiles (`wood_frame_<wood>.png`, 7 tiles; `tools/items/wood_frame_art.py` finds the frame by the geometry the faces were drawn with and writes `data/textures/wood_frames.json`), drawn untinted (`faces_by_wood`, `strip#tile`).
+- Code and data that name one of these blocks look it up by type (`BlockRegistry.type_name`, `state_of`), never `BlockRegistry.id("plank_block")`, which is -1 now that the state is `plank_block[wood=plain]` (the ox cart's road list and `smoke_carts` were changed for this).
 - A new wooden block type gets the property and a group; its other states need no change.
 - Checks: `tests/smoke_wood_blocks.gd`.
