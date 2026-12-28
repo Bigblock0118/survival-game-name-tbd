@@ -941,6 +941,9 @@ static func _live_until(c: Dictionary, until_h: float) -> void:
 			if _feedable(c) and Fires.hours_left(a.entities.get_entity(int(c["fire"]))) < 0.75:
 				a.request_wake(PID)   # the fire is burning low
 				continue
+			if float(v["awake"]) <= 0.0:
+				a.request_wake(PID)   # rested: sleep goes on past 0 h now, so the player gets up
+				continue
 			_wait(c, slice)
 			c["did"]["slept_h"] = float(c["did"]["slept_h"]) + slice
 			var woke := a.vitals(PID)
