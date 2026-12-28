@@ -266,6 +266,9 @@ Two people work on this repository, each possibly with their own Claude session.
     Only a draft that changes how the game is drawn (art, textures, models, shaders, the look of the world) waits for a look, by Block or Kyle, either one is enough.
     Such drafts are looked at together in one shared test build of several drafts (a branch of main with the drafts merged in, no pull request, nothing merges from it, as in `docs/report/2026-12-26-kyle-test-build.md`), rather than one at a time.
     A bug found in the shared build is fixed on the draft that caused it.
+  - **Look at the visual sheet before a UI or drawing change merges (Block, 2026-12-28: "never merge a UI or visual PR without inspecting its rendered PNG first").**
+    CI's `visual sheet (not required)` job takes seven pictures of the real game on a pull request that changes how it is drawn; open the run's `visual-sheet` artifact, and say in the pull request what you saw.
+    A change none of them shows gets its own picture as before (`art-preview` skill); how the job works is in `.claude/rules/ci.md`.
     Drafts already open before this rule stay as they are until Block or Kyle says otherwise, and a draft Block has put on hold (pull request 726) stays on hold.
   - **Don't merge main into a pull request that is only waiting (Block, 2026-12-24).** Each merge of main starts a full run, and the "Protect main" ruleset doesn't require branches to be up to date, so bring a waiting pull request up to date only when it conflicts with main, when main changed something it depends on, or just before it is merged.
   - **No free items (asked for by Kyle, 2026-12-23).** Placing a thing and taking it back, breaking it, letting it fall or taking it apart must never give back more than went in (Block found placed pieces giving back their whole stack, pull request 475; wood scraps laid as tinder came back as tinder bundles).
@@ -382,7 +385,7 @@ Two people work on this repository, each possibly with their own Claude session.
   When you change a rule here (Engine and code, Architecture, Workflow), update `CONVENTIONS.md` in the same pull request.
   The launcher also turns on the git hooks in `.githooks` (refuse commits and pushes to `main`, stray top-level files and `*.log`, and pushes that fail the smoke test) and loads `.claude/local_ai_settings.json` (deny and ask rules for git); it refuses to start on `main` (asked for by Block, after a local session pushed a broken commit to `main` on 2026-12-17).
   Keep the hook's list of allowed top-level files current when you add one.
-- Ask before rendering screenshots; prefer headless checks.
+- Ask before rendering screenshots; prefer headless checks (the visual sheet above needs no ask).
   A picture that shows colour (a tint, a texture against the ground, light) is rendered with the game's own renderer and light: `--rendering-driver vulkan` (lavapipe on a machine without a graphics card) and `WorldLighting`, not `opengl3`, which drew the grass block much lighter than the game does (found 2026-12-21, tall grass tone).
 - Real graphics card numbers and screenshots come from a thread on Block's PC (through Remote Control), not from lavapipe: follow `docs/benchmarks/block/README.md` (a clean clone, F10 (it waits for loading itself, up to 2 minutes), settings put back, Block approves access to the game window).
 - Hardware targets are Vintage Story's three tiers (decided by Block, 2026-12-21; `docs/roadmap/hardware-targets.md`): Minimum is about 25 FPS on Low on a 2nd generation Core i3 with 8 GB and a GTX 600 or Radeon HD 7000 class card (2012 on, with Vulkan) or 2016 integrated graphics (HD 620), so keep performance in mind on Low as well as High.

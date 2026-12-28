@@ -296,6 +296,8 @@ when this file and they disagree, they win. Keep this file in step with them
   Drafts are sorted by risk (Block, 2026-12-26): a gameplay draft the tests cover is marked ready
   once green; only a draft that changes how the game is drawn waits for a look by Block or Kyle
   (either is enough), in a shared test build.
+  Before a UI or drawing change merges, look at CI's `visual-sheet` artifact (seven pictures of the
+  game; `tools/bench/visual_sheet.gd`).
   Any SCRIPT ERROR in a run fails the smoke test.
 - New behaviour gets new checks in `tests/smoke_test.gd`. Never weaken or
   delete a check to make it pass.

@@ -99,6 +99,13 @@ Block chose "All of those and a rain run" from what the reviews and that night's
 - **A third night 3 run, in the rain.** A game test, so it has its own pull request and its plan lines are in [the Stone Age playtest plan](m6-stone-age-playtest.md).
   First draft on main (pull request 906).
 
+## The visual sheet (asked for by Block, 2026-12-28)
+
+From Block's audit of the workflow: fixed pictures of the real game on every UI, art or shader pull request, looked at before it merges.
+Block asked for six; there are seven, since the hint box and the craft list are two screens.
+First draft on main: `tools/bench/visual_sheet.gd` and `.github/workflows/visual-sheet.yml` (how it runs is in `.claude/rules/ci.md`).
+The job is not a required check.
+
 ## Not chosen yet
 
 - Uploading playtest builds to itch.io with `butler` for testers outside the team: Block left it for later on the second card and again on the third.
