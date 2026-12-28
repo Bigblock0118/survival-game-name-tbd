@@ -51,11 +51,11 @@ static func _where(t) -> void:
 		"no wildwood in the temperate band: it begins %d blocks south of the start" % (edge_from - WorldGenerator.TILT_SOUTH / 2))
 	var far := 1.0
 	for x in range(-600, 1700, 100):
-		far = minf(far, WorldGenerator.wildwood(x, edge_from + 1300.0, forest))
+		far = minf(far, WorldGenerator.wildwood(x, edge_from + WorldGenerator.CLIMATE_BAY_M + 300.0, forest))
 	t.check(far == 1.0, "far to the south it is all wildwood where the ground allows")
 	# The edge blends: somewhere between, a column is partly wildwood.
 	var edge := false
-	for z in range(edge_from - 300, edge_from + 400, 4):
+	for z in range(edge_from - 300, edge_from + int(WorldGenerator.CLIMATE_BAY_M) + 400, 4):
 		var v := WorldGenerator.wildwood(300.0, z, forest)
 		if v > 0.1 and v < 0.9:
 			edge = true
@@ -131,7 +131,7 @@ static func _generated(t) -> void:
 		if e["type"] == "tree" and (e["species"] == "beech" or e["species"] == "linden"):
 			before += 1
 	t.check(before == 0, "the start regions grow no beech or linden")
-	var deep_z := _edge_z() + 900.0   # well inside it, past the edge's wander and blend
+	var deep_z := _edge_z() + WorldGenerator.CLIMATE_BAY_M + 1900.0   # well inside it, past the edge's bays, wander and blend, on low ground
 	w.ensure_regions_near([Vector3(200, 0, deep_z)], 10.0)
 	var region := Vector2i(0, floori(deep_z / WorldGenerator.REGION))
 	t.check(w.gen.is_built(region), "a region far to the south is made")
@@ -150,6 +150,8 @@ static func _generated(t) -> void:
 		if e["type"] != "tree":
 			continue
 		var sp := str(e["species"])
+		if sp == "birch" and w.gen.biome_at(p.x, p.z) == "conifer_hills":
+			continue   # the hills keep woods of their own (question 3306, Woodlands)
 		count[sp] = int(count.get(sp, 0)) + 1
 		if sp == "beech" or sp == "linden":
 			wild += 1
@@ -167,7 +169,7 @@ static func _generated(t) -> void:
 		t.check(int(count.get(sp, 0)) > 20 and int(count.get(sp, 0)) < int(count.get("linden", 0)), "%s grows among them, fewer than the lindens (%d)" % [sp, int(count.get(sp, 0))])
 	# The fruit trees stand where the wildwood thins out at its edge, their fruit under them.
 	var edge_z := 0.0
-	for z in range(int(_edge_z()) - 400, int(_edge_z()) + 1100, 16):
+	for z in range(int(_edge_z()) - 400, int(_edge_z() + WorldGenerator.CLIMATE_BAY_M) + 1100, 16):
 		if w.gen.biome_at(200.0, float(z)) == "wildwood":
 			edge_z = float(z)
 			break
@@ -224,7 +226,7 @@ static func _aurochs(t, a: GameAuthority) -> void:
 	t.check(none, "no ground on the first map suits an aurochs")
 	var wild := 0
 	for x in range(-400, 1400, 100):
-		if Wind.biome_at(a.world, float(x), _edge_z() + 1200.0) == "wildwood":
+		if Wind.biome_at(a.world, float(x), _edge_z() + WorldGenerator.CLIMATE_BAY_M + 300.0) == "wildwood":
 			wild += 1
 	t.check(wild > 4, "far south is wildwood, where it may live (%d of 18 places)" % wild)
 	var alive := AnimalModels.build({"type": "animal", "species": "aurochs", "id": 3})
