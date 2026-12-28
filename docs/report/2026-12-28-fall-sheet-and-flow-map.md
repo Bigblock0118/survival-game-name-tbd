@@ -27,7 +27,7 @@ No save change and no data change.
 - Pictures on the software renderer (lavapipe) of one waterfall at low tide: with the map right, with the place past the map's edge, and with the map forced to say "sea".
   Before the change the forced map gave Kyle's picture: no sheet, bared banks, dark water.
   After it the sheet and the river are drawn in all three.
-- Not measured on a real graphics card yet.
+- Seen by Kyle on his graphics card in a test build with this change (2026-12-28): the water was falling the moment he arrived at a waterfall.
 
 ## Left as it is
 
