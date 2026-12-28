@@ -38,7 +38,13 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Every number is a first-draft choice, open to change.
 - **Trees made of voxels (asked for by Kyle, 2026-12-28; first draft on branch `claude/project-thread-b6g85f`, draft pull request 1085):** every species in its natural shape, built of 10 cm voxels ("dont make the trees square just make them for voxels"; Kyle picked 10 cm cells everywhere over 20 cm leaves from pictures).
   This changes Block's 2026-12-19 choice to go back from 20 cm voxel birches and oaks to the pack models; Block's view of the new ones, passed on by Kyle, is "way better good job".
-  Next step: Kyle tries it on a real graphics card for frame rate and look (`docs/design/voxel-trees.md`).
+  Kyle tried it on a real graphics card (RX 5600 XT, 2026-12-28): "the game runs fine", and asked for branches inside the trees, trunks that narrow evenly and trees that come in sooner; all three are on the same branch.
+  Next step: Kyle looks at those three (`docs/design/voxel-trees.md`).
+  - **De-limbing a felled tree (Kyle's idea, 2026-12-28: "make note to de limb the tree ?"; noted for later, not decided how and not built):** a felled tree keeps its branches, and they are chopped off before the trunk is used.
+    What the game has now is close to it but not the same: felling drops a few loose sticks where the crown landed (`Gathering.crown_sticks`), the crown sinks away and a bare log is left, and E on that log with a blade lops up to 4 boughs (`Boughs`).
+    De-limbing would build on those two rather than add a third way.
+    The voxel trees already keep trunk, branches and leaves as separate parts of each model, so the branches can be shown and taken away on their own.
+    How it would work is question 108503.
 - **Old textures refreshed by Kyle with ChatGPT art (2026-12-24, asked for by Kyle):** the legacy item icons and voxel ground models are PR 705; the tree bark, leaf and needle, leaf cards (20 files; end grain is PR 731's) are on branch `claude/project-thread-uecmuj`.
   Still to refresh, in order from the old-textures list: soil, grass, rock and mineral blocks, animal coats and surfaces, flat plant sprites; baked far views of pine, spruce, elm and yew need `tools/trees/bake_built_impostors.gd` run again.
 - **Brighter spring leaves (asked for by Kyle, 2026-12-17; later):** the leaf art is darker than fresh early-spring foliage, which the reference photos show as a light yellow-green.
