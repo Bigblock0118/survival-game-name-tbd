@@ -86,6 +86,9 @@ static func swim_burn(a: GameAuthority, pid: int, depth: float) -> float:
 static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 	var act := Survival.cfg("activity")
 	var mps := float(a.players[pid].get("move_m", 0.0)) / maxf(real_s, 0.001)
+	var tread := Treadwheels.activity(a, pid)   # walking a treadwheel tires you (question 100805 (a))
+	if tread >= 0.0:
+		return tread
 	var climb := Climbing.activity(a, pid, mps)   # a ladder climb works like sprinting (question 1744)
 	if climb >= 0.0:
 		return climb
@@ -474,6 +477,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		return a._fail(pid, "")
 	if a.world.get_micro(mc.x, mc.y, mc.z) != VoxelDefs.WATER:
 		return a._fail(pid, "There's no water there.")
+	if not Sea.water_left(a.world, mc.x, mc.y, mc.z):
+		return a._fail(pid, "The tide has gone out there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away to drink.")
 	var iced := Ice.fill_refuse(a, pid, mc)

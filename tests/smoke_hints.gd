@@ -98,8 +98,8 @@ static func _bronze(t) -> void:
 	t.check(_next(_f({"copper_axe": 1, "tin_cake": 1})) == "bronze" and _next(_f({"copper_axe": 1, "tin_piece": 2})) == "bronze", "a tin ingot or a piece of one: bronze next")
 	t.check(ProgressHints.text_for("bronze", _f({})).contains("9"), "the bronze hint gives the mix, one part tin to nine of copper")
 	t.check(_next(_f({"copper_axe": 1, "tin_cake": 1}, {"bronze": true})) == "bronze_tools", "a bronze casting done: the smith's tools next")
-	t.check(_next(_f({"bronze_sickle": 1})) == "" and _next(_f({"socketed_axe": 1})) == "" and _next(_f({"smith_tongs": 1})) == "",
-		"a bronze sickle, saw, socketed axe or smith's tongs: the road is walked")
+	t.check(_next(_f({"bronze_sickle": 1})) == "iron_ore" and _next(_f({"socketed_axe": 1})) == "iron_ore" and _next(_f({"smith_tongs": 1})) == "iron_ore",
+		"a bronze sickle, saw, socketed axe or smith's tongs: iron ore is next")
 	var inv := Inventory.create()
 	t.check(not ProgressHints.bronze_carried(inv), "nothing carried is no bronze")
 	Inventory.add(inv, Quality.make_stack("copper_axe", 1, [{"material": "copper", "condition": "work_hardened", "q": 60.0}]))
@@ -181,7 +181,29 @@ static func _first_night(t) -> void:
 	t.check(h.hint(_f({}, {"hour": 23.0}))["id"] == "night_back", "first night away from the fire: go back to it")
 	t.check(h.hint(_f({}, {"hour": 9.0}))["id"] == "timber", "morning: back to the ladder")
 	h.hint(_f({}, {"sheltered": true}))
-	t.check(not str(h.hint(_f({}, {"hour": 23.0, "sheltered": true})).get("id", "")).begins_with("night"), "with a shelter, no night lines")
+	var sh_back := h.hint(_f({}, {"hour": 23.0, "day": 2, "sheltered": true}))
+	t.check(sh_back["id"] == "night_shelter_back" and str(sh_back["text"]).contains("shelter") and str(sh_back["text"]).length() <= 110,
+		"with a shelter and no fire at night: show the shelter fire line (%s)" % str(sh_back))
+	var sh_low := h.hint(_f({}, {"hour": 23.0, "day": 2, "sheltered": true, "fire": true, "fire_h": 0.5}))
+	t.check(sh_low["id"] == "night_shelter_load" and str(sh_low["text"]).contains("shelter") and str(sh_low["text"]).contains("load it") and str(sh_low["text"]).length() <= 110,
+		"with a shelter and a low fire at night: show the low-fire line (%s)" % str(sh_low))
+	t.check(h.hint(_f({}, {"hour": 23.0, "day": 2, "sheltered": true, "fire": true, "fire_h": 0.5}))["id"] == "night_shelter_load",
+		"while the fire stays low, the post-shelter line stays visible")
+	t.check(not str(h.hint(_f({}, {"hour": 23.0, "day": 2, "sheltered": true, "fire": true, "fire_h": 6.0})).get("id", "")).begins_with("night"),
+		"with a shelter and a well-fed fire at night: no night line")
+	t.check(not str(h.hint(_f({}, {"hour": 1.0, "day": 3, "sheltered": true, "fire": true, "fire_h": 0.5})).get("id", "")).begins_with("night"),
+		"after loading the fire, the low-fire line doesn't re-show the same night")
+	t.check(str(h.hint(_f({}, {"hour": 23.0, "day": 3, "sheltered": true, "fire": true, "fire_h": 0.5})).get("id", "")) == "night_shelter_load",
+		"the next night, the post-shelter low-fire line can show again")
+	var h_sh := ProgressHints.new(false)
+	h_sh.hint(_f({}, {"fire": true, "sheltered": true}))
+	h_sh.dismiss("night_shelter_load")
+	t.check(not str(h_sh.hint(_f({}, {"hour": 23.0, "day": 4, "sheltered": true, "fire": true, "fire_h": 0.5})).get("id", "")).begins_with("night"),
+		"H hides a post-shelter night line like any other")
+	var pot_tx := ProgressHints.text_for("pottery", _f({}))
+	t.check((pot_tx.contains("pond") or pot_tx.contains("stream")) and pot_tx.length() <= 110
+		and not ["north", "south", "east", "west"].any(func(w): return pot_tx.contains(w)),
+		"the pottery hint says where clay is found, under 110 chars, with no compass direction (%s)" % pot_tx)
 	var h2 := ProgressHints.new(false)
 	h2.hint(_f({}, {"fire": true}))
 	h2.dismiss("night_back")
@@ -435,7 +457,10 @@ static func _goals(t) -> void:
 	g.observe(_f({"cast_axe_head": 1}))
 	t.check(str(g.current()[0][0]) == "Raise a timber house with a copper chisel" and str(g.current()[1][0]) == "Find tin on a granite moor", "a first casting leaves the timber house and the bronze goals")
 	g.observe(_f({"tin_cake": 1}, {"bronze": true, "timber_house": true}))
-	t.check(g.current().is_empty() and g.text().contains("Every early goal"), "tin, a furnace smelt and a bronze casting finish the goals")
+	t.check(g.current().size() == 2 and str(g.current()[0][0]) == "Pull an iron bloom" and str(g.current()[1][0]) == "Forge an iron bar or tool",
+		"tin, a furnace smelt and a bronze casting leave the iron goals")
+	g.observe(_f({"iron_bloom": 1}, {"iron": true}))
+	t.check(g.current().is_empty() and g.text().contains("Every early goal"), "an iron bloom and forged iron finish the goals")
 	var a: GameAuthority = t.authority
 	var f := ProgressHints.facts(a, 1, {}, {})
 	t.check(f.has("hour") and f.has("fire_ids"), "hint facts carry the hour and the fires nearby for the goals")

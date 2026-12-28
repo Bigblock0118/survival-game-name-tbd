@@ -73,6 +73,7 @@ var _cursor_set := Vector2(-INF, -INF)
 var _scroll := 0.0
 var _toggled := {}     # key name held down by a toggle -> true for toggle_sprint
 var _pad_last := false # the pad, not the keyboard or mouse, was used last (PadPrompts)
+var _sent := {}        # key name of the layout -> the key code its press sent (KeyBinds)
 var _own: Array = []   # key events sent here and not yet seen by _input
 
 
@@ -353,7 +354,10 @@ func _release(n: String) -> void:
 	_send(b, false)
 
 
-func _send(b: String, pressed: bool) -> void:
+## A key the layout names is sent as the key the player has moved it to
+## (KeyBinds), so a pad button goes on doing the same thing. `as_named`: a
+## chord's Shift or Ctrl, which stays the real one.
+func _send(b: String, pressed: bool, as_named := false) -> void:
 	if b == "" or sink.is_null():
 		return
 	if b.contains("+") and b != "+":
@@ -364,12 +368,12 @@ func _send(b: String, pressed: bool) -> void:
 		var mods := parts.slice(0, parts.size() - 1)
 		if pressed:
 			for m in mods:
-				_send(m, true)
+				_send(m, true, true)
 			_send(last, true)
 		else:
 			_send(last, false)
 			for i in range(mods.size() - 1, -1, -1):
-				_send(mods[i], false)
+				_send(mods[i], false, true)
 		return
 	if WHEEL.has(b):
 		if pressed:   # a wheel notch is a press and a release at once
@@ -379,9 +383,21 @@ func _send(b: String, pressed: bool) -> void:
 	if MOUSE.has(b):
 		sink.call(_mouse_event(int(MOUSE[b]), pressed))
 		return
+	var code: int = OS.find_keycode_from_string(b)
+	if not as_named:
+		code = KeyBinds.moved_code(code) if pressed or not _sent.has(b) else int(_sent[b])   # let go of what was pressed
+		if pressed:
+			_sent[b] = code
+		else:
+			_sent.erase(b)
+	if code == KeyBinds.NONE:
+		return
+	if code < 0:
+		sink.call(_mouse_event(-code, pressed))   # moved to an extra mouse button
+		return
 	var k := InputEventKey.new()
 	k.device = InputEvent.DEVICE_ID_KEYBOARD
-	k.keycode = OS.find_keycode_from_string(b)
+	k.keycode = code as Key
 	k.physical_keycode = k.keycode
 	k.pressed = pressed
 	# Modifiers as a keyboard sets them: a Shift press says Shift, its release doesn't.

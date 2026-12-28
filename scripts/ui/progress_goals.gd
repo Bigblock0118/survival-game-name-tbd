@@ -26,11 +26,14 @@ const GOALS := [
 	["tin", "Find tin on a granite moor"],
 	["furnace", "Smelt tin in a shaft furnace"],
 	["bronze", "Cast a bronze tool"],
+	["iron_bloom", "Pull an iron bloom"],
+	["iron_tools", "Forge an iron bar or tool"],
 ]
 ## Goals reached by carrying what a next-step hint's step makes (the copper
 ## age; asked for by Block, 2026-12-18).
 ## The bronze goals come the same way (the spawn-to-bronze path page, 2026-12-24).
-const STEP_GOALS := ["pottery", "copper", "charcoal", "casting", "tin", "furnace", "bronze"]
+## The iron goals follow bronze (asked for by Block, 2026-12-28).
+const STEP_GOALS := ["pottery", "copper", "charcoal", "casting", "tin", "furnace", "bronze", "iron_bloom", "iron_tools"]
 const SHOWN := 3
 const NIGHT_FROM := 21.0     # a fire seen burning from this hour...
 const NIGHT_TO := 5.0        # ...to this one counts as burning at night

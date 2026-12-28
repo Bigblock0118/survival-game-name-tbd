@@ -39,26 +39,86 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 
 - **Decided:** leather belts, upright shafts with crown gears, a flywheel and a full-bin trip all come in this step (Block, question 100806 (a), 2026-12-28).
 
-- **Leather belts:** already decided (Block, question 1525 (c)), not built: lose less than rope and carry more.
+- **Leather belts:** decided by Block (question 1525 (c)): rope belts first, leather belts later that lose less.
+  (This line used to add "and carry more", which Block's answer doesn't say; built as losing less only.)
 - **Upright shafts and crown gears:** power straight up or down between floors without a belt.
-- **Flywheel:** a heavy wheel that stores a little power, so a wind lull or gust no longer stalls the machines.
+- **Flywheel:** a heavy wheel that carries the drive through a wind lull or gust, so it no longer stalls the machines.
+  Built as a moving average of the sources' power over the last few minutes, not stored energy (`docs/design/drive-parts.md`).
 - **Full-bin trip:** a weighted lever under a store that throws a clutch when the store is full and back when it is emptied, so a line stops itself instead of overflowing.
 - **Treadwheel (decided: Block, question 100805 (a), 2026-12-28):** a big wheel a person walks in to turn a shaft, power where there is no stream or wind.
 - **Horse whim (decided: Block, question 100805 (a), once draft animals can be tamed):** a draft animal walking a circle to turn an upright shaft, once animals can be tamed and harnessed.
+- **Decided:** the art for the five drive parts (previews/automation/drive_parts_v1.png): "art looks good" (Block, 2026-12-28); the built models are drive_parts_v2.png.
+- Built as `docs/design/drive-parts.md` describes; its tuning numbers are questions 101901 to 101905 (`docs/questions/q101900-drive-parts.md`).
+
+### How machines join the drive (Block, 2026-12-28, before more machines)
+
+- **Problem:** "none of the mechanical stuff seems to attach together" (Block, 2026-12-28, playing the forge test on build 7).
+  A shaft passes power only at its ends, so a trip hammer set beside a shaft's middle got nothing and nothing said why; a machine could be drawn side-on to the shaft turning it; and machines passed power on from any side.
+- **Decided: power passes only where the parts could carry it:** "the hammer physically cant transfer power through the way it was placed" (Block, 2026-12-28), so a machine takes and passes power only at the ends of its own shaft, in line.
+- **Decided: a machine beside a shaft:** "a belt and pulley over one block away, b joins by itself if within a block" (Block, 2026-12-28, answering the card "Choose how a machine set beside the side of a shaft gets its power."): right beside a shaft lying the same way it joins by a short belt drawn by itself; further off it is belted from a pulley in the run to a pulley at its end, as rope belts already do.
+- Set-down messages and the target box say why a piece isn't joined; machines turn their shaft to the drive beside them (`docs/design/mechanical-power.md`, "Joining").
+- First draft on branch `claude/project-thread-vi83i7` (pull request 1098, smoke step `smoke_drive_joins`); its side belt loss is question 109801, as built until a playtest.
 
 ### Step 3: more machines, each the powered form of a hand job
 
 - **Decided:** all six, in this order, after moving things and the drive parts (Block, question 100807 (a), 2026-12-28).
+- **Decided:** the detailed design below, from Block's answers to Gemini's design questions (2026-12-28, questions 101906 to 101923 in `docs/questions/q101900-drive-parts.md`); the slices that build it are under "Step 3 slices".
 
-- **Grindstone:** a turning sandstone wheel that sharpens worn stone, copper, bronze and iron tools, faster than a whetstone.
+- **Grindstone:** a turning sandstone wheel that sharpens worn tools, faster than a whetstone.
+  **Decided:** sharpening stays hands-on: hold a worn tool and hold E or right-click on the turning stone; no hopper sharpening; a hand-cranked or treadle grindstone comes before mills, and a powered one on a mill's drive with copper (Block, questions 101917 and 101906).
 - **Edge runner mill:** an upright stone rolling round a bed: crushes oak bark for tan liquor, presses linseed for oil and mixes clay with grog into fireclay.
-- **Lathe:** a powered lathe (after a foot-driven pole lathe) that turns bowls, handles, shafts and pulleys from wood.
+  **Decided:** dry inputs go in by hopper or by hand, and mixing takes clay and grog from its own hopper slots; pressed linseed oil runs into a catch pot or vessel set at its spout, or stays in a small pan of its own to scoop out (Block, question 101911); it comes with copper (question 101906).
+- **Lathe:** turns bowls, handles, shafts and pulleys from wood.
+  **Decided:** first a foot-driven pole lathe (copper chisel) that crafts faster with a small quality gain on bowls, handles and shafts; later a drive pulley on it, or the heavy powered lathe, turns continuously, fed by hopper (Block, question 101912); the pole lathe with copper, the powered lathe with bronze (question 101906).
 - **Fulling mill:** cam-driven hammers that beat woven wool cloth in water into thicker, warmer felted cloth.
-- **Water lifter:** a wheel of pots (noria) or a chain pump that lifts water into a channel or cistern, and later drains deep mines.
+  **Decided:** it stays wet by itself beside water or a channel, or takes water poured (or fed from a water lifter) into its trough anywhere; it makes a new fulled wool cloth item that makes warmer winter clothes (Block, question 101913); bronze (question 101906).
+- **Water lifter:** a wheel of pots (noria) that lifts water into a channel or cistern.
+  **Decided:** it moves real water (`WaterFlow`): from a stream or a flooded floor at its intake up to a spout over an upper channel or cistern, draining flooded blocks as it runs (Block, question 101914); lifting water always costs more than any wheel can win back from it, so no loop runs forever; it takes only from a stream or flooded sump at its intake and works in slow bucket pulses at the curing pass's rate, drying up when the power stops, so frames stay short (Block, question 101907); bronze, and a deep-mine chain pump with iron (question 101906).
 - **Powered winch:** a drum on the drive that winds the hoist pulleys' rope (`rope-works.md`).
+  **Decided:** a lever at the top and a pull cord hanging down the shaft, so one player can call or ride the hoist from either end (Block, question 101914); bronze (question 101906).
+
+### Power through the ages (decided by Block, 2026-12-28)
+
+- **Decided:** which age opens what (Block, question 101906):
+  Stone: chutes, hoppers, wooden shafts, a hand or treadle grindstone.
+  Copper: water and wind mills, copper drive pieces, conveyors and elevators, the powered grindstone, the edge runner and the pole lathe.
+  Bronze: bronze drive pieces, the powered lathe, the fulling mill, the water lifter (noria), the powered winch and the overshot wheel.
+  Iron: iron drive pieces, the deep-mine chain pump, and feeders for furnaces and kilns.
+  Step 2's parts (upright shafts, crown gears, flywheel, full-bin trip, treadwheel) are wooden, made with stone tools.
+- **Decided:** each tier of drive piece (wood, copper, bronze, iron) carries more power and loses less to friction per piece, and the heavier late machines need bronze or iron drives (Block, question 101919).
+  Today copper pieces carry more (15 kW against 3 kW) but lose the same as wood; the tier slice changes that.
+- **Decided:** shafts, gears, belts and machines need no upkeep; greasing is optional (Block, question 101918): right-click tallow or linseed oil onto a drive piece to grease its whole joined run (or a machine) for a few game days, halving its friction loss until it dries back (Block, question 101920).
+- **Decided:** automation reaches into fires, kilns, bloomeries and furnaces only to load and unload them: hoppers and chutes can feed fuel and charge into kilns, bloomeries, shaft furnaces and forges and take cold finished goods out; lighting, the bellows, tending the heat and hot iron stay in the player's hands (Block, questions 101921 and 101916).
+- **Decided:** no new sorting pieces now: the step 1 sorting gate stays as it is, and machines with more than one input (the edge runner) and kilns and furnaces take only matching items into their own fuel and charge slots, so one shared hopper or chute line routes them; a 50/50 splitter chute only if playtests want it (Block, question 101910).
+- **Decided:** the design reaches across the ages, a simple early form first and deeper upgrades later (Block, question 101908).
+- **Decided:** the settled design is written up as one master design note in the vault's `notes/`, with the slices and the art previews, ready to become board tasks (Block, question 101909); the plan itself stays here.
+
+### Step 3 slices (one pull request each, after pull request 1019)
+
+1. **Grindstone:** hand-cranked or treadle stone-age wheel and the powered copper one; hands-on sharpening (art preview first).
+2. **Drive tiers and greasing:** lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
+3. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
+4. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).
+5. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
+6. **Water lifter (noria):** real water lifted in pulses, no perpetual loops.
+7. **Powered winch:** the hoist's drum, top lever and pull cord.
+8. **Overshot wheel:** on the bronze tier, fed from a dam's spill (question 1474 (b)).
+9. **Deep mines flood:** groundwater seeps into deep mine workings (decided by Block, 2026-12-28: "yes deep mines"); how deep a working must be, how fast it fills, keeping it off the frame (event-driven, not ticking every cell) and what happens to mines already dug in old saves are worked out in this slice.
+10. **Iron tier:** feeders for kilns, bloomeries, shaft furnaces and forges (fuel and charge in, cold goods out), and the deep-mine chain pump that drains the flooded workings of slice 9.
+
+### Where the answers meet what main has (Claude's reading, not Block's words, until Block has seen it)
+
+- **Grindstone and whetting:** Block's question 3466 lets only bronze be whetted, and copper is re-edged with a hammer; so the grindstone regrinds ground stone axes and adzes and whets bronze and iron, faster and with less quality lost than a whetstone, and copper stays on the hammer.
+- **Overshot wheel:** Block's question 1474 (b) said overshot wheels "now", fed only from a dam's spill, and it was never built; the newer answer (question 101906) puts it on the bronze tier, so it is built there, still fed from a dam's spill.
+- **Drive tiers:** copper pieces today carry more power than wood but lose the same to friction; question 101919 changes that mechanic on main, in slice 2.
+- **Water lifter and flooded mines:** mines do not flood today, so the noria lifts from streams, ponds and channels; Block then decided that deep mines flood (slice 9), and the iron chain pump drains them.
+- **Chute-fed fires:** the feeders for kilns, bloomeries, shaft furnaces and forges come in the iron slice, as question 101906 lists them; Block then decided no feeding of kilns before iron (question 101923).
+- **Fulling:** woven cloth whose yarn is wool already exists, and the fulling mill takes it.
+- **Treadwheel:** not in Block's list of ages; it stays a stone-age piece, as built in pull request 1019.
 
 ## Status
 
 - Every question (100801 to 100807, `docs/questions/q100800-automation.md`) answered by Block on cards (2026-12-28).
 - Step 1 (moving things): hoppers, chutes, the sorting gate, machine outlets, the belt conveyor and the bucket elevator, first draft on main (pull request 1008; `docs/design/chutes.md`, smoke step `smoke_chutes`), with their field guide page.
-- Steps 2 and 3 not started; each comes as its own pull request, with art previews first.
+- Step 2 (drive parts): crown gears, upright shafts, the flywheel, the full-bin trip, the leather drive belt and the treadwheel, first draft on main (pull request 1019; `docs/design/drive-parts.md`, smoke step `smoke_drive_parts`), with their field guide page.
+- Step 3 designed (Block, questions 101906 to 101923); not started; it comes as the slices above, each its own pull request with art previews first. The horse whim waits for draft animals.

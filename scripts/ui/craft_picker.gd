@@ -316,7 +316,7 @@ func _apply_selection() -> void:
 	else:
 		_draw_needs(e)
 		_detail.text = "" if e.is_empty() or _rows.is_empty() else "\n".join(CraftInWorld.row_detail(e, _rows[_sel]))
-		_hint.text = LIST_HINT if not _tiles.is_empty() else LIST_HINT.replace("Right click or Esc: back", "Right click or Esc: close")
+		_hint.text = KeyBinds.words(LIST_HINT if not _tiles.is_empty() else LIST_HINT.replace("Right click or Esc: back", "Right click or Esc: close"))
 	reset_size()
 	_place()
 	_show_tile.call_deferred(cur)
@@ -346,7 +346,7 @@ func _draw_goal_detail(e: Dictionary) -> void:
 		_detail.text = "Nothing here can be made yet: open it to see what each needs."
 	else:
 		_detail.text = "Ready now: %s%s" % [", ".join(names), " ..." if int(tile["ready"]) > names.size() else ""]
-	_hint.text = TILE_HINT
+	_hint.text = KeyBinds.words(TILE_HINT)
 
 
 ## The icon of what row `id` makes from this piece, in the stock's stone or
@@ -521,7 +521,7 @@ func _place() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event is InputEventMouseButton:
+	if event is InputEventMouseButton and not KeyBinds.is_press(event):   # an extra mouse button can be a key
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			move(-1)
@@ -532,29 +532,31 @@ func _input(event: InputEvent) -> void:
 		else:
 			return   # a left click goes on to the tile under the cursor
 		get_viewport().set_input_as_handled()
-	elif event is InputEventKey and event.pressed and not event.echo:
-		var k: int = (event as InputEventKey).keycode
+	elif KeyBinds.is_press(event):
+		var k := KeyBinds.event_code(event)   # the arrows, Enter and Esc stay as they are
+		var act := KeyBinds.action(event)
+		var slot := KeyBinds.hotbar_slot(event)
 		var inv := authority.inventory(pid)
-		if k == KEY_E or k == KEY_ENTER or k == KEY_KP_ENTER:
+		if act == "use" or k == KEY_ENTER or k == KEY_KP_ENTER:
 			take()
-		elif k == KEY_ESCAPE or k == KEY_Q:
+		elif k == KEY_ESCAPE or act == "drop":
 			back()
-		elif k == KEY_UP or k == KEY_W:
+		elif k == KEY_UP or act == "forward":
 			move(-COLS)
-		elif k == KEY_DOWN or k == KEY_S:
+		elif k == KEY_DOWN or act == "back":
 			move(COLS)
-		elif k == KEY_LEFT or k == KEY_A:
+		elif k == KEY_LEFT or act == "left":
 			move(-1)
-		elif k == KEY_RIGHT or k == KEY_D:
+		elif k == KEY_RIGHT or act == "right":
 			move(1)
-		elif k == KEY_G and not _on_tiles:
+		elif act == "guide" and not _on_tiles:
 			var e := workpiece()
 			if not e.is_empty():
 				var page := CraftInWorld.guide_page(e, selected_id())
 				close()
 				guide_requested.emit(page)
-		elif k >= KEY_1 and k <= KEY_9 and k - KEY_1 < Inventory.hotbar_size(inv):
-			authority.request_select(pid, k - KEY_1)
+		elif slot >= 0 and slot < Inventory.hotbar_size(inv):
+			authority.request_select(pid, slot)
 			_refresh(false)   # the held tool narrows the list
 		else:
 			return
