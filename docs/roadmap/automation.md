@@ -96,6 +96,16 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 8. **Overshot wheel:** on the bronze tier, fed from a dam's spill (question 1474 (b)).
 9. **Iron tier:** feeders for kilns, bloomeries, shaft furnaces and forges (fuel and charge in, cold goods out), and the deep-mine chain pump, which waits for mines that flood.
 
+### Where the answers meet what main has (Claude's reading, not Block's words, until Block has seen it)
+
+- **Grindstone and whetting:** Block's question 3466 lets only bronze be whetted, and copper is re-edged with a hammer; so the grindstone regrinds ground stone axes and adzes and whets bronze and iron, faster and with less quality lost than a whetstone, and copper stays on the hammer.
+- **Overshot wheel:** Block's question 1474 (b) said overshot wheels "now", fed only from a dam's spill, and it was never built; the newer answer (question 101906) puts it on the bronze tier, so it is built there, still fed from a dam's spill.
+- **Drive tiers:** copper pieces today carry more power than wood but lose the same to friction; question 101919 changes that mechanic on main, in slice 2.
+- **Water lifter and flooded mines:** mines do not flood today, so the noria lifts from streams, ponds and channels; whether mines should flood (for the iron chain pump) is new scope, and Block is asked first.
+- **Chute-fed fires:** the feeders for kilns, bloomeries, shaft furnaces and forges come in the iron slice, as question 101906 lists them; whether kilns should be fed before iron is asked of Block.
+- **Fulling:** woven cloth whose yarn is wool already exists, and the fulling mill takes it.
+- **Treadwheel:** not in Block's list of ages; it stays a stone-age piece, as built in pull request 1019.
+
 ## Status
 
 - Every question (100801 to 100807, `docs/questions/q100800-automation.md`) answered by Block on cards (2026-12-28).
