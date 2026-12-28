@@ -382,6 +382,9 @@ static func plant_aabb(e: Dictionary) -> AABB:
 		var h := (float(hm[0]) + float(hm[1])) * 0.5 if hm is Array else float(hm)
 		var r := clampf(h * 0.5, PLANT_MIN_R, PLANT_MAX_R)
 		sz = Vector3(2.0 * r, clampf(h, PLANT_MIN_H, PLANT_MAX_H), 2.0 * r)
+		var box = GameData.plant(sp).get("box_m")   # [across, tall]: a flat patch in the rock (ochre, pyrite)
+		if box != null:
+			sz = Vector3(float(box[0]), float(box[1]), float(box[0]))
 		_plant_box[sp] = sz
 	var v: Vector3 = sz
 	return AABB(p - Vector3(v.x * 0.5, 0, v.z * 0.5), v)
