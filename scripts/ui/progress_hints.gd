@@ -309,7 +309,7 @@ static func hafted_hint(have: Dictionary) -> Array:
 	# An unfinished piece in the pack: its first parts are already in it. It
 	# may be another tool than the axe, so no part is assumed.
 	if have.has(HandAssembly.PIECE):
-		return ["hafted_bind", "Hold the unfinished tool, its next part (an axe: cordage) in the off-hand (F). Hold R, look over the marks."]
+		return ["hafted_bind", "Hold the unfinished tool, its next part (an axe: cordage) in the off-hand (F): hold R and look over the marks."]
 	if not have.has("stone_axe_head"):
 		return ["hafted_head", "Lay another knapping stone on rock, press E and knap it into a Notched stone axe head."]
 	if not have.has("haft"):
