@@ -242,7 +242,7 @@ static func _grab(a: GameAuthority, e: Dictionary, c: Dictionary) -> void:
 	if not got:
 		e.erase("fish")
 		return
-	for ringm in [4.0, 8.0, 14.0, 22.0, 32.0]:
+	for ringm: float in [4.0, 8.0, 14.0, 22.0, 32.0]:
 		for k in 8:
 			var ang := (k + _roll(a, e, 5)) * TAU / 8.0
 			var x: float = pos.x + cos(ang) * ringm
@@ -285,12 +285,12 @@ static func gather(a: GameAuthority) -> void:
 		return
 	var have := {}
 	var total := 0
-	for r in a.entities.typed_shared("animal"):
+	for r: Dictionary in a.entities.typed_shared("animal"):
 		if str(r["species"]) == sp:
 			total += 1
 			if r.has("over"):
 				have[int(r["over"])] = true
-	for cr in a.entities.typed_shared("carcass"):
+	for cr: Dictionary in a.entities.typed_shared("carcass"):
 		if total >= int(g.get("max", 6)):
 			return
 		if have.has(int(cr["id"])) or float(cr.get("spoil", 0.0)) < float(g.get("spoil", 0.04)) \
@@ -336,7 +336,7 @@ static func finds(a: GameAuthority) -> void:
 		return
 	a.set_meta(FINDS_META, day)
 	var c := Animals.cfg("raven_finds")
-	for pid in a.players:
+	for pid: int in a.players:
 		if not OneLife.is_out(a, pid) and WorldGenerator.hash3(day, int(pid), a.world.world_seed, SALT + 1) < float(c.get("chance_per_day", 0.0)):
 			find_near(a, pid, day)
 
@@ -382,17 +382,17 @@ static func says(e: Dictionary) -> String:
 
 static func validate(species: Dictionary, an: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
-	for sp in species:
+	for sp: String in species:
 		var c: Dictionary = species[sp].get("flies", {})
 		if c.is_empty():
 			continue
-		for k in ["speed", "climb", "circle_m", "height_m", "rest_s", "feed_s"]:
+		for k: String in ["speed", "climb", "circle_m", "height_m", "rest_s", "feed_s"]:
 			if float(c.get(k, 0.0)) <= 0.0:
 				errors.append("animals.json %s flies: '%s' must be above 0" % [sp, k])
-		for f in (c.get("fish", {}) as Dictionary).get("species", []):
+		for f: String in (c.get("fish", {}) as Dictionary).get("species", []):
 			if not species.has(f):
 				errors.append("animals.json %s flies: unknown fish '%s'" % [sp, f])
-	for sp in (an.get("raven_finds", {}) as Dictionary).get("species", []):
+	for sp: String in (an.get("raven_finds", {}) as Dictionary).get("species", []):
 		if not species.has(sp):
 			errors.append("animals.json raven_finds: unknown species '%s'" % sp)
 	return errors
