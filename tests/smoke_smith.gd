@@ -264,6 +264,7 @@ static func _kept(t, a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
 	t.check(lying == 1 and not rec.has("orders"), "the smith gone, the finished pick lies where the anvil stood")
 	t.check(rec.has("old_smithy") and SmithySites.near(rec, SmithySites.at(sm, 0.0, 2.0)) and not SmithySites.near(rec, SmithySites.at(sm, 0.0, -12.0)),
 		"the empty shed is remembered, so no lean-to goes up through it")
+	Settlements.put_out(a, s)
 	t.check(not SettlementGrowth._player_occupies(a, s, rec), "what the smith left doesn't count as a player living there")
 	for x in a.entities.within_xz(SmithySites.at(sm, 0.0, 1.0), 6.0, ["fire", "anvil", "storage", PotBellows.TYPE]):
 		if x.has("smithy"):
