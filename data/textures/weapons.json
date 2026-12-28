@@ -1,0 +1,38 @@
+{
+	"_about": "Icons and held models of the weapons, shields and armour, drawn by tools/items/weapons_art.py (Kyle, 2026-12-28).",
+	"models": {
+		"held.war_club": {"file": "voxel:war_club", "grip": 0.0},
+		"held.copper_spear": {"file": "voxel:copper_spear", "grip": 0.0},
+		"held.copper_dagger": {"file": "voxel:copper_dagger", "grip": 0.0},
+		"held.bronze_sword": {"file": "voxel:bronze_sword", "grip": 0.0},
+		"held.copper_halberd": {"file": "voxel:copper_halberd", "grip": 0.0, "turn": 0.0},
+		"held.sling": {"file": "voxel:sling", "grip": 0.0, "tilt": 110.0},
+		"held.hide_shield": {"file": "voxel:hide_shield", "grip": 0.0, "turn": 0.0, "tilt": 0.0},
+		"held.wooden_shield": {"file": "voxel:wooden_shield", "grip": 0.0, "turn": 0.0, "tilt": 0.0}
+	},
+	"items": {
+		"war_club": "war_club",
+		"hide_shield": "hide_shield",
+		"wooden_shield": "wooden_shield",
+		"copper_spear": "copper_spear",
+		"copper_dagger": "copper_dagger",
+		"bronze_sword": "bronze_sword",
+		"copper_halberd": "copper_halberd",
+		"sling": "sling",
+		"sling_stone": "sling_stone",
+		"padded_tunic": "padded_tunic",
+		"hide_armour": "hide_armour",
+		"cast_spear_point": "cast_spear_point",
+		"cast_dagger_blade": "cast_dagger_blade",
+		"cast_halberd_blade": "cast_halberd_blade",
+		"cast_sword_blade": "cast_sword_blade",
+		"spear_mould": "spear_mould",
+		"unfired_spear_mould": "unfired_spear_mould",
+		"dagger_mould": "dagger_mould",
+		"unfired_dagger_mould": "unfired_dagger_mould",
+		"halberd_mould": "halberd_mould",
+		"unfired_halberd_mould": "unfired_halberd_mould",
+		"sword_mould": "sword_mould",
+		"unfired_sword_mould": "unfired_sword_mould"
+	}
+}

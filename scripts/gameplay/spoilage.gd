@@ -82,7 +82,7 @@ static func sky_place(pos: Vector3, lat: float) -> Dictionary:
 ## Returns true if anything in it became rotten.
 static func advance(st: Dictionary, hours: float, mult: float) -> bool:
 	var rotted := false
-	for c in st.get("contents", []):
+	for c in st.get("contents", []) + st.get("hangs", []):   # a belt put away keeps food in its pouches
 		if c != null and advance(c, hours, mult):
 			rotted = true
 	var d := def_of(st.get("item", ""))
@@ -143,17 +143,13 @@ static func step_players(a: GameAuthority, hours: float, now_h: float) -> void:
 	var slices := maxi(1, ceili(hours / STEP_H))
 	var dt := hours / slices
 	for pid in a.players:
-		var food := []
-		# Inventory.stacks already lists what the worn basket holds, so the
-		# basket itself is skipped (its contents would step twice).
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if perishable(pair[1]["item"]):
-				food.append(pair[1])
-		for st in Lifting.held_stacks(a, pid):   # in a basket or box carried in both hands
-			if perishable(st["item"]):
-				food.append(st)
-		if food.is_empty():
+		# [stack, the rate of what it is in]: everywhere on the player, and in
+		# the basket, box or jar carried in both hands (a sealed one still seals).
+		var rows := CarriedStacks.food(a.inventory(pid))
+		rows.append_array(Lifting.held_food(a, pid))
+		if rows.is_empty():
 			continue
+		var food := rows.map(func(r: Array) -> Dictionary: return r[0])
 		var before := _tags(food)
 		var warm := PlayerSurvival.warmth_c(a, pid)
 		var lat := Climate.latitude_at(a.world, a.players[pid]["pos"])   # the air where the carrier is
@@ -161,8 +157,8 @@ static func step_players(a: GameAuthority, hours: float, now_h: float) -> void:
 		var rotted := false
 		for i in slices:
 			var m := temp_mult(Survival.air_c(now_h - hours + (i + 0.5) * dt, lat, cool) + warm)
-			for st in food:
-				if advance(st, dt, m):
+			for r in rows:
+				if advance(r[0], dt, m * float(r[1])):
 					rotted = true
 		if rotted:
 			a.feedback.emit(pid, "Some of the food you carry has rotted.")
@@ -212,7 +208,7 @@ static func _tags(stacks: Array) -> String:
 	var out := ""
 	for st in stacks:
 		out += "%s%s|" % [st["item"], tag(st)]
-		for c in st.get("contents", []):
+		for c in st.get("contents", []) + st.get("hangs", []):
 			if c != null:
 				out += "%s%s|" % [c["item"], tag(c)]
 	return out
@@ -221,8 +217,8 @@ static func _tags(stacks: Array) -> String:
 static func _has_food(st: Dictionary) -> bool:
 	if perishable(st.get("item", "")):
 		return true
-	for c in st.get("contents", []):
-		if c != null and perishable(c["item"]):
+	for c in st.get("contents", []) + st.get("hangs", []):
+		if c != null and _has_food(c):
 			return true
 	return false
 
