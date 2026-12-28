@@ -466,7 +466,7 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 			e["until_h"] = hour
 			if lick != null:
 				SaltLicks.spawned(a, e, lick)
-			var eid := add_wild(a, e, Vector3(cos(ang), 0, sin(ang)))
+			var eid := add_wild(a, e, Vector3(cos(ang), 0, sin(ang)), size)
 			Husbandry.spawn_young(a, eid, e)
 			AnimalGroups.spawn_members(a, eid, e, size)
 			break
@@ -474,9 +474,9 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 
 ## Only the host population pass adds a wild leader. Births, group
 ## members and animals released from captivity have no approach of their own.
-static func add_wild(a: GameAuthority, e: Dictionary, outward: Vector3) -> int:
+static func add_wild(a: GameAuthority, e: Dictionary, outward: Vector3, group_size := 1) -> int:
 	var id := a.entities.add(e)
-	Footprints.arrival(a, e.species, e.pos, outward)
+	Footprints.arrival(a, e.species, e.pos, outward, group_size)
 	return id
 
 
@@ -986,7 +986,7 @@ static func _move(a: GameAuthority, e: Dictionary, speed: float, dt: float) -> b
 		return false
 	e["pos"] = nxt
 	e["yaw"] = atan2(stepv.x, stepv.z)
-	Trails.step(a, e["species"], pos, nxt)
+	Trails.step(a, e["species"], pos, nxt, true, 0, int(e.get("id", 0)))
 	a.entities.moved(int(e["id"]))
 	return true
 

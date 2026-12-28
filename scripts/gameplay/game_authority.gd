@@ -234,6 +234,16 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 	return {"ok": true, "action": "sneak", "sneak": on}
 
 
+## PvP on or off for this world (Kyle, 2026-12-28; Pvp): the host's switch in
+## the Co-op menu, saved with the world. Not a request_*: like the F6 Jimbo
+## switch it is the host's alone, never forwarded from a client
+## (ReplicaAuthority refuses it), and it changes no world or inventory state.
+func set_pvp(pid: int, on: bool) -> Dictionary:
+	if not players.has(pid):
+		return {"ok": false}
+	return Pvp.switch(self, pid, on)
+
+
 ## A gesture other players see (co-op emotes, Emotes; asked for by Block):
 ## wave, come here, yes, no... Changes nothing in the world, but your own
 ## dogs answer "Come here" and "Stop" (Dogs).
@@ -440,6 +450,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 	var ht := [ToolDefs.HAND, -1.0] if hand else held_tool(pid)
 	var tool_id: String = ht[0]
+	if not hand and StoneStriking.wants(self, pid, target):
+		return StoneStriking.seconds()
 	if target.get("kind", "") == "entity":
 		var e := entities.get_entity(target["id"])
 		match e.get("type", ""):
@@ -561,6 +573,8 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 				if bool(took.get("ok", false)):
 					Settlements.took_piece(self, pid, took.get("block", Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)), took)   # a band's lean-to: theft (question 3422)
 				return took
+			if StoneStriking.wants(self, pid, target):
+				return StoneStriking.strike(self, pid, target)   # a cobble in hand struck on rock (Block, 2026-12-28)
 			if Salt.wants_scrape(world, ht[0], mc):
 				return Salt.scrape(self, pid, ht[0], ht[1], mc)
 			if Tamping.wants(self, pid, mc):
@@ -1304,7 +1318,7 @@ func to_save() -> Dictionary:
 		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
-		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self)}
+		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self)}
 
 
 func from_save(d: Dictionary) -> void:
@@ -1329,6 +1343,7 @@ func from_save(d: Dictionary) -> void:
 	WildStocks.from_save(self, d.get("stocks"))
 	Settlements.from_save(self, d.get("settlements"))
 	Jimbo.from_save(self, d.get("jimbo"))   # saves from before question 2901 load with it off (no save version bump)
+	Pvp.from_save(self, d.get("pvp"))   # saves from before PvP load with it off (no save version bump)
 	world.take_edits()
 	_settle_next = {}
 	for p in players.values() + away.values():
@@ -1425,7 +1440,7 @@ func request_study_outcrop(pid: int, mc: Vector3i) -> Dictionary:
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
-## is asleep. You wake when rested, when too cold, or on request_wake.
+## is asleep. Rested, you stay asleep until too cold, parched or starving, or request_wake.
 func request_sleep(pid: int) -> Dictionary:
 	return PlayerSurvival.sleep(self, pid)
 
