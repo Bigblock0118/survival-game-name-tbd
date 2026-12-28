@@ -818,7 +818,7 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 
 
 ## How much of its full height a plant with one look at every stage (sphagnum's
-## moss cushion, an ochre seam) is drawn at now: low while picked or dug out,
+## moss cushion) is drawn at now: low while picked,
 ## its near model and its far sprite alike. 1 for a species with stages, whose
 ## looks show their own height.
 static func _one_look_height(e: Dictionary, hours: float) -> float:

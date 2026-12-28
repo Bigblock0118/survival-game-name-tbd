@@ -824,6 +824,9 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				errors.append("%s: height_m [min, max] needs 0 < min <= max" % w)
 		elif float(hm) <= 0.0:
 			errors.append("%s: height_m (how tall its sprite stands) must be above 0" % w)
+		var box = d.get("box_m")
+		if box != null and (not box is Array or (box as Array).size() != 2 or float(box[0]) <= 0.0 or float(box[0]) > 1.0 or float(box[1]) <= 0.0):
+			errors.append("%s: box_m (the box it is aimed at by) must be [across, up to 1, tall], above 0" % w)
 		# Growth stages and clumps (PlantGrowth, PlantPlacement).
 		var last := -1.0
 		for stg in d.get("stages", []):

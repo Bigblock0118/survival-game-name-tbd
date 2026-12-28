@@ -239,7 +239,8 @@ Rain comes with weather.)
     The amounts, regrowth and bonus are first-draft choices, open to change.
   - **Ochre in the glue (decided by Block).** **Built (first draft):** red ochre seams lie on the bare rock of the limestone hill.
     **Ochre and pyrite on stone (decided by Kyle, 2026-12-28):** both deposits lie on stone, not on the grass round the hill as first built.
-    First draft on branch `claude/project-thread-8raihz` (pull request 1048), with voxel models for both from Kyle's art pack; next step: a look at them in the game by Kyle or Block, then the save version.
+    First draft on branch `claude/project-thread-8raihz` (pull request 1048), with voxel models for both from Kyle's art pack; next step: Kyle's look at the flat models, then the save version.
+    **Flat to the rock (decided by Kyle, 2026-12-28):** the pack's models were mounds, and Kyle wanted them flatter, so both are now thin patches in the stone, 3 cm high at most, and a dug-out one leaves a faint stain.
     About as many lie on the map as before (densities raised for the smaller ground), and a cave's ochre seams keep off its clay patches.
     They are dug like roots: 2 lumps, and the seam shows more after 20 game days.
     Pound the lumps to ochre powder in the mortar.
@@ -423,7 +424,7 @@ First draft built (rules in `PlantGrowth` and `PlantPlacement`, numbers in `data
 - **Growth stages:** every wild plant patch grows over game time from when it was picked (or sown young by world generation) through its stages: nettle, ramps, reeds and rushes young, grown, flowering; dandelion young, grown, flowering, seeding; cattail shoot, young, grown, flowering; hazel and willow coppice cut, young, grown.
   It grows taller as it goes.
   It can be gathered once grown, so regrow times are unchanged.
-  Sphagnum, acorns, ochre and pyrite have looks but no stages.
+  Sphagnum and acorns have looks but no stages; ochre and pyrite are either whole or dug out.
 - **Until seasons exist:** a grown patch goes round its later stages (flowering, seeding, back to plain leaf) every couple of weeks of game time (`cycle`); **with seasons built (first draft), the months drive it instead:** a grown patch shows flowering or seeding only in its months (`months` in `data/climate.json` "plants", or a species' own), otherwise plain leaf; growth stops in winter.
   A fixed climate (tests) keeps the old cycle (question 66).
 - **A new world** starts with a mix: about a fifth of patches young (not yet ready to gather), the rest grown and at different points of their cycle.

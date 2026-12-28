@@ -40,34 +40,38 @@ static func _ground(t) -> void:
 		"both can be found, ochre more often (%d seams, %d nodules)" % [count["ochre_seam"], count["pyrite_nodules"]])
 
 
-## Two voxel looks each, and a dug-out deposit lies low near and far.
+## Two voxel looks each, whole and dug out, all flat to the rock (Kyle,
+## 2026-12-28), and a box to aim at that fits the patch.
 static func _looks(t) -> void:
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)
 	t.get_root().add_child(ents)
 	t.get_root().add_child(views)
 	for sp: String in ["ochre_seam", "pyrite_nodules"]:
-		var key := "plant.%s_mature" % sp
-		var paths: Array = BlockTextures.model(key).get("near", [])
-		var made := paths.size() == 2 and BlockTextures.entity_variants(key) == 2
-		for i in paths.size():
-			var mesh: Mesh = VoxelItems.mesh(str(paths[i]).trim_prefix(VoxelItems.PATH))
-			made = made and mesh != null and absf(mesh.get_aabb().position.y) < 0.001 and BlockTextures.entity_frame(key, i) > 0.0
-		t.check(made, "%s has two voxel models standing on the ground, each with its far sprite" % sp)
+		var top := {}
+		for stage: String in ["mature", "dug"]:
+			var key := "plant.%s_%s" % [sp, stage]
+			var paths: Array = BlockTextures.model(key).get("near", [])
+			var made := paths.size() == 2 and BlockTextures.entity_variants(key) == 2
+			top[stage] = 0.0
+			for i in paths.size():
+				var mesh: Mesh = VoxelItems.mesh(str(paths[i]).trim_prefix(VoxelItems.PATH))
+				made = made and mesh != null and absf(mesh.get_aabb().position.y) < 0.001 and BlockTextures.entity_frame(key, i) > 0.0
+				if mesh != null:
+					top[stage] = maxf(top[stage], mesh.get_aabb().end.y)
+			t.check(made, "%s (%s) has two voxel models lying on the ground, each with its far sprite" % [sp, stage])
+		t.check(top["mature"] < 0.04 and top["dug"] < 0.02,
+			"%s is flat to the rock, whole and dug out (%.3f m, %.3f m)" % [sp, top["mature"], top["dug"]])
 		var e := ents.get_entity(ents.add({"type": "plant", "species": sp, "pos": Vector3(0.5, 0, 0.5)}, false))
-		var pair: Array[String] = views._model_pair(e)
-		t.check(not pair.is_empty() and paths.has(pair[0]), "%s is drawn with its model near by" % sp)
-		if pair.is_empty():
-			continue
-		var near_full := _height(views._scatter_model_xf(e, pair))
-		var far_full := _height(views._plant_instance(e, e["pos"], 0.0)[0])
+		var box := EntityManager.plant_aabb(e)
+		t.check(box.size.x > 0.6 and box.size.y < 0.15, "%s is aimed at by a flat box over its patch (%s)" % [sp, box.size])
+		t.check(_drawn(views, e, sp, "mature"), "%s is drawn whole" % sp)
 		e["picked_h"] = GameClock.START_HOUR
-		var near_dug := _height(views._scatter_model_xf(e, pair)) / near_full
-		var far_dug := _height(views._plant_instance(e, e["pos"], 0.0)[0]) / far_full
-		t.check(near_dug < 0.5 and absf(near_dug - far_dug) < 0.01, "%s dug out lies low, near and far alike (x%.2f, x%.2f)" % [sp, near_dug, far_dug])
+		t.check(_drawn(views, e, sp, "dug"), "%s dug out is drawn as a stain" % sp)
 	views.queue_free()
 	ents.queue_free()
 
 
-static func _height(xf: Transform3D) -> float:
-	return xf.basis.get_scale().y
+static func _drawn(views: EntityViews, e: Dictionary, sp: String, stage: String) -> bool:
+	var pair: Array[String] = views._model_pair(e)
+	return not pair.is_empty() and (BlockTextures.model("plant.%s_%s" % [sp, stage]).get("near", []) as Array).has(pair[0])
