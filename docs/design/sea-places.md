@@ -11,7 +11,7 @@ When a branch changes this system, it updates this file in the same pull request
 - **A fishing bank** is at least 235 m from any shore, an island's too; of 40 spots tried in a basin the one furthest from land wins, and a basin with no such spot has none, so about half the seas have one.
   It is 75 to 115 m in radius: a broad shoulder 23 m deep, where adult cod keep, and a rocky knoll in its middle that comes up to 8 m and grows kelp.
   A trough of deeper water lies round it, so that it stands out where the sea is only a shelf.
-- **A boulder reef** is a patch of the sea bed 30 to 50 m across, 130 to 350 m out (`SeaBiomes.in_boulders`): bare rock with boulders 2 to 6 m high, always well under the lowest tide.
+- **A boulder reef** is a patch of the sea bed some 50 m across, 130 to 350 m out (`SeaBiomes.in_boulders`): bare rock with boulders 2 to 6 m high, always well under the lowest tide.
   Kelp keeps to the other rocky reefs.
 - **A lagoon** lies just in from the mainland's shore, one or two to a sea, on a stretch with no rock shelf, stream or shoal: a bar of pebbles 13 m wide, then salt water up to 2.5 m deep.
 

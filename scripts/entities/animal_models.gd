@@ -1375,8 +1375,14 @@ static func _swan(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	_box_eyes(head, 0.043, 0.03, 0.055, 0.012)
 	var tail := _pivot(b, Vector3(0, 0.1, -0.4), "Tail")
 	box(tail, Vector3(0, 0.02, -0.07), Vector3(0.18, 0.05, 0.16), body, Vector3(0.2, 0, 0))
+	var legs: Array[Node3D] = []   # black feet, paddling under the water
+	for s: float in [-1.0, 1.0]:
+		var leg := _pivot(b, Vector3(0.09 * s, -0.06, -0.12), "Leg")
+		box(leg, Vector3(0, -0.07, 0), Vector3(0.025, 0.14, 0.025), dark)
+		box(leg, Vector3(0, -0.145, 0.03), Vector3(0.09, 0.012, 0.11), dark)
+		legs.append(leg)
+	_legs(rig, legs, [0.0, PI], 0.5, "float")
 	if rig != null:
-		rig.gait = "float"
 		rig.head = head
 		rig.tail = tail
 

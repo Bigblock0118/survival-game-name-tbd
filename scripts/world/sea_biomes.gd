@@ -25,7 +25,7 @@ const MEADOW_OUT := [3.0, 140.0]
 ## Boulder reefs (asked for by Kyle, 2026-12-28: "big rocks covered in
 ## anemones, sponges and sea fans, with lobsters and conger eels"): bare rock
 ## heaped with boulders, out past the kelp shallows but still within a dive.
-const BOULDER_ZONE := 58.0
+const BOULDER_ZONE := 90.0
 const BOULDER_FROM := 0.85
 const BOULDER_OUT := [130.0, 350.0]   # metres out from the shore
 const BOULDER_DEEP := 3.5            # the least water over the bed they lie on

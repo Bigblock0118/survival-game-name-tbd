@@ -78,7 +78,7 @@ static func _places_of(b: Vector2i, s: int) -> PackedVector4Array:
 		out.append(Vector4(best.x, best.y, lerpf(float(BANK_R[0]), float(BANK_R[1]), WorldGenerator.hash3(b.x, SALT + 1, b.y, s)), BANK_W))
 	# A lagoon or two on sandy stretches of its shore, off the shoals and
 	# skerries.
-	var others := Basins.shoals_of(b, s)
+	var others := Basins.shoals_of(b, s).duplicate()   # its own copy: the list is kept (Basins._memo_get)
 	others.append_array(Basins.skerries_of(b, s))
 	var want := 2 if WorldGenerator.hash3(b.x, SALT + 3, b.y, s) < LAGOON_SECOND else 1
 	for t in LAGOON_TRIES:
@@ -152,7 +152,11 @@ static func nearest_named(world: VoxelWorld, kind: String, from: Vector2) -> Vec
 			var p := from + Vector2.from_angle(k * TAU / n) * r
 			if SeaBiomes.in_boulders(p.x, p.y, well_out, s) and bank_at(world, p.x, p.y).z <= 0.0:
 				var out_m := -Basins.sea_dist_at(p.x, p.y, s)
-				if SeaBiomes.in_boulders(p.x, p.y, out_m - 15.0, s) and SeaBiomes.in_boulders(p.x, p.y, out_m + 15.0, s):
+				var broad := true   # well inside one, not on a scrap of rock
+				for d in 4:
+					var q := p + Vector2.from_angle(d * PI * 0.5) * 9.0
+					broad = broad and SeaBiomes.in_boulders(q.x, q.y, out_m - 12.0, s) and SeaBiomes.in_boulders(q.x, q.y, out_m + 12.0, s)
+				if broad:
 					return p
 		r += 20.0
 	return Vector2.INF
