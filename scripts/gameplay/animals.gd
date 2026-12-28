@@ -421,11 +421,16 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 		return
 	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):
 		return   # away for the season (the puffin, Kyle, question 3510)
-	for t in int(sc["tries"]):
+	# A kind whose ground is a narrow band (the crab's sea bed off a shore)
+	# may look harder and nearer, so a shore has some soon after the player
+	# comes (spawn_tries, spawn_min_m; Kyle, 2026-12-28: no crabs found).
+	var tries := int(spec(sp).get("spawn_tries", sc["tries"]))
+	var rmin := float(spec(sp).get("spawn_min_m", sc["radius_min_m"]))
+	for t in tries:
 		var r1 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN)
 		var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
 		var ang := r1 * TAU
-		var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
+		var d := lerpf(rmin, float(sc["radius_max_m"]), r2)
 		var cx := pp.x + cos(ang) * d
 		var cz := pp.z + sin(ang) * d
 		# Deer, goats and sheep near a salt spring often come for its salt
