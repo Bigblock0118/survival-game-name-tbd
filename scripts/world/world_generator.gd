@@ -680,7 +680,7 @@ func start_region(r: Vector2i) -> bool:
 		_job["gid"] = WorkerThreadPool.add_group_task(_column_data, _col_todo.size(), WorkerThreads.background_count(), true, "worldgen")
 	else:
 		_columns_in()
-		_job["phase"] = "caves"
+		_job["phase"] = "faces"
 	return true
 
 
@@ -725,9 +725,15 @@ func step_job(budget_ms: float) -> Variant:
 			_job.erase("gid")
 		_job.erase("cols_ready")   # or _net_hold waited for them already
 		_columns_in()
-		_job["phase"] = "caves"
+		_job["phase"] = "faces"
 		if not now:
 			return null   # assembling took this frame's share
+	if _job.get("phase", "") == "faces":
+		if not _faces_some(budget_ms):
+			return null
+		_job["phase"] = "caves"
+		if not now:
+			return null
 	if _job.get("phase", "") == "caves":
 		if not _job.has("cave"):
 			_job["cave"] = Caves.carve_begin(self, _job["r"])
@@ -787,12 +793,20 @@ func _begin(r: Vector2i) -> void:
 	# here or read by them (workers read the caches only).
 	_ensure_nets(r, 2)
 	_col_todo.clear()
+	var sample_only: Array[Vector2i] = []
 	for cz in range(c0.y - 1, c0.y + per + 1):
 		for cx in range(c0.x - 1, c0.x + per + 1):
 			var cc := Vector2i(cx, cz)
-			if not world.in_map_column(cx, cz) or world.columns.has(cc):
+			if not world.in_map_column(cx, cz):
 				continue
-			_col_todo.append(cc)
+			if not world.columns.has(cc):
+				_col_todo.append(cc)
+			elif (cx < c0.x or cx >= c0.x + per) != (cz < c0.y or cz >= c0.y + per):
+				# Already loaded halo heights can include later terrain edits.
+				# Sample the four sides from seed, without publishing them again.
+				sample_only.append(cc)
+	_job["publish_count"] = _col_todo.size()
+	_col_todo.append_array(sample_only)
 	_columns.clear()
 	for i in _col_todo.size():
 		_columns.append({})
@@ -807,6 +821,7 @@ func _begin(r: Vector2i) -> void:
 ## the boulders (a region made at once; `step_job` does the same in steps).
 func _columns_done() -> void:
 	_columns_in()
+	_faces_some(-1.0)
 	var st := Caves.carve_begin(self, _job["r"])
 	Caves.carve_some(self, st, -1.0)
 	_caves_done(st)
@@ -817,19 +832,39 @@ func _columns_in() -> void:
 	# A background fill (VoxelWorld.prefill_start) may still be reading the
 	# world's columns and erratics, which this writes: let it finish first.
 	world.prefill_poll(true)
-	_assemble(range(_col_todo.size()))
-	# Share sampled edge heights only within this generation job.
+	# Reuse fresh halo columns before assembly clears the worker results.
 	var edge_heights := {}
-	for cc: Vector2i in _job["order"]:
+	for i in _col_todo.size():
+		if region_of_column(_col_todo[i]) != _job["r"]:
+			edge_heights[_col_todo[i]] = _columns[i]["heights"]
+	_assemble(range(_job["publish_count"]))
+	_job["edge_heights"] = edge_heights
+	_job["face_index"] = 0
+	_col_todo.clear()
+	_columns.clear()
+
+
+## Keep boundary comparisons within the streaming budget before cave carving.
+func _faces_some(budget_ms: float) -> bool:
+	var start := Time.get_ticks_usec()
+	var order: Array = _job["order"]
+	var i: int = _job["face_index"]
+	while i < order.size():
+		var cc: Vector2i = order[i]
 		var data: Array = world.column(cc)
 		var gr: PackedInt32Array = data[3]
 		if gr.size() > FACE_OFFSET:
-			_finish_faces(cc, data[0], gr, edge_heights)
-	_col_todo.clear()
-	_columns.clear()
+			_finish_faces(cc, data[0], gr, _job["edge_heights"])
+		i += 1
+		if budget_ms >= 0.0 and Time.get_ticks_usec() - start >= budget_ms * 1000.0:
+			_job["face_index"] = i
+			return false
+	_job.erase("edge_heights")
+	_job.erase("face_index")
 	var t1 := Time.get_ticks_usec()
 	_stats["terrain_ms"] = float(_stats.get("terrain_ms", 0.0)) + (t1 - int(_job["t0"])) / 1000.0
 	_job["t1"] = t1
+	return true
 
 
 ## Karst caves (world generation phase 3) are carved into the region's
@@ -1506,35 +1541,37 @@ func _assemble(indices: Array) -> void:
 ## Interior faces were resolved by the column worker. Only boundary cells
 ## need the neighbouring heights. Ignore missing land at the world border.
 func _finish_faces(cc: Vector2i, hs: PackedInt32Array, gr: PackedInt32Array, edge_heights: Dictionary) -> void:
+	var sides: Array[PackedInt32Array] = []
+	for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var near := cc + step
+		if region_of_column(near) == region_of_column(cc):
+			sides.append(world.column(near)[0])
+		else:
+			sides.append(edge_heights.get(near, PackedInt32Array()))
 	for k: int in 16:
 		for ci: int in [k, 240 + k, k * 16, k * 16 + 15]:
 			var line := gr[FACE_OFFSET + ci]
 			if line <= 0:
 				continue
-			var x := cc.x * 16 + (ci & 15)
-			var z := cc.y * 16 + (ci >> 4)
-			var first := hs[ci]
-			for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				var other := _face_height(cc, x + step.x, z + step.y, edge_heights)
-				if other >= 0:
-					first = mini(first, other + 1)
-			gr[FACE_OFFSET + ci] = maxi(line, first)
-
-
-## Outside this region use the seed even if a halo or an older region
-## happens to be loaded. Use the full terrain pass for water, slope and
-## half-block rounding, without publishing a column into the other region.
-func _face_height(cc: Vector2i, x: int, z: int, cache: Dictionary) -> int:
-	var near := Vector2i(x >> 4, z >> 4)
-	if region_of_column(near) == region_of_column(cc):
-		return world.gen_height(x, z)
-	if not world.in_map_column(near.x, near.y):
-		return -1
-	if not cache.has(near):
-		var data := {}
-		_sample_column(near.x, near.y, data)
-		cache[near] = data["heights"]
-	return (cache[near] as PackedInt32Array)[(x & 15) + (z & 15) * 16]
+			var x := ci & 15
+			var low := hs[ci]
+			if x > 0:
+				low = mini(low, hs[ci - 1])
+			elif not sides[0].is_empty():
+				low = mini(low, sides[0][ci + 15])
+			if x < 15:
+				low = mini(low, hs[ci + 1])
+			elif not sides[1].is_empty():
+				low = mini(low, sides[1][ci - 15])
+			if ci >= 16:
+				low = mini(low, hs[ci - 16])
+			elif not sides[2].is_empty():
+				low = mini(low, sides[2][ci + 240])
+			if ci < 240:
+				low = mini(low, hs[ci + 16])
+			elif not sides[3].is_empty():
+				low = mini(low, sides[3][ci - 240])
+			gr[FACE_OFFSET + ci] = maxi(line, mini(hs[ci], low + 1))
 
 
 ## Worker: the generator's data for chunk column i (index cx + cz * size_x):
