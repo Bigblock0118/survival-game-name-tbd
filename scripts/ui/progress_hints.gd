@@ -276,6 +276,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"tin":
 			if have.has("tin_sand"):
 				return "With two handfuls of black tin sand, swirl your panning dish in water. The tin stone stays behind."
+			if bool(f.get("worn_copper", false)):
+				return "A copper smith at a camp can make your worn copper tool like new. Ask the people at any camp the way."
 			return "Copper alone is soft. To harden it, find tin: pan the streams of a far granite moor for black sand."
 		"furnace":
 			if _has_all(have, FURNACE_PARTS):
@@ -507,6 +509,15 @@ static func bronze_carried(inv: Dictionary) -> bool:
 	return false
 
 
+## True when the player carries a copper tool worn past half that a copper
+## smith would take in (Smithies; Block, 2026-12-28).
+static func worn_copper(inv: Dictionary) -> bool:
+	for st in carried_stacks(inv):
+		if Smithies.casts().has(str(st["item"])) and absf(Durability.fraction(st) - 0.25) <= 0.25 and not Smithies.mended_piece(st).is_empty():
+			return true
+	return false
+
+
 ## True when the player carries worked wrought iron: an iron bar, sheet, wire,
 ## nail, head, tool, tongs, anvil or fan (any wrought_iron stack except a raw
 ## bloom). Checks the stack's material via Bloomery.is_iron so copper or bronze
@@ -543,7 +554,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
 		fire_h = maxf(fire_h, Fires.hours_left(e))
-	return {"have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "held": "" if held == null else str(held["item"]),
+	return {"have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "worn_copper": worn_copper(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"day": floori(authority.clock.hours / 24.0) if authority.clock != null else 0,
