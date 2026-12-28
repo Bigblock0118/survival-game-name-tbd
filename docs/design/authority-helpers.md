@@ -9,6 +9,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Animals`
 - `AnimalSenses`
 - `BandRaids` (a band warning, then raiding a player's stores with its own people; questions 2270, 2272, 2273)
+- `BanditCamps` (rare camps of the ash-marked: a cold fire, a stash of good things, guards who set on a player coming close; Kyle, 2026-12-28)
 - `Bandits` (the ash-marked: groups that follow a player out in the wilds, then attack and rob them; Kyle, 2026-12-28)
 - `Beams`
 - `BeeNests` (the wild nest opened with an axe or adze, comb with bee grubs, kept hive caps, felled bee trees, honey drained from comb)

@@ -1296,6 +1296,12 @@ func debug_bandits(pid: int) -> void:
 	Bandits.debug_come(self, pid)
 
 
+## Debug (F6, asked for by Kyle, 2026-12-28): lay out a camp of the
+## ash-marked near the player now (BanditCamps).
+func debug_bandit_camp(pid: int) -> void:
+	BanditCamps.debug_make(self, pid)
+
+
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
 ## Jimbo debuff on or off for every player with "jimbo" in their name. Host
 ## only; shared with co-op clients through NetSync's shared state; saved with

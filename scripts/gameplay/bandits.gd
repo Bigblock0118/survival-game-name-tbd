@@ -75,8 +75,9 @@ static func step(a: GameAuthority, delta: float) -> void:
 		a.set_meta("bandit_acc", acc)
 		return
 	a.set_meta("bandit_acc", 0.0)
-	if not a.entities.typed(TYPE).is_empty():
-		return
+	for o in a.entities.typed(TYPE):
+		if not o.has("camp"):
+			return   # one roaming group at a time (a camp's guards don't count)
 	for pid in a.players:
 		if not may_come_for(a, int(pid)):
 			continue
@@ -238,7 +239,12 @@ static func rob(a: GameAuthority, e: Dictionary, pid: int) -> void:
 	for o in group_of(a, e):
 		Fighters.start(a, o, "leave", pid)
 		o["yielded"] = true   # struck again after this, they fight to kill (question 2273)
-	if names.is_empty():
+	if e.has("camp"):
+		if names.is_empty():
+			a.feedback.emit(pid, "The ash-marked search you, find nothing worth taking, and go back to their fire.")
+		else:
+			a.feedback.emit(pid, "The ash-marked take your %s back to their fire and stash. Come for it, if you dare." % ", ".join(names))
+	elif names.is_empty():
 		a.feedback.emit(pid, "The ash-marked search you, find nothing worth taking, and leave you lying there.")
 	else:
 		a.feedback.emit(pid, "The ash-marked take your %s and melt away into the trees. Catch them and they'll fight for it." % ", ".join(names))

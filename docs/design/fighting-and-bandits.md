@@ -40,7 +40,19 @@ Numbers are in `data/fighting.json`, read and checked by `Fighters` (`Fighters.v
 - A player beaten to `yield_health` is robbed (`Bandits.rob`) of the `take_stacks` (3) stacks from hotbar, pack, pouch and off-hand that a band would give most for (`Settlements.unit_worth`), and the group leaves; gone once `despawn_m` (120 m) from every player.
 - F6 has "Bring the ash-marked (bandits) now" (`Bandits.debug_come`, asked for by Kyle, 2026-12-28, to test them): a group comes at once whatever the day, or a line says why not (a band's camp too near, no land around).
 - Looked at up close (within 3 m), a bandit or a fighting person drops the crosshair box low, as a woven workpiece does, so it doesn't hide their face (`Fighters.box_low`; from the try on Kyle's graphics card, 2026-12-28).
-- Not yet: the ash on their faces (their look waits for Kyle's preview), hidden camps of their own, bands rewarding players who drive them off (question 103406).
+- Not yet: the ash on their faces (their look waits for Kyle's preview), bands rewarding players who drive them off (question 103406).
+
+## Camps of the ash-marked (`BanditCamps`, `scripts/gameplay/bandit_camps.gd`)
+
+- Asked for by Kyle (2026-12-28): rare camps about the world, each with a stash that may hold good things.
+- Each `cell_m` (512 m) square has one with `chance` (30%), from the world seed; nothing is made until a player is within `lay_m` (180 m) of its spot and the land there is made, so walking costs only a few hashes every `check_s` (4 s).
+  A spot on water, within `band_keep_m` of a band camp or within `keep_from_start` of the start is no camp.
+- A camp is a cold fire pit (`bandit_camp` on the fire entity) and a coiled grass storage basket beside it (`stash_item`), stocked from the `stash` tiers: each tier rolls its chance, then picks some of its goods without repeats (common, good, rare).
+- Its record (`a.settlements["bandit_camps"][cell]`: pos, fire, stash, guards left, group, out, cleared) is saved with the bands' records, so no save format change.
+- The guards (2 or 3, `guards`) are bandit entities with `camp` set, made at the fire while a player is within `wake_m` (90 m) and put away when every player is far (what they took goes into the stash); they don't count as the one roaming group.
+  They keep watch (`guard`) and the whole camp sets on a player within `guard_m` (22 m), chasing only within `chase_m` (60 m) of their fire; calmed, or after robbing a player, they walk back to the fire and keep watch again, and what they took goes into the stash.
+- A guard killed, or fled out of sight, is one fewer; when none are left the camp is cleared for good and says so (`BanditCamps.lost_guard`; question 103408 is open on whether they come back).
+- F6 has "Make a bandit camp near me" (`BanditCamps.debug_make`, about `debug_m` off).
 
 ## Band raids (`BandRaids`, `scripts/gameplay/band_raids.gd`)
 
