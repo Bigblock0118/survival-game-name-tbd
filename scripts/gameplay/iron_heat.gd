@@ -35,10 +35,19 @@ static func applies(wp: Dictionary, sg: Dictionary) -> bool:
 
 ## The piece's heat now (degrees C), cooled since it was last touched.
 static func now_c(a: GameAuthority, wp: Dictionary) -> float:
+	if a == null or a.clock == null:
+		return float(Smelting.cfg()["ambient_c"])
+	return at_hours(wp, a.clock.hours)
+
+
+## Its heat at a game time (hours); NAN: as it was last left.
+static func at_hours(wp: Dictionary, hours: float) -> float:
 	var amb := float(Smelting.cfg()["ambient_c"])
-	if not wp.has("heat") or a == null or a.clock == null:
+	if not wp.has("heat"):
 		return amb
-	var dt := maxf(0.0, a.clock.hours - float(wp.get("heat_at", a.clock.hours)))
+	if is_nan(hours):
+		return float(wp["heat"])
+	var dt := maxf(0.0, hours - float(wp.get("heat_at", hours)))
 	return amb + (float(wp["heat"]) - amb) * exp(-dt / maxf(float(cfg()["cool_tau_h"]), 0.001))
 
 

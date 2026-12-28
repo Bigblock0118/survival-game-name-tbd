@@ -18,6 +18,7 @@ extends RefCounted
 
 const SURFACE_SHADER := "res://scripts/entities/surface_textured.gdshader"
 const META := "survival_animal_model_materials"
+const JELLY_SHADER := preload("res://scripts/entities/jelly.gdshader")
 const PIX := "surface.pix"
 ## surface.pix averages about this grey, so part colours are divided by it.
 const PIX_MEAN := 0.87
@@ -29,6 +30,7 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"cod", "herring", "flounder", "edible_crab", "lobster",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "eider", "gull", "puffin",
+	"sand_eel", "stickleback", "sand_goby", "hermit_crab",   # ShoreLifeModels
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale", "grey_seal", "harbour_seal", "walrus", "eurasian_otter", "orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel", "veined_squid", "curled_octopus", "elk", "lynx", "capercaillie",
 	"mute_swan", "young_mullet"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
@@ -38,9 +40,10 @@ const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder"
 	"orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel", "veined_squid", "curled_octopus",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
-	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "young_mullet"]
+	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "young_mullet",
+	"sand_eel", "stickleback", "sand_goby", "hermit_crab"]
 ## The stranded whale lies belly down on the beach, as they wash up.
-const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus"]
+const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus", "sand_goby", "hermit_crab"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -429,6 +432,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_rudd(body, ctx, rig)
 		"sturgeon":
 			_sturgeon(body, ctx, rig)
+		"sand_eel", "stickleback", "sand_goby", "hermit_crab":
+			ShoreLifeModels.fill(body, sp, int(e.get("id", 0)), rig)   # beaches and tide pools (Kyle, 2026-12-28)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -461,7 +466,9 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"veined_squid": Vector3(0.1, 0.1, 0.55), "curled_octopus": Vector3(0.5, 0.12, 0.5),
 		"arctic_char": Vector3(0.07, 0.1, 0.42), "chub": Vector3(0.07, 0.11, 0.42), "dace": Vector3(0.03, 0.06, 0.22),
 		"minnow": Vector3(0.014, 0.02, 0.08), "bullhead": Vector3(0.03, 0.03, 0.13), "barbel": Vector3(0.09, 0.11, 0.62),
-		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8)}[sp]
+		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8),
+		"sand_eel": Vector3(0.01, 0.015, 0.17), "stickleback": Vector3(0.009, 0.017, 0.066),
+		"sand_goby": Vector3(0.012, 0.012, 0.078), "hermit_crab": Vector3(0.1, 0.056, 0.14)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k
@@ -1187,18 +1194,40 @@ static func _basking_shark(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 
 
 ## A see-through material for jellyfish: colour c at alpha, shared by colour.
+## It is drawn after the water's surface (render_priority) and fades itself by
+## the water over it (jelly.gdshader), so it never flickers between the two.
 static func _glass(c: Color, alpha: float) -> Material:
 	var cache := _cache()
 	var ck := "g|%s|%s" % [c.to_html(), alpha]
 	if cache.has(ck):
 		return cache[ck]
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(c.r, c.g, c.b, alpha)
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.roughness = 0.25
-	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cache[ck] = sm
-	return sm
+	var m := ShaderMaterial.new()
+	m.shader = JELLY_SHADER
+	m.render_priority = 1
+	m.set_shader_parameter("colour", Color(c.r, c.g, c.b, alpha))
+	m.set_shader_parameter("surface_y", float(cache.get("sea_surface", -1000.0)))
+	cache[ck] = m
+	var all: Array = cache.get("glass", [])
+	all.append(m)
+	cache["glass"] = all
+	return m
+
+
+## Whether a part's material is a jellyfish's see-through one.
+static func is_glass(m: Material) -> bool:
+	return m is ShaderMaterial and (m as ShaderMaterial).shader == JELLY_SHADER
+
+
+## Tell the jellyfish how high the sea's drawn surface stands (each frame,
+## from StormSurge.show): with an eye in the air they fade by the water over
+## them.
+static func set_sea_surface(y: float) -> void:
+	var cache := _cache()
+	if float(cache.get("sea_surface", -1000.0)) == y:
+		return
+	cache["sea_surface"] = y
+	for m: ShaderMaterial in cache.get("glass", []):
+		m.set_shader_parameter("surface_y", y)
 
 
 ## Jellyfish: a domed bell of stacked boxes, see-through, that pulses (the
@@ -1212,7 +1241,7 @@ static func _jellyfish(b: Node3D, ctx: Dictionary, rig: AnimalRig, lion: bool) -
 	var bell_c: Color = look["flat"] * mul
 	var pale_c: Color = look["pale"] * mul
 	var w := 0.46 if lion else 0.28
-	var bell_m := _glass(bell_c, 0.78 if lion else 0.42)
+	var bell_m := _glass(bell_c, 0.32 if lion else 0.12)   # four layers deep seen from above
 	var bell := _pivot(b, Vector3(0, 0.0, 0), "Head")
 	for i in 4:
 		var k := 1.0 - i * 0.22
@@ -1227,7 +1256,7 @@ static func _jellyfish(b: Node3D, ctx: Dictionary, rig: AnimalRig, lion: bool) -
 		for j in 4:
 			var ang := j * TAU / 4.0 + PI / 4.0
 			box(bell, Vector3(cos(ang) * w * 0.14, w * 0.29, sin(ang) * w * 0.14), Vector3(w * 0.12, w * 0.02, w * 0.12), ring)
-	var tm := _glass(pale_c, 0.7 if lion else 0.5)
+	var tm := _glass(pale_c, 0.45 if lion else 0.2)
 	# The stomach and the short column of the mouth under the bell's middle.
 	for i in 3:
 		box(b, Vector3(0, w * (0.08 - i * 0.07), 0), Vector3(w * (0.3 - i * 0.07), w * 0.06, w * (0.3 - i * 0.07)), tm)
@@ -1240,7 +1269,7 @@ static func _jellyfish(b: Node3D, ctx: Dictionary, rig: AnimalRig, lion: bool) -
 		var ln := long * (0.6 + 0.4 * float((j * 7) % 5) / 4.0)
 		box(tent, Vector3(cos(ang) * r, -ln * 0.5, sin(ang) * r), Vector3(0.012, ln, 0.012), tm)
 	if lion:
-		var arm := _glass(Color(0.9, 0.5, 0.3) * mul, 0.8)
+		var arm := _glass(Color(0.9, 0.5, 0.3) * mul, 0.45)
 		for j in 4:
 			var ang := j * TAU / 4.0
 			box(tent, Vector3(cos(ang) * w * 0.08, -0.14, sin(ang) * w * 0.08), Vector3(0.05, 0.28, 0.05), arm, Vector3(0.15 * cos(ang), 0, 0.15 * sin(ang)))
