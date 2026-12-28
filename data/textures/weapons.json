@@ -5,7 +5,7 @@
 		"held.copper_spear": {"file": "voxel:copper_spear", "grip": 0.0},
 		"held.copper_dagger": {"file": "voxel:copper_dagger", "grip": 0.0},
 		"held.bronze_sword": {"file": "voxel:bronze_sword", "grip": 0.0},
-		"held.copper_halberd": {"file": "voxel:copper_halberd", "grip": 0.0},
+		"held.copper_halberd": {"file": "voxel:copper_halberd", "grip": 0.0, "turn": 0.0},
 		"held.sling": {"file": "voxel:sling", "grip": 0.0, "tilt": 110.0},
 		"held.hide_shield": {"file": "voxel:hide_shield", "grip": 0.0, "turn": 0.0, "tilt": 0.0},
 		"held.wooden_shield": {"file": "voxel:wooden_shield", "grip": 0.0, "turn": 0.0, "tilt": 0.0}

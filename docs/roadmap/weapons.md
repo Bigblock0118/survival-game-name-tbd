@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 
 ## Status
 
-- First draft of all nine on branch `claude/project-thread-3nlgfy` (pull request 1084); next step: Kyle's or Block's look at the art, then a playtest of the numbers.
+- First draft of all nine on branch `claude/project-thread-3nlgfy` (pull request 1084); Kyle looked at the art and said it looks good (2026-12-28), with the halberd turned to face forward; next step: a playtest of the numbers.
 - How it works: `docs/design/weapons.md`. Questions: `docs/questions/q108400-weapons.md`.
 
 ## Decided by Kyle (2026-12-28)

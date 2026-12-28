@@ -162,14 +162,30 @@ static func unturn(rot: Quaternion, turn_deg: float) -> Quaternion:
 	return rot * tilt * Quaternion(Vector3.UP, deg_to_rad(turn_deg * w)) * tilt.inverse()
 
 
+## The same for another player's tool turned by turn_head: the pack's own turn
+## (fp_turn) taken back out while it swings, eased in and out at the ends.
+static func _unturn_tp(rot: Quaternion, motion: String, t: float) -> Quaternion:
+	var turn := float((_data().get("fp_turn", {}) as Dictionary).get(motion, 0.0))
+	if turn == 0.0:
+		return rot
+	var w := smoothstep(0.0, 0.12, minf(t, 1.0 - t))
+	var tilt := Quaternion(Vector3.RIGHT, deg_to_rad(HeldModels.HOLD_TILT))
+	return rot * tilt * Quaternion(Vector3.UP, deg_to_rad(-turn * w)) * tilt.inverse()
+
+
 ## Turn a first-person held model (HeldModels.build) so its head faces
 ## forward, by motions.json "fp_head_turn" degrees for item_id about the
-## shaft. Only the first-person tool: racks, fires and other players keep
-## the model as built.
-static func turn_head(model: Node3D, item_id: String) -> void:
-	var deg := float((_data().get("fp_head_turn", {}) as Dictionary).get(item_id, 0.0))
-	if deg == 0.0:
+## shaft. Racks and fires keep the model as built. In another player's hand
+## (holder: the "held" node) the tool points forward out of a hanging arm, so
+## the head turns the other way round to face ahead of them (Kyle, 2026-12-28:
+## a halberd's blade pointed back at its bearer), and pose() is told of it.
+static func turn_head(model: Node3D, item_id: String, holder: Node3D = null) -> void:
+	var table: Dictionary = _data().get("fp_head_turn", {})
+	if holder != null:
+		holder.set_meta("head_turned", table.has(item_id))
+	if not table.has(item_id):
 		return
+	var deg := float(table[item_id]) + (180.0 if holder != null else 0.0)
 	var spin := Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), Vector3.ZERO)
 	for c in model.get_children():
 		if c is Node3D:
@@ -246,6 +262,8 @@ static func pose(model: Node3D, motion: String, t: float, base: Dictionary = {},
 			n.set_meta("rest_pos", n.position)
 		var rest_r: Vector3 = n.get_meta("rest_rot")
 		var off = offs.get(j, Vector3.ZERO)
+		if j == "held" and off is Quaternion and bool(n.get_meta("head_turned", false)):
+			off = _unturn_tp(off, motion, t)
 		if off is Quaternion:
 			n.quaternion = Quaternion.from_euler(rest_r) * (off as Quaternion)
 		else:
