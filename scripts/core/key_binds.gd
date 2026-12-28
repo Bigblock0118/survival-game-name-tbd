@@ -44,6 +44,7 @@ const ACTIONS := [
 	["inventory", "Looking", "Inventory", KEY_TAB],
 	["guide", "Looking", "Field guide", KEY_G],
 	["map", "Looking", "Map", KEY_M],
+	["coords", "Looking", "Block coordinates", KEY_N],
 	["hint", "Looking", "Hide a hint, skip a tip", KEY_H],
 	["sleep", "Other", "Sleep, wake up", KEY_Z],
 	["emotes", "Other", "Gestures (hold)", KEY_B],
