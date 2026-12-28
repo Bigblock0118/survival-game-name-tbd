@@ -13,5 +13,5 @@ Asked for by Kyle: the deposits should spawn on stone, with the new models from 
 - **Dug out:** a dug deposit leaves a faint stain on the rock until it shows more (a `dug` stage with its own models).
   A picked sphagnum cushion's far sprite now lies as low as its near model.
 - **Aiming:** the box a deposit is aimed at by covers the patch, 0.7 m across and 0.12 m high (`box_m` in `data/plants.json`).
-- **Save version:** 114 to 115, since the seed generates the deposits in other places; older worlds won't load.
+- **Save version:** 115 to 116, since the seed generates the deposits in other places; older worlds won't load.
 - **Checks:** `tests/smoke_ochre_pyrite.gd`.
