@@ -656,14 +656,21 @@ static func exit_spot(world: VoxelWorld, mover: VoxelMover, pos: Vector3, look: 
 ## The box round canoe `e` along its heading (aiming at it, its outline).
 static func aabb(e: Dictionary) -> AABB:
 	var p := place_now(e)
-	var r := float(e.get("radius", cfg(e).get("half_beam_m", 0.3)))
-	if e.has("logs"):
-		r = float(e["radius"]) * float(e["logs"])   # a raft's logs side by side
-	var half := length_of(e) * 0.5
+	var hs := half_size(e)
+	var r := hs.x
+	var half := hs.z
 	var yaw := float(e.get("yaw", 0.0))
 	var ex := absf(cos(yaw)) * r + absf(sin(yaw)) * half
 	var ez := absf(sin(yaw)) * r + absf(cos(yaw)) * half
-	return AABB(p - Vector3(ex, 0, ez), Vector3(2.0 * ex, r * 1.3, 2.0 * ez))
+	return AABB(p - Vector3(ex, 0, ez), Vector3(2.0 * ex, hs.y, 2.0 * ez))
+
+
+## Half its beam, its height and half its length, metres, bow along z.
+static func half_size(e: Dictionary) -> Vector3:
+	var r := float(e.get("radius", cfg(e).get("half_beam_m", 0.3)))
+	if e.has("logs"):
+		r = float(e["radius"]) * float(e["logs"])   # a raft's logs side by side
+	return Vector3(r, r * 1.3, length_of(e) * 0.5)
 
 
 ## Canoes can't be picked up: they're dragged or paddled.

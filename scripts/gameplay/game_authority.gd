@@ -105,6 +105,8 @@ var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
 func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world = w
 	entities = e
+	entities.clock = c
+	entities.world = w
 	clock = c
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")

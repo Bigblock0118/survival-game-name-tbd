@@ -16,8 +16,8 @@ extends RefCounted
 const META := "survival_tree_bark"
 ## Height of one band of the profile, model units.
 const BAND := 0.25
-## Bands measured (up to BAND x BANDS model units; the bores are low).
-const BANDS := 16
+## Bands measured (up to BAND x BANDS model units: as high as a trunk is aimed at, AimShapes).
+const BANDS := 32
 ## Trunk points are the model's points this near the trunk's axis (as TreeGirth.trunk_of).
 const NEAR_AXIS := 1.0
 

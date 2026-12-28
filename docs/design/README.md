@@ -13,6 +13,7 @@ Systems, one file each:
 
 - [Action animations](action-animations.md): action motions, stances, first-person hands, the baked motion pack.
 - [Aim outlines](aim-outlines.md): the boxes round what you aim at, one per thing: yellow to orange for what a left click works on, green or red for where a right click places a piece (`PlaceGhost.merged`).
+- [Aim shapes](aim-shapes.md): the shape each thing is aimed at, hit and outlined by, following its model (`AimShapes`).
 - [Animals, animal AI, hunting, butchery and traps](animals-hunting-traps.md): species, animal AI, senses, herds, wounds, predators, hunting, butchery, traps.
 - [Beachcombing](beachcombing.md): driftwood, wrack, bones and logs a gale throws up along the tide line, one wash per stretch of shore per gale (`Flotsam`), shell fishhooks and shell beads.
 - [Beams, rafters and roofs](beams-and-roofs.md): beams and rafters placed in runs, roof coverings, corners, layers.
