@@ -63,7 +63,7 @@ Measured in the cloud (4-core 2.1 GHz Xeon, no graphics card): see the report, `
   An exported build names its commit in the F10 report: CI's Windows export writes `scripts/update/build_commit.txt`, read by `BuildInfo` when there is no clone (decided by Block, 2026-12-22, question 2092; first draft on main (pull request 648)).
 - **Between Minimum and Recommended, first measure (GMKtec M8, Radeon 660M, 2026-12-22 00:24 to 00:39 UTC, a `main` after PR 417, debugger attached, small windows):** Medium 22.7 FPS and High 17.2 FPS, held by the graphics card (36 and 47.5 ms a frame), not by the processor.
   The shadow pass is half of the card's work (about 8 million triangles); shadows off took Medium to 30.9 FPS, and the Shadow distance option saved nothing.
-  So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22, not built yet).
+  So Medium misses the Recommended tier's 30 FPS on a card of about that tier's class; see `docs/report/2026-12-22-m8-f10-review.md` and questions 1910 to 1912 (answered by Block, 2026-12-22; 1911 and 1912 are on main, pull requests 440 and 445; 1910's shadow cut is built on a branch and not merged, question 1950).
 - **Snow and a low sun on the graphics card (Block's F10 runs on `main` 4a48370, 2026-12-23; thread "Cut snow and low-sun GPU cost"):** snow costs nothing measurable on lavapipe (the 15 ms snowy night was a second game copy sharing the card); a light with no brightness no longer draws a shadow pass, and the drops' ground map is drawn only while rain or snow falls (both the same picture; first draft on main (pull request 570), report `docs/report/2026-12-23-snow-low-sun-gpu.md`).
   A sun within a few degrees of the horizon about doubles the shadow pass's time by filling the shadow map, not by triangles; below 5° the light now casts its shadows in one split instead of two (decided by Block, question 3310, 2026-12-23; same pull request).
   Measured on one game copy on Block's PC (question 3322, `docs/report/2026-12-23-low-sun-snow-measure.md`): snow costs nothing on the card, shadows cost about 1.3 ms a frame in the open and 2.4 ms in thick forest, and the sun's height changes little now; his 15.5 M sunset was thick forest with two splits.
@@ -122,6 +122,18 @@ Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sp
 - A load makes only the land round the saved spot; a save's changes in far land not made yet wait for it, and that land is made in the background after the load (decided by Kyle, 2026-12-24, question 93301; first draft on main (pull request 725)).
 - Models built behind the loading screen are kept in a ZSTD-compressed file in the user folder between runs, named by a hash of the model files and the builder (decided by Block, 2026-12-27, question 93303 (a)); first draft on main (pull request 1123; `ModelCache`, `46.84 MB` on disk, `EntityViews.prewarm_models()` `10.1 s` cold / `~8.9 s` build-only vs `5.4 s` warm on an i7-12700F, 20 threads).
 - Not part of this pass: the wildwood's far tree pictures (uncompressed, no mipmaps; its own thread), far views of built trees, a node each for far logs, stumps, fires and traps (question 1122).
+
+## Partly built: the land loading pass (2026-12-28)
+
+Asked for by Kyle (2026-12-28: "making chunk of land load faster"); first draft on branch `claude/project-thread-lpx9gz` (pull request 1090); report `docs/report/2026-12-28-land-loading.md`.
+Measured first on `main` f9a6631a0 (4-core cloud machine, no graphics card, held to 60 frames a second): on High, land came in at about 18 chunk columns a second, half of what a flight at 14 m/s uncovers, and the worker threads stood idle most of the time.
+
+- **A chunk column's blocks are filled about nine times faster, the same blocks** (the granite under the beds in runs and whole chunks; the generation fingerprint is unchanged, no save change).
+- **The chunk mesher keeps its share of the worker threads busy**: lanes that go straight on to the next chunk, at high priority (the engine ran its low priority tasks on one thread of four), with finished meshes uploaded before the next are sent.
+- **New land goes first**: ahead of chunks meshed again for their ground group, and not held up behind columns whose region is still being made; a player's edit goes ahead of both.
+- Flying at 14 m/s on High there, the nearest land not drawn yet was about 290 m off where it had been about 180 m (the view is 300 m), and after a longer view was chosen its land was in after about 19 s where it took 49 s.
+- Next step: Kyle's PC, where the graphics card draws too (a flight and a jump on High, and an F10 run), since nothing here measured drawing.
+- Not part of this pass: making a region's own data and entities faster (land waits on its region when flying far; `docs/design/regions-on-demand.md`), and meshing a chunk only once when it comes in at the view's edge (it is meshed again for its ground group when that joins, 95 KB of arrays a chunk being too much to keep).
 
 ## Test machines
 

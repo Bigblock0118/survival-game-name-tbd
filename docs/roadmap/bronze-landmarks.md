@@ -14,7 +14,7 @@ Each is its own branch and pull request.
 - **Copper, village smith:** traders bring copper and salt, and a smith casts and mends your tools (its own thread; `settlements-and-trade.md`).
 - **Bronze, big water mill:** a dam feeds a large wheel that runs the saw, winch and grindstone; waits for automation step 2 (pull request 1019).
 - **Bronze, carts:** oxen pull them, so roads become worth building; waits for tame cattle (pull request 1064).
-- **Bronze, tin expedition:** a camp out on the far moor for tin, with bronze as the trade good that makes villages grow; planned after the gate, in its own pull request.
+- **Bronze, tin expedition:** a camp out on the far moor for tin, with bronze as the trade good that makes villages grow; first draft on main (pull request 1075, [the tin expedition](tin-expedition.md)).
 
 ## Iron needs bronze (decided by Block, on a card, 2026-12-28)
 
@@ -29,6 +29,7 @@ Asked how bog iron and the loose lumps should need bronze too, Block picked "Bot
 - **The bloom:** by hand, only a bronze or iron hammer beats it into a bar or an iron anvil.
   A mill's trip hammer beats blooms with no bronze asked for (decided by Block, question 107102, 2026-12-28).
 - **Cave-ins:** a roof of iron ore that falls comes down as loose ore anybody can scoop (decided by Block, question 107103, 2026-12-28).
+  With the trip hammer's missing check it leaves one slow way to iron with no bronze, which stays as it is (decided by Block, 2026-12-28).
 - **Iron somebody already has:** ore, blooms, bars and tools stay as they are; bars still forge under a copper hammer, and an iron pick or hammer does whatever a bronze one does.
 
 First draft on main (pull request 1071); code in `IronGate`, checks in `tests/smoke_iron_gate.gd`.

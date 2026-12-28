@@ -711,6 +711,8 @@ static func progress(wp: Dictionary) -> float:
 		return Weaving.progress(wp)
 	if Coiling.is_coil(r):
 		return Coiling.progress(wp)
+	if Smithing.handles(wp):
+		return Smithing.progress(wp)
 	if is_steps(r):
 		var ss := stages(r)
 		var total := 0
