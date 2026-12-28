@@ -67,6 +67,7 @@ Numbers live in `data/discovery.json`.
      This replaces his answers of 2026-12-27 to questions 91701 (finished goods on by default) and 91702 (a line from every tool that can do the work).
      First draft on main (pull request 1031); Block looked at the picture and said "all good" (2026-12-28).
      The list stays as the page's second view; Kyle's data (`TechTree.known`, the recipe graph) is reused unchanged.
+     Asked for by Block (2026-12-28): keep the current style and polish it, and "the tech tree needs a lot more polishing then the inventory system"; the polished page (partly built on branch `claude/project-thread-8q5h23`) waits for Block's look.
 5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
    Block approved the preview (2026-12-17, "Go").
    - **Built (first draft, branch `claude/project-thread-av4bjk`):** numbers in `data/discovery.json` "clues".
