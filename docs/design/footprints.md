@@ -18,6 +18,7 @@ Kyle picked it to build on 2026-12-23.
 - A print goes when its ground is dug away or built on.
 - A player in shoes leaves the outline of the shoe instead of a bare foot (asked for by Kyle, 2026-12-23): moccasins, fur foot wraps and rough fibre foot wraps each have their own, and the crosshair names them ("Moccasin footprints in the snow, fresh, heading east").
 - Fish leave none, nor does a dragged load.
+- In deep snow prints lie at the bottom of the path pressed into it ([Trails in the snow](snow-trails.md)).
 
 ## How it works
 

@@ -195,6 +195,9 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
+	errors.append_array(Frostbite.validate((db["survival"] as Dictionary).get("frostbite", {})))   # numb hands and feet (Kyle, 2026-12-28)
+	errors.append_array(Blizzards.validate((db["climate"] as Dictionary).get("blizzard", {})))
+	errors.append_array(ThinIce.validate((db["climate"] as Dictionary).get("winter", {})))
 	errors.append_array(SeaDangers.validate((db["survival"] as Dictionary).get("sea_stings", {})))   # sea animals that hurt you (Kyle)
 	errors.append_array(AnimalFalls.validate((db["animals"] as Dictionary).get("falls", {}), (db["animals"] as Dictionary).get("species", {})))   # animals falling (question 3293)
 	errors.append_array(Weirs.validate(((db["animals"] as Dictionary).get("weirs", {}) as Dictionary).get("upkeep", {}), db["materials"]))   # stake woods that keep in water (question 3434)
@@ -370,6 +373,8 @@ static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 	for f in mt.get("sluice", {}).get("feed", []):
 		if not items.has(f):
 			errors.append("metal.json sluice feed %s: not an item" % f)
+	if not items.has(str(mt.get("tin_trough", {}).get("board", ""))):
+		errors.append("metal.json tin_trough board: not an item")
 	if not items.has(str(mt.get("crushed", {}).get("item", ""))):
 		errors.append("metal.json crushed item: not an item")
 	var tin: Dictionary = mt.get("shaft_furnace", {}).get("tin", {})
@@ -640,6 +645,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
 	Footprints.validate(db, errors)
+	SnowTrails.validate(db, errors)
 	_validate_plants(db, errors)
 	_validate_animals(db, errors)
 	_validate_forms(db, errors)
@@ -1395,7 +1401,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		if float(ct.get("climb_m", 0.0)) < float(ct.get("step_m", 0.0)) or float((items[it]["container"]["haul"] as Dictionary).get("ground", {}).get("full_step", 0.0)) <= 0.0:
 			errors.append("%s haul cart: climb_m must be at least step_m, and ground needs a full_step above 0" % it)
 		for b in (ct.get("road", []) as Array) + (ct.get("mud", []) as Array):
-			if BlockRegistry.id(str(b)) < 0:
+			if BlockRegistry.state_of(str(b)) < 0:   # a block type (a plank floor has a state for every wood)
 				errors.append("%s haul cart: unknown block '%s'" % [it, b])
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
@@ -2325,6 +2331,7 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("discovery.json: ruins '%s' names an unknown block %s" % [kind, b])
 	if not ruins.is_empty() and not str(ruins.get("page", "")).begins_with("entry:"):
 		errors.append("discovery.json: ruins needs an entry: page")
+	errors.append_array(TinCamps.data_errors(dc.get("tin_camp", {}), items))
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
@@ -2382,7 +2389,8 @@ const CLIMATE_KEYS := {
 	"flotsam": ["gale_wind", "look_back_h", "near_shore_m", "square_m", "spread_m", "tries", "line_m", "picks", "log_chance", "log_length_m", "log_radius_m", "log_species"],
 	"tides": ["spring_range_m", "neap_range_m", "catch_up_mps"],
 	"waves": ["calm_m", "storm_m", "curve", "build_h", "spread", "lengths_m", "deep_from_m", "deep_full_m", "caps_from_m", "caps_full_m"],
-	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
+	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max", "thin"],
+	"blizzard": ["min_precip", "min_wind"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 

@@ -43,6 +43,9 @@ static func _split_items(t) -> void:
 static func _split_textures(t) -> void:
 	var errors: Array[String] = []
 	var full := DataParts.read("res://data/textures.json", errors)
+	for table in DataParts.TEXTURE_TABLES:
+		if not full.has(table):
+			full[table] = {}  # the merge always makes every table, even one only parts fill
 	var base: Dictionary = full.duplicate(true)
 	var dir := _fresh("textures")
 	var part := {}

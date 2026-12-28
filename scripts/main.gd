@@ -1134,6 +1134,9 @@ func _on_inspected(target: Dictionary) -> void:
 		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
 		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast,
 			lighting.declination, Ruins.reads_sunrise(authority, local_pid))
+		var storm := Blizzards.sky_line(world, player.position, authority.clock.hours) if player.look_dir().y > 0.2 else ""
+		if storm != "":
+			sky = storm
 		if sky != "":
 			hud.thought(sky)
 			return
@@ -1185,8 +1188,10 @@ func _process(delta: float) -> void:
 	t = FrameTimes.lap("sky and lighting", t)
 	weather_view.update(clock.hours, cam_at, delta, renderer.view_distance + 20.0)   # the cloud deck sits just inside the view, not FarSea's far plane
 	weather_view.set_light(lighting.last)
+	weather_view.set_veil(lighting.blizzard, lighting.env.fog_light_color * lighting.env.fog_light_energy)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
+	world.ice_holes = authority.ice_holes
 	snow_view.update(clock.hours, cam_at)
 	StormSurge.show(world, local_pid, player.position, clock.hours, renderer.water_material, net.is_client())
 	fall_mist.update(cam_at, delta)
@@ -1233,6 +1238,7 @@ func _update_lighting(delta: float) -> void:
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
+		lighting.follow_blizzard(world, WorldOrigin.world_of(player.camera), clock.hours, delta)
 	# Underground (caves, question 661): the eye's daylight share.
 	_cave_t -= delta
 	if _cave_t <= 0.0:

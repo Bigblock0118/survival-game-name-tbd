@@ -258,7 +258,7 @@
 		"min_w": 10.0,
 		"max_w": 2500.0,
 		"hopper": 128,
-		"grinds": ["acorns", "barley_grain", "cattail_root_dried", "einkorn_grain"],
+		"grinds": ["acorns", "barley_grain", "cattail_root_dried", "domestic_barley_grain", "einkorn_grain", "emmer_grain"],
 		"sample_h": 0.1,
 		"max_samples": 8,
 		"redraw_share": 0.2,
@@ -392,6 +392,17 @@
 			"weever": {"name": "Weever sting", "says": "Something in the sand stabs your bare foot: a weever's spines. The pain is fierce", "eased": "The weever sting in your foot has eased.", "hours": 6.0, "speed": 0.7, "feet": 1.0}
 		},
 		"weever": {"months": [3, 5], "max_depth_m": 0.9, "per_m": 0.004, "damage": 6.0}
+	},
+
+	"frostbite": {
+		"_about": "Frostbite (Kyle, 2026-12-28; Frostbite, first draft). Hands and feet each go numb, 0 to 100. When the air as it feels (wind, fire and shelter counted) is below from_c, less c_per_warmth degrees for each degree of clothing warmth worn there (gloves, shoes), numbness rises per_c_h a game hour for each degree below, up to wet_mult times as fast soaked. Above it numbness falls ease_per_h plus ease_per_c_h a degree. From numb_at they are numb, at 100 frostbitten: bite_health lost (never below least_health) and an injury of bite_h game hours that heals warm_heal_mult times as fast where it feels at least warm_c. effects: work_time is how much longer a swing takes, craft the quality of what you make, speed and sprint your walking.",
+		"from_c": -3.0, "c_per_warmth": 6.0, "per_c_h": 4.5, "wet_mult": 1.6,
+		"ease_per_h": 12.0, "ease_per_c_h": 4.0,
+		"numb_at": 50.0, "bite_h": 48.0, "bite_health": 10.0, "least_health": 5.0, "warm_c": 10.0, "warm_heal_mult": 2.0,
+		"effects": {
+			"hands": {"numb": {"work_time": 1.25, "craft": 0.9}, "bitten": {"work_time": 1.6, "craft": 0.8}},
+			"feet": {"numb": {"speed": 0.9, "sprint": true}, "bitten": {"speed": 0.7, "sprint": false}}
+		}
 	},
 
 	"falls": {
