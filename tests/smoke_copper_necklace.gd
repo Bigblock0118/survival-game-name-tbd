@@ -20,10 +20,10 @@ static func run(t: SceneTree) -> void:
 	var inv := a.inventory(1)
 	var addr: String = t._addr_of(ITEM)
 	var slot := Inventory.worn_addr(ITEM)
-	var before := Clothing.worn_stacks(inv)
+	var before := Inventory.worn_stacks(inv)
 	if addr != "":
 		t.check(a.request_move(1, addr, slot).get("ok", false) and Inventory.worn_ids(inv).get("neck") == ITEM, "wear the necklace")
-		var after := Clothing.worn_stacks(inv)
+		var after := Inventory.worn_stacks(inv)
 		t.check(Clothing.comfort_shift(before, 0) == Clothing.comfort_shift(after, 0) and Clothing.comfort_shift(before, 100) == Clothing.comfort_shift(after, 100) and Clothing.mobility(before) == Clothing.mobility(after), "no warmth or mobility change")
 		t.check(not Clothing.is_clothing(ITEM) and not GameData.item(ITEM).has("sting_guard"), "no protection")
 		var model := PlayerModel.build(Inventory.worn_ids(inv))
