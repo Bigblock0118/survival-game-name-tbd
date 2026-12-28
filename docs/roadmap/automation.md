@@ -107,7 +107,9 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 6. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
 7. **Water lifter (noria):** real water lifted in pulses, no perpetual loops.
 8. **Deep mines flood:** groundwater seeps into deep mine workings (decided by Block, 2026-12-28: "yes deep mines"); how deep a working must be, how fast it fills, keeping it off the frame (event-driven, not ticking every cell) and what happens to mines already dug in old saves are worked out in this slice.
-9. **Iron tier:** feeders for kilns, bloomeries, shaft furnaces and forges (fuel and charge in, cold goods out), and the deep-mine chain pump that drains the flooded workings of slice 8.
+9. **Wells and mine air (iron age):** a dug, stone-lined well with a bucket and windlass, and air shafts so deep tunnels stay workable.
+   **Decided:** both come with iron, after deep mines flood (Block, 2026-12-28, on a card: "Both with iron, after flooding").
+10. **Iron tier:** feeders for kilns, bloomeries, shaft furnaces and forges (fuel and charge in, cold goods out), and the deep-mine chain pump that drains the flooded workings of slice 8.
 
 ### Where the answers meet what main has (Claude's reading, not Block's words, until Block has seen it)
 
