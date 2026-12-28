@@ -1062,7 +1062,7 @@ func _test_textures() -> void:
 	for sp in Animals.cfg("species"):
 		var alive := AnimalModels.build({"type": "animal", "species": sp, "id": 1})
 		var dead := AnimalModels.build({"type": "carcass", "species": sp, "step": 1, "spoil": 1.5}, 3)
-		var parts := 2 if ShoreLifeModels.has(String(sp)) else 5   # a small voxel fish is two whole meshes, front and tail
+		var parts := 2 if ShoreLifeModels.has(String(sp)) or SeaModels.has(String(sp)) else 5   # a small voxel fish is two whole meshes, front and tail
 		if not (alive is AnimalRig) or dead == null or alive.get_node("Body").get_child_count() < parts:
 			no_model.append(String(sp))
 		for tex_name in ["fur_hare", "fur_wolf", "feathers_grouse", "skin_trout", "flesh"]:
@@ -4133,18 +4133,15 @@ func _test_player_model() -> void:
 		if not bare.has_node(j):
 			missing.append(j)
 	check(missing.is_empty(), "the body has every joint pivot (missing %s)" % str(missing))
-	var lo := INF
-	var hi := -INF
-	for mi in _meshes(bare):
-		var ab: AABB = _model_xform(mi) * mi.get_aabb()
-		lo = minf(lo, ab.position.y)
-		hi = maxf(hi, ab.end.y)
+	var box := PeopleRig.bounds(bare)   # the bodies are skinned (PeopleRig)
+	var lo := box.position.y
+	var hi := box.end.y
 	check(absf(lo) < 0.02 and absf(hi - PlayerModel.HEIGHT) < 0.06, "the body stands on its feet and is about %s tall (%.2f..%.2f)" % [Units.length(PlayerModel.HEIGHT), lo, hi])
 	var dressed := PlayerModel.build({"back": "bark_basket", "belt": "belt"})
 	check(dressed.has_node("hips/torso/back_item") and dressed.has_node("hips/belt") and not bare.has_node("hips/torso/back_item"),
 		"a worn basket and belt show on the body; the bare body has neither")
 	var furred := PlayerModel.build({"jacket": "fur_cloak", "shoes": "foot_wraps", "gloves": "fur_mitts"})
-	check(furred.has_node("hips/torso/cloak") and furred.has_node("hips/hip_l/knee_l/foot_wrap") and furred.has_node("hips/torso/shoulder_r/elbow_r/mitt"),
+	check(PeopleRig.worn_layer(furred, "cloak_fur") != null and PeopleRig.worn_layer(furred, "wraps_fur") != null and PeopleRig.worn_layer(furred, "mitts") != null,
 		"the fur cloak, foot wraps and mitts show on the body")
 	furred.free()
 	var no_layer := []
@@ -4224,7 +4221,7 @@ func _test_wear_slots() -> void:
 	inv2["worn"][Inventory.WORN_SLOTS.find("jacket")] = {"item": "fur_cloak", "count": 1, "q": 60.0}
 	check(Survival.comfort_c(vv, Inventory.worn_stacks(inv2)) < base_need - 3.0, "a worn fur cloak lowers the warmth you need")
 	var body := PlayerModel.build(Inventory.worn_ids(Inventory.create()))
-	check(body.get_child_count() > 0 and PlayerModel.has_model("rough_fibre_tunic") and PlayerModel.has_model("rough_fibre_leggings") and PlayerModel.has_model("rough_fibre_wraps"),
+	check(PeopleRig.worn_layer(body, "tunic_fibre") != null and PeopleRig.worn_layer(body, "leggings_fibre") != null and PeopleRig.worn_layer(body, "wraps_fibre") != null,
 		"the starting clothes are drawn on the body")
 	body.free()
 	var ev := EquipmentView.new()
@@ -4241,10 +4238,9 @@ func _test_wear_slots() -> void:
 	ev.free()
 	# The female body (Block, Q62): loincloth, bra and long hair, a little shorter.
 	var fem := PlayerModel.build({}, Callable(), "female")
-	var fhi := -INF
-	for mi in _meshes(fem):
-		fhi = maxf(fhi, (_model_xform(mi) * mi.get_aabb()).end.y)
-	check(fem.has_node("hips/torso/bra") and fem.has_node("hips/torso/neck/long_hair") and fhi < PlayerModel.HEIGHT - 0.05 and fhi > 1.55,
+	var fhi := PeopleRig.bounds(fem).end.y
+	var fhair := PeopleRig.worn_layer(fem, "hair")
+	check(PeopleRig.worn_layer(fem, "bra") != null and fhair != null and fhair.mesh == PeopleRig.layer("female", "hair_long")["mesh"] and fhi < PlayerModel.HEIGHT - 0.05 and fhi > 1.55,
 		"the female body wears a bra, has long hair and is about %s tall" % Units.length(fhi))
 	check(fem.has_node("hips/torso/shoulder_l/elbow_l") and fem.has_node("hips/hip_r/knee_r"), "the female body has the same joints")
 	fem.free()
@@ -7426,7 +7422,7 @@ func _test_m4_ochre_glue() -> void:
 		if pe["species"] == "ochre_seam":
 			seam = pe
 			break
-	check(not seam.is_empty() and Gathering.plant_dug(seam), "red ochre seams lie at the foot of the limestone hill, dug like roots")
+	check(not seam.is_empty() and Gathering.plant_dug(seam), "red ochre seams lie on the limestone hill, dug like roots")
 	if seam.is_empty():
 		return
 	_stand(seam["pos"])
@@ -7468,7 +7464,7 @@ func _test_m4_sparks(site: Vector3i) -> void:
 		if pe["species"] == "pyrite_nodules":
 			spot = pe
 			break
-	check(not spot.is_empty() and Gathering.plant_dug(spot), "pyrite nodules lie at the foot of the limestone hill, dug like roots")
+	check(not spot.is_empty() and Gathering.plant_dug(spot), "pyrite nodules lie on the limestone hill, dug like roots")
 	if spot.is_empty():
 		return
 	_stand(spot["pos"])
@@ -10072,8 +10068,8 @@ func _test_m41_clothes(site: Vector3i) -> void:
 	var worn := Inventory.worn_ids(inv)
 	worn["mats"] = mats
 	var body := PlayerModel.build(worn)
-	check(body.get_node_or_null("hips/torso/leather_tunic") != null and body.get_node_or_null("hips/torso/neck/fur_hat") != null
-		and body.get_node_or_null("hips/torso/cloak") != null and body.get_node_or_null("hips/hip_l/knee_l/moccasin") != null,
+	check(PeopleRig.worn_layer(body, "tunic_leather") != null and PeopleRig.worn_layer(body, "hat_fur") != null
+		and PeopleRig.worn_layer(body, "cloak_fur") != null and PeopleRig.worn_layer(body, "moccasins") != null,
 		"the player model wears the leather tunic, fur hat, cloak and moccasins")
 	check(PlayerModel.has_model("leather_leggings") and PlayerModel.fur_look("fox_hide", PlayerModel.FUR_WOLF) != PlayerModel.FUR_WOLF,
 		"leggings have a model and fox fur has its own look")

@@ -52,7 +52,7 @@ Guide       G: field guide (recipes, materials, how things work),
             Ctrl+F or / searches it
 Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
-Goals       Tab: "Current goals" under Surroundings (click to fold)
+Goals       Tab: "Current goals" (click to fold)
 Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
 Bug report  F8 or Esc → Report a bug...: saved on this computer
             only, to share if you like
@@ -1041,6 +1041,7 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 		return
 	_actions_key = key
 	for c in _actions.get_children():
+		_actions.remove_child(c)   # at once: counted with the new ones, they made the box jump up for a frame
 		c.queue_free()
 	for a in actions:
 		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))

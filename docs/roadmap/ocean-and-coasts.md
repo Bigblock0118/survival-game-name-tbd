@@ -105,6 +105,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
       Kyle asked for seals now (2026-12-24), so question 3043's seals are on every coast rather than waiting for Block's shore biomes; when the rocky shore biome comes, seals can be drawn to it.
    How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 93731 to 93736 in `docs/questions/q93730-seals.md`.
    3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): first draft on main (pull request 807), built on pull request 776 for the orca's surfacing; next: Kyle looks at the pictures and tries it on his graphics card.
+      Jellyfish made hard to see from above and kept under the falling tide (asked for by Kyle, 2026-12-28): first draft on main (pull request 1137, carrying Kyle's pull request 1109).
       How it works is in `docs/design/sea-dangers.md`; open questions 5110 to 5114 in `docs/questions/q5110-sea-dangers.md`.
 7. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on main (pull request 784).**
    The sea's and fresh water's temperature follows the season and latitude, cold shock cuts your breath in the first moments, a long cold swim numbs your arms so you can't climb a bank, and wet clothes keep a little warmth but drag.
@@ -177,3 +178,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
   Tried on his graphics card and approved (Kyle, 2026-12-28: "under water looks good").
   In a river the lines in the water lie along the flow and stay put in the world when you turn your head (asked for by Kyle, 2026-12-28: "when i spin the lines in teh water spin as well they should follow the flow of the water").
   How far you see and how fast it darkens are tuning numbers, question 104901.
+
+## Better sea life models (asked for by Kyle, 2026-12-28)
+
+- **Better models for the sea's animals (asked for by Kyle, 2026-12-28: "we need better models for a lot of the sea life").**
+  Eighteen animals are now small-voxel models in the real animal's shape and markings (`docs/design/textures-and-models.md`), first draft on main (pull request 1108).
+  Kyle saw before and after pictures ("way better" on the squid, "better" on the whales, seals and otter) and asked for more work on the white-beaked dolphin, the basking shark ("work on this a lot"), both seals and the walrus, which were worked over again (Kyle on the grey seal: "10/10").
+  The whales surfacing offshore, a plain grey cone before (Kyle: "the model is horrible"), are the new minke whale and a new fin whale.
+- **All shellfish and shells bigger (asked for by Kyle, 2026-12-28: "make all the shellfish and shells bigger").**
+  About twice the size, with fewer to a bed; the food they give is unchanged (`docs/design/sea-life.md`; Kyle on the pictures: "both are nice"), first draft on main (pull request 1108).
+- Next step: Kyle looks at both in the game on his PC.

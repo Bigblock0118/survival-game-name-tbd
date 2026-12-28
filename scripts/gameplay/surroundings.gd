@@ -33,9 +33,11 @@ static func region_name(lat: float) -> String:
 ##  "structure": Shelters.evaluate(...)}
 static func report(a: GameAuthority, pid: int) -> Dictionary:
 	var pos: Vector3 = a.players[pid]["pos"]
-	var biome := WorldGenerator.new(a.world, a.world.world_seed).biome_at(pos.x, pos.z)
+	var gen := WorldGenerator.new(a.world, a.world.world_seed)
+	var biome := gen.biome_at(pos.x, pos.z)
 	if WorldGenerator.on_floodplain(a.world, floori(pos.x), floori(pos.z)):
 		biome = "floodplain"
+	var wood := Woodlands.name_at(gen, pos.x, pos.z, biome)   # which kind of forest (Kyle, 2026-12-28)
 	var h := a.clock.hour_of_day()
 	var st := Shelters.evaluate(a.world, pos, true)
 	var lat := Climate.latitude_at(a.world, pos)
@@ -52,7 +54,13 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 		"weather": w["name"],
 		"wind": Wind.at(a.clock.hours, where),
 		"date": Calendar.date_text(sh),
-		"daylight": "Sunrise %s, sunset %s" % [_clock(Calendar.sunrise_h(sh, lat)), _clock(Calendar.sunset_h(sh, lat))],
+		"daylight": "Sunrise %s, sunset %s" % [clock(Calendar.sunrise_h(sh, lat)), clock(Calendar.sunset_h(sh, lat))],
+		# The raw figures the small pictures are chosen by (GlanceIcons).
+		"clock_h": a.clock.hours,
+		"lat": lat,
+		"sunrise_h": Calendar.sunrise_h(sh, lat),
+		"sunset_h": Calendar.sunset_h(sh, lat),
+		"sky": w,
 		"air_c": a.air_c(pid),
 		"felt_c": a.felt_c(pid),
 		"day": a.clock.day(),
@@ -60,6 +68,7 @@ static func report(a: GameAuthority, pid: int) -> Dictionary:
 		"season": Calendar.month_name(sh),
 		"region": region_name(lat),
 		"biome": biome,
+		"wood": wood,
 		"structure": st,
 		"ground": ground_text(a, pos, lat, cool),
 		"camp": HomeCamp.status_text(a, pid),
@@ -103,6 +112,8 @@ static func text(r: Dictionary) -> String:
 		lines.append("Ground: %s" % r["ground"])
 	lines.append("Air %s, feels %s" % [Units.temp(float(r["air_c"]), 0), Units.temp(float(r["felt_c"]), 0)])
 	lines.append("Region: %s, %s" % [r["region"], BIOME_NAMES.get(r["biome"], str(r["biome"]))])
+	if str(r.get("wood", "")) != "":
+		lines.append("Forest: %s" % r["wood"])
 	var s: Dictionary = r["structure"]
 	lines.append("")
 	lines.append("Structure: %s (%s)" % [s["name"], s["effect"]])
@@ -124,7 +135,30 @@ static func text(r: Dictionary) -> String:
 	return "\n".join(lines)
 
 
+## The inventory screen's Shelter column: what would make this place better and
+## your camp. `all` lists every tier's needs; otherwise the next one, plus what
+## a closed room you stand in can be.
+static func shelter_text(r: Dictionary, all: bool) -> String:
+	var lines := PackedStringArray()
+	var s: Dictionary = r["structure"]
+	var nx: Array = s["next"]
+	if not nx.is_empty():
+		if all:
+			lines.append("Next tier:")
+			for t in nx:
+				lines.append("  - " + str(t))
+		else:
+			lines.append("Next: " + str(nx[0]))
+	if all or s.has("interior"):
+		for key in ["cellar", "store_room", "smokehouse", "limewash"]:
+			if str(s.get(key, "")) != "":
+				lines.append(str(s[key]))
+	if r.has("camp"):
+		lines.append(str(r["camp"]))
+	return "\n\n".join(lines) if not all else "\n".join(lines)
+
+
 ## "06:15" from an hour of the day.
-static func _clock(h: float) -> String:
+static func clock(h: float) -> String:
 	var m := roundi(fposmod(h, 24.0) * 60.0)
 	return "%02d:%02d" % [int(m / 60) % 24, m % 60]
