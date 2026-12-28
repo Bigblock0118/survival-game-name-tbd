@@ -106,6 +106,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `SaltPans` (the sun drying brine in a salt pan set down in the open; from the curing pass)
 - `SapTaps`
 - `Settlements` (the Stone Age bands' records, seasonal goods, goodwill and `request_trade`; their people near players)
+- `Traders` (walking traders with copper and salt: their round by the clock, their pack, coming into camps near players)
 - `Settling`
 - `ShaftFurnace`
 - `Shapes`
