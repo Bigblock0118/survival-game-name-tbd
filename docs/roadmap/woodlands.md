@@ -19,5 +19,5 @@ The design as built is in `docs/design/woodlands.md`; its open questions are 109
 
 ## Next
 
-- Kyle's look at the map and at the woods in the game, then the size of the patches if he wants it changed.
+- Kyle saw the map and wants to try the patches at the size they are (2026-12-28); next is trying them in the game, in a test copy with a new world.
 - Ground plants of their own for each wood (bluebells, bracken, bilberry under pines) are an idea, not planned.
