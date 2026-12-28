@@ -101,9 +101,9 @@ static func raider_for(id: int, hour: int, base: float) -> String:
 	var sp_cfg: Dictionary = cfg()["species"]
 	for sp in sp_cfg:
 		k += 1
-		if not _about(sp, fmod(float(hour), 24.0)):
+		if not _about(sp, float(hour)):
 			continue
-		if WorldGenerator.hash3(id, hour, k, SALT) < base * float(sp_cfg[sp]):
+		if WorldGenerator.hash3(id, hour, k, SALT) < base * float(sp_cfg[sp]) * hungry_mult(sp, float(hour)):
 			return sp
 	return ""
 
@@ -185,14 +185,20 @@ static func take_ground(a: GameAuthority, f: Dictionary, sp: String, hour: int) 
 	return n
 
 
-## Is this species out and about at hour-of-day h? Night animals (the wolf)
+## How much likelier a species raids at this game hour: wolves in winter.
+static func hungry_mult(sp: String, hours: float) -> float:
+	var m: Variant = Animals.at_season(sp, "raid_mult", hours)
+	return 1.0 if m == null else float(m)
+
+
+## Is this species out and about at game hour h? Night animals (the wolf)
 ## only in their night hours. A species not built yet never raids.
 static func _about(sp: String, h: float) -> bool:
 	var s := Animals.spec(sp)
-	if s.is_empty() or not Animals.active(sp, h):
+	if s.is_empty() or not Animals.active(sp, fposmod(h, 24.0)):
 		return false
 	if bool(s.get("night", false)):
-		return Animals.in_hours(h, float(s["night_from"]), float(s["night_to"]))
+		return Animals.out_at(sp, h)
 	return true
 
 

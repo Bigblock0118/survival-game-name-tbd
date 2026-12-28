@@ -325,7 +325,7 @@ func _smith_rows(inv: Dictionary, rec: Dictionary) -> void:
 		return
 	_note(_theirs, "Ask for a piece, put goods on the mat to pay for the work, then press Order.")
 	for o in Smithies.offers(_left_of(inv)):
-		if not _work.is_empty() and o["kind"] == _work["kind"] and o["what"] == _work["what"]:
+		if not _work.is_empty() and o["kind"] == _work["kind"] and o["what"] == _work["what"] and o["key"] == _work["key"]:
 			continue
 		var text := "%s: %s\n%s" % ["Mend" if o["kind"] == "mend" else "Cast", ItemDefs.stack_name(o["st"]), o["note"]]
 		_work_row(o["st"], text, bool(o["ok"]), func() -> void:
