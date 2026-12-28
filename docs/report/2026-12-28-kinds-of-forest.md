@@ -6,7 +6,7 @@ Asked for by Kyle: "maybe we should add dif wood forest like oak and the others"
 - The number of trees and their places are the same except in the wildwood, where its spacing goes with the new species; no terrain, water or model changed.
 - The edges of the wildwood, the mixed forest and the taiga swing up to 1,200 m further out instead of running straight.
 - The Surroundings panel names the forest, and the field guide has a page.
-- The save version is bumped because the seed generates other trees: old worlds are refused.
+- The save version is bumped (to 116, on main 115) because the seed generates other trees: old worlds are refused.
 
 Older checks changed on purpose:
 
