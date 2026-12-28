@@ -85,7 +85,9 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
       Sheep moult in spring and summer: E on a kept adult plucks 4 raw wool, once every 60 days.
       Raw wool stuffs fur clothing (a stage `alt` with flag `wool`: warmer than grass, keeps most of it wet).
       Goats give a hide tanned like deer (leather, rawhide); sheep give a sheepskin tanned fleece-on into tanned sheepskin (cloak, foot wraps, mitts, hat) with 2 raw wool pulled off while scraping.
-      Aurochs tamed over generations come later, once aurochs exist.
+      **Cattle from aurochs (asked for by Block, 2026-12-28, on a card: "Cattle first"; question 333):** the first animals that carry and pull are cattle, bred from the wildwood's aurochs, in two steps.
+      Step one, on branch `claude/project-thread-xnvvy9`: aurochs can be fed, driven into pens and pits (Block, question 1323 (c)) and bred, and a kept herd grows tamer each generation until it is cattle, which give milk.
+      Step two, not started: a halter and a yoke, leading an animal, and an ox that pulls the sledge; the yoke is made so the animal-powered whim (question 100805) and a plough can use it later.
       **Driving grown goats and sheep (Block, question 421, 2026-12-18; first draft, branch `claude/project-thread-d7t0ds`):** drive fences now turn goats and sheep; a wild grown one shut in a closed pen (6 or more cells, 6 or more fence, hurdle or wall pieces round it) becomes your kept animal, and so does the rest of its herd in there; a pit with two fence arms meeting at it can catch one, and E hauls it out alive (`Herding`).
       **A pit takes one or two herd members, not a whole herd (Block, question 1324, 2026-12-21; branch `claude/project-thread-6kltav`):** `pit_take` [1, 2], and E hauls them all out alive.
       **Milk keeping (Block, question 420 (a), 2026-12-18): milk sours over a day or two into soured milk, then curds and cheese keep it.**
