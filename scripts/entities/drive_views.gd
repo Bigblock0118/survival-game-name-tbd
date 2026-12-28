@@ -16,6 +16,8 @@ extends RefCounted
 ## One per EntityViews; main thread.
 
 const FILE := "res://assets/models/power_models.json"
+## Automation step 2's parts (tools/items/drive_parts_art.py), merged in.
+const FILE_PARTS := "res://assets/models/power_models_drive_parts.json"
 const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
@@ -38,6 +40,12 @@ const THROW_S := 0.5
 ## Belt speed of things riding a conveyor or elevator, its length a second
 ## at full speed (they stand still while it gets no power).
 const RIDE_PER_S := 0.6
+## How far a full-bin trip's lever turns when its store fills, radians
+## (drive_parts_art.py's TRIP_TIP).
+const TRIP_TIP := 0.07
+## How fast a walked treadwheel turns, radians a second (about a walking pace
+## on its treads).
+const TREAD_RAD_S := 0.6
 
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
@@ -51,7 +59,18 @@ static func _parts() -> Dictionary:
 	if not Engine.has_meta(META):
 		var f := FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
 		var d = JSON.parse_string(f) if f != "" else null
-		Engine.set_meta(META, d if d is Dictionary else {})
+		var out: Dictionary = d if d is Dictionary else {}
+		var f2 := FileAccess.get_file_as_string(FILE_PARTS) if FileAccess.file_exists(FILE_PARTS) else ""
+		var d2 = JSON.parse_string(f2) if f2 != "" else null
+		if d2 is Dictionary:
+			for k in d2:
+				if k == "_pivots":
+					var pv: Dictionary = out.get("_pivots", {})
+					pv.merge(d2[k] as Dictionary)
+					out["_pivots"] = pv
+				elif not String(k).begins_with("_"):
+					out[k] = d2[k]
+		Engine.set_meta(META, out)
 	return Engine.get_meta(META)
 
 
@@ -144,10 +163,56 @@ func build(e: Dictionary, root: Node3D) -> void:
 	var frame := Node3D.new()
 	frame.name = "frame"
 	root.add_child(frame)
-	if DriveTrain.is_drive(e):
+	if Treadwheels.is_tread(e):
+		# The treadwheel (Block, question 100805 (a)): only the wheel turns,
+		# at a walking pace while someone walks it.
+		if str(e.get("axis", "x")) == "z":
+			frame.rotation.y = -PI * 0.5
+		frame.add_child(_node("tread.frame", true))
+		frame.add_child(_mover(rec, "tread.wheel", pivot("tread.wheel"), Vector3.RIGHT))
+		_set_rate(rec, TREAD_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
+	elif DriveTrain.is_drive(e):
 		if str(e.get("axis", "x")) == "z":
 			frame.rotation.y = -PI * 0.5   # local X along world Z
 		match str(e.get("kind", "")):
+			"upright":
+				# An upright shaft turns about its own length (question 100806 (a)).
+				frame.add_child(_node("upright.frame", true))
+				frame.add_child(_mover(rec, "upright.rod", pivot("upright.rod"), Vector3.UP))
+			"crown":
+				# The crown wheel turns flat on the upright; the lantern under it on the level shaft.
+				frame.add_child(_node("crown.frame", true))
+				frame.add_child(_mover(rec, "crown.wheel", pivot("crown.wheel"), Vector3.UP))
+				frame.add_child(_mover(rec, "crown.pinion", pivot("crown.pinion"), Vector3.RIGHT))
+			"flywheel":
+				frame.add_child(_node("bearings", true))
+				frame.add_child(_mover(rec, "shaft", pivot("shaft"), Vector3.RIGHT))
+				frame.add_child(_mover(rec, "flywheel.wheel", pivot("flywheel.wheel"), Vector3.RIGHT))
+			"trip":
+				# A clutch whose sliding half a weighted lever works: the
+				# lever runs out to the board under the store (to local +Z,
+				# or mirrored to -Z), and tips when the store fills.
+				var tt := 0.0 if DriveTrain.engaged(e) else 1.0
+				var tdrive := {"parts": [], "rate": 0.0}
+				var tdriven := {"parts": [], "rate": 0.0}
+				var tframe := _node("bintrip.frame", true)
+				frame.add_child(tframe)
+				frame.add_child(_mover(tdrive, "clutch.rod", pivot("clutch.rod"), Vector3.RIGHT))
+				frame.add_child(_mover(tdriven, "clutch.shaft", pivot("clutch.shaft"), Vector3.RIGHT))
+				var tcollar := _mover(tdriven, "clutch.collar", pivot("clutch.collar"), Vector3.RIGHT)
+				frame.add_child(tcollar)
+				var tlever := Node3D.new()
+				tlever.name = "lever"
+				tlever.add_child(_node("bintrip.lever", true))
+				frame.add_child(tlever)
+				var b: Array = e.get("board", [0, 1])
+				var local_side := int(b[1]) if str(e.get("axis", "x")) == "x" else -int(b[0])   # frame turned -90 degrees for z
+				if local_side < 0:
+					tframe.scale.z = -1.0
+				rec["sides"] = [tdrive, tdriven]
+				rec["parts"] = (tdrive["parts"] as Array) + (tdriven["parts"] as Array)
+				rec.merge({"collar": tcollar, "lever": tlever, "t": tt, "to": tt, "trip": true, "side": local_side})
+				_pose(rec)
 			"gear":
 				frame.add_child(_node("gear.frame", true))
 				frame.add_child(_mover(rec, "gear.cog" + _metal(e), pivot("gear.cog"), Vector3.UP))
@@ -263,6 +328,14 @@ func build(e: Dictionary, root: Node3D) -> void:
 static func _pose(rec: Dictionary) -> void:
 	var t := float(rec["t"])
 	(rec["collar"] as Node3D).position = pivot("clutch.collar") + Vector3(COLLAR_OUT * t, 0, 0)
+	if rec.has("trip"):
+		# The full-bin trip's lever tips about X at its pin as the store fills.
+		var side := float(rec.get("side", 1))
+		var pv := pivot("bintrip.lever")
+		(rec["lever"] as Node3D).position = Vector3(pv.x, pv.y, pv.z * side)
+		(rec["lever"] as Node3D).scale = Vector3(1, 1, side)
+		(rec["lever"] as Node3D).rotation.x = TRIP_TIP * t * side
+		return
 	(rec["lever"] as Node3D).position = pivot("clutch.lever")
 	(rec["lever"] as Node3D).rotation.z = lerpf(LEVER_TILT, -LEVER_TILT, t)
 
@@ -284,11 +357,17 @@ func _belt(root: Node3D, e: Dictionary) -> void:
 		var len := a.distance_to(b)
 		if len < 0.01:
 			continue
-		var n := _node("rope", true)
+		var n := _node(belt_part(e), true)
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var basis := Basis.looking_at(-(b - a).normalized(), Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
 		n.transform = Transform3D(basis.scaled(Vector3(1, 1, len)), a - (e["pos"] as Vector3))
 		root.add_child(n)
+
+
+## The part a pulley's belt is drawn with: a leather belt's flat strap, or the rope.
+static func belt_part(e: Dictionary) -> String:
+	var it := str((e.get("belt_stack", {}) as Dictionary).get("item", "rope"))
+	return "belt.leather" if it == "leather_drive_belt" and has_part("belt.leather") else "rope"
 
 
 ## A changed piece whose node is still right (a machine's power moved): take
@@ -324,6 +403,9 @@ func update(e: Dictionary) -> bool:
 	var id := int(e["id"])
 	if not _pieces.has(id) or Machines.is_machine(e) and str(e.get("kind", "")) == "rope_walk":
 		return false   # a rope walk's strands come and go with its load
+	if Treadwheels.is_tread(e):
+		_set_rate(_pieces[id], TREAD_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
+		return true
 	if (_pieces[id] as Dictionary).has("loaded") and bool(_pieces[id]["loaded"]) != (Machines.loaded(e) > 0):
 		return false   # timber put on the saw's carriage or all sawn
 	if DriveTrain.is_drive(e):

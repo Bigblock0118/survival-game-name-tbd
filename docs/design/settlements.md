@@ -80,6 +80,8 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   Within `smoke.hide_near_m` (70 m) the column stops puffing and the camp's own fire draws its smoke (its people are out within 96 m).
   A band lives there the whole time, so the column shows whether or not its people are drawn near a player.
   One shared puff mesh and material for all columns (the fire smoke's puff sheet).
+  The material keeps the particles' scale (`billboard_keep_scale`), because the engine hides a dead puff by scaling it to nothing; without it the dead puffs of a stopped column hung over the camp's fire as one big ball (Kyle, 2026-12-28).
+  The smoke is unshaded, so it is dimmed with the sky (`BandSmoke.tint`, from `FallMist.daylight`) and doesn't glow at night.
 - **The old bark map (question 3420):** when the old bark map found at an old camp is first carried (`Maps.fill_found`), the nearest band camp's fire is marked on its page as a fire sign named `sites.map_sign` ("Band camp"), when it lies on the page.
 - **Theft (question 3422):** taking down a piece of a band's lean-tos (`GameAuthority.request_swing` → `Shapes.take_down`, then `Settlements.took_piece`) is theft when the block is one of the band's (`SettlementSites.piece_blocks`: its lean-tos' pieces and beds): the player's goodwill with that band falls by the piece's worth (its `items` hours, at least `camp.theft_min_h`), shared with other players as any change is, and they are told.
 - **Anger (pull request 1035, Block, 2026-12-28: "taken down traders shacks should make them angry"; `TraderAnger`):** a theft also makes the band angry with that player for `camp.anger.hours` (48 game hours, as built until a playtest; question 103501), kept as `anger` (player id → hour it passes) on the record.
@@ -94,3 +96,15 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 ## Registry
 
 `Settlements` is registered in `Systems._list()` with the type `"person"`: `aabb`, `interact`, `hint`, `mesh` (`PeopleViews.mesh_for`), `spot: false` (people take no spot from things set down), and the view `PeopleViews`.
+
+## Growth, shrinking and abandonment (`SettlementGrowth`, `scripts/gameplay/settlement_growth.gd`)
+
+- Event-driven between visits (Block, question 2269 (a)): nothing ticks for distant camps. Numbers in `data/trade.json` "growth" (as built until a playtest, Block's rule, 2026-12-24).
+- Supply: `Settlements.trade` records the worth in hours of `supply_kinds` (food, fuel) given by players into `rec["supplied_h"]`.
+- When `Settlements.catch_up` advances across one or more winter turns (`sn % 4 == 0`), each completed winter consumes `supplied_h` (subsequent skipped winters see 0):
+  - At or above `supply_goal_h`: resets `short_winters`, increments `good_winters`; every `grow_winters`, adds a new person (up to `max_people`, drawn count still capped at `people.max_near = 6`), unlocking specialists (`potter`, `weaver`, and `smith` once copper is known) who add `specialist_goods` each season, and queuing an extra lean-to shelter every `people_per_shelter` added people (up to `max_extra_shelters`).
+  - Below `supply_goal_h`: resets `good_winters`, increments `short_winters`; at `shrink_winters` removes a non-elder person, and at `abandon_winters` (or below `min_people`) marks the band `abandoned` and empties its people and stores.
+- Camp changes stamped on approach (`SettlementGrowth.apply_camp_changes`, host only): queues extra lean-tos around the fire (`extra_shelters`, stored as JSON-safe dicts so saves and co-op agree; covered by `Settlements.mend` and `took_piece`), or decays an abandoned camp's roofs, walls and beds leaving cold ashes and bare posts (`BandSmoke` stops puffing for abandoned bands).
+- Resettling (Block, question 102602 (b)): an abandoned camp counts `empty_winters` across winter turns; once it reaches `resettle_winters` and no player has structures, lit fires, paint, storage or tilled ground within `resettle_clear_m`, a fresh small band (`resettle_people`, bumped `band_gen`, cleared goodwill/met/brought/raids) moves in, restores the base lean-tos and beds, relights the fire (`Settlements.keep_fire`), and brings smoke back (`BandSmoke`).
+- Raids hook: `SettlementGrowth.mark_raided(a, sid, severity)` (host only) halves stores, removes people, and abandons the camp if below `min_people`; raids themselves are not built yet (questions 2270 to 2275).
+- Tests: `tests/smoke_settlement_growth.gd` (step `smoke_settlement_growth`).

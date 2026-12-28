@@ -29,3 +29,5 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Chiseling (decided by Block):** carving placed blocks into finer shapes.
   A goal, not needed now.
   It needs a finer grid than the 0.5 m cells, so it's a large rework: propose it before building it.
+  When: planned only after the first outside playtest (Block, 2026-12-28, on a card: "After the outside playtest"), since it changes how blocks are stored, drawn and saved.
+  Only player-chiselled blocks get the finer step, never world generation (Block, question 1626).
