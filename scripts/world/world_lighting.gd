@@ -45,6 +45,7 @@ var fog_wanted := true   # the F6 Fog switch: off hides every kind of fog (Kyle,
 var under := 0.0
 var under_depth := 0.0
 var under_salt := false
+var under_river := 0.0   # 0 a lake or pond .. 1 running water
 var _under_was := false
 var _sea_fog_target := 0.0
 var _sea_fog_t := 0.0
@@ -203,7 +204,7 @@ func _go_under(s: Dictionary) -> void:
 			env.fog_aerial_perspective = float(SkyLight.cfg()["fog"]["aerial_perspective"])
 		return
 	_under_was = true
-	var lk := UnderwaterView.look(under_depth, under_salt, UnderwaterView.daylight_of(s) * clampf(cave_sky, 0.0, 1.0))
+	var lk := UnderwaterView.look(under_depth, under_salt, UnderwaterView.daylight_of(s) * clampf(cave_sky, 0.0, 1.0), under_river)
 	var left: float = lk["left"]
 	var tint: Color = lk["tint"]
 	env.fog_density = lerpf(env.fog_density, float(lk["density"]), under)

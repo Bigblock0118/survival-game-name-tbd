@@ -9,6 +9,11 @@ static func run(t) -> void:
 	t.check((deep["colour"] as Color).get_luminance() < (shallow["colour"] as Color).get_luminance(), "darker the deeper you are")
 	t.check((UnderwaterView.look(1.0, false, 0.0)["colour"] as Color).get_luminance() < (shallow["colour"] as Color).get_luminance() * 0.2, "dark at night")
 	t.check(float(UnderwaterView.look(1.0, true, 1.0)["density"]) < float(shallow["density"]), "you see further in the sea than in a pond")
+	var river := UnderwaterView.look(1.0, false, 1.0, 1.0)
+	t.check(float(river["density"]) < float(shallow["density"]), "a pond is murkier than a river")
+	var sea: Color = UnderwaterView.look(1.0, true, 1.0)["colour"]
+	t.check(sea.b > sea.g * 1.3 and sea.g > sea.r, "the sea is blue")
+	t.check(UnderwaterView.river_share(0.0) == 0.0 and UnderwaterView.river_share(1.0) == 1.0, "still water is a pond's, running water a river's")
 
 	var l := WorldLighting.new()
 	var eye := Vector3(0, 30, 0)

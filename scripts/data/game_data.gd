@@ -1596,15 +1596,18 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 			if not key.has(f):
 				errors.append("lighting.json key %s: missing '%s'" % [str(e), f])
 	var uw: Dictionary = lt.get("under_water", {})
-	for k: String in ["min_light", "bed_light", "bed_light_to_m", "shafts", "ease_s"]:
+	for k: String in ["min_light", "bed_light", "bed_light_to_m", "silt", "shafts", "ease_s"]:
 		if not uw.has(k):
 			errors.append("lighting.json under_water: missing '%s'" % k)
-	for kind: String in ["fresh", "sea"]:
+	for kind: String in ["still", "river", "sea"]:
 		var wk: Dictionary = uw.get(kind, {})
 		if not (wk.get("colour") is Array and (wk["colour"] as Array).size() == 3):
 			errors.append("lighting.json under_water %s: 'colour' must be 3 numbers" % kind)
 		if float(wk.get("sight_m", 0.0)) < 1.0 or float(wk.get("dim_per_m", -1.0)) < 0.0:
 			errors.append("lighting.json under_water %s: sight_m must be at least 1 and dim_per_m not below 0" % kind)
+	var rv: Dictionary = uw.get("river", {})
+	if float(rv.get("full_mps", 0.0)) <= float(rv.get("still_mps", 0.0)):
+		errors.append("lighting.json under_water river: full_mps must be above still_mps")
 	var ey: Dictionary = lt.get("eyes", {})
 	if float(ey.get("max_boost", 0.0)) < 1.0:
 		errors.append("lighting.json eyes: max_boost must be at least 1")

@@ -8,6 +8,7 @@ render_mode unshaded, blend_mul, depth_test_disabled, depth_draw_never, cull_dis
 
 #include "res://scripts/world/world_origin.gdshaderinc"
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+uniform vec2 carried = vec2(0.0);   // how far the current has carried the net (m, within one tile)
 uniform float strength = 0.0;
 uniform float surface_y = 0.0;
 uniform float fog_density = 0.2;
@@ -47,7 +48,7 @@ void fragment() {
 		// Slanted down from the surface the way the sun's light comes in,
 		// bent steeper by the water, so it runs down a bank's side too.
 		vec2 lean = sun_dir.xz / max(0.5, sun_dir.y) * 0.6;
-		light = net((at.xz + lean * under) / TILE_M, TIME * 0.55);
+		light = net((at.xz - carried + lean * under) / TILE_M, TIME * 0.55);
 	}
 	ALBEDO = vec3(1.0 + k * (light * 2.2 - 0.3));
 }

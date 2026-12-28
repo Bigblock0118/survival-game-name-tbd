@@ -3,7 +3,8 @@
 Kyle: "under water needs to look like you are under water".
 With your head under, the view was the same clear air as above it, lit as brightly at any depth, with a dark lid for the surface.
 
-- Murky water: green-brown in rivers and ponds, blue-green and a little clearer at sea, darker with depth and at night.
+- Murky lakes and ponds and a blue sea (Kyle, after the first pictures), darker with depth and at night.
+- Rivers show the current: specks, streaks of bubbles, silt and the light on the bed run downstream at its speed (Kyle).
 - The surface from below, with a round window of sky and the sun in it.
 - Light rippling over the bed, faint shafts of sun, drifting specks, bubbles going under, a slight waver.
 - No rain, snow or clouds drawn from below the surface.
