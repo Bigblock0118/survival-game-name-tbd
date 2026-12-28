@@ -84,11 +84,11 @@ func _run() -> void:
 static func item_for(motion: String) -> String:
 	var d: Dictionary = GameData.motions()
 	var by_item: Dictionary = d.get("by_item", {})
-	for id in by_item:
+	for id: String in by_item:
 		if str(by_item[id]) == motion and HeldModels.has_model(str(id)):
 			return str(id)
 	var by_form: Dictionary = d.get("by_form", {})
-	for id in GameData.items():
+	for id: String in GameData.items():
 		if str(by_form.get(ToolDefs.form_of(str(id)), "")) == motion and HeldModels.has_model(str(id)):
 			return str(id)
 	return "hands"

@@ -161,7 +161,7 @@ static func _at(x: float, y: float, z: float) -> Vector3:
 
 
 func _mesh() -> void:
-	for cc in _chunks:
+	for cc: Vector3i in _chunks:
 		renderer._apply(ChunkMesher.build(world.snapshot_for_mesh(cc)))
 
 
@@ -279,7 +279,7 @@ func _set_light(to: String) -> void:
 	_light_fire(to == "campfire")
 	lighting.overcast = _cloud
 	lighting.declination = 23.4 * Calendar.light_phase(Climate.season_hours(_hours))
-	for p in [weather.rain, weather.snow]:
+	for p: GPUParticles3D in [weather.rain, weather.snow]:
 		p.preprocess = p.lifetime
 		p.restart()
 
@@ -354,7 +354,7 @@ func _build_ui() -> void:
 	layer.add_child(row)
 	for i in LIGHTS.size():
 		_button(row, "%d %s" % [i + 1, str(LIGHTS[i]).capitalize()], _set_light.bind(LIGHTS[i]))
-	for n in [["Z 1 m", "near"], ["X 10 m", "mid"], ["C 40 m", "far"]]:
+	for n: Array in [["Z 1 m", "near"], ["X 10 m", "mid"], ["C 40 m", "far"]]:
 		_button(row, n[0], _set_view.bind(n[1]))
 	_button(row, "T Turn", func() -> void: _turn = not _turn)
 	_picker = OptionButton.new()
@@ -406,7 +406,7 @@ func _sheet(dir: String, names: PackedStringArray) -> void:
 			get_tree().quit(1)
 			return
 	for n in names:
-		for shot in ["near", "mid", "far"]:
+		for shot: String in ["near", "mid", "far"]:
 			_new_world()
 			var at_z := 0
 			for x in range(-20, 21):
