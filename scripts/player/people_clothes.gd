@@ -16,6 +16,13 @@ static func layers_of(id: String, material_id := "") -> Array:
 			return [["tunic_leather", {"cloth": P.leather_look(material_id)}], ["tie_thong", {"lace": P.HIDE_DARK}]]
 		"cloth_tunic":
 			return [["tunic_cloth", {"cloth": P.cloth_look(material_id)}], ["tie_cloth", {"braid": BRAID, "knot": KNOT}]]
+		"padded_tunic":
+			var look := P.cloth_look(material_id)
+			return [["tunic_padded", {"cloth": look, "seam": P.cloth_dark(look), "cord": P.CORD}]]
+		"hide_armour":
+			var look := P.leather_look(material_id)
+			var coat := [look[0], (look[1] as Color).darkened(0.25), (look[2] as Color) * 0.72]
+			return [["armour_hide", {"hide": coat, "plate": look, "cord": P.CORD}]]
 		"rough_fibre_leggings":
 			return [["leggings_fibre", {"cloth": P.FIBRE_DARK, "band": P.FIBRE}]]
 		"leather_leggings":

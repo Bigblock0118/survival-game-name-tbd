@@ -489,6 +489,84 @@ def trade(rig, which):
     return p
 
 
+# --- armour (Kyle, 2026-12-28; docs/design/weapons.md) ----------------------------------
+
+def across(rows, y):
+    """Width, depth and z of a stack at a height."""
+    for a, b in zip(rows, rows[1:]):
+        if a[0] >= y >= b[0]:
+            t = (a[0] - y) / (a[0] - b[0])
+            a, b = (tuple(r) + (0.0,) * (4 - len(r)) for r in (a, b))
+            return tuple(a[i] + (b[i] - a[i]) * t for i in (1, 2, 3))
+    raise ValueError(y)
+
+
+def padded_tunic(rig):
+    """A thick cloth tunic to the thigh, quilted in squares, with a stiff
+    collar and a rope belt."""
+    f = rig.female
+    p = Piece(rig, "tunic_padded")
+    rows = [(0.485, 0.3, 0.19), (0.45, 0.375, 0.24), (0.355, 0.39, 0.29, 0.02), (0.255, 0.38, 0.284, 0.018), (0.17, 0.356, 0.25, 0.004), (0.03, 0.376, 0.256)] if f else \
+           [(0.485, 0.32, 0.19), (0.45, 0.42, 0.25), (0.35, 0.444, 0.276), (0.16, 0.402, 0.27), (0.03, 0.384, 0.262)]
+    p.stack("cloth", "tunic_cloth", "torso", rows, weights=[None] * (len(rows) - 1) + [{"torso": 0.4, "hips": 0.6}], caps=(True, False))
+    p.box("cloth", "torso", (0, 0.5, 0), (0.2, 0.05, 0.17))   # collar
+    band = lambda frame, at, y, **kw: p.stack("seam", "", frame, [(y + h, w + 0.007, d + 0.007, z) for h in (0.005, -0.005) for w, d, z in [across(at, y + h)]], **kw)
+    for y in (0.43, 0.34, 0.25, 0.16):   # rows round the chest
+        band("torso", rows, y)
+    for i in range(4):   # and up it, front and back
+        x = (i - 1.5) * rows[-1][1] * 0.27
+        for a, b in zip(rows[1:], rows[2:]):
+            for side in (1.0, -1.0):
+                (_, da, za), (_, db, zb) = across(rows, a[0]), across(rows, b[0])
+                p.strap("seam", "torso", (x, a[0], za + side * (da * 0.5 + 0.001)), (x, b[0], zb + side * (db * 0.5 + 0.001)), 0.01, 0.006)
+    pw = dims(f)["pelvis"][0]
+    skirt = [(0.09, pw + 0.04, 0.258), (0.07, pw + 0.042, 0.262), (0.03, pw + 0.066, 0.272), (-0.03, pw + 0.08, 0.284), (-0.08, pw + 0.086, 0.29),
+             (-0.14, pw + 0.092, 0.296), (-0.21, pw + 0.1, 0.306), (-0.28, pw + 0.116, 0.318)]
+    p.stack("cloth", "skirt_cloth", "hips", skirt, weights=[{"hips": 0.6, "torso": 0.4}, {"hips": 0.8, "torso": 0.2}] + [skirt_w] * 6, cols=[-0.022, 0.022], caps=(False, True))
+    for y in (-0.085, -0.175):
+        band("hips", skirt, y, weights=skirt_w, cols=[-0.022, 0.022])
+    p.box("cord", "hips", (0, 0.08, 0), (pw + 0.07, 0.03, 0.29), weights={"hips": 0.7, "torso": 0.3})   # rope belt
+    for s, _ in SIDES:
+        p.chain("cloth", [("sleeve_cloth", "shoulder_" + s, [(0.05, 0.11, 0.118), (0.01, 0.15, 0.156), (-0.1, 0.148, 0.15), (ELBOW_Y + HALF, 0.129, 0.135)], None),
+                          ("cuff_cloth", "elbow_" + s, [(-HALF, 0.131, 0.136), (-0.06, 0.134, 0.138), (-0.21, 0.112, 0.114), (-0.245, 0.12, 0.122)], None)], s == "r")
+    return p
+
+
+def hide_armour(rig):
+    """A stiff leather coat over whatever shirt is worn, rows of overlapping
+    hide plates on chest and back, and shoulder pieces."""
+    f = rig.female
+    p = Piece(rig, "armour_hide")
+    rows = [(0.49, 0.33, 0.21), (0.45, 0.41, 0.27), (0.355, 0.42, 0.325, 0.018), (0.255, 0.412, 0.318, 0.016), (0.17, 0.424, 0.29, 0.005), (0.05, 0.446, 0.302)] if f else \
+           [(0.49, 0.35, 0.21), (0.45, 0.45, 0.275), (0.35, 0.468, 0.302), (0.16, 0.44, 0.294), (0.05, 0.42, 0.29)]
+    low = [rows[-1], (0.02, rows[-1][1] + 0.016, 0.306), (-0.04, rows[-1][1] + 0.03, 0.314), (-0.1, rows[-1][1] + 0.038, 0.322)]
+
+    def coat_w(c):   # (torso and hips share a place)
+        t = smooth(0.14, 0.03, c[1])
+        w = {k: v * t for k, v in skirt_w(c).items()}
+        w["torso"] = 1.0 - t
+        return w
+
+    p.stack("hide", "tunic_leather", "torso", rows, weights=coat_w, cols=[-0.022, 0.022], caps=(True, False))
+    p.stack("hide", "skirt_leather", "torso", low, weights=coat_w, cols=[-0.022, 0.022], caps=(False, True))
+    whole = rows + low[1:]
+    for row in range(5):
+        y = 0.4 - 0.105 * row
+        for i in range(4):
+            for side in (1.0, -1.0):
+                at = y - (0.008 if (i + row) % 2 == 0 else 0.0)
+                (wa, da, za), (wb, db, zb) = across(whole, at + 0.046), across(whole, at - 0.046)
+                x = (i - 1.5) * min(wa, wb) * 0.245
+                a, b = (x, at + 0.046, za + side * (da * 0.5 + 0.006)), (x, at - 0.046, zb + side * (db * 0.5 + 0.007))
+                p.strap("plate", "torso", a, b, min(wa, wb) * 0.225, 0.014, weights=coat_w)
+                p.box("cord", "torso", (x, y + 0.036, a[2] * 0.9 + b[2] * 0.1 + side * 0.009), (0.024, 0.01, 0.006), weights=coat_w)
+    for s, sx in SIDES:
+        sh = "shoulder_" + s
+        p.stack("plate", "", sh, [(0.055, 0.12, 0.14, 0.0), (0.03, 0.172, 0.182), (-0.085, 0.18, 0.19)])
+        p.stack("hide", "", sh, [(-0.07, 0.164, 0.172), (-0.145, 0.17, 0.178)])
+    return p
+
+
 # --- cloaks and capes -----------------------------------------------------------------
 
 def fur_cloak(rig):
@@ -785,6 +863,7 @@ def trunk(rig):
     out += [leggings(rig, k) for k in ("fibre", "leather", "cloth")]
     out += [trade(rig, k) for k in ("collar", "grass", "mantle", "fleece", "strap", "apron")]
     out += [fur_cloak(rig), rain_cape(rig, False), rain_cape(rig, True), cloth_cloak(rig)]
+    out += [padded_tunic(rig), hide_armour(rig)]
     return out
 
 

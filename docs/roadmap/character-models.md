@@ -5,10 +5,10 @@ Block named two steps: a quick one on the body built in code, and a longer one w
 Vintage Story and Hytale are named as the quality to reach, not a look to copy, and none of their files are used.
 Every model stays blocky (Block, 2026-12-18), so shaping means chunky tapered boxes, not rounded ones.
 
-## Step 1: painted and shaped, on the body built in code (first draft, pull request 1145)
+## Step 1: painted and shaped, on the body built in code (first draft on main (pull request 1145), its shapes since moved to step 2)
 
 Design in [character-look](../design/character-look.md) ("Drawing it").
-It waits for Block's or Kyle's look at the pictures before it merges.
+Block said yes to the look (2026-12-28: "The new version looks best").
 
 - Painted detail mapped to each part of the body and the clothes: shading under the brow, collar, armpits and belt, seams, stitched hems, worn and muddied edges.
 - Eyes painted on the face, with a glint, that can blink (`PlayerFace.set_blink`); when a person blinks is decided by the band people's own work ("Bring camp NPCs to life").
@@ -17,20 +17,19 @@ It waits for Block's or Kyle's look at the pictures before it merges.
 - Faint light round the edges, so a person stands out from dark forest.
 - Shared meshes and materials: fourteen fully dressed people went from 1,386 meshes and 224 materials to 63 and 40, and from 99 draws a body to 88.
 
-What it can't do: every part is stiff, so a raised thigh still comes through the skirt of a tunic, and a cloak doesn't bend with the back.
+What it couldn't do, and step 2 cures: every part was stiff, so a raised thigh came through the skirt of a tunic, and a cloak didn't bend with the back.
 
-## Step 2: the same people on a skeleton (partly built, branch `claude/rigged-people-1798486693`; question 114501, `docs/questions/q114500-rigged-people.md`)
+## Step 2: the same people on a skeleton (first draft on main (pull request 1145); chosen by Block, question 114501, `docs/questions/q114500-rigged-people.md`)
 
 The painted look of step 1 on one skinned body with clothing and hair layers on a `Skeleton3D`, made in Blockbench and loaded as `.glb`.
 Design in [character-look](../design/character-look.md) ("Drawing it").
 
-- Built on the branch: both bodies, every garment, class tunic, hat, shoe, mitt, head, hair style and beard as layers; skirts and cloaks that follow the legs; belts, packs and the map at the hip still stiff on the same joints.
+- Built: both bodies, every garment, class tunic, hat, shoe, mitt, head, hair style and beard as layers, Kyle's padded tunic and hide armour among them; skirts and cloaks that follow the legs; belts, packs and the map at the hip still stiff on the same joints.
 - Every motion, stance and held tool works unchanged, because the joints they turn are still there and the bones copy them.
 - Measured: a bare body went from 31 draws to 6, one in the starting clothes from 55 to 16, fully dressed from 88 to 41; building one took 1.7 ms and takes 0.7 ms; following the joints costs 0.10 ms a frame for fourteen people walking (cloud container, no graphics card).
 - Not measured yet: the graphics card's own cost of the skinning, on a real card.
 - What co-op sends and what is saved don't change, and first-person hands (`FpHands`) are their own model as before.
-- Waiting on: Block's or Kyle's choice between this and the stiff painted bodies (question 114501).
-- Next step: if chosen, it goes into pull request 1145's branch, so both steps go in together.
+- Next step: an F10 run beside a camp on a real graphics card.
 
 ### Tools
 

@@ -51,7 +51,16 @@ static func run(t) -> void:
 			meshes += 1
 			var m := (c as MeshInstance3D).mesh
 			for s in m.get_surface_count():
+				# A voxel tree's two pieces share its whole mesh, and the shader
+				# leaves out the surfaces that aren't the piece's and all below the
+				# cut (VoxelTrees.fall_piece; the birch has a root tip there).
+				var mat := (c as MeshInstance3D).get_active_material(s) as ShaderMaterial
+				if mat != null and mat.get_shader_parameter("hidden") == true:
+					continue
+				var cut: Variant = mat.get_shader_parameter("cut_y") if mat != null else null
 				for v in (m.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+					if cut != null and v.y < float(cut):
+						continue
 					low = minf(low, v.y)
 	t.check(meshes == 1 and low > 0.5, "after the landing only the crown is left, not a second trunk (%d mesh, lowest %.2f)" % [meshes, low])
 	ents.queue_free()

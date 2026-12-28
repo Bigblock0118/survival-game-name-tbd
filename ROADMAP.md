@@ -109,7 +109,7 @@ The top priorities for the next playtest, with who owns and drives each, are on 
 | Later | Bronze, iron, kinetics, industry | Bronze and iron started (first drafts on main: bronze, the bloomery and first iron tools, the forge, anvils and fans); kinetics and industry not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | First draft built | [hud-and-equipment](docs/roadmap/hud-and-equipment.md) |
-| Player and people models | Painted detail, shaped limbs and closed joints, then a rigged body with clothing layers (asked for by Block, 2026-12-28) | Step 1 first draft (pull request 1145); step 2 partly built on branch `claude/rigged-people-1798486693`, waits for question 114501 | [character-models](docs/roadmap/character-models.md) |
+| Player and people models | Painted detail, shaped limbs and closed joints, then a rigged body with clothing layers (asked for by Block, 2026-12-28) | First draft of both steps on main (pull request 1145) | [character-models](docs/roadmap/character-models.md) |
 | Maps | Stone Age maps and the off-hand slot (decided by Block, 2026-12-16; see "Maps") | First draft on main | [maps](docs/roadmap/maps.md) |
 | Co-op | Full co-op, last: after the metal ages and industry (moved from M7; decided by Block). A minimal listen-server co-op came forward into M6 for the Stone Age playtest (decided by Block, 2026-12-16) | Planned | [coop-full](docs/roadmap/coop-full.md) |
 
@@ -184,6 +184,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
 - [The Jimbo debuff, a playtest joke (asked for by Block, 2026-12-23)](docs/roadmap/m6-jimbo-debuff.md)
 - [PvP, players hurting each other (asked for by Kyle, 2026-12-28)](docs/roadmap/m6-pvp.md)
+- [Weapons, shields and armour (asked for by Kyle, 2026-12-28)](docs/roadmap/weapons.md)
 - [Controller support (asked for by Block, 2026-12-24)](docs/roadmap/controller-support.md)
 - [Bug reports from the game (asked for by Block, 2026-12-23)](docs/roadmap/m6-bug-reports.md)
 - [Local playtest log: deaths, hints, stuck points, frame spikes (asked for by Block, 2026-12-24)](docs/roadmap/m6-playtest-log.md)
@@ -226,6 +227,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Blocks and materials](docs/roadmap/blocks-and-materials.md)
 - [Art and textures](docs/roadmap/art-and-textures.md)
 - [Code structure](docs/roadmap/code-structure.md)
+- [Fixes from the outside code review](docs/roadmap/code-review-fixes.md)
 - [Hardware targets (decided by Block, 2026-12-21)](docs/roadmap/hardware-targets.md)
 - [Agent tools: repository skills, the code graph, session hooks and the cloud environment (Block, 2026-12-25)](docs/roadmap/agent-tools.md)
 - [CI speed: cancelled outdated runs, quick checks only on drafts, GitHub's runners and Block's PC together (Block, 2026-12-24)](docs/roadmap/ci-speed.md)

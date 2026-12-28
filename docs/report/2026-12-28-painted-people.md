@@ -15,4 +15,4 @@ Nothing changes in the save or in what co-op sends.
 Checks changed on purpose: `smoke_character_look` and `smoke_classes` looked for box eyes, a stubble mesh and face paint boxes, which are painted now, and `smoke_fp_hands_join` measured the old one-box fist.
 New: `tests/smoke_people_paint.gd`.
 
-Known limit: a thigh raised high still comes through a tunic's skirt, since every part is stiff; the rigged model that would cure it is question 114501.
+Known limit: a thigh raised high still comes through a tunic's skirt, since every part is stiff; the skeleton of the second step cures it (`docs/report/2026-12-28-people-on-a-skeleton.md`).
