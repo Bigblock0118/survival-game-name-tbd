@@ -27,6 +27,8 @@ var _pouch_grid: GridContainer   # slots of the pouches on the belt (Block, Q45)
 var _pouch_title: Label
 var _hotbar_row: HBoxContainer
 var _load: Label
+var _hint: Label             # the how-to line under the title (InventoryPad swaps it for the pad's)
+var _drop: DropZone
 ## Size of the reading text (Surroundings, goals, item details).
 const INFO_FONT := 14
 
@@ -76,7 +78,8 @@ func setup(a: GameAuthority, p: Player) -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_font_override("font", UiStyle.heading_font())
 	outer.add_child(title)
-	var hint := Label.new()
+	_hint = Label.new()
+	var hint := _hint
 	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket (or <-> open storage), clothing on and off  ·  Right-click splits  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
@@ -238,9 +241,9 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_load = Label.new()
 	_load.add_theme_font_size_override("font_size", 13)
 	left.add_child(_load)
-	var drop := DropZone.new()
-	drop.panel = self
-	left.add_child(drop)
+	_drop = DropZone.new()
+	_drop.panel = self
+	left.add_child(_drop)
 	# Details.
 	var dp := PanelContainer.new()
 	dp.add_theme_stylebox_override("panel", HUD.panel_style(Color(0, 0, 0, 0.3)))
@@ -272,6 +275,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	outer.add_child(HSeparator.new())
 	outer.add_child(info)
 	visible = false
+	add_child(InventoryPad.new(self))   # picking up and moving stacks with a pad
 
 
 func _caption(t: String) -> Label:
