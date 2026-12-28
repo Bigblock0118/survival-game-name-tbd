@@ -15,6 +15,6 @@ These are first-draft tuning numbers for the wild leek (`ramps`) carpets on the 
         Built: `GenPlacement.WILDWOOD_RAMPS_STEP` is `2` m and `GenPlacement.WILDWOOD_RAMPS_FILL` is `0.6`, averaging roughly 13 stands per 16×16 chunk across the wildwood and peaking around 38 in a solid carpet heart (modest per-chunk counts per `.claude/rules/frame-time.md`).
         **As built until a playtest (Block's rule, 2026-12-24).**
 
-112103. **When should wild leek die back for the year?**
-        Built: `hidden_months` on `ramps` in `data/plants.json` is `[4, 11]`, so wild stands show in early spring through early summer (months 0–3, matching existing `"flowering": [2, 3]`) and die back from mid summer through late winter. Tended garden crops (`crop: true`) stay visible.
+112103. **When should the wild leek carpets die back for the year?**
+        Built: `hidden_months` on `ramps` in `data/plants.json` is `[4, 11]`, and applies to the wildwood carpet stands only (marked `spring_only`, and what spreads from them), so they show in early spring through early summer (months 0–3, matching existing `"flowering": [2, 3]`) and die back from mid summer through late winter. The valley's own leeks and tended garden crops stay all year.
         **As built until a playtest (Block's rule, 2026-12-24).**

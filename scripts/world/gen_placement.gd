@@ -1122,7 +1122,9 @@ static func _place_wildwood_ramps(gen: WorldGenerator, taken: Dictionary, r: Rec
 			if g == Vector3.INF or not _free_site(gen, g, logs):
 				continue
 			taken[Vector2i(x, z)] = true
-			out.append(PlantPlacement.maybe_young(Gathering.make_plant("ramps", g), x, z, WILDWOOD_RAMPS_SALT, gen.seed))
+			var leek := PlantPlacement.maybe_young(Gathering.make_plant("ramps", g), x, z, WILDWOOD_RAMPS_SALT, gen.seed)
+			leek["spring_only"] = true   # the carpets die back; the valley's leeks don't
+			out.append(leek)
 	return out
 
 
