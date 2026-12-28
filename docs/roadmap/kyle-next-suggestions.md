@@ -43,7 +43,7 @@ Checked against `main` b513d9b3 and the open pull requests of 2026-12-27.
 
 ## Hold until Block's iron work lands
 
-- Rock salt and gypsum (coal seams are being built for Block, pull request 1006, `coal-seams.md`).
+- Rock salt and gypsum (coal seams are on main, pull request 1006, `coal-seams.md`).
 - Water-powered bellows and hammers, and belt drives: they overlap Block's blowers and anvils.
 
 ## Leave alone for now

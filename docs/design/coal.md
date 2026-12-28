@@ -1,6 +1,6 @@
 # Coal and coke
 
-First draft, asked for by Block (2026-12-28), questions 100601 to 100603 (`docs/questions/q100600-coal-seams.md`); plan in `docs/roadmap/coal-seams.md`.
+First draft on main (pull request 1006), asked for by Block (2026-12-28), questions 100601 to 100603 (`docs/questions/q100600-coal-seams.md`); plan in `docs/roadmap/coal-seams.md`.
 
 ## Coal basins in the rock (`Geology`)
 
