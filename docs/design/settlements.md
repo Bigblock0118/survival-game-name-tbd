@@ -70,7 +70,7 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - The reach and aiming box (`Settlements.aabb_of`) covers where it stands, or the whole walk while it walks.
 - `PeopleViews` (`scripts/entities/people_views.gd`, a registered system view) builds the player body (`PlayerModel`) for each person near the camera and each frame sets its place from the clock, turns it, and poses it with `PlayerRig` (walking, standing, or sitting when resting by the fire).
 - `PeopleLife` (`scripts/entities/people_life.gd`; asked for by Block, 2026-12-28) gives them small signs of life, all view only (nothing saved or sent); numbers in `data/motions.json` "camp_life".
-  Each person's breath starts at its own point (from their entity id), and they blink every 3 to 6 s (through `PlayerFace.set_blink`, which comes with the painted eyes; until then nothing closes).
+  Each person's breath starts at its own point (from their entity id), and they blink every 3 to 6 s (`PlayerFace.set_blink` shuts the painted eyes).
   Their head turns to any player's eyes within 5 m (this screen's camera and the other players' bodies), and else glances at the fire, a neighbour or ahead.
   By role they carry a spear or leister (hunter, fisher) or a basket (gatherer), and within 2.2 m of the fire may sit with it laid by, stir a pot or tend the fire with a stick; the pick changes with each walk (`t0`), so every screen shows the same.
   Someone turned from the fire (an angry band) does no fire work, and the smith and the walking trader are left as they were.

@@ -235,21 +235,7 @@ static func blink(s: Dictionary, model: Node3D, delta: float) -> void:
 	if shut == float(s["shut"]):
 		return
 	s["shut"] = shut
-	var face: GDScript = _blinker()
-	if face != null:
-		face.call("set_blink", model, shut)
-
-
-## PlayerFace, once it can blink (it gets set_blink with the painted eyes,
-## which may merge after this), else null.
-static func _blinker() -> GDScript:
-	if not Engine.has_meta("people_blinker"):
-		var face: GDScript = load("res://scripts/player/player_face.gd")
-		var can := false
-		for m in face.get_script_method_list():
-			can = can or str(m["name"]) == "set_blink"
-		Engine.set_meta("people_blinker", {"face": face if can else null})
-	return (Engine.get_meta("people_blinker") as Dictionary)["face"]
+	PlayerFace.set_blink(model, shut)
 
 
 # --- props --------------------------------------------------------------------
