@@ -114,6 +114,8 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 	for w in RecipeRequirements.tools(GameData.recipe(rid)):
 		if not RecipeRequirements.carries_tool(a, pid, w, have):
 			bits.append(Crafting.tool_word(w).get_slice(" (", 0))
+	if e.has("pos") and RecipeRequirements.needs_fire(rid) and not IronHeat.is_iron(e) and not Resin.fire_near(a, e["pos"]):
+		bits.append("a fire beside it")
 	return ", ".join(bits)
 
 

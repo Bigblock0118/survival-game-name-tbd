@@ -978,19 +978,24 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	# What else the work gives (the marrow out of a cracked bone, sawdust from sawing).
 	var also: Dictionary = r.get("also", {})
 	var src_parts: Array = ((e.get("src", {}) as Dictionary).get("state", {}) as Dictionary).get("parts", [])
+	var also_dropped := ""
 	for k in also:
 		var ap := []
 		if _is_wood(str(k)) and not src_parts.is_empty():
 			var sp: Dictionary = src_parts[0]
 			if GameData.material(str(sp.get("material", ""))).get("category", "") == "wood":
 				ap = [{"material": str(sp["material"]), "condition": str(sp.get("condition", "seasoned"))}]
-		_give_or_drop(a, pid, Quality.make_stack(str(k), int(also[k]), ap), e["pos"])
+		if _give_or_drop(a, pid, Quality.make_stack(str(k), int(also[k]), ap), e["pos"]) >= 0:
+			also_dropped = ItemDefs.item_name(str(k)).to_lower()
 	if not also.is_empty():
 		out["also"] = also
 	a.inventory_changed.emit(pid)
 	if r["kind"] != "repair":
 		Journal.made(a, pid, str(st["item"]))
 	var verb := "Re-edged" if r["kind"] == "repair" else "Made"
-	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), "" if dropped < 0 else "  No room: left where you worked."])
+	var no_room := "" if dropped < 0 else "  No room: left where you worked."
+	if also_dropped != "" and dropped < 0:
+		no_room = "  No room for the %s: left where you worked." % also_dropped
+	a.feedback.emit(pid, "%s: %s.%s" % [verb, Inventory.label(st), no_room])
 	Ownership.tell_owner(a, e, pid, "finished the %s you started and kept it." % ItemDefs.item_name(str(st["item"])).to_lower())
 	return out

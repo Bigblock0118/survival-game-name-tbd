@@ -235,13 +235,18 @@ static func _step_one(a: GameAuthority, e: Dictionary) -> void:
 			return
 		var dt := maxf(0.0, a.clock.hours - float(e.get("heat_at", a.clock.hours)))
 		var goal := fire_c(a, e, fe)
-		var t := goal + (now_c(a, e) - goal) * exp(-dt / maxf(float(heat_cfg()["fire_tau_h"]), 0.001))
+		var from := now_c(a, e)
+		var tau := maxf(float(heat_cfg()["fire_tau_h"]), 0.001)
+		var t := goal + (from - goal) * exp(-dt / tau)
 		set_heat(a, e, t)
 		if is_iron(e) and t > float(IronHeat.cfg()["burn_c"]):
-			e["coal_h"] = float(e.get("coal_h", 0.0)) + dt
-			if float(e["coal_h"]) >= float(heat_cfg()["fire_tau_h"]):
-				e["coal_h"] = 0.0
-				e["burnt"] = int(e.get("burnt", 0)) + 1
+			# One burn for every tau it lay hotter than it bears, however long
+			# this step was (time runs many times faster while everyone sleeps).
+			e["coal_h"] = float(e.get("coal_h", 0.0)) + burning_h(from, goal, dt, tau)
+			var burns := floori(float(e["coal_h"]) / tau)
+			if burns > 0:
+				e["coal_h"] = float(e["coal_h"]) - burns * tau
+				e["burnt"] = int(e.get("burnt", 0)) + burns
 				a.feedback.emit(int(e.get("by", 1)), "White sparks fly from the iron: it is burning away in the fire. Lift it out.")
 				a.entities.changed(id)
 	var s := glow_step(now_c(a, e))
@@ -250,6 +255,15 @@ static func _step_one(a: GameAuthority, e: Dictionary) -> void:
 			set_heat(a, e, now_c(a, e))   # clients draw the heat it was last sent with
 		e["glow_s"] = s
 		a.entities.changed(id)
+
+
+## Of `dt` hours in a fire at `goal`, how many iron that began at `from` was
+## hotter than it bears.
+static func burning_h(from: float, goal: float, dt: float, tau: float) -> float:
+	var burn := float(IronHeat.cfg()["burn_c"])
+	if goal <= burn:
+		return dt if from > burn else 0.0
+	return dt if from >= burn else maxf(0.0, dt - tau * log((goal - from) / (goal - burn)))
 
 
 ## The step it glows at, 0 (dark) to IronGlow.STEPS.

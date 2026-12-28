@@ -66,6 +66,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
   A right click on a fire lays metal in its coals (`Smithing.lay_in_fire`, two pieces a fire), where it comes toward the fire's heat over `fire_tau_h`; out of it, it cools over `cool_tau_h`, and each blow takes `blow_c` off (copper `copper_blow_c`).
   Copper and bronze move from `copper_work_c`.
   Iron struck between `iron_refuse_c` and `work_c` takes a cold flaw a blow and below that doesn't move; left in a fire over `burn_c` it burns.
+  In the coals it takes one burn for every `fire_tau_h` hours it was hotter than `burn_c`, counted in game time, so a fast clock (everyone asleep) burns it as much as a slow one (`Smithing.burning_h`, Block, 2026-12-28).
   The finished piece loses `flaw_q` quality a flaw and `burn_q` a burn (`IronHeat.after_finish`).
 - **Tongs.** A right click lifts a piece off the anvil or out of the coals into the hand (`Smithing.lift`, through `request_take_up`); over `tongs_c` it needs tongs carried, wooden ones included.
   It is carried as the item `forge_work`, whose stack keeps the whole workpiece under `"smith"` (`wp`, and `back`: the hotbar place to go back to when it is laid down), so its shape, recipe and heat survive the trip.

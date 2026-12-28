@@ -143,6 +143,14 @@ static func tools(r: Dictionary) -> Array:
 	return out
 
 
+## Does the recipe have a step worked at a fire (optional ones left out)? What is
+## forged is heated in a forge first and carried to the anvil, and says so itself.
+static func needs_fire(rid: String) -> bool:
+	var r := GameData.recipe(rid)
+	return Crafting.is_steps(r) and Smithing.recipe_cfg(rid).is_empty() \
+		and Crafting.stages(r).any(func(sg: Dictionary) -> bool: return bool(sg.get("fire", false)) and not bool(sg.get("optional", false)))
+
+
 ## Is there a carried item (anywhere in the inventory) that does this work?
 static func carries_tool(a: GameAuthority, pid: int, work: Dictionary, have := {}) -> bool:
 	if have.is_empty():

@@ -167,7 +167,8 @@ static func describe(item_id: String) -> PackedStringArray:
 	if r.is_empty():
 		return lines
 	if float(r.get("heal", 0.0)) > 0.0:
-		lines.append("Remedy: gives back about %d health over %s (better made, a little more)" % [roundi(float(r["heal"])), real_span(float(r.get("minutes", 1.0)))])
+		lines.append("Remedy: gives back about %d health over %s%s" % [roundi(float(r["heal"])), real_span(float(r.get("minutes", 1.0))),
+			"" if (GameData.item(item_id).get("parts", []) as Array).is_empty() else " (better made, a little more)"])   # a leaf or resin has no quality
 	if float(r.get("eases_h", 0.0)) > 0.0:
 		lines.append("Remedy: eases the Unwell and Sick aches for %d game hours" % roundi(float(r["eases_h"])))
 	if float(r.get("water", 0.0)) > 0.0:
