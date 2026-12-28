@@ -425,7 +425,7 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"minnow": Vector3(0.014, 0.02, 0.08), "bullhead": Vector3(0.03, 0.03, 0.13), "barbel": Vector3(0.09, 0.11, 0.62),
 		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8),
 		"sand_eel": Vector3(0.01, 0.015, 0.17), "stickleback": Vector3(0.009, 0.017, 0.066),
-		"sand_goby": Vector3(0.012, 0.012, 0.078), "hermit_crab": Vector3(0.05, 0.028, 0.07)}[sp]
+		"sand_goby": Vector3(0.012, 0.012, 0.078), "hermit_crab": Vector3(0.1, 0.056, 0.14)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k

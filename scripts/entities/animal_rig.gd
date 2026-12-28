@@ -146,6 +146,3 @@ func _hermit_step(delta: float, moving: float) -> void:
 		legs[i].scale = Vector3.ONE * k
 		legs[i].position = _rest_at[i + 1] * Vector3(1.0, 1.0, _out)
 		legs[i].rotation.y = sin(_phase + leg_phase[i]) * 0.4 * moving
-	var body := get_node_or_null("Body") as Node3D
-	if body != null:
-		body.position.y = -0.002 * (1.0 - _out)

@@ -8,7 +8,7 @@ extends RefCounted
 ## `AnimalModels.build` calls `fill` for them.
 ##
 ## They live in shoals, so each is cheap to draw: a fish is two shared
-## meshes (its front, and its tail part that beats), a hermit crab eight,
+## meshes (its front, and its tail part that beats), a hermit crab six,
 ## all with one material a mesh, and none casts a shadow. Being a few
 ## centimetres long they aren't drawn at all past AnimalFar.FAR_M: their
 ## parts carry no material of their own, so the joined far mesh is empty.
@@ -24,18 +24,19 @@ const TAIL_FROM := 0.58
 const EYE := Color8(18, 18, 20)
 const EYE_RING := Color8(206, 204, 186)
 ## Hermit crab colours: legs and claws, their pale joints, tips, feelers.
-const CRAB := [Color8(170, 92, 56), Color8(156, 80, 48), Color8(186, 106, 66)]
+const CRAB := [Color8(204, 106, 54), Color8(192, 96, 48), Color8(214, 118, 64)]
+const CRAB_LEG := [Color8(150, 74, 44), Color8(140, 68, 40)]
 const CRAB_PALE := [Color8(218, 172, 132), Color8(206, 158, 118)]
 const CRAB_TIP := Color8(92, 48, 34)
-const FEELER := Color8(190, 72, 46)
+const FEELER := Color8(168, 78, 50)
 ## The empty shells hermits live in: the edible periwinkle (dark, ridged),
 ## the dog whelk (cream, banded brown) and a young common whelk (sandy).
 ## r: the widest whorl's radius, turns: whorls, rise: how far the spire
 ## climbs, cols: [shell, bands or the seam between whorls, lip].
 const SHELLS := [
-	{"r": 0.0125, "turns": 2.6, "rise": 0.024, "cols": [[Color8(84, 78, 72), Color8(98, 90, 80), Color8(74, 68, 64)], Color8(52, 48, 46), Color8(196, 182, 160)]},
-	{"r": 0.0125, "turns": 3.0, "rise": 0.032, "cols": [[Color8(214, 202, 176), Color8(224, 214, 192), Color8(202, 188, 160)], Color8(132, 92, 60), Color8(236, 226, 206)]},
-	{"r": 0.014, "turns": 3.4, "rise": 0.04, "cols": [[Color8(188, 166, 128), Color8(200, 178, 142), Color8(174, 152, 116)], Color8(138, 114, 82), Color8(232, 214, 190)]},
+	{"r": 0.0148, "turns": 2.6, "rise": 0.024, "cols": [[Color8(84, 78, 72), Color8(98, 90, 80), Color8(74, 68, 64)], Color8(52, 48, 46), Color8(196, 182, 160)]},
+	{"r": 0.0145, "turns": 3.0, "rise": 0.032, "cols": [[Color8(214, 202, 176), Color8(224, 214, 192), Color8(202, 188, 160)], Color8(132, 92, 60), Color8(236, 226, 206)]},
+	{"r": 0.016, "turns": 3.4, "rise": 0.042, "cols": [[Color8(188, 166, 128), Color8(200, 178, 142), Color8(174, 152, 116)], Color8(138, 114, 82), Color8(232, 214, 190)]},
 ]
 
 
@@ -271,9 +272,15 @@ static func _goby_fins(g: VoxelShapes, length: float) -> void:
 
 # --- the hermit crab -----------------------------------------------------
 
-## A hermit crab's height off the bed (Animals: half its size's height) is
-## at y 0; its feet touch down here.
+## Drawn this many times the size it is laid out at, so its shell matches the
+## whelks and periwinkles of the sea bed at the size Kyle asked for
+## (2026-12-28: all shellfish and shells about twice as big).
+const CRAB_SCALE := 2.0
+## A hermit crab's height off the bed (Animals.bed_spot) is at y 0; its feet
+## touch down here (before CRAB_SCALE).
 const CRAB_FLOOR := -0.014
+## So a living one is let down this far onto the bed under bed_spot's 4 cm.
+const CRAB_REST_M := 0.04 + CRAB_FLOOR * CRAB_SCALE
 
 
 ## The shell rides on its back, spire behind and to one side; two long
@@ -281,20 +288,23 @@ const CRAB_FLOOR := -0.014
 ## long red feelers. All but the shell hang on pivots that AnimalRig walks,
 ## and draws into the shell when the crab hides ("hermit").
 static func _hermit(b: Node3D, shell: int, rig: AnimalRig) -> void:
+	b.scale = Vector3.ONE * CRAB_SCALE
+	if rig != null:
+		b.position.y -= CRAB_REST_M
 	_part(b, "shore.hermit.shell%d" % shell, _shell.bind(shell))
 	var legs: Array[Node3D] = []
 	var phases: Array[float] = []
 	for s: int in [-1, 1]:
 		for i in 2:
-			var leg := AnimalModels._pivot(b, Vector3(0.005 * s, -0.006, 0.012 - i * 0.005), "Leg%d%s" % [i, "L" if s < 0 else "R"])
+			var leg := AnimalModels._pivot(b, Vector3(0.007 * s, -0.006, 0.012 - i * 0.007), "Leg%d%s" % [i, "L" if s < 0 else "R"])
 			_part(leg, "shore.hermit.leg%d%d" % [i, s], _crab_leg.bind(i, s))
 			legs.append(leg)
 			phases.append(PI * float((i + (0 if s < 0 else 1)) % 2))
-	var head := AnimalModels._pivot(b, Vector3(0, -0.005, 0.012), "Head")
+	var head := AnimalModels._pivot(b, Vector3(0, -0.004, 0.013), "Head")
 	_part(head, "shore.hermit.head", _crab_head)
 	if rig != null:
 		rig.gait = "hermit"
-		rig.stride_m = 0.03
+		rig.stride_m = 0.03 * CRAB_SCALE
 		rig.legs = legs
 		rig.leg_phase = PackedFloat32Array(phases)
 		rig.head = head
@@ -319,10 +329,19 @@ static func _shell(i: int) -> Mesh:
 		var r := big * (0.2 + 0.8 * shrink) * 0.78
 		var c := base + axis * (float(d["rise"]) * (1.0 - shrink)) + (u * cos(ang) + w * sin(ang)) * big * 0.42 * shrink
 		g.ball(c, r, cols[0])
-		# The seam between whorls, or a band round them.
-		g.put(g.at(c - axis * r * 0.96 + (u * cos(ang) + w * sin(ang)) * r * 0.3), cols[1])
-		if i > 0:
-			g.put(g.at(c + (u * cos(ang) + w * sin(ang)) * r * 0.98), cols[1])
+	# The groove that winds up between the whorls, drawn over the outside.
+	for s in steps * 3:
+		var f := float(s) / (steps * 3)
+		var ang := f * turns * TAU + 0.6
+		var shrink := pow(1.0 - f, 1.15)
+		var r := big * (0.2 + 0.8 * shrink) * 0.78
+		var side := u * cos(ang) + w * sin(ang)
+		var c := base + axis * (float(d["rise"]) * (1.0 - shrink)) + side * big * 0.42 * shrink
+		for n in 7:   # the outermost cell there takes the colour
+			var k := g.at(c + (side * 0.8 + axis * 0.6) * (r + (2 - n) * FINE * 0.6))
+			if g.cells.has(k):
+				g.cells[k] = cols[1]
+				break
 	# The mouth: a pale lip round a dark hollow, facing forward and down.
 	var mouth := Vector3(0, -0.005, 0.0115)
 	g.ring(mouth, Vector3(0, -0.45, 1.0), big * 0.66, 0.001, cols[2])
@@ -338,46 +357,51 @@ static func _shell(i: int) -> Mesh:
 	return g.mesh()
 
 
+## A walking leg: thick at the root, out to the side and down to one sharp
+## dark toe, banded pale at the joints. The front pair reaches forward past
+## the claws' elbows, the back pair straight out.
 static func _crab_leg(i: int, s: int) -> Mesh:
 	var g := VoxelShapes.new(FINE)
 	var out := float(s)
-	var fwd := 0.012 if i == 0 else 0.0
+	var fwd := 0.007 if i == 0 else -0.004
 	var foot_y := CRAB_FLOOR + 0.006 + FINE * 0.5   # the pivot is 6 mm down
-	var knee := Vector3(0.011 * out, 0.002, 0.004 + fwd * 0.5)
-	var ankle := Vector3(0.017 * out, -0.003, 0.006 + fwd)
-	var foot := Vector3(0.021 * out, foot_y, 0.008 + fwd * 1.3)
-	g.rod(Vector3.ZERO, knee, 0.002, CRAB)
-	g.rod(knee, ankle, 0.0015, CRAB)
-	g.rod(ankle, foot, 0.001, CRAB)
-	g.put(g.at(knee), CRAB_PALE)
-	g.put(g.at(ankle), CRAB_PALE)
-	g.put(g.at(foot), CRAB_TIP)
+	var knee := Vector3(0.017 * out, 0.006, fwd * 0.6)
+	var ankle := Vector3(0.025 * out, -0.002, fwd)
+	var foot := Vector3(0.029 * out, foot_y, fwd * 1.3)
+	g.rod(Vector3.ZERO, knee, 0.003, CRAB_LEG)
+	g.rod(knee, ankle, 0.0024, CRAB_LEG)
+	g.rod(ankle, foot, 0.0014, CRAB_TIP)
+	g.ball(knee, 0.0026, CRAB_PALE)
 	return g.mesh()
 
 
+## Its front, filling the mouth of the shell: a pale shield with two eyes on
+## stout stalks, a dark mouth under it, short feelers swept out to the sides,
+## and the two claws held apart in front, the right one much the bigger.
 static func _crab_head() -> Mesh:
 	var g := VoxelShapes.new(FINE)
-	# The front of its body, just out of the shell.
-	g.ball(Vector3(0, 0.0, 0.003), 0.006, CRAB, Vector3(1.0, 0.8, 1.1))
-	g.box(Vector3(-0.004, 0.003, 0.002), Vector3(0.004, 0.005, 0.008), CRAB_PALE)
-	# The claws: the right one much the bigger, both turned in.
-	for c: Array in [[1.0, 1.0], [-1.0, 0.68]]:
-		var s: float = c[0]
-		var k: float = c[1]
-		var elbow := Vector3(0.010 * s, -0.003, 0.009)
-		g.rod(Vector3(0.004 * s, -0.002, 0.004), elbow, 0.003 * k, CRAB)
-		var palm := Vector3(0.009 * s, -0.005, 0.017)
-		g.ball(palm, 0.0065 * k, CRAB, Vector3(0.85, 0.8, 1.15))
-		g.rod(palm + Vector3(0.002 * s, 0.001, 0.005 * k), palm + Vector3(-0.001 * s, 0.001, 0.014 * k), 0.0016, CRAB_PALE)
-		g.rod(palm + Vector3(-0.003 * s, -0.002, 0.005 * k), palm + Vector3(-0.004 * s, -0.002, 0.013 * k), 0.0014, CRAB_PALE)
-		g.put(g.at(palm + Vector3(-0.001 * s, 0.001, 0.014 * k)), CRAB_TIP)
-		g.put(g.at(palm + Vector3(-0.004 * s, -0.002, 0.013 * k)), CRAB_TIP)
-		for q: Vector3 in [Vector3(0.002, 0.004, 0.0), Vector3(-0.001, 0.0045, 0.003), Vector3(0.001, 0.0045, -0.003)]:
-			g.put(g.at(palm + Vector3(q.x * s, q.y * k, q.z)), CRAB_PALE)   # its knobbly top
+	g.ball(Vector3(0, 0.001, -0.001), 0.009, CRAB_LEG, Vector3(1.0, 0.8, 1.0))
+	g.box(Vector3(-0.006, 0.002, 0.0), Vector3(0.006, 0.008, 0.010), CRAB_PALE)
+	g.box(Vector3(-0.004, -0.004, 0.006), Vector3(0.004, 0.002, 0.010), CRAB_TIP)
 	for s: float in [-1.0, 1.0]:
-		g.rod(Vector3(0.003 * s, 0.004, 0.006), Vector3(0.004 * s, 0.010, 0.010), 0.0008, CRAB_PALE)
-		g.put(g.at(Vector3(0.004 * s, 0.012, 0.010)), EYE)
-		g.put(g.at(Vector3(0.004 * s, 0.010, 0.010)), EYE)
-		g.rod(Vector3(0.005 * s, 0.003, 0.007), Vector3(0.012 * s, 0.013, 0.022), 0.0006, FEELER)
-		g.rod(Vector3(0.012 * s, 0.013, 0.022), Vector3(0.021 * s, 0.009, 0.036), 0.0006, FEELER)
+		g.box(Vector3(0.005 * s - 0.001, 0.008, 0.007), Vector3(0.005 * s + 0.001, 0.012, 0.009), CRAB_PALE)
+		g.box(Vector3(0.005 * s - 0.002, 0.012, 0.006), Vector3(0.005 * s + 0.002, 0.016, 0.010), EYE)
+		g.rod(Vector3(0.008 * s, 0.005, 0.007), Vector3(0.024 * s, 0.017, 0.013), 0.0006, FEELER)
+		_claw(g, s, 1.0 if s > 0.0 else 0.7)
 	return g.mesh()
+
+
+## One claw on side s, k of the big one's size: a short arm out from under
+## the shield, a deep rounded hand, and two fingers standing open.
+static func _claw(g: VoxelShapes, s: float, k: float) -> void:
+	var palm := Vector3(0.013 * s, -0.0015 - 0.0015 / k, 0.018)
+	g.rod(Vector3(0.006 * s, -0.002, 0.004), palm, 0.0032 * k, CRAB_LEG)
+	g.ball(palm, 0.0085 * k, CRAB, Vector3(0.8, 0.8, 1.05))
+	var tip_z := palm.z + 0.019 * k
+	for f: float in [1.0, -1.0]:   # the upper finger that moves, the lower fixed
+		var root := palm + Vector3(0.0, 0.0042 * k * f, 0.006 * k)
+		var bend := Vector3(palm.x, palm.y + 0.0062 * k * f, palm.z + 0.013 * k)
+		var tip := Vector3(palm.x - 0.002 * s, palm.y + 0.0026 * k * f, tip_z)
+		g.rod(root, bend, 0.0024 * k, CRAB_PALE)
+		g.rod(bend, tip, 0.0018 * k, CRAB_PALE)
+		g.put(g.at(tip), CRAB_TIP)
