@@ -27,19 +27,19 @@ extends RefCounted
 ## inventory and never changes anything, so it needs no request_*.
 
 const SECTION := "start_tips"
-const CONTROLS := ["It is day 1, early spring. You have nothing, and tonight will be close to freezing. Move with WASD. Right-click picks things up (so does E). Left-click digs, cuts and strikes. Right-click the ground or an object to use what you hold, or Shift+right-click to lay it down and craft with it. Keys 1-8 choose what you hold. Press I at something to think about it. Tab opens your inventory, G the field guide, and F1 lists every control.", 45.0]
+const CONTROLS := ["Day 1, and tonight will freeze. WASD moves, right-click picks up and uses, left-click digs and strikes, Tab inventory, F1 all controls.", 45.0]
 const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip fades
 ## One short line each: the pictures, counts and keys on the card are
 ## StepNeeds.card's (Block, 2026-12-28: "so there's less to read").
 const STEPS := [
-	{"id": "stones", "text": "1. Find a grey cobble (granite, quartzite or basalt, not pale limestone) and 2 chert stones. Look along a stream or river, or by bare rock near where you woke. Chert also lies on limestone hills."},
-	{"id": "hammerstone", "text": "2. Hold the cobble and strike solid rock or a boulder. A few blows shape it into a Hammerstone."},
-	{"id": "knap", "text": "3. With the hammerstone, knap one chert stone into a Stone hand axe and the other into Sharp flakes. A flake is your first knife."},
-	{"id": "fire_kit", "text": "4. Get ready for a fire before dark: a tinder bundle from birch bark and a Fire drill (2 dry sticks). Only dry wood lights."},
-	{"id": "fire", "text": "5. Light your fire: set the tinder down, add a few dry sticks and work the drill on it."},
+	{"id": "stones", "text": "1. Find a granite, quartzite or basalt cobble and 2 chert stones along a stream."},
+	{"id": "hammerstone", "text": "2. Strike the cobble on solid rock to shape a Hammerstone."},
+	{"id": "knap", "text": "3. Knap one chert stone into a Stone hand axe, the other into Sharp flakes."},
+	{"id": "fire_kit", "text": "4. Before dark: a tinder bundle from birch bark and a Fire drill (2 dry sticks)."},
+	{"id": "fire", "text": "5. Light your fire: set down the tinder, add dry sticks, then drill."},
 ]
 ## Said once, when the steps are over: the rest is found by looking.
-const AFTER := "You have fire. The rest is yours to find: press I at things to think about them, G for your journal and tech tree."
+const AFTER := "You have fire. Press I to think about things; G opens your journal and tech tree."
 const KNIFE_ITEMS := ["chert_flake", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
 

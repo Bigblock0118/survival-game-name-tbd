@@ -113,7 +113,7 @@ static func _hud(t) -> void:
 	text = st.update({"have": {}, "fire": true}, {})
 	hud.set_step(text)
 	t.check(text == "" and not st.showing() and not st.pending() and hud.step_text() == "", "lighting the fire ends the steps (Block, 2026-12-28)")
-	t.check(hud.tip_count() == before + 1 and str(hud._tips[-1][2]).contains("press I") and str(hud._tips[-1][2]).contains("G for your journal"),
+	t.check(hud.tip_count() == before + 1 and str(hud._tips[-1][2]).contains("Press I") and str(hud._tips[-1][2]).contains("journal"),
 		"and one line points at I and G")
 	st.skip()
 	t.check(st.update(none, {}) == "", "H with no step showing does nothing to the steps")
