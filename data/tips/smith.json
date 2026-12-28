@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the copper smith (FirstTips; form in data/tips.json; Block, 2026-12-28).",
+	"tips": {
+		"copper_smith": {"page": "copper_smith", "when": {"have": ["copper_cake", "copper_axe", "copper_knife", "copper_pick"]}, "text": "A smith at a band camp casts and mends copper tools for furs or food. Ask people at any camp the way."}
+	}
+}

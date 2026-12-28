@@ -138,7 +138,11 @@ static func _site_at(w: VoxelWorld, gen: WorldGenerator, x0: int, z0: int, level
 	var ws := func(u: int, v: int) -> int:
 		var q: Vector2i = at.call(u, v)
 		return w.base_water_surface(q.x, q.y)
-	# Across the channel out to banks as high as the dam's top.
+	var walls := func(u: int, v: int) -> bool:
+		var q: Vector2i = at.call(u, v)
+		return bank_holds(w, q, top)
+	# Across the channel out to banks as high as the dam's top (whole blocks:
+	# the dam runs on over a half-height bank top, packed into it).
 	var vs: Array[int] = []
 	for way in [-1, 1]:
 		var vv := v0 if way == 1 else v0 - 1
@@ -146,7 +150,7 @@ static func _site_at(w: VoxelWorld, gen: WorldGenerator, x0: int, z0: int, level
 		while true:
 			if steps > reach + int(c.get("max_width", 6)):
 				return {}
-			if int(ws.call(u0, vv)) < 0 and int(gh.call(u0, vv)) >= top:
+			if int(ws.call(u0, vv)) < 0 and bool(walls.call(u0, vv)):
 				break
 			if int(gh.call(u0, vv)) < 0:
 				return {}
@@ -169,7 +173,10 @@ static func _site_at(w: VoxelWorld, gen: WorldGenerator, x0: int, z0: int, level
 	var blocks: Array = []
 	for vv in vs:
 		var q: Vector2i = at.call(u0, vv)
-		for y in range(w.gen_height(q.x, q.y) + 1, top + 1):
+		var g := w.gen_height(q.x, q.y)
+		if g == top:
+			blocks.append(Vector3i(q.x, top, q.y))   # a half-height bank top, filled up
+		for y in range(g + 1, top + 1):
 			blocks.append(Vector3i(q.x, y, q.y))
 	# The lodge: a 2 x 2 mound two blocks high on the bank upstream.
 	var vl: int = vs.max() + 1
@@ -212,11 +219,20 @@ static func _holds(w: VoxelWorld, from: Vector2i, top: int, dam_cols: Dictionary
 			if seen.has(q) or dam_cols.has(q):
 				continue
 			seen[q] = true
-			var qh := w.gen_height(q.x, q.y)
-			if qh >= top or w.base_water_surface(q.x, q.y) >= top:
+			if bank_holds(w, q, top) or w.base_water_surface(q.x, q.y) >= top:
 				continue
 			todo.append(q)
 	return true
+
+
+## Does the generator's ground of column q stand to the top of block `top`,
+## so a pool at that height stops at it? A half-height top at `top` doesn't:
+## water fills its open upper half and runs on (WaterFlow, `Dams._open`).
+static func bank_holds(w: VoxelWorld, q: Vector2i, top: int) -> bool:
+	var h := w.gen_height(q.x, q.y)
+	if h > top:
+		return true
+	return h == top and not w.gen.gen_is_half(q.x, top, q.y)
 
 
 ## Lay the dams and lodges on filled chunk columns `cols` (Vector2i; all
@@ -243,7 +259,9 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 			if not w.in_bounds_block(v.x, v.y, v.z):
 				continue
 			var m := w.get_block(v.x, v.y, v.z)
-			if m != VoxelDefs.AIR and m != VoxelDefs.WATER:
+			if m == VoxelDefs.SUBDIV and w.is_half_block(v.x, v.y, v.z) and not w.is_wet_half(v.x, v.y, v.z):
+				pass   # a half-height bank top the dam is packed into
+			elif m != VoxelDefs.AIR and m != VoxelDefs.WATER:
 				continue
 			# Built on whole ground: a half-height block under it is filled up.
 			# Generator output: a chunk the player (or a pool) changed stays
