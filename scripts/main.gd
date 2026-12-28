@@ -1274,6 +1274,8 @@ func _update_hud(slow := true) -> void:
 	var info := _target_info()
 	var awp := _aimed_workpiece()
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
+	if not hud.target_low and player.target.get("kind", "") == "entity":
+		hud.target_low = Fighters.box_low(entities.get_entity(int(player.target["id"])), WorldOrigin.world_of(player))
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
 	elif bool(v.get("asleep", false)):

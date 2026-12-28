@@ -236,6 +236,8 @@ func _player_page() -> VBoxContainer:
 	_button(r1, "To the nearest taiga (flying)", func(): action.emit("to_taiga"))
 	var r2 := _row(p, "Sea")
 	_button(r2, "Wash a whale up on the nearest beach", func(): authority.debug_strand_whale(pid))
+	var rb := _row(p, "Enemies")
+	_button(rb, "Bring the ash-marked (bandits) now", func(): authority.debug_bandits(pid))
 	var r3 := _row(p, "Climate bands (flying)")
 	for what in BAND_JUMPS:
 		_button(r3, str(BAND_JUMPS[what][1]).capitalize(), func(): action.emit(what))

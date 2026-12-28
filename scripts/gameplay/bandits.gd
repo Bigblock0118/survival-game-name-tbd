@@ -88,6 +88,21 @@ static func step(a: GameAuthority, delta: float) -> void:
 
 ## A group comes for player `pid`: spawn_m off, on land, out of a band's
 ## reach. Returns the new entities' ids (empty when no spot was found).
+## Debug (F6, asked for by Kyle, 2026-12-28, to test them): bring a group to
+## the player now, whatever the day. Says why when none can come.
+static func debug_come(a: GameAuthority, pid: int) -> Array:
+	if not a.players.has(pid):
+		return []
+	var p: Vector3 = a.players[pid]["pos"]
+	if near_band(a, p):
+		a.feedback.emit(pid, "A band's camp is too near: the ash-marked keep away from it. Go farther off and try again.")
+		return []
+	var ids := come(a, pid)
+	if ids.is_empty():
+		a.feedback.emit(pid, "No land around you for them to come from. Try somewhere with more open ground.")
+	return ids
+
+
 static func come(a: GameAuthority, pid: int) -> Array:
 	var c := cfg()
 	var p: Vector3 = a.players[pid]["pos"]

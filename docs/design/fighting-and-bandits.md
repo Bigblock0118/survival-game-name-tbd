@@ -38,6 +38,8 @@ Numbers are in `data/fighting.json`, read and checked by `Fighters` (`Fighters.v
 - Each carries a weapon (`weapons`: clubs, a spear, a throwing stick) and maybe a thing or two of their own (`loot`), and wears hides with a wolf-fur cloak (`wear`) on the player body with a look of their own.
 - Striking one turns the whole group on the striker.
 - A player beaten to `yield_health` is robbed (`Bandits.rob`) of the `take_stacks` (3) stacks from hotbar, pack, pouch and off-hand that a band would give most for (`Settlements.unit_worth`), and the group leaves; gone once `despawn_m` (120 m) from every player.
+- F6 has "Bring the ash-marked (bandits) now" (`Bandits.debug_come`, asked for by Kyle, 2026-12-28, to test them): a group comes at once whatever the day, or a line says why not (a band's camp too near, no land around).
+- Looked at up close (within 3 m), a bandit or a fighting person drops the crosshair box low, as a woven workpiece does, so it doesn't hide their face (`Fighters.box_low`; from the try on Kyle's graphics card, 2026-12-28).
 - Not yet: the ash on their faces (their look waits for Kyle's preview), hidden camps of their own, bands rewarding players who drive them off (question 103406).
 
 ## Band raids (`BandRaids`, `scripts/gameplay/band_raids.gd`)

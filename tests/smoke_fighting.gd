@@ -86,8 +86,18 @@ static func _rules(t, a: GameAuthority, home: Vector3) -> void:
 		t._stand(s + Vector3(20, 0, 0))
 		t.check(not Bandits.may_come_for(a, 1), "never within reach of a band's camp")
 		t._stand(home)
+	var bx := {"type": "bandit", "pos": home}
+	t.check(Fighters.box_low(bx, home + Vector3(1.1, 0, 0)) and not Fighters.box_low(bx, home + Vector3(8, 0, 0)),
+		"the crosshair box drops below a bandit's face at arm's length only")
+	t.check(not Fighters.box_low({"type": "person", "pos": home}, home), "a calm person keeps the box where it was")
+	t.check(Fighters.name_of(bx) == "the ash-marked bandit", "one name for the ash-marked, written the same everywhere")
 	t.check(Bandits.chance(a, 1.0) > 0.0 and Bandits.chance(a, 1.0) < 0.5, "a small chance each hour (%.3f)" % Bandits.chance(a, 1.0))
 	var ids := Bandits.come(a, 1)
+	var dbg := Bandits.debug_come(a, 1)
+	t.check(not dbg.is_empty(), "F6 brings another group at once (%d)" % dbg.size())
+	t.check(ReplicaAuthority.args_ok("debug_bandits", []), "a co-op client's F6 bandit button reaches the host")
+	for i in dbg:
+		a.entities.remove(int(i))
 	var gr: Array = Bandits.cfg()["group"]
 	t.check(ids.size() >= int(gr[0]) and ids.size() <= int(gr[1]), "they come in twos and threes (%d)" % ids.size())
 	var all_follow := not ids.is_empty()
