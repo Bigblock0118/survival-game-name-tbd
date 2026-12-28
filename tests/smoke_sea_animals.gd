@@ -320,5 +320,14 @@ static func _sightings(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> voi
 			break
 	t.check(found != Vector2.INF and Sea.shore_dist(w, found.x, found.y) < -float(WhaleSightings.cfg()["open_m"]),
 		"whales are seen over open sea well out from the shore")
-	var inland := Vector3(shore.x + toward.x * 2000.0, 20.0, shore.y + toward.y * 2000.0)
-	t.check(WhaleSightings.pick_spot(w, inland, rng) == Vector2.INF, "no whale is seen from far inland")
+	# Inland is farther from any sea than a whale is ever looked for: the seas
+	# are wide, so straight on from one shore can come out at another.
+	var clear := float((WhaleSightings.cfg()["dist_m"] as Array)[1]) + 80.0
+	var inland := Vector3.INF
+	for m in range(300, 6000, 50):
+		var p := shore + toward * float(m)
+		if Sea.shore_dist(w, p.x, p.y) > clear:
+			inland = Vector3(p.x, 20.0, p.y)
+			break
+	t.check(inland != Vector3.INF, "there is land far from any sea")
+	t.check(inland != Vector3.INF and WhaleSightings.pick_spot(w, inland, rng) == Vector2.INF, "no whale is seen from far inland")
