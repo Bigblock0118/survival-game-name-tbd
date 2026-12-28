@@ -629,6 +629,14 @@ func _build_pause() -> void:
 			_world_pause_btn.pressed.connect(world_pause_pressed.emit)
 			_world_pause_btn.visible = false
 			box.add_child(_world_pause_btn)
+		if pair[0] == "Load last save (F9)":
+			# This world's testing tools (Cheats), above the ways out.
+			_cheats_box = CheckButton.new()
+			_cheats_box.name = "AllowCheats"
+			_cheats_box.text = "Allow debug / cheats"
+			_cheats_box.tooltip_text = "For this world. On: the F6 debug menu, Shift+T and flying with V work. Only the host can change it."
+			_cheats_box.toggled.connect(func(on: bool): cheats_toggled.emit(on))
+			box.add_child(_cheats_box)
 		if pair[0] == "Resume":
 			# Graphics, sound, accessibility (units, HUD size) and gameplay
 			# options, kept in user://settings.cfg (GameSettings).
@@ -642,12 +650,6 @@ func _build_pause() -> void:
 			bb.text = "Report a bug..."
 			bb.pressed.connect(open_bug_report)
 			box.add_child(bb)
-	_cheats_box = CheckButton.new()
-	_cheats_box.name = "AllowCheats"
-	_cheats_box.text = "Allow debug / cheats"
-	_cheats_box.tooltip_text = "For this world. On: the F6 debug menu, Shift+T and flying with V work. Only the host can change it."
-	_cheats_box.toggled.connect(func(on: bool): cheats_toggled.emit(on))
-	box.add_child(_cheats_box)
 	_pause.visible = false
 	_root.add_child(_pause)
 	options = OptionsPanel.new()

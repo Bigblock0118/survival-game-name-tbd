@@ -32,8 +32,10 @@ Do this in the branch's last merge of main before it is marked ready, not earlie
    ```
    Only the `save_version` line changes unless the branch changes generation.
    It can only be written on Linux.
-4. Say why in the branch's own report file in `docs/report/` and in the pull request, never in a shared list.
-5. Check who else takes a number: `python3 .github/scripts/pr_overlap.py --paths scripts/save/save_system.gd`.
+4. Add the step that carries the last version's saves forward in `SaveMigrations.steps` when the old data can be filled with safe values.
+   It is required once `SaveMigrations.PROMISED_FROM` is set (`docs/design/save-versions.md`).
+5. Say why in the branch's own report file in `docs/report/` and in the pull request, never in a shared list.
+6. Check who else takes a number: `python3 .github/scripts/pr_overlap.py --paths scripts/save/save_system.gd`.
 
 ## Before the merge
 
