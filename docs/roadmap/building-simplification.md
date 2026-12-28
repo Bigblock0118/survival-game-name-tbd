@@ -242,6 +242,18 @@ What a probe of main found (2026-12-28, not committed):
   The timber house's three framed walls (pull request 1074) take their wood too: the frame, braces and pegs are recoloured and the daub filling stays.
   Not yet: item icons, ground models and held models by wood, other wooden parts (doors, beams, posts, ladders), and a different grain pattern per wood.
   Checks: `tests/smoke_wood_blocks.gd`.
-- **Varied-house test: not started.**
-  L-shape, two storeys, round hut, overhang, mixed materials and odd roofs, each tried on main, with a picture of every house that worked or failed and a list of the rules that got in the way.
+- **Varied-house test: first results on main (pull request opened 2026-12-28; the options are questions 112401 to 112403, open).**
+  Each house was built through the real placing rules (`request_place`, one block at a time, in any order a player could use), on main after pull request 1124.
+  Pictures: `previews/varied-houses/` (earth and mixed, beams and thatch, refused stone).
+  What worked:
+  - Earth blocks (sod, dirt) make any shape a Solid shelter with no recipe: an L-shape, a round hut with a stepped-in dome and a flat lid, because they float beside any block.
+  - A mixed house (stone, log and plank courses with a sod lid) is a shelter, apart from one plank block at the lid's edge.
+  - A crafted-block room 5 x 3 is a shelter once three hewn beams run across it and the lid goes on top; a thatch gable roof laid straight on log walls is a shelter too.
+  What was refused (stone, log, plank and rough log blocks, and plank floors, all the same):
+  - A lid, an upper floor, an overhang or a stepped-in dome has nothing under it, so every block that is not directly over a wall is refused ("needs a wall, a post or solid ground under it"): 5 lid blocks on a small L-shape, 12 on the round dome, 20 on a one-block overhang, the whole upper floor of a two-storey house.
+  - A block over an open doorway is refused until the door is hung; then it goes on. The message says to lay a hewn beam, which is not the fix.
+  - A roof that sticks out past the walls makes the room check count the open space under it, so the house reads "partial" even with every wall up.
+  - A single-slope thatch roof leaves the room only partly covered (needs both slopes and a ridge).
+  - A tall wall of crafted blocks needs its lintel beam or door in before the next course.
+  Not tried: hip and valley roofs, gable roofs on an L-shape, ladders against a wall, stairs between two real floors.
 - Open: whether earth blocks should keep floating anywhere (question 105602).
