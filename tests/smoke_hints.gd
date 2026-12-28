@@ -127,8 +127,9 @@ static func _hafted(t) -> void:
 	have["stone_axe_head"] = 1
 	t.check(ProgressHints.hafted_hint(have)[0] == "hafted_haft" and ProgressHints.hafted_hint(have)[1].contains("haft"), "an axe head: a haft next")
 	have["haft"] = 1
-	t.check(ProgressHints.hafted_hint(have)[0] == "hafted_bind" and ProgressHints.hafted_hint(have)[1].contains("Hafted stone axe"),
-		"all three parts: bind them into a hafted stone axe")
+	var bind: Array = ProgressHints.hafted_hint(have)
+	t.check(bind[0] == "hafted_bind" and str(bind[1]).contains("hold R") and str(bind[1]).contains("off-hand") and not str(bind[1]).contains("press E"),
+		"all three parts: join them in the hands, holding R (they can't be hafted on a workpiece)")
 	var h := ProgressHints.new(false)
 	t.check(h.hint(_f(have, fire))["id"] == "hafted_bind", "the hint helper names the hafted part that is missing")
 	h.dismiss("hafted_cordage")
@@ -251,7 +252,11 @@ static func _building(t) -> void:
 	var h := ProgressHints.new(false)
 	var fire := {"fire": true}
 	h.hint(_f({"billet": 1, "hafted_stone_axe": 1}, fire))   # a fire, raw timber and a hafted tool: the shelter comes next
-	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("willow rods"),
+	var earth := h.hint(_f({"sod_block": 8}, fire))
+	t.check(earth["id"] == "shelter_earth" and earth["text"].contains("sod or dirt blocks") and earth["text"].length() <= 110,
+		"holding sod blocks: they place straight as walls and roof")
+	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("willow rods")
+		and h.hint(_f({}, fire))["text"].contains("wooden spade") and h.hint(_f({}, fire))["text"].length() <= 110,
 		"after a fire, the shelter hint names the cheap shelter and willow rods for wattle")
 	t.check(h.hint(_f({"withies": 12, "pole": 3}, fire))["id"] == "shelter_wattle", "poles and willow rods: a wattle panel next")
 	var tc := h.hint(_f({"wattle_panel": 2}, fire))
@@ -259,22 +264,20 @@ static func _building(t) -> void:
 		and tc["text"].contains("no rafters") and not tc["text"].contains("cordage"),
 		"walls: boughs or reed thatch straight onto a wall or upright next, no rafters or cordage asked for (guide, Roofs)")
 	t.check(h.hint(_f({"wattle_panel": 2, "rafter": 1}, fire))["id"] == "shelter_cover", "rafters alone don't skip the covering")
-	var close := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4, "cordage": 2}, fire))
-	t.check(close["id"] == "shelter" and close["text"].contains("door"), "walls and a covering: close the room with a door next")
-	var no_cord := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4}, fire))
-	t.check(no_cord["id"] == "shelter_door" and no_cord["text"].contains("cordage") and no_cord["text"].length() <= 110,
-		"walls and reed thatch but no cordage: the door line says a hurdle door wants cordage (shelter path review)")
-	t.check(h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4, "hurdle_door": 1}, fire))["id"] == "shelter", "a door carried: no cordage asked for")
+	var close := h.hint(_f({"wattle_panel": 2, "thatch_bundle": 4}, fire))
+	t.check(close["id"] == "shelter" and close["text"].contains("doorway is fine") and close["text"].length() <= 110
+		and not close["text"].contains("cordage"), "walls and a covering: close the sides; a door is a later upgrade")
 	t.check(h.hint(_f({"wall_log": 4}, fire))["id"] == "shelter_cover" and h.hint(_f({"cob": 8}, fire))["id"] == "shelter_cover"
 		and h.hint(_f({"mud_brick_block": 2}, fire))["id"] == "shelter_cover",
 		"wall logs, cob and whole wall blocks count as walls for the shelter hint (shelter path review)")
-	t.check(h.hint(_f({"brush_wall": 4}, fire))["id"] != "shelter_cover", "brush walls alone don't: a roof won't sit on them")
 	var brush := h.hint(_f({"brush_wall": 4}, fire))
-	t.check(brush["id"] == "shelter_brush" and brush["text"].contains("pole uprights") and brush["text"].contains("boughs") and brush["text"].length() <= 110,
-		"holding brush walls: stand pole uprights, set the walls between them and roof with boughs (Block, question 95103)")
+	t.check(brush["id"] == "shelter_brush" and brush["text"].contains("three sides") and brush["text"].contains("boughs")
+		and brush["text"].contains("from outside") and brush["text"].length() <= 110,
+		"holding brush walls: stand them on three sides and roof their tops with boughs (Block, question 95103)")
 	t.check(h.hint(_f({"boughs": 6, "pole_upright": 4}, fire))["id"] == "shelter_brush", "boughs and pole uprights point at the same cheap shelter")
-	t.check(ProgressHints.shelter_hint({})[1].contains("Cheapest shelter") and ProgressHints.shelter_hint({})[1].length() <= 110,
-		"the first shelter line names the cheap kind (Block, question 95103)")
+	var first: String = ProgressHints.shelter_hint({})[1]
+	t.check(first.contains("sod or dirt blocks") and first.contains("Brush walls") and first.length() <= 110,
+		"the first shelter line names earth blocks, then the cheap brush walls (Block, questions 95103 and 105101)")
 	h.dismiss("shelter_poles")
 	t.check(h.hint(_f({"withies": 1, "pole": 1}, fire))["id"] == "shelter_wattle", "hiding one shelter hint leaves the next ones")
 	var clay := h.hint(_f({}, {"held": "clay", "aim": "voxel"}))
