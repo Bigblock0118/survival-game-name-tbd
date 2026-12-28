@@ -21,3 +21,22 @@ Measured in a cloud container (4 threads), the same 66 to 271 surface chunks nea
 | Height from brightness | about 0.03 s once, when the game starts |
 | Triangles, texture layers, video memory | unchanged: the block pictures were already kept with an unused alpha channel |
 
+On Block's PC (RTX 4070, about 1640 x 925), graphics card time per frame of about 3.5 to 5 ms, each part against the same frame without it (`docs/benchmarks/block/look_bench_2026-12-28T14-59-17.txt` for Medium, `look_bench_2026-12-28T15-04-38.txt` for High):
+
+| Part | Medium | High |
+|---|---|---|
+| Block shader (relief, land tone, turned tiles, damp banks) | under 0.1 ms | 0.1 to 0.2 ms |
+| The same in rain, with puddles | nothing measurable | nothing measurable |
+| Ambient occlusion | about 0.45 ms, new on Medium | 0.5 to 0.65 ms, it was on before |
+| Rings at trunks and stones | nothing measurable | about 0.1 ms at most |
+| AgX tone mapper | nothing measurable | nothing measurable |
+
+Ambient occlusion on Medium is the one part a slow card would feel, and it can be switched off by itself in the graphics options.
+It hasn't been measured on a slow card, and the sky's share of the shade wasn't measured by itself.
+
+## Found on the graphics card
+
+The first pictures had small white glowing spots.
+At the rim of a far block top, anti-aliasing read the corner shading from past the face, where it runs below 0, and bloom spread the broken pixel.
+The shader now keeps it within 0 and 1, and all nine pictures were taken again without a spot.
+The software renderer in a cloud container doesn't show this fault.
