@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://chptcukowymwv"
+path="res://.godot/imported/wood_log.png-b8e103d5eb4ea4d62a80890d6cb0b69d.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_log.png"
+dest_files=["res://.godot/imported/wood_log.png-b8e103d5eb4ea4d62a80890d6cb0b69d.image"]
+
+[params]
+

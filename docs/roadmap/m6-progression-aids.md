@@ -58,7 +58,8 @@ Numbers live in `data/discovery.json`.
    - **A tech tree page beside the journal (asked for by Kyle, 2026-12-24):** "a tech tree that opens up with the new things you pick up; it will unlock the thing it can be used to craft with".
      Decided by Kyle (2026-12-24): the tree only reveals; crafting stays open and so does every other guide page (Block's question 8 stands).
      First draft on main (pull request 728; `TechTree`, `docs/design/progression-aids.md`): each thing picked up or made opens the recipes it goes into, a recipe unlocks once everything it needs has been come across, and needs not found yet show as ???.
-     Open: questions 4120 to 4122 (`docs/questions/q4120-tech-tree.md`).
+     Decided by Block (2026-12-28, question 4122): a tips line "Unlocked: ... (field guide)" the first time a recipe unlocks, at most one a minute. First draft on main (pull request 1118; `UnlockNotes`, `scripts/ui/unlock_notes.gd`; as-built questions 111801 and 111802).
+     Open: questions 4120 and 4121 (`docs/questions/q4120-tech-tree.md`).
    - **A drawn tech tree (asked for by Block, 2026-12-26, plan approved on a card the same day: "Build it, reveal-only"):** "a true tree showing what each tool unlocks and growing to aid direction to progress, toggleable settings to only show certain segments".
      First draft on main (pull request 917): the same page drawn as boxes joined by lines, laid out by making step (`CraftOrder`), a Show choice (next steps, what I have found, the whole tree), segment toggles, and a click on a box showing what it needs and opens.
      Still reveal-only: nothing is locked (Kyle's design and Block's question 8 stand).
@@ -66,6 +67,9 @@ Numbers live in `data/discovery.json`.
      This replaces his answers of 2026-12-27 to questions 91701 (finished goods on by default) and 91702 (a line from every tool that can do the work).
      First draft on main (pull request 1031); Block looked at the picture and said "all good" (2026-12-28).
      The list stays as the page's second view; Kyle's data (`TechTree.known`, the recipe graph) is reused unchanged.
+     Asked for by Block (2026-12-28): keep the current style and polish it, and "the tech tree needs a lot more polishing then the inventory system"; the polished page is first draft on main (pull request 1128).
+     Block on the polished look (2026-12-28): "That looks good, the goal is to keep it covering all progression, but still be easy enough to follow to be useful without much effort. If that holds true with the actual in game systems I'm happy."
+     So the tree carries what the recipes cannot say (the same pull request): tin, bronze, iron behind a bronze pick and hammer, the bloomery, the forge, the kiln and lime, copper smelting with its charcoal and tongs, fire drills, workstations and mills; a system added later adds its steps to `data/discovery.json` "tech_graph".
 5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
    Block approved the preview (2026-12-17, "Go").
    - **Built (first draft, branch `claude/project-thread-av4bjk`):** numbers in `data/discovery.json` "clues".

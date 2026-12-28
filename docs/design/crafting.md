@@ -54,6 +54,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     The last recipe chosen from each stock item is kept in the player (`craft_last`, saved with the player) and heads the list; laying that stock again sets the piece to it at once (E still changes it before the first strike).
     The crosshair box names the likely craft (`CraftChoices.likely`: last pick, then the field guide's early loop, then what the held tool starts and isn't carried yet) for stock in hand at a spot to lay it and for an unchosen workpiece.
     Naming the likely craft builds rows only for ready recipes, in the full list's order (pull request 945).
+  - Worked place by place (Block, 2026-12-28; [hand moves](hand-moves.md)): the steps recipes listed in `data/hand_moves.json` show a mark for each hit of their stage, and a swing works the marked place it is aimed at, on the ground and in the hands.
+    Every other steps recipe counts held swings as before.
   - Assembly in the hands (Block, 2026-12-19; `HandAssembly`, `request_hand_work`): with a recipe's stock in one hand and a part it uses in the other (an axe head and a haft), holding R works the steps recipe swing by swing with no workpiece and no list.
     Tool stages use the best carried tool for the action, which wears; optional glue runs when its items are carried; a fire stage needs a fire beside the player.
     Nothing is taken until the last swing, when the off-hand's part goes first; the piece's quality is worked out as on a workpiece on the recipe's lowest surface.

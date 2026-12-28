@@ -16,7 +16,7 @@
 						"[b]Anvils.[/b] Peck a granite or basalt slab flat and grind its face true into a {item:stone_anvil|stone anvil} ({recipe:stone_anvil_granite}). Set it down beside the forge and lay hot work on its face. Later beat six {item:iron_bloom|iron blooms} together on it into an {item:iron_anvil|iron anvil} on a stump ({recipe:iron_anvil}): work on iron takes fewer blows and comes out better.",
 						"[b]Reading the glow.[/b] An iron piece has a heat of its own, shown by its glow and on the target line. Each heating turn brings it toward the forge's heat; each hammer blow cools it, and it cools in the air too. Hammered below a red heat it cracks and gathers flaws; left in a roaring fire too long it burns, throwing white sparks. Both cost the finished piece quality.",
 						"[b]Back into the fire.[/b] When the glow dulls to red, hold left mouse on it with an empty hand to put it back in the fire for a heat, then take up the hammer again. Smith's tongs carried halve the blows, so it cools less between heats.",
-						"[b]The trip hammer.[/b] A mill's trip hammer draws iron bars into sheet and beats blooms into bars, but only with a forge hearth burning, blown, right beside it: iron goes under it hot.",
+						"[b]The trip hammer.[/b] A mill's trip hammer draws iron bars into sheet and beats blooms into bars, but only with a forge hearth burning, blown, right beside it: iron goes under it hot. It needs no bronze hammer for a bloom, and chutes can feed it.",
 						"[b]Taking it down.[/b] Hold E on a cold forge with no fuel in it: every block and the tuyere come back whole. Hold E on an anvil with no work on it to pick it up."
 					]
 				}

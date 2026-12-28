@@ -57,7 +57,8 @@ static func _sledge_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 	# short tow rope hidden) running about 2 m ahead to hand height.
 	var pack := _hauler_pack(ev, "wooden_sled", root, 0.0, ["Tow_rope_preview", "Tow grip"])
 	if pack != null:
-		root.add_child(VoxelShapes.cached_node("hauler.traces", _traces_mesh))
+		if not e.has("ox"):   # an ox's traces are drawn on its yoke (CattleModels)
+			root.add_child(VoxelShapes.cached_node("hauler.traces", _traces_mesh))
 		if Storage.used(e) > 0:
 			var heap := VoxelShapes.cached_node("hauler.heap", _heap_mesh)
 			heap.position = _cargo_at(ev, pack)
@@ -115,7 +116,7 @@ static func _hauler_pack(ev: EntityViews, file: String, root: Node3D, back: floa
 
 ## What a hauler shows besides moving: a load (1) and a lashed log (2).
 static func _hauler_state(ev: EntityViews, e: Dictionary) -> int:
-	return int(Storage.used(e) > 0) + (2 if e.has("log") else 0) + 4 * Lifting.cargo_of(e).size()
+	return int(Storage.used(e) > 0) + (2 if e.has("log") else 0) + 4 * Lifting.cargo_of(e).size() + (64 if e.has("ox") else 0) + 128 * Carts.wheels_of(e).size()
 
 
 ## A log lashed onto a hauler (Haulers, question 151): lying along it, its

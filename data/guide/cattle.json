@@ -1,0 +1,82 @@
+{
+	"_about": "Field guide page for cattle, (Block, 2026-12-28 and question 333; Cattle, Leading, Draft; docs/design/cattle.md and draft-animals.md). Keep it in step with data/animals.json husbandry.cattle and husbandry.leading.",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "cattle",
+					"title": "From aurochs to cattle",
+					"text": [
+						"Aurochs are the great wild oxen of the wildwood, far to the south (see {entry:wildwood|the wildwood}). Keep them and breed them, and in a few generations you have cattle.",
+						"[b]Catching them.[/b] Grab an {item:aurochs_calf} with E and get clear of its mother, or drive grown ones with {item:drive_fence|drive fences} into a pen, or into a pit where two arms of fence meet, as you would goats (see {entry:husbandry|keeping animals}). A grown one charges if you come close or hurt it, so give the herd plenty of room.",
+						"[b]Feeding.[/b] They eat {item:cut_grass}, {item:straw}, greens, {item:weeds}, {item:leaf_litter}, grain and {item:linseed_cake}. Such a big animal eats about twice what a goat does, and needs more room in the pen before it breeds.",
+						"[b]Taming.[/b] Each time you feed one by hand it gets more used to you, a calf quicker than a grown one. The box under the crosshair shows how tame it is. One caught in the wild only ever gets part of the way.",
+						"[b]Breeding tamer ones.[/b] A calf born in your pen starts out as tame as its parents had become, and hand feeding takes it further than them. So feed them all by hand, and keep the tamest to breed from. After two generations or so the calves are cattle, not aurochs, and theirs will be as tame as can be. A herd nobody feeds by hand stays wild.",
+						"[b]Milk.[/b] A cow that has had a calf in your pen gives far more milk than a goat, but she must be at least half tame before she stands still for it. Right-click a water container onto her. See {entry:dairy|milk and cheese}."
+					]
+				},
+				{
+					"id": "draft_animals",
+					"title": "Leading animals and ox teams",
+					"text": [
+						"Goats, sheep and cattle can walk home on a rope, and a tame ox can pull far more than you can. It takes a grown animal that you keep and have fed by hand until it trusts you (see {entry:cattle|from aurochs to cattle}).",
+						"[b]The halter.[/b] Knot a {recipe:rope_halter|rope halter} from rope, with no tools at all. Right-click it onto a kept grown goat, sheep, aurochs or cow. One that is still too wild shies away, so feed it by hand a few more times.",
+						"[b]Leading.[/b] Press E on one with a halter to take its rope, and it walks after you. You can lead two at once. Go too far ahead, swim or fall, and the rope slips out of your hand. Press E again to tie it up: it grazes round that spot and doesn't run off, but it still needs food and water.",
+						"[b]The yoke.[/b] Carve an {recipe:ox_yoke|ox yoke} once you have a copper knife or chisel. Right-click it onto a cow that wears a halter. It has to be much tamer for this than for the halter, so it is usually one born in your pen. Goats and sheep are too small to pull.",
+						"[b]Pulling.[/b] Lead the yoked one beside a {item:plank_sledge|plank sledge} and press Shift+E on the sledge to hitch it, and again to unhitch it. Lead the ox and the sledge comes along, with nearly three times the load you could drag yourself. A heavy load slows it, and trails, snow and frozen ground help it as they help you (see {entry:haulers|haulers}). Tie the ox up and it waits in its traces.",
+						"[b]Packs.[/b] A {recipe:pack_saddle|pack saddle} is lashed from poles over a grass pad, with no tools. Right-click it onto a fairly tame aurochs or cow that wears a halter. Then lift a full {item:storage_basket|storage basket}, box or jar with Shift+E and right-click it onto the saddle, one for each side. Rough ground, brush and hills don't slow a pack animal the way they slow a sledge, so it suits country with no trail, though it carries far less. Food in the baskets still spoils.",
+						"[b]Taking things off.[/b] Hold E on the animal: what it carries comes off first, one at a time into both hands, then the pack saddle, the yoke and the halter."
+					]
+				},
+				{
+					"id": "ox_carts",
+					"title": "Ox carts and roads",
+					"text": [
+						"An ox cart carries far more than a sledge, but only where it can roll. Your first one comes with the Bronze Age, and it is the reason to build roads.",
+						"[b]The wheels.[/b] Make {recipe:cart_wheels|a pair of cart wheels} on a stone or an anvil. The boards are sawn round, so you need a {item:bronze_saw|saw}, and the pins that hold the wheels on are bronze or iron.",
+						"[b]Putting it together.[/b] Build the {recipe:cart_bed|cart} itself, with its axle and shafts, and set it down where it has room. Right-click a {item:cart_wheel|cart wheel} onto it for each side.",
+						"[b]Hitching.[/b] You can't pull a cart yourself. Lead a yoked ox up to it (see {entry:draft_animals|leading animals and ox teams}) and press Shift+E on the cart. Press Shift+E again to take the ox out. Load it through its panel with E, and set up to four full baskets, boxes or jars on it with right click.",
+						"[b]Roads.[/b] On a road the ox walks at its own pace. A path worn hard by many feet counts as one, and so do packed earth and gravel you ram down yourself (see {entry:first_shelters|tamping}), stone or brick paving, and planks. A lighter trail is nearly as good. Open grass halves its pace, and tall grass and stony or wooded ground are slower still.",
+						"[b]Mud and rain.[/b] Mud, peat and bog hold the wheels, and long rain turns open ground heavy. A road stays firm in the wet, and frozen ground carries a cart better than soft ground does. Snow slows it: use a sledge then.",
+						"[b]Hills.[/b] The wheels roll over a half-block step without slowing, up or down. At a whole block the ox has to heave the cart over, and that goes at a crawl. A step of two blocks stops it. The box under the crosshair names the ground it stands on. On a hill you cross often, a road of half steps saves a lot of time.",
+						"[b]Taking it apart.[/b] Empty it and unhitch the ox. Hold E takes the wheels off one at a time, then the cart itself."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"cart": ["ox carts"],
+		"carts": ["ox carts"],
+		"wheel": ["ox carts", "treadwheel"],
+		"road": ["ox carts", "trails"],
+		"roads": ["ox carts", "trails"],
+		"wagon": ["ox carts"],"pack": ["draft animals"], "saddle": ["draft animals"], 
+		"cow": [
+			"cattle"
+		],
+		"cows": [
+			"cattle"
+		],
+		"ox": [
+			"cattle",
+			"draft animals"
+		],
+		"halter": [
+			"leading",
+			"draft animals"
+		],
+		"yoke": [
+			"ox",
+			"draft animals"
+		],
+		"bull": [
+			"cattle"
+		],
+		"tame": [
+			"cattle",
+			"dog"
+		]
+	}
+}

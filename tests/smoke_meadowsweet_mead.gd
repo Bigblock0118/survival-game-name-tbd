@@ -38,3 +38,33 @@ static func run(t) -> void:
 			t.check(not BerryMead.brewing(a, st), "finished ordinary mead refuses flowers")
 		a.entities.remove(id)
 	t._clear_inv()
+	_check_drinks(t, a)
+
+
+static func _check_drinks(t, a: GameAuthority) -> void:
+	var v := a.vitals(1)
+	var saved := v.duplicate(true)
+	var tops := float(Remedies.remedy_of("meadowsweet_tops")["eases_h"])
+	var mature := a.clock.hours - float(Bees.mead_cfg()["ferment_hours"]) - 1.0
+	for kind: String in ["meadwort", "flower_mead", "honey_water", "plain_mead", "young", "flower_must"]:
+		var jar := Quality.make_stack("water_jar")
+		jar["water_l"] = 0.1
+		if kind in ["flower_mead", "flower_must"]:
+			jar["liquid"] = kind
+		else:
+			jar["brew_h"] = mature if kind in ["plain_mead", "meadwort"] else a.clock.hours
+			jar["brew_kcal"] = 200.0
+			if kind in ["young", "meadwort"]:
+				jar["liquid"] = "meadwort"
+		a.give_stack(1, jar)
+		v["water"] = 50.0
+		v.erase("eased_h")
+		var result := WaterContainers.drink(a, 1, t._addr_of("water_jar"))
+		var expected := 0.0
+		if kind in ["meadwort", "flower_mead"]:
+			expected = float(Liquids.defs()[kind]["eases_h"])
+			t.check(expected > 0 and expected < tops, kind + " is milder than the tops")
+		t.check(result.get("ok", false) and float(v.get("eased_h", 0.0)) == expected, kind + " gives the expected relief on the last sip")
+		t._clear_inv()
+	v.clear()
+	v.merge(saved)

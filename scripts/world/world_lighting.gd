@@ -40,6 +40,13 @@ var _view_m := 160.0
 ## Sea fog where the eye is, 0-1, eased (SeaFog; Kyle, question 4954).
 var sea_fog := 0.0
 var fog_wanted := true   # the F6 Fog switch: off hides every kind of fog (Kyle, 2026-12-26)
+## Under water (UnderwaterView, which sets these; Kyle, 2026-12-28): how far
+## the look has come in (0-1), the water over the eye and whether it is the sea.
+var under := 0.0
+var under_depth := 0.0
+var under_salt := false
+var under_river := 0.0   # 0 a lake or pond .. 1 running water
+var _under_was := false
 var _sea_fog_target := 0.0
 var _sea_fog_t := 0.0
 ## The whiteout where the eye is, 0-1, eased (Blizzards; Kyle, 2026-12-28).
@@ -199,6 +206,7 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	_mist_y = target_y if is_nan(_mist_y) else lerpf(_mist_y, target_y, clampf(delta * 0.3, 0.0, 1.0))
 	env.fog_height = _mist_y
 	env.fog_height_density = float(fc["mist_density"]) * float(s["mist"])
+	_go_under(s)
 	_update_sky(s)
 	_hours = total_hours
 	_eye_z = eye_pos.z
@@ -209,6 +217,32 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	var secs := float(ey["dark_s"]) if target > eye else float(ey["light_s"])
 	eye = lerpf(eye, target, clampf(delta / maxf(0.01, secs) * 3.0, 0.0, 1.0)) if delta > 0.0 else target
 	env.tonemap_exposure = float(SkyLight.cfg().get("exposure", 1.0)) * eye
+
+
+## The light under water: the murk instead of the air's fog and mist, and the
+## sun, moon and sky's light dimmed and coloured by the water over the eye.
+## Works on what `update` has just set, so nothing of it is left once out.
+func _go_under(s: Dictionary) -> void:
+	if under <= 0.0:
+		if _under_was:
+			_under_was = false
+			env.fog_aerial_perspective = float(SkyLight.cfg()["fog"]["aerial_perspective"])
+		return
+	_under_was = true
+	var lk := UnderwaterView.look(under_depth, under_salt, UnderwaterView.daylight_of(s) * clampf(cave_sky, 0.0, 1.0), under_river)
+	var left: float = lk["left"]
+	var tint: Color = lk["tint"]
+	env.fog_density = lerpf(env.fog_density, float(lk["density"]), under)
+	env.fog_light_color = env.fog_light_color.lerp(lk["colour"], under)
+	env.fog_light_energy = lerpf(env.fog_light_energy, 1.0, under)
+	env.fog_sun_scatter = lerpf(env.fog_sun_scatter, 0.0, under)
+	env.fog_sky_affect = lerpf(env.fog_sky_affect, 1.0, under)
+	env.fog_aerial_perspective = lerpf(float(SkyLight.cfg()["fog"]["aerial_perspective"]), 0.0, under)
+	env.fog_height_density *= 1.0 - under
+	env.ambient_light_color = env.ambient_light_color.lerp(env.ambient_light_color * tint, 0.6 * under)
+	env.ambient_light_energy *= lerpf(1.0, left, under)
+	sun.light_color = sun.light_color.lerp(sun.light_color * tint, 0.6 * under)
+	sun.light_energy *= lerpf(1.0, left, under)
 
 
 ## The turning sky (Kyle, 2026-12-24): the field's turn, its latitude and the

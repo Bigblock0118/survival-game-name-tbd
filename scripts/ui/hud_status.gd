@@ -71,7 +71,7 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 		if not next.is_empty():
 			out.append([next[0], BAD if next[2] else WARN, next[1]])
 	if v.get("asleep", false):
-		out.append(["Asleep", GOOD, "Time runs faster while you sleep. Z gets you up."])
+		out.append(["Asleep", GOOD, KeyBinds.words("Time runs faster while you sleep. Z gets you up.")])
 	return out
 
 
