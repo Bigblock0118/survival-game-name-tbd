@@ -19,7 +19,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       First draft on branch `claude/project-thread-e62qbz` (pull request 781); wearing them waits on question 4958.
 4953. **How do the tides cut you off?** Answered by Kyle, 2026-12-24 (recommended).
       Shoal sandbanks lie bare at every low tide, not only at spring tides, and the status line says when the tide turns, so you are warned before it comes back in.
-      Not built yet; the shoals are in pull request 627.
+      Tide-turn warning first draft on main (pull request 937, `TideWatch`); the shoals are on main (pull request 627).
 4954. **What is sea fog like?** Answered by Kyle, 2026-12-24 (recommended).
       Fog banks over the cold sea on calm spring and early summer mornings, drifting up to about 300 m inland, with about 40 m of sight inside one.
       Not built yet.
