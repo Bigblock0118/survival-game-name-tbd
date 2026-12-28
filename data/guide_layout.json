@@ -34,6 +34,7 @@
 			"pages": [
 				"first_day",
 				"reading_hud",
+				"keys",
 				"hands_belt",
 				"carrying",
 				"lifting",

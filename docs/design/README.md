@@ -29,6 +29,7 @@ Systems, one file each:
 - [Capture tool for trailer shots](capture-tool.md): a developer tool in `tests/capture/` that boots the game, hides the HUD and hands, and flies scripted camera shots from `shots.json` for Godot's Movie Maker (`capture_shots.gd`, `capture_path.gd`).
 - [Cave camps and cave paintings](cave-camps.md): rare old camps under rock shelters and deep in karst chambers, their hearth, leaf bed and things left, paintings on the rock copied into the journal (`CaveCamps`).
 - [Caves, fissures and rock shelters](caves.md): karst systems, fissures, rock shelters, sea caves, formations, finds, darkness underground, cave air.
+- [Changeable keys](key-binds.md): named actions instead of keys (`KeyBinds`), Esc → Options... → Keys (`KeysTab`), hints and badges that show the player's own keys, the gamepad following a moved key.
 - [Character customization](character-look.md): skin tone, hair colour and style, beard, eyes, height and build beside the body (`PlayerLook`, `PlayerHair`, `PlayerFace`), chosen once per world on the character creator, then locked (`CharacterCreator`, `LookPicker`).
 - [Chunk streaming and active areas](chunk-streaming.md): meshing near players, entity tiles, active areas, cure catch-up, quiet edits.
 - [Classes (trades)](classes.md): ten classes chosen on the character creator with the look, each with a skill head start, small strengths and a weakness read where each system decides, and its own starting tunic and face paint (`Classes`, `ClassClothes`, `data/classes.json`).
