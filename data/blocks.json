@@ -308,6 +308,9 @@
 		{"name": "coal", "label": "Coal", "solid": true, "ground": true, "harvest": "stone", "breaks_to": "coal_rubble", "toughness": 1.8, "insulation": 0.45, "color": [0.17, 0.17, 0.19]},
 		{"name": "coal_rubble", "label": "Broken coal", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "coal", "falls": true, "repose": 1, "insulation": 0.35, "color": [0.19, 0.19, 0.21]},
 		{"name": "coal_half", "label": "Coal", "half_of": "coal", "harvest": "none", "toughness": 1.8, "color": [0.17, 0.17, 0.19]},
-		{"name": "rough_log_block", "label": "Rough log block", "shape": "rough_log_stack", "drops": "rough_log_block", "carries": true, "seals": true, "covers": true, "insulation": 0.3, "color": [0.34, 0.27, 0.2]}
+		{"name": "rough_log_block", "label": "Rough log block", "shape": "rough_log_stack", "drops": "rough_log_block", "carries": true, "seals": true, "covers": true, "insulation": 0.3, "color": [0.34, 0.27, 0.2]},
+		{"name": "framed_wall", "label": "Framed wall", "shape": "full_block", "drops": "framed_wall", "carries": true, "seals": true, "covers": true, "insulation": 0.7, "color": [0.55, 0.45, 0.33]},
+		{"name": "framed_braced_wall", "label": "Braced framed wall", "shape": "full_block", "drops": "framed_braced_wall", "carries": true, "seals": true, "covers": true, "insulation": 0.7, "color": [0.5, 0.4, 0.29]},
+		{"name": "framed_plank_wall", "label": "Framed plank wall", "shape": "full_block", "drops": "framed_plank_wall", "carries": true, "seals": true, "covers": true, "insulation": 0.55, "color": [0.52, 0.42, 0.3]}
 	]
 }
