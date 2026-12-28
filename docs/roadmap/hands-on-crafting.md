@@ -24,10 +24,12 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Partly built:** the rest of slice 3, those 18 crafts, is a first draft on main (pull request 1173): [design](../design/pitch-and-paint.md), [report](../report/2026-12-28-pitch-moves.md).
   Pitch, tar, salve and paint had no quality to lower, so bad work gives a poor batch that works less well: picked by the project's coordinator (a Claude session); Block can change it.
   Shown a video and test build 11 with that in it, Block answered "that looks good" (2026-12-28).
+- **Decided (Block, 2026-12-28, on a card):** stone, bone and metal are built as the short plan below says ("Build it as planned"): stone and bone first, then copper and bronze, each with a video and a test build before it is asked to merge.
+- **Partly built:** the first half of slice 4, 71 stone, bone, antler, shell and tusk crafts, is a first draft on main (pull request NNNN): [design](../design/stone-and-bone.md), [report](../report/2026-12-28-stone-moves.md).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
-- Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), as built until a playtest.
-- Next step: a short plan for slice 4, stone and grinding (with the metal tools' glue), for Block to approve before it is built.
+- Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), and for stone and bone questions NNNN01 and NNNN02 ([`qNNNN00-stone-moves.md`](../questions/qNNNN00-stone-moves.md)), as built until a playtest.
+- Next step: the second half of slice 4, copper and bronze (37 crafts: casting's grinding and hafting, cold-worked copper, re-edging), as planned below.
 - Open: cob, mortar, plaster and limewash (slice 3's clay, on main) have no quality either, so rough work on them costs nothing although the game says it does; a poor batch could cover them too.
   What Block finds when playing slices 2 and 3 from main is fixed alongside it.
 - The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.
@@ -105,6 +107,32 @@ It covers 18 crafts, and follows clay: one gold place at a time, left click does
 - Recipes, amounts and saves stay as they are.
 - Left for later: metal tools, whose glue step goes with their grinding in slice 4, and jam and honey bread, which are cooking.
 - It comes to Block as a short video and a test build before it is asked to merge.
+
+## Stone, bone and metal (slice 4; plan approved by Block, 2026-12-28)
+
+The short plan as Block approved it, before it was built (Block's rule, 2026-12-28: "approved short spec first").
+It covers 108 crafts in two pull requests, stone and bone first (71), then copper and bronze (37).
+The player holds left click and goes from mark to mark, as with hides; one place shows in gold at a time where order matters.
+
+| Crafts | What the player does | What can come out worse |
+|---|---|---|
+| Stone moulds (15) | Chip along the drawn outline until the hollow is open, then rub the hollow until it is smooth | A hollow left rough |
+| Querns, mortars, anvils, millstones, stone blocks, slates and other slabs (20) | Knock off each high spot, which stands up from the face; then rub the face until it is even | Going on chipping a place that is flat already leaves a dent |
+| Ground axe and adze heads (2) | Knock the ridges down, rub both faces from dull to polished, then draw the edge along the wet slab | A patch left dull, an edge skipped |
+| Flakes, scrapers, points and re-edged stone tools (13) | Strike or press along the edge, one small flake after another | A skipped place leaves the edge uneven |
+| Bone, antler, shell and tusk (21) | Groove or whittle along the line, then rub the tip and barbs sharp on the stone | A barb or patch left rough |
+| Copper and bronze tools (14) | Hammer along the cast edge from one end to the other, rub it bright, then seat the head, dab pitch and bind it | A dull place on the edge, a skipped wrap |
+| Nails, wire, awls, hooks, beads and the copper pot (11) | Hammer along the piece, which grows longer or thinner under each blow | A thick place left in |
+| Re-edging copper and bronze (12) | Hammer the blunt places thin again | A blunt place left |
+
+- Worse work only lowers the quality, and nothing is lost (question 109103).
+  Knapping a stone to its outline stays as it is and can still break; this slice only covers the steps after it.
+- Copper going brittle from too much hammering stays as it is, counted in blows as now.
+- Each craft takes the time it does now, and practice lets one stroke cover two or three places (question 109102).
+  The longest are the ground axe and adze heads, about a minute each: rubbing goes on while the button is held, so it is a sweep, not 48 clicks.
+- Recipes, amounts and saves stay as they are.
+- Left out: hot iron and copper on the anvil, which has its own hand smithing (pull request 1089), and mills, carts and other big things, which are slice 5.
+- Each half comes to Block as a short video and a test build before it is asked to merge.
 
 ## How it would be built
 

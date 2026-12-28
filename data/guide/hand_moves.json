@@ -17,7 +17,9 @@
 						"[b]Clay, cob and daub.[/b] These are formed the way {entry:pottery|pots} are coiled. The finished shape stands in gold. Left click lays the next piece out to the gold line: a strip of a {recipe:unfired_axe_mould|mould}, a ring of a furnace wall, a brick, or half the heap folded over. Then right click smooths it in. Laid wide of the line it is uneven, and laid over a piece you haven't smoothed it leaves a seam.",
 						"[b]Pitch, tar and paint.[/b] These are worked on a flat stone, one gold place at a time. For {recipe:spruce_pitch|pitch} and {recipe:resin_salve|resin salve}, lay the resin by a fire and left click each lump to push it to the warm side. When it shines it is done: work a shining lump again and it scorches. Then fold in the ash, ochre, wax or fat like clay. For {recipe:birch_tar|birch tar}, roll the bark up, then scrape each strip of tar out to its gold ends. For {recipe:red_paint|paint}, grind round on the gold ring, wider each time, until no streaks are left. Work it badly and you get a [b]poor batch[/b]: it glues more weakly, heals less or paints a fainter mark, and keeps to its own stack.",
 						"[b]Bark boxes, tubs and pails.[/b] Hold the left mouse button and go from mark to mark: fold the sides up, pierce and stitch round the rim, then run pitch down each corner. {item:arrow|Arrows}, darts, the {recipe:sickle} and the tooth chisel are put together in your hands.",
-						"[b]Mistakes.[/b] A loose place lowers the quality a little. It never costs you the piece. The box under the crosshair lists loose and thin places with the other things that move the quality.",
+						"[b]Stone.[/b] A {recipe:saddle_quern|quern}, an anvil or a stone mould is struck first and rubbed after. High spots stand up from the face: strike each one down and leave it, for striking a flat place again dents it. For a {recipe:axe_mould|mould}, chip along the dark outline from the gold mark and the hollow opens behind you. Then rub it from the gold mark on until it is even. Flakes and points are struck down to their outline, and their edge is worked in turn from one end to the other. The {recipe:grind_axe_head|ground axe} is rubbed all over and then along its edge, so keep the button held and go slowly from mark to mark.",
+						"[b]Bone, antler, shell and tusk.[/b] The dark part is what has to go: cut it away at the marks, in any order, until only the {recipe:bone_awl|awl}, needle or barbed point is left. Then rub its point sharp in turn. [b]Blunt stone tools[/b] get their edge back the same way, and a place you skip leaves the edge uneven.",
+						"[b]Mistakes.[/b] A loose, dented or uneven place lowers the quality a little. It never costs you the piece. The box under the crosshair lists loose and thin places with the other things that move the quality.",
 						"[b]Practice.[/b] As your {entry:skill|skill} grows, one stroke covers two places and later three, so a tenth stake goes much faster than the first."
 					]
 				}
@@ -27,6 +29,7 @@
 	"search_words": {
 		"hand moves": ["working a piece", "marks"],
 		"loose wrap": ["loose place", "winding"],
+		"dent": ["strike", "stone"],
 		"scorched": ["pitch", "resin"]
 	}
 }
