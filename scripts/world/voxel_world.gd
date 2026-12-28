@@ -1908,7 +1908,7 @@ func pop_dirty() -> Array:
 func ground_height_at(x: float, z: float, from_y: float) -> float:
 	var mx := floori(x * 2.0)
 	var mz := floori(z * 2.0)
-	var my := floori(from_y * 2.0)
+	var my := mini(floori(from_y * 2.0), size_blocks.y * 2 - 1)   # nothing above the world's top
 	if filled.has(Vector2i(mx >> 5, mz >> 5)):
 		my = mini(my, levels(mx >> 5, mz >> 5) * 32 - 1)   # nothing above the column's top chunk
 	while my >= 0:

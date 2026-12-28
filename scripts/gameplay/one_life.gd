@@ -98,15 +98,20 @@ static func died_at(rec: Dictionary) -> Vector3:
 
 
 ## Host: why a co-op player of this name can't join, or "" when they can.
-## An out player can't come back into a one-life world (question 1700).
-static func join_refusal(a: GameAuthority, player_name: String) -> String:
+## An out player can't come back into a one-life world (question 1700), under
+## another name either: `key` is the joiner's player key (JoinGuard), and the
+## host kept the out player's with their character (Block, 2026-12-28).
+static func join_refusal(a: GameAuthority, player_name: String, key := "") -> String:
 	if not is_on(a):
 		return ""
 	if is_over(a):
 		return "This one-life world has ended."
+	var h := JoinGuard.hash_key(key) if key != "" else ""
 	for d in [a.players, a.away]:
 		for pid in d:
-			if str(d[pid].get("name", "")) == player_name and (d[pid] as Dictionary).has("out"):
+			if not (d[pid] as Dictionary).has("out"):
+				continue
+			if str(d[pid].get("name", "")) == player_name or (h != "" and str(d[pid].get(JoinGuard.KEY_HASH, "")) == h):
 				return "You died in this one-life world, so you can't come back into it."
 	return ""
 
