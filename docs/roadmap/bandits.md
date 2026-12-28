@@ -4,7 +4,9 @@ Kyle asked for enemies to make the game hard (2026-12-28: "we need some type of 
 On a card the same day he chose to build bandits on top of Block's plan for people who can be hurt and fight back (Block, questions 2265 and 2270 to 2275, in `docs/roadmap/settlements-and-trade.md`), so both share one way of fighting.
 Owner: Kyle.
 
-Status: partly built on branch `claude/project-thread-0youec` (draft pull request, see below); next step: the fighting code and the first bandits.
+Status: first draft on branch `claude/project-thread-0youec` (draft pull request 1034): all three steps below are built, with smoke checks (`tests/smoke_fighting.gd`) and the field guide pages "Quarrels with a band" and "The ash-marked (bandits)".
+Its design is in `docs/design/fighting-and-bandits.md`; its questions are 103401 to 103406 (`docs/questions/q103400-bandits.md`).
+Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op try and Kyle's playtest.
 
 ## Order of work (decided by Kyle, 2026-12-28, on a card: "Bandits on top of Block's raids")
 
@@ -29,3 +31,11 @@ Status: partly built on branch `claude/project-thread-0youec` (draft pull reques
 - The field guide page is written as what a band's elder tells the player about them.
 - Never a fantasy race or a real people: they are the same Stone Age people as the bands, drawn on the player body.
   Their look (the ash on their faces, their gear) is shown to Kyle as a preview before it goes in.
+
+## Not built yet
+
+- The ash on the bandits' faces and any look of their own beyond hides and a wolf-fur cloak: shown to Kyle as a preview first.
+- Hidden camps of the ash-marked, and their small fires.
+- Bands thanking a player who drives the ash-marked off (question 103406).
+- Players raiding a band (Block's answer to question 2274): a band's stores are records, not placed storage, so there is nothing to take yet.
+- Later ages: bows and copper in people's hands (question 2271 names them; only clubs, spears and throwing sticks now).
