@@ -210,65 +210,53 @@ def part(*args, **kw):
 # --- the body ---------------------------------------------------------------
 
 def head(name="head", worn=1.0):
-    """A plain, painted face between a doll's and a portrait's (Block,
-    2026-12-28: the first looked like a doll's, the second was too realistic):
-    flat skin with a few broad patches of shade, calm eyes under a lid, and a
-    mouth that is one line. worn: how deep the shade goes (a woman's face,
-    head_f, has less of it)."""
+    """A plain blocky face, all eyes and brows (Block, 2026-12-28: the first
+    looked like a doll's, the second too real; "use vintage story as
+    reference", for the look only: every texel here is drawn by this script).
+    Skin in big flat squares, large square eyes under a heavy lid, and a mouth
+    that is a bar. worn: how deep the shade goes (a woman's face, head_f)."""
     p = part(name, 36, 36, 36, skin=True)
     fine = worn < 1.0
     c = 18
     F = FRONT
-    p.corners(0.06)
-    p.down(0, 9, 0.2)                             # under the hair's edge, all round
+    for f in range(4):                            # skin in squares of three texels
+        for y in range(0, 36, 3):
+            for x in range(0, 36, 3):
+                p.shade(f, x, y, 3, 3, float(p.rng.choice([-0.02, 0.0, 0.0, 0.03, 0.045])) * (0.7 if fine else 1.0))
+    p.shade(None, 0, 0, p.w, 6, 0.1)              # under the hair's edge, all round
+    p.shade(None, 0, 6, p.w, 3, 0.05)
+    p.shade(None, 0, 33, p.w, 3, 0.08)            # and along the jaw
     for s in (-1, 1):
         at = lambda x, w=1: int(c + x) if s > 0 else int(c - x - w)
-        p.shade(F, at(4, 7), 11, 7, 2, 0.07)      # the brow's shade over the eye
-        p.shade(F, at(4, 7), 16, 7, 1, 0.07 * worn)
-        # A flat cheek: one lit patch, and one of shade down to the jaw.
-        p.shade(F, at(6, 7), 19, 7, 2, -0.04)
-        p.shade(F, at(11, 7), 23, 7, 9, 0.06 * worn)
-        p.shade(F, at(13, 5), 21, 5, 13, 0.05 * worn)
-        p.shade(F, at(2), 14, 1, 10, 0.13)        # the sides of the nose
-    p.shade(F, c - 2, 12, 4, 12, -0.05)           # its front
-    p.shade(F, c - 3, 25, 6, 1, 0.24)             # and its shadow on the lip
-    # Mouth: one line, with a little light under it; a woman's has a lip.
-    p.tint(F, c - 4, 28, 8, 1, [0.56, 0.45, 0.43] if not fine else [0.58, 0.43, 0.42])
-    if fine:
-        p.tint(F, c - 3, 29, 6, 1, [0.98, 0.83, 0.81])
-    else:
-        p.shade(F, c - 3, 30, 6, 1, 0.07)
-    p.down(35, -3, 0.18)                          # under the jaw
-    # A little of the day's dirt, in two broad patches.
-    for x, y, w, h in ((5, 6, 4, 2), (24, 22, 3, 2)):
-        p.shade(F, x, y, w, h, 0.06 * worn)
+        p.shade(F, at(2, 11), 14, 11, 7, 0.09)    # the eye lies a little deeper
+        p.shade(F, at(3, 8), 20, 8, 1, 0.16 if fine else 0.12)   # its lower rim
+    p.shade(F, c - 3, 26, 6, 1, 0.14)             # under the nose
+    # Mouth: a bar, darker where the lips meet; a woman's is a little redder.
+    p.tint(F, c - 5, 28, 10, 1, [0.58, 0.49, 0.47] if not fine else [0.6, 0.46, 0.45])
+    p.tint(F, c - 5 + fine, 29, 10 - 2 * fine, 1, [0.83, 0.74, 0.71] if not fine else [0.86, 0.69, 0.67])
     for f in (OUT, IN):
         ear = 19.5 if f == OUT else 16.5
-        p.blob(f, ear, 18, 6, 7, 0.18, 2)         # round the ear
         # The ear itself (people_shapes.nose lays it over this place).
-        p.shade(f, int(ear) - 3, 14, 6, 9, -0.14)
-        p.shade(f, int(ear) - 1, 16, 2, 4, 0.2)
-        p.shade(f, 0, 29, 36, 2, 0.05)
-    p.down(35, -9, 0.2, BACK)
-    p.grain(0.012)
+        p.shade(f, int(ear) - 3, 14, 6, 9, -0.08)
+        p.shade(f, int(ear) - 1, 16, 2, 4, 0.16)
+    p.grain(0.006)
 
-    # The masks: eyes 6 wide and 2 high under the lid's line, looking ahead.
+    # The masks: eyes 8 wide and 4 high under a lid that is wider, a big dark
+    # pupil with the iris round it and a dull catch of light, looking ahead.
     m = np.zeros((36, p.w, 4), np.float32)
     for s in (-1, 1):
-        x = 8 if s < 0 else 22
-        inner = lambda i: x + 5 - i if s < 0 else x + i   # texels out from the nose
-        for i in range(0, 6):
-            m[13, inner(i), 2] = 0.85
+        out = lambda i: c + 3 + i if s > 0 else c - 4 - i   # texels out from the nose
+        for i in range(0, 9):
+            m[15, out(i), 2] = 0.85
         if fine:
-            m[13, inner(6), 2] = 0.75             # a longer lash
-        for y in (14, 15):
-            for i in range(0, 6):
-                m[y, inner(i), 0] = 0.9
-            for i in (1, 2, 3):
-                m[y, inner(i), 0] = 0.0
-                m[y, inner(i), 1] = 1.0
-        m[14, inner(2), 1] = 0.0
-        m[14, inner(2), 2] = 1.0
+            m[16, out(8), 2] = 0.85               # a lash
+        for y in range(16, 20):
+            for i in range(0, 8):
+                m[y, out(i), 0 if i in (0, 7) else 1] = 0.95
+        for y in range(16, 19):
+            for i in range(2, 6):
+                m[y, out(i), :3] = (0.0, 0.0, 1.0)
+        m[16, c + 6 if s > 0 else c - 8, :3] = (0.95, 0.0, 0.0)
     rng = np.random.default_rng(5)
     for f in (FRONT, OUT, IN):
         for y in range(23, 36):
@@ -628,22 +616,20 @@ def lock():
 
 
 def strands():
-    """Hair (tools/players/rig, slot "hair"): strands down its length, lit
-    where the crown turns to the sky and darker toward the tips."""
+    """Hair (tools/players/rig, slot "hair"): short tufts in squares, no two
+    beside each other alike, a little darker toward the tips."""
     p = part("strands", 26, 6, 60)
     for y in range(p.h):
-        p.shade(None, 0, y, p.w, 1, 0.02 + 0.26 * min(1.0, y / 34.0))
-    x = 0
-    while x < p.w:
-        w = int(p.rng.integers(2, 5))
-        k = float(p.rng.choice([-0.16, -0.08, 0.0, 0.08, 0.14]))
-        y = 0
+        p.shade(None, 0, y, p.w, 1, 0.2 * min(1.0, y / 34.0))
+    for i, x in enumerate(range(0, p.w, 3)):
+        y = -int(p.rng.integers(0, 5))
+        was = 9.0
         while y < p.h:
-            n = int(p.rng.integers(9, 26))
-            p.shade(None, x, y, w, n, k + float(p.rng.uniform(-0.06, 0.06)))
+            n = int(p.rng.integers(4, 7))
+            k = float(p.rng.choice([v for v in (-0.17, -0.07, 0.03, 0.13, 0.22) if v != was]))
+            p.shade(None, x, y, 3, n, k) if y >= 0 else p.shade(None, x, 0, 3, n + y, k)
+            was = k
             y += n
-            k *= 0.7
-        x += w
 
 
 def pack():

@@ -272,10 +272,15 @@ static func _surface(look: Array, layer: int, pages: Array, rigged := false) -> 
 	m.set_shader_parameter("tint", look[2])
 	m.set_shader_parameter("tiles", 1.0 if String(look[0]).begins_with("surface.player_") else 2.5)
 	m.set_shader_parameter("rough", roughness_of(look))
+	m.set_shader_parameter("tile_share", float(TILE_SHARE.get(String(look[0]), 1.0)))
 	m.set_shader_parameter("rigged", rigged)
 	m.set_shader_parameter("sheet", load(PlayerMesh.SHEET))
 	return m
 
+
+## How much of a tile shows over its plain colour, where not all of it: a face
+## and hair are plain squares of the painted sheet (Block, 2026-12-28).
+const TILE_SHARE := {"surface.player_skin": 0.5, "surface.player_hair": 0.3}
 
 ## How rough a look's surface is, so skin, leather and bone catch a little
 ## light and fibre and fur don't (the numbers are Block's, 2026-12-28).
@@ -372,7 +377,7 @@ static func _dims(female: bool) -> Dictionary:
 
 
 ## The head's size and where it sits on the neck pivot.
-const HEAD := Vector3(0.242, 0.28, 0.262)
+const HEAD := Vector3(0.27, 0.28, 0.27)
 const HEAD_Y := 0.21
 
 

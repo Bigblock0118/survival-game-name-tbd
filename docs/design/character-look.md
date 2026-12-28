@@ -44,15 +44,17 @@ Open questions: `docs/questions/q3200-character-look.md`.
   `tools/players/player_sheet_art.py` draws the sheet, the face picture and the layout; run it from the repository root after changing a part's size.
   Single light or dark texels read as noise on a body, so mud and wear are drawn in clumps.
 - **Shader**: `player_surface.gdshader` (body and clothes) and `player_head.gdshader` (heads) share `player_surface.gdshaderinc`: the tile laid along the sheet (`rigged`) or projected on a stiff part, the painted sheet, darker toward a part's foot, a faint light round the edge, and the material's shine (`PlayerModel.ROUGH`: fur and cloth 0.95, leather 0.72, skin 0.65, bone and eyes 0.35, Block's numbers; hair 0.8).
-- **Face**: between a doll's and a portrait's, simple and blocky (Block, 2026-12-28: the first faces "look too much like dolls", the second try was "to realistic").
-  The head is longer than it is wide with a flat front and cut edges (`RELIEF` in `people_shapes.py`); the nose is one block, each brow one bar, and the ears stand out (in the `nose_<nose>` layer).
-  The eyes are two texels high under a dark lid, their white is dim and there is no glint; the mouth is one line; the skin is flat with a few broad patches of shade, without blush, wrinkles or spots.
-  A woman's face (`head_f` on the sheet, the lower half of `player_face.png`) has less shade, a finer jaw, a longer lash and a lower lip.
+- **Face**: plain and blocky, all eyes and brows (Block, 2026-12-28: the first faces "look too much like dolls", the second try was "to realistic", the third "closer but still looks wrong, use vintage story as reference").
+  Vintage Story is the reference for the look only: proportions, how much a face carries and how hair sits, seen in public screenshots; every shape and texel is this repository's own.
+  The head is a plain box, which only the chosen jaw changes at its foot; the nose is a small low block (`NOSES` in `people_shapes.py`), each brow two thick blocks, and the ears lie flat (in the `nose_<nose>` layer).
+  The eyes are eight texels wide and four high under a wider dark lid: a big dark pupil, the iris round it, a sliver of dim white and a dull catch of light; the mouth is a flat bar.
+  Skin and hair are squares of three texels on the sheet, with only part of their tile showing over the plain colour (`PlayerModel.TILE_SHARE`).
+  A woman's face (`head_f` on the sheet, the lower half of `player_face.png`) has a lash at the lid's corner and a narrower, slightly redder lower lip.
   `PlayerFace.head_material` paints the eyes, stubble and a class's face paint on the head; the short, full and shaggy beards have stubble under them too, so no bare skin shows between their locks.
   `PlayerFace.set_blink(model, amount)` shuts the eyes (0 open, 1 shut) through a per-instance value, so it needs no material of its own.
 - **Sharing**: everyone wears the same layer meshes (kept on the scene tree for the session, `PeopleRig.layers`), and `PlayerMesh.shared` keeps one material per look and one mesh per stiff box while anything on screen uses it, by weak references in `Engine` metadata.
   A bare body is 6 draws, one in the starting clothes 16 and a fully dressed one 41 (31, 55 and 88 with the stiff parts of pull request 1145's first step).
-- **Hair and beards** are built of a few broad locks with soft strands painted down them (`strands` on the sheet): a layer for each style (`hair_short`, `hair_braids`, ...) and beard (`beard_full`, ...); a bun or top knot is left off under a hat (`hair_tied_hat`, `hair_topknot_hat`), and stubble is painted on the head, not a mesh.
+- **Hair and beards** are built of straight blocks in tufts (`strands` on the sheet), with a fringe cut in steps: a layer for each style (`hair_short`, `hair_braids`, ...) and beard (`beard_full`, ...); a bun or top knot is left off under a hat (`hair_tied_hat`, `hair_topknot_hat`), and stubble is painted on the head, not a mesh.
 - Every face of the head, hair and beard sits clear of the others' planes, or they flicker; `smoke_player_look`'s face check runs over every body, style and beard, with and without the fur hat.
 - The model carries `get_meta("look")`, `PlayerLook.key(look)`; `RemotePlayers` and `EquipmentView` redraw when the key changes.
 - Your first-person hands are drawn in your skin tone (`FpHands.look_of(inv, skin)`).

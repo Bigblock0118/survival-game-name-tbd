@@ -21,6 +21,9 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 flat_colour : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform float tiles = 1.0;
 uniform bool rigged = false;
+// How much of the tile shows over its plain colour: skin and hair take their
+// squares from the painted sheet (PlayerModel.TILE_SHARE).
+uniform float tile_share = 1.0;
 // How rough the material is: fur and cloth 0.95, leather 0.72, skin 0.65,
 // bone 0.35 (PlayerModel.roughness_of; Block, 2026-12-28).
 uniform float rough = 0.95;
@@ -48,9 +51,9 @@ uniform vec4 paint_colour[PAINTS] : source_color;
 uniform int paints = 0;
 // 0 the eyes open, 1 shut (PlayerFace.set_blink).
 instance uniform float blink = 0.0;
-// The lashes' row and the eye's two under it.
-const float EYE_TOP = 13.0;
-const float EYE_ROWS = 3.0;
+// The lid's row and the eye's four under it.
+const float EYE_TOP = 15.0;
+const float EYE_ROWS = 5.0;
 #endif
 
 varying vec3 p;
@@ -76,7 +79,7 @@ void fragment() {
 			vec3 a = abs(normalize(nrm));
 			uv = tiles * (a.x > a.y && a.x > a.z ? vec2(p.z, -p.y) : (a.y > a.z ? p.xz : vec2(p.x, -p.y)));
 		}
-		col = ent_tex(vec3(uv, layer)).rgb * tint.rgb;
+		col = mix(flat_colour.rgb, ent_tex(vec3(uv, layer)).rgb * tint.rgb, tile_share);
 	}
 	col *= rigged ? vec3(on_sheet ? 1.0 : 1.2 - 0.2 * floor(UV.y)) : COLOR.rgb;
 	if (on_sheet) {
@@ -96,7 +99,7 @@ void fragment() {
 		}
 	}
 	float lid = step(cell.y - EYE_TOP, blink * EYE_ROWS);
-	float eye = clamp(f.r + f.g + f.b, 0.0, 1.0);
+	float eye = step(0.4, f.r + f.g + f.b);
 	// The lid shades the eye's upper row, so the white never glares and the
 	// iris shows its colour only at its foot.
 	float under = cell.y < EYE_TOP + 2.0 ? 0.72 : 1.0;
@@ -108,8 +111,8 @@ void fragment() {
 	vec3 lid_col = col * (shut_line ? 0.35 : 0.85);
 	col = mix(col, mix(eye_col, lid_col, lid * step(0.01, blink)), eye);
 	float wet = eye * (1.0 - lid * step(0.01, blink)) * step(EYE_TOP + 1.0, cell.y);
-	r = mix(r, 0.4, wet);
-	spec = mix(spec, 0.5, wet);
+	r = mix(r, 0.6, wet);
+	spec = mix(spec, 0.2, wet);
 #endif
 	ALBEDO = col;
 	ROUGHNESS = r;
