@@ -54,6 +54,18 @@ static func _check_run(t, a: GameAuthority, made: Array) -> void:
 		e["greased_until"] = a.clock.hours
 		DriveParts.step(a, made[i], e, 1.0)
 		t.check(DriveTrain.pass_share(e) == dry, "dry shaft has its usual loss")
+	var oil := Quality.make_stack("bark_container")
+	Liquids.add(oil, "linseed_oil", 0.05)
+	a.give_stack(1, oil)
+	t._select("bark_container")
+	var target := {"kind": "entity", "id": made[3]}
+	var before := float(DriveTrain.net_for(a, made[3])["eta"][made[3]])
+	t.check(RightClick.sends(a, 1, "bark_container", target), "the client sends an oil use on a machine")
+	result = a.request_place(1, "", target)
+	var held: Dictionary = Inventory.held(a.inventory(1))
+	var after := float(DriveTrain.net_for(a, made[3])["eta"][made[3]])
+	t.check(result.get("ok", false) and is_equal_approx(1.0 - after, 0.5 * (1.0 - before)), "oil halves machine loss")
+	t.check(is_equal_approx(Liquids.amount(held), 0.05 - float(WoodFinish.cfg()["l"])), "one dose leaves the vessel and remaining oil")
 	for i: int in [2, 1]:
 		TakeUp.route(a, 1, {"kind": "entity", "id": made[i]})
 	t.check(a.count_item(1, "bronze_shaft") == 2 and a.count_item(1, "tallow") == 1, "only original shafts come back")
