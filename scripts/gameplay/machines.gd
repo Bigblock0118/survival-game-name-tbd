@@ -433,6 +433,7 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 		out = Quality.make_stack(str(en["item"]), n)
 	if Spoilage.is_spoiling(one) and Spoilage.perishable(str(en["item"])):
 		out["spoil"] = Spoilage.frac(one)
+	Domestication.copy_line(one, out)
 	if kind == "thresher" and GameData.item(str(en["item"])).has("winnows_into"):
 		_add_mid(e, out)   # the fan takes it next
 	else:
@@ -471,6 +472,7 @@ static func _winnow(e: Dictionary) -> void:
 	var out := Quality.make_stack(str(en["item"]), int(en.get("count", 1)) * sets)
 	if Spoilage.is_spoiling(mid) and Spoilage.perishable(str(en["item"])):
 		out["spoil"] = Spoilage.frac(mid)
+	Domestication.copy_line(mid, out)
 	Mortars._put_done(e, out)
 	for also in (en.get("also", {}) as Dictionary):
 		Mortars._put_done(e, Quality.make_stack(str(also), int(en["also"][also]) * sets))

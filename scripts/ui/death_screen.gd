@@ -21,6 +21,12 @@ const TIPS := {
 	"thirst": "Drink often: look at water and press E. Springs and running streams are safer than ponds.",
 	"starvation": "Eat before you get very hungry. Hard work and shivering use up food quickly. Cattail roots by the water are an easy early meal.",
 	"illness": "Bad water and spoiled food make you ill. Boil pond water before you drink it, and don't eat food that has gone off.",
+	"bees": "Calm the bees with smoke before you disturb the nest.",
+	"cave_in": "Support the roof before you dig farther.",
+	"smoke": "Get into fresh air. Give an indoor fire a chimney.",
+	"food_poisoning": "Avoid spoiled food and mushrooms you don't know.",
+	"bad_water": "Boil pond water before you drink it.",
+	"weever": "Watch where you step in shallow water.",
 	"drowning": "Keep an eye on your breath under water, and surface before it runs out.",
 	"burns": "Standing in fire burns you. If you step into the flames, get out at once.",
 	"fall": "Climb down from high places instead of jumping. A heavy load makes a fall hurt more, and deep water softens it.",
@@ -166,7 +172,7 @@ static func texts(info: Dictionary) -> Dictionary:
 	if deaths > 1:
 		lines.append("Deaths in this world: %d." % deaths)
 	return {"title": "You died", "cause": "Of %s." % PlayerSurvival.cause_text(cause),
-		"body": "\n".join(lines), "tip": str(TIPS.get(cause, ""))}
+		"body": "\n".join(lines), "tip": str(TIPS.get(cause, "Keep your distance from wild animals." if not Animals.spec(cause).is_empty() else ""))}
 
 
 ## "You lasted 2 days and 5 hours."

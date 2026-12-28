@@ -135,7 +135,7 @@ static func _ground(t, a: GameAuthority, at: Vector3) -> void:
 	t.check(float(who["max_kg"]) > float(Draft.ox_cfg({"type": "storage", "item": Quality.make_stack("plank_sledge")})["max_kg"]), "it carries more than the sledge")
 	var gone := Haulers.haul_cfg("cart_bed")
 	for n in gone["cart"]["road"] + gone["cart"]["mud"]:
-		t.check(BlockRegistry.id(n) > 0, "%s is a block" % n)
+		t.check(BlockRegistry.state_of(n) > 0, "%s is a block" % n)
 	a.entities.remove(int(e["id"]))
 
 

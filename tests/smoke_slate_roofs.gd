@@ -152,7 +152,8 @@ static func _infill_ground(t, site: Vector3i) -> void:
 		t.check(extra == 10, "a roof piece standing on %s has a low strip under its eave, no slab (%d extra triangles)" % [nm, extra])
 	_strip_look(t, w, b, roof)
 	for nm in ["cut_sod", "cut_dirt", "packed_earth", "cob", "brick_wall", "log_block", "framed_wall"]:
-		var extra := _extra_tris(w, b, roof, BlockRegistry.id(nm), VoxelDefs.AIR)
+		# a type name: the log and the frame walls have a state for every wood
+		var extra := _extra_tris(w, b, roof, BlockRegistry.state_of(nm), VoxelDefs.AIR)
 		t.check(extra == 12, "a roof piece on a %s wall still closes the gap (%d extra triangles)" % [nm, extra])
 	var rooted := _extra_tris(w, b, roof, VoxelDefs.GRASS, VoxelDefs.CUT_SOD)
 	t.check(rooted == 12, "a turf wall whose top sod rooted into grass still closes the gap (%d extra triangles)" % rooted)
