@@ -204,6 +204,16 @@ static func _carry(t, a: GameAuthority, fid: int, anvil: int) -> void:
 	at = (fe["pos"] as Vector3) + Vector3(0.0, 0.4, 0.0)
 	seen = int(a.entities.raycast(eye, (at - eye).normalized(), 5.0).get("id", -1))
 	t.check(seen == fid, "looking at the hearth's side aims at the hearth (%d)" % seen)
+	# A long piece on an anvil right beside the hearth pokes into its box: its
+	# end can still be aimed at.
+	var by := Crafting.make_workpiece(_metal("copper_bar", "wrought_iron"), (fe["pos"] as Vector3) + Vector3(0.7, 0.45, 0.0), "stone_anvil")
+	by["recipe"] = "forge_iron_knife_blade"
+	by["shape"] = [[2, 1], [2, 1], [2, 1], [2, 1], [2, 2], [2, 2]]
+	var bid := int(a.entities.add(by, true))
+	at = SmithModels.cell_center(by, SmithShape.cell(0, SmithShape.TIP))
+	seen = int(a.entities.raycast(eye, (at - eye).normalized(), 5.0).get("id", -1))
+	t.check(seen == bid, "the end of a long piece beside the hearth is aimed at (%d, the piece is %d)" % [seen, bid])
+	a.entities.remove(bid)
 	_hours(a, 0.4)
 	t.check(Smithing.now_c(a, w) < Smithing.work_c(w) and Smithing.blast_line(a, w).contains("blast"), "with no blast it stays under iron's working heat (%.0f, %s)" % [Smithing.now_c(a, w), Smithing.blast_line(a, w)])
 	FORGE._blow(a, fe)
