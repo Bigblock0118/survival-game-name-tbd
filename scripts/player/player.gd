@@ -1322,6 +1322,8 @@ func _workpiece_cell(e: Dictionary, i: int) -> void:
 ## there moves the metal, dim when it can't.
 func _forge_marks(e: Dictionary) -> void:
 	var ln := SmithModels.goal_lines(e)
+	for g: float in [0.0015, 0.0085, 0.01]:
+		_lines(SmithModels.goal_lines(e, g)["want"], Color(0.12, 0.06, 0.02, 1.0))   # a dark edge each side: gold alone is lost on yellow-hot metal
 	for g: float in [0.0035, 0.005, 0.0065]:
 		_lines(SmithModels.goal_lines(e, g)["want"], Color(1.0, 0.82, 0.3, 1.0))
 	_lines(ln["want"], Color(1.0, 0.82, 0.3, 1.0))
