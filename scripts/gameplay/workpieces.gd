@@ -64,6 +64,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 		choices = choices.filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	choices = choices.filter(func(rid: String): return Crafting.metal_ok(GameData.recipe(rid), piece))   # bronze-only work (question 3469)
 	choices = choices.filter(func(rid: String): return not HandAssembly.hands_only(GameData.recipe(rid)))   # joined in the hands (Block, 2026-12-26)
+	choices = choices.filter(func(rid: String): return not StoneStriking.is_struck(rid))   # struck in the hand on rock (Block, 2026-12-28)
 	# The same stock as last time: choose what was made from it then, so a
 	# run of spear shafts takes one choice (Block, 2026-12-19; CraftChoices).
 	# Nothing is started, so E still changes it.
@@ -746,10 +747,16 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	var dropped := _give_or_drop(a, pid, st, e["pos"])
 	if dropped >= 0:
 		out["item_entity"] = dropped
-	# What else the work gives (the marrow out of a cracked bone).
+	# What else the work gives (the marrow out of a cracked bone, sawdust from sawing).
 	var also: Dictionary = r.get("also", {})
+	var src_parts: Array = ((e.get("src", {}) as Dictionary).get("state", {}) as Dictionary).get("parts", [])
 	for k in also:
-		_give_or_drop(a, pid, Quality.make_stack(str(k), int(also[k])), e["pos"])
+		var ap := []
+		if _is_wood(str(k)) and not src_parts.is_empty():
+			var sp: Dictionary = src_parts[0]
+			if GameData.material(str(sp.get("material", ""))).get("category", "") == "wood":
+				ap = [{"material": str(sp["material"]), "condition": str(sp.get("condition", "seasoned"))}]
+		_give_or_drop(a, pid, Quality.make_stack(str(k), int(also[k]), ap), e["pos"])
 	if not also.is_empty():
 		out["also"] = also
 	a.inventory_changed.emit(pid)

@@ -450,6 +450,8 @@ func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
 func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
 	var ht := [ToolDefs.HAND, -1.0] if hand else held_tool(pid)
 	var tool_id: String = ht[0]
+	if not hand and StoneStriking.wants(self, pid, target):
+		return StoneStriking.seconds()
 	if target.get("kind", "") == "entity":
 		var e := entities.get_entity(target["id"])
 		match e.get("type", ""):
@@ -571,6 +573,8 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 				if bool(took.get("ok", false)):
 					Settlements.took_piece(self, pid, took.get("block", Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)), took)   # a band's lean-to: theft (question 3422)
 				return took
+			if StoneStriking.wants(self, pid, target):
+				return StoneStriking.strike(self, pid, target)   # a cobble in hand struck on rock (Block, 2026-12-28)
 			if Salt.wants_scrape(world, ht[0], mc):
 				return Salt.scrape(self, pid, ht[0], ht[1], mc)
 			if Tamping.wants(self, pid, mc):
@@ -1436,7 +1440,7 @@ func request_study_outcrop(pid: int, mc: Vector3i) -> Dictionary:
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
-## is asleep. You wake when rested, when too cold, or on request_wake.
+## is asleep. Rested, you stay asleep until too cold, parched or starving, or request_wake.
 func request_sleep(pid: int) -> Dictionary:
 	return PlayerSurvival.sleep(self, pid)
 

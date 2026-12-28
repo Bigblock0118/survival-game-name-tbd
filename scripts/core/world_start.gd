@@ -98,6 +98,8 @@ static func world(m: Node, launch: Dictionary) -> void:
 	LoadProgress.stage("around")
 	if not joining:
 		ready_regions(w, spawn)
+		if load_path == "":   # a new world: hard cobbles by rock near the start (Block, 2026-12-28)
+			StartCobbles.lay(authority, spawn)
 	var player := Player.new()
 	m.player = player
 	player.setup(authority, w, ents)
@@ -179,7 +181,7 @@ static func surroundings(m: Node) -> void:
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
 	var footprints := FootprintViews.new()   # footprints and animal tracks in snow, mud and sand (Footprints)
-	footprints.setup(authority, player)
+	footprints.setup(authority, player, m.local_pid)
 	pausable(m, footprints)
 	var underwater := UnderwaterView.new()   # the murk, the surface from below and light on the bed (Kyle)
 	underwater.setup(w, player, m.lighting, weather_view, renderer.water_material)
