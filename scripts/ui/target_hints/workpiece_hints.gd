@@ -96,7 +96,8 @@ static func _forging(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		b.acts.append(["Hold LMB", "Shape it: needs %s" % miss, false])
 	else:
 		var w := Smithing.would_words(e, int(c.target.get("cell", -1)), c.tool)
-		b.acts.append(["Hold LMB", w[0], w[1]])
+		var cool := bool(w[1]) and Smithing.is_iron(e) and Smithing.now_c(a, e) < Smithing.work_c(e)
+		b.acts.append(["Hold LMB", str(w[0]) + (", but this cool it will crack" if cool else ""), w[1]])
 	b.acts.append(["R", "Turn it: flat, on end, over the edge", true])
 	b.acts.append(lifts)
 	b.acts.append(["E", "What to make  ·  take it apart", true])
