@@ -121,7 +121,7 @@ static func run(t) -> void:
 			var nb: Vector2i = s2 + d
 			if Basins.is_sea(nb, sd2) or nb == Vector2i.ZERO:
 				continue
-			t.check(Basins.drains_to(nb, sd2) == s2 or Basins.is_sea(Basins.drains_to(nb, sd2), sd2), "a lake beside the sea drains toward it")
+			t.check(Basins.is_sea(Basins.drains(nb, sd2)[0], sd2), "a lake beside the sea drains toward it")
 			if Basins.spills_to(g2, nb) != s2:
 				continue
 			spills += 1

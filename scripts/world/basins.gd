@@ -45,17 +45,19 @@ const RIVER_RISE := 64.0         # a river may rise a block every this many metr
 const STREAM_RISE := 22.0        # a stream every this many (WorldGenerator.STREAM_RISE)
 const SALT := 211
 const OUT_GAP := 0.6             # radians: no river radiates this close to a lake's outflow or an inflow
-const OUT_CUT := 22.0            # a lake spills over its ridge only where the saddle is at most this above it
+const OUT_CUT := 25.0            # a lake spills over its ridge only where the saddle is at most this above it
 const SINK_LEVEL := 16 + LIFT           # a closed lake's level; each lake up its chain a block higher
+const SEA_REACH := 12            # basins looked over for the nearest sea, side to side (see sea_steps)
 const CHAIN_MAX := 4             # up to this many blocks (longer chains run level at the top)
 const FALL_CHANCE := 0.25        # a basin river may get a waterfall (Block: easy to find, not too common)
 const FALL_MIN := 3              # a waterfall drops this many blocks or more
 const FALL_MAX := 6
 const FALL_RUN := 6              # points upstream of it whose banks must stand above the raised water
-const OUT_GRID := 40.0           # metres between the points an outflow's course is searched over
+const OUT_GRID := 60.0           # metres between the points an outflow's course is searched over
 const OUT_MARGIN := 520.0        # and how far round the two lakes it may swing
+const START_OUT_Z := 140.0        # the start lake's outflow keeps this far south of the first map
 const OUT_FREE := 8.0            # ground up to this above the water costs nothing extra to cut
-const OUT_HIGH := 0.5            # each block above that makes a metre of course dearer by this
+const OUT_HIGH := 3.0            # each block above that makes a metre of course dearer by this
 const OUT_HW := 5.0              # an outflow's half width and valley
 const OUT_VALLEY := 26.0
 # The sea (asked for by Kyle, 2026-12-23, questions 2450 and 2452; first
@@ -752,13 +754,47 @@ static func level_of(gen: WorldGenerator, b: Vector2i) -> int:
 	return SINK_LEVEL + h
 
 
-## The basin b's lake really spills into: drains_to, unless every way over
-## the ridge is too high (then b, a closed lake).
+## The basin b's lake spills into, among its lower neighbours (see `drains`)
+## that a way over the ridge leads to: the lowest whose own chain of lakes
+## reaches the sea, else the lowest. b itself for a closed lake, when every
+## way is too high (main thread; cached per seed). The start lake keeps its
+## own level, so it spills only where the next lake stands no higher and leads
+## to the sea (Kyle, with Block's agreement, 2026-12-28), else it stays closed.
 static func spills_to(gen: WorldGenerator, b: Vector2i) -> Vector2i:
-	var to := drains_to(b, gen.seed)
-	if to == b or outflow_path(gen, b, to).is_empty():
-		return b
+	var cache := _drain_cache(gen, "basin_spills")
+	if cache.has(b):
+		return cache[b]
+	var to := b
+	for nb in drains(b, gen.seed):
+		if outflow_path(gen, b, nb).is_empty():
+			continue
+		if reaches_sea(gen, nb) and (b != Vector2i.ZERO or level_of(gen, nb) <= lake_level(b, gen.seed)):
+			to = nb
+			break
+		if to == b and b != Vector2i.ZERO:
+			to = nb
+	cache[b] = to
 	return to
+
+
+## Does the water of basin b run on, from lake to lake, to the sea?
+static func reaches_sea(gen: WorldGenerator, b: Vector2i) -> bool:
+	while not is_sea(b, gen.seed):
+		var to := spills_to(gen, b)
+		if to == b:
+			return false
+		b = to
+	return true
+
+
+## A cache kept on the generator, emptied when its seed changes.
+static func _drain_cache(gen: WorldGenerator, name: String) -> Dictionary:
+	var cache: Dictionary = gen.get_meta(name, {})
+	if int(cache.get("seed", gen.seed)) != gen.seed:
+		cache = {}
+	cache["seed"] = gen.seed
+	gen.set_meta(name, cache)
+	return cache
 
 
 ## The base water level of basin b's lake (before its place in a chain;
@@ -770,31 +806,61 @@ static func lake_level(b: Vector2i, s: int) -> int:
 	return LAKE_BASE + floori(l.w)
 
 
-## How low basin b lies in the drainage between basins (from the seed): a
-## lake spills into the neighbouring basin that lies lowest, if that is
-## lower than its own (Block chose lakes spilling into the next valley).
+## How low basin b lies in the drainage between basins (from the seed): how
+## many basins it is from the nearest sea, by way of side neighbours that
+## aren't the start basin (at most SEA_REACH), with the seed's own number
+## under one added to choose between basins equally far. A lake spills only
+## into a lower basin, so chains lead to the sea and never go round in a loop
+## (Kyle and Block, question 2451: most lakes drain to the sea; before that
+## the number alone, so chains wandered and mostly ended inland).
 static func potential(b: Vector2i, s: int) -> float:
-	return WorldGenerator.hash3(b.x, SALT + 40, b.y, s)
+	return sea_steps(b, s) + WorldGenerator.hash3(b.x, SALT + 40, b.y, s) * 0.99
 
 
-## The basin b's lake spills into (a side neighbour), or b itself for a
-## closed lake. The start basin neither spills nor takes another's water:
-## its lake is the one the first map's rivers run into.
-static func drains_to(b: Vector2i, s: int) -> Vector2i:
-	if b == Vector2i.ZERO or is_sea(b, s):
-		return b
-	var best := b
-	var bp := potential(b, s)
+## Basins from b to the nearest sea basin, stepping side to side over land
+## and never through the start basin: 0 for a sea basin, SEA_REACH when none
+## is that near.
+static func sea_steps(b: Vector2i, s: int) -> int:
+	if is_sea(b, s):
+		return 0
+	var seen := {b: true}
+	var ring: Array[Vector2i] = [b]
+	for n in range(1, SEA_REACH):
+		var next: Array[Vector2i] = []
+		for c in ring:
+			for d in SIDES4:
+				var nb := c + d
+				if nb == Vector2i.ZERO or seen.has(nb):
+					continue
+				if is_sea(nb, s):
+					return n
+				seen[nb] = true
+				next.append(nb)
+		ring = next
+	return SEA_REACH
+
+
+## The side neighbours basin b's lake could spill into, the lowest first;
+## none for a sea basin. Nothing spills into the start basin, whose rivers are
+## the first map's own, so its lake may spill into any neighbour but the one
+## north of it, past the first map.
+static func drains(b: Vector2i, s: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if is_sea(b, s):
+		return out
+	var bp := INF if b == Vector2i.ZERO else potential(b, s)
+	var ps: Array[float] = []
 	for d in SIDES4:
 		var nb := b + d
-		if nb == Vector2i.ZERO:
+		if nb == Vector2i.ZERO or (b == Vector2i.ZERO and nb.y < 0):
 			continue
-		# The sea lies lowest of all: a lake beside it spills into it.
-		var p := potential(nb, s) - (2.0 if is_sea(nb, s) else 0.0)
-		if p < bp:
-			bp = p
-			best = nb
-	return best
+		var p := potential(nb, s)
+		if p >= bp:
+			continue
+		var i := ps.bsearch(p)
+		ps.insert(i, p)
+		out.insert(i, nb)
+	return out
 
 
 ## The course of basin b's outflow into basin `to`'s lake: from inside b's
@@ -805,13 +871,8 @@ static func drains_to(b: Vector2i, s: int) -> Vector2i:
 ## closed. From the seed alone (cached per seed): b's layout lays it, `to`'s
 ## keeps its own rivers and streams out of its way.
 static func outflow_path(gen: WorldGenerator, b: Vector2i, to: Vector2i) -> PackedVector2Array:
-	var s := gen.seed
 	var ck := Vector4i(b.x, b.y, to.x, to.y)
-	var cache: Dictionary = gen.get_meta("basin_outflows", {})
-	if int(cache.get("seed", s)) != s:
-		cache = {}
-	cache["seed"] = s
-	gen.set_meta("basin_outflows", cache)
+	var cache := _drain_cache(gen, "basin_outflows")
 	if cache.has(ck):
 		return cache[ck]
 	var pts := _outflow_search(gen, b, to)
@@ -832,24 +893,16 @@ static func _outflow_search(gen: WorldGenerator, b: Vector2i, to: Vector2i) -> P
 	var nx := ceili((hi.x - lo.x) / OUT_GRID) + 1
 	var nz := ceili((hi.y - lo.y) / OUT_GRID) + 1
 	var cones := cones_for(Rect2(lo, hi - lo), s)
-	# Each grid point's ground (INF where the course may not go).
+	# Each grid point's ground (INF where the course may not go), worked out
+	# when the search first comes to it (NAN until then).
 	var hgt := PackedFloat32Array()
 	hgt.resize(nx * nz)
-	for iz in nz:
-		for ix in nx:
-			var p := lo + Vector2(ix, iz) * OUT_GRID
-			var c := cell_of(p.x, p.y)
-			if (c != b and c != to) or in_first(p, FIRST_MARGIN + OUT_VALLEY):
-				hgt[ix + iz * nx] = INF
-			elif p.distance_to(cs) < ls.z * 0.8 or p.distance_to(cd) < ld.z * 0.8:
-				hgt[ix + iz * nx] = float(ll)
-			else:
-				hgt[ix + iz * nx] = WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_from(cones, p.x, p.y), n["mount"])
+	hgt.fill(NAN)
 	var start := _grid_of(cs, lo, nx, nz)
 	var goal := _grid_of(cd, lo, nx, nz)
 	if start < 0 or goal < 0:
 		return PackedVector2Array()
-	# Dijkstra on a binary heap; a step costs its length, more over high ground.
+	# A* on a binary heap; a step costs its length, more over high ground.
 	var dist := PackedFloat32Array()
 	dist.resize(nx * nz)
 	dist.fill(INF)
@@ -860,13 +913,16 @@ static func _outflow_search(gen: WorldGenerator, b: Vector2i, to: Vector2i) -> P
 	var heap_v := PackedInt32Array()
 	dist[start] = 0.0
 	_heap_push(heap_k, heap_v, 0.0, start)
+	var done := PackedByteArray()
+	done.resize(nx * nz)
+	var goal_v := Vector2(goal % nx, goal / nx)
 	var steps: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 		Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
 	while not heap_k.is_empty():
-		var key_now := heap_k[0]
 		var k := _heap_pop(heap_k, heap_v)
-		if key_now > dist[k]:
+		if done[k] == 1:
 			continue
+		done[k] = 1
 		if k == goal:
 			break
 		var kx := k % nx
@@ -878,6 +934,16 @@ static func _outflow_search(gen: WorldGenerator, b: Vector2i, to: Vector2i) -> P
 				continue
 			var m := mx + mz * nx
 			var h := hgt[m]
+			if is_nan(h):
+				var p := lo + Vector2(mx, mz) * OUT_GRID
+				var c := cell_of(p.x, p.y)
+				if (c != b and c != to) or _out_barred(b, c, p, 0.0):
+					h = INF
+				elif p.distance_to(cs) < ls.z * 0.8 or p.distance_to(cd) < ld.z * 0.8:
+					h = float(ll)
+				else:
+					h = WorldGenerator.natural_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_from(cones, p.x, p.y), n["mount"])
+				hgt[m] = h
 			if h == INF:
 				continue
 			var step_m := OUT_GRID * (1.4142 if st.x != 0 and st.y != 0 else 1.0)
@@ -885,7 +951,7 @@ static func _outflow_search(gen: WorldGenerator, b: Vector2i, to: Vector2i) -> P
 			if nd < dist[m]:
 				dist[m] = nd
 				prev[m] = k
-				_heap_push(heap_k, heap_v, nd, m)
+				_heap_push(heap_k, heap_v, nd + Vector2(mx, mz).distance_to(goal_v) * OUT_GRID, m)
 	if prev[goal] < 0:
 		return PackedVector2Array()
 	var cells: Array[int] = []
@@ -896,8 +962,12 @@ static func _outflow_search(gen: WorldGenerator, b: Vector2i, to: Vector2i) -> P
 	var cut := 0.0
 	var way: Array = []
 	for g in cells:
-		cut = maxf(cut, hgt[g] - ll)
-		way.append(lo + Vector2(g % nx, g / nx) * OUT_GRID)
+		# The search keeps off the mountains, but the cut is measured without
+		# them: they stand back from a river's valley (Mountains.gap).
+		var p := lo + Vector2(g % nx, g / nx) * OUT_GRID
+		if p.distance_to(cs) >= ls.z * 0.8 and p.distance_to(cd) >= ld.z * 0.8:
+			cut = maxf(cut, WorldGenerator.base_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], tilt_from(cones, p.x, p.y)) - ll)
+		way.append(p)
 	if cut > OUT_CUT:
 		return PackedVector2Array()
 	# Smooth the grid's corners, keep it out of the lakes' middles (start and
@@ -923,9 +993,17 @@ static func _outflow_search(gen: WorldGenerator, b: Vector2i, to: Vector2i) -> P
 	var pts := _path(gen, thin, 4.0, _key(b, to.x - b.x + 2 * (to.y - b.y) + 3, 4))
 	for p in pts:
 		var c := cell_of(p.x, p.y)
-		if (c != b and c != to) or in_first(p, FIRST_MARGIN + OUT_VALLEY):
+		if (c != b and c != to) or _out_barred(b, c, p, OUT_GRID * 0.5):
 			return PackedVector2Array()
 	return pts
+
+
+## May basin b's outflow not run at p, in basin c: too near the first map,
+## or, for the start lake's own, so far north in the start basin (give or
+## take `slack`) that it would meet the rivers down the first map's sides.
+static func _out_barred(b: Vector2i, c: Vector2i, p: Vector2, slack: float) -> bool:
+	return in_first(p, FIRST_MARGIN + OUT_VALLEY) \
+		or (b == Vector2i.ZERO and c == b and p.y < FIRST + START_OUT_Z - slack)
 
 
 static func _grid_of(p: Vector2, lo: Vector2, nx: int, nz: int) -> int:
@@ -1019,36 +1097,13 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 	# this one (laid by them; kept clear of here). No river radiates along
 	# either.
 	var gaps: Array[float] = []
-	var to := spills_to(gen, b)
-	if to != b:
-		var op := outflow_path(gen, b, to)
-		var to_sea := is_sea(to, s)
-		if to_sea and not op.is_empty():
-			op = _end_at_sea(op, s)
-		if not op.is_empty():
-			# From this lake's level down to the next one's, a block at a time
-			# spread evenly along the way (down to the sea's before its shore).
-			var ll: int = bas["ll"]
-			var ld := mini(ll, level_of(gen, to))
-			var lev := PackedInt32Array()
-			lev.resize(op.size())
-			var down := op.size() - 1
-			if to_sea:
-				down = maxi(1, _sea_flat_index(op, s))
-			for i in op.size():
-				lev[i] = ll - floori(float(ll - ld) * mini(i, down) / down)
-			lev[op.size() - 1] = ld
-			var oi := _add(bas, RIVER, _key(b, 0, 4), op, lev, OUT_HW, OUT_VALLEY, 2.5, -1, -1)
-			if to_sea:
-				(bas["chans"][oi] as Dictionary)["mouth"] = true
-			(bas["chans"][oi] as Dictionary)["outflow"] = to
-			(bas["chans"][oi] as Dictionary)["outflow_lake"] = lake(to, s)
-			bas["drains_to"] = to
-			gaps.append((op[op.size() / 2] - c).angle())
+	var op := _add_outflow(gen, bas)
+	if not op.is_empty():
+		gaps.append((op[op.size() / 2] - c).angle())
 	bas["inflows"] = []
 	for d in SIDES4:
 		var nb := b + d
-		if nb == Vector2i.ZERO or spills_to(gen, nb) != b:
+		if spills_to(gen, nb) != b:
 			continue
 		var ip := outflow_path(gen, nb, b)
 		if ip.is_empty():
@@ -1106,12 +1161,49 @@ static func _layout_generic(gen: WorldGenerator, bas: Dictionary) -> void:
 	_add_fords(bas)
 
 
+## Lay the outflow of bas's lake into the lake it spills into (spills_to), if
+## any, and set its "drains_to"; returns its course.
+static func _add_outflow(gen: WorldGenerator, bas: Dictionary) -> PackedVector2Array:
+	var b: Vector2i = bas["b"]
+	var s := gen.seed
+	var to := spills_to(gen, b)
+	if to == b:
+		return PackedVector2Array()
+	var op := outflow_path(gen, b, to)
+	var to_sea := is_sea(to, s)
+	if to_sea and not op.is_empty():
+		op = _end_at_sea(op, s)
+	if op.is_empty():
+		return op
+	# From this lake's level down to the next one's, a block at a time
+	# spread evenly along the way (down to the sea's before its shore).
+	var ll: int = bas["ll"]
+	var ld := mini(ll, level_of(gen, to))
+	var lev := PackedInt32Array()
+	lev.resize(op.size())
+	var down := op.size() - 1
+	if to_sea:
+		down = maxi(1, _sea_flat_index(op, s))
+	for i in op.size():
+		lev[i] = ll - floori(float(ll - ld) * mini(i, down) / down)
+	lev[op.size() - 1] = ld
+	var oi := _add(bas, RIVER, _key(b, 0, 4), op, lev, OUT_HW, OUT_VALLEY, 2.5, -1, -1)
+	var ch: Dictionary = bas["chans"][oi]
+	if to_sea:
+		ch["mouth"] = true
+	ch["outflow"] = to
+	ch["outflow_lake"] = lake(to, s)
+	bas["drains_to"] = to
+	return op
+
+
 static func _layout_start(gen: WorldGenerator, bas: Dictionary) -> void:
 	var s := gen.seed
 	var b := Vector2i.ZERO
 	var lk: Vector4 = bas["lake"]
 	var c := Vector2(lk.x, lk.y)
 	var river: FastNoiseLite = gen._net_noises()["river"]
+	_add_outflow(gen, bas)   # laid first, so streams keep clear of it
 	var tails: Array[int] = []
 	for rx in 2:
 		# Head: from a spring north of the first map down to its edge, along
