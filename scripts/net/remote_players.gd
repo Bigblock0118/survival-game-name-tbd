@@ -179,6 +179,7 @@ func _set_held(root: Node3D, item_id: String, pigment: String) -> void:
 	for c in hand.get_children():
 		hand.remove_child(c)
 		c.queue_free()
+	hand.set_meta("head_turned", false)
 	if item_id == "":
 		return
 	var model := HeldModels.build(item_id, PlayerModel.material)
@@ -186,6 +187,7 @@ func _set_held(root: Node3D, item_id: String, pigment: String) -> void:
 		model = HeldModels.painted_fallback(item_id)
 	if model != null:
 		PlayerModel.paint_held(model, pigment)
+		ActionMotions.turn_head(model, StoneLooks.split(item_id)[0], hand)   # an axe's or halberd's head faces ahead of them
 		hand.add_child(model)
 
 

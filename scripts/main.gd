@@ -1149,6 +1149,7 @@ var _structure := {}      # the last structure class where the local player stan
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
 var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
+var step_guide: StepGuide   # outlines and the stuck line for the step shown
 
 
 ## I at a thing (or at nothing, for the held item): the character's remark,
@@ -1328,7 +1329,8 @@ func _update_hud(slow := true) -> void:
 	goals.observe(hf)
 	hf["asleep"] = bool(v.get("asleep", false))
 	var step := start_tips.update(hf, inv)
-	hud.set_step(step)
+	var step_id := start_tips.step_id()
+	hud.set_step(step, step_guide.card(step_id, hf, inv), start_tips.step + 1, StartTips.STEPS.size(), step_guide.update(step_id, hf, inv))
 	var hint := start_tips.hint_beside(hints, hf, step)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))

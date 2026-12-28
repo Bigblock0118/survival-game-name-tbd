@@ -60,9 +60,13 @@ The plan is in `docs/roadmap/weapons.md`; open numbers and questions are in `doc
 ## Co-op
 
 - The host decides every blow. `request_guard` is forwarded by `ReplicaAuthority`, and `players[pid]["guard"]` goes out with the player's state, so others see the shield raised.
-- The network protocol went from 8 to 9 for the new request.
+- The network protocol went from 9 to 10 for the new request.
 
 ## How it is drawn
 
+- One-sided heads face ahead of whoever holds them (Kyle, 2026-12-28: the halberd was carried with its blade pointing back at its bearer).
+  `fp_head_turn` in `data/motions.json` lists each such tool's turn about its shaft, and `ActionMotions.turn_head` applies it in your own hands and, the other way round, in another player's.
+  The baked chop turns an axe forward by itself, so that turn is taken back out for both (`unturn`, `_unturn_tp`).
+  A new tool with its head on one side needs a line there.
 - In first person the raised shield moves to `fp_guard` in `data/motions.json`, low enough to see over.
 - On other players the shield is strapped to the left forearm, and `fp_guard.tp` bends the arm across the chest while it is up.
