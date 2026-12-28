@@ -53,6 +53,7 @@ const FORWARDED := {
 	"request_lift_down": [TYPE_DICTIONARY],
 	"request_lift_cargo": [],
 	"request_board": [TYPE_BOOL],
+	"request_tread": [TYPE_BOOL],
 	"request_steer": [TYPE_FLOAT],
 	"request_paddle": [TYPE_BOOL],
 	"request_cut_loose": [],
@@ -384,6 +385,17 @@ func request_board(pid: int, on: bool) -> Dictionary:
 				e.erase("rider")
 			(e.get("crew", []) as Array).erase(pid)   # a hide boat's or raft's crew (Kyle, 2026-12-24)
 	return _send("request_board", [on])
+
+
+## Stepping out of a treadwheel shows at once in the mirror too, so the
+## player's own client doesn't hold them on the treads again.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	if not on and players.has(pid):
+		var e := Treadwheels.riding(self, pid)
+		players[pid].erase("tread")
+		if not e.is_empty() and int(e.get("walker", -1)) == pid:
+			e.erase("walker")
+	return _send("request_tread", [on])
 
 
 func request_paddle(_pid: int, on: bool) -> Dictionary:

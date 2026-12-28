@@ -262,7 +262,7 @@
 			"id": "farming",
 			"title": "Farming and keeping animals",
 			"tab": "guides",
-			"about": "Fields, grain from sowing to bread, and goats and sheep for milk and wool.",
+			"about": "Fields, grain from sowing to bread, and goats, sheep and cattle for milk and wool.",
 			"takes": [],
 			"pages": [
 				"farming",
@@ -272,6 +272,7 @@
 				"clay_oven",
 				"husbandry",
 				"herding",
+				"cattle",
 				"dogs",
 				"dairy"
 			]
@@ -310,6 +311,7 @@
 			"pages": [
 				"mills",
 				"power",
+				"drive_parts",
 				"machines",
 				"moving_things"
 			]
@@ -648,7 +650,8 @@
 		"threshing": "Beating grain free of its stalks and tossing it in the wind.",
 		"clay_oven": "Sourdough from any flour, and baking it in a domed clay oven.",
 		"husbandry": "Catching young animals, carrying them, keeping goats and sheep, and manure.",
-		"herding": "Driving wild goats and sheep with drive fences into hill pits or closed pens to keep them.",
+		"herding": "Driving wild goats, sheep and aurochs with drive fences into hill pits or closed pens to keep them.",
+		"cattle": "Turning wild aurochs into cattle: catching, feeding, breeding tamer calves, and cow milk.",
 		"dogs": "Raising a wolf pup into a dog, telling it to follow or stay, its warnings, fights and feeding.",
 		"dairy": "Milk souring, curds and whey, and pressing and aging cheese.",
 		"panning": "Panning stream gravel for copper grains, and reading their colour.",
@@ -669,6 +672,7 @@
 		"coal": "Coal basins and their seams, finding coal, burning it, and baking it into coke in the kiln.",
 		"mills": "The saddle quern, the waterwheel mill and the post windmill.",
 		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
+		"drive_parts": "Crown gears and upright shafts, the flywheel, the full-bin trip, leather belts and the treadwheel.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",

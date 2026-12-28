@@ -67,6 +67,8 @@ static func pick(a: GameAuthority, e: Dictionary) -> Variant:
 static func trap_odds(a: GameAuthority, t: Dictionary, species: String, hour: float) -> float:
 	if str(t.get("catch", "")) != "" or Traps.is_sprung(t):
 		return 0.0
+	if Traps.stranded(a, t):
+		return 0.0
 	var catch: Dictionary = Traps.kind_cfg(str(t.get("kind", ""))).get("catch", {})
 	var odds := Traps.odds_now(t, catch)
 	if not odds.has(species) or not Animals.active(species, hour) or not Traps.lives_here(a, species, t["pos"]):

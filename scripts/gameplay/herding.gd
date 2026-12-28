@@ -1,6 +1,7 @@
 class_name Herding
 extends RefCounted
-## Herding grown goats and sheep with drive fences (Block's answer to
+## Herding grown goats, sheep and aurochs (Block, question 1323 (c)) with
+## drive fences (Block's answer to
 ## question 421, 2026-12-18: "grown ones can be driven with drive fences into
 ## a pit or a hurdle pen and kept"; first draft). Numbers in
 ## data/animals.json "drive_fences".
@@ -137,7 +138,7 @@ static func make_kept(a: GameAuthority, e: Dictionary, owner: int) -> void:
 	e["fed"] = float(herd_cfg().get("fed", 0.4))
 	e["health"] = 80.0
 	e["born_h"] = a.clock.hours - 24.0 * 30.0
-	e["tame"] = 0.0
+	e["tame"] = float(e.get("bred", 0.0))   # one that got out keeps its line (Cattle)
 	e["need_h"] = a.clock.hours
 	e["manure_h"] = a.clock.hours
 	e["wool_h"] = a.clock.hours
@@ -158,9 +159,9 @@ static func pit_count(id: int, t: Dictionary) -> int:
 	return lo + mini(hi - lo, int(WorldGenerator.hash3(id, int(t.get("caught_h", 0)), 17, SALT) * float(hi - lo + 1)))
 
 
-## "goats", "sheep" (the name is already lower case).
+## "goats", "sheep", "aurochs" (the name is already lower case).
 static func plural(name: String) -> String:
-	return name if name.ends_with("sheep") else name + "s"
+	return name if name.ends_with("sheep") or name.ends_with("s") else name + "s"
 
 
 ## E on a pit that holds goats or sheep: haul them out alive. They stand
