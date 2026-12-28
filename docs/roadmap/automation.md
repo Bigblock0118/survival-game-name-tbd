@@ -48,4 +48,5 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 
 ## Status
 
-- Planned only (draft pull request with this file); nothing built.
+- Planned only (draft pull request 1008); nothing built.
+- Open questions 100801 to 100807 (`docs/questions/q100800-automation.md`).
