@@ -278,7 +278,9 @@
 		"carries_w": 3000.0,
 		"metal_carries_w": 15000.0,
 		"shaft_m": 0.5,
-		"belt": {"items": ["rope", "cordage"], "loss": 0.05, "min_m": 1.5, "max_m": 8.0, "m_per_item": 4.0}
+		"belt": {"items": ["rope", "cordage", "leather_drive_belt"], "loss": 0.05, "loss_by_item": {"leather_drive_belt": 0.02}, "min_m": 1.5, "max_m": 8.0, "m_per_item": 4.0},
+		"parts": {"_about": "Automation step 2's drive parts (DriveParts; Block, question 100806 (a)). A network with flywheels runs on the mean of its sources' power over smooth_h hours for each flywheel (at most max_flywheels), read at smooth_samples points. A full-bin trip throws out when its store is full_share full (every slot's stack against its limit) and back in once it is down to resume_share.", "smooth_h": 0.15, "max_flywheels": 3, "smooth_samples": 4, "full_share": 0.95, "resume_share": 0.75},
+		"tread": {"_about": "The treadwheel (Treadwheels; Block, question 100805 (a)): a person walking it gives walk_w (a steady day's work for a person is about 75 to 100 W), tired_share of that once they are too tired to sprint; walking it counts as the activity named (Survival activity). It stands height_m tall; the walker stands seat_m above its foot.", "walk_w": 90.0, "tired_share": 0.5, "activity": "sprint", "height_m": 3.2, "seat_m": 0.2}
 	},
 
 	"machines": {
