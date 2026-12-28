@@ -236,7 +236,8 @@ static func step(v: Dictionary, dt: float) -> Array:
 					if i == 0 and Mushrooms.kind_of(str(c.get("from", ""))) != "":
 						# Now you know what that mushroom was (question 2022).
 						events.append({"kind": "learn", "fungus": Mushrooms.kind_of(str(c["from"])), "text": ""})
-				Survival.hurt(v, float(ph.get("health", 0.0)) * dose * span)
+				var cause := "bad_water" if c["k"] == "pond_water" else "food_poisoning"
+				Survival.hurt(v, float(ph.get("health", 0.0)) * dose * span, cause)
 				v["water"] = maxf(0.0, float(v["water"]) - float(ph.get("water", 0.0)) * dose * span)
 				v["kcal"] = maxf(0.0, float(v["kcal"]) - float(ph.get("kcal", 0.0)) * dose * span)
 			t += span

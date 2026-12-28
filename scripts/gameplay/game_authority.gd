@@ -203,7 +203,7 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Lifting.speed_mult(self, pid) \
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Draft.leader_mult(self, pid) * Lifting.speed_mult(self, pid) \
 		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
 		* SoftGround.walk_mult(world, players[pid]["pos"]) * Guard.walk_mult(self, pid)
 
@@ -304,7 +304,7 @@ func can_sprint(pid: int) -> bool:
 func give_stack(pid: int, st: Dictionary) -> int:
 	var n := Inventory.add(inventory(pid), st)
 	if n > 0:
-		TechTree.learn(self, pid, str(st["item"]))   # opens its branches in the guide's tech tree (Kyle)
+		TechTree.learn(self, pid, str(st["item"]), st)   # opens its branches in the guide's tech tree (Kyle)
 		inventory_changed.emit(pid)
 	return n
 
@@ -568,7 +568,7 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			var busy := Hands.swing_reason(self, pid, ht[0], entities.get_entity(int(target["id"])))
 			if busy != "":
 				return _fail(pid, busy)
-			return _swing_entity(pid, ht[0], ht[1], int(target["id"]))
+			return _swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target), HandMoves.over_of(target))
 		"voxel":
 			var busy_v := Hands.busy_reason(self, pid, ht[0])
 			if busy_v != "":
@@ -597,6 +597,12 @@ func request_thrust(pid: int, dir: Vector3) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Thrust.thrust(self, pid, dir)
+
+
+## The throwing arm drawn back (on) or lowered again, for others to see
+## (ThrowWindup). Changes nothing in the world.
+func request_throw_ready(pid: int, on: bool) -> Dictionary:
+	return ThrowWindup.ready(self, pid, on)
 
 
 ## Throw the held throwing stick or spear along `dir` (right click with
@@ -835,7 +841,7 @@ func settle_wave() -> int:
 	return Settling.wave(self)
 
 
-func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
+func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1, over := false) -> Dictionary:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return _fail(pid, "")
@@ -843,7 +849,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 	if not _in_reach(pid, near_pt):
 		return _fail(pid, "Too far away.")
 	if e["type"] == "workpiece":
-		return Workpieces.swing(self, pid, id)
+		return Workpieces.swing(self, pid, id, spot, over)
 	if e["type"] == "fire":
 		return Fires.drill(self, pid, id, e, tool_id, q)
 	if e["type"] == "vessel":
@@ -914,6 +920,13 @@ func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	return Settlements.trade(self, pid, id, give, take)
 
 
+## Leave an order with a band's smith (Smithies): `kind` "cast" an item id or
+## "mend" the tool at an inventory address (`key` its snapshot), paid for with
+## `give` as in request_trade.
+func request_smith_order(pid: int, id: int, kind: String, what: String, key: String, give: Array) -> Dictionary:
+	return Smithies.order(self, pid, id, kind, what, key, give)
+
+
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)
 ## at the aimed face.
 func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
@@ -922,7 +935,13 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return full
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
+	if target.get("kind", "") == "entity":
+		var keep := Smithies.hands_off(self, pid, entities.get_entity(int(target["id"])))
+		if not keep.is_empty():
+			return keep
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if addr != "back:0" and ColdStores.wants(self, pid, st, target):
+		return ColdStores.pack(self, pid, int(target["id"]))   # snow into a pit or cellar (question 4303)
 	if st == null and RightClick.target_type(self, target) == "fire":
 		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:
@@ -1173,6 +1192,14 @@ func request_tread(pid: int, on: bool) -> Dictionary:
 	return Treadwheels.tread(self, pid, on)
 
 
+## Hold right click on grindstone `id` with a worn tool selected: one stroke
+## of grinding its edge (Grindstones; Block, question 101917).
+func request_grind(pid: int, id: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Grindstones.grind(self, pid, id)
+
+
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
 ## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
 func request_paddle(pid: int, on: bool) -> Dictionary:
@@ -1231,9 +1258,10 @@ func request_craft_take_back(pid: int, id: int) -> Dictionary:
 
 
 ## Hold R with one part in each hand (a head and a haft): one swing of the
-## recipe that joins them, worked in the hands (HandAssembly).
-func request_hand_work(pid: int) -> Dictionary:
-	return HandAssembly.work(self, pid)
+## recipe that joins them, worked in the hands (HandAssembly). `spot`: the
+## place on the joint it was aimed at (HandMoves), -1 for the next one.
+func request_hand_work(pid: int, spot := -1) -> Dictionary:
+	return HandAssembly.work(self, pid, spot)
 
 
 func request_hand_take_apart(pid: int) -> Dictionary:

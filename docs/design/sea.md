@@ -11,6 +11,8 @@ When a branch changes this system, it updates this file in the same pull request
   Two sea basins side by side are joined by a strait (a sheet of `SEA_LINK_R` between their centres).
   `Basins.seas_for(rect, seed)` lists the sheets near a chunk column and `Basins.sea_dist(sheets, x, z, seed)` gives the metres to the shore, below 0 out at sea: a smooth minimum over the sheets plus a wobble from the place and the seed (`SEA_WOBBLE`, up to 140 m) that makes bays and headlands.
   `Basins.sea_dist_at` is the same for one place on the main thread; the smoke test checks both agree.
+  It asks for the sheets of the chunk column that holds the place (`Basins.seas_at`) and the main thread keeps each column's answer with the islands (`_memo_put`, `"near"`), so `Sea.at`, `Sea.shore_dist` and `Sea.surface_shift` cost a few microseconds a call instead of working the sheets out again each time (Kyle's slow sea, 2026-12-28; pull request 1116).
+  A worker thread works them out afresh; the answer is the same either way.
 - **The coast** (`WorldGenerator._column_data`, after the ponds).
   Within `SEA_COAST` (160 m) of the shore the land comes down to a block above the sea, never below the banks of a river or pond there (`keep`).
   A sand beach about 11 m wide (`BEACH_M`, `BEACH_VARY`) lies along it where the ground is within 3 blocks of the sea and isn't bare rock.
@@ -70,7 +72,7 @@ When a branch changes this system, it updates this file in the same pull request
   Its seaward part, out to 6 m, is rock a metre under high water, bared by the low spring tides (a whole block: there is no rock bed half state); its landward part, 9 m in, is rock at high water, level with the sea at the top of the tide.
   A river mouth keeps its own bed and banks through a shelf.
   Pools 1 to 2.2 m round and a metre deep lie in the landward part, 4.5 to 8.5 m in from the shore line (`TidePools.pool_depth`): far enough in that the shore cells the flow map marks as sea (`ChunkRenderer.SEA_EDGE_M`), read smoothed by the shader, don't lower them.
-  A pool keeps its water whatever the tide: the flow map marks it still (alpha 255) and `Sea.surface_shift` gives it no shift; its water is sea water (`Salt.is_brine_water`, `strength_at`, `TidePools.at`).
+  A pool keeps its water whatever the tide, out to its edges: the mesher marks its water in the vertex colour's blue (`TidePools.mesh_input`, `ChunkMesher._mark_pools`), which the water shader trusts over the flow map, and `Sea.surface_shift` gives its block columns no shift (Kyle, 2026-12-28); its water is sea water (`Salt.is_brine_water`, `strength_at`, `TidePools.at`).
   Bladderwrack, shore crabs and sea lettuce grow in the pools too (a plant's `pools` density in `data/plants.json`, `GenPlacement._place_pools`).
   Generation changes, so the save version is 87.
 - **Low sea cliffs and sea caves** (asked for by Kyle, 2026-12-24, question 4957: "sea caves in sea cliffs whose mouths the high tide floods"; low cliffs on the rocky shore were the coordinator's pick for Kyle while he was away, recommended so that caves and bird cliffs (question 4956) have cliffs near the start, not yet seen by Kyle; first draft on main (pull request 810)): about 40% of the rocky shore (`TidePools.cliff_h`, a second noise over 64 m) is a cliff 5 to 12 m over high water instead of a shelf, lower at its ends, where it becomes a shelf again.

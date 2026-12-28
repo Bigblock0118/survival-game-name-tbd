@@ -411,6 +411,7 @@ static func work_step(a: GameAuthority, id: int, e: Dictionary, step: String, am
 		var out := Quality.make_stack(str(hw["item"]), int(hw.get("count", 1)))
 		if Spoilage.is_spoiling(one):
 			out["spoil"] = Spoilage.frac(one)
+		Domestication.copy_line(one, out)
 		_heap_add(e, out)
 		got.append("%d %s" % [int(out["count"]), ItemDefs.item_name(str(out["item"])).to_lower()])
 		var also: Dictionary = hw.get("also", {})

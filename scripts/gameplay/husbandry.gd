@@ -174,14 +174,16 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, "The %s is too quick and wary to catch by hand: try a box trap, or catch its young." % Animals.name_of(e).to_lower())
 	if is_dog(e):
 		return Dogs.command(a, pid, id, e)   # follow or stay (Block, question 95508)
-	if wool_ready(a, e):
+	if wool_ready(a, e) and int(e.get("led", -1)) != pid:
 		return pluck(a, pid, id, e)
+	if Leading.has_halter(e):
+		return Leading.command(a, pid, id, e)   # lead it or tie it up
 	var item := live_item(e["species"], is_young(e))
 	if item == "" or is_dog(e):
 		a.feedback.emit(pid, "%s: %s." % [name_of(e), describe(e)])
 		return {"ok": true, "action": "inspect"}
 	var st := Quality.make_stack(item, 1)
-	for k in ["fed", "health", "born_h", "tame", "bred", "birth_h", "wool_h"]:
+	for k in ["fed", "health", "born_h", "tame", "bred", "coat", "birth_h", "wool_h"]:
 		if e.has(k):
 			st[k] = e[k]
 	st["need_h"] = a.clock.hours
@@ -240,6 +242,8 @@ static func let_out(a: GameAuthority, pid: int, addr: String, target: Dictionary
 		e["birth_h"] = float(st["birth_h"])
 	if st.has("bred"):
 		e["bred"] = float(st["bred"])   # its line's tameness (Cattle)
+	if st.has("coat"):
+		e["coat"] = int(st["coat"])
 	if bool(lv.get("young", false)):
 		e["young"] = true
 	Inventory.remove(inv, addr, 1)
@@ -271,7 +275,7 @@ static func feed(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if e["species"] == "wolf" and not is_dog(e) and (cfg().get("dog", {}).get("tames_with", []) as Array).has(st["item"]):
 		e["tame"] = minf(1.0, float(e.get("tame", 0.0)) + float(cfg()["dog"].get("tame_per_feed", 0.25)))
 		msg += "  It is %s." % ("tame now: your dog" if is_dog(e) else "getting used to you (%d%% tame)" % roundi(100.0 * float(e["tame"])))
-	msg += Cattle.on_fed(e, float(e["fed"]) - had)
+	msg += Cattle.on_fed(e, float(e["fed"]) - had) + Leading.on_fed(e, float(e["fed"]) - had)
 	a.entities.changed(id)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "feed", "fed": e["fed"], "tame": float(e.get("tame", 0.0))}
@@ -405,7 +409,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		_drop_manure(a, e)
 		_add_dung(a, e, h)
 	# Run off when not penned (a dog stays with you).
-	if not bool(pen["closed"]) and not dog:
+	if not bool(pen["closed"]) and not dog and not Leading.tied(e):
 		e["loose_h"] = float(e.get("loose_h", 0.0)) + h
 		if float(e["loose_h"]) >= float(c.get("escape_h", 6.0)):
 			e.erase("kept")
@@ -515,6 +519,8 @@ static func step_move(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 	var walk := float(s["walk"]) * (0.6 if is_young(e) else 1.0)
 	if is_dog(e) and Dogs.step_move(a, e, dt):
 		return true   # follows, stays, growls or fights (Dogs)
+	if Leading.step_move(a, e, dt):
+		return true   # led on its halter, or back to where it is tied
 	match str(e.get("state", "idle")):
 		"walk":
 			var g: Vector3 = e["goal"]
@@ -541,13 +547,14 @@ static func dog_near(a: GameAuthority, p: Vector3) -> bool:
 
 
 ## The target panel's line for a kept animal.
-static func describe(e: Dictionary) -> String:
+static func describe(e: Dictionary, pid := -1) -> String:
 	var s := "Fed %d%%, health %d%%" % [roundi(100.0 * float(e.get("fed", 0.0))), roundi(float(e.get("health", 0.0)))]
 	if e["species"] == "wolf" and not is_dog(e):
 		s += ", %d%% tame" % roundi(100.0 * float(e.get("tame", 0.0)))
 	s += Cattle.describe(e)
 	if is_dog(e):
 		s += ", " + Dogs.describe(e)
+	s += Leading.describe(pid, e)
 	if float(e.get("milk_l", 0.0)) >= 0.05:
 		s += ", %s of milk waiting" % Units.volume(float(e["milk_l"]))
 	elif in_milk(a_hours(e), e):

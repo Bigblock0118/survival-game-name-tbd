@@ -20,6 +20,7 @@ const FORWARDED := {
 	"request_chat": [TYPE_STRING],
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
+	"request_throw_ready": [TYPE_BOOL],
 	"request_thrust": [TYPE_VECTOR3],
 	"request_haul_line": [],
 	"request_scoop": [TYPE_DICTIONARY],
@@ -28,6 +29,7 @@ const FORWARDED := {
 	"request_make_camp": [TYPE_VECTOR3I],
 	"request_study_ruin": [TYPE_VECTOR3I],
 	"request_woodpile_take": [TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT],
+	"request_smith_order": [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_ARRAY],
 	"request_trade": [TYPE_INT, TYPE_ARRAY, TYPE_ARRAY],
 	"request_place": [TYPE_STRING, TYPE_DICTIONARY],
 	"request_drop": [TYPE_STRING, TYPE_INT, TYPE_VECTOR3],
@@ -39,6 +41,7 @@ const FORWARDED := {
 	"request_map_stroke": [],
 	"request_spin": [],
 	"request_wheel_spin": [TYPE_INT],
+	"request_grind": [TYPE_INT],
 	"request_hold_e": [TYPE_DICTIONARY],
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
@@ -63,7 +66,7 @@ const FORWARDED := {
 	"request_craft_strike": [TYPE_INT, TYPE_INT],
 	"request_craft_weave": [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	"request_craft_take_back": [TYPE_INT],
-	"request_hand_work": [],
+	"request_hand_work": [TYPE_INT],
 	"request_hand_take_apart": [],
 	"request_mend": [TYPE_STRING],
 	"request_drink": [TYPE_VECTOR3I],
@@ -249,6 +252,10 @@ func request_swing(_pid: int, target: Dictionary) -> Dictionary:
 	return _send("request_swing", [target])
 
 
+func request_throw_ready(_pid: int, on: bool) -> Dictionary:
+	return _send("request_throw_ready", [on], {"action": "throw_ready", "on": on})
+
+
 func request_throw(_pid: int, dir: Vector3) -> Dictionary:
 	return _send("request_throw", [dir])
 
@@ -275,6 +282,10 @@ func request_take_up(_pid: int, target: Dictionary) -> Dictionary:
 
 func request_woodpile_take(_pid: int, id: int, index: int, selection: String, count: int) -> Dictionary:
 	return _send("request_woodpile_take", [id, index, selection, count])
+
+
+func request_smith_order(_pid: int, id: int, kind: String, what: String, key: String, give: Array) -> Dictionary:
+	return _send("request_smith_order", [id, kind, what, key, give])
 
 
 func request_trade(_pid: int, id: int, give: Array, take: Array) -> Dictionary:
@@ -325,6 +336,10 @@ func request_spin(_pid: int) -> Dictionary:
 
 func request_wheel_spin(_pid: int, id: int) -> Dictionary:
 	return _send("request_wheel_spin", [id])
+
+
+func request_grind(_pid: int, id: int) -> Dictionary:
+	return _send("request_grind", [id])
 
 
 func request_hold_e(_pid: int, target: Dictionary) -> Dictionary:
@@ -427,8 +442,8 @@ func request_craft_choose(_pid: int, id: int, recipe_id: String) -> Dictionary:
 	return _send("request_craft_choose", [id, recipe_id])
 
 
-func request_hand_work(_pid: int) -> Dictionary:
-	return _send("request_hand_work", [])
+func request_hand_work(_pid: int, spot := -1) -> Dictionary:
+	return _send("request_hand_work", [spot])
 
 
 func request_hand_take_apart(_pid: int) -> Dictionary:

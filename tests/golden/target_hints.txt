@@ -94,7 +94,7 @@ voxel Grass | panning_dish	236746361
 voxel Grass | tongs	1534970398
 voxel Grass | wooden_spear	1229080175
 voxel Grass | club	3983313293
-voxel Grass | dirt_block	1670022178
+voxel Grass | dirt_block	1366316164
 voxel Grass | limestone_rubble	3763415284
 voxel Grass | limestone_rubble (fitted)	3191685232
 voxel Grass | daub	236746361
@@ -142,7 +142,7 @@ voxel Limestone | panning_dish	3811142525
 voxel Limestone | tongs	3709715423
 voxel Limestone | wooden_spear	2305342544
 voxel Limestone | club	1056133710
-voxel Limestone | dirt_block	2798480166
+voxel Limestone | dirt_block	2689840136
 voxel Limestone | limestone_rubble	3835818360
 voxel Limestone | limestone_rubble (fitted)	3918303348
 voxel Limestone | daub	3811142525
@@ -196,7 +196,7 @@ voxel tilled | panning_dish	3128352592
 voxel tilled | tongs	894903701
 voxel tilled | wooden_spear	1222814918
 voxel tilled | club	3889782276
-voxel tilled | dirt_block	3572440185
+voxel tilled | dirt_block	412918203
 voxel tilled | limestone_rubble	2042401259
 voxel tilled | limestone_rubble (fitted)	1794323591
 voxel tilled | daub	3128352592
@@ -241,7 +241,7 @@ voxel bedding | panning_dish	1326253376
 voxel bedding | tongs	2224858501
 voxel bedding | wooden_spear	1943268022
 voxel bedding | club	3277188596
-voxel bedding | dirt_block	1719827049
+voxel bedding | dirt_block	3542703531
 voxel bedding | limestone_rubble	3352701403
 voxel bedding | limestone_rubble (fitted)	1998024311
 voxel bedding | daub	1326253376
@@ -429,9 +429,9 @@ workpiece blank | ochre_powder	1104883838
 workpiece fire drill | 	1971868436
 workpiece fire drill | wooden_spade	1971868436
 workpiece fire drill | hammerstone	1971868436
-workpiece fire drill | stone_hand_axe	2564827605
-workpiece fire drill | stone_knife	2564827605
-workpiece fire drill | chert_flake	2564827605
+workpiece fire drill | stone_hand_axe	700419768
+workpiece fire drill | stone_knife	700419768
+workpiece fire drill | chert_flake	700419768
 workpiece fire drill | fire_drill	1971868436
 workpiece fire drill | pyrite	1971868436
 workpiece fire drill | tinder_bundle	803464205
@@ -1746,3 +1746,67 @@ carcass roe deer | meat_raw	1791877828
 carcass roe deer | bark_torch	411293151
 carcass roe deer | tongs	411293151
 carcass roe deer | ochre_powder	411293151
+grindstone treadle | 	1062683773
+grindstone treadle | wooden_spade	1062683773
+grindstone treadle | hammerstone	1062683773
+grindstone treadle | stone_hand_axe	1062683773
+grindstone treadle | stone_knife	1062683773
+grindstone treadle | chert_flake	1062683773
+grindstone treadle | fire_drill	1062683773
+grindstone treadle | pyrite	1062683773
+grindstone treadle | tinder_bundle	999651318
+grindstone treadle | stick	1062683773
+grindstone treadle | billet	1062683773
+grindstone treadle | bark_bucket:water	3677528890
+grindstone treadle | meat_raw	3207833314
+grindstone treadle | bark_torch	1062683773
+grindstone treadle | tongs	1062683773
+grindstone treadle | ochre_powder	1062683773
+tin trough choked | 	1795552522
+tin trough choked | wooden_spade	2394573840
+tin trough choked | hammerstone	2394573840
+tin trough choked | stone_hand_axe	2394573840
+tin trough choked | stone_knife	2394573840
+tin trough choked | chert_flake	2394573840
+tin trough choked | fire_drill	2394573840
+tin trough choked | pyrite	2394573840
+tin trough choked | tinder_bundle	2394573840
+tin trough choked | stick	2394573840
+tin trough choked | billet	2394573840
+tin trough choked | bark_bucket:water	2394573840
+tin trough choked | meat_raw	2394573840
+tin trough choked | bark_torch	2394573840
+tin trough choked | tongs	2394573840
+tin trough choked | ochre_powder	2394573840
+tin trough gaps | 	3595477125
+tin trough gaps | wooden_spade	2490855403
+tin trough gaps | hammerstone	2490855403
+tin trough gaps | stone_hand_axe	2490855403
+tin trough gaps | stone_knife	2490855403
+tin trough gaps | chert_flake	2490855403
+tin trough gaps | fire_drill	2490855403
+tin trough gaps | pyrite	2490855403
+tin trough gaps | tinder_bundle	2490855403
+tin trough gaps | stick	2490855403
+tin trough gaps | billet	2490855403
+tin trough gaps | bark_bucket:water	2490855403
+tin trough gaps | meat_raw	2490855403
+tin trough gaps | bark_torch	2490855403
+tin trough gaps | tongs	2490855403
+tin trough gaps | ochre_powder	2490855403
+tin trough working | 	274894870
+tin trough working | wooden_spade	2777185167
+tin trough working | hammerstone	2777185167
+tin trough working | stone_hand_axe	2777185167
+tin trough working | stone_knife	2777185167
+tin trough working | chert_flake	2777185167
+tin trough working | fire_drill	2777185167
+tin trough working | pyrite	2777185167
+tin trough working | tinder_bundle	2777185167
+tin trough working | stick	2777185167
+tin trough working | billet	2777185167
+tin trough working | bark_bucket:water	2777185167
+tin trough working | meat_raw	2777185167
+tin trough working | bark_torch	2777185167
+tin trough working | tongs	2777185167
+tin trough working | ochre_powder	2777185167

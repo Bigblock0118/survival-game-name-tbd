@@ -16,8 +16,9 @@ extends RefCounted
 ## One per EntityViews; main thread.
 
 const FILE := "res://assets/models/power_models.json"
-## Automation step 2's parts (tools/items/drive_parts_art.py), merged in.
-const FILE_PARTS := "res://assets/models/power_models_drive_parts.json"
+## Automation's parts, merged in: step 2's drive parts (tools/items/drive_parts_art.py)
+## and the grindstones (tools/items/grindstone_art.py).
+const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json"]
 const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
@@ -46,6 +47,9 @@ const TRIP_TIP := 0.07
 ## How fast a walked treadwheel turns, radians a second (about a walking pace
 ## on its treads).
 const TREAD_RAD_S := 0.6
+## How fast a grindstone's stone turns while someone grinds on it, radians a
+## second (a treadle about one turn a second).
+const GRIND_RAD_S := 6.0
 
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
@@ -53,6 +57,7 @@ var _rate_t := 0.0
 var _epoch := 0.0   # SpinParts.epoch() the parts are anchored to
 var _throws := {}   # clutch id -> its record, while its lever is swinging
 var _rides := {}    # conveyor or elevator id -> its record, while things ride on it
+var _ents: EntityManager   # the entities drawn, for a machine's side belt (DriveJoins)
 
 
 static func _parts() -> Dictionary:
@@ -60,9 +65,11 @@ static func _parts() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
 		var d = JSON.parse_string(f) if f != "" else null
 		var out: Dictionary = d if d is Dictionary else {}
-		var f2 := FileAccess.get_file_as_string(FILE_PARTS) if FileAccess.file_exists(FILE_PARTS) else ""
-		var d2 = JSON.parse_string(f2) if f2 != "" else null
-		if d2 is Dictionary:
+		for fp: String in FILES_PARTS:
+			var f2 := FileAccess.get_file_as_string(fp) if FileAccess.file_exists(fp) else ""
+			var d2 = JSON.parse_string(f2) if f2 != "" else null
+			if not d2 is Dictionary:
+				continue
 			for k in d2:
 				if k == "_pivots":
 					var pv: Dictionary = out.get("_pivots", {})
@@ -171,6 +178,16 @@ func build(e: Dictionary, root: Node3D) -> void:
 		frame.add_child(_node("tread.frame", true))
 		frame.add_child(_mover(rec, "tread.wheel", pivot("tread.wheel"), Vector3.RIGHT))
 		_set_rate(rec, TREAD_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
+	elif Grindstones.is_grindstone(e):
+		# The grindstones (automation step 3): the stone turns while someone
+		# grinds on it; the powered one's stub pulley with it.
+		frame.rotation.y = float(e.get("yaw", 0.0))
+		var gk := "grind.powered" if Grindstones.powered(e) else "grind.treadle"
+		frame.add_child(_node(gk + ".frame", true))
+		frame.add_child(_mover(rec, gk + ".wheel", pivot(gk + ".wheel"), Vector3.RIGHT))
+		if Grindstones.powered(e):
+			frame.add_child(_mover(rec, "grind.powered.stub", pivot("grind.powered.stub"), Vector3.RIGHT))
+		_set_rate(rec, GRIND_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
 	elif DriveTrain.is_drive(e):
 		if str(e.get("axis", "x")) == "z":
 			frame.rotation.y = -PI * 0.5   # local X along world Z
@@ -319,6 +336,8 @@ func build(e: Dictionary, root: Node3D) -> void:
 					var top := _node("walk.top", true)
 					top.position = Vector3(0, 0, lay)
 					frame.add_child(top)
+		if DriveJoins.turns(e) and _ents != null:
+			_side_belts(frame, rec, e)
 		_set_rate(rec, rate_of_w(float(e.get("w", 0.0))))
 	_pieces[id] = rec
 	_rate_t = RATE_S   # work the speeds out again next frame
@@ -364,6 +383,50 @@ func _belt(root: Node3D, e: Dictionary) -> void:
 		root.add_child(n)
 
 
+## The part each machine's own shaft is drawn with, where a side belt's
+## pulley goes on it.
+const SHAFT_PARTS := {"stamp_mill": "stamp.cams", "saw": "saw.crank", "trip_hammer": "trip.cams", "thresher": "thresher.drum"}
+const SIDE_PULLEY := Vector3(0.12, 0.5, 0.5)   # the pulley part shrunk: a short, small wheel on each shaft
+const SIDE_AT := 0.42   # how far along the shaft from the middle they sit
+
+
+## The short belt from each shaft beside machine `e`'s side lying the same
+## way (DriveJoins side belt): a small pulley on the drive shaft and one on
+## the machine's own shaft at the same end, turning with it, and the belt's
+## two strands between them. In the machine's frame (local X along its shaft).
+func _side_belts(frame: Node3D, rec: Dictionary, e: Dictionary) -> void:
+	var n := DriveTrain.nets(_ents, _nets)
+	var sides := DriveJoins.side_of(_ents, n["cell"], e)
+	if sides.is_empty():
+		return
+	var own := pivot(str(SHAFT_PARTS.get(str(e.get("kind", "")), "shaft")))
+	var here := Vector3(SIDE_AT, own.y, own.z)
+	var c := DriveTrain.cell_of(e)
+	for sid in sides:
+		var se := _ents.get_entity(int(sid))
+		var dc := DriveTrain.cell_of(se) - c
+		# World step across the shaft into the frame's local z (the frame is
+		# turned -90 degrees about Y when the machine's shaft runs along z).
+		var lz := float(dc.z) if str(e.get("axis", "x")) == "x" else -float(dc.x)
+		var there := Vector3(SIDE_AT, pivot("shaft").y, lz)
+		for at in [here, there]:
+			var w := _mover(rec, "pulley.wheel", at, Vector3.RIGHT)
+			w.scale = SIDE_PULLEY
+			frame.add_child(w)
+		var r := 0.3 * SIDE_PULLEY.y * 0.85   # the wheel's rim (the part's wheel is about 0.3 m round)
+		var along := (there - here).normalized()
+		var off := Vector3(0, -along.z, along.y) * r   # across the belt's run, in the wheels' plane
+		for sgn in [1.0, -1.0]:
+			var a: Vector3 = here + off * sgn
+			var b: Vector3 = there + off * sgn
+			var strand := _node("rope", true)
+			strand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var basis := Basis.looking_at(-(b - a).normalized(), Vector3.RIGHT)
+			strand.transform = Transform3D(basis.scaled(Vector3(1, 1, a.distance_to(b))), a)
+			strand.name = "side_belt_%d_%d" % [int(sid), 0 if sgn > 0.0 else 1]   # names must differ, or Godot renames the second
+			frame.add_child(strand)
+
+
 ## The part a pulley's belt is drawn with: a leather belt's flat strap, or the rope.
 static func belt_part(e: Dictionary) -> String:
 	var it := str((e.get("belt_stack", {}) as Dictionary).get("item", "rope"))
@@ -406,6 +469,9 @@ func update(e: Dictionary) -> bool:
 	if Treadwheels.is_tread(e):
 		_set_rate(_pieces[id], TREAD_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
 		return true
+	if Grindstones.is_grindstone(e):
+		_set_rate(_pieces[id], GRIND_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
+		return true
 	if (_pieces[id] as Dictionary).has("loaded") and bool(_pieces[id]["loaded"]) != (Machines.loaded(e) > 0):
 		return false   # timber put on the saw's carriage or all sawn
 	if DriveTrain.is_drive(e):
@@ -441,7 +507,9 @@ func is_empty() -> bool:
 ## A shaft's, gear's or machine's look, for EntityViews through the registry
 ## (Systems, question 1603): built by the EntityViews' own DriveViews.
 static func mesh_for(ev: EntityViews, e: Dictionary, root: Node3D, _mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
-	(ev.system_view(DriveViews) as DriveViews).build(e, root)
+	var dv := ev.system_view(DriveViews) as DriveViews
+	dv._ents = ev.entities
+	dv.build(e, root)
 	return null
 
 
