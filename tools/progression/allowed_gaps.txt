@@ -1,0 +1,3 @@
+# Items the progression check's gate lets through: nothing gives them, or nothing uses them, on purpose for now.
+# One line each, sorted: the item id, then why and who said so.
+# Gaps that were already on the base branch never fail the check, so they don't need a line.

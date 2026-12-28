@@ -72,6 +72,7 @@ const OPTIONS := [
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
 	["gameplay", "step_help", false, "bool", [], "Tip help (outlines and directions)"],
 	["gameplay", "hints", true, "bool", [], "Next-step hints"],
+	["gameplay", "coordinates", false, "bool", [], "Block coordinates on screen"],
 	["gameplay", "playtest_log", true, "bool", [], "Playtest log"],
 ]
 
