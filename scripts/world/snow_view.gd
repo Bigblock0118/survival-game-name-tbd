@@ -56,6 +56,7 @@ var _shown_edit := -1
 var _next: Image
 var snow_cm := 0.0                    # at the camera
 var ice_cm := 0.0
+var _holes_shown := 0   # broken ice columns the water draws open (ThinIce)
 var snow_any := 0.0                   # the most at any height
 var layer: MeshInstance3D             # the raised snow layer near the camera
 var layer_mat: ShaderMaterial
@@ -86,7 +87,7 @@ func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void
 		m.set_shader_parameter("level_c", Snow.LEVEL_C)
 	block_mat.set_shader_parameter("snow_any", 0.0)
 	block_mat.set_shader_parameter("cover_far", WIN * 0.5 - float(STEP))
-	water_mat.set_shader_parameter("ice_walk_cm", float(c["walk_cm"]))
+	water_mat.set_shader_parameter("ice_walk_cm", float(c["thin"]["run_cm"]))   # white and solid only where it is safe: clear, dark ice is thin (ThinIce)
 	water_mat.set_shader_parameter("ice_open_mps", float(c["open_mps"]))
 	water_mat.set_shader_parameter("ice_shallow_m", float(c["shallow_m"]))
 	water_mat.set_shader_parameter("deep_ice_levels", none)
@@ -205,6 +206,7 @@ func update(hours: float, cam: Vector3) -> void:
 	water_mat.set_shader_parameter("sea_ice_cm", Ice.sea_cm(hours, lat))
 	water_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
 	block_mat.set_shader_parameter("tide_m", world.tide_m if world != null else 0.0)
+	_show_holes(hours, cam)
 	SeaWaves.to_shader(water_mat, world, cam, hours)
 	if snow_any < 0.05:
 		_build_row = -1
@@ -226,6 +228,25 @@ func update(hours: float, cam: Vector3) -> void:
 		_build_edit = world.edit_count
 	if _build_row >= 0:
 		_build_some()
+
+
+const MAX_HOLES := 48   # as in water.gdshader
+
+
+## Tell the water where the ice is broken round the camera (ThinIce): each
+## hole's column middle and how much of its ice is back.
+func _show_holes(hours: float, cam: Vector3) -> void:
+	if world == null or (world.ice_holes.is_empty() and _holes_shown == 0):
+		return
+	var at := PackedVector3Array()
+	for k in world.ice_holes:
+		var b: Vector2i = k
+		if at.size() < MAX_HOLES and Vector2(b.x + 0.5 - cam.x, b.y + 0.5 - cam.z).length() < 64.0:
+			at.append(Vector3(b.x + 0.5, b.y + 0.5, ThinIce.refrozen(world.ice_holes, b, hours)))
+	_holes_shown = at.size()
+	at.resize(MAX_HOLES)
+	water_mat.set_shader_parameter("ice_holes", at)
+	water_mat.set_shader_parameter("ice_hole_n", _holes_shown)
 
 
 func _build_some() -> void:
