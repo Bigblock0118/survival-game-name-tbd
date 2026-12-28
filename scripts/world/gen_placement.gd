@@ -385,7 +385,7 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 				p = maxf(p, CARR_CANOPY) if flood_wd < CARR_M else p * MEADOW_TREES
 			p *= share
 			var roll := WorldGenerator.hash3(gx, 12, gz, gen.seed)
-			if roll > p:
+			if roll >= p:   # no chance, no tree, even on a roll of 0 (Block, question 3452)
 				continue
 			# A fen is open ground: the odd small birch on it, none on the
 			# bog's moss or the bare peat (neither is grass).
@@ -785,6 +785,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			if sea_basins == null:
 				sea_basins = Basins.seas_for(Rect2(r), gen.seed)   # once for every sea species
 			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r, sea_basins, row[6]))
+			if sp == "gull_nest":
+				out.append_array(_place_ledge_nests(gen, taken, r, sea_basins))   # the bird cliffs
 			if pd.has("pools"):
 				out.append_array(_place_pools(gen, sp, float(pd["pools"]), salt + 31, taken, r))   # tide pools too (question 4957)
 			continue
@@ -1190,6 +1192,54 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 			taken[Vector2i(x, z)] = true
 			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)), x, z, salt, gen.seed))
 	return out
+
+
+## Gull nests on the nest ledges of the sea cliffs (bird cliffs; Kyle,
+## question 4956). Only the shore is looked at, a LEDGE_SCAN square at a time.
+const LEDGE_NEST_CHANCE := 0.12   # of a ledge's columns hold a nest
+const LEDGE_SCAN := 8
+const LEDGE_SALT := 49560
+
+
+static func _place_ledge_nests(gen: WorldGenerator, taken: Dictionary, r: Rect2i, seas: PackedVector4Array) -> Array:
+	var out: Array = []
+	if seas.is_empty():
+		return out
+	for cz in range(r.position.y, r.end.y, LEDGE_SCAN):
+		for cx in range(r.position.x, r.end.x, LEDGE_SCAN):
+			var mid := Basins.sea_dist(seas, cx + LEDGE_SCAN * 0.5, cz + LEDGE_SCAN * 0.5, gen.seed)
+			if mid < -6.0 or mid > 10.0:
+				continue   # no ledge lies within this square
+			for z in range(cz, mini(cz + LEDGE_SCAN, r.end.y)):
+				for x in range(cx, mini(cx + LEDGE_SCAN, r.end.x)):
+					if WorldGenerator.hash3(x, LEDGE_SALT, z, gen.seed) > LEDGE_NEST_CHANCE or taken.has(Vector2i(x, z)):
+						continue
+					if not ledge_at(gen, seas, x, z, r):
+						continue
+					var g := gen._ground(x, z)
+					if g == Vector3.INF:
+						continue
+					taken[Vector2i(x, z)] = true
+					out.append(Gathering.make_plant("gull_nest", g))
+	return out
+
+
+## Was a nest ledge really cut at column (x, z) of r: on a ledge's line, with
+## the cliff's face standing at least 2 m over it just inland (a cliff lowered
+## near a river has none)?
+static func ledge_at(gen: WorldGenerator, seas: PackedVector4Array, x: int, z: int, r: Rect2i) -> bool:
+	var px := x + 0.5
+	var pz := z + 0.5
+	var sdist := Basins.sea_dist(seas, px, pz, gen.seed)
+	if not TidePools.ledge(px, pz, gen.seed, sdist, TidePools.cliff_h(px, pz, gen.seed)):
+		return false
+	var inland := Vector2(Basins.sea_dist(seas, px + 1.0, pz, gen.seed) - Basins.sea_dist(seas, px - 1.0, pz, gen.seed),
+			Basins.sea_dist(seas, px, pz + 1.0, gen.seed) - Basins.sea_dist(seas, px, pz - 1.0, gen.seed))
+	if inland.length() < 0.3:
+		return false
+	var back := Vector2(px, pz) + inland.normalized() * TidePools.LEDGE_IN_M
+	var b := Vector2i(floori(back.x), floori(back.y))
+	return r.has_point(b) and gen._surface(b.x, b.y) >= gen._surface(x, z) + 2
 
 
 ## Is (x, z) on an island out at sea, or a skerry or stack, where seabirds
