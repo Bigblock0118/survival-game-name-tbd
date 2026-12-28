@@ -391,6 +391,19 @@ static func _look(t, a: GameAuthority, anvil: int) -> void:
 			if c < 0 or SmithShape.part_of(c) != 1 or SmithShape.zone_of(c) != int(zz[1]) or int(a.entities.raycast(eye, look, 5.0).get("id", -1)) != wid:
 				wrong.append([turn, zz[0], c])
 	t.check(wrong.is_empty(), "looking at a side edge or the middle from any side strikes that place (%s)" % str(wrong))
+	# Stood on end, its top is struck from close by, looking steeply down.
+	wrong = []
+	for post: int in [SmithShape.END_A_UP, SmithShape.END_B_UP]:
+		e["post"] = post
+		var c0 := SmithShape.cell(0 if post == SmithShape.END_A_UP else 3, SmithShape.TIP)
+		for turn in 4:
+			var eye := p + Basis(Vector3.UP, float(turn) * PI * 0.5) * Vector3(-0.05, 1.1, 0.8)
+			for lean in [Vector3.ZERO, Vector3(0.0, -0.05, 0.0)]:
+				var c := SmithModels.cell_at(e, eye, (SmithModels.cell_center(e, c0) + lean - eye).normalized())
+				if c != c0:
+					wrong.append([post, turn, c])
+	e["post"] = SmithShape.FLAT
+	t.check(wrong.is_empty(), "a piece stood on end is struck on its top from close by, from any side (%s)" % str(wrong))
 	var ln := SmithModels.goal_lines(e)
 	t.check(not (ln["want"] as PackedVector3Array).is_empty(), "the goal's outline is drawn round it")
 	var n := SmithModels.node(e, 4)

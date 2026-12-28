@@ -296,6 +296,8 @@ static func cell_at(e: Dictionary, origin: Vector3, dir: Vector3) -> int:
 		b.size.z += grow * 2.0
 		var ends := AIM_PAD if i == 0 or i == shape.size() - 1 else 0.0
 		b = AABB(b.position - Vector3(ends, 0.0, AIM_PAD), b.size + Vector3(ends * 2.0, 0.0, AIM_PAD * 2.0))   # not upward: a slanting look would land nearer than it points
+		if int(st["post"]) in [SmithShape.END_A_UP, SmithShape.END_B_UP]:
+			b = AABB(b.position - Vector3(0.0, AIM_PAD, 0.0), b.size + Vector3(0.0, AIM_PAD * 2.0, 0.0))   # stood on end only its top is struck, so its broad faces count too
 		var h = b.intersects_ray(o, d)
 		if h == null:
 			continue
@@ -351,9 +353,10 @@ static func cell_center(e: Dictionary, c: int) -> Vector3:
 	var st := Smithing.state_of(e)
 	var i := clampi(SmithShape.part_of(c), 0, (st["shape"] as Array).size() - 1)
 	var b := part_box(st, i)
-	var at := b.get_center() + Vector3(0.0, b.size.y * 0.5, 0.0)
+	var on_end := int(st["post"]) in [SmithShape.END_A_UP, SmithShape.END_B_UP]
+	var at := b.get_center() + (Vector3.ZERO if on_end else Vector3(0.0, b.size.y * 0.5, 0.0))
 	if SmithShape.zone_of(c) == SmithShape.TIP:
-		at.x += part_m() * (0.4 if i > 0 or int(st["post"]) == SmithShape.END_B_UP else -0.4)
+		at.x += part_m() * (0.5 if on_end else 0.4) * (1.0 if i > 0 or int(st["post"]) == SmithShape.END_B_UP else -1.0)
 	return place(e) * at
 
 

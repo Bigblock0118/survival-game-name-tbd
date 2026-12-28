@@ -88,6 +88,12 @@ static func goal_of(e: Dictionary) -> Array:
 	return SmithShape.copy(recipe_cfg(str(e.get("recipe", ""))).get("shape", []))
 
 
+## Metal in the coals or being shaped, which the target box keeps clear of
+## (HUD.target_bottom): its glow and its outline are what is worked by.
+static func on_show(e: Dictionary) -> bool:
+	return e.has("in_fire") or handles(e)
+
+
 static func bends_of(e: Dictionary) -> int:
 	return int(recipe_cfg(str(e.get("recipe", ""))).get("bend", 0))
 
@@ -649,6 +655,20 @@ static func heat_line(a: GameAuthority, e: Dictionary) -> String:
 	if is_iron(e) and t > float(IronHeat.cfg()["burn_c"]) - 60.0:
 		return line + " Near burning!" + (" Lift it out now." if e.has("in_fire") else "")
 	return line + (" Hot enough: lift it out." if e.has("in_fire") else " Hot enough to hammer.")
+
+
+## The same in one short line, for the box over a piece being hammered.
+static func heat_short(a: GameAuthority, e: Dictionary) -> String:
+	var t := now_c(a, e)
+	if t <= float(heat_cfg()["tongs_c"]):
+		return "Cold: heat it in the coals"
+	var glow := IronHeat.glow_words(t)
+	glow = glow.left(1).to_upper() + glow.substr(1)
+	if t < work_c(e):
+		return glow + ": back in the coals"
+	if is_iron(e) and t > float(IronHeat.cfg()["burn_c"]) - 60.0:
+		return glow + ", near burning"
+	return glow + ": hot enough"
 
 
 const POST_WORDS := ["lying flat", "stood on end", "stood on its other end", "one end over the anvil's edge", "its other end over the anvil's edge"]
