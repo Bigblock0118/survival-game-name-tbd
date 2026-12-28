@@ -600,7 +600,6 @@ static func step(a: GameAuthority, delta: float) -> void:
 		catch_up(a, rec)
 		SettlementGrowth.apply_camp_changes(a, s, rec)
 		if SettlementGrowth.is_abandoned(rec):
-			put_out(a, s)
 			SettlementGrowth.announce_change(a, rec, near)
 			continue
 		mend(a, s, rec)

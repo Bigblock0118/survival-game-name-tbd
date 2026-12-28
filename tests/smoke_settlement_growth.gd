@@ -29,9 +29,14 @@ static func run(t) -> void:
 	_test_starved_abandon(t, a, s, sid)
 	_restore_area(a.world, saved_blocks)
 	_test_raid_hook_and_save(t, a, sid)
+	_restore_area(a.world, saved_blocks)
+	_test_resettle(t, a, s, sid)
 	for e in a.entities.typed(Settlements.TYPE):
 		a.entities.remove(int(e["id"]))
 	_restore_area(a.world, saved_blocks)
+	var pit_end := Settlements.band_fire(a, s)
+	if not pit_end.is_empty():
+		Settlements.put_out(a, s)
 	a.settlements = saved_set
 	a.clock.hours = saved_hours
 	a.update_player_position(1, saved_pos)
@@ -155,6 +160,65 @@ static func _test_raid_hook_and_save(t, a: GameAuthority, sid: String) -> void:
 	var r2 := SettlementGrowth.mark_raided(a, sid, 10)
 	t.check(bool(r2.get("abandoned", false)) and SettlementGrowth.is_abandoned(loaded),
 		"heavy raid below min_people abandons the band")
+
+
+static func _test_resettle(t, a: GameAuthority, s: Dictionary, sid: String) -> void:
+	for e in a.entities.typed(Settlements.TYPE):
+		a.entities.remove(int(e["id"]))
+	a.settlements = {}
+	a.clock.hours = 24.0
+	var rec := Settlements.record(a, sid)
+	Settlements.catch_up(a, rec)
+	var year_h := Calendar.year_days() * 24.0
+	var abandon_w := int(SettlementGrowth.cfg().get("abandon_winters", 4))
+	var resettle_w := int(SettlementGrowth.cfg().get("resettle_winters", 3))
+	var min_p := int(SettlementGrowth.cfg().get("min_people", 2))
+	a.clock.hours += year_h * abandon_w
+	Settlements.catch_up(a, rec)
+	SettlementGrowth.apply_camp_changes(a, s, rec)
+	t.check(SettlementGrowth.is_abandoned(rec) and bool(rec.get("decayed", false)),
+		"resettle setup: camp is abandoned and decayed")
+	# Player occupying the abandoned camp prevents resettling.
+	var marker_id := a.entities.add({"type": "marker", "pos": (s["pos"] as Vector3) + Vector3(3.0, 0.0, 0.0)})
+	a.clock.hours += year_h * resettle_w
+	Settlements.catch_up(a, rec)
+	t.check(SettlementGrowth.is_abandoned(rec),
+		"abandoned camp stays empty while a player structure sits nearby")
+	a.entities.remove(marker_id)
+	# Once clear, advancing past resettle_winters lets a fresh band move in.
+	a.clock.hours += year_h * resettle_w
+	Settlements.catch_up(a, rec)
+	t.check(not SettlementGrowth.is_abandoned(rec) and int(rec.get("band_gen", 0)) == 1
+		and (rec["people"] as Array).size() >= min_p and not (rec["stores"] as Array).is_empty(),
+		"empty abandoned camp resettles with a fresh band and stores after quiet winters")
+	# Visiting restores the camp shelters and relights the fire.
+	var pit := Settlements.band_fire(a, s)
+	if not pit.is_empty():
+		pit["stage"] = "out"
+	var restored := SettlementGrowth.apply_camp_changes(a, s, rec)
+	t.check(restored >= 1 and not bool(rec.get("needs_restore", true)),
+		"resettled camp restores its lean-tos on visit (%d pieces)" % restored)
+	if not pit.is_empty():
+		t.check(str(pit["stage"]) == "fuel", "resettled camp relights its fire pit")
+	# BandSmoke resumes for the resettled band.
+	var smoke := BandSmoke.new()
+	var focus := Node3D.new()
+	t.get_root().add_child(focus)
+	t.get_root().add_child(smoke)
+	smoke.setup(a, focus)
+	WorldOrigin.place(focus, (s["pos"] as Vector3) + Vector3(200, 0, 0))
+	smoke._timer = 0.0
+	smoke._process(0.1)
+	t.check(smoke._cols.has(sid) and (smoke._cols[sid] as CPUParticles3D).emitting,
+		"BandSmoke resumes emitting for a resettled band")
+	smoke.queue_free()
+	focus.queue_free()
+	# Save/load round-trip preserves band_gen and empty_winters.
+	var saved: Variant = JSON.parse_string(JSON.stringify(Settlements.to_save(a)))
+	Settlements.from_save(a, saved)
+	var loaded := Settlements.record(a, sid)
+	t.check(int(loaded.get("band_gen", 0)) == 1 and not SettlementGrowth.is_abandoned(loaded),
+		"resettled band_gen round-trips cleanly through save JSON")
 
 
 static func _snapshot_area(w: VoxelWorld, center: Vector3, r: int) -> Dictionary:

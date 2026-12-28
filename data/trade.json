@@ -155,6 +155,9 @@
       "weaver": [{"item": "cloth", "count": [1, 2], "chance": 0.7}, {"item": "thread", "count": [2, 5], "chance": 0.8}],
       "smith": [{"item": "copper_awl", "count": [1, 2], "chance": 0.85}, {"item": "copper_knife", "count": [1, 1], "chance": 0.5}]
     },
-    "raid_loss": 1
+    "raid_loss": 1,
+    "resettle_winters": 3,
+    "resettle_people": 3,
+    "resettle_clear_m": 16.0
   }
 }

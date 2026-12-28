@@ -32,11 +32,12 @@ static func record_supply(rec: Dictionary, give_st: Array) -> float:
 	return add
 
 
-## Stamp winter-by-winter growth, shrinking or abandonment when `rec` catches
-## up from season `prev_sn` to `new_sn` (host only). Returns a summary dict.
+## Stamp winter-by-winter growth, shrinking, abandonment or resettling when
+## `rec` catches up from season `prev_sn` to `new_sn` (host only). Returns a
+## summary dict.
 static func on_season_advance(a: GameAuthority, rec: Dictionary, prev_sn: int, new_sn: int, copper: bool) -> Dictionary:
-	var out := {"grew": 0, "shrank": 0, "abandoned": false}
-	if prev_sn < 0 or new_sn <= prev_sn or is_abandoned(rec):
+	var out := {"grew": 0, "shrank": 0, "abandoned": false, "resettled": false}
+	if prev_sn < 0 or new_sn <= prev_sn:
 		return out
 	var c := cfg()
 	if c.is_empty():
@@ -45,6 +46,7 @@ static func on_season_advance(a: GameAuthority, rec: Dictionary, prev_sn: int, n
 	var grow_need := maxi(1, int(c.get("grow_winters", 1)))
 	var shrink_need := maxi(1, int(c.get("shrink_winters", 2)))
 	var abandon_need := maxi(shrink_need, int(c.get("abandon_winters", 4)))
+	var resettle_need := maxi(1, int(c.get("resettle_winters", 3)))
 	var min_p := maxi(1, int(c.get("min_people", 2)))
 	var max_p := maxi(min_p, int(c.get("max_people", 8)))
 	var per_shelter := maxi(1, int(c.get("people_per_shelter", 2)))
@@ -54,6 +56,16 @@ static func on_season_advance(a: GameAuthority, rec: Dictionary, prev_sn: int, n
 	for sn in range(prev_sn + 1, new_sn + 1):
 		if sn % 4 != 0:
 			continue   # only a turn out of winter into spring evaluates supply
+		if is_abandoned(rec):
+			var ew := int(rec.get("empty_winters", 0)) + 1
+			rec["empty_winters"] = ew
+			if ew >= resettle_need and a.world != null:
+				var s := SettlementSites.site(a.world, str(rec.get("sid", "")))
+				if not s.is_empty() and not _player_occupies(a, s, rec):
+					_resettle(a, rec, sn)
+					out["resettled"] = true
+					break
+			continue
 		var supplied := supplied_left
 		supplied_left = 0.0
 		if supplied >= goal_h:
@@ -103,9 +115,121 @@ static func _abandon(rec: Dictionary) -> void:
 	rec["abandoned"] = true
 	rec["people"] = []
 	rec["stores"] = []
+	rec["empty_winters"] = 0
 	rec["last_change"] = "abandoned"
 	rec["change_told"] = false
 	rec["needs_decay"] = true
+
+
+## Move a fresh small band into an abandoned camp after enough quiet winters
+## with no player living or building there (Block, question 102602 (b)).
+static func _resettle(a: GameAuthority, rec: Dictionary, sn: int) -> void:
+	var c := cfg()
+	var min_p := maxi(1, int(c.get("min_people", 2)))
+	var max_p := maxi(min_p, int(c.get("max_people", 8)))
+	var want_p := clampi(int(c.get("resettle_people", 3)), min_p, max_p)
+	var gen := int(rec.get("band_gen", 0)) + 1
+	var sid := str(rec.get("sid", ""))
+	var wseed := a.world.world_seed if a.world != null else 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([wseed, sid, gen, sn, SALT])
+	var band := Settlements.cfg("band")
+	var roles: Array = band.get("roles", ["hunter"])
+	var furs: Array = (band.get("wear", {}) as Dictionary).get("furs", ["wolf_hide"])
+	var people: Array = []
+	for i in want_p:
+		var role := "elder" if i == 0 else str(roles[rng.randi() % roles.size()])
+		var body := "female" if rng.randf() < 0.5 else "male"
+		var look := {
+			"skin": rng.randi_range(1, PlayerLook.SKIN_TONES.size() - 1),
+			"hair": rng.randi() % PlayerLook.HAIR_COLOURS.size(),
+			"style": str(PlayerLook.STYLES[rng.randi() % 6]),
+			"eyes": rng.randi() % PlayerLook.EYE_COLOURS.size(),
+			"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
+			"height": rng.randi_range(1, 3),
+			"build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()]),
+		}
+		people.append({"name": Settlements._name(rng), "role": role, "body": body, "look": look,
+			"fur": str(furs[rng.randi() % furs.size()])})
+	rec["band_gen"] = gen
+	rec["name"] = "%s's band" % str((people[0] as Dictionary)["name"])
+	rec["start_people"] = people.size()
+	rec["people"] = people
+	rec["stores"] = []
+	rec["brought"] = {}
+	rec["goodwill"] = {}
+	rec["met"] = {}
+	rec["abandoned"] = false
+	rec["decayed"] = false
+	rec["needs_decay"] = false
+	rec["needs_restore"] = true
+	rec["empty_winters"] = 0
+	rec["good_winters"] = 0
+	rec["short_winters"] = 0
+	rec["supplied_h"] = 0.0
+	rec["pending_shelters"] = 0
+	rec["extra_shelters"] = []
+	rec["mend_season"] = -1
+	rec["mends"] = 0
+	rec["raids"] = 0
+	rec["last_change"] = "resettled"
+	rec["change_told"] = false
+
+
+## True when a player has built, lit a fire, painted, stored goods or tilled
+## ground near an abandoned camp, so a new band will not move in on top of them.
+static func _player_occupies(a: GameAuthority, s: Dictionary, rec: Dictionary) -> bool:
+	var clear_m := float(cfg().get("resettle_clear_m", 16.0))
+	var center: Vector3 = s["pos"]
+	var sid := str(s["id"])
+	if a.entities != null:
+		var check_types := ["fire", "workpiece", "storage", "kiln", "furnace", "bloomery", "forge",
+			"anvil", "rack", "machine", "mill", "chute", "compost", "juice_press", "hoist",
+			"pot_bellows", "pounding", "marker", "trap", "seine", "sluice", "rope_bridge",
+			"rope_ladder", "drive_train", "shellfish_farm"]
+		for e in a.entities.within_xz(center, clear_m, check_types):
+			var et := str(e.get("type", ""))
+			if et == "fire" and str(e.get("band", "")) == sid and str(e.get("stage", "")) == "out":
+				continue   # the camp's own cold hearth
+			if et == "trap" and bool(e.get("generated", false)):
+				continue
+			return true
+	var w := a.world
+	if w == null:
+		return false
+	var camp_blocks := {}
+	for lean in all_lean_tos(s, rec):
+		for piece in Camps.whole_blocks(lean):
+			camp_blocks[piece[0]] = true
+		var bed_b := Camps.bed_block(lean)
+		camp_blocks[bed_b] = true
+		camp_blocks[bed_b + (lean["fwd"] as Vector3i)] = true
+	var cx0 := floori(center.x - clear_m) >> 4
+	var cx1 := floori(center.x + clear_m) >> 4
+	var cz0 := floori(center.z - clear_m) >> 4
+	var cz1 := floori(center.z + clear_m) >> 4
+	var c2 := Vector2(center.x, center.z)
+	for cx in range(cx0, cx1 + 1):
+		for cz in range(cz0, cz1 + 1):
+			var cc := Vector2i(cx, cz)
+			if not w.filled.has(cc):
+				continue
+			for cy in w.levels(cx, cz):
+				var ch := w.chunk_at(Vector3i(cx, cy, cz))
+				if ch == null or ch.data.is_empty():
+					continue
+				for key: int in ch.data:
+					if key >= ChunkData.CELL_KEY_BASE:
+						continue
+					var d: Dictionary = ch.data[key]
+					if not (d.has(Shapes.DATA_KEY) or d.has("paint") or d.has("storage") or d.has(Farming.KEY)):
+						continue
+					var b := Vector3i(cx * VoxelDefs.CHUNK + (key & 15), cy * VoxelDefs.CHUNK + ((key >> 8) & 15), cz * VoxelDefs.CHUNK + ((key >> 4) & 15))
+					if camp_blocks.has(b):
+						continue
+					if Vector2(float(b.x) + 0.5, float(b.z) + 0.5).distance_to(c2) <= clear_m:
+						return true
+	return false
 
 
 static func _new_person(world_seed: int, sid: String, sn: int, existing: Array, copper: bool) -> Dictionary:
@@ -213,7 +337,8 @@ static func all_lean_tos(s: Dictionary, rec: Dictionary) -> Array:
 	return out
 
 
-## Stamp growth shelters or abandon decay when a player comes near (host only).
+## Stamp growth shelters, restore a resettled camp, or decay an abandoned
+## camp when a player comes near (host only).
 static func apply_camp_changes(a: GameAuthority, s: Dictionary, rec: Dictionary) -> int:
 	if a is ReplicaAuthority or a.world == null:
 		return 0
@@ -225,10 +350,14 @@ static func apply_camp_changes(a: GameAuthority, s: Dictionary, rec: Dictionary)
 			Settlements.put_out(a, s)
 			return n
 		return 0
+	var stamped := 0
+	if bool(rec.get("needs_restore", false)):
+		stamped += _restore_camp(a.world, s)
+		Settlements.keep_fire(a, s)
+		rec["needs_restore"] = false
 	var pend := int(rec.get("pending_shelters", 0))
 	if pend <= 0:
-		return 0
-	var stamped := 0
+		return stamped
 	for _i in pend:
 		var added := _stamp_extra_shelter(a.world, s, rec)
 		if added.is_empty():
@@ -239,6 +368,29 @@ static func apply_camp_changes(a: GameAuthority, s: Dictionary, rec: Dictionary)
 		stamped += 1
 	rec["pending_shelters"] = maxi(0, pend - stamped)
 	return stamped
+
+
+static func _restore_camp(w: VoxelWorld, s: Dictionary) -> int:
+	var kinds: Dictionary = Camps.cfg().get("lean_to_pieces", {})
+	var n := 0
+	for lean in SettlementSites.lean_tos(s):
+		for piece in Camps.whole_blocks(lean):
+			var b: Vector3i = piece[0]
+			if not w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) or not w.in_bounds_block(b.x, b.y, b.z):
+				continue
+			if w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR or int(piece[2]) < 0:
+				continue
+			w.set_block(b.x, b.y, b.z, int(piece[2]))
+			var d: Dictionary = kinds.get(str(piece[1]), {})
+			if not d.is_empty():
+				w.set_block_data(b, Shapes.DATA_KEY, Camps._loot(d), 0.0)
+			n += 1
+		var bed_b := Camps.bed_block(lean)
+		if w.filled.has(Vector2i(bed_b.x >> 4, bed_b.z >> 4)) and w.get_block(bed_b.x, bed_b.y, bed_b.z) == VoxelDefs.AIR:
+			var bed := str((kinds.get("bed", {}) as Dictionary).get("item", "leaf_litter"))
+			if not Shapes.stamp_generated(w, bed_b, bed, Vector3(lean["fwd"]), []).is_empty():
+				n += 1
+	return n
 
 
 static func _stamp_extra_shelter(w: VoxelWorld, s: Dictionary, rec: Dictionary) -> Dictionary:
@@ -323,3 +475,5 @@ static func announce_change(a: GameAuthority, rec: Dictionary, pid: int) -> void
 			a.feedback.emit(pid, "%s bears the marks of a raid." % nm)
 		"abandoned":
 			a.feedback.emit(pid, "Cold ashes and bare posts: %s has moved on." % nm)
+		"resettled":
+			a.feedback.emit(pid, "Smoke rises here again: %s has settled in the old camp." % nm)

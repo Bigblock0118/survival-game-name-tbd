@@ -16,13 +16,18 @@ See "Open questions" in `ROADMAP.md` for the rules.
         - `people_per_shelter`: `2`, `max_extra_shelters`: `2`.
         - `specialist_roles`: `["potter", "weaver", "smith"]` (`smith` joins only once copper is known).
         - `raid_loss`: `1` person per raid severity unit.
+        - `resettle_winters`: `3` (quiet winters an abandoned camp stays empty before a new band can move in).
+        - `resettle_people`: `3` (size of a new band resettling an empty camp, clamped to `min_people`..`max_people`).
+        - `resettle_clear_m`: `16.0` (radius kept clear of player structures, lit fires, paint, storage or tilled ground before a new band moves in).
 102601. **Should an unvisited band shrink before players first meet it?**
         As built, winter catch-up evaluates supply whenever `Settlements.catch_up` advances across winter turns, even if players have never traded there yet (so distant ignored camps can eventually move away).
         Options:
         (a) Evaluate every band once its record exists, as built (recommended: the world moves on between visits).
         (b) Only start counting unsupplied winters after a player has met the band (`rec["met"]` non-empty).
+        **Answered by Block (2026-12-28, on a card): (a), every band counts its winters once its record exists, as built.**
 102602. **Can an abandoned camp later be re-settled?**
         As built, an abandoned camp stays abandoned (cold fire pit, bare posts, no smoke).
         Options:
         (a) Leave it abandoned as a lasting mark of hard times (recommended for the first draft).
         (b) Allow a new band to move in after several quiet years.
+        **Answered by Block (2026-12-28, on a card): (b), a new band can move in after several quiet years.**
