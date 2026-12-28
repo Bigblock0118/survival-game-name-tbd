@@ -163,7 +163,6 @@ static func _test_settlement_raids_player(t, a: GameAuthority, s: Dictionary, si
 		]},
 		"_raid_test": true,
 	})
-	var store := a.entities.get_entity(store_id)
 	a.players[1]["pos"] = camp_pos + Vector3(2.0, 0.0, 0.0)
 	t.check(SettlementRaids.check_warning(a, s, rec), "hungry season + rich nearby camp warns first")
 	t.check(SettlementRaids.has_warning(rec) and str(rec["raid_warning"]["cause"]) == "hungry", "warning cause recorded as hungry")
