@@ -7,6 +7,7 @@ When a branch changes this system, it updates this file in the same pull request
 
 ## Fish and shellfish
 
+- F6, Player page, Sea row: "A crab near me (in the sea)" puts an edible crab on the sea bed within 60 m of the player where one could live (`Animals.debug_spawn_near`, `debug_spawn_crab`; Kyle, 2026-12-28, testing crabs).
 - Five sea species in `data/animals.json`: cod, herring, flounder, edible crab and lobster, all habitat `water`.
 - `waters` says which water a fish lives in: `fresh` (lakes, rivers, streams; the default), `sea` (out at sea, `Sea.at`) or `both` (the eel).
   `Animals.in_waters` checks it for spawning (`Animals.habitat_spot`) and for trap catches (`Traps.lives_here`), so trout, pike and perch no longer spawn or bite in the sea, and the sea kinds only there.
