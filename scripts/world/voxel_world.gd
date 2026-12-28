@@ -339,6 +339,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	CaveCamps.stamp(self, [cc])
 	OldSites.stamp(self, [cc])
 	Ruins.stamp(self, [cc])
+	TinCamps.stamp(self, [cc])
 	SettlementSites.stamp(self, [cc])   # band camps' lean-tos (settlements)
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)

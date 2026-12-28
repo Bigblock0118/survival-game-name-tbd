@@ -640,6 +640,59 @@
       }
     }
   },
+  "tin_camp": {
+    "_doc": "The old tinners' camp on a granite moor (Block, 2026-12-28: 'Old tinners' camp you repair'; TinCamps, docs/design/tin-camp.md). One on each granite dome that has a place for it: places within `within` x the dome's radius of its middle, the hut's middle `from_water_m` from a stream that runs at least `min_flow` m/s and is at most `max_depth` blocks deep under the whole trough (set where the distance to water is `trough_in` or less, found within `trough_reach` steps), on open ground stepping at most `lean` blocks (cut and filled level; each past the first counts `slope_cost` against it; ground off the heath lacks `moor_worth`), clear of trees and `spacing_m` from the region's camps, work sites and ruins, with at least `min_tin` tin richness in the stream; the search stops at `pick_of` level places on the heath and takes the best. The hut has a `footing` under a wall of `turf`: whole for `turf_whole` of it, half a block up to `turf_left`, gone for the rest; a cold hearth (`ash`) and an old `bed`. The diggings reach `dig_m` from their middle with `heaps` heaps of washed gravel. `loot` lies in the hut, or `at` the dig. Walking within `find_m` writes the journal line once and says `found`, and every map you carry marks it with the `map_sign` sign named `map_name` (says `map_marked`). The trough's own numbers are in metal.json 'tin_trough'. All numbers as built until a playtest (question 107501).",
+    "pick_of": 5,
+    "slope_cost": 0.2,
+    "moor_worth": 0.5,
+    "within": 1.25,
+    "from_water_m": [7.0, 16.0],
+    "trough_in": 1.0,
+    "trough_reach": 18,
+    "min_flow": 0.15,
+    "max_depth": 2,
+    "lean": 3,
+    "tree_clear_m": 7.0,
+    "spacing_m": 40.0,
+    "min_tin": 0.1,
+    "footing": "moss_packed_dry_stone_granite",
+    "turf": "heath",
+    "turf_whole": 0.4,
+    "turf_left": 0.75,
+    "bed": "heather_bedding",
+    "ash": 0.4,
+    "dig_m": 3.8,
+    "heaps": 4,
+    "loot": [
+      {"item": "pole", "count": 1},
+      {"item": "pole", "count": 1},
+      {"item": "pole", "count": 1},
+      {"item": "tin_sand", "count": 3},
+      {"item": "potsherd", "count": 2, "chance": 0.7},
+      {"item": "tin_piece", "count": 1, "chance": 0.5},
+      {"item": "antler_pick", "count": 1, "at": "dig", "q_mult": 0.6, "dur": 0.15}
+    ],
+    "find_m": 14.0,
+    "map_sign": "old_site",
+    "map_name": "Old tin camp",
+    "map_marked": "You mark the %s on your %s.",
+    "found": "A roofless hut of turf and stone, a hollow of bare gravel and a long wooden trough choked in the stream. People came a long way to wash something out of this water.",
+    "journal": {
+      "found": "Came upon an old tinners' camp on the moor",
+      "mended": "Mended the old tinners' trough"
+    },
+    "word": {
+      "_doc": "What a band's elder says of the far tin (Block, 2026-12-28: 'A camp's elder tells you'; TinWord), once a player has poured a first casting and has at least `likes` goodwill with the band (the 'glad to see you' standing); below it a caster hears `stranger`. walk_m_a_day: how far a person walks in a day's light with a pack, for the days said (question 107503).",
+      "likes": 4.0,
+      "walk_m_a_day": 2500.0,
+      "stranger": "The elder looks a while at your copper, and says nothing. It is not a thing to tell a stranger.",
+      "say": "%s turns your copper over. \"There is a stone that makes this hard. Our old people washed it from streams on the high heath to the %s, %s from here.\"",
+      "look": "\"Look for grey stacks of rock and purple heather, and black sand that lies heavy in the water.\"",
+      "journal": "The elder of %s spoke of a stone that hardens copper, washed from streams on the high heath to the %s, %s from their camp"
+    },
+    "page": "entry:tin_camp",
+    "link": "the old tin camp"
+  },
   "teaching": {
     "_doc": "Teaching in co-op (Block's aid 6; Teaching): practising beside another player (awake, within near_m) who is at least min_gap skill levels ahead multiplies your skill gain by up to 1 + max_bonus, reached at a lead of full_gap levels. The teacher gains teacher_share of the learner's practice (Block, question 171).",
     "near_m": 6.0,

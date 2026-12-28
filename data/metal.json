@@ -75,6 +75,18 @@
 		"feed": ["gravel", "sand", "crushed_ore"]
 	},
 
+	"_tin_trough_about": "The tinners' washing trough at an old tin camp (Block, 2026-12-28; TinTroughs, docs/design/tin-camp.md): these over the sluice's own numbers above. It is found with silt loads of gravel in it (E digs one out; silt_tin handfuls of black tin sand lie under the last) and gaps boards missing (right-click a board item for each). bed_wear is how much of a load each load washed counts for in wearing its stretch of bed out, where a pan or a sluice counts 1. As built until a playtest (question 107502).",
+	"tin_trough": {
+		"silt": 8,
+		"silt_tin": 2,
+		"gaps": 4,
+		"board": "plank",
+		"max_loads": 40,
+		"loads_per_hour": 10.0,
+		"catch_share": 0.95,
+		"bed_wear": 0.5
+	},
+
 	"_fire_setting_about": "Fire-setting (Mining; Block, questions 289 and 602): a fire burning strongly (stage fuel) with stone within radius_m of it heats the rock. When it dies down, every stone cell within radius_m cracks: its toughness x (1 - (1 - fire_mult) x f), f = hours burned / full_h (at most 1; under min_h nothing). For hot_h after that, water thrown on the rock within quench_m of the fire (quench_l from a container) cracks it again within quench_m: x quench_mult. Cracking stacks with each firing down to min_mult. Cracked rock spans cracked_span_mult as far unsupported.",
 	"fire_setting": {
 		"radius_m": 1.0,

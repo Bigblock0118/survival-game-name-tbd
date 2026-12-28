@@ -241,6 +241,7 @@
 				"bog_iron",
 				"wildwood",
 				"granite_moor",
+				"tin_camp",
 				"mountains",
 				"floodplains",
 				"sea"
@@ -613,6 +614,7 @@
 		"bog_iron": "Where bog iron lies under the peat of a fen, and how to dig it.",
 		"wildwood": "The beech and linden forest far to the south, its foods and the aurochs.",
 		"granite_moor": "The treeless granite upland: heath, peat for fuel, and tin.",
+		"tin_camp": "The tinners' ruined camp on the moor: mending its hut and its washing trough.",
 		"mountains": "Climbing ranges, the tree line, cold up high and mountain rock.",
 		"floodplains": "Wide flat river valleys of deep silt, oxbow ponds and alder carr.",
 		"sea": "Following rivers to the sea, salt water, the shore and waves.",

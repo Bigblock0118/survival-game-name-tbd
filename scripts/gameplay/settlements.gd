@@ -436,6 +436,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if angry != "":
 		return a._fail(pid, angry)   # no trade window while they are angry
 	a.feedback.emit(pid, "%s, %s of %s. %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec["name"]), standing_words(rec, pid)])
+	TinWord.hear(a, pid, e, rec)   # an elder who likes a copper caster says where the tin is
 	return {"ok": true, "action": "open_trade", "id": id}
 
 
