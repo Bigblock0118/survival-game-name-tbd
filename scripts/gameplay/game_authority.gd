@@ -593,6 +593,12 @@ func request_thrust(pid: int, dir: Vector3) -> Dictionary:
 	return Thrust.thrust(self, pid, dir)
 
 
+## The throwing arm drawn back (on) or lowered again, for others to see
+## (ThrowWindup). Changes nothing in the world.
+func request_throw_ready(pid: int, on: bool) -> Dictionary:
+	return ThrowWindup.ready(self, pid, on)
+
+
 ## Throw the held throwing stick or spear along `dir` (right click with
 ## nothing in reach; Hunting).
 func request_throw(pid: int, dir: Vector3) -> Dictionary:
