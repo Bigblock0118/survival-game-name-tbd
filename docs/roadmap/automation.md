@@ -35,6 +35,8 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 
 ### Step 2: mechanical parts
 
+- **Decided:** leather belts, upright shafts with crown gears, a flywheel and a full-bin trip all come in this step (Block, question 100806 (a), 2026-12-28).
+
 - **Leather belts:** already decided (Block, question 1525 (c)), not built: lose less than rope and carry more.
 - **Upright shafts and crown gears:** power straight up or down between floors without a belt.
 - **Flywheel:** a heavy wheel that stores a little power, so a wind lull or gust no longer stalls the machines.

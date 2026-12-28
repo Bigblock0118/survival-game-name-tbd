@@ -28,6 +28,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 100806. **Which drive parts should come besides leather belts (already decided, question 1525 (c))?**
       Options: (a) **all three**: upright shafts with crown gears to take power straight up or down a floor, a flywheel that carries the machines through a wind lull, and a full-bin trip that throws a clutch when a store fills so a line stops itself; (b) **upright shafts and the full-bin trip**, no flywheel; (c) **upright shafts only**.
       Recommended: (a): each is a small piece, and the trip is what lets a line be left running.
+      **Answered by Block (2026-12-28, on a card): (a), all three ("All three"): upright shafts with crown gears, a flywheel and a full-bin trip.**
 100807. **Which new machines should be built, after moving things?**
       Options: (a) **all six, in this order**: a grindstone that sharpens worn tools, an edge runner that crushes oak bark, presses linseed and mixes fireclay, a lathe that turns bowls, handles and shafts, a fulling mill that felts wool cloth, a water lifter for channels, cisterns and later mines, and a powered winch for the hoists; (b) **the first three only for now**: grindstone, edge runner and lathe; (c) **choose later**, after moving things is built and played.
       Recommended: (a): each is the powered form of a hand job already in the game, so it adds a choice without new survival meters, and they come one theme at a time.
