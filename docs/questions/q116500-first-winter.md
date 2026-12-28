@@ -11,6 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 116502. **What is built first?**
       Options: (a) the three winter steps, then the gathering and the cavern (recommended); (b) the landmarks first; (c) change the plan first.
+      **Answered by Block (2026-12-28), on a card: (a), the winter steps first.**
 
 116503. **May the game ever say a number of days until winter?**
       Options: (a) no, only signs in the world (recommended: Block asked for no artificial quests); (b) yes, a plain count when looking at the sky.

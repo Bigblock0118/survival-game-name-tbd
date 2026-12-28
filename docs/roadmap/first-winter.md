@@ -9,8 +9,10 @@ Nothing here is built.
 - **Asked for by Block (2026-12-28):** a handful of rare, unmistakable natural or cultural landmarks that give a concrete reason to build maps, carts and canoes (examples he gave: coastal cairn ruins, a rich deep ore vein or cavern, a waterfall cliff for a waterwheel, a seasonal trading camp with its own goods).
 
 - **Decided (Block, 2026-12-28, question 116501):** a new world can pick its season length, 14 days or 28, with 28 the default.
+- **Decided (Block, 2026-12-28, question 116502):** build the three winter steps first, then the autumn gathering and the great cavern.
 
-Nothing is built, and the steps and landmarks below are proposals that wait for Block's go.
+Nothing is built yet.
+The waterfall and the coast cairn are still proposals.
 
 ## When winter comes today
 
@@ -19,7 +21,7 @@ Nothing is built, and the steps and landmarks below are proposals that wait for 
 - With the 14-day choice, winter starts on day 39, about 21 to 30 hours in; worlds made before keep 28.
   Day counts tied to the year (sap season, the bee forecast, overwintering grain) would scale with it.
 
-## Proposed steps for winter
+## Steps for winter
 
 Already in: day length, the autumn look, frost kill, snow and ice, cellars, snow stores, preserving, furs, shelter warmth, bee-nest forecasts and Kyle's [winter dangers](winter-dangers.md).
 
