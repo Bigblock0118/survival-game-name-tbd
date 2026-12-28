@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bsi5yhcvg7i2e"
+path="res://.godot/imported/framed_wall_b.png-b5566c053a20a159d296802989cd0d3c.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/framed_wall_b.png"
+dest_files=["res://.godot/imported/framed_wall_b.png-b5566c053a20a159d296802989cd0d3c.image"]
+
+[params]
+

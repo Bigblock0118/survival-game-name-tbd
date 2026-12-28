@@ -36,10 +36,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Yew: a solid, dark, rounded cone on a fluted trunk, its skirt hanging low.
   Each tree's instance data is cached, so felling one no longer rebuilds the whole forest (about 45 ms instead of 160 ms on the test map); the forest draws about 5.5 million triangles instead of 3.2 million.
   Every number is a first-draft choice, open to change.
-- **Trees made of voxels (asked for by Kyle, 2026-12-28; first draft on branch `claude/project-thread-b6g85f`, draft pull request 1085):** every species in its natural shape, built of 10 cm voxels ("dont make the trees square just make them for voxels"; Kyle picked 10 cm cells everywhere over 20 cm leaves from pictures).
+- **Trees made of voxels (asked for by Kyle, 2026-12-28; first draft on main (pull request 1085)):** every species in its natural shape, built of 10 cm voxels ("dont make the trees square just make them for voxels"; Kyle picked 10 cm cells everywhere over 20 cm leaves from pictures).
   This changes Block's 2026-12-19 choice to go back from 20 cm voxel birches and oaks to the pack models; Block's view of the new ones, passed on by Kyle, is "way better good job".
-  Kyle tried it on a real graphics card (RX 5600 XT, 2026-12-28): "the game runs fine", and asked for branches inside the trees, trunks that narrow evenly and trees that come in sooner; all three are on the same branch.
-  Next step: Kyle looks at those three (`docs/design/voxel-trees.md`).
+  Kyle tried it on a real graphics card (RX 5600 XT, 2026-12-28): "the game runs fine", and asked for branches inside the trees, trunks that narrow evenly and trees that come in sooner; all three are in the same pull request.
+  Next step: Kyle looks at those three on a graphics card, from a main build (Block, 2026-12-28: finished drafts don't wait for that try) (`docs/design/voxel-trees.md`).
   - **De-limbing a felled tree (Kyle's idea, 2026-12-28: "make note to de limb the tree ?"; noted for later, not decided how and not built):** a felled tree keeps its branches, and they are chopped off before the trunk is used.
     What the game has now is close to it but not the same: felling drops a few loose sticks where the crown landed (`Gathering.crown_sticks`), the crown sinks away and a bare log is left, and E on that log with a blade lops up to 4 boughs (`Boughs`).
     De-limbing would build on those two rather than add a third way.
@@ -59,6 +59,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Better held models are still open; animation is below.
 - **Next art (decided by Block):** once the tools and items are done and Block is happy with their models, add a basic character model, then design the look of the wildlife that has been implemented.
   Block then chose wildlife first (2026-12-16); the character body moved to the HUD and equipment screen work (`PlayerModel`).
+- **Seeing a spear thrown (asked for by Block, 2026-12-28: "spear throwing needs animation"):** the arm draws back while right click is held, the spear leaves on release and is seen flying to where it lands, for you and for co-op players (`docs/design/action-animations.md`); first draft on main (pull request 1082), motion OK'd by Block on a preview, 2026-12-28.
+  Holding right click keeps the throw drawn back and letting go throws (decided by Block, question 108201).
+  Arrows and darts in flight are not part of it.
+
 - **Action animations (asked for by Block, 2026-12-17; first draft, branch `claude/project-thread-twa88t`):** every player action has a motion, in first person (the held tool's pivot in `ActionFeedback`) and in third person on `PlayerModel` (what co-op players see, `RemotePlayers.act` from `NetSession.acted`).
   Keyframes are data in `data/motions.json` (validated by `GameData`), sampled by `ActionMotions`: 18 motions (chop, strike, dig, scoop, hand scoop, till, knap, cut, fire drill, bow drill saw, stab, throw, shoot, gather, place, eat, drink, mark a map).
   A motion is picked from the result's action, then the held item, its tool form, then what kind of thing the player did; it stretches to the swing's time within its own limits.

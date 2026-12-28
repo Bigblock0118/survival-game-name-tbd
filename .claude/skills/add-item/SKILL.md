@@ -31,6 +31,12 @@ The rules are "Engine and code" and "Workflow" in `CLAUDE.md`; this is the list 
 - Numbers with units are written as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`, and in code go through `Units`.
 - A picture (`{img:NAME}`) carries no numbers with units.
 
+## Tips and hints
+
+- A first-time tip in `data/tips/<feature>.json` (format in `docs/design/progression-hints.md`): one line of at most 110 characters, brought up by carrying the item (`have`), looking at its block or entity (`aim_block`, `aim_entity`) or a HUD badge (`status`).
+- Every field guide page has a tip or a reason in `no_tip`: run `--only=smoke_first_tips`.
+- A target box or right-click line for it (below), and check that older tips and hints are still true.
+
 ## Code
 
 - Every world or inventory change goes through `GameAuthority.request_*`; the logic sits in a focused helper, not in `game_authority.gd`.

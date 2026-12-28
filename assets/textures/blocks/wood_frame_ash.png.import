@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://nu1nw6nlpbcg"
+path="res://.godot/imported/wood_frame_ash.png-11f66dc859c6f7600c24864d4b380c78.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_ash.png"
+dest_files=["res://.godot/imported/wood_frame_ash.png-11f66dc859c6f7600c24864d4b380c78.image"]
+
+[params]
+
