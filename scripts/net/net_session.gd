@@ -471,6 +471,7 @@ func _c_hello(p_name: String, protocol: int, save_version: int, build: Dictionar
 	authority.players[pid]["rate_slack"] = CLIENT_RATE_SLACK
 	var snap := SaveSystem.snapshot(world, entities, authority, clock)
 	snap["weather"] = Climate.weather_override()   # F6 debug weather (not saved)
+	snap["pvp"] = Pvp.is_on(authority)   # the host's PvP switch (also in the authority's save)
 	snap["jimbo"] = Jimbo.is_on(authority)   # the F6 Jimbo debuff (also in the authority's save, question 2901)
 	snap["block_prank"] = BlockPrank.is_on(authority)   # PRANK: remove before release (Kyle, 2026-12-24)
 	var pk := NetSync.pack(snap)
@@ -665,6 +666,7 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 	local_pid = pid
 	Climate.set_weather_override(str((snap as Dictionary).get("weather", "")))
 	Jimbo.set_on(authority, bool((snap as Dictionary).get("jimbo", false)))
+	Pvp.set_on(authority, bool((snap as Dictionary).get("pvp", false)))
 	authority.set_meta(BlockPrank.META, bool((snap as Dictionary).get("block_prank", false)))   # PRANK: remove before release (Kyle, 2026-12-24)
 	var hv := int((snap as Dictionary).get("version", 0))
 	if hv != SaveSystem.VERSION:

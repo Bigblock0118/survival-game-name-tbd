@@ -27,9 +27,12 @@ var _part_opts: Array = []   # [material OptionButton, condition OptionButton, r
 func setup(a: GameAuthority) -> void:
 	authority = a
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())   # the debug menu draws the frame
-	custom_minimum_size = Vector2(900, 400)
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 16)
+	# No fixed width: the preview drops under the form on a screen too narrow for
+	# both (the F6 menu fits the screen, Block, 2026-12-28).
+	custom_minimum_size = Vector2(0, 400)
+	var cols := HFlowContainer.new()
+	cols.add_theme_constant_override("h_separation", 16)
+	cols.add_theme_constant_override("v_separation", 8)
 	add_child(cols)
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(420, 0)
@@ -118,7 +121,7 @@ func setup(a: GameAuthority) -> void:
 	surv.add_child(warm)
 	_warm = warm
 	_preview = Label.new()
-	_preview.custom_minimum_size = Vector2(440, 0)
+	_preview.custom_minimum_size = Vector2(340, 0)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cols.add_child(_preview)
 	_refill_items()
