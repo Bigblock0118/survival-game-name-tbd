@@ -40,7 +40,8 @@ Answered questions stay, marked answered, so their numbers are never reused.
 **Answered by Block (2026-12-24, on a card): (b), a hand line with a bone hook for deep water, used only from a canoe.** Kyle asked for the same (question 4955, "a hook and line from the canoe out in deep water, for cod and flounder").
 First draft on branch `claude/canoe-hand-line-1798108846` (pull request 793) (`HandLines`, `docs/design/canoes.md`): the bone and copper hook lines both work as hand lines.
 
-**Answered by Block (2026-12-24, on a card): (b), a canoe can tip in storm waves or fast river water, throwing you and the load in.** Not built yet; waits for the sea waves on main.
+**Answered by Block (2026-12-24, on a card): (b), a canoe can tip in storm waves or fast river water, throwing you and the load in.**
+Partly built (pull request 643, `docs/design/canoes.md`): big waves at sea sideways to the canoe throw the paddler out, and the canoe stays afloat with its load; tipping in fast river water and the load going in are not built yet (`docs/design/canoes.md` still lists them as open, against this answer).
 
 **Answered by Block (2026-12-24, on a card): (a), dragged like a sledge, as built.** As built.
 
