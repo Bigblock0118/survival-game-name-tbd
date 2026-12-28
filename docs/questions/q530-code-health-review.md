@@ -19,5 +19,5 @@ Raised by the code health review (2026-12-18):
 480. **Shadows from torches and lamps set in the ground:** held lights now cast shadows (asked for by Block, 2026-12-18), but a torch pushed into the ground or a lamp set down still lights without shadows.
      Options: (a) **they cast shadows too, sharing the cap of 2 nearest shadowed lights with held ones** (recommended: a torch-lit room looks right, and the cap keeps the cost the same); (b) they cast shadows with their own cap, like fires (looks best, costs more with many torches); (c) leave them shadowless.
      Also open: whether 2 shadowed held lights at once is the right cap (more costs frame time on the RTX 2060 target).
-     **Answered by Block (2026-12-18): (a), they cast shadows too, sharing the cap of 2 nearest shadowed lights with held ones.** Not built yet (needs code).
+     **Answered by Block (2026-12-18): (a), they cast shadows too, sharing the cap of 2 nearest shadowed lights with held ones.** First draft on branch `codex/placed-shadows-210` (pull request 1110), awaiting review and a look by Block or Kyle.
      The cap of 2 itself stays as built.
