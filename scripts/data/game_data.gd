@@ -1315,6 +1315,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("%s: lays with must be [item, count] of known items" % w)
 		if d.has("fish_run"):
 			errors.append_array(FishRuns.validate(sp, d["fish_run"]))   # the eels' run (FishRuns)
+	errors.append_array(WildFliers.validate(an.get("species", {}), an))
 	# Game and fish stocks (WildStocks, question 2210): each species in one group at most.
 	var stocks: Dictionary = an.get("stocks", {})
 	if float(stocks.get("cell_m", 0.0)) <= 0.0:

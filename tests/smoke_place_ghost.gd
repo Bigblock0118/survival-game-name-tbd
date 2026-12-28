@@ -46,6 +46,15 @@ static func _walls(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 	var g := _ghost(a, on)
 	t.check(not g.is_empty() and g["kind"] == "shape" and g["ok"] and not (g["boxes"] as Array).is_empty(),
 		"a wattle panel in hand over clear ground shows a green preview (%s)" % str(g.get("why", "")))
+	var solids: Array = g.get("solids", [])
+	t.check(not solids.is_empty() and (g["boxes"] as Array)[0].encloses(solids[0]),
+		"the preview also carries the piece's own boxes for the see-through copy, inside its outline (%d)" % solids.size())
+	var fill_mesh := ImmediateMesh.new()
+	fill_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	PlaceGhost.fill(fill_mesh, solids, Color(0.4, 1.0, 0.45, 0.3))
+	fill_mesh.surface_end()
+	t.check(fill_mesh.get_surface_count() == 1 and fill_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() == 36 * solids.size(),
+		"the see-through copy is 12 triangles a box")
 	t.check(str(g.get("text", "")).begins_with("Place the wattle panel, flush, running east to west"),
 		"the right-click line says where it goes and how it stands (%s)" % str(g.get("text", "")))
 	var ctx := HintCtx.new()
@@ -166,6 +175,7 @@ static func _roofs(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 	var pl := Roofs.plan_lay(a, 1, "thatch_bundle", on)
 	t.check(not g.is_empty() and g["ok"] and str(g["text"]).begins_with("Lay thatch bundle here") and not (g["boxes"] as Array).is_empty(),
 		"enough thatch on a rafter: green, laid here (%s)" % str(g.get("text", "")))
+	t.check(not (g.get("solids", []) as Array).is_empty(), "a roof piece's preview carries its steps for the see-through copy")
 	var r := a.request_place(1, t._addr_of("thatch_bundle"), on)
 	t.check(r.get("ok", false) and w.get_block(b.x, b.y, b.z) == int(pl["state"]), "the covering goes on as the preview showed (%s)" % str(r.get("reason", "")))
 	# Aimed up the slope of the covered piece: red, aim across the slope.

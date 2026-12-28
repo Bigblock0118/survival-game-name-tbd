@@ -125,7 +125,7 @@
 						"[b]Under the crosshair:[/b] what you're looking at. Below that are the keys that work on it right now, each with a key badge, such as [b]Hold left click[/b], [b]E[/b] or [b]Right-click[/b]. A grey line is an action you can't do yet, and it says why (for example \"needs a hammerstone\"). Press G to open the field guide on the page for what you're looking at.",
 						"[b]Above the hotbar:[/b] what you're holding and what it's for. 1-8 or the mouse wheel changes it. Beside the hotbar are your off-hand, your back container and any tools hanging from your belt (see {entry:hands_belt|hands, belt and pouch}).",
 						"[b]Right of the hotbar:[/b] your load, as the exact weight against the heaviest load you can move. Weight only slows you down; it never stops you picking things up.",
-						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Exhaustion[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
+						"[b]Top left:[/b] your meters with their numbers: [b]Health[/b], [b]Food[/b] and [b]Water[/b] (food and water as percentages), then a small sign each for [b]Body[/b] heat, wet clothes and [b]Exhaustion[/b]. A meter that is fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage. Urgent warnings show under them. [b]Bottom left:[/b] the time, day, season and weather, how warm the air feels (blue while you are losing heat) and the shelter you stand in (see {entry:shelter|rooms and shelter}). The exact figures (body and comfort temperature, energy, hours awake, food groups) are on the Tab screen.",
 						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room, plus the summer heat badges Heating up and Cooling down.",
 						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body (in the look you chose on the character creator the first time you came into this world; it stays for the rest of that world), and above your gear small pictures for the time, season, weather, wind, temperature and shelter with the figures under them, your body's exact numbers (calories and nutrition too), Right now, which lists every badge, and Shelter and camp, which says what would make this a better shelter; All shelter needs lists what a cellar and a smokehouse take. Your hotbar is at the bottom.",
 						"F1 lists every control and where each option is (Esc → Options...). G opens this guide. M reads a map you hold."
@@ -177,7 +177,8 @@
 					"text": [
 						"You learn by looking. Press [b]I[/b] at a tree, a log, a plant, a rock, a fire or a carcass, or at nothing to look at what you hold, and your character thinks about it: what it might be good for, more so when you carry the other things it goes with. Hovering an item in the inventory shows the same thought.",
 						"Your [b]journal[/b] is the first page of this guide. It notes the first time you make, find, light or kill something, and it suggests what to try next from what you have done.",
-						"Under it, [b]your tech tree[/b] grows with what you carry: each new thing you pick up or make opens the recipes it goes into, and a recipe unlocks once you have come across everything it needs. What you haven't found yet shows as ???. You can still make anything you have the things for; the tree only shows the way.",
+						"Under it, [b]your tech tree[/b] grows with what you carry: each new thing you pick up or make opens the recipes it goes into, and a recipe unlocks once you have come across everything it needs. What you haven't found yet stays sealed, with only a ? on it. You can still make anything you have the things for; the tree only shows the way.",
+						"The tabs at the top show the turning points of every age together, or one age at a time; what an age takes from earlier ones is named at its left. Pick a box and press [b]Pin as project[/b] to keep its next one or two steps in the corner of the screen. You choose it; the game never does.",
 						"{img:stump_marks}",
 						"[b]Signs in the world.[/b] A felled stump shows the notch and back cut that brought it down, and a log's end shows where it will split. Chert lying by the water glints when wet.",
 						"Old camps and rock drawings are described under {entry:finding|where to find things}; a drawing you stand in front of is copied into the journal."
@@ -866,7 +867,7 @@
 					"id": "day_night",
 					"title": "Day, night and time",
 					"text": [
-						"A game day lasts 48 real minutes, so a game hour is 2 real minutes. The day and time are shown top left.",
+						"A game day lasts 48 real minutes, so a game hour is 2 real minutes. The day and time are shown bottom left.",
 						"The game starts in early spring, when the sun rises at about 06:15 and sets at about 18:45. Days lengthen into summer and shorten into winter (see {entry:climate|seasons and weather}). Nights are dark; plan your work for daylight. The Surroundings panel (Tab) shows the date, sunrise and sunset.",
 						"Time drives slow processes such as {entry:curing|seasoning and retting} and your survival meters."
 					]
@@ -880,7 +881,7 @@
 						"Through the day the air is coldest just before dawn and warmest in the afternoon: {auto:climate}",
 						"[b]Plants follow the year:[/b] nothing grows in winter, wild plants flower and seed in their own months, and wild grain ripens in late summer. The deep ground is coldest in early spring and warmest in early autumn, so a {entry:cellars|cellar} keeps food coolest in spring.",
 						"[b]Summer heat[/b] works on you and on what you leave out. Out in the hot summer sun, in heavy clothes or at hard work, your body heats up above its normal {c:37}: Hot makes you thirsty, Overheating slows you, and Heatstroke costs health and can kill. Shade, lighter clothes, rest, a drink and getting wet or wading into water cool you down. Food lying in the open spoils faster in the sun, and the summer sun at midday warms it far more than the winter sun does, so keep food under a roof, in a store or in a {entry:cellars|cellar}. Warm days above about {c:15} dry things faster: a woodpile, a peat stack, cut grass, fish on a {item:drying_rack}, greenware and mud bricks, wet clothes on a rack, a new clay oven's walls, and you, wet out in the sun. Cool days dry them as before.",
-						"The top-left panel shows the air temperature and the temperature you [b]need[/b] to stay comfortable. When the air you feel is colder than that, your {entry:temperature|body temperature} starts to fall.",
+						"The inventory screen (Tab) shows the air temperature and the temperature you [b]need[/b] to stay comfortable, and the box at the bottom left turns blue while you are losing heat. When the air you feel is colder than that, your {entry:temperature|body temperature} starts to fall.",
 						"{auto:comfort}",
 						"A new game starts at 08:00, when it is still only a few degrees. Keep moving and keep dry. Nights are the dangerous part until there is {entry:fire|fire} and {entry:shelter|shelter}.",
 						"The further north you go, the colder the winters, the deeper the snow and the harder the ice. Climbing does the same: the air is colder the higher you go (see {entry:mountains|mountains}). Food keeps longer in the cool north and spoils faster in the warm south, and a {entry:cellars|cellar} dug far north stays colder. Summer days are longer up north and winter days shorter, so food set out to dry gets more sun in summer and less in winter.",
@@ -911,7 +912,7 @@
 					"id": "temperature",
 					"title": "Body temperature and wetness",
 					"text": [
-						"Your core temperature (Body, top left) is normally {c:37}. When the air you feel is colder than you need (see {entry:climate|climate}), you lose heat: the colder it is, the faster. When it's warmer, you warm back up.",
+						"Your core temperature is normally {c:37}; the Tab screen shows it, and the Body sign top left warns you when it drops. When the air you feel is colder than you need (see {entry:climate|climate}), you lose heat: the colder it is, the faster. When it's warmer, you warm back up.",
 						"[b]Running hot.[/b] In hot summer weather the meter can climb above {c:37} instead: out in the sun, in heavy clothes or at hard work you turn Hot, then Overheating, then Heatstroke. See {entry:climate|summer heat} for cooling down.",
 						"Working (swinging a tool) and walking make heat. Below {c:36} you shiver: it warms you a little, but it burns {entry:food|food} and tires you faster.",
 						"[b]Hypothermia stages:[/b]",
@@ -938,7 +939,7 @@
 					"text": [
 						"[b]Food comes from the land:[/b] wild plants picked with E (see {entry:wild_plants|wild plants}), shellfish, eggs, grubs and honey ({entry:wild_foods|wild foods}), and fish and game from {entry:hunting|hunting} and {entry:traps|traps}. Select food on the hotbar and right-click to eat one portion. Food spoils: see {entry:spoilage|spoilage and health}.",
 						"[b]Energy.[/b] {auto:energy}",
-						"[b]Diet.[/b] Eating only one thing won't keep you well: the Diet line top left shows all four groups, with ! on the low ones. {auto:diet}",
+						"[b]Diet.[/b] Eating only one thing won't keep you well: the Tab screen shows all four food groups. {auto:diet}",
 						"[b]Foods so far:[/b]\n{auto:foods}",
 						"Cooked food gives more, because it's easier to digest. Cook it on a {entry:fire_keeping|fire}, boil it, or bake flour into flatbread ({entry:acorns|acorns and flour}). Raw shellfish and snails can make you ill.",
 						"Starving kills you (see {entry:death|death and respawn})."
@@ -1558,7 +1559,7 @@
 					"id": "raiders",
 					"title": "Raiders",
 					"text": [
-						"Foxes and wolves raid food stores. Each game hour with no player nearby, an active raider may take a few portions from placed storage.",
+						"Foxes and wolves raid food stores, and so does the {entry:wild_animals|wolverine} in the far north, which also takes the catch out of your traps. Each game hour with no player nearby, an active raider may take a few portions from placed storage.",
 						"Food left lying on the ground is the first thing they take: it is as open as an unsealed basket, and a raider that would have raided a store takes food lying near it instead. Don't leave food out; store it.",
 						"Sealed containers and lined pits lose less, a burning fire nearby keeps raiders off, and the {recipe:raised_cache} loses nothing."
 					]
@@ -1713,7 +1714,7 @@
 					"title": "Building basics",
 					"text": [
 						"Building parts are placed as whole blocks with the right mouse button. Swinging at a part (left mouse, with anything) takes it down whole, and you get it back as it was.",
-						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Crafted blocks may also reach a block or two sideways past a wall (timber two, stone and brick one). Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
+						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Crafted blocks may also reach a block or two sideways past a wall (timber two, stone and brick one). Before you place a piece, a faint tinted copy of it shows where it will go: green if it can, red if not, with the reason under the crosshair. Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
 						"[b]Placing.[/b] Hold a piece and aim at the top of a block: an outline shows where it will go, green when it can and red when it can't, and the box under the crosshair says how it will stand or why the spot won't take it. Right-click to place it. The yellow box is what a left click works on; it deepens to orange as the work goes on.",
 						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel thicket and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
@@ -1793,7 +1794,7 @@
 					"id": "shelter",
 					"title": "Rooms and shelter",
 					"text": [
-						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The top left shows the result; Shelter and camp on the inventory screen (Tab) says what the next step needs.",
+						"The game checks the space around you: it fills the air outward through anything that doesn't seal, and looks for walls, a roof and gaps to open sky. The box at the bottom left names the result; Shelter and camp on the inventory screen (Tab) says what the next step needs.",
 						"{img:shelter_classes}",
 						"{auto:shelter_classes}",
 						"[b]Insulation[/b] is the average of the walls and roof around you: sod and earth hold heat better than bark and wattle, and quality counts. A room warms up over time, and cools when you open it.",
@@ -1862,8 +1863,9 @@
 						"{auto:map_tiers}",
 						"Each page is anchored where you first mark it, and better quality covers more ground. Your fires, storage and traps show as marks, and every player's last position shows as an arrow in their colour.",
 						"A stone or bark map wears with age: hold Shift+R to touch it up. A {item:map_bark|birch bark map} or {item:map_slab|wooden slab} in your map slot (F with it in hand, or drag it there on Tab) marks itself as you walk and shows as a minimap, with both hands free; the bark one still fades and cracks. The map slot stays with you when you die, and its map marks where you fell, so you can go back for your things; making camp marks your camp on it too. A wooden slab still loses some quality each time you die with it. A map you pick up or make goes in the empty map slot by itself. Old camps sometimes hold a worn bark map someone scratched of the land round them. The {item:map_bound|bound map}'s four pages turn by hand. A map you carry also marks an old work site you walk up to.",
-						"[b]Big pages.[/b] A page covers a lot of land: a good wooden slab covers {m:1280} a side. The minimap shows the land round you and moves with you; on the map screen (M) the mouse wheel zooms in and a drag moves round the page. When you walk off the edge of a bark or slab map in your map slot, it lays out its next page beside the last by itself and turns to it, until it has no pages left; then make another map for the new land.",
-						"[b]Signs.[/b] On the map screen (M), click a spot and pick a sign (a camp, fire, water, fishing, game, food, wood, stone, a cave, danger, a cache, a trap, a trail marker or a meeting place), give it a name if you like and mark it. Click a sign to change it, or right-click it to scrape it off. Marking one takes the same tool as marking the map, or a daub of paint. A scratched stone holds only a few signs a page, a bound map many; signs scratched on bark fade with its other marks."
+						"[b]Big pages.[/b] A page covers a lot of land: a good wooden slab covers {m:1280} a side. The minimap shows the land round you and moves with you, with water, woods and rock tinted, north at the top, a scale bar and the way you face; N shows your block coordinates under it (also in Options, Gameplay); on the map screen (M) the mouse wheel zooms in and a drag moves round the page. When you walk off the edge of a bark or slab map in your map slot, it lays out its next page beside the last by itself and turns to it, until it has no pages left; then make another map for the new land.",
+						"[b]Signs.[/b] On the map screen (M), click a spot and pick a sign (a camp, fire, water, fishing, game, food, wood, stone, a cave, danger, a cache, a trap, a trail marker or a meeting place), give it a name if you like and mark it. Click a sign to change it, or right-click it to scrape it off. Marking one takes the same tool as marking the map, or a daub of paint. A scratched stone holds only a few signs a page, a bound map many; signs scratched on bark fade with its other marks.",
+						"[b]Waypoints and friends.[/b] Tick \"Show the way to it\" on a sign to make it a waypoint: while the map is in your map slot it is ringed in blue, and when it is off the part you can see, it waits at the edge on the side it lies, with how far. Other players show live on that map the same way, by name, and so do you on the map screen once you walk off the page. Off every page you have marked, the minimap points back to the nearest one. Players aren't shown while the host lets players hurt each other."
 					]
 				},
 				{

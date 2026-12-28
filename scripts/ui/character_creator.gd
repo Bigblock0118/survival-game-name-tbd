@@ -71,7 +71,7 @@ func setup(a: GameAuthority, p_id: int, save_profile := true, done: Callable = C
 	# Laid out like the inventory: the leather panel, a heading, the body on
 	# the left and the choices on the right, the buttons along the bottom.
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.92)))
+	MenuSkin.dress(panel, Color(0.07, 0.07, 0.06, 0.92))
 	centre.add_child(panel)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)

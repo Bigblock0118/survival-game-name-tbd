@@ -82,7 +82,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		var base := hour_chance(a, e)
 		if base <= 0.0:
 			continue
-		var sp := raider_for(id, hour, base)
+		var sp := raider_for(id, hour, base, a, e["pos"])
 		if sp == "":
 			continue
 		var ground := ground_food_near(a, e["pos"])
@@ -95,17 +95,71 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 
 
 ## The raider species (first active one that rolls) for the thing `id` at
-## this game hour with this chance, or "".
-static func raider_for(id: int, hour: int, base: float) -> String:
+## this game hour with this chance, or "". With `a` given, a species kept to
+## some biomes (the wolverine in the north) raids only there.
+static func raider_for(id: int, hour: int, base: float, a: GameAuthority = null, pos := Vector3.ZERO) -> String:
 	var k := 0
 	var sp_cfg: Dictionary = cfg()["species"]
 	for sp in sp_cfg:
 		k += 1
 		if not _about(sp, float(hour)):
 			continue
-		if WorldGenerator.hash3(id, hour, k, SALT) < base * float(sp_cfg[sp]) * hungry_mult(sp, float(hour)):
+		if WorldGenerator.hash3(id, hour, k, SALT) < base * float(sp_cfg[sp]) * hungry_mult(sp, float(hour)) and (a == null or _lives_at(a, sp, pos)):
 			return sp
 	return ""
+
+
+static func _lives_at(a: GameAuthority, sp: String, pos: Vector3) -> bool:
+	var s := Animals.spec(sp)
+	return not s.has("biome") or a.world == null or Animals.in_biome(s["biome"], Wind.biome_at(a.world, pos.x, pos.z))
+
+
+# --- the trap thief (the wolverine, picked by Kyle, 2026-12-28) ---------------------
+
+## Roll each whole game hour a dead catch has lain in a land trap: a wolverine
+## in its country may have it out and carry it off. A player or a dog near, a
+## fire burning close by most of the time, and emptying the trap soon all keep
+## it. True when the catch is gone (and with it one from the wild stock, as if
+## it had been taken out).
+static func rob_trap(a: GameAuthority, id: int, e: Dictionary) -> bool:
+	var tc: Dictionary = cfg().get("trap_thief", {})
+	var kind := str(e["kind"])
+	var kc := Traps.kind_cfg(kind)
+	if tc.is_empty() or str(e["catch"]) == "" or Traps.in_water(kind) or bool(kc.get("live", false)) or Herding.pit_live(str(e["catch"])):
+		return false
+	if not e.has("thief_h"):
+		e["thief_h"] = float(e.get("caught_h", a.clock.hours))
+	var sp := str(tc["species"])
+	var pos: Vector3 = e["pos"]
+	if a.clock.hours - float(e["thief_h"]) < 1.0:
+		return false
+	var here := _lives_at(a, sp, pos) and not Husbandry.dog_near(a, pos)
+	for pid in a.players:
+		if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(pos) < float(cfg()["player_m"]):
+			here = false
+	var p := float(tc.get("per_h", 0.0))
+	if here and Fires.light_within(a.entities, pos, float(cfg()["fire_m"])):
+		p *= float(cfg()["fire_mult"])
+	while a.clock.hours - float(e["thief_h"]) >= 1.0:
+		e["thief_h"] = float(e["thief_h"]) + 1.0
+		var hour := int(floor(float(e["thief_h"])))
+		if not here or not _about(sp, float(hour)) or WorldGenerator.hash3(id, hour, 103, SALT) >= p:
+			continue
+		WildStocks.take(a, str(e["catch"]), pos, Traps.catch_count(id, e))
+		e["stolen"] = {"by": sp, "h": float(hour), "what": str(e["catch"])}
+		e["catch"] = ""
+		e.erase("thief_h")
+		e["rolled_h"] = a.clock.hours
+		return true
+	return false
+
+
+## What a robbed trap's line adds, or "".
+static func robbed(e: Dictionary) -> String:
+	var r: Dictionary = e.get("stolen", {})
+	if r.is_empty():
+		return ""
+	return ": a %s was here first and took the %s" % [Animals.name_of({"species": r["by"]}).to_lower(), Animals.name_of({"species": r["what"]}).to_lower()]
 
 
 # --- food on the ground (question 971) -------------------------------------------
@@ -162,7 +216,7 @@ static func step_ground(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 	var guard := 0
 	while h <= last and guard < 24 * 30 and not a.entities.get_entity(id).is_empty():
 		guard += 1
-		var sp := raider_for(id, h, base)
+		var sp := raider_for(id, h, base, a, e["pos"])
 		if sp != "":
 			take_ground(a, e, sp, h)
 			taken = true
