@@ -389,10 +389,9 @@ func prefill(cols: Array) -> void:
 			todo.append(cc)
 	if todo.is_empty():
 		return
-	for cc in todo:
-		_ensure_region_of(cc)
-		_make_column(cc)   # workers only read the chunks dictionary
-		column(cc)   # and the column's data, unpacked first (pack_far)
+	todo = _make_ready(todo)
+	if todo.is_empty():
+		return
 	if gen != null:
 		var g := gen
 		var gid := WorkerThreadPool.add_group_task(func(i: int) -> void:
@@ -410,6 +409,24 @@ func prefill(cols: Array) -> void:
 
 
 
+## Get these columns' regions, chunks and data ready for the fill workers, and
+## return the ones still to fill. Making a region reads the land round it, which
+## fills and finishes some of the listed columns on the spot: filled again by a
+## worker, those lost what finishing them had stamped, or changed under a
+## neighbour that had already read them (from Gemini's review, 2026-12-28; 36 to
+## 72 of 1,024 columns, a few wrong blocks in one region of three).
+func _make_ready(cols: Array[Vector2i]) -> Array[Vector2i]:
+	for cc in cols:
+		_ensure_region_of(cc)
+		_make_column(cc)   # workers only read the chunks dictionary
+		column(cc)   # and the column's data, unpacked first (pack_far)
+	var left: Array[Vector2i] = []
+	for cc in cols:
+		if _chunk_raw(Vector3i(cc.x, 0, cc.y)).pending and not _async_fill.has(cc):
+			left.append(cc)
+	return left
+
+
 ## Start filling these chunk columns on the worker threads without waiting
 ## for them (Block's hitch pass: a fill that waited could sit behind a
 ## background region's work for half a second). `prefill_poll` finishes them
@@ -423,10 +440,9 @@ func prefill_start(cols: Array) -> int:
 			todo.append(cc)
 	if todo.is_empty():
 		return 0
-	for cc in todo:
-		_ensure_region_of(cc)
-		_make_column(cc)   # workers only read the chunks dictionary
-		column(cc)   # and the column's data, unpacked first (pack_far)
+	todo = _make_ready(todo)
+	if todo.is_empty():
+		return 0
 	if gen == null:
 		for cc in todo:
 			if not filled.has(cc):   # once only (see prefill)
