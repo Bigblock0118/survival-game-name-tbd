@@ -67,6 +67,10 @@
 			"aurochs": 40.0,
 			"elk": 60.0,
 			"lynx": 30.0,
+			"wolverine": 60.0,
+			"pine_marten": 25.0,
+			"mountain_hare": 30.0,
+			"red_squirrel": 10.0,
 			"capercaillie": 12.0,
 			"roe_deer": 40.0,
 			"boar": 30.0,
@@ -88,6 +92,10 @@
 			"aurochs": "forest",
 			"elk": "forest",
 			"lynx": "forest",
+			"wolverine": "forest",
+			"pine_marten": "forest",
+			"red_squirrel": "forest",
+			"mountain_hare": "grass",
 			"capercaillie": "forest"
 		},
 		"search_m": 16.0,
@@ -102,6 +110,48 @@
 	},
 	"_predators_about": "Predators hunting prey (animal AI pass D, Block, question 220): a predator that is out and not after a player looks for prey (weights in prey) within sense_m about once a second, unless it fed or failed lately (rest_h after a meal, a quarter of it after a miss). It stalks at walking pace until rush_m off, or until the prey notices it (the prey's flee_m x notice_mult), then rushes: the prey bolts, setting off its herd. Whether the rush ends in a kill is rolled once when it starts: catch for that prey, more for a wounded one. A rush that will succeed runs at catch_speed x the prey's speed, one that won't at miss_speed x, given up after chase_s seconds. A kill within kill_m leaves the prey's carcass with eats of it eaten (its yield cut to match): the predator feeds there for feed_h game hours, and a player can drive it off and scavenge the rest. Wolves hunt like this only when no player is within their sense_m.",
 	"predators": {
+		"wolverine": {
+			"prey": {
+				"mountain_hare": 1.0,
+				"capercaillie": 0.8,
+				"grouse": 0.6
+			},
+			"catch": {
+				"mountain_hare": 0.2,
+				"capercaillie": 0.3,
+				"grouse": 0.25
+			},
+			"sense_m": 14.0,
+			"rush_m": 5.0,
+			"notice_mult": 0.4,
+			"kill_m": 1.0,
+			"chase_s": 8.0,
+			"catch_speed": 1.3,
+			"miss_speed": 0.85,
+			"eats": 0.6,
+			"feed_h": 1.5,
+			"rest_h": 5.0
+		},
+		"pine_marten": {
+			"prey": {
+				"red_squirrel": 1.0,
+				"grouse": 0.8
+			},
+			"catch": {
+				"red_squirrel": 0.4,
+				"grouse": 0.25
+			},
+			"sense_m": 12.0,
+			"rush_m": 5.0,
+			"notice_mult": 0.4,
+			"kill_m": 0.7,
+			"chase_s": 6.0,
+			"catch_speed": 1.3,
+			"miss_speed": 0.85,
+			"eats": 0.7,
+			"feed_h": 0.8,
+			"rest_h": 6.0
+		},
 		"fox": {
 			"prey": {
 				"hare": 1.0,
@@ -305,6 +355,41 @@
 				"size_m": 0.6,
 				"name": "Aurochs tracks"
 			},
+			"raven": {
+				"print": "bird",
+				"size_m": 0.42,
+				"name": "Raven tracks"
+			},
+			"white_tailed_eagle": {
+				"print": "bird",
+				"size_m": 0.6,
+				"name": "Eagle tracks"
+			},
+			"wolverine": {
+				"print": "paw",
+				"size_m": 0.58,
+				"name": "Wolverine tracks"
+			},
+			"pine_marten": {
+				"print": "paw",
+				"size_m": 0.3,
+				"name": "Marten tracks"
+			},
+			"mountain_hare": {
+				"print": "hare",
+				"size_m": 0.48,
+				"name": "Mountain hare tracks"
+			},
+			"red_squirrel": {
+				"print": "hare",
+				"size_m": 0.24,
+				"name": "Squirrel tracks"
+			},
+			"pond_turtle": {
+				"print": "beaver",
+				"size_m": 0.24,
+				"name": "Turtle tracks"
+			},
 			"capercaillie": {
 				"print": "bird",
 				"size_m": 0.55,
@@ -443,8 +528,10 @@
 			"small_game": {
 				"species": [
 					"hare",
+					"mountain_hare",
 					"grouse",
-					"capercaillie"
+					"capercaillie",
+					"red_squirrel"
 				],
 				"take": 0.1,
 				"recover_days": 6,
@@ -488,7 +575,9 @@
 					"beaver",
 					"fox",
 					"badger",
-					"lynx"
+					"lynx",
+					"wolverine",
+					"pine_marten"
 				],
 				"take": 0.3,
 				"recover_days": 20,
@@ -3379,6 +3468,357 @@
 				0.28
 			],
 			"carcass": "hermit_crab"
+		},
+		"raven": {
+			"name": "Raven",
+			"habitat": "any",
+			"max_near": 2,
+			"group": [
+				1,
+				2
+			],
+			"spawn_chance": 0.2,
+			"hp": 6,
+			"walk": 0.6,
+			"run": 3.0,
+			"flee_m": 14.0,
+			"rest_flee_mult": 0.7,
+			"flies": {
+				"speed": 7.0,
+				"climb": 3.0,
+				"circle_m": 9.0,
+				"height_m": 13.0,
+				"soar_s": [
+					40.0,
+					90.0
+				],
+				"rest_s": 45.0,
+				"feed_s": 30.0,
+				"pecks": 0.04,
+				"gathers": {
+					"count": [
+						1,
+						3
+					],
+					"size_m": 0.9,
+					"spoil": 0.04,
+					"max": 6
+				}
+			},
+			"active": [
+				5,
+				20
+			],
+			"size": [
+				0.64,
+				0.38,
+				0.2
+			],
+			"color": [
+				0.08,
+				0.08,
+				0.1
+			],
+			"carcass": "raven"
+		},
+		"white_tailed_eagle": {
+			"name": "White-tailed eagle",
+			"habitat": "shore",
+			"by_water": "wide",
+			"max_near": 1,
+			"spawn_chance": 0.12,
+			"hp": 14,
+			"walk": 0.5,
+			"run": 2.5,
+			"flee_m": 24.0,
+			"rest_flee_mult": 0.8,
+			"flies": {
+				"speed": 8.0,
+				"climb": 3.0,
+				"circle_m": 15.0,
+				"height_m": 18.0,
+				"soar_s": [
+					40.0,
+					90.0
+				],
+				"rest_s": 90.0,
+				"feed_s": 60.0,
+				"fish": {
+					"species": [
+						"trout",
+						"pike",
+						"perch",
+						"cod",
+						"herring",
+						"salmon",
+						"grayling",
+						"roach",
+						"bream",
+						"arctic_char",
+						"chub"
+					],
+					"look_m": 35.0,
+					"deep_m": 2.0,
+					"catch": 0.6
+				}
+			},
+			"active": [
+				5,
+				20
+			],
+			"size": [
+				0.9,
+				0.7,
+				0.35
+			],
+			"color": [
+				0.32,
+				0.25,
+				0.18
+			],
+			"carcass": "white_tailed_eagle"
+		},
+		"adder": {
+			"name": "Adder",
+			"no_prints": true,
+			"habitat": "open",
+			"biome": [
+				"moor",
+				"open_plains",
+				"conifer_hills",
+				"lowland_forest"
+			],
+			"max_near": 1,
+			"spawn_chance": 0.15,
+			"months": [
+				1,
+				7
+			],
+			"hp": 3,
+			"walk": 0.3,
+			"run": 0.9,
+			"flee_m": 1.4,
+			"rest_flee_mult": 1.0,
+			"stings": {
+				"kind": "adder",
+				"on_land": true,
+				"m": 0.6,
+				"damage": 12.0,
+				"pause_s": 20.0,
+				"shuffle_m": 1.4,
+				"warn_m": 2.6,
+				"warns": "Something hisses in the grass close by: an adder. Stand still and look for it, or sneak (it slides off).",
+				"then_flees": true
+			},
+			"active": [
+				9,
+				19
+			],
+			"size": [
+				0.65,
+				0.06,
+				0.08
+			],
+			"color": [
+				0.5,
+				0.48,
+				0.42
+			],
+			"carcass": "adder"
+		},
+		"wolverine": {
+			"name": "Wolverine",
+			"habitat": "forest",
+			"biome": [
+				"mixed_forest",
+				"taiga"
+			],
+			"max_near": 1,
+			"spawn_chance": 0.4,
+			"hp": 32,
+			"walk": 1.0,
+			"run": 5.0,
+			"flee_m": 13.0,
+			"rest_flee_mult": 0.5,
+			"charge": true,
+			"charge_m": 2.2,
+			"corner_m": 1.8,
+			"bite_m": 1.2,
+			"bite_s": 1.6,
+			"bite_damage": 11.0,
+			"flee_after_hits": 4,
+			"flee_hp": 0.3,
+			"active": [
+				15,
+				9
+			],
+			"size": [
+				0.95,
+				0.42,
+				0.3
+			],
+			"color": [
+				0.2,
+				0.14,
+				0.1
+			],
+			"carcass": "wolverine"
+		},
+		"pine_marten": {
+			"name": "Pine marten",
+			"habitat": "forest",
+			"biome": [
+				"wildwood",
+				"conifer_hills",
+				"mixed_forest",
+				"taiga"
+			],
+			"max_near": 1,
+			"spawn_chance": 0.4,
+			"hp": 6,
+			"walk": 1.0,
+			"run": 6.0,
+			"flee_m": 13.0,
+			"rest_flee_mult": 0.5,
+			"climbs": {
+				"look_m": 12.0,
+				"tree_m": 5.0,
+				"up_m": 5.0,
+				"speed": 2.5,
+				"wait_s": 15.0
+			},
+			"active": [
+				17,
+				9
+			],
+			"size": [
+				0.72,
+				0.26,
+				0.14
+			],
+			"color": [
+				0.36,
+				0.23,
+				0.14
+			],
+			"carcass": "pine_marten"
+		},
+		"mountain_hare": {
+			"name": "Mountain hare",
+			"habitat": "any",
+			"biome": [
+				"moor",
+				"mixed_forest",
+				"taiga"
+			],
+			"max_near": 2,
+			"hp": 8,
+			"walk": 1.0,
+			"run": 7.0,
+			"flee_m": 9.0,
+			"rest_flee_mult": 0.35,
+			"winter_coat": [
+				8,
+				11
+			],
+			"active": [
+				16,
+				10
+			],
+			"size": [
+				0.5,
+				0.33,
+				0.2
+			],
+			"color": [
+				0.5,
+				0.42,
+				0.33
+			],
+			"carcass": "hare"
+		},
+		"red_squirrel": {
+			"name": "Red squirrel",
+			"habitat": "forest",
+			"max_near": 2,
+			"hp": 2,
+			"walk": 1.2,
+			"run": 5.0,
+			"flee_m": 7.0,
+			"rest_flee_mult": 0.6,
+			"climbs": {
+				"look_m": 12.0,
+				"tree_m": 4.0,
+				"up_m": 4.0,
+				"speed": 2.5,
+				"wait_s": 10.0
+			},
+			"lays": {
+				"item": "acorns",
+				"every_h": 30,
+				"months": [
+					7,
+					11
+				]
+			},
+			"active": [
+				6,
+				18
+			],
+			"size": [
+				0.28,
+				0.23,
+				0.08
+			],
+			"color": [
+				0.62,
+				0.28,
+				0.12
+			],
+			"carcass": "red_squirrel"
+		},
+		"pond_turtle": {
+			"name": "Pond turtle",
+			"habitat": "shore",
+			"by_water": "still",
+			"lat_max": 5.5,
+			"max_near": 2,
+			"group": [
+				1,
+				2
+			],
+			"spawn_chance": 0.4,
+			"months": [
+				1,
+				7
+			],
+			"hp": 8,
+			"walk": 0.15,
+			"run": 0.7,
+			"flee_m": 6.0,
+			"rest_flee_mult": 0.8,
+			"slips_in": {
+				"look_m": 7.0,
+				"under_h": [
+					0.15,
+					0.4
+				]
+			},
+			"active": [
+				8,
+				20
+			],
+			"size": [
+				0.29,
+				0.09,
+				0.18
+			],
+			"color": [
+				0.14,
+				0.15,
+				0.1
+			],
+			"carcass": "pond_turtle"
 		}
 	},
 	"_carcass_about": "Butchery (decided by Block: an ordered skin, gut, joint job on the sharp flake and hand axe). Each step takes 'swings' swings with a butcher tool (fewer with a better tool: swings / tool speed); 'gives' lists [item, count]. A carcass spoils like raw meat ('spoils_as'); meat and fat taken from it keep its freshness.",
@@ -5459,6 +5899,254 @@
 					]
 				}
 			]
+		},
+		"raven": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Pluck",
+					"swings": 3,
+					"gives": [
+						[
+							"feathers",
+							12
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 2,
+					"gives": []
+				},
+				{
+					"verb": "Joint",
+					"swings": 2,
+					"gives": [
+						[
+							"meat_raw",
+							1
+						],
+						[
+							"bone",
+							1
+						]
+					]
+				}
+			]
+		},
+		"white_tailed_eagle": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Pluck",
+					"swings": 6,
+					"gives": [
+						[
+							"eagle_feathers",
+							12
+						],
+						[
+							"feathers",
+							16
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 3,
+					"gives": []
+				},
+				{
+					"verb": "Joint",
+					"swings": 4,
+					"gives": [
+						[
+							"meat_raw",
+							2
+						],
+						[
+							"bone",
+							3
+						],
+						[
+							"sinew",
+							1
+						]
+					]
+				}
+			]
+		},
+		"adder": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 2,
+					"gives": []
+				},
+				{
+					"verb": "Joint",
+					"swings": 2,
+					"gives": [
+						[
+							"meat_raw",
+							1
+						]
+					]
+				}
+			]
+		},
+		"wolverine": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 9,
+					"gives": [
+						[
+							"wolverine_pelt",
+							1
+						],
+						[
+							"hide_scraps",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 3,
+					"gives": [
+						[
+							"animal_fat",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Joint",
+					"swings": 8,
+					"gives": [
+						[
+							"meat_raw",
+							4
+						],
+						[
+							"bone",
+							3
+						],
+						[
+							"sinew",
+							2
+						],
+						[
+							"brains",
+							1
+						]
+					]
+				}
+			]
+		},
+		"pine_marten": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 4,
+					"gives": [
+						[
+							"marten_pelt",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 2,
+					"gives": []
+				},
+				{
+					"verb": "Joint",
+					"swings": 3,
+					"gives": [
+						[
+							"meat_raw",
+							1
+						],
+						[
+							"bone",
+							2
+						],
+						[
+							"brains",
+							1
+						]
+					]
+				}
+			]
+		},
+		"red_squirrel": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Skin",
+					"swings": 3,
+					"gives": [
+						[
+							"squirrel_pelt",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Gut",
+					"swings": 1,
+					"gives": []
+				},
+				{
+					"verb": "Joint",
+					"swings": 2,
+					"gives": [
+						[
+							"meat_raw",
+							1
+						],
+						[
+							"bone",
+							1
+						]
+					]
+				}
+			]
+		},
+		"pond_turtle": {
+			"spoils_as": "meat_raw",
+			"steps": [
+				{
+					"verb": "Cut the shell free",
+					"swings": 6,
+					"gives": [
+						[
+							"turtle_shell",
+							1
+						]
+					]
+				},
+				{
+					"verb": "Joint",
+					"swings": 3,
+					"gives": [
+						[
+							"meat_raw",
+							1
+						],
+						[
+							"bone",
+							1
+						]
+					]
+				}
+			]
 		}
 	},
 	"_hunting_about": "Hits: a strike or throw does the tool's damage x (damage_q_min + quality / 100 x (1 - damage_q_min)) to an animal; an animal hit and not killed runs. Throws: hit chance is 1 out to sure_share of the tool's range, then falls to far_chance at full range, times moving_mult if the animal is running. A thrown tool lands where it hit or stopped, and is picked up with E. A bow or spear-thrower (batch 4) shoots one arrow or dart: its damage is the ammunition's ammo.damage x the launcher's shoot.power, moved by the mean quality of the two; range is the launcher's; a shot breaks with ammo_break_hit (on a hit) or ammo_break_miss, otherwise it lands like a throw. Thrusts (Thrust; Block, 2026-12-19): left click with a tool whose strike has reach_m (spears, fish spear, harpoon) jabs along the look line out to reach_m from the eye (a club reaches 3.5 m), hitting the first animal whose box, grown by thrust_aim_m, the line meets before solid ground; plants and water don't stop it. A hit does the tool's strike damage; a miss still takes the swing's time.",
@@ -5538,7 +6226,9 @@
 		"fliers": [
 			"grouse",
 			"duck",
-			"goose"
+			"goose",
+			"raven",
+			"white_tailed_eagle"
 		]
 	},
 	"_drive_fences_about": "Drive fences (M4.1 leftovers, decided by Block 2026-12-17): stake-and-brush fence pieces. Species in 'turns' won't step into a drive fence block (they slide along it instead). A pit trap whose cover has two fence arms meeting at it within radius_m (each at least per_arm pieces, their directions 30-150 degrees apart) catches those species pit_mult times as often.",
@@ -5681,7 +6371,9 @@
 			"hours": 72,
 			"mult": {
 				"fox": 3.0,
-				"wolf": 2.0
+				"wolf": 2.0,
+				"wolverine": 3.0,
+				"pine_marten": 2.0
 			},
 			"adds": {
 				"beaver": 0.03
@@ -5698,7 +6390,10 @@
 			"catch": {
 				"hare": 0.05,
 				"grouse": 0.03,
-				"fox": 0.015
+				"fox": 0.015,
+				"mountain_hare": 0.05,
+				"red_squirrel": 0.02,
+				"pine_marten": 0.01
 			},
 			"break_chance": {
 				"grass": 0.5,
@@ -5716,7 +6411,11 @@
 			"catch": {
 				"hare": 0.04,
 				"grouse": 0.04,
-				"fox": 0.01
+				"fox": 0.01,
+				"mountain_hare": 0.04,
+				"red_squirrel": 0.03,
+				"pine_marten": 0.025,
+				"wolverine": 0.008
 			},
 			"keeps": [
 				"sandstone_slab",
@@ -5729,7 +6428,8 @@
 			"springs": true,
 			"heavy_kg": 5.0,
 			"heavy_species": [
-				"fox"
+				"fox",
+				"wolverine"
 			],
 			"baits": {
 				"greens": {
@@ -5744,7 +6444,9 @@
 					],
 					"draws": [
 						"hare",
-						"grouse"
+						"mountain_hare",
+						"grouse",
+						"red_squirrel"
 					]
 				},
 				"meat": {
@@ -5757,7 +6459,9 @@
 					],
 					"draws": [
 						"fox",
-						"grouse"
+						"grouse",
+						"pine_marten",
+						"wolverine"
 					]
 				}
 			},
@@ -5988,7 +6692,8 @@
 			"catch": {
 				"hare": 0.04,
 				"grouse": 0.03,
-				"boar": 0.008
+				"boar": 0.008,
+				"mountain_hare": 0.04
 			}
 		}
 	},
@@ -6225,7 +6930,9 @@
 				"boar",
 				"lynx",
 				"fox",
-				"badger"
+				"badger",
+				"wolverine",
+				"adder"
 			],
 			"hunger_per_h": 0.015,
 			"leave_h": 48.0,
@@ -6383,7 +7090,12 @@
 		"base_chance": 0.02,
 		"species": {
 			"fox": 1.0,
-			"wolf": 0.6
+			"wolf": 0.6,
+			"wolverine": 2.0
+		},
+		"trap_thief": {
+			"species": "wolverine",
+			"per_h": 0.06
 		},
 		"take": [
 			1,
@@ -6448,5 +7160,28 @@
 		"switch_m": 8.0,
 		"turn_on_m": 3.0,
 		"lope_m": 5.0
+	},
+	"_wild_animals_about": "Eight more wild animals (picked by Kyle, 2026-12-28; docs/design/more-wild-animals.md). flies (WildFliers): speed and climb in m/s, circle_m and height_m its ring in the air, soar_s how long it circles before it comes down, rest_s on the ground, feed_s at a meal, pecks the share of a carcass a landing raven takes; gathers: count [min, max] ravens at a carcass at least size_m long and spoil gone off, max of them about; fish: what the eagle takes, within look_m of its circle and deep_m of the surface, catch its chance. climbs (Climbers): look_m to a tree at least tree_m tall, up_m how high, speed up the trunk, wait_s after nobody is near. slips_in (Baskers): look_m to the water, under_h game hours hidden. corner_m: a fleeing charger caught up with this close turns on you. winter_coat: months a white one is met. lat_max: no further north.",
+	"raven_finds": {
+		"_about": "Following ravens to meat (picked by Kyle, 2026-12-28; WildFliers.finds): once each game day for each player, by daylight, chance_per_day that a deer something else killed lies near_m off with ravens over it, yield and spoil [min, max] of it left and gone off.",
+		"chance_per_day": 0.2,
+		"near_m": [
+			45.0,
+			70.0
+		],
+		"tries": 24,
+		"species": [
+			"roe_deer",
+			"roe_deer",
+			"red_deer"
+		],
+		"yield": [
+			0.35,
+			0.65
+		],
+		"spoil": [
+			0.1,
+			0.4
+		]
 	}
 }

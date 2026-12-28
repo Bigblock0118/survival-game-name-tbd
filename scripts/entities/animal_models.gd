@@ -33,7 +33,8 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "eider", "gull", "puffin",
 	"sand_eel", "stickleback", "sand_goby", "hermit_crab",   # ShoreLifeModels
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale", "grey_seal", "harbour_seal", "walrus", "eurasian_otter", "orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel", "veined_squid", "curled_octopus", "elk", "lynx", "capercaillie",
-	"mute_swan", "young_mullet"]
+	"mute_swan", "young_mullet",
+	"raven", "white_tailed_eagle", "adder", "wolverine", "pine_marten", "mountain_hare", "red_squirrel", "pond_turtle"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
 ## as carcasses instead of on their side.
@@ -44,7 +45,7 @@ const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder"
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "young_mullet",
 	"sand_eel", "stickleback", "sand_goby", "hermit_crab"]
 ## The stranded whale lies belly down on the beach, as they wash up.
-const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus", "sand_goby", "hermit_crab"]
+const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus", "sand_goby", "hermit_crab", "adder", "pond_turtle"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -222,6 +223,7 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		# down on chicks, stripes on piglets, no horns or tusks, a big head.
 		# A young one's carcass keeps that look and its small size.
 		"young": Husbandry.is_young(e),
+		"look": LandModels.look(e),   # the mountain hare's winter coat
 		"halter": Leading.has_halter(e),
 		"gear": Cattle.gear_of(e),
 	}
@@ -360,6 +362,9 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"eider": Vector3(0.28, 0.35, 0.6), "gull": Vector3(0.25, 0.4, 0.6), "puffin": Vector3(0.15, 0.3, 0.3),
 		"aurochs": Vector3(0.8, 1.75, 2.9), "elk": Vector3(0.7, 1.9, 2.6),
 		"lynx": Vector3(0.3, 0.6, 1.0), "capercaillie": Vector3(0.32, 0.5, 0.75),
+		"raven": Vector3(0.2, 0.38, 0.64), "white_tailed_eagle": Vector3(0.32, 0.7, 0.9), "adder": Vector3(0.1, 0.04, 0.66),
+		"wolverine": Vector3(0.28, 0.4, 1.0), "pine_marten": Vector3(0.11, 0.26, 0.75), "mountain_hare": Vector3(0.18, 0.33, 0.5),
+		"red_squirrel": Vector3(0.07, 0.22, 0.28), "pond_turtle": Vector3(0.18, 0.08, 0.28),
 		"cod": Vector3(0.12, 0.16, 0.7), "herring": Vector3(0.035, 0.06, 0.28), "flounder": Vector3(0.22, 0.03, 0.34),
 		"edible_crab": Vector3(0.24, 0.08, 0.18), "lobster": Vector3(0.12, 0.08, 0.42),
 		"salmon": Vector3(0.1, 0.17, 0.75), "grayling": Vector3(0.05, 0.1, 0.36), "roach": Vector3(0.036, 0.08, 0.24),

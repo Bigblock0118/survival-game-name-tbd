@@ -37,7 +37,7 @@ static func run(t) -> void:
 		elif not used.has(pix) if SeaModels.has(sp) else (coat < 0 or not used.has(coat)):
 			missing.append(sp)
 		var rig := alive as AnimalRig
-		if rig == null or (rig.tail == null and rig.gait != "hermit") or (not rig.gait in ["fish", "fluke", "jelly"] and (rig.legs.is_empty() or rig.head == null)):
+		if rig == null or (rig.tail == null and rig.gait != "hermit") or (not rig.gait in ["fish", "fluke", "jelly"] and ((rig.legs.is_empty() and rig.gait != "snake") or rig.head == null)):
 			no_rig.append(sp)
 		var skinned := AnimalModels.build({"type": "carcass", "species": sp, "step": 1, "spoil": 0.0}, 3)
 		if _layers(skinned).has(coat) or (SeaModels.has(sp) and _layers(skinned).keys() != [flesh]):

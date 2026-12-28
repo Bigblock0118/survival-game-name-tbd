@@ -13,6 +13,21 @@ var leg_phase: PackedFloat32Array = PackedFloat32Array()
 var head: Node3D = null
 var tail: Node3D = null
 var ears: Array[Node3D] = []
+## A flier's spread wings (WingL, WingR) and the same wings folded: one or the
+## other shows, by `flying` (LandModels.pose sets it and `climbing`).
+var wings: Array[Node3D] = []
+var folded: Node3D = null
+var flying := false:
+	set(v):
+		if v == flying:
+			return
+		flying = v
+		for w in wings:
+			w.visible = v
+		if folded != null:
+			folded.visible = not v
+## Head up on a tree trunk (Climbers).
+var climbing := false
 var stride_m := 0.5          # metres per full gait cycle at a walk
 var jitter := 0.0
 ## Bedded down (AnimalBeds, state "bed"): EntityViews sets these; the body
@@ -67,6 +82,12 @@ func _process_step(delta: float) -> void:
 		if head != null:
 			head.rotation = Vector3(0.25, sin(_t * 0.2 + jitter) * 0.3, 0.0)
 		return
+	if not wings.is_empty() or climbing or rotation.x != 0.0:
+		rotation.x = lerp_angle(rotation.x, -PI * 0.5 if climbing else (0.28 if flying else 0.0), clampf(delta * 8.0, 0.0, 1.0))
+	if flying:
+		_fly(delta)
+		return
+	rotation.z = 0.0
 	var moving := clampf(_speed / 0.4, 0.0, 1.0)
 	_phase += delta * (_speed / stride_m) * TAU
 	match gait:
@@ -81,6 +102,12 @@ func _process_step(delta: float) -> void:
 				tail.rotation.x = sin(_t * 0.4 + jitter) * 0.05
 		"hermit":
 			_hermit_step(delta, moving)
+		"snake":
+			# The adder: curves run back along it as it slides, and it lies still.
+			if tail != null:
+				tail.rotation.y = sin(_phase) * 0.45 * moving
+			if head != null:
+				head.rotation.y = sin(_phase + 1.6) * 0.3 * moving + sin(_t * 0.3 + jitter) * 0.12 * (1.0 - moving)
 		"fluke":
 			# Porpoises, dolphins and whales (sea animals) drive with their
 			# flukes up and down, slower than a fish's tail.
@@ -146,3 +173,18 @@ func _hermit_step(delta: float, moving: float) -> void:
 		legs[i].scale = Vector3.ONE * k
 		legs[i].position = _rest_at[i + 1] * Vector3(1.0, 1.0, _out)
 		legs[i].rotation.y = sin(_phase + leg_phase[i]) * 0.4 * moving
+
+
+## In the air: long glides on wings held a little up, now and then a few slow
+## beats; the bird leans into its circle, and its legs are tucked away.
+func _fly(delta: float) -> void:
+	_phase += delta * 9.0
+	var beat := clampf(sin(_t * 0.55 + jitter) * 3.0 - 1.2, 0.0, 1.0)
+	var flap := 0.12 + sin(_phase) * 0.55 * beat
+	for i in wings.size():
+		wings[i].rotation.z = flap if i % 2 == 1 else -flap
+	for l in legs:
+		l.rotation.x = 1.35
+	if head != null:
+		head.rotation = Vector3(0.1, sin(_t * 0.4 + jitter) * 0.25, 0.0)
+	rotation.z = lerpf(rotation.z, -0.22, clampf(delta * 2.0, 0.0, 1.0))
