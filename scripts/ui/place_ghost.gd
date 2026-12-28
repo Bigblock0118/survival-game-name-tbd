@@ -100,6 +100,8 @@ static func _level_beam(a: GameAuthority, pid: int, item: String, target: Dictio
 	var text := str(p["why"])
 	if p["ok"]:
 		text = "Lay a level beam %s long (%d × %s)" % [Units.length(float(blocks.size()), 0), int(p["need"]), ItemDefs.item_name(item).to_lower()]
+		if p.has("braced"):
+			text += ", braced with %d iron brackets" % int(p["braced"])
 	p["block"] = p.get("start", "")
 	p["state"] = blocks.size()
 	return _done("beam", p, boxes, text)

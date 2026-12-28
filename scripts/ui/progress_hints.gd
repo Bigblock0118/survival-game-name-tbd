@@ -347,7 +347,8 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 	if not bool(f.get("fire", false)):
 		return ["night_back", "Night is cold away from a fire: go back to yours, or light a new one, and stay beside it."]
 	if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
-		if int(f.get("have", {}).get("wooden_spade", 0)) > 0:
+		var have: Dictionary = f.get("have", {})
+		if int(have.get("wooden_spade", 0)) + int(have.get("iron_shod_spade", 0)) > 0:
 			return ["night_load", "Load the fire before you sleep (Shift+right-click puts on a whole stack), or bank its embers with your spade."]
 		return ["night_load", "Load the fire before you sleep: right-click raw timber or dry sticks on it (Shift puts on the whole stack)."]
 	return ["night_sleep", "The fire will last: sleep beside it on leaf litter (E under oaks to gather, E on the bed) or on the ground (Z)."]
