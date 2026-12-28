@@ -171,6 +171,14 @@ static func machine_rate(e: Dictionary) -> float:
 	return CRANK_RAD_S if w <= 0.0 and bool(e.get("cranked", false)) else rate_of_w(w)
 
 
+## The axis a part along a frame's own X turns about, so that it goes round the
+## same way as the shafts lying along that line (Block, 2026-12-28: "The shaft
+## spins opposite to the blower"). A shaft always turns about world +X or +Z; a
+## blower or grindstone faces what it works, so its own X may point the other way.
+static func _along(frame: Node3D) -> Vector3:
+	return Vector3.RIGHT if frame.basis.x.x + frame.basis.x.z >= 0.0 else Vector3.LEFT
+
+
 ## Draw piece or machine `e` under `root` (placed at e["pos"]).
 func build(e: Dictionary, root: Node3D) -> void:
 	var id := int(e["id"])
@@ -193,9 +201,10 @@ func build(e: Dictionary, root: Node3D) -> void:
 		frame.rotation.y = float(e.get("yaw", 0.0))
 		var gk := "grind.powered" if Grindstones.powered(e) else "grind.treadle"
 		frame.add_child(_node(gk + ".frame", true))
-		frame.add_child(_mover(rec, gk + ".wheel", pivot(gk + ".wheel"), Vector3.RIGHT))
+		frame.add_child(_mover(rec, gk + ".wheel", pivot(gk + ".wheel"), _along(frame)))
 		if Grindstones.powered(e):
-			frame.add_child(_mover(rec, "grind.powered.stub", pivot("grind.powered.stub"), Vector3.RIGHT))
+			rec["line"] = {"parts": [], "rate": 0.0}   # its pulley turns with the drive, loose until someone grinds
+			frame.add_child(_mover(rec["line"], "grind.powered.stub", pivot("grind.powered.stub"), _along(frame)))
 		_set_rate(rec, GRIND_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
 	elif DriveTrain.is_drive(e):
 		if str(e.get("axis", "x")) == "z":
@@ -297,7 +306,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 				# The cams lift each top board in turn, half a turn apart,
 				# and its weight presses it down again.
 				frame.add_child(_node("bellows.frame", true))
-				frame.add_child(_mover(rec, "bellows.cams", pivot("bellows.cams"), Vector3.RIGHT))
+				frame.add_child(_mover(rec, "bellows.cams", pivot("bellows.cams"), _along(frame)))
 				for k in 2:
 					frame.add_child(_mover(rec, "bellows.top", pivot("bellows.top") + Vector3(-0.22 + 0.44 * k, 0, 0), Vector3.RIGHT, -BELLOWS_STROKE, float(k) * PI))
 			"fan":
@@ -309,7 +318,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 				frame.add_child(body)
 				body.add_child(_node(it + ".frame", true))
 				for part: String in [it + ".crank", it + ".pulley"]:
-					body.add_child(_mover(rec, part, pivot(part), Vector3.RIGHT))
+					body.add_child(_mover(rec, part, pivot(part), _along(frame)))
 			"conveyor", "elevator":
 				# The belt conveyor and bucket elevator as they stand
 				# (automation, Block, 2026-12-28; tools/items/chute_art.py),
@@ -349,12 +358,13 @@ func build(e: Dictionary, root: Node3D) -> void:
 					var top := _node("walk.top", true)
 					top.position = Vector3(0, 0, lay)
 					frame.add_child(top)
+		rec["line"] = {"parts": [], "rate": 0.0}   # what joins it to its shaft, turning with the shaft
 		if DriveJoins.turns(e) and _ents != null:
-			_side_belts(frame, rec, e)
+			_side_belts(frame, rec["line"], e)
 		rec["frame"] = frame
 		if _ents != null:
 			_join_ends(rec, e, DriveTrain.nets(_ents, _nets)["cell"])
-		_set_rate(rec, machine_rate(e))
+		_turn(rec, e)
 	_pieces[id] = rec
 	_rate_t = RATE_S   # work the speeds out again next frame
 
@@ -399,6 +409,22 @@ func _belt(root: Node3D, e: Dictionary) -> void:
 		root.add_child(n)
 
 
+## The speeds of machine `e`: what joins it to a shaft turns as that shaft
+## does, and so do its own parts while it works. A blower's axle is the
+## shaft's own, so it turns whenever the shaft does; the others stand idle
+## with the belt's pulley running loose on their axle.
+func _turn(rec: Dictionary, e: Dictionary) -> void:
+	var line := 0.0
+	if _ents != null:
+		line = _net_rate(_ents, DriveTrain.nets(_ents, _nets), int(e["id"]))
+	if rec.has("line"):
+		_set_rate(rec["line"], line)
+	if Grindstones.is_grindstone(e):
+		return   # the stone goes by whoever grinds on it
+	var works := float(e.get("w", 0.0)) > 0.0 or str(e.get("kind", "")) == "fan"
+	_set_rate(rec, line if works and line > 0.0 else machine_rate(e))
+
+
 ## The part each machine's own shaft is drawn with, where a side belt's
 ## pulley goes on it.
 const SHAFT_PARTS := {"stamp_mill": "stamp.cams", "saw": "saw.crank", "trip_hammer": "trip.cams", "thresher": "thresher.drum"}
@@ -408,7 +434,7 @@ const SIDE_AT := 0.42   # how far along the shaft from the middle they sit
 
 ## The short belt from each shaft beside machine `e`'s side lying the same
 ## way (DriveJoins side belt): a small pulley on the drive shaft and one on
-## the machine's own shaft at the same end, turning with it, and the belt's
+## the machine's own shaft at the same end, turning with the shaft, and the belt's
 ## two strands between them. In the machine's frame (local X along its shaft).
 func _side_belts(frame: Node3D, rec: Dictionary, e: Dictionary) -> void:
 	var n := DriveTrain.nets(_ents, _nets)
@@ -425,14 +451,14 @@ func _side_belts(frame: Node3D, rec: Dictionary, e: Dictionary) -> void:
 		# turned -90 degrees about Y when the machine's shaft runs along z).
 		var lz := float(dc.z) if str(e.get("axis", "x")) == "x" else -float(dc.x)
 		var there := Vector3(SIDE_AT, pivot("shaft").y, lz)
-		_short_belt(frame, rec, here, there, "side_belt_%d" % int(sid))
+		_short_belt(frame, rec, _along(frame), here, there, "side_belt_%d" % int(sid))
 
 
-## A small pulley at `here` and one at `there`, turning with `rec`, and the
+## A small pulley at `here` and one at `there`, turning as `rec` does, and the
 ## two strands of the short belt between them.
-static func _short_belt(root: Node3D, rec: Dictionary, here: Vector3, there: Vector3, called: String) -> void:
+static func _short_belt(root: Node3D, rec: Dictionary, axis: Vector3, here: Vector3, there: Vector3, called: String) -> void:
 	for at in [here, there]:
-		var w := _mover(rec, "pulley.wheel", at, Vector3.RIGHT)
+		var w := _mover(rec, "pulley.wheel", at, axis)
 		w.scale = SIDE_PULLEY
 		root.add_child(w)
 	var r := 0.3 * SIDE_PULLEY.y * 0.85   # the wheel's rim (the part's wheel is about 0.3 m round)
@@ -480,12 +506,13 @@ func _join_ends(rec: Dictionary, e: Dictionary, cell: Dictionary) -> void:
 	if str(joined) == str(rec.get("ends", {})):
 		return
 	rec["ends"] = joined
+	var line: Dictionary = rec["line"]
 	var old: Node = frame.get_node_or_null("ends")
 	if old != null:
 		frame.remove_child(old)
 		old.queue_free()
-		rec["parts"] = (rec["parts"] as Array).slice(0, int(rec["own_parts"]))
-	rec["own_parts"] = (rec["parts"] as Array).size()
+		line["parts"] = (line["parts"] as Array).slice(0, int(line["own_parts"]))
+	line["own_parts"] = (line["parts"] as Array).size()
 	var root := Node3D.new()
 	root.name = "ends"
 	frame.add_child(root)
@@ -498,19 +525,19 @@ func _join_ends(rec: Dictionary, e: Dictionary, cell: Dictionary) -> void:
 			if str(ch.name).ends_with("_crank"):
 				(ch as Node3D).visible = joined.size() < 2   # a shaft on both sides: no room for the crank
 		for sx: int in joined:
-			_stub(root, rec, str(joined[sx]), float(sx) * (float(FAN_TO.get(it, 0.26)) if sx == 1 or flip else FAN_THROUGH), float(sx) * 0.5)
+			_stub(root, line, str(joined[sx]), _along(frame), float(sx) * (float(FAN_TO.get(it, 0.26)) if sx == 1 or flip else FAN_THROUGH), float(sx) * 0.5)
 	else:
 		var own := pivot(str(OFF_LINE[kind]))
 		for sx: int in joined:
-			_stub(root, rec, str(joined[sx]), float(sx) * (SIDE_AT - 0.08), float(sx) * 0.5)
-			_short_belt(root, rec, Vector3(float(sx) * SIDE_AT, LINE_Y, 0.0), Vector3(float(sx) * SIDE_AT, own.y, own.z), "end_belt_%d" % (sx + 1))
-	for k in range(int(rec["own_parts"]), (rec["parts"] as Array).size()):
-		SpinParts.set_rate(rec["parts"][k], float(rec["rate"]))
+			_stub(root, line, str(joined[sx]), _along(frame), float(sx) * (SIDE_AT - 0.08), float(sx) * 0.5)
+			_short_belt(root, line, _along(frame), Vector3(float(sx) * SIDE_AT, LINE_Y, 0.0), Vector3(float(sx) * SIDE_AT, own.y, own.z), "end_belt_%d" % (sx + 1))
+	for k in range(int(line["own_parts"]), (line["parts"] as Array).size()):
+		SpinParts.set_rate(line["parts"][k], float(line["rate"]))
 
 
-## A length of shaft along a machine's own x from `x0` to `x1`, turning with it.
-static func _stub(root: Node3D, rec: Dictionary, metal: String, x0: float, x1: float) -> void:
-	var s := _mover(rec, "shaft" + metal, Vector3((x0 + x1) * 0.5, LINE_Y, 0.0), Vector3.RIGHT)
+## A length of shaft along a machine's own x from `x0` to `x1`, turning about `axis` as `rec` does.
+static func _stub(root: Node3D, rec: Dictionary, metal: String, axis: Vector3, x0: float, x1: float) -> void:
+	var s := _mover(rec, "shaft" + metal, Vector3((x0 + x1) * 0.5, LINE_Y, 0.0), axis)
 	s.scale.x = absf(x1 - x0)
 	root.add_child(s)
 
@@ -558,6 +585,7 @@ func update(e: Dictionary) -> bool:
 		_set_rate(_pieces[id], TREAD_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
 		return true
 	if Grindstones.is_grindstone(e):
+		_rate_t = RATE_S
 		_set_rate(_pieces[id], GRIND_RAD_S if float(e.get("w", 0.0)) > 0.0 else 0.0)
 		return true
 	if (_pieces[id] as Dictionary).has("loaded") and bool(_pieces[id]["loaded"]) != (Machines.loaded(e) > 0):
@@ -571,7 +599,7 @@ func update(e: Dictionary) -> bool:
 			_rate_t = RATE_S
 			return true
 		return false   # a belt tied or taken off: drawn again
-	_set_rate(_pieces[id], machine_rate(e))
+	_turn(_pieces[id], e)
 	return true
 
 
@@ -618,6 +646,8 @@ func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: boo
 		for id in _pieces:
 			for s in (_pieces[id] as Dictionary)["parts"]:
 				SpinParts.rebase(s)
+			for s in ((_pieces[id] as Dictionary).get("line", {}) as Dictionary).get("parts", []):
+				SpinParts.rebase(s)
 	for id in _rides:
 		var rr: Dictionary = _rides[id]
 		if float(rr["rate"]) > 0.0:
@@ -639,11 +669,14 @@ func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: boo
 		_ends_ver = int(n["ver"])
 		for id in _pieces:
 			var rec: Dictionary = _pieces[id]
-			if moved and rec.has("frame"):
+			if rec.has("line"):
 				var me := ents.get_entity(id)
 				if not me.is_empty():
 					_ents = ents
-					_join_ends(rec, me, n["cell"])
+					if moved and rec.has("frame"):
+						_join_ends(rec, me, n["cell"])
+					_turn(rec, me)
+				continue
 			if rec["type"] != DriveTrain.TYPE or not (n["net_of"] as Dictionary).has(id):
 				continue
 			if rec.has("sides"):

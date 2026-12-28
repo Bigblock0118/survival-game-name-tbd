@@ -53,6 +53,7 @@ Block, after the forge test on test build 7: "forging doesnt seem to function at
 - The tongs and the coals: **asked for by Block (2026-12-28): "the tongs should physically hold the iron, it shgould also visibly place it in the coals".**
 - The look of it: **asked for by Block (2026-12-28), on the forging video: "The shaft needs a visual connection, and the metal needs a better heat visual probably with a temperature shown in the tip, the mechanic looks good without testing it otherwise."**
   So the way of forging stands as built until a playtest, the shaft is drawn running into the machine it drives, and hot metal glows smoothly by its own temperature, shown as a number and a bar in the target box.
+- A shaft and its machine turn together: **asked for by Block (2026-12-28), on the second forging clip: "The shaft spins opposite to the blower and it doesn't look like there's a gear box to change rotation."**
 - A machine fed through another machine it doesn't visibly line up with (the forge test's fan, fed through the trip hammer) is the automation work's to fix (`docs/roadmap/automation.md`).
 
 Built, first draft on main (pull request 1089; `docs/design/forge.md`, "Forging by hand"):

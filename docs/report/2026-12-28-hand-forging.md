@@ -16,6 +16,7 @@ Block, 2026-12-28: "The shaft needs a visual connection, and the metal needs a b
 
 - A shaft now runs right into the blower it turns; it stopped about 20 cm short, because the blower's axle was not at the shaft's height.
   The mill bellows, stamp mill, thresher and trip hammer had the same gap, and a short belt now joins the shaft's end to their own axle.
+- A blower turned by the way its spout points, so half of them ran backwards to their own shaft, and at another speed; now a machine turns the same way and as fast as the shaft that drives it (Block, 2026-12-28, on the second clip).
 - Hot metal glows smoothly from dull red to near white by its real temperature, cooler at its ends, with dark scale as it cools, and lights the anvil. It was five flat steps that only changed when it was struck.
 - The target box shows the temperature and a bar with the range it can be hammered in, also for a piece carried in the tongs.
 - Sparks off the anvil are small and bright instead of yellow cubes.
