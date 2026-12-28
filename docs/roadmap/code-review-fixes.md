@@ -31,4 +31,5 @@ Each finding was checked against `main` first; the ones that held up are fixed h
 - Working a piece on the ground swaps the best matching tool from the hotbar or belt into the main hand, shown in the hand. First draft on main (the same report).
 - A finished workpiece offers "Craft another", with a key (R). First draft on main (the same report).
 - Traders value a thing by the wear it has left and by how fresh food is, and a band's own stores spoil. First draft on main.
-- `data/recipes.json` is split into parts (`DataParts`), with one shared check of what a recipe needs, and older hold-to-work recipes move to the hand moves of [hands-on crafting](hands-on-crafting.md), agreed with that work.
+- `data/recipes.json` is split into a file for each goal in `data/recipes/` (`DataParts`), with one shared check of what a recipe needs (`RecipeRequirements`). First draft on main.
+- Older hold-to-work recipes move to the hand moves of [hands-on crafting](hands-on-crafting.md), agreed with that work.

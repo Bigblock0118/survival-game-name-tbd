@@ -130,7 +130,7 @@ static func work(a: GameAuthority, pid: int, id: int, e: Dictionary, c: int, lay
 	if not drawn.is_empty():
 		return drawn
 	var ht := a.held_tool(pid)
-	why = Workpieces.stage_refusal(a, pid, Crafting.recipe_of(e), sg, ht[0])
+	why = RecipeRequirements.stage_say(a, pid, Crafting.recipe_of(e), sg, RecipeRequirements.GROUND, e["pos"])
 	if why != "":
 		return a._fail(pid, why)
 	var n := mini(HandMoves.pace(a.skill_level(pid, Skills.kind_of(sg))), total(e) - next(e))

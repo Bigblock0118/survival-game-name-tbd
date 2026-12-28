@@ -81,7 +81,7 @@ static func run(t) -> void:
 	# The pick list shows icons.
 	t.check(CraftPicker.icon_for(e, "haft") != null and CraftPicker.icon_for(e, CraftInWorld.TAKE) != null,
 		"a recipe row and the pick-it-up row have icons")
-	var needs := CraftChoices.needs(a, 1, "stone_knife")
+	var needs := RecipeRequirements.parts(a, 1, "stone_knife")
 	var cord := needs.filter(func(n): return str(n["item"]) == "cordage")
 	t.check(cord.size() == 1 and int(cord[0]["have"]) == 0 and int(cord[0]["need"]) >= 1, "a stone knife takes cordage, none carried (%s)" % str(needs))
 	var picker := CraftPicker.new()

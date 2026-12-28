@@ -528,7 +528,7 @@ func _draw_needs(e: Dictionary) -> void:
 		_needs.remove_child(c)
 		c.queue_free()
 	var rid := selected_id()
-	var list := [] if e.is_empty() or rid == "" or rid == CraftInWorld.TAKE else CraftChoices.needs(authority, pid, rid)
+	var list := [] if e.is_empty() or rid == "" or rid == CraftInWorld.TAKE else RecipeRequirements.parts(authority, pid, rid)
 	_needs.visible = not list.is_empty()
 	if list.is_empty():
 		return
@@ -538,7 +538,7 @@ func _draw_needs(e: Dictionary) -> void:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP   # so its tooltip shows
-		cell.tooltip_text = CraftChoices.need_name(n) + ("" if int(n["near"]) <= 0 else ", %d from the pile beside you" % int(n["near"]))
+		cell.tooltip_text = RecipeRequirements.part_name(n) + ("" if int(n["near"]) <= 0 else ", %d from the pile beside you" % int(n["near"]))
 		cell.add_child(_icon_rect(_need_icon(n), NEED_PX, short))
 		var l := _plain_label("%d/%d" % [mini(int(n["have"]), int(n["need"])), int(n["need"])], SHORT if short else UiStyle.TEXT, 12)
 		cell.add_child(l)

@@ -123,27 +123,12 @@ static func stone_refusal(r: Dictionary, st: Dictionary) -> String:
 
 ## Choose (or change, before any work) what to make. "" or the reason not.
 static func choose(wp: Dictionary, rid: String) -> String:
+	var no := RecipeRequirements.stock(rid, wp["src"], str(wp["surface"]))
+	if not no.is_empty():
+		return str(no["say"])
 	var r := GameData.recipe(rid)
-	if r.is_empty() or r["input"] != wp["src"]["item"]:
-		return "That can't be made from this."
-	if HandAssembly.hands_only(r):
-		return HandAssembly.ground_refusal(r)   # joined in the hands, never on the ground (Block, 2026-12-26)
-	if StoneStriking.is_struck(rid):
-		return str(r["refuse"])   # struck in the hand on rock, never laid (Block, 2026-12-28)
-	if not metal_ok(r, wp["src"]):
-		return metal_refusal(r)   # the bronze saw (Block, question 3469)
-	var soft := stone_refusal(r, wp["src"])
-	if soft != "":
-		return soft   # limestone won't make a hammerstone (Block, 2026-12-25)
 	if started(wp) and wp["recipe"] != rid:
 		return "Work has started on it; finish it or abandon it."
-	if not r["surfaces"].has(wp["surface"]):
-		return "%s can't be made on %s." % [r["name"], GameData.surfaces().get(wp["surface"], wp["surface"]).to_lower()]
-	if bool(r.get("dry_wood", false)) and not Fires.stack_dry(wp["src"]):
-		return "Green or rotten wood won't make an ember: the %s for %s must be dry (seasoned or deadwood)." % [
-			ItemDefs.item_name(wp["src"]["item"]).to_lower(), str(r["name"]).to_lower()]
-	if r["kind"] == "repair" and Durability.fraction(wp["src"]) >= 0.999:
-		return "The %s is still sharp: there's nothing to re-edge yet." % ItemDefs.item_name(wp["src"]["item"]).to_lower()
 	wp["recipe"] = rid
 	if not started(wp) and str(wp["src"].get("hammered", "")) == rid:
 		Machines.start_hammered(wp, rid)   # the trip hammer did its hammer stages (question 1901 (c))

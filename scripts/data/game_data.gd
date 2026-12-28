@@ -125,6 +125,8 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var it := _read(ITEMS_PATH, errors)
 	DataParts.merge_items(it, errors)   # data/items/*.json (Block, 2026-12-24)
 	var rc := _read(RECIPES_PATH, errors)
+	DataParts.merge_recipes(rc, errors)   # data/recipes/*.json (Block, 2026-12-28)
+	DataParts.order_recipes(rc, errors)
 	var gd := _read(GUIDE_PATH, errors)
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)

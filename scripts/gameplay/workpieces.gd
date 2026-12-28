@@ -479,9 +479,7 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 			return a._fail(pid, cold)
 		if str(sg.get("tool", "")) != "" and ht[0] == ToolDefs.HAND:
 			return IronHeat.reheat(a, pid, id, e)   # an empty hand puts it back in the fire (question 99804)
-	elif bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
-		return a._fail(pid, "To %s you need a burning fire or embers right beside the workpiece." % str(sg["verb"]).to_lower())
-	var unmet := stage_refusal(a, pid, r, sg, ht[0])
+	var unmet := RecipeRequirements.stage_say(a, pid, r, sg, RecipeRequirements.GROUND, e["pos"], ["fire"] if iron else [])
 	if unmet != "":
 		return a._fail(pid, unmet)
 	var uses: Dictionary = sg.get("uses", {})
@@ -644,17 +642,7 @@ static func stage_words(sg: Dictionary) -> String:
 
 ## Why the optional step can't be done now, or "".
 static func optional_refusal(a: GameAuthority, pid: int, e: Dictionary) -> String:
-	var r := Crafting.recipe_of(e)
-	var sg := stage_variant(a, pid, Crafting.current_stage(e))
-	var verb := lower_first(str(sg["verb"]))
-	if not Crafting.tool_ok(sg, a.held_tool(pid)[0]) and ToolSwap.best(a, pid, sg).is_empty():
-		return "Hold %s to %s." % [Crafting.tool_word(sg), verb]
-	var miss := missing(a, pid, sg.get("uses", {}), bool(r.get("dry_wood", false)))
-	if miss != "":
-		return "You need %s to %s." % [miss, verb]
-	if bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
-		return "To %s you need a burning fire or embers right beside the workpiece." % verb
-	return ""
+	return RecipeRequirements.stage_say(a, pid, Crafting.recipe_of(e), stage_variant(a, pid, Crafting.current_stage(e)), RecipeRequirements.GROUND, e["pos"])
 
 
 ## Right click at the question: do it. The click held on goes on to work it
@@ -693,15 +681,6 @@ static func _leave_out(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: A
 	out["stage_done"] = true
 	a.entities.changed(id)
 	return out
-
-
-## Why a stage can't be worked with this tool and what is carried, or "".
-static func stage_refusal(a: GameAuthority, pid: int, r: Dictionary, sg: Dictionary, tool_id: String) -> String:
-	var verb := str(sg["verb"]).to_lower()
-	if not Crafting.tool_ok(sg, tool_id) or not IronGate.tool_ok(sg, Inventory.held(a.inventory(pid))):   # a bloom takes a bronze hammer
-		return "Hold %s on the hotbar to %s." % [Crafting.tool_word(sg), verb]
-	var miss := missing(a, pid, sg.get("uses", {}), bool(r.get("dry_wood", false)))
-	return "" if miss == "" else "You need %s to %s." % [miss, verb]
 
 
 ## A stage with alternatives ("alt": [{"uses", "glue"}], such as ochre pitch

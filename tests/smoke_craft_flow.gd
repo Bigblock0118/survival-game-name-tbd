@@ -68,7 +68,7 @@ static func _piles(t, a: GameAuthority, site: Vector3i) -> void:
 	if e.is_empty():
 		t.check(false, "leather laid down for moccasins")
 		return
-	var need: Array = CraftChoices.needs(a, 1, "moccasins")
+	var need: Array = RecipeRequirements.parts(a, 1, "moccasins")
 	t.check(need.size() == 1 and int(need[0]["have"]) == 2 and int(need[0]["near"]) == 1, "the list counts one carried and one from the pile (%s)" % str(need))
 	t.check(CraftChoices.missing_text(a, 1, e, "moccasins") == "", "so moccasins are ready to make")
 	pile["pos"] = feet + Vector3(4.0, 0, 0)

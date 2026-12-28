@@ -45,7 +45,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
   `data/smithing.json` has each stock's shape and, under `recipes`, the shape each hot-forged recipe is worked to.
   `from` and `to` are the recipe's stages the shaping stands for; what those use is taken when the shape is right, and later stages (setting a rivet, coiling wire) are worked as before.
   `bend` 1 is a bend at the end of the goal's last part (a hoe's tang, a sickle's tip), whichever way round the piece lies; 2 is both ends (`SmithShape.bent_ends`).
-  The recipes themselves are unchanged in `data/recipes.json`.
+  The recipes themselves are unchanged in `data/recipes/`.
 - **The moves** (`SmithShape.strike`), each `blows` on the same place (the iron anvil and smith's tongs carried each take one off, never below one):
 
   | Held as | Struck | Move |

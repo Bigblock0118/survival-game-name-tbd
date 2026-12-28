@@ -48,18 +48,15 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			var iron := IronHeat.applies(e, sg)
 			if iron:
 				b.info += "\n" + IronHeat.describe(c.authority, e)   # its heat by glow (question 99804)
-			var miss := Workpieces.missing(c.authority, c.pid, Workpieces.stage_variant(c.authority, c.pid, sg).get("uses", {}), bool(r.get("dry_wood", false)))   # the alternative carried counts (Q1332)
+			var step := Workpieces.stage_variant(c.authority, c.pid, sg)   # the alternative carried counts (Q1332)
+			var unmet := RecipeRequirements.stage(c.authority, c.pid, r, step, RecipeRequirements.GROUND, e["pos"], ["fire"] if iron else [])
 			var draws := {} if iron and tool == ToolDefs.HAND else ToolSwap.best(c.authority, c.pid, sg)   # taken out by the first stroke
 			if iron and IronHeat.refusal(c.authority, e) != "":
 				b.acts.append(["Hold LMB", "%s: needs a blown forge hearth beside it" % sg["verb"], false])
 			elif iron and str(sg.get("tool", "")) != "" and tool == ToolDefs.HAND:
 				b.acts.append(["Hold LMB", "Put it back in the fire for a heat", true])
-			elif draws.is_empty() and (not Crafting.tool_ok(sg, tool) or not IronGate.tool_ok(sg, Inventory.held(c.authority.inventory(c.pid)))):
-				b.acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], Crafting.tool_word(sg)], false])
-			elif not iron and bool(sg.get("fire", false)) and not Resin.fire_near(c.authority, e["pos"]):
-				b.acts.append(["Hold LMB", "%s: needs a fire right beside it" % sg["verb"], false])
-			elif miss != "":
-				b.acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], miss], false])
+			elif not unmet.is_empty():
+				b.acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], unmet["short"]], false])
 			else:
 				if HandMoves.applies(e) and draws.is_empty():
 					b.early = HandMoveHints.ground(e, int(c.target.get("cell", -1)))   # worked place by place (question 109101)

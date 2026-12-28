@@ -196,13 +196,13 @@ static func _small(t, a: GameAuthority) -> void:
 	t.check(not StartTips.has_stones(inv), "two are not")
 	# Honey in a jar counts for what takes honey.
 	t._clear_inv()
-	t.check(CraftChoices.needs(a, 1, "berry_jam").any(func(n): return str(n["item"]) == "honeycomb" and int(n["have"]) == 0), "berry jam asks for a comb")
+	t.check(RecipeRequirements.parts(a, 1, "berry_jam").any(func(n): return str(n["item"]) == "honeycomb" and int(n["have"]) == 0), "berry jam asks for a comb")
 	var jug := Quality.make_stack("bark_container")
 	jug["liquid"] = "honey"
 	jug["water_l"] = 0.2
 	inv["hotbar"][2] = jug
-	var need := CraftChoices.needs(a, 1, "berry_jam").filter(func(n): return bool(n["liquid"]))
-	t.check(need.size() == 1 and int(need[0]["have"]) >= 1 and CraftChoices.need_name(need[0]).contains("poured"), "or takes honey poured from a carried container (%s)" % str(need))
+	var need := RecipeRequirements.parts(a, 1, "berry_jam").filter(func(n): return bool(n["liquid"]))
+	t.check(need.size() == 1 and int(need[0]["have"]) >= 1 and RecipeRequirements.part_name(need[0]).contains("poured"), "or takes honey poured from a carried container (%s)" % str(need))
 	# What the player has shows as known in the tech tree, joined things too.
 	a.players[1]["known"] = {}
 	inv["hotbar"][1] = Quality.make_stack("bone_needle")

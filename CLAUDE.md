@@ -66,7 +66,7 @@ Where new code goes, so shared files stay small:
 - **World positions:** `global_position` is where a node is drawn, not where it is; use `WorldOrigin.world_of` and `WorldOrigin.place`, the `world_origin` shader global, and `WorldGenerator.latitude_deg` for climate (`docs/design/world-origin.md`).
 - A new shader global needs its entry in `project.godot`.
 - Game numbers live in `data/*.json`, validated by `GameData`; tune them there.
-- A feature's new items, guide pages and art go in its own file under `data/items/`, `data/guide/` or `data/textures/`, not in the big files.
+- A feature's new items, recipes, guide pages and art go in its own file under `data/items/`, `data/recipes/`, `data/guide/` or `data/textures/`, not in the big files.
 - **Every added thing gets its art, tip, hint line and field guide page** (`.claude/rules/content.md`, skill `add-item`).
 
 ## Architecture (co-op ready, solo first)

@@ -228,17 +228,12 @@ static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 				ask = i
 				ask_at = total
 			continue
-		var tool := {}
-		if str(sg.get("tool", "")) != "":
-			tool = best_tool(a, pid, sg)
-			if tool.is_empty():
-				if opt:
-					continue
-				return {"ok": false, "why": "You need %s on you to %s." % [Crafting.tool_word(sg), str(sg["verb"]).to_lower()]}
-		if bool(sg.get("fire", false)) and not Resin.fire_near(a, pos):
+		var tool := {} if str(sg.get("tool", "")) == "" else best_tool(a, pid, sg)
+		var unmet := RecipeRequirements.stage_say(a, pid, r, sg, RecipeRequirements.HANDS, pos, ["parts"])   # the parts are counted together below
+		if unmet != "":
 			if opt:
 				continue
-			return {"ok": false, "why": "To %s you need a burning fire or embers beside you." % str(sg["verb"]).to_lower()}
+			return {"ok": false, "why": unmet}
 		for k in sg.get("uses", {}):
 			need[k] = int(need.get(k, 0)) + int(sg["uses"][k])
 		if sg.has("glue"):
@@ -293,15 +288,7 @@ static func _asked(a: GameAuthority, pid: int, rid: String, p: Dictionary) -> Di
 
 ## Why the stage asked about can't be done now, or "".
 static func ask_refusal(a: GameAuthority, pid: int, sg: Dictionary) -> String:
-	var verb := Workpieces.lower_first(str(sg["verb"]))
-	if str(sg.get("tool", "")) != "" and best_tool(a, pid, sg).is_empty():
-		return "You need %s on you to %s." % [Crafting.tool_word(sg), verb]
-	var miss := Workpieces.missing(a, pid, sg.get("uses", {}))
-	if miss != "":
-		return "You need %s to %s." % [miss, verb]
-	if bool(sg.get("fire", false)) and not Resin.fire_near(a, a.players[pid]["pos"]):
-		return "To %s you need a burning fire or embers beside you." % verb
-	return ""
+	return RecipeRequirements.stage_say(a, pid, {}, sg, RecipeRequirements.HANDS, a.players[pid]["pos"])
 
 
 ## The work got to an optional stage: say so and let the held R go.

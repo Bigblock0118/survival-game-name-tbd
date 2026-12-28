@@ -96,133 +96,23 @@ static func started_by(r: Dictionary, tool_id: String) -> bool:
 	return str(first_work(r).get("tool", "")) != "" and fits_held(r, tool_id)
 
 
-## Every crafting action the recipe needs a tool for (optional stages left
-## out): [work dict, ...], one per distinct action and form.
-static func tools_needed(r: Dictionary) -> Array:
-	var out := []
-	var seen := {}
-	var works: Array = Crafting.stages(r) if Crafting.is_steps(r) else [r]
-	for sg in works:
-		if bool(sg.get("optional", false)) or str(sg.get("tool", "")) == "":
-			continue
-		var k := str(sg["tool"]) + "/" + str(sg.get("form", "")) + "/" + str(sg.get("edge", ""))
-		if not seen.has(k):
-			seen[k] = true
-			out.append(sg)
-	return out
-
-
-## What the player carries, counted once per list: item id -> count (the
-## inventory's own count, which leaves the off-hand out).
-static func carried(a: GameAuthority, pid: int) -> Dictionary:
-	var out := {}
-	for pair in Inventory.stacks(a.inventory(pid)):
-		var k := str(pair[1]["item"])
-		out[k] = int(out.get(k, 0)) + int(pair[1]["count"])
-	return out
-
-
-## Is there a carried item (anywhere in the inventory) that does this work?
-static func carries_tool(a: GameAuthority, pid: int, work: Dictionary, have := {}) -> bool:
-	if have.is_empty():
-		have = carried(a, pid)
-	for k in have:
-		if Crafting.tool_ok(work, str(k)):
-			return true
-	return false
-
-
-## What the recipe takes besides the piece itself, with how many are carried:
-## [{"item", "need", "have", "dry", "liquid"}, ...] in the recipe's own order.
-## One place for the pick list's "Takes:" strip and `missing_text`, so both
-## count as the work itself does: liquid honey in a jar is a part, a recipe
-## that needs dry wood counts only dry wood, a stage with alternatives shows
-## the one carried, and a binding glue makes needless is left out once glue is
-## carried. What lies in piles beside the player counts too, as "near" of
-## "have" (NearPiles). `have` and `near`: carried() and NearPiles.tally(),
-## when a whole list is being worked out.
-static func needs(a: GameAuthority, pid: int, rid: String, have := {}, near: Variant = null) -> Array:
-	var r := GameData.recipe(rid)
-	if r.is_empty():
-		return []
-	if have.is_empty():
-		have = carried(a, pid)
-	var uses := {}
-	if Crafting.is_steps(r):
-		var glued := Workpieces.glue_carried(a, pid, r)   # glued, a flake's handle needs no binding (Block, 2026-12-25)
-		for sg in Crafting.stages(r):
-			if bool(sg.get("optional", false)) or (glued and bool(sg.get("unless_glued", false))):
-				continue
-			var su: Dictionary = Workpieces.stage_variant(a, pid, sg).get("uses", {})
-			for k in su:
-				uses[k] = int(uses.get(k, 0)) + int(su[k])
-	else:
-		uses = Crafting.all_uses(r)
-	var dry := bool(r.get("dry_wood", false))
-	if dry or near == null:
-		near = {} if uses.is_empty() else NearPiles.tally(a, pid, dry)
-	var out := []
-	for k: String in uses:
-		var n := int(have.get(k, 0))
-		var liquid := LiquidUses.is_use(k)
-		if liquid:
-			n = LiquidUses.count(a, pid, k)
-		elif dry:
-			n = Workpieces._count_dry(a, pid, k)
-		var by := 0 if liquid else mini(maxi(0, int(uses[k]) - n), int(near.get(k, 0)))   # only what is still lacking comes from a pile
-		out.append({"item": k, "need": int(uses[k]), "have": n + by, "near": by, "dry": dry and not liquid and Workpieces._is_wood(k), "liquid": liquid})
-	return out
-
-
-## A part's name as `needs` lists it: "Dry stick", "Honey (poured from a container)".
-static func need_name(n: Dictionary) -> String:
-	if bool(n["liquid"]):
-		var ln := LiquidUses.name_of(str(n["item"]))
-		return "%s (poured from a container)" % (ln.left(1).to_upper() + ln.substr(1))
-	var nm := ItemDefs.item_name(str(n["item"]))
-	return "Dry %s" % nm.to_lower() if bool(n["dry"]) else nm
-
-
-## The parts lacking from a `needs` list, worded like Workpieces.missing
-## ("1 more cordage").
-static func _parts_missing(list: Array) -> String:
-	var miss := PackedStringArray()
-	for n in list:
-		if int(n["have"]) < int(n["need"]):
-			miss.append("%d more %s" % [int(n["need"]) - int(n["have"]), need_name(n).to_lower()])
-	return ", ".join(miss)
-
-
 ## What stops this recipe being made from this workpiece now, or "": the
 ## surface, dry wood, a sharp edge to re-edge, parts and tools not carried.
-## `have` and `near` as for `needs`, when a whole list is being worked out.
+## `have` and `near` as for RecipeRequirements.parts, when a whole list is being worked out.
 static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String, have := {}, near: Variant = null) -> String:
 	if have.is_empty():
-		have = carried(a, pid)
-	var r := GameData.recipe(rid)
-	var src: Dictionary = e["src"]
-	var surf := str(e.get("surface", ""))
+		have = RecipeRequirements.carried(a, pid)
 	var bits := PackedStringArray()
-	if surf != "" and not (r.get("surfaces", {}) as Dictionary).has(surf):
-		var where := PackedStringArray()
-		for s in r.get("surfaces", {}):
-			where.append(str(GameData.surfaces().get(s, s)).to_lower())
-		return "made on %s" % " or ".join(where)
-	if HandAssembly.hands_only(r):
-		return HandAssembly.ground_short(r)   # joined in the hands (Block, 2026-12-26)
-	var soft := Crafting.stone_refusal(r, src)
-	if soft != "":
-		return soft.trim_suffix(".").to_lower()   # too soft a stone (Block, 2026-12-25)
-	if r.get("kind", "") == "repair" and Durability.fraction(src) >= 0.999:
-		return "still sharp: nothing to re-edge"
-	var dry := bool(r.get("dry_wood", false))
-	if dry and not Fires.stack_dry(src):
-		bits.append("dry %s" % ItemDefs.item_name(str(src["item"])).to_lower())
-	var parts := _parts_missing(needs(a, pid, rid, have, near))
+	var no := RecipeRequirements.stock(rid, e["src"], str(e.get("surface", "")))
+	if str(no.get("code", "")) == "dry":
+		bits.append(str(no["short"]))   # listed with the parts: dry stock can be fetched
+	elif not no.is_empty():
+		return str(no["short"])
+	var parts := RecipeRequirements.lacking(RecipeRequirements.parts(a, pid, rid, have, near))
 	if parts != "":
 		bits.append(parts)
-	for w in tools_needed(r):
-		if not carries_tool(a, pid, w, have):
+	for w in RecipeRequirements.tools(GameData.recipe(rid)):
+		if not RecipeRequirements.carries_tool(a, pid, w, have):
 			bits.append(Crafting.tool_word(w).get_slice(" (", 0))
 	return ", ".join(bits)
 
@@ -232,18 +122,9 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 ## worn edge to re-edge, dry wood)? Missing parts and tools don't stop a choice: they can
 ## be fetched while the piece waits (open question 831).
 static func choosable(e: Dictionary, rid: String) -> bool:
-	var r := GameData.recipe(rid)
 	if Crafting.started(e) and str(e.get("recipe", "")) != rid:
 		return false
-	if HandAssembly.hands_only(r):
-		return false   # joined in the hands (Block, 2026-12-26)
-	if not (r.get("surfaces", {}) as Dictionary).has(str(e.get("surface", ""))):
-		return false
-	if Crafting.stone_refusal(r, e["src"]) != "":
-		return false   # too soft a stone (Block, 2026-12-25)
-	if r.get("kind", "") == "repair" and Durability.fraction(e["src"]) >= 0.999:
-		return false
-	return not (bool(r.get("dry_wood", false)) and not Fires.stack_dry(e["src"]))
+	return RecipeRequirements.stock(rid, e["src"], str(e.get("surface", ""))).is_empty()
 
 
 ## The recipe last chosen from this stock item, or "".
@@ -276,7 +157,7 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary, ready_only := fal
 	var last := last_pick(a, pid, item)
 	var started := Crafting.started(e)
 	var cur := str(e.get("recipe", ""))
-	var have := carried(a, pid)
+	var have := RecipeRequirements.carried(a, pid)
 	var near := NearPiles.tally(a, pid)
 	var out := []
 	var n := 0
