@@ -11,10 +11,12 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 
 - **Decided (Block, 2026-12-28, on a card, question 109101):** a piece is worked by aiming at the places that need work and sweeping over them; each one changes as it is worked, in the same time as now.
 - **Decided (Block, 2026-12-28, on a card, question 109102):** as a skill grows, one stroke covers two or three places, so making the same thing again is quick but still done by hand.
+- **Decided (Block, 2026-12-28, on a card, question 109103):** bad work only lowers the quality and never loses the piece; knapping can still break, as now.
+- **Decided (Block, 2026-12-28, on a card, question 109104):** big things such as racks, boats and mills are put up part by part where they will stand, and several players can work on one; small things are still made on the ground.
 - Nothing is built yet; slice 1 (below) is being built on branch `claude/project-thread-pldxbi` (pull request 1091).
 - The rest under "Proposed" is not decided.
-- The choices that shape it are questions 109101 to 109104 in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
-- Next step: slice 1, then a test build for Block; questions 109103 and 109104 are open.
+- The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
+- Next step: slice 1, then a test build for Block.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
 
@@ -68,7 +70,7 @@ Block has said crafting in the world must not feel cumbersome (2026-12-26), so t
 - No craft takes longer than today.
 - No precise clicking: a sweep near a spot counts, on a mouse and on a controller.
 - No timing bars or pop-up mini-games; everything is read from the piece itself.
-- Making the same thing again gets quicker (question 109102).
+- Making the same thing again gets quicker: a practised stroke covers two or three places (question 109102).
 
 ## How it would be built
 
@@ -85,7 +87,7 @@ Block has said crafting in the world must not feel cumbersome (2026-12-26), so t
 2. **Hides and clothes:** scrape, stretch and sew.
 3. **Clay, mortar and paint; pitch and glue:** mix and heat.
 4. **Stone and grinding:** strike and rub, for querns, moulds, ground axes, copper cold-work.
-5. **Big things:** racks, boxes, sledges, boats and mills, by the answer to question 109104.
+5. **Big things:** racks, boxes, sledges, boats and mills, put up part by part (question 109104).
 6. **Work at stations,** which is not in `recipes.json` and also runs on a held button: mortar, threshing floor, crushing stone, spinning, butchery. Looked at once the moves have been played.
 
 Each slice brings its field guide page and tips, and is tried in a test build before the next one starts.

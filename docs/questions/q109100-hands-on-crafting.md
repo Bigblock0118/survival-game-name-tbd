@@ -20,8 +20,10 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Knapping and carving outlines can already be ruined, and stay as they are.
       Options: (a) **it only lowers the quality**: a skipped wrap or a scraped-thin patch makes a worse item, never a lost one; (b) it lowers the quality, and enough mistakes ruin the piece and lose the material.
       Recommended: (a), like the new forging, where no wrong blow ruins a piece for good.
+      **Answered by Block (2026-12-28, on a card): (a), "It only lowers the quality": a skipped wrap or a hide scraped thin gives a worse item, never a lost one; knapping can still break, as now.**
 
 109104. **How should big things such as racks, boats and mills be made?**
       Today they are made from one item on the ground by holding the button, and come out finished to carry and place.
       Options: (a) **put up part by part where they will stand**: each pole, board and lashing goes where its outline shows, and several players can work on one; (b) made on the ground as now, with the new hand moves, then carried and placed.
       Recommended: (a) for things too big to carry in the hands, (b) for the rest.
+      **Answered by Block (2026-12-28, on a card): (a), "Put up part by part on the spot": each pole, board and lashing goes where its outline shows, and friends can help; small things are still made on the ground.**
