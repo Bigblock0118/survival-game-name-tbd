@@ -210,6 +210,9 @@ static func describe(st: Dictionary, wet: float) -> PackedStringArray:
 		out.append("Mobility %s (slows you a little)" % Percent.of(mob))
 	if Durability.fraction(st) >= 0.0 and Durability.fraction(st) < 0.999:
 		out.append("Worn thin: keeps %s of its warmth" % Percent.of(condition_mult(st)))
+	var best := Mending.max_cond(st)
+	if best < 0.999:
+		out.append("Best condition: %s (lowered by mending)" % Percent.of(best))
 	if float(st.get("wet", 0.0)) > 0.0:
 		out.append("Wet (%d%%): hang it on a drying rack by a fire to dry it fastest" % int(round(float(st["wet"]))))
 	return out
