@@ -323,7 +323,7 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
 				elif wet and ts[ci] == Basins.SEA_LEVEL:
 					# A tide pool on a rock shelf keeps its water (TidePools).
-					_fj_bytes[bi + 3] = 255 if TidePools.pool_depth(cx * 16 + lx, cz * 16 + lz, world.world_seed, sdist) > 0.0 else Sea.tide_alpha(sdist)
+					_fj_bytes[bi + 3] = 255 if TidePools.pool_depth(cx * 16 + lx, cz * 16 + lz, world.world_seed, sdist) > 0.0 or SeaPlaces.lagoon_in(seas, cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, sdist, world.world_seed) >= 0.0 else Sea.tide_alpha(sdist)
 					if sdist < TidePools.CAVE_REACH_M and TidePools.cliff_h(cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed) >= TidePools.CLIFF_MIN:
 						_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128   # a sea cave's mouth: the sea's own water
 				elif not wet and sdist < SEA_EDGE_M:

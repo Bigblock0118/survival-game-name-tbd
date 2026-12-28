@@ -22,6 +22,19 @@ const MEADOW_CELL := 36.0
 const MEADOW_FROM := 0.5
 const MEADOW_OUT := [3.0, 140.0]
 
+## Boulder reefs (asked for by Kyle, 2026-12-28: "big rocks covered in
+## anemones, sponges and sea fans, with lobsters and conger eels"): bare rock
+## heaped with boulders, out past the kelp shallows but still within a dive.
+const BOULDER_ZONE := 90.0
+const BOULDER_FROM := 0.85
+const BOULDER_OUT := [130.0, 350.0]   # metres out from the shore
+const BOULDER_DEEP := 3.5            # the least water over the bed they lie on
+const BOULDER_CELL := 7.0            # one boulder, or none, in a cell this wide
+const BOULDER_CHANCE := 0.8
+const BOULDER_R := [1.8, 3.8]        # a boulder's radius
+const BOULDER_H := [1.8, 6.0]        # and its height over the bed
+const BOULDER_UNDER := 2.5           # its top stays this far under high water: covered at the lowest tide
+
 
 ## A smooth value noise in 0..1 on a grid of `cell` metres.
 static func zone(x: float, z: float, cell: float, salt: int, sd: int) -> float:
@@ -58,9 +71,48 @@ static func in_meadow(x: float, z: float, out_m: float, sd: int) -> bool:
 	return v > MEADOW_FROM
 
 
+## Is (x, z) in a boulder reef, out_m metres out from the shore? The
+## generator also asks for BOULDER_DEEP of water there.
+static func in_boulders(x: float, z: float, out_m: float, sd: int) -> bool:
+	if out_m < float(BOULDER_OUT[0]) or out_m > float(BOULDER_OUT[1]):
+		return false
+	var v := zone(x, z, BOULDER_ZONE, 9321, sd) + 0.1 * (zone(x, z, 8.0, 9323, sd) - 0.5)
+	return v > BOULDER_FROM
+
+
+## Could a boulder reef lie within 6 m of (x, z), by its patch alone (a quick
+## first look for the generator)?
+static func boulders_near(x: float, z: float, sd: int) -> bool:
+	return zone(x, z, BOULDER_ZONE, 9321, sd) > BOULDER_FROM - 0.25
+
+
+## How far a boulder rises over the bed at (x, z), 0 between boulders;
+## `depth`: the water over the bed there.
+static func boulder_rise(x: float, z: float, depth: float, sd: int) -> float:
+	var cx := floori(x / BOULDER_CELL)
+	var cz := floori(z / BOULDER_CELL)
+	var rise := 0.0
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var kx := cx + dx
+			var kz := cz + dz
+			if WorldGenerator.hash3(kx, 9331, kz, sd) > BOULDER_CHANCE:
+				continue
+			var px := (kx + 0.2 + 0.6 * WorldGenerator.hash3(kx, 9332, kz, sd)) * BOULDER_CELL
+			var pz := (kz + 0.2 + 0.6 * WorldGenerator.hash3(kx, 9333, kz, sd)) * BOULDER_CELL
+			var size := WorldGenerator.hash3(kx, 9334, kz, sd)
+			var r := lerpf(float(BOULDER_R[0]), float(BOULDER_R[1]), size)
+			var q := Vector2(x - px, z - pz).length() / r
+			if q < 1.0:
+				rise = maxf(rise, lerpf(float(BOULDER_H[0]), float(BOULDER_H[1]), size) * sqrt(1.0 - q * q))
+	return clampf(rise, 0.0, maxf(0.0, depth - BOULDER_UNDER))
+
+
 ## The biome a player would name at (x, z): "kelp forest", "seagrass
-## meadow" or "" (the field guide and the target box can use it).
+## meadow", "boulder reef" or "" (the field guide and the target box can use it).
 static func name_at(x: float, z: float, out_m: float, depth: float, sd: int) -> String:
+	if depth >= BOULDER_DEEP and in_boulders(x, z, out_m, sd):
+		return "boulder reef"
 	if is_reef(x, z, out_m, depth, sd):
 		return "kelp forest"
 	if in_meadow(x, z, out_m, sd):

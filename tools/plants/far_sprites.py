@@ -30,6 +30,7 @@ Run from the repository root (needs numpy and Pillow):
 Without --out it writes assets/textures/entities/plant_*.png in place and the
 frame sizes into data/far_art.json "sprite_frames" (other keys kept).
 """
+import glob
 import json
 import math
 import os
@@ -138,11 +139,13 @@ def render(model, yaw=YAW, size=SIZE, ss=SS, seen=SEEN):
 
 def sprite_jobs(species_filter=None):
     """[(png path, model key)] for every plant sprite that has a voxel model."""
-    with open("data/textures.json") as fh:
-        t = json.load(fh)
+    entities = {}
+    for path in ["data/textures.json"] + sorted(glob.glob("data/textures/*.json")):   # a feature's own part too (DataParts)
+        with open(path) as fh:
+            entities.update(json.load(fh).get("entities", {}))
     models = load_models()
     jobs = []
-    for key, files in t["entities"].items():
+    for key, files in entities.items():
         if not key.startswith("plant.") or isinstance(files, str):
             continue
         sp_stage = key[len("plant."):]
