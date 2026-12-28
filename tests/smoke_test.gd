@@ -7426,7 +7426,7 @@ func _test_m4_ochre_glue() -> void:
 		if pe["species"] == "ochre_seam":
 			seam = pe
 			break
-	check(not seam.is_empty() and Gathering.plant_dug(seam), "red ochre seams lie at the foot of the limestone hill, dug like roots")
+	check(not seam.is_empty() and Gathering.plant_dug(seam), "red ochre seams lie on the limestone hill, dug like roots")
 	if seam.is_empty():
 		return
 	_stand(seam["pos"])
@@ -7468,7 +7468,7 @@ func _test_m4_sparks(site: Vector3i) -> void:
 		if pe["species"] == "pyrite_nodules":
 			spot = pe
 			break
-	check(not spot.is_empty() and Gathering.plant_dug(spot), "pyrite nodules lie at the foot of the limestone hill, dug like roots")
+	check(not spot.is_empty() and Gathering.plant_dug(spot), "pyrite nodules lie on the limestone hill, dug like roots")
 	if spot.is_empty():
 		return
 	_stand(spot["pos"])
