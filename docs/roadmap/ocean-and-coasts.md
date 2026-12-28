@@ -105,6 +105,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
       Kyle asked for seals now (2026-12-24), so question 3043's seals are on every coast rather than waiting for Block's shore biomes; when the rocky shore biome comes, seals can be drawn to it.
    How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 93731 to 93736 in `docs/questions/q93730-seals.md`.
    3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): first draft on main (pull request 807), built on pull request 776 for the orca's surfacing; next: Kyle looks at the pictures and tries it on his graphics card.
+      Jellyfish made hard to see from above and kept under the falling tide (asked for by Kyle, 2026-12-28): first draft on main (pull request NNN).
       How it works is in `docs/design/sea-dangers.md`; open questions 5110 to 5114 in `docs/questions/q5110-sea-dangers.md`.
 7. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on main (pull request 784).**
    The sea's and fresh water's temperature follows the season and latitude, cold shock cuts your breath in the first moments, a long cold swim numbs your arms so you can't climb a bank, and wet clothes keep a little warmth but drag.

@@ -214,6 +214,7 @@ static func show(world: VoxelWorld, pid: int, p: Vector3, hours: float, mat: Sha
 	mat.set_shader_parameter("surge_m", spot_m(world, pid))
 	mat.set_shader_parameter("surge_at", Vector2(p.x, p.z))
 	mat.set_shader_parameter("surge_fade", fade_m())
+	AnimalModels.set_sea_surface(Basins.SEA_LEVEL + 1.0 - ChunkMesher.WATER_DROP + world.tide_m + spot_m(world, pid))
 
 
 ## For the mesher (ChunkMesher._mark_surge): the bed's top block of each
