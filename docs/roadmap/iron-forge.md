@@ -45,7 +45,7 @@ Next step: forge welding (Block, question 99806 (a)).
 ## Next steps plan: forge welding, steeled edges, quench and temper (not built, not decided)
 
 Block set these as the next steps after the hearth, anvils, fans and working heat (question 99806 (a), 2026-12-27), and question 98705 kept wrought iron only slightly above bronze until steel arrives (`data/materials.json`: `wrought_iron` hardness 55, toughness 80, edge retention 76 versus `bronze` 50, 70, 70).
-None of the mechanics below is decided or built yet; each choice stays open for Block in the new questions file added with this plan.
+None of the mechanics below is decided or built yet; each choice stays open for Block in `docs/questions/q107300-forge-welding.md` (questions 107301 to 107318, pull request 1073).
 
 ### Real-world background (short)
 
@@ -91,5 +91,5 @@ None of the mechanics below is decided or built yet; each choice stays open for 
 
 ### Open items
 
-- Open mechanics and starting-number questions for steps 3–5 are filed with this pull request (draft questions link to be filled once the pull request number is assigned).
+- Open mechanics and starting-number questions for steps 3–5 are in `docs/questions/q107300-forge-welding.md` (questions 107301 to 107318, pull request 1073).
 - Iron goods that need the forge: more tools (saw, chisel, hoe, sickle, spade shoe), fittings and the treadle spinning wheel's iron parts (Block, question 1562).
