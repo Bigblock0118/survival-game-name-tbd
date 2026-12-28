@@ -67,6 +67,10 @@ static func rmb_lifted(c: HintCtx, t: Dictionary) -> Array:
 static func _drag_act(c: HintCtx, e: Dictionary) -> Array:
 	if int(e.get("hitched", -1)) == c.pid:
 		return ["Shift+E", "Let go of it", true]
+	if e.has("ox"):
+		return ["Shift+E", "Unhitch the ox", true]
+	if not Draft.team_for(c.authority, c.pid, e).is_empty():
+		return ["Shift+E", "Hitch the ox to it", true]
 	return ["Shift+E", "Drag it", true]
 
 

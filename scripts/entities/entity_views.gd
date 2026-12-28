@@ -1798,6 +1798,11 @@ func _on_changed(id: int) -> void:
 		if e["type"] == "tree" and int(e.get("chops", 0)) > 0:
 			_chopping[id] = e.duplicate(true)
 			_update_cuts(id, e)
+	elif e["type"] == "animal":
+		if _nodes.has(id) and str(_nodes[id].get_meta("look", "")) != AnimalModels.look_key(e):
+			_nodes[id].queue_free()   # grown up, or a halter or yoke put on or taken off
+			_nodes.erase(id)
+			_spawn_node(e, false)
 	elif _nodes.has(id) and Haulers.is_hauler(e) and _hauler_look.get(id, -1) == HaulerMeshes._hauler_state(self, e):
 		return   # a dragged hauler only moved: _process eases it along
 	elif _nodes.has(id) and Systems.restyle(self, e):
@@ -2167,6 +2172,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			wood = PieceMeshes.mortar_mesh(self, e, root, mi, mat)
 		"animal":
 			_animal_mesh(e, root, mi, mat, false)
+			root.set_meta("look", AnimalModels.look_key(e))
 			root.rotation.y = float(e.get("yaw", 0.0))
 			_animals[e["id"]] = true
 		"carcass":

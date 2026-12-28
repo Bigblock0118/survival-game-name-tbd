@@ -26,7 +26,7 @@ extends RefCounted
 const KEY := "lifted"
 const CARGO := "cargo"
 ## Entity keys that are the place, not the thing: dropped when it is lifted.
-const PLACE_KEYS := ["id", "pos", "yaw", "hitched", "moved_m", "snow_kg"]   # packed snow stays behind (ColdStores)
+const PLACE_KEYS := ["id", "pos", "yaw", "hitched", "ox", "moved_m", "snow_kg"]   # packed snow stays behind (ColdStores)
 
 
 static func cfg() -> Dictionary:
