@@ -107,6 +107,59 @@ static func _bed(t, seed: int, lk: Vector4) -> void:
 		"land no one has filled is not read, and not filled for it")
 	t.check(FishHabits.sea_bed(w, at.x - 20.0, at.y, 1.0) < 0.0, "nor a bed above where the fish asks from")
 	a.world = was
+	_surge_walk(t, w, at)
+
+
+## With no surge to lay, the storm surge's walk round a player only takes
+## water away, and looks only where its water can stand: where a chunk at
+## its height was changed (a save brings the flood back in those) or the
+## host laid some (smoke_storm_surge drains that). Everywhere else it reads
+## no cell.
+static func _surge_walk(t, w: VoxelWorld, at: Vector2) -> void:
+	var a := GameAuthority.new()
+	var em := EntityManager.new()
+	var clock := GameClock.new()
+	a.setup(w, em, clock)
+	a.wildlife = false
+	a.people = false
+	a.add_player(1, Vector3(at.x, Basins.SEA_LEVEL + 1.0, at.y))
+	w.prefill(w.columns_near(Vector3(at.x, 0.0, at.y), 64.0))
+	var base := StormSurge.base_cell()
+	var cy := (base + 1) >> 5
+	# Two sea columns in different chunk columns no one has changed.
+	var cols: Array[Vector2i] = []
+	for dx in [6, 40, -40, 24, -24]:
+		var x := floori(at.x) + int(dx)
+		var z := floori(at.y) + 3
+		var ch := w.chunk_at(Vector3i(x >> 4, cy, z >> 4))
+		if ch == null or ch.modified or StormSurge._kind(w, x, z) != 1:
+			continue
+		if cols.is_empty() or (cols[0].x >> 4) != (x >> 4):
+			cols.append(Vector2i(x, z))
+		if cols.size() == 2:
+			break
+	t.check(cols.size() == 2, "the test sea has two untouched sea columns in different chunk columns")
+	if cols.size() < 2:
+		a.free()
+		return
+	for c in cols:
+		StormSurge.set_cells(w, c.x, c.y, 2)   # the flood's water, as a save would bring it back
+	w.chunk_at(Vector3i(cols[0].x >> 4, cy, cols[0].y >> 4)).modified = true   # only this one was ever changed
+	StormSurge.force(0.0)
+	clock.hours += float(StormSurge.cfg()["update_h"]) + 0.01
+	var steps := 0
+	for i in 4000:
+		StormSurge.step(a)
+		steps += 1
+		if i > 0 and int((a.surge.get(1, {}) as Dictionary).get("i", -1)) < 0:
+			break
+	StormSurge.force(NAN)
+	var left_changed := w.get_micro(cols[0].x * 2, base + 1, cols[0].y * 2) == VoxelDefs.WATER
+	var left_plain := w.get_micro(cols[1].x * 2, base + 1, cols[1].y * 2) == VoxelDefs.WATER
+	t.check(steps < 4000 and not left_changed, "a walk with no surge still drains the flood out of a chunk that was changed (%d steps)" % steps)
+	t.check(left_plain, "and passes over land no one changed, where none of its water can stand")
+	StormSurge.set_cells(w, cols[1].x, cols[1].y, 0)
+	a.free()
 
 
 ## At the end of a round the floating look waits for the next second
