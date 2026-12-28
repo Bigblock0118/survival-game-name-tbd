@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dkaa57wcfio72"
+path="res://.godot/imported/grey_copper_ore_rubble.png-f9c740701098e9a8388433a47e6b9e07.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/grey_copper_ore_rubble.png"
+dest_files=["res://.godot/imported/grey_copper_ore_rubble.png-f9c740701098e9a8388433a47e6b9e07.image"]
+
+[params]
+

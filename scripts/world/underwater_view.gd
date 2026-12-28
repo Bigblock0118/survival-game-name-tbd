@@ -16,13 +16,15 @@ extends Node3D
 ##   (underwater_view.gdshader), specks drift past and bubbles rise as you
 ##   go under;
 ## - in a river the current shows: specks, streaks of fine bubbles, wisps of
-##   silt and the light on the bed all stream past at its own speed;
+##   silt and the light on the bed all stream past at its own speed, each
+##   streak lying along the flow whichever way you look (Kyle, 2026-12-28);
 ## - rain, snow and the clouds, which are above the water, aren't drawn.
 ## With the eye in the air nothing here is drawn, and each frame only looks up
 ## the block at the eye. Numbers: data/lighting.json "under_water".
 
 const LIGHT_SHADER := preload("res://scripts/world/underwater_light.gdshader")
 const VIEW_SHADER := preload("res://scripts/world/underwater_view.gdshader")
+const STREAK_SHADER := preload("res://scripts/world/underwater_streak.gdshader")
 const SPECKS := 260
 const SPECK_BOX := Vector3(5.0, 3.5, 5.0)
 const BUBBLES := 28
@@ -51,7 +53,7 @@ var _specks: GPUParticles3D
 var _speck_mat: StandardMaterial3D
 var _bubbles: GPUParticles3D
 var _streaks: GPUParticles3D
-var _streak_mat: StandardMaterial3D
+var _streak_mat: ShaderMaterial
 var _shown := false
 
 
@@ -84,9 +86,8 @@ func _init() -> void:
 	_speck_mat = _square_material()
 	_specks = _make_specks()
 	add_child(_specks)
-	_streak_mat = _square_material()
-	_streak_mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED   # turned along the current by transform_align
-	_streak_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_streak_mat = ShaderMaterial.new()
+	_streak_mat.shader = STREAK_SHADER
 	_streaks = _make_streaks()
 	add_child(_streaks)
 	_bubbles = _make_bubbles()
@@ -148,6 +149,12 @@ static func _rgb(a: Array) -> Color:
 static func river_share(mps: float) -> float:
 	var r: Dictionary = cfg()["river"]
 	return smoothstep(float(r["still_mps"]), float(r["full_mps"]), mps)
+
+
+## How long a streak is drawn out by a current (m/s): slack water leaves
+## little more than a speck.
+static func streak_m(mps: float) -> float:
+	return clampf(mps * 0.4, 0.03, 0.26)
 
 
 ## How bright it is over the water, 0 to 1, from the lighting's last state.
@@ -231,7 +238,8 @@ func _step(eye: Vector3, under: bool) -> void:
 	_streaks.emitting = flowing > 0.05
 	var bright := clampf(day * left, 0.03, 1.0)
 	_speck_mat.albedo_color = Color(0.75 * bright, 0.8 * bright, 0.7 * bright, 0.45 * amount)
-	_streak_mat.albedo_color = Color(0.8 * bright, 0.9 * bright, 0.85 * bright, 0.5 * amount * flowing)
+	_streak_mat.set_shader_parameter("tint", Color(0.8 * bright, 0.9 * bright, 0.85 * bright, 0.5 * amount * flowing))
+	_streak_mat.set_shader_parameter("length_m", streak_m(current.length()))
 
 
 func _show(on: bool) -> void:
@@ -308,9 +316,10 @@ func _make_streaks() -> GPUParticles3D:
 	pm.scale_min = 0.5
 	pm.scale_max = 1.3
 	pm.alpha_curve = _fade_curve()
-	var p := _particles(pm, STREAKS, STREAK_S, 0.011, _streak_mat, SPECK_BOX * 2.0)
-	(p.draw_pass_1 as QuadMesh).size = Vector2(0.011, 0.24)
-	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+	# Along its velocity in the world. (The particle node's own billboard
+	# alignments lay it flat to the camera, so it turned with the view.)
+	pm.particle_flag_align_y = true
+	var p := _particles(pm, STREAKS, STREAK_S, 1.0, _streak_mat, SPECK_BOX * 2.0)   # the shader sizes it
 	return p
 
 

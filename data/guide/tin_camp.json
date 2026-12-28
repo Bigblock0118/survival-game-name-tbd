@@ -1,0 +1,27 @@
+{
+	"_about": "The old tinners' camp on a granite moor and its washing trough (Block, 2026-12-28; TinCamps, TinTroughs, docs/design/tin-camp.md).",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "tin_camp",
+					"title": "The old tin camp",
+					"text": [
+						"People came to the {entry:granite_moor|granite moor} for tin long before you. By a moor stream stands what they left: a low hut of turf on stone with its roof fallen in, a hollow of bare gravel with heaps of washed stones round it, and a long wooden trough choked in the water. The journal notes it when you walk up, and any map you carry that covers the place marks it.",
+						"[b]Finding it.[/b] The moor is far, and you may search a long time on your own. The bands know of it. Once you have cast copper, and have traded fairly enough that a band is glad to see you, speak to its elder (E): they will tell you which way the moor lies and how many days it is to walk, and you note it in your journal. Take food, warm clothes, planks and a pan. See also {entry:finding_the_way|finding the way}.",
+						"[b]Mending the hut.[/b] The stone footing is sound. Build the turf back up with {item:sod_block} where it has slumped, set new poles and lay a sod roof over them, hang a door in the gap, and it is a {entry:building|shelter} like any other, out of the moor wind. There are almost no trees up here: carry poles and planks in with you, or cut them on the way.",
+						"[b]Mending the trough.[/b] Dig the gravel out with E, a load at a time, then right-click {item:plank} onto it to close the gaps. Its posts are driven deep into the bed, so it stays where it stands.",
+						"[b]Washing tin.[/b] Right-click gravel or sand into the trough. It works as a sluice does, but it takes far more at a time, washes it faster and lets less slip away, so one stay can bring home tin for a whole set of tools. Come back for the heavy black grains behind the riffles (E), wash them down in a pan to {item:tin_stone}, and carry that home, or smelt it here if you brought the {entry:furnaces|furnace} parts.",
+						"[b]How it was done.[/b] The first tin workers did not mine. They dug the gravel of moor streams with antler picks, let running water carry the light stones off and kept the heavy ones. The tin in much of the old world's bronze began that way."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"tinner": ["tin", "camp"],
+		"trough": ["tin", "camp"],
+		"streaming": ["tin", "camp"]
+	}
+}

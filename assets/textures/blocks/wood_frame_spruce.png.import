@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dwd8teng3eu18"
+path="res://.godot/imported/wood_frame_spruce.png-28c615bf6a0c1d494b1ad36116db5f06.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_spruce.png"
+dest_files=["res://.godot/imported/wood_frame_spruce.png-28c615bf6a0c1d494b1ad36116db5f06.image"]
+
+[params]
+

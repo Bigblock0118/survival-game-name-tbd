@@ -1,7 +1,7 @@
 extends RefCounted
 ## Smoke checks for settlements, first test version (Block, 2026-12-23:
 ## Stone Age bands, people near players, a trade window with a balance bar,
-## goodwill, seasonal goods, copper goods once copper is smelted;
+## goodwill, seasonal goods;
 ## Settlements, SettlementSites). Own file so parallel branches don't collide
 ## in smoke_test.gd; run from there with `t` = the smoke test. Sets up all it
 ## needs itself.
@@ -105,8 +105,8 @@ static func _sites(t, a: GameAuthority) -> Dictionary:
 	return first
 
 
-## A band's record comes from the seed; its goods come by season, copper
-## goods once a player has smelted copper.
+## A band's record comes from the seed; its goods come by season, and copper
+## only with the walking traders (smoke_traders).
 static func _records(t, a: GameAuthority, s: Dictionary) -> void:
 	var sid := str(s["id"])
 	var r1 := Settlements.make_record(a.world.world_seed, sid)
@@ -125,12 +125,11 @@ static func _records(t, a: GameAuthority, s: Dictionary) -> void:
 	a.clock.hours += Calendar.season_days() * 24.0
 	a.settlements["copper"] = true
 	t.check(Settlements.catch_up(a, rec), "a new season brings new goods")
-	t.check(_has_copper(rec) or (rec["stores"] as Array).size() > 0, "once copper is known, the bands' goods can hold copper")
-	var any_copper := false
+	var any_copper := _has_copper(rec)
 	for k in 8:
-		if _has_copper({"stores": Settlements.season_goods(a.world.world_seed, sid, 100 + k, "summer", true)}):
+		if _has_copper({"stores": Settlements.season_goods(a.world.world_seed, sid, 100 + k, "summer")}):
 			any_copper = true
-	t.check(any_copper, "copper goods turn up within a few seasons once copper is known")
+	t.check(not any_copper, "bands have no copper of their own: it comes with the walking traders (question 3424)")
 	a.settlements["copper"] = false
 	var j_key := str((Settlements.cfg("band")["copper_journal"] as Array)[0])
 	Journal.note(a, 1, j_key)
@@ -509,7 +508,7 @@ static func _season_turn(t, a: GameAuthority, s: Dictionary) -> void:
 	rec["brought"] = {"meat_dried": 4, "chert_nodule": 3}
 	a.clock.hours += Calendar.season_days() * 24.0
 	var sn := Settlements.season_no(a.clock.hours)
-	var fresh := Settlements.season_goods(a.world.world_seed, sid, sn, Calendar.season(a.clock.hours), Settlements.copper_known(a))
+	var fresh := Settlements.season_goods(a.world.world_seed, sid, sn, Calendar.season(a.clock.hours))
 	t.check(Settlements.catch_up(a, rec), "a new season")
 	var meat := _count(rec["stores"], "meat_dried") - _count(fresh, "meat_dried")
 	var chert := _count(rec["stores"], "chert_nodule") - _count(fresh, "chert_nodule")

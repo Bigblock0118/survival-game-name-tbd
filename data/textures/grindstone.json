@@ -1,0 +1,7 @@
+{
+	"_about": "Icons of the grindstones, drawn by tools/items/grindstone_art.py (preview previews/automation/grindstone_v1.png).",
+	"items": {
+		"treadle_grindstone": "treadle_grindstone",
+		"grindstone": "grindstone"
+	}
+}

@@ -108,16 +108,22 @@ static func drink(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "You're not thirsty.")
 	var unsafe := bool(st.get("unsafe", false))
 	var sip := minf(sip_l(), water_l(st))
+	# Honey Meadwort keeps its liquid id while it ferments. Berry
+	# Meadwort only gets its final id when the must is ready.
+	var kind := Liquids.kind(st)
+	var ease := float(Liquids.defs().get(kind, {}).get("eases_h", 0.0))
 	var brew := Bees.sip_extra(a, v, st, sip)
 	var food := Liquids.sip_kcal(a, v, st, sip)
+	var message := brew if brew != "" else food
+	if ease > 0.0 and (kind != "meadwort" or Bees.is_mead(a, st)):
+		v["eased_h"] = maxf(float(v.get("eased_h", 0.0)), ease)
+		message += " The meadowsweet eases your aches."
 	st["water_l"] = maxf(0.0, water_l(st) - sip_l())
 	if water_l(st) <= 0.0001:
 		Liquids.empty(st)
 	Survival.drink(v)
-	if brew != "":
-		a.feedback.emit(pid, brew)
-	elif food != "":
-		a.feedback.emit(pid, food)
+	if message != "":
+		a.feedback.emit(pid, message)
 	UnsafeWater.sip(v, unsafe)   # any sickness shows hours later (question 2024)
 	a.inventory_changed.emit(pid)
 	return {"ok": true, "action": "drink", "water": float(v["water"]), "left_l": water_l(st), "position": a.players[pid]["pos"]}

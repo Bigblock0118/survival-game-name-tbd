@@ -33,11 +33,13 @@ const META := "systems_registry"
 static func _list() -> Array:
 	return [
 		Sluices,
+		TinTroughs,
 		Pounding,
 		Compost,
 		Mills,
 		DriveTrain,
 		Treadwheels,
+		Grindstones,
 		Machines,
 		Chutes,
 		JuicePress,
@@ -48,6 +50,7 @@ static func _list() -> Array:
 		Anvils,
 		TrailMarkers,
 		Settlements,
+		Traders,
 		ShellfishFarms,
 		Seines,
 		Remains,

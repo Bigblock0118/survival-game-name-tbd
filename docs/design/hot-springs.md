@@ -15,6 +15,9 @@ When a branch changes this system, it updates this file in the same pull request
   `WorldGenerator._ponds_of` adds it as a pond, so the generator carves it like any other (3 m deep in the middle) and other ponds keep clear of it.
 - Two to four vents lie on the flank (`VENT_DEPTH`, 0.2 to 0.5), at least `VENT_APART` from each other and `VENT_FROM_POOL` from the pool, each a patch of 1.5 to 2.5 m radius.
 - The column fill reads the cache (`HotSprings.cached`) and lays `sinter_crust` (pale silica) out to `SINTER_M` (4 m) from the pool's edge and `sulphur_crust` over each vent patch, both with wandering edges and half-step variants (`*_half`), as the top soil over dirt.
+- Each crust's edge is also frayed column by column (`HotSprings.grain`, `RAGGED_M`), and a vent patch is its round vent with lobes out to the sides (never less than the circle the burn zone uses), so neither ends in a clean line of block edges (Block, 2026-12-28, after playing test build 6).
+- The sulphur texture is a muted ochre with pale mineral bloom rather than a bright yellow (Block, 2026-12-28: "looks better"); a ring of pale sinter round the patch was tried and dropped, its white squares stood out against the khaki.
+  Both crusts have their own side faces, not plain dirt (Block, 2026-12-28: "block sides lacked texture"): sinter's is the dirt wall under a lip of crust with its stain running down, sulphur's is layered sulphur-stained mineral all the way down, "should not look like dirt".
   Grass, plants and trees need grass, so none grow on either.
 - Generated ground blocks no longer need a slot below 64 (pull request 973).
 
@@ -28,12 +31,14 @@ When a branch changes this system, it updates this file in the same pull request
 - **No drinking or carrying** (Block, question 98303 recommended (a)): E on the pool and filling a container are refused (`PlayerSurvival.drink`, `WaterContainers.fill`), the target box says "Hot spring".
 - **Vents burn** (Block, question 98301 (a)): standing on a vent patch's inner part (`BURN_SHARE`, 0.8 of its radius) costs `data/fire.json` burns `vent_per_hour` health a game hour (`HotSprings.hurt_players`, stepped with `FireBurns.hurt_players` from `Fires.step_all`), throws you back (`Knockback`), wakes you and dies as "burns".
 - **Steam** (`SteamViews`, `scripts/world/steam_views.gd`, one in `WorldStart.surroundings`): a broad white cloud over each pool and a thin plume over each vent, for the nearest `max_shown` sources within `show_m` (500 m), leaning downwind; denser the colder the air (steam condenses), thin in summer.
+  Its puffs fade out where they meet the ground (`proximity_fade`), and are dimmed and cooled toward night (`night_tint`) since they are drawn unlit.
+  Each vent also has a mouth drawn on the ground (`SteamViews.mouth`): a seven-sided ring of crust round a dark hole, made once the ground there has loaded, so the spot the steam comes out of is marked.
   Reads `HotSprings.sources_near`, so a co-op client draws the same.
 - No sulphur item (Block, question 98302 (a)); the crust breaks to loose dirt like other soil crusts.
 
 ## Art
 
-- `sinter_crust_1`/`_2` and `sulphur_crust_1`/`_2` (`assets/textures/blocks/`, `data/textures/hot_springs.json`), drawn by `tools/ground/hot_spring_textures.py`; Block approved the previews (2026-12-27, "art is good for now").
+- `sinter_crust_1`/`_2` and `sulphur_crust_1`/`_2` (`assets/textures/blocks/`, `data/textures/hot_springs.json`), drawn by `tools/ground/hot_spring_textures.py`; Block approved the previews (2026-12-27, "art is good for now"). The sulphur crust was redrawn on 2026-12-28 (crisp plates with thin cracks instead of one smooth sheet with blurry dark spots) after Block saw it in test build 6.
 
 ## Co-op and saves
 

@@ -370,7 +370,7 @@ static func _step_player(a: GameAuthority, pid: int, t0: int, budget: int) -> vo
 			st["centre"] = centre
 			st["r"] = int(c["player_reach_m"])
 			st["i"] = 0   # walk the square again, from its first part
-			for k in ["wet_seen", "queue", "seen", "phase"]:
+			for k in ["wet_seen", "queue", "seen", "phase", "holds"]:
 				st.erase(k)   # a walk cut short left these: the next one skipped the sea
 			a.surge["ver"] = int(a.surge.get("ver", 0)) + 1   # the drain looks again
 		a.surge[pid] = st
@@ -380,7 +380,7 @@ static func _step_player(a: GameAuthority, pid: int, t0: int, budget: int) -> vo
 		st["i"] = -1
 		if bool(st.get("wet_seen", false)):
 			wreck(a, st["centre"], int(st["r"]), float(st["level"]))
-		for k in ["wet_seen", "queue", "seen", "phase"]:
+		for k in ["wet_seen", "queue", "seen", "phase", "holds"]:
 			st.erase(k)
 
 
@@ -399,6 +399,8 @@ static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -
 		st["phase"] = 0
 		st["queue"] = []
 		st["seen"] = {}
+		st["holds"] = {}
+	var holds: Dictionary = st["holds"]
 	var queue: Array = st["queue"]
 	var seen: Dictionary = st["seen"]
 	while true:
@@ -431,6 +433,8 @@ static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -
 		st["i"] = i + 1
 		var x := centre.x - r + i % side
 		var z := centre.y - r + i / side
+		if n == 0 and not _may_hold(a, holds, x, z):
+			continue   # no surge to lay, and none of its water can stand here
 		if phase == 2:
 			if not seen.has(Vector2i(x, z)) and _kind(w, x, z) == 2:
 				set_cells(w, x, z, 0)
@@ -445,6 +449,30 @@ static func _walk_some(a: GameAuthority, st: Dictionary, t0: int, budget: int) -
 				if absi(o.x - centre.x) <= r and absi(o.y - centre.y) <= r:
 					queue.append(o)
 	return false
+
+
+## Can surge water stand in block column (x, z)'s chunk column? Only where
+## the host laid some since (`_laid`) or a chunk at the surge's height was
+## changed and so came back from a save with the flood in it: a chunk no one
+## changed is made from the generator, without it. A walk with no surge to
+## lay only takes water away, so it passes over every other column: a player
+## travelling along a coast in fair weather had the whole square round them
+## read cell by cell again each 8 m, the surge's whole budget of every
+## frame (Kyle's F10 at sea, 2026-12-28: 1.5 ms a frame). `known` keeps the
+## answers of one walk.
+static func _may_hold(a: GameAuthority, known: Dictionary, x: int, z: int) -> bool:
+	var cc := Vector2i(x >> 4, z >> 4)
+	if known.has(cc):
+		return known[cc]
+	var can := _laid(a).has(cc)
+	if not can:
+		for cy in range((base_cell() + 1) >> 5, ((base_cell() + int(cfg()["max_cells"])) >> 5) + 1):
+			var ch := a.world._chunk_raw(Vector3i(cc.x, cy, cc.y))
+			if ch != null and ch.modified:
+				can = true
+				break
+	known[cc] = can
+	return can
 
 
 static func _note_wet(a: GameAuthority, st: Dictionary, col: Vector2i) -> void:

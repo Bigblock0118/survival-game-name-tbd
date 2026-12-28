@@ -1,0 +1,21 @@
+{
+	"_about": "The ox cart (Block, 2026-12-28: \"Bronze, carts: oxen pull them, so roads become worth building\"; Carts, Draft; docs/design/draft-animals.md).",
+	"items": {
+		"cart_wheel": {"name": "Cart wheel", "category": "part", "stage": "refined", "weight": 9.0, "stack": 2,
+			"_about": "Three thick boards sawn round, held by two battens, on a hub with a bronze pin. Right-click it onto a cart bed, one for each side (Carts).",
+			"parts": [{"role": "spade_blade", "label": "Boards", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.62, 0.5, 0.34]}},
+		"cart_bed": {"name": "Ox cart", "category": "container", "stage": "refined", "weight": 34.0, "stack": 1,
+			"parts": [{"role": "haft", "label": "Frame", "weight": 1.0, "default": "oak", "default_condition": "green"}],
+			"container": {"_about": "The cart's bed with its axle and two shafts. Set it down, put a cart wheel on each side, and hitch a yoked ox: nobody can pull it by hand (Carts).",
+				"slots": 40, "grid": [8, 5], "placeable": true, "carry_full": false, "model": [0.75, 0.9], "box": true, "spoil_mult": 1.0, "raid_mult": 1.0,
+				"haul": {"rope_m": 2.35, "max_kg": 1200.0, "cargo": 4, "empty_mult": 1.0, "full_mult": 0.8, "over_mult": 0.2, "log_max_m": 0.0,
+					"ox": {"_about": "What a yoked ox pulls on it, its pace empty and full on a road, and the distance from the middle of the ox to the axle.", "max_kg": 1200.0, "rope_m": 2.35, "empty_mult": 1.0, "full_mult": 0.8, "over_mult": 0.2},
+					"cart": {"_about": "wheels it needs; step_m: the highest step it rolls over without slowing, up or down (half blocks); climb_m: the highest the ox heaves it over, at ground's full_step pace (one whole block; Block, 2026-12-28); road: ground it rolls well on, besides a path worn to packed earth; mud: ground it bogs down in; wet_from: how wet rain must leave open ground (0 to 1) before it drags.",
+						"wheels": 2, "step_m": 0.6, "climb_m": 1.1, "wet_from": 0.5,
+						"road": ["packed_earth", "packed_gravel", "shale_paving", "slate_paving", "fireclay_paving", "sandstone_slab", "granite_slab", "basalt_slab", "plank_floor", "plank_block", "brick_block"],
+						"mud": ["mud", "loose_mud", "peat", "bog_moss", "cut_peat"]},
+					"ground": {"road": 1.0, "trail": 0.8, "open": 0.5, "tall_grass": 0.4, "rough": 0.35, "wet": 0.3, "mud": 0.2, "snow": 0.4, "ice": 0.6, "frozen": 0.7, "full_step": 0.06}}},
+			"look": {"shape": "box", "color": [0.6, 0.48, 0.33]}}
+	}
+}

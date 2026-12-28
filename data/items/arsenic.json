@@ -1,0 +1,10 @@
+{
+	"_about": "Grey copper ore for arsenical copper (question 332; docs/roadmap/arsenical-copper.md). The metal's own numbers are in data/metal.json smelting arsenic.",
+	"items": {
+		"grey_copper_ore": {"name": "Grey copper ore", "category": "bulk", "material": "fahlore", "weight": 0.6, "stack": 64, "places_cell": "GREY_COPPER_ORE_RUBBLE",
+			"crushes_into": {"item": "picked_grey_ore", "count": 2, "takes": 4, "work": 10}},
+		"picked_grey_ore": {"name": "Picked grey ore", "category": "material", "material": "fahlore", "weight": 0.3, "stack": 64,
+			"_about": "The steel-grey lumps picked out of crushed grey ore: copper with arsenic in it. Melted in a crucible with green ore or copper it makes arsenical copper.",
+			"look": {"shape": "rock", "color": [0.32, 0.34, 0.42]}}
+	}
+}
