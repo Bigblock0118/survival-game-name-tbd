@@ -144,7 +144,8 @@ static func _mover(rec: Dictionary, key: String, at: Vector3, axis: Vector3, lif
 static func _metal(e: Dictionary) -> String:
 	var it := str((e.get("stack", {}) as Dictionary).get("item", ""))
 	var key: String = {"gear": "gear.cog", "pulley": "pulley.wheel", "clutch": "clutch.rod"}.get(str(e.get("kind", "")), "shaft")
-	return ".copper" if it.begins_with("copper_") and has_part(key + ".copper") else ""
+	var suffix := "." + it.get_slice("_", 0)
+	return suffix if DriveTrain.tier(it) > 0 and has_part(key + suffix) else ""
 
 
 ## Set a piece's speed, sending it to its parts only when it changed.

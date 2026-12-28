@@ -86,7 +86,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
   Iron: iron drive pieces, the deep-mine chain pump, and feeders for furnaces and kilns.
   Step 2's parts (upright shafts, crown gears, flywheel, full-bin trip, treadwheel) are wooden, made with stone tools.
 - **Decided:** each tier of drive piece (wood, copper, bronze, iron) carries more power and loses less to friction per piece, and the heavier late machines need bronze or iron drives (Block, question 101919).
-  Today copper pieces carry more (15 kW against 3 kW) but lose the same as wood; the tier slice changes that.
+  The [drive tier draft](../design/drive-tiers.md) sets the caps and losses for playtesting.
 - **Decided:** shafts, gears, belts and machines need no upkeep; greasing is optional (Block, question 101918): right-click tallow or linseed oil onto a drive piece to grease its whole joined run (or a machine) for a few game days, halving its friction loss until it dries back (Block, question 101920).
 - **Decided:** automation reaches into fires, kilns, bloomeries and furnaces only to load and unload them: hoppers and chutes can feed fuel and charge into kilns, bloomeries, shaft furnaces and forges and take cold finished goods out; lighting, the bellows, tending the heat and hot iron stay in the player's hands (Block, questions 101921 and 101916).
 - **Decided:** no new sorting pieces now: the step 1 sorting gate stays as it is, and machines with more than one input (the edge runner) and kilns and furnaces take only matching items into their own fuel and charge slots, so one shared hopper or chute line routes them; a 50/50 splitter chute only if playtests want it (Block, question 101910).
@@ -103,7 +103,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
    It runs on the drive pieces already on main; bronze shafts come in the drive tiers slice.
    **Decided: it waits for part-by-part building** (Block, 2026-12-28, on a card: "Wait for part-by-part building"), the shared way big things such as racks, boats and mills are put up part by part on the spot (`hands-on-crafting.md`, step 5, pull request 1091); the slices below don't wait for it.
    Partly built: the overshot wheel, its wheelhouse, flume and spill gate, and the powered winch, set down whole; kept off `main` as a patch until part-by-part building lands, its art agreed by Block ("looks good", 2026-12-28).
-3. **Drive tiers and greasing:** lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
+3. **Drive tiers and greasing** (first draft on branch codex/drive-tiers-229, awaiting art review): lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
 4. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
 5. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).
 6. **Fulling mill:** fulled wool cloth and the warmer clothes made from it.
