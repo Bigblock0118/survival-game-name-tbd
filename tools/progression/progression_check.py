@@ -53,7 +53,7 @@ TERMINAL = {"food", "tool", "clothing", "container", "ammo", "waste"}
 USE_FIELDS = {"places_shape", "places_cell", "bedding", "bedding_c", "remedy", "wear", "container", "light",
               "vessel", "paint", "water_paint", "sow", "live", "food", "clothing", "tool", "poison", "bed_rest",
               "tamp", "dry_stone", "pot_lid", "form", "sting_guard", "carries_w", "bowl", "finish", "beehive",
-              "roof_cover", "holds_water_l", "mould", "fireproof"}
+              "roof_cover", "holds_water_l", "mould", "fireproof", "ladder"}
 
 # An item field whose value is something made from the owner: the owner is processed, the target is given.
 PROCESS_FIELDS = {
@@ -228,7 +228,7 @@ def analyse():
             gives = "nothing"
         if e["recipe_uses"] or e["process_uses"] or e["related_uses"]:
             uses = "used"
-        elif e["data_named"] or e["data_gives"] or e["code_named"]:
+        elif e["data_named"] or e["code_named"]:
             uses = "named"
         elif cat in TERMINAL or USE_FIELDS & set(items[i]):
             uses = "end use"

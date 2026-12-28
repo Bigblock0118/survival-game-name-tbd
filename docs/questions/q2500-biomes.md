@@ -48,7 +48,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       **Answered by Kyle (2026-12-23): tides, in the simple form: the sea is one surface that rises and falls on the game clock, tied to the moon's cycle as in real life** (higher tides round the full and new moon).
       This differs from the recommendation (a); Block had not answered, so it is Kyle's decision, and Block can raise it again.
       Kyle (2026-12-23, later): "Block said we can go with tides"; that is Block's agreement as passed on by Kyle, not yet written here by Block.
-      Not built: the first draft of the sea stands at one level, and how the water is moved is question 2456 (`docs/questions/q2450-ocean-and-coasts.md`).
+      First draft on main (pull request 937): tides move the sea surface with the moon (`Sea.tide_m`, `docs/design/sea.md`); how the water is moved is question 2456 (`docs/questions/q2450-ocean-and-coasts.md`).
 2506. **How rare should tin be?**
       Options:
       (a) One or two moor areas within the 8 km each way, none in the first map (recommended: worth an expedition, and a reason to trade later).

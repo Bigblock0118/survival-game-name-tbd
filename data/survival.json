@@ -278,7 +278,9 @@
 		"carries_w": 3000.0,
 		"metal_carries_w": 15000.0,
 		"shaft_m": 0.5,
-		"belt": {"items": ["rope", "cordage"], "loss": 0.05, "min_m": 1.5, "max_m": 8.0, "m_per_item": 4.0}
+		"belt": {"items": ["rope", "cordage", "leather_drive_belt"], "loss": 0.05, "loss_by_item": {"leather_drive_belt": 0.02}, "side_loss": 0.05, "min_m": 1.5, "max_m": 8.0, "m_per_item": 4.0},
+		"parts": {"_about": "Automation step 2's drive parts (DriveParts; Block, question 100806 (a)). A network with flywheels runs on the mean of its sources' power over smooth_h hours for each flywheel (at most max_flywheels), read at smooth_samples points. A full-bin trip throws out when its store is full_share full (every slot's stack against its limit) and back in once it is down to resume_share.", "smooth_h": 0.15, "max_flywheels": 3, "smooth_samples": 4, "full_share": 0.95, "resume_share": 0.75},
+		"tread": {"_about": "The treadwheel (Treadwheels; Block, question 100805 (a)): a person walking it gives walk_w (a steady day's work for a person is about 75 to 100 W), tired_share of that once they are too tired to sprint; walking it counts as the activity named (Survival activity). It stands height_m tall; the walker stands seat_m above its foot.", "walk_w": 90.0, "tired_share": 0.5, "activity": "sprint", "height_m": 3.2, "seat_m": 0.2}
 	},
 
 	"machines": {
@@ -569,6 +571,7 @@
 				"brine_l": 3.0, "l_per_portion": 0.15, "jar_mult": 0.12, "soak_h": 48.0, "soak_l": 0.03}},
 		"damp": {"_about": "Damp and dry stores (DampStores; Kyle, question 4301 (a), 2026-12-24; first-draft numbers and lists). Cellars, caves, store rooms sunk at least damp_depth_m and storage pits lined with anything without pit_lining.dry are damp, and storage open to the sky is damp while precipitation is at least rain_min. A container with container.keeps_dry (or sealed_keeps_dry once sealed with pitch) keeps its food dry anywhere. In the damp, the foods in moulds spoil moulds_mult as fast and the foods in keeps keep_mult as fast.", "damp_depth_m": 2.5, "rain_min": 0.1, "moulds_mult": 1.6, "keep_mult": 0.85, "moulds": ["acorns", "acorn_meal", "acorn_grits", "beech_nuts", "berries_dried", "elderberries_dried", "cattail_flour", "cattail_root_dried", "grain_flour", "fish_dried", "fish_smoked", "meat_dried", "meat_smoked", "nettle_tops_dried", "dulse_dried", "kelp_dried", "grain_flatbread", "acorn_flatbread", "cattail_flatbread", "honey_flatbread", "sourdough_loaf", "acorn_loaf", "cattail_loaf"], "keeps": ["cattail_root", "young_cheese", "hard_cheese", "smoked_cheese", "meat_raw"]},
 		"store": {"_about": "Placed storage (Storage; decided by Block: set down; bowls are carried). A lined storage pit is a pit_grid [columns, rows] slot grid, and the ground keeps food pit_cool_c cooler than the air. Container rates are on the container item (container.spoil_mult, sealed_mult), lining rates on the lining item (pit_lining).", "pit_grid": [4, 3], "pit_cool_c": 6.0},
+		"snow_store": {"_about": "Snow stores (ColdStores; Block, question 4303 (a), 2026-12-28; first-draft numbers, questions in docs/questions). While snow lies at least min_lying_cm deep outside, a right click packs hand_kg (bare hands) or spade_kg (a spade in spades) into a lined pit, or round a box or basket in a cellar, each store taking max_kg; one load every pack_s seconds. A store with snow keeps at most snow_c and is damp. It melts melt_kg_per_deg_h for each degree above 0 the store would be at without it.", "min_lying_cm": 3.0, "hand_kg": 25.0, "spade_kg": 50.0, "max_kg": 200.0, "pack_s": 2.0, "snow_c": 1.0, "melt_kg_per_deg_h": 0.015, "spades": ["wooden_spade"], "never": ["raised_cache"]},
 		"sun_from_hour": 6.5,
 		"sun_to_hour": 19.0,
 		"auto_stack_within": 0.15,

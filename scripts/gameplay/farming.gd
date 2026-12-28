@@ -13,7 +13,8 @@ extends RefCounted
 ##   question 2211), "fert", "fert_h" and "fert_half" (fertilizer added per
 ##   nutrient and when; it fades), "wet" and "wet_h" (water poured on and
 ##   when; it dries), "weed" (weeds left from the last crop, Weeds).
-##   Moisture is the column's soil moisture plus what was poured; fertility
+##   Moisture is the column's soil moisture plus what was poured and what
+##   rain has left (RainWater); fertility
 ##   for a crop is mostly the nutrient it feeds on, plus fertilizer.
 ## - Sowing: right-click a seed (an item with "sow": species) onto a plot.
 ##   The crop is a plant entity with "crop": true over the plot. It grows by
@@ -24,7 +25,8 @@ extends RefCounted
 ##   nutrient the crop feeds on (less of the others); resting a plot or
 ##   rotating crops lets them come back. Weeds slow a growing crop until
 ##   pulled (E) or hoed (a till tool's right-click).
-## - Watering: pour a water container onto a plot. Fertilizing: right-click
+## - Watering: pour a water container onto a plot, or let rain do it
+##   (RainWater; Block, 2026-12-28). Fertilizing: right-click
 ##   wood ash onto it. E on a plot reads its moisture and fertility.
 ## - Seasons: crops grow at the season's pace (none in winter); frost kills
 ##   them, except einkorn and barley, which overwinter (Block, question 205;
@@ -224,11 +226,21 @@ static func go_wild(a: GameAuthority, b: Vector3i) -> bool:
 
 
 ## 0-1: the column's soil moisture plus water poured on, drying by half
-## every wet_half_h game hours. Seasons and rain will add here.
-static func moisture(a: GameAuthority, b: Vector3i) -> float:
+## every wet_half_h game hours, plus what rain has left (RainWater). Now, or
+## at the earlier game time `at_h` (for a crop catching up).
+static func moisture(a: GameAuthority, b: Vector3i, at_h := -1.0) -> float:
+	var t := a.clock.hours if at_h < 0.0 else at_h
+	var held := _ground_and_poured(a, b, t)
+	return clampf(held + RainWater.adds(a, b, held, t), 0.0, 1.0)
+
+
+static func _ground_and_poured(a: GameAuthority, b: Vector3i, t: float) -> float:
 	var p := plot(a, b)
 	var base := float(Soil.traits(a.world, b.x, b.z).get("moisture", 0.45))
-	var left := pow(0.5, maxf(0.0, a.clock.hours - float(p.get("wet_h", 0.0))) / float(cfg().get("wet_half_h", 24.0)))
+	var wet_h := float(p.get("wet_h", 0.0))
+	if t < wet_h and t < a.clock.hours:
+		return base   # before the last pour
+	var left := pow(0.5, maxf(0.0, t - wet_h) / float(cfg().get("wet_half_h", 24.0)))
 	return clampf(base + float(p.get("wet", 0.0)) * left, 0.0, 1.0)
 
 
@@ -242,12 +254,23 @@ static func fertility(a: GameAuthority, b: Vector3i, species := "") -> float:
 
 ## How well the plot suits the species now, 0-1 (1 = ideal): moisture near
 ## the crop's "water" need, and fertility.
-static func suits(a: GameAuthority, b: Vector3i, species: String) -> float:
+static func suits(a: GameAuthority, b: Vector3i, species: String, at_h := -1.0) -> float:
 	var c := cfg()
 	var need := float(crop_cfg(species).get("water", 0.5))
-	var wet_fit := 1.0 - absf(moisture(a, b) - need) * float(c.get("water_k", 2.0))
+	var wet_fit := 1.0 - absf(moisture(a, b, at_h) - need) * float(c.get("water_k", 2.0))
 	var fert_fit := lerpf(float(c.get("poor_fit", 0.3)), 1.0, clampf(fertility(a, b, species) / float(c.get("rich", 0.7)), 0.0, 1.0))
 	return clampf(minf(clampf(wet_fit, 0.0, 1.0), 1.0) * fert_fit, float(c.get("min_fit", 0.1)), 1.0)
+
+
+## `suits` averaged over a span of game time, sampled every few hours, so a
+## crop that catches up days at once (its land was left alone) gets the rain
+## of those days, not only of this moment.
+static func suits_over(a: GameAuthority, b: Vector3i, species: String, from_h: float, to_h: float) -> float:
+	var n := clampi(ceili((to_h - from_h) / 6.0), 1, 40)
+	var sum := 0.0
+	for i in n:
+		sum += suits(a, b, species, from_h + (to_h - from_h) * float(i + 1) / float(n))
+	return sum / float(n)
 
 
 ## The seasons hook (Block): crops grow at the season's pace (Climate,
@@ -366,7 +389,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 		a.entities.remove(id)
 		return true
 	var grow_h := maxf(1.0, float(crop_cfg(e["species"]).get("grow_days", d.get("regrow_days", 3.0))) * 24.0)
-	var fit := suits(a, b, e["species"]) * Weeds.slow(float(e.get("weed", 0.0)))
+	var fit := suits_over(a, b, e["species"], a.clock.hours - dt, a.clock.hours) * Weeds.slow(float(e.get("weed", 0.0)))
 	var g := float(e.get("g", 0.0))
 	# By season (Climate.growing_hours: nothing grows in winter); a crop's
 	# own season_mult is the hook for species that differ later.
@@ -570,6 +593,9 @@ static func reading(a: GameAuthority, b: Vector3i, species := "") -> String:
 	var m := moisture(a, b)
 	var p := plot(a, b)
 	var out := "Moisture %s. %s." % [_pct(m), SoilNutrients.text(p, a.clock.hours)]
+	var rain := RainWater.note(a, b, _ground_and_poured(a, b, a.clock.hours))
+	if rain != "":
+		out += " " + rain
 	var weeds := Weeds.text(Weeds.at(a, b))
 	if weeds != "":
 		out += " " + weeds
