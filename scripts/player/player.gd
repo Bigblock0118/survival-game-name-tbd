@@ -84,6 +84,7 @@ var boating := false   # sitting in a dugout canoe (Canoes; Block, question 3531
 var _boat_id := -1        # the canoe sat in, as last seen
 var _boat_heading := 0.0  # its bow's heading, stepped here and sent to the authority
 var _boat_spin := 0.0     # how fast it is turning, radians a second (Canoes.step)
+var _boat_carry := Vector2.ZERO   # the current's push on the boat, gliding on over still gaps (RiverRuns)
 var _boat_speed := 0.0    # m/s along the heading (it glides on when you stop paddling)
 var _boat_left_t := 0.0   # just got out: don't sit down again before the authority hears
 var treading := false   # walking a treadwheel (Treadwheels; Block, question 100805 (a))
@@ -822,6 +823,7 @@ func _boat_seat(delta: float) -> Dictionary:
 		_steer_sent = _boat_heading
 		_boat_speed = 0.0
 		_boat_spin = 0.0
+		_boat_carry = Vector2.ZERO
 		_boat_space = false
 		_paddle_sent = false
 		position = seat
@@ -861,10 +863,11 @@ func _step_boat(e: Dictionary, input: Vector2, space: bool, delta: float) -> voi
 		on_floor = true
 		return
 	var mult := Canoes.paddle_mult(Canoes.held_item(authority, player_id), e) * Canoes.load_mult(e) * Canoes.crew_mult(e) * HideBoats.leak_mult(e)
-	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta, _boat_spin)
+	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta, _boat_spin, _boat_carry)
 	position = r["pos"]
 	_boat_heading = r["heading"]
 	_boat_spin = r["spin"]
+	_boat_carry = r["carry"]
 	_boat_speed = r["speed"]
 	velocity = Vector3(sin(_boat_heading), 0.0, cos(_boat_heading)) * _boat_speed
 	on_floor = true
@@ -1003,6 +1006,19 @@ func _process_step(delta: float) -> void:
 		if rw.get("ok", false):
 			feedback.play_motion(ActionMotions.pick("hands", "gather"), wturn)
 			acted.emit("request_wheel_spin", rw, {})
+		return
+	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and _grind_target() >= 0 \
+			and not authority.vitals(player_id).get("asleep", false):
+		# Hold right click at a grindstone with a worn tool in hand: grind its
+		# edge a stroke at a time (Grindstones; Block, question 101917).
+		var gid := _grind_target()
+		var rg := authority.request_grind(player_id, gid)
+		var gs := float(Grindstones.cfg(str(entities.get_entity(gid).get("kind", "treadle"))).get("stroke_s", 0.6))
+		_cooldown = 0.05 if rg.get("reason", "") == "rate" else (gs if rg.get("ok", false) else 1.5)
+		if rg.get("ok", false):
+			feedback.play_motion(ActionMotions.pick("hands", "gather"), gs)
+			acted.emit("request_grind", rg, {})
 		return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 			and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and held != null and HarpoonLines.is_line_tool(str(held["item"])) \
@@ -1448,6 +1464,13 @@ func _wheel_target() -> int:
 	return int(target["id"]) if SpinningWheels.is_wheel(entities.get_entity(int(target["id"]))) else -1
 
 
+## The grindstone aimed at, or -1 (Grindstones).
+func _grind_target() -> int:
+	if target.get("kind", "") != "entity":
+		return -1
+	return int(target["id"]) if Grindstones.is_grindstone(entities.get_entity(int(target["id"]))) else -1
+
+
 ## The target a right-click with stack `st` sends: the aimed target with
 ## the settings C chose for the held item (panel inset, roof corners, paint
 ## mark, fitted stones) and Shift's lay. The place preview (PlaceGhost)
@@ -1516,6 +1539,8 @@ func _place() -> void:
 		return   # held right click hauls the line in (_process; HarpoonLines)
 	if st == null and _wheel_target() >= 0:
 		return   # held right click at a great wheel spins (_process; SpinningWheels)
+	if st != null and _grind_target() >= 0:
+		return   # held right click at a grindstone grinds the tool in hand (_process; Grindstones)
 	if st == null and RightClick.target_type(authority, target) == "fire" \
 			and Bloomery.wants_air(entities.get_entity(int(target["id"]))):
 		var ra := authority.request_place(player_id, "", target)   # the bloomery's tuyere: closed, half, wide open (question 98702)

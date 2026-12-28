@@ -22,9 +22,11 @@ Each stage is its own pull request, so a pad can be tried after each one.
    Hints, the target box's right-click line and the field guide say "X" or "RT" instead of "E" or "left click" while the pad was the last thing used, switching back on the keyboard.
    They follow the pad: Xbox letters for Xbox pads and Steam Input, PlayStation shapes for PlayStation pads (decided by Block, question 83401, 2026-12-24).
    First draft on main, pull request 834 (`PadPrompts`): the target box draws the button pictures, and hints, tips, messages and the field guide name the buttons.
-   The F1 controls list still shows the keyboard; the field guide's "Playing with a controller" page has the pad's.
-3. **Hotbar and inventory by pad.**
-   A radial or list picker for the hotbar, and moving stacks in the inventory with the D-pad as well as the cursor.
+   The F1 controls list has the pad's buttons on pages of their own (stage 3), as the field guide's "Playing with a controller" page does.
+3. **Hotbar and inventory by pad** (first draft on main, pull request 1060; asked for by Block, 2026-12-28).
+   Holding LB or RB opens a hotbar wheel pointed with the right stick (a tap still steps), and in the inventory the D-pad jumps from slot to slot, with A picking a stack up and putting it down.
+   The F1 list has controller pages, opened from the pad with View and Menu together.
+   Not tried on a real pad yet; questions 106001 and 106002.
 4. **Options: rebinding and pad settings.**
    Look speed, invert Y for the pad, dead zones, and rebinding the pad layout from Options.
    Keyboard rebinding: first draft on main (pull request 1059; asked for by Block, 2026-12-28: "Keys can't be changed"): the key reads are named actions (`KeyBinds`), Esc → Options... → Keys changes them, texts and badges show the chosen key, and the pad follows a moved key (`docs/design/key-binds.md`; open questions 105901 and 105902).
