@@ -1103,6 +1103,7 @@ var _cave_t := 0.0        # seconds until the eye's daylight underground is chec
 var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
+var _unlock_notes := UnlockNotes.new()   # one tips line per newly unlocked recipe (Block, question 4122)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
 var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 var step_guide: StepGuide   # outlines and the stuck line for the step shown
@@ -1292,6 +1293,9 @@ func _update_hud(slow := true) -> void:
 	var hint := start_tips.hint_beside(hints, hf, step)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
+	var uline := _unlock_notes.poll(authority, local_pid, float(hf["now"]), ProgressHints.on())
+	if uline != "":
+		hud.tip(uline)
 	_playtest.hint(_hint_id, str(hint.get("text", "")))
 	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))

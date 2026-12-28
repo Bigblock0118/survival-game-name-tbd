@@ -12,6 +12,7 @@
 						"[b]Working slate.[/b] Break slate with a hammerstone and scoop up the rubble for dry stone walls, or break it in place: it splits off thin, even {item:slate_slab|slate slabs} more often than shale splits off its slabs. Laid flat, slabs make paving, and a fire laid on paving is a hearth.",
 						"[b]The ironstone bed.[/b] A bed of iron ore runs through the shale, and through slate where a belt crosses it, a little above the sandstone. Where it is there, it shows on hillsides, cliffs and pit walls as a red stripe one or two blocks thick; in places it thins out and is gone.",
 						"[b]Hematite and limonite.[/b] Deep in the rock the bed is {item:hematite_ore|hematite}: hard, heavy, red-grey ironstone flecked with steel-grey grains. Where it comes within a few blocks of the ground, water has rusted it into soft, brown {item:limonite_ore|limonite}, easier to break. A rusty brown patch where the soil is thin is the sign of iron below.",
+						"[b]Breaking the ore.[/b] Ironstone turns the edge of stone, antler and copper, even after a fire has cracked it: it takes a bronze {item:copper_pick|pick}, and later an iron one. No loose lumps lie about on the ground, so the way to iron goes through {entry:bronze_working|bronze}.",
 						"Both ores smelt in a {entry:bloomery}, raw or, better, roasted first in an open fire."
 					]
 				}
@@ -19,8 +20,8 @@
 		}
 	],
 	"sources": {
-		"hematite_ore": "Break the red ironstone bed in shale or slate with a hammerstone, deeper than a few blocks under the ground, then scoop up the ore.",
-		"limonite_ore": "Break the rusty brown ore where the ironstone bed lies near the ground, then scoop it up. It is soft and breaks easily.",
+		"hematite_ore": "Break the red ironstone bed in shale or slate with a bronze pick, deeper than a few blocks under the ground, then scoop up the ore.",
+		"limonite_ore": "Break the rusty brown ore with a bronze pick where the ironstone bed lies near the ground, then scoop it up.",
 		"slate_rubble": "Break slate with a hammerstone, then scoop up the rubble. Slate lies in long belts where the shale beds are dark, blue-grey and finely lined.",
 		"slate_slab": "Break slate rock in place: it often splits off a thin, even slab. Lay slabs as paving; a fire laid on paving is a hearth that keeps its embers longer."
 	}
