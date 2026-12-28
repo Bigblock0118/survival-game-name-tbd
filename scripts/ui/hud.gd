@@ -1041,6 +1041,7 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 		return
 	_actions_key = key
 	for c in _actions.get_children():
+		_actions.remove_child(c)   # at once: counted with the new ones, they made the box jump up for a frame
 		c.queue_free()
 	for a in actions:
 		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))

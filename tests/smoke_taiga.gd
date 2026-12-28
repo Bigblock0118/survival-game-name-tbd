@@ -36,10 +36,11 @@ static func _where(t) -> void:
 	var taiga_z := WorldGenerator.z_of_latitude(WorldGenerator.TAIGA_FROM_DEG)
 	var band_n := WorldGenerator.TILT_SOUTH * 0.5 - WorldGenerator.BAND_TEMPERATE_M
 	var in_band := 0.0
+	var past := WorldGenerator.CLIMATE_BAY_M + 500.0   # beyond the edge's bays (Woodlands)
 	for x in range(-600, 1700, 100):
-		mixed = minf(mixed, WorldGenerator.mixed_north(x, mixed_z - 500.0, forest))
-		none = maxf(none, WorldGenerator.taiga(x, mixed_z - 500.0, forest))
-		taiga = minf(taiga, WorldGenerator.taiga(x, taiga_z - 500.0, forest))
+		mixed = minf(mixed, WorldGenerator.mixed_north(x, mixed_z - past, forest))
+		none = maxf(none, WorldGenerator.taiga(x, mixed_z - past, forest))
+		taiga = minf(taiga, WorldGenerator.taiga(x, taiga_z - past, forest))
 		taiga = minf(taiga, WorldGenerator.taiga(x, -60000.0, forest))
 		# Closely along the band's edge, where the forest's own edge wanders.
 		for z in range(int(band_n), int(band_n) + 600, 10):
@@ -47,14 +48,14 @@ static func _where(t) -> void:
 		for z in range(int(band_n) + 600, 0, 500):
 			in_band = maxf(in_band, WorldGenerator.mixed_north(x, z, forest))
 	t.check(in_band == 0.0 and mixed_z < band_n, "no northern forest inside the temperate band (it begins %d blocks north of the start)" % int(WorldGenerator.TILT_SOUTH * 0.5 - mixed_z))
-	t.check(mixed == 1.0 and none == 0.0, "500 blocks past its edge it is all mixed forest and none of it taiga")
+	t.check(mixed == 1.0 and none == 0.0, "past its edge's bays it is all mixed forest and none of it taiga")
 	t.check(taiga == 1.0 and is_equal_approx(WorldGenerator.TILT_SOUTH * 0.5 - taiga_z, WorldGenerator.BAND_TEMPERATE_M + WorldGenerator.BAND_BLEND_M),
 		"the taiga begins 13,000 blocks north of the start and runs to the border")
 	t.check(WorldGenerator.north_frac(mixed_z) == 0.0 and WorldGenerator.north_frac(taiga_z) == 1.0
 		and absf(WorldGenerator.north_frac((mixed_z + taiga_z) * 0.5) - 0.5) < 0.001,
 		"the mixed forest holds more conifers the further north, evenly across the middle band")
 	var edge := false
-	for z in range(int(taiga_z) - 300, int(taiga_z) + 300, 4):
+	for z in range(int(taiga_z) - int(WorldGenerator.CLIMATE_BAY_M) - 300, int(taiga_z) + 300, 4):
 		var v := WorldGenerator.taiga(300.0, float(z), forest)
 		if v > 0.1 and v < 0.9:
 			edge = true
@@ -63,7 +64,7 @@ static func _where(t) -> void:
 	t.check(Surroundings.BIOME_NAMES.has("taiga") and Surroundings.BIOME_NAMES.has("mixed_forest"), "both have a name in the Surroundings panel")
 	var seen := {}
 	var agree := true
-	for z in range(int(taiga_z) - 600, int(mixed_z) + 600, 97):
+	for z in range(int(taiga_z) - int(WorldGenerator.CLIMATE_BAY_M) - 600, int(mixed_z) + 600, 97):
 		for x in [310.0, 700.0, -200.0]:
 			var b := w.gen.biome_at(x, float(z))
 			seen[b] = true
@@ -136,7 +137,11 @@ static func _generated(t) -> void:
 	t.check(int(mt.get("larch", 0)) == 0, "no larch in the mixed forest")
 	for sp in ["oak", "elm", "yew", "beech", "linden"]:
 		t.check(int(tt.get(sp, 0)) == 0, "no %s in the taiga" % sp)
-	t.check(int(tt.get("spruce", 0)) > int(tt.get("pine", 0)) and int(tt.get("pine", 0)) > int(tt.get("larch", 0)), "the taiga is spruce, then pine, then larch (%s)" % str(tt))
+	# Spruce, pine, birch and larch each make woods of their own (Woodlands,
+	# Kyle, 2026-12-28), so the shares are counted over many places, not one region.
+	var all := _taiga_shares(w)
+	print("   taiga trees over 2,000 places ", all)
+	t.check(int(all["spruce"]) > int(all["pine"]) and int(all["pine"]) > int(all["birch"]) and int(all["birch"]) > int(all["larch"]), "the taiga is spruce, then pine, then birch, then larch (%s)" % str(all))
 	t.check(int(tt.get("larch", 0)) > 50 and int(tt.get("birch", 0)) > 50, "larch and birch grow among them")
 	for sp in ["lingonberry", "bilberry", "reindeer_lichen", "cloudberry"]:
 		t.check(int(tp.get(sp, 0)) > 20, "%s grows in the taiga (%d)" % [sp, int(tp.get(sp, 0))])
@@ -145,6 +150,23 @@ static func _generated(t) -> void:
 	var mp: Dictionary = mixed["plants"]
 	t.check(int(mp.get("lingonberry", 0)) == 0 and int(mp.get("cloudberry", 0)) == 0, "the taiga's own plants keep to the taiga")
 	w.free()
+
+
+## The species the taiga's ground picks (Woodlands), five trees at each of 2,000 places.
+static func _taiga_shares(w: VoxelWorld) -> Dictionary:
+	var gen := w.gen
+	var n := gen._noises()
+	var geo := Geology.noises(gen.seed)
+	var out := {}
+	for i in 2000:
+		var x := (i % 50) * 400.0 - 10000.0
+		var z := -16000.0 - int(i / 50.0) * 400.0
+		var y := WorldGenerator.natural_height(x, z, n["large"], n["detail"], n["hills"], n["ridge"], Basins.tilt_at(x, z, gen.seed), n["mount"])
+		var kw := Woodlands.weights(x, z, y, gen.seed, n, geo, 1.0)
+		for j in 5:
+			var sp := Woodlands.species(kw, (j + 0.5) / 5.0, WorldGenerator.hash3(i, j, 3, 1), true)
+			out[sp] = int(out.get(sp, 0)) + 1
+	return out
 
 
 ## The middle of the region near (200, z) with the most of `biome`: so far
