@@ -7,7 +7,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 114201. **How rare are they, and how much lies at them?**
       A caved-in firing pit: one region in four (512 m), where clay lies within 32 m.
       An old panning place: 70% of the regions that have a stream carrying tin below a granite moor.
-      A ruined bloomery: 70% of the regions that have a fen with bog iron.
+      A ruined bloomery: 70% of the regions whose fen has bog iron with level dry ground beside it, clear of camps (about half the fen regions looked at).
       Left lying: sherds, charcoal, ash, a few lumps of clay and cut grass and now and then a bowl at the pit; a nearly worn-out panning dish and two handfuls of black tin sand at the panning place; charcoal, sherds and ash at the bloomery, and nothing of iron.
       **As built until a playtest (Block's rule, 2026-12-24).**
 

@@ -9,7 +9,7 @@ extends RefCounted
 ## Regions of seed 20261215 that hold each kind's ground.
 const PIT := Vector2i(2, 0)
 const PAN := Vector2i(-4, 3)
-const IRON := Vector2i(4, -4)
+const IRON := Vector2i(5, -3)
 ## Nothing lying at these sites may be iron (iron takes bronze: Block, 2026-12-28).
 const IRON_ITEMS: Array[String] = ["bog_iron_ore", "roasted_bog_iron", "hematite_ore", "limonite_ore", "iron_bloom", "copper_bar"]
 

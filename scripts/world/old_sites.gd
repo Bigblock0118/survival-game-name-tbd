@@ -148,11 +148,13 @@ static func _roll(gen: WorldGenerator, k: int, a: int, b: int) -> float:
 	return WorldGenerator.hash3(k, a, b, gen.seed + SALT)
 
 
-static func _too_close(gen: WorldGenerator, r: Vector2i, mine: Array, g: Vector3) -> bool:
+static func _too_close(gen: WorldGenerator, r: Vector2i, mine: Array, g: Vector3, spacing := -1.0, camp_m := -1.0) -> bool:
 	# Only this region's own sites and camps count, so a region comes out the
 	# same whichever regions were made before it.
-	var spacing := float(cfg().get("spacing_m", 70.0))
-	var camp_m := float(cfg().get("camp_m", 25.0))
+	if spacing < 0.0:
+		spacing = float(cfg().get("spacing_m", 70.0))
+	if camp_m < 0.0:
+		camp_m = float(cfg().get("camp_m", 25.0))
 	for s in mine:
 		if (s["pos"] as Vector3).distance_to(g) < spacing:
 			return true
@@ -359,7 +361,7 @@ static func _find_panning(gen: WorldGenerator, r: Vector2i, trees: Array, mine: 
 				var h := gen._surface(q.x, q.y)
 				if gen.gen_block(q.x, h + 1, q.y) == VoxelDefs.AIR and TinCamps._open_ground(gen.gen_ground(q.x, h, q.y)) and _roll(gen, k, 20 + u, v) >= 0.15:
 					out.append([Vector3i(q.x, h, q.y), GROUND + "gravel"])
-		for heap: Array in [[-2, 0], [2, 1], [2, 0]]:
+		for heap: Array in [[-2, 0], [2, 1], [0, -2]]:
 			var q := _ahead(x, z, fwd, int(heap[0]), int(heap[1]))
 			var h := gen._surface(q.x, q.y)
 			if gen.gen_block(q.x, h + 1, q.y) == VoxelDefs.AIR and not gen.gen_is_half(q.x, h, q.y):
@@ -404,6 +406,11 @@ static func _find_bloomery(gen: WorldGenerator, r: Vector2i, trees: Array, mine:
 		var trench := _trench_at(gen, x, h, z, iron, int(_roll(gen, k, 4, i) * 4.0))
 		if trench.is_empty():
 			continue
+		# The trench keeps its distance too: a shaft just far enough from a camp
+		# still had its trench dug under the camp's lean-to.
+		var at_trench := gen._ground(x, z)
+		if at_trench == Vector3.INF or _too_close(gen, r, mine, at_trench, 12.0, 12.0) or GenPlacement._near_trees(gen, trees, at_trench, 3.0, false) > 0:
+			continue
 		looks += 1
 		if looks > int(kc.get("looks", 12)):
 			break
@@ -415,14 +422,12 @@ static func _find_bloomery(gen: WorldGenerator, r: Vector2i, trees: Array, mine:
 		# The waste heap, a couple of paces behind the shaft.
 		var fwd: Vector3i = s["fwd"]
 		var g: Vector3 = s["pos"]
-		for u in range(-1, 2):
-			for v in range(-3, -1):
-				if _roll(gen, k, 30 + u, v) < 0.25:
-					continue
-				var q := _ahead(floori(g.x), floori(g.z), fwd, u, v)
-				var hq := gen._surface(q.x, q.y)
-				if gen.gen_block(q.x, hq + 1, q.y) == VoxelDefs.AIR:
-					(s["blocks"] as Array).append([Vector3i(q.x, hq + 1, q.y), str(kc.get("rubble", "basalt_rubble"))])
+		# Three separate lumps, so it reads as tipped waste and not a wall.
+		for lump: Array in [[-1, -3], [0, -2], [1, -3]]:
+			var q := _ahead(floori(g.x), floori(g.z), fwd, int(lump[0]), int(lump[1]))
+			var hq := gen._surface(q.x, q.y)
+			if gen.gen_block(q.x, hq + 1, q.y) == VoxelDefs.AIR and not gen.gen_is_half(q.x, hq, q.y):
+				(s["blocks"] as Array).append([Vector3i(q.x, hq + 1, q.y), str(kc.get("rubble", "basalt_rubble"))])
 		return s
 	return {}
 
