@@ -192,13 +192,20 @@
     "hidden": "%d more recipes are still hidden."
   },
   "tech_graph": {
-    "_doc": "The drawn tech tree (asked for by Block, 2026-12-26; TechGraph, TechTreePanel). Boxes are items, laid out in columns by CraftOrder's making step. `segments`: toggles for the page, the first rule that matches an item names its segment (`ids`, `prefix`, `suffix`, `contains` match the item id; `category` and `flag` (an item field it has) match its data), an item no rule matches is in `other`. `groups`: items that are one box (all the animals' pelts, say), matched by id prefix and suffix (both, when both are given). `bands`: the stage headings over the columns, by making step. Only reveals: nothing is locked.",
+    "_doc": "The drawn tech tree (asked for by Block, 2026-12-26; TechGraph, TechTreePanel). Boxes are items, laid out in columns by how far each box is from the start (see below). `segments`: toggles for the page, the first rule that matches an item names its segment (`ids`, `prefix`, `suffix`, `contains` match the item id; `category` and `flag` (an item field it has) match its data), an item no rule matches is in `other`. `groups`: items that are one box (all the animals' pelts, say), matched by id prefix and suffix (both, when both are given). `eras`: the stripe and the heading over the columns (stone age to iron; the first rule that matches any item of a box). Redone 2026-12-28 at Block's word (the trunk tree, question 103101): the boxes are the trunk, the things that lead to a tool or to one of `trunk_extra` (finished goods are drawn only when asked); a box has one line per real need (an input or a process; a box made only from what is found gets the one tool that does the most work); `extra_links` are [from, to] steps a station does that no recipe shows, `skip_links` lines the data makes that are no step, and a material in `common_ids` (cordage) is named in the box, not drawn as lines; columns are how many steps a box is from the start. Only reveals: nothing is locked.",
     "rows_per_column": 14,
-    "bands": [
-      {"name": "Found in the world", "from": 0, "to": 0},
-      {"name": "First tools", "from": 1, "to": 2},
-      {"name": "Stone age crafts", "from": 3, "to": 6},
-      {"name": "Copper, bronze and machines", "from": 7, "to": 99}
+    "common_ids": ["cordage", "root_lashing", "twine", "thread", "cloth", "plank", "stake", "stick", "pole", "billet", "withies", "cut_grass", "birch_bark", "sand", "straw"],
+    "skip_links": [["iron_bloom", "copper_bar"]],
+    "extra_links": [
+      ["native_copper", "copper_cake"], ["copper_ore", "copper_cake"], ["crucible", "copper_cake"],
+      ["tuyere", "iron_bloom"], ["leather_bellows", "iron_bloom"], ["bog_iron_ore", "iron_bloom"], ["hematite_ore", "iron_bloom"], ["limonite_ore", "iron_bloom"]
+    ],
+    "trunk_extra": ["iron_bloom", "iron_anvil", "iron_fan", "stone_anvil", "leather_bellows", "crucible", "tuyere", "furnace_shaft", "saw_mill", "millstones"],
+    "eras": [
+      {"id": "iron", "name": "Iron", "color": "5f7c91", "ids": ["iron_bloom", "iron_anvil", "iron_fan", "bog_iron_ore", "roasted_bog_iron", "hematite_ore", "limonite_ore"], "contains": ["iron"]},
+      {"id": "bronze", "name": "Bronze", "color": "c9a227", "ids": ["socketed_axe", "cast_socketed_axe_head", "smith_tongs", "tin_cake", "tin_piece", "tin_stone", "tin_sand", "saw_mill"], "contains": ["bronze"]},
+      {"id": "copper", "name": "Copper", "color": "c0683a", "prefix": ["cast_", "copper_"], "ids": ["crucible", "large_crucible", "tuyere", "furnace_shaft", "furnace_lining", "leather_bellows", "pot_bellows", "native_copper"], "contains": ["fireclay", "mould", "crucible", "malachite"]},
+      {"id": "stone", "name": "Stone age", "color": "8d8a80"}
     ],
     "other": {"id": "parts", "name": "Other parts and materials"},
     "segments": [
@@ -232,15 +239,20 @@
       "mode_found": "What I have found",
       "mode_all": "The whole tree",
       "segments": "Segments",
-      "ends": "Hide finished goods",
-      "ends_tip": "Hide things that lead to nothing else, including baskets, clothes and huts.",
+      "ends": "Show finished goods",
+      "ends_tip": "Also draw baskets, clothes, huts and other finished goods, each next to the box that opens it.",
       "all_on": "All on",
       "fit": "Fit",
       "list": "Open the list view",
       "tree": "Open the tree view",
       "next_try": "Next to try: %s",
       "nothing_next": "Nothing is within reach yet. Pick something up to start your tree.",
-      "pick": "Click a box to see what it needs and what it opens.",
+      "pick": "Click a box to see the way to it from what you have.",
+      "way": "Way there",
+      "do_now": "do this now",
+      "found_on_way": "Found along the way",
+      "more_goods": "and %d more finished goods",
+      "also_needs": "Also needs",
       "needs": "Needs",
       "opens": "Opens",
       "works_as": "Does the work of",
