@@ -6,6 +6,7 @@ The start screen's first draft (branch `claude/project-thread-18r4ii`) is built 
      Options: (a) keep the standard world for now; (b) add a seed field on New game, blank meaning the standard world; (c) a random world each time.
      Recommended: (a) until the spawn search and tips are checked on other seeds, then (b).
      **Answered by Block (2026-12-19): (c), a random world each time** and the first-day tips drop their directions (such as "a limestone hill to the east") instead of reading them from the world (Block, 2026-12-19; built on `claude/project-thread-18r4ii`).
+     Block added one exception on 2026-12-28: a start step's tip may say which way to look once the player has made no progress for a few minutes, read from the world (`docs/design/progression-hints.md`).
 751. **The start screen's backdrop.** It is a plain dark screen with the leather menu.
      Options: (a) a slow camera pan over a real world behind the menu (costs a few seconds of world generation before the menu shows); (b) a painted title picture from Block's art; (c) keep it plain.
      Recommended: (b), since (a) slows every start.
