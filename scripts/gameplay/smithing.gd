@@ -373,7 +373,7 @@ static func lay(a: GameAuthority, pid: int, addr: String, target: Dictionary) ->
 ## The tongs the player carries to hold hot metal with, "" without any.
 static func tongs(a: GameAuthority, pid: int) -> String:
 	var found := ""
-	for pair in Inventory.stacks(a.inventory(pid)):
+	for pair in Inventory.with_belt(a.inventory(pid)):
 		var item := str(pair[1]["item"])
 		if ToolDefs.tool_data(item).has("tongs"):
 			if item == SmithTongs.item_id():

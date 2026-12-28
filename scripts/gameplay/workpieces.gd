@@ -853,7 +853,7 @@ static func optional_unmet(a: GameAuthority, pid: int, sg: Dictionary) -> String
 	var need := str(sg.get("tool", ""))
 	if need == "":
 		return ""
-	for pair in Inventory.stacks(a.inventory(pid)):
+	for pair in Inventory.with_belt(a.inventory(pid)):
 		if Crafting.tool_ok(sg, str(pair[1]["item"])):
 			return ""
 	return Crafting.tool_word(sg).trim_prefix("a ").trim_prefix("an ")

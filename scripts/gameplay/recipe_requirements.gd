@@ -53,7 +53,8 @@ static func _no(code: String, short: String, say: String) -> Dictionary:
 # --- the whole recipe ----------------------------------------------------------
 
 ## What the player carries, counted once per list: item id -> count (the
-## inventory's own count, which leaves the off-hand out).
+## inventory's own count, which leaves the off-hand out). A tool that only
+## hangs on the belt is there with a count of 0.
 static func carried(a: GameAuthority, pid: int) -> Dictionary:
 	var out := {}
 	for pair in Inventory.stacks(a.inventory(pid)):
@@ -61,6 +62,9 @@ static func carried(a: GameAuthority, pid: int) -> Dictionary:
 			continue   # a full pot isn't a part (Inventory.count_free)
 		var k := str(pair[1]["item"])
 		out[k] = int(out.get(k, 0)) + int(pair[1]["count"])
+	for id: String in Belt.hung_ids(a.inventory(pid)):
+		if id != "" and not out.has(id):
+			out[id] = 0   # a tool on the belt: to work with (carries_tool), not to use up
 	return out
 
 

@@ -602,9 +602,10 @@ static func pour_tongs(inv: Dictionary, heavy := false) -> String:
 	var wear: Dictionary = cfg().get("pour_tongs", {}).get("wear", {})
 	var best := ""
 	var bw := INF
-	for ad in Inventory.addresses(inv):
-		var st = Inventory.get_slot(inv, ad)
-		if st == null or not ToolDefs.tool_data(str(st["item"])).has("tongs"):
+	for pair in Inventory.with_belt(inv):
+		var ad := str(pair[0])
+		var st: Dictionary = pair[1]
+		if not ToolDefs.tool_data(str(st["item"])).has("tongs"):
 			continue
 		if heavy and not SmithTongs.lifts_heavy(str(st["item"])):
 			continue   # the large crucible needs metal tongs (question 4410)

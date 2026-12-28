@@ -391,6 +391,18 @@ static func stacks(inv: Dictionary) -> Array:
 	return out
 
 
+## `stacks` with the tools hanging on the worn belt too: what to look through
+## for a tool to work with. Parts and stock are counted by `stacks`, so nothing
+## on the belt is ever used up.
+static func with_belt(inv: Dictionary) -> Array:
+	var out := stacks(inv)
+	var hung := Belt.hangs(inv)
+	for i in hung.size():
+		if hung[i] != null and not Belt.is_pouch(str(hung[i]["item"])):
+			out.append(["belt:%d" % i, hung[i]])
+	return out
+
+
 static func _area_addrs(inv: Dictionary, area: String) -> Array[String]:
 	var out: Array[String] = []
 	var n := 0
@@ -630,7 +642,7 @@ static func quick_move(inv: Dictionary, from: String) -> String:
 					targets = _area_addrs(inv, "pack")
 				else:
 					targets = _area_addrs(inv, "hotbar")
-			"back", "offhand", "map":
+			"back", "offhand", "map", "belt":
 				targets = _area_addrs(inv, "hotbar") + _area_addrs(inv, "pack")
 			"pouch":
 				targets = _area_addrs(inv, "pack") + _area_addrs(inv, "hotbar")

@@ -110,3 +110,6 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - Right-click while dragging puts one down and the drag goes on (on the "Drop item" square it drops one); a controller does the same with X.
   - "Put matching away" on an open basket, box or cart sends in every carried stack of an item it already holds (`PutAway`); tools, worn gear and packed containers stay with you, as with Ctrl+Q.
   - Pointing at the load weight lights the three heaviest stacks of at least 1 kg and writes the weight on every stack over 3 kg (`LoadCulprits`).
+  - A tool on the worn belt counts as carried wherever a tool is looked for (`Inventory.with_belt`; Block, 2026-12-28): the crafting list, work in the hands, optional steps, tongs for hot metal and the crucible, a spark striker, oiling, breaking ice.
+    It wears and breaks where it hangs. Counts of parts and stock (`Inventory.stacks`, `count_item`, `take_item`) leave the belt out, so nothing on it is used up.
+    A quick move takes a tool or pouch off the belt into the hotbar or the back container.

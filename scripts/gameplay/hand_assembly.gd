@@ -155,7 +155,7 @@ static func best_tool(a: GameAuthority, pid: int, sg: Dictionary) -> Dictionary:
 	var inv := a.inventory(pid)
 	var skip := [Inventory.selected_addr(inv), Hands.OFFHAND]
 	var best := {}
-	for pair in Inventory.stacks(inv):
+	for pair in Inventory.with_belt(inv):
 		if skip.has(str(pair[0])):
 			continue
 		var st: Dictionary = pair[1]
