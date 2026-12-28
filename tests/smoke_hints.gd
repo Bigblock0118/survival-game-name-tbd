@@ -98,8 +98,8 @@ static func _bronze(t) -> void:
 	t.check(_next(_f({"copper_axe": 1, "tin_cake": 1})) == "bronze" and _next(_f({"copper_axe": 1, "tin_piece": 2})) == "bronze", "a tin ingot or a piece of one: bronze next")
 	t.check(ProgressHints.text_for("bronze", _f({})).contains("9"), "the bronze hint gives the mix, one part tin to nine of copper")
 	t.check(_next(_f({"copper_axe": 1, "tin_cake": 1}, {"bronze": true})) == "bronze_tools", "a bronze casting done: the smith's tools next")
-	t.check(_next(_f({"bronze_sickle": 1})) == "" and _next(_f({"socketed_axe": 1})) == "" and _next(_f({"smith_tongs": 1})) == "",
-		"a bronze sickle, saw, socketed axe or smith's tongs: the road is walked")
+	t.check(_next(_f({"bronze_sickle": 1})) == "iron_ore" and _next(_f({"socketed_axe": 1})) == "iron_ore" and _next(_f({"smith_tongs": 1})) == "iron_ore",
+		"a bronze sickle, saw, socketed axe or smith's tongs: iron ore is next")
 	var inv := Inventory.create()
 	t.check(not ProgressHints.bronze_carried(inv), "nothing carried is no bronze")
 	Inventory.add(inv, Quality.make_stack("copper_axe", 1, [{"material": "copper", "condition": "work_hardened", "q": 60.0}]))
@@ -434,7 +434,10 @@ static func _goals(t) -> void:
 	g.observe(_f({"cast_axe_head": 1}))
 	t.check(str(g.current()[0][0]) == "Find tin on a granite moor" and str(g.current()[2][0]) == "Cast a bronze tool", "a first casting leaves the bronze goals")
 	g.observe(_f({"tin_cake": 1}, {"bronze": true}))
-	t.check(g.current().is_empty() and g.text().contains("Every early goal"), "tin, a furnace smelt and a bronze casting finish the goals")
+	t.check(g.current().size() == 2 and str(g.current()[0][0]) == "Pull an iron bloom" and str(g.current()[1][0]) == "Forge an iron bar or tool",
+		"tin, a furnace smelt and a bronze casting leave the iron goals")
+	g.observe(_f({"iron_bloom": 1}, {"iron": true}))
+	t.check(g.current().is_empty() and g.text().contains("Every early goal"), "an iron bloom and forged iron finish the goals")
 	var a: GameAuthority = t.authority
 	var f := ProgressHints.facts(a, 1, {}, {})
 	t.check(f.has("hour") and f.has("fire_ids"), "hint facts carry the hour and the fires nearby for the goals")

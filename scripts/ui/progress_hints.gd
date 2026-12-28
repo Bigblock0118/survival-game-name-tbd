@@ -24,7 +24,8 @@ extends RefCounted
 
 const SECTION := "hints"
 const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "drill", "fire", "timber", "hafted", "shelter",
-	"pottery", "copper", "charcoal", "crucible", "mould", "casting", "tin", "furnace", "bronze", "bronze_tools"]
+	"pottery", "copper", "charcoal", "crucible", "mould", "casting", "tin", "furnace", "bronze", "bronze_tools",
+	"iron_ore", "iron_bloom", "iron_tools"]
 ## The copper age steps after the shelter (asked for by Block, 2026-12-18):
 ## each is done by carrying anything it or a later step makes.
 const FIRED := ["clay_pot", "clay_bowl", "storage_jar", "water_jar", "pot_lid", "clay_lamp", "potsherd", "grog", "fireclay", "unfired_crucible", "fireclay_pot"]
@@ -38,6 +39,12 @@ const TIN_FINDS := ["tin_sand", "tin_stone", "tin_cake", "tin_piece"]
 const TIN_INGOTS := ["tin_cake", "tin_piece"]
 const FURNACE_PARTS := ["furnace_lining", "tuyere", "furnace_shaft"]
 const BRONZE_TOOLS := ["bronze_sickle", "bronze_saw", "socketed_axe", "smith_tongs"]
+## The iron steps after bronze (asked for by Block, 2026-12-28): iron ore
+## (raw or roasted), a bloom pulled from the bloomery, and wrought iron worked
+## into a bar, part or tool. Iron bars and tools reuse copper item ids with
+## material "wrought_iron", so `facts` checks stack materials (`iron_carried`).
+const IRON_ORES := ["bog_iron_ore", "hematite_ore", "limonite_ore", "roasted_bog_iron", "roasted_hematite", "roasted_limonite"]
+const ROASTED_IRON_ORES := ["roasted_bog_iron", "roasted_hematite", "roasted_limonite"]
 const FIRE_NEAR_M := 8.0
 const CHERT_ITEMS := ["chert_nodule", "chert_flake", "chert_core", "stone_hand_axe", "stone_axe_head", "scraper", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
@@ -160,6 +167,9 @@ static func done_steps(f: Dictionary) -> Dictionary:
 	d["furnace"] = _has_any(have, TIN_INGOTS)
 	d["bronze_tools"] = _has_any(have, BRONZE_TOOLS)
 	d["bronze"] = bool(f.get("bronze", false)) or bool(d["bronze_tools"])
+	d["iron_ore"] = _has_any(have, IRON_ORES)
+	d["iron_bloom"] = have.has("iron_bloom")
+	d["iron_tools"] = bool(f.get("iron", false))
 	return d
 
 
@@ -270,6 +280,14 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "Melt tin into copper in a crucible, about 1 part to 9, and cast it in your moulds: bronze is harder."
 		"bronze_tools":
 			return "Bronze means a metal hammer, anvil forging, a whetstone, sickle, saw and socketed axe (guide: Bronze working)."
+		"iron_ore":
+			return "Iron ore waits in shale and slate beds, and as bog iron in fens (guide: Slate and iron ore, Bog iron)."
+		"iron_bloom":
+			if _has_any(have, ROASTED_IRON_ORES):
+				return "A clay bloomery with charcoal and bellows draws roasted ore into a bloom (guide: Bloomery)."
+			return "Ore smelted with charcoal in a clay bloomery yields a bloom; roasting helps (guide: Bloomery)."
+		"iron_tools":
+			return "Beaten hot on an anvil beside a blown forge, a bloom yields iron bars and tools (guide: Forge)."
 	return ""
 
 
@@ -467,6 +485,17 @@ static func bronze_carried(inv: Dictionary) -> bool:
 	return false
 
 
+## True when the player carries worked wrought iron: an iron bar, sheet, wire,
+## nail, head, tool, tongs, anvil or fan (any wrought_iron stack except a raw
+## bloom). Checks the stack's material via Bloomery.is_iron so copper or bronze
+## items that share the same id never count as iron.
+static func iron_carried(inv: Dictionary) -> bool:
+	for st in carried_stacks(inv):
+		if Bloomery.is_iron(st) and str(st.get("item", "")) != "iron_bloom":
+			return true
+	return false
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
@@ -481,7 +510,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
 		fire_h = maxf(fire_h, Fires.hours_left(e))
-	return {"have": carried(inv), "bronze": bronze_carried(inv), "held": "" if held == null else str(held["item"]),
+	return {"have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
