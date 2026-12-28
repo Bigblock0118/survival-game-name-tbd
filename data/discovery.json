@@ -559,6 +559,8 @@
         ],
         "gap": 0.12,
         "door_dot": 0.93,
+        "posts": 8,
+        "post_m": 1.8,
         "ash": 0.6,
         "midden_m": 5.5,
         "shell_sea_m": 300.0,
@@ -628,7 +630,7 @@
             }
           ]
         },
-        "found": "A ring of tumbled stones, a door's gap on the south-east side and a cold hearth in the middle: the footing of a round hut.",
+        "found": "A ring of tumbled stones, a door's gap on the south-east side, the holes where roof posts stood and a cold hearth in the middle: the footing of a round hut.",
         "midden_found": {
           "shell": "Heaped behind it, broken shells: they lived off the shore.",
           "fish": "Heaped behind it, small bones and a lost hook: they fished the water close by.",
@@ -654,7 +656,7 @@
     {"id": "hammerstone_chert", "on": ["item:hammerstone"], "with": [], "text": "Heavy and round. It would knock the edge off a harder stone, if I had the right one."},
     {"id": "hammerstone_knap", "on": ["item:hammerstone"], "with": [["chert_nodule"]], "text": "Struck right, at the edge of that chert, this would shear off a flake sharp as anything."},
     {"id": "nodule", "on": ["item:chert_nodule"], "with": [], "text": "Glassy under the rind. If I had a good round hammerstone, this would break into edges."},
-    {"id": "cobble_hammer", "on": ["item:chert_nodule"], "with": [], "text": "A hard granite, quartzite or basalt cobble, struck on solid rock, would make a hammerstone. Limestone crumbles; chert shatters."},
+    {"id": "cobble_hammer", "on": ["item:chert_nodule"], "with": [], "text": "If I struck a hard granite, quartzite or basalt cobble against solid rock, it would make a hammerstone. Limestone would only crumble."},
     {"id": "nodule_knap", "on": ["item:chert_nodule"], "with": [["hammerstone", "antler_hammer"]], "text": "Laid on something firm and struck at the edge, this could become flakes, a hand axe, even an axe head."},
     {"id": "flake", "on": ["item:chert_flake"], "with": [], "text": "This edge cuts wood and grass well enough on its own."},
     {"id": "flake_knife", "on": ["item:chert_flake"], "with": [["stick"]], "text": "Glued or bound into a slot at the end of a stick, this flake would make a knife I could really grip."},
