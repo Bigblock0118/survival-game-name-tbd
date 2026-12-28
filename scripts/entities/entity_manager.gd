@@ -30,6 +30,7 @@ const PLANT_MAX_H := 0.7
 ## How far behind where the look line enters a plant's box something else
 ## still wins the aim over the plant (raycast).
 const PLANT_SOFT_M := 0.9
+const IN_FIRE_PAD_M := 0.03   # metal in the coals is aimed at this much past its edges (raycast)
 
 var entities := {}       # id -> Dictionary (has "id" and "type")
 var next_id := 1
@@ -406,11 +407,15 @@ func colliders_near(pos: Vector3) -> Array:
 ## the ray meets within PLANT_SOFT_M behind where it enters the plant's box
 ## (a pot set down in the yarrow, the fire pit beside it) is aimed at instead
 ## (second Stone Age playtest, 2026-12-24).
+## Metal in a fire's coals (Smithing) lies inside the fire's own box, so it is
+## aimed at whenever the look line meets it and that fire is what's in front.
 func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 	var best := {}
 	var best_d := max_dist
 	var plant := {}
 	var plant_d := max_dist
+	var coals := {}   # metal lying in a fire's coals, inside the fire's own box
+	var coals_d := max_dist
 	var seen := {}
 	var item_boxes := ItemPick.table()
 	var k := Vector2i(floori(origin.x / BUCKET), floori(origin.z / BUCKET))
@@ -431,9 +436,14 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 					var box := aabb_of(entities[id])
 					if box.has_point(origin):
 						continue
+					if entities[id].has("in_fire"):
+						box = box.grow(IN_FIRE_PAD_M)
 					hit = box.intersects_ray(origin, dir)
 				if hit != null:
 					var d: float = (hit as Vector3).distance_to(origin)
+					if entities[id].has("in_fire") and d < coals_d:
+						coals_d = d
+						coals = {"id": id, "distance": d, "position": hit}
 					if entities[id]["type"] == "plant":
 						if d < plant_d:
 							plant_d = d
@@ -441,6 +451,9 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 					elif d < best_d:
 						best_d = d
 						best = {"id": id, "distance": d, "position": hit}
+	if not coals.is_empty() and int(best.get("id", -1)) == int(entities[coals["id"]]["in_fire"]):
+		best = coals   # the metal in the coals, not the hearth round it
+		best_d = coals_d
 	if plant.is_empty():
 		return best
 	if best.is_empty() or best_d > plant_d + PLANT_SOFT_M:
