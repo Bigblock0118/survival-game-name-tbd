@@ -28,14 +28,30 @@ def tile(index):
                  for values in zip(*layers)])
     if index < 0:
         return img
-    for _ in range(5):
+    # Fine bedding, pitting and hairline fractures.
+    for _ in range(68):
         x, y = rng.randrange(N), rng.randrange(N)
-        for _ in range(rng.randint(2, 5)):
+        v = rng.randrange(5, 15)
+        img.putpixel((x,y), tuple(c-v for c in img.getpixel((x,y))))
+    for k in range(4):
+        x, y = rng.randrange(N), rng.randrange(N)
+        slope = rng.choice([-.4, .3, .05]) if k else 1.3
+        for j in range(rng.randrange(8,25)):
+            p = (x+j)%N, int(y+slope*j)%N
+            if rng.random() < .19:
+                y += rng.choice([-1,1])
+            v = rng.randrange(4,14)
+            img.putpixel(p, tuple(c-v for c in img.getpixel(p)))
+            q = p[0], (p[1]+1)%N
+            img.putpixel(q, tuple(c+v//2 for c in img.getpixel(q)))
+    for _ in range([0,1,0,2][index]):
+        x, y = rng.randrange(N), rng.randrange(N)
+        for _ in range(1):
             u, v = x+rng.randint(-4,4), y+rng.randint(-3,3)
-            radius = rng.uniform(.7, 2.3)
+            radius = rng.uniform(2.4, 3.6)
             for i in range(-3,4):
                 for j in range(-3,4):
-                    d = hypot(i, j*1.15) + rng.uniform(-.55,.55)
+                    d = hypot(i*.85, j*1.1) + rng.uniform(-.55,.55)
                     if d >= radius:
                         continue
                     p = (u+i)%N, (v+j)%N
