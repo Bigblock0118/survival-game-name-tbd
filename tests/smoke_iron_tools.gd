@@ -141,14 +141,14 @@ static func _chisel(t, a: GameAuthority, site: Vector3i, blank: Dictionary) -> v
 
 static func _shoe(t, a: GameAuthority, site: Vector3i, shoe: Dictionary) -> void:
 	t._clear_inv()
-	a.give_stack(1, Quality.make_stack("wooden_spade", 1))
 	a.give_stack(1, shoe.duplicate(true))
+	a.give_stack(1, Quality.make_stack("wooden_spade", 1))
 	a.give(1, "copper_nails", 4)
-	var wid: int = t._lay_and_choose("wooden_spade", "iron_shod_spade", site + Vector3i(2, 0, 2))
+	var wid: int = t._lay_and_choose("iron_spade_shoe", "iron_shod_spade", site + Vector3i(2, 0, 2))
 	var r: Dictionary = t._work_with(wid, {"carve": "copper_knife", "hammer": "copper_hammer", "": ToolDefs.HAND})
 	var out: Dictionary = r.get("output", {})
 	t.check(r.get("completed", false) and str(out.get("item", "")) == "iron_shod_spade" and a.count_item(1, "copper_nails") == 0
-		and a.count_item(1, "iron_spade_shoe") == 0, "a shoe and 4 nails shoe a wooden spade (%s)" % r.get("reason", ""))
+		and a.count_item(1, "wooden_spade") == 0, "a shoe and 4 nails shoe a wooden spade (%s)" % r.get("reason", ""))
 	var parts: Array = out.get("state", {}).get("parts", []) if not out.is_empty() else []
 	t.check(parts.size() == 2 and str(parts[1].get("material", "")) == "wrought_iron", "the shod spade remembers its iron shoe")
 	if not t.entities.get_entity(wid).is_empty():

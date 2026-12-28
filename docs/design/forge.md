@@ -64,7 +64,7 @@ Block picked "Full set, forged from bars" on a card (2026-12-28); plan in `docs/
   Their icons and models are recoloured along iron's ramp (`StoneLooks`); the bronze-made sickle and saw keep their wooden handles and cord.
   The iron hoe tills better than the copper one.
 - The iron sickle and saw are kept keen on a whetstone, like bronze (`metal.json` "whetting").
-- The iron-shod spade (`iron_shod_spade`) is a wooden spade with the shoe and four nails, laid and worked on the ground, no forge needed; it loosens, scoops and cuts sod harder than bare wood, lasts far longer, and leaves its shoe when it breaks.
+- The iron-shod spade (`iron_shod_spade`) is the shoe laid on the ground or an anvil, a carried wooden spade pared to take it, and four nails, no forge needed; it loosens, scoops and cuts sod harder than bare wood, lasts far longer, and leaves its shoe when it breaks.
 - Brackets brace a level beam (`BeamBrackets`, `docs/design/beams-and-roofs.md`).
 - Strap fittings give a plank door or shutter a better bonus, "Iron-banded", higher with iron strap hinges too (`alt` on the lashing stage).
 
