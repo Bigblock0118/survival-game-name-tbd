@@ -33,6 +33,10 @@ The game's code, art, text and animation were made with AI assistants under the 
 The music, recorded sounds and fonts in section 1 are not: they are other people's licensed work.
 The developers keep the detailed records privately.
 
+| Shipped art | Files | Source |
+|---|---|---|
+| Weathered limestone | 1 block texture | [Original procedural art, no third-party material](provenance/2026-12-28-weathered-limestone.md) |
+
 ## 3. Not part of the game
 
 `docs/concepts/`, `docs/previews/`, `docs/benchmarks/` and `docs/promotion/` are not in the game build.
