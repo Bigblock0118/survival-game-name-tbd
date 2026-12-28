@@ -42,12 +42,11 @@ const FIRE_NEAR_M := 8.0
 const CHERT_ITEMS := ["chert_nodule", "chert_flake", "chert_core", "stone_hand_axe", "stone_axe_head", "scraper", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
 const SHELTERED := ["shelter", "solid_shelter"]
-## Pieces that make a wall a roof can sit on (`Roofs.is_wall_top`); brush walls
-## seal a gap but carry no roof, so they are left out (the shelter path review,
-## 2026-12-24: brush walls, cob and wall logs were not counted).
-const WALL_PIECES := ["wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
+## Pieces that make a wall of a shelter (the shelter path review, 2026-12-24:
+## cob and wall logs were not counted; brush walls carry a light roof since
+## 2026-12-28, Block).
+const WALL_PIECES := ["brush_wall", "wattle_panel", "bark_panel", "hurdle_door", "plank_door", "plank_shutter",
 	"wall_log", "cob", "wattle_daub_block", "log_block", "mud_brick_block", "plank_block", "stone_block", "brick_block"]
-const DOORS := ["hurdle_door", "plank_door"]
 const EVENING_H := 15.0       # from here the steps to a fire say "Before dark"
 const NIGHT_FROM_H := 18.0     # the first-night lines show from dusk ...
 const NIGHT_TO_H := 7.0        # ... to after dawn
@@ -284,19 +283,24 @@ static func hafted_hint(have: Dictionary) -> Array:
 		if have.has("nettle_stalks"):
 			return ["hafted_cordage", "Leave nettle stalks on the ground a day to ret, then lay them down and press E to twist cordage."]
 		return ["hafted_cordage", "Nettle stalks (E on nettles) left on the ground a day twist into cordage; 4 cut grass make weaker cordage."]
+	# An unfinished tool in the pack: the head and haft are already in it.
+	if have.has(HandAssembly.PIECE):
+		return ["hafted_bind", "Hold the unfinished tool, put cordage in your off-hand (F) and hold R to bind it."]
 	if not have.has("stone_axe_head"):
-		return ["hafted_head", "Lay a chert stone on rock, press E and knap a stone axe head with the hammerstone."]
+		return ["hafted_head", "Lay another knapping stone on rock, press E and knap a Notched stone axe head."]
 	if not have.has("haft"):
 		return ["hafted_haft", "Lay a stick down, press E and carve an axe haft with a sharp flake."]
-	return ["hafted_bind", "Lay the axe head down, press E, choose Hafted stone axe and work it with a flake: haft and cordage bind it."]
+	# Joined in the hands only (Block, 2026-12-26; HandAssembly): the hint used
+	# to say press E, which the game refuses (the early hurdles check, 2026-12-28).
+	return ["hafted_bind", "Axe head in your off-hand (F), haft in hand: hold R. Then cordage in the off-hand and hold R."]
 
 
 ## The shelter step in parts (asked for by the M5 work: building is hard to
 ## find): [sub-id, text] for the next missing piece, poles and withies, then
-## wattle walls, then a covering, then closing the room with a door. A narrow
-## hut takes its covering straight on a wall or post top, so no rafters are
-## asked for (the guide's "Roofs"; the night-3 path review, 2026-12-24), and
-## reed thatch is tied with rushes, so cordage isn't either.
+## walls, then a covering, then closing the sides. A narrow hut takes its
+## covering straight on a wall or post top, so no rafters are asked for (the
+## guide's "Roofs"; the night-3 path review, 2026-12-24). A door is named as a
+## later upgrade, since a room with an open doorway already counts as a shelter.
 ## Each sub-id is hidden with H on its own.
 static func shelter_hint(have: Dictionary) -> Array:
 	var walls := _has_any(have, WALL_PIECES)
@@ -304,21 +308,17 @@ static func shelter_hint(have: Dictionary) -> Array:
 	for id in have:
 		if GameData.item(str(id)).has("roof_cover"):
 			cover = true
-	if walls and cover:
-		if not _has_any(have, DOORS) and not have.has("cordage"):
-			# A hurdle door is tied with cordage; reed thatch isn't, so a
-			# player can get here with none (the shelter path review).
-			return ["shelter_door", "Close the room with walls and a door: a hurdle door wants 2 cordage (nettles retted a day, or cut grass)."]
-		return ["shelter", "Close every side with walls and a hurdle door under the roof: a closed room holds the night's warmth."]
-	if walls:
-		return ["shelter_cover", "Right-click boughs or thatch (reeds tied with rushes) onto a wall or pole upright; narrow huts need no rafters."]
 	# The cheap kind (Block, question 95103): brush walls and boughs need no
 	# weaving, so they get their own line once the player holds either.
-	if have.has("brush_wall") or (have.has("boughs") and have.has("pole_upright")):
-		return ["shelter_brush", "Set brush walls between pole uprights, then right-click boughs onto the pole tops for a roof."]
+	if have.has("brush_wall") or (not walls and have.has("boughs") and have.has("pole_upright")):
+		return ["shelter_brush", "Stand brush walls on three sides of one block, then right-click boughs onto their tops from outside."]
+	if walls and cover:
+		return ["shelter", "Close the sides with walls under the roof: an open doorway is fine, and a door adds warmth later."]
+	if walls:
+		return ["shelter_cover", "Right-click boughs or thatch (reeds tied with rushes) onto a wall or pole upright; narrow huts need no rafters."]
 	if int(have.get("withies", 0)) > 0 and int(have.get("pole", 0)) > 0:
 		return ["shelter_wattle", "Willow rods woven between poles make a wattle panel, a wall for a shelter."]
-	return ["shelter_poles", "Cheapest shelter: brush walls and a bough roof on pole uprights. Or weave willow rods on poles into wattle."]
+	return ["shelter_poles", "Cheapest shelter: brush walls with a bough roof on top. Or weave willow rods on poles into wattle."]
 
 
 ## Steps on the way to the first fire (they say "Before dark" in the evening).
@@ -524,7 +524,9 @@ func hint(f: Dictionary) -> Dictionary:
 	# The steps up to the first fire are the start steps' job now (Block,
 	# 2026-12-26: "couldn't we remove the original tips?"): the ladder starts
 	# at what comes after the fire.
-	if step == "" or before_fire(step) or dismissed.has(id):
+	# While the shelter start step shows it says how to build one, so only the
+	# shelter line waits for it (StartTips.hint_beside).
+	if step == "" or before_fire(step) or dismissed.has(id) or (step == "shelter" and bool(f.get("shelter_step", false))):
 		return {}
 	return {"id": id, "text": text_for(step, f)}
 

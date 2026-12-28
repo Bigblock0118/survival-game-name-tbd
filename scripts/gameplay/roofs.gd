@@ -200,7 +200,7 @@ static func plan_lay(a: GameAuthority, pid: int, item: String, target: Dictionar
 		key = SOD_KEY
 		out["state"] = ns
 		if a.beams.has(rid) and Beams.on_light_bearing(world, a.beams[rid]):
-			out["why"] = "A pole upright is too slight to carry a sod roof: rest the roof on wooden posts or walls."
+			out["why"] = "A pole upright or brush wall is too slight to carry a sod roof: rest the roof on wooden posts or stronger walls."
 			return out
 	elif tn == "rafter":
 		ns = BlockRegistry.state_of(roof + "_roof", _geometry(s, "rafter"))

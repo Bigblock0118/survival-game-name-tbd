@@ -167,5 +167,8 @@ static func _starts(t) -> void:
 	t.check(st.update({"have": {}}, {}) == str(StartTips.STEPS[0]["text"]), "a new player joining gets step 1 after the controls")
 	st.start(hud, "", true, false)
 	t.check(not st.pending(), "with the start steps turned off the older hints are not held back")
-	t.check(src.contains("hints.hint(hf) if step == \"\" and not start_tips.pending()"), "the next-step hints wait while the start steps are pending, so the old digging-stick tip can't show first (Block's playtest, 2026-12-26)")
+	st.start(hud, "", true, true)
+	var held := st.hint_beside(ProgressHints.new(false), {"have": {}}, "")
+	t.check(src.contains("start_tips.hint_beside(hints, hf, step)") and held.is_empty(),
+		"the next-step hints wait while the start steps are pending, so the old digging-stick tip can't show first (Block's playtest, 2026-12-26)")
 	hud.queue_free()
