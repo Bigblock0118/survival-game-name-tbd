@@ -1214,7 +1214,7 @@ static func _place_ledge_nests(gen: WorldGenerator, taken: Dictionary, r: Rect2i
 				for x in range(cx, mini(cx + LEDGE_SCAN, r.end.x)):
 					if WorldGenerator.hash3(x, LEDGE_SALT, z, gen.seed) > LEDGE_NEST_CHANCE or taken.has(Vector2i(x, z)):
 						continue
-					if not ledge_at(gen, seas, x, z, r):
+					if not ledge_at(gen, seas, x, z):
 						continue
 					var g := gen._ground(x, z)
 					if g == Vector3.INF:
@@ -1224,22 +1224,16 @@ static func _place_ledge_nests(gen: WorldGenerator, taken: Dictionary, r: Rect2i
 	return out
 
 
-## Was a nest ledge really cut at column (x, z) of r: on a ledge's line, with
-## the cliff's face standing at least 2 m over it just inland (a cliff lowered
-## near a river has none)?
-static func ledge_at(gen: WorldGenerator, seas: PackedVector4Array, x: int, z: int, r: Rect2i) -> bool:
+## Was a nest ledge really cut at column (x, z): on a ledge's line, and at a
+## ledge's height (a cliff lowered near a river is left without nests)? Reads
+## only its own column, so a chunk column always gets the same nests.
+static func ledge_at(gen: WorldGenerator, seas: PackedVector4Array, x: int, z: int) -> bool:
 	var px := x + 0.5
 	var pz := z + 0.5
-	var sdist := Basins.sea_dist(seas, px, pz, gen.seed)
-	if not TidePools.ledge(px, pz, gen.seed, sdist, TidePools.cliff_h(px, pz, gen.seed)):
+	var ch := TidePools.cliff_h(px, pz, gen.seed)
+	if not TidePools.ledge(px, pz, gen.seed, Basins.sea_dist(seas, px, pz, gen.seed), ch):
 		return false
-	var inland := Vector2(Basins.sea_dist(seas, px + 1.0, pz, gen.seed) - Basins.sea_dist(seas, px - 1.0, pz, gen.seed),
-			Basins.sea_dist(seas, px, pz + 1.0, gen.seed) - Basins.sea_dist(seas, px, pz - 1.0, gen.seed))
-	if inland.length() < 0.3:
-		return false
-	var back := Vector2(px, pz) + inland.normalized() * TidePools.LEDGE_IN_M
-	var b := Vector2i(floori(back.x), floori(back.y))
-	return r.has_point(b) and gen._surface(b.x, b.y) >= gen._surface(x, z) + 2
+	return gen._surface(x, z) == Basins.SEA_LEVEL + TidePools.ledge_ground(ch)
 
 
 ## Is (x, z) on an island out at sea, or a skerry or stack, where seabirds
