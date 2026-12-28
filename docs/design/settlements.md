@@ -82,6 +82,11 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   One shared puff mesh and material for all columns (the fire smoke's puff sheet).
 - **The old bark map (question 3420):** when the old bark map found at an old camp is first carried (`Maps.fill_found`), the nearest band camp's fire is marked on its page as a fire sign named `sites.map_sign` ("Band camp"), when it lies on the page.
 - **Theft (question 3422):** taking down a piece of a band's lean-tos (`GameAuthority.request_swing` → `Shapes.take_down`, then `Settlements.took_piece`) is theft when the block is one of the band's (`SettlementSites.piece_blocks`: its lean-tos' pieces and beds): the player's goodwill with that band falls by the piece's worth (its `items` hours, at least `camp.theft_min_h`), shared with other players as any change is, and they are told.
+- **Anger (pull request 1035, Block, 2026-12-28: "taken down traders shacks should make them angry"; `TraderAnger`):** a theft also makes the band angry with that player for `camp.anger.hours` (48 game hours, as built until a playtest; question 103501), kept as `anger` (player id → hour it passes) on the record.
+  Every other lean-to piece that is gone and not yet held against anyone is charged too (`charged` in the record, cleared per piece when the band mends it), including pieces that fall a moment later because a post or beam was taken down (`thief`, `camp.anger.settle_h`).
+  While angry, E on one of their people and a trade both refuse with a line, the trade window's standing line and the crosshair show "They are furious", and people who are standing turn to face the player (within `people.spawn_m`) instead of walking their rounds.
+  Only the thief is angered; other players get the usual quarter share of the standing loss.
+  Ways to calm them early are question 103502 (time only so far).
 - **Mending (question 3422):** when a band's people come out, before they appear, the band puts back every missing piece of its lean-tos where nothing else stands, and the leaf beds, in columns already made (`Settlements.mend`), at most `camp.mend_per_season` times a season (`mend_season`, `mends` in the record), so a camp can't be stripped for thatch and posts again and again (Block, question 3425).
   Mended pieces are player-edit blocks (kept in saves), not generator output.
 
