@@ -242,7 +242,7 @@ What a probe of main found (2026-12-28, not committed):
   The timber house's three framed walls (pull request 1074) take their wood too: the frame, braces and pegs are recoloured and the daub filling stays.
   Not yet: item icons, ground models and held models by wood, other wooden parts (doors, beams, posts, ladders), and a different grain pattern per wood.
   Checks: `tests/smoke_wood_blocks.gd`.
-- **Varied-house test: first results on main (pull request opened 2026-12-28; the options are questions 112401 to 112403, open).**
+- **Varied-house test: first results on main (pull request 1147; the options are questions 114701 and 114702, open).**
   Each house was built through the real placing rules (`request_place`, one block at a time, in any order a player could use), on main after pull request 1124.
   Pictures: `previews/varied-houses/` (earth and mixed, beams and thatch, refused stone).
   What worked:
