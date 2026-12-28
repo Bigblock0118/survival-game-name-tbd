@@ -171,4 +171,5 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
   First draft on main (pull request 1049): murky water by kind and depth, the surface seen from below, light rippling over the bed, shafts of sun, drifting specks and bubbles, in rivers, ponds and the sea alike (`docs/design/underwater-view.md`).
   After the first pictures Kyle asked for murky water in lakes and ponds, blue water in the ocean, and a look of their own for rivers "with flowing water"; built that way.
   Tried on his graphics card and approved (Kyle, 2026-12-28: "under water looks good").
+  In a river the lines in the water lie along the flow and stay put in the world when you turn your head (asked for by Kyle, 2026-12-28: "when i spin the lines in teh water spin as well they should follow the flow of the water").
   How far you see and how fast it darkens are tuning numbers, question 104901.
