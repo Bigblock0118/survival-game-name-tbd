@@ -1,0 +1,6 @@
+{
+	"_about": "Inventory icon for sawdust, drawn by tools/items/sawdust_art.py (ground model in assets/models/voxel_items.json).",
+	"items": {
+		"sawdust": "sawdust"
+	}
+}

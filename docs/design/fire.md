@@ -34,7 +34,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A fire warms players through `warmth_sources` and roasts food.
   A player feels its heat at `felt_mult` (2) times the air warmth `Fires.warmth_at` gives (`Fires.felt_warmth`, used by `Fires.warmth_for`; asked for by Block, 2026-12-20: radiant heat warms a body far more than the air); food, racks and rooms use the air warmth.
   The air warmth is full within `full_radius_m` (2 m) of a fire and fades to nothing at `radius_m` (6 m; Block, 2026-12-21, question 1102); `radius_m` can be at most `EntityManager.BUCKET` (8 m), the reach of the nearby-fire lookup.
-  Firewood and raw timber are fuel; split kindling and dry wood scraps get it going faster than whole sticks, and dry scraps are tinder.
+  Firewood and raw timber are fuel; split kindling and dry wood scraps get it going faster than whole sticks, and dry scraps and dry sawdust are tinder (sawdust from sawing timber via `saw_planks` or the saw mill; `sawdust_dryness_mult` 0.8 makes it slightly weaker than a tinder bundle, Block, question 3531 (a)).
   Laid tinder keeps the item it came from (`e["tinder"]["item"]`), so E on a laid fire gives back what was laid, wood scraps as wood scraps (`Fires.tinder_item`; before 2026-12-23 every tinder came back as a tinder bundle, which turned scraps into bundles).
   Splitting and kindling are swings at wood lying on the ground (`Firewood`).
   Mixed wood is shaved from the front of the bundle; the remaining pile retains exactly the unworked species and condition, and any output that does not fit drops beside it.

@@ -75,6 +75,7 @@
 			"takes": [],
 			"pages": [
 				"fire",
+				"sawdust",
 				"fire_keeping",
 				"woodpile",
 				"fire_spread",
@@ -513,6 +514,7 @@
 		"remedies": "Healing plants and remedies that bring health back faster.",
 		"death": "Every way to die, making camp to wake there, and one life only worlds.",
 		"fire": "What you need for a fire, dry wood, and lighting it step by step.",
+		"sawdust": "Sawdust from sawing timber, used as tinder.",
 		"fire_keeping": "Feeding a fire, how hot it is, embers, banking it overnight, ash and cooking over it.",
 		"woodpile": "Splitting raw timber, kindling, and drying firewood in a woodpile.",
 		"fire_spread": "What catches fire, how wind spreads it, keeping your camp safe and putting a fire out.",
