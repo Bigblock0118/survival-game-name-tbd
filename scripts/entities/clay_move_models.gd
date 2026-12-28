@@ -781,20 +781,37 @@ static func _edge(cells: Dictionary, y: float) -> Array:
 	return out
 
 
-## A piece's outline: at its top, and at its foot where it stands off the ground.
-static func _frame(plan: Dictionary, k: int, off: int, folded := false) -> Array:
+## A ring's outside at height y.
+static func _circle(r: float, y: float) -> Array:
+	var out := []
+	for j in 28:
+		var a := TAU * j / 28.0
+		var b := TAU * (j + 1) / 28.0
+		out.append([Vector3(cos(a) * r, y, sin(a) * r), Vector3(cos(b) * r, y, sin(b) * r)])
+	return out
+
+
+## A piece's outline: at its top, and at its foot too while it is still to be
+## laid (`laid`: it lies there, and the clay itself shows its foot).
+static func _frame(plan: Dictionary, k: int, off: int, laid := false) -> Array:
 	var p: Dictionary = plan["pieces"][k]
 	var cells := _cells(plan, k, off)
 	if str(plan["look"]) == "arch":
 		return _door(plan, cells)
-	if folded:   # the half it was folded onto is what gets pressed
+	if p.has("r"):
+		var r := float(p["r"]) + off * V + 0.003
+		var ring := _circle(r, float(p["top"]) + 0.004)
+		if not laid:
+			ring.append_array(_circle(r, float(p["bot"]) + 0.004))
+		return ring
+	if laid and FOLDS.has(plan["look"]):   # the half it was folded onto is what gets pressed
 		var on := {}
 		for c: Vector2i in plan["heap"]:
 			if not cells.has(c):
 				on[c] = "#"
 		return _edge(on, 0.02)
 	var out := _edge(cells, float(p["top"]) + 0.004)
-	if p.has("r") or str(plan["look"]) in ["shape", "set"]:
+	if not laid and str(plan["look"]) in ["shape", "set"]:
 		out.append_array(_edge(cells, float(p["bot"]) + 0.004))
 	return out
 
@@ -833,8 +850,8 @@ static func _whole(plan: Dictionary) -> void:
 			for k in (plan["pieces"] as Array).size():
 				out.append_array(_edge(plan["pieces"][k]["cells"], float(plan["pieces"][k]["top"])))
 		"raise":
-			var r := float(plan["pieces"][0]["r"])
-			out = _edge(all, top)
+			var r := float(plan["pieces"][0]["r"]) + 0.003
+			out = _circle(r, top + 0.002)
 			for d in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
 				out.append([d * r, d * r + Vector3(0, top, 0)])
 		_:
@@ -853,7 +870,7 @@ static func marks(e0: Dictionary, cell: int, eye: Vector3) -> Array:
 	var out := [[plan["whole"], Color(GOLD, 0.6), 0.0015]]
 	var done := ClayForm.smoothed(e)
 	for k in range(done, done + ClayForm.waiting(e)):
-		out.append([_frame(plan, k, ClayForm.off_at(e, k), FOLDS.has(plan["look"])), BLUE, 0.004])
+		out.append([_frame(plan, k, ClayForm.off_at(e, k), true), BLUE, 0.004])
 	var k := ClayForm.next(e)
 	if k < n and ClayForm.waiting(e) == 0:
 		var on := ClayForm.refuse(e, cell, true) == "" if cell >= 0 else false
