@@ -189,7 +189,7 @@ func _pick(s: ItemSlot) -> void:
 	s.show_stack(s.stack, s.selected)
 	_preview.show_stack(s.stack)
 	_preview.visible = true
-	_preview.position = s.global_position + Vector2(10, -10)
+	_preview.position = s.get_global_rect().position + Vector2(10, -10)
 
 
 func _selection(to: ItemSlot) -> Dictionary:
