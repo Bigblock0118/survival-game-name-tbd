@@ -56,6 +56,9 @@ static func rmb_lifted(c: HintCtx, t: Dictionary) -> Array:
 		if Haulers.is_hauler(e):
 			var lw := Lifting.load_refusal(c.authority, c.pid, e)
 			return ["RMB", "Set the %s on it" % nm if lw == "" else lw, lw == ""]
+	elif c.entity_type(t) == "animal" and Husbandry.is_kept(c.entities.get_entity(int(t["id"]))):
+		var pw := Packs.load_refusal(c.authority, c.pid, c.entities.get_entity(int(t["id"])))
+		return ["RMB", "Tie the %s onto its saddle" % nm if pw == "" else pw, pw == ""]
 	var why := Storage.placement_refusal(c.authority, c.pid, str(h["item"]["item"]), t)
 	return ["RMB", "Set the %s down here" % nm if why == "" else why, why == ""]
 

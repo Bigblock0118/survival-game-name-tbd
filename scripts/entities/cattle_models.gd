@@ -3,7 +3,7 @@ extends RefCounted
 ## Models of cattle bred from aurochs (Cattle, docs/design/cattle.md): the
 ## aurochs' build made smaller and squarer with shorter horns, in one of four
 ## coats (Cattle.coat_of), the calf, and the gear worn on it: the
-## rope halter and the carved yoke. Built from AnimalModels' shared boxes and
+## rope halter, the carved yoke and the pack saddle. Built from AnimalModels' shared boxes and
 ## materials; called from AnimalModels.build.
 
 ## One pale coat texture, tinted: [coat tint, patch tint or alpha 0 for none].
@@ -15,6 +15,7 @@ const COATS := [
 ]
 const ROPE := Color(0.72, 0.6, 0.4)
 const YOKE := Color(0.66, 0.47, 0.29)
+const PAD := Color(0.6, 0.56, 0.32)
 const YOKE_DARK := Color(0.45, 0.31, 0.19)
 
 
@@ -89,6 +90,8 @@ static func gear(ctx: Dictionary, b: Node3D, head: Node3D, mid: float, size: Vec
 		_halter(ctx, head)
 	if bool(on.get("yoke", false)):
 		_yoke(ctx, b, mid, size.z, size.y, size.x, bool(on.get("pulling", false)))
+	if bool(on.get("saddle", false)):
+		_saddle(ctx, b, mid, size, on.get("cargo", []))
 
 
 ## White patches, a different few on each side, each of overlapping boxes so
@@ -202,3 +205,31 @@ static func _yoke(ctx: Dictionary, b: Node3D, mid: float, length: float, height:
 		if pulling:
 			AnimalModels.box(b, Vector3(width * 0.6 * s, y - 0.27, z - length * 0.5), Vector3(0.035, 0.035, length), rope, Vector3(-0.13, 0, 0))
 	AnimalModels.box(b, Vector3(0, y - 0.64, z), Vector3(width * 0.72, 0.05, 0.05), dark)                       # and its foot under the throat
+
+
+## A pack saddle: a grass pad over the back, two crossed pairs of poles lashed
+## to a rail along each flank, a girth under the belly, and what it carries
+## hung one on each side.
+static func _saddle(ctx: Dictionary, b: Node3D, mid: float, size: Vector3, cargo: Array) -> void:
+	var pad := AnimalModels._part(ctx, PAD)
+	var wood := AnimalModels._part(ctx, YOKE)
+	var rope := AnimalModels._part(ctx, ROPE)
+	var top := mid + size.y * 0.5
+	var z := -size.z * 0.08
+	AnimalModels.box(b, Vector3(0, top + 0.03, z), Vector3(size.x * 0.9, 0.08, 0.72), pad)
+	for s: float in [-1.0, 1.0]:
+		AnimalModels.box(b, Vector3((size.x * 0.5 + 0.025) * s, top - 0.13, z), Vector3(0.05, 0.36, 0.72), pad)
+		AnimalModels.box(b, Vector3((size.x * 0.5 + 0.07) * s, top - 0.02, z), Vector3(0.06, 0.06, 0.8), wood)      # the rail
+		AnimalModels.box(b, Vector3((size.x * 0.5 + 0.012) * s, mid - 0.1, z), Vector3(0.03, size.y * 0.8, 0.06), rope)   # the girth
+		for e: float in [-1.0, 1.0]:
+			AnimalModels.box(b, Vector3(size.x * 0.17 * s, top + 0.17, z + 0.26 * e + 0.03 * s), Vector3(0.055, 0.6, 0.055), wood, Vector3(0, 0, 0.95 * s))
+	for e: float in [-1.0, 1.0]:
+		AnimalModels.box(b, Vector3(0, top + 0.21, z + 0.26 * e), Vector3(0.1, 0.09, 0.14), rope)                   # the lashing where they cross
+	AnimalModels.box(b, Vector3(0, mid - size.y * 0.5 - 0.02, z), Vector3(size.x * 1.02, 0.03, 0.06), rope)
+	for i in mini(cargo.size(), 2):
+		var side := 1.0 if i == 0 else -1.0
+		var m := LiftViews.model(cargo[i])
+		m.scale = Vector3.ONE * 0.8
+		m.rotation.y = PI * 0.5 * side
+		m.position = Vector3((size.x * 0.5 + 0.34) * side, top - 0.42, z)
+		b.add_child(m)

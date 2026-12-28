@@ -70,7 +70,7 @@ static func label(e: Dictionary) -> String:
 		"workpiece":
 			return "Pick it up"
 		"animal":
-			return "Take its yoke off" if Leading.has_yoke(e) else "Take its halter off"
+			return Leading.take_label(e)
 	return "Pick it all up (with what's in it)"
 
 

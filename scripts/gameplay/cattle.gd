@@ -116,6 +116,8 @@ static func coat_of(e: Dictionary) -> int:
 	return posmod(int(e.get("coat", int(e.get("id", 0)) * 7 + 3)), CattleModels.COATS.size())
 
 
-## The gear on it, for its model: {"halter", "yoke", "pulling"}.
+## The gear on it, for its model: {"halter", "yoke", "pulling",
+## "saddle", "cargo" (the stacks it carries)}.
 static func gear_of(e: Dictionary) -> Dictionary:
-	return {"halter": e.has("halter"), "yoke": e.has("yoke"), "pulling": e.has("pulls")}
+	return {"halter": e.has("halter"), "yoke": e.has("yoke"), "pulling": e.has("pulls"), "saddle": e.has("saddle"),
+		"cargo": Lifting.cargo_of(e).map(func(c: Dictionary) -> Dictionary: return c["item"])}

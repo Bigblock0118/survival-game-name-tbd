@@ -25,13 +25,14 @@
 						"[b]Leading.[/b] Press E on one with a halter to take its rope, and it walks after you. You can lead two at once. Go too far ahead, swim or fall, and the rope slips out of your hand. Press E again to tie it up: it grazes round that spot and doesn't run off, but it still needs food and water.",
 						"[b]The yoke.[/b] Carve an {recipe:ox_yoke|ox yoke} once you have a copper knife or chisel. Right-click it onto a cow that wears a halter. It has to be much tamer for this than for the halter, so it is usually one born in your pen. Goats and sheep are too small to pull.",
 						"[b]Pulling.[/b] Lead the yoked one beside a {item:plank_sledge|plank sledge} and press Shift+E on the sledge to hitch it, and again to unhitch it. Lead the ox and the sledge comes along, with nearly three times the load you could drag yourself. A heavy load slows it, and trails, snow and frozen ground help it as they help you (see {entry:haulers|haulers}). Tie the ox up and it waits in its traces.",
-						"[b]Taking the gear off.[/b] Hold E on the animal: the yoke comes off first, then the halter."
+						"[b]Packs.[/b] A {recipe:pack_saddle|pack saddle} is lashed from poles over a grass pad, with no tools. Right-click it onto a fairly tame aurochs or cow that wears a halter. Then lift a full {item:storage_basket|storage basket}, box or jar with Shift+E and right-click it onto the saddle, one for each side. Rough ground, brush and hills don't slow a pack animal the way they slow a sledge, so it suits country with no trail, though it carries far less. Food in the baskets still spoils.",
+						"[b]Taking things off.[/b] Hold E on the animal: what it carries comes off first, one at a time into both hands, then the pack saddle, the yoke and the halter."
 					]
 				}
 			]
 		}
 	],
-	"search_words": {
+	"search_words": {"pack": ["draft animals"], "saddle": ["draft animals"], 
 		"cow": [
 			"cattle"
 		],

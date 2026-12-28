@@ -1,4 +1,4 @@
-# Draft animals (`Leading`, `Draft`)
+# Draft animals (`Leading`, `Packs`, `Draft`)
 
 This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
@@ -16,15 +16,20 @@ The herd itself is in [cattle](cattle.md).
 - **Tied up:** E again leaves it at `tie_at`.
   It grazes within `tie_m` of the spot and doesn't run off, pen or not (Block, 2026-12-28: "Yes, tied up it stays put"); it still gets hungry and thirsty, and breeds only in a closed pen.
 - **The yoke** (`ox_yoke`: raw timber, a pole and 2 ropes, its beam carved with a copper knife or chisel) goes on one that wears a halter and is at least `yoke_tame` tame.
-- **Taking gear off:** hold E takes the yoke, then the halter (`TakeUp`).
-  What it wears is kept on the animal as whole stacks (`halter`, `yoke`), so exactly what went on comes back; from a dead one they fall at the first cut of the carcass (`gear`).
+- **The pack saddle** (`pack_saddle`: 4 poles, 2 sticks, 12 cut grass, 6 cordage and a rope, no tool; `Packs`) goes on an aurochs or cow that wears a halter and is at least `pack.tame` tame (step three; Block, 2026-12-28: "Yes, after the sledge works", question 106404 (a)).
+  It is made in the Stone Age for now; nobody but Claude has chosen that age yet.
+  A full basket, box or jar carried in both hands (`Lifting`) is right-clicked onto it, `pack.loads` of them, and rides in the animal's `cargo`, the same form as on a sledge or boat.
+  The load slows the animal down to `pack.full_mult` of its pace when full; the ground under it doesn't, which is what packs are for.
+  The food inside keeps spoiling as in a basket standing where the animal is (`Packs.step`).
+- **Taking things off:** hold E lifts the last basket back into both hands, then takes the pack saddle, the yoke and the halter (`TakeUp`, `Leading.take_off`).
+  What it wears is kept on the animal as whole stacks (`halter`, `yoke`, `saddle`), so exactly what went on comes back; from a dead one they and what it carried are set down at the first cut of the carcass or within the hour (`gear`, `cargo`, `Packs.shed`).
 - **Pulling** (`Draft`): Shift+E on a plank sledge, leading a yoked one within `hitch_m`, hitches it (`pulls` on the animal, `ox` on the hauler), and again unhitches it.
   The storage panel's "Hitch up" does the same.
   `Haulers.drag_to` slides the sledge after the ox, and `Haulers.pull_mult` slows the ox by its load and the ground, with the ox's own numbers from the hauler's `haul.ox`: `max_kg` 600 against a person's 220.
   The leader is slowed to the ox's pace once it is `taut_m` behind (`Draft.leader_mult`).
   When either of the pair is removed, `EntityManager.remove` lets the other loose (`Draft.on_removed`).
 - **For later loads:** a cart, a plough or the horse whim is hitched the same way once its `haul` has an `ox` part, or by setting the same two ids.
-- **Co-op:** everything goes through `request_place`, `request_interact`, `request_take_up` and `request_drag`, which clients already forward, and the walking runs on the host.
+- **Co-op:** everything goes through `request_place`, `request_interact`, `request_take_up`, `request_drag` and `request_lift_down`, which clients already forward, and the walking runs on the host.
 - **Saves:** plain fields on the animal and the hauler, so no save version change.
 - **Keys:** a moulting sheep is plucked before E leads it, unless it is already on your rope; the target box says what E, hold E and right click do, milking included.
 - Numbers: `data/animals.json` "husbandry" "leading", `data/items.json` `plank_sledge`.

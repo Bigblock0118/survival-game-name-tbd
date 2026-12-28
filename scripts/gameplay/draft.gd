@@ -113,6 +113,6 @@ static func speed_mult(a: GameAuthority, ox: Dictionary) -> float:
 static func leader_mult(a: GameAuthority, pid: int) -> float:
 	var m := 1.0
 	for ox in Leading.led_by(a, pid):
-		if ox.has("pulls") and Leading._flat(ox["pos"], a.players[pid]["pos"]) > float(Leading.cfg().get("taut_m", 4.5)):
-			m = minf(m, speed_mult(a, ox))
+		if (ox.has("pulls") or not Lifting.cargo_of(ox).is_empty()) and Leading._flat(ox["pos"], a.players[pid]["pos"]) > float(Leading.cfg().get("taut_m", 4.5)):
+			m = minf(m, speed_mult(a, ox) * Packs.speed_mult(ox))
 	return m

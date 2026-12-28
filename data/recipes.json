@@ -2859,6 +2859,13 @@
 			"stages": [{"verb": "Splice a loop for the muzzle and one to go behind the ears", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"cordage": 1}},
 				{"verb": "Knot them together at the cheeks and tie on the lead rope", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"rope": 1}}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0}, "parts": [{"from": "input"}]},
+		"pack_saddle": {"name": "Pack saddle (4 poles, 2 sticks, 12 cut grass, 6 cordage, 1 rope)", "input": "pole", "output": "pack_saddle", "count": 1, "kind": "steps", "tool": "",
+			"stages": [
+				{"verb": "Cross the poles in two pairs and lash each where they meet", "tool": "", "hits": 8, "seconds": 1.0, "uses": {"pole": 3, "cordage": 4}},
+				{"verb": "Tie a stick along each side to join the pairs", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"stick": 2, "cordage": 2}},
+				{"verb": "Bind a thick grass pad under it and tie on the rope girth", "tool": "", "hits": 6, "seconds": 1.0, "uses": {"cut_grass": 12, "rope": 1}}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
 		"ox_yoke": {"name": "Ox yoke (1 raw timber, 1 pole, 2 ropes, copper knife or chisel)", "input": "billet", "output": "ox_yoke", "count": 1, "kind": "steps", "tool": "",
 			"stages": [{"verb": "Carve the beam to shape, hollowed smooth where it rests on the neck", "tool": "carve", "edge": "metal", "hits": 14, "seconds": 0.7},
 				{"verb": "Cut the two bow holes and the notches for the traces", "tool": "carve", "edge": "metal", "hits": 8, "seconds": 0.7},
