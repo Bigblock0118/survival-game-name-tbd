@@ -388,6 +388,15 @@ static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("metal.json smelting alloy charge %s: not an item, or no tin" % f)
 	if not alloy.is_empty() and str((db.get("materials", {}) as Dictionary).get(str(alloy.get("metal", "")), {}).get("category", "")) != "metal":
 		errors.append("metal.json smelting alloy metal %s: not a metal material" % str(alloy.get("metal", "")))
+	var ars: Dictionary = mt.get("smelting", {}).get("arsenic", {})
+	for f in ars.get("charge", {}):
+		if not items.has(f) or float(ars["charge"][f]) <= 0.0 or not (mt.get("smelting", {}).get("charge", {}) as Dictionary).has(f):
+			errors.append("metal.json smelting arsenic charge %s: not an item with copper and arsenic" % f)
+	if not ars.is_empty() and str((db.get("materials", {}) as Dictionary).get(str(ars.get("metal", "")), {}).get("category", "")) != "metal":
+		errors.append("metal.json smelting arsenic metal %s: not a metal material" % str(ars.get("metal", "")))
+	for pt in ars.get("q_by_arsenic", []):
+		if not (pt is Array) or (pt as Array).size() != 2:
+			errors.append("metal.json smelting arsenic q_by_arsenic: each point is [share, mult]")
 	for pt in alloy.get("q_by_tin", []):
 		if not (pt is Array) or (pt as Array).size() != 2:
 			errors.append("metal.json smelting alloy q_by_tin: each point is [share, mult]")

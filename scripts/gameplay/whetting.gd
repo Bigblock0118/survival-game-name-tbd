@@ -77,7 +77,7 @@ static func whet(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "")
 	var name := ItemDefs.stack_name(st).to_lower()
 	if not whettable(st):
-		if metal_of(st) == "copper":
+		if metal_of(st) in ["copper", Arsenic.metal()]:
 			return a._fail(pid, "Copper is too soft to hold a whetted edge: re-edge the %s with a hammer instead (anneal it in a fire first if it has grown brittle)." % name)
 		return a._fail(pid, "The whetstone only sharpens bronze and iron edges.")
 	if not worn(st):
