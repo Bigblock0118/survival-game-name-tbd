@@ -64,7 +64,7 @@ No save version change is expected: the new record fields are optional and world
 ## Who changes what
 
 - **Settlement growth (pull request 1026, Gemini)** adds the `smith` role to well-supplied bands with a few copper goods a season.
-  It merges first, and this work gives that role its smithy and its orders.
+  It is on main; traders pass by a camp its band has left, and this work gives that role its smithy and its orders.
 - **"Make bronze an age of its own"** adds bronze as a trade good.
   This work keeps traders' goods and the smith's metals as lists in data, so bronze is added there without changing the code.
 - **Bandits and fighting people (pull request 1034, Kyle)** changes how people behave when struck; traders and smiths are the same `person` entities and follow it.

@@ -84,6 +84,11 @@ static func _visit(t, a: GameAuthority, s: Dictionary) -> void:
 	t.check(a.entities.typed(Traders.TYPE).is_empty(), "no trader comes before anyone has smelted copper (question 2260)")
 	a.players[1]["journal"] = j
 	a.settlements["copper"] = true
+	var band := Settlements.record(a, sid)
+	band["abandoned"] = true
+	_tick(a)
+	t.check(a.entities.typed(Traders.TYPE).is_empty(), "no trader stops at a camp its band has left")
+	band.erase("abandoned")
 	_tick(a)
 	var out: Array = a.entities.typed(Traders.TYPE)
 	t.check(out.size() == 1, "once copper is known the trader comes into camp (%d)" % out.size())

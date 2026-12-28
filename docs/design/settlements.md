@@ -96,7 +96,7 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 
 - Asked for by Block (2026-12-28: "traders bring copper and salt"); the plan is `docs/roadmap/traders-and-smiths.md`, the numbers are `data/trade.json` "traders" (question 107004, as built until a playtest).
 - One trader walks a round of `block_regions` by `block_regions` neighbouring regions and stops `stay_days` at each region's band camp, there from `arrive_h` to `leave_h` hours into the stop.
-  Where a trader is follows from the world seed and the clock alone (`Traders.stop`), so nothing ticks far from players and every machine agrees; a region with no band camp is an empty stop.
+  Where a trader is follows from the world seed and the clock alone (`Traders.stop`), so nothing ticks far from players and every machine agrees; a region with no band camp, or one whose band has moved away (`SettlementGrowth`), is an empty stop.
 - A trader is an entity of type `trader` with a person's fields, drawn by `PeopleViews`, made only when a player is near the camp: walking in from up to `from_m` away when the stop has just begun, already in camp when it began a while ago, and walking out when it ends (`leaving`: no trade then).
   A walk is one straight line, so it goes only as far as nearly level dry ground reaches (`Traders._edge`).
 - The pack and each player's standing are a record like a band's in `a.settlements["traders"]`, saved and sent to clients with the bands'; the trade window, prices and goodwill are the bands' own (`Settlements.trades`, `record_of_person`).
@@ -107,3 +107,15 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 ## Registry
 
 `Settlements` is registered in `Systems._list()` with the type `"person"`: `aabb`, `interact`, `hint`, `mesh` (`PeopleViews.mesh_for`), `spot: false` (people take no spot from things set down), and the view `PeopleViews`.
+
+## Growth, shrinking and abandonment (`SettlementGrowth`, `scripts/gameplay/settlement_growth.gd`)
+
+- Event-driven between visits (Block, question 2269 (a)): nothing ticks for distant camps. Numbers in `data/trade.json` "growth" (as built until a playtest, Block's rule, 2026-12-24).
+- Supply: `Settlements.trade` records the worth in hours of `supply_kinds` (food, fuel) given by players into `rec["supplied_h"]`.
+- When `Settlements.catch_up` advances across one or more winter turns (`sn % 4 == 0`), each completed winter consumes `supplied_h` (subsequent skipped winters see 0):
+  - At or above `supply_goal_h`: resets `short_winters`, increments `good_winters`; every `grow_winters`, adds a new person (up to `max_people`, drawn count still capped at `people.max_near = 6`), unlocking specialists (`potter`, `weaver`, and `smith` once copper is known) who add `specialist_goods` each season, and queuing an extra lean-to shelter every `people_per_shelter` added people (up to `max_extra_shelters`).
+  - Below `supply_goal_h`: resets `good_winters`, increments `short_winters`; at `shrink_winters` removes a non-elder person, and at `abandon_winters` (or below `min_people`) marks the band `abandoned` and empties its people and stores.
+- Camp changes stamped on approach (`SettlementGrowth.apply_camp_changes`, host only): queues extra lean-tos around the fire (`extra_shelters`, stored as JSON-safe dicts so saves and co-op agree; covered by `Settlements.mend` and `took_piece`), or decays an abandoned camp's roofs, walls and beds leaving cold ashes and bare posts (`BandSmoke` stops puffing for abandoned bands).
+- Resettling (Block, question 102602 (b)): an abandoned camp counts `empty_winters` across winter turns; once it reaches `resettle_winters` and no player has structures, lit fires, paint, storage or tilled ground within `resettle_clear_m`, a fresh small band (`resettle_people`, bumped `band_gen`, cleared goodwill/met/brought/raids) moves in, restores the base lean-tos and beds, relights the fire (`Settlements.keep_fire`), and brings smoke back (`BandSmoke`).
+- Raids hook: `SettlementGrowth.mark_raided(a, sid, severity)` (host only) halves stores, removes people, and abandons the camp if below `min_people`; raids themselves are not built yet (questions 2270 to 2275).
+- Tests: `tests/smoke_settlement_growth.gd` (step `smoke_settlement_growth`).

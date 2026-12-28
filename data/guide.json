@@ -92,7 +92,7 @@
 					"text": [
 						"Open Options from the start screen or press Esc while playing. Press F1 for controls.",
 						"[b]Sound[/b] has separate sliders for footsteps, animals, ambient sounds and music, plus a [b]Wind[/b] slider. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
-						"For a smoother view, try a lower [b]Graphics[/b] preset. Press Apply or leave Options to see the change. Under [b]Gameplay[/b] you can change how often the game saves and turn first-day tips on or off."
+						"For a smoother view, try a lower [b]Graphics[/b] preset. Press Apply or leave Options to see the change. Under [b]Gameplay[/b] you can change how often the game saves and turn first-day tips on or off. Stuck on a first-day tip? Turn on [b]Tip help[/b] there: it outlines what the tip asks for and, after a few minutes without progress, says which way to look."
 					]
 				},
 				{
@@ -592,6 +592,7 @@
 						"The river and streams flow: the current carries you, and floating wood and fibre drift downstream. Water fills holes you dig beside it, piece by piece too: it runs into a dug step or over a half block at its level, but never rises above its own level. Banks step down to the water on a half block.",
 						"In rough seas you burn food faster and drift downwind. Swim for the shallows where the waves die away. Every river, stream, pond and lake is shallow at its very edge, about {cm:50} deep, so you can wade in, drink and fill a container there before the bed drops away. In deep water you swim: you float, Space rises, Ctrl sinks, and you pull yourself out at a bank. Under water you hold your breath; when it runs out you start to drown.",
 						"Cold water cools you faster the deeper you stand in it, and wading soaks your clothes. A torch goes out under water. Cross at the fords: knee-deep with gravel bars.",
+						"[b]Seeing under water.[/b] Lakes and ponds are murky, and you see only a little way; rivers are clearer, and specks and bubbles streaming past show which way the current runs; the sea is the clearest. It gets darker the deeper you go, and at night you see almost nothing. The bright round window overhead is the sky, so that is the way up.",
 						"[b]Cold water.[/b] Water warms and cools with the seasons, slower than the air. The sea is coldest in early spring, about {c:3}, and warmest in late summer, about {c:15}; rivers and ponds follow the air more closely and are near freezing in winter. Going into cold water takes your breath away: for the first moments you can hold it only a short while, so keep your head up. A long swim in cold water numbs your arms: you swim slower, and at last you can't pull yourself up a bank, so make for a shallow shore you can walk out on. Wet fur and wool still keep a little of the cold off, but heavy clothes slow your swimming.",
 						"Still pond water can make you ill unless you boil it first. Running water is safe. See {entry:water|water}."
 					]
@@ -1316,7 +1317,7 @@
 					"id": "dairy",
 					"title": "Milk, curds and cheese",
 					"text": [
-						"Milk from a kept goat or sheep doesn't keep: it sours on its own in a day or two, sooner on a warm day and slower in the cool of a pit, a cellar or a cave. A lid doesn't stop it. Cheese is the way to keep it.",
+						"Milk from a kept goat, sheep or cow doesn't keep: it sours on its own in a day or two, sooner on a warm day and slower in the cool of a pit, a cellar or a cave. A lid doesn't stop it. Cheese is the way to keep it.",
 						"[b]Soured milk.[/b] Milk left to stand thickens into soured milk, still good to drink. Brought to the boil, fresh milk starts over and keeps a little longer.",
 						"[b]Curds and whey.[/b] Set a container of soured milk on a fire's embers as a pot (or boil it with hot stones in a tub) and when it comes to the boil it splits into curds and whey.",
 						"[b]Straining.[/b] Off the boil, right-click a {item:cloth} or a {item:grass_basket} onto the pot or the set-down container: the {item:fresh_curds|fresh curds} stay in your hands and the whey is left behind, a thin sour drink. A cloth keeps more of the curd than a basket does.",
@@ -1673,7 +1674,7 @@
 						"A wolf pup fed again and again grows tame into a dog. A dog follows you or stays to guard your camp, keeps {entry:raiders|raiders} away from your stores and growls at danger: see {entry:dogs|your dog}. Kept animals stay put however far you go.",
 						"[b]Carrying them.[/b] A live animal you carry still gets hungry, and has nothing to drink, so it weakens. After a few hours it struggles free and runs off, and one left too long hungry dies in your hands. Get it to a pen quickly. Put down on the open ground it wriggles away at once, and one shut in a basket or box gets out too.",
 						"[b]Goats and sheep.[/b] Wild goats and wild sheep graze the hills in small herds. Their young follow close: grab a {item:kid} or a {item:lamb} with E. Kept, they eat cut grass and greens; goats browse leaf litter and acorns too. A goat or ewe that has had young in your pen is in milk: right-click an empty water container onto it to milk it. Sheep moult in spring and summer: press E on a kept sheep then to pluck its loose {item:raw_wool}.",
-						"[b]Driving a herd.[/b] Grown goats and sheep are too wary to grab, but they run from you, and a {item:drive_fence} turns them like deer: they slide along it instead of through. Set two arms of fence in a V that narrows to a pen with its gate open, then walk up behind the herd. Once they are inside and you shut the gate, every grown goat and sheep in the pen is yours. Feed them and give them water before they run off. A pit with two arms meeting at it catches one or two alive too.",
+						"[b]Driving a herd.[/b] Grown goats and sheep are too wary to grab, but they run from you, and a {item:drive_fence} turns them like deer: they slide along it instead of through. Set two arms of fence in a V that narrows to a pen with its gate open, then walk up behind the herd. Once they are inside and you shut the gate, every grown goat and sheep in the pen is yours. Feed them and give them water before they run off. A pit with two arms meeting at it catches one or two alive too. Aurochs are driven the same way: see {entry:cattle|from aurochs to cattle}.",
 						"[b]Manure.[/b] Kept animals drop {item:manure} in their pen, and the ground they stand on grows richer. Grass spreads back faster on this rich ground until you till it. Till a patch where a pen stood and the plot starts out well fed. See {entry:composting|compost and manure}."
 					]
 				},
@@ -2040,7 +2041,7 @@
 		"brood_comb_roasted": "Cook {item:brood_comb} on a {entry:fire|fire}.",
 		"live_hare": "Caught alive in a box trap. Right-click it onto the ground inside a pen of hurdles to keep it; E picks a kept one up again.",
 		"live_grouse": "Caught alive in a box trap. Kept in a pen and fed, it lays eggs.",
-		"aurochs_calf": "Aurochs cows keep their calves close in the wildwood: press E on a calf to grab it, and get clear, because the cow charges. It follows the herd, and is kept the way a young boar is.",
+		"aurochs_calf": "Aurochs cows keep their calves close in the wildwood: press E on a calf to grab it, and get clear, because the cow charges. It follows the herd, and in a pen it eats cut grass, straw and greens: see {entry:cattle|from aurochs to cattle}.",
 		"live_trout": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
 		"live_perch": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
 		"live_eel": "Lifted alive out of a basket trap or net while carrying water. Right-click it onto a closed pond to keep it there (see {entry:fish_ponds|fish ponds}). Out of the water it dies within a few hours.",
@@ -2152,13 +2153,13 @@
 		"nettle_seed": "Gather a nettle patch while it is flowering (E) and some seed comes with the stalks. Right-click it onto a tilled plot to sow nettles. Frost kills the young crop, so sow it in spring or summer.",
 		"dandelion_seed": "Gather dandelions while they are seeding (the white clocks) and you get their seed too. Right-click it onto a tilled plot to sow dandelions. Frost kills the young crop, so sow it in spring or summer.",
 		"flax_seed": "Gather wild flax while it is seeding (the round bolls) and you get its seed too. Right-click it onto a tilled plot to sow flax; the grown stand gives stalks to ret, and seed for the next sowing. Frost kills the young crop, so sow it in spring or summer.",
-		"weeds": "Pulled or hoed off a tilled plot (see {entry:farming|fields and crops}). Right-click them onto a {item:compost_bin} to rot down, or feed them to kept goats and sheep.",
-		"linseed_cake": "What is left of {item:flax_seed} after the press has taken the oil (see {entry:juicing|the juice press}). Feed it to kept goats and sheep (it fills them more than grass), or put it on the compost.",
+		"weeds": "Pulled or hoed off a tilled plot (see {entry:farming|fields and crops}). Right-click them onto a {item:compost_bin} to rot down, or feed them to kept goats, sheep and cattle.",
+		"linseed_cake": "What is left of {item:flax_seed} after the press has taken the oil (see {entry:juicing|the juice press}). Feed it to kept goats, sheep and cattle (it fills them more than grass), or put it on the compost.",
 		"einkorn_ears": "Wild einkorn wheat grows in thin stands on open meadows: press E on a stand to take its ears, in any month (it turns golden in late summer). Thresh the ears on a threshing floor (see {entry:threshing|threshing}) and toss them into {item:einkorn_grain}.",
 		"barley_ears": "Wild barley grows in thin stands on open meadows, with long whiskers on its ears: press E on a stand to take its ears, in any month (it turns golden in late summer). Thresh the ears on a threshing floor (see {entry:threshing|threshing}) and toss them into {item:barley_grain}.",
 		"einkorn_threshed": "Beat {item:einkorn_ears} on a threshing floor with a stick or club. Toss it in a {item:winnowing_basket} into clean grain. See {entry:threshing|threshing}.",
 		"barley_threshed": "Beat {item:barley_ears} on a threshing floor with a stick or club. Toss it in a {item:winnowing_basket} into clean grain. See {entry:threshing|threshing}.",
-		"straw": "Left over when cereal ears are threshed (see {entry:threshing|threshing}). It lines a storage pit, works as clay filler and rots down in a compost bin. Fluff 8 into {item:straw_bedding} for a bed ({recipe:straw_bedding}), bind 14 into a {item:thatch_bundle} ({recipe:thatch_bundle_straw}), knead it into {item:daub} ({recipe:daub_straw}), or feed it to a kept goat or sheep (a poor meal).",
+		"straw": "Left over when cereal ears are threshed (see {entry:threshing|threshing}). It lines a storage pit, works as clay filler and rots down in a compost bin. Fluff 8 into {item:straw_bedding} for a bed ({recipe:straw_bedding}), bind 14 into a {item:thatch_bundle} ({recipe:thatch_bundle_straw}), knead it into {item:daub} ({recipe:daub_straw}), or feed it to a kept goat, sheep or aurochs (a poor meal).",
 		"chaff": "Blown off grain when it is tossed (see {entry:threshing|threshing}). It works as clay filler and rots down in a compost bin.",
 		"einkorn_grain": "Threshed and tossed from {item:einkorn_ears} (see {entry:threshing|threshing}). Sow 2 in a tilled plot (right-click), or grind it on a {item:saddle_quern} or in the mortar into {item:grain_flour}. Sown in autumn, it waits out the winter as a green tuft and ripens early the next summer.",
 		"barley_grain": "Threshed and tossed from {item:barley_ears} (see {entry:threshing|threshing}). Barley stands drier soil than einkorn wheat. Sow 2 in a tilled plot, or grind it into {item:grain_flour}. Sown in autumn, it waits out the winter as a green tuft and ripens early the next summer.",
