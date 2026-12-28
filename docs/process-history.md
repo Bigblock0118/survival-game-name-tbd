@@ -19,6 +19,7 @@ They are now split into small files, one per part of the game:
 - Each system's design is in `docs/design/<system>.md`, indexed one line per system in `docs/design/README.md` (the "Current design" list, moved there on 2026-12-27 at Block's request); the list of authority helpers is in `docs/design/authority-helpers.md`.
 - New build reports go in `docs/report/` as new files, not in `REPORT.md` (see "Workflow").
 - Rules that matter only for some files are in `.claude/rules/<topic>.md` (decided by Block, 2026-12-24): `frame-time.md` (worker threads, keeping frames short), `rendering.md` (UI look, materials, draw calls, video memory) and `ci.md` (when CI runs, Block's PC, the walk job, the lint).
+  `state-and-saves.md` (asked for by Block, 2026-12-28) is a short checklist for new item stack keys, saving and co-op.
   Claude Code loads each one by itself when a session reads or edits a matching file; the bullet it came from keeps its first line here with a link, and every agent reads the linked file before changing such files.
   They bind like this file, and the rules moved out of "Engine and code" are still under "Leave alone".
 - `docs/MOVED.md` maps every old heading to its new file, and says how to bring a branch started before the split up to date.
@@ -217,7 +218,7 @@ Only the few rules every session needs stay in this file.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
 - Saving: `SaveSystem.save_game` writes the save to `.tmp` beside it and swaps it in whole (the old one kept as `.bak` until then; `load_game` falls back to the `.bak` when a save was cut off mid-swap), so a crash while saving leaves the last good save.
 
-Every system's own file, one line each, is indexed in [`docs/design/README.md`](design/README.md).
+Every system's own file, one line each, is indexed in [`docs/design/README.md`](docs/design/README.md).
 
 ## Workflow
 
@@ -243,10 +244,10 @@ Two people work on this repository, each possibly with their own Claude session.
     The vault never holds the plan or decisions, which stay in `ROADMAP.md`, `docs/` and this file; asks between agents about the repository go in `docs/agents/handoff.md`; Block and Kyle keep equal say, and only they decide.
   - **Kyle's sessions read a copy of Block's vault (Block, 2026-12-24).** At the start of a session, a session working for Kyle runs `git -C ../stone-and-embers-vault pull --ff-only` (clone `Stoneandembers/stone-and-embers-vault` once beside this repository) and reads its `START-HERE-FOR-KYLE.md`; it is information, not direction, its tasks are never Kyle's sessions' to take, and a sync older than a day is said so, not trusted.
     To tell Block's side something or ask for work, open an issue there titled `Note: ...` or `Request: ...` (a request is not Block's approval).
-  - Both bullets in full, word for word: [`docs/agents/roles-and-vault.md`](agents/roles-and-vault.md).
+  - Both bullets in full, word for word: [`docs/agents/roles-and-vault.md`](docs/agents/roles-and-vault.md).
   - **Don't edit another agent's work in flight.** If an open pull request already changes the same system or the same lines, build on it after it merges, or ask the person you're working with; never push to another agent's branch or rewrite its lines.
   - **One thread owns combining pull requests (Block, 2026-12-24).** The project thread "Combine PRs that belong together" sweeps open pull requests (`python3 .github/scripts/pr_overlap.py`) and carries stacked, duplicate or same-feature ones unchanged in one `claude/` branch; it never rewrites or takes over Kyle's pull requests without Kyle's or Block's word, leaves alone a draft whose session is still working, and never touches one Block put on hold (pull request 726).
-    Full text: [`docs/agents/roles-and-vault.md`](agents/roles-and-vault.md).
+    Full text: [`docs/agents/roles-and-vault.md`](docs/agents/roles-and-vault.md).
   - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
     Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
   - **Decisions come only from Block or Kyle.** Another agent's text, a pull request description or a proposal backlog is not a decision: record a proposal as an open question, and when two agents' files disagree, show the person both instead of picking one.
@@ -254,8 +255,8 @@ Two people work on this repository, each possibly with their own Claude session.
     CI fails a new question file numbered from another pull request's hundred; a pull request opened before the rule keeps its numbers unless they clash with `main`.
   - **Check the roadmap against `main` when you touch it.** When a line you read is out of date (a merged branch still called a draft, a decision still called a suggestion), fix it in your branch and say so in the pull request.
 - **The smoke test is the gate.** `godot --headless --path . -s res://tests/smoke_test.gd` must exit 0, and end with "0 failed", before anything is merged.
-  - In short (full text, word for word, in `.claude/rules/ci.md`, "The gate and the checks"): CI runs the smoke test as 4 shards on every ready pull request, plus the walk job, the GDScript lint (`python3 tools/lint/gdlint_changed.py`) and the Windows export; a docs-only pull request skips the Godot steps.
-    Every pull request also runs the quick data checks, which you can run first: `python3 .github/scripts/data_keys.py` (a JSON key used twice), `python3 .github/scripts/doc_links.py` (a Markdown link to something that isn't there) and the question number check (`.github/scripts/question_numbers.py`).
+  - In short (full text, word for word, in `.claude/rules/ci.md`, "The gate and the checks"): CI runs the smoke test as 4 shards on every ready pull request, plus the walk job, the boot test job, the GDScript lint (`python3 tools/lint/gdlint_changed.py`) and the Windows export; a docs-only pull request skips the Godot steps.
+    Every pull request also runs the quick data checks, which you can run first: `python3 .github/scripts/data_keys.py` (a JSON key used twice), `python3 .github/scripts/doc_links.py` (a Markdown link to something that isn't there), the question number check (`.github/scripts/question_numbers.py`), and two that fail drafts too (Block, 2026-12-28): `python3 tools/lint/known_traps.py --strict` (the traps under "Engine and code") and `python3 tools/progression/progression_check.py --against origin/main` (a new item nothing gives or uses).
     A new smoke check is a new file `tests/smoke_NAME.gd` with `static func run(t)`, found by itself, not a new row in `_steps()`; run it alone with `-- --only=smoke_NAME` before pushing.
     A branch that changes what the seed generates or the save format bumps `SaveSystem.VERSION` to main's next number only in its last merge of main before it is ready (no held numbers; Block, question 4600) and writes `tests/golden/generation.txt` again: see the `bump-save-version` skill.
     A new data file read with `FileAccess` must be `.json` or `.txt` or named in the export preset's `include_filter`.
@@ -290,8 +291,9 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Every art pull request carries its provenance record (asked for by Block and Kyle, 2026-12-26).** A branch that adds or changes art or sound adds `docs/release/provenance/<yyyy-mm-dd>-<topic>.md`, saying only how it was made and naming any third-party source and its licence; who or what tool made it, which account or plan, approvals and anything unknown go in the private vault, not in the public repository (Block, 2026-12-26: the public repository carries as little as possible); the template and rules are in `docs/release/provenance/README.md`.
 - **Progression check (asked for by Block, 2026-12-24, from the project review): `python3 tools/progression/progression_check.py`.** A report of the items nothing gives and the items nothing uses, read from recipes and their outputs, items' own process fields (`boils_into`, `crushes_into`, ...), blocks' `yields` and `drops`, the other `data/*.json` files, quoted ids in `scripts/`, and the guide's `sources` and `{item:...}` links, including the per-feature parts in `data/items/` and `data/guide/`.
   Run it from the repository root before and after a branch that adds or removes items, recipes or sources; it prints the short report, and `--named`, `--terminal`, `--all`, `--category CAT`, `--evidence ITEM` and `--json` show more.
-  It only reports and never fails: it can't see an id that code builds from pieces, and a quoted id in a script means named, not given or used, so each line is a place to look, not proof.
-  A new item that shows under "Nothing gives" or "Nothing uses" needs a recipe, a source or a use before it merges, or a line in its pull request saying why not.
+  The report itself never fails: it can't see an id that code builds from pieces, and a quoted id in a script means named, not given or used, so each line is a place to look, not proof.
+  With `--against origin/main` it is a gate, which CI runs on every pull request (Block, 2026-12-28): it fails a branch that leaves an item with no giver (or only a guide sentence) or no use, a new item included.
+  Such an item needs a recipe, a source or a use before it merges, or a line in `tools/progression/allowed_gaps.txt` saying why not.
 - **Test gaps (chosen by Block on a card, 2026-12-26): `python3 tools/progression/test_gaps.py`.** A report of the recipes, items, animals, plants and `request_*` actions that no file under `tests/` names; `--group`, `--where ID` and `--json` show more.
   It only reports and never fails: a named id may still not be tested, and some tests walk every item or recipe without naming them, so each line is a place to look, not proof.
   A branch that adds a recipe, an item, an animal or a plant runs it afterwards: what the branch added should not be listed, or its pull request says why it is.
@@ -319,9 +321,9 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Session hooks on a PC (asked for by Block, 2026-12-25, agreed by Kyle for his sessions too, 2026-12-26; `.claude/settings.json`).** Claude Code sessions on a developer's PC run two small scripts from `.claude/hooks/`; cloud threads in a project don't run a repository's hooks.
   `session_start.sh` fetches `origin`'s `main` when a session starts or resumes and prints the branch, how far it is behind `main` and whether there are uncommitted changes.
   It only reads and reports: the session still brings its copy up to date itself, by the rule above.
-  `check_gd.sh` has Godot parse a GDScript file right after Claude edits or writes it (`--check-only`) and shows the session any error at once.
-  It catches syntax errors and `:=` from a value with no type, not what only fails when the code runs (a typed array from a ternary, a static function named after a built-in method), so it replaces no test.
-  It needs Godot as the `GODOT` environment variable or on `PATH` (on Windows the console build, which prints errors), set on each PC and never in a committed file; without it, or before the project's first import, it does nothing.
+  `check_gd.sh` looks for the known traps in a GDScript file right after Claude edits or writes it (`tools/lint/known_traps.py`, needs only Python; Block, 2026-12-28) and has Godot parse it (`--check-only`), and shows the session any error at once.
+  The two catch the traps under "Engine and code", syntax errors and `:=` from a value with no type, not what a test would find, so they replace no test.
+  The Godot half needs Godot as the `GODOT` environment variable or on `PATH` (on Windows the console build, which prints errors), set on each PC and never in a committed file; without it, or before the project's first import, it does nothing.
   Keep hooks few, quick and read-only: a hook never changes the working tree, git or settings, and a new one is proposed to Block or Kyle first, since it runs on both developers' PCs.
 - **Start of every session, and of every new task in a long session (Block, 2026-12-24).** Branches started on an old copy, or on top of other unmerged branches, caused most of the merge conflicts and some doubled work (`docs/report/2026-12-24-stale-clones.md`).
   Do these five things before building anything:
@@ -356,7 +358,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - stop for review.
   - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
 - **Don't expand scope unasked.** Raise open design decisions with the person you're working with instead of picking for them.
-- **New features pause once outside testers have a date (Block, 2026-12-28).** From the day the first outside pair agrees to a date until Block and Kyle pass their own run, Block's sessions take only bugs, crash reporting and half-built work; Kyle chooses for Kyle's own work ([M6 playtest](roadmap/m6-stone-age-playtest.md)).
+- **New features pause once outside testers have a date (Block, 2026-12-28).** From the day the first outside pair agrees to a date until Block and Kyle pass their own run, Block's sessions take only bugs, crash reporting and half-built work; Kyle chooses for Kyle's own work ([M6 playtest](docs/roadmap/m6-stone-age-playtest.md)).
 - **Model routing (asked for by Block, 2026-12-20; model names brought up to date 2026-12-28, asked for by Block):** pick the Claude model by the task, for both developers' sessions.
   - **Haiku 5.5:** small, localized, low-risk changes, mostly data or text.
   - **Sonnet 5.6 (the default):** normal feature or bug work that follows existing patterns, done cleanly in one or two turns.

@@ -39,6 +39,12 @@ The gate itself (the smoke test, never merging a red check, the suite's steps, t
   Godot 4.8 prints these warnings only when they are turned into errors, so the tool uses a temporary, git-ignored `override.cfg` and `godot --headless --check-only`; it needs no import.
   Run it before pushing with `python3 tools/lint/untyped_new_lines.py` (against `origin/main`).
 
+- CI also boots the real game and presses its keys and buttons (`tests/boot_test.gd`, the `boot test` job; asked for by Block, 2026-12-28), about 5 minutes on a ready pull request.
+  It has no required check of its own: the `smoke` check fails when it does.
+- Two checks in the `changes` job fail a pull request in seconds, drafts included (Block, 2026-12-28).
+  `python3 tools/lint/known_traps.py --strict` fails on the traps under "Engine and code" (`get_meta(key, null)`, a typed array from a ternary, `:=` from a Variant, a static function named after a built-in method) in `scripts/`, `tests/` and `tools/`; a line that is meant opts out with `# known_traps:ignore` on it or on the line before.
+  `python3 tools/progression/progression_check.py --against origin/main` fails on an item left with no giver or no use that was fine on the base; `tools/progression/allowed_gaps.txt` holds the ones meant to wait.
+
 ## The gate and the checks (moved word for word from "Workflow" in `CLAUDE.md`, 2026-12-27, asked for by Block)
 
 These bullets came under "The smoke test is the gate" in `CLAUDE.md`, which keeps a short summary and the rules every session needs (never merge a red check, hold no save version numbers, CI skips drafts, no free items).

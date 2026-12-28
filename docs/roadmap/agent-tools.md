@@ -98,6 +98,18 @@ Block chose "All of those and a rain run" from what the reviews and that night's
 - **A third night 3 run, in the rain.** A game test, so it has its own pull request and its plan lines are in [the Stone Age playtest plan](m6-stone-age-playtest.md).
   First draft on main (pull request 906).
 
+## Preview tools, a save and stack rule and two skills (asked for by Block, 2026-12-28)
+
+First draft on main (pull request 1153).
+
+- **See art without loading a world.** `tools/lookdev/lookdev.tscn` is a small stage under the game's own light, with dawn, noon, dusk, campfire, rain and snow.
+  `tools/pictures/tile_sheet.py` shows a block texture tiled at 1 m, 10 m and 40 m, and `tools/animation/motion_strip.gd` shows six frames of any motion.
+  All three are under `tools/`, which Godot ignores and the export leaves out, so none of it ships; Block's words named `scenes/lookdev.tscn`, and it is under `tools/` for that reason.
+- **A rule for stacks, saves and co-op.** `.claude/rules/state-and-saves.md` is a short checklist of the places a new stack key, saved state or request has to be wired.
+- **Two skills.** `add-recipe-or-craft` and `add-motion`.
+- **Art sources.** Block lets Material Maker graphs, Blockbench models and CC0 pictures reworked by a script be used beside the Python generators, with the usual provenance record, and wants a block texture shown tiled 4×4 (skill `art-preview`).
+- **The GDScript lint** Block's message asked about was already on main (pull request 435): it catches unused variables, not unreachable code.
+
 ## Shorter agent rules (asked for by Block, 2026-12-28)
 
 From Block's audit of the agent workflow the same day.
@@ -108,7 +120,8 @@ From Block's audit of the agent workflow the same day.
 - **Start-up reading is `STATUS.md`, then only the files of the system being changed.**
 - **No per-change report files.** The pull request description and the git history are the build log; `docs/report/` keeps the old ones.
 - **Rules added:** lanes for each agent, a short spec (with a mock-up for UI or art) before a new UX, UI or multi-file change, splitting a slice out of a very large script when adding to it, and at most 3 tracks at once for Block's agents, after what is open now is finished (Block, on a card).
-- Waiting on Block: whether handoffs and open questions move to GitHub issues.
+- **"Looks good" from Block means ready to merge** once checks pass, unless Block adds more; anything risky or changing one of Kyle's decisions is still asked (Block, 2026-12-28).
+- Block chose to move handoffs and open questions to GitHub issues, on a card; that is its own pull request.
 
 ## Not chosen yet
 
