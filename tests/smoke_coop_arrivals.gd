@@ -15,6 +15,14 @@ static func run(t) -> void:
 	t.check(mv.contains("if not Arrivals.hold(authority, pid, pos):")
 		and mv.find("Arrivals.hold(") < mv.find("authority.update_player_position(pid, pos)"),
 		"a joined player's move goes through Arrivals.hold before the host takes it")
+	# Hosting a saved world began before the load, which brought the save's
+	# other players back into play: their meters ran while they were away,
+	# their far land was made at once, and a returning name got a second
+	# character. They are set aside after the load now.
+	var msrc := (load("res://scripts/main.gd") as GDScript).source_code
+	var sw := msrc.get_slice("func _start_world", 1).get_slice("\nfunc ", 0)
+	t.check(sw.find("NetSync.park_absent(authority, [1])") > sw.find("_open_launched_world(launch)") and sw.find("_open_launched_world(launch)") > 0,
+		"a host sets the save's absent players aside after loading the world")
 	var seed: int = t.world.world_seed
 	var here := Vector3(100, 40, 100)
 	var far := Vector3(760, 40, 760)   # a region the start doesn't make
@@ -73,6 +81,31 @@ static func run(t) -> void:
 	a.players.erase(2)
 	a.tick(0.016)
 	t.check(not Arrivals.is_held(a, 2) and Arrivals.points(a).is_empty(), "a held player who leaves is let go")
+	# A join into land not made (a new player's spawn far off, or a
+	# returning one where they left) waits for it before the host answers.
+	var hello := net.get_slice("func _take_hello", 1).get_slice("\nfunc ", 0)
+	t.check(hello.find("Arrivals.join_held(") > 0 and hello.find("Arrivals.join_held(") < hello.find("NetSync.join_player("),
+		"a hello is held before the host places the joiner and sends its world")
+	a.away[7] = {"name": "Kyle", "pos": other}
+	t.check(Arrivals.join_spot(a, "Kyle", here) == other and Arrivals.join_spot(a, "Ann", here) == here,
+		"a returning joiner stands where they left, a new one at the spawn")
+	t.check(not Arrivals.join_held(a, 41, here), "a join where the land is made is answered at once")
+	var rj := WorldGenerator.region_of_column(Vector2i(floori(other.x / 16.0), floori(other.z / 16.0)))
+	t.check(not (w.gen.is_built(rj) and not w.gen.is_building(rj)) and Arrivals.join_held(a, 42, other) and Arrivals.joins_ready(a).is_empty(),
+		"a join into land not made is held, nothing made at once")
+	var jf := 0
+	var ready: Array = []
+	while ready.is_empty() and jf < 20000:
+		a.tick(0.016)
+		ready = Arrivals.joins_ready(a)
+		jf += 1
+	t.check(ready == [42] and w.gen.is_built(rj) and Arrivals.filled_all(w, w.columns_near(other, Arrivals.FILL_M))
+		and not Arrivals.join_held(a, 42, other) and Arrivals.points(a).is_empty(),
+		"the held join is ready once that land is made, then answered (%d frames)" % jf)
+	Arrivals.join_held(a, 43, Vector3(other.x, 40, other.z + 300))
+	Arrivals.drop_join(a, 43)
+	t.check(Arrivals.points(a).is_empty(), "a joiner who leaves while held is let go")
+	a.away.erase(7)
 	if w.gen.job_region() != null:
 		w.gen.step_job(-1.0)
 	w.prefill_poll(true)
