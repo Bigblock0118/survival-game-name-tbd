@@ -232,6 +232,7 @@ func _player_page() -> VBoxContainer:
 	_button(r1, "To the nearest taiga (flying)", func(): action.emit("to_taiga"))
 	var r2 := _row(p, "Sea")
 	_button(r2, "Wash a whale up on the nearest beach", func(): authority.debug_strand_whale(pid))
+	_button(r2, "A crab near me (in the sea)", func(): authority.debug_spawn_crab(pid))
 	var rb := _row(p, "Enemies")
 	_button(rb, "Bring the ash-marked (bandits) now", func(): authority.debug_bandits(pid))
 	_button(rb, "Make a bandit camp near me", func(): authority.debug_bandit_camp(pid))

@@ -108,6 +108,9 @@ static func hit(a: GameAuthority, by: int, target: int, dmg: float, res: Diction
 	var v := a.vitals(target)
 	if a._asleep(target):
 		PlayerSurvival.wake(a, target)
+	var g := Guard.take(a, target, lost, a.players[by]["pos"])   # a raised shield and armour (Kyle, 2026-12-28)
+	lost = float(g["dmg"])
+	res["blocked"] = bool(g["shield"])
 	Survival.hurt(v, lost)
 	res["hit"] = true
 	res["player"] = target
@@ -119,8 +122,8 @@ static func hit(a: GameAuthority, by: int, target: int, dmg: float, res: Diction
 		PlayerSurvival.die(a, target, CAUSE + by_name)
 		a.feedback.emit(by, "You killed %s." % their)
 		return
-	a.feedback.emit(by, "You hit %s." % their)
-	a.feedback.emit(target, "%s hits you (health %d)." % [by_name, roundi(Survival.health(v))])
+	a.feedback.emit(by, "%s takes your blow on a shield." % their if g["shield"] else "You hit %s." % their)
+	a.feedback.emit(target, "%s hits you (health %d).%s" % [by_name, roundi(Survival.health(v)), g["note"]])
 
 
 static func name_of(a: GameAuthority, pid: int) -> String:

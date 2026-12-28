@@ -49,10 +49,12 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 
 - Kyle fought the ash-marked on his PC (test copy 17) and said the fight is "okay for now untill we add more stuff to the game like wopeons": the fight stays as built, and gets another look once more weapons are in the game.
 
-## Waiting on the weapons pack (pull request 1084)
+## With the weapons pack (pull request 1084, on main)
 
-- Pull request 1084 adds shields and armour: whichever of 1034 and 1084 merges second sends every blow or shot a fighter lands on a player through `Guard.take(a, pid, dmg, from)`, and has fighters read `Weapons.stagger`.
-- Whether bandits carry the new weapons is that pull request's question 108401, open for Kyle: not built here.
+- Every blow a fighter (a band's person or a bandit) lands on a player goes through `Guard.take(a, pid, dmg, from)`, so a raised shield and worn armour count, and the message says when the shield took it.
+- A player's blow on a fighter is multiplied by `Weapons.edge_mult` like any strike; a heavy weapon does not stagger a person yet (`Weapons.stagger` is for animals, keyed by species).
+- Kyle said the bandit fight is "okay for now" until weapons are in; tuning it again waits for Kyle's word.
+- Whether bandits carry the new weapons is question 108401, open for Kyle or Block: not built here.
 
 ## Not built yet
 

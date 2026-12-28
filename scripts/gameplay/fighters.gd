@@ -373,7 +373,8 @@ static func _try_strike(a: GameAuthority, e: Dictionary, pid: int) -> void:
 	e["swing"] = "thrust" if Thrust.can_thrust(w) else "blow"
 	if a._asleep(pid):
 		PlayerSurvival.wake(a, pid)
-	var dmg := Hunting.damage(w, "strike", q) * float(fc.get("damage_mult", 1.0))
+	var g := Guard.take(a, pid, Hunting.damage(w, "strike", q) * float(fc.get("damage_mult", 1.0)), e["pos"])   # a raised shield and worn armour (Kyle's weapons pack, pull request 1084)
+	var dmg := float(g["dmg"])
 	Survival.hurt(v, dmg)
 	Knockback.push_from(a, pid, e["pos"], dmg)
 	var nm := name_of(e)
@@ -381,8 +382,8 @@ static func _try_strike(a: GameAuthority, e: Dictionary, pid: int) -> void:
 		PlayerSurvival.die(a, pid, "bandit" if str(e.get("type", "")) == "bandit" else "person")
 		_calm(a, e, pid)
 		return
-	a.feedback.emit(pid, "%s strikes you with a %s (health %d)." % [nm.left(1).to_upper() + nm.substr(1),
-		ItemDefs.item_name(w).to_lower(), roundi(Survival.health(v))])
+	a.feedback.emit(pid, "%s strikes you with a %s (health %d).%s" % [nm.left(1).to_upper() + nm.substr(1),
+		ItemDefs.item_name(w).to_lower(), roundi(Survival.health(v)), str(g["note"])])
 
 
 ## Their foe is beaten down: bandits rob them and go; a band's people have

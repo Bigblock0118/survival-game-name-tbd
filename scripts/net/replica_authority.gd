@@ -13,6 +13,7 @@ const FORWARDED := {
 	"request_set_body": [TYPE_STRING],
 	"request_set_look": [TYPE_DICTIONARY],
 	"request_sneak": [TYPE_BOOL],
+	"request_guard": [TYPE_BOOL],
 	"request_climb": [TYPE_BOOL],
 	"request_land": [TYPE_FLOAT, TYPE_VECTOR3],
 	"request_emote": [TYPE_STRING],
@@ -84,6 +85,7 @@ const FORWARDED := {
 	"debug_strand_whale": [],
 	"debug_bandits": [],
 	"debug_bandit_camp": [],
+	"debug_spawn_crab": [],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -217,6 +219,10 @@ func update_player_facing(id: int, yaw: float) -> void:
 
 func request_sneak(_pid: int, on: bool) -> Dictionary:
 	return _send("request_sneak", [on])
+
+
+func request_guard(_pid: int, on: bool) -> Dictionary:
+	return _send("request_guard", [on])
 
 
 func request_climb(_pid: int, on: bool) -> Dictionary:
@@ -529,6 +535,10 @@ func debug_bandits(_pid: int) -> void:
 
 func debug_bandit_camp(_pid: int) -> void:
 	_send("debug_bandit_camp", [])
+
+
+func debug_spawn_crab(_pid: int) -> void:
+	_send("debug_spawn_crab", [])
 
 
 func debug_set_weather(_pid: int, kind: String) -> void:

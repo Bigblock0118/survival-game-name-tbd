@@ -282,6 +282,8 @@ func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 			continue
 		var nd := Settlements.need(rec, Settlements.kind_of_stack(st), h)
 		var note := "they need this" if nd >= 1.2 else ("they have plenty" if nd < 0.6 else "")
+		if StackState.filled(st):
+			note = "empty it first"   # they'd trade for the vessel alone (Settlements.given)
 		var key := Storage.selection_key(st)
 		_row(_mine, st, left, note, func(n: int) -> void: _choose(_give, addr, key, n))
 	if Smithies.is_smith(authority.entities.get_entity(person_id)):
@@ -323,7 +325,7 @@ func _smith_rows(inv: Dictionary, rec: Dictionary) -> void:
 		return
 	_note(_theirs, "Ask for a piece, put goods on the mat to pay for the work, then press Order.")
 	for o in Smithies.offers(_left_of(inv)):
-		if not _work.is_empty() and o["kind"] == _work["kind"] and o["what"] == _work["what"]:
+		if not _work.is_empty() and o["kind"] == _work["kind"] and o["what"] == _work["what"] and o["key"] == _work["key"]:
 			continue
 		var text := "%s: %s\n%s" % ["Mend" if o["kind"] == "mend" else "Cast", ItemDefs.stack_name(o["st"]), o["note"]]
 		_work_row(o["st"], text, bool(o["ok"]), func() -> void:

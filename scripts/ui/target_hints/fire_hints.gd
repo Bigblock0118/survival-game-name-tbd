@@ -96,6 +96,9 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	var bl := _bloomery_rmb(c, fe, st, item, name)
 	if not bl.is_empty():
 		return bl   # the bloomery and ore roasting (Block, 2026-12-27)
+	if Smithing.wants_fire(st, fe):
+		var lit := str(fe.get("stage", "")) in Fires.WORKING
+		return ["RMB", "Lay the %s in the coals to heat" % (Smithing.held_name(st) if Smithing.is_piece(item) else ItemDefs.stack_name(st).to_lower()) if lit else "The fire is out: light it to heat metal in it", lit]
 	var fg := _forge_rmb(c, fe, item)
 	if not fg.is_empty():
 		return fg   # the forge hearth (question 99801)

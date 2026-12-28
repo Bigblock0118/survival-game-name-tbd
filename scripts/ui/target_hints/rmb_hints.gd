@@ -12,6 +12,8 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	var lifted := StorageHints.rmb_lifted(c, t)   # a basket or box in both hands (Lifting)
 	if not lifted.is_empty():
 		return lifted
+	if Guard.wants(c.authority, c.pid, t, false):
+		return ["RMB", "Hold to raise your shield", true]
 	var st = c.held()
 	var snow := StorageHints.rmb_snow(c, t, st)   # bare hands or a spade, while snow lies (ColdStores)
 	if not snow.is_empty():

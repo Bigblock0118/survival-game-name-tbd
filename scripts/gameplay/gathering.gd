@@ -149,6 +149,8 @@ static func gather_plant(a: GameAuthority, pid: int, id: int, e: Dictionary, qui
 	var name := str(d.get("name", e["species"]))
 	if bool(d.get("look_only", false)):
 		return a._fail(pid, "%s: nothing on it to gather." % name)   # a plant that gives nothing yet (bogbean; Kyle, question 3104)
+	if e.has("spring_only") and Mushrooms.hidden(e, a.clock.hours):
+		return a._fail(pid, "%s: died back for the season." % name)
 	if plant_picked(e) and not e.has("left"):
 		var h := regrow_left(a, e)
 		return a._fail(pid, "%s: picked clean. It grows back in about %s." % [name, Fires.game_time(h)])
@@ -427,13 +429,14 @@ static func cure_all(a: GameAuthority, hours: float, spread := false) -> void:
 	for pid in a.players:
 		var inv := a.inventory(pid)
 		var changed := false
-		for pair in Inventory.stacks(inv):
-			if Curing.advance(pair[1], hours, Curing.CARRIED):
+		for st in CarriedStacks.all(inv):
+			if Curing.advance(st, hours, Curing.CARRIED):
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
 	Pottery.dry_carried(a, hours)
 	Spoilage.step_players(a, hours, a.clock.hours)
+	Lifting.soak_held(a, hours)
 	# Only entities in the active area near players are stepped (chunk
 	# streaming, world generation phase 2): each 64 m cell catches up on
 	# every hour it missed when a player comes near it again (ActiveArea).
