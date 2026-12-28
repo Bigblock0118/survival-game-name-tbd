@@ -17,6 +17,6 @@
 		"squirrel_fur": {"name": "Tanned squirrel fur", "category": "material", "stage": "raw", "weight": 0.048, "stack": 16, "parts": [{"role": "fur", "weight": 1.0, "default": "squirrel_hide", "default_condition": "tanned"}], "look": {"shape": "flake", "color": [0.62, 0.29, 0.13]}},
 		"squirrel_rawhide": {"name": "Squirrel rawhide", "category": "material", "stage": "raw", "weight": 0.032, "stack": 16, "parts": [{"role": "hide", "weight": 1.0, "default": "squirrel_hide", "default_condition": "rawhide"}], "look": {"shape": "flake", "color": [0.78, 0.7, 0.52]}},
 		"eagle_feathers": {"name": "Eagle feathers", "category": "material", "weight": 0.02, "stack": 32, "look": {"shape": "pile", "color": [0.25, 0.19, 0.14]}},
-		"turtle_shell": {"name": "Turtle shell", "category": "part", "stage": "basic", "weight": 0.25, "stack": 1, "bowl": true, "_about": "The pond turtle's shell, scraped clean: a ready-made bowl (picked by Kyle, 2026-12-28).", "parts": [{"role": "vessel_wall", "label": "Shell", "weight": 1.0, "default": "bone", "default_condition": "sound"}], "look": {"shape": "rock", "color": [0.16, 0.17, 0.12]}}
+		"turtle_shell": {"name": "Turtle shell", "category": "part", "stage": "basic", "weight": 0.25, "stack": 1, "bowl": true, "_about": "The pond turtle's shell, scraped clean: a ready-made bowl (picked by Kyle, 2026-12-28).", "parts": [{"role": "bone_tool", "label": "Shell", "weight": 1.0, "default": "bone", "default_condition": "sound"}], "look": {"shape": "rock", "color": [0.16, 0.17, 0.12]}}
 	}
 }
