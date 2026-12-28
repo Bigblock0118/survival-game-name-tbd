@@ -44,9 +44,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 **Answered by Block (2026-12-24, on a card): (b), ash for bows and spear shafts by rule, as well as the numbers.** Built on main (pull request 729; `docs/design/material-advice.md`).
 
-**Answered by Block (2026-12-24, on a card): (b), calves now: young aurochs that follow the herd.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (b), calves now: young aurochs that follow the herd.** First draft on main (pull request 839).
 
-**Answered by Block (2026-12-24, on a card): (a), add the horns as an item with a use, in a follow-up.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (a), add the horns as an item with a use, in a follow-up.** Partly built on main (pull request 839): the horn item drops from jointing an aurochs; its use is not built yet.
 
 **Answered by Block (2026-12-24, on a card): (a), as built: it fights back.** As built.
 
