@@ -95,7 +95,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Suggested additions (Vintage Story comparison check, listed as suggestions by Block, question 2218, 2026-12-22; not decided):**
   - **Carts pulled by oxen (decided by Block, 2026-12-28, as a bronze age landmark: "oxen pull them, so roads become worth building"):** not started; they follow the yoke and the ox on the sledge (`farming-and-husbandry.md`, "Cattle from aurochs").
   - **Hand carts and wheelbarrows** (still a suggestion) with bronze tools (wheels need finer woodworking).
-  - **Pack animals** once animals are tamed.
+  - **Pack animals** once animals are tamed: pack cattle are decided (Block, question 106404 (a), 2026-12-28; `farming-and-husbandry.md`); horses stay a suggestion.
   - **Wells** with iron tools.
   - **Air and water in deep mines** with iron: ventilation shafts and drainage as mines go deeper.
   Each comes back to Block or Kyle before it is built (`docs/report/2026-12-22-vintage-story-ideas-check.md`).
