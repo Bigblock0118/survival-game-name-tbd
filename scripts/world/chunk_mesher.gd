@@ -45,6 +45,8 @@ const CS := 0.5   # cell size
 const EDGE_NB := [1, -1, 18, -18, 19, 17, -17, -19]
 const AIR := 0
 const BEDROCK := 1
+const GRASS := 6      # VoxelDefs.GRASS and CUT_SOD (literals: this runs on worker threads)
+const CUT_SOD := 18
 const WATER := 10
 const SUBDIV := 255
 const STEP_REACH := 1   # BlockRegistry.STEP_REACH (a literal: this runs on worker threads)
@@ -617,16 +619,22 @@ static func _step_mode(step_t: PackedByteArray, pad: PackedInt32Array, coff: Pac
 ## low edge, and at a gable end where the roof stops, the wedge between the
 ## wall's stepped edge and the slope's underside. Both are drawn with the wall
 ## block's own side texture, so the wall seems to carry on under the roof. Only
-## over a full, opaque block: a wall made of model panels fills its own gaps
+## over a built wall block (`wall`): a roof that comes down to natural ground
+## is open there, or the ground would seem to stand up under it with its grass
+## edge again a metre up (Kyle, 2026-12-28). The sod on top of a turf wall roots
+## into grass while it waits for its roof, so grass over laid sod counts as the
+## sod wall it is. A wall made of model panels fills its own gaps
 ## (`BuildingJoins`), and a roof on posts or rafters stays open. A piece with
 ## another roof piece beside it (the way the roof runs on, or down the slope)
 ## has no eave or gable end there.
 static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
-		ii: PackedInt32Array, normals: PackedVector3Array, pad: PackedInt32Array, op: PackedByteArray, shp: PackedInt32Array,
-		roof_kind: PackedByteArray, p: int, bpos: Vector3, slopes: PackedFloat32Array, first: int, count: int,
+		ii: PackedInt32Array, normals: PackedVector3Array, pad: PackedInt32Array, op: PackedByteArray,
+		roof_kind: PackedByteArray, wall: PackedByteArray, p: int, bpos: Vector3, slopes: PackedFloat32Array, first: int, count: int,
 		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, h: int) -> void:
 	var mb: int = pad[p - P2]
-	if mb <= AIR or mb == SUBDIV or mb >= op.size() or op[mb] != 1 or shp[mb] > 0:
+	if mb == GRASS and p >= 2 * P2 and pad[p - 2 * P2] == CUT_SOD:
+		mb = CUT_SOD
+	if mb <= AIR or mb == SUBDIV or mb >= wall.size() or wall[mb] != 1:
 		return
 	var best := -1
 	var area := 0.0
@@ -1275,6 +1283,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	# keeps its flat colour.
 	var piece: PackedInt32Array = snap.get("piece", PackedInt32Array())
 	var roof_kind: PackedByteArray = snap.get("roof_kind", PackedByteArray())
+	var wall: PackedByteArray = snap.get("wall", PackedByteArray())   # built wall blocks (_roof_infill)
 	var step_t: PackedByteArray = snap.get("step", PackedByteArray())   # how a piece stands over a half-height step
 	var sill_t: PackedFloat32Array = snap.get("sill", PackedFloat32Array())   # a door's threshold over a step
 	var worn: PackedByteArray = snap.get("worn", PackedByteArray())
@@ -1387,7 +1396,7 @@ static func build(snap: Dictionary) -> Dictionary:
 					_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, slopes, slope_first[m], slope_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					if m < roof_kind.size() and roof_kind[m] == 3:
-						_roof_infill(ov, on, oc, ou, oi, normals, pad, op, shp, roof_kind, p, bpos, slopes, slope_first[m], slope_count[m],
+						_roof_infill(ov, on, oc, ou, oi, normals, pad, op, roof_kind, wall, p, bpos, slopes, slope_first[m], slope_count[m],
 							colors, side_as, shade, tex, _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if shp[m] > 0 and m < roof_kind.size() and (roof_kind[m] == 1 or roof_kind[m] == 2):

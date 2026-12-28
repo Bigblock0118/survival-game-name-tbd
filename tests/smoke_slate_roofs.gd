@@ -74,6 +74,7 @@ static func run(t) -> void:
 
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	_infill(t, site)
+	_infill_ground(t, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
 	a.survival_frozen = false
@@ -130,6 +131,43 @@ static func _infill(t, site: Vector3i) -> void:
 	post_alone = int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
 	t.check(on_post - post_alone == air_below - empty, "a roof piece over a post draws no wall infill (%d vs %d)" % [on_post - post_alone, air_below - empty])
 	w.set_block(below.x, below.y, below.z, VoxelDefs.AIR)
+
+
+## Kyle (2026-12-28): a roof whose foot comes down to the ground drew the
+## ground on up to its slab, a sheer wall of dirt with a second grass edge a
+## metre up. Natural ground and loose heaps are not walls; laid earth is, also
+## once the sod on top of a turf wall has rooted into grass.
+static func _infill_ground(t, site: Vector3i) -> void:
+	var w: VoxelWorld = t.world
+	var b := site + Vector3i(0, 4, 0)
+	while (b.y & 15) < 2 or (b.y & 15) > 14:
+		b.y += 1
+	for y in range(b.y - 3, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	var roof := BlockRegistry.state_of("thatch_roof", {"facing": "north", "pitch": "2_1", "part": "low", "frame": "none"})
+	for nm in ["grass", "dirt", "sand", "trail_earth", "forest_floor", "limestone", "loose_dirt"]:
+		var extra := _extra_tris(w, b, roof, BlockRegistry.id(nm), VoxelDefs.AIR)
+		t.check(extra == 0, "a roof piece standing on %s doesn't draw the ground up under it (%d extra triangles)" % [nm, extra])
+	for nm in ["cut_sod", "cut_dirt", "packed_earth", "cob", "brick_wall"]:
+		var extra := _extra_tris(w, b, roof, BlockRegistry.id(nm), VoxelDefs.AIR)
+		t.check(extra == 6, "a roof piece on a %s wall still closes the gap (%d extra triangles)" % [nm, extra])
+	var rooted := _extra_tris(w, b, roof, VoxelDefs.GRASS, VoxelDefs.CUT_SOD)
+	t.check(rooted == 6, "a turf wall whose top sod rooted into grass still closes the gap (%d extra triangles)" % rooted)
+
+
+## Triangles the roof piece at b draws beyond its own when it stands on
+## `under` (over `under2`): the infill alone.
+static func _extra_tris(w: VoxelWorld, b: Vector3i, roof: int, under: int, under2: int) -> int:
+	var cc := Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)
+	var tris: Array[int] = []
+	for on in [[false, false], [true, false], [false, true], [true, true]]:
+		w.set_block(b.x, b.y - 2, b.z, under2 if on[1] else VoxelDefs.AIR)
+		w.set_block(b.x, b.y - 1, b.z, under if on[1] else VoxelDefs.AIR)
+		w.set_block(b.x, b.y, b.z, roof if on[0] else VoxelDefs.AIR)
+		tris.append(int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"]))
+	for y in range(b.y - 2, b.y + 1):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	return tris[3] - tris[1] - tris[2] + tris[0]
 
 
 static func _open_spot(w: VoxelWorld) -> Vector3i:
