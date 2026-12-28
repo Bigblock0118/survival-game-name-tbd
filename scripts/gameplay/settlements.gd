@@ -101,6 +101,16 @@ static func validate(errors: Array[String]) -> void:
 		errors.append("trade.json people: rest_s needs [lo, hi]")
 	Traders.validate(errors)
 	Smithies.validate(errors)
+	var sg: Dictionary = cfg("growth").get("specialist_goods", {})
+	for role in sg:
+		for g in sg[role]:
+			var gid := str((g as Dictionary).get("item", ""))
+			if GameData.item(gid).is_empty():
+				errors.append("trade.json growth specialist_goods %s: unknown item '%s'" % [role, gid])
+			elif not cfg("items").has(gid):
+				errors.append("trade.json growth specialist_goods %s: '%s' has no worth in items" % [role, gid])
+			if ((g as Dictionary).get("count", []) as Array).size() != 2:
+				errors.append("trade.json growth specialist_goods %s: '%s' count needs [lo, hi]" % [role, gid])
 
 
 # --- worth ---------------------------------------------------------------------
@@ -306,7 +316,8 @@ static func make_record(world_seed: int, sid: String) -> Dictionary:
 			"beard": "none" if body == "female" else str(PlayerLook.BEARDS[rng.randi() % PlayerLook.BEARDS.size()]),
 			"height": rng.randi_range(1, 3), "build": str(PlayerLook.BUILDS[rng.randi() % PlayerLook.BUILDS.size()])}
 		people.append({"name": _name(rng), "role": role, "body": body, "look": look, "fur": str(furs[rng.randi() % furs.size()])})
-	return {"sid": sid, "name": "%s's band" % str(people[0]["name"]), "people": people, "stores": [], "season": -1, "goodwill": {}, "met": {}}
+	return {"sid": sid, "name": "%s's band" % str(people[0]["name"]), "start_people": people.size(),
+		"people": people, "stores": [], "season": -1, "goodwill": {}, "met": {}}
 
 
 static func _name(rng: RandomNumberGenerator) -> String:
@@ -350,11 +361,20 @@ static func copper_known(a: GameAuthority) -> bool:
 ## True when it changed.
 static func catch_up(a: GameAuthority, rec: Dictionary) -> bool:
 	var sn := season_no(a.clock.hours)
-	if int(rec.get("season", -1)) == sn:
+	var prev_sn := int(rec.get("season", -1))
+	if prev_sn == sn:
 		return false
-	var kept := kept_at_turn(rec)
+	var copper := copper_known(a)
+	SettlementGrowth.on_season_advance(a, rec, prev_sn, sn, copper)
 	rec["season"] = sn
+	if SettlementGrowth.is_abandoned(rec):
+		rec["stores"] = []
+		rec["brought"] = {}
+		return true
+	var kept := kept_at_turn(rec)
 	rec["stores"] = season_goods(a.world.world_seed, str(rec["sid"]), sn, Calendar.season(a.clock.hours))
+	for sst in SettlementGrowth.specialist_goods(a.world.world_seed, str(rec["sid"]), sn, rec):
+		_store_add(rec["stores"], sst)
 	var brought := {}
 	for st in kept:
 		_store_add(rec["stores"], st)
@@ -575,6 +595,7 @@ static func receive(rec: Dictionary, stacks: Array) -> void:
 	for st in stacks:
 		_store_add(rec["stores"], st)
 		rec["brought"][str(st["item"])] = int(rec["brought"].get(str(st["item"]), 0)) + int(st["count"])
+	SettlementGrowth.record_supply(rec, stacks)
 
 
 ## Standing moves by `delta` hours for pid; every other player gets share of
@@ -635,12 +656,18 @@ static func step(a: GameAuthority, delta: float) -> void:
 		if rec.is_empty():
 			continue
 		catch_up(a, rec)
+		SettlementGrowth.apply_camp_changes(a, s, rec)
+		if SettlementGrowth.is_abandoned(rec):
+			Smithies.leave_behind(a, s, rec)
+			SettlementGrowth.announce_change(a, rec, near)
+			continue
 		if not rec.has("anger"):
 			mend(a, s, rec)   # angry, they leave their camp as it is: it is the player's to put right
 		Smithies.ready_camp(a, s, rec)
 		out[sid] = _come_out(a, s, rec, int(pc.get("max_near", 6)) - drawn)
 		drawn += (out[sid] as Array).size()
 		_greet(a, rec, near)
+		SettlementGrowth.announce_change(a, rec, near)
 	for sid in out:
 		var s := SettlementSites.site(a.world, sid)
 		var brec := record(a, sid)
@@ -870,20 +897,26 @@ static func _let_out(a: GameAuthority, e: Dictionary) -> void:
 static func took_piece(a: GameAuthority, pid: int, b: Vector3i, res: Dictionary) -> Dictionary:
 	if a is ReplicaAuthority or a.world == null:
 		return {}
-	var s := SettlementSites.nearest(a.world, Vector3(b) + Vector3(0.5, 0, 0.5), 16.0)
+	var s := SettlementSites.nearest(a.world, Vector3(b) + Vector3(0.5, 0, 0.5), 20.0)
 	if s.is_empty():
 		return {}
+	var rec := record(a, str(s["id"]))
+	if rec.is_empty() or SettlementGrowth.is_abandoned(rec):
+		return {}
 	var at := [b, res.get("block", b)]
-	var smithy: Dictionary = (bands(a).get(str(s["id"]), {}) as Dictionary).get("smithy", {})
+	var smithy: Dictionary = rec.get("smithy", {})
 	var theirs := not smithy.is_empty() and SmithySites.is_piece(smithy, at)
-	for pb in SettlementSites.piece_blocks(s):
-		if pb in at:
+	for lean in SettlementGrowth.all_lean_tos(s, rec):
+		for piece in Camps.whole_blocks(lean):
+			if piece[0] in at:
+				theirs = true
+				break
+		var bed := Camps.bed_block(lean)
+		if bed in at or (bed + (lean["fwd"] as Vector3i)) in at:
 			theirs = true
+		if theirs:
 			break
 	if not theirs:
-		return {}
-	var rec := record(a, str(s["id"]))
-	if rec.is_empty():
 		return {}
 	var item := str(res.get("item", ""))
 	var n := maxi(1, int(res.get("count", 1)))
@@ -903,6 +936,8 @@ static func took_piece(a: GameAuthority, pid: int, b: Vector3i, res: Dictionary)
 ## can't be farmed for thatch and posts). Only in chunk columns already made.
 ## Returns how many pieces it put back.
 static func mend(a: GameAuthority, s: Dictionary, rec: Dictionary) -> int:
+	if SettlementGrowth.is_abandoned(rec):
+		return 0
 	var sn := season_no(a.clock.hours)
 	var per := int(cfg("camp").get("mend_per_season", 1))
 	if int(rec.get("mend_season", -1)) == sn and int(rec.get("mends", 0)) >= per:
@@ -910,7 +945,7 @@ static func mend(a: GameAuthority, s: Dictionary, rec: Dictionary) -> int:
 	var w := a.world
 	var kinds: Dictionary = Camps.cfg().get("lean_to_pieces", {})
 	var n := 0
-	for lean in SettlementSites.lean_tos(s):
+	for lean in SettlementGrowth.all_lean_tos(s, rec):
 		for piece in Camps.whole_blocks(lean):
 			var b: Vector3i = piece[0]
 			if not w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) or not w.in_bounds_block(b.x, b.y, b.z):

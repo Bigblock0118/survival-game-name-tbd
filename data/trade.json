@@ -16,7 +16,7 @@
     "name_parts": [["Al", "Ber", "Cal", "Dun", "El", "Far", "Gar", "Hol", "Is", "Kor", "Lun", "Mor", "Nar", "Os", "Ral", "Sel", "Tor", "Ul", "Ver", "Wen"], ["a", "en", "o", "ik", "an", "u", "ir", "el", "as", "un", "eth", "i"]],
     "people": [3, 5],
     "roles": ["hunter", "fisher", "gatherer", "toolmaker", "elder"],
-    "role_names": {"hunter": "hunter", "fisher": "fisher", "gatherer": "gatherer", "toolmaker": "toolmaker", "elder": "elder"},
+    "role_names": {"hunter": "hunter", "fisher": "fisher", "gatherer": "gatherer", "toolmaker": "toolmaker", "elder": "elder", "potter": "potter", "weaver": "weaver", "smith": "smith"},
     "goods": [
       {"item": "fish_dried", "count": [4, 10], "chance": 0.9},
       {"item": "meat_dried", "count": [3, 8], "chance": 0.8},
@@ -177,5 +177,27 @@
     "hide_near_m": 70.0,
     "max_shown": 4,
     "height_m": 32.0
+  },
+  "growth": {
+    "_doc": "Settlement growth and shrinking between visits (Block, question 2269 (a); SettlementGrowth). As built until a playtest (Block's rule, 2026-12-24).",
+    "supply_kinds": ["food", "fuel"],
+    "supply_goal_h": 12.0,
+    "grow_winters": 1,
+    "shrink_winters": 2,
+    "abandon_winters": 4,
+    "min_people": 2,
+    "max_people": 8,
+    "people_per_shelter": 2,
+    "max_extra_shelters": 2,
+    "specialist_roles": ["potter", "weaver", "smith"],
+    "specialist_goods": {
+      "potter": [{"item": "clay_pot", "count": [1, 2], "chance": 0.8}, {"item": "storage_jar", "count": [1, 1], "chance": 0.45}],
+      "weaver": [{"item": "cloth", "count": [1, 2], "chance": 0.7}, {"item": "thread", "count": [2, 5], "chance": 0.8}],
+      "smith": [{"item": "copper_awl", "count": [1, 2], "chance": 0.85}, {"item": "copper_knife", "count": [1, 1], "chance": 0.5}]
+    },
+    "raid_loss": 1,
+    "resettle_winters": 3,
+    "resettle_people": 3,
+    "resettle_clear_m": 16.0
   }
 }

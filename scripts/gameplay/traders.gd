@@ -171,6 +171,8 @@ static func step(a: GameAuthority) -> void:
 		var tid := tid_of(sid)
 		if out.has(tid) or Settlements._nearest_player(a, s["pos"], float(pc.get("spawn_m", 96.0))) < 0:
 			continue
+		if SettlementGrowth.is_abandoned(Settlements.bands(a).get(sid, {})):
+			continue   # nobody left there to trade with (SettlementGrowth)
 		var st := stop(a.world.world_seed, sid, h)
 		if not st["here"] or not Settlements.copper_known(a):
 			continue

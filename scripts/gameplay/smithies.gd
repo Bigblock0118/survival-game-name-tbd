@@ -82,6 +82,8 @@ static func settle_first(a: GameAuthority) -> void:
 	var best := ""
 	var least := INF
 	for s in sites:
+		if SettlementGrowth.is_abandoned(Settlements.bands(a).get(str(s["id"]), {})):
+			continue
 		var g: Vector3 = s["pos"]
 		var d := Vector2(g.x - from.x, g.z - from.z).length()
 		if d >= float(span[0]) and d <= float(span[1]) and d < least:
@@ -157,8 +159,10 @@ static func furnace_of(a: GameAuthority, rec: Dictionary) -> Dictionary:
 static func hands_off(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
 	if not e.has("smithy"):
 		return {}
-	if not a is ReplicaAuthority and not has_smith(Settlements.bands(a).get(str(e["smithy"]), {})):
-		return {}   # the smith has moved on: what is left is anyone's
+	if not a is ReplicaAuthority:
+		var rec: Dictionary = Settlements.bands(a).get(str(e["smithy"]), {})
+		if not has_smith(rec) or not rec.has("smithy") or SmithySites.at(rec["smithy"], 0.0, 1.0).distance_to(e["pos"]) > 8.0:
+			return {}   # the smith has moved on: what is left is anyone's
 	return a._fail(pid, "That is the smith's, and in use. Press E by the smith to have a tool cast or mended.")
 
 
@@ -385,10 +389,15 @@ static func hand_over(a: GameAuthority, pid: int, rec: Dictionary, e: Dictionary
 ## fire, or where the anvil stood.
 static func leave_behind(a: GameAuthority, s: Dictionary, rec: Dictionary) -> void:
 	var orders: Dictionary = rec.get("orders", {})
-	if orders.is_empty():
-		return
-	var p := SmithySites.at(rec["smithy"], 0.1, 2.0) if rec.has("smithy") else (s["pos"] as Vector3) + Vector3(1.2, 0.0, 0.0)
-	p.y = a.world.ground_height_at(p.x, p.z, (s["pos"] as Vector3).y + 1.5)
-	for k in orders:
-		a._spawn_item((orders[k]["out"] as Dictionary).duplicate(true), p)
-	rec.erase("orders")
+	if not orders.is_empty():
+		var p := SmithySites.at(rec["smithy"], 0.1, 2.0) if rec.has("smithy") else (s["pos"] as Vector3) + Vector3(1.2, 0.0, 0.0)
+		p.y = a.world.ground_height_at(p.x, p.z, (s["pos"] as Vector3).y + 1.5)
+		for k in orders:
+			a._spawn_item((orders[k]["out"] as Dictionary).duplicate(true), p)
+		rec.erase("orders")
+	if rec.has("smithy"):
+		var fu := furnace_of(a, rec)
+		if not fu.is_empty():
+			Settlements._let_out(a, fu)
+		rec["old_smithy"] = rec["smithy"]   # it stands empty; another smith builds anew
+		rec.erase("smithy")

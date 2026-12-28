@@ -112,7 +112,7 @@ static func find_place(a: GameAuthority, s: Dictionary) -> Dictionary:
 	var fire := Vector3i(floori(g.x), floori(g.y + 0.5), floori(g.z))
 	var best := {}
 	var least := INF
-	for dist in [6, 7, 8]:
+	for dist in [6, 7, 8, 11, 12]:   # the last two past the lean-tos a grown band adds
 		for shift in [0, 2, -2]:
 			for sign in [1, -1]:
 				var f := Vector3i(-fwd.z, 0, fwd.x) * int(sign)
@@ -195,6 +195,16 @@ static func put_back(a: GameAuthority, sm: Dictionary) -> int:
 		w.set_block_data(b, Shapes.DATA_KEY, Camps._loot(kinds[str(piece[1])]), 0.0)
 		n += 1
 	return n
+
+
+## Would a lean-to at `p` run into the band's smithy, in use or standing empty?
+static func near(rec: Dictionary, p: Vector3) -> bool:
+	for k in ["smithy", "old_smithy"]:
+		if rec.has(k):
+			var c := at(rec[k], 0.0, 1.0)
+			if Vector2(c.x - p.x, c.z - p.z).length() < 8.0:
+				return true
+	return false
 
 
 static func is_piece(sm: Dictionary, blocks: Array) -> bool:

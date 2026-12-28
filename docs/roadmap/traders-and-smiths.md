@@ -55,7 +55,6 @@ Already decided, and kept to here:
 
 1. Walking traders with copper and salt, and the bands' copper moved to them: first draft on main (pull request 1070).
 2. The smithy and the smith, orders to cast, mending, the field guide page and a tip that points a player with a worn copper tool to the smith: first draft on the branch.
-3. After settlement growth (pull request 1026) is on main: check its smiths get their smithy, and skip abandoned camps.
 
 Each comes with smoke checks; `tests/smoke_smith.gd` checks that metal and tools handed over come back once, as one piece.
 No save version change is expected: the new record fields are optional and world generation stays as it is.
@@ -63,7 +62,7 @@ No save version change is expected: the new record fields are optional and world
 ## Who changes what
 
 - **Settlement growth (pull request 1026, Gemini)** adds the `smith` role to well-supplied bands with a few copper goods a season.
-  It merges first, and this work gives that role its smithy and its orders.
+  It is on main; traders pass by a camp its band has left, and this work gives that role its smithy and its orders.
 - **"Make bronze an age of its own"** adds bronze as a trade good.
   This work keeps traders' goods and the smith's metals as lists in data, so bronze is added there without changing the code.
 - **Bandits and fighting people (pull request 1034, Kyle)** changes how people behave when struck; traders and smiths are the same `person` entities and follow it.
