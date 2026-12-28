@@ -311,14 +311,14 @@ static func hafted_hint(have: Dictionary) -> Array:
 	# An unfinished piece in the pack: its first parts are already in it. It
 	# may be another tool than the axe, so no part is assumed.
 	if have.has(HandAssembly.PIECE):
-		return ["hafted_bind", "Hold the unfinished tool, put its next part in your off-hand (F) and hold R. An axe needs cordage."]
+		return ["hafted_bind", "Hold the unfinished tool, its next part (an axe: cordage) in the off-hand (F): hold R and look over the marks."]
 	if not have.has("stone_axe_head"):
 		return ["hafted_head", "Lay another knapping stone on rock, press E and knap it into a Notched stone axe head."]
 	if not have.has("haft"):
 		return ["hafted_haft", "Lay a stick down, press E and use a sharp flake to carve it into an axe haft."]
 	# Joined in the hands only (Block, 2026-12-26; HandAssembly): the hint used
 	# to say press E, which the game refuses (the early hurdles check, 2026-12-28).
-	return ["hafted_bind", "Hold the haft, put the axe head in your off-hand (F) and hold R. Then do the same with cordage."]
+	return ["hafted_bind", "Axe head in your off-hand (F), haft in hand: hold R and look over the marks. Then the same with cordage."]
 
 
 ## The shelter step in parts (asked for by the M5 work: building is hard to
@@ -565,6 +565,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"day": floori(authority.clock.hours / 24.0) if authority.clock != null else 0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
+		"timber_house": bool((structure.get("timber", {}) as Dictionary).get("done", false)),
 		"dressed": dressed_warm(inv),
 		"aim_entity": aim_entity, "aim_blocks": aim_blocks,
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}

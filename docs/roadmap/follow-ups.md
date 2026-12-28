@@ -5,6 +5,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 ## Follow-ups from M2
 
 - Move crafting from pattern-based to action-based once the core systems are fleshed out, as Block decided for M2.
+  - **Asked for again by Block (2026-12-28), for every craft:** the plan is in [hands-on crafting](hands-on-crafting.md).
   - **Knapping and carving now happen on the piece in the world (asked for by Block, 2026-12-19 playtest; branch `claude/project-thread-0m92i6`).** E opens a short list by the crosshair to choose what to make (decided by Block, question 780), the outline is placed on the piece (R turns, Shift+R mirrors, right click moves) and struck off there; the crosshair box shows quality and risk.
     **Decided (Block, 2026-12-20, Q781):** weaving and coil pots move into the world now, worked on the piece like knapping (`CraftInWorld`), without waiting for a knapping playtest.
     **Decided (Block, 2026-12-20, Q782):** the crafting window (`CraftPanel`) goes entirely in the same work that moves weaving and coil pots into the world; what still opens it (the F6 debug path) uses the in-world list instead.

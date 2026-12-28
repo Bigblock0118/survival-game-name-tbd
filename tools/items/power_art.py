@@ -758,20 +758,32 @@ def write_lines(path, d):
 
 # --- copper bar and sheet (the trip hammer's drawn stock) -----------------------
 
-BAR_V = 0.005
+# The bar's model is about 28 x 7 x 3.5 cm; lying on the
+# ground it is drawn about 1.45 times that (GroundLook), so 40 x 10 x 5 cm: the
+# size a bar is drawn at on the anvil.
+BAR_V = 0.00861
 SHEET_V = 0.008
 
 
-def copper_bar():
-    """A bar of metal (0.5 kg) about 11 cm long, 3.5 cm wide and 2 cm thick,
-    along Z: cast or beaten into a stout ingot bar with sloping sides and ends,
-    its top face mottled by the hammer (Block, question 1901 (b); made more
-    like an ingot at Block's look, 2026-12-27: "The bars should look more like
-    ingots")."""
-    g = Grid(BAR_V)
-    n = 22
-    for j, (w, cut) in enumerate([(7, 0), (7, 0), (5, 1), (5, 1)]):   # sloping sides and ends, layer by layer
-        x0 = (7 - w) // 2
+# The layers of the bar, bottom up: (width in cells, cells cut off each end).
+BAR_LAYERS = [(8, 0), (8, 0), (6, 1), (6, 2)]
+BAR_LONG = 32
+# The inventory icon keeps the stouter shape Block saw it in.
+ICON_LAYERS = [(7, 0), (7, 0), (5, 1), (5, 1)]
+ICON_LONG = 22
+ICON_V = 0.005
+
+
+def copper_bar(layers=BAR_LAYERS, n=BAR_LONG, v=BAR_V):
+    """A bar of metal (0.5 kg) along Z: cast or beaten into a stout ingot bar
+    with sloping sides and ends, its top face mottled by the
+    hammer (Block, question 1901 (b); made more like an ingot at Block's look,
+    2026-12-27: "The bars should look more like ingots"; made bigger,
+    2026-12-28: "they look too small placed on the ground")."""
+    g = Grid(v)
+    wide = layers[0][0]
+    for j, (w, cut) in enumerate(layers):   # sloping sides and ends, layer by layer
+        x0 = (wide - w) // 2
         for k in range(cut, n - cut):
             for i in range(x0, x0 + w):
                 edge = i in (x0, x0 + w - 1) or k in (cut, n - 1 - cut)
@@ -1043,10 +1055,14 @@ def main():
         kits[k] = centred(f())
     ground = {"_about": "Cell models of the mechanical power items lying on the ground, in voxelized.json's format (standing, no lie), merged by VoxelItems. Colours toned as VoxelShapes tones placed pieces. Made by tools/items/power_art.py; regenerate, don't hand-edit."}
     for k, d in kits.items():
-        ground[k] = {"v": d["v"], "o": [round(x, 4) for x in d["o"]], "c": [c[:3] + list(toned(c[3:6])) for c in d["c"]], "src": "tools/items/power_art.py"}
+        # The bar keeps its metal's own colour: toned copper is too grey for
+        # StoneLooks to know it, so bronze and iron bars would look like it.
+        shade = (lambda rgb: rgb) if k == "copper_bar" else toned
+        ground[k] = {"v": d["v"], "o": [round(x, 4) for x in d["o"]], "c": [c[:3] + list(shade(c[3:6])) for c in d["c"]], "src": "tools/items/power_art.py"}
     write_lines("assets/models/voxel_items_power.json", ground)
     for k, d in kits.items():
-        voxel_icons.render(d, lay=False).save("assets/textures/items/%s.png" % k)
+        icon_of = centred(copper_bar(ICON_LAYERS, ICON_LONG, ICON_V)) if k == "copper_bar" else d
+        voxel_icons.render(icon_of, lay=False).save("assets/textures/items/%s.png" % k)
         print("icon", k, len(d["c"]), "cells")
     if preview:
         os.makedirs(preview, exist_ok=True)

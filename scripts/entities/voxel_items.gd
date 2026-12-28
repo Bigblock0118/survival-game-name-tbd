@@ -55,6 +55,7 @@ const VOXEL_COAST := "res://assets/models/voxel_items_coast.json"
 const VOXEL_MUD_SUBSOIL := "res://assets/models/voxel_items_mud_subsoil.json"   # subsoil and mud heaps (tools/ground/mud_subsoil_models.py)
 const VOXEL_ROUGH_LOG := "res://assets/models/voxel_items_rough_log.json"   # the rough log block (tools/items/rough_log_art.py)
 const VOXEL_PLANKS := "res://assets/models/voxel_items_planks.json"   # the plank building parts (tools/items/plank_parts_art.py)
+const VOXEL_TIMBER := "res://assets/models/voxel_items_timber.json"   # the framed walls (tools/items/timber_frame_art.py)
 const VOXEL_SLATE_ROOF := "res://assets/models/voxel_items_slate_roof.json"   # the roofing slate (tools/items/slate_roof_art.py)
 const VOXEL_IRON_SLATE := "res://assets/models/voxel_items_iron_slate.json"   # iron ores and slate (tools/items/iron_slate_art.py)
 const VOXEL_BOG_IRON := "res://assets/models/voxel_items_bog_iron.json"   # bog iron (tools/items/bog_iron_art.py)
@@ -123,7 +124,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_ROUGH_LOG, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON, VOXEL_CHUTES, VOXEL_COAL, VOXEL_FRUIT_PRESERVES, VOXEL_SAWDUST, VOXEL_CATTLE, VOXEL_IRON_TOOLS]:
+		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_ROUGH_LOG, VOXEL_TIMBER, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON, VOXEL_CHUTES, VOXEL_COAL, VOXEL_FRUIT_PRESERVES, VOXEL_SAWDUST, VOXEL_CATTLE, VOXEL_IRON_TOOLS]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:

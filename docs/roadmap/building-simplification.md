@@ -239,7 +239,8 @@ What a probe of main found (2026-12-28, not committed):
   Checks: `tests/smoke_rough_parts.gd`.
 - **Wood type on building blocks (asked for by Block, 2026-12-28: "all wood building materials should have color and texture to match the tree they come from"; picked "Tint per wood, all wood blocks"): first draft on branch `claude/project-thread-1owzwu` (pull request 1124), next step Block's look at the picture of every wood.**
   The log, rough log, plank, floor and stair blocks have one state per wood (a `wood` property), taken from the stack they were placed from and kept when taken down; each wood has its own colour, and a rough log shows the tree's own bark.
-  Not yet: item icons, ground models and held models by wood, other wooden parts (doors, beams, posts, ladders, the timber house's frame walls), and a different grain pattern per wood.
+  The timber house's three framed walls (pull request 1074) take their wood too: the frame, braces and pegs are recoloured and the daub filling stays.
+  Not yet: item icons, ground models and held models by wood, other wooden parts (doors, beams, posts, ladders), and a different grain pattern per wood.
   Checks: `tests/smoke_wood_blocks.gd`.
 - **Varied-house test: not started.**
   L-shape, two storeys, round hut, overhang, mixed materials and odd roofs, each tried on main, with a picture of every house that worked or failed and a list of the rules that got in the way.

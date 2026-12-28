@@ -280,7 +280,9 @@ static func reload_textures() -> bool:
 ## (data/blocks.json); `wood_looks` groups the types that look alike:
 ## {"types": [textures.json block keys], "top", "side", "bottom": [neutral grain
 ## pictures, grey about WOOD_BASE], "shade": {"top", "side", "bottom": factor on
-## the wood's colour}, "side_by_wood": {wood: picture}}. `wood_colours` gives
+## the wood's colour}, "side_by_wood": {wood: picture}, "faces_by_wood": {wood:
+## {"top", "side", "bottom": [pictures]}} (a wood's own ready-coloured pictures,
+## drawn untinted; "strip#3" is the fourth tile of a strip of tiles)}. `wood_colours` gives
 ## each wood's colour as drawn. A wood's states take the group's pictures and a
 ## per-face tint (the colour over the grey, in light, so a wood reads as that
 ## colour); a picture named "entities:NAME" is an entity texture (the tree's own
@@ -298,6 +300,7 @@ static func _wood_looks(data: Dictionary, table: PackedInt32Array, images: Array
 			faces.append(_wood_range(g.get(face, []), images, names, ranges, block_dir, entity_dir, tile, white, errors))
 		var shade: Dictionary = g.get("shade", {})
 		var by_wood: Dictionary = g.get("side_by_wood", {})
+		var faces_by_wood: Dictionary = g.get("faces_by_wood", {})
 		for key in g.get("types", []):
 			var m := GameData.voxel_id(key)
 			if m <= 0:
@@ -314,7 +317,10 @@ static func _wood_looks(data: Dictionary, table: PackedInt32Array, images: Array
 				for fi in FACES.size():
 					var r: Vector2i = faces[fi]
 					var tint := _wood_tint(Color(float(c[0]), float(c[1]), float(c[2])) * float(shade.get(FACES[fi], 1.0)))
-					if fi == 1 and by_wood.has(wood):
+					if faces_by_wood.has(wood):   # the wood's own pictures, drawn untinted
+						r = _wood_range((faces_by_wood[wood] as Dictionary).get(FACES[fi], []), images, names, ranges, block_dir, entity_dir, tile, white, errors)
+						tint = 0xFFFFFF | (1 << 24)
+					elif fi == 1 and by_wood.has(wood):
 						r = _wood_range([by_wood[wood]], images, names, ranges, block_dir, entity_dir, tile, white, errors)
 						tint = 0xFFFFFF | (1 << 24)
 					table[st * STRIDE + fi * 2] = r.x
@@ -329,14 +335,36 @@ static func _wood_range(list: Array, images: Array[Image], names: Array[String],
 		return ranges[rk]
 	var first := images.size()
 	for n in list:
-		var path := block_dir + String(n) + ".png"
+		var path := block_dir + String(n).get_slice("#", 0) + ".png"
 		if String(n).begins_with("entities:"):
 			path = entity_dir + String(n).trim_prefix("entities:") + ".png"
-		var img := _load_block_image(path, tile, errors)
+		var img: Image
+		if String(n).contains("#"):   # "strip#3": the fourth tile of a picture of tiles side by side
+			img = _load_strip_tile(path, int(String(n).get_slice("#", 1)), tile, errors)
+		else:
+			img = _load_block_image(path, tile, errors)
 		images.append(img if img != null else white)
 		names.append(String(n))
 	ranges[rk] = Vector2i(first, list.size())
 	return ranges[rk]
+
+
+static func _load_strip_tile(path: String, index: int, tile: int, errors: Array[String]) -> Image:
+	if not ResourceLoader.exists(path):
+		errors.append("textures.json: missing image %s" % path)
+		return null
+	var img = load(path)
+	if not img is Image:
+		errors.append("%s must be imported as Image (see its .import file)" % path)
+		return null
+	var src: Image = img
+	if (index + 1) * tile > src.get_width() or src.get_height() != tile:
+		errors.append("%s has no tile %d of %dx%d" % [path, index, tile, tile])
+		return null
+	var im := src.get_region(Rect2i(index * tile, 0, tile, tile))
+	if im.has_mipmaps():
+		im.clear_mipmaps()
+	return im
 
 
 ## The packed tint (see the mesh table) that turns a WOOD_BASE grey into

@@ -64,6 +64,7 @@ Systems, one file each:
 - [Grindstones](grindstones.md): the treadle grindstone and the powered grindstone belted to a drive, grinding a worn ground stone, bronze or iron edge keen by holding right click, copper and knapped edges refused (`Grindstones`, `request_grind`).
 - [Ground stone axes and adzes](ground-stone.md): sandstone slabs, ground axes and adzes, hewing.
 - [Haulers: travois and sledge](haulers.md): travois and sledge, hitching, lashed logs.
+- [Hand moves](hand-moves.md): stakes, snares, torches, fire drills and the first stone tools worked by sweeping from mark to mark on the piece, on the ground or held up in the hands, each place changing as it is worked (`HandMoves`, `HandMoveModels`, `HandJoinView`), first draft on branch `claude/project-thread-pldxbi` (pull request 1091).
 - [Harpoon on a line](harpoon-lines.md): a barbed harpoon thrown on a 15 m rope that holds a struck seal or big fish, tiring it, hauled in by holding right click, snapping if pulled too hard, the line drawn to the animal (`HarpoonLines`, `HarpoonLineViews`).
 - [Healing remedies](remedies.md): remedy items, mending and easing.
 - [Hide work and clothing](hide-work-and-clothing.md): pelts to rawhide, fur and leather, clothing, rain gear, fur treatment, M4.1 leftovers.
@@ -140,6 +141,7 @@ Systems, one file each:
 - [Under water](underwater-view.md): the view with the eye under the surface: murk by water and depth, the surface and its window of sky from below, light rippling over the bed (`UnderwaterView`, `WorldLighting.under`).
 - [The Update button](updates.md): the start screen's Update button, which copies can update themselves (launcher copies from Block's signed playtest builds, exported builds from an unlisted signed link, a developer's clone on main pulling it with git), signed updates and the signing run (`GameUpdate.read_signed_feed`, `sign-update.yml`), the playtest launcher (`GameUpdate`, `UpdateCheck`).
 - [Tidal weirs](tidal-weirs.md): low dry stone walls fitted on the sea flats at low water, in arms leading to a basket trap or net that catches more on the falling tide (`TidalWeirs`).
+- [Timber house](timber-house.md): the copper age framed walls cut with a copper chisel, and what makes a closed room a timber house (`TimberHouse`).
 - [Torches and lamps](lights.md): torches and fat lamps, held light, snuffing, relighting, lighting one set in the ground from a fire starter (`TorchLighting`).
 - [Trail markers](trail-markers.md): cairns of stacked stones, marker sticks with a tie, blazes cut into bark, each pointing the way, a torch set in one for night, the live minimap pointing home (`TrailMarkers`, `MarkerVoxels`, `BlazeViews`).
 - [Trees, tree shapes and felling](trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber, felled stumps sending up coppice shoots a few seasons later (`StumpShoots`).

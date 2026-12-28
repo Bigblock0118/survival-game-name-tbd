@@ -7,7 +7,7 @@ extends RefCounted
 ## wood its own tint (and the tree's own bark on a rough log's side). Own file,
 ## found by the step finder: `t` is the smoke test.
 
-const TYPES := ["log_block", "rough_log_block", "plank_block", "plank_floor", "wooden_stairs"]
+const TYPES := ["log_block", "rough_log_block", "plank_block", "plank_floor", "wooden_stairs", "framed_wall", "framed_braced_wall", "framed_plank_wall"]
 
 
 static func _woods() -> Array[String]:
@@ -78,7 +78,7 @@ static func _tints(t) -> void:
 			var s := Shapes.with_wood(plain, wd)
 			var side: int = tex[s * S + T + 1]
 			all_tinted = all_tinted and side != 0 and tex[s * S + 3] > 0 and tex[s * S + T] != 0 and tex[s * S + T + 2] != 0
-			tints[side] = true
+			tints[side * 100000 + tex[s * S + 2]] = true   # its tint and its side picture
 		t.check(all_tinted, "every wood's %s is drawn with its picture and a tint" % tn)
 		if tn != "rough_log_block":
 			t.check(tints.size() >= 14, "%s: the woods are tinted differently (%d looks)" % [tn, tints.size()])
@@ -93,6 +93,10 @@ static func _tints(t) -> void:
 	var r_plain := BlockRegistry.state_of("rough_log_block")
 	t.check(tex[r_oak * S + 2] != tex[r_plain * S + 2] and tex[r_oak * S + 2] != tex[r_haz * S + 2], "an oak rough log's side is the oak's own bark picture")
 	t.check(tex[r_oak * S + T + 1] == (0xFFFFFF | (1 << 24)), "the bark is drawn untinted")
+	# A framed wall's frame is its wood's own picture (the daub stays): every wood a different one.
+	var f_oak := Shapes.with_wood(BlockRegistry.state_of("framed_wall"), "oak")
+	var f_birch := Shapes.with_wood(BlockRegistry.state_of("framed_wall"), "birch")
+	t.check(tex[f_oak * S + 2] != tex[f_birch * S + 2] and tex[f_birch * S + 3] == 2, "a birch framed wall has its own two side pictures, not oak's")
 	# The mesher turns a tint into the vertex colour.
 	var shade := PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
 	var col: Color = ChunkMesher._col(PackedColorArray([Color.WHITE]), PackedInt32Array([0]), shade, tex, p_birch, 0, 1.0)
