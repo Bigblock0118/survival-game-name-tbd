@@ -65,8 +65,14 @@ func _process(delta: float) -> void:
 			(_cols[id] as Node).queue_free()
 			_cols.erase(id)
 	var g := _drift()
+	var bands_d: Dictionary = authority.settlements.get("bands", {})
 	for id in want:
 		var col: Dictionary = want[id]
+		var rec: Dictionary = bands_d.get(id, {})
+		if SettlementGrowth.is_abandoned(rec):
+			if _cols.has(id):
+				(_cols[id] as CPUParticles3D).emitting = false
+			continue
 		if not _cols.has(id):
 			if _mesh == null:
 				_mesh = puff_mesh()
