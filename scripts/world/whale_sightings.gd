@@ -11,17 +11,21 @@ extends Node3D
 ##
 ## A view only: no entity, nothing saved, nothing sent in co-op (each
 ## machine draws its own). It reads only the sea's place from the seed
-## (Sea.shore_dist) and the tide, never blocks. One whale at a time: three
-## meshes and one blow, sharing two materials.
+## (Sea.shore_dist) and the tide, never blocks. One whale at a time: its
+## small-voxel model (SeaModels; Kyle, 2026-12-28, of the plain cone it was
+## before: "the model is horrible"), two meshes sharing a material, and one
+## blow. Its tail bends down behind it, so the back rolls over in an arc.
 ## Numbers in data/animals.json "whale_sightings".
 
 const CHECK_S := 1.0
+## The model each kind is drawn with, and how high the model's back stands
+## over its middle, as a share of its length.
+const MODELS := {"minke": ["minke_whale", 0.09], "fin": [SeaModels.FAR_OUT, 0.062]}
 
 var authority: GameAuthority
 var focus_node: Node3D
 var _whale: Node3D
-var _back: MeshInstance3D
-var _fin: MeshInstance3D
+var _tail: Node3D
 var _blow: CPUParticles3D
 var _state := {}       # the whale swimming by now: pos, dir, kind, rises left, clock
 var _wait := 20.0      # seconds until the next whale is looked for
@@ -97,10 +101,10 @@ func _start() -> void:
 	var ang := _rng.randf() * TAU
 	var rises: Array = c.get("rises", [3, 6])
 	var ss: Array = c.get("surface_s", [9.0, 14.0])
-	_state = {"pos": p, "dir": Vector2(cos(ang), sin(ang)), "body_m": float(kd.get("length", 7.5)),
+	_state = {"pos": p, "dir": Vector2(cos(ang), sin(ang)), "body_m": float(kd.get("length", 7.5)), "kind": kind,
 		"blow": float(kd.get("blow_m", 1.5)), "left": _rng.randi_range(int(rises[0]), int(rises[1])),
 		"t": 0.0, "every": _rng.randf_range(float(ss[0]), float(ss[1]))}
-	_build(float(_state["body_m"]), float(_state["blow"]))
+	_build(kind, float(_state["body_m"]), float(_state["blow"]))
 
 
 ## Move the whale on and roll it through the surface while it is up.
@@ -122,14 +126,16 @@ func _swim(delta: float) -> void:
 	var dir: Vector2 = _state["dir"]
 	var yaw := atan2(dir.x, dir.y)
 	if t < up_s:
-		# Rolling over: the back rises out of the water and sinks forward
-		# again, the head down first and the fin showing last.
+		# Rolling over: the head breaks the surface first, then the back shows
+		# as far as the fin, and it sinks forward with its tail bent under.
 		var u := t / up_s
 		_whale.visible = true
-		var h := sin(u * PI) * body_m * 0.06
-		WorldOrigin.place(_whale, Vector3(p.x, _surface_y() - body_m * 0.04 + h, p.y))
-		_whale.rotation = Vector3(lerpf(-0.18, 0.22, u), yaw, 0.0)
-		_fin.visible = u > 0.35
+		var back := float((MODELS.get(str(_state["kind"]), MODELS["minke"]) as Array)[1]) * body_m
+		var show := lerpf(-0.6, 0.85, sin(u * PI)) * back   # how much of its back is out of the water
+		WorldOrigin.place(_whale, Vector3(p.x, _surface_y() + show - back, p.y))
+		_whale.rotation = Vector3(lerpf(-0.2, 0.2, u), yaw, 0.0)
+		if _tail != null:
+			_tail.rotation.x = lerpf(-0.05, -0.4, u)
 		WorldOrigin.place(_blow, Vector3(p.x + dir.x * body_m * 0.3, _surface_y(), p.y + dir.y * body_m * 0.3))
 		if u < 0.15 and not _blow.emitting:
 			_blow.restart()
@@ -144,47 +150,22 @@ func _end() -> void:
 	if _blow != null:
 		_blow.queue_free()
 	_whale = null
+	_tail = null
 	_blow = null
 	var gs: Array = cfg().get("gap_s", [50.0, 200.0])
 	_wait = _rng.randf_range(float(gs[0]), float(gs[1]))
 
 
-## The whale's look: a long dark back with a paler flank line (only the top
-## of the body ever shows), a small hooked fin two thirds back, and its blow.
-func _build(body_m: float, blow_m: float) -> void:
+## The whale's look: the small-voxel model of its kind, `body_m` long, and
+## its blow.
+func _build(kind: String, body_m: float, blow_m: float) -> void:
 	_whale = Node3D.new()
 	_whale.name = "Whale"
 	add_child(_whale)
-	var dark := _mat(Color(0.12, 0.13, 0.15))
-	_back = MeshInstance3D.new()
-	var bm := CapsuleMesh.new()
-	bm.radius = body_m * 0.09
-	bm.height = body_m
-	bm.radial_segments = 12
-	bm.rings = 4
-	_back.mesh = bm
-	_back.material_override = dark
-	_back.rotation = Vector3(PI * 0.5, 0.0, 0.0)
-	_whale.add_child(_back)
-	_fin = MeshInstance3D.new()
-	var fm := PrismMesh.new()
-	fm.size = Vector3(body_m * 0.012, body_m * 0.05, body_m * 0.06)
-	fm.left_to_right = 0.1
-	_fin.mesh = fm
-	_fin.material_override = dark
-	_fin.position = Vector3(0.0, body_m * 0.1, -body_m * 0.18)
-	_whale.add_child(_fin)
+	_tail = SeaModels.swimmer(_whale, str((MODELS.get(kind, MODELS["minke"]) as Array)[0]), body_m)
 	_whale.visible = false
 	_blow = blow(blow_m)
 	add_child(_blow)
-
-
-static func _mat(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 0.35
-	m.metallic_specular = 0.6
-	return m
 
 
 ## The blow: a short, pale column of spray that rises blow_m and drifts off.
