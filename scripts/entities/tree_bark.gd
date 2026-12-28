@@ -22,14 +22,22 @@ const BANDS := 16
 const NEAR_AXIS := 1.0
 
 
-## The pack model entry for a standing tree drawn from one ("tree.<species>" in
+## The pack model entry for a standing tree drawn from one: a voxel tree
+## ("tree.<species>~<n>", VoxelTrees) or an older one ("tree.<species>" in
 ## data/textures.json), or {} when it is built by TreeModels (no pack or no far
 ## view: the same test the views make).
 static func pack(e: Dictionary) -> Dictionary:
-	var m := BlockTextures.model("tree." + str(e.get("species", "")))
+	var m := BlockTextures.model(pack_key(e))
 	if m.is_empty() or not m.has("impostor"):
 		return {}
 	return m
+
+
+## The model key of a standing tree: its voxel shape, or its species' own.
+static func pack_key(e: Dictionary) -> String:
+	var species := str(e.get("species", ""))
+	var key := VoxelTrees.model_key(species, int(e.get("id", 0)))
+	return key if key != "" else "tree." + species
 
 
 ## Where a pack tree stands: scaled to the tree's height (by the full model,
@@ -69,6 +77,8 @@ static func profile(path: String) -> Array:
 	var mesh := ModelMeshes.merged(path)
 	if mesh != null:
 		for s in mesh.get_surface_count():
+			if VoxelTrees.is_voxel(path) and (mesh as ArrayMesh).surface_get_name(s) != "trunk":
+				continue
 			for v in (mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 				var b := floori(v.y / BAND)
 				if b < 0 or b >= BANDS:

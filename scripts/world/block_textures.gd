@@ -206,6 +206,10 @@ static func reload_textures() -> bool:
 						imp_ok = false
 				if imp_ok:
 					lists["impostor"] = imp
+			# A voxel tree's trunk as cut (VoxelTrees): its middle x and z and
+			# its radius, so nothing has to look for it among the points.
+			if kind == "tree" and entry.has("trunk"):
+				lists["trunk"] = [float(entry["trunk"][0]), float(entry["trunk"][1]), float(entry["trunk"][2])]
 			# Where its trunk may be widened (TreeGirth): full below the first
 			# height, none above the second, in model units.
 			if kind == "tree" and entry.has("girth"):
