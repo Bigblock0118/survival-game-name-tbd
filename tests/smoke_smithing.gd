@@ -195,6 +195,9 @@ static func _carry(t, a: GameAuthority, fid: int, anvil: int) -> void:
 	t.check(r.get("action", "") == "lay_in_fire" and int(w.get("in_fire", -1)) == fid and a.count_item(1, "copper_bar") == 0, "a right click lays a bar in the forge's coals (%s)" % r.get("reason", ""))
 	if w.is_empty():
 		return
+	var bed := (fe["pos"] as Vector3).y + ForgeModels.TOP - ForgeModels.BOWL_D + ForgeModels.CELL * 2.0   # the glowing coals' top
+	var bar := SmithModels.aabb(w)
+	t.check(bar.position.y < bed and bar.end.y > bed + 0.02, "it lies in the coals and shows above them (%.3f to %.3f, the coals to %.3f)" % [bar.position.y, bar.end.y, bed])
 	# Aimed at as a player does: the bar in the coals, though the hearth's box
 	# is round it, and the hearth itself beside the bar.
 	var eye := (fe["pos"] as Vector3) + Vector3(0.6, 1.65, -1.4)
