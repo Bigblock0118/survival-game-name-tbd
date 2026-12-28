@@ -113,7 +113,7 @@ static func _inventory(t, a: GameAuthority, player: Player) -> void:
 		inv["hotbar"][i] = null
 	inv["offhand"] = [null]
 	inv["back"] = [null]
-	inv["hotbar"][0] = {"item": "stick", "count": 4}
+	inv["hotbar"][0] = {"item": "stick", "count": 4, "q": 60.0}
 	inv["hotbar"][1] = null
 	a.request_select(1, 0)
 	var panel := InventoryPanel.new()
@@ -160,7 +160,7 @@ static func _inventory(t, a: GameAuthority, player: Player) -> void:
 	pad.cancel()
 	t.check(pad.carry == "" and int(a.inventory(1)["hotbar"][1]["count"]) == 3, "B puts the stack back where it was")
 	# LB or RB sends across: with no basket there is nowhere to go, with one it goes in.
-	a.inventory(1)["back"] = [{"item": "stick_basket", "count": 1, "contents": [null, null, null, null, null, null]}]
+	a.inventory(1)["back"] = [{"item": "bark_basket", "count": 1, "q": 60.0, "contents": [null, null, null, null, null, null]}]
 	panel.refresh()
 	_lay_out(panel)
 	pad.send_across(slots["hotbar:1"])
@@ -211,11 +211,11 @@ static func _inventory(t, a: GameAuthority, player: Player) -> void:
 static func _list(t) -> void:
 	var pages := HUD.help_pages()
 	var first := HUD.help_pages(true)
-	t.check(str(pages[-1][0]) == "Controller" and str(first[0][0]) == "Controller" and first.size() == pages.size(),
-		"F1 has a controller page: last with the keyboard, first with a pad in use")
-	var text := str(pages[-1][1])
-	t.check(text.contains("Left stick") and text.contains("previous hotbar slot") and text.contains("opens as a wheel") and text.contains("picks a stack up"),
-		"it lists the pad's buttons, the hotbar wheel and the inventory")
+	t.check(str(pages[-2][0]) == "Controller" and str(first[0][0]) == "Controller" and first.size() == pages.size(),
+		"F1 has controller pages: last with the keyboard, first with a pad in use")
+	var text := str(pages[-2][1]) + "\n" + str(pages[-1][1])
+	t.check(text.contains("left stick walks") and text.contains("previous hotbar slot") and text.contains("opens as a wheel") and text.contains("picks a stack up"),
+		"they list the pad's buttons, the hotbar wheel and the inventory")
 	var cfg := PadInput.load_config()
 	var bare: Array[String] = []
 	for table in ["play", "play_layer"]:
@@ -224,6 +224,10 @@ static func _list(t) -> void:
 				bare.append(str(cfg[table][b]))
 	t.check(bare.is_empty(), "every binding in data/controls.json is said in words on that page %s" % str(bare))
 	var widest := 0
-	for line in text.split("\n"):
-		widest = maxi(widest, line.length())
-	t.check(widest <= 80, "no line of it runs past the panel (%d characters)" % widest)
+	var tallest := 0
+	for i in [-2, -1]:
+		var lines := str(pages[i][1]).split("\n")
+		tallest = maxi(tallest, lines.size())
+		for line in lines:
+			widest = maxi(widest, line.length())
+	t.check(widest <= 80 and tallest <= 18, "each page fits the panel (%d lines, %d characters at most)" % [tallest, widest])

@@ -784,14 +784,14 @@ func help_page() -> int:
 
 
 ## The F1 help split into pages: [[title, text], ...] at each "## " line, and
-## the pad's buttons as a page of their own (PadHelp), first or last.
+## the pad's buttons as pages of their own (PadHelp), first or last.
 static func help_pages(pad_first := false) -> Array:
 	var out := []
 	for chunk in HELP.split("## ", false):
 		var nl := chunk.find("\n")
 		out.append([chunk.substr(0, nl).strip_edges(), chunk.substr(nl + 1).strip_edges()])
-	out.insert(0 if pad_first else out.size(), PadHelp.page())
-	return out
+	var pad := PadHelp.pages()
+	return pad + out if pad_first else out + pad
 
 
 func toggle_perf() -> void:

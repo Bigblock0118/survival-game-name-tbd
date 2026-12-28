@@ -44,7 +44,7 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
   It acts as the button comes up, so holding A or RT and moving the stick still drags.
   Carrying, X puts one down and B (Esc) puts the stack back; LB or RB (the `PageUp` and `PageDown` they already send) is Shift+click.
   Only clicks with `PadInput.SYNTH_DEVICE` are read, so the mouse drags as before.
-- F1 has a controller page (`PadHelp`, `scripts/ui/pad_help.gd`), made from `data/controls.json` with the pad's button names; it is last, or first while the pad is in use, and View and Menu together open F1.
+- F1 has two controller pages (`PadHelp`, `scripts/ui/pad_help.gd`), made from `data/controls.json` with the pad's button names; they are last, or first while the pad is in use, and View and Menu together open F1.
 
 - A binding can be a chord such as `Shift+mouse_right`: its keys go down first and come up last, as a keyboard does it (`PadInput._send`; Block, 2026-12-26).
   Layer + LT is Shift+right click, which places or lays where plain right click (LT) now picks up what lies on the ground.
