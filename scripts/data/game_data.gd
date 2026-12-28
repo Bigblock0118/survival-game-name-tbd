@@ -1371,9 +1371,23 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for sp in hb.get("leading", {}).get("flock", []):
 		if not (hb.get("eats", {}) as Dictionary).has(sp):
 			errors.append("animals.json husbandry leading flock: '%s' needs foods in eats" % sp)
-	for it in [Leading.HALTER, Leading.YOKE]:
+	for k in ["tame", "loads", "full_mult"]:
+		if float(hb.get("leading", {}).get("pack", {}).get(k, 0.0)) <= 0.0:
+			errors.append("animals.json husbandry leading pack: %s must be above 0" % k)
+	for it in Leading.GEAR:
 		if not items.has(it):
 			errors.append("animals.json husbandry leading: the '%s' item is missing" % it)
+	for it in items:
+		var ct: Dictionary = (items[it] as Dictionary).get("container", {}).get("haul", {}).get("cart", {})
+		if ct.is_empty():
+			continue
+		if not items.has(Carts.WHEEL) or float(ct.get("step_m", 0.0)) <= 0.0 or int(ct.get("wheels", 0)) <= 0:
+			errors.append("%s haul cart: needs a '%s' item, and wheels and step_m above 0" % [it, Carts.WHEEL])
+		if float(ct.get("climb_m", 0.0)) < float(ct.get("step_m", 0.0)) or float((items[it]["container"]["haul"] as Dictionary).get("ground", {}).get("full_step", 0.0)) <= 0.0:
+			errors.append("%s haul cart: climb_m must be at least step_m, and ground needs a full_step above 0" % it)
+		for b in (ct.get("road", []) as Array) + (ct.get("mud", []) as Array):
+			if BlockRegistry.id(str(b)) < 0:
+				errors.append("%s haul cart: unknown block '%s'" % [it, b])
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):

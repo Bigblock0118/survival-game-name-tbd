@@ -645,17 +645,20 @@ static func _step_mode(step_t: PackedByteArray, pad: PackedInt32Array, coff: Pac
 ## sod wall it is. A wall made of model panels fills its own gaps
 ## (`BuildingJoins`), and a roof on posts or rafters stays open. A piece with
 ## another roof piece beside it (the way the roof runs on, or down the slope)
-## has no eave or gable end there.
+## has no eave or gable end there. A whole wall block piece (log, plank or
+## framed wall; `_wall_full`) is a built wall too.
 static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
-		ii: PackedInt32Array, normals: PackedVector3Array, pad: PackedInt32Array, op: PackedByteArray,
+		ii: PackedInt32Array, normals: PackedVector3Array, pad: PackedInt32Array, op: PackedByteArray, shp: PackedInt32Array,
 		roof_kind: PackedByteArray, wall: PackedByteArray, p: int, bpos: Vector3, slopes: PackedFloat32Array, first: int, count: int,
-		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, h: int) -> void:
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, h: int,
+		box_first: PackedInt32Array, box_count: PackedInt32Array, boxes: PackedFloat32Array) -> void:
 	var mb: int = pad[p - P2]
 	if mb == GRASS and p >= 2 * P2 and pad[p - 2 * P2] == CUT_SOD:
 		mb = CUT_SOD
-	if mb <= AIR or mb == SUBDIV or mb >= op.size() or op[mb] != 1:
+	if not _wall_full(mb, op, shp, box_first, box_count, boxes):
 		return
-	var built := mb < wall.size() and wall[mb] == 1
+	# A whole-wall piece is laid by hand, never natural ground.
+	var built := (mb < shp.size() and shp[mb] > 0) or (mb < wall.size() and wall[mb] == 1)
 	var best := -1
 	var area := 0.0
 	for k in count:
@@ -686,7 +689,7 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		var n: int = pad[p + e_off - dy * P2]
 		if n > AIR and n != SUBDIV and n < roof_kind.size() and roof_kind[n] == 3:
 			e_near = false
-		if dy == 0 and n > AIR and n != SUBDIV and n < op.size() and op[n] == 1:
+		if dy == 0 and _wall_full(n, op, shp, box_first, box_count, boxes):
 			e_near = false   # a wall right beside it hides the strip
 	if e_near:
 		var yl := lo.y + (rise if low_hi else 0.0)
@@ -709,7 +712,7 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 	for e in 2:
 		var end_off: int = cross if e == 0 else -cross
 		var n2: int = pad[p + end_off]
-		if n2 > AIR and n2 != SUBDIV and n2 < op.size() and (op[n2] == 1 or (n2 < roof_kind.size() and roof_kind[n2] == 3)):
+		if _wall_full(n2, op, shp, box_first, box_count, boxes) or (n2 > AIR and n2 != SUBDIV and n2 < roof_kind.size() and roof_kind[n2] == 3):
 			continue
 		if n2 == SUBDIV:
 			continue
@@ -725,6 +728,21 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		else:
 			pts = [Vector3(ca, 0.0, edge), Vector3(cb, 0.0, edge), Vector3(cb, yb, edge), Vector3(ca, ya, edge)]
 		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, pts, d, colors, side_as, shade, tex, mb, h)
+
+
+## Does block `m` fill its cell as a wall: a full, opaque block, or a whole
+## wall block piece (one box as big as the block: log, plank, framed walls)?
+static func _wall_full(m: int, op: PackedByteArray, shp: PackedInt32Array, box_first: PackedInt32Array,
+		box_count: PackedInt32Array, boxes: PackedFloat32Array) -> bool:
+	if m <= AIR or m == SUBDIV or m >= op.size():
+		return false
+	if shp[m] <= 0:
+		return op[m] == 1
+	if m >= box_count.size() or box_count[m] != 1:
+		return false
+	var i := box_first[m] * 6
+	return boxes[i] <= 0.0 and boxes[i + 1] <= 0.0 and boxes[i + 2] <= 0.0 \
+		and boxes[i + 3] >= 1.0 and boxes[i + 4] >= 1.0 and boxes[i + 5] >= 1.0
 
 
 ## The low strip of plain earth (`mb`, what the ground's sides show) along the
@@ -756,14 +774,17 @@ static func _ground_strip(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pa
 		else:
 			var z := b.z if d == 4 else a.z
 			pts = [Vector3(a.x, a.y, z), Vector3(b.x, a.y, z), Vector3(b.x, b.y, z), Vector3(a.x, b.y, z)]
-		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, pts, d, colors, side_as, shade, tex, mb, h)
+		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, pts, d, colors, side_as, shade, tex, mb, h, false)
 
 
 ## One face of a roof infill: four points in the block's own space, drawn with
-## block `mb`'s texture for face `d`.
+## block `mb`'s texture for face `d`. Drawn from both sides: a wall's infill
+## stands in the roof's cell, so from indoors it is seen from behind. The
+## ground strip and a carried-up post are closed, so they ask for the outer
+## side only.
 static func _infill_quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
 		ii: PackedInt32Array, normals: PackedVector3Array, bpos: Vector3, pts: Array, d: int, colors: PackedColorArray,
-		side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int) -> void:
+		side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int, both_sides := true) -> void:
 	var base := vv.size()
 	var col := _col(colors, side_as, shade, tex, mb, d, 1.0)
 	var uv := Vector2(_layer(tex, mb, d, h), 0.0)
@@ -775,12 +796,17 @@ static func _infill_quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		nn.append(normals[d])
 		cc.append(col)
 		uu.append(uv)
-	ii.append(base)
-	ii.append(base + 1)
-	ii.append(base + 2)
-	ii.append(base)
-	ii.append(base + 2)
-	ii.append(base + 3)
+	for k in [0, 1, 2, 0, 2, 3]:
+		ii.append(base + k)
+	if not both_sides:
+		return
+	for q in 4:
+		vv.append(bpos + (pts[q] as Vector3))
+		nn.append(-normals[d])
+		cc.append(col)
+		uu.append(uv)
+	for k in [4, 6, 5, 4, 7, 6]:
+		ii.append(base + k)
 
 
 ## A post under a straight roof piece is drawn on up to the slab, so it carries
@@ -828,7 +854,7 @@ static func _post_up(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedC
 		var ya := maxf(0.0, tops[k])
 		var yb := maxf(0.0, tops[(k + 1) % 4])
 		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, [Vector3(a.x, 0.0, a.y), Vector3(b.x, 0.0, b.y), Vector3(b.x, yb, b.y), Vector3(a.x, ya, a.y)],
-			[5, 0, 4, 1][k], colors, side_as, shade, tex, mb, h)
+			[5, 0, 4, 1][k], colors, side_as, shade, tex, mb, h, false)
 
 
 ## Faces of a shape block's sloped slabs (rafters, roofs): boxes sheared
@@ -1506,8 +1532,8 @@ static func build(snap: Dictionary) -> Dictionary:
 					_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, slopes, slope_first[m], slope_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					if m < roof_kind.size() and roof_kind[m] == 3:
-						_roof_infill(ov, on, oc, ou, oi, normals, pad, op, roof_kind, wall, p, bpos, slopes, slope_first[m], slope_count[m],
-							colors, side_as, shade, tex, _hash(wx0 + x, wy0 + y, wz0 + z))
+						_roof_infill(ov, on, oc, ou, oi, normals, pad, op, shp, roof_kind, wall, p, bpos, slopes, slope_first[m], slope_count[m],
+							colors, side_as, shade, tex, _hash(wx0 + x, wy0 + y, wz0 + z), box_first, box_count, boxes)
 					continue
 				if shp[m] > 0 and m < roof_kind.size() and (roof_kind[m] == 1 or roof_kind[m] == 2):
 					# A ridge cap below the roof edges beside it: close the ridge.
