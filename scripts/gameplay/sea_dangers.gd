@@ -23,6 +23,9 @@ extends RefCounted
 ## the vitals, one at a time, the worse kept), slowing a stung foot; another
 ## sting while one is still hurting hurts more. Numbers in
 ## data/survival.json "sea_stings" and on each species' "stings".
+## The adder (Kyle, 2026-12-28) bites the same way on land (its "stings" with
+## "on_land"), after a hiss as a warning.
+##
 ## Called from Animals.step (each species with "stings") and the survival
 ## tick (the weever), on the host.
 
@@ -57,11 +60,14 @@ static func touch(a: GameAuthority, e: Dictionary) -> void:
 			continue
 		var pp: Vector3 = a.players[pid]["pos"]
 		var d := _reach_d(pp, pos)
-		if d > maxf(reach, float(st.get("shuffle_m", 0.0))):
+		if d > maxf(maxf(reach, float(st.get("shuffle_m", 0.0))), float(st.get("warn_m", 0.0))):
 			continue
-		if PlayerSurvival.water_depth(a, pid) <= 0.0:
+		if not bool(st.get("on_land", false)) and PlayerSurvival.water_depth(a, pid) <= 0.0:
 			continue   # only in the water with it
-		if float(st.get("shuffle_m", 0.0)) > 0.0 and AnimalSenses.sneaking(a, pid) and e.get("state", "") != "flee":
+		if st.has("warns") and d > reach and a.clock.hours >= float(e.get("warned_h", -1.0)):
+			e["warned_h"] = a.clock.hours + 0.5   # the adder hisses before it bites
+			a.feedback.emit(pid, str(st["warns"]))
+		if float(st.get("shuffle_m", 0.0)) > 0.0 and AnimalSenses.sneaking(a, pid) and d <= float(st["shuffle_m"]) and e.get("state", "") != "flee":
 			Animals.scare(a, e, pp, Animals.scare_hours(e))   # shuffled up: it glides off (question 5111)
 			continue
 		if d > reach or a.clock.hours < float(e.get("stung_h", -1.0)):

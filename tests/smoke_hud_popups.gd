@@ -91,6 +91,9 @@ static func _card(t) -> void:
 	hud._process(0.2)
 	var vs: Vector2 = hud._root.get_viewport_rect().size
 	t.check(hud._tips_box.position.x + hud._tips_box.size.x >= vs.x - 20.0, "the card is on the right")
+	hud.pin_box.show_view({"title": "Stone axe", "lines": ["Knap a head."], "icon": "stick"})
+	hud._process(0.2)
+	t.check(hud._tips_box.position.y + hud._tips_box.size.y <= hud.pin_box.position.y, "the card keeps above the pinned project")
 	var card := StepCard.new(240.0)
 	var both := {"title": "Knife", "pics": [{"item": "stick", "label": "Stick"}], "keys": [["E", "Make it"]]}
 	card.show_step("1. Make a knife from the flake and a stick.", both, 1, 3, "")

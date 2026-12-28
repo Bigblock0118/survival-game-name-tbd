@@ -248,6 +248,7 @@ var _pause: PanelContainer
 var _world_pause_btn: Button
 var _world_pause_note: Label
 var _messages: Array = []    # [Label, time_left, text, times, age]
+var pin_box: HudPin   # the pinned tech tree project, bottom right
 var _clock_panel: HudDateBox   # the date and time box, bottom left
 var _vitals_panel: HudMeters   # the meters, top left
 var _hotbar_plate: PanelContainer
@@ -287,6 +288,8 @@ func _init() -> void:
 	_build_hotbar()
 	_build_messages()
 	_build_minimap()
+	pin_box = HudPin.new()
+	_root.add_child(pin_box)
 	_perf = _label(_root, 13)
 	_perf.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_perf.position = Vector2(-420, 12)
@@ -596,6 +599,19 @@ func _build_pause() -> void:
 	_root.add_child(bug_report)
 
 
+## The pinned project sits in the bottom right corner, above the hotbar row in
+## a window too narrow for both; the sound captions keep above it.
+func _place_pin(vs: Vector2, right: float) -> void:
+	if not pin_box.visible:
+		return
+	pin_box.size = pin_box.get_combined_minimum_size()
+	var at := Vector2(right - pin_box.size.x - 14.0, vs.y - pin_box.size.y - 12.0)
+	if at.x < _bottom.position.x + _bottom.size.x + 16.0:
+		at.y = _bottom.position.y - pin_box.size.y - 16.0
+	pin_box.position = at
+	_captions.position.y = minf(_captions.position.y, at.y - _captions.size.y - 8.0)
+
+
 # --- per frame ---------------------------------------------------------------
 
 func _process(delta: float) -> void:
@@ -666,6 +682,7 @@ func _process_step(delta: float) -> void:
 	_step_tips(delta)
 	_captions.size = _captions.get_combined_minimum_size()
 	_captions.position = Vector2(right - _captions.size.x - 14.0, _bottom.position.y - _captions.size.y - 16.0)
+	_place_pin(vs, right)
 	_place_card(vs, right, delta)
 	_place_thought(vs)
 	# The held item stays readable; it brightens for a moment when it changes.
@@ -676,9 +693,9 @@ func _process_step(delta: float) -> void:
 	_held_use.modulate.a = 0.75 * _held.modulate.a
 
 
-## The card sits in the bottom right corner, above the hotbar row in a window
-## too narrow for both, and never up over the minimap or the F3 overlay. The
-## sound captions keep above it.
+## The card sits in the bottom right corner, above the pinned project when it
+## shows and above the hotbar row in a window too narrow for both, and never up
+## over the minimap or the F3 overlay. The sound captions keep above it.
 func _place_card(vs: Vector2, right: float, delta: float) -> void:
 	if not _tips_box.visible:
 		return
@@ -687,6 +704,8 @@ func _place_card(vs: Vector2, right: float, delta: float) -> void:
 	var floor_y := vs.y - 12.0
 	if x < _bottom.position.x + _bottom.size.x + 16.0:
 		floor_y = _bottom.position.y - 16.0
+	if pin_box.visible:
+		floor_y = minf(floor_y, pin_box.position.y - 8.0)   # the pinned project keeps the corner
 	var y := floor_y - _tips_box.size.y
 	if _minimap.visible:
 		y = maxf(y, _minimap.position.y + _minimap.size.y + 6.0)
