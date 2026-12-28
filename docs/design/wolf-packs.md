@@ -18,5 +18,5 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
 - The crosshair says what a wolf is doing ("following you", "circling", "rushing in", "backing off", "waiting beyond the firelight").
 - Co-op: host only, like every animal step; clients see the wolves move and get `tac` with the entity. No save version change.
 - Numbers: `data/animals.json` `wolf_pack`, checked at startup by `WolfPacks.validate`; question 109601.
-- **LimboAI was tried and left out (Kyle asked for the trial, 2026-12-28).** What was measured and why: [the report](../report/2026-12-28-smarter-wolves.md).
+- **LimboAI was tried and left out (Kyle asked for the trial and then chose our own code for now, 2026-12-28).** What was measured and why: [the report](../report/2026-12-28-smarter-wolves.md).
 - Checks: `tests/smoke_wolf_packs.gd`.

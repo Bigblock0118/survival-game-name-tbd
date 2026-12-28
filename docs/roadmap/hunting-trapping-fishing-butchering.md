@@ -93,6 +93,7 @@ The details are first-draft ideas, and the open choices are under "Open question
 
 **Smarter wolves (asked for by Kyle, 2026-12-28: "lets try teh wolfs", wolves that plan, surround you and back off):** first draft on main (pull request 1096; `WolfPacks`, design in `docs/design/wolf-packs.md`, its numbers question 109601).
 Kyle asked for a trial of the LimboAI plugin for it: it works, but was a little slower than the same plan in our own code and the game's scripts would no longer compile without its library, so no plugin was added (`docs/report/2026-12-28-smarter-wolves.md`).
+**Decided (Kyle, 2026-12-28):** "use are own code for now"; LimboAI may be looked at again later.
 Only wolves changed; the hungry winter wolves (pull request 1057) hunt by the same plan.
 
 

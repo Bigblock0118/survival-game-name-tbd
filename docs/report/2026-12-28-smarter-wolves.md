@@ -31,4 +31,4 @@ The MIT licence lets it go in a game that is sold, on Steam too, as long as its 
 - The co-op build check hashes `data/` only, so it would not notice one player having the plugin and the other not.
 - Not tried: Windows, an exported build, and its editor and debugger windows, which are its real strength and would show what an animal is thinking.
 
-So the wolves are in our own code. LimboAI is worth another look if an enemy's behaviour grows too tangled to read as a list of checks.
+So the wolves are in our own code (decided by Kyle, 2026-12-28: "use are own code for now"). LimboAI is worth another look if an enemy's behaviour grows too tangled to read as a list of checks.
