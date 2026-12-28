@@ -58,4 +58,4 @@ The rest of the iron tools and the building fittings are on branch `claude/proje
 - The spade shoe is nailed onto a wooden spade to make an iron-shod spade.
 - Hinges were already there (iron strap hinges, pull request 987).
 - Brackets brace a level beam about a third longer than it would hold, and strap fittings make an iron-banded plank door or shutter.
-  Block chose what comes in the set; what the fittings do in building was built as recommended on a card that is not yet answered (question 108701, `docs/questions/q108700-iron-tools.md`).
+  Block chose what comes in the set; he also picked what the fittings do in building: longer beams and banded doors (question 108701, `docs/questions/q108700-iron-tools.md`).

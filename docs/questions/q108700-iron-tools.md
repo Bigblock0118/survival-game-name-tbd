@@ -8,7 +8,7 @@ Block chose what comes in the set on a card (2026-12-28: "Full set, forged from 
       (b) Both only make better plank doors and shutters; beam spans stay as they are.
       (c) They are made and stored, and do nothing until a later building round.
       Recommended: (a): iron then changes what you can build, not only a quality number.
-      Asked on a card (2026-12-28); built as (a) until it is answered.
+      **Answered by Block on a card (2026-12-28): (a), longer beams and banded doors, as built.**
 
 108702. **How far do brackets stretch a beam, and how many does it take?**
       Built: two brackets, and the beam's limit multiplied by 1.35 (`data/materials.json` "beams" `brackets`, `bracket_span_mult`).
