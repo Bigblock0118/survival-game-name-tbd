@@ -539,7 +539,8 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 	if not pos.is_finite() or world_paused:
 		return
 	var t0 := Time.get_ticks_usec()
-	authority.update_player_position(pid, pos)
+	if not Arrivals.hold(authority, pid, pos):   # into land not made yet: held until it is (Arrivals)
+		authority.update_player_position(pid, pos)
 	authority.update_player_facing(pid, yaw)
 	FrameTimes.add(CoopBench.FT_REQUESTS, t0)
 
