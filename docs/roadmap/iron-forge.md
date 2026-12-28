@@ -6,7 +6,7 @@ Block answered questions 99801 to 99807 (`docs/questions/q99800-iron-forge.md`) 
 First draft on main (pull request 998): the forge hearth, the stone and iron anvils, iron's working heat, the wooden and iron fans and the trip hammer on iron (`docs/design/forge.md`).
 Block looked at the art previews on 2026-12-27 ("art is good").
 Next step: forge welding (Block, question 99806 (a)).
-The rest of the iron tools and the building fittings are on branch `claude/project-thread-nxbkb6` (below).
+The rest of the iron tools and the building fittings are first drafts on main (pull request 1087, below).
 
 ## What the game has now
 
@@ -50,7 +50,7 @@ The rest of the iron tools and the building fittings are on branch `claude/proje
 - Forging worked by hand in the world instead of clicked through step by step (asked for by Block, 2026-12-28): not designed yet.
   Every forge recipe, this branch's included, is still steps until then.
 
-## The full iron tool set (draft pull request 1087, branch `claude/project-thread-nxbkb6`)
+## The full iron tool set (first draft on main, pull request 1087)
 
 **Decided by Block (2026-12-28), on a card: "Full set, forged from bars"**: an iron saw, chisel, adze, hoe, sickle and spade shoe forged from bars, plus hinges, brackets and strap fittings for building.
 
@@ -59,3 +59,4 @@ The rest of the iron tools and the building fittings are on branch `claude/proje
 - Hinges were already there (iron strap hinges, pull request 987).
 - Brackets brace a level beam about a third longer than it would hold, and strap fittings make an iron-banded plank door or shutter.
   Block chose what comes in the set; he also picked what the fittings do in building: longer beams and banded doors (question 108701, `docs/questions/q108700-iron-tools.md`).
+- Block OK'd the look of the new iron pieces and icons (2026-12-28).
