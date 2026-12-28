@@ -13,6 +13,8 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 - E on a tree with grubs, fungus, a hive or a sap tap still does those first; with no blade in hand E describes the tree or log as before.
 - Boughs are a roof covering (`roof_cover` "bough", 3 a block, reach 1): block types `bough_roof` and `bough_cap`, insulation 0.3 (thatch is higher).
 - A brush wall (recipe `brush_wall`: 2 stakes, 4 sticks, 5 more boughs on the first) is a thick panel (`brush_wall`, facing and inset like other panels), seals its block, insulation 0.25.
+  A light roof rests on it (Block, 2026-12-28, on a card): it is `carries` and `light_only` like a pole upright, so boughs, thatch and bark, rafters and a second course of panels stand on it, and a hewn beam run or a sod roof doesn't.
+  Three brush walls round a space one block wide with a bough roof laid from outside are a Shelter (`tests/smoke_early_hurdles.gd`); before, brush walls carried nothing and boughs on corner pole uprights can't reach the middle.
 
 ## Pole uprights
 

@@ -296,9 +296,14 @@ func _near_fire(at: Vector3) -> bool:
 	return false
 
 
-## In water deeper than chest height: swimming.
+## In water deeper than chest height: swimming. Read only where the land
+## is filled: reading it anywhere else made the land there on the spot, its
+## region and all, to draw a player far away (a joined game drawing the host,
+## up to 17 s of the join, 2026-12-28). Until then the body walks.
 func _deep(at: Vector3) -> bool:
 	if authority == null or authority.world == null:
+		return false
+	if not authority.world.filled.has(Vector2i(floori(at.x) >> 4, floori(at.z) >> 4)):
 		return false
 	var surface := Swimming.surface_at(authority.world, at)
 	return surface != -INF and surface - at.y > float(Swimming.cfg()["chest_m"])

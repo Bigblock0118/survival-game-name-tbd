@@ -18,7 +18,7 @@ Plan: `docs/roadmap/marker-stones.md`. Code: `MarkerStones` (`scripts/world/mark
   Looks are only the ground model: they never change the item, its stack or its icon.
   A new rock's cobble gets its looks by adding its tones to `STONES` and `EGGS` in `tools/items/bank_cobble_art.py` and running it; `GroundLook.variant` finds the `_egg`, `_flat` and `_angular` models by name, and `smoke_marker_stones` fails until every `*_cobble` has at least three looks.
 - A rock needs an entry in `markers.rocks` (block name to stone material) or a stone material of its own name in the knapping stone's `by_material`; `smoke_marker_stones` fails on a rock the generator makes that has neither.
-- Sandstone and shale are too soft to knap or strike into a hammerstone, like limestone (Block, 2026-12-25): the pick list refuses them with the reason.
+- Sandstone and shale are too soft to knap or strike into a hammerstone, like limestone (Block, 2026-12-25): the knapping pick list refuses them with the reason, and one struck on rock for a hammerstone crumbles and says why (Block, 2026-12-28).
 
 ## Ore lumps
 

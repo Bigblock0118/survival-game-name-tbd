@@ -128,6 +128,8 @@ static func choose(wp: Dictionary, rid: String) -> String:
 		return "That can't be made from this."
 	if HandAssembly.hands_only(r):
 		return HandAssembly.ground_refusal(r)   # joined in the hands, never on the ground (Block, 2026-12-26)
+	if StoneStriking.is_struck(rid):
+		return str(r["refuse"])   # struck in the hand on rock, never laid (Block, 2026-12-28)
 	if not metal_ok(r, wp["src"]):
 		return metal_refusal(r)   # the bronze saw (Block, question 3469)
 	var soft := stone_refusal(r, wp["src"])
