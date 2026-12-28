@@ -125,13 +125,13 @@ const FADE_PREFIX := "fade."     # tile MultiMesh key of the sprites or shapes o
 const TREE_MODEL_M := 25.0       # standing trees with a pack model use it within this (Block), its baked far view beyond
 const TRUNK_SURFACE_Y := 1.0         # a model surface reaching down below this (model units) is the trunk, not the crown
 const TREE_NEAR_M := 12.0        # full-detail tree model within this, its lighter one beyond
-const TREE_FADE_M := 4.0         # the lighter model hands over to the far view over this, ending at TREE_MODEL_M
+const TREE_FADE_M := 2.0         # the lighter model hands over to the far view over this, ending at TREE_MODEL_M
 const TREE_NEAR_FADE_M := 2.0    # the full model hands over to the lighter one over this, ending at TREE_NEAR_M
 # Each hand-over overlaps (Block, 2026-12-28: dotted leaves): the next look
 # fades in first, while the one before is still whole, and only then does that
 # one fade out. Faded across each other, pixels where the two differ in shape
 # showed the sky through, a fine dot pattern over every crown in the band.
-const TREE_FAR_IN_SHARE := 0.75  # the far view fades in over this share of TREE_FADE_M's span, before the model fades out
+const TREE_FAR_IN_M := 1.5       # the far view fades in over this, before the model starts to fade out
 ## Built trees (pine, spruce, elm, yew: TreeModels) are drawn from their parts
 ## only near the camera and as a baked far view (data/far_art.json "far_trees",
 ## tools/trees/bake_built_impostors.gd) beyond: a far tree is 2 triangles
@@ -1717,7 +1717,7 @@ func _tree_far_fade() -> Vector2:
 ## the far view is whole behind a model that is going.
 func _tree_far_in() -> Vector2:
 	var out := _tree_far_fade()
-	return Vector2(out.x - (out.y - out.x) * TREE_FAR_IN_SHARE, out.x)
+	return Vector2(out.x - minf(TREE_FAR_IN_M, out.x * 0.25), out.x)
 
 
 ## Sets the distances the tree model at `path` is shown between: a full model
