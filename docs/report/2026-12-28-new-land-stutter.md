@@ -25,6 +25,7 @@ Nothing that the seed generates changes, so there is no save version bump and th
 ## Result
 
 Local Low walk, same container, main against this branch: worst walking frame 97 to 121 ms on main (one plain run, two with the timers), 73 ms with all three changes (82 ms with the carving and wait changes alone); frames where new land took over 30 ms went from 13 or 14 a run to 2.
+With main merged in (e1e0536b9) the walk passes locally with 0 frames over 100 ms on both runs: Low worst 78 ms, High worst 92 ms (main locally 107 ms on High).
 The container is about twice as fast as CI's runners, so CI's numbers are higher on both.
 The biggest part left in the slowest walking frames is "trees and things (EntityViews)" (25 to 53 ms here), a separate follow-up.
 
