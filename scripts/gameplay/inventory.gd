@@ -525,7 +525,8 @@ static func take_item(inv: Dictionary, item_id: String, n: int) -> Array:
 ## Move `count` units (-1 = all) from one slot to another: merge into a
 ## compatible stack, move into an empty slot, or swap two whole stacks.
 ## Returns "" on success or the reason it was refused.
-static func move(inv: Dictionary, from: String, to: String, count := -1) -> String:
+## With `dry` it only answers whether the move would work (DragHints).
+static func move(inv: Dictionary, from: String, to: String, count := -1, dry := false) -> String:
 	if count == 0 or count < -1:
 		return "Choose a positive number of items to move."
 	if not valid_address(inv, from) or not valid_address(inv, to):
@@ -551,6 +552,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 		var why := refuse(inv, to, piece)
 		if why != "":
 			return why
+		if dry:
+			return ""
 		remove(inv, from, n)
 		_put(inv, to, piece)
 		return ""
@@ -558,6 +561,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 		var space := stack_limit(src["item"]) - int(dst["count"])
 		if space <= 0:
 			return "That stack is full."
+		if dry:
+			return ""
 		var k := mini(space, n)
 		_merge(dst, src, k)
 		remove(inv, from, k)
@@ -569,6 +574,8 @@ static func move(inv: Dictionary, from: String, to: String, count := -1) -> Stri
 	var why_b := refuse(inv, from, dst)
 	if why_a != "" or why_b != "":
 		return why_a if why_a != "" else why_b
+	if dry:
+		return ""
 	_put(inv, to, src)
 	_put(inv, from, dst)
 	return ""

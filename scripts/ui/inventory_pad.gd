@@ -203,6 +203,7 @@ func cancel() -> void:
 	_sel = {}
 	_stale = false
 	_preview.visible = false
+	panel.show_hints("")
 
 
 func _pick(s: ItemSlot) -> void:
@@ -215,6 +216,7 @@ func _pick(s: ItemSlot) -> void:
 	_preview.show_stack(s.stack)
 	_preview.visible = true
 	_preview.position = s.get_global_rect().position + Vector2(10, -10)
+	panel.show_hints(carry)
 
 
 func _selection(to: ItemSlot) -> Dictionary:

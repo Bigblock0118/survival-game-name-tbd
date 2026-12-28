@@ -1,0 +1,5 @@
+{"tips": {
+	"slot_wood": {"page": "hands_belt", "when": {"have": ["stick", "pole"]}, "text": "In Tab, a green drop on a slot is wet wood that won't light. Brown crumbs are rotting wood."},
+	"slot_damp_clay": {"page": "pit_firing", "when": {"have": ["unfired_pot", "unfired_jar", "unfired_crucible", "unfired_water_jar"]}, "text": "The blue bar on a clay piece is the damp left in it. Fire it once the bar has drained away."},
+	"slot_contents": {"page": "hands_belt", "when": {"have": ["clay_pot", "water_jar", "bark_container", "bladder_flask", "waterskin"]}, "text": "The bar on a pot or skin shows how full it is: blue is safe water, olive must be boiled."}
+}}

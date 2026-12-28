@@ -86,3 +86,12 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - A slot on this screen draws its painted icon alone, with no cut-off name; hovering shows the whole name large over the details.
     An item with no painted icon keeps its name, and so do the HUD's slots.
   - An empty wear slot or belt loop says what goes in it in the middle of the slot.
+  - State on the slot (Block, 2026-12-28; `SlotMarks`, drawn by `ItemSlot`, so the HUD's hotbar shows it too):
+    a green drop in the lower corner is wood or peat too damp to burn well and brown crumbs are rotting wood (dry wood is left clean; materials and parts only);
+    a blue-grey bar up the right side is the damp left in unfired clay, or what is left of a soak a piece was taken out of part way (lime, tan liquor, brine, vinegar), and it drains away to nothing when ready;
+    on a container the same bar is how full it is, coloured by what is in it (olive for water that must be boiled), with a pale cap for a lid, and on a crucible the copper or bronze set in it.
+    A crucible can only be lifted cold, so a carried one never holds molten metal.
+  - While a stack is carried (mouse drag or a controller's A), slots that would refuse it go dark, and stacks it tops up and the empty wear, back and map slots made for it light up (`DragHints`, which asks `Inventory.move` without moving, so the marks follow the real rules).
+  - Right-click while dragging puts one down and the drag goes on (on the "Drop item" square it drops one); a controller does the same with X.
+  - "Put matching away" on an open basket, box or cart sends in every carried stack of an item it already holds (`PutAway`); tools, worn gear and packed containers stay with you, as with Ctrl+Q.
+  - Pointing at the load weight lights the three heaviest stacks of at least 1 kg and writes the weight on every stack over 3 kg (`LoadCulprits`).
