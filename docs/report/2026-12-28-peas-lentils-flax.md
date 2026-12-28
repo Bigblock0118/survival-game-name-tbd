@@ -4,5 +4,6 @@ Asked for by Block: crops before animals raiding fields, with the first seed fro
 
 - Wild peas and lentils grow on meadows; field peas, lentils and farm flax come from saved seed (pull request 1024's seed lines), and camps sell field pea and lentil seed.
 - A pea or lentil harvest gives leaf strength back to the plot, so rotating crops now pays.
+- First-time tips for the new seed are in data/tips/pulses.json, read once pull request 1094 is on main.
 - World generation changes: two new meadow plants.
 - Open: question 106801 (threshing).
