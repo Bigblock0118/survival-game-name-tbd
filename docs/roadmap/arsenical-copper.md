@@ -5,4 +5,5 @@ Block answered question 332 on 2026-12-18: all three later-age suggestions "soon
 Smelting is on `main`, so it no longer waits.
 
 - The plan's wording: copper smelted from mixed ores comes out harder, a step between copper and tin bronze ([later ages](later-ages.md)).
-- **Partly built, on branch `claude/project-thread-xkfulb`** (Claude Code, for Block, 2026-12-28).
+- **Partly built, on branch `claude/project-thread-xkfulb` (pull request 1079)** (Claude Code, for Block, 2026-12-28).
+- Open: questions 107901 to 107903 ([file](../questions/q107900-arsenical-copper.md)); building to the recommended answers meanwhile (pull request 1079).
