@@ -283,9 +283,10 @@ static func hafted_hint(have: Dictionary) -> Array:
 		if have.has("nettle_stalks"):
 			return ["hafted_cordage", "Leave nettle stalks on the ground a day to ret, then lay them down and press E to twist cordage."]
 		return ["hafted_cordage", "Nettle stalks (E on nettles) left on the ground a day twist into cordage; 4 cut grass make weaker cordage."]
-	# An unfinished tool in the pack: the head and haft are already in it.
+	# An unfinished piece in the pack: its first parts are already in it. It
+	# may be another tool than the axe, so no part is assumed.
 	if have.has(HandAssembly.PIECE):
-		return ["hafted_bind", "Hold the unfinished tool, put cordage in your off-hand (F) and hold R to bind it."]
+		return ["hafted_bind", "Hold the unfinished tool, put its next part (an axe: cordage) in your off-hand (F) and hold R."]
 	if not have.has("stone_axe_head"):
 		return ["hafted_head", "Lay another knapping stone on rock, press E and knap a Notched stone axe head."]
 	if not have.has("haft"):
@@ -308,6 +309,10 @@ static func shelter_hint(have: Dictionary) -> Array:
 	for id in have:
 		if GameData.item(str(id)).has("roof_cover"):
 			cover = true
+	# The fastest kind (Block, on a card, 2026-12-28): spade-cut blocks place
+	# straight as walls and roof.
+	if not walls and (have.has("sod_block") or have.has("dirt_block")):
+		return ["shelter_earth", "Right-click sod or dirt blocks into walls two high, then roof over; an open doorway is fine."]
 	# The cheap kind (Block, question 95103): brush walls and boughs need no
 	# weaving, so they get their own line once the player holds either.
 	if have.has("brush_wall") or (not walls and have.has("boughs") and have.has("pole_upright")):
@@ -318,7 +323,7 @@ static func shelter_hint(have: Dictionary) -> Array:
 		return ["shelter_cover", "Right-click boughs or thatch (reeds tied with rushes) onto a wall or pole upright; narrow huts need no rafters."]
 	if int(have.get("withies", 0)) > 0 and int(have.get("pole", 0)) > 0:
 		return ["shelter_wattle", "Willow rods woven between poles make a wattle panel, a wall for a shelter."]
-	return ["shelter_poles", "Cheapest shelter: brush walls with a bough roof on top. Or weave willow rods on poles into wattle."]
+	return ["shelter_poles", "Fastest shelter: sod or dirt blocks cut with a wooden spade. Brush walls or willow rods wattle work too."]
 
 
 ## Steps on the way to the first fire (they say "Before dark" in the evening).

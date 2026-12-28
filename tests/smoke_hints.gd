@@ -252,7 +252,11 @@ static func _building(t) -> void:
 	var h := ProgressHints.new(false)
 	var fire := {"fire": true}
 	h.hint(_f({"billet": 1, "hafted_stone_axe": 1}, fire))   # a fire, raw timber and a hafted tool: the shelter comes next
-	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("willow rods"),
+	var earth := h.hint(_f({"sod_block": 8}, fire))
+	t.check(earth["id"] == "shelter_earth" and earth["text"].contains("sod or dirt blocks") and earth["text"].length() <= 110,
+		"holding sod blocks: they place straight as walls and roof")
+	t.check(h.hint(_f({}, fire))["id"] == "shelter_poles" and h.hint(_f({}, fire))["text"].contains("willow rods")
+		and h.hint(_f({}, fire))["text"].contains("wooden spade") and h.hint(_f({}, fire))["text"].length() <= 110,
 		"after a fire, the shelter hint names the cheap shelter and willow rods for wattle")
 	t.check(h.hint(_f({"withies": 12, "pole": 3}, fire))["id"] == "shelter_wattle", "poles and willow rods: a wattle panel next")
 	var tc := h.hint(_f({"wattle_panel": 2}, fire))
@@ -271,8 +275,9 @@ static func _building(t) -> void:
 		and brush["text"].contains("from outside") and brush["text"].length() <= 110,
 		"holding brush walls: stand them on three sides and roof their tops with boughs (Block, question 95103)")
 	t.check(h.hint(_f({"boughs": 6, "pole_upright": 4}, fire))["id"] == "shelter_brush", "boughs and pole uprights point at the same cheap shelter")
-	t.check(ProgressHints.shelter_hint({})[1].contains("Cheapest shelter") and ProgressHints.shelter_hint({})[1].length() <= 110,
-		"the first shelter line names the cheap kind (Block, question 95103)")
+	var first: String = ProgressHints.shelter_hint({})[1]
+	t.check(first.contains("sod or dirt blocks") and first.contains("Brush walls") and first.length() <= 110,
+		"the first shelter line names earth blocks, then the cheap brush walls (Block, questions 95103 and 105101)")
 	h.dismiss("shelter_poles")
 	t.check(h.hint(_f({"withies": 1, "pole": 1}, fire))["id"] == "shelter_wattle", "hiding one shelter hint leaves the next ones")
 	var clay := h.hint(_f({}, {"held": "clay", "aim": "voxel"}))

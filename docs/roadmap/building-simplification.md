@@ -195,7 +195,7 @@ Mockups for the three options: `previews/building-round-2/` in the project folde
   Checks: `tests/smoke_build_aids.gd`.
 - **Cheaper first shelter (question 95103 (b), answered by Block 2026-12-27): first draft on main (pull request 951).**
   The start tip and shelter hints name brush walls and a bough roof, and one wattle weave takes 32 rods and 8 poles instead of 48 and 12.
-- **A bough roof rests on brush walls (decided by Block, 2026-12-28, on a card): first draft on branch `claude/project-thread-nxf43x`.**
+- **A bough roof rests on brush walls (decided by Block, 2026-12-28, on a card): first draft on main (pull request 1051).**
   The cheap shelter the tips named could not be built: brush walls carried no roof, and boughs on corner pole uprights can't reach the middle.
   The same branch fixes four more early hurdles from the same check (hints during the shelter step, the hafted axe hint, the rain message, the hurdle door in the shelter tip).
 - **Plank parts (question 95102 (a), answered by Block 2026-12-27): first draft on main (pull request 978).**

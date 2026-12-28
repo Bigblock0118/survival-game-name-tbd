@@ -18,6 +18,7 @@ static func run(t) -> void:
 		return
 	var saved_pos: Vector3 = a.players[1]["pos"]
 	a.survival_frozen = true
+	_earth_hut(t, a, w, site)
 	_brush_hut(t, a, w, site)
 	_roofed_fire(t, a, w, site)
 	_beside_the_shelter_step(t)
@@ -35,7 +36,37 @@ static func _clear(w: VoxelWorld, site: Vector3i) -> void:
 				w.set_block(site.x + dx, site.y + dy, site.z + dz, VoxelDefs.AIR)
 
 
-## Start tip 6, as written: three brush walls round one block, boughs laid onto
+## Start tip 6's fastest way: sod blocks two high on three sides of one block,
+## a block on one wall top and one off its side over the middle.
+static func _earth_hut(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
+	_clear(w, site)
+	t._clear_inv()
+	var inside := site + Vector3i(2, 1, 2)
+	var mid := Vector3(inside.x + 0.5, inside.y, inside.z + 0.5)
+	var sides := [Vector3i(-1, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 0, -1)]
+	a.give(1, "sod_block", 8)
+	var whys := []
+	for side: Vector3i in sides:
+		for level in 2:
+			a.update_player_position(1, mid)
+			t.tick(3000)
+			var r := a.request_place(1, t._addr_of("sod_block"), t._top_target(inside + side + Vector3i(0, level - 1, 0)))
+			if not r.get("ok", false):
+				whys.append(str(r.get("reason", "")))
+	var stand := Vector3(inside.x - 2.0, inside.y, inside.z + 0.5)
+	var on_wall := inside + Vector3i(-1, 2, 0)
+	for target: Dictionary in [t._top_target(on_wall - UP), t._side_target(on_wall, Vector3i(1, 0, 0))]:
+		a.update_player_position(1, stand)
+		t.tick(3000)
+		var r := a.request_place(1, t._addr_of("sod_block"), target)
+		if not r.get("ok", false):
+			whys.append(str(r.get("reason", "")))
+	var st := Shelters.evaluate(w, mid)
+	t.check(whys.is_empty() and str(st["class"]) == "solid_shelter",
+		"sod blocks two high and a sod roof with an open doorway are a %s (%s)" % [str(st["name"]), str(whys)])
+
+
+## Start tip 6's other way: three brush walls round one block, boughs laid onto
 ## their tops from outside, then onto the first roof piece.
 static func _brush_hut(t, a: GameAuthority, w: VoxelWorld, site: Vector3i) -> void:
 	_clear(w, site)
@@ -119,4 +150,7 @@ static func _axe_hint(t, a: GameAuthority) -> void:
 	var r := GameData.recipe("hafted_stone_axe")
 	var text := str(ProgressHints.hafted_hint({"cordage": 1, "stone_axe_head": 1, "haft": 1})[1])
 	t.check(HandAssembly.hands_only(r) and text.contains("hold R"), "the axe is joined in the hands only, and the hint says so")
+	var piece := str(ProgressHints.hafted_hint({"cordage": 1, HandAssembly.PIECE: 1})[1])
+	t.check(piece.contains("unfinished") and piece.contains("hold R"), "an unfinished piece in the pack: give it the next part and hold R")
+	t.check(piece.length() <= 110 and text.length() <= 110, "both lines fit the tips box")
 	t._clear_inv()

@@ -112,6 +112,8 @@ static func _hud(t) -> void:
 	text = st.update({"have": {}, "fire": true, "asleep": true}, {})
 	t.check(text == str(StartTips.STEPS[5]["text"]) and text.contains("night 3"), "after a fire and sleep beside it, step 6 asks for a shelter before night 3 (Block, 2026-12-26)")
 	t.check(text.contains("brush walls") and text.contains("bough roof"), "step 6 names the cheap shelter, brush walls and a bough roof (Block, question 95103)")
+	t.check(text.contains("wooden spade") and text.contains("sod or dirt blocks") and text.find("sod or dirt") < text.find("brush walls"),
+		"step 6 names spade-cut sod or dirt blocks first (Block, on a card, 2026-12-28)")
 	text = st.update({"have": {}, "fire": true, "asleep": true, "sheltered": true}, {})
 	hud.set_step(text)
 	t.check(text == "" and not st.showing() and not st.pending() and hud.step_text() == "", "standing in a shelter finishes step 6, and no step shows")
