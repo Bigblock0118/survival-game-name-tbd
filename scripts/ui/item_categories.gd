@@ -7,6 +7,8 @@ extends RefCounted
 const ALL := "All items"
 const ORDER := ["Building", "Tools", "Hunting and traps", "Fire and light", "Food", "Remedies", "Clothing and gear",
 	"Containers", "Blocks and soil", "Parts", "Materials"]
+## Tool forms made for work that also have a proper blow (Weapons): still tools.
+const WORK_FORMS := ["axe", "hand_axe", "knife"]
 
 
 static func of(item_id: String) -> String:
@@ -14,11 +16,11 @@ static func of(item_id: String) -> String:
 	var cat := String(d.get("category", ""))
 	if d.has("places_shape") or d.has("roof_cover") or d.has("beam_length_m"):
 		return "Building"
-	if cat == "ammo" or GameData.animals_cfg("traps").has(item_id):
+	if cat == "ammo" or d.has("guard") or GameData.animals_cfg("traps").has(item_id):
 		return "Hunting and traps"
 	if cat == "tool":
 		var td := ToolDefs.tool_data(item_id)
-		if td.has("strike") or td.has("throw") or td.has("shoot"):
+		if (td.has("strike") or td.has("throw") or td.has("shoot")) and not ToolDefs.form_of(item_id) in WORK_FORMS:
 			return "Hunting and traps"
 		if td.has("ignite"):
 			return "Fire and light"

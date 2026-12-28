@@ -532,6 +532,7 @@ func _show_details() -> void:
 		for c in st["contents"]:
 			if c != null:
 				lines.append("  contains: " + Inventory.label(c))
+	lines.append_array(Guard.describe(str(st["item"])))
 	lines.append_array(Clothing.describe(st, float(authority.vitals(pid).get("wet", 0.0))))
 	var cl := Cords.describe(st)   # how much a cord, twine or rope holds (question 1491)
 	if cl != "":
