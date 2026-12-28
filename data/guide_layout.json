@@ -310,6 +310,7 @@
 			"pages": [
 				"people",
 				"coop",
+				"pvp",
 				"text_chat",
 				"emotes"
 			]
@@ -640,6 +641,7 @@
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
+		"pvp": "Whether players can hurt each other, the host's switch, and what happens when they do.",
 		"text_chat": "Typing to everyone in a co-op world, its limits and muting.",
 		"emotes": "The wheel of gestures on B.",
 		"worlds": "The start screen: continuing, starting and loading worlds.",

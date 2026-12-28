@@ -18,7 +18,7 @@ Every number below is tuning that can change after the next playtest.
   They replace hammerstones in place, so generated entity ids are unchanged.
 - **Every tool and bare hands do damage (asked for by Block):** a held item without its own strike, or an empty hand, makes an improvised blow at an animal: bare hands do 1, anything else 1.5 plus 4 per kg (at most 7), plus 3 with a cutting or chopping edge, quality-scaled like other strikes (`Hunting.strike_data`, `hunting.improvised` in `data/animals.json`).
   Clubs and spears still hit harder.
-  Damage to other players is not part of this (no PvP).
+  Damage to other players was not part of this; PvP came later as the host's switch (asked for by Kyle, 2026-12-28; `m6-pvp.md`).
 - **F6 items sorted into groups (asked for by Block):** the F6 item list has a group picker (Building, Tools, Hunting and traps, Fire and light, Food, Clothing and gear, Containers, Blocks and soil, Parts, Materials; worked out from item data by `ItemCategories`) and a search box.
   A "Give building kit" button gives every building piece (`test_kit.building` in `data/items.json`), with a one-line reminder of how placing works.
 - **"M5 building doesn't seem to be in" (looked into):** every M5 piece is on main and placed as the F1 help describes.
