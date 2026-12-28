@@ -22,6 +22,10 @@ var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _sys_views := {}             # view script -> its helper, one per registered system view (Systems.view_scripts: mills, shafts and machines)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
 var _looks := PlantLooks.new(self)   # how each plant near the camera is drawn, kept until the hour turns or it changes
+var _warm_key := NO_TILE           # the tile _warm_tile is finding looks for, for which game hour, its things and how far it is
+var _warm_hour := 0
+var _warm_ids: Array = []
+var _warm_at := 0
 var _looks_left: Array[int] = []   # ids of near plants whose looks are still to be found (_step_looks)
 var _warm_left: Array = []       # ids of built trees still to have their shapes built ahead of the camera (_step_warm_trees)
 
@@ -43,6 +47,8 @@ const TREES_FIRST_MIN_US := 3000 # and at least this in a frame that builds no w
 const TILE_CLOSE_M := 64.0       # tiles nearer than this always get TILE_BUDGET_US
 const NEAR_NOW_PASSES := 400     # the most passes build_near_now makes to draw the models close by (each makes at least one)
 const LOG_BUDGET_US := 2000      # time a frame spends joining the blocks of batched logs
+const NEW_TILE_MIN_US := 3000    # and at least this on a tile not drawn yet, whose plants' looks are found first (PlantLooks)
+const NO_TILE := Vector2i(-99999, -99999)
 const LOOKS_MIN_US := 1000       # time a frame spends at least on the looks of near plants (PlantLooks)
 const MODEL_BUDGET_US := 3000    # time a frame spends building the meshes of near models not drawn before
 var _tile_budget_us := TILE_BUDGET_US   # this frame's share for tiles (FrameBudget.take)
@@ -432,6 +438,8 @@ func _rebuild_tiles(all := false) -> void:
 	_tile_budget_us = FrameBudget.take(TILE_BUDGET_US)   # from the frame's shared background budget
 	if not want.is_empty() and _tile_dist(want[0], p) < TILE_CLOSE_M:
 		_tile_budget_us = TILE_BUDGET_US   # trees missing right by the player don't wait for what the land left over
+	elif not want.is_empty() and not _tiles.has(want[0]):
+		_tile_budget_us = maxi(_tile_budget_us, NEW_TILE_MIN_US)   # nor do the plants of land not drawn yet
 	for i in want.size():
 		if all:
 			LoadProgress.at(float(i) / want.size())
@@ -2102,24 +2110,35 @@ func _tree_packed(e: Dictionary) -> Dictionary:
 ## Build the shapes of tile k's trees, and find the looks of its plants
 ## (PlantLooks), that aren't kept yet, until TILE_BUDGET_US has gone since
 ## `t0` (always at least one). True when they are all in, so `_build_tile`
-## only joins them.
+## only joins them. The next frame goes on where this one stopped: looking
+## at every plant again first took a full tile's whole budget, leaving time
+## for one new look a frame.
 func _warm_tile(k: Vector2i, t0: int) -> bool:
-	for id in _tile_ids.get(k, {}):
+	if k != _warm_key or _warm_hour != _looks.hour():
+		_warm_key = k
+		_warm_hour = _looks.hour()
+		_warm_ids = (_tile_ids.get(k, {}) as Dictionary).keys()
+		_warm_at = 0
+	while _warm_at < _warm_ids.size():
+		var id: int = _warm_ids[_warm_at]
+		_warm_at += 1
 		var e := entities.get_entity(id)
 		if not e.is_empty() and e["type"] == "plant":
-			if not _looks.far_ready(int(id)):
+			if not _looks.far_ready(id):
 				_looks.far(e)
 				if Time.get_ticks_usec() - t0 >= _tile_budget_us:
 					return false
 			continue
 		if e.is_empty() or e["type"] != "tree" or not _tree_pack(e).is_empty() or not _far_variants(e).is_empty():
 			continue
-		var cached: Array = _tree_cache.get(int(id), [])
+		var cached: Array = _tree_cache.get(id, [])
 		if not cached.is_empty() and String(cached[0]) == _tree_sig(e):
 			continue
 		_tree_packed(e)
 		if Time.get_ticks_usec() - t0 >= _tile_budget_us:
 			return false
+	_warm_key = NO_TILE
+	_warm_ids = []
 	return true
 
 
