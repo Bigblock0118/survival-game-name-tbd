@@ -120,7 +120,7 @@ Measured first on `main` 3eb80bdb (4-core cloud machine, no graphics card): a sp
 - **The voxel item models are built on every worker thread** (`VoxelItems.prewarm`), the same meshes.
 - Next step: Kyle's PC (a load timed on his processor, and an F10 run for the graphics card's side: triangles, draws and video memory were not measured here).
 - A load makes only the land round the saved spot; a save's changes in far land not made yet wait for it, and that land is made in the background after the load (decided by Kyle, 2026-12-24, question 93301; first draft on main (pull request 725)).
-- Models built behind the loading screen are kept in a file in the user folder between runs, named by a hash of the model files and the builder (decided by Block, 2026-12-27, question 93303 (a)); not built yet.
+- Models built behind the loading screen are kept in a ZSTD-compressed file in the user folder between runs, named by a hash of the model files and the builder (decided by Block, 2026-12-27, question 93303 (a)); first draft on main (pull request 1123; `ModelCache`, `46.84 MB` on disk, `EntityViews.prewarm_models()` `10.1 s` cold / `~8.9 s` build-only vs `5.4 s` warm on an i7-12700F, 20 threads).
 - Not part of this pass: the wildwood's far tree pictures (uncompressed, no mipmaps; its own thread), far views of built trees, a node each for far logs, stumps, fires and traps (question 1122).
 
 ## Test machines
