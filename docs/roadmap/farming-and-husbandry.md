@@ -57,7 +57,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
     **Winter heaps and pen grass (Block, 422 and 423).** First draft on main (pull request 820). Larger heaps rot faster in the cold and grass spreads faster on dunged ground.
     **Manure** drops from kept animals in their pen, and the grass or dirt under a kept animal gains dung (per-block data `dung`, up to 0.4) that goes into the plot's nutrients when tilled, so a moved pen leaves rich ground.
     Fertilizers can now each fade at their own pace (`data/soil.json` "fertilizers": a number, or `add` and `half_h`): wood ash adds 0.15 fading by half in 20 game days, manure 0.25 in 50, compost 0.2 in 40; a plot keeps the mix (`fert_half`).
-    Still not built: rain watering plots.
+    Rain waters open plots (asked for by Block, 2026-12-28): first draft on main (`RainWater`; `docs/design/farming.md`).
     Open: questions 127, 422 and 423.
   - **Three soil nutrients, crop rotation and weeds, first draft built (Block, question 2211, 2026-12-22: three nutrients plus weeds), PR 494, merged 2026-12-22:** a plot keeps nitrogen, phosphorus and potassium (shown as leaf, root and ash strength); each crop feeds mostly on one (grain and nettles nitrogen, flax and dandelions potassium, ramps phosphorus) and its harvest takes most from that one; they come back toward the soil's own level, fastest while the plot lies fallow; fertilizers feed them in their own mix (wood ash potassium, manure nitrogen, bone meal phosphorus, compost all three).
     Weeds come up on a sown plot over days, faster with wild grass round it, slow the crop, and are pulled with E or hoed with a till tool.

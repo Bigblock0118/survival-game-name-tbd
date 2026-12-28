@@ -15,6 +15,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Bees.start_mead(a, pid, addr)
 	if Clothing.wants_treat(a.inventory(pid), item, target):
 		return Clothing.treat(a, pid, addr)
+	if Mending.wants(a.inventory(pid), item, target):
+		return Mending.use(a, pid, addr, target)   # mend worn clothes with an awl, thread and patch (Block, 2026-12-28)
 	if WoodFinish.wants(a, pid, st, target):
 		return WoodFinish.use(a, pid, addr, target)   # linseed oil into a wooden tool or a weir hurdle (Block, question 1757)
 	if Salting.wants(a, pid, st, target):

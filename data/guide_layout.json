@@ -60,6 +60,7 @@
 				"cold_water",
 				"summer_heat",
 				"clothing",
+				"mending",
 				"food",
 				"water",
 				"spoilage",
@@ -311,6 +312,7 @@
 			"pages": [
 				"mills",
 				"power",
+				"drive_parts",
 				"machines",
 				"moving_things"
 			]
@@ -325,6 +327,7 @@
 			],
 			"pages": [
 				"people",
+				"settlement_growth",
 				"coop",
 				"pvp",
 				"text_chat",
@@ -531,6 +534,7 @@
 		"cold_water": "Water temperature by season, cold shock cutting your breath, numb arms and wet clothes in the water.",
 		"summer_heat": "Body heat rising past normal, heat stages, cooling off, sun warming food and faster summer drying.",
 		"clothing": "What clothes keep you warm, fur, wet clothes and rain gear.",
+		"mending": "Mending worn clothes with an awl, thread and a matching patch.",
 		"food": "Where food comes from, energy and a mixed diet, and every food so far.",
 		"water": "Drinking, and carrying water back to camp in bark, buckets, skins and troughs.",
 		"spoilage": "How food spoils, what spoiled food does to you, and how health works.",
@@ -671,9 +675,11 @@
 		"coal": "Coal basins and their seams, finding coal, burning it, and baking it into coke in the kiln.",
 		"mills": "The saddle quern, the waterwheel mill and the post windmill.",
 		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
+		"drive_parts": "Crown gears and upright shafts, the flywheel, the full-bin trip, leather belts and the treadwheel.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
+		"settlement_growth": "How supplied bands grow with specialists and extra shelters, and how neglected camps shrink or move away.",
 		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
 		"pvp": "Whether players can hurt each other, the host's switch, and what happens when they do.",
 		"text_chat": "Typing to everyone in a co-op world, its limits and muting.",

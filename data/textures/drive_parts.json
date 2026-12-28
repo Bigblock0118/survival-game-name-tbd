@@ -1,0 +1,11 @@
+{
+	"_about": "Icons of automation step 2's drive parts, drawn by tools/items/drive_parts_art.py (preview previews/automation/drive_parts_v1.png).",
+	"items": {
+		"upright_shaft": "upright_shaft",
+		"crown_gear": "crown_gear",
+		"flywheel": "flywheel",
+		"bin_trip": "bin_trip",
+		"treadwheel": "treadwheel",
+		"leather_drive_belt": "leather_drive_belt"
+	}
+}

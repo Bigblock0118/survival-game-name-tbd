@@ -1,0 +1,159 @@
+{
+	"_about": "Automation step 2's drive parts (Block, questions 100805 (a) and 100806 (a), 2026-12-28; docs/roadmap/automation.md): the upright shaft, crown gear, flywheel, full-bin trip, treadwheel and leather drive belt (DriveParts, Treadwheels).",
+	"items": {
+		"upright_shaft": {
+			"name": "Upright shaft",
+			"category": "part",
+			"stage": "refined",
+			"weight": 6.0,
+			"stack": 4,
+			"carries_w": 3000.0,
+			"_about": "A block-tall shaft standing in a post frame with two bearing collars (Block, question 100806 (a)). Stood on a crown gear, and upright shafts stood on top of each other, it carries a drive straight up or down between floors without a belt; a crown gear at the top turns it back to a level run (DriveParts).",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Shaft and frame",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.55,
+					0.43,
+					0.29
+				]
+			}
+		},
+		"crown_gear": {
+			"name": "Crown gear",
+			"category": "part",
+			"stage": "refined",
+			"weight": 15.0,
+			"stack": 2,
+			"carries_w": 3000.0,
+			"_about": "A crown wheel lying flat, pegs standing down round its rim, meshing a lantern pinion on a level shaft, in an open frame (Block, question 100806 (a)). Level shafts on any of its four sides and an upright shaft on top (or under it) turn together, so a drive goes up through a floor; it loses as much as a gear box (DriveParts).",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Wheels and frame",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.58,
+					0.45,
+					0.3
+				]
+			}
+		},
+		"flywheel": {
+			"name": "Flywheel",
+			"category": "part",
+			"stage": "refined",
+			"weight": 45.0,
+			"stack": 1,
+			"carries_w": 3000.0,
+			"_about": "A heavy plank wheel on a shaft between bearings, its rim set with stones (Block, question 100806 (a): a flywheel for wind lulls). Laid in a run like a shaft: while it turns it carries the drive through a short lull, so the machines on it run on what the mills gave over the last few minutes instead of stalling (DriveParts).",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Wheel",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.6,
+					0.55,
+					0.48
+				]
+			}
+		},
+		"bin_trip": {
+			"name": "Full-bin trip",
+			"category": "part",
+			"stage": "refined",
+			"weight": 9.0,
+			"stack": 2,
+			"carries_w": 3000.0,
+			"_about": "A clutch worked by a long weighted lever whose board lies under a store beside it (Block, question 100806 (a)). Laid in a run like a clutch, with a basket, chest or pit set on its board: when the store fills, its weight throws the clutch out and the run beyond stops; when it has room again the stone on the lever throws it back in (DriveParts).",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Clutch and lever",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.56,
+					0.42,
+					0.3
+				]
+			}
+		},
+		"treadwheel": {
+			"name": "Treadwheel",
+			"category": "part",
+			"stage": "refined",
+			"weight": 80.0,
+			"stack": 1,
+			"_about": "A 3 m wheel of planks and poles a person walks inside, its axle in two A-frames, a pegged cog on the axle turning a lantern on a short drive shaft (Block, question 100805 (a): a treadwheel now, a horse whim once draft animals exist). Set down on level ground with room across and up; E steps in and walking it turns a shaft at either end of its axle, slower than a stream and tiring; Space steps out (Treadwheels).",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Wheel and frames",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.58,
+					0.45,
+					0.3
+				]
+			}
+		},
+		"leather_drive_belt": {
+			"name": "Leather drive belt",
+			"category": "part",
+			"stage": "refined",
+			"weight": 0.8,
+			"stack": 8,
+			"_about": "A long strap of leather with its ends skived to lace together (Block, question 1525 (c): rope belts first, leather belts later that lose less). Right-clicked onto two pulleys like rope, one for every 4 m round the wheels, it carries the drive with less slip than a rope (DriveParts).",
+			"parts": [
+				{
+					"role": "hide",
+					"label": "Leather",
+					"weight": 1.0,
+					"default": "wolf_hide",
+					"default_condition": "tanned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.5,
+					0.33,
+					0.2
+				]
+			}
+		}
+	}
+}
