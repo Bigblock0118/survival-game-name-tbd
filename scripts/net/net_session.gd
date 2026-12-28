@@ -391,19 +391,34 @@ static func link_wait_ms(joining: bool) -> int:
 ## side timed out 90 s later (Kyle and Block, 2026-12-28, test build 6).
 ## Each side goes back to LINK_WAIT_MS once the other has played SETTLE_MS
 ## again (`_settle`), as after a join.
+## Called before any land is made at once while online (main._ready_regions:
+## a far jump, a save loaded, a longer view; Kyle, pull request 1029) and
+## before an F6 jump's search for its place.
 func long_step_ahead() -> void:
 	if mode == "client" and _joined:
 		_patient(1, true)
 		_c_busy.rpc_id(1)
-	elif mode == "host" and not _peer_pid.is_empty():
-		for peer in _peer_pid:
-			_patient(peer, true)
-			_h_busy.rpc_id(peer)
-	else:
+		_send_now()
+	elif mode == "host":
+		_host_busy()
+
+
+## Host: every link waits, and every client is told to (Kyle, pull request 1029).
+func _host_busy() -> void:
+	if _peer_pid.is_empty():
 		return
+	for peer in _peer_pid:
+		_patient(peer, true)
+		_h_busy.rpc_id(peer)
+	_send_now()
+
+
+## Put what is waiting to be sent on the wire now: the next chance to send
+## is after the long frame.
+func _send_now() -> void:
 	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if mp != null and mp.host != null:
-		mp.host.flush()   # out now: the next chance to send is after the long frame
+		mp.host.flush()
 
 
 func _on_peer_disconnected(peer: int) -> void:
@@ -549,14 +564,14 @@ func host_action(pid: int, method: String, res: Dictionary, target: Dictionary) 
 
 ## Host: a client is about to hold its game for a long frame
 ## (`long_step_ahead`): its link waits JOIN_WAIT_MS until it has played a
-## while again (`_c_move`, `_settle`).
+## while again (`_c_move`, `_settle`). The host may be next (a client that
+## jumps far can have the host make the land round its new place), so every
+## other link waits too (Kyle, pull request 1029).
 @rpc("any_peer", "call_remote", "reliable")
 func _c_busy() -> void:
-	if mode != "host":
+	if mode != "host" or not _peer_pid.has(multiplayer.get_remote_sender_id()):
 		return
-	var peer := multiplayer.get_remote_sender_id()
-	if _peer_pid.has(peer):
-		_patient(peer, true)
+	_host_busy()
 
 
 ## Host: where a client's player stands and faces.
@@ -795,8 +810,11 @@ func _watch_link(delta: float) -> void:
 		_frames.append([now, ms])
 		if ms >= LONG_FRAME_MS:
 			print("[co-op] Long frame: %.1f s (a link drops after %d s with no answer)." % [ms / 1000.0, LINK_WAIT_MS / 1000])
+	if mode == "host" and ms >= LONG_FRAME_MS:
+		for peer in _joining:
+			_joining[peer] = 0   # a long frame here: a waiting link counts again from its next word (Kyle, pull request 1029)
 	if mode == "client" and _joined and _joining.has(1):
-		if ms >= LONG_FRAME_MS or now - int(_heard_ms.get(1, 0)) >= LONG_FRAME_MS:
+		if ms >= LONG_FRAME_MS or now - int(_heard_ms.get(1, now)) >= LONG_FRAME_MS:
 			_joining[1] = 0   # still drawing the host's land, or the host is in a long frame of its own (`_h_busy`): count from the next frame
 		_settle(1, now)
 	while not _frames.is_empty() and now - int(_frames[0][0]) > WORST_KEEP_MS:

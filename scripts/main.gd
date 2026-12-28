@@ -131,6 +131,8 @@ func _exit_tree() -> void:
 ## Make the regions round `at` now, behind the loading screen or the load
 ## (WorldStart.ready_regions).
 func _ready_regions(at: Vector3) -> void:
+	if net != null:
+		net.long_step_ahead()   # online, the links wait out the long frame this is (NetSession; Kyle, pull request 1029)
 	WorldStart.ready_regions(world, at)
 
 
@@ -566,7 +568,6 @@ func apply_graphics() -> void:
 	if grew and _ready_done and authority != null and authority.players.has(local_pid):
 		# A longer view while playing: its regions now, on the settings change,
 		# not a few seconds later in the middle of play.
-		net.long_step_ahead()
 		_ready_regions(authority.players[local_pid]["pos"])
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_mode = GameSettings.scaling_mode_for(String(GameSettings.get_value("graphics", "scaling_mode")))

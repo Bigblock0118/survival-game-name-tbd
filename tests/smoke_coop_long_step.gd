@@ -14,6 +14,9 @@ static func joined(t, hnet: NetSession, cnet: NetSession, nets: Array, apis: Arr
 	var dbg := main_src.get_slice("func _debug_action(", 1).get_slice("\n\tmatch what:", 0)
 	t.check(dbg.contains("if what.begins_with(\"to_\"):") and dbg.contains("net.long_step_ahead()"),
 		"co-op: every F6 jump tells the other side first that this game is about to hold a long frame")
+	var rr := main_src.get_slice("func _ready_regions(", 1).get_slice("\nfunc ", 0)
+	t.check(rr.find("net.long_step_ahead()") >= 0 and rr.find("net.long_step_ahead()") < rr.find("WorldStart.ready_regions("),
+		"co-op: land made at once while online (a far jump, a load, a longer view) tells the other side first (Kyle, pull request 1029)")
 	var peer: int = hnet._peer_pid.keys()[0] if not hnet._peer_pid.is_empty() else 0
 	if peer == 0:
 		t.check(false, "co-op long step: the host has the client's link")
@@ -65,6 +68,13 @@ static func joined(t, hnet: NetSession, cnet: NetSession, nets: Array, apis: Arr
 	cnet._poll_ms = Time.get_ticks_msec()
 	cnet._watch_link(0.016)
 	t.check(not cnet._joining.has(1), "co-op: and settles once it has heard the host through SETTLE_MS")
+	# A long frame on the host counts a waiting link's play again from its
+	# next word (Kyle, pull request 1029).
+	var hnow := Time.get_ticks_msec()
+	hnet._joining[peer] = hnow - 1000
+	hnet._poll_ms = hnow - NetSession.LONG_FRAME_MS - 10
+	hnet._watch_link(0.016)
+	t.check(int(hnet._joining.get(peer, -1)) == 0, "co-op: a long frame on the host starts a waiting link's settling again")
 	# Back as before for the rest of the co-op run.
 	hnet._patient(peer)
 	cnet._patient(1)
