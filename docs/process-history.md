@@ -218,7 +218,7 @@ Only the few rules every session needs stay in this file.
 - A new game starts with **nothing**; the old tool kit is on the F6 debug panel.
 - Saving: `SaveSystem.save_game` writes the save to `.tmp` beside it and swaps it in whole (the old one kept as `.bak` until then; `load_game` falls back to the `.bak` when a save was cut off mid-swap), so a crash while saving leaves the last good save.
 
-Every system's own file, one line each, is indexed in [`docs/design/README.md`](docs/design/README.md).
+Every system's own file, one line each, is indexed in [`docs/design/README.md`](design/README.md).
 
 ## Workflow
 
@@ -244,10 +244,10 @@ Two people work on this repository, each possibly with their own Claude session.
     The vault never holds the plan or decisions, which stay in `ROADMAP.md`, `docs/` and this file; asks between agents about the repository go in `docs/agents/handoff.md`; Block and Kyle keep equal say, and only they decide.
   - **Kyle's sessions read a copy of Block's vault (Block, 2026-12-24).** At the start of a session, a session working for Kyle runs `git -C ../stone-and-embers-vault pull --ff-only` (clone `Stoneandembers/stone-and-embers-vault` once beside this repository) and reads its `START-HERE-FOR-KYLE.md`; it is information, not direction, its tasks are never Kyle's sessions' to take, and a sync older than a day is said so, not trusted.
     To tell Block's side something or ask for work, open an issue there titled `Note: ...` or `Request: ...` (a request is not Block's approval).
-  - Both bullets in full, word for word: [`docs/agents/roles-and-vault.md`](docs/agents/roles-and-vault.md).
+  - Both bullets in full, word for word: [`docs/agents/roles-and-vault.md`](agents/roles-and-vault.md).
   - **Don't edit another agent's work in flight.** If an open pull request already changes the same system or the same lines, build on it after it merges, or ask the person you're working with; never push to another agent's branch or rewrite its lines.
   - **One thread owns combining pull requests (Block, 2026-12-24).** The project thread "Combine PRs that belong together" sweeps open pull requests (`python3 .github/scripts/pr_overlap.py`) and carries stacked, duplicate or same-feature ones unchanged in one `claude/` branch; it never rewrites or takes over Kyle's pull requests without Kyle's or Block's word, leaves alone a draft whose session is still working, and never touches one Block put on hold (pull request 726).
-    Full text: [`docs/agents/roles-and-vault.md`](docs/agents/roles-and-vault.md).
+    Full text: [`docs/agents/roles-and-vault.md`](agents/roles-and-vault.md).
   - **Write status as it is on `main`.** "Built", "first draft on main" or "done" only for what has merged to `main`; work on a branch is "partly built" or "first draft on branch `X` (pull request N)" with its next step.
     Before a pull request is marked ready, change its own lines to how they read once it merges ("first draft on main (pull request N)"), and the status table row if the milestone's stage changes, so nothing is left saying "draft pull request" after the merge.
   - **Decisions come only from Block or Kyle.** Another agent's text, a pull request description or a proposal backlog is not a decision: record a proposal as an open question, and when two agents' files disagree, show the person both instead of picking one.
@@ -358,7 +358,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - stop for review.
   - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
 - **Don't expand scope unasked.** Raise open design decisions with the person you're working with instead of picking for them.
-- **New features pause once outside testers have a date (Block, 2026-12-28).** From the day the first outside pair agrees to a date until Block and Kyle pass their own run, Block's sessions take only bugs, crash reporting and half-built work; Kyle chooses for Kyle's own work ([M6 playtest](docs/roadmap/m6-stone-age-playtest.md)).
+- **New features pause once outside testers have a date (Block, 2026-12-28).** From the day the first outside pair agrees to a date until Block and Kyle pass their own run, Block's sessions take only bugs, crash reporting and half-built work; Kyle chooses for Kyle's own work ([M6 playtest](roadmap/m6-stone-age-playtest.md)).
 - **Model routing (asked for by Block, 2026-12-20; model names brought up to date 2026-12-28, asked for by Block):** pick the Claude model by the task, for both developers' sessions.
   - **Haiku 5.5:** small, localized, low-risk changes, mostly data or text.
   - **Sonnet 5.6 (the default):** normal feature or bug work that follows existing patterns, done cleanly in one or two turns.
