@@ -60,11 +60,16 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   Looks: `SnowView` (client side) builds a small cover map round the camera only while snow lies, so the block shader whitens top faces open to the sky (patchy at first, whole from a few cm), and the water shader shows ice by the current and snow on it.
   **Snow builds up (asked for by Kyle, 2026-12-26: "the more it snows it should build up"; he picked a raised snow layer near the player on a card over a shader-only look; first draft on main (pull request 936)):** near the camera (about 30 m) a snow surface stands over each open column as high as the snow lying there (from 2 cm up to 60 cm), with sides down to the ground where it steps, so grass, low plants and things on the ground are buried as it deepens and you stand in it; farther off the white tops go on alone.
   Footprints in snow are drawn on it.
+  **Trails in the snow (asked for by Kyle, 2026-12-28: "maybe we should leave a trail in the snow"; first draft on main (pull request 1097), still to be tried on Kyle's graphics card):** walking presses a path into it, deeper each time, that new snow and drift fill again ([design](../design/snow-trails.md)).
+  A trodden path is faster to walk than untouched deep snow (decided by Kyle, 2026-12-28, question 109702).
+  **Deep snow hides the tall grass (Kyle, 2026-12-28: "snow should not show the grass in it"; same pull request):** from 20 cm it is out of sight and can't be pulled.
+  Kyle on the previews, 2026-12-28: "love the trailes" and, of the grass, "way better"; the dark strip of ground under snowy steps is covered too, at Kyle's ask.
+  Next: Kyle's look at both on his graphics card.
   The tide flats near the player get their snow at low water too (Kyle, 2026-12-26: the flats near him were bare while far ground had snow).
   Next: Kyle's look on his graphics card.
   Field guide: seasons page.
   Checks in `tests/smoke_winter.gd`.
-  Not built: snow on trees, plants and built pieces, snow drifts, falling through thin ice, animals on ice.
+  Not built: snow on trees, plants and built pieces, snow drifts, animals on ice (falling through thin ice is in [Winter dangers](winter-dangers.md)).
 - **Local weather (Block, question 203: "yes, with latitude climates": fronts move across the map and hills get more rain; first draft, branch `claude/project-thread-u1gq4v`):** `Weather.at(hours, where)` takes a place (`Weather.place(world, pos)`: x, z, the generator's hill share, latitude).
   The weather systems move across the map with the prevailing west-southwest wind at `front_kmh` (2 km a game hour), so a spot downwind gets a front later; showers fall in bands across the front (`band_m`, shifted up to `band_shift_h`), so it can rain in one valley and not the next (about 7% of hours differ 4 km apart); the hills rain more often and harder (`hill_wet`: about 44% of hours at the top against 33% on low ground); and the latitude shifts how wet it is (`lat_wet`: the warm south drier, the cool north wetter, the far north drier again).
   With no place it is the weather at the start, as before.
@@ -89,7 +94,7 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   It is `season_look.w` (`SeasonLook._fresh`), with numbers in `data/climate.json` "season_look" "spring"; built crowns carry `SeasonLook.crown_code` (evergreens 4 to 6).
   Grass blocks and tall grass green up brighter through the early spring too (decided by Block, 2026-12-20, question 910; first draft, branch `claude/project-thread-1630hu`): the same lift as the leaves, a little softer (`lift_grass`), on their green parts only, fading with the leaves by early summer.
   **Decided (Block, 2026-12-20, Q910 spring growth):** grass blocks and tall grass green up brighter through the early spring too, like the leaves; built (first draft on main, PR 302).
-- **Not built yet (next steps):** seasonal animals (spring eggs, fewer animals in winter), bees overwintering and swarming, mud on trails (question 77), thatch leaks (question 106).
+- **Not built yet (next steps):** spring eggs for land birds (deer, goats and sheep already come less often in autumn and winter, `data/animals.json`), bees overwintering (colonies already swarm once a year, `BeeForecast`), mud on trails (question 77), thatch leaks (question 106).
   Rain waters open plots (asked for by Block, 2026-12-28; `docs/design/farming.md`).
 - **Summer heat (decided by Block, 2026-12-23, question 3533 (b): "summer only spoils food faster and dries wet things, using systems already built", and question 3630 (c): body heat runs hot in any hot summer too; first suggested from the Vintage Story and TerraFirmaCraft comparison, question 330; first draft on main, pull request 652, `docs/design/summer-heat.md`):** no new meter.
   Body heat runs hot in any hot summer weather (Block, 2026-12-23, question 2503 (a) widened by question 3630 (c)): the sun out in the open, half the warmth of worn clothes and work heat the body above normal when the heat on it passes about 30 °C, and shade, fewer clothes, rest, wet skin and water cool it; Hot, Overheating and Heatstroke stages make you thirstier, slower and at worst cost health (`SummerHeat.heat_load_c`).

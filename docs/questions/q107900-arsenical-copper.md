@@ -15,7 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      Built as (a), no: iron ore and blooms still take tin bronze, so the tin trip stays a real step.
      This is the project coordinator's reading of Block's answer to "Should players need bronze before they can work iron?" (yes, 2026-12-28), not an answer of its own; Block can change it.
      (b) would be: an arsenical copper pick and hammer work iron too.
-107904. **Should the village smith mend and cast arsenical copper?** Asked of Block on a card, 2026-12-28.
-     The smith (question 107002, pull request 1113) works plain copper only as built, so an arsenical copper tool is turned away.
-     (a) Yes: the smith mends and casts it too, keeping its arsenic, in a later pull request (recommended).
+107904. **Should the village smith mend and cast arsenical copper?** **Answered by Block on a card, 2026-12-28: (a).**
+     Before this, the smith (question 107002, pull request 1113) worked plain copper only, so an arsenical copper tool was turned away.
+     (a) Yes: the smith mends and casts it too, keeping its arsenic, in a later pull request (built).
      (b) No: the smith works plain copper only.

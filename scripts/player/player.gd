@@ -774,6 +774,8 @@ func _physics_process_step(delta: float) -> void:
 			_wind_where = Weather.place(world, position)
 		if _wind_open:
 			speed *= Wind.walk_mult(authority.clock.hours, wish, _wind_where)
+		if on_floor:
+			speed *= SnowTrails.walk_ease(authority, position, wish)   # a path trodden in deep snow is easier going
 		var accel := 12.0 if on_floor else 3.0
 		var target_v := wish * speed
 		velocity.x = lerpf(velocity.x, target_v.x, clampf(accel * delta, 0.0, 1.0))

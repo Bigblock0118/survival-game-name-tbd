@@ -289,6 +289,8 @@
 		"wolf": {"name": "Wolf", "habitat": "any", "max_near": 3, "group": [2, 3], "hp": 45, "walk": 1.4, "run": 6.0, "flee_m": 0.0, "rest_flee_mult": 1.0,
 			"active": [0, 24], "size": [1.1, 0.8, 0.35], "color": [0.42, 0.4, 0.37], "carcass": "wolf",
 			"night": true, "night_from": 21, "night_to": 5, "night_chance": 0.4, "first_day": 2, "packs_from_night": 5,
+			"_winter_about": "Hungry winter wolves (Kyle, 2026-12-28; first draft): in winter these take the place of the numbers above (Animals.at_season): out from dusk to after dawn, on most nights, in bigger packs. raid_mult: how much likelier a raid on stored food is; kept_prey: how strongly kept animals draw them (as in predators prey), kept_catch their chance of a kill; a dog on duty or a lit fire within kept_fire_m keeps them off, and a closed pen keeps them out. scavenge: their chance to go for meat and carcasses left lying.",
+			"winter": {"night_from": 17, "night_to": 8, "night_chance": 0.75, "max_near": 5, "group": [3, 5], "raid_mult": 2.0, "kept_prey": 1.2, "kept_catch": 0.8, "kept_fire_m": 8.0, "scavenge": 1.0},
 			"sense_m": 40.0, "bite_m": 1.3, "bite_s": 2.0, "bite_damage": 9.0, "fire_fear_m": 6.0, "flee_after_hits": 2, "flee_hp": 0.5}
 	},
 	"_carcass_about": "Butchery (decided by Block: an ordered skin, gut, joint job on the sharp flake and hand axe). Each step takes 'swings' swings with a butcher tool (fewer with a better tool: swings / tool speed); 'gives' lists [item, count]. A carcass spoils like raw meat ('spoils_as'); meat and fat taken from it keep its freshness.",
