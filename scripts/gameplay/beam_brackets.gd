@@ -1,8 +1,8 @@
 class_name BeamBrackets
 extends RefCounted
 ## Iron brackets brace a level beam that is too long to hold without them
-## (the full iron tool set; asked for by Block, 2026-12-28; question in
-## docs/questions/). Numbers in data/materials.json "beams".
+## (the full iron tool set; asked for by Block, 2026-12-28; questions
+## 108701 and 108702). Numbers in data/materials.json "beams".
 ##
 ## Brackets are held in the off hand while the beam is placed, and are used
 ## only when the run needs them. They become part of the run's saved stacks,

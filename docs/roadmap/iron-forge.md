@@ -50,7 +50,7 @@ The rest of the iron tools and the building fittings are on branch `claude/proje
 - Forging worked by hand in the world instead of clicked through step by step (asked for by Block, 2026-12-28): not designed yet.
   Every forge recipe, this branch's included, is still steps until then.
 
-## The full iron tool set (branch `claude/project-thread-nxbkb6`)
+## The full iron tool set (draft pull request 1087, branch `claude/project-thread-nxbkb6`)
 
 **Decided by Block (2026-12-28), on a card: "Full set, forged from bars"**: an iron saw, chisel, adze, hoe, sickle and spade shoe forged from bars, plus hinges, brackets and strap fittings for building.
 
@@ -58,4 +58,4 @@ The rest of the iron tools and the building fittings are on branch `claude/proje
 - The spade shoe is nailed onto a wooden spade to make an iron-shod spade.
 - Hinges were already there (iron strap hinges, pull request 987).
 - Brackets brace a level beam about a third longer than it would hold, and strap fittings make an iron-banded plank door or shutter.
-  Block chose what comes in the set; what the fittings do in building was built as recommended on a card that is not yet answered.
+  Block chose what comes in the set; what the fittings do in building was built as recommended on a card that is not yet answered (question 108701, `docs/questions/q108700-iron-tools.md`).
