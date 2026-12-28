@@ -46,6 +46,8 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 
 ### Step 3: more machines, each the powered form of a hand job
 
+- **Decided:** all six, in this order, after moving things and the drive parts (Block, question 100807 (a), 2026-12-28).
+
 - **Grindstone:** a turning sandstone wheel that sharpens worn stone, copper, bronze and iron tools, faster than a whetstone.
 - **Edge runner mill:** an upright stone rolling round a bed: crushes oak bark for tan liquor, presses linseed for oil and mixes clay with grog into fireclay.
 - **Lathe:** a powered lathe (after a foot-driven pole lathe) that turns bowls, handles, shafts and pulleys from wood.
@@ -55,5 +57,6 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 
 ## Status
 
-- Planned only (draft pull request 1008); nothing built.
+- Every question (100801 to 100807) answered by Block on cards (2026-12-28).
+- Step 1 (moving things) is being built on draft pull request 1008; nothing built on main yet.
 - Open questions 100801 to 100807 (`docs/questions/q100800-automation.md`).

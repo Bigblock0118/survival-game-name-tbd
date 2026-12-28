@@ -32,3 +32,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 100807. **Which new machines should be built, after moving things?**
       Options: (a) **all six, in this order**: a grindstone that sharpens worn tools, an edge runner that crushes oak bark, presses linseed and mixes fireclay, a lathe that turns bowls, handles and shafts, a fulling mill that felts wool cloth, a water lifter for channels, cisterns and later mines, and a powered winch for the hoists; (b) **the first three only for now**: grindstone, edge runner and lathe; (c) **choose later**, after moving things is built and played.
       Recommended: (a): each is the powered form of a hand job already in the game, so it adds a choice without new survival meters, and they come one theme at a time.
+      **Answered by Block (2026-12-28, on a card): (a), all six in this order ("All six, in order"): grindstone, edge runner, lathe, fulling mill, water lifter, powered winch.**
