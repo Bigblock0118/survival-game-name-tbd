@@ -14,12 +14,15 @@ const UP_DEG := 15.0       # how far above the horizon counts as looking at the 
 
 ## The thought for looking along `look` at game time `hours` from world z,
 ## with `night` the stars' strength (SkyLight.state "stars") and `overcast`
-## the cloud (0-1). "" when there is nothing to say.
-static func line(look: Vector3, hours: float, z: float, night: float, overcast: float) -> String:
+## the cloud (0-1). "" when there is nothing to say. `decl` is the sun's
+## declination as drawn (NAN reads the data's), and `reads_rise` is true once
+## the player has read a line of standing stones (Ruins): the morning sun's
+## place on the horizon then also tells the season.
+static func line(look: Vector3, hours: float, z: float, night: float, overcast: float, decl := NAN, reads_rise := false) -> String:
 	look = look.normalized()
 	if rad_to_deg(asin(clampf(look.y, -1.0, 1.0))) < UP_DEG:
 		return ""
-	var sun := SkyLight.sun_dir(fposmod(hours, 24.0))
+	var sun := SkyLight.sun_dir(fposmod(hours, 24.0), decl)
 	if sun.y > 0.0:
 		if overcast > 0.7:
 			return "Cloud hides the sun. No telling which way is which."
@@ -30,6 +33,8 @@ static func line(look: Vector3, hours: float, z: float, night: float, overcast: 
 		if absf(hour - noon) < 1.0:
 			return "The sun stands at its highest, due south. North is behind me."
 		if hour < noon:
+			if reads_rise:
+				return season_line(float(SkyLight.cfg()["sun"]["declination_deg"]) if is_nan(decl) else decl)
 			return "The sun climbs out of the east. By midday it will stand in the south."
 		return "The sun is sinking toward the west. It stood in the south at midday."
 	if night < 0.3 or overcast > 0.6:
@@ -55,6 +60,25 @@ static func line(look: Vector3, hours: float, z: float, night: float, overcast: 
 	if best == "The W":
 		return "The W of five stars, across the still star from the Plough. North lies between them."
 	return "Stars wheel round one still star over north. Find it and I have my way."
+
+
+## Where the sun came up this morning, read as the standing stones teach
+## (Ruins): far north of east near midsummer, far south of it near midwinter,
+## due east at the spring and autumn turns.
+static func season_line(decl: float) -> String:
+	var r := Ruins.rise_dir_at(decl)
+	var north := rad_to_deg(atan2(-r.y, r.x))   # degrees north of due east
+	var full := rad_to_deg(atan2(-Ruins.rise_dir(false).y, Ruins.rise_dir(false).x))
+	var k := north / maxf(full, 1.0)
+	if k > 0.8:
+		return "The sun came up far round to the north-east, as far as the stones' line for midsummer. The longest days are here."
+	if k > 0.3:
+		return "The sun came up north of east, short of the midsummer stone. Late spring or late summer, then."
+	if k > -0.3:
+		return "The sun came up nearly due east. Spring or autumn is turning; day and night are near even."
+	if k > -0.8:
+		return "The sun came up south of east, short of the midwinter mark. Late autumn or late winter."
+	return "The sun came up far round to the south-east, as the stones mark for midwinter. The shortest days are here."
 
 
 static func _deg(a: Vector3, b: Vector3) -> float:
