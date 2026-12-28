@@ -110,6 +110,17 @@ static func run(t) -> void:
 				sulphur += 1
 	t.check(sulphur >= 4, "yellow sulphur ground lies round a vent (%d columns)" % sulphur)
 
+	# The crusts' edges are frayed column by column, not a clean line.
+	var gmin := 1.0
+	var gmax := -1.0
+	for gz in 20:
+		for gx in 20:
+			gmin = minf(gmin, HotSprings.grain(gx, gz))
+			gmax = maxf(gmax, HotSprings.grain(gx, gz))
+	t.check(gmin >= -1.0 and gmax <= 1.0 and gmax - gmin > 1.5 and HotSprings.grain(7, 9) == HotSprings.grain(7, 9), "the grain is a steady number from -1 to 1 for each column")
+	t.check(HotSprings.sulphur(0.5, 1.0, 1.0) and not HotSprings.sulphur(0.5, 1.0, -1.0) and HotSprings.sinter(HotSprings.SINTER_M + 0.5, 0.0, 1.0)
+			and not HotSprings.sinter(HotSprings.SINTER_M + 0.5, 0.0, -1.0), "the grain pushes a crust's edge out or in by under a metre")
+
 	# Lookups: the pool's water is hot, nothing a little way off is.
 	t.check(is_equal_approx(HotSprings.water_c_at(w, cx, cz), g[4]) and HotSprings.water_c_at(w, cx + 25, cz) == 0.0,
 		"the pool's water is hot and the ground a little way off is not")
@@ -170,6 +181,15 @@ static func run(t) -> void:
 	t.check(src.size() > 1 and float(src[0]["d"]) <= float(src[1]["d"]), "the nearest source comes first")
 	t.check(SteamViews.density(-5.0) > SteamViews.density(10.0) and SteamViews.density(10.0) > SteamViews.density(30.0), "steam is thicker in the cold")
 	t.check(SteamViews.sources_for(w, Vector3(g[0] + 3000.0, 90.0, g[1])).is_empty(), "no steam is drawn from far away")
+	var night := SteamViews.night_tint(0.0)
+	var noon := SteamViews.night_tint(1.0)
+	t.check(night.r < 0.6 and night.a < noon.a and noon.is_equal_approx(Color.WHITE), "the steam is dim and cool at night, white at noon")
+	var m1 := SteamViews.mouth(11)
+	var m2 := SteamViews.mouth(12)
+	t.check(m1.get_child_count() == 2 and (m1.get_child(0) as MeshInstance3D).mesh == (m2.get_child(0) as MeshInstance3D).mesh,
+		"a vent's mouth is a ring and a hole, the meshes shared by every vent")
+	m1.free()
+	m2.free()
 	var col := SteamViews.column("pool", 3.0, 5, SteamViews.puff_mesh("pool"))
 	SteamViews.tune(col, SteamViews.density(-5.0), Vector3(0.05, 0.0, 0.0))
 	t.check(is_equal_approx(col.color.a, SteamViews.density(-5.0)) and col.gravity.x > 0.0, "a column takes the air's thickness and the wind's lean")

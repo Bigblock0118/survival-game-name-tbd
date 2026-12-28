@@ -1,0 +1,102 @@
+{
+	"_about": "Crafting by hand moves (asked for by Block, 2026-12-28; docs/design/hand-moves.md). 'recipes' lists the crafts worked by aiming at places on the piece: 'stages' names a look for each of the recipe's stages, 'rods' the pieces of wood, bark or cord it is drawn as (metres; 'item' names whose colours it has when it isn't the stock, 'until' the last stage it is drawn in), 'head' the part set on the end. A stage has as many places as it has hits.",
+	"pace": [[20, 2], [55, 3]],
+	"rough_loss": 0.02,
+	"rough_floor": 0.85,
+	"looks": {
+		"sever": {"move": "cut", "hint": "Cut at the marks until it parts"},
+		"points": {"move": "cut", "hint": "Sweep out to each end and it comes to a point"},
+		"point": {"move": "cut", "hint": "Sweep out to the end and it comes to a point"},
+		"shave": {"move": "cut", "hint": "Sweep along the wood and the bark comes off"},
+		"slit": {"move": "cut", "hint": "Work in from the end to split it"},
+		"split": {"move": "cut", "hint": "Sweep along the wood to run the split"},
+		"notches": {"move": "cut", "hint": "Cut each marked notch"},
+		"strip": {"move": "cut", "hint": "Sweep along and the leaves come off"},
+		"roll": {"move": "tie", "order": true, "hint": "Roll it along from one end; skip a place and it stays loose"},
+		"wrap": {"move": "tie", "order": true, "hint": "Wind along from the gold mark; skip a place and it stays loose"},
+		"coat": {"move": "mix", "hint": "Go over the whole wrap"},
+		"noose": {"move": "tie", "order": true, "hint": "Lead the cord round the marks in turn; skip one and it stays loose"},
+		"bow": {"move": "tie", "order": true, "hint": "Bend it along from one end; skip a place and it stays uneven"},
+		"fit": {"move": "fit", "hint": "Press each marked joint together"},
+		"seat": {"move": "fit", "hint": "Push the marks in, one after the other"}
+	},
+	"recipes": {
+		"stake": {
+			"rods": [{"len": 1.2, "r": 0.03}],
+			"stages": [{"look": "sever"}, {"look": "points"}]
+		},
+		"snare": {
+			"rods": [{"len": 0.66, "r": 0.025, "item": "stick"}, {"len": 0.16, "r": 0.03, "shape": "bundle", "until": 0}],
+			"stages": [{"look": "point"}, {"look": "noose"}]
+		},
+		"snare_twine": {
+			"rods": [{"len": 0.66, "r": 0.025, "item": "stick"}, {"len": 0.16, "r": 0.025, "shape": "bundle", "until": 0}],
+			"stages": [{"look": "point"}, {"look": "noose"}]
+		},
+		"deadfall": {
+			"rods": [{"len": 0.66, "r": 0.025}, {"len": 0.6, "r": 0.022, "item": "stick"}, {"len": 0.72, "r": 0.022, "item": "stick"}],
+			"stages": [{"look": "notches", "at": [[0, 0.12], [0, 0.88], [1, 0.75], [1, 0.25], [2, 0.5]]}, {"look": "fit"}]
+		},
+		"bark_torch": {
+			"rods": [{"len": 0.5, "r": 0.025, "shape": "sheet"}, {"len": 0.66, "r": 0.022, "item": "stick"}],
+			"stages": [{"look": "roll"}, {"look": "slit", "rod": 1}]
+		},
+		"mullein_torch": {
+			"rods": [{"len": 0.66, "r": 0.022}],
+			"stages": [{"look": "strip"}, {"look": "coat"}]
+		},
+		"mullein_torch_pitch": {
+			"rods": [{"len": 0.66, "r": 0.022}],
+			"stages": [{"look": "strip"}, {"look": "coat"}]
+		},
+		"pitch_torch": {
+			"rods": [{"len": 0.66, "r": 0.025}],
+			"stages": [{"look": "slit"}, {"look": "wrap"}, {"look": "coat"}]
+		},
+		"pitch_torch_fibre": {
+			"rods": [{"len": 0.66, "r": 0.025}],
+			"stages": [{"look": "slit"}, {"look": "wrap"}, {"look": "coat"}]
+		},
+		"tallow_torch": {
+			"rods": [{"len": 0.66, "r": 0.025}],
+			"stages": [{"look": "slit"}, {"look": "wrap"}, {"look": "coat"}]
+		},
+		"fire_drill": {
+			"rods": [{"len": 0.66, "r": 0.022}, {"len": 0.5, "r": 0.05, "shape": "board", "item": "billet"}],
+			"stages": [{"look": "shave"}, {"look": "split", "rod": 1}, {"look": "notches", "rod": 1, "at": [[1, 0.6], [1, 0.72], [1, 0.84]]}]
+		},
+		"fire_drill_sticks": {
+			"rods": [{"len": 0.66, "r": 0.022}, {"len": 0.6, "r": 0.017, "shape": "board", "item": "stick"}],
+			"stages": [{"look": "shave"}, {"look": "split", "rod": 1}, {"look": "notches", "rod": 1, "at": [[1, 0.6], [1, 0.72], [1, 0.84]]}]
+		},
+		"bow_drill": {
+			"rods": [{"len": 0.6, "r": 0.022}, {"len": 0.5, "r": 0.05, "shape": "board", "item": "billet"}, {"len": 0.66, "r": 0.02, "item": "stick"}],
+			"stages": [{"look": "shave"}, {"look": "split", "rod": 1}, {"look": "bow", "rod": 2}, {"look": "notches", "rod": 1, "at": [[1, 0.6], [1, 0.72], [1, 0.84]]}]
+		},
+		"hafted_stone_axe": {
+			"rods": [{"len": 0.56, "r": 0.022, "item": "haft"}],
+			"head": {"from": "input", "size": 0.2, "seat": 1, "across": true},
+			"stages": [{"look": "notches", "at": [[0, 0.69], [0, 0.77], [0, 0.85], [0, 0.93]]}, {"look": "seat"}, {"look": "coat"}, {"look": "wrap"}]
+		},
+		"hafted_ground_axe": {
+			"rods": [{"len": 0.56, "r": 0.022, "item": "haft"}],
+			"head": {"from": "input", "size": 0.2, "seat": 1, "across": true},
+			"stages": [{"look": "notches", "at": [[0, 0.69], [0, 0.77], [0, 0.85], [0, 0.93]]}, {"look": "seat"}, {"look": "coat"}, {"look": "wrap"}]
+		},
+		"hafted_stone_adze": {
+			"rods": [{"len": 0.56, "r": 0.022, "item": "haft"}],
+			"head": {"from": "input", "size": 0.18, "seat": 1, "across": true},
+			"stages": [{"look": "notches", "at": [[0, 0.69], [0, 0.77], [0, 0.85], [0, 0.93]]}, {"look": "seat"}, {"look": "coat"}, {"look": "wrap"}]
+		},
+		"stone_knife": {
+			"rods": [{"len": 0.44, "r": 0.024}],
+			"head": {"from": "chert_flake", "size": 0.16, "seat": 2},
+			"stages": [{"look": "shave"}, {"look": "slit"}, {"look": "seat"}, {"look": "coat"}, {"look": "wrap"}]
+		},
+		"stone_tipped_spear": {
+			"rods": [{"len": 0.56, "r": 0.02}],
+			"head": {"from": "spear_point", "size": 0.17, "seat": 1},
+			"stages": [{"look": "slit"}, {"look": "seat"}, {"look": "coat"}, {"look": "wrap"}]
+		}
+	}
+}

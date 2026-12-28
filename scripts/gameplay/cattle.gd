@@ -88,6 +88,12 @@ static func on_born(y: Dictionary, mother: Dictionary, mates: Array) -> String:
 		best = maxf(best, tame(m))
 	y["bred"] = clampf((tame(mother) + best) * 0.5, 0.0, 1.0)
 	y["tame"] = y["bred"]
+	if is_cattle(y):
+		# Its coat is one of its parents' where they have one, else a new one.
+		var from: Array = [mother] + mates
+		var pick := absi(hash([mother.get("id", 0), y.get("born_h", 0.0)]))
+		var p: Dictionary = from[pick % from.size()]
+		y["coat"] = coat_of(p) if is_cattle(p) else (pick / 7) % CattleModels.COATS.size()
 	if is_cattle(y) and not is_cattle(mother):
 		return "A calf was born in your pen, %d%% tame from birth: these are cattle now, not wild aurochs." % percent(y)
 	return "A calf was born in your pen, %d%% tame from birth." % percent(y)
@@ -103,3 +109,15 @@ static func describe(e: Dictionary) -> String:
 	if not is_line(e):
 		return ""
 	return ", %d%% tame" % percent(e)
+
+
+## Which of CattleModels.COATS one that is cattle wears.
+static func coat_of(e: Dictionary) -> int:
+	return posmod(int(e.get("coat", int(e.get("id", 0)) * 7 + 3)), CattleModels.COATS.size())
+
+
+## The gear on it, for its model: {"halter", "yoke", "pulling",
+## "saddle", "cargo" (the stacks it carries)}.
+static func gear_of(e: Dictionary) -> Dictionary:
+	return {"halter": e.has("halter"), "yoke": e.has("yoke"), "pulling": e.has("pulls") and not e.has("shafts"), "saddle": e.has("saddle"),
+		"cargo": Lifting.cargo_of(e).map(func(c: Dictionary) -> Dictionary: return c["item"])}

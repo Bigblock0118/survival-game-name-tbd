@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b4oae5kk74m8f"
+path="res://.godot/imported/wood_frame_pine.png-280d761c6bbcfc43a88aad47d98bfd22.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_pine.png"
+dest_files=["res://.godot/imported/wood_frame_pine.png-280d761c6bbcfc43a88aad47d98bfd22.image"]
+
+[params]
+

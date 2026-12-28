@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for saving seed and domestic grain (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/domestication.json.",
+	"tips": {
+		"domestication": {"page": "domestication", "when": {"have": ["emmer_ears", "domestic_barley_ears", "emmer_grain", "domestic_barley_grain"]}, "text": "Seed saved from well-grown wild grain improves over harvests and turns into domestic grain."}
+	}
+}

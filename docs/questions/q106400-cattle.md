@@ -12,8 +12,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
 106403. **When the halter and yoke can be made:** the age of the gear for leading and pulling.
      Options: (a) **a rope halter in the Stone Age, the carved yoke with copper tools**; (b) both in the Stone Age; (c) both with copper.
      Recommended: (a), because a herd has to be led home early, and ox teams became common around early copper.
-     **Answered by Block (2026-12-28, on a card): (a), halter in stone, yoke with copper.** Not built yet.
+     **Answered by Block (2026-12-28, on a card): (a), halter in stone, yoke with copper.** Built (step two; `docs/design/draft-animals.md`).
 106404. **Whether cattle also carry packs:** pulling only, or a pack saddle too.
      Options: (a) **yes, after the sledge works: a pack saddle with two baskets on a led cow, before carts**; (b) no, cattle only pull.
      Recommended: (a), because it uses the same halter and leading and is useful in hills and forest.
-     **Answered by Block (2026-12-28, on a card): (a), yes, after the sledge works.** Not built yet.
+     **Answered by Block (2026-12-28, on a card): (a), yes, after the sledge works.** Built (pull request 1112).
