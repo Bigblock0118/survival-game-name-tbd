@@ -100,5 +100,6 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Each comes back to Block or Kyle before it is built (`docs/report/2026-12-22-vintage-story-ideas-check.md`).
 
 - **Kinetics and automation** in the spirit of Create.
+  Started as a plan (asked for by Block, 2026-12-28: "we need more machines and mechanical components to add automation"): `automation.md`, pull request 1008, questions 100801 to 100807.
 - **Industry** (19th–20th century).
   - Paper-like grass fibre (decided by Block; see "Tall grass" under M4).
