@@ -33,6 +33,8 @@ static func run(t) -> void:
 				lakes_ok += 1
 			var list: Array = bas["chans"]
 			for ch in list:
+				if ch.has("branch"):
+					continue   # a delta's side channel, all at the sea's level (Deltas)
 				chans += 1
 				var lev: PackedInt32Array = ch["lev"]
 				# (the start basin's tails carry on the first map's river from its south edge)

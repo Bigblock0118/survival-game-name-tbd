@@ -309,6 +309,7 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 	# A hot spring's pool never freezes: its water is marked 254, a hair under
 	# fresh water's 255, which the water shader reads as open (HotSprings).
 	var hot_g := HotSprings.group_at(world, cx * 16, cz * 16) if world is VoxelWorld else PackedFloat32Array()
+	var muddy := by_cell and Deltas.at(world, cx * 16 + 8.0, cz * 16 + 8.0) >= Deltas.MUDDY   # no rock pools or cliffs in a river's delta (Deltas)
 	for lz in 16:
 		for lx in 16:
 			var ci := lx + lz * 16
@@ -323,8 +324,8 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(sdist, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
 				elif wet and ts[ci] == Basins.SEA_LEVEL:
 					# A tide pool on a rock shelf keeps its water (TidePools).
-					_fj_bytes[bi + 3] = 255 if TidePools.pool_depth(cx * 16 + lx, cz * 16 + lz, world.world_seed, sdist) > 0.0 else Sea.tide_alpha(sdist)
-					if sdist < TidePools.CAVE_REACH_M and TidePools.cliff_h(cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed) >= TidePools.CLIFF_MIN:
+					_fj_bytes[bi + 3] = 255 if not muddy and TidePools.pool_depth(cx * 16 + lx, cz * 16 + lz, world.world_seed, sdist) > 0.0 else Sea.tide_alpha(sdist)
+					if not muddy and sdist < TidePools.CAVE_REACH_M and TidePools.cliff_h(cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed) >= TidePools.CLIFF_MIN:
 						_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128   # a sea cave's mouth: the sea's own water
 				elif not wet and sdist < SEA_EDGE_M:
 					# The beach beside the sea is marked as the sea is: the
@@ -332,7 +333,7 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 					# sand beside the water left the sea's last row half
 					# lowered, sloping up to the sand (Kyle, 2026-12-24).
 					_fj_bytes[bi + 3] = 0 if Sea.open_at_dist(-0.01, cz * 16 + lz + 0.5, cx * 16 + lx + 0.5) else 128
-				elif not wet and sdist < TidePools.CAVE_REACH_M and TidePools.cliff_h(cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed) >= TidePools.CLIFF_MIN:
+				elif not wet and not muddy and sdist < TidePools.CAVE_REACH_M and TidePools.cliff_h(cx * 16 + lx + 0.5, cz * 16 + lz + 0.5, world.world_seed) >= TidePools.CLIFF_MIN:
 					# A sea cliff's ground is marked as the sea, so a sea
 					# cave's water under it takes the whole tide, out to its
 					# walls (TidePools).

@@ -227,8 +227,10 @@ static func _near_sea(s: int) -> Vector2i:
 ## `reach` of it: Vector4(x, z, radius, 0) for each sea basin near and each
 ## strait between two side by side, and Vector4(x, z, radius, peak) for each
 ## island near (`islands_of`; peak above 0 marks an island). Empty far from every sea. Static: a
-## worker works these out once per chunk column, for `sea_dist`.
-static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Array:
+## worker works these out once per chunk column, for `sea_dist`, handing in
+## `known`: each basin's isles_and_shoals, laid beforehand by the main thread
+## (WorldGenerator._net_isles), as working them out takes 0.4 ms a basin.
+static func seas_for(rect: Rect2, s: int, reach := SEA_COAST, known := {}) -> PackedVector4Array:
 	var out := _sheets(rect, s, reach)
 	if out.is_empty():
 		return out   # (an island never stands clear of the open water round it)
@@ -243,16 +245,17 @@ static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Ar
 			var l := lake(b, s)
 			if mid.distance_to(Vector2(l.x, l.y)) >= l.z + far:
 				continue
-			for isle in islands_of(b, s):
-				if mid.distance_to(Vector2(isle.x, isle.y)) < isle.z * (1.0 + ISLE_WOBBLE) + far:
-					out.append(isle)
-			for sh in shoals_of(b, s):
-				if mid.distance_to(Vector2(sh.x, sh.y)) < absf(sh.z) * (1.0 + ISLE_WOBBLE) + far:
-					out.append(sh)
-			for sk in skerries_of(b, s):
-				if mid.distance_to(Vector2(sk.x, sk.y)) < sk.z * (1.0 + ISLE_WOBBLE) + far:
-					out.append(sk)
+			var list: PackedVector4Array = known[b] if known.has(b) else isles_and_shoals(b, s)
+			for c in list:
+				if mid.distance_to(Vector2(c.x, c.y)) < c.z * (1.0 + ISLE_WOBBLE) + far:
+					out.append(c)
 	return out
+
+
+## Everything that rises from sea basin b's bed: its islands, shoals and
+## skerries, in that order (none for a basin of land). Static.
+static func isles_and_shoals(b: Vector2i, s: int) -> PackedVector4Array:
+	return islands_of(b, s) + shoals_of(b, s) + skerries_of(b, s)
 
 
 ## The open water alone near rect, as in `seas_for`: each sea basin's sheet,
@@ -341,9 +344,9 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_
 			isles = isles or c.w > 0.0   # (a shoal's bank, w below 0, is no sheet)
 			continue
 		var d := Vector2(x, z).distance_to(Vector2(c.x, c.y)) - c.z
-		if best == INF:
+		if d <= best - SEA_BLEND:
 			best = d
-		else:
+		elif d < best + SEA_BLEND:   # (a sheet further off than that changes nothing)
 			# A smooth minimum, so two sheets join in a rounded strait.
 			var h := clampf(0.5 + 0.5 * (best - d) / SEA_BLEND, 0.0, 1.0)
 			best = lerpf(best, d, h) - SEA_BLEND * h * (1.0 - h)
@@ -1233,7 +1236,9 @@ static func in_first(p: Vector2, margin: float) -> bool:
 ## per point), "hw" (half width), "valley", "deep" (deepest, m), "mps",
 ## "rect" (its reach), "parent" (river index for a stream, else -1), "at"
 ## (the parent's point it joins at), "outflow" (only on a lake's outflow:
-## the basin it runs to), "falls" ([point index, drop]: waterfalls)}. A ford: {"pos", "dir" (downstream),
+## the basin it runs to), "falls" ([point index, drop]: waterfalls), "delta"
+## and "branch" (a river's delta at the sea, and a side channel across it:
+## Deltas)}. A ford: {"pos", "dir" (downstream),
 ## "hw", "lev", "key"}.
 static func layout(gen: WorldGenerator, b: Vector2i) -> Dictionary:
 	var s := gen.seed
@@ -1418,10 +1423,11 @@ static func _add_outflow(gen: WorldGenerator, bas: Dictionary) -> PackedVector2A
 	var wider := _river_wider(gen, b)
 	var oi := _add(bas, RIVER, _key(b, 0, 4), op, lev, OUT_HW + wider, OUT_VALLEY + wider * 2.0, 2.5 + wider * 0.15, -1, -1)
 	var ch: Dictionary = bas["chans"][oi]
-	if to_sea:
-		ch["mouth"] = true
 	ch["outflow"] = to
 	ch["outflow_lake"] = lake_of(gen, to)
+	if to_sea:
+		ch["mouth"] = true
+		Deltas.add(gen, bas, oi, _key(b, 2, 4))
 	bas["drains_to"] = to
 	return op
 
@@ -1883,7 +1889,7 @@ static func _add_fords(bas: Dictionary) -> void:
 			joins[Vector2i(int(ch["parent"]), int(ch["at"]))] = true
 	for ci in chans.size():
 		var ch: Dictionary = chans[ci]
-		if int(ch["kind"]) != RIVER:
+		if int(ch["kind"]) != RIVER or ch.has("branch"):
 			continue
 		var pts: PackedVector2Array = ch["pts"]
 		var lev: PackedInt32Array = ch["lev"]

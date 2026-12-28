@@ -242,6 +242,8 @@ static func _shoals(t, seed: int) -> void:
 			continue   # (the bank's first discs lie on the beach, or on the islet)
 		if Basins.sea_dist_at(x + 0.5, z + 0.5, seed) > -2.0:
 			continue
+		if TidePools.shelf(x + 0.5, z + 0.5, seed, Basins.sea_dist_at(x + 0.5, z + 0.5, seed)):
+			continue   # (where the bank meets a rocky shore's shelf)
 		if water - w.gen_height(x, z) <= 0:
 			wade += 1
 		else:

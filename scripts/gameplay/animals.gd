@@ -417,6 +417,7 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	if spec(sp)["habitat"] != "island" and on_island(a, pp.x, pp.z):
 		# Untouched game (Kyle, question 3510): islands no one hunts teem.
 		max_n = ceili(max_n * float(cfg("spawn").get("island_mult", 1.0)))
+	max_n = ceili(max_n * Deltas.gather_mult(a.world, sp, pp))   # birds and fish gather in a river's delta
 	if n >= max_n:
 		return
 	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):
