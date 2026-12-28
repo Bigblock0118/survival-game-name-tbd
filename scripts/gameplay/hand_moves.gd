@@ -14,11 +14,35 @@ extends RefCounted
 ## hands (HandAssembly). A swing without a spot (a trip hammer, a test) works
 ## the next one. How the spots look and where they lie: HandMoveModels.
 
-const MOVES := ["cut", "tie", "fit", "strike", "rub", "mix", "heat"]
+const MOVES := ["cut", "slice", "tie", "fit", "strike", "rub", "mix", "heat"]
+const PARTS_DIR := "res://data/hand_moves/"
 
 
 static func cfg() -> Dictionary:
 	return GameData.hand_moves()
+
+
+## Puts data/hand_moves/*.json (one file per slice) into `hm`: "looks" and
+## "shapes" beside its own, and each recipe of a "groups" entry as a recipe of
+## its own. A name given twice is an error.
+static func merge_parts(hm: Dictionary, errors: Array[String]) -> void:
+	for path in DataParts.files(PARTS_DIR):
+		var d := DataParts.read(path, errors)
+		var add := {"looks": d.get("looks", {}), "shapes": d.get("shapes", {}), "recipes": {}}
+		for g: Dictionary in d.get("groups", []):
+			var entry := g.duplicate()
+			entry.erase("recipes")
+			for rid in g.get("recipes", []):
+				if (add["recipes"] as Dictionary).has(rid):
+					errors.append("%s: recipe '%s' is in two groups" % [path.get_file(), rid])
+				add["recipes"][rid] = entry
+		for t in add:
+			if not hm.has(t):
+				hm[t] = {}
+			for k in add[t]:
+				if (hm[t] as Dictionary).has(k):
+					errors.append("%s: %s '%s' is there already" % [path.get_file(), t, k])
+				hm[t][k] = add[t][k]
 
 
 ## A recipe's entry in data/hand_moves.json, or {} when its steps are still
@@ -33,8 +57,9 @@ static func look_of(rid: String, i: int) -> Dictionary:
 	var ss: Array = craft(rid).get("stages", [])
 	if i < 0 or i >= ss.size():
 		return {}
-	var out: Dictionary = (cfg()["looks"][str(ss[i]["look"])] as Dictionary).duplicate()
-	out.merge(ss[i], true)
+	var sg: Dictionary = ss[i] if ss[i] is Dictionary else {"look": ss[i]}   # a group's stages are just names
+	var out: Dictionary = (cfg()["looks"][str(sg["look"])] as Dictionary).duplicate()
+	out.merge(sg, true)
 	return out
 
 
@@ -52,6 +77,12 @@ static func applies(e: Dictionary) -> bool:
 static func spot_of(target: Dictionary) -> int:
 	var s = target.get("spot", -1)
 	return int(s) if typeof(s) == TYPE_INT else -1
+
+
+## Whether a swing's target says the aim stayed on a patch that is done (wear).
+static func over_of(target: Dictionary) -> bool:
+	var v = target.get("over", false)
+	return v is bool and v
 
 
 ## The spots done of a stage with `n` of them, in the order they were worked.
@@ -106,6 +137,24 @@ static func stroke(did: Array, n: int, spot: int, count: int, ordered: bool) -> 
 	return loose
 
 
+## Staying on a patch of skin that is done already ("wears" looks: "a hide
+## scraped thin gives a worse item, but you never lose it", question 109103).
+## The first stroke too many only warns, the next wears the patch thin, once a
+## patch: "warn", "thin" or "" for nothing to wear.
+static func wear(holder: Dictionary, look: Dictionary, did: Array, spot: int) -> String:
+	if not bool(look.get("wears", false)) or not did.has(spot) or (holder.get("thin", []) as Array).has(spot):
+		return ""
+	if int(holder.get("over", -1)) != spot:
+		holder["over"] = spot
+		return "warn"
+	holder.erase("over")
+	var thin: Array = holder.get("thin", [])
+	thin.append(spot)
+	holder["thin"] = thin
+	holder["rough"] = int(holder.get("rough", 0)) + 1
+	return "thin"
+
+
 ## The next spot to do after `at`, going on along the piece and then back to
 ## what was left out; -1 when all are done.
 static func _after(did: Array, n: int, at: int) -> int:
@@ -133,7 +182,7 @@ static func quality_line(wp: Dictionary, skill: float) -> Array:
 	if n <= 0:
 		return []
 	var f := maxf(float(cfg()["rough_floor"]), 1.0 - float(cfg()["rough_loss"]) * n * Skills.mistake_mult(skill))
-	return ["%d loose or uneven place%s" % [n, "" if n == 1 else "s"], f]
+	return ["%d loose, thin or uneven place%s" % [n, "" if n == 1 else "s"], f]
 
 
 ## data/hand_moves.json: every recipe is a steps recipe with a look for each
@@ -145,7 +194,7 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 			errors.append("hand_moves.json: look '%s' has no known move" % k)
 		if str(looks[k].get("hint", "")) == "":
 			errors.append("hand_moves.json: look '%s' needs a hint" % k)
-		if not HandMoveModels.LOOKS.has(k):
+		if not HandMoveModels.LOOKS.has(k) and not HideMoveModels.LOOKS.has(k):
 			errors.append("hand_moves.json: nothing draws look '%s'" % k)
 	for k in ["pace", "rough_loss", "rough_floor"]:
 		if not hm.has(k):
@@ -162,10 +211,17 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 		if ss.is_empty() or ls.size() != ss.size():
 			errors.append("hand_moves.json: %s needs a look for each of its %d stages" % [rid, ss.size()])
 			continue
-		if rods.is_empty():
-			errors.append("hand_moves.json: %s needs rods" % rid)
+		var sheet := str(c.get("sheet", ""))
+		if sheet == "" and rods.is_empty():
+			errors.append("hand_moves.json: %s needs rods or a sheet" % rid)
+		if sheet != "" and sheet != "hide" and not (hm.get("shapes", {}) as Dictionary).has(sheet):
+			errors.append("hand_moves.json: %s has unknown shape '%s'" % [rid, sheet])
 		for i in ls.size():
-			var l: Dictionary = ls[i]
+			var l: Dictionary = ls[i] if ls[i] is Dictionary else {"look": ls[i]}
+			if sheet != "":
+				if not HideMoveModels.LOOKS.has(str(l["look"])):
+					errors.append("hand_moves.json: %s has look '%s', which a sheet can't show" % [rid, l["look"]])
+				continue
 			if not looks.has(str(l.get("look", ""))):
 				errors.append("hand_moves.json: %s has unknown look '%s'" % [rid, l.get("look", "")])
 			if int(l.get("rod", 0)) >= rods.size():

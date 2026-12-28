@@ -25,5 +25,5 @@ static func _info(e: Dictionary) -> String:
 	var out := "%s." % HandMoves.stage_look(e)["hint"]
 	var n := int(e.get("rough", 0))
 	if n > 0:
-		out += "\n%d loose or uneven place%s so far: a little less quality" % [n, "" if n == 1 else "s"]
+		out += "\n%d loose, thin or uneven place%s so far: a little less quality" % [n, "" if n == 1 else "s"]
 	return out
