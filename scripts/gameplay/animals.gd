@@ -332,6 +332,11 @@ static func in_biome(allowed: Variant, biome: String) -> bool:
 static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> bool:
 	var ws := str(spec(species).get("waters", "fresh"))
 	var at_sea := Sea.at(a.world, floori(x), floori(z))
+	var pools := ShoreLife.pools(species)
+	if not at_sea and ShoreLife.in_pool(a.world, floori(x), floori(z)):
+		return pools != ""   # tide pools hold their own small life, no lake or river fish (Kyle, 2026-12-28)
+	if pools == "only":
+		return false
 	if ws != "both" and at_sea != (ws == "sea"):
 		return false
 	return FishWaters.suits(a, species, x, z, at_sea)
@@ -341,7 +346,7 @@ static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> 
 ## (w.x, w.z): a hand above the bed, still in the water, or null.
 static func bed_spot(a: GameAuthority, species: String, w: Vector3) -> Variant:
 	var bed := a.world.ground_height_at(w.x, w.z, w.y + 1.0)
-	var p := Vector3(w.x, bed + maxf(0.04, float(spec(species)["size"][1]) * 0.5), w.z)
+	var p := Vector3(w.x, bed + maxf(float(spec(species).get("rest_m", 0.04)), float(spec(species)["size"][1]) * 0.5), w.z)
 	return p if _water_at(a, p) else null
 
 
@@ -409,7 +414,7 @@ static func _despawn_far(a: GameAuthority) -> void:
 			continue
 		var near_any := false
 		for pid in a.players:
-			if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= far:
+			if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= ShoreLife.despawn_m(e["species"], far):
 				near_any = true
 		if not near_any:
 			a.entities.remove(int(e["id"]))
@@ -419,7 +424,7 @@ static func _despawn_far(a: GameAuthority) -> void:
 ## or animal at the first spot of its habitat found.
 static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	var sc := cfg("spawn")
-	var far := float(sc["despawn_m"])
+	var far := ShoreLife.despawn_m(sp, float(sc["despawn_m"]))
 	var hour := a.clock.hour_of_day()
 	var pp: Vector3 = a.players[pid]["pos"]
 	if not bool(spec(sp).get("spawns", true)):
@@ -460,6 +465,12 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 				var lm := float(BeaverDams.cfg().get("lodge_m", 10.0)) * r2
 				cx = (lodge as Vector3).x + cos(ang) * lm
 				cz = (lodge as Vector3).z + sin(ang) * lm
+		var shore = ShoreLife.spawn_spot(a, sp, pp, t)   # small shore fish and hermit crabs (Kyle, 2026-12-28)
+		if shore != null:
+			if shore == Vector3.INF:
+				continue   # no beach or tide pool there
+			cx = (shore as Vector3).x
+			cz = (shore as Vector3).z
 		if not a.world.region_ready(Vector2i(floori(cx / VoxelDefs.CHUNK), floori(cz / VoxelDefs.CHUNK))):
 			continue   # land still being made: looking at it would make its region in this frame (seconds)
 		var p = habitat_spot(a, sp, cx, cz)
@@ -588,7 +599,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 
 ## States in which a wild animal is only going about its day (CALM_STATES):
 ## nothing it does then needs a step every frame.
-const CALM_STATES := ["idle", "walk", "bed"]
+const CALM_STATES := ["idle", "walk", "bed", "hide"]
 ## A calm wild animal further than this from every player steps every
 ## FAR_WILD_STEP_S, like a far one (the trim pass, asked for by Block,
 ## 2026-12-20: the 10 to 15 animals within FAR_WILD_M of a player cost 1 to
@@ -609,7 +620,7 @@ static func calm_unseen(a: GameAuthority, e: Dictionary) -> bool:
 	if sp == "wolf" or Predators.is_predator(sp):
 		return false
 	var s := spec(sp)
-	var near_m := CALM_NEAR_M
+	var near_m := float(s.get("calm_m", CALM_NEAR_M))
 	if bool(s.get("charge", false)):
 		near_m = maxf(near_m, float(s.get("charge_m", 0.0)) * 1.5)
 	return far_from_players(a, e["pos"], near_m)
@@ -649,6 +660,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return   # bled out: a carcass now
 	if AnimalFalls.step(a, e, dt):
 		return   # falling off an edge, or swimming out after (question 3293)
+	if ShoreLife.step(a, e):
+		return   # drawn into its shell, or buried in the sand (ShoreLife)
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
 	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
@@ -780,6 +793,8 @@ static func scare(a: GameAuthority, e: Dictionary, threat: Vector3, hours: float
 	if AnimalFalls.falling(e):
 		e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + hours)
 		return   # in the air: it runs on once it lands
+	if ShoreLife.scared(a, e):
+		return   # hides instead of fleeing (hermit crab, buried sand eel)
 	if AnimalBeds.bedded(e):
 		AnimalBeds.flush(a, e)   # bursts from its bed, scared for longer
 		hours *= AnimalBeds.scare_mult(true)
@@ -815,6 +830,8 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 	if away.length() < 0.01:
 		away = Vector3(1, 0, 0).rotated(Vector3.UP, _rand(e, a, SALT_WANDER + 5) * TAU)
 	away = away.normalized()
+	if spec(e["species"]).has("shore"):
+		return ShoreLife.dart_goal(a, e, away)   # a whole shoal bolts in one frame
 	var step_m := float(AnimalSenses.cfg().get("flee_step_m", 8.0))
 	var forest: bool = str(spec(e["species"]).get("habitat", "")) == "forest"
 	var was := Vector3.ZERO
@@ -1262,6 +1279,8 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 			t += ", slinking off"
 		"bed":
 			t += ", bedded down"
+		"hide":
+			t += ShoreLife.describe(e)
 		"stalk":
 			t += ", stalking"
 		"chase":
