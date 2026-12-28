@@ -275,6 +275,20 @@ static func depth_cm(hours: float, lat := 0.0, cool := 0.0) -> float:
 	return value(hours, lat, "snow", cool)
 
 
+## How much snow (cm) has fallen between two game hours of the same winter:
+## every rise of the depth added up, the thaws between left out.
+static func fallen_cm(from_h: float, to_h: float, lat := 0.0, cool := 0.0) -> float:
+	var sum := 0.0
+	var at := from_h
+	var d := depth_cm(from_h, lat, cool)
+	while at < to_h:
+		at = minf(floorf(at) + 1.0, to_h)
+		var now := depth_cm(at, lat, cool)
+		sum += maxf(0.0, now - d)
+		d = now
+	return sum
+
+
 ## Depth of snow lying at a spot (cm): 0 under cover or in water.
 static func lying_cm(world: VoxelWorld, pos: Vector3, hours: float) -> float:
 	if Climate.is_fixed():

@@ -47,6 +47,8 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			b.acts.append(["E", "Pull the grass by hand (%d cut grass)" % n_grass, true])
 		else:
 			b.acts.append(["E", "Pull the grass: still growing back (%d%%)" % roundi(grass_g * 100.0), false])
+	elif TallGrass.buried(c.authority, Vector3i(mc.x >> 1, mc.y >> 1, mc.z >> 1)):
+		b.info = "The tall grass here is buried under the snow"
 	if Salt.is_crust(m):
 		var key := Salt.scrape_key(c.world, mc)
 		if key != "":
