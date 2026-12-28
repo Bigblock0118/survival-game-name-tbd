@@ -26,7 +26,8 @@ const VIEW_SHADER := preload("res://scripts/world/underwater_view.gdshader")
 const SPECKS := 260
 const SPECK_BOX := Vector3(5.0, 3.5, 5.0)
 const BUBBLES := 28
-const STREAKS := 90
+const STREAKS := 300
+const STREAK_BOX := Vector3(3.2, 1.8, 3.2)
 const STREAK_S := 2.2     # seconds a streak lasts
 const SPECK_S := 9.0
 const TILE_M := 3.2       # the net of light repeats this often (underwater_light.gdshader)
@@ -230,7 +231,7 @@ func _step(eye: Vector3, under: bool) -> void:
 	_streaks.emitting = flowing > 0.05
 	var bright := clampf(day * left, 0.03, 1.0)
 	_speck_mat.albedo_color = Color(0.75 * bright, 0.8 * bright, 0.7 * bright, 0.45 * amount)
-	_streak_mat.albedo_color = Color(0.8 * bright, 0.9 * bright, 0.85 * bright, 0.32 * amount * flowing)
+	_streak_mat.albedo_color = Color(0.8 * bright, 0.9 * bright, 0.85 * bright, 0.5 * amount * flowing)
 
 
 func _show(on: bool) -> void:
@@ -302,13 +303,13 @@ func _make_specks() -> GPUParticles3D:
 func _make_streaks() -> GPUParticles3D:
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = SPECK_BOX
+	pm.emission_box_extents = STREAK_BOX
 	pm.gravity = Vector3.ZERO
 	pm.scale_min = 0.5
 	pm.scale_max = 1.3
 	pm.alpha_curve = _fade_curve()
-	var p := _particles(pm, STREAKS, STREAK_S, 0.008, _streak_mat, SPECK_BOX * 2.0)
-	(p.draw_pass_1 as QuadMesh).size = Vector2(0.008, 0.28)
+	var p := _particles(pm, STREAKS, STREAK_S, 0.011, _streak_mat, SPECK_BOX * 2.0)
+	(p.draw_pass_1 as QuadMesh).size = Vector2(0.011, 0.24)
 	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
 	return p
 
