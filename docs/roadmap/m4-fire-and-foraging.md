@@ -239,8 +239,8 @@ Rain comes with weather.)
     The amounts, regrowth and bonus are first-draft choices, open to change.
   - **Ochre in the glue (decided by Block).** **Built (first draft):** red ochre seams lie on the bare rock of the limestone hill.
     **Ochre and pyrite on stone (decided by Kyle, 2026-12-28):** both deposits lie on stone, not on the grass round the hill as first built.
-    First draft on branch `claude/project-thread-8raihz` (pull request 1048), with voxel models for both from Kyle's art pack; next step: Kyle's look at the flat models, then the save version.
-    **Flat to the rock (decided by Kyle, 2026-12-28):** the pack's models were mounds, and Kyle wanted them flatter, so both are now thin patches in the stone, 3 cm high at most, and a dug-out one leaves a faint stain.
+    First draft on main (pull request 1048), with voxel models for both.
+    **Flat to the rock (decided by Kyle, 2026-12-28):** the first models, from Kyle's art pack, were mounds, so both are now thin patches in the stone, 3 cm high at most, and a dug-out one leaves a faint stain.
     About as many lie on the map as before (densities raised for the smaller ground), and a cave's ochre seams keep off its clay patches.
     They are dug like roots: 2 lumps, and the seam shows more after 20 game days.
     Pound the lumps to ochre powder in the mortar.
