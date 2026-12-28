@@ -14,7 +14,7 @@ Claude Code loads this file by itself when a session reads or edits a matching f
 The gate itself (the smoke test, never merging a red check, the suite's steps, the Windows export) stays in `CLAUDE.md` under "The smoke test is the gate".
 
 - **CI cancels outdated runs and tests a pull request only once it is ready (Block, 2026-12-24; `docs/roadmap/ci-speed.md`).** A newer push to a pull request cancels that pull request's older runs still going; on `main` only the newest push is tested (a run that has started finishes, and a newer push replaces the one waiting behind it).
-  A draft pull request runs only the quick checks: the `changes` job (a JSON key used twice, question numbers) and the lint.
+  A draft pull request runs only the quick checks: the `changes` job (a JSON key used twice, question numbers), the lint and the `fast tier` job.
   Its smoke shards, walk and Windows export are skipped until it is marked ready for review, which starts the full run, so run the smoke test locally before marking it ready and watch that run before asking for a merge.
   The draft skip is at job level on purpose: a matrix job skipped whole reports under its unexpanded name, so a draft's required `smoke shard N` and `walk frame times (...)` checks stay "expected" and it never looks tested; keep those checks required in the "Protect main" ruleset.
   The docs-only skip stays at step level, so its jobs report and a docs pull request can merge.
@@ -41,6 +41,11 @@ The gate itself (the smoke test, never merging a red check, the suite's steps, t
 
 - CI also boots the real game and presses its keys and buttons (`tests/boot_test.gd`, the `boot test` job; asked for by Block, 2026-12-28), about 5 minutes on a ready pull request.
   It has no required check of its own: the `smoke` check fails when it does.
+- **The fast tier (Block, 2026-12-28).** `godot --headless --path . -s res://tests/smoke_test.gd -- --fast` makes no world and runs only the steps in `tests/fast_steps.txt`, in under a minute.
+  The `fast tier` job runs it on draft pull requests (about 2 minutes with the checkout and import), the `smoke` check fails when it does, and the push hook in `.githooks/pre-push` runs it instead of the whole suite.
+  It catches only part of what the suite does (under a fifth of the checks), so it replaces nothing before a merge.
+  A new step counts as slow: add it to the file only when it passes with `--fast` and takes a few seconds at most; `tests/smoke_step_list.gd` fails on a name there that is no step.
+- **Only shard 1 and a whole run make the test world twice (Block, 2026-12-28).** The second, single-threaded world shows that the generator is deterministic and takes about a minute; shards 2 to 4 and `--only` runs skip it, and shard 1 reuses it as its first fixture world.
 - Two checks in the `changes` job fail a pull request in seconds, drafts included (Block, 2026-12-28).
   `python3 tools/lint/known_traps.py --strict` fails on the traps under "Engine and code" (`get_meta(key, null)`, a typed array from a ternary, `:=` from a Variant, a static function named after a built-in method) in `scripts/`, `tests/` and `tools/`; a line that is meant opts out with `# known_traps:ignore` on it or on the line before.
   `python3 tools/progression/progression_check.py --against origin/main` fails on an item left with no giver or no use that was fine on the base; `tools/progression/allowed_gaps.txt` holds the ones meant to wait.
@@ -66,6 +71,7 @@ They bind every agent exactly as they did there.
     Any other file, `.md` files under `assets/` included, runs every job.
   - The suite is a list of named steps (`_steps()` in `tests/smoke_test.gd`) after a shared setup (world, meshes, authority, test site).
     `-- --only=NAME,NAME` runs just those steps after the setup, for checking one system locally (never in CI).
+    `-- --fast` is the fast tier (above), with no world.
     A run prints each step's time as `[step NAME: S s]`.
     CI runs it as 4 parallel shards (`-- --shard=I/4`, split at `SHARD_STARTS`), each must pass on its own, and the `smoke` job passes only when all shards do.
     A new top-level check is a new file, not a new row (Block, 2026-12-24, to stop the open pull requests that each add a row conflicting in `_steps()`): a `tests/smoke_NAME.gd` with `static func run(t)` that `tests/smoke_test.gd` doesn't name is found and runs as the step `smoke_NAME` (`tests/step_finder.gd`).

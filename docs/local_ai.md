@@ -94,7 +94,8 @@ guards:
   afterwards, for your own commits too):
   - `pre-commit` refuses commits on `main`, new files at the top of the
     repository other than the usual ones, and `*.log` files.
-  - `pre-push` refuses pushes to `main`, then runs the smoke test on the
+  - `pre-push` refuses pushes to `main`, then runs the smoke test's fast
+    tier (`-- --fast`, about a minute; CI runs the whole suite) on the
     commit being pushed and refuses the push if it doesn't end "0 failed"
     or prints a SCRIPT ERROR. It needs `godot` on `PATH` (or `GODOT` set to
     its path), a clean working tree and the pushed branch checked out.

@@ -291,11 +291,15 @@ when this file and they disagree, they win. Keep this file in step with them
   Don't edit `_steps()` or `SHARD_STARTS`. CI runs it in
   4 shards (`-- --shard=I/4`), so a step must not rely on an earlier step.
   `-- --only=NAME,NAME` runs just those steps, to check one system quickly.
+  `-- --fast` runs only the steps in `tests/fast_steps.txt`, with no world, in under
+  a minute: the push hook and draft pull requests run it, and it never replaces the
+  whole run. Add a new step to that file only if it passes that way in a few seconds.
   Run a new step alone with `--only` before pushing: it must pass that way.
   The smoke test fails if a question number in `docs/questions/` is used twice.
   A PR that changes only `docs/` and top-level `.md` files skips the Godot jobs in CI.
-  A draft PR runs only CI's quick checks (JSON keys, question numbers, lint): the smoke
-  test and the walk run once it is marked ready, so run the smoke test yourself first.
+  A draft PR runs only CI's quick checks (JSON keys, question numbers, lint) and the
+  fast tier: the whole smoke test and the walk run once it is marked ready, so run the
+  smoke test yourself first.
   Drafts are sorted by risk (Block, 2026-12-26): a gameplay draft the tests cover is marked ready
   once green; only a draft that changes how the game is drawn waits for a look by Block or Kyle
   (either is enough), in a shared test build.

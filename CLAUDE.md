@@ -253,11 +253,12 @@ Two people work on this repository, each possibly with their own Claude session.
   - In short (full text, word for word, in `.claude/rules/ci.md`, "The gate and the checks"): CI runs the smoke test as 4 shards on every ready pull request, plus the walk job, the boot test job, the GDScript lint (`python3 tools/lint/gdlint_changed.py`) and the Windows export; a docs-only pull request skips the Godot steps.
     Every pull request also runs the quick data checks, which you can run first: `python3 .github/scripts/data_keys.py` (a JSON key used twice), `python3 .github/scripts/doc_links.py` (a Markdown link to something that isn't there), the question number check (`.github/scripts/question_numbers.py`), and two that fail drafts too (Block, 2026-12-28): `python3 tools/lint/known_traps.py --strict` (the traps under "Engine and code") and `python3 tools/progression/progression_check.py --against origin/main` (a new item nothing gives or uses).
     A new smoke check is a new file `tests/smoke_NAME.gd` with `static func run(t)`, found by itself, not a new row in `_steps()`; run it alone with `-- --only=smoke_NAME` before pushing.
+    `-- --fast` is the fast tier (Block, 2026-12-28): the steps in `tests/fast_steps.txt`, with no world, in under a minute; the push hook and draft pull requests run it, and it never replaces the whole run.
     A branch that changes what the seed generates or the save format bumps `SaveSystem.VERSION` to main's next number only in its last merge of main before it is ready (no held numbers; Block, question 4600) and writes `tests/golden/generation.txt` again: see the `bump-save-version` skill.
     A new data file read with `FileAccess` must be `.json` or `.txt` or named in the export preset's `include_filter`.
     The weekly playtest is played from a `playtest-YYYY-MM-DD` tag on `main` (`docs/playtest/README.md`; `playtest-build` skill).
   - **CI cancels outdated runs and tests a pull request only once it is ready (Block, 2026-12-24; `docs/roadmap/ci-speed.md`).** A newer push to a pull request cancels that pull request's older runs still going; on `main` only the newest push is tested (a run that has started finishes, and a newer push replaces the one waiting behind it).
-    A draft pull request runs only the quick checks: the `changes` job (a JSON key used twice, question numbers) and the lint.
+    A draft pull request runs only the quick checks: the `changes` job (a JSON key used twice, question numbers), the lint and the fast tier.
     Its smoke shards, walk and Windows export are skipped until it is marked ready for review, which starts the full run, so run the smoke test locally before marking it ready and watch that run before asking for a merge.
     GitHub judges required checks by the newest run of a commit, cancelled or not: don't push and mark a pull request ready in the same moment, since the two runs race and the cancelled one can be the newer (pull request 734 was refused with "smoke is cancelled, 6 expected"). If it happens, push a new commit or re-run the cancelled run.
     Why the draft skip is at job level, and the jobs that run on Block's PC (`PC_RUNNER`, `PC_SHARDS`): `.claude/rules/ci.md`.
@@ -276,6 +277,7 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Run it locally before committing** (and the boot test for UI or input changes):
   ```
   godot --headless --path . --import                    # after adding a class_name
+  godot --headless --path . -s res://tests/smoke_test.gd -- --fast  # under a minute, while you work
   godot --headless --path . -s res://tests/smoke_test.gd  # exit 0, "0 failed"
   godot --headless --path . -s res://tests/boot_test.gd   # prints "BOOT TEST DONE"
   godot --headless --path . -s res://tests/walk_test.gd   # "WALK TEST: 0 failed" (about 2 minutes)
@@ -381,7 +383,7 @@ Two people work on this repository, each possibly with their own Claude session.
 - **Local AI models (asked for by Block):** Claude Code can also run on a local Ollama model (Block uses `gemma4:12b`), started with `run_claude_local.bat` / `.sh` (setup in `docs/local_ai.md`).
   The launcher points the model at `CONVENTIONS.md`, a short copy of these rules sized for a small model.
   When you change a rule here (Engine and code, Architecture, Workflow), update `CONVENTIONS.md` in the same pull request.
-  The launcher also turns on the git hooks in `.githooks` (refuse commits and pushes to `main`, stray top-level files and `*.log`, and pushes that fail the smoke test) and loads `.claude/local_ai_settings.json` (deny and ask rules for git); it refuses to start on `main` (asked for by Block, after a local session pushed a broken commit to `main` on 2026-12-17).
+  The launcher also turns on the git hooks in `.githooks` (refuse commits and pushes to `main`, stray top-level files and `*.log`, and pushes that fail the smoke test's fast tier) and loads `.claude/local_ai_settings.json` (deny and ask rules for git); it refuses to start on `main` (asked for by Block, after a local session pushed a broken commit to `main` on 2026-12-17).
   Keep the hook's list of allowed top-level files current when you add one.
 - Ask before rendering screenshots; prefer headless checks.
   A picture that shows colour (a tint, a texture against the ground, light) is rendered with the game's own renderer and light: `--rendering-driver vulkan` (lavapipe on a machine without a graphics card) and `WorldLighting`, not `opengl3`, which drew the grass block much lighter than the game does (found 2026-12-21, tall grass tone).

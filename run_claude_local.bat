@@ -27,7 +27,7 @@ cd /d "%~dp0"
 
 rem Guardrails (docs\local_ai.md, "Guardrails"): the git hooks in .githooks
 rem refuse commits on main, stray top-level files, pushes to main and pushes
-rem that fail the smoke test; the settings file blocks git commands that would
+rem that fail the smoke test's fast tier; the settings file blocks git commands that would
 rem get round them and asks before every commit, push, merge or pull.
 git config core.hooksPath .githooks
 set BRANCH=
