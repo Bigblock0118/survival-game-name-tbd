@@ -644,10 +644,11 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 	if me is Dictionary and (me as Dictionary).get("pos") is Vector3:
 		near = [(me as Dictionary)["pos"]]
 	# Only the regions the first view draws are made now, as at a load
-	# (`WorldStart.ready_regions`), and the rest of the land kept round this
-	# player is begun in the background: the snapshot made every region
-	# within keep_m, a few seconds each (view + 160 m, at least 384 m,
-	# against the load's view + 48 m; 2026-12-28).
+	# (`WorldStart.start_reach`), and the rest of the land kept round this
+	# player is begun in the background (`ReplicaAuthority._make_land_ahead`):
+	# the snapshot made every region within keep_m, a few seconds each
+	# (view + 160 m, at least 384 m, against the load's view + 48 m;
+	# 2026-12-28).
 	var keep := world.keep_m
 	world.keep_m = minf(keep, WorldStart.start_reach())
 	var r := SaveSystem.apply_snapshot(snap, world, entities, authority, clock, true, near)
@@ -655,8 +656,6 @@ func _h_welcome(pid: int, size: int, data: PackedByteArray) -> void:
 	if not r["ok"]:
 		_drop(str(r["error"]))
 		return
-	if not near.is_empty():
-		WorldStart.ready_regions(world, near[0])
 	(authority as ReplicaAuthority).local_pos = authority.players[pid]["pos"]
 	(authority as ReplicaAuthority).land_ahead = true   # the host's world is in: make the land ahead in the background from here on
 	_joined = true   # the link keeps JOIN_WAIT_MS until this game has run a while (`_settle`)
