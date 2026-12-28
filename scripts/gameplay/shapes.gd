@@ -179,7 +179,11 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 			out["why"] = "%s needs level ground under its whole length." % ItemDefs.item_name(item)
 			return out
 	if not supported(world, b, s):
-		out["why"] = "%s needs solid ground or a post under it." % ItemDefs.item_name(item)
+		if world.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR:
+			# Nothing below at all: a gap in a wall top or a roof. Say what spans it.
+			out["why"] = "%s needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." % ItemDefs.item_name(item)
+		else:
+			out["why"] = "%s needs solid ground or a post under it." % ItemDefs.item_name(item)
 		return out
 	var drive := str(GameData.item(item).get("drive_in", ""))
 	if drive != "" and a.count_item(pid, drive) <= 0:
