@@ -214,3 +214,11 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
     Plaster seals daubed wattle and packed log walls, and a closed room walled mostly in limewash keeps food a little longer and draws fewer raiders (decided by Block, question 2032).
     Hides dehair both ways: soaked in a tub or trough of limewater, or rolled up in lime paste (decided by Block, question 2033).
   - **Brick walls in lime mortar (decided by Block, question 2031, settling question 671), built on the same branch:** with C, a fired brick is laid with one lime mortar as a 0.5 m cell of brick wall that breaks like stone into loose bricks.
+
+## Timber house (the copper age building landmark)
+
+Asked for by Block (2026-12-28), after finding the copper and bronze ages had no landmarks of their own: "pegged frames, plank floors and hinged doors, cut with copper tools".
+**Decided (Block, 2026-12-28):** only the new framed walls need copper (a copper chisel); plank floors and doors are made as before, and the house goal asks for a door hung on strap hinges.
+**First draft on main (pull request 1074):** three framed wall blocks, the room check, its goal, journal line and guide page ([timber house](../design/timber-house.md); questions 107401 and 107402, [q107400](../questions/q107400-timber-house.md)).
+Next: Block's look at the art and a playtest of the numbers.
+
