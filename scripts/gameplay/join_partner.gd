@@ -47,10 +47,10 @@ static func _for_piece(inv: Dictionary, held: Dictionary) -> Dictionary:
 	var r := GameData.recipe(str(held["piece"]["rid"]))
 	var sel := Inventory.selected_addr(inv)
 	for j in range(int(held["piece"]["next"]), HandAssembly.joins(r).size()):
-		for pair_ in Inventory.stacks(inv):
-			if str(pair_[0]) != sel and HandAssembly._part_fits(HandAssembly._join_uses(r, j), pair_[1]):
+		for seen in Inventory.stacks(inv):
+			if str(seen[0]) != sel and HandAssembly._part_fits(HandAssembly._join_uses(r, j), seen[1]):
 				var words := HandAssembly._join_words(r, j)
-				return {"addr": str(pair_[0]), "item": str(pair_[1]["item"]), "words": words.left(1).to_upper() + words.substr(1)}
+				return {"addr": str(seen[0]), "item": str(seen[1]["item"]), "words": words.left(1).to_upper() + words.substr(1)}
 		if HandAssembly._join_required(r, j, held["piece"]["wp"]):
 			break
 	return {}
@@ -60,15 +60,15 @@ static func _for_part(a: GameAuthority, pid: int, inv: Dictionary, held: Diction
 	var sel := Inventory.selected_addr(inv)
 	var best := {}
 	var best_rank := 1 << 30
-	for pair_ in Inventory.stacks(inv):
-		if str(pair_[0]) == sel or HandAssembly.is_piece(pair_[1]):
+	for seen in Inventory.stacks(inv):
+		if str(seen[0]) == sel or HandAssembly.is_piece(seen[1]):
 			continue
-		var other: Dictionary = pair_[1]
+		var other: Dictionary = seen[1]
 		for side in [[held, other], [other, held]]:
 			var rank := _rank(a, pid, side[0], side[1])
 			if rank < best_rank:
 				best_rank = rank
-				best = {"addr": str(pair_[0]), "item": str(other["item"]),
+				best = {"addr": str(seen[0]), "item": str(other["item"]),
 					"words": "Join with %s" % ItemDefs.item_name(str(other["item"])).to_lower()}
 	return best
 
