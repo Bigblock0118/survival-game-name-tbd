@@ -142,6 +142,11 @@ static func _text(t) -> void:
 	said = said.filter(func(x: String) -> bool: return x.contains("closes") or x.begins_with("Off-hand"))
 	t.check(said.size() == 2 and str(said).contains("U / Esc closes") and str(said).contains("Off-hand (E)")
 		and ip._board.tooltip_text.contains("Up and S paddle, J and D turn"), "the inventory's help lines name the player's keys: %s" % str(said))
+	KeyBinds.bind("inventory", KEY_M, false)   # changed after the panel was built
+	KeyBinds.refresh(t)
+	ip.visible = true
+	(ip.get_node("InventoryPad") as InventoryPad)._process(0.0)
+	t.check(PadPrompts.active() or ip._hint.text.ends_with("M / Esc closes"), "and follow a key changed later: %s" % ip._hint.text.right(20))
 	ip.free()
 	KeyBinds.reset(false)
 

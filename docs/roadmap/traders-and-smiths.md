@@ -2,7 +2,7 @@
 
 Part of the plan in `ROADMAP.md`.
 This is step 4 of [settlements and trade](settlements-and-trade.md), "copper and later".
-Status: walking traders are a first draft on main (pull request 1070); the smith is next and not built yet.
+Status: walking traders are a first draft on main (pull request 1070); the smith is a first draft on main (pull request 1113).
 
 ## Decision
 
@@ -38,13 +38,13 @@ Already decided, and kept to here:
   Meeting one on the open road comes later, with the pack animals of question 2218.
 - A band's people say when the trader was last there and when to expect the next visit, so a player can plan the walk.
 
-## Proposal: the smith
+## The smith (first draft on main, pull request 1113)
 
-- One band camp gains a smithy: an open-sided shed with a furnace, a stone anvil and a charcoal heap, and a smith in the leather apron the Smith class already wears.
+- One band camp gains a smithy: an open-sided shed with a furnace, a stone anvil and a basket of charcoal, and a smith in the leather apron the Smith class already wears.
   It is stamped between visits, like every change to a camp, never on a camp a player has built at.
 - E on the smith offers trade as now, and an order: what to make or mend.
 - An order takes some game hours, and the player comes back for it.
-  The finished piece waits for the player who ordered it; the smith never leaves or is lost while holding someone's piece.
+  The finished piece waits for the player who ordered it; if the smith is ever gone, it lies where the anvil stood, so nobody loses a piece.
 
 ## Co-op
 
@@ -54,11 +54,9 @@ Already decided, and kept to here:
 ## Build order
 
 1. Walking traders with copper and salt, and the bands' copper moved to them: first draft on main (pull request 1070).
-2. The smithy and the smith: orders to cast.
-3. Mending.
-4. Field guide page and hints that point a player with a first copper casting to the smith.
+2. The smithy and the smith, orders to cast, mending, the field guide page and a tip that points a player with a worn copper tool to the smith: first draft on main (pull request 1113).
 
-Each comes with smoke checks, including a round in `tests/smoke_no_free_items.gd`: metal handed over never comes back as more.
+Each comes with smoke checks; `tests/smoke_smith.gd` checks that metal and tools handed over come back once, as one piece.
 No save version change is expected: the new record fields are optional and world generation stays as it is.
 
 ## Who changes what

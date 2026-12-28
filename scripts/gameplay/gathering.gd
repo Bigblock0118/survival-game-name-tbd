@@ -648,13 +648,15 @@ static func cure_entity(a: GameAuthority, id: int, e: Dictionary, hours: float) 
 			if StumpShoots.step(a, id, e):   # a felled stump sends up its shoots (question 3532)
 				a.entities.changed(id)
 		"carcass":
-			if Butchery.spoil(a, e, hours):
+			var shed := Packs.shed(a, e)   # its gear and packs don't rot away with it
+			if Butchery.spoil(a, e, hours) or shed:
 				a.entities.changed(id)
 		"trap":
 			if Traps.step(a, id, e):
 				a.entities.changed(id)
 		"animal":
 			if Husbandry.is_kept(e):
+				Packs.step(a, e, hours)
 				Husbandry.step(a, id, e)
 		"woodpile":
 			# Wood seasons only out of the rain (Block): rain on an open pile pauses it.

@@ -1,10 +1,11 @@
 class_name TechTreePanel
-extends HBoxContainer
+extends VBoxContainer
 ## The field guide's drawn tech tree page (asked for by Block, 2026-12-26;
-## rebuilt as the trunk tree with a way-there line, 2026-12-28): the choices on
-## the left (Show, segments, zoom), the drawn tree in the middle
-## (`TechTreeView`) and, under it, the way to the picked box in the order to do
-## it, what it needs and what it opens.
+## rebuilt as the trunk tree with a way-there line, 2026-12-28): a bar of
+## choices on top (Show, segments, zoom), the drawn tree below it
+## (`TechTreeView`) across the whole book, and, once a box is picked, a card
+## beside it with the way to it in the order to do it, what it needs and what
+## it opens.
 ## Only reveals: nothing is locked (Kyle's design, Block's question 8).
 ##
 ## `refresh` takes what the player has: {"known": {item id: true}, "made":
@@ -14,16 +15,23 @@ extends HBoxContainer
 signal open_page(page: String)
 signal list_requested
 
-const LEFT_W := 214.0
-const INFO_H := 150.0
+const WAY_FULL := 12
+const CARD_W := 340.0
+const ICON_PX := 22     # pictures in the card's lists
 const OPENS_MAX := 10   # names listed under Opens; the rest are counted
 
 var _view: TechTreeView
 var _info: RichTextLabel
 var _head: RichTextLabel
-var _mode_boxes := {}   # mode -> CheckBox
-var _seg_boxes := {}    # segment id -> CheckBox
-var _ends_box: CheckBox
+var _card: PanelContainer
+var _card_icon: TextureRect
+var _card_name: Label
+var _card_state: Label
+var _mode_boxes := {}   # mode -> Button
+var _seg_menu: MenuButton
+var _seg_ids: Array[String] = []
+var _seg_names: Array[String] = []
+var _ends_box: Button
 var _snap := {}
 var _states := {}
 var _quiet := false
@@ -31,90 +39,156 @@ var _pending_fit := true
 
 
 func setup() -> void:
-	add_theme_constant_override("separation", 12)
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 3)
-	left.custom_minimum_size = Vector2(LEFT_W, 0)
-	add_child(left)
-	left.add_child(_heading(TechGraph.label("show")))
+	add_theme_constant_override("separation", 6)
+	var bar := HFlowContainer.new()
+	bar.add_theme_constant_override("h_separation", 4)
+	bar.add_theme_constant_override("v_separation", 4)
+	add_child(bar)
+	var contents := _button("‹ " + TechGraph.label("contents"))
+	contents.pressed.connect(func() -> void: open_page.emit(GuideBook.CONTENTS))
+	bar.add_child(contents)
+	bar.add_child(_gap(14))
 	var group := ButtonGroup.new()
 	for m in [TechGraph.MODE_NEXT, TechGraph.MODE_FOUND, TechGraph.MODE_ALL]:
-		var cb := CheckBox.new()
-		cb.text = TechGraph.label("mode_" + str(m))
+		var cb := _toggle(TechGraph.label("mode_" + str(m)))
 		cb.button_group = group
-		cb.focus_mode = Control.FOCUS_NONE
 		cb.toggled.connect(_on_mode.bind(str(m)))
-		left.add_child(cb)
+		bar.add_child(cb)
 		_mode_boxes[m] = cb
-	_ends_box = CheckBox.new()
-	_ends_box.text = TechGraph.label("ends")
+	bar.add_child(_gap(14))
+	_ends_box = _toggle(TechGraph.label("ends"))
 	_ends_box.tooltip_text = TechGraph.label("ends_tip")
-	_ends_box.focus_mode = Control.FOCUS_NONE
 	_ends_box.toggled.connect(_on_ends)
-	left.add_child(_ends_box)
-	left.add_child(_heading(TechGraph.label("segments")))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left.add_child(scroll)
-	var segs := VBoxContainer.new()
-	segs.add_theme_constant_override("separation", 2)
-	segs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(segs)
+	bar.add_child(_ends_box)
+	_seg_menu = MenuButton.new()
+	_seg_menu.flat = false
+	_seg_menu.focus_mode = Control.FOCUS_NONE
+	bar.add_child(_seg_menu)
+	var pop := _seg_menu.get_popup()
+	pop.hide_on_checkable_item_selection = false
 	for s in TechGraph.graph()["segments"]:
-		var sb := CheckBox.new()
-		sb.focus_mode = Control.FOCUS_NONE
-		sb.button_pressed = true
-		sb.toggled.connect(_on_segment)
-		segs.add_child(sb)
-		_seg_boxes[str(s["id"])] = sb
-	var all_on := Button.new()
-	all_on.text = TechGraph.label("all_on")
-	all_on.focus_mode = Control.FOCUS_NONE
-	all_on.pressed.connect(_on_all_on)
-	left.add_child(all_on)
-	var zr := HBoxContainer.new()
-	left.add_child(zr)
-	for z in [["+", 1.25], ["-", 0.8]]:
-		var zb := Button.new()
-		zb.text = str(z[0])
-		zb.focus_mode = Control.FOCUS_NONE
-		zb.custom_minimum_size = Vector2(36, 0)
+		pop.add_check_item(str(s["name"]), _seg_ids.size())
+		pop.set_item_checked(_seg_ids.size(), true)
+		_seg_ids.append(str(s["id"]))
+		_seg_names.append(str(s["name"]))
+	pop.add_separator()
+	pop.add_item(TechGraph.label("all_on"), _seg_ids.size())
+	pop.id_pressed.connect(_on_segment)
+	bar.add_child(_gap(14))
+	for z in [["−", 0.8], ["+", 1.25]]:
+		var zb := _button(str(z[0]))
+		zb.custom_minimum_size = Vector2(34, 0)
 		zb.pressed.connect(func() -> void: _view.zoom_by(float(z[1])))
-		zr.add_child(zb)
-	var fit_b := Button.new()
-	fit_b.text = TechGraph.label("fit")
-	fit_b.focus_mode = Control.FOCUS_NONE
-	fit_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.add_child(zb)
+	var fit_b := _button(TechGraph.label("fit"))
 	fit_b.pressed.connect(func() -> void: _view.fit())
-	zr.add_child(fit_b)
-	var list_b := Button.new()
-	list_b.text = TechGraph.label("list")
-	list_b.focus_mode = Control.FOCUS_NONE
-	list_b.clip_text = true
+	bar.add_child(fit_b)
+	var list_b := _button(TechGraph.label("list"))
 	list_b.pressed.connect(func() -> void: list_requested.emit())
-	left.add_child(list_b)
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 6)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(right)
+	bar.add_child(list_b)
 	_head = _rich(false)
-	right.add_child(_head)
+	add_child(_head)
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 10)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(body)
 	_view = TechTreeView.new()
 	_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_view.custom_minimum_size = Vector2(320, 240)
 	_view.picked.connect(_show_info)
 	_view.resized.connect(_on_view_resized)
-	right.add_child(_view)
-	_info = _rich(true)
-	_info.custom_minimum_size = Vector2(0, INFO_H)
-	right.add_child(_info)
+	body.add_child(_view)
+	_build_card(body)
 	_mode_boxes[TechPrefs.mode()].set_pressed_no_signal(true)
 	_ends_box.set_pressed_no_signal(TechPrefs.ends())
 	var off := TechPrefs.off()
-	for id in _seg_boxes:
-		(_seg_boxes[id] as CheckBox).set_pressed_no_signal(not off.has(id))
+	for i in _seg_ids.size():
+		pop.set_item_checked(i, not off.has(_seg_ids[i]))
+
+
+## The card beside the tree: the picked box's picture, name and state, then
+## the text about it.
+func _build_card(into: Control) -> void:
+	_card = PanelContainer.new()
+	_card.custom_minimum_size = Vector2(CARD_W, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.945, 0.893, 0.757)
+	sb.border_color = TechTreeView.CANVAS_EDGE
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(12)
+	_card.add_theme_stylebox_override("panel", sb)
+	_card.visible = false
+	into.add_child(_card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	_card.add_child(col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	col.add_child(top)
+	_card_icon = TextureRect.new()
+	_card_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_card_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_card_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_card_icon.custom_minimum_size = Vector2(52, 52)
+	top.add_child(_card_icon)
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", 0)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(names)
+	_card_name = _heading("")
+	_card_name.add_theme_font_size_override("font_size", 18)
+	_card_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	names.add_child(_card_name)
+	_card_state = Label.new()
+	_card_state.add_theme_font_override("font", UiStyle.font(true))
+	_card_state.add_theme_font_size_override("font_size", 13)
+	_card_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	names.add_child(_card_state)
+	var close := _button("×")
+	close.custom_minimum_size = Vector2(30, 30)
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close.pressed.connect(func() -> void: _view.select(""))
+	top.add_child(close)
+	col.add_child(HSeparator.new())
+	_info = _rich(true)
+	_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(_info)
+
+
+func _button(t: String) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+
+## A button that stays down: flat until it is on, like the guide's tabs.
+func _toggle(t: String) -> Button:
+	var b := _button(t)
+	b.toggle_mode = true
+	var flat := StyleBoxEmpty.new()
+	flat.content_margin_left = 10
+	flat.content_margin_right = 10
+	flat.content_margin_top = 3
+	flat.content_margin_bottom = 3
+	b.add_theme_stylebox_override("normal", flat)
+	b.add_theme_stylebox_override("hover", UiStyle.art_box("index_hover", Vector4(10, 3, 10, 3)))
+	b.add_theme_stylebox_override("pressed", UiStyle.art_box("tab_selected", Vector4(10, 3, 10, 3)))
+	b.add_theme_stylebox_override("hover_pressed", UiStyle.art_box("tab_selected", Vector4(10, 3, 10, 3)))
+	b.add_theme_color_override("font_color", UiStyle.INK_DIM)
+	b.add_theme_color_override("font_hover_color", UiStyle.INK_HEAD)
+	b.add_theme_color_override("font_pressed_color", UiStyle.INK_HEAD)
+	b.add_theme_color_override("font_hover_pressed_color", UiStyle.INK_HEAD)
+	return b
+
+
+func _gap(w: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(w, 0)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
 
 
 func _heading(t: String) -> Label:
@@ -168,7 +242,10 @@ func _fit_if_sized() -> void:
 
 
 func _on_view_resized() -> void:
-	_fit_if_sized()
+	if _pending_fit:
+		_fit_if_sized()
+	elif _view.selected != "":
+		_view.keep_in_view(_view.selected)
 
 
 ## Segment names with how many boxes each has in this Show choice.
@@ -179,25 +256,24 @@ func _update_counts(g: Dictionary, mode: String) -> void:
 		var n: Dictionary = g["nodes"][nid]
 		if not bool(n["leaf"]):
 			count[n["seg"]] = int(count.get(n["seg"], 0)) + 1
-	for s in g["segments"]:
-		var cb: CheckBox = _seg_boxes[str(s["id"])]
-		cb.text = "%s (%d)" % [s["name"], int(count.get(s["id"], 0))]
+	var pop := _seg_menu.get_popup()
+	for i in _seg_ids.size():
+		pop.set_item_text(i, "%s (%d)" % [_seg_names[i], int(count.get(_seg_ids[i], 0))])
+	_seg_menu.text = TechGraph.label("segments_n") % [_seg_ids.size() - TechPrefs.off().size(), _seg_ids.size()] + "  ▾"
 
 
 func _update_head(g: Dictionary, kn: Dictionary) -> void:
-	var c := TechTree.cfg()
-	var t := str(c.get("count", "%d things found, %d of %d recipes unlocked.")) % [kn.size(), TechTree.unlocked(kn).size(), TechTree.graph()["needs"].size()]
+	var t := TechTree.count_line(kn, TechTree.unlocked(kn).size())
 	var nid := TechGraph.next_try(g, _states)
-	if nid == "":
-		t += "  " + TechGraph.label("nothing_next")
-	else:
+	var next := TechGraph.label("nothing_next")
+	if nid != "":
 		var n: Dictionary = g["nodes"][nid]
 		var line := "[url=node:%s]%s[/url]" % [nid, n["name"]]
 		var miss: Array = _states[nid]["miss"]
 		if not miss.is_empty():
 			line += " (needs %s)" % ", ".join(PackedStringArray(miss))
-		t += "\n[b]%s[/b]" % (TechGraph.label("next_try") % line)
-	_head.text = t
+		next = TechGraph.label("next_try") % line
+	_head.text = "[b]%s[/b]     [color=#6b5640]%s[/color]" % [next, t]
 
 
 func _on_mode(on: bool, mode: String) -> void:
@@ -212,22 +288,27 @@ func _on_ends(on: bool) -> void:
 	_rebuild(true)
 
 
-func _on_segment(_on: bool) -> void:
+func _on_segment(id: int) -> void:
 	if _quiet:
 		return
+	var pop := _seg_menu.get_popup()
+	if id >= _seg_ids.size():
+		_on_all_on()
+		return
+	var at := pop.get_item_index(id)
+	pop.set_item_checked(at, not pop.is_item_checked(at))
 	var off := {}
-	for id in _seg_boxes:
-		if not (_seg_boxes[id] as CheckBox).button_pressed:
-			off[id] = true
+	for i in _seg_ids.size():
+		if not pop.is_item_checked(i):
+			off[_seg_ids[i]] = true
 	TechPrefs.set_off(off)
 	_rebuild(true)
 
 
 func _on_all_on() -> void:
-	_quiet = true
-	for id in _seg_boxes:
-		(_seg_boxes[id] as CheckBox).set_pressed_no_signal(true)
-	_quiet = false
+	var pop := _seg_menu.get_popup()
+	for i in _seg_ids.size():
+		pop.set_item_checked(i, true)
 	TechPrefs.set_off({})
 	_rebuild(true)
 
@@ -258,63 +339,117 @@ func _ref(nid: String, g: Dictionary) -> String:
 	return mark + str(n["name"])
 
 
-## The text under the tree: the way to the picked box in the order to do it,
+## A box's picture in the card's lists (nothing for a box still unknown).
+func _picture(nid: String) -> void:
+	if not _view.vis.has(nid) and _view.mask_far and _state_of(nid) == TechGraph.FAR:
+		return
+	var tex := BlockTextures.icon(str(TechGraph.graph()["nodes"][nid]["icon"]))
+	if tex != null:
+		_info.add_image(tex, ICON_PX, ICON_PX)
+		_info.append_text(" ")
+
+
+func _state_of(nid: String) -> String:
+	return str((_states.get(nid, {}) as Dictionary).get("s", TechGraph.FAR))
+
+
+func _title(t: String) -> void:
+	var gap := "" if _info.get_parsed_text() == "" else "\n"
+	_info.append_text(gap + "[color=#593c24][b]%s[/b][/color]\n" % t)
+
+
+## One named box a line, each with its picture.
+func _list(ids: Array, pre := "") -> void:
+	var g := TechGraph.graph()
+	for nid in ids:
+		_info.append_text("  ")
+		_picture(str(nid))
+		_info.append_text(pre + _ref(str(nid), g) + "\n")
+
+
+## The card beside the tree: the way to the picked box in the order to do it,
 ## what it needs and what it opens.
 func _show_info(nid: String) -> void:
 	var g := TechGraph.graph()
+	_info.clear()
 	if nid == "" or not (g["nodes"] as Dictionary).has(nid):
-		_info.text = "[i]%s[/i]\n%s" % [TechGraph.label("pick"), _legend()]
+		_card.visible = false
 		return
+	_card.visible = true
 	var n: Dictionary = g["nodes"][nid]
 	var st: Dictionary = _states.get(nid, {})
 	var s := str(st.get("s", TechGraph.FAR))
-	var out := "[b]%s[/b]  [color=#8a7a5a]%s[/color]" % [n["name"], TechGraph.label("state_" + s)]
-	var way := TechGraph.way_to(g, nid)
-	if way.size() > 1:
-		out += "\n[b]%s:[/b] %s" % [TechGraph.label("way"), _way_text(g, way)]
-	var needs := PackedStringArray()
-	for src in n["ins"]:
-		var pre := "tool: " if str(n["ins"][src]) == "tool" else ""
-		needs.append(pre + _ref(str(src), g))
-	needs.sort()
-	if not needs.is_empty():
-		out += "\n[b]%s:[/b] %s" % [TechGraph.label("needs"), ", ".join(needs)]
-	if not (n["does"] as Array).is_empty():
-		out += "\n[b]%s:[/b] %s" % [TechGraph.label("works_as"), ", ".join(PackedStringArray(n["does"]))]
+	_card_icon.texture = BlockTextures.icon(str(n["icon"]))
+	_card_name.text = str(n["name"])
+	_card_state.text = str(n["ready"]) if s == TechGraph.READY and n.has("ready") else TechGraph.label("state_" + s)
+	var state_col: Color = {TechGraph.MADE: TechTreeView.COL_MADE.darkened(0.2), TechGraph.READY: TechTreeView.COL_READY.darkened(0.4),
+		TechGraph.SHORT: TechTreeView.COL_SHORT}.get(s, UiStyle.INK_DIM)
+	_card_state.add_theme_color_override("font_color", state_col)
 	var miss: Array = st.get("miss", [])
 	if not miss.is_empty() and s != TechGraph.FAR:
-		out += "\n[color=#a8552f]%s[/color]" % ("Still needed: " + ", ".join(PackedStringArray(miss)))
-	var opens := PackedStringArray()
+		_info.append_text("[color=#a8552f][b]Still needed: %s[/b][/color]\n" % ", ".join(PackedStringArray(miss)))
+	if str(n.get("about", "")) != "":
+		_info.append_text(str(n["about"]) + "\n")
+	var way := TechGraph.way_to(g, nid)
+	if way.size() > 1:
+		_way_list(g, way)
+	var needs: Array = []
+	var tools: Array = []
+	for src in n["ins"]:
+		(tools if str(n["ins"][src]) == "tool" else needs).append(str(src))
+	needs.sort()
+	tools.sort()
+	# Where any one of a few things will do (copper from ore, grains or
+	# nuggets), they are listed apart from what is always needed.
+	var either: Array = []
+	if bool(n.get("any_of", false)):
+		either = needs.filter(func(src: String) -> bool: return not _every_way(g, n, src))
+		needs = needs.filter(func(src: String) -> bool: return not either.has(src))
+	if not needs.is_empty() or not tools.is_empty() or not either.is_empty():
+		_title(TechGraph.label("needs"))
+		if not either.is_empty():
+			_info.append_text("  " + TechGraph.label("needs_one") + ":\n")
+			_list(either, "  ")
+		_list(needs)
+		_list(tools, "tool: ")
+	if not (n["does"] as Array).is_empty():
+		_title(TechGraph.label("works_as"))
+		_info.append_text("  " + ", ".join(PackedStringArray(n["does"])) + "\n")
+	var opens: Array = []
 	var hidden := 0
 	for o in n["outs"]:
-		var os := str((_states.get(o, {}) as Dictionary).get("s", TechGraph.FAR))
-		if os == TechGraph.FAR and _view.mask_far and not _view.vis.has(o):
+		if _state_of(str(o)) == TechGraph.FAR and _view.mask_far and not _view.vis.has(o):
 			hidden += 1
 		else:
-			opens.append(_ref(str(o), g))
-	opens.sort()
+			opens.append(str(o))
+	opens.sort_custom(func(a: String, b: String) -> bool: return str(g["nodes"][a]["name"]) < str(g["nodes"][b]["name"]))
 	if not opens.is_empty() or hidden > 0:
-		var shown := opens.slice(0, OPENS_MAX)
-		var t := ", ".join(shown)
+		_title(TechGraph.label("opens"))
+		_list(opens.slice(0, OPENS_MAX))
 		if opens.size() > OPENS_MAX:
-			t += ", " + TechGraph.label("more_goods") % (opens.size() - OPENS_MAX)
+			_info.append_text("  " + TechGraph.label("more_goods") % (opens.size() - OPENS_MAX) + "\n")
 		if hidden > 0:
-			t += (", " if t != "" else "") + "%d more %s" % [hidden, TechGraph.label("unknown")]
-		out += "\n[b]%s:[/b] %s" % [TechGraph.label("opens"), t]
-	var item := str(n["icon"])
-	if not str(nid).begins_with("group:") and GuideBook.exists("item:" + item):
-		out += "\n[url=page:item:%s]%s[/url]" % [item, TechGraph.label("guide_page")]
-	_info.text = out
+			_info.append_text("  %d more %s\n" % [hidden, TechGraph.label("unknown")])
+	var page := str(n.get("page", "")) if n.has("virtual") else "item:" + str(n["icon"])
+	if not str(nid).begins_with("group:") and GuideBook.exists(page):
+		_info.append_text("\n[url=page:%s]%s[/url]" % [page, TechGraph.label("guide_page")])
+	_info.scroll_to_line(0)
 
 
-## The steps to a box as one line: "1 ✓ Hammerstone, 2 Axe haft (do this now), ...",
-## then what is found in the world on the way. The first step that is not done
-## and whose own needs are, is the one to do now.
-func _way_text(g: Dictionary, way: Array[String]) -> String:
+## Does every way to box n take box src?
+func _every_way(g: Dictionary, n: Dictionary, src: String) -> bool:
+	return (n["ways"] as Array).all(func(w: Dictionary) -> bool:
+		return (w["in"] as Array).any(func(i: Variant) -> bool: return str(g["of"].get(i, "")) == src))
+
+
+## The steps to a box, one a line: what is done is ticked, the first step that
+## is not done and whose own needs are is the one to do now, steps still
+## unknown are counted together, and what is found in the world comes last.
+func _way_list(g: Dictionary, way: Array[String]) -> void:
 	var nodes: Dictionary = g["nodes"]
 	var done := {}
 	for x in way:
-		var sx := str((_states.get(x, {}) as Dictionary).get("s", TechGraph.FAR))
+		var sx := _state_of(x)
 		if sx == TechGraph.MADE or sx == TechGraph.HAVE or bool(nodes[x]["leaf"]):
 			done[x] = true
 	var now := ""
@@ -328,25 +463,57 @@ func _way_text(g: Dictionary, way: Array[String]) -> String:
 		if ready:
 			now = x
 			break
-	var parts := PackedStringArray()
-	var found := PackedStringArray()
+	_title(TechGraph.label("way"))
+	# A long way (iron is some forty steps) folds what is done into one line,
+	# so what is left to do is what shows.
+	var steps := way.filter(func(x: String) -> bool: return not bool(nodes[x]["leaf"]))
+	var fold := steps.size() > WAY_FULL
+	var number := 0
+	var unknown := 0
+	var folded := 0
+	var found: Array = []
 	for x in way:
 		if bool(nodes[x]["leaf"]):
-			found.append(_ref(x, g))
+			if _ref(x, g) != TechGraph.label("unknown"):
+				found.append(x)
 			continue
-		var t := "%d %s" % [parts.size() + 1, _ref(x, g)]
+		number += 1
+		if fold and done.has(x) and x != way[way.size() - 1]:
+			_unknown_steps(unknown)
+			unknown = 0
+			folded += 1
+			continue
+		_done_steps(folded)
+		folded = 0
+		if x != now and _ref(x, g) == TechGraph.label("unknown"):
+			unknown += 1
+			continue
+		_unknown_steps(unknown)
+		unknown = 0
 		if x == now:
-			t += " [color=#a8552f]([b]%s[/b])[/color]" % TechGraph.label("do_now")
-		parts.append(t)
-	var out := ", ".join(parts)
+			_info.append_text("[bgcolor=#f2d277]")
+		_info.append_text("%d  " % number)
+		_picture(x)
+		var line := _ref(x, g)
+		if x == now:
+			line += "  [b]%s[/b][/bgcolor]" % TechGraph.label("do_now")
+		_info.append_text(line + "\n")
+	_done_steps(folded)
+	_unknown_steps(unknown)
 	if not found.is_empty():
-		out += "\n[color=#8a7a5a]%s: %s[/color]" % [TechGraph.label("found_on_way"), ", ".join(found)]
-	return out
+		_info.append_text("[color=#6b5640]%s:[/color]\n" % TechGraph.label("found_on_way"))
+		_list(found)
 
 
-func _legend() -> String:
-	var eras := ""
-	for rule in TechGraph.cfg().get("eras", []):
-		eras += "   [color=#%s]▌[/color]%s" % [str(rule["color"]), rule["name"]]
-	return "[color=#547f3d]■[/color] %s   [color=#c4941f]■[/color] %s   [color=#a95430]■[/color] %s   [color=#a89570]■[/color] %s\nStripe, by age:%s\nLines: one for each thing a box needs (a plain material such as cordage is named in the box instead). [color=#d4661a]Orange[/color] is the way back from the picked box." % [
-		TechGraph.label("state_made"), TechGraph.label("state_ready"), TechGraph.label("state_short"), TechGraph.label("state_far"), eras]
+func _done_steps(count: int) -> void:
+	if count == 1:
+		_info.append_text("[color=#5c6b3a]%s[/color]\n" % TechGraph.label("step_done"))
+	elif count > 1:
+		_info.append_text("[color=#5c6b3a]%s[/color]\n" % (TechGraph.label("steps_done") % count))
+
+
+func _unknown_steps(count: int) -> void:
+	if count == 1:
+		_info.append_text("[color=#8a7a5a]     %s[/color]\n" % TechGraph.label("step_unknown"))
+	elif count > 1:
+		_info.append_text("[color=#8a7a5a]     %s[/color]\n" % (TechGraph.label("steps_unknown") % count))

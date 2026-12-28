@@ -1,0 +1,28 @@
+{
+	"_about": "Field guide page for crafts worked by hand moves. Keep it in step with docs/design/hand-moves.md, HandMoves and data/hand_moves.json.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "hand_moves",
+					"title": "Working a piece by hand",
+					"text": [
+						"Some crafts are worked place by place instead of by holding a button until they are done: the {recipe:stake}, the snare, the deadfall, the torches, the fire drills, the stone axes and adze, the {recipe:stone_knife} and the {recipe:stone_tipped_spear}. {entry:hide_work|Hides} and {entry:clothing|clothes} are worked this way too. The piece shows marks where it needs work, and each place changes as you work it.",
+						"[b]On the ground.[/b] Hold the left mouse button and sweep along the piece from mark to mark. The gold mark is the next place, the pale ones come after it, and the one you are on turns white. You don't have to click each one, and passing close is enough.",
+						"[b]In your hands.[/b] Hold R and the piece comes up in front of you, held in your left hand. While you hold R, looking around moves your right hand over the piece instead of turning your head. Let go of R to look about again; what is done so far stays done as long as your hands keep the same things.",
+						"[b]Cutting[/b] can go in any order. [b]Winding, rolling and bending[/b] go in turn from one end: start at the gold mark. If you skip a place and come back to it, that wrap sits loose.",
+						"[b]Hides[/b] are worked all over, in any order: scrape until the red is gone, rub the brains in until it is dark, stretch it until it is soft. A strip is cut round and round from the edge inward. [b]Clothes[/b] are cut out along the dark line first, and the rest of the skin falls away; then the seams are laced and sewn from the gold mark on.",
+						"[b]Too much scraping.[/b] Go on to the next patch when one is clean. If you stay on a clean patch you are warned, and after that it wears thin, which lowers the quality a little. Sweeping across clean patches does no harm.",
+						"[b]Mistakes.[/b] A loose place lowers the quality a little. It never costs you the piece. The box under the crosshair lists loose and thin places with the other things that move the quality.",
+						"[b]Practice.[/b] As your {entry:skill|skill} grows, one stroke covers two places and later three, so a tenth stake goes much faster than the first."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"hand moves": ["working a piece", "marks"],
+		"loose wrap": ["loose place", "winding"]
+	}
+}
