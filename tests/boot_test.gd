@@ -421,6 +421,7 @@ func _run() -> void:
 		await process_frame
 	await _frames(5)
 	_expect(not bench_moved and main.player.input_enabled, "the benchmark keeps the controls off for its whole run, then gives them back")
+	_expect(main.authority.region_ahead_m == GameAuthority.REGION_AHEAD_M, "and gives the game back its own lead on the land ahead")
 	# The F10 report says where each frame's time went (Block's clean run
 	# left about 17 ms a frame unnamed, 2026-12-19).
 	var report := FileAccess.get_file_as_string(String(bench.get("path", "")))

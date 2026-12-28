@@ -26,7 +26,7 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 		box[2].push_front(["Hold R", hand_line, true])
 	if box[0] == "":
 		return box
-	if st == null or c.target.has("spot"):   # a piece worked by hand moves keeps a short box (HandMoveHints)
+	if st == null or c.target.has("spot") or c.target.has("clay"):   # a piece worked by hand moves keeps a short box (HandMoveHints)
 		return box
 	var item := str(st["item"])
 	var craftable := not GameData.recipes_for_input(item).is_empty()

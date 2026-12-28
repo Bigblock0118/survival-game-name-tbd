@@ -115,7 +115,7 @@
 		"husbandry": {"page": "husbandry", "when": {"have": ["pen_hurdle", "lamb", "kid", "piglet", "duckling", "gosling", "wooden_mallet"]}, "text": "Young animals can be caught with E and kept in a pen of hurdles. Watch for the mother."},
 		"farming": {"page": "farming", "when": {"have": ["wooden_hoe", "copper_hoe", "einkorn_grain", "barley_grain", "flax_seed", "nettle_seed", "dandelion_seed"], "aim_block": ["tilled_soil"]}, "text": "Till grass or dirt with a digging stick or hoe, stroke by stroke, then right-click seed on it."},
 		"composting": {"page": "composting", "when": {"have": ["manure", "compost", "compost_bin", "bone_meal"], "aim_entity": ["compost"]}, "text": "Each harvest drains a plot: work in wood ash, manure or compost to feed it again."},
-		"building": {"page": "building", "when": {"have": ["wooden_post", "log_block", "wall_log"]}, "text": "Placed parts need something under them. Swing at one to take it down and get it back."},
+		"building": {"page": "building", "when": {"have": ["wooden_post", "log_block", "wall_log"]}, "text": "Placed parts need support, or a wall within a block or two. Swing at one to take it down."},
 		"first_shelters": {"page": "first_shelters", "when": {"have": ["boughs", "brush_wall"]}, "text": "Lop boughs from a standing tree or a log with E, and roof a wall with them."},
 		"walls": {"page": "walls", "when": {"have": ["wattle_panel", "bark_panel", "plank_door", "hurdle_door"]}, "text": "Walls join into one run as you add pieces. Press C before placing to set where one sits."},
 		"beams": {"page": "beams", "when": {"have": ["hewn_beam", "rafter"]}, "text": "Square raw timber with an axe into a beam, then right-click a post or wall to lay it across."},
