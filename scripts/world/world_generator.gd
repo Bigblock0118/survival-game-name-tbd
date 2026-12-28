@@ -806,13 +806,13 @@ func _columns_in() -> void:
 	# world's columns and erratics, which this writes: let it finish first.
 	world.prefill_poll(true)
 	_assemble(range(_col_todo.size()))
-	# The region's one-column halo is complete now, including previously
-	# generated neighbours. Fill workers never need to unpack other columns.
+	# Share sampled edge heights only within this generation job.
+	var edge_heights := {}
 	for cc: Vector2i in _job["order"]:
 		var data: Array = world.column(cc)
 		var gr: PackedInt32Array = data[3]
 		if gr.size() > FACE_OFFSET:
-			_finish_faces(cc, data[0], gr)
+			_finish_faces(cc, data[0], gr, edge_heights)
 	_col_todo.clear()
 	_columns.clear()
 	var t1 := Time.get_ticks_usec()
@@ -1486,7 +1486,7 @@ func _assemble(indices: Array) -> void:
 
 ## Interior faces were resolved by the column worker. Only boundary cells
 ## need the neighbouring heights. Ignore missing land at the world border.
-func _finish_faces(cc: Vector2i, hs: PackedInt32Array, gr: PackedInt32Array) -> void:
+func _finish_faces(cc: Vector2i, hs: PackedInt32Array, gr: PackedInt32Array, edge_heights: Dictionary) -> void:
 	for k: int in 16:
 		for ci: int in [k, 240 + k, k * 16, k * 16 + 15]:
 			var line := gr[FACE_OFFSET + ci]
@@ -1496,19 +1496,37 @@ func _finish_faces(cc: Vector2i, hs: PackedInt32Array, gr: PackedInt32Array) -> 
 			var z := cc.y * 16 + (ci >> 4)
 			var first := hs[ci]
 			for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				var other := world.gen_height(x + step.x, z + step.y)
+				var other := _face_height(cc, x + step.x, z + step.y, edge_heights)
 				if other >= 0:
 					first = mini(first, other + 1)
 			gr[FACE_OFFSET + ci] = maxi(line, first)
+
+
+## Outside this region use the seed even if a halo or an older region
+## happens to be loaded. Use the full terrain pass for water, slope and
+## half-block rounding, without publishing a column into the other region.
+func _face_height(cc: Vector2i, x: int, z: int, cache: Dictionary) -> int:
+	var near := Vector2i(x >> 4, z >> 4)
+	if region_of_column(near) == region_of_column(cc):
+		return world.gen_height(x, z)
+	if not world.in_map_column(near.x, near.y):
+		return -1
+	if not cache.has(near):
+		var data := {}
+		_sample_column(near.x, near.y, data)
+		cache[near] = data["heights"]
+	return (cache[near] as PackedInt32Array)[(x & 15) + (z & 15) * 16]
 
 
 ## Worker: the generator's data for chunk column i (index cx + cz * size_x):
 ## surface heights, water distance, current, soil and water surface per
 ## column. The blocks come later, from this data (`fill_column`).
 func _column_data(i: int) -> void:
+	_sample_column(_col_todo[i].x, _col_todo[i].y, _columns[i])
+
+
+func _sample_column(cx: int, cz: int, result: Dictionary) -> void:
 	var n := _noises()
-	var cx := _col_todo[i].x
-	var cz := _col_todo[i].y
 	var tops := PackedInt32Array()
 	tops.resize(256)
 	# Quarter-block terrain: the half-height state of each column's top block
@@ -2300,12 +2318,12 @@ func _column_data(i: int) -> void:
 				if line > 0:
 					var low := mini(mini(heights[ci-1], heights[ci+1]), mini(heights[ci-16], heights[ci+16]))
 					grounds[FACE_OFFSET + ci] = maxi(line, mini(heights[ci], low + 1))
-	(_columns[i] as Dictionary)["heights"] = heights
-	(_columns[i] as Dictionary)["water_dist"] = wdists
-	(_columns[i] as Dictionary)["water_flow"] = flows
-	(_columns[i] as Dictionary)["grounds"] = grounds
-	(_columns[i] as Dictionary)["tops"] = tops
-	(_columns[i] as Dictionary)["halves"] = halves
+	result["heights"] = heights
+	result["water_dist"] = wdists
+	result["water_flow"] = flows
+	result["grounds"] = grounds
+	result["tops"] = tops
+	result["halves"] = halves
 
 
 ## Fill chunk column cc's chunks with blocks from its column data
