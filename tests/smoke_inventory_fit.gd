@@ -86,10 +86,39 @@ static func run(t) -> void:
 	t.check(need.x > p._scroll.custom_minimum_size.x and need.y > p._scroll.custom_minimum_size.y,
 		"and what doesn't show is there to scroll to")
 	inv["hotbar"][0] = held
+	_big_packs(t, p)
 	_drag_off(t, p)
 	p.close()
 	p.free()
 	t.get_root().size = window
+
+
+## The biggest pack with a pouch on every loop (Block, 2026-12-28): it all
+## stays on a 1600x900 screen, the slots drawn a little smaller.
+static func _big_packs(t, p: InventoryPanel) -> void:
+	t.get_root().size = Vector2i(1600, 900)
+	var inv: Dictionary = t.authority.inventory(1)
+	var back: Variant = inv["back"][0]
+	var worn: Array = inv["worn"].duplicate()
+	var belt: Dictionary = Quality.make_stack("leather_belt")
+	var hangs := Belt.hangs_of(belt)
+	for i in hangs.size():
+		hangs[i] = Quality.make_stack("leather_pouch")
+	inv["worn"][Inventory.WORN_SLOTS.find("belt")] = belt
+	inv["back"][0] = Quality.make_stack("pack_frame")
+	p.refresh()
+	p._place()
+	var end := p.position + p.get_combined_minimum_size()
+	var need: Vector2 = p._scroll.body.get_combined_minimum_size()
+	t.check(p._pack_grid.get_child_count() == 12 and p._pouch_grid.get_child_count() == 12,
+		"the pack frame and three leather pouches show 24 slots")
+	t.check(need.y <= p._scroll.custom_minimum_size.y and end.y <= p.get_viewport_rect().size.y,
+		"and none of them has to be scrolled to (%s in %s)" % [str(need), str(p._scroll.custom_minimum_size)])
+	t.check((p._hotbar_row.get_child(0) as ItemSlot).slot_px == InventoryPanel.SMALL_SLOT, "drawn smaller")
+	inv["back"][0] = back
+	inv["worn"] = worn
+	p.refresh()
+	t.check((p._hotbar_row.get_child(0) as ItemSlot).slot_px == InventoryPanel.CARRY_SLOT, "and full size again without them")
 
 
 ## A real drag: let go off the screen and the stack is on the ground; let go on

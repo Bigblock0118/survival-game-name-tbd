@@ -38,6 +38,9 @@ const MARGIN := 8.0
 ## The slots you carry things in are bigger than the worn ones: they are what
 ## the screen is for (Block, 2026-12-28).
 const CARRY_SLOT := 76.0
+## ...drawn smaller when packs, pouches or an open box stack up more than
+## two rows of them, so the hotbar stays on the screen.
+const SMALL_SLOT := 62.0
 ## The "Drop item" square, between 1.5 and 2 slots a side.
 const DROP_SIDE := 128.0
 ## The figure's column.
@@ -157,7 +160,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
 	refresh_goals()
 	var main_col := VBoxContainer.new()
-	main_col.add_theme_constant_override("separation", 10)
+	main_col.add_theme_constant_override("separation", 6)
 	cols.add_child(main_col)
 	_glance = GlanceBar.new()
 	main_col.add_child(_glance)
@@ -237,19 +240,24 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var back_col := VBoxContainer.new()
 	back_row.add_child(back_col)
 	back_col.add_child(_caption("Back"))
+	var back_line := HBoxContainer.new()
+	back_line.add_theme_constant_override("separation", 8)
+	back_col.add_child(back_line)
 	_back = _new_slot("back:0", "", CARRY_SLOT)
-	back_col.add_child(_back)
+	back_line.add_child(_back)
+	var set_col := VBoxContainer.new()
+	back_line.add_child(set_col)
 	_set_back_down = Button.new()
 	_set_back_down.text = "Set it down"
 	_set_back_down.tooltip_text = "Aim at clear ground before opening inventory. Place your back container there with everything inside."
 	_set_back_down.focus_mode = Control.FOCUS_NONE
 	_set_back_down.pressed.connect(_on_set_back_down)
-	back_col.add_child(_set_back_down)
+	set_col.add_child(_set_back_down)
 	_back_placement = Label.new()
 	_back_placement.add_theme_font_size_override("font_size", 12)
-	_back_placement.custom_minimum_size.x = 108
+	_back_placement.custom_minimum_size.x = 130
 	_back_placement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	back_col.add_child(_back_placement)
+	set_col.add_child(_back_placement)
 	var off_col := VBoxContainer.new()
 	back_row.add_child(off_col)
 	var off_cap := _caption("")
@@ -533,6 +541,18 @@ func refresh() -> void:
 	_pouch_title.text = "Belt pouches (%d slots, small items)" % pn
 	_pouch_title.visible = pn > 0
 	_pouch_grid.visible = pn > 0
+	# A box or basket that is open takes the place of the words above.
+	for c: Control in [_glance, _vitals, _surround]:
+		c.visible = not _store_box.visible
+	var rows := ceili(n / 8.0) + ceili(pn / 8.0)
+	if _store_box.visible:
+		rows += ceili(_store_grid.get_child_count() / float(_store_grid.columns))
+	var side := CARRY_SLOT if rows <= 2 else SMALL_SLOT
+	for addr: String in _slots:
+		if not (addr.begins_with("worn:") or addr.begins_with("belt:")):
+			(_slots[addr] as ItemSlot).set_side(side)
+	var square := DROP_SIDE if rows <= 2 else SMALL_SLOT * 1.75
+	_drop.custom_minimum_size = Vector2(square, square)
 	_you.refresh(inv, authority.body_of(pid), EquipmentView.totals_text(authority.vitals(pid), Inventory.worn_stacks(inv)), authority.look_of(pid))
 	_you.set_wet(WetLook.share(authority.vitals(pid)))
 	refresh_surroundings()
@@ -745,10 +765,10 @@ func refresh_surroundings() -> void:
 	var badges := HudStatus.of(authority, pid)
 	var now := PackedStringArray()
 	for b in badges:
-		now.append("[color=#%s]%s[/color]\n%s" % [(b[1] as Color).to_html(false), str(b[0]), str(b[2])])
+		now.append("[color=#%s]%s[/color]  ·  %s" % [(b[1] as Color).to_html(false), str(b[0]), str(b[2])])
 	if now.is_empty():
 		now.append("Nothing is bothering you.")
-	_surround.text = "\n\n".join(now)
+	_surround.text = "\n".join(now)
 	_shelter.text = Surroundings.shelter_text(r, shelter_open)
 	_shelter_btn.text = "▾ Fewer shelter needs" if shelter_open else "▸ All shelter needs"
 	_surround_full = Surroundings.text(r)

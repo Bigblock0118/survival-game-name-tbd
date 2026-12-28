@@ -9,6 +9,7 @@ The look is today's; only the inventory screen changed (the tech tree and the HU
   It now fits both without scrolling in that test, and scrolls in a smaller window or with an unusually long description (`scripts/ui/fit_scroll.gd`).
 - Layout: your figure top left; in the middle what there is to read, then your slots with the hotbar at the very bottom; the item details down the right side.
 - The slots you carry things in are bigger (76 px), and the thin drop strip is a 128 px "Drop item" square; letting go of a drag off the screen drops too.
+- With big packs, pouches or an open box the slots draw smaller, and an open box takes the words' place, so the hotbar stays on screen (a 1600x900 window with the biggest pack and a 20-slot box open still scrolls a little).
 - Time, season, weather, wind, temperature and shelter are tiles with a small picture, the short answer and the exact figures (`scripts/ui/glance_bar.gd`; the pictures are `GlanceIcons`, shared with the HUD).
 - Your body in exact figures, calories and nutrition included (`scripts/ui/vitals_sheet.gd`).
 - The full shelter needs and the working-out of an item's quality are behind buttons.

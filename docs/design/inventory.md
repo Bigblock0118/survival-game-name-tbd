@@ -75,6 +75,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     `VitalsSheet`, your body in exact figures (health, body heat, water, food as a percentage and calories, hours awake, wet, breath, nutrition), the numbers the HUD only hints at;
     every status badge spelled out;
     then your slots in a frame, bigger (76 px) than the worn ones: back, off-hand and map with the "Drop item" square at the right, the basket and pouches, and the hotbar at the very bottom.
+  - When packs, pouches or an open box make more than two rows of slots, the slots draw at 62 px and the square at 1.75 of one; an open box also takes the place of the words above the slots.
+    The biggest pack with three pouches fits a 1600x900 window, and with a 5x4 box open it fits 1920x1080 and scrolls a little at 1600x900.
   - Under your figure: "Shelter and camp" (the next step; "All shelter needs" lists every tier, cellar and smokehouse) and "Current goals".
     `InventoryPanel.surroundings_text()` still gives the whole report in words.
   - Dragging a stack onto the "Drop item" square (128 px), or letting go of it off the inventory screen, drops it (Block, 2026-12-28); a cancelled drag keeps it.
