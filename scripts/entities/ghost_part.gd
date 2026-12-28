@@ -3,9 +3,11 @@ extends RefCounted
 ## A faint outline of the part a piece lying on the ground needs for the stage
 ## it is on, resting where the work goes (Block, 2026-12-28: players should see
 ## what a half-finished piece wants next; docs/design/craft-cues.md). Drawn
-## from the part's own ground model, so it has the part's shape.
+## from the part's own ground model, so it has the part's shape. Shown only
+## with Tip help on (question 114402).
 
 const MATERIAL_META := "ghost_part_material"
+const GROUP := "ghost_part"
 const COLOR := Color(1.0, 0.93, 0.62, 0.36)
 const LIFT := 0.035     # m above the piece
 const GAP := 0.2        # m between two ghosts
@@ -54,3 +56,11 @@ static func add(views: EntityViews, e: Dictionary, root: Node3D) -> void:
 			var mi := root.get_child(k) as MeshInstance3D
 			mi.material_override = material()
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visible = StepGuide.helping()
+			mi.add_to_group(GROUP)
+
+
+## Tip help was switched: the outlines already built follow it.
+static func show_all(tree: SceneTree) -> void:
+	for n in tree.get_nodes_in_group(GROUP):
+		(n as MeshInstance3D).visible = StepGuide.helping()

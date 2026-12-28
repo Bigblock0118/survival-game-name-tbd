@@ -12,8 +12,10 @@ This is an early draft that may change; a branch that changes it updates this fi
 - **R takes the part:** pressing R moves the carried part into the off-hand, and the held R joins the two (question 114401).
   When the join can't be made yet (no tool to carve the socket), nothing moves and the reason is said.
   F and the off-hand work as before.
-- **Faint part:** a piece lying on the ground whose current stage uses a part shows that part, faint, resting on it (question 114402).
-- **Rock spot:** with a hard cobble in hand, the solid rock under the crosshair takes a gold square where the blow lands (question 114402).
+- **Faint part:** with Tip help on, a piece lying on the ground whose current stage uses a part shows that part, faint, resting on it.
+- **Rock spot:** with Tip help on and a hard cobble in hand, the solid rock under the crosshair takes a gold square where the blow lands.
+
+Tip help is Options, Gameplay, off by default; the faint part and the rock spot follow it (Block, question 114402).
 
 Only joins made part by part in the hands (`in_hands: joins`: hafted tools, the spear, arrows, darts) and unfinished pieces give the join cue.
 Every other recipe can also be laid down and picked from a list, and a cue for each would be up almost all the time with a stick or cordage in hand.

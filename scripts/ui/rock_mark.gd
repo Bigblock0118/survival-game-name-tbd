@@ -2,7 +2,8 @@ class_name RockMark
 extends RefCounted
 ## The work spot on solid rock while a hard cobble is held: where the blow that
 ## shapes a hammerstone lands, marked like the spots on a piece worked by hand
-## (Block, 2026-12-28; docs/design/craft-cues.md). Drawn into the aim highlight.
+## (Block, 2026-12-28; docs/design/craft-cues.md). Drawn into the aim highlight,
+## only with Tip help on (question 114402).
 
 const HALF := 0.085    # m, half the square
 const BAR := 0.009     # m, half a bar's width
@@ -10,7 +11,7 @@ const OUT := 0.006     # m off the face
 
 
 static func wanted(a: GameAuthority, pid: int, target: Dictionary) -> bool:
-	return StoneStriking.wants(a, pid, target) and StoneStriking.kind(Inventory.held(a.inventory(pid))) == "hard"
+	return StepGuide.helping() and StoneStriking.wants(a, pid, target) and StoneStriking.kind(Inventory.held(a.inventory(pid))) == "hard"
 
 
 ## As a surface of its own in `im` (the highlight's lines are ended first).

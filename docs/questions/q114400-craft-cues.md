@@ -8,5 +8,5 @@ From pull request 1144, [craft cues](../roadmap/craft-cues.md).
       **Picked by the coordinator session, not by Block or Kyle (2026-12-28): yes, as built.** Either of them can change it.
 
 114402. **Should the faint part and the rock spot always show, or only with Tip help on?**
-      Built: always, like the gold marks on a piece worked by hand.
       Block's earlier word (2026-12-28) is that highlights and direct direction hints are a toggle, off by default.
+      **Answered by Block (2026-12-28): only with Tip help on.**

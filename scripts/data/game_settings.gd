@@ -75,7 +75,7 @@ const OPTIONS := [
 ## One line on what a graphics option does, shown as its tooltip in the
 ## options menu (Block, question 2708, 2026-12-23).
 const TIPS := {
-	"gameplay/step_help": "Outlines what a start tip asks for, and after a few minutes on one says which way to look",
+	"gameplay/step_help": "Outlines what a start tip asks for and the part a piece needs next, marks where to strike rock, and after a few minutes on a tip says which way to look",
 	"gameplay/playtest_log": "Writes deaths, hints, stuck spots and slow frames to a text file in the game's folder. Nothing is sent anywhere",
 	"accessibility/outline_colours": "The colours of the lines round what you aim at and where a piece goes: the other sets use blue and orange or cyan and magenta, and draw a place that won't work twice, for colour-blind players",
 	"graphics/preset": "Sets every graphics option at once: Low for older computers, High for strong graphics cards",
