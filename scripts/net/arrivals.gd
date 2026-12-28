@@ -129,6 +129,13 @@ static func drop_join(a: GameAuthority, peer: int) -> void:
 		(a.get_meta(JOINS) as Dictionary).erase(peer)
 
 
+## Hosting stopped: nobody is held any more.
+static func clear(a: GameAuthority) -> void:
+	for key in [META, JOINS]:
+		if a.has_meta(key):
+			a.remove_meta(key)
+
+
 ## Where held players are going: kept round like players' own places (land
 ## isn't let go or stowed there) and queued for the background first.
 static func points(a: GameAuthority) -> Array:
