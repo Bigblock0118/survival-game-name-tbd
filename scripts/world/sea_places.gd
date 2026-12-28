@@ -137,20 +137,24 @@ static func nearest_named(world: VoxelWorld, kind: String, from: Vector2) -> Vec
 			var d := Vector2.from_angle(k * TAU / 16.0)
 			in_dir += d * Basins.sea_dist_at(l.x + d.x * 8.0, l.y + d.y * 8.0, s)
 		return Vector2(l.x, l.y) + in_dir.normalized() * 6.0
-	# Boulder reefs: rings out from the nearest shore.
-	var shore := Sea.nearest_shore(world, from)
-	if shore.x == INF:
-		return Vector2.INF
-	var least := float(SeaBiomes.BOULDER_OUT[0]) + 40.0
-	var r := least
-	while r < 1500.0:
-		var n := int(r * 0.4)
+	# Boulder reefs: rings out from `from`, or from the shore nearest it on
+	# land, by the patches alone first, since the shore's distance is slower
+	# to work out.
+	if Basins.sea_dist_at(from.x, from.y, s) > 0.0:
+		from = Sea.nearest_shore(world, from)
+		if from.x == INF:
+			return Vector2.INF
+	var well_out := float(SeaBiomes.BOULDER_OUT[0]) + 1.0
+	var r := 0.0
+	while r < 4000.0:
+		var n := maxi(1, int(r * 0.3))
 		for k in n:
-			var p := Vector2(shore.x, shore.y) + Vector2.from_angle(k * TAU / n) * r
-			# The patch first, the shore's distance (slower) only on one.
-			if SeaBiomes.in_boulders(p.x, p.y, least, s) and SeaBiomes.in_boulders(p.x, p.y, -Basins.sea_dist_at(p.x, p.y, s) - 40.0, s) and bank_at(world, p.x, p.y).z <= 0.0:
-				return p
-		r += 14.0
+			var p := from + Vector2.from_angle(k * TAU / n) * r
+			if SeaBiomes.in_boulders(p.x, p.y, well_out, s) and bank_at(world, p.x, p.y).z <= 0.0:
+				var out_m := -Basins.sea_dist_at(p.x, p.y, s)
+				if SeaBiomes.in_boulders(p.x, p.y, out_m - 15.0, s) and SeaBiomes.in_boulders(p.x, p.y, out_m + 15.0, s):
+					return p
+		r += 20.0
 	return Vector2.INF
 
 

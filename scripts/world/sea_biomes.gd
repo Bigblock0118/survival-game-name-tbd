@@ -26,7 +26,7 @@ const MEADOW_OUT := [3.0, 140.0]
 ## anemones, sponges and sea fans, with lobsters and conger eels"): bare rock
 ## heaped with boulders, out past the kelp shallows but still within a dive.
 const BOULDER_ZONE := 58.0
-const BOULDER_FROM := 0.6
+const BOULDER_FROM := 0.85
 const BOULDER_OUT := [130.0, 350.0]   # metres out from the shore
 const BOULDER_DEEP := 3.5            # the least water over the bed they lie on
 const BOULDER_CELL := 7.0            # one boulder, or none, in a cell this wide
@@ -78,6 +78,12 @@ static func in_boulders(x: float, z: float, out_m: float, sd: int) -> bool:
 		return false
 	var v := zone(x, z, BOULDER_ZONE, 9321, sd) + 0.1 * (zone(x, z, 8.0, 9323, sd) - 0.5)
 	return v > BOULDER_FROM
+
+
+## Could a boulder reef lie within 6 m of (x, z), by its patch alone (a quick
+## first look for the generator)?
+static func boulders_near(x: float, z: float, sd: int) -> bool:
+	return zone(x, z, BOULDER_ZONE, 9321, sd) > BOULDER_FROM - 0.25
 
 
 ## How far a boulder rises over the bed at (x, z), 0 between boulders;

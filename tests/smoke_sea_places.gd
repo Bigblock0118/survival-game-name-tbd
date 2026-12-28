@@ -209,6 +209,8 @@ static func _boulders(t, a: GameAuthority, w: VoxelWorld, reef: Vector2) -> void
 	t.check(tall >= 2.0 and least >= 2.0, "its boulders stand tall but under the lowest tide (%.0f m, %.0f m of water over the top)" % [tall, least])
 	var grows := {}
 	var kelp := 0
+	var walls := 0
+	var loose := 0
 	for g in w.generated_entities:
 		var d: Dictionary = g
 		if str(d.get("type", "")) != "plant":
@@ -217,8 +219,15 @@ static func _boulders(t, a: GameAuthority, w: VoxelWorld, reef: Vector2) -> void
 		if Vector2(p.x, p.z).distance_to(reef) < 60.0 and SeaBiomes.in_boulders(p.x, p.z, -Basins.sea_dist_at(p.x, p.z, seed), seed):
 			grows[d["species"]] = int(grows.get(d["species"], 0)) + 1
 			kelp += int(d["species"] == "kelp")
+			if d.has("wall"):
+				walls += 1
+				var on := p - PlantPlacement.WALL_OUT[int(d["wall"])] * 0.5
+				loose += int(w.gen_height(floori(on.x), floori(on.z)) < floori(p.y))
 	t.check(int(grows.get("anemones", 0)) > 10 and int(grows.get("sea_sponges", 0)) > 5 and int(grows.get("sea_fans", 0)) > 5,
 		"anemones, sponges and sea fans cover it (%s)" % grows)
+	t.check(walls > 10 and loose == 0, "on the boulders' sides as well as their tops (%d, %d with no rock behind)" % [walls, loose])
+	var up := PlantPlacement.wall_basis({"wall": 1}) * Vector3.UP
+	t.check(up.is_equal_approx(Vector3.LEFT) and PlantPlacement.wall_basis({}) == Basis.IDENTITY, "a stand on a side grows straight out from it")
 	t.check(kelp <= 2, "and kelp leaves it to them (%d)" % kelp)
 	t.check(SeaPlaces.name_at(w, reef.x, reef.y) == "boulders", "the reef is known as one")
 	var hour := a.clock.hours

@@ -831,6 +831,9 @@ func _model_top(mp: String, xf: Transform3D) -> float:
 ## A plant's transform with its foot at p and its middle `half` above it,
 ## seaweed tipped over so its top stays under the water (Sea.plant_reach).
 func _tide_leaned(e: Dictionary, b: Basis, p: Vector3, half: float, yaw: float, height_m: float) -> Transform3D:
+	if e.has("wall"):   # on the side of a boulder (a boulder reef)
+		var wb := PlantPlacement.wall_basis(e)
+		return Transform3D(wb * b, p + wb * Vector3(0, half, 0))
 	if not Sea.tide_plant(e):
 		return Transform3D(b, p + Vector3(0, half, 0))
 	_tide_seen = true
@@ -1013,6 +1016,8 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 			var hours := clock.hours if clock != null else GameClock.START_HOUR
 			hs = clampf(PlantGrowth.height(e, hours) / maxf(PlantGrowth.full_height(e), 0.01), 0.3, 1.0)
 	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms * hs, ms))
+	if e.has("wall"):
+		b = PlantPlacement.wall_basis(e) * b
 	var at := p
 	if e["type"] == "item":
 		var md := BlockTextures.model("item." + str(e.get("item", "")))

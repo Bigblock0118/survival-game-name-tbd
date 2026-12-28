@@ -23,6 +23,7 @@ then `godot --headless --path . --import`.
 import json
 import math
 import os
+import random
 import sys
 
 from PIL import Image
@@ -51,7 +52,9 @@ CRUST = [(206, 104, 48), (192, 92, 40), (218, 118, 60)]
 # Pink sea fan (Eunicella verrucosa).
 FAN = [(222, 142, 140), (208, 126, 126), (234, 160, 154)]
 FAN_STEM = [(176, 96, 98), (164, 86, 90)]
-ROCK = [(112, 108, 102), (98, 96, 90), (126, 122, 114)]
+# The crust every stand grows on: pink coralline weed, orange sponge, olive turf.
+CORAL = [(186, 112, 124), (172, 98, 112), (198, 126, 136)]
+TURF = [(104, 112, 62), (92, 100, 54), (118, 124, 72)]
 
 COATS = {
     "mute_swan": ("duck", [(226, 226, 222), (242, 242, 239), (252, 252, 250)]),
@@ -69,7 +72,7 @@ def anemone(g, c, r, cooked=False):
             for b in range(-n, n + 1):
                 if a * a + b * b <= n * n + 0.5:
                     g.put(c[0] + a * v, c[1] + y * v, c[2] + b * v, g.pick(COOKED if cooked else COLUMN))
-    arms = 13
+    arms = 13 if v < 0.02 else 9
     for ring, reach in ((0, 1.0), (1, 0.62)):
         for k in range(arms - ring * 4):
             ang = math.tau * k / (arms - ring * 4) + g.r.uniform(-0.15, 0.15) + ring * 0.3
@@ -82,14 +85,51 @@ def anemone(g, c, r, cooked=False):
                     lambda t, b=body, p=tip: g.pick(p if t > 0.9 else b), w=v)
 
 
+REEF_CELL = 0.03   # coarse, since a reef draws hundreds of stands at once
+
+
+def mat(g, r, main, second, seed):
+    """A ragged crust about r in radius and two cells thick, mostly `main`
+    with blotches of `second` and gaps where the rock shows."""
+    rnd = random.Random(seed)
+    waves = [(rnd.uniform(0, math.tau), rnd.uniform(9, 17), rnd.uniform(0, math.tau)) for _ in range(5)]
+    n = int(r * 1.25 / g.v)
+    for a in range(-n, n + 1):
+        for b in range(-n, n + 1):
+            x, z = a * g.v, b * g.v
+            f = sum(math.sin((x * math.cos(d) + z * math.sin(d)) * k + o) for d, k, o in waves) / 2.6
+            edge = math.hypot(x, z) / r + 0.22 * f
+            if edge > 1.0:
+                continue
+            blotch = sum(math.sin((x * math.cos(d + 1) + z * math.sin(d + 1)) * k * 1.5 + o) for d, k, o in waves) / 2.6
+            if blotch < -0.75:
+                continue
+            cols = second if blotch > 0.45 else main
+            high = 2 if edge < 0.82 and f > -0.3 else 1
+            shade = cols[int((f + 2) * 4) % 3]
+            for y in range(high):
+                g.c[(a, y, b)] = shade
+
+
+def spread(g, n, r, apart):
+    """n spots within r, at least `apart` from each other."""
+    spots = []
+    for _ in range(900):
+        if len(spots) >= n:
+            break
+        a, d = g.r.uniform(0, math.tau), r * math.sqrt(g.r.random())
+        q = (math.cos(a) * d, math.sin(a) * d)
+        if all(math.dist(q, o) >= apart for o in spots):
+            spots.append(q)
+    return spots
+
+
 def anemones(stage, var):
-    """Snakelocks anemones crowded over a knob of rock."""
-    g = Grid(0.008, 5100 + var)
-    g.ball((0.0, 0.0, 0.0), 0.15, ROCK, squash=0.4)
-    spots = [(0.0, 0.0, 0.1), (0.15, 0.08, 0.08), (-0.14, 0.1, 0.085), (0.04, -0.16, 0.08), (-0.12, -0.12, 0.065), (0.17, -0.1, 0.06)]
-    for x, z, r in spots[: 4 + var]:
-        d = math.hypot(x, z)
-        anemone(g, (x, 0.055 * max(0.0, 1.0 - (d / 0.15) ** 2), z), r)
+    """A crowd of snakelocks anemones on a crust of pink coralline weed."""
+    g = Grid(REEF_CELL, 5100 + var)
+    mat(g, 0.46, CORAL, TURF, 5110 + var)
+    for x, z in spread(g, 7 + var, 0.36, 0.22):
+        anemone(g, (x, 0.02, z), g.r.uniform(0.11, 0.16))
     return g
 
 
@@ -108,38 +148,37 @@ def branch(g, p, d, ln, depth, cols, w):
 
 
 def sea_sponges(stage, var):
-    """A yellow branching sponge standing up from an orange crusted rock."""
-    g = Grid(0.01, 5200 + var)
-    g.ball((0.0, 0.0, 0.0), 0.14, ROCK, squash=0.35)
-    for k in range(3 + var):
-        a = g.r.uniform(0, math.tau)
-        g.ball((math.cos(a) * 0.12, 0.02, math.sin(a) * 0.12), g.r.uniform(0.05, 0.075), CRUST, squash=0.5)
+    """Yellow branching sponges standing up from orange crusts."""
+    g = Grid(REEF_CELL, 5200 + var)
+    mat(g, 0.44, CRUST, CORAL, 5210 + var)
+    for x, z in spread(g, 5, 0.34, 0.2):
+        g.ball((x, 0.02, z), g.r.uniform(0.05, 0.085), CRUST, squash=0.55)
     cols = SPONGE * 6 + SPONGE_PORE
     crust = set(g.c)
-    for k in range(1 + var):
-        x, z = (0.0, 0.0) if k == 0 else (0.1 * (-1) ** k, 0.07 * (k - 1.5))
-        branch(g, (x, 0.04, z), (0.0, 1.0, 0.0), 0.075, 3, cols, 0.02)
+    for x, z in spread(g, 3 + var, 0.26, 0.2):
+        branch(g, (x, 0.03, z), (0.0, 1.0, 0.0), g.r.uniform(0.09, 0.12), 3, cols, 0.05)
     for k in sorted(set(g.c) - crust):
         g.c[k] = g.pick(cols)   # speckled cell by cell, not in bands
     return g
 
 
 def sea_fans(stage, var):
-    """A pink sea fan: a flat, finely forked fan held across the current."""
-    g = Grid(0.01, 5300 + var)
-    g.ball((0.0, 0.0, 0.0), 0.1, ROCK, squash=0.35)
-    turn = 0.35 * (-1) ** var
+    """Pink sea fans: flat, finely forked fans held across the current."""
+    g = Grid(REEF_CELL, 5300 + var)
+    mat(g, 0.4, TURF, CORAL, 5310 + var)
+    base = 0.35 * (-1) ** var
 
-    def fork(x, y, ang, ln, depth):
+    def fork(at, turn, x, y, ang, ln, depth):
         nx, ny = x + math.sin(ang) * ln, y + math.cos(ang) * ln
-        g.line((x * math.cos(turn), y, x * math.sin(turn)), (nx * math.cos(turn), ny, nx * math.sin(turn)),
-               FAN_STEM if depth >= 5 else FAN, 0.02 if depth >= 5 else 0)
+        g.line((at[0] + x * math.cos(turn), y, at[1] + x * math.sin(turn)), (at[0] + nx * math.cos(turn), ny, at[1] + nx * math.sin(turn)),
+               FAN_STEM if depth >= 5 else FAN, 0.05 if depth >= 5 else 0)
         if depth <= 0:
             return
         for s in (-1, 1):
-            fork(nx, ny, ang + s * g.r.uniform(0.24, 0.4), ln * g.r.uniform(0.86, 1.0), depth - 1)
+            fork(at, turn, nx, ny, ang + s * g.r.uniform(0.24, 0.4), ln * g.r.uniform(0.86, 1.0), depth - 1)
 
-    fork(0.0, 0.03, 0.05 * (-1) ** var, 0.062 + 0.005 * var, 6)
+    for k, (at, ln) in enumerate((((0.02, 0.0), 0.092), ((-0.24, 0.17), 0.062), ((0.2, -0.2), 0.055))):
+        fork(at, base + 0.25 * k, 0.0, 0.03, 0.05 * (-1) ** (var + k), ln + 0.004 * var, 5 if k else 6)
     return g
 
 
