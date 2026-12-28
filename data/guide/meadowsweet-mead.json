@@ -4,7 +4,7 @@
 		"entries": [{
 			"id": "meadwort",
 			"title": "Meadwort",
-			"text": ["Set down a watertight vessel of fermenting honey water or honeyed berry juice. Right-click it with {item:meadowsweet_tops} before fermentation ends. The flowers scent the mead. You can still chew the tops or brew {item:meadowsweet_tea} for aches."]
+			"text": ["Set down a watertight vessel of fermenting honey water or honeyed berry juice. Right-click it with {item:meadowsweet_tops} before fermentation ends. Once either mead finishes fermenting, a sip eases aches for a few hours. For longer relief, chew the tops or brew {item:meadowsweet_tea} for aches."]
 		}]
 	}]
 }

@@ -133,14 +133,16 @@
     "glint_max": 24
   },
   "markers": {
-    "_doc": "Surface marker stones and rock boulders (Block, 2026-12-27; MarkerStones, docs/design/marker-stones.md). Loose stones lie on open ground and are the rock under the soil there: one chance per cell m cell, `chance` times exposed[soil depth] (soil depth 0 and 1; deeper soil counts 1). A rock block with no entry in rocks becomes the knapping stone material of its own name, if the knapping stone has one; chert counts as limestone. Over an ore block within ore_depth blocks under the soil (the panning depth) a lump of the ore's item lies, one chance per cell of ore_chance. Boulders (the granite erratics, 40 m cells as before, and the rock boulders of the local rock, one chance of boulders.chance per boulders.cell m cell) are blobs: a size class by its share, a radius range in blocks and a height range, an ellipse turned any way, higher in the middle. Tuning numbers, as built until a playtest.",
+    "_doc": "Surface marker stones and rock boulders (Block, 2026-12-27; MarkerStones, docs/design/marker-stones.md). Loose stones lie on open ground and are the rock under the soil there: one chance per cell m cell, `chance` times exposed[soil depth] (soil depth 0 and 1; deeper soil counts 1). A rock block with no entry in rocks becomes the knapping stone material of its own name, if the knapping stone has one; chert counts as limestone. Over an ore block within ore_depth blocks under the soil (the panning depth) a lump of the ore's item lies, one chance per cell of ore_chance, kept with the share ore_keep gives that ore; the ores in unmarked leave no lump or stone (iron ore takes a bronze pick, IronGate; Block, question 107101). Boulders (the granite erratics, 40 m cells as before, and the rock boulders of the local rock, one chance of boulders.chance per boulders.cell m cell) are blobs: a size class by its share, a radius range in blocks and a height range, an ellipse turned any way, higher in the middle. Tuning numbers, as built until a playtest.",
     "cell": 8,
     "chance": 0.05,
     "exposed": [4.0, 2.0],
     "ore_depth": 6,
     "ore_chance": 0.1,
+    "ore_keep": {"copper_ore": 1.0},
     "rocks": {"chert": "limestone", "flint_band": "chalk"},
-    "ores": {"copper_ore": "copper_ore", "grey_copper_ore": "grey_copper_ore", "hematite_ore": "hematite_ore", "limonite_ore": "limonite_ore", "coal": "coal"},
+    "ores": {"copper_ore": "copper_ore", "grey_copper_ore": "grey_copper_ore", "coal": "coal"},
+    "unmarked": ["hematite_ore", "limonite_ore"],
     "erratics": {"classes": [
       {"share": 0.5, "radius": [0.8, 1.5], "tall": [1.0, 2.0]},
       {"share": 0.35, "radius": [1.5, 2.6], "tall": [2.0, 3.0]},
@@ -174,6 +176,7 @@
       "iron_bloom": "Pulled the first iron bloom",
       "forge": "Built a forge hearth",
       "shelter": "First time in a real shelter",
+      "timber_house": "Raised a timber house",
       "camp": "Came upon an old camp",
       "cave_camp": "Came upon an old camp in a cave",
       "carving": "Copied a rock drawing: %s"
@@ -204,7 +207,7 @@
     "eras": [
       {"id": "iron", "name": "Iron", "color": "5f7c91", "ids": ["iron_bloom", "iron_anvil", "iron_fan", "bog_iron_ore", "roasted_bog_iron", "hematite_ore", "limonite_ore"], "contains": ["iron"]},
       {"id": "bronze", "name": "Bronze", "color": "c9a227", "ids": ["socketed_axe", "cast_socketed_axe_head", "smith_tongs", "tin_cake", "tin_piece", "tin_stone", "tin_sand", "saw_mill"], "contains": ["bronze"]},
-      {"id": "copper", "name": "Copper", "color": "c0683a", "prefix": ["cast_", "copper_"], "ids": ["crucible", "large_crucible", "tuyere", "furnace_shaft", "furnace_lining", "leather_bellows", "pot_bellows", "native_copper"], "contains": ["fireclay", "mould", "crucible", "malachite"]},
+      {"id": "copper", "name": "Copper", "color": "c0683a", "prefix": ["cast_", "copper_"], "ids": ["crucible", "large_crucible", "tuyere", "furnace_shaft", "furnace_lining", "leather_bellows", "pot_bellows", "native_copper"], "contains": ["fireclay", "mould", "crucible", "malachite", "framed_"]},
       {"id": "stone", "name": "Stone age", "color": "8d8a80"}
     ],
     "other": {"id": "parts", "name": "Other parts and materials"},
@@ -721,7 +724,7 @@
     {"id": "malachite", "on": ["item:malachite_grains", "item:picked_ore"], "with": [], "text": "Green and heavy. Enough of it, in a fire far hotter than wood gives, might run out as metal."},
     {"id": "hematite_ore", "on": ["item:hematite_ore", "block:hematite_ore"], "with": [], "text": "Red-grey, far heavier than the rock round it, glinting like dull metal. Something is locked in this stone."},
     {"id": "limonite_ore", "on": ["item:limonite_ore", "block:limonite_ore"], "with": [], "text": "Soft, rusty brown and heavy: the red bed gone to rust near the air. The same something is in it."},
-    {"id": "bog_iron_ore", "on": ["item:bog_iron_ore", "block:bog_iron"], "with": [], "text": "Rusty knobs packed under the peat, light for stone. The same something as the red bed."},
+    {"id": "bog_iron_ore", "on": ["item:bog_iron_ore", "block:bog_iron"], "with": [], "text": "Rusty knobs set hard together under the peat, light for stone. The same something as the red bed."},
     {"id": "slate", "on": ["item:slate_rubble", "block:slate"], "with": [], "text": "Darker and harder than shale, splitting into thin, even sheets: good paving for a floor or a hearth."},
     {"id": "native_copper", "on": ["item:native_copper"], "with": [], "text": "Soft enough to dent with a stone. Hammered cold it would take an edge; melted with more, it could be cast."},
     {"id": "charcoal", "on": ["item:charcoal"], "with": [], "text": "Light, black and clean. It burns hotter than any wood: hot enough, perhaps, to melt that green stone."},

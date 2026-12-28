@@ -58,5 +58,7 @@ static func rmb_throw(c: HintCtx, t: Dictionary, st: Dictionary, item: String, n
 ## Place the held item on the ground it is aimed at. Null when it can't be placed.
 static func rmb_place(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if t.get("kind", "") == "voxel" and ItemDefs.placeable(item):
-		return ["RMB", "Place the %s" % name, true]
+		# A building block says what it is for (round 3 of simpler building: "hard to know what you need").
+		var tip := str(GameData.item(item).get("place_hint", ""))
+		return ["RMB", "Place the %s (%s)" % [name, tip] if tip != "" else "Place the %s" % name, true]
 	return null

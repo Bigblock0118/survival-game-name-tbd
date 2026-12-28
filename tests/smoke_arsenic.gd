@@ -41,6 +41,8 @@ static func _data(t) -> void:
 		"about 4 parts arsenic in 100 casts best; grey ore alone casts brittle")
 	t.check(ItemDefs.stack_name(Quality.make_stack("copper_axe", 1, [{"material": "arsenical_copper", "condition": "work_hardened", "q": 60.0}])) == "Arsenical copper flat axe",
 		"a flat axe with an arsenical copper head is named one")
+	var axe := Quality.make_stack("copper_axe", 1, [{"material": "arsenical_copper", "condition": "work_hardened", "q": 60.0}])
+	t.check(Grindstones.refusal(axe).contains("re-edge"), "arsenical copper is re-edged with a hammer, like copper, not ground")
 
 
 ## Grey ore takes a share of the copper along faults and none of the contact copper.

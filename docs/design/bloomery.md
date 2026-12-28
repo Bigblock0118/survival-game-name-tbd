@@ -33,7 +33,9 @@ Asked for by Block (2026-12-27); built to his answers to questions 98701 to 9870
 - The iron gathers in the bloom; every `bloom_kg` (0.75 kg) is one `iron_bloom` (material `wrought_iron`, condition `cast`, the charge's weighted quality).
 - E breaks the front open and pulls the blooms out (tongs needed while the shaft is over `lift_c`); unsmelted ore falls out with them; the Journal notes "Pulled the first iron bloom".
 - The front is daubed shut with one lump of straw-tempered clay before the next smelt.
-- A bloom keeps cold; recipe `consolidate_bloom` beats it on an anvil beside a blown forge (`docs/design/forge.md`), three heats with a metal hammer, into one iron bar.
+- A bloom keeps cold; recipe `consolidate_bloom` beats it on an anvil beside a blown forge (`docs/design/forge.md`), three heats with a bronze or iron hammer, into one iron bar.
+  The hammering stages of `consolidate_bloom` and `iron_anvil` carry `"tool_metals": ["bronze", "wrought_iron"]`, read by `IronGate.tool_ok` in `Workpieces.swing` (Block, question 107101, 2026-12-28).
+  Recipes that start from an iron bar don't, so a world that has bars but no bronze can still forge an iron hammer.
 - Hold E on a cold, empty bloomery knocks it down: before its clay was first fired (`baked`) the clay laid comes back, after that only the tuyere (no free items).
 
 ## Wrought iron (questions 98705 (c) and 98706 (c))

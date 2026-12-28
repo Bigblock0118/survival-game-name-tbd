@@ -54,8 +54,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
        Block asked for them to look like modern blacksmith tongs (2026-12-24): long reins clipped shut by a ring, a riveted round boss and short flat-bit jaws, kept in bronze; Block OK'd the art (2026-12-24: "those look good"; `previews/bronze/smith_tongs_v2.png` in the project files).
        Both ways of controlling the melt (Block, question 4411 (c)): the heat a pour is made at sets the casting's quality (best a good way above the melting point; just molten it misruns, far too hot it comes out gassy, and the crucible's line says which), and copper smelted from ore in the crucible carries dross that a stick skims off before the pour.
        Built: all of it (`SmithTongs`, `MeltControl`, `docs/design/copper-working.md`).
-       Next: none of the bronze plan lines above is left unbuilt; what comes next is for Block or Kyle to choose (carts and wheelbarrows stay a suggestion, question 2218).
-    Carts and wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
+       Next: none of the bronze plan lines above is left unbuilt; what comes next is for Block or Kyle to choose (ox carts are built, see below; wheelbarrows stay a suggestion, question 2218).
+    Wheelbarrows are a suggestion only (question 2218), and wells, mine air and the treadle wheel come with iron, so they wait.
 - **Iron (Stage 5):** a bloomery, where the airflow has to be balanced: more air means higher heat, but the fuel also burns faster.
   The bloomery and the first iron are built: first draft on main (pull request 987), plan in `bloomery.md`, with the forge, anvils and blowers next (asked for by Block, 2026-12-27; planned in `iron-forge.md`, pull request 998).
   Too little air never reaches the heat; too much wastes charcoal.
@@ -94,8 +94,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     Being built (pull request 1079): [arsenical copper](arsenical-copper.md).
 
 - **Suggested additions (Vintage Story comparison check, listed as suggestions by Block, question 2218, 2026-12-22; not decided):**
-  - **Carts and wheelbarrows** with bronze tools (wheels need finer woodworking).
-  - **Pack animals** once animals are tamed.
+  - **Carts pulled by oxen (decided by Block, 2026-12-28, as a bronze age landmark: "oxen pull them, so roads become worth building"):** first draft on main (pull request 1112; `Carts`; `docs/design/draft-animals.md`): a cart with plank wheels that rolls well only on roads, bogs down in mud and is heaved over a whole block's step at a crawl.
+    Decided by Block on cards, 2026-12-28: "Slow off road, fast on roads", and up a full one-block step "Yes, but slowly".
+  - **Hand carts and wheelbarrows** (still a suggestion) with bronze tools (wheels need finer woodworking).
+  - **Pack animals** once animals are tamed: pack cattle are decided (Block, question 106404 (a), 2026-12-28; `farming-and-husbandry.md`); horses stay a suggestion.
   - **Wells** with iron tools.
   - **Air and water in deep mines** with iron: ventilation shafts and drainage as mines go deeper.
   Each comes back to Block or Kyle before it is built (`docs/report/2026-12-22-vintage-story-ideas-check.md`).
