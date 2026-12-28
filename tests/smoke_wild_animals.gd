@@ -305,7 +305,12 @@ static func _climbs(t, a: GameAuthority, at: Vector3) -> void:
 	_steps(a, e, 8.0, func() -> bool: return float(e.get("up_m", 0.0)) > 2.0)
 	t.check(Climbers.on_trunk(e) and (e["pos"] as Vector3).y > at.y + 1.5, "a scared squirrel runs up the nearest trunk (%s)" % e["state"])
 	_steps(a, e, 3.0)
-	t.check((e["pos"] as Vector3).x > at.x + 4.0, "and keeps to the far side of it from you")
+	# Whichever tree it chose (one the world grew may stand nearer than the oak).
+	var tree := a.entities.get_entity(int(e["tree"]))
+	var from_you: Vector3 = (tree["pos"] as Vector3) - (a.players[1]["pos"] as Vector3)
+	var from_trunk: Vector3 = (e["pos"] as Vector3) - (tree["pos"] as Vector3)
+	var side := Vector2(from_you.x, from_you.z).normalized().dot(Vector2(from_trunk.x, from_trunk.z).normalized())
+	t.check(side > 0.7, "and keeps to the far side of it from you (%.2f, the oak: %s)" % [side, int(e["tree"]) == tid])
 	t.check(absf((Butchery.make(e)["pos"] as Vector3).y - at.y) < 1.5, "shot up there, it falls to the foot of the tree")
 	_away(a, at)
 	e["scared_h"] = a.clock.hours
