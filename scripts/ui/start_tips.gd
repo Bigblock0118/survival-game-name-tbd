@@ -130,7 +130,7 @@ func _retire() -> void:
 
 
 ## The start steps are on and not over, even in the 45 s of controls before the
-## first shows: the next-step hints wait for them, so the older hint for a
+## first shows: the warnings and tips wait for them, so another line for a
 ## stick doesn't show beside the new tips (Block's playtest, 2026-12-26).
 func pending() -> bool:
 	return step >= 0 and step < STEPS.size()
