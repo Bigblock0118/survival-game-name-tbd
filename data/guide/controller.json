@@ -10,10 +10,11 @@
 					"text": [
 						"Plug in a gamepad (or play through Steam, which shows any controller to the game as an Xbox pad) and it works at once, beside the keyboard and mouse. The buttons below use Xbox names: on a PlayStation pad A is cross, B circle, X square and Y triangle.",
 						"[b]Moving.[/b] The left stick walks (push it a little to walk slowly), the right stick looks. A jumps, swims up and gets out of a canoe. Click the left stick in to sprint until you stop, and click the right stick in to sneak until you click it again.",
-						"[b]Working.[/b] X is the interact key: press it to pick up and use, and hold it where you would hold E (taking a thing up whole, pumping bellows, making camp). The right trigger strikes, digs and works a piece, held as long as you hold it; the left trigger places and uses what you hold. LB and RB step through the hotbar. B drops what you hold.",
+						"[b]Working.[/b] X is the interact key: press it to pick up and use, and hold it where you would hold E (taking a thing up whole, pumping bellows, making camp). The right trigger strikes, digs and works a piece, held as long as you hold it; the left trigger places and uses what you hold. Tap LB or RB to step through the hotbar. Hold either one and the hotbar opens as a wheel: point the right stick at a slot and let go to hold it, or use B to keep what you had. B drops what you hold.",
 						"[b]Panels.[/b] Y opens the inventory. Start opens the menu. Tap View (Back) for this guide. On the D-pad, up is the map, down swaps the off hand, left inspects what you look at and right is the quick draw.",
-						"[b]Held View.[/b] Hold View and press A to sleep or wake, X to turn a piece's outline or mark a map, Y to snuff a light or change your grip, B to dismiss a hint, RB for the emote wheel and LB for the chat line.",
-						"[b]In menus.[/b] The left stick moves the pointer and A clicks; the D-pad steps through lists and buttons, and A after it picks. The right stick scrolls, X is a right click and B backs out."
+						"[b]Held View.[/b] Hold View and press A to sleep or wake, X to turn a piece's outline or mark a map, Y to snuff a light or change your grip, B to dismiss a hint, RB for the emote wheel and LB for the chat line. View and Menu together open the F1 list of controls, and again for its next page.",
+						"[b]In menus.[/b] The left stick moves the pointer and A clicks; the D-pad steps through lists and buttons, and A after it picks. The right stick scrolls, X is a right click and B backs out.",
+						"[b]In the inventory.[/b] The D-pad jumps from slot to slot. A picks a stack up and A again puts it down, moving, stacking or swapping it. X splits a stack in half, or puts one down while you carry a stack. LB or RB sends a stack between the hotbar and your basket or an open box, and puts clothing on or takes it off. B puts a carried stack back, and closes the inventory when you carry nothing."
 					]
 				}
 			]
