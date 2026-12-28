@@ -10,6 +10,8 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var wl := Crafting.describe(e)
 	var r := Crafting.recipe_of(e)
 	b.title = wl[0]
+	if e.has("in_fire"):
+		b.title = str(wl[0]).trim_suffix(" on fire") + " in the coals"
 	if Smithing.lifts(e):
 		_forging(c, e, b)
 		if not r.is_empty():
