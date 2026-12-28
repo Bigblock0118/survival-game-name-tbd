@@ -1,0 +1,7 @@
+{
+	"_about": "First-time tips for the timber house (docs/design/timber-house.md). Read by FirstTips (pull request 1094).",
+	"tips": {
+		"timber_house_chisel": {"page": "timber_house", "when": {"have": ["copper_chisel"]}, "text": "A copper chisel joints hewn beams into framed walls for a timber house (field guide: Building)."},
+		"timber_house": {"page": "timber_house", "when": {"have": ["framed_wall", "framed_braced_wall", "framed_plank_wall"]}, "text": "Timber house: a closed room of 8 framed walls, a plank floor and a plank door on strap hinges."}
+	}
+}
