@@ -161,6 +161,23 @@ static func _fight_and_rob(t, a: GameAuthority, home: Vector3) -> void:
 	Fighters.step(a, 0.1)
 	t.check(Survival.health(v) < 100.0, "a bandit in reach strikes you (health %.0f)" % Survival.health(v))
 	t.check(b.has("swing_h"), "and the blow is marked for drawing")
+	# A raised shield facing the bandit takes most of the blow (Guard.take,
+	# the weapons pack, pull request 1084).
+	var bare := 100.0 - Survival.health(v)
+	var sh := Quality.make_stack("hide_shield", 1)
+	Durability.init(sh)
+	a.inventory(1)["offhand"][0] = sh
+	a.players[1]["yaw"] = PI   # facing +z, toward the bandit
+	a.request_guard(1, true)
+	t.tick(5000)   # the guard closes after open_s
+	v["health"] = 100.0
+	a.clock.hours += 0.05
+	b["t1"] = a.clock.hours - 0.001
+	Fighters.step(a, 0.1)
+	var held := 100.0 - Survival.health(v)
+	t.check(Guard.is_up(a, 1) and held > 0.0 and held < bare * 0.6, "a raised shield takes most of a bandit's blow (%.1f of %.1f)" % [held, bare])
+	a.request_guard(1, false)
+	a.inventory(1)["offhand"][0] = null
 	v["health"] = Fighters.cfg("fight")["yield_health"] - 1.0
 	a.clock.hours += 0.05
 	b["t1"] = a.clock.hours - 0.001
