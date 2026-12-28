@@ -242,7 +242,9 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var comfort := comfort_c(v, ctx.get("worn"))
 	var d: float
 	if felt < comfort:
-		d = heat - float(b["cool_per_c_hour"]) * (comfort - felt)
+		# Up to the neck in a hot spring's pool the cold air hardly reaches you (HotSprings).
+		var soak_cover := soak_share(depth, float(ctx.get("water_c", 0.0)))
+		d = heat - float(b["cool_per_c_hour"]) * (comfort - felt) * (1.0 - soak_cover * float(cfg("water")["hot"]["air_shelter"]))
 	else:
 		# Warmer air brings you back faster (a big fire close by), up to a cap.
 		d = minf(float(b["warm_max_per_hour"]), float(b["warm_per_hour"]) + float(b["warm_per_c_hour"]) * (felt - comfort)) + heat
@@ -251,10 +253,11 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 	var wc := float(ctx.get("water_c", cfg("water")["water_c"]))
 	var chill := water_chill_per_hour(depth, wc) * (1.0 - ColdWater.clothes_keep(ctx.get("worn")) if depth > 0.0 else 1.0)
 	d -= chill
+	d += water_warm_per_hour(depth, wc)   # soaking in a hot spring's pool warms you (HotSprings)
 	if float(v["core"]) <= normal:
 		v["core"] = minf(normal, float(v["core"]) + d * dt)
 	# Body heat runs hot in hot weather (Block, questions 2503 (a) and 3630 (c)).
-	SummerHeat.step_body(v, dt, SummerHeat.heat_load_c(v, ctx), chill)
+	SummerHeat.step_body(v, dt, SummerHeat.heat_load_c(v, ctx) + soak_heat_c(depth, wc), chill)
 
 	# Hydration.
 	var drain := float(hy["drain_per_hour"]) + act * float(hy["exertion_drain_per_hour"])
@@ -359,6 +362,35 @@ static func water_chill_per_hour(depth_m: float, water_c := NAN) -> float:
 	var wc := float(w["water_c"]) if is_nan(water_c) else water_c
 	var s := clampf(depth_m / float(cfg("wetness")["soaked_depth_m"]), 0.0, 1.0)
 	return s * float(w["cool_per_c_hour"]) * maxf(0.0, float(w["skin_c"]) - wc)
+
+
+## Core warming per game hour from standing or swimming in water warmer than
+## the skin (a hot spring's pool, HotSprings): the mirror of the chill, full at
+## soaked_depth_m, less the shallower you stand. Settings: water "hot".
+static func water_warm_per_hour(depth_m: float, water_c := NAN) -> float:
+	if depth_m <= 0.0 or is_nan(water_c):
+		return 0.0
+	var w: Dictionary = cfg("water")
+	var s := clampf(depth_m / float(cfg("wetness")["soaked_depth_m"]), 0.0, 1.0)
+	return s * float(w["hot"]["warm_per_c_hour"]) * maxf(0.0, water_c - float(w["skin_c"]))
+
+
+## Degrees added to the body-heat load by soaking in hot water, so a soak in
+## a hot summer overheats you (SummerHeat.heat_load_c).
+static func soak_heat_c(depth_m: float, water_c := NAN) -> float:
+	var s := soak_share(depth_m, water_c)
+	if s <= 0.0:
+		return 0.0
+	var w: Dictionary = cfg("water")
+	return s * (float(w["hot"]["heat_per_c"]) * (water_c - float(w["skin_c"])) + float(w["hot"]["wet_cancel_c"]))   # (hot water doesn't cool like wetness does)
+
+
+## How far into water warmer than the skin you stand, 0 to 1 (0 in cool water
+## or out of it): the share of the soak's effects.
+static func soak_share(depth_m: float, water_c := NAN) -> float:
+	if depth_m <= 0.0 or is_nan(water_c) or water_c <= float(cfg("water")["skin_c"]):
+		return 0.0
+	return clampf(depth_m / float(cfg("wetness")["soaked_depth_m"]), 0.0, 1.0)
 
 
 ## 100 at soaked_depth_m (chest height) or deeper.

@@ -477,6 +477,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 	var iced := Ice.fill_refuse(a, pid, mc)
 	if iced != "":
 		return a._fail(pid, iced)
+	if HotSprings.hot_water_at(a.world, mc.x >> 1, mc.z >> 1):
+		return a._fail(pid, HotSprings.refuse_water())
 	if Salt.is_brine_water(a.world, mc.x >> 1, mc.z >> 1):
 		# A salt spring (question 2010) or the sea (question 2452).
 		return a._fail(pid, Salt.refuse_drink(not SaltSprings.brine_at(a.world, mc.x >> 1, mc.z >> 1)))

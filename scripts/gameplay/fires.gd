@@ -1027,6 +1027,9 @@ static func describe(e: Dictionary, fan := 1.0) -> PackedStringArray:
 	var bld := Bloomery.describe(e)
 	if bld != "":
 		out.append(bld)
+	var fgd := Forge.describe(e)
+	if fgd != "":
+		out.append(fgd)
 	var rod := OreRoasting.describe(e)
 	if rod != "":
 		out.append(rod)
@@ -1124,14 +1127,15 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 		texts.append_array(Charcoal.fire_beside(a, e, dt))   # a fire against a clamp's mound lights it (Q285)
 		texts.append_array(Mining.fire_set(a, e, dt))
 		texts.append_array(ShaftFurnace.step(a, e, dt))   # ore smelting straight down in a shaft furnace (M9)
-		var bloom_look := Bloomery.look_key(e)
+		var bloom_look := Bloomery.look_key(e) + Forge.look_key(e)
+		Forge.step(e)   # a finished forge burned once is sooty from then on (question 99801)
 		texts.append_array(Bloomery.step(a, e, dt))   # iron ore into a bloom (Block, 2026-12-27)
 		texts.append_array(OreRoasting.step(e, dt))   # iron ore roasting in the fire (question 98703)
 		texts.append_array(Smelting.step(a, e, dt))   # a crucible in the fire heats, smelts and melts (M9)   # fire-setting cracks the rock beside it (Q602)
 		if FireSpread.is_wild(e):
 			texts.clear()   # a patch of burning grass doesn't report like a campfire
 		var heat_moved := FireHeat.note(a, e)   # its heat as colour and number (question 3535)
-		heat_moved = heat_moved or bloom_look != Bloomery.look_key(e)
+		heat_moved = heat_moved or bloom_look != Bloomery.look_key(e) + Forge.look_key(e)
 		if heat_moved or before != e["stage"] or band != fuel_band(e) or cooked != cook_looks(e) + Boiling.boiled_count(e) or lay_n != (e["lay"] as Array).size() \
 				or had_pot != Boiling.has_pot(e) or fired_n != _fired_count(e) or stones != [(e.get("stones", []) as Array).size(), HotStones.hot_count(e), FireHardening.count_states(e)]:
 			a.entities.changed(int(e["id"]))
@@ -1142,6 +1146,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 	Lightning.step_all(a)   # strikes on anything tall near players can set it alight (Block)
 	FireSpread.step_all(a, dt)   # fires set what is near them alight (Kyle)
 	FireBurns.hurt_players(a, dt)   # standing in any lit fire burns you (Kyle)
+	HotSprings.hurt_players(a, dt)   # and so does standing on a hot spring's steam vent (Block)
 
 
 ## Pots in the pit that have had their firing (so a view redraws them).

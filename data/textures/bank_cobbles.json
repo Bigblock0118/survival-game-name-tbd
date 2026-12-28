@@ -1,4 +1,4 @@
 {
-	"_about": "Granite and limestone cobbles, knapping stones lying on the banks (Block, 2026-12-25), and the sandstone and shale marker stones (Block, 2026-12-27): icons drawn by tools/items/bank_cobble_art.py, ground models in assets/models/voxel_items_extra.json.",
-	"items": {"granite_cobble": "granite_cobble", "limestone_cobble": "limestone_cobble", "sandstone_cobble": "sandstone_cobble", "shale_cobble": "shale_cobble", "slate_cobble": "slate_cobble"}
+	"_about": "Granite and limestone cobbles, knapping stones lying on the banks (Block, 2026-12-25), and the sandstone, shale, slate and chalk marker stones (Block, 2026-12-27): icons drawn by tools/items/bank_cobble_art.py, ground models in assets/models/voxel_items_extra.json.",
+	"items": {"granite_cobble": "granite_cobble", "limestone_cobble": "limestone_cobble", "sandstone_cobble": "sandstone_cobble", "shale_cobble": "shale_cobble", "slate_cobble": "slate_cobble", "chalk_cobble": "chalk_cobble"}
 }

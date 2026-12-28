@@ -374,7 +374,8 @@ void fragment() {
 		// with its own ice, 0 sea that stays open: Sea.open_at_dist; fresh
 		// water's ice goes from the shallows' to the deep water's by depth)
 		float fresh = mix(ice_at(world_pos.y), deep_ice_at(world_pos.y), clamp((f_water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
-		float ice = (fm.a > 0.75 ? fresh : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * in_map;
+		float hot = step(0.99, fm.a) * step(fm.a, 0.998);   // a hot spring's pool (alpha 254) never freezes
+		float ice = (fm.a > 0.75 ? fresh : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * (1.0 - hot) * in_map;
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
 			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);

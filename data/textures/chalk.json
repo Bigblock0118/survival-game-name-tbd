@@ -1,0 +1,38 @@
+{
+	"_about": "Chalk and its flint bands (Block, 2026-12-27; tools/ground/chalk_textures.py): block faces and the rubble's block and item pictures.",
+	"blocks": {
+		"CHALK": {
+			"top": [
+				"chalk_top"
+			],
+			"side": [
+				"chalk_side"
+			],
+			"bottom": [
+				"chalk_top"
+			]
+		},
+		"FLINT_BAND": {
+			"top": [
+				"flint_band_top"
+			],
+			"side": [
+				"flint_band_side"
+			],
+			"bottom": [
+				"flint_band_top"
+			]
+		},
+		"CHALK_RUBBLE": {
+			"all": [
+				"chalk_rubble"
+			]
+		}
+	},
+	"items": {
+		"chalk_rubble": "chalk_rubble",
+		"chalk_powder": "chalk_powder",
+		"white_paint": "white_paint",
+		"white_water_paint": "white_water_paint"
+	}
+}

@@ -2,12 +2,14 @@
 
 Asked for by Block (2026-12-27), from the short list of the missing blocks research ("these are good additions we can start on now as well"): items 1 and 2, iron ore in the rock (hematite and limonite) and a slate rock band.
 First draft on main (pull request 982): slate belts, the ironstone bed with hematite and limonite, their blocks, items, art, guide page and checks (save version 97).
-Next: iron smelting in the bloomery (pull request 987), bog iron in the fens (its own pull request), slate roofs later.
+Bog iron under the fen's peat: first draft on main (pull request 995).
+Next: iron smelting in the bloomery (pull request 987), slate roofs later.
 
 ## Scope
 
 - Iron ore in the rock and slate as a rock, laid down by world generation (`Geology`), with their rubble, half steps, items, art, field guide pages and checks.
-- Not here: smelting iron (the bloomery, `later-ages.md`, Stage 5), slate roofs (their own set of shaped roof pieces, a later branch once slate is on main), bog iron (Kyle's fen questions 3105 and 3106, `fen-and-bog.md`), marble and quartzite as rock, hot springs and boulders (their own threads).
+- Bog iron under the fen's peat (its own pull request after 982; section "Bog iron" below).
+- Not here: smelting iron (the bloomery, `later-ages.md`, Stage 5), slate roofs (their own set of shaped roof pieces, a later branch once slate is on main), bog oak (Kyle's fen question 3106, `fen-and-bog.md`), marble and quartzite as rock, hot springs and boulders (their own threads).
 
 ## Design (Block's answers to questions 98201 to 98203, 2026-12-27)
 
@@ -27,8 +29,19 @@ Next: iron smelting in the bloomery (pull request 987), bog iron in the fens (it
   Preview `previews/iron-slate/iron_slate_v1.png` (blocks, a cut through a hill, the items): "art is good for now" (Block, 2026-12-27).
 - **Save version and generation golden:** this changes what the seed makes, so the branch took main's next save version, 97, and wrote `tests/golden/generation.txt` again just before it was marked ready.
   The hot springs and boulders branches change generation at the same time.
-- **Uses:** the bloomery (its own pull request, 987) smelts both ores; bog iron, from Kyle's fen questions 3105 and 3106, is its own pull request after this one.
+- **Uses:** the bloomery (its own pull request, 987) smelts the ores; bog iron (below) came in its own pull request after this one.
 - **Numbers as built until a playtest:** belt width and spacing (`BELT_HALF`, `BELT_FREQ`), the bed's height and patches (`IRON_FROM`, `IRON_PATCH`, `IRON_THICK`), `LIMONITE_DEPTH`, the slab chance (0.45), and toughness and mine spans; see question 98204.
+
+## Bog iron (Block, 2026-12-27)
+
+- Bog iron was Kyle's fen question 3105; Block took chalk, mud and bog iron on while Kyle is away ("we are building them now kyle is waiting on a credit reset to go back to working on this project", 2026-12-27), which answers 3105 (a): the ore is placed now.
+- **Its own ore (Block, on a card, 2026-12-27: "Its own bog iron ore"):** a one-block bed under the bare peat of a fen's wet hollows, as its own block and item with their own look, not the rock's limonite; the bloomery gets one more ore.
+- In patches (`Fens.IRON_FROM`), a peat hollow is three blocks of peat on one of bog iron (`Fens.IRON_SOIL`); the moor's peat and the raised bog's moss have none.
+- Bog iron is dug like hard earth (a digging stick or spade) into loose bog iron, collected as the `bog_iron_ore` item (0.5 kg, a bulk ore); it has a field guide page ("Bog iron").
+- The bloomery (pull request 987) takes it as a leaner charge than limonite, and it roasts in an open fire into roasted bog iron like the other ores (question 98703 (a)).
+- Art: `tools/ground/bog_iron_textures.py` and `tools/items/bog_iron_art.py`; preview `previews/bog-iron/bog_iron_v1.png` (the blocks, a dug fen hollow, the item): "looks good" (Block, 2026-12-27); roasted bog iron's icon, preview `previews/bog-iron/roasted_v1.png`: "icons are good" (Block, 2026-12-27).
+- Bog oak (question 3106) stays Kyle's.
+- Numbers as built until a playtest: question 99501.
 
 ## Open questions
 

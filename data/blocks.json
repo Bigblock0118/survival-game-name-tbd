@@ -277,6 +277,8 @@
 		{"name": "moss_packed_dry_stone_slate", "label": "Moss-packed dry stone (slate)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "slate_rubble", "insulation": 0.65, "color": [0.3, 0.32, 0.37]},
 		{"name": "clay_packed_dry_stone_slate", "label": "Clay-packed dry stone (slate)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "slate_rubble", "insulation": 0.65, "color": [0.3, 0.32, 0.37]},
 		{"name": "limewashed_dry_stone_slate", "label": "Limewashed dry stone (slate)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "slate_rubble", "insulation": 0.65, "color": [0.94, 0.94, 0.91]},
+		{"name": "bog_iron", "label": "Bog iron", "solid": true, "harvest": "soil", "breaks_to": "loose_bog_iron", "toughness": 1.6, "insulation": 0.5, "color": [0.33, 0.19, 0.11]},
+		{"name": "loose_bog_iron", "label": "Loose bog iron", "solid": true, "harvest": "loose", "toughness": 1.2, "yields": "bog_iron_ore", "falls": true, "repose": 1, "insulation": 0.4, "color": [0.38, 0.21, 0.12]},
 		{"name": "wattle_daub_block", "label": "Wattle-and-daub block", "shape": "full_block", "drops": "wattle_daub_block", "carries": true, "seals": true, "covers": true, "insulation": 0.65, "color": [0.6, 0.51, 0.41]},
 		{"name": "log_block", "label": "Log block", "shape": "full_block", "drops": "log_block", "carries": true, "seals": true, "covers": true, "insulation": 0.55, "color": [0.42, 0.33, 0.24]},
 		{"name": "mud_brick_block", "label": "Mud-brick block", "shape": "full_block", "drops": "mud_brick_block", "carries": true, "seals": true, "covers": true, "insulation": 0.6, "color": [0.55, 0.43, 0.31]},
@@ -290,6 +292,15 @@
 		{"name": "mud", "label": "Mud", "solid": true, "harvest": "soil", "breaks_to": "loose_mud", "toughness": 0.9, "insulation": 0.6, "color": [0.29, 0.24, 0.18]},
 		{"name": "loose_mud", "label": "Loose mud", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "mud", "falls": true, "repose": 3, "insulation": 0.5, "color": [0.31, 0.26, 0.19]},
 		{"name": "mud_half", "label": "Mud", "half_of": "mud", "harvest": "none", "toughness": 0.9, "color": [0.29, 0.24, 0.18]},
-		{"name": "mud_bed_half", "label": "Mud", "half_of": "mud", "half_top": "water", "harvest": "none", "toughness": 0.9, "color": [0.29, 0.24, 0.18]}
+		{"name": "mud_bed_half", "label": "Mud", "half_of": "mud", "half_top": "water", "harvest": "none", "toughness": 0.9, "color": [0.29, 0.24, 0.18]},
+		{"name": "chalk", "label": "Chalk", "solid": true, "harvest": "stone", "breaks_to": "chalk_rubble", "toughness": 2.5, "insulation": 0.45, "color": [0.9, 0.89, 0.83]},
+		{"name": "flint_band", "label": "Chalk with flint", "solid": true, "harvest": "stone", "breaks_to": "chalk_rubble", "toughness": 3.2, "insulation": 0.45, "color": [0.62, 0.61, 0.58]},
+		{"name": "chalk_rubble", "label": "Chalk rubble", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "chalk_rubble", "falls": true, "repose": 1, "insulation": 0.35, "color": [0.92, 0.91, 0.86]},
+		{"name": "chalk_half", "label": "Chalk", "half_of": "chalk", "harvest": "none", "toughness": 2.5, "color": [0.9, 0.89, 0.83]},
+		{"name": "flint_band_half", "label": "Chalk with flint", "half_of": "flint_band", "harvest": "none", "toughness": 3.2, "color": [0.62, 0.61, 0.58]},
+		{"name": "sinter_crust", "label": "Sinter-crusted ground", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 1.4, "side_as": "dirt", "insulation": 0.7, "color": [0.8, 0.79, 0.73], "subdivides": {"top": "sinter_crust", "bottom": "dirt"}},
+		{"name": "sinter_crust_half", "label": "Sinter-crusted ground", "half_of": "sinter_crust", "harvest": "none", "toughness": 1.4, "color": [0.8, 0.79, 0.73]},
+		{"name": "sulphur_crust", "label": "Sulphur-crusted ground", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 1.2, "side_as": "dirt", "insulation": 0.7, "color": [0.78, 0.68, 0.22], "subdivides": {"top": "sulphur_crust", "bottom": "dirt"}},
+		{"name": "sulphur_crust_half", "label": "Sulphur-crusted ground", "half_of": "sulphur_crust", "harvest": "none", "toughness": 1.2, "color": [0.78, 0.68, 0.22]}
 	]
 }

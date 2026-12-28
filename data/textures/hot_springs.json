@@ -1,0 +1,7 @@
+{
+	"_about": "Ground at the hot springs in the volcanic fields (Block, 2026-12-27; HotSprings): pale sinter round the warm pool and ochre sulphur crust round the steam vents, drawn by tools/ground/hot_spring_textures.py.",
+	"blocks": {
+		"SINTER_CRUST": {"top": ["sinter_crust_1", "sinter_crust_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]},
+		"SULPHUR_CRUST": {"top": ["sulphur_crust_1", "sulphur_crust_2"], "side": ["dirt_1", "dirt_2"], "bottom": ["dirt_1", "dirt_2"]}
+	}
+}
