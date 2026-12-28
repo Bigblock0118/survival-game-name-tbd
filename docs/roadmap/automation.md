@@ -97,7 +97,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 
 1. **Grindstone:** hand-cranked or treadle stone-age wheel and the powered copper one; hands-on sharpening (art preview first).
    **Decided:** the art (previews/automation/grindstone_v1.png): "grindsone good" (Block, 2026-12-28).
-   First draft on branch `claude/project-thread-vi83i7` (`docs/design/grindstones.md`, smoke step `smoke_grindstone`); its pull request opens once pull request 1098 (how machines join the drive) merges; tuning numbers are questions in its own questions file.
+   First draft on branch `claude/project-thread-vi83i7` (pull request 1115; `docs/design/grindstones.md`, smoke step `smoke_grindstone`); tuning numbers are questions 111501 to 111506, as built until a playtest.
 2. **Big water mill (the bronze age's big build):** a dam feeds a large overshot wheel that runs the saw, the powered winch and the grindstone (asked for by Block, 2026-12-28, as one of five landmark builds across the ages; moved up to right after the grindstone).
    It takes the overshot wheel, on the bronze tier and fed from a dam's spill (question 1474 (b)), and the powered winch, the hoist's drum with its top lever and pull cord (question 101914), into one slice, since the mill needs both; the saw and the grindstone are already built.
    It runs on the drive pieces already on main; bronze shafts come in the drive tiers slice.
