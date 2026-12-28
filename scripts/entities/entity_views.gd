@@ -1487,6 +1487,7 @@ static func prewarm_models() -> void:
 	ModelCache.store_tree_girth(new_girth)
 	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread (or read from ModelCache)
 	ModelCache.end_batch()
+	SeaModels.prewarm()   # the sea animals' voxel models, read from their files
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
