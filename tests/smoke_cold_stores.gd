@@ -150,6 +150,8 @@ static func run(t) -> void:
 	var cache := _box(pa)
 	cache["item"] = Quality.make_stack("raised_cache")
 	t.check(not ColdStores.holds_snow(cache), "nor does the raised cache")
+	t.check(GuideBook.exists("entry:snow_stores") and GuideBook.chapter_of("entry:snow_stores") == GuideBook.chapter_of("entry:store_rooms"),
+		"the field guide has a snow stores page beside store rooms")
 
 	# --- clean up ----------------------------------------------------------------
 	for id in [pit_id, a_id, b_id, outside]:

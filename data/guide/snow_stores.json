@@ -2,8 +2,8 @@
 	"_about": "Snow stores (ColdStores; Block, question 4303, 2026-12-28).",
 	"chapters": [
 		{
-			"id": "building",
-			"pages": [
+			"id": "building_chapter",
+			"entries": [
 				{
 					"id": "snow_stores",
 					"title": "Packing stores with snow",
