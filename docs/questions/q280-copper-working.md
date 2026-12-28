@@ -23,4 +23,4 @@ Raised by copper working (panning and charcoal, 2026-12-18):
 289. **Copper tools and early mining tools:** answered by Block (2026-12-18).
      **The copper tool set:** (1) before smelting, cold-hammered native copper awls, fishhooks, beads and small blades; (2) the first cast tools from open one-piece moulds: flat axe, chisel, knife and flat hoe blade, hafted like the stone ones, edge cold-hammered and ground; (3) then a copper pick, adze and copper-jawed tongs.
      Mining before copper picks: answered by Block (2026-12-18): **antler picks, a stone maul and fire-setting:** antler picks loosen soft and broken rock, a grooved stone maul hafted with a withy crushes ore, and fire-setting (a fire against a rock face, then cooled) cracks hard rock for both, as at the Great Orme and Mount Gabriel.
-     Not built yet; it goes with "Mining and cave-ins".
+     Built (the antler pick, stone maul and fire-setting, with cave-ins; see [mining](../design/mining.md)).
