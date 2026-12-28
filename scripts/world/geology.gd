@@ -51,7 +51,7 @@ const BELT_FROM_START := [250.0, 420.0]   # the first map's belt passes this far
 ## the patch noise is over IRON_PATCH; within LIMONITE_DEPTH of the ground it
 ## is limonite.
 const IRON_FROM := 10
-const IRON_PATCH := 0.2            # patch noise over this has the bed (about a sixth of the land; was -0.1, a bit over half: iron was too easy to find, Block 2026-12-28)
+const IRON_PATCH := 0.3            # patch noise over this has the bed (about a sixth of the land; was -0.1, a bit over half: iron was too easy to find, Block 2026-12-28)
 const IRON_THICK := 0.5            # patch noise over this: the bed is two blocks thick (was 0.35)
 const LIMONITE_DEPTH := 4
 ## Chalk downs: belts of chalk across the land, one every CHALK_PERIOD metres

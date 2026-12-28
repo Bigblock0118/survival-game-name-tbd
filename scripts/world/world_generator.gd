@@ -57,8 +57,8 @@ const BANK_REACH := 24.0
 const SHALLOW_RING := 1.0
 const SHALLOW_DEPTH := 0.5
 ## Clay (Block, 2026-12-28: clay was too common): a bank within 6 m of water is clay where the clay noise is over CLAY_BANK_FROM (was -0.25, about three quarters of it), a still pond's bed where it is over CLAY_POND_FROM (was -0.1), the rest sand. Tuning numbers, as built until a playtest (question file q101800).
-const CLAY_BANK_FROM := 0.1
-const CLAY_POND_FROM := 0.15
+const CLAY_BANK_FROM := 0.25
+const CLAY_POND_FROM := 0.3
 const RIVER_TOP := 24 + Basins.LIFT           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
 const RIVER_STEP_FAR := 256     # and every this many beyond it, so far valleys stay shallow
