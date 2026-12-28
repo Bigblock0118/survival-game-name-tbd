@@ -1,8 +1,7 @@
-# Questions 112100 to 112103: wild leek carpets and oxbow reeds
+# Questions 112100 to 112103: wild leek carpets
 
-Raised by implementing Block's card answers in questions 3304 (`docs/questions/q3300-wildwood.md`) and 3435 (`docs/questions/q3430-floodplain.md`) in pull request 1121.
+Raised by implementing Block's card answer in question 3304 (`docs/questions/q3300-wildwood.md`) in pull request 1121.
 These are first-draft tuning numbers for the wild leek (`ramps`) carpets on the wildwood floor and their seasonal die-back.
-Oxbow reed and rush placement reuses the existing pond-marsh constants (`WorldGenerator.MARSH_M`, 6 m, 2 m grid, distance fade and patch density).
 
 112100. **How wide should the wildwood's wild leek carpets be?**
         Built: `GenPlacement.WILDWOOD_RAMPS_PATCH_M` is `32.0` m, using the two-octave colony noise with a small ragged edge jitter (`±0.04`).

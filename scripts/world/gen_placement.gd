@@ -780,8 +780,6 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			out.append_array(_place_pond_shallows(gen, sp, dens, salt, taken, r, near_ponds))
 		if where == "marsh":
 			out.append_array(_place_marsh(gen, sp, dens, salt, taken, r, near_ponds, logs))
-			if sp == "reeds" or sp == "rushes":
-				out.append_array(_place_oxbow_marsh(gen, sp, dens, salt, taken, r, near_ponds, logs))
 			continue
 		if where.begins_with("sea_"):
 			if sea_basins == null:
@@ -1089,60 +1087,6 @@ static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int
 					continue
 				taken[Vector2i(x, z)] = true
 				out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, gen.seed))
-	return out
-
-
-## Marsh edges around floodplain oxbows (Block, question 3435 (a)): reeds and
-## rushes ring still oxbow ponds on the floodplain with the same width,
-## distance fade and patch density as _place_marsh round listed ponds.
-static func _place_oxbow_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i, near_ponds: Array[Vector4], logs: Array) -> Array:
-	var out: Array = []
-	var pd := GameData.plant(sp)
-	var reach := ceili(WorldGenerator.MARSH_M)
-	var wd_max := WorldGenerator.STREAM_HALF_WIDTH + WorldGenerator.MARSH_M
-	for z in range(r.position.y + posmod(-r.position.y, 2), r.end.y, 2):
-		for x in range(r.position.x + posmod(-r.position.x, 2), r.end.x, 2):
-			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
-				continue
-			if not WorldGenerator.on_floodplain(gen.world, x, z) or gen._wdist(x, z) > wd_max:
-				continue
-			var best_d := INF
-			var best_ws := -1
-			for dz in range(-reach, reach + 1):
-				for dx in range(-reach, reach + 1):
-					var d := sqrt(float(dx * dx + dz * dz))
-					if d >= best_d or d > WorldGenerator.MARSH_M + 0.5:
-						continue
-					var wx := x + dx
-					var wz := z + dz
-					var ws := gen.world.water_surface(wx, wz)
-					if ws < 0 or gen.world.column_flow(wx, wz) != Vector2.ZERO:
-						continue
-					var in_listed := false
-					for p in near_ponds:
-						if Vector2(wx + 0.5, wz + 0.5).distance_to(Vector2(p.x, p.y)) <= WorldGenerator.pond_r(p, wx + 0.5, wz + 0.5) + 0.5:
-							in_listed = true
-							break
-					if in_listed:
-						continue
-					best_d = d
-					best_ws = ws
-			var beyond := maxf(0.5, best_d - 0.5)
-			if best_d == INF or beyond > WorldGenerator.MARSH_M:
-				continue
-			var w := dens * (1.0 - 0.6 * beyond / WorldGenerator.MARSH_M) * PlantPlacement.parent_weight(pd, x, z, salt, gen.seed) * PlantPlacement.mean_clump(pd)
-			if WorldGenerator.hash3(x, 66 + salt, z, gen.seed) > w:
-				continue
-			var g := gen._ground(x, z)
-			if g == Vector3.INF or g.y > float(best_ws) + 3.0:
-				continue
-			var top := gen.gen_ground(x, gen._surface(x, z), z)
-			if top != VoxelDefs.GRASS and top != VoxelDefs.CLAY:
-				continue
-			if not _free_site(gen, g, logs):
-				continue
-			taken[Vector2i(x, z)] = true
-			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, gen.seed))
 	return out
 
 

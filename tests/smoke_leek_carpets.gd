@@ -1,15 +1,13 @@
 extends RefCounted
-## Smoke checks for wild leek carpets in the wildwood (Block, question 3304 (a))
-## and reeds and rushes round floodplain oxbows (Block, question 3435 (a)).
+## Smoke checks for wild leek carpets in the wildwood (Block, question 3304 (a)).
 ## Auto-discovered by tests/step_finder.gd; run alone with
-## --only=smoke_leek_and_oxbow_reeds.
+## --only=smoke_leek_carpets.
 
 
 static func run(t) -> void:
-	print("-- wild leek carpets and oxbow reeds")
+	print("-- wild leek carpets")
 	_wildwood_leek_carpets(t)
 	_leek_seasons(t)
-	_oxbow_reeds_and_rushes(t)
 
 
 static func _month_hours(m: int) -> float:
@@ -81,57 +79,3 @@ static func _leek_seasons(t) -> void:
 	a.entities.remove(id)
 	a.clock.hours = saved_h
 	Climate.set_fixed(saved_fixed)
-
-
-static func _oxbow_reeds_and_rushes(t) -> void:
-	var w := VoxelWorld.new()
-	t.root.add_child(w)
-	w.set_span(4, 2, 4, 2)
-	w.keep_m = 10.0
-	var region := Vector2i(2, 0)
-	var at := Vector3((region.x + 0.5) * WorldGenerator.REGION, 0.0, (region.y + 0.5) * WorldGenerator.REGION)
-	w.generate((t.world as VoxelWorld).world_seed, true, [at])
-	var near_ponds := w.gen._ponds_near(region)
-	var reeds := 0
-	var rushes := 0
-	var reach := ceili(WorldGenerator.MARSH_M)
-	for e in w.generated_entities:
-		if e["type"] != "plant":
-			continue
-		var sp := str(e.get("species", ""))
-		if sp != "reeds" and sp != "rushes":
-			continue
-		var p: Vector3 = e["pos"]
-		var bx := floori(p.x)
-		var bz := floori(p.z)
-		if floori(p.x / WorldGenerator.REGION) != region.x or floori(p.z / WorldGenerator.REGION) != region.y:
-			continue
-		if not WorldGenerator.on_floodplain(w, bx, bz):
-			continue
-		var by_oxbow := false
-		for dz in range(-reach, reach + 1):
-			if by_oxbow:
-				break
-			for dx in range(-reach, reach + 1):
-				if dx * dx + dz * dz > (reach + 1) * (reach + 1):
-					continue
-				var wx := bx + dx
-				var wz := bz + dz
-				if w.water_surface(wx, wz) < 0 or w.column_flow(wx, wz) != Vector2.ZERO:
-					continue
-				var in_listed := false
-				for pd in near_ponds:
-					if Vector2(wx + 0.5, wz + 0.5).distance_to(Vector2(pd.x, pd.y)) <= WorldGenerator.pond_r(pd, wx + 0.5, wz + 0.5) + 0.5:
-						in_listed = true
-						break
-				if not in_listed:
-					by_oxbow = true
-					break
-		if by_oxbow:
-			if sp == "reeds":
-				reeds += 1
-			else:
-				rushes += 1
-	t.check(reeds >= 5, "reeds grow along floodplain oxbows (%d stands)" % reeds)
-	t.check(rushes >= 5, "rushes grow along floodplain oxbows (%d stands)" % rushes)
-	w.queue_free()

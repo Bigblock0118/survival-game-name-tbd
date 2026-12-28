@@ -24,7 +24,7 @@ Where the first draft had to pick something to be built at all, it took the reco
 3435. **Should reed beds grow round the oxbows?**
       Built: cattails come up in their shallows like any pond's; reeds and rushes grow only round the listed ponds and lakes.
       Options: (a) reeds and rushes round oxbows too (recommended); (b) leave it.
-      **Answered by Block (2026-12-26, on a card): (a), reeds and rushes grow round oxbows too, as well as the listed ponds and lakes. First draft on main (pull request 1121): `GenPlacement._place_oxbow_marsh` rings floodplain oxbows with reeds and rushes using the pond-marsh width, fade and density (`docs/design/floodplain.md`).**
+      **Answered by Block (2026-12-26, on a card): (a), reeds and rushes grow round oxbows too, as well as the listed ponds and lakes. Not built yet.**
 3436. **Should meadowsweet flavour mead?**
       Not built: it is only a remedy now, milder than willow bark.
       Options: (a) a meadowsweet mead (its old name, "meadwort"), stirred into the must (recommended); (b) only a remedy.
@@ -36,7 +36,7 @@ Where the first draft had to pick something to be built at all, it took the reco
       Not checked: fish spawning may only use rivers and the listed ponds.
       Options: (a) yes, pike and eels in oxbows (recommended); (b) leave it.
 
-**Answered by Block (2026-12-24, on a card): (a), reeds and rushes grow round oxbows too.** First draft on main (pull request 1121).
+**Answered by Block (2026-12-24, on a card): (a), reeds and rushes grow round oxbows too.** Not built yet.
 
 **Answered by Block (2026-12-24, on a card): (a), alder and oak stakes and weirs wear more slowly in water.** First draft on main (pull request 795): a weir hurdle on oak or alder stakes wears at half the rate (`Weirs.wood_mult`; questions 5100 and 5101 follow from it).
 

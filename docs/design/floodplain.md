@@ -25,7 +25,7 @@ First draft; this is how it works now and it may change.
 
 - Old cut-off loops: ribbons `OXBOW_HALF` (4.5 m) either side of the zero line of the `oxbow` noise, in patches where a second sample of it is above 0, at the river's own level, `OXBOW_DEEP` (1.5 m) deep in the middle with the usual shallow ring.
 - Only on the full plain (share above 0.95), 16 m or more from the river's edge and 12 m inside the plain's edge, away from other water, and where the river's level doesn't step, so their still water never meets water at another level.
-- Their water is still pond water (`ch_kind` 3): sand or clay beds, no current; cattails come up in their shallows like any pond's, and reeds and rushes ring their edges on the floodplain with the same width, fade and patch density as round the listed ponds (`GenPlacement._place_oxbow_marsh`; Block, question 3435 (a)).
+- Their water is still pond water (`ch_kind` 3): sand or clay beds, no current; cattails come up in their shallows like any pond's.
 
 ## Alder carr and flood meadow
 
