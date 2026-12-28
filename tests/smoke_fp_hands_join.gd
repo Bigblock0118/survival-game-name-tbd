@@ -151,11 +151,11 @@ static func _no_gap_at_wrist(t, fb: ActionFeedback) -> void:
 				var arm := (hands as Node3D).get_node_or_null(arm_n) as MeshInstance3D
 				if arm == null:
 					continue
-				var near_end: Vector3 = arm.position - arm.basis.y * (arm.mesh as BoxMesh).size.y * 0.5
+				var near_end: Vector3 = arm.position - arm.basis.y * arm.mesh.get_aabb().size.y * 0.5
 				var inside := false
 				for f in (hands as Node3D).find_children("*", "MeshInstance3D", true, false):
 					var mi := f as MeshInstance3D
-					if not (mi.mesh is BoxMesh) or not (mi.mesh as BoxMesh).size.is_equal_approx(fist_sz):
+					if not str(mi.name).begins_with("fist_") or mi.mesh.get_aabb().size.distance_to(fist_sz) > 0.002:
 						continue
 					var local: Vector3 = near_end if mi.get_parent() == hands else (mi.get_parent() as Node3D).transform.affine_inverse() * near_end
 					local = mi.transform.affine_inverse() * local
