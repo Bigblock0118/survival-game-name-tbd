@@ -237,7 +237,7 @@ What a probe of main found (2026-12-28, not committed):
   Its shape `rough_log_stack` is nine stepped round logs along x, so the wall shows grooves and bulging logs instead of a flat face (Block: "they look to flat").
   The brush wall is now six boughs laid together in the hands, with no stakes or sticks, and still holds a bough roof.
   Checks: `tests/smoke_rough_parts.gd`.
-- **Wood type on building blocks (asked for by Block, 2026-12-28: "all wood building materials should have color and texture to match the tree they come from"; picked "Tint per wood, all wood blocks"): first draft on branch `claude/project-thread-1owzwu` (pull request 1124), next step Block's look at the picture of every wood.**
+- **Wood type on building blocks (asked for by Block, 2026-12-28: "all wood building materials should have color and texture to match the tree they come from"; picked "Tint per wood, all wood blocks"): first draft on main (pull request 1124; Block looked at the colours, 2026-12-28: "Those look good"; he will improve the overall textures later, once the game plays well).**
   The log, rough log, plank, floor and stair blocks have one state per wood (a `wood` property), taken from the stack they were placed from and kept when taken down; each wood has its own colour, and a rough log shows the tree's own bark.
   The timber house's three framed walls (pull request 1074) take their wood too: the frame, braces and pegs are recoloured and the daub filling stays.
   Not yet: item icons, ground models and held models by wood, other wooden parts (doors, beams, posts, ladders), and a different grain pattern per wood.
