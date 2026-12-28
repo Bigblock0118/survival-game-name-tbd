@@ -299,6 +299,8 @@
 		{"name": "sinter_crust", "label": "Sinter-crusted ground", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 1.4, "side_as": "dirt", "insulation": 0.7, "color": [0.8, 0.79, 0.73], "subdivides": {"top": "sinter_crust", "bottom": "dirt"}},
 		{"name": "sinter_crust_half", "label": "Sinter-crusted ground", "half_of": "sinter_crust", "harvest": "none", "toughness": 1.4, "color": [0.8, 0.79, 0.73]},
 		{"name": "sulphur_crust", "label": "Sulphur-crusted ground", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 1.2, "side_as": "dirt", "insulation": 0.7, "color": [0.78, 0.68, 0.22], "subdivides": {"top": "sulphur_crust", "bottom": "dirt"}},
-		{"name": "sulphur_crust_half", "label": "Sulphur-crusted ground", "half_of": "sulphur_crust", "harvest": "none", "toughness": 1.2, "color": [0.78, 0.68, 0.22]}
+		{"name": "sulphur_crust_half", "label": "Sulphur-crusted ground", "half_of": "sulphur_crust", "harvest": "none", "toughness": 1.2, "color": [0.78, 0.68, 0.22]},
+		{"name": "weathered_limestone", "label": "Weathered limestone", "solid": true, "harvest": "stone", "breaks_to": "limestone_rubble", "toughness": 4.0, "insulation": 0.45, "color": [0.46, 0.47, 0.46]},
+		{"name": "weathered_limestone_half", "label": "Weathered limestone", "half_of": "weathered_limestone", "harvest": "none", "toughness": 4.0, "color": [0.46, 0.47, 0.46]}
 	]
 }

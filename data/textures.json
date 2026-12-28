@@ -50,6 +50,7 @@
 		"GRANITE_SLAB": {"all": ["granite_1", "granite_2"]},
 		"BASALT_SLAB": {"top": ["basalt_top"], "side": ["basalt_side"], "bottom": ["basalt_top"]},
 		"BEDROCK": {"all": ["bedrock"]},
+		"WEATHERED_LIMESTONE": {"all": ["weathered_limestone"]},
 		"LIMESTONE": {"top": ["limestone_top"], "side": ["limestone_side"], "bottom": ["limestone_top"]},
 		"CHERT": {"all": ["chert_rock"]},
 		"SAND": {"all": ["sand_1", "sand_2"]},

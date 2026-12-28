@@ -227,6 +227,9 @@ var _forest_floor: int = BlockRegistry.id("forest_floor")   # leaf litter under 
 var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a salt spring (SaltSprings)
 var _sinter_crust: int = BlockRegistry.id("sinter_crust")   # the ground round a hot spring's pool (HotSprings)
 var _sulphur_crust: int = BlockRegistry.id("sulphur_crust")   # the ground of a hot spring's steam vents (HotSprings)
+var _weathered := BlockRegistry.id("weathered_limestone")
+# Mountain columns alone append 256 exposure thresholds to the soil triples.
+const FACE_OFFSET := 256 * 3
 var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
 var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
 var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raised bog, over peat (Fens)
@@ -792,6 +795,13 @@ func _columns_in() -> void:
 	# world's columns and erratics, which this writes: let it finish first.
 	world.prefill_poll(true)
 	_assemble(range(_col_todo.size()))
+	# The region's one-column halo is complete now, including previously
+	# generated neighbours. Fill workers never need to unpack other columns.
+	for cc: Vector2i in _job["order"]:
+		var data: Array = world.column(cc)
+		var gr: PackedInt32Array = data[3]
+		if gr.size() > FACE_OFFSET:
+			_finish_faces(cc, data[0], gr)
 	_col_todo.clear()
 	_columns.clear()
 	var t1 := Time.get_ticks_usec()
@@ -1455,6 +1465,24 @@ func _assemble(indices: Array) -> void:
 		col.clear()
 
 
+## Interior faces were resolved by the column worker. Only boundary cells
+## need the neighbouring heights. Ignore missing land at the world border.
+func _finish_faces(cc: Vector2i, hs: PackedInt32Array, gr: PackedInt32Array) -> void:
+	for k: int in 16:
+		for ci: int in [k, 240 + k, k * 16, k * 16 + 15]:
+			var line := gr[FACE_OFFSET + ci]
+			if line <= 0:
+				continue
+			var x := cc.x * 16 + (ci & 15)
+			var z := cc.y * 16 + (ci >> 4)
+			var first := hs[ci]
+			for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var other := world.gen_height(x + step.x, z + step.y)
+				if other >= 0:
+					first = mini(first, other + 1)
+			gr[FACE_OFFSET + ci] = maxi(line, first)
+
+
 ## Worker: the generator's data for chunk column i (index cx + cz * size_x):
 ## surface heights, water distance, current, soil and water surface per
 ## column. The blocks come later, from this data (`fill_column`).
@@ -1706,6 +1734,7 @@ func _column_data(i: int) -> void:
 			var surface := VoxelDefs.GRASS
 			var sub := VoxelDefs.DIRT
 			var soil := 3 + int(detail.get_noise_2d(x + 500, z) * 1.5)
+			var rock_line := 0
 			var scree := false   # loose stone on the mountains (Mountains.cover)
 			if hm > 0.5:
 				# Thin, stony soil on the hills; bare rock on the high ridges.
@@ -2019,6 +2048,7 @@ func _column_data(i: int) -> void:
 				if mt > 0.0:
 					hm = maxf(hm, Mountains.hill_share(mt))
 					var wob := Mountains.wobble(detail, x, z)
+					rock_line = ceili(Mountains.TREE_LINE + wob * Mountains.LINE_NOISE)
 					var bare := soil == 0
 					if rf.y > 0.0:
 						soil = 0
@@ -2231,12 +2261,23 @@ func _column_data(i: int) -> void:
 			elif bed_half and bed_half_of[surface] != 0:
 				halves[lx + lz * 16] = bed_half_of[surface]
 			heights[lx + lz * 16] = h
+			if rock_line > 0 and h - soil >= rock_line:
+				if grounds.size() == FACE_OFFSET:
+					grounds.resize(FACE_OFFSET + 256)
+				grounds[FACE_OFFSET + lx + lz * 16] = rock_line
 			wdists[lx + lz * 16] = wd
 			grounds[(lx + lz * 16) * 3] = surface if soil > 0 else 0
 			grounds[(lx + lz * 16) * 3 + 1] = clampi(soil, 0, 255)
 			grounds[(lx + lz * 16) * 3 + 2] = clampi(int(hm * 255.0), 0, 255)
 			flows[lx + lz * 16] = flow
 			tops[lx + lz * 16] = water_top
+	if grounds.size() > FACE_OFFSET:
+		for row: int in range(1, 15):
+			for ci: int in range(row * 16 + 1, row * 16 + 15):
+				var line := grounds[FACE_OFFSET + ci]
+				if line > 0:
+					var low := mini(mini(heights[ci-1], heights[ci+1]), mini(heights[ci-16], heights[ci+16]))
+					grounds[FACE_OFFSET + ci] = maxi(line, mini(heights[ci], low + 1))
 	(_columns[i] as Dictionary)["heights"] = heights
 	(_columns[i] as Dictionary)["water_dist"] = wdists
 	(_columns[i] as Dictionary)["water_flow"] = flows
@@ -2303,6 +2344,7 @@ func fill_column(cc: Vector2i) -> void:
 				var cs = carves.get(ci)
 				if cs != null:
 					cave = cs
+			var face := grounds[FACE_OFFSET + ci] if grounds.size() > FACE_OFFSET else 0
 			var soil := int(grounds[ci * 3 + 1])
 			var surface := int(grounds[ci * 3])
 			# Turf (grass, the moor's heath, the wildwood's leaf litter) is one block deep, on dirt; a bog's moss lies on peat.
@@ -2324,6 +2366,8 @@ func fill_column(cc: Vector2i) -> void:
 				# (limestone with its chert), without a call per block.
 				var lim0 := maxi(1, ceili(beds.x + Geology.LIMESTONE_FROM))
 				var lim1 := mini(h - soil, max_y - 1)
+				if face > 0:
+					lim1 = mini(lim1, face - 1)
 				if soil == 0 and half == ROCK_HALF:
 					lim1 = mini(lim1, h - 1)   # the half block on top goes the usual way
 				if lim1 - lim0 >= 4:
@@ -2343,7 +2387,7 @@ func fill_column(cc: Vector2i) -> void:
 					for y in range(0, mini(top + 1, max_y)):
 						if y >= lim0 and y <= lim1:
 							continue
-						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub if y != low_y else low, beds, geo_ids, half_of, 0.0)
+						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub if y != low_y else low, beds, geo_ids, half_of, 0.0, face, _weathered)
 						var cy := y >> 4
 						var b := m
 						if m >= ident_n:
@@ -2365,6 +2409,8 @@ func fill_column(cc: Vector2i) -> void:
 					m = (half if half != 0 else surface) if y == h else (low if y == low_y else sub)
 				else:
 					m = Geology.rock(x, y, z, sd, beds, geo_ids, h, chalk_in)
+					if face > 0 and y >= face and m == VoxelDefs.LIMESTONE:
+						m = _weathered
 					if y == h and half == ROCK_HALF and half_of[m] != 0:
 						m = half_of[m]
 				if not cave.is_empty() and y <= h:
@@ -2444,7 +2490,7 @@ const CHERT_BELOW := 2294
 ## One block of a column without caves or a volcanic field, as fill_column's
 ## own loop makes it (the blocks round the quick limestone run).
 static func _fill_block(x: int, y: int, z: int, sd: int, h: int, soil: int, half: int, surface: int, sub: int,
-		beds: Vector4, geo_ids: PackedInt32Array, half_of: PackedInt32Array, chalk_in: float) -> int:
+		beds: Vector4, geo_ids: PackedInt32Array, half_of: PackedInt32Array, chalk_in: float, face: int, weathered: int) -> int:
 	if y == 0:
 		return VoxelDefs.BEDROCK
 	if y > h:
@@ -2452,6 +2498,8 @@ static func _fill_block(x: int, y: int, z: int, sd: int, h: int, soil: int, half
 	if y > h - soil:
 		return (half if half != 0 else surface) if y == h else sub
 	var m := Geology.rock(x, y, z, sd, beds, geo_ids, h, chalk_in)
+	if face > 0 and y >= face and m == VoxelDefs.LIMESTONE:
+		m = weathered
 	if y == h and half == ROCK_HALF and half_of[m] != 0:
 		m = half_of[m]
 	return m
@@ -2522,6 +2570,8 @@ func gen_block(x: int, y: int, z: int) -> int:
 	var beds := Geology.column(x, z, seed, _geo_main[0], _geo_main[1], _geo_main[2])
 	var chalk_in := Geology.chalk(x, z, seed, _geo_main[0], _geo_main[1]) if beds.z == 0.0 else 0.0
 	var r := Geology.rock(x, y, z, seed, beds, _geo_ids, h, chalk_in)
+	if r == VoxelDefs.LIMESTONE and gr.size() > FACE_OFFSET and gr[FACE_OFFSET + ci] > 0 and y >= gr[FACE_OFFSET + ci]:
+		r = _weathered
 	if y == h and (col[5] as PackedInt32Array)[ci] == ROCK_HALF and _half_variant[r] != 0:
 		return _half_variant[r]
 	return r
