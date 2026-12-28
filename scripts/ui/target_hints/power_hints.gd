@@ -18,6 +18,12 @@ static func fill_drive(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 
 static func fill_machine(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var ml := Machines.describe(e)
+	if float(e.get("w", 0.0)) <= 0.0 and c.authority != null and e.has("id"):
+		var net := DriveTrain.net_for(c.authority, int(e["id"]))
+		if net.is_empty() or (net["sources"] as Array).is_empty():
+			var why := DriveJoins.why_unjoined(c.authority, e)
+			if why != "":
+				ml.append("not joined: " + why)
 	b.title = ml[0]
 	b.info = "  ·  ".join(ml.slice(1))
 	var made := not (e.get("done", []) as Array).is_empty()

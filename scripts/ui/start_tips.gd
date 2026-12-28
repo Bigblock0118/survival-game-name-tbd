@@ -25,7 +25,7 @@ extends RefCounted
 ## inventory and never changes anything, so it needs no request_*.
 
 const SECTION := "start_tips"
-const CONTROLS := ["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. Right click picks things up (E does too), left mouse works, right click on the ground or a thing uses what you hold (Shift+right click lays it down to craft with), and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]
+const CONTROLS := ["It is day 1, early spring. You have nothing, and tonight will be close to freezing. Move with WASD. Right-click picks things up (so does E). Left-click digs, cuts and strikes. Right-click the ground or an object to use what you hold, or Shift+right-click to lay it down and craft with it. Keys 1-8 choose what you hold. Tab opens your inventory, G the field guide, and F1 lists every control.", 45.0]
 const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip fades
 ## One short line each: the pictures, counts and keys on the card are
 ## StepNeeds.card's (Block, 2026-12-28: "so there's less to read").

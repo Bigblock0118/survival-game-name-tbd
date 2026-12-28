@@ -1494,6 +1494,15 @@ func _place() -> void:
 		_tap_e()   # right click on a thing lying on the ground picks it up, as E does (Block, 2026-12-26); Shift+right click is the old right click
 		return
 	var st = Inventory.held(authority.inventory(player_id))
+	if not Input.is_key_pressed(KEY_SHIFT) and ColdStores.wants(authority, player_id, st, target):
+		var rs := authority.request_place(player_id, "", target)   # pack snow into a pit or cellar (question 4303)
+		if rs.get("ok", false):
+			feedback.play("place", target["position"], -4.0)
+			feedback.play_motion(ActionMotions.pick("hands", "gather"), float(ColdStores.cfg()["pack_s"]))
+			_cooldown = float(ColdStores.cfg()["pack_s"])
+			acted.emit("request_place", rs, target)
+			_last_hl_key = ""
+		return
 	var into: bool = RightClick.target_type(authority, target) in ["fire", "woodpile", "storage"]   # fed or put in, not thrown
 	if st != null and RightClick.eats(authority, player_id, st["item"], target):
 		var re := authority.request_eat(player_id, "")   # right-click food: eat one
