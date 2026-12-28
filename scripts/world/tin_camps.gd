@@ -103,7 +103,7 @@ static func find_some(gen: WorldGenerator, st: Dictionary, trees: Array, budget_
 	var t0 := Time.get_ticks_usec()
 	var i: int = st["i"]
 	while i < total and int(st["found"]) < int(c.get("pick_of", 5)):
-		if budget_ms >= 0.0 and (i & 15) == 15 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
+		if budget_ms >= 0.0 and i > int(st["i"]) and (i & 15) == 15 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
 			st["i"] = i
 			return false
 		var k := (first + i * STRIDE) % total
@@ -296,8 +296,7 @@ static func _dig_cols(gen: WorldGenerator, s: Dictionary, mid: Vector2i) -> Arra
 ## The camp's blocks, in the order `stamp` lays them: [block, what], `what`
 ## one of "floor" (the ground made level up to this whole block, open above),
 ## "found" (the same, but where the ground falls away the footing's stone goes
-## down to it),
-## "dug" (the ground's top dug away half a block, gravel showing), a block's
+## down to it), "dug" (the ground's top dug away half a block, gravel showing), a block's
 ## name, or a block's name with "_half" for its half-height form.
 static func _blocks(gen: WorldGenerator, s: Dictionary) -> Array:
 	var c := cfg()
