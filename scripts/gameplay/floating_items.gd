@@ -9,6 +9,9 @@ extends RefCounted
 ## Numbers: data/survival.json "water" (float_categories, float_step_minutes).
 
 const SINK := 0.08   # how far a floating item rides below the surface (m)
+## Water this deep over the bed (as the tide leaves it) lets an item float; any
+## less and it lies on the bed (see `bared`).
+const MIN_DEPTH := 0.1
 
 
 ## Only a buoyant item already settled at the waterline rides the sea.
@@ -17,7 +20,7 @@ static func wave_anchor(world: VoxelWorld, e: Dictionary) -> Vector3:
 	var p: Vector3 = e["pos"]
 	if world == null or absf(p.y + SINK - (Basins.SEA_LEVEL + 1.0)) > 0.001:
 		return Vector3.INF
-	if floats(e) and absf(surface_over(world, p) - p.y - SINK) < 0.001:
+	if floats(e) and absf(surface_over(world, p) - p.y - SINK) < 0.001 and not bared(world, p, p.y + SINK):
 		return p
 	return Vector3.INF
 
@@ -72,6 +75,32 @@ static func surface_over(world: VoxelWorld, p: Vector3) -> float:
 	while world.get_micro(mx, my + 1, mz) == VoxelDefs.WATER:
 		my += 1
 	return (my + 1) * 0.5
+
+
+## True when the sea's water over `p` (its cells' top at `surf`) has been taken
+## off the bed by the tide: the cells there are still water in the world, but the
+## sea's surface as it is drawn now (Sea.surface_shift) stands at or under the
+## bed, so the bed is dry. An item there lies on the bed, it doesn't float: it
+## was lifted to the cells' top, drawn at the lowered sea, which is under the
+## bed (the bundle of thatch Block set down on a dry flat at low tide was
+## invisible and its box hung in the air, 2026-12-28). Cheap when there is no
+## tide shift here (fresh water, high water).
+static func bared(world: VoxelWorld, p: Vector3, surf: float) -> bool:
+	var shift := Sea.surface_shift(world, p.x, p.z)
+	if shift > -0.001:
+		return false
+	return surf + shift - world.ground_height_at(p.x, p.z, surf - 0.01) < MIN_DEPTH
+
+
+## Let item entity `id` (`e`) come down to the bed under it, if it rides above it.
+static func settle(a: GameAuthority, id: int, e: Dictionary) -> void:
+	var p: Vector3 = e["pos"]
+	if not filled_at(a.world, p):
+		return   # reading unfilled land would fill it on this frame
+	var bed := a.world.ground_height_at(p.x, p.z, p.y)
+	if p.y > bed + 0.01:
+		e["pos"] = Vector3(p.x, bed, p.z)
+		a.entities.changed(id)
 
 
 ## The look through the active area's items for ones in water (`step_all`).
@@ -136,6 +165,10 @@ static func step_all(a: GameAuthority, budget_us: int = -2) -> void:
 		if surf == -INF:
 			wet.erase(id)   # it came ashore, or was picked up and set down on land
 			continue
+		if bared(a.world, p, surf):
+			settle(a, id, e)   # the tide left it: it lies on the bed
+			wet.erase(id)
+			continue
 		var q := Vector3(p.x, surf - SINK, p.z)
 		for i in steps:
 			var cur := Swimming.current_at(a.world, q)
@@ -148,7 +181,7 @@ static func step_all(a: GameAuthority, budget_us: int = -2) -> void:
 			if not filled_at(a.world, n):
 				break   # it waits at the edge of unfilled land rather than fill it now
 			var ns := surface_over(a.world, Vector3(n.x, q.y - 0.3, n.z))
-			if ns == -INF:
+			if ns == -INF or bared(a.world, Vector3(n.x, ns - SINK, n.z), ns):
 				break
 			q = Vector3(n.x, ns - SINK, n.z)
 		if q.distance_to(p) > 0.001:
@@ -235,6 +268,8 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 		elif _in_water(a, e) and floats(e):
 			wet[id] = true
 		else:
+			if wet.has(id):
+				settle(a, id, e)   # it was afloat and isn't now (the tide left it)
 			wet.erase(id)
 		if budget_us >= 0 and (done & 7) == 0 and Time.get_ticks_usec() - now >= budget_us:
 			break
@@ -257,7 +292,8 @@ static func _in_water(a: GameAuthority, e: Dictionary) -> bool:
 	# again once a player comes near enough to fill it.
 	if not filled_at(a.world, p):
 		return false
-	return surface_over(a.world, p) != -INF
+	var surf := surface_over(a.world, p)
+	return surf != -INF and not bared(a.world, p, surf)
 
 
 ## True when the land under p has been filled, so its cells can be read
