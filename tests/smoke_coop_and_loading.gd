@@ -18,7 +18,9 @@ static func run(t) -> void:
 static func _authority(t) -> GameAuthority:
 	var a := GameAuthority.new()
 	t.get_root().add_child(a)
+	var filled: Callable = t.world.on_filled   # setup hooks this authority to the shared world, and it is freed here
 	a.setup(t.world, t.entities, t.clock)
+	t.world.on_filled = filled
 	var at: Vector3 = t.authority.players[1]["pos"]
 	a.add_player(1, at)
 	a.players[1]["name"] = "Block"
@@ -26,7 +28,9 @@ static func _authority(t) -> GameAuthority:
 
 
 static func _joins(t) -> void:
+	var filled: Callable = t.world.on_filled
 	var a := _authority(t)
+	t.check(t.world.on_filled == filled, "this step's own authority leaves the shared world's fill hook to the test's")
 	var at: Vector3 = a.players[1]["pos"]
 	var pid := NetSync.join_player(a, "Ada", at)
 	a.players[pid]["last_swing"] = int(a.now_ms.call()) + 3600000   # the host's computer had run an hour longer then
