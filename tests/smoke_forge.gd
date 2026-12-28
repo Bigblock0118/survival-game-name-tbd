@@ -173,9 +173,9 @@ static func _anvil(t, a: GameAuthority, site: Vector3i) -> int:
 	return id
 
 
-## Questions 99802 and 99804: iron only beside a blown forge; heating turns
-## bring it toward the forge's heat; blows cool it; cold blows add flaws;
-## an empty hand puts it back in the fire; the finished piece pays for flaws.
+## Questions 99802 and 99804: iron comes to its working heat only in a blown
+## forge; it burns in there; the finished piece pays for flaws. How it is
+## heated, carried and struck by hand is in smoke_smithing.gd.
 static func _heat(t, a: GameAuthority, fid: int, anvil: int) -> void:
 	if anvil < 0:
 		return
@@ -189,36 +189,16 @@ static func _heat(t, a: GameAuthority, fid: int, anvil: int) -> void:
 		return
 	t.check(a.request_craft_choose(1, wid, "forge_iron_sheet").get("ok", false), "an iron bar on the anvil can be forged into sheet")
 	var w := a.entities.get_entity(wid)
-	t._hold_last(ToolDefs.HAND)
-	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000
-	r = a.request_swing(1, t._fire_at(wid))
-	t.check(not r.get("ok", false) and str(r.get("reason", "")).contains("blower"), "an unblown forge won't heat iron (%s)" % r.get("reason", ""))
-	_blow(a, fe)
-	var hc := GameData.metal_cfg("iron_heat")
-	for i in 3:
-		t.tick(5000)
-		r = a.request_swing(1, t._fire_at(wid))
-	var hot := IronHeat.now_c(a, w)
-	t.check(int(w.get("stage", 0)) == 1 and hot > float(hc["work_c"]) and hot < FireHeat.temp_c(a, fe),
-		"three turns in the fire bring it to a working heat (%.0f)" % hot)
-	var glow := IronGlow.step_of(IronHeat.glow(w))
-	t.check(glow >= 3, "it is drawn glowing (step %d)" % glow)
 	t._hold_last("copper_hammer")
-	t.tick(5000)
-	r = a.request_swing(1, t._fire_at(wid))
-	t.check(r.get("ok", false) and IronHeat.now_c(a, w) < hot and int(w.get("cold_flaws", 0)) == 0, "a blow cools it, struck hot no flaw")
-	w["heat"] = 600.0
-	w["heat_at"] = a.clock.hours
-	t.tick(5000)
-	var hits := int(w["hits"])
-	r = a.request_swing(1, t._fire_at(wid))
-	t.check(int(w.get("cold_flaws", 0)) >= 1 and int(w["hits"]) > hits, "struck too cold, a blow adds a flaw")
-	t._hold_last(ToolDefs.HAND)
-	t.tick(5000)
-	hits = int(w["hits"])
-	r = a.request_swing(1, t._fire_at(wid))
-	t.check(r.get("action", "") == "reheat" and int(w["hits"]) == hits and IronHeat.now_c(a, w) > 600.0,
-		"an empty hand puts it back in the fire, with no progress (%.0f)" % IronHeat.now_c(a, w))
+	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000
+	r = a.request_craft_strike(1, wid, 0)
+	t.check(not r.get("ok", false) and str(r.get("reason", "")).contains("cold"), "a cold bar won't move under the hammer (%s)" % r.get("reason", ""))
+	t.check(Smithing.fire_c(a, w, fe) < float(GameData.metal_cfg("iron_heat")["work_c"]), "an unblown forge won't bring iron to its working heat")
+	_blow(a, fe)
+	t.check(Smithing.fire_c(a, w, fe) > float(GameData.metal_cfg("iron_heat")["work_c"]) + 100.0, "a blown one does (smoke_smithing heats, lifts and strikes it)")
+	var hc := GameData.metal_cfg("iron_heat")
+	Smithing.set_heat(a, w, 1150.0)
+	t.check(IronGlow.step_of(IronHeat.glow(w)) >= 3, "hot, it is drawn glowing (step %d)" % IronGlow.step_of(IronHeat.glow(w)))
 	w["heat"] = 1250.0
 	var turns := 0
 	while int(w.get("burnt", 0)) == 0 and turns < 6:
@@ -235,7 +215,7 @@ static func _heat(t, a: GameAuthority, fid: int, anvil: int) -> void:
 	w["cold_flaws"] = 0
 	r = t._work_with(wid, {"forge": "copper_hammer", "": ToolDefs.HAND})
 	t.check(r.get("completed", false) and ItemDefs.stack_name(r.get("output", {})) == "Iron sheet", "the bar is forged into an iron sheet (%s)" % r.get("reason", ""))
-	t.check(Anvils.extra_blows({"surface": "iron_anvil"}, {"tool": "forge"}) == int(hc["iron_anvil_blows"]) and Anvils.extra_blows({"surface": "stone_anvil"}, {"tool": "forge"}) == 0,
+	t.check(Smithing.blows_for(a, 1, {"surface": "iron_anvil"}) < Smithing.blows_for(a, 1, {"surface": "stone_anvil"}),
 		"the iron anvil takes fewer blows than stone")
 	t._clear_inv()
 	a.give_stack(1, _iron("copper_bar"))
@@ -279,6 +259,14 @@ static func _fans(t, a: GameAuthority, site: Vector3i, fid: int) -> void:
 			"holding E cranks the %s: the forge blows as hot as under pot bellows (%s)" % [item, r.get("reason", "")])
 		t.check(not TakeUp.holds(e), "while a fire burns in front of it, hold E cranks rather than picks it up")
 		heats[item] = FireHeat.temp_c(a, fe)
+		t.check(DriveViews.machine_rate(e) > 0.0 and Machines.describe(e)[1] == "blowing, cranked by hand", "its crank is seen turning while it is cranked, and its box says so")
+		var parts: Array[String] = [item + ".frame", item + ".crank", item + ".pulley"]
+		t.check(parts.all(func(k: String) -> bool: return DriveViews.has_part(k)), "the %s has its still and turning parts" % item)
+		var was := a.clock.hours
+		a.clock.hours += 0.1
+		Machines.step(a, id, e, 0.1)
+		t.check(DriveViews.machine_rate(e) == 0.0 and not e.has("cranked"), "let go of, it runs down")
+		a.clock.hours = was
 		_still(fe)
 		fe["stage"] = "fuel"
 		fe["coal"] = 1.0

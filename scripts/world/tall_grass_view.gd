@@ -210,6 +210,11 @@ func setup(w: VoxelWorld, a: GameAuthority, follow: Node3D) -> void:
 	set_detail(wanted_bands())
 
 
+## Every material the grass is drawn with (SnowView buries it in snow).
+func materials() -> Array[ShaderMaterial]:
+	return _materials
+
+
 ## How far grass is drawn at a view distance and a grass distance (the
 ## Graphics options): the grass distance (Off, 24, 46, 70, 92, 128, 160, 192 or 256 m, so a weaker card
 ## can pull the grass in; Block, question 1274) where the view reaches

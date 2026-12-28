@@ -23,7 +23,7 @@ const NEAR_M := 448.0
 const CELL_M := 64.0      # owed changes are kept in squares of this size
 ## Parts of the trails state keyed by column (Vector2i x, z of a 1 m block),
 ## held back by place; its other keys go to everyone.
-const TRAIL_PARTS := ["wear", "tracks", "was", "prints"]
+const TRAIL_PARTS := ["wear", "tracks", "was", "prints", "snow"]
 
 ## pid -> {"e": {cell: {id: true}}, "at": {id: cell}, "m": {id: true},
 ## "c": {cell: {chunk coord: saved chunk}}, "t": {cell: {part: {column: true}}}}.

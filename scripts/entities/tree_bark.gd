@@ -14,6 +14,7 @@ extends RefCounted
 ## model), through the tree's own transform.
 
 const META := "survival_tree_bark"
+const TOP_META := "survival_tree_tops"
 ## Height of one band of the profile, model units.
 const BAND := 0.25
 ## Bands measured (up to BAND x BANDS model units: as high as a trunk is aimed at, AimShapes).
@@ -22,28 +23,29 @@ const BANDS := 32
 const NEAR_AXIS := 1.0
 
 
-## The pack model entry for a standing tree drawn from one ("tree.<species>" in
+## The pack model entry for a standing tree drawn from one: a voxel tree
+## ("tree.<species>~<n>", VoxelTrees) or an older one ("tree.<species>" in
 ## data/textures.json), or {} when it is built by TreeModels (no pack or no far
 ## view: the same test the views make).
 static func pack(e: Dictionary) -> Dictionary:
-	var m := BlockTextures.model("tree." + str(e.get("species", "")))
+	var m := BlockTextures.model(pack_key(e))
 	if m.is_empty() or not m.has("impostor"):
 		return {}
 	return m
+
+
+## The model key of a standing tree: its voxel shape, or its species' own.
+static func pack_key(e: Dictionary) -> String:
+	var species := str(e.get("species", ""))
+	var key := VoxelTrees.model_key(species, int(e.get("id", 0)))
+	return key if key != "" else "tree." + species
 
 
 ## Where a pack tree stands: scaled to the tree's height (by the full model,
 ## so the lighter one and the far view match it exactly), turned by its id
 ## and leaned by its recorded lean (EntityViews._tree_model_xf).
 static func model_xf(e: Dictionary) -> Transform3D:
-	var top := 10.0
-	var m := pack(e)
-	if not m.is_empty():
-		var mesh := ModelMeshes.merged(str((m["near"] as Array)[0]))
-		if mesh != null:
-			var ab := mesh.get_aabb()
-			top = maxf(1.0, ab.position.y + ab.size.y)
-	var sc := float(e["height"]) / top
+	var sc := float(e["height"]) / _top(e)
 	var yaw := float(int(e["id"]) * 2654435761 % 6283) / 1000.0
 	var lean := deg_to_rad(float(e.get("lean", 0.0)))
 	var ld := float(e.get("lean_dir", 0.0))
@@ -51,6 +53,24 @@ static func model_xf(e: Dictionary) -> Transform3D:
 	if lean > 0.0:
 		tilt = Basis(Vector3.UP.cross(Vector3(cos(ld), 0, sin(ld))).normalized(), lean)
 	return Transform3D(tilt * Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), e["pos"])
+
+
+## How tall tree `e`'s pack model is (10 without one), kept per model file:
+## asked for every tree of every tile drawn.
+static func _top(e: Dictionary) -> float:
+	var m := pack(e)
+	if m.is_empty():
+		return 10.0
+	if not Engine.has_meta(TOP_META):
+		Engine.set_meta(TOP_META, {})
+	var tops: Dictionary = Engine.get_meta(TOP_META)
+	var path := str((m["near"] as Array)[0])
+	if not tops.has(path):
+		var mesh := ModelMeshes.merged(path)
+		if mesh == null:
+			return 10.0
+		tops[path] = maxf(1.0, mesh.get_aabb().end.y)
+	return tops[path]
 
 
 ## The trunk of the model file at `path`, band by band: an array of
@@ -69,6 +89,8 @@ static func profile(path: String) -> Array:
 	var mesh := ModelMeshes.merged(path)
 	if mesh != null:
 		for s in mesh.get_surface_count():
+			if VoxelTrees.is_voxel(path) and (mesh as ArrayMesh).surface_get_name(s) != "trunk":
+				continue
 			for v in (mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
 				var b := floori(v.y / BAND)
 				if b < 0 or b >= BANDS:

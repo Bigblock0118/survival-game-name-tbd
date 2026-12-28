@@ -1,0 +1,16 @@
+{
+	"_about": "First-time tip for the winter dangers (Kyle's PR 1057, data/guide/winter_dangers.json). Read by FirstTips (pull request 1094).",
+	"tips": {
+		"winter_dangers": {
+			"page": "winter_dangers",
+			"when": {
+				"have": [
+					"fur_mitts",
+					"foot_wraps",
+					"moccasins"
+				]
+			},
+			"text": "In hard frost bare hands and feet go numb, then frostbitten. Blizzards hide tracks; clear dark ice is thin."
+		}
+	}
+}

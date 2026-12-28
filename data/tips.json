@@ -140,7 +140,7 @@
 		"dyes": {"page": "dyes", "when": {"have": ["cloth", "cloth_tunic"]}, "text": "Berry or cherry juice dyes plain cloth: dip it in a container for a deep colour."},
 		"fen_and_bog": {"page": "fen_and_bog", "when": {"aim_block": ["bog_moss", "peat"], "have": ["bog_myrtle_leaves"]}, "text": "Fens and bogs are wet, soft ground: go carefully, and look in the bare peat hollows."},
 		"footprints": {"page": "footprints", "when": {"aim_block": ["mud", "mud_half"]}, "text": "Aim at a print in snow, sand or mud to read what made it, how long ago and which way it went."},
-		"forge": {"page": "forge", "when": {"aim_entity": ["anvil"], "have": ["stone_anvil", "iron_anvil", "fan_blower", "iron_fan"]}, "text": "Copper forges beside any fire, but iron needs a forge hearth with a blower going, and an anvil."},
+		"forge": {"page": "forge", "when": {"aim_entity": ["anvil"], "have": ["stone_anvil", "iron_anvil", "fan_blower", "iron_fan"]}, "text": "Iron needs a blown forge: right-click a bar into the coals, lift it glowing, and shape it on an anvil."},
 		"fruit_preserves": {"page": "fruit_preserves", "when": {"have": ["crab_apple_mash", "cherry_mash", "cherry_pulp"]}, "text": "Crab apples and cherries make mead and jam, the same ways as berry juice."},
 		"ground_stone": {"page": "ground_stone", "when": {"have": ["sandstone_slab"]}, "text": "Grinding a tough head on a sandstone slab makes an axe or adze that lasts much longer."},
 		"haulers": {"page": "haulers", "when": {"have": ["travois", "pole"]}, "text": "A pole drag sled or plank sledge carries far more than your back: Shift+E at it hitches up."},
