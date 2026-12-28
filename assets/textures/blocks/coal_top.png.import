@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://o82jdb54vatr"
+path="res://.godot/imported/coal_top.png-e60031892668b590f96ea85bf7aa9927.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/coal_top.png"
+dest_files=["res://.godot/imported/coal_top.png-e60031892668b590f96ea85bf7aa9927.image"]
+
+[params]
+

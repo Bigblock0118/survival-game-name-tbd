@@ -1,0 +1,34 @@
+{
+	"_about": "Field guide page for coal and coke (Block, 2026-12-28, questions 100601 to 100603; docs/roadmap/coal-seams.md, docs/design/coal.md). Keep it in step with Geology.coal, CoalFuel and data/fire.json coal_fuel.",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "coal",
+					"title": "Coal and coke",
+					"text": [
+						"Here and there the land sinks into a wide [b]coal basin[/b], {m:600} to {m:900} across. In a basin the rock over the limestone is shale and sandstone with [b]seams of coal[/b] in it: black bands a block or two thick, thicker and more of them toward the middle of the basin. Look for them as black stripes in a hillside, a stream cut or a sea cliff.",
+						"[b]Finding it.[/b] Where a seam comes close under the soil, black lumps of {item:coal} lie on the ground over it, and the streams of a basin wash lumps down onto their banks and gravel bars. Follow them to the seam. Coal is soft: a hammerstone or a pick breaks it, and you scoop up the broken coal.",
+						"[b]Burning coal.[/b] Coal burns as hot as {item:charcoal} and longer, a couple of lumps at a time where charcoal goes on by the handful. It works on a fire, in the {entry:kiln|kiln}, in the {entry:forge|forge} and for smelting, where it counts as a bed of glowing coals around the ore. But it smokes like wood, and its sulphur gets into the metal: copper, bronze or iron smelted on raw coal comes out poorer, the more so the more of the fire is coal.",
+						"[b]Coke.[/b] Stack coal in the chamber of a cold, finished {entry:kiln|kiln} and fire it long and hot, as for lime: the smoke and sulphur bake out and it comes out as {item:coke}, light, grey and full of pores. Coke burns hotter than charcoal with hardly any smoke, and smelts clean. Once the kiln is lit, coal you right-click onto it feeds the fire instead."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"coal": "Break a coal seam with a hammerstone or a pick, then scoop up the broken coal; loose lumps also lie over shallow seams and along the streams of a coal basin: see {entry:coal|coal and coke}.",
+		"coke": "Bake {item:coal} in the chamber of a finished {entry:kiln|kiln}: see {entry:coal|coal and coke}."
+	},
+	"search_words": {
+		"coal": [
+			"coke",
+			"seam",
+			"fuel"
+		],
+		"seam": [
+			"coal"
+		]
+	}
+}
