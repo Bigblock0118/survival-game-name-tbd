@@ -208,6 +208,7 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	var why := Crafting.choose(e, rid) if not e.has("in_fire") else "Lift it out of the coals and lay it on an anvil to choose what to make."
 	if why != "":
 		return a._fail(pid, why)
+	ClayForm.face_fire(a, e)
 	a.entities.changed(id)
 	CraftChoices.remember(a, pid, str(e["src"]["item"]), rid)
 	var r := Crafting.recipe_of(e)
@@ -412,9 +413,9 @@ static func _ruin(a: GameAuthority, pid: int, id: int, e: Dictionary, kind: Stri
 static func _worn(a: GameAuthority, pid: int, id: int, e: Dictionary, look: Dictionary, did: Array, spot: int) -> Dictionary:
 	var got := HandMoves.wear(e, look, did, spot)
 	if got == "warn":
-		a.feedback.emit(pid, "That patch is done: go on to the next, or it wears thin.")
+		a.feedback.emit(pid, str(look.get("warn", "That patch is done: go on to the next, or it wears thin.")))
 	elif got == "thin":
-		a.feedback.emit(pid, "You wore that patch thin: a little less quality.")
+		a.feedback.emit(pid, str(look.get("worn", "You wore that patch thin: a little less quality.")))
 		a.entities.changed(id)
 	return {"ok": false, "reason": "spot"} if got == "" else {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0)), "move": str(look["move"])}
 
