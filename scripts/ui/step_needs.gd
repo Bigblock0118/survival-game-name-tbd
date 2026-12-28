@@ -24,11 +24,11 @@ const COUNTED := ["stick", "birch_bark", "tinder_bundle", "fire_drill", "bow_dri
 static func counts(f: Dictionary, inv: Dictionary) -> Dictionary:
 	var have: Dictionary = f.get("have", {})
 	var out := {"hard": 0, "knap": 0, "dry": 0}
-	for id in COUNTED:
+	for id: String in COUNTED:
 		out[id] = int(have.get(id, 0))
 	if not inv.has("hotbar"):
 		return out
-	for st in ProgressHints.carried_stacks(inv):
+	for st: Dictionary in ProgressHints.carried_stacks(inv):
 		var n := int(st.get("count", 1))
 		match str(st["item"]):
 			"chert_nodule":

@@ -159,25 +159,25 @@ func show_near(pos: Vector3) -> void:
 	_built = false
 	if _outline:
 		var items := []
-		for want in wants:
+		for want: String in wants:
 			match StepNeeds.type_of(want):
 				"item":
 					items.append(want)
 				"tree":
-					for e in _nearest(pos, TREE_M, want, MAX_TREES):
+					for e: Dictionary in _nearest(pos, TREE_M, want, MAX_TREES):
 						used = _trunk(used, e)
 				"log":
-					for e in _nearest(pos, LOG_M, want, MAX_LOGS):
+					for e: Dictionary in _nearest(pos, LOG_M, want, MAX_LOGS):
 						used = _log(used, e)
 		if not items.is_empty():
 			var near := []
-			for e in entities.within_xz(pos, ITEM_M, ["item"]):
+			for e: Dictionary in entities.within_xz(pos, ITEM_M, ["item"]):
 				var d := pos.distance_squared_to(e["pos"])
-				for want in items:
+				for want: String in items:
 					if StepNeeds.matches(want, e):
 						near.append([d, e])
 						break
-			near.sort_custom(func(a, b): return a[0] < b[0])
+			near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 			for i in mini(near.size(), MAX_ITEMS):
 				used = _item(used, near[i][1])
 	for i in range(used, _shells.size()):
@@ -188,10 +188,10 @@ func show_near(pos: Vector3) -> void:
 ## The nearest `limit` entities of `want` within `radius` of `pos`.
 func _nearest(pos: Vector3, radius: float, want: String, limit: int) -> Array:
 	var near := []
-	for e in entities.within_xz(pos, radius, [StepNeeds.type_of(want)]):
+	for e: Dictionary in entities.within_xz(pos, radius, [StepNeeds.type_of(want)]):
 		if StepNeeds.matches(want, e):
 			near.append([pos.distance_squared_to(e["pos"]), e])
-	near.sort_custom(func(a, b): return a[0] < b[0])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var out := []
 	for i in mini(near.size(), limit):
 		out.append(near[i][1])
@@ -289,7 +289,7 @@ static func grown(src: Mesh, grow: float) -> ArrayMesh:
 				sum[at] = (sum.get(at, Vector3.ZERO) as Vector3) + Vector3(dir) / 8.0
 		parts.append([v, ix])
 	var out := ArrayMesh.new()
-	for p in parts:
+	for p: Array in parts:
 		var v: PackedVector3Array = p[0]
 		var pushed := PackedVector3Array()
 		pushed.resize(v.size())
@@ -319,7 +319,7 @@ func _scan_rock(pos: Vector3) -> void:
 			for x in range(-ROCK_FAR_M, ROCK_FAR_M + 1):
 				if x * x + z * z <= ROCK_FAR_M * ROCK_FAR_M:
 					_columns.append(Vector2i(x, z))
-		_columns.sort_custom(func(a: Vector2i, b: Vector2i): return a.length_squared() < b.length_squared())
+		_columns.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.length_squared() < b.length_squared())
 	for k in ROCK_COLUMNS:
 		if _scan_i >= _columns.size() or _found.size() >= MAX_ROCKS or (_columns[_scan_i] as Vector2i).length() > reach:
 			rocks = _found
@@ -343,7 +343,7 @@ static func rock_top(w: VoxelWorld, x: int, z: int, y: int) -> Vector3:
 			break
 	if top < 0:
 		return Vector3.INF
-	for o in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+	for o: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
 		var above := w.get_micro(x * 2 + o.x, top + 1, z * 2 + o.y)
 		if above != VoxelDefs.AIR or not _rock(w, w.get_micro(x * 2 + o.x, top, z * 2 + o.y)):
 			return Vector3.INF
@@ -377,7 +377,7 @@ func _draw_rims(pos: Vector3) -> void:
 			var b: Vector3 = out[(i + 1) % 4]
 			var ai := a * (1.0 - 2.0 * RIM)
 			var bi := b * (1.0 - 2.0 * RIM)
-			for v in [[a, 1.0], [b, 1.0], [bi, 0.0], [a, 1.0], [bi, 0.0], [ai, 0.0]]:
+			for v: Array in [[a, 1.0], [b, 1.0], [bi, 0.0], [a, 1.0], [bi, 0.0], [ai, 0.0]]:
 				_rim.surface_set_color(Color(COLOR, float(v[1])))
 				_rim.surface_add_vertex(at + (v[0] as Vector3))
 	_rim.surface_end()
@@ -387,7 +387,7 @@ func _draw_rims(pos: Vector3) -> void:
 func far_target(pos: Vector3, want: String) -> Vector3:
 	if want == "rock":
 		return Vector3.INF if rocks.is_empty() else rocks[0]
-	for radius in FAR_STEPS:
+	for radius: float in FAR_STEPS:
 		var near := _nearest(pos, radius, want, 1)
 		if not near.is_empty():
 			var e: Dictionary = near[0]
