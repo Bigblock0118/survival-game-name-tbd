@@ -1,8 +1,8 @@
 {
 	"_about": "Hides, leather and cloth worked by hand moves (slice 2; form in data/hand_moves.json, docs/design/hand-moves.md). A group gives many recipes the same 'stages'. 'sheet' is \"hide\" (the skin itself, drawn from its own ground model) or a pattern from 'shapes' it is cut to: # is the piece, a the laced edge, b the sewn seam, . nothing. 'wears': staying on a finished patch wears it thin.",
 	"looks": {
-		"scrape": {"move": "rub", "hint": "Sweep over the skin until every patch is pale; stay on a clean patch and it wears thin", "wears": true},
-		"dehair": {"move": "rub", "hint": "Sweep over the hair until it is all off; stay on a bare patch and it wears thin", "wears": true},
+		"scrape": {"move": "rub", "hint": "Scrape every patch pale; stay on a clean one and it wears thin", "wears": true},
+		"dehair": {"move": "rub", "hint": "Scrape every patch bare; stay on a bare one and it wears thin", "wears": true},
 		"brush": {"move": "rub", "hint": "Brush over the whole fur"},
 		"work_in": {"move": "mix", "hint": "Rub it into the whole skin, patch by patch"},
 		"stretch": {"move": "rub", "hint": "Pull and work every patch until it is soft"},

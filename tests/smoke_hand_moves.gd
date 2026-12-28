@@ -151,7 +151,8 @@ static func _hide(t) -> void:
 	t._clear_inv()
 	var inv := a.inventory(1)
 	inv["sel"] = 0
-	inv["hotbar"][0] = _stack("chert_flake", 50.0)
+	inv["hotbar"][0] = _stack("scraper", 50.0)
+	inv["hotbar"][1] = _stack("grass_brush", 50.0)
 	var id := _lay(a, "hare_pelt", "scrape_hare")
 	var e := a.entities.get_entity(id)
 	t.check(HandMoves.applies(e) and str(HandMoves.stage_look(e)["look"]) == "scrape", "a hare pelt is scraped patch by patch")
@@ -161,11 +162,11 @@ static func _hide(t) -> void:
 	_swing(t, a, id, 0)
 	var before := hash(HandMoveModels.mesh(e).surface_get_arrays(0)[Mesh.ARRAY_COLOR])
 	_swing(t, a, id, 1, true)
-	t.check(not e.has("over") and int(e["hits"]) == 1, "staying on a patch that isn't clean yet is no stroke too many")
+	t.check(not e.has("over") and e["spots"] == [0, 1], "staying on a patch that isn't clean yet just scrapes it")
 	_swing(t, a, id, 0, true)
 	t.check(int(e.get("rough", 0)) == 0 and said.any(func(s): return str(s).contains("wears thin")), "a first stroke on a clean patch only warns (%s)" % str(said))
 	_swing(t, a, id, 0, true)
-	t.check(int(e.get("rough", 0)) == 1 and e.get("thin", []) == [0] and int(e["hits"]) == 1, "the next wears it thin (%s)" % str(e.get("thin", [])))
+	t.check(int(e.get("rough", 0)) == 1 and e.get("thin", []) == [0] and int(e["hits"]) == 2, "the next wears it thin (%s)" % str(e.get("thin", [])))
 	t.check(hash(HandMoveModels.mesh(e).surface_get_arrays(0)[Mesh.ARRAY_COLOR]) != before, "and the thin patch shows")
 	for i in 3:
 		_swing(t, a, id, 0, true)
@@ -177,8 +178,9 @@ static func _hide(t) -> void:
 	var eye: Vector3 = xf * pts[0] + Vector3(0.0, 1.5, 0.0)
 	var got := HandMoveModels.aim(e, xf, eye, (xf * pts[0] - eye).normalized())
 	t.check(int(got.get("spot", 0)) == -1 and int(got.get("over", -1)) == 0, "looking straight at a clean patch is staying on it (%s)" % str(got))
-	for k in [1, 2, 3]:
+	for k in [2, 3]:
 		_swing(t, a, id, k)
+	inv["sel"] = 1
 	t.check(int(e["stage"]) == 1 and not e.has("thin") and str(HandMoves.stage_look(e)["look"]) == "brush", "all scraped: on to brushing the fur")
 	_swing(t, a, id, 0)
 	_swing(t, a, id, 0, true)

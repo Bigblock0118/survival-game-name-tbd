@@ -460,7 +460,7 @@
 					"text": [
 						"Skinning a carcass gives a fresh pelt or hide (see {entry:butchery|butchery}). It rots within a few days, so work it soon.",
 						"{img:hide_work}",
-						"[b]1. Scrape.[/b] Lay the fresh pelt on the ground and scrape the flesh off it with a {item:scraper} or a sharp flake: hold the left mouse button and sweep over it until every patch is clean, then move on, since a clean patch scraped more wears thin (see {entry:hand_moves|working a piece by hand}). A {item:grass_brush} brushes it cleaner for better quality.",
+						"[b]1. Scrape.[/b] Lay the fresh pelt on the ground and scrape the flesh off it with a {item:scraper} in your hand: hold the left mouse button and sweep over it until every patch is clean, then move on, since a clean patch scraped more wears thin (see {entry:hand_moves|working a piece by hand}). A {item:grass_brush} brushes it cleaner for better quality.",
 						"[b]2a. Rawhide.[/b] Hang the scraped pelt on a {item:drying_rack}: it dries hard into rawhide, cut into strips or made into a {recipe:rawhide_bag|boiling bag} and pit liners.",
 						"[b]2b. Fur.[/b] Work {item:brains} into the scraped pelt (brain-tanning; any animal's brains will do), then hang it on a rack right beside a fire to smoke: it becomes soft tanned fur. [b]Leather[/b]: dehair a deer, boar, goat, aurochs or wolf hide first, then brain-tan and smoke it.",
 						"Green grass on a burning fire makes a {entry:smoking|smudge} that smokes hides faster.",
