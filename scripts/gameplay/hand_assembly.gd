@@ -71,14 +71,21 @@ static func _off(a: GameAuthority, pid: int) -> Variant:
 	return Inventory.get_slot(a.inventory(pid), Hands.OFFHAND)
 
 
-## Can this recipe be done in the hands at all (whatever is carried)?
+## Can this recipe be done in the hands at all (whatever is carried)? Not what
+## is forged, nor what is only made on an anvil or bare rock: the hands stand in
+## for the ground, never for a station (Block, 2026-12-28). A tool head hafted
+## part by part never touches the rock its recipe names.
 static func suits(r: Dictionary) -> bool:
 	if r.is_empty() or r.get("kind", "") != "steps":
+		return false
+	var on: Dictionary = r.get("surfaces", {})
+	if not staged(r) and not on.is_empty() and not on.has("ground") and not on.has("wood"):
 		return false
 	var stages := Crafting.stages(r)
 	for i in range(hands_from(r) if staged(r) else 0, stages.size()):
 		var sg: Dictionary = stages[i]
-		if bool(sg.get("work", false)) or bool(sg.get("seal", false)) or str(sg.get("tool", "")) in Hands.TWO_HAND_CRAFT:
+		if bool(sg.get("work", false)) or bool(sg.get("seal", false)) or sg.has("tool_metals") or str(sg.get("tool", "")) == "forge" \
+				or str(sg.get("tool", "")) in Hands.TWO_HAND_CRAFT:
 			return false
 	return true
 
@@ -201,6 +208,8 @@ static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 		other = off if in_main else main
 		if str(in_st["item"]) != str(r["input"]):
 			return {"ok": false, "why": "Neither hand holds the %s." % ItemDefs.item_name(str(r["input"])).to_lower()}
+		if not Crafting.metal_ok(r, in_st):
+			return {"ok": false, "why": Crafting.metal_refusal(r)}
 		if dry and not Fires.stack_dry(in_st):
 			return {"ok": false, "why": "The %s must be dry (seasoned or deadwood)." % ItemDefs.item_name(str(in_st["item"])).to_lower()}
 	var pos: Vector3 = a.players[pid]["pos"]

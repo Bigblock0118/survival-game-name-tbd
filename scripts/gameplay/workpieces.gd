@@ -742,6 +742,8 @@ static func take_back(a: GameAuthority, pid: int, id: int) -> Dictionary:
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
+	if Smithing.keeps(a, e):
+		return Smithing.lift(a, pid, id, e)   # hammered, burnt or hot metal comes back as it is
 	if Crafting.started(e):
 		return _abandon(a, pid, id, e)
 	if a.give_stack(pid, e["src"]) == 0:

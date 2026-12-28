@@ -77,6 +77,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     At an optional step the job stops and asks, as on a workpiece: right click does it, R held on leaves it out (`HandAssembly.asks`, `APPLY`).
     Nothing is taken until the last swing, when the off-hand's part goes first; the piece's quality is worked out as on a workpiece on the recipe's lowest surface.
     Knapping, hewing, driving wedges, cold-hammering and sealing still need a workpiece; swapping what a hand holds drops the job.
+    So does everything forged, and everything made only on an anvil or bare rock (Block, 2026-12-28): the hands stand in for the ground or a stump, never for a station (`HandAssembly.suits`, from the recipe's own `surfaces`, `tool` and `tool_metals`); a cast blade or tong jaws hafted part by part still go together in the hands.
     A fresh R press that joins nothing says what is missing (`CraftWhy.hands`, Block, 2026-12-28): up to two second parts, the carried ones first, then the earliest in the game; the wrong part held; or that a struck outline no longer turns.
     A right click with a part that has no right-click use says how it is used (`CraftWhy.right_click`).
   - Part by part (Block, 2026-12-26; question 92301): a recipe marked `"in_hands": "joins"` is put together only in the hands, one part at a time (`HandAssembly.joins`: a new join starts at each stage that uses a part once the join before already uses one).

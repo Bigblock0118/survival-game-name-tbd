@@ -388,7 +388,7 @@ func _draw_goal_detail(e: Dictionary) -> void:
 	var tile: Dictionary = _tiles[_tsel]
 	var names: Array = tile["names"]
 	if str(tile["goal"]) == CraftInWorld.TAKE:
-		_detail.text = "Put the stock back in your hands." if not Crafting.started(e) else "Give back what was put in, or lose the work."
+		_detail.text = "\n".join(CraftInWorld.row_detail(e, {"id": CraftInWorld.TAKE})) if Smithing.worked(e) else "Put the stock back in your hands." if not Crafting.started(e) else "Give back what was put in, or lose the work."
 	elif tile.has("row"):
 		_detail.text = "\n".join(CraftInWorld.row_detail(e, tile["row"]))
 	elif names.is_empty():

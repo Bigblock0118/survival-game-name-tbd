@@ -127,6 +127,21 @@ static func _untouched(e: Dictionary) -> bool:
 	return not e.has("shape") and not Crafting.started(e) and int(e.get("burnt", 0)) == 0 and int(e.get("cold_flaws", 0)) == 0
 
 
+## Whether it was hammered hot, or burnt or cracked: taken back, it is the piece
+## as it is now and never the fresh bar it began as (Block, 2026-12-28; bad work
+## isn't undone, nor is the piece lost, question 109103).
+static func worked(e: Dictionary) -> bool:
+	if int(e.get("burnt", 0)) > 0 or int(e.get("cold_flaws", 0)) > 0:
+		return true
+	return e.has("shape") or (Crafting.started(e) and not recipe_cfg(str(e.get("recipe", ""))).is_empty())
+
+
+## Whether taking it back lifts it as it is, with tongs if need be: worked, or
+## too hot to put away.
+static func keeps(a: GameAuthority, e: Dictionary) -> bool:
+	return worked(e) or lifts(e) and now_c(a, e) > float(heat_cfg()["tongs_c"])
+
+
 ## What the shaping takes besides the stock: the uses of the stages it stands for.
 static func uses_of(rid: String) -> Dictionary:
 	var rc := recipe_cfg(rid)

@@ -70,6 +70,8 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
 - **Tongs.** A right click lifts a piece off the anvil or out of the coals into the hand (`Smithing.lift`, through `request_take_up`); over `tongs_c` it needs tongs carried, wooden ones included.
   It is carried as the item `forge_work`, whose stack keeps the whole workpiece under `"smith"` (`wp`, and `back`: the hotbar place to go back to when it is laid down), so its shape, recipe and heat survive the trip.
   Stock with nothing done to it, gone cold, is plain stock again.
+  Worked metal is never a fresh bar again (Block, 2026-12-28): taken back from the list (E), a piece that was hammered, burnt or cracked is lifted as it is (`Smithing.worked`, `keeps`; the row reads "Lift it as it is"), so bad work costs quality but never the piece (question 109103), and a glowing bar is not pocketed without tongs.
+  It keeps the thing it was being made into; what was put in stays in it.
 - **How it is seen** (`SmithModels`): built of cubes from its shape in its metal's colour, gripped in the jaws of the tongs in the hand (yours and other players'), and let down into the coals.
 - **How hot it looks** (`HotPiece`, `HeatLook`, `hot_metal.gdshader`; asked for by Block on the forging video, 2026-12-28): the metal glows at its heat now, read ten times a second, so it warms and cools smoothly as it lies there: dark, dull red, cherry, orange, yellow, near white (`HeatLook.STOPS`, one table for the metal, its light and the gauge).
   Its ends and thin edges are cooler than its middle, dark scale spreads as it cools, and over 680 °C a small light without a shadow falls on what is round it.

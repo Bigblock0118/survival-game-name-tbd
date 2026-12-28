@@ -39,3 +39,4 @@ Each finding was checked against `main` first; the ones that held up are fixed h
 Block shared a second audit from Gemini and one from Codex the same day; each finding was checked against the game, and Block approved seven small fixes, most serious first, each its own pull request.
 
 1. Spinning after a restart, and what a load and leaving leave behind ([saving](../design/saving.md), [co-op](../design/coop.md)). The timers are cleared when a friend comes back as well as on loading (asked for by Block). First draft on main.
+2. Forging can't be skipped ([forge](../design/forge.md), [crafting](../design/crafting.md)): what is made at an anvil can't be joined in the hands, and hammered, burnt or cracked metal comes back as it is, never as a fresh bar. First draft on main.
