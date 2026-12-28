@@ -14,3 +14,9 @@ Asked for by Block; pull request 1158.
 - At dawn, noon and dusk the oak shows a clear rounded, sunlit crown. The spruce changes little, and the dark trunk foot hardly shows on the oak's dark bark.
 - Noise in place of the grid makes the dots less regular but doesn't remove them.
 - Pictures come from a scratch script on the look-check scene of pull request 1153 (lavapipe). Nothing was measured on a graphics card.
+
+## Painted leaf-card oak and spruce
+
+- Block asked to compare them with the block trees. They are in `tools/trees/card_proto/` (`card_tree.gd` builds one from `TreeModels`' skeleton), and nothing in the game uses them.
+- The card oak is about 3,800 triangles and the spruce 2,300; the voxel models are 80,000 and 249,000 in full. See-through cards cost extra pixel work, not measured.
+- Still missing before they could stand in the game: the seasons, a far view, felling and the lean, the girth and the other 13 species.

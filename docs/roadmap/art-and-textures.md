@@ -49,6 +49,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Tree look trial (asked for by Block, 2026-12-28; partly built, branch `claude/project-thread-owsnbq`, pull request 1158):** one oak and one spruce are tried first and shown beside grass, dirt and a person at dawn, noon and dusk, before any other species changes.
   Block's audit suggests rounded crown light, sun through the leaves, a darker trunk foot, noise in place of the dot grid, and handing over to the far view at about 45 to 55 m.
   The audit also asks for one muted woodland palette across all 15 species, shaped apart by warmth and outline (not changed yet).
+  Block also asked to try painted leaf cards (2026-12-28, question 115802): a card oak and spruce are built in `tools/trees/card_proto/` to compare, not in the game.
+  Putting card trees in the game would change Kyle's voxel trees, so it needs Kyle's yes, and it would depart from Block's blocky voxel art rule of 2026-12-18.
   Built as shader settings that are off in the game (`docs/design/voxel-trees.md`); next step: Block looks at the pictures (questions 115802 and 115803).
   The hand-over distance is not changed: a light copy is 20,000 to 72,000 triangles, so it needs a cheaper copy or a frame-time run first.
   Next step: a look on a graphics card, with its frame time.

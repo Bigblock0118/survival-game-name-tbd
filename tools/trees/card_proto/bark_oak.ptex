@@ -1,0 +1,164 @@
+{
+ "type": "graph",
+ "name": "material",
+ "label": "Graph",
+ "node_position": {
+  "x": 0,
+  "y": 0
+ },
+ "parameters": {},
+ "nodes": [
+  {
+   "name": "plates",
+   "type": "fbm2",
+   "seed_int": 11,
+   "node_position": {
+    "x": 0,
+    "y": 0
+   },
+   "parameters": {
+    "noise": 1,
+    "scale_x": 11,
+    "scale_y": 2,
+    "folds": 0,
+    "iterations": 4,
+    "persistence": 0.65,
+    "offset": 0
+   }
+  },
+  {
+   "name": "bend",
+   "type": "fbm2",
+   "seed_int": 23,
+   "node_position": {
+    "x": 0,
+    "y": 260
+   },
+   "parameters": {
+    "noise": 1,
+    "scale_x": 3,
+    "scale_y": 4,
+    "folds": 0,
+    "iterations": 3,
+    "persistence": 0.65,
+    "offset": 0
+   }
+  },
+  {
+   "name": "bent",
+   "type": "warp",
+   "seed_int": 31,
+   "node_position": {
+    "x": 320,
+    "y": 0
+   },
+   "parameters": {
+    "mode": 0,
+    "amount": 0.05,
+    "eps": 0.05
+   }
+  },
+  {
+   "name": "colour",
+   "type": "colorize",
+   "seed_int": 41,
+   "node_position": {
+    "x": 640,
+    "y": 0
+   },
+   "parameters": {
+    "gradient": {
+     "type": "Gradient",
+     "interpolation": 0,
+     "points": [
+      {
+       "a": 1,
+       "r": 0.17254901960784313,
+       "g": 0.1411764705882353,
+       "b": 0.12941176470588237,
+       "pos": 0.3
+      },
+      {
+       "a": 1,
+       "r": 0.26666666666666666,
+       "g": 0.2235294117647059,
+       "b": 0.1843137254901961,
+       "pos": 0.43
+      },
+      {
+       "a": 1,
+       "r": 0.3843137254901961,
+       "g": 0.33725490196078434,
+       "b": 0.26666666666666666,
+       "pos": 0.55
+      },
+      {
+       "a": 1,
+       "r": 0.47843137254901963,
+       "g": 0.43137254901960786,
+       "b": 0.34509803921568627,
+       "pos": 0.72
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "Material",
+   "type": "material",
+   "node_position": {
+    "x": 960,
+    "y": 0
+   },
+   "parameters": {
+    "albedo_color": {
+     "a": 1,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "type": "Color"
+    },
+    "ao": 1,
+    "depth_scale": 1,
+    "emission_energy": 1,
+    "metallic": 0,
+    "normal": 1,
+    "roughness": 1,
+    "size": 8,
+    "sss": 0
+   }
+  }
+ ],
+ "connections": [
+  {
+   "from": "plates",
+   "from_port": 0,
+   "to": "bent",
+   "to_port": 0
+  },
+  {
+   "from": "bend",
+   "from_port": 0,
+   "to": "bent",
+   "to_port": 1
+  },
+  {
+   "from": "bent",
+   "from_port": 0,
+   "to": "colour",
+   "to_port": 0
+  },
+  {
+   "from": "colour",
+   "from_port": 0,
+   "to": "Material",
+   "to_port": 0
+  },
+  {
+   "from": "bent",
+   "from_port": 0,
+   "to": "Material",
+   "to_port": 6
+  }
+ ]
+}
