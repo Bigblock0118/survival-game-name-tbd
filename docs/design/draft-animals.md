@@ -3,7 +3,7 @@
 This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
 
-Step two of cattle (Block, 2026-12-28: "Cattle first", then "Halter in stone, yoke with copper"; question 106403 (a)).
+Step two of cattle (Block, 2026-12-28: "Cattle first", then "Halter in stone, yoke with copper"; questions 106403 (a), 110101 (a), 110102 (a); numbers 110103).
 The herd itself is in [cattle](cattle.md).
 
 - **The halter** (`rope_halter`: 2 ropes and 1 cordage, no tool) goes on a kept grown aurochs or cow at least `halter_tame` tame, with a right click.
@@ -26,4 +26,5 @@ The herd itself is in [cattle](cattle.md).
 - **For later loads:** a cart, a plough or the horse whim is hitched the same way once its `haul` has an `ox` part, or by setting the same two ids.
 - **Co-op:** everything goes through `request_place`, `request_interact`, `request_take_up` and `request_drag`, which clients already forward, and the walking runs on the host.
 - **Saves:** plain fields on the animal and the hauler, so no save version change.
+- **Keys:** a moulting sheep is plucked before E leads it, unless it is already on your rope; the target box says what E, hold E and right click do, milking included.
 - Numbers: `data/animals.json` "husbandry" "leading", `data/items.json` `plank_sledge`.
