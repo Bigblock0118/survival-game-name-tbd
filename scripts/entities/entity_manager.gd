@@ -30,7 +30,7 @@ const PLANT_MAX_H := 0.7
 ## How far behind where the look line enters a plant's box something else
 ## still wins the aim over the plant (raycast).
 const PLANT_SOFT_M := 0.9
-const IN_FIRE_PAD_M := 0.03   # metal in the coals is aimed at this much past its edges (raycast)
+const HOT_PAD_M := 0.025   # metal being forged is aimed at this much past its edges: a rod is thin (raycast)
 
 var entities := {}       # id -> Dictionary (has "id" and "type")
 var next_id := 1
@@ -436,8 +436,8 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 					var box := aabb_of(entities[id])
 					if box.has_point(origin):
 						continue
-					if entities[id].has("in_fire"):
-						box = box.grow(IN_FIRE_PAD_M)
+					if entities[id]["type"] == "workpiece" and Smithing.shaped(entities[id]):
+						box = box.grow(HOT_PAD_M)
 					hit = box.intersects_ray(origin, dir)
 				if hit != null:
 					var d: float = (hit as Vector3).distance_to(origin)
