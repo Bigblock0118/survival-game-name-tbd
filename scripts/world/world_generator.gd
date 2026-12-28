@@ -98,6 +98,11 @@ const LAT_FAR_DEG := 25.0
 const WILDWOOD_FROM_DEG := 7.6
 const WILDWOOD_WANDER_M := 90.0
 const WILDWOOD_EDGE_M := 60.0
+# Besides that, each climate forest's edge swings in slow bays up to this far
+# beyond the line its latitude gives, never short of it, so the line begins
+# where Block put it and no edge runs dead straight from east to west (Kyle,
+# 2026-12-28, "keep it ralistike"; Woodlands).
+const CLIMATE_BAY_M := 1200.0
 const WILDWOOD_CANOPY := 0.78   # the wildwood is a closed wood: its canopy is at least this, off the plains
 # The northern forests (Block's biome list, number 4; first draft): north of
 # MIXED_FROM_DEG degrees the oaks, elms and yews give way to birch, pine and
@@ -174,6 +179,7 @@ const LAKE_LOBE := 0.25             # marsh plants grow this far beyond a pond's
 const OUTCROP_CENTER := Vector2(176, 160)
 const OUTCROPS: Array[Vector2] = [Vector2(176, 160), Vector2(460, 90), Vector2(96, 455), Vector2(452, 392)]
 const OUTCROP_RADIUS := 30.0
+const OUTCROP_BARE := 0.8   # outcrop_r inside which the rock has no soil on it
 const OUTCROPS_PER_REGION := 4
 ## Water further than this is never the nearest water placement cares about.
 const CULL_M := 96.0
@@ -311,6 +317,9 @@ func _noises() -> Dictionary:
 		"mount": Mountains.noise(seed),   # mountain ranges (Block, question 3220)
 		"flood": mk.call(0.0025, 113, 2),   # floodplain stretches and their width
 		"oxbow": mk.call(0.011, 127, 1),    # oxbow ponds on a floodplain
+		"sand": mk.call(0.0008, 137, 3),    # poor sandy ground against rich (Woodlands)
+		"damp": mk.call(0.0009, 139, 3),    # damp ground against dry (Woodlands)
+		"young": mk.call(0.0013, 149, 2),   # where the old wood was cleared (Woodlands)
 	}
 
 
@@ -343,6 +352,7 @@ static func wildwood(x: float, z: float, forest: FastNoiseLite) -> float:
 	var south_m := z - z_of_latitude(-WILDWOOD_FROM_DEG)
 	if south_m < -WILDWOOD_WANDER_M - WILDWOOD_EDGE_M:
 		return 0.0
+	south_m -= _climate_bay(x, z, forest, Vector2(1900.0, -700.0))
 	return smoothstep(-0.5, 0.5, (south_m + forest.get_noise_2d(x * 0.6 + 3100.0, z * 0.6 - 1700.0) * WILDWOOD_WANDER_M) / WILDWOOD_EDGE_M)
 
 
@@ -353,7 +363,14 @@ static func north_share(x: float, z: float, forest: FastNoiseLite, from_deg: flo
 	var north_m := z_of_latitude(from_deg) - z
 	if north_m < -NORTH_WANDER_M - NORTH_EDGE_M:
 		return 0.0
+	north_m -= _climate_bay(x, z, forest, off)
 	return smoothstep(-0.5, 0.5, (north_m + forest.get_noise_2d(x * 0.6 + off.x, z * 0.6 + off.y) * NORTH_WANDER_M) / NORTH_EDGE_M)
+
+
+## How far beyond its latitude's line a climate forest's edge lies at a
+## column, 0 to CLIMATE_BAY_M: slow bays a few kilometres long.
+static func _climate_bay(x: float, z: float, forest: FastNoiseLite, off: Vector2) -> float:
+	return clampf(0.5 + forest.get_noise_2d(x * 0.035 + off.y, z * 0.035 + off.x), 0.0, 1.0) * CLIMATE_BAY_M
 
 
 ## The northern mixed forest's share at a column (it goes on under the
@@ -1756,7 +1773,7 @@ func _column_data(i: int) -> void:
 			var r := outcrop_r(x, z, outn, outcrops)
 			if r < 1.0:
 				fh += (1.0 - r) * (1.0 - r) * 14.0
-				if r < 0.8:
+				if r < OUTCROP_BARE:
 					soil = 0
 				else:
 					soil = 1

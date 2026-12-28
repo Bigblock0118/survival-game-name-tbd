@@ -28,7 +28,7 @@ signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 9             # 9: a long step ahead is told to the other side (_c_busy, _h_busy); 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
+const PROTOCOL := 10            # 10: request_guard (a shield raised; Guard); 9: a long step ahead is told to the other side (_c_busy, _h_busy); 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok

@@ -5,7 +5,7 @@ Asked for by Block (2026-12-27); built to his answers to questions 98701 to 9870
 
 ## Building it (question 98701 (a))
 
-- `straw_clay` (recipe `straw_clay`: clay, sand and chopped straw or cut grass, makes 3) is right-clicked onto a cold, bare fire pit with open ground round it and headroom above (the kiln's checks, `Bloomery.refusal`).
+- `straw_clay` (recipe `straw_clay`: clay, sand and chopped straw or cut grass, makes 3) is right-clicked onto a cold, bare fire pit with open ground round it and headroom above (the kiln's checks, `Bloomery.refusal`, with what is in the pit already from `FireStations`, [fire](fire.md)).
 - Each right-click lays one course of `course_clay` lumps; `courses` courses (4) raise the shaft about chest high (`COURSE_H` 0.3 m each).
 - A fired `tuyere` right-clicked through its foot finishes it (`Bloomery.complete`); the Journal notes "Built a bloomery".
 - The clay is wet for `dry_h` game hours after the last course (`mend_dry_h` after the tuyere or a mend) and takes no charge until dry.
@@ -38,7 +38,10 @@ Asked for by Block (2026-12-27); built to his answers to questions 98701 to 9870
 - A bloom keeps cold; recipe `consolidate_bloom` beats it on an anvil beside a blown forge (`docs/design/forge.md`), three heats with a bronze or iron hammer, into one iron bar.
   The hammering stages of `consolidate_bloom` and `iron_anvil` carry `"tool_metals": ["bronze", "wrought_iron"]`, read by `IronGate.tool_ok` in `Workpieces.swing` (Block, question 107101, 2026-12-28).
   Recipes that start from an iron bar don't, so a world that has bars but no bronze can still forge an iron hammer.
+- Iron too little for a bloom stays in the shaft for the next charge, and the inspect line says so.
+- E on a cold shaft with ore in it, no bloom and an empty hearth rakes the ore back out (`Bloomery.rakes_ore`; Block, 2026-12-28): before that a fire that died early left a bloomery that could be neither emptied nor taken down.
 - Hold E on a cold, empty bloomery knocks it down: before its clay was first fired (`baked`) the clay laid comes back, after that only the tuyere (no free items).
+  Iron too little for a bloom comes out as lumps of the roasted ore it was smelted from (`Bloomery.scraps`, rounded down), instead of vanishing.
 
 ## Wrought iron (questions 98705 (c) and 98706 (c))
 
