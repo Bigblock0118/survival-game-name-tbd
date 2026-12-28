@@ -377,11 +377,14 @@ static func _set_spill(a: GameAuthority, id: int, leaks: Array) -> void:
 	var share := float(d.get("q", 0.0)) / maxf(1.0, float(leaks.size()))
 	for p in leaks:
 		var c: Vector2i = p
-		# How far the water falls: down to the water (or ground) below.
-		var y := level
-		while y > 0 and w.get_block(c.x, y, c.y) == VoxelDefs.AIR:
-			y -= 1
-		var head := float(level - y)
+		# How far the water falls is read from the blocks under the spill,
+		# but only where that land is filled now: reading it anywhere else
+		# made the land there on the spot, its region and all, 4 to 7 s a
+		# pool, for every far pool a loaded save or a co-op client's mirror
+		# restored (Block's world: 24 s of a join, 2026-12-28). There it is
+		# read when something first asks (`VoxelWorld.spill_info`), kept
+		# until then as -(level + 1).
+		var head := head_at(w, c, level) if w.filled.has(Vector2i(c.x >> 4, c.y >> 4)) else -float(level + 1)
 		w.spills[c] = Vector3(1.0, head, share)
 		out.append(c)
 	d["spill"] = out
@@ -390,6 +393,15 @@ static func _set_spill(a: GameAuthority, id: int, leaks: Array) -> void:
 		for c in out:
 			r = r.expand(c).expand(c + Vector2i.ONE)
 		w.mark_flow_changed(r)
+
+
+## How far water spilling at block column c from a pool standing at `level`
+## falls: down to the water (or ground) below.
+static func head_at(w: VoxelWorld, c: Vector2i, level: int) -> float:
+	var y := level
+	while y > 0 and w.get_block(c.x, y, c.y) == VoxelDefs.AIR:
+		y -= 1
+	return float(level - y)
 
 
 static func _clear_spill(a: GameAuthority, id: int) -> void:

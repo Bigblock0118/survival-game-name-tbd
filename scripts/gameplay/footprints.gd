@@ -12,7 +12,7 @@ extends RefCounted
 ##
 ## One print a column, the newest: GameAuthority.trails "prints", Vector2i
 ## column -> [walker (a species, "player" or the shoes worn), game hour, x, feet height, z, yaw, ground, snow depth
-## in cm]. It is a part of the trails state, set and dropped through
+## in cm, optional count when > 1]. It is a part of the trails state, set and dropped through
 ## `Trails.put` and `Trails.drop`, so co-op clients get it by place with the
 ## rest (question 2091, NetInterest). An entry is taken out and put in again
 ## when trodden anew. Backdated arrivals can follow newer prints. Fade stops at the
@@ -27,6 +27,7 @@ const Z := 4
 const YAW := 5
 const GROUND := 6
 const DEPTH := 7
+const COUNT := 8
 
 const COMPASS := ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"]
 const WET_CELL_M := 64.0   # the rain's wetness is worked out once per this square and quarter hour
@@ -54,9 +55,49 @@ static func shod(a: GameAuthority, pid: int) -> String:
 	return id if (cfg()["shoes"] as Dictionary).has(id) else "player"
 
 
+## True when player `pid` is the hunter class (Block, question 3553 (c)).
+static func is_hunter(a: GameAuthority, pid: int) -> bool:
+	if a == null or pid <= 0 or not a.players.has(pid):
+		return false
+	return Classes.of(a.players[pid]) == "hunter"
+
+
+## Print lifetime multiplier for viewer `pid` (hunters read older prints).
+static func life_mult(a: GameAuthority, pid: int) -> float:
+	if not is_hunter(a, pid):
+		return 1.0
+	return maxf(1.0, float(cfg().get("hunter_life_mult", 1.0)))
+
+
+## Draw distance in blocks for viewer `pid` (hunters spot prints further out).
+static func view_range(a: GameAuthority, pid: int) -> int:
+	var base := int(cfg()["view_m"])
+	if not is_hunter(a, pid):
+		return base
+	return maxi(base, int(cfg().get("hunter_view_m", base)))
+
+
+## Longest time a print can still be read by any player (a hunter).
+static func max_life_h() -> float:
+	return _longest_h() * maxf(1.0, float(cfg().get("hunter_life_mult", 1.0)))
+
+
+## How many walkers share a print entry (1 for old 8-element prints).
+static func print_count(p: Array) -> int:
+	return maxi(1, int(p[COUNT])) if p.size() > COUNT else 1
+
+
+## Exact hour age wording for hunters.
+static func hunter_age_words(h: float) -> String:
+	if h < 1.0:
+		return "under an hour old"
+	var whole := roundi(h)
+	return "1 hour old" if whole == 1 else "%d hours old" % whole
+
+
 ## One approach per wild group (3551). Trace back over loaded, walkable
 ## ground, then record oldest first. No searches for a better route.
-static func arrival(a: GameAuthority, species: String, pos: Vector3, outward: Vector3) -> void:
+static func arrival(a: GameAuthority, species: String, pos: Vector3, outward: Vector3, group_size := 1) -> void:
 	var animal := Animals.spec(species)
 	if animal.get("habitat", "") == "water" or animal.has("lays") or kind(species).is_empty():
 		return
@@ -81,7 +122,7 @@ static func arrival(a: GameAuthority, species: String, pos: Vector3, outward: Ve
 		# Looking into last summer would reset the current snow series.
 		if hour < Snow.anchor_hour(a.clock.hours):
 			continue
-		lay(a, species, back[i] + step, back[i], hour)
+		lay(a, species, back[i] + step, back[i], hour, group_size)
 
 
 ## Every print in insertion order.
@@ -91,7 +132,7 @@ static func all(a: GameAuthority) -> Dictionary:
 
 ## `walker` stepped from `from` onto another column at `to` (feet positions):
 ## leave its print there if the ground takes one. Returns whether it did.
-static func lay(a: GameAuthority, walker: String, from: Vector3, to: Vector3, hour := INF) -> bool:
+static func lay(a: GameAuthority, walker: String, from: Vector3, to: Vector3, hour := INF, count := 1, actor_id := 0) -> bool:
 	if kind(walker).is_empty():
 		return false
 	var w := a.world
@@ -104,21 +145,46 @@ static func lay(a: GameAuthority, walker: String, from: Vector3, to: Vector3, ho
 	var way := Vector2(to.x - from.x, to.z - from.z).normalized()
 	var px := clampf(to.x + way.x * 0.35, k.x + EDGE_M, k.x + 1.0 - EDGE_M)
 	var pz := clampf(to.z + way.y * 0.35, k.y + EDGE_M, k.y + 1.0 - EDGE_M)
+	var yaw := atan2(way.x, way.y)
+	var existing: Array = all(a).get(k, [])
+	var final_count := maxi(1, count)
 	if hour == INF:
 		hour = a.clock.hours
+		var actors: Dictionary = a.get_meta("footprint_actors", {})
+		if actor_id != 0:
+			var ids: Dictionary = {}
+			var group_h := float(cfg().get("hunter_group_h", 1.0))
+			if not existing.is_empty() and str(existing[WALKER]) == walker \
+					and absf(hour - float(existing[HOUR])) <= group_h \
+					and cos(yaw - float(existing[YAW])) >= 0.5:
+				ids = (actors.get(k, {}) as Dictionary).duplicate()
+			ids[actor_id] = true
+			actors[k] = ids
+			a.set_meta("footprint_actors", actors)
+			final_count = maxi(final_count, ids.size())
+		elif actors.erase(k):
+			a.set_meta("footprint_actors", actors)
 	else:
 		# An old approach cannot displace a newer real step or crowd out
 		# the live tracks in a full log.
-		var existing: Array = all(a).get(k, [])
 		if all(a).size() >= int(cfg()["max"]) or (not existing.is_empty() and float(existing[HOUR]) >= hour):
 			return false
+		if a.has_meta("footprint_actors"):
+			var actors_old: Dictionary = a.get_meta("footprint_actors")
+			if actors_old.erase(k):
+				a.set_meta("footprint_actors", actors_old)
 	var depth := Snow.lying_cm(w, to, hour) if ground == "snow" else 0.0
 	Trails.drop(a, "prints", k)
 	while all(a).size() >= int(cfg()["max"]):
 		for old in all(a):
 			Trails.drop(a, "prints", old)
+			if a.has_meta("footprint_actors"):
+				(a.get_meta("footprint_actors") as Dictionary).erase(old)
 			break
-	Trails.put(a, "prints", k, [walker, hour, px, to.y, pz, atan2(way.x, way.y), ground, depth])
+	var entry := [walker, hour, px, to.y, pz, yaw, ground, depth]
+	if final_count > 1:
+		entry.append(final_count)
+	Trails.put(a, "prints", k, entry)
 	return true
 
 
@@ -172,8 +238,8 @@ static func _rain_wet(a: GameAuthority, pos: Vector3) -> float:
 ## How clear a print still is: 1 fresh, falling to 0 when it is gone (faded,
 ## snowed over, melted, or its ground dug away or built on). `depths` keeps
 ## the snow depth by height for a caller that asks for many at once.
-static func clearness(a: GameAuthority, p: Array, depths := {}) -> float:
-	var life := float(cfg()["life_h"][p[GROUND]])
+static func clearness(a: GameAuthority, p: Array, depths := {}, mult := 1.0) -> float:
+	var life := float(cfg()["life_h"][p[GROUND]]) * maxf(1.0, mult)
 	var left := 1.0 - age_h(a, p) / life
 	if left <= 0.0:
 		return 0.0
@@ -268,7 +334,7 @@ static func _rain_cell(a: GameAuthority, pos: Vector3) -> Dictionary:
 	var cell: Dictionary = at.get(k, {})
 	if cell.is_empty() or now - int(cell["base"]) > RAIN_KEEP_H or now < int(cell["base"]):
 		var mid := Vector3((float(k.x) + 0.5) * WET_CELL_M, (float(k.y) + 0.5) * RAIN_BAND_M, (float(k.z) + 0.5) * WET_CELL_M)
-		cell = {"base": now - ceili(_longest_h()) - 1, "cum": PackedFloat32Array([0.0]), "pos": mid}
+		cell = {"base": now - ceili(max_life_h()) - 1, "cum": PackedFloat32Array([0.0]), "pos": mid}
 		at[k] = cell
 	return cell
 
@@ -281,12 +347,59 @@ static func _longest_h() -> float:
 	return longest
 
 
+## How many walkers share the trail at block `b`: starts from `print_count(p)`,
+## scans nearby matching prints (same walker, age window, height, heading),
+## buckets them into 1-block lanes perpendicular to the heading, and sums the
+## highest count per lane.
+static func trail_count(a: GameAuthority, b: Vector3i, p: Array) -> int:
+	var stored := print_count(p)
+	var c := cfg()
+	var r := int(c.get("hunter_group_m", 4))
+	var group_h := float(c.get("hunter_group_h", 1.0))
+	var walker := str(p[WALKER])
+	var ph := float(p[HOUR])
+	var py := float(p[Y])
+	var yaw := float(p[YAW])
+	var px := float(p[X])
+	var pz := float(p[Z])
+	var perp := Vector2(-cos(yaw), sin(yaw))
+	var prints := all(a)
+	var lanes := {0: stored}
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			if dx == 0 and dz == 0:
+				continue
+			var q = prints.get(Vector2i(b.x + dx, b.z + dz))
+			if q == null or str(q[WALKER]) != walker:
+				continue
+			if absf(float(q[HOUR]) - ph) > group_h or absf(float(q[Y]) - py) > 2.5:
+				continue
+			if cos(float(q[YAW]) - yaw) < 0.5:
+				continue
+			var off := Vector2(float(q[X]) - px, float(q[Z]) - pz)
+			var lane := roundi(off.dot(perp))
+			var qc := print_count(q)
+			if qc > int(lanes.get(lane, 0)):
+				lanes[lane] = qc
+	var total := 0
+	for lane in lanes:
+		total += int(lanes[lane])
+	return maxi(stored, total)
+
+
 ## What the crosshair says about block `b`'s top: "" with no print on it.
-static func reading(a: GameAuthority, b: Vector3i) -> String:
+static func reading(a: GameAuthority, b: Vector3i, pid: int = 0) -> String:
 	var p: Array = all(a).get(Vector2i(b.x, b.z), [])
-	if p.is_empty() or kind(p[WALKER]).is_empty() or floori(float(p[Y]) - 0.05) != b.y or clearness(a, p) <= 0.0:
+	var mult := life_mult(a, pid)
+	if p.is_empty() or kind(p[WALKER]).is_empty() or floori(float(p[Y]) - 0.05) != b.y or clearness(a, p, {}, mult) <= 0.0:
 		return ""
-	return "%s in the %s, %s, heading %s" % [kind(p[WALKER])["name"], p[GROUND], age_words(age_h(a, p)), heading(float(p[YAW]))]
+	var w := str(p[WALKER])
+	if not is_hunter(a, pid):
+		return "%s in the %s, %s, heading %s" % [kind(w)["name"], p[GROUND], age_words(age_h(a, p)), heading(float(p[YAW]))]
+	var n := trail_count(a, b, p)
+	var is_person := w == "player" or (cfg().get("shoes", {}) as Dictionary).has(w)
+	var who := ("1 person" if n == 1 else "%d people" % n) if is_person else ("1 animal" if n == 1 else "%d animals" % n)
+	return "%s (%s) in the %s, %s, heading %s" % [kind(w)["name"], who, p[GROUND], hunter_age_words(age_h(a, p)), heading(float(p[YAW]))]
 
 
 static func age_words(h: float) -> String:
@@ -311,14 +424,18 @@ static func heading(yaw: float) -> String:
 ## first young one. Backdated prints behind it still disappear on time
 ## through `clearness`, even if their slots are reclaimed a few hours later.
 static func fade(a: GameAuthority) -> int:
-	var longest := _longest_h()
+	var longest := max_life_h()
 	var gone: Array[Vector2i] = []
 	for k in all(a):
 		if age_h(a, all(a)[k]) < longest:
 			break
 		gone.append(k)
+	var has_actors := a.has_meta("footprint_actors")
+	var actors: Dictionary = a.get_meta("footprint_actors") if has_actors else {}
 	for k in gone:
 		Trails.drop(a, "prints", k)
+		if has_actors:
+			actors.erase(k)
 	return gone.size()
 
 
@@ -353,6 +470,14 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("animals.json footprints: check approach count and age range")
 	if float(c.get("heavy_rain_age", -1.0)) < 0.0:
 		errors.append("animals.json footprints: heavy_rain_age must be 0 or more")
+	if float(c.get("hunter_life_mult", 0.0)) < 1.0:
+		errors.append("animals.json footprints: hunter_life_mult must be 1 or more")
+	if int(c.get("hunter_view_m", 0)) < int(c.get("view_m", 0)):
+		errors.append("animals.json footprints: hunter_view_m must be at least view_m")
+	if int(c.get("hunter_group_m", 0)) < 1:
+		errors.append("animals.json footprints: hunter_group_m must be at least 1")
+	if float(c.get("hunter_group_h", 0.0)) <= 0.0:
+		errors.append("animals.json footprints: hunter_group_h must be above 0")
 	for g in ["snow", "mud", "sand"]:
 		if float((c.get("life_h", {}) as Dictionary).get(g, 0.0)) <= 0.0:
 			errors.append("animals.json footprints: life_h needs %s above 0" % g)

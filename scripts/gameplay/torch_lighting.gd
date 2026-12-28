@@ -38,19 +38,20 @@ static func best_tinder(a: GameAuthority, pid: int) -> Array:
 
 static func _dryness(st: Dictionary) -> float:
 	var part := _part_of(st)
-	return Fires.tinder_dryness(str(part["material"]), str(part["condition"]))
+	return Fires.tinder_dryness(str(part["material"]), str(part["condition"]), str(st.get("item", "")))
 
 
-## The tinder's material and condition (the item's default for a stack
+## The tinder's material, condition and item (the item's default for a stack
 ## that carries no parts).
 static func _part_of(st: Dictionary) -> Dictionary:
+	var item := str(st.get("item", ""))
 	var part := Fires._part(st)
 	if part.is_empty():
-		var parts: Array = GameData.item(str(st["item"])).get("parts", [])
+		var parts: Array = GameData.item(item).get("parts", [])
 		if parts.is_empty():
-			return {"material": "", "condition": ""}
-		return {"material": str(parts[0].get("default", "")), "condition": str(parts[0].get("default_condition", ""))}
-	return {"material": str(part.get("material", "")), "condition": str(part.get("condition", ""))}
+			return {"material": "", "condition": "", "item": item}
+		return {"material": str(parts[0].get("default", "")), "condition": str(parts[0].get("default_condition", "")), "item": item}
+	return {"material": str(part.get("material", "")), "condition": str(part.get("condition", "")), "item": item}
 
 
 ## What lighting this light with tool_id takes now: {"why": refusal or "",
