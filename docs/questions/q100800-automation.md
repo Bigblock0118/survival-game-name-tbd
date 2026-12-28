@@ -16,6 +16,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 100803. **When can the chutes, hoppers, belt conveyor and bucket elevator be built?**
       Options: (a) **chutes and hoppers from planks with stone tools, the belt conveyor and bucket elevator with copper** (they need leather belts and a powered drum); (b) **all of them with copper tools**, like the machines; (c) **chutes and hoppers with copper, the conveyor and elevator with iron**.
       Recommended: (a): plain troughs and boxes need nothing new, and the powered ones belong with the machines they feed.
+      **Answered by Block (2026-12-28, on a card): (a) ("Chutes stone, conveyors copper"): chutes and hoppers from planks with stone tools, the belt conveyor and bucket elevator with copper.**
 100804. **Should a line be able to sort things?**
       Options: (a) **a sorting gate on a chute, set to one item by right-clicking that item onto it**: that item goes one way, everything else the other; (b) **no sorting for now**: a machine refuses what it can't work and it waits in the hopper; (c) **sorting later, with iron**.
       Recommended: (a): without it one mixed store can't feed two machines, and it is one small piece.
