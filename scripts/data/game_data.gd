@@ -211,6 +211,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
+	SectionChecks.validate(db, GroundSpots.config(), errors)
 	Smithing.validate(sg, db["recipes"], db["items"], errors)
 	_validate_climate(db, errors)
 	TipData.validate(db, errors)
@@ -2422,6 +2423,7 @@ const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 
 static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 	var cl: Dictionary = db["climate"]
+	var before := errors.size()
 	for sec in CLIMATE_KEYS:
 		if not cl.has(sec):
 			errors.append("climate.json: missing section '%s'" % sec)
@@ -2429,8 +2431,8 @@ static func _validate_climate(db: Dictionary, errors: Array[String]) -> void:
 		for k in CLIMATE_KEYS[sec]:
 			if not (cl[sec] as Dictionary).has(k):
 				errors.append("climate.json %s: missing '%s'" % [sec, k])
-	if not errors.is_empty():
-		return
+	if errors.size() > before:
+		return   # the checks below read these keys; a mistake in another file doesn't stop them
 	for pick in cl["flotsam"]["picks"]:   # what a gale throws up (Flotsam, question 4950)
 		if not (pick is Dictionary) or not db["items"].has(str((pick as Dictionary).get("item", ""))):
 			errors.append("climate.json flotsam: pick names an unknown item: %s" % str(pick))

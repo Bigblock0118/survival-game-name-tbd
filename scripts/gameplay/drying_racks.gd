@@ -152,18 +152,33 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	return {"ok": true, "action": "hang", "id": id, "position": e["pos"]}
 
 
+const DONE := 48.0   # `_driest`'s measure of a stack that is just done
+
+
+## How far along a stack on the rack is: DONE once the rack has nothing more to
+## do for it. Fur and leather hung up wet count by how dry they are; a thing
+## that both dries and smokes counts by whichever is further along.
+static func _along(st: Dictionary) -> float:
+	var id := str(st["item"])
+	if Clothing.holds_wet(id) and float(st.get("wet", 0.0)) > 0.0:
+		return DONE * (1.0 - clampf(float(st["wet"]) / 100.0, 0.0, 1.0))
+	var v := -1.0
+	if dries(id):
+		v = float(st.get("dry", 0.0)) / need_hours(st) * DONE
+	if Smoking.smokes(id):
+		v = maxf(v, float(st.get("smoke", 0.0)) / Smoking.smoke_hours(id) * DONE)
+	if v >= 0.0:
+		return v
+	return 1000.0 if Curing.rule_for(st).is_empty() else float(st.get("cure", 0.0))
+
+
 ## Index of the driest stack: one that is done first, then the furthest along.
 static func _driest(e: Dictionary) -> int:
 	var best := -1
 	var best_v := -1.0
 	var stacks: Array = e["stacks"]
 	for i in stacks.size():
-		var st: Dictionary = stacks[i]
-		var v := 1000.0 if Curing.rule_for(st).is_empty() and not dries(st["item"]) else float(st.get("cure", 0.0))
-		if dries(st["item"]):
-			v = float(st.get("dry", 0.0)) / need_hours(st) * 48.0
-		elif Smoking.smokes(st["item"]):
-			v = float(st.get("smoke", 0.0)) / Smoking.smoke_hours(st["item"]) * 48.0
+		var v := _along(stacks[i])
 		if v > best_v:
 			best_v = v
 			best = i
