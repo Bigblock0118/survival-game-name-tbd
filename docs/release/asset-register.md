@@ -35,7 +35,7 @@ The developers keep the detailed records privately.
 
 | Shipped art | Files | Source |
 |---|---|---|
-| Weathered limestone | 1 block texture | [Original procedural art, no third-party material](provenance/2026-12-28-weathered-limestone.md) |
+| Weathered limestone | 4 block textures | [Original procedural art, no third-party material](provenance/2026-12-28-weathered-limestone.md) |
 
 ## 3. Not part of the game
 
