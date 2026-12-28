@@ -244,6 +244,9 @@ static func _validate_clay(hm: Dictionary, rid: String, c: Dictionary, ss: Array
 		var look := str(l.get("look", ""))
 		if not ClayMoveModels.LOOKS.has(look):
 			errors.append("hand_moves.json: %s has look '%s', which clay can't show" % [rid, look])
+		for w in ["lay", "smooth"]:   # the words for the two clicks (ClayForm)
+			if not ClayForm.PLAIN.has(look) and str((hm.get("looks", {}) as Dictionary).get(look, {}).get(w, "")) == "" and not (w == "smooth" and ClayForm.SINGLE.has(look)):
+				errors.append("hand_moves.json: look '%s' needs '%s', what that click does" % [look, w])
 		if look in ["shape", "hollow", "pegs"] and not (hm.get("shapes", {}) as Dictionary).has(str(l.get("shape", ""))):
 			errors.append("hand_moves.json: %s has unknown shape '%s'" % [rid, l.get("shape", "")])
 		if look == "set" and ((hm.get("sets", {}) as Dictionary).get(str(l.get("set", "")), []) as Array).size() != int(ss[i]["hits"]):

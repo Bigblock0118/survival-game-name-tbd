@@ -240,10 +240,26 @@ static func draw_marks(im: ImmediateMesh, e: Dictionary, xf: Transform3D, aimed:
 	im.surface_end()
 
 
+## The gold lines over clay being formed (ClayMoveModels.marks), as a surface
+## of their own.
+static func draw_clay(im: ImmediateMesh, e: Dictionary, cell: int, eye: Vector3) -> void:
+	var xf := place(e)
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for m: Array in ClayMoveModels.marks(e, cell, eye):
+		for l: Array in m[0]:
+			var a: Vector3 = l[0]
+			var b: Vector3 = l[1]
+			_bar(im, xf, a, b, m[2], m[1])
+			if absf(b.y - a.y) > 0.01:   # an upright one, seen from the other two sides too
+				_bar(im, xf, a, b, m[2], m[1], Vector3.BACK)
+	im.surface_end()
+
+
 ## A flat bar from a to b, seen from both sides.
-static func _bar(im: ImmediateMesh, xf: Transform3D, a: Vector3, b: Vector3, w: float, c: Color) -> void:
-	var d := (b - a).normalized()
-	var o := d.cross(Vector3.UP).normalized() * w
+static func _bar(im: ImmediateMesh, xf: Transform3D, a: Vector3, b: Vector3, w: float, c: Color, across := Vector3.RIGHT) -> void:
+	var o := (b - a).normalized().cross(Vector3.UP).normalized() * w
+	if o == Vector3.ZERO:
+		o = across * w   # an upright bar
 	var q := [xf * (a - o), xf * (a + o), xf * (b + o), xf * (b - o)]
 	for i in [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]:
 		im.surface_set_color(c)
