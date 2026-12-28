@@ -100,6 +100,7 @@ static func validate(errors: Array[String]) -> void:
 	if (cfg("people").get("rest_s", []) as Array).size() != 2:
 		errors.append("trade.json people: rest_s needs [lo, hi]")
 	Traders.validate(errors)
+	SettlementRaids.validate(errors)
 	var sg: Dictionary = cfg("growth").get("specialist_goods", {})
 	for role in sg:
 		for g in sg[role]:
@@ -465,6 +466,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var angry := TraderAnger.refusal(rec, pid, e)
 	if angry != "":
 		return a._fail(pid, angry)   # no trade window while they are angry
+	if SettlementRaids.is_hostile(e):
+		return a._fail(pid, "%s won't trade right now." % str(e.get("name", "They")))
 	a.feedback.emit(pid, "%s, %s of %s. %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec["name"]), standing_words(rec, pid)])
 	var said := says(a, rec)
 	if said != "":
@@ -506,6 +509,8 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	var angry := TraderAnger.refusal(rec, pid, e)
 	if angry != "":
 		return a._fail(pid, angry)
+	if SettlementRaids.is_hostile(e):
+		return a._fail(pid, "%s won't trade right now." % str(e.get("name", "They")))
 	var inv := a.inventory(pid)
 	var give_st: Array = []
 	var seen := {}
@@ -569,6 +574,7 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 		rec["brought"][str(st["item"])] = int(rec["brought"].get(str(st["item"]), 0)) + int(st["count"])
 	SettlementGrowth.record_supply(rec, give_st)
 	_goodwill_change(a, rec, pid, float(b["offer"]) - float(b["ask"]))
+	SettlementRaids.on_trade(a, rec, pid, give_st, take_st)
 	a.inventory_changed.emit(pid)
 	var said := "A gift: they are pleased." if take_st.is_empty() else ("Traded. " + str(b["words"]) if float(b["ratio"]) >= 1.25 else "Traded.")
 	a.feedback.emit(pid, said)
@@ -600,12 +606,15 @@ static func step(a: GameAuthority, delta: float) -> void:
 	if acc < float(pc.get("check_s", 1.0)):
 		a.set_meta("settle_acc", acc)
 		return
+	var step_dt := acc
 	a.set_meta("settle_acc", 0.0)
 	var t0 := Time.get_ticks_usec()
 	var spawn_m := float(pc.get("spawn_m", 96.0))
 	var despawn_m := float(pc.get("despawn_m", 140.0))
 	var out := {}   # sid -> [person entities]
 	for e in a.entities.typed(TYPE):
+		if SettlementRaids.is_raider(e):
+			continue   # raiders roam at the player's camp (SettlementRaids.step)
 		var sid := str(e.get("sid", ""))
 		if not out.has(sid):
 			out[sid] = []
@@ -649,12 +658,15 @@ static func step(a: GameAuthority, delta: float) -> void:
 		if not brec.is_empty():
 			TraderAnger.tick(a, s, brec)
 		for e in out[sid]:
+			if not brec.is_empty() and SettlementRaids.step_person(a, s, brec, e, step_dt):
+				continue   # fighting or fleeing (SettlementRaids)
 			if not brec.is_empty() and TraderAnger.watch(a, brec, e):
 				continue   # angry: they stand and face the player
 			_walk_on(a, s, e)
 		if not (out[sid] as Array).is_empty():
 			keep_fire(a, s)
 	Traders.step(a)
+	SettlementRaids.step(a, step_dt)
 	FrameTimes.add(FT_STEP, t0)
 
 

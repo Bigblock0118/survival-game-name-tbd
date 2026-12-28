@@ -852,6 +852,8 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 		return Systems.work(self, pid, id, e, tool_id, q)   # a registered system's left-click work (the press's crank)
 	if e["type"] == "animal":
 		return Hunting.strike(self, pid, id, e, tool_id, q)
+	if e["type"] == Settlements.TYPE:
+		return SettlementRaids.strike(self, pid, id, e, tool_id, q)
 	if e["type"] == "carcass":
 		return Butchery.swing(self, pid, id, e, tool_id, q, float(held_tool(pid)[2]))
 	if e["type"] == "plant" and Uprooting.wants(e, tool_id):
