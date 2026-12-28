@@ -103,33 +103,18 @@ static func _forge_blows(t, a: GameAuthority, site: Vector3i, tongs: Dictionary)
 	t.check(without == int(sg["hits"]) and with_t < without, "with smith's tongs a hot drawing stage takes fewer blows (%d to %d)" % [without, with_t])
 	var hold: Dictionary = Crafting.stages(GameData.recipe("forge_copper_bar"))[0]
 	t.check(SmithTongs.blows(a, 1, hold) == int(hold["hits"]), "the tongs don't change a stage that isn't hot forging")
-	# Forged for real: the drawing stage takes that many swings.
-	var fid := COLD._fire(t, site)
-	a.give(1, "copper_hammer", 1)
+	# Forged for real: each move takes a blow fewer with them carried.
 	a.give_stack(1, Quality.make_stack("copper_cake", 1, [{"material": "copper", "condition": "cast", "q": 60.0}]))
 	t._select("copper_cake")
 	var tgt: Dictionary = t._top_target(site)
 	tgt["lay"] = true
 	var wid := int(a.request_place(1, "", tgt).get("id", -1))
 	a.request_craft_choose(1, wid, "forge_copper_bar")
-	var forge_swings := 0
-	var r := {}
-	for i in 40:
-		var e := a.entities.get_entity(wid)
-		if e.is_empty():
-			break
-		var cur := Crafting.current_stage(e)
-		var tool := "copper_hammer" if str(cur.get("tool", "")) == "forge" else ToolDefs.HAND
-		t._hold_last(tool)
-		t.tick(5000)
-		r = a.request_swing(1, t._fire_at(wid))
-		if r.get("ok", false) and tool == "copper_hammer":
-			forge_swings += 1
-		if r.get("completed", false):
-			break
-	t.check(r.get("completed", false) and forge_swings == with_t, "the bar is drawn in %d blows with the tongs carried (%s)" % [forge_swings, r.get("reason", "")])
+	var w := a.entities.get_entity(wid)
+	var each := Smithing.blows_for(a, 1, w)
+	var r: Dictionary = load("res://tests/smith_helper.gd").shape(t, a, wid)
+	t.check(r.get("completed", false) and each == int(Smithing.cfg()["blows"]) - int(Smithing.cfg()["smith_tongs"]), "the bar is drawn in %d blows, %d a move, with the tongs carried (%s)" % [int(r["blows"]), each, r.get("reason", "")])
 	_clear(t, a, site, wid)
-	t.entities.remove(fid)
 	t._clear_inv()
 
 

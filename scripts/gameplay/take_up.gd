@@ -145,6 +145,8 @@ static func _repeat(a: GameAuthority, pid: int, id: int, step: Callable, only: A
 ## A knapped or carved piece that has lost cells is never thrown away by a
 ## hold: that stays a choice in its panel.
 static func _workpiece(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if Smithing.lifts(e):
+		return Smithing.lift(a, pid, id, e)   # hot metal, in tongs (Block, 2026-12-28)
 	if Crafting.started(e):
 		var r := Crafting.recipe_of(e)
 		if r.is_empty() or str(r.get("kind", "")) == "pattern":

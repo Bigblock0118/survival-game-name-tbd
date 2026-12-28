@@ -50,6 +50,7 @@ func setup(camera: Camera3D) -> void:
 		"thud": _synth(0.18, 0.08, 26.0, 95.0, 0.5, false),
 		"chip": _synth(0.10, 0.6, 55.0, 2300.0, 0.35, false),
 		"chop": _synth(0.22, 0.22, 24.0, 300.0, 0.6, false),
+		"ring": _synth(0.45, 0.5, 9.0, 1850.0, 0.5, false),   # a hammer on hot metal on the anvil (Smithing)
 		"crumble": _synth(0.35, 0.15, 9.0, 0.0, 0.0, true),
 		"crash": _synth(1.6, 0.05, 2.2, 48.0, 0.6, true),
 		"place": _synth(0.15, 0.06, 30.0, 120.0, 0.4, false),
@@ -238,6 +239,13 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 			_aim_arms(arm_pose)
 	LightViews.mark_holder(_tool_pivot, LightViews.HOLDER_LAYERS[0])
 	_tool_pivot.remove_meta(WetLook.META)   # new meshes: WetLook puts its film back on
+
+
+## The metal being forged that the held tongs grip ({}: none), at its glow
+## (SmithModels.hold; Block, 2026-12-28: "the tongs should physically hold the
+## iron"). Called every frame after set_tool.
+func set_work(st: Dictionary, glow: int) -> void:
+	SmithModels.hold(_tool_pivot, st, StoneLooks.split(_tool_id)[0], glow)
 
 
 ## Wet hands and tool in first person (WetLook; Block, 2026-12-18), 0-1.
@@ -539,6 +547,11 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			if res.get("completed", false):   # the last blow, or a soft stone crumbling
 				play("crumble", at, -4.0)
 				burst(at, normal, face.lightened(0.2), 16)
+		"forge":   # a hammer or chisel on hot metal (Smithing): a ring and a spray of sparks
+			play("ring", at, -4.0)
+			burst(at, Vector3.UP, Color(1.0, 0.72, 0.25), 10 if res.has("move") else 5)
+			if res.has("move"):
+				play("thud", at, -8.0)
 		"thrust", "blow":   # a spear's jab, or any strike along the look line (Thrust): a thud on a hit, a whiff past
 			if res.get("hit", false):
 				play("thud", at, -3.0)

@@ -48,11 +48,16 @@ func _process(delta: float) -> void:
 		var held = Inventory.held(inv)
 		var held_id: String = "" if held == null else str(held["item"])
 		var pigment := "" if held == null else str(held.get("tint", ""))
+		var work := {} if held == null or not held.has("smith") else held as Dictionary
+		if not work.is_empty():
+			held_id = Smithing.grip(authority, pid)   # tongs gripping the metal being forged
 		if held_id != str(s.get("held", "-")) or pigment != str(s.get("pigment", "")):
 			s["pigment"] = pigment
 			s["held"] = held_id
 			_set_held(s["node"], held_id, pigment)
 			LightViews.mark_holder(_hand(s["node"]), _layer(s))
+		if _hand(s["node"]) != null:
+			SmithModels.hold(_hand(s["node"]), work, held_id, 0 if work.is_empty() else Smithing.glow_step(Smithing.now_c(authority, work["smith"]["wp"])))
 		# A lit torch or lamp in their hand (Lights): its flame and light. One
 		# in the off-hand lights them too, from the hip (the left hand isn't drawn).
 		var hand := _hand(s["node"])

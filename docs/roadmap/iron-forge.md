@@ -42,6 +42,27 @@ Next step: forge welding (Block, question 99806 (a)).
 - The wooden fan keeps a fire blasting as hot as pot bellows; the iron fan 80 °C hotter again.
 - The tuning numbers are questions 99808 to 99812, as built until a playtest.
 
+## Forging by hand at the anvil (asked for by Block, 2026-12-28)
+
+Block, after the forge test on test build 7: "forging doesnt seem to function at all and is not very intuativce, forging also needs actual in world crafting not just click through steps".
+
+- How hot metal is shaped: **decided by Block (2026-12-28, on a card): real smithing moves: aim at the end, middle or edge to draw out, thicken, punch or bend, and watch the shape change; every item has its own shape.**
+- One player alone: **asked for by Block (2026-12-28): "the blower should be able to heat iron by hand as well".**
+  A turn of the fan's crank now keeps the blast up for about 20 seconds, so one player can crank, lift the iron and hammer it.
+- The tongs and the coals: **asked for by Block (2026-12-28): "the tongs should physically hold the iron, it shgould also visibly place it in the coals".**
+- A machine fed through another machine it doesn't visibly line up with (the forge test's fan, fed through the trip hammer) is the automation work's to fix (`docs/roadmap/automation.md`).
+
+Built, first draft on main (pull request 1089; `docs/design/forge.md`, "Forging by hand"):
+
+1. The moves: a piece is a row of parts, each with a width and a thickness; a blow at the tip draws it longer, in the middle spreads it, at a side edge thickens it; R stands it on end (a blow shortens it) or hangs it over the anvil's edge (a blow bends the end); a chisel punches a hole or cuts a strip away.
+2. The piece drawn as it stands, a gold outline of the shape to reach, and what the aimed blow will do in the target box.
+3. The heat: the piece itself is lifted with tongs, laid in the coals, seen to glow, and carried back to the anvil.
+   Hammering iron no longer asks for the blower to be going beside the anvil at that moment; the metal has to have been brought to its heat in a blown forge (question 99802 stands).
+4. All 16 hot-forged recipes have a shape; the recipes stay in the data as they are.
+5. The numbers are questions 108901 to 108904, as built until a playtest (`docs/questions/q108900-hand-forging.md`).
+
+Next step: the iron tool set (pull request 1087) gets its eight shapes in `data/smithing.json` once both are on main, and Block plays it in a new forge world whose fan is driven by a shaft it visibly joins.
+
 ## Later steps (not decided)
 
 - Forge welding, then steeled edges, quench and temper (Block, question 99806 (a)).
