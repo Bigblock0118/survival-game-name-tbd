@@ -113,6 +113,9 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 9. **Later:** boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
    Onshore gales raise the sea over high tide, real water comes up over low shores and drains after, fires under it go out and loose things wash off, and a warning comes an hour ahead.
    Built to the recommended answers of questions 4810 to 4812 (`docs/questions/q4810-storm-surges.md`), open until Kyle answers; how it works is in `docs/design/storm-surge.md`.
+7. **More sea biomes: fishing banks, boulder reefs and lagoons (asked for by Kyle, 2026-12-28).**
+   Kyle said the sea "feels empty" and picked three from the coordinator's list: "Fishing banks: shallow spots far out with huge fish shoals, diving seabirds, porpoises and seals", "Boulder reefs: big rocks covered in anemones, sponges and sea fans, with lobsters and conger eels", "Lagoons: calm warm water behind a pebble bar, with young fish and swans".
+   Being built on branch `claude/project-thread-punmmv`.
 7. **Later:** bigger boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 8. **Coast survival (asked for by Kyle, 2026-12-24).**
    Kyle picked eight coast features from the coordinator's list: salt making from sea water, driftwood and flotsam after storms, shell tools and beads, sea caves and tide pools, tides that cut you off, sea fog, fishing from canoes, and bird cliffs with eggs; he left out shell middens.
