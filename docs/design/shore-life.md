@@ -1,7 +1,7 @@
 # Small life of the beaches and tide pools (current design)
 
 Asked for by Kyle (2026-12-28: "small fish to the beaches minnows and stuff like that", and hermit crabs in the tide pools).
-First draft on branch `claude/project-thread-u8l5k0` (pull request 1103).
+First draft on main (pull request 1103).
 Helper: `ShoreLife` (`scripts/gameplay/shore_life.gd`); models in `scripts/entities/shore_life_models.gd`; numbers on the species in `data/animals.json`; checks in `tests/smoke_shore_life.gd`.
 
 ## The four animals

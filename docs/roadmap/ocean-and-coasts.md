@@ -141,7 +141,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    New worlds only (the save version changes).
    Open questions 3831 to 3833 in `docs/questions/q3830-deep-sea.md`.
    Block looked at graphics card pictures before it merged; how deep water looks from above and under it is question 3832, open for Kyle.
-8. **Small life of the beaches and tide pools (asked for by Kyle, 2026-12-28: "can we add small fish to the beaches minnows and stuff like that", "also hemit crabs in the tide pools"): partly built on branch `claude/project-thread-u8l5k0` (pull request 1103).**
+8. **Small life of the beaches and tide pools (asked for by Kyle, 2026-12-28: "can we add small fish to the beaches minnows and stuff like that", "also hemit crabs in the tide pools"): first draft on main (pull request 1103).**
    Shoals of sand eels and sticklebacks and single sand gobies in the shallows off the beaches, and hermit crabs in the tide pools.
    Minnows themselves are fresh-water fish and already live in the streams, so these are the shore fish that fill their place.
    How it works is in `docs/design/shore-life.md`.
