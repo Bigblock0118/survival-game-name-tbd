@@ -2225,6 +2225,24 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("discovery.json: old_sites '%s' loot names an unknown item" % kind)
 		if not str(kc.get("page", "")).begins_with("entry:") or str(kc.get("note", "")) == "" or str(kc.get("found", "")) == "":
 			errors.append("discovery.json: old_sites '%s' needs a note, found text and an entry: page" % kind)
+	var ruins: Dictionary = dc.get("ruins", {})
+	for kind in Ruins.KINDS if not ruins.is_empty() else []:
+		var rc: Dictionary = (ruins.get("kinds", {}) as Dictionary).get(kind, {})
+		if rc.is_empty() or str(rc.get("found", "")) == "" or str(rc.get("map_name", "")) == "":
+			errors.append("discovery.json: ruins needs a '%s' kind with found text and a map name" % kind)
+			continue
+		var lists: Array = [rc.get("loot", [])]
+		for part in (rc.get("midden", {}) as Dictionary).values():
+			lists.append(part)
+		for list in lists:
+			for d in list:
+				if typeof(d) != TYPE_DICTIONARY or not items.has(str(d.get("item", ""))):
+					errors.append("discovery.json: ruins '%s' names an unknown item" % kind)
+		for b in rc.get("rock", []) + [rc.get("cist_rock", "sandstone"), rc.get("wall", "dry_stone_granite")]:
+			if BlockRegistry.id(str(b)) <= 0:
+				errors.append("discovery.json: ruins '%s' names an unknown block %s" % [kind, b])
+	if not ruins.is_empty() and not str(ruins.get("page", "")).begins_with("entry:"):
+		errors.append("discovery.json: ruins needs an entry: page")
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
