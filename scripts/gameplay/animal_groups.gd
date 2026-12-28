@@ -4,9 +4,8 @@ extends RefCounted
 ## [min, max] in data/animals.json spawns that many together, each member's
 ## "herd" set to the leader's id (the leader's own id on the leader). Herd
 ## members keep near their leader; one that bolts sets off the rest (and
-## other prey close by). Wolves hunt as a pack: one closes in to bite at a
-## time while the others circle, and the pack leaves when its leader is
-## beaten off. Numbers in data/animals.json "groups".
+## other prey close by). Wolves hunt as a pack (WolfPacks), and the pack
+## leaves when its leader is beaten off. Numbers in data/animals.json "groups".
 
 const SALT_GROUP := 7721
 
@@ -160,31 +159,6 @@ static func hunting_pack(a: GameAuthority, e: Dictionary) -> Array:
 		out.append(e)
 	out.sort_custom(func(x, y): return int(x.get("id", 0)) < int(y.get("id", 0)))
 	return out
-
-
-## Is it this wolf's turn to close in and bite? One wolf of the hunting pack
-## at a time, turns passing every turn_s seconds. A lone wolf always is.
-static func is_lunger(a: GameAuthority, e: Dictionary) -> bool:
-	var pack := hunting_pack(a, e)
-	if pack.size() <= 1:
-		return true
-	var turn_h := float(cfg().get("turn_s", 5.0)) * 24.0 / GameClock.REAL_SECONDS_PER_DAY
-	var i := int(floor(a.clock.hours / turn_h)) % pack.size()
-	return int(pack[i].get("id", -1)) == int(e.get("id", -1))
-
-
-## Where a wolf waiting its turn circles: a slot on a ring of circle_m round
-## the player, the ring turning slowly so the pack keeps moving.
-static func circle_spot(a: GameAuthority, e: Dictionary, pp: Vector3) -> Vector3:
-	var pack := hunting_pack(a, e)
-	var i := 0
-	for k in pack.size():
-		if int(pack[k].get("id", -1)) == int(e.get("id", -1)):
-			i = k
-	var turn_h := float(cfg().get("circle_turn_s", 20.0)) * 24.0 / GameClock.REAL_SECONDS_PER_DAY
-	var ang := TAU * float(i) / float(maxi(1, pack.size())) + TAU * fmod(a.clock.hours / turn_h, 1.0)
-	var r := float(cfg().get("circle_m", 5.0))
-	return pp + Vector3(cos(ang) * r, 0, sin(ang) * r)
 
 
 ## A wolf was beaten off: if it led the pack, the whole pack leaves.

@@ -909,6 +909,13 @@ func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	return Settlements.trade(self, pid, id, give, take)
 
 
+## Leave an order with a band's smith (Smithies): `kind` "cast" an item id or
+## "mend" the tool at an inventory address (`key` its snapshot), paid for with
+## `give` as in request_trade.
+func request_smith_order(pid: int, id: int, kind: String, what: String, key: String, give: Array) -> Dictionary:
+	return Smithies.order(self, pid, id, kind, what, key, give)
+
+
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)
 ## at the aimed face.
 func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
@@ -917,6 +924,10 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return full
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
+	if target.get("kind", "") == "entity":
+		var keep := Smithies.hands_off(self, pid, entities.get_entity(int(target["id"])))
+		if not keep.is_empty():
+			return keep
 	var st = Inventory.get_slot(inventory(pid), addr)
 	if addr != "back:0" and ColdStores.wants(self, pid, st, target):
 		return ColdStores.pack(self, pid, int(target["id"]))   # snow into a pit or cellar (question 4303)
@@ -1168,6 +1179,14 @@ func request_board(pid: int, on: bool) -> Dictionary:
 ## Step out of a treadwheel (Space; Treadwheels.tread). E steps in.
 func request_tread(pid: int, on: bool) -> Dictionary:
 	return Treadwheels.tread(self, pid, on)
+
+
+## Hold right click on grindstone `id` with a worn tool selected: one stroke
+## of grinding its edge (Grindstones; Block, question 101917).
+func request_grind(pid: int, id: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Grindstones.grind(self, pid, id)
 
 
 ## The seated player turned their canoe to `yaw` (Canoes.steer).

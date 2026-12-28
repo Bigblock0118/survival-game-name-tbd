@@ -25,6 +25,8 @@ extends RefCounted
 ## - a mill (Mills) to every side but its wheel's: the source; a treadwheel
 ##   (Treadwheels) is a source too, along its axle;
 ## - a machine (Machines) to every side it takes power from: a consumer.
+## - a powered grindstone (Grindstones, automation step 3) from its stub's
+##   side: a consumer only while someone grinds on it.
 ## Two neighbours are joined when each has a port facing the other.
 ##
 ## A joined set of pieces is a drive network. Its power is the sum of the
@@ -68,7 +70,7 @@ const COPPER_PULLEY_ITEM := "copper_belt_pulley"
 const COPPER_CLUTCH_ITEM := "copper_clutch"
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 ## Entity types that take part in a drive network.
-const NODE_TYPES := ["drive", "mill", "machine", "tread"]
+const NODE_TYPES := ["drive", "mill", "machine", "tread", "grindstone"]
 
 
 static func cfg() -> Dictionary:
@@ -138,6 +140,8 @@ static func ports(e: Dictionary) -> Array:
 			return DIRS
 		Machines.TYPE:
 			return Machines.ports(e)
+		Grindstones.TYPE:
+			return Grindstones.ports(e)
 	return []
 
 
@@ -286,7 +290,7 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 					clutched.append(id)
 			Treadwheels.TYPE:
 				sources.append(id)
-			Machines.TYPE:
+			Machines.TYPE, Grindstones.TYPE:
 				consumers.append(id)
 			TYPE:
 				pieces += 1
@@ -370,6 +374,8 @@ static func feeds(ents: EntityManager, net: Dictionary, sid: int) -> bool:
 static func demand(e: Dictionary) -> Array:
 	if str(e.get("type", "")) == Machines.TYPE:
 		return Machines.demand(e)
+	if Grindstones.is_grindstone(e):
+		return Grindstones.demand(e)
 	return [0.0, 0.0]
 
 
@@ -825,7 +831,7 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 			used += float(v)
 		var n := 0
 		for cid in net["consumers"]:
-			if str(a.entities.get_entity(cid).get("type", "")) == Machines.TYPE:
+			if str(a.entities.get_entity(cid).get("type", "")) in [Machines.TYPE, Grindstones.TYPE]:
 				n += 1
 		out.append("%d machine%s on it, %s at work" % [n, "" if n == 1 else "s", Units.power(used)])
 	if str(e.get("kind", "")) == "pulley":

@@ -146,6 +146,7 @@
 				"building_chapter"
 			],
 			"pages": [
+				"earth_house",
 				"first_shelters",
 				"building",
 				"walls",
@@ -301,6 +302,7 @@
 				"socketed_axes",
 				"bloomery",
 				"forge",
+				"iron_tools",
 				"coal"
 			]
 		},
@@ -315,6 +317,7 @@
 				"power",
 				"drive_parts",
 				"machines",
+				"grindstones",
 				"moving_things"
 			]
 		},
@@ -329,6 +332,7 @@
 			"pages": [
 				"people",
 				"traders",
+				"copper_smith",
 				"settlement_growth",
 				"coop",
 				"pvp",
@@ -471,6 +475,7 @@
 			"limewashed_dry_stone_slate",
 			"wattle_daub_block",
 			"log_block",
+			"rough_log_block",
 			"mud_brick_block",
 			"plank_block",
 			"plank_floor",
@@ -581,6 +586,7 @@
 		"swimming": "Currents, swimming, water filling what you dig, and drowning.",
 		"dams": "Damming a stream, where it spills, breaking a dam, and beaver ponds.",
 		"trails": "How walking wears paths into the ground, and how they fade again.",
+		"earth_house": "The quickest first house: sod and dirt blocks cut with a wooden spade, no recipes.",
 		"first_shelters": "A first night's shelter from boughs, poles and stone, with no axe or spade needed.",
 		"building": "Placing and taking down building parts, support, posts and bedding.",
 		"walls": "Wall pieces, whole wall blocks, doors, shutters and double doors.",
@@ -676,12 +682,15 @@
 		"socketed_axes": "Casting a socketed axe round a clay core and hafting it.",
 		"bloomery": "Building a clay bloomery, roasting ore, smelting a bloom and beating it into iron.",
 		"forge": "Building a forge hearth, anvils, the wooden and iron fans, and working iron hot by its glow.",
+		"iron_tools": "The iron saw, chisel, adze, hoe, sickle and spade shoe, and iron brackets and strap fittings for building.",
 		"coal": "Coal basins and their seams, finding coal, burning it, and baking it into coke in the kiln.",
 		"mills": "The saddle quern, the waterwheel mill and the post windmill.",
 		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
 		"drive_parts": "Crown gears and upright shafts, the flywheel, the full-bin trip, leather belts and the treadwheel.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
+		"grindstones": "The treadle and powered grindstones that grind worn stone, bronze and iron edges keen.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
+		"copper_smith": "The smith at a band camp who casts and mends copper tools, and what the work costs.",
 		"traders": "The walking traders who bring copper and salt, and when to meet them.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"settlement_growth": "How supplied bands grow with specialists and extra shelters, and how neglected camps shrink or move away.",
