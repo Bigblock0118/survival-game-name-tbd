@@ -576,6 +576,9 @@ static func _basin_cobbles(gen: WorldGenerator, r: Rect2i, reg: Vector2i) -> Arr
 						var hc := WorldGenerator.hash3(key + salt, 54, side, gen.seed)
 						out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, key + salt, 55, side, x, z), "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
 						continue
+					if CoalFuel.bank_lump(gen, x, z, key + salt, 57, side):
+						out.append(WorldGenerator._item(Quality.make_stack("coal", 1), g))   # washed out of a coal seam (question 100602)
+						continue
 					var mat := "limestone" if WorldGenerator.hash3(key + salt, 43, side, gen.seed) < 0.3 else "granite"
 					var cond := "weathered" if WorldGenerator.hash3(key + salt, 44, side, gen.seed) < 0.3 else "sound"
 					out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", cobble_stone(gen, mat, key + salt, 56, side, x, z), cond), g))
@@ -659,6 +662,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			var g := gen._ground(x, z, 0.3 + hz * 0.4, 0.5)
 			if g == Vector3.INF:
 				continue
+			if CoalFuel.bank_lump(gen, x, z, key + salt, 57, side):
+				out.append(WorldGenerator._item(Quality.make_stack("coal", 1), g))   # washed out of a coal seam (question 100602)
+				continue
 			var mat := "limestone" if WorldGenerator.hash3(key + salt, 43, side, gen.seed) < 0.3 else "granite"
 			var cond := "weathered" if WorldGenerator.hash3(key + salt, 44, side, gen.seed) < 0.3 else "sound"
 			if WorldGenerator.hash3(key + salt, 49, side, gen.seed) < WorldGenerator.BANK_CHERT:
@@ -684,6 +690,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				continue
 			var g := gen._ground(x, z, 0.2 + WorldGenerator.hash3(fi, 47, j, gen.seed) * 0.6, 0.5)
 			if g == Vector3.INF:
+				continue
+			if CoalFuel.bank_lump(gen, x, z, fi, 58, j):
+				out.append(WorldGenerator._item(Quality.make_stack("coal", 1), g))   # washed out of a coal seam (question 100602)
 				continue
 			var mat := "limestone" if WorldGenerator.hash3(fi, 48, j, gen.seed) < 0.3 else "granite"
 			if WorldGenerator.hash3(fi, 49, j, gen.seed) < WorldGenerator.BANK_CHERT:

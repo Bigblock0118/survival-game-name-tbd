@@ -1,0 +1,13 @@
+{
+	"_about": "Coal from the coal basins' seams, and coke baked from it in the kiln (Block, 2026-12-28, questions 100601 to 100603; docs/roadmap/coal-seams.md, docs/design/coal.md). Burning: data/fire.json coal_fuel, CoalFuel. Art: tools/items/coal_art.py and tools/ground/coal_textures.py.",
+	"items": {
+		"coal": {"name": "Coal", "category": "bulk", "material": "coal", "weight": 0.2, "stack": 64, "places_cell": "COAL_RUBBLE",
+			"fuel_material": "coal", "handful": 2, "sulphurous": true, "kiln_bakes_to": "coke",
+			"_about": "Black lumps broken from a coal seam, or picked up where a shallow seam or a stream in a coal basin has left them. A fuel as hot as charcoal and longer-burning, on a fire, in the kiln, the forge and smelting; its sulphur takes some quality off smelted metal, and it smokes. Baked in the kiln's chamber it turns to coke.",
+			"look": {"shape": "rock", "color": [0.18, 0.18, 0.2]}},
+		"coke": {"name": "Coke", "category": "bulk", "material": "coke", "weight": 0.12, "stack": 64,
+			"fuel_material": "coke", "handful": 3,
+			"_about": "Coal baked in the kiln until its smoke and sulphur are driven off: light, grey and full of pores. The hottest fuel, with little smoke, and clean for smelting.",
+			"look": {"shape": "rock", "color": [0.48, 0.48, 0.5]}}
+	}
+}

@@ -281,7 +281,8 @@
 				"bronze_stock_tools",
 				"socketed_axes",
 				"bloomery",
-				"forge"
+				"forge",
+				"coal"
 			]
 		},
 		{
@@ -346,6 +347,7 @@
 			"hematite_ore",
 			"limonite_ore",
 			"bog_iron",
+			"coal",
 			"stalagmite",
 			"stalactite",
 			"salt_crust",
@@ -390,6 +392,7 @@
 			"hematite_ore_rubble",
 			"limonite_ore_rubble",
 			"loose_bog_iron",
+			"coal_rubble",
 			"basalt_rubble",
 			"obsidian_rubble",
 			"loose_bricks",
@@ -628,6 +631,7 @@
 		"socketed_axes": "Casting a socketed axe round a clay core and hafting it.",
 		"bloomery": "Building a clay bloomery, roasting ore, smelting a bloom and beating it into iron.",
 		"forge": "Building a forge hearth, anvils, the wooden and iron fans, and working iron hot by its glow.",
+		"coal": "Coal basins and their seams, finding coal, burning it, and baking it into coke in the kiln.",
 		"mills": "The saddle quern, the waterwheel mill and the post windmill.",
 		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
