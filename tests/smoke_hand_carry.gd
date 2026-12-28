@@ -38,7 +38,7 @@ static func _raise(t, fb: ActionFeedback) -> void:
 	for i in 8:
 		carry.step(DT)
 	t.check(carry.raised() and carry.raise.transform.origin.length() < 0.001, "it is up after about 0.18 s")
-	fb.set_tool("chert_flake", [], "")
+	fb.set_tool("chert_flake", PlayerModel.SKIN, "")
 	t.check(carry.raised(), "the same item with other hands doesn't dip")
 
 
@@ -90,6 +90,11 @@ static func _sway(t, fb: ActionFeedback) -> void:
 
 static func _steady(t, fb: ActionFeedback) -> void:
 	var carry := fb.carry
+	carry.motion_scale = 0.0
+	_reach(carry, 1.0, 0.0, false)
+	var quiet := _reach(carry, 2.0, 4.3, false)
+	t.check(quiet.x < 0.0001 and quiet.y < 0.0001, "turned down to nothing, walking doesn't bob them")
+	carry.motion_scale = 1.0
 	fb.show_joint(true, Vector3(0, -0.2, -0.5))
 	_reach(carry, 1.0, 4.3, false)
 	t.check(carry.position.length() < 0.0001 and carry.rotation.length() < 0.0001, "a piece held up to be worked stays steady")

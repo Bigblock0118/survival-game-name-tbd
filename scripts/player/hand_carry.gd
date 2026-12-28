@@ -14,6 +14,8 @@ var raise := Node3D.new()
 ## A piece is held up and worked place by place (ActionFeedback.show_joint):
 ## the hands must stay where the piece is.
 var steady := false
+## How much of the walking bob and the lag behind a turn is shown, 0 to 1.
+var motion_scale := 1.0
 
 var _cfg := {}
 var _pivot := Vector3.ZERO   # where the tool root rests, for tilts about the hand
@@ -89,15 +91,15 @@ func step(delta: float) -> void:
 	var bob := Vector3(
 		sin(_stride) * _n("bob_side_m", 0.012),
 		-absf(sin(_stride)) * _n("bob_down_m", 0.014),
-		0.0) * walk
+		0.0) * walk * motion_scale
 	var breath := sin(_clock / maxf(0.5, _n("breath_s", 4.0)) * TAU) * (1.0 - minf(1.0, _walk))
 	bob.y += breath * _n("breath_m", 0.004)
 	var keep := 1.0 - _still
 	position = bob * keep
 	rotation = Vector3(
-		_lag.y + deg_to_rad(_n("breath_deg", 0.3)) * breath,
-		_lag.x,
-		deg_to_rad(_n("bob_roll_deg", 0.8)) * sin(_stride) * walk) * keep
+		_lag.y * motion_scale + deg_to_rad(_n("breath_deg", 0.3)) * breath,
+		_lag.x * motion_scale,
+		deg_to_rad(_n("bob_roll_deg", 0.8)) * sin(_stride) * walk * motion_scale) * keep
 	if _raise_t < 1.0:
 		_raise_t = minf(1.0, _raise_t + delta / maxf(0.01, _n("raise_s", 0.18)))
 	_pose_raise()
