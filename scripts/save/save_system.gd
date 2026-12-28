@@ -18,9 +18,12 @@ const AUTOSAVE := "user://saves/autosave.sav"
 
 
 ## `quick` (the autosave): compare only the generated entities where
-## anything can have changed (GeneratedEntities.to_save).
+## anything can have changed (GeneratedEntities.to_save). `before_swap` runs
+## once the new save is written whole and before it takes `path`: the autosave
+## moves the older ones along there, so a save that fails moves nothing.
 static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
-		authority: GameAuthority, clock: GameClock, player_view: Dictionary, quick := false) -> Dictionary:
+		authority: GameAuthority, clock: GameClock, player_view: Dictionary, quick := false,
+		before_swap := Callable()) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
 	var data := snapshot(world, entities, authority, clock, quick)
 	data["player_view"] = player_view
@@ -37,6 +40,8 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 	if err != OK or not SaveCheck.written_whole(tmp):   # a compressed file is only written as it closes
 		DirAccess.remove_absolute(tmp)
 		return {"ok": false, "error": "Could not write %s" % path}
+	if before_swap.is_valid():
+		before_swap.call()
 	var bak := path + ".bak"
 	if FileAccess.file_exists(path):
 		if FileAccess.file_exists(bak):
