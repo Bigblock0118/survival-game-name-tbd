@@ -298,7 +298,7 @@ func can_sprint(pid: int) -> bool:
 func give_stack(pid: int, st: Dictionary) -> int:
 	var n := Inventory.add(inventory(pid), st)
 	if n > 0:
-		TechTree.learn(self, pid, str(st["item"]))   # opens its branches in the guide's tech tree (Kyle)
+		TechTree.learn(self, pid, str(st["item"]), st)   # opens its branches in the guide's tech tree (Kyle)
 		inventory_changed.emit(pid)
 	return n
 
@@ -562,7 +562,7 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			var busy := Hands.swing_reason(self, pid, ht[0], entities.get_entity(int(target["id"])))
 			if busy != "":
 				return _fail(pid, busy)
-			return _swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target))
+			return _swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target), HandMoves.over_of(target))
 		"voxel":
 			var busy_v := Hands.busy_reason(self, pid, ht[0])
 			if busy_v != "":
@@ -591,6 +591,12 @@ func request_thrust(pid: int, dir: Vector3) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Thrust.thrust(self, pid, dir)
+
+
+## The throwing arm drawn back (on) or lowered again, for others to see
+## (ThrowWindup). Changes nothing in the world.
+func request_throw_ready(pid: int, on: bool) -> Dictionary:
+	return ThrowWindup.ready(self, pid, on)
 
 
 ## Throw the held throwing stick or spear along `dir` (right click with
@@ -829,7 +835,7 @@ func settle_wave() -> int:
 	return Settling.wave(self)
 
 
-func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1) -> Dictionary:
+func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1, over := false) -> Dictionary:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return _fail(pid, "")
@@ -837,7 +843,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1) -> 
 	if not _in_reach(pid, near_pt):
 		return _fail(pid, "Too far away.")
 	if e["type"] == "workpiece":
-		return Workpieces.swing(self, pid, id, spot)
+		return Workpieces.swing(self, pid, id, spot, over)
 	if e["type"] == "fire":
 		return Fires.drill(self, pid, id, e, tool_id, q)
 	if e["type"] == "vessel":
