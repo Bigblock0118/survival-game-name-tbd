@@ -191,8 +191,8 @@ static func dry_carried(a: GameAuthority, hours: float) -> void:
 		var changed := false
 		if slump_carried(a, pid):
 			changed = true
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if dry_stack(pair[1], hours):
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if dry_stack(st, hours):
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)
@@ -205,13 +205,13 @@ static func slump_carried(a: GameAuthority, pid: int) -> bool:
 		return false
 	var inv := a.inventory(pid)
 	var back := {}   # body item -> lumps' worth (summed before rounding down)
-	for pair in Inventory.stacks(inv):
-		var st: Dictionary = pair[1]
+	for s in CarriedStacks.slots(inv):   # wherever it is: the water reaches it all
+		var st: Dictionary = s[0][s[1]]
 		if not is_greenware(str(st.get("item", ""))):
 			continue
 		var body := body_of(str(st["item"]))
 		back[body] = float(back.get(body, 0.0)) + slump_share(str(st["item"])) * int(st.get("count", 1))
-		Inventory.remove(inv, str(pair[0]), int(st.get("count", 1)))
+		s[0][s[1]] = null
 	if back.is_empty():
 		return false
 	for body in back:
@@ -576,6 +576,20 @@ static func cool(p: Dictionary) -> bool:
 	return float(p["heat_h"]) <= 0.0 or float(p["cool_h"]) >= float(cfg()["cool_hours"])
 
 
+## Give what came out of a firing to player pid: as much as fits, the rest at
+## their feet. False, with nothing changed, when none of it fits.
+static func hand_over(a: GameAuthority, pid: int, st: Dictionary) -> bool:
+	var n := a.give_stack(pid, st.duplicate(true))
+	if n <= 0:
+		return false
+	if n < int(st["count"]):
+		var rest := st.duplicate(true)
+		Inventory.drop_front(rest, n)
+		a._spawn_item(rest, a.players[pid]["pos"])
+		a.feedback.emit(pid, "You can't carry all of it: the rest lies at your feet.")
+	return true
+
+
 ## E on a bare pit with pieces in it: take the last one out once cool.
 ## Returns {} when the pit holds none.
 static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
@@ -589,7 +603,7 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var fired := str(p.get("fired", ""))
 	var got: Array = [st.duplicate(true)] if fired == "" else fired_stacks(st, fired == "cracked", piece_level(p))
 	for g in got:
-		if a.give_stack(pid, (g as Dictionary).duplicate(true)) == 0:
+		if not hand_over(a, pid, g):
 			return a._fail(pid, a._room_for(pid, g["item"]))
 	list.remove_at(list.size() - 1)
 	if list.is_empty():

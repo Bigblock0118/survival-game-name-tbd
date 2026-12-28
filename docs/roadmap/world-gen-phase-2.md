@@ -66,7 +66,7 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Save version 29.
      Tests in `tests/smoke_map_span.gd`.
    - **Faster region building, first draft, on `claude/worldgen-threaded-regions` (chosen by Block, 2026-12-17, as the next step):** a region took about 2.3 s on the main thread (0.7 s of column data, 1.6 s placing its trees, plants and things) plus up to 0.3 s finding rock carvings, a pause each time a player came near new land.
-     Now regions within `keep_m` + 320 m of a player are queued nearest first (`VoxelWorld.queue_regions_near`, every 5 s from the authority) and made a little each frame (`VoxelWorld.step_regions`, 3 ms a frame, `GameAuthority.REGION_BUDGET_MS`): the column data on worker threads without waiting (`WorldGenerator.start_region`), then the entities a few chunk columns a frame (`step_job`), then one outcrop's carvings a frame.
+     Now regions within `keep_m` + 512 m (320 m until question 3450) of a player are queued nearest first (`VoxelWorld.queue_regions_near`, every 5 s from the authority) and made a little each frame (`VoxelWorld.step_regions`, 3 ms a frame, `GameAuthority.REGION_BUDGET_MS`): the column data on worker threads without waiting (`WorldGenerator.start_region`), then the entities a few chunk columns a frame (`step_job`), then one outcrop's carvings a frame.
      A region made this way is exactly the one made at once (checked).
      If a player gets within `keep_m` + 128 m, or anything touches a column of it, before it is done, it is finished at once as before.
      `surface_block_y` skips chunks of only air.
