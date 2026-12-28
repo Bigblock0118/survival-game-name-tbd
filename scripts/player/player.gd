@@ -105,6 +105,7 @@ var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
 var _wind_where: Dictionary = {}   # Weather.place here (rechecked with _wind_open)
 var feedback: ActionFeedback
+var _kick := Vector2.ZERO   # your blow's dip and roll of the view (HitFeel), radians
 var hand_join: HandJoinView   # a piece held up and worked in the hands (HandMoves; Block, question 109101)
 
 
@@ -135,6 +136,7 @@ func setup(a: GameAuthority, w: VoxelWorld, e: EntityManager) -> void:
 	feedback = ActionFeedback.new()
 	add_child(feedback)
 	feedback.setup(camera)
+	feedback.kicked.connect(_set_kick)
 	hand_join = HandJoinView.new()
 	camera.add_child(hand_join)
 
@@ -153,7 +155,15 @@ func eye_position() -> Vector3:
 
 
 func look_dir() -> Vector3:
-	return -camera.global_transform.basis.z
+	var dir := -camera.global_transform.basis.z
+	if _kick.x != 0.0:   # a blow's dip is only seen: the aim stays where it was
+		dir = dir.rotated(global_transform.basis.x.normalized(), -_kick.x)
+	return dir
+
+
+func _set_kick(angles: Vector2) -> void:
+	_kick = angles
+	_aim_camera()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -492,7 +502,7 @@ func set_sway(s: Vector2) -> void:
 
 func _aim_camera() -> void:
 	var k := _flinch_t * _flinch_t
-	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x, 0, _flinch.y * k + sway.y)
+	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x + _kick.x, 0, _flinch.y * k + sway.y + _kick.y)
 
 
 ## Thrown a little by a hit (Knockback): the push joins the body's velocity, and

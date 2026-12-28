@@ -48,6 +48,17 @@ var _arms_aimed := false  # a baked motion has turned the FpHands forearms
 var _blend_from := Transform3D.IDENTITY
 var _blend_arms := {}
 var _blending := false
+## The blow on its way (HitFeel): a swing's result, waiting for the motion's
+## impact; asked of a co-op host, waiting for its answer.
+var _pending: Array = []   # [] or [result, target]
+var _awaiting := false
+var _whooshed := false
+var _hit_stop := 0.0       # seconds the tool stays stopped on what it hit
+var _kick_t := -1.0        # seconds since the blow that dipped the view; -1 = still
+var _kick_amp := Vector2.ZERO   # (dip, roll), radians
+var _later: Array = []     # other players' blows: [seconds left, result, target]
+## The view's kick from your own blow, (dip, roll) in radians (Player).
+signal kicked(angles: Vector2)
 
 
 func setup(camera: Camera3D) -> void:
@@ -63,6 +74,7 @@ func setup(camera: Camera3D) -> void:
 		"whiff": _synth(0.12, 0.3, 30.0, 0.0, 0.0, false),
 		"hurt": _synth(0.28, 0.12, 13.0, 68.0, 0.75, false),   # taking a hit (HurtEffects)
 		"heartbeat": _synth_heart(),                            # low health (HurtEffects)
+		"swoosh": HitFeel.whoosh(),                             # a tool coming down
 	}
 	for i in 8:
 		var p := AudioStreamPlayer3D.new()
@@ -423,6 +435,10 @@ func _material(look: Array) -> Material:
 func play_motion(motion: String, seconds: float) -> void:
 	if not ActionMotions.has_motion(motion):
 		return
+	_land(false)   # a blow still on its way lands before the next motion
+	_awaiting = false
+	_whooshed = false
+	_hit_stop = 0.0
 	_end_throw()
 	_blending = _motion != "" and _tool_pivot != null
 	if _blending:
@@ -485,9 +501,19 @@ func current_motion() -> String:
 
 func _process(delta: float) -> void:
 	_pose_join(delta)
+	_step_blows(delta)
 	if _motion == "" or _tool_pivot == null:
 		return
-	_motion_t += delta / maxf(0.05, _motion_len) * (-1.0 if _rewind else 1.0)
+	var held := minf(_hit_stop, delta)   # stopped on the contact
+	_hit_stop -= held
+	_motion_t += (delta - held) / maxf(0.05, _motion_len) * (-1.0 if _rewind else 1.0)
+	var hit := ActionMotions.impact(_motion)
+	if not _whooshed and not _pending.is_empty() and _motion_t >= hit * 0.45 and HitFeel.of(_motion).get("whoosh", false):
+		_whooshed = true
+		play("swoosh", (_pending[1] as Dictionary).get("position", Vector3.ZERO), -14.0)
+	if not _pending.is_empty() and _motion_t >= hit:
+		_motion_t = hit   # the contact is seen, however long the frame was
+		_land(true)
 	if _hold_at >= 0.0:
 		_motion_t = minf(_motion_t, _hold_at)
 	if _motion_t >= 1.0 or (_rewind and _motion_t <= 0.0):
@@ -622,16 +648,71 @@ func swing(duration: float) -> void:
 
 
 ## React to an authority result for a swing (or a scoop, kind "scoop") at
-## `target`: the motion for the held tool and the result's action.
+## `target`: the motion for the held tool and the result's action. The sounds
+## and chips come when the tool arrives (HitFeel).
 func on_swing(res: Dictionary, target: Dictionary, duration: float, kind := "swing") -> void:
+	if res.get("reason", "") == "rate" and _motion != "":
+		return   # asked again too soon: the swing in the air carries on
 	if not res.get("stop", false):   # a held action stopped (HeldStop): the hands stay at rest
 		play_motion(ActionMotions.pick(_tool_id, kind, str(res.get("action", ""))), duration)
-	if not res.get("pending", false):   # co-op client: effects come with the host's answer
+	if res.get("pending", false):   # co-op client: effects come with the host's answer
+		_awaiting = _motion != ""
+	elif _motion != "" and HitFeel.waits(res) and res.get("reason", "") != "rate":
+		_pending = [res, target]
+	else:
 		effects(res, target)
 
 
-## Sounds and chips for an authority result (on_swing, or the co-op host's
-## answer to a swing sent from a client).
+## The co-op host's answer to a swing this client is making: it lands with
+## the motion, or at once when the tool has already got there.
+func answer(res: Dictionary, target: Dictionary) -> void:
+	var waited := _awaiting
+	_awaiting = false
+	if waited and _motion != "" and HitFeel.waits(res):
+		_pending = [res, target]   # _process lands it, at once if it is late
+	else:
+		effects(res, target)
+
+
+## Another player's blow, `seconds` from now as their body gets there.
+func later(seconds: float, res: Dictionary, target: Dictionary) -> void:
+	if seconds <= 0.0 or not HitFeel.waits(res):
+		effects(res, target)
+	else:
+		_later.append([seconds, res, target])
+
+
+## Your own blow arrives: its sounds and chips, and on something solid (and
+## `felt`: the tool is still there to stop) the hit stop and the view's kick.
+func _land(felt: bool) -> void:
+	if _pending.is_empty():
+		return
+	var res: Dictionary = _pending[0]
+	var target: Dictionary = _pending[1]
+	_pending = []
+	effects(res, target)
+	if not felt or not HitFeel.solid(res):
+		return
+	var f := HitFeel.of(_motion)
+	_hit_stop = float(f.get("stop_ms", 0.0)) / 1000.0
+	_kick_amp = Vector2(-deg_to_rad(float(f.get("dip_deg", 0.0))), deg_to_rad(float(f.get("roll_deg", 0.0))))
+	_kick_t = 0.0
+
+
+func _step_blows(delta: float) -> void:
+	if _kick_t >= 0.0:
+		_kick_t += delta
+		kicked.emit(_kick_amp * HitFeel.spring(_kick_t))
+		if _kick_t >= HitFeel.KICK_S:
+			_kick_t = -1.0
+	for i in range(_later.size() - 1, -1, -1):
+		_later[i][0] -= delta
+		if float(_later[i][0]) <= 0.0:
+			var blow: Array = _later.pop_at(i)
+			effects(blow[1], blow[2])
+
+
+## Sounds and chips for an authority result, at the moment of the blow.
 func effects(res: Dictionary, target: Dictionary) -> void:
 	var at: Vector3 = target.get("position", Vector3.ZERO)
 	var normal := Vector3(target.get("normal", Vector3i.UP))

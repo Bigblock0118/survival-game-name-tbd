@@ -373,7 +373,7 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 		"request_throw":
 			thrown_views.show_throw(local_pid, res)
 		"request_swing", "request_scoop":
-			player.feedback.effects(res, args[0])
+			player.feedback.answer(res, args[0])
 		"request_place":
 			# Most ways of placing answer without a "position" (a script
 			# error on the client at every such place; the bug hunt,
@@ -398,11 +398,11 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 ## the motion on their body (ActionMotions), and the sounds and chips at what
 ## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
-	remote_players.act(pid, method, res)
+	var lands := remote_players.act(pid, method, res)   # seconds till their tool gets there
 	if method == "request_throw":
 		thrown_views.show_throw(pid, res)
 	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
-		player.feedback.effects(res, target)
+		player.feedback.later(lands, res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
 		player.feedback.play("place", res["position"], -4.0)
 

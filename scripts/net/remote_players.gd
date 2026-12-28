@@ -197,13 +197,13 @@ func _set_held(root: Node3D, item_id: String, pigment: String) -> void:
 
 ## `pid` did something visible (NetSession's `acted`): play its motion on
 ## their body, picked from what they hold and the host's result.
-func act(pid: int, method: String, res: Dictionary = {}) -> void:
+func act(pid: int, method: String, res: Dictionary = {}) -> float:
 	var s: Dictionary = _shown.get(pid, {})
 	if s.is_empty():
-		return
+		return 0.0
 	if method == "request_emote":
 		_emote(s, str(res.get("emote", "")) if res.get("ok", false) else "")
-		return
+		return 0.0
 	if method == "request_throw_ready":
 		if res.get("ok", false) and bool(res.get("on", false)):
 			_begin_motion(s, "throw")
@@ -211,13 +211,13 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 			s["raised"] = 0.0
 		else:
 			_lower(s)
-		return
+		return 0.0
 	if method == "request_throw" and not res.get("ok", false):
 		_lower(s)
-		return
+		return 0.0
 	if method == "request_throw" and str(res.get("action", "")) == "throw":
 		_let_fly(s)
-		return
+		return 0.0
 	var kind: String = KIND_OF.get(method, "swing")
 	var held := str(s.get("held", ""))
 	if kind == "throw":
@@ -229,6 +229,7 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 			s["rig"] = PlayerRig.new_state()
 		(s["rig"] as Dictionary)["worked_s"] = 0.0   # working a workpiece: crouch
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
+	return float(s["motion_len"]) * ActionMotions.impact(motion)
 
 
 ## Their arm, drawn back or about to be, throws: on from the wait, or from
