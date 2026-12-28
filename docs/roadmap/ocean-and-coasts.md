@@ -178,3 +178,13 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
   Tried on his graphics card and approved (Kyle, 2026-12-28: "under water looks good").
   In a river the lines in the water lie along the flow and stay put in the world when you turn your head (asked for by Kyle, 2026-12-28: "when i spin the lines in teh water spin as well they should follow the flow of the water").
   How far you see and how fast it darkens are tuning numbers, question 104901.
+
+## Better sea life models (asked for by Kyle, 2026-12-28)
+
+- **Better models for the sea's animals (asked for by Kyle, 2026-12-28: "we need better models for a lot of the sea life").**
+  Eighteen animals are now small-voxel models in the real animal's shape and markings (`docs/design/textures-and-models.md`), first draft on main (pull request 1108).
+  Kyle saw before and after pictures ("way better" on the squid, "better" on the whales, seals and otter) and asked for more work on the white-beaked dolphin, the basking shark ("work on this a lot"), both seals and the walrus, which were worked over again (Kyle on the grey seal: "10/10").
+  The whales surfacing offshore, a plain grey cone before (Kyle: "the model is horrible"), are the new minke whale and a new fin whale.
+- **All shellfish and shells bigger (asked for by Kyle, 2026-12-28: "make all the shellfish and shells bigger").**
+  About twice the size, with fewer to a bed; the food they give is unchanged (`docs/design/sea-life.md`; Kyle on the pictures: "both are nice"), first draft on main (pull request 1108).
+- Next step: Kyle looks at both in the game on his PC.

@@ -603,22 +603,20 @@ func _build_help() -> void:
 
 func _build_pause() -> void:
 	_pause = PanelContainer.new()
-	_pause.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.9)))
+	MenuSkin.dress(_pause, Color(0.05, 0.05, 0.04, 0.9))
 	_pause.set_anchors_preset(Control.PRESET_CENTER)
-	_pause.custom_minimum_size = Vector2(260, 0)
+	_pause.custom_minimum_size = Vector2(290, 0)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	_pause.add_child(box)
-	var title := Label.new()
-	title.text = "Paused"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	box.add_child(UiStyle.title("Paused"))
 	# Main menu and Quit game save first (main._leave_game).
-	for pair in [["Resume", resume_pressed], ["Co-op...", coop_pressed], ["Save (F5)", save_pressed],
-			["Load last save (F9)", load_pressed], ["Main menu", menu_pressed], ["Quit game", quit_pressed]]:
+	for pair in [["Resume", resume_pressed, "resume"], ["Co-op...", coop_pressed, "coop"], ["Save (F5)", save_pressed, "save"],
+			["Load last save (F9)", load_pressed, "reload"], ["Main menu", menu_pressed, "home"], ["Quit game", quit_pressed, "quit"]]:
 		var b := Button.new()
 		b.text = pair[0]
 		b.pressed.connect(pair[1].emit)
+		UiStyle.menu_button(b, pair[2])
 		box.add_child(b)
 		if pair[0] == "Co-op...":
 			# Host only, while hosting (Block, question 88).
@@ -626,6 +624,7 @@ func _build_pause() -> void:
 			_world_pause_btn.text = "Pause for everyone"
 			_world_pause_btn.pressed.connect(world_pause_pressed.emit)
 			_world_pause_btn.visible = false
+			UiStyle.menu_button(_world_pause_btn, "coop")
 			box.add_child(_world_pause_btn)
 		if pair[0] == "Resume":
 			# Graphics, sound, accessibility (units, HUD size) and gameplay
@@ -633,20 +632,26 @@ func _build_pause() -> void:
 			var ob := Button.new()
 			ob.text = "Options..."
 			ob.pressed.connect(open_options)
+			UiStyle.menu_button(ob, "options")
 			box.add_child(ob)
 			# Esc → Report a bug... (F8 too; Block, 2026-12-23): saved on
 			# this PC only (BugReport).
 			var bb := Button.new()
 			bb.text = "Report a bug..."
 			bb.pressed.connect(open_bug_report)
+			UiStyle.menu_button(bb, "bug")
 			box.add_child(bb)
 	_pause.visible = false
 	_root.add_child(_pause)
 	options = OptionsPanel.new()
-	options.closed.connect(func(): _pause.visible = _paused)
+	options.closed.connect(func():
+		_pause.visible = _paused
+		_center_pause())   # the menu look may have changed its size
 	_root.add_child(options)
 	bug_report = BugReportPanel.new()
-	bug_report.closed.connect(func(): _pause.visible = _paused)
+	bug_report.closed.connect(func():
+		_pause.visible = _paused
+		_center_pause())   # the menu look may have changed its size
 	_root.add_child(bug_report)
 
 
@@ -1041,6 +1046,7 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 		return
 	_actions_key = key
 	for c in _actions.get_children():
+		_actions.remove_child(c)   # at once: counted with the new ones, they made the box jump up for a frame
 		c.queue_free()
 	for a in actions:
 		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
