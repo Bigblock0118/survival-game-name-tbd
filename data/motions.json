@@ -397,5 +397,28 @@
 			[0.7, [-0.2, -0.08, -0.26], [-92, 10, 10], {"hand_l": [-0.68, -0.04, 0.02], "arm_l": [-0.8, -0.26, 0.3]}],
 			[0.86, [-0.08, -0.06, -0.1], [-34, 4, 4]]
 		]
+	},
+	"camp_life": {
+		"_about": "The small things a band's people do (PeopleLife; asked for by Block, 2026-12-28). blink: every min_s to max_s real seconds, shut and open over len_s. look: within player_m of a player's eyes the head turns to them, at most yaw_deg to a side and pitch_deg up or down, not past behind_deg; else a glance at the fire, a neighbour within near_m or straight ahead for glance_min_s to glance_max_s. work: within sit_m of the fire they may sit, stir or tend (tend only within tend_m). poses: {joint: [x, y, z] degrees from rest} laid over walking or standing, \"crouch\": true starting from the crouch stance. roles: what each carries away from the fire and picks from beside it; spear names the one that role holds. props: the items drawn. shadow: the soft disc under their feet.",
+		"blink": {"min_s": 3.0, "max_s": 6.0, "len_s": 0.12},
+		"look": {"player_m": 5.0, "near_m": 4.5, "yaw_deg": 70, "pitch_deg": 30, "behind_deg": 120, "turn": 5.0, "glance_min_s": 2.5, "glance_max_s": 6.0},
+		"work": {"sit_m": 2.2, "tend_m": 1.85, "stir_s": 1.8, "stir_deg": 7, "stir_stick_m": 0.55, "pot_at": [-0.14, 0, 0.55], "poke_s": 2.4, "poke_deg": 12, "feed_s": 9.0, "poke_stick_m": 0.85},
+		"poses": {
+			"spear": {"shoulder_r": [-10, 0, -5], "elbow_r": [-68, 0, 0]},
+			"basket": {"shoulder_l": [-18, 0, -11], "shoulder_r": [-18, 0, 11], "elbow_l": [-70, 0, 0], "elbow_r": [-70, 0, 0]},
+			"stir": {"crouch": true, "torso": [22, 0, 0], "shoulder_r": [-58, 0, 6], "elbow_r": [-30, 0, 0], "shoulder_l": [-42, 0, -4], "elbow_l": [-45, 0, 0]},
+			"tend": {"crouch": true, "torso": [22, 0, 0], "shoulder_r": [-48, 0, 4], "elbow_r": [-28, 0, 0], "shoulder_l": [-42, 0, -4], "elbow_l": [-45, 0, 0]}
+		},
+		"roles": {
+			"hunter": {"carry": "spear", "fire": ["sit", "tend", "sit"]},
+			"fisher": {"carry": "spear", "spear": "leister", "fire": ["sit", "tend", "sit"]},
+			"gatherer": {"carry": "basket", "fire": ["stir", "sit", "stir"]},
+			"elder": {"fire": ["sit", "sit", "stir"]},
+			"smith": {"none": true},
+			"trader": {"none": true}
+		},
+		"default_role": {"fire": ["sit", "tend", "stir"]},
+		"props": {"spear": "stone_tipped_spear", "basket": "grass_basket", "pot": "clay_pot"},
+		"shadow": {"radius_m": 0.38, "alpha": 0.34, "sit_wide": 1.5, "far_m": 35.0}
 	}
 }

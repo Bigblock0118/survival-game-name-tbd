@@ -374,6 +374,7 @@ func _deep(at: Vector3) -> bool:
 func _build(pid: int, p: Dictionary, inv: Dictionary, body: String, look: Dictionary = {}) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Player%d" % pid
+	root.add_to_group(PeopleLife.PLAYER_BODIES)   # a band's people look up at them
 	var worn := Inventory.worn_ids(inv)
 	worn["mats"] = Clothing.worn_materials(inv)
 	worn["tints"] = PlayerModel.worn_tints(inv)
