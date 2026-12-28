@@ -169,6 +169,16 @@ static func _dies(a: GameAuthority, pid: int, id: int, e: Dictionary, res: Dicti
 	a.feedback.emit(pid, "You killed %s. What they carried lies where they fell." % nm)
 
 
+## True when the crosshair box should sit low so it doesn't cover the face of
+## `e`: a bandit, or a person in a fight, within 3 m of `from` (Kyle's GPU try
+## of PR 1034: at arm's length the box hid the bandit's face).
+static func box_low(e: Dictionary, from: Vector3) -> bool:
+	if not (str(e.get("type", "")) == "bandit" or (is_person(e) and in_fight(e))):
+		return false
+	var p: Vector3 = e.get("pos", Vector3.INF)
+	return p.distance_to(from) <= 3.0
+
+
 static func name_of(e: Dictionary) -> String:
 	if str(e.get("type", "")) == "bandit":
 		return "the ash-marked bandit"
@@ -354,7 +364,7 @@ static func _try_strike(a: GameAuthority, e: Dictionary, pid: int) -> void:
 		PlayerSurvival.die(a, pid, "bandit" if str(e.get("type", "")) == "bandit" else "person")
 		_calm(a, e, pid)
 		return
-	a.feedback.emit(pid, "%s strikes you with a %s (health %d)." % [nm.capitalize() if nm.begins_with("the") else nm,
+	a.feedback.emit(pid, "%s strikes you with a %s (health %d)." % [nm.left(1).to_upper() + nm.substr(1),
 		ItemDefs.item_name(w).to_lower(), roundi(Survival.health(v))])
 
 
