@@ -204,8 +204,10 @@ static func describe(st: Dictionary) -> PackedStringArray:
 		lines.append("Work speed %s from quality" % Percent.of(tool_speed(q)))
 	if st.has("dur") and d.has("wear"):
 		# Worn things count game hours of wear (GearWear), not uses.
-		lines.append("Condition %d%%: about %d game hours of wear left (%s from quality)" % [roundi(Durability.fraction(st) * 100.0),
-			int(st["dur"]), Percent.of(float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"])))])
+		var cap := Mending.max_cond(st)
+		var best := ("; best condition %s" % Percent.of(cap)) if cap < 0.999 else ""
+		lines.append("Condition %d%%: about %d game hours of wear left (%s from quality%s)" % [roundi(Durability.fraction(st) * 100.0),
+			int(st["dur"]), Percent.of(float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"]))), best])
 	elif st.has("dur"):
 		lines.append("Durability %d / %d uses (%s from quality)" % [int(st["dur"]), Durability.max_of(st),
 			Percent.of(float(Durability.max_of(st)) / maxf(1.0, Durability.base_of(st["item"])))])
