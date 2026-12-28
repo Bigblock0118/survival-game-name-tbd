@@ -8,6 +8,9 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `AnimalGroups`
 - `Animals`
 - `AnimalSenses`
+- `BandRaids` (a band warning, then raiding a player's stores with its own people; questions 2270, 2272, 2273)
+- `BanditCamps` (rare camps of the ash-marked: a cold fire, a stash of good things, guards who set on a player coming close; Kyle, 2026-12-28)
+- `Bandits` (the ash-marked: groups that follow a player out in the wilds, then attack and rob them; Kyle, 2026-12-28)
 - `Beams`
 - `BeeNests` (the wild nest opened with an axe or adze, comb with bee grubs, kept hive caps, felled bee trees, honey drained from comb)
 - `Belt`
@@ -37,6 +40,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `DryStone` (rubble fitted by hand as dry stone cells that don't slump; fireclay bricks laid in lime mortar as brick wall)
 - `Emotes`
 - `Felling`
+- `Fighters` (people who fight: struck along the look line, chasing, striking with their weapon, fleeing, yielding; questions 2265, 2271, 2273)
 - `FireBurns`
 - `FireClear` (items never lie on a lit campfire: drops slide off past its edge, no tidy spot on one; finding 26)
 - `FireHardening`

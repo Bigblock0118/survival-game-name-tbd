@@ -321,7 +321,7 @@
 			"id": "people",
 			"title": "Other people",
 			"tab": "mechanics",
-			"about": "The bands you meet and trade with, and playing with friends.",
+			"about": "The bands you meet and trade with, the ash-marked bandits, and playing with friends.",
 			"takes": [
 				"coop_chapter"
 			],
@@ -331,7 +331,9 @@
 				"coop",
 				"pvp",
 				"text_chat",
-				"emotes"
+				"emotes",
+				"band_quarrels",
+				"ash_marked"
 			]
 		},
 		{
@@ -690,6 +692,8 @@
 		"action_motions": "How your hands and body move as you work.",
 		"updates": "Updating the game, and what happens to your saved worlds.",
 		"mods": "Adding mods from a folder: new items, recipes and guide pages.",
-		"bug_reports": "Saving a bug report with a screenshot, and sending it to us."
+		"bug_reports": "Saving a bug report with a screenshot, and sending it to us.",
+		"band_quarrels": "Fighting a band's people, what it costs, and raids on your stores.",
+		"ash_marked": "The ash-marked bandits: who they are, when they come, the warning, fighting them and their rare camps."
 	}
 }

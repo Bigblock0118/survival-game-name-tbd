@@ -462,7 +462,8 @@ static func cause_text(cause: String) -> String:
 	if cause.begins_with(Pvp.CAUSE):
 		return Pvp.cause_text(cause)   # killed by another player (PvP, Kyle)
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
-		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke"}.get(cause, cause)
+		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke",
+		"bandit": "the ash-marked (bandits)", "person": "a band's people (you fought them)"}.get(cause, cause)
 
 
 static func hotbar_addrs(inv: Dictionary) -> Array:

@@ -180,6 +180,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
+	Fighters.validate(errors)   # data/fighting.json (fighting people and bandits, Kyle, 2026-12-28)
 	DataRefs.new().validate(db, errors, Settlements.data())
 	Pvp.validate(db["survival"], errors)   # PvP numbers (Kyle, 2026-12-28)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)

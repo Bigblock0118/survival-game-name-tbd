@@ -79,6 +79,8 @@ const FORWARDED := {
 	"debug_set_block_prank": [TYPE_BOOL],   # PRANK: remove before release (Kyle, 2026-12-24); any player can flip it, the last change wins (Kyle, 2026-12-24)
 	"debug_set_god": [TYPE_BOOL],
 	"debug_strand_whale": [],
+	"debug_bandits": [],
+	"debug_bandit_camp": [],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -504,6 +506,14 @@ func debug_set_god(_pid: int, on: bool) -> void:
 
 func debug_strand_whale(_pid: int) -> void:
 	_send("debug_strand_whale", [])
+
+
+func debug_bandits(_pid: int) -> void:
+	_send("debug_bandits", [])
+
+
+func debug_bandit_camp(_pid: int) -> void:
+	_send("debug_bandit_camp", [])
 
 
 func debug_set_weather(_pid: int, kind: String) -> void:

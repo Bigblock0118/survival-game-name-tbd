@@ -108,3 +108,7 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - Resettling (Block, question 102602 (b)): an abandoned camp counts `empty_winters` across winter turns; once it reaches `resettle_winters` and no player has structures, lit fires, paint, storage or tilled ground within `resettle_clear_m`, a fresh small band (`resettle_people`, bumped `band_gen`, cleared goodwill/met/brought/raids) moves in, restores the base lean-tos and beds, relights the fire (`Settlements.keep_fire`), and brings smoke back (`BandSmoke`).
 - Raids hook: `SettlementGrowth.mark_raided(a, sid, severity)` (host only) halves stores, removes people, and abandons the camp if below `min_people`; raids themselves are not built yet (questions 2270 to 2275).
 - Tests: `tests/smoke_settlement_growth.gd` (step `smoke_settlement_growth`).
+## Fighting and raids
+
+- Since the bandits pack (first draft on branch `claude/project-thread-0youec`, pull request 1034; Block's answers to questions 2265 and 2270 to 2275), a band's people can be struck, fight back and flee, a person killed stays dead (`dead` in the record), and a band raids a player's stores after a warning: `docs/design/fighting-and-bandits.md`.
+- A person in a fight (`fight` set) is moved by `Fighters`, not `_walk_on`, and won't trade; raiders (`raid` set) are left out of the camp's own people in `Settlements.step` and `_come_out`.
