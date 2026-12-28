@@ -180,7 +180,7 @@ func _record() -> Dictionary:
 func refresh() -> void:
 	var e := authority.entities.get_entity(person_id)
 	var rec := _record()
-	if str(e.get("type", "")) != Settlements.TYPE or rec.is_empty() or not authority.players.has(pid) \
+	if not Settlements.trades(e) or rec.is_empty() or not authority.players.has(pid) \
 			or (authority.players[pid]["pos"] as Vector3).distance_to(Settlements.pos_at(e, authority.clock.hours)) > float(Settlements.cfg("people").get("reach_m", 3.5)) + 2.5:
 		finished.emit()
 		return

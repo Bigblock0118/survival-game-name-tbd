@@ -327,6 +327,7 @@
 			],
 			"pages": [
 				"people",
+				"traders",
 				"settlement_growth",
 				"coop",
 				"pvp",
@@ -679,6 +680,7 @@
 		"drive_parts": "Crown gears and upright shafts, the flywheel, the full-bin trip, leather belts and the treadwheel.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
+		"traders": "The walking traders who bring copper and salt, and when to meet them.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"settlement_growth": "How supplied bands grow with specialists and extra shelters, and how neglected camps shrink or move away.",
 		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
