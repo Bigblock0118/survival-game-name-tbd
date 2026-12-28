@@ -152,7 +152,7 @@ static func _box(t) -> void:
 
 static func _keys(t) -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/main.gd")
-	t.check(src.contains("KEY_T:") and src.contains("event.shift_pressed") and src.contains("_open_chat()") and src.contains("chat_box.close()"),
+	t.check(src.contains("\"chat\":") and src.contains("event.shift_pressed") and src.contains("_open_chat()") and src.contains("chat_box.close()"),
 		"chat: T opens the chat line, Shift+T is the debug hour skip, and opening a panel shuts the chat (question 3230)")
 	t.check(src.contains("player.input_enabled = false\n\tchat_box.open()"), "chat: the player stands still while typing")
 	t.check(HUD.HELP.contains("Chat ") and HUD.HELP.contains("Shift+T +1 hour"), "chat: the F1 help lists the chat and the moved debug key")

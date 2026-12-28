@@ -4,6 +4,7 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
 
 - Asked for by Block (question 421, 2026-12-18): grown goats and sheep can be driven with drive fences into a pit or a hurdle pen and kept.
   First draft, branch `claude/project-thread-d7t0ds`; numbers in `data/animals.json` "drive_fences"; code in `Herding` (host only).
+- **Aurochs too** (Block, question 1323 (c); pull request 1064): everything below holds for grown aurochs as well, whose pits must lie in the wildwood instead of on hill ground (`docs/design/cattle.md`).
 - **Fences turn them.** `goat` and `sheep` are in `turns`, so a drive fence stops them like deer and boar (`Animals.fenced_off`): they slide along it, so two arms in a V funnel a frightened herd.
 - **Over an edge.** A herd running in panic with its hunter close behind runs straight over a cliff that lies that way, and the rest of the herd follow the first ones down (Block, question 3293; `AnimalFalls`, `docs/design/falls.md`): fence arms leading to the edge keep it from turning aside.
 - **Pits.** `pit_cover` can catch goats and sheep, but `only_driven` species are caught only when two fence arms meet at the pit (`Traps.driven_catch`, and then 4 times as often like deer).
@@ -14,4 +15,4 @@ Part of "Current design" in `CLAUDE.md`. This is how the game works right now: a
   If `Husbandry.pen_of` says it is shut in a closed pen of at least `pen_min_cells` cells bounded by at least `min_barriers` pieces (`Herding.barriers_of`: a hollow with no fence round it never counts), it and every wild grown goat and sheep in that pen become kept animals of the nearest player within `owner_m` (`Herding.keep`: `fed` 0.4, health 80, adult).
   Young ones aren't driven: they are grabbed by hand.
 - Co-op: runs on the host's animal step; the pit uses the ordinary E on a trap, so no new `request_*`.
-- Open: questions 1320 to 1323 (steering toward a gap, settling time, hauling cost, other species); question 1324 (pit take) is answered.
+- Questions 1320 to 1324 are all answered (`docs/questions/q1320-herding-drive-fences.md`).
