@@ -275,6 +275,7 @@
 				"husbandry",
 				"herding",
 				"cattle",
+				"draft_animals",
 				"dogs",
 				"dairy"
 			]
@@ -327,6 +328,7 @@
 			],
 			"pages": [
 				"people",
+				"traders",
 				"settlement_growth",
 				"coop",
 				"pvp",
@@ -344,6 +346,7 @@
 				"worlds",
 				"your_look",
 				"settings",
+				"keys",
 				"action_motions",
 				"updates",
 				"mods",
@@ -656,6 +659,7 @@
 		"husbandry": "Catching young animals, carrying them, keeping goats and sheep, and manure.",
 		"herding": "Driving wild goats, sheep and aurochs with drive fences into hill pits or closed pens to keep them.",
 		"cattle": "Turning wild aurochs into cattle: catching, feeding, breeding tamer calves, and cow milk.",
+		"draft_animals": "Leading goats, sheep and cattle on a halter, yoking an ox and hitching it to a sledge.",
 		"dogs": "Raising a wolf pup into a dog, telling it to follow or stay, its warnings, fights and feeding.",
 		"dairy": "Milk souring, curds and whey, and pressing and aging cheese.",
 		"panning": "Panning stream gravel for copper grains, and reading their colour.",
@@ -678,6 +682,7 @@
 		"drive_parts": "Crown gears and upright shafts, the flywheel, the full-bin trip, leather belts and the treadwheel.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
+		"traders": "The walking traders who bring copper and salt, and when to meet them.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"settlement_growth": "How supplied bands grow with specialists and extra shelters, and how neglected camps shrink or move away.",
 		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
@@ -687,6 +692,7 @@
 		"worlds": "The start screen: continuing, starting and loading worlds.",
 		"your_look": "The character creator, chosen once for each world.",
 		"settings": "Options, sound and where the controls are listed.",
+		"keys": "Moving any key the game uses in play to another one.",
 		"action_motions": "How your hands and body move as you work.",
 		"updates": "Updating the game, and what happens to your saved worlds.",
 		"mods": "Adding mods from a folder: new items, recipes and guide pages.",
