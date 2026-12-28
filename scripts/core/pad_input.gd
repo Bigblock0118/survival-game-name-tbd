@@ -312,6 +312,46 @@ func step(state: Dictionary, delta: float, captured: bool) -> void:
 		_scroll_by(shape(right, dz, 1.0).y, delta)
 
 
+## A hotbar_wheel button still down: open the wheel after hotbar_hold_s, then
+## let the right stick point. A menu opening, or the wheel closing itself,
+## ends it with what was held kept.
+func _step_hold(delta: float, captured: bool, stick: Vector2) -> void:
+	if _hold == "":
+		return
+	if not captured or (_wheel_open != null and (not is_instance_valid(_wheel_open) or not _wheel_open.is_open())):
+		_drop_hold()
+		return
+	if _wheel_open == null:
+		_hold_t += delta
+		var wheel := _wheel()
+		if _hold_t < float(cfg.get("hotbar_hold_s", 0.3)) or wheel == null or not wheel.can_open():
+			return
+		wheel.open(_hold)
+		_wheel_open = wheel
+	_wheel_open.aim(stick)
+
+
+## Forget the held wheel button: no tap, no change of hotbar slot.
+func _drop_hold() -> void:
+	if _wheel_open != null and is_instance_valid(_wheel_open):
+		_wheel_open.close(false)
+	_wheel_open = null
+	_hold = ""
+
+
+func _wheel() -> HotbarWheel:
+	if test_wheel != null:
+		return test_wheel
+	return get_tree().get_first_node_in_group(HotbarWheel.GROUP) as HotbarWheel if is_inside_tree() else null
+
+
+func _panel() -> InventoryPad:
+	var p := test_panel
+	if p == null and is_inside_tree():
+		p = get_tree().get_first_node_in_group(InventoryPad.GROUP) as InventoryPad
+	return p if p != null and p.takes_pad() else null
+
+
 ## Let go of everything the pad holds down (a pad unplugged, the node leaving).
 func release_all() -> void:
 	_layer_down = false   # no tap of the layer button's own binding on the way out
@@ -405,46 +445,6 @@ func _release(n: String) -> void:
 			_send(tap, false)
 		return
 	_send(b, false)
-
-
-## A hotbar_wheel button still down: open the wheel after hotbar_hold_s, then
-## let the right stick point. A menu opening, or the wheel closing itself,
-## ends it with what was held kept.
-func _step_hold(delta: float, captured: bool, stick: Vector2) -> void:
-	if _hold == "":
-		return
-	if not captured or (_wheel_open != null and (not is_instance_valid(_wheel_open) or not _wheel_open.is_open())):
-		_drop_hold()
-		return
-	if _wheel_open == null:
-		_hold_t += delta
-		var wheel := _wheel()
-		if _hold_t < float(cfg.get("hotbar_hold_s", 0.3)) or wheel == null or not wheel.can_open():
-			return
-		wheel.open(_hold)
-		_wheel_open = wheel
-	_wheel_open.aim(stick)
-
-
-## Forget the held wheel button: no tap, no change of hotbar slot.
-func _drop_hold() -> void:
-	if _wheel_open != null and is_instance_valid(_wheel_open):
-		_wheel_open.close(false)
-	_wheel_open = null
-	_hold = ""
-
-
-func _wheel() -> HotbarWheel:
-	if test_wheel != null:
-		return test_wheel
-	return get_tree().get_first_node_in_group(HotbarWheel.GROUP) as HotbarWheel if is_inside_tree() else null
-
-
-func _panel() -> InventoryPad:
-	var p := test_panel
-	if p == null and is_inside_tree():
-		p = get_tree().get_first_node_in_group(InventoryPad.GROUP) as InventoryPad
-	return p if p != null and p.takes_pad() else null
 
 
 func _send(b: String, pressed: bool) -> void:
