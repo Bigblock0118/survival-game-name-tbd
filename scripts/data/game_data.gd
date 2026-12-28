@@ -606,6 +606,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
 	Footprints.validate(db, errors)
+	SnowTrails.validate(db, errors)
 	_validate_plants(db, errors)
 	_validate_animals(db, errors)
 	_validate_forms(db, errors)
