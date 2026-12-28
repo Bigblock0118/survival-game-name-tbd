@@ -1724,6 +1724,15 @@
 			"surfaces": {"stone": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"roofing_slate": {"name": "Roofing slates (split a slate slab into 4)", "input": "slate_slab", "output": "roofing_slate", "count": 4,
+			"kind": "steps", "tool": "", "skill": "hammer",
+			"_about": "Block, question 100701 (a), 2026-12-28: one slab splits into four thin slates, trimmed square, with no other item.",
+			"stages": [
+				{"verb": "Split the slab along its layers into four thin sheets", "tool": "knap", "hits": 6, "seconds": 0.9},
+				{"verb": "Trim each sheet square with a hammerstone", "tool": "knap", "hits": 6, "seconds": 0.9}],
+			"surfaces": {"stone": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"saddle_quern": {"name": "Saddle quern (chip a dish into a sandstone slab)", "input": "sandstone_slab", "output": "saddle_quern", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
