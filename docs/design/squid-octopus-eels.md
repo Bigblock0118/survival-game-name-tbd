@@ -14,7 +14,7 @@ All of it is a first draft, and every number is a draft until a playtest.
   The cloud is drawn by `InkClouds` (`scripts/entities/ink_clouds.gd`, in `WorldStart.surroundings`): it looks at inking animals within 40 m of the player four times a second, and when one turns to flee it leaves five dark boxes that swell and shrink away over six seconds.
   It is visual only and reads only entity state, so it works the same on co-op clients; one shared mesh and material, at most six clouds at once.
 - Squid ink is a paint (`paint` on the item in `data/items.json`): sepia, a brown-black water paint that fades in about eight days and washes off in rain, like Block's other water paints (`docs/design/paint.md`).
-- Models: the squid's mantle and fins are its tail and its arms its head (fish gait), drawn in its own coat (`surface.coat_veined_squid`); the octopus's eight arms are its legs, turned outward on inner pivots so the crab gait walks them (`surface.coat_curled_octopus`).
+- Models (`SeaModels`, Kyle, 2026-12-28; [textures-and-models.md](textures-and-models.md)): the squid's mantle and fins are its tail and its arms its head (fish gait); the octopus's eight arms are its legs, so the crab gait walks them.
   The art is made by `tools/items/squid_art.py`, which also writes the ink pool lying on the ground (`assets/models/voxel_items_squid.json`, `VoxelItems`) and its icon.
 
 ## The eels' run

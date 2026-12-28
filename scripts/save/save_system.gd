@@ -12,7 +12,7 @@ extends RefCounted
 ## is in docs/design/save-versions.md. Keep the line below a bare number: two
 ## branches that both write the next number then merge without a conflict, and
 ## CI checks that a bump is exactly one above main's (save_version.py).
-const VERSION := 116
+const VERSION := 117
 const QUICKSAVE := "user://saves/quicksave.sav"
 const AUTOSAVE := "user://saves/autosave.sav"
 
@@ -34,7 +34,7 @@ static func save_game(path: String, world: VoxelWorld, entities: EntityManager,
 	f.store_var(data)
 	var err := f.get_error()
 	f.close()
-	if err != OK:
+	if err != OK or not SaveCheck.written_whole(tmp):   # a compressed file is only written as it closes
 		DirAccess.remove_absolute(tmp)
 		return {"ok": false, "error": "Could not write %s" % path}
 	var bak := path + ".bak"
@@ -117,12 +117,19 @@ static func load_game(path: String, world: VoxelWorld, entities: EntityManager,
 			return {"ok": false, "error": "Could not read %s" % path}
 		data = f.get_var()
 		f.close()
+	if typeof(data) == TYPE_DICTIONARY and not _view_ok((data as Dictionary).get("player_view")):
+		return {"ok": false, "error": SaveCheck.DAMAGED}
 	var r := apply_snapshot(data, world, entities, authority, clock)
 	if r["ok"]:
 		r["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 		r["player_view"] = data["player_view"]
 		r["mods_note"] = Mods.save_note(data.get("mods", []))   # warn when the mods changed (question 82603)
 	return r
+
+
+## The camera a save keeps says at least where the player stood.
+static func _view_ok(pv: Variant) -> bool:
+	return pv is Dictionary and (pv as Dictionary).get("pos") is Vector3
 
 
 ## Where the local player stands in the save at `path`, or null when the
@@ -188,10 +195,9 @@ static func version_error(version: int) -> String:
 ## snapshot's seed (a client's own player); empty makes it round the start.
 static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 		authority: GameAuthority, clock: GameClock, mirror := false, near: Array = []) -> Dictionary:
-	if typeof(data) != TYPE_DICTIONARY:
-		return {"ok": false, "error": "The save file is damaged."}
-	if int(data.get("version", 0)) != VERSION:
-		return {"ok": false, "error": version_error(int(data.get("version", 0)))}
+	var why := SaveCheck.refusal(data)   # before anything is changed
+	if why != "":
+		return {"ok": false, "error": why}
 	var saved: Dictionary = data["chunks"]
 	# The pools standing now give their water back before the world is
 	# rebuilt: on F9 a pool made since the save left its water surface
@@ -255,6 +261,7 @@ static func apply_snapshot(data, world: VoxelWorld, entities: EntityManager,
 		Workpieces.drop_unknown(authority)   # a recipe that was taken out (question 1485)
 		WaterFlow.drain_stranded(world, saved.keys())   # slabs a drained dam pool left (2026-12-23)
 		world.take_edits()
+	world.edit_count += 1   # what is kept while no block changes (cellars, shelters, pens) looks again
 	if not unknown.is_empty():
 		push_warning("SaveSystem: blocks this game doesn't know were loaded as placeholders: %s" % ", ".join(unknown))
 	return {"ok": true, "unknown_blocks": unknown}

@@ -1,0 +1,24 @@
+{
+	"_about": "Field guide page for the kinds of forest (Kyle, 2026-12-28). Keep it in step with docs/design/woodlands.md and Woodlands.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "woodlands",
+					"title": "Kinds of forest",
+					"text": [
+						"The woods where you start are a mix of oak and birch. Walk on past them and the forest sorts itself by the ground it stands on: each kind of tree makes a wood of its own, with a few others among them, and one wood runs into the next over a few dozen paces. Tab's Surroundings names the forest you are in.",
+						"[b]Oak woods[/b] stand on ordinary deep soil and are the commonest. Acorns lie under them.",
+						"[b]Birch woods[/b] are young woods, where a storm or a fire cleared the old one. Birches also make the last woods below the tree line of the mountains. Go there for bark.",
+						"[b]Pine woods[/b] stand on poor, sandy, dry ground. [b]Spruce woods[/b] are dark and stand on the hills, where it is cool and damp.",
+						"[b]Ash and elm woods[/b] grow on rich, damp ground and on chalk, with maple among them. Ash wood is tough and springy. Elm gives bark for cord and staves for bows.",
+						"[b]Yew groves[/b] are small, low and dark, and stand on the chalk belts. A grove holds more bow wood than a day's walk through other woods.",
+						"[b]Alders[/b] line the streams, rivers and ponds. Alder wood keeps well in water.",
+						"[b]Farther off[/b] other trees take over: {entry:taiga|spruce, pine, birch and larch woods} in the far north, and {entry:wildwood|beech woods and linden woods} in the far south."
+					]
+				}
+			]
+		}
+	]
+}
