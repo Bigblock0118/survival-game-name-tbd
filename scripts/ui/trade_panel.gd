@@ -321,6 +321,7 @@ func _smith_rows(inv: Dictionary, rec: Dictionary) -> void:
 	if not Smithies.order_of(rec, pid).is_empty():
 		_note(_theirs, Smithies.order_words(rec, pid, authority.clock.hours) + " One piece at a time.")
 		return
+	_note(_theirs, "Ask for a piece, put goods on the mat to pay for the work, then press Order.")
 	for o in Smithies.offers(_left_of(inv)):
 		if not _work.is_empty() and o["kind"] == _work["kind"] and o["what"] == _work["what"]:
 			continue

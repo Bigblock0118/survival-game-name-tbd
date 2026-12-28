@@ -111,7 +111,7 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   The first one is chosen once copper is known (`settle_first`): the nearest known camp `from_m` away from the player who had the copper, asked again as more land is made while none is that far.
   Later ones come with settlement growth, whose specialists include a smith.
   Other camps' people say where the first smith works (`Smithies.news`, through `Settlements.says`).
-- The smith joins and the smithy goes up between two visits, just before the people come out (`ready_camp`): a thatched shed of the lean-tos' own pieces, open at the front, with a furnace and bellows before it, a stone anvil and a basket of charcoal.
+- The smith joins and the smithy goes up between two visits, just before the people come out (`ready_camp`): a thatched shed of the lean-tos' own pieces, open at the front, its thatch coming down over the posts with no gap under the eaves, with a furnace and bellows before it, a stone anvil and a basket of charcoal.
   `SmithySites.find_place` picks the flattest ground to one side of the fire and takes none with more than a block of slope, water, trees, or anything a player built or set down; with no room the smith works by the fire and looks again next visit.
   The record keeps only where it stands (`rec["smithy"]`: `o`, `r`, `f`); its pieces, spots and things follow from that.
 - Taking a piece of the shed down is theft like a lean-to's, and the band puts missing pieces back at most once a season.

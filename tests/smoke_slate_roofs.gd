@@ -82,7 +82,7 @@ static func run(t) -> void:
 ## Block (2026-12-28): "the roofs shouldn't have gaps". A straight roof piece
 ## standing on a full wall block draws the wall on up to the slab: one strip
 ## along the eave and a wedge at each gable end (three quads, 6 triangles); on
-## nothing, or on a wall of model panels or a post, it draws none.
+## nothing, or on a wall of model panels, it draws none; a post is carried up.
 static func _infill(t, site: Vector3i) -> void:
 	var w: VoxelWorld = t.world
 	var b := site + Vector3i(0, 3, 0)
@@ -128,7 +128,8 @@ static func _infill(t, site: Vector3i) -> void:
 	var post_alone := 0
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	post_alone = int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
-	t.check(on_post - post_alone == air_below - empty, "a roof piece over a post draws no wall infill (%d vs %d)" % [on_post - post_alone, air_below - empty])
+	var more := (on_post - post_alone) - (air_below - empty)
+	t.check(more > 0 and more % 8 == 0, "a roof piece over a post carries the post's four sides up to its slab, and no wall (%d extra triangles)" % more)
 	w.set_block(below.x, below.y, below.z, VoxelDefs.AIR)
 
 

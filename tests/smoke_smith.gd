@@ -212,7 +212,7 @@ static func _window(t, a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
 	t.get_root().add_child(panel)
 	panel.setup(a)
 	panel.open_on(int(e["id"]))
-	t.check(panel.visible and panel._theirs.get_child_count() == Smithies.casts().size() + (rec["stores"] as Array).size(), "the window lists what the smith can cast, then their goods (%d)" % panel._theirs.get_child_count())
+	t.check(panel.visible and panel._theirs.get_child_count() == Smithies.casts().size() + (rec["stores"] as Array).size() + 1, "the window says how to order, lists what the smith can cast, then their goods (%d)" % panel._theirs.get_child_count())
 	for o in Smithies.offers(a.inventory(1)):
 		if o["what"] == "copper_pick":
 			panel._work = o

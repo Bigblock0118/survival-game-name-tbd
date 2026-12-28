@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the copper smith (Block, 2026-12-28), read once first-time tips (pull request 1094) are on main.",
+	"tips": {
+		"copper_smith": {"page": "copper_smith", "when": {"have": ["copper_cake", "copper_axe", "copper_knife", "copper_pick"]}, "text": "A smith at a band camp casts and mends copper tools for furs or food. Ask any camp's people where."}
+	}
+}

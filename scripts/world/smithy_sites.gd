@@ -20,16 +20,16 @@ const UP := Vector3i.UP
 
 
 ## The shed as [[block, kind (Camps' lean_to_pieces), state], ...]: two rows of
-## posts with a beam along each, a taller post under each end of the ridge,
-## thatch on rafters rising from both beams to the ridge, and wattle closing
-## the back and the back half of both ends.
+## posts, a taller post under each end of the ridge, thatch on rafters rising
+## from the post tops to the ridge, right over the rows so that no daylight
+## shows under the eaves (Block, 2026-12-28: "the roofs shouldn't have gaps"),
+## and wattle closing the back and the back half of both ends.
 static func pieces(sm: Dictionary) -> Array:
 	var o: Vector3i = sm["o"]
 	var r: Vector3i = sm["r"]
 	var f: Vector3i = sm["f"]
 	var axis := "x" if r.x != 0 else "z"
 	var post := BlockRegistry.state_of("post")
-	var beam := BlockRegistry.state_of("beam", {"axis": axis, "level": "low"})
 	var ridge := BlockRegistry.state_of("thatch_cap", {"axis": axis, "level": "low"})
 	var panel := ItemDefs.places_shape("wattle_panel")
 	var front := Beams._facing_of(f)
@@ -51,12 +51,10 @@ static func pieces(sm: Dictionary) -> Array:
 	for i in range(-HALF, HALF + 1):
 		var a := o + r * i + UP * 2
 		var frame := "rafter" if i % 2 == 0 else "none"
-		out.append([a, "beam", beam])
-		out.append([a + f * DEEP, "beam", beam])
 		out.append([a + f * 2 + UP, "roof", ridge])
-		for side in [[1, front], [3, back]]:
+		for side in [[0, "low", front], [1, "high", front], [DEEP - 1, "high", back], [DEEP, "low", back]]:
 			out.append([a + f * int(side[0]), "roof", BlockRegistry.state_of("thatch_roof",
-				{"facing": side[1], "pitch": "1_1", "part": "low", "frame": frame, "corner": "none"})])
+				{"facing": side[2], "pitch": "1_2", "part": side[1], "frame": frame, "corner": "none"})])
 	return out
 
 
