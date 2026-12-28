@@ -1147,6 +1147,9 @@ func _load_save(path: String) -> String:
 	hud.reset_gains()   # what the save carries was not picked up just now
 	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
 	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
+	player.forget()   # a beam half laid, a job half begun: they were the world before's
+	goals.forget()
+	hints.forget()
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]

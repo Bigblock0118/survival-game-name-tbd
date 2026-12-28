@@ -1506,8 +1506,7 @@ func from_save(d: Dictionary) -> void:
 		if p is Dictionary and (p as Dictionary).get("inv") is Dictionary:
 			Inventory.ensure_areas(p["inv"])   # the map slot, in saves from before it (no save version bump)
 	for pid in players:
-		players[pid]["last_swing"] = -100000
-		players[pid]["last_sip"] = -100000
+		LoadReset.restart_clocks(players[pid])
 		players[pid]["move_m"] = 0.0
 		players[pid].erase("open_store")
 		inventory_changed.emit(pid)

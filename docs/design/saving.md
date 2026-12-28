@@ -12,4 +12,6 @@ When a save's version changes, see [save versions](save-versions.md).
 - A load into the running game (F9) drops what the game remembers but never saves (`LoadReset`, from `GameAuthority.from_save`): hand lines, a wolf pack's plan, a minute of fire spread, the tide each player last saw.
   A new authority meta that holds something about players, things or hours goes in `LoadReset.keys`, unless its own `from_save` drops it.
   `VoxelWorld.edit_count` goes up by one, so everything kept while no block changes (cellars, shelters, pens) looks again.
+- What a player carries in the computer's running time (last swing and sip, the spindle's and the wheel's last turn, a harpoon cast still drawn) starts afresh for everyone a save brings and for a player who comes back to a co-op game (`LoadReset.restart_clocks`); a new such stamp goes in there.
+  A load also ends what the player's hands were in the middle of (`Player.forget`: a half-laid beam, a queued stroke) and the goals and hints reached in the world before it; what was hidden with H stays hidden.
 - The save's other players wait aside (`NetSync.park_absent`) after every load, and the unlock lines start afresh.

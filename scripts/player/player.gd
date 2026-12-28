@@ -405,6 +405,22 @@ func _applies_on() -> bool:
 	return true
 
 
+## A save was loaded: what the hands were in the middle of was in the world
+## before it. The C choices (pitch, inset, paint mark) stay as set.
+func forget() -> void:
+	_beam_start = {}
+	_queued_work = {}
+	outline_preview = {}
+	_applying = Vector2i(-1, -1)
+	_e_hold_id = -1
+	_e_hold_bed = false
+	_e_pump_id = -1
+	_sweep_id = -1
+	held_stop = HeldStop.new()
+	eat_hold = EatHold.new()
+	_last_hl_key = ""
+
+
 func set_outline_preview(wp: Dictionary) -> void:
 	outline_preview = wp
 	_last_hl_key = ""

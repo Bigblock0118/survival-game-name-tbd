@@ -33,3 +33,9 @@ Each finding was checked against `main` first; the ones that held up are fixed h
 - Traders value a thing by the wear it has left and by how fresh food is, and a band's own stores spoil. First draft on main.
 - `data/recipes.json` is split into a file for each goal in `data/recipes/` (`DataParts`), with one shared check of what a recipe needs (`RecipeRequirements`). First draft on main.
 - Older hold-to-work recipes move to the hand moves of [hands-on crafting](hands-on-crafting.md), agreed with that work.
+
+## Third pass: two more audits (approved by Block, 2026-12-28)
+
+Block shared a second audit from Gemini and one from Codex the same day; each finding was checked against the game, and Block approved seven small fixes, most serious first, each its own pull request.
+
+1. Spinning after a restart, and what a load and leaving leave behind ([saving](../design/saving.md), [co-op](../design/coop.md)). The timers are cleared when a friend comes back as well as on loading (asked for by Block). First draft on main.
