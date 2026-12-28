@@ -513,7 +513,8 @@ static func firing_kind(level: float) -> String:
 static func fired_stacks(st: Dictionary, cracked: bool, level := 1.0) -> Array:
 	var g := gdef(str(st["item"]))
 	if cracked:
-		return [Quality.make_stack("potsherd", int(g.get("sherds", 2)))]
+		var sherds := int(g.get("sherds", 2))
+		return [Quality.make_stack("potsherd", sherds)] if sherds > 0 else []   # a small core only crumbles
 	var c := cfg()
 	var t := temper_of(st)
 	var q := float(st.get("q", 50.0)) * float(t.get("q_mult", c["untempered"]["q_mult"]))
@@ -621,7 +622,8 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 				text = "You lift out the %s: it rings clear when tapped, fired hard in a hot fire." % ItemDefs.item_name(got[0]["item"]).to_lower()
 			Journal.made(a, pid, str(got[0]["item"]))
 		"cracked":
-			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make crushed pottery, the best filler." % [nm, int(got[0]["count"])]
+			text = "The %s cracked in the fire: you pick out %d potsherds. Ground in a mortar they make crushed pottery, the best filler." % [nm, int(got[0]["count"])] if not got.is_empty() \
+				else "The %s cracked in the fire and falls to crumbs in your hand." % nm
 		_:
 			text = "You take the %s back out, unfired." % nm if float(p["heat_h"]) <= 0.0 else \
 				"You take the %s out half-fired: set it back in and give it a longer fire." % nm

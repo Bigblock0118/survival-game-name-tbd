@@ -16,8 +16,8 @@ Each finding was checked against `main` first; the ones that held up are fixed h
 
 ## First pass: the bugs
 
-1. Items copied or destroyed: stacking, containers, spoiling out of sight, trade ([stack-state](../design/stack-state.md)). First draft on main (the pull request that added this file).
-2. Stations destroyed or stuck. Not started.
+1. Items copied or destroyed: stacking, containers, spoiling out of sight, trade ([stack-state](../design/stack-state.md)). First draft on main (pull request 1141).
+2. Stations destroyed or stuck: the wooden spade, stations round one another, cracked cores, small blooms, coke ([fire](../design/fire.md), [bloomery](../design/bloomery.md)). First draft on main ([report](../report/2026-12-28-fire-stations.md)).
 3. Co-op, loading and saving. Not started.
 4. Land filled in twice while the world is made. Not started.
 5. Right click, holding to eat, keys and menus. Not started.
