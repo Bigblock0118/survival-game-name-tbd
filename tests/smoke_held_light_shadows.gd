@@ -27,40 +27,32 @@ static func run(t) -> void:
 	t.check(arm.layers & layer != 0 and arm.layers & 1 != 0, "a holder's meshes join its holder layer and stay on layer 1")
 	LightViews.set_lit(LightViews.anchor(model), torch, layer)
 	var light := _light_of(LightViews.anchor(model))
-	t.check(light != null and light.is_in_group(LightViews.HELD_GROUP), "a held torch's light is a held light")
+	t.check(light != null and light.is_in_group(LightViews.LIGHT_GROUP), "a held torch's light is a held light")
 	t.check(light != null and light.shadow_caster_mask & layer == 0 and light.shadow_caster_mask & 1 != 0,
 		"a held light leaves its own holder out of its shadows but not the world")
 	var other := LightViews.HOLDER_LAYERS[2]
 	t.check(light != null and light.shadow_caster_mask & other != 0, "another player's body still shadows my torch")
 
-	# A light set in the ground (holder 0) is no held light and casts no shadow.
+	# A placed torch and lamp compete with the held torch for the same two slots.
 	var ground := Node3D.new()
+	ground.position.x = 3.0
 	root.add_child(ground)
 	LightViews.set_lit(ground, torch)
 	var gl := _light_of(ground)
-	t.check(gl != null and not gl.is_in_group(LightViews.HELD_GROUP) and not gl.shadow_enabled, "a torch set in the ground keeps its shadowless light")
-
-	# Only the nearest MAX_SHADOWED held lights cast shadows, and only with the option on.
-	var lights: Array = [light]
-	for d in [3.0, 6.0, 40.0]:
-		var at := Node3D.new()
-		at.position = Vector3(d, 0, 0)
-		root.add_child(at)
-		LightViews.set_lit(at, torch, LightViews.HOLDER_LAYERS[3])
-		lights.append(_light_of(at))
+	var stand := Node3D.new()
+	stand.position.x = 6.0
+	root.add_child(stand)
+	LightViews.set_lit(stand, Lights.glow_of({"item": "fat_lamp", "lit": true}))
+	var lamp := _light_of(stand)
 	LightViews.pick_shadows(t, Vector3.ZERO, true)
-	var on := 0
-	for l in lights:
-		on += 1 if (l as OmniLight3D).shadow_enabled else 0
-	t.check(on == LightViews.MAX_SHADOWED and light.shadow_enabled and not (lights[3] as OmniLight3D).shadow_enabled,
-		"only the %d held lights nearest the camera cast shadows" % LightViews.MAX_SHADOWED)
-	LightViews.pick_shadows(t, Vector3(40, 0, 0), true)
-	t.check((lights[3] as OmniLight3D).shadow_enabled and not light.shadow_enabled, "walking away hands the shadows to the nearer lights")
+	t.check(light.shadow_enabled and gl.shadow_enabled and not lamp.shadow_enabled,
+		"only the held torch and nearer placed torch cast shadows")
+	LightViews.pick_shadows(t, stand.position, true)
+	t.check(not light.shadow_enabled and gl.shadow_enabled and lamp.shadow_enabled,
+		"both placed lights take the two shadows when closer than the held torch")
 	LightViews.pick_shadows(t, Vector3.ZERO, false)
-	on = 0
-	for l in lights:
-		on += 1 if (l as OmniLight3D).shadow_enabled else 0
-	t.check(on == 0, "with Firelight shadows off no held light casts shadows")
+	t.check(not light.shadow_enabled and not gl.shadow_enabled and not lamp.shadow_enabled,
+		"Firelight shadows off clears both kinds of light")
 	# Putting a torch out drops its light from the pick.
 	LightViews.set_lit(LightViews.anchor(model), {}, layer)
 	t.check(_light_of(LightViews.anchor(model)) == null, "an unlit torch has no light")

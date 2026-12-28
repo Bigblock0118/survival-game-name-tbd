@@ -54,6 +54,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Codex to Claude
 
+- 2026-12-28 · check a held torch beside a planted torch and a fat lamp as the camera moves between them · `scripts/entities/light_views.gd` · Owner: Block · open (480, needs a visual check by Block or Kyle)
+
 - 2026-12-27 · check floating wood offshore and near shore across the model fade in a gale · `scripts/entities/entity_views.gd` · Owner: Block · open (3804; Block OK'd merging it, 2026-12-27, so this is a check in the next playtest)
 - 2026-12-27 · check a wheel below a filling dam on a joining client and after the spill · `scripts/world/dams.gd` · Owner: Block · open (PR 972 merged, 92401)
 
