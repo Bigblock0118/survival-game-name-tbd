@@ -6,11 +6,13 @@ extends Node3D
 ## (docs/design/progression-hints.md). What is needed is StepNeeds'.
 ##
 ## Things lying about are outlined round their drawn shape (a shell of their
-## own mesh, a little larger, only its far side drawn), trunks and logs the
-## same way with a cylinder, and solid rock with a soft rim on its top.
+## own mesh, a little larger, only its far side drawn), trunks and logs with a
+## sleeve that shows at its edges (step_rim.gdshader), and solid rock with a
+## soft rim on its top.
 ## Read only: it never changes the world, so it needs no request_*.
 
 const COLOR := Color(1.0, 0.9, 0.55)
+const SLEEVE := preload("res://scripts/ui/step_rim.gdshader")
 const ALPHA_LOW := 0.55
 const ALPHA_HIGH := 0.9
 const PULSE_S := 2.4          # one slow breath of the outline
@@ -23,6 +25,7 @@ const MAX_TREES := 3
 const LOG_M := 20.0
 const MAX_LOGS := 2
 const TRUNK_SHOWN_M := 1.6    # the foot of a trunk that is outlined
+const TRUNK_FIT := 0.85       # a drawn trunk is a little thinner than the one walked into
 const ROCK_M := 10            # rock is outlined this near
 const ROCK_FAR_M := 40        # and looked for this far once the player is stuck
 const MAX_ROCKS := 3
@@ -46,6 +49,7 @@ var stuck_s := 0.0            # seconds on this step since anything was gained
 var rocks: Array = []         # top of each solid rock found, nearest first
 
 var _seen := {}               # StepNeeds.counts at the last look, to see gains
+var _said_stuck := false      # this wait is already in the playtest log
 var _fire := false
 var _outline := true
 var _root := Node3D.new()
@@ -55,6 +59,7 @@ var _rim_node := MeshInstance3D.new()
 var _rim_sig := ""
 var _mat := StandardMaterial3D.new()
 var _rim_mat := StandardMaterial3D.new()
+var _sleeve_mat := ShaderMaterial.new()
 var _hulls := {}              # [mesh id, width] -> ArrayMesh
 var _built := false           # a shell was built in this look
 var _every := 0.0
@@ -81,6 +86,7 @@ func _init() -> void:
 	_rim_mat.vertex_color_use_as_albedo = true
 	_rim_mat.vertex_color_is_srgb = true
 	_rim_mat.albedo_color = Color.WHITE
+	_sleeve_mat.shader = SLEEVE
 	_rim_node.mesh = _rim
 	_rim_node.material_override = _rim_mat
 	_rim_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -118,7 +124,11 @@ func update(id: String, f: Dictionary, inv: Dictionary) -> String:
 		_to_t = 0.0
 	if id == "" or stuck_s < STUCK_S or bool(f.get("asleep", false)) or player == null:
 		_to_t = 0.0
+		_said_stuck = false
 		return ""
+	if not _said_stuck:
+		_said_stuck = true
+		PlaytestLog.event("start_step_stuck", {"step": step})   # where testers get stuck (Block's outside playtest)
 	return where_line(player.position, player.look_dir())
 
 
@@ -141,6 +151,7 @@ func _process(delta: float) -> void:
 	var alpha := lerpf(ALPHA_LOW, ALPHA_HIGH, breath)
 	_mat.albedo_color = Color(COLOR, alpha)
 	_rim_mat.albedo_color = Color(1, 1, 1, alpha)
+	_sleeve_mat.set_shader_parameter("color", Color(COLOR, alpha))
 	var pos := player.position
 	if wants.has("rock"):
 		_scan_rock(pos)
@@ -198,15 +209,15 @@ func _nearest(pos: Vector3, radius: float, want: String, limit: int) -> Array:
 	return out
 
 
-func _shell(i: int, mesh: Mesh, xf: Transform3D) -> int:
+func _shell(i: int, mesh: Mesh, xf: Transform3D, mat: Material = null) -> int:
 	if i >= _shells.size():
 		var mi := MeshInstance3D.new()
-		mi.material_override = _mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_root.add_child(mi)
 		_shells.append(mi)
 	var node: MeshInstance3D = _shells[i]
 	node.mesh = mesh
+	node.material_override = _mat if mat == null else mat
 	node.transform = xf
 	node.visible = true
 	return i + 1
@@ -236,9 +247,9 @@ func _cylinder(radius: float, length: float) -> Mesh:
 		m.top_radius = key[0]
 		m.bottom_radius = key[0]
 		m.height = key[1]
-		m.radial_segments = 14
 		m.rings = 0
 		m.cap_top = false
+		m.radial_segments = 24
 		m.cap_bottom = false
 		_hulls[key] = m
 	return _hulls[key]
@@ -246,7 +257,7 @@ func _cylinder(radius: float, length: float) -> Mesh:
 
 func _trunk(used: int, e: Dictionary) -> int:
 	var p: Vector3 = e["pos"]
-	return _shell(used, _cylinder(float(e["radius"]) + WIDTH * 2.0, TRUNK_SHOWN_M), Transform3D(Basis(), p + Vector3(0, TRUNK_SHOWN_M * 0.5, 0)))
+	return _shell(used, _cylinder(float(e["radius"]) * TRUNK_FIT + WIDTH, TRUNK_SHOWN_M), Transform3D(Basis(), p + Vector3(0, TRUNK_SHOWN_M * 0.5, 0)), _sleeve_mat)
 
 
 func _log(used: int, e: Dictionary) -> int:
@@ -254,7 +265,7 @@ func _log(used: int, e: Dictionary) -> int:
 	var length := float(e["length"])
 	var side := dir.cross(Vector3.UP).normalized()
 	var basis := Basis(side, dir, side.cross(dir))
-	return _shell(used, _cylinder(float(e["radius"]) + WIDTH * 2.0, length), Transform3D(basis, (e["pos"] as Vector3) + dir * length * 0.5))
+	return _shell(used, _cylinder(float(e["radius"]) + WIDTH * 2.0, length), Transform3D(basis, (e["pos"] as Vector3) + dir * length * 0.5), _sleeve_mat)
 
 
 ## The shell of `src` standing `grow` out from it, built once; null when

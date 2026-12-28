@@ -13,7 +13,7 @@ const BODY := Color(0.86, 0.8, 0.62)
 const MORE := Color(0.75, 0.9, 1.0)
 const DONE := Color(0.62, 0.85, 0.5)
 ## How keys read on the card with keyboard and mouse.
-const KEY_NAMES := {"RMB": "Right click", "LMB": "Left click", "Hold LMB": "Hold left click"}
+const KEY_NAMES := {"RMB": "Right-click", "LMB": "Left-click", "Hold LMB": "Hold left click"}
 
 var text := ""        # the step's short line as set ("" hides the card)
 var _width := 320.0
@@ -117,14 +117,15 @@ func _pictures(pics: Array) -> void:
 			if have >= need:
 				color = DONE
 		var l := _words(tile, 11, color, label)
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF   # a long name widens its tile
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.custom_minimum_size.x = 56.0
 
 
 static func picture(item: String, stone: String) -> Texture2D:
 	var tex: Texture2D = null
-	if stone != "":
-		tex = BlockTextures.icon(StoneLooks.key_for(item, stone))
+	if stone != "":   # as the inventory draws that stone's piece (a granite cobble, not a chert stone)
+		tex = BlockTextures.icon(ItemDefs.look_id({"item": item, "state": {"parts": [{"material": stone}]}}))
 	return tex if tex != null else BlockTextures.icon(item)
 
 

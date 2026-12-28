@@ -60,7 +60,7 @@ static func _cards(t) -> void:
 	var line := str(StartTips.STEPS[0]["text"])
 	hud.set_step(line, StepNeeds.card("stones", f, {}), 1, 6)
 	var words: String = hud._step_card.all_text()
-	t.check(words.contains("Find 3 hard stones") and words.contains("Right click") and words.contains("Chert stone\n0 / 2")
+	t.check(words.contains("Find 3 hard stones") and words.contains("Right-click") and words.contains("Chert stone\n0 / 2")
 		and words.contains("1/6") and hud.step_text() == line, "the tip shows the step's name, the key to press and how many are carried")
 	t.check(not words.contains("1. Look along"), "the line on the card drops its number, which the head already says")
 	hud.set_step(line, StepNeeds.card("stones", f, {}), 1, 6, "A chert stone lies about 8 m to the east, ahead of you.")
