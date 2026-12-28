@@ -141,7 +141,7 @@ Block's answers to the test version's questions (2026-12-23), first draft on mai
 - **Theft (decided by Block, question 3422 (a)):** taking down a piece of a band's lean-tos lowers your standing with that band by what it was worth, and the band puts its camp right when its people next come out at most once a season (decided by Block, question 3425 (a)), so a camp can't be stripped for building pieces again and again.
 - **Anger at a taken-down camp (asked for by Block, 2026-12-28):** the band is angry with the player who takes its camp apart, will not trade with them for two days, and its people turn to face them; first draft on branch `claude/project-thread-iof738` (pull request 1035), putting the pieces back calms them at once (decided by Block, question 103502).
 - **Goods at the season's turn (decided by Block, question 3421 (a)):** food and fuel players brought are used up, and the band keeps half of everything else (tools, pots, hides, stone) beside the new season's goods.
-- **Copper before traders (decided by Block, question 3424 (a)):** bands keep their copper goods until walking traders are built (step 4), then copper comes only with the traders.
+- **Copper before traders (decided by Block, question 3424 (a)):** bands keep their copper goods until walking traders are built (step 4), then copper comes only with the traders. The traders are a first draft on main (pull request 1070), and bands no longer have copper of their own.
 
 Left for later steps (each with its age, as before):
 - Learning techniques from bands (step 2), farming villages (step 3), walking traders and smiths (step 4), towns and standard goods (step 5).

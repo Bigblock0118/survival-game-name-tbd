@@ -1,7 +1,7 @@
-# Questions 107001 to 107003
+# Questions 107001 to 107004
 
 Raised by planning walking traders and the copper village smith (pull request 1070; Block, 2026-12-28; plan `docs/roadmap/traders-and-smiths.md`).
-These are suggestions, not decisions: each stays open until Block or Kyle answers it.
+107001 to 107003 are answered (Block, 2026-12-28); answered questions stay, so their numbers are never reused.
 See "Open questions" in `ROADMAP.md` for the rules.
 
 107001. **Which camps get a smith?** There are no villages yet, only band camps; farming villages (step 3 of settlements) are not built.
@@ -15,3 +15,9 @@ See "Open questions" in `ROADMAP.md` for the rules.
 107003. **What does the smith charge?**
      Options: (a) **the player brings the copper for the piece and pays for the hours of work in goods on the trade window's balance bar, with goodwill counting as usual**; (b) goods only, with the smith's own copper; (c) copper only: about twice what the piece needs, and the smith keeps the rest.
      Recommended: (a): finding copper stays worthwhile, and surplus furs and food get a use.
+     **Answered by Block (2026-12-28, on a card): (a).** Not built yet.
+107004. **How often does a trader come, and with how much?** A number only: `data/trade.json` "traders".
+     Built: a trader's round takes in a square of 2 by 2 regions (about 1 km across), two days at each camp, so a camp is visited every 8 days for about a day and a half; a pack holds 2 to 5 copper ingots, 6 to 16 salt and a few small copper goods, new each round.
+     Why: about three visits to a camp in a 28-day season, and enough copper for a tool or two but not to replace mining.
+     With the bands' own prices, the first ingot costs six wolf furs in spring (measured in `tests/smoke_traders.gd`).
+     **As built until a playtest (Block's rule, 2026-12-24).**

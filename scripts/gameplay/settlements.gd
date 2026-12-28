@@ -28,8 +28,8 @@ extends RefCounted
 ## hold); their own goods cost their worth a little marked up. Giving more
 ## than you take builds goodwill, which can stand in for part of a later
 ## trade; taking more on credit uses it up. Other players get a share of each
-## change (question 2266). Once a player has smelted copper, bands have copper
-## goods too. Numbers in data/trade.json.
+## change (question 2266). Copper comes with the walking traders (Traders,
+## question 3424). Numbers in data/trade.json.
 
 const TYPE := "person"
 const FILE := "res://data/trade.json"
@@ -86,7 +86,7 @@ static func validate(errors: Array[String]) -> void:
 		if en.size() != 2 or not kinds.has(str(en[0])) or float(en[1]) <= 0.0:
 			errors.append("trade.json items: '%s' needs [kind from needs.kinds, hours above 0]" % id)
 	var band := cfg("band")
-	for list_key in ["goods", "copper_goods"]:
+	for list_key in ["goods"]:
 		for g in band.get(list_key, []):
 			var gid := str((g as Dictionary).get("item", ""))
 			if GameData.item(gid).is_empty():
@@ -99,6 +99,7 @@ static func validate(errors: Array[String]) -> void:
 		errors.append("trade.json band: people needs [lo, hi] and roles at least one")
 	if (cfg("people").get("rest_s", []) as Array).size() != 2:
 		errors.append("trade.json people: rest_s needs [lo, hi]")
+	Traders.validate(errors)
 
 
 # --- worth ---------------------------------------------------------------------
@@ -319,8 +320,8 @@ static func season_no(hours: float) -> int:
 	return (Calendar.year(hours) - 1) * 4 + Calendar.season_index(hours)
 
 
-## True once a player has smelted or cast copper (or carries some): bands
-## then have copper goods (traders passing through). Remembered for good.
+## True once a player has smelted or cast copper (or carries some): walking
+## traders are then on the road (Traders). Remembered for good.
 static func copper_known(a: GameAuthority) -> bool:
 	if bool(a.settlements.get("copper", false)):
 		return true
@@ -351,7 +352,7 @@ static func catch_up(a: GameAuthority, rec: Dictionary) -> bool:
 		return false
 	var kept := kept_at_turn(rec)
 	rec["season"] = sn
-	rec["stores"] = season_goods(a.world.world_seed, str(rec["sid"]), sn, Calendar.season(a.clock.hours), copper_known(a))
+	rec["stores"] = season_goods(a.world.world_seed, str(rec["sid"]), sn, Calendar.season(a.clock.hours))
 	var brought := {}
 	for st in kept:
 		_store_add(rec["stores"], st)
@@ -382,13 +383,15 @@ static func kept_at_turn(rec: Dictionary) -> Array:
 
 
 ## The goods a band holds at the start of season `sn` (from the seed).
-static func season_goods(world_seed: int, sid: String, sn: int, season: String, copper: bool) -> Array:
-	var band := cfg("band")
+static func season_goods(world_seed: int, sid: String, sn: int, season: String) -> Array:
+	return goods_from(cfg("band").get("goods", []), hash([world_seed, sid, sn, SALT + 1]), season)
+
+
+## Stacks rolled from a goods list ("item", "count" [lo, hi], "chance",
+## "seasons", "material") with `rng_seed`.
+static func goods_from(list: Array, rng_seed: int, season: String) -> Array:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([world_seed, sid, sn, SALT + 1])
-	var list: Array = (band.get("goods", []) as Array).duplicate()
-	if copper:
-		list.append_array(band.get("copper_goods", []))
+	rng.seed = rng_seed
 	var out: Array = []
 	for g in list:
 		var gd: Dictionary = g
@@ -419,8 +422,15 @@ static func _store_add(stores: Array, st: Dictionary) -> void:
 
 # --- trade ---------------------------------------------------------------------
 
-## The band a person entity belongs to.
+## True for anyone the trade window opens on: a band's people and traders.
+static func trades(e: Dictionary) -> bool:
+	return str(e.get("type", "")) in [TYPE, Traders.TYPE]
+
+
+## The band a person entity belongs to, or a walking trader's own record.
 static func record_of_person(a: GameAuthority, e: Dictionary) -> Dictionary:
+	if str(e.get("type", "")) == Traders.TYPE:
+		return Traders.record_of(a, e)
 	return bands(a).get(str(e.get("sid", "")), {})
 
 
@@ -436,7 +446,16 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if angry != "":
 		return a._fail(pid, angry)   # no trade window while they are angry
 	a.feedback.emit(pid, "%s, %s of %s. %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec["name"]), standing_words(rec, pid)])
+	var said := says(a, rec)
+	if said != "":
+		a.feedback.emit(pid, said)
 	return {"ok": true, "action": "open_trade", "id": id}
+
+
+## What a band's people tell a player who comes to trade, beyond their
+## greeting: when the copper trader comes by. News of the land goes here too.
+static func says(a: GameAuthority, rec: Dictionary) -> String:
+	return Traders.news(a, str(rec["sid"]))
 
 
 ## Player pid trades with person `id`'s band (host): `give` is [[inventory
@@ -448,15 +467,21 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	if not a.players.has(pid):
 		return {"ok": false}
 	var e := a.entities.get_entity(id)
-	if str(e.get("type", "")) != TYPE:
+	if not trades(e):
 		return a._fail(pid, "There is no one to trade with.")
+	var trader := str(e.get("type", "")) == Traders.TYPE
+	if e.has("leaving"):
+		return a._fail(pid, "%s is on the road again." % str(e.get("name", "The trader")))
 	var p_pos: Vector3 = a.players[pid]["pos"]
 	if p_pos.distance_to(e["pos"]) > float(cfg("people").get("reach_m", 3.5)) + 3.0:
 		return a._fail(pid, "Come closer to trade.")
-	var rec := record(a, str(e.get("sid", "")))
+	var rec := Traders.record(a, str(e.get("tid", ""))) if trader else record(a, str(e.get("sid", "")))
 	if rec.is_empty():
 		return a._fail(pid, "")
-	catch_up(a, rec)
+	if trader:
+		Traders.catch_up(a, rec)
+	else:
+		catch_up(a, rec)
 	TraderAnger.expire(a, rec)
 	var angry := TraderAnger.refusal(rec, pid, e)
 	if angry != "":
@@ -603,6 +628,7 @@ static func step(a: GameAuthority, delta: float) -> void:
 			_walk_on(a, s, e)
 		if not (out[sid] as Array).is_empty():
 			keep_fire(a, s)
+	Traders.step(a)
 	FrameTimes.add(FT_STEP, t0)
 
 

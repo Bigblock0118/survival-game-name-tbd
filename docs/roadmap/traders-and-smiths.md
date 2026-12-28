@@ -2,7 +2,7 @@
 
 Part of the plan in `ROADMAP.md`.
 This is step 4 of [settlements and trade](settlements-and-trade.md), "copper and later".
-Status: planned on branch `claude/project-thread-n6jqtu`; no code yet.
+Status: walking traders are a first draft on main (pull request 1070); the smith is next and not built yet.
 
 ## Decision
 
@@ -17,6 +17,7 @@ Already decided, and kept to here:
 - A specialist such as a smith can join a band that players keep supplied (Block, question 2269).
 - **Which camps get a smith (decided by Block, question 107001, 2026-12-28):** once a player has smelted copper, one band camp about 500 to 1,000 blocks away gains a smithy, and any other band kept supplied through winters can draw a smith.
 - **What the smith makes and mends (decided by Block, question 107002, 2026-12-28):** any copper tool players can cast, without needing the mould; mending makes a worn tool new and lifts a poor one to the smith's own good quality.
+- **What the smith charges (decided by Block, question 107003, 2026-12-28):** the player brings the copper for the piece and pays for the hours of work in goods on the trade window's balance bar, with good standing making it cheaper.
 - New art is shown to Block as pictures before it goes in.
 
 ## What is there today
@@ -27,7 +28,7 @@ Already decided, and kept to here:
 - A copper tool's quality is fixed when it is cast, and a tool worn right through is gone.
   Raising a poor tool's quality is the thing a player can't do.
 
-## Proposal: traders
+## Traders (first draft on main, pull request 1070)
 
 - A trader belongs to a block of neighbouring regions and visits its band camps in turn, a couple of days at each.
   Where a trader is comes from the world seed and the clock, so nothing ticks while nobody is near, and every machine and save agrees.
@@ -44,7 +45,6 @@ Already decided, and kept to here:
 - E on the smith offers trade as now, and an order: what to make or mend.
 - An order takes some game hours, and the player comes back for it.
   The finished piece waits for the player who ordered it; the smith never leaves or is lost while holding someone's piece.
-- What the smith charges (question 107003) is open, in `docs/questions/q107000-traders-and-smiths.md`.
 
 ## Co-op
 
@@ -53,7 +53,7 @@ Already decided, and kept to here:
 
 ## Build order
 
-1. Walking traders with copper and salt, and the bands' copper moved to them.
+1. Walking traders with copper and salt, and the bands' copper moved to them: first draft on main (pull request 1070).
 2. The smithy and the smith: orders to cast.
 3. Mending.
 4. Field guide page and hints that point a player with a first copper casting to the smith.
