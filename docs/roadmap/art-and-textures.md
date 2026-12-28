@@ -53,6 +53,8 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Putting card trees in the game would change Kyle's voxel trees, so it needs Kyle's yes, and it would depart from Block's blocky voxel art rule of 2026-12-18.
   Built as shader settings that are off in the game (`docs/design/voxel-trees.md`); next step: Block looks at the pictures (questions 115802 and 115803).
   The hand-over distance is not changed: a light copy is 20,000 to 72,000 triangles, so it needs a cheaper copy or a frame-time run first.
+  A speed audit Block pasted (2026-12-28) was checked for its tree claims (`docs/report/2026-12-28-tree-speed-claims.md`): its oak and birch model sizes and its lost LODs don't touch the block trees the game draws, but tree shadows are a large share of their triangles.
+  Suggested, not decided: a third, much lighter block-tree copy, used for tree shadows and then for a far hand-over further out.
   Next step: a look on a graphics card, with its frame time.
 - **Old textures refreshed by Kyle with ChatGPT art (2026-12-24, asked for by Kyle):** the legacy item icons and voxel ground models are PR 705; the tree bark, leaf and needle, leaf cards (20 files; end grain is PR 731's) are on branch `claude/project-thread-uecmuj`.
   Still to refresh, in order from the old-textures list: soil, grass, rock and mineral blocks, animal coats and surfaces, flat plant sprites; baked far views of pine, spruce, elm and yew need `tools/trees/bake_built_impostors.gd` run again.
