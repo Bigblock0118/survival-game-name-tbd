@@ -104,6 +104,7 @@ The top priorities for the next playtest, with who owns and drives each, are on 
 | M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft on main | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21) | First draft on main | [mills](docs/roadmap/mills.md) |
 | Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on main | [mechanical-power](docs/roadmap/mechanical-power.md) |
+| Automation | More machines and mechanical parts so lines of machines run by themselves (asked for by Block, 2026-12-28) | Step 1 first draft on main (pull request 1008); steps 2 and 3 planned | [automation](docs/roadmap/automation.md) |
 | Rope works | Rope ladders, rope bridges and hoist pulleys (Block, question 1560, 2026-12-21) | First drafts on main, every question (1740 to 1747) answered and built | [rope-works](docs/roadmap/rope-works.md) |
 | Later | Bronze, iron, kinetics, industry | Bronze and iron started (first drafts on main: bronze, the bloomery and first iron tools, the forge, anvils and fans); kinetics and industry not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
@@ -155,6 +156,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Wind and better weather effects (asked for by Block, 2026-12-18)](docs/roadmap/wind-and-weather-effects.md)
 - [Waterwheels and windmills (asked for by Block, 2026-12-21)](docs/roadmap/mills.md)
 - [Mechanical power: shafts, gears, belts and machines (asked for by Block, 2026-12-21)](docs/roadmap/mechanical-power.md)
+- [Machines and automation (asked for by Block, 2026-12-28)](docs/roadmap/automation.md)
 - [Rope works: ladders, bridges and hoist pulleys (Block, question 1560, 2026-12-21)](docs/roadmap/rope-works.md)
 - [World lighting (asked for by Block, 2026-12-17)](docs/roadmap/world-lighting.md)
 - [HUD and equipment screen (asked for by Block, 2026-12-16)](docs/roadmap/hud-and-equipment.md)

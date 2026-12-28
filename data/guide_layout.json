@@ -289,12 +289,13 @@
 			"id": "machines",
 			"title": "Mills and machines",
 			"tab": "guides",
-			"about": "Grinding grain by hand, water and wind, and carrying a mill's power to machines.",
+			"about": "Grinding grain by hand, water and wind, carrying a mill's power to machines, and moving things between them.",
 			"takes": [],
 			"pages": [
 				"mills",
 				"power",
-				"machines"
+				"machines",
+				"moving_things"
 			]
 		},
 		{
@@ -634,6 +635,7 @@
 		"mills": "The saddle quern, the waterwheel mill and the post windmill.",
 		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
+		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
 		"text_chat": "Typing to everyone in a co-op world, its limits and muting.",

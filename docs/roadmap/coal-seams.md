@@ -3,7 +3,7 @@
 Asked for by Block (2026-12-28), one of three things he picked to work on next: "Coal seams: the game has no coal yet."
 Block's answer to question 288 (2026-12-18) already put coal with iron ("each with its own system: ... coal with iron"), and Kyle's suggestion list (`kyle-next-suggestions.md`) held coal back until Block's iron work landed; the bloomery and the forge are now on main, so coal is built now.
 Started 2026-12-28 (pull request 1006): Block answered questions 100601 to 100603 the same day and OK'd the art ("art is good", previews/coal/coal_coke_v1.png).
-First draft on main (pull request 1006, save version 104; report `docs/report/2026-12-28-coal.md`, design `docs/design/coal.md`); next: a playtest of the tuning numbers.
+First draft on main (pull request 1006, save version 105; report `docs/report/2026-12-28-coal.md`, design `docs/design/coal.md`); next: a playtest of the tuning numbers.
 
 ## What is there today
 

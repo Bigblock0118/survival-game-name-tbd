@@ -749,6 +749,15 @@ func step_job(budget_ms: float) -> Variant:
 		_job["cave_camps"] = CaveCamps.place_region(self, _job["r"], rooms)
 		if not now and not rooms.is_empty():
 			return null
+	# The abandoned camps and the old work sites each get a frame of their
+	# own too (walking into new land on Low, 2026-12-28: with the ids they
+	# held one frame 30 to 45 ms). The same calls in the same order as at once.
+	if not now and not _job.has("camps"):
+		_job["camps"] = Camps.place_region(self, _job["r"], _job["trees"])
+		return null
+	if not now and not _job.has("old_sites"):
+		_job["old_sites"] = OldSites.place_region(self, _job["r"], _job["trees"])
+		return null
 	return _finish_job()
 
 
@@ -857,7 +866,8 @@ func _finish_job() -> Array:
 	var t2 := Time.get_ticks_usec()
 	# Abandoned camps (Block's progression aids): found per region, each
 	# camp's entities going to its column, last.
-	for e in Camps.place_region(self, r, _job["trees"]):
+	var camps: Array = _job["camps"] if _job.has("camps") else Camps.place_region(self, r, _job["trees"])
+	for e in camps:
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
@@ -870,7 +880,8 @@ func _finish_job() -> Array:
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
 	# Old work sites that teach a technique (Block, question 2212), after those.
-	for e in OldSites.place_region(self, r, _job["trees"]):
+	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"])
+	for e in old_sites:
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
