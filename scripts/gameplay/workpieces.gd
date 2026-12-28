@@ -64,6 +64,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 		choices = choices.filter(func(rid: String): return GameData.recipe(rid)["kind"] != "repair")
 	choices = choices.filter(func(rid: String): return Crafting.metal_ok(GameData.recipe(rid), piece))   # bronze-only work (question 3469)
 	choices = choices.filter(func(rid: String): return not HandAssembly.hands_only(GameData.recipe(rid)))   # joined in the hands (Block, 2026-12-26)
+	choices = choices.filter(func(rid: String): return not StoneStriking.is_struck(rid))   # struck in the hand on rock (Block, 2026-12-28)
 	# The same stock as last time: choose what was made from it then, so a
 	# run of spear shafts takes one choice (Block, 2026-12-19; CraftChoices).
 	# Nothing is started, so E still changes it.

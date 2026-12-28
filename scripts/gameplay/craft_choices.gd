@@ -230,8 +230,8 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary, ready_only := fal
 	var n := 0
 	for rid in GameData.recipes_for_input(item):
 		var r := GameData.recipe(rid)
-		if not Crafting.metal_ok(r, e["src"]):
-			continue   # copper sheet doesn't offer the bronze saw (question 3469)
+		if not Crafting.metal_ok(r, e["src"]) or StoneStriking.is_struck(rid):
+			continue   # copper sheet doesn't offer the bronze saw (question 3469); struck in the hand
 		var why := missing_text(a, pid, e, rid, have)
 		# The crosshair never shows unavailable rows. Keep their original
 		# positions for the data-order tie break without building them.
