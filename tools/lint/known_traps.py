@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Known GDScript traps listed in CLAUDE.md ("Engine and code"). A report: never fails.
+"""Known GDScript traps listed in CLAUDE.md ("Engine and code"). With --strict it is a gate.
 
 Run it from the repository root:
 
-    python3 tools/lint/known_traps.py          # scan scripts/ and print findings
-    python3 tools/lint/known_traps.py --json   # the same, as JSON
+    python3 tools/lint/known_traps.py            # scan scripts/, tests/ and tools/ and print findings
+    python3 tools/lint/known_traps.py --strict   # print only the gating findings, exit 1 if any
+    python3 tools/lint/known_traps.py --json     # the same, as JSON
+
+CI runs `--strict` in the Smoke test's `changes` job, and the edit hook
+(`.claude/hooks/check_gd.sh`) runs `--strict --file FILE` (Block, 2026-12-28).
+Every group but static_var gates.
+A line that is meant can opt out with `# known_traps:ignore` on it or on the line before.
 
 Patterns reported:
 
@@ -26,8 +32,7 @@ Patterns reported:
   be re-initialised when another script first touches them. Shared tables belong in
   `Engine` metadata behind accessors; lazy caches (especially renderer resources) are fine.
 
-This tool is a heuristic report like `tools/progression/test_gaps.py`: it never fails the
-build (always exits 0). Read each line as a place to check, not as proof.
+The checks are heuristics: without `--strict` it only reports (always exits 0).
 """
 
 import argparse
@@ -39,6 +44,10 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 GROUPS = ["get_meta_null", "typed_array_ternary", "inferred_variant", "builtin_static_name", "static_var"]
+# What --strict fails on; static_var is a list to read, not a fault.
+GATING = GROUPS[:-1]
+SCANNED = ("scripts", "tests", "tools")
+IGNORE = "known_traps:ignore"
 
 # Built-in methods from Godot 4.8 ClassDB.class_get_method_list(cls, true).
 BUILTIN_SCRIPT_METHODS = frozenset({
@@ -206,13 +215,21 @@ def collect_signatures(files):
     return static_ret, file_func_ret, file_class
 
 
-def scan():
-    files = sorted(glob.glob(os.path.join(ROOT, "scripts", "**", "*.gd"), recursive=True))
+def scan(only=None):
+    """Findings in every scanned file, or only in the paths in `only` (all files still give the signatures)."""
+    files = []
+    for folder in SCANNED:
+        files += glob.glob(os.path.join(ROOT, folder, "**", "*.gd"), recursive=True)
+    files.sort()
     static_ret, file_func_ret, file_class = collect_signatures(files)
     findings = {g: [] for g in GROUPS}
 
+    checked = 0
     for path in files:
         rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+        if only is not None and rel not in only:
+            continue
+        checked += 1
         with open(path, encoding="utf-8") as fh:
             raw_lines = fh.readlines()
         lines = [r.rstrip("\r\n") for r in raw_lines]
@@ -326,19 +343,44 @@ def scan():
                         "code": raw_line.strip(),
                     })
 
-    return {"files_scanned": len(files), "findings": findings}
+    ignored = {}
+    for group in GATING:
+        kept = []
+        for row in findings[group]:
+            if row["file"] not in ignored:
+                ignored[row["file"]] = ignored_lines(os.path.join(ROOT, row["file"]))
+            if row["line"] not in ignored[row["file"]]:
+                kept.append(row)
+        findings[group] = kept
+
+    return {"files_scanned": checked, "findings": findings}
+
+
+def ignored_lines(path):
+    """Line numbers opted out: the line with the mark and the one after it."""
+    out = set()
+    with open(path, encoding="utf-8") as fh:
+        for n, line in enumerate(fh, 1):
+            if IGNORE in line:
+                out.update((n, n + 1))
+    return out
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Report known GDScript traps from CLAUDE.md. Never fails.")
+    ap = argparse.ArgumentParser(description="Report known GDScript traps from CLAUDE.md.")
     ap.add_argument("--json", action="store_true", help="print the report as JSON")
+    ap.add_argument("--strict", action="store_true", help="print only the gating findings and exit 1 if there are any")
+    ap.add_argument("--file", action="append", default=[], help="only findings in this file (may be repeated)")
     args = ap.parse_args()
-    report = scan()
+    only = None
+    if args.file:
+        only = {os.path.relpath(os.path.realpath(f), os.path.realpath(ROOT)).replace(os.sep, "/") for f in args.file}
+    report = scan(only)
+    failed = args.strict and any(report["findings"][g] for g in GATING)
     if args.json:
         json.dump(report, sys.stdout, indent=1, sort_keys=True)
         print()
-        return 0
-    print(f"Known GDScript traps across {report['files_scanned']} files in scripts/ (report only, never fails)")
+        return 1 if failed else 0
     labels = {
         "get_meta_null": "get_meta(key, null)",
         "typed_array_ternary": "Typed Array[T] from ternary",
@@ -346,8 +388,18 @@ def main():
         "builtin_static_name": "static func shadowing Object/RefCounted/Resource/Script method",
         "static_var": "static var on class_name scripts (list only; lazy caches are fine)",
     }
-    for group in GROUPS:
+    if args.strict:
+        if not failed:
+            print(f"known traps: none in {report['files_scanned']} files")
+            return 0
+        print("known traps found (CLAUDE.md, \"Engine and code\"); fix them, or mark a line that is meant"
+              " with # known_traps:ignore")
+    else:
+        print(f"Known GDScript traps across {report['files_scanned']} files")
+    for group in (GATING if args.strict else GROUPS):
         rows = report["findings"][group]
+        if args.strict and not rows:
+            continue
         print(f"\n{labels[group]}: {len(rows)}")
         for row in rows:
             extra = ""
@@ -356,7 +408,7 @@ def main():
             elif "class_name" in row:
                 extra = f" [{row['class_name']}]"
             print(f"  {row['file']}:{row['line']}{extra}: {row['code']}")
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
