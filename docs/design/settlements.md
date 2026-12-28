@@ -109,7 +109,7 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 
 ## Bronze and villages (`BronzeTrade`, `scripts/gameplay/bronze_trade.gd`)
 
-- Bronze is the trade good that makes villages grow (Block, 2026-12-28; how is question 107504, open, built as its option (a); numbers are question 107505, as built until a playtest; `data/trade.json` "materials" and "growth" "bronze").
+- Bronze is the trade good that makes villages grow (Block, 2026-12-28; it lets a fed camp become a village, question 107504, answered by Block; numbers are question 107505, as built until a playtest; `data/trade.json` "materials" and "growth" "bronze").
 - Each trade adds the bronze a band gained, in hours of work, to `bronze_h` on its record, and takes off what was bought back from it (`BronzeTrade.record`).
 - Food takes a band to `growth.max_people` (8) and no further.
   A band that size, fed through the winter, grows by one more for each `person_h` (30) hours of bronze it holds, which that uses up, to `max_people` (14); bronze alone, in a hungry winter, does nothing.

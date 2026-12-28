@@ -46,7 +46,7 @@ Its numbers are questions 107501 and 107502 (`docs/questions/q107500-tin-camp.md
 ## Bronze as a trade good (first draft built)
 
 - Bronze things are worth more to a band than copper ones (`data/trade.json` "materials"), and cast heads and finished metal tools can be traded.
-- What bronze does for a camp is question 107504, open; built as its option (a) meanwhile: food takes a camp to 8 people, and a fed camp that is also brought bronze becomes a village of up to 14, with more shelters (`BronzeTrade`, on top of `SettlementGrowth`).
+- Bronze lets a camp become a village (decided by Block, question 107504, 2026-12-28): food takes a camp to 8 people, and a fed camp that is also brought bronze becomes a village of up to 14, with more shelters (`BronzeTrade`, on top of `SettlementGrowth`).
 - A camp that has reached 8 says bronze would bring others.
 
 ## Build order
@@ -55,7 +55,7 @@ Its numbers are questions 107501 and 107502 (`docs/questions/q107500-tin-camp.md
 2. Done: the camp in the world, with its journal line, map sign and guide page.
 3. Done: mending the trough, and working it.
 4. Done: the elder's word.
-5. Done as a first draft: bronze as a trade good and what it does for a camp's growth; Block's answer to question 107504 may change it.
+5. Done as a first draft: bronze as a trade good and what it does for a camp's growth (question 107504, answered by Block).
 6. Next: village houses that look like more than camp lean-tos, once the timber house and smithy (pull requests 1074 and 1113) are on `main`. This is a suggestion, not decided.
 
 Every step works in co-op: the camp comes from the seed, and the trough's state is an entity run by the host.

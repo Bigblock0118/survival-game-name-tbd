@@ -13,9 +13,9 @@ That it is an old camp the player repairs, and that a camp's elder tells where t
 107504. **What does bronze do for a camp when players trade it to them?**
         Block's idea is "bronze as the trade good that makes villages grow"; food and fuel already make a camp grow to 8 people (question 2269).
         Options:
-        (a) It lets a camp become a village: food alone stops at 8 people, and a fed camp that is also brought bronze goes on to 14, with more shelters (recommended, and what is built: bronze then does something food can't, and food keeps mattering).
+        (a) It lets a camp become a village: food alone stops at 8 people, and a fed camp that is also brought bronze goes on to 14, with more shelters (recommended: bronze then does something food can't, and food keeps mattering).
         (b) It makes camps grow faster: a fed camp given bronze that year gains two people in spring instead of one, still stopping at 8.
         (c) It counts like food: bronze can carry a camp through winter in place of food and firewood.
-        Open: asked of Block on a card (2026-12-28).
+        **Answered by Block (2026-12-28, on a card): (a), "It lets a camp become a village".** Built.
 107505. **What bronze is worth to a band, and how much of it a new family takes.** Built: 1.6 times the same thing in copper and wanted a little more than copper; 30 hours of work's worth, about one good bronze tool, for each person past 8; at most 14 people and 4 extra shelters; a cast head or finished metal tool is worth 9 to 22 hours before that.
         **As built until a playtest (Block's rule, 2026-12-24).**
