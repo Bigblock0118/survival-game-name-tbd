@@ -1,4 +1,4 @@
-# Better sea life models and bigger shells (Kyle, 2026-12-28; pull request PRNUM)
+# Better sea life models and bigger shells (Kyle, 2026-12-28; pull request 1108)
 
 Kyle: "we need better models for a lot of the sea life", then "make all the shellfish and shells bigger".
 The sea's animals were plain boxes in a pixel coat; the shellfish were life size and hard to see.
