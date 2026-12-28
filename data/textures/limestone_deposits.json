@@ -1,0 +1,16 @@
+{
+	"models": {
+		"plant.ochre_seam_mature": {
+			"near": [
+				"voxel:plant.ochre_seam_mature_1",
+				"voxel:plant.ochre_seam_mature_2"
+			]
+		},
+		"plant.pyrite_nodules_mature": {
+			"near": [
+				"voxel:plant.pyrite_nodules_mature_1",
+				"voxel:plant.pyrite_nodules_mature_2"
+			]
+		}
+	}
+}

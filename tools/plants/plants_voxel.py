@@ -1391,6 +1391,9 @@ def build(only=None):
     # style of the mushrooms approved in pull request 630.
     import meadow_mushroom_models
     species.update(meadow_mushroom_models.SPECIES)
+    # Red ochre seams and pyrite nodules on bare limestone (Kyle's art pack, 2026-12-28).
+    import limestone_deposits_models
+    species.update(limestone_deposits_models.SPECIES)
     for sp, (fn, stages) in species.items():
         if only and sp not in only:
             continue
