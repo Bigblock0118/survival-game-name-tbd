@@ -42,3 +42,4 @@ Block shared a second audit from Gemini and one from Codex the same day; each fi
 2. Forging can't be skipped ([forge](../design/forge.md), [crafting](../design/crafting.md)): what is made at an anvil can't be joined in the hands, and hammered, burnt or cracked metal comes back as it is, never as a fresh bar. First draft on main.
 3. Items keep what is in and on them ([what stacks together](../design/stack-state.md)): belts with tools, filled vessels, loose and twined cord, and the parts of a removed recipe. First draft on main.
 4. Shift+right click always lays craft stock ([inventory](../design/inventory.md)), a hewn beam, a slab and a copper spear too, on grass and soft ground too. First draft on main.
+5. The material you use is the one that counts ([crafting](../design/crafting.md)): copper wire for cordage and any hide on a shield, on the ground and in the hands. First draft on main.

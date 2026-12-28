@@ -295,7 +295,7 @@ static func tin_note(cr: Dictionary) -> String:
 ## copper, ore or tin): a bronze or arsenical copper ingot, bar or sheet
 ## (Block, question 3467).
 static func remelt_metal(st: Dictionary) -> String:
-	for p in st.get("state", {}).get("parts", []):
+	for p in ColdWork.metal_parts(st):   # not the bronze wire round a stone axe
 		var m := str(p.get("material", ""))
 		if StoneLooks.is_metal(m) and (m == str(alloy().get("metal", "bronze")) or m == Arsenic.metal()):
 			return m
