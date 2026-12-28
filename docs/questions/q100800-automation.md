@@ -12,6 +12,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 100802. **How should things moving along chutes and belts be shown?**
       Options: (a) **moved a batch at a time between stores, with a few items drawn sliding or riding** while something is moving, so it costs little however long the line; (b) **every item its own object riding the belt**, like Create, which looks livelier but costs frame time with every item on every belt; (c) **not shown**: a hopper hands things on at once.
       Recommended: (a): it keeps the Low hardware target and the short-frame rules, and still shows that the line is working.
+      **Answered by Block (2026-12-28, on a card): (a), batches with a few drawn moving ("Batches, a few drawn moving"): things move a batch at a time between stores, with a few items drawn sliding or riding while something moves.**
 100803. **When can the chutes, hoppers, belt conveyor and bucket elevator be built?**
       Options: (a) **chutes and hoppers from planks with stone tools, the belt conveyor and bucket elevator with copper** (they need leather belts and a powered drum); (b) **all of them with copper tools**, like the machines; (c) **chutes and hoppers with copper, the conveyor and elevator with iron**.
       Recommended: (a): plain troughs and boxes need nothing new, and the powered ones belong with the machines they feed.

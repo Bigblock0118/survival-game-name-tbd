@@ -28,6 +28,7 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 - **Machine outlets:** a machine with a chute, hopper or set-down store at its outlet side drops what it makes into it instead of keeping it for E.
 - **Belt conveyor:** a powered leather or cloth belt over wooden rollers that carries things level or up a gentle slope.
 - **Bucket elevator:** a powered chain or belt of small buckets that lifts things straight up between floors.
+- **Decided:** things move a batch at a time between stores, with a few items drawn sliding or riding while something is moving, not every item as its own object (Block, question 100802 (a), 2026-12-28).
 - Kept cheap like the machines: moved only in the curing pass near players, a batch at a time, and caught up when a player returns.
 
 ### Step 2: mechanical parts
