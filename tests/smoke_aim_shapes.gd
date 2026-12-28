@@ -48,7 +48,7 @@ static func _trunks(t, ents: EntityManager) -> void:
 					ring = g
 			var c := xf * Vector3(ring[2], (float(ring[0]) + float(ring[1])) * 0.5, ring[3])
 			var r := float(ring[4]) * sc
-			if r > 0.35 * 1.9:
+			if r > 0.35 * (2.4 if y < 1.0 else 1.9):   # the voxel oak's roots flare wide at its foot, as drawn
 				bad.append("%s is %.2f m thick at %.1f m" % [sp, r, y])
 			var hit := ents.raycast(c + Vector3(0, 0, 3), Vector3(0, 0, -1), 4.0)
 			if hit.is_empty() or absf(float(hit["distance"]) - (3.0 - r)) > 0.08:
