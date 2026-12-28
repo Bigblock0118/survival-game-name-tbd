@@ -290,7 +290,7 @@ static func cargo_max(e: Dictionary) -> int:
 	return int(Haulers.haul_cfg(item).get("cargo", 1))
 
 
-## Every stack inside the cargo on `e` (for spoilage, Storage.step).
+## Every stack inside the cargo on `e`.
 static func cargo_stacks(e: Dictionary) -> Array:
 	var out := []
 	for c in cargo_of(e):
@@ -300,16 +300,32 @@ static func cargo_stacks(e: Dictionary) -> Array:
 	return out
 
 
-## Every stack inside what `pid` carries (for spoilage, Spoilage.step_players).
+## Every stack inside what `pid` carries in both arms.
 static func held_stacks(a: GameAuthority, pid: int) -> Array:
-	var out := []
 	var h := held(a, pid)
 	if h.is_empty():
-		return out
-	for st in (h["item"] as Dictionary).get("contents", []):
-		if st != null:
-			out.append(st)
-	return out
+		return []
+	return ((h["item"] as Dictionary).get("contents", []) as Array).filter(func(st: Variant) -> bool: return st != null)
+
+
+## What is inside what `pid` carries in both arms, as [stack, the rate it
+## spoils at in there] (Spoilage.step_players): a sealed jar keeps food as
+## well in your arms as set down.
+static func held_food(a: GameAuthority, pid: int) -> Array:
+	var h := held(a, pid)
+	if h.is_empty():
+		return []
+	var mult := Storage.spoil_mult(h)
+	return held_stacks(a, pid).map(func(st: Dictionary) -> Array: return [st, mult])
+
+
+## Food under vinegar or brine goes on soaking in a jar that is carried in
+## both arms (from the curing pass).
+static func soak_held(a: GameAuthority, hours: float) -> void:
+	for pid in a.players:
+		var h := held(a, pid)
+		if not h.is_empty() and (Pickling.soak(h, hours) or BrineJars.soak(h, hours)):
+			a.inventory_changed.emit(pid)
 
 
 ## Why what `pid` carries can't ride on hauler or boat `e` ("" when it can).
