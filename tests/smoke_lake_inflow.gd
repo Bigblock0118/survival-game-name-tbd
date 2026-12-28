@@ -10,7 +10,7 @@ static func run(t) -> void:
 	print("-- rivers run into lakes at the lake's level")
 	var seed: int = t.world.world_seed
 	var w := VoxelWorld.new()
-	w.set_span(8, 8, 8, 8)
+	w.set_span(12, 12, 12, 12)
 	w.generate(seed, true, [Vector3(500, 0, 500)])
 	# Every channel, by its levels: none stands above a lake it runs into or out of.
 	var inflows := 0
@@ -27,7 +27,7 @@ static func run(t) -> void:
 					continue
 				if ch.has("outflow"):
 					inflows += 1
-					if way.is_empty() and Basins.level_of(w.gen, b) > Basins.level_of(w.gen, to) and maxi(absi(to.x), absi(to.y)) <= 1:
+					if way.is_empty() and Basins.level_of(w.gen, b) > Basins.level_of(w.gen, to) and Basins.lake_of(w.gen, to).z > WorldGenerator.LAKE_MIN and maxi(absi(to.x), absi(to.y)) <= 2:
 						into = to
 						way = ch
 				else:

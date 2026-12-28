@@ -154,9 +154,10 @@ static func _outflows(t, seed: int) -> void:
 					continue
 				outs += 1
 				var pts: PackedVector2Array = ch["pts"]
-				var dl := Basins.lake(to, seed)
+				var dl := Basins.lake_of(gen, to)
 				var sl: Vector4 = bas["lake"]
-				if pts[0].distance_to(Vector2(sl.x, sl.y)) < sl.z and pts[pts.size() - 1].distance_to(Vector2(dl.x, dl.y)) < dl.z:
+				if pts[0].distance_to(Vector2(sl.x, sl.y)) < sl.z and (pts[pts.size() - 1].distance_to(Vector2(dl.x, dl.y)) < dl.z
+						or Basins.is_sea(to, seed) and Basins.sea_dist_at(pts[pts.size() - 1].x, pts[pts.size() - 1].y, seed) < -Basins.SEA_IN * 0.5):
 					into_ok += 1
 				var inside := true
 				for p in pts:
@@ -333,7 +334,7 @@ static func _waterfalls(t, w: VoxelWorld) -> void:
 		var mid := (pts[i] + pts[i + 1]) * 0.5
 		var sp := w.spill_info(floori(mid.x), floori(mid.y))
 		t.check(sp.y == float(drop) and w.spill_at(floori(mid.x), floori(mid.y)) > 0.0, "the waterfall is white water with a head of %d m" % drop)
-		var sheet := mid + dir * 0.6
+		var sheet := mid + (pts[i + 1] - pts[i]).normalized() * 0.6   # along the fall's own segment: the river can bend at its lip
 		var below := mid + dir * 2.5
 		t.check(w.water_surface(floori(sheet.x), floori(sheet.y)) == lev[i] and w.water_surface(floori(below.x), floori(below.y)) == lev[i + 1],
 			"a sheet of water stands over the drop just below the lip, down to the pool below")
