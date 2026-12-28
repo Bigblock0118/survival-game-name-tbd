@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b2beitcmjunp"
+path="res://.godot/imported/bog_iron.png-680cc900ca0dcd65ed15f285388b01e3.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/bog_iron.png"
+dest_files=["res://.godot/imported/bog_iron.png-680cc900ca0dcd65ed15f285388b01e3.image"]
+
+[params]
+
