@@ -15,6 +15,10 @@ const SCALING_CHUNKS := 96
 ## loading has to stay idle for LOAD_IDLE_S, and it waits LOAD_MAX_S at most.
 const LOAD_IDLE_S := 3.0
 const LOAD_MAX_S := 120.0
+## How far past the kept land F10 has land made while it waits and measures:
+## the lead the game had before question 3450. The further band is made once
+## the run ends, so the wait stays within Block's two minutes (question 1921).
+const LAND_AHEAD_M := 320.0
 
 var main: Node
 var running := false
@@ -115,6 +119,7 @@ func run(m: Node) -> void:
 		f.store_string("\n".join(lines) + "\n")
 		f.close()
 	get_tree().paused = was_paused
+	hold_far_land(false)
 	main.player.input_enabled = true
 	running = false
 	finished.emit(ProjectSettings.globalize_path(path),
@@ -456,9 +461,16 @@ func loading_now() -> Array[String]:
 	return out
 
 
+## Narrow the land made ahead of the players to LAND_AHEAD_M, or give the
+## game its own lead back.
+func hold_far_land(on: bool) -> void:
+	main.authority.region_ahead_m = LAND_AHEAD_M if on else GameAuthority.REGION_AHEAD_M
+
+
 ## Wait until loading has been idle for LOAD_IDLE_S (LOAD_MAX_S at most),
 ## and say how long that took (Block, question 1921).
 func wait_for_loading() -> Array[String]:
+	hold_far_land(true)
 	var t0 := Time.get_ticks_msec()
 	var idle_since := -1
 	var busy: Array[String] = loading_now()

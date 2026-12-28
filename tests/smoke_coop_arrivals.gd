@@ -20,9 +20,9 @@ static func run(t) -> void:
 	# their far land was made at once, and a returning name got a second
 	# character. They are set aside after the load now.
 	var msrc := (load("res://scripts/main.gd") as GDScript).source_code
-	var sw := msrc.get_slice("func _start_world", 1).get_slice("\nfunc ", 0)
-	t.check(sw.find("NetSync.park_absent(authority, [1])") > sw.find("_open_launched_world(launch)") and sw.find("_open_launched_world(launch)") > 0,
-		"a host sets the save's absent players aside after loading the world")
+	var ls := msrc.get_slice("func _load_save", 1).get_slice("\nfunc ", 0)
+	t.check(ls.find("NetSync.park_absent(authority, [1])") > ls.find("SaveSystem.load_game(") and ls.find("SaveSystem.load_game(") > 0,
+		"the save's absent players are set aside after every load, hosting or alone")
 	var seed: int = t.world.world_seed
 	var here := Vector3(100, 40, 100)
 	var far := Vector3(760, 40, 760)   # a region the start doesn't make
