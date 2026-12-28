@@ -381,7 +381,8 @@ static func rain_on_fire(a: GameAuthority, e: Dictionary, dt: float) -> String:
 		e.erase(k)
 	e.erase("kindle_eff")
 	e.erase("kindle_n")
-	return "The %s puts the fire out." % ("snow" if w["kind"] == "snow" else "rain")
+	var wet := "snow" if w["kind"] == "snow" else "rain"
+	return "The %s puts the fire out. Light it again with new tinder; a roof over the fire keeps the %s off." % [wet, wet]
 
 
 ## Whether a dome keeps the rain off this fire: a complete clay oven or a

@@ -28,12 +28,12 @@ const SECTION := "start_tips"
 const CONTROLS := ["Early spring, day 1. You start with nothing, and the night will be near freezing. Move with WASD. Right click picks things up (E does too), left mouse works, right click on the ground or a thing uses what you hold (Shift+right click lays it down to craft with), and 1-8 choose it. Tab is your inventory, G the field guide, F1 every control.", 45.0]
 const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip fades
 const STEPS := [
-	{"id": "stones", "text": "1. Find 3 hard stones along a stream or river and pick them up with E: a grey cobble of granite, quartzite or basalt (not pale limestone) and 2 chert stones. Chert also lies on limestone hills."},
-	{"id": "hammerstone", "text": "2. Right-click the cobble onto solid rock, press E and choose Hammerstone. Hold left mouse to strike it against the rock until it is shaped."},
+	{"id": "stones", "text": "1. Find 3 hard stones along a stream or river and pick them up (right click): a grey cobble of granite, quartzite or basalt (not pale limestone; a few lie by bare rock near where you woke) and 2 chert stones. Chert also lies on limestone hills."},
+	{"id": "hammerstone", "text": "2. Make a Hammerstone: hold the cobble, look at solid rock or a boulder and hold left mouse. A few blows shape it."},
 	{"id": "knap", "text": "3. With the hammerstone in hand, lay a chert stone on rock, press E and knap it into a Stone hand axe. Knap the other into Sharp flakes: a flake is your first knife."},
 	{"id": "fire_kit", "text": "4. Before dark, make fire. Gather 5 dry fallen sticks: 2 for a fire drill and 3 to lay on the tinder. Only dry wood lights; green or rotting wood won't. Peel birch bark with a flake and press E on it to shred it into tinder. Lay a stick down, press E and make a Fire drill (2 dry sticks)."},
 	{"id": "fire", "text": "5. Right-click the tinder onto the ground, lay 3 dry sticks on it and hold left mouse on it with the drill. Sticks burn out in minutes: once they burn, add raw timber cut from a dead fallen log with the hand axe, which burns for hours, and sleep beside it (Z)."},
-	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3: a closed room with walls, a roof and a door. The cheapest is pole uprights at the corners, brush walls between them (2 stakes, 4 sticks and 5 boughs each, boughs lopped from trees with a flake or axe) and a bough roof; woven wattle walls and thatch are sturdier. Close the last gap with a hurdle door. G opens the guide's shelter page."},
+	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3. Fastest: carve a wooden spade, cut sod or dirt blocks (hold left mouse) and right-click them into walls two high round you, then roof over. Or stand brush walls on three sides of a one-block space (each 2 stakes cut from a pole, 4 sticks, 6 boughs) and, from outside each side wall, right-click boughs onto its top, then onto one roof piece for a closed bough roof. A door can come later. G opens the guide."},
 ]
 const KNIFE_ITEMS := ["chert_flake", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
@@ -89,6 +89,19 @@ func update(f: Dictionary, inv: Dictionary) -> String:
 	if moved:
 		_keep()
 	return "" if step >= STEPS.size() else str(STEPS[step]["text"])
+
+
+## The next-step hint to show beside the start step `step_text` ({} none).
+## The hints wait while the steps run, since they would say the same, except
+## beside the shelter step: that one stays until a shelter stands, and the
+## hafted tool, night fire and hand-crafting hints must not wait that long (the
+## early hurdles check, 2026-12-28). The hints are asked every time, so what was
+## reached during the steps (a fire, raw timber) is remembered.
+func hint_beside(hints: ProgressHints, f: Dictionary, step_text: String) -> Dictionary:
+	var shelter := showing() and str(STEPS[step]["id"]) == "shelter"
+	f["shelter_step"] = shelter
+	var hint := hints.hint(f)
+	return hint if shelter or (step_text == "" and not pending()) else {}
 
 
 ## H while a step shows: on to the next one.

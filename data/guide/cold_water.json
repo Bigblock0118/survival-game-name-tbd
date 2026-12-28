@@ -1,0 +1,33 @@
+{
+	"_about": "Field guide page for seasonal water temperature, cold shock and numb arms. Keep it in step with docs/design/cold-water.md, ColdWater and data/survival.json water.cold.",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "cold_water",
+					"title": "Cold water and cold shock",
+					"text": [
+						"Water temperature changes with the seasons and how far north you are. The sea lags about two months behind the air and swings less, staying cold into spring and warmest in late summer; rivers, streams and ponds follow the air more closely and drop close to freezing in winter.",
+						"[b]Cold shock.[/b] Dropping into water deeper than {cm:90} when it is colder than {c:15} triggers cold shock for the first fifteen game minutes. Your breath under water lasts far less, down to a quarter as long at {c:5} or colder. Waves over your head or an early dive in spring sea water can drown you fast, so tread carefully until the shock passes.",
+						"[b]Numb arms.[/b] Swimming chest-deep in water below {c:20} gradually numbs your arms. At {c:5} or colder it takes about ninety game minutes to go completely numb (longer in milder water). Halfway there your swimming slows sharply; once fully numb you cannot pull yourself up a steep bank and must reach a shallow slope you can walk out on. Out of the water your arms recover over about a game hour.",
+						"[b]Clothes in the water.[/b] Worn clothes get soaked when you swim, yet heavy wool and fur still keep a small share of the chill off compared with bare skin. Heavy soaked clothing drags on you and slows your swimming.",
+						"[b]What goes wrong.[/b] Cold water pulls heat from your body much faster than cold air. Swimming far out from shore in spring or winter combines shock, numb arms and rapid chilling; carry a boat or wait for summer, and have dry wood ready on land."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"cold shock": [
+			"cold water",
+			"swimming",
+			"numb arms"
+		],
+		"cold water": [
+			"cold shock",
+			"swimming",
+			"numb"
+		]
+	}
+}

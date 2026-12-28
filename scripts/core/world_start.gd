@@ -92,12 +92,16 @@ static func world(m: Node, launch: Dictionary) -> void:
 	authority.player_died.connect(m._on_died)
 	# Loading: the save brings every player's own spawn point with it
 	# (`main._load_save`), so none is looked for at the start.
-	var spawn: Vector3 = find_spawn(w, ents) if load_at == null else load_at
+	# A new world from the start screen begins close to what the first day
+	# needs (StartSpot); the world run without it keeps its old start.
+	var spawn: Vector3 = load_at if load_at != null else (StartSpot.choose(w, ents) if m.world_id != "" else find_spawn(w, ents))
 	m._spawn_point = spawn
 	authority.add_player(1, spawn)
 	LoadProgress.stage("around")
 	if not joining:
 		ready_regions(w, spawn)
+		if load_path == "":   # a new world: hard cobbles by rock near the start (Block, 2026-12-28)
+			StartCobbles.lay(authority, spawn)
 	var player := Player.new()
 	m.player = player
 	player.setup(authority, w, ents)
@@ -299,20 +303,23 @@ static func find_spawn(w: VoxelWorld, ents: EntityManager) -> Vector3:
 			for dx in range(-r, r + 1):
 				if maxi(absi(dx), absi(dz)) != r:
 					continue
-				var x := c.x + dx
-				var z := c.y + dz
-				var y := w.surface_block_y(x, z)
-				if w.ground_block(x, y, z) != VoxelDefs.GRASS:
-					continue
-				var p := Vector3(x + 0.5, y + (0.5 if w.is_half_block(x, y, z) else 1.0), z + 0.5)
-				var clear := true
-				for a in ents.colliders_near(p):
-					if (a as AABB).grow(1.5).has_point(p + Vector3(0, 0.5, 0)):
-						clear = false
-						break
-				if clear:
+				var p: Variant = clear_grass(w, ents, c.x + dx, c.y + dz)
+				if p != null:
 					return p
 	return Vector3(c.x + 0.5, 40 + Basins.LIFT, c.y + 0.5)
+
+
+## Where a player stands on column (x, z) when it is grass with nothing in the
+## way, or null.
+static func clear_grass(w: VoxelWorld, ents: EntityManager, x: int, z: int) -> Variant:
+	var y := w.surface_block_y(x, z)
+	if w.ground_block(x, y, z) != VoxelDefs.GRASS:
+		return null
+	var p := Vector3(x + 0.5, y + (0.5 if w.is_half_block(x, y, z) else 1.0), z + 0.5)
+	for a in ents.colliders_near(p):
+		if (a as AABB).grow(1.5).has_point(p + Vector3(0, 0.5, 0)):
+			return null
+	return p
 
 
 ## Extra metres past the view distance made behind the loading screen.

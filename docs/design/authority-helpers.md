@@ -123,6 +123,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `SpinningWheels` (the hand-turned spinning wheel: spin thread, ply twine; `request_wheel_spin`)
 - `Spoilage`
 - `Stings` (bee stings, what worn clothes keep off, smudge fires calming bees)
+- `StoneStriking` (left click on rock with a hard cobble in hand: strike it into a hammerstone)
 - `Storage` (which took over `FoodStores`)
 - `Surroundings`
 - `Systems` (the registry of placed systems: E, hold E, right-click, kits, curing, left-click work, the target box and views ask it for the mills, shafts, machines and juice press; `docs/design/system-registry.md`)
