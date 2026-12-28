@@ -336,9 +336,9 @@ func _build_clock() -> void:
 	box.add_child(_day_bar)
 	_air = _label(box, 13, false)
 	_shelter = _label(box, 13, false)
-	_shelter.tooltip_text = "How sheltered you are here (Tab shows what would make it better)"
+	KeyBinds.tooltip(_shelter, "How sheltered you are here (Tab shows what would make it better)")
 	var hint := _label(box, 12, false)
-	hint.text = "F1 controls   Tab inventory   G field guide"
+	KeyBinds.label(hint, "F1 controls   Tab inventory   G field guide")
 	hint.modulate = Color(1, 1, 1, 0.6)
 
 
@@ -465,7 +465,7 @@ func _build_tips() -> void:
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.add_theme_color_override("font_color", Color(0.86, 0.8, 0.62))
 	var hk := _label(_hint_row, 11, false)
-	hk.text = "H hides"
+	KeyBinds.label(hk, "H hides")
 	hk.modulate = Color(1, 1, 1, 0.45)
 	_hint_row.visible = false
 	_tips_list = VBoxContainer.new()
@@ -589,7 +589,7 @@ func set_minimap(v: Dictionary) -> void:
 	if v != _minimap_canvas.view:   # redraw the map only when what it shows changed
 		_minimap_canvas.show_view(v)
 	var nm := str(v.get("name", ""))
-	_minimap_label.text = "%s%s  ·  M to open" % [nm + "  ·  " if nm != "" else "", Units.length(float(v["side"]), 0)]
+	_minimap_label.text = "%s%s  ·  %s to open" % [nm + "  ·  " if nm != "" else "", Units.length(float(v["side"]), 0), KeyBinds.shown("map")]
 
 
 func minimap_visible() -> bool:
@@ -774,7 +774,9 @@ func toggle_help() -> void:
 		_help_page = -1
 	_help.visible = _help_page >= 0
 	if _help.visible:
-		var pg: Array = pages[_help_page]
+		var pg: Array = pages[_help_page].duplicate()
+		if _help_page < HELP.count("## "):
+			pg[1] = KeyBinds.words(pg[1])   # the keys the player put them on
 		_help_label.text = "%s   (page %d of %d, F1 next)\n\n%s" % [str(pg[0]).to_upper(), _help_page + 1, pages.size(), pg[1]]
 		_help.size = Vector2.ZERO
 
@@ -1021,7 +1023,7 @@ func structure_text() -> String:
 
 func set_sleeping(asleep: bool, text := "") -> void:
 	_sleep_shade.visible = asleep
-	_sleep_label.text = text
+	_sleep_label.text = PadPrompts.words(text)
 
 
 ## Target box under the crosshair: what you look at (title), its state
@@ -1034,7 +1036,7 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_target.text = title
 	_target_sub.text = detail
 	_target_sub.visible = detail != ""
-	var key := str(actions) + str(PadPrompts.active()) + PadPrompts.style()   # pad pictures follow the pad
+	var key := str(actions) + str(PadPrompts.active()) + PadPrompts.style() + str(KeyBinds.stamp())   # pad pictures follow the pad, key badges a changed key
 	if key == _actions_key:
 		return
 	_actions_key = key
@@ -1122,12 +1124,12 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 			pl.modulate = Color(1, 1, 1, 0.5)
 		return row
 	var kl := _label(badge, 12, false)
-	kl.text = UiStyle.key_words(key)
+	kl.text = UiStyle.key_words(KeyBinds.badge(key))
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if possible else UiStyle.TEXT_DIM)
 	row.add_child(badge)
 	var tl := _label(row, 13, false)
-	tl.text = text
+	tl.text = KeyBinds.words(text)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.custom_minimum_size = Vector2(300, 0)
 	if not possible:
