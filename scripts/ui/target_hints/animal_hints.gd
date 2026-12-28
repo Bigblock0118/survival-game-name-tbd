@@ -15,6 +15,8 @@ static func animal(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		for f in Husbandry.eats(e["species"]).slice(0, 3):
 			foods.append(ItemDefs.item_name(str(f)).to_lower())
 		b.acts.append(["RMB", "Feed it (%s...)" % ", ".join(foods), Husbandry.eats(e["species"]).has(khi)])
+		if float(e.get("milk_l", 0.0)) >= 0.05 and Cattle.stands_for_milking(e):
+			b.acts.append(["RMB", "Milk it into an empty vessel", Husbandry.wants_milk(c.authority, khi, c.target)])
 		if Husbandry.is_dog(e):
 			if int(e.get("owner", 1)) == c.pid:
 				var stay := Dogs.mode(e) == Dogs.MODE_STAY

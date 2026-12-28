@@ -27,6 +27,7 @@ static func run(t) -> void:
 	_pull(t, a, at)
 	_death(t, a, at)
 	_look(t, a, at)
+	_hints(t, a, at)
 	for ty in ["animal", "item", "carcass", "storage"]:
 		for e in a.entities.typed(ty):
 			if not before.has(int(e["id"])):
@@ -212,6 +213,33 @@ static func _pull(t, a: GameAuthority, at: Vector3) -> void:
 	a.entities.remove(int(e["id"]))
 	for k in ["request_place", "request_interact", "request_take_up", "request_drag"]:
 		t.check(ReplicaAuthority.FORWARDED.has(k), "co-op clients forward %s" % k)
+
+
+## The target box says what each key does to a led, milkable or moulting one.
+static func _hints(t, a: GameAuthority, at: Vector3) -> void:
+	var e := _ox(a, at, 0.9)
+	var id := int(e["id"])
+	t._clear_inv()
+	a.give(1, "rope_halter", 1)
+	t._select("rope_halter")
+	t.check(_keys(a, id).has("RMB Put the halter on it"), "the box offers the halter in hand (%s)" % str(_keys(a, id)))
+	e["halter"] = Quality.make_stack("rope_halter")
+	e["milk_l"] = 2.0
+	t.check(_keys(a, id).has("E Lead it") and _keys(a, id).has("RMB Milk it into an empty vessel"), "leading and milking are named")
+	e["led"] = 1
+	t.check(_keys(a, id).has("E Tie it up here"), "so is tying it up")
+	t.check(TakeUp.label(e) != "", "and what holding E takes off (%s)" % TakeUp.label(e))
+	a.entities.remove(id)
+	t._clear_inv()
+
+
+static func _keys(a: GameAuthority, id: int) -> Array:
+	var c := HintCtx.new()
+	c.bind(a, a.entities, a.world, a.clock, 1)
+	c.target = {"kind": "entity", "id": id}
+	var b := HintBox.new()
+	AnimalHints.animal(c, a.entities.get_entity(id), b)
+	return b.acts.map(func(x: Array) -> String: return "%s %s" % [x[0], x[1]])
 
 
 static func _death(t, a: GameAuthority, at: Vector3) -> void:
