@@ -12,9 +12,11 @@ Branch `claude/project-thread-j7wxtg`, thread "Add Stone Age ruins to find" (Own
 
 ## Save version
 
-Raised to main's next number: hut rings beyond the first map now generate differently.
+Raised to 107 (main was at 106 after the chalk flint fix): hut rings beyond the first map now generate differently.
 The generation fingerprint covers only the first 1024 m, which has no ruins, so only its version line changes.
 
 ## Tested
 
 - `smoke_ruins` checks that a hut ring's post holes lie inside the wall and that each is a half-block hollow in the ground.
+- Before marking ready: main merged, golden rewritten (only its `save_version` line changed), and the 4 smoke shards passed locally (3217, 911, 3276 and 6384 checks, 0 failed).
+- Block looked at in-game pictures of a hut ring with its post holes and said "Art is good" (2026-12-28).
