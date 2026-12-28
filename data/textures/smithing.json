@@ -1,0 +1,6 @@
+{
+	"_about": "A piece being forged is drawn by its metal stock's look (Smithing.piece_look); its own icon, for lists that name only the id, is the copper bar's.",
+	"items": {
+		"forge_work": "copper_bar"
+	}
+}

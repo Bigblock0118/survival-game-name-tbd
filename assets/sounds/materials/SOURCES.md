@@ -27,6 +27,8 @@ The cuts were chosen by their waveforms, not by ear, so they wait for Block's li
 | `chop_1` | `chop_421928` | [Chopping wood 01](https://freesound.org/people/micahlg/sounds/421928/) by micahlg | CC0 |
 | `chop_2` | `chop_421929` | [Chopping wood 02](https://freesound.org/people/micahlg/sounds/421929/) by micahlg | CC0 |
 | `chop_3` | `chop_452554` | [axe chop into wood little debris.wav](https://freesound.org/people/kyles/sounds/452554/) by kyles | CC0 |
+| `ring_1` | `ring_270589` | [Anvil Hit 1](https://freesound.org/people/michorvath/sounds/270589/) by michorvath | CC0 |
+| `ring_2` | `ring_270588` | [Anvil Hit 2](https://freesound.org/people/michorvath/sounds/270588/) by michorvath | CC0 |
 | `crumble_1` | `crumble_569510` | [Stone Impact Rubble Debris 14](https://freesound.org/people/Sheyvan/sounds/569510/) by Sheyvan | CC0 |
 | `crumble_2` | `crumble_691986` | [Bag of rubble being tossed](https://freesound.org/people/Sadiquecat/sounds/691986/) by Sadiquecat | CC0 |
 | `crash` | `crash_139952` | [A Tree Falling Down.wav](https://freesound.org/people/ecfike/sounds/139952/) by ecfike | CC0 |

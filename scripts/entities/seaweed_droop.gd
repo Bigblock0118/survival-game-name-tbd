@@ -23,6 +23,9 @@ const STEM_R := 0.08
 ## through it (Kyle, 2026-12-25: "the plant is not flat with the water";
 ## it rose by 0.05 of what lay over, a hand or more on a tall kelp).
 const LIFT := -0.03
+## The lowest a laid frond goes, over its foot (model units, metres at
+## scale 1): just on top of the bed, so it shows on dry sand.
+const ON_BED := 0.03
 
 
 ## The model path drawn for model path `mp` when the water holds up only
@@ -80,4 +83,7 @@ static func bend(p: Vector3, surface: float) -> Vector3:
 	var r := Vector2(p.x, p.z)
 	var out := r / maxf(r.length(), STEM_R)
 	var lay := out * over
-	return Vector3(p.x + lay.x, surface + over * LIFT, p.z + lay.y)
+	# Never below its own foot: out of the water the surface is the bed, and
+	# a frond sinking as it went out lay under the sand, unseen (Kyle,
+	# 2026-12-28: "i want them to lay just on top of the sand").
+	return Vector3(p.x + lay.x, maxf(surface + over * LIFT, ON_BED), p.z + lay.y)
