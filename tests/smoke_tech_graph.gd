@@ -49,16 +49,16 @@ static func run(t) -> void:
 		if st0[nid]["s"] != TechGraph.FAR:
 			any_ready = true
 	t.check(not any_ready, "with nothing found, no box is made, found, ready or short")
-	var way: Dictionary = hafted["ways"][0]
+	var rway: Dictionary = hafted["ways"][0]
 	var kn := {}
-	for i in way["in"]:
+	for i in rway["in"]:
 		kn[i] = true
-	for w in way["works"]:
+	for w in rway["works"]:
 		if not (w["ok"] as Array).is_empty():
 			kn[w["ok"][0]] = true
 	var st1 := TechGraph.states(g, kn, {})
 	t.check(st1["hafted_stone_axe"]["s"] == TechGraph.READY, "everything its recipe needs found: the hafted axe is ready")
-	var drop := str(way["in"][0])
+	var drop := str(rway["in"][0])
 	var kn2 := kn.duplicate()
 	kn2.erase(drop)
 	var st2 := TechGraph.states(g, kn2, {})
@@ -73,12 +73,14 @@ static func run(t) -> void:
 	t.check(TechGraph.visible(g, st0, TechGraph.MODE_FOUND, {}).is_empty(), "the tree starts empty with nothing found")
 	t.check(vnext.has("hafted_stone_axe") and vfound.has("hafted_stone_axe"), "a ready box is in the next steps and the found view")
 	t.check(vnext.size() < vall.size() and vfound.size() < vall.size() / 2, "next steps and what is found show far less than the whole tree (%d, %d of %d)" % [vnext.size(), vfound.size(), vall.size()])
-	var branches := TechGraph.visible(g, st1, TechGraph.MODE_ALL, {}, false)
-	var hidden := 0
+	var trunk_only := TechGraph.visible(g, st1, TechGraph.MODE_ALL, {}, false)
+	var goods := 0
 	for box: String in vall:
-		if not nodes[box]["leaf"] and TechGraph.is_end(nodes[box]) and not branches.has(box):
-			hidden += 1
-	t.check(TechPrefs.DEFAULT_ENDS and hidden > 0, "finished goods appear by default and can be hidden")
+		if not nodes[box]["leaf"] and not trunk_only.has(box):
+			goods += 1
+	t.check(not TechPrefs.DEFAULT_ENDS and goods > 100 and trunk_only.size() < vall.size() / 2,
+		"finished goods are off by default (Block, 2026-12-28) and the trunk is under half the whole drawing (%d goods; %d of %d)" % [goods, trunk_only.size(), vall.size()])
+	t.check(not trunk_only.has("basket") and trunk_only.has("hafted_stone_axe"), "the trunk has the tools and leaves out the baskets")
 	var vtools := TechGraph.visible(g, st1, TechGraph.MODE_ALL, {"tools": true})
 	var tool_shown := false
 	for nid in vtools:
@@ -98,12 +100,48 @@ static func run(t) -> void:
 	var left_of := 0
 	var total := 0
 	for nid in vall:
-		for src in nodes[nid]["ins"]:
-			if vall.has(src) and nodes[nid]["ins"][src] != "tool":
+		for src in nodes[nid]["main"]:
+			if vall.has(src):
 				total += 1
-				if (lay["pos"][src] as Vector2i).x <= (lay["pos"][nid] as Vector2i).x:
+				if (lay["pos"][src] as Vector2i).x < (lay["pos"][nid] as Vector2i).x:
 					left_of += 1
-	t.check(total > 0 and float(left_of) / total > 0.9, "material and process lines run left to right (%d of %d)" % [left_of, total])
+	t.check(total > 0 and float(left_of) / total > 0.97, "every drawn line runs left to right (%d of %d)" % [left_of, total])
+	# The trunk tree (Block, 2026-12-28, question 103101).
+	var trunk: Dictionary = g["trunk"]
+	var ins_all := 0
+	var lines := 0
+	var tool_lines := 0
+	for nid in trunk:
+		ins_all += (nodes[nid]["ins"] as Dictionary).size()
+		lines += (nodes[nid]["main"] as Array).size()
+		for src in nodes[nid]["main"]:
+			if nodes[nid]["ins"].get(src, "") == "tool":
+				tool_lines += 1
+	t.check(trunk.size() > 50 and trunk.size() < 140 and lines * 3 < ins_all,
+		"the trunk is %d boxes and draws %d lines, under a third of the %d links the data has" % [trunk.size(), lines, ins_all])
+	t.check(tool_lines * 5 < lines, "tool lines are a small part of what is drawn (%d of %d)" % [tool_lines, lines])
+	t.check((hafted["main"] as Array).has("haft") and (hafted["main"] as Array).has("stone_axe_head") and not (hafted["main"] as Array).has("cordage")
+		and (hafted["common"] as Array).has("Cordage"), "the hafted axe is drawn joined to its head and haft; cordage is named in the box")
+	t.check((nodes["stone_hand_axe"]["main"] as Array).has("hammerstone"), "a box made only from found stone gets the one tool that does the work")
+	var deeper := true
+	for nid in nodes:
+		for src in nodes[nid]["main"]:
+			if int(nodes[src]["depth"]) >= int(nodes[nid]["depth"]):
+				deeper = false
+	t.check(deeper, "a box is always a column right of the boxes it is drawn joined to")
+	t.check(not (nodes["copper_bar"]["main"] as Array).has("iron_bloom") and (nodes["iron_bloom"]["main"] as Array).has("tuyere")
+		and (nodes["copper_cake"]["main"] as Array).has("crucible"), "steps a station does are linked (crucible, bloomery) and an iron bar is no step to a copper bar")
+	t.check(nodes["stone_hand_axe"]["era"] == "stone" and nodes["copper_axe"]["era"] == "copper" and nodes["iron_anvil"]["era"] == "iron",
+		"each box has an era for its stripe")
+	var way := TechGraph.way_to(g, str(g["of"]["copper_axe"]))
+	var at := {}
+	for i in way.size():
+		at[way[i]] = i
+	var ordered := way.size() > 5 and way[way.size() - 1] == "copper_axe"
+	for x in way:
+		for p in nodes[x]["main"]:
+			ordered = ordered and int(at[p]) < int(at[x])
+	t.check(ordered, "the way to a box lists what it needs first and the box last (%d steps)" % way.size())
 	# Choices kept between runs.
 	TechPrefs.reset_cache()
 	TechPrefs.set_mode(TechGraph.MODE_ALL, false)
@@ -113,14 +151,21 @@ static func run(t) -> void:
 	t.check(TechPrefs.mode() == TechGraph.MODE_FOUND, "an unknown Show choice falls back to found")
 	TechPrefs.set_off({}, false)
 	# The panel.
-	TechPrefs.set_ends(true, false)
+	TechPrefs.set_ends(false, false)
 	var panel := TechTreePanel.new()
 	panel.setup()
-	t.check(not panel._ends_box.button_pressed, "hide finished goods starts unchecked")
+	t.check(not panel._ends_box.button_pressed, "show finished goods starts unchecked")
 	panel.refresh({"known": kn, "made": {}})
 	t.check(panel._view.vis.has("hafted_stone_axe"), "the panel draws the hafted axe once its needs are found")
 	panel._show_info("hafted_stone_axe")
 	t.check(panel._info.text.contains("Needs"), "a picked box lists what it needs")
+	panel._show_info("copper_axe")
+	t.check(panel._info.text.contains("Way there") and panel._info.text.contains("1 "), "a picked box lists the way to it in order")
+	panel._view.select("hafted_stone_axe")
+	t.check(panel._view._way.has("haft") and panel._view._way.has("hafted_stone_axe") and not panel._view._way.has("copper_axe"), "the picked box lights its way back")
+	panel._on_ends(true)
+	t.check(TechPrefs.ends() and panel._view.vis.size() > trunk_only.size() - 1, "show finished goods draws them")
+	TechPrefs.set_ends(false, false)
 	panel._show_info("stone_hand_axe")
 	t.check(panel._info.text.contains("Does the work of"), "a tool says what work it does")
 	panel.free()

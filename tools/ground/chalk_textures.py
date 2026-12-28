@@ -71,41 +71,96 @@ def chalk_base(seed, bedding):
     return img
 
 
-def flint_lumps(seed, rows):
-    """Masks of black nodules in ragged rows (a lump's edge wobbles with noise)."""
+def _wrap(d):
+    """Shortest signed distance on the tile's wrapped axis."""
+    return (d + N / 2.0) % N - N / 2.0
+
+
+def flint_shapes(seed, nodules):
+    """Masks of knobbly flint pieces: each (cx, cy, rx, ry, angle) is an ellipse whose
+    edge is pushed in and out by noise, so the pieces are lumpy, not neat ovals."""
+    yy, xx = np.mgrid[0:N, 0:N].astype(float)
+    wob = (noise(seed + 11, 10, 3) - 0.5) * 1.1
+    dist = np.full((N, N), 9.0)
+    for cx, cy, rx, ry, ang in nodules:
+        dx = _wrap(xx - cx)
+        dy = yy - cy
+        c, sn = np.cos(ang), np.sin(ang)
+        u = (dx * c + dy * sn) / rx
+        v = (-dx * sn + dy * c) / ry
+        # a flatter-topped, lumpier shape than an ellipse (exponent 2.4)
+        d = (np.abs(u) ** 2.4 + np.abs(v) ** 2.4) ** (1.0 / 1.2) + wob
+        dist = np.minimum(dist, d)
+    return dist
+
+
+def seam_nodules(seed, yc):
+    """One irregular seam of flint across the tile: pieces of all sizes that touch and
+    overlap, thick in places and pinched out in others, with a few loose pieces above
+    and below it, the way a flint seam lies along a bedding plane in a chalk cliff."""
     rng = np.random.default_rng(seed)
-    yy, xx = np.mgrid[0:N, 0:N]
-    wob = (noise(seed + 11, 16, 2) - 0.5) * 0.9
-    mask = np.zeros((N, N))
-    rind = np.zeros((N, N))
-    for cy in rows:
-        x = int(rng.integers(0, 5))
-        while x < N - 4:
-            w = int(rng.integers(6, 13))
-            h = int(rng.integers(3, 6))
-            cx = x + w / 2.0
-            cyy = cy + int(rng.integers(-1, 2))
-            dx = (xx - cx) / (w / 2.0)
-            dy = (yy - cyy) / float(h)
-            d = dx * dx + dy * dy + wob
-            mask = np.maximum(mask, (d < 1.0).astype(float))
-            rind = np.maximum(rind, ((d < 1.9) & (d >= 1.0)).astype(float))
-            x += w + int(rng.integers(2, 7))
-    return mask, rind
+    out = []
+    x = float(rng.integers(0, N))
+    end = x + N
+    phase = rng.random() * 6.28
+    while x < end:
+        length = float(rng.integers(6, 22))
+        thick = max(3.6, length * float(rng.uniform(0.34, 0.62)))
+        # the seam wanders up and down along the face, and pinches in and out
+        wander = 2.6 * np.sin((x / N) * 6.28 * 2 + phase) + 1.2 * np.sin((x / N) * 6.28 * 5 + phase * 2)
+        cy = yc + wander + float(rng.uniform(-1.6, 1.6))
+        ang = float(rng.uniform(-0.28, 0.28))
+        out.append((x + length / 2.0, cy, length / 2.0, thick / 2.0, ang))
+        if rng.random() < 0.22:
+            # a knob stuck to the side of the piece
+            out.append((x + length * float(rng.uniform(0.2, 0.8)), cy + float(rng.choice([-1, 1])) * thick * 0.55,
+                        float(rng.uniform(2.0, 4.0)), float(rng.uniform(1.6, 3.0)), 0.0))
+        x += length * float(rng.uniform(0.5, 0.85))
+        if rng.random() < 0.18:
+            x += float(rng.integers(3, 8))   # a gap where the seam is broken
+    for _ in range(int(rng.integers(3, 6))):
+        # loose pieces above and below the seam, small
+        side = float(rng.choice([-1, 1]))
+        out.append((float(rng.uniform(0, N)), yc + side * float(rng.uniform(10, 24)),
+                    float(rng.uniform(1.5, 4.5)), float(rng.uniform(1.2, 3.0)), float(rng.uniform(-0.5, 0.5))))
+    return out
 
 
-def with_flint(img, seed, rows):
-    mask, rind = flint_lumps(seed, rows)
-    tone = noise(seed + 4, 8, 2)[..., None]
-    flint = np.array([52.0, 52.0, 60.0]) + 26.0 * tone
+def scatter_nodules(seed, count):
+    """Broken flint lying about on a top face: a few lumps of different sizes."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for i in range(count):
+        big = rng.random() < 0.3
+        rx = float(rng.uniform(4.0, 7.5)) if big else float(rng.uniform(1.6, 4.0))
+        ry = rx * float(rng.uniform(0.45, 0.85))
+        out.append((float(rng.uniform(0, N)), float(rng.uniform(5, N - 5)), rx, ry, float(rng.uniform(0, 3.14))))
+    return out
+
+
+def with_flint(img, seed, nodules):
+    dist = flint_shapes(seed, nodules)
+    mask = dist < 1.0
+    # a pale cortex of chalk-white round each piece, fading into a faint grey stain
+    rind = (dist >= 1.0) & (dist < 1.32)
+    halo = (dist >= 1.32) & (dist < 1.9)
+    tone = noise(seed + 4, 6, 3)
+    patina = noise(seed + 5, 9, 2)
+    yy = np.mgrid[0:N, 0:N][0].astype(float)
     out = img.copy()
-    # a pale rind and a soft grey shadow round each nodule
-    out = np.where(rind[..., None] > 0, out * 0.55 + np.array([232.0, 228.0, 214.0]) * 0.45 - 14.0, out)
-    out = np.where(mask[..., None] > 0, flint, out)
-    top = (mask > 0) & (np.roll(mask, 1, axis=0) == 0)
-    out = np.where(top[..., None], np.array([92.0, 90.0, 98.0]), out)
-    bot = (mask > 0) & (np.roll(mask, -1, axis=0) == 0)
-    out = np.where(bot[..., None], np.array([26.0, 24.0, 28.0]), out)
+    out = np.where(halo[..., None], out * 0.93 - 3.0, out)
+    out = np.where(rind[..., None], out * 0.35 + np.array([244.0, 240.0, 226.0]) * 0.65, out)
+    # the glassy core: blue-black to brown-black, paler toward its edge, lit from above
+    core = np.array([24.0, 25.0, 32.0]) + 70.0 * np.clip((tone[..., None] - 0.35) * 2.0, 0, 1) ** 1.5
+    warm = np.array([54.0, 44.0, 36.0])
+    core = core * (1.0 - 0.45 * np.clip((patina[..., None] - 0.5) * 3.0, 0, 1)) + warm * 0.45 * np.clip((patina[..., None] - 0.5) * 3.0, 0, 1)
+    edge = np.clip((dist - 0.62) / 0.38, 0, 1)[..., None]
+    core = core + edge * np.array([46.0, 44.0, 40.0])
+    out = np.where(mask[..., None], core, out)
+    # a few small glassy glints on the broken faces
+    rng = np.random.default_rng(seed + 21)
+    glint = mask & (rng.random((N, N)) > 0.975)
+    out = np.where(glint[..., None], np.array([120.0, 120.0, 130.0]), out)
     return out
 
 
@@ -164,10 +219,15 @@ def main():
     os.makedirs(idir, exist_ok=True)
     to_img(chalk_base(101, False)).save(os.path.join(bdir, "chalk_top.png"))
     to_img(chalk_base(102, True)).save(os.path.join(bdir, "chalk_side.png"))
-    to_img(with_flint(chalk_base(103, False), 7, [16, 46])).save(os.path.join(bdir, "flint_band_top.png"))
-    side = chalk_base(104, True)
-    # a flint band fills the block: rows of nodules in the chalk
-    to_img(with_flint(side, 8, [14, 32, 50])).save(os.path.join(bdir, "flint_band_side.png"))
+    # Variants (the game picks one per block by position), so a run of flint-band blocks
+    # doesn't repeat one stamp: each has its own seam at a slightly different height.
+    for suffix, k in [("", 0), ("_b", 1), ("_c", 2), ("_d", 3)]:
+        yc = [33.0, 28.0, 37.0, 31.0][k]
+        side = chalk_base(104 + 10 * k, True)
+        # a flint seam across the face, not rows of dots (Block, 2026-12-28: "like a domino")
+        to_img(with_flint(side, 8 + 10 * k, seam_nodules(8 + 10 * k, yc))).save(os.path.join(bdir, "flint_band_side%s.png" % suffix))
+    for suffix, k in [("", 0), ("_b", 1)]:
+        to_img(with_flint(chalk_base(103 + 10 * k, False), 7 + 10 * k, scatter_nodules(7 + 10 * k, 9))).save(os.path.join(bdir, "flint_band_top%s.png" % suffix))
     to_img(voronoi_rubble(55)).save(os.path.join(bdir, "chalk_rubble.png"))
     iroot = os.path.join(ROOT, "assets", "textures", "items")
     chalk_rubble_icon(Image.open(os.path.join(iroot, "limestone_rubble.png"))).save(os.path.join(idir, "chalk_rubble.png"))

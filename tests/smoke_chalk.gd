@@ -78,6 +78,24 @@ static func run(t) -> void:
 	t.check(spacing_ok, "flint bands are one block thick with chalk between")
 	t.check(band_n * 4 < chalk_n, "flint bands are a minority of the chalk (%d of %d)" % [band_n, chalk_n + band_n])
 
+	# Bands wander and break up (Block, 2026-12-28: level dotted rows looked like a domino): across a
+	# face the first band sits at several heights, and it is neither one solid run nor all gaps.
+	var heights := {}
+	var filled := 0
+	var cells := 0
+	for xx in 60:
+		var found := -1
+		for kk in range(0, 6):
+			if Geology.chalk_rock(3000 + xx, 0, 4000, 99, kk, ids) == band:
+				found = kk
+				break
+		cells += 1
+		if found >= 0:
+			filled += 1
+			heights[found] = true
+	t.check(heights.size() >= 3, "a flint band rises and falls along a face (%d heights over 60 blocks)" % heights.size())
+	t.check(filled > cells / 4 and filled < cells * 9 / 10, "a flint band is patchy along a face (%d of %d columns hold it)" % [filled, cells])
+
 	# Flint from the bands and from plain chalk, more than limestone gives; the rubble's uses.
 	var chances := {}
 	for qd: Dictionary in Salvage.quarry_entries(GameData.item("chert_nodule")):
