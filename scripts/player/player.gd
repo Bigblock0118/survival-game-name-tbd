@@ -1580,11 +1580,14 @@ func _draw_ghost() -> void:
 		return
 	var good: bool = _ghost["ok"]
 	var col: Color = OutlineColours.ok() if good else OutlineColours.no()
-	for bx in _ghost["boxes"]:
-		_ghost_box((bx as AABB).grow(0.01), col, good)
 	var solids: Array = _ghost.get("solids", [])
+	var line := col
 	if not solids.is_empty():
-		var tint := Color(col.r, col.g, col.b, 0.14 if good else 0.12)
+		line = Color(col.r, col.g, col.b, col.a * 0.22)   # the copy is the main look: only a faint frame round it (Block, 2026-12-28)
+	for bx in _ghost["boxes"]:
+		_ghost_box((bx as AABB).grow(0.01), line, good)
+	if not solids.is_empty():
+		var tint := Color(col.r, col.g, col.b, 0.10 if good else 0.09)
 		_fill_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		PlaceGhost.fill(_fill_mesh, solids, tint)
 		_fill_mesh.surface_end()
