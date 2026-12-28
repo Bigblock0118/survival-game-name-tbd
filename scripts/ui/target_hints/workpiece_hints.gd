@@ -79,6 +79,10 @@ static func _forging(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		return
 	b.title = "%s: %s" % [ItemDefs.stack_name(e["src"]), str(Crafting.recipe_of(e)["name"]).get_slice(" (", 0).to_lower()]
 	b.info += "\nIt is %s." % Smithing.POST_WORDS[int(e.get("post", 0))]
+	if StepGuide.helping():
+		var next := Smithing.next_words(e)
+		if next != "":
+			b.info += "\nNext, at the blue box: %s." % next if Smithing.next_cell(e) >= 0 else "\nNext: %s." % next
 	var no := Smithing.strike_refusal(a, e)
 	var miss := Workpieces.missing(a, c.pid, Smithing.uses_of(str(e["recipe"])))
 	if no != "":

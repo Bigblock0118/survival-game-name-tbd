@@ -96,6 +96,22 @@ static func next_move(e: Dictionary) -> Dictionary:
 	return SmithShape.next_move(state_of(e), goal_of(e), bends_of(e)) if handles(e) else {}
 
 
+## Tip help (off unless the player switches it on): the next blow in words, ""
+## when the shape is right.
+static func next_words(e: Dictionary) -> String:
+	var mv := next_move(e)
+	if mv.is_empty():
+		return ""
+	var turned := int(mv["post"]) == SmithShape.FLAT and int(e.get("post", 0)) != SmithShape.FLAT
+	return ("press R to lay it flat, then " if turned else "") + SmithShape.say(mv, state_of(e))
+
+
+## Tip help: the place that blow lands, -1 while the piece must be turned first.
+static func next_cell(e: Dictionary) -> int:
+	var mv := next_move(e)
+	return int(mv["cell"]) if not mv.is_empty() and int(mv["post"]) == int(e.get("post", 0)) else -1
+
+
 static func progress(e: Dictionary) -> float:
 	return SmithShape.progress(state_of(e), goal_of(e), bends_of(e))
 

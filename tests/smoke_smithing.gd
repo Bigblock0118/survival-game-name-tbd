@@ -417,6 +417,22 @@ static func _box(t, a: GameAuthority, fid: int, anvil: int) -> void:
 	Smithing.set_heat(a, e, 1150.0)
 	var hot: String = see.call("copper_hammer")
 	t.check(hot.contains("Spread it") and hot.contains("tongs"), "hot, it says what the blow does and that lifting takes tongs (%s)" % hot)
+	var was: bool = bool(GameSettings.get_value("gameplay", "step_help"))
+	GameSettings.set_value("gameplay", "step_help", false, false)
+	t.check(not str(see.call("copper_hammer")).contains("Next"), "with Tip help off the box leaves the next blow to the smith")
+	GameSettings.set_value("gameplay", "step_help", true, false)
+	var helped: String = see.call("copper_hammer")
+	t.check(helped.contains("Next, at the blue box") and Smithing.next_cell(e) == int(Smithing.next_move(e)["cell"]), "with Tip help on it names the next blow and boxes its place (%s)" % helped)
+	var turned := int(e.get("post", 0))
+	e["post"] = SmithShape.END_A_UP
+	t.check(Smithing.next_cell(e) == -1 and Smithing.next_words(e).contains("lay it flat"), "standing on end, it says to lay the piece flat first (%s)" % Smithing.next_words(e))
+	e["post"] = turned
+	var t0 := Time.get_ticks_usec()
+	for i in 20:
+		Smithing.next_move(e)
+	var us := (Time.get_ticks_usec() - t0) / 20
+	t.check(us < 2000, "finding the next blow is quick (%d us)" % us)
+	GameSettings.set_value("gameplay", "step_help", was, false)
 	var hand: String = see.call(ToolDefs.HAND)
 	t.check(hand.contains("needs"), "bare hands are told what tool it takes (%s)" % hand)
 	a.entities.remove(wid)

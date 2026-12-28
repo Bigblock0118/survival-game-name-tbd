@@ -70,6 +70,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
   Stock with nothing done to it, gone cold, is plain stock again.
 - **How it is seen** (`SmithModels`): built of cubes from its shape in its metal's colour, glowing by its own light face by face in five steps (`hot_metal.gdshader`), gripped in the jaws of the tongs in the hand (yours and other players'), and let down into the coals.
   A gold outline with a dark edge (so it shows on yellow-hot metal) marks the goal, faint where the piece is right already; the aimed place is boxed in white, dim when a blow there would do nothing.
+  With Options → Gameplay "Tip help" on (off by default, Block's rule for highlights and directions, 2026-12-28), the box also says the next blow and its place is boxed in blue (`Smithing.next_words`, `next_cell`).
   A look is tested against the metal itself, so the place looked at is the place struck from any side; metal in the coals, or poking into the hearth beside its anvil, is aimed at before the hearth (`EntityManager.raycast`).
   The target box says what the blow would do, how hot the piece is and why the fire won't heat it (`Smithing.would_words`, `heat_line`, `blast_line`).
 - **Requests.** No new one: `request_craft_strike` (the aimed cell, `SmithShape.cell(part, zone)`), `request_craft_orient` (R), `request_place` and `request_take_up`, so co-op forwards it all already.
