@@ -1,0 +1,28 @@
+{
+	"_about": "Field guide page for stone tidal weirs. Keep it in step with docs/design/tidal-weirs.md, TidalWeirs and data/animals.json tidal_weirs.",
+	"chapters": [
+		{
+			"id": "hunting_chapter",
+			"entries": [
+				{
+					"id": "tidal_weirs",
+					"title": "Stone tidal weirs",
+					"text": [
+						"On a shallow sea coast, you can let the tide drive fish into a trap. A stone tidal weir is a low dry-stone wall built out on the bared sea flats at low water, guiding fish toward a {item:fish_trap|basket trap} or {item:fishing_net|net}.",
+						"[b]Building one.[/b] Wait until the tide drops out and bares the flat shore. Fit rubble (such as {item:granite_rubble}) as dry stone (C) out on the flats where high tide stands no more than about {m:1} and a half deep. Build two low arms meeting in a V, with the basket trap or net placed at the point. Bricks in mortar cannot be laid under water, and dry stone at sea can only be fitted on ground the tide has currently bared.",
+						"[b]How it catches.[/b] A tidal weir works only on the falling tide, steering sea fish — flounder, herring and cod — into the trap. One arm doubles the chance of a catch; two arms meeting in a V quadruple it. On the rising tide, or in fresh water, a stone weir adds nothing.",
+						"[b]What goes wrong.[/b] High water covers the flats and stops you placing stone until the next low tide. Keep an eye on local fish stocks if you fish the same stretch of coast heavily (see {entry:game_stocks|game and fish stocks})."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"tidal weir": [
+			"weir",
+			"tide",
+			"sea fishing",
+			"dry stone"
+		]
+	}
+}

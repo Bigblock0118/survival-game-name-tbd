@@ -126,6 +126,14 @@ uniform float graze_roughness = 0.3;   // the roughness it reaches seen exactly 
 uniform float graze_min_cos = 0.03;   // water is never lit as if seen at less than this cosine (about 2 degrees); its shine fades out below it
 
 uniform float far_hole_m = 140.0;   // FarSea's sheet is cut away within this of the eye, where the chunks' own water is drawn
+// Seen from under water (UnderwaterView; Kyle, 2026-12-28): the sky shows only
+// in a round window overhead, since light can't leave the water at a flatter
+// angle than about 49 degrees; outside it the surface mirrors the dark water.
+uniform float eye_under = 0.0;   // 1 while the eye is under the drawn surface
+uniform vec3 under_sky : source_color = vec3(0.6, 0.75, 0.8);
+uniform vec3 under_deep : source_color = vec3(0.05, 0.15, 0.15);
+uniform vec3 under_sun_dir = vec3(0.0, 1.0, 0.0);
+uniform float under_sun = 0.0;
 uniform float own_m = 8.0;   // a top face's colour red is its own column's depth over this (ChunkMesher.WATER_OWN)
 
 varying vec3 world_pos;
@@ -161,6 +169,17 @@ void vertex() {
 	// ChunkMesher._mark_pools) keeps its water whatever the map says here.
 	// (FarSea's sheet is plain white and no pool.)
 	if (COLOR.b > 0.5 && far_sheet < 0.5) {
+		tide_a = 1.0;
+	}
+	// Water standing above the sea's own height is never the sea, whatever
+	// the map says there. The map is made a little behind the player and
+	// read smoothed, so beside a shore, or over land that wasn't made yet
+	// when it was built, a river a block or more up could read as sea: with
+	// the tide out its surface sank, it took the sea's colour and waves, and
+	// the sheet of a waterfall there wasn't drawn at all until the next map
+	// came a few seconds later (Kyle, 2026-12-25: "it fixed it self").
+	// (a surge's water, marked in the colour's green, does stand higher)
+	if (world_pos.y > sea_top + 0.3 && COLOR.g <= 0.5) {
 		tide_a = 1.0;
 	}
 	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
@@ -297,6 +316,8 @@ void fragment() {
 	fm.rgb = mix(vec3(0.5, 0.5, 0.0), fm.rgb, in_map);   // nor any current or white water
 	vec2 f = (fm.rg - 0.5) * 2.0 * flow_max;
 	float speed = length(f);
+	float from_below = 0.0;
+	vec3 below = vec3(0.0);   // the surface's colour seen from under it
 	if (world_normal.y > 0.5) {
 		float t = TIME * 0.5;
 		float ph0 = fract(t);
@@ -398,6 +419,24 @@ void fragment() {
 		float thin = smoothstep(0.04, thin_fade_m, f_tide_left);
 		ALPHA *= thin;
 		SPECULAR *= thin;
+		vec3 up_to = world_pos - (CAMERA_POSITION_WORLD + world_origin);
+		if (eye_under > 0.5 && up_to.y > 0.0) {
+			from_below = 1.0;
+			vec3 ray = normalize(up_to);
+			float rise = ray.y - dot(slope, ray.xz) * 0.35;   // each ripple tips the window's edge in or out
+			float window = smoothstep(0.62, 0.72, rise);
+			// Where the ray goes once it is out in the air: bent flatter.
+			vec2 flat_out = (ray.xz - slope * 0.3) * 1.333;
+			vec3 out_ray = normalize(vec3(flat_out.x, sqrt(max(0.02, 1.0 - dot(flat_out, flat_out))), flat_out.y));
+			float shine = pow(max(0.0, dot(out_ray, under_sun_dir)), 90.0) * under_sun;
+			float glint = clamp(0.5 + (slope.x + slope.y) * 0.9, 0.0, 1.0);
+			below = mix(under_deep * (0.75 + 0.7 * glint), under_sky * (0.8 + 0.35 * glint), window);
+			below += vec3(1.0, 0.95, 0.82) * shine * window * 2.0;
+			below = mix(below, foam_colour * under_sky * 0.8, foam * 0.6);
+			// Ice lets a dim, even light through and no view of the sky.
+			below = mix(below, mix(under_deep, under_sky, 0.35), clamp(ice / ice_walk_cm, 0.0, 1.0));
+			below *= COLOR.a;   // (cave pools)
+		}
 	} else {
 		// Side faces: water pouring down a step, or the open side of a pool.
 		float fall = gnoise(vec2(world_pos.x * 4.0 + world_pos.z * 4.0, world_pos.y * 1.5 + TIME * 2.2)).x * 0.5 + 0.5;
@@ -450,5 +489,13 @@ void fragment() {
 	// or an infinity comes out of fog and bloom as a black dot.
 	ALBEDO = clamp(ALBEDO, vec3(0.0), vec3(1.0));
 	ALPHA = clamp(ALPHA, 0.0, 1.0);
+	if (from_below > 0.5) {
+		ALBEDO = vec3(0.0);
+		SPECULAR = 0.0;
+		ROUGHNESS = 1.0;
+		NORMAL = VIEW;
+		EMISSION = clamp(below, vec3(0.0), vec3(4.0));
+		ALPHA = 0.97;
+	}
 }
 

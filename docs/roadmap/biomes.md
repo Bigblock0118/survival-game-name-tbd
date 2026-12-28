@@ -193,7 +193,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 - Sinkholes on limestone ground that open into the caves below.
 - Shell middens on shores and old trackways in bogs as finds, placed like the decayed camps.
 
-## Granite moor: design draft (not built)
+## Granite moor: design draft (partly built)
 
 A first sketch for Block to shape through questions 2510 to 2519; nothing here is decided beyond question 2500.
 Partly built, first draft on main (pull request 535, Kyle, 2026-12-23); its design is in `docs/design/granite-moor.md`.
