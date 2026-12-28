@@ -4,8 +4,9 @@ extends RefCounted
 ## region within keep_m of the joining player (view + 160 m, at least 384 m)
 ## in one frame, where a load makes only the regions the first view draws
 ## (`WorldStart.ready_regions`, view + 48 m) and begins the rest in the
-## background. A join now does as a load does. Own file, found by the step
-## finder; `t` = the smoke test.
+## background. A join now does as a load does, and drawing another player far
+## off (RemotePlayers) no longer makes the land under them. Own file, found by
+## the step finder; `t` = the smoke test.
 
 
 static func run(t) -> void:
@@ -32,6 +33,21 @@ static func run(t) -> void:
 	var queued := w.queue_regions_near([p], keep)
 	t.check(WorldStart.start_reach() < keep and made_now >= 1 and queued >= 1,
 		"a join at a region's edge makes %d regions at once and leaves %d to the background" % [made_now, queued])
+	# Drawing another player far off (the host, seen by a game that has
+	# just joined) asks whether they are swimming: that read made the land
+	# under them, region and all, in the same frame.
+	var far := Vector3(1300, 120, -900)
+	var fcc := Vector2i(floori(far.x / 16.0), floori(far.z / 16.0))
+	var rf := WorldGenerator.region_of_column(fcc)
+	var a := GameAuthority.new()
+	a.world = w
+	var rp := RemotePlayers.new()
+	rp.authority = a
+	var deep: bool = rp._deep(far)   # gdlint:ignore = private-method-call
+	t.check(w.gen.region_in_map(rf) and not deep and not w.gen.is_built(rf) and not w.filled.has(fcc),
+		"drawing a player on land not filled here makes none of it")
+	rp.free()
+	a.free()
 	if w.gen.job_region() != null:
 		w.gen.step_job(-1.0)
 	w.prefill_poll(true)
