@@ -81,8 +81,8 @@ static func run(t) -> void:
 	t.check(p.position.x >= 0.0 and p.position.y >= 0.0 and end.x <= screen.x and end.y <= screen.y,
 		"a smaller window keeps it on the screen (%s on %s)" % [str(end), str(screen)])
 	var need: Vector2 = p._scroll.body.get_combined_minimum_size()
-	t.check(need.x > p._scroll.custom_minimum_size.x and need.y > p._scroll.custom_minimum_size.y,
-		"and what doesn't show is there to scroll to")
+	# Without the goals list the height fits at 720 now; the width still scrolls.
+	t.check(need.x > p._scroll.custom_minimum_size.x, "and what doesn't show is there to scroll to")
 	inv["hotbar"][0] = held
 	_big_packs(t, p)
 	_drag_off(t, p)
