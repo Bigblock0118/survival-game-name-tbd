@@ -58,6 +58,8 @@ var _mark := "hand"     # paint: which mark a right-click daubs (C cycles, Paint
 var _beam_why := ""
 var _ghost := {}   # where a right-click would place the held building piece (PlaceGhost)
 var _held_key := ""
+var _sweep_id := -1      # the piece worked by hand moves that left click is held on, or -1
+var _no_spot_t := 0.0    # seconds a held left click has been on none of its marks
 ## The outline of the recipe highlighted in the pick list, drawn on the stone
 ## while the list is open (CraftPicker.preview; question 780).
 var outline_preview := {}
@@ -99,6 +101,7 @@ var _wind_open := false    # open to the wind here (rechecked every _wind_t s)
 var _wind_t := 0.0
 var _wind_where: Dictionary = {}   # Weather.place here (rechecked with _wind_open)
 var feedback: ActionFeedback
+var hand_join: HandJoinView   # a piece held up and worked in the hands (HandMoves; Block, question 109101)
 
 
 func setup(a: GameAuthority, w: VoxelWorld, e: EntityManager) -> void:
@@ -128,6 +131,8 @@ func setup(a: GameAuthority, w: VoxelWorld, e: EntityManager) -> void:
 	feedback = ActionFeedback.new()
 	add_child(feedback)
 	feedback.setup(camera)
+	hand_join = HandJoinView.new()
+	camera.add_child(hand_join)
 
 
 func tool_id() -> String:
@@ -152,6 +157,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		var sens := MOUSE_SENS * GameSettings.mouse_scale()   # Options → Accessibility
+		if hand_join != null and hand_join.working():
+			hand_join.nudge(event.relative * sens)   # the hand moves over the piece, the view stays
+			return
 		var dy: float = -event.relative.y if GameSettings.invert_y() else event.relative.y
 		yaw -= event.relative.x * sens
 		pitch = clampf(pitch - dy * sens, -1.55, 1.55)
@@ -964,6 +972,8 @@ func _process_step(delta: float) -> void:
 		_apart_hold = 0.0
 	elif not input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED or not HandAssembly.can_take_apart(authority, player_id) or authority.vitals(player_id).get("asleep", false):
 		_apart_hold = -1.0
+	hand_join.step(authority, player_id, input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED \
+		and KeyBinds.held("work") and _apart_hold <= 0.0 and not authority.vitals(player_id).get("asleep", false), feedback, delta)
 	var active: bool = input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
 		and not target.is_empty() and not authority.vitals(player_id).get("asleep", false)
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 and KeyBinds.held("work") \
@@ -994,11 +1004,19 @@ func _process_step(delta: float) -> void:
 					acted.emit("request_hand_take_apart", result, {})
 			return
 		if HandAssembly.match_recipe(authority, player_id) != "":
-			var hw := authority.request_hand_work(player_id)
+			var spot := hand_join.spot()
+			if hand_join.working() and spot < 0:
+				return   # the hand is between the marked places: no swing until it is on one
 			var hs := HandAssembly.swing_seconds(authority, player_id)
-			_cooldown = 0.05 if hw.get("reason", "") == "rate" else (maxf(hs, 0.3) if hw.get("ok", false) or hw.get("pending", false) else 1.5)
+			var hw := authority.request_hand_work(player_id, spot)
+			_cooldown = 0.05 if hw.get("reason", "") in ["rate", "spot"] else (maxf(hs, 0.3) if hw.get("ok", false) or hw.get("pending", false) else 1.5)
 			if hw.get("ok", false) or hw.get("pending", false):
-				feedback.play_motion(ActionMotions.pick("hands", "join"), _cooldown)
+				if hand_join.working():
+					feedback.joint_stroke()
+					feedback.effects(hw, {"position": eye_position() + look_dir() * 0.5})
+					hand_join.refresh()
+				else:
+					feedback.play_motion(ActionMotions.pick("hands", "join"), _cooldown)
 				acted.emit("request_hand_work", hw, {})
 			return
 	if input_enabled and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and _cooldown <= 0.0 \
@@ -1098,14 +1116,56 @@ func _process_step(delta: float) -> void:
 		_last_hl_key = ""
 	elif active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not held_stop.blocks(HeldStop.LMB) \
 			and not held_stop.moved(HeldStop.LMB, target, in_hand):   # aim moved to another thing: a fresh press for it (2026-12-24 playtest)
+		if int(target.get("spot", 0)) < 0:
+			_between_spots(delta)   # sweeping between the marked places: no swing, and the hold goes on
+			return
+		_no_spot_t = 0.0
 		var wait := authority.swing_seconds(player_id, target)
 		var t := target
 		var res := authority.request_swing(player_id, t)
 		held_stop.note(HeldStop.LMB, res, in_hand)   # already burning, nothing to do: say it once and stop (T-0137)
 		_cooldown = wait if wait > 0.0 else 0.3
+		if res.get("reason", "") == "spot":
+			_cooldown = 0.05   # that place was just done (a co-op client hears it a moment later)
+			return
 		feedback.on_swing(res, t, _cooldown)
 		swing_result.emit(res, t)
 		_last_hl_key = ""   # redraw highlight with new damage
+
+
+## Holding left click on a piece worked by hand moves with the aim on none of
+## its marks: after a second say what to do, once a hold.
+func _between_spots(delta: float) -> void:
+	var was := _no_spot_t
+	_no_spot_t += delta
+	if was < 1.0 and _no_spot_t >= 1.0:
+		authority.feedback.emit(player_id, "Aim at the gold mark on the piece and sweep along from there.")
+
+
+## A piece worked by hand moves: put the marked place under the look line in
+## the target ("spot", -1 for none). A sweep that slips off the piece for a
+## moment while left click is held stays on it (question 109101).
+func _aim_spot(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
+	var held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if not held:
+		_sweep_id = -1
+		_no_spot_t = 0.0
+	var id := int(t["id"]) if t.get("kind", "") == "entity" else -1
+	var e := entities.get_entity(id) if id >= 0 else {}
+	if e.get("type", "") != "workpiece" or not HandMoves.applies(e):
+		if _sweep_id < 0:
+			return t
+		id = _sweep_id
+		e = entities.get_entity(id)
+		if e.is_empty() or not HandMoves.applies(e) or not HandMoveModels.near(e, origin, dir):
+			_sweep_id = -1
+			return t
+		t = {"kind": "entity", "id": id, "distance": origin.distance_to(e["pos"]), "position": e["pos"], "normal": Vector3i.UP}
+	_sweep_id = id if held else -1
+	var got := HandMoveModels.aim(e, HandMoveModels.place(e), origin, dir)
+	t["spot"] = int(got.get("spot", -1))
+	t["position"] = got.get("pos", t["position"])
+	return t
 
 
 ## Left click with a spear, leister or harpoon thrusts (Thrust) when an
@@ -1197,7 +1257,8 @@ func _update_target() -> void:
 	elif vt.get("hit", false):
 		t = {"kind": "voxel", "micro": vt["micro"], "normal": vt["normal"], "distance": vt["distance"],
 			"material": vt["material"], "position": vt["position"]}
-	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", ""))
+	t = _aim_spot(t, origin, dir)
+	var key := str(t.get("kind", "")) + str(t.get("micro", "")) + str(t.get("id", "")) + str(t.get("normal", "")) + str(t.get("cell", "")) + (":s%d:%d" % [int(t["spot"]), _spot_state(int(t["id"]))] if t.has("spot") else "")
 	if _coil_in_view(t):
 		key += ":%d" % roundi(atan2(dir.x, dir.z) * 12.0)   # the pot's outline turns to face you
 	if t.get("kind", "") == "voxel" and Tamping.wants(authority, player_id, t["micro"]):
@@ -1210,6 +1271,7 @@ func _update_target() -> void:
 		if not _ghost.is_empty():
 			key += ":" + str(_ghost["sig"])   # redrawn when where it goes, or whether it can, changes
 	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
+	_highlight.visible = not hand_join.working()   # no outline on the ground behind a piece held up
 	if _highlight.position != -WorldOrigin.at():
 		_highlight.position = -WorldOrigin.at()   # the floating origin moved under an outline that stays as it is
 	if key != _last_hl_key or hk != _held_key:
@@ -1219,6 +1281,13 @@ func _update_target() -> void:
 		_draw_highlight()
 		if moved:
 			target_changed.emit(t)
+
+
+## How far a piece worked by hand moves is, so its marks are drawn again when
+## a stroke lands (a co-op client's a moment later, a friend's too).
+func _spot_state(id: int) -> int:
+	var e := entities.get_entity(id)
+	return int(e.get("stage", 0)) * 1000 + int(e.get("hits", 0))
 
 
 ## True when the aim goes through the water's surface to a thing in the water
@@ -1294,6 +1363,13 @@ func _draw_highlight() -> void:
 						_box(AABB(Vector3(pc) * 0.5, Vector3.ONE * 0.5).grow(0.008), col)
 	else:
 		var e := entities.get_entity(target["id"])
+		if target.has("spot"):
+			# Only its marks, a surface of their own (one with no lines can't be ended).
+			_hl_mesh.surface_add_vertex(e["pos"])
+			_hl_mesh.surface_add_vertex(e["pos"])
+			_hl_mesh.surface_end()
+			HandMoveModels.draw_marks(_hl_mesh, e, HandMoveModels.place(e), int(target["spot"]))
+			return
 		if e.get("type", "") == "workpiece" and HandWorkModels.is_weave(e):
 			_weave_marks(e)
 		elif e.get("type", "") == "workpiece" and HandWorkModels.is_coil(e):

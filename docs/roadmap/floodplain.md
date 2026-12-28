@@ -23,4 +23,4 @@ How it works: `docs/design/floodplain.md`.
 - Alder and oak stakes and weirs wear more slowly in water (Block, 2026-12-24, question 3434 (a)): first draft on main (pull request 795) (`Weirs.wood_mult`, `docs/roadmap/m5-building.md`).
 
 - Kyle approved the look from the previews (2026-12-23); nothing else decided beyond starting it; the builder's choices are listed as questions 3430 to 3438 with what was built.
-- Meadowsweet in fermenting mead (Block, question 3436), first draft on main (pull request 965; Block approved the Meadwort icon, 2026-12-27).
+- Meadowsweet in fermenting mead (Block, question 3436, with mild relief from finished Meadwort in the draft for 97101), first draft on main (pull request 965; Block approved the Meadwort icon, 2026-12-27).
