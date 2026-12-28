@@ -161,6 +161,7 @@ static func _coop(t) -> void:
 		cnet._c_move.rpc_id(1, stand, 0.0)
 		t._coop_settle(nets, apis, 4)
 		var up := stand + Vector3(0, 30, 0)
+		cauth.local_pos = up   # the client's own reports go on saying so
 		cnet._c_move.rpc_id(1, up, 0.0)
 		t._coop_pump(nets, apis, func(): return not (got["back"] as Array).is_empty(), 3000)
 		var back: Array = got["back"]
@@ -170,6 +171,7 @@ static func _coop(t) -> void:
 		back.clear()
 		Cheats.switch(a, true)
 		hnet._ignore_moves_until.erase(pid)
+		cauth.local_pos = up
 		cnet._c_move.rpc_id(1, up, 0.0)
 		t._coop_settle(nets, apis, 6)
 		t.check(back.is_empty() and (a.players[pid]["pos"] as Vector3).distance_to(up) < 1.0,
