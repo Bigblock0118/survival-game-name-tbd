@@ -2,7 +2,8 @@
 
 Asked for by Kyle (2026-12-28: "new winter dangers"); he picked blizzards, frostbite, hungrier wolves and thin ice from a list of six.
 Heavy snow on roofs and avalanches were on the same list and were not picked.
-Status: partly built on branch `claude/project-thread-at5tq6`; the design is in `docs/design/winter-dangers.md` once built.
+Status: first draft on branch `claude/project-thread-at5tq6` (pull request 1057); the design is in [docs/design/winter-dangers.md](../design/winter-dangers.md), and its numbers, as built until a playtest, are questions 105701 to 105704.
+Next step: a look at the whiteout and the thin ice in the game by Kyle or Block, since both change how the world is drawn.
 
 What Kyle picked, as it was put to him:
 

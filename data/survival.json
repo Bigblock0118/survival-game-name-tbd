@@ -390,6 +390,17 @@
 		"weever": {"months": [3, 5], "max_depth_m": 0.9, "per_m": 0.004, "damage": 6.0}
 	},
 
+	"frostbite": {
+		"_about": "Frostbite (Kyle, 2026-12-28; Frostbite, first draft). Hands and feet each go numb, 0 to 100. When the air as it feels (wind, fire and shelter counted) is below from_c, less c_per_warmth degrees for each degree of clothing warmth worn there (gloves, shoes), numbness rises per_c_h a game hour for each degree below, up to wet_mult times as fast soaked. Above it numbness falls ease_per_h plus ease_per_c_h a degree. From numb_at they are numb, at 100 frostbitten: bite_health lost (never below least_health) and an injury of bite_h game hours that heals warm_heal_mult times as fast where it feels at least warm_c. effects: work_time is how much longer a swing takes, craft the quality of what you make, speed and sprint your walking.",
+		"from_c": -3.0, "c_per_warmth": 6.0, "per_c_h": 4.5, "wet_mult": 1.6,
+		"ease_per_h": 12.0, "ease_per_c_h": 4.0,
+		"numb_at": 50.0, "bite_h": 48.0, "bite_health": 10.0, "least_health": 5.0, "warm_c": 10.0, "warm_heal_mult": 2.0,
+		"effects": {
+			"hands": {"numb": {"work_time": 1.25, "craft": 0.9}, "bitten": {"work_time": 1.6, "craft": 0.8}},
+			"feet": {"numb": {"speed": 0.9, "sprint": true}, "bitten": {"speed": 0.7, "sprint": false}}
+		}
+	},
+
 	"falls": {
 		"_about": "Falls and sprains (Block put them first, questions 330 and 2400; FallDamage, first-draft tuning). A fall is measured from the highest point in the air to where you land, on the ground or in water, but never as more than the most you were above the ground under you (looked for down to gap_look_m), so running or jumping down a slope counts only the hop over it; drops under report_min_m aren't reported (a jump, a step down). Each kilogram carried over load_free_kg makes the fall count load_per_kg higher, and each metre of water you land in takes water_m_per_m off it, at most water_max_m. Snow takes snow_m_per_cm off per cm to snow_max_m; bedding and bough or thatch roof pieces take soft_piece_m off; cushions do not stack. harm_m is [height it counts as, health lost] read between rows (and on along the last slope past them): nothing up to 4 m, death from full health at about 13 m. From sprain_from_m the ankle sprains for sprain_h game hours by the same height (at most sprain_max_h; Block, question 3290: worse for higher falls). Harm from 4 m and sprains from 6 m: Block, question 4050 (the first draft hurt from 3 m and sprained from 4 m). The limp slows you to limp_mild_speed with limp_mild_h hours or fewer left, down to limp_bad_speed with limp_bad_h or more, and stops sprinting; only time heals it (Block, question 3291). On landing the view dips dip_per_m for each metre over half the report height, at most dip_max_m. max_drop_m caps a reported drop.",
 		"report_min_m": 2.0,

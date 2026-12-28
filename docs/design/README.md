@@ -142,6 +142,7 @@ Systems, one file each:
 - [Water power, dams and beaver dams](water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.
 - [Wild game and fish stocks](wild-stocks.md): stocks per 256 m square that kills, catches and live takes thin and that grow back over game weeks, wolves and bears in one predator stock, followed by spawning and trap catches, remarked on by I (`WildStocks`).
 - [Wild foods and bees](wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead, the wild nest and brood comb (`BeeNests`), nests that move each spring and foretell the winter's snow (`BeeForecast`), honey, stings (`Stings`), hive raiders (`HiveRaiders`).
+- [Winter dangers](winter-dangers.md): blizzards (`Blizzards`), frostbite (`Frostbite`), hungry winter wolves (`Animals.at_season`), thin ice that cracks (`ThinIce`).
 - [Wind, storms and weather effects](wind-and-weather-effects.md): the `Wind` system, storms, lightning, rain and snow visuals, shader globals, wet look.
 - [World details](world-details.md): springs, fords, marsh plants, cold water, unsafe pond water, generated entities.
 - [World layout and generation](world.md): map size, regions, rivers, streams, outcrops, mountain ranges and their tree line (`Mountains`), the endless map, latitude.

@@ -254,7 +254,7 @@ func update(hours: float, cam: Vector3, delta := 0.016, far_m := 180.0) -> void:
 	# so they still land around the camera.
 	var speed := float(wind["speed_ms"])
 	var rain_h := Vector2(dir.x, dir.y) * speed * 0.9
-	var snow_h := Vector2(dir.x, dir.y) * minf(speed * 0.6, SNOW_BLOW_MAX)
+	var snow_h := Vector2(dir.x, dir.y) * minf(speed * 0.6, lerpf(SNOW_BLOW_MAX, float(Blizzards.cfg()["flake_mps"]), Blizzards.strength(w)))
 	var top := cam + Vector3(0, HEIGHT_M * 0.35, 0)
 	var rain_back := rain_h * (HEIGHT_M * 0.6 / RAIN_FALL_MS)
 	var snow_back := (snow_h * (HEIGHT_M * 0.6 / SNOW_FALL_MS)).limit_length(AREA_M * 0.8)

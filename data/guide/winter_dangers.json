@@ -1,0 +1,27 @@
+{
+	"_about": "Field guide page for the winter dangers (asked for by Kyle, 2026-12-28). Keep it in step with Blizzards, Frostbite, ThinIce, the wolf's winter block in data/animals.json, data/climate.json blizzard and winter.thin, and data/survival.json frostbite.",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "winter_dangers",
+					"title": "Winter dangers",
+					"text": [
+						"[b]Blizzards.[/b] A few times a winter, heavy snow comes with a strong wind. The sky goes dark and the wind gets up a few hours before: you are told, and looking up and pressing I tells you too. Use that time to get under a roof and bring in wood. In a blizzard you see only a few steps ahead, the wind takes up to {dc:9} more off the air you feel, walking is slow, an open fire is soon snowed out, and drifting snow fills your tracks, so you can't follow them home. Walls and a roof keep the wind out.",
+						"[b]Frostbite.[/b] When the air feels colder than about {c:-3}, bare hands and feet go numb, faster the colder it is and faster still when wet. Numb hands work slower and make poorer things; numb feet walk slower. If you don't warm them they are frostbitten: you lose some health, limp, can't run, and work badly for about two days. {item:fur_mitts} for the hands and {item:foot_wraps} (stuffed with grass) or {item:moccasins} for the feet keep the frost out in all but the worst cold. A fire brings the feeling back fast, and frostbite heals twice as fast somewhere warm.",
+						"[b]Hungry wolves.[/b] In winter wolves are out on most nights, from dusk until after dawn, in packs of up to five. They raid food stores more often, come for meat left lying, and kill animals you keep if they can reach them. A closed pen keeps them out, and they keep off where a fire burns or your {entry:dogs|dog} stands guard.",
+						"[b]Thin ice.[/b] White ice, {cm:8} or thicker, is safe. Clear, dark ice is thin. From {cm:5} it holds you if you walk but cracks if you run. Thinner than that it cracks even when you walk. Aim at the ice to read how thick it is. When it cracks, stop: standing still doesn't break it. Go on and you fall through into freezing water: swim to the edge, hold Space to climb out, and get dry by a fire at once. The hole freezes over again in a few hours; until then you can drink or fill a pot there."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"blizzard": ["snow", "storm", "winter"],
+		"whiteout": ["blizzard"],
+		"frostbite": ["cold", "hands", "feet"],
+		"numb": ["frostbite"],
+		"mittens": ["mitts"]
+	}
+}

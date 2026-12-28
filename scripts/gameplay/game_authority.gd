@@ -50,6 +50,7 @@ var dams := {}         # dam id -> pool record (Dams)
 var dam_checks := {}   # block column Vector2i -> game hour its water is looked at for a new dam (Dams)
 var dam_next := 1
 var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
+var ice_holes := {}   # where ice broke under someone, column -> game hour (ThinIce)
 var surge := {}   # storm surge walks per player and where its water lies (StormSurge; not saved)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
@@ -204,7 +205,7 @@ func load_speed_factor(pid: int) -> float:
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
 		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Lifting.speed_mult(self, pid) \
-		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) * Blizzards.walk_mult(self, pid) \
 		* SoftGround.walk_mult(world, players[pid]["pos"])
 
 
@@ -411,7 +412,7 @@ func _rate_ok(pid: int, swing_seconds: float) -> bool:
 	var now: int = now_ms.call()
 	var last: int = players[pid]["last_swing"]
 	# Co-op clients get more slack ("rate_slack"): their swings arrive with network jitter.
-	if now - last < int(swing_seconds * Jimbo.work_mult(self, pid) * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
+	if now - last < int(swing_seconds * Jimbo.work_mult(self, pid) * Frostbite.work_mult(vitals(pid)) * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
 		return false
 	players[pid]["last_swing"] = now
 	# A swing is work: it counts as full exertion for a couple of game minutes.
@@ -444,7 +445,7 @@ static func block_of(mc: Vector3i) -> Vector3i:
 ## Seconds the client should wait between swings at this target, with the
 ## held tool (or bare hands when `hand` is true: the E scoop).
 func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
-	return _swing_seconds_base(pid, target, hand) * Jimbo.work_mult(self, pid)   # the F6 Jimbo debuff (Block, 2026-12-23)
+	return _swing_seconds_base(pid, target, hand) * Jimbo.work_mult(self, pid) * Frostbite.work_mult(vitals(pid))   # the F6 Jimbo debuff (Block, 2026-12-23); cold hands (Kyle, 2026-12-28)
 
 
 func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
@@ -714,6 +715,7 @@ func tick(delta: float) -> void:
 	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
 	if clock != null:
 		Ice.refresh(world, clock.hours)
+		world.ice_holes = ice_holes
 	if wildlife:
 		var ta := Time.get_ticks_usec()
 		_animal_accum += delta
@@ -795,6 +797,7 @@ func tick(delta: float) -> void:
 	Seines.step_all(self)   # held seine ends follow their haulers (Kyle, 2026-12-24)
 	t = FrameTimes.lap("tick: floating items, live map", t)
 	StormSurge.step(self)   # storm surges over low shores (Kyle, questions 4804 to 4806)
+	ThinIce.step(self, delta)   # ice cracking under players (Kyle, 2026-12-28)
 	t = FrameTimes.lap("tick: storm surge", t)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
@@ -1314,7 +1317,7 @@ func to_save() -> Dictionary:
 		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
-		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self)}
+		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self), "ice_holes": ice_holes.duplicate()}
 
 
 func from_save(d: Dictionary) -> void:
@@ -1340,6 +1343,7 @@ func from_save(d: Dictionary) -> void:
 	Settlements.from_save(self, d.get("settlements"))
 	Jimbo.from_save(self, d.get("jimbo"))   # saves from before question 2901 load with it off (no save version bump)
 	Pvp.from_save(self, d.get("pvp"))   # saves from before PvP load with it off (no save version bump)
+	ice_holes = ThinIce.from_save(d.get("ice_holes"))   # saves from before thin ice have none (no save version bump)
 	world.take_edits()
 	_settle_next = {}
 	for p in players.values() + away.values():

@@ -91,7 +91,7 @@
 
 	"debug_weather": {
 		"_about": "F6 debug menu weather presets (asked for by Block, 2026-12-18): picking one holds the weather at these values until Natural is picked again (Climate.set_weather_override; shared with co-op players, never saved). cloud, precip and wind are 0-1 like Weather.at; mean_c, when given, moves the day's mean air temperature there (at latitude 0) so snow is cold enough to fall and a thunderstorm warm enough to happen. order is the order of the buttons.",
-		"order": ["clear", "cloudy", "rain", "heavy_rain", "storm", "snow", "gale"],
+		"order": ["clear", "cloudy", "rain", "heavy_rain", "storm", "snow", "gale", "blizzard"],
 		"presets": {
 			"clear": {"name": "Clear", "cloud": 0.0, "precip": 0.0, "wind": 0.1},
 			"cloudy": {"name": "Overcast", "cloud": 0.9, "precip": 0.0, "wind": 0.3},
@@ -99,8 +99,16 @@
 			"heavy_rain": {"name": "Heavy rain", "cloud": 1.0, "precip": 0.9, "wind": 0.5},
 			"storm": {"name": "Thunderstorm", "cloud": 1.0, "precip": 1.0, "wind": 0.8, "mean_c": 20.0},
 			"snow": {"name": "Snow", "cloud": 0.95, "precip": 0.6, "wind": 0.4, "mean_c": -5.0},
-			"gale": {"name": "Gale", "cloud": 0.5, "precip": 0.0, "wind": 1.0}
+			"gale": {"name": "Gale", "cloud": 0.5, "precip": 0.0, "wind": 1.0},
+			"blizzard": {"name": "Blizzard", "cloud": 1.0, "precip": 1.0, "wind": 0.9, "mean_c": -8.0}
 		}
+	},
+	"blizzard": {
+		"_about": "Blizzards (Kyle, 2026-12-28; Blizzards, first draft): snow of at least min_precip in a wind of at least min_wind, both 0-1 as Weather.at gives them, is a blizzard, of strength least at the bottom of both rising to 1 at full_precip and full_wind (whichever is further off counts). Measured over six winters: two or three a winter at the start, about four at 12 degrees north. At full strength you see view_m (indoor_share of the whiteout with a roof over your head; colour is the snow-filled air by day), the wind takes extra_chill_c more off the felt temperature in the open (a shelter keeps it out as it does other wind), walking in the open is walk_cut slower, drifting snow buries prints by drift_cm_per_h, and flakes fly up to flake_mps. A coming one is told warn_ahead_h game hours before, at most every warn_again_h; its start and end at most every tell_again_h, so a lull isn't told as its end.",
+		"min_precip": 0.5, "full_precip": 0.85, "min_wind": 0.55, "full_wind": 0.8, "least": 0.4,
+		"view_m": 13.0, "indoor_share": 0.4, "colour": [0.82, 0.85, 0.89],
+		"extra_chill_c": 9.0, "walk_cut": 0.25, "drift_cm_per_h": 5.0, "flake_mps": 12.0,
+		"warn_ahead_h": 3.0, "warn_again_h": 12.0, "tell_again_h": 3.0
 	},
 	"storms": {
 		"_about": "Thunderstorms (first draft): rain of at least min_precip with the air at least min_air_c is a thunderstorm. Lightning is worked out per game minute from the clock and seed (so co-op players see the same flashes): at full storm a minute has strike_chance of a strike, at a distance between near_m and far_m. These far flashes are look and sound only; strikes near players come from \"ground\" (Lightning).",
@@ -295,7 +303,9 @@
 		"sea_ice_share": 0.5,
 		"frozen_ground_cm": 3.0,
 		"trap_wear_per_frozen_h": 0.15,
-		"trap_wear_max": 30.0
+		"trap_wear_max": 30.0,
+		"_thin_about": "Thin ice (Kyle, 2026-12-28, with Block's agreement passed on by Kyle, changing question 3151; ThinIce, first draft). Ice from hold_cm bears you, but under walk_cm it cracks when you move faster than move_mps, and under run_cm when you run (run_mps, before what slows you: snow, a load); thicker is safe. Moving on it goes from the first creak to the break in crack_s real seconds, and the strain eases over ease_s once you stop. It breaks for hole_m round you and the hole freezes over again in refreeze_h game hours. The warning is told at most every tell_again_h game hours (the creak is always heard).",
+		"thin": {"hold_cm": 2.0, "run_cm": 8.0, "move_mps": 0.6, "run_mps": 5.2, "crack_s": 1.4, "ease_s": 3.0, "hole_m": 1.1, "refreeze_h": 6.0, "tell_again_h": 0.25}
 	},
 	"regions": {
 		"_about": "Region names in Tab's Surroundings panel by latitude (degrees north of the start band, Climate.latitude_at; WorldGenerator.latitude_deg: 0 to 6 across the temperate band's 10,000 blocks, 10 in the middle band, 25 in the far one). A position takes the last band whose min_deg it reaches. The temperature itself comes from temperature.c_per_lat_deg and amp_per_lat_deg.",
