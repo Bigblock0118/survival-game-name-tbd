@@ -85,15 +85,15 @@ static func grown(b: Node3D, ctx: Dictionary, rig: AnimalRig, coat: int, gear: D
 
 ## White patches, a different few on each side, each of overlapping boxes so
 ## no edge runs straight across the body.
-static func _patches(b: Node3D, patch: Material, mid: float, L: float, H: float, W: float) -> void:
+static func _patches(b: Node3D, patch: Material, mid: float, length: float, height: float, width: float) -> void:
 	# [side, z, y, length, height], in shares of L and H from the body's middle.
 	for p: Array in [
 			[-1, -0.33, 0.02, 0.2, 0.5], [-1, -0.27, 0.24, 0.24, 0.34], [-1, -0.38, -0.2, 0.14, 0.3],
 			[-1, 0.12, -0.24, 0.24, 0.4], [-1, 0.17, -0.02, 0.13, 0.3],
 			[1, -0.12, 0.2, 0.26, 0.42], [1, -0.06, -0.02, 0.17, 0.36], [1, -0.18, 0.3, 0.14, 0.26],
 			[1, 0.33, -0.22, 0.18, 0.36], [1, -0.4, -0.24, 0.14, 0.34]]:
-		AnimalModels.box(b, Vector3(W * 0.42 * p[0], mid + H * p[2], L * p[1]), Vector3(W * 0.19, H * p[4], L * p[3]), patch)
-	AnimalModels.box(b, Vector3(-W * 0.16, mid + H * 0.44, -L * 0.27), Vector3(W * 0.7, H * 0.13, L * 0.24), patch)   # over the back
+		AnimalModels.box(b, Vector3(width * 0.42 * p[0], mid + height * p[2], length * p[1]), Vector3(width * 0.19, height * p[4], length * p[3]), patch)
+	AnimalModels.box(b, Vector3(-width * 0.16, mid + height * 0.44, -length * 0.27), Vector3(width * 0.7, height * 0.13, length * 0.24), patch)   # over the back
 
 
 ## A calf, drawn at a grown one's size (Husbandry.scale_of makes it small):
@@ -180,17 +180,17 @@ static func small_halter(ctx: Dictionary, head: Node3D, w: float, hl: float) -> 
 ## A single ox's yoke: a carved beam resting on the neck before the withers,
 ## bent down at both ends and a bow round the throat; while it pulls, ropes back
 ## along the flanks to the load.
-static func _yoke(ctx: Dictionary, b: Node3D, mid: float, L: float, H: float, W: float, pulling: bool) -> void:
+static func _yoke(ctx: Dictionary, b: Node3D, mid: float, length: float, height: float, width: float, pulling: bool) -> void:
 	var wood := AnimalModels._part(ctx, YOKE)
 	var dark := AnimalModels._part(ctx, YOKE_DARK)
 	var rope := AnimalModels._part(ctx, ROPE)
-	var y := mid + H * 0.5 + 0.09
-	var z := L * 0.47 + 0.06
-	AnimalModels.box(b, Vector3(0, y, z), Vector3(W * 0.7, 0.13, 0.15), wood)
+	var y := mid + height * 0.5 + 0.09
+	var z := length * 0.47 + 0.06
+	AnimalModels.box(b, Vector3(0, y, z), Vector3(width * 0.7, 0.13, 0.15), wood)
 	for s: float in [-1.0, 1.0]:
-		AnimalModels.box(b, Vector3(W * 0.45 * s, y - 0.05, z), Vector3(0.24, 0.12, 0.14), wood, Vector3(0, 0, -0.45 * s))
-		AnimalModels.box(b, Vector3(W * 0.6 * s, y - 0.12, z), Vector3(0.05, 0.16, 0.17), dark)            # the notch the rope sits in
-		AnimalModels.box(b, Vector3(W * 0.34 * s, y - 0.34, z), Vector3(0.05, 0.6, 0.05), dark)             # the bow's sides
+		AnimalModels.box(b, Vector3(width * 0.45 * s, y - 0.05, z), Vector3(0.24, 0.12, 0.14), wood, Vector3(0, 0, -0.45 * s))
+		AnimalModels.box(b, Vector3(width * 0.6 * s, y - 0.12, z), Vector3(0.05, 0.16, 0.17), dark)            # the notch the rope sits in
+		AnimalModels.box(b, Vector3(width * 0.34 * s, y - 0.34, z), Vector3(0.05, 0.6, 0.05), dark)             # the bow's sides
 		if pulling:
-			AnimalModels.box(b, Vector3(W * 0.6 * s, y - 0.27, z - L * 0.5), Vector3(0.035, 0.035, L), rope, Vector3(-0.13, 0, 0))
-	AnimalModels.box(b, Vector3(0, y - 0.64, z), Vector3(W * 0.72, 0.05, 0.05), dark)                       # and its foot under the throat
+			AnimalModels.box(b, Vector3(width * 0.6 * s, y - 0.27, z - length * 0.5), Vector3(0.035, 0.035, length), rope, Vector3(-0.13, 0, 0))
+	AnimalModels.box(b, Vector3(0, y - 0.64, z), Vector3(width * 0.72, 0.05, 0.05), dark)                       # and its foot under the throat
