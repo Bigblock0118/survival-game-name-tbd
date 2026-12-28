@@ -14,10 +14,14 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Decided (Block, 2026-12-28, on a card, question 109103):** bad work only lowers the quality and never loses the piece; knapping can still break, as now.
 - **Decided (Block, 2026-12-28, on a card, question 109104):** big things such as racks, boats and mills are put up part by part where they will stand, and several players can work on one; small things are still made on the ground.
 - **Partly built:** slice 1 (below), 18 crafts of the first day, is a first draft on main (pull request 1091), handed to Block as a test build with pictures ("looks good", 2026-12-28): [design](../design/hand-moves.md), [report](../report/2026-12-28-hand-moves.md).
+- **Partly built:** slice 2, 106 hide, leather and cloth crafts, is a first draft on main (pull request 1127): [report](../report/2026-12-28-hide-moves.md).
+  Block answered the first slice's test build, asked whether hides, clay and grinding should work this way too, with "looks good" (2026-12-28).
+  Block OK'd its look and asked for it to go in and be played from main ("Merge it, and will test from main build. Then begin the clay systems.", 2026-12-28), so how it plays is still to be tried.
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
-- Tuning numbers built for slice 1 are questions 109105 to 109107, as built until a playtest.
-- Next step: slice 2, hides and clothes.
+- Tuning numbers built for slice 1 are questions 109105 to 109107, and for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), as built until a playtest.
+- Next step: slice 3, starting with clay (asked for by Block, 2026-12-28), then mortar, paint, pitch and glue.
+  What Block finds when playing slice 2 from main is fixed alongside it.
 - The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
@@ -92,4 +96,4 @@ Block has said crafting in the world must not feel cumbersome (2026-12-26), so t
 5. **Big things:** racks, boxes, sledges, boats and mills, put up part by part (question 109104).
 6. **Work at stations,** which is not in `recipes.json` and also runs on a held button: mortar, threshing floor, crushing stone, spinning, butchery. Looked at once the moves have been played.
 
-Each slice brings its field guide page and tips, and is tried in a test build before the next one starts.
+Each slice brings its field guide page and tips, and is tried in a test build before the next one starts (Block chose to play slice 2 from main while slice 3 is built, 2026-12-28).

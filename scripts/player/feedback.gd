@@ -645,6 +645,10 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 						burst(at, Vector3.UP, WorkpieceModels.FRESH_WOOD[0], 4)
 				"tie", "mix":
 					play("place", at, -14.0)
+				"slice":   # a blade through skin or cloth
+					play("whiff", at, -14.0)
+				"rub":
+					play("whiff", at, -20.0)
 				"fit":
 					play("thud", at, -10.0)
 		"chop":
