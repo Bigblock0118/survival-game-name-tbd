@@ -258,6 +258,8 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 				return "A container doesn't go inside a container."
 			if not d.get("pack", true):
 				return "%s doesn't fit in the basket." % name
+			if Belt.holds_pouch(st):
+				return "Take the pouches off the %s first: a container doesn't go inside a container." % name.to_lower()
 		"belt":
 			var why := Belt.refuse(inv, st)
 			if why != "":
@@ -269,6 +271,8 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 		"store":
 			if st.has("contents") and used_slots(st) > 0:
 				return "Empty the %s before you store it." % name.to_lower()
+			if Belt.holds_pouch(st):
+				return "Take the pouches off the %s before you store it." % name.to_lower()
 			var rack_why := Storage.refuse_item(inv.get("store_accepts", {}), str(st["item"]))
 			if rack_why != "":
 				return rack_why
@@ -277,12 +281,14 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 	return ""
 
 
-## Stacks merge only with the same item, quality tier and materials; items
-## with durability or contents never merge. Bundling items (sticks) merge
+## Stacks merge only with the same item, quality tier and materials, and only
+## when what else they carry allows it (StackState): items with durability,
+## contents, liquid or metal never merge, and part-done work must match in its
+## flags and averages in its hours. Bundling items (sticks) merge
 ## across trees and tiers when equally dry (Bundles). Food of very different freshness
 ## merges only by hand (Inventory.add checks Spoilage.close).
 static func same_kind(a: Dictionary, b: Dictionary) -> bool:
-	if a["item"] != b["item"] or a.has("contents") or b.has("contents") or a.has("dur") or b.has("dur") or a.has("smith") or b.has("smith"):
+	if a["item"] != b["item"] or not StackState.same(a, b):
 		return false
 	if Bundles.is_bundle(a) and Bundles.is_bundle(b):
 		return Bundles.same(a, b)   # sticks of any tree, as dry (Bundles; Block, Q820)
@@ -306,8 +312,6 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # bronze of different tin shares stays apart (Smelting.tin_in, question 3467)
 	if absf(float(a.get("arsenic", -1.0)) - float(b.get("arsenic", -1.0))) > 0.000001:
 		return false   # and arsenical copper of different arsenic shares (Arsenic)
-	if a.has("prepared") or b.has("prepared"):
-		return false   # a head worked ready to haft carries its own work (HandAssembly)
 	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):
 		return false   # oak-tanned leather and fur stay apart from brain-tanned (SoakingJars)
 	if not Domestication.same(a, b):
@@ -447,19 +451,15 @@ static func merge_stack(dst: Dictionary, src: Dictionary, n: int) -> void:
 	_merge(dst, src, n)
 
 
-## Add n units of `src`'s kind to `dst`: quality, curing progress and
-## freshness average by count.
+## Add n units of `src`'s kind to `dst`: quality, freshness (decided by Block)
+## and every kind of part-done progress average by count (StackState).
 static func _merge(dst: Dictionary, src: Dictionary, n: int) -> void:
 	var have := int(dst["count"])
-	if dst.has("cure") or src.has("cure"):
-		dst["cure"] = (float(dst.get("cure", 0.0)) * have + float(src.get("cure", 0.0)) * n) / float(have + n)
+	StackState.average(dst, src, have, n)
 	if Bundles.is_bundle(dst) and Bundles.is_bundle(src):
 		Bundles.merge(dst, src, n)   # the tally, count and average quality
 		return
 	dst["q"] = _avg(dst["q"], have, src["q"], n)
-	if dst.has("spoil") or src.has("spoil"):
-		# Food of different freshness averages (decided by Block).
-		dst["spoil"] = (float(dst.get("spoil", 0.0)) * have + float(src.get("spoil", 0.0)) * n) / float(have + n)
 	SeaBlooms.merge(dst, src, have, n)   # a bloom's poison averages too, so it can't be told apart
 	dst["count"] = have + n
 
