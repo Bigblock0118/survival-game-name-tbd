@@ -60,7 +60,7 @@ The plan is in `docs/roadmap/weapons.md`; open numbers and questions are in `doc
 ## Co-op
 
 - The host decides every blow. `request_guard` is forwarded by `ReplicaAuthority`, and `players[pid]["guard"]` goes out with the player's state, so others see the shield raised.
-- The network protocol went from 8 to 9 for the new request.
+- The network protocol went from 9 to 10 for the new request.
 
 ## How it is drawn
 
