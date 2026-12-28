@@ -14,6 +14,6 @@ Nothing here changes the game.
 
 ## To keep true
 
-- The rule names `StackState` and `CarriedStacks` (pull request 1141) and `LoadReset` and `RequestCheck` (the save and co-op fixes from the outside review) as "where it exists"; drop those words once they are on main.
+- The rule names `LoadReset` and `RequestCheck` (the save and co-op fixes from the outside review) as "where it exists"; drop those words once they are on main.
 - `add-motion` names "impact_feel" and "snap" from branch `claude/project-thread-lga64w` the same way.
 - `tools/lookdev/lookdev.gd` sets the lights up itself, so a change to how `main.gd` lights the world may need the same change there.

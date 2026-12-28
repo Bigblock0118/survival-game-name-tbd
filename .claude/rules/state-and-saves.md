@@ -13,10 +13,9 @@ Claude Code loads this file by itself when a session reads or edits a matching f
 
 ## A new key on an item stack
 
-- Read `docs/design/stack-state.md` where it exists (pull request 1141).
-  With `StackState` there, a new key keeps differing stacks apart with no line added; add it to `PROGRESS` only if it can be averaged and to `HOLDS` if it is an amount inside one thing.
-- Without `StackState` on the branch, compare the key in `Inventory.same_kind` and carry or average it in `Inventory._merge`.
-- A key that changes with time while carried goes through `CarriedStacks` where it exists, not `Inventory.stacks`.
+- Read `docs/design/stack-state.md`.
+  A new key keeps differing stacks apart with no line added; add it to `StackState.PROGRESS` only if it can be averaged, and to `StackState.HOLDS` if it is an amount inside one thing.
+- A key that changes with time while carried goes through `CarriedStacks`, not `Inventory.stacks`.
 - Follow the key through every place that moves or copies a stack, and test each one it can reach: piles on the ground (`GroundSpots`), storage and spoiling (`Storage`, `Spoilage`), chutes, mills and machines, and trade (`Settlements`).
 
 ## New state the authority or a player keeps
