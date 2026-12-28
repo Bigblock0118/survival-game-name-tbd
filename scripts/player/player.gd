@@ -811,6 +811,8 @@ func _physics_process_step(delta: float) -> void:
 			velocity.y = 0.0
 		if r["hit_ceiling"] and velocity.y > 0.0:
 			velocity.y = 0.0
+	# The hands bob with the steps and lag behind a turn (HandCarry).
+	feedback.carry.moving(yaw, pitch, Vector2(velocity.x, velocity.z).length() if on_land and on_floor else 0.0, _sprinting and on_land)
 	# Falls (FallDamage): the drop from the top of the time in the air to the
 	# ground or the water, but no more than the most the player was above the
 	# ground under them (running down a slope), goes to the authority, which
