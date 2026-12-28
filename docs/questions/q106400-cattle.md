@@ -16,4 +16,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 106404. **Whether cattle also carry packs:** pulling only, or a pack saddle too.
      Options: (a) **yes, after the sledge works: a pack saddle with two baskets on a led cow, before carts**; (b) no, cattle only pull.
      Recommended: (a), because it uses the same halter and leading and is useful in hills and forest.
-     **Answered by Block (2026-12-28, on a card): (a), yes, after the sledge works.** Not built yet.
+     **Answered by Block (2026-12-28, on a card): (a), yes, after the sledge works.** Built (pull request 1112).

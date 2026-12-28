@@ -17,7 +17,7 @@ The herd itself is in [cattle](cattle.md).
   It grazes within `tie_m` of the spot and doesn't run off, pen or not (Block, 2026-12-28: "Yes, tied up it stays put"); it still gets hungry and thirsty, and breeds only in a closed pen.
 - **The yoke** (`ox_yoke`: raw timber, a pole and 2 ropes, its beam carved with a copper knife or chisel) goes on one that wears a halter and is at least `yoke_tame` tame.
 - **The pack saddle** (`pack_saddle`: 4 poles, 2 sticks, 12 cut grass, 6 cordage and a rope, no tool; `Packs`) goes on an aurochs or cow that wears a halter and is at least `pack.tame` tame (step three; Block, 2026-12-28: "Yes, after the sledge works", question 106404 (a)).
-  It is made in the Stone Age for now: which age it belongs to is an open question, neither Block's nor Kyle's answer yet.
+  It is made in the Stone Age for now: which age it belongs to is question 111201.
   A full basket, box or jar carried in both hands (`Lifting`) is right-clicked onto it, `pack.loads` of them, and rides in the animal's `cargo`, the same form as on a sledge or boat.
   The load slows the animal down to `pack.full_mult` of its pace when full; the ground under it doesn't, which is what packs are for.
   The food inside keeps spoiling as in a basket standing where the animal is (`Packs.step`).
