@@ -9,6 +9,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 ## Plan
 
 - Success criteria: by night 3 a player can have a hafted tool, a fire that keeps going and an enclosed shelter. Night 1 is dangerous but fair.
+- **First outside playtest (decided by Block, 2026-12-28):** two or three pairs of people the developers know who have never seen the game play co-op with no help from the developers.
+  It should tell us whether a new pair reaches night 3 with a hafted tool, a fire still going and a closed shelter.
+  Public testing comes later.
 - **A scripted run to night 3 in the smoke test (chosen by Block on a card, 2026-12-25: "A scripted run to night 3"; first draft on main, pull request 880):** `tests/smoke_night3_run.gd` (step `smoke_night3_run`) starts a new player with nothing and plays the opening through the game's own requests, using only what the world gives: stone tools, a hafted tool, a fire kept through a night and a closed shelter with a hurdle door hung in its doorway (the door: Block, question 88002, 2026-12-26; pull request 892), so a merge that breaks that road fails CI.
   It checks that the road works, not that a person finds it: the uncoached playtest of the night-3 criterion is still to be held.
   The test moves the player and counts the game time the work and the walking take; hunger, thirst, cold and weather are left out of this run.
