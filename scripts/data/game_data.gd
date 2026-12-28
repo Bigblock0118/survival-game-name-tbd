@@ -1596,10 +1596,10 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 			if not key.has(f):
 				errors.append("lighting.json key %s: missing '%s'" % [str(e), f])
 	var uw: Dictionary = lt.get("under_water", {})
-	for k in ["min_light", "bed_light", "bed_light_to_m", "shafts", "ease_s"]:
+	for k: String in ["min_light", "bed_light", "bed_light_to_m", "shafts", "ease_s"]:
 		if not uw.has(k):
 			errors.append("lighting.json under_water: missing '%s'" % k)
-	for kind in ["fresh", "sea"]:
+	for kind: String in ["fresh", "sea"]:
 		var wk: Dictionary = uw.get(kind, {})
 		if not (wk.get("colour") is Array and (wk["colour"] as Array).size() == 3):
 			errors.append("lighting.json under_water %s: 'colour' must be 3 numbers" % kind)
