@@ -104,6 +104,18 @@ static func _camp(t, a: GameAuthority, home: Vector3) -> void:
 	var k := "test,0"
 	var rec := BanditCamps.lay_out(a, k, home)
 	BanditCamps.records(a)[k] = rec
+	t.check(int(rec.get("cache", -1)) >= 0 and int(rec.get("tool_rack", -1)) >= 0 and int(rec.get("clothes_rack", -1)) >= 0, "a raised cache and racks of stolen things")
+	t.check(rec.has("post"), "a lookout's post out on the path")
+	var fence := 0
+	var hp := Vector3i(floori(home.x), floori(home.y + 0.5), floori(home.z))
+	for dx in range(-8, 9):
+		for dz in range(-8, 9):
+			for dy in range(-2, 4):
+				var d := a.world.get_block_data(hp + Vector3i(dx, dy, dz), Shapes.DATA_KEY)
+				if not d.is_empty() and typeof(d[0]) == TYPE_DICTIONARY and str((d[0] as Dictionary).get("item", "")) in ["wooden_post", "drive_fence", "log_block"]:
+					fence += 1
+	print("  camp pieces round the fire: %d, lean-to %s" % [fence, rec.get("lean", false)])
+	t.check(fence >= 20, "a fence of stakes and brush round it (%d pieces)" % fence)
 	var stash := a.entities.get_entity(int(rec["stash"]))
 	var fire := a.entities.get_entity(int(rec["fire"]))
 	t.check(not stash.is_empty() and Storage.used(stash) >= 2, "a camp has a stash with things in it (%d)" % (Storage.used(stash) if not stash.is_empty() else 0))
@@ -136,7 +148,7 @@ static func _camp(t, a: GameAuthority, home: Vector3) -> void:
 	t.check(not BanditCamps.may_chase(a, gs[0], home + Vector3(0, 0, 100)) and BanditCamps.may_chase(a, gs[0], home + Vector3(0, 0, 10)),
 		"they don't chase far from their fire")
 	# A guard sent away (calmed, or after robbing you) walks back and keeps watch, the goods into the stash.
-	var g0: Dictionary = gs[0]
+	var g0: Dictionary = gs[gs.size() - 1]   # one by the fire, not the lookout
 	g0["taken"] = [Quality.make_stack("meat_dried", 3)]
 	var used := Storage.used(a.entities.get_entity(int(rec["stash"])))
 	Fighters.start(a, g0, "leave", 1)

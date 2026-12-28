@@ -119,7 +119,7 @@ static func _site(a: GameAuthority, cell: Vector2i, p: Vector3, lay: float) -> V
 			waiting = true
 			continue
 		var g = Animals.land_spot(a, x, z, a.world.ground_height_at(x, z, p.y + 30.0))
-		if g == null or Bandits.near_band(a, g):
+		if g == null or Bandits.near_band(a, g) or not _clear_of_trees(a, g) or not _flat(a.world, g):
 			continue
 		return g
 	return "wait" if waiting else null
@@ -147,7 +147,7 @@ static func _crossing_site(a: GameAuthority, cell: Vector2i, p: Vector3, lay: fl
 		if across == Vector2.ZERO:
 			continue
 		var g = Animals.land_spot(a, bank.x, bank.y, w.ground_height_at(bank.x, bank.y, p.y + 30.0))
-		if g == null or Bandits.near_band(a, g):
+		if g == null or Bandits.near_band(a, g) or not _clear_of_trees(a, g) :
 			continue
 		var start: Array = c.get("keep_from_start", [108, 128, 320])
 		if Vector2((g as Vector3).x - float(start[0]), (g as Vector3).z - float(start[1])).length() < float(start[2]):
@@ -233,16 +233,210 @@ static func lay_out(a: GameAuthority, k: String, at: Vector3) -> Dictionary:
 	item["contents"] = slots
 	var stash := a.entities.add({"type": "storage", "pos": spos, "item": item, "bandit_camp": k})
 	var gr: Array = c.get("guards", [2, 3])
-	return {"cell": k, "pos": at, "fire": fire, "stash": stash, "guards": rng.randi_range(int(gr[0]), int(gr[1])),
+	var rec := {"cell": k, "pos": at, "fire": fire, "stash": stash, "guards": rng.randi_range(int(gr[0]), int(gr[1])),
 		"group": 2000000 + absi(hash(k)) % 1000000, "out": false, "cleared": false}
+	_build(a, rec, rng)
+	return rec
+
+
+const DIRS := [Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]
+
+
+## The camp round the fire (Kyle, 2026-12-28: "make better bandits camps then
+## the bands"): a lean-to, a ring of brush-and-stake fence with a gap toward
+## the lookout's post, a raised cache with the best of what they stole, racks
+## of stolen weapons and clothes, bracken beds, and goods lying about. Every
+## piece is one the game already has, laid as a player would lay it (saved
+## like a player's edit, taken down like any piece).
+static func _build(a: GameAuthority, r: Dictionary, rng: RandomNumberGenerator) -> void:
+	var c := cfg()
+	var w := a.world
+	var at: Vector3 = r["pos"]
+	var b0 := Vector3i(floori(at.x), floori(at.y + 0.5), floori(at.z))
+	var f: Vector3i = DIRS[rng.randi() % 4]
+	for k in 4:   # the lean-to's way: the first of the four that fits, from a seeded start
+		var tf: Vector3i = DIRS[(DIRS.find(f) + k) % 4]
+		if _lean_fits(w, {"pos": at, "fwd": tf, "parts": ["lean_to"]}, b0.y):
+			f = tf
+			break
+	var rt := Vector3i(-f.z, 0, f.x)
+	# Real edits (not quiet ones), so the chunks already drawn are drawn again.
+	var touched := {}
+	# The lean-to, open toward the fire, as an old camp's.
+	var lean := {"pos": at, "fwd": f, "parts": ["lean_to"]}
+	if _lean_fits(w, lean, b0.y):
+		Camps.stamp_lean_to(w, lean, [], Camps.cfg().get("lean_to_pieces", {}))
+		for piece in Camps.whole_blocks(lean):
+			touched[(piece[0] as Vector3i)] = true
+		touched[Camps.bed_block(lean)] = true
+		r["lean"] = true
+	# The fence: a ring of brush between stakes, the gap toward the lookout.
+	var ring := int(c.get("fence_r", 7))
+	var gate := deg_to_rad(float(c.get("gate_deg", 32.0)))
+	var away := -Vector2(f.x, f.z)
+	var laid := {}
+	var steps := int(ceil(TAU * ring * 1.3))
+	for i in steps:
+		var ang := float(i) * TAU / float(steps)
+		var dir := Vector2.from_angle(ang)
+		if absf(dir.angle_to(away)) < gate:
+			continue
+		var col := Vector2i(b0.x + roundi(dir.x * ring), b0.z + roundi(dir.y * ring))
+		if laid.has(col):
+			continue
+		laid[col] = true
+		var gb = _ground_block(w, col, b0.y)
+		if gb != null and not a.entities.within_xz(Vector3(col.x + 0.5, 0, col.y + 0.5), 0.9, ["tree"]).is_empty():
+			gb = null   # a trunk stands there
+		if gb == null:
+			continue
+		# Brush between stakes, and every other column a stake two blocks
+		# high standing out of it: a rough palisade.
+		var got: Array = []
+		if str(c.get("fence_style", "wall")) == "wall":
+			# A stockade: two upright logs, a sharpened stake on top.
+			got = Shapes.stamp_generated(w, gb, "log_block", Vector3(dir.x, 0, dir.y))
+			if not got.is_empty():
+				got.append_array(Shapes.stamp_generated(w, (gb as Vector3i) + Vector3i.UP, "log_block", Vector3(dir.x, 0, dir.y)))
+				got.append_array(Shapes.stamp_generated(w, (gb as Vector3i) + Vector3i.UP * 2, "wooden_post", Vector3(dir.x, 0, dir.y)))
+		elif laid.size() % 2 == 0:
+			got = Shapes.stamp_generated(w, gb, "wooden_post", Vector3(dir.x, 0, dir.y))
+			if not got.is_empty():
+				got.append_array(Shapes.stamp_generated(w, (gb as Vector3i) + Vector3i.UP, "wooden_post", Vector3(dir.x, 0, dir.y)))
+		else:
+			got = Shapes.stamp_generated(w, gb, "drive_fence", Vector3(dir.x, 0, dir.y))
+		for pb in got:
+			touched[pb] = true
+	# Bracken beds by the fire, one for each of them.
+	for i in mini(int(r["guards"]), 3):
+		var side := rt * (2 if i % 2 == 0 else -2) - f * (1 + i / 2)
+		var gb = _ground_block(w, Vector2i(b0.x + side.x, b0.z + side.z), b0.y)
+		if gb != null:
+			for pb in Shapes.stamp_generated(w, gb, "bracken_bedding", Vector3(rt)):
+				touched[pb] = true
+	for pb in touched:
+		var ch := w.chunk_at(Vector3i((pb as Vector3i).x >> 4, (pb as Vector3i).y >> 4, (pb as Vector3i).z >> 4))
+		if ch != null:
+			ch.modified = true   # laid after the land was made: saved like a player's edit
+	# The raised cache holds the best of it; racks show off what they took.
+	r["cache"] = _put_store(a, r, b0 + rt * 4 + f, str(c.get("cache_item", "raised_cache")), _tier_loot(rng, c.get("cache", [])), f)
+	r["tool_rack"] = _put_store(a, r, b0 - rt * 4 + f, "tool_rack", _tier_loot(rng, c.get("tool_rack", [])), -rt)
+	r["clothes_rack"] = _put_store(a, r, b0 - rt * 4 - f * 2, "clothes_rack", _tier_loot(rng, c.get("clothes_rack", [])), -rt)
+	# Stolen goods lying about.
+	for st in _tier_loot(rng, c.get("lying", [])):
+		var off := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.5, 4.5)
+		var g = Animals.land_spot(a, at.x + off.x, at.z + off.y, at.y)
+		if g != null:
+			a._spawn_item(st, (g as Vector3) + Vector3(0, 0.2, 0))
+	# The lookout's post, out past the gap.
+	var out := float(c.get("lookout_out", 11.0))
+	for d: float in [out, out - 2.0, out + 2.0, out - 4.0]:
+		for sd: float in [0.0, 2.0, -2.0]:
+			var lp = Animals.land_spot(a, at.x - f.x * d + rt.x * sd, at.z - f.z * d + rt.z * sd, at.y)
+			if lp == null:
+				lp = Animals.land_spot(a, at.x - f.x * d + rt.x * sd, at.z - f.z * d + rt.z * sd, w.ground_height_at(at.x - f.x * d + rt.x * sd, at.z - f.z * d + rt.z * sd, at.y + 3.0))
+			if lp != null and absf((lp as Vector3).y - at.y) <= 2.5:
+				r["post"] = lp
+				return
+
+
+static func _lean_fits(w: VoxelWorld, lean: Dictionary, y: int) -> bool:
+	for b in Camps.lean_to_footprint(lean):
+		var bb: Vector3i = b
+		if not w.filled.has(Vector2i(bb.x >> 4, bb.z >> 4)) or _open_y(w, bb.x, bb.z, y) != y \
+				or w.get_block(bb.x, bb.y, bb.z) != VoxelDefs.AIR:
+			return false
+	for piece in Camps.whole_blocks(lean):
+		var pb: Vector3i = piece[0]
+		if w.get_block(pb.x, pb.y, pb.z) != VoxelDefs.AIR:
+			return false
+	return true
+
+
+## Ground flat enough for a camp round `g`: most columns within 4 blocks at
+## the fire's level, none more than 2 off it.
+static func _flat(w: VoxelWorld, g: Vector3) -> bool:
+	var y := floori(g.y + 0.5)
+	var level := 0
+	var n := 0
+	for dx in range(-4, 5, 2):
+		for dz in range(-4, 5, 2):
+			var x := floori(g.x) + dx
+			var z := floori(g.z) + dz
+			if not w.filled.has(Vector2i(x >> 4, z >> 4)):
+				return false
+			var oy := _open_y(w, x, z, y)
+			if absi(oy - y) > 2:
+				return false
+			n += 1
+			level += 1 if oy == y else 0
+	return level * 10 >= n * 6
+
+
+## No tree within tree_clear_m of a camp's fire, so it has room to stand.
+static func _clear_of_trees(a: GameAuthority, g: Vector3) -> bool:
+	return a.entities.within_xz(g, float(cfg().get("tree_clear_m", 8.0)), ["tree"]).is_empty()
+
+
+## The open block on the ground at column `col`, within 2 of height `y`; null
+## where it is steep, wet, built on or not made.
+static func _ground_block(w: VoxelWorld, col: Vector2i, y: int) -> Variant:
+	if not w.filled.has(Vector2i(col.x >> 4, col.y >> 4)) or w.water_surface(col.x, col.y) >= 0:
+		return null
+	var oy := _open_y(w, col.x, col.y, y)
+	if absi(oy - y) > 2 or w.get_block(col.x, oy, col.y) != VoxelDefs.AIR:
+		return null
+	return Vector3i(col.x, oy, col.y)
+
+
+## The first open block over the ground at column (x, z), looking down from
+## a little above `y` (a half-height ground block counts as ground).
+static func _open_y(w: VoxelWorld, x: int, z: int, y: int) -> int:
+	var h := w.ground_height_at(float(x) + 0.5, float(z) + 0.5, float(y) + 6.0)
+	return ceili(h - 0.01)
+
+
+## A store (cache or rack) stocked with `loot`, its open side toward `face`.
+static func _put_store(a: GameAuthority, r: Dictionary, b: Vector3i, item_id: String, loot: Array, face: Vector3i) -> int:
+	var at: Vector3 = r["pos"]
+	var g = null
+	for off in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(1, 0, 1), Vector3i(-1, 0, -1)]:
+		var q: Vector3i = b + off
+		if a.world.get_block(q.x, _open_y(a.world, q.x, q.z, q.y), q.z) != VoxelDefs.AIR:
+			continue   # a piece of the camp stands there
+		g = Animals.land_spot(a, float(q.x) + 0.5, float(q.z) + 0.5, a.world.ground_height_at(float(q.x) + 0.5, float(q.z) + 0.5, at.y + 4.0))
+		if g != null and Storage.free_spot(a, g):
+			break
+		g = null
+	if g == null:
+		return -1
+	var item := Quality.make_stack(item_id, 1)
+	var slots: Array = []
+	slots.resize(int(Storage.cdef(item_id).get("slots", 6)))
+	var acc := Storage.accepts_cfg(item_id)
+	var i := 0
+	for st in loot:
+		if i >= slots.size():
+			break
+		if not acc.is_empty() and Storage.refuse_item(acc, str(st["item"])) != "":
+			continue
+		slots[i] = st
+		i += 1
+	item["contents"] = slots
+	return a.entities.add({"type": "storage", "pos": g, "item": item, "bandit_camp": str(r["cell"]),
+		"yaw": atan2(float(face.x), float(face.z))})
 
 
 ## What a camp's stash holds: a few common things, a chance of good ones and
 ## a small chance of something rare (Kyle: "potentially good loot").
 static func stash_loot(rng: RandomNumberGenerator) -> Array:
-	var c := cfg()
+	return _tier_loot(rng, cfg().get("stash", []))
+
+
+## Roll a list of loot tiers: each its chance, then picks of its goods
+## without repeats.
+static func _tier_loot(rng: RandomNumberGenerator, tiers: Array) -> Array:
 	var out: Array = []
-	var tiers: Array = c.get("stash", [])
 	for t in tiers:
 		var tier: Dictionary = t
 		if rng.randf() >= float(tier.get("chance", 1.0)):
@@ -293,12 +487,19 @@ static func _guards_out(a: GameAuthority, r: Dictionary) -> void:
 		var ang := TAU * float(i) / float(maxi(1, n)) + 0.4
 		var g = Animals.land_spot(a, at.x + cos(ang) * 2.2, at.z + sin(ang) * 2.2, at.y)
 		var pos: Vector3 = g if g != null else at
+		if i == 0 and r.has("post"):
+			pos = r["post"]   # the lookout, out past the gap in the fence
 		var e := {"type": Bandits.TYPE, "group": int(r["group"]), "n": i, "camp": str(r["cell"]),
 			"body": "female" if rng.randf() < 0.3 else "male",
 			"look": Bandits._look(rng), "worn": Bandits._wear(), "weapon": str(weapons[rng.randi() % weapons.size()]),
 			"loot": [], "taken": [],
 			"pos": pos, "to": pos, "t0": a.clock.hours, "t1": a.clock.hours, "yaw": ang + PI, "face": ang + PI,
 			"fight": "guard", "foe": -1, "since_h": a.clock.hours, "seen_h": a.clock.hours}
+		if i == 0 and r.has("post"):
+			e["post"] = r["post"]
+			var to: Vector3 = (r["pos"] as Vector3) - pos
+			e["yaw"] = atan2(-to.x, -to.z)   # facing out, away from the fire
+			e["face"] = e["yaw"]
 		a.entities.add(e)
 	r["out"] = true
 
@@ -343,7 +544,7 @@ static func guard_step(a: GameAuthority, e: Dictionary) -> void:
 	if r.is_empty():
 		a.entities.remove(int(e["id"]))
 		return
-	var home: Vector3 = r["pos"]
+	var home: Vector3 = e.get("post", r["pos"])
 	var st := str(e.get("fight", ""))
 	if st == "leave":
 		if Vector2(home.x - at.x, home.z - at.z).length() > 2.6:
@@ -353,7 +554,7 @@ static func guard_step(a: GameAuthority, e: Dictionary) -> void:
 		_home(a, r, e)
 		Fighters.start(a, e, "guard", -1)
 		e["foe"] = -1
-	var gm := float(cfg().get("guard_m", 22.0))
+	var gm := float(cfg().get("lookout_m", 35.0)) if e.has("post") else float(cfg().get("guard_m", 22.0))
 	for pid in a.players:
 		if OneLife.is_out(a, int(pid)) or not Fighters._foe_ok(a, int(pid)):
 			continue
@@ -362,7 +563,8 @@ static func guard_step(a: GameAuthority, e: Dictionary) -> void:
 			for o in guards_of(a, r):
 				if str(o.get("fight", "")) == "guard":
 					Fighters.start(a, o, "fight", int(pid))
-			a.feedback.emit(int(pid), "Grey faces rise from a cold fire: you've walked into a camp of the ash-marked.")
+			a.feedback.emit(int(pid), "A whistle from the lookout, and grey faces rise behind a brush fence: you've walked into a camp of the ash-marked." if e.has("post") \
+				else "Grey faces rise from a cold fire: you've walked into a camp of the ash-marked.")
 			return
 	Fighters._stand(a, e, at, a.clock.hours + Fighters.game_h(0.6))
 
@@ -397,14 +599,15 @@ static func debug_make(a: GameAuthority, pid: int) -> Dictionary:
 		return {}
 	var p: Vector3 = a.players[pid]["pos"]
 	var r := float(cfg().get("debug_m", 45.0))
-	for i in 16:
-		var ang := float(i) * TAU / 16.0
+	for i in 48:
+		var ang := float(i) * TAU / 16.0 + float(i / 16) * 0.2
+		r = float(cfg().get("debug_m", 45.0)) * [1.0, 0.7, 1.4][i / 16]
 		var x := p.x + cos(ang) * r
 		var z := p.z + sin(ang) * r
 		if not a.world.filled.has(Vector2i(floori(x) >> 4, floori(z) >> 4)):
 			continue
 		var g = Animals.land_spot(a, x, z, a.world.ground_height_at(x, z, p.y + 30.0))
-		if g == null or Bandits.near_band(a, g):
+		if g == null or Bandits.near_band(a, g) or not _clear_of_trees(a, g) or not _flat(a.world, g):
 			continue
 		var n := 0
 		while records(a).has("debug,%d" % n):
@@ -477,8 +680,12 @@ static func lay_now(a: GameAuthority, tg: Dictionary, p: Vector3) -> Dictionary:
 static func lookout(a: GameAuthority, r: Dictionary) -> Vector3:
 	var at: Vector3 = r["pos"]
 	var d := float(cfg().get("guard_m", 22.0)) + 15.0
+	var a0 := 0.0
+	if r.has("post"):
+		var pp: Vector3 = r["post"]
+		a0 = atan2(at.z - pp.z, at.x - pp.x)   # the far side from the lookout
 	for i in 12:
-		var ang := float(i) * TAU / 12.0
+		var ang := a0 + float((i + 1) / 2) * TAU / 12.0 * (1.0 if i % 2 == 0 else -1.0)   # nearest the far side first
 		var x := at.x + cos(ang) * d
 		var z := at.z + sin(ang) * d
 		var g = Animals.land_spot(a, x, z, a.world.ground_height_at(x, z, at.y + 30.0))

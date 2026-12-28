@@ -58,9 +58,11 @@ static func validate(errors: Array[String]) -> void:
 	for l in cfg("bandits").get("loot", []):
 		names.append(str((l as Array)[0]))
 	names.append(str(cfg("camps").get("stash_item", "storage_basket")))
-	for t in cfg("camps").get("stash", []):
-		for gd in (t as Dictionary).get("goods", []):
-			names.append(str((gd as Dictionary).get("item", "")))
+	names.append(str(cfg("camps").get("cache_item", "raised_cache")))
+	for list in ["stash", "cache", "tool_rack", "clothes_rack", "lying"]:
+		for t in cfg("camps").get(list, []):
+			for gd in (t as Dictionary).get("goods", []):
+				names.append(str((gd as Dictionary).get("item", "")))
 	for n in names:
 		if GameData.item(n).is_empty():
 			errors.append("fighting.json: unknown item '%s'" % n)

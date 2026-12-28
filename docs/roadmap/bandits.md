@@ -23,6 +23,7 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 - Rare (Kyle, 2026-12-28: "make sure bandit camps are rare"): about one 512 m square in ten.
 - Some camps keep watch over river crossings, so a river is a quick road but a risky one (Kyle, 2026-12-28, picking it with two other ideas: "all3 but make sure bandit camps are rare please"); they come out of the same one in ten, not on top of it.
 - F6 can jump to the nearest camp, landing outside the guards' watch (Kyle, 2026-12-28: "make a button to tp to bandit camps in the f6").
+- Better camps than the bands' (Kyle, 2026-12-28: "make better bandits camps then the bands", then "both" for the look, a bigger camp and better loot; on a card he kept them to "Same 2-3 people, a richer camp"): a ring of brush-and-stake fence with a gap toward a lookout posted out on the path, a lean-to, bracken beds, a raised cache holding the best of the loot, a tool rack of stolen weapons, a clothes rack of stolen clothes, and goods lying about, all from pieces the game already has; pictures shown to Kyle before it goes in.
 - The stash always holds a few common things (dried food, cordage, flint, furs), often something good (a stone axe or knife, a bow and arrows, a fur cloak, salt, honeycomb, obsidian) and now and then something rare (copper tools, beads or copper itself).
 - Status: first draft on branch `claude/project-thread-0youec` (draft pull request 1034), with `tests/smoke_bandit_camps.gd`, an F6 button that lays one out near the player, and a section on the "The ash-marked (bandits)" guide page.
 
@@ -47,6 +48,11 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 ## Kyle's try (2026-12-28)
 
 - Kyle fought the ash-marked on his PC (test copy 17) and said the fight is "okay for now untill we add more stuff to the game like wopeons": the fight stays as built, and gets another look once more weapons are in the game.
+
+## Waiting on the weapons pack (pull request 1084)
+
+- Pull request 1084 adds shields and armour: whichever of 1034 and 1084 merges second sends every blow or shot a fighter lands on a player through `Guard.take(a, pid, dmg, from)`, and has fighters read `Weapons.stagger`.
+- Whether bandits carry the new weapons is that pull request's question 108401, open for Kyle: not built here.
 
 ## Not built yet
 
