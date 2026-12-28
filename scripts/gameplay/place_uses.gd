@@ -71,6 +71,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		var fe := a.entities.get_entity(int(target["id"]))
 		if Systems.owns(str(fe.get("type", ""))):
 			return Systems.use_on(a, pid, int(target["id"]), fe, addr, st, target)   # a registered system's own (a sluice, a threshing floor, a compost bin, a mill's hopper, a machine...)
+		if Leading.wants(a, item, target):
+			return Leading.put_on(a, pid, int(target["id"]), fe, addr)   # a halter or a yoke
 		if Husbandry.wants_milk(a, item, target):
 			return Husbandry.milk(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "fire":

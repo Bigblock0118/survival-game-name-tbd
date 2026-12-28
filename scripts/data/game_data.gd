@@ -1339,6 +1339,12 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["tame_per_fed", "reach", "cattle_bred", "portion_mult"]:
 		if hb.has("cattle") and float(hb["cattle"].get(k, 0.0)) <= 0.0:
 			errors.append("animals.json husbandry cattle: %s must be above 0" % k)
+	for k in ["halter_tame", "yoke_tame", "follow_m", "taut_m", "lose_m", "lead_mps", "lead_max", "tie_m", "hitch_m"]:
+		if float(hb.get("leading", {}).get(k, 0.0)) <= 0.0:
+			errors.append("animals.json husbandry leading: %s must be above 0" % k)
+	for it in [Leading.HALTER, Leading.YOKE]:
+		if not items.has(it):
+			errors.append("animals.json husbandry leading: the '%s' item is missing" % it)
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):

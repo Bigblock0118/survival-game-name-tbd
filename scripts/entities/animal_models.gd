@@ -233,6 +233,18 @@ static func has_model(species: String) -> bool:
 	return species in SPECIES
 
 
+## What a live animal's look depends on besides its size: a change means its
+## model is built again (EntityViews), and one far mesh is shared per value
+## (AnimalFar).
+static func look_key(e: Dictionary) -> String:
+	var sp := str(e.get("species", ""))
+	var key := "%s|%s" % [sp, Husbandry.is_young(e)]
+	if Cattle.is_line(e):
+		var g := Cattle.gear_of(e)
+		key += "|%d|%s%s%s" % [Cattle.coat_of(e) if Cattle.is_cattle(e) else -1, g["halter"], g["yoke"], g["pulling"]]
+	return key
+
+
 ## The model for an "animal" or "carcass" entity, or null for a species
 ## without one. steps_total: the carcass's number of butchery steps (from
 ## Butchery.steps(e).size()), so its look follows the work done.
@@ -315,7 +327,7 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		"aurochs":
 			if Cattle.is_cattle(e) or bool(ctx["young"]):
 				ctx["sp"] = "cattle"
-				var coat := CattleModels.coat_of(int(e.get("id", 0))) if Cattle.is_cattle(e) else 0   # wild calves are red
+				var coat := Cattle.coat_of(e) if Cattle.is_cattle(e) else 0   # wild calves are red
 				if bool(ctx["young"]):
 					CattleModels.calf(body, ctx, rig, coat)
 				else:

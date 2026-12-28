@@ -2,7 +2,7 @@ class_name CattleModels
 extends RefCounted
 ## Models of cattle bred from aurochs (Cattle, docs/design/cattle.md): the
 ## aurochs' build made smaller and squarer with shorter horns, in one of four
-## coats (fixed by the animal's id), the calf, and the gear worn on it: the
+## coats (Cattle.coat_of), the calf, and the gear worn on it: the
 ## rope halter and the carved yoke. Built from AnimalModels' shared boxes and
 ## materials; called from AnimalModels.build.
 
@@ -16,11 +16,6 @@ const COATS := [
 const ROPE := Color(0.72, 0.6, 0.4)
 const YOKE := Color(0.66, 0.47, 0.29)
 const YOKE_DARK := Color(0.45, 0.31, 0.19)
-
-
-## Which of COATS this animal wears.
-static func coat_of(id: int) -> int:
-	return posmod(id * 7 + 3, COATS.size())
 
 
 ## A grown cow or ox. `gear`: {"halter": bool, "yoke": bool, "pulling": bool}.

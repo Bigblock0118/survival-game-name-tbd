@@ -8,7 +8,7 @@ static func animal(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.title = Animals.describe(c.authority, e)
 	if Husbandry.is_kept(e):
 		b.title = Husbandry.name_of(e)
-		b.info = Husbandry.describe(e)
+		b.info = Husbandry.describe(e, c.pid)
 		var kh = Inventory.held(c.authority.inventory(c.pid))
 		var khi: String = str(kh["item"]) if kh != null else ""
 		var foods: Array[String] = []
@@ -19,6 +19,12 @@ static func animal(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			if int(e.get("owner", 1)) == c.pid:
 				var stay := Dogs.mode(e) == Dogs.MODE_STAY
 				b.acts.append(["E", "Call it to follow you" if stay else "Tell it to stay and guard here", not Dogs.hungry(e)])
+		elif Leading.has_halter(e):
+			b.acts.append(["E", "Tie it up here" if int(e.get("led", -1)) == c.pid else "Lead it", true])
+			if khi == Leading.YOKE and not Leading.has_yoke(e):
+				b.acts.append(["RMB", "Put the yoke on it", Leading.refusal(e, khi) == ""])
+		elif khi == Leading.HALTER and Cattle.is_line(e):
+			b.acts.append(["RMB", "Put the halter on it", Leading.refusal(e, khi) == ""])
 		elif Husbandry.live_item(e["species"], Husbandry.is_young(e)) != "":
 			b.acts.append(["E", "Pick it up", true])
 	elif Husbandry.is_young(e):
