@@ -32,7 +32,7 @@ static func run(t) -> void:
 	var share := float(seas) / total
 	t.check(near_ok, "every seed has a sea basin two basins from the start")
 	t.check(start_clear, "the start basin and the basins beside it are never sea")
-	t.check(share > 0.08 and share < 0.3, "about a sixth of the basins are sea (%.0f%%)" % (share * 100.0))
+	t.check(share > 0.25 and share < 0.5, "more than a third of the basins near the start are sea (%.0f%%)" % (share * 100.0))
 	var sb := Basins._near_sea(seed)
 	var lk := Basins.lake(sb, seed)
 	# The shore is the same whether a chunk column works it out or one place does.
@@ -121,7 +121,7 @@ static func run(t) -> void:
 			var nb: Vector2i = s2 + d
 			if Basins.is_sea(nb, sd2) or nb == Vector2i.ZERO:
 				continue
-			t.check(Basins.drains_to(nb, sd2) == s2 or Basins.is_sea(Basins.drains_to(nb, sd2), sd2), "a lake beside the sea drains toward it")
+			t.check(Basins.is_sea(Basins.drains(nb, sd2)[0], sd2), "a lake beside the sea drains toward it")
 			if Basins.spills_to(g2, nb) != s2:
 				continue
 			spills += 1
@@ -151,6 +151,12 @@ static func run(t) -> void:
 	# Salt water (question 2452): too salty to drink, drawn as weak brine.
 	var out_x := floori(lk.x + toward.x * 300.0)
 	var out_z := floori(lk.y + toward.y * 300.0)
+	for k in 40:   # a place at least 6 m deep, for the lowest tide below
+		if w.water_surface(out_x, out_z) - w.gen_height(out_x, out_z) >= 6:
+			break
+		var q := Vector2(lk.x, lk.y) + toward * (300.0 + k * 10.0)
+		out_x = floori(q.x)
+		out_z = floori(q.y)
 	var in_x := floori(shore.x + toward.x * 200.0)
 	var in_z := floori(shore.y + toward.y * 200.0)
 	t.check(Sea.at(w, out_x, out_z) and not Sea.at(w, in_x, in_z) and not Sea.at(t.world, 500, 500), "Sea.at tells the sea from the land")
@@ -316,8 +322,10 @@ static func run(t) -> void:
 			g3 = w4.gen
 		var sb3 := Basins._near_sea(sd3)
 		var around: Array[Vector2i] = [sb3]
-		for d in Basins.SIDES4:
-			around.append(sb3 + d)
+		for i in 25:
+			if i != 12:
+				@warning_ignore("integer_division")
+				around.append(sb3 + Vector2i(i % 5 - 2, i / 5 - 2))
 		for b3 in around:
 			if b3 == Vector2i.ZERO:
 				continue

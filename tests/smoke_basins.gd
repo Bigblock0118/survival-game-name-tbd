@@ -55,6 +55,13 @@ static func run(t) -> void:
 					into = ((list[parent] as Dictionary)["lev"] as PackedInt32Array)[int(ch["at"])]
 				elif ch.has("outflow"):
 					into = Basins.level_of(gen, ch["outflow"])
+				elif ch.has("dome"):
+					# a granite dome's stream that joins another stream keeps no parent
+					var end: Vector2 = (ch["pts"] as PackedVector2Array)[lev.size() - 1]
+					for other in list:
+						var at := (other["pts"] as PackedVector2Array).find(end)
+						if at >= 0 and other != ch:
+							into = (other["lev"] as PackedInt32Array)[at]
 				elif b == Vector2i.ZERO and (ch["pts"] as PackedVector2Array)[lev.size() - 1].y >= -0.5 \
 						and (ch["pts"] as PackedVector2Array)[lev.size() - 1].y <= 0.5:
 					into = WorldGenerator.river_level(0)   # a start head joining the first map's river
@@ -123,8 +130,8 @@ static func run(t) -> void:
 
 
 ## Lakes spill into the next valley (Block chose): a lake drains over the
-## lowest saddle into the lowest neighbouring basin's lake, the chains end in
-## closed lakes, and the outflows run full of water.
+## lowest saddle into a lower neighbouring basin's lake, most chains run on to
+## the sea, and the outflows run full of water.
 static func _outflows(t, seed: int) -> void:
 	var w := VoxelWorld.new()
 	w.set_span(8, 8, 8, 8)
@@ -147,9 +154,10 @@ static func _outflows(t, seed: int) -> void:
 					continue
 				outs += 1
 				var pts: PackedVector2Array = ch["pts"]
-				var dl := Basins.lake(to, seed)
+				var dl := Basins.lake_of(gen, to)
 				var sl: Vector4 = bas["lake"]
-				if pts[0].distance_to(Vector2(sl.x, sl.y)) < sl.z and pts[pts.size() - 1].distance_to(Vector2(dl.x, dl.y)) < dl.z:
+				if pts[0].distance_to(Vector2(sl.x, sl.y)) < sl.z and (pts[pts.size() - 1].distance_to(Vector2(dl.x, dl.y)) < dl.z
+						or Basins.is_sea(to, seed) and Basins.sea_dist_at(pts[pts.size() - 1].x, pts[pts.size() - 1].y, seed) < -Basins.SEA_IN * 0.5):
 					into_ok += 1
 				var inside := true
 				for p in pts:
@@ -162,19 +170,32 @@ static func _outflows(t, seed: int) -> void:
 					wet_ch = ch
 	t.check(outs >= 8 and closed >= 1, "lakes spill into the next basin's lake, and some stay closed (%d outflows, %d closed of 25)" % [outs, closed])
 	t.check(into_ok == outs and cells_ok == outs, "each outflow runs from its lake into the next one's, staying in the two basins (%d, %d of %d)" % [into_ok, cells_ok, outs])
-	# Every chain of spilling lakes ends in a closed lake (no loops).
-	var ends := true
+	# Most chains of spilling lakes run on to the sea, a few end in a closed
+	# lake, and none goes round in a loop (Kyle and Block, question 2451).
+	var no_loop := true
+	var lower := true
+	var lakes := 0
+	var to_sea := 0
 	for bz in range(-4, 5):
 		for bx in range(-4, 5):
 			var b := Vector2i(bx, bz)
+			if b == Vector2i.ZERO or Basins.is_sea(b, seed):
+				continue
+			lakes += 1
 			for i in 200:
-				var nb := Basins.drains_to(b, seed)
+				var nb := Basins.spills_to(gen, b)
 				if nb == b:
 					break
+				if Basins.potential(nb, seed) >= Basins.potential(b, seed):
+					lower = false
 				b = nb
 				if i == 199:
-					ends = false
-	t.check(ends and Basins.drains_to(Vector2i.ZERO, seed) == Vector2i.ZERO, "lakes drain from lake to lake into a closed one, never in a loop")
+					no_loop = false
+			if Basins.is_sea(b, seed):
+				to_sea += 1
+	t.check(no_loop and lower, "lakes drain from lake to lake, each into a lower basin, never in a loop")
+	t.check(to_sea * 10 >= lakes * 7 and to_sea < lakes, "most lakes' water runs on to the sea and a few inland lakes stay closed (%d of %d reach it)" % [to_sea, lakes])
+	_start_lake(t)
 	# Lakes step down along each chain, so outflows fall to the next lake.
 	var falls := 0
 	var level_runs := 0
@@ -224,6 +245,42 @@ static func _outflows(t, seed: int) -> void:
 				wet += 1
 		t.check(tried >= 1 and wet == tried, "an outflow has water in it at its lake's level (%d of %d points)" % [wet, tried])
 	w.free()
+
+
+## The start lake runs on to the sea in most worlds, so the first map's rivers
+## lead there (Kyle, with Block's agreement, 2026-12-28): never uphill, clear
+## of the first map and of the rivers beside it, and nothing runs into it.
+static func _start_lake(t) -> void:
+	var worlds := 12
+	var to_sea := 0
+	var good := true
+	for i in worlds:
+		var sd := i * 7919 + 13
+		var w := VoxelWorld.new()
+		var gen := WorldGenerator.new(w, sd)
+		for d in Basins.SIDES4:
+			if Basins.drains(d, sd).has(Vector2i.ZERO):
+				good = false
+		var to := Basins.spills_to(gen, Vector2i.ZERO)
+		if to != Vector2i.ZERO:
+			to_sea += 1
+			if not Basins.reaches_sea(gen, Vector2i.ZERO) or Basins.level_of(gen, to) > Basins.level_of(gen, Vector2i.ZERO):
+				good = false
+			var bas := Basins.layout(gen, Vector2i.ZERO)
+			for ch in bas["chans"]:
+				if not ch.has("outflow"):
+					continue
+				for other in bas["chans"]:
+					if other.has("outflow") or int(other["parent"]) < 0 and int(other["kind"]) == Basins.RIVER:
+						continue   # (the two tails end in the lake it leaves)
+					for p in (ch["pts"] as PackedVector2Array):
+						if Basins.in_first(p, Basins.FIRST_MARGIN) or Basins.dist_to(other, p) < 12.0:
+							good = false
+			if not Basins.layout(gen, to)["inflows"].has(Vector2i.ZERO):
+				good = false
+		w.free()
+	t.check(to_sea * 2 >= worlds, "the start lake runs on to the sea in most worlds (%d of %d)" % [to_sea, worlds])
+	t.check(good, "its outflow leads to the sea, never uphill, clear of the first map's rivers, and no lake spills into it")
 
 
 ## Waterfalls (asked for by Block: easy to find, not extremely common): some
@@ -277,7 +334,7 @@ static func _waterfalls(t, w: VoxelWorld) -> void:
 		var mid := (pts[i] + pts[i + 1]) * 0.5
 		var sp := w.spill_info(floori(mid.x), floori(mid.y))
 		t.check(sp.y == float(drop) and w.spill_at(floori(mid.x), floori(mid.y)) > 0.0, "the waterfall is white water with a head of %d m" % drop)
-		var sheet := mid + dir * 0.6
+		var sheet := mid + (pts[i + 1] - pts[i]).normalized() * 0.6   # along the fall's own segment: the river can bend at its lip
 		var below := mid + dir * 2.5
 		t.check(w.water_surface(floori(sheet.x), floori(sheet.y)) == lev[i] and w.water_surface(floori(below.x), floori(below.y)) == lev[i + 1],
 			"a sheet of water stands over the drop just below the lip, down to the pool below")
