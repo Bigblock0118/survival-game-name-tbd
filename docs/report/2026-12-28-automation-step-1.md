@@ -15,4 +15,4 @@ Plan: `docs/roadmap/automation.md`; questions 100801 to 100807, all answered by 
 
 ## Save version
 
-New entity type `chute` and new machine kinds; the version is bumped to main's next number in the last merge of main before the pull request is marked ready.
+Taken as 103 (main was at 102): saves now hold `chute` entities (hoppers with their `contents`, gates with `sort`) and the `conveyor` and `elevator` machine kinds, which an older build doesn't know.
