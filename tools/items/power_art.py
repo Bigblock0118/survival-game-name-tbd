@@ -62,16 +62,16 @@ CU = [(186, 112, 62), (176, 104, 56), (194, 120, 68)]
 CU_L = [(222, 164, 108), (214, 156, 100)]   # filed bright: a copper clutch's sliding half
 CU_LD = [(196, 136, 84)]
 CU_D = [(146, 84, 46)]
-# The drawn stock and what it makes (Block, question 1904): on the ground each
-# is drawn in its metal's own colour.
+# The drawn stock and what it makes (Block, question 1904): each is drawn in
+# its metal's own colour, on the ground and in the inventory.
 METAL_ITEMS = ("copper_bar", "copper_sheet", "copper_nails", "copper_rivets", "copper_wire", "copper_pot", "copper_hinge_straps")
 # The filed-bright CU_L is a shade too yellow to be recoloured
-# (StoneLooks.COPPER_RG), so on the ground it is drawn a little redder.
-CU_L_GROUND = {CU_L[0]: (222, 156, 100), CU_L[1]: (214, 150, 96)}
+# (StoneLooks.COPPER_RG), so on these it is drawn a little redder.
+CU_L_RED = {CU_L[0]: (222, 156, 100), CU_L[1]: (214, 150, 96)}
 
 
-def ground_metal(rgb):
-    return CU_L_GROUND.get(tuple(rgb), rgb)
+def recolourable(rgb):
+    return CU_L_RED.get(tuple(rgb), rgb)
 
 
 def copper_shaft_rod():
@@ -1067,11 +1067,13 @@ def main():
     for k, d in kits.items():
         # A metal thing keeps its own colour: toned copper is too grey for
         # StoneLooks to know it, so bronze and iron ones would look like it.
-        shade = ground_metal if k in METAL_ITEMS else toned
+        shade = recolourable if k in METAL_ITEMS else toned
         ground[k] = {"v": d["v"], "o": [round(x, 4) for x in d["o"]], "c": [c[:3] + list(shade(c[3:6])) for c in d["c"]], "src": "tools/items/power_art.py"}
     write_lines("assets/models/voxel_items_power.json", ground)
     for k, d in kits.items():
         icon_of = centred(copper_bar(ICON_LAYERS, ICON_LONG, ICON_V)) if k == "copper_bar" else d
+        if k in METAL_ITEMS:
+            icon_of = dict(icon_of, c=[c[:3] + list(recolourable(c[3:6])) for c in icon_of["c"]])
         voxel_icons.render(icon_of, lay=False).save("assets/textures/items/%s.png" % k)
         print("icon", k, len(d["c"]), "cells")
     if preview:
