@@ -239,7 +239,7 @@ func _make_bubbles() -> GPUParticles3D:
 	pm.alpha_curve = _fade_curve()
 	var mat := _square_material()
 	mat.albedo_color = Color(0.8, 0.9, 0.92, 0.5)
-	var p := _particles(pm, BUBBLES, 1.5, 0.022, mat, Vector3(2, 3, 2))
+	var p := _particles(pm, BUBBLES, 1.5, 0.015, mat, Vector3(2, 3, 2))
 	p.preprocess = 0.0
 	p.one_shot = true
 	p.explosiveness = 0.75

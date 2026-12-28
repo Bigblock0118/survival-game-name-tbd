@@ -39,8 +39,8 @@ void fragment() {
 		float streak = sin(a * 9.0 + TIME * 0.23) * sin(a * 17.0 - TIME * 0.31) + 0.6 * sin(a * 31.0 + TIME * 0.4) * sin(a * 5.0 - TIME * 0.17);
 		float near = max(0.0, dot(ray, to_sun));
 		float off = sqrt(max(0.0, 1.0 - near * near));   // the streaks meet at the sun: ease them out there
-		float glow = pow(near, 3.0) * smoothstep(0.0, 0.35, off);
-		c += shaft_colour * shafts * smoothstep(0.1, 1.1, streak) * glow * amount;
+		float glow = pow(near, 3.0) * smoothstep(0.0, 0.6, off) * (1.0 - 0.45 * smoothstep(0.7, 1.0, near));   // faint, not a starburst, straight at the sun
+		c += shaft_colour * shafts * smoothstep(-0.2, 1.4, streak) * glow * amount;
 	}
 	c *= 1.0 - 0.5 * amount * smoothstep(0.25, 1.0, edge);
 	COLOR = vec4(c, 1.0);
