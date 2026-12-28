@@ -17,7 +17,7 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Partly built:** slice 2, 106 hide, leather and cloth crafts, is a first draft on main (pull request 1127): [report](../report/2026-12-28-hide-moves.md).
   Block answered the first slice's test build, asked whether hides, clay and grinding should work this way too, with "looks good" (2026-12-28).
   Block OK'd its look and asked for it to go in and be played from main ("Merge it, and will test from main build. Then begin the clay systems.", 2026-12-28), so how it plays is still to be tried.
-- **Partly built:** slice 3 starts with clay (asked for by Block, 2026-12-28: "Then begin the clay systems"): 37 crafts mixed, pressed, cut and built from clay, a first draft on main (pull request SLICE3): [report](../report/2026-12-28-clay-moves.md).
+- **Partly built:** slice 3 starts with clay (asked for by Block, 2026-12-28: "Then begin the clay systems"): 37 crafts mixed, pressed, cut and built from clay, a first draft on main (pull request 1133): [report](../report/2026-12-28-clay-moves.md).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
 - Tuning numbers built for slice 1 are questions 109105 to 109107, and for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), as built until a playtest.

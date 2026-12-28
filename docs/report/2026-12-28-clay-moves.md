@@ -1,4 +1,4 @@
-# Hand moves, slice 3: clay (pull request SLICE3)
+# Hand moves, slice 3: clay (pull request 1133)
 
 Asked for by Block (2026-12-28): "Then begin the clay systems."
 Carries on [slice 1](2026-12-28-hand-moves.md) and [slice 2](2026-12-28-hide-moves.md) to Block's answers to questions 109101 to 109103; the plan is [`docs/roadmap/hands-on-crafting.md`](../roadmap/hands-on-crafting.md) and the design [`docs/design/hand-moves.md`](../design/hand-moves.md).

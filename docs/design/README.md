@@ -64,7 +64,7 @@ Systems, one file each:
 - [Grindstones](grindstones.md): the treadle grindstone and the powered grindstone belted to a drive, grinding a worn ground stone, bronze or iron edge keen by holding right click, copper and knapped edges refused (`Grindstones`, `request_grind`).
 - [Ground stone axes and adzes](ground-stone.md): sandstone slabs, ground axes and adzes, hewing.
 - [Haulers: travois and sledge](haulers.md): travois and sledge, hitching, lashed logs.
-- [Hand moves](hand-moves.md): the first day's tools, hides and clothes, and clay crafts worked by sweeping from mark to mark on the piece, on the ground or held up in the hands, each place changing as it is worked (`HandMoves`, `HandMoveModels`, `HideMoveModels`, `ClayMoveModels`, `HandJoinView`), first draft on main (pull requests 1091, 1127 and SLICE3).
+- [Hand moves](hand-moves.md): the first day's tools, hides and clothes, and clay crafts worked by sweeping from mark to mark on the piece, on the ground or held up in the hands, each place changing as it is worked (`HandMoves`, `HandMoveModels`, `HideMoveModels`, `ClayMoveModels`, `HandJoinView`), first draft on main (pull requests 1091, 1127 and 1133).
 - [Harpoon on a line](harpoon-lines.md): a barbed harpoon thrown on a 15 m rope that holds a struck seal or big fish, tiring it, hauled in by holding right click, snapping if pulled too hard, the line drawn to the animal (`HarpoonLines`, `HarpoonLineViews`).
 - [Healing remedies](remedies.md): remedy items, mending and easing.
 - [Hide work and clothing](hide-work-and-clothing.md): pelts to rawhide, fur and leather, clothing, rain gear, fur treatment, M4.1 leftovers.

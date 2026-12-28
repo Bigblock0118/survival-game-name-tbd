@@ -1,6 +1,6 @@
 # Hand moves: working a piece place by place
 
-First draft on main (slice 1: pull request 1091; slice 2, hides and clothes: pull request 1127; slice 3, clay: pull request SLICE3), part of [the plan](../roadmap/hands-on-crafting.md) (asked for by Block, 2026-12-28; questions 109101 to 109104).
+First draft on main (slice 1: pull request 1091; slice 2, hides and clothes: pull request 1127; slice 3, clay: pull request 1133), part of [the plan](../roadmap/hands-on-crafting.md) (asked for by Block, 2026-12-28; questions 109101 to 109104).
 This is an early draft that may change; a branch that changes it updates this file.
 
 ## What the player does
