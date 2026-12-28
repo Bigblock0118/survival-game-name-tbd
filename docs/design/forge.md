@@ -69,7 +69,8 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
   It is carried as the item `forge_work`, whose stack keeps the whole workpiece under `"smith"` (`wp`, and `back`: the hotbar place to go back to when it is laid down), so its shape, recipe and heat survive the trip.
   Stock with nothing done to it, gone cold, is plain stock again.
 - **How it is seen** (`SmithModels`): built of cubes from its shape in its metal's colour, glowing by its own light face by face in five steps (`hot_metal.gdshader`), gripped in the jaws of the tongs in the hand (yours and other players'), and let down into the coals.
-  A gold outline shows the goal, faint where the piece is right already; the aimed place is boxed in white, dim when a blow there would do nothing.
+  A gold outline with a dark edge (so it shows on yellow-hot metal) marks the goal, faint where the piece is right already; the aimed place is boxed in white, dim when a blow there would do nothing.
+  A look is tested against the metal itself, so the place looked at is the place struck from any side; metal in the coals, or poking into the hearth beside its anvil, is aimed at before the hearth (`EntityManager.raycast`).
   The target box says what the blow would do, how hot the piece is and why the fire won't heat it (`Smithing.would_words`, `heat_line`, `blast_line`).
 - **Requests.** No new one: `request_craft_strike` (the aimed cell, `SmithShape.cell(part, zone)`), `request_craft_orient` (R), `request_place` and `request_take_up`, so co-op forwards it all already.
 - **For other crafts:** `SmithModels.cell_at` turns a look ray into the aimed place, `cell_lines` and `goal_lines` draw it and the goal, and `SmithShape` is plain data in, plain data out.
