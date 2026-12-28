@@ -195,6 +195,15 @@ static func _carry(t, a: GameAuthority, fid: int, anvil: int) -> void:
 	t.check(r.get("action", "") == "lay_in_fire" and int(w.get("in_fire", -1)) == fid and a.count_item(1, "copper_bar") == 0, "a right click lays a bar in the forge's coals (%s)" % r.get("reason", ""))
 	if w.is_empty():
 		return
+	# Aimed at as a player does: the bar in the coals, though the hearth's box
+	# is round it, and the hearth itself beside the bar.
+	var eye := (fe["pos"] as Vector3) + Vector3(0.6, 1.65, -1.4)
+	var at := (w["pos"] as Vector3) + Vector3(0.0, 0.02, 0.0)
+	var seen := int(a.entities.raycast(eye, (at - eye).normalized(), 5.0).get("id", -1))
+	t.check(seen == wid, "looking at the bar in the coals aims at the bar, not the hearth (%d, the bar is %d, the hearth %d)" % [seen, wid, fid])
+	at = (fe["pos"] as Vector3) + Vector3(0.0, 0.4, 0.0)
+	seen = int(a.entities.raycast(eye, (at - eye).normalized(), 5.0).get("id", -1))
+	t.check(seen == fid, "looking at the hearth's side aims at the hearth (%d)" % seen)
 	_hours(a, 0.4)
 	t.check(Smithing.now_c(a, w) < Smithing.work_c(w) and Smithing.blast_line(a, w).contains("blast"), "with no blast it stays under iron's working heat (%.0f, %s)" % [Smithing.now_c(a, w), Smithing.blast_line(a, w)])
 	FORGE._blow(a, fe)
