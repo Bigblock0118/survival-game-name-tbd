@@ -4,7 +4,8 @@ extends RefCounted
 ## beside water, or under it, fills with water a short game time later; the
 ## new water can then fill the next block, so a trench dug from the river
 ## floods along its length and a pit beside a pond fills up. Water never
-## rises: it spreads sideways at its own level and falls into gaps below.
+## rises: it spreads sideways at its own level and falls into gaps below,
+## and off an edge into dug ground a step or more down (`_pours`).
 ## Only ground the player opened up can fill (at or below the generator's
 ## surface), or a block the river or pond's own water stood in (at or below
 ## its water surface: a dam pulled out of the stream), so water never climbs
@@ -127,6 +128,10 @@ static func wet_cells(world: VoxelWorld, b: Vector3i) -> int:
 				open |= 1 << ci
 	if open == 0:
 		return 0
+	# A bank's half-height top left as the world made it stays dry beside the
+	# stream it always stood by (`_natural_only`).
+	if m == VoxelDefs.SUBDIV and _natural_only(world, b):
+		return 0
 	var wet := 0
 	var grew := true
 	while grew:
@@ -151,10 +156,48 @@ static func wet_cells(world: VoxelWorld, b: Vector3i) -> int:
 					var ox := mx + (1 if cx == 1 else -1)
 					var oz := mz + (1 if cz == 1 else -1)
 					fed = world.get_micro(ox, my, mz) == VoxelDefs.WATER or world.get_micro(mx, my, oz) == VoxelDefs.WATER
+					if not fed and cy == 1:
+						fed = _pours(world, mx, my + 1, mz, ox, oz)
 			if fed:
 				wet |= bit
 				grew = true
 	return wet
+
+
+## Block `b` is a half-height bank top as the world made it, and the only
+## water beside it is the world's own (the higher reach of a stream at its
+## step down to the next). Looking at such a block after a pond drained let
+## that reach run into it, where it stood as a slab hanging over the lower
+## reach.
+static func _natural_only(world: VoxelWorld, b: Vector3i) -> bool:
+	if world.gen == null or not world.gen.gen_is_half(b.x, b.y, b.z):
+		return false
+	if _wet(world, b + Vector3i(0, 1, 0)):
+		return false
+	for d in SIDES:
+		var q := b + d
+		if _wet(world, q) and q.y > world.base_water_surface(q.x, q.z):
+			return false
+	return true
+
+
+## Most blocks water falls off a step into dug ground (`_pours`): further, a
+## trench's lower end stays dry.
+const POUR_MAX := 4
+
+
+## Water beside the open air over cell (mx, my - 1, mz) runs off its edge
+## and down into that cell: a trench dug down a slope fills step by step
+## (Block's playtest, 2026-12-26). It used to stop, standing as a wall, where
+## the ground fell below the stream's level. Only dug ground takes it
+## (`wet_cells`), so nothing runs over a natural bank.
+static func _pours(world: VoxelWorld, mx: int, my: int, mz: int, ox: int, oz: int) -> bool:
+	for y in range(my, my + POUR_MAX * 2):
+		if world.get_micro(mx, y, mz) != VoxelDefs.AIR:
+			return false
+		if world.get_micro(ox, y, mz) == VoxelDefs.WATER or world.get_micro(mx, y, oz) == VoxelDefs.WATER:
+			return true
+	return false
 
 
 ## Look at every block edited since the last step (and its neighbours) and
@@ -184,6 +227,10 @@ static func note_edits(a: GameAuthority, budget_us: int = -2) -> void:
 			_consider(a, b + Vector3i(0, -1, 0), due)
 			for d in SIDES:
 				_consider(a, b + d, due)
+				# Dug ground a step or more down beside it (`_pours`).
+				var g := a.world.gen_height(b.x + d.x, b.z + d.z)
+				if g < b.y and g >= b.y - POUR_MAX:
+					_consider(a, Vector3i(b.x + d.x, g, b.z + d.z), due)
 		if j >= list.size():
 			q.remove_at(0)
 		else:
