@@ -21,6 +21,7 @@ const FLOATS := 20      # one instance: a 3 by 4 transform, its colour, its cust
 
 var authority: GameAuthority
 var focus_node: Node3D
+var viewer_pid: int = 0
 var _mm := MultiMesh.new()
 var _timer := 0.0
 var _origin := Vector3.ZERO   # where the look round now running began
@@ -30,9 +31,10 @@ var _depths := {}
 var _snow_lift := 0.0         # how high the raised snow layer stands this look round (SnowView.layer_m)
 
 
-func setup(a: GameAuthority, focus: Node3D) -> void:
+func setup(a: GameAuthority, focus: Node3D, pid: int = 0) -> void:
 	authority = a
 	focus_node = focus
+	viewer_pid = pid
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -46,7 +48,7 @@ func setup(a: GameAuthority, focus: Node3D) -> void:
 	mi.multimesh = _mm
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var r := float(Footprints.cfg()["view_m"]) + 2.0
+	var r := maxf(float(Footprints.cfg()["view_m"]), float(Footprints.cfg().get("hunter_view_m", 0.0))) + 2.0
 	mi.custom_aabb = AABB(Vector3(-r, -400.0, -r), Vector3(r * 2.0, 800.0, r * 2.0))
 	add_child(mi)
 
@@ -92,7 +94,7 @@ func _begin(p: Vector3) -> void:
 func _scan_some(budget_us: int) -> void:
 	var t0 := Time.get_ticks_usec()
 	var prints := Footprints.all(authority)
-	var r := int(Footprints.cfg()["view_m"])
+	var r := Footprints.view_range(authority, viewer_pid)
 	var side := r * 2 + 1
 	var ox := int(_origin.x) - r
 	var oz := int(_origin.z) - r
@@ -111,7 +113,7 @@ func _scan_some(budget_us: int) -> void:
 
 
 func _add(p: Array) -> void:
-	var clear := Footprints.clearness(authority, p, _depths)
+	var clear := Footprints.clearness(authority, p, _depths, Footprints.life_mult(authority, viewer_pid))
 	var k := Footprints.kind(p[Footprints.WALKER])
 	if clear <= 0.0 or k.is_empty():
 		return
