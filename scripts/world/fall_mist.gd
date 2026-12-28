@@ -119,10 +119,7 @@ func _set_at(slot: int, f: Dictionary) -> void:
 ## dimmed with the day here and don't glow at night.
 func set_light(s: Dictionary) -> void:
 	if not s.is_empty():
-		var day := 1.0 if not bool(s.get("light_is_moon", false)) else 0.0
-		var energy := clampf(float(s.get("light_energy", 1.0)), 0.0, 1.0) * day
-		var amb := clampf(float(s.get("ambient_energy", 0.5)), 0.0, 1.0)
-		light = clampf(maxf(energy, amb * 0.6), 0.06, 1.0)
+		light = daylight(s)
 	var shine := 0.12 + 0.88 * light
 	# In the dark it takes the night's blue, or it reads as tan against the moonlit water.
 	var tint := NIGHT_TINT.lerp(Color(0.94, 0.97, 1.0), light) * shine
@@ -131,6 +128,15 @@ func set_light(s: Dictionary) -> void:
 
 
 # --- rules (static, checked by the smoke test) -------------------------------
+
+## How bright the sky is (0.06 to 1) in a WorldLighting state, for unshaded
+## mist and smoke (BandSmoke too).
+static func daylight(s: Dictionary) -> float:
+	var day := 1.0 if not bool(s.get("light_is_moon", false)) else 0.0
+	var energy := clampf(float(s.get("light_energy", 1.0)), 0.0, 1.0) * day
+	var amb := clampf(float(s.get("ambient_energy", 0.5)), 0.0, 1.0)
+	return clampf(maxf(energy, amb * 0.6), 0.06, 1.0)
+
 
 ## Indices of the `count` falls in `feet` nearest `cam` within `max_m`
 ## (level distance), nearest first.

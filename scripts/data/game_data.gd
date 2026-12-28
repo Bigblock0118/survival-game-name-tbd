@@ -1340,6 +1340,15 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["tame_per_fed", "reach", "cattle_bred", "portion_mult"]:
 		if hb.has("cattle") and float(hb["cattle"].get(k, 0.0)) <= 0.0:
 			errors.append("animals.json husbandry cattle: %s must be above 0" % k)
+	for k in ["halter_tame", "yoke_tame", "follow_m", "taut_m", "lose_m", "lead_mps", "lead_max", "tie_m", "hitch_m", "flock_per_fed"]:
+		if float(hb.get("leading", {}).get(k, 0.0)) <= 0.0:
+			errors.append("animals.json husbandry leading: %s must be above 0" % k)
+	for sp in hb.get("leading", {}).get("flock", []):
+		if not (hb.get("eats", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry leading flock: '%s' needs foods in eats" % sp)
+	for it in [Leading.HALTER, Leading.YOKE]:
+		if not items.has(it):
+			errors.append("animals.json husbandry leading: the '%s' item is missing" % it)
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):
@@ -1761,6 +1770,10 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for k in ["brine_l", "l_per_portion", "jar_mult", "soak_h", "soak_l"]:
 		if not bj.has(k):
 			errors.append("survival spoilage.salting.jar: missing '%s'" % k)
+	var sn: Dictionary = (sv["spoilage"] as Dictionary).get("snow_store", {})   # ColdStores (question 4303)
+	for k in ["min_lying_cm", "hand_kg", "spade_kg", "max_kg", "pack_s", "snow_c", "melt_kg_per_deg_h", "spades", "never"]:
+		if not sn.has(k):
+			errors.append("survival spoilage.snow_store: missing '%s'" % k)
 	var dp: Dictionary = (sv["spoilage"] as Dictionary).get("damp", {})   # DampStores (question 4301)
 	for k in ["damp_depth_m", "rain_min", "moulds_mult", "keep_mult", "moulds", "keeps"]:
 		if not dp.has(k):
