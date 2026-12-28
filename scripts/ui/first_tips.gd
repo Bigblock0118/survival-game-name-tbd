@@ -24,8 +24,8 @@ var _index := {}     # trigger -> name -> [tip ids], in file order
 var _from: Variant = null
 
 
-## {"id", "text"} of the tip to show now, or {}. f: "now" (seconds; without it
-## nothing runs), "quiet" (the box isn't showing hints), "have", "aim",
+## {"id", "text"} of the tip to show now, or {}. f: "now" (seconds, added by
+## main; without it nothing runs, so the journal and tests see the ladder alone), "quiet" (the box isn't showing hints), "have", "aim",
 ## "aim_entity", "aim_blocks", "status". `gone` holds the ids hidden with H.
 ## True in "saved" when `met` changed.
 func next(f: Dictionary, gone: Dictionary, tips: Dictionary) -> Dictionary:

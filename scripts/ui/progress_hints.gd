@@ -500,7 +500,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
 		"dressed": dressed_warm(inv),
-		"now": Time.get_ticks_msec() / 1000.0, "aim_entity": aim_entity, "aim_blocks": aim_blocks,
+		"aim_entity": aim_entity, "aim_blocks": aim_blocks,
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}
 
 

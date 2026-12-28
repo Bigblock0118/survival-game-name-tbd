@@ -1275,6 +1275,7 @@ func _update_hud(slow := true) -> void:
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
 	hf["status"] = _badges   # the HUD badges' names, for the first-time tips
+	hf["now"] = Time.get_ticks_msec() / 1000.0   # they run only on the live HUD's clock
 	goals.observe(hf)
 	hf["asleep"] = bool(v.get("asleep", false))
 	var step := start_tips.update(hf, inv)

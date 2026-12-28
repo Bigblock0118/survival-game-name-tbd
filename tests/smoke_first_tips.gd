@@ -105,4 +105,5 @@ static func _beside_the_ladder(t) -> void:
 	t.check(not str(h.hint(f).get("id", "")).begins_with(FirstTips.PREFIX), "H closes it and the next-step hint is back")
 	var a: GameAuthority = t.authority
 	var facts := ProgressHints.facts(a, 1, {}, {"class": "none"})
-	t.check(facts.has("now") and facts.has("aim_entity") and facts.has("aim_blocks"), "the facts carry what the tips read")
+	t.check(facts.has("aim_entity") and facts.has("aim_blocks") and not facts.has("now"),
+		"the facts carry what the tips read; only the live HUD adds the time that runs them")
