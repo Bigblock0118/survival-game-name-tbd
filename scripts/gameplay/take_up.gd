@@ -84,6 +84,9 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 	var e := a.entities.get_entity(id)
 	if e.is_empty():
 		return a._fail(pid, "")
+	var keep := Smithies.hands_off(a, pid, e)
+	if not keep.is_empty():
+		return keep
 	if not a._in_reach(pid, a._closest_on(pid, EntityManager.aabb_of(e))):
 		return a._fail(pid, "Too far away.")
 	if not holds(e):

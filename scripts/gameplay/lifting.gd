@@ -134,6 +134,9 @@ static func request(a: GameAuthority, pid: int, id: int) -> Dictionary:
 
 
 static func lift(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
+	var keep := Smithies.hands_off(a, pid, e)
+	if not keep.is_empty():
+		return keep
 	var why := lift_refusal(a, pid, e)
 	if why != "":
 		return a._fail(pid, why)

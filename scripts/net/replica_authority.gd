@@ -27,6 +27,7 @@ const FORWARDED := {
 	"request_make_camp": [TYPE_VECTOR3I],
 	"request_study_ruin": [TYPE_VECTOR3I],
 	"request_woodpile_take": [TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT],
+	"request_smith_order": [TYPE_INT, TYPE_STRING, TYPE_STRING, TYPE_STRING, TYPE_ARRAY],
 	"request_trade": [TYPE_INT, TYPE_ARRAY, TYPE_ARRAY],
 	"request_place": [TYPE_STRING, TYPE_DICTIONARY],
 	"request_drop": [TYPE_STRING, TYPE_INT, TYPE_VECTOR3],
@@ -271,6 +272,10 @@ func request_take_up(_pid: int, target: Dictionary) -> Dictionary:
 
 func request_woodpile_take(_pid: int, id: int, index: int, selection: String, count: int) -> Dictionary:
 	return _send("request_woodpile_take", [id, index, selection, count])
+
+
+func request_smith_order(_pid: int, id: int, kind: String, what: String, key: String, give: Array) -> Dictionary:
+	return _send("request_smith_order", [id, kind, what, key, give])
 
 
 func request_trade(_pid: int, id: int, give: Array, take: Array) -> Dictionary:

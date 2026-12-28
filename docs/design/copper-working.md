@@ -64,7 +64,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     `forge_copper_bar` (ingot into bar), `forge_copper_sheet` (bar into sheet) and `forge_copper_wire` (bar into 6 coils) are worked on stone ground with a fire beside the workpiece (stage `fire`): heat it by hand, then draw it with the hammer; the metal comes out `annealed` (recipe part `condition`), never brittle.
     So bars, sheet and wire no longer need a trip hammer.
     Bronze stock came with step 3 (below).
-  - **Whetting** (`Whetting`, data `metal.json` `whetting`; question 3466 (a)): a `whetstone` (4 split from a sandstone slab, recipe `whetstone`) held in the off hand, with a worn tool whose edge part is bronze in the main hand, right-click at nothing: after `seconds` the tool's wear is back to full, its quality drops `q_loss` points (not below `min_q`), and the whetstone wears `stone_wear`.
+  - **Whetting** (`Whetting`, data `metal.json` `whetting`; question 3466 (a)): a `whetstone` (4 split from a sandstone slab, recipe `whetstone`) held in the off hand, with a worn tool whose edge part is bronze or wrought iron in the main hand, right-click at nothing: after `seconds` the tool's wear is back to full, its quality drops `q_loss` points (not below `min_q`), and the whetstone wears `stone_wear`.
     Copper is refused with a pointer to re-edging; copper and bronze both still re-edge with a hammer.
     Routed through `PlaceUses` and `RightClick`; the right-click hint is in `LiquidHints`.
   - Models: `CopperModels` boxes `hammer_mould`, `cast_hammer_head`, `copper_hammer` (held) and `whetstone`; icons and ground models from the same boxes.
