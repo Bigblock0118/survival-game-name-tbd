@@ -12,4 +12,4 @@ Block then picked Material Maker for every block face (question 115401), so this
 - Faces the game may turn per block keep their outer 2 pixels plain.
 - Material Maker: the 1.8 Linux download opens its window but crashes on `--export-material`.
   Opening its source with Godot 4.8 and running `tools/materials/export.gd` exports fine.
-- Still to do after Block's look: the remaining block faces (grass, sand, chert, basalt, sandstone, clay, loose and rubble forms, wood and bark).
+- Block OK'd the look (2026-12-28). Still to do: the remaining block faces (grass, sand, chert, basalt, sandstone, clay, loose and rubble forms, wood and bark).
