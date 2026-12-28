@@ -155,6 +155,7 @@ Systems, one file each:
 - [Walls, doors and openings](walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.
+- [Weapons, shields and armour](weapons.md): war club, axe and knife blows, metal spears, dagger, sword, halberd and sling (`Weapons`: edge metal, reach, stagger), the raised shield and armour (`Guard`).
 - [Where a new world starts](new-world-start.md): the start spot chosen with water, dry sticks, tinder, a dead log and shelter materials close by, without changing what the seed generates (`StartSpot`).
 - [Wild game and fish stocks](wild-stocks.md): stocks per 256 m square that kills, catches and live takes thin and that grow back over game weeks, wolves and bears in one predator stock, followed by spawning and trap catches, remarked on by I (`WildStocks`).
 - [Wild foods and bees](wild-foods-and-bees.md): shellfish, grubs, nests, wild bees, kept hives, mead, the wild nest and brood comb (`BeeNests`), nests that move each spring and foretell the winter's snow (`BeeForecast`), honey, stings (`Stings`), hive raiders (`HiveRaiders`).
