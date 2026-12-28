@@ -474,6 +474,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		return a._fail(pid, "")
 	if a.world.get_micro(mc.x, mc.y, mc.z) != VoxelDefs.WATER:
 		return a._fail(pid, "There's no water there.")
+	if not Sea.water_left(a.world, mc.x, mc.y, mc.z):
+		return a._fail(pid, "The tide has gone out there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away to drink.")
 	var iced := Ice.fill_refuse(a, pid, mc)
