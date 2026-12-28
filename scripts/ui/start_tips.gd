@@ -30,12 +30,12 @@ const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip 
 ## One short line each: the pictures, counts and keys on the card are
 ## StepNeeds.card's (Block, 2026-12-28: "so there's less to read").
 const STEPS := [
-	{"id": "stones", "text": "1. Look along a stream or river, or by bare rock near where you woke, for a grey cobble (granite, quartzite or basalt, not pale limestone) and 2 chert stones. Chert also lies on limestone hills."},
-	{"id": "hammerstone", "text": "2. With the cobble in hand, strike solid rock or a boulder. A few blows shape a Hammerstone."},
-	{"id": "knap", "text": "3. With the hammerstone in hand, make a Stone hand axe, then Sharp flakes: a flake is your first knife."},
-	{"id": "fire_kit", "text": "4. Before dark: only dry wood lights. Make a tinder bundle from birch bark and a Fire drill (2 dry sticks)."},
-	{"id": "fire", "text": "5. Once it burns, add raw timber from a dead fallen log: it lasts for hours. Then sleep beside it."},
-	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3. Wall yourself in two high with sod or dirt blocks cut with a wooden spade, then roof over. Or stand brush walls on three sides of one block and right-click boughs onto their tops from outside for a bough roof. A door can come later."},
+	{"id": "stones", "text": "1. Find a grey cobble (granite, quartzite or basalt, not pale limestone) and 2 chert stones. Look along a stream or river, or by bare rock near where you woke. Chert also lies on limestone hills."},
+	{"id": "hammerstone", "text": "2. Hold the cobble and strike solid rock or a boulder. A few blows shape it into a Hammerstone."},
+	{"id": "knap", "text": "3. With the hammerstone, knap one chert stone into a Stone hand axe and the other into Sharp flakes. A flake is your first knife."},
+	{"id": "fire_kit", "text": "4. Get ready for a fire before dark: a tinder bundle from birch bark and a Fire drill (2 dry sticks). Only dry wood lights."},
+	{"id": "fire", "text": "5. Light your fire, then add raw timber from a dead fallen log: it burns for hours. Then sleep beside it."},
+	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3. Cut sod or dirt blocks with a wooden spade, build walls two blocks high round you and roof them over. Or stand three brush walls round a single block and, from outside, right-click boughs onto their tops for a bough roof. A door can come later."},
 ]
 const KNIFE_ITEMS := ["chert_flake", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]

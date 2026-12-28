@@ -75,7 +75,7 @@ static func card(id: String, f: Dictionary, inv: Dictionary) -> Dictionary:
 		"hammerstone":
 			return {"title": "Make a hammerstone",
 				"pics": [_pic("chert_nodule", "Cobble", -1, 0, "granite"), then, _pic("hammerstone", "Hammerstone")],
-				"keys": [["Hold LMB", "strike rock, cobble in hand"]]}
+				"keys": [["Hold LMB", "strike rock with the cobble"]]}
 		"knap":
 			return {"title": "Knap an axe and a knife",
 				"pics": [_pic("chert_nodule", "Chert stone", -1, 0, "chert"), then, _pic("stone_hand_axe", "Hand axe"), _pic("chert_flake", "Flakes")],
@@ -88,7 +88,7 @@ static func card(id: String, f: Dictionary, inv: Dictionary) -> Dictionary:
 		"fire":
 			return {"title": "Light it and sleep",
 				"pics": [_pic("tinder_bundle", "Tinder", c["tinder_bundle"], 1), _pic("stick", "Dry sticks", c["dry"], STICKS_FOR_FIRE), _pic("fire_drill", "Drill")],
-				"keys": [["RMB", "set tinder down, add sticks"], ["Hold LMB", "work the drill on it"], ["Z", "sleep beside it"]]}
+				"keys": [["RMB", "set the tinder down and add sticks"], ["Hold LMB", "light it with the drill"], ["Z", "sleep beside it"]]}
 		"shelter":   # earth walls first, or three brush walls (Block, question 105101)
 			return {"title": "Build a shelter before night 3",
 				"pics": [_pic("wooden_spade", "Spade"), _pic("sod_block", "Sod or dirt"), {"or": true},
