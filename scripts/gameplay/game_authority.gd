@@ -755,7 +755,7 @@ func tick(delta: float) -> void:
 		var pts: Array = []
 		for pid in players:
 			pts.append(players[pid]["pos"])
-		world.unload_far(pts)
+		world.unload_far(pts + Arrivals.points(self))   # nor round where a joined player is held (Arrivals)
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
 		world.ensure_regions_near(pts, ENSURE_NOW_M)
@@ -772,10 +772,14 @@ func tick(delta: float) -> void:
 		for pid in players:
 			rpts.append(players[pid]["pos"])
 			rahead.append(region_ahead(pid, _region_accum))
+		for at in Arrivals.points(self):   # where a joined player is held is made first (Arrivals)
+			rpts.append(at)
+			rahead.append(at)
 		_region_accum = 0.0
 		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	var pts_now := step_background_land()
+	Arrivals.step(self)   # a held joined player taken where they went once the land there is made
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
 	var tb := Time.get_ticks_usec()
 	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
@@ -1484,6 +1488,9 @@ func step_background_land() -> Array:
 	var here: Array = []
 	for pid in players:
 		here.append(players[pid]["pos"])
+	for at in Arrivals.points(self):   # a held joined player's land is pressing too (Arrivals)
+		pts_now.append(at)
+		here.append(at)
 	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
 		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
 	var tb := Time.get_ticks_usec()
