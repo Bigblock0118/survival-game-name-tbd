@@ -39,8 +39,8 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 - **Upright shafts and crown gears:** power straight up or down between floors without a belt.
 - **Flywheel:** a heavy wheel that stores a little power, so a wind lull or gust no longer stalls the machines.
 - **Full-bin trip:** a weighted lever under a store that throws a clutch when the store is full and back when it is emptied, so a line stops itself instead of overflowing.
-- **Treadwheel:** a big wheel a person walks in to turn a shaft, power where there is no stream or wind.
-- **Horse whim:** a draft animal walking a circle to turn an upright shaft, once animals can be tamed and harnessed.
+- **Treadwheel (decided: Block, question 100805 (a), 2026-12-28):** a big wheel a person walks in to turn a shaft, power where there is no stream or wind.
+- **Horse whim (decided: Block, question 100805 (a), once draft animals can be tamed):** a draft animal walking a circle to turn an upright shaft, once animals can be tamed and harnessed.
 
 ### Step 3: more machines, each the powered form of a hand job
 

@@ -24,6 +24,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 100805. **Which new ways of making power should come?**
       Options: (a) **a treadwheel now, a horse whim once draft animals can be tamed**: a person walking in a big wheel turns a shaft anywhere, slower than a stream mill and tiring; (b) **the treadwheel only**; (c) **neither for now**: power only from water and wind.
       Recommended: (a): power away from streams makes machines worth building on any camp, and the whim waits for husbandry's draft animals.
+      **Answered by Block (2026-12-28, on a card): (a), a treadwheel now and a horse whim later ("Treadwheel now, whim later"): a person walking in a big wheel turns a shaft anywhere, slower than a stream and tiring; a horse whim once draft animals can be tamed.**
 100806. **Which drive parts should come besides leather belts (already decided, question 1525 (c))?**
       Options: (a) **all three**: upright shafts with crown gears to take power straight up or down a floor, a flywheel that carries the machines through a wind lull, and a full-bin trip that throws a clutch when a store fills so a line stops itself; (b) **upright shafts and the full-bin trip**, no flywheel; (c) **upright shafts only**.
       Recommended: (a): each is a small piece, and the trip is what lets a line be left running.
