@@ -1,22 +1,25 @@
 class_name BagRow
-extends HBoxContainer
+extends HFlowContainer
 ## Beside the basket's title on the Tab screen (BagRules): the switch that fills
 ## the basket first, and the kinds always kept for it. Drag a stack onto "Add
 ## item" (or put one down on it with a controller) to add its kind; press a
-## kind's picture to take it off.
+## kind's picture to take it off. It wraps onto more lines rather than widen
+## the screen.
 
 const ICON := 22
 
 var panel: InventoryPanel
 var first: CheckButton
 var add: AddButton
-var chips: HBoxContainer
+var chips: Array[Button] = []   # one per kept kind, between the switch and "+ Add item"
 var _shown: Array = []
 
 
 func _init(p: InventoryPanel = null) -> void:
 	panel = p
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("h_separation", 6)
+	add_theme_constant_override("v_separation", 4)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	first = CheckButton.new()
 	first.text = "Gathered things go here first"
 	first.tooltip_text = "Materials and food fill this before empty hotbar slots. Tools and pots still go to the hotbar."
@@ -24,9 +27,6 @@ func _init(p: InventoryPanel = null) -> void:
 	first.add_theme_font_size_override("font_size", 13)
 	first.toggled.connect(_on_first)
 	add_child(first)
-	chips = HBoxContainer.new()
-	chips.add_theme_constant_override("separation", 4)
-	add_child(chips)
 	add = AddButton.new()
 	add.row = self
 	add.text = "+ Add item"
@@ -44,22 +44,26 @@ func show_for(inv: Dictionary) -> void:
 	if items == _shown:
 		return
 	_shown = items.duplicate()
-	for c in chips.get_children():
-		chips.remove_child(c)
+	for c in chips:
+		remove_child(c)
 		c.queue_free()
+	chips.clear()
 	for id: String in _shown:
 		var chip := Button.new()
 		var icon := BlockTextures.icon(id)
+		chip.text = "×"
 		if icon != null:
 			chip.icon = icon
 			chip.add_theme_constant_override("icon_max_width", ICON)
 		else:
-			chip.text = ItemDefs.item_name(id)
+			chip.text = "%s ×" % ItemDefs.item_name(id)
 		chip.tooltip_text = "%s is kept for the basket. Press to stop." % ItemDefs.item_name(id)
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.set_meta("item", id)
 		chip.pressed.connect(_on_chip.bind(id))
-		chips.add_child(chip)
+		add_child(chip)
+		move_child(chip, add.get_index())
+		chips.append(chip)
 
 
 ## Add the kind of the stack at `from` to the filter.

@@ -181,12 +181,19 @@ static func _screen(t) -> void:
 	inv["back"][0] = Quality.make_stack("withy_pack_basket")
 	p.refresh()
 	_lay_out(p)
+	var wide := p.get_combined_minimum_size().x
+	inv["bag_items"] = ["stick", "cordage", "birch_bark", "raspberries", "chert_nodule", "flint", "grass", "limestone_rubble"]
+	p.refresh()
+	_lay_out(p)
+	t.check(p._bag_row.chips.size() == 8 and p.get_combined_minimum_size().x <= wide, "eight kept kinds wrap instead of widening the screen")
+	inv.erase("bag_items")
+	p.refresh()
 	p._bag_row.first.button_pressed = true
 	t.check(p._bag_row.visible and BagRules.first(inv), "the switch beside the basket sets basket first")
 	p._bag_row.add._drop_data(Vector2.ZERO, {"slot_from": "hotbar:1"})
-	t.check(BagRules.items(inv) == ["stick"] and p._bag_row.chips.get_child_count() == 1, "a dragged stack adds its kind")
-	(p._bag_row.chips.get_child(0) as Button).pressed.emit()
-	t.check(BagRules.items(inv).is_empty() and p._bag_row.chips.get_child_count() == 0, "and its picture takes it off")
+	t.check(BagRules.items(inv) == ["stick"] and p._bag_row.chips.size() == 1, "a dragged stack adds its kind")
+	p._bag_row.chips[0].pressed.emit()
+	t.check(BagRules.items(inv).is_empty() and p._bag_row.chips.size() == 0, "and its picture takes it off")
 	inv["back"][0] = back
 	inv.erase("bag_first")
 	inv.erase("bag_items")

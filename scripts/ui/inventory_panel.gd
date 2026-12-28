@@ -307,6 +307,8 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_pack_scroll = _list()
 	left.add_child(_pack_scroll)
 	var pack_col := _pack_scroll.body
+	# The kept kinds wrap once laid out, which makes this list taller.
+	pack_col.minimum_size_changed.connect(func() -> void: _fit.call_deferred())
 	var pack_head := HBoxContainer.new()
 	pack_head.add_theme_constant_override("separation", 16)
 	pack_col.add_child(pack_head)
