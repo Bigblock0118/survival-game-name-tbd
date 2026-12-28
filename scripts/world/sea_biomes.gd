@@ -33,7 +33,7 @@ const BOULDER_CELL := 7.0            # one boulder, or none, in a cell this wide
 const BOULDER_CHANCE := 0.8
 const BOULDER_R := [1.8, 3.8]        # a boulder's radius
 const BOULDER_H := [1.8, 6.0]        # and its height over the bed
-const BOULDER_UNDER := 2.5           # its top stays this far under high water: covered at the lowest tide
+const BOULDER_UNDER := 3.5           # its top stays this far under high water: at the lowest tide (2 m down) what grows on it is still covered
 
 
 ## A smooth value noise in 0..1 on a grid of `cell` metres.
