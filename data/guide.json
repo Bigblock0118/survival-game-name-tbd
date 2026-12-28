@@ -91,7 +91,7 @@
 					"title": "Options and sound",
 					"text": [
 						"Open Options from the start screen or press Esc while playing. Press F1 for controls.",
-						"[b]Sound[/b] has separate sliders for footsteps, animals, ambient sounds and music, plus a [b]Wind volume[/b] slider. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
+						"[b]Sound[/b] has separate sliders for footsteps, animals, ambient sounds and music, plus a [b]Wind[/b] slider. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
 						"For a smoother view, try a lower [b]Graphics[/b] preset. Press Apply or leave Options to see the change. Under [b]Gameplay[/b] you can change how often the game saves and turn first-day tips on or off."
 					]
 				},
