@@ -128,8 +128,7 @@ static func _cache() -> Dictionary:
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}
-		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_DRIVE_PARTS]:
-		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_WEAPONS]:
+		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_DRIVE_PARTS, VOXEL_WEAPONS]:
 			var f4 := FileAccess.get_file_as_string(extra) if FileAccess.file_exists(extra) else ""
 			var ex = JSON.parse_string(f4) if f4 != "" else null
 			if ex is Dictionary:

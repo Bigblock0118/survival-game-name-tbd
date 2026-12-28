@@ -81,11 +81,12 @@ static func _places_of(b: Vector2i, s: int) -> PackedVector4Array:
 	var others := Basins.shoals_of(b, s).duplicate()   # its own copy: the list is kept (Basins._memo_get)
 	others.append_array(Basins.skerries_of(b, s))
 	var want := 2 if WorldGenerator.hash3(b.x, SALT + 3, b.y, s) < LAGOON_SECOND else 1
+	var sheets := Basins._sheets(Rect2(Basins.cell_min(b), Vector2(Basins.CELL, Basins.CELL)), s)
 	for t in LAGOON_TRIES:
 		if want <= 0:
 			break
 		var a := WorldGenerator.hash3(b.x + t * 11, SALT + 4, b.y, s) * TAU
-		var shore := Basins._shore_on(b, l, Vector2(cos(a), sin(a)), s)
+		var shore := Basins._shore_on(l, Vector2(cos(a), sin(a)), s, sheets)
 		if shore.x == INF:
 			continue
 		var r := lerpf(float(LAGOON_R[0]), float(LAGOON_R[1]), WorldGenerator.hash3(b.x + t * 11, SALT + 5, b.y, s))
