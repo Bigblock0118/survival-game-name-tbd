@@ -7,7 +7,7 @@ A fixed climate (tests) has none of them.
 ## Blizzards (`Blizzards`, data/climate.json "blizzard")
 
 - A blizzard is snow of at least `min_precip` in a wind of at least `min_wind`; `Blizzards.strength` (0-1) reads it off a `Weather.report`, so it comes from the clock and the seed and every co-op player has the same one.
-- Measured over six winters: 2 to 3 a winter at the start, about 4 at 12 degrees north, 1 in the driest far north, each about half a day long.
+- Measured over several winters: 2 to 5 a winter near the start, by the place (hills and shower bands), about 4 at 12 degrees north, 1 in the driest far north, each about half a day long.
 - The whiteout: `WorldLighting.follow_blizzard` looks it up twice a second and eases the fog toward `view_m` of sight, over any sea fog; under a roof it is `indoor_share` of that.
 - `Weather.wind_chill_for` adds up to `extra_chill_c`, which shelter keeps out as it does other wind; `walk_mult` (in `GameAuthority.speed_factor`) slows walking in the open.
 - `Footprints.drift_hours` counts the hours of drifting over a print, kept per square like heavy rain; `drift_cm_per_h` buries it.
