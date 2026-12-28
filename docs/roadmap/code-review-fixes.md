@@ -1,0 +1,34 @@
+# Fixes from the outside code review (2026-12-28)
+
+Block had the code on GitHub reviewed by Gemini and asked for its findings to be checked, then fixed (Block, 2026-12-28).
+Each finding was checked against `main` first; the ones that held up are fixed here in eight pull requests, one after the other, and the choices they raised follow in a second pass.
+
+## Decisions (all by Block, 2026-12-28)
+
+- The save version may be bumped wherever that gives a cleaner fix.
+- The block prank stays for development and playtests, and stops ticking while it is off.
+- Stacking: identical empty things with a stack limit of 1 may pile up to 4 on a ground spot; nothing with contents, liquid, metal, wear, burnt hours, dryness or map marks piles.
+  Part-done stacks average their timers, and stacks whose flags differ (plies, limed, fired soft or hard) stay apart.
+- People refuse a filled jar or vessel in trade instead of its contents being lost.
+- Eating: hold right click for about half a second, with a short bite cue, anywhere; a tap of right click lays all the food recipes on a surface without Shift.
+- The crafting list: goal tiles stay after the first craft with a pinned "Last" pick on top, a search box shows with more than 10 recipes, recipes sort by progression with Ready badges, and a held tool brings its recipes to the top instead of hiding the rest.
+- Optional glue and pitch stages stop and ask (right click to apply for higher quality, or hold left click to skip), and never skip by themselves.
+
+## First pass: the bugs
+
+1. Items copied or destroyed: stacking, containers, spoiling out of sight, trade ([stack-state](../design/stack-state.md)). First draft on main (the pull request that added this file).
+2. Stations destroyed or stuck. Not started.
+3. Co-op, loading and saving. Not started.
+4. Land filled in twice while the world is made. Not started.
+5. Right click, holding to eat, keys and menus. Not started.
+6. The crafting list, optional stages and joining by hand. Not started.
+7. The controller. Not started.
+8. Smaller fixes. Not started.
+
+## Second pass (decided by Block, 2026-12-28; after the first)
+
+- Crafting takes materials from piles on ground spots within about 2.5 m, never from chests or baskets.
+- Working a piece on the ground swaps the best matching tool from the hotbar or belt into the main hand, shown in the hand.
+- A finished workpiece offers "Craft another", with a key.
+- Traders value a thing by the wear it has left and by how fresh food is, and a band's own stores spoil.
+- `data/recipes.json` is split into parts (`DataParts`), with one shared check of what a recipe needs, and older hold-to-work recipes move to the hand moves of [hands-on crafting](hands-on-crafting.md), agreed with that work.

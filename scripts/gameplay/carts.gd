@@ -219,12 +219,17 @@ static func describe(e: Dictionary) -> String:
 	return "No wheels on yet" if n == 0 else "One wheel on, one to go"
 
 
+## Half its bed's width, its height, and half its length: the box it is aimed
+## at by (AimShapes.placed turns it with the cart), without the shafts.
+const HALF := Vector3(0.75, 1.3, 0.95)
+
+
 ## Its box in the world, turned with it (EntityManager.aabb_of).
 static func aabb(e: Dictionary) -> AABB:
 	var p: Vector3 = e["pos"]
 	var yaw := float(e.get("yaw", 0.0))
-	var hx := 0.75
-	var hz := 0.95
+	var hx := HALF.x
+	var hz := HALF.z
 	var ex := absf(cos(yaw)) * hx + absf(sin(yaw)) * hz
 	var ez := absf(sin(yaw)) * hx + absf(cos(yaw)) * hz
-	return AABB(p - Vector3(ex, 0, ez), Vector3(2.0 * ex, 1.3, 2.0 * ez))
+	return AABB(p - Vector3(ex, 0, ez), Vector3(2.0 * ex, HALF.y, 2.0 * ez))

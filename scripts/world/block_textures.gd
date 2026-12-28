@@ -233,11 +233,12 @@ static func reload_textures() -> bool:
 		else:
 			# An item or held model is a file name, or {"file", "lie", "grip"}:
 			# "lie" lays a model made standing up flat on the ground, raised by
-			# that many metres; "grip" is how far up the model the hand holds it.
+			# that many metres; "grip" is how far up the model the hand holds it;
+			# "turn" and "tilt" are its degrees in the hand (a shield faces ahead).
 			var fname := str(entry)
 			if typeof(entry) == TYPE_DICTIONARY:
 				fname = String(entry.get("file", ""))
-				for k in ["lie", "grip"]:
+				for k in ["lie", "grip", "turn", "tilt"]:
 					if entry.has(k):
 						lists[k] = float(entry[k])
 			var one: Array[String] = [_model_path(model_dir, fname)]
