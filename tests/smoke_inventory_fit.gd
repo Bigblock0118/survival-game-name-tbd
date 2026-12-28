@@ -115,6 +115,33 @@ static func _big_packs(t, p: InventoryPanel) -> void:
 	t.check(need.y <= p._scroll.custom_minimum_size.y and end.y <= p.get_viewport_rect().size.y,
 		"and none of them has to be scrolled to (%s in %s)" % [str(need), str(p._scroll.custom_minimum_size)])
 	t.check((p._hotbar_row.get_child(0) as ItemSlot).slot_px == InventoryPanel.SMALL_SLOT, "drawn smaller")
+	# A pack far bigger than any today (Block, 2026-12-28: later ones are
+	# planned): the pack's own list scrolls; the hotbar and the square stay.
+	(inv["back"][0]["contents"] as Array).resize(80)
+	p.refresh()
+	p._place()
+	_lay_out(p)
+	end = p.position + p.get_combined_minimum_size()
+	need = p._pack_scroll.body.get_combined_minimum_size()
+	t.check(p._pack_grid.get_child_count() == 80 and need.y > p._pack_scroll.custom_minimum_size.y
+		and end.y <= p.get_viewport_rect().size.y,
+		"an 80 slot pack scrolls in its own list (%s in %s)" % [str(need), str(p._pack_scroll.custom_minimum_size)])
+	t.check(p._scroll.body.get_combined_minimum_size().y <= p._scroll.custom_minimum_size.y,
+		"and the rest of the screen doesn't move")
+	var pad: InventoryPad = null
+	for c in p.get_children():
+		if c is InventoryPad:
+			pad = c
+	t.check(pad != null, "the panel has its controller cursor")
+	var bar: Control = p._hotbar_row.get_child(0)
+	t.check(pad.target_at(bar.get_global_rect().get_center()) == bar, "a slot scrolled out of sight doesn't take the hotbar's clicks")
+	var at_slot: Vector2 = (p._slots["pack:0"] as Control).get_global_rect().get_center()
+	for i in 12:
+		at_slot = pad.pad_move(Vector2.DOWN, at_slot)
+		_lay_out(p)
+		if pad.target_at(at_slot) == p._slots["pack:70"]:
+			break
+	t.check(pad.target_at(at_slot) == p._slots["pack:70"], "the D-pad walks down to the pack's last row")
 	inv["back"][0] = back
 	inv["worn"] = worn
 	p.refresh()

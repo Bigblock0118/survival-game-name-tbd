@@ -9,6 +9,7 @@ extends ScrollContainer
 const LEAST := Vector2(320, 200)
 
 var body := VBoxContainer.new()
+var least := LEAST      # smaller for a list inside a panel (the inventory's pack)
 
 
 func _init() -> void:
@@ -19,7 +20,7 @@ func _init() -> void:
 ## Take the body's own size, up to `room`. A scroll bar gets its own space
 ## beside the body, so showing one doesn't bring up the other.
 func fit(room: Vector2) -> void:
-	room = room.max(LEAST)
+	room = room.max(least)
 	var want := body.get_combined_minimum_size()
 	var out := want
 	if want.y > room.y:

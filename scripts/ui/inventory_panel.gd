@@ -30,6 +30,9 @@ var _hotbar_row: HBoxContainer
 var _load: Label
 var _hint: Label             # the how-to line under the title (InventoryPad swaps it for the pad's)
 var _scroll: FitScroll       # everything under that line, scrolled when the screen is too small
+var _pack_scroll: FitScroll  # the basket and pouches, when they are more than fit
+var _store_scroll: FitScroll # the open box's slots, the same
+var _main_col: VBoxContainer
 var _drop: DropZone
 ## Size of the reading text (Surroundings, goals, item details).
 const INFO_FONT := 14
@@ -41,6 +44,10 @@ const CARRY_SLOT := 76.0
 ## ...drawn smaller when packs, pouches or an open box stack up more than
 ## two rows of them, so the hotbar stays on the screen.
 const SMALL_SLOT := 62.0
+## A pack or box bigger than the room left scrolls in its own list, never
+## showing less than this, so later packs of any size need no new layout
+## (Block, 2026-12-28).
+const LEAST_LIST := 140.0
 ## The "Drop item" square, between 1.5 and 2 slots a side.
 const DROP_SIDE := 128.0
 ## The figure's column.
@@ -162,6 +169,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var main_col := VBoxContainer.new()
 	main_col.add_theme_constant_override("separation", 6)
 	cols.add_child(main_col)
+	_main_col = main_col
 	_glance = GlanceBar.new()
 	main_col.add_child(_glance)
 	_vitals = VitalsSheet.new()
@@ -230,7 +238,9 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_store_grid = GridContainer.new()
 	_store_grid.add_theme_constant_override("h_separation", 4)
 	_store_grid.add_theme_constant_override("v_separation", 4)
-	_store_box.add_child(_store_grid)
+	_store_scroll = _list()
+	_store_box.add_child(_store_scroll)
+	_store_scroll.body.add_child(_store_grid)
 	_store_box.add_child(HSeparator.new())
 	_store_box.visible = false
 	# Back, off-hand and map, with the square to drop things on at the right.
@@ -280,8 +290,9 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_drop.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	back_row.add_child(_drop)
 	# The basket and pouches sit directly above the hotbar, column over column.
-	var pack_col := VBoxContainer.new()
-	left.add_child(pack_col)
+	_pack_scroll = _list()
+	left.add_child(_pack_scroll)
+	var pack_col := _pack_scroll.body
 	_pack_title = _caption("Basket")
 	pack_col.add_child(_pack_title)
 	_pack_grid = GridContainer.new()
@@ -466,8 +477,51 @@ func _fit() -> void:
 	var room := get_viewport_rect().size - Vector2(MARGIN, MARGIN) - position
 	var around := get_theme_stylebox("panel").get_minimum_size()
 	around.y = get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	_fit_lists(room.y - around.y)
 	_scroll.fit(room - around)
 	size = get_combined_minimum_size()
+
+
+## The pack's and the open box's lists get the height the middle column has
+## left over; if both want more, they share it. `tall` is the body's room.
+func _fit_lists(tall: float) -> void:
+	var boxed := _store_box.visible
+	var used := _pack_scroll.get_combined_minimum_size().y
+	if boxed:
+		used += _store_scroll.get_combined_minimum_size().y
+	var spare := tall - (_main_col.get_combined_minimum_size().y - used)
+	var pack := _pack_scroll.body.get_combined_minimum_size().y
+	var box := _store_scroll.body.get_combined_minimum_size().y if boxed else 0.0
+	var pack_room := pack
+	var box_room := box
+	if pack + box > spare:
+		if pack <= spare * 0.5:
+			box_room = spare - pack
+		elif box <= spare * 0.5:
+			pack_room = spare - box
+		else:
+			pack_room = spare * 0.5
+			box_room = spare * 0.5
+	for pair: Array in [[_pack_scroll, pack_room], [_store_scroll, box_room]]:
+		var list: FitScroll = pair[0]
+		list.fit(Vector2(10000.0, floorf(pair[1])))
+
+
+## A list that scrolls on its own inside the panel.
+func _list() -> FitScroll:
+	var list := FitScroll.new()
+	list.least = Vector2(0, LEAST_LIST)
+	return list
+
+
+## Scroll every list round `c` so it shows, and return how far that moved it.
+func reveal(c: Control) -> Vector2:
+	var moved := _pack_scroll.reveal(c) + _store_scroll.reveal(c)
+	# The outer scroll can't look inside a list: it shows the list itself.
+	for list: FitScroll in [_pack_scroll, _store_scroll]:
+		if list.is_ancestor_of(c):
+			return moved + _scroll.reveal(list)
+	return moved + _scroll.reveal(c)
 
 
 ## Open on placed storage (E on it): its grid shows above your own.
@@ -544,7 +598,9 @@ func refresh() -> void:
 	# A box or basket that is open takes the place of the words above.
 	for c: Control in [_glance, _vitals, _surround]:
 		c.visible = not _store_box.visible
-	var rows := ceili(n / 8.0) + ceili(pn / 8.0)
+	_pack_grid.columns = 8 if n <= 16 else 10
+	_pouch_grid.columns = 8 if pn <= 16 else 10
+	var rows := ceili(n / float(_pack_grid.columns)) + ceili(pn / float(_pouch_grid.columns))
 	if _store_box.visible:
 		rows += ceili(_store_grid.get_child_count() / float(_store_grid.columns))
 	var side := CARRY_SLOT if rows <= 2 else SMALL_SLOT
