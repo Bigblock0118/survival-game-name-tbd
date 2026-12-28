@@ -808,6 +808,8 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 	if away.length() < 0.01:
 		away = Vector3(1, 0, 0).rotated(Vector3.UP, _rand(e, a, SALT_WANDER + 5) * TAU)
 	away = away.normalized()
+	if spec(e["species"]).has("shore"):
+		return ShoreLife.dart_goal(a, e, away)   # a whole shoal bolts in one frame
 	var step_m := float(AnimalSenses.cfg().get("flee_step_m", 8.0))
 	var forest: bool = str(spec(e["species"]).get("habitat", "")) == "forest"
 	var was := Vector3.ZERO
