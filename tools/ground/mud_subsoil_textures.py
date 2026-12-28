@@ -6,9 +6,11 @@ pebbles and clay streaks in the subsoil, a smooth wet sheen, small puddled
 dimples and fine silt layers in the mud. 64 px per 1 m face in the style of
 docs/texture_style.md (flat neutral light, seamless, restrained detail).
 
-Writes the block faces subsoil_1, subsoil_2, loose_subsoil, mud_top_1,
+Writes the block faces loose_subsoil, mud_top_1,
 mud_top_2, mud_side, loose_mud, and the item icons subsoil and mud (the
 game's dirt pile icon, recoloured the same way).
+
+subsoil_1 and subsoil_2 are drawn by macro_textures.py.
 
 usage: python3 -I tools/ground/mud_subsoil_textures.py TEXTURE_DIR [OUT_DIR]
 TEXTURE_DIR is assets/textures (holding blocks/dirt_1.png, items/dirt.png...);
@@ -106,22 +108,6 @@ def pebbles(seed, count, light, dark, size=(1, 3)):
     return mask, shade
 
 
-def subsoil_face(src, seed):
-    d = load(src)
-    L = norm_lum(lum(d[..., :3]), 0.12, 0.88)
-    L = np.clip(L + 0.08 * band(seed, 1, 4), 0, 1)
-    rgb = ramp(L, SUB_RAMP)
-    # Clay streaks: long soft pale and rusty bands.
-    streak = band(seed + 1, 2, 5)
-    rgb = mix(rgb, col(132, 104, 72), np.clip(streak - 1.0, 0, 1) * 0.35)
-    rgb = mix(rgb, col(108, 80, 52), np.clip(-streak - 1.0, 0, 1) * 0.3)
-    # Small stones: pale chips and grey flints.
-    m, s = pebbles(seed + 2, 9, 1.0, -1.0, size=(1, 1))
-    rgb = mix(rgb, col(148, 128, 100), m * (s > 0) * 0.55)
-    rgb = mix(rgb, col(88, 76, 62), m * (s < 0) * 0.5)
-    return rgb
-
-
 def mud_top(src, seed):
     d = load(src)
     L = norm_lum(lum(d[..., :3]), 0.2, 0.7)
@@ -177,8 +163,7 @@ def icon(stops, wet):
 
 
 def main():
-    save("blocks/subsoil_1.png", subsoil_face("blocks/dirt_1.png", 11))
-    save("blocks/subsoil_2.png", subsoil_face("blocks/dirt_2.png", 23))
+    # subsoil_1 and subsoil_2 are drawn by macro_textures.py (2026-12-28).
     save("blocks/loose_subsoil.png", recolour_loose("blocks/loose_dirt.png", SUB_RAMP, 31))
     save("blocks/mud_top_1.png", mud_top("blocks/dirt_1.png", 41))
     save("blocks/mud_top_2.png", mud_top("blocks/dirt_2.png", 53))

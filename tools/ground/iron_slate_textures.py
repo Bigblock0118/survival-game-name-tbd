@@ -141,8 +141,6 @@ def limonite():
 if __name__ == "__main__":
     slate()
     recolour("shale_rubble", "slate_rubble", (78, 84, 96))
-    recolour("dry_stone_shale", "dry_stone_slate", (80, 86, 98))
-    recolour("dry_stone_moss_shale", "dry_stone_moss_slate", (80, 86, 98))
-    recolour("dry_stone_clay_shale", "dry_stone_clay_slate", (80, 86, 98))
+    # The slate dry stone walls are drawn by macro_textures.py (2026-12-28).
     hematite()
     limonite()

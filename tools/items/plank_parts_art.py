@@ -20,10 +20,15 @@ It writes
     metres, centred on x and z, base at y = 0).
 With a third argument it also writes a preview sheet.
 
+The faces follow Block's texture rules of 2026-12-28: each board has its own
+tone and warmth, a lit top edge and a shaded bottom edge, seams and shadows
+shift cooler instead of going black, and the alpha channel is height (255 the
+block's outer surface, lower is deeper) for the block shader.
+
 usage (from the repository root, needs numpy and Pillow):
   python3 tools/items/plank_parts_art.py GENERATOR_DIR [SHEET.png]
 GENERATOR_DIR holds pottery_icons_voxel.py (textures/generator in the project
-files). Run `godot --headless --path . --import` afterwards for the new images.
+files); `--faces` in its place redraws only the two block faces. Run `godot --headless --path . --import` afterwards for the new images.
 The block faces' `.import` files are copied from a neighbour (importer "image").
 """
 import json
@@ -36,11 +41,13 @@ from PIL import Image, ImageDraw
 
 GEN = sys.argv[1]
 SHEET = sys.argv[2] if len(sys.argv) > 2 else None
-sys.path.insert(0, GEN)
-_args = sys.argv
-sys.argv = [_args[0], "/tmp/plank_icons"]   # pottery_icons_voxel reads OUT from argv[1] on import
-import pottery_icons_voxel as pv   # noqa: E402
-sys.argv = _args
+FACES_ONLY = GEN == "--faces"
+if not FACES_ONLY:
+    sys.path.insert(0, GEN)
+    _args = sys.argv
+    sys.argv = [_args[0], "/tmp/plank_icons"]   # pottery_icons_voxel reads OUT from argv[1] on import
+    import pottery_icons_voxel as pv   # noqa: E402
+    sys.argv = _args
 
 BLOCK_DIR = "assets/textures/blocks"
 ICON_DIR = "assets/textures/items"
@@ -54,12 +61,15 @@ def board_face(seed, boards=4, vertical=False, size=64):
     rnd = random.Random(seed)
     n = np.random.RandomState(seed)
     img = np.zeros((size, size, 3), float)
+    height = np.full((size, size), 240.0)
     bh = size // boards
     for b in range(boards):
-        mix = rnd.uniform(0.25, 0.7)
+        mix = rnd.uniform(0.2, 0.75)
         base = WARM * (1 - mix) + GREY * mix
+        warmth = rnd.uniform(-5.0, 5.0)
+        base = base + np.array([warmth, 0.0, -warmth])
         y0, y1 = b * bh, (b + 1) * bh
-        img[y0:y1] = base * (1.0 + rnd.uniform(-0.13, 0.10))
+        img[y0:y1] = base * (1.0 + rnd.uniform(-0.11, 0.10))
         for _ in range(3):   # sun-bleached and damp patches along the board
             px, pl, py = rnd.randrange(0, size), rnd.randrange(10, 26), rnd.randrange(y0 + 1, y1 - 3)
             amp = rnd.uniform(-16, 12)
@@ -75,31 +85,44 @@ def board_face(seed, boards=4, vertical=False, size=64):
         if rnd.random() < 0.7:   # a check along the grain
             cy, cx, cl = rnd.randrange(y0 + 3, y1 - 3), rnd.randrange(0, size), rnd.randrange(8, 22)
             for x in range(cx, cx + cl):
-                img[cy + (1 if (x // 5) % 2 else 0), x % size] -= 48
+                img[cy + (1 if (x // 5) % 2 else 0), x % size] -= (30, 30, 24)
+                height[cy + (1 if (x // 5) % 2 else 0), x % size] = 190
         if rnd.random() < 0.6:   # a knot
             kx, ky = rnd.randrange(8, size - 8), rnd.randrange(y0 + 3, y1 - 3)
             for dx in range(-3, 4):
                 for dy in range(-2, 3):
                     r = dx * dx + dy * dy * 2.4
                     if r <= 9:
-                        img[ky + dy, (kx + dx) % size] -= 44 if r <= 3 else 22
+                        img[ky + dy, (kx + dx) % size] -= (36, 36, 30) if r <= 3 else (18, 18, 14)
         jx = (b * 23 + seed * 11) % size   # a rough end joint, staggered per board
-        img[y0:y1, jx] -= 40
+        img[y0:y1, jx] -= (32, 32, 26)
         img[y0:y1, (jx + 1) % size] += 8
+        height[y0:y1, jx] = 150
         for nx in ((jx - 5) % size, (jx + 6) % size):   # wooden pegs: a pale end with a dark ring
             for ny in (y0 + 3, y1 - 6):
                 for dx in range(-1, 3):
                     for dy in range(-1, 3):
                         ring = dx in (-1, 2) or dy in (-1, 2)
-                        img[ny + dy, (nx + dx) % size] += -34 if ring else 16
-        img[y1 - 1] = base * 0.42   # the gap between boards, chipped here and there
+                        if ring and dx in (-1, 2) and dy in (-1, 2):
+                            continue   # a round peg, not a square frame
+                        img[ny + dy, (nx + dx) % size] += -17 if ring else 11
+                        height[ny + dy, (nx + dx) % size] = 225 if ring else 252
+        img[y0] += (17, 14, 8)       # the light catches the top edge
+        img[y0 + 1] += (8, 6, 3)
+        img[y1 - 2] -= (18, 18, 13)  # and the bottom edge lies in its own shade
+        img[y1 - 1] = base * 0.45 + np.array([0.0, 1.0, 5.0])   # the gap between boards, chipped here and there
+        height[y0] = 222
+        height[y1 - 2] = 222
+        height[y1 - 1] = 90
         for x in range(size):
-            if rnd.random() < 0.25:
-                img[y1 - 2, x] -= 26
-            if rnd.random() < 0.18:
-                img[y0, x] -= 22
-    img += n.normal(0, 4.2, img.shape)
-    im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
+            if rnd.random() < 0.2:
+                img[y1 - 2, x] -= (14, 14, 10)
+                height[y1 - 2, x] = 150
+            if rnd.random() < 0.12:
+                img[y0, x] -= (24, 22, 16)
+    img += np.repeat(n.normal(0, 3.6, (size, size, 1)), 3, axis=2)
+    rgba = np.dstack([np.clip(img, 12, 243), height])
+    im = Image.fromarray(rgba.round().astype(np.uint8), "RGBA")
     return im.rotate(90) if vertical else im
 
 
@@ -178,6 +201,8 @@ def main():
     board_face(3).save(os.path.join(BLOCK_DIR, "plank_block.png"))
     board_face(5, vertical=True).save(os.path.join(BLOCK_DIR, "plank_block_top.png"))
     print("wrote block faces")
+    if FACES_ONLY:
+        return
     icons = {}
     for name, boxes in MODELS.items():
         icons[name] = pv.render([(b[:6], b[6]) for b in boxes])
