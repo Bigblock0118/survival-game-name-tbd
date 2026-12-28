@@ -35,6 +35,10 @@ const SLOPE_M := 3.0
 const BURIED_M := 0.06
 ## Not clear yet when its time is up: it looks again this many seconds later.
 const LOOK_AGAIN_S := 1.0
+## How far one dart of a small fish goes, and the ways it tries, from
+## straight away from the threat round to past it.
+const DART_M := 3.0
+const DART_TURNS := [0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2]
 
 
 static func _hours(seconds: float) -> float:
@@ -133,6 +137,21 @@ static func scared(a: GameAuthority, e: Dictionary) -> bool:
 		return false
 	_hide(a, e, h)
 	return true
+
+
+## Where a small shore fish darts to: DART_M off, straight away from what
+## frightened it or the nearest way to that it can swim. A whole shoal picks
+## in one frame, and Animals.flee_goal's walk of 12 ways 8 m long costs up to
+## 10 ms a fish, so this only looks at the middle and end of each way and
+## takes the first that will do.
+static func dart_goal(a: GameAuthority, e: Dictionary, away: Vector3) -> Vector3:
+	var pos: Vector3 = e["pos"]
+	var lean := (Animals._rand(e, a, SALT + 4) - 0.5) * 0.5   # so they fan out a little
+	for turn: float in DART_TURNS:
+		var way := away.rotated(Vector3.UP, turn + lean) * DART_M
+		if Animals._step_spot(a, e, pos, way * 0.5) != null and Animals._step_spot(a, e, pos, way) != null:
+			return pos + way
+	return pos
 
 
 static func _player_near(a: GameAuthority, e: Dictionary) -> bool:

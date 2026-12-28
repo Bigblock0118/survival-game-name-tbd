@@ -36,3 +36,6 @@ One raw fish from each small fish, as from a minnow, and one raw crab from a her
 Nets, the beach seine and tidal weirs take sand eels, nets and basket traps take sticklebacks, and a basket trap set in a tide pool takes hermit crabs.
 
 Open questions: [110301 to 110304](../questions/q110300-shore-life.md).
+
+Measured headless with all 23 of them alive round a player (2026-12-28): about 0.4 to 0.6 ms a frame to step, and under 3 ms in the worst frame when a shoal bolts.
+`ShoreLife.dart_goal` is why: with the flight search the big animals use, one bolting shoal held a frame for 97 ms.
