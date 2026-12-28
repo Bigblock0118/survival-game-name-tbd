@@ -90,7 +90,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     First draft on main (pull request 713).
   - The off-hand slot (`offhand:0`, added by the maps work) shows beside the back slot in the inventory panel; worn clothes never drop on death, but the off-hand item does.
   - **Inventory screen polish (Block, 2026-12-28: "I like the current style, it just needs polishing, the tech tree needs a lot more polishing then the inventory system, and the main HUD health bars etc... needs improvement").**
-    The inventory screen keeps today's style: it now fits the window (it scrolls when it can't), the item details stand the full height on the right, headings and the item's name use the heading font, and slots show their icon without a cut-off name (first draft on branch `claude/project-thread-9oiadu`).
+    The inventory screen keeps today's style: it now fits the window (it scrolls when it can't), the item details stand the full height on the right, headings and the item's name use the heading font, and slots show their icon without a cut-off name (first draft on main, pull request 1129).
     The tech tree and the main HUD parts of that direction are being done separately.
 - **Equipment depth (decided by Block, 2026-12-16, from his features document):** clothing and equipment change the survival meters in clear, readable ways, with the same quality and condition rules as tools.
   - The Tab equipment screen shows the player model with worn items (Block's document lists hat, shirt, jacket or cloak, belt, pants, gloves, shoes or boots and backpack; the decided nine slots also have face or scarf, question 56).
