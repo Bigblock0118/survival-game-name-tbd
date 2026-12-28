@@ -917,6 +917,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if addr != "back:0" and ColdStores.wants(self, pid, st, target):
+		return ColdStores.pack(self, pid, int(target["id"]))   # snow into a pit or cellar (question 4303)
 	if st == null and RightClick.target_type(self, target) == "fire":
 		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:

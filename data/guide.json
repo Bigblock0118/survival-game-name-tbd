@@ -1819,7 +1819,8 @@
 						"[b]It keeps out thieves.[/b] Foxes and wolves seldom get into a room with shut walls and doors. A {item:raised_cache} keeps them off out in the open.",
 						"[b]A fire spoils it.[/b] A fire or glowing embers inside make it a heated room: it stops keeping food cool, and food stored beside a fire keeps warmer and spoils sooner. Light the fire next door.",
 						"[b]Damp or dry.[/b] Cellars, caves, stores dug deep and pits lined with grass are damp, and rain gets into anything stored under open sky. In the damp, dried and smoked food, flour, meal, nuts and bread go mouldy faster, while roots, cheese and raw meat keep a little better. A lidded clay jar, a bark box sealed with pitch, a raised cache or a pit lined with birch bark keeps its food dry anywhere.",
-						"Point at a store in the room to see how cool it keeps now; the Tab panel's Surroundings say what the room still needs."
+						"Point at a store in the room to see how cool it keeps now; the Tab panel's Surroundings say what the room still needs.",
+						"Colder still: {entry:snow_stores|pack a pit or a cellar with winter snow}."
 					]
 				},
 				{
