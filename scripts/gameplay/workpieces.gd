@@ -27,6 +27,8 @@ static func drop_unknown(a: GameAuthority) -> int:
 			continue
 		a.entities.remove(int(e["id"]))
 		a._spawn_item((e["src"] as Dictionary).duplicate(true), e["pos"])
+		for st in _taken_stacks(e):
+			a._spawn_item(st, e["pos"])   # and the parts already put in (Block, 2026-12-28)
 		n += 1
 	return n
 
@@ -111,6 +113,8 @@ static func lay_refusal(a: GameAuthority, pid: int, st: Dictionary, spot: Dictio
 	var why := Crafting.refuse_lay(st)
 	if why != "":
 		return why
+	if StackState.filled(st):
+		return full_refusal(st)
 	if spot.has("error"):
 		return str(spot["error"])
 	if Looms.loom_only(str(st["item"])) and str(spot["surface"]) != Looms.SURFACE:
@@ -127,6 +131,11 @@ static func lay_refusal(a: GameAuthority, pid: int, st: Dictionary, spot: Dictio
 		if (e["pos"] as Vector3).distance_to(pos) < MIN_GAP:
 			return "There's already a workpiece there."
 	return ""
+
+
+## Why a vessel with something in it is no part and no stock.
+static func full_refusal(st: Dictionary) -> String:
+	return "Empty the %s first: what is in it would be lost." % ItemDefs.stack_name(st).to_lower()
 
 
 ## The message after laying stock down: what it is on ("on the stump") and
@@ -377,8 +386,10 @@ static func coil(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int, 
 		var nm := ItemDefs.stack_name(e["src"]).to_lower()
 		a.entities.remove(id)
 		_give_or_drop(a, pid, (e["src"] as Dictionary).duplicate(true), e["pos"])
+		var filler := _taken_stacks(e)   # kneaded in with the first coil and lost with the wall (Coiling)
 		a.inventory_changed.emit(pid)
-		a.feedback.emit(pid, "Too many mistakes: the wall slumps and the pot collapses. You knead the %s back into a lump." % nm)
+		a.feedback.emit(pid, "Too many mistakes: the wall slumps and the pot collapses. You knead the %s back into a lump%s." % [nm,
+			"" if filler.is_empty() else ", but the %s kneaded into it is lost" % ItemDefs.stack_name(filler[0]).to_lower()])
 		Ownership.tell_owner(a, e, pid, "let your pot collapse after too many mistakes; the %s went to them." % nm)
 		out["ruined"] = true
 		return out
@@ -770,10 +781,7 @@ static func _abandon(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		Ownership.tell_owner(a, e, pid, "abandoned your half-worked %s." % nm)
 		return {"ok": true, "action": "abandon", "returned": []}
 	var back: Array = [(e["src"] as Dictionary).duplicate(true)]
-	var taken: Dictionary = e.get("taken", {})
-	for k in taken:
-		for st in taken[k]:
-			back.append((st as Dictionary).duplicate(true))
+	back.append_array(_taken_stacks(e))
 	var names := PackedStringArray()
 	for st in back:
 		_give_or_drop(a, pid, st, e["pos"])
@@ -786,6 +794,16 @@ static func _abandon(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		else:
 			Ownership.tell(a, who, pid, "took apart the %s you put parts into and kept the parts." % nm)
 	return {"ok": true, "action": "abandon", "returned": back}
+
+
+## Copies of every part put into workpiece `e` so far.
+static func _taken_stacks(e: Dictionary) -> Array:
+	var out := []
+	var taken: Dictionary = e.get("taken", {})
+	for k in taken:
+		for st in taken[k]:
+			out.append((st as Dictionary).duplicate(true))
+	return out
 
 
 ## Everyone who laid workpiece `e` or put a part into it, once each, the
@@ -839,7 +857,7 @@ static func missing(a: GameAuthority, pid: int, uses: Dictionary, dry := false) 
 			if drawn < int(uses[k]):
 				miss.append("%d more %s (poured from a container)" % [int(uses[k]) - drawn, LiquidUses.name_of(k)])
 			continue
-		var have := _count_dry(a, pid, k) if dry else a.count_item(pid, k)
+		var have := _count_dry(a, pid, k) if dry else Inventory.count_free(a.inventory(pid), k)
 		if have < int(uses[k]):
 			have += NearPiles.count(a, pid, k, dry)   # and what lies beside the player (Block, 2026-12-28)
 		if have < int(uses[k]):

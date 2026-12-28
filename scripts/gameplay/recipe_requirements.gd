@@ -57,6 +57,8 @@ static func _no(code: String, short: String, say: String) -> Dictionary:
 static func carried(a: GameAuthority, pid: int) -> Dictionary:
 	var out := {}
 	for pair in Inventory.stacks(a.inventory(pid)):
+		if StackState.filled(pair[1]):
+			continue   # a full pot isn't a part (Inventory.count_free)
 		var k := str(pair[1]["item"])
 		out[k] = int(out.get(k, 0)) + int(pair[1]["count"])
 	return out

@@ -324,9 +324,10 @@ func give(pid: int, item: String, n: int) -> int:
 	return give_stack(pid, Quality.make_stack(item, n))
 
 
-## Remove n of an item from anywhere in the inventory. False if not enough.
+## Remove n of an item from anywhere in the inventory (none with something in
+## it). False if not enough.
 func take(pid: int, item: String, n: int) -> bool:
-	if count_item(pid, item) < n:
+	if Inventory.count_free(inventory(pid), item) < n:
 		return false
 	Inventory.take_item(inventory(pid), item, n)
 	inventory_changed.emit(pid)

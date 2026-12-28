@@ -208,6 +208,9 @@ static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 		other = off if in_main else main
 		if str(in_st["item"]) != str(r["input"]):
 			return {"ok": false, "why": "Neither hand holds the %s." % ItemDefs.item_name(str(r["input"])).to_lower()}
+		for st: Variant in [in_st, other]:
+			if st != null and StackState.filled(st) and (is_same(st, in_st) or LiquidUses.part_of(st) == ""):   # a jar of honey is there for its honey
+				return {"ok": false, "why": Workpieces.full_refusal(st)}
 		if not Crafting.metal_ok(r, in_st):
 			return {"ok": false, "why": Crafting.metal_refusal(r)}
 		if dry and not Fires.stack_dry(in_st):
