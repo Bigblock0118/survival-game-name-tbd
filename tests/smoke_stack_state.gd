@@ -42,7 +42,7 @@ static func _st(item: String, n := 1, more := {}) -> Dictionary:
 static func _kinds(t) -> void:
 	var same := Inventory.same_kind
 	t.check(same.call(_st("clay_pot"), _st("clay_pot")), "two empty pots are alike")
-	for more: Dictionary in [{"water_l": 0.5}, {"cu_kg": 0.4}, {"dur": 40.0}, {"contents": [_st("hazelnuts")]}, {"burn_h": 2.0}, {"map": {"page": 1}}, {"dry": 0.4}]:
+	for more: Dictionary in [{"water_l": 0.5}, {"cu_kg": 0.4}, {"dur": 40.0}, {"contents": [_st("hazelnuts")]}, {"burn_h": 2.0}, {"map": {"page": 1}}, {"dry": 0.4}, {"piece": {"rid": "x"}}, {"smith": {"back": -1}}]:
 		t.check(not same.call(_st("clay_pot", 1, more), _st("clay_pot", 1, more.duplicate(true))), "two pots with %s stay apart, even when equal" % str(more.keys()[0]))
 	t.check(same.call(_st("clay_pot", 1, {"water_l": 0.0, "lid": ""}), _st("clay_pot")), "a key left at nothing is no difference")
 	for flag: String in ["plies", "limed", "fire_soft", "fire_hard", "some_new_key"]:

@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Every key on a stack falls in one of four groups:
 ##   HOLDS     what only that one thing holds or has used up: contents,
-##             liquid, metal, burnt hours, map marks. Never joined.
+##             liquid, metal, burnt hours, map marks, the half-made piece it
+##             is. Never joined.
 ##   PROGRESS  how far something slow has got (drying, tanning, spoiling).
 ##             Joined by averaging, each side weighted by its count; a stack
 ##             without the key counts as 0. A thing with a stack limit of 1
@@ -19,7 +20,7 @@ extends RefCounted
 ## stacks that differ in it stay apart.
 
 const HOLDS := ["contents", "hangs", "dur", "prepared", "water_l", "cu_kg", "sn_kg", "as_kg", "dross_kg", "pool",
-	"pan", "map", "burn_h", "lit", "bowl"]
+	"pan", "map", "burn_h", "lit", "bowl", "piece", "smith"]
 const PROGRESS := ["cure", "spoil", "dry", "stress", "soak", "wet", "smoke", "brine_h", "pickle_h", "tan_h",
 	"lime_h", "lime_paste_h", "harden_h"]
 ## Progress every raw or perishable thing always has: raw timber seasoning

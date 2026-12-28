@@ -7,7 +7,7 @@ Decided by Block, 2026-12-28, from the outside code review (plan: [code-review-f
 - `Inventory.same_kind` decides whether two stacks may share a slot, a pile on the ground, a mill or a band's stores.
   It compares the item, quality tier and materials, then asks `StackState.same` about everything else the stacks carry.
 - Every key on a stack is in one of four groups:
-  - **Holds** (`HOLDS`): contents, things hung on a belt, liquid, metal, wear, burnt hours, map marks.
+  - **Holds** (`HOLDS`): contents, things hung on a belt, liquid, metal, wear, burnt hours, map marks, the half-made piece it is (a haft being joined, iron lifted out of the forge).
     Such a thing never joins another, even an equal one.
   - **Progress** (`PROGRESS`): hours or shares of something slow, such as drying, tanning, liming, brining, smoking, spoiling and seasoning.
     Joining averages it, each side weighted by its count, and a stack without the key counts as 0.
