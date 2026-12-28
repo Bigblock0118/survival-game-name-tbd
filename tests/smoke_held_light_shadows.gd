@@ -37,13 +37,11 @@ static func run(t) -> void:
 	var ground := Node3D.new()
 	ground.position.x = 3.0
 	root.add_child(ground)
-	LightViews.set_lit(ground, torch)
-	var gl := _light_of(ground)
+	var gl := _placed(t, ground, "bark_torch")
 	var stand := Node3D.new()
 	stand.position.x = 6.0
 	root.add_child(stand)
-	LightViews.set_lit(stand, Lights.glow_of({"item": "fat_lamp", "lit": true}))
-	var lamp := _light_of(stand)
+	var lamp := _placed(t, stand, "fat_lamp")
 	LightViews.pick_shadows(t, Vector3.ZERO, true)
 	t.check(light.shadow_enabled and gl.shadow_enabled and not lamp.shadow_enabled,
 		"only the held torch and nearer placed torch cast shadows")
@@ -57,6 +55,21 @@ static func run(t) -> void:
 	LightViews.set_lit(LightViews.anchor(model), {}, layer)
 	t.check(_light_of(LightViews.anchor(model)) == null, "an unlit torch has no light")
 	root.queue_free()
+
+
+static func _placed(t, parent: Node3D, item: String) -> OmniLight3D:
+	FireMeshes._light_mesh(null, {"stack": {"item": item, "lit": true}}, parent)
+	var light := _light_of(LightViews.anchor(parent))
+	var bodies := 0
+	var clear := light != null and light.shadow_caster_mask & 1 != 0
+	for part in parent.find_children("*", "MeshInstance3D", true, false):
+		var mesh := part as MeshInstance3D
+		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue
+		bodies += 1
+		clear = clear and mesh.layers != 0 and mesh.layers & light.shadow_caster_mask == 0
+	t.check(bodies > 0 and clear, "placed %s shadows the world without shadowing its own model" % item)
+	return light
 
 
 static func _light_of(at: Node) -> OmniLight3D:

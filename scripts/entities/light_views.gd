@@ -14,6 +14,8 @@ extends RefCounted
 ## nearest MAX_SHADOWED held and placed lights to the camera cast shadows at once
 ## (`pick_shadows`, each frame from main); the rest still light.
 
+## Layer 16 carries placed torch and lamp bodies without the world layer.
+const PLACED_LAYER := 1 << 15
 const FLAME := "lit_flame"
 ## Held and placed lights, for pick_shadows.
 const LIGHT_GROUP := "torch_and_lamp"
@@ -34,9 +36,8 @@ static func anchor(model: Node) -> Node3D:
 
 
 ## Show or clear the flame at `at` for the glow Lights.glow gave ({} = out).
-## Rebuilds only when the kind or reach changes. `holder_layer` (one of
-## HOLDER_LAYERS) makes it a held light: it may cast shadows (pick_shadows),
-## never from things on that layer. 0 = a light set in the ground, no holder.
+## Rebuilds only when the kind or reach changes. A zero holder layer
+## means a placed light, which excludes the placed models from its shadows.
 static func set_lit(at: Node3D, g: Dictionary, holder_layer := 0) -> void:
 	if at == null:
 		return
@@ -72,8 +73,8 @@ static func set_lit(at: Node3D, g: Dictionary, holder_layer := 0) -> void:
 	light.omni_range = float(g["range_m"])
 	light.light_energy = float(g["energy"])
 	light.shadow_enabled = false
-	if holder_layer != 0:
-		light.shadow_caster_mask = 0xFFFFFFFF & ~holder_layer
+	var excluded := holder_layer if holder_layer != 0 else PLACED_LAYER
+	light.shadow_caster_mask = 0xFFFFFFFF & ~excluded
 	light.shadow_blur = 1.5
 	light.add_to_group(LIGHT_GROUP)
 	light.position.y = 0.12 if torch else 0.05
