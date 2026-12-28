@@ -514,6 +514,14 @@ static func era_name(id: String) -> String:
 	return id
 
 
+## The age's short name, on its tab and over its pills.
+static func era_tab(id: String) -> String:
+	for rule in cfg().get("eras", []):
+		if str(rule["id"]) == id:
+			return str(rule.get("tab", rule["name"]))
+	return id
+
+
 static func era_color(id: String) -> Color:
 	for rule in cfg().get("eras", []):
 		if str(rule["id"]) == id:
@@ -715,95 +723,3 @@ static func next_try(g: Dictionary, st: Dictionary) -> String:
 			best = str(nid)
 			rank = r
 	return best
-
-
-# --- layout ---------------------------------------------------------------------------
-
-## Where each shown box goes, in grid cells: {"pos": {nid: Vector2i(column,
-## row)}, "cols": [{"step", "x0", "n", "era", "band"}] (one per age and place
-## in it, oldest age first, `n` columns wide), "width": columns, "height":
-## rows}. A column with many boxes is cut into several of `rows_per_column`;
-## the order in a column follows the boxes it joins to, to keep the lines short.
-static func layout(g: Dictionary, vis: Dictionary) -> Dictionary:
-	var nodes: Dictionary = g["nodes"]
-	var rows := maxi(4, int(cfg().get("rows_per_column", 14)))
-	var seg_ix := {}
-	for i in (g["segments"] as Array).size():
-		seg_ix[g["segments"][i]["id"]] = i
-	var by_step := {}   # age rank * 1000 + place in the age -> boxes
-	var kids := {}   # nid -> the shown boxes drawn joined to it
-	var order_of := era_order()
-	var group := {}
-	for nid in vis:
-		var step: int = order_of.find(str(nodes[nid]["era"])) * 1000 + int(nodes[nid]["age_depth"])
-		group[nid] = step
-		if not by_step.has(step):
-			by_step[step] = []
-		(by_step[step] as Array).append(str(nid))
-		for p in nodes[nid]["main"]:
-			if vis.has(p):
-				if not kids.has(p):
-					kids[p] = []
-				(kids[p] as Array).append(str(nid))
-	var steps: Array = by_step.keys()
-	steps.sort()
-	var y := {}
-	for step in steps:
-		var arr: Array = by_step[step]
-		arr.sort_custom(func(a, b):
-			var sa: int = seg_ix.get(nodes[a]["seg"], 99)
-			var sb: int = seg_ix.get(nodes[b]["seg"], 99)
-			if sa != sb:
-				return sa < sb
-			return str(nodes[a]["name"]) < str(nodes[b]["name"]))
-		_set_rows(arr, y)
-	for sweep in 4:
-		var forward := sweep % 2 == 0
-		var order := steps if forward else steps.duplicate()
-		if not forward:
-			order.reverse()
-		for step in order:
-			var arr2: Array = by_step[step]
-			var key := {}
-			for nid in arr2:
-				var tot := 0.0
-				var cnt := 0
-				var links: Array = []
-				if forward:
-					for p in nodes[nid]["main"]:
-						if vis.has(p):
-							links.append(p)
-				else:
-					links = kids.get(nid, [])
-				for o in links:
-					if int(group[o]) != int(step):
-						tot += float(y[o])
-						cnt += 1
-				key[nid] = tot / cnt if cnt > 0 else float(y[nid])
-			arr2.sort_custom(func(a, b):
-				if key[a] != key[b]:
-					return key[a] < key[b]
-				return str(nodes[a]["name"]) < str(nodes[b]["name"]))
-			_set_rows(arr2, y)
-	var pos := {}
-	var cols := []
-	var x := 0
-	var height := 0
-	for step in steps:
-		var arr3: Array = by_step[step]
-		var n_sub := ceili(float(arr3.size()) / rows)
-		for i in arr3.size():
-			pos[arr3[i]] = Vector2i(x + i / rows, i % rows)
-		var era := str(order_of[int(step) / 1000])
-		height = maxi(height, mini(arr3.size(), rows))
-		cols.append({"step": step, "x0": x, "n": n_sub, "era": era, "band": era_name(era)})
-		x += n_sub
-	return {"pos": pos, "cols": cols, "width": x, "height": height}
-
-
-## Rows 0..n-1 in list order, scaled to 0..1 so columns of different lengths
-## line up.
-static func _set_rows(arr: Array, y: Dictionary) -> void:
-	var span := maxf(1.0, float(arr.size() - 1))
-	for i in arr.size():
-		y[arr[i]] = float(i) / span
