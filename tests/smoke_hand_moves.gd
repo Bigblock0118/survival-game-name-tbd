@@ -159,6 +159,8 @@ static func _swing(t, a: GameAuthority, id: int, spot: int) -> Dictionary:
 static func _hands(t) -> void:
 	var a: GameAuthority = t.authority
 	a.survival_frozen = true
+	var saved_skills: Dictionary = a.players[1].get("skills", {}).duplicate(true)
+	a.players[1]["skills"] = {}   # a beginner: one place a stroke, whatever the steps before taught
 	t._clear_inv()
 	var inv := a.inventory(1)
 	inv["offhand"][0] = _stack("stone_axe_head", 70.0)
@@ -168,7 +170,7 @@ static func _hands(t) -> void:
 	var p := HandAssembly.moving_piece(a, 1)
 	t.check(str(p.get("recipe", "")) == "hafted_stone_axe" and int(p["n"]) == 4 and str(p["tool"]) == "chert_flake" and str(p["src"]["item"]) == "stone_axe_head",
 		"the head and haft held show as the axe being carved (%s)" % str(p.get("recipe", "")))
-	t.check(HandAssembly.hint_text(a, 1).contains("Move the mouse"), "the hint says the mouse moves the hand (\"%s\")" % HandAssembly.hint_text(a, 1))
+	t.check(HandAssembly.hint_text(a, 1).contains("Look over the marks"), "the hint says how to move the hand (\"%s\")" % HandAssembly.hint_text(a, 1))
 	var r := _work(t, a, 2)
 	t.check(r.get("ok", false) and HandAssembly.moving_piece(a, 1)["spots"] == [2], "the third notch is cut first (%s)" % str(r))
 	t.check(str(_work(t, a, 2).get("reason", "")) == "spot", "the same notch again does nothing")
@@ -226,6 +228,7 @@ static func _hands(t) -> void:
 	t.check(not v.working() and v.spot() == -1, "letting go of R puts it away")
 	cam.queue_free()
 	t._clear_inv()
+	a.players[1]["skills"] = saved_skills
 	a.survival_frozen = false
 
 
