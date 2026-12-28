@@ -398,7 +398,7 @@ static func _slope(t, a: GameAuthority) -> void:
 						break
 					drops += 1 if fall > 0 else 0
 				line.append(p)
-			if line.size() == 7 and drops >= 3:
+			if line.size() == 7 and drops >= 3 and _step_over_low(w, line)[0].x >= 0:
 				run_cols = line
 				break
 		if not run_cols.is_empty():
@@ -426,3 +426,41 @@ static func _slope(t, a: GameAuthority) -> void:
 			if not run_cols.has(q) and w.get_block(q.x, w.gen_height(q.x, q.y) + 1, q.y) == VoxelDefs.WATER:
 				beside += 1
 	t.check(beside == 0, "and none of it runs out over the ground beside")
+	# A load clears water stranded on a bank (WaterFlow.drain_stranded), but
+	# not a trench's lower step, fed from the step above it.
+	var step := _step_over_low(w, run_cols)
+	var low: Vector3i = step[0]
+	var side: Vector2i = step[1]
+	t.check(low.x >= 0, "the trench has a step above lower ground")
+	if low.x < 0:
+		return
+	for ci in 8:
+		w.set_micro(low.x * 2 + (ci & 1), low.y * 2 + (ci >> 2), low.z * 2 + ((ci >> 1) & 1),
+			VoxelDefs.DIRT if ci < 4 else VoxelDefs.WATER)
+	w.set_water_over(side.x, side.y, low.y - 1, Vector2.ZERO)   # lower water beside it
+	for p in run_cols:
+		if p.x > low.x:
+			w.set_block(p.x, w.gen_height(p.x, p.y), p.y, VoxelDefs.AIR)
+	var top := Vector3i(first.x, w.gen_height(first.x, first.y), first.y)
+	w.set_water_over(top.x, top.z, top.y + 1, Vector2.ZERO)     # the stream the trench is dug from
+	var chunk: Array = [Vector3i(low.x >> 4, low.y >> 4, low.z >> 4)]
+	WaterFlow.drain_stranded(w, chunk)
+	t.check(WaterFlow._wet(w, low), "a load leaves the water in a trench's lower steps")
+	w.clear_water_over(top.x, top.z, -1, Vector2.ZERO)
+	WaterFlow.drain_stranded(w, chunk)
+	t.check(not WaterFlow._wet(w, low), "and clears it where nothing feeds the trench")
+	w.clear_water_over(side.x, side.y, -1, Vector2.ZERO)
+
+
+## [a block of the trench `line` one step down from the last with ground two
+## or more lower beside it, that ground's column]; x is -1 when it has none.
+static func _step_over_low(w: VoxelWorld, line: Array[Vector2i]) -> Array:
+	for i in range(1, line.size()):
+		var p := line[i]
+		var h := w.gen_height(p.x, p.y)
+		if w.gen_height(p.x - 1, p.y) <= h or w.gen.gen_is_half(p.x, h, p.y):
+			continue
+		for s: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if w.gen_height(p.x + s.x, p.y + s.y) < h - 1:
+				return [Vector3i(p.x, h, p.y), p + s]
+	return [Vector3i(-1, 0, 0), Vector2i.ZERO]

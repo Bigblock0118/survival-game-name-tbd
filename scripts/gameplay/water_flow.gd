@@ -170,13 +170,25 @@ static func wet_cells(world: VoxelWorld, b: Vector3i) -> int:
 ## that reach run into it, where it stood as a slab hanging over the lower
 ## reach.
 static func _natural_only(world: VoxelWorld, b: Vector3i) -> bool:
-	if world.gen == null or not world.gen.gen_is_half(b.x, b.y, b.z):
+	if not _half_as_made(world, b):
 		return false
 	if _wet(world, b + Vector3i(0, 1, 0)):
 		return false
 	for d in SIDES:
 		var q := b + d
 		if _wet(world, q) and q.y > world.base_water_surface(q.x, q.z):
+			return false
+	return true
+
+
+## Block `b` is a half-height top the world made and nobody has dug into:
+## its lower cells are still ground.
+static func _half_as_made(world: VoxelWorld, b: Vector3i) -> bool:
+	if world.gen == null or not world.gen.gen_is_half(b.x, b.y, b.z) or world.get_block(b.x, b.y, b.z) != VoxelDefs.SUBDIV:
+		return false
+	for ci in 4:
+		var m := world.get_micro(b.x * 2 + (ci & 1), b.y * 2, b.z * 2 + (ci >> 1))
+		if m == VoxelDefs.AIR or m == VoxelDefs.WATER:
 			return false
 	return true
 
@@ -387,6 +399,16 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 						patch.append(q)
 				if keep:
 					break
+				# Water running down to it off a trench's higher step (`_pours`).
+				for q: Vector3i in _poured_from(world, p):
+					if kept.has(q) or not world.filled.has(Vector2i(q.x >> 4, q.z >> 4)):
+						keep = true
+						break
+					if not done.has(q):
+						done[q] = true
+						patch.append(q)
+				if keep:
+					break
 			if keep:
 				for p in patch:
 					kept[p] = true
@@ -405,6 +427,23 @@ static func drain_stranded(world: VoxelWorld, chunk_coords: Array) -> int:
 							world.set_micro(mx, my, mz, VoxelDefs.AIR)
 				changed += 1
 	return changed
+
+
+## The water blocks beside the open air over dug block `b`, which run down
+## into it (`_pours`). None for a bank's own half-height top: water left
+## there by a drained pond is what `drain_stranded` clears.
+static func _poured_from(world: VoxelWorld, b: Vector3i) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	if _half_as_made(world, b):
+		return out
+	for up in range(1, POUR_MAX + 1):
+		if world.get_block(b.x, b.y + up, b.z) != VoxelDefs.AIR:
+			break
+		for d in SIDES:
+			var q := b + d + Vector3i(0, up, 0)
+			if world.in_map_xz(q.x, q.z) and _wet(world, q):
+				out.append(q)
+	return out
 
 
 ## Block `b` holds water: a water block, or a part block with a water cell.
