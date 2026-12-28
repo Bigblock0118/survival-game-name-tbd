@@ -123,7 +123,7 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 	var driven := str(GameData.item(item).get("drive_in", "")) != ""
 	out["driven"] = driven
 	var b: Vector3i
-	if target.get("kind", "") == "water" and driven:
+	if target.get("kind", "") == "water" and (driven or item == "wall_log"):
 		b = bed_block(world, GameAuthority.block_of(target["micro"]))
 	elif target.get("kind", "") != "voxel":
 		out["why"] = "Aim at the ground or a block face." if target.get("kind", "") != "water" \
@@ -159,7 +159,7 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 	var cur := world.get_block(b.x, b.y, b.z)
 	# Pieces driven in on stakes (pen hurdles) stand in water too, on the
 	# bed of a stream or pond: the wattle of a fish weir (M5 leftovers).
-	if cur == VoxelDefs.WATER and driven:
+	if cur == VoxelDefs.WATER and (driven or (item == "wall_log" and not Sea.at(world, b.x, b.z))):
 		cur = VoxelDefs.AIR
 	if cur == VoxelDefs.WATER:
 		out["why"] = "%s can't stand in water." % ItemDefs.item_name(item)
@@ -249,7 +249,12 @@ static func state_facing(first: int, facing: String, inset := "") -> int:
 ## walls, doors, shutters, hurdles and drive fences.
 static func is_line_piece(s: int) -> bool:
 	return BlockRegistry.property(s, "facing") != "" and BlockRegistry.property(s, "end") == "" \
-		and BlockRegistry.property(s, "pitch") == ""
+		and BlockRegistry.property(s, "pitch") == "" and not is_stairs(s)
+
+
+## Wooden stairs face along the way they rise, so they never join a wall line.
+static func is_stairs(s: int) -> bool:
+	return BlockRegistry.type_name(s) == "wooden_stairs"
 
 
 ## The axis a line piece in state s runs along: "x" (facing north or south)

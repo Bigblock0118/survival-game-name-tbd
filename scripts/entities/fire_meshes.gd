@@ -163,6 +163,16 @@ static func _stone_mesh(hot: bool) -> Mesh:
 	return g.mesh()
 
 
+## A lump of iron ore roasting in a fire: rusty brown, then cracked dark red
+## once roasted (OreRoasting, question 98703).
+static func _ore_mesh(roasted: bool) -> Mesh:
+	var g := VoxelShapes.new(0.02)
+	var tones := [Color8(110, 40, 30), Color8(92, 32, 26), Color8(130, 52, 34), Color8(60, 24, 20)] if roasted \
+		else [Color8(132, 82, 52), Color8(118, 72, 46), Color8(146, 92, 58)]
+	g.ball(Vector3(0, 0.04, 0), 0.055, tones, Vector3(1.0, 0.75, 0.85))
+	return g.mesh()
+
+
 ## A lump of limestone in a kiln's chamber, or the quicklime it burns into.
 static func _lime_mesh(burned: bool) -> Mesh:
 	var g := VoxelShapes.new(0.02)
@@ -237,6 +247,18 @@ static func _fire_rest_pots(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 		stm.scale = Vector3.ONE * 0.7
 		stm.position = Vector3(-0.12 + 0.08 * (i % 4), 0.05, -0.06 + 0.12 * (i / 4))
 		root.add_child(stm)
+	var bm := BloomeryModels.node(e)
+	if bm != null:   # a bloomery's clay shaft round the pit (Block, 2026-12-27)
+		root.add_child(bm)
+	var fm := ForgeModels.node(e)
+	if fm != null:   # a forge hearth round the pit (question 99801)
+		root.add_child(fm)
+	for i in OreRoasting.pieces(e).size():   # iron ore roasting in the fire (question 98703)
+		var roasted := (OreRoasting.pieces(e)[i] as Dictionary).has("done")
+		var om := VoxelShapes.cached_node("fire.ore.roasted" if roasted else "fire.ore", _ore_mesh.bind(roasted))
+		om.position = Vector3(-0.1 + 0.1 * (i % 3), 0.06, 0.08 - 0.12 * (i / 3))
+		om.rotation.y = 0.7 * float(i)
+		root.add_child(om)
 	OvenModels.add_to(root, e)   # a clay oven over the pit, and the bread on its floor (question 2213)
 	var km := KilnModels.node(e)
 	if km != null:   # an updraft kiln built round the pit, and what is in its chamber

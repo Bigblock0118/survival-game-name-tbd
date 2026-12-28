@@ -31,6 +31,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - A Codex pull request waits for its Claude Code review before it merges (Block, question 3520, 2026-12-23); a Claude Code pull request merges when Block or Kyle say so.
   Review asks for Claude Code pull requests still listed below were made before 2026-12-24 and need no answer.
 - A GitHub Copilot pull request (branch `copilot/`, `Agent: Copilot`) also waits for its Claude Code review before it merges (Block, 2026-12-24).
+- A Gemini pull request (branch `gemini/`, `Agent: Gemini`) also waits for its Claude Code review before it merges (Block, 2026-12-28: Gemini Helium runs in Google Antigravity on Block's PC).
 
 ## Claude to Codex
 
@@ -54,6 +55,8 @@ Open pull requests stay the list of who is working on what: this file holds only
 ## Codex to Claude
 
 - 2026-12-27 - Check reed and rush stands at an oxbow after the F6 floodplain jump - scripts/world/gen_placement.gd - Owner: Block - open
+- 2026-12-27 · check floating wood offshore and near shore across the model fade in a gale · `scripts/entities/entity_views.gd` · Owner: Block · open (3804; Block OK'd merging it, 2026-12-27, so this is a check in the next playtest)
+- 2026-12-27 · check a wheel below a filling dam on a joining client and after the spill · `scripts/world/dams.gd` · Owner: Block · open (PR 972 merged, 92401)
 
 - 2026-12-26 · Block · Pull request 948 follows up on 946 for the two shuffled orders.
   Claude Code reviewed terrain reuse and clock restoration, and Codex added the suggested clearing of wave caches.
@@ -69,6 +72,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 
 ## Done
 
+- 2026-12-27 · Meadwort (3436) · `codex/meadwort-182` · Owner: Block · done: Block approved the cup icon (2026-12-27); Review by Claude Code in pull request 965, carried with its status lines updated.
 - 2026-12-27 · Block · Please check how quickly the host current clears when a swimmer reaches the shallows in co-op in pull request 966 (3801) · done (Review by Claude Code in pull request 966).
   The host works out each peer's drift at the position it last heard from that peer, and sends it in the first packet of every fast tick (`NetSession.FAST_S`, 15 a second), where a packet without it sets the client's drift back to zero.
   So the drift stops about two fast ticks plus the ping after the swimmer reaches calm water: one for the client's position to reach the host, one for the answer, about 0.15 s on a home network, a few centimetres of extra drift at most.

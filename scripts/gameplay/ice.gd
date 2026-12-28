@@ -82,6 +82,8 @@ static func sea_cm(hours: float, lat := 0.0) -> float:
 static func thick_cm(world: VoxelWorld, x: int, z: int, hours: float, y := -1.0) -> float:
 	if Climate.is_fixed() or hours < 0.0:
 		return 0.0
+	if world != null and HotSprings.warm_at(world, x + 0.5, z + 0.5):
+		return 0.0   # a hot spring's pool never freezes
 	if y < 0.0:
 		y = float(world.gen_height(x, z)) if world != null else 0.0
 	var lat := Climate.latitude_at(world, Vector3(x, 0, z))

@@ -104,8 +104,9 @@ The top priorities for the next playtest, with who owns and drives each, are on 
 | M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft on main | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21) | First draft on main | [mills](docs/roadmap/mills.md) |
 | Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on main | [mechanical-power](docs/roadmap/mechanical-power.md) |
+| Automation | More machines and mechanical parts so lines of machines run by themselves (asked for by Block, 2026-12-28) | Step 1 first draft on main (pull request 1008); steps 2 and 3 planned | [automation](docs/roadmap/automation.md) |
 | Rope works | Rope ladders, rope bridges and hoist pulleys (Block, question 1560, 2026-12-21) | First drafts on main, every question (1740 to 1747) answered and built | [rope-works](docs/roadmap/rope-works.md) |
-| Later | Bronze, iron, kinetics, industry | Not started | [later-ages](docs/roadmap/later-ages.md) |
+| Later | Bronze, iron, kinetics, industry | Bronze and iron started (first drafts on main: bronze, the bloomery and first iron tools, the forge, anvils and fans); kinetics and industry not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | First draft built | [hud-and-equipment](docs/roadmap/hud-and-equipment.md) |
 | Maps | Stone Age maps and the off-hand slot (decided by Block, 2026-12-16; see "Maps") | First draft on main | [maps](docs/roadmap/maps.md) |
@@ -155,6 +156,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Wind and better weather effects (asked for by Block, 2026-12-18)](docs/roadmap/wind-and-weather-effects.md)
 - [Waterwheels and windmills (asked for by Block, 2026-12-21)](docs/roadmap/mills.md)
 - [Mechanical power: shafts, gears, belts and machines (asked for by Block, 2026-12-21)](docs/roadmap/mechanical-power.md)
+- [Machines and automation (asked for by Block, 2026-12-28)](docs/roadmap/automation.md)
 - [Rope works: ladders, bridges and hoist pulleys (Block, question 1560, 2026-12-21)](docs/roadmap/rope-works.md)
 - [World lighting (asked for by Block, 2026-12-17)](docs/roadmap/world-lighting.md)
 - [HUD and equipment screen (asked for by Block, 2026-12-16)](docs/roadmap/hud-and-equipment.md)
@@ -183,6 +185,11 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [M8: Copper bridge](docs/roadmap/m8-copper-bridge.md)
 - [The intended path from spawn to bronze, with what the game tells the player at each step (asked for by Block, 2026-12-24)](docs/roadmap/spawn-to-bronze-path.md)
 - [Later ages](docs/roadmap/later-ages.md)
+- [Iron ore and slate rock: hematite, limonite and a slate band in the rock, for the iron age and later slate roofs (asked for by Block, 2026-12-27)](docs/roadmap/iron-ore-and-slate.md)
+- [The bloomery and the first iron: Iron Age step 1, then forges, anvils and blowers (asked for by Block, 2026-12-27)](docs/roadmap/bloomery.md)
+- [The iron forge, anvils and blowers: Iron Age step 2 (asked for by Block, 2026-12-27)](docs/roadmap/iron-forge.md)
+- [Chalk with flint bands: a chalk rock with black flint stripes in its faces (asked for by Block, 2026-12-27)](docs/roadmap/chalk-and-flint.md)
+- [Coal seams: black coal in the rock beds and its use as a fuel (asked for by Block, 2026-12-28)](docs/roadmap/coal-seams.md)
 - [Settlements, NPC people and trade (Block, question 2216, 2026-12-22; a simple test version for the Stone Age into copper built now, Block, 2026-12-23)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
 
@@ -192,10 +199,12 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Trailer capture tool: scripted camera shots for trailers and clips (Block, 2026-12-23)](docs/roadmap/trailer-capture.md)
 - [Mods: data-only mods from a folder, items, recipes, guide pages and textures (decided by Block, 2026-12-24)](docs/roadmap/mods.md)
 - [More biomes: brainstorm, granite moor with tin designed first (asked for by Block, 2026-12-23; question 2500)](docs/roadmap/biomes.md)
+- [Hot springs and steaming ground in the volcanic fields (asked for by Block, 2026-12-27; questions 98301 to 98306)](docs/roadmap/hot-springs.md)
 - [The beech and linden wildwood (started by Kyle, 2026-12-23; questions 3300 to 3309 and 3440 to 3449)](docs/roadmap/wildwood.md)
 - [The northern mixed forest and the taiga (Block's biome list number 4; started by Kyle, 2026-12-24; questions 4400 to 4409)](docs/roadmap/taiga.md)
 - [River floodplains: silt plains, oxbow ponds, alder carr and meadowsweet (Block's biome list number 6; started by Kyle, 2026-12-23)](docs/roadmap/floodplain.md)
 - [Kyle's work in flight: sea, biomes, water, co-op fixes, with their pull requests (asked for by Kyle, 2026-12-23)](docs/roadmap/kyle-work-in-flight.md)
+- [What Kyle could start next: suggestions kept apart from Block's current systems (asked for by Block, 2026-12-27; proposals, nothing decided)](docs/roadmap/kyle-next-suggestions.md)
 - [Feature expansion direction and proposed priorities (Block, 2026-12-22)](docs/roadmap/feature-expansion.md)
 - [Features from Vintage Story mods: death marker, prospecting signs, carrying a full container, Stone Age ruins, dogs (picked by Block, 2026-12-27; questions 95501 to 95509)](docs/roadmap/mod-inspired-features.md)
 - [Pre-launch promotion, trailers, devlogs and Steam release research (asked for by Block, 2026-12-23)](docs/roadmap/prelaunch-promotion.md)

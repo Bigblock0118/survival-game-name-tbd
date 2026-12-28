@@ -37,7 +37,7 @@ Block asked how to make choosing what to craft less cumbersome and more intuitiv
   Its icon and ground model show the notches too (drawn by `tools/items/notched_axe_head_art.py`; Block, 2026-12-26, shown a before and after sheet: "it looks good").
   A recipe marked `"in_hands": "joins"` is joined one part at a time with hold R (the craft button is unchanged): the head and the haft make an unfinished piece (`hand_piece`), then each later part goes in the off-hand (`HandAssembly`; `docs/design/crafting.md`).
   The stone-age hafted tools are never worked on the ground; a metal tool's cast head is hammered and ground on a workpiece, which then hands it back ready to haft.
-  Decided by Block (2026-12-27, questions 92302 and 92303): arrows and darts are joined in the hands too, and holding R with the piece in the off hand and the main hand empty takes an unfinished piece apart with every part back; neither is built yet.
+  Decided by Block (2026-12-27, questions 92302 and 92303): arrows and darts are joined in the hands too, and holding R with the piece in the off hand and the main hand empty takes an unfinished piece apart with every part back. Both are a first draft on main (pull request 979). See question 97901 for hand order and stacks.
   Next step: Block's try in the game.
 ## Decisions
 

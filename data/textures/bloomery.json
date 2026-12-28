@@ -1,0 +1,4 @@
+{
+	"_about": "Icons of the bloomery's items, drawn by tools/items/bloomery_art.py (questions 98701 to 98704; preview previews/bloomery/bloomery_items_v1.png). Iron tools and stock are the copper ones recoloured along wrought iron's look ramp (StoneLooks).",
+	"items": {"straw_clay": "straw_clay", "roasted_hematite": "roasted_hematite", "roasted_limonite": "roasted_limonite", "iron_bloom": "iron_bloom"}
+}

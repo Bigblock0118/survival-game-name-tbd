@@ -145,6 +145,7 @@ static func run(t) -> void:
 	_swimmer(t, w, deep_at)
 	_fish(t, w, deep_at)
 	_canoe(t, w, deep_at, shallow_at)
+	_floating_item(t, w, deep_at, shallow_at)
 	Climate.set_weather_override(was_override)
 	Climate.set_fixed(was_fixed)
 	Sea.refresh(w, 100.0)
@@ -375,3 +376,19 @@ static func _canoe(t, w: VoxelWorld, deep_at: Vector2, shallow_at: Vector2) -> v
 		off = maxf(off, absf(Canoes.place_now(beached).y - want))
 	t.check(low < -1.5 and off < 0.01 and box_off < 0.01,
 		"an empty canoe goes up and down with the tide and the waves, and lies on the bed where the ebb leaves it (tide down to %.1f, off by %.3f and %.3f)" % [low, off, box_off])
+
+
+static func _floating_item(t: SceneTree, w: VoxelWorld, deep: Vector2, shallow: Vector2) -> void:
+	Climate.set_weather_override("gale")
+	for at: Vector2 in [deep, shallow]:
+		var p := Vector3(at.x, Basins.SEA_LEVEL + 1.0 - FloatingItems.SINK, at.y)
+		var e := {"pos": p, "state": {"parts": [{"material": "oak"}]}}
+		var follows := FloatingItems.wave_anchor(w, e) == p
+		var peak := 0.0
+		for i in 64:
+			Sea.refresh(w, 200.0 + i * 0.004)
+			var lift := FloatingItems.draw_lift(w, p) - Sea.surface_shift(w, at.x, at.y)
+			follows = follows and is_equal_approx(lift, SeaWaves.height(w, at.x, at.y))
+			peak = maxf(peak, absf(lift))
+		t.check(follows and e["pos"] == p and (peak > 0.1 if at == deep else peak == 0.0),
+			"floating wood follows gale waves offshore" if at == deep else "floating wood stays level in the shallows")

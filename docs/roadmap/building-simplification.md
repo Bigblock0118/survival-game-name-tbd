@@ -147,3 +147,65 @@ Separately, the 48-click weave for every panel is the largest share of the work 
 Block chose one weave for 4 panels (2026-12-22, question 2103); it is built.
 
 M6 material recovery follow-up (Block, 2026-12-23): first draft on main (pull request 619), rejecting failed world writes without losing materials or refunding a still-standing roof; review and verify in play.
+
+## 5. Round 2: what was still hard after round 1 (Block's playtest, 2026-12-26)
+
+Block played `playtest-2026-12-26b` and wrote on the Building lines: "walls, roofs (corners included), beams and whole-block walls went up without fighting the game", but "building parts are confusing and hard to place in a way they actually work, needs to be simple for players to have full creativity in builds" (`docs/playtest/results/2026-12-26.md`).
+He also saw no player-built shelter by night 3.
+This section is the plan for round 2.
+**Block chose option B on question 95101 (2026-12-27, on a card); questions 95102 and 95103 are still open (`docs/questions/q95100-building-round-2.md`, numbered from pull request 951).**
+
+### What is still hard, from the code on main (`d875b980`)
+
+1. **A player can't see whether a build will work until it fails.**
+   A single piece has a preview with its reason (round 1).
+   The whole structure has none: the HUD says only "Open gaps here: N" (`Shelters.next_tier`), not where the gaps are.
+   A beam or rafter run is judged only at the click (`Beams.why_not`: spans, bearings, reach), and a swing at a post says nothing about what will fall (`Shapes.settle`, `Beams.settle`, `Roofs.settle`).
+2. **There are few things to build with.**
+   Only 29 item kinds place as a shape (`places_shape` in `data/items.json` and `data/items/`).
+   Split planks (`plank`) place nowhere except as the material of a plank door or shutter, so there are no plank walls, floors, ceilings or lofts.
+   There are no stairs or fixed ladders and no cut-stone or fired-brick wall block (stone is slabs, paving and dry-stone cells; fired bricks are paving).
+   A second storey can't be made, and the walls a player can make are thin panels, a few full blocks and the ground's own blocks.
+3. **Settings are spread over several keys and rules.**
+   C still means panel inset, rafter pitch, fitting stones, paint mark and snuffing a torch (corners left C in pull request 642), shown in the right-click line since question 2104.
+   A beam is one click or two by C's pitch, a roof piece holds by reach from a rafter, wall, post or beam, and each covering has its own reach.
+   A roof is still laid one block per right-click.
+4. **The first shelter is costly.**
+   One wattle weave is 48 rods and 12 poles for 4 panels, and thatch is about 12 reeds a bundle.
+   The cheap kinds (brush walls and bough roofs, `docs/design/early-building.md`) exist, but nothing points a new player at them.
+   This one is about materials and hints, not placing, so it is raised as its own question.
+
+### Three ways to go
+
+- **Option A, see it work (small; no rule changes).** Mark the open gaps of the room you stand in or look at in the world and on the HUD; colour a beam or rafter by how close it is to its span or bearing limit; and say what would fall before a swing at a post, beam or wall.
+  Reads `Shelters.room_at`, `Beams.why_not` and the settle checks; nothing it shows changes a rule.
+- **Option B, A plus more parts (medium to large; recommended).** A plank block, a plank floor slab, stairs (wood first, stone after), a cut-stone block and a fired-brick wall block, and a fixed wooden ladder, each placed like any block with its art, recipe, guide page and tests.
+  This is what lets a player make a floor, a loft or a second storey, and use planks and cut stone as walls.
+- **Option C, B plus fewer gestures (largest).** A build strip that shows and changes every setting of the held piece in one place (replacing C's meanings for building pieces), and a drag to cover a whole roof area in one go with the same reach and material rules.
+  It touches the player's input and the hint helpers, so it is the most likely to conflict with other branches.
+
+Planned order if Block picks B or C: A's aids first (one pull request), then the new parts in the order planks and floors, stairs, cut stone and brick, ladder (one pull request per theme, each with its art preview before the art goes in), then C's strip and drag last.
+Block's rule that all models and textures use the blocky voxel style applies to every new part.
+Mockups for the three options: `previews/building-round-2/` in the project folder (not in the repository).
+
+### Round 2 progress
+
+- **Leak marks and beam readout: first draft on main (pull request 951).**
+  Open gaps of the room you stand in are outlined in red (`Shelters.room_at` "gaps", `LeakMarkers`), and a placed beam or rafter says how much of its span it uses (`BuildHints`).
+  Checks: `tests/smoke_build_aids.gd`.
+- **Cheaper first shelter (question 95103 (b), answered by Block 2026-12-27): first draft on main (pull request 951).**
+  The start tip and shelter hints name brush walls and a bough roof, and one wattle weave takes 32 rods and 8 poles instead of 48 and 12.
+- **Plank parts (question 95102 (a), answered by Block 2026-12-27): first draft on main (pull request 978).**
+  A plank block, a quarter-height plank floor and wooden stairs, from split planks, in the weathered look Block approved (`docs/report/2026-12-27-plank-parts.md`, `docs/design/planks-stakes-weirs.md`).
+- **Bigger stacks for building parts (asked for by Block, 2026-12-27: "we need more than one stack of a single part just to make a simple structure"): first draft on branch `claude/project-thread-rs0fif`.**
+  Wall parts (panels, wall logs, plank and log blocks, poles, rafters) stack 32 so one stack covers a small hut, small building stock 64, and the weight of a full stack of heavy blocks is the limit that remains (`docs/design/inventory.md`, `docs/report/2026-12-27-stack-sizes.md`).
+- **Cut-stone block, fired-brick block and wooden ladder (question 95101 option B, art approved by Block 2026-12-27): first draft on main (pull request 985).**
+  Whole wall blocks like the plank block, and a wooden ladder on the rope ladder's system (`docs/report/2026-12-27-stone-brick-ladder.md`, `docs/design/early-building.md`, `docs/design/rope-works.md`).
+- **What would fall, and beam load colours (option A's last two aids; the coordinator passed on that they were in the B Block picked, 2026-12-27): first draft on main (pull request 992); Block looked at the colours and said they look good (2026-12-27).**
+  `WhatIf.fall_if_removed` predicts the settling wave of a take-down without touching the world (a read-only overlay, `WhatIfWorld`, runs the real support rules: `Shapes.supported`, `Beams.bears`, `Roofs.held`), and the crosshair box of a post, wall, beam, rafter or laid earth block adds "Taking it down also brings down: ..." (`BuildHints.fall_line`, kept for each piece and world edit).
+  `LoadMarkers` outlines a beam or rafter run you aim at, and every run within 14 blocks while you hold a beam or rafter pole: the "can" colour well within its span, amber from 80% of it, red (drawn twice in the colour-blind sets) past it.
+  Not predicted: the creak and cave-in of a mined earth roof (`Mining`, which has its own warning) and loose ground slumping.
+  Checks: `tests/smoke_what_if.gd`.
+- **Open idea, not decided (suggested by the coordinator, 2026-12-27): a ladder leaned up a wall from the ground.**
+  The wooden ladder now hangs down from a ledge like the rope ladder; one stood on the ground and leant against a wall would need its own placing rule (a lean angle, what holds its foot and top).
+  Nobody has chosen it, and it was not in option B; it stays here until Block or Kyle ask for it.

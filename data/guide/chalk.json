@@ -1,0 +1,34 @@
+{
+	"_about": "Field guide page for chalk and its flint bands (Block, 2026-12-27, questions 98601 to 98603; docs/roadmap/chalk-and-flint.md).",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "chalk",
+					"title": "Chalk and flint",
+					"text": [
+						"In long belts across the land the rock under the soil is [b]chalk[/b], not limestone: soft, pure white, and so crumbly that a hammerstone breaks it easily. The soil over a belt is thin, and bare chalk shows through in ragged white patches, so you can see a chalk down from a long way off. Where a belt meets the sea its cliffs are white.",
+						"[b]Flint bands.[/b] Chalk holds {item:chert_nodule|flint}: every few blocks down a cut face runs a band of chalk packed with black nodules, a dark stripe across the white. Break a block of the band and a whole nodule comes away more often than not, far more than from limestone, and plain chalk gives one now and then too. Read a cliff or a cut for its black stripes and you have found flint. See {entry:knapping_stones|knapping stones}.",
+						"[b]Using chalk.[/b] {item:chalk_rubble} burns to {item:quicklime} in the {entry:kiln|kiln} just as limestone does. Ground in a {item:mortar_stone} it becomes {item:chalk_powder}: stir it into water for {item:white_water_paint} or work it into fat for {item:white_paint}, a white to mark things with ({entry:painting|pigments and painting}). Chalk is too soft and crumbly in the frost to lay as dry stone walls."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"chalk_rubble": "Break chalk with a hammerstone, then scoop up the rubble: see {entry:chalk|chalk and flint}. The soft white rock lies in belts of the downs.",
+		"chalk_powder": "Grind {item:chalk_rubble} in a {item:mortar_stone}.",
+		"white_water_paint": "Right-click {item:chalk_powder} at open water, or while carrying water: see {entry:painting|pigments and painting}."
+	},
+	"search_words": {
+		"chalk": [
+			"flint",
+			"white",
+			"lime"
+		],
+		"downs": [
+			"chalk"
+		]
+	}
+}

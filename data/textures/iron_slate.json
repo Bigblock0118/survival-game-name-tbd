@@ -1,0 +1,17 @@
+{
+	"_about": "Faces and icons of slate and the iron ores, drawn by tools/ground/iron_slate_textures.py and tools/items/iron_slate_art.py (question 98201 and 98202; preview previews/iron-slate/iron_slate_v1.png).",
+	"blocks": {
+		"SLATE": {"top": ["slate_top"], "side": ["slate_side"], "bottom": ["slate_top"]},
+		"SLATE_PAVING": {"top": ["slate_top"], "side": ["slate_side"], "bottom": ["slate_top"]},
+		"HEMATITE_ORE": {"top": ["hematite_ore_top"], "side": ["hematite_ore_side"], "bottom": ["hematite_ore_top"]},
+		"LIMONITE_ORE": {"top": ["limonite_ore_top"], "side": ["limonite_ore_side"], "bottom": ["limonite_ore_top"]},
+		"SLATE_RUBBLE": {"all": ["slate_rubble"]},
+		"HEMATITE_ORE_RUBBLE": {"all": ["hematite_ore_rubble"]},
+		"LIMONITE_ORE_RUBBLE": {"all": ["limonite_ore_rubble"]},
+		"DRY_STONE_SLATE": {"all": ["dry_stone_slate"]},
+		"MOSS_PACKED_DRY_STONE_SLATE": {"all": ["dry_stone_moss_slate"]},
+		"CLAY_PACKED_DRY_STONE_SLATE": {"all": ["dry_stone_clay_slate"]},
+		"LIMEWASHED_DRY_STONE_SLATE": {"all": ["limewash"]}
+	},
+	"items": {"hematite_ore": "hematite_ore", "limonite_ore": "limonite_ore", "slate_rubble": "slate_rubble", "slate_slab": "slate_slab"}
+}

@@ -38,6 +38,7 @@ static func entities_for_column(gen: WorldGenerator, cc: Vector2i, n: Dictionary
 	out.append_array(GroundStone.place_basin_slabs(gen, gen._bfords_of(Vector2i(floori(float(r.position.x) / WorldGenerator.REGION), floori(float(r.position.y) / WorldGenerator.REGION))), r))
 	out.append_array(_cave_finds(gen, cc))
 	out.append_array(_volcanic_stones(gen, r))
+	out.append_array(MarkerStones.place(gen, r))   # stones that show the rock below (Block, 2026-12-27)
 	return out
 
 
@@ -575,6 +576,9 @@ static func _basin_cobbles(gen: WorldGenerator, r: Rect2i, reg: Vector2i) -> Arr
 						var hc := WorldGenerator.hash3(key + salt, 54, side, gen.seed)
 						out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", bank_stone(gen, key + salt, 55, side, x, z), "flawed" if hc < 0.25 else ("weathered" if hc < 0.6 else "sound")), g))
 						continue
+					if CoalFuel.bank_lump(gen, x, z, key + salt, 57, side):
+						out.append(WorldGenerator._item(Quality.make_stack("coal", 1), g))   # washed out of a coal seam (question 100602)
+						continue
 					var mat := "limestone" if WorldGenerator.hash3(key + salt, 43, side, gen.seed) < 0.3 else "granite"
 					var cond := "weathered" if WorldGenerator.hash3(key + salt, 44, side, gen.seed) < 0.3 else "sound"
 					out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", cobble_stone(gen, mat, key + salt, 56, side, x, z), cond), g))
@@ -658,6 +662,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			var g := gen._ground(x, z, 0.3 + hz * 0.4, 0.5)
 			if g == Vector3.INF:
 				continue
+			if CoalFuel.bank_lump(gen, x, z, key + salt, 57, side):
+				out.append(WorldGenerator._item(Quality.make_stack("coal", 1), g))   # washed out of a coal seam (question 100602)
+				continue
 			var mat := "limestone" if WorldGenerator.hash3(key + salt, 43, side, gen.seed) < 0.3 else "granite"
 			var cond := "weathered" if WorldGenerator.hash3(key + salt, 44, side, gen.seed) < 0.3 else "sound"
 			if WorldGenerator.hash3(key + salt, 49, side, gen.seed) < WorldGenerator.BANK_CHERT:
@@ -683,6 +690,9 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				continue
 			var g := gen._ground(x, z, 0.2 + WorldGenerator.hash3(fi, 47, j, gen.seed) * 0.6, 0.5)
 			if g == Vector3.INF:
+				continue
+			if CoalFuel.bank_lump(gen, x, z, fi, 58, j):
+				out.append(WorldGenerator._item(Quality.make_stack("coal", 1), g))   # washed out of a coal seam (question 100602)
 				continue
 			var mat := "limestone" if WorldGenerator.hash3(fi, 48, j, gen.seed) < 0.3 else "granite"
 			if WorldGenerator.hash3(fi, 49, j, gen.seed) < WorldGenerator.BANK_CHERT:
@@ -1004,7 +1014,7 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	var top := gen.gen_ground(x, gen._surface(x, z), z)
 	# On the wildwood's leaf litter only woodland plants come up: under the
 	# closed canopy there is little undergrowth.
-	if top != on and not (top == gen._forest_floor and where in FLOOR_WHERES) and not (where == "bog_pool" and top == VoxelDefs.CLAY):
+	if top != on and not (top == gen._forest_floor and where in FLOOR_WHERES) and not (where == "bog_pool" and (top == VoxelDefs.CLAY or top == gen._mud)):
 		return Vector3.INF
 	if (where == "taiga" or (where == "moor_taiga" and on == VoxelDefs.GRASS)) and _trees_around(gen, g, 5.0, false) == 0:
 		return Vector3.INF   # the dwarf shrubs and lichens of the taiga's floor grow under its trees
@@ -1080,8 +1090,13 @@ static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int
 
 
 static func _still_level(w: VoxelWorld, x: int, z: int, radius: int) -> int:
-	for dz in range(-radius, radius + 1):
-		for dx in range(-radius, radius + 1):
+	# Clip to the region, not the 16 m placement chunk. A neighbour may
+	# not exist yet, and generating it must not change the bank we pick.
+	var size := WorldGenerator.REGION
+	var lx := posmod(x, size)
+	var lz := posmod(z, size)
+	for dz: int in range(maxi(-radius, -lz), mini(radius + 1, size - lz)):
+		for dx: int in range(maxi(-radius, -lx), mini(radius + 1, size - lx)):
 			if dx * dx + dz * dz > radius * radius:
 				continue
 			var level := w.water_surface(x + dx, z + dz)

@@ -41,7 +41,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   A rubble item with a `dry_stone` key (granite, limestone, sandstone, shale, basalt, obsidian) fits as that rock's dry stone cell (`dry_stone_<rock>`): it drops to solid ground below like a tipped cell but doesn't slump, and stacks into walls.
 - Fitting takes `DryStone.fit_s()` (0.6 s) a cell: `dry_stone.fit_s` in `data/survival.json` (pull request 757, Copilot).
   Dry stone is collected like loose material (hold E, or a spade) and gives the rubble back.
-  It isn't fitted under water, except on sea flats the tide has left, where it builds a stone tidal weir (`docs/design/tidal-weirs.md`).
+  It can be fitted on a solid submerged inland bed (92402) or on sea flats the tide has left, where it builds a stone tidal weir (`docs/design/tidal-weirs.md`).
 - Packed dry stone (Block, 2026-12-21, questions 1145 and 1403; "chinked" was dropped as a name at Block's request, he chose "packed"): 1 sphagnum moss right-clicked onto a dry stone cell presses it into the joints and makes `moss_packed_dry_stone_<rock>`, 1 daub makes `clay_packed_dry_stone_<rock>` (insulation 0.65, obsidian 0.6, against 0.4 and 0.35 for plain dry stone), two blocks with their own textures (`dry_stone_moss_<rock>`, `dry_stone_clay_<rock>`; `dry_stone_packed_tex.py` in the art generator folder).
   It is an entry with `cell: true` in the item's `finish` list, so `WallFinishes` works on the aimed 0.5 m cell instead of the whole piece; packed cells are collected like dry stone and give the rubble back, the moss or daub is lost.
   Raw clay isn't packing: daub (clay worked with chopped grass) is, as for a log wall.
@@ -71,6 +71,7 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 - `log_block` (insulation 0.55): two wall logs, pegged one on the other; its own faces `log_block` and `log_block_top`, three round bark logs to a block (Block asked for a better face than the log wall's, 2026-12-22; Block chose version a of three, 2026-12-22).
 - `wattle_daub_block` (0.65): two wattle panels a hand apart, packed and plastered with four daub; the daub face.
 - `mud_brick_block` (0.6): four mud bricks in two courses; faces `mud_brick` and `mud_brick_top`.
+- Later whole blocks of the same kind (Block, question 95101 option B, 2026-12-27): `plank_block` (see `planks-stakes-weirs.md`), `stone_block` (0.35; eight rubble of one rock squared with a hammerstone and laid dry, one recipe `stone_block_<rock>` per rock, one output item; face `stone_block`) and `brick_block` (0.55; four fireclay bricks bedded in lime mortar, using the brick wall's faces).
 - All three are steps recipes with no tool, so they are made in the hands (`HandAssembly`, hold R): the stock in one hand and a part it uses in the other.
 - Mud bricks: recipe `wet_mud_brick` (2 clay, 1 sand, 2 chopped grass make 2) gives greenware with `greenware.dries_into` instead of `fires_into`.
   It dries in the open like unfired clay (rain soaks it, water or a long soaking slumps it back into clay; `Pottery.dry_item`), and when dry `Pottery.dry_stack` retypes it into `mud_brick`.

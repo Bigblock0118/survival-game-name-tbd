@@ -118,7 +118,7 @@ static func run(t) -> void:
 		var col: Array = w.columns[cc]
 		if col.size() < 7:
 			continue
-		var gr: PackedByteArray = col[3]
+		var gr: PackedInt32Array = col[3]
 		var hs: PackedInt32Array = col[0]
 		for ci in 256:
 			if gr[ci * 3 + 1] == 0 and gr[ci * 3] == 0 and _near_cave(w, cc.x * 16 + (ci & 15), hs[ci], cc.y * 16 + (ci >> 4)):

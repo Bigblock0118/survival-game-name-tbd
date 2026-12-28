@@ -61,7 +61,7 @@ static func chamber(e: Dictionary) -> Array:
 
 
 static func is_lime(item_id: String) -> bool:
-	return item_id == str(cfg()["lime_item"])
+	return item_id == str(cfg()["lime_item"]) or bool(GameData.item(item_id).get("burns_to_lime", false))   # (chalk rubble burns to lime as limestone does)
 
 
 static func _hot(e: Dictionary) -> bool:
@@ -79,6 +79,8 @@ static func wants(item_id: String, e: Dictionary) -> bool:
 		return false
 	if item_id == str(c["seal_item"]):
 		return walls_done(e) and not complete(e)
+	if CoalFuel.bakes_to(item_id) != "":
+		return complete(e) and not _hot(e)   # coal set in the cold chamber bakes to coke; on a lit kiln it feeds the fire
 	return complete(e) and (Pottery.fires(item_id) or is_lime(item_id))
 
 
@@ -176,8 +178,12 @@ static func _set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 			return a._fail(pid, "Take out what was fired last time before you load the chamber again.")
 	var piece := Inventory.remove(a.inventory(pid), addr, 1)
 	var lime := is_lime(str(piece["item"]))
+	var bakes := CoalFuel.bakes_to(str(piece["item"]))
 	var entry := {"stack": piece, "heat_h": 0.0, "cool_h": 0.0, "fired": ""}
-	if lime:
+	if bakes != "":
+		entry["bakes"] = bakes   # coal to coke (question 100603)
+		lime = true   # told and stacked like the limestone below, without the pots' damp warning
+	elif lime:
 		entry["lime"] = true
 	elif Classes.mult(a, pid, "firing_crack") != 1.0:
 		entry["crack_mult"] = Classes.mult(a, pid, "firing_crack")   # set in by a potter (Classes)
@@ -188,7 +194,10 @@ static func _set_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: St
 	var warn := ""
 	if not lime and Pottery.dryness(piece) < 0.999:
 		warn = "  It is still %d%% damp: damp clay bursts in the fire, so let it dry first." % roundi(100.0 * (1.0 - Pottery.dryness(piece)))
-	if lime:
+	if bakes != "":
+		a.feedback.emit(pid, "You stack the %s in the chamber (%d of %d). Baked about %s in a hot fire it turns to %s." % [
+			ItemDefs.item_name(piece["item"]).to_lower(), list.size(), int(cfg()["chamber_max"]), Fires.game_time(CoalFuel.coke_hours()), ItemDefs.item_name(bakes).to_lower()])
+	elif lime:
 		a.feedback.emit(pid, "You stack the limestone in the chamber (%d of %d). It burns to quicklime in about %s of a hot fire: good dry wood or charcoal." % [
 			list.size(), int(cfg()["chamber_max"]), Fires.game_time(float(cfg()["lime_hours"]))])
 	else:
@@ -241,6 +250,16 @@ static func step(e: Dictionary, dt: float) -> Array:
 		p["cool_h"] = 0.0
 		if str(p.get("fired", "")) != "":
 			continue
+		if p.has("bakes"):
+			if lv < CoalFuel.coke_level() - 0.0001:
+				continue   # too cool to drive the smoke out of the coal
+			p["heat_h"] = float(p["heat_h"]) + heat * dt
+			if float(p["heat_h"]) >= CoalFuel.coke_hours():
+				p["fired"] = "baked"
+				if not told_lime:
+					out.append("The coal in the kiln has baked through to coke: let the fire die and the kiln cool before you take it out.")
+					told_lime = true
+			continue
 		if bool(p.get("lime", false)):
 			if not lime_ok:
 				continue   # too cool: limestone needs a red heat throughout
@@ -288,6 +307,8 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var got: Array = []
 	if fired == "lime":
 		got = [Quality.make_stack(str(cfg()["lime_makes"]), int(cfg()["lime_per_rubble"]))]
+	elif fired == "baked":
+		got = [Quality.make_stack(str(p["bakes"]), CoalFuel.coke_per_coal())]
 	elif fired == "fired" or fired == "cracked":
 		got = Pottery.fired_stacks(st, fired == "cracked", Pottery.piece_level(p))
 	else:
@@ -301,6 +322,9 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	var nm := ItemDefs.item_name(st["item"]).to_lower()
 	var text := ""
 	match fired:
+		"baked":
+			text = "You lift out the %s: light, grey and full of pores, the smoke and sulphur baked out of the coal." % ItemDefs.item_name(got[0]["item"]).to_lower()
+			Journal.made(a, pid, str(got[0]["item"]))
 		"lime":
 			text = "You lift out a lump of quicklime: white, light and crumbly. Keep it dry; stirred into water it bubbles hot into lime putty."
 			Journal.made(a, pid, str(cfg()["lime_makes"]))
@@ -316,6 +340,8 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		_:
 			if float(p["heat_h"]) <= 0.0:
 				text = "You take the %s back out, unfired." % nm
+			elif p.has("bakes"):
+				text = "You take the %s out only part baked: it needs a hotter, longer fire." % nm
 			elif bool(p.get("lime", false)):
 				text = "You take the limestone out only part burned: it needs a hotter, longer fire (good dry wood or charcoal)."
 			else:
@@ -371,10 +397,13 @@ static func describe(e: Dictionary) -> String:
 		return "An updraft kiln: its chamber is empty (room for %d pots or lumps of limestone)." % int(c["chamber_max"])
 	var pots := 0
 	var lime := 0
+	var coal := 0
 	var done := 0
 	var hottest := 0.0
 	for p in list:
-		if bool(p.get("lime", false)):
+		if p.has("bakes"):
+			coal += 1
+		elif bool(p.get("lime", false)):
 			lime += 1
 		else:
 			pots += 1
@@ -386,6 +415,8 @@ static func describe(e: Dictionary) -> String:
 		what.append("%d pot%s" % [pots, "" if pots == 1 else "s"])
 	if lime > 0:
 		what.append("%d limestone" % lime)
+	if coal > 0:
+		what.append("%d coal" % coal)
 	var state := "not yet fired"
 	if done == list.size():
 		state = "fired"

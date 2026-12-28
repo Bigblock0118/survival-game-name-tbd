@@ -74,8 +74,16 @@ static func refuse_lay(st: Dictionary) -> String:
 
 
 ## True unless the recipe takes only some metals ("metals") and the stock is
-## another: the saw is cut from bronze sheet, not copper (question 3469).
+## another: the saw is cut from bronze sheet, not copper (question 3469). A
+## recipe's "not_metals" turns those away: the copper smith's cold work is
+## not offered for an iron bar, which has hot-forged recipes of its own (the
+## bloomery, 2026-12-27).
 static func metal_ok(r: Dictionary, st: Dictionary) -> bool:
+	var never: Array = r.get("not_metals", [])
+	if not never.is_empty():
+		for p in st.get("state", {}).get("parts", []):
+			if never.has(str(p.get("material", ""))):
+				return false
 	var only: Array = r.get("metals", [])
 	if only.is_empty():
 		return true
@@ -83,6 +91,16 @@ static func metal_ok(r: Dictionary, st: Dictionary) -> bool:
 		if str(GameData.material(str(p.get("material", ""))).get("category", "")) == "metal":
 			return only.has(str(p["material"]))
 	return false
+
+
+## Why metal_ok turned the stock away.
+static func metal_refusal(r: Dictionary) -> String:
+	if r.has("refuse"):
+		return str(r["refuse"])
+	var only: Array = r.get("metals", [])
+	if not only.is_empty():
+		return "That needs %s." % ", ".join(only)
+	return "Iron is worked hot: make that from it at a fire with a metal hammer."
 
 
 ## "" when the recipe takes this stock's stone, else why not: a recipe that
@@ -111,7 +129,7 @@ static func choose(wp: Dictionary, rid: String) -> String:
 	if HandAssembly.hands_only(r):
 		return HandAssembly.ground_refusal(r)   # joined in the hands, never on the ground (Block, 2026-12-26)
 	if not metal_ok(r, wp["src"]):
-		return str(r.get("refuse", "That needs %s." % ", ".join(r["metals"])))   # the bronze saw (Block, question 3469)
+		return metal_refusal(r)   # the bronze saw (Block, question 3469)
 	var soft := stone_refusal(r, wp["src"])
 	if soft != "":
 		return soft   # limestone won't make a hammerstone (Block, 2026-12-25)

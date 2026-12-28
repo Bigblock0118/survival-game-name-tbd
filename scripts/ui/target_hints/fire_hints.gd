@@ -53,6 +53,13 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		var where := " in the firebox" if Kiln.built(e) else ""
 		var then := ", then sticks" if (e["lay"] as Array).is_empty() else ""
 		b.acts.append(["Hold LMB", "Light it: lay tinder%s first (right-click a tinder bundle)%s" % [where, then], false])
+	if Bloomery.blooms(e) > 0 and not Bloomery.is_open(e):
+		var bhot := float(Bloomery.of(e).get("t", 0.0)) >= float(Bloomery.cfg()["lift_c"])
+		var tongs := not bhot or Smelting.pour_tongs(c.authority.inventory(c.pid)) != ""
+		b.acts.append(["E", "Break the front open and pull the bloom out" if tongs else "Pull the bloom: carry tongs while it glows", tongs])   # the bloomery (question 98704)
+		return
+	if OreRoasting.done_count(e) > 0:
+		b.acts.append(["E", "Rake the roasted ore out", true])   # question 98703
 	if not Kiln.chamber(e).is_empty():
 		var last: Dictionary = Kiln.chamber(e)[Kiln.chamber(e).size() - 1]
 		var fired := str(last.get("fired", ""))
@@ -86,6 +93,12 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	if c.entity_type(t) != "fire":
 		return null
 	var fe := c.entities.get_entity(t["id"])
+	var bl := _bloomery_rmb(c, fe, st, item, name)
+	if not bl.is_empty():
+		return bl   # the bloomery and ore roasting (Block, 2026-12-27)
+	var fg := _forge_rmb(c, fe, item)
+	if not fg.is_empty():
+		return fg   # the forge hearth (question 99801)
 	var kl := _kiln_rmb(c, fe, st, item, name)
 	if not kl.is_empty():
 		return kl
@@ -212,6 +225,53 @@ static func rmb_tinder(c: HintCtx, t: Dictionary, st: Dictionary, item: String, 
 	if Fires.is_tinder(item):
 		return ["RMB", "Lay the tinder here to start a fire", t.get("kind", "") == "voxel"]
 	return null
+
+
+## Right-click with an empty hand: a bloomery's tuyere ([] for anything else).
+static func rmb_empty(c: HintCtx, t: Dictionary) -> Array:
+	if c.entity_type(t) != "fire":
+		return []
+	var fe := c.entities.get_entity(t["id"])
+	if not Bloomery.wants_air(fe):
+		return []
+	var names: Array = Bloomery.cfg()["air_names"]
+	var nxt := str(names[(int(Bloomery.of(fe).get("air", 1)) + 1) % names.size()])
+	return ["RMB", "Set the tuyere's mouth %s (now %s)" % [nxt, str(names[int(Bloomery.of(fe).get("air", 1))])], true]
+
+
+## Right-click lines for building, mending and charging a bloomery, and for
+## ore roasting in an open fire ([] if neither).
+static func _bloomery_rmb(c: HintCtx, fe: Dictionary, st: Dictionary, item: String, name: String) -> Array:
+	if OreRoasting.wants(item, fe):
+		var full := OreRoasting.pieces(fe).size() >= int(OreRoasting.cfg()["max"])
+		return ["RMB", "The fire has all the ore it can roast" if full else "Lay the %s in the fire to roast" % name, not full]
+	if not Bloomery.wants(item, fe):
+		return []
+	var bc := Bloomery.cfg()
+	var why := Bloomery.use_refusal(c.authority, int(fe["id"]), fe, item)
+	if why != "":
+		return ["RMB", why.trim_suffix("."), false]
+	if item == str(bc["clay_item"]):
+		if Bloomery.is_open(fe):
+			return ["RMB", "Daub the bloomery's front shut with clay", true]
+		return ["RMB", "Lay course %d of %d of the bloomery (%d clay)" % [Bloomery.courses(fe) + 1, int(bc["courses"]), int(bc["course_clay"])], true]
+	if item == str(bc["tuyere_item"]):
+		return ["RMB", "Set the tuyere at the bloomery's foot", true]
+	return ["RMB", "Charge the %s into the bloomery's top" % name, true]
+
+
+## Right-click lines for building a forge hearth ([] if not forge work).
+static func _forge_rmb(c: HintCtx, fe: Dictionary, item: String) -> Array:
+	if not Forge.wants(item, fe):
+		return []
+	var why := Forge.use_refusal(c.authority, int(fe["id"]), fe, item)
+	if why != "":
+		return ["RMB", why.trim_suffix("."), false]
+	if item == str(Forge.cfg()["tuyere_item"]):
+		return ["RMB", "Set the tuyere through the forge hearth's side", true]
+	if Forge.walls_done(fe):
+		return ["RMB", "Raise the forge's hood (%d blocks)" % int(Forge.cfg()["hood_blocks"]), true]
+	return ["RMB", "Lay course %d of %d of a forge hearth" % [Forge.courses(fe) + 1, int(Forge.cfg()["courses"])], true]
 
 
 ## Right-click lines for building and loading an updraft kiln ([] if not kiln work).

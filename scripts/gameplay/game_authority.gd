@@ -145,6 +145,7 @@ func update_player_position(id: int, pos: Vector3) -> void:
 		if not boating:
 			Trails.step(self, "player", players[id]["pos"], pos, true, id)
 	Haulers.follow(self, id, players[id]["pos"], pos)
+	Lifting.follow(self, id, players[id]["pos"], pos)   # deep water or a jump sets down what's carried in both hands
 	players[id]["pos"] = pos
 
 
@@ -177,7 +178,7 @@ func skill_level(id: int, kind: String) -> float:
 # --------------------------------------------------------------------------
 
 func carry_kg(pid: int) -> float:
-	return Inventory.weight(inventory(pid))
+	return Inventory.weight(inventory(pid)) + Lifting.kg(self, pid)   # and a basket or box carried in both hands (Lifting)
 
 
 ## Weight at which the player is as slow as they get. Not a limit: slots and
@@ -202,7 +203,7 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) \
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Lifting.speed_mult(self, pid) \
 		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
 		* SoftGround.walk_mult(world, players[pid]["pos"])
 
@@ -279,7 +280,7 @@ func can_sprint_load(pid: int) -> bool:
 
 
 func can_sprint(pid: int) -> bool:
-	return can_sprint_load(pid) and Survival.can_sprint(vitals(pid))
+	return can_sprint_load(pid) and Survival.can_sprint(vitals(pid)) and not Lifting.is_lifting(self, pid)
 
 
 ## Add a stack (as much as fits in free slots and stacks).
@@ -538,6 +539,9 @@ func work_progress(pid: int, target: Dictionary) -> float:
 # --------------------------------------------------------------------------
 
 func request_swing(pid: int, target: Dictionary) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	var ht := held_tool(pid)
@@ -567,6 +571,9 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 
 ## Thrust the held spear, leister or harpoon along `dir` (left click; Thrust).
 func request_thrust(pid: int, dir: Vector3) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Thrust.thrust(self, pid, dir)
@@ -575,6 +582,9 @@ func request_thrust(pid: int, dir: Vector3) -> Dictionary:
 ## Throw the held throwing stick or spear along `dir` (right click with
 ## nothing in reach; Hunting).
 func request_throw(pid: int, dir: Vector3) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Hunting.throw(self, pid, dir)
@@ -590,6 +600,9 @@ func request_haul_line(pid: int) -> Dictionary:
 
 ## Collect a loose cell by hand, whatever is selected (hold E).
 func request_scoop(pid: int, target: Dictionary) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or target.get("kind", "") != "voxel" or _asleep(pid):
 		return _fail(pid, "")
 	var mc: Vector3i = target["micro"]
@@ -768,6 +781,7 @@ func tick(delta: float) -> void:
 	t = FrameTimes.lap("tick: water flow, dams, mining", t)
 	FloatingItems.step_all(self)
 	Maps.step_live(self)
+	ProspectFinds.step(self)   # finds shown to companions beside you (Block, question 95504)
 	Seines.step_all(self)   # held seine ends follow their haulers (Kyle, 2026-12-24)
 	t = FrameTimes.lap("tick: floating items, live map", t)
 	StormSurge.step(self)   # storm surges over low shores (Kyle, questions 4804 to 4806)
@@ -850,11 +864,17 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 # --------------------------------------------------------------------------
 
 func request_interact(pid: int, target: Dictionary) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Interactions.route(self, pid, target)
 
 
 ## Hold E on a placed thing: pick it up whole, with what is in it (TakeUp).
 func request_take_up(pid: int, target: Dictionary) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return TakeUp.route(self, pid, target)
 
 
@@ -873,9 +893,14 @@ func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)
 ## at the aimed face.
 func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if st == null and RightClick.target_type(self, target) == "fire":
+		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	# Explicit back-slot action: only set a worn container down as storage.
@@ -993,6 +1018,9 @@ func request_wheel_spin(pid: int, id: int) -> Dictionary:
 ## One beat of holding E on a placed thing that holding works again and
 ## again (Systems "hold_e": pot bellows pumped; Block, question 3971).
 func request_hold_e(pid: int, target: Dictionary) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	if not players.has(pid) or _asleep(pid) or target.get("kind", "") != "entity":
 		return _fail(pid, "")
 	var id := int(target.get("id", -1))
@@ -1064,13 +1092,50 @@ func request_store_close(pid: int) -> Dictionary:
 ## Hitch up the open travois or sledge, or unhitch the one being pulled
 ## (Haulers).
 func request_hitch(pid: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Haulers.toggle(self, pid)
 
 
 ## Shift+E at a hauler or boat hitches it up with no panel, Shift+E again
 ## lets go (Haulers.toggle_at; Kyle, 2026-12-26).
 func request_drag(pid: int, id: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Haulers.toggle_at(self, pid, id)
+
+
+## Shift+E at a full storage basket, plank box or storage jar lifts it whole
+## into both hands; Shift+E while carrying (`id` -1) sets it down just ahead
+## (Lifting; Block, question 95505 (a)).
+func request_lift(pid: int, id: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Lifting.request(self, pid, id)
+
+
+## Right click while carrying something in both hands: set it down where
+## aimed, or onto the hauler or boat aimed at (Lifting).
+func request_lift_down(pid: int, target: Dictionary) -> Dictionary:
+	if not players.has(pid):
+		return _fail(pid, "")
+	return Lifting.set_down(self, pid, target)
+
+
+## The open hauler's or boat's "Lift it off": its last cargo into both hands.
+func request_lift_cargo(pid: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Lifting.lift_cargo(self, pid)
+
+
+## {} when both hands are free, else the refusal: a basket or box carried
+## in both hands leaves none for tools, E, eating or drinking (Lifting).
+func _hands_full(pid: int) -> Dictionary:
+	var why := Lifting.hands_full(self, pid)
+	return {} if why.is_empty() else _fail(pid, why)
 
 
 ## "Get in" the open dugout canoe (on = true), or get out of the one the
@@ -1120,6 +1185,9 @@ func request_craft_orient(pid: int, id: int, op: String) -> Dictionary:
 
 ## Pattern workpiece: strike/carve away grid cell `cell` with the held tool.
 func request_craft_strike(pid: int, id: int, cell: int) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return Workpieces.strike(self, pid, id, cell)
 
 
@@ -1137,6 +1205,10 @@ func request_craft_take_back(pid: int, id: int) -> Dictionary:
 ## recipe that joins them, worked in the hands (HandAssembly).
 func request_hand_work(pid: int) -> Dictionary:
 	return HandAssembly.work(self, pid)
+
+
+func request_hand_take_apart(pid: int) -> Dictionary:
+	return HandAssembly.take_apart(self, pid)
 
 
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
@@ -1323,17 +1395,33 @@ func _die(pid: int, cause: String) -> void:
 
 ## Drink a sip from the water cell `mc` (aimed at with E).
 func request_drink(pid: int, mc: Vector3i) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return PlayerSurvival.drink(self, pid, mc)
 
 
 ## Eat one portion of the food in slot `addr` ("" = the selected hotbar slot).
 func request_eat(pid: int, addr: String) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty():
+		return full
 	return PlayerSurvival.eat(self, pid, addr)
 
 
 ## Study the raw mushroom in hand (I) and know its kind from then on (Mushrooms).
 func request_study_mushroom(pid: int) -> Dictionary:
 	return Mushrooms.study(self, pid)
+
+
+## I on a standing stone at block b: read the line it marks to the solstice
+## sunrise (Ruins; Block, question 95506).
+func request_study_ruin(pid: int, b: Vector3i) -> Dictionary:
+	return Ruins.study(self, pid, b)
+
+## I at copper ore rock: the maps you carry mark it (ProspectFinds; Block, 2026-12-27).
+func request_study_outcrop(pid: int, mc: Vector3i) -> Dictionary:
+	return ProspectFinds.study(self, pid, mc)
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player

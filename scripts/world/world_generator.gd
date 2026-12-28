@@ -33,8 +33,8 @@ const MOOR_PEAT_FROM := 0.2  # dome strength from which hollows hold peat
 const MOOR_PEAT_DIP := 1.5   # how far a peat hollow lies below the ground round it, metres
 const RIVER_HALF_WIDTH := 5.0
 ## Column half marker for a bare rock top that ends halfway up its block: the
-## rock itself comes from Geology (fill_column, gen_block). 255 is never a state.
-const ROCK_HALF := 255
+## rock itself comes from Geology (fill_column, gen_block). -1 is never a state.
+const ROCK_HALF := -1
 const RIVER_VALLEY := 26.0
 # Banks taper into the water (asked for by Block, 2026-12-19): within
 # BANK_TAPER metres of the water's edge the bank floor dips BANK_DIP lower,
@@ -130,6 +130,10 @@ const FLOOD_LOW := 6.0
 const FLOOD_HIGH := 13.0
 const FLOOD_RISE := 1.0
 const FLOOD_PATCH := -0.3
+const SUBSOIL_FROM := 3          # soil this deep or more has subsoil as its lowest block (not a floodplain's silt), question 98805
+const MUD_SHORE_M := 3.0         # still water's muddy low shore reaches this far from the water's edge (question 98803)
+const MUD_ESTUARY_M := 60.0      # estuary mud: within this of a river or stream by the sea, fading out (question 98806)
+const MUD_FLAT_DEPTH := 1.5      # and on the sea's shallows no deeper than this at high water
 const FLOOD_SOIL := 6           # soil depth on the plain (elsewhere at most 4): Soil and placement read it
 const FLOOD_REACH := FLOOD_W + FLOOD_WANDER + 2.0
 const OXBOW_HALF := 4.5
@@ -204,6 +208,7 @@ var _net_fords := {}
 var _net_outcrops := {}
 var _net_ponds := {}
 var _net_salt := {}    # Vector2i region -> its salt spring (SaltSprings.of_region)
+var _net_hot := {}     # Vector2i region -> its hot spring group (HotSprings.of_region)
 var _net_n := {}
 var _basins := {}      # Vector2i basin -> Basins.layout (drainage basins, Block, question 161)
 var _net_chan := {}    # Vector2i region -> the basin channels reaching it
@@ -220,10 +225,15 @@ var _tree_grid_of = null  # the tree list the grid was built from
 var _geo_main: Array[FastNoiseLite] = []   # gen_block's Geology.noises (main thread only)
 var _forest_floor: int = BlockRegistry.id("forest_floor")   # leaf litter under the wildwood's closed canopy
 var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a salt spring (SaltSprings)
+var _sinter_crust: int = BlockRegistry.id("sinter_crust")   # the ground round a hot spring's pool (HotSprings)
+var _sulphur_crust: int = BlockRegistry.id("sulphur_crust")   # the ground of a hot spring's steam vents (HotSprings)
 var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
 var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
 var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raised bog, over peat (Fens)
-var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian]
+var _bog_iron: int = BlockRegistry.id("bog_iron")   # the bed of bog iron under some fen peat hollows (Fens.IRON_SOIL)
+var _subsoil: int = BlockRegistry.id("subsoil")   # the paler earth under the topsoil (question 98801)
+var _mud: int = BlockRegistry.id("mud")   # wet earth of still-water beds, muddy shores and estuary flats (question 98803)
+var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian, slate, hematite_ore, limonite_ore, chalk, flint_band, coal]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
 var cave_passages := {}
@@ -443,6 +453,8 @@ static func pond_key(p: Vector4) -> int:
 ## Static: workers call it.
 static func pond_r(p: Vector4, x: float, z: float) -> float:
 	if p.z <= LAKE_MIN:
+		if HotSprings.is_hot(p):
+			return HotSprings.lobed(p.x, p.y, p.z, atan2(z - p.y, x - p.x))
 		return p.z
 	var k := pond_key(p)
 	var a := atan2(z - p.y, x - p.x)
@@ -575,6 +587,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	world.set_meta(Camps.META, [])
 	world.set_meta(CaveCamps.META, [])
 	OldSites.reset(world)
+	Ruins.reset(world)
 	world.set_meta(SettlementSites.META, [])
 	world.set_meta(SettlementSites.LEAN_META, [])
 	_reset_network()
@@ -736,6 +749,15 @@ func step_job(budget_ms: float) -> Variant:
 		_job["cave_camps"] = CaveCamps.place_region(self, _job["r"], rooms)
 		if not now and not rooms.is_empty():
 			return null
+	# The abandoned camps and the old work sites each get a frame of their
+	# own too (walking into new land on Low, 2026-12-28: with the ids they
+	# held one frame 30 to 45 ms). The same calls in the same order as at once.
+	if not now and not _job.has("camps"):
+		_job["camps"] = Camps.place_region(self, _job["r"], _job["trees"])
+		return null
+	if not now and not _job.has("old_sites"):
+		_job["old_sites"] = OldSites.place_region(self, _job["r"], _job["trees"])
+		return null
 	return _finish_job()
 
 
@@ -844,7 +866,8 @@ func _finish_job() -> Array:
 	var t2 := Time.get_ticks_usec()
 	# Abandoned camps (Block's progression aids): found per region, each
 	# camp's entities going to its column, last.
-	for e in Camps.place_region(self, r, _job["trees"]):
+	var camps: Array = _job["camps"] if _job.has("camps") else Camps.place_region(self, r, _job["trees"])
+	for e in camps:
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
@@ -857,7 +880,14 @@ func _finish_job() -> Array:
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
 	# Old work sites that teach a technique (Block, question 2212), after those.
-	for e in OldSites.place_region(self, r, _job["trees"]):
+	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"])
+	for e in old_sites:
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	# Stone Age ruins beyond the first map (Block, question 95506), after those.
+	for e in Ruins.place_region(self, r, _job["trees"]):
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
@@ -888,7 +918,7 @@ func _finish_job() -> Array:
 ## True when an erratic boulder stands in the column under p.
 func _in_erratic(p: Vector3) -> bool:
 	var e = world.erratics.get(Vector2i(floori(p.x), floori(p.z)))
-	return e != null and p.y >= float((e as Vector2i).x) - 0.01
+	return e != null and p.y >= float((e as Vector3i).x) - 0.01
 
 
 func _update_stats() -> void:
@@ -924,6 +954,7 @@ func _reset_network() -> void:
 	_net_outcrops.clear()
 	_net_ponds.clear()
 	_net_salt.clear()
+	_net_hot.clear()
 	_basins.clear()
 	_net_chan.clear()
 	_net_bford.clear()
@@ -1106,6 +1137,11 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 	if salt.z > 0.0:
 		out.append(salt)
 		springs.append(Vector2(salt.x, salt.y))
+	# The region's hot spring (HotSprings): a warm pool on a volcanic field's flank.
+	var hot := HotSprings.pond_of(self, r)
+	if hot.z > 0.0:
+		out.append(hot)
+		springs.append(Vector2(hot.x, hot.y))
 	var near_oc := _outcrops_near(r)
 	var per := REGION / POND_CELL
 	var gz1 := mini((r.y + 1) * per, floori(float(world.size_blocks.z) / POND_CELL))
@@ -1430,9 +1466,9 @@ func _assemble(indices: Array) -> void:
 		var hs: PackedInt32Array = col["heights"]
 		var wd: PackedFloat32Array = col["water_dist"]
 		var fl: PackedVector2Array = col["water_flow"]
-		var gr: PackedByteArray = col["grounds"]
+		var gr: PackedInt32Array = col["grounds"]
 		var tp: PackedInt32Array = col["tops"]
-		var hv: PackedByteArray = col["halves"]
+		var hv: PackedInt32Array = col["halves"]
 		world.set_column(_col_todo[i],
 			hs.duplicate(), wd.duplicate(), fl.duplicate(), gr.duplicate(), tp.duplicate(), hv.duplicate())
 		col.clear()
@@ -1449,7 +1485,7 @@ func _column_data(i: int) -> void:
 	tops.resize(256)
 	# Quarter-block terrain: the half-height state of each column's top block
 	# (0 when the top is a whole block).
-	var halves := PackedByteArray()
+	var halves := PackedInt32Array()   # block states: any state can be generated
 	halves.resize(256)
 	var half_of: PackedInt32Array = _half_variant
 	var bed_half_of: PackedInt32Array = _bed_half_variant
@@ -1461,7 +1497,7 @@ func _column_data(i: int) -> void:
 	flows.resize(256)
 	# Soil per column (Block, Q54): the generated top soil block (0 = bare
 	# rock), its depth in blocks, and how far into the hills (0-255).
-	var grounds := PackedByteArray()
+	var grounds := PackedInt32Array()   # the top soil is a block state: any state can be generated
 	grounds.resize(256 * 3)
 	var river_mps := _river_mps
 	var stream_mps := _stream_mps
@@ -1535,6 +1571,9 @@ func _column_data(i: int) -> void:
 		if centre.distance_to(Vector2(s.x, s.y)) < s.z + SaltSprings.CRUST_M + SaltSprings.CRUST_WOBBLE + 12.0:
 			salts.append(s)
 	var salt_crust := _salt_crust
+	var hot_group := HotSprings.cached(self, reg)   # this region's hot spring group (a chunk column never straddles a region)
+	var sinter_crust := _sinter_crust
+	var sulphur_crust := _sulphur_crust
 	var heath := _heath
 	var peat := _peat
 	var outcrops := PackedVector2Array()
@@ -1651,6 +1690,8 @@ func _column_data(i: int) -> void:
 	var vstrata: FastNoiseLite = null
 	if not vent.is_empty():
 		vstrata = Geology.noises(sd)[0]
+	# The noises of the chalk belts (Geology.chalk).
+	var chalk_n := Geology.noises(sd)
 	# The granite dome of this column's geology region, and its tors.
 	var dome := Geology.dome_of(floori(cx * 16.0 / Geology.REGION), floori(cz * 16.0 / Geology.REGION), sd)
 	var dstrata: FastNoiseLite = null
@@ -1734,6 +1775,15 @@ func _column_data(i: int) -> void:
 							if th > 0.0:
 								soil = 0
 								fh += th
+			# Chalk downs (Block, 2026-12-27, question 98601): thin, pale soil over
+			# a chalk belt, the chalk bare in ragged patches along its middle.
+			if vent.is_empty() and dome.is_empty():
+				var ch := Geology.chalk(x, z, sd, chalk_n[0], chalk_n[1])
+				if ch > 0.0:
+					if ch > 0.6 and hash3(x >> 1, 97, z >> 1, sd) < (ch - 0.6) * 0.3:
+						soil = 0
+					elif ch > Geology.CHALK_THIN_FROM:
+						soil = mini(soil, 2)
 			var fh_nat := fh   # the land before the waters shape it (floodplains)
 			var wet_floor := -INF   # the highest floor a water's valley keeps the ground at here
 			# Valleys: each river reach, stream and pond pulls the ground down
@@ -1875,6 +1925,7 @@ func _column_data(i: int) -> void:
 			for gi in g_a.size():
 				gap = minf(gap, Mountains.gap(Basins.seg_dist(pc, g_a[gi], g_b[gi]), g_v[gi], g_r[gi]))
 			var fen_k := 0.0   # how much this column is fen ground, and raised bog (Fens)
+			var pond_d := INF   # metres from the nearest pond or lake's edge (negative inside), for muddy shores
 			var bog_k := 0.0
 			for pi in ponds.size():
 				var p := ponds[pi]
@@ -1883,6 +1934,7 @@ func _column_data(i: int) -> void:
 				# Distance to water counts every pond, near or far (small spring
 				# pools too), so marsh and other placement read it right.
 				wd = minf(wd, (dp - 1.0) * pr + STREAM_HALF_WIDTH)
+				pond_d = minf(pond_d, (dp - 1.0) * pr)
 				var fen := pond_fens[pi] if any_fen else PackedFloat32Array()
 				var fen_w := 0.0
 				if not fen.is_empty():
@@ -1977,6 +2029,9 @@ func _column_data(i: int) -> void:
 					surface = peat
 					soil = 3
 					fh -= 0.5
+					# Bog iron settles under the peat where iron-rich water seeps out: in patches, a block under the three of peat.
+					if clayn.get_noise_2d(x * 0.6 - 2300.0, z * 0.6 + 900.0) > Fens.IRON_FROM:
+						soil = Fens.IRON_SOIL
 			# The mountains on top (questions 3220 to 3224): thinning soil
 			# toward the tree line, alpine meadow above it, bare rock tops.
 			if mtn_col and gap > 0.0:
@@ -2015,9 +2070,11 @@ func _column_data(i: int) -> void:
 			var rock_shelf := false
 			var shoal := 0.0
 			var reef := 0.0
+			var estuary := 0.0   # how much this coast column lies in a river or stream's mouth: mudflats (question 98803)
 			if not seas.is_empty():
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
 				var wd_inland := wd   # (the rivers', streams' and ponds' alone, for the cliffs)
+				estuary = (1.0 - smoothstep(MUD_ESTUARY_M * 0.5, MUD_ESTUARY_M, wd_inland)) * smoothstep(-0.35, 0.25, bedn.get_noise_2d(x * 0.12 + 500.0, z * 0.12))
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
 				if sdist < Basins.SEA_COAST:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
@@ -2125,8 +2182,14 @@ func _column_data(i: int) -> void:
 				water_top = maxi(ch_level, curtain)
 				if ch_kind == 3:
 					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
+					# Still water settles mud on its floor, except in the shallow ring where the shore's sand lies (question 98803).
+					if surface == VoxelDefs.SAND and ch_depth > SHALLOW_DEPTH and clayn.get_noise_2d(x * 0.7 + 3000.0, z * 0.7) > -0.2:
+						surface = _mud
 				elif ch_kind == 4:
 					surface = VoxelDefs.GRAVEL if reef > 0.3 else VoxelDefs.SAND if shoal > 0.2 or bedn.get_noise_2d(x * 0.5, z * 0.5) > -0.45 else VoxelDefs.GRAVEL
+					# Estuary mudflats: the sea's shallows at a river or stream's mouth (question 98803).
+					if estuary > 0.3 and ch_depth <= MUD_FLAT_DEPTH and reef <= 0.3 and not rock_shelf:
+						surface = _mud
 				elif ch_kind == 1 and (at_ford or bford or pool_extra >= 0.5):
 					surface = VoxelDefs.GRAVEL   # (a plunge pool's bed is scoured to gravel)
 				else:
@@ -2142,9 +2205,15 @@ func _column_data(i: int) -> void:
 				pass
 			elif beach:
 				if soil > 0:
-					surface = VoxelDefs.SAND
-					sub = VoxelDefs.SAND
+					surface = _mud if estuary > 0.3 else VoxelDefs.SAND
+					sub = surface
 					soil = 3
+			elif surface == VoxelDefs.GRASS and soil > 0 and pond_d >= 0.0 and pond_d < MUD_SHORE_M + clayn.get_noise_2d(x * 1.9 + 1500.0, z * 1.9) * 1.2 \
+					and clayn.get_noise_2d(x * 0.7 + 3000.0, z * 0.7) > -0.35:
+				# The low shore of still water: mud where the ground is wet (question 98803).
+				surface = _mud
+				sub = _mud
+				soil = 2
 			elif wd < 6.0 and soil > 0 and clayn.get_noise_2d(x, z) > -0.25:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
@@ -2164,6 +2233,13 @@ func _column_data(i: int) -> void:
 					and SaltSprings.crusted(SaltSprings.edge_dist(salts, x, z), clayn.get_noise_2d(x * 3.0, z * 3.0)):
 				surface = salt_crust
 				sub = VoxelDefs.DIRT
+			# Pale sinter round a hot spring's pool and yellow sulphur ground at its steam vents (HotSprings).
+			if ch_kind == 0 and not bar and soil > 0 and not hot_group.is_empty():
+				var hw := clayn.get_noise_2d(x * 3.0, z * 3.0)
+				if HotSprings.sinter(HotSprings.pool_dist(hot_group, x, z), hw):
+					surface = sinter_crust
+				if HotSprings.sulphur(HotSprings.vent_dist(hot_group, x, z), hw + 1.0):
+					surface = sulphur_crust
 			# Quarter-block terrain (Block, playtest notes): dry soil keeps its
 			# height to the nearest 0.5 m, the top block a half block when the
 			# ground ends halfway up it. Bare rock does too (ROCK_HALF: the rock
@@ -2200,19 +2276,27 @@ func _column_data(i: int) -> void:
 func fill_column(cc: Vector2i) -> void:
 	var col: Array = world.columns[cc]
 	var heights: PackedInt32Array = col[0]
-	var grounds: PackedByteArray = col[3]
+	var grounds: PackedInt32Array = col[3]
 	var tops: PackedInt32Array = col[4]
-	var halves: PackedByteArray = col[5]
+	var halves: PackedInt32Array = col[5]
 	var geo := Geology.noises(seed)
 	var strata: FastNoiseLite = geo[0]
 	var fold: FastNoiseLite = geo[1]
+	var belt: FastNoiseLite = geo[2]
 	var geo_ids := _geo_ids
 	var half_of: PackedInt32Array = _half_variant
 	var sd := seed
 	var moss_id := _bog_moss
 	var peat_id := _peat
+	var bog_iron_id := _bog_iron
 	var max_y := world.size_blocks.y
-	var solid: PackedByteArray = _solid   # block states are written as identity-palette bytes
+	var solid: PackedByteArray = _solid
+	# The first states are every chunk's identity palette and go in as raw
+	# bytes; any later state gets the next byte of its chunk's own short list
+	# (`ext`, `ext_pal`), which VoxelWorld turns into the chunk's palette.
+	var ident_n := BlockRegistry.IDENTITY_MAX
+	var ext := {}
+	var ext_pal: Array[PackedInt32Array] = []
 	var cols: Array[ChunkData] = []
 	for cy in world.size_chunks.y:
 		cols.append(world.chunks[Vector3i(cc.x, cy, cc.y)])
@@ -2225,6 +2309,7 @@ func fill_column(cc: Vector2i) -> void:
 		var fresh := PackedByteArray()
 		fresh.resize(VoxelDefs.CHUNK_VOLUME)
 		bufs.append(fresh)
+		ext_pal.append(PackedInt32Array())
 	var er: Dictionary = world.erratics
 	var carves: Dictionary = (col[6] as Dictionary) if col.size() > 6 else {}
 	var pools: Dictionary = (col[7] as Dictionary) if col.size() > 7 else {}
@@ -2244,13 +2329,22 @@ func fill_column(cc: Vector2i) -> void:
 			var soil := int(grounds[ci * 3 + 1])
 			var surface := int(grounds[ci * 3])
 			# Turf (grass, the moor's heath, the wildwood's leaf litter) is one block deep, on dirt; a bog's moss lies on peat.
-			var sub := VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else (peat_id if surface == moss_id else surface)
+			var turf := surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor
+			var sub := VoxelDefs.DIRT if turf else (peat_id if surface == moss_id else surface)
+			# Turf lies on topsoil (dirt), and where the soil is deep enough its lowest block is the paler subsoil (question 98801).
+			var low_y := (h - soil + 1) if turf and soil >= SUBSOIL_FROM and soil < FLOOD_SOIL else -1
+			var low := _subsoil
+			if surface == peat_id and soil == Fens.IRON_SOIL:
+				low_y = h - soil + 1   # a fen hollow's bog iron, under its peat
+				low = bog_iron_id
 			var water_top := tops[ci]
 			var half := int(halves[ci])
-			var beds := Geology.column(x, z, sd, strata, fold)
+			var beds := Geology.column(x, z, sd, strata, fold, belt)
+			# Chalk downs (Geology.chalk): the upper beds are chalk with bands of flint.
+			var chalk_in := Geology.chalk(x, z, sd, strata, fold) if beds.z == 0.0 else 0.0
 			var top := maxi(h, water_top)
 			var y_from := 0
-			if cave.is_empty() and beds.z <= 0.0:
+			if cave.is_empty() and beds.z <= 0.0 and chalk_in <= 0.0 and int(beds.w) < 8:   # (not in a coal basin: Geology.coal_rock)
 				# The limestone under a tall column (a mountain's is most of its
 				# height) in one quick run: the same blocks Geology.rock gives
 				# (limestone with its chert), without a call per block.
@@ -2275,9 +2369,14 @@ func fill_column(cc: Vector2i) -> void:
 					for y in range(0, mini(top + 1, max_y)):
 						if y >= lim0 and y <= lim1:
 							continue
-						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub, beds, geo_ids, half_of)
+						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub if y != low_y else low, beds, geo_ids, half_of, 0.0)
 						var cy := y >> 4
-						bufs[cy][ci + (y & 15) * 256] = m
+						var b := m
+						if m >= ident_n:
+							b = _ext_byte(ext, ext_pal, cy, m)
+							if b < 0:
+								continue
+						bufs[cy][ci + (y & 15) * 256] = b
 						non_air[cy] += 1
 						if solid[m] == 1:
 							opaque[cy] += 1
@@ -2289,45 +2388,78 @@ func fill_column(cc: Vector2i) -> void:
 				elif y > h:
 					m = VoxelDefs.WATER
 				elif y > h - soil:
-					m = (half if half != 0 else surface) if y == h else sub
+					m = (half if half != 0 else surface) if y == h else (low if y == low_y else sub)
 				else:
-					m = Geology.rock(x, y, z, sd, beds, geo_ids, h)
+					m = Geology.rock(x, y, z, sd, beds, geo_ids, h, chalk_in)
 					if y == h and half == ROCK_HALF and half_of[m] != 0:
 						m = half_of[m]
 				if not cave.is_empty() and y <= h:
 					var cm := Caves.cave_block(x, y, z, sd, cave, h, cave_ids, cave_ch)
 					if cm == VoxelDefs.AIR or cm >= BlockRegistry.IDENTITY_MAX:
 						if pools.is_empty() or y > int(pools.get(ci, -1)):
-							continue   # formations are shapes outside the identity palette: Caves.stamp lays them
+							continue   # formations (shapes past the identity palette) are laid by Caves.stamp
 						m = VoxelDefs.WATER   # a still cave pool (question 666)
 					elif cm > 0:
 						m = cm
 				var cy := y >> 4
-				bufs[cy][ci + (y & 15) * 256] = m
+				var b := m
+				if m >= ident_n:
+					b = _ext_byte(ext, ext_pal, cy, m)
+					if b < 0:
+						continue
+				bufs[cy][ci + (y & 15) * 256] = b
 				non_air[cy] += 1
 				if solid[m] == 1:
 					opaque[cy] += 1
 			var e = er.get(Vector2i(x, z))
 			if e != null:
-				var span: Vector2i = e
+				var span: Vector3i = e   # first y, last y, block state (granite, or the local rock of a boulder)
 				for y in range(span.x, mini(span.y + 1, max_y)):
 					var cy := y >> 4
 					var bi := ci + (y & 15) * 256
+					var nb: int = span.z
+					if nb >= ident_n:
+						nb = _ext_byte(ext, ext_pal, cy, span.z)
+						if nb < 0:
+							continue
 					var old: int = bufs[cy][bi]
+					if old >= ident_n:
+						old = ext_pal[cy][old - ident_n]
 					if old == VoxelDefs.AIR:
 						non_air[cy] += 1
 					if solid[old] == 1:
 						opaque[cy] -= 1
-					bufs[cy][bi] = VoxelDefs.GRANITE
-					if solid[VoxelDefs.GRANITE] == 1:
+					bufs[cy][bi] = nb
+					if solid[span.z] == 1:
 						opaque[cy] += 1
 	for k in cols.size():
 		cols[k].blocks = bufs[k]
+		cols[k].gen_extra = ext_pal[k]
 		cols[k].blocks_shared = false
 		cols[k].micro = {}
 		cols[k].version += 1
 		cols[k].non_air = non_air[k]
 		cols[k].opaque_full = opaque[k]
+
+
+## The byte of block state m (past the identity palette) in chunk cy of a
+## column being filled: its place in that chunk's short list `pal[cy]`,
+## added the first time (`ext` remembers it). -1 when the chunk's palette is
+## full (255 entries; the generator writes a handful past the identity
+## palette). Static and touching only what it is given: fill_column's workers.
+static func _ext_byte(ext: Dictionary, pal: Array[PackedInt32Array], cy: int, m: int) -> int:
+	var key := (cy << 16) | m
+	var b: Variant = ext.get(key)
+	if b != null:
+		return b
+	var list: PackedInt32Array = pal[cy]
+	var n := BlockRegistry.IDENTITY_MAX + list.size()
+	if n >= ChunkData.SUBDIV:
+		return -1
+	list.append(m)
+	pal[cy] = list
+	ext[key] = n
+	return n
 
 
 ## Chert in the limestone: hash3's low 16 bits below this (the same test as
@@ -2338,14 +2470,14 @@ const CHERT_BELOW := 2294
 ## One block of a column without caves or a volcanic field, as fill_column's
 ## own loop makes it (the blocks round the quick limestone run).
 static func _fill_block(x: int, y: int, z: int, sd: int, h: int, soil: int, half: int, surface: int, sub: int,
-		beds: Vector3, geo_ids: PackedInt32Array, half_of: PackedInt32Array) -> int:
+		beds: Vector4, geo_ids: PackedInt32Array, half_of: PackedInt32Array, chalk_in: float) -> int:
 	if y == 0:
 		return VoxelDefs.BEDROCK
 	if y > h:
 		return VoxelDefs.WATER
 	if y > h - soil:
 		return (half if half != 0 else surface) if y == h else sub
-	var m := Geology.rock(x, y, z, sd, beds, geo_ids, h)
+	var m := Geology.rock(x, y, z, sd, beds, geo_ids, h, chalk_in)
 	if y == h and half == ROCK_HALF and half_of[m] != 0:
 		m = half_of[m]
 	return m
@@ -2385,10 +2517,10 @@ func gen_block(x: int, y: int, z: int) -> int:
 		return VoxelDefs.AIR
 	var ci := (x & 15) + (z & 15) * 16
 	var e = null if _ignore_erratics else world.erratics.get(Vector2i(x, z))
-	if e != null and y >= (e as Vector2i).x and y <= (e as Vector2i).y:
-		return VoxelDefs.GRANITE
+	if e != null and y >= (e as Vector3i).x and y <= (e as Vector3i).y:
+		return (e as Vector3i).z
 	var h: int = (col[0] as PackedInt32Array)[ci]
-	var gr: PackedByteArray = col[3]
+	var gr: PackedInt32Array = col[3]
 	if y == 0:
 		return VoxelDefs.BEDROCK
 	if y > h:
@@ -2406,13 +2538,19 @@ func gen_block(x: int, y: int, z: int) -> int:
 	var surface := int(gr[ci * 3])
 	if y > h - soil:
 		if y == h:
-			var hv := int((col[5] as PackedByteArray)[ci])
+			var hv: int = (col[5] as PackedInt32Array)[ci]
 			return hv if hv != 0 else surface
-		return VoxelDefs.DIRT if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor else (_peat if surface == _bog_moss else surface)
+		if surface == VoxelDefs.GRASS or surface == _heath or surface == _forest_floor:
+			return _subsoil if soil >= SUBSOIL_FROM and soil < FLOOD_SOIL and y == h - soil + 1 else VoxelDefs.DIRT
+		if surface == _peat and soil == Fens.IRON_SOIL and y == h - soil + 1:
+			return _bog_iron
+		return _peat if surface == _bog_moss else surface
 	if _geo_main.is_empty():
 		_geo_main = Geology.noises(seed)
-	var r := Geology.rock(x, y, z, seed, Geology.column(x, z, seed, _geo_main[0], _geo_main[1]), _geo_ids, h)
-	if y == h and int((col[5] as PackedByteArray)[ci]) == ROCK_HALF and _half_variant[r] != 0:
+	var beds := Geology.column(x, z, seed, _geo_main[0], _geo_main[1], _geo_main[2])
+	var chalk_in := Geology.chalk(x, z, seed, _geo_main[0], _geo_main[1]) if beds.z == 0.0 else 0.0
+	var r := Geology.rock(x, y, z, seed, beds, _geo_ids, h, chalk_in)
+	if y == h and (col[5] as PackedInt32Array)[ci] == ROCK_HALF and _half_variant[r] != 0:
 		return _half_variant[r]
 	return r
 
@@ -2428,32 +2566,28 @@ func _wdist(x: int, z: int) -> float:
 
 ## Erratic boulders of region r: one chance per 40 m cell, kept wholly
 ## inside the region so a region's boulders never reach a column of another.
+## Granite wherever they stand (carried in from elsewhere), in varied shapes
+## and sizes (Block, 2026-12-27; MarkerStones.lay_blob).
 func _place_erratics(r: Vector2i) -> void:
 	var cell := 40
 	var w := world.size_blocks.x
 	var d := world.size_blocks.z
 	var lo := r * REGION
 	var hi := Vector2i(mini(lo.x + REGION, w), mini(lo.y + REGION, d))
+	var classes: Array = MarkerStones.cfg().get("erratics", {}).get("classes", [])
+	var reach := MarkerStones.reach_of(classes)
 	for gz in range(floori(float(lo.y) / cell), ceili(float(hi.y) / cell)):
 		for gx in range(floori(float(lo.x) / cell), ceili(float(hi.x) / cell)):
 			if hash3(gx, 1, gz, seed) > 0.6:
 				continue
 			var x := gx * cell + 4 + int(hash3(gx, 2, gz, seed) * (cell - 8))
 			var z := gz * cell + 4 + int(hash3(gx, 3, gz, seed) * (cell - 8))
-			if x < lo.x or z < lo.y or x + 1 >= hi.x or z + 1 >= hi.y:
+			if x - reach < lo.x or z - reach < lo.y or x + reach >= hi.x or z + reach >= hi.y:
 				continue
 			if _wdist(x, z) < 5.0:
 				continue
-			var base := _surface(x, z)
-			var tall := 1 + int(hash3(gx, 4, gz, seed) * 2.0)
-			for dz in 2:
-				for dx in 2:
-					var own := _surface(x + dx, z + dz)
-					var b := mini(own, base)
-					if own == b and gen_is_half(x + dx, own, z + dz):
-						b -= 1   # the boulder replaces a half-height top block
-					if b + 1 <= base + tall:
-						world.erratics[Vector2i(x + dx, z + dz)] = Vector2i(b + 1, base + tall)
+			MarkerStones.lay_blob(self, classes, Vector2i(x, z), gx, gz, seed + MarkerStones.SALT + 2, VoxelDefs.GRANITE)
+	MarkerStones.place_boulders(self, r)   # boulders of the local rock (Block, 2026-12-27)
 
 
 

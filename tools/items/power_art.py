@@ -763,24 +763,25 @@ SHEET_V = 0.008
 
 
 def copper_bar():
-    """A copper ingot drawn out under the trip hammer into a square bar,
-    about 1.5 cm across and 22 cm long (0.5 kg), along Z: facets of the
-    hammer's blows along it, its ends rounded off (Block, question 1901 (b))."""
+    """A bar of metal (0.5 kg) about 11 cm long, 3.5 cm wide and 2 cm thick,
+    along Z: cast or beaten into a stout ingot bar with sloping sides and ends,
+    its top face mottled by the hammer (Block, question 1901 (b); made more
+    like an ingot at Block's look, 2026-12-27: "The bars should look more like
+    ingots")."""
     g = Grid(BAR_V)
-    n = 44
-    for k in range(n):
-        end = k in (0, n - 1)
-        for i in range(3):
-            for j in range(3):
-                corner = i != 1 and j != 1
-                if end and corner:
-                    continue
-                if j == 2 and i == 1:
-                    col = CU_L if (k // 3) % 2 else CU   # the hammered top face, blow by blow
-                elif corner:
+    n = 22
+    for j, (w, cut) in enumerate([(7, 0), (7, 0), (5, 1), (5, 1)]):   # sloping sides and ends, layer by layer
+        x0 = (7 - w) // 2
+        for k in range(cut, n - cut):
+            for i in range(x0, x0 + w):
+                edge = i in (x0, x0 + w - 1) or k in (cut, n - 1 - cut)
+                h = abs((i * 73856093) ^ (k * 19349663) ^ (j * 83492791)) % 11
+                if j == 3:
+                    col = CU_LD if (h % 3 == 0 and not edge) else CU   # the hammered top (CU_LD, which reads as the metal in iron too)
+                elif edge and j == 0:
                     col = CU_D
                 else:
-                    col = CU
+                    col = CU_D if h == 0 else CU
                 g.c[(i, j, k)] = pick(col, (i, j, k))
     return g
 
@@ -890,7 +891,7 @@ def copper_nails():
             g.box(p0, (p0[0] + 0.004, y + 0.004, p0[2] + 0.004), CU if t < 13 else CU_D)
         e = -0.034
         h0 = (x + e, y - 0.002, z - 0.004) if along_x else (x - 0.004, y - 0.002, z + e)
-        g.box(h0, (h0[0] + (0.004 if along_x else 0.012), y + 0.008, h0[2] + (0.012 if along_x else 0.004)), CU_L)   # the head
+        g.box(h0, (h0[0] + (0.004 if along_x else 0.012), y + 0.008, h0[2] + (0.012 if along_x else 0.004)), CU)   # the head, the same metal (filed-bright heads read gold in iron, Block, 2026-12-27)
     return g
 
 

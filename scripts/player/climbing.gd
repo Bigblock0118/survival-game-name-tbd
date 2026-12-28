@@ -25,6 +25,8 @@ static func refuse(a: GameAuthority, pid: int) -> String:
 		return ""
 	if a.players[pid].has("hauling"):
 		return "Unhitch the hauler before you climb."
+	if Lifting.is_lifting(a, pid):
+		return "Set the %s down before you climb." % Lifting.name_of(Lifting.held(a, pid))
 	return ""
 
 

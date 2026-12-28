@@ -80,6 +80,12 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 				return Embers.catch_ember(a, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
 				return Embers.light(a, pid, int(target["id"]), fe, addr)
+			if Bloomery.wants(item, fe):
+				return Bloomery.use(a, pid, int(target["id"]), fe, addr)   # bloomery: clay courses, tuyere, ore (Block, 2026-12-27)
+			if Forge.wants(item, fe):
+				return Forge.use(a, pid, int(target["id"]), fe, addr)   # forge hearth: stone or brick courses, tuyere, hood (question 99801)
+			if OreRoasting.wants(item, fe):
+				return OreRoasting.put_in(a, pid, int(target["id"]), fe, addr)   # iron ore roasting in the fire (question 98703)
 			if Kiln.wants(item, fe):
 				return Kiln.use(a, pid, int(target["id"]), fe, addr)   # updraft kiln: bricks, sealing clay, pots and limestone (2026-12-22)
 			if Oven.wants(item, fe):
@@ -112,6 +118,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if fe.get("type", "") == "vessel":
 			if SoakingJars.lidded(fe):
 				return a._fail(pid, SoakingJars.refuse_lidded(fe))   # the lid is on (question 3534 (b))
+			if item == "meadowsweet_tops" and Liquids.kind(fe["stack"]) in ["mead", "berry_must", "meadwort", "flower_must", "flower_mead", "berry_mead"]:
+				return BerryMead.stir_tops(a, pid, int(target["id"]), fe, addr)
 			if SoakingJars.wants_bark(item, fe):
 				return SoakingJars.add_bark(a, pid, int(target["id"]), fe, addr)   # oak bark steeped into tan liquor
 			if SoakingJars.wants_soak(item, fe):
@@ -158,7 +166,7 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 	if TallGrass.placing_blocked(a, item, target):
 		return a._fail(pid, "Tall grass grows here: pull or cut it first.")   # Kyle, 2026-12-20
 	if SoftGround.placing_blocked(a, item, target):
-		return a._fail(pid, "The bog is too soft to build on.")   # Block, question 2504
+		return a._fail(pid, "The ground is too soft to build on (bog or mud).")   # Block, question 2504
 	if Traps.is_trap_item(item):
 		return Traps.set_trap(a, pid, addr, target)
 	if Storage.wants_pit(a, pid, item, target):

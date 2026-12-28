@@ -60,11 +60,14 @@ var chunks := {}
 ##   blocks, and the hill share (0-255). Soil reads its traits from these
 ##   (Block, Q54).
 var columns := {}
-## Erratic boulders from the generator: block column Vector2i(x, z) ->
-## Vector2i(first y, last y) of granite, written when the column is filled.
+## Boulders from the generator: block column Vector2i(x, z) ->
+## Vector3i(first y, last y, block state): granite for the erratics, the
+## local rock for a rock boulder (MarkerStones.place_boulders); written when
+## the column is filled.
 var erratics := {}
 ## The generator that made this world, kept to fill chunk columns on demand.
 var gen: WorldGenerator = null
+var filling_dams := {}   # chunk column -> {pool id: upstream seed}, independent of column storage
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
 var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
 var flow_version := 0  # bumped by mark_flow_changed
@@ -85,6 +88,13 @@ const GEN_STAMP_UP := 8
 ## finishes its job (`_end_async`), so no column is ever filled twice.
 var _async_fill := {}
 var _async_jobs: Array = []
+## A region step that must not run beside fill workers (they read what it
+## writes) lets them run out for up to this many calls, a frame each, before
+## it waits for them in its frame (`fills_quiet`; walking into new land on
+## Low, 2026-12-28: waiting for a batch at once held frames up to ~110 ms).
+const FILL_HOLD_CALLS := 20
+var _fill_hold_calls := 0   # calls `fills_quiet` has answered false in a row
+var _fill_hold_frame := -1   # the frame it last did (renderer batches are held back while recent)
 const CARVE_BUDGET_US := 2000   # time a frame spends looking for a carving's rock face (_carve_next)
 const REGION_OFF_WAY := 4.0   # in the background queue's order a metre off a moving player's way counts as this many along it
 const REGION_WAY_STEP_M := 64.0   # queue_regions_near looks along a moving player's way in steps of this
@@ -172,7 +182,7 @@ var _half := PackedInt32Array()          # BlockRegistry half_base: half-height 
 var _half_top := PackedInt32Array()      # BlockRegistry half_top: what fills a half block's upper half (air, or water on a bed)
 var _step := PackedByteArray()           # BlockRegistry step: how a piece stands over a half-height step (HalfSteps)
 var _sill := PackedFloat32Array()        # BlockRegistry sill: a door's threshold box over a step, 6 floats per state
-var _uniform := {}                       # block state -> shared PackedByteArray for uniform chunks
+var _uniform := {}                       # byte -> shared PackedByteArray for uniform chunks
 
 
 ## Generate a world from the seed. Only the generator's per-column data, the
@@ -204,6 +214,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	_pack_size = 0
 	_pack_from = []
 	water_over.clear()
+	filling_dams.clear()
 	spills.clear()
 	erratics.clear()
 	filled.clear()
@@ -327,6 +338,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	Camps.stamp(self, [cc])
 	CaveCamps.stamp(self, [cc])
 	OldSites.stamp(self, [cc])
+	Ruins.stamp(self, [cc])
 	SettlementSites.stamp(self, [cc])   # band camps' lean-tos (settlements)
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)
@@ -436,6 +448,33 @@ func prefill_poll(wait := false) -> bool:
 		else:
 			i += 1
 	return _async_jobs.is_empty()
+
+
+## For a step that must not run beside fill workers: true when none are
+## running (finished ones are ended here, as `prefill_poll` does). While some
+## are, false, and the renderer starts no new batch (`fills_held`), so the
+## running ones end within a few frames and the step goes on next frame
+## without waiting; after FILL_HOLD_CALLS such calls in a row it waits for
+## them, as before. Only when to go on changes, never what is made.
+func fills_quiet() -> bool:
+	if prefill_poll():
+		_fill_hold_calls = 0
+		_fill_hold_frame = -1
+		return true
+	_fill_hold_calls += 1
+	if _fill_hold_calls > FILL_HOLD_CALLS:
+		prefill_poll(true)
+		_fill_hold_calls = 0
+		_fill_hold_frame = -1
+		return true
+	_fill_hold_frame = Engine.get_process_frames()
+	return false
+
+
+## True while a step is waiting on `fills_quiet` (asked this frame or the
+## last): the renderer then starts no new fill batch.
+func fills_held() -> bool:
+	return _fill_hold_frame >= 0 and Engine.get_process_frames() - _fill_hold_frame <= 1
 
 
 func _end_async(job: Dictionary) -> void:
@@ -589,10 +628,20 @@ func refresh_tables() -> void:
 	_sill = BlockRegistry.tables()["sill"]
 
 
-## A chunk the generator just wrote: identity palette, no data, and a uniform
-## chunk shares one array per block state (most of the sky is all air).
+## A chunk the generator just wrote: the identity palette and the states past
+## it the generator wrote there (`gen_extra`), no data, and a uniform chunk
+## shares one array per byte (most of the sky is all air; the bytes mean the
+## same in every chunk only up to the identity palette, but each chunk reads
+## them through its own palette).
 func _after_generate(c: ChunkData) -> void:
-	c.reset_palette(BlockRegistry.tables()["identity"])
+	var ident: PackedInt32Array = BlockRegistry.tables()["identity"]
+	if c.gen_extra.is_empty():
+		c.reset_palette(ident)
+	else:
+		var pal := ident.duplicate()
+		pal.append_array(c.gen_extra)
+		c.reset_palette(pal)
+		c.gen_extra = PackedInt32Array()
 	c.data = {}
 	c.modified = false
 	c.blocks_shared = false
@@ -615,8 +664,8 @@ func has_column_data() -> bool:
 ## Store one chunk column's generator data (see `columns`). The arrays are
 ## kept as given: pass copies of anything a worker still holds.
 func set_column(cc: Vector2i, heights: PackedInt32Array, wdists: PackedFloat32Array,
-		flows: PackedVector2Array, grounds: PackedByteArray, tops: PackedInt32Array,
-		halves: PackedByteArray) -> void:
+		flows: PackedVector2Array, grounds: PackedInt32Array, tops: PackedInt32Array,
+		halves: PackedInt32Array) -> void:
 	if not _async_jobs.is_empty():
 		prefill_poll(true)   # fill workers read `columns` (see `_chunk_raw`)
 	# Pools behind dams keep their raised water when a column comes back
@@ -703,7 +752,7 @@ func base_water_surface(x: int, z: int) -> int:
 ## The generator's own current at (x, z), under any dam pool.
 func base_flow_at(x: int, z: int) -> Vector2:
 	var o = _base_over(x, z)
-	return flow_at(x, z) if o == null else (o as Array)[3]
+	return column_flow(x, z) if o == null else (o as Array)[3]
 
 
 func _base_over(x: int, z: int) -> Variant:
@@ -896,6 +945,17 @@ func wdist(x: int, z: int) -> float:
 
 ## Generator current at column (x, z) in m/s (x, z); zero where not loaded.
 func flow_at(x: int, z: int) -> Vector2:
+	var v := column_flow(x, z)
+	if filling_dams.is_empty() or v == Vector2.ZERO:
+		return v
+	var cc := Vector2i(x >> 4, z >> 4)
+	if filling_dams.has(cc):
+		return Dams.downstream_flow(self, Vector2i(x, z), v, filling_dams[cc])
+	return v
+
+
+## Record this unscaled current when a pool covers the channel.
+func column_flow(x: int, z: int) -> Vector2:
 	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return Vector2.ZERO
@@ -922,7 +982,7 @@ func wet_over(c: Array, i: int, top: int) -> bool:
 		return true
 	if top < 0 or top != h:
 		return false
-	var hv := int((c[5] as PackedByteArray)[i])
+	var hv: int = (c[5] as PackedInt32Array)[i]
 	return hv != 0 and hv < _half_top.size() and _half_top[hv] == VoxelDefs.WATER
 
 
@@ -941,7 +1001,7 @@ func soil_at(x: int, z: int) -> Vector3i:
 	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return Vector3i(-1, -1, -1)
-	var gr: PackedByteArray = c[3]
+	var gr: PackedInt32Array = c[3]
 	var i := ((x & 15) + (z & 15) * 16) * 3
 	return Vector3i(gr[i], gr[i + 1], gr[i + 2])
 
@@ -1108,9 +1168,13 @@ func step_regions(budget_ms: float) -> void:
 		_carve_next(false, mini(CARVE_BUDGET_US, int(budget_ms * 1000.0)))
 		return
 	if gen.job_region() == null:
+		# Fill workers read what a new region lays out: start it once they
+		# have run out, not by waiting for them in this frame.
+		if not _region_queue.is_empty() and not fills_quiet():
+			return
 		while not _region_queue.is_empty():
 			var r: Vector2i = _region_queue.pop_front()
-			prefill_poll(true)   # fill workers read what a new region lays out
+			prefill_poll(true)   # none running by now (fills_quiet); kept for safety
 			if gen.start_region(r):
 				return   # its workers run from now on
 		return
@@ -1224,9 +1288,13 @@ func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
 		_flush_carvings()
 
 
-## The chunk columns a carving search around outcrop `oc` reads.
+## The chunk columns a carving search around outcrop `oc` reads: the search
+## goes ring by ring over a square (Carvings.find_face_some), reading up to 2
+## blocks past it, so every column the square touches, not a disc (the disc
+## left its corners to be filled on the main thread mid-search, 20 ms a
+## column; walking into new land on Low, 2026-12-28).
 func _carve_columns(oc: Vector2) -> Array:
-	return columns_near(Vector3(oc.x, 0.0, oc.y), Carvings.search_m() + 2)
+	return Carvings.search_columns(self, oc)
 
 
 ## True when every region the search around this outcrop reads is made (so
@@ -1258,6 +1326,11 @@ func _carve_next(now := false, budget_us := CARVE_BUDGET_US) -> void:
 		for cc in item["cols"]:
 			if _async_fill.has(cc):
 				return   # still being filled
+		# Making a column's chunks waits for any fill workers running (they
+		# read the chunks dictionary): start the fill once they have run out.
+		for cc in item["cols"]:
+			if not chunks.has(Vector3i(cc.x, 0, cc.y)) and not fills_quiet():
+				return
 		if prefill_start(item["cols"]) > 0:
 			return   # started now (or dropped as far terrain since and started again)
 	if not item.has("search"):

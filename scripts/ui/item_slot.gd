@@ -171,6 +171,8 @@ func _draw() -> void:
 func _draw_icon(d: Dictionary, id: String, st: Dictionary, r: Rect2) -> void:
 	# A painted icon from data/textures.json wins; otherwise the drawn placeholder.
 	var tex := BlockTextures.icon(ItemDefs.look_id(st) if not st.is_empty() else id)   # a flint nodule, an obsidian blade
+	if BerryMead.flavoured(st):
+		tex = BlockTextures.icon("meadwort")
 	if tex != null:
 		var side := minf(r.size.x, r.size.y) + 4.0
 		draw_texture_rect(tex, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false)

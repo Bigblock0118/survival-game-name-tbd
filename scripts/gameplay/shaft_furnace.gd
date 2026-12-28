@@ -101,6 +101,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if is_shaft(item):
 		return _stack_on(a, pid, id, e, addr)
 	var sc := Smelting.cfg()
+	if Bloomery.is_iron(st):
+		return a._fail(pid, "Iron won't melt down in a shaft furnace: no fire you can build gets it that hot.")   # the bloomery, 2026-12-27
 	var metal := metal_of(item)
 	if metal == "" and (sc["refuse"] as Dictionary).has(item):
 		return a._fail(pid, str(sc["refuse"][item]))
@@ -183,7 +185,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 			continue
 		var got := float(ch["cu"])
 		var had := float(sh.get("pool", 0.0))
-		sh["pool_q"] = (float(sh.get("pool_q", 50.0)) * had + float(ch["q"]) * got) / maxf(had + got, 0.0001)
+		sh["pool_q"] = (float(sh.get("pool_q", 50.0)) * had + float(ch["q"]) * CoalFuel.sulphur_mult(e) * got) / maxf(had + got, 0.0001)   # (raw coal's sulphur)
 		sh["pool"] = had + got
 		charge.remove_at(i)
 	var lot := Smelting.lot_kg()

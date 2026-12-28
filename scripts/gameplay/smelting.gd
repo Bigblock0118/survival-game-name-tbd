@@ -217,6 +217,8 @@ static func add_charge(a: GameAuthority, pid: int, id: int, e: Dictionary, addr:
 	var item: String = st["item"]
 	if ToolDefs.is_tool_item(item) and remelt_metal(st) != "":
 		return a._fail(pid, "A finished bronze tool cannot go into the crucible. Use an ingot, bar or sheet.")
+	if Bloomery.is_iron(st):
+		return a._fail(pid, "Iron won't melt in a crucible: no fire you can build gets it that hot. Work it hot at the anvil stone instead.")   # the bloomery, 2026-12-27
 	if tin_of(item) <= 0.0 and (c["refuse"] as Dictionary).has(item):
 		return a._fail(pid, str(c["refuse"][item]))
 	var cr := crucible_of(e)
@@ -342,6 +344,8 @@ static func blasting(a: GameAuthority, e: Dictionary) -> bool:
 
 ## How much faster the blast burns the fire's fuel.
 static func burn_mult(a: GameAuthority, e: Dictionary) -> float:
+	if Bloomery.complete(e):
+		return 1.0   # a bloomery's own air sets how fast it burns (Bloomery.burn_mult)
 	return (float(cfg()["blast_burn"]) if blasting(a, e) else 1.0) * Furnace.burn_mult(e)
 
 
@@ -351,13 +355,15 @@ static func target_c(a: GameAuthority, e: Dictionary) -> float:
 	var t := float(c["ambient_c"])
 	match str(e["stage"]):
 		"kindling", "fuel":
-			t = lerpf(float(c["wood_c"]), float(c["charcoal_c"]), clampf(float(e.get("coal", 0.0)), 0.0, 1.0)) + Furnace.heat_bonus(e)
+			t = CoalFuel.fuel_c(e, c) + Furnace.heat_bonus(e)   # (coke burns hotter: question 100603)
 		"embers":
 			t = float(c["embers_c"])
 	if blasting(a, e) and t > float(c["ambient_c"]):
 		t += float(c["blast_c"]) * Furnace.blast_mult(e)
 		if PotBellows.hot(a, e):
 			t += PotBellows.hot_c()   # pot bellows blow hotter than a hand bellows (Block, question 3972)
+		if Machines.iron_fan_blowing(a, e):
+			t += float(Machines.cfg("fan").get("iron_c", 80.0))   # the iron fan hotter still (Block, 2026-12-27)
 	return t
 
 
@@ -406,7 +412,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 				continue
 			var got := float(ch["cu"])
 			var had := float(cr.get("pool", 0.0))
-			cr["pool_q"] = (float(cr.get("pool_q", 50.0)) * had + float(ch["q"]) * got) / maxf(had + got, 0.0001)
+			cr["pool_q"] = (float(cr.get("pool_q", 50.0)) * had + float(ch["q"]) * CoalFuel.sulphur_mult(e) * got) / maxf(had + got, 0.0001)   # (raw coal's sulphur)
 			cr["pool"] = had + got
 			MeltControl.add_dross(cr, str(ch["item"]), got)   # ore leaves dross on the melt (question 4411)
 			charge.remove_at(i)

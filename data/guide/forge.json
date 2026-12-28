@@ -1,0 +1,26 @@
+{
+	"_about": "Field guide page for the smith's forge, the anvils and the wooden fan (Block, questions 99801 to 99807, 2026-12-27). Keep it in step with Forge, Anvils, IronHeat, Machines (kind fan, the trip hammer on iron) and data/metal.json's forge and iron_heat entries.",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "forge",
+					"title": "The forge, anvils and working iron hot",
+					"text": [
+						"Copper and bronze can be forged beside any fire. Iron needs more: a forge hearth with a blower going, and an anvil to work it on.",
+						"[b]The hearth.[/b] On a cold, bare fire pit with open ground round it and headroom above, right-click a {item:stone_block|cut-stone block} or a {item:brick_block|fired-brick block} for each course: three courses, all of one kind, make a waist-high hearth round the pit. Right-click a fired {item:tuyere} through its side, then raise the hood over the back with two more blocks. The pit stays the fire, burning in the bowl at the top.",
+						"[b]Heat.[/b] Light the fire and feed it {item:charcoal}, which burns far hotter than wood. Iron only comes to a working heat with a blower going at the tuyere: a hand bellows, {entry:pot_bellows|pot bellows}, mill bellows or the wooden fan.",
+						"[b]The wooden fan.[/b] Build a {item:fan_blower|wooden fan} ({recipe:fan_blower}) and set it down with its spout to the forge. Hold E to crank it, a steady blast as hot as pot bellows. Belt it to a mill shaft or put it in gear with a mill's drive and it turns by itself while the fire burns, so no one has to crank.",
+						"[b]The iron fan.[/b] Once you can forge iron sheet, rivet one into the case of an {item:iron_fan|iron fan} ({recipe:iron_fan}). It works like the wooden fan, cranked or belted, but its tight case blows a hotter blast.",
+						"[b]Anvils.[/b] Peck a granite or basalt slab flat and grind its face true into a {item:stone_anvil|stone anvil} ({recipe:stone_anvil_granite}). Set it down beside the forge and lay hot work on its face. Later beat six {item:iron_bloom|iron blooms} together on it into an {item:iron_anvil|iron anvil} on a stump ({recipe:iron_anvil}): work on iron takes fewer blows and comes out better.",
+						"[b]Reading the glow.[/b] An iron piece has a heat of its own, shown by its glow and on the target line. Each heating turn brings it toward the forge's heat; each hammer blow cools it, and it cools in the air too. Hammered below a red heat it cracks and gathers flaws; left in a roaring fire too long it burns, throwing white sparks. Both cost the finished piece quality.",
+						"[b]Back into the fire.[/b] When the glow dulls to red, hold left mouse on it with an empty hand to put it back in the fire for a heat, then take up the hammer again. Smith's tongs carried halve the blows, so it cools less between heats.",
+						"[b]The trip hammer.[/b] A mill's trip hammer draws iron bars into sheet and beats blooms into bars, but only with a forge hearth burning, blown, right beside it: iron goes under it hot.",
+						"[b]Taking it down.[/b] Hold E on a cold forge with no fuel in it: every block and the tuyere come back whole. Hold E on an anvil with no work on it to pick it up."
+					]
+				}
+			]
+		}
+	]
+}

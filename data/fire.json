@@ -57,10 +57,14 @@
 		"billet": "fuel",
 		"firewood": "fuel",
 		"driftwood": "fuel",
-		"charcoal": "fuel"
+		"charcoal": "fuel",
+		"coal": "fuel",
+		"coke": "fuel"
 	},
 	"_charcoal_fuel_about": "Charcoal as fuel (Block, question 287): charcoal is a fuel piece like raw timber. It burns as the 'charcoal' material (data/materials.json: hot and slow), and a right-click puts in a handful (charcoal_handful pieces) at a time. A fire's coal share (coal, the share of its burning time from charcoal) cuts its smoke: smoke from a fire is (1 - coal_smoke_cut x coal) as thick, for racks (Smoking) and for a room's smoke (Smokehouses.indoor_smoke).",
 	"charcoal_handful": 6,
+	"_coal_fuel_about": "Coal and coke (Block, 2026-12-28, question 100603: \"heat, smelting, forging, and coke\"; how the two differ is Claude's reading, open to Block or Kyle; CoalFuel). Both are fuels with a fuel_material, so they count in a fire's coal share like charcoal: the charcoal heat, the reducing bed for ore, the forge's heat. A fuel item's handful is how many pieces a right-click puts on (charcoal_handful when it has none). Raw coal (items with sulphurous) keeps its smoke (it doesn't count toward coal_smoke_cut), and smelting on it loses sulphur_q_loss of the metal's quality times the fire's raw coal share (the crucible's pool, the shaft furnace's cakes, the bloomery's bloom). Coke adds coke_c to the heat the fire drives a crucible, furnace or bloomery toward, times its share. Coke is baked in a finished kiln: coal set in the cold chamber (kiln_bakes_to on the item) and held at coke_level heat or more for coke_hours gives coke_per_coal coke a lump. bank_coal is the share of stream-bank and gravel-bar cobbles inside a coal basin that are washed-down coal lumps instead (question 100602 (a)). First-draft numbers, as built until a playtest.",
+	"coal_fuel": {"sulphur_q_loss": 0.25, "coke_c": 60.0, "coke_hours": 8.0, "coke_level": 1.0, "coke_per_coal": 1, "bank_coal": 0.35},
 	"coal_smoke_cut": 0.8,
 	"_hearth_about": "A hearth (Block, question 163: shale split into flat slabs for hearths and paving): a fire laid on shale paving keeps its embers hearth_embers_mult times longer, the stone holding the heat (first draft).",
 	"hearth_embers_mult": 1.5,
@@ -87,7 +91,7 @@
 	"_burns_about": "Standing in a fire burns you (asked for by Kyle, 2026-12-20; FireBurns; first-draft numbers, question 1050). A lit fire costs a player whose feet are within radius_m of it across the ground (and from below_m under its base to above_m over it, so stepping over a fire pit doesn't count) per_hour health a game hour by its stage, times how hot its wood burns (heat_v over ref_heat_value, clamped to heat_min..heat_max, like the warmth). A wild fire (spread) burns within spread.hurt_m at the fuel rate. Health is 0-100 and a game minute is 2 real seconds: in a fire on fuel you are dead in about 20 real seconds. Health lost this way kills as burns, and you heal from it as from any other harm.",
 	"_drop_clear_about": "Items never lie on a lit fire (Block, 2026-12-24, the Stone Age playtest's finding 26; FireClear): a dropped or spawned item that would land within drop_clear_m of a lit campfire's middle (across the ground, at about its height) slides off to just past that, and a tidy ground spot that close isn't offered. Wild fires are left alone. First-draft number, as built until a playtest.",
 	"drop_clear_m": 0.8,
-	"burns": {"radius_m": 0.55, "below_m": 0.4, "above_m": 1.0, "per_hour": {"tinder": 120.0, "kindling": 420.0, "fuel": 600.0, "embers": 240.0}},
+	"burns": {"radius_m": 0.55, "below_m": 0.4, "above_m": 1.0, "per_hour": {"tinder": 120.0, "kindling": 420.0, "fuel": 600.0, "embers": 240.0}, "vent_per_hour": 300.0, "_vent_about": "Health a game hour that standing on a hot spring's steam vent costs (HotSprings.hurt_players; Block, question 98301 (a)): about 5 a game minute, so a few seconds on the yellow ground hurts and a long stand kills."},
 
 	"_fuel_look_about": "How a burning fire shows the wood it has left (Block, 2026-12-22, question 2302; FireMeshes, Fires.fuel_band): with at least full_h game hours of wood burning it is drawn well loaded (a teepee of charred wood on the logs), below low_h it is nearly gone (no logs, flames low_flame as tall, light low_light as far), in between half burned. At low_h left, players within 12 m are told it is burning low.",
 	"fuel_look": {"low_h": 0.25, "full_h": 2.0, "low_flame": 0.5, "low_light": 0.6},

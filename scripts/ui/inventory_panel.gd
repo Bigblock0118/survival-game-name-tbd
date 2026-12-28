@@ -47,6 +47,7 @@ var _store_refresh_pending := false
 var _take: Button
 var _hitch: Button
 var _cut: Button
+var _lift_off: Button   # "Lift it off": a basket or box riding on a hauler or boat (Lifting)
 var _board: Button   # "Get in" a dugout canoe (Canoes; Block, question 3531)
 var _you: EquipmentView
 ## Weather, temperature, date, season, region and structure status
@@ -157,6 +158,12 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_cut.focus_mode = Control.FOCUS_NONE
 	_cut.pressed.connect(_on_cut_loose)
 	store_head.add_child(_cut)
+	_lift_off = Button.new()
+	_lift_off.text = "Lift it off"
+	_lift_off.tooltip_text = "Lift the basket or box riding on it back into both hands."
+	_lift_off.focus_mode = Control.FOCUS_NONE
+	_lift_off.pressed.connect(_on_lift_off)
+	store_head.add_child(_lift_off)
 	_board = Button.new()
 	_board.text = "Get in"
 	_board.tooltip_text = "Sit in the canoe and paddle it: W and S paddle, A and D turn, Space gets out."
@@ -364,6 +371,11 @@ func _on_cut_loose() -> void:
 	refresh()
 
 
+func _on_lift_off() -> void:
+	authority.request_lift_cargo(pid)
+	refresh()
+
+
 func _on_take_up() -> void:
 	authority.request_store_take_up(pid)
 	refresh()
@@ -441,6 +453,10 @@ func _refresh_store(inv: Dictionary) -> void:
 		_hitch.visible = Haulers.is_hauler(e)
 		_hitch.text = "Unhitch" if int(e.get("hitched", -1)) == pid else "Hitch up"
 		_cut.visible = Haulers.is_hauler(e) and e.has("log")
+		_lift_off.visible = not Lifting.cargo_of(e).is_empty()
+		if _lift_off.visible:
+			_lift_off.text = "Lift the %s off" % Lifting.name_of(Lifting.cargo_of(e)[-1])
+			_store_title.text += "  " + Lifting.cargo_line(e)
 		_board.visible = Canoes.is_canoe(e)
 		_take.visible = not Canoes.is_canoe(e) or bool(Canoes.cfg(e).get("carry", false))   # a hide boat can be taken up
 

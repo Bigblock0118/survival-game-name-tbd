@@ -1754,14 +1754,14 @@ static func _hold_r(c: Dictionary) -> Dictionary:
 ## One long weave of rods on poles, cut into four wattle panels.
 static func _wattle(c: Dictionary) -> bool:
 	var t = c["t"]
-	_stash(c, ["withies", "pole"])   # the weave fills both hands: 48 rods and 12 poles
-	_fetch(c, "withies", 48)
-	_fetch(c, "pole", 12)
+	_stash(c, ["withies", "pole"])   # the weave fills both hands: 32 rods and 8 poles
+	_fetch(c, "withies", 32)
+	_fetch(c, "pole", 8)
 	var r := {}
 	var wid := _lay(c, "withies", _bench(c))
 	if wid >= 0 and _choose(c, wid, "wattle_panel"):
 		r = _weave(c, wid)
-	t.check(r.get("completed", false) and _count(c, "wattle_panel") == 4, "rods woven in and out of 12 poles make 4 wattle panels (%s)" % str(r.get("reason", "")))
+	t.check(r.get("completed", false) and _count(c, "wattle_panel") == 4, "rods woven in and out of 8 poles make 4 wattle panels (%s)" % str(r.get("reason", "")))
 	_note(c, "four wattle panels")
 	return _count(c, "wattle_panel") == 4
 

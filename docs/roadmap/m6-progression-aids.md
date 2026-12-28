@@ -62,8 +62,8 @@ Numbers live in `data/discovery.json`.
    - **A drawn tech tree (asked for by Block, 2026-12-26, plan approved on a card the same day: "Build it, reveal-only"):** "a true tree showing what each tool unlocks and growing to aid direction to progress, toggleable settings to only show certain segments".
      First draft on main (pull request 917): the same page drawn as boxes joined by lines, laid out by making step (`CraftOrder`), a Show choice (next steps, what I have found, the whole tree), segment toggles, and a click on a box showing what it needs and opens.
      Still reveal-only: nothing is locked (Kyle's design and Block's question 8 stand).
-     Decided by Block (2026-12-27, question 91701): finished goods (baskets, clothes, huts) are drawn by default and the toggle hides them; not built yet.
-     Decided by Block (2026-12-27, question 91702): a tool line goes from every tool that can do the work, not only the earliest; not built yet.
+     Decided by Block (2026-12-27, question 91701): finished goods (baskets, clothes, huts) are drawn by default and the toggle hides them. This is a first draft on main (pull request 993).
+     Decided by Block (2026-12-27, question 91702): a tool line goes from every tool that can do the work, including later alternatives. This is a first draft on main (pull request 993).
      The list stays as the page's second view; Kyle's data (`TechTree.known`, the recipe graph) is reused unchanged.
 5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
    Block approved the preview (2026-12-17, "Go").

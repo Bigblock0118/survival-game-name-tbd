@@ -21,19 +21,22 @@ What needs Block at the keyboard:
 
 Everything else the thread does by itself.
 
+`<engine folder>` below is the folder on Block's PC that holds the Godot exes, Git and the clone.
+Its real path is in the vault's agent notes and in the folders the project has approved on his PC, not in this public repository (`CLAUDE.md`, "Keep private details out of the repository").
+
 1. **Use a clean clone, not Block's working copy.**
-   The clone for these runs is `B:\gmae dev engine\Survival game test\pc-run\survival-game-name-tbd`.
+   The clone for these runs is `<engine folder>\Survival game test\pc-run\survival-game-name-tbd`.
    Block's GitHub Desktop copy (`Documents\GitHub\survival-game-name-tbd`) holds his own unfinished work: leave it alone.
-   Use Git for Windows at `B:\gmae dev engine\Git\cmd\git.exe` (installed 2026-12-22, signed in to GitHub as Bigblock0118 through its credential manager), so the thread can push its own branch; GitHub Desktop's built-in git can't push from the command line.
+   Use Git for Windows at `<engine folder>\Git\cmd\git.exe` (installed 2026-12-22, signed in to GitHub as Bigblock0118 through its credential manager), so the thread can push its own branch; GitHub Desktop's built-in git can't push from the command line.
    Bring the clone to the branch to test (`git fetch origin <branch>`, `git checkout <branch>`) with no local changes.
 2. **Import once after cloning or pulling new art.**
-   `"B:\gmae dev engine\engine\Godot_v4.8-stable_win64_console.exe" --headless --path . --import`
+   `"<engine folder>\engine\Godot_v4.8-stable_win64_console.exe" --headless --path . --import`
    Without it a fresh clone runs with its pictures missing.
 3. **Back up the settings.**
    Copy `%APPDATA%\Godot\app_userdata\Stone and Embers\settings.cfg` somewhere outside the clone; switching presets with F2 can change it, and it is put back at the end.
 4. **Start the game without the debugger.**
    `run_without_debugger.bat` points at `C:\Godot\...`, which doesn't exist on this PC, so start Godot the way the .bat does instead:
-   `Start-Process "B:\gmae dev engine\engine\Godot_v4.8-stable_win64.exe" -ArgumentList '--path','"<clone folder>"'`
+   `Start-Process "<engine folder>\engine\Godot_v4.8-stable_win64.exe" -ArgumentList '--path','"<clone folder>"'`
    The window is titled "Stone and Embers (DEBUG)"; that is the engine build's name, not the debugger (the report says "Godot debugger: not attached").
 5. **Start a new world** from the start screen (New game, name it `pc_bench` or similar, Start).
    It takes about a minute to generate, and adds one save folder next to Block's own worlds; don't load or change his worlds.
@@ -53,6 +56,6 @@ Everything else the thread does by itself.
 ## Scripted runs that need no keys (2026-12-23)
 
 `tools/bench/sun_bench.gd` measures set sun heights and snow with the game clock held, at the spawn and in thick forest, with no keys pressed and nothing saved, so a thread needs no computer-use access to the game window (question 3322).
-From the clean clone, after the import step: `"B:\gmae dev engine\engine\Godot_v4.8-stable_win64_console.exe" --path . -s res://tools/bench/sun_bench.gd`, with no other copy of the game open; wait for the line "SUN BENCH DONE" (about 6 to 10 minutes).
+From the clean clone, after the import step: `"<engine folder>\engine\Godot_v4.8-stable_win64_console.exe" --path . -s res://tools/bench/sun_bench.gd`, with no other copy of the game open; wait for the line "SUN BENCH DONE" (about 6 to 10 minutes).
 It writes `sun_bench_<date>.txt` in the same folder as F10's reports.
 The first run is `sun_bench_2026-12-23T13-20-11.txt`; see `docs/report/2026-12-23-low-sun-snow-measure.md`.

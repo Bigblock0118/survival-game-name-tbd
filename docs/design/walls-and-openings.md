@@ -6,7 +6,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Every state has `seals` (stops air and heat for room checks; full solid blocks always, open pieces never) and `covers` (keeps rain off; full solid blocks) flags, read through `VoxelDefs.seals` and `covers`.
   On a half-height step a wall panel's foot reaches down to the step and a door keeps its 2 m over a threshold filling the step (Block, 2026-12-20; `docs/design/half-steps.md`).
   Pieces: wattle panel, bark wall panel, hurdle door, plank door, plank shutter; each has `inset` (`middle` or `flush` against the far face, toggled with C before placing and sent as `inset` in the target; Block, question 82).
-  Wattle panels are woven four at a time: one weave of 48 willow rods on 12 poles makes 4 (Block, question 2103, 2026-12-22).
+  Wattle panels are woven four at a time: one weave of 32 willow rods on 8 poles makes 4 (Block, question 2103, 2026-12-22; cut from 48 rods and 12 poles by Block, question 95103, 2026-12-27).
 - Wall pieces continue the wall beside them (decided by Block, 2026-12-22, question 2101; first draft): a wall panel, log or daubed wall, door, shutter, hurdle or drive fence (`Shapes.is_line_piece`: a facing, no `end`, no `pitch`) takes the facing and the middle or flush of the piece it continues, whichever side the player stands on (`Shapes.line_from_neighbours`, read by `Shapes.plan`).
   First the piece under it (a wall going up a course), then a line piece beside it whose line runs on through the block (at a corner, the one along the player's view), then a post or pole upright beside it, which gives the line's direction and leaves its side and C's middle or flush to the player.
   With nothing to continue, the player's view and C decide as before.

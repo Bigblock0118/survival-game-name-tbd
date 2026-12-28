@@ -30,6 +30,22 @@
 		]
 	},
 
+	"_finds_about": "Prospecting finds saved to the map (ProspectFinds; asked for by Block, 2026-12-27, from the Vintage Story mod ideas). marks lists which finds mark themselves on the maps you carry (Block, question 95503 (a): pan streaks, nuggets and studied ore rock; take an entry out to stop it). A find's kind gives its metal and levels: the first level whose min the richness read reaches (1 for a nugget or rock) names the sign; a higher rank moves and renames the metal's sign in its cell_m square. outcrop_blocks are the rock I studies. A companion awake within the teaching distance gets your finds once, checked every share_every_h game hours (question 95504 (a)). max_finds caps the finds a player keeps, oldest dropped first. Readings' thresholds match the panning readings above: a good trail of copper, a dark line of tin.",
+	"finds": {
+		"marks": ["pan_copper", "pan_tin", "nugget", "outcrop"],
+		"icon": "find",
+		"cell_m": 64.0,
+		"max_finds": 200,
+		"share_every_h": 0.02,
+		"outcrop_blocks": ["copper_ore", "copper_ore_half"],
+		"kinds": {
+			"pan_copper": {"metal": "copper", "levels": [{"min": 0.45, "rank": 2, "name": "Copper in the pan, rich"}, {"min": 0.2, "rank": 1, "name": "Copper in the pan"}]},
+			"nugget": {"metal": "copper", "levels": [{"min": 0.0, "rank": 3, "name": "Copper nugget"}]},
+			"outcrop": {"metal": "copper", "levels": [{"min": 0.0, "rank": 4, "name": "Copper ore in the rock"}]},
+			"pan_tin": {"metal": "tin", "levels": [{"min": 0.45, "rank": 2, "name": "Tin in the pan, rich"}, {"min": 0.15, "rank": 1, "name": "Tin in the pan"}]}
+		}
+	},
+
 	"_crushed_about": "Washing crushed ore (Block, question 601): a panful of crushed ore (one item, from the inventory) in any water gives about grains malachite grains, with a native copper nugget at chance nugget. The bed doesn't matter. A sluice load of crushed ore gives catch_share of that.",
 	"crushed": {
 		"item": "crushed_ore",
@@ -77,7 +93,7 @@
 	"cave_in": {
 		"look_up": 4,
 		"scan": 24,
-		"span_m": {"granite": 4.0, "limestone": 3.0, "chert": 3.0, "basalt": 4.0, "obsidian": 2.0, "sandstone": 2.0, "shale": 1.5, "copper_ore": 1.5, "dirt": 0.5, "grass": 0.5, "clay": 0.5},
+		"span_m": {"granite": 4.0, "limestone": 3.0, "chert": 3.0, "basalt": 4.0, "obsidian": 2.0, "sandstone": 2.0, "shale": 1.5, "slate": 2.5, "copper_ore": 1.5, "hematite_ore": 2.0, "limonite_ore": 1.0, "bog_iron": 0.8, "dirt": 0.5, "grass": 0.5, "clay": 0.5},
 		"warn_h": 0.1,
 		"fall_cells": 2,
 		"fall_r": 1,
@@ -114,6 +130,29 @@
 	"pot_bellows": {"keep_h": 0.02, "hot_c": 100.0, "smelt_mult": 0.75, "stroke_s": 0.5, "radius_m": 0.4},
 	"_smith_tongs_about": "Riveted bronze smith's tongs (bronze step 7; Block, question 4410 (a), 2026-12-24): carried anywhere in the inventory, they hold the glowing piece on the anvil stone, so a hot forging stage (tool forge) takes forge_blows of its blows (half: fewer trips back to the fire); a stage moves on a whole number of hits a blow, so the share is rounded. Their pour wear and the large crucible are in smelting pour_tongs.",
 	"smith_tongs": {"item": "smith_tongs", "forge_blows": 0.5},
+	"_bloomery_about": "The bloomery (Bloomery; asked for by Block, 2026-12-27; questions 98701 to 98705). Built on a cold fire pit (question 98701 (a)): courses of clay_item, course_clay lumps each, then the tuyere_item set at its foot; it must stand dry_h game hours after its last clay before the first charge, and mend_dry_h after its front is daubed shut. The air (question 98702 (c), both): the tuyere's opening (air_names, set by right click with an empty hand, air_share how much of the blast gets through) times the draft plus the blow, a running average (blow_tau_h) of the bellows working: pot bellows count 1, a hand bellows hand_blow. Its heat moves toward the fire's heat plus draft_c (the packed shaft chokes the draft) plus air_c times the air, over tau_h (blast_tau_h while blowing hard); the fuel burns 1 + air_burn times the air as fast. Under air_weak it never reaches bloom_c; over air_strong charcoal goes fast and strong_loss of the iron (scaled from air_strong to 1) burns back into slag. Ore (charge: kg of iron each piece gives) goes in up to holds pieces; each smelts for smelt_h once the shaft is at bloom_c on a reducing charcoal bed (smelting reduce_coal); its iron runs into the bloom. E breaks the front open and pulls the bloom out as bloom_item, one per bloom_kg (the rest stays for the next smelt), with tongs while it is hotter than lift_c. Quality: q_base, plus q_air at the middle of the good air band (air_best) falling to 0 at its edges, plus q_roasted for a roasted piece. First draft numbers.",
+	"bloomery": {
+		"clay_item": "straw_clay", "courses": 4, "course_clay": 3, "tuyere_item": "tuyere", "mend_clay": 1,
+		"dry_h": 12.0, "mend_dry_h": 2.0,
+		"air_names": ["closed", "half open", "wide open"], "air_share": [0.25, 0.6, 1.0], "draft": 0.2, "blow_tau_h": 0.05, "hand_blow": 0.7,
+		"draft_c": -200.0, "air_c": 550.0, "tau_h": 0.8, "blast_tau_h": 0.3, "air_burn": 2.0,
+		"air_weak": 0.35, "air_strong": 0.75, "air_best": 0.55, "strong_loss": 0.5,
+		"bloom_c": 1150.0, "smelt_h": 1.0, "holds": 12,
+		"charge": {"hematite_ore": 0.12, "limonite_ore": 0.08, "bog_iron_ore": 0.07, "roasted_hematite": 0.2, "roasted_limonite": 0.14, "roasted_bog_iron": 0.12},
+		"roasted": ["roasted_hematite", "roasted_limonite", "roasted_bog_iron"],
+		"bloom_item": "iron_bloom", "bloom_kg": 0.75, "lift_c": 300.0,
+		"q_base": 45.0, "q_air": 15.0, "q_roasted": 8.0,
+		"clear_m": 0.5, "clear_h": 1.5
+	},
+	"_forge_about": "The smith's forge hearth (Forge; asked for by Block, 2026-12-27; questions 99801 to 99807). Built on a cold fire pit (question 99801 (b)): courses of a stone_items or brick_items block, one block a course, all of one kind, then the tuyere_item set through its side, then the hood of hood_blocks blocks of the same kind; the pit stays the fire, raised to the hearth's top. Iron's hot stages need a forge hearth within work_m of the workpiece, burning with a blower going (question 99802 (a)). Taken down cold, every block and the tuyere come back. First draft numbers.",
+	"forge": {
+		"stone_items": ["stone_block"], "brick_items": ["brick_block"], "courses": 3, "tuyere_item": "tuyere", "hood_blocks": 2,
+		"work_m": 2.2, "trip_m": 2.2, "clear_m": 0.5, "clear_h": 2.6
+	},
+	"_iron_heat_about": "A hot iron piece's heat (IronHeat; Block, question 99804 (a)). Every turn of a heating stage, or an empty hand on a hammering stage (back into the fire), brings the piece share of the way to the forge's heat; each hammer blow takes blow_c off it, and it cools toward the air over cool_tau_h game hours (about a minute of play from yellow to red). Blows below work_c each add a flaw, and a turn in the fire that leaves it over burn_c burns it; the finished piece loses flaw_q quality points a flaw and burn_q a burn (never below 1). The iron anvil takes iron_anvil_blows more of a stage's hits a blow (question 99803 (a)). First draft numbers.",
+	"iron_heat": {"share": 0.45, "blow_c": 40.0, "cool_tau_h": 0.5, "work_c": 850.0, "burn_c": 1350.0, "flaw_q": 2.0, "burn_q": 4.0, "iron_anvil_blows": 1},
+	"_roasting_about": "Roasting iron ore (OreRoasting; Block, question 98703 (a): roasting helps but isn't needed): ore right-clicked onto a fire pit with no bloomery on it sits in the fire (up to max pieces); each piece roasts after roast_h game hours of the fire burning (embers count embers_mult) into the item it maps to in items, and E rakes the roasted pieces out.",
+	"roasting": {"items": {"hematite_ore": "roasted_hematite", "limonite_ore": "roasted_limonite", "bog_iron_ore": "roasted_bog_iron"}, "roast_h": 2.0, "embers_mult": 0.5, "max": 6},
 	"_smelting_about": "Crucible smelting and casting (M9; Block: one step, malachite melts straight down to pourable copper, question 651; malachite grains, picked ore and native copper go in, crushed ore must be washed first, question 653; copper needs no added air, bellows only speed it, question 650). Right-click a fired crucible onto a fire to set it in, then right-click charge items onto the fire (charge: the copper each piece gives, kg: malachite is about 55% copper, 80% recovered; picked ore about 30%; native copper nearly all); the copper of the charge and what is already melted may come to the crucible's holds_kg (Block, question 631: 2.5 kg). The crucible's heat moves toward the fire's: burning wood reaches wood_c, burning charcoal charcoal_c (mixed by the fire's charcoal share), embers embers_c, out ambient_c; a bellows pump adds blast_c for pump_h game hours and the heat follows over blast_tau_h instead of tau_h, and burns the fuel blast_burn times as fast. At melt_c and above, each charge piece smelts over smelt_h (ore only on a bed of charcoal: the fire's charcoal share at least reduce_coal) into the pool of partly smelted charge; every lot_kg the pool reaches runs together into lot_kg of molten copper (Block, question 631: copper comes in 0.5 kg lots, so a pour never leaves an odd, unusable amount); the copper is molten while the crucible stays at melt_c. Hold a mould and right-click the fire to pour: the mould's kg of copper makes its casting, of quality between the copper's and the mould's (mould_share). A clay mould cracks with clay_crack chance each pour; every pour wears a mould 1. E lifts the crucible out once it has cooled below lift_c; copper left in it goes with it and melts again next time.",
 	"smelting": {
 		"_pour_tongs_about": "Pouring lifts the hot crucible with tongs carried anywhere in the inventory (Block, question 657: wooden tongs work but wear fast): wooden tongs take wear per pour in the heat, copper-jawed tongs far less. needs false turns this off.",

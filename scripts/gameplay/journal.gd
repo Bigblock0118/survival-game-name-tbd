@@ -71,6 +71,7 @@ static func step(a: GameAuthority, pid: int) -> void:
 			break
 	CaveCamps.step(a, pid)
 	OldSites.step(a, pid)
+	Ruins.step(a, pid)
 	Carvings.step(a, pid)
 
 
@@ -92,6 +93,8 @@ static func line(en: Dictionary) -> String:
 			what = str(texts.get("carving", "%s")) % str(Carvings.motif(id).get("title", id)).to_lower()
 		"old_site":
 			what = OldSites.journal_text(id)
+		"ruin":
+			what = Ruins.journal_text(id)
 		_:
 			what = str(texts.get(key, key))
 	return "%s, day %d" % [what, int(float(en["h"]) / 24.0) + 1]

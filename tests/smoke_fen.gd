@@ -186,7 +186,7 @@ static func _fen(t, sd: int, b: Vector2i) -> void:
 			"cranberry":
 				ok = g == moss
 			"bogbean":
-				ok = Fens.shore_in(near, x, z) < Fens.POOL_EDGE and (g == VoxelDefs.GRASS or g == VoxelDefs.CLAY)
+				ok = Fens.shore_in(near, x, z) < Fens.POOL_EDGE and (g == VoxelDefs.GRASS or g == VoxelDefs.CLAY or g == BlockRegistry.id("mud"))
 			_:
 				ok = ok and g == VoxelDefs.GRASS
 		if not ok:

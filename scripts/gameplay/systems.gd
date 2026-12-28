@@ -38,15 +38,18 @@ static func _list() -> Array:
 		Mills,
 		DriveTrain,
 		Machines,
+		Chutes,
 		JuicePress,
 		RopeLadders,
 		RopeBridges,
 		Hoists,
 		PotBellows,
+		Anvils,
 		TrailMarkers,
 		Settlements,
 		ShellfishFarms,
 		Seines,
+		Remains,
 	]
 
 
