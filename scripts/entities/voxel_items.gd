@@ -53,6 +53,7 @@ const VOXEL_PLANKS := "res://assets/models/voxel_items_planks.json"   # the plan
 const VOXEL_IRON_SLATE := "res://assets/models/voxel_items_iron_slate.json"   # iron ores and slate (tools/items/iron_slate_art.py)
 const VOXEL_STONE_BRICK := "res://assets/models/voxel_items_stone_brick_ladder.json"   # the cut-stone block, fired-brick block and wooden ladder (tools/items/stone_brick_ladder_art.py)
 const VOXEL_BLOOMERY := "res://assets/models/voxel_items_bloomery.json"   # straw-tempered clay, roasted ore, the iron bloom (tools/items/bloomery_art.py)
+const VOXEL_FORGE := "res://assets/models/voxel_items_forge.json"   # the stone and iron anvils and the fan blower (tools/items/forge_art.py)
 const VOXEL_CHALK := "res://assets/models/voxel_items_chalk.json"   # chalk rubble, powder and paints (tools/items/chalk_items_voxel.py)
 ## Fen and bog items (ChatGPT's art, handed over by Kyle; docs/roadmap/fen-and-bog.md).
 const VOXEL_BOG := "res://assets/models/voxel_items_bog.json"
@@ -106,7 +107,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_BLOOMERY, VOXEL_CHALK]:
+		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:

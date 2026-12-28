@@ -34,7 +34,7 @@ static func done_count(e: Dictionary) -> int:
 
 ## Whether a right-click of this item on this fire roasts it.
 static func wants(item_id: String, e: Dictionary) -> bool:
-	return e.get("type", "") == "fire" and into(item_id) != "" and not Bloomery.built(e) and not Kiln.built(e) and not Oven.built(e)
+	return e.get("type", "") == "fire" and into(item_id) != "" and not Bloomery.built(e) and not Forge.built(e) and not Kiln.built(e) and not Oven.built(e)
 
 
 static func put_in(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String) -> Dictionary:

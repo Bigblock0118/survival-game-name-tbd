@@ -304,6 +304,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 				return Kiln.aabb(e)   # an updraft kiln built round the pit
 			if e.has("bloomery") and Bloomery.courses(e) >= 1:
 				return Bloomery.aabb(e)   # a bloomery's clay shaft round the pit (Block, 2026-12-27)
+			if e.has("forge") and Forge.courses(e) >= 1:
+				return Forge.aabb(e)   # a forge hearth round the pit (question 99801)
 			if Oven.stage(e) >= 1:
 				return Oven.aabb(e)   # a clay oven over the pit (question 2213)
 			return AABB(p - Vector3(0.35, 0, 0.35), Vector3(0.7, 0.3, 0.7))
@@ -392,6 +394,8 @@ func colliders_near(pos: Vector3) -> Array:
 					out.append(aabb_of(e))   # a clay oven's cob walls
 				elif e["type"] == "fire" and e.has("bloomery") and Bloomery.courses(e) >= 1:
 					out.append(aabb_of(e))   # a bloomery's clay shaft
+				elif e["type"] == "fire" and e.has("forge") and Forge.courses(e) >= 1:
+					out.append(aabb_of(e))   # a forge hearth
 	Systems.add_colliders(self, pos, out)   # registered systems' solid parts (a rope bridge's deck)
 	return out
 

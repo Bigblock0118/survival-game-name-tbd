@@ -53,6 +53,7 @@ Systems, one file each:
 - [Floodplains along big rivers](floodplain.md): flat valley floors of deep silt beside basin rivers, oxbow ponds, alder carr and meadowsweet, none in the first map (`WorldGenerator.FLOOD_W`, `on_floodplain`).
 - [Footprints and animal tracks](footprints.md): prints of players and land animals in snow, mud and sand, how they fade, reading them with the crosshair (`Footprints`, `FootprintViews`).
 - [Footsteps](footsteps.md): player footsteps by surface and gait, landings, other players' steps in co-op (`Footsteps`).
+- [Forge, anvils and fans](forge.md): the raised stone or brick forge hearth built on a cold fire pit with a tuyere and hood, iron worked only on an anvil beside a blown forge, the piece's heat shown by its glow with cold flaws and burns, the stone and iron anvils, the wooden and iron fans cranked or belted to a mill, the trip hammer on iron (`Forge`, `Anvils`, `IronHeat`, `IronGlow`).
 - [Gamepad and controller](controller.md): a gamepad sending the keys and mouse buttons the game reads, held as long as its buttons are, its layout in `data/controls.json`, analog walking, the right stick as mouse look, the menu cursor (`PadInput`), button prompts and pictures that follow the pad (`PadPrompts`).
 - [Granite moor](granite-moor.md): granite domes beyond the first map (`Geology.domes`), the heath upland, tors, peat hollows, heather, bilberry, gorse, bracken and cotton grass.
 - [Ground stone axes and adzes](ground-stone.md): sandstone slabs, ground axes and adzes, hewing.

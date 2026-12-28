@@ -1,0 +1,4 @@
+{
+	"_about": "Icons of the forge step's items, drawn by tools/items/forge_art.py (questions 99801 to 99805, and the iron fan Block asked for on 2026-12-27; previews previews/forge/forge_items_v1.png and iron_fan_v1.png).",
+	"items": {"stone_anvil": "stone_anvil", "iron_anvil": "iron_anvil", "fan_blower": "fan_blower", "iron_fan": "iron_fan"}
+}

@@ -96,6 +96,9 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	var bl := _bloomery_rmb(c, fe, st, item, name)
 	if not bl.is_empty():
 		return bl   # the bloomery and ore roasting (Block, 2026-12-27)
+	var fg := _forge_rmb(c, fe, item)
+	if not fg.is_empty():
+		return fg   # the forge hearth (question 99801)
 	var kl := _kiln_rmb(c, fe, st, item, name)
 	if not kl.is_empty():
 		return kl
@@ -255,6 +258,20 @@ static func _bloomery_rmb(c: HintCtx, fe: Dictionary, st: Dictionary, item: Stri
 	if item == str(bc["tuyere_item"]):
 		return ["RMB", "Set the tuyere at the bloomery's foot", true]
 	return ["RMB", "Charge the %s into the bloomery's top" % name, true]
+
+
+## Right-click lines for building a forge hearth ([] if not forge work).
+static func _forge_rmb(c: HintCtx, fe: Dictionary, item: String) -> Array:
+	if not Forge.wants(item, fe):
+		return []
+	var why := Forge.use_refusal(c.authority, int(fe["id"]), fe, item)
+	if why != "":
+		return ["RMB", why.trim_suffix("."), false]
+	if item == str(Forge.cfg()["tuyere_item"]):
+		return ["RMB", "Set the tuyere through the forge hearth's side", true]
+	if Forge.walls_done(fe):
+		return ["RMB", "Raise the forge's hood (%d blocks)" % int(Forge.cfg()["hood_blocks"]), true]
+	return ["RMB", "Lay course %d of %d of a forge hearth" % [Forge.courses(fe) + 1, int(Forge.cfg()["courses"])], true]
 
 
 ## Right-click lines for building and loading an updraft kiln ([] if not kiln work).
