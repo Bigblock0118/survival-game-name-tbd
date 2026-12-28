@@ -1,0 +1,34 @@
+{
+	"_about": "Field guide page for stained and dyed cloth. Keep it in step with docs/design/dyes.md, Dyes and data/survival.json dyes.",
+	"chapters": [
+		{
+			"id": "mechanics",
+			"entries": [
+				{
+					"id": "dyes",
+					"title": "Stained and dyed cloth",
+					"text": [
+						"Juice from berries and wild cherries colours woven cloth and cloth gear. A piece ends up either lightly [b]stained[/b] from straining mash or deeply [b]dyed[/b] from dipping in a container of juice.",
+						"[b]What can be dyed.[/b] Plain {item:cloth} and cloth items — {item:cloth_tunic|tunics}, {item:cloth_leggings|leggings}, {item:cloth_cloak|cloaks}, {item:cloth_blanket|blankets}, {item:cloth_pouch|pouches} and {item:cloth_sack|sacks} — take dye. Berry juice and cherry juice give red; elderberry juice gives purple (see {entry:juicing|berry juice and berry wine}).",
+						"[b]Staining vs dipping.[/b] When you strain berry or elderberry mash through a cloth, one cloth from the stack comes out stained that colour. To dye a piece on purpose, set down a vessel holding dye juice with the lid off and right-click the cloth or garment onto it. A small splash of juice dyes one piece deeper than straining.",
+						"[b]Looks and stacking.[/b] Stained and dyed pieces keep their colour in the pack, on the ground and when worn, and their name notes the colour and method. Pieces dyed differently do not stack together. A dyed rag tied to a marker stick stands out well along a trail.",
+						"[b]What goes wrong.[/b] A lidded vessel, a vessel with too little juice, or a piece already dyed that same colour will refuse to dip."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"dye": [
+			"dyed",
+			"stained",
+			"cloth",
+			"berry juice"
+		],
+		"stained": [
+			"dye",
+			"dyed",
+			"cloth"
+		]
+	}
+}
