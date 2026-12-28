@@ -148,6 +148,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var mt := _read(METAL_PATH, errors)
 	var cv := _read(CAVES_PATH, errors)
 	var hm := _read(HAND_MOVES_PATH, errors)
+	HandMoves.merge_parts(hm, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
