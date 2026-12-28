@@ -51,14 +51,13 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 - **Do:** peel bark and shred it into tinder, carve a fire drill from two dry sticks, light a fire before dusk, feed it dry wood from dead fallen logs, then cut dry raw timber for a fire that lasts; at night stay by the fire, load it with a whole stack (Shift+right-click), bank the embers once a wooden spade is carried, and sleep beside it on leaf litter or with Z.
 - **Made with:** `tinder_from_bark` (and mullein, cotton grass or grass tinder), `fire_drill_sticks`, `fire_drill`; fire numbers in `data/fire.json` and `docs/design/fire.md`; wood burns twice as long, embers last and can be banked, the fire shows its fuel (PR 495, `docs/roadmap/m6-early-game-easing.md`); `Fires.hours_left`.
 - **Told by:**
-  - Hint: tinder, drill, fire (these say "Before dark" from 15:00), timber, then `night_back`, `night_load` and `night_sleep` from 18:00 to 07:00 once a fire has been lit.
+  - Hint: tinder, drill, fire (these say "Before dark" from 15:00), timber, then `night_back`, `night_load` and `night_sleep` from 18:00 to 07:00 once a fire has been lit, and post-shelter `night_shelter_back` / `night_shelter_load` once a shelter is built (at most once a night per line, hidden by H; pull request 1077).
   - Goal: light a fire; keep a fire going through the night.
   - Guide: `first_day` step 8, `fire`, `fire_keeping`, `woodpile`, `day_night`, `temperature`, `fatigue`.
   - Thoughts: `stick_drill`, `tinder`, `tinder_drill`, `drill`, `fire`, `fire_resin`, `fire_stick`.
   - Journal: "First fire".
 - **See it done:** the goals "Light a fire" and "Keep a fire going through the night" tick; the journal has "First fire".
-- **Gap:** the night lines stop once a shelter is built (`night_hint` runs only between the first fire and the shelter), so a player who has a shelter and a low fire at night sees no line.
-  This follows from the code's own comment, not from a playtest.
+- **Gap:** none (post-shelter night lines added in pull request 1077).
 
 ## 3. Cordage and the first hafted tool
 
@@ -114,7 +113,7 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
   - Guide: `pottery`, `fireclay`; source for `clay` ("Loosen clay with a good digging stick") and `clay_pot`.
   - Thoughts: `clay_block`, `clay_pot_sherds`, `potsherd`.
 - **See it done:** the goal "Fire a clay pot" ticks.
-- **Gap:** the hint line says "Shift+right-click to lay clay" but not where clay is found; that is in the guide's pottery page and the clay source line.
+- **Gap:** none (the pottery hint names pond and stream beds as the clay source since pull request 1077).
 
 ## 8. Charcoal, grog, fireclay and the crucible
 
@@ -239,9 +238,9 @@ Phase notes 12 to 14 above were updated to match `main`, and phase 15 (Iron) add
 5. **Food, water and hides have no ladder step and no goal.**
    They rely on the guide, the first-day tips and the survival warnings; the pelt and cold-clothes hints are the only hide lines.
 6. **The pottery hint doesn't say where clay is.**
-   It is in the guide's pottery page and the clay source line.
+   Built in pull request 1077: the hint now says clay is dug at a pond or stream bed.
 7. **The night lines end when a shelter is built.**
-   A player in a shelter with a low fire at night sees no night line.
+   Built in pull request 1077: post-shelter `night_shelter_back` and `night_shelter_load` show at most once a night per line, hidden by H.
 8. **The night-3 criterion hasn't been played uncoached.**
    It is a proposed checkpoint in STATUS.md, with Codex's question 3024.
    A scripted run in the smoke test now plays it from nothing (pull request 880); the uncoached playtest is still to be held.

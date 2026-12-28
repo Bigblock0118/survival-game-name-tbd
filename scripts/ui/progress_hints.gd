@@ -63,6 +63,8 @@ const COMPASS := ["east", "south-east", "south", "south-west", "west", "north-we
 var dismissed := {}          # step id -> true (hidden with H)
 var reached := {}            # sticky steps reached this session ("fire", "shelter")
 var persist := true          # tests pass false so the settings file is left alone
+var _night_seen := {}        # post-shelter night line id -> night number last shown
+var _active_night := ""      # post-shelter night line currently showing (keeps it up until resolved or dismissed)
 
 
 func _init(load_settings := true) -> void:
@@ -253,7 +255,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"shelter":
 			return str(shelter_hint(have)[1])
 		"pottery":
-			return "Shift+right-click to lay clay. Choose a pot, coil and smooth its walls, let it dry, then fire it in a pit."
+			return "Dig clay at a pond or stream bed. Shift+right-click to lay it, coil a pot, dry and pit-fire it."
 		"copper":
 			if have.has("panning_dish"):
 				return "Pan stream gravel for a few green grains. Look upstream for ore to mine, crush and wash with the dish."
@@ -355,12 +357,22 @@ static func is_night(hour: float) -> bool:
 
 
 ## The first night (Block, 2026-12-19: guide the player through it): once a
-## fire has been lit and before there is a shelter, at night, [id, text] to
-## stay by the fire, load it with wood before sleeping, or sleep beside it;
-## [] otherwise. f["fire_h"] is the most game hours of wood left in a lit fire
-## near the player (facts).
+## fire has been lit, at night, [id, text] to stay by the fire, load it with
+## wood before sleeping, or sleep beside it; [] otherwise. Once a shelter is
+## built, the low/dead fire lines still show, worded for the shelter's fire,
+## and `hint` keeps each rare (at most once a night per line, hidden by H).
+## f["fire_h"] is the most game hours of wood left in a lit fire near the
+## player (facts).
 static func night_hint(f: Dictionary, done: Dictionary) -> Array:
-	if not bool(done.get("fire", false)) or bool(done.get("shelter", false)) or not is_night(float(f.get("hour", 12.0))):
+	if not bool(done.get("fire", false)) or not is_night(float(f.get("hour", 12.0))):
+		return []
+	if bool(done.get("shelter", false)):
+		if not bool(f.get("fire", false)):
+			return ["night_shelter_back", "Night turns cold in a shelter without heat: light or return to the fire by your shelter."]
+		if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
+			if int(f.get("have", {}).get("wooden_spade", 0)) > 0:
+				return ["night_shelter_load", "The fire by your shelter is low: load it before you sleep, or bank its embers with your spade."]
+			return ["night_shelter_load", "The fire by your shelter is low: load it before you sleep (Shift+right-click adds the stack)."]
 		return []
 	if not bool(f.get("fire", false)):
 		return ["night_back", "Night is cold away from a fire: go back to yours, or light a new one, and stay beside it."]
@@ -369,6 +381,13 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 			return ["night_load", "Load the fire before you sleep (Shift+right-click puts on a whole stack), or bank its embers with your spade."]
 		return ["night_load", "Load the fire before you sleep: right-click raw timber or dry sticks on it (Shift puts on the whole stack)."]
 	return ["night_sleep", "The fire will last: sleep beside it on leaf litter (E under oaks to gather, E on the bed) or on the ground (Z)."]
+
+
+## Which night index `f` belongs to (evening 18:00..23:59 and following
+## morning 00:00..06:59 share one night id).
+static func night_id(f: Dictionary) -> int:
+	var day := int(f.get("day", 0))
+	return day if float(f.get("hour", 12.0)) >= NIGHT_FROM_H else day - 1
 
 
 ## A hint for what is in the hand, before the ladder: clay and limestone
@@ -513,6 +532,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	return {"have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
+		"day": floori(authority.clock.hours / 24.0) if authority.clock != null else 0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
 		"dressed": dressed_warm(inv),
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}
@@ -533,8 +553,22 @@ func hint(f: Dictionary) -> Dictionary:
 	if not held.is_empty() and not dismissed.has(held[0]):
 		return {"id": held[0], "text": held[1]}
 	var night := night_hint(f, done)
-	if not night.is_empty() and not dismissed.has(night[0]):
-		return {"id": night[0], "text": night[1]}
+	if not night.is_empty():
+		var nid := str(night[0])
+		if nid.begins_with("night_shelter_"):
+			var nidx := night_id(f)
+			if not dismissed.has(nid) and (_active_night == nid or int(_night_seen.get(nid, -999)) != nidx):
+				_active_night = nid
+				_night_seen[nid] = nidx
+				return {"id": nid, "text": night[1]}
+			if _active_night == nid:
+				_active_night = ""
+		else:
+			_active_night = ""
+			if not dismissed.has(nid):
+				return {"id": nid, "text": night[1]}
+	else:
+		_active_night = ""
 	var step := next_step(done)
 	var cold := cold_hint(f, done)
 	if not cold.is_empty():

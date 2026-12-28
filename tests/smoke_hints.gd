@@ -181,7 +181,29 @@ static func _first_night(t) -> void:
 	t.check(h.hint(_f({}, {"hour": 23.0}))["id"] == "night_back", "first night away from the fire: go back to it")
 	t.check(h.hint(_f({}, {"hour": 9.0}))["id"] == "timber", "morning: back to the ladder")
 	h.hint(_f({}, {"sheltered": true}))
-	t.check(not str(h.hint(_f({}, {"hour": 23.0, "sheltered": true})).get("id", "")).begins_with("night"), "with a shelter, no night lines")
+	var sh_back := h.hint(_f({}, {"hour": 23.0, "day": 2, "sheltered": true}))
+	t.check(sh_back["id"] == "night_shelter_back" and str(sh_back["text"]).contains("shelter") and str(sh_back["text"]).length() <= 110,
+		"with a shelter and no fire at night: show the shelter fire line (%s)" % str(sh_back))
+	var sh_low := h.hint(_f({}, {"hour": 23.0, "day": 2, "sheltered": true, "fire": true, "fire_h": 0.5}))
+	t.check(sh_low["id"] == "night_shelter_load" and str(sh_low["text"]).contains("shelter") and str(sh_low["text"]).contains("load it") and str(sh_low["text"]).length() <= 110,
+		"with a shelter and a low fire at night: show the low-fire line (%s)" % str(sh_low))
+	t.check(h.hint(_f({}, {"hour": 23.0, "day": 2, "sheltered": true, "fire": true, "fire_h": 0.5}))["id"] == "night_shelter_load",
+		"while the fire stays low, the post-shelter line stays visible")
+	t.check(not str(h.hint(_f({}, {"hour": 23.0, "day": 2, "sheltered": true, "fire": true, "fire_h": 6.0})).get("id", "")).begins_with("night"),
+		"with a shelter and a well-fed fire at night: no night line")
+	t.check(not str(h.hint(_f({}, {"hour": 1.0, "day": 3, "sheltered": true, "fire": true, "fire_h": 0.5})).get("id", "")).begins_with("night"),
+		"after loading the fire, the low-fire line doesn't re-show the same night")
+	t.check(str(h.hint(_f({}, {"hour": 23.0, "day": 3, "sheltered": true, "fire": true, "fire_h": 0.5})).get("id", "")) == "night_shelter_load",
+		"the next night, the post-shelter low-fire line can show again")
+	var h_sh := ProgressHints.new(false)
+	h_sh.hint(_f({}, {"fire": true, "sheltered": true}))
+	h_sh.dismiss("night_shelter_load")
+	t.check(not str(h_sh.hint(_f({}, {"hour": 23.0, "day": 4, "sheltered": true, "fire": true, "fire_h": 0.5})).get("id", "")).begins_with("night"),
+		"H hides a post-shelter night line like any other")
+	var pot_tx := ProgressHints.text_for("pottery", _f({}))
+	t.check((pot_tx.contains("pond") or pot_tx.contains("stream")) and pot_tx.length() <= 110
+		and not ["north", "south", "east", "west"].any(func(w): return pot_tx.contains(w)),
+		"the pottery hint says where clay is found, under 110 chars, with no compass direction (%s)" % pot_tx)
 	var h2 := ProgressHints.new(false)
 	h2.hint(_f({}, {"fire": true}))
 	h2.dismiss("night_back")
