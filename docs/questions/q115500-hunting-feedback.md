@@ -11,3 +11,4 @@ See "Open questions" in `ROADMAP.md` for the rules.
 115502. **Are bows, spear-throwers and slings drawn by holding right click?**
         Built: yes, like the thrown spear (question 108201), so the aim cue has a draw to show. A click now looses after the draw time (bow 1.4 s, spear-thrower 1.1 s, sling 2.0 s, less with quality) and not at once.
         Options: (a) **hold to draw, as built** (recommended: it works like the spear); (b) loose on the click as before, with the cue only for thrown spears and sticks.
+        Kept as built for now: the pick of the project's coordinator (a Claude session) on 2026-12-28, not Block's or Kyle's answer, so the question stays open.
