@@ -64,7 +64,7 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   Next: Kyle's look on his graphics card.
   Field guide: seasons page.
   Checks in `tests/smoke_winter.gd`.
-  Not built: snow on trees, plants and built pieces, snow drifts, falling through thin ice, animals on ice.
+  Not built: snow on trees, plants and built pieces, snow drifts, animals on ice (falling through thin ice is in [Winter dangers](winter-dangers.md)).
 - **Local weather (Block, question 203: "yes, with latitude climates": fronts move across the map and hills get more rain; first draft, branch `claude/project-thread-u1gq4v`):** `Weather.at(hours, where)` takes a place (`Weather.place(world, pos)`: x, z, the generator's hill share, latitude).
   The weather systems move across the map with the prevailing west-southwest wind at `front_kmh` (2 km a game hour), so a spot downwind gets a front later; showers fall in bands across the front (`band_m`, shifted up to `band_shift_h`), so it can rain in one valley and not the next (about 7% of hours differ 4 km apart); the hills rain more often and harder (`hill_wet`: about 44% of hours at the top against 33% on low ground); and the latitude shifts how wet it is (`lat_wet`: the warm south drier, the cool north wetter, the far north drier again).
   With no place it is the weather at the start, as before.

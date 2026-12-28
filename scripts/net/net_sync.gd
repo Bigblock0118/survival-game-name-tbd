@@ -14,7 +14,7 @@ extends RefCounted
 
 const SWEEP_PER_COLLECT := 700
 ## Shared authority state: key -> milliseconds between checks.
-const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000, "settlements": 1000, "debug": 1000, "rules": 1000}
+const STATE_EVERY_MS := {"work": 200, "grass": 1000, "trails": 4000, "beams": 1000, "climate": 1000, "dams": 1000, "one_life": 1000, "stocks": 4000, "settlements": 1000, "debug": 1000, "rules": 1000, "ice": 200}
 ## Shared state keys sent as changes (`StateDelta`) once every client has
 ## them whole: they grow with the land walked (question 1604).
 const DELTA_KEYS := ["trails", "grass", "dams"]
@@ -212,6 +212,8 @@ func shared_part(k: String) -> Dictionary:
 			return authority.stocks   # game and fish stocks, for clients' remarks (question 2210)
 		"settlements":
 			return authority.settlements   # the bands' goods and goodwill, for the trade window (Settlements)
+		"ice":
+			return {"holes": authority.ice_holes}   # broken ice, quickly: the one who fell stands on it on their own screen until told (ThinIce)
 		"rules":
 			return {"pvp": Pvp.is_on(authority)}   # the host's PvP switch (Kyle, 2026-12-28)
 		"debug":
@@ -516,6 +518,8 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		Settlements.mirror(authority, st["settlements"])
 	if st.has("climate"):
 		Climate.set_weather_override(str((st["climate"] as Dictionary).get("weather", "")))
+	if st.has("ice"):
+		authority.ice_holes = ThinIce.from_save((st["ice"] as Dictionary).get("holes"))
 	if st.has("rules"):
 		Pvp.set_on(authority, bool((st["rules"] as Dictionary).get("pvp", false)))
 	if st.has("debug"):

@@ -185,6 +185,9 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
+	errors.append_array(Frostbite.validate((db["survival"] as Dictionary).get("frostbite", {})))   # numb hands and feet (Kyle, 2026-12-28)
+	errors.append_array(Blizzards.validate((db["climate"] as Dictionary).get("blizzard", {})))
+	errors.append_array(ThinIce.validate((db["climate"] as Dictionary).get("winter", {})))
 	errors.append_array(SeaDangers.validate((db["survival"] as Dictionary).get("sea_stings", {})))   # sea animals that hurt you (Kyle)
 	errors.append_array(AnimalFalls.validate((db["animals"] as Dictionary).get("falls", {}), (db["animals"] as Dictionary).get("species", {})))   # animals falling (question 3293)
 	errors.append_array(Weirs.validate(((db["animals"] as Dictionary).get("weirs", {}) as Dictionary).get("upkeep", {}), db["materials"]))   # stake woods that keep in water (question 3434)
@@ -2320,7 +2323,8 @@ const CLIMATE_KEYS := {
 	"flotsam": ["gale_wind", "look_back_h", "near_shore_m", "square_m", "spread_m", "tries", "line_m", "picks", "log_chance", "log_length_m", "log_radius_m", "log_species"],
 	"tides": ["spring_range_m", "neap_range_m", "catch_up_mps"],
 	"waves": ["calm_m", "storm_m", "curve", "build_h", "spread", "lengths_m", "deep_from_m", "deep_full_m", "caps_from_m", "caps_full_m"],
-	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
+	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max", "thin"],
+	"blizzard": ["min_precip", "min_wind"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 

@@ -65,6 +65,8 @@ uniform vec2 wave_deep = vec2(2.0, 6.0);
 uniform sampler2D wave_open : filter_linear, repeat_disable, hint_default_black;
 uniform float ice_walk_cm = 6.0;
 uniform float ice_open_mps = 0.5;
+uniform vec3 ice_holes[48];   // broken ice (ThinIce): a column's middle x, z and the share of its ice frozen back
+uniform int ice_hole_n = 0;
 // Colder up high (Climate.cool_c; question 3225): the lying snow and ice
 // at each height level, LEVEL_C degrees of cooling apart (Snow.levels), and
 // the cooling with height, so the snow line follows the ground's height.
@@ -397,6 +399,11 @@ void fragment() {
 		float fresh = mix(ice_at(world_pos.y), deep_ice_at(world_pos.y), clamp((f_water.x - ice_shallow_m) / max(0.01, ice_deep_m - ice_shallow_m), 0.0, 1.0));
 		float hot = step(0.99, fm.a) * step(fm.a, 0.998);   // a hot spring's pool (alpha 254) never freezes
 		float ice = (fm.a > 0.75 ? fresh : (fm.a > 0.25 ? sea_ice_cm : 0.0)) * max(0.0, 1.0 - speed / ice_open_mps) * (1.0 - hot) * in_map;
+		for (int i = 0; i < ice_hole_n && ice > 0.3; i++) {
+			if (all(lessThanEqual(abs(world_pos.xz - ice_holes[i].xy), vec2(0.5)))) {
+				ice *= ice_holes[i].z;
+			}
+		}
 		if (ice > 0.3) {
 			float k = clamp(ice / ice_walk_cm, 0.0, 1.0);
 			vec3 ice_col = mix(vec3(0.55, 0.66, 0.72), vec3(0.78, 0.84, 0.88), k);
