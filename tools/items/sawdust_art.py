@@ -1,7 +1,7 @@
 """Chunky voxel art for sawdust (Block, question 3531 (a)).
 
 Draws a 64x64 isometric voxel pile icon (`assets/textures/items/sawdust.png`),
-exports matching ground model boxes to `assets/models/voxel_items.json`, and
+exports matching ground model boxes to `assets/models/voxel_items_sawdust.json`, and
 optionally writes a preview sheet beside `tinder_bundle.png` and
 `wood_scraps.png` (pure Python stdlib, no Pillow required).
 
@@ -16,7 +16,7 @@ import sys
 import zlib
 
 ICON_DIR = "assets/textures/items"
-BOX_FILE = "assets/models/voxel_items.json"
+BOX_FILE = "assets/models/voxel_items_sawdust.json"
 
 # Warm pale wood-dust shades
 BASE = (212, 184, 132)
@@ -191,12 +191,10 @@ def main():
     px = render_icon(boxes, 64)
     write_png_rgba(os.path.join(ICON_DIR, "sawdust.png"), 64, 64, px)
 
-    with open(BOX_FILE, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    data["sawdust"] = finish(boxes)
-    out = {"_about": data.pop("_about")}
-    for k in sorted(data):
-        out[k] = data[k]
+    out = {
+        "_about": "Ground model for sawdust, matching its inventory icon (tools/items/sawdust_art.py). Merged over voxel_items.json by VoxelItems.",
+        "sawdust": finish(boxes),
+    }
     with open(BOX_FILE, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=None, separators=(",", ":"))
 
