@@ -37,6 +37,9 @@ var _join_hold := 0.0
 var _motion := ""          # ActionMotions motion playing on the held tool
 var _motion_t := 0.0
 var _motion_len := 0.5
+var _hold_at := -1.0      # a motion waiting here (the raised spear); -1 = runs on
+var _rewind := false      # a raised throw being lowered again
+var _loosed := false      # the thing thrown has left the hand: not drawn till the motion ends
 var _arms_aimed := false  # a baked motion has turned the FpHands forearms
 var _blend_from := Transform3D.IDENTITY
 var _blend_arms := {}
@@ -217,8 +220,8 @@ func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
 ## Rebuild the held-tool model (and the hands holding it, FpHands) when the
 ## selection or the hands' look (bare skin or worn mitts) changes.
 func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := "") -> void:
-	if tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment:
-		return
+	if _loosed or (tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment):
+		return   # just thrown: the hands stay as they are till the arm has followed through
 	var same_grip := tool_id == _tool_id
 	var arm_pose := _arm_points() if same_grip else {}
 	_tool_id = tool_id
@@ -385,6 +388,7 @@ func _material(look: Array) -> Material:
 func play_motion(motion: String, seconds: float) -> void:
 	if not ActionMotions.has_motion(motion):
 		return
+	_end_throw()
 	_blending = _motion != "" and _tool_pivot != null
 	if _blending:
 		_blend_from = _tool_pivot.transform
@@ -396,6 +400,49 @@ func play_motion(motion: String, seconds: float) -> void:
 		_join_hold = _motion_len + float(FpHands.join_cfg().get("hold_s", 0.4))
 
 
+## Draw back to throw and wait there (ThrowWindup), until let_fly.
+func raise_throw() -> void:
+	play_motion("throw", 0.6)
+	_hold_at = float(ActionMotions.throw_windup()["hold"])
+
+
+## The arm is all the way back.
+func throw_drawn() -> bool:
+	return _motion == "throw" and _motion_t >= _hold_at
+
+
+func let_fly() -> void:
+	_hold_at = -1.0
+
+
+## Where the playing motion is, 0-1.
+func motion_t() -> float:
+	return _motion_t
+
+
+## It left the hand: the hands follow through without it.
+func loose() -> void:
+	_loosed = true
+	for c in _tool_pivot.get_children():
+		if c is Node3D and not str(c.name).contains("FpHands"):
+			(c as Node3D).visible = false
+
+
+## Lower a raised throw again (let go of, not thrown).
+func lower_throw() -> void:
+	if _motion == "throw":
+		_hold_at = -1.0
+		_rewind = true
+
+
+func _end_throw() -> void:
+	_hold_at = -1.0
+	_rewind = false
+	if _loosed:
+		_loosed = false
+		_tool_id = "-"   # set_tool draws what is in the hand now
+
+
 ## The motion playing now ("" at rest).
 func current_motion() -> String:
 	return _motion
@@ -405,8 +452,11 @@ func _process(delta: float) -> void:
 	_pose_join(delta)
 	if _motion == "" or _tool_pivot == null:
 		return
-	_motion_t += delta / maxf(0.05, _motion_len)
-	if _motion_t >= 1.0:
+	_motion_t += delta / maxf(0.05, _motion_len) * (-1.0 if _rewind else 1.0)
+	if _hold_at >= 0.0:
+		_motion_t = minf(_motion_t, _hold_at)
+	if _motion_t >= 1.0 or (_rewind and _motion_t <= 0.0):
+		_end_throw()
 		_motion = ""
 		_blending = false
 		_blend_arms.clear()

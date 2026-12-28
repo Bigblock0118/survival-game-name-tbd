@@ -17,6 +17,7 @@ var _far := FarNodes.new()       # logs, stumps, fire pits and traps beyond the 
 var _animals := {}               # ids of animal nodes moved every frame
 var _blood := BloodViews.new()   # shared blood drop quads and materials
 var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodViews, aged hourly)
+var _in_flight := {}             # item id -> true: still in the air (ThrownViews), not drawn on the ground yet
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _sys_views := {}             # view script -> its helper, one per registered system view (Systems.view_scripts: mills, shafts and machines)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
@@ -872,6 +873,8 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 				lists[pre + "plant"] = []
 			lists[pre + "plant"].append(_plant_instance(e, p, yaw))
 			continue
+		if _in_flight.has(int(e["id"])):
+			continue   # a thrown spear still on its way
 		var shape := shape_of(e["item"])
 		var basis := Basis(Vector3.UP, yaw)
 		var lift := 0.06
@@ -925,7 +928,7 @@ func _rebuild_models() -> void:
 		for e in entities.within_xz(_focus, MODEL_FAR_M + slack, SCATTER_TYPES):
 			var p: Vector3 = e["pos"]
 			var pair := _model_pair(e)
-			if pair.is_empty():
+			if pair.is_empty() or _in_flight.has(int(e["id"])):
 				continue
 			var shown := model_paths_at(pair, p.distance_to(_focus), slack)
 			if shown.is_empty():
@@ -1746,6 +1749,20 @@ func _on_added(id: int, animate: bool) -> void:
 		_far.park(id, tile_of(e["pos"]))
 	else:
 		_spawn_node(e, animate)
+
+
+## Keep a thrown item's entity undrawn while it is seen flying there
+## (ThrownViews), and draw it again when it lands.
+func set_in_flight(id: int, on: bool) -> void:
+	if on == _in_flight.has(id):
+		return
+	if on:
+		_in_flight[id] = true
+	else:
+		_in_flight.erase(id)
+	if _id_tile.has(id):
+		_dirty_tiles[_id_tile[id]] = true
+	_models_dirty = true
 
 
 func _on_removed(id: int) -> void:
