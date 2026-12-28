@@ -224,8 +224,11 @@ static func _clay_looks(t) -> void:
 					var c := ClayMoveModels.cell_at(e, eye, (ClayMoveModels.aim_point(e, eye) - eye).normalized())
 					if ClayForm.refuse(e, c, true) != "" or ClayForm.off_of(c) != 0:
 						bad.append("%s can't be laid from %s (piece %d, %d off)" % [at, str(eye), ClayForm.piece_of(c), ClayForm.off_of(c)])
-					if ClayMoveModels.marks(e, c, eye).size() < 2:
-						bad.append("%s shows no line" % at)
+					var lines := 0
+					for m: Array in ClayMoveModels.marks(e, c, eye):
+						lines += (m[0] as Array).size()
+					if lines < 4 or lines > 170:
+						bad.append("%s shows %d lines" % [at, lines])
 				for lay in [1, 0]:
 					if ClayForm.single(e) and lay == 1:
 						continue

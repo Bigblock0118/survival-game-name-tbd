@@ -546,9 +546,15 @@ static func _plan_set(out: Dictionary, e: Dictionary, i: int, lk: Dictionary, n:
 
 static func _plan_panel(out: Dictionary, e: Dictionary, i: int, n: int) -> void:
 	out["base"] = _after(e, i - 1)
-	var cells := {}
+	var lo := Vector2i(999, 999)
+	var hi := Vector2i(-999, -999)
 	for c: Vector2i in out["base"]:
-		cells[c] = "#"
+		lo = lo.min(c)
+		hi = hi.max(c)
+	var cells := {}
+	for x in range(lo.x, hi.x + 1):   # the gaps between the rods are filled too
+		for z in range(lo.y, hi.y + 1):
+			cells[Vector2i(x, z)] = "#"
 	for part in _lines_of(cells, 1, n):
 		out["pieces"].append(_piece(part, 0.0, 0.06 if str(out["look"]) == "pack" else 0.066, 0))
 
