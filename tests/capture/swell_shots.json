@@ -1,0 +1,142 @@
+{
+ "shots": [
+  {
+   "name": "stacks_gale",
+   "at": [
+    430,
+    4290
+   ],
+   "face": 300,
+   "hour": 617,
+   "weather": "gale",
+   "seconds": 5,
+   "heights": "spot",
+   "parts": [
+    0.0,
+    1.0
+   ],
+   "keys": [
+    {
+     "f": -75,
+     "s": 0,
+     "u": 5,
+     "lf": 20,
+     "lu": 3
+    },
+    {
+     "f": -55,
+     "s": 14,
+     "u": 7,
+     "lf": 20,
+     "lu": 3
+    }
+   ],
+   "spot": "sea"
+  },
+  {
+   "name": "open_gale",
+   "at": [
+    130,
+    5250
+   ],
+   "face": 75,
+   "hour": 616,
+   "weather": "gale",
+   "seconds": 5,
+   "heights": "spot",
+   "parts": [
+    0.5
+   ],
+   "keys": [
+    {
+     "f": 0,
+     "u": 3.6,
+     "lf": 60,
+     "lu": 1.5
+    },
+    {
+     "f": 25,
+     "u": 3.6,
+     "lf": 85,
+     "lu": 1.5
+    }
+   ],
+   "spot": "sea"
+  },
+  {
+   "name": "tide_sw",
+   "at": [
+    -300,
+    5060
+   ],
+   "face": 200,
+   "hour": 606.5,
+   "timelapse_h": 6.5,
+   "seconds": 6,
+   "heights": "spot",
+   "parts": [
+    0.0,
+    1.0
+   ],
+   "keys": [
+    {
+     "f": 0,
+     "u": 9,
+     "lf": 60,
+     "lu": 0
+    }
+   ],
+   "spot": "sea"
+  },
+  {
+   "name": "tide_ne",
+   "at": [
+    1010,
+    4760
+   ],
+   "face": 190,
+   "hour": 606.5,
+   "timelapse_h": 6.5,
+   "seconds": 6,
+   "heights": "spot",
+   "parts": [
+    0.0,
+    1.0
+   ],
+   "keys": [
+    {
+     "f": 0,
+     "u": 9,
+     "lf": 60,
+     "lu": 0
+    }
+   ],
+   "spot": "sea"
+  },
+  {
+   "name": "tide_n",
+   "at": [
+    430,
+    4060
+   ],
+   "face": 100,
+   "hour": 606.5,
+   "timelapse_h": 6.5,
+   "seconds": 6,
+   "heights": "spot",
+   "parts": [
+    0.0,
+    1.0
+   ],
+   "keys": [
+    {
+     "f": 0,
+     "u": 9,
+     "lf": 60,
+     "lu": 0
+    }
+   ],
+   "spot": "sea"
+  }
+ ]
+}
