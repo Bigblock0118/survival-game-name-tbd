@@ -750,7 +750,7 @@
 					"text": [
 						"Away from the land where you start, the big rivers wander across wide, flat valley floors: floodplains, laid down by the river's floods over thousands of years. The ground lies just above the water, open meadow with a fringe of trees along the river.",
 						"[b]Deep silt.[/b] A floodplain's soil is alluvial silt many blocks deep, the richest ground there is: a field tilled on it starts out richer in all three strengths and holds its water better (see {entry:farming|fields and crops}). Its banks are often clay, for {entry:pottery|pottery}.",
-						"[b]Oxbow ponds.[/b] Old loops the river cut off as it changed course lie on the plain as long, curved ponds at the river's own level. Their still water is like any pond's: boil it before drinking.",
+						"[b]Oxbow ponds.[/b] Old loops the river cut off as it changed course lie on the plain as long, curved ponds at the river's own level, ringed by reeds and rushes. Their still water is like any pond's: boil it before drinking.",
 						"[b]Alder carr.[/b] Black alder grows thickly along the water, with dark, fissured bark and a narrow crown of round, dark leaves; several stems often rise from one old stump. Its wood is soft and easy to work, turns orange where it is cut and makes good charcoal.",
 						"[b]Meadowsweet.[/b] On the open flood meadows grows meadowsweet, tall, with red-tinged stems and frothy cream flowers in summer. Press E on a patch for {item:meadowsweet_tops}: chewed, they ease aches like willow bark, and boiled into {item:meadowsweet_tea} they ease them longer."
 					]
@@ -2195,7 +2195,7 @@
 		"ochre_pitch": "Like {item:spruce_pitch}, but stir {item:ochre_powder} into the warm resin instead of wood ash. It glues hafts tougher and better in damp (a higher quality bonus than plain pitch); gluing steps use it first when you carry some.",
 		"rotten_food": "Any food left to spoil completely becomes rotten food. It can't be eaten, but it can be composted: see {entry:composting|compost and manure}.",
 		"cattail_root": "Cattails stand in the shallows at the stream's edge. Wade in (you get wet) and dig the roots out of the mud by holding the left mouse button with a digging stick: 2 roots a stand, which grows back in about five game days. Cook or boil them.",
-		"ramps": "Ramps grow in patches on the damp ground of the valley, {m:5} to {m:14} from the stream, among the nettles. E gathers 3; a picked patch grows back in about three game days. A young patch gives 1.",
+		"ramps": "Ramps grow in patches on the damp ground of the valley, {m:5} to {m:14} from the stream, among the nettles, and in wide carpets across the floor of the {entry:wildwood|wildwood} in spring, dying back in mid summer. E gathers 3; a picked patch grows back in about three game days. A young patch gives 1.",
 		"field_mushroom": "Picked with E on open meadow from late summer into autumn. Pink-brown gills, a thin ring and a plain foot. Study it (I) before you eat it: the death cap looks much the same from above. See {entry:mushrooms|mushrooms}.",
 		"field_mushroom_cooked": "Roast a raw one on the fire or boil it in a pot. Cooking doesn't change what it was: see {entry:mushrooms|mushrooms}.",
 		"death_cap": "Grows under oaks from summer into late autumn. White gills, a skirt and a bulb in a cup at the foot. One can kill, cooked or not. See {entry:mushrooms|mushrooms}.",

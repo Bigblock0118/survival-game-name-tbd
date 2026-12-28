@@ -103,6 +103,10 @@ static func hidden(e: Dictionary, hours: float) -> bool:
 	if e.get("type", "") != "plant":
 		return false
 	var pd := GameData.plant(str(e.get("species", "")))
+	# Seasonal ephemerals (wild leek/ramps: dies back in mid summer until spring).
+	if pd.has("hidden_months") and not Climate.is_fixed() and not bool(e.get("crop", false)):
+		if PlantGrowth.in_months(Calendar.month(hours), pd["hidden_months"]):
+			return true
 	if not pd.has("hidden_stage"):
 		return false
 	return PlantGrowth.stage(e, hours) == str(pd["hidden_stage"])
