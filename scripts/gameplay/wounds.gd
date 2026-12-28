@@ -81,7 +81,7 @@ static func step(a: GameAuthority, e: Dictionary) -> bool:
 	if not _in_water(e) and float(e["bleed"]) >= float(c.get("drop_min", 1.5)):
 		var last: Vector3 = e.get("drop_at", e["pos"])
 		if last.distance_to(e["pos"]) >= float(c.get("drop_m", 2.5)):
-			drop(a, e["pos"], float(e["bleed"]))
+			drop(a, WildFliers.foot(e), float(e["bleed"]))
 			e["drop_at"] = e["pos"]
 	return false
 
