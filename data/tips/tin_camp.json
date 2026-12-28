@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the old tin camp's washing trough (Block, 2026-12-28; docs/design/tin-camp.md). Read by FirstTips (pull request 1094).",
+	"tips": {
+		"tin_camp": {"page": "tin_camp", "when": {"aim_entity": ["tin_trough"]}, "text": "An old tinners' trough: dig it clear with E, plank its gaps with right click, and it washes tin again."}
+	}
+}

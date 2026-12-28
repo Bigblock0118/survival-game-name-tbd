@@ -18,7 +18,9 @@ const SAMPLE := 64
 ## Removes every `Engine` metadata entry that holds a resource (directly or
 ## inside its dictionaries and arrays). Returns how many entries went.
 static func free_cached_resources() -> int:
-	var dropped := 0
+	var had_pages := Engine.has_meta(BlockTextures.ENTITY_PAGES_META)
+	BlockTextures.clear_entity_pages()
+	var dropped := 1 if had_pages else 0
 	for key in Engine.get_meta_list():
 		if holds_resource(Engine.get_meta(key), 0):
 			Engine.remove_meta(key)

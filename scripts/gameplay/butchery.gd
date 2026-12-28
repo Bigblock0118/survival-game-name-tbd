@@ -31,7 +31,9 @@ static func make(animal: Dictionary) -> Dictionary:
 		c["coat"] = Cattle.coat_of(animal)
 	var gear := Leading.gear_stacks(animal)
 	if not gear.is_empty():
-		c["gear"] = gear   # its halter and yoke, taken off at the first cut
+		c["gear"] = gear   # what it wore, taken off at the first cut (Packs.shed)
+	if animal.has(Lifting.CARGO):
+		c[Lifting.CARGO] = (animal[Lifting.CARGO] as Array).duplicate(true)   # and what it carried
 	return c
 
 
@@ -93,9 +95,7 @@ static func swing(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: S
 		return a._fail(pid, "")
 	if not a._rate_ok(pid, swing_seconds(tool_id, q, edge)):
 		return {"ok": false, "reason": "rate"}
-	for st_gear in e.get("gear", []):
-		a._spawn_item(st_gear, e["pos"])
-	e.erase("gear")
+	Packs.shed(a, e)
 	var need := swings_needed(e, tool_id, edge)
 	e["work"] = int(e["work"]) + 1
 	var res := {"ok": true, "action": "butcher", "verb": st["verb"], "progress": float(e["work"]) / need}

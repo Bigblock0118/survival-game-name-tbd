@@ -193,6 +193,10 @@ static func look_key(e: Dictionary) -> String:
 	if Cattle.is_line(e):
 		var g := Cattle.gear_of(e)
 		key += "|%d|%s%s%s" % [Cattle.coat_of(e) if Cattle.is_cattle(e) else -1, g["halter"], g["yoke"], g["pulling"]]
+		if g["saddle"]:
+			key += "|saddle"
+			for st in g["cargo"]:
+				key += "|" + str((st as Dictionary).get("item", ""))
 	return key
 
 
@@ -435,27 +439,22 @@ static func _bare(ctx: Dictionary, darker: bool) -> Material:
 
 static func _tex(key: String, flat: Color, tint: Color, tiles: float) -> Material:
 	var cache := _cache()
-	var ck := "t|%s|%s|%s" % [key, tint.to_html(), tiles]
+	var layer := BlockTextures.entity_layer(key)
+	if layer < 0:
+		return _flat(flat * Color(tint.r, tint.g, tint.b).clamp())
+	var ck := "t|%s|%s|%s|%d" % [key, tint.to_html(), tiles, BlockTextures.entity_rev()]
 	if cache.has(ck):
 		return cache[ck]
-	var layer := BlockTextures.entity_layer(key)
-	var m: Material
-	if layer < 0:
-		m = _flat(flat * Color(tint.r, tint.g, tint.b).clamp())
-	else:
-		var w := ShaderMaterial.new()
-		w.shader = load(SURFACE_SHADER)
-		if not cache.has("array"):
-			# One set of GPU arrays for every animal material, not one each.
-			cache["array"] = BlockTextures.entity_texture_pages()
-		BlockTextures.bind_entity_pages(w, cache["array"])
-		w.set_shader_parameter("layer", float(layer))
-		w.set_shader_parameter("tint", tint)
-		w.set_shader_parameter("flat_colour", flat)
-		w.set_shader_parameter("tiles", tiles)
-		m = w
-	cache[ck] = m
-	return m
+	var pages := BlockTextures.entity_texture_pages()
+	var w := ShaderMaterial.new()
+	w.shader = load(SURFACE_SHADER)
+	BlockTextures.bind_entity_pages(w, pages)
+	w.set_shader_parameter("layer", float(layer))
+	w.set_shader_parameter("tint", tint)
+	w.set_shader_parameter("flat_colour", flat)
+	w.set_shader_parameter("tiles", tiles)
+	cache[ck] = w
+	return w
 
 
 static func _flat(c: Color, gloss := false) -> Material:

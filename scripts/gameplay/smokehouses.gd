@@ -327,4 +327,4 @@ static func indoor_smoke(a: GameAuthority, pid: int, st: Dictionary, dt: float) 
 		a.feedback.emit(pid, "Smoke fills the room: the fire has no chimney. It will slowly hurt you; get out, let the fire die or build a chimney block into the wall or roof.")
 	p["smoky"] = now
 	if now and p.has("vitals"):
-		Survival.hurt(p["vitals"], float(cfg()["smoke_health_per_hour"]) * dt)
+		Survival.hurt(p["vitals"], float(cfg()["smoke_health_per_hour"]) * dt, "smoke")

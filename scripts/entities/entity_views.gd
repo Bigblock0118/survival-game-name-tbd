@@ -17,6 +17,7 @@ var _far := FarNodes.new()       # logs, stumps, fire pits and traps beyond the 
 var _animals := {}               # ids of animal nodes moved every frame
 var _blood := BloodViews.new()   # shared blood drop quads and materials
 var _bloods := {}                # blood drop id -> its MeshInstance3D (BloodViews, aged hourly)
+var _in_flight := {}             # item id -> true: still in the air (ThrownViews), not drawn on the ground yet
 var _hauler_look := {}           # hauler id -> 1 when it shows a load (Haulers)
 var _sys_views := {}             # view script -> its helper, one per registered system view (Systems.view_scripts: mills, shafts and machines)
 var _tree_cache := {}            # tree id -> [shape signature, {part list: packed instance data}]
@@ -615,6 +616,8 @@ func _process_step(delta: float) -> void:
 			n.rotation.z = lerp_angle(n.rotation.z, float(ride["roll"]), minf(1.0, delta * 8.0))
 		elif str(e.get("type", "")) == "animal":
 			to.y += SeaWaves.lift_of(e)   # sea animals ride the waves, so a trough leaves none in the air
+		elif e.has("ox") and world != null and Carts.is_cart(e):
+			to.y = Carts.drawn_y(world, e)   # heaved over a step, not jumping up it
 		if e.has("rider") and to.distance_to(cam_at) < 2.5:
 			n.position = to   # the canoe you sit in stays under you, not eased behind (Canoes)
 			var own: Variant = _own_boat_heading(e, id) if canoe else null
@@ -876,6 +879,8 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 				lists[pre + "plant"] = []
 			lists[pre + "plant"].append(_plant_instance(e, p, yaw))
 			continue
+		if _in_flight.has(int(e["id"])):
+			continue   # a thrown spear still on its way
 		var shape := shape_of(e["item"])
 		var basis := Basis(Vector3.UP, yaw)
 		var lift := 0.06
@@ -929,7 +934,7 @@ func _rebuild_models() -> void:
 		for e in entities.within_xz(_focus, MODEL_FAR_M + slack, SCATTER_TYPES):
 			var p: Vector3 = e["pos"]
 			var pair := _model_pair(e)
-			if pair.is_empty():
+			if pair.is_empty() or _in_flight.has(int(e["id"])):
 				continue
 			var shown := model_paths_at(pair, p.distance_to(_focus), slack)
 			if shown.is_empty():
@@ -1299,6 +1304,12 @@ func _tree_model_xf(e: Dictionary, _mp: String = "") -> Transform3D:
 ## now, behind the loading screen: loaded the first time one came near the
 ## camera, each held that frame for 50-150 ms.
 static func prewarm_models() -> void:
+	ModelCache.begin_batch()
+	var cached_girth := ModelCache.load_tree_girth()
+	if not Engine.has_meta(TreeGirth.POS_META):
+		Engine.set_meta(TreeGirth.POS_META, {})
+	var pos_cache: Dictionary = Engine.get_meta(TreeGirth.POS_META)
+	var new_girth := {}
 	var keys: Array = BlockTextures.model_keys()
 	for i in keys.size():
 		var k := String(keys[i])
@@ -1313,21 +1324,42 @@ static func prewarm_models() -> void:
 				if String(p).begins_with(VoxelItems.PATH):
 					continue   # voxel models are built below
 				if k.begins_with("tree."):
-					ModelMeshes.merged(str(p))
+					var merged_mesh := ModelMeshes.merged(str(p))
+					var sfc := merged_mesh.get_surface_count() if merged_mesh != null else 0
 					for gp in TreeGirth.all_paths(str(p), m.get("girth", [])):
 						LoadProgress.at(0.0)
-						TreeGirth.positions(gp)   # every trunk thickness's points, for the cut and the fall
+						if not pos_cache.has(gp) and cached_girth.has(gp):
+							var saved_pts: Variant = cached_girth[gp]
+							if saved_pts is Array and (saved_pts as Array).size() == sfc and _valid_packed_vec3_list(saved_pts as Array):
+								var typed: Array[PackedVector3Array] = []
+								typed.assign(saved_pts as Array)
+								pos_cache[gp] = typed
+						var pts := TreeGirth.positions(gp)   # every trunk thickness's points, for the cut and the fall
+						if not cached_girth.has(gp) and not pts.is_empty():
+							var plain: Array = []
+							for pv in pts:
+								plain.append(pv)
+							new_girth[gp] = plain
 					if str(p) == str((m["near"] as Array)[0]):
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
 					ModelMeshes.mesh(str(p))
-	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread
+	ModelCache.store_tree_girth(new_girth)
+	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread (or read from ModelCache)
+	ModelCache.end_batch()
 	SeaModels.prewarm()   # the sea animals' voxel models, read from their files
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
 		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
 	FireModels.prewarm()   # the campfire's stages and its flame, smoke and spark pictures (the bug hunt, 2026-12-24)
+
+
+static func _valid_packed_vec3_list(arr: Array) -> bool:
+	for elem in arr:
+		if not (elem is PackedVector3Array):
+			return false
+	return true
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
@@ -1762,6 +1794,20 @@ func _on_added(id: int, animate: bool) -> void:
 		_far.park(id, tile_of(e["pos"]))
 	else:
 		_spawn_node(e, animate)
+
+
+## Keep a thrown item's entity undrawn while it is seen flying there
+## (ThrownViews), and draw it again when it lands.
+func set_in_flight(id: int, on: bool) -> void:
+	if on == _in_flight.has(id):
+		return
+	if on:
+		_in_flight[id] = true
+	else:
+		_in_flight.erase(id)
+	if _id_tile.has(id):
+		_dirty_tiles[_id_tile[id]] = true
+	_models_dirty = true
 
 
 func _on_removed(id: int) -> void:
@@ -2322,6 +2368,9 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	if HandWorkModels.handles(e):
 		_hand_work_mesh(e, root, col)
 		return
+	if HandMoves.applies(e):
+		_hand_move_mesh(e, root)
+		return
 	if r.is_empty() or r["kind"] != "pattern":
 		_assembly_parts(e, root)
 		if _stock_model(e["src"], root, int(e.get("id", 0))):
@@ -2341,6 +2390,16 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	# was struck off lying round it (WorkpieceModels).
 	var mi := MeshInstance3D.new()
 	mi.mesh = WorkpieceModels.mesh(e)
+	root.add_child(mi)
+
+
+## A piece worked by hand moves (HandMoves; question 109101): drawn as it is
+## now, each place worked so far changed.
+func _hand_move_mesh(e: Dictionary, root: Node3D) -> void:
+	var at := HandMoveModels.place(e).basis
+	var mi := MeshInstance3D.new()
+	mi.mesh = HandMoveModels.mesh(e)
+	mi.basis = at
 	root.add_child(mi)
 
 

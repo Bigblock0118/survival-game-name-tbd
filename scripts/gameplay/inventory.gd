@@ -304,10 +304,14 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	if absf(float(a.get("tin", -1.0)) - float(b.get("tin", -1.0))) > 0.000001:
 		return false   # bronze of different tin shares stays apart (Smelting.tin_in, question 3467)
+	if absf(float(a.get("arsenic", -1.0)) - float(b.get("arsenic", -1.0))) > 0.000001:
+		return false   # and arsenical copper of different arsenic shares (Arsenic)
 	if a.has("prepared") or b.has("prepared"):
 		return false   # a head worked ready to haft carries its own work (HandAssembly)
 	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):
 		return false   # oak-tanned leather and fur stay apart from brain-tanned (SoakingJars)
+	if not Domestication.same(a, b):
+		return false   # saved grain seed lines stay apart (Domestication)
 	return _materials_key(a) == _materials_key(b)
 
 
@@ -657,7 +661,7 @@ static func label(st: Variant) -> String:
 		s = s.replace(" (fresh)", "")
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st)
+	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):

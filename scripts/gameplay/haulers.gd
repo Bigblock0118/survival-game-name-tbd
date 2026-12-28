@@ -52,7 +52,7 @@ static func take_up_refusal(e: Dictionary) -> String:
 		return "Unhitch the ox before picking it up."
 	if e.has("log"):
 		return "Cut the lashed log loose before picking up the hauler."
-	return ""
+	return Carts.take_up_refusal(e)
 
 
 ## The hauler `pid` is pulling, or {}.
@@ -101,6 +101,9 @@ static func _hitch(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
 	var team := Draft.toggle(a, pid, e)   # an ox put in or taken out (Draft)
 	if not team.is_empty():
 		return team
+	var cart_why := Carts.hitch_refusal(e)
+	if cart_why != "":
+		return a._fail(pid, cart_why)
 	if e.has("hitched") and int(e["hitched"]) != pid:
 		return a._fail(pid, "Someone else is pulling it.")
 	var boat_why := Canoes.hitch_refusal(a, e, pid)
@@ -142,18 +145,21 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> vo
 
 
 ## Slide a hauler after whoever pulls it (a player, or an ox: Draft), now at
-## `to`, on `rope` metres of traces.
-static func drag_to(a: GameAuthority, e: Dictionary, to: Vector3, rope: float) -> void:
+## `to`, on `rope` metres of traces. False when it is held fast (a cart at a
+## step too high to heave it up).
+static func drag_to(a: GameAuthority, e: Dictionary, to: Vector3, rope: float) -> bool:
 	var p: Vector3 = e["pos"]
 	var flat := Vector2(to.x - p.x, to.z - p.z)
 	var d := flat.length()
 	if d <= rope:
-		return
+		return true
 	var step := flat.normalized() * (d - rope)
 	var nx := p.x + step.x
 	var nz := p.z + step.y
 	var ny := a.world.ground_height_at(nx, nz, maxf(p.y, to.y) + 1.2)
 	var np := Vector3(nx, ny, nz)
+	if Carts.too_steep(e, p, np):
+		return false
 	Trails.step(a, "player", p, np, false)   # a dragged load wears the ground too
 	e["pos"] = np
 	e["yaw"] = atan2(to.x - nx, to.z - nz)
@@ -163,6 +169,7 @@ static func drag_to(a: GameAuthority, e: Dictionary, to: Vector3, rope: float) -
 	if float(e["moved_m"]) >= SEND_EVERY_M:
 		e["moved_m"] = 0.0
 		a.entities.changed(int(e["id"]))
+	return true
 
 
 ## Weight of the hauler and everything on it.
@@ -325,13 +332,18 @@ static func pull_mult(a: GameAuthority, e: Dictionary, who: Dictionary) -> float
 		m = float(who.get("over_mult", 0.25))
 	var g: Dictionary = haul_cfg(str(e["item"]["item"])).get("ground", {})
 	# Snow and ice ease a sledge a lot, but a hauler never pulls you along.
-	return minf(1.0, m * float(g.get(ground_at(a, e["pos"]), 1.0)))
+	return minf(1.0, m * float(g.get(ground_of(a, e), 1.0)))
+
+
+## The ground under hauler `e`, in its own words (a cart tells roads and mud).
+static func ground_of(a: GameAuthority, e: Dictionary) -> String:
+	return Carts.ground_at(a, e) if Carts.is_cart(e) else ground_at(a, e["pos"])
 
 
 ## The target panel's line for a hauler.
 static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var hc := haul_cfg(str(e["item"]["item"]))
-	if e.has("ox"):
+	if e.has("ox") or Carts.is_cart(e):
 		hc = Draft.ox_cfg(e)   # what the ox can pull
 	var t := "Load %s of %s" % [Units.mass(load_kg(e)), Units.mass(float(hc.get("max_kg", 100.0)))]
 	if e.has("ox"):
@@ -340,4 +352,5 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 		t += ", hitched"
 	if e.has("log"):
 		t += ", a %s log lashed on" % Units.length(float(e["log"].get("length", 1.0)))
-	return t + ", ground: " + ground_at(a, e["pos"]).replace("_", " ")
+	var parts := Carts.describe(e)
+	return t + ", ground: " + ground_of(a, e).replace("_", " ") + ("" if parts == "" else "\n" + parts)
