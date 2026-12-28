@@ -1,10 +1,10 @@
 class_name PlayerFace
 extends RefCounted
 ## The face on PlayerModel's head (character customization; Block, 2026-12-23).
-## The eyes, their shading, the cheeks and mouth, stubble and a class's face
+## The eyes, their shading, the mouth, stubble and a class's face
 ## paint are drawn on the skin (Block, 2026-12-28: "clean 2D eyes that
 ## blink", painted shading), by player_head.gdshader from the painted sheet's
-## head and player_face.png; only the nose, the brows and the jaw's line stand
+## head and player_face.png; only the nose, the brows and the ears stand
 ## out. The eyes blink through set_blink.
 
 const HEAD_SHADER := "res://scripts/player/player_head.gdshader"
@@ -12,10 +12,6 @@ const FACE := "res://assets/textures/player/player_face.png"
 const HEAD_NODE := "head"
 ## Face patches the head's shader has room for.
 const MAX_PAINTS := 6
-
-## Eye centres: x either side of the nose, y above the head's centre.
-const EYE_X := 0.0605
-const EYE_Y := 0.027
 
 
 ## The head's own material: the skin's, with this person's iris colour, the
@@ -70,9 +66,9 @@ const RED_OCHRE := Color(0.56, 0.2, 0.12)
 const YELLOW_OCHRE := Color(0.74, 0.56, 0.2)
 const CHARCOAL := Color(0.08, 0.075, 0.07)
 const CHALK := Color(0.86, 0.85, 0.8)
-const ASH := Color(0.3, 0.29, 0.28, 0.45)   # a thumb of it, half rubbed off
+const ASH := Color(0.3, 0.29, 0.28, 0.4)   # a thumb of it, half rubbed off
 const PAINTS := {
-	"ash": [[0.084, -0.022, 0.026, 0.018, ASH]],
+	"ash": [[0.08, -0.03, 0.04, 0.016, ASH]],
 	"hunter": [[0.075, -0.03, 0.06, 0.01, RED_OCHRE], [0.075, -0.05, 0.06, 0.01, RED_OCHRE]],
 	"forager": [[0.0, 0.085, 0.016, 0.016, YELLOW_OCHRE], [0.04, 0.078, 0.016, 0.016, YELLOW_OCHRE], [0.08, -0.035, 0.016, 0.016, YELLOW_OCHRE]],
 	"toolmaker": [[0.0, 0.076, 0.008, 0.03, CHARCOAL], [0.022, 0.074, 0.008, 0.026, CHARCOAL]],

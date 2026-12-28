@@ -34,8 +34,9 @@ Design in [character-look](../design/character-look.md) ("Drawing it").
 ## Faces that don't look like dolls (first draft on main (pull request 1180))
 
 Asked for by Block (2026-12-28: "we need to improve the faces more they look too much like dolls").
+The first try, with wrinkles, cheekbones and a shaped nose, was too much the other way (Block, 2026-12-28: "the faces are to realistic"), so the faces sit between the two.
 
-- Built: a longer head with a shaped front, narrow eyes under a real brow, ears, a nose with a bridge and wings, weathered skin without blush, a face of its own for women, and hair and beards cut into locks.
+- Built: a longer head with a flat front, calm eyes under a dark lid, a block of a nose, ears, plain skin without blush, a face of its own for women, and hair and beards cut into a few broad locks.
 - The Wanderer's ash mark moved from under the eyes, where it read as eye bags, to a faint smudge on the cheeks.
 - Every choice in the character creator (brows, noses, jaws, hair, beards, colours) is still there, and saved looks don't change.
 

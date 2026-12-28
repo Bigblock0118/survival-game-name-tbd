@@ -210,104 +210,65 @@ def part(*args, **kw):
 # --- the body ---------------------------------------------------------------
 
 def head(name="head", worn=1.0):
-    """A weathered grown-up face (Block, 2026-12-28: the first one looked
-    like a doll's): colour that comes from sun and age, not rouge; narrow
-    eyes in the brow's shade; a mouth hardly redder than the skin. worn: how deep the lines go (a
-    woman's face, head_f, has half of a man's)."""
+    """A plain, painted face between a doll's and a portrait's (Block,
+    2026-12-28: the first looked like a doll's, the second was too realistic):
+    flat skin with a few broad patches of shade, calm eyes under a lid, and a
+    mouth that is one line. worn: how deep the shade goes (a woman's face,
+    head_f, has less of it)."""
     p = part(name, 36, 36, 36, skin=True)
     fine = worn < 1.0
     c = 18
     F = FRONT
-    p.corners(0.07)
-    p.patches(16, 0.05, 2, 6)
-    p.down(0, 10, 0.24)                           # under the hair's edge, all round
-    # Forehead: lit, with two broken lines across it.
-    p.blob(F, c, 7.5, 11, 3.5, -0.04)
-    for x, y, n in ((11, 6, 5), (18, 6, 7), (9, 8, 3), (14, 8, 8), (24, 8, 3)):
-        p.shade(F, x, y, n, 1, 0.075 * worn)
-    p.shade(F, c - 2, 10, 1, 2, 0.12 * worn)             # the frown's
-    p.shade(F, c + 1, 9, 1, 3, 0.09 * worn)
+    p.corners(0.06)
+    p.down(0, 9, 0.2)                             # under the hair's edge, all round
     for s in (-1, 1):
         at = lambda x, w=1: int(c + x) if s > 0 else int(c - x - w)
-        ex = c + s * 7.5
-        p.blob(F, ex, 14.5, 6, 3.8, 0.13)       # the socket, deepest by the nose
-        p.blob(F, c + s * 3.4, 14, 2.2, 3.6, 0.17)
-        p.shade(F, at(4, 7), 12, 7, 1, 0.05)      # the fold of the lid
-        p.shade(F, at(4, 7), 16, 7, 1, 0.1 * worn)       # the lower lid and the bag under it
-        p.shade(F, at(4, 4), 17, 4, 1, 0.12 * worn)
-        p.shade(F, at(5, 5), 18, 5, 1, 0.07 * worn)
-        p.shade(F, at(12), 13, 2, 1, 0.1 * worn)         # crow's feet
-        p.shade(F, at(12), 15, 2, 1, 0.1 * worn)
-        # Cheekbone, and the hollow under it down to the jaw.
-        p.blob(F, c + s * 10.5, 19.5, 4.8, 2.2, -0.09)
-        p.blob(F, c + s * 12.5, 26, 4.6, 6.5, 0.15 if not fine else 0.1)
-        p.warm(F, c + s * 9, 21, 7, 4, 0.075)
-        # From the wing of the nose past the corner of the mouth.
-        for x, y, n, k in ((5, 24, 1, 0.09), (6, 25, 2, 0.1), (7, 27, 3, 0.09)):
-            p.shade(F, at(x), y, 1, n, k * worn)
-        p.shade(F, at(2), 16, 1, 7, 0.1)          # the side of the bridge
-        p.shade(F, at(3), 21, 1, 3, 0.12)         # over the wing
-        p.tint(F, at(1, 2), 24, 2, 1, [0.5, 0.42, 0.42])   # nostril
-    p.shade(F, c - 1, 13, 2, 8, -0.07)            # bridge
-    p.shade(F, c - 1, 21, 2, 2, -0.1)             # tip
-    p.warm(F, c, 22, 4, 3, 0.1)
-    p.shade(F, c - 4, 25, 8, 1, 0.22)             # the nose's shadow on the lip
-    p.shade(F, c - 1, 26, 2, 1, 0.08)
-    # Mouth: thin, closed, a little crooked; a woman's lips are fuller.
-    p.tint(F, c - 4, 27, 8, 1, [0.92, 0.84, 0.82] if not fine else [0.9, 0.74, 0.72])
-    p.tint(F, c - 5, 28, 10, 1, [0.52, 0.42, 0.4] if not fine else [0.58, 0.44, 0.43])
-    p.tint(F, c - 6, 28, 1, 1, [0.78, 0.72, 0.7])
-    p.tint(F, c + 5, 28, 1, 1, [0.7, 0.62, 0.6])
-    p.tint(F, c - 4, 29, 8, 1, [0.99, 0.87, 0.84] if not fine else [1.0, 0.8, 0.78])
+        p.shade(F, at(4, 7), 11, 7, 2, 0.07)      # the brow's shade over the eye
+        p.shade(F, at(4, 7), 16, 7, 1, 0.07 * worn)
+        # A flat cheek: one lit patch, and one of shade down to the jaw.
+        p.shade(F, at(6, 7), 19, 7, 2, -0.04)
+        p.shade(F, at(11, 7), 23, 7, 9, 0.06 * worn)
+        p.shade(F, at(13, 5), 21, 5, 13, 0.05 * worn)
+        p.shade(F, at(2), 14, 1, 10, 0.13)        # the sides of the nose
+    p.shade(F, c - 2, 12, 4, 12, -0.05)           # its front
+    p.shade(F, c - 3, 25, 6, 1, 0.24)             # and its shadow on the lip
+    # Mouth: one line, with a little light under it; a woman's has a lip.
+    p.tint(F, c - 4, 28, 8, 1, [0.56, 0.45, 0.43] if not fine else [0.58, 0.43, 0.42])
     if fine:
-        p.tint(F, c - 3, 30, 5, 1, [0.98, 0.87, 0.85])
-        p.shade(F, c - 2, 31, 4, 1, 0.09)
+        p.tint(F, c - 3, 29, 6, 1, [0.98, 0.83, 0.81])
     else:
-        p.tint(F, c + 6, 29, 1, 1, [0.86, 0.82, 0.8])
-        p.shade(F, c - 3, 30, 6, 1, 0.1)
-    p.blob(F, c, 32.6, 4.5, 2, -0.08)             # chin
-    p.shade(F, c, 32, 1, 2, 0.06 * worn)
-    p.down(35, -4, 0.22)                          # under the jaw
-    # Sun, old spots, never the same on both sides.
-    for x, y, k in ((9, 20, 0.09), (12, 21, 0.07), (14, 20, 0.06), (23, 21, 0.08), (26, 20, 0.07), (28, 22, 0.09), (10, 23, 0.06),
-                    (27, 30, 0.12), (13, 5, 0.09), (25, 24, 0.06)):
-        p.shade(F, x, y, 1, 1, k)
-    # Dirt in clumps: the temple, the jaw and across one cheek.
-    for x, y, rx, ry, k in ((4, 9, 4, 5, 0.12), (8, 31, 5, 3, 0.12), (29, 27, 5, 4, 0.06), (22, 4, 5, 2.4, 0.07)):
-        p.blob(F, x, y, rx, ry, k * worn, 2)
+        p.shade(F, c - 3, 30, 6, 1, 0.07)
+    p.down(35, -3, 0.18)                          # under the jaw
+    # A little of the day's dirt, in two broad patches.
+    for x, y, w, h in ((5, 6, 4, 2), (24, 22, 3, 2)):
+        p.shade(F, x, y, w, h, 0.06 * worn)
     for f in (OUT, IN):
         ear = 19.5 if f == OUT else 16.5
-        p.blob(f, ear, 18, 6, 7, 0.22)            # round the ear
-        # The ear itself (people_shapes.nose lays it over this place): its
-        # rim lit, a dark hollow and a warm lobe.
-        p.shade(f, int(ear) - 3, 14, 6, 9, -0.16)
-        p.warm(f, ear, 18.5, 5, 6, 0.12)
-        p.shade(f, int(ear) - 1, 16, 2, 4, 0.3)
-        p.shade(f, int(ear) - (2 if f == OUT else -1), 17, 1, 2, 0.2)
-        fwd = 8 if f == OUT else 27               # the cheek is nearest the face
-        p.blob(f, fwd, 26, 9, 6, 0.14)
-        p.blob(f, fwd - 2 if f == OUT else fwd + 2, 19.5, 6, 2, -0.05)
-        p.shade(f, 0, 30, 36, 1, 0.06)
+        p.blob(f, ear, 18, 6, 7, 0.18, 2)         # round the ear
+        # The ear itself (people_shapes.nose lays it over this place).
+        p.shade(f, int(ear) - 3, 14, 6, 9, -0.14)
+        p.shade(f, int(ear) - 1, 16, 2, 4, 0.2)
+        p.shade(f, 0, 29, 36, 2, 0.05)
     p.down(35, -9, 0.2, BACK)
-    p.grain(0.03)
+    p.grain(0.012)
 
-    # The masks: eyes 7 wide and 2 high under the lashes, looking ahead.
+    # The masks: eyes 6 wide and 2 high under the lid's line, looking ahead.
     m = np.zeros((36, p.w, 4), np.float32)
     for s in (-1, 1):
-        x = 7 if s < 0 else 22
-        inner = lambda i: x + 6 - i if s < 0 else x + i   # texels out from the nose
-        for i in range(0, 7):
-            m[13, inner(i), 2] = 0.8 if i else 0.45
-        m[14 if not fine else 13, inner(7), 2] = 0.4   # the outer corner, or a longer lash
-        for i in range(1, 7):
-            m[14, inner(i), 0] = 1.0
-        for i in range(2, 6):
-            m[15, inner(i), 0] = 0.9
-        for i in (2, 3, 4):
-            m[14:16, inner(i), 0] = 0.0
-            m[14:16, inner(i), 1] = 1.0
-        m[14, inner(3), 1] = 0.0
-        m[14, inner(3), 2] = 1.0
+        x = 8 if s < 0 else 22
+        inner = lambda i: x + 5 - i if s < 0 else x + i   # texels out from the nose
+        for i in range(0, 6):
+            m[13, inner(i), 2] = 0.85
+        if fine:
+            m[13, inner(6), 2] = 0.75             # a longer lash
+        for y in (14, 15):
+            for i in range(0, 6):
+                m[y, inner(i), 0] = 0.9
+            for i in (1, 2, 3):
+                m[y, inner(i), 0] = 0.0
+                m[y, inner(i), 1] = 1.0
+        m[14, inner(2), 1] = 0.0
+        m[14, inner(2), 2] = 1.0
     rng = np.random.default_rng(5)
     for f in (FRONT, OUT, IN):
         for y in range(23, 36):
@@ -674,8 +635,8 @@ def strands():
         p.shade(None, 0, y, p.w, 1, 0.02 + 0.26 * min(1.0, y / 34.0))
     x = 0
     while x < p.w:
-        w = int(p.rng.integers(1, 4))
-        k = float(p.rng.choice([-0.3, -0.16, 0.0, 0.14, 0.26]))
+        w = int(p.rng.integers(2, 5))
+        k = float(p.rng.choice([-0.16, -0.08, 0.0, 0.08, 0.14]))
         y = 0
         while y < p.h:
             n = int(p.rng.integers(9, 26))

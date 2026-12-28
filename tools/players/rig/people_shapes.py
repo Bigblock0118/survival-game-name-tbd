@@ -717,28 +717,20 @@ def hat(rig):
 JAWS = {"average": (0.0, 0.0), "square": (0.011, 0.0), "long": (0.0, 0.028), "pointed": (0.0, 0.0)}
 # How far the face stands out of its plane, by height above the head's centre
 # (rows) and by how far across it is, from its edge to its middle (columns):
-# a brow ridge over sunk eyes, cheekbones, the mouth and the chin.
-ACROSS = (1.0, 0.84, 0.62, 0.4, 0.2, 0.0)
+# flat, with cut edges, since a face with cheeks
+# and lips of its own looked too real for a world of blocks (Block, 2026-12-28).
+ACROSS = (1.0, 0.86, 0.0)
 RELIEF = (
-    (0.14, (-0.02, -0.006, 0.0, 0.001, 0.001, 0.001)),
-    (0.115, (-0.02, -0.006, 0.0, 0.001, 0.001, 0.001)),
-    (0.058, (-0.018, -0.004, 0.002, 0.003, 0.003, 0.003)),
-    (0.043, (-0.017, -0.004, 0.008, 0.009, 0.006, 0.004)),
-    (0.031, (-0.018, -0.008, -0.006, -0.006, 0.0, 0.004)),
-    (0.008, (-0.018, -0.006, -0.002, -0.003, 0.001, 0.004)),
-    (-0.010, (-0.017, -0.003, 0.005, 0.003, 0.001, 0.002)),
-    (-0.046, (-0.018, -0.008, -0.002, 0.002, 0.004, 0.005)),
-    (-0.067, (-0.019, -0.01, -0.004, 0.003, 0.008, 0.009)),
-    (-0.078, (-0.019, -0.01, -0.005, 0.001, 0.005, 0.006)),
-    (-0.088, (-0.019, -0.01, -0.005, 0.001, 0.007, 0.009)),
-    (-0.098, (-0.019, -0.01, -0.006, -0.003, 0.0, 0.001)),
-    (-0.119, (-0.019, -0.008, -0.004, 0.001, 0.007, 0.009)),
-    (-0.14, (-0.02, -0.01, -0.006, -0.002, 0.002, 0.003)),
+    (0.14, (-0.016, 0.0, 0.0)),
+    (0.03, (-0.016, 0.0, 0.0)),
+    (-0.065, (-0.016, 0.0, 0.0)),
+    (-0.1, (-0.016, 0.0, 0.0)),
+    (-0.14, (-0.018, -0.004, -0.004)),
 )
 
 
 def head(rig, jaw):
-    """The head; a woman's has less of a brow ridge and a finer jaw."""
+    """The head; a woman's has a finer jaw."""
     p = Piece(rig, "head_" + jaw)
     x, y, z = HEAD
     foot = -y * 0.5
@@ -746,18 +738,16 @@ def head(rig, jaw):
     if jaw == "square":
         shape += [(-0.065, x + 0.012, z), (-0.115, x + 0.006, z - 0.01), (foot, x - 0.02, z - 0.03)]
     elif jaw == "long":
-        shape += [(-0.105, x - 0.034, z - 0.03), (foot - 0.028, x - 0.1, z - 0.08)]
+        shape += [(-0.105, x - 0.02, z - 0.02), (foot - 0.028, x - 0.07, z - 0.06)]
     elif jaw == "pointed":
-        shape += [(-0.1, x - 0.05, z - 0.03), (foot - 0.012, x - 0.14, z - 0.09)]
+        shape += [(-0.1, x - 0.038, z - 0.02), (foot - 0.012, x - 0.112, z - 0.07)]
     else:
-        shape += [(-0.1, x - 0.03, z - 0.02), (foot, x - 0.082, z - 0.06)]
+        shape += [(-0.1, x - 0.014, z - 0.01), (foot, x - 0.05, z - 0.04)]
     if rig.female:
         shape = [(a, w - 0.014 * smooth(0.03, 0.14, -a), d) for a, w, d in shape]
     low = shape[-1][0]
     rows = []
     for h, out in RELIEF:
-        if rig.female and h in (0.043, 0.031):
-            out = [o * (1.0 if i == 0 else 0.55) for i, o in enumerate(out)]
         if h == foot:
             h = low
         elif h < -0.1:
@@ -793,25 +783,24 @@ def on_side(rig, c):
     return ((r[0] + u) / SIZE, (r[1] + (TOP - c[1]) * PX) / SIZE)
 
 
-# The bridge's width, the tip's, how far the tip stands out, the foot's height,
-# the wings' width and a hump on the bridge.
-NOSES = {"straight": (0.021, 0.03, 0.031, -0.053, 0.013, 0.0), "small": (0.019, 0.027, 0.023, -0.0525, 0.011, 0.0),
-         "broad": (0.026, 0.038, 0.029, -0.054, 0.017, 0.0), "hooked": (0.021, 0.028, 0.036, -0.057, 0.013, 0.009)}
+# The bridge's width, the tip's, how far the tip stands out, the foot's height
+# and a hump on the bridge.
+NOSES = {"straight": (0.026, 0.034, 0.028, -0.053, 0.0), "small": (0.022, 0.028, 0.02, -0.046, 0.0),
+         "broad": (0.032, 0.05, 0.027, -0.053, 0.0), "hooked": (0.026, 0.032, 0.034, -0.058, 0.01)}
 # Height above the eye, thickness, length and slope outward.
-BROWS = {"straight": (0.0, 0.0095, 0.058, -0.04), "heavy": (-0.002, 0.014, 0.062, -0.02),
-         "arched": (0.003, 0.008, 0.056, 0.1), "thin": (0.001, 0.006, 0.052, -0.02)}
+BROWS = {"straight": (0.0, 0.011, 0.054, -0.04), "heavy": (-0.001, 0.017, 0.06, -0.02),
+         "arched": (0.004, 0.01, 0.052, 0.12), "thin": (0.001, 0.007, 0.05, -0.02)}
 
 
 def nose(rig, which):
     """The nose, and the ears: skin that stands out of the painted head."""
     p = Piece(rig, "nose_" + which)
     base = rig.world["neck"][1]
-    w0, w1, out, foot, wing, hump = NOSES[which]
+    w0, w1, out, foot, hump = NOSES[which]
     row = lambda y, w, o: (HY + y, w, o + 0.02, HF + (o - 0.02) * 0.5)
-    p.stack("skin", "", "neck", [row(0.043, w0 * 0.9, 0.0075), row(0.022, w0 * 0.86, 0.0095 + hump * 0.7), row(-0.002, w0, 0.016 + hump),
-                                 row(foot + 0.018, w1, out), row(foot + 0.006, w1 * 0.96, out * 0.94), row(foot, w1 * 0.8, out * 0.66)])
-    for sx in (-1.0, 1.0):
-        p.box("skin", "neck", (sx * (w1 * 0.5 + wing * 0.2), HY + foot + 0.0125, HF + 0.0035), (wing, 0.019, 0.0255), 0.92)
+    # One block, wider and further out at its foot.
+    p.stack("skin", "", "neck", [row(0.034, w0, 0.009), row(-0.004, w0 + (w1 - w0) * 0.4, out * 0.6 + hump),
+                                 row(foot + 0.014, w1, out), row(foot, w1, out * 0.9)])
     p.repaint(0, lambda c: on_face(rig, (c[0], c[1] - base[1], c[2])))
     k = len(p.faces)
     for sx in (-1.0, 1.0):
@@ -826,9 +815,7 @@ def brow(rig, which):
     p = Piece(rig, "brow_" + which)
     up, h, w, a = BROWS[which]
     for sx in (-1.0, 1.0):
-        # Two hairs' lengths: thick by the nose, thinning and turning down outside.
-        p.box("hair", "neck", (sx * (0.02 + w * 0.28), HY + 0.054 + up, HF + 0.005), (w * 0.56, h, 0.012), turn=rot("z", sx * (0.06 + a)))
-        p.box("hair", "neck", (sx * (0.02 + w * 0.74), HY + 0.0545 + up + w * a * 0.4, HF + 0.0035), (w * 0.5, h * 0.72, 0.0112), turn=rot("z", sx * (a - 0.13)))
+        p.box("hair", "neck", (sx * (0.022 + w * 0.5), HY + 0.054 + up, HF + 0.006), (w, h, 0.014), turn=rot("z", sx * a))
     return p
 
 
@@ -836,14 +823,14 @@ def hair(rig, style, hatted=False):
     p = Piece(rig, "hair_" + style + ("_hat" if hatted else ""))
     x, y, z = HEAD
     b = lambda c, s, taper=1.0, slot="hair", **kw: p.box(slot, "neck", c, s, taper, **kw)
-    lay = lambda bx, l, w, i, tilt=0.0, top=TOP + 0.004: b((bx, top - i * 0.0007 - l * 0.5, HF - 0.002 + i * 0.0009), (w, l, 0.026), 0.62, turn=rot("z", tilt))
+    lay = lambda bx, l, w, i, tilt=0.0, top=TOP + 0.004: b((bx, top - i * 0.0007 - l * 0.5, HF - 0.0005 + i * 0.0009), (w, l, 0.026), 0.86, turn=rot("z", tilt))
     if style in ("short", "long", "tied", "braids"):
         b((0, TOP + 0.012, 0.01), (x + 0.018, 0.04, z + 0.022))
         b((-0.004, TOP + 0.034, -0.012), (x * 0.84, 0.024, z * 0.82))
         b((0, HY + 0.013, -z * 0.5 + 0.002), (x + 0.018, y * 0.82, 0.04))
         # Locks over the forehead, parted to one side.
-        for i, (bx, l, w, t) in enumerate(((-0.106, 0.09, 0.038, 0.04), (-0.08, 0.066, 0.044, 0.1), (-0.047, 0.057, 0.048, 0.16),
-                                           (-0.01, 0.048, 0.05, 0.2), (0.036, 0.044, 0.056, -0.12), (0.075, 0.062, 0.046, -0.14), (0.106, 0.094, 0.036, -0.05))):
+        for i, (bx, l, w, t) in enumerate(((-0.1, 0.086, 0.052, 0.0), (-0.052, 0.056, 0.058, 0.05), (0.004, 0.044, 0.064, 0.04),
+                                           (0.058, 0.054, 0.056, -0.05), (0.102, 0.084, 0.048, 0.0))):
             if style in ("tied", "braids"):
                 l = l * 0.5 + 0.006   # combed back
             lay(bx, l, w, i, t)
@@ -859,8 +846,8 @@ def hair(rig, style, hatted=False):
         b((0, TOP - 0.002, 0.0045), (x + 0.012, 0.036, z + 0.014))
         b((0, TOP + 0.019, -0.008), (x * 0.86, 0.012, z * 0.84))
         b((0, HY + 0.04, -z * 0.5), (x + 0.012, y * 0.6, 0.016))
-        for i, (bx, l) in enumerate(((-0.098, 0.034), (-0.06, 0.022), (-0.018, 0.027), (0.024, 0.02), (0.063, 0.026), (0.099, 0.036))):
-            lay(bx, l + 0.012, 0.05, i, 0.0, TOP + 0.005)
+        for i, (bx, l) in enumerate(((-0.096, 0.034), (-0.034, 0.02), (0.032, 0.025), (0.096, 0.036))):
+            lay(bx, l + 0.012, 0.068, i, 0.0, TOP + 0.005)
         for sx in (-1.0, 1.0):
             b((sx * (x * 0.5 + 0.002), HY + 0.082, -0.03), (0.014, 0.086, 0.18))
             b((sx * (x * 0.5 + 0.0017), HY + 0.02, -0.084), (0.012, 0.07, 0.07))
@@ -915,22 +902,22 @@ def beard(rig, which, jaw):
     b = lambda c, s, taper=1.0, **kw: p.box("hair", "neck", c, s, taper, **kw)
     if which != "shaggy":
         for sx in (-1.0, 1.0):   # two halves falling to the corners of the mouth
-            b((sx * 0.024, HY - 0.0635, HF + 0.013 + sx * 0.0005), (0.052, 0.015, 0.018), 0.9, turn=rot("z", -sx * 0.13))
-            b((sx * 0.055, HY - 0.074, HF + 0.0085 + sx * 0.0005), (0.02, 0.03 if which != "moustache" else 0.046, 0.016), 0.6, turn=rot("z", sx * 0.12))
+            b((sx * 0.024, HY - 0.0635, HF + 0.013 + sx * 0.0005), (0.052, 0.016, 0.018), 1.0, turn=rot("z", -sx * 0.08))
+            b((sx * 0.055, HY - 0.074, HF + 0.0085 + sx * 0.0005), (0.02, 0.03 if which != "moustache" else 0.046, 0.016), 0.9)
     if which == "goatee":
-        b((0, HY - 0.121, HF + 0.006), (0.07, 0.045, 0.026), 0.9)
-        b((0.003, HY - 0.155, HF + 0.002), (0.048, 0.045, 0.028), 0.6)
+        b((0, HY - 0.121, HF + 0.006), (0.07, 0.045, 0.026), 1.0)
+        b((0, HY - 0.155, HF + 0.002), (0.054, 0.045, 0.028), 0.8)
     elif which in ("short", "full"):
-        for i, (bx, l) in enumerate(((-0.078, 0.052), (-0.044, 0.058), (-0.008, 0.064), (0.03, 0.06), (0.068, 0.054))):
-            b((bx, HY - 0.095 - i * 0.0007 - (l + down) * 0.5, HF + 0.002 + i * 0.0011), (0.042, l + down, 0.03), 0.8)
+        for i, (bx, l) in enumerate(((-0.062, 0.054), (0.0, 0.064), (0.062, 0.059))):
+            b((bx, HY - 0.095 - i * 0.0007 - (l + down) * 0.5, HF + 0.002 + i * 0.0011), (0.066, l + down, 0.03), 0.94)
         for sx in (-1.0, 1.0):
-            b((sx * (0.095 + out * 0.8), HY - 0.094 - down * 0.4, HF - 0.014), (0.048, 0.076 + down, 0.034), 0.8, turn=rot("z", -sx * 0.16))
-            b((sx * (x * 0.5 - 0.016 + out), HY - 0.084 - down * 0.3, 0.069), (0.032, 0.09 + down, 0.128), 0.9, turn=rot("z", -sx * 0.16))
+            b((sx * (0.095 + out * 0.8), HY - 0.0945 - down * 0.4, HF - 0.014), (0.044, 0.0716 + down, 0.034), 0.92)
+            b((sx * (x * 0.5 - 0.016 + out), HY - 0.084 - down * 0.3, 0.069), (0.034, 0.084 + down, 0.128), 0.94)
             b((sx * (x * 0.5 - 0.0047 + out * 0.4), HY - 0.022, 0.052), (0.018, 0.07, 0.044), 1.1)
         if which == "full":
             b((0, HY - 0.17, HF - 0.00525), (x * 0.76, 0.07, 0.05), 0.9)
-            for i, (bx, l) in enumerate(((-0.062, 0.05), (-0.024, 0.075), (0.016, 0.085), (0.056, 0.06))):
-                b((bx, HY - 0.195 - i * 0.0007 - l * 0.5, HF - 0.012 + i * 0.0012), (0.044, l, 0.05), 0.6)
+            for i, (bx, l) in enumerate(((-0.05, 0.05), (0.002, 0.08), (0.052, 0.056))):
+                b((bx, HY - 0.195 - i * 0.0007 - l * 0.5, HF - 0.012 + i * 0.0012), (0.056, l, 0.05), 0.82)
     elif which == "shaggy":
         w = hang_w(HY - 0.2, HY - 0.5, 0.6)
         b((0, HY - 0.068, HF + 0.014), (0.15, 0.026, 0.022))
