@@ -7,12 +7,17 @@ extends RefCounted
 ## mesher reads on worker threads. Item icons are loaded on demand.
 ## Main thread only. Tables live in Engine metadata (see GameData for why).
 ##
-## Mesh table: PackedInt32Array of 9 ints per block state (BlockRegistry
+## Mesh table: PackedInt32Array of 12 ints per block state (BlockRegistry
 ## table size, at least 256):
 ## [top_first, top_count, side_first, side_count, bottom_first, bottom_count,
-## top_tint, side_tint, bottom_tint]. A tint is 0 (none) or 1 << 24 plus
+## top_tint, side_tint, bottom_tint, top_look, side_look, bottom_look]. A tint is 0 (none) or 1 << 24 plus
 ## red << 16, green << 8 and blue: the colour a wooden block of a given wood
-## takes (`wood_looks`, below).
+## takes (`wood_looks`, below). A look is what the block shader does with the
+## face (LOOK_*, data/block_looks.json).
+##
+## A block picture's alpha is the height of its surface (Block, 2026-12-28): 255
+## the block's face, lower deeper into it, for the shader's relief and puddles.
+## A picture drawn without one gets a height from its brightness (_heights).
 ## Layer 0 is plain white; a face with count 0 is untextured and keeps the
 ## block's flat colour from data/blocks.json (the fallback for any block
 ## that has no art yet).
@@ -24,9 +29,15 @@ const ENTITY_PAGES_META := "survival_entity_texture_pages"
 const ENTITY_PAGES_KEY_META := "survival_entity_texture_pages_key"
 const ENTITY_PAGES_BUILDS_META := "survival_entity_texture_pages_builds"
 const FACES := ["top", "side", "bottom"]
-const STRIDE := 9
+const STRIDE := 12
 ## Where a face tint sits in a state's row of the mesh table.
 const TINT_AT := 6
+## Where a face's look sits there, and its bits.
+const LOOK_AT := 9
+const LOOK_TONE := 1    # natural ground: the slow change of tone over the land
+const LOOK_STONE := 2   # stone: its raised parts are smoother
+const LOOK_TURN := 4    # turned and mirrored at random per block
+const LOOKS_PATH := "res://data/block_looks.json"
 ## The grey level (0..1, as drawn) the wood blocks' neutral grain pictures
 ## average; a wood's colour is reached by tinting them down from it.
 const WOOD_BASE := 0.8
@@ -116,6 +127,7 @@ static func reload_textures() -> bool:
 				table[st * STRIDE + fi * 2] = r.x
 				table[st * STRIDE + fi * 2 + 1] = r.y
 	_wood_looks(data, table, images, names, ranges, block_dir, tile, white, errors)
+	_looks(table, names, errors)
 	# Entity textures (bark, foliage, plant sprites) have an array of their
 	# own, cut into pages (entity_texture_pages), its layer 0 plain white too; only the
 	# ground's own kinds (BLOCK_ENTITY_KINDS, the diagonal path drawings)
@@ -256,6 +268,7 @@ static func reload_textures() -> bool:
 					ok = false
 		if ok:
 			models[key] = lists
+	_heights(images)
 	var far := _load_far_art(String(data.get("model_dir", "res://assets/models/")), ents, errors)
 	for list in [images, entity_images]:
 		for im in list:
@@ -281,6 +294,88 @@ static func reload_textures() -> bool:
 		"tile": tile, "errors": errors, "models": models, "entity_rev": rev,
 		"entity_frames": far["entity_frames"], "far_trees": far["far_trees"]})
 	return errors.is_empty()
+
+
+## Fill in each face's look bits (LOOK_*) from data/block_looks.json.
+static func _looks(table: PackedInt32Array, names: Array[String], errors: Array[String]) -> void:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(LOOKS_PATH)) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		errors.append("block_looks.json line %d: %s" % [json.get_error_line(), json.get_error_message()])
+		return
+	var bits := PackedInt32Array()   # per layer
+	bits.resize(names.size())
+	var at := {}   # picture -> its layers
+	for i in names.size():
+		if not at.has(names[i]):
+			at[names[i]] = []
+		(at[names[i]] as Array).append(i)
+	for look in [["tone", LOOK_TONE], ["stone", LOOK_STONE], ["turn", LOOK_TURN]]:
+		for n in (json.data as Dictionary).get(look[0], []):
+			if not at.has(n):
+				errors.append("block_looks.json %s: no block picture %s" % [look[0], n])
+				continue
+			for i in at[n]:
+				bits[i] |= int(look[1])
+	for row in range(0, table.size(), STRIDE):
+		for fi in FACES.size():
+			var count: int = table[row + fi * 2 + 1]
+			if count <= 0:
+				continue
+			var b := 7
+			for k in count:
+				b &= bits[table[row + fi * 2] + k]
+			table[row + LOOK_AT + fi] = b
+
+
+## Give every block picture drawn without a height (its alpha 255 all over)
+## one from its brightness: the darker a spot is than the picture's brightest
+## parts, the deeper it lies. On the worker threads: a picture is 4,096 pixels
+## and there are a few hundred.
+static func _heights(images: Array[Image]) -> void:
+	var todo: Array[int] = []
+	var grey: Array[PackedByteArray] = []
+	var out: Array[PackedByteArray] = []
+	for i in range(1, images.size()):
+		var im := images[i]
+		if im.detect_alpha() != Image.ALPHA_NONE:
+			continue
+		var g: Image = im.duplicate()
+		g.convert(Image.FORMAT_L8)
+		if im.get_format() != Image.FORMAT_RGBA8:
+			im.convert(Image.FORMAT_RGBA8)
+		todo.append(i)
+		grey.append(g.get_data())
+		out.append(im.get_data())
+	if todo.is_empty():
+		return
+	var gid := WorkerThreadPool.add_group_task(func(k: int) -> void: out[k] = _with_height(out[k], grey[k]),
+		todo.size(), WorkerThreads.count(), true, "block heights")
+	WorkerThreadPool.wait_for_group_task_completion(gid)
+	for k in todo.size():
+		var im := images[todo[k]]
+		images[todo[k]] = Image.create_from_data(im.get_width(), im.get_height(), false, Image.FORMAT_RGBA8, out[k])
+
+
+## `px` (RGBA8) with a height in its alpha worked out from its grey levels.
+static func _with_height(px: PackedByteArray, grey: PackedByteArray) -> PackedByteArray:
+	var count := PackedInt32Array()
+	count.resize(256)
+	for v in grey:
+		count[v] += 1
+	var left := grey.size() / 50   # the brightest fiftieth lies at the surface
+	var top := 255
+	while top > 0 and left > count[top]:
+		left -= count[top]
+		top -= 1
+	var alpha := PackedByteArray()
+	alpha.resize(256)
+	for v in 256:
+		alpha[v] = 255 - clampi((top - v) * 9 / 5, 0, 195)
+	var at := 3
+	for v in grey:
+		px[at] = alpha[v]
+		at += 4
+	return px
 
 
 ## The look of wooden building blocks by wood (Block, 2026-12-28: "all wood

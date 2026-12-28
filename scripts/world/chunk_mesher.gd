@@ -121,13 +121,17 @@ static func _col(colors: PackedColorArray, side_as: PackedInt32Array, shade: Pac
 	return Color(c.r * k, c.g * k, c.b * k, 1.0)
 
 
-## Texture-array layer for face d of material m; h picks the variant (per block).
+## Texture-array layer for face d of material m; h picks the variant (per
+## block). The part after the point is the face's look for the block shader,
+## in 32nds (BlockTextures.LOOK_*): 1 natural ground, 2 stone, and 4 times one
+## of eight turns for a picture that may lie any way round.
 static func _layer(tex: PackedInt32Array, m: int, d: int, h: int) -> float:
 	var i: int = m * BlockTextures.STRIDE + _face(d) * 2
 	var n: int = tex[i + 1]
 	if n <= 0:
 		return 0.0
-	return float(tex[i] + h % n)
+	var look: int = tex[m * BlockTextures.STRIDE + BlockTextures.LOOK_AT + _face(d)]
+	return float(tex[i] + h % n) + float((look & 3) + (((h >> 8) & 7) * 4 if look & BlockTextures.LOOK_TURN else 0)) / 32.0
 
 
 ## Path edges (trails; Block, 2026-12-20): the wear (`worn` in blocks.json:
@@ -1904,6 +1908,7 @@ static func build(snap: Dictionary) -> Dictionary:
 							code = _corner_code(nl, nr, nd, nu, nld, nrd, nru, nlu)
 						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
 							_layer(tex, m, d, bh), _edge_code(pad, coff, cells, halfp, op, worn, p, m, false) if d == 2 else 0.0, code)
+	ShoreDamp.mark(ov, ou, pad, coff, cells)
 	_mark_surge(wv, wn, wc, wu, snap.get("surge", PackedInt32Array()), wy0, pad, coff, cells)
 	_mark_pools(wv, wn, wc, snap.get("tide_pools", PackedByteArray()), wy0)
 	# A fall over a slanting lip: one smooth sheet (Block, question 921).

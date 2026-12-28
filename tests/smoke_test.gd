@@ -933,17 +933,20 @@ func _test_textures() -> void:
 		for i in uv.size():
 			verts += 1
 			var l := int(uv[i].x)
-			if l < 0 or l >= n or float(l) != uv[i].x:
+			# After the point: the face's look in 32nds and how near water it lies (blocks.gdshader).
+			if l < 0 or l >= n or fposmod(uv[i].x * 128.0, 1.0) != 0.0 or int((uv[i].x - l) * 128.0) % 4 > 2:
 				bad += 1
 			if nrm[i].y > 0.5 and l >= top0 and l < top1:
 				grass_up += 1
 				var gc: Color = (a[Mesh.ARRAY_COLOR] as PackedColorArray)[i]
 				grass_shades[snappedf(gc.r, 0.001)] = true
-	check(verts > 0 and bad == 0, "all %d sampled vertices carry a whole layer index in 0-%d" % [verts, n - 1])
+	check(verts > 0 and bad == 0, "all %d sampled vertices carry a layer index in 0-%d and whole look bits" % [verts, n - 1])
 	check(grass_up > 0, "upward grass faces use the grass-top layers (%d vertices)" % grass_up)
 	# Textured faces carry no per-block brightness tint (Kyle, 2026-12-21: open
-	# ground showed light and dark squares), so open grass tops all share one shade.
-	check(grass_shades.size() == 1, "every open grass top is drawn at one shade %s" % str(grass_shades.keys()))
+	# ground showed light and dark squares), so open grass tops all share one
+	# shade, darkened only at corners something crowds (corner shading; Block, 2026-12-28).
+	var odd: Array = grass_shades.keys().filter(func(g: float) -> bool: return not ChunkMesher.CORNER_SHADE.any(func(c: float) -> bool: return absf(c - g) < 0.002))
+	check(grass_shades.has(1.0) and odd.is_empty(), "every open grass top is drawn at one shade but for its corner shading %s" % str(grass_shades.keys()))
 	# Without a table (old snapshot) the mesher falls back to flat colours.
 	var snap := world.snapshot_for_mesh(Vector3i(6, 1, 8))
 	snap.erase("tex")
