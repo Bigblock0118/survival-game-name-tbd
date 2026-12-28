@@ -102,11 +102,11 @@ static func step_all(a: GameAuthority, hours: float, placed := true) -> void:
 	var now := a.clock.hours
 	for pid in a.players:
 		var held := []
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if FoodLiquids.cool(a, pair[1], a.players[pid]["pos"], hours, pid):
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if FoodLiquids.cool(a, st, a.players[pid]["pos"], hours, pid):
 				a.inventory_changed.emit(pid)
-			if ages(pair[1]):
-				held.append(pair[1])
+			if ages(st):
+				held.append(st)
 		if held.is_empty():
 			continue
 		var lat := Climate.latitude_at(a.world, a.players[pid]["pos"])   # the air where the carrier is

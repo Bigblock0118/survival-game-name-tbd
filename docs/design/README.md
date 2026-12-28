@@ -129,6 +129,7 @@ Systems, one file each:
 - [Spinning and weaving cloth](spinning-and-weaving.md): drop spindle, thread, the warp-weighted loom, cloth clothing and bags.
 - [Spoilage, health and food storage](spoilage-and-health.md): food spoiling, health, bowls, storage pits and boxes, damp and dry stores (`DampStores`).
 - [Squid, octopus and eel runs](squid-octopus-eels.md): the veined squid in schools and the curled octopus on rocky beds, both inking as they bolt (`InkClouds`), squid ink as a sepia paint, the eels' autumn run down the rivers, more eels about and in traps on dark nights (`FishRuns`).
+- [What stacks together, and what ages while carried](stack-state.md): which stacks and piles may join (`StackState`), averaging part-done work, and spoiling, drying and leaking everywhere on the player (`CarriedStacks`).
 - [Start screen, main menu and worlds](start-menu.md): the start screen, world save folders (`SaveSlots`), Continue/New/Load, the Esc menu's Main menu and Quit game.
 - [Stone Age ruins](ruins.md): standing stones lined up with a solstice sunrise, burial mounds over a stone cist with grave goods and hut rings with a midden, rare beyond the first map, noted in the journal and on carried maps, I on a stone teaching the season from the sunrise (`Ruins`, `SkyReading.season_line`).
 - [Storage, racks and raiders](storage.md): slot-grid containers, placed storage, racks, raiders, a full basket, box or jar lifted whole and carried in both hands, set down or set on a hauler or boat (`Lifting`, `LiftViews`).
