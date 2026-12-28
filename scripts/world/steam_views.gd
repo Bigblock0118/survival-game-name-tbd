@@ -19,6 +19,7 @@ const VENT_PUFFS := 14
 var authority: GameAuthority
 var focus_node: Node3D
 var _cols := {}      # source key -> CPUParticles3D
+var _mouths := {}    # vent key -> the vent's mouth (a crater drawn on the ground)
 var _mesh := {}      # "pool" / "vent" -> QuadMesh
 var _timer := 0.0
 
@@ -67,9 +68,13 @@ func _process(delta: float) -> void:
 		if not want.has(key):
 			(_cols[key] as Node).queue_free()
 			_cols.erase(key)
+			if _mouths.has(key):
+				(_mouths[key] as Node).queue_free()
+				_mouths.erase(key)
 	var hours := authority.clock.hours if authority.clock != null else 0.0
 	var air := Survival.air_c(hours, Climate.latitude_at(authority.world, at), Climate.cool_at(authority.world, at))
 	var dens := density(air)
+	var tint := night_tint(authority.clock.daylight() if authority.clock != null else 1.0)
 	var g := _drift(hours)
 	for key in want:
 		var s: Dictionary = want[key]
@@ -81,13 +86,79 @@ func _process(delta: float) -> void:
 			add_child(p)
 			WorldOrigin.place(p, (s["pos"] as Vector3) + Vector3(0, 0.3, 0))
 			_cols[key] = p
-		tune(_cols[key], dens, g)
+		tune(_cols[key], dens, g, tint)
+		if kind == "vent" and not _mouths.has(key):
+			_add_mouth(key, s["pos"])
+
+
+## The vent's mouth: a dark hole in a ring of orange-yellow crust drawn on the
+## ground where the steam comes out, so the spot is marked (Block, 2026-12-28).
+## Made once the ground there has loaded, since it sits on the real surface.
+func _add_mouth(key: String, pos: Vector3) -> void:
+	var h := authority.world.ground_height_at(pos.x, pos.z, pos.y + 6.0)
+	if h < pos.y - 3.0 or h > pos.y + 6.0:
+		return   # the ground there isn't made yet: try again next check
+	var m := mouth(hash(key))
+	add_child(m)
+	WorldOrigin.place(m, Vector3(pos.x, h + 0.03, pos.z))
+	_mouths[key] = m
+
+
+## One vent mouth: a seven-sided ring and a darker hole, turned by `seed_v`.
+## The meshes and materials are shared by every mouth.
+static func mouth(seed_v: int) -> Node3D:
+	var root := Node3D.new()
+	root.rotation.y = float(seed_v % 628) / 100.0
+	var ring := MeshInstance3D.new()
+	ring.mesh = _mouth_mesh("ring")
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ring)
+	var hole := MeshInstance3D.new()
+	hole.mesh = _mouth_mesh("hole")
+	hole.position.y = 0.025
+	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(hole)
+	return root
+
+
+static func _mouth_mesh(part: String) -> Mesh:
+	var key := "steam_mouth_" + part
+	if Engine.has_meta(key):
+		return Engine.get_meta(key)
+	var c := CylinderMesh.new()
+	c.radial_segments = 7
+	c.rings = 1
+	c.height = 0.05
+	var mat := StandardMaterial3D.new()
+	mat.roughness = 1.0
+	if part == "ring":
+		c.top_radius = 0.95
+		c.bottom_radius = 1.05
+		mat.albedo_color = Color(0.56, 0.42, 0.14)
+	else:
+		c.top_radius = 0.5
+		c.bottom_radius = 0.55
+		mat.albedo_color = Color(0.06, 0.045, 0.03)
+		mat.emission_enabled = true
+		mat.emission = Color(0.9, 0.35, 0.05)
+		mat.emission_energy_multiplier = 0.15
+	c.material = mat
+	Engine.set_meta(key, c)
+	return c
 
 
 ## One column's look for the air: its thickness and the wind's lean.
-static func tune(n: CPUParticles3D, dens: float, drift: Vector3) -> void:
+static func tune(n: CPUParticles3D, dens: float, drift: Vector3, tint := Color.WHITE) -> void:
 	n.gravity = drift
-	n.color = Color(1, 1, 1, dens)
+	n.color = Color(tint.r, tint.g, tint.b, dens * tint.a)
+
+
+## The steam's colour for the light of the day (0 at night, 1 at noon): the
+## puffs are drawn unlit, so at night they would stay a flat bright white
+## against the dark ground (Block, 2026-12-28); dim and cool them with the day.
+static func night_tint(daylight: float) -> Color:
+	var k := clampf(daylight * 1.6, 0.0, 1.0)
+	return Color(lerpf(0.52, 1.0, k), lerpf(0.56, 1.0, k), lerpf(0.66, 1.0, k), lerpf(0.85, 1.0, k))
 
 
 ## The wind's pull on the steam: it leans downwind, more in a strong wind.
@@ -158,6 +229,8 @@ static func puff_mesh(kind: String) -> QuadMesh:
 	m.albedo_texture = FireModels._tex("smoke_puffs_2x2")
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	m.disable_receive_shadows = true
+	m.proximity_fade_enabled = true     # no hard line where a puff meets the ground (Block, 2026-12-28)
+	m.proximity_fade_distance = 0.9
 	m.render_priority = 1
 	q.material = m
 	return q
