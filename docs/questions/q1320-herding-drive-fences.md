@@ -15,7 +15,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      **Answered by Block (2026-12-21): (a) free: hauling a pit-caught goat or sheep out costs nothing extra.**
 1323. **Which other species can be driven?** Built: goats and sheep only, as asked in question 421. Deer and boar are turned by fences and can fall into a pit (as carcasses) but are not kept.
      Options: (a) **goats and sheep only** (recommended until aurochs exist); (b) also young-grown boar and hares in a pen; (c) aurochs when they exist.
-     **Answered by Block (2026-12-21): (c) aurochs when they exist: aurochs can also be driven into pens and pits once the species is in the game. Needs code later (when aurochs are added).**
+     **Answered by Block (2026-12-21): (c) aurochs when they exist: aurochs can also be driven into pens and pits once the species is in the game. Needs code later (when aurochs are added).** Built on main (pull request 1064).
 1324. **How many animals does a pit take?** Built: one a catch, a goat or a sheep, 4 times more often with two arms (about 1 in 25 hours with the first draft numbers).
      Options: (a) **one, as built**; (b) a whole herd member or two when a herd was driven past it.
      **Answered by Block (2026-12-21): (b) a herd member or two: a pit can take one or two animals when a herd was driven past it** (built 2026-12-21, branch `claude/project-thread-6kltav`: `pit_take` [1, 2], `Herding.pit_count`).

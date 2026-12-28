@@ -18,7 +18,12 @@ extends RefCounted
 ## - a clutch (a shaft in two halves, a dog collar slid by a lever) along
 ##   its axis like a shaft while it is thrown in ("engaged"), and nowhere
 ##   when it is thrown out, so it parts a run ("drive", kind "clutch");
-## - a mill (Mills) to every side but its wheel's: the source;
+## - an upright shaft, a crown gear, a flywheel and a full-bin trip
+##   (DriveParts, automation step 2): an upright shaft up and down, a crown
+##   gear to all four sides and up and down, a flywheel like a shaft, a trip
+##   like a clutch that throws itself;
+## - a mill (Mills) to every side but its wheel's: the source; a treadwheel
+##   (Treadwheels) is a source too, along its axle;
 ## - a machine (Machines) to every side it takes power from: a consumer.
 ## Two neighbours are joined when each has a port facing the other.
 ##
@@ -63,7 +68,7 @@ const COPPER_PULLEY_ITEM := "copper_belt_pulley"
 const COPPER_CLUTCH_ITEM := "copper_clutch"
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 ## Entity types that take part in a drive network.
-const NODE_TYPES := ["drive", "mill", "machine"]
+const NODE_TYPES := ["drive", "mill", "machine", "tread"]
 
 
 static func cfg() -> Dictionary:
@@ -71,7 +76,7 @@ static func cfg() -> Dictionary:
 
 
 static func is_drive_item(item_id: String) -> bool:
-	return item_id in [SHAFT_ITEM, GEAR_ITEM, PULLEY_ITEM, CLUTCH_ITEM, COPPER_SHAFT_ITEM, COPPER_GEAR_ITEM, COPPER_PULLEY_ITEM, COPPER_CLUTCH_ITEM]
+	return item_id in [SHAFT_ITEM, GEAR_ITEM, PULLEY_ITEM, CLUTCH_ITEM, COPPER_SHAFT_ITEM, COPPER_GEAR_ITEM, COPPER_PULLEY_ITEM, COPPER_CLUTCH_ITEM] or DriveParts.is_part_item(item_id)
 
 
 static func is_drive(e: Dictionary) -> bool:
@@ -79,6 +84,8 @@ static func is_drive(e: Dictionary) -> bool:
 
 
 static func kind_of_item(item_id: String) -> String:
+	if DriveParts.is_part_item(item_id):
+		return DriveParts.ITEMS[item_id]
 	match item_id:
 		GEAR_ITEM, COPPER_GEAR_ITEM:
 			return "gear"
@@ -111,9 +118,13 @@ static func ports(e: Dictionary) -> Array:
 		TYPE:
 			if str(e.get("kind", "")) == "gear":
 				return DIRS
-			if str(e.get("kind", "")) == "clutch" and not engaged(e):
+			if str(e.get("kind", "")) in DriveParts.UPRIGHT_KINDS:
+				return DriveParts.level_ports(e)
+			if str(e.get("kind", "")) in ["clutch", "trip"] and not engaged(e):
 				return []   # thrown out: the run is parted here
 			return axis_dirs(str(e.get("axis", "x")))
+		Treadwheels.TYPE:
+			return Treadwheels.ports(e)
 		Mills.TYPE:
 			if str(e.get("kind", "")) == "water" and e.has("col"):
 				var col: Array = e["col"]
@@ -141,11 +152,11 @@ static func carries_w(e: Dictionary) -> float:
 static func pass_share(e: Dictionary) -> float:
 	var c := cfg()
 	match str(e.get("kind", "")):
-		"gear":
+		"gear", "crown":
 			return 1.0 - float(c.get("loss_gear", 0.04))
 		"pulley":
 			return 1.0 - float(c.get("loss_pulley", 0.01))
-		"clutch":
+		"clutch", "trip":
 			return 1.0 - float(c.get("loss_clutch", 0.02))
 	return 1.0 - float(c.get("loss_shaft", 0.01))
 
@@ -221,8 +232,9 @@ static func _clutched_mills(ents: EntityManager, cell: Dictionary) -> Dictionary
 	return off
 
 
-## Ids joined to `id`: the pieces beside it with facing ports, and the
-## other end of its belt.
+## Ids joined to `id`: the pieces beside it with facing ports, the upright
+## pieces above and below it (DriveParts.vports), and the other end of its
+## belt.
 static func _neighbours(ents: EntityManager, cell: Dictionary, id: int) -> Array:
 	var e := ents.get_entity(id)
 	var out := []
@@ -236,9 +248,14 @@ static func _neighbours(ents: EntityManager, cell: Dictionary, id: int) -> Array
 		var nid: int = cell[nc]
 		if ports(ents.get_entity(nid)).has(-d):
 			out.append(nid)
+	for dy: int in DriveParts.vports(e):
+		var vc := c + Vector3i(0, dy, 0)
+		if cell.has(vc) and DriveParts.vports(ents.get_entity(int(cell[vc]))).has(-dy):
+			out.append(int(cell[vc]))
 	var other := belt_other(ents, e)
 	if other > 0:
 		out.append(other)
+	out.append_array(DriveJoins.side_of(ents, cell, e))   # a machine beside a shaft lying the same way
 	return out
 
 
@@ -256,6 +273,7 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 	var sources := []
 	var consumers := []
 	var clutched := []
+	var flys := []
 	var pieces := 0
 	var belts := 0
 	var cap := INF
@@ -266,11 +284,15 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 				sources.append(id)   # its millstones take its own power, not the network's
 				if off.has(id):
 					clutched.append(id)
+			Treadwheels.TYPE:
+				sources.append(id)
 			Machines.TYPE:
 				consumers.append(id)
 			TYPE:
 				pieces += 1
 				cap = minf(cap, carries_w(e))
+				if str(e.get("kind", "")) == "flywheel":
+					flys.append(id)
 				if belt_other(ents, e) > 0 and e.has("belt_stack"):
 					belts += 1   # counted once, at the pulley holding the rope
 	sources.sort()
@@ -282,7 +304,6 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 		eta[s] = 1.0
 	var changed := not sources.is_empty()
 	var rounds := 0
-	var belt_keep := 1.0 - float((cfg().get("belt", {}) as Dictionary).get("loss", 0.05))
 	while changed and rounds < members.size() + 2:
 		changed = false
 		rounds += 1
@@ -296,10 +317,12 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 				var ne := ents.get_entity(nb)
 				var through := here
 				if nb == other:
-					through *= belt_keep
+					through *= DriveParts.belt_keep(e, ne)   # a leather belt loses less (question 1525 (c))
+				elif DriveJoins.is_side(e, ne):
+					through *= DriveJoins.side_keep()   # the short belt from beside a shaft
 				if is_drive(ne):
 					through *= pass_share(ne)
-				elif str(ne["type"]) == Mills.TYPE:
+				elif str(ne["type"]) in [Mills.TYPE, Treadwheels.TYPE]:
 					through = maxf(through, 1.0) if sources.has(nb) else through
 				if through > float(eta.get(nb, 0.0)) + 1e-6:
 					eta[nb] = through
@@ -308,7 +331,8 @@ static func _net_of_members(ents: EntityManager, cell: Dictionary, members: Arra
 	for cid in consumers:
 		ceta[cid] = float(eta.get(cid, 0.0))
 	clutched.sort()
-	return {"sources": sources, "consumers": consumers, "eta": ceta, "pieces": pieces, "belts": belts, "clutched": clutched, "cap_w": cap}
+	flys.sort()
+	return {"sources": sources, "consumers": consumers, "eta": ceta, "pieces": pieces, "belts": belts, "clutched": clutched, "cap_w": cap, "flys": flys}
 
 
 ## The network `id` is part of (host cache), or {}.
@@ -334,6 +358,8 @@ static func clutched(a: GameAuthority, id: int) -> bool:
 ## are out of gear, or idle with nothing in the hopper. A grinding mill keeps
 ## all its power for its stones (Block, question 1473).
 static func feeds(ents: EntityManager, net: Dictionary, sid: int) -> bool:
+	if Treadwheels.is_tread(ents.get_entity(sid)):
+		return true
 	return (net.get("clutched", []) as Array).has(sid) or Mills.loaded(ents.get_entity(sid)) <= 0
 
 
@@ -384,16 +410,24 @@ static func shares(ents: EntityManager, net: Dictionary, total_w: float) -> Dict
 ## Sum of the power of the mills feeding a network at game hour `hours`
 ## (read anew).
 static func power_at(a: GameAuthority, net: Dictionary, hours: float) -> float:
-	var w := 0.0
+	var feeding := []
 	for sid in net["sources"]:
-		var s := a.entities.get_entity(sid)
-		if not s.is_empty() and feeds(a.entities, net, sid):
-			w += Mills.power_at(a, s, hours)
+		if not a.entities.get_entity(sid).is_empty() and feeds(a.entities, net, sid):
+			feeding.append(sid)
+	if not (net.get("flys", []) as Array).is_empty():
+		return DriveParts.smoothed_w(a, feeding, (net["flys"] as Array).size(), hours)
+	var w := 0.0
+	for sid in feeding:
+		w += DriveParts.source_power_at(a, a.entities.get_entity(sid), hours)
 	return w
 
 
-## The power of the mills feeding a network as last read (each mill's "w").
+## The power of the mills feeding a network as last read (each mill's "w");
+## with a flywheel, the smoothed power its first flywheel noted.
 static func power_now(ents: EntityManager, net: Dictionary) -> float:
+	var flys: Array = net.get("flys", [])
+	if not flys.is_empty():
+		return float(ents.get_entity(int(flys[0])).get("w", 0.0))
 	var w := 0.0
 	for sid in net["sources"]:
 		if feeds(ents, net, sid):
@@ -422,6 +456,22 @@ static func energy_j(a: GameAuthority, id: int, hours: float) -> float:
 	var mc := Mills.cfg()
 	var sample_h := maxf(0.01, float(mc.get("sample_h", 0.1)))
 	var now := a.clock.hours
+	var flys: Array = net.get("flys", [])
+	if not flys.is_empty():
+		# A flywheel: the machines turn on the sources' power over the
+		# last few minutes (DriveParts.smoothed_w), so a lull doesn't stall them.
+		var fn := clampi(ceili(hours / sample_h), 1, int(mc.get("max_samples", 8)))
+		var fj := 0.0
+		var fw := 0.0
+		for i in fn:
+			fw = DriveParts.smoothed_w(a, feeding, flys.size(), now - hours + (float(i) + 0.5) * hours / float(fn))
+			fj += float(shares(a.entities, net, fw).get(id, 0.0)) * hours / float(fn) * 3600.0
+		DriveParts.note_flywheel(a, net, fw)
+		for sid in feeding:
+			var src := a.entities.get_entity(sid)
+			if DriveParts.note_source(a, src, DriveParts.source_power_at(a, src, now), now) and int(sid) != id:
+				a.entities.changed(int(sid))
+		return fj
 	var fresh := true
 	for sid in feeding:
 		if now - float(a.entities.get_entity(sid).get("w_h", -INF)) >= sample_h:
@@ -435,13 +485,13 @@ static func energy_j(a: GameAuthority, id: int, hours: float) -> float:
 		var t := now - hours + (float(i) + 0.5) * hours / float(n)
 		var total := 0.0
 		for sid in feeding:
-			var w := Mills.power_at(a, a.entities.get_entity(sid), t)
+			var w := DriveParts.source_power_at(a, a.entities.get_entity(sid), t)
 			last[sid] = w
 			total += w
 		joules += float(shares(a.entities, net, total).get(id, 0.0)) * hours / float(n) * 3600.0
 	for sid in last:
 		var s := a.entities.get_entity(sid)
-		if Mills.note_power(a, s, float(last[sid]), now) and int(sid) != id:
+		if DriveParts.note_source(a, s, float(last[sid]), now) and int(sid) != id:
 			a.entities.changed(int(sid))
 	return joules
 
@@ -473,10 +523,14 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var item: String = st["item"]
 	var c := Vector3i.ZERO
 	var top := 0.0
-	if target.get("kind", "") == "entity":
-		var te := a.entities.get_entity(int(target.get("id", -1)))
-		if not is_drive(te) or str(te.get("kind", "")) == "gear":
-			return a._fail(pid, "Set it down on top of the ground, or at the end of a shaft.")
+	var te := a.entities.get_entity(int(target.get("id", -1))) if target.get("kind", "") == "entity" else {}
+	if not te.is_empty() and DriveParts.goes_on_top(item, te):
+		# An upright shaft or crown gear stood on top of another: the run goes up a block.
+		c = cell_of(te) + Vector3i(0, 1, 0)
+		top = float((te["pos"] as Vector3).y) + 1.0
+	elif target.get("kind", "") == "entity":
+		if not is_drive(te) or str(te.get("kind", "")) in ["gear", "crown", "upright"] or kind_of_item(item) in DriveParts.UPRIGHT_KINDS:
+			return a._fail(pid, "Stand an upright shaft or crown gear on top of an upright shaft or crown gear." if kind_of_item(item) in DriveParts.UPRIGHT_KINDS or str(te.get("kind", "")) == "upright" else "Set it down on top of the ground, or at the end of a shaft.")
 		# Carry the run on past the end the player looks along.
 		var tc := cell_of(te)
 		var look: Vector3 = (te["pos"] as Vector3) - (a.players[pid]["pos"] as Vector3)
@@ -511,19 +565,28 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "There's something there already.")
 	var kind := kind_of_item(item)
 	var e := {"type": TYPE, "kind": kind, "pos": pos}
-	if kind != "gear":
+	if kind != "gear" and not kind in DriveParts.UPRIGHT_KINDS:
 		e["axis"] = choose_axis(a, pid, c, pos)
+	if kind == "trip":
+		e["board"] = DriveParts.board_side(str(e["axis"]), pos - (a.players[pid]["pos"] as Vector3))
 	e["stack"] = Inventory.remove(a.inventory(pid), addr, 1)
 	a.inventory_changed.emit(pid)
 	var id := a.entities.add(e, true)
+	DriveJoins.align_beside(a, e)   # a machine it reaches turns its shaft to meet it
+	DriveJoins.touch_sides(a, e)   # and one beside its side draws its belt
 	var net := net_for(a, id)
 	var linked := not net.is_empty() and not (net["sources"] as Array).is_empty()
 	var what: String = {"shaft": "You lay a length of shaft on its bearings.", "gear": "You set the gear box down.",
 		"pulley": "You set the pulley on its bearings. Right-click a rope onto it, then onto another pulley, to belt them.",
-		"clutch": "You lay the clutch on its bearings, thrown in. E throws its lever out or in."}[kind]
+		"clutch": "You lay the clutch on its bearings, thrown in. E throws its lever out or in.",
+		"upright": "You stand the upright shaft in its frame. A crown gear at its foot or top joins it to a level run.",
+		"crown": "You set the crown gear down. Shafts at its sides and an upright shaft on top turn together.",
+		"flywheel": "You lay the flywheel on its bearings. While it turns it carries the drive through a short lull.",
+		"trip": "You lay the full-bin trip in the run, its weighing board beside it. Set a store on the board: when the store is full the trip throws the run out, and back in when there is room."}[kind]
 	if kind == "clutch" and mill_beside(a, e) > 0:
 		what += " Beside the mill, thrown in, it lifts the millstones out of gear and sends the power down the shaft."
-	a.feedback.emit(pid, what + (" It's joined to the mill's drive." if linked else ""))
+	var why := "" if linked else DriveJoins.why_unjoined(a, e)
+	a.feedback.emit(pid, what + (" It's joined to the mill's drive." if linked else (" It isn't joined: %s." % why if why != "" else "")))
 	return {"ok": true, "action": "set_drive", "id": id, "kind": kind, "linked": linked}
 
 
@@ -603,7 +666,10 @@ static func belt(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	a.entities.changed(id)
 	a.entities.changed(from)
 	a.entities.bump_type(TYPE)   # the networks join: work them out again
-	a.feedback.emit(pid, "You stretch the rope round both pulleys and tie it off taut (%s)." % Units.length(span, 1))
+	var how := "You stretch the rope round both pulleys and tie it off taut (%s)."
+	if not str(used["item"]) in ["rope", "cordage"]:
+		how = "You run the " + ItemDefs.item_name(str(used["item"])).to_lower() + " round both pulleys and lace its ends together taut (%s)."
+	a.feedback.emit(pid, how % Units.length(span, 1))
 	return {"ok": true, "action": "belt", "id": id, "other": from, "span": span}
 
 
@@ -680,6 +746,7 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 		var half := a.entities.get_entity(int(e["belt"]))
 		if not half.is_empty():
 			half.erase("belt")
+	DriveJoins.touch_sides(a, e)   # a machine belted from its side loses its belt
 	a.entities.remove(id)
 	return {"ok": true, "action": "take_drive", "item": ps["item"]}
 
@@ -688,16 +755,31 @@ static func take(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictiona
 static func aabb_of(e: Dictionary) -> AABB:
 	var p: Vector3 = e["pos"]
 	var h := float(cfg().get("shaft_m", 0.5))
-	if str(e.get("kind", "")) == "gear":
+	if str(e.get("kind", "")) in ["gear", "crown"]:
 		return AABB(p - Vector3(0.45, 0, 0.45), Vector3(0.9, 0.95, 0.9))
+	if str(e.get("kind", "")) == "upright":
+		return AABB(p - Vector3(0.45, 0, 0.45), Vector3(0.9, 1.0, 0.9))
+	if str(e.get("kind", "")) == "trip":   # the lever runs out under the store beside it
+		var bc := board_box(e)
+		return AABB(p + Vector3(-0.5, 0, -0.15) if str(e.get("axis", "x")) == "x" else p + Vector3(-0.15, 0, -0.5), Vector3(1.0, 0.95, 0.3) if str(e.get("axis", "x")) == "x" else Vector3(0.3, 0.95, 1.0)).merge(bc)
 	if str(e.get("kind", "")) == "clutch":   # the lever stands to the side of the shaft
 		if str(e.get("axis", "x")) == "x":
 			return AABB(p + Vector3(-0.5, 0, -0.15), Vector3(1.0, 0.95, 0.55))
 		return AABB(p + Vector3(-0.4, 0, -0.5), Vector3(0.55, 0.95, 1.0))
-	var r := 0.32 if str(e.get("kind", "")) == "pulley" else 0.12
+	var r: float = {"pulley": 0.32, "flywheel": 0.46}.get(str(e.get("kind", "")), 0.12)
 	if str(e.get("axis", "x")) == "x":
 		return AABB(p + Vector3(-0.5, 0, -r), Vector3(1.0, h + r, 2.0 * r))
 	return AABB(p + Vector3(-r, 0, -0.5), Vector3(2.0 * r, h + r, 1.0))
+
+
+## A full-bin trip's lever and weighing board, reaching under the next block.
+static func board_box(e: Dictionary) -> AABB:
+	var b: Array = e.get("board", [0, 1])
+	var p: Vector3 = e["pos"]
+	var bx := Vector3(float(b[0]), 0, float(b[1]))
+	var near_c := p + bx * 0.3
+	var far_c := p + bx * 1.15
+	return AABB(near_c.min(far_c) - Vector3(0.4, 0, 0.4) * (Vector3.ONE - bx.abs()), (far_c - near_c).abs() + Vector3(0.8, 0.0, 0.8) * (Vector3.ONE - bx.abs())).merge(AABB(near_c - Vector3(0.05, 0, 0.05), Vector3(0.1, 0.55, 0.1)))
 
 
 ## Player-facing lines: the piece, whether it turns, the power on its network.
@@ -708,7 +790,9 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 	if it in [COPPER_SHAFT_ITEM, COPPER_GEAR_ITEM, COPPER_PULLEY_ITEM, COPPER_CLUTCH_ITEM]:
 		out.append(str(GameData.item(it).get("name", "Shaft")))
 	else:
-		out.append({"shaft": "Drive shaft", "gear": "Gear box", "pulley": "Belt pulley", "clutch": "Clutch"}.get(kind, "Shaft"))
+		out.append({"shaft": "Drive shaft", "gear": "Gear box", "pulley": "Belt pulley", "clutch": "Clutch", "upright": "Upright shaft", "crown": "Crown gear", "flywheel": "Flywheel", "trip": "Full-bin trip"}.get(kind, "Shaft"))
+	if kind == "trip":
+		out.append_array(DriveParts.describe_trip(a, e))
 	if kind == "clutch":
 		var by_mill := mill_beside(a, e) > 0
 		if engaged(e):
@@ -717,8 +801,9 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 			out.append("thrown out: the millstones beside it have the power" if by_mill else "thrown out: the run is parted here")
 	var net := net_for(a, int(e["id"]))
 	if net.is_empty() or (net["sources"] as Array).is_empty():
-		if kind != "clutch" or engaged(e):
-			out.append("not joined to a mill")
+		if not kind in ["clutch", "trip"] or engaged(e):
+			var why := DriveJoins.why_unjoined(a, e)
+			out.append("not joined to a mill" + (": " + why if why != "" else ""))
 	else:
 		var w := power_now(a.entities, net)
 		var milling := 0
@@ -726,13 +811,15 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 			if not feeds(a.entities, net, sid):
 				milling += 1
 		if w > 0.0:
-			out.append("turning, %s from %s" % [Units.power(w), "the mill" if (net["sources"] as Array).size() == 1 else "%d mills" % (net["sources"] as Array).size()])
+			out.append("turning, %s from %s" % [Units.power(w), _sources_name(a, net)])
+			if not (net.get("flys", []) as Array).is_empty():
+				out.append("a flywheel carries it through short lulls")
 			if w > float(net.get("cap_w", INF)):
 				out.append("only %s of it goes through: its weakest shaft or gear carries no more" % Units.power(float(net["cap_w"])))
 		elif milling > 0:
 			out.append("still: the millstones take all the power while they grind (throw a clutch in beside the mill)")
 		else:
-			out.append("still: the mill isn't turning")
+			out.append("still: nobody is walking the treadwheel" if _sources_name(a, net).contains("treadwheel") else "still: the mill isn't turning")
 		var used := 0.0
 		for v in shares(a.entities, net, w).values():
 			used += float(v)
@@ -742,8 +829,32 @@ static func describe(a: GameAuthority, e: Dictionary) -> PackedStringArray:
 				n += 1
 		out.append("%d machine%s on it, %s at work" % [n, "" if n == 1 else "s", Units.power(used)])
 	if str(e.get("kind", "")) == "pulley":
-		out.append("belted" if belt_other(a.entities, e) > 0 else "no belt: right-click a rope onto it")
+		if belt_other(a.entities, e) > 0:
+			out.append("belted with a leather belt" if _belt_item(a.entities, e) != "rope" and _belt_item(a.entities, e) != "cordage" else "belted")
+		else:
+			out.append("no belt: right-click a rope onto it")
 	return out
+
+
+## "the mill", "3 mills", "the treadwheel" or "2 sources": what turns a network.
+static func _sources_name(a: GameAuthority, net: Dictionary) -> String:
+	var src: Array = net["sources"]
+	var treads := 0
+	for sid in src:
+		if Treadwheels.is_tread(a.entities.get_entity(sid)):
+			treads += 1
+	if treads == 0:
+		return "the mill" if src.size() == 1 else "%d mills" % src.size()
+	if treads == src.size():
+		return "the treadwheel" if treads == 1 else "%d treadwheels" % treads
+	return "%d mills and treadwheels" % src.size()
+
+
+## The item a pulley's belt is made of (rope, cordage, a leather belt).
+static func _belt_item(ents: EntityManager, e: Dictionary) -> String:
+	var o := ents.get_entity(int(e.get("belt", 0)))
+	var holder: Dictionary = e if e.has("belt_stack") else o
+	return str((holder.get("belt_stack", {}) as Dictionary).get("item", "rope"))
 
 
 ## What the shared dispatchers call for a shaft, gear box or pulley
@@ -756,6 +867,7 @@ static func system_hooks() -> Dictionary:
 			"take_up": true,
 			"take_step": take,
 			"takes": true,
+			"step": DriveParts.step,
 			"use_on": _use_on,
 			"hint": PowerHints.fill_drive,
 			"mesh": DriveViews.mesh_for,

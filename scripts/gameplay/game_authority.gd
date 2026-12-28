@@ -203,7 +203,7 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Lifting.speed_mult(self, pid) \
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Draft.leader_mult(self, pid) * Lifting.speed_mult(self, pid) \
 		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
 		* SoftGround.walk_mult(world, players[pid]["pos"])
 
@@ -1162,6 +1162,11 @@ func request_board(pid: int, on: bool) -> Dictionary:
 	return Canoes.board(self, pid, on)
 
 
+## Step out of a treadwheel (Space; Treadwheels.tread). E steps in.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	return Treadwheels.tread(self, pid, on)
+
+
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
 ## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
 func request_paddle(pid: int, on: bool) -> Dictionary:
@@ -1227,6 +1232,12 @@ func request_hand_work(pid: int) -> Dictionary:
 
 func request_hand_take_apart(pid: int) -> Dictionary:
 	return HandAssembly.take_apart(self, pid)
+
+
+## Mend a worn or carried garment with an awl, thread and matching patch (Mending).
+## Empty `addr` picks the most worn mendable garment.
+func request_mend(pid: int, addr := "") -> Dictionary:
+	return Mending.mend(self, pid, addr)
 
 
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
