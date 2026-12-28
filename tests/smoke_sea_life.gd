@@ -371,8 +371,9 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	t.check(Sea.reach_in(0.0) == 0.0 and Sea.reach_in(Sea.PLANT_DRY_M) == 0.0
 		and Sea.reach_in(0.3) > 0.0 and Sea.reach_in(0.3) < Sea.reach_in(0.4)
 		and absf(Sea.reach_in(Sea.PLANT_FLOAT_M - 0.0001) - (Sea.PLANT_FLOAT_M - Sea.PLANT_UNDER_M)) < 0.001
-		and absf(Sea.reach_in(1.0) - (1.0 - Sea.PLANT_UNDER_M)) < 0.001,
-		"seaweed lies flat in a film of water and rises smoothly with the tide (%.2f at 0.3 m)" % Sea.reach_in(0.3))
+		and absf(Sea.reach_in(1.0) - (1.0 - Sea.PLANT_UNDER_M)) < 0.001
+		and Sea.reach_in(2.0) <= 2.0 - 0.2,
+		"seaweed lies flat in a film of water, rises smoothly with the tide and keeps its top a hand and more under the surface (%.2f at 0.3 m)" % Sea.reach_in(0.3))
 	t.check(reach_lo == 0.0 and absf(reach_hi - (by_data.x - Sea.PLANT_UNDER_M)) < 0.001 and Sea.plant_reach(w, crabs) == INF,
 		"seaweed the tide leaves stands no higher than the bed, at high water no higher than just under the surface (%.2f m); shore crabs aren't held (%.2f, %.2f)" % [reach_hi, reach_lo, Sea.plant_reach(w, crabs)])
 	t.check(Sea.plant_lean(reach_hi, reach_hi + 1.5) > 0.3 and Sea.plant_lean(reach_hi, reach_hi * 0.5) == 0.0 and Sea.plant_lean(0.0, 1.0) > 0.99,
@@ -387,6 +388,9 @@ static func _low_tide(t, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void
 	var other := SeaweedDroop.bend(Vector3(-0.1, 0.5, 0.0), 0.2)
 	t.check(tip.y <= 0.2 and tip.y > 0.18 and tip.x > 0.35 and other.x < -0.35 and low == Vector3(0.1, 0.15, 0.0),
 		"seaweed above the water lies along its surface outward, never above it, below it stands (tip %s)" % [tip])
+	var dry := SeaweedDroop.bend(Vector3(0.1, 0.8, 0.0), 0.0)
+	t.check(dry.y >= SeaweedDroop.ON_BED - 0.0001 and dry.y < 0.1 and dry.x > 0.6,
+		"out of the water a frond lies on top of the sand, not under it (%s)" % [dry])
 	var am := ArrayMesh.new()
 	var bx := BoxMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bx.get_mesh_arrays())
