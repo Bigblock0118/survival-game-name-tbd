@@ -800,7 +800,7 @@ static func _frame(plan: Dictionary, k: int, off: int, laid := false) -> Array:
 		return _door(plan, cells)
 	if p.has("r"):
 		var r := float(p["r"]) + off * V + 0.003
-		var ring := _circle(r, float(p["top"]) + 0.004)
+		var ring := _circle(r, float(p["top"]) + (0.018 if laid else 0.004))   # over the lip of one not smoothed yet
 		if not laid:
 			ring.append_array(_circle(r, float(p["bot"]) + 0.004))
 		return ring
