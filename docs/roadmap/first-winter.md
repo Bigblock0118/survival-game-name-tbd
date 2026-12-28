@@ -8,13 +8,15 @@ Nothing here is built.
 - **Decided (Block, 2026-12-28):** make the first winter the natural systemic climax of the game, without artificial quests, leaning on autumn's readable countdown (shorter days, migrating herds, early frost cues, autumn nuts and fruit).
 - **Asked for by Block (2026-12-28):** a handful of rare, unmistakable natural or cultural landmarks that give a concrete reason to build maps, carts and canoes (examples he gave: coastal cairn ruins, a rich deep ore vein or cavern, a waterfall cliff for a waterwheel, a seasonal trading camp with its own goods).
 
-Everything below is a proposal that waits for Block's go.
+- **Decided (Block, 2026-12-28, question 116501):** a new world can pick its season length, 14 days or 28, with 28 the default.
+
+Nothing is built, and the steps and landmarks below are proposals that wait for Block's go.
 
 ## When winter comes today
 
 - A day is 48 minutes, a season 28 days, and the game starts on day 8 of spring, so the first winter starts on day 77.
 - That is about 61 hours of play without sleeping, or about 43 with 8 game hours of sleep a night.
-- Proposed: a new world picks its season length, 14 days by default (winter on day 39, about 21 to 30 hours in), and worlds made before keep 28.
+- With the 14-day choice, winter starts on day 39, about 21 to 30 hours in; worlds made before keep 28.
   Day counts tied to the year (sap season, the bee forecast, overwintering grain) would scale with it.
 
 ## Proposed steps for winter
