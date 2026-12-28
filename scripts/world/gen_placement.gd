@@ -278,19 +278,18 @@ const MEADOW_TREES := 0.15
 ## tree's cell kept in its position: floor(pos / 5)).
 ## The northern forests' tree shares (Block's biome list, number 4; first
 ## draft, the numbers are open: question 4401). North of
-## WorldGenerator.MIXED_FROM_DEG the oaks, elms and yews give way: up to
+## WorldGenerator.MIXED_FROM_DEG the oaks, ashes, maples, elms and yews give way: up to
 ## MIXED_CONIFER of them at the mixed forest's south edge, MIXED_CONIFER_N
 ## at the taiga's, become pine, spruce or birch (MIXED_SPLIT: spruce, then
-## pine, the rest birch). In the taiga every tree is spruce, pine, birch or
-## larch (TAIGA_SPLIT), and its pines and spruces of higher ground are
-## larch or birch now and then (TAIGA_HILL_LARCH, TAIGA_HILL_BIRCH). Hashes of their own, so every tree south of the
-## north keeps its place, species and size.
+## pine, the rest birch). The taiga's own trees come from Woodlands.TAIGA_MIX.
+## Hashes of their own, so every tree south of the north keeps its place,
+## species and size.
 const MIXED_CONIFER := 0.3
 const MIXED_CONIFER_N := 0.75
 const MIXED_SPLIT := [0.4, 0.75]
-const TAIGA_SPLIT := [0.45, 0.72, 0.88]
-const TAIGA_HILL_LARCH := 0.15
-const TAIGA_HILL_BIRCH := 0.12
+## The broadleaves a kind of wood gives (Woodlands) that the elms by the water,
+## the odd yew, the mixed forest's conifers and the wildwood take the place of.
+const BROADLEAVES := ["oak", "birch", "ash", "maple"]
 ## Bilberry's share of its moor density on the taiga's floor.
 const TAIGA_BILBERRY := 0.5
 
@@ -299,31 +298,10 @@ const TAIGA_BILBERRY := 0.5
 ## the species `sp` and `height` it would have had further south.
 static func _northern(gen: WorldGenerator, forest: FastNoiseLite, x: int, z: int, gx: int, gz: int, sp: String, height: float) -> Array:
 	var mx := WorldGenerator.mixed_north(x, z, forest)
-	if mx <= 0.0:
+	if mx <= 0.0 or not sp in ["oak", "elm", "yew", "ash", "maple"]:
 		return [sp, height]
-	var tg := WorldGenerator.taiga(x, z, forest)
 	var h01 := WorldGenerator.hash3(gx, 14, gz, gen.seed)
-	var roll := WorldGenerator.hash3(gx, 23, gz, gen.seed)
 	var pick := WorldGenerator.hash3(gx, 24, gz, gen.seed)
-	var broad := sp == "oak" or sp == "birch" or sp == "elm" or sp == "yew"
-	if roll < tg:
-		if not broad:
-			# The pines and spruces (on higher ground and the hills), the odd
-			# one a larch or a birch.
-			if pick < TAIGA_HILL_LARCH:
-				return ["larch", 13.0 + h01 * 6.0]
-			if pick > 1.0 - TAIGA_HILL_BIRCH:
-				return ["birch", 9.0 + h01 * 5.0]
-			return [sp, height]
-		if pick < TAIGA_SPLIT[0]:
-			return ["spruce", 11.0 + h01 * 7.0]
-		if pick < TAIGA_SPLIT[1]:
-			return ["pine", 11.0 + h01 * 6.0]
-		if pick < TAIGA_SPLIT[2]:
-			return ["birch", 9.0 + h01 * 5.0]
-		return ["larch", 13.0 + h01 * 6.0]
-	if sp == "birch" or not broad:
-		return [sp, height]
 	if WorldGenerator.hash3(gx, 25, gz, gen.seed) < mx * lerpf(MIXED_CONIFER, MIXED_CONIFER_N, WorldGenerator.north_frac(z)):
 		if pick < MIXED_SPLIT[0]:
 			return ["spruce", 11.0 + h01 * 6.0]
@@ -345,6 +323,9 @@ const WILDWOOD_FRUIT := 0.3
 
 static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array:
 	var out: Array = []
+	if gen._geo_main.is_empty():
+		gen._geo_main = Geology.noises(gen.seed)
+	var geo := gen._geo_main
 	var cell := 5
 	var forest: FastNoiseLite = n["forest"]
 	var species_n: FastNoiseLite = n["species"]
@@ -404,11 +385,24 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			else:
 				sp = "oak" if hs < 0.55 else "birch"
 				height = 9.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 5.0
+			# Outside the first map the ground picks the kind of wood instead:
+			# oak, birch, pine, spruce, ash, yew or larch (Woodlands; Kyle, 2026-12-28).
+			var in_taiga := false
+			var woods := Woodlands.share(x, z)
+			var kinds := woods > 0.0 and WorldGenerator.hash3(gx, 26, gz, gen.seed) < woods
+			if kinds:
+				var tg := WorldGenerator.taiga(x, z, forest) if z < 0 else 0.0
+				in_taiga = WorldGenerator.hash3(gx, 23, gz, gen.seed) < tg
+				var kw := Woodlands.weights(x, z, y, gen.seed, n, geo, tg)
+				sp = Woodlands.species(kw, WorldGenerator.hash3(gx, 27, gz, gen.seed), WorldGenerator.hash3(gx, 28, gz, gen.seed), in_taiga)
+				height = Woodlands.height(sp, WorldGenerator.hash3(gx, 14, gz, gen.seed))
 			# Bow woods (M4.1): elms along the lowland waters, the odd yew
 			# under the forest canopy. A separate hash, so every other tree
 			# keeps its place and size.
 			var hb := WorldGenerator.hash3(gx, 18, gz, gen.seed)
-			if sp == "oak" or sp == "birch":
+			if in_taiga:
+				pass   # (neither grows so far north)
+			elif sp in BROADLEAVES:
 				if hb < 0.3 and gen._wdist(x, z) < 40.0:
 					sp = "elm"
 					height = 12.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 5.0
@@ -419,8 +413,13 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 				sp = "yew"
 				height = 6.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 4.0
 			# The northern forests (Block's biome list, number 4): the mixed
-			# forest's conifers and birches, then the taiga's (_northern).
-			if z < 0:
+			# forest's conifers and birches (_northern); the taiga's trees are
+			# picked above.
+			if kinds and sp in BROADLEAVES and flood_wd < 0.0 and not in_taiga and gen._wdist(x, z) < Woodlands.ALDER_M \
+					and WorldGenerator.hash3(gx, 29, gz, gen.seed) < Woodlands.ALDER_SHARE:
+				sp = "alder"   # alders line the water
+				height = 11.0 + WorldGenerator.hash3(gx, 14, gz, gen.seed) * 6.0
+			if z < 0 and not in_taiga:
 				var north := _northern(gen, forest, x, z, gx, gz, sp, height)
 				sp = north[0]
 				height = north[1]
@@ -428,11 +427,11 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 			# linden take the lowland wood's place, taller and wider apart
 			# (WILDWOOD_KEEP of the cells), with the odd oak among them. Elms
 			# by the water and yews stay.
-			# Pines and spruces off the hills give way too (the hills keep
-			# theirs: question 3306).
+			# Pines and spruces off the hills give way too; the hills keep their
+			# own woods (question 3306).
 			var big := false
 			var small := false
-			if sp == "oak" or sp == "birch" or ((sp == "pine" or sp == "spruce") and ww > 0.0 and WorldGenerator.hill_mask(x, z, hills) <= 0.5):
+			if (sp in BROADLEAVES or sp == "pine" or sp == "spruce") and ww > 0.0 and WorldGenerator.hill_mask(x, z, hills) <= 0.5:
 				var open_c := WorldGenerator.canopy(x, z, forest, plains)
 				var h01 := WorldGenerator.hash3(gx, 14, gz, gen.seed)
 				# Where the wildwood thins out (its blending edge, and the
@@ -449,11 +448,12 @@ static func _place_trees(gen: WorldGenerator, n: Dictionary, r: Rect2i) -> Array
 					if roll > p * WILDWOOD_KEEP:
 						continue
 					var hw := WorldGenerator.hash3(gx, 20, gz, gen.seed)
-					if hw < 0.46:
+					var beech := Woodlands.beech_share(x, z, gen.seed, n, geo)
+					if hw < beech:
 						sp = "beech"
 						height = 15.0 + h01 * 6.0
 						big = true
-					elif hw < 0.7:
+					elif hw < Woodlands.WILD_TWO:
 						sp = "linden"
 						height = 14.0 + h01 * 5.0
 						big = true
