@@ -33,6 +33,7 @@ Plank floors and doors are made as before, with no copper (decided by Block, 202
 - The current goals list "Raise a timber house with a copper chisel" after the first copper casting.
 - The journal notes "Raised a timber house" once, checked only after someone in the world has made a framed wall.
 - Field guide page "The timber house".
+- A first-time tip in the tips box when a copper chisel or a framed wall is first carried (`data/tips/timber_house.json`, shown by the first-time tips of pull request 1094; Block, 2026-12-28: "make sure tips and hints follow through all added content").
 
 A timber house gives no bonus of its own beyond the walls' insulation.
 
