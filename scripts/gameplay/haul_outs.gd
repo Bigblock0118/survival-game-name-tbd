@@ -107,6 +107,8 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 		e.erase("sea_goal")
 		_rest(a, e)
 		return true
+	if SeaPlaceLife.step_seal(a, e, s, dt):
+		return true   # feeding over a fishing bank, far from any beach
 	if haul == "sea":
 		_swim_out(a, e, s, dt, near_m, flee_m)
 		return true

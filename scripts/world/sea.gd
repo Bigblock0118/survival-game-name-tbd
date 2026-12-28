@@ -241,6 +241,8 @@ static func surface_shift(world: VoxelWorld, x: float, z: float, generated := fa
 		return 0.0
 	if TidePools.pool_depth(floori(x), floori(z), world.world_seed, d) > 0.0:
 		return 0.0   # a tide pool keeps its water whatever the tide (TidePools)
+	if SeaPlaces.in_lagoon(world, x, z):
+		return 0.0   # a lagoon behind its bar takes no tide (SeaPlaces)
 	var deep := maxf(0.5, float(Basins.SEA_LEVEL - world.gen_height(floori(x), floori(z))))
 	return maxf(world.tide_m * tide_share(d), RIVER_KEEPS_M - deep)
 

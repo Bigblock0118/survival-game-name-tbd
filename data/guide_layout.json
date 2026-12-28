@@ -206,6 +206,7 @@
 				"tidal_weirs",
 				"river_fish",
 				"sea_life",
+				"sea_places",
 				"fish_ponds",
 				"game_stocks"
 			]
@@ -618,6 +619,7 @@
 		"tidal_weirs": "Low dry-stone arms built on the sea flats at low water that steer sea fish into traps on the falling tide.",
 		"river_fish": "Which fish live in fast, slow, stony and cold water, and the salmon and sturgeon runs.",
 		"sea_life": "Sea fish, crabs, seaweed and shellfish, and what the tide uncovers.",
+		"sea_places": "Fishing banks, boulder reefs and lagoons: how to find each and what lives there.",
 		"fish_ponds": "Keeping live fish in a pond of your own.",
 		"game_stocks": "Why game and fish thin out where you take too many, and how they come back.",
 		"cordage": "Twisting fibre into cord, twine and rope, and how strong each is.",
