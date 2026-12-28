@@ -593,6 +593,8 @@ static func given(a: GameAuthority, pid: int, give: Array) -> Dictionary:
 		if Storage.selection_key(st) != g[2]:
 			return {"why": "The trade goods changed. Choose your offer again."}
 		seen[addr] = true
+		if StackState.filled(st):
+			return {"why": "Empty the %s first: they trade for the vessel, not what is in it." % ItemDefs.item_name(str(st["item"])).to_lower()}
 		if unit_worth(st) <= 0.0:
 			return {"why": "They have no use for %s." % ItemDefs.stack_name(st).to_lower()}
 		out.append(Inventory.piece_of(st, n))
