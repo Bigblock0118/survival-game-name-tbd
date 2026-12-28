@@ -1162,6 +1162,11 @@ func request_board(pid: int, on: bool) -> Dictionary:
 	return Canoes.board(self, pid, on)
 
 
+## Step out of a treadwheel (Space; Treadwheels.tread). E steps in.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	return Treadwheels.tread(self, pid, on)
+
+
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
 ## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
 func request_paddle(pid: int, on: bool) -> Dictionary:

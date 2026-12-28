@@ -310,6 +310,7 @@
 			"pages": [
 				"mills",
 				"power",
+				"drive_parts",
 				"machines",
 				"moving_things"
 			]
@@ -669,6 +670,7 @@
 		"coal": "Coal basins and their seams, finding coal, burning it, and baking it into coke in the kiln.",
 		"mills": "The saddle quern, the waterwheel mill and the post windmill.",
 		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
+		"drive_parts": "Crown gears and upright shafts, the flywheel, the full-bin trip, leather belts and the treadwheel.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
