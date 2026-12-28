@@ -768,7 +768,7 @@ func message_count() -> int:
 
 ## F1 steps through the help pages, then closes.
 func toggle_help() -> void:
-	var pages := help_pages()
+	var pages := help_pages(PadPrompts.active())   # a pad in use: its page first
 	_help_page += 1
 	if _help_page >= pages.size():
 		_help_page = -1
@@ -783,12 +783,14 @@ func help_page() -> int:
 	return _help_page
 
 
-## The F1 help split into pages: [[title, text], ...] at each "## " line.
-static func help_pages() -> Array:
+## The F1 help split into pages: [[title, text], ...] at each "## " line, and
+## the pad's buttons as a page of their own (PadHelp), first or last.
+static func help_pages(pad_first := false) -> Array:
 	var out := []
 	for chunk in HELP.split("## ", false):
 		var nl := chunk.find("\n")
 		out.append([chunk.substr(0, nl).strip_edges(), chunk.substr(nl + 1).strip_edges()])
+	out.insert(0 if pad_first else out.size(), PadHelp.page())
 	return out
 
 

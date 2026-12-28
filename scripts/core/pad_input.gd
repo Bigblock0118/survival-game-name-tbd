@@ -18,6 +18,11 @@ extends Node
 ## D-pad sends the arrow keys. Raw pad events are kept from the GUI, so the
 ## D-pad doesn't move focus twice.
 ##
+## Stage 3 (Block, 2026-12-28): a tap of LB or RB steps the hotbar as before
+## and holding it opens the hotbar wheel (HotbarWheel), pointed with the right
+## stick; in an open inventory the D-pad jumps the cursor from slot to slot
+## (InventoryPad), so A, X and the hover details work where it lands.
+##
 ## Steam Input shows any controller to the game as an Xbox-style pad, so this
 ## also works through Steam with no Steam code.
 
@@ -51,6 +56,7 @@ const CLICK_OR_ENTER := "click_or_enter"
 const TOGGLE := "toggle:"
 const TOGGLE_SPRINT := "toggle_sprint:"
 const TABLES := ["play", "play_layer", "menu"]
+const DPAD := {"dpad_up": Vector2.UP, "dpad_down": Vector2.DOWN, "dpad_left": Vector2.LEFT, "dpad_right": Vector2.RIGHT}
 
 var cfg: Dictionary = {}
 ## Where made events go: Input.parse_input_event, or a test's list.
@@ -61,6 +67,10 @@ var test_screen := Vector2(1600, 900)
 var test_cursor := Vector2(800, 450)
 ## The view-to-window transform used when not in a tree (tests): the HUD size.
 var test_window := Transform2D.IDENTITY
+## The hotbar wheel and the open panel that takes the D-pad are found by their
+## groups; a test with no tree hands them in here.
+var test_wheel: HotbarWheel
+var test_panel: InventoryPad
 
 var _down := {}        # pad button name -> was it down last step
 var _held := {}        # pad button name -> the binding its press sent
@@ -74,6 +84,9 @@ var _scroll := 0.0
 var _toggled := {}     # key name held down by a toggle -> true for toggle_sprint
 var _pad_last := false # the pad, not the keyboard or mouse, was used last (PadPrompts)
 var _own: Array = []   # key events sent here and not yet seen by _input
+var _hold := ""        # a hotbar_wheel button held down, its tap not sent yet
+var _hold_t := 0.0
+var _wheel_open: HotbarWheel   # the wheel that button has open
 
 
 ## Adds the one PadInput under the root (kept across scene changes), unless
@@ -98,11 +111,18 @@ static func load_config() -> Dictionary:
 ## What is wrong with a layout: unknown buttons or bindings (empty when fine).
 static func check(c: Dictionary) -> Array[String]:
 	var errs: Array[String] = []
-	for key in ["dead_zone", "trigger_press", "trigger_release", "look_rad_s", "look_curve", "cursor_px_s", "cursor_curve", "scroll_per_s"]:
+	for key in ["dead_zone", "trigger_press", "trigger_release", "look_rad_s", "look_curve", "cursor_px_s", "cursor_curve", "scroll_per_s", "hotbar_hold_s"]:
 		if not (c.get(key) is float or c.get(key) is int):
 			errs.append("%s is missing or not a number" % key)
 	if not (BUTTONS.has(str(c.get("layer_button", ""))) or TRIGGERS.has(str(c.get("layer_button", "")))):
 		errs.append("layer_button %s is not a pad button" % str(c.get("layer_button", "")))
+	var wheel = c.get("hotbar_wheel")
+	if not wheel is Array:
+		errs.append("hotbar_wheel is missing")
+	else:
+		for b in wheel:
+			if not BUTTONS.has(str(b)):
+				errs.append("hotbar_wheel: %s is not a pad button" % str(b))
 	for t in TABLES:
 		if not (c.get(t) is Dictionary):
 			errs.append("%s table is missing" % t)
@@ -283,8 +303,10 @@ func step(state: Dictionary, delta: float, captured: bool) -> void:
 			_toggled.erase(k)
 			_send(k, false)
 	var right := Vector2(float(axes.get("rx", 0.0)), float(axes.get("ry", 0.0)))
+	_step_hold(delta, captured, shape(right, dz, 1.0))
 	if captured:
-		_look(shape(right, dz, float(cfg.get("look_curve", 2.0))), delta)
+		if _wheel_open == null:   # the wheel open: the right stick points, the view stays
+			_look(shape(right, dz, float(cfg.get("look_curve", 2.0))), delta)
 	else:
 		_move_cursor(shape(left, dz, float(cfg.get("cursor_curve", 2.0))), delta)
 		_scroll_by(shape(right, dz, 1.0).y, delta)
@@ -293,6 +315,7 @@ func step(state: Dictionary, delta: float, captured: bool) -> void:
 ## Let go of everything the pad holds down (a pad unplugged, the node leaving).
 func release_all() -> void:
 	_layer_down = false   # no tap of the layer button's own binding on the way out
+	_drop_hold()
 	for n in _held.keys():
 		_release(n)
 	for k in _toggled.keys():
@@ -316,6 +339,25 @@ func _press(n: String, captured: bool) -> void:
 	if captured and _layer_down and layered.has(n):
 		b = str(layered[n])
 		_layer_used = true
+	elif captured and _wheel_open != null and n == "b":
+		_drop_hold()   # B closes the wheel and keeps what was held: no drop
+		_held[n] = ""
+		return
+	elif captured and _hold == "" and (cfg.get("hotbar_wheel", []) as Array).has(n) and _wheel() != null:
+		# A tap sends this button's own binding when it comes up; a hold opens the wheel.
+		_hold = n
+		_hold_t = 0.0
+		_held[n] = ""
+		return
+	var panel: InventoryPad = null if captured else _panel()
+	if panel != null:
+		if DPAD.has(n):
+			warp(panel.pad_move(DPAD[n], _mouse_pos()))
+			_dpad_last = false
+			_held[n] = ""
+			return
+		if b == CLICK_OR_ENTER:
+			b = "mouse_left"
 	if not captured and n.begins_with("dpad_"):
 		_dpad_last = true
 		if _focus_first():
@@ -350,7 +392,59 @@ func _release(n: String) -> void:
 			_send(tap, true)
 			_send(tap, false)
 		return
+	if n == _hold:
+		var wheel := _wheel_open
+		_hold = ""
+		_wheel_open = null
+		if wheel != null:
+			if is_instance_valid(wheel):
+				wheel.close(true)
+		else:
+			var tap := str((cfg.get("play", {}) as Dictionary).get(n, ""))
+			_send(tap, true)
+			_send(tap, false)
+		return
 	_send(b, false)
+
+
+## A hotbar_wheel button still down: open the wheel after hotbar_hold_s, then
+## let the right stick point. A menu opening, or the wheel closing itself,
+## ends it with what was held kept.
+func _step_hold(delta: float, captured: bool, stick: Vector2) -> void:
+	if _hold == "":
+		return
+	if not captured or (_wheel_open != null and (not is_instance_valid(_wheel_open) or not _wheel_open.is_open())):
+		_drop_hold()
+		return
+	if _wheel_open == null:
+		_hold_t += delta
+		var wheel := _wheel()
+		if _hold_t < float(cfg.get("hotbar_hold_s", 0.3)) or wheel == null or not wheel.can_open():
+			return
+		wheel.open(_hold)
+		_wheel_open = wheel
+	_wheel_open.aim(stick)
+
+
+## Forget the held wheel button: no tap, no change of hotbar slot.
+func _drop_hold() -> void:
+	if _wheel_open != null and is_instance_valid(_wheel_open):
+		_wheel_open.close(false)
+	_wheel_open = null
+	_hold = ""
+
+
+func _wheel() -> HotbarWheel:
+	if test_wheel != null:
+		return test_wheel
+	return get_tree().get_first_node_in_group(HotbarWheel.GROUP) as HotbarWheel if is_inside_tree() else null
+
+
+func _panel() -> InventoryPad:
+	var p := test_panel
+	if p == null and is_inside_tree():
+		p = get_tree().get_first_node_in_group(InventoryPad.GROUP) as InventoryPad
+	return p if p != null and p.takes_pad() else null
 
 
 func _send(b: String, pressed: bool) -> void:
@@ -432,8 +526,18 @@ func _move_cursor(v: Vector2, delta: float) -> void:
 	var at := _mouse_pos()
 	if _cursor.x < 0.0 or at.distance_to(_cursor_set) > 1.5:
 		_cursor = at   # the mouse moved it, or it is the first move
-	var size := _screen()
-	_cursor = (_cursor + v * float(cfg.get("cursor_px_s", 1100.0)) * delta).clamp(Vector2.ZERO, size - Vector2.ONE)
+	_cursor = (_cursor + v * float(cfg.get("cursor_px_s", 1100.0)) * delta).clamp(Vector2.ZERO, _screen() - Vector2.ONE)
+	_warp_to_cursor()
+
+
+## Put the cursor at `at` for the pad (a D-pad jump, a panel opening), known
+## as the pad's own move so the prompts stay on the pad.
+func warp(at: Vector2) -> void:
+	_cursor = at.clamp(Vector2.ZERO, _screen() - Vector2.ONE)
+	_warp_to_cursor()
+
+
+func _warp_to_cursor() -> void:
 	_cursor_set = _cursor.round()
 	if is_inside_tree():
 		get_viewport().warp_mouse(_cursor_set)
