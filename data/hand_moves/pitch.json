@@ -20,16 +20,19 @@
 		"fill": {"move": "mix", "hint": "Run pitch along the groove in turn; skip a place and it stays bare"},
 		"flakes": {"move": "fit", "hint": "Press a flake in at each mark"}
 	},
+	"sets": {
+		"poor_batch": {"per_place": 0.05, "step": 0.1, "most": 0.2, "paint_fade": 3.0}
+	},
 	"groups": [
-		{"recipes": ["spruce_pitch"], "clay": "slab", "stages": ["melt", {"look": "mix", "tone": "8a5220"}]},
-		{"recipes": ["ochre_pitch"], "clay": "slab", "stages": ["melt", {"look": "mix", "tone": "8a4028"}]},
-		{"recipes": ["wax_pitch"], "clay": "slab", "stages": ["melt", {"look": "mix", "tone": "a8702c"}]},
-		{"recipes": ["resin_salve"], "clay": "slab", "stages": ["melt", {"look": "mix", "tone": "dcb468"}]},
-		{"recipes": ["birch_tar"], "clay": "slab", "stages": ["roll_up", "scrape_tar"]},
-		{"recipes": ["white_paint"], "clay": "slab", "stages": [{"look": "grind", "tone": "ece8dc"}]},
-		{"recipes": ["red_paint"], "clay": "slab", "stages": [{"look": "grind", "tone": "a83c26"}]},
-		{"recipes": ["green_paint"], "clay": "slab", "stages": [{"look": "grind", "tone": "2f8a5a"}]},
-		{"recipes": ["black_paint"], "clay": "slab", "stages": [{"look": "grind", "tone": "262424"}]},
+		{"recipes": ["spruce_pitch"], "clay": "slab", "batch": true, "stages": ["melt", {"look": "mix", "tone": "8a5220"}]},
+		{"recipes": ["ochre_pitch"], "clay": "slab", "batch": true, "stages": ["melt", {"look": "mix", "tone": "8a4028"}]},
+		{"recipes": ["wax_pitch"], "clay": "slab", "batch": true, "stages": ["melt", {"look": "mix", "tone": "a8702c"}]},
+		{"recipes": ["resin_salve"], "clay": "slab", "batch": true, "stages": ["melt", {"look": "mix", "tone": "dcb468"}]},
+		{"recipes": ["birch_tar"], "clay": "slab", "batch": true, "stages": ["roll_up", "scrape_tar"]},
+		{"recipes": ["white_paint"], "clay": "slab", "batch": true, "stages": [{"look": "grind", "tone": "ece8dc"}]},
+		{"recipes": ["red_paint"], "clay": "slab", "batch": true, "stages": [{"look": "grind", "tone": "a83c26"}]},
+		{"recipes": ["green_paint"], "clay": "slab", "batch": true, "stages": [{"look": "grind", "tone": "2f8a5a"}]},
+		{"recipes": ["black_paint"], "clay": "slab", "batch": true, "stages": [{"look": "grind", "tone": "262424"}]},
 		{"recipes": ["bark_container"], "vessel": {"w": 14, "d": 10, "h": 7}, "stages": ["fold", "pierce", "stitch", "seal"]},
 		{"recipes": ["bark_box"], "vessel": {"w": 16, "d": 11, "h": 7}, "stages": ["fold", "pierce", "stitch", "lid", "seal"]},
 		{"recipes": ["bark_tub"], "vessel": {"w": 20, "d": 16, "h": 11}, "stages": ["fold", "pierce", "stitch", "seal"]},

@@ -81,6 +81,7 @@ static func _pitch(t, a: GameAuthority) -> void:
 		H._click(t, a, id, true)
 		r = H._click(t, a, id, false)
 	t.check(r.get("completed", false) and str(r["output"]["item"]) == "spruce_pitch", "folded in, it is spruce pitch (%s)" % str(r.get("reason", "")))
+	t.check(is_equal_approx(float(r.get("output", {}).get("poor", 0.0)), 0.1), "with a lump scorched it is a poor batch (%s)" % str(r.get("output", {}).get("poor")))
 	a.entities.remove(fid)
 
 
@@ -104,7 +105,7 @@ static func _turned(t) -> void:
 
 
 static func _paint(t, a: GameAuthority) -> void:
-	var qs := []
+	var made := []
 	for off in [0, 3]:
 		_fresh(t, a, ["animal_fat"])
 		var id := H._lay(a, "ochre_powder", "red_paint")
@@ -114,8 +115,43 @@ static func _paint(t, a: GameAuthority) -> void:
 		t.check(int(e["hits"]) == 3 and int(e.get("rough", 0)) == 0, "three rounds ground on the ring")
 		var r := H._click(t, a, id, true, off)   # the last round, on the ring or wide of it
 		t.check(r.get("completed", false) and str(r["output"]["item"]) == "red_paint", "four rounds make paint (%s)" % str(r.get("reason", "")))
-		qs.append(float(r.get("output", {}).get("q", 0.0)))
-	t.check(qs[1] < qs[0] and qs[1] > qs[0] * 0.9, "the last round wide of the ring leaves streaks: a little poorer (%.1f, %.1f)" % [qs[0], qs[1]])
+		made.append(r.get("output", {}))
+	t.check(not made[0].has("poor") and float(made[1].get("poor", 0.0)) > 0.0, "the last round wide of the ring leaves streaks: a poor batch (%s)" % str(made[1].get("poor")))
+	t.check(Inventory.label(made[1]).contains("poor batch") and not Inventory.label(made[0]).contains("poor batch"), "and its name says so (%s)" % Inventory.label(made[1]))
+	t.check(not Inventory.same_kind(made[0], made[1]) and Inventory.same_kind(made[1], made[1].duplicate(true)), "poor and good paint stay in stacks of their own")
+	_poor_uses(t, a, made)
+
+
+## What a poor batch costs where it is used: never more than having none.
+static func _poor_uses(t, a: GameAuthority, paints: Array) -> void:
+	var good := {"item": "spruce_pitch", "count": 1}
+	var fair := {"item": "spruce_pitch", "count": 1, "poor": 0.1}
+	var worst := {"item": "spruce_pitch", "count": 1, "poor": 0.2}
+	t.check(PoorBatch.glue(1.08, [good]) == 1.08 and PoorBatch.glue(1.08, [good, fair]) < 1.08 and PoorBatch.glue(1.08, [fair]) > 1.0
+		and is_equal_approx(PoorBatch.glue(1.08, [worst]), 1.0), "poor pitch glues with less of its bonus, never worse than none")
+	var healed := []
+	for w in [1.0, PoorBatch.worth(worst)]:
+		var v := {"health": 40.0}
+		Remedies.use(v, "resin_salve", 50.0, w)
+		healed.append(Remedies.mend_left(v))
+	t.check(healed[1] < healed[0] and healed[1] > healed[0] * 0.7, "a poor salve heals a little less (%.1f, %.1f)" % [healed[0], healed[1]])
+	var b := Vector3i((a.players[1]["pos"] as Vector3).floor()) + Vector3i(1, 1, 0)
+	var was := a.world.get_block(b.x, b.y, b.z)
+	var up := b + Vector3i.UP
+	var was_up := a.world.get_block(up.x, up.y, up.z)
+	a.world.set_block(b.x, b.y, b.z, VoxelDefs.LIMESTONE)
+	a.world.set_block(up.x, up.y, up.z, VoxelDefs.AIR)
+	var shown := []
+	for st in paints:
+		t._clear_inv()
+		a.inventory(1)["hotbar"][0] = (st as Dictionary).duplicate(true)
+		var r := Paint.apply(a, 1, "hotbar:0", {"kind": "voxel", "micro": b * 2 + Vector3i(0, 1, 0), "normal": Vector3i.UP, "mark": "hand"})
+		var m: Array = Paint.marks_at(a, b).get(str(Paint.face_of(Vector3i.UP)), Paint.marks_at(a, b).get(Paint.face_of(Vector3i.UP), []))
+		shown.append(Paint.strength(a.world, b, Paint.face_of(Vector3i.UP), m, a.clock.hours + 500.0) if r.get("ok", false) else -1.0)
+	t.check(shown[0] == 1.0 and shown[1] > 0.3 and shown[1] < 0.9, "streaky paint leaves a fainter mark that still lasts (%s)" % str(shown))
+	a.world.set_block_data(b, "paint", {}, a.clock.hours)
+	a.world.set_block(b.x, b.y, b.z, was)
+	a.world.set_block(up.x, up.y, up.z, was_up)
 
 
 static func _tar(t, a: GameAuthority) -> void:

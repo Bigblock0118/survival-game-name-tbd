@@ -513,7 +513,10 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	if not uses.is_empty():
 		a.inventory_changed.emit(pid)
 	if sg.has("glue"):
-		e["glued"] = float(sg["glue"])
+		var glued_by: Array = []
+		for k in uses:
+			glued_by.append_array(taken.get(k, []))
+		e["glued"] = PoorBatch.glue(float(sg["glue"]), glued_by)
 		e["glued_with"] = (sg["uses"] as Dictionary).keys()[0] if not (sg.get("uses", {}) as Dictionary).is_empty() else ""
 	if bool(sg.get("seal", false)):
 		e["sealed"] = true
@@ -819,6 +822,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 		st[str(f)] = true
 	if int(e.get("seams", 0)) > 0:
 		st["seams"] = int(e["seams"])   # weak seams in a coil-built pot (Coiling, Pottery)
+	PoorBatch.mark(e, st, a.skill_level(pid, kind))
 	a.entities.remove(id)
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
 	out["completed"] = true
