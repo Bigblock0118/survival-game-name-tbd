@@ -232,7 +232,7 @@ What a probe of main found (2026-12-28, not committed):
   A guide page `earth_house`, first in the building chapter; a crafted block aimed at a gap says to lay a hewn beam across; a building block's right-click line says what it is for (`place_hint` in its item).
   The start tip and shelter hints are written in pull request 1051 (agreed between the two threads): sod or dirt blocks first, brush walls and a bough roof second.
   Checks: `tests/smoke_earth_house.gd`.
-- **Rough direct parts (option B's "parts"; decided by Block, question 105601: both): first draft on main once pull request 1056 merges, after Block's look at the art.**
+- **Rough direct parts (option B's "parts"; decided by Block, question 105601: both): first draft on main once pull request 1056 merges (Block approved the rough log look, 2026-12-28: "that looks better we can go with that").**
   The rough log block: three raw timbers laid together in the hands, no tool, bark on; a whole block that seals and holds a roof but keeps little heat in (0.3, against 0.55 for the hewn log block).
   Its shape `rough_log_stack` is nine stepped round logs along x, so the wall shows grooves and bulging logs instead of a flat face (Block: "they look to flat").
   The brush wall is now six boughs laid together in the hands, with no stakes or sticks, and still holds a bough roof.
