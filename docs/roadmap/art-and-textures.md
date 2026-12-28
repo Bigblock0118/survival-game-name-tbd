@@ -211,6 +211,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       **Decided (Block, 2026-12-20, on the preview card):** every stage of each gets two voxel looks with the real plant's shape and key colour (`tools/plants/plants_voxel.py`), and far plant sprites keep their colour and shape (shader fix).
       Previews: `plant-looks/` in the project files.
       Open: questions 1150 to 1152 (grass around low plants, grass seed heads like ripe grain, far sprites redrawn from the models).
+    - **A better mullein (asked for by Kyle, 2026-12-28: "needs better model"; built on branch `claude/project-thread-7nt90u` (pull request 1105); Kyle on the previews, 2026-12-28: "better"):** the flowering plant read as a square post with yellow squares on it.
+      It is now a rosette of separate broad woolly leaves, leaves clasping the stem and shrinking up to a tapering bud spike set with five-cell yellow flowers; in seed it is a rough brown club on a dry stalk with limp leaves.
+      Looks only: heights, stages and what it gives are unchanged. Previews: `mullein/` in the project files.
     - **Far plant sprites, grass seed heads and far trees (asked for by Block, 2026-12-21, questions 1122, 1151, 1152; previews shown and "Build all three" chosen; built, branch `claude/project-thread-3sr0jy`, report `docs/report/2026-12-21-far-plant-tree-art.md`):**
       Far plant sprites are baked from each voxel model, two per stage, so near and far match (`tools/plants/far_sprites.py`; each sprite is a square frame the size of its model, `sprite_frames` in `data/far_art.json`).
       Tall grass seed heads are purple-brown and feathery, so ripe grain is the only gold in a meadow.
