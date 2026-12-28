@@ -1,0 +1,10 @@
+{
+	"_about": "First-time tip for drawing a bow or spear-thrower (Block, 2026-12-28). Read by FirstTips.",
+	"tips": {
+		"bow_draw": {
+			"page": "archery",
+			"when": {"have": ["bow", "spear_thrower"]},
+			"text": "Hold right click to draw, let go to loose. The ticks by the crosshair close at full draw."
+		}
+	}
+}
