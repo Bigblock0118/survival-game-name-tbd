@@ -69,7 +69,7 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - The reach and aiming box (`Settlements.aabb_of`) covers where it stands, or the whole walk while it walks.
 - `PeopleViews` (`scripts/entities/people_views.gd`, a registered system view) builds the player body (`PlayerModel`) for each person near the camera and each frame sets its place from the clock, turns it, and poses it with `PlayerRig` (walking, standing, or sitting when resting by the fire).
 - The target box (`PeopleHints`) shows the name and role, the band and how it feels about you, and E to trade.
-- People can't be struck or hurt yet; fighting and raids are later steps (questions 2265, 2270 to 2275).
+- People can be struck, hurt, killed, fight back and raid both ways (`SettlementRaids`, pull request 1119; questions 2265, 2270 to 2275).
 
 ## The camp: its fire, smoke, theft and mending (Block, 2026-12-23)
 
@@ -119,5 +119,23 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   - Below `supply_goal_h`: resets `good_winters`, increments `short_winters`; at `shrink_winters` removes a non-elder person, and at `abandon_winters` (or below `min_people`) marks the band `abandoned` and empties its people and stores.
 - Camp changes stamped on approach (`SettlementGrowth.apply_camp_changes`, host only): queues extra lean-tos around the fire (`extra_shelters`, stored as JSON-safe dicts so saves and co-op agree; covered by `Settlements.mend` and `took_piece`), or decays an abandoned camp's roofs, walls and beds leaving cold ashes and bare posts (`BandSmoke` stops puffing for abandoned bands).
 - Resettling (Block, question 102602 (b)): an abandoned camp counts `empty_winters` across winter turns; once it reaches `resettle_winters` and no player has structures, lit fires, paint, storage or tilled ground within `resettle_clear_m`, a fresh small band (`resettle_people`, bumped `band_gen`, cleared goodwill/met/brought/raids) moves in, restores the base lean-tos and beds, relights the fire (`Settlements.keep_fire`), and brings smoke back (`BandSmoke`).
-- Raids hook: `SettlementGrowth.mark_raided(a, sid, severity)` (host only) halves stores, removes people, and abandons the camp if below `min_people`; raids themselves are not built yet (questions 2270 to 2275).
+- Raids hook: `SettlementGrowth.mark_raided(a, sid, severity, skip_people, keep_stores)` (host only) records raids, optionally skips removing a second person (when `SettlementRaids` already removed the killed person) or halving stores again in the same season, and abandons the camp if below `min_people`.
 - Tests: `tests/smoke_settlement_growth.gd` (step `smoke_settlement_growth`).
+
+## Raids both ways (`SettlementRaids`, `scripts/gameplay/settlement_raids.gd`)
+
+- First draft on main (pull request 1119; Block's answers to questions 2265 and 2270 to 2275). Numbers live in `data/trade.json` `"raids"` (recorded in `docs/questions/q111900-settlement-raids.md`, as built until a playtest).
+- **Host-only and event-driven:** runs inside `Settlements.step` (never ticking distant camps and never raiding while no player is near). No save version bump and no new `request_*` calls; all player actions go through `request_swing`, `request_thrust`, `request_throw` and `request_trade`.
+- **Player raiding a settlement (questions 2265, 2271, 2274, 2275):**
+  - Melee (`GameAuthority._swing_entity`), look-line strikes/thrusts (`Thrust.thrust`), and throws/shots (`Hunting._fly`) route hits against `"person"` entities to `SettlementRaids`.
+  - Band people fight back with age-appropriate weapons (`stone_weapons` vs `copper_weapons` from `Settlements.copper_known`), about player strength (`person_hp = 100.0`), and rally nearby bandmates within 16 m. They break off and flee when badly hurt (`hp <= max_hp * flee_ratio`).
+  - While fighting or fleeing, a person refuses to open or complete a trade, and `PeopleHints` shows their state (`Fighting`, `Fleeing`, `Raider`).
+  - Standing loss (`hit_goodwill_loss`, `kill_goodwill_loss`) falls **only on the offending player** and **only with the raided settlement**; other settlements and innocent co-op players are untouched.
+  - Killed people are removed by name/role from `rec["people"]` so they stay dead across saves, drop any carried raid loot as ground items, and trigger `SettlementGrowth.mark_raided(a, sid, 1, true, same_season)` (halving band stores once per season raid, and abandoning if below `min_people`).
+- **Settlement raiding a player camp (questions 2270, 2272, 2273, 2275):**
+  - Warns first (`rec["raid_warning"]`) only for visible, changeable causes: low standing (`goodwill[pid] <= low_standing_h`), or a hungry season (`hungry_seasons`) when a nearby placed player camp (`camp_search_m`) holds stores worth at least `camp_rich_h`.
+  - Trade or a gift clears the warning before launch (`SettlementRaids.on_trade`): raising standing above `low_standing_h`, or giving goods worth at least `appease_h`.
+  - Raids at most once a season (`rec["last_raid_season"]`).
+  - Launches **only while a player is within `player_near_m` of the camp**, waking sleeping players (`PlayerSurvival.wake`). If nobody is near when `due_h` arrives, the warning waits and nothing is taken in catch-up.
+  - Raiders take food, tools, then other valued goods from placed `"storage"` entities up to `carry_cap_h`. They fight to drive players off and warn passive low-health players (`drive_off_hp`), killing only if a player kept fighting (`hurt_by` within `keep_fighting_h`). Once loaded, out of stores, or badly hurt, they flee to `flee_despawn_m`, returning carried loot to `rec["stores"]` and despawning.
+- Tests: `tests/smoke_settlement_raids.gd` (step `smoke_settlement_raids`).
