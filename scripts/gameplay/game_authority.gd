@@ -1340,6 +1340,12 @@ func debug_strand_whale(pid: int) -> void:
 	Strandings.debug_strand(self, pid)
 
 
+## Debug (F6, asked for by Kyle, 2026-12-28, testing crabs): an edible crab
+## on the sea bed near the player, where one could live.
+func debug_spawn_crab(pid: int) -> void:
+	Animals.debug_spawn_near(self, pid, "edible_crab")
+
+
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
 ## Jimbo debuff on or off for every player with "jimbo" in their name. Host
 ## only; shared with co-op clients through NetSync's shared state; saved with

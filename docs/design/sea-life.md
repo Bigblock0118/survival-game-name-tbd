@@ -7,11 +7,12 @@ When a branch changes this system, it updates this file in the same pull request
 
 ## Fish and shellfish
 
+- F6, Player page, Sea row: "A crab near me (in the sea)" puts an edible crab on the sea bed within 60 m of the player where one could live (`Animals.debug_spawn_near`, `debug_spawn_crab`; Kyle, 2026-12-28, testing crabs).
 - Five sea species in `data/animals.json`: cod, herring, flounder, edible crab and lobster, all habitat `water`.
 - `waters` says which water a fish lives in: `fresh` (lakes, rivers, streams; the default), `sea` (out at sea, `Sea.at`) or `both` (the eel).
   `Animals.in_waters` checks it for spawning (`Animals.habitat_spot`) and for trap catches (`Traps.lives_here`), so trout, pike and perch no longer spawn or bite in the sea, and the sea kinds only there.
 - `bottom` species (flounder, crabs, lobster) rest a hand above the bed (`Animals.bed_spot`) and follow it up and down as they move (`Animals._step_spot`), instead of keeping one depth.
-- `spawn_chance` is the share of spawn attempts that go ahead: the edible crab 0.9 (up to 4 near a player, in ones and twos; Kyle, 2026-12-28: "not many crab around"), the lobster 0.25, so a lobster is a rare find.
+- `spawn_chance` is the share of spawn attempts that go ahead: the edible crab 0.9 (up to 4 near a player, in ones and twos; Kyle, 2026-12-28: "not many crab around"); the crab also looks harder and nearer for its ground (`spawn_tries` 32 and `spawn_min_m` 12 against the usual 8 tries from 24 m), so a shore has its crabs within a minute of the player coming instead of several (coordinator's pick for Kyle, 2026-12-28; Kyle can change the numbers), the lobster 0.25, so a lobster is a rare find.
 - Herring come in schools of 10 to 14 (`group`); a species' `school` {`herd_m`, `spread_m`} overrides the herd numbers (`AnimalGroups.herd_num`), so a school keeps within 2.5 m of its leader where a deer herd keeps within 7 m, and bolts together like a herd.
   Cod come in twos and threes; flounder, crabs and lobster alone.
 - Catching: the fish spear and harpoon as for any fish; hook and gorge lines catch cod and flounder; a net catches herring and flounder; the basket fish trap set in the sea catches edible crab, lobster and flounder (all scaled by the fish stock, which now includes the sea kinds).
