@@ -333,6 +333,10 @@ static func step(a: GameAuthority, delta: float) -> void:
 	if a is ReplicaAuthority:
 		return
 	var t0 := Time.get_ticks_usec()
+	# A warning needs a camp within camp_search_m of the band, and a raid a player
+	# within player_near_m of that camp: a band farther from every player than
+	# both together has nothing to do, so its stores are not even looked up.
+	var reach := float(cfg().get("camp_search_m", 120.0)) + float(cfg().get("player_near_m", 48.0))
 	for s in SettlementSites.sites_of(a.world):
 		var sid := str(s["id"])
 		var bands_d: Dictionary = Settlements.bands(a)
@@ -341,6 +345,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 		var rec: Dictionary = bands_d[sid]
 		if SettlementGrowth.is_abandoned(rec):
 			rec.erase("raid_warning")
+			continue
+		if _nearest_player_dist(a, s["pos"]) > reach:
 			continue
 		if has_warning(rec):
 			try_launch_raid(a, s, rec)
@@ -682,7 +688,7 @@ static func _take_from_store(a: GameAuthority, raider: Dictionary, store: Dictio
 static func _find_player_camp_pos(a: GameAuthority, s_pos: Vector3, search_m: float, pid: int) -> Vector3:
 	var best_pos := Vector3.INF
 	var best_d := search_m
-	for e in a.entities.within_xz(s_pos, search_m, ["storage"]):
+	for e in _player_stores(a, s_pos, search_m):
 		if _store_worth_h(e) <= 0.0:
 			continue
 		var p: Vector3 = e["pos"]
@@ -700,7 +706,7 @@ static func _find_player_camp_pos(a: GameAuthority, s_pos: Vector3, search_m: fl
 
 
 static func _find_rich_camp(a: GameAuthority, s_pos: Vector3, search_m: float, store_m: float, rich_h: float) -> Vector3:
-	for e in a.entities.within_xz(s_pos, search_m, ["storage"]):
+	for e in _player_stores(a, s_pos, search_m):
 		var p: Vector3 = e["pos"]
 		if camp_worth_at(a, p, store_m) >= rich_h:
 			return p
@@ -709,9 +715,19 @@ static func _find_rich_camp(a: GameAuthority, s_pos: Vector3, search_m: float, s
 
 static func camp_worth_at(a: GameAuthority, pos: Vector3, radius_m: float) -> float:
 	var total := 0.0
-	for e in a.entities.within_xz(pos, radius_m, ["storage"]):
+	for e in _player_stores(a, pos, radius_m):
 		total += _store_worth_h(e)
 	return total
+
+
+## Stores a player set down or built ("by" is their id). What the world made
+## (old sites, ruins, camps, a smithy's basket) is no player's camp.
+static func _player_stores(a: GameAuthority, pos: Vector3, radius_m: float) -> Array:
+	var out: Array = []
+	for e in a.entities.within_xz(pos, radius_m, ["storage"]):
+		if int(e.get("by", 0)) > 0:
+			out.append(e)
+	return out
 
 
 static func _store_worth_h(store: Dictionary) -> float:
@@ -725,7 +741,7 @@ static func _store_worth_h(store: Dictionary) -> float:
 static func _find_lootable_store(a: GameAuthority, camp_pos: Vector3, radius_m: float) -> Dictionary:
 	var best := {}
 	var best_d := INF
-	for e in a.entities.within_xz(camp_pos, radius_m, ["storage"]):
+	for e in _player_stores(a, camp_pos, radius_m):
 		if _store_worth_h(e) <= 0.0:
 			continue
 		var d := Vector2((e["pos"] as Vector3).x - camp_pos.x, (e["pos"] as Vector3).z - camp_pos.z).length()

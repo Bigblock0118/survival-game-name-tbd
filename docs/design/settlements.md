@@ -154,6 +154,8 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   - Killed people are removed by name/role from `rec["people"]` so they stay dead across saves, drop any carried raid loot as ground items, and trigger `SettlementGrowth.mark_raided(a, sid, 1, true, same_season)` (halving band stores once per season raid, and abandoning if below `min_people`).
 - **Settlement raiding a player camp (questions 2270, 2272, 2273, 2275):**
   - Warns first (`rec["raid_warning"]`) only for visible, changeable causes: low standing (`goodwill[pid] <= low_standing_h`), or a hungry season (`hungry_seasons`) when a nearby placed player camp (`camp_search_m`) holds stores worth at least `camp_rich_h`.
+  - Only stores a player set down count as a player camp (`"by"` above 0), so old caches, ruins and a smithy's basket draw no raid.
+  - A band farther than `camp_search_m` plus `player_near_m` from every player is skipped before any store is looked up.
   - Trade or a gift clears the warning before launch (`SettlementRaids.on_trade`): raising standing above `low_standing_h`, or giving goods worth at least `appease_h`.
   - Raids at most once a season (`rec["last_raid_season"]`).
   - Launches **only while a player is within `player_near_m` of the camp**, waking sleeping players (`PlayerSurvival.wake`). If nobody is near when `due_h` arrives, the warning waits and nothing is taken in catch-up.

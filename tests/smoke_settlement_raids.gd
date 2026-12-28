@@ -168,6 +168,7 @@ static func _test_settlement_raids_player(t, a: GameAuthority, s: Dictionary, si
 	var store_id := a.entities.add({
 		"type": "storage",
 		"pos": camp_pos,
+		"by": 1,
 		"item": {"item": "basket", "count": 1, "contents": [
 			Quality.make_stack("meat_dried", 12),
 			Quality.make_stack("stone_tipped_spear", 2),
@@ -175,6 +176,22 @@ static func _test_settlement_raids_player(t, a: GameAuthority, s: Dictionary, si
 		"_raid_test": true,
 	})
 	a.players[1]["pos"] = camp_pos + Vector3(2.0, 0.0, 0.0)
+	# A store no player set down (an old cache, a smithy's basket) is no camp.
+	var store: Dictionary = a.entities.get_entity(store_id)
+	store.erase("by")
+	t.check(not SettlementRaids.check_warning(a, s, rec) and SettlementRaids.camp_worth_at(a, camp_pos, 4.0) == 0.0,
+		"a store nobody placed draws no raid")
+	store["by"] = 0
+	t.check(not SettlementRaids.check_warning(a, s, rec), "a world-made store (by 0) draws no raid")
+	store["by"] = 1
+	# A band far from every player is not looked at.
+	a.players[1]["pos"] = camp_pos + Vector3(600.0, 0.0, 0.0)
+	SettlementRaids.step(a, 0.2)
+	t.check(not SettlementRaids.has_warning(rec), "a band far from every player is skipped")
+	a.players[1]["pos"] = camp_pos + Vector3(2.0, 0.0, 0.0)
+	SettlementRaids.step(a, 0.2)
+	t.check(SettlementRaids.has_warning(rec), "the step warns once a player is near")
+	rec.erase("raid_warning")
 	t.check(SettlementRaids.check_warning(a, s, rec), "hungry season + rich nearby camp warns first")
 	t.check(SettlementRaids.has_warning(rec) and str(rec["raid_warning"]["cause"]) == "hungry", "warning cause recorded as hungry")
 	# Trade/gift clears pending warning (question 2270 (a)).
