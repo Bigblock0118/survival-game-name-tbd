@@ -187,6 +187,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [The bloomery and the first iron: Iron Age step 1, then forges, anvils and blowers (asked for by Block, 2026-12-27)](docs/roadmap/bloomery.md)
 - [The iron forge, anvils and blowers: Iron Age step 2 (asked for by Block, 2026-12-27)](docs/roadmap/iron-forge.md)
 - [Chalk with flint bands: a chalk rock with black flint stripes in its faces (asked for by Block, 2026-12-27)](docs/roadmap/chalk-and-flint.md)
+- [Coal seams: black coal in the rock beds and its use as a fuel (asked for by Block, 2026-12-28)](docs/roadmap/coal-seams.md)
 - [Settlements, NPC people and trade (Block, question 2216, 2026-12-22; a simple test version for the Stone Age into copper built now, Block, 2026-12-23)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
 
