@@ -7,7 +7,7 @@ Asked for by Block, 2026-12-28.
 - Hunger is a percentage; calories and food groups are on the inventory screen (pull request 1129), so this merges after it.
 - Small pictures for time, season, weather and load (`GlanceIcons`), shared with the inventory screen.
 - Field guide, tips and design file updated to match.
-- Open: question 113001 for Kyle (numbers taken off the meters).
+- Question 113001 (numbers taken off the meters): agreed by Block and Kyle on 2026-12-28.
 - Minimap redrawn: colour washes, compass points, scale bar, facing, and a block coordinates line (yellow X, Y and Z, white numbers, as Block asked) switched with N or in Options.
 - Players and waypoints on both maps (`scripts/ui/map_markers.gd`): other players live by name, signs ticked "Show the way to it", and edge markers with distances for whatever is off the shown part, including your own way back.
 - No save version bump: a sign's `show` is a new optional key.

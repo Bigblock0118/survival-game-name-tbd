@@ -7,7 +7,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Date box (`HudDateBox`): time, day, season and weather with their pictures (`GlanceIcons`), the day bar, how warm the air feels (blue while losing heat) and the shelter you stand in.
   In a narrow window the date box moves up above the hotbar; the chat box and messages stack over it.
   The load is a sack and the weight, with "slowed" or "no sprint" and the limits on hover.
-  Exact temperatures, hours awake, kcal and food groups are on the inventory screen; question 113001 asks Kyle about the numbers taken off the meters.
+  Exact temperatures, hours awake, kcal and food groups are on the inventory screen, not on the meters (question 113001, Block and Kyle, 2026-12-28).
   In a one-life world a small "One life" chip with an ember icon sits beside the date box (`OneLifeHud`; Block, question 1392 (b)); while a player who is out watches, the meters and hotbar are hidden and a line at the bottom says whom they watch (see `docs/design/survival.md`).
   Status badges come from `HudStatus.badges` (losing heat, warmth sources, heavy load, low nutrients and more); only urgent ones show under the meters (`HudMeters.urgent`: the red ones, Losing heat and Heating up).
   The Losing heat badge says "get dry" only when the player is wet or in water (`PlayerSurvival.cold_causes`), like the cold warning (the second Stone Age playtest, 2026-12-24).
