@@ -157,6 +157,7 @@ Step 1 is being built now as a test version (Block, 2026-12-23; see "Test versio
 2. **Learning:** techniques taught by bands, joined with the journal and the old work sites.
 3. **Farming villages:** longhouses, fields and pens stamped by world generation, grain and seed in trade, growth and decline.
 4. **Traders and smiths:** a trader walking a route between settlements, metal in trade, tool mending.
+   Started for the copper age (asked for by Block, 2026-12-28); its plan is [walking traders and the copper village smith](traders-and-smiths.md).
 5. **Later ages:** towns, standard goods as money, roads; founding a settlement.
 
 Each step needs its art (people's clothes, tents, longhouses, the trade window) shown to Block as previews first.
