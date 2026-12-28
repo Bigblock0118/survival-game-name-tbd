@@ -10,7 +10,7 @@ Writes the block faces loose_subsoil, mud_top_1,
 mud_top_2, mud_side, loose_mud, and the item icons subsoil and mud (the
 game's dirt pile icon, recoloured the same way).
 
-subsoil_1 and subsoil_2 are drawn by macro_textures.py.
+subsoil_1 and subsoil_2 come from Material Maker (tools/materials/).
 
 usage: python3 -I tools/ground/mud_subsoil_textures.py TEXTURE_DIR [OUT_DIR]
 TEXTURE_DIR is assets/textures (holding blocks/dirt_1.png, items/dirt.png...);
@@ -163,7 +163,7 @@ def icon(stops, wet):
 
 
 def main():
-    # subsoil_1 and subsoil_2 are drawn by macro_textures.py (2026-12-28).
+    # subsoil_1 and subsoil_2 come from Material Maker, tools/materials/ (2026-12-28).
     save("blocks/loose_subsoil.png", recolour_loose("blocks/loose_dirt.png", SUB_RAMP, 31))
     save("blocks/mud_top_1.png", mud_top("blocks/dirt_1.png", 41))
     save("blocks/mud_top_2.png", mud_top("blocks/dirt_2.png", 53))

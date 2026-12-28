@@ -3,7 +3,7 @@ extends SceneTree
 # 1.8 Linux download crashes on its own --export-material option).
 # usage: godot --path MATERIAL_MAKER_SOURCE -s tools/materials/export.gd -- OUT_DIR FILE.ptex...
 # (on a machine with no screen: under xvfb-run, with mesa-vulkan-drivers).
-# Then pack each pair of pictures with pack.py.
+# Then pack them into the game's block faces with pack.py.
 func _initialize() -> void:
 	_run.call_deferred()
 

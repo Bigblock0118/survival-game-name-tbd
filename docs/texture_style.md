@@ -30,8 +30,8 @@ For making them:
   Colour is not multiplied by alpha.
   A picture with 255 everywhere has no height given.
 - **Faces the game may turn and mirror per block** (dirt, subsoil, sand, gravel, grass top, granite, limestone top) keep their outer 2 pixels free of pebbles, roots and cracks, so any side can meet any other.
-- **Generators:** `tools/ground/macro_textures.py` draws dirt, subsoil, gravel, granite, limestone and every dry stone wall; `tools/items/plank_parts_art.py` the planks.
-  `tools/materials/` holds a Material Maker trial of limestone and dirt.
+- **Material Maker (picked by Block for every block face, 2026-12-28):** the graphs are in `tools/materials/`, one `.ptex` file per face, and [`tools/materials/README.md`](../tools/materials/README.md) says how to edit, export and pack them.
+  Dirt, subsoil, gravel, granite, limestone, the dry stone walls and the plank block are drawn there so far.
 
 ## How textures get into the game
 
