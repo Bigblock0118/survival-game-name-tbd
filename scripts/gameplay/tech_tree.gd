@@ -23,12 +23,11 @@ static func cfg() -> Dictionary:
 	return GameData.discovery().get("tech_tree", {})
 
 
-## Note that player pid has had this stack (authority side). A bronze or
-## iron thing is noted as its metal too ("copper_pick~bronze"): it is the
+## Note that player pid has had item_id (authority side). A bronze or iron
+## stack `st` is noted as its metal too ("copper_pick~bronze"): it is the
 ## copper item with another metal on it, and the drawn tree has its own boxes
 ## for those.
-static func learn(a: GameAuthority, pid: int, st: Dictionary) -> void:
-	var item_id := str(st.get("item", ""))
+static func learn(a: GameAuthority, pid: int, item_id: String, st: Dictionary = {}) -> void:
 	if item_id == "" or not a.players.has(pid):
 		return
 	var p: Dictionary = a.players[pid]
@@ -38,7 +37,7 @@ static func learn(a: GameAuthority, pid: int, st: Dictionary) -> void:
 	if k.size() < MAX_KNOWN:
 		k[item_id] = true
 		var key := metal_key(st)
-		if key != "":
+		if key != "" and str(st.get("item", "")) == item_id:
 			k[key] = true
 
 
