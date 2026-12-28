@@ -20,6 +20,9 @@ extends RefCounted
 const PATH := "res://data/textures.json"
 const FAR_ART_PATH := "res://data/far_art.json"   # far plant sprite frames and the built trees' far views (tools/plants/far_sprites.py, tools/trees/bake_built_impostors.gd)
 const META := "survival_block_textures"
+const ENTITY_PAGES_META := "survival_entity_texture_pages"
+const ENTITY_PAGES_KEY_META := "survival_entity_texture_pages_key"
+const ENTITY_PAGES_BUILDS_META := "survival_entity_texture_pages_builds"
 const FACES := ["top", "side", "bottom"]
 const STRIDE := 9
 ## Where a face tint sits in a state's row of the mesh table.
@@ -267,9 +270,11 @@ static func reload_textures() -> bool:
 			errors.append("a texture array has %d layers x mip levels, over Direct3D 12's %d (split it further)" % [subres, MAX_SUBRESOURCES])
 	for e in errors:
 		push_warning("BlockTextures: " + e)
+	var rev := (int(Engine.get_meta(META).get("entity_rev", 0)) if Engine.has_meta(META) else 0) + 1
+	clear_entity_pages()
 	Engine.set_meta(META, {"table": table, "images": images, "entity_images": entity_images, "entity_names": entity_names,
 		"entity_layers": entity_layers, "entity_variants": entity_variants, "names": names, "icons": icons,
-		"tile": tile, "errors": errors, "models": models,
+		"tile": tile, "errors": errors, "models": models, "entity_rev": rev,
 		"entity_frames": far["entity_frames"], "far_trees": far["far_trees"]})
 	return errors.is_empty()
 
@@ -490,15 +495,25 @@ static func texture_array() -> Texture2DArray:
 	return arr
 
 
-## New GPU texture arrays of the entity textures (bark, foliage, plant
+## Shared GPU texture arrays of the entity textures (bark, foliage, plant
 ## sprites, animal coats...), one per page of ENTITY_PAGE_LAYERS layers (a
 ## page with nothing on it holds the plain white layer, so every uniform is
 ## set): entity_layer gives a key's layer across them, except for
-## BLOCK_ENTITY_KINDS, which are in texture_array. Owned by the caller; set
-## them on a material with bind_entity_pages.
+## BLOCK_ENTITY_KINDS, which are in texture_array. Built once per session and
+## kept in Engine metadata (Block's answer 81900) so EntityViews, AnimalModels,
+## PlayerModel and ActionFeedback share one set on the graphics card. Rebuilt
+## when reload_textures() runs or the entity texture registry key changes;
+## dropped at exit by clear_entity_pages() (tests/exit_cleanup.gd). Do not
+## mutate the returned array. Set them on a material with bind_entity_pages.
 static func entity_texture_pages() -> Array[Texture2DArray]:
+	var db := _db()
+	# Two ints, not a hash of the registry: bodies ask for this once a textured box.
+	var key := Vector2i(entity_rev(), int(db.get("tile", 0)))
+	if Engine.has_meta(ENTITY_PAGES_META) and Engine.get_meta(ENTITY_PAGES_KEY_META, Vector2i(-1, -1)) == key:
+		return Engine.get_meta(ENTITY_PAGES_META)
+	clear_entity_pages()
 	var out: Array[Texture2DArray] = []
-	var images: Array[Image] = _db()["entity_images"]
+	var images: Array[Image] = db["entity_images"]
 	var pages := _pages(images)
 	for i in ENTITY_PAGE_PARAMS.size():
 		var arr := Texture2DArray.new()
@@ -509,7 +524,30 @@ static func entity_texture_pages() -> Array[Texture2DArray]:
 		if err != OK:
 			push_warning("BlockTextures: could not build entity texture page %d (error %d)" % [i, err])
 		out.append(arr)
+	Engine.set_meta(ENTITY_PAGES_META, out)
+	Engine.set_meta(ENTITY_PAGES_KEY_META, key)
+	Engine.set_meta(ENTITY_PAGES_BUILDS_META, entity_page_builds() + 1)
 	return out
+
+
+## Drop the shared entity texture pages from Engine metadata so no GPU
+## resource outlives the renderer at exit (tests/exit_cleanup.gd), or so the
+## next entity_texture_pages() call rebuilds them cleanly.
+static func clear_entity_pages() -> void:
+	if Engine.has_meta(ENTITY_PAGES_META):
+		Engine.remove_meta(ENTITY_PAGES_META)
+	if Engine.has_meta(ENTITY_PAGES_KEY_META):
+		Engine.remove_meta(ENTITY_PAGES_KEY_META)
+
+
+## How many times the shared entity texture pages have been built this session.
+static func entity_page_builds() -> int:
+	return int(Engine.get_meta(ENTITY_PAGES_BUILDS_META, 0))
+
+
+## Goes up each time the textures are read again (reload_textures).
+static func entity_rev() -> int:
+	return int(_db().get("entity_rev", 0))
 
 
 ## Set the entity texture pages (entity_texture_pages, or a material's own,
