@@ -153,8 +153,6 @@ func _start_world() -> void:
 	WorldStart.panels(self)
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
-	if net.mode == "host":
-		NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join: hosting began before the load brought them back (2026-12-28)
 	if launch["mode"] != "join":
 		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
 	_resume_one_life(launch)
@@ -1080,12 +1078,14 @@ func _load_save(path: String) -> String:
 	var r := SaveSystem.load_game(path, world, entities, authority, clock)
 	if not r["ok"]:
 		return str(r["error"])
+	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
+	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]
-	player.yaw = pv["yaw"]
-	player.pitch = pv["pitch"]
-	player.flying = pv["flying"]
+	player.yaw = float(pv.get("yaw", 0.0))
+	player.pitch = float(pv.get("pitch", 0.0))
+	player.flying = bool(pv.get("flying", false))
 	player.velocity = Vector3.ZERO
 	player._apply_look()
 	hurt_fx.reset()   # a save with less health is not a hit
