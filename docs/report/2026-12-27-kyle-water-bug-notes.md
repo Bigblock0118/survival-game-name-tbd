@@ -1,9 +1,8 @@
-# Sea water bugs seen by Kyle on playtest-2026-12-26d (notes for Block's side)
+# Sea water bugs seen by Kyle on playtest-2026-12-26d
 
-Notes only: nothing was built or changed.
+First written as notes only (2026-12-27); the cause and a fix were added on 2026-12-28, below.
 Kyle played the `playtest-2026-12-26d` build on 2026-12-26 (Radeon RX 5600 XT, Quality High, flying) and sent eleven screenshots.
 He asked for a write-up for Block's side instead of a fix.
-The cause was not tracked down, so everything under "Likely cause" is a lead, not a finding.
 
 ## What Kyle saw
 
@@ -20,26 +19,33 @@ The tide was 0.28 to 0.35 m below high water in every picture, rising in some an
 8. From higher up, two long, parallel, straight raised walls of water far out at sea on the same bearing as 7: -3653.2, 60.4, -4107.7, tide 0.29 m below and falling.
 9. "Broken river": a long, straight, raised ridge of water and blocks running out to sea where a river meets it: -4876.1, 33.7, -4054.6, tide 0.35 m below and falling.
 
-## Likely cause (leads only)
+## What it was (found 2026-12-28)
 
-- **Pull request 938 may cover part of it, and the build Kyle played does not have it.**
-  938 (storm surge: no more straight strips of bare bed out at sea) merged to main on 2026-12-27, after the `playtest-2026-12-26d` tag was cut.
-  Its bug was the storm surge raising the sea by whole blocks in a square round the player, with no sides drawn on the sea while the tide is below high water.
-  That matches pictures 1 and 6 well (a raised sheet with a straight edge, bare bed in the gap, the tide below high water each time).
-  Kyle did not say whether a storm was blowing, so this is not confirmed.
-- **The long walls look tied to a region boundary, which 938 would not explain.**
-  Pictures 6, 7 and 8 were taken at z of about -4105 to -4109, and 5 and 9 at about -4065 and -4055.
-  z = -4096 is a multiple of 512, the size of a generation region (`WorldGenerator.REGION`).
-  A surge square moves with the player, but 7 and 8 show the same walls from two places, so they look fixed in the world.
-  Worth checking: the sea level or the tide's water columns on the two sides of the region seam at z = -4096, between x = -3300 and -3700.
-- **The raised blocks on the beach (2, 3, 5) and the river ridge (9) may be real water blocks left standing**, not only a drawing fault: water laid by the surge or the tide and not drained, or a river's own level meeting the sea's at its mouth.
-- **The pale wedge (4) and the dark triangle (5)** look like single triangles of the water surface drawn with the wrong height or colour at a corner, possibly the same seam.
-- Pull request 663 (the deeper sea) also merged after the tag and changes what the seed generates, so these places may look different in a new world on main.
+Kyle asked for the walls to be tracked down and fixed ("do all", 2026-12-28).
 
-## Suggested check
+- **Every picture is the storm surge's water, the bug of pull request 938.**
+  A surge lays whole blocks of water in a square round each player near the coast.
+  Kyle flew along the coast in a storm, so squares were laid one after another and left behind him.
+  Seen from the side that is the raised sheet with a straight edge and bare bed beside it (1, 6), the slab and its dark triangle (5) and the blocks on the beach (2, 3); seen from above, the edges of old squares are the long parallel walls (7, 8) and the ridge at the river mouth (9).
+  The build he played, `playtest-2026-12-26d`, was cut before 938 merged.
+- **The region seam was a wrong lead.**
+  The walls lay along z = -4105 because that was the line Kyle flew, not because of the 512 m regions.
+  The generated sea of four seeds was scanned column by column (a square 2 km across each, every second block): no sea column stands above or below the sea's level but a few sea stacks.
+- **On main with 938 the walls are gone right after a flight.**
+  A flight of 160 m along a coast in a forced surge, drawn with the software renderer: the squares left behind are drawn level with the sea.
+- **Two things were still wrong on main, fixed in this branch** (`StormSurge`, `docs/design/storm-surge.md`).
+  The drain only got the time the walks left over, and a player on the move starts a new walk every 8 m, so the water behind a flying player was never drained until they stopped.
+  And the surge's water is drawn level only while a surge is "up" round some player: 30 seconds after a player had flown more than 120 m out from the coast, where the surge lifts nothing, the squares still standing behind them were drawn at their own tops again, as walls.
+  Now the drain goes first each frame with a third of the surge's time, and the water counts as the surge's for as long as any of it is laid (`VoxelWorld.surge_laid`).
+  A walk that is cut short also starts the next one from its first part.
+- **Tests.** `tests/smoke_storm_surge.gd` has a player on the move: the water behind drains while the next walk is still going, and it still counts as the surge's with no lift round any player (both fail on main), a walk after one cut short raises the sea, and nothing is left when the storm is over.
+- **Not checked:** a look on a real graphics card in a storm, and co-op (a client still works out "up" from its own place, the limit `docs/design/storm-surge.md` already lists).
+- The pale wedge (4) was not reproduced; it looks like the corner of a raised square too.
 
-Look at the same places on current main (which has 938 and 663), in calm weather and then with `StormSurge.force(1.7)`.
-If the long walls near z = -4096 are still there in calm weather, they are a second bug at the region seam and need their own fix.
+## To look at on a real card
+
+Fly along a coast in an onshore gale, or with `StormSurge.force(1.7)`, then out to sea and look back after half a minute.
+There should be no straight walls or strips, and the water behind should go down within about a minute.
 
 ## Also requested by Kyle: a fog switch on the F6 panel
 
