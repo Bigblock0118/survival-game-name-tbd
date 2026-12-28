@@ -8,4 +8,4 @@ Asked for by Kyle ("can we make tide pools stay full when the tide goes out"), w
 - The game itself also counted a few pool edges as dry, because it asked by the exact point's distance to the shore instead of the block's; it now asks the block.
 - No save change.
 - Tests: `tests/smoke_tide_pools.gd` checks every pool at the lowest tide out to its corners, and that the mesher marks the pools' water and no other.
-- Looked at in software rendering only, with the map left behind on purpose; needs a look on a real graphics card.
+- Looked at in software rendering with the map left behind on purpose, and on a real graphics card by Kyle in a test copy: a tide pool at low tide was full.
