@@ -42,7 +42,54 @@ Next step: forge welding (Block, question 99806 (a)).
 - The wooden fan keeps a fire blasting as hot as pot bellows; the iron fan 80 °C hotter again.
 - The tuning numbers are questions 99808 to 99812, as built until a playtest.
 
-## Later steps (not decided)
+## Next steps plan: forge welding, steeled edges, quench and temper (not built, not decided)
 
-- Forge welding, then steeled edges, quench and temper (Block, question 99806 (a)).
+Block set these as the next steps after the hearth, anvils, fans and working heat (question 99806 (a), 2026-12-27), and question 98705 kept wrought iron only slightly above bronze until steel arrives (`data/materials.json`: `wrought_iron` hardness 55, toughness 80, edge retention 76 versus `bronze` 50, 70, 70).
+None of the mechanics below is decided or built yet; each choice stays open for Block in the new questions file added with this plan.
+
+### Real-world background (short)
+
+- **Forge welding:** bloomery iron comes out porous and uneven, so smiths consolidated blooms, repaired breaks, built larger tool heads, and joined steel edges onto iron bodies by welding.
+  Work is scarfed (tapered into overlapping faces) and heated in a deep, reducing charcoal fire to a blinding bright white (~1,250–1,350 °C for wrought iron; cooler for high-carbon steel).
+  Clean silica sand (`SiO2`) sprinkled on the hot faces reacts with iron oxide scale (`FeO`) to form a fluid silicate slag that shields the seam and squeezes out sideways under light, rapid centre-outward taps ("setting the weld") before heavier forging blows.
+  Too cold or scaly leaves a hidden cold shut (a dark seam that peels apart under load); too much sand or hammering edges first traps glassy slag pockets; too hot or oxidizing throws bright white sparks and burns the iron crumbly beyond repair.
+- **Steeled edges:** pure wrought iron is tough and shock-resistant but soft, while steel holds a keen edge but is scarce and brittle if used whole.
+  Early smiths obtained steel edges three ways: sorting and piling (faggoting) higher-carbon patches out of a bloom into layered bars; forge-welding a small steel wedge or strip (a *bit*) into a scarf or cleft along an iron body; or carburising (case hardening) iron sealed in clay with charcoal, bone or leather at red-orange heat for hours so carbon diffuses into its outer skin.
+  Decarburising in an oxidizing fire burns carbon back out, overheating a steel bit ruins it before the iron body burns, underheating delaminates the bit, and a cracked clay pack scales the iron instead of carburising it.
+- **Quenching and tempering:** only steel hardens sharply when quenched; wrought iron stays relatively soft.
+  After reheating a steeled edge to cherry-red (~750–850 °C), smiths quenched it (often just the cutting edge, leaving the spine tough) in brine (fastest, deepest, highest crack/warp risk), water (fast, standard), or oil/fat (slower, gentlest, lowest crack risk) to lock in hard, brittle martensite.
+  They then scrubbed a patch bright and gently reheated it, watching thin oxide temper colours creep toward the edge — pale straw (~200–220 °C, keenest for knives/chisels), bronze/brown (~240 °C, general blades), purple (~260–280 °C, tough for axes/adzes), blue (~290–320 °C, springy for saws) — dipping again to lock the chosen colour.
+  Too cool leaves the edge soft; too aggressive a quench pings and cracks thin edges; skipping temper leaves glass-hard steel that chips; running past blue softens the steel to grey until re-hardened.
+
+### Order of steps and what each unlocks
+
+1. **Step 3 — Forge welding** (builds directly on the blown forge and `IronHeat`): scarfing and fusing iron pieces at welding heat, with flux, seam-setting and failure states still open.
+   Lets a player weld proper iron smith's tongs (or stronger welded tongs alongside the riveted bronze/iron pair in `data/recipes.json`), join short bars into longer or heavier stock, consolidate blooms more deliberately (replacing the placeholder six-bloom `iron_anvil` stage once decided), and eventually build linked iron chain and bigger iron fittings.
+2. **Step 4 — Steeled edges** (needs forge welding if bits are welded onto iron bodies): introducing a steel tier above wrought iron (`wrought_iron` sits just above `bronze` today), via bloom sorting/piling, clay-packed carburising, or direct case hardening of finished tool heads.
+   Lets a player make steeled axes, picks, knives, and future chisels, saws, adzes and spade shoes with markedly higher hardness and edge retention while keeping tough wrought-iron bodies.
+3. **Step 5 — Quenching and tempering** (needs steel edges to matter, since wrought iron barely hardens): hardening heat, quench media choice (water, brine, oil/fat), optional edge-only quench, and colour-band tempering.
+   Lets a player tune steeled tools for their job (harder straw/brown knives and chisels, tougher purple axes and adzes, springy blue saws) and introduces meaningful failure and rework loops (re-hardening over-tempered steel, cracking or chipping brittle steel).
+
+### Existing systems this reuses
+
+- **Heat and blast (`Forge`, `Smelting`, `Machines`):** `Forge.blown_near` already requires a complete, burning, blown forge within `work_m` (2.2 m).
+  `Smelting.target_c` already gives natural heat bands for these steps: charcoal (`1150 °C`) + plain blast (`220 °C`) = `1370 °C`, pot bellows or wooden fan (`+100 °C`) = `1470 °C`, iron fan (`+80 °C`) = `1550 °C`.
+- **Piece heat and glow (`IronHeat`, `IronGlow`, `FireHeat`):** `IronHeat` already stores `heat`, `heat_at`, `cold_flaws` and `burnt` on hot iron workpieces (`share` 0.45, `blow_c` 40 °C, `cool_tau_h` 0.5 h, `work_c` 850 °C, `burn_c` 1350 °C, `flaw_q` 2, `burn_q` 4).
+  `IronGlow` already renders five shared additive glow steps from 550 °C to 1300 °C, and `FireHeat.colour_words` reads `data/metal.json` `smelting.glow` (cool up to yellow-white).
+- **Anvils and staged forging (`Anvils`, `Workpieces`):** `stone_anvil` (quality 1.0) and `iron_anvil` (1.1, `+1` hit per blow via `iron_anvil_blows`) already carry staged hot recipes (`fire: true`), including `consolidate_bloom`, `forge_iron_*`, `iron_hinge_straps`, `smith_tongs`, `iron_anvil` and `iron_fan`.
+- **Trip hammer (`Machines` kind `trip_hammer`):** already beats `iron_bloom` into `copper_bar` (`wrought_iron`) and draws bar into sheet while a blown forge is within `trip_m` (2.2 m), so it can also consolidate piled bars or rough-draw longer stock if desired.
+- **Items and liquids already in `data/`:** `sand`, `salt`, `charcoal`, `charcoal_powder`, `clay`, `brine` (`Salt` / `SaltSprings`), `linseed_oil` (`WoodFinish`), `tallow` / `animal_fat` (`FoodLiquids`), and containers (`dugout_trough`, `log_trough`, `bark_tub`, `water_jar`, `soaking_jar`, `storage_jar`).
+- **Existing placeholder:** the `iron_anvil` recipe already asks to "beat the other blooms onto it one by one at a white heat, into one block" with no separate welding rule yet.
+
+### What does not exist yet
+
+- **Forge welding rules:** no flux check (`sand`), no scarfing or light-tap "set the weld" stage, no welding-heat window distinct from `work_c`/`burn_c`, no cold-shut or trapped-slag flaw state, and no `steel`-lower-burn-heat offset.
+- **Steel and carburising:** no `steel` material in `data/materials.json`, no steely-iron bloom output in `Bloomery`, no bloom-sorting or piling/faggoting mechanic, no clay-pack carburising vessel/timer/seal check, and no per-edge "steeled bit" or `parts` override on iron tools.
+- **Quenching:** no quench trough entity/action (reusing `dugout_trough`/`log_trough`/`bark_tub` or adding a dedicated tub), no hardening state on finished or in-progress workpieces, no quench crack/warp check or ping feedback, and no water vs. brine vs. oil/fat curve.
+- **Tempering:** no oxide temper-colour readout below 550 °C (`IronGlow` and `smelting.glow` both start at dull red / 550 °C; straw, brown, purple and blue sit at ~200–320 °C), no scrubbing-bright step, no reheat-and-dip temper state, and no over-temper softening or brittle-chipping penalty.
+- **New items and recipes:** no welded tongs variant, long/heavy iron bars, iron chain or chain links, steel bits/bars, carburising pack, or steeled tool heads.
+
+### Open items
+
+- Open mechanics and starting-number questions for steps 3–5 are filed with this pull request (draft questions link to be filled once the pull request number is assigned).
 - Iron goods that need the forge: more tools (saw, chisel, hoe, sickle, spade shoe), fittings and the treadle spinning wheel's iron parts (Block, question 1562).
