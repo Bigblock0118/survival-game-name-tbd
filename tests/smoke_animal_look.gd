@@ -27,17 +27,18 @@ static func run(t) -> void:
 		var coat := BlockTextures.entity_layer("surface.coat_" + sp)
 		var alive := AnimalModels.build({"type": "animal", "species": sp, "id": 5})
 		var used := _layers(alive)
-		if coat < 0 or not used.has(coat):
+		# The sea's voxel models carry their colours themselves, on surface.pix.
+		if not used.has(pix) if SeaModels.has(sp) else (coat < 0 or not used.has(coat)):
 			missing.append(sp)
 		var rig := alive as AnimalRig
 		if rig == null or rig.tail == null or (not rig.gait in ["fish", "fluke", "jelly"] and (rig.legs.is_empty() or rig.head == null)):
 			no_rig.append(sp)
 		var skinned := AnimalModels.build({"type": "carcass", "species": sp, "step": 1, "spoil": 0.0}, 3)
-		if _layers(skinned).has(coat):
+		if _layers(skinned).has(coat) or (SeaModels.has(sp) and _layers(skinned).keys() != [flesh]):
 			not_bare.append(sp)
 		alive.free()
 		skinned.free()
-	t.check(missing.is_empty(), "every species wears its own pixel coat (missing: %s)" % [missing])
+	t.check(missing.is_empty(), "every species wears its own pixel coat, or is a voxel model in its own colours (missing: %s)" % [missing])
 	t.check(no_rig.is_empty(), "every live model still hands its legs, head and tail to the rig (%s)" % [no_rig])
 	t.check(not_bare.is_empty(), "a skinned or plucked carcass no longer shows its coat (%s)" % [not_bare])
 	var fox := AnimalModels.build({"type": "animal", "species": "fox", "id": 5})

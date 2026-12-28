@@ -34,6 +34,8 @@ static func mesh_for(e: Dictionary) -> Mesh:
 	var sp := String(e.get("species", ""))
 	if not AnimalModels.has_model(sp):
 		return null
+	if SeaModels.has(sp):
+		return SeaModels.far_mesh(sp)   # made ahead, in bigger voxels
 	var cache := _cache()
 	var key := "%s|%s" % [sp, Husbandry.is_young(e)]
 	if cache.has(key):
