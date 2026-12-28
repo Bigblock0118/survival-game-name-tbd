@@ -45,6 +45,7 @@ const MOTIONS_PATH := "res://data/motions.json"
 const MOTION_PACK_PATH := "res://data/motion_pack.json"
 const HAND_MOVES_PATH := "res://data/hand_moves.json"
 const METAL_PATH := "res://data/metal.json"
+const SMITHING_PATH := "res://data/smithing.json"   # forging by hand (Smithing; Block, 2026-12-28)
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
@@ -146,6 +147,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	for k in (mpack.get("motions", {}) as Dictionary):
 		mo_m[k] = mpack["motions"][k]
 	var mt := _read(METAL_PATH, errors)
+	var sg := _read(SMITHING_PATH, errors)
 	var cv := _read(CAVES_PATH, errors)
 	var hm := _read(HAND_MOVES_PATH, errors)
 	HandMoves.merge_parts(hm, errors)
@@ -175,6 +177,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"climate": cl,
 		"motions": mo,
 		"metal": mt,
+		"smithing": sg,
 		"caves": cv,
 		"hand_moves": hm,
 		"errors": errors,
@@ -204,6 +207,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
+	Smithing.validate(sg, db["recipes"], db["items"], errors)
 	_validate_climate(db, errors)
 	TipData.validate(db, errors)
 	ActionMotions.validate(mo, errors)
@@ -360,6 +364,11 @@ static func maps_cfg(section: String) -> Variant:
 ## "crushed", "sluice", "fire_setting", "cave_in"), or {}.
 static func metal_cfg(section: String) -> Dictionary:
 	return _db().get("metal", {}).get(section, {})
+
+
+## Forging by hand: moves, heats, stocks and goal shapes (data/smithing.json, Smithing).
+static func smithing() -> Dictionary:
+	return _db().get("smithing", {})
 
 
 ## Copper working numbers (data/metal.json) and the charcoal clamp

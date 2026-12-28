@@ -8798,6 +8798,11 @@ func _work_with(wid: int, tools: Dictionary, n := 60) -> Dictionary:
 		var e := entities.get_entity(wid)
 		if e.is_empty():
 			return r
+		if Smithing.handles(e):
+			r = load("res://tests/smith_helper.gd").shape(self, authority, wid, str(tools.get("forge", "copper_hammer")))   # hot metal is shaped by hand (Block, 2026-12-28)
+			if r.get("completed", false) or not r.get("ok", false):
+				return r
+			continue
 		var sg := Crafting.current_stage(e)
 		var t: String = tools.get(str(sg.get("tool", "")), "chert_flake")
 		if bool(sg.get("optional", false)) and authority.count_item(1, t) == 0:
