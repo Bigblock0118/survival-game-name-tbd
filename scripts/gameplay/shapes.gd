@@ -88,13 +88,13 @@ const WRITE_REFUSAL := "That block could not be changed; your materials are unch
 static func place(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
 	if Beams.is_run_state(ItemDefs.places_shape(item)):
 		return Beams.place(a, pid, addr, item, target)
-	var pl := plan(a, pid, item, target)
+	var st = Inventory.get_slot(a.inventory(pid), addr)
+	var pl := plan(a, pid, item, target, wood_of(st))
 	if not pl["ok"]:
 		return a._fail(pid, str(pl["why"]))
 	var world := a.world
 	var b: Vector3i = pl["block"]
 	var s := int(pl["state"])
-	var st = Inventory.get_slot(a.inventory(pid), addr)
 	var one: Dictionary = (st as Dictionary).duplicate(true)
 	one["count"] = 1   # the piece keeps one of the stack, not the whole stack's count
 	if not can_write(world, pl["parts"]):
@@ -117,7 +117,7 @@ static func place(a: GameAuthority, pid: int, addr: String, item: String, target
 ## Returns {ok, why, block, state, parts: [[block, state]...], center, driven};
 ## `block`, `state` and `parts` are filled as far as they can be even when it
 ## can't go, so the preview can show where it would have stood.
-static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -> Dictionary:
+static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary, wood := "") -> Dictionary:
 	var out := {"ok": false, "why": "", "parts": [], "driven": false}
 	var world := a.world
 	var driven := str(GameData.item(item).get("drive_in", "")) != ""
@@ -144,6 +144,7 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 			var inset := str(cont["inset"]) if str(cont["inset"]) != "" else str(target.get("inset", ""))
 			s = state_facing(first, str(cont["facing"]), inset)
 			out["continues"] = str(cont["from"])
+	s = with_wood(s, wood)
 	var tall := BlockRegistry.property(s, "half") == "lower"
 	var long := BlockRegistry.property(s, "end") == "foot"
 	var hb := b + facing_step(s)
@@ -179,7 +180,11 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary) -
 			out["why"] = "%s needs level ground under its whole length." % ItemDefs.item_name(item)
 			return out
 	if not supported(world, b, s):
-		out["why"] = "%s needs solid ground or a post under it." % ItemDefs.item_name(item)
+		if world.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR:
+			# Nothing below at all: a gap in a wall top or a roof. Say what spans it.
+			out["why"] = "%s needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." % ItemDefs.item_name(item)
+		else:
+			out["why"] = "%s needs solid ground or a post under it." % ItemDefs.item_name(item)
 		return out
 	var drive := str(GameData.item(item).get("drive_in", ""))
 	if drive != "" and a.count_item(pid, drive) <= 0:
@@ -242,6 +247,27 @@ static func state_facing(first: int, facing: String, inset := "") -> int:
 		vals["inset"] = inset
 	var st := BlockRegistry.state_of(tn, vals)
 	return st if st >= 0 else first
+
+
+## The wood a stack is made of: its first part's material ("oak"), or "".
+## Only wooden pieces whose block type has a `wood` property show it.
+static func wood_of(st) -> String:
+	if typeof(st) != TYPE_DICTIONARY:
+		return ""
+	var parts: Array = ((st as Dictionary).get("state", {}) as Dictionary).get("parts", [])
+	if parts.is_empty() or GameData.material(str((parts[0] as Dictionary).get("material", ""))).get("category", "") != "wood":
+		return ""
+	return str((parts[0] as Dictionary).get("material", ""))
+
+
+## State s made of `wood` (a block type with a `wood` property: the log, plank
+## and stair blocks; Block, 2026-12-28: "all wood building materials should
+## have color and texture to match the tree they come from"). Any other state, and "" or a wood the type has no look for,
+## stays as it is.
+static func with_wood(s: int, wood: String) -> int:
+	if wood == "":
+		return s
+	return BlockRegistry.with_property(s, "wood", wood)
 
 
 ## A piece that stands in a wall line: it has a facing but isn't a bed or

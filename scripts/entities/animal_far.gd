@@ -5,8 +5,8 @@ extends RefCounted
 ## in five or six materials, so a herd in view made hundreds of draws at Low
 ## (309 for 59 animals in the census view). Past FAR_M the parts are hidden
 ## and the animal is drawn from this mesh instead: its parts joined in their
-## rest pose, one surface per material. The mesh is built once per species
-## and age (the models vary by nothing else) and shared by every animal of it,
+## rest pose, one surface per material. The mesh is built once per species,
+## age, coat and gear (AnimalModels.look_key: the models vary by nothing else) and shared by every animal of it,
 ## so the renderer draws them together, and so are its materials: parts that
 ## differ only by colour share one (question 1712), so a goose is 6 surfaces,
 ## not 10.
@@ -37,7 +37,7 @@ static func mesh_for(e: Dictionary) -> Mesh:
 	if SeaModels.has(sp):
 		return SeaModels.far_mesh(sp)   # made ahead, in bigger voxels
 	var cache := _cache()
-	var key := "%s|%s" % [sp, Husbandry.is_young(e)]
+	var key := AnimalModels.look_key(e)
 	if cache.has(key):
 		return cache[key]
 	var model := AnimalModels.build(e)

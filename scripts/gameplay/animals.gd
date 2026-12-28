@@ -176,7 +176,12 @@ static func water_spot(a: GameAuthority, x: float, z: float, min_depth: float) -
 	var p := Vector3(x, 0, z)
 	if not _in_world(a, p):
 		return null
-	var bed := a.world.ground_height_at(x, z, float(a.world.size_blocks.y) - 1.0)
+	var from_y := float(a.world.size_blocks.y) - 1.0
+	# The sea's bed from the generator's height where it still lies so
+	# (FishHabits.sea_bed), not by looking down through the whole sea.
+	var bed := FishHabits.sea_bed(a.world, x, z, from_y) if Sea.at(a.world, floori(x), floori(z)) else -1.0
+	if bed < 0.0:
+		bed = a.world.ground_height_at(x, z, from_y)
 	var top := bed
 	while _water_at(a, Vector3(x, top + 0.25, z)) and top < bed + 8.0:
 		top += 0.5
@@ -1119,32 +1124,7 @@ static func _step_wolf(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if Predators.hunting(e):
 		Predators._stop(a, e, 0.0)   # a player close by: it turns on them
 	e["state"] = "hunt"
-	var fear := float(s["fire_fear_m"])
-	var fire := _burning_fire_near(a, pp, fear)
-	if fire.is_empty():
-		fire = _burning_fire_near(a, pos, fear)
-	if not fire.is_empty():
-		# Keep to the edge of the firelight, facing the player.
-		var fp: Vector3 = fire["pos"]
-		var out := pos - fp
-		out.y = 0.0
-		if out.length() < 0.01:
-			out = Vector3(1, 0, 0)
-		e["goal"] = fp + out.normalized() * (fear + 1.0)
-		_move(a, e, float(s["walk"]), dt)
-		return
-	# A pack takes turns: one wolf closes in to bite, the others circle.
-	if float(np[1]) < 15.0 and not AnimalGroups.is_lunger(a, e):
-		e["goal"] = AnimalGroups.circle_spot(a, e, pp)
-		_move(a, e, float(s["walk"]) * 2.0, dt)
-		return
-	if float(np[1]) > float(s["bite_m"]):
-		e["goal"] = pp
-		_move(a, e, float(s["run"]) if float(np[1]) < 15.0 else float(s["walk"]) * 2.0, dt)
-		return
-	if a.clock.hours - float(e["bite_h"]) >= bite_hours(s):
-		e["bite_h"] = a.clock.hours
-		bite(a, np[0], e)
+	WolfPacks.hunt(a, e, np, dt)   # follow, surround, strike, back off (Kyle, 2026-12-28)
 
 
 static func bite(a: GameAuthority, pid: int, e: Dictionary) -> void:
@@ -1230,6 +1210,8 @@ static func hurt(a: GameAuthority, e: Dictionary, dmg: float, pid: int = -1) -> 
 			e["state"] = "flee"
 			if e["species"] == "wolf":
 				AnimalGroups.pack_breaks(a, e)
+		elif e["species"] == "wolf":
+			WolfPacks.back_off(a, e)
 		elif bool(s.get("charge", false)):
 			e["state"] = "charge"
 	else:
@@ -1256,7 +1238,7 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 		"flee":
 			t += ", running"
 		"hunt":
-			t += ", closing in"
+			t += ", " + WolfPacks.describe(e)
 		"charge":
 			t += ", charging"
 		"leave":

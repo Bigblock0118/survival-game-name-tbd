@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://61p7hjyg0j2y"
+path="res://.godot/imported/wood_frame_hornbeam.png-3a374be37ef23b599ed0bdcab1dd956f.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_hornbeam.png"
+dest_files=["res://.godot/imported/wood_frame_hornbeam.png-3a374be37ef23b599ed0bdcab1dd956f.image"]
+
+[params]
+
