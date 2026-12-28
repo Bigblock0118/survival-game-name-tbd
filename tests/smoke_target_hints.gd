@@ -292,4 +292,5 @@ static func _targets(t, site: Vector3i, made: Array[int]) -> Array:
 		"rolled_h": 90.0, "catch": "hare", "caught_h": 95.0})
 	var deer := Animals.make("roe_deer", Vector3.ZERO)
 	ent.call("carcass roe deer", Butchery.make(deer))
+	ent.call("grindstone treadle", {"type": "grindstone", "kind": "treadle", "yaw": 0.0, "side": [1, 0], "w": 0.0, "w_h": -INF, "stack": Quality.make_stack("treadle_grindstone")})
 	return out
