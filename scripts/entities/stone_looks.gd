@@ -31,14 +31,19 @@ const CHERT_MID := Color8(150, 144, 146)
 const COPPER_MID := Color8(193, 117, 68)
 const COPPER_RG := 1.4
 const COPPER_SAT := 0.5
-## The middle bronze of the bronze-made models (CopperModels "bz", the smith's
-## tongs): an iron pair is drawn with its bronze recoloured (the bloomery,
-## 2026-12-27). A colour is bronze when it is yellow-brown: red over green
-## between BRONZE_RG and COPPER_RG, green over blue, and at least BRONZE_SAT
-## saturated (only a bronze-made item is asked: it has no wood to mistake).
+## The middle bronze of the bronze-made models (CopperModels "bz": the smith's
+## tongs, the sickle and the saw): an iron one is drawn with its bronze
+## recoloured (the bloomery, 2026-12-27). A colour is bronze when it is
+## yellow-brown: red over green between BRONZE_RG and COPPER_RG, green over
+## blue, and saturated at least BRONZE_SAT. The sickle and saw have wooden
+## handles and cord, which are yellow-brown too, so a colour under
+## BRONZE_DEEP_SAT is bronze only when it is as pale as the bright edge
+## (red over green under BRONZE_PALE_RG).
 const BRONZE_MID := Color(0.72, 0.57, 0.29)
 const BRONZE_RG := 1.1
 const BRONZE_SAT := 0.35
+const BRONZE_DEEP_SAT := 0.55
+const BRONZE_PALE_RG := 1.16
 
 
 ## The key item_id is drawn by when knapped from stone: "<item>~<stone>",
@@ -145,7 +150,9 @@ static func is_bronze(c: Color) -> bool:
 	var hi := maxf(c.r, maxf(c.g, c.b))
 	var lo := minf(c.r, minf(c.g, c.b))
 	var rg := c.r / c.g
-	return c.r >= hi and rg >= BRONZE_RG and rg < COPPER_RG and c.g > c.b and (hi - lo) / maxf(hi, 0.001) >= BRONZE_SAT
+	var sat := (hi - lo) / maxf(hi, 0.001)
+	return c.r >= hi and rg >= BRONZE_RG and rg < COPPER_RG and c.g > c.b and sat >= BRONZE_SAT \
+		and (sat >= BRONZE_DEEP_SAT or rg < BRONZE_PALE_RG)
 
 
 ## Bronze colour c in metal: that metal's colour, as much lighter or darker as

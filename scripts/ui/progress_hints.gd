@@ -375,14 +375,14 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 		if not bool(f.get("fire", false)):
 			return ["night_shelter_back", "Your shelter gets cold at night without heat. Light a fire by it, or go back to the one there."]
 		if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
-			if int(f.get("have", {}).get("wooden_spade", 0)) > 0:
+			if _has_spade(f):
 				return ["night_shelter_load", "The fire by your shelter is low, so load it with wood before you sleep, or bank the embers with your spade."]
 			return ["night_shelter_load", "The fire by your shelter is low, so load it with wood before you sleep (Shift+right-click adds the stack)."]
 		return []
 	if not bool(f.get("fire", false)):
 		return ["night_back", "Nights are cold away from a fire. Go back to yours, or light a new one, and stay beside it."]
 	if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
-		if int(f.get("have", {}).get("wooden_spade", 0)) > 0:
+		if _has_spade(f):
 			return ["night_load", "Add more wood before you sleep (Shift+right-click adds a whole stack), or bank the embers with your spade."]
 		return ["night_load", "Add wood before you sleep: right-click timber or dry sticks on the fire (Shift adds the whole stack)."]
 	return ["night_sleep", "The fire will last. Sleep beside it on the ground (Z), or on a bed of leaf litter gathered under oaks (E)."]
@@ -393,6 +393,12 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 static func night_id(f: Dictionary) -> int:
 	var day := int(f.get("day", 0))
 	return day if float(f.get("hour", 12.0)) >= NIGHT_FROM_H else day - 1
+
+
+## A spade that can bank a fire's embers is carried.
+static func _has_spade(f: Dictionary) -> bool:
+	var have: Dictionary = f.get("have", {})
+	return int(have.get("wooden_spade", 0)) + int(have.get("iron_shod_spade", 0)) > 0
 
 
 ## A hint for what is in the hand, before the ladder: clay and limestone
