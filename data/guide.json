@@ -140,6 +140,7 @@
 						"[b]Pouch.[/b] A {item:bark_pouch}, {item:grass_pouch} or {item:leather_pouch} needs a belt to be worn (a {recipe:cord_belt|cord belt} is braided from cordage): it hangs on a belt loop and holds small things (flakes, tinder, seeds, a fungus), so they don't fill your basket. X skips it.",
 						"[b]Your back.[/b] The worn back slot holds a container: a {item:bark_basket}, a {item:grass_basket}, a {item:withy_pack_basket} or a {item:pack_frame}. Its size is your main carrying limit. Worn containers wear by the hour, and a worn-out one spills what it holds.",
 						"[b]Clothes[/b] go in the eight wear slots around your body in the Tab panel. See {entry:clothing|clothing}.",
+						"{img:slot_marks}",
 						"[b]Reading your slots.[/b] A green drop in a slot's corner is wet wood that will not light, and brown crumbs are rotting wood. A thin bar up the right side is damp left in unfired clay or a soak part done, and it drains away when the thing is ready. On a pot, skin or crucible it shows how full it is: blue is safe water, olive must be boiled, amber is honey or mead, and a pale cap is a lid.",
 						"[b]Moving things.[/b] While you drag a stack, slots that would refuse it go dark and the ones made for it light up, and a right click puts one down. Point at the load weight to see what weighs most. With a basket on your back, a switch beside its name can send gathered materials and food into it first, and dragging a stack onto Add item keeps that kind for the basket once your stacks of it are full."
 					]
