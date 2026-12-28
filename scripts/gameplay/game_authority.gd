@@ -1414,6 +1414,11 @@ func request_study_mushroom(pid: int) -> Dictionary:
 	return Mushrooms.study(self, pid)
 
 
+## I on a standing stone at block b: read the line it marks to the solstice
+## sunrise (Ruins; Block, question 95506).
+func request_study_ruin(pid: int, b: Vector3i) -> Dictionary:
+	return Ruins.study(self, pid, b)
+
 ## I at copper ore rock: the maps you carry mark it (ProspectFinds; Block, 2026-12-27).
 func request_study_outcrop(pid: int, mc: Vector3i) -> Dictionary:
 	return ProspectFinds.study(self, pid, mc)
