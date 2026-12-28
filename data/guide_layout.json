@@ -230,6 +230,7 @@
 				"trail_markers",
 				"canoes",
 				"old_work_sites",
+				"stone_age_ruins",
 				"marker_stones",
 				"caves",
 				"wider_land",
@@ -287,12 +288,13 @@
 			"id": "machines",
 			"title": "Mills and machines",
 			"tab": "guides",
-			"about": "Grinding grain by hand, water and wind, and carrying a mill's power to machines.",
+			"about": "Grinding grain by hand, water and wind, carrying a mill's power to machines, and moving things between them.",
 			"takes": [],
 			"pages": [
 				"mills",
 				"power",
-				"machines"
+				"machines",
+				"moving_things"
 			]
 		},
 		{
@@ -592,6 +594,7 @@
 		"trail_markers": "Cairns, marker sticks and bark blazes that point the way home.",
 		"canoes": "Hollowing a log into a dugout canoe and paddling it.",
 		"old_work_sites": "Places where people long ago did a job on the way to metal, and what each teaches.",
+		"stone_age_ruins": "Standing stones, burial mounds and hut rings far from the start, and reading the sunrise for the season.",
 		"marker_stones": "Reading the ground: loose stones and boulders that name the rock below, and green lumps over copper.",
 		"caves": "Caves, fissures and rock shelters: light, finds, cave air and roofs that fall.",
 		"wider_land": "How far the land goes, north and south, and the kinds of rock and country out there.",
@@ -628,6 +631,7 @@
 		"mills": "The saddle quern, the waterwheel mill and the post windmill.",
 		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
+		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
 		"text_chat": "Typing to everyone in a co-op world, its limits and muting.",

@@ -608,7 +608,7 @@ func _collect_dirty() -> void:
 ## them on this thread, at most FILL_BUDGET a call.
 func _dispatch(now := false) -> void:
 	var ahead := not now and focus_node != null and is_instance_valid(focus_node)
-	var idle := ahead and world.prefill_poll()   # the last batch is in: the next can start
+	var idle := ahead and world.prefill_poll() and not world.fills_held()   # the last batch is in: the next can start (not while a region step waits for the workers to run out)
 	var batch: Array = []
 	var waiting := 0
 	var i := 0
