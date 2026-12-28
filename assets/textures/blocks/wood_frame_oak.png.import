@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://c7y3ayk7fd55l"
+path="res://.godot/imported/wood_frame_oak.png-7bf8f7cb05d349a45e93d65fc1dafeea.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_oak.png"
+dest_files=["res://.godot/imported/wood_frame_oak.png-7bf8f7cb05d349a45e93d65fc1dafeea.image"]
+
+[params]
+

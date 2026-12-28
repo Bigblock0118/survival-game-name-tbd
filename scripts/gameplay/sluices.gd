@@ -23,6 +23,11 @@ static func cfg() -> Dictionary:
 	return GameData.metal_cfg("sluice")
 
 
+## The settings entity e washes by: the tinners' trough has its own over these.
+static func cfg_of(e: Dictionary) -> Dictionary:
+	return TinTroughs.cfg() if str(e.get("type", "")) == TinTroughs.TYPE else cfg()
+
+
 static func is_sluice_item(item_id: String) -> bool:
 	return item_id == ITEM
 
@@ -70,13 +75,14 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
 		return a._fail(pid, "Nothing selected.")
-	if not a._in_reach(pid, e["pos"]):
+	if str(e["type"]) == TYPE and not a._in_reach(pid, e["pos"]):   # the long trough checks its own reach
 		return a._fail(pid, "Too far away.")
 	if not feeds(st["item"]):
-		return a._fail(pid, "Only gravel, sand or crushed ore goes in a sluice.")
-	var cap := int(cfg().get("max_loads", 16))
+		return a._fail(pid, "Only gravel, sand or crushed ore goes in a %s." % ("sluice" if str(e["type"]) == TYPE else "trough"))
+	var what := "sluice" if str(e["type"]) == TYPE else "trough"
+	var cap := int(cfg_of(e).get("max_loads", 16))
 	if waiting(e) >= cap:
-		return a._fail(pid, "The sluice is full. Let the current wash what's in it.")
+		return a._fail(pid, "The %s is full. Let the current wash what's in it." % what)
 	Inventory.remove(inv, addr, 1)
 	a.inventory_changed.emit(pid)
 	if waiting(e) == 0:
@@ -84,7 +90,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var key := "ore_loads" if is_ore(st["item"]) else "loads"
 	e[key] = int(e.get(key, 0)) + 1
 	a.entities.changed(id)
-	a.feedback.emit(pid, "You shovel the %s into the head of the sluice (%d loads waiting)." % [ItemDefs.item_name(st["item"]).to_lower(), waiting(e)])
+	a.feedback.emit(pid, "You shovel the %s into the head of the %s (%d loads waiting)." % [ItemDefs.item_name(st["item"]).to_lower(), what, waiting(e)])
 	return {"ok": true, "action": "feed_sluice", "id": id, "loads": waiting(e)}
 
 
@@ -99,7 +105,7 @@ static func is_ore(item_id: String) -> bool:
 
 ## Loads an hour at this sluice's current.
 static func rate(a: GameAuthority, e: Dictionary) -> float:
-	var c := cfg()
+	var c := cfg_of(e)
 	var b: Array = e.get("bed", [0, 0])
 	var f: float = WaterPower.sample(a.world, int(b[0]), int(b[1]), a.clock.hours)["speed"]
 	var m := clampf(f / maxf(0.01, float(c.get("ref_flow", 0.4))), float(c.get("flow_min_mult", 0.5)), float(c.get("flow_max_mult", 1.5)))
@@ -110,7 +116,7 @@ static func rate(a: GameAuthority, e: Dictionary) -> float:
 static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
 	if waiting(e) <= 0 or hours <= 0.0:
 		return false
-	var c := cfg()
+	var c := cfg_of(e)
 	var b: Array = e["bed"]
 	var x := int(b[0])
 	var z := int(b[1])
@@ -133,7 +139,7 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 		var tin := Panning.tin_roll(Panning.tin_left(a, x, z) * float(c.get("catch_share", 0.8)), Panning.rng_for(a, x, z, id * 7 + 3))
 		if tin > 0:
 			e["tin"] = int(e.get("tin", 0)) + tin   # black tin sand, below a granite dome
-		Panning.work_bed(a, x, z)
+		Panning.work_bed(a, x, z, float(c.get("bed_wear", 1.0)))
 		e["grains"] = int(e["grains"]) + got.x
 		e["nuggets"] = int(e["nuggets"]) + got.y
 		e["loads"] = int(e["loads"]) - 1
@@ -165,6 +171,8 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return {"ok": true, "action": "take_catch", "grains": g, "nuggets": n}
 	if waiting(e) > 0:
 		return a._fail(pid, "Nothing behind the riffles yet: %d loads still washing." % waiting(e))
+	if not e.has("stack"):
+		return a._fail(pid, "Nothing in the trough. Right-click gravel, sand or crushed ore into it.")   # its posts stay where they stand
 	if a.give_stack(pid, (e["stack"] as Dictionary).duplicate(true)) == 0:
 		return a._fail(pid, a._room_for(pid, ITEM))
 	a.entities.remove(id)

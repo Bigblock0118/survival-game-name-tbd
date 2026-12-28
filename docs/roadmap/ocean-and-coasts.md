@@ -105,6 +105,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
       Kyle asked for seals now (2026-12-24), so question 3043's seals are on every coast rather than waiting for Block's shore biomes; when the rocky shore biome comes, seals can be drawn to it.
    How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 93731 to 93736 in `docs/questions/q93730-seals.md`.
    3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): first draft on main (pull request 807), built on pull request 776 for the orca's surfacing; next: Kyle looks at the pictures and tries it on his graphics card.
+      Jellyfish made hard to see from above and kept under the falling tide (asked for by Kyle, 2026-12-28): first draft on main (pull request 1137, carrying Kyle's pull request 1109).
       How it works is in `docs/design/sea-dangers.md`; open questions 5110 to 5114 in `docs/questions/q5110-sea-dangers.md`.
 7. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on main (pull request 784).**
    The sea's and fresh water's temperature follows the season and latitude, cold shock cuts your breath in the first moments, a long cold swim numbs your arms so you can't climb a bank, and wet clothes keep a little warmth but drag.
@@ -141,6 +142,10 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    New worlds only (the save version changes).
    Open questions 3831 to 3833 in `docs/questions/q3830-deep-sea.md`.
    Block looked at graphics card pictures before it merged; how deep water looks from above and under it is question 3832, open for Kyle.
+8. **Small life of the beaches and tide pools (asked for by Kyle, 2026-12-28: "can we add small fish to the beaches minnows and stuff like that", "also hemit crabs in the tide pools"): first draft on main (pull request 1103).**
+   Shoals of sand eels and sticklebacks and single sand gobies in the shallows off the beaches, and hermit crabs in the tide pools.
+   Minnows themselves are fresh-water fish and already live in the streams, so these are the shore fish that fill their place.
+   How it works is in `docs/design/shore-life.md`.
 
 ## What it costs
 
@@ -171,4 +176,5 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
   First draft on main (pull request 1049): murky water by kind and depth, the surface seen from below, light rippling over the bed, shafts of sun, drifting specks and bubbles, in rivers, ponds and the sea alike (`docs/design/underwater-view.md`).
   After the first pictures Kyle asked for murky water in lakes and ponds, blue water in the ocean, and a look of their own for rivers "with flowing water"; built that way.
   Tried on his graphics card and approved (Kyle, 2026-12-28: "under water looks good").
+  In a river the lines in the water lie along the flow and stay put in the world when you turn your head (asked for by Kyle, 2026-12-28: "when i spin the lines in teh water spin as well they should follow the flow of the water").
   How far you see and how fast it darkens are tuning numbers, question 104901.

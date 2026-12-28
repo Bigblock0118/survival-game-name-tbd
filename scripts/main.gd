@@ -1137,6 +1137,9 @@ func _on_inspected(target: Dictionary) -> void:
 		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
 		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast,
 			lighting.declination, Ruins.reads_sunrise(authority, local_pid))
+		var storm := Blizzards.sky_line(world, player.position, authority.clock.hours) if player.look_dir().y > 0.2 else ""
+		if storm != "":
+			sky = storm
 		if sky != "":
 			hud.thought(sky)
 			return
@@ -1188,8 +1191,10 @@ func _process(delta: float) -> void:
 	t = FrameTimes.lap("sky and lighting", t)
 	weather_view.update(clock.hours, cam_at, delta, renderer.view_distance + 20.0)   # the cloud deck sits just inside the view, not FarSea's far plane
 	weather_view.set_light(lighting.last)
+	weather_view.set_veil(lighting.blizzard, lighting.env.fog_light_color * lighting.env.fog_light_energy)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
+	world.ice_holes = authority.ice_holes
 	snow_view.update(clock.hours, cam_at)
 	StormSurge.show(world, local_pid, player.position, clock.hours, renderer.water_material, net.is_client())
 	fall_mist.update(cam_at, delta)
@@ -1236,6 +1241,7 @@ func _update_lighting(delta: float) -> void:
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
+		lighting.follow_blizzard(world, WorldOrigin.world_of(player.camera), clock.hours, delta)
 	# Underground (caves, question 661): the eye's daylight share.
 	_cave_t -= delta
 	if _cave_t <= 0.0:
@@ -1285,7 +1291,7 @@ func _update_hud(slow := true) -> void:
 	var info := _target_info()
 	var awp := _aimed_workpiece()
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
-	hud.target_bottom = player.target.has("spot") or player.hand_join.working()
+	hud.target_bottom = player.target.has("spot") or player.hand_join.working() or (awp >= 0 and Smithing.on_show(entities.get_entity(awp)))
 	if player.hand_join.working():
 		info = HandMoveHints.hands(player.hand_join.piece)
 	if craft_picker.visible:
@@ -1293,6 +1299,7 @@ func _update_hud(slow := true) -> void:
 	elif bool(v.get("asleep", false)):
 		info = ["", "", []]   # asleep: the box would cover the sleeping text (Stone Age playtest, 2026-12-24)
 	hud.set_target(info[0], info[1], info[2])
+	hud.set_heat(Smithing.gauge_for(authority, local_pid, awp) if str(info[0]) != "" else {})
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
 	hf["status"] = _badges   # the HUD badges' names, for the first-time tips

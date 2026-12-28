@@ -11,7 +11,7 @@ one key colour that still reads at 20-30 m:
   dandelion      flat jagged rosette; bright yellow heads; white clocks
   plantain       flat rosette of broad ribbed leaves; brown rat-tail spikes
   yarrow         feathery grey-green fronds; flat white flower plates
-  mullein        big silver-grey woolly rosette; one tall yellow spike
+  mullein        big silver-green woolly rosette, leaves clasping the stem up to a thick bud spike set with yellow flowers; a rough brown club when dead
   rushes         dense dark blue-green round spikes; brown tufts on the side
   reeds          tall straw-green canes with leaves held out flat; purple plumes
   cattail        tall flat blue-green leaves; dark brown "sausage" heads
@@ -343,46 +343,140 @@ def yarrow(stage, var):
     return g
 
 
-MULL_LEAF = [(150, 168, 128), (162, 178, 140), (140, 158, 120)]
-MULL_RIB = (176, 190, 156)
-MULL_SPIKE = [(140, 156, 116), (130, 148, 108)]
-MULL_FLOWER = [(238, 204, 56), (230, 192, 48)]
-MULL_SEED = [(104, 76, 48), (92, 66, 42), (116, 86, 54)]
+MULL_LEAF = [(168, 188, 134), (178, 197, 144), (158, 179, 124)]
+MULL_LOW = [(140, 162, 106), (148, 169, 113), (132, 154, 98)]   # the older leaves lying under
+MULL_RIB = (204, 216, 172)
+MULL_HEART = [(196, 208, 172), (188, 201, 162)]   # the furled, woolliest leaves in the middle
+MULL_STEM = [(154, 174, 116), (146, 166, 108), (162, 181, 124)]
+MULL_BUD = [(164, 178, 112), (152, 167, 102), (176, 188, 124)]
+MULL_PETAL = [(255, 220, 62), (250, 208, 50), (255, 230, 88)]
+MULL_EYE = (226, 142, 34)   # the orange stamens
+MULL_POD = [(126, 92, 56), (112, 80, 48), (140, 104, 66)]
+MULL_POD_DARK = [(82, 58, 38), (72, 50, 34)]
+MULL_DEAD_STEM = [(150, 118, 78), (138, 107, 70), (162, 129, 88)]
+MULL_DEAD_LEAF = [(158, 132, 92), (142, 116, 78), (128, 102, 68)]
+
+
+def _mullein_leaf(g, p0, yaw, pitch, length, width, bend, cols, rib):
+    """One woolly leaf, a broad tongue with a pale midrib, lying face up and
+    arching over so its tip hangs. No cell of it goes under the ground."""
+    d = dirv(yaw, pitch)
+    side = (-math.sin(yaw), math.cos(yaw))
+    n = max(3, int(length / (g.v * 0.45)))
+    tone = g.pick(cols)   # one tone a leaf, so neighbours tell apart
+    edge = tuple(int(c * 0.86) for c in tone)
+    for s in range(n + 1):
+        t = s / n
+        # narrow at the foot, widest past the middle, a blunt point
+        half = width * 0.5 * (0.4 + 0.6 * min(1.0, t / 0.55)) * (1.0 if t < 0.65 else math.sqrt(max(0.0, 1.0 - ((t - 0.65) / 0.37) ** 2)))
+        x = p0[0] + d[0] * length * t
+        y = p0[1] + d[1] * length * t - bend * t * t
+        z = p0[2] + d[2] * length * t
+        m = int(half / (g.v * 0.5))
+        for u in range(-m, m + 1):
+            off = u * g.v * 0.5
+            # the edges lift a little, so the leaf is a shallow trough
+            col = rib if u == 0 and t < 0.85 else (edge if abs(u) >= m - 1 and m > 2 else tone)
+            g.put(x + side[0] * off, max(0.0, y + abs(off) * 0.3), z + side[1] * off, col, keep=u != 0)
+
+
+def _mullein_flower(g, cx, cz, y, yaw, r):
+    """An open flower on the spike: yellow petals round an orange middle, its
+    face turned outward."""
+    ox, oz = math.cos(yaw), math.sin(yaw)
+    x, z = cx + ox * r, cz + oz * r
+    for du, dy in ((-1, 0), (1, 0), (0, 1), (0, -1)):
+        g.put(x - oz * du * g.v, y + dy * g.v, z + ox * du * g.v, g.pick(MULL_PETAL))
+    g.put(x + ox * g.v * 0.5, y, z + oz * g.v * 0.5, MULL_EYE)
+
+
+def _mullein_spike(g, foot, top, r, stage):
+    """The thick club of a flower spike from foot to top, r its radius at the
+    widest: buds packed all round it, tapering to a blunt tip. In flower,
+    open yellow flowers are scattered over its lower two thirds; gone to
+    seed, it is a rough brown club of split pods."""
+    h = math.dist(foot, top)
+    n = max(2, int(h / (g.v * 0.7)))
+    seed = stage == "seeding"
+    for s in range(n + 1):
+        t = s / n
+        c = [foot[q] + (top[q] - foot[q]) * t for q in range(3)]
+        rr = r * (0.8 + 0.2 * min(1.0, t / 0.15)) * (1.0 if t < 0.6 else 1.0 - 0.62 * ((t - 0.6) / 0.4) ** 1.5)
+        m = int(rr / g.v) + 1
+        for a in range(-m, m + 1):
+            for b in range(-m, m + 1):
+                dd = math.hypot(a, b) * g.v
+                if dd > max(rr, g.v * 0.5):
+                    continue
+                skin = dd > rr - g.v
+                if skin and seed and (a or b) and g.r.random() < 0.2:
+                    continue   # gaps between the pods
+                cols = (MULL_POD if g.r.random() < 0.72 else MULL_POD_DARK) if seed else MULL_BUD
+                g.put(c[0] + a * g.v, c[1], c[2] + b * g.v, g.pick(cols))
+    if seed:
+        return
+    # flowers wind up the spike a golden angle apart, so none line up in rows
+    k = 0
+    y = 0.03
+    while y < h * 0.8:
+        t = y / h
+        c = [foot[q] + (top[q] - foot[q]) * t for q in range(3)]
+        if g.r.random() < 0.95 - 0.5 * t:
+            _mullein_flower(g, c[0], c[2], c[1], k * 2.39996 + g.r.uniform(-0.2, 0.2), r + g.v * 0.4)
+        k += 1
+        y += 0.0135
 
 
 def mullein(stage, var):
-    g = Grid(0.025, 600 + var)
-    leaves = 6 if stage == "young" else 9
-    size = 0.16 if stage == "young" else 0.3
-    if stage == "seeding":
-        size = 0.18
-    for a in ring(g, leaves):
-        g.blade((0, 0.02, 0), dirv(a, math.radians(42)), size * g.r.uniform(0.85, 1.05), size * 0.55, size * 0.3,
-                MULL_SEED if stage == "seeding" and g.r.random() < 0.5 else MULL_LEAF, shape="oval", rib=MULL_RIB)
+    g = Grid(0.02, 600 + var)
     if stage in ("young", "mature"):
-        if stage == "mature":   # second-year heart of the rosette, standing up
-            for a in ring(g, 4):
-                g.blade((0, 0.03, 0), dirv(a, math.radians(65)), 0.12, 0.06, 0.02, MULL_LEAF, shape="oval")
+        big = stage == "mature"
+        # whorls from the ground up: the outer leaves lie flat, the inner ones
+        # stand, and the heart is furled
+        rows = [(7, 8, 0.32, 0.13), (6, 34, 0.27, 0.12), (5, 56, 0.21, 0.10)] if big else [(6, 10, 0.15, 0.07), (5, 38, 0.11, 0.055)]
+        for i, (n, pitch, length, width) in enumerate(rows):
+            for a in ring(g, n):
+                ln = length * g.r.uniform(0.88, 1.08)
+                _mullein_leaf(g, (0, 0.02 + 0.02 * i, 0), a, math.radians(pitch + g.r.uniform(-4, 4)), ln, width, ln * (0.12 + 0.12 * i),
+                              MULL_LOW if i == 0 and big else MULL_LEAF, MULL_RIB)
+        for a in ring(g, 4 if big else 3):
+            _mullein_leaf(g, (0, 0.04, 0), a, math.radians(70), 0.13 if big else 0.07, 0.05 if big else 0.03, 0.02, MULL_HEART, MULL_HEART[0])
         return g
-    h = 1.5 * g.r.uniform(0.9, 1.05)
-    lean = g.r.uniform(-0.04, 0.04)
-    top = (lean, h, lean * 0.5)
-    g.line((0, 0.02, 0), top, MULL_SPIKE if stage == "flowering" else MULL_SEED, w=0.05)
-    # clasping leaves up the stem, getting smaller
-    for k in range(5):
-        t = 0.08 + 0.09 * k
-        p = (top[0] * t, h * t, top[2] * t)
-        g.blade(p, dirv(k * 2.4, math.radians(35)), 0.16 * (1 - t), 0.07 * (1 - t), 0.02,
-                MULL_LEAF if stage == "flowering" else MULL_SEED, shape="oval")
-    # the flowering spike: the top half dotted thick with yellow
-    for s in range(int(h * 0.5 / g.v)):
-        y = h * 0.5 + s * g.v
-        t = y / h
-        for a in range(4):
-            if g.r.random() < (0.75 if stage == "flowering" else 0.6):
-                ya = a * math.pi / 2 + g.r.uniform(-0.3, 0.3)
-                cols = MULL_FLOWER if stage == "flowering" and g.r.random() < 0.8 else MULL_SEED
-                g.put(top[0] * t + math.cos(ya) * 0.045, y, top[2] * t + math.sin(ya) * 0.045, g.pick(cols))
+    seed = stage == "seeding"
+    h = 1.5 * (0.98 if var == 1 else 0.88)
+    lean_a = g.r.uniform(0, math.tau)
+    lean = 0.05
+    top = (math.cos(lean_a) * lean, h, math.sin(lean_a) * lean)
+
+    def at(t):
+        return (top[0] * t * t, h * t, top[2] * t * t)
+
+    leaf_cols = MULL_DEAD_LEAF if seed else MULL_LEAF
+    rib = MULL_DEAD_LEAF[0] if seed else MULL_RIB
+    # the rosette it grew from (withered to a few limp leaves once in seed)
+    for i, (n, pitch, length, width) in enumerate([(6, 2, 0.2, 0.07)] if seed else [(7, 8, 0.30, 0.12), (6, 36, 0.26, 0.11)]):
+        for a in ring(g, n):
+            ln = length * g.r.uniform(0.85, 1.08)
+            _mullein_leaf(g, (0, 0.02 + 0.03 * i, 0), a, math.radians(pitch + g.r.uniform(-4, 4)), ln, width, ln * (0.05 if seed else 0.14 + 0.1 * i),
+                          MULL_DEAD_LEAF if seed else (MULL_LOW if i == 0 else MULL_LEAF), rib)
+    # the stem, thicker at the foot
+    t_spike = 0.56 if var == 1 else 0.62
+    steps = int(h * t_spike / g.v)
+    for s in range(steps + 1):
+        t = t_spike * s / steps
+        g.line(at(t), at(t + 0.001), MULL_DEAD_STEM if seed else MULL_STEM, w=0.06 if t < 0.12 else 0.04)
+    # leaves clasp the stem all the way up, each smaller than the last, so the
+    # plant is a tall narrow cone below its spike
+    n = 9 if seed else 19
+    for k in range(n):
+        t = 0.07 + (t_spike - 0.09) * k / (n - 1)
+        f = 1.0 - t / t_spike
+        ln = 0.10 + 0.17 * f
+        if seed:   # dead leaves hang down against the stalk
+            _mullein_leaf(g, at(t), k * 2.39996, math.radians(-38), ln * 0.65, 0.045, ln * 0.3, leaf_cols, rib)
+        else:
+            _mullein_leaf(g, at(t), k * 2.39996, math.radians(58), ln, 0.055 + 0.05 * f, ln * 0.55, leaf_cols, rib)
+    _mullein_spike(g, at(t_spike), top, 0.045 if seed else 0.05, stage)
     return g
 
 
@@ -1391,6 +1485,9 @@ def build(only=None):
     # style of the mushrooms approved in pull request 630.
     import meadow_mushroom_models
     species.update(meadow_mushroom_models.SPECIES)
+    # Red ochre seams and pyrite nodules on bare limestone (Kyle's art pack, 2026-12-28).
+    import limestone_deposits_models
+    species.update(limestone_deposits_models.SPECIES)
     for sp, (fn, stages) in species.items():
         if only and sp not in only:
             continue

@@ -83,7 +83,7 @@ const TIPS := {
 	"graphics/view_m": "How far the land is drawn (further costs speed)",
 	"graphics/grass_m": "How far tall grass is drawn (further costs speed)",
 	"graphics/grass_detail_m": "How far grass keeps every blade before it thins out",
-	"graphics/tree_m": "How far trees are drawn in full before they turn into simpler far trees",
+	"graphics/tree_m": "How far trees are drawn in full before they turn into simpler far trees (voxel trees do at under half of this)",
 	"graphics/animal_m": "How far animals are drawn (further costs speed)",
 	"graphics/shadows": "Shadows from the sun and moon (costs speed)",
 	"graphics/shadow_m": "How far sun shadows reach (further costs speed)",

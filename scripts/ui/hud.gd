@@ -53,7 +53,7 @@ Guide       G: field guide (recipes, materials, how things work),
             Ctrl+F or / searches it
 Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
-Goals       Tab: "Current goals" under Surroundings (click to fold)
+Goals       Tab: "Current goals" (click to fold)
 Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
 Bug report  F8 or Esc → Report a bug...: saved on this computer
             only, to share if you like
@@ -196,6 +196,7 @@ var _root: Control
 var _target_box: PanelContainer
 var _target: Label
 var _target_sub: Label
+var _heat: HeatGauge
 var _actions: VBoxContainer
 var _actions_key := ""
 var _target_title := ""
@@ -369,6 +370,8 @@ func _build_target() -> void:
 	_target_sub = _label(box, 12)
 	_target_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_target_sub.modulate = Color(1, 1, 1, 0.8)
+	_heat = HeatGauge.new()
+	box.add_child(_heat)
 	_actions = VBoxContainer.new()
 	_actions.add_theme_constant_override("separation", 3)
 	_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1006,7 +1009,7 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_target_kind = kind
 	_target_box.visible = title != ""
 	# Everything while Shift is held, and while working a piece (its lines say how).
-	var full := target_low or target_bottom or KeyBinds.held("sprint")
+	var full := target_low or target_bottom or KeyBinds.held("sprint") or _heat.visible   # and at the forge
 	var first := detail.get_slice("\n", 0)
 	var shown := detail if full else first
 	var list := actions if full else compact_actions(actions)
@@ -1047,6 +1050,11 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 static func compact_actions(actions: Array) -> Array:
 	var can := actions.filter(func(a): return bool(a[2]))
 	return actions.slice(0, 1) if can.is_empty() else can.slice(0, 2)
+
+
+## The heat of the metal being forged, in the target box ({} for none; Smithing.gauge_for).
+func set_heat(gauge: Dictionary) -> void:
+	_heat.show_heat(gauge)
 
 
 ## The next-step hint in the card, bottom right ("" hides it).

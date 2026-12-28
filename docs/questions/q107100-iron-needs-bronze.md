@@ -17,3 +17,4 @@ Block decided on a card (2026-12-28) that digging iron ore takes a bronze pick; 
        Recommended: (a).
        **Answered by Block (2026-12-28, on a card): (a), "It falls loose, anyone can scoop it".** Built.
        With 107102 (c) this leaves one slow way to iron with no bronze at all: ore from a cave-in, its bloom beaten under a trip hammer, whose metal is copper.
+       **Kept by Block (2026-12-28, shown that way and offered fallen ore that needs the pick): "Goes as is".**
