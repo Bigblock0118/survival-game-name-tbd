@@ -65,6 +65,8 @@ const OPTIONS := [
 	["accessibility", "hud_width", "full", "choice", ["full", "21:9", "16:9"], "HUD width"],
 	["accessibility", "text_size", 100, "range", [75, 150, 5], "Text size"],
 	["accessibility", "outline_colours", "standard", "choice", ["standard", "blue_vermillion", "cyan_magenta"], "Outline colours"],   # the aim and place outlines for colour-blind players (OutlineColours; docs/design/aim-outlines.md)
+	["accessibility", "hold_toggle", false, "bool", [], "Toggle hold actions"],   # click once to keep working, sprinting or sneaking, click again to stop (Block, 2026-12-28; HoldToggle)
+	["accessibility", "camera_motion", 100, "range", [0, 100, 10], "Camera motion"],   # how much the view moves by itself: hits, knocks, landings, dizziness (Block, 2026-12-28; camera_motion)
 	["gameplay", "autosave_min", 5, "choice", [0, 2, 5, 10, 15], "Autosave"],
 	["gameplay", "start_tips", true, "bool", [], "Tips at the start"],
 	["gameplay", "step_help", false, "bool", [], "Tip help (outlines and directions)"],
@@ -77,6 +79,8 @@ const OPTIONS := [
 const TIPS := {
 	"gameplay/step_help": "Outlines what a start tip asks for, and after a few minutes on one says which way to look",
 	"gameplay/playtest_log": "Writes deaths, hints, stuck spots and slow frames to a text file in the game's folder. Nothing is sent anywhere",
+	"accessibility/hold_toggle": "Press once to keep chopping, mining, drinking, turning a wheel, sprinting or sneaking, and press again to stop. Work also stops when it is done",
+	"accessibility/camera_motion": "How much the view moves by itself, such as jolts from hits and landings and the dizzy sway (0% holds it still)",
 	"accessibility/outline_colours": "The colours of the lines round what you aim at and where a piece goes: the other sets use blue and orange or cyan and magenta, and draw a place that won't work twice, for colour-blind players",
 	"graphics/preset": "Sets every graphics option at once: Low for older computers, High for strong graphics cards",
 	"graphics/view_m": "How far the land is drawn (further costs speed)",
@@ -341,7 +345,7 @@ static func value_text(section: String, key: String, shown := false) -> String:
 			return "Off" if int(v) == 0 else "%dx" % int(v)
 		"graphics/render_scale", "sound/master", "sound/effects", "sound/footsteps", "sound/ambient", "sound/wind", "sound/animals", "sound/music", "accessibility/mouse_sens", "accessibility/message_s":
 			return "%d%%" % int(v)
-		"accessibility/text_size":
+		"accessibility/text_size", "accessibility/camera_motion":
 			return "%d%%" % int(v)
 		"accessibility/outline_colours":
 			return str(OutlineColours.named(str(v))["label"])
@@ -450,6 +454,18 @@ static func mouse_scale() -> float:
 
 static func invert_y() -> bool:
 	return bool(get_value("accessibility", "invert_y"))
+
+
+## Whether held work is switched on and off by a press instead (HoldToggle).
+static func hold_toggle() -> bool:
+	return bool(get_value("accessibility", "hold_toggle"))
+
+
+## How much the view moves by itself, 0 to 1 (Block, 2026-12-28, for players
+## who get motion sick). Every effect that turns, dips, bobs or widens the
+## camera without the player asking multiplies itself by this.
+static func camera_motion() -> float:
+	return float(get_value("accessibility", "camera_motion")) / 100.0
 
 
 ## HUD width (asked for by Block, 2026-12-19, widescreen): on a screen wider

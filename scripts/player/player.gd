@@ -493,8 +493,9 @@ func set_sway(s: Vector2) -> void:
 
 
 func _aim_camera() -> void:
-	var k := _flinch_t * _flinch_t
-	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x, 0, _flinch.y * k + sway.y)
+	var motion := GameSettings.camera_motion()   # Options → Accessibility
+	var k := _flinch_t * _flinch_t * motion
+	camera.rotation = Vector3(pitch - _flinch.x * k + sway.x * motion, 0, _flinch.y * k + sway.y * motion)
 
 
 ## Thrown a little by a hit (Knockback): the push joins the body's velocity, and
@@ -803,7 +804,7 @@ func _physics_process_step(delta: float) -> void:
 	var gap := FallDamage.ground_gap(world, position, mover.half_width, FallDamage.gap_look_m()) if airborne else INF
 	var drop := FallDamage.track(_fall, position, airborne, flying or climbing, velocity.length(), delta, gap)
 	if drop >= FallDamage.report_min_m():
-		camera.position.y -= FallDamage.dip_m(drop)   # the view dips on a hard landing and rises back
+		camera.position.y -= FallDamage.dip_m(drop) * GameSettings.camera_motion()   # the view dips on a hard landing and rises back
 		authority.request_land(player_id, drop, position)
 	if not on_land:
 		_set_sneak(false)   # no sneaking while flying, climbing or swimming
