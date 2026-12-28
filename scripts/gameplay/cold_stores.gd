@@ -180,4 +180,5 @@ static func line(a: GameAuthority, e: Dictionary) -> String:
 		return keeps + ". It isn't melting in this cold."
 	if days < 1.0:
 		return keeps + ". Less than a day of snow left."
-	return keeps + ". About %d days of snow left at today's warmth." % roundi(days)
+	var n := roundi(days)
+	return keeps + ". About %d %s of snow left at today's warmth." % [n, "day" if n == 1 else "days"]
