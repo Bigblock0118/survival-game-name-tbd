@@ -139,7 +139,7 @@ static func _too_close(gen: WorldGenerator, r: Vector2i, mine: Array, g: Vector3
 		if (s["pos"] as Vector3).distance_to(g) < spacing:
 			return true
 	var camp_m := float(cfg().get("camp_m", 30.0))
-	for list in [Camps.sites_of(gen.world), OldSites.sites_of(gen.world)]:
+	for list in [Camps.sites_of(gen.world), OldSites.sites_of(gen.world), TinCamps.sites_of(gen.world)]:
 		for s in list:
 			var cp: Vector3 = s["pos"]
 			if Vector2i(floori(cp.x / WorldGenerator.REGION), floori(cp.z / WorldGenerator.REGION)) == r and cp.distance_to(g) < camp_m:

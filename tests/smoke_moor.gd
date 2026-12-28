@@ -241,4 +241,5 @@ static func _dome(t, sd: int, d: PackedFloat32Array, strata: FastNoiseLite) -> v
 	t.check(Wind.ground_kind(w, Vector3(d[0], 60.0, d[1])) == "open" or w.wdist(cx, cz) <= 0.5, "the moor is open ground to the wind")
 	t.check(Panning.tin_vein(d, cx, cz, strata) == 0.0 and Panning.tin_vein(d, cx + int(d[2] * 3.0), cz, strata) == 0.0, "the veins lie in a band inside the dome's edge, not in its middle or outside it")
 	t.check(Panning.tin_reading(0.5).contains("black") and Panning.tin_reading(0.0) == "", "a panful with tin shows heavy black grains; one without says nothing of it")
+	load("res://tests/smoke_tin_camp.gd").in_world(t, w, r, made)   # the old tinners' camp on it
 	w.free()

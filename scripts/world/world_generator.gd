@@ -591,6 +591,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	world.set_meta(CaveCamps.META, [])
 	OldSites.reset(world)
 	Ruins.reset(world)
+	TinCamps.reset(world)
 	world.set_meta(SettlementSites.META, [])
 	world.set_meta(SettlementSites.LEAN_META, [])
 	_reset_network()
@@ -761,6 +762,13 @@ func step_job(budget_ms: float) -> Variant:
 	if not now and not _job.has("old_sites"):
 		_job["old_sites"] = OldSites.place_region(self, _job["r"], _job["trees"])
 		return null
+	# A granite moor's old tin camp (TinCamps) looks for its place over as many
+	# frames as it takes; a region with no moor has nothing to look for.
+	if not now:
+		if not _job.has("tin_camp"):
+			_job["tin_camp"] = TinCamps.find_begin(self, _job["r"])
+		if not TinCamps.find_some(self, _job["tin_camp"], _job["trees"], budget_ms):
+			return null
 	return _finish_job()
 
 
@@ -885,6 +893,13 @@ func _finish_job() -> Array:
 	# Old work sites that teach a technique (Block, question 2212), after those.
 	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"])
 	for e in old_sites:
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	# The old tinners' camp on a granite moor (Block, 2026-12-28), after those
+	# and before the ruins, which keep clear of it.
+	for e in TinCamps.place_region(self, r, _job["trees"], by_col, _job.get("tin_camp", {})):
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
