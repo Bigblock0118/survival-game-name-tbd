@@ -81,6 +81,7 @@ const FORWARDED := {
 	"debug_strand_whale": [],
 	"debug_bandits": [],
 	"debug_bandit_camp": [],
+	"debug_spawn_crab": [],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -514,6 +515,10 @@ func debug_bandits(_pid: int) -> void:
 
 func debug_bandit_camp(_pid: int) -> void:
 	_send("debug_bandit_camp", [])
+
+
+func debug_spawn_crab(_pid: int) -> void:
+	_send("debug_spawn_crab", [])
 
 
 func debug_set_weather(_pid: int, kind: String) -> void:

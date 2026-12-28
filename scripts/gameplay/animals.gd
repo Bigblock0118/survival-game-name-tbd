@@ -502,6 +502,21 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 
 ## Only the host population pass adds a wild leader. Births, group
 ## members and animals released from captivity have no approach of their own.
+## Debug (the F6 crab button): one `species` at the nearest spot its habitat
+## allows, out to 60 m from the player. Returns its id, or -1 if none fits.
+static func debug_spawn_near(a: GameAuthority, pid: int, species: String) -> int:
+	if not a.players.has(pid):
+		return -1
+	var pp: Vector3 = a.players[pid]["pos"]
+	for r in range(2, 62, 2):
+		for k in 16:
+			var ang := TAU * float(k) / 16.0
+			var p = habitat_spot(a, species, pp.x + cos(ang) * r, pp.z + sin(ang) * r)
+			if p != null:
+				return add_wild(a, make(species, p), Vector3(cos(ang), 0, sin(ang)))
+	return -1
+
+
 static func add_wild(a: GameAuthority, e: Dictionary, outward: Vector3, group_size := 1) -> int:
 	var id := a.entities.add(e)
 	Footprints.arrival(a, e.species, e.pos, outward, group_size)
