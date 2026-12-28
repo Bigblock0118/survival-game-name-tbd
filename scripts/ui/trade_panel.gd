@@ -256,7 +256,7 @@ func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 		var left := int(st["count"]) - _chosen_count(_give, addr)
 		if left <= 0:
 			continue
-		var nd := Settlements.need(rec, Settlements.kind_of(str(st["item"])), h)
+		var nd := Settlements.need(rec, Settlements.kind_of_stack(st), h)
 		var note := "they need this" if nd >= 1.2 else ("they have plenty" if nd < 0.6 else "")
 		var key := Storage.selection_key(st)
 		_row(_mine, st, left, note, func(n: int) -> void: _choose(_give, addr, key, n))

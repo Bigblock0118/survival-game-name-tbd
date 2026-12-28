@@ -197,4 +197,4 @@ static func work_spots(s: Dictionary) -> Array:
 	var g: Vector3 = s["pos"]
 	var f := Vector3(s["fwd"])
 	var r := Vector3(-f.z, 0, f.x)
-	return [g + r * 1.4, g - r * 1.4, g + f * 1.6 + r * 0.4, g - f * 1.6 - r * 0.4, g + r * 4.0 + f * 0.8, g - r * 4.0 - f * 0.8]
+	return [g + r * 1.4, g - r * 1.4, g + f * 1.6 + r * 0.4, g - f * 1.6 - r * 0.4, g + r * 3.0 + f * 3.0, g - r * 3.0 - f * 3.0]

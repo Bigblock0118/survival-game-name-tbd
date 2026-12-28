@@ -3,7 +3,7 @@
 Part of the plan in `ROADMAP.md` (asked for by Block, 2026-12-28; owner: Block).
 One of the five landmarks Block chose so that copper and bronze feel like ages of their own: "Bronze, tin expedition: a camp out on the far moor, with bronze as the trade good that makes villages grow."
 Its first half, iron needing bronze, is pull request 1071.
-Status: the camp, its trough and the elder's word are a first draft on main (pull request 1075; `docs/design/tin-camp.md`); bronze as a trade good is next, once the walking traders (pull request 1070) are on `main`.
+Status: first draft on main (pull request 1075): the camp, its trough and the elder's word (`docs/design/tin-camp.md`), and bronze as a trade good (`docs/design/settlements.md`, "Bronze and villages").
 
 ## What there was before
 
@@ -43,11 +43,11 @@ Its numbers are questions 107501 and 107502 (`docs/questions/q107500-tin-camp.md
 - It names the nearest moor by compass word and by days of walking from where the elder stands, and what to look for: grey tors, heather, black sand in the streams.
 - It never opens again once told; the journal keeps it.
 
-## Bronze as a trade good (proposed)
+## Bronze as a trade good (first draft built)
 
-- Bronze ingots and tools get worth in `data/trade.json`, well above copper.
-- Bronze a band is given counts toward its growth, through the settlement growth code (pull request 1026) and not beside it.
-- Pull request 1026 is on `main`; this still waits for 1070.
+- Bronze things are worth more to a band than copper ones (`data/trade.json` "materials"), and cast heads and finished metal tools can be traded.
+- What bronze does for a camp is question 107504, open; built as its option (a) meanwhile: food takes a camp to 8 people, and a fed camp that is also brought bronze becomes a village of up to 14, with more shelters (`BronzeTrade`, on top of `SettlementGrowth`).
+- A camp that has reached 8 says bronze would bring others.
 
 ## Build order
 
@@ -55,6 +55,7 @@ Its numbers are questions 107501 and 107502 (`docs/questions/q107500-tin-camp.md
 2. Done: the camp in the world, with its journal line, map sign and guide page.
 3. Done: mending the trough, and working it.
 4. Done: the elder's word.
-5. Next: bronze as a trade good and what it does for a camp's growth, after pull request 1070.
+5. Done as a first draft: bronze as a trade good and what it does for a camp's growth; Block's answer to question 107504 may change it.
+6. Next: village houses that look like more than camp lean-tos, once the timber house and smithy (pull requests 1074 and 1113) are on `main`. This is a suggestion, not decided.
 
 Every step works in co-op: the camp comes from the seed, and the trough's state is an entity run by the host.

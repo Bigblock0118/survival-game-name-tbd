@@ -88,12 +88,18 @@
     "firewood": ["fuel", 0.3], "driftwood": ["fuel", 0.25], "salt_pan": ["pots", 5.0], "charcoal": ["fuel", 0.5],
     "cloth": ["cloth", 6.0], "thread": ["cloth", 1.0],
     "native_copper": ["metal", 3.0], "copper_cake": ["metal", 10.0], "copper_bar": ["metal", 12.0],
-    "copper_awl": ["metal", 8.0], "copper_bead": ["metal", 4.0], "copper_fishhook": ["metal", 5.0], "copper_blade": ["metal", 10.0], "copper_knife": ["metal", 14.0]
+    "copper_awl": ["metal", 8.0], "copper_bead": ["metal", 4.0], "copper_fishhook": ["metal", 5.0], "copper_blade": ["metal", 10.0], "copper_knife": ["metal", 14.0],
+    "cast_knife_blade": ["metal", 11.0], "cast_chisel": ["metal", 9.0], "cast_axe_head": ["metal", 16.0], "cast_hoe_blade": ["metal", 12.0], "cast_adze_head": ["metal", 14.0], "cast_hammer_head": ["metal", 15.0], "cast_pick_head": ["metal", 18.0], "cast_sickle_blade": ["metal", 13.0], "cast_socketed_axe_head": ["metal", 16.0],
+    "copper_chisel": ["metal", 11.0], "copper_axe": ["metal", 20.0], "copper_hoe": ["metal", 15.0], "copper_adze": ["metal", 18.0], "copper_hammer": ["metal", 18.0], "copper_pick": ["metal", 22.0], "bronze_sickle": ["metal", 16.0], "socketed_axe": ["metal", 20.0], "bronze_saw": ["metal", 18.0]
+  },
+  "_materials_doc": "What a thing's main material changes (BronzeTrade; Block, 2026-12-28: bronze is the trade good that makes villages grow): the kind it counts as and what its worth above is multiplied by. Things cast in bronze share the copper ones' ids. As built until a playtest (question 107505).",
+  "materials": {
+    "bronze": {"kind": "bronze", "mult": 1.6}
   },
   "quality_mult": [0.6, 1.4],
   "_needs_doc": "How much a band wants each kind of thing (1 = as worth), times the season's own; 'full_h' is the hours of work of a kind they hold at which they want it half as much.",
   "needs": {
-    "kinds": {"food": 1.0, "salt": 1.4, "hides": 0.9, "stone": 0.7, "tools": 1.0, "pots": 1.3, "fuel": 0.8, "cloth": 1.4, "metal": 1.6, "ornaments": 1.5},
+    "kinds": {"food": 1.0, "salt": 1.4, "hides": 0.9, "stone": 0.7, "tools": 1.0, "pots": 1.3, "fuel": 0.8, "cloth": 1.4, "metal": 1.6, "bronze": 1.8, "ornaments": 1.5},
     "seasons": {
       "spring": {"food": 1.4, "fuel": 0.8, "hides": 0.8},
       "summer": {"food": 0.9, "fuel": 0.6, "hides": 0.9},
@@ -177,6 +183,16 @@
     "raid_loss": 1,
     "resettle_winters": 3,
     "resettle_people": 3,
-    "resettle_clear_m": 16.0
+    "resettle_clear_m": 16.0,
+    "bronze": {
+      "_doc": "What bronze does for a band's growth (question 107504; BronzeTrade): a band fed through the winter grows past max_people above only with bronze players brought it, one person for each person_h hours of it (a good bronze tool or so), up to max_people here; past the first it is a village and raises up to max_extra_shelters. wish and thanks: what its people say on E when food alone won't make them more; village: said on the first visit after it became one. Numbers as built until a playtest (question 107505).",
+      "kind": "bronze",
+      "person_h": 30.0,
+      "max_people": 14,
+      "max_extra_shelters": 4,
+      "wish": "\"We eat well, but food alone brings no one new. If we had bronze, others would come and live by us.\"",
+      "thanks": "\"Word of the bronze has gone round. If the winter is kind, there will be more of us in spring.\"",
+      "village": "%s is becoming a village: the bronze you brought them has drawn new families to their fires."
+    }
   }
 }
