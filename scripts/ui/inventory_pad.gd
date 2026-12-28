@@ -34,7 +34,7 @@ func _init(p: InventoryPanel = null) -> void:
 	if panel == null:
 		return
 	panel.visibility_changed.connect(_on_visibility)
-	_mouse_hint = panel._hint.text
+	_mouse_hint = str(panel._hint.get_meta("key_text", panel._hint.text))   # as written, with the default keys (KeyBinds.label)
 	_preview = ItemSlot.new()
 	_preview.top_level = true
 	_preview.visible = false
@@ -261,7 +261,7 @@ func _process(_delta: float) -> void:
 			_frame.visible = false
 		return
 	var pad := PadPrompts.active()
-	var want := pad_hint() if pad else _mouse_hint
+	var want := pad_hint() if pad else KeyBinds.words(_mouse_hint)
 	if panel._hint.text != want:
 		panel._hint.text = want
 	_check_carry()

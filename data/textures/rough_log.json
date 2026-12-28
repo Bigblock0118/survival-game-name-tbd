@@ -1,0 +1,7 @@
+{
+	"_about": "Faces and icon of the rough log block, drawn by tools/items/rough_log_art.py (Block, question 105601, 2026-12-28).",
+	"blocks": {
+		"ROUGH_LOG_BLOCK": {"top": ["rough_log_block_top"], "side": ["rough_log_block"], "bottom": ["rough_log_block_top"]}
+	},
+	"items": {"rough_log_block": "rough_log_block"}
+}
