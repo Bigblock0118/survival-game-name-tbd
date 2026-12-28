@@ -14,13 +14,18 @@
 		},
 		"FLINT_BAND": {
 			"top": [
-				"flint_band_top"
+				"flint_band_top",
+				"flint_band_top_b"
 			],
 			"side": [
-				"flint_band_side"
+				"flint_band_side",
+				"flint_band_side_b",
+				"flint_band_side_c",
+				"flint_band_side_d"
 			],
 			"bottom": [
-				"flint_band_top"
+				"flint_band_top",
+				"flint_band_top_b"
 			]
 		},
 		"CHALK_RUBBLE": {

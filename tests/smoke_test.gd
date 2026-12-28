@@ -4693,7 +4693,7 @@ func _hours_to_rest(from_h: float, cut_at: float) -> float:
 		v["asleep"] = true   # got up and lay straight back down
 		v.erase("sleep_from")
 		h = 0.0
-	while bool(v["asleep"]) and h < 48.0:
+	while bool(v["asleep"]) and float(v["awake"]) > 0.0 and h < 48.0:   # asleep past 0 h now: stop when rested
 		Survival.step(v, Survival.STEP_HOURS, ctx)
 		h += Survival.STEP_HOURS
 	return h
@@ -6446,8 +6446,18 @@ func _test_m3_survival() -> void:
 	check(not authority.request_swing(1, {"kind": "voxel", "micro": Vector3i.ZERO}).get("ok", false), "no working in your sleep")
 	clock.hours += 4.0
 	authority.survive_now()
-	check(not authority.vitals(1)["asleep"] and float(authority.vitals(1)["awake"]) < 1.0 and not authority.vitals(1).has("sleep_from"),
-		"10 h of exhaustion is gone within 4 h asleep (at least a 16 h day's pace); you wake rested")
+	check(authority.vitals(1)["asleep"] and float(authority.vitals(1)["awake"]) < 1.0,
+		"10 h of exhaustion is gone within 4 h asleep (at least a 16 h day's pace); you stay asleep past 0 h (Block, 2026-12-28)")
+	clock.hours += 3.0
+	authority.survive_now()
+	check(authority.vitals(1)["asleep"] and float(authority.vitals(1)["awake"]) == 0.0 and _approx(clock.time_scale, 10.0),
+		"3 more hours: still asleep at 0 h of exhaustion, time still runs fast")
+	authority.vitals(1)["water"] = 0.0
+	clock.hours += 0.1
+	authority.survive_now()
+	check(not authority.vitals(1)["asleep"] and not authority.vitals(1).has("sleep_from"),
+		"rested but out of water: you wake and can't sleep on")
+	authority.debug_refill(1)
 	check(_approx(clock.time_scale, 1.0), "awake: time back to normal speed")
 	# Six hours of sleep clear exhaustion, however much (Block, 2026-12-20).
 	var full_h := float(Survival.cfg("fatigue")["full_rest_hours"])

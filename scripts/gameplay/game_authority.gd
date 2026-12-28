@@ -1440,7 +1440,7 @@ func request_study_outcrop(pid: int, mc: Vector3i) -> Dictionary:
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
-## is asleep. You wake when rested, when too cold, or on request_wake.
+## is asleep. Rested, you stay asleep until too cold, parched or starving, or request_wake.
 func request_sleep(pid: int) -> Dictionary:
 	return PlayerSurvival.sleep(self, pid)
 
