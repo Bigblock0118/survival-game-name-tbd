@@ -79,6 +79,9 @@ func add(data: Dictionary, animate := false) -> int:
 func remove(id: int) -> void:
 	if not entities.has(id):
 		return
+	var gone: Dictionary = entities[id]
+	if gone.has("pulls") or gone.has("ox"):
+		Draft.on_removed(self, gone)   # an ox or its load: the other is let loose
 	_touch(id)
 	_bucket_remove(id)
 	(_typed.get(entities[id]["type"], {}) as Dictionary).erase(id)

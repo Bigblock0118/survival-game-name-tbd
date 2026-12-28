@@ -15,11 +15,12 @@ const MAX_STEPS := 400
 
 ## Entity types hold E works on. On an "item" (a pile or loose things on the
 ## ground) a tap takes one and the hold the whole pile, as far as it fits
-## (Block, 2026-12-20). Animals, carcasses, trees and logs have their own E.
+## (Block, 2026-12-20). On an animal the hold takes its yoke or halter off
+## (Leading); carcasses, trees and logs have their own E.
 ## Registered systems say so themselves ("take_up" in Systems: hold E
 ## repeats their E until the thing is gone).
 const TYPES := ["item", "workpiece", "fire", "woodpile", "storage", "rack", "vessel", "mortar",
-	"trap", "beehive", "light"]
+	"trap", "beehive", "light", "animal"]
 
 
 ## True when hold E would take `e` up (the player waits for the hold on
@@ -38,6 +39,8 @@ static func holds(e: Dictionary) -> bool:
 			# 2026-12-24: it still offered "Take back all the wood and tinder").
 			return Kiln.built(e) or Oven.built(e) or Bloomery.built(e) or Forge.built(e) or not (e.get("lay", []) as Array).is_empty() \
 				or not (e.get("tinder", {}) as Dictionary).is_empty() or not (e.get("cook", []) as Array).is_empty()
+		"animal":
+			return Leading.has_halter(e)
 		"woodpile":
 			return not Charcoal.is_clamp(e)
 		"beehive":
@@ -66,6 +69,8 @@ static func label(e: Dictionary) -> String:
 			return "Take the whole pile (as much as you can carry)"
 		"workpiece":
 			return "Pick it up"
+		"animal":
+			return "Take its yoke off" if Leading.has_yoke(e) else "Take its halter off"
 	return "Pick it all up (with what's in it)"
 
 
@@ -99,6 +104,8 @@ static func route(a: GameAuthority, pid: int, target: Dictionary) -> Dictionary:
 			if Oven.built(e):
 				return Oven.take_down(a, pid, id, e)
 			return _repeat(a, pid, id, func() -> Dictionary: return Fires.interact(a, pid, id, e), ["take_back"])
+		"animal":
+			return Leading.take_off(a, pid, id, e)
 		"woodpile":
 			return take_all(a, pid, id, e)
 		"storage":
