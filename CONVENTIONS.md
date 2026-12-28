@@ -270,6 +270,9 @@ when this file and they disagree, they win. Keep this file in step with them
 - CI's walk check (`tests/walk_test.gd`) fails on any frame over 300 ms while
   sprinting into new land, on High and again on Low with 2 threads
   (`-- --preset=0 --threads=2`): keep big jobs spread over frames.
+- CI fails a change that has a known GDScript trap (`python3 tools/lint/known_traps.py --strict`) or
+  adds an item that nothing gives or uses (`python3 tools/progression/progression_check.py --against
+  origin/main`), and runs the boot test on every ready pull request.
 - CI also lints the .gd files you change (`gdlint`, settings in `tools/lint/gdlintrc`):
   only problems you add fail it (unused variables, a value thrown away, bad names).
   Check before pushing: `python3 tools/lint/gdlint_changed.py` (needs `pip install gdtoolkit==4.8.0`).
