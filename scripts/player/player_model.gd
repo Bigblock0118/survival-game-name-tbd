@@ -189,7 +189,7 @@ static func _person(sk: Skeleton3D, sex: String, look: Dictionary, hatted: bool,
 	var beard := str(look.get("beard", "none"))
 	var jaw := str(look.get("jaw", "average"))
 	var paint := str(Classes.spec(Classes.sanitize(look.get("class", Classes.DEFAULT))).get("paint", ""))
-	var face := PlayerFace.head_material(skin, PlayerLook.eye_look(look), PlayerLook.stubble_look(look), beard, paint)
+	var face := PlayerFace.head_material(skin, PlayerLook.eye_look(look), PlayerLook.stubble_look(look), beard, paint, sex)
 	PeopleRig.wear(sk, sex, "head_" + jaw, {"face": face}, PlayerFace.HEAD_NODE)
 	PeopleRig.wear(sk, sex, "nose_" + str(look.get("nose", "straight")), {"skin": skin}, "nose")
 	PeopleRig.wear(sk, sex, "brow_" + str(look.get("brow", "straight")), {"hair": hair}, "brow")
@@ -372,7 +372,7 @@ static func _dims(female: bool) -> Dictionary:
 
 
 ## The head's size and where it sits on the neck pivot.
-const HEAD := Vector3(0.27, 0.28, 0.27)
+const HEAD := Vector3(0.242, 0.28, 0.262)
 const HEAD_Y := 0.21
 
 

@@ -7,7 +7,7 @@ extends RefCounted
 ## the eyes blink.
 
 const KINDS := ["fibre", "leather", "cloth"]
-const BODY := ["head", "neck", "chest", "pelvis", "upper_arm", "forearm", "hand", "thigh", "shin", "foot"]
+const BODY := ["head", "head_f", "neck", "chest", "pelvis", "upper_arm", "forearm", "hand", "thigh", "shin", "foot"]
 const CLOTHES := ["tunic_", "skirt_", "sleeve_", "short_sleeve_", "cuff_", "trouser_", "shin_"]
 const EXTRA := ["wrap_ankle", "wrap_foot", "shoe_ankle", "shoe_foot", "fur_foot", "apron_top", "apron_low"]
 const OUTFITS := [
@@ -292,17 +292,22 @@ static func _surfaces(t) -> void:
 
 
 static func _eyes(t) -> void:
+	# A man's face and, below it, a woman's, each laid out as its head's part.
 	var img := (load(PlayerFace.FACE) as Texture2D).get_image()
-	var r := PlayerMesh.region("head")
-	var eyes := 0
-	var even := true
-	for y in int(r[4]):
-		for x in int(r[2]):
-			var c := img.get_pixel(x, y)
-			var d := img.get_pixel(int(r[2]) - 1 - x, y)
-			eyes += 1 if c.r + c.g + c.b > 0.5 else 0
-			even = even and (c.r + c.g + c.b > 0.5) == (d.r + d.g + d.b > 0.5)
-	t.check(eyes > 20 and even and img.get_width() == 2 * (int(r[2]) + int(r[3])), "both eyes are drawn on the face, alike (%d texels)" % eyes)
+	var top := 0
+	for part: String in ["head", "head_f"]:
+		var r := PlayerMesh.region(part)
+		var eyes := 0
+		var even := true
+		for y in int(r[4]):
+			for x in int(r[2]):
+				var c := img.get_pixel(x, top + y)
+				var d := img.get_pixel(int(r[2]) - 1 - x, top + y)
+				eyes += 1 if c.r + c.g + c.b > 0.5 else 0
+				even = even and (c.r + c.g + c.b > 0.5) == (d.r + d.g + d.b > 0.5)
+		t.check(eyes > 20 and even and img.get_width() == 2 * (int(r[2]) + int(r[3])), "both eyes are drawn on the face %s, alike (%d texels)" % [part, eyes])
+		top += int(r[4])
+	t.check(img.get_height() == top, "the face picture holds the two faces and nothing else")
 	var body := PlayerModel.build({}, Callable(), "female", {"eyes": 1})
 	var head := PeopleRig.worn_layer(body, PlayerFace.HEAD_NODE)
 	PlayerFace.set_blink(body, 1.0)

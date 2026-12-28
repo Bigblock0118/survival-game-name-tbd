@@ -29,7 +29,7 @@ Open questions: `docs/questions/q3200-character-look.md`.
 - `PlayerModel.build(worn, mat, body, look)` swaps the `SKIN`, `HAIR` and `EYES` looks for the player's own wherever a part asks for them, so garments that show skin follow too.
 - Height scales the whole model; build scales the hips' width and depth (so the torso, limbs and every garment follow) and scales the neck back, so the head keeps its size.
 - **One skeleton, many layers** (Block, 2026-12-28; `PeopleRig`): the body, each garment, the head, nose, brows, hair and beard are skinned meshes on one `Skeleton3D` (`PlayerModel/rig`), so an elbow bends as one surface and a skirt follows the legs.
-  The layers are in `assets/models/people/people_male.glb` and `people_female.glb`; heads, hair, shoes, mitts and the hat fit both bodies and are only in the male file.
+  The layers are in `assets/models/people/people_male.glb` and `people_female.glb`; hair, beards, shoes, mitts and the hat fit both bodies and are only in the male file; each body has its own heads and noses.
   They stay chunky and flat sided (Block, 2026-12-18: every model is blocky), and limbs, chest and skirt taper.
 - **What is posed**: the joints are still the named pivots (`hips/torso/shoulder_l/elbow_l` and so on), so every motion, stance, held tool, belt and pack works on them.
   `PeopleSkeleton.follow` copies the joints' transforms onto the bones each frame after everything else has moved them; a person standing still costs only the comparison.
@@ -44,11 +44,15 @@ Open questions: `docs/questions/q3200-character-look.md`.
   `tools/players/player_sheet_art.py` draws the sheet, the face picture and the layout; run it from the repository root after changing a part's size.
   Single light or dark texels read as noise on a body, so mud and wear are drawn in clumps.
 - **Shader**: `player_surface.gdshader` (body and clothes) and `player_head.gdshader` (heads) share `player_surface.gdshaderinc`: the tile laid along the sheet (`rigged`) or projected on a stiff part, the painted sheet, darker toward a part's foot, a faint light round the edge, and the material's shine (`PlayerModel.ROUGH`: fur and cloth 0.95, leather 0.72, skin 0.65, bone and eyes 0.35, Block's numbers; hair 0.8).
-- **Face**: `PlayerFace.head_material` paints the eyes, the shading round them, the mouth, stubble and a class's face paint on the head from `player_face.png`; only the brows, nose and jaw stand out of it.
+- **Face** (redrawn after Block, 2026-12-28: "they look too much like dolls"): a grown-up, weathered face, not a smooth one.
+  The head is longer than it is wide, and its front is shaped (`RELIEF` in `people_shapes.py`): a brow ridge over sunk eyes, cheekbones, mouth and chin; the nose has a bridge and wings, and the ears stand out (both in the `nose_<nose>` layer).
+  The eyes are two texels high in the lid's shade, their white is dim and there is no glint; the mouth is hardly redder than the skin, and there is no blush.
+  Lines, spots and dirt are uneven from side to side; a woman's face (`head_f` on the sheet, the lower half of `player_face.png`) has half the lines, a lighter brow, a finer jaw and fuller lips.
+  `PlayerFace.head_material` paints the eyes, stubble and a class's face paint on the head; the short, full and shaggy beards have stubble under them too, so no bare skin shows between their locks.
   `PlayerFace.set_blink(model, amount)` shuts the eyes (0 open, 1 shut) through a per-instance value, so it needs no material of its own.
 - **Sharing**: everyone wears the same layer meshes (kept on the scene tree for the session, `PeopleRig.layers`), and `PlayerMesh.shared` keeps one material per look and one mesh per stiff box while anything on screen uses it, by weak references in `Engine` metadata.
   A bare body is 6 draws, one in the starting clothes 16 and a fully dressed one 41 (31, 55 and 88 with the stiff parts of pull request 1145's first step).
-- **Hair and beards**: a layer for each style (`hair_short`, `hair_braids`, ...) and beard (`beard_full`, ...); a bun or top knot is left off under a hat (`hair_tied_hat`, `hair_topknot_hat`), and stubble is painted on the head, not a mesh.
+- **Hair and beards** are built of locks with strands painted down them (`strands` on the sheet): a layer for each style (`hair_short`, `hair_braids`, ...) and beard (`beard_full`, ...); a bun or top knot is left off under a hat (`hair_tied_hat`, `hair_topknot_hat`), and stubble is painted on the head, not a mesh.
 - Every face of the head, hair and beard sits clear of the others' planes, or they flicker; `smoke_player_look`'s face check runs over every body, style and beard, with and without the fur hat.
 - The model carries `get_meta("look")`, `PlayerLook.key(look)`; `RemotePlayers` and `EquipmentView` redraw when the key changes.
 - Your first-person hands are drawn in your skin tone (`FpHands.look_of(inv, skin)`).

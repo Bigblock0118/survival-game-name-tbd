@@ -21,17 +21,19 @@ const EYE_Y := 0.027
 ## The head's own material: the skin's, with this person's iris colour, the
 ## stubble (beard "stubble" only) and the face paint. The skin as it is when
 ## it isn't the body's shader (a caller's own materials).
-static func head_material(skin: Material, iris: Array, stubble: Array, beard: String, paint: String) -> Material:
+static func head_material(skin: Material, iris: Array, stubble: Array, beard: String, paint: String, sex := "male") -> Material:
 	var sm := skin as ShaderMaterial
 	if sm == null or sm.shader == null or sm.shader.resource_path != PlayerModel.PLAYER_SHADER:
 		return skin
-	var stubbled := beard == "stubble"
-	return PlayerMesh.shared("head|%d|%s|%s|%s" % [sm.get_instance_id(), iris[1], stubble[1] if stubbled else "", paint], func() -> Resource:
+	# A full beard has it too, so no bare skin shows between its locks.
+	var stubbled := beard in ["stubble", "short", "full", "shaggy"]
+	return PlayerMesh.shared("head|%s|%d|%s|%s|%s" % [sex, sm.get_instance_id(), iris[1], stubble[1] if stubbled else "", paint], func() -> Resource:
 		var m := sm.duplicate() as ShaderMaterial
 		m.shader = load(HEAD_SHADER)
 		m.set_shader_parameter("face", load(FACE))
-		var r := PlayerMesh.region("head")
+		var r := PlayerMesh.region("head_f" if sex == "female" else "head")
 		m.set_shader_parameter("head_at", Vector4(float(r[0]), float(r[1]), 2.0 * (float(r[2]) + float(r[3])), float(r[4])))
+		m.set_shader_parameter("face_row", 1.0 if sex == "female" else 0.0)
 		m.set_shader_parameter("iris", iris[1])
 		var sc: Color = stubble[1]
 		sc.a = 0.75 if stubbled else 0.0
@@ -68,9 +70,9 @@ const RED_OCHRE := Color(0.56, 0.2, 0.12)
 const YELLOW_OCHRE := Color(0.74, 0.56, 0.2)
 const CHARCOAL := Color(0.08, 0.075, 0.07)
 const CHALK := Color(0.86, 0.85, 0.8)
-const ASH := Color(0.46, 0.45, 0.43)
+const ASH := Color(0.3, 0.29, 0.28, 0.45)   # a thumb of it, half rubbed off
 const PAINTS := {
-	"ash": [[0.06, -0.008, 0.05, 0.012, ASH]],
+	"ash": [[0.084, -0.022, 0.026, 0.018, ASH]],
 	"hunter": [[0.075, -0.03, 0.06, 0.01, RED_OCHRE], [0.075, -0.05, 0.06, 0.01, RED_OCHRE]],
 	"forager": [[0.0, 0.085, 0.016, 0.016, YELLOW_OCHRE], [0.04, 0.078, 0.016, 0.016, YELLOW_OCHRE], [0.08, -0.035, 0.016, 0.016, YELLOW_OCHRE]],
 	"toolmaker": [[0.0, 0.076, 0.008, 0.03, CHARCOAL], [0.022, 0.074, 0.008, 0.026, CHARCOAL]],
