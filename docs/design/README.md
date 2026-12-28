@@ -29,6 +29,7 @@ Systems, one file each:
 - [Capture tool for trailer shots](capture-tool.md): a developer tool in `tests/capture/` that boots the game, hides the HUD and hands, and flies scripted camera shots from `shots.json` for Godot's Movie Maker (`capture_shots.gd`, `capture_path.gd`).
 - [Cave camps and cave paintings](cave-camps.md): rare old camps under rock shelters and deep in karst chambers, their hearth, leaf bed and things left, paintings on the rock copied into the journal (`CaveCamps`).
 - [Caves, fissures and rock shelters](caves.md): karst systems, fissures, rock shelters, sea caves, formations, finds, darkness underground, cave air.
+- [Changeable keys](key-binds.md): named actions instead of keys (`KeyBinds`), Esc → Options... → Keys (`KeysTab`), hints and badges that show the player's own keys, the gamepad following a moved key.
 - [Character customization](character-look.md): skin tone, hair colour and style, beard, eyes, height and build beside the body (`PlayerLook`, `PlayerHair`, `PlayerFace`), chosen once per world on the character creator, then locked (`CharacterCreator`, `LookPicker`).
 - [Chunk streaming and active areas](chunk-streaming.md): meshing near players, entity tiles, active areas, cure catch-up, quiet edits.
 - [Classes (trades)](classes.md): ten classes chosen on the character creator with the look, each with a skill head start, small strengths and a weakness read where each system decides, and its own starting tunic and face paint (`Classes`, `ClassClothes`, `data/classes.json`).
@@ -68,6 +69,7 @@ Systems, one file each:
 - [HUD, field guide, player model and equipment](hud-and-equipment.md): HUD meters and badges, hurt flash and hit-direction marks (`HitMarks`), field guide, item uses, player model, wear slots, belts, pouches.
 - [Herding goats and sheep with drive fences](herding.md): drive fences turn goats and sheep, pits take them alive, a closed pen keeps a driven herd (`Herding`).
 - [Husbandry: young animals, pens, manure, milk and wool](husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool, dogs that follow or stay to guard, growl at danger, go off hungry and defend you (`Dogs`).
+- [Draft animals](draft-animals.md): the rope halter, leading and tying up, the ox yoke, and an ox that pulls the sledge (`Leading`, `Draft`).
 - [Cattle from aurochs](cattle.md): kept aurochs that are fed by hand and bred grow tamer each generation until they are cattle, and give milk (`Cattle`).
 - [Hot springs and steaming ground](hot-springs.md): warm pools in the volcanic fields to soak in, never freezing and shedding snow, pale sinter ground round them, yellow sulphur vents that burn, steam plumes seen from far off (`HotSprings`, `SteamViews`).
 - [Inventory, off-hand and carrying](inventory.md): hotbar, back container, wear slots, off-hand, the map slot kept on death (`map:0`), stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
