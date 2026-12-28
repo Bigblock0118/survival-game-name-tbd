@@ -19,6 +19,8 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 
 ## Proposed: in three steps
 
+- **Decided:** moving things comes first, then the drive parts, then the new machines (Block, question 100801 (a), 2026-12-28).
+
 ### Step 1: moving things between stores and machines
 
 - **Chute:** a sloping plank trough; things put in its top slide to its foot, one chute into the next.

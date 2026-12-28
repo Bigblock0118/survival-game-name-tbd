@@ -8,6 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 100801. **Which part of automation should be built first?**
       Options: (a) **moving things first**: chutes, hoppers and machine outlets, so a store feeds a machine and the machine fills the next store with nobody loading it, then the drive parts, then the new machines; (b) **new machines first** (grindstone, edge runner, lathe and the rest), still filled by hand; (c) **drive parts first** (leather belts, upright shafts, flywheel, treadwheel).
       Recommended: (a): every machine already works, and what stops them running by themselves is that each is filled and emptied by hand.
+      **Answered by Block (2026-12-28, on a card): (a), moving things first ("Moving things first"): chutes, hoppers and machine outlets first, then the drive parts, then the new machines.**
 100802. **How should things moving along chutes and belts be shown?**
       Options: (a) **moved a batch at a time between stores, with a few items drawn sliding or riding** while something is moving, so it costs little however long the line; (b) **every item its own object riding the belt**, like Create, which looks livelier but costs frame time with every item on every belt; (c) **not shown**: a hopper hands things on at once.
       Recommended: (a): it keeps the Low hardware target and the short-frame rules, and still shows that the line is working.
