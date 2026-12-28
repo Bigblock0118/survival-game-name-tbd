@@ -50,8 +50,15 @@ static func _tick(a: GameAuthority) -> void:
 
 ## The first smith's camp lies the asked distance from where copper was known.
 static func _where(t, a: GameAuthority, sites: Array) -> void:
+	var others: Dictionary = a.players   # earlier steps leave castings in a journal or a pack
+	var me: Dictionary = others[1]
+	var j: Array = me.get("journal", [])
+	me["journal"] = []
+	a.players = {1: me}
 	Smithies.settle_first(a)
 	t.check(not a.settlements.has(Smithies.FIRST), "no smith before anyone has smelted copper")
+	a.players = others
+	me["journal"] = j
 	a.settlements["copper"] = true
 	var g: Vector3 = sites[0]["pos"]
 	var span: Array = Smithies.cfg()["from_m"]
