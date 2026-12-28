@@ -44,14 +44,14 @@ static func _data(t) -> void:
 	t.check(uses.call("plank_floor") == {"plank": 2}, "a plank floor is 2 planks (%s)" % str(uses.call("plank_floor")))
 	t.check(uses.call("wooden_stairs") == {"plank": 3}, "wooden stairs are 3 planks (%s)" % str(uses.call("wooden_stairs")))
 	var blk := BlockRegistry.states_of_type("plank_block")
-	t.check(blk.size() == 1 and VoxelDefs.seals(blk[0]) and VoxelDefs.covers(blk[0]) and VoxelDefs.drops(blk[0]) == "plank_block",
+	t.check(not blk.is_empty() and VoxelDefs.seals(blk[0]) and VoxelDefs.covers(blk[0]) and VoxelDefs.drops(blk[0]) == "plank_block",
 		"a plank block is one sealing block that comes back as itself")
 	var flr := BlockRegistry.states_of_type("plank_floor")
-	t.check(flr.size() == 1 and VoxelDefs.is_shape(flr[0]) and not VoxelDefs.seals(flr[0]) and VoxelDefs.carries(flr[0]) and VoxelDefs.drops(flr[0]) == "plank_floor",
+	t.check(not flr.is_empty() and VoxelDefs.is_shape(flr[0]) and not VoxelDefs.seals(flr[0]) and VoxelDefs.carries(flr[0]) and VoxelDefs.drops(flr[0]) == "plank_floor",
 		"a plank floor is a low piece that holds things up and seals nothing")
 	var st := BlockRegistry.states_of_type("wooden_stairs")
-	t.check(st.size() == 4 and VoxelDefs.carries(st[0]) and not Shapes.is_line_piece(st[0]) and Shapes.is_stairs(st[0]),
-		"wooden stairs have four facings, carry things and never join a wall line (%d states)" % st.size())
+	t.check(st.size() >= 4 and st.size() % 4 == 0 and VoxelDefs.carries(st[0]) and not Shapes.is_line_piece(st[0]) and Shapes.is_stairs(st[0]),
+		"wooden stairs have four facings in every wood, carry things and never join a wall line (%d states)" % st.size())
 
 
 ## Made in the hands (hold R): one stack of planks in each hand.

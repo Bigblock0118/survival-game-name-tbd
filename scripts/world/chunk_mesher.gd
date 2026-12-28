@@ -80,12 +80,16 @@ static func _face(d: int) -> int:
 ## Vertex colour: face shade only on a textured face (the texture and its
 ## look variants carry the colour, so neighbouring blocks of one material
 ## match; a per-block brightness tint there showed as a patchwork of light
-## and dark squares on open ground: Kyle, 2026-12-21); the material's flat
+## and dark squares on open ground: Kyle, 2026-12-21; only a wooden block's
+## state carries a tint, its wood's colour); the material's flat
 ## colour with shade and the per-block tint on an untextured one.
 static func _col(colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
 		m: int, d: int, tint: float) -> Color:
 	if tex[m * BlockTextures.STRIDE + _face(d) * 2 + 1] > 0:
 		var s: float = shade[d]
+		var wt: int = tex[m * BlockTextures.STRIDE + BlockTextures.TINT_AT + _face(d)]
+		if wt != 0:   # a wooden block takes its wood's colour (BlockTextures._wood_looks)
+			return Color(s * float((wt >> 16) & 255) / 255.0, s * float((wt >> 8) & 255) / 255.0, s * float(wt & 255) / 255.0, 1.0)
 		return Color(s, s, s, 1.0)
 	var k: float = shade[d] * tint
 	var c: Color = colors[m if d == 2 else side_as[m]]
