@@ -29,7 +29,7 @@ static func run(t) -> void:
 	t.get_root().add_child(p)
 	p.setup(t.authority, null)
 	var inv: Dictionary = t.authority.inventory(1)
-	var held = inv["hotbar"][0]
+	var held: Variant = inv["hotbar"][0]
 	inv["hotbar"][0] = Quality.make_stack("hafted_stone_axe")
 	p.open()
 	var screen: Vector2 = p.get_viewport_rect().size
@@ -41,7 +41,15 @@ static func run(t) -> void:
 	end = p.position + p.get_combined_minimum_size()
 	t.check(end.y <= screen.y and p.position == at,
 		"hovering a tool doesn't push it off the screen or move it (%s)" % str(end))
-	t.check(p._scroll.body.get_combined_minimum_size().y > p._scroll.custom_minimum_size.y,
+	# A smaller window: it stays inside, and the rest is there to scroll to.
+	t.get_root().size = Vector2i(1280, 720)
+	p._place()
+	screen = p.get_viewport_rect().size
+	end = p.position + p.get_combined_minimum_size()
+	t.check(p.position.x >= 0.0 and p.position.y >= 0.0 and end.x <= screen.x and end.y <= screen.y,
+		"a smaller window keeps it on the screen (%s on %s)" % [str(end), str(screen)])
+	var need: Vector2 = p._scroll.body.get_combined_minimum_size()
+	t.check(need.x > p._scroll.custom_minimum_size.x and need.y > p._scroll.custom_minimum_size.y,
 		"and what doesn't show is there to scroll to")
 	inv["hotbar"][0] = held
 	p.close()
