@@ -31,7 +31,7 @@ The times include turning to the piece at the start.
 | Furnace lining | 11.4 s | 10.4 s |
 | Furnace shaft | 15.3 s | 14.4 s |
 
-So most clay crafts take up to a second longer than before for an unpractised player, where the plan aims for no longer than today; practice (question 109102) brings them under it.
+So most clay crafts take up to a second longer than before for an unpractised player, where the plan aims for no longer than today; practice (question 109102: two places a stroke from skill 20) should bring them under it, which is not measured.
 
 ## Choices that are mine, not Block's
 
