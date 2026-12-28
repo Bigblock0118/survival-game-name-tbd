@@ -107,15 +107,9 @@ static func refusal(a: GameAuthority, id: int, e: Dictionary) -> String:
 		return "Let the fire die and the pit cool before you build round it."
 	if built(e):
 		return ""
-	if Kiln.built(e):
-		return "An updraft kiln stands round this pit already."
-	if Oven.built(e):
-		return "A clay oven stands over this pit already."
-	if Bloomery.built(e):
-		return "A bloomery stands round this pit already."
-	if Furnace.lined(e) or not Smelting.crucible_of(e).is_empty() or not Pottery.pieces(e).is_empty() or Boiling.has_pot(e) \
-			or not (e.get("stones", []) as Array).is_empty() or not HeatTreating.buried(e).is_empty() or not OreRoasting.pieces(e).is_empty():
-		return "Clear the pit first: take out what is in it (E)."
+	var there := FireStations.build_refusal(e)
+	if there != "":
+		return there
 	var c := cfg()
 	var p: Vector3 = e["pos"]
 	var r := float(c["clear_m"])
