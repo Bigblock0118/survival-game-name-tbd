@@ -36,6 +36,15 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Yew: a solid, dark, rounded cone on a fluted trunk, its skirt hanging low.
   Each tree's instance data is cached, so felling one no longer rebuilds the whole forest (about 45 ms instead of 160 ms on the test map); the forest draws about 5.5 million triangles instead of 3.2 million.
   Every number is a first-draft choice, open to change.
+- **Trees made of voxels (asked for by Kyle, 2026-12-28; first draft on main (pull request 1085)):** every species in its natural shape, built of 10 cm voxels ("dont make the trees square just make them for voxels"; Kyle picked 10 cm cells everywhere over 20 cm leaves from pictures).
+  This changes Block's 2026-12-19 choice to go back from 20 cm voxel birches and oaks to the pack models; Block's view of the new ones, passed on by Kyle, is "way better good job".
+  Kyle tried it on a real graphics card (RX 5600 XT, 2026-12-28): "the game runs fine", and asked for branches inside the trees, trunks that narrow evenly and trees that come in sooner; all three are in the same pull request.
+  Next step: Kyle looks at those three on a graphics card, from a main build (Block, 2026-12-28: finished drafts don't wait for that try) (`docs/design/voxel-trees.md`).
+  - **De-limbing a felled tree (Kyle's idea, 2026-12-28: "make note to de limb the tree ?"; noted for later, not decided how and not built):** a felled tree keeps its branches, and they are chopped off before the trunk is used.
+    What the game has now is close to it but not the same: felling drops a few loose sticks where the crown landed (`Gathering.crown_sticks`), the crown sinks away and a bare log is left, and E on that log with a blade lops up to 4 boughs (`Boughs`).
+    De-limbing would build on those two rather than add a third way.
+    The voxel trees already keep trunk, branches and leaves as separate parts of each model, so the branches can be shown and taken away on their own.
+    How it would work is question 108503.
 - **Old textures refreshed by Kyle with ChatGPT art (2026-12-24, asked for by Kyle):** the legacy item icons and voxel ground models are PR 705; the tree bark, leaf and needle, leaf cards (20 files; end grain is PR 731's) are on branch `claude/project-thread-uecmuj`.
   Still to refresh, in order from the old-textures list: soil, grass, rock and mineral blocks, animal coats and surfaces, flat plant sprites; baked far views of pine, spruce, elm and yew need `tools/trees/bake_built_impostors.gd` run again.
 - **Brighter spring leaves (asked for by Kyle, 2026-12-17; later):** the leaf art is darker than fresh early-spring foliage, which the reference photos show as a light yellow-green.
@@ -50,6 +59,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Better held models are still open; animation is below.
 - **Next art (decided by Block):** once the tools and items are done and Block is happy with their models, add a basic character model, then design the look of the wildlife that has been implemented.
   Block then chose wildlife first (2026-12-16); the character body moved to the HUD and equipment screen work (`PlayerModel`).
+- **Seeing a spear thrown (asked for by Block, 2026-12-28: "spear throwing needs animation"):** the arm draws back while right click is held, the spear leaves on release and is seen flying to where it lands, for you and for co-op players (`docs/design/action-animations.md`); first draft on main (pull request 1082), motion OK'd by Block on a preview, 2026-12-28.
+  Holding right click keeps the throw drawn back and letting go throws (decided by Block, question 108201).
+  Arrows and darts in flight are not part of it.
+
 - **Action animations (asked for by Block, 2026-12-17; first draft, branch `claude/project-thread-twa88t`):** every player action has a motion, in first person (the held tool's pivot in `ActionFeedback`) and in third person on `PlayerModel` (what co-op players see, `RemotePlayers.act` from `NetSession.acted`).
   Keyframes are data in `data/motions.json` (validated by `GameData`), sampled by `ActionMotions`: 18 motions (chop, strike, dig, scoop, hand scoop, till, knap, cut, fire drill, bow drill saw, stab, throw, shoot, gather, place, eat, drink, mark a map).
   A motion is picked from the result's action, then the held item, its tool form, then what kind of thing the player did; it stretches to the swing's time within its own limits.
@@ -208,6 +221,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       **Decided (Block, 2026-12-20, on the preview card):** every stage of each gets two voxel looks with the real plant's shape and key colour (`tools/plants/plants_voxel.py`), and far plant sprites keep their colour and shape (shader fix).
       Previews: `plant-looks/` in the project files.
       Open: questions 1150 to 1152 (grass around low plants, grass seed heads like ripe grain, far sprites redrawn from the models).
+    - **A better mullein (asked for by Kyle, 2026-12-28: "needs better model"; built on branch `claude/project-thread-7nt90u` (pull request 1105); Kyle on the previews, 2026-12-28: "better"):** the flowering plant read as a square post with yellow squares on it.
+      It is now a rosette of separate broad woolly leaves, leaves clasping the stem and shrinking up to a tapering bud spike set with five-cell yellow flowers; in seed it is a rough brown club on a dry stalk with limp leaves.
+      Looks only: heights, stages and what it gives are unchanged. Previews: `mullein/` in the project files.
     - **Far plant sprites, grass seed heads and far trees (asked for by Block, 2026-12-21, questions 1122, 1151, 1152; previews shown and "Build all three" chosen; built, branch `claude/project-thread-3sr0jy`, report `docs/report/2026-12-21-far-plant-tree-art.md`):**
       Far plant sprites are baked from each voxel model, two per stage, so near and far match (`tools/plants/far_sprites.py`; each sprite is a square frame the size of its model, `sprite_frames` in `data/far_art.json`).
       Tall grass seed heads are purple-brown and feathery, so ripe grain is the only gold in a meadow.

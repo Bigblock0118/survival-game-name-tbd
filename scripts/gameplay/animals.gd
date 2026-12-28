@@ -69,6 +69,20 @@ static func active(species: String, hour: float) -> bool:
 	return in_hours(hour, float(ac[0]), float(ac[1]))
 
 
+## A species' number for the time of year: in winter its "winter" block's,
+## when it has one (the hungry winter wolves; Kyle, 2026-12-28), else its own.
+static func at_season(species: String, key: String, hours: float) -> Variant:
+	var s := spec(species)
+	if s.has("winter") and not Climate.is_fixed() and (s["winter"] as Dictionary).has(key) and Calendar.season(hours) == "winter":
+		return s["winter"][key]
+	return s.get(key)
+
+
+## Is a night species out at this game time (its hours only, not its nights)?
+static func out_at(species: String, hours: float) -> bool:
+	return in_hours(fposmod(hours, 24.0), float(at_season(species, "night_from", hours)), float(at_season(species, "night_to", hours)))
+
+
 ## Wolves: is tonight a wolf night? Rolled once per night from the seed.
 ## A species with day_chance (the brown bear) is about only on game days
 ## that roll under it, from first_day, and not in its sleeps_in seasons.
@@ -79,12 +93,12 @@ static func night_on(a: GameAuthority, species: String) -> bool:
 	if not bool(s.get("night", false)):
 		return true
 	var h := a.clock.hours
-	if not in_hours(fmod(h, 24.0), float(s["night_from"]), float(s["night_to"])):
+	if not out_at(species, h):
 		return false
-	var night := int(floor((h - float(s["night_from"])) / 24.0))
+	var night := int(floor((h - float(at_season(species, "night_from", h))) / 24.0))
 	if night + 2 < int(s.get("first_day", 1)):
 		return false
-	return WorldGenerator.hash3(night, 0, 0, SALT_NIGHT) < float(s["night_chance"])
+	return WorldGenerator.hash3(night, 0, 0, SALT_NIGHT) < float(at_season(species, "night_chance", h))
 
 
 ## Is a species with day_chance, first_day or sleeps_in about on the game
@@ -127,7 +141,7 @@ static func lone_night(a: GameAuthority, species: String) -> bool:
 static func max_near_now(a: GameAuthority, species: String) -> int:
 	if lone_night(a, species):
 		return 1
-	return roundi(int(spec(species)["max_near"]) * FishRuns.mult(species, a.clock.hours, "max_near_mult"))   # the eels' autumn run (FishRuns)
+	return roundi(int(at_season(species, "max_near", a.clock.hours)) * FishRuns.mult(species, a.clock.hours, "max_near_mult"))   # the eels' autumn run (FishRuns)
 
 
 static func _rand(e: Dictionary, a: GameAuthority, salt: int) -> float:
@@ -176,7 +190,12 @@ static func water_spot(a: GameAuthority, x: float, z: float, min_depth: float) -
 	var p := Vector3(x, 0, z)
 	if not _in_world(a, p):
 		return null
-	var bed := a.world.ground_height_at(x, z, float(a.world.size_blocks.y) - 1.0)
+	var from_y := float(a.world.size_blocks.y) - 1.0
+	# The sea's bed from the generator's height where it still lies so
+	# (FishHabits.sea_bed), not by looking down through the whole sea.
+	var bed := FishHabits.sea_bed(a.world, x, z, from_y) if Sea.at(a.world, floori(x), floori(z)) else -1.0
+	if bed < 0.0:
+		bed = a.world.ground_height_at(x, z, from_y)
 	var top := bed
 	while _water_at(a, Vector3(x, top + 0.25, z)) and top < bed + 8.0:
 		top += 0.5
@@ -313,6 +332,11 @@ static func in_biome(allowed: Variant, biome: String) -> bool:
 static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> bool:
 	var ws := str(spec(species).get("waters", "fresh"))
 	var at_sea := Sea.at(a.world, floori(x), floori(z))
+	var pools := ShoreLife.pools(species)
+	if not at_sea and ShoreLife.in_pool(a.world, floori(x), floori(z)):
+		return pools != ""   # tide pools hold their own small life, no lake or river fish (Kyle, 2026-12-28)
+	if pools == "only":
+		return false
 	if ws != "both" and at_sea != (ws == "sea"):
 		return false
 	return FishWaters.suits(a, species, x, z, at_sea)
@@ -322,7 +346,7 @@ static func in_waters(a: GameAuthority, species: String, x: float, z: float) -> 
 ## (w.x, w.z): a hand above the bed, still in the water, or null.
 static func bed_spot(a: GameAuthority, species: String, w: Vector3) -> Variant:
 	var bed := a.world.ground_height_at(w.x, w.z, w.y + 1.0)
-	var p := Vector3(w.x, bed + maxf(0.04, float(spec(species)["size"][1]) * 0.5), w.z)
+	var p := Vector3(w.x, bed + maxf(float(spec(species).get("rest_m", 0.04)), float(spec(species)["size"][1]) * 0.5), w.z)
 	return p if _water_at(a, p) else null
 
 
@@ -390,7 +414,7 @@ static func _despawn_far(a: GameAuthority) -> void:
 			continue
 		var near_any := false
 		for pid in a.players:
-			if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= far:
+			if not OneLife.is_out(a, pid) and (a.players[pid]["pos"] as Vector3).distance_to(e["pos"]) <= ShoreLife.despawn_m(e["species"], far):
 				near_any = true
 		if not near_any:
 			a.entities.remove(int(e["id"]))
@@ -400,7 +424,7 @@ static func _despawn_far(a: GameAuthority) -> void:
 ## or animal at the first spot of its habitat found.
 static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	var sc := cfg("spawn")
-	var far := float(sc["despawn_m"])
+	var far := ShoreLife.despawn_m(sp, float(sc["despawn_m"]))
 	var hour := a.clock.hour_of_day()
 	var pp: Vector3 = a.players[pid]["pos"]
 	if not bool(spec(sp).get("spawns", true)):
@@ -421,11 +445,16 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 		return
 	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):
 		return   # away for the season (the puffin, Kyle, question 3510)
-	for t in int(sc["tries"]):
+	# A kind whose ground is a narrow band (the crab's sea bed off a shore)
+	# may look harder and nearer, so a shore has some soon after the player
+	# comes (spawn_tries, spawn_min_m; Kyle, 2026-12-28: no crabs found).
+	var tries := int(spec(sp).get("spawn_tries", sc["tries"]))
+	var rmin := float(spec(sp).get("spawn_min_m", sc["radius_min_m"]))
+	for t in tries:
 		var r1 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN)
 		var r2 := WorldGenerator.hash3(int(a.clock.hours * 60.0), t, sp.hash(), SALT_SPAWN + 1)
 		var ang := r1 * TAU
-		var d := lerpf(float(sc["radius_min_m"]), float(sc["radius_max_m"]), r2)
+		var d := lerpf(rmin, float(sc["radius_max_m"]), r2)
 		var cx := pp.x + cos(ang) * d
 		var cz := pp.z + sin(ang) * d
 		# Deer, goats and sheep near a salt spring often come for its salt
@@ -441,6 +470,12 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 				var lm := float(BeaverDams.cfg().get("lodge_m", 10.0)) * r2
 				cx = (lodge as Vector3).x + cos(ang) * lm
 				cz = (lodge as Vector3).z + sin(ang) * lm
+		var shore = ShoreLife.spawn_spot(a, sp, pp, t)   # small shore fish and hermit crabs (Kyle, 2026-12-28)
+		if shore != null:
+			if shore == Vector3.INF:
+				continue   # no beach or tide pool there
+			cx = (shore as Vector3).x
+			cz = (shore as Vector3).z
 		if not a.world.region_ready(Vector2i(floori(cx / VoxelDefs.CHUNK), floori(cz / VoxelDefs.CHUNK))):
 			continue   # land still being made: looking at it would make its region in this frame (seconds)
 		var p = habitat_spot(a, sp, cx, cz)
@@ -454,6 +489,9 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 			# Herds and packs spawn together (AnimalGroups), as many
 			# as fit under max_near.
 			var gr := AnimalGroups.group_range(sp)
+			var hungry: Variant = at_season(sp, "group", a.clock.hours)
+			if hungry is Array:
+				gr = hungry   # bigger packs in winter
 			if lone_night(a, sp):
 				gr = [1, 1]   # the first nights' wolves come singly (Block, question 218)
 			var size := 1
@@ -474,6 +512,21 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 
 ## Only the host population pass adds a wild leader. Births, group
 ## members and animals released from captivity have no approach of their own.
+## Debug (the F6 crab button): one `species` at the nearest spot its habitat
+## allows, out to 60 m from the player. Returns its id, or -1 if none fits.
+static func debug_spawn_near(a: GameAuthority, pid: int, species: String) -> int:
+	if not a.players.has(pid):
+		return -1
+	var pp: Vector3 = a.players[pid]["pos"]
+	for r in range(2, 62, 2):
+		for k in 16:
+			var ang := TAU * float(k) / 16.0
+			var p = habitat_spot(a, species, pp.x + cos(ang) * r, pp.z + sin(ang) * r)
+			if p != null:
+				return add_wild(a, make(species, p), Vector3(cos(ang), 0, sin(ang)))
+	return -1
+
+
 static func add_wild(a: GameAuthority, e: Dictionary, outward: Vector3, group_size := 1) -> int:
 	var id := a.entities.add(e)
 	Footprints.arrival(a, e.species, e.pos, outward, group_size)
@@ -566,7 +619,7 @@ static func step_all(a: GameAuthority, dt: float) -> void:
 
 ## States in which a wild animal is only going about its day (CALM_STATES):
 ## nothing it does then needs a step every frame.
-const CALM_STATES := ["idle", "walk", "bed"]
+const CALM_STATES := ["idle", "walk", "bed", "hide"]
 ## A calm wild animal further than this from every player steps every
 ## FAR_WILD_STEP_S, like a far one (the trim pass, asked for by Block,
 ## 2026-12-20: the 10 to 15 animals within FAR_WILD_M of a player cost 1 to
@@ -587,7 +640,7 @@ static func calm_unseen(a: GameAuthority, e: Dictionary) -> bool:
 	if sp == "wolf" or Predators.is_predator(sp):
 		return false
 	var s := spec(sp)
-	var near_m := CALM_NEAR_M
+	var near_m := float(s.get("calm_m", CALM_NEAR_M))
 	if bool(s.get("charge", false)):
 		near_m = maxf(near_m, float(s.get("charge_m", 0.0)) * 1.5)
 	return far_from_players(a, e["pos"], near_m)
@@ -627,8 +680,13 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return   # bled out: a carcass now
 	if AnimalFalls.step(a, e, dt):
 		return   # falling off an edge, or swimming out after (question 3293)
+	if ShoreLife.step(a, e):
+		return   # drawn into its shell, or buried in the sand (ShoreLife)
 	if TideStrand.step(a, e, dt):
 		return   # left by the tide: back to the water (TideStrand)
+	FishHabits.sink_with_tide(a, e)   # swimmers stay under the falling tide's surface
+	if Weapons.staggered(a, e):
+		return   # reeling from a war club's blow (Weapons)
 	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
 	if HaulOuts.step(a, e, dt):
 		return   # seals, walrus and otters: hauled out, or off to sea (HaulOuts)
@@ -758,6 +816,8 @@ static func scare(a: GameAuthority, e: Dictionary, threat: Vector3, hours: float
 	if AnimalFalls.falling(e):
 		e["scared_h"] = maxf(float(e.get("scared_h", 0.0)), a.clock.hours + hours)
 		return   # in the air: it runs on once it lands
+	if ShoreLife.scared(a, e):
+		return   # hides instead of fleeing (hermit crab, buried sand eel)
 	if AnimalBeds.bedded(e):
 		AnimalBeds.flush(a, e)   # bursts from its bed, scared for longer
 		hours *= AnimalBeds.scare_mult(true)
@@ -793,6 +853,8 @@ static func flee_goal(a: GameAuthority, e: Dictionary, threat: Vector3) -> Vecto
 	if away.length() < 0.01:
 		away = Vector3(1, 0, 0).rotated(Vector3.UP, _rand(e, a, SALT_WANDER + 5) * TAU)
 	away = away.normalized()
+	if spec(e["species"]).has("shore"):
+		return ShoreLife.dart_goal(a, e, away)   # a whole shoal bolts in one frame
 	var step_m := float(AnimalSenses.cfg().get("flee_step_m", 8.0))
 	var forest: bool = str(spec(e["species"]).get("habitat", "")) == "forest"
 	var was := Vector3.ZERO
@@ -1098,7 +1160,7 @@ static func _step_wolf(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	var s := spec(e["species"])
 	var pos: Vector3 = e["pos"]
 	var np := _nearest_player(a, pos)
-	if e["state"] != "leave" and not in_hours(a.clock.hour_of_day(), float(s["night_from"]), float(s["night_to"])):
+	if e["state"] != "leave" and not out_at(e["species"], a.clock.hours):
 		e["state"] = "leave"
 	if np[0] < 0:
 		return
@@ -1119,32 +1181,7 @@ static func _step_wolf(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if Predators.hunting(e):
 		Predators._stop(a, e, 0.0)   # a player close by: it turns on them
 	e["state"] = "hunt"
-	var fear := float(s["fire_fear_m"])
-	var fire := _burning_fire_near(a, pp, fear)
-	if fire.is_empty():
-		fire = _burning_fire_near(a, pos, fear)
-	if not fire.is_empty():
-		# Keep to the edge of the firelight, facing the player.
-		var fp: Vector3 = fire["pos"]
-		var out := pos - fp
-		out.y = 0.0
-		if out.length() < 0.01:
-			out = Vector3(1, 0, 0)
-		e["goal"] = fp + out.normalized() * (fear + 1.0)
-		_move(a, e, float(s["walk"]), dt)
-		return
-	# A pack takes turns: one wolf closes in to bite, the others circle.
-	if float(np[1]) < 15.0 and not AnimalGroups.is_lunger(a, e):
-		e["goal"] = AnimalGroups.circle_spot(a, e, pp)
-		_move(a, e, float(s["walk"]) * 2.0, dt)
-		return
-	if float(np[1]) > float(s["bite_m"]):
-		e["goal"] = pp
-		_move(a, e, float(s["run"]) if float(np[1]) < 15.0 else float(s["walk"]) * 2.0, dt)
-		return
-	if a.clock.hours - float(e["bite_h"]) >= bite_hours(s):
-		e["bite_h"] = a.clock.hours
-		bite(a, np[0], e)
+	WolfPacks.hunt(a, e, np, dt)   # follow, surround, strike, back off (Kyle, 2026-12-28)
 
 
 static func bite(a: GameAuthority, pid: int, e: Dictionary) -> void:
@@ -1152,16 +1189,17 @@ static func bite(a: GameAuthority, pid: int, e: Dictionary) -> void:
 	var v := a.vitals(pid)
 	if a._asleep(pid):
 		PlayerSurvival.wake(a, pid)
-	Survival.hurt(v, float(s["bite_damage"]))
-	Knockback.push_from(a, pid, e["pos"], float(s["bite_damage"]))   # thrown back from the animal (Kyle)
+	var g := Guard.take(a, pid, float(s["bite_damage"]), e["pos"])   # a raised shield and armour (Kyle, 2026-12-28)
+	Survival.hurt(v, float(g["dmg"]))
+	Knockback.push_from(a, pid, e["pos"], float(g["dmg"]))   # thrown back from the animal (Kyle)
 	if Survival.health(v) <= 0.0:
 		PlayerSurvival.die(a, pid, str(e["species"]))
 		e["state"] = "leave" if e["species"] == "wolf" else "flee"
 		return
 	if bool(s.get("charge", false)):
-		a.feedback.emit(pid, "The %s gores you (health %d). Strike it hard or get clear." % [name_of(e).to_lower(), roundi(Survival.health(v))])
+		a.feedback.emit(pid, "The %s gores you (health %d). Strike it hard or get clear.%s" % [name_of(e).to_lower(), roundi(Survival.health(v)), g["note"]])
 		return
-	a.feedback.emit(pid, "The %s bites you (health %d). Fight it off, or get to a fire." % [name_of(e).to_lower(), roundi(Survival.health(v))])
+	a.feedback.emit(pid, "The %s bites you (health %d). Fight it off, or get to a fire.%s" % [name_of(e).to_lower(), roundi(Survival.health(v)), g["note"]])
 
 
 # --- chargers (the boar) ---------------------------------------------------
@@ -1230,6 +1268,8 @@ static func hurt(a: GameAuthority, e: Dictionary, dmg: float, pid: int = -1) -> 
 			e["state"] = "flee"
 			if e["species"] == "wolf":
 				AnimalGroups.pack_breaks(a, e)
+		elif e["species"] == "wolf":
+			WolfPacks.back_off(a, e)
 		elif bool(s.get("charge", false)):
 			e["state"] = "charge"
 	else:
@@ -1256,13 +1296,15 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 		"flee":
 			t += ", running"
 		"hunt":
-			t += ", closing in"
+			t += ", " + WolfPacks.describe(e)
 		"charge":
 			t += ", charging"
 		"leave":
 			t += ", slinking off"
 		"bed":
 			t += ", bedded down"
+		"hide":
+			t += ShoreLife.describe(e)
 		"stalk":
 			t += ", stalking"
 		"chase":

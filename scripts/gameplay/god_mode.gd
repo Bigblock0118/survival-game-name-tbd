@@ -64,6 +64,7 @@ static func keep(a: GameAuthority, pid: int) -> void:
 	v["zero_water_h"] = 0.0
 	v["starving_h"] = 0.0
 	v["drowning_h"] = 0.0
+	Frostbite.clear(v)
 	var groups: Dictionary = v["groups"]
 	for g in groups:
 		groups[g] = maxf(float(groups[g]), float((fresh["groups"] as Dictionary)[g]))

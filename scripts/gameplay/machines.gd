@@ -62,6 +62,7 @@ const TYPE := "machine"
 const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator"}
 const BLOWERS := ["bellows", "fan"]   # kinds that blow into the fire in front of them
 const CARRIERS := ["conveyor", "elevator"]   # kinds that move what they hold on (Chutes.carry; automation, Block, 2026-12-28)
+const CRANK_COAST_S := 1.5   # real seconds a hand cranked fan is seen turning after its last turn
 
 
 static func cfg(kind := "") -> Dictionary:
@@ -90,6 +91,8 @@ static func loaded(e: Dictionary) -> int:
 ## shaft (across the way they blow).
 static func ports(e: Dictionary) -> Array:
 	var kind := str(e.get("kind", ""))
+	if DriveJoins.turns(e):
+		return DriveTrain.axis_dirs(str(e["axis"]))   # only at its shaft's ends, in line (DriveJoins; Block, 2026-12-28)
 	if kind != "rope_walk" and not kind in BLOWERS:
 		return DriveTrain.DIRS
 	var w := walk_dir(e)
@@ -325,6 +328,8 @@ static func drawn(st: Dictionary, item_id: String) -> Dictionary:
 	var out := Quality.make_stack(item_id, 1, [{"material": "copper" if mat == "" else mat, "condition": cond, "q": clampf(float(st.get("q", 1.0)), 1.0, 100.0)}])
 	if st.has("tin"):
 		out["tin"] = st["tin"]   # drawn bronze keeps its tin share (question 3467)
+	if st.has("arsenic"):
+		out["arsenic"] = st["arsenic"]
 	return out
 
 
@@ -358,6 +363,10 @@ static func _blow(a: GameAuthority, id: int, e: Dictionary, hours: float) -> boo
 	var lit := not f.is_empty() and str(f["stage"]) in ["kindling", "fuel", "embers"]
 	var shown := lit != bool(e.get("lit", false))
 	e["lit"] = lit
+	if bool(e.get("cranked", false)) and a.clock.hours > float(e.get("crank_until", 0.0)):
+		e.erase("cranked")   # let go: it runs down
+		e.erase("crank_until")
+		shown = true
 	if not lit:
 		if float(e.get("w", 0.0)) != 0.0:
 			e["w"] = 0.0
@@ -424,6 +433,7 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 		out = Quality.make_stack(str(en["item"]), n)
 	if Spoilage.is_spoiling(one) and Spoilage.perishable(str(en["item"])):
 		out["spoil"] = Spoilage.frac(one)
+	Domestication.copy_line(one, out)
 	if kind == "thresher" and GameData.item(str(en["item"])).has("winnows_into"):
 		_add_mid(e, out)   # the fan takes it next
 	else:
@@ -462,6 +472,7 @@ static func _winnow(e: Dictionary) -> void:
 	var out := Quality.make_stack(str(en["item"]), int(en.get("count", 1)) * sets)
 	if Spoilage.is_spoiling(mid) and Spoilage.perishable(str(en["item"])):
 		out["spoil"] = Spoilage.frac(mid)
+	Domestication.copy_line(mid, out)
 	Mortars._put_done(e, out)
 	for also in (en.get("also", {}) as Dictionary):
 		Mortars._put_done(e, Quality.make_stack(str(also), int(en["also"][also]) * sets))
@@ -540,7 +551,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		e["axis"] = "x" if absf(sin(yaw)) < 0.5 else "z"   # the cam shaft (the fan's axle) runs across the way they blow
 		e["lit"] = false
 	elif kind != "rope_walk":
-		e["axis"] = DriveTrain.choose_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it
+		e["axis"] = DriveJoins.machine_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it, a shaft or mill first
 	if kind in CARRIERS:
 		e["yaw"] = _snap_yaw(yaw)   # carries away from the player, one block's way
 	if kind == "rope_walk":
@@ -564,7 +575,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		line = "You set the fan down with its spout to the fire. Hold E to crank it, or belt it to a mill shaft so it turns by itself."
 	if kind == "rope_walk":
 		line = "You set the frame at the head of a %s walk: it lays %d at a time." % [Units.length(float(e["walk"]), 0), lays_at_once(float(e["walk"]))]
-	a.feedback.emit(pid, line + (" It's in gear with the mill's drive." if linked else " Join it to a mill with a shaft, gear box or belt."))
+	var why := "" if linked else DriveJoins.why_unjoined(a, e)
+	a.feedback.emit(pid, line + (" It's in gear with the mill's drive." if linked else (" It isn't joined: %s." % why if why != "" else " Join it to a mill with a shaft, gear box or belt at its shaft's end.")))
 	return {"ok": true, "action": "set_machine", "id": id, "kind": kind, "linked": linked}
 
 
@@ -701,6 +713,8 @@ static func describe(e: Dictionary) -> PackedStringArray:
 			out[1] = "blowing, %s reaching it" % Units.power(w)
 		elif not bool(e.get("lit", false)):
 			out[1] = "still: no fire burning in front of it"
+		elif bool(e.get("cranked", false)):
+			out[1] = "blowing, cranked by hand"
 		elif kind == "fan":
 			out[1] = "still: hold E to crank it, or belt it to a mill shaft"
 		return out
@@ -778,6 +792,10 @@ static func crank(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Diction
 	if is_iron_fan(e):
 		f["fan_until"] = maxf(float(f.get("fan_until", 0.0)), until)
 	a.entities.changed(int(f["id"]))
+	e["crank_until"] = a.clock.hours + CRANK_COAST_S * 24.0 / GameClock.REAL_SECONDS_PER_DAY
+	if not bool(e.get("cranked", false)):
+		e["cranked"] = true   # it is seen turning (DriveViews.machine_rate) until _blow stops it
+		a.entities.changed(id)
 	if first:
 		a.feedback.emit(pid, "You turn the crank and the fan hums: a steady blast roars through the spout and the coals go white.")
 	return {"ok": true, "action": "crank_fan", "id": id, "fire": int(f["id"])}

@@ -6,6 +6,7 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
 - It turns the pad into the keys and mouse buttons the game already reads, sent through `Input.parse_input_event`: a pad button sends its key's press when it goes down and the release when it comes up, so `Input.is_key_pressed` and every key handler see it as typed.
   Every hold (E, the left button, R, B) and every Shift or Ctrl rule works with the pad with no change to the scripts that read keys.
   Shift and Ctrl on a made key event follow what is held, as on a keyboard.
+- The layout names the default keys; a key the player has moved is sent as the one they chose (`KeyBinds`, `docs/design/key-binds.md`).
 - The layout is `data/controls.json`: a `play` table while the mouse is captured, a `menu` table while the cursor is shown, and a `play_layer` table used while the `layer_button` (View) is held; a tap of the layer button alone sends its own `play` binding.
   A button's release always sends what its press sent, even if the layer or the mode changed in between.
   `PadInput.check` names anything in the file that isn't a pad button, a key Godot knows by name or a mouse button; the smoke test runs it.
@@ -31,6 +32,22 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
   The hint helpers and guide text keep writing keys; the swap is where they are shown, so the target-hint golden check is unchanged.
   The pictures are 16 px pixel art saved at 32 px in `assets/ui/pad/` (`xbox_*` and `ps_*`), drawn by `tools/ui/pad_glyphs.py` (Block approved the preview, 2026-12-24).
 - Steam Input presents any controller as an Xbox-style pad, so the same layout works through Steam with no Steam code; an action manifest would need a Steamworks plugin (stage 5 of the roadmap file).
+
+## Hotbar and inventory (stage 3; Block, 2026-12-28)
+
+- A tap of a `hotbar_wheel` button (LB, RB) sends its own binding when it comes up; held for `hotbar_hold_s` it opens `HotbarWheel` (`scripts/ui/hotbar_wheel.gd`, built by `WorldStart.panels`).
+  The right stick points at a slot and keeps it when let go, and does not turn the view meanwhile; releasing the button holds that slot through `Player.select_slot`, so through `GameAuthority.request_select`.
+  B, a panel or menu opening, sleep, death or unplugging the pad closes it with what was held kept.
+  Where the wheel may not open (`Main._can_emote` says when), a long press is still a step.
+- In an open inventory `InventoryPad` (`scripts/ui/inventory_pad.gd`, a child of the panel) takes the D-pad: `PadInput` warps the cursor to the next slot, drop zone or button that way instead of sending an arrow key, and A clicks there instead of pressing Enter.
+  With nothing under the cursor the D-pad goes to the held slot, and the cursor starts there when the panel opens with the pad in use.
+  When the screen is too small to show everything, the D-pad scrolls its next spot into view.
+- The pad's click on a slot picks the stack up and a second puts it down (move, merge or swap, through the panel's `_on_dropped`), so nothing is held down.
+  It acts as the button comes up, so holding A or RT and moving the stick still drags.
+  A with a picked-up stack off the inventory screen drops it, as dragging it off does (Block, 2026-12-28).
+  Carrying, X puts one down and B (Esc) puts the stack back; LB or RB (the `PageUp` and `PageDown` they already send) is Shift+click.
+  Only clicks with `PadInput.SYNTH_DEVICE` are read, so the mouse drags as before.
+- F1 has two controller pages (`PadHelp`, `scripts/ui/pad_help.gd`), made from `data/controls.json` with the pad's button names; they are last, or first while the pad is in use, and View and Menu together open F1.
 
 - A binding can be a chord such as `Shift+mouse_right`: its keys go down first and come up last, as a keyboard does it (`PadInput._send`; Block, 2026-12-26).
   Layer + LT is Shift+right click, which places or lays where plain right click (LT) now picks up what lies on the ground.

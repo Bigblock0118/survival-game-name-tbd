@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://lu215dovy77b"
+path="res://.godot/imported/grey_copper_ore_top.png-8da4a5674ea440a46b8da6d36c20aa22.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/grey_copper_ore_top.png"
+dest_files=["res://.godot/imported/grey_copper_ore_top.png-8da4a5674ea440a46b8da6d36c20aa22.image"]
+
+[params]
+

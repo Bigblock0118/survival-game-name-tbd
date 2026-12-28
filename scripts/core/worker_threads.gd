@@ -44,3 +44,14 @@ static func limit_processors(n: int) -> void:
 ## half a second, and the frame with it; the frame hitches pass, 2026-12-19).
 static func background_count() -> int:
 	return clampi(processors() - 2, 1, count())
+
+
+## Threads each kind of work on land coming in while playing keeps busy at
+## once: the chunk mesher's lanes (`ChunkRenderer._send`) and a batch of
+## chunk columns filled ahead of the player (`VoxelWorld.prefill_start`).
+## Half the machine's, so that with both running, and a region's column
+## workers, the main thread still finds a core (the land loading pass, asked
+## for by Kyle, 2026-12-28: with every thread taken, each frame of a flight
+## into new land took a third longer on a 4-core machine).
+static func land_count() -> int:
+	return clampi(processors() / 2, 1, count())

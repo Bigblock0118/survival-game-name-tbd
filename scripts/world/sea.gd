@@ -239,8 +239,13 @@ static func surface_shift(world: VoxelWorld, x: float, z: float, generated := fa
 		return world.tide_m   # a sea cave takes the whole tide (TidePools)
 	if d >= TIDE_REACH or world.water_surface(floori(x), floori(z)) != Basins.SEA_LEVEL:
 		return 0.0
-	if TidePools.pool_depth(floori(x), floori(z), world.world_seed, d) > 0.0:
-		return 0.0   # a tide pool keeps its water whatever the tide (TidePools)
+	# A tide pool keeps its water whatever the tide (TidePools). Asked of its
+	# block column, as the generator laid it: by the shore distance at (x, z)
+	# itself a pool's edges fell outside the pools' band and took the tide,
+	# so weed there lay over and a crab was stranded in a full pool (Kyle,
+	# 2026-12-28).
+	if d < TidePools.CAVE_REACH_M and TidePools.at(world, floori(x), floori(z)):
+		return 0.0
 	var deep := maxf(0.5, float(Basins.SEA_LEVEL - world.gen_height(floori(x), floori(z))))
 	return maxf(world.tide_m * tide_share(d), RIVER_KEEPS_M - deep)
 
@@ -310,7 +315,12 @@ static func tide_plant(e: Dictionary) -> bool:
 ## on the bed (Kyle, 2026-12-23: "make the plants lay down that are not in
 ## the water anymore", and 2026-12-24: "the plants should stay at the top
 ## of the water not past it"). The same at any tide.
-const PLANT_UNDER_M := 0.08
+## A hand and a half under, not a few centimetres: the views redraw seaweed
+## only each tenth of a metre the tide moves, and the swell's troughs dip
+## the surface, so a canopy laid just under it stood out on top of the
+## water while the tide fell (Kyle, 2026-12-28: "make it be like the other
+## ones under the water barely").
+const PLANT_UNDER_M := 0.25
 
 
 static func plant_reach(world: VoxelWorld, e: Dictionary) -> float:
@@ -329,7 +339,7 @@ const PLANT_DRY_M := 0.2
 ## From PLANT_DRY_M up to here it rises with the water, so the tide lifts
 ## it smoothly instead of all at once; deeper, it stands PLANT_UNDER_M
 ## under the surface.
-const PLANT_FLOAT_M := 0.45
+const PLANT_FLOAT_M := 0.6
 
 
 ## How high (metres) seaweed stands in `depth` metres of water (plant_reach).

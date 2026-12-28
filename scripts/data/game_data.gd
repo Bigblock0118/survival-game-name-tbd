@@ -19,6 +19,8 @@ const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
 ## The field guide's chapters in reading order and a line for each page (Block, 2026-12-25).
 const GUIDE_LAYOUT_PATH := "res://data/guide_layout.json"
+## The first-time tips (FirstTips), with data/tips/*.json.
+const TIPS_PATH := "res://data/tips.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill", "materials",
@@ -41,7 +43,9 @@ const MOTIONS_PATH := "res://data/motions.json"
 ## Block's motion pack baked onto the game's rigs (tools/animation/bake_motion_pack.gd);
 ## its motions replace motions.json's of the same name.
 const MOTION_PACK_PATH := "res://data/motion_pack.json"
+const HAND_MOVES_PATH := "res://data/hand_moves.json"
 const METAL_PATH := "res://data/metal.json"
+const SMITHING_PATH := "res://data/smithing.json"   # forging by hand (Smithing; Block, 2026-12-28)
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
@@ -124,6 +128,8 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
 	var gl := _read(GUIDE_LAYOUT_PATH, errors)
+	var tp := _read(TIPS_PATH, errors)
+	DataParts.merge_tips(tp, errors)   # data/tips/*.json
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
@@ -141,7 +147,10 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	for k in (mpack.get("motions", {}) as Dictionary):
 		mo_m[k] = mpack["motions"][k]
 	var mt := _read(METAL_PATH, errors)
+	var sg := _read(SMITHING_PATH, errors)
 	var cv := _read(CAVES_PATH, errors)
+	var hm := _read(HAND_MOVES_PATH, errors)
+	HandMoves.merge_parts(hm, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -154,6 +163,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}), "search_words": gd.get("search_words", {}),
 		"guide_layout": gl,
+		"tips": tp.get("tips", {}), "no_tip": tp.get("no_tip", {}),
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
@@ -167,7 +177,9 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"climate": cl,
 		"motions": mo,
 		"metal": mt,
+		"smithing": sg,
 		"caves": cv,
+		"hand_moves": hm,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -176,22 +188,29 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_soil(db, errors)
 	_validate_caves(db, errors)
 	_validate_sound(db, errors)
+	HandMoves.validate(db["hand_moves"], db["recipes"], errors)
 	AnimalSounds.validate(db["sound"], db["animals"], errors)
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
 	DataRefs.new().validate(db, errors, Settlements.data())
+	Guard.validate(db, errors)   # shields and armour (Kyle, 2026-12-28)
 	Pvp.validate(db["survival"], errors)   # PvP numbers (Kyle, 2026-12-28)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
+	errors.append_array(Frostbite.validate((db["survival"] as Dictionary).get("frostbite", {})))   # numb hands and feet (Kyle, 2026-12-28)
+	errors.append_array(Blizzards.validate((db["climate"] as Dictionary).get("blizzard", {})))
+	errors.append_array(ThinIce.validate((db["climate"] as Dictionary).get("winter", {})))
 	errors.append_array(SeaDangers.validate((db["survival"] as Dictionary).get("sea_stings", {})))   # sea animals that hurt you (Kyle)
 	errors.append_array(AnimalFalls.validate((db["animals"] as Dictionary).get("falls", {}), (db["animals"] as Dictionary).get("species", {})))   # animals falling (question 3293)
 	errors.append_array(Weirs.validate(((db["animals"] as Dictionary).get("weirs", {}) as Dictionary).get("upkeep", {}), db["materials"]))   # stake woods that keep in water (question 3434)
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
+	Smithing.validate(sg, db["recipes"], db["items"], errors)
 	_validate_climate(db, errors)
+	TipData.validate(db, errors)
 	ActionMotions.validate(mo, errors)
 	Emotes.validate(mo, errors)
 	return errors
@@ -205,6 +224,11 @@ static func climate(section: String) -> Dictionary:
 ## Player action motions (data/motions.json, ActionMotions).
 static func motions() -> Dictionary:
 	return _db()["motions"]
+
+
+## Crafts worked by hand moves (data/hand_moves.json, HandMoves).
+static func hand_moves() -> Dictionary:
+	return _db()["hand_moves"]
 
 
 ## Ambient sound tuning (data/sound.json, Ambience).
@@ -343,6 +367,11 @@ static func metal_cfg(section: String) -> Dictionary:
 	return _db().get("metal", {}).get(section, {})
 
 
+## Forging by hand: moves, heats, stocks and goal shapes (data/smithing.json, Smithing).
+static func smithing() -> Dictionary:
+	return _db().get("smithing", {})
+
+
 ## Copper working numbers (data/metal.json) and the charcoal clamp
 ## (data/fire.json "charcoal_clamp") point at real items and materials.
 static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
@@ -354,6 +383,8 @@ static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 	for f in mt.get("sluice", {}).get("feed", []):
 		if not items.has(f):
 			errors.append("metal.json sluice feed %s: not an item" % f)
+	if not items.has(str(mt.get("tin_trough", {}).get("board", ""))):
+		errors.append("metal.json tin_trough board: not an item")
 	if not items.has(str(mt.get("crushed", {}).get("item", ""))):
 		errors.append("metal.json crushed item: not an item")
 	var tin: Dictionary = mt.get("shaft_furnace", {}).get("tin", {})
@@ -371,6 +402,15 @@ static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("metal.json smelting alloy charge %s: not an item, or no tin" % f)
 	if not alloy.is_empty() and str((db.get("materials", {}) as Dictionary).get(str(alloy.get("metal", "")), {}).get("category", "")) != "metal":
 		errors.append("metal.json smelting alloy metal %s: not a metal material" % str(alloy.get("metal", "")))
+	var ars: Dictionary = mt.get("smelting", {}).get("arsenic", {})
+	for f in ars.get("charge", {}):
+		if not items.has(f) or float(ars["charge"][f]) <= 0.0 or not (mt.get("smelting", {}).get("charge", {}) as Dictionary).has(f):
+			errors.append("metal.json smelting arsenic charge %s: not an item with copper and arsenic" % f)
+	if not ars.is_empty() and str((db.get("materials", {}) as Dictionary).get(str(ars.get("metal", "")), {}).get("category", "")) != "metal":
+		errors.append("metal.json smelting arsenic metal %s: not a metal material" % str(ars.get("metal", "")))
+	for pt in ars.get("q_by_arsenic", []):
+		if not (pt is Array) or (pt as Array).size() != 2:
+			errors.append("metal.json smelting arsenic q_by_arsenic: each point is [share, mult]")
 	for pt in alloy.get("q_by_tin", []):
 		if not (pt is Array) or (pt as Array).size() != 2:
 			errors.append("metal.json smelting alloy q_by_tin: each point is [share, mult]")
@@ -433,6 +473,15 @@ static func guide_layout() -> Dictionary:
 ## ("firestarter" -> ["fire drill"]; question 3000), from data/guide.json.
 static func guide_search_words() -> Dictionary:
 	return _db()["search_words"]
+
+
+## The first-time tips by id (FirstTips), and the guide pages that need none.
+static func tips() -> Dictionary:
+	return _db()["tips"]
+
+
+static func no_tip() -> Dictionary:
+	return _db()["no_tip"]
 
 
 ## How to get an item that no recipe makes ("" = none written).
@@ -606,6 +655,7 @@ static func _validate(db: Dictionary, errors: Array[String]) -> void:
 	_validate_plant_species(db, errors)
 	_validate_plant_spread(db, errors)
 	Footprints.validate(db, errors)
+	SnowTrails.validate(db, errors)
 	_validate_plants(db, errors)
 	_validate_animals(db, errors)
 	_validate_forms(db, errors)
@@ -798,14 +848,16 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed", "moor_taiga", "taiga", "taiga_wet"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed|moor_taiga|taiga|taiga_wet" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed", "moor_taiga", "taiga", "taiga_wet"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed|moor_taiga|taiga|taiga_wet" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
 				hs.append(str(stg3[0]))
 			if not hs.has(str(d["hidden_stage"])) or (d.get("months", {}) as Dictionary).has(str(d["hidden_stage"])):
 				errors.append("%s: hidden_stage must be one of its stages, one without months" % w)
+		if d.has("hidden_months") and (typeof(d["hidden_months"]) != TYPE_ARRAY or (d["hidden_months"] as Array).size() != 2):
+			errors.append("%s: hidden_months must be [first, last]" % w)
 		if d.has("dig") and not ["loosen", "cut"].has(str(d["dig"].get("with", "loosen"))):
 			errors.append("%s: dig 'with' must be loosen (digging tools) or cut (axes, sharp edges)" % w)
 		var dens_lo := -0.001 if str(d.get("where", "")) == "farmed" else 0.0   # farmed stands are never generated: density 0
@@ -824,6 +876,9 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				errors.append("%s: height_m [min, max] needs 0 < min <= max" % w)
 		elif float(hm) <= 0.0:
 			errors.append("%s: height_m (how tall its sprite stands) must be above 0" % w)
+		var box = d.get("box_m")
+		if box != null and (not box is Array or (box as Array).size() != 2 or float(box[0]) <= 0.0 or float(box[0]) > 1.0 or float(box[1]) <= 0.0):
+			errors.append("%s: box_m (the box it is aimed at by) must be [across, up to 1, tall], above 0" % w)
 		# Growth stages and clumps (PlantGrowth, PlantPlacement).
 		var last := -1.0
 		for stg in d.get("stages", []):
@@ -1197,6 +1252,7 @@ static func form(id: String) -> Dictionary:
 
 static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	var an: Dictionary = db["animals"]
+	WolfPacks.validate(an, errors)
 	var items: Dictionary = db["items"]
 	var carc: Dictionary = an.get("carcass", {})
 	var sl: Dictionary = an.get("salt_licks", {})
@@ -1227,6 +1283,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
 		if not ["fresh", "sea", "both"].has(str(d.get("waters", "fresh"))) or (d.has("waters") and d.get("habitat", "") != "water"):
 			errors.append("%s: waters must be fresh, sea or both, on a water species" % w)
+		errors.append_array(ShoreLife.validate(sp, d))   # shore fish and hermit crabs
 		if float(d.get("spawn_chance", 1.0)) <= 0.0 or float(d.get("spawn_chance", 1.0)) > 1.0:
 			errors.append("%s: spawn_chance must be in (0, 1]" % w)
 		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
@@ -1333,6 +1390,35 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("animals.json husbandry dog warns: unknown species '%s'" % sp)
 	if not str(hb.get("dog", {}).get("fights", "defend")) in ["defend", "never", "any"]:
 		errors.append("animals.json husbandry dog fights: must be defend, never or any (question 95509: defend)")
+	for sp in hb.get("cattle", {}).get("species", []):
+		if not (an.get("species", {}) as Dictionary).has(sp) or not (hb.get("eats", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry cattle: '%s' needs to be a known species with foods in eats" % sp)
+	for k in ["tame_per_fed", "reach", "cattle_bred", "portion_mult"]:
+		if hb.has("cattle") and float(hb["cattle"].get(k, 0.0)) <= 0.0:
+			errors.append("animals.json husbandry cattle: %s must be above 0" % k)
+	for k in ["halter_tame", "yoke_tame", "follow_m", "taut_m", "lose_m", "lead_mps", "lead_max", "tie_m", "hitch_m", "flock_per_fed"]:
+		if float(hb.get("leading", {}).get(k, 0.0)) <= 0.0:
+			errors.append("animals.json husbandry leading: %s must be above 0" % k)
+	for sp in hb.get("leading", {}).get("flock", []):
+		if not (hb.get("eats", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry leading flock: '%s' needs foods in eats" % sp)
+	for k in ["tame", "loads", "full_mult"]:
+		if float(hb.get("leading", {}).get("pack", {}).get(k, 0.0)) <= 0.0:
+			errors.append("animals.json husbandry leading pack: %s must be above 0" % k)
+	for it in Leading.GEAR:
+		if not items.has(it):
+			errors.append("animals.json husbandry leading: the '%s' item is missing" % it)
+	for it in items:
+		var ct: Dictionary = (items[it] as Dictionary).get("container", {}).get("haul", {}).get("cart", {})
+		if ct.is_empty():
+			continue
+		if not items.has(Carts.WHEEL) or float(ct.get("step_m", 0.0)) <= 0.0 or int(ct.get("wheels", 0)) <= 0:
+			errors.append("%s haul cart: needs a '%s' item, and wheels and step_m above 0" % [it, Carts.WHEEL])
+		if float(ct.get("climb_m", 0.0)) < float(ct.get("step_m", 0.0)) or float((items[it]["container"]["haul"] as Dictionary).get("ground", {}).get("full_step", 0.0)) <= 0.0:
+			errors.append("%s haul cart: climb_m must be at least step_m, and ground needs a full_step above 0" % it)
+		for b in (ct.get("road", []) as Array) + (ct.get("mud", []) as Array):
+			if BlockRegistry.state_of(str(b)) < 0:   # a block type (a plank floor has a state for every wood)
+				errors.append("%s haul cart: unknown block '%s'" % [it, b])
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):
@@ -1595,6 +1681,19 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 		for f in ["sun_energy", "ambient_energy", "fog_energy", "stars"]:
 			if not key.has(f):
 				errors.append("lighting.json key %s: missing '%s'" % [str(e), f])
+	var uw: Dictionary = lt.get("under_water", {})
+	for k: String in ["min_light", "bed_light", "bed_light_to_m", "silt", "shafts", "ease_s"]:
+		if not uw.has(k):
+			errors.append("lighting.json under_water: missing '%s'" % k)
+	for kind: String in ["still", "river", "sea"]:
+		var wk: Dictionary = uw.get(kind, {})
+		if not (wk.get("colour") is Array and (wk["colour"] as Array).size() == 3):
+			errors.append("lighting.json under_water %s: 'colour' must be 3 numbers" % kind)
+		if float(wk.get("sight_m", 0.0)) < 1.0 or float(wk.get("dim_per_m", -1.0)) < 0.0:
+			errors.append("lighting.json under_water %s: sight_m must be at least 1 and dim_per_m not below 0" % kind)
+	var rv: Dictionary = uw.get("river", {})
+	if float(rv.get("full_mps", 0.0)) <= float(rv.get("still_mps", 0.0)):
+		errors.append("lighting.json under_water river: full_mps must be above still_mps")
 	var ey: Dictionary = lt.get("eyes", {})
 	if float(ey.get("max_boost", 0.0)) < 1.0:
 		errors.append("lighting.json eyes: max_boost must be at least 1")
@@ -1741,6 +1840,10 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for k in ["brine_l", "l_per_portion", "jar_mult", "soak_h", "soak_l"]:
 		if not bj.has(k):
 			errors.append("survival spoilage.salting.jar: missing '%s'" % k)
+	var sn: Dictionary = (sv["spoilage"] as Dictionary).get("snow_store", {})   # ColdStores (question 4303)
+	for k in ["min_lying_cm", "hand_kg", "spade_kg", "max_kg", "pack_s", "snow_c", "melt_kg_per_deg_h", "spades", "never"]:
+		if not sn.has(k):
+			errors.append("survival spoilage.snow_store: missing '%s'" % k)
 	var dp: Dictionary = (sv["spoilage"] as Dictionary).get("damp", {})   # DampStores (question 4301)
 	for k in ["damp_depth_m", "rain_min", "moulds_mult", "keep_mult", "moulds", "keeps"]:
 		if not dp.has(k):
@@ -2244,6 +2347,7 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("discovery.json: ruins '%s' names an unknown block %s" % [kind, b])
 	if not ruins.is_empty() and not str(ruins.get("page", "")).begins_with("entry:"):
 		errors.append("discovery.json: ruins needs an entry: page")
+	errors.append_array(TinCamps.data_errors(dc.get("tin_camp", {}), items))
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):
@@ -2301,7 +2405,8 @@ const CLIMATE_KEYS := {
 	"flotsam": ["gale_wind", "look_back_h", "near_shore_m", "square_m", "spread_m", "tries", "line_m", "picks", "log_chance", "log_length_m", "log_radius_m", "log_species"],
 	"tides": ["spring_range_m", "neap_range_m", "catch_up_mps"],
 	"waves": ["calm_m", "storm_m", "curve", "build_h", "spread", "lengths_m", "deep_from_m", "deep_full_m", "caps_from_m", "caps_full_m"],
-	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max"],
+	"winter": ["snow_cm_per_h", "melt_cm_per_deg_h", "rain_melt_cm_per_h", "max_cm", "show_cm", "walk_cut_per_cm", "walk_cut_max", "water_cool_per_h", "water_start_c", "freeze_k", "thaw_cm_per_deg_h", "open_mps", "walk_cm", "frozen_ground_cm", "trap_wear_per_frozen_h", "trap_wear_max", "thin"],
+	"blizzard": ["min_precip", "min_wind"],
 }
 const SEASON_IDS := ["spring", "summer", "autumn", "winter"]
 

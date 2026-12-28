@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide page for settlements growing and shrinking with supply (Block, question 2269 (a)).",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "settlement_growth",
+					"title": "Bands that grow or move on",
+					"text": [
+						"The bands you trade with remember how well they fared through the winters between your visits. Nothing runs while you are far away: changes are worked out when you come back.",
+						"[b]Growing.[/b] Trading or giving food and fuel helps a band through winter. Well-supplied bands grow over the years, raising an extra lean-to beside their fire and drawing specialists such as a potter, a weaver or, once copper is known, a smith who bring extra goods each season.",
+						"[b]Becoming a village.[/b] Food and fuel can only take a camp so far: about eight people. Bring one that is well fed {entry:bronze_working|bronze} as well, tools, castings or ingots, and new families come to live by it, one for about every good bronze tool, with more shelters round the fire. Its people will tell you when they are waiting for it. Bronze doesn't fill bellies: a hungry camp grows no bigger for having it.",
+						"[b]Hard times.[/b] Left short through hard winters (or struck by a raid), a band loses people. If hardship drags on long enough, they move away, leaving cold ashes and bare posts where the camp stood.",
+						"[b]Resettling.[/b] If an abandoned camp stays quiet and clear of your own building for several winters, a new small band can move in, repair the shelters and light the hearth again."
+					]
+				}
+			]
+		}
+	]
+}

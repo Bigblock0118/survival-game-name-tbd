@@ -20,7 +20,7 @@ const DEFAULT := "wanderer"
 const TRAITS := {
 	"throw_hit": ["Throws and shots hit", true],   # Hunting._fly
 	"notice": ["Animals notice you", false],   # AnimalSenses.alarm_distance (later = smaller)
-	"herd_notice": ["Goats and sheep take fright", false],   # AnimalSenses.alarm_distance, Herding.herded species
+	"herd_notice": ["Goats, sheep and aurochs take fright", false],   # AnimalSenses.alarm_distance, Herding.herded species
 	"hunger": ["You get hungry", false],   # PlayerSurvival (burn_mult)
 	"thirst": ["You get thirsty", false],   # PlayerSurvival (drain_mult)
 	"forage": ["Picking plants gives", true],   # Gathering._gather

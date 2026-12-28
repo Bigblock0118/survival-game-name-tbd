@@ -1,0 +1,26 @@
+{
+	"_about": "Field guide page for arsenical copper (question 332; docs/roadmap/arsenical-copper.md).",
+	"chapters": [
+		{
+			"id": "metal",
+			"title": "Copper, bronze and iron",
+			"entries": [
+				{
+					"id": "arsenical_copper",
+					"title": "Grey ore and hard copper",
+					"text": [
+						"Some copper veins hold pockets of a steel-grey, glinting ore beside the green. Melted together with copper it makes [b]arsenical copper[/b]: harder than copper, with an edge that lasts longer, though short of tin bronze. It asks for no far journey, only a sharp eye in your own copper diggings.",
+						"[b]Winning it.[/b] Crush {item:grey_copper_ore} on a {item:crushing_stone} and keep the {item:picked_grey_ore}. Load it into a crucible on charcoal along with green ore or copper, then pour as usual. It goes in the crucible only: the shaft furnace would burn the arsenic off.",
+						"[b]The mix.[/b] About one lump of grey to one of green ore gives the best metal. Much less and it is hardly different from copper; grey ore alone casts brittle. The crucible tells you how the melt stands each time you load it. Tools, ingots and bars keep their arsenic, and every copper mould takes it, but the moulds made for bronze alone still want tin. A camp's {entry:copper_smith|copper smith} casts and mends it too.",
+						"[b]The fumes.[/b] A sharp smell of garlic off the crucible is the arsenic. In the open air it blows away. Under a roof it makes anyone close by ill, so smelt it outside.",
+						"It is not bronze: iron ore and blooms still ask for the real thing, which takes tin from a {entry:granite_moor|granite moor}."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"grey_copper_ore": "Dig it from the grey pockets in copper veins: see {entry:arsenical_copper|grey ore and hard copper}.",
+		"picked_grey_ore": "Crush {item:grey_copper_ore} on a {item:crushing_stone} and pick out the grey lumps."
+	}
+}

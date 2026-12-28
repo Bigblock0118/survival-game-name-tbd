@@ -1,0 +1,8 @@
+{
+	"_about": "The framed walls of a timber house (Block, 2026-12-28: a copper age landmark of pegged frames cut with copper tools; docs/design/timber-house.md). Whole wall blocks, placed like the others, with no facing.",
+	"items": {
+		"framed_wall": {"name": "Framed wall", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "FRAMED_WALL", "_about": "A whole block of timber-framed wall: hewn posts and rails mortised with a copper chisel and pegged, filled with wattle and daubed on both faces.", "parts": [{"role": "beam", "weight": 1.0, "default": "oak", "default_condition": "green"}], "look": {"shape": "box", "color": [0.55, 0.45, 0.33]}},
+		"framed_braced_wall": {"name": "Braced framed wall", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "FRAMED_BRACED_WALL", "_about": "A framed wall with two crossed braces let into the frame.", "parts": [{"role": "beam", "weight": 1.0, "default": "oak", "default_condition": "green"}], "look": {"shape": "box", "color": [0.5, 0.4, 0.29]}},
+		"framed_plank_wall": {"name": "Framed plank wall", "category": "material", "stage": "basic", "weight": 6.0, "stack": 32, "places_shape": "FRAMED_PLANK_WALL", "_about": "A pegged frame with upright split planks set in grooves cut in its rails.", "parts": [{"role": "beam", "weight": 1.0, "default": "oak", "default_condition": "green"}], "look": {"shape": "box", "color": [0.52, 0.42, 0.3]}}
+	}
+}

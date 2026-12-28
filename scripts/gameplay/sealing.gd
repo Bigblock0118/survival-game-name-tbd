@@ -47,8 +47,8 @@ static func leak_carried(a: GameAuthority, hours: float) -> void:
 		return
 	for pid in a.players:
 		var changed := false
-		for pair in Inventory.stacks(a.inventory(pid)):
-			if leak(pair[1], hours):
+		for st in CarriedStacks.all(a.inventory(pid)):
+			if leak(st, hours):
 				changed = true
 		if changed:
 			a.inventory_changed.emit(pid)

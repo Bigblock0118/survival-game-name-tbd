@@ -150,7 +150,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(bool(p["ok"]) and int(p["total"]) == 6 + 8 + 4, "with a flake in the belt it plans 18 swings (%d, %s)" % [int(p.get("total", 0)), str(p["why"])])
 	t.check(not HandAssembly.suits(GameData.recipe("spear_point")) and HandAssembly.hands_from(GameData.recipe("copper_axe")) == 2,
 		"knapping needs a workpiece, and a copper axe's cold-hammering and grinding come before its hafting in the hands")
-	t.check(ReplicaAuthority.FORWARDED.has("request_hand_work") and ReplicaAuthority.args_ok("request_hand_work", []), "co-op clients forward request_hand_work")
+	t.check(ReplicaAuthority.FORWARDED.has("request_hand_work") and ReplicaAuthority.args_ok("request_hand_work", [-1]), "co-op clients forward request_hand_work")
 	a.players[1]["skills"] = {}
 	t.tick(5000)
 	var r := a.request_hand_work(1)

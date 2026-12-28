@@ -14,6 +14,8 @@ const EASE := 12.0
 ## tools/animation/bake_motion_pack.gd retargets the motion pack onto it.
 const HELD_POS := Vector3(0, -0.31, 0.02)
 const HELD_ROT := Vector3(90, 0, 0)
+const SHIELD_POS := Vector3(0.1, -0.18, 0.0)   # a shield strapped outside the left forearm (Guard)
+const SHIELD_ROT := Vector3(0, -90, 0)
 
 var authority: GameAuthority
 var local_pid := 1
@@ -48,11 +50,17 @@ func _process(delta: float) -> void:
 		var held = Inventory.held(inv)
 		var held_id: String = "" if held == null else str(held["item"])
 		var pigment := "" if held == null else str(held.get("tint", ""))
+		var work := {} if held == null or not held.has("smith") else held as Dictionary
+		if not work.is_empty():
+			held_id = Smithing.grip(authority, pid)   # tongs gripping the metal being forged
 		if held_id != str(s.get("held", "-")) or pigment != str(s.get("pigment", "")):
 			s["pigment"] = pigment
 			s["held"] = held_id
 			_set_held(s["node"], held_id, pigment)
 			LightViews.mark_holder(_hand(s["node"]), _layer(s))
+		_set_shield(s, Inventory.get_slot(inv, "offhand:0"))
+		if _hand(s["node"]) != null:
+			SmithModels.hold(_hand(s["node"]), work, held_id, 0.0 if work.is_empty() else Smithing.now_c(authority, work["smith"]["wp"]))
 		# A lit torch or lamp in their hand (Lights): its flame and light. One
 		# in the off-hand lights them too, from the hip (the left hand isn't drawn).
 		var hand := _hand(s["node"])
@@ -142,10 +150,14 @@ func _body_yaw(p: Dictionary) -> float:
 ## Which motion kind each acted call is (ActionMotions.KINDS).
 const KIND_OF := {"request_swing": "swing", "request_scoop": "scoop", "request_place": "place",
 	"request_throw": "throw", "request_thrust": "swing", "request_craft_strike": "swing", "request_craft_weave": "gather", "request_take_up": "gather",
-	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "gather", "request_hold_e": "gather", "request_haul_line": "gather", "request_eat": "eat", "request_drink": "drink"}
+	"request_map_stroke": "map", "request_map_touch": "map", "request_spin": "spin", "request_wheel_spin": "gather", "request_grind": "gather", "request_hold_e": "gather", "request_haul_line": "gather", "request_eat": "eat", "request_drink": "drink"}
 ## How long a remote motion plays (their cooldown isn't sent): seconds,
 ## stretched to the motion's own limits.
 const REMOTE_S := 0.6
+## The joints a walking player keeps their own stride in while they throw.
+const LEGS := ["hip_l", "hip_r", "knee_l", "knee_r", "hips_pos"]
+## A raised throw whose spear has been gone this long was lost on the way.
+const RAISED_LOST_S := 1.0
 
 
 ## The lowest LightViews holder slot (1 to 3) no shown player has: their
@@ -176,6 +188,7 @@ func _set_held(root: Node3D, item_id: String, pigment: String) -> void:
 	for c in hand.get_children():
 		hand.remove_child(c)
 		c.queue_free()
+	hand.set_meta("head_turned", false)
 	if item_id == "":
 		return
 	var model := HeldModels.build(item_id, PlayerModel.material)
@@ -183,7 +196,33 @@ func _set_held(root: Node3D, item_id: String, pigment: String) -> void:
 		model = HeldModels.painted_fallback(item_id)
 	if model != null:
 		PlayerModel.paint_held(model, pigment)
+		ActionMotions.turn_head(model, StoneLooks.split(item_id)[0], hand)   # an axe's or halberd's head faces ahead of them
 		hand.add_child(model)
+
+
+## A shield in their off-hand, on the left forearm (Guard; Kyle, 2026-12-28).
+func _set_shield(s: Dictionary, off: Variant) -> void:
+	var id: String = str(off["item"]) if off != null and Guard.is_shield(str(off["item"])) else ""
+	var arm := (s["node"] as Node3D).get_node_or_null("PlayerModel/hips/torso/shoulder_l/elbow_l") as Node3D
+	if arm == null:
+		return
+	var old := arm.get_node_or_null("shield")
+	if old != null and str(old.get_meta("item", "")) == id:
+		return
+	if old != null:
+		arm.remove_child(old)
+		old.queue_free()
+	if id == "":
+		return
+	var model := HeldModels.build(id, PlayerModel.material)
+	if model == null:
+		return
+	model.name = "shield"
+	model.set_meta("item", id)
+	model.position = SHIELD_POS
+	model.rotation_degrees = SHIELD_ROT
+	arm.add_child(model)
+	LightViews.mark_holder(model, _layer(s))
 
 
 ## `pid` did something visible (NetSession's `acted`): play its motion on
@@ -194,6 +233,20 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 		return
 	if method == "request_emote":
 		_emote(s, str(res.get("emote", "")) if res.get("ok", false) else "")
+		return
+	if method == "request_throw_ready":
+		if res.get("ok", false) and bool(res.get("on", false)):
+			_begin_motion(s, "throw")
+			s["motion_len"] = ActionMotions.duration("throw", REMOTE_S)
+			s["raised"] = 0.0
+		else:
+			_lower(s)
+		return
+	if method == "request_throw" and not res.get("ok", false):
+		_lower(s)
+		return
+	if method == "request_throw" and str(res.get("action", "")) == "throw":
+		_let_fly(s)
 		return
 	var kind: String = KIND_OF.get(method, "swing")
 	var held := str(s.get("held", ""))
@@ -208,7 +261,33 @@ func act(pid: int, method: String, res: Dictionary = {}) -> void:
 	s["motion_len"] = ActionMotions.duration(motion, REMOTE_S)
 
 
+## Their arm, drawn back or about to be, throws: on from the wait, or from
+## there when the raise never arrived. The hand is empty as it follows through.
+func _let_fly(s: Dictionary) -> void:
+	if not s.has("raised"):
+		_begin_motion(s, "throw")
+		s["motion_len"] = ActionMotions.duration("throw", REMOTE_S)
+		s["motion_t"] = float(ActionMotions.throw_windup()["hold"])
+	s.erase("raised")
+	s["loosed"] = true
+	var hand := _hand(s["node"])
+	if hand != null:
+		hand.visible = false
+
+
+## A raised throw let go of without throwing.
+func _lower(s: Dictionary) -> void:
+	if not s.has("raised"):
+		return
+	var model := (s["node"] as Node3D).get_node_or_null("PlayerModel") as Node3D
+	s["motion_from"] = ActionMotions.capture_pose(model)
+	s["motion"] = ""
+	s.erase("raised")
+
+
 func _begin_motion(s: Dictionary, motion: String) -> void:
+	s.erase("raised")
+	_show_hand(s)
 	var model := (s["node"] as Node3D).get_node_or_null("PlayerModel") as Node3D
 	if str(s.get("motion", "")) != "":
 		s["motion_from"] = ActionMotions.capture_pose(model)
@@ -231,6 +310,14 @@ func _emote(s: Dictionary, id: String) -> void:
 		says.text = Emotes.says(id)
 		says.visible = true
 		says.set_meta("until_s", s["motion_len"])
+
+
+static func _show_hand(s: Dictionary) -> void:
+	if s.has("loosed"):
+		s.erase("loosed")
+		var hand := _hand(s["node"])
+		if hand != null:
+			hand.visible = true
 
 
 ## What the player is doing now (an emote), under their name until it ends.
@@ -270,20 +357,41 @@ func _step_motion(s: Dictionary, delta: float, at: Vector3, asleep := false) -> 
 		var seated := int(pd.get("boat", -1)) >= 0   # sitting in a dugout canoe (Canoes)
 		var r := PlayerRig.step(s["rig"], at, delta, _near_fire(at), _deep(at) and not seated, bool(pd.get("sneak", false)), climb, seated)
 		base = r["pose"]
+		if bool(pd.get("guard", false)):
+			base = _guard_pose(base)
 		tilt = r["tilt"]
 	var motion := str(s.get("motion", ""))
+	var leave: Array = []
 	if motion != "":
 		var t: float = float(s.get("motion_t", 0.0)) + delta / maxf(0.05, float(s.get("motion_len", 0.5)))
+		if s.has("raised"):
+			t = minf(t, float(ActionMotions.throw_windup()["hold"]))
+			# Gone from their hand with no throw heard of: stop waiting.
+			s["raised"] = 0.0 if Hunting.can_throw(str(s.get("held", ""))) else float(s["raised"]) + delta
+			if float(s["raised"]) > RAISED_LOST_S:
+				_lower(s)
 		s["motion_t"] = t
-		if t >= 1.0:
+		if t >= 1.0 or str(s.get("motion", "")) == "":
 			s["motion"] = ""
 			motion = ""
+			_show_hand(s)
+		elif motion == "throw" and s.has("rig") and float((s["rig"] as Dictionary).get("speed", 0.0)) > 0.4:
+			leave = LEGS   # walking with the spear raised
 	var length := float(s.get("motion_len", 0.5))
 	var w := ActionMotions.transition_weight(float(s.get("motion_t", 0.0)) * length, length) if motion != "" else 1.0
-	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w)
+	ActionMotions.pose(model, motion, float(s.get("motion_t", 0.0)), base, s.get("motion_from", {}), w, leave)
 	if w >= 1.0:
 		s.erase("motion_from")
 	return tilt
+
+
+## The stance with the shield arm raised (data/motions.json "fp_guard" tp).
+static func _guard_pose(base: Dictionary) -> Dictionary:
+	var out := base.duplicate()
+	var tp: Dictionary = (GameData.motions().get("fp_guard", {}) as Dictionary).get("tp", {})
+	for j in tp:
+		out[j] = FpHands._v(tp[j], out.get(j, Vector3.ZERO))
+	return out
 
 
 ## A burning fire close enough to sit by (PlayerRig's fire_m).

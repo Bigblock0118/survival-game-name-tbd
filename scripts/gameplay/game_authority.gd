@@ -50,6 +50,7 @@ var dams := {}         # dam id -> pool record (Dams)
 var dam_checks := {}   # block column Vector2i -> game hour its water is looked at for a new dam (Dams)
 var dam_next := 1
 var floated_until := -1.0  # game hour floating items were last stepped (FloatingItems)
+var ice_holes := {}   # where ice broke under someone, column -> game hour (ThinIce)
 var surge := {}   # storm surge walks per player and where its water lies (StormSurge; not saved)
 var _settle_accum := 0.0
 var _cure_accum := 0.0
@@ -62,7 +63,7 @@ const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass ste
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
 const ENSURE_AHEAD_M := 128.0    # a region still being made within keep_m + this (+ URGENT_AHEAD_M) of a player makes the frame budget urgent; a world's start makes at once only the view's regions (WorldStart.start_reach)
 const ENSURE_NOW_M := 96.0       # while playing, only a region within this of a player is made at once (VoxelWorld.ensure_regions_near); further out a late one is waited for
-const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
+const REGION_AHEAD_M := 512.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near; Block, question 3450)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
 const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
 const REGION_CHECK_S := 1.0      # seconds between looks at which regions to make in the background
@@ -105,6 +106,8 @@ var now_ms: Callable = func() -> int: return Time.get_ticks_msec()
 func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world = w
 	entities = e
+	entities.clock = c
+	entities.world = w
 	clock = c
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
@@ -203,9 +206,9 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Lifting.speed_mult(self, pid) \
-		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
-		* SoftGround.walk_mult(world, players[pid]["pos"])
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Draft.leader_mult(self, pid) * Lifting.speed_mult(self, pid) \
+		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) * Blizzards.walk_mult(self, pid) \
+		* SoftGround.walk_mult(world, players[pid]["pos"]) * Guard.walk_mult(self, pid)
 
 
 ## The player took hold of a rope ladder or let go (Climbing; Block,
@@ -232,6 +235,12 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 		return {"ok": false}
 	players[pid]["sneak"] = on
 	return {"ok": true, "action": "sneak", "sneak": on}
+
+
+## The shield in the off-hand raised or lowered (right click held; Guard,
+## Kyle, 2026-12-28).
+func request_guard(pid: int, on: bool) -> Dictionary:
+	return Guard.set_up(self, pid, on)
 
 
 ## PvP on or off for this world (Kyle, 2026-12-28; Pvp): the host's switch in
@@ -298,7 +307,7 @@ func can_sprint(pid: int) -> bool:
 func give_stack(pid: int, st: Dictionary) -> int:
 	var n := Inventory.add(inventory(pid), st)
 	if n > 0:
-		TechTree.learn(self, pid, str(st["item"]))   # opens its branches in the guide's tech tree (Kyle)
+		TechTree.learn(self, pid, str(st["item"]), st)   # opens its branches in the guide's tech tree (Kyle)
 		inventory_changed.emit(pid)
 	return n
 
@@ -411,7 +420,7 @@ func _rate_ok(pid: int, swing_seconds: float) -> bool:
 	var now: int = now_ms.call()
 	var last: int = players[pid]["last_swing"]
 	# Co-op clients get more slack ("rate_slack"): their swings arrive with network jitter.
-	if now - last < int(swing_seconds * Jimbo.work_mult(self, pid) * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
+	if now - last < int(swing_seconds * Jimbo.work_mult(self, pid) * Frostbite.work_mult(vitals(pid)) * 1000.0 * float(players[pid].get("rate_slack", 0.9))):
 		return false
 	players[pid]["last_swing"] = now
 	# A swing is work: it counts as full exertion for a couple of game minutes.
@@ -444,7 +453,7 @@ static func block_of(mc: Vector3i) -> Vector3i:
 ## Seconds the client should wait between swings at this target, with the
 ## held tool (or bare hands when `hand` is true: the E scoop).
 func swing_seconds(pid: int, target: Dictionary, hand := false) -> float:
-	return _swing_seconds_base(pid, target, hand) * Jimbo.work_mult(self, pid)   # the F6 Jimbo debuff (Block, 2026-12-23)
+	return _swing_seconds_base(pid, target, hand) * Jimbo.work_mult(self, pid) * Frostbite.work_mult(vitals(pid))   # the F6 Jimbo debuff (Block, 2026-12-23); cold hands (Kyle, 2026-12-28)
 
 
 func _swing_seconds_base(pid: int, target: Dictionary, hand: bool) -> float:
@@ -562,7 +571,7 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			var busy := Hands.swing_reason(self, pid, ht[0], entities.get_entity(int(target["id"])))
 			if busy != "":
 				return _fail(pid, busy)
-			return _swing_entity(pid, ht[0], ht[1], int(target["id"]))
+			return _swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target), HandMoves.over_of(target))
 		"voxel":
 			var busy_v := Hands.busy_reason(self, pid, ht[0])
 			if busy_v != "":
@@ -591,6 +600,12 @@ func request_thrust(pid: int, dir: Vector3) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
 	return Thrust.thrust(self, pid, dir)
+
+
+## The throwing arm drawn back (on) or lowered again, for others to see
+## (ThrowWindup). Changes nothing in the world.
+func request_throw_ready(pid: int, on: bool) -> Dictionary:
+	return ThrowWindup.ready(self, pid, on)
 
 
 ## Throw the held throwing stick or spear along `dir` (right click with
@@ -718,6 +733,7 @@ func tick(delta: float) -> void:
 	var t := Time.get_ticks_usec()   # FrameTimes laps: the F10 report's breakdown
 	if clock != null:
 		Ice.refresh(world, clock.hours)
+		world.ice_holes = ice_holes
 	if wildlife:
 		var ta := Time.get_ticks_usec()
 		_animal_accum += delta
@@ -755,7 +771,7 @@ func tick(delta: float) -> void:
 		var pts: Array = []
 		for pid in players:
 			pts.append(players[pid]["pos"])
-		world.unload_far(pts)
+		world.unload_far(pts + Arrivals.points(self))   # nor round where a joined player is held (Arrivals)
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
 		world.ensure_regions_near(pts, ENSURE_NOW_M)
@@ -772,10 +788,14 @@ func tick(delta: float) -> void:
 		for pid in players:
 			rpts.append(players[pid]["pos"])
 			rahead.append(region_ahead(pid, _region_accum))
+		for at in Arrivals.points(self):   # where a joined player is held is made first (Arrivals)
+			rpts.append(at)
+			rahead.append(at)
 		_region_accum = 0.0
 		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	var pts_now := step_background_land()
+	Arrivals.step(self)   # a held joined player taken where they went once the land there is made
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
 	var tb := Time.get_ticks_usec()
 	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
@@ -794,11 +814,13 @@ func tick(delta: float) -> void:
 	Mining.step(self)   # roofs that were warned come down (Block, question 600)
 	t = FrameTimes.lap("tick: water flow, dams, mining", t)
 	FloatingItems.step_all(self)
+	Smithing.step(self)   # metal heating in fires, and its glow (Block, 2026-12-28)
 	Maps.step_live(self)
 	ProspectFinds.step(self)   # finds shown to companions beside you (Block, question 95504)
 	Seines.step_all(self)   # held seine ends follow their haulers (Kyle, 2026-12-24)
 	t = FrameTimes.lap("tick: floating items, live map", t)
 	StormSurge.step(self)   # storm surges over low shores (Kyle, questions 4804 to 4806)
+	ThinIce.step(self, delta)   # ice cracking under players (Kyle, 2026-12-28)
 	t = FrameTimes.lap("tick: storm surge", t)
 	if _settle_next.is_empty():
 		_settle_accum = 0.0
@@ -825,7 +847,7 @@ func settle_wave() -> int:
 	return Settling.wave(self)
 
 
-func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
+func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1, over := false) -> Dictionary:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return _fail(pid, "")
@@ -833,7 +855,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 	if not _in_reach(pid, near_pt):
 		return _fail(pid, "Too far away.")
 	if e["type"] == "workpiece":
-		return Workpieces.swing(self, pid, id)
+		return Workpieces.swing(self, pid, id, spot, over)
 	if e["type"] == "fire":
 		return Fires.drill(self, pid, id, e, tool_id, q)
 	if e["type"] == "vessel":
@@ -904,6 +926,13 @@ func request_trade(pid: int, id: int, give: Array, take: Array) -> Dictionary:
 	return Settlements.trade(self, pid, id, give, take)
 
 
+## Leave an order with a band's smith (Smithies): `kind` "cast" an item id or
+## "mend" the tool at an inventory address (`key` its snapshot), paid for with
+## `give` as in request_trade.
+func request_smith_order(pid: int, id: int, kind: String, what: String, key: String, give: Array) -> Dictionary:
+	return Smithies.order(self, pid, id, kind, what, key, give)
+
+
 ## Place one unit from inventory slot `addr` ("" = the selected hotbar slot)
 ## at the aimed face.
 func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
@@ -912,7 +941,13 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 		return full
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
+	if target.get("kind", "") == "entity":
+		var keep := Smithies.hands_off(self, pid, entities.get_entity(int(target["id"])))
+		if not keep.is_empty():
+			return keep
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if addr != "back:0" and ColdStores.wants(self, pid, st, target):
+		return ColdStores.pack(self, pid, int(target["id"]))   # snow into a pit or cellar (question 4303)
 	if st == null and RightClick.target_type(self, target) == "fire":
 		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:
@@ -1158,6 +1193,19 @@ func request_board(pid: int, on: bool) -> Dictionary:
 	return Canoes.board(self, pid, on)
 
 
+## Step out of a treadwheel (Space; Treadwheels.tread). E steps in.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	return Treadwheels.tread(self, pid, on)
+
+
+## Hold right click on grindstone `id` with a worn tool selected: one stroke
+## of grinding its edge (Grindstones; Block, question 101917).
+func request_grind(pid: int, id: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Grindstones.grind(self, pid, id)
+
+
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
 ## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
 func request_paddle(pid: int, on: bool) -> Dictionary:
@@ -1216,13 +1264,20 @@ func request_craft_take_back(pid: int, id: int) -> Dictionary:
 
 
 ## Hold R with one part in each hand (a head and a haft): one swing of the
-## recipe that joins them, worked in the hands (HandAssembly).
-func request_hand_work(pid: int) -> Dictionary:
-	return HandAssembly.work(self, pid)
+## recipe that joins them, worked in the hands (HandAssembly). `spot`: the
+## place on the joint it was aimed at (HandMoves), -1 for the next one.
+func request_hand_work(pid: int, spot := -1) -> Dictionary:
+	return HandAssembly.work(self, pid, spot)
 
 
 func request_hand_take_apart(pid: int) -> Dictionary:
 	return HandAssembly.take_apart(self, pid)
+
+
+## Mend a worn or carried garment with an awl, thread and matching patch (Mending).
+## Empty `addr` picks the most worn mendable garment.
+func request_mend(pid: int, addr := "") -> Dictionary:
+	return Mending.mend(self, pid, addr)
 
 
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
@@ -1293,6 +1348,12 @@ func debug_strand_whale(pid: int) -> void:
 	Strandings.debug_strand(self, pid)
 
 
+## Debug (F6, asked for by Kyle, 2026-12-28, testing crabs): an edible crab
+## on the sea bed near the player, where one could live.
+func debug_spawn_crab(pid: int) -> void:
+	Animals.debug_spawn_near(self, pid, "edible_crab")
+
+
 ## Debug (F6, asked for by Block, 2026-12-23, a playtest joke): switch the
 ## Jimbo debuff on or off for every player with "jimbo" in their name. Host
 ## only; shared with co-op clients through NetSync's shared state; saved with
@@ -1318,7 +1379,7 @@ func to_save() -> Dictionary:
 		"flow_pending": WaterFlow.pending_to_save(self), "dam_checks": Dams.checks_to_save(dam_checks), "lightning": Lightning.to_save(self),
 		"floated_until": floated_until, "away": away.duplicate(true), "beams": beams.duplicate(true),
 		"cell_cured": cell_cured.duplicate(), "cure_total": cure_total, "one_life": OneLife.to_save(self),
-		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self)}
+		"stocks": WildStocks.to_save(self), "settlements": Settlements.to_save(self), "jimbo": Jimbo.to_save(self), "pvp": Pvp.to_save(self), "ice_holes": ice_holes.duplicate()}
 
 
 func from_save(d: Dictionary) -> void:
@@ -1344,6 +1405,7 @@ func from_save(d: Dictionary) -> void:
 	Settlements.from_save(self, d.get("settlements"))
 	Jimbo.from_save(self, d.get("jimbo"))   # saves from before question 2901 load with it off (no save version bump)
 	Pvp.from_save(self, d.get("pvp"))   # saves from before PvP load with it off (no save version bump)
+	ice_holes = ThinIce.from_save(d.get("ice_holes"))   # saves from before thin ice have none (no save version bump)
 	world.take_edits()
 	_settle_next = {}
 	for p in players.values() + away.values():
@@ -1484,6 +1546,9 @@ func step_background_land() -> Array:
 	var here: Array = []
 	for pid in players:
 		here.append(players[pid]["pos"])
+	for at in Arrivals.points(self):   # a held joined player's land is pressing too (Arrivals)
+		pts_now.append(at)
+		here.append(at)
 	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
 		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
 	var tb := Time.get_ticks_usec()

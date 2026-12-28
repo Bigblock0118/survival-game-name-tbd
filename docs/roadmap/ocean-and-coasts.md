@@ -105,6 +105,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
       Kyle asked for seals now (2026-12-24), so question 3043's seals are on every coast rather than waiting for Block's shore biomes; when the rocky shore biome comes, seals can be drawn to it.
    How it works is in `docs/design/sea-animals.md`; open questions 4700 to 4709 in `docs/questions/q4700-sea-animals.md` and 93731 to 93736 in `docs/questions/q93730-seals.md`.
    3. Animals that hurt you (jellyfish, weever, stingray, conger eel, orca): first draft on main (pull request 807), built on pull request 776 for the orca's surfacing; next: Kyle looks at the pictures and tries it on his graphics card.
+      Jellyfish made hard to see from above and kept under the falling tide (asked for by Kyle, 2026-12-28): first draft on main (pull request 1137, carrying Kyle's pull request 1109).
       How it works is in `docs/design/sea-dangers.md`; open questions 5110 to 5114 in `docs/questions/q5110-sea-dangers.md`.
 7. **Cold water shock (asked for by Kyle, 2026-12-24): first draft on main (pull request 784).**
    The sea's and fresh water's temperature follows the season and latitude, cold shock cuts your breath in the first moments, a long cold swim numbs your arms so you can't climb a bank, and wet clothes keep a little warmth but drag.
@@ -129,6 +130,9 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    The six first-draft choices are Claude's recommended picks, taken for Kyle by the project's coordinator, to be changed after a playtest if he wants (question 4900); Kyle approved the pictures of both boats ("Looks good", 2026-12-24).
    Built: the log raft (four to six logs lashed with rope, two aboard, never rolls, washed over in a storm), the hide boat (rawhide over bent rods, three aboard, rides storm waves better, greased again with fat), seats for a crew who paddle with the steerer, the still star and the Plough and W turning round it read with I, and coasts and islands seen from a boat drawn on the live map.
    How it works is in `docs/design/rafts-and-hide-boats.md` and `docs/design/finding-the-way.md`; open questions 4900 to 4908 in `docs/questions/q4900-boats-and-navigation.md`.
+   **River travel (asked for by Kyle, 2026-12-28, picking "River travel: the current carries your raft or canoe downstream, all the way to the sea"):** first draft on main (pull request 1086).
+   A drifting boat swings bow first, glides over small still pools, rides down rapids, and is rolled by them when it lies across the current; a waterfall is heard first and throws you and your load out (`RiverRuns`, `docs/design/canoes.md`).
+   Next: Kyle tries a long trip once the longer rivers that reach the sea (pull request 1083) are on main; open questions 108601 to 108603 (`docs/questions/q108600-river-travel.md`).
    Kyle's first try in the game (2026-12-26): dragging a boat goes on Shift+E with no panel open, since the panel kept him from walking ("should be hold shift and e to drag it"; decided by Kyle); the hide boat was "very slow" and its turns "very snapy", so it paddles faster and swings into turns, and the boat you steer is drawn at your own heading each frame (built).
    Next: Kyle tries those fixes, then islands on old bark maps once pull request 627 is on main.
 7. **A deep open sea (asked for by Kyle, 2026-12-23: "make the open sea way deeper"): first draft on main (pull request 952, carrying Kyle's pull request 663; merged on Block's word, 2026-12-27).**
@@ -138,6 +142,10 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    New worlds only (the save version changes).
    Open questions 3831 to 3833 in `docs/questions/q3830-deep-sea.md`.
    Block looked at graphics card pictures before it merged; how deep water looks from above and under it is question 3832, open for Kyle.
+8. **Small life of the beaches and tide pools (asked for by Kyle, 2026-12-28: "can we add small fish to the beaches minnows and stuff like that", "also hemit crabs in the tide pools"): first draft on main (pull request 1103).**
+   Shoals of sand eels and sticklebacks and single sand gobies in the shallows off the beaches, and hermit crabs in the tide pools.
+   Minnows themselves are fresh-water fish and already live in the streams, so these are the shore fish that fill their place.
+   How it works is in `docs/design/shore-life.md`.
 
 ## What it costs
 
@@ -153,9 +161,20 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Murky sea water (asked for by Kyle, 2026-12-24: "the ocean is way too clean looking and easy to see through"; he chose the darkness shown in before and after pictures): grey-green shallows, the bed gone within a few metres, dark over deep water, lakes and rivers unchanged; first draft on main (pull request 683), with a gentle swell on a calm sea (decided by Kyle); Kyle saw it on his graphics card ("looks good", "trees look better and so does water").
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
 - Rock shelves with tide pools (asked for by Kyle, 2026-12-24, question 4957): about 30% of the low coast is bare rock with pools of sea water that keep their water at low tide, holding weed and shore crabs; first draft on main (pull request 810) (`TidePools`, `docs/design/sea.md`).
+  They stay full at every low tide, also after a fast trip or beside a cliff, where they were drawn empty (asked for by Kyle, 2026-12-28): first draft on main (pull request 1046), seen on Kyle's graphics card and passed (2026-12-28).
   Low sea cliffs on part of the rocky shore, with sea caves at high-water level that the tide floods (question 4957; the low cliffs were the coordinator's pick for Kyle while he slept, 2026-12-24, not yet seen by Kyle): first draft in the same pull request.
   Nest ledges for bird cliffs (question 4956) come in their own pull request, after the sea stacks (pull request 659).
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
 - Waves on the deep sea (Kyle, 2026-12-23): first draft on main (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
   Next step: Kyle looks at the bigger storm sea (2026-12-26) on his PC, then checks questions 3802 to 3805 (`docs/questions/q3800-sea-waves.md`).
+
+## Under water (asked for by Kyle, 2026-12-28)
+
+- **Under water has to look like you are under water (asked for by Kyle, 2026-12-28: "under water needs to look like you are under water").**
+  Before, the view with your head under was the same clear air as above, with a dark lid for the surface.
+  First draft on main (pull request 1049): murky water by kind and depth, the surface seen from below, light rippling over the bed, shafts of sun, drifting specks and bubbles, in rivers, ponds and the sea alike (`docs/design/underwater-view.md`).
+  After the first pictures Kyle asked for murky water in lakes and ponds, blue water in the ocean, and a look of their own for rivers "with flowing water"; built that way.
+  Tried on his graphics card and approved (Kyle, 2026-12-28: "under water looks good").
+  In a river the lines in the water lie along the flow and stay put in the world when you turn your head (asked for by Kyle, 2026-12-28: "when i spin the lines in teh water spin as well they should follow the flow of the water").
+  How far you see and how fast it darkens are tuning numbers, question 104901.
