@@ -1297,6 +1297,12 @@ func _tree_model_xf(e: Dictionary, _mp: String = "") -> Transform3D:
 ## now, behind the loading screen: loaded the first time one came near the
 ## camera, each held that frame for 50-150 ms.
 static func prewarm_models() -> void:
+	ModelCache.begin_batch()
+	var cached_girth := ModelCache.load_tree_girth()
+	if not Engine.has_meta(TreeGirth.POS_META):
+		Engine.set_meta(TreeGirth.POS_META, {})
+	var pos_cache: Dictionary = Engine.get_meta(TreeGirth.POS_META)
+	var new_girth := {}
 	var keys: Array = BlockTextures.model_keys()
 	for i in keys.size():
 		var k := String(keys[i])
@@ -1311,20 +1317,41 @@ static func prewarm_models() -> void:
 				if String(p).begins_with(VoxelItems.PATH):
 					continue   # voxel models are built below
 				if k.begins_with("tree."):
-					ModelMeshes.merged(str(p))
+					var merged_mesh := ModelMeshes.merged(str(p))
+					var sfc := merged_mesh.get_surface_count() if merged_mesh != null else 0
 					for gp in TreeGirth.all_paths(str(p), m.get("girth", [])):
 						LoadProgress.at(0.0)
-						TreeGirth.positions(gp)   # every trunk thickness's points, for the cut and the fall
+						if not pos_cache.has(gp) and cached_girth.has(gp):
+							var saved_pts: Variant = cached_girth[gp]
+							if saved_pts is Array and (saved_pts as Array).size() == sfc and _valid_packed_vec3_list(saved_pts as Array):
+								var typed: Array[PackedVector3Array] = []
+								typed.assign(saved_pts as Array)
+								pos_cache[gp] = typed
+						var pts := TreeGirth.positions(gp)   # every trunk thickness's points, for the cut and the fall
+						if not cached_girth.has(gp) and not pts.is_empty():
+							var plain: Array = []
+							for pv in pts:
+								plain.append(pv)
+							new_girth[gp] = plain
 					if str(p) == str((m["near"] as Array)[0]):
 						TreeBark.profile(str(p))   # the trunk's measure, for sap taps (question 1030)
 				else:
 					ModelMeshes.mesh(str(p))
-	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread
+	ModelCache.store_tree_girth(new_girth)
+	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread (or read from ModelCache)
+	ModelCache.end_batch()
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
 		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
 	FireModels.prewarm()   # the campfire's stages and its flame, smoke and spark pictures (the bug hunt, 2026-12-24)
+
+
+static func _valid_packed_vec3_list(arr: Array) -> bool:
+	for elem in arr:
+		if not (elem is PackedVector3Array):
+			return false
+	return true
 
 
 ## The far views of a tile's pack trees: one MultiMesh of quads per species
