@@ -29,6 +29,8 @@ static func _marks(t) -> void:
 	t.check(is_equal_approx(SlotMarks.waiting(mould), 0.25), "which drains as it dries")
 	mould["dry"] = 1.0
 	t.check(SlotMarks.waiting(mould) < 0.0, "and is gone when bone dry")
+	mould["soak"] = 0.5
+	t.check(is_equal_approx(SlotMarks.waiting(mould), 0.5), "rain on it brings the bar back")
 	var hide := Quality.make_stack("red_deer_hide")
 	t.check(SlotMarks.waiting(hide) < 0.0, "a hide that was never soaked has no bar")
 	hide["lime_h"] = float(Liming.cfg()["soak_h"]) * 0.5
