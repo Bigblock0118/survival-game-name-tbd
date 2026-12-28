@@ -81,6 +81,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
+	KeyBinds.label(hint, hint.text)   # the keys the player put them on
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 22)
 	outer.add_child(cols)
@@ -166,7 +167,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	store_head.add_child(_lift_off)
 	_board = Button.new()
 	_board.text = "Get in"
-	_board.tooltip_text = "Sit in the canoe and paddle it: W and S paddle, A and D turn, Space gets out."
+	KeyBinds.tooltip(_board, "Sit in the canoe and paddle it: W and S paddle, A and D turn, Space gets out.")
 	_board.focus_mode = Control.FOCUS_NONE
 	_board.pressed.connect(_on_board)
 	store_head.add_child(_board)
@@ -198,7 +199,9 @@ func setup(a: GameAuthority, p: Player) -> void:
 	back_col.add_child(_back_placement)
 	var off_col := VBoxContainer.new()
 	back_row.add_child(off_col)
-	off_col.add_child(_caption("Off-hand (F)"))
+	var off_cap := _caption("")
+	KeyBinds.label(off_cap, "Off-hand (F)")
+	off_col.add_child(off_cap)
 	off_col.add_child(_new_slot("offhand:0"))
 	# The map slot (Block, 2026-12-22): a bark or slab map here is the
 	# minimap and stays with you when you die.
