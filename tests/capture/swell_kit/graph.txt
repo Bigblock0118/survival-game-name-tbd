@@ -1,0 +1,8 @@
+[0:v]trim=start_frame=0:end_frame=84,setpts=PTS-STARTPTS[calm];
+[1:v]split[t1][t2];[t1]trim=start_frame=0:end_frame=48,setpts=PTS-STARTPTS[ta];[t2]trim=start_frame=50:end_frame=144,setpts=PTS-STARTPTS[tb];[ta][tb]xfade=transition=fade:duration=0.791667:offset=1.208333[tide];
+[2:v]trim=start_frame=0:end_frame=108,setpts=PTS-STARTPTS[swell];
+[3:v]trim=start_frame=36:end_frame=120,setpts=PTS-STARTPTS[storm];
+[4:v]split[r1][r2];[r1]trim=start_frame=30:end_frame=78,setpts=PTS-STARTPTS[ra];[r2]trim=start_frame=81:end_frame=126,setpts=PTS-STARTPTS[rb];[ra][rb]xfade=transition=fade:duration=0.791667:offset=1.208333[rocks];
+[5:v]split=3[i1][i2][i3];[i1]trim=start_frame=5:end_frame=50,setpts=PTS-STARTPTS[ia];[i2]trim=start_frame=52:end_frame=88,setpts=PTS-STARTPTS[ib];[i3]trim=start_frame=92:end_frame=116,setpts=PTS-STARTPTS[ic];[ia][ib]xfade=transition=fade:duration=0.5:offset=1.375[iab];[iab][ic]xfade=transition=fade:duration=0.5:offset=2.375,fade=t=out:st=2.95:d=0.4:color=0x080C11[islets];
+[6:v]trim=duration=3,setpts=PTS-STARTPTS,format=yuvj420p,fade=t=in:st=0:d=0.5:color=0x080C11,fade=t=out:st=2.5:d=0.5[logo];
+[calm][tide][swell][storm][rocks][islets][logo]concat=n=7:v=1:a=0,scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p[v]
