@@ -1398,6 +1398,7 @@ func _draw_highlight() -> void:
 		elif not e.is_empty():
 			_box(EntityManager.aabb_of(e).grow(0.02), col)
 	_hl_mesh.surface_end()
+	RockMark.draw(_hl_mesh, authority, player_id, target)
 
 
 ## The aimed cell of a workpiece: white when it can be struck now (on the

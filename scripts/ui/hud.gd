@@ -1044,6 +1044,11 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_actions.visible = not actions.is_empty()
 
 
+## Is the box under the crosshair up?
+func target_shown() -> bool:
+	return _target_box.visible
+
+
 ## The next-step hint in the tips box, top right ("" hides it).
 func set_hint(text: String) -> void:
 	text = PadPrompts.words(text)   # keys named as the pad's buttons while it is in use

@@ -10,5 +10,5 @@ Three parts were named: joining two parts in the hands should be discoverable, a
 
 - **Already on main:** cobbles and knapping stones are one item (pull request 870), and a hard cobble is struck on rock in the hand with no list (pull request 1050).
 - **Partly built:** the join cue, the faint part on a ground piece and the work spot on rock are on branch `claude/project-thread-64t4ic`.
-  Next step: Block looks at the pictures.
+  Pull request 1144. Next step: Block looks at the pictures and answers questions 114401 and 114402 ([`q114400-craft-cues.md`](../questions/q114400-craft-cues.md)).
 - **Not built:** dragging one part onto another in the inventory, which waits for the inventory screen work (pull request 1129).

@@ -20,6 +20,8 @@ static func with_context(c: HintCtx, box: Array, dir: Vector3) -> Array:
 			var rid := HandAssembly.match_recipe(c.authority, c.pid)
 			if rid in ["arrow", "dart"]:
 				hand_line = "Continue the " + rid
+	if hand_line == "" and box[0] != "" and ProgressHints.on():
+		hand_line = str(JoinPartner.find(c.authority, c.pid).get("words", ""))
 	if hand_line != "":
 		if box[0] == "":
 			box = ["In your hands", "", []]
