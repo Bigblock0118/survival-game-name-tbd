@@ -4,31 +4,26 @@ extends RefCounted
 ## 2026-12-19, "make crafting choices quicker"). One place for every list
 ## that picks a recipe (the crafting panel, the in-world pick list), so they
 ## all agree:
-## - the held tool and the stock narrow the list: with a cutting tool in hand
-##   a stick offers what starts with carving (and what needs only hands); the
-##   rest is one "show all" away (`visible_entries`);
-## - what can be made right now comes first; what lacks parts, a tool, the
-##   right surface or dry wood comes last, greyed, saying what is missing;
-## - each of the two runs earliest first: in order of when it can be made, by
-##   the making steps from bare hands (`CraftOrder`; Block, 2026-12-25);
+## - everything the stock can become is listed, earliest first, by the making
+##   steps from bare hands (`CraftOrder`; Block, 2026-12-25). What can be made
+##   right now is marked ready; what lacks parts, a tool, the right surface or
+##   dry wood keeps its place, greyed, saying what is missing (Block,
+##   2026-12-28: "by CraftOrder progression first (with Ready badges)");
+## - what the held tool starts comes to the top and is marked, and nothing is
+##   hidden for it (Block, 2026-12-28; before, it hid the rest);
 ## - the last thing the player chose from this stock is remembered (player
 ##   dict "craft_last", by stock item id) and comes first, and laying the same
 ##   stock again chooses it straight away (Workpieces.place);
 ## - a long list opens on goal tiles (Tools, Hunting and traps, ...) and shows a
 ##   short list inside the goal picked (`goal_tiles`; Block, 2026-12-26);
-## - long lists get headings for those runs ("Can make now", "Missing
-##   something"), and a few typed letters filter them by name or group
-##   (data/recipes.json "choices");
+## - a few typed letters find a recipe by name or group in a list of more than
+##   ten (`filtered`, `wants_filter`; data/recipes.json "choices");
 ## - `likely` names the craft the crosshair suggests for stock in hand or an
 ##   unchosen workpiece.
 ## Static and UI-free: it reads the authority, never changes it, except
 ## `remember`, which Workpieces calls after a choice went through.
 
 const LAST_KEY := "craft_last"
-const MISSING_GROUP := "Missing something"
-const CHOSEN_GROUP := "Making now"
-const LAST_GROUP := "Last time"
-const READY_GROUP := "Can make now"
 
 
 static func cfg() -> Dictionary:
@@ -96,6 +91,11 @@ static func fits_held(r: Dictionary, tool_id: String) -> bool:
 	return tool_id != ToolDefs.HAND and Crafting.tool_ok(fw, tool_id)
 
 
+## Does the recipe start with work the held tool is for (not work by hand)?
+static func started_by(r: Dictionary, tool_id: String) -> bool:
+	return str(first_work(r).get("tool", "")) != "" and fits_held(r, tool_id)
+
+
 ## Every crafting action the recipe needs a tool for (optional stages left
 ## out): [work dict, ...], one per distinct action and form.
 static func tools_needed(r: Dictionary) -> Array:
@@ -132,14 +132,59 @@ static func carries_tool(a: GameAuthority, pid: int, work: Dictionary, have := {
 	return false
 
 
-## The parts `uses` lacks from what is carried, worded like
-## Workpieces.missing ("1 more cordage").
-static func _parts_missing(uses: Dictionary, have: Dictionary) -> String:
-	var miss := PackedStringArray()
-	for k in uses:
+## What the recipe takes besides the piece itself, with how many are carried:
+## [{"item", "need", "have", "dry", "liquid"}, ...] in the recipe's own order.
+## One place for the pick list's "Takes:" strip and `missing_text`, so both
+## count as the work itself does: liquid honey in a jar is a part, a recipe
+## that needs dry wood counts only dry wood, a stage with alternatives shows
+## the one carried, and a binding glue makes needless is left out once glue is
+## carried. `have`: carried(), when a whole list is being worked out.
+static func needs(a: GameAuthority, pid: int, rid: String, have := {}) -> Array:
+	var r := GameData.recipe(rid)
+	if r.is_empty():
+		return []
+	if have.is_empty():
+		have = carried(a, pid)
+	var uses := {}
+	if Crafting.is_steps(r):
+		var glued := Workpieces.glue_carried(a, pid, r)   # glued, a flake's handle needs no binding (Block, 2026-12-25)
+		for sg in Crafting.stages(r):
+			if bool(sg.get("optional", false)) or (glued and bool(sg.get("unless_glued", false))):
+				continue
+			var su: Dictionary = Workpieces.stage_variant(a, pid, sg).get("uses", {})
+			for k in su:
+				uses[k] = int(uses.get(k, 0)) + int(su[k])
+	else:
+		uses = Crafting.all_uses(r)
+	var dry := bool(r.get("dry_wood", false))
+	var out := []
+	for k: String in uses:
 		var n := int(have.get(k, 0))
-		if n < int(uses[k]):
-			miss.append("%d more %s" % [int(uses[k]) - n, ItemDefs.item_name(str(k)).to_lower()])
+		var liquid := LiquidUses.is_use(k)
+		if liquid:
+			n = LiquidUses.count(a, pid, k)
+		elif dry:
+			n = Workpieces._count_dry(a, pid, k)
+		out.append({"item": k, "need": int(uses[k]), "have": n, "dry": dry and not liquid and Workpieces._is_wood(k), "liquid": liquid})
+	return out
+
+
+## A part's name as `needs` lists it: "Dry stick", "Honey (poured from a container)".
+static func need_name(n: Dictionary) -> String:
+	if bool(n["liquid"]):
+		var ln := LiquidUses.name_of(str(n["item"]))
+		return "%s (poured from a container)" % (ln.left(1).to_upper() + ln.substr(1))
+	var nm := ItemDefs.item_name(str(n["item"]))
+	return "Dry %s" % nm.to_lower() if bool(n["dry"]) else nm
+
+
+## The parts lacking from a `needs` list, worded like Workpieces.missing
+## ("1 more cordage").
+static func _parts_missing(list: Array) -> String:
+	var miss := PackedStringArray()
+	for n in list:
+		if int(n["have"]) < int(n["need"]):
+			miss.append("%d more %s" % [int(n["need"]) - int(n["have"]), need_name(n).to_lower()])
 	return ", ".join(miss)
 
 
@@ -168,8 +213,7 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 	var dry := bool(r.get("dry_wood", false))
 	if dry and not Fires.stack_dry(src):
 		bits.append("dry %s" % ItemDefs.item_name(str(src["item"])).to_lower())
-	var uses := Crafting.all_uses(r, Workpieces.glue_carried(a, pid, r))   # glued, a flake's handle needs no binding (Block, 2026-12-25)
-	var parts := Workpieces.missing(a, pid, uses, dry) if dry else _parts_missing(uses, have)
+	var parts := _parts_missing(needs(a, pid, rid, have))
 	if parts != "":
 		bits.append(parts)
 	for w in tools_needed(r):
@@ -179,8 +223,8 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 
 
 ## Can the recipe be chosen for this piece at all (Crafting.choose's own
-## rules: not once other work started, the right surface, a worn edge to
-## re-edge, dry wood)? Missing parts and tools don't stop a choice: they can
+## rules: not once other work started, the right surface, stone hard enough, a
+## worn edge to re-edge, dry wood)? Missing parts and tools don't stop a choice: they can
 ## be fetched while the piece waits (open question 831).
 static func choosable(e: Dictionary, rid: String) -> bool:
 	var r := GameData.recipe(rid)
@@ -190,6 +234,8 @@ static func choosable(e: Dictionary, rid: String) -> bool:
 		return false   # joined in the hands (Block, 2026-12-26)
 	if not (r.get("surfaces", {}) as Dictionary).has(str(e.get("surface", ""))):
 		return false
+	if Crafting.stone_refusal(r, e["src"]) != "":
+		return false   # too soft a stone (Block, 2026-12-25)
 	if r.get("kind", "") == "repair" and Durability.fraction(e["src"]) >= 0.999:
 		return false
 	return not (bool(r.get("dry_wood", false)) and not Fires.stack_dry(e["src"]))
@@ -212,11 +258,11 @@ static func remember(a: GameAuthority, pid: int, item_id: String, rid: String) -
 
 
 ## Every recipe the workpiece's stock can become, as rows in display order:
-## {rid, name, group, kind, ready, why, fits_held, last, chosen, locked,
-## choosable, step, output}.
-## Ready ones first (the remembered pick at the very top), then the rest,
-## each earliest first (`step`, CraftOrder). `locked`: work has started on
-## another recipe.
+## {rid, name, group, kind, ready, why, fits_held, by_tool, last, chosen,
+## locked, choosable, step, output}. What is being made first, then the
+## remembered pick, then what the held tool starts (`by_tool`), then the rest,
+## each earliest first (`step`, CraftOrder; Block, 2026-12-28). `locked`: work
+## has started on another recipe.
 static func entries(a: GameAuthority, pid: int, e: Dictionary, ready_only := false) -> Array:
 	if e.is_empty():
 		return []
@@ -238,9 +284,10 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary, ready_only := fal
 		if ready_only and why != "":
 			n += 1
 			continue
+		var can := choosable(e, rid)
 		out.append({"rid": rid, "name": str(r["name"]), "group": group_of(rid), "kind": str(r["kind"]),
-			"ready": why == "", "why": why, "fits_held": fits_held(r, tool_id), "last": rid == last,
-			"chosen": rid == cur, "locked": started and rid != cur, "choosable": choosable(e, rid), "order": n,
+			"ready": why == "", "why": why, "fits_held": fits_held(r, tool_id), "by_tool": can and started_by(r, tool_id), "last": rid == last,
+			"chosen": rid == cur, "locked": started and rid != cur, "choosable": can, "order": n,
 			"step": CraftOrder.recipe_step(rid), "stage": CraftOrder.stage_rank(str(r.get("output", ""))),
 			"output": str(r.get("output", ""))})
 		n += 1
@@ -248,27 +295,14 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary, ready_only := fal
 	return out
 
 
-## Where a row is listed: what is being made, the remembered pick, "Can
-## make now", or "Missing something".
-static func shown_group(x: Dictionary) -> String:
-	if bool(x["chosen"]):
-		return CHOSEN_GROUP
-	if not bool(x["ready"]):
-		return MISSING_GROUP
-	if bool(x["last"]):
-		return LAST_GROUP
-	return READY_GROUP
-
-
+## The runs of a list: what is being made, the remembered pick, what the held
+## tool starts, the rest.
 static func _rank(x: Dictionary) -> int:
-	match shown_group(x):
-		CHOSEN_GROUP:
-			return -2
-		LAST_GROUP:
-			return -1
-		MISSING_GROUP:
-			return 1
-	return 0
+	if bool(x["chosen"]):
+		return 0
+	if bool(x["last"]):
+		return 1
+	return 2 if bool(x["by_tool"]) else 3
 
 
 ## In order of when it can be made (Block, 2026-12-25): fewer making steps
@@ -306,39 +340,10 @@ static func matches(x: Dictionary, filter: String) -> bool:
 	return true
 
 
-## The rows to show: filtered by typed letters, or else by the held tool
-## (unless `show_all`, nothing fits, or the hand is empty). Returns
-## {"rows": [...], "hidden": n} where rows mix entries with heading rows
-## {"heading": name} once the list is long (data "group_min").
-static func visible_entries(all: Array, tool_id: String, filter := "", show_all := false) -> Dictionary:
-	var shown := []
-	var hidden := 0
-	var typed := filter.strip_edges() != ""
-	var any_fit := false
-	for x in all:
-		if bool(x["fits_held"]) and bool(x["ready"]):
-			any_fit = true
-	var narrow := not typed and not show_all and any_fit and tool_id != ToolDefs.HAND
-	for x in all:
-		if typed and not matches(x, filter):
-			continue
-		if narrow and not bool(x["fits_held"]) and not bool(x["chosen"]):
-			hidden += 1
-			continue
-		shown.append(x)
-	var rows := []
-	var headings := shown.size() >= int(cfg().get("group_min", 8))
-	var some_ready := shown.any(func(x): return shown_group(x) != MISSING_GROUP)
-	var last_group := ""
-	for x in shown:
-		var g := shown_group(x)
-		# Headings on a long list; on a short one only the line above what
-		# can't be made yet (and none when nothing can).
-		if g != last_group and (headings or (g == MISSING_GROUP and some_ready)):
-			rows.append({"heading": g})
-		last_group = g
-		rows.append(x)
-	return {"rows": rows, "hidden": hidden}
+## The entries typed letters find, over every goal, order kept (all of them
+## when nothing is typed).
+static func filtered(all: Array, text: String) -> Array:
+	return all.filter(func(x): return matches(x, text))
 
 
 ## The goal a recipe belongs to: its group, as the goal tiles name it.
@@ -357,16 +362,17 @@ static func in_goal(all: Array, goal: String) -> Array:
 ## the pick list "needs a more user friendly way to pick what to craft",
 ## since any one order only suits one point in progression): one per goal
 ## that has rows, in the data's group order, then "Everything", as
-## [{goal, ready, later, names, out}]. `ready` and `later` count the rows the
-## goal's own list would show (the held tool narrows each goal by itself, as
-## `visible_entries` does), `names` are the first few things it can make now,
-## `out` is the item whose picture stands for the goal (the earliest
-## ready one, else the earliest). Empty when a short list needs no tiles
-## (under data "goal_min" rows or only one goal), or when work has started
-## on one recipe: the whole list is then shown at once, as before.
-static func goal_tiles(all: Array, tool_id: String, show_all := false) -> Array:
+## [{goal, ready, later, names, out}]. `ready` and `later` count the goal's
+## rows, `names` are the first few things it can make now, `out` is the item
+## whose picture stands for the goal (the first ready one, else the first).
+## They stay after a first craft, when laying the stock again has already set
+## it to the last pick (Block, 2026-12-28: "Keep Goal Tiles visible after
+## first craft"). Empty when a short list needs no tiles (under data
+## "goal_min" rows or only one goal), or once work has started on one recipe:
+## the whole list is then shown at once.
+static func goal_tiles(all: Array) -> Array:
 	var min_rows := int(cfg().get("goal_min", 9))
-	if all.size() < min_rows or all.any(func(x): return bool(x["chosen"])):
+	if all.size() < min_rows or all.any(func(x): return bool(x["locked"])):
 		return []
 	var names := []
 	for x in all:
@@ -378,29 +384,34 @@ static func goal_tiles(all: Array, tool_id: String, show_all := false) -> Array:
 	names.sort_custom(func(a, b): return _group_rank(a) < _group_rank(b))
 	var out := []
 	for g in names:
-		out.append(_tile(in_goal(all, g), g, tool_id, show_all))
-	out.append(_tile(all, "", tool_id, show_all))
+		out.append(_tile(in_goal(all, g), g))
+	out.append(_tile(all, ""))
 	return out
 
 
-static func _tile(part: Array, goal: String, tool_id: String, show_all: bool) -> Dictionary:
-	var shown: Array = visible_entries(part, tool_id, "", show_all)["rows"].filter(func(x): return not x.has("heading"))
+static func _tile(part: Array, goal: String) -> Dictionary:
 	var ready := 0
-	var first_ready := {}
-	var first := {}
+	var pic := {}
 	var names := []
-	for x in shown:
-		if first.is_empty():
-			first = x
+	for x in part:
 		if bool(x["ready"]):
+			if ready == 0:
+				pic = x
 			ready += 1
-			if first_ready.is_empty():
-				first_ready = x
 			if names.size() < 3:
 				names.append(str(x["name"]))
-	var pic: Dictionary = first_ready if not first_ready.is_empty() else first
-	return {"goal": goal, "ready": ready, "later": shown.size() - ready, "names": names,
-		"out": str(pic.get("output", "")) if not pic.is_empty() else ""}
+	if pic.is_empty() and not part.is_empty():
+		pic = part[0]
+	return {"goal": goal, "ready": ready, "later": part.size() - ready, "names": names, "out": str(pic.get("output", ""))}
+
+
+## The remembered pick's own row ({} for none, or none this piece can become):
+## the quick pick pinned above the goal tiles (Block, 2026-12-28).
+static func last_entry(all: Array) -> Dictionary:
+	for x in all:
+		if bool(x["last"]):
+			return x
+	return {}
 
 
 ## The goal tile to highlight when the tiles open: the recipe being worked,
@@ -417,9 +428,9 @@ static func start_goal(all: Array) -> String:
 	return ""
 
 
-## Should the list offer a typed filter? (A stick's 20-odd recipes do.)
+## Should the list offer a search box? Over ten recipes do (Block, 2026-12-28).
 static func wants_filter(all: Array) -> bool:
-	return all.size() >= int(cfg().get("filter_min", 12))
+	return all.size() >= int(cfg().get("filter_min", 11))
 
 
 ## The craft to suggest for this stock (in hand, or an unchosen workpiece):

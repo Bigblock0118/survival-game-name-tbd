@@ -210,6 +210,16 @@ static func tool_ok(r: Dictionary, tool_id: String) -> bool:
 	return need == "" or ToolDefs.tool_data(tool_id).has(need)
 
 
+## Does the recipe, or one of its steps, ask for a tool that this item is?
+static func uses_tool(r: Dictionary, tool_id: String) -> bool:
+	if str(r.get("tool", "")) != "" and tool_ok(r, tool_id):
+		return true
+	for sg: Dictionary in r.get("stages", []):
+		if str(sg.get("tool", "")) != "" and tool_ok(sg, tool_id):
+			return true
+	return false
+
+
 ## The material category ("stone", "metal", ...) of a tool's cutting edge as
 ## the item is made (its cutting or chopping edge part's default), or "" without one.
 static func edge_category(tool_id: String) -> String:
@@ -288,7 +298,7 @@ static func stages(r: Dictionary) -> Array:
 		"seconds": float(r["seconds"]), "uses": r.get("extras", {})}]
 
 
-## Can this stage be skipped on this piece: an optional one, or one marked
+## Can this stage be left out on this piece: an optional one, or one marked
 ## "unless_glued" once an earlier stage glued it (a flake glued into its
 ## handle needs no binding: glue or cordage, either holds; Block, 2026-12-25).
 static func optional_now(wp: Dictionary, sg: Dictionary) -> bool:

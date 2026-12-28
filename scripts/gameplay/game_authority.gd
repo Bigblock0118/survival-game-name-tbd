@@ -537,6 +537,8 @@ func work_progress(pid: int, target: Dictionary) -> float:
 				return 0.0
 			if Tamping.wants(self, pid, mc):
 				return Tamping.progress(self, mc)
+			if StoneStriking.wants(self, pid, target):
+				return StoneStriking.progress(self, pid)
 			var b := block_of(mc)
 			if ToolDefs.can_cut(tool_id, world.get_block(b.x, b.y, b.z)):
 				return float(work.get(work_key("cut", b), 0)) / ToolDefs.cut_swings(tool_id, world.get_block(b.x, b.y, b.z))

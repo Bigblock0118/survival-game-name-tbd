@@ -12,14 +12,21 @@ extends RefCounted
 ##   hammering and sealing stay on a workpiece. A stage that needs a fire
 ##   needs one beside the player.
 ## - Tool stages use the best carried tool for the action (a knife on the
-##   belt carves the socket), which wears as if held. Optional stages (glue)
-##   run when their items are carried, as on a workpiece.
+##   belt carves the socket), which wears as if held.
+## - An optional stage that takes items, or a tool that isn't carried, is asked
+##   about when the work gets to it (Block, 2026-12-28: "never auto-skip"):
+##   the work stops, right click does it and holding R again leaves it out
+##   (`asks`; the answers are in the job's "opt"). Joined part by part, the
+##   piece says what is optional and the part held next is the answer.
 ## - Nothing is taken until the last swing: the parts, the off-hand's first,
 ##   come out of the inventory then and the piece goes into it. Letting go of
 ##   R keeps the swings done; changing what either hand holds starts over.
 ## - Quality is worked out as on a workpiece, with the recipe's lowest surface
 ##   factor (no bench to brace it on: open question 832).
 ## Progress lives in the player dict ("hand_job": {rid, hits}).
+## - What is left of the parts stays in the hands, so holding R makes the next
+##   one: arrow shafts are headed one after another, and a later part goes onto
+##   every carried piece that waits for it (`_next_piece_addr`; Block, 2026-12-28).
 ## Called through the authority (request_hand_work).
 ##
 ## Joined part by part (Block, 2026-12-26): a recipe marked
@@ -37,6 +44,7 @@ const INDEX_META := "hand_assembly_index"
 ## How a piece with no recipe is drawn (its icon in data/textures/hand_joins.json too).
 const BARE_LOOK := "hafted_stone_axe"
 const PIECE := "hand_piece"
+const APPLY := -2   # request_hand_work's spot for a right click that does the optional stage asked about
 
 
 ## Recipes that suit the hands, by stock item id -> {rid: {part id: true}}.
@@ -151,8 +159,10 @@ static func best_tool(a: GameAuthority, pid: int, sg: Dictionary) -> Dictionary:
 
 ## What doing `rid` in the hands takes now: {"ok", "why", "stages": [{"sg",
 ## "tool"}], "total"}. `stages` are the ones that will be worked (optional
-## ones without their items left out), `total` their swings. For a recipe
-## joined part by part, only the join the hands' parts make now ("join").
+## ones left out or not answered yet missing), `total` their swings. "ask" is
+## the first optional stage with no answer yet (-1 for none) and "ask_at" the
+## swings before it. For a recipe joined part by part, only the join the
+## hands' parts make now ("join").
 static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 	var r := GameData.recipe(rid)
 	if not suits(r):
@@ -198,6 +208,9 @@ static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 	var total := 0
 	var need := {}   # every item the worked stages use, to check together
 	var unbound := false
+	var ask := -1
+	var ask_at := 0
+	var said := _answers(a, pid, rid) if join < 0 else {}
 	for i in idxs:
 		# Joined part by part, the stage takes what the other hand holds
 		# (birch tar there, not the spruce pitch in the pack).
@@ -206,6 +219,14 @@ static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 		var held_part := join >= 0 and _part_fits(sg.get("uses", {}), other)   # the inventory's counts leave the off-hand out
 		if opt and not held_part and Workpieces.optional_unmet(a, pid, sg) != "":
 			unbound = unbound or (glued and bool(sg.get("unless_glued", false)) and not bool(sg.get("optional", false)))
+			if join < 0 and ask < 0 and said.get(i, true):
+				ask = i   # no answer yet, or yes with its items gone since
+				ask_at = total
+			continue
+		if opt and join < 0 and not (said.has(i) and bool(said[i])) and (said.has(i) or not (sg.get("uses", {}) as Dictionary).is_empty()):
+			if not said.has(i) and ask < 0:
+				ask = i
+				ask_at = total
 			continue
 		var tool := {}
 		if str(sg.get("tool", "")) != "":
@@ -237,7 +258,95 @@ static func plan(a: GameAuthority, pid: int, rid: String) -> Dictionary:
 	var miss := Workpieces.missing(a, pid, need, dry)
 	if miss != "":
 		return {"ok": false, "why": "You need %s for the %s." % [miss, ItemDefs.item_name(str(r["output"])).to_lower()]}
-	return {"ok": true, "why": "", "stages": out, "total": total, "unbound": unbound, "join": join}
+	return {"ok": true, "why": "", "stages": out, "total": total, "unbound": unbound, "join": join, "ask": ask, "ask_at": ask_at}
+
+
+# --- optional stages asked about (Block, 2026-12-28) -------------------------
+
+## The player's answers so far for the job in the hands: {stage: do it?}.
+static func _answers(a: GameAuthority, pid: int, rid: String) -> Dictionary:
+	var j: Dictionary = a.players[pid].get(JOB, {})
+	if str(j.get("rid", "")) != rid or str(j.get("hands", "")) != _hands_key(a, pid):
+		return {}
+	return j.get("opt", {})
+
+
+## The optional stage (its variant, as Workpieces.stage_variant) the work in
+## the hands has stopped at to ask about, or {}.
+static func asks(a: GameAuthority, pid: int) -> Dictionary:
+	if (a.players.get(pid, {}).get(JOB, {}) as Dictionary).is_empty():
+		return {}
+	var rid := match_recipe(a, pid)
+	if rid == "" or staged(GameData.recipe(rid)):
+		return {}
+	return _asked(a, pid, rid, plan(a, pid, rid))
+
+
+static func _asked(a: GameAuthority, pid: int, rid: String, p: Dictionary) -> Dictionary:
+	if not bool(p["ok"]) or int(p.get("ask", -1)) < 0:
+		return {}
+	var j: Dictionary = a.players[pid].get(JOB, {})
+	if str(j.get("rid", "")) != rid or str(j.get("hands", "")) != _hands_key(a, pid) or int(j.get("hits", 0)) < int(p["ask_at"]):
+		return {}
+	return Workpieces.stage_variant(a, pid, Crafting.stages(GameData.recipe(rid))[int(p["ask"])])
+
+
+## Why the stage asked about can't be done now, or "".
+static func ask_refusal(a: GameAuthority, pid: int, sg: Dictionary) -> String:
+	var verb := Workpieces.lower_first(str(sg["verb"]))
+	if str(sg.get("tool", "")) != "" and best_tool(a, pid, sg).is_empty():
+		return "You need %s on you to %s." % [Crafting.tool_word(sg), verb]
+	var miss := Workpieces.missing(a, pid, sg.get("uses", {}))
+	if miss != "":
+		return "You need %s to %s." % [miss, verb]
+	if bool(sg.get("fire", false)) and not Resin.fire_near(a, a.players[pid]["pos"]):
+		return "To %s you need a burning fire or embers beside you." % verb
+	return ""
+
+
+## The work got to an optional stage: say so and let the held R go.
+static func _ask(a: GameAuthority, pid: int, sg: Dictionary, head: String, out: Dictionary) -> Dictionary:
+	out["stop"] = true
+	out["release"] = true
+	a.feedback.emit(pid, "%sThe next step is optional: right click to %s, or hold R again to leave it out." % [head, Workpieces.lower_first(Workpieces.stage_words(sg))])
+	return out
+
+
+## Right click (APPLY) or a held R at the stage asked about.
+static func _answer(a: GameAuthority, pid: int, rid: String, p: Dictionary, sg: Dictionary, spot: int) -> Dictionary:
+	var j: Dictionary = a.players[pid][JOB]
+	var opt: Dictionary = j.get("opt", {})
+	var i := int(p["ask"])
+	if spot == APPLY:
+		var why := ask_refusal(a, pid, sg)
+		if why != "":
+			return a._fail(pid, why)
+		opt[i] = true
+		j["opt"] = opt
+		a.feedback.emit(pid, "Hold R to %s." % Workpieces.lower_first(str(sg["verb"])))
+		return {"ok": true, "action": "hand_apply", "recipe": rid}
+	if not a._rate_ok(pid, Workpieces.SKIP_S):
+		return {"ok": false, "reason": "rate"}
+	var n := int(j.get("skip", 0)) + 1
+	var out := {"ok": true, "action": "leave_out", "recipe": rid, "progress": progress(a, pid)}
+	if n < Workpieces.SKIP_N:
+		j["skip"] = n
+		return out
+	j.erase("skip")
+	opt[i] = false
+	j["opt"] = opt
+	p = plan(a, pid, rid)
+	if not bool(p["ok"]):
+		return out
+	j["total"] = int(p["total"])
+	var head := "Left out: %s. " % Workpieces.lower_first(str(sg["verb"]))
+	var nxt := _asked(a, pid, rid, p)
+	if not nxt.is_empty():
+		return _ask(a, pid, nxt, head, out)
+	if int(j["hits"]) >= int(p["total"]):
+		return _finish(a, pid, rid, p, out)
+	a.feedback.emit(pid, "%sNext: %s." % [head, str(p["stages"][_stage_at(p, int(j["hits"]))]["sg"]["verb"]).to_lower()])
+	return out
 
 
 # --- Joined part by part (Block, 2026-12-26) ---------------------------------
@@ -582,6 +691,8 @@ static func moving_piece(a: GameAuthority, pid: int) -> Dictionary:
 	var mine := str(j.get("rid", "")) == rid and str(j.get("hands", "")) == _hands_key(a, pid) and int(j.get("join", -1)) == int(p.get("join", -1))
 	var hits := int(j.get("hits", 0)) if mine else 0
 	var at := _stage_at(p, hits)
+	if int(p.get("ask", -1)) >= 0 and hits >= int(p["ask_at"]) and hits > 0:
+		at = _stage_at(p, hits - 1)   # stopped at an optional stage: the last one stays as it was left
 	var cur: Dictionary = p["stages"][at]
 	var n := int(cur["sg"]["hits"])
 	var here := clampi(hits - _hits_before(p, at), 0, n)
@@ -635,6 +746,8 @@ static func swing_seconds(a: GameAuthority, pid: int) -> float:
 	var p := plan(a, pid, rid)
 	if not bool(p["ok"]) or (p["stages"] as Array).is_empty():
 		return 0.0
+	if not _asked(a, pid, rid, p).is_empty():
+		return Workpieces.SKIP_S
 	var j: Dictionary = a.players[pid].get(JOB, {})
 	var hits := int(j.get("hits", 0)) if str(j.get("rid", "")) == rid and int(j.get("join", -1)) == int(p.get("join", -1)) else 0
 	var st: Dictionary = p["stages"][_stage_at(p, hits)]
@@ -703,6 +816,11 @@ static func hint_text(a: GameAuthority, pid: int) -> String:
 		return "Hold R to %s (%s, part %d of %d).%s" % [_join_words(r, j), name, j + 1, n, _move_words(rid)]
 	if not bool(p["ok"]):
 		return "Hold R to make a %s in your hands: %s" % [name, str(p["why"]).to_lower()]
+	var sg := _asked(a, pid, rid, p)
+	if not sg.is_empty():
+		var why := ask_refusal(a, pid, sg)
+		return "%s: optional. Right click to do it, or hold R to leave it out." % Workpieces.stage_words(sg) if why == "" \
+			else "%s: optional. %s Hold R to leave it out." % [str(sg["verb"]), why]
 	return "Hold R to make a %s in your hands.%s" % [name, _move_words(rid)]
 
 
@@ -731,6 +849,11 @@ static func work(a: GameAuthority, pid: int, spot := -1) -> Dictionary:
 	if ss.is_empty():
 		return a._fail(pid, "")
 	var j := _job(a, pid, rid, int(p.get("join", -1)))
+	var asked := _asked(a, pid, rid, p)
+	if not asked.is_empty():
+		return _answer(a, pid, rid, p, asked, spot)
+	if spot == APPLY:
+		return {"ok": false, "reason": ""}
 	var hits := int(j["hits"])
 	var cur: Dictionary = ss[_stage_at(p, hits)]
 	var tool: Dictionary = cur["tool"]
@@ -764,6 +887,10 @@ static func work(a: GameAuthority, pid: int, spot := -1) -> Dictionary:
 	if not tool.is_empty():
 		_wear_carried(a, pid, str(tool["addr"]), out, float(worked))
 	Workpieces._practice(a, pid, Skills.kind_of(cur["sg"]), float(Skills.cfg()["xp_per_action"]) * worked)
+	asked = _asked(a, pid, rid, p)
+	if not asked.is_empty():
+		j.erase("spots")
+		return _ask(a, pid, asked, "Done: %s. " % str(cur["sg"]["verb"]).to_lower(), out)
 	var nxt := _stage_at(p, hits)
 	if hits < int(p["total"]) and nxt != _stage_at(p, hits - 1):
 		j.erase("spots")
@@ -783,7 +910,7 @@ static func _wear_carried(a: GameAuthority, pid: int, addr: String, res: Diction
 	if st == null:
 		return
 	var tid := str(st["item"])
-	if Durability.wear(st, Durability.wear_cost(tid, -1) * mult):
+	if Durability.wear(st, Durability.wear_cost(tid, -1) * Classes.mult(a, pid, "tool_wear") * mult):
 		var left := Salvage.broken_tool(a, st)
 		Inventory.remove(inv, addr, 1)
 		var dropped := -1
@@ -839,7 +966,7 @@ static func _take_stages(a: GameAuthority, pid: int, r: Dictionary, p: Dictionar
 			# Joined part by part, the part in the main hand is the one joined
 			# (the haft held, not another in the pack).
 			var held = Inventory.held(inv)
-			if n > 0 and int(p.get("join", -1)) >= 0 and held != null and str(held["item"]) == k and not is_piece(held):
+			if n > 0 and int(p.get("join", -1)) >= 0 and held != null and str(held["item"]) == k and not is_piece(held) and (not dry or Fires.stack_dry(held)):
 				var from_main := Inventory.remove(inv, Inventory.selected_addr(inv), mini(n, int(held["count"])))
 				if not from_main.is_empty():
 					got.append(from_main)
@@ -901,13 +1028,13 @@ static func _finish_join(a: GameAuthority, pid: int, rid: String, p: Dictionary,
 	# glued, its binding not needed) it stays a piece, so the binding can still
 	# go on, and an empty off-hand finishes it (question 92304).
 	var done := j >= js.size() - 1
-	var remainder := {}
+	var next := ""   # another carried piece this same part goes on
 	if addr != "":
 		Inventory.remove(inv, addr, 1)   # the piece, now worked on, goes back where it was
-	elif rid in ["arrow", "dart"]:
-		addr = Inventory.selected_addr(inv)
-		if Inventory.held(inv) != null:
-			remainder = Inventory.remove(inv, addr, int(Inventory.held(inv)["count"]))
+		next = _next_piece_addr(a, pid, rid, j)
+		if next != "":
+			Inventory._put(inv, addr, Inventory.remove(inv, next, 1))
+			addr = next   # ... or where the next one was, which takes its place in the hand
 	elif Inventory.held(inv) == null:
 		addr = Inventory.selected_addr(inv)   # the main hand the haft left
 	elif _off(a, pid) == null:
@@ -924,21 +1051,60 @@ static func _finish_join(a: GameAuthority, pid: int, rid: String, p: Dictionary,
 					ub.append(Crafting.GLUE_ALONE.duplicate())
 					wp["bonuses"] = ub
 					break
-		return _complete(a, pid, r, rid, wp, out, addr)
+		return _complete(a, pid, r, rid, wp, out, "" if next != "" else addr)
 	var piece := {"item": PIECE, "count": 1, "q": Quality.NONE, "state": {}, "piece": {"rid": rid, "next": j + 1, "wp": wp}}
 	Workpieces._practice(a, pid, Skills.kind_of(r), float(Skills.cfg()["xp_per_action"]))
 	out["piece"] = piece
 	var dropped := -1
 	if addr != "" and Inventory.get_slot(inv, addr) == null:
 		Inventory._put(inv, addr, piece)
-		if not remainder.is_empty():
-			dropped = Workpieces._give_or_drop(a, pid, remainder, a.players[pid]["pos"])
 	else:
 		dropped = Workpieces._give_or_drop(a, pid, piece, a.players[pid]["pos"])
+	if dropped >= 0:
+		out["stop"] = true   # no room for more: don't head another shaft onto the ground
+		out["release"] = true
 	a.inventory_changed.emit(pid)
-	a.feedback.emit(pid, "Done: %s. %s%s" % [_join_words(r, j), next_words(r, piece),
+	var more := _target_join(a, pid, rid) == j   # the same join again, with what is left in the hands
+	a.feedback.emit(pid, "Done: %s. %s%s" % [_join_words(r, j), "Keep holding R for the next one." if more and dropped < 0 else next_words(r, piece),
 		"" if dropped < 0 else "  No room: dropped at your feet."])
 	return out
+
+
+## An unfinished piece carried outside the hands that `part` goes on next, or {}.
+static func piece_for(a: GameAuthority, pid: int, part: Variant) -> Dictionary:
+	if part == null or is_piece(part):
+		return {}
+	for pair in Inventory.stacks(a.inventory(pid)):
+		var st: Dictionary = pair[1]
+		if not is_piece(st):
+			continue
+		var r := GameData.recipe(str(st["piece"]["rid"]))
+		for j in range(int(st["piece"]["next"]), joins(r).size()):
+			if _part_fits(_join_uses(r, j), part):
+				return st
+			if _join_required(r, j, st["piece"]["wp"]):
+				break
+	return {}
+
+
+## Another unfinished piece of this recipe, put away, that join `j` comes next
+## on while the other hand still holds its part. "" for none.
+static func _next_piece_addr(a: GameAuthority, pid: int, rid: String, j: int) -> String:
+	var r := GameData.recipe(rid)
+	var inv := a.inventory(pid)
+	var other = Inventory.held(inv) if Inventory.held(inv) != null else _off(a, pid)   # the worked piece has just left its hand
+	if not _part_fits(_join_uses(r, j), other):
+		return ""
+	for pair in Inventory.stacks(inv):
+		var st: Dictionary = pair[1]
+		if not is_piece(st) or str(st["piece"]["rid"]) != rid or int(st["piece"]["next"]) > j:
+			continue
+		var skips := false
+		for k in range(int(st["piece"]["next"]), j):
+			skips = skips or _join_required(r, k, st["piece"]["wp"])
+		if not skips:
+			return str(pair[0])
+	return ""
 
 
 ## The finished piece: work out its quality as a workpiece would, put it in
@@ -960,8 +1126,11 @@ static func _complete(a: GameAuthority, pid: int, r: Dictionary, rid: String, wp
 	out["completed"] = true
 	out["output"] = made
 	var dropped := -1
+	if addr == Hands.OFFHAND and Hands.two_handed(str(made["item"])):
+		addr = Inventory.selected_addr(inv)   # a tool for both hands is never held in the off-hand
 	if addr != "" and Inventory.get_slot(inv, addr) == null:
 		Inventory._put(inv, addr, made)   # the finished tool where the piece was
+		TechTree.learn(a, pid, str(made["item"]), made)
 	else:
 		dropped = Workpieces._give_or_drop(a, pid, made, pos)
 	if dropped >= 0:

@@ -11,6 +11,7 @@ static func run(t) -> void:
 	var saved_j = p.get("journal", null)
 	var saved_k = p.get("known", null)
 	t._clear_inv()
+	a.inventory(1)["back"][0] = null
 	p["journal"] = []
 	p["known"] = {}
 	t.check(TechTree.known(a, 1).is_empty() and TechTree.page_text(a, 1).contains("Nothing found yet"),

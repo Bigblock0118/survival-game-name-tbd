@@ -39,13 +39,17 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			var ss := Crafting.stages(r)
 			var si := int(e.get("stage", 0))
 			b.info = "%s  ·  step %d of %d (%d/%d)" % [r["name"], si + 1, ss.size(), int(e["hits"]), int(sg["hits"])]
+			if Workpieces.asks(c.authority, c.pid, e):   # do the optional step or leave it out (Block, 2026-12-28)
+				b.info += "\nThis step is optional."
+				b.acts.append(["RMB", Workpieces.optional_words(c.authority, c.pid, e), Workpieces.optional_refusal(c.authority, c.pid, e) == ""])
+				b.acts.append(["Hold LMB", "Leave it out", true])
+				b.acts.append(["E", "What to make  ·  take it apart", true])
+				return
 			var iron := IronHeat.applies(e, sg)
 			if iron:
 				b.info += "\n" + IronHeat.describe(c.authority, e)   # its heat by glow (question 99804)
 			var miss := Workpieces.missing(c.authority, c.pid, Workpieces.stage_variant(c.authority, c.pid, sg).get("uses", {}), bool(r.get("dry_wood", false)))   # the alternative carried counts (Q1332)
-			if bool(sg.get("optional", false)) and miss != "" and int(e["hits"]) == 0:
-				b.acts.append(["Hold LMB", "Skip this optional step (no %s)" % Crafting._uses_text(sg["uses"]), true])
-			elif iron and IronHeat.refusal(c.authority, e) != "":
+			if iron and IronHeat.refusal(c.authority, e) != "":
 				b.acts.append(["Hold LMB", "%s: needs a blown forge hearth beside it" % sg["verb"], false])
 			elif iron and str(sg.get("tool", "")) != "" and tool == ToolDefs.HAND:
 				b.acts.append(["Hold LMB", "Put it back in the fire for a heat", true])

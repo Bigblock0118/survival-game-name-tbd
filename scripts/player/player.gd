@@ -88,6 +88,7 @@ var _e_bed := Vector3i.ZERO
 ## (HeldStop; vault task T-0137).
 var held_stop := HeldStop.new()
 var holds := HoldToggle.new()   # "Toggle hold actions": presses that stay down until pressed again
+var _applying := Vector2i(-1, -1)   # the workpiece and stage right click is held on (_apply_optional)
 var throw_windup := ThrowWindup.new()   # the spear drawn back while right click is held
 var eat_hold := EatHold.new()   # food eaten while right click is held, or a tap that lays it down (Block, 2026-12-28)
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
@@ -212,6 +213,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_LEFT and _work_cell(true):
 			holds.release_work()
 			get_viewport().set_input_as_handled()   # a crossing over, or a coil laid (one per click)
+		elif event.button_index == MOUSE_BUTTON_RIGHT and _apply_optional():
+			get_viewport().set_input_as_handled()   # the optional step it waits at (Workpieces.asks)
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			holds.release_work()
 			if HeldWork.can_latch_swing(self):
@@ -360,6 +363,43 @@ func _move_outline() -> bool:
 	if res.get("ok", false):
 		feedback.play("place", e["pos"], -14.0)
 	_last_hl_key = ""
+	return true
+
+
+## Right click on a piece waiting at an optional step: do that step (glue,
+## pitch, stuffing; Block, 2026-12-28). Held on, it works the step through.
+func _apply_optional() -> bool:
+	if authority.vitals(player_id).get("asleep", false):
+		return false
+	if target.get("kind", "") != "entity":
+		# The same question about a job in the two hands (HandAssembly.asks).
+		var sg := HandAssembly.asks(authority, player_id)
+		if sg.is_empty() or HandAssembly.ask_refusal(authority, player_id, sg) != "":
+			return false
+		authority.request_hand_work(player_id, HandAssembly.APPLY)
+		return true
+	var id := int(target["id"])
+	var e := entities.get_entity(id)
+	if e.get("type", "") != "workpiece" or not Workpieces.asks(authority, player_id, e):
+		return false
+	var at := int(e.get("stage", 0))
+	var res := authority.request_craft_orient(player_id, id, Workpieces.APPLY)
+	if res.get("ok", false) or res.get("pending", false):
+		_applying = Vector2i(id, at)
+		holds.release_work()
+		holds.latch(HoldToggle.RMB, _slot(), HoldToggle.thing_of(target))
+	return true
+
+
+## Is right click still held on the optional step it said yes to?
+func _applies_on() -> bool:
+	if _applying.x < 0:
+		return false
+	if not _rmb_down() or int(target.get("id", -1)) != _applying.x \
+			or int(entities.get_entity(_applying.x).get("stage", -1)) != _applying.y:
+		_applying = Vector2i(-1, -1)
+		holds.release(HoldToggle.RMB)
+		return false
 	return true
 
 
@@ -1089,6 +1129,7 @@ func _process_step(delta: float) -> void:
 			_queued_work = {}
 	# A fresh hold only: finishing a join while R stays down must never undo it.
 	var work_down := holds.down(HoldToggle.WORK, KeyBinds.held("work"))
+	held_stop.step(HeldStop.R, work_down, in_hand)
 	if not work_down:
 		_apart_hold = 0.0
 	elif not input_enabled or Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED or not HandAssembly.can_take_apart(authority, player_id) or authority.vitals(player_id).get("asleep", false):
@@ -1126,16 +1167,20 @@ func _process_step(delta: float) -> void:
 					_apart_hold = -1.0
 					acted.emit("request_hand_take_apart", result, {})
 			return
-		if HandAssembly.match_recipe(authority, player_id) != "":
+		if HandAssembly.match_recipe(authority, player_id) != "" and not held_stop.blocks(HeldStop.R):
 			var spot := hand_join.spot()
-			if hand_join.working() and spot < 0:
+			var asked := not HandAssembly.asks(authority, player_id).is_empty()   # held on, R leaves the optional step out
+			if hand_join.working() and spot < 0 and not asked:
 				return   # the hand is between the marked places: no swing until it is on one
 			var hs := HandAssembly.swing_seconds(authority, player_id)
 			var move := CraftStance.move_of(hand_join.piece if hand_join.working() else HandAssembly.moving_piece(authority, player_id))
-			var hw := authority.request_hand_work(player_id, spot)
+			var hw := authority.request_hand_work(player_id, -1 if asked else spot)
 			holds.answered(HoldToggle.WORK, hw)
+			held_stop.note(HeldStop.R, hw, in_hand)
 			_cooldown = 0.05 if hw.get("reason", "") in ["rate", "spot"] else (maxf(hs, 0.3) if hw.get("ok", false) or hw.get("pending", false) else 1.5)
-			if hw.get("ok", false) or hw.get("pending", false):
+			if asked:
+				acted.emit("request_hand_work", hw, {})
+			elif hw.get("ok", false) or hw.get("pending", false):
 				if hand_join.working():
 					feedback.joint_stroke()
 					feedback.stance.stroke(move, hs, hand_join.hand_at(), Basis.IDENTITY, false)
@@ -1195,8 +1240,8 @@ func _process_step(delta: float) -> void:
 		feedback.on_swing(rw, tw, _cooldown)
 		swing_result.emit(rw, tw)
 		_last_hl_key = ""
-	elif active and _lmb_down() and not held_stop.blocks(HeldStop.LMB) \
-			and not held_stop.moved(HeldStop.LMB, target, in_hand):   # aim moved to another thing: a fresh press for it (2026-12-24 playtest)
+	elif active and (_applies_on() or (_lmb_down() and not held_stop.blocks(HeldStop.LMB) \
+			and not held_stop.moved(HeldStop.LMB, target, in_hand))):   # aim moved to another thing: a fresh press for it (2026-12-24 playtest)
 		if int(target.get("spot", 0)) < 0:
 			_between_spots(delta)   # sweeping between the marked places: no swing, and the hold goes on
 			return
@@ -1206,7 +1251,7 @@ func _process_step(delta: float) -> void:
 		var t := target
 		var move := CraftStance.move_of(entities.get_entity(int(t["id"]))) if t.get("kind", "") == "entity" else ""
 		var res := authority.request_swing(player_id, t)
-		holds.answered(HoldToggle.LMB, res)
+		holds.answered(HoldToggle.RMB if _applying.x >= 0 else HoldToggle.LMB, res)
 		held_stop.note(HeldStop.LMB, res, in_hand)   # already burning, nothing to do: say it once and stop (T-0137)
 		_cooldown = wait if wait > 0.0 else 0.3
 		if res.get("reason", "") in ["spot", "rate"]:
@@ -1248,12 +1293,15 @@ func _between_spots(delta: float) -> void:
 ## the target ("spot", -1 for none). A sweep that slips off the piece for a
 ## moment while left click is held stays on it (question 109101).
 func _aim_spot(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
-	var held := _lmb_down()
+	var held := _lmb_down() or _applying.x >= 0
 	if not held:
 		_sweep_id = -1
 		_no_spot_t = 0.0
 	var id := int(t["id"]) if t.get("kind", "") == "entity" else -1
 	var e := entities.get_entity(id) if id >= 0 else {}
+	if e.get("type", "") == "workpiece" and Workpieces.asks(authority, player_id, e):
+		_sweep_id = -1
+		return t   # an optional step to say yes or no to first: no marks yet
 	if ClayForm.applies(e):
 		return t   # one click a piece, not a sweep
 	if e.get("type", "") != "workpiece" or not HandMoves.applies(e):

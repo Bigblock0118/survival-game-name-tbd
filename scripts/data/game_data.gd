@@ -1910,8 +1910,8 @@ static func _validate_choices(db: Dictionary, errors: Array[String]) -> void:
 	var ch: Dictionary = db["choices"]
 	var groups: Array = ch.get("groups", [])
 	if groups.is_empty():
-		errors.append("recipes.json: choices needs 'groups' (the headings, in order)")
-	for k in ["group_min", "filter_min"]:
+		errors.append("recipes.json: choices needs 'groups' (the goals, in order)")
+	for k in ["goal_min", "filter_min"]:
 		if int(ch.get(k, 0)) < 1:
 			errors.append("recipes.json: choices needs '%s' of at least 1" % k)
 	var over: Dictionary = ch.get("group_of", {})

@@ -81,7 +81,8 @@ Craft       right mouse with material (stick, knapping stone, raw timber, stalks
             knap/carve it where it lies: R turns the outline, right
             mouse moves it, left mouse strikes the aimed cell off
             Assembly: hold left mouse on it, one step after another;
-            where it shows gold marks, sweep along them
+            where it shows gold marks, sweep along them. At a step you
+            may leave out it asks: right mouse does it, hold left skips it
 Repair      right mouse with a worn stone tool or digging stick lays it
             down; hold left mouse on it to re-edge (a bit worse each time)
 Resin       hold left mouse on a spruce with a sharp flake to scrape
