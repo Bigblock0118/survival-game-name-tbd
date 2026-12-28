@@ -172,6 +172,7 @@ const LAKE_LOBE := 0.25             # marsh plants grow this far beyond a pond's
 const OUTCROP_CENTER := Vector2(176, 160)
 const OUTCROPS: Array[Vector2] = [Vector2(176, 160), Vector2(460, 90), Vector2(96, 455), Vector2(452, 392)]
 const OUTCROP_RADIUS := 30.0
+const OUTCROP_BARE := 0.8   # outcrop_r inside which the rock has no soil on it
 const OUTCROPS_PER_REGION := 4
 ## Water further than this is never the nearest water placement cares about.
 const CULL_M := 96.0
@@ -1736,7 +1737,7 @@ func _column_data(i: int) -> void:
 			var r := outcrop_r(x, z, outn, outcrops)
 			if r < 1.0:
 				fh += (1.0 - r) * (1.0 - r) * 14.0
-				if r < 0.8:
+				if r < OUTCROP_BARE:
 					soil = 0
 				else:
 					soil = 1

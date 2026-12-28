@@ -139,9 +139,11 @@ def render(model, yaw=YAW, size=SIZE, ss=SS, seen=SEEN):
 
 def sprite_jobs(species_filter=None):
     """[(png path, model key)] for every plant sprite that has a voxel model."""
-    entities = {}
-    for path in ["data/textures.json"] + sorted(glob.glob("data/textures/*.json")):   # a feature's own part too (DataParts)
-        with open(path) as fh:
+    with open("data/textures.json") as fh:
+        t = json.load(fh)
+    entities = dict(t["entities"])
+    for part in sorted(glob.glob("data/textures/*.json")):   # a feature's own part (DataParts)
+        with open(part) as fh:
             entities.update(json.load(fh).get("entities", {}))
     models = load_models()
     jobs = []

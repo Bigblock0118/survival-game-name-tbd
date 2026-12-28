@@ -162,6 +162,8 @@ static func _cave_finds(gen: WorldGenerator, cc: Vector2i) -> Array:
 			if roll < bone:
 				out.append(WorldGenerator._item(Gathering.stack_of("bone", "bone", "sound"), pos))
 			elif roll < bone + ochre:
+				if not _is_rock(gen.gen_ground(x, y0 - 1, z)):
+					continue   # a clay patch: seams show only in the rock (Kyle, 2026-12-28)
 				out.append(Gathering.make_plant("ochre_seam", pos))
 			elif roll < bone + ochre + chert:
 				var cave_stone := "flint" if WorldGenerator.hash3(x, y0 - Basins.LIFT, z, gen.seed + Caves.SALT + 8) < CAVE_FLINT else "chert"
@@ -726,6 +728,13 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				var cond := "flawed" if hc < 0.15 else ("weathered" if hc < 0.4 else "sound")
 				var oc_stone := "flint" if WorldGenerator.hash3(gx, 56, gz, gen.seed) < OUTCROP_FLINT else "chert"
 				out.append(WorldGenerator._item(Gathering.stack_of("chert_nodule", oc_stone, cond), g))
+	# The blocks something lies on already by an outcrop: no ochre seam or
+	# pyrite nodule comes up on a chert stone.
+	var lain := {}
+	if not near_oc.is_empty():
+		for e in out:
+			if e["type"] == "item":
+				lain[Vector2i(floori(e["pos"].x), floori(e["pos"].z))] = true
 	cell = 7
 	# Plants grow in patches and clumps (PlantPlacement); one stand per block.
 	var taken := {}
@@ -800,6 +809,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			for e in stands:
 				var ep: Vector3 = e["pos"]
 				var b := Vector2i(floori(ep.x), floori(ep.z))
+				if where == "outcrop" and lain.has(b):
+					continue
 				if r.has_point(b) and not taken.has(b) and _free_site(gen, ep, logs):
 					taken[b] = true
 					out.append(e)
@@ -947,9 +958,10 @@ static func _habitat(gen: WorldGenerator, where: String, x: int, z: int) -> floa
 			return 1.0 if dist >= 1.3 and dist < WorldGenerator.STREAM_HALF_WIDTH - 0.2 else 0.0
 		"forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry":
 			return 1.0
-		"outcrop_edge":
-			var orr := WorldGenerator.outcrop_r(x, z, gen._outcrop_noise, gen._hab_oc)
-			return 1.0 if orr >= 0.95 and orr < 1.4 else 0.0
+		"outcrop":
+			# The bare middle of a limestone outcrop, where the ground has no
+			# soil (_plant_site checks for the rock itself).
+			return 1.0 if WorldGenerator.outcrop_r(x, z, gen._outcrop_noise, gen._hab_oc) < WorldGenerator.OUTCROP_BARE else 0.0
 		"floodplain":
 			# The flood meadows (WorldGenerator.FLOOD_W), off the water's edge.
 			return 1.0 if dist >= 4.0 and WorldGenerator.on_floodplain(gen.world, x, z) else 0.0
@@ -985,7 +997,8 @@ const FLOOR_WHERES := ["forest", "under_oak", "under_birch", "under_beech", "und
 
 
 ## Where a stand of this `where` goes at column (x, z), or Vector3.INF: the
-## stream bed under shallow water for stream_edge, else a grass block top
+## stream bed under shallow water for stream_edge, bare rock for outcrop (the
+## ochre seams and pyrite nodules; Kyle, 2026-12-28), else a grass block top
 ## (near trees for forest, near an oak for under_oak).
 static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, trees: Array) -> Vector3:
 	if not gen._inside(x, z, 1):
@@ -1015,6 +1028,8 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	var g := gen._ground(x, z)
 	if g == Vector3.INF:
 		return Vector3.INF
+	if where == "outcrop":
+		return g if _is_rock(gen.gen_ground(x, gen._surface(x, z), z)) else Vector3.INF
 	var on := VoxelDefs.GRASS
 	if where == "moor" or (where == "moor_taiga" and not Geology.dome_of(floori(x / float(Geology.REGION)), floori(z / float(Geology.REGION)), gen.seed).is_empty()):
 		on = gen._heath
@@ -1030,6 +1045,12 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	if (where == "taiga" or (where == "moor_taiga" and on == VoxelDefs.GRASS)) and _trees_around(gen, g, 5.0, false) == 0:
 		return Vector3.INF   # the dwarf shrubs and lichens of the taiga's floor grow under its trees
 	return g
+
+
+## Whether block state m is solid rock (what ochre seams and pyrite nodules
+## lie on), not soil, clay, gravel or rubble.
+static func _is_rock(m: int) -> bool:
+	return VoxelDefs.harvest_class(m) == VoxelDefs.CLASS_STONE
 
 
 ## A clump: the first stand at g, more around it on suitable ground that no
