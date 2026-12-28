@@ -14,6 +14,6 @@ Block also OK'd how the three cues look, from the preview picture.
 - **Already on main:** cobbles and knapping stones are one item (pull request 870), and a hard cobble is struck on rock in the hand with no list (pull request 1050).
 - **First draft on main (pull request 1144):** the join cue, the faint part on a ground piece and the work spot on rock ([`q114400-craft-cues.md`](../questions/q114400-craft-cues.md)).
   Question 114401 (R takes the part) is as built on the coordinator session's pick, not Block's or Kyle's.
-- **Partly built:** dragging one part onto another in the inventory, asked for by Block (2026-12-28), on branch `claude/project-thread-64t4ic`.
-  How it behaves (one part to each hand, the screen closes, right click still splits) is the coordinator session's pick, not Block's or Kyle's.
+- **Partly built:** dragging one part onto another in the inventory, asked for by Block (2026-12-28), on branch `claude/project-thread-64t4ic` (pull request 1192).
+  How it behaves (one part to each hand, the screen closes, right click still splits) is the coordinator session's pick, not Block's or Kyle's (question 119201, [`q119200-drag-to-join.md`](../questions/q119200-drag-to-join.md)).
   Next step: tests and a picture, then Block's OK to merge.

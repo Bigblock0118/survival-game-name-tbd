@@ -1,6 +1,6 @@
 # Craft cues: showing how a craft starts
 
-First draft on main (pull request 1144; dragging parts together on branch `claude/project-thread-64t4ic`), part of [the plan](../roadmap/craft-cues.md) (asked for by Block, 2026-12-28; questions 114401 and 114402).
+First draft on main (pull request 1144; dragging parts together on branch `claude/project-thread-64t4ic`, pull request 1192), part of [the plan](../roadmap/craft-cues.md) (asked for by Block, 2026-12-28; questions 114401 and 114402).
 This is an early draft that may change; a branch that changes it updates this file.
 
 ## What the player sees
