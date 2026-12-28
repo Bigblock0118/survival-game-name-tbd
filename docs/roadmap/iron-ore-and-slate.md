@@ -43,6 +43,15 @@ Next: iron smelting in the bloomery (pull request 987), slate roofs (pull reques
 - Bog oak (question 3106) stays Kyle's.
 - Numbers as built until a playtest: question 99501.
 
+## Rebalancing copper, iron and clay (Block, 2026-12-28; pull request 1023)
+
+- Block's playtest remark: "Copper is too rare, iron is too easy to find and clay is too common."
+- Built as tuning numbers, no new mechanics (questions 102301 to 102304 in `docs/questions/q102300-rebalance-ores-clay.md`, as built until a playtest):
+  - **Copper** is about 2.6 times as common: more ore on fault planes and at the sandstone-shale contact, so more cut faces and more ground lumps.
+  - **Iron** is rarer: the ironstone bed lies under fewer patches of land and is thick in fewer of them, bog iron lies under fewer fen hollows, and iron ore lumps on the ground are kept at 30% (hematite) and 40% (limonite) of their old chance, so lumps of iron on the ground are about a tenth as many and far fewer than copper's; Block's check sheet for test build 6 said iron was "way to common" at the slate and iron belt, so the bed's patches were cut to about an eighth of the land.
+  - **Clay** on the ground is about half as common (banks and pond beds, and cave floors).
+- This changes what the seed generates, so the branch takes save version 109 and writes the generation golden again.
+
 ## Open questions
 
 Questions 98201 to 98203 in `docs/questions/q98200-iron-ore-and-slate.md`: where slate shows, how iron ore lies, and whether hematite grinds into ochre.

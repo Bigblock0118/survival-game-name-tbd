@@ -9,7 +9,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 641. **How far an outflow falls (answered by Block, 2026-12-18: lakes step down a block per lake so outflows fall, option (b), built: level 16 at a closed lake, up to 4 higher):** every lake outside the start basin sits at the same level, so an outflow runs level from lake to lake and only its direction says which way it flows; where the lowest saddle is higher than the lake it cuts a gorge (at most 22 m deep, or the lake stays closed).
      Options: (a) keep it; (b) let lakes step down a block or two along each chain, so outflows really fall (lake levels and the ground round them change); (c) (b) plus rapids or a waterfall where an outflow drops.
      Recommended: (a) for now, (b) or (c) with the waterfalls item.
-642. **The start lake (answered by Block, 2026-12-18: (a) keep it closed):** built so the start basin's lake neither spills nor takes another lake's water, so the first map's rivers and the start lake stay as they are.
+642. **The start lake (answered by Block, 2026-12-18: (a) keep it closed; changed by Kyle, 2026-12-28, on a card: "Yes, and Block agrees", it runs on to the ocean, built in pull request 1083):** built so the start basin's lake neither spills nor takes another lake's water, so the first map's rivers and the start lake stay as they are.
      Options: (a) keep it; (b) let it spill south into the next valley as well.
      Recommended: (a).
 643. **How common waterfalls are:** built so about one basin river in four may get one where it comes off high ground, which comes to about one waterfall per 2 km basin (39 in 48 basins for the test seed), with a roar heard from about 110 m.

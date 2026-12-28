@@ -239,8 +239,13 @@ static func surface_shift(world: VoxelWorld, x: float, z: float, generated := fa
 		return world.tide_m   # a sea cave takes the whole tide (TidePools)
 	if d >= TIDE_REACH or world.water_surface(floori(x), floori(z)) != Basins.SEA_LEVEL:
 		return 0.0
-	if TidePools.pool_depth(floori(x), floori(z), world.world_seed, d) > 0.0 and Deltas.at(world, x, z) < Deltas.MUDDY:
-		return 0.0   # a tide pool keeps its water whatever the tide (TidePools)
+	# A tide pool keeps its water whatever the tide (TidePools). Asked of its
+	# block column, as the generator laid it: by the shore distance at (x, z)
+	# itself a pool's edges fell outside the pools' band and took the tide,
+	# so weed there lay over and a crab was stranded in a full pool (Kyle,
+	# 2026-12-28).
+	if d < TidePools.CAVE_REACH_M and TidePools.at(world, floori(x), floori(z)):
+		return 0.0
 	var deep := maxf(0.5, float(Basins.SEA_LEVEL - world.gen_height(floori(x), floori(z))))
 	return maxf(world.tide_m * tide_share(d), RIVER_KEEPS_M - deep)
 

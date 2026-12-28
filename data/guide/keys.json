@@ -1,0 +1,28 @@
+{
+	"_about": "Field guide page for changing keys (KeyBinds, docs/design/key-binds.md; Block, 2026-12-28). It names no key that can be moved.",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "keys",
+					"title": "Changing your keys",
+					"text": [
+						"Every key the game uses in play can be moved. Open the menu with Esc, then Options and Keys.",
+						"[b]Changing one.[/b] Click the key beside what it does, then press the new one. The wheel button and the side buttons of a mouse work too. Esc leaves it as it was.",
+						"[b]A key already in use.[/b] The two swap places, and a line under the list says what moved where.",
+						"[b]What stays put.[/b] Left and right click, the wheel, Esc, Enter and the function keys always do the same thing. So do Shift and Ctrl when you hold them with a click or another key, which is why only walking, jumping, sprinting and sneaking can be put on them.",
+						"[b]What you read.[/b] Hints, tips and this guide name the keys you chose. A controller goes on working as before.",
+						"[b]Starting over.[/b] Reset keys, under the list, puts every key back. Your keys belong to this computer, not to a world."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"keybind": ["keys"],
+		"keybinds": ["keys"],
+		"rebind": ["keys"],
+		"hotkeys": ["keys"]
+	}
+}

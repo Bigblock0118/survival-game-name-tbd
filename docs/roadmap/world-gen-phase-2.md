@@ -102,7 +102,7 @@ The order (planned by Claude in the "Build world generation phase 2" thread, eac
      Springs, bank cobbles, sandstone slabs at fords (`GroundStone.place_basin_slabs`) and beaver dam sites (`BeaverDams.place_region` also tries basin streams) follow the channels.
      Save VERSION 34 (generated worlds outside the first map change).
      Tests in `tests/smoke_basins.gd`; `tests/smoke_map_span.gd` updated.
-     Not yet: no deltas or waterfalls, ponds and lakes don't freeze differently by size.
+     Not yet (deltas and waterfalls have since been built): ponds and lakes don't freeze differently by size.
    - **Lake outflows, first draft, on `claude/worldgen-outflows` (Block said to start them, 2026-12-18):** a lake spills into the next valley.
      Each basin has a drainage potential from the seed (`Basins.potential`); its lake spills into the side neighbour with the lowest potential if that is lower than its own (`Basins.drains_to`), so chains of lakes end in closed lakes and never loop (about a third of lakes stay closed).
      The start basin neither spills nor takes another basin's water, so the first map's rivers are unchanged.

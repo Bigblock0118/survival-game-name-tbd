@@ -110,6 +110,8 @@ static func _coop(t) -> void:
 			and absf(float(t.clock.hours) - hours) < 1.0 and not GodMode.is_on(a, pid),
 			"net guards: the host refuses a joined player's debug calls (%s)" % str(res))
 		t.check((got["said"] as Array).has(ClientDebug.REFUSED), "net guards: and tells them only the host can use the debug tools")
+		t.check(ClientDebug.refusal(a, "debug_strand_whale") == ClientDebug.REFUSED,
+			"net guards: stranding a whale is also refused while debug tools are off")
 		ClientDebug.set_allowed(a, true)
 		cauth.debug_set_god(pid, true)
 		t._coop_pump(nets, apis, func(): return GodMode.is_on(a, pid), 3000)
