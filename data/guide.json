@@ -1713,7 +1713,7 @@
 					"title": "Building basics",
 					"text": [
 						"Building parts are placed as whole blocks with the right mouse button. Swinging at a part (left mouse, with anything) takes it down whole, and you get it back as it was.",
-						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
+						"[b]Support.[/b] Placed parts need something under them: the top of a solid block, or a {item:wooden_post} below. Crafted blocks may also reach a block or two sideways past a wall (timber two, stone and brick one). Take that away and the part falls and lands as its item, and anything resting on it follows. Natural ground doesn't fall this way.",
 						"[b]Placing.[/b] Hold a piece and aim at the top of a block: an outline shows where it will go, green when it can and red when it can't, and the box under the crosshair says how it will stand or why the spot won't take it. Right-click to place it. The yellow box is what a left click works on; it deepens to orange as the work goes on.",
 						"[b]Posts[/b] are hewn from raw timber with an axe: lay the timber down, choose {recipe:wooden_post}, and hold the left mouse button with the axe. Stand them on the ground to carry beams and walls above. Posts, beams and planks hewn or dressed with an {item:hafted_stone_adze|adze} come out better finished than with an axe.",
 						"[b]Materials:[/b] cut {item:pole|poles} and {item:withies} from hazel thicket and willow shoots with a sharp edge; split {item:plank|planks} from raw timber with {item:wooden_wedge|wedges} and a {item:wooden_mallet}.",
