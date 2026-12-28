@@ -20,6 +20,8 @@ Block on the look (2026-12-28): "That looks good, the goal is to keep it coverin
 Checking it against the game's systems found the tree did not show most of bronze and iron, because those things are the copper items with another metal on them, and stations and gates live in code rather than in recipes.
 
 - Added: black tin sand, washing and smelting tin, bronze, the bronze pick, hammer and tools, iron ore behind the bronze pick, the bloomery, the forge hearth, the iron bar behind the bronze hammer, iron tools, the updraft kiln, quicklime, lime putty, coke, the log raft and the dugout canoe.
+- Fire drills, the workstations (drying rack, soaking jar, quern, spindle wheel, loom, pot bellows) and the mills and grindstone are boxes without asking for finished goods.
+- Not in the tree: food and farming; hunting gear and hauling are under "Show finished goods".
 - Fixed: copper takes crushed and picked ore, grains or nuggets with charcoal, a crucible, a mould and tongs (any one of the sources is enough); a copper head is cast, where the tree had drawn it forged from a bar, which is iron's way.
 - Easier to follow: a long way folds its finished steps into one line, and the crucible's line goes only to the copper ingot.
 - A bronze or iron thing now counts as found from the moment it lands in the inventory; things already stored away in an older world count once picked up again.

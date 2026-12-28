@@ -69,7 +69,7 @@ Numbers live in `data/discovery.json`.
      The list stays as the page's second view; Kyle's data (`TechTree.known`, the recipe graph) is reused unchanged.
      Asked for by Block (2026-12-28): keep the current style and polish it, and "the tech tree needs a lot more polishing then the inventory system"; the polished page is first draft on main (pull request 1128).
      Block on the polished look (2026-12-28): "That looks good, the goal is to keep it covering all progression, but still be easy enough to follow to be useful without much effort. If that holds true with the actual in game systems I'm happy."
-     So the tree carries what the recipes cannot say (the same pull request): tin, bronze, iron behind a bronze pick and hammer, the bloomery, the forge, the kiln and lime, and copper smelting with its charcoal and tongs; a system added later adds its steps to `data/discovery.json` "tech_graph".
+     So the tree carries what the recipes cannot say (the same pull request): tin, bronze, iron behind a bronze pick and hammer, the bloomery, the forge, the kiln and lime, copper smelting with its charcoal and tongs, fire drills, workstations and mills; a system added later adds its steps to `data/discovery.json` "tech_graph".
 5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
    Block approved the preview (2026-12-17, "Go").
    - **Built (first draft, branch `claude/project-thread-av4bjk`):** numbers in `data/discovery.json` "clues".

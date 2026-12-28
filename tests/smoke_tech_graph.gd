@@ -117,8 +117,8 @@ static func run(t) -> void:
 		for src in nodes[nid]["main"]:
 			if nodes[nid]["ins"].get(src, "") == "tool":
 				tool_lines += 1
-	t.check(trunk.size() > 50 and trunk.size() < 160 and lines * 5 < ins_all * 2,
-		"the trunk is %d boxes and draws %d lines, under two fifths of the %d links the data has" % [trunk.size(), lines, ins_all])
+	t.check(trunk.size() > 50 and trunk.size() < 190 and lines * 3 < ins_all,
+		"the trunk is %d boxes and draws %d lines, under a third of the %d links the data has" % [trunk.size(), lines, ins_all])
 	t.check(tool_lines * 5 < lines, "tool lines are a small part of what is drawn (%d of %d)" % [tool_lines, lines])
 	t.check((hafted["main"] as Array).has("haft") and (hafted["main"] as Array).has("stone_axe_head") and not (hafted["main"] as Array).has("cordage")
 		and (hafted["common"] as Array).has("Cordage"), "the hafted axe is drawn joined to its head and haft; cordage is named in the box")
@@ -214,6 +214,10 @@ static func _progression(t, g: Dictionary) -> void:
 			if not key.begins_with("journal:") and not GameData.has_item(key.get_slice(StoneLooks.SEP, 0)):
 				unknown.append(key)
 	t.check(unknown.is_empty(), "every step and box names real items, boxes, pictures and guide pages (%s)" % str(unknown.slice(0, 5)))
+	var shown: Dictionary = g["trunk"]
+	var absent := ["fire_drill", "bow_drill", "drying_rack", "warp_loom", "updraft_kiln", "waterwheel_mill", "trip_hammer", "iron_tools"].filter(
+		func(id: String) -> bool: return not shown.has(g["of"][id]))
+	t.check(absent.is_empty(), "fire, the workstations and the mills are boxes without asking for finished goods (%s)" % str(absent))
 	var way := TechGraph.way_to(g, "iron_tools")
 	var order := ["copper_cake", "bronze_metal", "bronze_pick", "iron_ore", "iron_bloom", "iron_bar", "iron_tools"]
 	var last := -1
