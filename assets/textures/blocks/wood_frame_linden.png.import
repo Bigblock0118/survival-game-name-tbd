@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dkywp0pdan7ip"
+path="res://.godot/imported/wood_frame_linden.png-fb1cd92a91a187de56b9ff123c3ca397.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_linden.png"
+dest_files=["res://.godot/imported/wood_frame_linden.png-fb1cd92a91a187de56b9ff123c3ca397.image"]
+
+[params]
+

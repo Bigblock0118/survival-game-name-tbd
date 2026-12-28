@@ -22,4 +22,4 @@ This also helps any other place crowded with plants.
 
 ## Save version
 
-What the seed generates changes, so worlds made before it are refused; the version goes up in the last merge of main before the pull request is marked ready.
+What the seed generates changes, so worlds made before it are refused; the version goes from 114 to 115.

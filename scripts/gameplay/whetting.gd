@@ -1,12 +1,13 @@
 class_name Whetting
 extends RefCounted
-## Whetting bronze edges (Block, question 3466 (a), 2026-12-23: a sandstone
-## whetstone held in the off hand restores a bronze tool's edge with a small
-## quality loss; copper keeps its anneal-and-hammer re-edge, ColdWork).
+## Whetting bronze and iron edges (Block, question 3466 (a), 2026-12-23: a
+## sandstone whetstone held in the off hand restores a bronze tool's edge with
+## a small quality loss; iron joined with the full iron tool set, 2026-12-28;
+## copper keeps its anneal-and-hammer re-edge, ColdWork).
 ## Numbers in data/metal.json "whetting".
 ##
 ## With a whetstone in the off hand and a worn tool in the main hand whose
-## metal part is one of `materials` (bronze), a right-click at nothing (not
+## metal part is one of `materials`, a right-click at nothing (not
 ## the ground, a block or a thing) whets it: its wear is back to full, its
 ## quality drops `q_loss` points (never below `min_q`), and the whetstone
 ## wears `stone_wear`. A copper tool is refused with a pointer to re-edging,
@@ -76,9 +77,9 @@ static func whet(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		return a._fail(pid, "")
 	var name := ItemDefs.stack_name(st).to_lower()
 	if not whettable(st):
-		if metal_of(st) == "copper":
+		if metal_of(st) in ["copper", Arsenic.metal()]:
 			return a._fail(pid, "Copper is too soft to hold a whetted edge: re-edge the %s with a hammer instead (anneal it in a fire first if it has grown brittle)." % name)
-		return a._fail(pid, "The whetstone only sharpens bronze edges.")
+		return a._fail(pid, "The whetstone only sharpens bronze and iron edges.")
 	if not worn(st):
 		return a._fail(pid, "The %s is already keen." % name)
 	if not a._rate_ok(pid, float(cfg().get("seconds", 3.0))):

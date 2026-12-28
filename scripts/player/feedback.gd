@@ -27,6 +27,10 @@ var _hands_look: Array = []
 ## Draw your own hands round the held item (FpHands; Block, question 175).
 var show_hands := true
 var _off_root: Node3D
+var _joint := false          # a piece is held up and worked (show_joint)
+var _joint_at := Vector3.ZERO
+var _joint_hid: Array = []   # the parts' models hidden meanwhile
+var _jab := 0.0
 var _off_id := "-"
 var _off_look: Array = []
 var _off_busy := false
@@ -37,11 +41,13 @@ var _join_hold := 0.0
 var _motion := ""          # ActionMotions motion playing on the held tool
 var _motion_t := 0.0
 var _motion_len := 0.5
+var _hold_at := -1.0      # a motion waiting here (the raised spear); -1 = runs on
+var _rewind := false      # a raised throw being lowered again
+var _loosed := false      # the thing thrown has left the hand: not drawn till the motion ends
 var _arms_aimed := false  # a baked motion has turned the FpHands forearms
 var _blend_from := Transform3D.IDENTITY
 var _blend_arms := {}
 var _blending := false
-var _textures: Array = []   # the entity texture pages, built once, on the first textured held part
 
 
 func setup(camera: Camera3D) -> void:
@@ -217,8 +223,8 @@ func set_lights(main_g: Dictionary, off_g: Dictionary) -> void:
 ## Rebuild the held-tool model (and the hands holding it, FpHands) when the
 ## selection or the hands' look (bare skin or worn mitts) changes.
 func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := "") -> void:
-	if tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment:
-		return
+	if _loosed or (tool_id == _tool_id and hands_look == _hands_look and pigment == _pigment):
+		return   # just thrown: the hands stay as they are till the arm has followed through
 	var same_grip := tool_id == _tool_id
 	var arm_pose := _arm_points() if same_grip else {}
 	_tool_id = tool_id
@@ -367,11 +373,9 @@ func _material(look: Array) -> Material:
 		mat.albedo_color = look[1]
 		mat.roughness = 1.0
 		return mat
-	if _textures.is_empty():
-		_textures = BlockTextures.entity_texture_pages()
 	var m := ShaderMaterial.new()
 	m.shader = load(EntityViews.SURFACE_SHADER)
-	BlockTextures.bind_entity_pages(m, _textures)
+	BlockTextures.bind_entity_pages(m, BlockTextures.entity_texture_pages())
 	m.set_shader_parameter("layer", float(layer))
 	m.set_shader_parameter("flat_colour", look[1])
 	m.set_shader_parameter("tint", look[2])
@@ -385,6 +389,7 @@ func _material(look: Array) -> Material:
 func play_motion(motion: String, seconds: float) -> void:
 	if not ActionMotions.has_motion(motion):
 		return
+	_end_throw()
 	_blending = _motion != "" and _tool_pivot != null
 	if _blending:
 		_blend_from = _tool_pivot.transform
@@ -396,6 +401,49 @@ func play_motion(motion: String, seconds: float) -> void:
 		_join_hold = _motion_len + float(FpHands.join_cfg().get("hold_s", 0.4))
 
 
+## Draw back to throw and wait there (ThrowWindup), until let_fly.
+func raise_throw() -> void:
+	play_motion("throw", 0.6)
+	_hold_at = float(ActionMotions.throw_windup()["hold"])
+
+
+## The arm is all the way back.
+func throw_drawn() -> bool:
+	return _motion == "throw" and _motion_t >= _hold_at
+
+
+func let_fly() -> void:
+	_hold_at = -1.0
+
+
+## Where the playing motion is, 0-1.
+func motion_t() -> float:
+	return _motion_t
+
+
+## It left the hand: the hands follow through without it.
+func loose() -> void:
+	_loosed = true
+	for c in _tool_pivot.get_children():
+		if c is Node3D and not str(c.name).contains("FpHands"):
+			(c as Node3D).visible = false
+
+
+## Lower a raised throw again (let go of, not thrown).
+func lower_throw() -> void:
+	if _motion == "throw":
+		_hold_at = -1.0
+		_rewind = true
+
+
+func _end_throw() -> void:
+	_hold_at = -1.0
+	_rewind = false
+	if _loosed:
+		_loosed = false
+		_tool_id = "-"   # set_tool draws what is in the hand now
+
+
 ## The motion playing now ("" at rest).
 func current_motion() -> String:
 	return _motion
@@ -405,8 +453,11 @@ func _process(delta: float) -> void:
 	_pose_join(delta)
 	if _motion == "" or _tool_pivot == null:
 		return
-	_motion_t += delta / maxf(0.05, _motion_len)
-	if _motion_t >= 1.0:
+	_motion_t += delta / maxf(0.05, _motion_len) * (-1.0 if _rewind else 1.0)
+	if _hold_at >= 0.0:
+		_motion_t = minf(_motion_t, _hold_at)
+	if _motion_t >= 1.0 or (_rewind and _motion_t <= 0.0):
+		_end_throw()
 		_motion = ""
 		_blending = false
 		_blend_arms.clear()
@@ -445,16 +496,50 @@ func _pose_join(delta: float) -> void:
 	if _tool_root == null or _off_root == null:
 		return
 	_join_hold = maxf(0.0, _join_hold - delta)
-	var want := 1.0 if _join_hold > 0.0 else 0.0
+	var want := 1.0 if _join_hold > 0.0 or _joint else 0.0   # held up: also through a long frame
 	if want == 0.0 and _join == 0.0:
 		return
 	var c := FpHands.join_cfg()
 	_join = move_toward(_join, want, delta * float(c.get("ease", 6.0)))
 	var k := smoothstep(0.0, 1.0, _join)
+	if _joint:
+		# A piece held up and worked place by place (HandJoinView): the left
+		# hand holds its end, the right one is where the player moves it.
+		_jab = maxf(0.0, _jab - delta * 6.0)
+		var press := Vector3(0.0, -0.012, -0.02) * sin(_jab * PI)
+		_tool_root.position = TOOL_ROOT.lerp(_joint_at + FpHands._v(c.get("work_hand"), Vector3.ZERO), k) + press
+		_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("hold_hand"), OFF_ROOT), k)
+		_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("left_turn"), OFF_TURN), k)
+		return
 	var wob := sin(float(Time.get_ticks_msec()) * 0.012) * float(c.get("wobble_m", 0.006)) * k
 	_tool_root.position = TOOL_ROOT.lerp(FpHands._v(c.get("right"), TOOL_ROOT), k) + Vector3(0, wob, 0)
 	_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("left"), OFF_ROOT), k) - Vector3(0, wob, 0)
 	_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("left_turn"), OFF_TURN), k)
+
+
+## Hold a joined piece up and work it at `at` (before the camera): the models
+## of the parts in the hands are hidden meanwhile, the hands stay
+## (HandJoinView; Block, 2026-12-28). `on` false puts them back.
+func show_joint(on: bool, at := Vector3.ZERO) -> void:
+	if on:
+		_joint_at = at
+		_join_hold = maxf(_join_hold, 0.12)
+		for root in [_tool_pivot, _off_root]:
+			for c in root.get_children():
+				if c is Node3D and (c as Node3D).visible and not str(c.name).begins_with("FpHands"):
+					(c as Node3D).visible = false
+					_joint_hid.append(c)
+	elif _joint:
+		for c in _joint_hid:
+			if is_instance_valid(c):
+				(c as Node3D).visible = true
+		_joint_hid.clear()
+	_joint = on
+
+
+## The working hand presses down for a stroke on the piece held up.
+func joint_stroke() -> void:
+	_jab = 1.0
 
 
 ## How far the hands are brought together for joining parts, 0 to 1.
@@ -531,6 +616,14 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			else:
 				play("chip" if stony else "thud", at, -4.0)
 				burst(at, normal, col, 8)
+		"strike_stone":   # a cobble struck on rock in the hand (StoneStriking): chips off the stone and the face
+			var face: Color = VoxelDefs.color(int(res.get("material", VoxelDefs.DIRT)))
+			play("chip", at, -3.0)
+			burst(at, normal, face, 8)
+			burst(at, normal, face.lightened(0.35), 6)
+			if res.get("completed", false):   # the last blow, or a soft stone crumbling
+				play("crumble", at, -4.0)
+				burst(at, normal, face.lightened(0.2), 16)
 		"thrust", "blow":   # a spear's jab, or any strike along the look line (Thrust): a thud on a hit, a whiff past
 			if res.get("hit", false):
 				play("thud", at, -3.0)
@@ -541,6 +634,20 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			var stony := str(res.get("look", "")) == "stone"
 			play("chip" if stony else "chop", at, -6.0)
 			burst(at, Vector3.UP, res.get("color", Color(0.7, 0.6, 0.5)), 6 if stony else 4)
+		"craft", "hand_craft":   # a place on a piece worked by hand moves (HandMoves)
+			match str(res.get("move", "")):
+				"cut":
+					play("chop", at, -11.0)
+					if res["action"] == "craft":   # chips would fill the view close up in the hands
+						burst(at, Vector3.UP, WorkpieceModels.FRESH_WOOD[0], 4)
+				"tie", "mix":
+					play("place", at, -14.0)
+				"slice":   # a blade through skin or cloth
+					play("whiff", at, -14.0)
+				"rub":
+					play("whiff", at, -20.0)
+				"fit":
+					play("thud", at, -10.0)
 		"chop":
 			play("chop", at, -3.0)
 			burst(at, normal, Color(0.82, 0.70, 0.50), 8)

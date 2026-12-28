@@ -11,7 +11,9 @@ extends RefCounted
 ##   burial_mound:    a turfed earth mound over a stone cist, grave goods
 ##                    lying in it; digging into the cist notes the find;
 ##   hut_ring:        the dry stone footing of a round hut, its door to the
-##                    south-east, a cold hearth in the middle and a midden of
+##                    south-east, a ring of half-block post holes inside the
+##                    wall where the roof posts stood (Block, question 95701
+##                    (b)), a cold hearth in the middle and a midden of
 ##                    what the people ate (shells by the sea, fish bones by a
 ##                    river or lake, game bones elsewhere).
 ## Walking up to one writes a line in the journal (once per kind) and marks it
@@ -137,7 +139,7 @@ static func _too_close(gen: WorldGenerator, r: Vector2i, mine: Array, g: Vector3
 		if (s["pos"] as Vector3).distance_to(g) < spacing:
 			return true
 	var camp_m := float(cfg().get("camp_m", 30.0))
-	for list in [Camps.sites_of(gen.world), OldSites.sites_of(gen.world)]:
+	for list in [Camps.sites_of(gen.world), OldSites.sites_of(gen.world), TinCamps.sites_of(gen.world)]:
 		for s in list:
 			var cp: Vector3 = s["pos"]
 			if Vector2i(floori(cp.x / WorldGenerator.REGION), floori(cp.z / WorldGenerator.REGION)) == r and cp.distance_to(g) < camp_m:
@@ -333,6 +335,17 @@ static func _blocks(gen: WorldGenerator, s: Dictionary, kc: Dictionary, k: int) 
 					if _roll(gen, k, 10 + dx, dz) < float(kc.get("gap", 0.2)):
 						continue   # tumbled
 					out.append([Vector3i(cx + dx, gen._surface(cx + dx, cz + dz) + 1, cz + dz), stone])
+			# The roof posts' holes, a ring inside the wall (Block, question 95701 (b)).
+			var n := int(kc.get("posts", 8))
+			var pr := float(kc.get("post_m", 1.8))
+			var seen := {}
+			for i in n:
+				var ang := TAU * float(i) / float(n)
+				var q := Vector2i(roundi(cos(ang) * pr), roundi(sin(ang) * pr))
+				if seen.has(q) or q == Vector2i.ZERO:
+					continue
+				seen[q] = true
+				out.append([Vector3i(cx + q.x, gen._surface(cx + q.x, cz + q.y), cz + q.y), "hollow"])
 	return out
 
 
@@ -359,6 +372,9 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 			var b: Vector3i = pair[0]
 			if not cols.is_empty() and not cols.has(Vector2i(b.x >> 4, b.z >> 4)):
 				continue
+			if str(pair[1]) == "hollow":
+				_hollow(w, b)
+				continue
 			if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR:
 				continue   # "air" (a cist's space) only levels the ground under it
 			# What stands on a half-height block fills it up to its whole block.
@@ -367,6 +383,25 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 				w.chunk_at(Vector3i(b.x >> 4, (b.y - 1) >> 4, b.z >> 4)).modified = false
 			w.set_block(b.x, b.y, b.z, VoxelDefs.AIR if str(pair[1]) == "air" else BlockRegistry.state_of(str(pair[1])))
 			w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false   # generator output
+
+
+## A post hole at ground block b: the ground's top drops half a block (a whole
+## ground block becomes its half; a half block goes, leaving the whole block
+## under it). Ground with no half form is left as it is.
+static func _hollow(w: VoxelWorld, b: Vector3i) -> void:
+	if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
+		return
+	var m := VoxelDefs.AIR
+	if not w.is_half_block(b.x, b.y, b.z):
+		var hv: PackedInt32Array = BlockRegistry.tables()["half_variant"]
+		var s := w.get_block_raw(b.x, b.y, b.z)
+		if s < 0 or s >= hv.size() or hv[s] == 0:
+			return
+		m = hv[s]
+	elif w.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR:
+		return
+	w.set_block(b.x, b.y, b.z, m)
+	w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false   # generator output
 
 
 # --- what lies about -----------------------------------------------------------

@@ -24,6 +24,10 @@ Every number below is tuning that can change after the next playtest.
   - Mullein leaves make very dry tinder (90%).
   - **Sticks as fuel (decided by Block, 2026-12-19, question 761; built, first draft):** once a fire is going, thick dry sticks count as fuel, so a fire fed only sticks reaches the fuel stage and full heat (`data/fire.json` `fuel_once_going`, `Fires.going`); sticks on tinder or new kindling are still kindling, and each lasts only minutes.
 - **A dry first day (asked for by Block, 2026-12-19; built):** no rain or snow before 06:00 on day 2, the weather fading back in over the morning; never overcast until then.
+  Asked for again by Block on 2026-12-28 ("No rain until the first morning, so a new player's first fire doesn't go out before they understand it"), and already met by this.
+- **A good start spot (asked for by Block, 2026-12-28):** "Always begin close to water, sticks, tinder and shelter materials."
+  A new world keeps the seed's first clear grass when all of it lies close, and otherwise starts at the nearest spot within 48 m that has it; land generation and saved worlds are unchanged (`docs/design/new-world-start.md`).
+  First draft on main (pull request 1053).
 - **Direct hints through the first night (asked for by Block, 2026-12-19; built, first draft):** the early hint lines say what to do and which key does it; raw timber comes after the first fire; from 15:00 the steps to a fire start with "Before dark:"; once a fire is lit and before a shelter, at night the hint says to go back to the fire, load it before sleeping, or sleep beside it (Z).
   The third start tip says to have a fire by dusk and sleep beside it.
   - **Fires while sleeping (decided by Block, 2026-12-19, question 762):** leave it as built: a fire burns at its usual rate while time runs fast in sleep, and loading it first is the player's job.
@@ -47,8 +51,31 @@ Every number below is tuning that can change after the next playtest.
   Raw-stone recipes take a granite, basalt, quartzite or limestone cobble, and hot stones any knapping stone.
   The hammerstone looks shaped from the cobble (Block, 2026-12-25: "hammerstones should be clearly refined frome the stone shape"): a squat loaf with flat, pale striking ends, where the cobble is a smooth egg.
   First draft on main (pull request 870; `docs/report/2026-12-25-bank-cobbles-and-start-tips.md`).
+- **Making a hammerstone by just hitting rock (decided by Block, 2026-12-28; replaces laying the cobble down and choosing the recipe):** "Holding a hard cobble, left click on rock or a boulder. No crafting key and no list."
+  "Each hit gives a crack, some chips and a change in the stone's shape, and about four hits finish it."
+  A soft cobble teaches: "Limestone crumbles with 'Too soft. Try a harder, heavier stone.'"
+  The crosshair on rock says "Strike to shape a hammerstone", and "a few hard cobbles always lie near the start, close to bare rock".
+  As built: the prompt shows every time a hard cobble is held, not only the first; a new world lays three granite cobbles by the bare rock nearest the start, and where none shows within 24 m it sets a small granite boulder there.
+  First draft on main (pull request 1050; `docs/report/2026-12-28-hammerstone-strike.md`); Block OK'd the look of the strike stages (2026-12-28).
 - **Blade flakes, a handle and pressure flaking (decided by Block, 2026-12-25):** "flakes should have a more blade shape, be able to add a handle, and use a pressure flaker to make a higher quility".
   Sharp flakes are drawn as long, narrow blades; carrying a pressure flaker while striking them adds an optional retouch that raises their quality, as for points and scrapers.
   The handle is the stone knife (a flake set in a slotted stick), which now holds with glue alone or cordage alone, both together best (Block, on a card: "Glue or cordage, either").
   First draft on main (pull request 870).
+- **A reason for every failed try (decided by Block, 2026-12-28):** "When a craft or placement doesn't work, say what's missing, such as 'needs cordage in your other hand'."
+  Most refusals already said why; the gaps were hold R with hands that join nothing (silent) and a right click with a part that isn't placed (a line about selecting a block).
+  Both now say what is missing or how the part is used (`CraftWhy`).
+  First draft on main (pull request 1052; `docs/report/2026-12-28-craft-why.md`).
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).
+
+## Start steps that show what they need (asked for by Block, 2026-12-28)
+
+Block chose three of six suggestions for this pass (the other three are built in their own pull requests).
+First draft on main (pull request 1054); design in `docs/design/progression-hints.md`.
+
+- Soft outlines on what the current step needs, which can be turned off (decided by Block).
+- Pictures and keys in the tips, so there is less to read (decided by Block).
+- A more exact tip after a few minutes without progress, such as which way to look (decided by Block).
+- The outlines and the direction lines are one switch, off by default, and the tips say where to find it (decided by Block, 2026-12-28).
+
+Block OK'd the look (2026-12-28).
+The cards for steps 2 and 6 follow the hammerstone striking and the earth-wall shelter of pull requests 1050 and 1051.

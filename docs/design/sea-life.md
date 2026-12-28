@@ -64,6 +64,8 @@ Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realist
 
 - `FishHabits` (`scripts/gameplay/fish_habits.gd`) reads three optional keys on each water species in `data/animals.json`:
   - `depth_m` [min, max]: the water over the bed now, with the tide (`FishHabits.water_here`: the sea's from the generator's column data, fresh water from its cells), for spawning (`Animals.habitat_spot` asks `FishHabits.place`) and for every swimming step (`Animals._step_spot` asks `step_ok`: a fish won't swim into water too shallow or too deep for it, but may swim out of it toward its depth).
+    Out at sea `water_here` takes the bed from the generator's height (`FishHabits.sea_bed`) when the two cells at it still say so (the bed's top cell solid, water over it), and looks down through the water cell by cell only where the bed was dug or built on, or the fish asks from below it; `Animals.water_spot` does the same.
+    Looking down through 20 to 70 m of sea for every half metre of every way a fish might swim held frames 50 to 230 ms when porpoises fled (Kyle's slow sea, 2026-12-28; pull request 1116).
   - `swim_at` [day, night]: how high it keeps in the water, a share of the depth from the bed (day 06:00 to 20:00); set when it spawns.
   - `beds`: the beds a bottom species keeps to (`sand`, `gravel`, `rock`, `mud`, from the block under it, `bed_kind`).
 - A fish in water the falling tide has made too shallow for it goes to the nearest water of its own depth within 32 m (`TideStrand._too_shallow`; the views ease it over); with none, it swims on and looks again a quarter hour later.

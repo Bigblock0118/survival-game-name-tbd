@@ -79,6 +79,9 @@ func add(data: Dictionary, animate := false) -> int:
 func remove(id: int) -> void:
 	if not entities.has(id):
 		return
+	var gone: Dictionary = entities[id]
+	if gone.has("pulls") or gone.has("ox"):
+		Draft.on_removed(self, gone)   # an ox or its load: the other is let loose
 	_touch(id)
 	_bucket_remove(id)
 	(_typed.get(entities[id]["type"], {}) as Dictionary).erase(id)
@@ -296,6 +299,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"workpiece":
 			if HandWorkModels.handles(e):
 				return HandWorkModels.aabb(e)   # a woven mat or a coil pot growing (questions 781, 782)
+			if HandMoves.applies(e):
+				return HandMoveModels.aabb(e)   # worked place by place (question 109101)
 			return WorkpieceModels.aabb(e)   # the shaped piece, or its stock as it lies
 		"plant":
 			return plant_aabb(e)
@@ -324,6 +329,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"storage":
 			if Canoes.is_canoe(e):
 				return Canoes.aabb(e)   # a dugout canoe along its heading
+			if Carts.is_cart(e):
+				return Carts.aabb(e)
 			if Storage.rack_of(e) != "":
 				var hs := RackModels.size_of(Storage.rack_of(e))
 				var yaw := float(e.get("yaw", 0.0))

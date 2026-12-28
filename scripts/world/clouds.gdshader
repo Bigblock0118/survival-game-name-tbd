@@ -14,6 +14,8 @@ uniform float height_km = 1.5;
 uniform vec3 lit_col : source_color = vec3(0.95, 0.95, 0.97);
 uniform vec3 dark_col : source_color = vec3(0.45, 0.47, 0.5);
 uniform float flash = 0.0;
+uniform float veil = 0.0;   // 0-1 lost in a blizzard's snow-filled air, `veil_col` (linear)
+uniform vec3 veil_col = vec3(0.5);
 
 varying vec3 dir;
 
@@ -62,6 +64,6 @@ void fragment() {
 	float shade = clamp(smoothstep(th + 0.05, th + 0.45, n) * (0.4 + 0.6 * cover), 0.0, 1.0);
 	vec3 col = mix(lit_col, dark_col, shade) + vec3(flash) * (0.6 + 0.4 * dens);
 	float fade = smoothstep(0.02, 0.22, d.y);
-	ALBEDO = col;
-	ALPHA = dens * fade * 0.96;
+	ALBEDO = mix(col, veil_col, veil);
+	ALPHA = mix(dens * fade * 0.96, 1.0, veil);
 }

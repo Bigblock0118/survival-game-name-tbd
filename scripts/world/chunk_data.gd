@@ -73,6 +73,12 @@ func reset_palette(ident: PackedInt32Array) -> void:
 		_lookup[ident[i]] = i
 
 
+## True while the palette is still `ident` as `reset_palette` set it, with
+## nothing added: resetting it again would change nothing.
+func has_palette(ident: PackedInt32Array) -> bool:
+	return _palette_shared and identity == ident.size() and palette.size() == identity and _lookup.is_empty()
+
+
 func is_all_air() -> bool:
 	return non_air == 0
 

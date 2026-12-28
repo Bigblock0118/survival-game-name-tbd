@@ -1,0 +1,13 @@
+{
+	"tips": {
+		"snow_stores": {
+			"page": "snow_stores",
+			"when": {
+				"aim_entity": [
+					"storage"
+				]
+			},
+			"text": "In winter, right-click a storage pit with bare hands or a spade to pack in snow and keep food cold."
+		}
+	}
+}
