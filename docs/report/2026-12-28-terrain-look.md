@@ -13,11 +13,12 @@ How each works is in [block-looks.md](../design/block-looks.md) and [world-light
 
 ## What it costs
 
-Measured in a cloud container (4 threads), the same 66 to 271 surface chunks near the start for each build:
+Measured in a cloud container (4 threads), the same surface chunks near the start for each build:
 
 | Part | Cost |
 |---|---|
-| Corner shading | about 12 percent more meshing time on the worker threads (4.5 to 5.0 ms a chunk), about 0.02 ms a chunk on the main thread |
+| Corner shading, damp banks and the picture's turn, all together | 16 percent more meshing time on the worker threads (5.2 to 6.05 ms a chunk, best of five passes over 134 chunks on an idle machine), about 0.02 ms a chunk on the main thread |
+| Of which corner shading | about 12 percent |
 | Height from brightness | about 0.03 s once, when the game starts |
 | Triangles, texture layers, video memory | unchanged: the block pictures were already kept with an unused alpha channel |
 
