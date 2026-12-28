@@ -1,13 +1,15 @@
 class_name MaterialSounds
 extends RefCounted
-## The recorded and built material sounds (assets/sounds/materials, made by
+## The game's action sounds, recorded or built (assets/sounds/materials, made by
 ## tools/audio/make_materials.py; see SOURCES.md there), some in a few takes.
 ## ActionFeedback plays them by name like its own.
 
 const DIR := "res://assets/sounds/materials/"
 ## name -> how many takes (NAME_1.wav ...), 0 for a single NAME.wav.
 const SOUNDS := {"stone_ring": 3, "stone_thud": 3, "wood_snap": 3, "pot_ring_hard": 0, "pot_ring": 0,
-	"pot_thud": 0, "pot_crack": 0, "wet_hiss": 0, "work_clean": 0, "work_loose": 0}
+	"pot_thud": 0, "pot_crack": 0, "wet_hiss": 0, "work_clean": 0, "work_loose": 0,
+	"thud": 2, "chip": 3, "chop": 3, "crumble": 2, "crash": 0, "place": 2, "whiff": 0, "swoosh": 0,
+	"hurt": 2, "heartbeat": 0}
 
 
 static func has(name: String) -> bool:

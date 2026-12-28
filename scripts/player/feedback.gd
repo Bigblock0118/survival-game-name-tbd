@@ -59,17 +59,6 @@ var _blending := false
 
 func setup(camera: Camera3D) -> void:
 	name = "ActionFeedback"
-	_sounds = {
-		"thud": _synth(0.18, 0.08, 26.0, 95.0, 0.5, false),
-		"chip": _synth(0.10, 0.6, 55.0, 2300.0, 0.35, false),
-		"chop": _synth(0.22, 0.22, 24.0, 300.0, 0.6, false),
-		"crumble": _synth(0.35, 0.15, 9.0, 0.0, 0.0, true),
-		"crash": _synth(1.6, 0.05, 2.2, 48.0, 0.6, true),
-		"place": _synth(0.15, 0.06, 30.0, 120.0, 0.4, false),
-		"whiff": _synth(0.12, 0.3, 30.0, 0.0, 0.0, false),
-		"hurt": _synth(0.28, 0.12, 13.0, 68.0, 0.75, false),   # taking a hit (HurtEffects)
-		"heartbeat": _synth_heart(),                            # low health (HurtEffects)
-	}
 	for i in 8:
 		var p := AudioStreamPlayer3D.new()
 		p.unit_size = 6.0
@@ -133,58 +122,10 @@ func setup(camera: Camera3D) -> void:
 
 ## Short mono 16-bit sound: filtered noise with exponential decay, plus an
 ## optional decaying sine "body". `grainy` adds crumbly amplitude flutter.
-static func _synth(length: float, lp: float, decay: float, tone_hz: float, tone_amp: float, grainy: bool) -> AudioStreamWAV:
-	var n := int(length * RATE)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(length * 1000.0 + tone_hz)
-	var y := 0.0
-	var grain := 1.0
-	for i in n:
-		var t := float(i) / RATE
-		var env := exp(-decay * t) * minf(1.0, t * 400.0)
-		y += lp * (rng.randf_range(-1.0, 1.0) - y)
-		if grainy and i % 300 == 0:
-			grain = rng.randf_range(0.2, 1.0)
-		var s := y * (grain if grainy else 1.0) * 2.2
-		if tone_hz > 0.0:
-			s += sin(TAU * tone_hz * t) * tone_amp
-		var v := clampf(s * env, -1.0, 1.0)
-		data.encode_s16(i * 2, int(v * 30000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.stereo = false
-	w.data = data
-	return w
-
-
-## A low "lub-dub" heartbeat (HurtEffects at low health).
-static func _synth_heart() -> AudioStreamWAV:
-	var n := int(0.5 * RATE)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		var t := float(i) / RATE
-		var v := 0.0
-		for beat in [[0.0, 1.0], [0.17, 0.7]]:
-			var dt: float = t - float(beat[0])
-			if dt >= 0.0:
-				v += sin(TAU * 48.0 * dt) * exp(-dt * 22.0) * minf(1.0, dt * 300.0) * float(beat[1])
-		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.stereo = false
-	w.data = data
-	return w
-
-
 func play(sound: String, at: Vector3, volume_db := 0.0) -> void:
-	var stream: AudioStream = _sounds.get(sound)
+	var stream: AudioStream = MaterialSounds.stream(sound)
 	if stream == null:
-		stream = MaterialSounds.stream(sound)
+		stream = _sounds.get(sound)
 	if stream == null:
 		return
 	var p := _players[_next_player]

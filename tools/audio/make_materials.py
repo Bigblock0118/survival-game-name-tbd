@@ -1,6 +1,6 @@
-"""Make the material sounds (assets/sounds/materials/*.wav): stone struck, a
-stick snapping, a fired pot tapped, wet wood hissing and a place worked well
-or badly (Block, 2026-12-28).
+"""Make the game's action sounds (assets/sounds/materials/*.wav): stone struck,
+a stick snapping, a fired pot tapped, wet wood hissing, a place worked well or
+badly, and the everyday chops, thuds and hurts (Block, 2026-12-28).
 
     python3 tools/audio/make_materials.py SRC_DIR
 
@@ -36,6 +36,25 @@ CUTS = {
     "pot_ring": ("cup_368614", 0.02, 0.40, 150, 6000, 0.95, 0.15),
     "pot_thud": ("cup_368613", 0.07, 0.22, 50, 520, 0.62, 0.08),
     "pot_crack": ("tile_583310", 0.0, 0.55, 150, 9000, 0.85, 0.20),
+    # The everyday action sounds (ActionFeedback).
+    "thud_1": ("thud_319222", 0.27, 0.28, 40, 2500, 0.9, 0.10),
+    "thud_2": ("thud_536766", 0.11, 0.26, 40, 3000, 0.95, 0.10),
+    "chip_1": ("chip_431019", 0.03, 0.22, 300, 9000, 1.0, 0.08),
+    "chip_2": ("chip_760567", 0.0, 0.16, 300, 9000, 0.95, 0.05),
+    "chip_3": ("chip_638696", 0.0, 0.24, 300, 9000, 1.0, 0.08),
+    "chop_1": ("chop_421928", 0.03, 0.24, 70, 9000, 1.0, 0.08),
+    "chop_2": ("chop_421929", 0.03, 0.22, 70, 9000, 1.0, 0.08),
+    "chop_3": ("chop_452554", 0.03, 0.45, 70, 9000, 1.0, 0.15),
+    "crumble_1": ("crumble_569510", 0.0, 0.70, 60, 7000, 1.0, 0.30),
+    "crumble_2": ("crumble_691986", 1.41, 0.70, 60, 7000, 1.0, 0.30),
+    "crash": ("crash_139952", 0.0, 3.4, 30, 8000, 1.0, 1.0),
+    "place_1": ("place_495645", 0.0, 0.20, 60, 5000, 0.8, 0.08),
+    "place_2": ("place_389630", 0.17, 0.25, 40, 3000, 1.0, 0.10),
+    "whiff": ("whiff_422513", 0.02, 0.28, 150, 6000, 1.0, 0.08),
+    "swoosh": ("swoosh_352719", 0.08, 0.34, 120, 4500, 1.0, 0.12),
+    "hurt_1": ("hurt_413186", 0.01, 0.36, 70, 7000, 0.95, 0.08),
+    "hurt_2": ("hurt_547209", 0.01, 0.31, 70, 7000, 0.95, 0.08),
+    "heartbeat": ("heart_22440", 0.0, 0.55, 25, 900, 1.0, 0.15),
 }
 
 
