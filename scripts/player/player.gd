@@ -218,6 +218,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_cycle_pitch()
 		elif event.keycode == KEY_R and _turn_outline(event.shift_pressed):
 			pass   # R at a piece before the first strike: turn (Shift: mirror) its outline
+		elif event.keycode == KEY_R:
+			_say_why_not_joined(event.shift_pressed)
 		elif event.keycode == KEY_V:
 			flying = not flying
 			velocity = Vector3.ZERO
@@ -249,6 +251,23 @@ func _turn_outline(mirror: bool) -> bool:
 		feedback.play("place", e["pos"], -14.0)
 	_last_hl_key = ""
 	return true
+
+
+## A fresh R press that joins nothing says what is missing (CraftWhy, through
+## the authority). A map and a piece to take apart have R to themselves.
+func _say_why_not_joined(shift: bool) -> void:
+	var held = Inventory.held(authority.inventory(player_id))
+	var slot_map = Inventory.get_slot(authority.inventory(player_id), Inventory.MAP_SLOT)
+	if (held != null and Maps.is_map(str(held["item"]))) or (shift and slot_map != null and Maps.tier_cfg(str(slot_map["item"])).has("touch")):
+		return
+	if target.get("kind", "") == "entity":
+		var e := entities.get_entity(int(target["id"]))
+		if e.get("type", "") == "workpiece" and Crafting.recipe_of(e).get("kind", "") == "pattern" and Crafting.started(e):
+			authority.feedback.emit(player_id, "The outline stays where it is once the first cell is struck.")
+			return
+	if HandAssembly.can_take_apart(authority, player_id) or HandAssembly.match_recipe(authority, player_id) != "":
+		return   # held R does it (_process)
+	authority.request_hand_work(player_id)
 
 
 ## Right click on a cell of a piece before the first strike: the outline's
@@ -1480,7 +1499,7 @@ func _place() -> void:
 			_last_hl_key = ""
 		return
 	if st == null or not RightClick.sends(authority, player_id, st["item"], _with_marker(st, target)):
-		authority.feedback.emit(player_id, "Select a block, crafting material or food on the hotbar (1-8) to use it.")
+		authority.feedback.emit(player_id, CraftWhy.right_click(authority, player_id, st))
 		return
 	if Beams.is_run_item(st["item"]):
 		_place_run(st["item"])
