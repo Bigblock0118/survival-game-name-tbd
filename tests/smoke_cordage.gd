@@ -198,8 +198,12 @@ static func _wheel(t, a: GameAuthority, ents: EntityManager, site: Vector3i) -> 
 	for i in need + 2:
 		t.tick(2000)
 		spun = a.request_wheel_spin(1, wid)
+		if i == 0:
+			t.check(is_equal_approx(Spinning.held_progress(a, 1, {"kind": "entity", "id": wid}), 1.0 / need), "the aimed wheel shows one turn")
+			t.check(Spinning.held_progress(a, 1, {}) < 0.0, "looking away hides the wheel bar")
 		if spun.get("action", "") == "wheel_spun":
 			break
+	t.check(Spinning.held_progress(a, 1, {"kind": "entity", "id": wid}) < 0.0, "finishing clears the wheel bar")
 	t.check(spun.get("action", "") == "wheel_spun" and spun.get("item", "") == "thread" and spun.get("material", "") == "flax"
 		and a.count_item(1, "thread") == 1 and Storage.used(ents.get_entity(wid)) == 1,
 		"%d turns spin two retted flax stalks off the distaff into a linen thread (%s)" % [need, spun.get("reason", "")])
