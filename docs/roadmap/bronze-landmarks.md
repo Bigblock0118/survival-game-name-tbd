@@ -9,7 +9,7 @@ A player could go from copper through bog iron to the bloomery and never touch b
 Block sent back all five proposed landmarks as the work to do.
 Each is its own branch and pull request.
 
-- **Iron needs bronze:** the gate, below; partly built on branch `claude/project-thread-wk58z5`.
+- **Iron needs bronze:** the gate, below; first draft on main (pull request 1071).
 - **Copper, timber house:** pegged frames, plank floors and hinged doors, cut with copper tools (its own thread).
 - **Copper, village smith:** traders bring copper and salt, and a smith casts and mends your tools (its own thread; `settlements-and-trade.md`).
 - **Bronze, big water mill:** a dam feeds a large wheel that runs the saw, winch and grindstone; waits for automation step 2 (pull request 1019).
@@ -20,7 +20,13 @@ Each is its own branch and pull request.
 
 Asked "Should players need bronze before they can work iron?", Block picked "Yes, iron needs bronze": digging iron ore takes a bronze pick, so the tin trip becomes a real step for everyone.
 
+Asked how bog iron and the loose lumps should need bronze too, Block picked "Both" (question 107101, 2026-12-28): every iron ore takes a bronze pick, and beating the bloom takes a bronze hammer as well.
+
 - **The ironstone bed:** hematite and limonite break only under a bronze or iron pick.
   A hammerstone, a stone maul, an antler pick and a copper pick are refused with a line that says what is needed, also on rock cracked by fire.
-- **Bog iron and loose lumps:** bog iron is soft ground dug with a spade, and lumps of iron ore lie loose on the ground, so a pick alone doesn't close the way round; which step needs bronze there is Block's to choose.
-- **Worlds that already have iron:** iron ore, bars and tools already made stay as they are and still work; an iron pick or hammer does whatever a bronze one does.
+- **Bog iron:** a hard, rusted crust under the fen's peat that takes the same pick.
+- **Loose lumps:** iron ore no longer lies on the ground; copper ore and coal lumps still do.
+- **The bloom:** only a bronze or iron hammer beats it into a bar or an iron anvil, and a trip hammer takes its first bloom only from somebody carrying one.
+- **Iron somebody already has:** ore, blooms, bars and tools stay as they are; bars still forge under a copper hammer, and an iron pick or hammer does whatever a bronze one does.
+
+First draft on main (pull request 1071); code in `IronGate`, checks in `tests/smoke_iron_gate.gd`.

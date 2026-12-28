@@ -41,6 +41,8 @@ static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: S
 	if tt == Machines.TYPE:
 		var me := c.entities.get_entity(t["id"])
 		var kind := str(me.get("kind", ""))
+		if IronGate.trip_refusal(c.authority, c.pid, me, item) != "":
+			return ["RMB", "Put the %s in: needs %s on you the first time" % [name, IronGate.hammer_word()], false]
 		if Machines.accepts(kind, item):
 			return ["RMB", "Put the %s in the %s" % [name, Machines.kind_name(kind).to_lower()], Machines.loaded(me) < int(Machines.cfg(kind).get("hopper", 64))]
 		return ["RMB", Machines.takes_line(kind), false]

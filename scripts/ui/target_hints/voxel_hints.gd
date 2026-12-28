@@ -81,8 +81,10 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 		else:
 			var verb := "Loosen" if action == "loosen" else "Break"
 			if ToolDefs.hits_per_cell(tool, m) == 0:
-				var need := "a hammerstone" if action == "break" else "a digging tool"
+				var need := "a digging tool" if action != "break" else ("a bronze pick" if IronGate.is_ore(m) else "a hammerstone")
 				b.acts.append(["Hold LMB", "%s it: needs %s (you hold %s)" % [verb, need, ToolDefs.label(tool).to_lower()], false])
+			elif action == "break" and IronGate.ore_refusal(c.authority, c.pid, tool, m) != "":
+				b.acts.append(["Hold LMB", "Break it: needs a bronze pick", false])
 			else:
 				var into := VoxelDefs.material_name(VoxelDefs.breaks_to(m)).to_lower()
 				b.acts.append(["Hold LMB", "%s into %s: %s" % [verb, into, step_text(c, tool, m)], true])

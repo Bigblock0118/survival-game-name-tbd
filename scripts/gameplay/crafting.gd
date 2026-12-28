@@ -220,6 +220,8 @@ static func edge_category(tool_id: String) -> String:
 
 
 static func tool_word(r: Dictionary) -> String:
+	if r.has("tool_metals"):
+		return IronGate.hammer_word()   # beating a bloom (IronGate)
 	if str(r.get("edge", "")) == "metal":
 		if str(r.get("tool", "")) == "carve":
 			return "a copper knife or chisel"   # the juice press's screw thread

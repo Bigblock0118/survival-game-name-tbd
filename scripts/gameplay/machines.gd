@@ -625,6 +625,9 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		return a._fail(pid, takes_line(kind))
 	if kind == "trip_hammer" and Bloomery.is_iron(st) and Forge.blown_near(a, e["pos"], float(Forge.cfg()["trip_m"])).is_empty():
 		return a._fail(pid, "Iron goes under the trip hammer only hot: keep a forge hearth burning with a blower going right beside it.")   # question 99807
+	var gate := IronGate.trip_refusal(a, pid, e, item)
+	if gate != "":
+		return a._fail(pid, gate)
 	var load: Dictionary = e["load"]
 	if not load.is_empty() and (load["item"] != item or not Inventory.same_kind(load, st)):
 		return a._fail(pid, "Let the %s finish first, or take it out (E)." % ItemDefs.item_name(load["item"]).to_lower())
@@ -638,6 +641,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 		e["work"] = 0.0
 	else:
 		Inventory._merge(load, piece, int(piece["count"]))
+	IronGate.note_trip(e, item)
 	e["w"] = DriveTrain.share_now(a, id)
 	a.entities.changed(id)
 	var pace := "It isn't turning now." if float(e["w"]) <= 0.0 else "It's working (%s)." % Units.power(float(e["w"]))
