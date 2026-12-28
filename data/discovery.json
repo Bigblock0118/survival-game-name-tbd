@@ -380,7 +380,7 @@
     }
   },
   "old_sites": {
-    "_doc": "Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds; OldSites). World generation rolls each kind once per 512 m region against its `chance`, then tries up to `tries` places (an adit starts from the region's rock outcrops and searches `search_m` blocks round one for a rock face with `depth` blocks of rock behind it, `min_depth` at least). A site keeps `spacing_m` from the other old sites of its region and `camp_m` from its camps. Open ground sites (mound, heap, kiln ring) need one level over a `radius` footprint, `from_water_m` from water, `tree_clear_m` clear of trees. Walking within `find_m` writes `note` in the journal with a link (`link`) to the guide `page`, and says `found`; every map you carry with a marked page there marks the site once with the `map_sign` sign named `map_name`, and says `map_marked` (Block, question 3401). Per kind: `loot` lies about (the same item fields as the camps' loot; `chance` for some, `at` for an adit: end or mid of the tunnel); the charcoal mound's earth ring (`ring_m` radius from and to, `gap` chance a block has washed away, `earth` block); the slag heap's `rubble` block and `hearth_m` (its smelting hearth's distance); the kiln ring's `bricks` still laid (a kiln's first courses: 4 is the firebox) and `ash`.",
+    "_doc": "Old work sites that teach a technique (decided by Block, question 2212, 2026-12-22: all four kinds; OldSites). World generation rolls each kind once per 512 m region against its `chance`, then tries up to `tries` places (an adit starts from the region's rock outcrops and searches `search_m` blocks round one for a rock face with `depth` blocks of rock behind it, `min_depth` at least). A site keeps `spacing_m` from the other old sites of its region and `camp_m` from its camps. Open ground sites (mound, heap, kiln ring) need one level over a `radius` footprint, `from_water_m` from water, `tree_clear_m` clear of trees. Walking within `find_m` writes `note` in the journal with a link (`link`) to the guide `page`, and says `found`; every map you carry with a marked page there marks the site once with the `map_sign` sign named `map_name`, and says `map_marked` (Block, question 3401). Per kind: `loot` lies about (the same item fields as the camps' loot; `chance` for some, `at` for an adit: end or mid of the tunnel); the charcoal mound's earth ring (`ring_m` radius from and to, `gap` chance a block has washed away, `earth` block); the slag heap's `rubble` block and `hearth_m` (its smelting hearth's distance); the kiln ring's `bricks` still laid (a kiln's first courses: 4 is the firebox) and `ash`. The three for the changes of age (Block, 2026-12-28; rarer, numbers as built until a playtest, question 114201): the firing pit takes its own `tries` and needs clay within `clay_m`, banks its spoil (`earth`, `gap`) and leaves loot `at` pit on its floor; the panning place looks only where a granite dome lies within `dome_m` of the region's middle, at `tries` places `from_water_m` from water stepping at most `lean` blocks, asking at most `looks` of them for their stream's tin (`min_tin`), its hearth `hearth_m` off; the ruined bloomery goes over the fens in the region on a grid of `step_m` for bog iron under the peat to cut its trench to (at most `looks` trenches try for a shaft), its shaft stump of `courses` courses on dry ground `shaft_m` from there, its heap of `rubble` behind it.",
     "tries": 40,
     "spacing_m": 70.0,
     "camp_m": 25.0,
@@ -541,6 +541,141 @@
         "page": "entry:kiln",
         "map_name": "Old kiln",
         "link": "the updraft kiln"
+      },
+      "pit_kiln": {
+        "chance": 0.25,
+        "tries": 400,
+        "radius": 2,
+        "from_water_m": [
+          5.0,
+          60.0
+        ],
+        "tree_clear_m": 4.0,
+        "clay_m": 32,
+        "earth": "dirt",
+        "gap": 0.25,
+        "ash": 1.0,
+        "loot": [
+          {
+            "item": "potsherd",
+            "count": 3,
+            "at": "pit"
+          },
+          {
+            "item": "potsherd",
+            "count": 2,
+            "at": "pit"
+          },
+          {
+            "item": "charcoal",
+            "count": 3,
+            "at": "pit"
+          },
+          {
+            "item": "wood_ash",
+            "count": 3,
+            "at": "pit"
+          },
+          {
+            "item": "clay_bowl",
+            "count": 1,
+            "chance": 0.35,
+            "q_mult": 0.7,
+            "at": "pit"
+          },
+          {
+            "item": "cut_grass",
+            "count": 4
+          },
+          {
+            "item": "clay",
+            "count": 2
+          }
+        ],
+        "found": "A shallow pit, black on its floor, with broken pot pieces trodden into the ash: someone set clay pots here, heaped fuel over them and burned them hard.",
+        "note": "Came upon an old firing pit, caved in",
+        "page": "entry:pit_firing",
+        "map_name": "Old firing pit",
+        "link": "pit firing"
+      },
+      "panning_spot": {
+        "chance": 0.7,
+        "dome_m": 420.0,
+        "tries": 400,
+        "looks": 8,
+        "from_water_m": [
+          2.0,
+          7.0
+        ],
+        "lean": 1,
+        "tree_clear_m": 3.0,
+        "min_tin": 0.1,
+        "hearth_m": 3.0,
+        "ash": 0.5,
+        "radius": 3,
+        "loot": [
+          {
+            "item": "panning_dish",
+            "dur": 0.15
+          },
+          {
+            "item": "tin_sand",
+            "count": 2
+          },
+          {
+            "item": "potsherd",
+            "count": 2,
+            "chance": 0.6
+          },
+          {
+            "item": "charcoal",
+            "count": 2,
+            "chance": 0.5
+          }
+        ],
+        "found": "Heaps of washed gravel by the stream, a cold hearth and a worn wooden dish with black, heavy sand still in it: someone swirled this gravel for something the water carries down from the granite hills.",
+        "note": "Came upon an old panning place by a stream",
+        "page": "entry:tin_camp",
+        "map_name": "Old panning place",
+        "link": "stream tin"
+      },
+      "bloomery_ruin": {
+        "chance": 0.7,
+        "step_m": 3,
+        "looks": 12,
+        "shaft_m": [
+          5,
+          32
+        ],
+        "tree_clear_m": 4.0,
+        "courses": 2,
+        "rubble": "basalt_rubble",
+        "ash": 1.0,
+        "radius": 3,
+        "loot": [
+          {
+            "item": "charcoal",
+            "count": 6
+          },
+          {
+            "item": "potsherd",
+            "count": 3
+          },
+          {
+            "item": "wood_ash",
+            "count": 3
+          },
+          {
+            "item": "charcoal",
+            "count": 2,
+            "chance": 0.5
+          }
+        ],
+        "found": "The broken foot of a clay shaft, baked red, a heap of heavy dark waste, and a trench cut down through black peat to a rusty crust: someone won metal out of this bog.",
+        "note": "Came upon a ruined bloomery in bog-iron country",
+        "page": "entry:bloomery",
+        "map_name": "Ruined bloomery",
+        "link": "the bloomery"
       }
     }
   },

@@ -11,6 +11,13 @@ extends RefCounted
 ##                   of broken crucibles and charcoal (smelting);
 ##   kiln_ring:      the first courses of an updraft kiln still standing on its
 ##                   pit, with fallen bricks and failed pots round it (kiln).
+## And one for each change of age (asked for by Block, 2026-12-28), rarer,
+## each on the ground that holds the next age:
+##   pit_kiln:       a caved-in firing pit where clay lies close (pit firing);
+##   panning_spot:   a worn dish and washed gravel beside a stream that carries
+##                   tin, below a granite moor (stone to copper to bronze);
+##   bloomery_ruin:  the stump of a clay shaft beside its waste, and a trench
+##                   cut through a fen's peat to the bog iron under it (iron).
 ## Walking up to one writes a line in the journal that says what was done
 ## here, with a link to the guide page that tells how (`step`, from
 ## Journal.step), like the camps and the rock drawings.
@@ -20,7 +27,8 @@ extends RefCounted
 ## "tries" places searched on the generator's column data (no chunk is
 ## filled). A site holds its standing blocks as a list (`blocks`: a mound's
 ## earth, a heap's rubble, an adit's air), which VoxelWorld lays with `stamp`
-## as each chunk column fills (generator output, not a player edit); what lies
+## as each chunk column fills (generator output, not a player edit; a name of
+## "ground:BLOCK" takes the place of the ground's own block); what lies
 ## about is generated entities with the region's. Sites are in the world's
 ## meta (not saved: the same seed finds them again). Numbers, loot and texts in
 ## data/discovery.json "old_sites"; the design is docs/design/old-work-sites.md.
@@ -28,7 +36,11 @@ extends RefCounted
 const SALT := 6143
 const META := "old_site_list"
 const COLS_META := "old_site_cols"
-const KINDS: Array[String] = ["charcoal_mound", "adit", "slag_heap", "kiln_ring"]
+const KINDS: Array[String] = ["charcoal_mound", "adit", "slag_heap", "kiln_ring", "pit_kiln", "panning_spot", "bloomery_ruin"]
+## The kinds that dig or heap the ground: plants and loose things the region
+## already had where they stand are taken out.
+const CLEARS: Array[String] = ["pit_kiln", "panning_spot", "bloomery_ruin"]
+const GROUND := "ground:"
 const DIRS: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]
 
 
@@ -55,38 +67,67 @@ static func reset(w: VoxelWorld) -> void:
 # --- placing a region's sites --------------------------------------------------
 
 ## Region r's old work sites: find them among the region's `trees`, add them to
-## the world's sites and return their entities.
-static func place_region(gen: WorldGenerator, r: Vector2i, trees: Array) -> Array:
-	var c := cfg()
-	if c.is_empty():
+## the world's sites and return their entities. What `by_col` ({chunk column:
+## [entity]}) already has where a CLEARS site stands is taken out. `st` goes on
+## from where `place_some` got to.
+static func place_region(gen: WorldGenerator, r: Vector2i, trees: Array, by_col := {}, st := {}) -> Array:
+	while not place_some(gen, r, trees, by_col, st, -1.0):
+		pass
+	return st["out"]
+
+
+## One kind's part of `place_region`, so a frame while playing takes only one
+## search (and a long one only `budget_ms` of it, when not negative). `st` is
+## empty on the first call; true when done, the entities in st["out"].
+static func place_some(gen: WorldGenerator, r: Vector2i, trees: Array, by_col: Dictionary, st: Dictionary, budget_ms: float) -> bool:
+	if st.is_empty():
+		st.merge({"ki": 0, "mine": [], "out": []})
+	var ki: int = st["ki"]
+	while ki < KINDS.size() and not cfg().is_empty():
+		var kc := kind_cfg(KINDS[ki])
+		# (A search left half done was rolled for on an earlier call.)
+		if kc.is_empty() or (not st.has("scan") and WorldGenerator.hash3(r.x, r.y, 40 + ki, gen.seed + SALT) >= float(kc.get("chance", 0.0))):
+			ki += 1
+			continue
+		var found := try_kind(gen, r, trees, st["mine"], KINDS[ki], by_col, st, budget_ms)
+		if st.has("scan"):
+			break   # go on with this one next time
+		(st["out"] as Array).append_array(found)
+		ki += 1
+		break
+	st["ki"] = ki
+	return ki >= KINDS.size() or cfg().is_empty()
+
+
+## Look region r over for one site of `kind`, clear of the sites in `mine`;
+## where one fits it joins them and the world's, and its entities come back.
+## With a `budget_ms` a long search may stop part way, leaving its place in
+## st["scan"] to go on from.
+static func try_kind(gen: WorldGenerator, r: Vector2i, trees: Array, mine: Array, kind: String, by_col := {}, st := {}, budget_ms := -1.0) -> Array:
+	var kc := kind_cfg(kind)
+	var k := (r.x * 131 + r.y * 7919) * 8 + KINDS.find(kind)
+	var s: Dictionary
+	match kind:
+		"adit":
+			s = _find_adit(gen, r, mine, kc, k)
+		"panning_spot":
+			s = _find_panning(gen, r, trees, mine, kc, k)
+		"bloomery_ruin":
+			s = _find_bloomery(gen, r, trees, mine, kc, k, st, budget_ms)
+		_:
+			s = _find_open(gen, r, trees, mine, kind, kc, k)
+	if s.is_empty():
 		return []
+	s["k"] = k
+	if kind in CLEARS:
+		TinCamps._clear(by_col, s)
 	var w := gen.world
 	var all: Array = sites_of(w)
-	var mine: Array = []   # this region's own, the only ones a new site keeps clear of
-	var out: Array = []
-	var added := 0
-	for ki in KINDS.size():
-		var kind := KINDS[ki]
-		var kc := kind_cfg(kind)
-		if kc.is_empty() or WorldGenerator.hash3(r.x, r.y, 40 + ki, gen.seed + SALT) >= float(kc.get("chance", 0.0)):
-			continue
-		var k := (r.x * 131 + r.y * 7919) * 8 + ki
-		var s: Dictionary
-		if kind == "adit":
-			s = _find_adit(gen, r, mine, kc, k)
-		else:
-			s = _find_open(gen, r, trees, mine, kind, kc, k)
-		if s.is_empty():
-			continue
-		s["k"] = k
-		out.append_array(_entities(gen, s, kc, k))
-		mine.append(s)
-		all.append(s)
-		_index(w, all.size() - 1, s)
-		added += 1
-	if added > 0:
-		w.set_meta(META, all)
-	return out
+	mine.append(s)
+	all.append(s)
+	_index(w, all.size() - 1, s)
+	w.set_meta(META, all)
+	return _entities(gen, s, kc, k)
 
 
 ## Note the chunk columns a site's blocks reach, for `stamp`.
@@ -134,7 +175,7 @@ static func _find_open(gen: WorldGenerator, r: Vector2i, trees: Array, all: Arra
 	var span_z := mini(WorldGenerator.REGION, w.size_blocks.z - z0) - 40
 	if span_x <= 0 or span_z <= 0:
 		return {}
-	for t in int(cfg().get("tries", 40)):
+	for t in int(kc.get("tries", cfg().get("tries", 40))):
 		var x := x0 + 20 + int(_roll(gen, k, 1, t) * span_x)
 		var z := z0 + 20 + int(_roll(gen, k, 2, t) * span_z)
 		var s := _open_site(gen, r, trees, all, kind, kc, x, z, k)
@@ -170,6 +211,8 @@ static func _open_site(gen: WorldGenerator, r: Vector2i, trees: Array, all: Arra
 	if GenPlacement._near_trees(gen, trees, g, float(kc.get("tree_clear_m", 4.0)), false) > 0:
 		return {}
 	var fwd: Vector3i = DIRS[int(_roll(gen, k, 3, x) * 4.0) % 4]
+	if kind == "pit_kiln" and not _pit_ground(gen, x, y, z, fwd, kc):
+		return {}
 	var s := {"kind": kind, "pos": g, "fwd": fwd, "y0": y + 1, "blocks": []}
 	s["blocks"] = _open_blocks(gen, s, kc, k)
 	return s
@@ -205,7 +248,231 @@ static func _open_blocks(gen: WorldGenerator, s: Dictionary, kc: Dictionary, k: 
 					out.append([Vector3i(cx + dx, y0, cz + dz), rock])
 					if d < 0.8 or (d < 1.5 and _roll(gen, k, 30 + dx, dz) < 0.35):
 						out.append([Vector3i(cx + dx, y0 + 1, cz + dz), rock])
+		"pit_kiln":
+			# The pit dug one block down, its spoil banked along the back.
+			var fwd: Vector3i = s["fwd"]
+			for q: Vector2i in _pit_cells(cx, cz, fwd):
+				out.append([Vector3i(q.x, y0 - 1, q.y), "air"])
+			for u in range(-1, 2):
+				if _roll(gen, k, 20 + u, 0) < float(kc.get("gap", 0.25)):
+					continue
+				var b := _ahead(cx, cz, fwd, u, -2)
+				out.append([Vector3i(b.x, y0, b.y), str(kc.get("earth", "dirt"))])
 	return out
+
+
+## The column u across and v along `fwd` from (x, z).
+static func _ahead(x: int, z: int, fwd: Vector3i, u: int, v: int) -> Vector2i:
+	return Vector2i(x + fwd.x * v - fwd.z * u, z + fwd.z * v + fwd.x * u)
+
+
+## A firing pit's columns: 3 across, 2 along.
+static func _pit_cells(x: int, z: int, fwd: Vector3i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for v in range(0, 2):
+		for u in range(-1, 2):
+			out.append(_ahead(x, z, fwd, u, v))
+	return out
+
+
+## Whether a firing pit can be dug here: whole blocks over it with ground
+## under them, and clay within "clay_m" to make pots from.
+static func _pit_ground(gen: WorldGenerator, x: int, y: int, z: int, fwd: Vector3i, kc: Dictionary) -> bool:
+	for q in _pit_cells(x, z, fwd):
+		if gen.gen_is_half(q.x, y, q.y) or gen.gen_block(q.x, y - 1, q.y) == VoxelDefs.AIR:
+			return false
+	var reach := int(kc.get("clay_m", 24))
+	if reach <= 0:
+		return true
+	for dz in range(-reach, reach + 1, 3):
+		for dx in range(-reach, reach + 1, 3):
+			var h := gen._surface(x + dx, z + dz)
+			if gen.gen_block(x + dx, h, z + dz) == VoxelDefs.CLAY or gen.gen_block(x + dx, h - 1, z + dz) == VoxelDefs.CLAY:
+				return true
+	return false
+
+
+## An old panning place: beside shallow running water that carries tin from a
+## granite moor upstream, but below the moor itself (the tin camp's ground), so
+## it leads there. Looked for only where a dome is within "dome_m" of the
+## region's middle; "tries" places, at most "looks" of them asked for their
+## tin (a walk upstream). {} when none.
+static func _find_panning(gen: WorldGenerator, r: Vector2i, trees: Array, mine: Array, kc: Dictionary, k: int) -> Dictionary:
+	if WorldGenerator.in_first_map(r):
+		return {}
+	var mid := (Vector2(r) + Vector2(0.5, 0.5)) * WorldGenerator.REGION
+	var reach := float(kc.get("dome_m", 420.0))
+	var near := Geology.domes_near(gen.seed, mid, reach)
+	if near.is_empty():
+		return {}
+	var strata: FastNoiseLite = Geology.noises(gen.seed)[0]
+	var side := WorldGenerator.REGION - 40
+	var looks := 0
+	for t in int(kc.get("tries", 400)):
+		if looks >= int(kc.get("looks", 8)):
+			break
+		var x := r.x * WorldGenerator.REGION + 20 + int(_roll(gen, k, 1, t) * side)
+		var z := r.y * WorldGenerator.REGION + 20 + int(_roll(gen, k, 2, t) * side)
+		if not gen._inside(x, z, 12):
+			continue
+		var fw: Array = kc.get("from_water_m", [2.0, 7.0])
+		var wd := gen._wdist(x, z)
+		if wd < float(fw[0]) or wd > float(fw[1]):
+			continue
+		var y := gen._surface(x, z)
+		var top := gen.gen_ground(x, y, z)
+		if not TinCamps._open_ground(top) or gen.gen_block(x, y + 1, z) != VoxelDefs.AIR:
+			continue
+		var lean := 0
+		for dz in range(-2, 3):
+			for dx in range(-2, 3):
+				lean = maxi(lean, absi(gen._surface(x + dx, z + dz) - y))
+		if lean > int(kc.get("lean", 1)):
+			continue
+		var on_moor := false
+		for i in range(0, near.size(), 3):
+			on_moor = on_moor or Geology.moor_in(near.slice(i, i + 3), x, z, strata) > 0.0
+		if on_moor:
+			continue
+		var g := gen._ground(x, z)
+		if g == Vector3.INF or _too_close(gen, r, mine, g) or GenPlacement._near_trees(gen, trees, g, float(kc.get("tree_clear_m", 3.0)), false) > 0:
+			continue
+		var stream := TinCamps._trough_at(gen, x, z)
+		if stream.is_empty():
+			continue
+		var bed: Vector2i = stream["bed"]
+		looks += 1
+		if Panning.tin_richness(gen.world, bed.x, bed.y) < float(kc.get("min_tin", 0.1)):
+			continue
+		var to := Vector2(bed.x - x, bed.y - z)
+		var fwd := Vector3i(signi(roundi(to.x)), 0, 0) if absf(to.x) > absf(to.y) else Vector3i(0, 0, signi(roundi(to.y)))
+		var s := {"kind": "panning_spot", "pos": g, "fwd": fwd, "y0": y + 1, "bed": bed, "blocks": []}
+		var out: Array = []
+		# A scrape of bare gravel toward the water, and two low heaps of what
+		# was washed and thrown back.
+		for v in range(0, 3):
+			for u in range(-1, 2):
+				var q := _ahead(x, z, fwd, u, v)
+				var h := gen._surface(q.x, q.y)
+				if gen.gen_block(q.x, h + 1, q.y) == VoxelDefs.AIR and TinCamps._open_ground(gen.gen_ground(q.x, h, q.y)) and _roll(gen, k, 20 + u, v) >= 0.15:
+					out.append([Vector3i(q.x, h, q.y), GROUND + "gravel"])
+		for heap: Array in [[-2, 0], [2, 1], [2, 0]]:
+			var q := _ahead(x, z, fwd, int(heap[0]), int(heap[1]))
+			var h := gen._surface(q.x, q.y)
+			if gen.gen_block(q.x, h + 1, q.y) == VoxelDefs.AIR and not gen.gen_is_half(q.x, h, q.y):
+				out.append([Vector3i(q.x, h + 1, q.y), "gravel_half"])
+		s["blocks"] = out
+		return s
+	return {}
+
+
+## A ruined bloomery in bog-iron country: a stepped trench cut through a fen's
+## peat down to the bed of bog iron under it, and on dry ground close by the
+## stump of the clay shaft and its heap of waste. The fens near the region are
+## gone over on a grid of "step_m" (iron patches are small and few), starting
+## where the seed says, and at most "looks" trenches try for a shaft. {} when
+## none, or with a budget when stopped part way (st["scan"], {"i", "looks"}).
+static func _find_bloomery(gen: WorldGenerator, r: Vector2i, trees: Array, mine: Array, kc: Dictionary, k: int, st: Dictionary, budget_ms: float) -> Dictionary:
+	var fens := gen.fens_near((r.x + 0.5) * WorldGenerator.REGION, (r.y + 0.5) * WorldGenerator.REGION)
+	if fens.is_empty():
+		return {}
+	var iron := BlockRegistry.id("bog_iron")
+	var step_m := maxi(1, int(kc.get("step_m", 3)))
+	var side := WorldGenerator.REGION / step_m
+	var total := side * side
+	var first := int(_roll(gen, k, 1, 0) * total)
+	var scan: Dictionary = st.get("scan", {"i": 0, "looks": 0})
+	st.erase("scan")
+	var looks: int = scan["looks"]
+	var from: int = scan["i"]
+	var t0 := Time.get_ticks_usec()
+	for i in range(from, total):
+		if budget_ms >= 0.0 and i > from and (i & 63) == 0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
+			st["scan"] = {"i": i, "looks": looks}
+			return {}
+		var at := (first + i * TinCamps.STRIDE) % total   # all over, not row by row
+		var x := r.x * WorldGenerator.REGION + (at % side) * step_m
+		var z := r.y * WorldGenerator.REGION + (at / side) * step_m
+		if Fens.share_in(fens, x, z) <= 0.0 or not gen._inside(x, z, 24):
+			continue
+		var h := gen._surface(x, z)
+		if gen.gen_block(x, h - 3, z) != iron:
+			continue
+		var trench := _trench_at(gen, x, h, z, iron, int(_roll(gen, k, 4, i) * 4.0))
+		if trench.is_empty():
+			continue
+		looks += 1
+		if looks > int(kc.get("looks", 12)):
+			break
+		var s := _shaft_near(gen, r, trees, mine, kc, x, h, z)
+		if s.is_empty():
+			continue
+		(s["blocks"] as Array).append_array(trench)
+		s["trench"] = Vector3i(x, h, z)
+		# The waste heap, a couple of paces behind the shaft.
+		var fwd: Vector3i = s["fwd"]
+		var g: Vector3 = s["pos"]
+		for u in range(-1, 2):
+			for v in range(-3, -1):
+				if _roll(gen, k, 30 + u, v) < 0.25:
+					continue
+				var q := _ahead(floori(g.x), floori(g.z), fwd, u, v)
+				var hq := gen._surface(q.x, q.y)
+				if gen.gen_block(q.x, hq + 1, q.y) == VoxelDefs.AIR:
+					(s["blocks"] as Array).append([Vector3i(q.x, hq + 1, q.y), str(kc.get("rubble", "basalt_rubble"))])
+		return s
+	return {}
+
+
+## The trench's cells from column (x, z), its top block at h: one, two, then
+## three blocks deep, so a player steps down and up again, the deep end floored
+## with bog iron. Tried toward each side from DIRS[first]; [] where the ground
+## isn't level or the iron doesn't lie under the deep end.
+static func _trench_at(gen: WorldGenerator, x: int, h: int, z: int, iron: int, first: int) -> Array:
+	for i in 4:
+		var d := DIRS[(first + i) % 4]
+		# (x, z), the iron's column, is the deep end.
+		var out: Array = []
+		for step_n in 3:
+			var cx := x - d.x * (2 - step_n)
+			var cz := z - d.z * (2 - step_n)
+			var deep := step_n + 1
+			if gen._surface(cx, cz) != h or gen.gen_block(cx, h + 1, cz) != VoxelDefs.AIR or gen.gen_block(cx, h - deep, cz) == VoxelDefs.AIR:
+				break
+			for n in deep:
+				out.append([Vector3i(cx, h - n, cz), "air"])
+		if out.size() == 6:
+			return out
+	return []
+
+
+## Level dry ground for the shaft within "shaft_m" of the trench at (x, z),
+## near its own height (h): the nearest such, ring by ring.
+static func _shaft_near(gen: WorldGenerator, r: Vector2i, trees: Array, mine: Array, kc: Dictionary, x: int, h: int, z: int) -> Dictionary:
+	var sm: Array = kc.get("shaft_m", [5, 20])
+	for rr in range(int(sm[0]), int(sm[1]) + 1, 2):
+		for i in 12:
+			var ang := TAU * i / 12.0
+			var px := x + roundi(cos(ang) * rr)
+			var pz := z + roundi(sin(ang) * rr)
+			var y := gen._surface(px, pz)
+			var top := gen.gen_ground(px, y, pz)
+			if absi(y - h) > 2 or (top != VoxelDefs.GRASS and top != VoxelDefs.DIRT) or gen._wdist(px, pz) < 4.0:
+				continue
+			var level := true
+			for dz in range(-2, 3):
+				for dx in range(-2, 3):
+					level = level and gen._surface(px + dx, pz + dz) == y and gen.gen_block(px + dx, y + 1, pz + dz) == VoxelDefs.AIR
+			if not level:
+				continue
+			var g := gen._ground(px, pz)
+			if g == Vector3.INF or _too_close(gen, r, mine, g) or GenPlacement._near_trees(gen, trees, g, float(kc.get("tree_clear_m", 4.0)), false) > 0:
+				continue
+			# The front of the shaft faces the trench, the heap lies behind.
+			var to := Vector2(x - px, z - pz)
+			var fwd := Vector3i(signi(roundi(to.x)), 0, 0) if absf(to.x) > absf(to.y) else Vector3i(0, 0, signi(roundi(to.y)))
+			return {"kind": "bloomery_ruin", "pos": g, "fwd": fwd, "y0": y + 1, "blocks": []}
+	return {}
 
 
 ## A fire-set adit: a tunnel cut into a hillside of rock. The search starts at
@@ -297,7 +564,12 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 				continue
 			var cur := w.get_block(b.x, b.y, b.z)
 			var name := str(pair[1])
-			if name == "air":
+			if name.begins_with(GROUND):
+				if cur == VoxelDefs.AIR or cur == VoxelDefs.WATER:
+					continue
+				var half := "_half" if w.is_half_block(b.x, b.y, b.z) else ""
+				w.set_block(b.x, b.y, b.z, BlockRegistry.state_of(name.trim_prefix(GROUND) + half))
+			elif name == "air":
 				if cur == VoxelDefs.AIR or cur == VoxelDefs.WATER:
 					continue
 				w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
@@ -326,7 +598,8 @@ static func _entities(gen: WorldGenerator, s: Dictionary, kc: Dictionary, k: int
 	var y0: int = s["y0"]
 	var taken := {}
 	for pair in s["blocks"]:
-		taken[Vector2i((pair[0] as Vector3i).x, (pair[0] as Vector3i).z)] = true
+		if not str(pair[1]).begins_with(GROUND):   # things lie on a gravel scrape
+			taken[Vector2i((pair[0] as Vector3i).x, (pair[0] as Vector3i).z)] = true
 	var fwd := Vector3(s["fwd"])
 	var right := Vector3(-fwd.z, 0.0, fwd.x)
 	# The cold fire.
@@ -341,6 +614,20 @@ static func _entities(gen: WorldGenerator, s: Dictionary, kc: Dictionary, k: int
 			var pit := Fires.make_fire(at)
 			pit["ash"] = float(kc.get("ash", 1.0))
 			out.append(pit)
+		"pit_kiln":
+			var mid := _ahead(floori(g.x), floori(g.z), s["fwd"], 0, 0)
+			var bare := Fires.make_fire(Vector3(mid.x + 0.5, float(y0 - 1), mid.y + 0.5))
+			bare["ash"] = float(kc.get("ash", 1.0))
+			out.append(bare)
+		"panning_spot":
+			var cold := Fires.make_fire(_at(gen, g - right * float(kc.get("hearth_m", 3.0))))
+			cold["ash"] = float(kc.get("ash", 0.5))
+			out.append(cold)
+		"bloomery_ruin":
+			var stump := Fires.make_fire(g)
+			stump["ash"] = float(kc.get("ash", 1.0))
+			stump["bloomery"] = Bloomery.ruin(int(kc.get("courses", 2)))
+			out.append(stump)
 		"adit":
 			var q := Vector2i(floori(g.x), floori(g.z))
 			var mouth := Vector3(g)
@@ -366,6 +653,12 @@ static func _entities(gen: WorldGenerator, s: Dictionary, kc: Dictionary, k: int
 		free.sort_custom(func(u: Vector3, v: Vector3) -> bool:
 			return Vector2(u.x - g.x, u.z - g.z).length() + _roll(gen, k, 50, int(u.x) * 31 + int(u.z)) * 1.5 \
 				< Vector2(v.x - g.x, v.z - g.z).length() + _roll(gen, k, 50, int(v.x) * 31 + int(v.z)) * 1.5)
+	# A firing pit's floor, where its sherds lie.
+	var floor_cells: Array[Vector3] = []
+	if kind == "pit_kiln":
+		for q in _pit_cells(floori(g.x), floori(g.z), s["fwd"]):
+			if q != Vector2i(floori(g.x), floori(g.z)):
+				floor_cells.append(Vector3(q.x + 0.5, float(y0 - 1), q.y + 0.5))
 	var cells: Array = []
 	if kind == "adit":
 		for pair in s["blocks"]:
@@ -384,6 +677,9 @@ static func _entities(gen: WorldGenerator, s: Dictionary, kc: Dictionary, k: int
 			var jx := _roll(gen, k, 61, i) * 0.4 - 0.2
 			var jz := _roll(gen, k, 62, i) * 0.4 - 0.2
 			out.append(WorldGenerator._item(st, Vector3(cell.x + 0.5 + jx, float(y0), cell.z + 0.5 + jz)))
+		elif str(d.get("at", "")) == "pit" and not floor_cells.is_empty():
+			var on: Vector3 = floor_cells[(i - 1) % floor_cells.size()]
+			out.append(WorldGenerator._item(st, on + Vector3(_roll(gen, k, 61, i) * 0.4 - 0.2, 0.0, _roll(gen, k, 62, i) * 0.4 - 0.2)))
 		else:
 			if free.is_empty():
 				break
