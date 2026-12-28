@@ -112,7 +112,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 ### Growing and shrinking
 
 **Decided by Block (question 2269, 2026-12-22):** a settlement that is supplied through hard times grows over the years (a new family, a new longhouse, a specialist such as a potter or a smith), and one left short through a hard winter, or raided, loses people or moves away; the change is worked out in the catch-up and stamped between visits.
-First draft on branch `gemini/settlement-growth` (`SettlementGrowth`, `docs/design/settlements.md`; raids hook present, raids not built yet).
+First draft on main (pull request 1026; `SettlementGrowth`, `docs/design/settlements.md`, questions 102600 to 102602; raids hook present, raids not built yet).
 That gives players' trade a lasting mark on the world without simulating anyone in detail.
 
 ## Test version (Block, 2026-12-23)
