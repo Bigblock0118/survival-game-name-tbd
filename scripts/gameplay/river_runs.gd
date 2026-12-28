@@ -31,15 +31,19 @@ static func forget(e: Dictionary) -> void:
 		e.erase(k)
 
 
-## The current's push on a boat this frame: the current where there is one,
-## else the last push dying away over `carry_s` seconds.
+## A current slower than this, m/s, is a lake's drift toward its outlet: a boat
+## glides down to it instead of stopping short, and it doesn't swing the bow.
+const SLOW := 0.2
+
+
+## The current's push on a boat this frame: a river's current as it is, else
+## the last push dying away over `carry_s` seconds to the slow current of a
+## lake, or to none in still water.
 static func push(cur: Vector2, carry: Vector2, carry_s: float, delta: float) -> Vector2:
-	if cur != Vector2.ZERO:
+	if cur.length() >= SLOW or carry_s <= 0.0:
 		return cur
-	if carry_s <= 0.0:
-		return Vector2.ZERO
-	carry *= exp(-delta / carry_s)
-	return carry if carry.length() > 0.05 else Vector2.ZERO
+	carry = cur + (carry - cur) * exp(-delta / carry_s)
+	return carry if (carry - cur).length() > 0.05 else cur
 
 
 ## The heading after the current has swung the bow toward downstream.

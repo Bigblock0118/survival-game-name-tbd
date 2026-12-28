@@ -1,6 +1,8 @@
 {
 	"_about": "Animals (M4.1, first draft; the animal milestone decided by Block). Rules in Animals (spawning, moving, fleeing, wolves), Hunting (hits and throws) and Butchery (carcasses). Every number here is a first-draft choice, open to change.",
 	"_spawn_about": "Animals are kept near each player: every check_s seconds, a species with fewer than max_near alive within despawn_m of a player gets one new animal radius_min_m..radius_max_m away, on a spot that suits its habitat (open: few trees within 6 m; forest: trees within 6 m; water: a water cell at least min_water_depth_m deep; any). Animals further than despawn_m from every player leave the world. Species with 'night' only appear between night_from and night_to (hours of day), on nights that roll under night_chance, from first_day on.",
+	"_deltas_about": "River mouths as deltas (picked by Kyle, 2026-12-28; Deltas, docs/design/deltas.md). Round a big river's mouth the species in birds gather bird_mult times as many near a player, and fish are fish_mult times as many and as quick to a trap, net or line, both fading to 1 at the delta's edge.",
+	"deltas": {"birds": ["duck", "goose", "eurasian_otter"], "bird_mult": 2.0, "fish_mult": 2.0},
 	"_routes_about": "Habitual routes (Block, Q76): when an idle land animal sets off, with this chance it walks a leg of step_m toward water, or back toward cover once within at_water_m of water (cover: cover_m from water, or among 3+ trees for forest animals), choosing the step that gets closest, pulled toward worn trail ground by up to trail_pull_m. Otherwise it wanders.",
 	"routes": {
 		"chance": 0.6,

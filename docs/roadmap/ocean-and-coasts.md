@@ -11,7 +11,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - There was no ocean, sea or coast in the generator, the data or the plan before this work.
 - Past the first 1024 m the land is drainage basins 2 km across, each with a lake that its rivers and streams run into (`Basins`, `docs/design/world.md`).
-- A lake spills into a lower side neighbour through an outflow river, and each chain of lakes ends in a closed lake at level 16 (`Basins.SINK_LEVEL`); about a third of lakes are closed (decided by Block, question 640).
+- (Until pull request 1083:) a lake spills into a lower side neighbour through an outflow river, and each chain of lakes ends in a closed lake at level 16 (`Basins.SINK_LEVEL`); about a third of lakes are closed (decided by Block, question 640).
 - The start basin's lake neither spills nor receives (decided by Block, question 642).
 - The map opens about 8 km on every side of the start and then stops (`WorldGenerator.SPAN_REGIONS`); pull request 910 takes that to about 65 km, 65,536 blocks (Block, 2026-12-26, `docs/roadmap/far-world.md`).
 
@@ -19,7 +19,12 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 
 - **Rivers lead to the ocean (asked for by Kyle, 2026-12-23):** following a river downstream should end at the sea, so the water system joins up.
 - **Most lakes drain, a few stay closed (Kyle's view, 2026-12-23: "most drain"):** most chains of lakes run on to the sea, and a few lakes far inland stay closed.
-  Block agreed (question 2451, 2026-12-23), replacing his answer to question 640 (keep closed lakes, about a third of them); not built yet.
+  Block agreed (question 2451, 2026-12-23), replacing his answer to question 640 (keep closed lakes, about a third of them); first draft on main (pull request 1083).
+- **Longer rivers and a bigger ocean (asked for by Kyle, 2026-12-28, who passed on that Block agrees), first draft on main (pull request 1083):**
+  most rivers lead to the ocean, the first lake's too (question 642); the ocean takes about 35% of the map (question 2453); rivers are long and like real ones, small in the hills, joining, bending in the lowlands and widening to the sea.
+  "The rivers that lead to the sea should always flow towards where it's connected to the ocean": the current runs downstream everywhere, lakes included.
+- **River mouths (picked by Kyle, 2026-12-28), first draft on main (pull request 1083):** wide, muddy deltas with reeds, birds and lots of fish (`docs/design/deltas.md`).
+- **Nothing on land stands in the sea (Kyle's report, 2026-12-28), fixed in pull request 1083:** a hot spring stood on a stone pillar in the sea; springs, ponds and river sources keep to the land.
 
 - **Where the sea lies (decided by Kyle, 2026-12-23, question 2450):** seas and bays placed by the seed, so each world has its own coastline.
 - **The sea's first stage (decided by Kyle, 2026-12-23, question 2452):** a coast with beaches, river mouths that widen into the sea, and salt water that can't be drunk and boils down to salt.

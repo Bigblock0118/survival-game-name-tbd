@@ -69,6 +69,7 @@ static func run(t) -> void:
 	var land_cols := 0
 	var land_low := 0
 	var beach := 0
+	var near_seas := Basins.seas_for(Rect2(shore.x - 200.0, shore.y - 200.0, 400.0, 400.0), seed)
 	var sx := floori(shore.x)
 	var sz := floori(shore.y)
 	for dz in range(-160, 161, 2):
@@ -80,10 +81,10 @@ static func run(t) -> void:
 			var h := w.gen_height(x, z)
 			if d < -2.0:
 				sea_cols += 1
-				if top < Basins.SEA_LEVEL or top > Basins.SEA_LEVEL + 2 or h >= top:
+				# A shoal's sandbank and a river's delta (Deltas) lie under half a block of water.
+				var flats := 1 if Basins.shoal_lift(near_seas, x + 0.5, z + 0.5) > 0.0 or Deltas.at(w, x + 0.5, z + 0.5) > 0.0 else 0
+				if top < Basins.SEA_LEVEL or top > Basins.SEA_LEVEL + 2 or h >= top + flats:
 					sea_wrong += 1
-				if d < -150.0 and top - h >= 4:
-					deep += 1
 			elif d > 2.0:
 				land_cols += 1
 				# A rock shelf (TidePools) lies level with the sea at high tide.
@@ -91,8 +92,14 @@ static func run(t) -> void:
 					land_low += 1
 				if top < 0 and d < 8.0 and w.soil_at(x, z).x == VoxelDefs.SAND:
 					beach += 1
+	for k in range(160, 400, 10):   # past the shore's shallows, and a delta's flats
+		var q := Vector2(shore.x, shore.y) - toward * k
+		var qx := floori(q.x)
+		var qz := floori(q.y)
+		if Sea.at(w, qx, qz) and w.water_surface(qx, qz) - w.gen_height(qx, qz) >= 4:
+			deep += 1
 	t.check(sea_cols > 2000 and sea_wrong == 0, "out from the shore the sea stands at its level over its bed (%d columns, %d wrong)" % [sea_cols, sea_wrong])
-	t.check(deep > 0, "it deepens away from the shore (%d columns 4 m deep or more)" % deep)
+	t.check(deep > 0, "it deepens away from the shore (%d places 4 m deep or more)" % deep)
 	t.check(land_cols > 2000 and land_low == 0, "the land beside it stands above the sea (%d columns, %d too low)" % [land_cols, land_low])
 	t.check(beach > 40, "a sand beach runs along the shore (%d columns)" % beach)
 	# Nothing the generator places stands out at sea.

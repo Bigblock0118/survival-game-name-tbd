@@ -5,6 +5,7 @@ extends RefCounted
 ## off. Own file so parallel branches don't collide in smoke_test.gd; run
 ## from there with `t` = the smoke test. Makes its own world by the sea.
 
+const SeaShore := preload("res://tests/sea_shore.gd")
 
 static func run(t) -> void:
 	print("-- storm surges: the surge's height, the flood, what it wrecks, the drain")
@@ -31,13 +32,10 @@ static func run(t) -> void:
 
 	# A world by the sea: a low shore.
 	var seed: int = t.world.world_seed
-	var lk := Basins.lake(Basins._near_sea(seed), seed)
-	var toward := (Vector2(512.0, 512.0) - Vector2(lk.x, lk.y)).normalized()
-	var shore := Vector2(lk.x, lk.y)
-	for i in 600:
-		shore = Vector2(lk.x, lk.y) + toward * (i * 4.0)
-		if Basins.sea_dist_at(shore.x, shore.y, seed) >= 0.0:
-			break
+	# An open stretch of coast, then spots out from it.
+	var coast := SeaShore.open_shore(seed)
+	var shore := coast[0]
+	var toward := coast[1]
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
 	w.generate(seed, true, [Vector3(shore.x, 0, shore.y)])

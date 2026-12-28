@@ -19,11 +19,14 @@ When a branch changes this system, it updates this file in the same pull request
   Out from the shore the column is sea: water at `Basins.SEA_LEVEL` (78: 14 over `Basins.LIFT`, below every lake), 0.5 m deep in the edge ring, then 1 m deepening to 6 m (`SEA_DEEP`) over 220 m (`SEA_SHELF`), the shelf, on a bed of sand with gravel patches, with no current.
   Small ponds keep clear of the coast.
   Trees and the other generated things keep off the water as they do at a lake; no marsh plants are placed along the sea.
-- **Rivers into the sea.** A lake beside a sea basin spills into it before any other neighbour (`Basins.drains_to`), and stands two blocks above it (`Basins.level_of`: `SEA_LEVEL` + 1 + its place in the chain).
+- **Rivers into the sea.** A lake beside a sea basin spills into it before any other neighbour (`Basins.drains`), and stands two blocks above it (`Basins.level_of`: `SEA_LEVEL` + 1 + its place in the chain).
   Its outflow, and the sea basin's own rivers, are cut off 80 m out from the shore (`_end_at_sea`, `SEA_IN`), come down to sea level before the shore (`_shore_index`), and carry `"mouth"`: the channel widens to 2.5 times its width over its last 120 m (`MOUTH_M`, `MOUTH_WIDE`; a half width per segment in the column generator).
   Where the sea is deeper than the river's bed the column is sea, so the channel fades out under the water.
   No ford is laid where a river widens.
-  Other lakes are as before: chains that don't reach a sea end in closed lakes (Block, question 640); Block and Kyle have since agreed that most lakes should drain to the sea, with a few inland lakes staying closed (question 2451), not built yet.
+  Most other lakes run on to the sea through their neighbours, and a few inland stay closed (question 2451; `docs/design/world.md`).
+  A big river's mouth is a muddy delta (`docs/design/deltas.md`).
+- **How much is sea** (Kyle, 2026-12-28, question 2453): about 35% of the map, in joined-up seas with bays and open water between them (`Basins.is_sea`, `SEA_CUT`, `_sheets`, `BAY_CHANCE`), never the start basin, with the nearest coast about 2.7 to 3.9 km from the start on the seeds measured.
+- **Nothing on land stands in it.** What is laid out at a fixed spot and height (hot and salt springs, vents, ponds, river sources) keeps clear of the shore; a hot spring once stood on a pillar out at sea (Kyle, 2026-12-28; `tests/smoke_sea_features.gd`).
 - **Salt water** (`Sea`, `scripts/world/sea.gd`; `Salt`).
   `Sea.at(world, x, z)` says a column is out at sea and `Sea.shore_dist` gives the distance to the shore, both from the seed alone, so clients agree.
   Sea water can't be drunk (`Salt.refuse_drink(true)`); a container filled from it holds brine at `sea_salt_g_per_l` (35 g a litre, `data/survival.json` hydration liquids "brine"; a spring's is 80), which boils down to salt in a fired clay pot like any brine (question 2454).

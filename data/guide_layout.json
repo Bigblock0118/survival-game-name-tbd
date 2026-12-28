@@ -147,6 +147,7 @@
 				"building_chapter"
 			],
 			"pages": [
+				"earth_house",
 				"first_shelters",
 				"building",
 				"walls",
@@ -263,6 +264,7 @@
 				"granite_moor",
 				"mountains",
 				"floodplains",
+				"river_mouths",
 				"sea",
 				"beachcombing"
 			]
@@ -481,6 +483,7 @@
 			"limewashed_dry_stone_slate",
 			"wattle_daub_block",
 			"log_block",
+			"rough_log_block",
 			"mud_brick_block",
 			"plank_block",
 			"plank_floor",
@@ -592,6 +595,7 @@
 		"swimming": "Currents, swimming, water filling what you dig, and drowning.",
 		"dams": "Damming a stream, where it spills, breaking a dam, and beaver ponds.",
 		"trails": "How walking wears paths into the ground, and how they fade again.",
+		"earth_house": "The quickest first house: sod and dirt blocks cut with a wooden spade, no recipes.",
 		"first_shelters": "A first night's shelter from boughs, poles and stone, with no axe or spade needed.",
 		"building": "Placing and taking down building parts, support, posts and bedding.",
 		"walls": "Wall pieces, whole wall blocks, doors, shutters and double doors.",
@@ -665,6 +669,7 @@
 		"granite_moor": "The treeless granite upland: heath, peat for fuel, and tin.",
 		"mountains": "Climbing ranges, the tree line, cold up high and mountain rock.",
 		"floodplains": "Wide flat river valleys of deep silt, oxbow ponds and alder carr.",
+		"river_mouths": "Muddy deltas where big rivers meet the sea: reeds, birds and fish.",
 		"sea": "Following rivers to the sea, salt water, the shore and waves.",
 		"beachcombing": "Driftwood, seaweed, bones and logs washed up after a gale, plus shell fishhooks and trade beads.",
 		"farming": "Tilling a plot, sowing, the three soil strengths, rotation and weeds.",

@@ -475,6 +475,7 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 	var place := SeaPlaceLife.place_for(a, pid, sp, pp)
 	var crowd := SeaPlaceLife.crowd(sp, place)
 	max_n = ceili(max_n * crowd)
+	max_n = ceili(max_n * Deltas.gather_mult(a.world, sp, pp))   # birds and fish gather in a river's delta
 	if n >= max_n:
 		return
 	if not in_months(spec(sp).get("months"), Calendar.month(a.clock.hours)):

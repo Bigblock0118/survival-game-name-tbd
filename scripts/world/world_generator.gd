@@ -223,6 +223,7 @@ var _net_salt := {}    # Vector2i region -> its salt spring (SaltSprings.of_regi
 var _net_hot := {}     # Vector2i region -> its hot spring group (HotSprings.of_region)
 var _net_n := {}
 var _basins := {}      # Vector2i basin -> Basins.layout (drainage basins, Block, question 161)
+var _net_isles := {}   # Vector2i basin -> Basins.isles_and_shoals, for Basins.seas_for
 var _net_chan := {}    # Vector2i region -> the basin channels reaching it
 var _net_bford := {}   # Vector2i region -> the basin fords in it
 var _hab_oc := PackedVector2Array()   # outcrops near the column being placed (_habitat)
@@ -979,6 +980,7 @@ func _reset_network() -> void:
 	_net_salt.clear()
 	_net_hot.clear()
 	_basins.clear()
+	_net_isles.clear()
 	_net_chan.clear()
 	_net_bford.clear()
 	_streams.clear()
@@ -1147,7 +1149,7 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 	var rr := Rect2(r.x * REGION, r.y * REGION, REGION, REGION)
 	for ch in _chans_of(r):
 		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
-		if rr.has_point(p0) and not ch.has("outflow"):   # an outflow starts in its lake
+		if rr.has_point(p0) and not ch.has("outflow") and not ch.has("branch"):   # an outflow starts in its lake, a delta's side channel in its river
 			out.append(Vector4(p0.x, p0.y, SPRING_RADIUS, float((ch["lev"] as PackedInt32Array)[0])))
 			springs.append(p0)
 	for b in _basins_near(r):
@@ -1226,8 +1228,8 @@ func _basin(b: Vector2i) -> Dictionary:
 	_basins[b] = bas
 	for ch in bas["chans"]:
 		_note_falls(ch)
-		if ch.has("outflow"):
-			continue   # starts in its lake, not at a spring
+		if ch.has("outflow") or ch.has("branch"):
+			continue   # starts in its lake (or its river), not at a spring
 		var p0: Vector2 = (ch["pts"] as PackedVector2Array)[0]
 		if world.in_map_xz(floori(p0.x), floori(p0.y)):
 			world.springs.append(Vector3(p0.x + 0.5, float((ch["lev"] as PackedInt32Array)[0]) + 1.0, p0.y))
@@ -1301,6 +1303,8 @@ func _chans_of(r: Vector2i) -> Array:
 	var streams: Array = []
 	var fords: Array = []
 	for b in _basins_near(r):
+		if not _net_isles.has(b):
+			_net_isles[b] = Basins.isles_and_shoals(b, seed)
 		var bas := _basin(b)
 		for ch in bas["chans"]:
 			if (ch["rect"] as Rect2).intersects(rr):
@@ -1722,8 +1726,13 @@ func _column_data(i: int) -> void:
 					break
 	# The sea near this chunk column (Basins.seas_for; empty inland).
 	var seas := PackedVector4Array()
+	var seas_all := PackedVector4Array()   # the same with its shoals' banks and reefs
+	var deltas := PackedVector4Array()   # the big rivers' muddy mouths near it (Deltas)
 	if not strip:
-		seas = Basins.seas_for(crect, sd)
+		seas_all = Basins.seas_for(crect, sd, Basins.SEA_COAST, _net_isles)
+		seas = Basins.without_banks(seas_all)
+		if not seas.is_empty():
+			deltas = Deltas.near(_net_chan.get(reg, []), crect)
 	# The volcanic field of this column's geology region (a chunk column never
 	# straddles one), with its own strata noise (Geology.volcanic).
 	var vent := Geology.vent_of(floori(cx * 16.0 / Geology.REGION), floori(cz * 16.0 / Geology.REGION), sd)
@@ -2124,6 +2133,11 @@ func _column_data(i: int) -> void:
 				var sdist := Basins.sea_dist(seas, x + 0.5, z + 0.5, sd)
 				var wd_inland := wd   # (the rivers', streams' and ponds' alone, for the cliffs)
 				estuary = (1.0 - smoothstep(MUD_ESTUARY_M * 0.5, MUD_ESTUARY_M, wd_inland)) * smoothstep(-0.35, 0.25, bedn.get_noise_2d(x * 0.12 + 500.0, z * 0.12))
+				# A big river's delta: low mud round its mouth (Deltas; Kyle, 2026-12-28).
+				var delta := 0.0 if deltas.is_empty() else Deltas.share(deltas, x + 0.5, z + 0.5)
+				estuary = maxf(estuary, delta)
+				if delta > 0.0 and sdist > 0.0 and ch_kind == 0:
+					fh = maxf(lerpf(fh, Basins.SEA_LEVEL + 1.3 + 0.7 * bedn.get_noise_2d(x * 1.5 + 200.0, z * 1.5), smoothstep(0.0, 0.7, delta)), keep)
 				wd = minf(wd, sdist + STREAM_HALF_WIDTH)
 				if sdist < Basins.SEA_COAST:
 					var st := smoothstep(0.0, Basins.SEA_COAST, sdist)
@@ -2144,11 +2158,11 @@ func _column_data(i: int) -> void:
 						if -sdist > SEA_HOLE_FROM:
 							sdeep += SEA_HOLE * smoothstep(0.05, 0.45, bedn.get_noise_2d(x * 0.04 + 300.0, z * 0.04)) * smoothstep(SEA_HOLE_FROM, SEA_HOLE_FULL, -sdist)
 						# A shoal's sandbank: a wade deep, bare at low tide (Kyle).
-						shoal = Basins.shoal_lift(seas, x + 0.5, z + 0.5)
+						shoal = Basins.shoal_lift(seas_all, x + 0.5, z + 0.5)
 						if shoal > 0.0:
 							sdeep = lerpf(sdeep, SHALLOW_DEPTH, shoal)
 						# A reef round the skerries: rock tops just under the sea.
-						reef = Basins.reef_lift(seas, x + 0.5, z + 0.5)
+						reef = Basins.reef_lift(seas_all, x + 0.5, z + 0.5)
 						if reef > 0.0:
 							sdeep = minf(sdeep, lerpf(sdeep, Basins.REEF_DEPTH, reef))
 						if Basins.rocky_isle(seas, x + 0.5, z + 0.5):
@@ -2165,22 +2179,26 @@ func _column_data(i: int) -> void:
 							sdeep -= SeaBiomes.boulder_rise(x + 0.5, z + 0.5, sdeep, sd)
 						if -sdist <= SHALLOW_RING:
 							sdeep = SHALLOW_DEPTH
+						if delta > 0.0:
+							var flat := lerpf(SHALLOW_DEPTH, Deltas.MOST_DEEP, smoothstep(-0.1, 0.45, bedn.get_noise_2d(x * 0.8 + 700.0, z * 0.8)))
+							sdeep = minf(sdeep, lerpf(sdeep, flat, smoothstep(0.0, 0.45, delta)))
 						if ch_kind == 0 or (ch_level <= Basins.SEA_LEVEL and sdeep > ch_depth):
 							ch_kind = 4
 							ch_level = Basins.SEA_LEVEL
 							ch_depth = sdeep
-							flow = Vector2.ZERO
+							flow *= delta   # (a river's current carries on over its delta's flats)
 							curtain = -1
 							pool_extra = 0.0
 							# Sea biomes (Kyle, 2026-12-24): rocky reefs, bare rock
 							# on the bed, where the kelp forests grow (SeaBiomes).
-							rock_reef = boulders or knoll or SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd)
+							rock_reef = delta < Deltas.MUDDY and (boulders or knoll or SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd))
 					elif ch_kind == 0 and soil > 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
 						beach = true
 					# A rock shelf in place of the beach on some stretches, its
 					# hollows holding sea water whatever the tide (TidePools;
 					# Kyle, question 4957).
-					if TidePools.shelf(x + 0.5, z + 0.5, sd, sdist) and (ch_kind == 4 or (ch_kind == 0 and fh < Basins.SEA_LEVEL + BEACH_RISE)):
+					var rocky := delta < Deltas.MUDDY   # no rock shelf or cliff on a delta's mud
+					if rocky and TidePools.shelf(x + 0.5, z + 0.5, sd, sdist) and (ch_kind == 4 or (ch_kind == 0 and fh < Basins.SEA_LEVEL + BEACH_RISE)):
 						rock_shelf = true
 						beach = false
 						if ch_kind == 4:
@@ -2198,7 +2216,7 @@ func _column_data(i: int) -> void:
 					# A low sea cliff on part of the rocky shore (TidePools;
 					# question 4957): a foot ledge at high water, the face,
 					# its level top falling back to the land behind.
-					if ch_kind == 4 or (ch_kind == 0 and sdist > -TidePools.SHELF_OUT_M):
+					if rocky and (ch_kind == 4 or (ch_kind == 0 and sdist > -TidePools.SHELF_OUT_M)):
 						var cl := TidePools.cliff_h(x + 0.5, z + 0.5, sd)
 						if cl >= TidePools.CLIFF_MIN:
 							cl *= smoothstep(TidePools.CLIFF_RIVER_M.x, TidePools.CLIFF_RIVER_M.y, wd_inland)

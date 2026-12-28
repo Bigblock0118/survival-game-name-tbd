@@ -10,6 +10,7 @@ When a branch changes this system, it updates this file in the same pull request
   A group is a `PackedFloat32Array`: pool x, z, radius, water level, water degrees, then x, z, radius and ground height for each vent.
 - The pool lies on the field's flank, `POOL_DEPTH` (0.12 to 0.38) of the way in from its edge to its vent, so the soil is whole and the rise is under a metre there.
   It is the first of `ATTEMPTS` hashed spots that is level enough, off bare rock and outcrops, clear of mountains and `CHANNEL_CLEAR` from any river, stream or lake.
+  Pool and vents keep `Basins.SEA_COAST` (160 m) from the sea's shore (Kyle, 2026-12-28: one stood on a pillar out at sea).
   About three fields in four get a group; every volcanic field in the first map did on the eight seeds tried.
 - The pool is 2.8 to 4.2 m in radius and 38 to 42 degrees all year.
   `WorldGenerator._ponds_of` adds it as a pond, so the generator carves it like any other (3 m deep in the middle) and other ponds keep clear of it.
