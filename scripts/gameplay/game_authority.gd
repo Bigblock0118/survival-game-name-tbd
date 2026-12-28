@@ -203,7 +203,7 @@ func load_speed_factor(pid: int) -> float:
 ## tall grass, Trails.ground_speed; soft bog ground, SoftGround).
 func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
-		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Lifting.speed_mult(self, pid) \
+		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Draft.leader_mult(self, pid) * Lifting.speed_mult(self, pid) \
 		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
 		* SoftGround.walk_mult(world, players[pid]["pos"])
 
@@ -755,7 +755,7 @@ func tick(delta: float) -> void:
 		var pts: Array = []
 		for pid in players:
 			pts.append(players[pid]["pos"])
-		world.unload_far(pts)
+		world.unload_far(pts + Arrivals.points(self))   # nor round where a joined player is held (Arrivals)
 		# Regions on demand (world generation phase 2): make the regions
 		# players are heading into before they get there.
 		world.ensure_regions_near(pts, ENSURE_NOW_M)
@@ -772,10 +772,14 @@ func tick(delta: float) -> void:
 		for pid in players:
 			rpts.append(players[pid]["pos"])
 			rahead.append(region_ahead(pid, _region_accum))
+		for at in Arrivals.points(self):   # where a joined player is held is made first (Arrivals)
+			rpts.append(at)
+			rahead.append(at)
 		_region_accum = 0.0
 		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	var pts_now := step_background_land()
+	Arrivals.step(self)   # a held joined player taken where they went once the land there is made
 	t = FrameTimes.lap("tick: new land (regions, entities joining)", t)
 	var tb := Time.get_ticks_usec()
 	world.pack_far(pts_now, FrameBudget.take(VoxelWorld.PACK_BUDGET_US))   # column data far from every player, packed (question 1602)
@@ -913,6 +917,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if addr != "back:0" and ColdStores.wants(self, pid, st, target):
+		return ColdStores.pack(self, pid, int(target["id"]))   # snow into a pit or cellar (question 4303)
 	if st == null and RightClick.target_type(self, target) == "fire":
 		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:
@@ -1158,6 +1164,19 @@ func request_board(pid: int, on: bool) -> Dictionary:
 	return Canoes.board(self, pid, on)
 
 
+## Step out of a treadwheel (Space; Treadwheels.tread). E steps in.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	return Treadwheels.tread(self, pid, on)
+
+
+## Hold right click on grindstone `id` with a worn tool selected: one stroke
+## of grinding its edge (Grindstones; Block, question 101917).
+func request_grind(pid: int, id: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Grindstones.grind(self, pid, id)
+
+
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
 ## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
 func request_paddle(pid: int, on: bool) -> Dictionary:
@@ -1223,6 +1242,12 @@ func request_hand_work(pid: int) -> Dictionary:
 
 func request_hand_take_apart(pid: int) -> Dictionary:
 	return HandAssembly.take_apart(self, pid)
+
+
+## Mend a worn or carried garment with an awl, thread and matching patch (Mending).
+## Empty `addr` picks the most worn mendable garment.
+func request_mend(pid: int, addr := "") -> Dictionary:
+	return Mending.mend(self, pid, addr)
 
 
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
@@ -1484,6 +1509,9 @@ func step_background_land() -> Array:
 	var here: Array = []
 	for pid in players:
 		here.append(players[pid]["pos"])
+	for at in Arrivals.points(self):   # a held joined player's land is pressing too (Arrivals)
+		pts_now.append(at)
+		here.append(at)
 	FrameBudget.set_urgent(world.pending_region_m(pts_now) <= world.keep_m + ENSURE_AHEAD_M + URGENT_AHEAD_M,
 		world.pending_region_m(here) <= ENSURE_NOW_M + PRESSING_AHEAD_M)
 	var tb := Time.get_ticks_usec()

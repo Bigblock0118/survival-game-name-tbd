@@ -38,6 +38,7 @@ const FORWARDED := {
 	"request_map_stroke": [],
 	"request_spin": [],
 	"request_wheel_spin": [TYPE_INT],
+	"request_grind": [TYPE_INT],
 	"request_hold_e": [TYPE_DICTIONARY],
 	"request_map_touch": [],
 	"request_map_page": [TYPE_STRING, TYPE_INT],
@@ -53,6 +54,7 @@ const FORWARDED := {
 	"request_lift_down": [TYPE_DICTIONARY],
 	"request_lift_cargo": [],
 	"request_board": [TYPE_BOOL],
+	"request_tread": [TYPE_BOOL],
 	"request_steer": [TYPE_FLOAT],
 	"request_paddle": [TYPE_BOOL],
 	"request_cut_loose": [],
@@ -63,6 +65,7 @@ const FORWARDED := {
 	"request_craft_take_back": [TYPE_INT],
 	"request_hand_work": [],
 	"request_hand_take_apart": [],
+	"request_mend": [TYPE_STRING],
 	"request_drink": [TYPE_VECTOR3I],
 	"request_eat": [TYPE_STRING],
 	"request_study_mushroom": [],
@@ -320,6 +323,10 @@ func request_wheel_spin(_pid: int, id: int) -> Dictionary:
 	return _send("request_wheel_spin", [id])
 
 
+func request_grind(_pid: int, id: int) -> Dictionary:
+	return _send("request_grind", [id])
+
+
 func request_hold_e(_pid: int, target: Dictionary) -> Dictionary:
 	return _send("request_hold_e", [target])
 
@@ -386,6 +393,17 @@ func request_board(pid: int, on: bool) -> Dictionary:
 	return _send("request_board", [on])
 
 
+## Stepping out of a treadwheel shows at once in the mirror too, so the
+## player's own client doesn't hold them on the treads again.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	if not on and players.has(pid):
+		var e := Treadwheels.riding(self, pid)
+		players[pid].erase("tread")
+		if not e.is_empty() and int(e.get("walker", -1)) == pid:
+			e.erase("walker")
+	return _send("request_tread", [on])
+
+
 func request_paddle(_pid: int, on: bool) -> Dictionary:
 	return _send("request_paddle", [on])
 
@@ -415,6 +433,10 @@ func request_hand_work(_pid: int) -> Dictionary:
 
 func request_hand_take_apart(_pid: int) -> Dictionary:
 	return _send("request_hand_take_apart", [])
+
+
+func request_mend(_pid: int, addr := "") -> Dictionary:
+	return _send("request_mend", [addr])
 
 
 func request_craft_orient(_pid: int, id: int, op: String) -> Dictionary:

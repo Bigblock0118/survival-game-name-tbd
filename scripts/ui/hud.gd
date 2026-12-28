@@ -195,8 +195,7 @@ var _target_title := ""
 var target_low := false
 var _hint_row: HBoxContainer
 var _hint_key: Label   # "H hides", gone while a start step shows
-var _step_row: HBoxContainer   # the start step (StartTips), above the hint
-var _step: Label
+var _step_card: StepCard        # the start step (StartTips), above the hint
 var _hint: Label
 var _tips_box: PanelContainer   # top right: the next-step hint and help tips
 var _tips_list: VBoxContainer
@@ -337,9 +336,9 @@ func _build_clock() -> void:
 	box.add_child(_day_bar)
 	_air = _label(box, 13, false)
 	_shelter = _label(box, 13, false)
-	_shelter.tooltip_text = "How sheltered you are here (Tab shows what would make it better)"
+	KeyBinds.tooltip(_shelter, "How sheltered you are here (Tab shows what would make it better)")
 	var hint := _label(box, 12, false)
-	hint.text = "F1 controls   Tab inventory   G field guide"
+	KeyBinds.label(hint, "F1 controls   Tab inventory   G field guide")
 	hint.modulate = Color(1, 1, 1, 0.6)
 
 
@@ -443,19 +442,8 @@ func _build_tips() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tips_box.add_child(box)
 	# The start step (StartTips), first: it stays until done or skipped.
-	_step_row = HBoxContainer.new()
-	_step_row.add_theme_constant_override("separation", 8)
-	_step_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(_step_row)
-	_step = _label(_step_row, 13, false)
-	_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_step.custom_minimum_size = Vector2(TIPS_W - 80, 0)
-	_step.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_step.add_theme_color_override("font_color", Color(0.86, 0.8, 0.62))
-	var sk := _label(_step_row, 11, false)
-	sk.text = "H skips"
-	sk.modulate = Color(1, 1, 1, 0.45)
-	_step_row.visible = false
+	_step_card = StepCard.new(TIPS_W - 20)
+	box.add_child(_step_card)
 	_hint_row = HBoxContainer.new()
 	_hint_row.add_theme_constant_override("separation", 8)
 	_hint_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -466,7 +454,7 @@ func _build_tips() -> void:
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.add_theme_color_override("font_color", Color(0.86, 0.8, 0.62))
 	_hint_key = _label(_hint_row, 11, false)
-	_hint_key.text = "H hides"
+	KeyBinds.label(_hint_key, "H hides")
 	_hint_key.modulate = Color(1, 1, 1, 0.45)
 	_hint_row.visible = false
 	_tips_list = VBoxContainer.new()
@@ -590,7 +578,7 @@ func set_minimap(v: Dictionary) -> void:
 	if v != _minimap_canvas.view:   # redraw the map only when what it shows changed
 		_minimap_canvas.show_view(v)
 	var nm := str(v.get("name", ""))
-	_minimap_label.text = "%s%s  ·  M to open" % [nm + "  ·  " if nm != "" else "", Units.length(float(v["side"]), 0)]
+	_minimap_label.text = "%s%s  ·  %s to open" % [nm + "  ·  " if nm != "" else "", Units.length(float(v["side"]), 0), KeyBinds.shown("map")]
 
 
 func minimap_visible() -> bool:
@@ -726,7 +714,7 @@ func _step_tips(delta: float) -> void:
 			l.modulate.a = clampf(_tips[i][1] / 0.6, 0.0, 1.0)
 			i += 1
 	_tips_list.visible = not _tips.is_empty()
-	_tips_box.visible = _hint_row.visible or _step_row.visible or _tips_list.visible
+	_tips_box.visible = _hint_row.visible or _step_card.visible or _tips_list.visible
 
 
 func message(text: String, seconds := 4.0) -> void:
@@ -769,13 +757,15 @@ func message_count() -> int:
 
 ## F1 steps through the help pages, then closes.
 func toggle_help() -> void:
-	var pages := help_pages()
+	var pages := help_pages(PadPrompts.active())   # a pad in use: its page first
 	_help_page += 1
 	if _help_page >= pages.size():
 		_help_page = -1
 	_help.visible = _help_page >= 0
 	if _help.visible:
-		var pg: Array = pages[_help_page]
+		var pg: Array = pages[_help_page].duplicate()
+		if _help_page < HELP.count("## "):
+			pg[1] = KeyBinds.words(pg[1])   # the keys the player put them on
 		_help_label.text = "%s   (page %d of %d, F1 next)\n\n%s" % [str(pg[0]).to_upper(), _help_page + 1, pages.size(), pg[1]]
 		_help.size = Vector2.ZERO
 
@@ -784,13 +774,15 @@ func help_page() -> int:
 	return _help_page
 
 
-## The F1 help split into pages: [[title, text], ...] at each "## " line.
-static func help_pages() -> Array:
+## The F1 help split into pages: [[title, text], ...] at each "## " line, and
+## the pad's buttons as pages of their own (PadHelp), first or last.
+static func help_pages(pad_first := false) -> Array:
 	var out := []
 	for chunk in HELP.split("## ", false):
 		var nl := chunk.find("\n")
 		out.append([chunk.substr(0, nl).strip_edges(), chunk.substr(nl + 1).strip_edges()])
-	return out
+	var pad := PadHelp.pages()
+	return pad + out if pad_first else out + pad
 
 
 func toggle_perf() -> void:
@@ -1022,7 +1014,7 @@ func structure_text() -> String:
 
 func set_sleeping(asleep: bool, text := "") -> void:
 	_sleep_shade.visible = asleep
-	_sleep_label.text = text
+	_sleep_label.text = PadPrompts.words(text)
 
 
 ## Target box under the crosshair: what you look at (title), its state
@@ -1035,7 +1027,7 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_target.text = title
 	_target_sub.text = detail
 	_target_sub.visible = detail != ""
-	var key := str(actions) + str(PadPrompts.active()) + PadPrompts.style()   # pad pictures follow the pad
+	var key := str(actions) + str(PadPrompts.active()) + PadPrompts.style() + str(KeyBinds.stamp())   # pad pictures follow the pad, key badges a changed key
 	if key == _actions_key:
 		return
 	_actions_key = key
@@ -1051,23 +1043,23 @@ func set_hint(text: String) -> void:
 	text = PadPrompts.words(text)   # keys named as the pad's buttons while it is in use
 	_hint_row.visible = text != ""
 	_hint.text = text
-	_hint_key.visible = not _step_row.visible   # H skips the step while one shows
-	_tips_box.visible = _hint_row.visible or _step_row.visible or not _tips.is_empty()
+	_hint_key.visible = not _step_card.visible   # H skips the step while one shows
+	_tips_box.visible = _hint_row.visible or _step_card.visible or not _tips.is_empty()
 
 
 ## The start step in the tips box, above the hint ("" hides it): it stays
-## until its task is done or H skips it (StartTips; Block, 2026-12-25).
-func set_step(text: String) -> void:
-	if text != _step.text:
-		_step.text = text
-		if text != "":
-			PlaytestLog.event("tip", {"text": text})
-	_step_row.visible = text != ""
-	_tips_box.visible = _hint_row.visible or _step_row.visible or not _tips.is_empty()
+## until its task is done or H skips it (StartTips; Block, 2026-12-25). `card`
+## is its pictures and keys (StepNeeds.card), `more` the line for a player who
+## is stuck (StepGuide).
+func set_step(text: String, card: Dictionary = {}, number := 0, total := 0, more := "") -> void:
+	if text != _step_card.text and text != "":
+		PlaytestLog.event("tip", {"text": text})
+	_step_card.show_step(text, card, number, total, more)
+	_tips_box.visible = _hint_row.visible or _step_card.visible or not _tips.is_empty()
 
 
 func step_text() -> String:
-	return _step.text if _step_row.visible else ""
+	return _step_card.text if _step_card.visible else ""
 
 
 ## A help tip in the tips box, top right, under the hint; it fades out after
@@ -1124,12 +1116,12 @@ func _action_row(key: String, text: String, possible: bool) -> HBoxContainer:
 			pl.modulate = Color(1, 1, 1, 0.5)
 		return row
 	var kl := _label(badge, 12, false)
-	kl.text = UiStyle.key_words(key)
+	kl.text = UiStyle.key_words(KeyBinds.badge(key))
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kl.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if possible else UiStyle.TEXT_DIM)
 	row.add_child(badge)
 	var tl := _label(row, 13, false)
-	tl.text = text
+	tl.text = KeyBinds.words(text)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.custom_minimum_size = Vector2(300, 0)
 	if not possible:

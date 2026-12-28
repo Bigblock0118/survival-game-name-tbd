@@ -9363,6 +9363,7 @@ func _test_coop(site: Vector3i) -> void:
 	_coop_fill_late(cworld)   # edits in land the client hasn't filled are kept until it does (2026-12-20)
 	check(cworld.checksum() == world.checksum(), "co-op: the joining client's world matches the host's")
 	check(absf(cclock.hours - clock.hours) < 0.01, "co-op: the client's clock matches the host's")
+	load("res://tests/smoke_coop_long_step.gd").joined(self, hnet, cnet, nets, apis)   # a long frame told ahead keeps the link (2026-12-28)
 	# Moving: the client's position reaches the host.
 	cauth.update_player_position(pid, stand + Vector3(0, 0, 1))
 	cauth.update_player_facing(pid, 1.0)

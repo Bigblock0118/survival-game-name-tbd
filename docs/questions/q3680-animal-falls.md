@@ -8,6 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       As built, a fall only costs it health, and a hurt animal runs slower as any hurt animal does (`Wounds.speed_mult`), mending as it heals.
       Options: (a) as built; (b) a lameness by the fall's height, as the players' sprain table, slowing it further and letting a hunter catch up with it; (c) a broken leg from about 7 m that keeps it from running at all until it is found.
       Recommended: (a) until a cliff drive has been played, since a hunter usually finds the survivors at the foot of the drop anyway.
+      **Answered by Block (2026-12-28, on a card): (a), only health lost, as built ("Only health lost, as built").**
 3681. **Who goes over: only herds, or a lone animal pressed hard too?**
       As built, a lone animal leaps down a bank of 3 m or less with its hunter within 12 m but turns from anything higher; only an animal running in a herd of two or more goes over a cliff, and the rest of its herd follow it for 6 seconds.
       Options: (a) as built; (b) a lone animal goes over too when it is cornered (no other way within 125 degrees of straight away); (c) only herds of three or more, so a pair can't be driven over.

@@ -107,6 +107,8 @@ static func place(gen: WorldGenerator, r: Rect2i) -> Array:
 				continue
 			if is_ore:
 				var ore := ore_under(gen, x, z)
+				if ore != "" and WorldGenerator.hash3(gx, 8, gz, sd) >= float((c.get("ore_keep", {}) as Dictionary).get(ore, 1.0)):
+					continue   # this ore's lumps are rarer than the others' (markers.ore_keep)
 				if ore != "":
 					out.append(WorldGenerator._item(Quality.make_stack(ore, 1), g))
 					continue
