@@ -648,7 +648,6 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 	var rise := sz if along_z else sx
 	# The low edge is on the far side of the rise (the slab climbs toward the other).
 	var low_hi := rise < 0.0   # the low edge is at the high coordinate (+z or +x)
-	var rd := 1 if along_z else 0   # axis the slab climbs along: 0 x, 1 z
 	var step := P if along_z else 1   # pad offset along that axis
 	var cross := 1 if along_z else P   # pad offset along the ridge
 	# Eave: the strip from the block's floor to the slab's low edge's underside.
