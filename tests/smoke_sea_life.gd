@@ -123,6 +123,8 @@ static func _plants(t, w: VoxelWorld) -> void:
 		var bed := w.gen.gen_ground(x, w.gen_height(x, z), z)
 		var where := str(GameData.plant(sp)["where"])
 		var pool := out_m < 0.0 and TidePools.pool_depth(x, z, seed, -out_m) > 0.0   # in a tide pool on a rock shelf (question 4957)
+		if SeaPlaces.in_lagoon(w, p.x, p.z):
+			continue   # a lagoon's own beds: tests/smoke_sea_places.gd
 		var good := under and (out_m >= 0.0 or pool)
 		if where == "sea_beach" and not pool:
 			good = not under and out_m < 0.0 and out_m > -8.5 and bed == VoxelDefs.SAND   # dry sand on the tide line
@@ -406,7 +408,8 @@ static func _biomes(t, w: VoxelWorld, shore: Vector2) -> void:
 				reef_cols += 1
 				if rock:
 					reef_rock += 1
-			elif v < SeaBiomes.REEF_FROM - 0.08 and rock:
+			elif v < SeaBiomes.REEF_FROM - 0.08 and rock and not SeaBiomes.in_boulders(x + 0.5, z + 0.5, out_m, seed) and SeaPlaces.bank_at(w, x, z).z <= 0.0:
+				# (boulder reefs and a fishing bank's knoll are rock too: Kyle, 2026-12-28)
 				stray_rock += 1
 	t.check(reef_cols > 20 and reef_rock * 10 >= reef_cols * 9, "the sea bed is bare rock in its reef patches (%d of %d)" % [reef_rock, reef_cols])
 	t.check(stray_rock == 0, "outside the reefs the open sea bed stays sand and gravel (%d rocky)" % stray_rock)

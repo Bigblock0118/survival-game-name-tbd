@@ -837,6 +837,18 @@ func _debug_action(what: String) -> void:
 				# frozen again when i tp to the beach"; 25 s here, 77 s on his PC).
 				_jump_far(Vector3(shore.x, 0.0, shore.y), "Crossing to the island" if isle else "Crossing to the sea", true)
 				hud.message("On the nearest island." if isle else "On the nearest sea shore.")
+		"to_bank", "to_boulders", "to_lagoon":
+			# The nearest of Kyle's three sea places (2026-12-28; SeaPlaces):
+			# on a lagoon's pebble bar, or flying over the sea.
+			var sea_at := SeaPlaces.nearest_named(world, what.trim_prefix("to_"), Vector2(player.position.x, player.position.z))
+			if sea_at.x == INF:
+				hud.message("None within reach of here.")
+			else:
+				var ashore := what == "to_lagoon"
+				player.flying = not ashore
+				_jump_far(Vector3(sea_at.x, Basins.SEA_LEVEL + 4.0, sea_at.y), "Crossing the sea", ashore)
+				hud.message({"to_bank": "Over a fishing bank, flying (V to drop in).", "to_boulders": "Over a boulder reef, flying (V to drop in).",
+					"to_lagoon": "On a lagoon's pebble bar."}[what], 8.0)
 		"to_north_mid", "to_north_far", "to_south_mid", "to_south_far":
 			# For testing the far world (pull request 910): into a climate
 			# band, flying, since it may be open water there.

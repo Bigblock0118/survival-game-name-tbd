@@ -244,7 +244,7 @@ static func seas_for(rect: Rect2, s: int, reach := SEA_COAST, known := {}) -> Pa
 			if not is_sea(b, s):
 				continue
 			var l := lake(b, s)
-			if mid.distance_to(Vector2(l.x, l.y)) >= l.z + far:
+			if mid.distance_to(Vector2(l.x, l.y)) >= CELL * 0.75 + far:   # (as far out as _shore_on finds a shore)
 				continue
 			var list: PackedVector4Array = known[b] if known.has(b) else isles_and_shoals(b, s)
 			for c in list:
@@ -254,9 +254,10 @@ static func seas_for(rect: Rect2, s: int, reach := SEA_COAST, known := {}) -> Pa
 
 
 ## Everything that rises from sea basin b's bed: its islands, shoals and
-## skerries, in that order (none for a basin of land). Static.
+## skerries, in that order, then its fishing bank and lagoons (SeaPlaces); none
+## for a basin of land. Static.
 static func isles_and_shoals(b: Vector2i, s: int) -> PackedVector4Array:
-	return islands_of(b, s) + shoals_of(b, s) + skerries_of(b, s)
+	return islands_of(b, s) + shoals_of(b, s) + skerries_of(b, s) + SeaPlaces.places_of(b, s)
 
 
 ## The open water alone near rect, as in `seas_for`: each sea basin's sheet,
@@ -630,7 +631,7 @@ static func _skerries_of(b: Vector2i, s: int) -> PackedVector4Array:
 	return out
 
 
-## `seas` without the shoals' banks and the reefs (w below 0), which have no
+## `seas` without the shoals' banks, the reefs and the SeaPlaces (w below 0), which have no
 ## part in where the shore lies: what sea_dist, isle_rise and rocky_isle need.
 static func without_banks(seas: PackedVector4Array) -> PackedVector4Array:
 	var out := PackedVector4Array()
@@ -654,7 +655,7 @@ static func rocky_isle(seas: PackedVector4Array, x: float, z: float) -> bool:
 static func reef_lift(seas: PackedVector4Array, x: float, z: float) -> float:
 	var lift := 0.0
 	for c in seas:
-		if c.w > -1.5:
+		if c.w > -1.5 or c.w < -2.5:
 			continue
 		var d := c.z - Vector2(x, z).distance_to(Vector2(c.x, c.y))
 		if d > 0.0:

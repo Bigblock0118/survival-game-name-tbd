@@ -228,6 +228,12 @@ func _play(sound: String, e: Dictionary, extra_db := 0.0, caption := "") -> void
 		_heard[cap] = s.get_length() + 2.0
 
 
+## Play one sound at a place where no animal stands (the gannets over a
+## fishing bank: BankLife).
+func play_at(sound: String, at: Vector3) -> void:
+	_play(sound, {"id": -1, "species": "gull", "pos": at})
+
+
 func _stream(file: String, loop: bool) -> AudioStream:
 	var key := file + ("@loop" if loop else "")
 	if not _cache.has(key):
