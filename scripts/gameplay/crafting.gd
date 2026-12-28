@@ -733,6 +733,9 @@ static func mod_lines(wp: Dictionary, tool_id: String, tool_q: float, skill := 0
 	var n := int(wp.get("mistakes", 0))
 	if n > 0:
 		out.append(["%d mistake%s" % [n, "" if n == 1 else "s"], 1.0 - float(cfg["mistake_penalty"]) * n * Skills.mistake_mult(skill)])
+	var loose := HandMoves.quality_line(wp, skill)
+	if not loose.is_empty():
+		out.append(loose)
 	var fl := flaws_in_outline(wp) if r["kind"] == "pattern" else 0
 	if fl > 0:
 		out.append(["%d flaw%s inside the outline" % [fl, "" if fl == 1 else "s"], pow(1.0 - float(cfg["flaw_penalty"]), fl)])
