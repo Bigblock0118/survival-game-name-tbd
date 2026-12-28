@@ -509,7 +509,10 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int
 	var ht := a.held_tool(pid)
 	var kind := tool_kind(str(ht[0]))
 	var why := strike_refusal(a, e)
-	if why == "":
+	if why == "" and tool_refusal(e, Inventory.held(a.inventory(pid))) != "":
+		var drawn := ToolSwap.draw(a, pid, hammer_stage(str(e["recipe"])))   # the best hammer carried (Block, 2026-12-28)
+		if not drawn.is_empty():
+			return drawn
 		why = tool_refusal(e, Inventory.held(a.inventory(pid)))
 	if why == "":
 		why = Hands.craft_reason(a, pid, ht[0], "forge")

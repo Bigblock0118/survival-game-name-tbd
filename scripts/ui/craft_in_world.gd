@@ -311,7 +311,8 @@ static func pattern_target(a: GameAuthority, pid: int, e: Dictionary, cell: int)
 	var acts: Array = []
 	var w := int(e["w"])
 	if not Crafting.tool_ok(r, ht[0]):
-		acts.append(["LMB", "Strike: needs %s" % Crafting.tool_word(r), false])
+		var draws := ToolSwap.best(a, pid, r)
+		acts.append(["LMB", "Strike: needs %s" % Crafting.tool_word(r) if draws.is_empty() else "Strike" + ToolSwap.words(draws), not draws.is_empty()])
 	elif cell >= 0:
 		info.append(cell_line(a, pid, e, cell))
 		var can := Crafting.refuse_strike(e, cell) == "" and Crafting.on_edge(e, cell % w, cell / w)

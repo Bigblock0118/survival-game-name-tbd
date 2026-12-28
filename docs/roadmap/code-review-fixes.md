@@ -27,8 +27,8 @@ Each finding was checked against `main` first; the ones that held up are fixed h
 
 ## Second pass (decided by Block, 2026-12-28; after the first)
 
-- Crafting takes materials from piles on ground spots within about 2.5 m, never from chests or baskets.
-- Working a piece on the ground swaps the best matching tool from the hotbar or belt into the main hand, shown in the hand.
-- A finished workpiece offers "Craft another", with a key.
+- Crafting takes materials from piles on ground spots within about 2.5 m, never from chests or baskets. First draft on main.
+- Working a piece on the ground swaps the best matching tool from the hotbar or belt into the main hand, shown in the hand. First draft on main (the same report).
+- A finished workpiece offers "Craft another", with a key (R). First draft on main (the same report).
 - Traders value a thing by the wear it has left and by how fresh food is, and a band's own stores spoil. First draft on main.
 - `data/recipes.json` is split into parts (`DataParts`), with one shared check of what a recipe needs, and older hold-to-work recipes move to the hand moves of [hands-on crafting](hands-on-crafting.md), agreed with that work.

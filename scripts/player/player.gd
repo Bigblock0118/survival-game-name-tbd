@@ -294,6 +294,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			pass   # stopped: this press does nothing else
 		elif act == "work" and _turn_outline(event.shift_pressed):
 			pass   # R at a piece before the first strike: turn (Shift: mirror) its outline
+		elif act == "work" and CraftAgain.offer(authority, player_id, target) != "":
+			acted.emit("request_craft_again", authority.request_craft_again(player_id, target), target)   # the same again (Block, 2026-12-28)
 		elif act == "work":
 			holds.release_work()
 			_say_why_not_joined(event.shift_pressed)

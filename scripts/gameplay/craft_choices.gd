@@ -138,8 +138,10 @@ static func carries_tool(a: GameAuthority, pid: int, work: Dictionary, have := {
 ## count as the work itself does: liquid honey in a jar is a part, a recipe
 ## that needs dry wood counts only dry wood, a stage with alternatives shows
 ## the one carried, and a binding glue makes needless is left out once glue is
-## carried. `have`: carried(), when a whole list is being worked out.
-static func needs(a: GameAuthority, pid: int, rid: String, have := {}) -> Array:
+## carried. What lies in piles beside the player counts too, as "near" of
+## "have" (NearPiles). `have` and `near`: carried() and NearPiles.tally(),
+## when a whole list is being worked out.
+static func needs(a: GameAuthority, pid: int, rid: String, have := {}, near: Variant = null) -> Array:
 	var r := GameData.recipe(rid)
 	if r.is_empty():
 		return []
@@ -157,6 +159,8 @@ static func needs(a: GameAuthority, pid: int, rid: String, have := {}) -> Array:
 	else:
 		uses = Crafting.all_uses(r)
 	var dry := bool(r.get("dry_wood", false))
+	if dry or near == null:
+		near = {} if uses.is_empty() else NearPiles.tally(a, pid, dry)
 	var out := []
 	for k: String in uses:
 		var n := int(have.get(k, 0))
@@ -165,7 +169,8 @@ static func needs(a: GameAuthority, pid: int, rid: String, have := {}) -> Array:
 			n = LiquidUses.count(a, pid, k)
 		elif dry:
 			n = Workpieces._count_dry(a, pid, k)
-		out.append({"item": k, "need": int(uses[k]), "have": n, "dry": dry and not liquid and Workpieces._is_wood(k), "liquid": liquid})
+		var by := 0 if liquid else mini(maxi(0, int(uses[k]) - n), int(near.get(k, 0)))   # only what is still lacking comes from a pile
+		out.append({"item": k, "need": int(uses[k]), "have": n + by, "near": by, "dry": dry and not liquid and Workpieces._is_wood(k), "liquid": liquid})
 	return out
 
 
@@ -190,8 +195,8 @@ static func _parts_missing(list: Array) -> String:
 
 ## What stops this recipe being made from this workpiece now, or "": the
 ## surface, dry wood, a sharp edge to re-edge, parts and tools not carried.
-## `have`: carried(), when a whole list is being worked out.
-static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String, have := {}) -> String:
+## `have` and `near` as for `needs`, when a whole list is being worked out.
+static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String, have := {}, near: Variant = null) -> String:
 	if have.is_empty():
 		have = carried(a, pid)
 	var r := GameData.recipe(rid)
@@ -213,7 +218,7 @@ static func missing_text(a: GameAuthority, pid: int, e: Dictionary, rid: String,
 	var dry := bool(r.get("dry_wood", false))
 	if dry and not Fires.stack_dry(src):
 		bits.append("dry %s" % ItemDefs.item_name(str(src["item"])).to_lower())
-	var parts := _parts_missing(needs(a, pid, rid, have))
+	var parts := _parts_missing(needs(a, pid, rid, have, near))
 	if parts != "":
 		bits.append(parts)
 	for w in tools_needed(r):
@@ -272,13 +277,14 @@ static func entries(a: GameAuthority, pid: int, e: Dictionary, ready_only := fal
 	var started := Crafting.started(e)
 	var cur := str(e.get("recipe", ""))
 	var have := carried(a, pid)
+	var near := NearPiles.tally(a, pid)
 	var out := []
 	var n := 0
 	for rid in GameData.recipes_for_input(item):
 		var r := GameData.recipe(rid)
 		if not Crafting.metal_ok(r, e["src"]) or StoneStriking.is_struck(rid):
 			continue   # copper sheet doesn't offer the bronze saw (question 3469); struck in the hand
-		var why := missing_text(a, pid, e, rid, have)
+		var why := missing_text(a, pid, e, rid, have, near)
 		# The crosshair never shows unavailable rows. Keep their original
 		# positions for the data-order tie break without building them.
 		if ready_only and why != "":

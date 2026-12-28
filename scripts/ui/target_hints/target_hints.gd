@@ -44,11 +44,20 @@ static func info(c: HintCtx) -> Array:
 			if rmb[0] == "RMB" and RightClick.picks_up(c.authority, t, false, c.pid, c.held()):
 				rmb[0] = "Shift+RMB"   # a plain right click picks it up
 			b.acts.append(rmb)
+		_add_again(c, b)
 		_add_eating(c, b)
 		return b.result()
 	VoxelHints.fill(c, b)
+	_add_again(c, b)
 	_add_eating(c, b)
 	return b.result()
+
+
+## R where a piece was just finished: the same again (CraftAgain).
+static func _add_again(c: HintCtx, b: HintBox) -> void:
+	var rid := CraftAgain.offer(c.authority, c.pid, c.target)
+	if rid != "":
+		b.acts.push_front(["R", CraftAgain.words(rid), true])
 
 
 ## Holding right click eats the food in hand wherever it is aimed (EatHold),

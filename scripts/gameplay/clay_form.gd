@@ -126,6 +126,9 @@ static func work(a: GameAuthority, pid: int, id: int, e: Dictionary, c: int, lay
 	var sg := Workpieces.stage_variant(a, pid, Crafting.current_stage(e))
 	if not lay:
 		return Workpieces.swing(a, pid, id, smoothed(e), false, waiting(e), 0.5)
+	var drawn := ToolSwap.draw(a, pid, sg)   # the wrong thing in hand: take the best tool out (Block, 2026-12-28)
+	if not drawn.is_empty():
+		return drawn
 	var ht := a.held_tool(pid)
 	why = Workpieces.stage_refusal(a, pid, Crafting.recipe_of(e), sg, ht[0])
 	if why != "":

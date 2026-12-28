@@ -50,13 +50,24 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var why := lay_refusal(a, pid, st, spot)
 	if why != "":
 		return a._fail(pid, why)
-	var pos: Vector3 = spot["pos"]
-	# From a bundle of sticks, the one best for carving is laid (Bundles).
+	var piece := take_one(inv, addr)
+	a.inventory_changed.emit(pid)
+	return offer(a, pid, lay(a, pid, piece, spot), piece, spot)
+
+
+## One unit of the stack at `addr` to lay down. From a bundle of sticks, the
+## one best for carving is laid (Bundles).
+static func take_one(inv: Dictionary, addr: String) -> Dictionary:
+	var st = Inventory.get_slot(inv, addr)
 	var best := Bundles.best_for_crafting(st)
 	if best != "":
 		Bundles.pick(st, best)
-	var piece := Inventory.remove(inv, addr, 1)
-	a.inventory_changed.emit(pid)
+	return Inventory.remove(inv, addr, 1)
+
+
+## Put a piece of stock down at `spot` (surface_at) as a workpiece: its id.
+static func lay(a: GameAuthority, pid: int, piece: Dictionary, spot: Dictionary) -> int:
+	var pos: Vector3 = spot["pos"]
 	var wp := Crafting.make_workpiece(piece, pos, spot["surface"])
 	wp["by"] = pid   # who laid it: an abandoned or unpicked piece goes back to them
 	if spot.has("loom"):
@@ -64,8 +75,7 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 		wp["loom_yaw"] = float(spot.get("loom_yaw", 0.0))   # woven on its upright web, facing the way it does
 	if Smithing.is_stock(str(piece["item"])):
 		wp["yaw"] = Smithing.yaw_for(a, pid, pos)
-	var id := a.entities.add(wp, true)
-	return offer(a, pid, id, piece, spot)
+	return a.entities.add(wp, true)
 
 
 ## A piece just laid down with nothing chosen: take the only recipe or last
@@ -218,7 +228,7 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	var r := Crafting.recipe_of(e)
 	var miss := missing(a, pid, Crafting.all_uses(r, glue_carried(a, pid, r)), bool(r.get("dry_wood", false)))
 	if miss != "":
-		a.feedback.emit(pid, "%s also needs %s from your inventory as you work." % [r["name"], miss])
+		a.feedback.emit(pid, "%s also needs %s as you work, carried or in a pile beside you." % [r["name"], miss])
 	return {"ok": true, "action": "choose", "recipe": rid}
 
 
@@ -250,6 +260,9 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 	if why != "":
 		return a._fail(pid, why)
 	var r := Crafting.recipe_of(e)
+	var drawn := ToolSwap.draw(a, pid, r)   # the wrong thing in hand: take the best tool out (Block, 2026-12-28)
+	if not drawn.is_empty():
+		return drawn
 	var ht := a.held_tool(pid)
 	var busy := Hands.craft_reason(a, pid, ht[0], str(r.get("tool", "")))
 	if busy != "":
@@ -453,10 +466,13 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1, over := false
 	if asks(a, pid, e):
 		return _leave_out(a, pid, id, e, ht)
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
+	var iron := IronHeat.applies(e, sg)
+	var drawn := {} if iron and ht[0] == ToolDefs.HAND else ToolSwap.draw(a, pid, sg)   # an empty hand reheats iron
+	if not drawn.is_empty():
+		return drawn
 	var busy := Hands.craft_reason(a, pid, ht[0], str(sg.get("tool", "")))
 	if busy != "":
 		return a._fail(pid, busy)
-	var iron := IronHeat.applies(e, sg)
 	if iron:
 		var cold := IronHeat.refusal(a, e)   # iron only beside a blown forge hearth (question 99802)
 		if cold != "":
@@ -631,7 +647,7 @@ static func optional_refusal(a: GameAuthority, pid: int, e: Dictionary) -> Strin
 	var r := Crafting.recipe_of(e)
 	var sg := stage_variant(a, pid, Crafting.current_stage(e))
 	var verb := lower_first(str(sg["verb"]))
-	if not Crafting.tool_ok(sg, a.held_tool(pid)[0]):
+	if not Crafting.tool_ok(sg, a.held_tool(pid)[0]) and ToolSwap.best(a, pid, sg).is_empty():
 		return "Hold %s to %s." % [Crafting.tool_word(sg), verb]
 	var miss := missing(a, pid, sg.get("uses", {}), bool(r.get("dry_wood", false)))
 	if miss != "":
@@ -649,6 +665,7 @@ static func _apply_optional(a: GameAuthority, pid: int, id: int, e: Dictionary) 
 	var why := optional_refusal(a, pid, e)
 	if why != "":
 		return a._fail(pid, why)
+	ToolSwap.draw(a, pid, Crafting.current_stage(e))   # the brush or awl it is done with
 	e["opt"] = {"s": int(e.get("stage", 0)), "do": true}
 	a.entities.changed(id)
 	return {"ok": true, "action": "orient", "op": APPLY}
@@ -843,6 +860,8 @@ static func missing(a: GameAuthority, pid: int, uses: Dictionary, dry := false) 
 			continue
 		var have := _count_dry(a, pid, k) if dry else a.count_item(pid, k)
 		if have < int(uses[k]):
+			have += NearPiles.count(a, pid, k, dry)   # and what lies beside the player (Block, 2026-12-28)
+		if have < int(uses[k]):
 			miss.append("%d more %s%s" % [int(uses[k]) - have, "dry " if dry and _is_wood(k) else "", ItemDefs.item_name(k).to_lower()])
 	return ", ".join(miss)
 
@@ -861,8 +880,20 @@ static func _count_dry(a: GameAuthority, pid: int, item_id: String) -> int:
 	return n
 
 
-## Take n of an item from the inventory; with dry, only dry stacks.
+## Take n of an item from the inventory, and what that lacks from the piles
+## beside the player (NearPiles); with dry, only dry stacks.
 static func _take(a: GameAuthority, pid: int, item_id: String, n: int, dry: bool) -> Array:
+	var out := _take_carried(a, pid, item_id, n, dry)
+	if LiquidUses.is_use(item_id):
+		return out
+	for st in out:
+		n -= int(st["count"])
+	if n > 0:
+		out.append_array(NearPiles.take(a, pid, item_id, n, dry))
+	return out
+
+
+static func _take_carried(a: GameAuthority, pid: int, item_id: String, n: int, dry: bool) -> Array:
 	var inv := a.inventory(pid)
 	if LiquidUses.is_use(item_id):
 		return LiquidUses.take(a, pid, item_id, n)
@@ -913,7 +944,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 			a.entities.changed(id)
 			return a._fail(pid, "You need %s to finish it." % miss)
 		for k in ex:
-			extras[k] = Inventory.take_item(a.inventory(pid), k, int(ex[k]))
+			extras[k] = _take(a, pid, k, int(ex[k]), false)
 	_apply_tool_bonus(r, e)
 	ColdWork.before_finish(e)
 	var kind := Skills.kind_of(r)
@@ -929,6 +960,7 @@ static func _finish(a: GameAuthority, pid: int, id: int, e: Dictionary, ht: Arra
 	PoorBatch.mark(e, st, a.skill_level(pid, kind))
 	a.entities.remove(id)
 	_practice(a, pid, kind, float(Skills.cfg()["xp_per_finish"]))
+	CraftAgain.note(a, pid, e)
 	out["completed"] = true
 	out["output"] = st
 	var dropped := _give_or_drop(a, pid, st, e["pos"])

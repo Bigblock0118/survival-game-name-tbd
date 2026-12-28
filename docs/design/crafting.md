@@ -59,6 +59,13 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     The last recipe chosen from each stock item is kept in the player (`craft_last`, saved with the player) and heads the list and the goal tiles; laying that stock again sets the piece to it at once (E still changes it before the first strike).
     The crosshair box names the likely craft (`CraftChoices.likely`: last pick, then the field guide's early loop, then what the held tool starts and isn't carried yet) for stock in hand at a spot to lay it and for an unchosen workpiece.
     Naming the likely craft builds rows only for ready recipes, in the full list's order (pull request 945).
+  - Materials from beside you (Block, 2026-12-28; `NearPiles`): what a craft still lacks after everything carried is used comes from piles set down on tidy ground spots within 2.5 m of the player (`near_piles_m`), the nearest first, on a workpiece, in the hands and in the pick list's counts (`CraftChoices.needs`, "near").
+    Loose things on the ground, chests, baskets, racks, anything with something in it, tools and poured liquids don't count.
+  - The right tool comes to the hand (Block, 2026-12-28; `ToolSwap`): a stroke at a piece on the ground with something that doesn't do the step takes out the best matching tool by quality from the hotbar or the worn belt, and the next stroke works.
+    A held tool that does the step stays; a belt tool changes places with what is held if that can hang there, else goes to an empty hotbar slot.
+    The box under the crosshair names the tool that would come out. An empty hand at hot iron still puts it back in the fire.
+  - Craft another (Block, 2026-12-28; `CraftAgain`, `request_craft_again`): for a game hour after a piece is finished, R where it lay puts the same stock there again, set to the same recipe, from what is carried or a pile beside the player.
+    The box shows it only while there is stock for it and R has no other use there (a map in hand, parts to join).
   - Worked place by place (Block, 2026-12-28; [hand moves](hand-moves.md)): the steps recipes listed in `data/hand_moves.json` show a mark for each hit of their stage, and a swing works the marked place it is aimed at, on the ground and in the hands.
     Every other steps recipe counts held swings as before.
   - Assembly in the hands (Block, 2026-12-19; `HandAssembly`, `request_hand_work`): with a recipe's stock in one hand and a part it uses in the other (an axe head and a haft), holding R works the steps recipe swing by swing with no workpiece and no list.

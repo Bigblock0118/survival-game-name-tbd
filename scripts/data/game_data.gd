@@ -1915,6 +1915,9 @@ static func _validate_choices(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["goal_min", "filter_min"]:
 		if int(ch.get(k, 0)) < 1:
 			errors.append("recipes.json: choices needs '%s' of at least 1" % k)
+	for k in ["near_piles_m", "again_h", "again_m"]:
+		if float(ch.get(k, 0.0)) <= 0.0:
+			errors.append("recipes.json: choices needs '%s' above 0" % k)
 	var over: Dictionary = ch.get("group_of", {})
 	for rid in over:
 		if not (db["recipes"] as Dictionary).has(rid):

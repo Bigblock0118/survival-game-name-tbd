@@ -7055,7 +7055,7 @@ func _test_planks_and_frames(site: Vector3i) -> void:
 	r = make.call("billet", "oak", "seasoned", "wooden_mallet")
 	check(r.get("completed", false) and authority.count_item(1, "wooden_mallet") == 1, "raw timber carves into a wooden mallet")
 	check(ToolDefs.tool_data("wooden_mallet").has("drive"), "the mallet drives wedges")
-	# Without a mallet the split can't start.
+	# A stroke with anything else takes the mallet out first (Block, 2026-12-28).
 	_give_raw("billet", "oak", "seasoned", 1)
 	_select("billet")
 	var w := authority.request_place(1, "", top)
@@ -7064,7 +7064,8 @@ func _test_planks_and_frames(site: Vector3i) -> void:
 	_hold_last("chert_flake")
 	tick(5000)
 	var rs := authority.request_swing(1, _fire_at(wid))
-	check(not rs.get("ok", true), "driving the wedge needs a wooden mallet (%s)" % rs.get("reason", ""))
+	check(rs.get("action", "") == "draw" and authority.held_tool(1)[0] == "wooden_mallet" and int(entities.get_entity(wid).get("hits", 0)) == 0,
+		"driving the wedge needs a wooden mallet: the first stroke takes it out (%s)" % str(rs))
 	r = _work_steps(wid)
 	check(r.get("completed", false) and authority.count_item(1, "plank") == 2 and authority.count_item(1, "wooden_wedge") == 3,
 		"with a mallet the timber splits into 2 planks, using up a wedge")

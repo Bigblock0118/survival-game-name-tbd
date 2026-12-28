@@ -1317,6 +1317,14 @@ func request_craft_orient(pid: int, id: int, op: String) -> Dictionary:
 	return Workpieces.orient(self, pid, id, op)
 
 
+## R where a piece was just finished: the same stock and recipe again (CraftAgain).
+func request_craft_again(pid: int, target: Dictionary) -> Dictionary:
+	var full := _hands_full(pid)
+	if not full.is_empty() or _asleep(pid):
+		return full if not full.is_empty() else _fail(pid, "")
+	return CraftAgain.start(self, pid, target)
+
+
 ## Pattern workpiece: strike/carve away grid cell `cell` with the held tool.
 func request_craft_strike(pid: int, id: int, cell: int) -> Dictionary:
 	var full := _hands_full(pid)

@@ -82,11 +82,14 @@
 			"########"]}
 	},
 
-	"_choices_about": "How the list of what a workpiece can become is ordered and grouped (CraftChoices; asked for by Block, 2026-12-19). groups: the headings, in order (a recipe's group is worked out from what it makes; group_of overrides it). A list with group_min or more rows gets headings; one with filter_min or more recipes gets a box to type a few letters into.",
+	"_choices_about": "How the list of what a workpiece can become is ordered and grouped (CraftChoices; asked for by Block, 2026-12-19). groups: the headings, in order (a recipe's group is worked out from what it makes; group_of overrides it). A list with group_min or more rows gets headings; one with filter_min or more recipes gets a box to type a few letters into. near_piles_m: how near a pile on the ground must be to give what a craft lacks (NearPiles; Block, 2026-12-28). again_h, again_m: how many game hours and how near the place a finished piece lay R offers to craft another (CraftAgain; Block, 2026-12-28).",
 	"choices": {
 		"groups": ["Tools", "Hunting and traps", "Fire and light", "Building", "Containers", "Clothing", "Pottery", "Parts", "Materials", "Repair"],
 		"goal_min": 9,
 		"filter_min": 11,
+		"near_piles_m": 2.5,
+		"again_h": 1.0,
+		"again_m": 1.0,
 		"_order": "CraftOrder: what holds a melt for casting, and items the game's code gives with what they wait for, so the pick list can list choices earliest first (Block, 2026-12-25).",
 		"casting_after": ["crucible"],
 		"given_after": {"copper_cake": ["furnace_shaft"], "tin_cake": ["furnace_shaft"]},
