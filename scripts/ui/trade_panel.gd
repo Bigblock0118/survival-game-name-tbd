@@ -44,7 +44,7 @@ func setup(a: GameAuthority) -> void:
 	authority.inventory_changed.connect(func(_p: int) -> void:
 		if visible:
 			refresh())
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
+	MenuSkin.dress(self, Color(0.07, 0.07, 0.06, 0.94))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(880, 0)

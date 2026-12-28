@@ -25,7 +25,7 @@ const MARGINS := {
 	"keycap_disabled": [8, 8, 8, 8], "bar_track": [4, 4, 4, 4], "guide_frame": [25, 25, 25, 25],
 	"guide_page": [14, 14, 14, 14], "index_hover": [7, 7, 7, 7], "index_selected": [7, 7, 7, 7],
 	"search_field": [7, 7, 7, 7], "tab_normal": [7, 7, 7, 7], "tab_selected": [7, 7, 7, 7],
-	"scroll_track": [4, 5, 4, 5], "scroll_thumb": [4, 5, 4, 5],
+	"scroll_track": [4, 5, 4, 5], "scroll_thumb": [4, 5, 4, 5], "menu/sheet": [28, 28, 28, 28],
 }
 ## Each survival meter's fill (assets/ui/bar_*.png) and icon (assets/ui/icons).
 const METER_ART := {"Health": "health", "Body": "body", "Water": "water", "Food": "food",
@@ -304,6 +304,61 @@ static func _rule_box() -> StyleBoxLine:
 	line.grow_begin = -6
 	line.grow_end = -6
 	return line
+
+
+## A menu as a parchment page in a leather cover (Menu look: Parchment).
+static func sheet() -> StyleBox:
+	return art_box("menu/sheet", Vector4(28, 24, 28, 24))
+
+
+## The Theme inside such a page: the field guide's ink and paper, with the
+## menus' switches and sliders, and tabs, lists and fields to match.
+static func sheet_theme() -> Theme:
+	var t := paper_theme()
+	_controls(t)
+	var dark := Color(0.13, 0.08, 0.04)
+	var btn := art_box("tab_normal", Vector4(10, 4, 10, 4))
+	var lit := art_box("tab_selected", Vector4(10, 4, 10, 4))
+	# A chosen or held button turns to dark leather, so it stands out on the page.
+	var held := art_box("keycap_dark", Vector4(10, 4, 10, 4))
+	for cls in ["Button", "OptionButton", "MenuButton"]:
+		t.set_stylebox("normal", cls, btn)
+		t.set_stylebox("hover", cls, lit)
+		t.set_stylebox("pressed", cls, held)
+		t.set_stylebox("hover_pressed", cls, held)
+		t.set_stylebox("disabled", cls, btn)
+		t.set_stylebox("focus", cls, StyleBoxEmpty.new())
+		for c in ["font_color", "font_hover_color", "font_focus_color"]:
+			t.set_color(c, cls, dark)
+		for c in ["font_pressed_color", "font_hover_pressed_color"]:
+			t.set_color(c, cls, TEXT)
+		t.set_color("font_disabled_color", cls, Color(dark, 0.45))
+	for cls in ["CheckButton", "CheckBox"]:
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			t.set_color(c, cls, INK)
+		t.set_color("font_disabled_color", cls, Color(INK, 0.5))
+	var field := art_box("search_field", Vector4(10, 4, 10, 4))
+	t.set_stylebox("normal", "TextEdit", field)
+	t.set_stylebox("focus", "TextEdit", StyleBoxEmpty.new())
+	t.set_color("font_color", "TextEdit", INK)
+	t.set_color("font_placeholder_color", "TextEdit", INK_DIM)
+	t.set_color("caret_color", "TextEdit", INK_HEAD)
+	t.set_stylebox("panel", "TabContainer", StyleBoxEmpty.new())
+	t.set_stylebox("tab_unselected", "TabContainer", art_box("tab_normal", Vector4(14, 4, 14, 4)))
+	t.set_stylebox("tab_hovered", "TabContainer", art_box("tab_selected", Vector4(14, 4, 14, 4)))
+	t.set_stylebox("tab_selected", "TabContainer", art_box("keycap_dark", Vector4(14, 4, 14, 4)))
+	t.set_stylebox("tab_focus", "TabContainer", StyleBoxEmpty.new())
+	t.set_color("font_selected_color", "TabContainer", TEXT)
+	t.set_color("font_hovered_color", "TabContainer", dark)
+	t.set_color("font_unselected_color", "TabContainer", dark)
+	for state in ["", "_hover", "_pressed", "_disabled"]:
+		t.set_color("up" + state + "_icon_modulate", "SpinBox", Color(0.5, 0.4, 0.3))
+		t.set_color("down" + state + "_icon_modulate", "SpinBox", Color(0.5, 0.4, 0.3))
+	t.set_stylebox("panel", "PopupMenu", page())
+	t.set_stylebox("hover", "PopupMenu", art_box("index_selected", Vector4(4, 2, 4, 2)))
+	t.set_color("font_color", "PopupMenu", INK)
+	t.set_color("font_hover_color", "PopupMenu", INK_HEAD)
+	return t
 
 
 ## The menus' own art (tools/ui/make_menu_art.py): the dark icon medallions

@@ -196,8 +196,19 @@ def faded(img):
     return Image.merge("RGBA", (r, g, b, a.point(lambda v: v * 45 // 100)))
 
 
+def sheet():
+    """A parchment page set in the field guide's leather binding, as one
+    nine-patch, for menus worn as parchment."""
+    ui = os.path.join(OUT, "..")
+    cover = Image.open(os.path.join(ui, "guide_frame.png")).convert("RGBA")
+    page = Image.open(os.path.join(ui, "guide_page.png")).convert("RGBA")
+    cover.alpha_composite(page, ((cover.width - page.width) // 2, (cover.height - page.height) // 2))
+    cover.save(os.path.join(OUT, "sheet.png"))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    sheet()
     for name, glyph in GLYPHS.items():
         img, d = medallion()
         glyph(d)

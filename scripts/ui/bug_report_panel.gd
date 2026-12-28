@@ -35,7 +35,7 @@ var _not_sent: Label
 func _init() -> void:
 	name = "BugReportPanel"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.95)))
+	MenuSkin.dress(self, Color(0.07, 0.07, 0.06, 0.95))
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(540, 0)
 	add_child(box)

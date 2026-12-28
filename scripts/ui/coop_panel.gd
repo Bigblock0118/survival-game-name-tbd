@@ -65,7 +65,7 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	maker.setup(n)
 	maker.made.connect(_on_invite)
 	add_child(maker)
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
+	MenuSkin.dress(self, Color(0.07, 0.07, 0.06, 0.94))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(420, 0)

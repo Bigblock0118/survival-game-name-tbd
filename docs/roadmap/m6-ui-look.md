@@ -20,4 +20,6 @@ Of three mockups (A: tanned hide and bark, B: dark leather and parchment, or kee
 - **One look on every menu (asked for by Block, 2026-12-28, from the audit of the remaining gaps he passed on; first draft on main (pull request 1157)):** the Esc menu, Options, the start menu, the death screen, the bug report and co-op panels open with a heading in Merriweather gold over a brass rule.
   Their main buttons carry a dark icon medallion, an item slot's inset with a glyph on it (`UiStyle.menu_button`, `UiStyle.title`, `tools/ui/make_menu_art.py`), the same inset the tech tree puts its icons on.
   Switches, tick boxes, sliders, drop-down arrows, scroll bars and rules are the leather theme's own, so every panel in the game gets them.
+  Dark leather is the default, with a switch for parchment (Block, 2026-12-28, answering question 115701): Options → Accessibility → Menu look puts the menus on a parchment page in a leather cover (`MenuSkin`, `scripts/ui/menu_skin.gd`); the HUD and inventory stay leather.
+  A new menu takes both looks by calling `MenuSkin.dress` in place of setting its own panel box.
   Next step: the inventory screen (after pull request 1129) and the crafting pick list (after the pull request changing it) get the same headings.

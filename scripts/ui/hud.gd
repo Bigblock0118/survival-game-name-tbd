@@ -603,7 +603,7 @@ func _build_help() -> void:
 
 func _build_pause() -> void:
 	_pause = PanelContainer.new()
-	_pause.add_theme_stylebox_override("panel", panel_style(Color(0.05, 0.05, 0.04, 0.9)))
+	MenuSkin.dress(_pause, Color(0.05, 0.05, 0.04, 0.9))
 	_pause.set_anchors_preset(Control.PRESET_CENTER)
 	_pause.custom_minimum_size = Vector2(290, 0)
 	var box := VBoxContainer.new()
@@ -644,10 +644,14 @@ func _build_pause() -> void:
 	_pause.visible = false
 	_root.add_child(_pause)
 	options = OptionsPanel.new()
-	options.closed.connect(func(): _pause.visible = _paused)
+	options.closed.connect(func():
+		_pause.visible = _paused
+		_center_pause())   # the menu look may have changed its size
 	_root.add_child(options)
 	bug_report = BugReportPanel.new()
-	bug_report.closed.connect(func(): _pause.visible = _paused)
+	bug_report.closed.connect(func():
+		_pause.visible = _paused
+		_center_pause())   # the menu look may have changed its size
 	_root.add_child(bug_report)
 
 

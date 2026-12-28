@@ -207,7 +207,7 @@ func _build() -> void:
 	var center := CenterContainer.new()
 	col.add_child(center)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.95)))
+	MenuSkin.dress(_panel, Color(0.07, 0.07, 0.06, 0.95))
 	center.add_child(_panel)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 10)
@@ -413,7 +413,7 @@ func _world_row(w: Dictionary) -> Control:
 	var id: String = w["id"]
 	var card := PanelContainer.new()
 	card.name = id
-	card.add_theme_stylebox_override("panel", UiStyle.art_box("slot_normal", Vector4(10, 8, 10, 8)))
+	MenuSkin.card(card)
 	var box := VBoxContainer.new()
 	card.add_child(box)
 	if _renaming == id:

@@ -61,7 +61,7 @@ func _init() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", HUD.panel_style(Color(0.05, 0.04, 0.03, 0.94)))
+	MenuSkin.dress(_panel, Color(0.05, 0.04, 0.03, 0.94))
 	_panel.custom_minimum_size = Vector2(460, 0)
 	center.add_child(_panel)
 	var box := VBoxContainer.new()
