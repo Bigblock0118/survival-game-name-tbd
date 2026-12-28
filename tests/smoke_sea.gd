@@ -32,7 +32,7 @@ static func run(t) -> void:
 	var share := float(seas) / total
 	t.check(near_ok, "every seed has a sea basin two basins from the start")
 	t.check(start_clear, "the start basin and the basins beside it are never sea")
-	t.check(share > 0.08 and share < 0.3, "about a sixth of the basins are sea (%.0f%%)" % (share * 100.0))
+	t.check(share > 0.25 and share < 0.5, "more than a third of the basins near the start are sea (%.0f%%)" % (share * 100.0))
 	var sb := Basins._near_sea(seed)
 	var lk := Basins.lake(sb, seed)
 	# The shore is the same whether a chunk column works it out or one place does.
