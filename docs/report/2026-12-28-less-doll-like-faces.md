@@ -1,7 +1,7 @@
 # Faces that don't look like dolls (2026-12-28)
 
 Asked for by Block after seeing the painted people on their skeleton: "we need to improve the faces more they look too much like dolls".
-Pull request PRNUM; plan in `docs/roadmap/character-models.md`, design in `docs/design/character-look.md`.
+Pull request 1180; plan in `docs/roadmap/character-models.md`, design in `docs/design/character-look.md`.
 
 What made them doll-like was wide, bright eyes with a glint, round pink cheeks, red lips, even skin, a head as wide as it was tall, and hair and beards made of single slabs.
 

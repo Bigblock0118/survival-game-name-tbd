@@ -31,7 +31,7 @@ Design in [character-look](../design/character-look.md) ("Drawing it").
 - What co-op sends and what is saved don't change, and first-person hands (`FpHands`) are their own model as before.
 - Next step: an F10 run beside a camp on a real graphics card.
 
-## Faces that don't look like dolls (first draft on main (pull request PRNUM))
+## Faces that don't look like dolls (first draft on main (pull request 1180))
 
 Asked for by Block (2026-12-28: "we need to improve the faces more they look too much like dolls").
 
