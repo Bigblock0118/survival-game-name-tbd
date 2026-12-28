@@ -1,0 +1,29 @@
+# Draft animals (`Leading`, `Draft`)
+
+This is how the game works right now: an early draft that may change.
+When a branch changes this system, it updates this file in the same pull request.
+
+Step two of cattle (Block, 2026-12-28: "Cattle first", then "Halter in stone, yoke with copper"; question 106403 (a)).
+The herd itself is in [cattle](cattle.md).
+
+- **The halter** (`rope_halter`: 2 ropes and 1 cordage, no tool) goes on a kept grown aurochs or cow at least `halter_tame` tame, with a right click.
+  An aurochs caught wild can get that far by hand feeding, so it is a Stone Age way to walk an animal home.
+  Goats and sheep take a halter too, once hand fed a little (Block, 2026-12-28): each full belly given by hand adds `flock_per_fed` until they reach `halter_tame`, and it goes no further (`Leading.on_fed`).
+- **Leading** (`Leading`): E on one with a halter takes its rope (`led`, the player's id), and it walks after them, stopping `follow_m` short.
+  Further off than `lose_m`, or when that player is gone, the rope slips and it stands where it is.
+  A player leads at most `lead_max`.
+  Anyone may lead anyone's animal, but not one that is on somebody's rope.
+- **Tied up:** E again leaves it at `tie_at`.
+  It grazes within `tie_m` of the spot and doesn't run off, pen or not (Block, 2026-12-28: "Yes, tied up it stays put"); it still gets hungry and thirsty, and breeds only in a closed pen.
+- **The yoke** (`ox_yoke`: raw timber, a pole and 2 ropes, its beam carved with a copper knife or chisel) goes on one that wears a halter and is at least `yoke_tame` tame.
+- **Taking gear off:** hold E takes the yoke, then the halter (`TakeUp`).
+  What it wears is kept on the animal as whole stacks (`halter`, `yoke`), so exactly what went on comes back; from a dead one they fall at the first cut of the carcass (`gear`).
+- **Pulling** (`Draft`): Shift+E on a plank sledge, leading a yoked one within `hitch_m`, hitches it (`pulls` on the animal, `ox` on the hauler), and again unhitches it.
+  The storage panel's "Hitch up" does the same.
+  `Haulers.drag_to` slides the sledge after the ox, and `Haulers.pull_mult` slows the ox by its load and the ground, with the ox's own numbers from the hauler's `haul.ox`: `max_kg` 600 against a person's 220.
+  The leader is slowed to the ox's pace once it is `taut_m` behind (`Draft.leader_mult`).
+  When either of the pair is removed, `EntityManager.remove` lets the other loose (`Draft.on_removed`).
+- **For later loads:** a cart, a plough or the horse whim is hitched the same way once its `haul` has an `ox` part, or by setting the same two ids.
+- **Co-op:** everything goes through `request_place`, `request_interact`, `request_take_up` and `request_drag`, which clients already forward, and the walking runs on the host.
+- **Saves:** plain fields on the animal and the hauler, so no save version change.
+- Numbers: `data/animals.json` "husbandry" "leading", `data/items.json` `plank_sledge`.

@@ -2,7 +2,7 @@
 	"_about": "What cattle wear to be led and to pull (Block, 2026-12-28: \"Halter in stone, yoke with copper\"; Leading, Draft; docs/design/draft-animals.md).",
 	"items": {
 		"rope_halter": {"name": "Rope halter", "category": "part", "stage": "basic", "weight": 0.5, "stack": 4,
-			"_about": "A loop round the muzzle and one behind the ears, with a lead rope. Right-click it onto a kept grown aurochs or cow that is tame enough; E then leads it or ties it up (Leading).",
+			"_about": "A loop round the muzzle and one behind the ears, with a lead rope. Right-click it onto a kept grown aurochs, cow, goat or sheep that is tame enough; E then leads it or ties it up (Leading).",
 			"parts": [{"role": "binding", "label": "Ropes", "weight": 1.0, "default": "nettle", "default_condition": "retted"}],
 			"look": {"shape": "cord", "color": [0.74, 0.6, 0.4]}},
 		"ox_yoke": {"name": "Ox yoke", "category": "part", "stage": "refined", "weight": 7.0, "stack": 1,

@@ -174,10 +174,10 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 		return a._fail(pid, "The %s is too quick and wary to catch by hand: try a box trap, or catch its young." % Animals.name_of(e).to_lower())
 	if is_dog(e):
 		return Dogs.command(a, pid, id, e)   # follow or stay (Block, question 95508)
+	if wool_ready(a, e) and int(e.get("led", -1)) != pid:
+		return pluck(a, pid, id, e)
 	if Leading.has_halter(e):
 		return Leading.command(a, pid, id, e)   # lead it or tie it up
-	if wool_ready(a, e):
-		return pluck(a, pid, id, e)
 	var item := live_item(e["species"], is_young(e))
 	if item == "" or is_dog(e):
 		a.feedback.emit(pid, "%s: %s." % [name_of(e), describe(e)])
@@ -275,7 +275,7 @@ static func feed(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if e["species"] == "wolf" and not is_dog(e) and (cfg().get("dog", {}).get("tames_with", []) as Array).has(st["item"]):
 		e["tame"] = minf(1.0, float(e.get("tame", 0.0)) + float(cfg()["dog"].get("tame_per_feed", 0.25)))
 		msg += "  It is %s." % ("tame now: your dog" if is_dog(e) else "getting used to you (%d%% tame)" % roundi(100.0 * float(e["tame"])))
-	msg += Cattle.on_fed(e, float(e["fed"]) - had)
+	msg += Cattle.on_fed(e, float(e["fed"]) - had) + Leading.on_fed(e, float(e["fed"]) - had)
 	a.entities.changed(id)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "feed", "fed": e["fed"], "tame": float(e.get("tame", 0.0))}

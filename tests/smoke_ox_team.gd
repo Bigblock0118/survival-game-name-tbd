@@ -99,7 +99,22 @@ static func _gear(t, a: GameAuthority, at: Vector3) -> void:
 	goat = a.entities.get_entity(a.entities.add(goat))
 	t._select("rope_halter")
 	r = a.request_place(1, "", _hit(goat))
-	t.check(not r.get("ok", true) and a.count_item(1, "rope_halter") == 1, "a goat isn't led on a halter")
+	t.check(not r.get("ok", true) and a.count_item(1, "rope_halter") == 1, "a goat straight from the wild shies from a halter (%s)" % str(r.get("reason", "")))
+	a.give(1, "cut_grass", 40)
+	t._select("cut_grass")
+	var fed := 0
+	while Cattle.tame(goat) < float(Leading.cfg()["halter_tame"]) and fed < 40:
+		goat["fed"] = 0.3
+		a.request_place(1, "", _hit(goat))
+		fed += 1
+	t.check(fed > 1 and fed < 20, "hand fed %d times, it is used to you" % fed)
+	t._select("rope_halter")
+	r = a.request_place(1, "", _hit(goat))
+	t.check(r.get("ok", false) and goat.has("halter") and AnimalModels.look_key(goat).contains("halter"), "then it takes the halter (%s)" % str(r.get("reason", "")))
+	t.check(a.request_interact(1, _hit(goat)).get("action", "") == "lead", "and E leads it")
+	t.check(Leading.refusal(goat, "ox_yoke") != "", "it is too small for a yoke")
+	var hare := {"type": "animal", "species": "hare", "kept": true}
+	t.check(Leading.refusal(hare, "rope_halter") != "", "a hare isn't led at all")
 	a.entities.remove(int(goat["id"]))
 	a.entities.remove(id)
 	t._clear_inv()
@@ -237,7 +252,7 @@ static func _look(t, a: GameAuthority, at: Vector3) -> void:
 	var k1 := AnimalModels.look_key(cow)
 	cow["yoke"] = {}
 	t.check(k1 != k0 and AnimalModels.look_key(cow) != k1, "the halter and the yoke each change its look")
-	for e in [wild, cow, {"species": "aurochs", "id": 4, "bred": 0.9, "young": true}, {"species": "aurochs", "type": "carcass", "id": 5, "bred": 0.9, "coat": 2, "step": 1}]:
+	for e in [wild, cow, {"species": "goat", "id": 6, "halter": {}}, {"species": "sheep", "id": 7, "halter": {}}, {"species": "aurochs", "id": 4, "bred": 0.9, "young": true}, {"species": "aurochs", "type": "carcass", "id": 5, "bred": 0.9, "coat": 2, "step": 1}]:
 		var m := AnimalModels.build(e, 3)
 		t.check(m != null and m.find_children("*", "MeshInstance3D", true, false).size() > 10, "a model is built for %s" % str(e))
 		if m != null:

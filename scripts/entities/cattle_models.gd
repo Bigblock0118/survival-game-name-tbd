@@ -161,6 +161,22 @@ static func _halter(ctx: Dictionary, head: Node3D) -> void:
 	AnimalModels.box(head, Vector3(0, -0.36, 0.3), Vector3(t, 0.3, t), rope, Vector3(0.4, 0, 0))
 
 
+## The same halter on a goat's or sheep's head, `w` its body's width and `hl`
+## its head's length.
+static func small_halter(ctx: Dictionary, head: Node3D, w: float, hl: float) -> void:
+	var rope := AnimalModels._part(ctx, ROPE)
+	var t := 0.018
+	var x := w * 0.18 + t * 0.4
+	AnimalModels.box(head, Vector3(0, hl * 0.12, hl * 0.66), Vector3(x * 2.0 + t, t, t), rope)
+	AnimalModels.box(head, Vector3(0, -hl * 0.33, hl * 0.66), Vector3(x * 2.0 + t, t, t), rope)
+	AnimalModels.box(head, Vector3(0, hl * 0.33, -hl * 0.02), Vector3(w * 0.58, t, t), rope)
+	for s: float in [-1.0, 1.0]:
+		AnimalModels.box(head, Vector3(x * s, -hl * 0.1, hl * 0.66), Vector3(t, hl * 0.46, t), rope)
+		AnimalModels.box(head, Vector3(w * 0.285 * s, -hl * 0.18, hl * 0.3), Vector3(t, t, hl * 0.72), rope)   # under the eye
+		AnimalModels.box(head, Vector3(w * 0.285 * s, hl * 0.075, -hl * 0.02), Vector3(t, hl * 0.52, t), rope)
+	AnimalModels.box(head, Vector3(0, -hl * 0.75, hl * 0.6), Vector3(t, hl * 0.8, t), rope, Vector3(0.35, 0, 0))
+
+
 ## A single ox's yoke: a carved beam resting on the neck before the withers,
 ## bent down at both ends and a bow round the throat; while it pulls, ropes back
 ## along the flanks to the load.

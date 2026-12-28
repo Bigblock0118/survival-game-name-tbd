@@ -1,7 +1,8 @@
 class_name Leading
 extends RefCounted
-## Leading cattle on a rope halter (Block, 2026-12-28: "Halter in stone, yoke
-## with copper"; first draft). Design in docs/design/draft-animals.md, numbers
+## Leading cattle, goats and sheep on a rope halter (Block, 2026-12-28:
+## "Halter in stone, yoke with copper"; goats and sheep "once hand fed a
+## little"; first draft). Design in docs/design/draft-animals.md, numbers
 ## in data/animals.json "husbandry" "leading". What a yoked one pulls is in
 ## Draft.
 ##
@@ -12,8 +13,8 @@ extends RefCounted
 ## - "tie_at": where it was left standing. It grazes within tie_m of the spot
 ##   and never runs off, penned or not.
 ##
-## Right-click a halter, then a yoke, onto a kept grown one that is tame
-## enough; E leads it or leaves it standing; hold E takes the gear off, yoke
+## Right-click a halter, then (cattle only) a yoke, onto a kept grown one that
+## is tame enough; E leads it or leaves it standing; hold E takes the gear off, yoke
 ## first. Everything goes through request_place, request_interact and
 ## request_take_up, which co-op clients already forward, and each frame's step
 ## runs on the host (Husbandry.step_move).
@@ -32,6 +33,32 @@ static func has_halter(e: Dictionary) -> bool:
 
 static func has_yoke(e: Dictionary) -> bool:
 	return e.has("yoke")
+
+
+## Can this kind be led at all?
+static func can_lead(e: Dictionary) -> bool:
+	return Cattle.is_line(e) or is_flock(e)
+
+
+## Goats and sheep: hand feeding only gets them used to a halter.
+static func is_flock(e: Dictionary) -> bool:
+	return (cfg().get("flock", []) as Array).has(str(e.get("species", "")))
+
+
+## Fed `ate` (share of a full belly) by hand: a goat or sheep gets used to
+## you, as cattle do (Cattle.on_fed). Returns the line for the message.
+static func on_fed(e: Dictionary, ate: float) -> String:
+	if not is_flock(e) or Husbandry.is_young(e):
+		return ""
+	var need := float(cfg().get("halter_tame", 0.25))
+	var had := Cattle.tame(e)
+	if had >= need:
+		return ""
+	e["tame"] = minf(need, had + float(cfg().get("flock_per_fed", 0.15)) * ate)
+	if Cattle.tame(e) >= need - 0.0001:
+		e["tame"] = need
+		return "  It would take a halter now."
+	return "  It is getting used to you."
 
 
 ## Standing where it was left on its halter: it doesn't run off.
@@ -54,8 +81,10 @@ static func wants(a: GameAuthority, item: String, target: Dictionary) -> bool:
 ## Why `item` can't go on this animal, or "".
 static func refusal(e: Dictionary, item: String) -> String:
 	var nm := Husbandry.name_of(e).to_lower()
-	if not Cattle.is_line(e):
-		return "The %s won't be led. Halters and yokes are for cattle." % nm
+	if not can_lead(e):
+		return "The %s won't be led." % nm
+	if item == YOKE and not Cattle.is_line(e):
+		return "The %s is too small to pull. The yoke is for cattle." % nm
 	if Husbandry.is_young(e):
 		return "It's too young for that: wait until it is grown."
 	if item == YOKE and not has_halter(e):
@@ -63,6 +92,8 @@ static func refusal(e: Dictionary, item: String) -> String:
 	if e.has("halter" if item == HALTER else "yoke"):
 		return "It wears one already."
 	var need := float(cfg().get("halter_tame" if item == HALTER else "yoke_tame", 0.0))
+	if Cattle.tame(e) + 0.0001 < need and is_flock(e):
+		return "The %s shies away from the halter. Feed it by hand a few more times first." % nm
 	if Cattle.tame(e) + 0.0001 < need:
 		return "The %s tosses its head and won't have it: it must be %d%% tame first (now %d%%). Feed it by hand." % [nm, roundi(need * 100.0), Cattle.percent(e)]
 	return ""

@@ -239,6 +239,8 @@ static func has_model(species: String) -> bool:
 static func look_key(e: Dictionary) -> String:
 	var sp := str(e.get("species", ""))
 	var key := "%s|%s" % [sp, Husbandry.is_young(e)]
+	if Leading.is_flock(e) and Leading.has_halter(e):
+		key += "|halter"
 	if Cattle.is_line(e):
 		var g := Cattle.gear_of(e)
 		key += "|%d|%s%s%s" % [Cattle.coat_of(e) if Cattle.is_cattle(e) else -1, g["halter"], g["yoke"], g["pulling"]]
@@ -263,6 +265,7 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		# down on chicks, stripes on piglets, no horns or tusks, a big head.
 		# A young one's carcass keeps that look and its small size.
 		"young": Husbandry.is_young(e),
+		"halter": Leading.has_halter(e),
 	}
 	if dead:
 		# Going off: duller and greyer-green, darker still once rotten.
@@ -1963,6 +1966,8 @@ static func _caprine(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> 
 				box(horn, Vector3(0.03 * s, 0.03, 0.1), Vector3(0.03, 0.08, 0.035), hm, Vector3(0.3, 0, 0))
 		if goat:
 			box(head, Vector3(0, -hl * 0.42, hl * 0.62), Vector3(0.04, 0.09, 0.04), dark)   # beard
+	if bool(ctx.get("halter", false)):
+		CattleModels.small_halter(ctx, head, W, hl)
 	var legs: Array[Node3D] = []
 	if young:
 		# Long legs under a short body: lift the body, legs reach the ground.
