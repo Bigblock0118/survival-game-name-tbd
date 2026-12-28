@@ -53,6 +53,7 @@ var _rate_t := 0.0
 var _epoch := 0.0   # SpinParts.epoch() the parts are anchored to
 var _throws := {}   # clutch id -> its record, while its lever is swinging
 var _rides := {}    # conveyor or elevator id -> its record, while things ride on it
+var _ents: EntityManager   # the entities drawn, for a machine's side belt (DriveJoins)
 
 
 static func _parts() -> Dictionary:
@@ -319,6 +320,8 @@ func build(e: Dictionary, root: Node3D) -> void:
 					var top := _node("walk.top", true)
 					top.position = Vector3(0, 0, lay)
 					frame.add_child(top)
+		if DriveJoins.turns(e) and _ents != null:
+			_side_belts(frame, rec, e)
 		_set_rate(rec, rate_of_w(float(e.get("w", 0.0))))
 	_pieces[id] = rec
 	_rate_t = RATE_S   # work the speeds out again next frame
@@ -362,6 +365,50 @@ func _belt(root: Node3D, e: Dictionary) -> void:
 		var basis := Basis.looking_at(-(b - a).normalized(), Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
 		n.transform = Transform3D(basis.scaled(Vector3(1, 1, len)), a - (e["pos"] as Vector3))
 		root.add_child(n)
+
+
+## The part each machine's own shaft is drawn with, where a side belt's
+## pulley goes on it.
+const SHAFT_PARTS := {"stamp_mill": "stamp.cams", "saw": "saw.crank", "trip_hammer": "trip.cams", "thresher": "thresher.drum"}
+const SIDE_PULLEY := Vector3(0.12, 0.5, 0.5)   # the pulley part shrunk: a short, small wheel on each shaft
+const SIDE_AT := 0.42   # how far along the shaft from the middle they sit
+
+
+## The short belt from each shaft beside machine `e`'s side lying the same
+## way (DriveJoins side belt): a small pulley on the drive shaft and one on
+## the machine's own shaft at the same end, turning with it, and the belt's
+## two strands between them. In the machine's frame (local X along its shaft).
+func _side_belts(frame: Node3D, rec: Dictionary, e: Dictionary) -> void:
+	var n := DriveTrain.nets(_ents, _nets)
+	var sides := DriveJoins.side_of(_ents, n["cell"], e)
+	if sides.is_empty():
+		return
+	var own := pivot(str(SHAFT_PARTS.get(str(e.get("kind", "")), "shaft")))
+	var here := Vector3(SIDE_AT, own.y, own.z)
+	var c := DriveTrain.cell_of(e)
+	for sid in sides:
+		var se := _ents.get_entity(int(sid))
+		var dc := DriveTrain.cell_of(se) - c
+		# World step across the shaft into the frame's local z (the frame is
+		# turned -90 degrees about Y when the machine's shaft runs along z).
+		var lz := float(dc.z) if str(e.get("axis", "x")) == "x" else -float(dc.x)
+		var there := Vector3(SIDE_AT, pivot("shaft").y, lz)
+		for at in [here, there]:
+			var w := _mover(rec, "pulley.wheel", at, Vector3.RIGHT)
+			w.scale = SIDE_PULLEY
+			frame.add_child(w)
+		var r := 0.3 * SIDE_PULLEY.y * 0.85   # the wheel's rim (the part's wheel is about 0.3 m round)
+		var along := (there - here).normalized()
+		var off := Vector3(0, -along.z, along.y) * r   # across the belt's run, in the wheels' plane
+		for sgn in [1.0, -1.0]:
+			var a: Vector3 = here + off * sgn
+			var b: Vector3 = there + off * sgn
+			var strand := _node("rope", true)
+			strand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var basis := Basis.looking_at(-(b - a).normalized(), Vector3.RIGHT)
+			strand.transform = Transform3D(basis.scaled(Vector3(1, 1, a.distance_to(b))), a)
+			strand.name = "side_belt_%d_%d" % [int(sid), 0 if sgn > 0.0 else 1]   # names must differ, or Godot renames the second
+			frame.add_child(strand)
 
 
 ## The part a pulley's belt is drawn with: a leather belt's flat strap, or the rope.
@@ -441,7 +488,9 @@ func is_empty() -> bool:
 ## A shaft's, gear's or machine's look, for EntityViews through the registry
 ## (Systems, question 1603): built by the EntityViews' own DriveViews.
 static func mesh_for(ev: EntityViews, e: Dictionary, root: Node3D, _mi: MeshInstance3D, _mat: StandardMaterial3D) -> Material:
-	(ev.system_view(DriveViews) as DriveViews).build(e, root)
+	var dv := ev.system_view(DriveViews) as DriveViews
+	dv._ents = ev.entities
+	dv.build(e, root)
 	return null
 
 
