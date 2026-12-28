@@ -803,6 +803,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 				if r.has_point(b) and not taken.has(b) and _free_site(gen, ep, logs):
 					taken[b] = true
 					out.append(e)
+		if sp == "ramps":
+			out.append_array(_place_wildwood_ramps(gen, taken, r, logs))
 	return out
 
 
@@ -1096,6 +1098,44 @@ static func _place_marsh(gen: WorldGenerator, sp: String, dens: float, salt: int
 					continue
 				taken[Vector2i(x, z)] = true
 				out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, g), x, z, salt, gen.seed))
+	return out
+
+
+## Wide, ragged carpets of wild leek (ramps) on the wildwood's leaf-litter
+## floor (Block, question 3304 (a); tuning numbers, as built until a playtest).
+const WILDWOOD_RAMPS_PATCH_M := 32.0
+const WILDWOOD_RAMPS_COVER := 0.35
+const WILDWOOD_RAMPS_FILL := 0.6
+const WILDWOOD_RAMPS_STEP := 2
+const WILDWOOD_RAMPS_SALT := 13030
+
+
+static func _place_wildwood_ramps(gen: WorldGenerator, taken: Dictionary, r: Rect2i, logs: Array) -> Array:
+	var min_z := int(WorldGenerator.z_of_latitude(-WorldGenerator.WILDWOOD_FROM_DEG) - WorldGenerator.WILDWOOD_WANDER_M - WorldGenerator.WILDWOOD_EDGE_M - 16.0)
+	if r.end.y < min_z:
+		return []
+	var out: Array = []
+	var cut := PlantPlacement.cut_for(WILDWOOD_RAMPS_COVER)
+	for z in range(r.position.y + posmod(-r.position.y, WILDWOOD_RAMPS_STEP), r.end.y, WILDWOOD_RAMPS_STEP):
+		for x in range(r.position.x + posmod(-r.position.x, WILDWOOD_RAMPS_STEP), r.end.x, WILDWOOD_RAMPS_STEP):
+			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1):
+				continue
+			var top := gen.gen_ground(x, gen._surface(x, z), z)
+			if top != gen._forest_floor:
+				continue
+			var f := PlantPlacement.field(x + 0.5, z + 0.5, WILDWOOD_RAMPS_PATCH_M, WILDWOOD_RAMPS_SALT, gen.seed)
+			var rag := (WorldGenerator.hash3(x, WILDWOOD_RAMPS_SALT + 1, z, gen.seed) - 0.5) * 0.08
+			if f + rag <= cut:
+				continue
+			if WorldGenerator.hash3(x, WILDWOOD_RAMPS_SALT + 2, z, gen.seed) > WILDWOOD_RAMPS_FILL:
+				continue
+			var g := gen._ground(x, z)
+			if g == Vector3.INF or not _free_site(gen, g, logs):
+				continue
+			taken[Vector2i(x, z)] = true
+			var leek := PlantPlacement.maybe_young(Gathering.make_plant("ramps", g), x, z, WILDWOOD_RAMPS_SALT, gen.seed)
+			leek["spring_only"] = true   # the carpets die back; the valley's leeks don't
+			out.append(leek)
 	return out
 
 

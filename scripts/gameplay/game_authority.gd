@@ -63,7 +63,7 @@ const CURE_CELLS_PER_FRAME := 3   # active-area cells the spread curing pass ste
 const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid on a frame
 const ENSURE_AHEAD_M := 128.0    # a region still being made within keep_m + this (+ URGENT_AHEAD_M) of a player makes the frame budget urgent; a world's start makes at once only the view's regions (WorldStart.start_reach)
 const ENSURE_NOW_M := 96.0       # while playing, only a region within this of a player is made at once (VoxelWorld.ensure_regions_near); further out a late one is waited for
-const REGION_AHEAD_M := 320.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near)
+const REGION_AHEAD_M := 512.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near; Block, question 3450)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
 const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
 const REGION_CHECK_S := 1.0      # seconds between looks at which regions to make in the background
@@ -806,6 +806,7 @@ func tick(delta: float) -> void:
 	Mining.step(self)   # roofs that were warned come down (Block, question 600)
 	t = FrameTimes.lap("tick: water flow, dams, mining", t)
 	FloatingItems.step_all(self)
+	Smithing.step(self)   # metal heating in fires, and its glow (Block, 2026-12-28)
 	Maps.step_live(self)
 	ProspectFinds.step(self)   # finds shown to companions beside you (Block, question 95504)
 	Seines.step_all(self)   # held seine ends follow their haulers (Kyle, 2026-12-24)

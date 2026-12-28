@@ -7,6 +7,7 @@ extends RefCounted
 ## it; strap fittings that band a plank door. Found by itself.
 
 const FORGE := preload("res://tests/smoke_forge.gd")
+const HELP := preload("res://tests/smith_helper.gd")
 
 ## Recipe, what it is laid from, what comes out and the name it carries.
 const HEADS := [
@@ -106,7 +107,9 @@ static func _forge(t, a: GameAuthority) -> void:
 		t._select(h[1])
 		var wid := int(a.request_place(1, "", {"kind": "entity", "id": anvil, "lay": true}).get("id", -1))
 		var chosen: Dictionary = a.request_craft_choose(1, wid, h[0])
-		var r: Dictionary = t._work_with(wid, {"forge": "copper_hammer", "hammer": "copper_hammer", "carve": "copper_knife", "": ToolDefs.HAND}) if chosen.get("ok", false) else chosen
+		var r: Dictionary = HELP.shape(t, a, wid) if chosen.get("ok", false) else chosen
+		if r.get("shaped", false) and not r.get("completed", false):
+			r = t._work_with(wid, {"hammer": "copper_hammer", "carve": "copper_knife", "": ToolDefs.HAND})   # the saw's teeth and handle
 		var out: Dictionary = r.get("output", {})
 		var ok: bool = r.get("completed", false) and str(out.get("item", "")) == h[2] and int(out.get("count", 0)) == int(h[3])
 		t.check(ok and ItemDefs.stack_name(out) == h[4], "%s forges %d × %s (%s %s)" % [h[0], h[3], h[4],
