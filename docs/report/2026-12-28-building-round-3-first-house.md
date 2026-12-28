@@ -9,5 +9,6 @@ What changed:
 - New smoke step `smoke_earth_house`.
 
 Why: a probe of main showed an earth house is already a Solid shelter, but no text said so; Block builds little because it is hard to know what is needed.
-Not changed: the start tips and shelter hints (pull request 1051), the save format, any art.
-Open: questions 105601 and 105602 (`docs/questions/q105600-building-round-3.md`).
+Also built (question 105601, both): the rough log block (new block `rough_log_block`, shape `rough_log_stack` of nine stepped round logs, item, recipe from 3 raw timbers in the hands, icon, faces, ground model, guide text, step `smoke_rough_parts`) and a brush wall of six boughs only (start tip 6 and the guide text now say so).
+Not changed: the save format; the start tips' other steps (pull request 1051).
+Open: question 105602 (`docs/questions/q105600-building-round-3.md`).

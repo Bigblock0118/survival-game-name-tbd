@@ -10,6 +10,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Without a recipe a player can already place sod and dirt blocks (a spade), fitted dry stone (rubble, C) and loose dirt (then tamped); brush walls, log walls, planks, stone and brick blocks all need crafting.
       Options: (a) **a rough log block**: three raw timber laid together in the hands with no tool make a whole block that seals and carries a roof but keeps little heat in (about 0.3, against 0.55 for the hewn log block), the log block's look but darker; (b) **a brush wall from boughs only**, with no stakes or sticks; (c) **both**; (d) **neither**: only hints, the guide and the earth house.
       Recommended: (a): raw timber is the one early material with no whole-block use, and it is what a player with a hand axe has first.
+      **Answered by Block (2026-12-28, on a card): (c) both.**
+      Built as a rough log block of stepped round logs and a brush wall of six boughs only (no stakes or sticks).
 
 105602. **Should earth blocks be able to roof any width?**
       Sod, dirt and packed earth blocks stay where they are put, so a roof of them floats over any width, while crafted blocks (stone, log, plank) need a wall, a post or a beam under them.
