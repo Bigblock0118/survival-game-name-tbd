@@ -41,7 +41,8 @@ func collides(pos: Vector3) -> bool:
 	return false
 
 
-## Moves `pos` by `motion`. Returns {pos, on_floor, hit_ceiling, blocked_h}.
+## Moves `pos` by `motion`. Returns {pos, on_floor, hit_ceiling, blocked_h,
+## stepped}, `stepped` being how far steps up lifted it.
 func move(pos: Vector3, motion: Vector3, allow_step: bool) -> Dictionary:
 	if collides(pos):
 		pos = _unstick(pos)
@@ -50,6 +51,7 @@ func move(pos: Vector3, motion: Vector3, allow_step: bool) -> Dictionary:
 	var on_floor := false
 	var hit_ceiling := false
 	var blocked_h := false
+	var lifted := 0.0
 	for _s in steps:
 		# Horizontal first (with step-up), then vertical.
 		for axis in [0, 2]:
@@ -58,6 +60,7 @@ func move(pos: Vector3, motion: Vector3, allow_step: bool) -> Dictionary:
 				if allow_step:
 					var stepped := _try_step(pos, axis, part[axis])
 					if stepped != pos:
+						lifted += maxf(stepped.y - pos.y, 0.0)
 						pos = stepped
 						continue
 				blocked_h = true
@@ -71,7 +74,7 @@ func move(pos: Vector3, motion: Vector3, allow_step: bool) -> Dictionary:
 				hit_ceiling = true
 	if not on_floor and motion.y <= 0.0:
 		on_floor = collides(pos + Vector3(0, -0.02, 0))
-	return {"pos": pos, "on_floor": on_floor, "hit_ceiling": hit_ceiling, "blocked_h": blocked_h}
+	return {"pos": pos, "on_floor": on_floor, "hit_ceiling": hit_ceiling, "blocked_h": blocked_h, "stepped": lifted}
 
 
 func _axis(pos: Vector3, axis: int, delta: float) -> Array:
