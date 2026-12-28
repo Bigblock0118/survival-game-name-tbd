@@ -415,7 +415,7 @@ static func swing(a: GameAuthority, pid: int, id: int, spot := -1) -> Dictionary
 			return IronHeat.reheat(a, pid, id, e)   # an empty hand puts it back in the fire (question 99804)
 	elif bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
 		return a._fail(pid, "To %s you need a burning fire or embers right beside the workpiece." % str(sg["verb"]).to_lower())
-	if not Crafting.tool_ok(sg, ht[0]):
+	if not Crafting.tool_ok(sg, ht[0]) or not IronGate.tool_ok(sg, Inventory.held(a.inventory(pid))):   # a bloom takes a bronze hammer
 		return a._fail(pid, "Hold %s on the hotbar to %s." % [Crafting.tool_word(sg), str(sg["verb"]).to_lower()])
 	var uses: Dictionary = sg.get("uses", {})
 	var dry := bool(r.get("dry_wood", false))

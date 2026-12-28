@@ -1,5 +1,5 @@
-save_version 111
+save_version 112
 chunks 98304
 blocks 6cef5f1e0920bb8b4218fb73a88506e7fd8ad6c34dbabe4ac0e5c466c7c5387b
-entities 34919
-entity_ids 5694b39ca47f286fa4dee15e9731066fdb8214fbc463405e4c83418036ce6f7a
+entities 34909
+entity_ids b54e8ee721b8083fb69b59591a1f1e34a78babb063767dc339fa1c7ad953e3e6
