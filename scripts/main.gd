@@ -153,8 +153,6 @@ func _start_world() -> void:
 	WorldStart.panels(self)
 	_start_net(launch)
 	var loaded := _open_launched_world(launch)
-	if net.mode == "host":
-		NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join: hosting began before the load brought them back (2026-12-28)
 	if launch["mode"] != "join":
 		CharacterCreator.open_if_needed(self)   # the look is chosen once per world (question 3201)
 	_resume_one_life(launch)
@@ -964,6 +962,8 @@ func _on_pick_chosen(id: int, rid: String) -> void:
 		hud.tip("Weave one row at a time. At each crossing, left-click passes the weft (the strand you weave in) over, and right-click passes it under. In the marked row, gold bars mean over and blue marks mean under.", 10.0)
 	elif Coiling.is_coil(r):
 		hud.tip("Build the pot from the base up. Aim beside it, at the next coil's height and as far out as the gold outline. Left-click to lay the coil, then right-click to smooth it into the one below.", 10.0)
+	elif ClayForm.forms(rid):
+		hud.tip("Form it piece by piece, like a coil pot. Left-click lays the next piece out to the gold line, then right-click smooths it in.", 10.0)
 	elif r["kind"] == "pattern":
 		hud.tip("Left-click to strike away the material outside the gold outline, working in from the edge. Before your first strike, press R to turn the outline or right-click to move it.", 10.0)
 
@@ -1082,12 +1082,14 @@ func _load_save(path: String) -> String:
 	var r := SaveSystem.load_game(path, world, entities, authority, clock)
 	if not r["ok"]:
 		return str(r["error"])
+	NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join, playing alone too: standing in the world they got hungry, were hunted and kept land round them (2026-12-28)
+	_unlock_notes = UnlockNotes.new()   # what the save hasn't unlocked yet is news again
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]
-	player.yaw = pv["yaw"]
-	player.pitch = pv["pitch"]
-	player.flying = pv["flying"]
+	player.yaw = float(pv.get("yaw", 0.0))
+	player.pitch = float(pv.get("pitch", 0.0))
+	player.flying = bool(pv.get("flying", false))
 	player.velocity = Vector3.ZERO
 	player._apply_look()
 	hurt_fx.reset()   # a save with less health is not a hit
@@ -1286,7 +1288,7 @@ func _update_hud(slow := true) -> void:
 	var info := _target_info()
 	var awp := _aimed_workpiece()
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
-	hud.target_bottom = player.target.has("spot") or player.hand_join.working() or (awp >= 0 and Smithing.on_show(entities.get_entity(awp)))
+	hud.target_bottom = player.target.has("spot") or player.target.has("clay") or player.hand_join.working() or (awp >= 0 and Smithing.on_show(entities.get_entity(awp)))
 	if player.hand_join.working():
 		info = HandMoveHints.hands(player.hand_join.piece)
 	if craft_picker.visible:
