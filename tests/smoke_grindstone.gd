@@ -110,7 +110,9 @@ static func _treadle(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(float(e.get("w", 0.0)) > 0.0, "the stone is drawn turning while it grinds")
 	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000
 	t.check(str(a.request_grind(1, id).get("reason", "")).contains("keen"), "a keen edge is not ground again")
-	t.check(Grindstones.step(a, id, e, a.clock.hours + 1.0) and is_zero_approx(float(e.get("w", 1.0))), "it runs down a while after the last stroke")
+	t.check(not Grindstones.step(a, id, e, 0.01) and float(e.get("w", 0.0)) > 0.0, "it keeps turning just after a stroke")
+	e["w_h"] = a.clock.hours - 1.0
+	t.check(Grindstones.step(a, id, e, 0.01) and is_zero_approx(float(e.get("w", 1.0))), "it runs down a while after the last stroke")
 	t._clear_inv()
 	a.give_stack(1, _worn("copper_axe"))
 	t._select("copper_axe")

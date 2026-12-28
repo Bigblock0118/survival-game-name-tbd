@@ -159,8 +159,8 @@ static func grind(a: GameAuthority, pid: int, id: int) -> Dictionary:
 
 
 ## Let the stone run down a while after the last stroke (for the look).
-static func step(a: GameAuthority, _id: int, e: Dictionary, hours: float) -> bool:
-	if float(e.get("w", 0.0)) > 0.0 and hours - float(e.get("w_h", -INF)) > float(cfg().get("stop_h", 0.05)):
+static func step(a: GameAuthority, _id: int, e: Dictionary, _hours: float) -> bool:
+	if float(e.get("w", 0.0)) > 0.0 and a.clock.hours - float(e.get("w_h", -INF)) > float(cfg().get("stop_h", 0.05)):
 		e["w"] = 0.0
 		return true
 	return false
