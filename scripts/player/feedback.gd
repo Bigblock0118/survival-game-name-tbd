@@ -29,6 +29,9 @@ var show_hands := true
 var _off_root: Node3D
 ## Breathing, bob, sway and the raise of a new item (HandCarry).
 var carry: HandCarry
+## The hands working a piece (CraftStance).
+var stance: CraftStance
+var _camera: Camera3D
 var guard_up := false    # the off-hand's shield raised in front (Guard; set by the player each frame)
 var _guard_k := 0.0      # how far it is raised, 0 to 1
 var _joint := false          # a piece is held up and worked (show_joint)
@@ -115,12 +118,16 @@ func setup(camera: Camera3D) -> void:
 	camera.add_child(carry)
 	_tool_root = Node3D.new()
 	_tool_root.position = TOOL_ROOT
-	carry.raise.add_child(_tool_root)
+	stance = CraftStance.new(carry, _tool_root)
+	carry.raise.add_child(stance)
+	stance.add_child(_tool_root)
+	_camera = camera
 	_tool_pivot = Node3D.new()
 	_tool_root.add_child(_tool_pivot)
 	# The off-hand (Hands): what the left hand holds, lower left.
 	_off_root = Node3D.new()
 	_off_root.position = OFF_ROOT
+	stance.set_off(_off_root)
 	_off_root.rotation_degrees = OFF_TURN
 	carry.add_child(_off_root)
 
@@ -276,6 +283,8 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 	if carry != null:
 		carry.hold(StoneLooks.split(tool_id)[0])
 	_hands_look = hands_look
+	if stance != null:
+		stance.hands_look = hands_look
 	for c in _tool_pivot.get_children():
 		_tool_pivot.remove_child(c)
 		c.queue_free()
@@ -526,13 +535,7 @@ func _process(delta: float) -> void:
 	if _hold_at >= 0.0:
 		_motion_t = minf(_motion_t, _hold_at)
 	if _motion_t >= 1.0 or (_rewind and _motion_t <= 0.0):
-		_end_throw()
-		_motion = ""
-		_blending = false
-		_blend_arms.clear()
-		_tool_pivot.position = Vector3.ZERO
-		_tool_pivot.rotation = Vector3.ZERO
-		_aim_arms({})
+		_end_motion()
 		return
 	var fp := ActionMotions.fp_sample(_motion, _motion_t)
 	var target := Transform3D(Basis.from_euler((fp[1] as Vector3) * PI / 180.0), fp[0])
@@ -686,6 +689,39 @@ func on_swing(res: Dictionary, target: Dictionary, duration: float, kind := "swi
 		effects(res, target)
 
 
+## A swing on a piece worked by hand moves: the hands make that move in place
+## of the tool's swing (CraftStance). False when the tool's swing should play.
+func craft_swing(move: String, res: Dictionary, target: Dictionary, duration: float) -> bool:
+	var went: bool = res.get("ok", false) or res.get("pending", false)
+	if not went or not stance.has_move(move):
+		return false
+	craft_stroke(move, duration, target.get("position", Vector3.ZERO), int(target.get("id", -1)))
+	if not res.get("pending", false):
+		effects(res, target)
+	return true
+
+
+## One stroke of the hands on the placed piece `id`, worked at `at`.
+func craft_stroke(move: String, duration: float, at: Vector3, id: int) -> void:
+	if _motion != "":   # a swing still in the air gives way to the work
+		if not _pending.is_empty():
+			_land(false)
+		_end_motion()
+	stance.stroke(move, duration, at, _camera.global_basis if _camera.is_inside_tree() else _camera.basis)
+	stance.jolt_piece(id)
+
+
+## The motion is over: the tool and arms back to rest.
+func _end_motion() -> void:
+	_end_throw()
+	_motion = ""
+	_blending = false
+	_blend_arms.clear()
+	_tool_pivot.position = Vector3.ZERO
+	_tool_pivot.rotation = Vector3.ZERO
+	_aim_arms({})
+
+
 ## The co-op host's answer to a swing this client is making: it lands with
 ## the motion, or at once when the tool has already got there.
 func answer(res: Dictionary, target: Dictionary) -> void:
@@ -782,7 +818,7 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 				"cut":
 					play("chop", at, -11.0)
 					if res["action"] == "craft":   # chips would fill the view close up in the hands
-						burst(at, Vector3.UP, WorkpieceModels.FRESH_WOOD[0], 4)
+						stance.shave(at, WorkpieceModels.FRESH_WOOD[0])
 				"tie", "mix":
 					play("place", at, -14.0)
 				"slice":   # a blade through skin or cloth

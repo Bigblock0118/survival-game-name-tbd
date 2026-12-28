@@ -357,6 +357,9 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 	var r := Crafting.recipe_of(e)
 	var ht := authority.held_tool(player_id)
 	var clay_s := ClayForm.seconds(authority, player_id, e) if ClayForm.applies(e) else 0.0   # before the click: it can end the stage
+	var move := CraftStance.move_of(e)   # before the click too
+	if move == "":
+		move = "tie" if HandWorkModels.is_weave(e) else ("fit" if first else "rub")
 	var res := authority.request_craft_weave(player_id, id, cell, first)
 	if res.get("reason", "") == "rate":
 		_cooldown = 0.05
@@ -366,7 +369,7 @@ func _do_work_cell(id: int, cell: int, first: bool) -> void:
 	var went: bool = res.get("ok", false) or res.get("pending", false)
 	_cooldown = secs if went else 0.3
 	if went:
-		feedback.play_motion(ActionMotions.pick("hands", "gather"), secs)
+		feedback.craft_stroke(move, secs, target.get("position", e["pos"]), id)
 		feedback.play("place", e["pos"], -16.0)
 		acted.emit("request_craft_weave", res, {})
 	_last_hl_key = ""
@@ -1051,11 +1054,14 @@ func _process_step(delta: float) -> void:
 			if hand_join.working() and spot < 0:
 				return   # the hand is between the marked places: no swing until it is on one
 			var hs := HandAssembly.swing_seconds(authority, player_id)
+			var move := CraftStance.move_of(hand_join.piece if hand_join.working() else HandAssembly.moving_piece(authority, player_id))
 			var hw := authority.request_hand_work(player_id, spot)
 			_cooldown = 0.05 if hw.get("reason", "") in ["rate", "spot"] else (maxf(hs, 0.3) if hw.get("ok", false) or hw.get("pending", false) else 1.5)
 			if hw.get("ok", false) or hw.get("pending", false):
 				if hand_join.working():
 					feedback.joint_stroke()
+					feedback.stance.stroke(move, hs, hand_join.hand_at(), Basis.IDENTITY, false)
+					feedback.stance.jolt(func() -> Node3D: return hand_join)
 					feedback.effects(hw, {"position": eye_position() + look_dir() * 0.5})
 					hand_join.refresh()
 				else:
@@ -1166,13 +1172,15 @@ func _process_step(delta: float) -> void:
 		_over_at = -1
 		var wait := authority.swing_seconds(player_id, target)
 		var t := target
+		var move := CraftStance.move_of(entities.get_entity(int(t["id"]))) if t.get("kind", "") == "entity" else ""
 		var res := authority.request_swing(player_id, t)
 		held_stop.note(HeldStop.LMB, res, in_hand)   # already burning, nothing to do: say it once and stop (T-0137)
 		_cooldown = wait if wait > 0.0 else 0.3
 		if res.get("reason", "") == "spot":
 			_cooldown = 0.05   # that place was just done (a co-op client hears it a moment later)
 			return
-		feedback.on_swing(res, t, _cooldown)
+		if not feedback.craft_swing(move, res, t, _cooldown):
+			feedback.on_swing(res, t, _cooldown)
 		swing_result.emit(res, t)
 		_last_hl_key = ""   # redraw highlight with new damage
 
@@ -1189,9 +1197,11 @@ func _between_spots(delta: float) -> void:
 		if _over_t >= OVER_S:
 			_over_t = 0.0
 			var t := {"kind": "entity", "id": int(target["id"]), "spot": _over_at, "over": true, "position": target["position"], "normal": Vector3i.UP}
+			var move := CraftStance.move_of(entities.get_entity(int(t["id"])))
 			var res := authority.request_swing(player_id, t)
 			if res.get("ok", false):
-				feedback.on_swing(res, t, 0.4)
+				if not feedback.craft_swing(move, res, t, 0.4):
+					feedback.on_swing(res, t, 0.4)
 				_last_hl_key = ""
 		return
 	_over_at = -1
@@ -1223,6 +1233,8 @@ func _aim_spot(t: Dictionary, origin: Vector3, dir: Vector3) -> Dictionary:
 			return t
 		t = {"kind": "entity", "id": id, "distance": origin.distance_to(e["pos"]), "position": e["pos"], "normal": Vector3i.UP}
 	_sweep_id = id if held else -1
+	if held:
+		feedback.stance.keep(0.15)   # the hands stay at the work between strokes
 	var got := HandMoveModels.aim(e, HandMoveModels.place(e), origin, dir)
 	t["spot"] = int(got.get("spot", -1))
 	if got.has("over"):
