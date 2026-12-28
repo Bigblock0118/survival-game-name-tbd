@@ -692,9 +692,9 @@ static func hint_text(a: GameAuthority, pid: int) -> String:
 	return "Hold R to make a %s in your hands.%s" % [name, _move_words(rid)]
 
 
-## For joins worked by hand moves: what the mouse does while R is held.
+## For joins worked by hand moves: how the hand gets to the marks while R is held.
 static func _move_words(rid: String) -> String:
-	return "" if HandMoves.craft(rid).is_empty() else " Move the mouse over the marks to work them."
+	return "" if HandMoves.craft(rid).is_empty() else " Look over the marks to move your hand to them."
 
 
 ## One swing of the job in the hands (hold R), at the place aimed at on the

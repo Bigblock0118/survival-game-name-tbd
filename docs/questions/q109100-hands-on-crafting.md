@@ -27,3 +27,15 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **put up part by part where they will stand**: each pole, board and lashing goes where its outline shows, and several players can work on one; (b) made on the ground as now, with the new hand moves, then carried and placed.
       Recommended: (a) for things too big to carry in the hands, (b) for the rest.
       **Answered by Block (2026-12-28, on a card): (a), "Put up part by part on the spot": each pole, board and lashing goes where its outline shows, and friends can help; small things are still made on the ground.**
+
+109105. **At what skill should one stroke cover more places?**
+      Built: two places from skill 20 and three from 55 (`pace` in `data/hand_moves.json`), so the first evening is worked in full and a settled player is about three times as quick.
+      **As built until a playtest (Block's rule, 2026-12-24).**
+
+109106. **How much quality should a loose place cost?**
+      Built: 2% each, less with skill as other mistakes, and never more than 15% in all (`rough_loss`, `rough_floor`), so one slip is hardly felt and careless work shows.
+      **As built until a playtest (Block's rule, 2026-12-24).**
+
+109107. **How near a mark should the aim have to pass?**
+      Built: about two thirds of the way to the next mark, held between 3 and 12 cm (`HandMoveModels.snap`), so a quick sweep on a mouse or a pad catches every place.
+      **As built until a playtest (Block's rule, 2026-12-24).**

@@ -286,14 +286,14 @@ static func hafted_hint(have: Dictionary) -> Array:
 	# An unfinished piece in the pack: its first parts are already in it. It
 	# may be another tool than the axe, so no part is assumed.
 	if have.has(HandAssembly.PIECE):
-		return ["hafted_bind", "Hold the unfinished tool, put its next part (an axe: cordage) in your off-hand (F) and hold R."]
+		return ["hafted_bind", "Hold the unfinished tool, put its next part (an axe: cordage) in your off-hand (F), hold R and look over the marks."]
 	if not have.has("stone_axe_head"):
 		return ["hafted_head", "Lay another knapping stone on rock, press E and knap a Notched stone axe head."]
 	if not have.has("haft"):
 		return ["hafted_haft", "Lay a stick down, press E and carve an axe haft with a sharp flake."]
 	# Joined in the hands only (Block, 2026-12-26; HandAssembly): the hint used
 	# to say press E, which the game refuses (the early hurdles check, 2026-12-28).
-	return ["hafted_bind", "Axe head in your off-hand (F), haft in hand: hold R. Then cordage in the off-hand and hold R."]
+	return ["hafted_bind", "Axe head in your off-hand (F), haft in hand: hold R and look over the marks. Then the same with cordage in the off-hand."]
 
 
 ## The shelter step in parts (asked for by the M5 work: building is hard to

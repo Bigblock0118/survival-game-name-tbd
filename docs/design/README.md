@@ -61,6 +61,7 @@ Systems, one file each:
 - [Granite moor](granite-moor.md): granite domes beyond the first map (`Geology.domes`), the heath upland, tors, peat hollows, heather, bilberry, gorse, bracken and cotton grass.
 - [Ground stone axes and adzes](ground-stone.md): sandstone slabs, ground axes and adzes, hewing.
 - [Haulers: travois and sledge](haulers.md): travois and sledge, hitching, lashed logs.
+- [Hand moves](hand-moves.md): stakes, snares, torches, fire drills and the first stone tools worked by sweeping from mark to mark on the piece, on the ground or held up in the hands, each place changing as it is worked (`HandMoves`, `HandMoveModels`, `HandJoinView`), first draft on branch `claude/project-thread-pldxbi` (pull request 1091).
 - [Harpoon on a line](harpoon-lines.md): a barbed harpoon thrown on a 15 m rope that holds a struck seal or big fish, tiring it, hauled in by holding right click, snapping if pulled too hard, the line drawn to the animal (`HarpoonLines`, `HarpoonLineViews`).
 - [Healing remedies](remedies.md): remedy items, mending and easing.
 - [Hide work and clothing](hide-work-and-clothing.md): pelts to rawhide, fur and leather, clothing, rain gear, fur treatment, M4.1 leftovers.

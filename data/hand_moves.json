@@ -65,6 +65,10 @@
 			"rods": [{"len": 0.66, "r": 0.022}, {"len": 0.5, "r": 0.05, "shape": "board", "item": "billet"}],
 			"stages": [{"look": "shave"}, {"look": "split", "rod": 1}, {"look": "notches", "rod": 1, "at": [[1, 0.6], [1, 0.72], [1, 0.84]]}]
 		},
+		"fire_drill_sticks": {
+			"rods": [{"len": 0.66, "r": 0.022}, {"len": 0.6, "r": 0.028, "shape": "board", "item": "stick"}],
+			"stages": [{"look": "shave"}, {"look": "split", "rod": 1}, {"look": "notches", "rod": 1, "at": [[1, 0.6], [1, 0.72], [1, 0.84]]}]
+		},
 		"bow_drill": {
 			"rods": [{"len": 0.6, "r": 0.022}, {"len": 0.5, "r": 0.05, "shape": "board", "item": "billet"}, {"len": 0.66, "r": 0.02, "item": "stick"}],
 			"stages": [{"look": "shave"}, {"look": "split", "rod": 1}, {"look": "bow", "rod": 2}, {"look": "notches", "rod": 1, "at": [[1, 0.6], [1, 0.72], [1, 0.84]]}]

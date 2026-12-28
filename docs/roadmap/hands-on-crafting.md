@@ -13,10 +13,12 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Decided (Block, 2026-12-28, on a card, question 109102):** as a skill grows, one stroke covers two or three places, so making the same thing again is quick but still done by hand.
 - **Decided (Block, 2026-12-28, on a card, question 109103):** bad work only lowers the quality and never loses the piece; knapping can still break, as now.
 - **Decided (Block, 2026-12-28, on a card, question 109104):** big things such as racks, boats and mills are put up part by part where they will stand, and several players can work on one; small things are still made on the ground.
-- Nothing is built yet; slice 1 (below) is being built on branch `claude/project-thread-pldxbi` (pull request 1091).
+- **Partly built:** slice 1 (below), 18 crafts of the first day, is a first draft on branch `claude/project-thread-pldxbi` (pull request 1091): [design](../design/hand-moves.md), [report](../report/2026-12-28-hand-moves.md).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
-- Next step: slice 1, then a test build for Block.
+- Tuning numbers built for slice 1 are questions 109105 to 109107, as built until a playtest.
+- Next step: Block tries slice 1 in a test build; no other craft is moved over before that.
+- The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
 
@@ -77,7 +79,7 @@ Block has said crafting in the world must not feel cumbersome (2026-12-26), so t
 - `data/recipes.json` stays as it is. A table maps each verb and tool to its move, and a step can name its own `move` where the table is wrong.
 - A focused helper, `HandMoves`, gives a step its spots from the piece's model and says what a stroke at a spot does; `game_authority.gd` only forwards to it.
 - The stroke goes to the host with the spot aimed at, like a knapping strike does (`request_craft_strike`), so co-op works the same way and other players see the piece change.
-- The spots already done are kept in the workpiece. Whether that needs a new save version is checked when slice 1 is built.
+- The spots already done are kept in the workpiece; an older piece still loads, so the save version is unchanged.
 - Trip hammers and other machines keep working by count.
 - It follows forging's `Smithing` helper (pull request 1089) for aiming and drawing where the two can share code.
 
