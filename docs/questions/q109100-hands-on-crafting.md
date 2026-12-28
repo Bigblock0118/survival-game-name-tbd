@@ -9,6 +9,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Today 429 of 481 recipes are worked by holding one button until a count runs out.
       Options: (a) **aim at the place that needs work and sweep over it**: the piece shows its spots, each kind of work has its own thing to get right, and each spot changes as it is worked, in the same time as now; (b) **move the mouse as the hand moves**, back and forth to grind or saw and round to stir or wind, the most physical but tiring over a long session and awkward on a controller; (c) **aim as in (a), and time each stroke**, a well-timed one counting for more.
       Recommended: (a): it fits knapping and the new forging, works the same on a mouse and a controller, and takes no longer than today.
+      **Answered by Block (2026-12-28, on a card): (a), "Aim and sweep over the piece": the piece shows where it needs work, you sweep over those places, and each one changes as you go, in the same time as now.**
 
 109102. **What should happen when you make the same thing many times?**
       Options: (a) **practice makes each stroke do more**: as the skill grows a stroke covers two or three spots, so the tenth stake is quick but still made by hand; (b) every one is worked in full, always; (c) **once you have made one well, holding the button does the rest** at a plain, middling quality, and working it by hand gives better.

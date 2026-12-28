@@ -9,9 +9,11 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 
 ## Status
 
-- Plan only; nothing is built, and nothing below under "Proposed" is decided.
+- **Decided (Block, 2026-12-28, on a card, question 109101):** a piece is worked by aiming at the places that need work and sweeping over them; each one changes as it is worked, in the same time as now.
+- Nothing is built yet; slice 1 (below) is being built on branch `claude/project-thread-pldxbi` (pull request 1091).
+- The rest under "Proposed" is not decided.
 - The choices that shape it are questions 109101 to 109104 in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
-- Next step: Block's or Kyle's answers, then slice 1 below.
+- Next step: slice 1, then a test build for Block; questions 109102 to 109104 are open.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
 
