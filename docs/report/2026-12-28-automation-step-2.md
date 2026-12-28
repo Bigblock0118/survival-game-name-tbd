@@ -18,4 +18,4 @@ Plan: `docs/roadmap/automation.md`; Block chose the parts on cards (questions 10
 
 ## Save version
 
-Takes main's next number at its last merge of main before it is marked ready: saves now hold `tread` entities (with `walker` and the player's `tread`) and the `upright`, `crown`, `flywheel` and `trip` drive kinds (a trip with its `board`), which an older build doesn't know.
+Save version 108 (main was at 107): saves now hold `tread` entities (with `walker` and the player's `tread`) and the `upright`, `crown`, `flywheel` and `trip` drive kinds (a trip with its `board`), which an older build doesn't know.
