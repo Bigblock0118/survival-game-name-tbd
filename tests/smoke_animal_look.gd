@@ -27,17 +27,24 @@ static func run(t) -> void:
 		var coat := BlockTextures.entity_layer("surface.coat_" + sp)
 		var alive := AnimalModels.build({"type": "animal", "species": sp, "id": 5})
 		var used := _layers(alive)
-		if coat < 0 or not used.has(coat):
+		if ShoreLifeModels.has(sp):
+			# Built from 2 mm voxels, each its own colour, so no coat is laid on it (Kyle, 2026-12-28).
+			for mi in alive.find_children("*", "MeshInstance3D", true, false):
+				var cols = (mi as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+				if not (cols is PackedColorArray) or (cols as PackedColorArray).is_empty():
+					missing.append(sp)
+					break
+		elif coat < 0 or not used.has(coat):
 			missing.append(sp)
 		var rig := alive as AnimalRig
-		if rig == null or rig.tail == null or (not rig.gait in ["fish", "fluke", "jelly"] and (rig.legs.is_empty() or rig.head == null)):
+		if rig == null or (rig.tail == null and rig.gait != "hermit") or (not rig.gait in ["fish", "fluke", "jelly"] and (rig.legs.is_empty() or rig.head == null)):
 			no_rig.append(sp)
 		var skinned := AnimalModels.build({"type": "carcass", "species": sp, "step": 1, "spoil": 0.0}, 3)
-		if _layers(skinned).has(coat):
+		if coat >= 0 and _layers(skinned).has(coat):
 			not_bare.append(sp)
 		alive.free()
 		skinned.free()
-	t.check(missing.is_empty(), "every species wears its own pixel coat (missing: %s)" % [missing])
+	t.check(missing.is_empty(), "every species wears its own pixel coat or coloured voxels (missing: %s)" % [missing])
 	t.check(no_rig.is_empty(), "every live model still hands its legs, head and tail to the rig (%s)" % [no_rig])
 	t.check(not_bare.is_empty(), "a skinned or plucked carcass no longer shows its coat (%s)" % [not_bare])
 	var fox := AnimalModels.build({"type": "animal", "species": "fox", "id": 5})

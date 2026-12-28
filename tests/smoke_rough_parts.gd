@@ -45,12 +45,12 @@ static func _data(t) -> void:
 	t.check(VoxelItems.has_model("rough_log_block"), "the rough log block has a ground model")
 	t.check(GameData.item("rough_log_block").has("place_hint"), "the rough log block says what it is for when held")
 	var blk := BlockRegistry.states_of_type("rough_log_block")
-	t.check(blk.size() == 1 and VoxelDefs.seals(blk[0]) and VoxelDefs.covers(blk[0]) and VoxelDefs.carries(blk[0]) and VoxelDefs.drops(blk[0]) == "rough_log_block",
+	t.check(not blk.is_empty() and VoxelDefs.seals(blk[0]) and VoxelDefs.covers(blk[0]) and VoxelDefs.carries(blk[0]) and VoxelDefs.drops(blk[0]) == "rough_log_block",
 		"a rough log block is one sealing, roof-holding block that comes back as itself")
 	var hewn := BlockRegistry.states_of_type("log_block")
-	t.check(blk.size() == 1 and hewn.size() == 1 and VoxelDefs.insulation(blk[0]) < VoxelDefs.insulation(hewn[0]) and VoxelDefs.insulation(blk[0]) <= 0.31,
+	t.check(not blk.is_empty() and not hewn.is_empty() and VoxelDefs.insulation(blk[0]) < VoxelDefs.insulation(hewn[0]) and VoxelDefs.insulation(blk[0]) <= 0.31,
 		"a rough log block keeps less heat in than the hewn one")
-	if blk.size() == 1:
+	if not blk.is_empty():
 		var boxes := w_boxes(blk[0])
 		t.check(boxes >= 12, "the rough log block is stepped round logs, not a flat slab (%d boxes)" % boxes)
 	var bw := BlockRegistry.states_of_type("brush_wall")

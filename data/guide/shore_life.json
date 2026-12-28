@@ -1,0 +1,26 @@
+{
+	"_about": "Field guide page for the small life of the beaches and tide pools. Keep it in step with docs/design/shore-life.md, ShoreLife and data/animals.json (sand_eel, stickleback, sand_goby, hermit_crab).",
+	"chapters": [
+		{
+			"id": "food_stores",
+			"entries": [
+				{
+					"id": "shore_life",
+					"title": "Life on the beach",
+					"text": [
+						"The strip of sea you can wade in is full of small life. Stand still or sneak, and it goes on about you; splash in at a run and it is gone.",
+						"[b]Sand eels[/b] are thin silver fish that swim in shoals just off the sand. Frightened, the whole shoal darts away and then dives into the sand, and comes up again once it is quiet. They sleep in the sand at night and stay in it through the winter.",
+						"[b]Sticklebacks[/b] are stubby little fish with three spines on the back, in small loose shoals in the shallows. Now and then some are shut in a tide pool.",
+						"[b]Sand gobies[/b] lie on the bottom alone or in pairs, the colour of the sand. You mostly see one when it moves.",
+						"[b]Hermit crabs[/b] live in the tide pools of the rock shelves (see {entry:sea|the sea}). Each carries an empty snail shell on its back. Come close and it stops and draws in, so that only a shell lies there; wait, or keep low, and it creeps out again.",
+						"[b]Eating them.[/b] Each is only a mouthful: one {item:fish_raw|raw fish} from a small fish, one {item:crab_raw|raw crab} from a hermit crab. A {item:fishing_net|net} or a {item:beach_seine|beach seine} takes shoals of small fish at once, and a {item:fish_trap|basket trap} set in a tide pool takes hermit crabs. Cook the crab: raw shellfish can make you ill."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"hermit crab": ["crab", "tide pool", "shell"],
+		"sand eel": ["small fish", "bait fish", "minnow", "shoal"]
+	}
+}

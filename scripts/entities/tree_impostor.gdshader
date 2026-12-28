@@ -87,6 +87,14 @@ void vertex() {
 	frame_b = mod(frame_a + 1.0, frames);
 	vec3 right = vec3(d.y, 0.0, -d.x);
 	VERTEX = right * mix(-half_w, half_w, UV.x) + vec3(0.0, mix(y1, y0, UV.y), 0.0);
+	// The quad drawn into the shadow map stands on the same axis but faces the
+	// light, so half the crown lay in its shadow, with a straight line down the
+	// middle, plain to see now that far views start at 25 m (Kyle's voxel
+	// trees, 2026-12-28). In that pass it leans away from the light, which
+	// leaves the shadow it throws where it was and the crown in front of it.
+	if (distance(CAMERA_POSITION_WORLD, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01) {
+		VERTEX -= normalize((inverse(MODEL_MATRIX) * vec4(CAMERA_DIRECTION_WORLD, 0.0)).xyz) * half_w * (0.4 + 1.3 * (1.0 - UV.y));
+	}
 	NORMAL = vec3(d.x, 0.0, d.y);
 	TANGENT = right;
 	BINORMAL = vec3(0.0, 1.0, 0.0);

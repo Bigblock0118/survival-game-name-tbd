@@ -1,0 +1,16 @@
+{
+	"tips": {
+		"shore_life": {
+			"page": "shore_life",
+			"when": {
+				"have": [
+					"cockle_shell",
+					"razor_shell",
+					"winkles_raw",
+					"beach_seine"
+				]
+			},
+			"text": "Small fish swim off the beach and hermit crabs live in tide pools. Stand still, or they hide."
+		}
+	}
+}

@@ -49,6 +49,10 @@ var under_river := 0.0   # 0 a lake or pond .. 1 running water
 var _under_was := false
 var _sea_fog_target := 0.0
 var _sea_fog_t := 0.0
+## The whiteout where the eye is, 0-1, eased (Blizzards; Kyle, 2026-12-28).
+var blizzard := 0.0
+var _blizzard_target := 0.0
+var _blizzard_t := 0.0
 var _mist_y := NAN
 var _sky_key := Vector4(INF, INF, INF, INF)
 var _star_key := Vector2(INF, INF)
@@ -102,6 +106,15 @@ func follow_sea_fog(world: VoxelWorld, pos: Vector3, hours: float, delta: float)
 		return
 	_sea_fog_t = 0.5
 	_sea_fog_target = SeaFog.strength(world, pos, hours)
+
+
+## Look up the whiteout where the eye is, twice a second (main, each frame).
+func follow_blizzard(world: VoxelWorld, eye: Vector3, hours: float, delta: float) -> void:
+	_blizzard_t -= delta
+	if _blizzard_t > 0.0:
+		return
+	_blizzard_t = 0.5
+	_blizzard_target = Blizzards.whiteout(world, eye, hours)
 
 
 ## Fog density for a view distance: thicker for a shorter view, so it hides
@@ -174,6 +187,18 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 		env.fog_density = base
 		env.fog_sun_scatter = float(SkyLight.cfg()["fog"]["sun_scatter"])
 		env.fog_sky_affect = float(SkyLight.cfg()["fog"]["sky_affect"])
+	# A blizzard's whiteout, over whatever fog there is: it hides the sky, the
+	# sun and everything past a few metres.
+	blizzard = lerpf(blizzard, _blizzard_target, clampf(delta * 0.6, 0.0, 1.0)) if delta > 0.0 else _blizzard_target
+	if blizzard > 0.001:
+		var bc := Blizzards.cfg()
+		# By sight, not density, so the view closes in evenly as it thickens.
+		var see := lerpf(3.0 / env.fog_density, float(bc["view_m"]), sqrt(blizzard))
+		env.fog_density = maxf(env.fog_density, SeaFog.density(see))
+		var white := Color(bc["colour"][0], bc["colour"][1], bc["colour"][2]) * clampf(float(s["ambient_energy"]) / 0.6, 0.05, 1.0)
+		env.fog_light_color = env.fog_light_color.lerp(white, blizzard)
+		env.fog_sun_scatter *= 1.0 - blizzard
+		env.fog_sky_affect = lerpf(env.fog_sky_affect, 1.0, blizzard)
 	# Morning mist: height fog that settles a little below the eye and
 	# follows the ground slowly as you move.
 	var fc: Dictionary = SkyLight.cfg()["fog"]

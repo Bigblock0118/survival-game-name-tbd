@@ -114,3 +114,17 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
   It seals, covers and holds a roof, keeps little heat in (0.3), and is drawn as nine stepped round logs so the wall has grooves.
 - The brush wall is six boughs laid together in the hands, with no stakes or sticks.
   It still holds a light roof (boughs, thatch or bark).
+
+## Wood on building blocks (Block, 2026-12-28)
+
+- The log block, rough log block, plank block, plank floor and wooden stairs have a `wood` property in `data/blocks.json`: "plain" first, then one value per wood in `data/materials.json`.
+  A world saved before it names the type alone, which `BlockRegistry.id_of_saved` reads as the plain state, so old saves load and look as they did.
+- `Shapes.place` takes the wood from the stack (`Shapes.wood_of`: its first part's material) and `Shapes.with_wood` picks the state; the stack, with its wood, stays in the block's data and comes back on take-down.
+  Generated camps and ruins lay plain pieces.
+- Looks are data, in `data/textures/wood_blocks.json`: `wood_colours` (a seasoned plank of each wood) and `wood_looks` groups (plank, hewn log, rough log) that name neutral grain pictures (`tools/items/wood_block_art.py` makes them from the approved art) and a shade per face.
+  `BlockTextures._wood_looks` writes a tint per face into the mesh table (stride 9) and `ChunkMesher._col` multiplies it into the vertex colour, so the mesher still reads nothing but its snapshot.
+  A rough log's side is the tree's own bark picture (`bark_<wood>`), drawn untinted; hazel and willow have none yet and take a darkened grain.
+- The timber house's framed walls have the property too, but their frame is wood and their filling is daub, so a tint would colour both: each wood has its own strip of recoloured tiles (`wood_frame_<wood>.png`, 7 tiles; `tools/items/wood_frame_art.py` finds the frame by the geometry the faces were drawn with and writes `data/textures/wood_frames.json`), drawn untinted (`faces_by_wood`, `strip#tile`).
+- Code and data that name one of these blocks look it up by type (`BlockRegistry.type_name`, `state_of`), never `BlockRegistry.id("plank_block")`, which is -1 now that the state is `plank_block[wood=plain]` (the ox cart's road list and `smoke_carts` were changed for this).
+- A new wooden block type gets the property and a group; its other states need no change.
+- Checks: `tests/smoke_wood_blocks.gd`.

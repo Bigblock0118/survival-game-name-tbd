@@ -287,7 +287,7 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 ## across trees and tiers when equally dry (Bundles). Food of very different freshness
 ## merges only by hand (Inventory.add checks Spoilage.close).
 static func same_kind(a: Dictionary, b: Dictionary) -> bool:
-	if a["item"] != b["item"] or a.has("contents") or b.has("contents") or a.has("dur") or b.has("dur"):
+	if a["item"] != b["item"] or a.has("contents") or b.has("contents") or a.has("dur") or b.has("dur") or a.has("smith") or b.has("smith"):
 		return false
 	if Bundles.is_bundle(a) and Bundles.is_bundle(b):
 		return Bundles.same(a, b)   # sticks of any tree, as dry (Bundles; Block, Q820)
@@ -315,6 +315,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # a head worked ready to haft carries its own work (HandAssembly)
 	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):
 		return false   # oak-tanned leather and fur stay apart from brain-tanned (SoakingJars)
+	if not Domestication.same(a, b):
+		return false   # saved grain seed lines stay apart (Domestication)
 	return _materials_key(a) == _materials_key(b)
 
 
@@ -664,7 +666,7 @@ static func label(st: Variant) -> String:
 		s = s.replace(" (fresh)", "")
 	if int(st["count"]) > 1:
 		s += " x%d" % int(st["count"])
-	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st)
+	s += FishFrames.tag(st) + Spoilage.tag(st) + Paint.tint_tag(st) + Dyes.tag(st) + Domestication.tag(st)
 	if float(st["q"]) >= 0.0:
 		s += " (%s %d)" % [Quality.tier(st["q"]), roundi(st["q"])]
 	if bool(st.get("hardened", false)):
