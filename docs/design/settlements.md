@@ -24,7 +24,8 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - A record moves on only when looked at: when its people come out near a player, on E and on a trade (`Settlements.catch_up`).
   A new season since the last catch-up gives the band that season's goods (`season_goods`, from the seed, the site and the season number: each entry of `band.goods` with its chance and count range, some only in some seasons); of what players brought it, food and fuel (`camp.used_kinds`) have been used up and it keeps `camp.keep_share` (half, rounded up) of everything else beside the new goods (Block, question 3421; `Settlements.kept_at_turn`).
   The record's `brought` counts by item what players brought (`Settlements.trade` adds to it), so only players' goods are kept, never the band's own last-season goods; what is kept stays in `brought`, so it halves again at the next turn.
-- Copper: once any player's journal holds a key starting with one of `band.copper_journal` (smelted or cast copper picked up, a copper thing made) or a player carries an item starting with one of `band.copper_carried`, `copper` is set for good and `band.copper_goods` join each season's goods (a stand-in for walking traders, question 3424).
+- Copper: bands have none of their own; it comes with the walking traders (Block, question 3424; see below).
+  `Settlements.copper_known` turns true for good once any player's journal holds a key starting with one of `band.copper_journal` (smelted or cast copper picked up, a copper thing made) or a player carries an item starting with one of `band.copper_carried`, and the traders set out then.
 
 ## Worth, need and goodwill
 
@@ -92,6 +93,18 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   While angry the band does not mend its camp itself, so it is the player's to put right.
 - **Mending (question 3422):** when a band's people come out, before they appear, the band puts back every missing piece of its lean-tos where nothing else stands, and the leaf beds, in columns already made (`Settlements.mend`), at most `camp.mend_per_season` times a season (`mend_season`, `mends` in the record), so a camp can't be stripped for thatch and posts again and again (Block, question 3425).
   Mended pieces are player-edit blocks (kept in saves), not generator output.
+
+## Walking traders (`Traders`, `scripts/gameplay/traders.gd`)
+
+- Asked for by Block (2026-12-28: "traders bring copper and salt"); the plan is `docs/roadmap/traders-and-smiths.md`, the numbers are `data/trade.json` "traders" (question 107004, as built until a playtest).
+- One trader walks a round of `block_regions` by `block_regions` neighbouring regions and stops `stay_days` at each region's band camp, there from `arrive_h` to `leave_h` hours into the stop.
+  Where a trader is follows from the world seed and the clock alone (`Traders.stop`), so nothing ticks far from players and every machine agrees; a region with no band camp, or one whose band has moved away (`SettlementGrowth`), is an empty stop.
+- A trader is an entity of type `trader` with a person's fields, drawn by `PeopleViews`, made only when a player is near the camp: walking in from up to `from_m` away when the stop has just begun, already in camp when it began a while ago, and walking out when it ends (`leaving`: no trade then).
+  A walk is one straight line, so it goes only as far as nearly level dry ground reaches (`Traders._edge`).
+- The pack and each player's standing are a record like a band's in `a.settlements["traders"]`, saved and sent to clients with the bands'; the trade window, prices and goodwill are the bands' own (`Settlements.trades`, `record_of_person`).
+  A new round brings a fresh pack; what players traded in has been traded on.
+- A band's people say when the trader comes by or leaves, on E (`Settlements.says`, the one place where a person tells a player news).
+- Tests: `tests/smoke_traders.gd`.
 
 ## Registry
 
