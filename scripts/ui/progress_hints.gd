@@ -565,6 +565,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"day": floori(authority.clock.hours / 24.0) if authority.clock != null else 0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
+		"timber_house": bool((structure.get("timber", {}) as Dictionary).get("done", false)),
 		"dressed": dressed_warm(inv),
 		"aim_entity": aim_entity, "aim_blocks": aim_blocks,
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}

@@ -3,7 +3,7 @@
 - the cattle coat, assets/textures/entities/surface_coat_cattle.png: the wolf's
   coat with its shading kept, moved to a pale cream so CattleModels can tint it
   red, black, dun or brown;
-- cells for the rope halter, the carved yoke and the calf's head, drawn as
+- cells for the rope halter, the carved yoke, the pack saddle and the calf's head, drawn as
   their inventory icons (tools/items/voxel_icons.py) and as box models for the
   ground (assets/models/voxel_items_cattle.json).
 
@@ -28,6 +28,8 @@ KNOT = (152, 120, 74)
 WOOD = [(182, 134, 84), (170, 122, 74), (192, 144, 94)]
 WORN = (212, 170, 118)
 BOW = [(128, 90, 56), (118, 82, 50)]
+BARK = [(150, 116, 78), (138, 104, 68), (162, 128, 88)]
+GRASS = [(168, 158, 92), (152, 142, 78), (184, 172, 108)]
 RED = [(158, 78, 46), (146, 70, 40), (170, 88, 54)]
 MUZZLE = (222, 188, 160)
 DARK = (44, 32, 28)
@@ -102,6 +104,40 @@ def yoke():
     return g
 
 
+def saddle():
+    """A pack saddle stood up: two crossed pairs of poles, a rail along each
+    side, a grass pad under them and a coiled rope girth."""
+    g = Grid(0.03)
+    for z in range(-10, 11):
+        for x in range(-9, 10):
+            y = 5 - (abs(x) * abs(x)) // 16
+            for d in (0, 1):
+                if (x * 7 + z * 5) % 11 == 0 and d == 1:
+                    continue
+                g.put(x, y + d, z, pick(GRASS, x // 4, d, z))
+    for z0 in (-8, 6):
+        for s in (-1, 1):
+            for i in range(-10, 11):
+                x, y = s * i, 13 + i
+                for dx in (0, 1):
+                    for dy in (0, 1):
+                        for dz in (0, 1):
+                            g.put(x + dx, y + dy - 1, z0 + dz + (s > 0), pick(WOOD if (i // 3) % 2 else BARK, i, 0, z0))
+        for x in range(-2, 4):
+            for y in range(11, 16):
+                for z in range(z0 - 1, z0 + 4):
+                    if (x in (-2, 3)) + (y in (11, 15)) < 2:
+                        g.put(x, y, z, ROPE[(x + y) % 3])
+    for s in (-9, 8):
+        for z in range(-12, 13):
+            for dx in (0, 1):
+                for dy in (0, 1):
+                    g.put(s + dx, 6 + dy, z, pick(BARK, dx, dy, z // 3))
+    for k in range(3):
+        rope_line(g, [(13 + 3 * math.cos(a * math.pi / 8), k * 2, 3 * math.sin(a * math.pi / 8)) for a in range(17)])
+    return g
+
+
 def calf():
     """The live calf item: a small red calf standing, big head, no horns."""
     g = Grid(0.03)
@@ -130,12 +166,12 @@ def calf():
     return g
 
 
-MODELS = {"rope_halter": halter, "ox_yoke": yoke, "aurochs_calf": calf}
+MODELS = {"rope_halter": halter, "ox_yoke": yoke, "pack_saddle": saddle, "aurochs_calf": calf}
 
 
 def main():
     art.recolour_image(art.ENT + "surface_coat_wolf.png", art.ENT + "surface_coat_cattle.png", CREAM, True)
-    boxes = {"_about": "The rope halter, the ox yoke and the calf, from the same cells as their icons (tools/items/cattle_art.py). Merged over voxel_items.json by VoxelItems."}
+    boxes = {"_about": "The rope halter, the ox yoke, the pack saddle and the calf, from the same cells as their icons (tools/items/cattle_art.py). Merged over voxel_items.json by VoxelItems."}
     made = {}
     for key, fn in MODELS.items():
         g = fn()
@@ -149,7 +185,7 @@ def main():
     if len(sys.argv) > 1:
         sheet = Image.new("RGBA", (16 + 260 * len(made), 400), (226, 220, 206, 255))
         dr = ImageDraw.Draw(sheet)
-        for n, (key, label) in enumerate([("rope_halter", "Rope halter"), ("ox_yoke", "Yoke"), ("aurochs_calf", "Calf (item)")]):
+        for n, (key, label) in enumerate([("rope_halter", "Rope halter"), ("ox_yoke", "Yoke"), ("pack_saddle", "Pack saddle"), ("aurochs_calf", "Calf (item)")]):
             sheet.alpha_composite(voxel_icons.render(made[key], size=240, ss=2, lay=False), (16 + 260 * n, 8))
             dr.text((100 + 260 * n, 252), label, fill=(40, 34, 28, 255))
             sheet.alpha_composite(Image.open(os.path.join(ICON_DIR, key + ".png")).convert("RGBA").resize((128, 128), Image.NEAREST), (72 + 260 * n, 268))
