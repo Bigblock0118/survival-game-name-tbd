@@ -1,0 +1,51 @@
+# Machines and automation (asked for by Block, 2026-12-28)
+
+Part of the plan in `ROADMAP.md`.
+Record decisions, status and partly built work for this part of the plan here.
+
+Block asked (2026-12-28): "we need more machines and mechanical components to add automation".
+This is the "Kinetics and automation" line in `later-ages.md`, started now.
+It extends the mills (`mills.md`) and mechanical power (`mechanical-power.md`) rather than starting a second power system: every new piece joins the same drive networks (`DriveTrain`), and every new machine is a `Machines` kind that works the same items as a hand job (`docs/roadmap/feature-expansion.md`, "Mechanical power and manufacturing").
+
+Nothing here is decided yet: the parts below are a proposal, and the choices are open questions in `docs/questions/` until Block or Kyle answer them.
+
+## What is built already
+
+- Power sources: the waterwheel mill and the post windmill (`mills.md`).
+- Drive parts: wooden and cast copper line shafts, gear boxes, belt pulleys and clutches; rope or cordage belts between pulleys (`mechanical-power.md`).
+- Machines: stamp mill, threshing drum with its fan, rope walk, saw mill, mill bellows, trip hammer, and the wooden and iron fans of the forge (`iron-forge.md`).
+- What is missing for automation: every machine is filled by hand and emptied by hand, and nothing moves things between a store, a machine and the next machine.
+  Power can't go up or down except over a belt, a wind lull stalls every machine, and there is no power away from water or wind.
+
+## Proposed: in three steps
+
+### Step 1: moving things between stores and machines
+
+- **Chute:** a sloping plank trough; things put in its top slide to its foot, one chute into the next.
+- **Hopper:** a funnel box that holds a few stacks and lets them down into whatever stands under its spout: a machine's hopper, a chute, a basket or box.
+- **Machine outlets:** a machine with a chute, hopper or set-down store at its outlet side drops what it makes into it instead of keeping it for E.
+- **Belt conveyor:** a powered leather or cloth belt over wooden rollers that carries things level or up a gentle slope.
+- **Bucket elevator:** a powered chain or belt of small buckets that lifts things straight up between floors.
+- Kept cheap like the machines: moved only in the curing pass near players, a batch at a time, and caught up when a player returns.
+
+### Step 2: mechanical parts
+
+- **Leather belts:** already decided (Block, question 1525 (c)), not built: lose less than rope and carry more.
+- **Upright shafts and crown gears:** power straight up or down between floors without a belt.
+- **Flywheel:** a heavy wheel that stores a little power, so a wind lull or gust no longer stalls the machines.
+- **Full-bin trip:** a weighted lever under a store that throws a clutch when the store is full and back when it is emptied, so a line stops itself instead of overflowing.
+- **Treadwheel:** a big wheel a person walks in to turn a shaft, power where there is no stream or wind.
+- **Horse whim:** a draft animal walking a circle to turn an upright shaft, once animals can be tamed and harnessed.
+
+### Step 3: more machines, each the powered form of a hand job
+
+- **Grindstone:** a turning sandstone wheel that sharpens worn stone, copper, bronze and iron tools, faster than a whetstone.
+- **Edge runner mill:** an upright stone rolling round a bed: crushes oak bark for tan liquor, presses linseed for oil and mixes clay with grog into fireclay.
+- **Lathe:** a powered lathe (after a foot-driven pole lathe) that turns bowls, handles, shafts and pulleys from wood.
+- **Fulling mill:** cam-driven hammers that beat woven wool cloth in water into thicker, warmer felted cloth.
+- **Water lifter:** a wheel of pots (noria) or a chain pump that lifts water into a channel or cistern, and later drains deep mines.
+- **Powered winch:** a drum on the drive that winds the hoist pulleys' rope (`rope-works.md`).
+
+## Status
+
+- Planned only (draft pull request with this file); nothing built.
