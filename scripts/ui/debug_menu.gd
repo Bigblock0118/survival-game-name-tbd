@@ -32,6 +32,7 @@ var _clock_stop: CheckButton
 var _weather_now: Label
 var _weather_buttons := {}
 var _god: CheckButton
+var _fog: CheckButton
 var _jimbo: CheckButton
 var _jimbo_who: Label
 var _block: CheckButton
@@ -204,6 +205,7 @@ func _player_page() -> VBoxContainer:
 	for what in BAND_JUMPS:
 		_button(r3, str(BAND_JUMPS[what][1]).capitalize(), func(): action.emit(what))
 	_god_row(p)
+	_fog_row(p)
 	_jimbo_row(p)
 	_client_debug_row(p)
 	return p
@@ -218,6 +220,19 @@ func _client_debug_row(p: VBoxContainer) -> void:
 	_client_debug.focus_mode = Control.FOCUS_NONE
 	_client_debug.toggled.connect(func(on: bool): ClientDebug.set_allowed(authority, on))
 	r.add_child(_client_debug)
+
+
+## Fog off and on (asked for by Kyle, 2026-12-26), to see far land and sea
+## without the haze when looking for drawing faults. Only this player's view:
+## not saved, and every new session starts with fog on.
+func _fog_row(p: VBoxContainer) -> void:
+	var r := _row(p, "Fog")
+	_fog = CheckButton.new()
+	_fog.text = "Fog (switch off to see far land and sea clearly)"
+	_fog.button_pressed = true
+	_fog.focus_mode = Control.FOCUS_NONE
+	_fog.toggled.connect(func(on: bool): action.emit("fog_on" if on else "fog_off"))
+	r.add_child(_fog)
 
 
 ## God mode (asked for by Kyle, 2026-12-24): nothing hurts you and every meter
