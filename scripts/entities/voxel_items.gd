@@ -60,6 +60,7 @@ const VOXEL_SLATE_ROOF := "res://assets/models/voxel_items_slate_roof.json"   # 
 const VOXEL_IRON_SLATE := "res://assets/models/voxel_items_iron_slate.json"   # iron ores and slate (tools/items/iron_slate_art.py)
 const VOXEL_BOG_IRON := "res://assets/models/voxel_items_bog_iron.json"   # bog iron (tools/items/bog_iron_art.py)
 const VOXEL_FRUIT_PRESERVES := "res://assets/models/voxel_items_fruit_preserves.json"   # crab apple and cherry jam (tools/items/fruit_preserves_art.py)
+const VOXEL_CART := "res://assets/models/voxel_items_cart.json"   # the ox cart's bed and wheel (tools/items/cart_art.py)
 const VOXEL_CATTLE := "res://assets/models/voxel_items_cattle.json"   # the halter, the yoke and the calf (tools/items/cattle_art.py)
 const VOXEL_SAWDUST := "res://assets/models/voxel_items_sawdust.json"   # sawdust (tools/items/sawdust_art.py)
 ## The spade shoe, bracket and strap fittings (boxes) and the iron-shod
@@ -134,7 +135,7 @@ static func _cache() -> Dictionary:
 		var f2 := FileAccess.get_file_as_string(VOXELIZED) if FileAccess.file_exists(VOXELIZED) else ""
 		var vx = JSON.parse_string(f2) if f2 != "" else null
 		d["cells"] = vx if vx is Dictionary else {}
-		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_DRIVE_PARTS, VOXEL_GRINDSTONE, VOXEL_IRON_SPADE]:
+		for extra in [VOXELIZED_EXTRA, VOXEL_PLANTS, VOXEL_MILLS, VOXEL_POWER, VOXEL_DRIVE_PARTS, VOXEL_GRINDSTONE, VOXEL_IRON_SPADE, VOXEL_CART]:
 			var f4 := FileAccess.get_file_as_string(extra) if FileAccess.file_exists(extra) else ""
 			var ex = JSON.parse_string(f4) if f4 != "" else null
 			if ex is Dictionary:
