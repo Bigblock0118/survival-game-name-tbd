@@ -1,0 +1,25 @@
+# Questions 109101 to 109199
+
+Raised by the hands-on crafting plan (asked for by Block, 2026-12-28; pull request 1091, `docs/roadmap/hands-on-crafting.md`).
+Each stays open until Block or Kyle answers it.
+Answered questions stay, marked answered, so their numbers are never reused.
+See "Open questions" in `ROADMAP.md` for the rules.
+
+109101. **How should working a piece by hand feel?**
+      Today 429 of 481 recipes are worked by holding one button until a count runs out.
+      Options: (a) **aim at the place that needs work and sweep over it**: the piece shows its spots, each kind of work has its own thing to get right, and each spot changes as it is worked, in the same time as now; (b) **move the mouse as the hand moves**, back and forth to grind or saw and round to stir or wind, the most physical but tiring over a long session and awkward on a controller; (c) **aim as in (a), and time each stroke**, a well-timed one counting for more.
+      Recommended: (a): it fits knapping and the new forging, works the same on a mouse and a controller, and takes no longer than today.
+
+109102. **What should happen when you make the same thing many times?**
+      Options: (a) **practice makes each stroke do more**: as the skill grows a stroke covers two or three spots, so the tenth stake is quick but still made by hand; (b) every one is worked in full, always; (c) **once you have made one well, holding the button does the rest** at a plain, middling quality, and working it by hand gives better.
+      Recommended: (a).
+
+109103. **What should happen when you work a piece badly?**
+      Knapping and carving outlines can already be ruined, and stay as they are.
+      Options: (a) **it only lowers the quality**: a skipped wrap or a scraped-thin patch makes a worse item, never a lost one; (b) it lowers the quality, and enough mistakes ruin the piece and lose the material.
+      Recommended: (a), like the new forging, where no wrong blow ruins a piece for good.
+
+109104. **How should big things such as racks, boats and mills be made?**
+      Today they are made from one item on the ground by holding the button, and come out finished to carry and place.
+      Options: (a) **put up part by part where they will stand**: each pole, board and lashing goes where its outline shows, and several players can work on one; (b) made on the ground as now, with the new hand moves, then carried and placed.
+      Recommended: (a) for things too big to carry in the hands, (b) for the rest.
