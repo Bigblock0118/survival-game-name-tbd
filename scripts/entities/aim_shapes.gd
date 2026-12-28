@@ -365,6 +365,9 @@ static func placed(e: Dictionary) -> Array:
 			if Canoes.is_canoe(e):
 				var half := Canoes.half_size(e)
 				return [Transform3D(Basis(Vector3.UP, yaw), Canoes.place_now(e)), AABB(Vector3(-half.x, 0, -half.z), Vector3(2.0 * half.x, half.y, 2.0 * half.z))]
+			if Carts.is_cart(e):
+				var ch := Carts.HALF
+				return [Transform3D(Basis(Vector3.UP, yaw), p), AABB(Vector3(-ch.x, 0, -ch.z), Vector3(2.0 * ch.x, ch.y, 2.0 * ch.z))]
 			var rack := Storage.rack_of(e)
 			if rack != "":
 				var hs := RackModels.size_of(rack)

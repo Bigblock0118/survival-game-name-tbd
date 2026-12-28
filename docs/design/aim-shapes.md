@@ -1,6 +1,6 @@
 # Aim shapes
 
-What a thing is aimed at, hit and outlined by follows what is drawn (`AimShapes`, `scripts/entities/aim_shapes.gd`; asked for by Kyle, 2026-12-28: "everything needs better hit boxes"; first draft on branch `claude/project-thread-1bwsv2`, pull request 1114).
+What a thing is aimed at, hit and outlined by follows what is drawn (`AimShapes`, `scripts/entities/aim_shapes.gd`; asked for by Kyle, 2026-12-28: "everything needs better hit boxes"; first draft on main, pull request 1114).
 Before, everything but fallen logs and loose items had an upright box that never turned: a tree's was as wide as its foot up to the sky, a wolf's as wide as it is long, a red deer's stopped 0.9 m under its antlers, and a log trough's lay across the trough.
 
 - **Trees and stumps:** rounds stacked up the drawn trunk, one each quarter of a model metre (`TreeBark.profile`, the girth step, the turn and the lean), so they thin with it.

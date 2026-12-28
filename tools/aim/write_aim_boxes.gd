@@ -68,7 +68,8 @@ static func measure_placed(views: EntityViews) -> Dictionary:
 		var st := {"item": id, "count": 1, "q": 50.0}
 		if WaterContainers.holds_water(id):
 			_add(out, "vessel." + id, views, {"type": "vessel", "stack": st})
-		if GameData.item(id).has("container") and Storage.rack_of({"item": st}) == "" and not Canoes.is_canoe({"type": "storage", "item": st}):
+		if GameData.item(id).has("container") and Storage.rack_of({"item": st}) == "" and not Canoes.is_canoe({"type": "storage", "item": st}) \
+				and not Carts.is_cart({"type": "storage", "item": st}):
 			_add(out, "storage." + id, views, {"type": "storage", "item": st, "contents": []})
 		if Lights.is_light(id):
 			_add(out, "light." + id, views, {"type": "light", "stack": st})
