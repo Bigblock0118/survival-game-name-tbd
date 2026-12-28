@@ -96,6 +96,8 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 ### Step 3 slices (one pull request each, after pull request 1019)
 
 1. **Grindstone:** hand-cranked or treadle stone-age wheel and the powered copper one; hands-on sharpening (art preview first).
+   **Decided:** the art (previews/automation/grindstone_v1.png): "grindsone good" (Block, 2026-12-28).
+   Partly built on a local branch stacked on pull request 1019 (`docs/design/grindstones.md`, smoke step `smoke_grindstone`); its pull request opens once 1019 merges; tuning numbers are questions in its own questions file.
 2. **Drive tiers and greasing:** lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
 3. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
 4. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).

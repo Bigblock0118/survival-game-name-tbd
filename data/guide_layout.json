@@ -314,6 +314,7 @@
 				"power",
 				"drive_parts",
 				"machines",
+				"grindstones",
 				"moving_things"
 			]
 		},
@@ -679,6 +680,7 @@
 		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
 		"drive_parts": "Crown gears and upright shafts, the flywheel, the full-bin trip, leather belts and the treadwheel.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
+		"grindstones": "The treadle and powered grindstones that grind worn stone, bronze and iron edges keen.",
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"traders": "The walking traders who bring copper and salt, and when to meet them.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
