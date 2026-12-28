@@ -846,6 +846,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				hs.append(str(stg3[0]))
 			if not hs.has(str(d["hidden_stage"])) or (d.get("months", {}) as Dictionary).has(str(d["hidden_stage"])):
 				errors.append("%s: hidden_stage must be one of its stages, one without months" % w)
+		if d.has("hidden_months") and (typeof(d["hidden_months"]) != TYPE_ARRAY or (d["hidden_months"] as Array).size() != 2):
+			errors.append("%s: hidden_months must be [first, last]" % w)
 		if d.has("dig") and not ["loosen", "cut"].has(str(d["dig"].get("with", "loosen"))):
 			errors.append("%s: dig 'with' must be loosen (digging tools) or cut (axes, sharp edges)" % w)
 		var dens_lo := -0.001 if str(d.get("where", "")) == "farmed" else 0.0   # farmed stands are never generated: density 0

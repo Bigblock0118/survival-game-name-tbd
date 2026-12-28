@@ -64,6 +64,8 @@ static func seed_plants(a: GameAuthority, hours: float) -> int:
 			var sp: Dictionary = GameData.plant(e["species"]).get("spread", {})
 			if sp.is_empty() or bool(e.get("crop", false)) or Gathering.plant_picked(e) or not PlantGrowth.ready(e, a.clock.hours):
 				continue
+			if e.has("spring_only") and Mushrooms.hidden(e, a.clock.hours):
+				continue
 			parents.append(e)
 	if a.players.size() > 1:
 		parents.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["id"]) < int(y["id"]))
@@ -82,6 +84,8 @@ static func seed_plants(a: GameAuthority, hours: float) -> int:
 		var n := Gathering.make_plant(e["species"], at)
 		n["sown_h"] = a.clock.hours
 		n["spread_born"] = true
+		if e.has("spring_only"):
+			n["spring_only"] = true
 		a.entities.add(n)
 		made += 1
 	return made
