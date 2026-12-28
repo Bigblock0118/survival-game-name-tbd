@@ -141,7 +141,7 @@
     "ore_chance": 0.1,
     "ore_keep": {"copper_ore": 1.0},
     "rocks": {"chert": "limestone", "flint_band": "chalk"},
-    "ores": {"copper_ore": "copper_ore", "coal": "coal"},
+    "ores": {"copper_ore": "copper_ore", "grey_copper_ore": "grey_copper_ore", "coal": "coal"},
     "unmarked": ["hematite_ore", "limonite_ore"],
     "erratics": {"classes": [
       {"share": 0.5, "radius": [0.8, 1.5], "tall": [1.0, 2.0]},
@@ -719,6 +719,7 @@
     {"id": "bone", "on": ["item:bone"], "with": [["hammerstone"]], "text": "Cracked with a stone, this would give marrow and splinters to grind into an awl or a needle."},
     {"id": "clay_pot_sherds", "on": ["item:clay_pot", "item:clay_bowl"], "with": [["hammerstone"]], "text": "If I needed grit for fireclay, this would knock apart into sherds on a flat stone."},
     {"id": "potsherd", "on": ["item:potsherd"], "with": [], "text": "Fired clay never softens again. Pounded to grit in a mortar, it would stiffen fresh clay against great heat."},
+    {"id": "grey_ore", "on": ["item:grey_copper_ore", "block:grey_copper_ore"], "with": [], "text": "Steel-grey and glinting beside the green ore, smelling of garlic where struck. It might melt into a different metal."},
     {"id": "copper_ore", "on": ["item:copper_ore", "block:copper_ore"], "with": [], "text": "Green-stained stone, heavy for its size. Crushed on a rock, the greenest bits could be picked out."},
     {"id": "malachite", "on": ["item:malachite_grains", "item:picked_ore"], "with": [], "text": "Green and heavy. Enough of it, in a fire far hotter than wood gives, might run out as metal."},
     {"id": "hematite_ore", "on": ["item:hematite_ore", "block:hematite_ore"], "with": [], "text": "Red-grey, far heavier than the rock round it, glinting like dull metal. Something is locked in this stone."},

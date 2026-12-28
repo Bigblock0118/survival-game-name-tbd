@@ -147,8 +147,8 @@ Strike      left mouse on an animal in reach: a club, throwing stick
 Thrust      left mouse with a spear, leister or harpoon: jab where
             you look, further than a club reaches; a thrust at a
             sprint hits harder but takes longer to recover from
-Throw       right mouse with a throwing stick or spear (pick it up
-            again where it lands)
+Throw       right mouse with a throwing stick or spear: hold to
+            keep it drawn back, let go to throw (pick it up again)
 Shoot       right mouse with a bow or spear-thrower; carry arrows or
             darts. The bow needs the off-hand empty
 Butcher     hold left mouse on a carcass with a flake, knife, scraper
