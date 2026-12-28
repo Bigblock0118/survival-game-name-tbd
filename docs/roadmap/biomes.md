@@ -176,7 +176,7 @@ Chosen by what the coast is made of, once Kyle's sea exists (see above).
 
 - **Looks:** sparse shrubs and bare ground, dry closed lakes turned to salt flats (the basins already end in closed lakes).
 - **Resources:** salt, gypsum for plaster, flint in desert pavement.
-- **Hazards:** heat and thirst above all (body heat will run hot too, not built yet: question 2503 (a)).
+- **Hazards:** heat and thirst above all (body heat running hot is a first draft on main, pull request 652; desert heat hazard waits on the desert biome, question 2503 (a)).
 - **Ties into:** salt, drainage basins, water carriers, plaster and lime.
 - **Art and data:** dry ground looks, shrubs, a dry lake surface; needs heat first.
 
@@ -247,5 +247,5 @@ Every question the moor and tin smelting need is answered (2500 to 2502, 2506, 2
 Kyle builds them (Block, 2026-12-23), alongside his rivers to the sea.
 Suggested order for whoever builds: art previews of the moor plants, heath ground, peat and tin stone for Block (field guide pictures and new art are shown to Block first, `CLAUDE.md`), then a world generation branch for the granite moor (dome, tors, soil, plants, peat, stream tin), then a metal branch for tin smelting in the shaft furnace.
 Still open for later biomes: questions 2503, 2504, 2507 and 2508; the shore types are Kyle's to plan with his sea.
-Question 2505 was answered by Kyle (2026-12-23): tides, the sea one surface rising and falling with the moon's cycle; not built yet (`docs/roadmap/ocean-and-coasts.md`).
+Question 2505 was answered by Kyle (2026-12-23): tides, the sea one surface rising and falling with the moon's cycle; first draft on main (pull request 937, `docs/roadmap/ocean-and-coasts.md`).
 The hooks a shore biome needs are on main (pull request 519): `Basins.SEA_LEVEL`, the distance to the shore (`Sea.shore_dist`, `Basins.sea_dist`), and sea water drawn as weak brine (`Salt.strength_at`).

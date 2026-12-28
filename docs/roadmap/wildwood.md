@@ -39,7 +39,7 @@ Kyle saw the previews, played it in the test copy on his PC and had the leaf lit
   First draft on main (pull request 766); `docs/design/wildwood.md`.
 - **Beech nut oil (decided by Block, question 3305 (a), 2026-12-24):** beech nuts stay good raw, and three of them press into lamp oil in the screw press, with no cake.
   First draft on main (pull request 904); `docs/design/juicing.md`.
-- **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302), a spring carpet (3304), aurochs horns and calves (3443, 3444).
+- **Not built yet:** the wild cat and raised boar and red deer stocks (question 3302), a spring carpet (3304), and a use for aurochs horns (3443); aurochs calves and the horn item are on main (pull request 839).
 
 ## Clashes to line up
 
