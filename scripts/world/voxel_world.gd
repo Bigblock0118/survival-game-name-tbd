@@ -69,7 +69,7 @@ var erratics := {}
 var gen: WorldGenerator = null
 var filling_dams := {}   # chunk column -> {pool id: upstream seed}, independent of column storage
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
-var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
+var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills (a head below 0 is not read yet: `spill_info`)
 var flow_version := 0  # bumped by mark_flow_changed
 var dam_seeds: Array = []   # Vector2i upstream water columns of beaver dams just laid, for Dams to fill their pools
 var _region_queue: Array[Vector2i] = []   # regions to make in the background, nearest first (step_regions)
@@ -742,8 +742,16 @@ func spill_at(x: int, z: int) -> float:
 ## 1, head of fall in metres, water over it in m^3/s, or -1 for a waterfall:
 ## the river's own), zero where none.
 func spill_info(x: int, z: int) -> Vector3:
-	var s = spills.get(Vector2i(x, z), falls.get(Vector2i(x, z)))
-	return Vector3.ZERO if s == null else s
+	var k := Vector2i(x, z)
+	var s = spills.get(k)
+	if s == null:
+		s = falls.get(k)
+		return Vector3.ZERO if s == null else s
+	var v: Vector3 = s
+	if v.y < 0.0:   # the head not read yet: the spill was set on land not filled then (`Dams._set_spill`)
+		v.y = Dams.head_at(self, k, int(-v.y) - 1)
+		spills[k] = v
+	return v
 
 
 ## The water at these block columns changed (a pool rose, fell or spills).
