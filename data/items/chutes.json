@@ -1,0 +1,17 @@
+{
+	"_about": "Hoppers, chutes and the sorting gate: moving things between stores and machines, step 1 of automation (asked for by Block, 2026-12-28; questions 100801 to 100804; Chutes, docs/design/chutes.md). Made from planks with stone tools (question 100803 (a)).",
+	"items": {
+		"plank_chute": {"name": "Chute", "category": "part", "stage": "refined", "weight": 5.0, "stack": 4,
+			"_about": "A block-long plank trough on two trestles, falling from its high end to its low end. What goes in at the high end, from a hopper, a machine behind it, another chute or by hand, slides out of the low end onto the next thing: a machine, a mill, a basket or box, a hopper, or another chute (Chutes).",
+			"parts": [{"role": "vessel_wall", "label": "Trough", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.62, 0.5, 0.34]}},
+		"plank_hopper": {"name": "Hopper", "category": "part", "stage": "refined", "weight": 12.0, "stack": 1, "hopper_slots": 6,
+			"_about": "A square plank box on four legs narrowing to a spout (Chutes). Right-click things into it and it lets them down its spout, as fast as there is room, into whatever stands on the block in front; with its back against a machine or mill it also takes in what that machine makes. hopper_slots: how many stacks it holds.",
+			"parts": [{"role": "vessel_wall", "label": "Box", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.62, 0.5, 0.34]}},
+		"sorting_gate": {"name": "Sorting gate", "category": "part", "stage": "refined", "weight": 6.0, "stack": 4,
+			"_about": "A chute with a hinged flap and a side trough (Block, question 100804 (a)). Right-click a thing onto it to hang it on the gate's peg: that thing runs straight on, everything else goes out of the side trough (Chutes).",
+			"parts": [{"role": "vessel_wall", "label": "Trough", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.62, 0.5, 0.34]}}
+	}
+}
