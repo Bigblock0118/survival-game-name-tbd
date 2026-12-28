@@ -194,6 +194,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	Footsteps.validate(db["sound"], errors)
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
 	DataRefs.new().validate(db, errors, Settlements.data())
+	Guard.validate(db, errors)   # shields and armour (Kyle, 2026-12-28)
 	Pvp.validate(db["survival"], errors)   # PvP numbers (Kyle, 2026-12-28)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
@@ -847,8 +848,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 	for sp in species:
 		var d: Dictionary = species[sp]
 		var w := "plants.json %s" % sp
-		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop_edge", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed", "moor_taiga", "taiga", "taiga_wet"].has(d.get("where", "")):
-			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop_edge|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed|moor_taiga|taiga|taiga_wet" % w)
+		if str(d.get("name", "")) == "" or not ["valley", "meadow", "stream_edge", "bank", "forest", "under_oak", "under_birch", "under_beech", "under_crab_apple", "under_wild_cherry", "outcrop", "marsh", "moor", "moor_wet", "sea_beach", "sea_edge", "sea_flats", "sea_sand", "sea_gravel", "floodplain", "stump", "bog", "bog_pool", "fen", "sea_island", "sea_meadow", "sea_oyster", "sea_reef", "sea_rocks", "farmed", "moor_taiga", "taiga", "taiga_wet"].has(d.get("where", "")):
+			errors.append("%s: needs a name and where valley|meadow|stream_edge|bank|forest|under_oak|under_birch|under_beech|under_crab_apple|under_wild_cherry|outcrop|marsh|moor|moor_wet|sea_beach|sea_edge|sea_flats|sea_sand|sea_gravel|floodplain|stump|bog|bog_pool|fen|sea_island|sea_meadow|sea_oyster|sea_reef|sea_rocks|farmed|moor_taiga|taiga|taiga_wet" % w)
 		if d.has("hidden_stage"):
 			var hs := []
 			for stg3 in d.get("stages", []):
@@ -875,6 +876,9 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				errors.append("%s: height_m [min, max] needs 0 < min <= max" % w)
 		elif float(hm) <= 0.0:
 			errors.append("%s: height_m (how tall its sprite stands) must be above 0" % w)
+		var box = d.get("box_m")
+		if box != null and (not box is Array or (box as Array).size() != 2 or float(box[0]) <= 0.0 or float(box[0]) > 1.0 or float(box[1]) <= 0.0):
+			errors.append("%s: box_m (the box it is aimed at by) must be [across, up to 1, tall], above 0" % w)
 		# Growth stages and clumps (PlantGrowth, PlantPlacement).
 		var last := -1.0
 		for stg in d.get("stages", []):

@@ -869,7 +869,8 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 		if frame > 0.0:
 			var ms := 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
 			var k := frame * ms / 0.6   # sprite quads are 0.6 m
-			return [_tide_leaned(e, Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k)), p, frame * ms * 0.5, yaw, frame * ms),
+			var hs := _one_look_height(e, hours)
+			return [_tide_leaned(e, Basis(Vector3.UP, yaw).scaled(Vector3(k, k * hs, k)), p, frame * ms * hs * 0.5, yaw, frame * ms * hs),
 				Color(col.r, col.g, col.b), Color(float(layer0), 1.0, 1.0, 0.0)]
 		var hm := PlantGrowth.height(e, hours)   # sprite quads are 0.6 m
 		var w := sqrt(hm / 0.6) * (0.9 + 0.2 * PlantGrowth.stand_hash(e, 9))
@@ -884,6 +885,16 @@ func _plant_instance(e: Dictionary, p: Vector3, yaw: float) -> Array:
 		pb0 = pb0.scaled(Vector3(0.8, 0.35, 0.8))
 		col = col.lerp(Color(0.45, 0.4, 0.28), 0.5)
 	return [Transform3D(pb0, p + Vector3(0, hm0 * (0.175 if picked else 0.5), 0)), col, tex_data("plant." + sp, 1)]
+
+
+## How much of its full height a plant with one look at every stage (sphagnum's
+## moss cushion) is drawn at now: low while picked,
+## its near model and its far sprite alike. 1 for a species with stages, whose
+## looks show their own height.
+static func _one_look_height(e: Dictionary, hours: float) -> float:
+	if GameData.plant(str(e.get("species", ""))).has("stages"):
+		return 1.0
+	return clampf(PlantGrowth.height(e, hours) / maxf(PlantGrowth.full_height(e), 0.01), 0.3, 1.0)
 
 
 ## How tall (metres) model `mp` stands drawn with transform xf: its mesh's
@@ -1090,11 +1101,7 @@ func _scatter_model_xf(e: Dictionary, pair: Array[String]) -> Transform3D:
 	var hs := 1.0
 	if e["type"] == "plant":
 		ms = 0.92 + 0.16 * PlantGrowth.stand_hash(e, 9)
-		# A species with one look at every stage (sphagnum's moss cushion) is
-		# drawn at its height now, low while picked, like its sprite.
-		if not GameData.plant(str(e.get("species", ""))).has("stages"):
-			var hours := clock.hours if clock != null else GameClock.START_HOUR
-			hs = clampf(PlantGrowth.height(e, hours) / maxf(PlantGrowth.full_height(e), 0.01), 0.3, 1.0)
+		hs = _one_look_height(e, clock.hours if clock != null else GameClock.START_HOUR)
 	var b := Basis(Vector3.UP, yaw).scaled(Vector3(ms, ms * hs, ms))
 	var at := p
 	if e["type"] == "item":
@@ -1428,6 +1435,7 @@ static func prewarm_models() -> void:
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
 		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
+	AimShapes.prewarm()   # every animal's hit shape
 	VoxelTrees.prewarm()   # the far pictures of the voxel trees
 	FireModels.prewarm()   # the campfire's stages and its flame, smoke and spark pictures (the bug hunt, 2026-12-24)
 
