@@ -50,7 +50,7 @@ func show_step(line: String, card: Dictionary, number: int, total: int, more: St
 	var skip := _words(head, 11, Color(1, 1, 1, 0.45), ("%d/%d  H skips" % [number, total]) if total > 0 else "H skips")
 	skip.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_pictures(card.get("pics", []))
-	for k in card.get("keys", []):
+	for k: Array in card.get("keys", []):
 		_key_row(str(k[0]), str(k[1]))
 	_words(self, 13, BODY, PadPrompts.words(body(line)))
 	if more != "":
@@ -87,7 +87,7 @@ func _pictures(pics: Array) -> void:
 	if pics.is_empty():
 		return
 	var row := _row(6)
-	for p in pics:
+	for p: Dictionary in pics:
 		if p.has("then"):
 			var arrow := _words(row, 18, Color(1, 1, 1, 0.5), "→")
 			arrow.autowrap_mode = TextServer.AUTOWRAP_OFF

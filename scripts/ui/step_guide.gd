@@ -134,7 +134,7 @@ func update(id: String, f: Dictionary, inv: Dictionary) -> String:
 
 ## True when any count went up.
 static func gained(before: Dictionary, now: Dictionary) -> bool:
-	for k in now:
+	for k: String in now:
 		if int(now[k]) > int(before.get(k, 0)):
 			return true
 	return false
