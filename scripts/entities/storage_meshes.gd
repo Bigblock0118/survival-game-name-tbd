@@ -125,6 +125,8 @@ static func _snow(e: Dictionary, root: Node3D) -> void:
 	var snow := MeshInstance3D.new()
 	snow.name = "Snow"
 	snow.mesh = StoreVoxels.snow_bank(level, half.x, half.y)
+	if Storage.is_pit(e):
+		snow.position.y = 0.04   # on the lining (PieceMeshes.store_mesh), not through it
 	root.add_child(snow)
 
 

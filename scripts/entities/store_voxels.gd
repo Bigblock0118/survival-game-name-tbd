@@ -155,8 +155,8 @@ static func _snow_bank(level: int, hx: float, hz: float) -> Mesh:
 			var out := maxf(px - hx, pz - hz)   # metres beyond the store's side
 			if out < 0.0 or out > SNOW_BANK:
 				continue
-			var h := absi((x * 73856093) ^ (z * 19349663))
-			var top := maxi(1, roundi(tall * (1.0 - 0.6 * out / SNOW_BANK)) - h % 2)
+			var dip := 1 if absi(hash(Vector2i(x, z))) % 3 == 0 else 0   # an uneven top, not a checker
+			var top := maxi(1, roundi(tall * (1.0 - 0.6 * out / SNOW_BANK)) - dip)
 			for y in top:
 				g.put(Vector3i(x, y, z), SNOW)
 	return g.mesh()
