@@ -23,4 +23,4 @@ Block reported from test build 6: "beaver dams make the water spread", with a sc
 
 ## Save version
 
-What the seed generates changes (beaver dam blocks), so the branch bumps `SaveSystem.VERSION` and rewrites `tests/golden/generation.txt` in its last merge of main.
+What the seed generates changes (beaver dam blocks), so the branch bumps `SaveSystem.VERSION` to 111 (main was at 110) and rewrites `tests/golden/generation.txt`.
