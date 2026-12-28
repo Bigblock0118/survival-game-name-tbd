@@ -78,6 +78,7 @@ var _e_bed := Vector3i.ZERO
 ## nothing to do, no room): nothing more is sent until it is pressed again
 ## (HeldStop; vault task T-0137).
 var held_stop := HeldStop.new()
+var throw_windup := ThrowWindup.new()   # the spear drawn back while right click is held
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
 var _climb_sent := -1    # climbing as last told the authority (-1: not yet)
@@ -950,6 +951,7 @@ func _process_step(delta: float) -> void:
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
 	_update_target()
+	throw_windup.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
 	_step_e_hold(delta)
 	_step_e_pump(delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
@@ -1624,6 +1626,8 @@ func _place() -> void:
 			feedback.play_motion("place", 0.3)
 			acted.emit("request_place", ra, target)
 		return
+	if st != null and Hunting.can_throw(st["item"]) and not into and throw_windup.start(self, st):
+		return   # the arm goes back; it flies when right click is let go (ThrowWindup)
 	if st != null and (Hunting.can_throw(st["item"]) or Hunting.can_shoot(st["item"])) and not into:
 		# Right-click a throwing stick or spear: throw it where you look; a bow
 		# or spear-thrower shoots an arrow or dart.

@@ -19,6 +19,7 @@ const FORWARDED := {
 	"request_chat": [TYPE_STRING],
 	"request_swing": [TYPE_DICTIONARY],
 	"request_throw": [TYPE_VECTOR3],
+	"request_throw_ready": [TYPE_BOOL],
 	"request_thrust": [TYPE_VECTOR3],
 	"request_haul_line": [],
 	"request_scoop": [TYPE_DICTIONARY],
@@ -244,6 +245,10 @@ func request_set_look(_pid: int, look: Dictionary) -> Dictionary:
 
 func request_swing(_pid: int, target: Dictionary) -> Dictionary:
 	return _send("request_swing", [target])
+
+
+func request_throw_ready(_pid: int, on: bool) -> Dictionary:
+	return _send("request_throw_ready", [on], {"action": "throw_ready", "on": on})
 
 
 func request_throw(_pid: int, dir: Vector3) -> Dictionary:
