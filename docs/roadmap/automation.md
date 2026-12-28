@@ -7,7 +7,7 @@ Block asked (2026-12-28): "we need more machines and mechanical components to ad
 This is the "Kinetics and automation" line in `later-ages.md`, started now.
 It extends the mills (`mills.md`) and mechanical power (`mechanical-power.md`) rather than starting a second power system: every new piece joins the same drive networks (`DriveTrain`), and every new machine is a `Machines` kind that works the same items as a hand job (`docs/roadmap/feature-expansion.md`, "Mechanical power and manufacturing").
 
-Nothing here is decided yet: the parts below are a proposal, and the choices are open questions in `docs/questions/` until Block or Kyle answer them.
+Block answered every question of this plan on cards (2026-12-28); what each answer decided is marked below.
 
 ## What is built already
 
@@ -26,12 +26,14 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 - **Chute:** a sloping plank trough; things put in its top slide to its foot, one chute into the next.
 - **Hopper:** a funnel box that holds a few stacks and lets them down into whatever stands under its spout: a machine's hopper, a chute, a basket or box.
 - **Sorting gate (decided: Block, question 100804 (a), 2026-12-28):** a gate on a chute, set to one item by right-clicking that item onto it: that item goes one way, everything else the other.
-- **Machine outlets:** a machine with a chute, hopper or set-down store at its outlet side drops what it makes into it instead of keeping it for E.
+- **Machine outlets:** a hopper with its back against a machine or mill, or a chute with its high end against one, takes what that machine makes and sends it on, instead of it waiting for E.
 - **Belt conveyor:** a powered leather or cloth belt over wooden rollers that carries things level or up a gentle slope.
 - **Bucket elevator:** a powered chain or belt of small buckets that lifts things straight up between floors.
 - **Decided:** chutes and hoppers are made from planks with stone tools; the belt conveyor and bucket elevator need copper (Block, question 100803 (a), 2026-12-28).
 - **Decided:** things move a batch at a time between stores, with a few items drawn sliding or riding while something is moving, not every item as its own object (Block, question 100802 (a), 2026-12-28).
 - Kept cheap like the machines: moved only in the curing pass near players, a batch at a time, and caught up when a player returns.
+- **Decided:** the art for all five pieces (previews/automation/moving_things_v1.png): "the art looks good" (Block, 2026-12-28).
+- Built as `docs/design/chutes.md` describes: the conveyor and elevator are machine kinds on a mill's drive; the elevator lets things off two blocks up.
 
 ### Step 2: mechanical parts
 
@@ -58,4 +60,5 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 ## Status
 
 - Every question (100801 to 100807, `docs/questions/q100800-automation.md`) answered by Block on cards (2026-12-28).
-- Step 1 (moving things) is being built on draft pull request 1008; nothing built on main yet.
+- Step 1 (moving things): hoppers, chutes, the sorting gate, machine outlets, the belt conveyor and the bucket elevator built on draft pull request 1008 (`docs/design/chutes.md`, smoke step `smoke_chutes`), with their field guide page; next: the full test run, then it is marked ready.
+- Steps 2 and 3 not started; each comes as its own pull request, with art previews first.
