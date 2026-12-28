@@ -41,18 +41,27 @@ static func run(t) -> void:
 	var ev := Shelters.evaluate(w, Vector3(c.x + 0.5, f, c.z + 0.5))
 	t.check(str(ev.get("class", "")) in ["shelter", "solid_shelter"],
 		"a sod ring with a doorway and a sod roof is a shelter without a door (%s)" % str(ev.get("class", "")))
-	# Cut-stone blocks: the walls stand, but the middle of the roof has nothing under it.
+	# Cut-stone blocks: a ring of walls two blocks out, a roof ring on it.
+	# A roof block beside it reaches one block (stone), so the next ring is fine
+	# but the middle, two blocks from the nearest wall, still needs a beam
+	# (Block, 2026-12-28, question 114701: crafted blocks reach past what holds them).
 	_flatten(w, site)
 	a.settle_all()
 	t._clear_inv()
-	for r in RING:
+	var ring2: Array = []
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			if maxi(absi(dx), absi(dz)) == 2:
+				ring2.append(Vector3i(dx, 0, dz))
+	for r in ring2:
 		_put(t, a, w, "stone_block", Vector3i(c.x + r.x, f, c.z + r.z))
-	for dx in range(-1, 2):
-		for dz in range(-1, 2):
-			if dx != 0 or dz != 0:
-				_put(t, a, w, "stone_block", Vector3i(c.x + dx, f + 1, c.z + dz))
+	for r in ring2:
+		_put(t, a, w, "stone_block", Vector3i(c.x + r.x, f + 1, c.z + r.z))
+	for r in RING:
+		t.check(_put(t, a, w, "stone_block", Vector3i(c.x + r.x, f + 1, c.z + r.z)),
+			"a cut-stone roof block one block past a wall places without a beam %s" % str(r))
 	var why := _why(t, a, w, "stone_block", Vector3i(c.x, f + 1, c.z))
-	t.check(why.contains("lay a hewn beam"), "a cut-stone block over an empty gap says to lay a beam across (%s)" % why)
+	t.check(why.contains("lay a hewn beam"), "a cut-stone block two blocks from any wall says to lay a beam across (%s)" % why)
 	# A building block says what it is for on the right-click line.
 	for item in ["sod_block", "dirt_block", "stone_block", "log_block", "plank_block", "brick_block", "mud_brick_block", "wattle_daub_block"]:
 		t.check(str(GameData.item(item).get("place_hint", "")) != "", "%s carries a place hint" % item)

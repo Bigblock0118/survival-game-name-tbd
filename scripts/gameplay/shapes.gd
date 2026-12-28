@@ -182,7 +182,11 @@ static func plan(a: GameAuthority, pid: int, item: String, target: Dictionary, w
 	if not supported(world, b, s):
 		if world.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR:
 			# Nothing below at all: a gap in a wall top or a roof. Say what spans it.
-			out["why"] = "%s needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." % ItemDefs.item_name(item)
+			var reach := hang_reach(s)
+			if reach > 0:
+				out["why"] = "%s reaches only %s past a wall or post. To roof a wider gap, lay a hewn beam across it first." % [ItemDefs.item_name(item), Units.length(float(reach), 0)]
+			else:
+				out["why"] = "%s needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." % ItemDefs.item_name(item)
 		else:
 			out["why"] = "%s needs solid ground or a post under it." % ItemDefs.item_name(item)
 		return out
@@ -487,6 +491,14 @@ static func supported(world: VoxelWorld, b: Vector3i, s := -1, heavy := false) -
 		return true
 	if s < 0:
 		s = world.get_block(b.x, b.y, b.z)
+	if stands_on(world, b, s, heavy):
+		return true
+	return hangs_from_side(world, b, s)
+
+
+## Does the piece in block b stand on solid ground, a wall or a post directly
+## under it (a stalactite hangs from the solid above instead)?
+static func stands_on(world: VoxelWorld, b: Vector3i, s: int, heavy := false) -> bool:
 	if VoxelDefs.hangs(s):
 		return VoxelDefs.solid(world.get_block(b.x, b.y + 1, b.z))   # a stalactite (caves)
 	var below := world.get_block(b.x, b.y - 1, b.z)
@@ -499,6 +511,32 @@ static func supported(world: VoxelWorld, b: Vector3i, s := -1, heavy := false) -
 	if heavy and VoxelDefs.light_only(below):
 		return false
 	return VoxelDefs.solid(below) or VoxelDefs.carries(below)
+
+
+## How many blocks a crafted wall, roof or floor block reaches out over a gap
+## from a block that stands (data/survival.json "building"); 0 for the rest.
+static func hang_reach(s: int) -> int:
+	var table: Dictionary = GameData.survival_cfg("building").get("hang_reach", {})
+	return int(table.get(BlockRegistry.type_name(s), 0))
+
+
+## Is the piece in block b held from the side (Block, 2026-12-28)? Along a row
+## of blocks at its own height, a block that itself stands on something is
+## within `hang_reach` blocks and nothing but blocks lies between: a lid, a
+## lintel over a doorway, a short overhang. The row ends at the first air.
+static func hangs_from_side(world: VoxelWorld, b: Vector3i, s: int) -> bool:
+	var reach := hang_reach(s)
+	if reach <= 0:
+		return false
+	for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]:
+		for k in range(1, reach + 1):
+			var n: Vector3i = b + d * k
+			var ns := world.get_block(n.x, n.y, n.z)
+			if ns == VoxelDefs.AIR or not (VoxelDefs.solid(ns) or VoxelDefs.carries(ns)):
+				break
+			if stands_on(world, n, ns):
+				return true
+	return false
 
 
 ## Settling wave hook: cell c changed or was disturbed. If it is part of a
