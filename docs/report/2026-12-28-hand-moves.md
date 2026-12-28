@@ -11,6 +11,11 @@ Built to his answers to questions 109101 to 109103; the plan is [`docs/roadmap/h
 - A wrap done out of turn sits loose and lowers the quality a little; no piece is ever lost by it.
 - From skill 20 a stroke covers two places and from 55 three.
 
+## Measured
+
+Played through in the real game with mouse and key events: stake 3.3 s (3.5 s with the held button before), snare 4.2 (4.4), fire drill from two sticks 7.3 (7.7), pitch torch 7.7 (7.0).
+That run also showed the crosshair box lying over the piece, so while a piece is worked the box is short and sits just above the hotbar.
+
 ## Choices that are mine, not Block's
 
 - Which looks have to be done in order (winding, rolling, bending, the noose).

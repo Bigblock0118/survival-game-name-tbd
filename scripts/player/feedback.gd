@@ -449,7 +449,7 @@ func _pose_join(delta: float) -> void:
 	if _tool_root == null or _off_root == null:
 		return
 	_join_hold = maxf(0.0, _join_hold - delta)
-	var want := 1.0 if _join_hold > 0.0 else 0.0
+	var want := 1.0 if _join_hold > 0.0 or _joint else 0.0   # held up: also through a long frame
 	if want == 0.0 and _join == 0.0:
 		return
 	var c := FpHands.join_cfg()

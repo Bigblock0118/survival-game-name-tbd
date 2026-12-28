@@ -40,6 +40,13 @@ To move another recipe over, add its entry; a stage that needs a new look adds i
 - Saves: a piece begun before this keeps its hits, counted from the first spot on, so the save version is unchanged.
 - Co-op: spots live on the workpiece, so everyone sees each place change; a stroke at a spot a friend just did is refused and the sweep goes on.
 
+- The crosshair box is short and sits just above the hotbar while a piece is worked (`HandMoveHints`, `HUD.target_bottom`), beside the messages on a small window, so it never covers the piece.
+  It names the stage, what to do, and how many places are loose so far.
+
+## Measured
+
+Played in the real game with mouse and key events turning at most 3 radians a second, against the time the held button took: stake 3.3 s (3.5), snare 4.2 s (4.4), fire drill from two sticks 7.3 s (7.7), pitch torch 7.7 s (7.0).
+
 ## Tests
 
 `tests/smoke_hand_moves.gd`: the rules, that every listed recipe has its spots and marks and changes with every stroke, a stake on the ground and an axe in the hands.

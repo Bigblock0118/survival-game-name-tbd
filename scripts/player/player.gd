@@ -1241,6 +1241,7 @@ func _update_target() -> void:
 		if not _ghost.is_empty():
 			key += ":" + str(_ghost["sig"])   # redrawn when where it goes, or whether it can, changes
 	var hk := "" if st == null else str(st["item"]) + ":" + str(Inventory.count_item(authority.inventory(player_id), str(st["item"])))
+	_highlight.visible = not hand_join.working()   # no outline on the ground behind a piece held up
 	if _highlight.position != -WorldOrigin.at():
 		_highlight.position = -WorldOrigin.at()   # the floating origin moved under an outline that stays as it is
 	if key != _last_hl_key or hk != _held_key:

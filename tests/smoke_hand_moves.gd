@@ -184,7 +184,12 @@ static func _hands(t) -> void:
 	inv["offhand"][0] = _stack("cordage", 55.0)
 	p = HandAssembly.moving_piece(a, 1)
 	t.check(int(p["stage"]) == 3 and int(p["n"]) == 5 and p["worked"] == [0, 1], "with cordage it is bound, the glue left out (%s)" % str(p))
-	for k in [0, 1, 3, 2, 4]:
+	for k in [0, 1, 3]:
+		_work(t, a, k)
+	var box := HandMoveHints.hands(HandAssembly.moving_piece(a, 1))
+	t.check(str(box[0]).contains("step 4 of 4") and str(box[1]).contains("1 loose") and (box[2] as Array).size() == 1,
+		"the box over the hands is short and tells of the loose wrap (%s)" % str(box))
+	for k in [2, 4]:
 		r = _work(t, a, k)
 	t.check(r.get("completed", false) and str(r["output"]["item"]) == "hafted_stone_axe", "five turns of cord finish the axe (%s)" % str(r.get("reason", "")))
 	t._clear_inv()

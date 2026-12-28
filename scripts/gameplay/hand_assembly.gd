@@ -588,11 +588,13 @@ static func moving_piece(a: GameAuthority, pid: int) -> Dictionary:
 	var inv := a.inventory(pid)
 	var out := {"recipe": rid, "stage": int(cur["index"]), "hits": here, "n": n, "id": 0,
 		"spots": HandMoves.done(j if mine else {}, here, n), "tool": str((cur["tool"] as Dictionary).get("item", ""))}
+	var rough := int(j.get("rough", 0)) if mine else 0
 	var pa := _piece_addr(a, pid)
 	var worked := []
 	var taken := {}
 	if pa != "":
 		var wp: Dictionary = Inventory.get_slot(inv, pa)["piece"]["wp"]
+		rough += int(wp.get("rough", 0))
 		out["src"] = wp["src"]
 		worked.append_array(wp.get("worked", []))
 		taken = (wp.get("taken", {}) as Dictionary).duplicate()
@@ -610,6 +612,7 @@ static func moving_piece(a: GameAuthority, pid: int) -> Dictionary:
 			taken[str(st["item"])] = [st]
 	out["worked"] = worked
 	out["taken"] = taken
+	out["rough"] = rough
 	return out
 
 

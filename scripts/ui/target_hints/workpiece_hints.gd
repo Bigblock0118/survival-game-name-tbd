@@ -48,9 +48,10 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			elif miss != "":
 				b.acts.append(["Hold LMB", "%s: needs %s" % [sg["verb"], miss], false])
 			else:
-				b.acts.append(["Hold LMB", str(sg["verb"]), true])
 				if HandMoves.applies(e):
-					b.info += "\n%s." % HandMoves.stage_look(e)["hint"]   # worked place by place (question 109101)
+					b.early = HandMoveHints.ground(e)   # worked place by place (question 109101)
+					return
+				b.acts.append(["Hold LMB", str(sg["verb"]), true])
 			b.acts.append(["E", "What to make  ·  take it apart", true])
 
 
