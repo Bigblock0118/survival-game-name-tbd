@@ -209,7 +209,7 @@
 			"look": {"shape": "rod", "color": [0.55, 0.42, 0.28]}},
 		"billet": {"name": "Raw timber", "category": "material", "stage": "raw", "weight": 3.0, "stack": 16,
 			"tamp": {"swing": 0.9, "power": 0.35},
-			"saws_into": {"item": "plank", "count": 4, "takes": 1},
+			"saws_into": {"item": "plank", "count": 4, "takes": 1, "also": {"sawdust": 1}},
 			"parts": [{"role": "spade_blade", "label": "Wood", "weight": 1.0, "default": "oak", "default_condition": "green"}],
 			"look": {"shape": "log", "color": [0.6, 0.47, 0.3]}},
 		"wooden_post": {"name": "Wooden post", "category": "material", "stage": "basic", "weight": 2.5, "stack": 32, "places_shape": "POST",

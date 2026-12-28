@@ -69,6 +69,14 @@ static func find(world: VoxelWorld, em: EntityManager, eye: Vector3, dir: Vector
 	return best
 
 
+## How far along the line from `eye` a blow with `tool_id` goes before solid
+## ground stops it (its reach when nothing does).
+static func ground_stop(world: VoxelWorld, eye: Vector3, dir: Vector3, tool_id: String) -> float:
+	var rng := reach_m(tool_id)
+	var ground := VoxelRaycast.cast(world, eye, dir.normalized(), rng)
+	return float(ground["distance"]) if ground.get("hit", false) else rng
+
+
 ## The sprint thrust's numbers (question 911): min_mps, damage_mult, recover_mult.
 static func sprint_cfg() -> Dictionary:
 	return Hunting.cfg().get("sprint_thrust", {})
@@ -116,7 +124,15 @@ static func thrust(a: GameAuthority, pid: int, dir: Vector3) -> Dictionary:
 	var eye := a._eye(pid)
 	var f := find(a.world, a.entities, eye, dir, tool_id)
 	var res: Dictionary
-	if f.is_empty():
+	# PvP (Kyle, 2026-12-28): another player nearer on the line than any animal takes the blow.
+	var pf := Pvp.find(a, pid, eye, dir, float(f["distance"]) if not f.is_empty() else ground_stop(a.world, eye, dir, tool_id))
+	if not pf.is_empty():
+		var pmult := float(sprint_cfg().get("damage_mult", 1.0)) if sprint else 1.0
+		res = {"ok": true, "action": "strike"}
+		Pvp.hit(a, pid, int(pf["pid"]), Hunting.damage(tool_id, "strike", q) * pmult * Classes.mult(a, pid, "melee"), res)
+		a._wear_held(pid, tool_id, -1, res)
+		res["position"] = pf["at"]
+	elif f.is_empty():
 		res = {"ok": true, "missed": true, "position": eye + dir.normalized() * reach_m(tool_id)}
 	else:
 		var id: int = f["id"]

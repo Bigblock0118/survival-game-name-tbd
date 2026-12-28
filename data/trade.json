@@ -127,6 +127,12 @@
     "relight_h": 1.0,
     "wood": {"material": "birch", "condition": "seasoned"},
     "theft_min_h": 1.0,
+    "anger": {
+      "_doc": "Anger at a player who takes a band's camp apart (Block, 2026-12-28: taken down traders shacks should make them angry). hours: how long the mood lasts in game hours, during which the band will not trade with that player and its people stand and face them (As built until a playtest). settle_h: for this long after a theft, pieces that fall because a support was taken down are held against the thief too.",
+      "hours": 48.0,
+      "settle_h": 0.1,
+      "words": "They are furious: you tore down their camp."
+    },
     "mend_per_season": 1,
     "used_kinds": ["food", "fuel"],
     "keep_share": 0.5

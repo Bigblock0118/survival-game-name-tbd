@@ -9,6 +9,16 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 ## Plan
 
 - Success criteria: by night 3 a player can have a hafted tool, a fire that keeps going and an enclosed shelter. Night 1 is dangerous but fair.
+- **First outside playtest (decided by Block, 2026-12-28):** two or three pairs of people the developers know who have never seen the game play co-op with no help from the developers.
+  It should tell us whether a new pair reaches night 3 with a hafted tool, a fire still going and a closed shelter.
+  Public testing comes later.
+  Before anyone else gets a build (decided by Block, 2026-12-28), Block and Kyle play that exact build together to night 3 without the F6 menu, with no crash, desync, long freeze or vanishing items.
+  Two pairs play first and a third is held back (decided by Block, 2026-12-28): it passes when both reach night 3 with all three and no help, and otherwise what stopped them is fixed and the third pair plays the fixed build.
+  Each pair records their screen while talking to each other and sends the video and any F8 bug reports (decided by Block, 2026-12-28); the developers watch afterwards, not live, and then spend ten minutes asking what the pair thought they were meant to do next.
+  Getting connected is part of the test (decided by Block, 2026-12-28): a pair gets the download and one written page, and if they aren't connected after 15 minutes a developer steps in, logs it as its own finding, and the rest of their run still counts.
+  New features carry on until the first pair agrees to a date (decided by Block, 2026-12-28).
+  From that day Block's sessions take only bugs, crash reporting and half-built work until Block and Kyle pass their own run; Kyle chooses for Kyle's own work.
+  Block writes down three pairs and asks the first for a date a few weeks out by Sunday 2027-01-10 (decided by Block, 2026-12-28); Kyle can suggest names.
 - **A scripted run to night 3 in the smoke test (chosen by Block on a card, 2026-12-25: "A scripted run to night 3"; first draft on main, pull request 880):** `tests/smoke_night3_run.gd` (step `smoke_night3_run`) starts a new player with nothing and plays the opening through the game's own requests, using only what the world gives: stone tools, a hafted tool, a fire kept through a night and a closed shelter with a hurdle door hung in its doorway (the door: Block, question 88002, 2026-12-26; pull request 892), so a merge that breaks that road fails CI.
   It checks that the road works, not that a person finds it: the uncoached playtest of the night-3 criterion is still to be held.
   The test moves the player and counts the game time the work and the walking take; hunger, thirst, cold and weather are left out of this run.
