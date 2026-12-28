@@ -220,6 +220,8 @@ static func wear_firing(a: GameAuthority, e: Dictionary) -> String:
 	var cakes := int(sh.get("cakes", 0))
 	var metal := metal_in(sh)
 	e["furnace"].erase("shaft")
+	for ch in sh["charge"]:   # the ore it was charged with falls out unsmelted
+		a._spawn_item(Quality.make_stack(str(ch["item"]), 1), e["pos"] + Vector3(0.0, 0.05, -0.3))
 	for i in cakes:
 		a._spawn_item(_cake(float(sh.get("cake_q", 50.0)), metal), e["pos"] + Vector3(0.0, 0.05, 0.3))
 	return "The shaft has cracked apart after many firings.%s" % (("  The %s fall out into the ashes." % _ingots(metal, cakes)) if cakes > 0 else "")
