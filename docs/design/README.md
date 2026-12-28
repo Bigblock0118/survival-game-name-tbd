@@ -148,6 +148,7 @@ Systems, one file each:
 - [Trails in the snow, and grass under it](snow-trails.md): paths walkers press into deep snow and how they fill in (`SnowTrails`, `SnowTrailViews`), tall grass hidden and out of reach under deep snow (`TallGrass.buried`).
 - [Trees, tree shapes and felling](trees-and-felling.md): species, tree models and far views, notch-and-back-cut felling, logs and raw timber, felled stumps sending up coppice shoots a few seasons later (`StumpShoots`).
 - [Updraft kiln and lime](kiln-and-lime.md): the kiln built brick by brick round a fire pit, firing pots and burning limestone (`Kiln`, `KilnModels`), its sealed dome keeping rain off the fire (`Weather.covers_fire`), quicklime, putty, mortar, plaster and limewash, limewashed rooms (`LimeWash`), brick walls in lime mortar, dehairing hides with lime (`Liming`).
+- [Voxel trees](voxel-trees.md): every standing tree in 10 cm voxels in its natural shape (`VoxelTrees`), cell colours in the shader, a lighter copy and baked far views, seasons, cutting and falling, and the tools that cut them.
 - [Walls, doors and openings](walls-and-openings.md): facing, two-block pieces, doors, double doors and paired shutters (`hinge`), panels, seals and covers, piece models.
 - [Water containers, carriers, liquids and boiling](water-and-liquids.md): bark containers, boiling, hot stones, buckets, troughs, pouring, liquid kinds, broth, acorns, mortars.
 - [Water power, dams and beaver dams](water-power-and-dams.md): `WaterPower`, player dams and pools, beaver dams.

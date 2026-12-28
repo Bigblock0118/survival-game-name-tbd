@@ -6,6 +6,8 @@ extends RefCounted
 ## checks are in smoke_grass_distance.gd. Own file so parallel branches don't
 ## collide in smoke_test.gd; run from there with `t` = the smoke test.
 
+const OlderTrees := preload("res://tests/older_trees.gd")
+
 
 static func run(t) -> void:
 	print("-- Low preset trims")
@@ -19,6 +21,7 @@ static func run(t) -> void:
 
 ## Q1612: Low hands built trees to their far view at 30 m, not 60 m.
 static func _trees(t) -> void:
+	OlderTrees.use(true)   # the trees the voxel ones replaced
 	var o := GameSettings.option("graphics", "tree_m")
 	t.check(not o.is_empty() and (o[4] as Array) == [30, 45, 60] and int(GameSettings.get_value("graphics", "tree_m")) == 60,
 		"Graphics has a Tree detail distance option: 30, 45 or 60 m, 60 unless changed")
@@ -60,6 +63,7 @@ static func _trees(t) -> void:
 		"putting the distance back to 60 m moves the far views' fade back")
 	views.queue_free()
 	ents.queue_free()
+	OlderTrees.use(false)
 
 
 ## Q1613: an animal past 30 m is one joined mesh, the same picture.
@@ -219,6 +223,7 @@ static func _frame_target(t) -> void:
 ## Q1614: built trees ahead of the camera are built over several frames
 ## without finding every model around the camera again each frame.
 static func _warm_trees(t) -> void:
+	OlderTrees.use(true)   # the trees the voxel ones replaced
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)
 	t.get_root().add_child(ents)
@@ -251,3 +256,4 @@ static func _warm_trees(t) -> void:
 	views.queue_free()
 	ents.queue_free()
 	focus.queue_free()
+	OlderTrees.use(false)
