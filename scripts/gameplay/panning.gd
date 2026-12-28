@@ -62,7 +62,7 @@ static func pannable(m: int, beds: Array) -> bool:
 
 ## Copper ore blocks within reach_m of column (x, z), down to ore_depth
 ## below its generated surface.
-static func _ore_near(w: VoxelWorld, ore: int, x: int, z: int, reach: int, depth: int) -> int:
+static func _ore_near(w: VoxelWorld, ore: int, grey: int, x: int, z: int, reach: int, depth: int) -> int:
 	var n := 0
 	for dz in range(-reach, reach + 1, maxi(1, reach)):
 		for dx in range(-reach, reach + 1, maxi(1, reach)):
@@ -70,7 +70,8 @@ static func _ore_near(w: VoxelWorld, ore: int, x: int, z: int, reach: int, depth
 			if h < 0:
 				continue
 			for y in range(h, maxi(0, h - depth), -1):
-				if w.gen.gen_block(x + dx, y, z + dz) == ore:
+				var b := w.gen.gen_block(x + dx, y, z + dz)
+				if b == ore or b == grey:
 					n += 1
 	return n
 
@@ -82,6 +83,7 @@ static func richness(w: VoxelWorld, x: int, z: int) -> float:
 	if w.gen == null:
 		return 0.0
 	var ore := BlockRegistry.id("copper_ore")
+	var grey := BlockRegistry.id("grey_copper_ore")   # the same veins shed both
 	var min_flow := float(c.get("min_flow", 0.02))
 	var step := float(c.get("step_m", 8.0))
 	var decay := maxf(1.0, float(c.get("decay_m", 90.0)))
@@ -94,7 +96,7 @@ static func richness(w: VoxelWorld, x: int, z: int) -> float:
 	for i in int(c.get("steps", 25)):
 		var cx := floori(p.x)
 		var cz := floori(p.y)
-		total += float(_ore_near(w, ore, cx, cz, reach, depth)) * exp(-dist / decay)
+		total += float(_ore_near(w, ore, grey, cx, cz, reach, depth)) * exp(-dist / decay)
 		var f := w.flow_at(cx, cz)
 		if f.length() < min_flow:
 			break

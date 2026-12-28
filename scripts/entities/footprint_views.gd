@@ -124,10 +124,19 @@ func _add(p: Array) -> void:
 	var tint: Color = (TINT[p[Footprints.GROUND]] as Color).srgb_to_linear()   # the shader takes instance colours as they are
 	# The transform's rows: turned about Y by yaw, sized, moved to the print.
 	_buf.append_array([c, 0.0, sn, float(p[Footprints.X]) - _origin.x,
-		0.0, 1.0, 0.0, float(p[Footprints.Y]) - _origin.y + LIFT_M + (_snow_lift if str(p[Footprints.GROUND]) == "snow" else 0.0),
+		0.0, 1.0, 0.0, float(p[Footprints.Y]) - _origin.y + LIFT_M + (_snow_at(p) if str(p[Footprints.GROUND]) == "snow" else 0.0),
 		-sn, 0.0, c, float(p[Footprints.Z]) - _origin.z,
 		tint.r, tint.g, tint.b, sqrt(clear),
 		float(PRINTS.find(k["print"])), 0.0, 0.0, 0.0])
+
+
+## How high the snow stands under a print: the raised layer, less the path
+## pressed into it there.
+func _snow_at(p: Array) -> float:
+	if _snow_lift <= 0.0:
+		return 0.0
+	var at := Vector3(p[Footprints.X], p[Footprints.Y], p[Footprints.Z])
+	return maxf(_snow_lift - SnowTrails.groove_at(authority, at) * 0.01, minf(_snow_lift, 0.01))
 
 
 func _show() -> void:

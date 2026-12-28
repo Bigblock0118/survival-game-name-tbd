@@ -33,14 +33,38 @@ static func _s(species: String) -> Dictionary:
 ## height: Vector2(depth, bed). The sea's depth follows the tide.
 static func water_here(a: GameAuthority, x: float, z: float, from_y := INF) -> Vector2:
 	var top_y := float(a.world.size_blocks.y) - 1.0 if from_y == INF else from_y
-	var bed := a.world.ground_height_at(x, z, top_y)
-	if Sea.at(a.world, floori(x), floori(z)):
+	var sea := Sea.at(a.world, floori(x), floori(z))
+	var bed := sea_bed(a.world, x, z, top_y) if sea else -1.0
+	if bed < 0.0:
+		bed = a.world.ground_height_at(x, z, top_y)
+	if sea:
 		var d := Sea.depth_generated(a.world, Vector3(x, bed, z))
 		return Vector2(d.y, bed)
 	var top := bed
 	while top < bed + FRESH_SCAN_M and a.world.get_micro(floori(x * 2.0), floori((top + 0.25) * 2.0), floori(z * 2.0)) == VoxelDefs.WATER:
 		top += 0.5
 	return Vector2(top - bed, bed)
+
+
+## The sea's bed at (x, z) where it still lies as it was generated and
+## under `from_y`, or -1 (then the cells are looked down through): the
+## generator's height, checked against the two cells at it. Looking down
+## through 20 to 70 m of sea cell by cell, for each half metre of every way
+## a fish might swim, took 0.1 to 0.4 ms a look and held frames 50 to 230 ms
+## when porpoises fled (Kyle, 2026-12-28: "running very slow in the ocean").
+static func sea_bed(world: VoxelWorld, x: float, z: float, from_y: float) -> float:
+	var bx := floori(x)
+	var bz := floori(z)
+	if not world.filled.has(Vector2i(bx >> 4, bz >> 4)):
+		return -1.0
+	var g := world.gen_height(bx, bz)
+	if g < 0 or from_y < g + 1.0:
+		return -1.0
+	var mx := floori(x * 2.0)
+	var mz := floori(z * 2.0)
+	if world.get_micro(mx, g * 2 + 2, mz) != VoxelDefs.WATER or not world.is_solid_micro(mx, g * 2 + 1, mz):
+		return -1.0   # dug, built on or filled in here
+	return g + 1.0
 
 
 ## The depth range a species lives in: Vector2(min, max).

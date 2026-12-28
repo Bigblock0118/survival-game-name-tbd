@@ -293,4 +293,16 @@ static func _targets(t, site: Vector3i, made: Array[int]) -> Array:
 	var deer := Animals.make("roe_deer", Vector3.ZERO)
 	ent.call("carcass roe deer", Butchery.make(deer))
 	ent.call("grindstone treadle", {"type": "grindstone", "kind": "treadle", "yaw": 0.0, "side": [1, 0], "w": 0.0, "w_h": -INF, "stack": Quality.make_stack("treadle_grindstone")})
+	# Last, so the things above keep the ids their lines go by.
+	var trough := {"type": "tin_trough", "facing": [1.0, 0.0], "bed": [0, 0], "legs": 1.0, "silt": 8, "gaps": 4,
+		"loads": 0, "ore_loads": 0, "washed": 0.0, "grains": 0, "nuggets": 0, "washed_h": 90.0}
+	ent.call("tin trough choked", trough)
+	trough = trough.duplicate()
+	trough["silt"] = 0
+	ent.call("tin trough gaps", trough)
+	trough = trough.duplicate()
+	trough["gaps"] = 0
+	trough["loads"] = 5
+	trough["tin"] = 3
+	ent.call("tin trough working", trough)
 	return out

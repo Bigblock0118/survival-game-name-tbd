@@ -50,6 +50,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Better held models are still open; animation is below.
 - **Next art (decided by Block):** once the tools and items are done and Block is happy with their models, add a basic character model, then design the look of the wildlife that has been implemented.
   Block then chose wildlife first (2026-12-16); the character body moved to the HUD and equipment screen work (`PlayerModel`).
+- **Seeing a spear thrown (asked for by Block, 2026-12-28: "spear throwing needs animation"):** the arm draws back while right click is held, the spear leaves on release and is seen flying to where it lands, for you and for co-op players (`docs/design/action-animations.md`); first draft on main (pull request 1082), motion OK'd by Block on a preview, 2026-12-28.
+  Holding right click keeps the throw drawn back and letting go throws (decided by Block, question 108201).
+  Arrows and darts in flight are not part of it.
+
 - **Action animations (asked for by Block, 2026-12-17; first draft, branch `claude/project-thread-twa88t`):** every player action has a motion, in first person (the held tool's pivot in `ActionFeedback`) and in third person on `PlayerModel` (what co-op players see, `RemotePlayers.act` from `NetSession.acted`).
   Keyframes are data in `data/motions.json` (validated by `GameData`), sampled by `ActionMotions`: 18 motions (chop, strike, dig, scoop, hand scoop, till, knap, cut, fire drill, bow drill saw, stab, throw, shoot, gather, place, eat, drink, mark a map).
   A motion is picked from the result's action, then the held item, its tool form, then what kind of thing the player did; it stretches to the swing's time within its own limits.
@@ -208,6 +212,9 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
       **Decided (Block, 2026-12-20, on the preview card):** every stage of each gets two voxel looks with the real plant's shape and key colour (`tools/plants/plants_voxel.py`), and far plant sprites keep their colour and shape (shader fix).
       Previews: `plant-looks/` in the project files.
       Open: questions 1150 to 1152 (grass around low plants, grass seed heads like ripe grain, far sprites redrawn from the models).
+    - **A better mullein (asked for by Kyle, 2026-12-28: "needs better model"; built on branch `claude/project-thread-7nt90u` (pull request 1105); Kyle on the previews, 2026-12-28: "better"):** the flowering plant read as a square post with yellow squares on it.
+      It is now a rosette of separate broad woolly leaves, leaves clasping the stem and shrinking up to a tapering bud spike set with five-cell yellow flowers; in seed it is a rough brown club on a dry stalk with limp leaves.
+      Looks only: heights, stages and what it gives are unchanged. Previews: `mullein/` in the project files.
     - **Far plant sprites, grass seed heads and far trees (asked for by Block, 2026-12-21, questions 1122, 1151, 1152; previews shown and "Build all three" chosen; built, branch `claude/project-thread-3sr0jy`, report `docs/report/2026-12-21-far-plant-tree-art.md`):**
       Far plant sprites are baked from each voxel model, two per stage, so near and far match (`tools/plants/far_sprites.py`; each sprite is a square frame the size of its model, `sprite_frames` in `data/far_art.json`).
       Tall grass seed heads are purple-brown and feathery, so ripe grain is the only gold in a meadow.

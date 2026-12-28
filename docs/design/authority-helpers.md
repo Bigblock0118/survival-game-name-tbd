@@ -11,6 +11,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Beams`
 - `BeeNests` (the wild nest opened with an axe or adze, comb with bee grubs, kept hive caps, felled bee trees, honey drained from comb)
 - `Belt`
+- `Blizzards` (a blizzard's strength from the weather, its whiteout, chill, slower walking, drifted prints and warnings; Kyle, 2026-12-28)
 - `BodyBuild` (what height and build do in play: reach, eye height, hunger, carrying; question 3203)
 - `Boiling`
 - `Boughs` (E on a tree or felled log with a blade: lop a bough for roofs and brush walls)
@@ -43,6 +44,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Fires`
 - `Flotsam` (driftwood and wrack a gale throws up on the beach, one wash per stretch of shore per gale; from the curing pass)
 - `Footprints` (prints of players and land animals in snow, mud and sand, and reading them; from `Trails.step`)
+- `Frostbite` (hands and feet going numb and frostbitten, what it slows and how it heals; Kyle, 2026-12-28)
 - `Furnace`
 - `FireSpread`
 - `Firewood`
@@ -61,6 +63,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `HotStones`
 - `Hunting`
 - `Interactions`
+- `IronGate` (iron needs bronze: which pick breaks iron ore, which hammer beats a bloom by hand; question 107101)
 - `JarLids`
 - `GodMode` (the F6 god mode, nothing hurts and meters stay full; `debug_set_god`)
 - `Jimbo` (the F6 Jimbo debuff, a playtest joke; `debug_set_jimbo`)
@@ -73,6 +76,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Kiln` (the updraft kiln built brick by brick round a cold fire pit: loading, firing pots and burning limestone, taking out, taking down)
 - `LimeWash` (how clean a closed room walled in limewash is: food keeps longer, fewer raiders)
 - `Liming` (dehairing hides: limewater in a set-down tub, or lime paste rolled up in a hide on the ground)
+- `SnowTrails` (paths pressed into deep snow and how they fill in; from `Trails.step` and `Trails.fade`)
 - `SoakingJars` (the lidded soaking jar: oak bark steeped into tan liquor, hides tanned in it under the lid; question 3534 (b))
 - `Liquids`
 - `Looms`
@@ -106,6 +110,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `SaltPans` (the sun drying brine in a salt pan set down in the open; from the curing pass)
 - `SapTaps`
 - `Settlements` (the Stone Age bands' records, seasonal goods, goodwill and `request_trade`; their people near players)
+- `Smithies` (the copper smith: whose camp, orders to cast and mend, `request_smith_order`; the smithy itself is `SmithySites`)
 - `Traders` (walking traders with copper and salt: their round by the clock, their pack, coming into camps near players)
 - `Settling`
 - `ShaftFurnace`
@@ -128,6 +133,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Systems` (the registry of placed systems: E, hold E, right-click, kits, curing, left-click work, the target box and views ask it for the mills, shafts, machines and juice press; `docs/design/system-registry.md`)
 - `TakeUp` (hold E: pick a placed thing up whole)
 - `Tamping` (swing a pole or timber at loose earth or gravel: packed earth or a gravel path)
+- `ThinIce` (ice cracking and breaking under players, and the holes until they freeze over; Kyle, 2026-12-28)
 - `Thrust` (left click with a spear, fish spear or harpoon: a jab along the look line)
 - `TideWatch` (a player by the sea told when the tide turns to come in; from the curing pass)
 - `TorchLighting` (hold LMB with a fire starter on a torch or lamp set in the ground: light it from carried tinder)

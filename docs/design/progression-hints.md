@@ -53,3 +53,8 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Since 2026-12-24 (the spawn-to-bronze path page) the goals also ask for a water container, a snare and warm clothes after the shelter, and for tin, a shaft-furnace smelt and a bronze casting after the first casting (`ProgressGoals.STEP_GOALS`); 15 goals in all.
   Since 2026-12-24 (Block, question 85702) "Build a Solid shelter" follows the enclosed shelter, done by standing in a room the Surroundings line calls a Solid shelter (the facts' `solid`, which also ticks off the enclosed shelter); 16 goals in all.
   The list is filled when the inventory opens, not a second later, so it never flashes old goals or "0 of 15" first (the Stone Age playtest, 2026-12-24).
+- Recipe unlock tip lines (Block, 2026-12-28, question 4122; first draft on main, pull request 1118): `UnlockNotes` (`scripts/ui/unlock_notes.gd`), polled from `main._update_hud`, posts `"Unlocked: <output> (field guide)"` through `HUD.tip` the first time a recipe unlocks for the local player.
+  State is keyed per player (`pid`), primed silently on the first poll (no flood on save load or join), and deduplicated by output item id.
+  A lightweight signature (`known` size, `Journal.entries` length, carried stack count and rolling item hash) keeps `TechTree.known()` and `TechTree.unlocked()` from running every frame.
+  Multiple unlocks wait in a sorted queue and emit at most one line every 60 real seconds (`COOLDOWN_S`, using `hf["now"]` so sleep and clock jumps do not burst them).
+  While `ProgressHints.on()` is false, nothing emits and queued lines stay waiting without advancing the cooldown timer (questions 111801 and 111802, `docs/questions/q111800-unlock-notes.md`).

@@ -37,6 +37,7 @@ var _spawn_point := Vector3.ZERO
 ## for us when joined).
 var net: NetSession
 var remote_players: RemotePlayers
+var thrown_views: ThrownViews
 var emote_wheel: EmoteWheel
 var chat_box: ChatBox
 var hit_marks: HitMarks   # red marks at the screen edge toward what threw you (Block, question 1112)
@@ -369,6 +370,8 @@ func _on_net_joined(pid: int) -> void:
 func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 	player.held_stopped(method, res)   # a held left click or E the host stopped (HeldStop)
 	match method:
+		"request_throw":
+			thrown_views.show_throw(local_pid, res)
 		"request_swing", "request_scoop":
 			player.feedback.effects(res, args[0])
 		"request_place":
@@ -396,6 +399,8 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 ## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
 	remote_players.act(pid, method, res)
+	if method == "request_throw":
+		thrown_views.show_throw(pid, res)
 	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
 		player.feedback.effects(res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
@@ -1103,6 +1108,7 @@ var _cave_t := 0.0        # seconds until the eye's daylight underground is chec
 var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
+var _unlock_notes := UnlockNotes.new()   # one tips line per newly unlocked recipe (Block, question 4122)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
 var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
 var step_guide: StepGuide   # outlines and the stuck line for the step shown
@@ -1126,6 +1132,9 @@ func _on_inspected(target: Dictionary) -> void:
 		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
 		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast,
 			lighting.declination, Ruins.reads_sunrise(authority, local_pid))
+		var storm := Blizzards.sky_line(world, player.position, authority.clock.hours) if player.look_dir().y > 0.2 else ""
+		if storm != "":
+			sky = storm
 		if sky != "":
 			hud.thought(sky)
 			return
@@ -1177,8 +1186,10 @@ func _process(delta: float) -> void:
 	t = FrameTimes.lap("sky and lighting", t)
 	weather_view.update(clock.hours, cam_at, delta, renderer.view_distance + 20.0)   # the cloud deck sits just inside the view, not FarSea's far plane
 	weather_view.set_light(lighting.last)
+	weather_view.set_veil(lighting.blizzard, lighting.env.fog_light_color * lighting.env.fog_light_energy)
 	lighting.flash = weather_view.flash
 	Ice.refresh(world, clock.hours)
+	world.ice_holes = authority.ice_holes
 	snow_view.update(clock.hours, cam_at)
 	StormSurge.show(world, local_pid, player.position, clock.hours, renderer.water_material, net.is_client())
 	fall_mist.update(cam_at, delta)
@@ -1225,6 +1236,7 @@ func _update_lighting(delta: float) -> void:
 		lighting.overcast = float(Weather.at(clock.hours, Weather.place(world, player.position))["cloud"])
 		lighting.declination = MAX_DECLINATION * Calendar.light_phase(Climate.season_hours(clock.hours))
 		lighting.follow_sea_fog(world, player.position, clock.hours, delta)   # sea fog (question 4954)
+		lighting.follow_blizzard(world, WorldOrigin.world_of(player.camera), clock.hours, delta)
 	# Underground (caves, question 661): the eye's daylight share.
 	_cave_t -= delta
 	if _cave_t <= 0.0:
@@ -1272,6 +1284,9 @@ func _update_hud(slow := true) -> void:
 	var info := _target_info()
 	var awp := _aimed_workpiece()
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
+	hud.target_bottom = player.target.has("spot") or player.hand_join.working()
+	if player.hand_join.working():
+		info = HandMoveHints.hands(player.hand_join.piece)
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
 	elif bool(v.get("asleep", false)):
@@ -1289,6 +1304,9 @@ func _update_hud(slow := true) -> void:
 	var hint := start_tips.hint_beside(hints, hf, step)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
+	var uline := _unlock_notes.poll(authority, local_pid, float(hf["now"]), ProgressHints.on())
+	if uline != "":
+		hud.tip(uline)
 	_playtest.hint(_hint_id, str(hint.get("text", "")))
 	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))

@@ -11,6 +11,8 @@ When a branch changes this system, it updates this file in the same pull request
   Two sea basins side by side are joined by a strait (a sheet of `SEA_LINK_R` between their centres).
   `Basins.seas_for(rect, seed)` lists the sheets near a chunk column and `Basins.sea_dist(sheets, x, z, seed)` gives the metres to the shore, below 0 out at sea: a smooth minimum over the sheets plus a wobble from the place and the seed (`SEA_WOBBLE`, up to 140 m) that makes bays and headlands.
   `Basins.sea_dist_at` is the same for one place on the main thread; the smoke test checks both agree.
+  It asks for the sheets of the chunk column that holds the place (`Basins.seas_at`) and the main thread keeps each column's answer with the islands (`_memo_put`, `"near"`), so `Sea.at`, `Sea.shore_dist` and `Sea.surface_shift` cost a few microseconds a call instead of working the sheets out again each time (Kyle's slow sea, 2026-12-28; pull request 1116).
+  A worker thread works them out afresh; the answer is the same either way.
 - **The coast** (`WorldGenerator._column_data`, after the ponds).
   Within `SEA_COAST` (160 m) of the shore the land comes down to a block above the sea, never below the banks of a river or pond there (`keep`).
   A sand beach about 11 m wide (`BEACH_M`, `BEACH_VARY`) lies along it where the ground is within 3 blocks of the sea and isn't bare rock.

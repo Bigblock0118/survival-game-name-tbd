@@ -93,6 +93,7 @@ func _step_player(id: int, p: Dictionary, hours: float, delta: float) -> void:
 	if tr.is_empty():
 		_track[id] = {"pos": pos, "speed": 0.0, "dist": 0.0, "idle": 0.0, "air": 0.0, "top": pos.y, "last": -1}
 		return
+	_ice_sound(id, p, tr, pos)
 	var moved := Vector2(pos.x - (tr["pos"] as Vector3).x, pos.z - (tr["pos"] as Vector3).z).length()
 	tr["pos"] = pos
 	if moved > float(c.get("teleport_m", 4.0)):   # respawned or moved by the game: nothing to hear
@@ -146,6 +147,24 @@ func _step_player(id: int, p: Dictionary, hours: float, delta: float) -> void:
 	tr["dist"] = fmod(float(tr["dist"]), stride)
 	var snd := Footsteps.step_sound(surface, gait, _pick_variant(tr, surface), _rng.randf_range(-1.0, 1.0))
 	_play(id, pos, snd, surface)
+
+
+## The ice creaking or breaking under a player (ThinIce counts them on the
+## player): the ice step, low and loud, and the splash of going through.
+func _ice_sound(id: int, p: Dictionary, tr: Dictionary, pos: Vector3) -> void:
+	var now: Array = p.get("ice_sound", [0, ""])
+	var was := int(tr.get("ice_n", -1))
+	tr["ice_n"] = int(now[0])
+	if was < 0 or was == int(now[0]):
+		return
+	var broke := str(now[1]) == "break"
+	var snd := Footsteps.step_sound("ice", "sprint", _pick_variant(tr, "ice"), 0.0)
+	if not snd.is_empty():
+		snd["pitch"] = float(snd["pitch"]) * (0.4 if broke else 0.6)
+		snd["db"] = float(snd["db"]) + (12.0 if broke else 8.0)
+	_play(id, pos, snd, "ice")
+	if broke:
+		_play(id, pos, Footsteps.land_sound("wade", 3.0, 0.5), "wade")
 
 
 ## A swimming stroke every swim stride.

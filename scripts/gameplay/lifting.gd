@@ -134,6 +134,9 @@ static func request(a: GameAuthority, pid: int, id: int) -> Dictionary:
 
 
 static func lift(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
+	var keep := Smithies.hands_off(a, pid, e)
+	if not keep.is_empty():
+		return keep
 	var why := lift_refusal(a, pid, e)
 	if why != "":
 		return a._fail(pid, why)
@@ -168,7 +171,9 @@ static func set_down(a: GameAuthority, pid: int, target: Dictionary) -> Dictiona
 		var e := a.entities.get_entity(int(target.get("id", -1)))
 		if Haulers.is_hauler(e):
 			return load_onto(a, pid, e)
-		return a._fail(pid, "Set it down on the ground, or onto a sled, sledge or boat.")
+		if str(e.get("type", "")) == "animal" and Husbandry.is_kept(e):
+			return Packs.load_onto(a, pid, e)   # onto a pack saddle
+		return a._fail(pid, "Set it down on the ground, or onto a sled, sledge, boat or pack saddle.")
 	var why := Storage.placement_refusal(a, pid, str(h["item"]["item"]), target)
 	if why != "":
 		return a._fail(pid, why)
@@ -219,6 +224,17 @@ static func _put_down(a: GameAuthority, pid: int, pos: Vector3, forced: bool) ->
 static func drop(a: GameAuthority, pid: int, at: Vector3, why := "") -> int:
 	if not is_lifting(a, pid):
 		return -1
+	var spot := spot_near(a, at)
+	var nm := name_of(held(a, pid))
+	var r := _put_down(a, pid, spot, true)
+	if why != "":
+		a.feedback.emit(pid, why % nm if "%s" in why else why)
+	return int(r["id"])
+
+
+## Where a container can stand at or near `at`: on the ground, out of the
+## water, beside anything placed there if it can.
+static func spot_near(a: GameAuthority, at: Vector3) -> Vector3:
 	var spot := at
 	for i in 9:
 		var off := Vector3.ZERO if i == 0 else Vector3(cos(i * 0.785), 0.0, sin(i * 0.785)) * 0.75
@@ -231,13 +247,7 @@ static func drop(a: GameAuthority, pid: int, at: Vector3, why := "") -> int:
 		spot = p
 		if Storage.free_spot(a, p):
 			break
-	if not is_finite(spot.y):
-		spot = at
-	var nm := name_of(held(a, pid))
-	var r := _put_down(a, pid, spot, true)
-	if why != "":
-		a.feedback.emit(pid, why % nm if "%s" in why else why)
-	return int(r["id"])
+	return spot if is_finite(spot.y) else at
 
 
 ## The player moved (update_player_position): a jump of 3 m or more (a
@@ -336,6 +346,15 @@ static func load_onto(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
 ## container loaded comes back into both hands.
 static func lift_cargo(a: GameAuthority, pid: int) -> Dictionary:
 	var e := Storage.open_entity(a, pid)
+	var r := take_cargo(a, pid, e)
+	if r.get("ok", false):
+		Storage.close(a, pid)
+	return r
+
+
+## The last container loaded on `e` (a hauler, a boat, a pack animal) into
+## both hands.
+static func take_cargo(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
 	if e.is_empty() or cargo_of(e).is_empty():
 		return a._fail(pid, "Nothing on it to lift off.")
 	if is_lifting(a, pid):
@@ -352,7 +371,6 @@ static func lift_cargo(a: GameAuthority, pid: int) -> Dictionary:
 	a.players[pid][KEY] = c
 	a.entities.changed(int(e["id"]))
 	a.inventory_changed.emit(pid)
-	Storage.close(a, pid)
 	a.feedback.emit(pid, "You lift the %s off (%s). Right click sets it down." % [name_of(c), Units.mass(kg_of(c))])
 	return {"ok": true, "action": "lift", "cargo": true}
 

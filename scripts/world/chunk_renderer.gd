@@ -17,8 +17,14 @@ var opaque_material: ShaderMaterial
 var water_material: ShaderMaterial
 ## Chunk columns filled from the generator per frame at most (see _dispatch).
 const FILL_BUDGET := 2
-const FILL_BATCH := 12           # chunk columns filled on the worker threads at a time, ahead of meshing (_dispatch)
-const FILL_SCAN := 48            # queued chunks looked at in a frame while they wait for such a fill
+const FILL_BATCH_PER_THREAD := 4  # chunk columns filled on the worker threads at a time, ahead of meshing (_dispatch), for each worker thread
+const FILL_SCAN := 48            # queued chunk columns looked at in a frame while they wait for such a fill
+const FINISH_BUDGET_US := 3000   # time a frame spends finishing filled columns (VoxelWorld.prefill_poll_some), from the shared budget
+const FINISH_MIN := 2            # and the fewest it finishes whatever the budget, so the next batch isn't kept waiting
+const IN_FLIGHT_PER_LANE := 2    # chunks sent ahead for each mesh lane, so a lane has its next one without waiting a frame
+const REGION_SCAN := 256         # and queued chunk columns passed over in a frame while their region is still being made (the land beyond them isn't kept waiting)
+const REFETCH_LATER_M := 100000.0   # a chunk meshed again for its arrays queues as if this much further off
+const SEND_BUDGET_US := 2500     # time a frame spends handing chunks to the mesh workers (a snapshot each), always at least one
 var _flow_seed := -1              # world seed the flow map was built for
 var _flow_drawn := Vector2i.ZERO   # the origin of the map the shader has now
 var _flow_dirty := false          # the world's flow changed (dams): build again
@@ -40,7 +46,9 @@ const WHITE_REACH := 3            # columns white water spreads from a step in t
 const FLOW_WIN := 1024            # metres across the flow window (a multiple of 128)
 var view_distance := 160.0
 var upload_budget := 24          # meshes uploaded per frame
-var max_in_flight := WorkerThreads.count()   # 1 while the debugger is attached
+var max_lanes := WorkerThreads.land_count()   # worker threads meshing at once (one while the debugger is attached)
+var max_in_flight := max_lanes * IN_FLIGHT_PER_LANE
+var fill_batch := maxi(12, WorkerThreads.land_count() * FILL_BATCH_PER_THREAD)
 
 ## The node meshes stream around (the local player); null meshes everything.
 var focus_node: Node3D = null
@@ -59,6 +67,8 @@ var _made := 0                   # the world's `made` these meshes were built fr
 var _old_flight := {}            # Vector3i -> true: being meshed from a world since made again
 var _mutex := Mutex.new()
 var _tasks: Array[int] = []      # worker tasks not yet waited for (freed with them on exit)
+var _lane_queue: Array = []      # snapshots waiting for a mesh lane (under _mutex)
+var _lanes := 0                  # mesh lanes running (under _mutex)
 
 # stats
 var total_tris := 0
@@ -473,8 +483,12 @@ func _process_step(_delta: float) -> void:
 	if focus_node != null and is_instance_valid(focus_node):
 		stream_around(WorldOrigin.world_of(focus_node))
 	_collect_dirty()
-	_dispatch()
+	# What the workers finished first, so their places are free for this
+	# frame's chunks: with the upload after it, a chunk held its place for
+	# two frames and half the mesh workers' frames went unused (the land
+	# loading pass, 2026-12-28).
 	_upload(upload_budget)
+	_dispatch()
 	if focus_node != null and is_instance_valid(focus_node):
 		var tg := Time.get_ticks_usec()
 		_step_groups(WorldOrigin.world_of(focus_node))
@@ -530,7 +544,9 @@ func stream_around(p: Vector3) -> void:
 		var d := _col_dist(cc, p)
 		if d <= keep and not queued.has(cc):
 			kept.append(cc)
-			dist.append(d)
+			# A chunk meshed again only for its arrays (its group wants to
+			# join) is drawn already: new land goes first.
+			dist.append(d + REFETCH_LATER_M if _refetch.has(cc) else d)
 			queued[cc] = true
 	var r := ceili(stream_radius() / VoxelDefs.CHUNK) + 1
 	var reach := stream_radius()
@@ -598,7 +614,12 @@ func _collect_dirty() -> void:
 		if not _dirty_time.has(cc):
 			_dirty_time[cc] = now
 		if not _pending.has(cc):
-			_pending.append(cc)
+			# A chunk that is drawn shows its old picture until it is meshed
+			# again (a player's edit): ahead of the land still coming in.
+			if _instances.has(cc):
+				_pending.push_front(cc)
+			else:
+				_pending.append(cc)
 
 
 ## Hand queued chunks to the mesh workers. A chunk whose columns (its own
@@ -609,14 +630,30 @@ func _collect_dirty() -> void:
 ## them on this thread, at most FILL_BUDGET a call.
 func _dispatch(now := false) -> void:
 	var ahead := not now and focus_node != null and is_instance_valid(focus_node)
-	var idle := ahead and world.prefill_poll() and not world.fills_held()   # the last batch is in: the next can start (not while a region step waits for the workers to run out)
+	var t0 := Time.get_ticks_usec()
+	# The last batch is in and finished: the next can start (not while a
+	# region step waits for the workers to run out). Its columns are finished
+	# a few a frame, from the shared budget.
+	var idle := false
+	if ahead:
+		idle = world.prefill_poll_some(FrameBudget.take(FINISH_BUDGET_US), FINISH_MIN)
+		FrameBudget.spend(t0)
+		idle = idle and not world.fills_held()
 	var batch: Array = []
 	var waiting := 0
 	var i := 0
 	var fills := 0
-	while i < _pending.size() and _in_flight.size() < max_in_flight:
+	var region_waits := 0
+	var wait_x := -99999   # the chunk column last found waiting: its other chunks (next in the queue) wait with it
+	var wait_z := -99999
+	while i < _pending.size():
+		# With every mesh worker busy the look goes on only to gather the
+		# next batch of columns to fill.
+		var full := _in_flight.size() >= max_in_flight
+		if full and (not idle or batch.size() >= fill_batch):
+			break
 		var cc: Vector3i = _pending[i]
-		if _in_flight.has(cc):
+		if _in_flight.has(cc) or (cc.x == wait_x and cc.z == wait_z):
 			i += 1
 			continue
 		if ahead and not idle and not world.mesh_columns_made(cc):
@@ -624,6 +661,8 @@ func _dispatch(now := false) -> void:
 			# running (VoxelWorld._chunk_raw): leave it until the fill is in.
 			i += 1
 			waiting += 1
+			wait_x = cc.x
+			wait_z = cc.z
 			if waiting >= FILL_SCAN:
 				break
 			continue
@@ -631,12 +670,14 @@ func _dispatch(now := false) -> void:
 		if need > 0 and ahead:
 			var cols := world.mesh_columns_unfilled(cc)
 			if world.regions_ready(cols):
-				if idle and batch.size() < FILL_BATCH:
+				if idle and batch.size() < fill_batch:
 					for col in cols:
 						if not batch.has(col):
 							batch.append(col)
 				i += 1
 				waiting += 1
+				wait_x = cc.x
+				wait_z = cc.z
 				if waiting >= FILL_SCAN:
 					break   # the rest of the queue is further out still
 				continue
@@ -645,10 +686,20 @@ func _dispatch(now := false) -> void:
 				# chunk waits for it (the land shows a little late) rather
 				# than have the region made in this frame, a stop of seconds.
 				i += 1
-				waiting += 1
-				if waiting >= FILL_SCAN:
+				region_waits += 1
+				wait_x = cc.x
+				wait_z = cc.z
+				if region_waits >= REGION_SCAN:
 					break
 				continue
+		if full:
+			i += 1
+			waiting += 1
+			wait_x = cc.x
+			wait_z = cc.z
+			if waiting >= FILL_SCAN:
+				break
+			continue
 		# Filling a column from the generator costs a few ms: at most
 		# FILL_BUDGET a frame (always at least one chunk's worth).
 		if need > 0 and fills > 0 and fills + need > FILL_BUDGET:
@@ -664,7 +715,9 @@ func _dispatch(now := false) -> void:
 			continue
 		_in_flight[cc] = true
 		var snap := world.snapshot_for_mesh(cc)
-		_tasks.append(WorkerThreadPool.add_task(_work.bind(snap), false, "mesh"))
+		_send(snap)
+		if ahead and Time.get_ticks_usec() - t0 >= SEND_BUDGET_US:
+			break
 	if not batch.is_empty():
 		world.prefill_start(batch)
 
@@ -675,8 +728,36 @@ func _skip_conn(cc: Vector3i) -> void:
 	culling.set_conn(cc, 0 if c != null and c.is_all_opaque() else ChunkVisibility.ALL)
 
 
-func _work(snap: Dictionary) -> void:
-	_deliver(snap, ChunkMesher.build(snap))
+## Hand a snapshot to the mesh lanes: at most `max_lanes` worker tasks, each
+## meshing queued snapshots one after another until none is left, so a lane
+## goes straight on to its next chunk instead of waiting for the next frame
+## to be given one, and the mesher never takes more threads than its share
+## (the land loading pass, asked for by Kyle, 2026-12-28).
+## High priority: the pool runs low priority tasks on under a third of its
+## threads (`low_priority_thread_ratio`: one of four), which held new land's
+## meshes to one thread.
+func _send(snap: Dictionary) -> void:
+	_mutex.lock()
+	_lane_queue.append(snap)
+	var start := _lanes < max_lanes
+	if start:
+		_lanes += 1
+	_mutex.unlock()
+	if start:
+		_tasks.append(WorkerThreadPool.add_task(_lane, true, "mesh"))
+
+
+## One mesh lane (worker thread side): mesh queued snapshots until none is left.
+func _lane() -> void:
+	while true:
+		_mutex.lock()
+		if _lane_queue.is_empty():
+			_lanes -= 1
+			_mutex.unlock()
+			return
+		var snap: Dictionary = _lane_queue.pop_front()
+		_mutex.unlock()
+		_deliver(snap, ChunkMesher.build(snap))
 
 
 ## Release finished worker tasks.

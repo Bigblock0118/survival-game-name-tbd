@@ -22,7 +22,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
   First draft built (PR 494, merged 2026-12-22): see "Three soil nutrients, crop rotation and weeds" below and `docs/design/farming.md`.
   **Wild grains domesticated by saving seed (decided by Block, question 2215, 2026-12-22: over generations):** seed kept from the best-grown plots carries a line value that rises a little with each sowing.
   As it rises, fewer ears fall off and yields go up; past a threshold the seed becomes the domestic crop (wild einkorn to emmer, wild barley to domestic barley).
-  Not built yet: it needs its own branch.
+  First draft on main (pull request 1024; `Domestication`, `docs/design/farming.md`, questions 102400 to 102402).
 - **Stages 1–2 (Stone Age):**
   - Tend and replant wild patches: roots, tubers and seed from foraged plants. This builds on M4 foraging and regrowth.
   - Clear and loosen ground with a digging stick, then an early wooden hoe.
@@ -92,8 +92,8 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
       An animal tied up on its halter stays put outside a pen, and goats and sheep take the halter once hand fed a little (decided by Block, questions 110101 (a) and 110102 (a), 2026-12-28).
       The rope halter is made in the Stone Age and leads animals early; the carved yoke, and so pulling, needs copper tools (decided by Block, question 106403 (a), 2026-12-28).
       The yoke is made so the animal-powered whim (question 100805), a cart and a plough can use it later.
-      Step three, not started: a pack saddle with two baskets, so a led cow carries goods over rough ground where a sledge drags badly; after the sledge and before carts (decided by Block, question 106404 (a), 2026-12-28).
-      Step four, not started: carts pulled by oxen, a bronze age landmark, "so roads become worth building" (decided by Block, 2026-12-28; `later-ages.md`).
+      Step three, first draft on main (pull request 1112; `Packs`; `docs/design/draft-animals.md`): a pack saddle with two baskets, so a led cow carries goods over rough ground where a sledge drags badly; after the sledge and before carts (decided by Block, question 106404 (a), 2026-12-28).
+      Step four, first draft on main (pull request 1112; `Carts`; `docs/design/draft-animals.md`): carts pulled by oxen, a bronze age landmark, "so roads become worth building" (decided by Block, 2026-12-28; `later-ages.md`).
       **Driving grown goats and sheep (Block, question 421, 2026-12-18; first draft, branch `claude/project-thread-d7t0ds`):** drive fences now turn goats and sheep; a wild grown one shut in a closed pen (6 or more cells, 6 or more fence, hurdle or wall pieces round it) becomes your kept animal, and so does the rest of its herd in there; a pit with two fence arms meeting at it can catch one, and E hauls it out alive (`Herding`).
       **A pit takes one or two herd members, not a whole herd (Block, question 1324, 2026-12-21; branch `claude/project-thread-6kltav`):** `pit_take` [1, 2], and E hauls them all out alive.
       **Milk keeping (Block, question 420 (a), 2026-12-18): milk sours over a day or two into soured milk, then curds and cheese keep it.**

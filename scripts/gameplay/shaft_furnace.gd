@@ -104,6 +104,8 @@ static func use(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	if Bloomery.is_iron(st):
 		return a._fail(pid, "Iron won't melt down in a shaft furnace: no fire you can build gets it that hot.")   # the bloomery, 2026-12-27
 	var metal := metal_of(item)
+	if Arsenic.of_item(item) > 0.0 or Smelting.remelt_metal(st) == Arsenic.metal():
+		return a._fail(pid, "The shaft would burn the arsenic off: melt it with the green ore's copper in a crucible instead.")
 	if metal == "" and (sc["refuse"] as Dictionary).has(item):
 		return a._fail(pid, str(sc["refuse"][item]))
 	var sh := shaft_of(e)
