@@ -123,6 +123,14 @@ static func _text(t) -> void:
 	t.check(l.text == "L field guide" and l.is_in_group(KeyBinds.GROUP), "a label already on the screen follows a change")
 	l.free()
 	t.check(PadPrompts.active() or PadPrompts.words("Press E") == "Press F", "messages, hints and tips go through the same words")
+	var card := StepCard.new()
+	var step := {"title": "Knap it", "keys": [["RMB", "lay it down"], ["E", "choose what to make"], ["Hold LMB", "knap it"]]}
+	card.show_step("2. Press E on it.", step, 2, 6, "")
+	KeyBinds.bind("hint", KEY_O, false)   # while the card is up
+	card.show_step("2. Press E on it.", step, 2, 6, "")
+	t.check(PadPrompts.active() or card.all_text() == "Knap it\n2/6  O skips\nRight-click\nlay it down\nF\nchoose what to make\nHold left click\nknap it\nPress F on it.",
+		"the start step card shows the player's keys: %s" % card.all_text().replace("\n", " | "))
+	card.free()
 	KeyBinds.reset(false)
 
 
