@@ -1878,6 +1878,18 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
 			"parts": []},
 
+		"crab_apple_jam": {"name": "Crab apple jam (crab apple mash, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "crab_apple_mash", "output": "crab_apple_jam", "count": 2,
+			"kind": "steps", "tool": "",
+			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": []},
+
+		"cherry_jam": {"name": "Cherry jam (cherry mash, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "cherry_mash", "output": "cherry_jam", "count": 2,
+			"kind": "steps", "tool": "",
+			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": []},
+
 		"young_cheese": {"name": "Young cheese (4 fresh curds pressed under a hammerstone; curds in both hands, hold R)", "input": "fresh_curds", "output": "young_cheese", "count": 3,
 			"kind": "steps", "tool": "",
 			"_about": "Curds packed together and pressed so the whey runs out (Dairy; Block, question 420, first draft of question 2051): four handfuls make three young cheeses, which age on a drying rack into hard cheese.",

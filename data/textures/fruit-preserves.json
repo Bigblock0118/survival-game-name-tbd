@@ -1,0 +1,7 @@
+{
+	"_about": "Icons for crab apple jam and cherry jam, recoloured from berry_jam.png / elderberry_jam.png by tools/items/fruit_preserves_art.py (ground models in assets/models/voxel_items.json).",
+	"items": {
+		"crab_apple_jam": "crab_apple_jam",
+		"cherry_jam": "cherry_jam"
+	}
+}
