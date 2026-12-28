@@ -57,6 +57,5 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 
 ## Status
 
-- Every question (100801 to 100807) answered by Block on cards (2026-12-28).
+- Every question (100801 to 100807, `docs/questions/q100800-automation.md`) answered by Block on cards (2026-12-28).
 - Step 1 (moving things) is being built on draft pull request 1008; nothing built on main yet.
-- Open questions 100801 to 100807 (`docs/questions/q100800-automation.md`).
