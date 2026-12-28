@@ -8,11 +8,15 @@ extends RefCounted
 
 
 static func run(t) -> void:
+	# The helper authorities below set up on the shared world and are then
+	# freed: put its column callback back, or later steps call into them.
+	var was_filled: Callable = t.world.on_filled
 	print("-- co-op joins, damaged saves and what a load leaves behind (from Gemini's review)")
 	_joins(t)
 	_requests(t)
 	_damaged(t)
 	_reload(t)
+	t.world.on_filled = was_filled
 
 
 static func _authority(t) -> GameAuthority:
