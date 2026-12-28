@@ -4,7 +4,8 @@ extends RefCounted
 ## outline (Smithing; Block, 2026-12-28: "watch the shape change"). The
 ## piece is built of small cubes like the voxel items, in its own metal's
 ## colours, each part as wide and thick as SmithShape has it; hot, it gives its
-## own light, face by face, so its shape can still be read. One mesh per shape and metal, kept while in use
+## own light at its heat (HeatLook, HotPiece), face by face, so its shape can
+## still be read. One mesh per shape and metal, kept while in use
 ## (KEEP), and shared materials, so nothing here is made per entity.
 ##
 ## In its own space the piece lies along x, its first part at -x, its
@@ -110,17 +111,32 @@ static func cells(st: Dictionary, metal: String) -> Dictionary:
 	return out
 
 
+## 0 in the middle of a piece up to 1 at its tips and thin edges, which lose
+## their heat first.
+static func _cooler(cs: Dictionary, k: Vector3i, longest: int) -> float:
+	var to_end := float(mini(k.x, longest - 1 - k.x)) / maxf(1.0, float(longest) * 0.4)
+	var out := 0.65 * clampf(1.0 - to_end, 0.0, 1.0)
+	if not cs.has(k + Vector3i.BACK) or not cs.has(k + Vector3i.FORWARD):
+		out += 0.2
+	if not cs.has(k + Vector3i.UP) and not cs.has(k + Vector3i.DOWN):
+		out += 0.15   # one cube thick
+	return clampf(out, 0.0, 1.0)
+
+
 static func _build(st: Dictionary, metal: String) -> ArrayMesh:
 	var cs := cells(st, metal)
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var off := Vector3(-length(st["shape"]) * 0.5, 0.0, 0.0)
+	var longest := roundi(length(st["shape"]) / CUBE)
 	for k: Vector3i in cs:
 		var a := off + Vector3(k) * CUBE
 		var b := a + Vector3.ONE * CUBE
 		var c: Color = VoxelItems.seen(cs[k]).srgb_to_linear()
 		var sc := c * 0.8
+		c.a = _cooler(cs, k, longest)   # read by the shader: how much cooler than its middle
+		sc.a = c.a
 		if not cs.has(k + Vector3i.UP):
 			WorkpieceModels._quad(verts, norms, cols, Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z), Vector3.UP, c)
 		if not cs.has(k + Vector3i.DOWN):
@@ -140,38 +156,33 @@ static func _build(st: Dictionary, metal: String) -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = cols
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	m.surface_set_material(0, material(0))
+	m.surface_set_material(0, material())
 	return m
 
 
 const SHADER := "res://scripts/entities/hot_metal.gdshader"
-const HOT := [Color(0.45, 0.05, 0.02), Color(0.75, 0.13, 0.03), Color(0.95, 0.26, 0.04), Color(1.0, 0.52, 0.12), Color(1.0, 0.72, 0.32)]
-const SHARE := [0.45, 0.7, 0.88, 0.96, 1.0]
 
-static var _mats := {}
+static var _mat: ShaderMaterial
 
 
-## One shared material a step of glow (0: cold), like IronGlow's steps.
-static func material(step: int) -> Material:
-	if _mats.has(step):
-		return _mats[step]
-	var m := ShaderMaterial.new()
-	m.shader = load(SHADER)
-	m.set_shader_parameter("texel", CUBE * 0.5)
-	if step > 0:
-		m.set_shader_parameter("hot", HOT[step - 1])
-		m.set_shader_parameter("share", SHARE[step - 1])
-	_mats[step] = m
-	return m
+## The one material every piece shares; its heat is a parameter of the node (HotPiece).
+static func material() -> Material:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = load(SHADER)
+		_mat.set_shader_parameter("texel", CUBE * 0.5)
+		_mat.set_shader_parameter("stops", HeatLook.shader_stops())
+	return _mat
 
 
-## The piece as a node, glowing at `glow` (0 to IronGlow.STEPS).
-static func node(e: Dictionary, glow: int) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
+## The piece as a node, glowing as metal at `t` degrees C does.
+static func node(e: Dictionary, t: float) -> HotPiece:
+	var mi := HotPiece.new()
 	mi.name = "forged"
 	mi.mesh = mesh(Smithing.state_of(e), metal_of(e))
-	if glow > 0:
-		mi.material_override = material(glow)
+	if e.has("in_fire"):
+		mi.set_instance_shader_parameter("in_coals", 1.0)
+	mi.heat_to(t)
 	return mi
 
 
@@ -180,14 +191,15 @@ const SINK_S := 0.45
 
 ## EntityViews' look for a piece lying in the world. One just laid in a fire
 ## comes down into the coals (`animate`: the world is running, not loading).
-static func draw(e: Dictionary, root: Node3D, animate: bool) -> void:
+static func draw(e: Dictionary, root: Node3D, animate: bool, clock: GameClock = null) -> void:
 	var fresh := animate and e.has("in_fire") and not _laid.has(int(e["id"]))
 	if e.has("in_fire"):
 		if _laid.size() > KEEP:
 			_laid.clear()
 		_laid[int(e["id"])] = true
-	var glow := Smithing.glow_step(float(e.get("heat", 0.0)))
-	var mi := node(e, glow)
+	var mi := node(e, IronHeat.at_hours(e, clock.hours if clock != null and not e.has("in_fire") else NAN))
+	mi.piece = e   # it goes on cooling, or heating, as it lies there
+	mi.clock = clock
 	mi.transform = Transform3D(Basis(Vector3.UP, float(e.get("yaw", 0.0))), Vector3.ZERO) * posture(Smithing.state_of(e))
 	root.add_child(mi)
 	if fresh:
@@ -208,14 +220,16 @@ const HELD_TILT := 0.3    # how far up out of level it points away from the hold
 
 ## Puts the carried piece `st` (Smithing.PIECE; {} for none) in the hand
 ## under `hand`, gripped by one end in the jaws of `grip` and pointing ahead.
-## Does nothing while the same piece at the same glow is there already.
-static func hold(hand: Node3D, st: Dictionary, grip: String, glow: int) -> void:
+## The same piece only takes its heat now, `t` degrees C.
+static func hold(hand: Node3D, st: Dictionary, grip: String, t: float) -> void:
 	var old := hand.get_node_or_null(HELD_NAME)
 	var key := ""
 	if not st.is_empty():
 		var wp: Dictionary = st["smith"]["wp"]
-		key = "%s|%s|%d" % [_key(Smithing.state_of(wp), metal_of(wp)), grip, glow]
+		key = "%s|%s" % [_key(Smithing.state_of(wp), metal_of(wp)), grip]
 	if (str(old.get_meta("key")) if old != null else "") == key:
+		if old != null:
+			(old.get_node("forged") as HotPiece).heat_to(t)
 		return
 	if old != null:
 		hand.remove_child(old)
@@ -229,7 +243,7 @@ static func hold(hand: Node3D, st: Dictionary, grip: String, glow: int) -> void:
 	root.position = JAWS.get(grip, IN_HAND)
 	root.rotation = Vector3(HELD_TILT, 0.0, 0.0)
 	root.scale = Vector3.ONE * HELD_SIZE
-	var mi := node(e, glow)
+	var mi := node(e, t)
 	mi.rotation.y = PI * 0.5   # its length runs ahead (-z), its first part last
 	mi.position = Vector3(0.0, -thick(Smithing.state_of(e)["shape"][0]) * 0.5, -length(Smithing.state_of(e)["shape"]) * 0.5 + 0.05)
 	root.add_child(mi)

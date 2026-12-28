@@ -1280,6 +1280,7 @@ func _update_hud(slow := true) -> void:
 	elif bool(v.get("asleep", false)):
 		info = ["", "", []]   # asleep: the box would cover the sleeping text (Stone Age playtest, 2026-12-24)
 	hud.set_target(info[0], info[1], info[2])
+	hud.set_heat(Smithing.gauge_for(authority, local_pid, awp) if str(info[0]) != "" else {})
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
 	hf["status"] = _badges   # the HUD badges' names, for the first-time tips

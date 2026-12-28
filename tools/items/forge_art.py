@@ -145,12 +145,15 @@ def _volute(g, cx0, cx1, cy, cz, r0, r1, side_col, rim_col):
                     g.put(x, y, z, rim_col(x, y, z))
 
 
+AXLE = 20   # both fans' axle, in cells: half a metre up, in line with a mill's shaft (Block, 2026-12-28)
+
+
 def _fan(iron):
     g = Grid(V)
     if iron:
         sheet = lambda x, y, z: pick(SHEET, x // 2, y // 3, z // 3)
         rim = lambda x, y, z: RIVET if (y + z) % 4 == 0 and x in (-2, 3) else SEAM
-        cy, r0, r1 = 25, 6, 12
+        cy, r0, r1 = AXLE, 6, 12
         _volute(g, -2, 3, cy, 0, r0, r1, sheet, rim)
         for z in range(0, 17):   # the round outlet pipe, off the widest turn at the top, to the front
             for x in range(-1, 3):
@@ -213,7 +216,7 @@ def _fan(iron):
         return g
     side = lambda x, y, z: WOOD_DARK if (y // 2 + z // 2 + x) % 7 == 0 else pick(WOOD, y // 3)
     rim = lambda x, y, z: WOOD_DARK if (y + z) % 4 == 0 else pick(WOOD, y, z)
-    cy, r0, r1 = 17, 7, 12
+    cy, r0, r1 = AXLE, 7, 12
     _volute(g, -4, 3, cy, 0, r0, r1, side, rim)
     for z in range(0, 18):   # the square spout off the widest turn, to the front
         for x in range(-2, 2):
@@ -222,16 +225,16 @@ def _fan(iron):
                     g.put(x, y, z, WOOD_DARK if z in (16, 17) else pick(WOOD, z // 4, y))
     for z in range(-12, 12):   # the trestle: two long rails on four posts
         for x in (-6, -5, 4, 5):
-            for y in (5, 6):
+            for y in (8, 9):
                 g.put(x, y, z, WOOD_DARK)
     for (x, z) in ((-6, -12), (-6, 10), (4, -12), (4, 10)):
-        for y in range(0, 5):
+        for y in range(0, 8):
             for ox in (0, 1):
                 for oz in (0, 1):
                     g.put(x + ox, y, z + oz, pick(WOOD, x, y, z))
     for x in range(-6, 6):   # cross bars under the case
         for z in (-4, 3):
-            g.put(x, 7, z, WOOD_DARK)
+            g.put(x, 10, z, WOOD_DARK)
     for x in range(-9, 6):
         for y in (cy - 1, cy):
             for z in (-1, 0):
@@ -270,8 +273,8 @@ def fan_parts(iron):
     and handle, and the pulley wheel. Same cells as the item, so the two always match.
     Returns {part: [cells, height of the axle in cells]}."""
     g = _fan(iron)
-    axle = 25 if iron else 17   # the fan's own axle, which the pulley sits on
-    crank_x, crank_axle = (-6, 30) if iron else (-4, 17)
+    axle = AXLE   # the fan's own axle, which the pulley sits on
+    crank_x, crank_axle = (-6, AXLE + 5) if iron else (-4, AXLE)
     parts = {"frame": [{}, 0], "crank": [{}, crank_axle], "pulley": [{}, axle]}
     for (x, y, z), col in g.c.items():
         if x < crank_x and y >= axle - 7 and -1 <= z <= 0:
@@ -290,8 +293,8 @@ def write_fan_parts():
     pivots = {}
     for item, iron in (("fan_blower", False), ("iron_fan", True)):
         g, parts = fan_parts(iron)
-        xs, zs = [c[0] for c in g.c], [c[2] for c in g.c]
-        ox, oz = -(min(xs) + max(xs) + 1) * V / 2, -(min(zs) + max(zs) + 1) * V / 2   # centred as Grid.boxes() centres the item
+        xs = [c[0] for c in g.c]
+        ox, oz = -(min(xs) + max(xs) + 1) * V / 2, 0.0   # centred across; the axle in the middle of the block, where a shaft comes in
         for k, (cells, axle) in parts.items():
             key = "%s.%s" % (item, k)
             # A turning part's cells are measured from its axle, which runs along x at z 0.

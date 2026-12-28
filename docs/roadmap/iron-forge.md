@@ -51,6 +51,8 @@ Block, after the forge test on test build 7: "forging doesnt seem to function at
 - One player alone: **asked for by Block (2026-12-28): "the blower should be able to heat iron by hand as well".**
   A turn of the fan's crank now keeps the blast up for about 20 seconds, so one player can crank, lift the iron and hammer it.
 - The tongs and the coals: **asked for by Block (2026-12-28): "the tongs should physically hold the iron, it shgould also visibly place it in the coals".**
+- The look of it: **asked for by Block (2026-12-28), on the forging video: "The shaft needs a visual connection, and the metal needs a better heat visual probably with a temperature shown in the tip, the mechanic looks good without testing it otherwise."**
+  So the way of forging stands as built until a playtest, the shaft is drawn running into the machine it drives, and hot metal glows smoothly by its own temperature, shown as a number and a bar in the target box.
 - A machine fed through another machine it doesn't visibly line up with (the forge test's fan, fed through the trip hammer) is the automation work's to fix (`docs/roadmap/automation.md`).
 
 Built, first draft on main (pull request 1089; `docs/design/forge.md`, "Forging by hand"):
@@ -59,10 +61,11 @@ Built, first draft on main (pull request 1089; `docs/design/forge.md`, "Forging 
 2. The piece drawn as it stands, a gold outline of the shape to reach, and what the aimed blow will do in the target box.
 3. The heat: the piece itself is lifted with tongs, laid in the coals, seen to glow, and carried back to the anvil.
    Hammering iron no longer asks for the blower to be going beside the anvil at that moment; the metal has to have been brought to its heat in a blown forge (question 99802 stands).
+   It glows by its temperature as it warms and cools, lights the anvil, and the target box shows that temperature and where it can be hammered.
 4. All 24 hot-forged recipes have a shape, the iron tool set's eight included; the recipes stay in the data as they are.
 5. The numbers are questions 108901 to 108904, as built until a playtest (`docs/questions/q108900-hand-forging.md`).
 
-Next step: Block plays it and looks at it in the forge test world, whose fan is driven by a shaft it visibly joins.
+Next step: Block or Kyle OK the look, then a playtest of the numbers in the forge test world.
 
 ## Later steps (not decided)
 

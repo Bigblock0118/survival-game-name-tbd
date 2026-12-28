@@ -666,32 +666,42 @@ static func piece_look(st: Dictionary) -> String:
 	return ItemDefs.look_id(st["smith"]["wp"]["src"]) if st.has("smith") else "copper_bar"
 
 
-## How hot it is and whether that will do, for the target box.
-static func heat_line(a: GameAuthority, e: Dictionary) -> String:
-	var t := now_c(a, e)
-	var what := "The %s" % name_of(e)
-	if t <= float(heat_cfg()["tongs_c"]):
-		return "%s is cold." % what
-	var line := "%s is %s." % [what, IronHeat.glow_words(t)]
-	if t < work_c(e):
-		return line + (" Not hot enough to work yet." if e.has("in_fire") else " Too cold to hammer: back into the coals.")
-	if is_iron(e) and t > float(IronHeat.cfg()["burn_c"]) - 60.0:
-		return line + " Near burning!" + (" Lift it out now." if e.has("in_fire") else "")
-	return line + (" Hot enough: lift it out." if e.has("in_fire") else " Hot enough to hammer.")
-
-
-## The same in one short line, for the box over a piece being hammered.
+## How hot it is and whether that will do, in one short line for the target
+## box, whose gauge gives the number (`gauge`).
 static func heat_short(a: GameAuthority, e: Dictionary) -> String:
 	var t := now_c(a, e)
+	var coals := e.has("in_fire")
 	if t <= float(heat_cfg()["tongs_c"]):
-		return "Cold: heat it in the coals"
-	var glow := IronHeat.glow_words(t)
+		return "Still cold" if coals else "Cold: heat it in the coals"
+	var glow := FireHeat.colour_words(t)
 	glow = glow.left(1).to_upper() + glow.substr(1)
 	if t < work_c(e):
-		return glow + ": back in the coals"
+		return glow + (": not hot enough to work yet" if coals else ": back in the coals")
 	if is_iron(e) and t > float(IronHeat.cfg()["burn_c"]) - 60.0:
-		return glow + ", near burning"
-	return glow + ": hot enough"
+		return glow + (", near burning: lift it out now" if coals else ", near burning")
+	return glow + (": hot enough, lift it out" if coals else ": hot enough")
+
+
+## What the target box's heat gauge shows for piece `e` (HeatGauge): its heat,
+## the stretch it can be hammered in, and `what` when it isn't what is aimed at.
+static func gauge(a: GameAuthority, e: Dictionary, what := "") -> Dictionary:
+	var iron := is_iron(e)
+	var burn := float(IronHeat.cfg()["burn_c"]) if iron else float(heat_cfg()["max_c"])
+	return {"t": roundf(now_c(a, e)), "work": work_c(e), "burn": burn, "top": burn + (100.0 if iron else 0.0), "what": what}
+
+
+## The gauge for what `pid` works on: the piece aimed at (its id, or -1), else
+## a hot one in the tongs; {} for none.
+static func gauge_for(a: GameAuthority, pid: int, aimed: int) -> Dictionary:
+	var e := a.entities.get_entity(aimed) if aimed >= 0 else {}
+	if not e.is_empty() and lifts(e) and (e.has("in_fire") or handles(e) or now_c(a, e) > float(heat_cfg()["tongs_c"])):
+		return gauge(a, e)
+	var st: Variant = Inventory.held(a.inventory(pid))
+	if st is Dictionary and str((st as Dictionary)["item"]) == PIECE:
+		var wp: Dictionary = (st as Dictionary)["smith"]["wp"]
+		if now_c(a, wp) > float(heat_cfg()["tongs_c"]):
+			return gauge(a, wp, "The %s in your tongs" % name_of(wp))
+	return {}
 
 
 const POST_WORDS := ["lying flat", "stood on end", "stood on its other end", "one end over the anvil's edge", "its other end over the anvil's edge"]

@@ -70,12 +70,17 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
 - **Tongs.** A right click lifts a piece off the anvil or out of the coals into the hand (`Smithing.lift`, through `request_take_up`); over `tongs_c` it needs tongs carried, wooden ones included.
   It is carried as the item `forge_work`, whose stack keeps the whole workpiece under `"smith"` (`wp`, and `back`: the hotbar place to go back to when it is laid down), so its shape, recipe and heat survive the trip.
   Stock with nothing done to it, gone cold, is plain stock again.
-- **How it is seen** (`SmithModels`): built of cubes from its shape in its metal's colour, glowing by its own light face by face in five steps (`hot_metal.gdshader`), gripped in the jaws of the tongs in the hand (yours and other players'), and let down into the coals.
-  A gold outline with a dark edge (so it shows on yellow-hot metal) marks the goal, faint where the piece is right already; the aimed place is boxed in white, dim when a blow there would do nothing.
+- **How it is seen** (`SmithModels`): built of cubes from its shape in its metal's colour, gripped in the jaws of the tongs in the hand (yours and other players'), and let down into the coals.
+- **How hot it looks** (`HotPiece`, `HeatLook`, `hot_metal.gdshader`; asked for by Block on the forging video, 2026-12-28): the metal glows at its heat now, read ten times a second, so it warms and cools smoothly as it lies there: dark, dull red, cherry, orange, yellow, near white (`HeatLook.STOPS`, one table for the metal, its light and the gauge).
+  Its ends and thin edges are cooler than its middle, dark scale spreads as it cools, and over 680 °C a small light without a shadow falls on what is round it.
+  All pieces share one material; the heat is an instance parameter.
+- **The heat gauge** (`HeatGauge`, `Smithing.gauge`; asked for by Block, 2026-12-28): the target box shows the temperature in the colour the metal glows and a bar from cold to burning, the stretch it can be hammered in framed in gold and a white marker at its heat now.
+  It shows for a piece aimed at, in the coals or on the anvil, and for a hot one carried in the tongs.
+- **Aiming.** A gold outline with a dark edge (so it shows on yellow-hot metal) marks the goal, faint where the piece is right already; the aimed place is boxed in white, dim when a blow there would do nothing.
   With Options → Gameplay "Tip help" on (off by default, Block's rule for highlights and directions, 2026-12-28), the box also says the next blow and its place is boxed in blue (`Smithing.next_words`, `next_cell`).
   A look is tested against the metal itself, so the place looked at is the place struck from any side; metal in the coals, or poking into the hearth beside its anvil, is aimed at before the hearth (`EntityManager.raycast`).
   The target box sits just above the hotbar, kept short, over metal in the coals or being shaped (`Smithing.on_show`, `HUD.target_bottom`), so it never covers the piece.
-  The target box says what the blow would do, how hot the piece is and why the fire won't heat it (`Smithing.would_words`, `heat_line`, `blast_line`).
+  The target box says what the blow would do, how hot the piece is and why the fire won't heat it (`Smithing.would_words`, `heat_short`, `blast_line`).
 - **Requests.** No new one: `request_craft_strike` (the aimed cell, `SmithShape.cell(part, zone)`), `request_craft_orient` (R), `request_place` and `request_take_up`, so co-op forwards it all already.
 - **For other crafts:** `SmithModels.cell_at` turns a look ray into the aimed place, `cell_lines` and `goal_lines` draw it and the goal, and `SmithShape` is plain data in, plain data out.
 - A new hot-forged recipe needs only its entry in `data/smithing.json`; `tests/smoke_smithing.gd` then makes it through the requests.

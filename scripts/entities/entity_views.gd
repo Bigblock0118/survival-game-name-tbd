@@ -2158,7 +2158,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			root.position = (e["pos"] as Vector3)
 		"workpiece":
 			if Smithing.shaped(e):
-				SmithModels.draw(e, root, animate)   # metal being forged, in the shape it has now (Block, 2026-12-28)
+				SmithModels.draw(e, root, animate, clock)   # metal being forged, in the shape it has now (Block, 2026-12-28)
 				_assembly_parts(e, root)
 			else:
 				_workpiece_mesh(e, root, mat)

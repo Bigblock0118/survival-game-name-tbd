@@ -56,6 +56,7 @@ const CRANK_RAD_S := 6.0
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
 var _rate_t := 0.0
+var _ends_ver := -1   # the drive pieces' version the machines' ends were last looked at
 var _epoch := 0.0   # SpinParts.epoch() the parts are anchored to
 var _throws := {}   # clutch id -> its record, while its lever is swinging
 var _rides := {}    # conveyor or elevator id -> its record, while things ride on it
@@ -303,9 +304,12 @@ func build(e: Dictionary, root: Node3D) -> void:
 				# The wooden or iron fan (Block, question 99805 (b)): its crank
 				# and pulley turn while it is cranked by hand or belted.
 				var it := str((e.get("stack", {}) as Dictionary).get("item", "fan_blower"))
-				frame.add_child(_node(it + ".frame", true))
+				var body := Node3D.new()   # turned over left to right when its shaft comes in on the crank's side (_join_ends)
+				body.name = "body"
+				frame.add_child(body)
+				body.add_child(_node(it + ".frame", true))
 				for part: String in [it + ".crank", it + ".pulley"]:
-					frame.add_child(_mover(rec, part, pivot(part), Vector3.RIGHT))
+					body.add_child(_mover(rec, part, pivot(part), Vector3.RIGHT))
 			"conveyor", "elevator":
 				# The belt conveyor and bucket elevator as they stand
 				# (automation, Block, 2026-12-28; tools/items/chute_art.py),
@@ -347,6 +351,9 @@ func build(e: Dictionary, root: Node3D) -> void:
 					frame.add_child(top)
 		if DriveJoins.turns(e) and _ents != null:
 			_side_belts(frame, rec, e)
+		rec["frame"] = frame
+		if _ents != null:
+			_join_ends(rec, e, DriveTrain.nets(_ents, _nets)["cell"])
 		_set_rate(rec, machine_rate(e))
 	_pieces[id] = rec
 	_rate_t = RATE_S   # work the speeds out again next frame
@@ -418,22 +425,94 @@ func _side_belts(frame: Node3D, rec: Dictionary, e: Dictionary) -> void:
 		# turned -90 degrees about Y when the machine's shaft runs along z).
 		var lz := float(dc.z) if str(e.get("axis", "x")) == "x" else -float(dc.x)
 		var there := Vector3(SIDE_AT, pivot("shaft").y, lz)
-		for at in [here, there]:
-			var w := _mover(rec, "pulley.wheel", at, Vector3.RIGHT)
-			w.scale = SIDE_PULLEY
-			frame.add_child(w)
-		var r := 0.3 * SIDE_PULLEY.y * 0.85   # the wheel's rim (the part's wheel is about 0.3 m round)
-		var along := (there - here).normalized()
-		var off := Vector3(0, -along.z, along.y) * r   # across the belt's run, in the wheels' plane
-		for sgn in [1.0, -1.0]:
-			var a: Vector3 = here + off * sgn
-			var b: Vector3 = there + off * sgn
-			var strand := _node("rope", true)
-			strand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var basis := Basis.looking_at(-(b - a).normalized(), Vector3.RIGHT)
-			strand.transform = Transform3D(basis.scaled(Vector3(1, 1, a.distance_to(b))), a)
-			strand.name = "side_belt_%d_%d" % [int(sid), 0 if sgn > 0.0 else 1]   # names must differ, or Godot renames the second
-			frame.add_child(strand)
+		_short_belt(frame, rec, here, there, "side_belt_%d" % int(sid))
+
+
+## A small pulley at `here` and one at `there`, turning with `rec`, and the
+## two strands of the short belt between them.
+static func _short_belt(root: Node3D, rec: Dictionary, here: Vector3, there: Vector3, called: String) -> void:
+	for at in [here, there]:
+		var w := _mover(rec, "pulley.wheel", at, Vector3.RIGHT)
+		w.scale = SIDE_PULLEY
+		root.add_child(w)
+	var r := 0.3 * SIDE_PULLEY.y * 0.85   # the wheel's rim (the part's wheel is about 0.3 m round)
+	var along := (there - here).normalized()
+	var off := Vector3(0, -along.z, along.y) * r   # across the belt's run, in the wheels' plane
+	for sgn in [1.0, -1.0]:
+		var a: Vector3 = here + off * sgn
+		var b: Vector3 = there + off * sgn
+		var strand := _node("belt.leather" if has_part("belt.leather") else "rope", true)
+		strand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var basis := Basis.looking_at(-(b - a).normalized(), off.normalized())   # the strap lies flat on the wheels
+		strand.transform = Transform3D(basis.scaled(Vector3(1, 1, a.distance_to(b))), a)
+		strand.name = "%s_%d" % [called, 0 if sgn > 0.0 else 1]   # names must differ, or Godot renames the second
+		root.add_child(strand)
+
+
+## Machines whose own axle lies off the line of the shaft at their end: a
+## short belt runs from the shaft's end to it (Block, 2026-12-28, on the
+## forging video: "The shaft needs a visual connection"). A fan's axle is in
+## line, so the shaft runs on into it.
+const OFF_LINE := {"stamp_mill": "stamp.cams", "trip_hammer": "trip.cams", "thresher": "thresher.drum", "bellows": "bellows.cams"}
+const LINE_Y := 0.5       # the height every shaft lies at
+const FAN_TO := {"fan_blower": 0.26, "iron_fan": 0.22}   # where the shaft meets the fan's pulley, and passes its other side
+const FAN_THROUGH := 0.05
+
+
+## Draws what joins machine `e` to the drive at each end of its shaft, again
+## only when what is there changed (process looks when the drive pieces did).
+func _join_ends(rec: Dictionary, e: Dictionary, cell: Dictionary) -> void:
+	var kind := str(e.get("kind", ""))
+	if not (OFF_LINE.has(kind) or kind == "fan"):
+		return
+	var frame: Node3D = rec["frame"]
+	var c := DriveTrain.cell_of(e)
+	var joined := {}   # -1 and 1 (the frame's own x) -> the metal of the shaft there
+	for sx in [-1, 1]:
+		var v := frame.basis * Vector3(sx, 0, 0)
+		var d := Vector2i(roundi(v.x), roundi(v.z))
+		var ne := _ents.get_entity(int(cell.get(c + Vector3i(d.x, 0, d.y), 0)))
+		if ne.is_empty() or not DriveTrain.ports(e).has(d) or str(ne.get("kind", "")) == kind and Machines.is_machine(ne):
+			continue   # two of a kind in line meet axle to axle
+		var parted := str(ne.get("kind", "")) in ["clutch", "trip"] and DriveTrain.is_drive(ne)   # thrown out it still lies there
+		if (DriveTrain.axis_dirs(str(ne.get("axis", "x"))) if parted else DriveTrain.ports(ne)).has(-d):
+			joined[sx] = _metal(ne) if DriveTrain.is_drive(ne) and str(ne.get("kind", "")) == "shaft" else ""
+	if str(joined) == str(rec.get("ends", {})):
+		return
+	rec["ends"] = joined
+	var old: Node = frame.get_node_or_null("ends")
+	if old != null:
+		frame.remove_child(old)
+		old.queue_free()
+		rec["parts"] = (rec["parts"] as Array).slice(0, int(rec["own_parts"]))
+	rec["own_parts"] = (rec["parts"] as Array).size()
+	var root := Node3D.new()
+	root.name = "ends"
+	frame.add_child(root)
+	if kind == "fan":
+		var it := str((e.get("stack", {}) as Dictionary).get("item", "fan_blower"))
+		var body: Node3D = frame.get_node("body")
+		var flip := joined.has(-1) and not joined.has(1)
+		body.scale.x = -1.0 if flip else 1.0
+		for ch in body.get_children():
+			if str(ch.name).ends_with("_crank"):
+				(ch as Node3D).visible = joined.size() < 2   # a shaft on both sides: no room for the crank
+		for sx: int in joined:
+			_stub(root, rec, str(joined[sx]), float(sx) * (float(FAN_TO.get(it, 0.26)) if sx == 1 or flip else FAN_THROUGH), float(sx) * 0.5)
+	else:
+		var own := pivot(str(OFF_LINE[kind]))
+		for sx: int in joined:
+			_stub(root, rec, str(joined[sx]), float(sx) * (SIDE_AT - 0.08), float(sx) * 0.5)
+			_short_belt(root, rec, Vector3(float(sx) * SIDE_AT, LINE_Y, 0.0), Vector3(float(sx) * SIDE_AT, own.y, own.z), "end_belt_%d" % (sx + 1))
+	for k in range(int(rec["own_parts"]), (rec["parts"] as Array).size()):
+		SpinParts.set_rate(rec["parts"][k], float(rec["rate"]))
+
+
+## A length of shaft along a machine's own x from `x0` to `x1`, turning with it.
+static func _stub(root: Node3D, rec: Dictionary, metal: String, x0: float, x1: float) -> void:
+	var s := _mover(rec, "shaft" + metal, Vector3((x0 + x1) * 0.5, LINE_Y, 0.0), Vector3.RIGHT)
+	s.scale.x = absf(x1 - x0)
+	root.add_child(s)
 
 
 ## The part a pulley's belt is drawn with: a leather belt's flat strap, or the rope.
@@ -556,8 +635,15 @@ func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: boo
 	if _rate_t >= RATE_S and ents != null:
 		_rate_t = 0.0
 		var n := DriveTrain.nets(ents, _nets)
+		var moved := int(n["ver"]) != _ends_ver   # drive pieces laid, taken up or changed
+		_ends_ver = int(n["ver"])
 		for id in _pieces:
 			var rec: Dictionary = _pieces[id]
+			if moved and rec.has("frame"):
+				var me := ents.get_entity(id)
+				if not me.is_empty():
+					_ents = ents
+					_join_ends(rec, me, n["cell"])
 			if rec["type"] != DriveTrain.TYPE or not (n["net_of"] as Dictionary).has(id):
 				continue
 			if rec.has("sides"):

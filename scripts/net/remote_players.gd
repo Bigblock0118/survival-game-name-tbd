@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 			_set_held(s["node"], held_id, pigment)
 			LightViews.mark_holder(_hand(s["node"]), _layer(s))
 		if _hand(s["node"]) != null:
-			SmithModels.hold(_hand(s["node"]), work, held_id, 0 if work.is_empty() else Smithing.glow_step(Smithing.now_c(authority, work["smith"]["wp"])))
+			SmithModels.hold(_hand(s["node"]), work, held_id, 0.0 if work.is_empty() else Smithing.now_c(authority, work["smith"]["wp"]))
 		# A lit torch or lamp in their hand (Lights): its flame and light. One
 		# in the off-hand lights them too, from the hip (the left hand isn't drawn).
 		var hand := _hand(s["node"])

@@ -178,6 +178,32 @@ func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
 	cp.emitting = true
 
 
+var _forge_fx: CPUParticles3D
+
+## Small bright sparks off hot metal under the hammer, falling as they cool
+## (Block, 2026-12-28: "a better heat visual"); a blow that moves the metal
+## throws more.
+func forge_sparks(at: Vector3, moved: bool) -> void:
+	if _forge_fx == null:
+		_forge_fx = FireModels.sparks(3.0)
+		_forge_fx.preprocess = 0.0
+		_forge_fx.one_shot = true
+		_forge_fx.emitting = false
+		_forge_fx.explosiveness = 0.95
+		_forge_fx.lifetime = 0.55
+		_forge_fx.emission_sphere_radius = 0.03
+		_forge_fx.spread = 75.0
+		_forge_fx.initial_velocity_min = 0.9
+		_forge_fx.initial_velocity_max = 2.6
+		_forge_fx.gravity = Vector3(0.0, -7.0, 0.0)
+		_forge_fx.top_level = true
+		add_child(_forge_fx)
+	WorldOrigin.place(_forge_fx, at)
+	_forge_fx.amount = 26 if moved else 12
+	_forge_fx.restart()
+	_forge_fx.emitting = true
+
+
 ## Rebuild the off-hand model when what it holds changes ("" = empty):
 ## its held model, else its voxel item model scaled to the hand, held in a
 ## left fist (FpHands.build_off) so the part shows in the left hand
@@ -245,11 +271,11 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 	_tool_pivot.remove_meta(WetLook.META)   # new meshes: WetLook puts its film back on
 
 
-## The metal being forged that the held tongs grip ({}: none), at its glow
+## The metal being forged that the held tongs grip ({}: none), at its heat
 ## (SmithModels.hold; Block, 2026-12-28: "the tongs should physically hold the
 ## iron"). Called every frame after set_tool.
-func set_work(st: Dictionary, glow: int) -> void:
-	SmithModels.hold(_tool_pivot, st, StoneLooks.split(_tool_id)[0], glow)
+func set_work(st: Dictionary, heat_c: float) -> void:
+	SmithModels.hold(_tool_pivot, st, StoneLooks.split(_tool_id)[0], heat_c)
 
 
 ## Wet hands and tool in first person (WetLook; Block, 2026-12-18), 0-1.
@@ -587,7 +613,7 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 				burst(at, normal, face.lightened(0.2), 16)
 		"forge":   # a hammer or chisel on hot metal (Smithing): a ring and a spray of sparks
 			play("ring", at, -4.0)
-			burst(at, Vector3.UP, Color(1.0, 0.72, 0.25), 10 if res.has("move") else 5)
+			forge_sparks(at, res.has("move"))
 			if res.has("move"):
 				play("thud", at, -8.0)
 		"thrust", "blow":   # a spear's jab, or any strike along the look line (Thrust): a thud on a hit, a whiff past

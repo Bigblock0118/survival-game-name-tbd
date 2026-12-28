@@ -407,15 +407,55 @@ static func _look(t, a: GameAuthority, anvil: int) -> void:
 	t.check(wrong.is_empty(), "a piece stood on end is struck on its top from close by, from any side (%s)" % str(wrong))
 	var ln := SmithModels.goal_lines(e)
 	t.check(not (ln["want"] as PackedVector3Array).is_empty(), "the goal's outline is drawn round it")
-	var n := SmithModels.node(e, 4)
-	t.check(n != null, "the piece is drawn")
-	if n != null:
-		n.free()
+	_glow(t, a, e)
 	for post in SmithShape.POSTS:
 		e["post"] = post
 		var up: AABB = SmithModels.aabb(e)
 		t.check(up.size.y > 0.0 and up.position.y > p.y - 0.4, "it has a place in posture %d (%.2f m high)" % [post, up.size.y])
 	a.entities.remove(wid)
+
+
+## It glows by its own heat and throws light once it is hot, and goes dark as
+## it cools; the gauge gives the heat and where it can be hammered (Block,
+## 2026-12-28: "a better heat visual probably with a temperature shown in the tip").
+static func _glow(t, a: GameAuthority, e: Dictionary) -> void:
+	var was := 0.0
+	var brighter := true
+	for c in range(500, 1360, 25):
+		var v := HeatLook.light(float(c))
+		brighter = brighter and v.x >= v.y and v.y >= v.z and v.length() >= was
+		was = v.length()
+	t.check(brighter and HeatLook.light(400.0) == Vector3.ZERO, "hotter metal is always brighter, red before yellow, and dark when cold")
+	var n := SmithModels.node(e, 1150.0)
+	t.check(is_equal_approx(float(n.get_instance_shader_parameter("heat_c")), 1150.0) and n.mesh.surface_get_material(0) == SmithModels.material(), "the piece is drawn at its heat, with the one shared material")
+	t.check(n._light != null and n._light.visible and not n._light.shadow_enabled, "yellow hot, it lights what is round it")
+	n.heat_to(300.0)
+	t.check(not n._light.visible, "and stops as it cools")
+	n.piece = {"src": e["src"], "heat": 1200.0, "heat_at": a.clock.hours - 0.05}
+	n.clock = a.clock
+	n._process(1.0)
+	var seen := float(n.get_instance_shader_parameter("heat_c"))
+	t.check(seen < 1200.0 and absf(seen - IronHeat.at_hours(n.piece, a.clock.hours)) < 1.0, "lying there it goes on cooling, with no blow (%.0f)" % seen)
+	n.free()
+	var id := int(e["id"])
+	Smithing.set_heat(a, e, 1100.0)
+	var g := Smithing.gauge_for(a, 1, id)
+	t.check(absf(float(g.get("t", 0.0)) - 1100.0) < 2.0 and float(g["work"]) == Smithing.work_c(e) and float(g["burn"]) < float(g["top"]) and str(g["what"]) == "", "the gauge gives the heat of the piece aimed at and where it can be hammered (%s)" % str(g))
+	var bar := HeatGauge.new()
+	bar.show_heat(g)
+	t.check(bar.visible and bar.text() == Units.temp(FireHeat.rounded(float(g["t"])), 0), "it reads %s" % bar.text())
+	bar.show_heat({})
+	t.check(not bar.visible, "with no hot metal there is no gauge")
+	bar.free()
+	t._clear_inv()
+	t.check(Smithing.gauge_for(a, 1, -1).is_empty(), "looking elsewhere with empty hands shows none")
+	var st := Quality.make_stack(Smithing.PIECE, 1)
+	st["smith"] = {"wp": e.duplicate(true), "back": -1}
+	a.inventory(1)["hotbar"][0] = st
+	a.inventory(1)["sel"] = 0
+	var held := Smithing.gauge_for(a, 1, -1)
+	t.check(absf(float(held.get("t", 0.0)) - float(g["t"])) < 5.0 and str(held["what"]).contains("in your tongs"), "carried hot in the tongs it shows that piece's heat (%s)" % str(held))
+	t._clear_inv()
 
 
 ## The target box says what it is, how hot, and what a blow would do.

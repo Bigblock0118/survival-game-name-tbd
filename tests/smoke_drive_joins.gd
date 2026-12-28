@@ -104,6 +104,50 @@ static func _joins(t, a: GameAuthority, site: Vector3i) -> void:
 	t.check(bool(s4.get("ok", false)) and str(le.get("axis", "")) == "x", "a shaft laid to its side leaves a machine joined along its own shaft as it is")
 	t._clear_inv()
 	_clear(a, made)
+	_ends(t, site)
+
+
+## Nothing stands apart from the shaft that drives it (Block, 2026-12-28, on
+## the forging video: "The shaft needs a visual connection"): a fan's axle is
+## in line with the shaft, which runs on into it, and a machine whose own axle
+## lies elsewhere is joined to the shaft's end by a short belt.
+static func _ends(t, site: Vector3i) -> void:
+	for fan in ["fan_blower", "iron_fan"]:
+		var at := DriveViews.pivot(fan + ".pulley")
+		t.check(is_equal_approx(at.y, DriveViews.LINE_Y) and is_zero_approx(at.z), "the %s's axle is in line with a shaft (%s)" % [fan, str(at)])
+	var ents := EntityManager.new()
+	var p := Vector3(site) + Vector3(0.5, 0, 0.5)
+	for row in [["fan", "fan_blower"], ["fan", "iron_fan"], ["bellows", "mill_bellows"], ["stamp_mill", "stamp_mill"], ["thresher", "thresher"], ["trip_hammer", "trip_hammer"]]:
+		for axis in ["x", "z"]:
+			var dir := Vector3(1, 0, 0) if axis == "x" else Vector3(0, 0, 1)
+			var id := ents.add({"type": Machines.TYPE, "kind": row[0], "pos": p, "yaw": 0.0 if axis == "x" else -PI * 0.5, "axis": axis, "w": 0.0, "load": {}, "mid": {}, "done": [], "work": 0.0, "stack": {"item": row[1], "count": 1}})
+			var root := Node3D.new()
+			var dv := DriveViews.new()
+			dv._ents = ents
+			dv.build(ents.get_entity(id), root)
+			var alone := _drawn(root)
+			var shaft := func(side: float) -> int:
+				return ents.add({"type": DriveTrain.TYPE, "kind": "shaft", "pos": p + dir * side, "axis": axis, "stack": {"item": "line_shaft", "count": 1}})
+			var look := func() -> int:
+				dv._rate_t = DriveViews.RATE_S
+				dv.process(0.0, ents, p, false)
+				return _drawn(root)
+			var s1: int = shaft.call(1.0)
+			var one: int = look.call()
+			var s2: int = shaft.call(-1.0)
+			var two: int = look.call()
+			ents.remove(s1)
+			ents.remove(s2)
+			var gone: int = look.call()
+			t.check(alone == 0 and one > 0 and two == one * 2 and gone == 0, "a %s lying along %s is drawn joined to each shaft at its ends, and no longer once they are taken up (%d, %d, %d, %d)" % [row[1], axis, alone, one, two, gone])
+			root.free()
+			ents.remove(id)
+
+
+## How many parts join a machine to its shafts' ends.
+static func _drawn(root: Node3D) -> int:
+	var ends := root.get_node("frame").get_node_or_null("ends")
+	return 0 if ends == null else ends.get_child_count()
 
 
 static func _clear(a: GameAuthority, ids: Array) -> void:

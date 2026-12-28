@@ -70,7 +70,7 @@ static func _forging(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var hot := Smithing.now_c(a, e) > float(Smithing.heat_cfg()["tongs_c"])
 	var burnt := hot and Smithing.tongs(a, c.pid) == ""
 	var lifts := ["RMB", "Too hot to lift: carry tongs (wooden ones will do)" if burnt else ("Lift it with your tongs" if hot else "Pick it up"), not burnt]
-	b.info = Smithing.heat_line(a, e)
+	b.info = Smithing.heat_short(a, e)   # the number is on the gauge under it (HeatGauge)
 	if e.has("in_fire"):
 		var blast := Smithing.blast_line(a, e)
 		if blast != "":
@@ -82,7 +82,6 @@ static func _forging(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		return
 	# A short box above the hotbar, so it never covers the metal (HUD.target_bottom).
 	b.title = "%s, %s" % [str(Crafting.recipe_of(e)["name"]).get_slice(" (", 0).trim_suffix(", forged hot"), Smithing.POST_WORDS[int(e.get("post", 0))]]
-	b.info = Smithing.heat_short(a, e)
 	if StepGuide.helping():
 		var next := Smithing.next_words(e)
 		if next != "":

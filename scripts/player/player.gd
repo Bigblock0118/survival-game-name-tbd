@@ -951,7 +951,7 @@ func _process_step(delta: float) -> void:
 	if not work.is_empty():
 		tid = Smithing.grip(authority, player_id)   # the tongs grip the metal (Block, 2026-12-28)
 	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
-	feedback.set_work(work, 0 if work.is_empty() else Smithing.glow_step(Smithing.now_c(authority, work["smith"]["wp"])))
+	feedback.set_work(work, 0.0 if work.is_empty() else Smithing.now_c(authority, work["smith"]["wp"]))
 	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
