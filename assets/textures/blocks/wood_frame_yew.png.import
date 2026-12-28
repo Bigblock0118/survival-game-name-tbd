@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://krgp41nqb5nd"
+path="res://.godot/imported/wood_frame_yew.png-1b903d330abdd21cb311f5c3e148ad4d.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_frame_yew.png"
+dest_files=["res://.godot/imported/wood_frame_yew.png-1b903d330abdd21cb311f5c3e148ad4d.image"]
+
+[params]
+
