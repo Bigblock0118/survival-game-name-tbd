@@ -21,6 +21,7 @@ static func run(t: SceneTree) -> void:
 	var addr: String = t._addr_of(ITEM)
 	var slot := Inventory.worn_addr(ITEM)
 	var before := Inventory.worn_stacks(inv)
+	t.check(addr != "", "the necklace is in the inventory")
 	if addr != "":
 		t.check(a.request_move(1, addr, slot).get("ok", false) and Inventory.worn_ids(inv).get("neck") == ITEM, "wear the necklace")
 		var after := Inventory.worn_stacks(inv)

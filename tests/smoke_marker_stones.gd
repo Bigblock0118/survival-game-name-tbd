@@ -27,6 +27,7 @@ static func _data(t) -> void:
 		"a rock block is read as its own stone, chert as limestone, an ore or a block with no stone as none")
 	t.check(MarkerStones.ore_item("copper_ore") == "copper_ore" and MarkerStones.ore_item("granite") == "",
 		"copper ore marks the copper ore item")
+	t.check(MarkerStones.ore_item("hematite_ore") == "" and MarkerStones.ore_item("limonite_ore") == "", "iron ore leaves no loose lumps")
 	t.check(VoxelItems.has_model("copper_ore"), "a copper ore lump has a ground model")
 	# Every cobble has 3 or 4 looks that lie on the ground, all the same item (Block, 2026-12-27): a new rock's cobble
 	# is added to tools/items/bank_cobble_art.py, which draws its looks, and shows up here until it has them.
@@ -59,8 +60,8 @@ static func _every_rock(t) -> void:
 	for b in seen:
 		var nm := BlockRegistry.state_name(int(b))
 		names.append(nm)
-		if MarkerStones.stone_of(nm) == "" and MarkerStones.ore_item(nm) == "":
-			missing.append(nm)
+		if MarkerStones.stone_of(nm) == "" and MarkerStones.ore_item(nm) == "" and not (MarkerStones.cfg()["unmarked"] as Array).has(nm):
+			missing.append(nm)   # unmarked: iron ore leaves no loose lumps on purpose (Block, question 107101)
 	t.check(names.size() >= 6 and missing.is_empty(), "every rock the generator makes marks the ground (%s; missing %s)" % [names, missing])
 
 

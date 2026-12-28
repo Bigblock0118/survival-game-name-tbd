@@ -9,7 +9,7 @@ extends RefCounted
 ##               you hold and use (an empty slot = bare hands).
 ##   back:0      a worn container (bark basket).
 ##   worn:0-8    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
-##               back is the ninth). A new player wears the rough fibre
+##               back is the tenth). A new player wears the rough fibre
 ##               starting clothes (decided by Block). Worn clothing is not in
 ##               AREAS, so crafting and auto-pickup never take or fill it.
 ##   offhand:0   what the other hand holds (Hands): any one-handed item, such
@@ -309,6 +309,8 @@ static func same_kind(a: Dictionary, b: Dictionary) -> bool:
 		return false   # cast pieces hammered under a trip hammer stay apart (Machines)
 	if absf(float(a.get("tin", -1.0)) - float(b.get("tin", -1.0))) > 0.000001:
 		return false   # bronze of different tin shares stays apart (Smelting.tin_in, question 3467)
+	if absf(float(a.get("arsenic", -1.0)) - float(b.get("arsenic", -1.0))) > 0.000001:
+		return false   # and arsenical copper of different arsenic shares (Arsenic)
 	if a.has("prepared") or b.has("prepared"):
 		return false   # a head worked ready to haft carries its own work (HandAssembly)
 	if SoakingJars.oak_tanned(a) != SoakingJars.oak_tanned(b):

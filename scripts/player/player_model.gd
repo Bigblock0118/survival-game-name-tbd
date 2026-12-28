@@ -210,7 +210,7 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 	return root
 
 
-## The fur look for a hide material (fallback when unknown or not given).
+## Draw the cord and copper beads on the torso.
 static func _necklace(torso: Node3D, mat: Callable, female: bool) -> void:
 	var cord: Material = mat.call(CORD_DARK)
 	var copper: Material = mat.call(["", Color(0.69, 0.32, 0.15), Color.WHITE])
@@ -225,6 +225,7 @@ static func _necklace(torso: Node3D, mat: Callable, female: bool) -> void:
 		_box(torso, centre + Vector3(0, 0.002, 0.014), Vector3(0.021, 0.022, 0.004), mat.call(["", Color(0.85, 0.49, 0.27), Color.WHITE]))
 
 
+## The fur look for a hide material (fallback when unknown or not given).
 static func fur_look(material_id: String, fallback: Array) -> Array:
 	return FUR_LOOKS.get(material_id, fallback)
 

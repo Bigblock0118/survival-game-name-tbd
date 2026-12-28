@@ -47,10 +47,14 @@ static func toughness(a: GameAuthority, mc: Vector3i, m: int) -> float:
 
 ## Why tool_id can't break cell mc now ("" = it can): the antler pick only
 ## works rock up to its max_toughness. With pid, the held stack's metal can
-## reach further (profile: a bronze pick breaks sound granite).
+## reach further (profile: a bronze pick breaks sound granite), and iron ore
+## takes a bronze or iron pick whatever its toughness (IronGate).
 static func refuse(a: GameAuthority, tool_id: String, mc: Vector3i, m: int, pid := -1) -> String:
 	if ToolDefs.action_for(m) != "break":
 		return ""
+	var gate := IronGate.ore_refusal(a, pid, tool_id, m)
+	if gate != "":
+		return gate   # iron ore takes a bronze pick, cracked by fire or not (Block, 2026-12-28)
 	var p := profile(a, pid, tool_id, m)
 	if not p.has("max_toughness") or toughness(a, mc, m) <= float(p["max_toughness"]) + 0.0001:
 		return ""

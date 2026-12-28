@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide page for the copper village smith (Block, 2026-12-28).",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "copper_smith",
+					"title": "The copper smith",
+					"text": [
+						"Once anyone has smelted copper, a smith settles with one of the band camps, some way off. Ask at any other camp: press [b]E[/b] by its people and they tell you where the smith works. Look for a thatched shed with a furnace smoking in front of it. A band you keep fed through the winters may draw a smith of its own.",
+						"[b]A new tool.[/b] Press [b]E[/b] by the smith. The window lists what can be cast: axe, pick, adze, hoe, hammer, chisel, knife and tongs. Bring the copper for it, one {item:copper_cake|ingot} or a good handful of {item:native_copper|nuggets}; you don't need the mould. Click Ask, then put furs, food, salt or cloth on the mat until the bar is fair, and press Order.",
+						"[b]Mending.[/b] Sharpening copper is something you can do yourself. The smith does more: a worn copper tool comes back like new, and a poorly made one comes back as good as the smith's own work. Tools you carry that could be bettered are at the top of the list.",
+						"The work takes some hours. Come back and press [b]E[/b] by the smith to be handed your piece; it is kept for you however long you are away. The smith does one piece at a time for each of you, and takes copper only, not bronze or iron.",
+						"The furnace, bellows and anvil belong to the smith. Take the shed apart and the band will be as angry as over its own shelters."
+					]
+				}
+			]
+		}
+	]
+}
