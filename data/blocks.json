@@ -295,6 +295,10 @@
 		{"name": "flint_band", "label": "Chalk with flint", "solid": true, "harvest": "stone", "breaks_to": "chalk_rubble", "toughness": 3.2, "insulation": 0.45, "color": [0.62, 0.61, 0.58]},
 		{"name": "chalk_rubble", "label": "Chalk rubble", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "chalk_rubble", "falls": true, "repose": 1, "insulation": 0.35, "color": [0.92, 0.91, 0.86]},
 		{"name": "chalk_half", "label": "Chalk", "half_of": "chalk", "harvest": "none", "toughness": 2.5, "color": [0.9, 0.89, 0.83]},
-		{"name": "flint_band_half", "label": "Chalk with flint", "half_of": "flint_band", "harvest": "none", "toughness": 3.2, "color": [0.62, 0.61, 0.58]}
+		{"name": "flint_band_half", "label": "Chalk with flint", "half_of": "flint_band", "harvest": "none", "toughness": 3.2, "color": [0.62, 0.61, 0.58]},
+		{"name": "sinter_crust", "label": "Sinter-crusted ground", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 1.4, "side_as": "dirt", "insulation": 0.7, "color": [0.8, 0.79, 0.73], "subdivides": {"top": "sinter_crust", "bottom": "dirt"}},
+		{"name": "sinter_crust_half", "label": "Sinter-crusted ground", "half_of": "sinter_crust", "harvest": "none", "toughness": 1.4, "color": [0.8, 0.79, 0.73]},
+		{"name": "sulphur_crust", "label": "Sulphur-crusted ground", "solid": true, "harvest": "soil", "breaks_to": "loose_dirt", "toughness": 1.2, "side_as": "dirt", "insulation": 0.7, "color": [0.78, 0.68, 0.22], "subdivides": {"top": "sulphur_crust", "bottom": "dirt"}},
+		{"name": "sulphur_crust_half", "label": "Sulphur-crusted ground", "half_of": "sulphur_crust", "harvest": "none", "toughness": 1.2, "color": [0.78, 0.68, 0.22]}
 	]
 }

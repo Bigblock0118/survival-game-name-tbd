@@ -208,6 +208,7 @@ var _net_fords := {}
 var _net_outcrops := {}
 var _net_ponds := {}
 var _net_salt := {}    # Vector2i region -> its salt spring (SaltSprings.of_region)
+var _net_hot := {}     # Vector2i region -> its hot spring group (HotSprings.of_region)
 var _net_n := {}
 var _basins := {}      # Vector2i basin -> Basins.layout (drainage basins, Block, question 161)
 var _net_chan := {}    # Vector2i region -> the basin channels reaching it
@@ -224,6 +225,8 @@ var _tree_grid_of = null  # the tree list the grid was built from
 var _geo_main: Array[FastNoiseLite] = []   # gen_block's Geology.noises (main thread only)
 var _forest_floor: int = BlockRegistry.id("forest_floor")   # leaf litter under the wildwood's closed canopy
 var _salt_crust: int = BlockRegistry.id("salt_crust")   # the ground round a salt spring (SaltSprings)
+var _sinter_crust: int = BlockRegistry.id("sinter_crust")   # the ground round a hot spring's pool (HotSprings)
+var _sulphur_crust: int = BlockRegistry.id("sulphur_crust")   # the ground of a hot spring's steam vents (HotSprings)
 var _heath: int = BlockRegistry.id("heath")   # the granite moor's turf
 var _peat: int = BlockRegistry.id("peat")     # blanket peat in the moor's wet hollows
 var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raised bog, over peat (Fens)
@@ -449,6 +452,8 @@ static func pond_key(p: Vector4) -> int:
 ## Static: workers call it.
 static func pond_r(p: Vector4, x: float, z: float) -> float:
 	if p.z <= LAKE_MIN:
+		if HotSprings.is_hot(p):
+			return HotSprings.lobed(p.x, p.y, p.z, atan2(z - p.y, x - p.x))
 		return p.z
 	var k := pond_key(p)
 	var a := atan2(z - p.y, x - p.x)
@@ -930,6 +935,7 @@ func _reset_network() -> void:
 	_net_outcrops.clear()
 	_net_ponds.clear()
 	_net_salt.clear()
+	_net_hot.clear()
 	_basins.clear()
 	_net_chan.clear()
 	_net_bford.clear()
@@ -1112,6 +1118,11 @@ func _ponds_of(r: Vector2i) -> Array[Vector4]:
 	if salt.z > 0.0:
 		out.append(salt)
 		springs.append(Vector2(salt.x, salt.y))
+	# The region's hot spring (HotSprings): a warm pool on a volcanic field's flank.
+	var hot := HotSprings.pond_of(self, r)
+	if hot.z > 0.0:
+		out.append(hot)
+		springs.append(Vector2(hot.x, hot.y))
 	var near_oc := _outcrops_near(r)
 	var per := REGION / POND_CELL
 	var gz1 := mini((r.y + 1) * per, floori(float(world.size_blocks.z) / POND_CELL))
@@ -1541,6 +1552,9 @@ func _column_data(i: int) -> void:
 		if centre.distance_to(Vector2(s.x, s.y)) < s.z + SaltSprings.CRUST_M + SaltSprings.CRUST_WOBBLE + 12.0:
 			salts.append(s)
 	var salt_crust := _salt_crust
+	var hot_group := HotSprings.cached(self, reg)   # this region's hot spring group (a chunk column never straddles a region)
+	var sinter_crust := _sinter_crust
+	var sulphur_crust := _sulphur_crust
 	var heath := _heath
 	var peat := _peat
 	var outcrops := PackedVector2Array()
@@ -2197,6 +2211,13 @@ func _column_data(i: int) -> void:
 					and SaltSprings.crusted(SaltSprings.edge_dist(salts, x, z), clayn.get_noise_2d(x * 3.0, z * 3.0)):
 				surface = salt_crust
 				sub = VoxelDefs.DIRT
+			# Pale sinter round a hot spring's pool and yellow sulphur ground at its steam vents (HotSprings).
+			if ch_kind == 0 and not bar and soil > 0 and not hot_group.is_empty():
+				var hw := clayn.get_noise_2d(x * 3.0, z * 3.0)
+				if HotSprings.sinter(HotSprings.pool_dist(hot_group, x, z), hw):
+					surface = sinter_crust
+				if HotSprings.sulphur(HotSprings.vent_dist(hot_group, x, z), hw + 1.0):
+					surface = sulphur_crust
 			# Quarter-block terrain (Block, playtest notes): dry soil keeps its
 			# height to the nearest 0.5 m, the top block a half block when the
 			# ground ends halfway up it. Bare rock does too (ROCK_HALF: the rock

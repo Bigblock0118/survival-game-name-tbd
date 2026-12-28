@@ -233,6 +233,7 @@
 				"marker_stones",
 				"caves",
 				"wider_land",
+				"hot_springs",
 				"slate_and_iron_ore",
 				"wildwood",
 				"granite_moor",
@@ -342,7 +343,9 @@
 			"limonite_ore",
 			"stalagmite",
 			"stalactite",
-			"salt_crust"
+			"salt_crust",
+			"sinter_crust",
+			"sulphur_crust"
 		],
 		"Soil and ground": [
 			"grass",
@@ -588,6 +591,7 @@
 		"marker_stones": "Reading the ground: loose stones and boulders that name the rock below, and green lumps over copper.",
 		"caves": "Caves, fissures and rock shelters: light, finds, cave air and roofs that fall.",
 		"wider_land": "How far the land goes, north and south, and the kinds of rock and country out there.",
+		"hot_springs": "Warm pools to soak in and steaming vents that burn, on the flanks of the volcanic fields.",
 		"slate_and_iron_ore": "Where slate belts and the red ironstone bed lie, and how to tell hematite from limonite.",
 		"wildwood": "The beech and linden forest far to the south, its foods and the aurochs.",
 		"granite_moor": "The treeless granite upland: heath, peat for fuel, and tin.",

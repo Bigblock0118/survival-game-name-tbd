@@ -65,6 +65,9 @@ static func _water(c: HintCtx, t: Dictionary) -> Array:
 	if held != null and (ItemDefs.places_cell(str(held["item"])) >= 0 or ItemDefs.places_block(str(held["item"])) >= 0):
 		wrmb = ["RMB", "Drop it in: it sinks to the bottom", true]   # sand, dirt, rubble, blocks (Kyle, 2026-12-24)
 	var mc: Vector3i = t.get("micro", Vector3i.ZERO)
+	if HotSprings.hot_water_at(c.world, mc.x >> 1, mc.z >> 1):
+		# A hot spring's pool (question 98303 (a)): for soaking, not drinking.
+		return ["Hot spring", "Warm water to soak in (%s): not fit to drink" % Units.temp(HotSprings.water_c_at(c.world, mc.x >> 1, mc.z >> 1)), [["Hold E", "Too hot and mineral to drink", false]]]
 	if Salt.is_brine_water(c.world, mc.x >> 1, mc.z >> 1):
 		# A salt spring (question 2010): brine, no drinking it.
 		wacts = [["Hold E", "Too salty to drink", false]]
