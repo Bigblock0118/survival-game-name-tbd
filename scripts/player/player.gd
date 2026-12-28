@@ -50,6 +50,8 @@ var _guard_told := true    # what the authority was last told (true at first, so
 var _sprinting := false   # moving at a sprint this frame (a sprint thrust's recovery; question 911)
 var _highlight: MeshInstance3D
 var _hl_mesh: ImmediateMesh
+var _fill_mesh: ImmediateMesh   # the see-through copy of the piece a right click would place (PlaceGhost.fill)
+var _fill_node: MeshInstance3D
 var _last_hl_key := ""
 var _beam_start := {}   # first click of a beam or rafter run: {block, level, item}
 var _beam_pitch := ""   # "" = automatic, or a fixed 1_2, 1_1, 2_1 (C cycles)
@@ -131,9 +133,17 @@ func setup(a: GameAuthority, w: VoxelWorld, e: EntityManager) -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # the see-through copy shows from any side
 	_highlight.material_override = mat
+	_fill_mesh = ImmediateMesh.new()
+	_fill_node = MeshInstance3D.new()
+	_fill_node.mesh = _fill_mesh
+	_fill_node.top_level = true
+	_fill_node.material_override = mat   # unshaded, vertex colours, alpha
+	_fill_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_highlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_highlight)
+	add_child(_fill_node)
 	feedback = ActionFeedback.new()
 	add_child(feedback)
 	feedback.setup(camera)
@@ -1360,6 +1370,8 @@ func _coil_in_view(t: Dictionary) -> bool:
 
 func _draw_highlight() -> void:
 	_hl_mesh.clear_surfaces()
+	_fill_mesh.clear_surfaces()
+	_fill_node.position = -WorldOrigin.at()
 	# Drawn in world coordinates on a top-level node: moved back by the
 	# floating origin (WorldOrigin), since it doesn't follow main.
 	_highlight.position = -WorldOrigin.at()
@@ -1570,6 +1582,12 @@ func _draw_ghost() -> void:
 	var col: Color = OutlineColours.ok() if good else OutlineColours.no()
 	for bx in _ghost["boxes"]:
 		_ghost_box((bx as AABB).grow(0.01), col, good)
+	var solids: Array = _ghost.get("solids", [])
+	if not solids.is_empty():
+		var tint := Color(col.r, col.g, col.b, 0.14 if good else 0.12)
+		_fill_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		PlaceGhost.fill(_fill_mesh, solids, tint)
+		_fill_mesh.surface_end()
 
 
 ## One place outline: a "can't" box is drawn twice in the colour-blind sets
