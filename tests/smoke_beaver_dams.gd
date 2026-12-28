@@ -65,12 +65,10 @@ static func run(t) -> void:
 					and w.get_block(q.x, top, q.y) != VoxelDefs.WATER and w.get_block(q.x, top, q.y) != dam:
 				# Only the pond beside it at its height (not a higher reach of the stream).
 				var alone := true
-				var beside := false   # the stream's own water beside it, not only a bank half block the pond filled
 				for sd2 in Dams.SIDES:
 					var q2: Vector2i = q + sd2
 					alone = alone and ((a.dams[pool]["cols"] as Dictionary).has(q2) or w.water_surface(q2.x, q2.y) < top)
-					beside = beside or ((a.dams[pool]["cols"] as Dictionary).has(q2) and w.base_water_surface(q2.x, q2.y) >= 0)
-				if alone and beside:
+				if alone:
 					bank = Vector3i(q.x, top, q.y)
 	t.check(bank.x >= 0, "the pond has a bank at its own height")
 	var bank_fed := false
@@ -81,6 +79,18 @@ static func run(t) -> void:
 		WaterFlow.fill(w, bank)
 		bank_fed = w.get_micro(bank.x * 2, bank.y * 2 + 1, bank.z * 2) == VoxelDefs.WATER
 	t.check(bank_fed, "the pond's water fills a dug-down bank block beside it")
+	# A half-height bank top the pond filled, on the stream's edge.
+	var edge := Vector3i(-1, -1, -1)
+	for c in (a.dams[pool]["cols"] as Dictionary) if pool >= 0 else {}:
+		var cv: Vector2i = c
+		if edge.x >= 0 or w.base_water_surface(cv.x, cv.y) >= 0 or not w.gen.gen_is_half(cv.x, top, cv.y):
+			continue
+		for sd in Dams.SIDES:
+			var q: Vector2i = cv + sd
+			var qs := w.base_water_surface(q.x, q.y)
+			if qs >= 0 and qs < top:
+				edge = Vector3i(cv.x, top, cv.y)
+	t.check(edge.x >= 0 and WaterFlow._wet(w, edge), "the pond fills a half-height bank top on its edge")
 	# Pull the dam apart in the channel: the pond drains.
 	var saved := {}
 	for b in s0["blocks"]:
@@ -102,17 +112,21 @@ static func run(t) -> void:
 	if bank.x >= 0:
 		for ci in 4:
 			bank_dry = bank_dry and w.get_micro(bank.x * 2 + (ci & 1), bank.y * 2 + 1, bank.z * 2 + (ci >> 1)) == VoxelDefs.AIR
-	t.check(bank_dry, "and takes the water it let into the bank beside it")
-	# A world played before that left the slab there: loading it clears the slab
-	# and leaves the stream's own water.
-	var slab_gone := false
+	t.check(bank_dry and (edge.x < 0 or not WaterFlow._wet(w, edge)), "and takes the water it let into the bank beside it")
 	if bank.x >= 0:
-		for ci in 4:
-			w.set_micro(bank.x * 2 + (ci & 1), bank.y * 2 + 1, bank.z * 2 + (ci >> 1), VoxelDefs.WATER)
-		var cc := Vector3i(bank.x >> 4, bank.y >> 4, bank.z >> 4)
-		var n := WaterFlow.drain_stranded(w, [cc, cc + Vector3i(0, 1, 0), cc - Vector3i(0, 1, 0)])
-		slab_gone = n >= 1 and w.get_micro(bank.x * 2, bank.y * 2 + 1, bank.z * 2) == VoxelDefs.AIR
 		w.set_block(bank.x, bank.y, bank.z, bank_raw)
+		w.take_edits()
+	# A world played before that left a slab on the bank's half-height top:
+	# loading it clears the slab and leaves the stream's own water.
+	var slab_gone := false
+	if edge.x >= 0:
+		var edge_raw := w.get_block_raw(edge.x, edge.y, edge.z)
+		for ci in 4:
+			w.set_micro(edge.x * 2 + (ci & 1), edge.y * 2 + 1, edge.z * 2 + (ci >> 1), VoxelDefs.WATER)
+		var cc := Vector3i(edge.x >> 4, edge.y >> 4, edge.z >> 4)
+		var n := WaterFlow.drain_stranded(w, [cc, cc + Vector3i(0, 1, 0), cc - Vector3i(0, 1, 0)])
+		slab_gone = n >= 1 and w.get_micro(edge.x * 2, edge.y * 2 + 1, edge.z * 2) == VoxelDefs.AIR
+		w.set_block(edge.x, edge.y, edge.z, edge_raw)
 		w.take_edits()
 	t.check(slab_gone and w.get_block(seed.x, level, seed.y) == VoxelDefs.WATER,
 		"a slab of water an old drained pond left on the bank is cleared when the world loads; the stream stays")
