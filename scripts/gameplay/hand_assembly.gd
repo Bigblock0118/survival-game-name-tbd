@@ -707,7 +707,7 @@ static func work(a: GameAuthority, pid: int, spot := -1) -> Dictionary:
 		return a._fail(pid, "")
 	var rid := match_recipe(a, pid)
 	if rid == "":
-		return a._fail(pid, CraftWhy.hands(a, pid))   # what is missing, "" for a tool on its own
+		return JoinPartner.ready(a, pid)   # takes a carried part into the off-hand, else says what is missing
 	var p := plan(a, pid, rid)
 	if not bool(p["ok"]):
 		return a._fail(pid, str(p["why"]))

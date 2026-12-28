@@ -28,6 +28,7 @@ var _sign_name: LineEdit
 var _sign_buttons := {}
 var _sign_ok: Button
 var _sign_off: Button
+var _sign_show: CheckBox
 var _icon := "camp"
 var _spot = null   # world spot (Vector2) a new sign goes on, or null
 var _editing := -1   # index of the sign being changed, or -1
@@ -36,12 +37,12 @@ var _editing := -1   # index of the sign being changed, or -1
 func setup(a: GameAuthority) -> void:
 	authority = a
 	authority.inventory_changed.connect(func(_id): if visible: refresh())
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
+	MenuSkin.dress(self, Color(0.07, 0.07, 0.06, 0.94))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 20)
+	UiStyle.heading(_title)
 	box.add_child(_title)
 	_canvas = MapCanvas.new()
 	_canvas.custom_minimum_size = Vector2(520, 520)
@@ -117,6 +118,10 @@ func _build_sign_row(box: VBoxContainer) -> void:
 		b.pressed.connect(func(): _icon = str(sid))
 		icons.add_child(b)
 		_sign_buttons[str(sid)] = b
+	_sign_show = CheckBox.new()
+	_sign_show.text = "Show the way to it (with the map in your map slot)"
+	_sign_show.focus_mode = Control.FOCUS_NONE
+	_sign_row.add_child(_sign_show)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	_sign_row.add_child(row)
@@ -158,8 +163,11 @@ func _on_map_pressed(world: Vector2, shown_i: int, button: int) -> void:
 		_spot = Vector2(float(sg["x"]), float(sg["z"]))
 		_pick_icon(str(sg["icon"]))
 		_sign_name.text = str(sg.get("name", ""))
+		_sign_show.button_pressed = bool(sg.get("show", false))
 		_canvas.selected = shown_i
 	elif button == MOUSE_BUTTON_LEFT:
+		if _editing >= 0:
+			_sign_show.button_pressed = false
 		_editing = -1
 		_spot = world
 		_canvas.selected = -1
@@ -185,13 +193,14 @@ func _show_sign_row() -> void:
 	_sign_ok.text = "Change it" if _editing >= 0 else "Mark it"
 	_sign_ok.disabled = _spot == null
 	_sign_off.visible = _editing >= 0
+	_sign_show.visible = Maps.is_live(str(v.get("item", "")))
 
 
 func _mark_sign() -> void:
 	if addr == "" or _spot == null:
 		return
 	var p: Vector2 = _spot
-	var r := authority.request_map_sign(pid, addr, _editing, p.x, p.y, _icon, _sign_name.text)
+	var r := authority.request_map_sign(pid, addr, _editing, p.x, p.y, _icon, _sign_name.text, _sign_show.button_pressed)
 	if r.get("ok", false):
 		_clear_sign()
 	_sign_name.release_focus()
@@ -210,6 +219,7 @@ func _clear_sign() -> void:
 	_spot = null
 	_editing = -1
 	_sign_name.text = ""
+	_sign_show.button_pressed = false
 	_canvas.selected = -1
 	_canvas.pending = null
 

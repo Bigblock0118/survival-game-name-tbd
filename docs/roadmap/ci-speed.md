@@ -68,6 +68,13 @@ Asked for by Block on 2026-12-25, from the tools review (`docs/roadmap/agent-too
   Main's first run after the merge (commit 8dd614ed) found none, imported from nothing in 61 to 76 s a job and saved one from shard 4; what a restored one saves on GitHub's runners has not been measured yet.
   The Windows export and the playtest release are left alone: they run on the PC or rarely.
 
+## First draft on main: gates the repository had but didn't run (asked for by Block, 2026-12-28; pull request 1168)
+
+- `tools/lint/known_traps.py --strict` fails on the known GDScript traps, in the `changes` job and in the `check_gd.sh` edit hook.
+- `tools/progression/progression_check.py --against` fails a change that leaves an item with no giver or no use.
+- A `boot test` job runs `tests/boot_test.gd` on ready pull requests, about 5 minutes; the required `smoke` check covers it, so the "Protect main" ruleset needs no change.
+  It takes one more of GitHub's job slots for each code pull request.
+
 ## Done: CI survives GitHub's API limit (decided by Block, 2026-12-24)
 
 On 2026-12-24 from about 16:59 UTC the repository's Actions token ran out of its hourly GitHub API allowance, and every pull request's Smoke test failed at the `changes` job's draft check (`API rate limit exceeded for installation`), so the shards and the walk were skipped and `smoke` went red with nothing wrong in the code.
