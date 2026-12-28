@@ -3,7 +3,7 @@
 `SaveSystem.VERSION` (`scripts/save/save_system.gd`) is the save format's version: a save written at another version is refused instead of loading wrong.
 This file holds why each version up to 85 was bumped, moved here word for word on 2026-12-24 from the comment beside the number, which had grown to one line of 9,548 characters that every pull request changing the save format or generation had to edit (Block, question 4600).
 
-From version 86 on, nothing is added here: a branch that bumps the version says why in its own report file (`docs/report/<yyyy-mm-dd>-<topic>.md`) and in its pull request, and `git log -G'^const VERSION' --oneline -- scripts/save/save_system.gd` lists every bump with the pull request that made it.
+From version 86 on, nothing is added here: a branch that bumps the version says why in its pull request description (and, until 2026-12-28, in its report file in `docs/report/`), and `git log -G'^const VERSION' --oneline -- scripts/save/save_system.gd` lists every bump with the pull request that made it.
 A shared list would put every branch's new line in the same place again.
 
 ## Versions up to 85

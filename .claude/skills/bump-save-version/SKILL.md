@@ -5,7 +5,7 @@ description: Bump SaveSystem.VERSION and rewrite the generation golden file. Use
 
 # Bump the save version
 
-The rule is "Hold no save version numbers" in `CLAUDE.md` (Block, question 4600).
+The rule is "Hold no save version numbers" in `CLAUDE.md` and `.claude/rules/ci.md` (Block, question 4600).
 
 ## When
 
@@ -32,7 +32,7 @@ Do this in the branch's last merge of main before it is marked ready, not earlie
    ```
    Only the `save_version` line changes unless the branch changes generation.
    It can only be written on Linux.
-4. Say why in the branch's own report file in `docs/report/` and in the pull request, never in a shared list.
+4. Say why in the pull request description, never in a shared list.
 5. Check who else takes a number: `python3 .github/scripts/pr_overlap.py --paths scripts/save/save_system.gd`.
 
 ## Before the merge

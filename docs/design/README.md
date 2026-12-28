@@ -5,7 +5,7 @@ Each system's design is in its own file in this folder.
 All of it is an early draft and may change as the game progresses.
 
 - **Before changing a system, read its file.** When a branch changes how a system works, it updates that file in the same pull request.
-- **A new system gets a new file here and one line in the list below, in its sorted place.** Write one sentence per line, so parallel branches merge cleanly (see "Docs layout" in `CLAUDE.md`).
+- **A new system gets a new file here and one line in the list below, in its sorted place.** Write one sentence per line, so parallel branches merge cleanly (see "Docs layout" in `.claude/rules/plan.md`).
 - `CLAUDE.md` keeps only the few design rules every session needs (block and cell sizes, digging, quality, tools, saving).
 - The sea is five files, `sea.md`, `sea-life.md`, `sea-animals.md`, `sea-dangers.md` and `sea-poisons.md`; each has exactly one line below.
 
