@@ -312,7 +312,12 @@ static func tide_plant(e: Dictionary) -> bool:
 ## on the bed (Kyle, 2026-12-23: "make the plants lay down that are not in
 ## the water anymore", and 2026-12-24: "the plants should stay at the top
 ## of the water not past it"). The same at any tide.
-const PLANT_UNDER_M := 0.08
+## A hand and a half under, not a few centimetres: the views redraw seaweed
+## only each tenth of a metre the tide moves, and the swell's troughs dip
+## the surface, so a canopy laid just under it stood out on top of the
+## water while the tide fell (Kyle, 2026-12-28: "make it be like the other
+## ones under the water barely").
+const PLANT_UNDER_M := 0.25
 
 
 static func plant_reach(world: VoxelWorld, e: Dictionary) -> float:
@@ -331,7 +336,7 @@ const PLANT_DRY_M := 0.2
 ## From PLANT_DRY_M up to here it rises with the water, so the tide lifts
 ## it smoothly instead of all at once; deeper, it stands PLANT_UNDER_M
 ## under the surface.
-const PLANT_FLOAT_M := 0.45
+const PLANT_FLOAT_M := 0.6
 
 
 ## How high (metres) seaweed stands in `depth` metres of water (plant_reach).
