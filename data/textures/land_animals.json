@@ -1,0 +1,21 @@
+{
+	"items": {
+		"wolverine_pelt": "wolverine_pelt",
+		"wolverine_pelt_scraped": "wolverine_pelt_scraped",
+		"wolverine_pelt_brained": "wolverine_pelt_brained",
+		"wolverine_fur": "wolverine_fur",
+		"wolverine_rawhide": "wolverine_rawhide",
+		"marten_pelt": "marten_pelt",
+		"marten_pelt_scraped": "marten_pelt_scraped",
+		"marten_pelt_brained": "marten_pelt_brained",
+		"marten_fur": "marten_fur",
+		"marten_rawhide": "marten_rawhide",
+		"squirrel_pelt": "squirrel_pelt",
+		"squirrel_pelt_scraped": "squirrel_pelt_scraped",
+		"squirrel_pelt_brained": "squirrel_pelt_brained",
+		"squirrel_fur": "squirrel_fur",
+		"squirrel_rawhide": "squirrel_rawhide",
+		"eagle_feathers": "eagle_feathers",
+		"turtle_shell": "turtle_shell"
+	}
+}

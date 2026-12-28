@@ -604,6 +604,8 @@ func _option_changed(section: String, _key: String) -> void:
 		"gameplay":
 			if _key == "hints" and ProgressHints.on():
 				hints.show_hidden()   # turning hints on again shows the hidden ones
+			if _key == "step_help":
+				GhostPart.show_all(get_tree())
 
 
 var _close_asked := false   # a close request already tried to save (a second one quits)
@@ -677,6 +679,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_toggle_panel(debug_menu)
 		"map":
 			_toggle_map()
+		"coords":
+			if not _menu_open:
+				GameSettings.set_value("gameplay", "coordinates", not bool(GameSettings.get_value("gameplay", "coordinates")))
 		KEY_F1:
 			_debug_action("help")
 		KEY_F2:
@@ -1283,6 +1288,8 @@ func _update_hud(slow := true) -> void:
 		_hud_slow_t = HUD_SLOW_S
 		var felt := authority.felt_c(local_pid)
 		var warmth := authority.warmth_breakdown(local_pid)
+		var lat := Climate.latitude_at(world, player.position)
+		hud.set_sky(Weather.report(clock.hours, lat, Weather.place(world, player.position)), clock.hours, lat)
 		_losing_heat = felt < Survival.comfort_c(v, worn) - 0.05
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
@@ -1327,6 +1334,7 @@ func _update_hud(slow := true) -> void:
 	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
 	hud.set_minimap(Maps.minimap_view(authority, local_pid))
+	hud.set_coords(authority.players[local_pid]["pos"], bool(GameSettings.get_value("gameplay", "coordinates")))
 	if hud.perf_visible():
 		hud.set_perf(_perf_text())
 

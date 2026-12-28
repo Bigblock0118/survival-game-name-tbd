@@ -1,9 +1,11 @@
 #!/bin/sh
-# PostToolUse hook for Edit and Write: after a GDScript file is changed, have
-# Godot parse it (--check-only) and show the session any error at once.
-# It catches syntax errors and types := can't infer. It does not catch what
-# only fails when the code runs (a typed array from a ternary, a static
-# function named after a built-in method): the smoke test is still the gate.
+# PostToolUse hook for Edit and Write: after a GDScript file is changed, look
+# for the known traps in it (tools/lint/known_traps.py; Block, 2026-12-28) and
+# have Godot parse it (--check-only), and show the session any error at once.
+# The traps check finds what only fails when the code runs (a null get_meta
+# default, a typed array from a ternary, a static function named after a
+# built-in method) and needs only Python. Godot catches syntax errors and
+# types := can't infer. The smoke test is still the gate.
 #
 # Godot is found as $GODOT, or godot or godot4 on PATH. On Windows point
 # GODOT at the console build (..._win64_console.exe), which prints errors.
@@ -22,6 +24,20 @@ esac
 
 root="${CLAUDE_PROJECT_DIR:-.}"
 [ -f "$root/project.godot" ] || exit 0
+
+# Only a report that says it found something stops the session: with no
+# Python (or Windows' stand-in that only offers the store) this is skipped.
+py=$(command -v python3 2>/dev/null || command -v python 2>/dev/null)
+if [ -n "$py" ] && [ -f "$root/tools/lint/known_traps.py" ]; then
+	traps=$("$py" "$root/tools/lint/known_traps.py" --strict --file "$file" 2>&1)
+	case "$traps" in
+		"known traps found"*)
+			printf '%s\n' "$traps" >&2
+			exit 2
+			;;
+	esac
+fi
+
 [ -f "$root/.godot/global_script_class_cache.cfg" ] || exit 0
 
 godot="${GODOT:-}"
