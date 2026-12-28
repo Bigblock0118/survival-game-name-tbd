@@ -285,6 +285,11 @@ static func _look(t, a: GameAuthority, at: Vector3) -> void:
 		t.check(m != null and m.find_children("*", "MeshInstance3D", true, false).size() > 10, "a model is built for %s" % str(e))
 		if m != null:
 			m.free()
+	var bare := AnimalModels.build({"species": "aurochs", "id": 8}, 3)
+	var worn := AnimalModels.build({"species": "aurochs", "id": 8, "halter": {}, "yoke": {}}, 3)
+	t.check(worn.find_children("*", "MeshInstance3D", true, false).size() > bare.find_children("*", "MeshInstance3D", true, false).size(), "a tamed aurochs that isn't cattle yet is drawn with its gear too")
+	bare.free()
+	worn.free()
 	t.check(BlockTextures.entity_layer("surface.coat_cattle") >= 0, "cattle have their own coat texture")
 	var mother := _ox(a, at, 0.9)
 	mother["coat"] = 2

@@ -18,8 +18,8 @@ const YOKE := Color(0.66, 0.47, 0.29)
 const YOKE_DARK := Color(0.45, 0.31, 0.19)
 
 
-## A grown cow or ox. `gear`: {"halter": bool, "yoke": bool, "pulling": bool}.
-static func grown(b: Node3D, ctx: Dictionary, rig: AnimalRig, coat: int, gear: Dictionary) -> void:
+## A grown cow or ox in coat `coat` (COATS), with what it wears (`gear`).
+static func grown(b: Node3D, ctx: Dictionary, rig: AnimalRig, coat: int) -> void:
 	var c: Array = COATS[coat]
 	var fur := AnimalModels._coat(ctx, c[0])
 	var patched := (c[1] as Color).a > 0.0
@@ -77,10 +77,18 @@ static func grown(b: Node3D, ctx: Dictionary, rig: AnimalRig, coat: int, gear: D
 		rig.head = head
 		rig.tail = tail
 		rig.ears = ears
-	if bool(gear.get("halter", false)):
+	gear(ctx, b, head, mid, Vector3(W, H, L))
+
+
+## What it wears (Cattle.gear_of), on an animal `size` big (width, height and
+## length of its body) whose body's middle is `mid` up: a tamed aurochs wears
+## the same gear as a cow.
+static func gear(ctx: Dictionary, b: Node3D, head: Node3D, mid: float, size: Vector3) -> void:
+	var on: Dictionary = ctx.get("gear", {})
+	if bool(on.get("halter", false)):
 		_halter(ctx, head)
-	if bool(gear.get("yoke", false)):
-		_yoke(ctx, b, mid, L, H, W, bool(gear.get("pulling", false)))
+	if bool(on.get("yoke", false)):
+		_yoke(ctx, b, mid, size.z, size.y, size.x, bool(on.get("pulling", false)))
 
 
 ## White patches, a different few on each side, each of overlapping boxes so

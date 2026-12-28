@@ -266,6 +266,7 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		# A young one's carcass keeps that look and its small size.
 		"young": Husbandry.is_young(e),
 		"halter": Leading.has_halter(e),
+		"gear": Cattle.gear_of(e),
 	}
 	if dead:
 		# Going off: duller and greyer-green, darker still once rotten.
@@ -334,7 +335,7 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 				if bool(ctx["young"]):
 					CattleModels.calf(body, ctx, rig, coat)
 				else:
-					CattleModels.grown(body, ctx, rig, coat, Cattle.gear_of(e))
+					CattleModels.grown(body, ctx, rig, coat)
 			else:
 				_aurochs(body, ctx, rig)
 		"elk":
@@ -2586,6 +2587,7 @@ static func _aurochs(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		rig.head = head
 		rig.tail = tail
 		rig.ears = ears
+	CattleModels.gear(ctx, b, head, mid, Vector3(W, H, L))
 
 
 ## Elk (asked for by Kyle, 2026-12-24): the deer's build made huge and
