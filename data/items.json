@@ -452,7 +452,7 @@
 			"look": {"shape": "copper_blade", "color": [0.74, 0.45, 0.26]},
 			"tool": {"carve": {"speed": 1.15}, "strip": {"swing": 0.55, "swings": 2}, "kindle": {"swing": 0.55, "swings": 3}, "butcher": {"swing": 0.6, "speed": 1.1}}},
 		"copper_bead": {"name": "Copper bead", "category": "material", "stage": "refined", "weight": 0.004, "stack": 64,
-			"_about": "A rolled bead of hammered copper sheet (Block, question 289), among the oldest copper things people made. For now an ornament and a measure of skill; strung and worn later.",
+			"_about": "A rolled bead of hammered copper sheet (Block, question 289), among the oldest copper things people made. String three on cordage to wear as a mark of skill.",
 			"parts": [{"role": "metal_stock", "weight": 1.0, "default": "copper", "default_condition": "work_hardened"}],
 			"look": {"shape": "copper_bead", "color": [0.76, 0.47, 0.27]}},
 		"copper_fishhook": {"name": "Copper fishhook", "category": "part", "stage": "refined", "weight": 0.005, "stack": 32,

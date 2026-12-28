@@ -8,7 +8,7 @@ extends RefCounted
 ##   hotbar:0-5  what you carry at hand; the selected slot ("sel") is the item
 ##               you hold and use (an empty slot = bare hands).
 ##   back:0      a worn container (bark basket).
-##   worn:0-7    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
+##   worn:0-8    clothing, one per wear slot in WORN_SLOTS (Block's slots; the
 ##               back is the ninth). A new player wears the rough fibre
 ##               starting clothes (decided by Block). Worn clothing is not in
 ##               AREAS, so crafting and auto-pickup never take or fill it.
@@ -40,8 +40,8 @@ extends RefCounted
 
 const AREAS := ["hotbar", "back"]
 ## Wear slots (decided by Block): worn:i holds an item whose "wear" is WORN_SLOTS[i].
-const WORN_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes"]
-const WORN_NAMES := {"hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Jacket or cloak", "belt": "Belt",
+const WORN_SLOTS := ["hat", "face", "shirt", "jacket", "belt", "pants", "gloves", "shoes", "neck"]
+const WORN_NAMES := {"neck": "Neck", "hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Jacket or cloak", "belt": "Belt",
 	"pants": "Pants", "gloves": "Gloves", "shoes": "Shoes"}
 
 
@@ -72,6 +72,11 @@ static func ensure_areas(inv: Dictionary) -> bool:
 	if bar.size() < hotbar_slots():
 		bar.resize(hotbar_slots())
 		inv["hotbar"] = bar
+		changed = true
+	var worn: Array = inv.get("worn", [])
+	if worn.size() < WORN_SLOTS.size():
+		worn.resize(WORN_SLOTS.size())
+		inv["worn"] = worn
 		changed = true
 	if not inv.has("map"):
 		inv["map"] = [null]

@@ -119,6 +119,7 @@ Each step is here because a later one needs it: pottery gives grog for fireclay,
   - **The plank sluice is back with mining and crushing (Block: after mining and crushing, question 280),** built (first draft, branch `claude/project-thread-rro2xr`): a trough of planks with stick riffles set in running water, fed loads of gravel, sand or crushed ore, washing them over game hours (faster in a stronger current, by `WaterPower`) into a catch behind the riffles.
 - **Fully procedural world generation probably begins here (decided by Block):** ore and rock placed by geology, so prospecting reads real surface signs.
   See "Fully procedural world generation" under world generation phase 1.
+- **Copper necklace (656, first draft on branch).** String three beads on cordage for a visible mark of skill with no bonuses.
 - **Copper tool order (decided by Block, 2026-12-18; question 289):** first cold-hammered native copper awls, fishhooks, beads and small blades before smelting; then cast tools from open one-piece moulds (flat axe, chisel, knife, flat hoe blade), hafted like the stone ones, edge cold-hammered and ground; then a copper pick, adze and copper-jawed tongs.
   Copper heads go through the tool-form system as a new edge material.
 - **Early mining tools (decided by Block, 2026-12-18; question 289):** antler picks, a grooved stone maul hafted with a withy, and fire-setting mine copper ore before copper picks exist.

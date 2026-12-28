@@ -91,6 +91,7 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 
 ## Worn items that have a model, by slot.
 const MODELS := {
+	"neck": ["copper_bead_necklace"],
 	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame", "withy_pack_basket", "cloth_sack"],
 	"belt": ["belt", "cord_belt", "leather_belt"],
 	"shirt": ["rough_fibre_tunic", "leather_tunic", "cloth_tunic", "hunter_vest", "forager_tunic", "toolmaker_tunic", "firekeeper_tunic", "herder_vest", "potter_tunic"],
@@ -148,7 +149,7 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 	if female:
 		_bra(torso, mat, str(worn.get("shirt", "")) == "")
 	# Inner layers first, so the order of `worn` doesn't matter.
-	var order := ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face"]
+	var order := ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face", "neck"]
 	var mats: Dictionary = worn.get("mats", {})
 	var plain := mat
 	for slot in order:
@@ -159,6 +160,9 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 			continue
 		mat = painted_material(plain, str(worn.get("tints", {}).get(slot, "")))
 		match slot:
+			"neck":
+				if id == "copper_bead_necklace":
+					_necklace(torso, mat, female)
 			"shirt":
 				if id == "rough_fibre_tunic":
 					_fibre_tunic(hips, torso, mat, female)
@@ -207,6 +211,20 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 
 
 ## The fur look for a hide material (fallback when unknown or not given).
+static func _necklace(torso: Node3D, mat: Callable, female: bool) -> void:
+	var cord: Material = mat.call(CORD_DARK)
+	var copper: Material = mat.call(["", Color(0.69, 0.32, 0.15), Color.WHITE])
+	var front := 0.16 if female else 0.145
+	for side: int in [-1, 1]:
+		_box(torso, Vector3(side * 0.08, 0.49, 0.02), Vector3(0.012, 0.012, front * 2.0 - 0.04), cord)
+		_box(torso, Vector3(side * 0.052, 0.431, front), Vector3(0.012, 0.14, 0.012), cord, Vector3(0, 0, -side * 0.46))
+	_box(torso, Vector3(0, 0.49, 0.04 - front), Vector3(0.17, 0.012, 0.012), cord)
+	for i: int in [-1, 0, 1]:
+		var centre := Vector3(i * 0.03, 0.367 + absi(i) * 0.012, front)
+		_box(torso, centre, Vector3(0.028, 0.031, 0.026), copper).name = "CopperBead"
+		_box(torso, centre + Vector3(0, 0.002, 0.014), Vector3(0.021, 0.022, 0.004), mat.call(["", Color(0.85, 0.49, 0.27), Color.WHITE]))
+
+
 static func fur_look(material_id: String, fallback: Array) -> Array:
 	return FUR_LOOKS.get(material_id, fallback)
 

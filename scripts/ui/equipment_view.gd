@@ -7,9 +7,9 @@ extends HBoxContainer
 ## else; this only lays them out and redraws the body when what is worn
 ## changes.
 
-const SHORT := {"hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Cloak", "belt": "Belt",
+const SHORT := {"neck": "Neck", "hat": "Hat", "face": "Face", "shirt": "Shirt", "jacket": "Cloak", "belt": "Belt",
 	"pants": "Pants", "gloves": "Gloves", "shoes": "Shoes"}
-const LEFT := ["hat", "face", "shirt", "jacket"]
+const LEFT := ["hat", "face", "neck", "shirt", "jacket"]
 const RIGHT := ["belt", "pants", "gloves", "shoes"]
 
 var _viewport: SubViewport
