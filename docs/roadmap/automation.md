@@ -60,5 +60,5 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 ## Status
 
 - Every question (100801 to 100807, `docs/questions/q100800-automation.md`) answered by Block on cards (2026-12-28).
-- Step 1 (moving things): hoppers, chutes, the sorting gate, machine outlets, the belt conveyor and the bucket elevator built on draft pull request 1008 (`docs/design/chutes.md`, smoke step `smoke_chutes`), with their field guide page; next: the full test run, then it is marked ready.
+- Step 1 (moving things): hoppers, chutes, the sorting gate, machine outlets, the belt conveyor and the bucket elevator, first draft on main (pull request 1008; `docs/design/chutes.md`, smoke step `smoke_chutes`), with their field guide page.
 - Steps 2 and 3 not started; each comes as its own pull request, with art previews first.
