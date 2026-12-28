@@ -3,7 +3,7 @@ extends RefCounted
 ## join freezes): taking the host's world (`NetSession._h_welcome`) made every
 ## region within keep_m of the joining player (view + 160 m, at least 384 m)
 ## in one frame, where a load makes only the regions the first view draws
-## (`WorldStart.ready_regions`, view + 48 m) and begins the rest in the
+## (`WorldStart.start_reach`, view + 48 m) and begins the rest in the
 ## background. A join now does as a load does, and drawing another player far
 ## off (RemotePlayers) no longer makes the land under them. Own file, found by
 ## the step finder; `t` = the smoke test.
@@ -17,8 +17,9 @@ static func run(t) -> void:
 		and snap.find("world.keep_m = minf(keep, WorldStart.start_reach())") < snap.find("SaveSystem.apply_snapshot(")
 		and snap.find("world.keep_m = keep") > snap.find("SaveSystem.apply_snapshot("),
 		"the snapshot is applied with the load's reach, and keep_m is put back after")
-	t.check(snap.contains("WorldStart.ready_regions(world, near[0])"),
-		"the rest of the land round the joined player is begun in the background, as at a load")
+	var replica := (load("res://scripts/net/replica_authority.gd") as GDScript).source_code
+	t.check(replica.contains("world.queue_regions_near(at, world.keep_m + REGION_AHEAD_M)") and not snap.contains("ensure_regions_near"),
+		"the rest of the land round the joined player is begun in the background, nothing more made at once")
 	# The same reach made land the way a load does: within it at once, the
 	# rest queued.
 	var seed: int = t.world.world_seed
