@@ -330,6 +330,66 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 	return moved
 
 
+# --- carrying under power --------------------------------------------------
+
+## Where a belt conveyor or bucket elevator lets things off: the block it
+## stands on for a conveyor (things leave its far end), two blocks up for an
+## elevator's spout, then one up (the next thing may stand a block lower than
+## where they leave, so an elevator tips into a hopper standing beside it).
+static func outlets(e: Dictionary) -> Array:
+	var c := cell_of(e)
+	if str(e.get("kind", "")) == "elevator":
+		return [c + Vector3i(0, 2, 0), c + Vector3i(0, 1, 0)]
+	return [c]
+
+
+## The curing pass for a belt conveyor or bucket elevator (a Machines kind,
+## so it joins a mill's drive like any machine; Block, question 100803 (a)):
+## the power reaching it does kj_per_kg of work for each kg carried, and what
+## that pays for leaves its outlet down the chutes to the next thing, as much
+## as that has room for (Block, question 100802 (a): a batch at a time).
+static func carry(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
+	var load: Dictionary = e.get("load", {})
+	var old := float(e.get("w", 0.0))
+	if load.is_empty():
+		e["work"] = 0.0
+		if old != 0.0:
+			e["w"] = 0.0
+			return true
+		return false
+	var joules := DriveTrain.energy_j(a, id, hours)
+	var w := DriveTrain.share_now(a, id)
+	e["w"] = w
+	var shown := (w > 0.0) != (old > 0.0) or absf(w - old) > float(Mills.cfg().get("redraw_share", 0.2)) * maxf(old, 1.0)
+	if joules <= 0.0:
+		return shown
+	var c := Machines.cfg(str(e.get("kind", "")))
+	var each := maxf(1.0, float(GameData.item(str(load["item"])).get("weight", 0.05)) * float(c.get("kj_per_kg", 1.0)) * 1000.0)
+	e["work"] = float(e.get("work", 0.0)) + joules
+	var can := mini(int(load["count"]), floori(float(e["work"]) / each))
+	if can <= 0:
+		return shown
+	var d := dir_of(e)
+	var moved := 0
+	for from in outlets(e):
+		if not route(a, from, d, str(load["item"])).is_empty():
+			moved = send(a, from, d, load, can)
+			break
+	if moved > 0:
+		e["work"] = float(e["work"]) - float(moved) * each
+	if int(load.get("count", 0)) <= 0:
+		e["load"] = {}
+		e["work"] = 0.0
+		e["w"] = 0.0
+		e["carried"] = int(e.get("carried", 0)) + 1
+		return true
+	if moved > 0:
+		e["carried"] = int(e.get("carried", 0)) + 1
+	else:
+		e["work"] = minf(float(e["work"]), each * float(int(load["count"])))   # blocked: no more work banked than the load needs
+	return shown or moved > 0
+
+
 # --- placing ---------------------------------------------------------------
 
 ## Where a piece set down on this target stands: its block's centre on the

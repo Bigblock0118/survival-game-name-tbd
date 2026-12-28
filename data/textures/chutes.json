@@ -1,4 +1,4 @@
 {
-	"_about": "Icons of the hoppers, chutes and sorting gate, drawn by tools/items/chute_art.py (questions 100801 to 100804; preview previews/automation/moving_things_v1.png).",
-	"items": {"plank_chute": "plank_chute", "plank_hopper": "plank_hopper", "sorting_gate": "sorting_gate"}
+	"_about": "Icons of the hoppers, chutes, sorting gate, belt conveyor and bucket elevator, drawn by tools/items/chute_art.py (questions 100801 to 100804; preview previews/automation/moving_things_v1.png).",
+	"items": {"plank_chute": "plank_chute", "plank_hopper": "plank_hopper", "sorting_gate": "sorting_gate", "belt_conveyor": "belt_conveyor", "bucket_elevator": "bucket_elevator"}
 }

@@ -35,12 +35,16 @@ const COLLAR_OUT := 0.2
 ## Seconds a throw takes to slide the clutch's half and swing its lever
 ## (Block, 2026-12-21: "make it connect and disconnect clearly").
 const THROW_S := 0.5
+## Belt speed of things riding a conveyor or elevator, its length a second
+## at full speed (they stand still while it gets no power).
+const RIDE_PER_S := 0.6
 
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
 var _rate_t := 0.0
 var _epoch := 0.0   # SpinParts.epoch() the parts are anchored to
 var _throws := {}   # clutch id -> its record, while its lever is swinging
+var _rides := {}    # conveyor or elevator id -> its record, while things ride on it
 
 
 static func _parts() -> Dictionary:
@@ -135,6 +139,7 @@ static func rate_of_w(w: float) -> float:
 ## Draw piece or machine `e` under `root` (placed at e["pos"]).
 func build(e: Dictionary, root: Node3D) -> void:
 	var id := int(e["id"])
+	_rides.erase(id)   # drawn again: the old riding things go with the old nodes
 	var rec := {"parts": [], "rate": 0.0, "kind": str(e.get("kind", "")), "type": str(e["type"])}
 	var frame := Node3D.new()
 	frame.name = "frame"
@@ -178,7 +183,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 				frame.add_child(_node("bearings", true))
 				frame.add_child(_mover(rec, "shaft" + _metal(e), pivot("shaft"), Vector3.RIGHT))
 	else:
-		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) in ["rope_walk", "bellows", "fan"] else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
+		frame.rotation.y = float(e.get("yaw", 0.0)) if str(e.get("kind", "")) in ["rope_walk", "bellows", "fan", "conveyor", "elevator"] else (-PI * 0.5 if str(e.get("axis", "x")) == "z" else 0.0)
 		match str(e.get("kind", "")):
 			"stamp_mill":
 				frame.add_child(_node("stamp.frame", true))
@@ -210,6 +215,21 @@ func build(e: Dictionary, root: Node3D) -> void:
 				var it := str((e.get("stack", {}) as Dictionary).get("item", "fan_blower"))
 				fm.mesh = VoxelItems.mesh(it) if VoxelItems.has_model(it) else null
 				frame.add_child(fm)
+			"conveyor", "elevator":
+				# The belt conveyor and bucket elevator as they stand
+				# (automation, Block, 2026-12-28; tools/items/chute_art.py),
+				# and while they hold something a few of it riding on the
+				# belt or in the buckets (question 100802 (a)).
+				var cm := MeshInstance3D.new()
+				var cit := str((e.get("stack", {}) as Dictionary).get("item", ""))
+				cm.mesh = VoxelItems.mesh(cit) if VoxelItems.has_model(cit) else null
+				frame.add_child(cm)
+				rec["loaded"] = Machines.loaded(e) > 0
+				if bool(rec["loaded"]):
+					var nodes := _riding(frame, e)
+					if not nodes.is_empty():
+						rec["ride"] = {"nodes": nodes, "t": 0.0, "up": str(e.get("kind", "")) == "elevator"}
+						_rides[int(e["id"])] = rec
 			"trip_hammer":
 				# The cams press the helve's tail down twice a turn, lifting
 				# the head, and let it fall on the anvil.
@@ -273,6 +293,33 @@ func _belt(root: Node3D, e: Dictionary) -> void:
 
 ## A changed piece whose node is still right (a machine's power moved): take
 ## the new speed and keep the node. False when it needs drawing again.
+## A few of what a belt conveyor or bucket elevator holds, riding along its
+## belt (the conveyor) or up its buckets (the elevator), in the frame turned
+## to the way it carries (+z).
+static func _riding(frame: Node3D, e: Dictionary) -> Array:
+	var out := []
+	var it := str((e.get("load", {}) as Dictionary).get("item", ""))
+	if it == "" or not VoxelItems.has_model(it):
+		return out
+	for k in mini(3, Machines.loaded(e)):
+		var m := MeshInstance3D.new()
+		m.mesh = VoxelItems.mesh(it)
+		m.scale = Vector3.ONE * 0.6
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		frame.add_child(m)
+		out.append(m)
+	_ride_place(out, 0.0, str(e.get("kind", "")) == "elevator")
+	return out
+
+
+## Where the riding things are at belt phase `t` (0..1): spread a third of the
+## belt apart, along the conveyor's top or up the elevator's buckets.
+static func _ride_place(nodes: Array, t: float, up: bool) -> void:
+	for k in nodes.size():
+		var f := fposmod(t + float(k) / 3.0, 1.0)
+		(nodes[k] as Node3D).position = Vector3(0, 0.6 + 1.4 * f, 0.18) if up else Vector3(0, 0.45, -0.42 + 0.84 * f)
+
+
 func update(e: Dictionary) -> bool:
 	var id := int(e["id"])
 	if not _pieces.has(id) or Machines.is_machine(e) and str(e.get("kind", "")) == "rope_walk":
@@ -295,12 +342,14 @@ func update(e: Dictionary) -> bool:
 func forget(id: int) -> void:
 	_pieces.erase(id)
 	_throws.erase(id)
+	_rides.erase(id)
 
 
 func clear() -> void:
 	_pieces.clear()
 	_nets.clear()
 	_throws.clear()
+	_rides.clear()
 
 
 func is_empty() -> bool:
@@ -331,6 +380,12 @@ func process(delta: float, ents: EntityManager, _cam_pos: Vector3, _has_cam: boo
 		for id in _pieces:
 			for s in (_pieces[id] as Dictionary)["parts"]:
 				SpinParts.rebase(s)
+	for id in _rides:
+		var rr: Dictionary = _rides[id]
+		if float(rr["rate"]) > 0.0:
+			var rd: Dictionary = rr["ride"]
+			rd["t"] = fposmod(float(rd["t"]) + delta * RIDE_PER_S, 1.0)
+			_ride_place(rd["nodes"], float(rd["t"]), bool(rd["up"]))
 	if not _throws.is_empty():
 		for id in _throws.keys():
 			var tr: Dictionary = _throws[id]

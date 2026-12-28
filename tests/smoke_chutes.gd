@@ -6,8 +6,9 @@ extends RefCounted
 ## into a stamp mill's hopper; a chute behind the mill taking what it made
 ## into a basket; a sorting gate sending its item straight on and the rest
 ## out of its side; nothing going into a chute's low end; a chute stepping
-## down onto a hopper a block lower; and taking the pieces back without
-## giving more than went in. Found by itself.
+## down onto a hopper a block lower; the belt conveyor and bucket elevator
+## carrying under a mill's power and standing still without it; and taking
+## the pieces back without giving more than went in. Found by itself.
 
 
 static func run(t) -> void:
@@ -26,6 +27,7 @@ static func run(t) -> void:
 	_line(t, a, site, made)
 	_gate(t, a, site, made)
 	_low_end(t, a, site, made)
+	_carriers(t, a, site, made)
 	_take_back(t, a, site)
 	for id in made:
 		if not a.entities.get_entity(int(id)).is_empty():
@@ -55,6 +57,12 @@ static func _piece(t, a: GameAuthority, item: String, pos: Vector3, d: Vector2i,
 
 
 static func _data(t) -> void:
+	for rid in ["belt_conveyor", "bucket_elevator"]:
+		var rc := GameData.recipe(rid)
+		t.check(not rc.is_empty() and Crafting.tool_ok(Crafting.stages(rc)[0], "copper_adze") and not Crafting.tool_ok(Crafting.stages(rc)[0], "hafted_stone_adze"),
+			"%s: its first step needs a copper edge (question 100803 (a))" % rid)
+		t.check(Machines.is_machine_item(rid) and Machines.accepts(Machines.ITEMS[rid], "granite_rubble") and not Machines.accepts(Machines.ITEMS[rid], "grass_basket"),
+			"%s is a machine that carries anything but a container" % rid)
 	for rid in ["plank_chute", "plank_hopper", "sorting_gate"]:
 		var r := GameData.recipe(rid)
 		t.check(not r.is_empty() and str(r.get("output", "")) == rid, "%s has a recipe" % rid)
@@ -212,6 +220,68 @@ static func _low_end(t, a: GameAuthority, site: Vector3i, made: Array) -> void:
 	t.check(int(rt.get("e", {}).get("id", -1)) == low, "a chute's foot reaches a hopper a block lower")
 	a.entities.remove(up)
 	a.entities.remove(low)
+
+
+## Belt conveyor and bucket elevator under a mill's power (question 100803 (a)).
+static func _carriers(t, a: GameAuthority, site: Vector3i, made: Array) -> void:
+	var y := site.y + 1
+	var mill := {"type": Mills.TYPE, "kind": "wind", "pos": _top(site, 0, 0), "yaw": 0.0, "load": {}, "work": 0.0,
+		"done": [], "w": 0.0, "w_h": -INF, "stack": Quality.make_stack(Mills.WIND_ITEM)}
+	var wid := int(a.entities.add(mill, true))
+	made.append(wid)
+	# The conveyor, set down by hand east of the mill, carrying east.
+	t._clear_inv()
+	t._stand(_top(site, 0, 0) + Vector3(-1.0, 0, 0))
+	a.give(1, "belt_conveyor", 1)
+	t._select("belt_conveyor")
+	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000
+	var r: Dictionary = a.request_place(1, "", t._top_target(Vector3i(site.x + 1, site.y, site.z)))
+	var cid := int(r.get("id", -1))
+	var ce := a.entities.get_entity(cid)
+	t.check(r.get("action", "") == "set_machine" and bool(r.get("linked", false)) and str(ce.get("kind", "")) == "conveyor",
+		"a belt conveyor beside a mill is set down in gear (%s)" % r.get("reason", ""))
+	if ce.is_empty():
+		return
+	made.append(cid)
+	t.check(Chutes.dir_of(ce) == Vector2i(1, 0) and absf(sin(2.0 * float(ce["yaw"]))) < 0.0001, "it carries away from the player, square to the blocks")
+	var hid := _piece(t, a, "plank_hopper", _top(site, 2, 0), Vector2i(1, 0), made)
+	a.give(1, "granite_rubble", 10)
+	t._select("granite_rubble")
+	a.players[1]["last_swing"] = int(a.now_ms.call()) - 60000
+	r = a.request_place(1, "", {"kind": "entity", "id": cid, "distance": 1.0, "position": ce["pos"], "normal": Vector3i(0, 1, 0)})
+	t.check(r.get("action", "") == "fill_machine" and Machines.loaded(ce) == 10, "rubble put on the conveyor lies on it (%s)" % r.get("reason", ""))
+	# No power: nothing moves.
+	Machines.step(a, cid, ce, 0.05)
+	t.check(Machines.loaded(ce) == 10 and float(ce.get("w", 0.0)) == 0.0, "with the mill still, the conveyor stands")
+	var me := a.entities.get_entity(wid)
+	me["w"] = 500.0
+	me["w_h"] = a.clock.hours
+	t.check(DriveTrain.demand(ce)[1] > 0.0, "a loaded conveyor asks for power")
+	Machines.step(a, cid, ce, 0.05)
+	var he := a.entities.get_entity(hid)
+	var got := 0
+	for s0 in he["contents"]:
+		if s0 != null:
+			got += int(s0["count"])
+	t.check(Machines.loaded(ce) == 0 and got == 10, "turning, the conveyor carries the rubble off its end into the hopper (%d)" % got)
+	t.check(int(ce.get("carried", 0)) > 0 and float(ce.get("w", 1.0)) == 0.0 and DriveTrain.demand(ce)[1] == 0.0, "empty again, it stops asking for power")
+	# The elevator south of the mill lifts into a hopper standing in front of it.
+	var eid := int(a.entities.add({"type": Machines.TYPE, "kind": "elevator", "pos": _top(site, 0, 1), "yaw": PI * 0.5, "load": {}, "mid": {}, "work": 0.0, "done": [], "w": 0.0,
+		"axis": "x", "stack": Quality.make_stack("bucket_elevator", 1)}, true))
+	made.append(eid)
+	var lid := _piece(t, a, "plank_hopper", _top(site, 1, 1), Vector2i(1, 0), made)
+	var ee := a.entities.get_entity(eid)
+	t.check(Chutes.outlets(ee)[0] == Vector3i(site.x, y + 2, site.z + 1), "the elevator lets things off two blocks up")
+	ee["load"] = Quality.make_stack("granite_rubble", 8)
+	me["w_h"] = a.clock.hours
+	Machines.step(a, eid, ee, 0.05)
+	var le := a.entities.get_entity(lid)
+	t.check(Machines.loaded(ee) == 0 and le["contents"][0] != null and int(le["contents"][0]["count"]) == 8,
+		"turning, the elevator lifts the rubble and tips it into the hopper beside it")
+	for id in [wid, cid, hid, eid, lid]:
+		if not a.entities.get_entity(int(id)).is_empty():
+			a.entities.remove(int(id))
+	t._clear_inv()
 
 
 ## Taking back: a hopper gives its stacks back first, then itself; nothing extra.
