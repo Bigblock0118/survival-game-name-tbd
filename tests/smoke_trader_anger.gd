@@ -83,15 +83,29 @@ static func _anger(t, a: GameAuthority, s: Dictionary) -> void:
 	a.players[1]["pos"] = (p["pos"] as Vector3) + Vector3(0, 0, -5)
 	var held := TraderAnger.watch(a, rec, p)
 	t.check(held and absf(angle_difference(float(p["yaw"]), PI)) < 0.01, "an angry person stands and turns to face the player")
+	# Putting the pieces back calms them at once (question 103502).
+	a.clock.hours += float(TraderAnger.cfg()["settle_h"]) + 0.05
+	Settlements.step(a, 2.0)
+	t.check(TraderAnger.is_angry(rec, 1), "while the camp is still down they stay angry")
+	for l in SettlementSites.lean_tos(s):
+		for piece in Camps.whole_blocks(l):
+			var pb: Vector3i = piece[0]
+			if a.world.get_block(pb.x, pb.y, pb.z) == VoxelDefs.AIR and int(piece[2]) >= 0:
+				a.world.set_block(pb.x, pb.y, pb.z, int(piece[2]))
+	Settlements.step(a, 2.0)
+	t.check(not TraderAnger.is_angry(rec, 1), "the camp standing whole again ends the anger")
+	t.check(not rec.has("charged"), "and the pieces can be held against someone again")
 	# It passes.
+	TraderAnger.provoke(a, s, rec, 1, [])
+	t.check(TraderAnger.is_angry(rec, 1), "angry again")
 	a.clock.hours += float(TraderAnger.cfg()["hours"]) + 1.0
 	TraderAnger.expire(a, rec)
 	t.check(not TraderAnger.is_angry(rec, 1) and not rec.has("anger"), "after its time the anger passes")
 	var again := Settlements.interact(a, 1, int(p["id"]), p)
 	t.check(bool(again.get("ok", false)), "and they will talk again")
 	# Mending lets a piece be charged again.
+	a.world.set_block(wb.x, wb.y, wb.z, VoxelDefs.AIR)
 	rec.erase("mend_season")
 	rec.erase("mends")
 	Settlements.mend(a, s, rec)
-	t.check(a.world.get_block(wb.x, wb.y, wb.z) == int(wall[2]) and not (rec["charged"] as Dictionary).has("%d,%d,%d" % [wb.x, wb.y, wb.z]),
-		"a piece the band puts back can be held against someone again")
+	t.check(a.world.get_block(wb.x, wb.y, wb.z) == int(wall[2]), "a calm band puts its camp right on its own")

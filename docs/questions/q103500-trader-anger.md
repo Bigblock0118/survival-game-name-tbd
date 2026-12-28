@@ -6,6 +6,6 @@ Raised by the traders' anger at a taken-down camp (pull request 1035, Block, 202
   While angry the band will not open a trade for that player, and its people stand and face them.
   **As built until a playtest (Block's rule, 2026-12-24).**
 
-103502. **Calming them sooner.** Built: nothing, only time passes (standing with the band is still low afterwards, so the first trades cost extra).
-  Options: (a) time only, as built; (b) putting the pieces back yourself (the band notices a camp that stands whole again) ends it early; (c) a gift of goods at least as worth as what was taken, handed over by hand, ends it early.
-  Recommended: (b), since it asks the player to undo what they did and needs no new window.
+103502. **Calming them sooner.** Options were: (a) time only; (b) putting the pieces back yourself ends it early; (c) a gift of goods ends it early.
+  **Answered by Block (card, 2026-12-28): (b) put the pieces back.**
+  Built: while a band is angry it does not mend its own camp; when every piece of its lean-tos stands again (a shape in each place, in land already made) the anger ends at once and its people say so.

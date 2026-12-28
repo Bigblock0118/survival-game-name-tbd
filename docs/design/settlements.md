@@ -86,7 +86,8 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   Every other lean-to piece that is gone and not yet held against anyone is charged too (`charged` in the record, cleared per piece when the band mends it), including pieces that fall a moment later because a post or beam was taken down (`thief`, `camp.anger.settle_h`).
   While angry, E on one of their people and a trade both refuse with a line, the trade window's standing line and the crosshair show "They are furious", and people who are standing turn to face the player (within `people.spawn_m`) instead of walking their rounds.
   Only the thief is angered; other players get the usual quarter share of the standing loss.
-  Ways to calm them early are question 103502 (time only so far).
+  Putting the pieces back calms them at once (question 103502, Block, 2026-12-28): each second the band looks over its lean-tos (`TraderAnger.tick`), a piece that stands again can be held against someone again, and when every piece stands the anger ends.
+  While angry the band does not mend its camp itself, so it is the player's to put right.
 - **Mending (question 3422):** when a band's people come out, before they appear, the band puts back every missing piece of its lean-tos where nothing else stands, and the leaf beds, in columns already made (`Settlements.mend`), at most `camp.mend_per_season` times a season (`mend_season`, `mends` in the record), so a camp can't be stripped for thatch and posts again and again (Block, question 3425).
   Mended pieces are player-edit blocks (kept in saves), not generator output.
 

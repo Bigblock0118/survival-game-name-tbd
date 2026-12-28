@@ -587,7 +587,8 @@ static func step(a: GameAuthority, delta: float) -> void:
 		if rec.is_empty():
 			continue
 		catch_up(a, rec)
-		mend(a, s, rec)
+		if not rec.has("anger"):
+			mend(a, s, rec)   # angry, they leave their camp as it is: it is the player's to put right
 		out[sid] = _come_out(a, s, rec, int(pc.get("max_near", 6)) - drawn)
 		drawn += (out[sid] as Array).size()
 		_greet(a, rec, near)

@@ -6,7 +6,8 @@ extends RefCounted
 ## itself, on the band's record:
 ##  - `anger`: pid (as a string) -> game hour the mood passes. While it lasts
 ##    the band will not trade with that player, and its people stop their
-##    rounds and turn to face them.
+##    rounds and turn to face them. It ends early when every lean-to piece
+##    stands again (_look_over), and while it lasts the band does not mend.
 ##  - `charged`: "x,y,z" of each lean-to piece already held against someone, so
 ##    a piece that falls after its post was taken down is charged once, and
 ##    one the band puts back (Settlements.mend) can be charged again.
@@ -80,6 +81,35 @@ static func tick(a: GameAuthority, s: Dictionary, rec: Dictionary) -> void:
 			sweep(a, s, rec, int(th.get("pid", -1)))
 		else:
 			rec.erase("thief")
+	if rec.has("charged") or rec.has("anger"):
+		_look_over(a, s, rec)
+
+
+## The band looks over its camp: a piece that stands again (put back by a
+## player) can be held against someone again, and when every piece stands
+## the anger is over (question 103502, Block, 2026-12-28: "Put the pieces
+## back"). Only land already made counts, and a piece must be a shape.
+static func _look_over(a: GameAuthority, s: Dictionary, rec: Dictionary) -> void:
+	var w := a.world
+	var charged: Dictionary = rec.get("charged", {})
+	var whole := true
+	for lean in SettlementSites.lean_tos(s):
+		for piece in Camps.whole_blocks(lean):
+			var b: Vector3i = piece[0]
+			if not w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) or not w.in_bounds_block(b.x, b.y, b.z):
+				continue
+			if VoxelDefs.is_shape(w.get_block(b.x, b.y, b.z)):
+				charged.erase(_key(b))
+			else:
+				whole = false
+	if charged.is_empty():
+		rec.erase("charged")
+	var th: Dictionary = rec.get("thief", {})
+	if whole and rec.has("anger") and th.is_empty():
+		for k in (rec["anger"] as Dictionary):
+			if a.players.has(int(k)):
+				a.feedback.emit(int(k), "%s's people see their camp standing again and calm down." % _band(rec))
+		rec.erase("anger")
 
 
 ## Moods that have passed are dropped.
