@@ -14,6 +14,7 @@ static func run(t) -> void:
 	check_vertices(t)
 	check_heights(t)
 	check_even_edges(t)
+	check_rim(t)
 	check_shade_light(t)
 
 
@@ -62,6 +63,13 @@ static func check_heights(t) -> void:
 	t.check(t._approx(im.get_pixel(3, 3).r, 0.3, 0.01), "its colours stay as drawn")
 	t.check(t._approx(images[2].get_pixel(3, 3).a, 0.5, 0.01), "a picture drawn with a height keeps it")
 	t.check(BlockTextures.face_image(VoxelDefs.LIMESTONE, 0).detect_alpha() != Image.ALPHA_NONE, "limestone's top has a height in the game's own pictures")
+
+
+## The corner shading runs below 0 past a face's rim (see the shader's
+## fragment()), which gave white glowing spots on a real graphics card.
+static func check_rim(t) -> void:
+	var code := FileAccess.get_file_as_string("res://scripts/world/blocks.gdshader")
+	t.check(code.count("COLOR") == 1 and code.contains("clamp(COLOR,"), "the block shader keeps a vertex colour within 0 and 1 before it uses it")
 
 
 ## A turned picture lighter on one side meets itself, turned, without a step.

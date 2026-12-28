@@ -7,6 +7,7 @@ Nothing here adds a texture array, a layer, a material per block or a triangle.
 - **Corner shading** (`ChunkMesher._corner_code`, `_corner_blocks`, `_corner_cell`): each corner of a square face is darkened by the three cells round it in the layer in front of the face, one of four levels (`CORNER_SHADE`), and two solid sides that meet shut the corner whatever is between them.
   It goes into the vertex colour's red, green and blue; the alpha stays the daylight underground (`docs/design/caves.md`).
   A quad whose corners differ is split along its other diagonal when that is smoother.
+  The shader clamps the vertex colour before use: with anti-aliasing on, a pixel at the rim of a face seen edge-on reads past the face, where the shading can run below 0, and on a real graphics card that gave broken pixels which bloom spread into white spots (the software renderer hides it).
   Full, half and dug blocks count; posts, wall pieces, roofs, piece models and trees don't, and rely on ambient occlusion.
   The snapshot carries the blocks of the chunks that touch only at an edge or corner (`nround`, `VoxelWorld._round_blocks`), and an edit redraws those chunks too (`_mark_edit`).
 - **Looks per picture** (`data/block_looks.json`, `BlockTextures._looks`): the lists `tone`, `stone` and `turn` name block pictures, and a face takes a look when every picture it picks from is listed.

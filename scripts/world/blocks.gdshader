@@ -287,6 +287,10 @@ vec4 path_edge(vec4 own, vec2 uv, vec2 gx, vec2 gy, float code, vec3 turn) {
 }
 
 void fragment() {
+	// With anti-aliasing on, a pixel at the rim of a face seen edge-on takes its
+	// values from beyond the face, where shading that changes over it can run
+	// below 0: a colour made from that isn't a number, and bloom spreads it.
+	vec4 shade = clamp(COLOR, vec4(0.0), vec4(1.0));
 	vec2 uv;
 	vec3 n = world_normal;
 	if (abs(n.y) > 0.5) {
@@ -336,7 +340,7 @@ void fragment() {
 		vec2 cv = textureLod(cover, cuv, 0.0).rg;
 		float open = !in_map || world_pos.y >= cv.r + cv.g * tide_m - 0.02 ? 1.0 : 0.0;
 		float level = rain_wet * 1.05 - 0.4 + (snow_noise(at * 0.45) - 0.5) * 0.9 + (snow_noise(at * 1.7) - 0.5) * 0.25;
-		pool = smoothstep(-0.04, 0.05, level - texel.a) * open * COLOR.a * smoothstep(PUDDLE_WET, 0.4, rain_wet);
+		pool = smoothstep(-0.04, 0.05, level - texel.a) * open * shade.a * smoothstep(PUDDLE_WET, 0.4, rain_wet);
 	}
 	// Relief: the face's normal leans down the slope of the height, worked out
 	// from the next pixels' heights, and fades as the picture's pixels get
@@ -357,14 +361,14 @@ void fragment() {
 	NORMAL = normalize(NORMAL - slope);
 	// The damp band beside water, about 0.35 m wide with a ragged edge.
 	float damp = shore > 0.3 ? smoothstep(0.0, 0.22, shore - 0.7 + (snow_noise((world_pos.xz + world_origin.xz + world_pos.y) * 2.3) - 0.5) * 0.3) : 0.0;
-	ALBEDO = tex * tone * srgb_to_linear(COLOR.rgb) * (1.0 - max(0.3 * wet, 0.62 * damp)) * (1.0 - 0.35 * pool);
+	ALBEDO = tex * clamp(tone, vec3(0.5), vec3(1.5)) * srgb_to_linear(shade.rgb) * (1.0 - max(0.3 * wet, 0.62 * damp)) * (1.0 - 0.35 * pool);
 	wet = max(wet, damp);
 	ROUGHNESS = mix(mix(0.96, 0.72, stone * smoothstep(0.45, 0.9, texel.a)) - 0.16 * wet - 0.12 * damp, 0.1, pool);
 	SPECULAR = mix(mix(0.3, 0.4, wet), 0.5, pool);
 	// Daylight reaching this face underground (caves, question 661; the
 	// mesher's Caves.shade_vertices): sky light only, so a torch or fire
 	// still lights the rock fully.
-	AO = COLOR.a;
+	AO = shade.a;
 	AO_LIGHT_AFFECT = 0.0;
 	float snow_cm = snow_any > 0.05 && n.y > 0.5 ? snow_at(world_pos.y) : 0.0;
 	if (snow_cm > 0.05) {
