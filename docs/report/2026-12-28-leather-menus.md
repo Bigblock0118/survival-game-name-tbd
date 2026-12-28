@@ -12,5 +12,8 @@ What still looked like the engine's default were the headings, the switches, sli
   `MenuSkin.dress` gives a menu both, and inks the light colours a menu set on its own labels; the character creator and the trade, woodpile and map panels take it too.
 - Art: `assets/ui/menu/`, drawn by `tools/ui/make_menu_art.py` ([provenance](../release/provenance/2026-12-28-menu-art.md)).
 
-Not touched: the inventory screen and the crafting pick list, which other open branches are changing.
-They already get the new controls from the theme; their headings, and whether they take parchment, follow once those merge.
+The new switches, tick boxes and slider knob are as tall as the engine's, so Options still fits a 1600x900 window at 100% text (866 px, 16 more than before, for the heading).
+At 150% text Options is taller than that window, as it was before this change.
+
+Not touched: the inventory screen and the crafting pick list.
+They already get the new controls from the theme; their titles take the same heading in a small follow-up after pull request 1161, and both keep the leather panel.
