@@ -56,7 +56,9 @@ const VOXEL_BOG_IRON := "res://assets/models/voxel_items_bog_iron.json"   # bog 
 const VOXEL_STONE_BRICK := "res://assets/models/voxel_items_stone_brick_ladder.json"   # the cut-stone block, fired-brick block and wooden ladder (tools/items/stone_brick_ladder_art.py)
 const VOXEL_BLOOMERY := "res://assets/models/voxel_items_bloomery.json"   # straw-tempered clay, roasted ore, the iron bloom (tools/items/bloomery_art.py)
 const VOXEL_FORGE := "res://assets/models/voxel_items_forge.json"   # the stone and iron anvils and the fan blower (tools/items/forge_art.py)
+const VOXEL_CHUTES := "res://assets/models/voxel_items_chutes.json"   # hoppers, chutes, the sorting gate, belt conveyor and bucket elevator (tools/items/chute_art.py)
 const VOXEL_CHALK := "res://assets/models/voxel_items_chalk.json"   # chalk rubble, powder and paints (tools/items/chalk_items_voxel.py)
+const VOXEL_COAL := "res://assets/models/voxel_items_coal.json"   # coal and coke (tools/items/coal_art.py)
 ## Fen and bog items (ChatGPT's art, handed over by Kyle; docs/roadmap/fen-and-bog.md).
 const VOXEL_BOG := "res://assets/models/voxel_items_bog.json"
 ## The sea animals' items (blubber, shark liver; tools/items/sea_animal_art.py).
@@ -109,7 +111,7 @@ static func _cache() -> Dictionary:
 		var f := FileAccess.get_file_as_string(FILE)
 		var parsed = JSON.parse_string(f) if f != "" else null
 		d["boxes"] = parsed if parsed is Dictionary else {}
-		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON]:
+		for box_file in [FILE_MORE, VOXEL_GRAIN, VOXEL_MOOR, VOXEL_CLASSES, VOXEL_SEA, VOXEL_SOAKING, VOXEL_FUNGI, VOXEL_FISHING, VOXEL_BOG, VOXEL_SEA_ANIMALS, VOXEL_SEALS, VOXEL_SEA_DANGERS, VOXEL_SQUID, VOXEL_COAST, VOXEL_TAIGA, VOXEL_TOOLS, VOXEL_PLANKS, VOXEL_STONE_BRICK, VOXEL_MUD_SUBSOIL, VOXEL_IRON_SLATE, VOXEL_SLATE_ROOF, VOXEL_BLOOMERY, VOXEL_FORGE, VOXEL_CHALK, VOXEL_BOG_IRON, VOXEL_CHUTES, VOXEL_COAL]:
 			var fm := FileAccess.get_file_as_string(box_file) if FileAccess.file_exists(box_file) else ""
 			var more = JSON.parse_string(fm) if fm != "" else null
 			if more is Dictionary:

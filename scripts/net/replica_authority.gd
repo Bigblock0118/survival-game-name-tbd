@@ -25,6 +25,7 @@ const FORWARDED := {
 	"request_interact": [TYPE_DICTIONARY],
 	"request_take_up": [TYPE_DICTIONARY],
 	"request_make_camp": [TYPE_VECTOR3I],
+	"request_study_ruin": [TYPE_VECTOR3I],
 	"request_woodpile_take": [TYPE_INT, TYPE_INT, TYPE_STRING, TYPE_INT],
 	"request_trade": [TYPE_INT, TYPE_ARRAY, TYPE_ARRAY],
 	"request_place": [TYPE_STRING, TYPE_DICTIONARY],
@@ -443,6 +444,9 @@ func request_eat(_pid: int, addr: String) -> Dictionary:
 func request_study_mushroom(_pid: int) -> Dictionary:
 	return _send("request_study_mushroom", [])
 
+
+func request_study_ruin(_pid: int, b: Vector3i) -> Dictionary:
+	return _send("request_study_ruin", [b])
 
 func request_study_outcrop(_pid: int, mc: Vector3i) -> Dictionary:
 	return _send("request_study_outcrop", [mc])

@@ -233,7 +233,7 @@ var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raise
 var _bog_iron: int = BlockRegistry.id("bog_iron")   # the bed of bog iron under some fen peat hollows (Fens.IRON_SOIL)
 var _subsoil: int = BlockRegistry.id("subsoil")   # the paler earth under the topsoil (question 98801)
 var _mud: int = BlockRegistry.id("mud")   # wet earth of still-water beds, muddy shores and estuary flats (question 98803)
-var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian, slate, hematite_ore, limonite_ore, chalk, flint_band]
+var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian, slate, hematite_ore, limonite_ore, chalk, flint_band, coal]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
 var cave_passages := {}
@@ -587,6 +587,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	world.set_meta(Camps.META, [])
 	world.set_meta(CaveCamps.META, [])
 	OldSites.reset(world)
+	Ruins.reset(world)
 	world.set_meta(SettlementSites.META, [])
 	world.set_meta(SettlementSites.LEAN_META, [])
 	_reset_network()
@@ -748,6 +749,15 @@ func step_job(budget_ms: float) -> Variant:
 		_job["cave_camps"] = CaveCamps.place_region(self, _job["r"], rooms)
 		if not now and not rooms.is_empty():
 			return null
+	# The abandoned camps and the old work sites each get a frame of their
+	# own too (walking into new land on Low, 2026-12-28: with the ids they
+	# held one frame 30 to 45 ms). The same calls in the same order as at once.
+	if not now and not _job.has("camps"):
+		_job["camps"] = Camps.place_region(self, _job["r"], _job["trees"])
+		return null
+	if not now and not _job.has("old_sites"):
+		_job["old_sites"] = OldSites.place_region(self, _job["r"], _job["trees"])
+		return null
 	return _finish_job()
 
 
@@ -856,7 +866,8 @@ func _finish_job() -> Array:
 	var t2 := Time.get_ticks_usec()
 	# Abandoned camps (Block's progression aids): found per region, each
 	# camp's entities going to its column, last.
-	for e in Camps.place_region(self, r, _job["trees"]):
+	var camps: Array = _job["camps"] if _job.has("camps") else Camps.place_region(self, r, _job["trees"])
+	for e in camps:
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
@@ -869,7 +880,14 @@ func _finish_job() -> Array:
 		if by_col.has(cc):
 			(by_col[cc] as Array).append(e)
 	# Old work sites that teach a technique (Block, question 2212), after those.
-	for e in OldSites.place_region(self, r, _job["trees"]):
+	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"])
+	for e in old_sites:
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	# Stone Age ruins beyond the first map (Block, question 95506), after those.
+	for e in Ruins.place_region(self, r, _job["trees"]):
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
@@ -2326,7 +2344,7 @@ func fill_column(cc: Vector2i) -> void:
 			var chalk_in := Geology.chalk(x, z, sd, strata, fold) if beds.z == 0.0 else 0.0
 			var top := maxi(h, water_top)
 			var y_from := 0
-			if cave.is_empty() and beds.z <= 0.0 and chalk_in <= 0.0:
+			if cave.is_empty() and beds.z <= 0.0 and chalk_in <= 0.0 and int(beds.w) < 8:   # (not in a coal basin: Geology.coal_rock)
 				# The limestone under a tall column (a mountain's is most of its
 				# height) in one quick run: the same blocks Geology.rock gives
 				# (limestone with its chert), without a call per block.

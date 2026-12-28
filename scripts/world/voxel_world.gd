@@ -88,6 +88,13 @@ const GEN_STAMP_UP := 8
 ## finishes its job (`_end_async`), so no column is ever filled twice.
 var _async_fill := {}
 var _async_jobs: Array = []
+## A region step that must not run beside fill workers (they read what it
+## writes) lets them run out for up to this many calls, a frame each, before
+## it waits for them in its frame (`fills_quiet`; walking into new land on
+## Low, 2026-12-28: waiting for a batch at once held frames up to ~110 ms).
+const FILL_HOLD_CALLS := 20
+var _fill_hold_calls := 0   # calls `fills_quiet` has answered false in a row
+var _fill_hold_frame := -1   # the frame it last did (renderer batches are held back while recent)
 const CARVE_BUDGET_US := 2000   # time a frame spends looking for a carving's rock face (_carve_next)
 const REGION_OFF_WAY := 4.0   # in the background queue's order a metre off a moving player's way counts as this many along it
 const REGION_WAY_STEP_M := 64.0   # queue_regions_near looks along a moving player's way in steps of this
@@ -331,6 +338,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	Camps.stamp(self, [cc])
 	CaveCamps.stamp(self, [cc])
 	OldSites.stamp(self, [cc])
+	Ruins.stamp(self, [cc])
 	SettlementSites.stamp(self, [cc])   # band camps' lean-tos (settlements)
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)
@@ -440,6 +448,33 @@ func prefill_poll(wait := false) -> bool:
 		else:
 			i += 1
 	return _async_jobs.is_empty()
+
+
+## For a step that must not run beside fill workers: true when none are
+## running (finished ones are ended here, as `prefill_poll` does). While some
+## are, false, and the renderer starts no new batch (`fills_held`), so the
+## running ones end within a few frames and the step goes on next frame
+## without waiting; after FILL_HOLD_CALLS such calls in a row it waits for
+## them, as before. Only when to go on changes, never what is made.
+func fills_quiet() -> bool:
+	if prefill_poll():
+		_fill_hold_calls = 0
+		_fill_hold_frame = -1
+		return true
+	_fill_hold_calls += 1
+	if _fill_hold_calls > FILL_HOLD_CALLS:
+		prefill_poll(true)
+		_fill_hold_calls = 0
+		_fill_hold_frame = -1
+		return true
+	_fill_hold_frame = Engine.get_process_frames()
+	return false
+
+
+## True while a step is waiting on `fills_quiet` (asked this frame or the
+## last): the renderer then starts no new fill batch.
+func fills_held() -> bool:
+	return _fill_hold_frame >= 0 and Engine.get_process_frames() - _fill_hold_frame <= 1
 
 
 func _end_async(job: Dictionary) -> void:
@@ -1133,9 +1168,13 @@ func step_regions(budget_ms: float) -> void:
 		_carve_next(false, mini(CARVE_BUDGET_US, int(budget_ms * 1000.0)))
 		return
 	if gen.job_region() == null:
+		# Fill workers read what a new region lays out: start it once they
+		# have run out, not by waiting for them in this frame.
+		if not _region_queue.is_empty() and not fills_quiet():
+			return
 		while not _region_queue.is_empty():
 			var r: Vector2i = _region_queue.pop_front()
-			prefill_poll(true)   # fill workers read what a new region lays out
+			prefill_poll(true)   # none running by now (fills_quiet); kept for safety
 			if gen.start_region(r):
 				return   # its workers run from now on
 		return
@@ -1249,9 +1288,13 @@ func _after_region(r: Vector2i, list: Array, sliced := false) -> void:
 		_flush_carvings()
 
 
-## The chunk columns a carving search around outcrop `oc` reads.
+## The chunk columns a carving search around outcrop `oc` reads: the search
+## goes ring by ring over a square (Carvings.find_face_some), reading up to 2
+## blocks past it, so every column the square touches, not a disc (the disc
+## left its corners to be filled on the main thread mid-search, 20 ms a
+## column; walking into new land on Low, 2026-12-28).
 func _carve_columns(oc: Vector2) -> Array:
-	return columns_near(Vector3(oc.x, 0.0, oc.y), Carvings.search_m() + 2)
+	return Carvings.search_columns(self, oc)
 
 
 ## True when every region the search around this outcrop reads is made (so
@@ -1283,6 +1326,11 @@ func _carve_next(now := false, budget_us := CARVE_BUDGET_US) -> void:
 		for cc in item["cols"]:
 			if _async_fill.has(cc):
 				return   # still being filled
+		# Making a column's chunks waits for any fill workers running (they
+		# read the chunks dictionary): start the fill once they have run out.
+		for cc in item["cols"]:
+			if not chunks.has(Vector3i(cc.x, 0, cc.y)) and not fills_quiet():
+				return
 		if prefill_start(item["cols"]) > 0:
 			return   # started now (or dropped as far terrain since and started again)
 	if not item.has("search"):
