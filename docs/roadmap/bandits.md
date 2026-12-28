@@ -5,7 +5,8 @@ On a card the same day he chose to build bandits on top of Block's plan for peop
 Owner: Kyle.
 
 Status: first draft on branch `claude/project-thread-0youec` (draft pull request 1034): all three steps below are built, with smoke checks (`tests/smoke_fighting.gd`) and the field guide pages "Quarrels with a band" and "The ash-marked (bandits)".
-Its design is in `docs/design/fighting-and-bandits.md`; its questions are 103401 to 103406 (`docs/questions/q103400-bandits.md`).
+Its design is in `docs/design/fighting-and-bandits.md`; its questions are 103401 to 103408 (`docs/questions/q103400-bandits.md`).
+Rare camps of the ash-marked were added on the same branch (below).
 Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op try and Kyle's playtest.
 
 ## Order of work (decided by Kyle, 2026-12-28, on a card: "Bandits on top of Block's raids")
@@ -13,6 +14,14 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 1. **People can be struck, get hurt, fight back and flee** (Block's answers to questions 2265 and 2271): a strike along the look line, a throw or a shot can hit one of a band's people; they fight with the weapons of their age, about as strong as a player, and break off and flee when badly hurt.
 2. **Bandits:** small groups of the ash-marked (the lore below) who follow a player out in the wilds and then attack for their goods.
 3. **Band raids** on a player's camp (Block's answers to questions 2270, 2272 and 2273): only after low standing or in a hungry season with a full camp nearby, warned first, at most once a season, only while a player is near.
+
+## Camps of the ash-marked (asked for by Kyle, 2026-12-28)
+
+- Kyle asked for them (2026-12-28: "we need to add rare bandit camps around", "make them have potentially good loot there"): rare camps of the ash-marked placed about the world, to come across.
+- What happens at one (the coordinator's default, 2026-12-28, which Kyle can change; question 103408): two or three of the ash-marked keep a cold fire with a stash of stolen goods beside it, set on anyone who comes close, and once every guard is killed or driven off the camp stays empty and its stash is the player's.
+  The other two choices Kyle can still pick: a new group moves into an emptied camp after a season, or the roaming groups come from the nearest camp and clearing the camps near you stops them there.
+- The stash always holds a few common things (dried food, cordage, flint, furs), often something good (a stone axe or knife, a bow and arrows, a fur cloak, salt, honeycomb, obsidian) and now and then something rare (copper tools, beads or copper itself).
+- Status: first draft on branch `claude/project-thread-0youec` (draft pull request 1034), with `tests/smoke_bandit_camps.gd`, an F6 button that lays one out near the player, and a section on the "The ash-marked (bandits)" guide page.
 
 ## The lore: the ash-marked (written for Kyle and approved by him on a card, 2026-12-28: "Yes, use it as written")
 
@@ -35,7 +44,7 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 ## Not built yet
 
 - The ash on the bandits' faces and any look of their own beyond hides and a wolf-fur cloak: shown to Kyle as a preview first.
-- Hidden camps of the ash-marked, and their small fires.
+- A lit fire, a bed or a shelter at a camp of the ash-marked (it is a cold fire pit and a stash for now), and a mark for them on maps.
 - Bands thanking a player who drives the ash-marked off (question 103406).
 - Players raiding a band (Block's answer to question 2274): a band's stores are records, not placed storage, so there is nothing to take yet.
 - Later ages: bows and copper in people's hands (question 2271 names them; only clubs, spears and throwing sticks now).

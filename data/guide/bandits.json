@@ -13,7 +13,8 @@
 						"[b]When they come.[/b] Not in your first days. After that, now and then, a group of these bandits comes for a player out in the wilds, and more often in winter, when they are hungriest. They never come within a good walk of a band's camp.",
 						"[b]The warning.[/b] First they follow: figures at the edge of sight, keeping their distance. That is your time to ready a weapon or make for a band's camp, where they won't follow. After a while there is a whistle in the trees and they come at you.",
 						"[b]What they want.[/b] Your goods, not your life. Once they have beaten you down they take the most valuable things you carry, food and tools first, and melt away. Strike one of them again after that and they fight to kill. Badly hurt, one of them breaks off and runs.",
-						"[b]Fighting back.[/b] Strike, thrust, throw or shoot at them as at an animal: a spear reaches further than their clubs. Kill one and it drops its weapon, its own things and whatever it took from you, so catching them before they get away gets your goods back."
+						"[b]Fighting back.[/b] Strike, thrust, throw or shoot at them as at an animal: a spear reaches further than their clubs. Kill one and it drops its weapon, its own things and whatever it took from you, so catching them before they get away gets your goods back.",
+						"[b]Their camps.[/b] Rarely, out in the wilds, you come on one of their camps: a cold fire pit with a stash beside it, and two or three of them keeping watch. Walk close and they all come at you, though they won't chase you far from their fire. What they take from you goes back into the stash. Kill or drive off every one and the camp is yours, and so is the stash: always food and other useful things, often a good tool, weapon or fur, and now and then something rare, even copper."
 					]
 				},
 				{
@@ -39,6 +40,10 @@
 			"bandit"
 		],
 		"thief": [
+			"ash",
+			"marked"
+		],
+		"camp": [
 			"ash",
 			"marked"
 		]
