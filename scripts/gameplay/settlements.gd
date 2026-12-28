@@ -99,6 +99,7 @@ static func validate(errors: Array[String]) -> void:
 		errors.append("trade.json band: people needs [lo, hi] and roles at least one")
 	if (cfg("people").get("rest_s", []) as Array).size() != 2:
 		errors.append("trade.json people: rest_s needs [lo, hi]")
+	TradeWorth.validate(errors)
 	Traders.validate(errors)
 	BronzeTrade.validate(errors)
 	Smithies.validate(errors)
@@ -133,7 +134,8 @@ static func kind_of_stack(st: Dictionary) -> String:
 	return str(BronzeTrade.material(st).get("kind", k)) if k != "" else ""
 
 
-## One unit's worth in hours of work, quality included (0 when no use).
+## One unit's worth in hours of work: its quality, wear and freshness
+## included (TradeWorth; 0 when no use).
 static func unit_worth(st: Dictionary) -> float:
 	var en := entry(str(st.get("item", "")))
 	if en.size() != 2:
@@ -143,7 +145,7 @@ static func unit_worth(st: Dictionary) -> float:
 	if q >= 0.0:
 		var qm: Array = data().get("quality_mult", [1.0, 1.0])
 		w *= lerpf(float(qm[0]), float(qm[1]), clampf(q / 100.0, 0.0, 1.0))
-	return w
+	return w * TradeWorth.mult(st)
 
 
 ## How much band `rec` wants a kind now: its base want, times the season's,
@@ -371,7 +373,8 @@ static func catch_up(a: GameAuthority, rec: Dictionary) -> bool:
 	var sn := season_no(a.clock.hours)
 	var prev_sn := int(rec.get("season", -1))
 	if prev_sn == sn:
-		return false
+		return TradeWorth.age(a, rec)   # their food spoils too (Block, 2026-12-28)
+	TradeWorth.restart(a, rec)
 	var copper := copper_known(a)
 	SettlementGrowth.on_season_advance(a, rec, prev_sn, sn, copper)
 	rec["season"] = sn

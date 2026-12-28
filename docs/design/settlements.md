@@ -33,6 +33,13 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   The kinds are food, salt, hides, stone, tools, pots, fuel, cloth, ornaments, metal and bronze.
 - A thing's main material can change both (`materials`; `BronzeTrade.material`, `Settlements.kind_of_stack`): things cast in bronze share the copper ones' ids, count as the kind `bronze`, wanted a little more than copper, and are worth 1.6 times the same thing in copper.
 - A unit's worth is its hours times a quality factor (`quality_mult`, 0.6 at quality 0 to 1.4 at 100; things without quality count 1).
+- **Wear and freshness (`TradeWorth`, `scripts/gameplay/trade_worth.gd`; Block, 2026-12-28: "scale trader value by remaining tool durability and food freshness (and spoil band stores)"):** the worth is then multiplied by what is left of the thing (`data/trade.json` "condition", as built until a playtest).
+  A tool goes from its full worth unworn to a share of it when it is about to break: half for copper and bronze, which can be cast again, 15% for the rest.
+  Food goes from its full worth to 70% when it starts to spoil, and from there to nothing when it is rotten.
+  Both sides of the mat use the same worth, so buying a worn tool back costs no more than it fetched, beyond `their_mult`.
+  The trade window says "worn", "not fresh" or "spoiling, worth less" on a row that has lost more than a fifth.
+- **Their food spoils:** `catch_up` ages the food in a band's stores, or a trader's pack, by the hours since it was last looked at (`TradeWorth.age`, `aged_h` on the record), at the air of their camp and `keep_mult` (0.7) of the usual rate; rotten food is thrown out.
+  It starts afresh when a season's goods come in, and moves on at most once a game hour, so clients aren't sent the stores more often.
 - A band's want for a kind (`Settlements.need`) is the kind's base want (`needs.kinds`) times the season's (`needs.seasons`: food and fuel most in winter, hides in autumn and winter), divided by 1 + what they already hold of that kind over `full_h` hours (half as much at 20 hours held).
 - A trade is priced over the change it makes to what the band holds (`Settlements.prices`, since the goodwill loop fix, pull request 800): what they hand over comes out of their stores first, then what they're given goes in, and each kind is priced at their want averaged over that change (`mean_need`, the exact average of the want curve between the two amounts held).
   What they offer for a player's goods is worth times that mean want; what they ask for their own is worth times `their_mult` (1.15) times the mean want, and never less than worth times `their_mult`, so they charge more for what they are short of.

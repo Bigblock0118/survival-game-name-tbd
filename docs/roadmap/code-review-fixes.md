@@ -30,5 +30,5 @@ Each finding was checked against `main` first; the ones that held up are fixed h
 - Crafting takes materials from piles on ground spots within about 2.5 m, never from chests or baskets.
 - Working a piece on the ground swaps the best matching tool from the hotbar or belt into the main hand, shown in the hand.
 - A finished workpiece offers "Craft another", with a key.
-- Traders value a thing by the wear it has left and by how fresh food is, and a band's own stores spoil.
+- Traders value a thing by the wear it has left and by how fresh food is, and a band's own stores spoil. First draft on main.
 - `data/recipes.json` is split into parts (`DataParts`), with one shared check of what a recipe needs, and older hold-to-work recipes move to the hand moves of [hands-on crafting](hands-on-crafting.md), agreed with that work.
