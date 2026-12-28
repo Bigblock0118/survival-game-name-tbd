@@ -2,7 +2,7 @@
 
 Part of the plan in `ROADMAP.md`.
 This is step 4 of [settlements and trade](settlements-and-trade.md), "copper and later".
-Status: walking traders are a first draft on main (pull request 1070); the smith is a first draft on branch `claude/project-thread-n6jqtu`, waiting for a look at the smithy.
+Status: walking traders are a first draft on main (pull request 1070); the smith is a first draft on main (pull request 1113).
 
 ## Decision
 
@@ -38,7 +38,7 @@ Already decided, and kept to here:
   Meeting one on the open road comes later, with the pack animals of question 2218.
 - A band's people say when the trader was last there and when to expect the next visit, so a player can plan the walk.
 
-## The smith (first draft on the same branch, after the traders)
+## The smith (first draft on main, pull request 1113)
 
 - One band camp gains a smithy: an open-sided shed with a furnace, a stone anvil and a basket of charcoal, and a smith in the leather apron the Smith class already wears.
   It is stamped between visits, like every change to a camp, never on a camp a player has built at.
@@ -54,7 +54,7 @@ Already decided, and kept to here:
 ## Build order
 
 1. Walking traders with copper and salt, and the bands' copper moved to them: first draft on main (pull request 1070).
-2. The smithy and the smith, orders to cast, mending, the field guide page and a tip that points a player with a worn copper tool to the smith: first draft on the branch.
+2. The smithy and the smith, orders to cast, mending, the field guide page and a tip that points a player with a worn copper tool to the smith: first draft on main (pull request 1113).
 
 Each comes with smoke checks; `tests/smoke_smith.gd` checks that metal and tools handed over come back once, as one piece.
 No save version change is expected: the new record fields are optional and world generation stays as it is.
