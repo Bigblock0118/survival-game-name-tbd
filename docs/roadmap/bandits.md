@@ -4,7 +4,7 @@ Kyle asked for enemies to make the game hard (2026-12-28: "we need some type of 
 On a card the same day he chose to build bandits on top of Block's plan for people who can be hurt and fight back (Block, questions 2265 and 2270 to 2275, in `docs/roadmap/settlements-and-trade.md`), so both share one way of fighting.
 Owner: Kyle.
 
-Status: first draft on branch `claude/project-thread-0youec` (draft pull request 1034): all three steps below are built, with smoke checks (`tests/smoke_fighting.gd`) and the field guide pages "Quarrels with a band" and "The ash-marked (bandits)".
+Status: first draft on main (pull request 1034): all three steps below are built, with smoke checks (`tests/smoke_fighting.gd`) and the field guide pages "Quarrels with a band" and "The ash-marked (bandits)".
 Its design is in `docs/design/fighting-and-bandits.md`; its questions are 103401 to 103408 (`docs/questions/q103400-bandits.md`).
 Rare camps of the ash-marked were added on the same branch (below).
 Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op try and Kyle's playtest.
@@ -25,7 +25,7 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 - F6 can jump to the nearest camp, landing outside the guards' watch (Kyle, 2026-12-28: "make a button to tp to bandit camps in the f6").
 - Better camps than the bands' (Kyle, 2026-12-28: "make better bandits camps then the bands", then "both" for the look, a bigger camp and better loot; on a card he kept them to "Same 2-3 people, a richer camp"): a ring of brush-and-stake fence with a gap toward a lookout posted out on the path, a lean-to, bracken beds, a raised cache holding the best of the loot, a tool rack of stolen weapons, a clothes rack of stolen clothes, and goods lying about, all from pieces the game already has; pictures shown to Kyle before it goes in.
 - The stash always holds a few common things (dried food, cordage, flint, furs), often something good (a stone axe or knife, a bow and arrows, a fur cloak, salt, honeycomb, obsidian) and now and then something rare (copper tools, beads or copper itself).
-- Status: first draft on branch `claude/project-thread-0youec` (draft pull request 1034), with `tests/smoke_bandit_camps.gd`, an F6 button that lays one out near the player, and a section on the "The ash-marked (bandits)" guide page.
+- Status: first draft on main (pull request 1034), with `tests/smoke_bandit_camps.gd`, an F6 button that lays one out near the player, and a section on the "The ash-marked (bandits)" guide page.
 
 ## The lore: the ash-marked (written for Kyle and approved by him on a card, 2026-12-28: "Yes, use it as written")
 

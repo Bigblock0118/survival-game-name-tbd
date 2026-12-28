@@ -132,7 +132,7 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 
 ## Fighting and raids
 
-- Since the bandits pack (first draft on branch `claude/project-thread-0youec`, pull request 1034; Block's answers to questions 2265 and 2270 to 2275), a band's people can be struck, fight back and flee, a person killed stays dead (`dead` in the record), and a band raids a player's stores after a warning: `docs/design/fighting-and-bandits.md`.
+- Since the bandits pack (first draft on main, pull request 1034; Block's answers to questions 2265 and 2270 to 2275), a band's people can be struck, fight back and flee, a person killed stays dead (`dead` in the record), and a band raids a player's stores after a warning: `docs/design/fighting-and-bandits.md`.
 - A person in a fight (`fight` set) is moved by `Fighters`, not `_walk_on`, and won't trade; raiders (`raid` set) are left out of the camp's own people in `Settlements.step` and `_come_out`.
 
 ## Growth, shrinking and abandonment (`SettlementGrowth`, `scripts/gameplay/settlement_growth.gd`)
