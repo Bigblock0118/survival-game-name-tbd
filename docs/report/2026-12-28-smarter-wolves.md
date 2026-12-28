@@ -13,6 +13,7 @@ Built in pull request 1096 on `main` as of cc6a5987.
 ## LimboAI
 
 Version 1.9.0, the GDExtension for Godot 4.8 (MIT licence; its logo is CC BY 4.0), in a throwaway copy of the game; nothing of it is committed.
+The MIT licence lets it go in a game that is sold, on Steam too, as long as its copyright and licence text ship with the game; godot-cpp, built into its library, is MIT as well.
 
 - It loads in Godot 4.8 stable on Linux, headless, and the game imports and runs with it.
 - The same wolf plan was run both ways, with LimboAI's behaviour tree choosing the tactic and with a plain list of checks in our code.
