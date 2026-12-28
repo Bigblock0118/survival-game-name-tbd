@@ -13,11 +13,11 @@ The design as built is in `docs/design/woodlands.md`; its open questions are 109
 
 ## Built
 
-- First draft on branch `claude/project-thread-clbw3v` (pull request 1092); next step: the full tests, then the save version.
+- First draft on main (pull request 1092).
 - Oak, birch, pine, spruce, ash and elm, and yew woods by the ground; spruce, pine, birch and larch woods in the taiga; beech woods and linden woods in the wildwood; alders along the water; a "Forest" line on the Surroundings panel; a guide page.
 - Ash, maple and alder now grow near the start's edge, not only in the wildwood and the floodplains, so their wood comes earlier.
 
 ## Next
 
-- Kyle saw the map and wants to try the patches at the size they are (2026-12-28); next is trying them in the game, in a test copy with a new world.
+- Kyle saw the map, kept the patches at the size they are, and said of the woods "new woods look good" (2026-12-28).
 - Ground plants of their own for each wood (bluebells, bracken, bilberry under pines) are an idea, not planned.
