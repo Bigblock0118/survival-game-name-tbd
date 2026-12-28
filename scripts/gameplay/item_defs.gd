@@ -35,6 +35,8 @@ static func stack_name(st: Dictionary) -> String:
 	var bm := by_material(st)
 	if bm.has("name"):
 		return str(bm["name"])
+	if st.has("smith"):
+		return Smithing.stack_name(st)   # "Iron bar being forged: iron axe head"
 	if st.has("piece"):
 		return HandAssembly.piece_name(st)   # "Hafted stone axe (unfinished)" (Block, 2026-12-26)
 	if st.has("meal"):
@@ -68,6 +70,8 @@ static func look_id(st: Dictionary) -> String:
 	var bm := by_material(st)
 	if bm.has("look"):
 		return str(bm["look"])
+	if st.has("smith") or id == Smithing.PIECE:
+		return Smithing.piece_look(st)   # hot metal looks like its stock in lists
 	if st.has("piece") or id == HandAssembly.PIECE:
 		return HandAssembly.piece_look(st)   # an unfinished piece looks like its tool (HandAssembly)
 	if st.has("dye") and Dyes.dyeable(id):

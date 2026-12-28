@@ -52,12 +52,16 @@ Block, after the forge test on test build 7: "forging doesnt seem to function at
 - The tongs and the coals: **asked for by Block (2026-12-28): "the tongs should physically hold the iron, it shgould also visibly place it in the coals".**
 - A machine fed through another machine it doesn't visibly line up with (the forge test's fan, fed through the trip hammer) is the automation work's to fix (`docs/roadmap/automation.md`).
 
-Plan (`Smithing`, `SmithModels`, `data/smithing.json`):
+Built, first draft on main (pull request 1089; `docs/design/forge.md`, "Forging by hand"):
 
 1. The moves: a piece is a row of parts, each with a width and a thickness; a blow at the tip draws it longer, in the middle spreads it, at a side edge thickens it; R stands it on end (a blow shortens it) or hangs it over the anvil's edge (a blow bends the end); a chisel punches a hole or cuts a strip away.
 2. The piece drawn as it stands, a gold outline of the shape to reach, and what the aimed blow will do in the target box.
 3. The heat: the piece itself is lifted with tongs, laid in the coals, seen to glow, and carried back to the anvil.
-4. Every hot forging recipe gets a shape; the recipes stay in the data as they are, so the iron tool set (pull request 1087) gets its shapes the same way once it is on main.
+   Hammering iron no longer asks for the blower to be going beside the anvil at that moment; the metal has to have been brought to its heat in a blown forge (question 99802 stands).
+4. All 16 hot-forged recipes have a shape; the recipes stay in the data as they are.
+5. The numbers are questions 108901 to 108904, as built until a playtest (`docs/questions/q108900-hand-forging.md`).
+
+Next step: the iron tool set (pull request 1087) gets its eight shapes in `data/smithing.json` once both are on main, and Block plays it in a new forge world whose fan is driven by a shaft it visibly joins.
 
 ## Later steps (not decided)
 

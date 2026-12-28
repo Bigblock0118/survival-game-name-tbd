@@ -10,8 +10,14 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	var wl := Crafting.describe(e)
 	var r := Crafting.recipe_of(e)
 	b.title = wl[0]
+	if Smithing.lifts(e):
+		_forging(c, e, b)
+		if not r.is_empty():
+			return
 	if r.is_empty():
-		b.info = "Nothing chosen yet"
+		b.info = "Nothing chosen yet" if b.info == "" else b.info + "\nNothing chosen yet"
+		if e.has("in_fire"):
+			return   # what to make is chosen on the anvil
 		# Name the likely craft so the list rarely needs reading (CraftChoices; Block).
 		var lk := c.likely_craft(e)
 		b.acts.append(["E", "Choose what to make" if lk == "" else "Choose what to make (likely: %s)" % str(GameData.recipe(lk)["name"]).get_slice(" (", 0).to_lower(), true])
@@ -52,8 +58,48 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			b.acts.append(["E", "What to make  ·  take it apart", true])
 
 
+## A piece forged by hand, on the anvil or in the coals (Smithing): what it is
+## becoming, its heat, how it is held, and what a blow here would do.
+static func _forging(c: HintCtx, e: Dictionary, b: HintBox) -> void:
+	var a := c.authority
+	var hot := Smithing.now_c(a, e) > float(Smithing.heat_cfg()["tongs_c"])
+	var burnt := hot and Smithing.tongs(a, c.pid) == ""
+	var lifts := ["RMB", "Too hot to lift: carry tongs (wooden ones will do)" if burnt else ("Lift it with your tongs" if hot else "Pick it up"), not burnt]
+	b.info = Smithing.heat_line(a, e)
+	if e.has("in_fire"):
+		var blast := Smithing.blast_line(a, e)
+		if blast != "":
+			b.info += "\n" + blast
+		b.acts.append(lifts)
+		return
+	if not Smithing.handles(e):
+		b.acts.append(lifts)
+		return
+	b.title = "%s: %s" % [ItemDefs.stack_name(e["src"]), str(Crafting.recipe_of(e)["name"]).get_slice(" (", 0).to_lower()]
+	b.info += "\nIt is %s." % Smithing.POST_WORDS[int(e.get("post", 0))]
+	var no := Smithing.strike_refusal(a, e)
+	var miss := Workpieces.missing(a, c.pid, Smithing.uses_of(str(e["recipe"])))
+	if no != "":
+		b.acts.append(["Hold LMB", "Too cold to shape: heat it in the coals" if Smithing.surface_refusal(e) == "" else Smithing.surface_refusal(e), false])
+	elif Smithing.tool_kind(c.tool) == "":
+		b.acts.append(["Hold LMB", "Shape it: needs %s" % Crafting.tool_word({"tool": "forge"}), false])
+	elif miss != "":
+		b.acts.append(["Hold LMB", "Shape it: needs %s" % miss, false])
+	else:
+		var w := Smithing.would_words(e, int(c.target.get("cell", -1)), c.tool)
+		b.acts.append(["Hold LMB", w[0], w[1]])
+	b.acts.append(["R", "Turn it: flat, on end, over the edge", true])
+	b.acts.append(lifts)
+	b.acts.append(["E", "What to make  ·  take it apart", true])
+
+
 ## Laying the held item down to craft with it (or placing it). Null when it has no recipe to start.
 static func rmb(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
+	if Smithing.is_piece(item):
+		var at := Workpieces.surface_at(c.authority, t)
+		if at.has("error"):
+			return ["RMB", str(at["error"]), false] if t.get("kind", "") == "voxel" else []
+		return ["RMB", "Lay the %s down %s" % [Smithing.held_name(st), str(at.get("where", "here"))], true]
 	if not GameData.recipes_for_input(item).is_empty() and Crafting.refuse_lay(st) == "" and ItemDefs.placeable(item) and not Input.is_key_pressed(KEY_SHIFT):
 		if t.get("kind", "") == "voxel":
 			return ["RMB", "Place the %s (Shift+right-click lays it down to craft with)" % name, true]

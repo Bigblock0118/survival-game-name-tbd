@@ -29,6 +29,8 @@ static func drop_unknown(a: GameAuthority) -> int:
 
 
 static func wants(item: String, target: Dictionary) -> bool:
+	if Smithing.is_piece(item):
+		return true   # a piece being forged goes back on the anvil (Smithing)
 	if GameData.recipes_for_input(item).is_empty():
 		return false
 	return not ItemDefs.placeable(item) or bool(target.get("lay", false))
@@ -39,6 +41,8 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
 		return a._fail(pid, "Nothing selected.")
+	if Smithing.is_piece(str(st["item"])):
+		return Smithing.lay(a, pid, addr, target)
 	var spot := surface_at(a, target)
 	var why := lay_refusal(a, pid, st, spot)
 	if why != "":
@@ -55,7 +59,17 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	if spot.has("loom"):
 		wp["loom"] = int(spot["loom"])   # cloth on a loom (Looms)
 		wp["loom_yaw"] = float(spot.get("loom_yaw", 0.0))   # woven on its upright web, facing the way it does
+	if Smithing.is_stock(str(piece["item"])):
+		wp["yaw"] = Smithing.yaw_for(a, pid, pos)
 	var id := a.entities.add(wp, true)
+	return offer(a, pid, id, piece, spot)
+
+
+## A piece just laid down with nothing chosen: take the only recipe or last
+## time's, or say to choose one.
+static func offer(a: GameAuthority, pid: int, id: int, piece: Dictionary, spot: Dictionary) -> Dictionary:
+	var pos: Vector3 = spot["pos"]
+	var nm := ItemDefs.stack_name(piece)
 	var choices: Array = GameData.recipes_for_input(piece["item"])
 	# Only what can be made on this surface (a grinding recipe needs a sandstone slab).
 	var surf := str(spot["surface"])
@@ -71,11 +85,11 @@ static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) 
 	var last := CraftChoices.last_pick(a, pid, str(piece["item"]))
 	if choices.size() > 1 and choices.has(last) and Crafting.choose(a.entities.get_entity(id), last) == "":
 		a.entities.changed(id)
-		a.feedback.emit(pid, again_text(piece["item"], spot.get("where", "down"), last))
+		a.feedback.emit(pid, again_text(piece["item"], spot.get("where", "down"), last, nm))
 		return {"ok": true, "action": "workpiece", "id": id, "position": pos, "surface": spot["surface"], "recipe": last}
 	if choices.size() == 1:
 		choose(a, pid, id, choices[0])
-	a.feedback.emit(pid, next_step_text(piece["item"], spot.get("where", "down"), choices))
+	a.feedback.emit(pid, next_step_text(piece["item"], spot.get("where", "down"), choices, nm))
 	return {"ok": true, "action": "workpiece", "id": id, "position": pos, "surface": spot["surface"]}
 
 
@@ -104,8 +118,8 @@ static func lay_refusal(a: GameAuthority, pid: int, st: Dictionary, spot: Dictio
 
 ## The message after laying stock down: what it is on ("on the stump") and
 ## what to do next.
-static func next_step_text(item: String, where: String, choices: Array) -> String:
-	var head := "Laid the %s %s." % [ItemDefs.item_name(item).to_lower(), where]
+static func next_step_text(item: String, where: String, choices: Array, called := "") -> String:
+	var head := "Laid the %s %s." % [(called if called != "" else ItemDefs.item_name(item)).to_lower(), where]
 	if choices.size() != 1:
 		return head + " Press E on it to choose what to make."
 	var r := GameData.recipe(choices[0])
@@ -118,17 +132,24 @@ static func next_step_text(item: String, where: String, choices: Array) -> Strin
 		return head + " Press E on it to weave it into: %s (left click over, right click under)." % made
 	if r["kind"] == "coil":
 		return head + " Press E on it to build it into: %s (left click lays each coil, right click smooths it in)." % made
+	if not Smithing.recipe_cfg(str(choices[0])).is_empty():
+		return "%s %s" % [head, FORGE_NEXT % made.get_slice(" (", 0)]
 	var first: Dictionary = Crafting.stages(r)[0]
 	var hand := "with an empty hand or any tool" if first.get("tool", "") == "" else "with %s selected" % Crafting.tool_word(first)
 	return head + " Hold left mouse on it %s: %s. E on it shows every step." % [hand, str(first["verb"]).to_lower()]
 
 
 ## The message after laying stock that was set to last time's recipe.
-static func again_text(item: String, where: String, rid: String) -> String:
+const FORGE_NEXT := "Heat it in the coals (right click lifts it, right click on the fire lays it in), then hammer it to the gold outline: %s."
+
+
+static func again_text(item: String, where: String, rid: String, called := "") -> String:
 	var r := GameData.recipe(rid)
-	var head := "Laid the %s %s, set to make %s again (E to choose something else)." % [ItemDefs.item_name(item).to_lower(), where, str(r["name"]).get_slice(" (", 0).to_lower()]
+	var head := "Laid the %s %s, set to make %s again (E to choose something else)." % [(called if called != "" else ItemDefs.item_name(item)).to_lower(), where, str(r["name"]).get_slice(" (", 0).to_lower()]
 	if not Crafting.is_steps(r):
 		return head
+	if not Smithing.recipe_cfg(rid).is_empty():
+		return "%s Heat it in the coals, then hammer it to the gold outline." % head
 	var first: Dictionary = Crafting.stages(r)[0]
 	var hand := "with an empty hand or any tool" if first.get("tool", "") == "" else "with %s selected" % Crafting.tool_word(first)
 	return head + " Hold left mouse on it %s: %s." % [hand, str(first["verb"]).to_lower()]
@@ -184,7 +205,7 @@ static func choose(a: GameAuthority, pid: int, id: int, rid: String) -> Dictiona
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
-	var why := Crafting.choose(e, rid)
+	var why := Crafting.choose(e, rid) if not e.has("in_fire") else "Lift it out of the coals and lay it on an anvil to choose what to make."
 	if why != "":
 		return a._fail(pid, why)
 	a.entities.changed(id)
@@ -201,6 +222,8 @@ static func orient(a: GameAuthority, pid: int, id: int, op: String) -> Dictionar
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
+	if Smithing.handles(e):
+		return Smithing.turn(a, pid, id, e, op == "flip_fit")   # stood on end, hung over the edge (Block, 2026-12-28)
 	var why := Crafting.orient(e, op)
 	if why != "":
 		return a._fail(pid, why)
@@ -213,6 +236,8 @@ static func strike(a: GameAuthority, pid: int, id: int, cell: int) -> Dictionary
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
+	if Smithing.handles(e):
+		return Smithing.strike(a, pid, id, e, cell)   # hot metal is shaped where it is struck (Block, 2026-12-28)
 	var why := Crafting.refuse_strike(e, cell)
 	if why != "":
 		return a._fail(pid, why)
@@ -389,7 +414,10 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		return a._fail(pid, "")
 	var r := Crafting.recipe_of(e)
 	if r.is_empty():
-		return a._fail(pid, "Press E to choose what to make from it.")
+		return a._fail(pid, "Press E to choose what to make from it." if not e.has("in_fire") else Smithing.strike_refusal(a, e))
+	if Smithing.handles(e):
+		var no := Smithing.strike_refusal(a, e)
+		return a._fail(pid, no if no != "" else "Aim at the part of it you want to strike.")
 	if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil":
 		return a._fail(pid, "Aim at a cell on its edge to strike it, or press E for the outline." if r["kind"] == "pattern" else "Press E to work it.")
 	if HandAssembly.staged(r) and HandAssembly.hands_from(r) > 0 and int(e.get("stage", 0)) == HandAssembly.hands_from(r) and int(e["hits"]) == 0:
@@ -550,6 +578,8 @@ static func swing_seconds(a: GameAuthority, pid: int, e: Dictionary) -> float:
 		return 0.0
 	var sg: Dictionary = r if r["kind"] == "pattern" or r["kind"] == "weave" or r["kind"] == "coil" else Crafting.current_stage(e)
 	var ht := a.held_tool(pid)
+	if Smithing.handles(e):
+		return Smithing.blow_seconds(ht) if Smithing.tool_kind(ht[0]) != "" else 0.0
 	if not Crafting.tool_ok(sg, ht[0]):
 		return 0.0
 	return Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])

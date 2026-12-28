@@ -76,6 +76,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		if fe.get("type", "") == "fire":
 			if FireSpread.wants_douse(fe, st):
 				return FireSpread.douse(a, pid, fe, addr)
+			if Smithing.wants_fire(st, fe):
+				return Smithing.lay_in_fire(a, pid, addr, int(target["id"]), fe)   # metal to forge, in the coals (Block, 2026-12-28)
 			if Embers.is_amadou(item):
 				return Embers.catch_ember(a, pid, int(target["id"]), fe, addr)
 			if Embers.is_ember(item):
