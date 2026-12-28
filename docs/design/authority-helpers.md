@@ -106,6 +106,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `SaltPans` (the sun drying brine in a salt pan set down in the open; from the curing pass)
 - `SapTaps`
 - `Settlements` (the Stone Age bands' records, seasonal goods, goodwill and `request_trade`; their people near players)
+- `Traders` (walking traders with copper and salt: their round by the clock, their pack, coming into camps near players)
 - `Settling`
 - `ShaftFurnace`
 - `Shapes`
@@ -141,6 +142,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `WildStocks` (game and fish stocks by land square: kills, catches and live takes thin them, they grow back over game weeks; question 2210)
 - `Whetting` (bronze edges whetted on a whetstone in the off hand; question 3466)
 - `Wind`
+- `WolfPacks` (how wolves hunt a player: the pack's plan, following, surrounding, striking, backing off)
 - `Woodpiles`
 - `Workpieces`
 - `Wounds`

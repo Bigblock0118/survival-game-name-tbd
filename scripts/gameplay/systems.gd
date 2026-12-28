@@ -48,6 +48,7 @@ static func _list() -> Array:
 		Anvils,
 		TrailMarkers,
 		Settlements,
+		Traders,
 		ShellfishFarms,
 		Seines,
 		Remains,

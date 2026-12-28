@@ -172,6 +172,7 @@ static func surroundings(m: Node) -> void:
 	pausable(m, blaze_views)
 	var band_smoke := BandSmoke.new()   # smoke over the bands' camps, seen from far off (Settlements)
 	band_smoke.setup(authority, player)
+	band_smoke.lighting = m.lighting
 	pausable(m, band_smoke)
 	var steam := SteamViews.new()   # steam over hot springs and their vents, seen from far off (HotSprings)
 	steam.setup(authority, player)

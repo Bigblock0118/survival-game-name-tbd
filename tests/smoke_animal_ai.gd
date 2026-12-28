@@ -1,7 +1,7 @@
 extends RefCounted
 ## Smoke checks for the animal AI pass (first draft): steering round what
 ## blocks an animal, stalking senses (motion and cover), the alert pause,
-## herds and their alarm, wolf packs taking turns, and wounds that bleed and
+## herds and their alarm, wolf packs breaking, and wounds that bleed and
 ## leave a blood trail. Own file so parallel branches don't collide in
 ## smoke_test.gd; run from there with `t` = the smoke test.
 
@@ -129,7 +129,7 @@ static func run(t, site: Vector3i) -> void:
 	t.check(deer <= int(Animals.spec("red_deer")["max_near"]), "herds spawn within the species' max_near (%d red deer)" % deer)
 	_clear_animals(a)
 
-	# --- wolf packs: one lunges at a time, the rest circle ----------------
+	# --- wolf packs ---------------------------------------------------------
 	a.clock.hours = 48.0 + 23.0
 	t._stand(at)
 	var wl := Animals.make("wolf", at + Vector3(3, 0, 0))
@@ -140,30 +140,7 @@ static func run(t, site: Vector3i) -> void:
 	for wo in pack:
 		wo["pos"] = at + ((wo["pos"] as Vector3) - at).normalized() * 3.0 if (wo["pos"] as Vector3).distance_to(at) > 0.5 else at + Vector3(3, 0, 0)
 		Animals.step(a, wo, 0.05)
-	var lungers := 0
-	for wo in pack:
-		if AnimalGroups.is_lunger(a, wo):
-			lungers += 1
-	t.check(pack.size() >= 2 and lungers == 1, "a wolf pack takes turns: one closes in, the others wait (%d wolves, %d lunging)" % [pack.size(), lungers])
-	var circle_ok := true
-	for wo in pack:
-		if not AnimalGroups.is_lunger(a, wo):
-			var c := AnimalGroups.circle_spot(a, wo, at)
-			if absf(Vector2(c.x - at.x, c.z - at.z).length() - float(AnimalGroups.cfg()["circle_m"])) > 0.01:
-				circle_ok = false
-	t.check(circle_ok, "the waiting wolves circle at %s" % Units.length(float(AnimalGroups.cfg()["circle_m"])))
-	var h0 := a.clock.hours
-	a.clock.hours += float(AnimalGroups.cfg()["turn_s"]) * 24.0 / GameClock.REAL_SECONDS_PER_DAY
-	var first := -1
-	var second := -1
-	for wo in pack:
-		if AnimalGroups.is_lunger(a, wo):
-			second = int(wo["id"])
-	a.clock.hours = h0
-	for wo in pack:
-		if AnimalGroups.is_lunger(a, wo):
-			first = int(wo["id"])
-	t.check(first != second, "the turn to lunge passes to another wolf")
+	t.check(pack.size() >= 2, "a wolf pack spawns together (%d wolves; how it hunts: smoke_wolf_packs)" % pack.size())
 	# Beat off the leader: the pack leaves.
 	var s := Animals.spec("wolf")
 	for i in int(s["flee_after_hits"]):
