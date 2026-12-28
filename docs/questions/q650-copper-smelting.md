@@ -19,7 +19,7 @@ Raised by copper smelting and casting (M9) and cold-hammering native copper (202
      Built (first draft, `ColdWork.anneal`).
 655. **Where the charcoal for reducing ore comes from:** answered by Block (2026-12-18, on a card): **(a), the fire around it.**
      Ore gives up its copper only while the fire around the crucible is mostly charcoal; no charcoal goes into the crucible. As built.
-656. **Copper beads:** answered by Block (2026-12-18, on a card): **(b), later: strung on cordage into a necklace worn in a wear slot**, with no effect, as a mark of skill, built with the equipment depth work.
+656. **Copper beads:** answered by Block (2026-12-18, on a card): **(b), later: strung on cordage into a necklace worn in a wear slot**, with no effect, as a mark of skill, first draft in [pull request 1102](https://github.com/Bigblock0118/survival-game-name-tbd/pull/1102). See [necklace tuning and slot](q110200-copper-necklace.md).
      Not built yet; beads stay an ornament until then.
 657. **Pouring without tongs:** answered by Block (2026-12-18): **(b), pouring needs tongs; the wooden tongs work but wear fast in the heat, and copper-jawed tongs wear far less.**
      Built (first draft).
