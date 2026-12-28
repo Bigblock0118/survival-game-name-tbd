@@ -2039,6 +2039,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	# around the chunk; empty when the chunk is wholly above the ground.
 	snap["sky"] = Caves.sky_input(self, cc)
 	snap["surge"] = StormSurge.mesh_input(self, cc)
+	snap["tide_pools"] = TidePools.mesh_input(self, cc)
 	snap["fall_sheet"] = FallSheet.for_column(self, cc.x, cc.z)
 	var cv := GameData.caves_cfg()
 	snap["sky_lit"] = float(cv.get("lit_m", 2.0))

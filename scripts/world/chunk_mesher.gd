@@ -354,6 +354,23 @@ static func _mark_surge(wv: PackedVector3Array, wn: PackedVector3Array, wc: Pack
 				wc[k].r = clampf(float(Basins.SEA_LEVEL + over - bed) / WATER_OWN, 0.0, 1.0)
 
 
+## Mark a tide pool's water in the colour's blue, so the shader keeps it at its
+## own level whatever the tide. `pools` has 1 for each pool column of the
+## chunk (TidePools.mesh_input; empty with none). The flow map can't be
+## trusted with it: it is read smoothed, so a cliff beside a pool drew the
+## pool down, and after a fast trip the pools past its edge were taken for the
+## sea and stood empty at low tide (Kyle, 2026-12-28).
+static func _mark_pools(wv: PackedVector3Array, wn: PackedVector3Array, wc: PackedColorArray, pools: PackedByteArray, wy0: int) -> void:
+	if pools.is_empty():
+		return
+	for q in range(0, wv.size(), 4):
+		var mid: Vector3 = (wv[q] + wv[q + 1] + wv[q + 2] + wv[q + 3]) * 0.25 - wn[q] * 0.25
+		if wy0 + floori(mid.y) > Basins.SEA_LEVEL or pools[clampi(floori(mid.x), 0, 15) + clampi(floori(mid.z), 0, 15) * 16] == 0:
+			continue
+		for k in range(q, q + 4):
+			wc[k].b = 1.0
+
+
 ## _water_corner for a surge's water `over` blocks over the sea's top one: a
 ## column with air there and the sea under it counts as the sea, up to the
 ## same level.
@@ -1199,6 +1216,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	var wi := PackedInt32Array()
 	var water_col: Color = colors[WATER]
 	water_col.g = 0.0   # 1 marks a storm surge's water (_mark_surge)
+	water_col.b = 0.0   # 1 marks a tide pool's water (_mark_pools)
 	water_col.a = 1.0   # the alpha is daylight underground (the water shader's AO)
 
 	var cc: Vector3i = snap["coord"]
@@ -1412,6 +1430,7 @@ static func build(snap: Dictionary) -> Dictionary:
 						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
 							_layer(tex, m, d, bh), _edge_code(pad, coff, cells, halfp, op, worn, p, m, false) if d == 2 else 0.0)
 	_mark_surge(wv, wn, wc, wu, snap.get("surge", PackedInt32Array()), wy0, pad, coff, cells)
+	_mark_pools(wv, wn, wc, snap.get("tide_pools", PackedByteArray()), wy0)
 	# A fall over a slanting lip: one smooth sheet (Block, question 921).
 	FallSheet.apply(wv, wn, snap.get("fall_sheet", {}), wx0, wz0)
 	# Daylight underground (caves, question 661): in the colour's alpha.
