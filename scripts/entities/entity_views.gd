@@ -1391,6 +1391,7 @@ static func prewarm_models() -> void:
 				else:
 					ModelMeshes.mesh(str(p))
 	VoxelItems.prewarm(VoxelItems.ids(), 0.5, 0.9)   # the voxel ground items, built from boxes on every thread
+	SeaModels.prewarm()   # the sea animals' voxel models, read from their files
 	TrapVoxels.prewarm()   # set traps, built from voxel cubes (question 961)
 	for v in Systems.view_scripts():
 		LoadProgress.at(0.9)
