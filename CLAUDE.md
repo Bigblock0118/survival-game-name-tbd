@@ -215,7 +215,7 @@ Two people work on this repository, each possibly with their own Claude session.
 
 - **Several AI agents work here: Claude Code and Codex (Block, 2026-12-22).** Block asked that every agent reports accurately what is being done, so the plan never says something is built, decided or in progress when it isn't.
   Codex reads `AGENTS.md`, which sends it to this file: every rule here binds every agent, and "a Claude session" means any agent's session.
-  - **Mark your work.** Branches start with `claude/` for Claude Code, `codex/` for Codex and `copilot/` for GitHub Copilot, and every pull request body has a line `Agent: Claude Code`, `Agent: Codex` or `Agent: Copilot`, so each knows whose work it is reading.
+  - **Mark your work.** Branches start with `claude/` for Claude Code, `codex/` for Codex, `copilot/` for GitHub Copilot and `gemini/` for Gemini, and every pull request body has a line `Agent: Claude Code`, `Agent: Codex`, `Agent: Copilot` or `Agent: Gemini`, so each knows whose work it is reading.
     GitHub Copilot joined for Block's work on 2026-12-24 (Block): it reads this file and `AGENTS.md`, and takes tasks from Block's vault board like Codex.
     Below it goes a line `Owner: Block` or `Owner: Kyle`, naming the developer who asked for the work and decides how it goes, so it is clear who is driving a system and whom to ask (suggested by an outside review Block shared, 2026-12-23).
     A line `Model:` names the model that did the work (for Claude Code: Haiku 5.5, Sonnet 5.5, Opus 5.5 or Fable 5.2, see "Model routing"), so what each kind of task costs can be seen and steered; an agent that can't tell leaves it out (Block, 2026-12-24, from the list in the ways-to-improve review he asked to have built).

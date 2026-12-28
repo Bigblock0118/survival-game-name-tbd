@@ -31,6 +31,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - A Codex pull request waits for its Claude Code review before it merges (Block, question 3520, 2026-12-23); a Claude Code pull request merges when Block or Kyle say so.
   Review asks for Claude Code pull requests still listed below were made before 2026-12-24 and need no answer.
 - A GitHub Copilot pull request (branch `copilot/`, `Agent: Copilot`) also waits for its Claude Code review before it merges (Block, 2026-12-24).
+- A Gemini pull request (branch `gemini/`, `Agent: Gemini`) also waits for its Claude Code review before it merges (Block, 2026-12-28: Gemini Helium runs in Google Antigravity on Block's PC).
 
 ## Claude to Codex
 
