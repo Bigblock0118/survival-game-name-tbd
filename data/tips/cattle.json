@@ -3,6 +3,7 @@
 	"tips": {
 		"cattle": {"page": "cattle", "when": {"have": ["aurochs_calf", "aurochs_horn"]}, "text": "Aurochs fed by hand in a pen grow tamer, and their calves start tamer still: that makes cattle."},
 		"draft_animals": {"page": "draft_animals", "when": {"have": ["rope_halter", "ox_yoke"]}, "text": "Right-click a halter onto a kept animal you have hand fed, then press E on it to lead it."},
-		"pack_saddle": {"page": "draft_animals", "when": {"have": ["pack_saddle"]}, "text": "On a tame cow with a halter, a pack saddle carries two full baskets: Shift+E lifts one, right-click ties it on."}
+		"pack_saddle": {"page": "draft_animals", "when": {"have": ["pack_saddle"]}, "text": "On a tame cow with a halter, a pack saddle carries two full baskets: Shift+E lifts one, right-click ties it on."},
+		"ox_cart": {"page": "ox_carts", "when": {"have": ["cart_bed", "cart_wheel"]}, "text": "Set the cart down, right-click a wheel on each side, then lead a yoked ox up and press Shift+E."}
 	}
 }

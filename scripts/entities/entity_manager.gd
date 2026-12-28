@@ -327,6 +327,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"storage":
 			if Canoes.is_canoe(e):
 				return Canoes.aabb(e)   # a dugout canoe along its heading
+			if Carts.is_cart(e):
+				return Carts.aabb(e)
 			if Storage.rack_of(e) != "":
 				var hs := RackModels.size_of(Storage.rack_of(e))
 				var yaw := float(e.get("yaw", 0.0))

@@ -57,11 +57,15 @@ static func toggle(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
 	var ox := team_for(a, pid, e)
 	if ox.is_empty():
 		return {}
+	if Carts.is_cart(e) and not Carts.is_whole(e):
+		return a._fail(pid, Carts.hitch_refusal(e))
 	if e.has("hitched"):
 		return a._fail(pid, "Let go of its traces first (Shift+E)." if int(e["hitched"]) == pid else "Someone else is pulling it.")
 	e["ox"] = int(ox["id"])
 	e["moved_m"] = 0.0
 	ox["pulls"] = int(e["id"])
+	if Carts.is_cart(e):
+		ox["shafts"] = true   # drawn between shafts, with no rope traces
 	a.entities.changed(int(e["id"]))
 	a.entities.changed(int(ox["id"]))
 	a.feedback.emit(pid, "You hitch the %s to the ox. Lead it and the load comes along (up to %s)." % [nm, Units.mass(float(ox_cfg(e).get("max_kg", 0.0)), 0)])
@@ -74,6 +78,7 @@ static func unhitch(ents: EntityManager, ox: Dictionary) -> void:
 		return
 	var e := ents.get_entity(int(ox["pulls"]))
 	ox.erase("pulls")
+	ox.erase("shafts")
 	if e.has("ox"):
 		e.erase("ox")
 		e.erase("moved_m")
@@ -89,15 +94,27 @@ static func on_removed(ents: EntityManager, e: Dictionary) -> void:
 		var o := ents.get_entity(int(e[k[0]]))
 		if o.has(k[1]):
 			o.erase(k[1])
+			o.erase("shafts")
 			ents.changed(int(o["id"]))
 
 
-## The animal walked: its load slides after it.
-static func follow(a: GameAuthority, ox: Dictionary, _from: Vector3) -> void:
+## The animal walked from `from`: its load comes after it. A cart held at a
+## step holds the ox too, and its leader is told once.
+static func follow(a: GameAuthority, ox: Dictionary, from: Vector3) -> void:
 	var e := load_of(a, ox)
 	if e.is_empty():
 		return
-	Haulers.drag_to(a, e, ox["pos"], float(ox_cfg(e).get("rope_m", 2.6)))
+	if Haulers.drag_to(a, e, ox["pos"], float(ox_cfg(e).get("rope_m", 2.6))):
+		if Leading._flat(ox["pos"], from) > 0.001:
+			ox.erase("held")
+		return
+	ox["pos"] = from
+	ox["state"] = "idle"
+	a.entities.moved(int(ox["id"]))
+	if not ox.has("held"):
+		ox["held"] = true
+		if ox.has("led"):
+			a.feedback.emit(int(ox["led"]), "The cart's wheels stop at the step. Lead the ox another way, or make the step half as high.")
 
 
 ## How fast it goes with what it pulls (1 with nothing).

@@ -28,11 +28,31 @@
 						"[b]Packs.[/b] A {recipe:pack_saddle|pack saddle} is lashed from poles over a grass pad, with no tools. Right-click it onto a fairly tame aurochs or cow that wears a halter. Then lift a full {item:storage_basket|storage basket}, box or jar with Shift+E and right-click it onto the saddle, one for each side. Rough ground, brush and hills don't slow a pack animal the way they slow a sledge, so it suits country with no trail, though it carries far less. Food in the baskets still spoils.",
 						"[b]Taking things off.[/b] Hold E on the animal: what it carries comes off first, one at a time into both hands, then the pack saddle, the yoke and the halter."
 					]
+				},
+				{
+					"id": "ox_carts",
+					"title": "Ox carts and roads",
+					"text": [
+						"An ox cart carries far more than a sledge, but only where it can roll. Your first one comes with the Bronze Age, and it is the reason to build roads.",
+						"[b]The wheels.[/b] Make {recipe:cart_wheels|a pair of cart wheels} on a stone or an anvil. The boards are sawn round, so you need a {item:bronze_saw|saw}, and the pins that hold the wheels on are bronze or iron.",
+						"[b]Putting it together.[/b] Build the {recipe:cart_bed|cart} itself, with its axle and shafts, and set it down where it has room. Right-click a {item:cart_wheel|cart wheel} onto it for each side.",
+						"[b]Hitching.[/b] You can't pull a cart yourself. Lead a yoked ox up to it (see {entry:draft_animals|leading animals and ox teams}) and press Shift+E on the cart. Press Shift+E again to take the ox out. Load it through its panel with E, and set up to four full baskets, boxes or jars on it with right click.",
+						"[b]Roads.[/b] On a road the ox walks at its own pace. A path worn hard by many feet counts as one, and so do packed earth and gravel you ram down yourself (see {entry:first_shelters|tamping}), stone or brick paving, and planks. A lighter trail is nearly as good. Open grass halves its pace, and tall grass and stony or wooded ground are slower still.",
+						"[b]Mud and rain.[/b] Mud, peat and bog hold the wheels, and long rain turns open ground heavy. A road stays firm in the wet, and frozen ground carries a cart better than soft ground does. Snow slows it: use a sledge then.",
+						"[b]Hills.[/b] The wheels climb a half-block step, up or down, and stop at a whole one. The box under the crosshair names the ground it stands on. For a steep hill, dig or lay a road of half steps, or change to {item:pack_saddle|pack saddles}.",
+						"[b]Taking it apart.[/b] Empty it and unhitch the ox. Hold E takes the wheels off one at a time, then the cart itself."
+					]
 				}
 			]
 		}
 	],
-	"search_words": {"pack": ["draft animals"], "saddle": ["draft animals"], 
+	"search_words": {
+		"cart": ["ox carts"],
+		"carts": ["ox carts"],
+		"wheel": ["ox carts", "treadwheel"],
+		"road": ["ox carts", "trails"],
+		"roads": ["ox carts", "trails"],
+		"wagon": ["ox carts"],"pack": ["draft animals"], "saddle": ["draft animals"], 
 		"cow": [
 			"cattle"
 		],

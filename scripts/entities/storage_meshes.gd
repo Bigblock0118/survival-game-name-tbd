@@ -147,6 +147,10 @@ static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: Mesh
 		root.rotation.y = float(e.get("yaw", 0.0))
 		ev._animals[e["id"]] = true   # eased along like an animal while dragged
 		ev._hauler_look[e["id"]] = HaulerMeshes._hauler_state(ev, e)
+		if Carts.is_cart(e):
+			root.add_child(CartModels.node(e))
+			mi.mesh = null
+			return null
 		if e.has("log"):
 			HaulerMeshes._hauler_log(ev, e["log"], root)
 		LiftViews.add_cargo(root, e)   # baskets and boxes set on it (Lifting)
