@@ -51,4 +51,8 @@ Every number below is tuning that can change after the next playtest.
   Sharp flakes are drawn as long, narrow blades; carrying a pressure flaker while striking them adds an optional retouch that raises their quality, as for points and scrapers.
   The handle is the stone knife (a flake set in a slotted stick), which now holds with glue alone or cordage alone, both together best (Block, on a card: "Glue or cordage, either").
   First draft on main (pull request 870).
+- **A reason for every failed try (decided by Block, 2026-12-28):** "When a craft or placement doesn't work, say what's missing, such as 'needs cordage in your other hand'."
+  Most refusals already said why; the gaps were hold R with hands that join nothing (silent) and a right click with a part that isn't placed (a line about selecting a block).
+  Both now say what is missing or how the part is used (`CraftWhy`).
+  First draft on main (pull request 1052; `docs/report/2026-12-28-craft-why.md`).
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).
