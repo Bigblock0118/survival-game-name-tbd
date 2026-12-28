@@ -41,7 +41,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
     `clothing.mobility` slows you (fur cloak x0.97), multiplied into `speed_factor`.
     The equipment screen shows clothing warmth, the temperature you need and mobility under the body, and hovering a piece shows its warmth now, mobility and condition.
     Wetness protection beyond `wet_keep` waits for rain (Weather).
-    Repairing clothing is not built.
+    Mending worn clothes (Block, 2026-12-28, question 107801): first draft on main (pull request 1078, `Mending`, `GameAuthority.request_mend`). With a bone, antler or copper awl, sinew or cordage (or spun thread/twine) and a matching patch, worn or carried clothes regain 75% of lost condition and lose 5% of their best condition (`max_cond`, floor 25%, no save version bump). Fur garments and the bark rain cape lack dedicated scrap items, so they use a tanned fur piece or birch bark for now.
   - Female body (Block, Q62): the body picker under the model chooses a male or female body (`players[pid].body`, `GameAuthority.request_set_body`, `PlayerModel.build(worn, mat, body)`).
     The female body is about 1.65 m with narrower shoulders, wider hips, a chest, long hair and a fibre bra worn under everything as well as the loincloth.
     Preview: /mnt/project-files/previews/player_female_v1.png.

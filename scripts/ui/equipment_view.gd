@@ -50,7 +50,7 @@ func build(new_slot: Callable) -> void:
 	_belt_row.add_child(bl)
 	for i in 3:
 		var bs: ItemSlot = new_slot.call("belt:%d" % i, "Loop")
-		bs.tooltip_text = "A belt loop: hang a tool here; X draws it into your hand"
+		KeyBinds.tooltip(bs, "A belt loop: hang a tool here; X draws it into your hand")
 		_belt_row.add_child(bs)
 		_belt_slots.append(bs)
 	_totals = Label.new()

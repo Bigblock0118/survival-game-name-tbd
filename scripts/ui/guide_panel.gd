@@ -106,7 +106,7 @@ func setup() -> void:
 	title.add_theme_color_override("font_color", UiStyle.INK_HEAD)
 	top.add_child(title)
 	var hint := Label.new()
-	hint.text = "G or Esc closes  ·  Ctrl+F or / searches  ·  click a link to follow it"
+	KeyBinds.label(hint, "G or Esc closes  ·  Ctrl+F or / searches  ·  click a link to follow it")
 	hint.add_theme_color_override("font_color", UiStyle.INK_DIM)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(hint)
@@ -514,7 +514,9 @@ func _show_text() -> void:
 		return
 	var body := GuideBook.text(_page, _full)
 	# keys as the pad's buttons while it is in use
-	body = _with_contents(PadPrompts.words(body), PadPrompts.words(GuideBook.summary(_page)))
+	if PadPrompts.active() or not _page in KeyBinds.PAD_PAGES:
+		body = PadPrompts.words(body)
+	body = _with_contents(body, PadPrompts.words(GuideBook.summary(_page)))
 	_text.text = GuideBook.highlight(body, str(_found_now()["query"])) if searching() else body
 
 

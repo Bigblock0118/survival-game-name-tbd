@@ -1,0 +1,22 @@
+{
+	"_about": "Field guide page for automation step 2's drive parts (Block, questions 100805 (a) and 100806 (a), 2026-12-28; Q1525 (c) for the leather belt). Keep it in step with DriveParts, Treadwheels and the power parts, tread and belt numbers in data/survival.json.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "drive_parts",
+					"title": "Upright shafts, flywheels and the treadwheel",
+					"text": [
+						"Once a mill turns shafts, a few more parts let its drive climb between floors, ride out a lull in the wind, stop itself when a store is full, and run where there is no stream or wind at all.",
+						"[b]Crown gears and upright shafts.[/b] A {item:crown_gear|crown gear} ({recipe:crown_gear}) takes a level shaft on any of its four sides and turns the drive upward. Right-click an {item:upright_shaft|upright shaft} ({recipe:upright_shaft}) onto its top and it stands there; more upright shafts stand on top of that one, a block each, up through a floor. A second crown gear stood on the top shaft turns the drive level again for the machines upstairs. A crown gear loses as much as a gear box.",
+						"[b]The flywheel.[/b] A {item:flywheel|flywheel} ({recipe:flywheel}) is laid in a run like a shaft. Its heavy rim keeps turning when the mill slows, so the machines on its drive run on what the mill gave over the last few minutes instead of stopping at every lull of the wind. A second or third flywheel on the same drive carries it through a longer lull; more than three add nothing.",
+						"[b]The full-bin trip.[/b] A {item:bin_trip|full-bin trip} ({recipe:bin_trip}) is a clutch with a long lever. Lay it in a run like a clutch: its lever's board lies on the block to the side, and a basket, box or chest set down on that board weighs on it. When the store is nearly full, its weight throws the clutch out and the drive beyond it stops; when you take enough out, the stone on the lever throws it back in. Run a chute from a machine into the store and the machine stops itself before anything piles up.",
+						"[b]Leather belts.[/b] A {item:leather_drive_belt|leather drive belt} ({recipe:leather_drive_belt}) goes onto two pulleys like rope, one belt for every 4 m round the wheels, and slips less than rope, so more of the turning reaches the far shaft.",
+						"[b]The treadwheel.[/b] Where there is no stream or wind, build a {item:treadwheel|treadwheel} ({recipe:treadwheel}). Set it down on level ground with room for a wheel twice your height; its axle points the way you face, and a shaft laid at either end of the axle takes its drive. E steps in, and while you stand in it you walk it round and it turns the drive, slower than a stream: enough for a quern, a conveyor or a light machine, not a saw. It tires you like running, and gives half as much once you are too tired to run. Space steps out."
+					]
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the quickest first house (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/earth_house.json (Block, 2026-12-28, round 3 of simpler building).",
+	"tips": {
+		"earth_house": {"page": "earth_house", "when": {"have": ["sod_block", "dirt_block", "rough_log_block"]}, "text": "Stack blocks two high round you and roof them: a wooden spade cuts sod and dirt blocks."}
+	}
+}

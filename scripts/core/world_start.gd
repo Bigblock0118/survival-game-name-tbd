@@ -152,6 +152,9 @@ static func surroundings(m: Node) -> void:
 	m.add_child(m.leak_markers)
 	m.load_markers = LoadMarkers.new()   # how loaded the beam you aim at, or every beam near you while you hold one, is
 	m.add_child(m.load_markers)
+	m.step_guide = StepGuide.new()   # outlines what the start step needs near the player, and says where when stuck
+	m.step_guide.setup(authority, m.views, player)
+	pausable(m, m.step_guide)
 	m.add_child(FarSea.new(w, renderer))   # the open sea out past the drawn chunks (Kyle's picture tour, 2026-12-26)
 	ambience.setup(authority, m.local_pid)
 	weather_view.lightning_struck.connect(ambience.thunder)
@@ -169,6 +172,7 @@ static func surroundings(m: Node) -> void:
 	pausable(m, blaze_views)
 	var band_smoke := BandSmoke.new()   # smoke over the bands' camps, seen from far off (Settlements)
 	band_smoke.setup(authority, player)
+	band_smoke.lighting = m.lighting
 	pausable(m, band_smoke)
 	var steam := SteamViews.new()   # steam over hot springs and their vents, seen from far off (HotSprings)
 	steam.setup(authority, player)
@@ -268,6 +272,7 @@ static func panels(m: Node) -> void:
 	hud.add_child(emote_wheel)
 	emote_wheel.can_open = m._can_emote
 	emote_wheel.picked.connect(func(id): m.player.emote(id))
+	HotbarWheel.add(m, hud)   # hold LB or RB on a pad (Block, 2026-12-28)
 	# T: the co-op text chat at the bottom left (Chat, ChatBox; Block).
 	var chat_box := ChatBox.new()
 	m.chat_box = chat_box
