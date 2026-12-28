@@ -84,6 +84,7 @@ var boating := false   # sitting in a dugout canoe (Canoes; Block, question 3531
 var _boat_id := -1        # the canoe sat in, as last seen
 var _boat_heading := 0.0  # its bow's heading, stepped here and sent to the authority
 var _boat_spin := 0.0     # how fast it is turning, radians a second (Canoes.step)
+var _boat_carry := Vector2.ZERO   # the current's push on the boat, gliding on over still gaps (RiverRuns)
 var _boat_speed := 0.0    # m/s along the heading (it glides on when you stop paddling)
 var _boat_left_t := 0.0   # just got out: don't sit down again before the authority hears
 var _boat_space := false  # Space was let go since sitting down (so the press that gets out is a new one)
@@ -797,6 +798,7 @@ func _boat_seat(delta: float) -> Dictionary:
 		_steer_sent = _boat_heading
 		_boat_speed = 0.0
 		_boat_spin = 0.0
+		_boat_carry = Vector2.ZERO
 		_boat_space = false
 		_paddle_sent = false
 		position = seat
@@ -836,10 +838,11 @@ func _step_boat(e: Dictionary, input: Vector2, space: bool, delta: float) -> voi
 		on_floor = true
 		return
 	var mult := Canoes.paddle_mult(Canoes.held_item(authority, player_id), e) * Canoes.load_mult(e) * Canoes.crew_mult(e) * HideBoats.leak_mult(e)
-	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta, _boat_spin)
+	var r := Canoes.step(world, e, position, _boat_heading, _boat_speed, -input.y, -input.x, mult, delta, _boat_spin, _boat_carry)
 	position = r["pos"]
 	_boat_heading = r["heading"]
 	_boat_spin = r["spin"]
+	_boat_carry = r["carry"]
 	_boat_speed = r["speed"]
 	velocity = Vector3(sin(_boat_heading), 0.0, cos(_boat_heading)) * _boat_speed
 	on_floor = true
