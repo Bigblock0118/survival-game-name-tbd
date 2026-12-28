@@ -577,7 +577,22 @@ static func isle_rise(seas: PackedVector4Array, x: float, z: float) -> float:
 
 ## `sea_dist` for one place (main thread, layouts and tests).
 static func sea_dist_at(x: float, z: float, s: int, with_isles := true) -> float:
-	return sea_dist(seas_for(Rect2(x, z, 0.0, 0.0), s), x, z, s, with_isles)
+	return sea_dist(seas_at(x, z, s), x, z, s, with_isles)
+
+
+## `seas_for` for the chunk column (16 by 16 blocks) that holds (x, z), as
+## the generator asks for it. The main thread keeps each column's answer
+## (`_memo_put`): working the sheets out again for every place asked about
+## was most of the cost of `Sea.at`, `Sea.shore_dist` and the tide's
+## `Sea.surface_shift`, which fish, floating things, the storm surge and
+## the snow ask many times a frame out at sea (Kyle, 2026-12-28: "running
+## very slow in the ocean"). Static.
+static func seas_at(x: float, z: float, s: int) -> PackedVector4Array:
+	var cc := Vector2i(floori(x) >> 4, floori(z) >> 4)
+	var got = _memo_get("near", cc, s)
+	if got != null:
+		return got
+	return _memo_put("near", cc, s, seas_for(Rect2(cc.x * 16.0, cc.y * 16.0, 16.0, 16.0), s))
 
 
 ## The lake of basin b: Vector4(x, z, radius, cone height at its centre).

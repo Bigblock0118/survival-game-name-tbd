@@ -36,7 +36,7 @@ static func in_water(kind: String) -> bool:
 
 
 ## What the set trap is called ("deadfall" for a set deadfall trigger).
-static func set_name(kind: String) -> String:
+static func trap_name(kind: String) -> String:
 	return str(kind_cfg(kind).get("set_name", ItemDefs.item_name(kind))).to_lower()
 
 
@@ -49,6 +49,35 @@ static func is_sprung(e: Dictionary) -> bool:
 	return bool(e.get("sprung", false))
 
 
+## True when a water trap set at sea has been left dry by the ebb (question
+## 2457): no catch while stranded, and it starts again once the sea covers it.
+## Checks the tide at `hour` when rolling past hours (Traps.step) with a live
+## climate, or the world's current tide_m when checking now (target hints,
+## WalkIns, or tests in a fixed climate). Freshwater traps are never stranded.
+static func stranded(a: GameAuthority, e: Dictionary, hour: float = NAN) -> bool:
+	if a == null or a.world == null or not in_water(str(e.get("kind", ""))):
+		return false
+	var w: VoxelWorld = a.world
+	var pos: Vector3 = e["pos"]
+	if not Sea.at(w, floori(pos.x), floori(pos.z)):
+		return false
+	var mx: int = floori(pos.x * 2.0)
+	var mz: int = floori(pos.z * 2.0)
+	var bed: float = w.ground_height_at(pos.x, pos.z, pos.y + 1.0)
+	var my: int = floori((bed + 0.1) * 2.0)
+	if w.get_micro(mx, my, mz) != VoxelDefs.WATER:
+		return true
+	if is_nan(hour) or Climate.is_fixed():
+		return not Sea.water_left(w, mx, my, mz)
+	var top: int = my
+	var fall: int = ceili(float(GameData.climate("tides").get("spring_range_m", 2.0)) * 2.0)
+	while top - my < fall and w.get_micro(mx, top + 1, mz) == VoxelDefs.WATER:
+		top += 1
+	if top - my >= fall:
+		return false
+	return (my + 0.5) * 0.5 >= (top + 1) * 0.5 + Sea.tide_m(hour)
+
+
 ## Right click a trap item onto the ground (land traps) or onto water.
 static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var inv := a.inventory(pid)
@@ -57,7 +86,7 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "")
 	var kind: String = st["item"]
 	var kc := kind_cfg(kind)
-	var nm := set_name(kind)
+	var nm := trap_name(kind)
 	var pos: Vector3
 	var aimed_log := {}
 	if target.get("kind", "") == "entity" and takes_log(kind):
@@ -187,6 +216,9 @@ static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 		return Animals.in_waters(a, species, pos.x, pos.z)   # sea kinds in a trap set at sea only
 	if hab == "any":
 		return true
+	var biome: Variant = Animals.spec(species).get("biome", "")
+	if str(biome) != "" and not Animals.in_biome(biome, Wind.biome_at(a.world, pos.x, pos.z)):
+		return false   # the aurochs falls into pits in its wildwood only
 	var trees := a.entities.near(pos, 6.0, "tree").size()
 	if hab == "open":
 		return trees == 0
@@ -216,6 +248,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary) -> bool:
 	while a.clock.hours - float(e["rolled_h"]) >= 1.0:
 		e["rolled_h"] = float(e["rolled_h"]) + 1.0
 		var hour := int(floor(float(e["rolled_h"])))
+		if in_water(e["kind"]) and stranded(a, e, float(e["rolled_h"])):
+			continue   # ebb left it dry: no catch this hour (question 2457)
 		if in_water(e["kind"]) and Ice.trap_frozen(a, e, float(e["rolled_h"])):
 			continue   # frozen in: no catch this hour (question 126)
 		var k := 0
@@ -313,7 +347,7 @@ static func arms_from(angs: Array[float], dc: Dictionary) -> int:
 
 
 ## A pit's catch chances with its drive fences: two arms meeting at it
-## raise the species they turn by pit_mult, and goats and sheep ("only_driven",
+## raise the species they turn by pit_mult, and goats, sheep and aurochs ("only_driven",
 ## Block's question 421) are caught only then.
 static func driven_catch(catch: Dictionary, arms: int) -> Dictionary:
 	var dc: Dictionary = GameData.animals_cfg("drive_fences")
@@ -566,7 +600,7 @@ static func bait(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var st = Inventory.get_slot(inv, addr)
 	if st == null or not takes_bait(str(e["kind"]), st["item"]):
 		return a._fail(pid, "")
-	var nm := set_name(str(e["kind"]))
+	var nm := trap_name(str(e["kind"]))
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
 	if str(e["catch"]) != "":
@@ -631,7 +665,7 @@ static func lure(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if st == null or not is_lure(st["item"]):
 		return a._fail(pid, "")
 	var lc := lure_cfg(st["item"])
-	var nm := set_name(str(e["kind"]))
+	var nm := trap_name(str(e["kind"]))
 	if not (lc.get("traps", []) as Array).has(e["kind"]):
 		return a._fail(pid, "%s works on a snare or deadfall on land, not on the %s." % [ItemDefs.item_name(st["item"]), nm])
 	if not a._in_reach(pid, e["pos"]):
@@ -667,7 +701,7 @@ static func break_chance(e: Dictionary) -> float:
 
 ## E on a trap: take the catch (left as a carcass by it), or take it up.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	var nm := set_name(str(e["kind"]))
+	var nm := trap_name(str(e["kind"]))
 	if str(e["catch"]) != "" and bool(kind_cfg(e["kind"]).get("live", false)):
 		# A live trap (box trap): the animal comes out alive (Husbandry).
 		var lsp: String = e["catch"]
@@ -773,7 +807,7 @@ static func _give_back(a: GameAuthority, pid: int, e: Dictionary, with_trap: boo
 
 
 static func describe(e: Dictionary) -> String:
-	var t := "%s, %s" % [set_name(str(e["kind"])).capitalize(), "fallen" if is_sprung(e) else "set"]
+	var t := "%s, %s" % [trap_name(str(e["kind"])).capitalize(), "fallen" if is_sprung(e) else "set"]
 	var kept: Array = e.get("kept", [])
 	if not kept.is_empty():
 		t += " under a %s" % ItemDefs.item_name(str((kept[0] as Dictionary)["item"])).to_lower()

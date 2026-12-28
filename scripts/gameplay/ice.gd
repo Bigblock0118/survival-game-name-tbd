@@ -7,7 +7,9 @@ extends RefCounted
 ## in, freezes from the top, shallow water first (Kyle, 2026-12-23: ice
 ## mostly in winter); running water freezes thinner, in proportion to its current, and
 ## stays open from `open_mps` (the river's and streams' middles). Ice from
-## `walk_cm` holds a person: the top water cell then blocks movement like a
+## `walk_cm` holds a person who walks; thinner ice (from winter "thin"
+## "hold_cm") bears them but cracks, and holes broken in it are open water
+## (Kyle, 2026-12-28; ThinIce). The top water cell then blocks movement like a
 ## solid cell (`VoxelWorld.cell_blocks_box` asks `holds`, once
 ## `world.ice_hours` is set by `refresh`). Nothing is saved: it all comes from
 ## the clock and the world seed.
@@ -98,7 +100,8 @@ static func thick_cm(world: VoxelWorld, x: int, z: int, hours: float, y := -1.0)
 			return 0.0
 		cm = sea_cm(hours, lat)
 	var speed := world.flow_at(x, z).length() if world != null else 0.0
-	return cm * maxf(0.0, 1.0 - speed / maxf(0.01, float(cfg()["open_mps"])))
+	cm *= maxf(0.0, 1.0 - speed / maxf(0.01, float(cfg()["open_mps"])))
+	return cm * ThinIce.refrozen(world.ice_holes, Vector2i(x, z), hours) if world != null else cm
 
 
 ## Is the water in column (x, z) frozen hard enough to walk on?
@@ -107,13 +110,13 @@ static func frozen_at(world: VoxelWorld, x: int, z: int, hours: float, y := -1.0
 
 
 ## Does the water cell (micro coordinates) hold like a solid? Only the top
-## water cell of a column freezes.
+## water cell of a column freezes. Thin ice holds too, until it breaks (ThinIce).
 static func holds(world: VoxelWorld, mx: int, my: int, mz: int) -> bool:
 	if world.ice_hours < 0.0:
 		return false
 	if world.get_micro(mx, my + 1, mz) == VoxelDefs.WATER:
 		return false
-	return frozen_at(world, mx >> 1, mz >> 1, world.ice_hours, my * 0.5)
+	return thick_cm(world, mx >> 1, mz >> 1, world.ice_hours, my * 0.5) >= float(ThinIce.cfg()["hold_cm"])
 
 
 ## Is the ground frozen (for dragging)?

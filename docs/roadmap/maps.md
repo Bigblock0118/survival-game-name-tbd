@@ -112,5 +112,6 @@ From Block's features document. Maps are physical items the player makes and imp
     Merely trodden grass and a single worn spot aren't drawn.
     The live slab draws them on the minimap as you walk.
     Stone and bark maps record no trails.
-  - **Not built yet:** wet or burned maps (optional later, Block), pages that turn themselves (later tiers), shared marks between players.
+  - **Not built yet:** wet or burned maps (optional later, Block), shared marks between players.
+  - Pages that lay themselves are on main for bark and slab maps (Block, question 2802; `auto_pages`).
     Marking with paint is built (`Maps.marking_tool` falls back to a carried paint; question 156).

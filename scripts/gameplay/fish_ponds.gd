@@ -139,7 +139,7 @@ static func take_alive(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Di
 	if not bool(e.get("pond", false)):
 		WildStocks.take(a, sp, e["pos"], 1, false, pid)
 	e.erase("pond")
-	var nm := Traps.set_name(str(e["kind"]))
+	var nm := Traps.trap_name(str(e["kind"]))
 	Ownership.tell_owner(a, e, pid, "took a live %s out of your %s." % [Animals.name_of({"species": sp}).to_lower(), nm])
 	a.feedback.emit(pid, "You lift a %s out alive into the water you carry. Let it go into a pond soon (right-click the water): out of water it lives only a few hours.  The %s is set again." % [
 		Animals.name_of({"species": sp}).to_lower(), nm])

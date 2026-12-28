@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://eq2hfga61o1e"
+path="res://.godot/imported/framed_plank_wall_b.png-93c8e3295f42781bbfd734fede6f011d.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/framed_plank_wall_b.png"
+dest_files=["res://.godot/imported/framed_plank_wall_b.png-93c8e3295f42781bbfd734fede6f011d.image"]
+
+[params]
+

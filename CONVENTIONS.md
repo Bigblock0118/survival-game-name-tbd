@@ -76,6 +76,8 @@ when this file and they disagree, they win. Keep this file in step with them
   (`main.local_pid`, a panel's `pid`), never a literal `1`.
   Trail columns change only through `Trails.put` / `Trails.drop`, or
   clients never get the change.
+- Read keys through `KeyBinds` (`KeyBinds.held("use")`, `KeyBinds.hit(event, "use")`),
+  never `KEY_E`: the player can change them. Hints still write the default key.
 - Numbers shown to the player go through `Units` (`Units.temp`, `mass`,
   `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m".
 - UI colours and fonts come from `UiStyle` (leather HUD, parchment guide);

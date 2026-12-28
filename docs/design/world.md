@@ -46,4 +46,5 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The generator reads the slope from the rise 2 m east and south, only for columns above the tree line.
   The rock is the geology already under them (question 3224): above the beds it is limestone with chert, so most of a mountain is limestone.
   The column fill writes that limestone run in one quick loop (`fill_column`, the same blocks `Geology.rock` gives, `CHERT_BELOW`), so a mountain column fills in about 15 ms instead of 38 ms on one thread.
+  The granite under the beds is written in runs too, and whole chunks of it at once (`WorldGenerator._granite_top`; the land loading pass, 2026-12-28, `docs/design/chunk-streaming.md`).
   Snow lies on the highest tops most of the year because the air cools with height (question 3225; `Climate.cool_c`, `docs/design/snow-and-ice.md`).

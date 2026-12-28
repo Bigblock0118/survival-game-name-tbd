@@ -65,16 +65,18 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 
 
 ## The prey it goes for: the nearest weighted by its prey list (a wounded one
-## counts as nearer), within sense_m. Kept and young animals are left alone.
+## counts as nearer), within sense_m. Young animals are left alone, and kept
+## ones too but by a hungry winter wolf (`kept_weight`).
 static func pick_prey(a: GameAuthority, e: Dictionary, c: Dictionary) -> Dictionary:
 	var wants: Dictionary = c.get("prey", {})
 	var pos: Vector3 = e["pos"]
 	var best := {}
 	var best_score := INF
 	for o in a.entities.near(pos, float(c.get("sense_m", 25.0)), "animal"):
-		if not wants.has(o["species"]) or Husbandry.is_kept(o) or Husbandry.is_young(o):
+		var kept := Husbandry.is_kept(o)
+		if Husbandry.is_young(o) or (not kept and not wants.has(o["species"])):
 			continue
-		var w := float(wants[o["species"]])
+		var w := kept_weight(a, e, o) if kept else float(wants[o["species"]])
 		if w <= 0.0:
 			continue
 		var d := (o["pos"] as Vector3).distance_to(pos) / w
@@ -86,9 +88,23 @@ static func pick_prey(a: GameAuthority, e: Dictionary, c: Dictionary) -> Diction
 	return best
 
 
+## How strongly a kept animal draws this hunter (0: left alone). Hungry
+## winter wolves go for them (Kyle, 2026-12-28), but not for a dog, nor where
+## a dog is on duty or a fire burns; a closed pen keeps them out.
+static func kept_weight(a: GameAuthority, e: Dictionary, o: Dictionary) -> float:
+	var w: Variant = Animals.at_season(e["species"], "kept_prey", a.clock.hours)
+	if w == null or o["species"] == e["species"] or FishPonds.is_fish(o) or Husbandry.dog_near(a, o["pos"]) \
+			or Fires.light_within(a.entities, o["pos"], float(Animals.at_season(e["species"], "kept_fire_m", a.clock.hours))):
+		return 0.0
+	return float(w)
+
+
 ## Will this rush end in a kill? Rolled once from the two ids and the hour.
 static func roll_catch(a: GameAuthority, e: Dictionary, prey: Dictionary, c: Dictionary) -> bool:
 	var p := float((c.get("catch", {}) as Dictionary).get(prey["species"], 0.2))
+	var kept_p: Variant = Animals.at_season(e["species"], "kept_catch", a.clock.hours) if Husbandry.is_kept(prey) else null
+	if kept_p != null:
+		p = float(kept_p)   # it has nowhere to run
 	p += (1.0 - Wounds.speed_mult(prey)) * 0.8   # a wounded one is easier
 	p += AnimalStamina.spent(prey) * float(AnimalStamina.cfg().get("tired_catch", 0.5))   # and a tired one
 	return WorldGenerator.hash3(int(e.get("id", 0)), int(prey.get("id", 0)), int(a.clock.hours), SALT) < p
@@ -123,9 +139,10 @@ static func _pursue(a: GameAuthority, e: Dictionary, c: Dictionary, dt: float) -
 	if a.clock.hours - float(e.get("chase_h", 0.0)) > _h(float(c.get("chase_s", 6.0))):
 		_stop(a, e, float(c.get("rest_h", 6.0)) * 0.25)   # outrun: a miss
 		return false
-	# The prey keeps running from it.
-	prey["threat"] = pos
-	prey["scared_h"] = maxf(float(prey.get("scared_h", 0.0)), a.clock.hours + _h(3.0))
+	# The prey keeps running from it (a kept one mills about where it is).
+	if not Husbandry.is_kept(prey):
+		prey["threat"] = pos
+		prey["scared_h"] = maxf(float(prey.get("scared_h", 0.0)), a.clock.hours + _h(3.0))
 	var prey_run := float(Animals.spec(prey["species"]).get("run", 5.0)) * Wounds.speed_mult(prey) * AnimalStamina.speed_mult(prey)
 	var mult := float(c.get("catch_speed", 1.3)) if bool(e.get("will_catch", false)) else float(c.get("miss_speed", 0.85))
 	e["goal"] = pp
@@ -137,6 +154,8 @@ static func _rush(a: GameAuthority, e: Dictionary, prey: Dictionary, c: Dictiona
 	e["state"] = "chase"
 	e["chase_h"] = a.clock.hours
 	e["will_catch"] = roll_catch(a, e, prey, c)
+	if Husbandry.is_kept(prey):
+		return
 	var hours := Animals.scare_hours(prey)
 	var was: bool = prey["state"] == "flee"
 	Animals.scare(a, prey, e["pos"], hours)
@@ -161,6 +180,10 @@ static func kill(a: GameAuthority, e: Dictionary, prey: Dictionary, c: Dictionar
 	var eats := clampf(float(c.get("eats", 0.5)), 0.0, 0.95)
 	carc["yield"] = float(carc.get("yield", 1.0)) * (1.0 - eats)
 	carc["killed_by"] = str(e["species"])
+	if Husbandry.is_kept(prey):
+		var owner := int(prey.get("owner", 1))
+		if a.players.has(owner):
+			a.feedback.emit(owner, "A %s has killed your %s. Winter wolves are hungry: keep animals in a closed pen, with a dog or a fire." % [Animals.name_of(e).to_lower(), Husbandry.name_of(prey).to_lower()])
 	a.entities.remove(int(prey["id"]))
 	var cid := a.entities.add(carc)
 	for k in ["prey", "chase_h", "will_catch"]:
@@ -220,7 +243,8 @@ static func start_scavenge(a: GameAuthority, e: Dictionary, dt: float) -> bool:
 	if sc.is_empty():
 		return false
 	var roll := WorldGenerator.hash3(int(e.get("id", 0)), int(a.clock.hours * 600.0), 3, SALT)
-	if roll >= float(sc.get("chance", 0.5)):
+	var hungry: Variant = Animals.at_season(e["species"], "scavenge", a.clock.hours)
+	if roll >= (float(sc.get("chance", 0.5)) if hungry == null else float(hungry)):
 		return false
 	var f := pick_food(a, e)
 	if f.is_empty():
