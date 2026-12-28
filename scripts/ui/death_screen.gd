@@ -31,7 +31,20 @@ const TIPS := {
 	"burns": "Standing in fire burns you. If you step into the flames, get out at once.",
 	"fall": "Climb down from high places instead of jumping. A heavy load makes a fall hurt more, and deep water softens it.",
 	"heatstroke": "Summer sun, heavy clothes and hard work make you hot. Rest in the shade, drink, or cool off in water before you overheat.",
+	# Animals that bite, gore or sting, by species (Block, 2026-12-28: every death teaches something).
+	"wolf": "Wolves rush in from where you aren't looking, but they keep clear of a burning fire. Get to one and stand by it.",
+	"bear": "Give a brown bear plenty of room. A burning fire close by stops it charging you.",
+	"boar": "A wild boar charges if you come close, and fire won't stop it. Keep your distance.",
+	"aurochs": "An aurochs turns on anyone who hurts it or comes too close. Give the herd plenty of room.",
+	"elk": "A wounded elk turns on its hunter. Be ready to get clear after your first blow.",
+	"walrus": "A walrus defends its beach all year. Keep away from where they haul out.",
+	"grey_seal": "Some grey seal bulls defend their beach in autumn. Don't walk in among them.",
+	"lions_mane_jellyfish": "Watch the water for jellyfish and swim round them. Clothes keep off part of the sting.",
+	"moon_jellyfish": "Watch the water for jellyfish and swim round them. Clothes keep off part of the sting.",
+	"common_stingray": "Sneak through sandy shallows so a stingray glides off before you step on it. Shoes help too.",
+	"conger_eel": "A conger eel bites from among the rocks. Stay out of the water near one.",
 }
+const PVP_TIP := "Hold right click with a shield in your other hand to turn blows from the front. Armour helps from every side."
 
 var _shade: ColorRect
 var _panel: PanelContainer
@@ -172,7 +185,17 @@ static func texts(info: Dictionary) -> Dictionary:
 	if deaths > 1:
 		lines.append("Deaths in this world: %d." % deaths)
 	return {"title": "You died", "cause": "Of %s." % PlayerSurvival.cause_text(cause),
-		"body": "\n".join(lines), "tip": str(TIPS.get(cause, "Keep your distance from wild animals." if not Animals.spec(cause).is_empty() else ""))}
+		"body": "\n".join(lines), "tip": tip_for(cause)}
+
+
+## The line of advice for a death by `cause`, "" when there is none. An
+## animal with no line of its own still gets the general one.
+static func tip_for(cause: String) -> String:
+	if cause.begins_with(Pvp.CAUSE):
+		return PVP_TIP
+	if TIPS.has(cause):
+		return TIPS[cause]
+	return "Keep your distance from wild animals." if not Animals.spec(cause).is_empty() else ""
 
 
 ## "You lasted 2 days and 5 hours."
