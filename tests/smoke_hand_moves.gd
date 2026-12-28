@@ -12,6 +12,7 @@ static func run(t) -> void:
 	_looks(t)
 	_ground(t)
 	_hide(t)
+	_clay(t)
 	_hands(t)
 
 
@@ -187,6 +188,57 @@ static func _hide(t) -> void:
 	t.check(not e.has("over"), "brushing never wears it thin")
 	var r := _swing(t, a, id, 1)
 	t.check(r.get("completed", false), "and the pelt is done (%s)" % str(r.get("reason", "")))
+	t._clear_inv()
+	a.players[1]["skills"] = saved_skills
+	a.survival_frozen = false
+
+
+## Clay: a mud brick chopped, trodden and pressed place by place, and a furnace
+## lining whose wall goes up ring upon ring, uneven where a place is skipped.
+static func _clay(t) -> void:
+	var a: GameAuthority = t.authority
+	a.survival_frozen = true
+	var saved_skills: Dictionary = a.players[1].get("skills", {}).duplicate(true)
+	a.players[1]["skills"] = {}
+	t._clear_inv()
+	var inv := a.inventory(1)
+	inv["sel"] = 0
+	inv["hotbar"][0] = _stack("chert_flake", 50.0)
+	for it in ["clay", "sand", "cut_grass", "cut_grass"]:
+		a.give_stack(1, _stack(it))
+	var id := _lay(a, "clay", "wet_mud_brick")
+	var e := a.entities.get_entity(id)
+	t.check(HandMoves.applies(e) and ClayMoveModels.handles(e) and str(HandMoves.stage_look(e)["look"]) == "chop", "mud bricks are worked place by place, the grass chopped first")
+	_swing(t, a, id, 0)
+	_swing(t, a, id, 1)
+	t.check(int(e["stage"]) == 1, "chopped: on to treading it together")
+	var heap := ClayMoveModels.size(e)
+	for k in [3, 0, 2, 1]:
+		_swing(t, a, id, k)
+	t.check(int(e["stage"]) == 2 and int(e.get("rough", 0)) == 0 and heap.x > 0.15, "the heap is trodden in any order")
+	_swing(t, a, id, 1)
+	var r := _swing(t, a, id, 0)
+	t.check(r.get("completed", false) and str(r["output"]["item"]) == "wet_mud_brick",
+		"pressed into bricks (%s)" % str(r.get("reason", "")))
+	t._clear_inv()
+	inv["hotbar"][0] = _stack("chert_flake", 50.0)
+	for it in ["fireclay", "fireclay", "fireclay", "cut_grass", "cut_grass"]:
+		a.give_stack(1, _stack(it))
+	id = _lay(a, "fireclay", "unfired_furnace_lining")
+	e = a.entities.get_entity(id)
+	for k in 3:
+		_swing(t, a, id, k)
+	t.check(int(e["stage"]) == 1 and ClayMoveModels.size(e).y > 0.15 and HandMoveModels.aabb(e).size.y > 0.15, "the lining's wall stands up to be aimed at")
+	_swing(t, a, id, 0)
+	_swing(t, a, id, 3)   # the second ring before the first is closed
+	t.check(int(e.get("rough", 0)) == 1, "a ring laid on an open one leaves an uneven place (%d)" % int(e.get("rough", 0)))
+	for k in [1, 2, 4, 5]:
+		_swing(t, a, id, k)
+	var shut := hash(HandMoveModels.mesh(e).surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+	_swing(t, a, id, 0)
+	t.check(int(e["stage"]) == 2 and hash(HandMoveModels.mesh(e).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]) != shut, "then the hole is cut at its foot")
+	r = _swing(t, a, id, 1)
+	t.check(r.get("completed", false) and str(r["output"]["item"]) == "unfired_furnace_lining", "and the lining is ready to dry (%s)" % str(r.get("reason", "")))
 	t._clear_inv()
 	a.players[1]["skills"] = saved_skills
 	a.survival_frozen = false

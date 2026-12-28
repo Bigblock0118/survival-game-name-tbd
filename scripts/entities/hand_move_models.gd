@@ -23,6 +23,7 @@ const SEAT_M := 0.16       # how far off a head starts before it is seated
 const NOOSE_R := 0.1
 const BEND_M := 0.12       # how far a bow's middle bends
 const HIDE_SNAP := 0.34     # a patch of a big hide reaches further than a notch, m
+const CLAY_SNAP := 0.16
 const MARK_M := 0.02       # half a mark's side
 const GOLD := Color(1.0, 0.82, 0.3)
 
@@ -87,6 +88,8 @@ static func _along(look: String, n: int, l: float) -> Array:
 static func spots(e: Dictionary) -> PackedVector3Array:
 	if HideMoveModels.handles(e):
 		return HideMoveModels.spots(e, _hits(e))
+	if ClayMoveModels.handles(e):
+		return ClayMoveModels.spots(e, _hits(e))
 	var out := PackedVector3Array()
 	var lk := HandMoves.stage_look(e)
 	var rods: Array = _spec(e).get("rods", [])
@@ -137,6 +140,11 @@ static func snap(pts: PackedVector3Array, most := 0.12) -> float:
 	return clampf(least * 0.65, 0.03, most)
 
 
+## The furthest a spot reaches: a patch of a big hide more than a notch.
+static func _most(e: Dictionary) -> float:
+	return HIDE_SNAP if HideMoveModels.handles(e) else CLAY_SNAP if ClayMoveModels.handles(e) else 0.12
+
+
 ## The open spot a look line works: {"spot", "pos"}, or {} for none near
 ## enough; {"spot": -1, "over", "pos"} on a patch that is done and wears.
 ## The next spot in order wins over others about as near.
@@ -144,7 +152,7 @@ static func aim(e: Dictionary, xf: Transform3D, origin: Vector3, dir: Vector3) -
 	var pts := spots(e)
 	var did := _did(e)
 	var nxt := HandMoves.next_spot(did, pts.size())
-	var reach := snap(pts, HIDE_SNAP if HideMoveModels.handles(e) else 0.12) * xf.basis.x.length()
+	var reach := snap(pts, _most(e)) * xf.basis.x.length()
 	var best := {}
 	var best_d := INF
 	var over := -1   # a patch that is done and would wear thin
@@ -178,6 +186,11 @@ static func near(e: Dictionary, origin: Vector3, dir: Vector3) -> bool:
 ## What a look line can hit of the piece where it lies.
 static func aabb(e: Dictionary) -> AABB:
 	var h := HideMoveModels.half(e) if HideMoveModels.handles(e) else Vector2(0.2, 0.1)
+	var tall := 0.14
+	if ClayMoveModels.handles(e):
+		var size := ClayMoveModels.size(e)
+		h = Vector2(size.x, size.z)
+		tall = maxf(tall, size.y)
 	var rods: Array = _spec(e).get("rods", [])
 	for i in rods.size():
 		h.x = maxf(h.x, float(rods[i]["len"]) * 0.5 + 0.05)
@@ -186,7 +199,7 @@ static func aabb(e: Dictionary) -> AABB:
 	var c := absf(cos(a))
 	var s := absf(sin(a))
 	var half := Vector2(c * h.x + s * h.y, s * h.x + c * h.y)
-	return AABB((e["pos"] as Vector3) - Vector3(half.x, 0, half.y), Vector3(half.x * 2.0, 0.14, half.y * 2.0))
+	return AABB((e["pos"] as Vector3) - Vector3(half.x, 0, half.y), Vector3(half.x * 2.0, tall, half.y * 2.0))
 
 
 # --- the marks ------------------------------------------------------------
@@ -397,9 +410,11 @@ static func mesh(e: Dictionary) -> ArrayMesh:
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
 	var seed := int(e.get("id", 0))
-	var sheet := HideMoveModels.handles(e)
-	if sheet:
+	var sheet := HideMoveModels.handles(e) or ClayMoveModels.handles(e)
+	if HideMoveModels.handles(e):
 		HideMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
+	elif ClayMoveModels.handles(e):
+		ClayMoveModels.build(verts, norms, cols, e, _did(e), _hits(e))
 	else:
 		var rods := _build(e)
 		for i in rods.size():
