@@ -1,52 +1,43 @@
 class_name PlayerModel
 extends RefCounted
-## The player's body with what it wears, built from boxes in real metres
-## (in the spirit of Vintage Story's characters, asked for by Block, like the
-## wildlife in AnimalModels): an adult of about 1.75 m, feet at the origin,
-## facing +Z (as animals do at yaw 0). The equipment screen shows it;
-## later the same node is the player other people see in co-op.
+## The player's body with what it wears, in real metres (in the spirit of
+## Vintage Story's characters, asked for by Block): an adult of about 1.75 m,
+## feet at the origin, facing +Z (as animals do at yaw 0). The equipment
+## screen, the character creator, other players, camp people and the dead in
+## the ground are all this model.
 ##
 ## Joints are pivot nodes, so a pose or animation turns a pivot and the parts
 ## under it follow: "hips", "torso", "neck", "shoulder_l/r" -> "elbow_l/r",
-## "hip_l/r" -> "knee_l/r". Limb parts hang down -Y from their pivot.
+## "hip_l/r" -> "knee_l/r". The body, clothes, head and hair are skinned layers
+## on a skeleton whose bones copy the joints (PeopleRig, PeopleSkeleton;
+## Block, 2026-12-28), so a bent elbow is one surface and a skirt follows the
+## legs. Belts, what hangs from them, packs and the map at the hip are stiff
+## and are built here from boxes under the joint they hang from.
 ##
 ## worn: slot -> item id (Block's wear slots: hat, face, shirt, jacket, belt,
-## pants, gloves, shoes, back). Items without a worn model are skipped.
+## pants, gloves, shoes, back). PeopleClothes says which layers an item puts
+## on; items without a worn model are skipped.
 ## worn["mats"] (optional, Clothing.worn_materials): slot -> the material of
 ## the piece's main part, so a cloak of beaver fur looks like beaver.
 ## The starting clothes are simple rough fibre (decided by Block): a tunic,
 ## leggings and foot wraps, worn items like any other (Inventory.create puts
 ## them on). Under everything the body has a plain fibre loincloth.
 ##
-## look arrays are [texture key, flat colour, tint], as in HeldModels; mat
-## turns one into a Material (PlayerModel.body_material by default).
-##
-## The look (restyled from Block's 2026-12-18 reference sheets, first draft):
-## a bigger cube head with block eyes, nose and ears, and chunky texels (the
-## surface.player_* layers read with nearest filtering by player_surface.gdshader,
-## one texel about 1.5 cm). Fur is shaggy: rings and fringes of tufts merged
-## into one mesh per piece (_tufts). Clothes are layered: hems, cuffs,
-## lacing, a knotted cord belt with hanging ends, bracers on the mitts, fur
-## cuffs on the foot wraps, a lashed pack frame, and a bone toggle closing
-## the fur cloak (Block chose the toggle over the reference's pendant).
-##
-## Limbs, torso and clothes taper and carry painted detail (Block, 2026-12-28):
-## PlayerMesh.part stacks a few rectangles into one shape and lays it on the
-## painted sheet, PlayerMesh.joint fills the elbows, knees and shoulders so a
-## bent limb shows no gap. The profiles are the rows in _body, _tunic and the
-## garments below. Straps, bands and baskets stay plain boxes.
+## Looks are arrays [texture key, flat colour, tint], as in HeldModels:
+## rig_material turns one into a layer's Material, body_material into a stiff
+## part's. The surface.player_* textures are read with nearest filtering by
+## player_surface.gdshader, one texel about 1.5 cm, and the painted detail
+## (seams, hems, mud, shading) comes from the player sheet on top.
 ##
 ## body: "male" or "female" (Block, Q62). The female body is a little
 ## shorter (FEMALE_SCALE), with narrower shoulders, wider hips, a chest, long
 ## hair, and a fibre bra under everything as well as the loincloth.
 ##
 ## look (optional, PlayerLook.of; character customization, Block 2026-12-23):
-## skin tone, hair colour and style, beard and eye colour. The SKIN, HAIR and
-## EYES looks are swapped for the player's own wherever a part asks for them;
-## PlayerHair builds the hair and beard. Height scales the whole body from the
-## feet; build widens or narrows the body and limbs (the hips pivot, so every
-## garment follows) and not the head (the neck pivot is scaled back). Without
-## a look the body keeps the old look.
+## skin tone, hair colour and style, beard, eye colour and face shape. Height
+## scales the whole body from the feet; build widens or narrows the body and
+## limbs (the hips pivot, so every garment follows) and not the head (the neck
+## pivot is scaled back). Without a look the body keeps the old look.
 
 const HEIGHT := 1.75
 const BODIES := ["male", "female"]
@@ -99,7 +90,8 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 const MODELS := {
 	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame", "withy_pack_basket", "cloth_sack"],
 	"belt": ["belt", "cord_belt", "leather_belt"],
-	"shirt": ["rough_fibre_tunic", "leather_tunic", "cloth_tunic", "hunter_vest", "forager_tunic", "toolmaker_tunic", "firekeeper_tunic", "herder_vest", "potter_tunic"],
+	"shirt": ["rough_fibre_tunic", "leather_tunic", "cloth_tunic", "hunter_vest", "forager_tunic", "toolmaker_tunic", "firekeeper_tunic", "herder_vest", "potter_tunic",
+		"smith_tunic", "miller_tunic", "carpenter_tunic"],
 	"pants": ["rough_fibre_leggings", "leather_leggings", "cloth_leggings"],
 	"jacket": ["fur_cloak", "grass_rain_cape", "bark_rain_cape", "cloth_cloak"],
 	"shoes": ["rough_fibre_wraps", "foot_wraps", "moccasins"],
@@ -306,7 +298,7 @@ static func _flat(look: Array) -> Material:
 
 # --- body -----------------------------------------------------------------------
 
-## The box helpers below for the body's parts built in other files (PlayerHair).
+## The box helpers below for parts built in other files (first-person hands, FpHands).
 static func pivot(parent: Node3D, n: String, at: Vector3) -> Node3D:
 	return _pivot(parent, n, at)
 

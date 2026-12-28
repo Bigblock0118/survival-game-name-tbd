@@ -13,7 +13,7 @@ Open questions: `docs/questions/q3200-character-look.md`.
   - `beard`: `none`, `stubble`, `moustache`, `goatee`, `short`, `full`, `shaggy` (the long shaggy beard);
   - `eyes` (0 to 3: Dark brown, Brown, Blue, Green);
   - `height` (0 to 4, Short to Tall, a scale of 0.94 to 1.06 on the whole body; 2 is the old height) and `build` (`slim`, `average`, `stocky`, how broad the body and limbs are).
-- Face shapes (Block, question 3202): four brows (straight, heavy, arched, thin), four noses (straight, small, broad, hooked) and four jaws (average, square, long chin, pointed chin), drawn by `PlayerFace` (`BROWS`, `NOSES`, `build_brows`, `build_nose`, `build_head`); a square jaw or long chin moves the beard pieces that sit on it (`PlayerHair.build`'s `jaw_out` and `chin_down`).
+- Face shapes (Block, question 3202): four brows (straight, heavy, arched, thin), four noses (straight, small, broad, hooked) and four jaws (average, square, long chin, pointed chin), each a layer of the rigged people (`head_<jaw>`, `nose_<nose>`, `brow_<brow>`); the short, full and shaggy beards have a cut of their own for a square jaw and for a long chin (`beard_full_square`).
   Preview: `/mnt/project-files/previews/player/customization/face_shapes_v1.png`.
 - Height and build change play a little (Block, question 3203; `BodyBuild`, numbers in `data/classes.json` "body"): each height step from average reaches and sees from 4% further and higher or less, and gets hungry 2% faster or slower; stocky carries 8% more before a load slows it and is 5% hungrier, slim the reverse.
   Reach is read by the player's aim (`Player._update_target`) and the authority's reach checks (`_in_reach`, setting things down), the eye by the camera and `GameAuthority._eye`, carrying by `load_speed_factor`, hunger by `PlayerSurvival`.
@@ -28,21 +28,27 @@ Open questions: `docs/questions/q3200-character-look.md`.
 
 - `PlayerModel.build(worn, mat, body, look)` swaps the `SKIN`, `HAIR` and `EYES` looks for the player's own wherever a part asks for them, so garments that show skin follow too.
 - Height scales the whole model; build scales the hips' width and depth (so the torso, limbs and every garment follow) and scales the neck back, so the head keeps its size.
-- **Shaped parts** (Block, 2026-12-28; pull request 1145): the body and garments are `PlayerMesh.part` stacks of rectangles, so an arm narrows to the wrist and a skirt flares, and `PlayerMesh.joint` puts an eight-sided pin through each elbow, knee and shoulder so a bend never opens a gap.
-  They stay chunky and flat sided (Block, 2026-12-18: every model is blocky).
-  Every part is stiff, so a thigh raised high still comes through a tunic's skirt; the rigged model that would cure it is question 114501.
+- **One skeleton, many layers** (Block, 2026-12-28; `PeopleRig`): the body, each garment, the head, nose, brows, hair and beard are skinned meshes on one `Skeleton3D` (`PlayerModel/rig`), so an elbow bends as one surface and a skirt follows the legs.
+  The layers are in `assets/models/people/people_male.glb` and `people_female.glb`; heads, hair, shoes, mitts and the hat fit both bodies and are only in the male file.
+  They stay chunky and flat sided (Block, 2026-12-18: every model is blocky), and limbs, chest and skirt taper.
+- **What is posed**: the joints are still the named pivots (`hips/torso/shoulder_l/elbow_l` and so on), so every motion, stance, held tool, belt and pack works on them.
+  `PeopleSkeleton.follow` copies the joints' transforms onto the bones each frame after everything else has moved them; a person standing still costs only the comparison.
+  Something outside the running tree that poses a body calls `follow` itself; `PeopleRig.posed` and `bounds` say where a layer's corners are, since a skinned mesh's own box is where it was modelled.
+- **Cloth over the legs** hangs on five more bones (`PeopleSkeleton.DRAPES`): a skirt's front goes up with a raised thigh and hangs while the leg is behind, its back does the reverse, and a cloak's back goes with whichever leg is further behind, so a person who sits keeps the skirt down behind them.
+- **What an item puts on**: `PeopleClothes.layers_of(item, material)` (class tunics in `ClassClothes`) lists layers with a look for each slot, a slot being the material name of one surface (`cloth`, `band`, `cord`, `bone`), so one mesh serves every fibre, hide and dye.
+- **Stiff things** (belts and what hangs from them, packs, the map at the hip) are still boxes under their joint, built in `PlayerModel`.
+- **Changing or adding a shape**: edit `tools/players/rig/people_shapes.py` (sizes, where each face lies on the sheet, which bones each corner follows), then run `python3 tools/players/rig/people_shapes.py` and `node tools/players/rig/make_people.js`, which builds the two Blockbench projects (`people_male.bbmodel`, `people_female.bbmodel`) in the web version of Blockbench and exports the `.glb` files; it needs only the internet and Playwright's browser.
+  A shape changed by hand in Blockbench is exported with `node tools/players/rig/make_people.js --export`, but the next run of the shapes script draws over it, so put a lasting change in the script.
 - **Painted detail**: each part lies at its own place on `assets/textures/player/player_sheet.png` (128 texels a metre; `data/player_sheet.json` says where, `GameData.player_sheet`), a grey sheet where the middle grey changes nothing, lighter and darker shade the part.
   It holds the soft shadows, seams, stitches, worn edges and mud; the colour still comes from the garment's or skin's tile and tint, so dyes and skin tones need no sheet of their own.
   `tools/players/player_sheet_art.py` draws the sheet, the face picture and the layout; run it from the repository root after changing a part's size.
   Single light or dark texels read as noise on a body, so mud and wear are drawn in clumps.
-- **Shader**: `player_surface.gdshader` (body and clothes) and `player_head.gdshader` (heads) share `player_surface.gdshaderinc`: the tile in the part's own space, the painted sheet, darker toward a part's foot, a faint light round the edge, and the material's shine (`PlayerModel.ROUGH`: fur and cloth 0.95, leather 0.72, skin 0.65, bone and eyes 0.35, Block's numbers; hair 0.8).
+- **Shader**: `player_surface.gdshader` (body and clothes) and `player_head.gdshader` (heads) share `player_surface.gdshaderinc`: the tile laid along the sheet (`rigged`) or projected on a stiff part, the painted sheet, darker toward a part's foot, a faint light round the edge, and the material's shine (`PlayerModel.ROUGH`: fur and cloth 0.95, leather 0.72, skin 0.65, bone and eyes 0.35, Block's numbers; hair 0.8).
 - **Face**: `PlayerFace.head_material` paints the eyes, the shading round them, the mouth, stubble and a class's face paint on the head from `player_face.png`; only the brows, nose and jaw stand out of it.
   `PlayerFace.set_blink(model, amount)` shuts the eyes (0 open, 1 shut) through a per-instance value, so it needs no material of its own.
-- **Sharing**: `PlayerMesh.shared` keeps one mesh per shape and one material per look while anything on screen uses it, by weak references in `Engine` metadata.
-- `PlayerHair.build` makes the hair and beard under the neck pivot, one merged mesh per part:
-  - `hair` (every style), `long_hair` (long), `tail` (tied back: a bun, left off under a hat, a tail and a cord), `braids` (two braids down the back, tied off with cord) and `knot` (the top knot and its cord, left off under a hat);
-  - shaggy hair is thick and uneven over the ears and down to the nape, ragged at the fringe, sides and back; shaved is a close stubble with a hairline;
-  - `beard`: a moustache with drooping ends, a goatee, the short and full beards, and the long shaggy beard (full and thick, then hanging to the chest in ragged locks of uneven length); stubble is painted on the head, not a mesh.
+- **Sharing**: everyone wears the same layer meshes (kept on the scene tree for the session, `PeopleRig.layers`), and `PlayerMesh.shared` keeps one material per look and one mesh per stiff box while anything on screen uses it, by weak references in `Engine` metadata.
+  A bare body is 6 draws, one in the starting clothes 16 and a fully dressed one 41 (31, 55 and 88 with the stiff parts of pull request 1145's first step).
+- **Hair and beards**: a layer for each style (`hair_short`, `hair_braids`, ...) and beard (`beard_full`, ...); a bun or top knot is left off under a hat (`hair_tied_hat`, `hair_topknot_hat`), and stubble is painted on the head, not a mesh.
 - Every face of the head, hair and beard sits clear of the others' planes, or they flicker; `smoke_player_look`'s face check runs over every body, style and beard, with and without the fur hat.
 - The model carries `get_meta("look")`, `PlayerLook.key(look)`; `RemotePlayers` and `EquipmentView` redraw when the key changes.
 - Your first-person hands are drawn in your skin tone (`FpHands.look_of(inv, skin)`).
@@ -65,7 +71,7 @@ Open questions: `docs/questions/q3200-character-look.md`.
 
 ## Tests and art
 
-- `tests/smoke_people_paint.gd` (the sheet and its layout, shared meshes and materials, closed joints, shine, blinking), `tests/smoke_character_look.gd` (looks, drawing, the lock, the profile and the creator), the face check in `tests/smoke_player_look.gd`, and the boot test (a new world opens the creator, Tab does nothing, Start closes it and play begins).
+- `tests/smoke_people_paint.gd` (the sheet and its layout, every layer and look there, shared meshes and materials, closed joints, skirts that follow the legs, shine, blinking), `tests/smoke_character_look.gd` (looks, drawing, the lock, the profile and the creator), the face check in `tests/smoke_player_look.gd`, and the boot test (a new world opens the creator, Tab does nothing, Start closes it and play begins).
 - Previews in `/mnt/project-files/previews/player/customization/`: `character_looks_v2.png` (heights, builds, eyes), `hair_and_beards_v1.png` (every style and beard), `creator_v2.png` (the creator in the game); shot scripts beside them, rendered with Vulkan on lavapipe.
   The painted people, before and after, are in `/mnt/project-files/previews/player/painted-people/`.
 

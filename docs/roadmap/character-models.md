@@ -19,43 +19,22 @@ It waits for Block's or Kyle's look at the pictures before it merges.
 
 What it can't do: every part is stiff, so a raised thigh still comes through the skirt of a tunic, and a cloak doesn't bend with the back.
 
-## Step 2: a rigged model (not started; question 114501, `docs/questions/q114500-rigged-people.md`)
+## Step 2: the same people on a skeleton (partly built, branch `claude/rigged-people-1798486693`; question 114501, `docs/questions/q114500-rigged-people.md`)
 
-One skinned body with clothing and hair layers on a `Skeleton3D`, made in Blockbench and loaded as `.glb`.
+The painted look of step 1 on one skinned body with clothing and hair layers on a `Skeleton3D`, made in Blockbench and loaded as `.glb`.
+Design in [character-look](../design/character-look.md) ("Drawing it").
 
-### What it gains
+- Built on the branch: both bodies, every garment, class tunic, hat, shoe, mitt, head, hair style and beard as layers; skirts and cloaks that follow the legs; belts, packs and the map at the hip still stiff on the same joints.
+- Every motion, stance and held tool works unchanged, because the joints they turn are still there and the bones copy them.
+- Measured: a bare body went from 31 draws to 6, one in the starting clothes from 55 to 16, fully dressed from 88 to 41; building one took 1.7 ms and takes 0.7 ms; following the joints costs 0.10 ms a frame for fourteen people walking (cloud container, no graphics card).
+- Not measured yet: the graphics card's own cost of the skinning, on a real card.
+- What co-op sends and what is saved don't change, and first-person hands (`FpHands`) are their own model as before.
+- Waiting on: Block's or Kyle's choice between this and the stiff painted bodies (question 114501).
+- Next step: if chosen, it goes into pull request 1145's branch, so both steps go in together.
 
-- Skirts, cloaks and sleeves bend with the body, and knees and elbows bend as one surface.
-- A body becomes one skinned mesh and a few layers instead of some fifty stiff parts, so fewer draws a person; the skinning itself costs graphics time, which has to be measured on the Low preset.
-- The shapes can be opened, looked at and changed in Blockbench instead of in code.
+### Tools
 
-### What has to be carried over
-
-- **Animations**: the walk, stances and actions turn eleven joints by name (`PlayerRig`, `ActionMotions`, `data/motions.json`, `data/motion_pack.json`).
-  The bones take the same names and rest places, and one small helper sets bone poses where the code now turns pivots, so no motion is made again.
-  `tools/animation/bake_motion_pack.gd` already retargets a 28-bone pack to these joints and keeps working.
-- **Things on the body**: the held tool, off-hand, belt, pouches, baskets and bags hang on the joints now and move to `BoneAttachment3D` nodes.
-- **Clothes**: each garment is a layer on the same bones, in cloth, fibre and leather, tinted by its dye as now; class tunics, mitts, hats and rain capes too.
-- **The look**: male and female bodies, height, three builds, four jaws, noses and brows, eight hair styles, seven beards and face paint.
-  Head pieces stay stiff parts on the head bone, so today's hair and beards can be kept.
-- **First-person hands** are their own model (`FpHands`) and stay as they are.
-- **Co-op and saves**: nothing changes, since only the look and the worn items are sent and saved, not the model.
-- **Tests**: `smoke_player_look`, `smoke_character_look`, `smoke_people_paint`, `smoke_classes` and `smoke_motions` look parts up by node name and need the new names.
-
-### Tools, and what has to be installed (tried 2026-12-28)
-
-- **Nothing has to be installed to build it.**
-  The web version of Blockbench (5.2.4) runs in a cloud container's browser: a test model of a thigh and shin on two bones with one looping animation was made there, exported as `.glb` with "Export Groups as Armature" on, and opened in Godot 4.8 as a `Skeleton3D` with both bones, its skin weights and its animation.
-  That was a two-box test, not a person.
-- **To open or change the models by hand**: Blockbench, free and open source (GPL), as the desktop app or at web.blockbench.net.
-- **Blockbench MCP** (`jasonjgardner/blockbench-mcp-plugin`, GPL-3.0) lets an agent work in the open desktop editor.
-  It is optional: it needs the desktop app running with the add-on loaded by its web address, and one of its tools runs any script it is given.
-  Its mode without the editor reads, edits, checks and draws `.bbmodel` files but doesn't list `.glb` among its exports.
-- Both are tools beside the game: only the `.bbmodel` source and the `.glb` go into the repository, with a provenance record.
-
-### Order, if one body first is chosen
-
-1. A man's body and the starting tunic as `.bbmodel` and `.glb`, painted from the same sheet as step 1.
-2. A helper that poses the bones from today's motions, drawn beside the painted body: walking, sitting, chopping, with draws and frame time for fourteen people on Low.
-3. Block or Kyle choose from the pictures and numbers whether the rest follows.
-4. Then the woman's body, the garments in the order they are met, and the painted parts removed last.
+- **Nothing has to be installed.**
+  `tools/players/rig/make_people.js` runs the web version of Blockbench in a browser without a window, builds the two projects from `people_shapes.py` and exports the `.glb` files.
+- **To open or change the models by hand**: `tools/players/rig/people_male.bbmodel` and `people_female.bbmodel` open in Blockbench, free and open source (GPL), as the desktop app or at web.blockbench.net.
+- Blockbench is a tool beside the game: only its project files and the `.glb` go into the repository, with a provenance record.

@@ -14,8 +14,9 @@ extends RefCounted
 ## for its slot (skin, cloth, trim, cord, ...) and the look for each slot is
 ## chosen here in the game, so one mesh serves every colour and dye.
 ##
-## The layers' meshes and skins are kept in Engine metadata for the session
-## and shared by everyone.
+## The layers' meshes and skins are kept on the scene tree for the session
+## and shared by everyone. Not in Engine metadata like the data tables: that
+## outlives the renderer, so each mesh would report an error as the game quits.
 
 const FILES := {"male": "res://assets/models/people/people_male.glb", "female": "res://assets/models/people/people_female.glb"}
 const META := "people_rig"
@@ -31,7 +32,10 @@ const JOINTS := {
 
 ## body ("male" or "female") -> layer -> {"mesh": Mesh, "skin": Skin, "slots": Array of names}.
 static func layers(body: String) -> Dictionary:
-	var all: Dictionary = Engine.get_meta(META) if Engine.has_meta(META) else {}
+	var keeper: Object = Engine.get_main_loop()
+	if keeper == null:   # a script that builds people before its tree runs
+		keeper = Engine
+	var all: Dictionary = keeper.get_meta(META) if keeper.has_meta(META) else {}
 	if not all.has(body):
 		var out := {}
 		var scene: Node = (load(FILES[body]) as PackedScene).instantiate()
@@ -44,7 +48,7 @@ static func layers(body: String) -> Dictionary:
 			out[str(mi.name)] = {"mesh": mi.mesh, "skin": mi.skin, "slots": slots}
 		scene.free()
 		all[body] = out
-		Engine.set_meta(META, all)
+		keeper.set_meta(META, all)
 	return all[body]
 
 
@@ -137,4 +141,18 @@ static func posed(model: Node3D, name: String) -> Array:
 			pv.append(q)
 			pn.append(m.normalized())
 		out.append([pv, pn, a[Mesh.ARRAY_INDEX]])
+	return out
+
+
+## The box round everything drawn of the person as they stand now, in
+## PlayerModel's space (a skinned mesh's own box is where it was modelled).
+## Belts, packs and other stiff things are left out.
+static func bounds(model: Node3D) -> AABB:
+	var out := AABB()
+	var any := false
+	for n in model.get_node(RIG).get_children():
+		for s: Array in posed(model, str(n.name)):
+			for v: Vector3 in s[0]:
+				out = out.expand(v) if any else AABB(v, Vector3.ZERO)
+				any = true
 	return out

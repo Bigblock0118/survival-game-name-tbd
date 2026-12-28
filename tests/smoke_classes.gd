@@ -222,7 +222,7 @@ static func _creator(t, a: GameAuthority) -> void:
 	t.check(hunter != null and hunter.text == "Hunter", "creator: a button for each class")
 	cc.picker().choose("class", 5)
 	t.check(cc.picker().look()["class"] == "herder", "creator: a clicked class is the picked one")
-	t.check(cc.model().get_node("hips/torso").get_child_count() > PlayerModel.build({"shirt": "rough_fibre_tunic"}).get_node("hips/torso").get_child_count(),
+	t.check(PeopleRig.worn_layer(cc.model(), "over_fleece") != null,
 		"creator: the preview is drawn in the class's tunic")
 	var text := ""
 	for n in cc.find_children("*", "Label", true, false):
@@ -237,12 +237,13 @@ static func _creator(t, a: GameAuthority) -> void:
 static func _models(t) -> void:
 	# Each class tunic draws its trade piece; each class's paint draws on the face.
 	var ok := true
-	var base := PlayerModel.build({"shirt": "rough_fibre_tunic"}, Callable(), "male", {}).get_node("hips/torso").get_child_count()
 	for id in ClassClothes.SHIRTS:
 		for bd in PlayerModel.BODIES:
 			var m := PlayerModel.build({"shirt": id}, Callable(), bd, {})
-			if m.get_node("hips/torso").get_child_count() <= base and bd == "male":
-				ok = false
+			var over := 0
+			for n: Node in m.get_node(PeopleRig.RIG).get_children():
+				over += 1 if str(n.name).begins_with("over_") else 0
+			ok = ok and over == 1
 			m.free()
 	t.check(ok, "classes: every class tunic adds its own piece over the tunic")
 	var one := PlayerModel.build({}, Callable(), "male", {"class": "potter"})   # one patch across the brow
@@ -251,7 +252,7 @@ static func _models(t) -> void:
 	# The head's shader draws each patch, both of a mirrored pair at once.
 	var n: Array = []
 	for m: Node in [one, two, five]:
-		n.append(int(((m.get_node("hips/torso/neck/" + PlayerFace.HEAD_NODE) as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("paints")))
+		n.append(int((PeopleRig.worn_layer(m, PlayerFace.HEAD_NODE).get_surface_override_material(0) as ShaderMaterial).get_shader_parameter("paints")))
 	t.check(n == [1, 2, 3], "classes: the class paint is drawn on the face (%s patches)" % str(n))
 	for m: Node in [one, two, five]:
 		m.free()

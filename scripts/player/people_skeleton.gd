@@ -35,6 +35,17 @@ func _enter_tree() -> void:
 	follow()
 
 
+## The layers let go of their looks before they go themselves: a look nobody
+## else wears would otherwise be gone while its layer is still being drawn,
+## which the engine reports as an error for each one.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for n in get_children():
+			var mi := n as MeshInstance3D
+			for i in (mi.get_surface_override_material_count() if mi != null else 0):
+				mi.set_surface_override_material(i, null)
+
+
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
 		follow()

@@ -109,7 +109,7 @@ The top priorities for the next playtest, with who owns and drives each, are on 
 | Later | Bronze, iron, kinetics, industry | Bronze and iron started (first drafts on main: bronze, the bloomery and first iron tools, the forge, anvils and fans); kinetics and industry not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | First draft built | [hud-and-equipment](docs/roadmap/hud-and-equipment.md) |
-| Player and people models | Painted detail, shaped limbs and closed joints, then a rigged body with clothing layers (asked for by Block, 2026-12-28) | Step 1 first draft (pull request 1145); step 2 waits for question 114501 | [character-models](docs/roadmap/character-models.md) |
+| Player and people models | Painted detail, shaped limbs and closed joints, then a rigged body with clothing layers (asked for by Block, 2026-12-28) | Step 1 first draft (pull request 1145); step 2 partly built on branch `claude/rigged-people-1798486693`, waits for question 114501 | [character-models](docs/roadmap/character-models.md) |
 | Maps | Stone Age maps and the off-hand slot (decided by Block, 2026-12-16; see "Maps") | First draft on main | [maps](docs/roadmap/maps.md) |
 | Co-op | Full co-op, last: after the metal ages and industry (moved from M7; decided by Block). A minimal listen-server co-op came forward into M6 for the Stone Age playtest (decided by Block, 2026-12-16) | Planned | [coop-full](docs/roadmap/coop-full.md) |
 

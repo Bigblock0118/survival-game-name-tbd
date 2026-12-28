@@ -4,17 +4,15 @@
 // layer, tinted) read with nearest filtering so each texel shows as a crisp
 // square, the chunky look of Block's 2026-12-18 reference sheets.
 //
-// A part made by PlayerMesh.part carries its place on the painted sheet
-// (assets/textures/player/player_sheet.png, tools/players/player_sheet_art.py)
-// in UV and marks itself with a vertex alpha of 0: the tile is laid along the
-// sheet's texels and multiplied by the sheet, 0.5 being unchanged. Anything
-// else (straps, tufts, baskets) has the tile projected from three sides in
-// object space, tiles repeats a metre, with only its vertex colour on it.
-//
-// The rigged body's layers (PeopleRig, rigged on) are laid out in full, since
-// a projected tile would crawl over a limb as it bends: UV is a place on the
-// sheet, or, from v = 1 down, a place on the tile alone, each whole step of v
-// a fifth darker (1 plain, 2 the foot of a tuft, 3 an underside).
+// The body, clothes, heads and hair (PeopleRig's layers, rigged on) are laid
+// out in full, since a projected tile would crawl over a limb as it bends: UV
+// is a place on the painted sheet (assets/textures/player/player_sheet.png,
+// tools/players/player_sheet_art.py), where the tile is laid along the
+// sheet's texels and multiplied by the sheet, 0.5 being unchanged; or, from
+// v = 1 down, a place on the tile alone, each whole step of v a fifth darker
+// (1 plain, 2 the foot of a tuft, 3 an underside). Stiff things (straps,
+// baskets, first-person hands) have the tile projected from three sides in
+// object space, tiles repeats a metre, with only their vertex colour on it.
 
 #define ENTITY_FILTER filter_nearest_mipmap
 #include "res://scripts/entities/entity_pages.gdshaderinc"
