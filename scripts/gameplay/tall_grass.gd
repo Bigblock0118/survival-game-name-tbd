@@ -436,10 +436,27 @@ static func cuts_with(tool_id: String) -> bool:
 	return false
 
 
+## Depth of snow (cm) that covers the grass: it can't be seen or pulled.
+static func bury_cm() -> float:
+	return float(cfg()["bury_cm"])
+
+
+## Whether the stand on block b is out of sight under the snow (Kyle,
+## 2026-12-28: "snow should not show the grass in it"). False where no stand
+## grows.
+static func buried(a: GameAuthority, b: Vector3i) -> bool:
+	return stand_y(a.world, b.x, b.z) == b.y and _under_snow(a, b) and not cleared_at(a, b)
+
+
+static func _under_snow(a: GameAuthority, b: Vector3i) -> bool:
+	return Snow.lying_cm(a.world, Vector3(b.x + 0.5, stand_base(a.world, b.x, b.y, b.z), b.z + 0.5), a.clock.hours) >= bury_cm()
+
+
 ## Growth of the stand on block b, or -1 if that block carries none (or a
-## plant or a placed thing stands there instead: cleared_at).
+## plant or a placed thing stands there instead: cleared_at), or deep snow
+## covers it (`buried`).
 static func at_block(a: GameAuthority, b: Vector3i) -> float:
-	if stand_y(a.world, b.x, b.z) != b.y or cleared_at(a, b):
+	if stand_y(a.world, b.x, b.z) != b.y or cleared_at(a, b) or _under_snow(a, b):
 		return -1.0
 	return growth(a.grass, b.x, b.z, a.clock.hours)
 

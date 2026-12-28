@@ -36,6 +36,7 @@ static func run(t) -> void:
 	pl["pos"] = feet
 	t.check(PlayerSurvival.water_depth(a, 1) > 1.0, "the test stands in 2 m of water")
 	_jelly(t, a, feet)
+	_look(t)
 	_stingray(t, a, feet)
 	_conger(t, a, feet)
 	_orca(t, a, feet)
@@ -190,6 +191,32 @@ static func _guards(t, a: GameAuthority) -> void:
 	_fresh(a)
 	SeaDangers.step_wading(a, 1, 500.0)
 	t.check(Survival.health(a.vitals(1)) == 100.0, "no weever off the sea (the test water is not the sea)")
+
+
+## Jellyfish are hard to see (Kyle, 2026-12-28): see-through parts that fade
+## by the water over them, near and in the joined far mesh alike.
+static func _look(t) -> void:
+	for k in ["moon_jellyfish", "lions_mane_jellyfish"]:
+		var e := {"type": "animal", "species": k, "id": 1}
+		var model := AnimalModels.build(e)
+		var glass: Array[ShaderMaterial] = []
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			if AnimalModels.is_glass(mi.material_override):
+				glass.append(mi.material_override)
+		var was := float(glass[0].get_shader_parameter("surface_y")) if not glass.is_empty() else 0.0
+		AnimalModels.set_sea_surface(12.5)
+		var ok := glass.size() > 4
+		for m in glass:
+			ok = ok and float(m.get_shader_parameter("surface_y")) == 12.5 and m.render_priority > 0
+		t.check(ok, "%s: its clear parts are drawn after the sea and know how high it stands" % k)
+		var far := AnimalFar.mesh_for(e)
+		var clear := 0
+		for i in far.get_surface_count():
+			if AnimalModels.is_glass(far.surface_get_material(i)):
+				clear += 1
+		t.check(clear >= 2, "%s: from far off it stays see-through (%d clear surfaces)" % [k, clear])
+		AnimalModels.set_sea_surface(was)
+		model.free()
 
 
 static func _eases(t, a: GameAuthority) -> void:

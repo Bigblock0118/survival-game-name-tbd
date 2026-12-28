@@ -17,6 +17,6 @@ Plan: `docs/roadmap/iron-forge.md`; design: `docs/design/forge.md` and `docs/des
 
 ## Left
 
-- The forge recipes are still click-through steps; working the forge by hand in the world is not designed yet.
+- The forge recipes were click-through steps here; pull request 1089 gives each its own shape to hammer by hand (`2026-12-28-hand-forging.md`).
 - What brackets and strap fittings do was built as recommended on a card that is not yet answered.
 - No save version change.

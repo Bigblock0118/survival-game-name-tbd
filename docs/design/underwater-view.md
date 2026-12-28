@@ -16,6 +16,8 @@ Part of "Current design" in `CLAUDE.md`: how the game works right now, an early 
 - Light rippling over the bed (`underwater_light.gdshader`): one sheet over the screen that reads the depth buffer, so it lies on the bed, plants and animals alike and needs nothing in their own shaders.
   It needs the sun or moon and fades out by `bed_light_to_m`.
 - Rivers show the water flowing (Kyle, 2026-12-28: "can we make one for rivers with flowing water"): the current at the eye (`Swimming.current_at`) carries the specks, streaks of fine bubbles, wisps of silt and the light on the bed downstream at its own speed.
+  The streaks lie along the flow in the world and only turn round their own length to face you (`underwater_streak.gdshader`), so turning your head leaves them where they are, and looking up or down the current they shorten to dots (Kyle, 2026-12-28: "they should follow the flow of the water").
+  A faster current draws them longer, and none are drawn right in front of the eye.
   Water counts as a river by its current, from `still_mps` up to `full_mps`, so a slack pool in a river looks like a pond and the look eases from one to the other.
   A swimmer who lets go drifts with the water, so the flow shows most when you hold your place.
 - The picture (`underwater_view.gdshader`): it wavers a little, softens and darkens toward the edges, with faint shafts of sun.
