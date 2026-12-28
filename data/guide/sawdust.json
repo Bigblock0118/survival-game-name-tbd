@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide entry for sawdust from sawing as tinder (Block, question 3531 (a)).",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "sawdust",
+					"title": "Sawdust as tinder",
+					"text": [
+						"Sawing {item:billet|raw timber} into {item:plank|planks} — either by hand with a saw ({recipe:saw_planks}) or at the {item:saw_mill|saw mill} — leaves a small pile of {item:sawdust} beside the boards.",
+						"[b]Lighting a fire.[/b] {item:sawdust} lays down as tinder like a {item:tinder_bundle}, though it catches a little slower than bark or mullein tinder. Green sawdust will not take a spark until it is seasoned dry."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"sawdust": "Saw {item:billet|raw timber} into planks ({recipe:saw_planks} or in a {item:saw_mill|saw mill})."
+	}
+}
