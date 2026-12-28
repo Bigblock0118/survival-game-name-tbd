@@ -33,9 +33,12 @@ void vertex() {
 	if (cm < min_cm) {
 		VERTEX.y = -10000.0;   // no layer: out of sight under the world
 	} else {
-		// A side's foot goes as far below the column's top as the snow is deep,
-		// so a lower neighbour's snow meets it with no gap.
-		VERTEX.y = cv.r + (UV2.x > 0.5 ? cm * 0.01 : -cm * 0.01);
+		if (UV2.x > 0.5) {
+			VERTEX.y = cv.r + cm * 0.01;
+		} else {
+			VERTEX.y = cv.r - side_m(cell, cv, NORMAL, cm);
+			VERTEX.xz += sign(VERTEX.xz - UV - 0.5) * OUT_M;
+		}
 	}
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + world_origin;   // in the world, so the patches stay put when the origin moves
 }

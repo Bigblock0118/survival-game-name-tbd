@@ -62,6 +62,7 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   Footprints in snow are drawn on it.
   **Trails in the snow (asked for by Kyle, 2026-12-28: "maybe we should leave a trail in the snow"; first draft on branch `claude/project-thread-nqw1hh`, pull request 1097):** walking presses a path into it, deeper each time, that new snow and drift fill again ([design](../design/snow-trails.md)).
   **Deep snow hides the tall grass (Kyle, 2026-12-28: "snow should not show the grass in it"; same pull request):** from 20 cm it is out of sight and can't be pulled.
+  Kyle on the previews, 2026-12-28: "love the trailes" and, of the grass, "way better"; the dark strip of ground under snowy steps is covered too, at Kyle's ask.
   Next: Kyle's look at both on his graphics card.
   The tide flats near the player get their snow at low water too (Kyle, 2026-12-26: the flats near him were bare while far ground had snow).
   Next: Kyle's look on his graphics card.

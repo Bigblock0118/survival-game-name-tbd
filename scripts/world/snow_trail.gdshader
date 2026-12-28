@@ -29,7 +29,17 @@ void vertex() {
 		VERTEX.y = -10000.0;
 	} else {
 		float top = v_pressed > 0.5 ? max(cm - COLOR.b, min(cm, FLOOR_CM)) : cm;
-		VERTEX.y = cv.r + (UV2.x > 0.5 ? top * 0.01 : -cm * 0.01);
+		if (UV2.x > 0.5) {
+			VERTEX.y = cv.r + top * 0.01;
+		} else {
+			// Only a side on the column's own edge has a neighbour to reach.
+			ivec2 beside = part + ivec2(round(NORMAL.xz));
+			bool edge = beside.x < 0 || beside.y < 0 || beside.x > 3 || beside.y > 3;
+			VERTEX.y = cv.r - (edge ? side_m(cell, cv, NORMAL, cm) : cm * 0.01);
+			if (edge) {
+				VERTEX.xz += NORMAL.xz * OUT_M;
+			}
+		}
 	}
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz + world_origin;
 }

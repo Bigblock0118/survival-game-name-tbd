@@ -23,6 +23,30 @@ float layer_cm(ivec2 cell, vec3 cv) {
 	return cv.r < 1.0e5 && cv.b < 0.5 ? snow_cm_at(cv.r) * fade : 0.0;
 }
 
+// How far (m) below a column's top (`cv`) the snow on its side toward `way`
+// reaches. As deep as the snow, so a lower neighbour's snow meets it with no
+// gap; and down a step of one block it hangs on to the foot of the step, so
+// no dark strip of the block shows between the two (Kyle, 2026-12-28), sooner
+// the deeper it is. A higher wall or cliff keeps its bare face.
+const float STEP_M = 1.05;
+const float HANG = 8.0;   // times the snow's depth
+float side_m(ivec2 cell, vec3 cv, vec3 way, float cm) {
+	ivec2 next = cell + ivec2(round(way.xz));
+	ivec2 size = textureSize(cover, 0);
+	float foot = cm * 0.01;
+	if (next.x >= 0 && next.y >= 0 && next.x < size.x && next.y < size.y) {
+		float drop = cv.r - texelFetch(cover, next, 0).r;
+		if (drop > 0.0 && drop <= STEP_M) {
+			foot = max(foot, min(drop, cm * 0.01 * HANG));
+		}
+	}
+	return foot;
+}
+
+// A side's foot stands this far out from the block's face, or the two would
+// flicker through each other.
+const float OUT_M = 0.02;
+
 float snow_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
