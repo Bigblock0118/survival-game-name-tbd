@@ -432,11 +432,13 @@ func where_line(pos: Vector3, look: Vector3) -> String:
 	if wants.is_empty():
 		return "Hold left mouse on the laid tinder with the fire drill in hand. Green or rotting wood won't light." if step == "fire" else ""
 	var want: String = wants[0]
-	if want == "shelter_stuff":
-		if wants.has("stick"):
-			want = "stick"
+	if want == "shelter_stuff":   # earth walls are the fastest way (Block, question 105101)
+		if wants.has("stick") and int(_seen.get("boughs", 0)) + int(_seen.get("stake", 0)) + int(_seen.get("pole", 0)) > 0:
+			want = "stick"   # part way to a brush wall
+		elif int(_seen.get("sod_block", 0)) + int(_seen.get("dirt_block", 0)) > 0:
+			return "Right-click your blocks into walls two high round you, then roof over. G shows how."
 		else:
-			return "Cut poles from young trees and lop boughs with a flake or axe (left mouse). G shows how the walls go."
+			return "Fastest: cut sod or dirt with a wooden spade (hold left mouse) and wall yourself in. G shows how."
 	# The place is looked for now and then; the way there is said afresh, so
 	# it follows the player turning.
 	if _to_t <= 0.0:

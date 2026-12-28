@@ -92,8 +92,8 @@ func _pictures(pics: Array) -> void:
 		return
 	var row := _row(6)
 	for p: Dictionary in pics:
-		if p.has("then"):
-			var arrow := _words(row, 18, Color(1, 1, 1, 0.5), "→")
+		if p.has("then") or p.has("or"):
+			var arrow := _words(row, 18 if p.has("then") else 13, Color(1, 1, 1, 0.5), "→" if p.has("then") else "or")
 			arrow.autowrap_mode = TextServer.AUTOWRAP_OFF
 			arrow.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			arrow.custom_minimum_size.y = PIC

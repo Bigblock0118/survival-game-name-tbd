@@ -41,6 +41,14 @@ static func _needs(t) -> void:
 	t.check(StepNeeds.wants("fire_kit", f, inv) == ["dry_stick", "birch"]
 		and StepNeeds.wants("fire", {"have": {}, "fire": true}, inv) == ["dead_log"], "the fire steps want sticks and birch bark, then a dead log")
 	t.check(StepNeeds.wants("", f, inv).is_empty(), "with no step nothing is wanted")
+	t.check(StepNeeds.wants("shelter", f, inv) == ["shelter_stuff", "stick"]
+		and StepNeeds.wants("shelter", {"have": {"sod_block": 8}}, inv) == ["shelter_stuff"], "earth blocks in hand: no sticks are asked for")
+	var guide := StepGuide.new()
+	guide.wants = ["shelter_stuff", "stick"]
+	t.check(guide.where_line(Vector3.ZERO, Vector3.FORWARD).contains("sod or dirt with a wooden spade"), "a stuck player with nothing for a shelter is told the fastest way")
+	guide._seen = {"sod_block": 8}
+	t.check(guide.where_line(Vector3.ZERO, Vector3.FORWARD).contains("walls two high"), "and with blocks in hand, where they go")
+	guide.free()
 	t._clear_inv()
 
 
@@ -52,9 +60,11 @@ static func _cards(t) -> void:
 		if str(card.get("title", "")) == "" or (card.get("pics", []) as Array).is_empty() or (card.get("keys", []) as Array).is_empty():
 			missing += " " + str(s["id"])
 		for p in card.get("pics", []):
-			if not p.has("then") and StepCard.picture(str(p["item"]), str(p.get("stone", ""))) == null:
+			if p.has("item") and StepCard.picture(str(p["item"]), str(p.get("stone", ""))) == null:
 				missing += " %s:%s" % [s["id"], p["item"]]
 	t.check(missing == "", "every start step has a name, pictures that exist and keys%s" % missing)
+	t.check(str(StepNeeds.card("hammerstone", f, {})["keys"]).contains("Hold LMB") and not str(StepNeeds.card("hammerstone", f, {})["keys"]).contains("choose"),
+		"the hammerstone card says to strike with the cobble in hand, with no pick list")
 	var hud := HUD.new()
 	t.get_root().add_child(hud)
 	var line := str(StartTips.STEPS[0]["text"])
@@ -149,6 +159,6 @@ static func _world(t) -> void:
 
 static func _shown(guide: StepGuide) -> int:
 	var n := 0
-	for s in guide._shells:
-		n += 1 if (s as MeshInstance3D).visible else 0
+	for s: MeshInstance3D in guide._shells:
+		n += 1 if s.visible else 0
 	return n

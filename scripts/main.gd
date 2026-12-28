@@ -1273,7 +1273,7 @@ func _update_hud(slow := true) -> void:
 	var step := start_tips.update(hf, inv)
 	var step_id := start_tips.step_id()
 	hud.set_step(step, step_guide.card(step_id, hf, inv), start_tips.step + 1, StartTips.STEPS.size(), step_guide.update(step_id, hf, inv))
-	var hint := hints.hint(hf) if step == "" and not start_tips.pending() else {}   # the steps say the same, so the hints wait until they are over
+	var hint := start_tips.hint_beside(hints, hf, step)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
 	_playtest.hint(_hint_id, str(hint.get("text", "")))

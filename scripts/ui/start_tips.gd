@@ -30,12 +30,12 @@ const STEPS_AT := 45.0   # seconds after the world opens, when the controls tip 
 ## One short line each: the pictures, counts and keys on the card are
 ## StepNeeds.card's (Block, 2026-12-28: "so there's less to read").
 const STEPS := [
-	{"id": "stones", "text": "1. Look along a stream or river for a grey cobble of granite, quartzite or basalt (not pale limestone) and 2 chert stones."},
-	{"id": "hammerstone", "text": "2. Strike the cobble on solid rock until it is a Hammerstone."},
+	{"id": "stones", "text": "1. Look along a stream or river, or by bare rock near where you woke, for a grey cobble (granite, quartzite or basalt, not pale limestone) and 2 chert stones. Chert also lies on limestone hills."},
+	{"id": "hammerstone", "text": "2. With the cobble in hand, strike solid rock or a boulder. A few blows shape a Hammerstone."},
 	{"id": "knap", "text": "3. With the hammerstone in hand, make a Stone hand axe, then Sharp flakes: a flake is your first knife."},
 	{"id": "fire_kit", "text": "4. Before dark: only dry wood lights. Make a tinder bundle from birch bark and a Fire drill (2 dry sticks)."},
 	{"id": "fire", "text": "5. Once it burns, add raw timber from a dead fallen log: it lasts for hours. Then sleep beside it."},
-	{"id": "shelter", "text": "6. The nights freeze. Before night 3, close in a shelter: pole uprights at the corners, brush walls between them, a bough roof and a door."},
+	{"id": "shelter", "text": "6. The nights freeze, so build a shelter before night 3. Wall yourself in two high with sod or dirt blocks cut with a wooden spade, then roof over. Or stand brush walls on three sides of one block and right-click boughs onto their tops from outside for a bough roof. A door can come later."},
 ]
 const KNIFE_ITEMS := ["chert_flake", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
@@ -96,6 +96,19 @@ func update(f: Dictionary, inv: Dictionary) -> String:
 ## The id of the step showing, "" when none does.
 func step_id() -> String:
 	return str(STEPS[step]["id"]) if showing() else ""
+
+
+## The next-step hint to show beside the start step `step_text` ({} none).
+## The hints wait while the steps run, since they would say the same, except
+## beside the shelter step: that one stays until a shelter stands, and the
+## hafted tool, night fire and hand-crafting hints must not wait that long (the
+## early hurdles check, 2026-12-28). The hints are asked every time, so what was
+## reached during the steps (a fire, raw timber) is remembered.
+func hint_beside(hints: ProgressHints, f: Dictionary, step_text: String) -> Dictionary:
+	var shelter := showing() and str(STEPS[step]["id"]) == "shelter"
+	f["shelter_step"] = shelter
+	var hint := hints.hint(f)
+	return hint if shelter or (step_text == "" and not pending()) else {}
 
 
 ## H while a step shows: on to the next one.

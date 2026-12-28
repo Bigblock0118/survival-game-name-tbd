@@ -15,7 +15,8 @@ const STICKS_FOR_WALLS := 12  # 4 a brush wall, three walls
 ## Carried things whose count going up means the player is getting somewhere.
 const COUNTED := ["stick", "birch_bark", "tinder_bundle", "fire_drill", "bow_drill", "hammerstone",
 	"chert_flake", "stone_hand_axe", "stone_knife", "pole", "stake", "boughs", "withies",
-	"pole_upright", "brush_wall", "hurdle_door", "raw_timber", "billet"]
+	"pole_upright", "brush_wall", "hurdle_door", "raw_timber", "billet",
+	"wooden_spade", "sod_block", "dirt_block"]
 
 
 ## What is carried, as the steps count it: {"hard": cobbles a hammerstone can
@@ -61,7 +62,8 @@ static func _pic(item: String, label: String, have := -1, need := 0, stone := ""
 
 ## {"title", "pics", "keys": [[key, what it does]]} for the step `id`, or {}.
 ## A picture with "need" shows how many of it are carried; {"then": true}
-## stands between what goes in and what comes out.
+## stands between what goes in and what comes out, {"or": true} between two
+## ways of doing it.
 static func card(id: String, f: Dictionary, inv: Dictionary) -> Dictionary:
 	var c := counts(f, inv)
 	var then := {"then": true}
@@ -73,7 +75,7 @@ static func card(id: String, f: Dictionary, inv: Dictionary) -> Dictionary:
 		"hammerstone":
 			return {"title": "Make a hammerstone",
 				"pics": [_pic("chert_nodule", "Cobble", -1, 0, "granite"), then, _pic("hammerstone", "Hammerstone")],
-				"keys": [["RMB", "lay the cobble on solid rock"], ["E", "choose Hammerstone"], ["Hold LMB", "strike it"]]}
+				"keys": [["Hold LMB", "strike rock, cobble in hand"]]}
 		"knap":
 			return {"title": "Knap an axe and a knife",
 				"pics": [_pic("chert_nodule", "Chert stone", -1, 0, "chert"), then, _pic("stone_hand_axe", "Hand axe"), _pic("chert_flake", "Flakes")],
@@ -87,10 +89,11 @@ static func card(id: String, f: Dictionary, inv: Dictionary) -> Dictionary:
 			return {"title": "Light it and sleep",
 				"pics": [_pic("tinder_bundle", "Tinder", c["tinder_bundle"], 1), _pic("stick", "Dry sticks", c["dry"], STICKS_FOR_FIRE), _pic("fire_drill", "Drill")],
 				"keys": [["RMB", "set tinder down, add sticks"], ["Hold LMB", "work the drill on it"], ["Z", "sleep beside it"]]}
-		"shelter":
+		"shelter":   # earth walls first, or three brush walls (Block, question 105101)
 			return {"title": "Build a shelter before night 3",
-				"pics": [_pic("pole_upright", "Corners"), _pic("brush_wall", "Walls"), _pic("boughs", "Bough roof"), _pic("hurdle_door", "Door")],
-				"keys": [["G", "how to build it"]]}
+				"pics": [_pic("wooden_spade", "Spade"), _pic("sod_block", "Sod or dirt"), {"or": true},
+					_pic("brush_wall", "3 walls"), _pic("boughs", "Bough roof")],
+				"keys": [["Hold LMB", "cut sod or dirt with the spade"], ["RMB", "place walls, then a roof"], ["G", "how to build it"]]}
 	return {}
 
 
@@ -126,7 +129,7 @@ static func wants(id: String, f: Dictionary, inv: Dictionary) -> Array:
 					out.append("birch")
 		"shelter":
 			out.append("shelter_stuff")
-			if c["stick"] < STICKS_FOR_WALLS:
+			if c["stick"] < STICKS_FOR_WALLS and c["brush_wall"] < 3 and c["sod_block"] + c["dirt_block"] == 0:
 				out.append("stick")
 	return out
 
@@ -145,7 +148,7 @@ static func matches(want: String, e: Dictionary) -> bool:
 		"stick":
 			return type == "item" and str(e.get("item", "")) == "stick"
 		"shelter_stuff":
-			return type == "item" and str(e.get("item", "")) in ["pole", "stake", "boughs", "brush_wall", "pole_upright", "hurdle_door"]
+			return type == "item" and str(e.get("item", "")) in ["pole", "stake", "boughs", "brush_wall", "sod_block", "dirt_block"]
 		"birch":
 			return type == "tree" and str(e.get("species", "")) == "birch"
 		"dead_log":

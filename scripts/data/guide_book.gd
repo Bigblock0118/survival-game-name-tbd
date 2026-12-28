@@ -1135,7 +1135,7 @@ static func auto(name: String) -> String:
 			for rid in GameData.recipes():
 				var r := GameData.recipe(rid)
 				var k: String = r.get("tool", "")
-				if done.has(k):
+				if done.has(k) or StoneStriking.is_struck(rid):
 					continue
 				done[k] = true
 				lines.append("  •  %s: %s" % [KIND_NAMES.get(k, k), _surface_line(r)])
@@ -1576,9 +1576,14 @@ static func _recipe_text(rid: String, full := true) -> String:
 				sl[sl.size() - 1] += " Needs a burning fire or embers beside the workpiece."
 			if bool(sg.get("optional", false)):
 				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (to %s)" % Percent.of(float(sg["glue"])) if sg.has("glue") else "")
-		lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
-			"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
-	lines.append("[b]Surfaces:[/b] " + _surface_line(r))
+		if StoneStriking.is_struck(rid):
+			lines.append("[b]Method:[/b] hold the cobble in your hand, aim at solid rock or a boulder and hold the left mouse button: %d blows of about %.1f s each. Nothing is laid down and there is no list to choose from. A soft cobble crumbles instead." % [
+				int(ss[0]["hits"]), float(ss[0]["seconds"])])
+		else:
+			lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
+				"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
+	if not StoneStriking.is_struck(rid):
+		lines.append("[b]Surfaces:[/b] " + _surface_line(r))
 	var q_from := "the material's own quality, the surface, your tool's quality"
 	if r["kind"] == "repair":
 		q_from = "the tool's quality before, less %d%%" % roundi(100.0 * float(r["quality_loss"]))
