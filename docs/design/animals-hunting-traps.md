@@ -26,7 +26,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   A print with a drop within 1.3 m reads "spotted with blood" (`Footprints.bloodied`).
   All of it is read from the animal entity a co-op client already has, so nothing new is sent or saved in a new format.
   The aim cue (`AimCue`): while a throw or bow is drawn, four ticks close on the crosshair; over an animal they also show `Hunting.hit_chance` (a dot for a sure hit, held apart for less, faded out of reach).
-  Bows and spear-throwers are drawn like a thrown spear (`ThrowWindup`, motions.json `shoot_windup`): hold right click, let go to loose; a click looses once the launcher's `draw` seconds have passed.
+  Bows, spear-throwers and slings are held like a thrown spear (`ThrowWindup`; a bow waits at motions.json `shoot_windup`, the others at `throw_windup`): hold right click, let go to loose; a click looses once the launcher's `draw` seconds have passed.
   Running tires an animal (`AnimalStamina`: `stam`, `stam_h`; "stamina"; Block) and bleeding slows it more (`wounds` `bleeding_mult`).
   Movement goals are cut to how far the animal can really walk (`Animals.path_end`), and an animal that gets no nearer its goal for 3 s gives it up (`_progressing`, `prog`).
   `Hunting`: left click strikes with a club, throwing stick or wooden spear (any other held item or bare hands make a weaker improvised blow, `Hunting.strike_data`, `hunting.improvised`; M6 playtest), right click throws a throwing stick or spear (it lands on the ground); damage scales with tool quality.

@@ -1,5 +1,5 @@
 {
-	"_about": "First-time tip for drawing a bow or spear-thrower (Block, 2026-12-28). Read by FirstTips.",
+	"_about": "First-time tip for drawing a bow or spear-thrower (the sling's tip is in weapons.json) (Block, 2026-12-28). Read by FirstTips.",
 	"tips": {
 		"bow_draw": {
 			"page": "archery",

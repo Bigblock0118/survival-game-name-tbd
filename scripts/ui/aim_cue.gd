@@ -75,7 +75,7 @@ static func aim(a: GameAuthority, pid: int, eye: Vector3, dir: Vector3) -> Dicti
 	var target := {}
 	var slack := float(Hunting.cfg().get("aim_slack_m", 0.25))
 	for e in a.entities.typed_shared("animal"):
-		var hit = Animals.aabb_of(e).grow(slack).intersects_ray(eye, d)
+		var hit = AimShapes.animal_hit(e, eye, d, slack)
 		if hit != null and (hit as Vector3).distance_to(eye) < best:
 			best = (hit as Vector3).distance_to(eye)
 			target = e

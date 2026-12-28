@@ -6,16 +6,17 @@ extends RefCounted
 ## go: a quick click draws back and throws in one. The throw itself is asked
 ## for at the moment it leaves the hand (request_throw, aimed where you look
 ## then). Switching item, opening a menu or falling asleep lowers it again.
-## Bows and spear-throwers are drawn the same way (Block, 2026-12-28: an aim
-## cue for the bow draw): hold to keep it drawn, let go to loose, and a click
-## looses as soon as it is drawn, which takes the launcher's "draw" seconds.
+## Launchers (bow, spear-thrower, sling) are held the same way (Block,
+## 2026-12-28: an aim cue for the bow draw): hold to keep it drawn, let go to
+## loose, and a click looses as soon as it is drawn, which takes the launcher's
+## "draw" seconds. A loosed launcher stays in the hand.
 
 var _on := false
 var _let_go := false
 var _in_hand := ""
-var _motion := "throw"   # "throw" by hand, "shoot" with a bow or spear-thrower
+var _motion := "throw"   # the motion raised: "shoot" for a bow, "throw" for anything thrown or slung
 var _t := 0.0            # seconds since it was raised
-var _need := 0.0         # seconds a bow takes to draw (0 for a throw by hand)
+var _need := 0.0         # seconds a launcher takes to draw (0 for a throw by hand)
 
 
 ## Raise the held throwable or draw the held launcher. False: not raised
@@ -33,7 +34,7 @@ func start(p: Player, stack: Dictionary) -> bool:
 		var sh: Dictionary = ToolDefs.tool_data(tool_id)["shoot"]
 		if Hunting.ammo_addr(p.authority.inventory(p.player_id), str(sh["ammo"])) == "":
 			return false
-		_motion = "shoot"
+		_motion = ActionMotions.pick(tool_id, "shoot")
 		_need = float(sh.get("draw", 1.0)) / Quality.tool_speed(float(stack.get("q", -1.0)))
 	_on = true
 	_let_go = false
@@ -88,7 +89,8 @@ func _throw(p: Player) -> void:
 		cancel(p)
 		return
 	_on = false
-	p.feedback.loose()
+	if str(rt.get("action", "")) != "shoot":
+		p.feedback.loose()   # what was thrown is out of the hand; a launcher stays
 	p.acted.emit("request_throw", rt, {})
 
 

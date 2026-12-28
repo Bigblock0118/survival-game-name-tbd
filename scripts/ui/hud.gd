@@ -52,7 +52,7 @@ Guide       G: field guide (recipes, materials, how things work),
             Ctrl+F or / searches it
 Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
-Goals       Tab: "Current goals" under Surroundings (click to fold)
+Goals       Tab: "Current goals" (click to fold)
 Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
 Bug report  F8 or Esc → Report a bug...: saved on this computer
             only, to share if you like
@@ -149,9 +149,9 @@ Thrust      left mouse with a spear, leister or harpoon: jab where
             sprint hits harder but takes longer to recover from
 Throw       right mouse with a throwing stick or spear: hold to
             keep it drawn back, let go to throw (pick it up again)
-Shoot       right mouse with a bow or spear-thrower: hold to
-            draw, let go to loose; carry arrows or darts. The bow
-            needs the off-hand empty
+Shoot       right mouse with a bow, spear-thrower or sling: hold
+            to draw, let go to loose; carry arrows, darts or
+            stones. The bow needs the off-hand empty
 Butcher     hold left mouse on a carcass with a flake, knife, scraper
             or hand axe: skin, gut, joint
 Traps       right mouse a snare, deadfall or pit cover onto the ground,

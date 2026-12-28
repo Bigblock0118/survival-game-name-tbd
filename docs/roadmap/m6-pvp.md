@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 
 ## Status
 
-- First draft on main (pull request 1021); next step: a co-op playtest with PvP on, and questions 102103 and 102104.
+- First draft on main (pull request 1021); next step: a co-op playtest with PvP on, and question 102104.
 
 ## Plan
 
@@ -13,5 +13,6 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 - Decided by Kyle (2026-12-28, on a card; question 102101): a host's switch, off by default, in the Co-op menu ("Players can hurt each other (PvP)"), saved with the world.
 - With it on, everything that hurts an animal hurts another player: a strike or thrust along the look line, a throw, an arrow or a dart, judged by the host, at the blow's own damage times `pvp.damage_mult` (question 102102).
 - A player killed by another dies as from anything else: what they carried is left where they fell; in a one-life world they are out.
-- Not built, open: anything that stops a player being picked on (a safe time after respawning, a camp no one can be hurt at, no harm while asleep; question 102104), and whether clothing or armour lessens a blow (question 102103).
+- Not built, open: anything that stops a player being picked on (a safe time after respawning, a camp no one can be hurt at, no harm while asleep; question 102104).
+- Shields and armour lessen a blow (question 102103, answered by Kyle; `weapons.md`, pull request 1084).
 - Design: `docs/design/pvp.md`; questions: `docs/questions/q102100-pvp.md`.

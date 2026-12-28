@@ -9,7 +9,7 @@ Both were already on main (`AnimalSounds` "hurt", `Wounds`), as was slowing when
 - A visible limp under 40% health, an occasional cry, and a closer blood trail for some hours.
 - Tracks with blood by them read "spotted with blood".
 - An aim cue round the crosshair while a throw or bow is drawn.
-- Bows and spear-throwers are drawn by holding right click (question 115502).
+- Bows, spear-throwers and slings are drawn by holding right click (question 115502).
 
 No save version change (one new optional key on animals, `hurt_h`) and no co-op protocol change.
 Arrows still have no flight drawn, and an animal killed by a throw still drops at the release, before the spear arrives.
