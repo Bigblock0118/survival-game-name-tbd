@@ -2300,6 +2300,9 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	if HandWorkModels.handles(e):
 		_hand_work_mesh(e, root, col)
 		return
+	if HandMoves.applies(e):
+		_hand_move_mesh(e, root)
+		return
 	if r.is_empty() or r["kind"] != "pattern":
 		_assembly_parts(e, root)
 		if _stock_model(e["src"], root, int(e.get("id", 0))):
@@ -2319,6 +2322,16 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	# was struck off lying round it (WorkpieceModels).
 	var mi := MeshInstance3D.new()
 	mi.mesh = WorkpieceModels.mesh(e)
+	root.add_child(mi)
+
+
+## A piece worked by hand moves (HandMoves; question 109101): drawn as it is
+## now, each place worked so far changed.
+func _hand_move_mesh(e: Dictionary, root: Node3D) -> void:
+	var at := HandMoveModels.place(e).basis
+	var mi := MeshInstance3D.new()
+	mi.mesh = HandMoveModels.mesh(e)
+	mi.basis = at
 	root.add_child(mi)
 
 

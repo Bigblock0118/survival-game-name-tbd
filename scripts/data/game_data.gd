@@ -41,6 +41,7 @@ const MOTIONS_PATH := "res://data/motions.json"
 ## Block's motion pack baked onto the game's rigs (tools/animation/bake_motion_pack.gd);
 ## its motions replace motions.json's of the same name.
 const MOTION_PACK_PATH := "res://data/motion_pack.json"
+const HAND_MOVES_PATH := "res://data/hand_moves.json"
 const METAL_PATH := "res://data/metal.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
@@ -142,6 +143,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		mo_m[k] = mpack["motions"][k]
 	var mt := _read(METAL_PATH, errors)
 	var cv := _read(CAVES_PATH, errors)
+	var hm := _read(HAND_MOVES_PATH, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
 		"conditions": m.get("conditions", {}), "roles": m.get("roles", {}),
@@ -168,6 +170,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"motions": mo,
 		"metal": mt,
 		"caves": cv,
+		"hand_moves": hm,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -176,6 +179,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_soil(db, errors)
 	_validate_caves(db, errors)
 	_validate_sound(db, errors)
+	HandMoves.validate(db["hand_moves"], db["recipes"], errors)
 	AnimalSounds.validate(db["sound"], db["animals"], errors)
 	MusicPlayer.validate(db["sound"], errors)
 	Footsteps.validate(db["sound"], errors)
@@ -205,6 +209,11 @@ static func climate(section: String) -> Dictionary:
 ## Player action motions (data/motions.json, ActionMotions).
 static func motions() -> Dictionary:
 	return _db()["motions"]
+
+
+## Crafts worked by hand moves (data/hand_moves.json, HandMoves).
+static func hand_moves() -> Dictionary:
+	return _db()["hand_moves"]
 
 
 ## Ambient sound tuning (data/sound.json, Ambience).

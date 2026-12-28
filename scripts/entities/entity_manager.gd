@@ -296,6 +296,8 @@ static func aabb_of(e: Dictionary) -> AABB:
 		"workpiece":
 			if HandWorkModels.handles(e):
 				return HandWorkModels.aabb(e)   # a woven mat or a coil pot growing (questions 781, 782)
+			if HandMoves.applies(e):
+				return HandMoveModels.aabb(e)   # worked place by place (question 109101)
 			return WorkpieceModels.aabb(e)   # the shaped piece, or its stock as it lies
 		"plant":
 			return plant_aabb(e)

@@ -562,7 +562,7 @@ func request_swing(pid: int, target: Dictionary) -> Dictionary:
 			var busy := Hands.swing_reason(self, pid, ht[0], entities.get_entity(int(target["id"])))
 			if busy != "":
 				return _fail(pid, busy)
-			return _swing_entity(pid, ht[0], ht[1], int(target["id"]))
+			return _swing_entity(pid, ht[0], ht[1], int(target["id"]), HandMoves.spot_of(target))
 		"voxel":
 			var busy_v := Hands.busy_reason(self, pid, ht[0])
 			if busy_v != "":
@@ -829,7 +829,7 @@ func settle_wave() -> int:
 	return Settling.wave(self)
 
 
-func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
+func _swing_entity(pid: int, tool_id: String, q: float, id: int, spot := -1) -> Dictionary:
 	var e := entities.get_entity(id)
 	if e.is_empty():
 		return _fail(pid, "")
@@ -837,7 +837,7 @@ func _swing_entity(pid: int, tool_id: String, q: float, id: int) -> Dictionary:
 	if not _in_reach(pid, near_pt):
 		return _fail(pid, "Too far away.")
 	if e["type"] == "workpiece":
-		return Workpieces.swing(self, pid, id)
+		return Workpieces.swing(self, pid, id, spot)
 	if e["type"] == "fire":
 		return Fires.drill(self, pid, id, e, tool_id, q)
 	if e["type"] == "vessel":
@@ -1220,9 +1220,10 @@ func request_craft_take_back(pid: int, id: int) -> Dictionary:
 
 
 ## Hold R with one part in each hand (a head and a haft): one swing of the
-## recipe that joins them, worked in the hands (HandAssembly).
-func request_hand_work(pid: int) -> Dictionary:
-	return HandAssembly.work(self, pid)
+## recipe that joins them, worked in the hands (HandAssembly). `spot`: the
+## place on the joint it was aimed at (HandMoves), -1 for the next one.
+func request_hand_work(pid: int, spot := -1) -> Dictionary:
+	return HandAssembly.work(self, pid, spot)
 
 
 func request_hand_take_apart(pid: int) -> Dictionary:
