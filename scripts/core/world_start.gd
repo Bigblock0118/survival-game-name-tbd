@@ -98,6 +98,8 @@ static func world(m: Node, launch: Dictionary) -> void:
 	LoadProgress.stage("around")
 	if not joining:
 		ready_regions(w, spawn)
+		if load_path == "":   # a new world: hard cobbles by rock near the start (Block, 2026-12-28)
+			StartCobbles.lay(authority, spawn)
 	var player := Player.new()
 	m.player = player
 	player.setup(authority, w, ents)

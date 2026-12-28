@@ -218,7 +218,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 			# Struck from a hard bank cobble on rock (Block, 2026-12-25), a knapping
 			# stone like the chert (the same item, Block, 2026-12-25).
 			if have.has("chert_nodule"):
-				return "Right-click a granite, quartzite or basalt cobble onto solid rock, press E and strike it into a hammerstone."
+				return "Hold a granite, quartzite or basalt cobble and left click solid rock to strike it into a hammerstone."
 			return "Pick up a granite, quartzite or basalt cobble by a stream (right click): it makes a hammerstone."
 		"chert":
 			var oc := nearest_outcrop(pos, f.get("outcrops", PackedVector2Array(WorldGenerator.OUTCROPS)))

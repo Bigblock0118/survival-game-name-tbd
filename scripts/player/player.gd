@@ -887,6 +887,9 @@ func _process_step(delta: float) -> void:
 	var off = Inventory.get_slot(inv, "offhand:0")
 	if tid == ToolDefs.HAND and held != null and (off != null or HandAssembly.is_piece(held)):
 		tid = ItemDefs.look_id(held)   # a part held to join in the hands shows in the hand (Block, 2026-12-27)
+	var stone := StoneStriking.held_look(authority, player_id)
+	if stone != "":
+		tid = stone   # a knapping stone shows in the hand, rougher shaped with each blow (Block, 2026-12-28)
 	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
 	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))

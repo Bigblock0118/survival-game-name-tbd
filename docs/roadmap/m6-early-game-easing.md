@@ -47,6 +47,12 @@ Every number below is tuning that can change after the next playtest.
   Raw-stone recipes take a granite, basalt, quartzite or limestone cobble, and hot stones any knapping stone.
   The hammerstone looks shaped from the cobble (Block, 2026-12-25: "hammerstones should be clearly refined frome the stone shape"): a squat loaf with flat, pale striking ends, where the cobble is a smooth egg.
   First draft on main (pull request 870; `docs/report/2026-12-25-bank-cobbles-and-start-tips.md`).
+- **Making a hammerstone by just hitting rock (decided by Block, 2026-12-28; replaces laying the cobble down and choosing the recipe):** "Holding a hard cobble, left click on rock or a boulder. No crafting key and no list."
+  "Each hit gives a crack, some chips and a change in the stone's shape, and about four hits finish it."
+  A soft cobble teaches: "Limestone crumbles with 'Too soft. Try a harder, heavier stone.'"
+  The crosshair on rock says "Strike to shape a hammerstone", and "a few hard cobbles always lie near the start, close to bare rock".
+  As built: the prompt shows every time a hard cobble is held, not only the first; a new world lays three granite cobbles by the bare rock nearest the start, and where none shows within 24 m it sets a small granite boulder there.
+  On branch `claude/project-thread-w4es4s` (`docs/report/2026-12-28-hammerstone-strike.md`).
 - **Blade flakes, a handle and pressure flaking (decided by Block, 2026-12-25):** "flakes should have a more blade shape, be able to add a handle, and use a pressure flaker to make a higher quility".
   Sharp flakes are drawn as long, narrow blades; carrying a pressure flaker while striking them adds an optional retouch that raises their quality, as for points and scrapers.
   The handle is the stone knife (a flake set in a slotted stick), which now holds with glue alone or cordage alone, both together best (Block, on a card: "Glue or cordage, either").

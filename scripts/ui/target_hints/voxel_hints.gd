@@ -56,7 +56,11 @@ static func fill(c: HintCtx, b: HintBox) -> void:
 			b.acts.append(["Hold LMB", msg, ready])
 		elif Salt.can_scrape(tool):
 			b.acts.append(["Hold LMB", "No salt spring feeding this crust", false])
-	if Salt.is_crust(m) and Salt.can_scrape(tool):
+	var stone = Inventory.held(c.authority.inventory(c.pid))
+	if StoneStriking.kind(stone) == "hard" and StoneStriking.is_rock(c.world, mc):
+		var n := StoneStriking.blows(c.authority, c.pid, stone)
+		b.acts.append(["Hold LMB", "Strike to shape a hammerstone" + ("" if n == 0 else " (%d of %d)" % [n, StoneStriking.blows_needed()]), true])
+	elif Salt.is_crust(m) and Salt.can_scrape(tool):
 		pass   # scraping, not digging, with a flake or knife
 	elif ToolDefs.can_cut(tool, bm):
 		var n := ToolDefs.cut_swings(tool, bm)

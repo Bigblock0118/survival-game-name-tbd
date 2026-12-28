@@ -1338,17 +1338,19 @@ static func _nettles(c: Dictionary) -> bool:
 	return n >= 12
 
 
-## A hard cobble from the bank, laid on solid rock and struck against it into
-## a hammerstone (Block, 2026-12-25).
+## A hard cobble from the bank, held and struck against solid rock into a
+## hammerstone (Block, 2026-12-28: "Just hit it").
 static func _hammerstone(c: Dictionary) -> bool:
 	var t = c["t"]
 	var rock: Vector3i = c["rock"]
 	var n := _gather(c, "chert_nodule", 1, HARD, ["sound"], Vector3(rock) + Vector3(0.5, 1, 0.5))
 	var r := {}
-	if n >= 1:
-		var wid := _lay(c, "chert_nodule", rock, HARD)
-		if wid >= 0 and _choose(c, wid, "strike_hammerstone"):
-			r = _work(c, wid)
+	if n >= 1 and _hold(c, "chert_nodule", HARD):
+		_walk_by(c, rock)
+		for i in StoneStriking.blows_needed():
+			t.tick(5000)
+			_spend(c, SWING_S)
+			r = (c["a"] as GameAuthority).request_swing(PID, _top(rock))
 	t.check(r.get("completed", false) and _count(c, "hammerstone") == 1,
 		"a hard cobble struck on solid rock becomes a hammerstone (%d cobble, %s)" % [n, str(r.get("reason", ""))])
 	_note(c, "a hammerstone")
