@@ -55,7 +55,7 @@ static func _marks(t) -> void:
 ## A fresh inventory with a basket on the back.
 static func _inv() -> Dictionary:
 	var inv := Inventory.create()
-	inv["back"][0] = Quality.make_stack("storage_basket")
+	inv["back"][0] = Quality.make_stack("withy_pack_basket")
 	return inv
 
 
@@ -178,7 +178,7 @@ static func _screen(t) -> void:
 	t.check(not b.heavy and b.heavy_tag == "", "until you look away")
 
 	var back: Variant = inv["back"][0]
-	inv["back"][0] = Quality.make_stack("storage_basket")
+	inv["back"][0] = Quality.make_stack("withy_pack_basket")
 	p.refresh()
 	_lay_out(p)
 	p._bag_row.first.button_pressed = true
