@@ -15,6 +15,13 @@ static func run(t) -> void:
 	t.check(sea.b > sea.g * 1.3 and sea.g > sea.r, "the sea is blue")
 	t.check(UnderwaterView.river_share(0.0) == 0.0 and UnderwaterView.river_share(1.0) == 1.0, "still water is a pond's, running water a river's")
 
+	# Kyle, 2026-12-28: the lines follow the flow, not the camera.
+	var v := UnderwaterView.new()
+	t.check(v._streaks.transform_align == GPUParticles3D.TRANSFORM_ALIGN_DISABLED and not v._streaks.local_coords \
+		and (v._streaks.process_material as ParticleProcessMaterial).particle_flag_align_y, "a river's streaks lie along their way through the water, not to the camera")
+	v.free()
+	t.check(UnderwaterView.streak_m(0.06) < 0.05 and UnderwaterView.streak_m(0.6) > 0.2, "slack water hardly draws them out, a current does")
+
 	var l := WorldLighting.new()
 	var eye := Vector3(0, 30, 0)
 	l.update(12.0, eye, 0.0)

@@ -100,6 +100,7 @@ static func validate(errors: Array[String]) -> void:
 	if (cfg("people").get("rest_s", []) as Array).size() != 2:
 		errors.append("trade.json people: rest_s needs [lo, hi]")
 	Traders.validate(errors)
+	BronzeTrade.validate(errors)
 	Smithies.validate(errors)
 	var sg: Dictionary = cfg("growth").get("specialist_goods", {})
 	for role in sg:
@@ -125,12 +126,19 @@ static func kind_of(item_id: String) -> String:
 	return str(en[0]) if en.size() == 2 else ""
 
 
+## A stack's kind: its item's, or its material's where that has one of its
+## own (bronze; BronzeTrade).
+static func kind_of_stack(st: Dictionary) -> String:
+	var k := kind_of(str(st.get("item", "")))
+	return str(BronzeTrade.material(st).get("kind", k)) if k != "" else ""
+
+
 ## One unit's worth in hours of work, quality included (0 when no use).
 static func unit_worth(st: Dictionary) -> float:
 	var en := entry(str(st.get("item", "")))
 	if en.size() != 2:
 		return 0.0
-	var w := float(en[1])
+	var w := float(en[1]) * float(BronzeTrade.material(st).get("mult", 1.0))
 	var q := float(st.get("q", -1.0))
 	if q >= 0.0:
 		var qm: Array = data().get("quality_mult", [1.0, 1.0])
@@ -157,7 +165,7 @@ static func base_need(kind: String, hours: float) -> float:
 static func held_h(rec: Dictionary, kind: String) -> float:
 	var held := 0.0
 	for st in rec.get("stores", []):
-		if kind_of(str(st["item"])) == kind:
+		if kind_of_stack(st) == kind:
 			held += unit_worth(st) * int(st["count"])
 	return held
 
@@ -185,7 +193,7 @@ static func mean_need(base: float, h0: float, h1: float) -> float:
 static func _hours_by_kind(stacks: Array) -> Dictionary:
 	var out := {}
 	for st in stacks:
-		var k := kind_of(str(st["item"]))
+		var k := kind_of_stack(st)
 		if k != "":
 			out[k] = float(out.get(k, 0.0)) + unit_worth(st) * int(st["count"])
 	return out
@@ -222,7 +230,7 @@ static func prices(rec: Dictionary, give: Array, take: Array, hours: float) -> D
 static func offer_value(rec: Dictionary, stacks: Array, hours: float) -> float:
 	var v := 0.0
 	for st in stacks:
-		v += unit_worth(st) * int(st["count"]) * need(rec, kind_of(str(st["item"])), hours)
+		v += unit_worth(st) * int(st["count"]) * need(rec, kind_of_stack(st), hours)
 	return v
 
 
@@ -468,6 +476,7 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if angry != "":
 		return a._fail(pid, angry)   # no trade window while they are angry
 	a.feedback.emit(pid, "%s, %s of %s. %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec["name"]), standing_words(rec, pid)])
+	TinWord.hear(a, pid, e, rec)   # an elder who likes a copper caster says where the tin is
 	var said := says(a, rec)
 	if said != "":
 		a.feedback.emit(pid, said)
@@ -476,10 +485,11 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 
 
 ## What a band's people tell a player who comes to trade, beyond their
-## greeting: when the copper trader comes by. News of the land goes here too.
+## greeting: when the copper trader comes by, and what they want for growing.
+## News of the land goes here too.
 static func says(a: GameAuthority, rec: Dictionary) -> String:
 	var lines := PackedStringArray()
-	for line in [Traders.news(a, str(rec["sid"])), Smithies.news(a, str(rec["sid"]))]:
+	for line in [Traders.news(a, str(rec["sid"])), Smithies.news(a, str(rec["sid"])), BronzeTrade.wish(rec)]:
 		if line != "":
 			lines.append(line)
 	return " ".join(lines)
@@ -558,6 +568,7 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	for st in take_st:
 		Inventory.add(inv, st.duplicate(true))
 	receive(rec, give_st)
+	BronzeTrade.record(rec, [], take_st)   # receive counts what they got
 	_goodwill_change(a, rec, pid, float(b["offer"]) - float(b["ask"]))
 	a.inventory_changed.emit(pid)
 	var said := "A gift: they are pleased." if take_st.is_empty() else ("Traded. " + str(b["words"]) if float(b["ratio"]) >= 1.25 else "Traded.")
@@ -588,7 +599,8 @@ static func given(a: GameAuthority, pid: int, give: Array) -> Dictionary:
 	return {"stacks": out}
 
 
-## The people take `stacks` into their stores, and remember who feeds them.
+## The people take `stacks` into their stores, and remember who feeds them
+## and who brings them bronze.
 static func receive(rec: Dictionary, stacks: Array) -> void:
 	if not rec.has("brought"):
 		rec["brought"] = {}
@@ -596,6 +608,7 @@ static func receive(rec: Dictionary, stacks: Array) -> void:
 		_store_add(rec["stores"], st)
 		rec["brought"][str(st["item"])] = int(rec["brought"].get(str(st["item"]), 0)) + int(st["count"])
 	SettlementGrowth.record_supply(rec, stacks)
+	BronzeTrade.record(rec, stacks, [])
 
 
 ## Standing moves by `delta` hours for pid; every other player gets share of

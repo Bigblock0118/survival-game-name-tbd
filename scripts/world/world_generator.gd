@@ -607,6 +607,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	world.set_meta(CaveCamps.META, [])
 	OldSites.reset(world)
 	Ruins.reset(world)
+	TinCamps.reset(world)
 	world.set_meta(SettlementSites.META, [])
 	world.set_meta(SettlementSites.LEAN_META, [])
 	_reset_network()
@@ -777,6 +778,13 @@ func step_job(budget_ms: float) -> Variant:
 	if not now and not _job.has("old_sites"):
 		_job["old_sites"] = OldSites.place_region(self, _job["r"], _job["trees"])
 		return null
+	# A granite moor's old tin camp (TinCamps) looks for its place over as many
+	# frames as it takes; a region with no moor has nothing to look for.
+	if not now:
+		if not _job.has("tin_camp"):
+			_job["tin_camp"] = TinCamps.find_begin(self, _job["r"])
+		if not TinCamps.find_some(self, _job["tin_camp"], _job["trees"], budget_ms):
+			return null
 	return _finish_job()
 
 
@@ -901,6 +909,13 @@ func _finish_job() -> Array:
 	# Old work sites that teach a technique (Block, question 2212), after those.
 	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"])
 	for e in old_sites:
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	# The old tinners' camp on a granite moor (Block, 2026-12-28), after those
+	# and before the ruins, which keep clear of it.
+	for e in TinCamps.place_region(self, r, _job["trees"], by_col, _job.get("tin_camp", {})):
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
@@ -2335,6 +2350,39 @@ func fill_column(cc: Vector2i) -> void:
 	var pools: Dictionary = (col[7] as Dictionary) if col.size() > 7 else {}
 	var cave_ids := _cave_ids
 	var cave_ch := _cave_ch
+	# The granite under the beds is most of a column (the world's lowest 64
+	# blocks and more) and needs no call per block: `gran` is how high each
+	# cell's plain granite goes (`_granite_top`), and the chunks wholly under
+	# every cell's are filled whole (the land loading pass, asked for by Kyle,
+	# 2026-12-28). The same blocks as Geology.rock gives, block by block.
+	var beds_of: Array[Vector4] = []
+	beds_of.resize(256)
+	var gran := PackedInt32Array()
+	gran.resize(256)
+	var gran_min := max_y
+	for lz in 16:
+		var z := cc.y * 16 + lz
+		for lx in 16:
+			var ci := lx + lz * 16
+			var bd := Geology.column(cc.x * 16 + lx, z, sd, strata, fold, belt)
+			beds_of[ci] = bd
+			var g := 0
+			if carves.is_empty() or not carves.has(ci):
+				var hs := heights[ci] - int(grounds[ci * 3 + 1])
+				if int(grounds[ci * 3 + 1]) == 0 and int(halves[ci]) == ROCK_HALF:
+					hs -= 1   # the half block on top goes the usual way
+				g = mini(_granite_top(bd, heights[ci]), mini(hs, max_y - 1))
+			gran[ci] = g
+			gran_min = mini(gran_min, g)
+	var gran_chunks := clampi((gran_min + 1) >> 4, 0, cols.size())   # chunks that are granite all through
+	for cy in gran_chunks:
+		bufs[cy].fill(VoxelDefs.GRANITE)
+		non_air[cy] = VoxelDefs.CHUNK_VOLUME
+		opaque[cy] = VoxelDefs.CHUNK_VOLUME
+	if gran_chunks > 0:
+		for ci in 256:
+			bufs[0][ci] = VoxelDefs.BEDROCK   # the layer y = 0 (solid, like granite)
+	var gran_from := maxi(1, gran_chunks * 16)
 	for lz in 16:
 		var z := cc.y * 16 + lz
 		for lx in 16:
@@ -2359,11 +2407,27 @@ func fill_column(cc: Vector2i) -> void:
 				low = bog_iron_id
 			var water_top := tops[ci]
 			var half := int(halves[ci])
-			var beds := Geology.column(x, z, sd, strata, fold, belt)
+			var beds := beds_of[ci]
 			# Chalk downs (Geology.chalk): the upper beds are chalk with bands of flint.
 			var chalk_in := Geology.chalk(x, z, sd, strata, fold) if beds.z == 0.0 else 0.0
 			var top := maxi(h, water_top)
 			var y_from := 0
+			var g_top := gran[ci]
+			if g_top >= 1:
+				# Bedrock and this cell's granite, without a call per block.
+				if gran_chunks == 0:
+					bufs[0][ci] = VoxelDefs.BEDROCK
+					non_air[0] += 1
+					opaque[0] += 1
+				for y in range(gran_from, g_top + 1):
+					bufs[y >> 4][ci + (y & 15) * 256] = VoxelDefs.GRANITE
+				if g_top >= gran_from:
+					for cy in range(gran_from >> 4, (g_top >> 4) + 1):
+						var n_in := mini(g_top, cy * 16 + 15) - maxi(gran_from, cy * 16) + 1
+						non_air[cy] += n_in
+						opaque[cy] += n_in
+				y_from = g_top + 1
+			var y_low := y_from   # the first block still to make
 			if cave.is_empty() and beds.z <= 0.0 and chalk_in <= 0.0 and int(beds.w) < 8:   # (not in a coal basin: Geology.coal_rock)
 				# The limestone under a tall column (a mountain's is most of its
 				# height) in one quick run: the same blocks Geology.rock gives
@@ -2386,7 +2450,7 @@ func fill_column(cc: Vector2i) -> void:
 						non_air[cy] += n_in
 						opaque[cy] += n_in   # limestone and chert are both solid
 					# The rest of the column round that run, block by block.
-					for y in range(0, mini(top + 1, max_y)):
+					for y in range(y_low, mini(top + 1, max_y)):
 						if y >= lim0 and y <= lim1:
 							continue
 						var m := _fill_block(x, y, z, sd, h, soil, half, surface, sub if y != low_y else low, beds, geo_ids, half_of, 0.0)
@@ -2460,6 +2524,32 @@ func fill_column(cc: Vector2i) -> void:
 		cols[k].version += 1
 		cols[k].non_air = non_air[k]
 		cols[k].opaque_full = opaque[k]
+
+
+## The highest y of a column's plain granite under its beds `col` (from
+## Geology.column) where the ground is at h: every block from 1 up to it is
+## granite by Geology.rock (below the beds, under any basalt of a volcanic
+## field), 0 when none is. The same test as rock makes, so the two can't
+## differ by a rounding. Static: fill_column's workers.
+static func _granite_top(col: Vector4, h: int) -> int:
+	var lift := 0.0
+	if col.z < 0.0:
+		lift = Geology.DOME_LIFT * smoothstep(0.0, Geology.DOME_LIFT_FULL, -col.z)
+	var g := ceili(col.x + lift) - 1
+	while g >= 1 and not _granite_at(g, col.x, lift, col.z):
+		g -= 1
+	while _granite_at(g + 1, col.x, lift, col.z):
+		g += 1
+	if col.z > 0.0:
+		g = mini(g, h - int(Geology.BASALT_DEPTH[1]))   # basalt lies at most this deep
+	return maxi(g, 0)
+
+
+static func _granite_at(y: int, base: float, lift: float, vol: float) -> bool:
+	var s := y - base
+	if vol < 0.0:
+		s -= lift
+	return s < 0.0
 
 
 ## The byte of block state m (past the identity palette) in chunk cy of a

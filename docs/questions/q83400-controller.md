@@ -8,7 +8,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
        Held, View is a second layer: with A sleep (Z), B dismiss a hint (H), X turn an outline or mark a map (R), Y snuff or change grip (C), RB the emote wheel (B), LB chat (T).
        Options: (a) **keep this layout** (recommended: it follows the layout most survival games on pads use, jump on A and use on the triggers); (b) swap B and R3 so B sneaks and R3 drops; (c) another layout Block or Kyle describes.
        **Answered by Block (2026-12-24): (a), keep this layout.**
-83401. **Button prompts:** not built yet (stage 2): hints and the target box still say "E" and "left click" with a pad.
+83401. **Button prompts:** what should they say with a pad? Before stage 2, hints and the target box still said "E" and "left click".
        Options: (a) **follow the pad: Xbox letters for Xbox pads and Steam Input, PlayStation shapes for PlayStation pads** (recommended); (b) Xbox letters always; (c) plain words ("interact button") with no pad pictures.
        **Answered by Block (2026-12-24): (a), follow the pad.**
        **Built (2026-12-24, pull request 834): `PadPrompts` swaps key and click words for the pad's button names and pictures in hints, tips, messages, the target box and the field guide, Xbox or PlayStation by the pad's name.**

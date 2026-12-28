@@ -1762,3 +1762,51 @@ grindstone treadle | meat_raw	3207833314
 grindstone treadle | bark_torch	1062683773
 grindstone treadle | tongs	1062683773
 grindstone treadle | ochre_powder	1062683773
+tin trough choked | 	1795552522
+tin trough choked | wooden_spade	2394573840
+tin trough choked | hammerstone	2394573840
+tin trough choked | stone_hand_axe	2394573840
+tin trough choked | stone_knife	2394573840
+tin trough choked | chert_flake	2394573840
+tin trough choked | fire_drill	2394573840
+tin trough choked | pyrite	2394573840
+tin trough choked | tinder_bundle	2394573840
+tin trough choked | stick	2394573840
+tin trough choked | billet	2394573840
+tin trough choked | bark_bucket:water	2394573840
+tin trough choked | meat_raw	2394573840
+tin trough choked | bark_torch	2394573840
+tin trough choked | tongs	2394573840
+tin trough choked | ochre_powder	2394573840
+tin trough gaps | 	3595477125
+tin trough gaps | wooden_spade	2490855403
+tin trough gaps | hammerstone	2490855403
+tin trough gaps | stone_hand_axe	2490855403
+tin trough gaps | stone_knife	2490855403
+tin trough gaps | chert_flake	2490855403
+tin trough gaps | fire_drill	2490855403
+tin trough gaps | pyrite	2490855403
+tin trough gaps | tinder_bundle	2490855403
+tin trough gaps | stick	2490855403
+tin trough gaps | billet	2490855403
+tin trough gaps | bark_bucket:water	2490855403
+tin trough gaps | meat_raw	2490855403
+tin trough gaps | bark_torch	2490855403
+tin trough gaps | tongs	2490855403
+tin trough gaps | ochre_powder	2490855403
+tin trough working | 	274894870
+tin trough working | wooden_spade	2777185167
+tin trough working | hammerstone	2777185167
+tin trough working | stone_hand_axe	2777185167
+tin trough working | stone_knife	2777185167
+tin trough working | chert_flake	2777185167
+tin trough working | fire_drill	2777185167
+tin trough working | pyrite	2777185167
+tin trough working | tinder_bundle	2777185167
+tin trough working | stick	2777185167
+tin trough working | billet	2777185167
+tin trough working | bark_bucket:water	2777185167
+tin trough working | meat_raw	2777185167
+tin trough working | bark_torch	2777185167
+tin trough working | tongs	2777185167
+tin trough working | ochre_powder	2777185167

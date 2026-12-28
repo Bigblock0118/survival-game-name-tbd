@@ -76,10 +76,14 @@ static func ground_text(a: GameAuthority, pos: Vector3, lat: float, cool := 0.0)
 	if sn != "":
 		parts.append(sn)
 	var ice := Ice.still_cm(a.clock.hours, lat, cool)
-	if ice >= float(Snow.cfg()["walk_cm"]):
-		parts.append("ponds frozen hard (%s of ice)" % Units.small(ice))
-	elif ice > 0.0:
-		parts.append("thin ice on the ponds")
+	match ThinIce.grade(ice):
+		"safe":
+			parts.append("ponds frozen hard (%s of ice)" % Units.small(ice))
+		"run":
+			parts.append("ponds frozen, thin yet: don't run on them (%s of ice)" % Units.small(ice))
+		_:
+			if ice > 0.0:
+				parts.append("thin ice on the ponds, not safe to walk on")
 	var deep := Ice.deep_cm(a.clock.hours, lat, cool)
 	if deep >= float(Snow.cfg()["walk_cm"]):
 		parts.append("lakes frozen over")
