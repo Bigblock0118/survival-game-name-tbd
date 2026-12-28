@@ -16,6 +16,7 @@ Already decided, and kept to here:
 - Goods are swapped in the trade window with its balance bar (Block, questions 2263 and 2267); standing is kept per player with a share for the others (question 2266).
 - A specialist such as a smith can join a band that players keep supplied (Block, question 2269).
 - **Which camps get a smith (decided by Block, question 107001, 2026-12-28):** once a player has smelted copper, one band camp about 500 to 1,000 blocks away gains a smithy, and any other band kept supplied through winters can draw a smith.
+- **What the smith makes and mends (decided by Block, question 107002, 2026-12-28):** any copper tool players can cast, without needing the mould; mending makes a worn tool new and lifts a poor one to the smith's own good quality.
 - New art is shown to Block as pictures before it goes in.
 
 ## What is there today
@@ -43,7 +44,7 @@ Already decided, and kept to here:
 - E on the smith offers trade as now, and an order: what to make or mend.
 - An order takes some game hours, and the player comes back for it.
   The finished piece waits for the player who ordered it; the smith never leaves or is lost while holding someone's piece.
-- What the smith makes and mends (question 107002) and charges (question 107003) are open, in `docs/questions/q107000-traders-and-smiths.md`.
+- What the smith charges (question 107003) is open, in `docs/questions/q107000-traders-and-smiths.md`.
 
 ## Co-op
 

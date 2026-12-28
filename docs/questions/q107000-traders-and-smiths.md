@@ -11,6 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 107002. **What can the smith make and mend?** Players already re-edge copper tools free and without loss, so mending has to do more than sharpen.
      Options: (a) **any copper tool players can cast, without needing the mould, and mending that makes a worn tool new and lifts a poor one to the smith's own quality**; (b) small tools (knives, awls, chisels, fishhooks) and mending only; (c) as (a), plus a few copper pieces only a smith can make.
      Recommended: (a): it gives something a player can't do alone without locking anything behind a visit.
+     **Answered by Block (2026-12-28, on a card): (a).** Not built yet.
 107003. **What does the smith charge?**
      Options: (a) **the player brings the copper for the piece and pays for the hours of work in goods on the trade window's balance bar, with goodwill counting as usual**; (b) goods only, with the smith's own copper; (c) copper only: about twice what the piece needs, and the smith keeps the rest.
      Recommended: (a): finding copper stays worthwhile, and surplus furs and food get a use.
