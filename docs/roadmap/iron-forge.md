@@ -59,17 +59,15 @@ Built, first draft on main (pull request 1089; `docs/design/forge.md`, "Forging 
 2. The piece drawn as it stands, a gold outline of the shape to reach, and what the aimed blow will do in the target box.
 3. The heat: the piece itself is lifted with tongs, laid in the coals, seen to glow, and carried back to the anvil.
    Hammering iron no longer asks for the blower to be going beside the anvil at that moment; the metal has to have been brought to its heat in a blown forge (question 99802 stands).
-4. All 16 hot-forged recipes have a shape; the recipes stay in the data as they are.
+4. All 24 hot-forged recipes have a shape, the iron tool set's eight included; the recipes stay in the data as they are.
 5. The numbers are questions 108901 to 108904, as built until a playtest (`docs/questions/q108900-hand-forging.md`).
 
-Next step: the iron tool set (pull request 1087) gets its eight shapes in `data/smithing.json` once both are on main, and Block plays it in a new forge world whose fan is driven by a shaft it visibly joins.
+Next step: Block plays it and looks at it in the forge test world, whose fan is driven by a shaft it visibly joins.
 
 ## Later steps (not decided)
 
 - Forge welding, then steeled edges, quench and temper (Block, question 99806 (a)).
 - The treadle spinning wheel's iron parts (Block, question 1562).
-- Forging worked by hand in the world instead of clicked through step by step (asked for by Block, 2026-12-28): not designed yet.
-  Every forge recipe, this branch's included, is still steps until then.
 
 ## The full iron tool set (first draft on main, pull request 1087)
 

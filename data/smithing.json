@@ -17,7 +17,7 @@
 		"copper_sheet": [[4, 1], [4, 1], [4, 1], [4, 1]],
 		"iron_bloom": [[4, 2, "loose"], [4, 2, "loose"]]
 	},
-	"_recipes_about": "What each hot-forged recipe is shaped to. from and to: the recipe's stages the shaping stands for (0 on); what those stages use is taken when the shape is right, and any later stage is worked as before. stock: a start of its own (many blooms at once). bend: how many ends are bent over the anvil's edge. blows: its own count.",
+	"_recipes_about": "What each hot-forged recipe is shaped to. from and to: the recipe's stages the shaping stands for (0 on); what those stages use is taken when the shape is right, and any later stage is worked as before. stock: a start of its own (many blooms at once). bend: how many ends are bent over the anvil's edge (1: the last part's end, 2: both). blows: its own count.",
 	"recipes": {
 		"forge_copper_bar": {"from": 0, "to": 1, "shape": [[2, 2], [2, 2], [2, 2], [2, 2]]},
 		"forge_copper_sheet": {"from": 0, "to": 1, "shape": [[4, 1], [4, 1], [4, 1], [4, 1]]},
@@ -32,8 +32,16 @@
 		"forge_iron_pick_head": {"from": 0, "to": 2, "shape": [[1, 2], [1, 2], [2, 2], [2, 2, "hole"], [1, 2], [1, 2]]},
 		"forge_iron_knife_blade": {"from": 0, "to": 2, "shape": [[1, 2], [1, 2], [2, 1], [2, 1], [2, 1], [2, 1], [1, 2], [1, 2]]},
 		"forge_iron_hammer_head": {"from": 0, "to": 3, "shape": [[2, 4], [2, 4, "hole"]]},
+		"forge_iron_chisel": {"from": 0, "to": 2, "shape": [[2, 4], [2, 2], [2, 1], [2, 1]]},
+		"forge_iron_adze_head": {"from": 0, "to": 2, "shape": [[4, 1], [4, 1], [2, 2], [2, 1], [2, 1]]},
+		"forge_iron_hoe_blade": {"from": 0, "to": 2, "shape": [[4, 1], [4, 1], [4, 1], [1, 2], [1, 2]], "bend": 1},
+		"forge_iron_sickle_blade": {"from": 0, "to": 3, "shape": [[1, 2], [1, 2], [2, 1], [2, 1], [2, 1], [2, 1], [2, 1], [2, 1]], "bend": 1},
+		"forge_iron_spade_shoe": {"from": 0, "to": 4, "shape": [[2, 1, "hole"], [2, 1], [2, 2], [2, 2], [2, 1], [2, 1, "hole"]], "bend": 2},
+		"forge_iron_brackets": {"from": 0, "to": 3, "shape": [[4, 1, "hole"], [2, 2], [2, 2], [4, 1, "hole"]], "bend": 2},
+		"forge_iron_straps": {"from": 0, "to": 3, "shape": [[2, 1, "hole"], [2, 1], [2, 1], [2, 1], [2, 1], [2, 1, "hole"]]},
 		"smith_tongs": {"from": 0, "to": 3, "shape": [[4, 1], [2, 2], [1, 2], [1, 2], [1, 2], [1, 2]]},
 		"bronze_saw": {"from": 0, "to": 1, "shape": [[2, 1], [2, 1], [2, 1], [2, 1]]},
+		"iron_saw": {"from": 0, "to": 1, "shape": [[2, 1], [2, 1], [2, 1], [2, 1]]},
 		"iron_anvil": {"from": 0, "to": 3, "stock": [[4, 4, "loose"], [4, 4, "loose"]], "shape": [[4, 4], [4, 4, "hole"]], "blows": 6}
 	}
 }

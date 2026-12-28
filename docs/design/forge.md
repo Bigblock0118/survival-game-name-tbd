@@ -44,6 +44,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
 - **The shape.** A piece is a row of parts along its length, each `[width, thickness]` in steps of 1, 2 or 4, with `"hole"` for a punched eye and `"loose"` for a bloom's spongy metal.
   `data/smithing.json` has each stock's shape and, under `recipes`, the shape each hot-forged recipe is worked to.
   `from` and `to` are the recipe's stages the shaping stands for; what those use is taken when the shape is right, and later stages (setting a rivet, coiling wire) are worked as before.
+  `bend` 1 is a bend at the end of the goal's last part (a hoe's tang, a sickle's tip), whichever way round the piece lies; 2 is both ends (`SmithShape.bent_ends`).
   The recipes themselves are unchanged in `data/recipes.json`.
 - **The moves** (`SmithShape.strike`), each `blows` on the same place (the iron anvil and smith's tongs carried each take one off, never below one):
 
@@ -59,7 +60,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
   | over the edge (R) | the end | bends it down, or straightens it |
 
 - **Nothing can be spoiled for good.** Every move but the cut has one that undoes it, and the cut never takes metal the goal needs.
-  A search over every shape that can be reached found none its goal can't be reached from (all 16 recipes, 3 to 10 moves from the stock at best); `tests/smoke_smithing.gd` walks random ones.
+  A search over every shape that can be reached found none its goal can't be reached from (all 24 recipes, 2 to 10 moves from the stock at best); `tests/smoke_smithing.gd` walks random ones.
 - **The heat is the piece's own** (`heat`, `heat_at`; numbers in `data/smithing.json` "heat" and `data/metal.json` "iron_heat").
   A right click on a fire lays metal in its coals (`Smithing.lay_in_fire`, two pieces a fire), where it comes toward the fire's heat over `fire_tau_h`; out of it, it cools over `cool_tau_h`, and each blow takes `blow_c` off (copper `copper_blow_c`).
   Copper and bronze move from `copper_work_c`.
@@ -99,6 +100,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
 Block picked "Full set, forged from bars" on a card (2026-12-28); plan in `docs/roadmap/iron-forge.md`.
 
 - One iron bar on an anvil forges a chisel blank, an adze blade, a hoe blade, a sickle blade or a spade shoe, or two brackets (`forge_iron_*`); one iron sheet makes the saw (`iron_saw`) or a set of strap fittings (`forge_iron_straps`).
+  Each is worked by hand to its own shape in `data/smithing.json`; the shoe, the brackets and the straps need a chisel for their holes, and the saw's teeth and handle are worked as before.
 - The chisel, adze, hoe, sickle and saw are the copper and bronze items with their part in wrought iron, named by `by_material` in `data/items.json`, and are finished and hafted by the same recipes.
   Their icons and models are recoloured along iron's ramp (`StoneLooks`); the bronze-made sickle and saw keep their wooden handles and cord.
   The iron hoe tills better than the copper one.

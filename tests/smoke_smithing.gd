@@ -115,6 +115,13 @@ static func _hints_reach(t) -> void:
 			if after < SmithShape.metal(goal) or (after != before and str(r["move"]) != "trim") or (st["shape"] as Array).size() > 8:
 				lost.append("%s %s" % [rid, r["move"]])
 				break
+	var hoe := SmithShape.copy(Smithing.recipe_cfg("forge_iron_hoe_blade")["shape"])
+	var tang := {"shape": SmithShape.copy(hoe), "bend": [0, 1], "post": 0}
+	var blade := {"shape": SmithShape.copy(hoe), "bend": [1, 0], "post": 0}
+	t.check(SmithShape.done(tang, hoe, 1) and not SmithShape.done(blade, hoe, 1), "a hoe has its tang turned up, not its blade")
+	t.check(int(SmithShape.next_move(blade, hoe, 1)["post"]) == SmithShape.EDGE_A, "with the wrong end bent, the next move puts it straight")
+	var bow := {"shape": SmithShape.copy(Smithing.recipe_cfg("forge_iron_brackets")["shape"]), "bend": [1, 0], "post": 0}
+	t.check(not SmithShape.done(bow, bow["shape"], 2) and int(SmithShape.next_move(bow, bow["shape"], 2)["post"]) == SmithShape.EDGE_B, "brackets have both ends bent")
 	t.check(short.is_empty(), "the plain next move leads from the stock to every one of %d goals (%s)" % [(Smithing.cfg()["recipes"] as Dictionary).size(), ", ".join(short)])
 	t.check(lost.is_empty(), "no run of random blows loses metal a goal needs (%s)" % ", ".join(lost))
 

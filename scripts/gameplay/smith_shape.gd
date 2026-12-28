@@ -97,19 +97,32 @@ static func mirrored(shape: Array) -> Array:
 	return out
 
 
-## Whether the piece has the goal's shape, either way round, with as many
-## ends bent as the goal has.
+## Whether the piece has the goal's shape, either way round, with the ends
+## bent that the goal has bent.
 static func done(st: Dictionary, goal: Array, bends: int) -> bool:
-	var b: Array = st["bend"]
-	if int(b[0]) + int(b[1]) != bends:
-		return false
-	return _same(st["shape"], goal) or _same(st["shape"], mirrored(goal))
+	var b := [int(st["bend"][0]), int(st["bend"][1])]
+	return (_same(st["shape"], goal) and b == bent_ends(bends, false)) or (_same(st["shape"], mirrored(goal)) and b == bent_ends(bends, true))
+
+
+## Which ends of a goal are bent: one bend is on its last part (its first
+## when the goal lies turned round), two are on both.
+static func bent_ends(bends: int, turned: bool) -> Array:
+	if bends != 1:
+		return [1, 1] if bends > 1 else [0, 0]
+	return [1, 0] if turned else [0, 1]
 
 
 ## The goal turned the way round that fits the piece best as it is now.
 static func goal_as_lying(st: Dictionary, goal: Array) -> Array:
 	var other := mirrored(goal)
 	return other if _alike(st["shape"], other) > _alike(st["shape"], goal) else copy(goal)
+
+
+## The ends that goal has bent, as it lies (goal_as_lying).
+static func bends_as_lying(st: Dictionary, goal: Array, bends: int) -> Array:
+	if bends == 1 and _same(goal, mirrored(goal)):
+		return bent_ends(bends, int(st["bend"][0]) == 1)
+	return bent_ends(bends, not _same(goal_as_lying(st, goal), goal))
 
 
 static func _alike(a: Array, b: Array) -> float:
@@ -259,13 +272,12 @@ static func next_move(st: Dictionary, goal: Array, bends: int) -> Dictionary:
 	if spare > 0:
 		return _next_trim(shape, goal, spare)
 	var best := {}
-	var goals: Array = [copy(goal), mirrored(goal)]
-	for g: Array in goals:
+	for turned: bool in [false, true]:
+		var g: Array = mirrored(goal) if turned else copy(goal)
 		if _same(shape, g):
-			# Only its ends are left to bend, or one to put straight.
-			var e := 1 if int(b[1]) == 1 and int(b[0]) + int(b[1]) > bends else 0
-			if int(b[0]) + int(b[1]) < bends and int(b[0]) == 1:
-				e = 1
+			# Only its ends are left: a wrong one to put straight, then one to bend.
+			var want := bent_ends(bends, turned)
+			var e := 1 if int(b[1]) > int(want[1]) or (int(b[0]) == int(want[0]) and int(b[1]) != int(want[1])) else 0
 			return _mv(HAMMER, shape.size() - 1 if e == 1 else 0, TIP, EDGE_B if e == 1 else EDGE_A)
 		if int(b[0]) + int(b[1]) > 0:
 			return _mv(HAMMER, 0 if int(b[0]) == 1 else shape.size() - 1, TIP, EDGE_A if int(b[0]) == 1 else EDGE_B)

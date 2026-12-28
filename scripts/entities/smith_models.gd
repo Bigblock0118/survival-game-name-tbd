@@ -377,9 +377,7 @@ static func goal_lines(e: Dictionary, grow := 0.002) -> Dictionary:
 		return {"want": want, "right": right}
 	var goal := SmithShape.goal_as_lying(st, Smithing.goal_of(e))
 	var shape: Array = st["shape"]
-	var bend := [0, 0]
-	if Smithing.bends_of(e) > 0:
-		bend = [0, 1] if int(st["bend"][0]) == 0 else [1, 0]
+	var bend := SmithShape.bends_as_lying(st, Smithing.goal_of(e), Smithing.bends_of(e))
 	var gs := {"shape": goal, "bend": bend, "post": st["post"]}
 	var xf := place(e)
 	for i in goal.size():
