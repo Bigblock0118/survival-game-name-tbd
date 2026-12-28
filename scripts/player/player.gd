@@ -1157,8 +1157,8 @@ func _process_step(delta: float) -> void:
 		var res := authority.request_swing(player_id, t)
 		held_stop.note(HeldStop.LMB, res, in_hand)   # already burning, nothing to do: say it once and stop (T-0137)
 		_cooldown = wait if wait > 0.0 else 0.3
-		if res.get("reason", "") == "spot":
-			_cooldown = 0.05   # that place was just done (a co-op client hears it a moment later)
+		if res.get("reason", "") in ["spot", "rate"]:
+			_cooldown = 0.05   # that place was just done (a co-op client hears it a moment later), or the next step's swing is slower than the last
 			return
 		feedback.on_swing(res, t, _cooldown)
 		swing_result.emit(res, t)
