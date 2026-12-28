@@ -11,4 +11,4 @@ Asked for by Block, 2026-12-28.
 - Minimap redrawn: colour washes, compass points, scale bar, facing, and a block coordinates line (yellow X, Y and Z, white numbers, as Block asked) switched with N or in Options.
 - Players and waypoints on both maps (`scripts/ui/map_markers.gd`): other players live by name, signs ticked "Show the way to it", and edge markers with distances for whatever is off the shown part, including your own way back.
 - No save version bump: a sign's `show` is a new optional key.
-- Open: question 113002 (players on live maps only, hidden while PvP is on).
+- Question 113002 (players on live maps only, hidden while PvP is on): Block OK'd it as built.

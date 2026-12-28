@@ -611,7 +611,7 @@ func _process_step(delta: float) -> void:
 	if left + _clock_panel.size.x > _hotbar_plate.position.x - 4.0:
 		floor_y = _hotbar_plate.position.y - 6.0
 	_clock_panel.position.y = floor_y - _clock_panel.size.y
-	var above_clock := _clock_panel.position.y - 8.0   # chat and messages stack over it
+	var above_clock := maxf(_clock_panel.position.y - 8.0, minf(vs.y - 12.0, 120.0))   # chat and messages stack over it, never off a tiny window
 	_msg_box.size = _msg_box.get_combined_minimum_size()
 	chat_rect = Rect2(left, above_clock, _bottom.position.x - left - 16.0, 0.0)
 	var msg_floor := minf(above_clock, _bottom.position.y - 16.0)

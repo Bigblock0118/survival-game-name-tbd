@@ -30,7 +30,7 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
 - **Players and waypoints on the maps (asked for by Block, 2026-12-28; first draft, pull request 1130).**
   "Mini map and map screen also should show co-op players, and when a player travels off the map should show the marker on the side they traveled so they can still find there way back, as well as a system for markers that show the waypoint the same way off which edge it is."
   A sign ticked "Show the way to it" is the waypoint (`docs/design/maps.md`).
-  Built on the reading that others show live only on live maps and not while PvP is on (question 113002).
+  Others show live only on live maps and not while PvP is on (question 113002, Block, 2026-12-28).
 - **Getting hurt effects (asked for by Kyle, 2026-12-20; first draft built on `claude/project-thread-69mqow`).** Losing health shows and sounds like being hurt, whatever hurt you (a bite, a goring, a burn, a cave-in, a sting).
   A hit flashes the screen rim red, harder for a bigger hit, the view jolts and tilts for a moment and a dull thud plays.
   Below a quarter of your health the rim stays dark red and beats with a heartbeat that quickens as health falls.
