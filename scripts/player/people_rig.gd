@@ -66,6 +66,11 @@ static func skeleton(root: Node3D) -> PeopleSkeleton:
 			sk.set_bone_parent(i, sk.find_bone(up))
 		sk.set_bone_rest(i, node.transform)
 		sk.joints.append(node)
+	for d: String in PeopleSkeleton.DRAPES:   # what cloth over the legs hangs on
+		var i := sk.add_bone(d)
+		sk.set_bone_parent(i, 0)
+		var hip := root.get_node(JOINTS["hip_r" if d.ends_with("_r") else "hip_l"]) as Node3D
+		sk.set_bone_rest(i, Transform3D(Basis(), hip.position * (Vector3.ONE if d != "back" else Vector3(0, 1, 1))))
 	root.add_child(sk)
 	return sk
 
@@ -104,9 +109,14 @@ static func posed(model: Node3D, name: String) -> Array:
 		return out
 	var sk := mi.get_parent() as PeopleSkeleton
 	sk.follow()
+	# From its own poses: a skeleton outside the tree doesn't refresh its bones.
+	var at := {}
+	for i in sk.poses.size():
+		var up := sk.get_bone_parent(i)
+		at[sk.get_bone_name(i)] = sk.poses[i] if up < 0 else (at[sk.get_bone_name(up)] as Transform3D) * sk.poses[i]
 	var turn: Array[Transform3D] = []
 	for b in mi.skin.get_bind_count():
-		turn.append(sk.get_bone_global_pose(sk.find_bone(mi.skin.get_bind_name(b))) * mi.skin.get_bind_pose(b))
+		turn.append((at[str(mi.skin.get_bind_name(b))] as Transform3D) * mi.skin.get_bind_pose(b))
 	for s in mi.mesh.get_surface_count():
 		var a := mi.mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]

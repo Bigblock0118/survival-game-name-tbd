@@ -71,6 +71,14 @@ class Rig:
             self.bones["elbow_" + s] = ("shoulder_" + s, (0, ELBOW_Y, 0), -0.08, 0)
             self.bones["hip_" + s] = ("hips", (sx * d["hip_x"], -0.03, 0), 0, 0)
             self.bones["knee_" + s] = ("hip_" + s, (0, KNEE_Y, 0), 0, 0)
+        # Cloth over the legs hangs on bones of its own (PeopleSkeleton turns
+        # them): the front goes up with a raised thigh and hangs when the leg
+        # goes back, the back the other way round; "back" is a cloak's, one
+        # sheet pushed out by whichever leg is further behind.
+        for s, sx in (("l", 1), ("r", -1)):
+            for n in ("front_", "back_"):
+                self.bones[n + s] = ("hips", (sx * d["hip_x"], -0.03, 0), 0, 0)
+        self.bones["back"] = ("hips", (0, -0.03, 0), 0, 0)
         self.world = {}
         for n, (p, at, rx, rz) in self.bones.items():
             m = rot("x", rx) if rx else rot("z", rz)
@@ -128,7 +136,8 @@ class Piece:
         """Stacks one after the other as one surface, a limb with its bends."""
         rings = []
         for region, frame, rows, weights in segs:
-            top = rows[0][0] if y0 is None else y0
+            # A limb below its bend starts at the joint on the sheet.
+            top = y0 if y0 is not None else 0.0 if rows[0][0] == -HALF else rows[0][0]
             for k, row in enumerate(rows):
                 y, w, d = row[0], row[1] * 0.5, row[2] * 0.5
                 z = row[3] if len(row) > 3 else 0.0
@@ -288,26 +297,31 @@ def leg_share(x, narrow=0.03):
     return smooth(-narrow, narrow, x)
 
 
+def legs_w(c, t, narrow=0.03):
+    """t of a corner on the cloth's leg bones, the rest on the hips."""
+    l, f = leg_share(c[0], narrow), smooth(-0.06, 0.06, c[2])
+    return {"hips": 1.0 - t, "front_l": t * f * l, "front_r": t * f * (1.0 - l), "back_l": t * (1.0 - f) * l, "back_r": t * (1.0 - f) * (1.0 - l)}
+
+
 def skirt_w(c):
-    """A skirt from the hips down (hips space): it turns with the legs, more
-    the lower it hangs, so a raised thigh lifts it and never comes through."""
-    t = smooth(0.055, -0.1, c[1])
-    l = leg_share(c[0])
-    return {"hips": 1.0 - t, "hip_l": t * l, "hip_r": t * (1.0 - l)}
+    """A skirt from the hips down (hips space): it turns with the legs, so a
+    raised thigh lifts it and never comes through."""
+    return legs_w(c, smooth(0.075, -0.02, c[1]))
 
 
 def cloak_w(c):
     """A cloak or cape hung from the shoulders (torso space): the back bends
-    with the waist, the front below it gives way to the legs, and what lies
-    over the upper arms lifts a little with them."""
+    with the waist and is pushed out by a leg behind, the front below it gives
+    way to the legs, and what lies over the upper arms lifts a little with
+    them."""
     x, y, z = c
     arm = 0.55 * smooth(0.2, 0.3, abs(x)) * smooth(0.12, 0.3, y)
     waist = smooth(0.24, -0.02, y)
-    leg = smooth(0.0, -0.3, y) * (0.85 if z > 0.0 else 0.3)
-    l = leg_share(x, 0.12)
+    w = legs_w(c, smooth(0.075, -0.02, y))
+    w["back"] = w.pop("back_l") + w.pop("back_r")
     rest = 1.0 - arm
-    w = {"torso": rest * (1.0 - waist), "hips": rest * waist * (1.0 - leg),
-         "hip_l": rest * waist * leg * l, "hip_r": rest * waist * leg * (1.0 - l)}
+    w = {k: v * rest * waist for k, v in w.items()}
+    w["torso"] = rest * (1.0 - waist)
     w["shoulder_l" if x > 0 else "shoulder_r"] = arm
     return w
 
@@ -356,7 +370,7 @@ def loincloth(rig):
     p = Piece(rig, "loincloth")
     w, _, d = dims(rig.female)["pelvis"]
     p.box("trim", "hips", (0, 0.03, 0), (w + 0.014, 0.07, d + 0.014))
-    flap = lambda c: {"hips": 1.0 - 0.6 * smooth(-0.02, -0.12, c[1]), "hip_l": 0.3 * smooth(-0.02, -0.12, c[1]), "hip_r": 0.3 * smooth(-0.02, -0.12, c[1])}
+    flap = lambda c: legs_w(c, 0.7 * smooth(0.0, -0.1, c[1]), 0.3)
     p.box("trim", "hips", (0, -0.07, d * 0.5 + 0.014), (w * 0.55, 0.15, 0.014), weights=flap, rows=3)
     p.box("trim", "hips", (0, -0.06, -d * 0.5 - 0.014), (w * 0.55, 0.13, 0.014), weights=flap, rows=3)
     return p
