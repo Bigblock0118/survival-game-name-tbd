@@ -11,7 +11,7 @@ When a branch changes this system, it updates this file in the same pull request
 - Up to two side channels fork off where the river comes down to the sea's level and run out across the flats (channels flagged `"branch"`: no spring, no ford, at the sea's level throughout).
 - `Deltas.share` is how much a spot lies in one, 1 round the mouth to 0 at its edge.
   The column generator raises the sea's bed there to flats 0.5 to 1.5 m deep at high water, so the tide bares much of them, lays them with mud (`estuary`, question 98803), and lowers the land beside the mouth.
-  Rock shelves, cliffs, reefs, tide pools and sea caves keep off it (`MUDDY`).
+  Rock shelves, cliffs, reefs, boulder reefs, lagoons, tide pools and sea caves keep off it (`MUDDY`).
   A river's current carries on over the flats.
 - `GenPlacement._place_delta` grows reeds, cattails and rushes on the mud and in water up to about half a metre deep (`"delta"` in `data/plants.json`, how thick at the mouth).
 
