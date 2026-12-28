@@ -1,4 +1,4 @@
-# Making a hammerstone by striking rock
+# Making a hammerstone by striking rock (pull request 1050)
 
 Asked for by Block (2026-12-28): hit rock with a hard cobble in hand, see it take shape, learn from the wrong stone, be prompted at the right moment and find hard cobbles near the start.
 
