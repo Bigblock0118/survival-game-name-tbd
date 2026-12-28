@@ -710,7 +710,8 @@ static func _wall_full(m: int, op: PackedByteArray, shp: PackedInt32Array, box_f
 
 
 ## One face of a roof infill: four points in the block's own space, drawn with
-## block `mb`'s texture for face `d`.
+## block `mb`'s texture for face `d`. Drawn from both sides: it stands in the
+## roof's cell, so from indoors it is seen from behind.
 static func _infill_quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
 		ii: PackedInt32Array, normals: PackedVector3Array, bpos: Vector3, pts: Array, d: int, colors: PackedColorArray,
 		side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int) -> void:
@@ -725,12 +726,13 @@ static func _infill_quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		nn.append(normals[d])
 		cc.append(col)
 		uu.append(uv)
-	ii.append(base)
-	ii.append(base + 1)
-	ii.append(base + 2)
-	ii.append(base)
-	ii.append(base + 2)
-	ii.append(base + 3)
+	for q in 4:
+		vv.append(bpos + (pts[q] as Vector3))
+		nn.append(-normals[d])
+		cc.append(col)
+		uu.append(uv)
+	for k in [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]:
+		ii.append(base + k)
 
 
 ## Faces of a shape block's sloped slabs (rafters, roofs): boxes sheared

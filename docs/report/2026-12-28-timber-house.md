@@ -9,4 +9,5 @@ Design: [timber house](../design/timber-house.md).
 - A door hung on strap hinges before this change has no mark and doesn't count.
 - New step `smoke_timber_house`.
 - Also fixed: a thatch or slate roof on any whole wall block piece (log, plank, framed and the other wall blocks) showed a gap under its edges, because the mesher only filled it over full cube blocks (it did so on main too).
+- The same filling is now drawn from both sides: from indoors sky showed through it at the gable corners.
 - No save version change: new block and item names only.

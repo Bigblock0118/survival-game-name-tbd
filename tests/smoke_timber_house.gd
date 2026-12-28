@@ -71,7 +71,7 @@ static func _eaves(t) -> void:
 		var wall_only := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
 		w.set_block(b.x, b.y, b.z, roof)
 		var both := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
-		t.check(both - roof_only - wall_only + empty == 6, "a roof on a %s leaves no gap under the eave (%d extra triangles)" % [wall, both - roof_only - wall_only + empty])
+		t.check(both - roof_only - wall_only + empty == 12, "a roof on a %s leaves no gap under the eave (%d extra triangles)" % [wall, both - roof_only - wall_only + empty])
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
 	w.set_block(below.x, below.y, below.z, VoxelDefs.AIR)
 
