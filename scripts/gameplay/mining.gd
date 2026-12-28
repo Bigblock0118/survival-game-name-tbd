@@ -413,10 +413,17 @@ static func collapse(a: GameAuthority, rc: Vector3i) -> int:
 	for pid in a.players:
 		var pp: Vector3 = a.players[pid]["pos"]
 		if Vector2(pp.x - at.x, pp.z - at.z).length() <= (r + 1.5) * VoxelDefs.MICRO_SIZE and pp.y < at.y and at.y - pp.y < 3.0:
-			Survival.hurt(a.vitals(pid), float(c.get("hurt", 35.0)))
+			_roof_hit(a, pid, float(c.get("hurt", 35.0)))
 			a.feedback.emit(pid, "The roof comes down on you in a rush of earth!" if soil else "The roof comes down on you in a roar of rock!")
 	_tell_near(a, at, "The unsupported earth overhead slumps in." if soil else "With a crack and a roar, the unsupported roof falls in.")
 	return n
+
+
+static func _roof_hit(a: GameAuthority, pid: int, damage: float) -> void:
+	var v := a.vitals(pid)
+	Survival.hurt(v, damage)
+	if Survival.health(v) <= 0.0:
+		PlayerSurvival.die(a, pid, "cave_in")
 
 
 ## A line for inspecting a cell: how cracked it is.
