@@ -28,7 +28,7 @@ signal world_pause_changed(paused: bool, by: String)
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 3          # 2-4 players with the host
-const PROTOCOL := 8             # 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
+const PROTOCOL := 9             # 9: a long step ahead is told to the other side (_c_busy, _h_busy); 8: hello carries the join password and player key (JoinGuard); 7: request_hold_e (pot bellows pumped by holding E); 6: guarded trade rows; 5: guarded storage transfers; 4: hello carries the build (CoopBuild, question 3025); 3: woodpile row key instead of item ID; 2: shared state changes (question 1604)
 const TICK_S := 0.1             # reliable deltas, 10 per second
 const FAST_S := 1.0 / 15.0      # positions and animals, 15 per second
 const CLIENT_RATE_SLACK := 0.75   # see GameAuthority._rate_ok
@@ -381,6 +381,31 @@ static func link_wait_ms(joining: bool) -> int:
 	return JOIN_WAIT_MS if joining else LINK_WAIT_MS
 
 
+## Before a step that holds this game in one frame for many seconds (an F6
+## jump that makes far land behind its loading screen, a longer view made
+## while playing): the other side is asked to wait for this game as it waits
+## for a join (JOIN_WAIT_MS), and the ask is sent before the frame stops.
+## A joined game that froze 63.8 s on a jump lost its link: the host gave up
+## at LINK_WAIT_MS and played on without that player, while the joined game,
+## never told, played on alone seeing the host stand still until its own
+## side timed out 90 s later (Kyle and Block, 2026-12-28, test build 6).
+## Each side goes back to LINK_WAIT_MS once the other has played SETTLE_MS
+## again (`_settle`), as after a join.
+func long_step_ahead() -> void:
+	if mode == "client" and _joined:
+		_patient(1, true)
+		_c_busy.rpc_id(1)
+	elif mode == "host" and not _peer_pid.is_empty():
+		for peer in _peer_pid:
+			_patient(peer, true)
+			_h_busy.rpc_id(peer)
+	else:
+		return
+	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if mp != null and mp.host != null:
+		mp.host.flush()   # out now: the next chance to send is after the long frame
+
+
 func _on_peer_disconnected(peer: int) -> void:
 	_joining.erase(peer)
 	if not _peer_pid.has(peer):
@@ -519,6 +544,18 @@ func host_action(pid: int, method: String, res: Dictionary, target: Dictionary) 
 	for peer in _peer_pid:
 		if _peer_pid[peer] != pid:
 			_h_act.rpc_id(peer, pid, method, res, target)
+
+
+## Host: a client is about to hold its game for a long frame
+## (`long_step_ahead`): its link waits JOIN_WAIT_MS until it has played a
+## while again (`_c_move`, `_settle`).
+@rpc("any_peer", "call_remote", "reliable")
+func _c_busy() -> void:
+	if mode != "host":
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	if _peer_pid.has(peer):
+		_patient(peer, true)
 
 
 ## Host: where a client's player stands and faces.
@@ -664,6 +701,15 @@ func _h_delta(size: int, data: PackedByteArray) -> void:
 	FrameTimes.add(CoopBench.FT_APPLIED, t0)
 
 
+## Client: the host is about to hold its game for a long frame
+## (`long_step_ahead`): the link to it waits JOIN_WAIT_MS until the host has
+## been heard from for a while again (`_watch_link`, `_settle`).
+@rpc("authority", "call_remote", "reliable")
+func _h_busy() -> void:
+	if mode == "client" and _joined:
+		_patient(1, true)
+
+
 @rpc("authority", "call_remote", "unreliable_ordered")
 func _h_fast(d: Dictionary) -> void:
 	_heard_ms[1] = Time.get_ticks_msec()
@@ -748,8 +794,8 @@ func _watch_link(delta: float) -> void:
 		if ms >= LONG_FRAME_MS:
 			print("[co-op] Long frame: %.1f s (a link drops after %d s with no answer)." % [ms / 1000.0, LINK_WAIT_MS / 1000])
 	if mode == "client" and _joined and _joining.has(1):
-		if ms >= LONG_FRAME_MS:
-			_joining[1] = 0   # still drawing the host's land: count from the next frame
+		if ms >= LONG_FRAME_MS or now - int(_heard_ms.get(1, 0)) >= LONG_FRAME_MS:
+			_joining[1] = 0   # still drawing the host's land, or the host is in a long frame of its own (`_h_busy`): count from the next frame
 		_settle(1, now)
 	while not _frames.is_empty() and now - int(_frames[0][0]) > WORST_KEEP_MS:
 		_frames.pop_front()

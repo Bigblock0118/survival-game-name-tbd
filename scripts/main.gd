@@ -566,6 +566,7 @@ func apply_graphics() -> void:
 	if grew and _ready_done and authority != null and authority.players.has(local_pid):
 		# A longer view while playing: its regions now, on the settings change,
 		# not a few seconds later in the middle of play.
+		net.long_step_ahead()
 		_ready_regions(authority.players[local_pid]["pos"])
 	vp.msaa_3d = GameSettings.msaa_mode(int(GameSettings.get_value("graphics", "msaa")))
 	vp.scaling_3d_mode = GameSettings.scaling_mode_for(String(GameSettings.get_value("graphics", "scaling_mode")))
@@ -746,6 +747,8 @@ func bug_context() -> Dictionary:
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
 func _debug_action(what: String) -> void:
+	if what.begins_with("to_"):
+		net.long_step_ahead()   # an F6 jump can make far land in one frame: co-op waits for it (NetSession)
 	match what:
 		"help":
 			hud.toggle_help()
