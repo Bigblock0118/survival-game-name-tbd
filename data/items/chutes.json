@@ -1,0 +1,25 @@
+{
+	"_about": "Hoppers, chutes and the sorting gate: moving things between stores and machines, step 1 of automation (asked for by Block, 2026-12-28; questions 100801 to 100804; Chutes, docs/design/chutes.md). Chutes and hoppers are made from planks with stone tools; the belt conveyor and bucket elevator need copper (question 100803 (a)).",
+	"items": {
+		"plank_chute": {"name": "Chute", "category": "part", "stage": "refined", "weight": 5.0, "stack": 4,
+			"_about": "A block-long plank trough on two trestles, falling from its high end to its low end. What goes in at the high end, from a hopper, a machine behind it, another chute or by hand, slides out of the low end onto the next thing: a machine, a mill, a basket or box, a hopper, or another chute (Chutes).",
+			"parts": [{"role": "vessel_wall", "label": "Trough", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.62, 0.5, 0.34]}},
+		"plank_hopper": {"name": "Hopper", "category": "part", "stage": "refined", "weight": 12.0, "stack": 1, "hopper_slots": 6,
+			"_about": "A square plank box on four legs narrowing to a spout (Chutes). Right-click things into it and it lets them down its spout, as fast as there is room, into whatever stands on the block in front; with its back against a machine or mill it also takes in what that machine makes. hopper_slots: how many stacks it holds.",
+			"parts": [{"role": "vessel_wall", "label": "Box", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.62, 0.5, 0.34]}},
+		"sorting_gate": {"name": "Sorting gate", "category": "part", "stage": "refined", "weight": 6.0, "stack": 4,
+			"_about": "A chute with a hinged flap and a side trough (Block, question 100804 (a)). Right-click a thing onto it to hang it on the gate's peg: that thing runs straight on, everything else goes out of the side trough (Chutes).",
+			"parts": [{"role": "vessel_wall", "label": "Trough", "weight": 1.0, "default": "oak", "default_condition": "seasoned"}],
+			"look": {"shape": "box", "color": [0.62, 0.5, 0.34]}},
+		"belt_conveyor": {"name": "Belt conveyor", "category": "part", "stage": "refined", "weight": 30.0, "stack": 1,
+			"_about": "A leather belt over wooden rollers on a low plank bed, a block long, with a pulley at one side to belt or shaft it to a mill's drive (Block, question 100803 (a): copper tools). Driven, it carries what is put on it out of its far end onto the next thing: a machine, a hopper, a chute, a basket or another conveyor (Machines kind conveyor, Chutes.carry).",
+			"parts": [{"role": "vessel_wall", "label": "Bed and rollers", "weight": 0.8, "default": "oak", "default_condition": "seasoned"}, {"role": "hide", "label": "Belt", "weight": 0.2, "default": "wolf_hide", "default_condition": "tanned"}],
+			"look": {"shape": "box", "color": [0.55, 0.43, 0.29]}},
+		"bucket_elevator": {"name": "Bucket elevator", "category": "part", "stage": "refined", "weight": 55.0, "stack": 1,
+			"_about": "A plank leg about two and a half metres tall with a leather belt of riveted copper buckets inside, a boot at its foot and a head pulley at the top to belt it to a mill's drive (Block, question 100803 (a): copper tools). Driven, it scoops what is put in its boot and tips it out of its spout two metres up into the thing in front: a hopper's top, a chute, or something on a floor above (Machines kind elevator, Chutes.carry).",
+			"parts": [{"role": "vessel_wall", "label": "Leg", "weight": 0.7, "default": "oak", "default_condition": "seasoned"}, {"role": "hide", "label": "Belt", "weight": 0.1, "default": "wolf_hide", "default_condition": "tanned"}, {"role": "metal_stock", "label": "Buckets", "weight": 0.2, "default": "copper", "default_condition": "work_hardened"}],
+			"look": {"shape": "box", "color": [0.55, 0.43, 0.29]}}
+	}
+}

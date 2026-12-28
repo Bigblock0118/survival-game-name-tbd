@@ -1,0 +1,24 @@
+{
+	"_about": "Field guide page for moving things between stores and machines, step 1 of automation (Block, questions 100801 to 100804, 2026-12-28). Keep it in step with Chutes (hoppers, chutes, the sorting gate, Chutes.carry) and Machines' conveyor and elevator kinds in data/survival.json.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "moving_things",
+					"title": "Hoppers, chutes and conveyors",
+					"text": [
+						"A line of machines can feed itself: things run from a store down chutes into a machine, and what the machine makes runs on to the next one or into a basket, with no one carrying them.",
+						"[b]The hopper.[/b] Build a {item:plank_hopper|hopper} ({recipe:plank_hopper}) and set it down: its spout faces away from you. Right-click things into it and it lets them down its spout into whatever stands on the block in front, a machine's hopper, a mill, a basket or box, a chute or another hopper, as fast as there is room. Set with its back against a machine or mill, it also takes in what that machine makes. E takes its stacks back, then the hopper.",
+						"[b]The chute.[/b] A {item:plank_chute|chute} ({recipe:plank_chute}) falls away from you as you set it down. What goes in its high end slides out of its low end onto the next thing on the same block, or one block lower. Chutes run on from one into the next, but nothing goes into a chute's low end. A chute with its high end against a machine or mill takes what that machine makes, and you can right-click things straight into its high end.",
+						"[b]The sorting gate.[/b] A {item:sorting_gate|sorting gate} ({recipe:sorting_gate}) is a chute with a flap. Right-click a thing onto it to hang it on the gate's peg: that thing runs straight on, and everything else goes out of the side trough, to the right as you look down the gate. E takes the peg off, and then everything runs straight on.",
+						"[b]The belt conveyor.[/b] Hewn with copper tools, a {item:belt_conveyor|belt conveyor} ({recipe:belt_conveyor}) carries what lies on it off its far end, away from where you stood to set it down. Put it in gear with a mill's drive like any machine, through a shaft, gear box or belt: it takes power only while something lies on it, and stands still when the mill does.",
+						"[b]The bucket elevator.[/b] A {item:bucket_elevator|bucket elevator} ({recipe:bucket_elevator}) lifts what goes in its boot and tips it out of its spout two blocks up, into the thing in front: a hopper standing beside it, a chute, or something on a floor above. It needs a mill's power too, a little more than a conveyor for the same load.",
+						"[b]How much moves.[/b] Things move a batch at a time, as much as the next thing has room for; the rest waits where it was, so nothing spills or is lost. A line keeps working while you are near, and catches up when you come back.",
+						"[b]Taking it down.[/b] E on a chute or gate picks it up whole. A conveyor or elevator gives back what it holds first, then itself, like any machine."
+					]
+				}
+			]
+		}
+	]
+}
