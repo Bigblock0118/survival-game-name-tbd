@@ -8,6 +8,7 @@ Raw reports from the developers' machines are in `docs/benchmarks/`; the reviews
 - F10 turns the player's controls off for the whole run and runs the game unpaused, so every row is measured from the same spot with the game's own work going on.
 - **It waits for loading first (Block, question 1921, 2026-12-22).**
   New land (regions made in the background, their carvings and their entities joining), chunk meshes and tree tiles have to stay idle for 3 s (`LOAD_IDLE_S`); it waits 120 s at most (`LOAD_MAX_S`).
+  From the wait to the end of the run, land is only made out to `keep_m` + 320 m (`Benchmark.LAND_AHEAD_M`, `GameAuthority.region_ahead_m`), not the game's `keep_m` + 512 m: with the further band the wait ran past its two minutes on a slow machine (2026-12-28), and runs measured before question 3450 stay comparable.
   The report says how long it waited, or that land was still loading when it gave up and what was still loading (`Benchmark.loading_now`).
   The ASUS and M8 High runs of 2026-12-22 started right after a preset change and measured the loading of the longer view instead of High.
 - Then meshing thread scaling, the single-chunk remesh time, a 20 s camera sweep (one full turn) and a short sweep for each setting changed on its own; every setting is put back afterwards.
