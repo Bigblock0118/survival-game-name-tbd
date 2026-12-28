@@ -1,7 +1,7 @@
 extends RefCounted
 ## A stretch of open coast for the sea's smoke checks: plain sand, open water
 ## straight out from it, no river mouth. The seas are wide and joined up, with
-## islands, rock shelves and muddy deltas along them (Kyle, 2026-12-28; pull
+## islands, rock shelves, lagoons and muddy deltas along them (Kyle, 2026-12-28; pull
 ## request 1083), so the shore straight in from a sea's middle can be any of
 ## those, each with depths and a bed of its own and checks of its own.
 
@@ -50,6 +50,9 @@ static func _plain(shore: Vector2, toward: Vector2, s: int, steep: float) -> boo
 			return false
 	if Basins.sea_dist_at(shore.x + toward.x * 60.0, shore.y + toward.y * 60.0, s) < 30.0:
 		return false   # a spit
+	for c in Basins.seas_at(shore.x, shore.y, s):
+		if c.w == SeaPlaces.LAGOON_W and shore.distance_to(Vector2(c.x, c.y)) < c.z + 60.0:
+			return false   # a lagoon's pebble bar, with no sand
 	var m := 20.0
 	while m <= OPEN_M:
 		var p := shore - toward * m
