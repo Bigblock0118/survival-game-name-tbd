@@ -69,6 +69,20 @@ static func active(species: String, hour: float) -> bool:
 	return in_hours(hour, float(ac[0]), float(ac[1]))
 
 
+## A species' number for the time of year: in winter its "winter" block's,
+## when it has one (the hungry winter wolves; Kyle, 2026-12-28), else its own.
+static func at_season(species: String, key: String, hours: float) -> Variant:
+	var s := spec(species)
+	if s.has("winter") and not Climate.is_fixed() and (s["winter"] as Dictionary).has(key) and Calendar.season(hours) == "winter":
+		return s["winter"][key]
+	return s.get(key)
+
+
+## Is a night species out at this game time (its hours only, not its nights)?
+static func out_at(species: String, hours: float) -> bool:
+	return in_hours(fposmod(hours, 24.0), float(at_season(species, "night_from", hours)), float(at_season(species, "night_to", hours)))
+
+
 ## Wolves: is tonight a wolf night? Rolled once per night from the seed.
 ## A species with day_chance (the brown bear) is about only on game days
 ## that roll under it, from first_day, and not in its sleeps_in seasons.
@@ -79,12 +93,12 @@ static func night_on(a: GameAuthority, species: String) -> bool:
 	if not bool(s.get("night", false)):
 		return true
 	var h := a.clock.hours
-	if not in_hours(fmod(h, 24.0), float(s["night_from"]), float(s["night_to"])):
+	if not out_at(species, h):
 		return false
-	var night := int(floor((h - float(s["night_from"])) / 24.0))
+	var night := int(floor((h - float(at_season(species, "night_from", h))) / 24.0))
 	if night + 2 < int(s.get("first_day", 1)):
 		return false
-	return WorldGenerator.hash3(night, 0, 0, SALT_NIGHT) < float(s["night_chance"])
+	return WorldGenerator.hash3(night, 0, 0, SALT_NIGHT) < float(at_season(species, "night_chance", h))
 
 
 ## Is a species with day_chance, first_day or sleeps_in about on the game
@@ -127,7 +141,7 @@ static func lone_night(a: GameAuthority, species: String) -> bool:
 static func max_near_now(a: GameAuthority, species: String) -> int:
 	if lone_night(a, species):
 		return 1
-	return roundi(int(spec(species)["max_near"]) * FishRuns.mult(species, a.clock.hours, "max_near_mult"))   # the eels' autumn run (FishRuns)
+	return roundi(int(at_season(species, "max_near", a.clock.hours)) * FishRuns.mult(species, a.clock.hours, "max_near_mult"))   # the eels' autumn run (FishRuns)
 
 
 static func _rand(e: Dictionary, a: GameAuthority, salt: int) -> float:
@@ -465,6 +479,9 @@ static func _spawn_species(a: GameAuthority, pid: int, sp: String) -> void:
 			# Herds and packs spawn together (AnimalGroups), as many
 			# as fit under max_near.
 			var gr := AnimalGroups.group_range(sp)
+			var hungry: Variant = at_season(sp, "group", a.clock.hours)
+			if hungry is Array:
+				gr = hungry   # bigger packs in winter
 			if lone_night(a, sp):
 				gr = [1, 1]   # the first nights' wolves come singly (Block, question 218)
 			var size := 1
@@ -1109,7 +1126,7 @@ static func _step_wolf(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	var s := spec(e["species"])
 	var pos: Vector3 = e["pos"]
 	var np := _nearest_player(a, pos)
-	if e["state"] != "leave" and not in_hours(a.clock.hour_of_day(), float(s["night_from"]), float(s["night_to"])):
+	if e["state"] != "leave" and not out_at(e["species"], a.clock.hours):
 		e["state"] = "leave"
 	if np[0] < 0:
 		return

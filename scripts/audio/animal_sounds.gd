@@ -181,7 +181,7 @@ func _listen(dt: float) -> void:
 ## night's side.
 func _far_howl(far: Dictionary, sp: String, ear: Vector3, wolf_near: bool, dt: float) -> void:
 	var lone := Animals.lone_night(authority, sp)
-	var hours_in := fposmod(authority.clock.hours - float(Animals.spec(sp).get("night_from", 0.0)), 24.0)
+	var hours_in := fposmod(authority.clock.hours - float(Animals.at_season(sp, "night_from", authority.clock.hours)), 24.0)
 	var sound := AnimalSounds.far_howl(Animals.night_on(authority, sp), wolf_near, lone, dt, _rng.randf(), hours_in)
 	if sound == "":
 		return
