@@ -23,6 +23,7 @@ Nothing here adds a texture array, a layer, a material per block or a triangle.
   It is smooth across blocks on purpose: a tint per block showed as light and dark squares (Kyle, 2026-12-21).
 - **Turned pictures:** pictures with no direction to them (dirt, grass tops, sand, gravel, granite, limestone tops, subsoil) are turned by quarters and mirrored at random per block.
   Such a picture keeps its outer two pixels plain, since any side can meet any other (`docs/texture_style.md`).
+  At load their slow light and dark patches are evened out toward the edges (`BlockTextures._even_edges`), so a dark side never meets a light one in a straight line; pebbles, blades and the middle stay as drawn.
   A path's worn tops never turn; they lie along the path.
 - **Damp banks** (`ShoreDamp`, `scripts/world/shore_damp.gd`): ground within about 0.35 m of a water surface's edge, to the side or up a bank, is darker and a little glossier, with a ragged edge.
   The mesher marks each vertex by how near an edge it lies, in 128ths under the look bits of UV.x (2 on it, 1 half a metre off), and the shader draws the band from the value between them.

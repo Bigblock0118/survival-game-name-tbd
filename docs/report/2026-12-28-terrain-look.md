@@ -19,5 +19,5 @@ Measured in a cloud container (4 threads), the same 66 to 271 surface chunks nea
 |---|---|
 | Corner shading | about 12 percent more meshing time on the worker threads (4.5 to 5.0 ms a chunk), about 0.02 ms a chunk on the main thread |
 | Height from brightness | about 0.03 s once, when the game starts |
-| Triangles, texture layers, video memory for textures | unchanged in layers; block pictures were already loaded with room for an alpha |
+| Triangles, texture layers, video memory | unchanged: the block pictures were already kept with an unused alpha channel |
 

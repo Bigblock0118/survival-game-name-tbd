@@ -268,6 +268,7 @@ static func reload_textures() -> bool:
 					ok = false
 		if ok:
 			models[key] = lists
+	_even_edges(table, images)
 	_heights(images)
 	var far := _load_far_art(String(data.get("model_dir", "res://assets/models/")), ents, errors)
 	for list in [images, entity_images]:
@@ -325,6 +326,57 @@ static func _looks(table: PackedInt32Array, names: Array[String], errors: Array[
 			for k in count:
 				b &= bits[table[row + fi * 2] + k]
 			table[row + LOOK_AT + fi] = b
+
+
+## Even out the light and dark patches toward the edges of the pictures that
+## are turned at random (LOOK_TURN), so any side meets any other without a step
+## in brightness that would draw the grid of blocks. Only the slow change over
+## a quarter of a metre and more goes; pebbles and blades stay as drawn.
+static func _even_edges(table: PackedInt32Array, images: Array[Image]) -> void:
+	var done := {}
+	var todo: Array[Image] = []
+	var means: Array[Color] = []
+	for row in range(0, table.size(), STRIDE):
+		for fi in FACES.size():
+			var first: int = table[row + fi * 2]
+			if table[row + LOOK_AT + fi] & LOOK_TURN == 0 or done.has(first):
+				continue
+			done[first] = true
+			var mean := Color(0, 0, 0)
+			var count: int = table[row + fi * 2 + 1]
+			for k in count:
+				var one: Image = images[first + k].duplicate()
+				one.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+				mean += one.get_pixel(0, 0) / float(count)
+			for k in count:
+				todo.append(images[first + k])
+				means.append(mean)
+	if todo.is_empty():
+		return
+	var gid := WorkerThreadPool.add_group_task(func(k: int) -> void: _even_edge(todo[k], means[k]),
+		todo.size(), WorkerThreads.count(), true, "block edges")
+	WorkerThreadPool.wait_for_group_task_completion(gid)
+
+
+static func _even_edge(im: Image, mean: Color) -> void:
+	var n := im.get_width()
+	var reach := n / 4
+	# Its slow changes: the picture beside itself on every side, made small and
+	# large again, and the middle one taken out.
+	var slow := Image.create(n * 3, n * 3, false, im.get_format())
+	for y in 3:
+		for x in 3:
+			slow.blit_rect(im, Rect2i(0, 0, n, n), Vector2i(x * n, y * n))
+	slow.resize(n * 3 / 8, n * 3 / 8, Image.INTERPOLATE_TRILINEAR)
+	slow.resize(n * 3, n * 3, Image.INTERPOLATE_CUBIC)
+	for y in n:
+		for x in n:
+			var edge := mini(mini(x, n - 1 - x), mini(y, n - 1 - y))
+			if edge >= reach:
+				continue
+			var c := im.get_pixel(x, y)
+			var off := (slow.get_pixel(n + x, n + y) - mean) * smoothstep(float(reach), 0.0, float(edge))
+			im.set_pixel(x, y, Color(c.r - off.r, c.g - off.g, c.b - off.b, c.a))
 
 
 ## Give every block picture drawn without a height (its alpha 255 all over)

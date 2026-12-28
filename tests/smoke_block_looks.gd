@@ -13,6 +13,7 @@ static func run(t) -> void:
 	check_table(t)
 	check_vertices(t)
 	check_heights(t)
+	check_even_edges(t)
 	check_shade_light(t)
 
 
@@ -61,6 +62,31 @@ static func check_heights(t) -> void:
 	t.check(t._approx(im.get_pixel(3, 3).r, 0.3, 0.01), "its colours stay as drawn")
 	t.check(t._approx(images[2].get_pixel(3, 3).a, 0.5, 0.01), "a picture drawn with a height keeps it")
 	t.check(BlockTextures.face_image(VoxelDefs.LIMESTONE, 0).detect_alpha() != Image.ALPHA_NONE, "limestone's top has a height in the game's own pictures")
+
+
+## A turned picture lighter on one side meets itself, turned, without a step.
+static func check_even_edges(t) -> void:
+	var n := 64
+	var im := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			var v := 0.4 + 0.2 * sin(TAU * float(y) / n) + (0.1 if (x + y) % 2 == 0 else -0.1)
+			im.set_pixel(x, y, Color(v, v, v))
+	var before := im.duplicate() as Image
+	BlockTextures._even_edge(im, Color(0.4, 0.4, 0.4))
+	var was := absf(_strip(before, 8) - _strip(before, n - 12))
+	var now := absf(_strip(im, 8) - _strip(im, n - 12))
+	t.check(was > 0.2 and now < was * 0.7, "a turned picture's light and dark sides come closer toward its edges (%.2f, was %.2f)" % [now, was])
+	t.check(absf(im.get_pixel(20, 1).r - im.get_pixel(21, 1).r) > 0.15, "its grain stays")
+	t.check(im.get_pixel(32, 24).is_equal_approx(before.get_pixel(32, 24)), "its middle stays as drawn")
+
+
+static func _strip(im: Image, y0: int) -> float:
+	var sum := 0.0
+	for y in range(y0, y0 + 4):
+		for x in im.get_width():
+			sum += im.get_pixel(x, y).r
+	return sum / float(4 * im.get_width())
 
 
 ## The light in the shade: part sky, part even, and as bright as it was tuned.

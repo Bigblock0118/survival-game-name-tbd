@@ -342,6 +342,10 @@ void fragment() {
 	// from the next pixels' heights, and fades as the picture's pixels get
 	// smaller than the screen's.
 	float shown = 1.0 - smoothstep(0.6, 2.2, max(length(uv_dx), length(uv_dy)) * 64.0);
+	// Where the next pixel lies on another block's picture its height says
+	// nothing about the slope here.
+	vec2 block = floor(uv + 0.0001);
+	shown *= dot(abs(dFdx(block)) + abs(dFdy(block)), vec2(1.0)) > 0.5 ? 0.0 : 1.0;
 	vec3 flat_normal = NORMAL;
 	vec3 px = dFdx(VERTEX);
 	vec3 py = dFdy(VERTEX);
