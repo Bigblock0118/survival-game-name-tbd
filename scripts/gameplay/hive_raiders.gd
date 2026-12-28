@@ -159,7 +159,7 @@ static func set_upright(a: GameAuthority, pid: int, id: int, e: Dictionary) -> D
 	else:
 		msg += " and ate the brood: the colony has gone. Bait it with beeswax for a new swarm."
 	if not bool(e.get("raised", false)):
-		msg += "  Set it up on a post or a wall top, a metre off the ground, and a badger can't reach it."
+		msg += "  Set it up on a post or a wall top, %s off the ground, and a badger can't reach it." % Units.length(float(cfg().get("raised_m", 1.0)), 0)
 	a.feedback.emit(pid, msg)
 	return {"ok": true, "action": "set_upright"}
 
