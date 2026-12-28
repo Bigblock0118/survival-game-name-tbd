@@ -27,6 +27,7 @@ static func run(t) -> void:
 	if not e.is_empty():
 		_cast(t, a, s, e)
 		_mend(t, a, s, e)
+		_arsenical(t, a, s, e)
 		_window(t, a, s, e)
 		_kept(t, a, s, e)
 	_people_in(a)
@@ -204,6 +205,49 @@ static func _mend(t, a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
 	var bronze := Quality.make_stack("copper_axe", 1, [{"material": "bronze"}])
 	bronze["dur"] = 3
 	t.check(Smithies.mended_piece(bronze).is_empty(), "a copper smith doesn't take bronze")
+
+
+## Arsenical copper (question 107904): cast and mended like copper, never
+## mixed with it, keeping its arsenic.
+static func _arsenical(t, a: GameAuthority, s: Dictionary, e: Dictionary) -> void:
+	var id := int(e["id"])
+	var rec := Settlements.record(a, str(s["id"]))
+	var hard := Arsenic.metal()
+	(rec["goodwill"] as Dictionary).clear()
+	(rec.get("orders", {}) as Dictionary).clear()
+	rec["stores"] = [Quality.make_stack("salt", 3)]   # the furs of the orders before have been used up
+	t._clear_inv()
+	a.debug_give_stack(1, Quality.make_stack("copper_cake", 1))
+	t.check(Smithies.offers(a.inventory(1)).all(func(o: Dictionary) -> bool: return o["key"] == ""), "no arsenical tools are offered to someone with none of it")
+	var ingot := Quality.make_stack("copper_cake", 1, [{"material": hard}])
+	ingot["arsenic"] = 0.04
+	a.debug_give_stack(1, ingot)
+	a.debug_give_stack(1, Quality.make_stack("wolf_fur", 12))
+	_stand_by(t, a, e)
+	var both := Smithies.offers(a.inventory(1)).filter(func(o: Dictionary) -> bool: return o["what"] == "copper_axe")
+	t.check(both.size() == 2 and both[1]["key"] == hard and both[1]["ok"] and str(both[1]["note"]).contains("arsenical"), "an arsenical axe is offered beside the plain one (%s)" % str(both.map(func(o: Dictionary) -> String: return str(o["note"]))))
+	var res := a.request_smith_order(1, id, "cast", "copper_axe", "bronze", _all_goods(a, "wolf_fur"))
+	t.check(not res.get("ok", false), "the smith still casts no bronze")
+	res = a.request_smith_order(1, id, "cast", "copper_axe", hard, _all_goods(a, "wolf_fur"))
+	var out: Dictionary = Smithies.order_of(rec, 1).get("out", {})
+	t.check(res.get("ok", false) and not out.is_empty() and str(out["state"]["parts"][0]["material"]) == hard and absf(float(out.get("arsenic", 0.0)) - 0.04) < 0.0001,
+		"an arsenical axe is ordered and keeps its arsenic (%s)" % str(res))
+	if out.is_empty():
+		return
+	var left: Array = []
+	for pair in Inventory.stacks(a.inventory(1)):
+		if str(pair[1]["item"]) == "copper_cake":
+			left.append(str(pair[1]["state"]["parts"][0]["material"]))
+	t.check(left == ["copper"], "the arsenical ingot went in, the plain one stays (%s)" % str(left))
+	t.check(float(out["state"]["parts"][0]["q"]) > float(Smithies.cfg()["quality"]), "well mixed, it casts a little better than copper")
+	t.check(float(Smithies.cast_piece("copper_axe", hard, 0.08)["q"]) < float(Smithies.cast_piece("copper_axe")["q"]), "and brittle with too much arsenic")
+	(rec["orders"] as Dictionary).clear()
+	t._clear_inv()
+	var worn: Dictionary = out.duplicate(true)
+	worn["dur"] = 5
+	var back := Smithies.mended_piece(worn)
+	t.check(not back.is_empty() and str(back["state"]["parts"][0]["material"]) == hard and absf(float(back["arsenic"]) - 0.04) < 0.0001 and Durability.fraction(back) > 0.99,
+		"a worn arsenical axe is mended, still arsenical")
 
 
 ## The trade window offers the smith's work and orders it.

@@ -39,6 +39,7 @@ const UP := 24                  # blocks above the generated surface scanned
 const LAYER_MIN_CM := 2.0       # the raised layer shows from this depth (thinner snow is the block shader's white alone)
 const LAYER_FADE_M := 8.0       # the layer thins out over this before cover_far
 const LAYER_SHADER := "res://scripts/world/snow_layer.gdshader"
+const TRAIL_SHADER := "res://scripts/world/snow_trail.gdshader"
 
 var world: VoxelWorld
 var block_mat: ShaderMaterial
@@ -60,6 +61,9 @@ var _holes_shown := 0   # broken ice columns the water draws open (ThinIce)
 var snow_any := 0.0                   # the most at any height
 var layer: MeshInstance3D             # the raised snow layer near the camera
 var layer_mat: ShaderMaterial
+var trail_mat: ShaderMaterial         # the trails pressed into the layer (SnowTrailViews)
+var _grass: Array[ShaderMaterial] = []   # the tall grass, buried by deep snow
+var _grass_levels := PackedFloat32Array()   # the depths the grass was last given
 
 
 func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void:
@@ -96,20 +100,8 @@ func _init(w: VoxelWorld, blocks: ShaderMaterial, water: ShaderMaterial) -> void
 
 
 func _make_layer(t: Dictionary) -> void:
-	layer_mat = ShaderMaterial.new()
-	layer_mat.shader = load(LAYER_SHADER)
-	layer_mat.set_shader_parameter("cover", _tex)
-	layer_mat.set_shader_parameter("cover_far", WIN * 0.5 - float(STEP))
-	layer_mat.set_shader_parameter("fade_m", LAYER_FADE_M)
-	layer_mat.set_shader_parameter("min_cm", LAYER_MIN_CM)
-	layer_mat.set_shader_parameter("cool_from_m", float(t["cool_from_m"]))
-	layer_mat.set_shader_parameter("cool_per_m", float(t["c_per_m_up"]))
-	layer_mat.set_shader_parameter("cool_max_c", float(t["cool_max_c"]))
-	layer_mat.set_shader_parameter("level_c", Snow.LEVEL_C)
-	var none := PackedFloat32Array()
-	none.resize(Snow.LEVELS)
-	none.fill(0.0)
-	layer_mat.set_shader_parameter("snow_levels", none)
+	layer_mat = _layer_material(LAYER_SHADER, t)
+	trail_mat = _layer_material(TRAIL_SHADER, t)
 	layer = MeshInstance3D.new()
 	layer.name = "SnowLayer"
 	layer.mesh = layer_mesh(WIN)
@@ -120,10 +112,71 @@ func _make_layer(t: Dictionary) -> void:
 	add_child(layer)
 
 
+## A material of the raised snow: the layer itself or the trails in it.
+func _layer_material(shader: String, t: Dictionary) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load(shader)
+	mat.set_shader_parameter("cover", _tex)
+	mat.set_shader_parameter("cover_far", WIN * 0.5 - float(STEP))
+	mat.set_shader_parameter("fade_m", LAYER_FADE_M)
+	mat.set_shader_parameter("min_cm", LAYER_MIN_CM)
+	_height_params(mat, t)
+	return mat
+
+
+## The cooling with height and no snow yet (snow_height.gdshaderinc).
+static func _height_params(mat: ShaderMaterial, t: Dictionary) -> void:
+	mat.set_shader_parameter("cool_from_m", float(t["cool_from_m"]))
+	mat.set_shader_parameter("cool_per_m", float(t["c_per_m_up"]))
+	mat.set_shader_parameter("cool_max_c", float(t["cool_max_c"]))
+	mat.set_shader_parameter("level_c", Snow.LEVEL_C)
+	var none := PackedFloat32Array()
+	none.resize(Snow.LEVELS)
+	none.fill(0.0)
+	mat.set_shader_parameter("snow_levels", none)
+
+
+## Bury the tall grass drawn with `mats` (TallGrassView.materials) as the
+## snow deepens (Kyle, 2026-12-28).
+func bury_grass(mats: Array[ShaderMaterial]) -> void:
+	_grass = mats
+	_grass_levels = PackedFloat32Array()
+	for m in _grass:
+		_height_params(m, Climate.cfg("temperature"))
+		m.set_shader_parameter("grass_bury_cm", TallGrass.bury_cm())
+		m.set_shader_parameter("cover", _tex)
+		m.set_shader_parameter("cover_origin", Vector2(_origin))
+
+
+## Hand the grass the snow's depths, only when they have changed enough to
+## see: it has many materials.
+func _snow_on_grass(sn: PackedFloat32Array) -> void:
+	var same := _grass_levels.size() == sn.size()
+	for i in sn.size():
+		same = same and absf(_grass_levels[i] - sn[i]) < 0.1
+	if same:
+		return
+	_grass_levels = sn.duplicate()
+	for m in _grass:
+		m.set_shader_parameter("snow_levels", sn)
+		m.set_shader_parameter("snow_any", snow_any)
+
+
+## Has the raised layer a flat top at height `y` (m) on column (x, z), as far
+## as the shown cover map knows? A trail is only drawn where it has.
+func has_layer(x: int, z: int, y: float) -> bool:
+	var c := Vector2i(x, z) - _origin
+	if not layer.visible or c.x < 0 or c.y < 0 or c.x >= WIN or c.y >= WIN:
+		return false
+	var cv := _img.get_pixel(c.x, c.y)
+	return cv.b < 0.5 and absf(cv.r - y) < 0.1
+
+
 ## The layer's mesh: `n` by `n` one-metre columns, each a top and four sides.
 ## UV is the column (cover map texel), UV2.x 1 on a top edge and 0 on a
-## side's foot, which the shader puts at the column's top.
-static func layer_mesh(n: int) -> ArrayMesh:
+## side's foot, which the shader puts at the column's top. `size` is a
+## column's width in metres (a trail's cells are smaller, SnowTrailViews).
+static func layer_mesh(n: int, size := 1.0) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -141,7 +194,7 @@ static func layer_mesh(n: int) -> ArrayMesh:
 			var cell := Vector2(x, z)
 			var b := verts.size()
 			for c in [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(0, 0, 1)]:
-				verts.append(o + c)
+				verts.append((o + c) * size)
 				norms.append(Vector3.UP)
 				uvs.append(cell)
 				uv2s.append(Vector2(1, 0))
@@ -151,7 +204,7 @@ static func layer_mesh(n: int) -> ArrayMesh:
 				var a: Vector3 = o + sd[0]
 				var e: Vector3 = o + sd[1]
 				for v in [[a, 1.0], [e, 1.0], [e, 0.0], [a, 0.0]]:
-					verts.append(v[0])
+					verts.append((v[0] as Vector3) * size)
 					norms.append(sd[2])
 					uvs.append(cell)
 					uv2s.append(Vector2(v[1], 0))
@@ -180,6 +233,9 @@ func _set_origin(o: Vector2i) -> void:
 	if layer != null:
 		layer.position = Vector3(o.x, 0.0, o.y)
 		layer_mat.set_shader_parameter("cover_origin", Vector2(o))
+		trail_mat.set_shader_parameter("cover_origin", Vector2(o))
+	for m in _grass:
+		m.set_shader_parameter("cover_origin", Vector2(o))
 
 
 ## Each frame from main.
@@ -197,8 +253,10 @@ func update(hours: float, cam: Vector3) -> void:
 	block_mat.set_shader_parameter("snow_levels", sn)
 	block_mat.set_shader_parameter("snow_any", snow_any)
 	block_mat.set_shader_parameter("cover_centre", Vector2(cam.x, cam.z))
-	layer_mat.set_shader_parameter("snow_levels", sn)
-	layer_mat.set_shader_parameter("cover_centre", Vector2(cam.x, cam.z))
+	for m: ShaderMaterial in [layer_mat, trail_mat]:
+		m.set_shader_parameter("snow_levels", sn)
+		m.set_shader_parameter("cover_centre", Vector2(cam.x, cam.z))
+	_snow_on_grass(sn)
 	layer.visible = snow_any >= LAYER_MIN_CM and _shown_edit >= 0
 	water_mat.set_shader_parameter("snow_levels", sn)
 	water_mat.set_shader_parameter("ice_levels", ic)

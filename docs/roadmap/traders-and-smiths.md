@@ -17,6 +17,7 @@ Already decided, and kept to here:
 - A specialist such as a smith can join a band that players keep supplied (Block, question 2269).
 - **Which camps get a smith (decided by Block, question 107001, 2026-12-28):** once a player has smelted copper, one band camp about 500 to 1,000 blocks away gains a smithy, and any other band kept supplied through winters can draw a smith.
 - **What the smith makes and mends (decided by Block, question 107002, 2026-12-28):** any copper tool players can cast, without needing the mould; mending makes a worn tool new and lifts a poor one to the smith's own good quality.
+- **The smith works arsenical copper too (decided by Block, question 107904, 2026-12-28):** mending and casting, keeping its arsenic ([arsenical copper](arsenical-copper.md)).
 - **What the smith charges (decided by Block, question 107003, 2026-12-28):** the player brings the copper for the piece and pays for the hours of work in goods on the trade window's balance bar, with good standing making it cheaper.
 - New art is shown to Block as pictures before it goes in.
 

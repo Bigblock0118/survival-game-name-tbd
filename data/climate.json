@@ -275,6 +275,19 @@
 		"dry_per_c": 0.06,
 		"dry_max_add": 1.0
 	},
+	"snow_trail": {
+		"_about": "Trails pressed into deep snow (Kyle, 2026-12-28: 'maybe we should leave a trail in the snow'; SnowTrails). Snow from from_cm deep takes a path width_m wide. The first walk presses it down by 'first' of the snow's depth, each walk along it again by 'again' more, to at most 'most'. Every centimetre of new snow fills it by new_snow_fill, since it falls into the path as well as beside it, and fill_cm_per_h more settles and drifts in every game hour. sink: how much of that a light animal presses (1 for any not named). max: trodden columns kept, the oldest dropped.",
+		"from_cm": 5.0,
+		"first": 0.5,
+		"again": 0.1,
+		"most": 0.85,
+		"width_m": 0.62,
+		"fill_cm_per_h": 0.15,
+		"new_snow_fill": 0.5,
+		"max": 6000,
+		"sink": {"hare": 0.2, "grouse": 0.15, "capercaillie": 0.25, "duck": 0.3, "goose": 0.4, "eider": 0.3, "gull": 0.2, "puffin": 0.2, "lynx": 0.4, "fox": 0.5, "eurasian_otter": 0.6, "wolf": 0.8}
+	},
+
 	"winter": {
 		"_about": "Lying snow and ice (Block, question 200; first draft). Worked out hour by hour from the weather and air temperature since the last midsummer (no snow or ice then), per degree of latitude, so nothing is saved and co-op clients agree. Snow: snow falling (air below weather.snow_below_c) adds snow_cm_per_h times the intensity; above freezing it melts melt_cm_per_deg_h per degree, and rain on it melts rain_melt_cm_per_h more at full intensity; never deeper than max_cm. It lies only where nothing covers overhead. Walking in it costs walk_cut_per_cm of your speed per cm, at most walk_cut_max; it shows (and counts for dragging, show_cm) from show_cm. Water: still water cools toward the air (never below 0) by water_cool_per_h of the gap each hour; once it is at 0, the air below freezing and the air's mean over about freeze_spell_h below freeze_spell_c (a cold spell, not one frosty night; Kyle, 2026-12-23: ice mostly in winter), ice grows by freeze_k times the frost (degrees below 0) divided by the ice's thickness in cm (ice insulates the water under it, Stefan's law), and melts thaw_cm_per_deg_h per degree above freezing, sun_melt_cm_per_h at full sun (the day's light times the season's sun height: weak in winter, strong from spring) and ice_rain_melt_cm_per_h in full rain. Deep water (from deep_m metres; a lake's middle) cools by deep_cool_per_h instead, so it freezes about a week after shallow water (to shallow_m: ponds, lake edges); between the two the ice is blended by depth. Running water freezes less: the ice is thinner in proportion to the current up to open_mps, where it stays open. Ice from walk_cm holds a person. The ground counts as frozen (for dragging) once still water has frozen_ground_cm of ice. Fish traps in frozen water catch nothing and lose trap_wear_per_frozen_h of their quality each frozen hour (Block, question 126), at most trap_wear_max.",
 		"snow_cm_per_h": 1.5,

@@ -812,6 +812,7 @@ func tick(delta: float) -> void:
 	Mining.step(self)   # roofs that were warned come down (Block, question 600)
 	t = FrameTimes.lap("tick: water flow, dams, mining", t)
 	FloatingItems.step_all(self)
+	Smithing.step(self)   # metal heating in fires, and its glow (Block, 2026-12-28)
 	Maps.step_live(self)
 	ProspectFinds.step(self)   # finds shown to companions beside you (Block, question 95504)
 	Seines.step_all(self)   # held seine ends follow their haulers (Kyle, 2026-12-24)

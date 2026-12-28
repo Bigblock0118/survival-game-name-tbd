@@ -282,7 +282,7 @@ static func refuse(inv: Dictionary, addr: String, st: Dictionary) -> String:
 ## across trees and tiers when equally dry (Bundles). Food of very different freshness
 ## merges only by hand (Inventory.add checks Spoilage.close).
 static func same_kind(a: Dictionary, b: Dictionary) -> bool:
-	if a["item"] != b["item"] or a.has("contents") or b.has("contents") or a.has("dur") or b.has("dur"):
+	if a["item"] != b["item"] or a.has("contents") or b.has("contents") or a.has("dur") or b.has("dur") or a.has("smith") or b.has("smith"):
 		return false
 	if Bundles.is_bundle(a) and Bundles.is_bundle(b):
 		return Bundles.same(a, b)   # sticks of any tree, as dry (Bundles; Block, Q820)
