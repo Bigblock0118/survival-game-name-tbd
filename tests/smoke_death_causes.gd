@@ -48,7 +48,7 @@ static func run(t: SceneTree) -> void:
 					FoodPoisoning.start(v, kind, 1.0)
 					FoodPoisoning.courses(v)[0]["t"] = FoodPoisoning.kind_cfg(kind)["onset_h"]
 					v[FireBurns.MARK] = true   # an earlier nonfatal burn must not mask the poison
-				for event in Survival.step(v, Survival.STEP_HOURS, ctx):
+				for event: Dictionary in Survival.step(v, Survival.STEP_HOURS, ctx):
 					if event["kind"] == "death":
 						PlayerSurvival.die(a, 1, event["cause"])
 		var screen := DeathScreen.texts({"cause": deaths[0] if not deaths.is_empty() else ""})
