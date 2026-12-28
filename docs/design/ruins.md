@@ -1,6 +1,6 @@
 # Stone Age ruins (current design)
 
-Decided by Block (question 95506 (a), 2026-12-27: all three kinds; plan idea 4 in `docs/roadmap/mod-inspired-features.md`); first draft on branch `claude/project-thread-j7wxtg` (pull request 957); how rare they are is question 95507 (as built until a playtest); open questions 95701 to 95704 (`docs/questions/q95700-stone-age-ruins.md`).
+Decided by Block (question 95506 (a), 2026-12-27: all three kinds; plan idea 4 in `docs/roadmap/mod-inspired-features.md`); first draft on main (pull request 957; Block said yes to merging it, 2026-12-27); how rare they are is question 95507 (as built until a playtest); open questions 95701 to 95704 (`docs/questions/q95700-stone-age-ruins.md`).
 
 - `Ruins` (`scripts/world/ruins.gd`; numbers, loot and texts in `data/discovery.json` "ruins") leaves rare places earlier people built, as a reason to cross the larger world.
   No tech unlock and no fight: the reward is knowledge, a find and a landmark.

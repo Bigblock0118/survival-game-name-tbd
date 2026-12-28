@@ -13,7 +13,7 @@ Pull request 957, branch `claude/project-thread-j7wxtg`, thread "Add Stone Age r
 
 ## Save version
 
-Raised to the next number after main's (written in the last merge of main before the pull request is marked ready): ruins change what the seed generates beyond the first map, and a region built and saved before this would hold ruin blocks without their goods.
+Raised from 102 to 103 (main's next number after bog iron, pull request 995): ruins change what the seed generates beyond the first map, and a region built and saved before this would hold ruin blocks without their goods.
 The generation fingerprint covers only the first 1024 m, which has no ruins, so only its version line changes.
 
 ## Measured
@@ -23,4 +23,4 @@ Layout previews from that seed: `previews/ruins/ruins_layout_v1.png` in the proj
 
 ## Where to look in the test world
 
-In seed 20261215 (the smoke test's seed), with the deep sea's lifted land (save version 95 on main), the nearest ruins to the start are: a burial mound at x -370, z 232; a hut ring at x -735, z 451; standing stones at x -1350, z 44, at x 67, z 1880 and at x -398, z 1978; a hut ring at x 1485, z 1577.
+In seed 20261215 (the smoke test's seed), with the deep sea's lifted land (save version 95 on main when measured), the nearest ruins to the start are: a burial mound at x -370, z 232; a hut ring at x -735, z 451; standing stones at x -1350, z 44, at x 67, z 1880 and at x -398, z 1978; a hut ring at x 1485, z 1577.
