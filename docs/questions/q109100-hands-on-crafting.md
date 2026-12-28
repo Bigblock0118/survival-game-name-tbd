@@ -14,6 +14,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 109102. **What should happen when you make the same thing many times?**
       Options: (a) **practice makes each stroke do more**: as the skill grows a stroke covers two or three spots, so the tenth stake is quick but still made by hand; (b) every one is worked in full, always; (c) **once you have made one well, holding the button does the rest** at a plain, middling quality, and working it by hand gives better.
       Recommended: (a).
+      **Answered by Block (2026-12-28, on a card): (a), "Practice makes strokes do more": as the skill grows one stroke covers two or three places, so the tenth stake is quick but still made by hand.**
 
 109103. **What should happen when you work a piece badly?**
       Knapping and carving outlines can already be ruined, and stay as they are.

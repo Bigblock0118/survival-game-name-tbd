@@ -10,10 +10,11 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 ## Status
 
 - **Decided (Block, 2026-12-28, on a card, question 109101):** a piece is worked by aiming at the places that need work and sweeping over them; each one changes as it is worked, in the same time as now.
+- **Decided (Block, 2026-12-28, on a card, question 109102):** as a skill grows, one stroke covers two or three places, so making the same thing again is quick but still done by hand.
 - Nothing is built yet; slice 1 (below) is being built on branch `claude/project-thread-pldxbi` (pull request 1091).
 - The rest under "Proposed" is not decided.
 - The choices that shape it are questions 109101 to 109104 in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
-- Next step: slice 1, then a test build for Block; questions 109102 to 109104 are open.
+- Next step: slice 1, then a test build for Block; questions 109103 and 109104 are open.
 
 ## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
 
