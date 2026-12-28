@@ -1,0 +1,15 @@
+{
+	"_about": "Crab apple jam and cherry jam (Block, question 4101 (a)).",
+	"items": {
+		"crab_apple_jam": {"name": "Crab apple jam", "category": "food", "weight": 0.12, "stack": 32,
+			"_about": "Crab apple mash boiled down with honey (Block, question 4101 (a): jam that keeps). Honey preserves it for months.",
+			"food": {"kcal": 220, "carbs": 50, "greens": 2, "water": 4, "bulk": 8},
+			"spoil": {"keeps_h": 4320, "rots_h": 720},
+			"look": {"shape": "pile", "color": [0.76, 0.56, 0.2]}},
+		"cherry_jam": {"name": "Cherry jam", "category": "food", "weight": 0.12, "stack": 32,
+			"_about": "Cherry mash boiled down with honey (Block, question 4101 (a): jam that keeps). Honey preserves it for months.",
+			"food": {"kcal": 220, "carbs": 50, "greens": 2, "water": 4, "bulk": 8},
+			"spoil": {"keeps_h": 4320, "rots_h": 720},
+			"look": {"shape": "pile", "color": [0.48, 0.08, 0.14]}}
+	}
+}
