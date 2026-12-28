@@ -141,7 +141,7 @@ static func _add_part(mesh: Mesh, src: Material, xf: Transform3D, groups: Dictio
 ## Whether a part's material is a flat colour (no texture): a plain
 ## StandardMaterial3D, or the textured shader with no texture layer.
 static func is_flat(src: Material) -> bool:
-	return not src is ShaderMaterial or float((src as ShaderMaterial).get_shader_parameter("layer")) < 0.0
+	return AnimalModels.is_glass(src) or not src is ShaderMaterial or float((src as ShaderMaterial).get_shader_parameter("layer")) < 0.0
 
 
 ## What a part's vertices carry in CUSTOM2 for the shared material: a
@@ -151,7 +151,9 @@ static func is_flat(src: Material) -> bool:
 static func vertex_colour(src: Material) -> Color:
 	var c := Color.WHITE
 	var rough := 1.0
-	if src is StandardMaterial3D:
+	if AnimalModels.is_glass(src):
+		pass   # its own material carries its colour (far_material)
+	elif src is StandardMaterial3D:
 		c = (src as StandardMaterial3D).albedo_color
 		rough = (src as StandardMaterial3D).roughness
 	elif src is ShaderMaterial:
@@ -167,6 +169,8 @@ static func vertex_colour(src: Material) -> Color:
 ## every flat colour, and one per texture layer and repeat (the parts' tints
 ## ride on the vertices, `vertex_colour`), all on the baked shader.
 static func far_material(src: Material) -> Material:
+	if AnimalModels.is_glass(src):
+		return src   # a jellyfish stays see-through and fades by the water over it
 	var cache := _cache()
 	var ck := "flat"
 	var s: ShaderMaterial = null

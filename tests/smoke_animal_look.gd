@@ -10,7 +10,7 @@ static func _layers(n: Node) -> Dictionary:
 	var out := {}
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var m := (c as MeshInstance3D).material_override
-		if m is ShaderMaterial:
+		if m is ShaderMaterial and not AnimalModels.is_glass(m):   # a jellyfish's clear parts have no texture layer
 			out[int((m as ShaderMaterial).get_shader_parameter("layer"))] = true
 	return out
 
