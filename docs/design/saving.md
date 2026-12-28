@@ -1,0 +1,12 @@
+# Saving and loading (current design)
+
+This is how the game works right now: an early draft that may change.
+When a save's version changes, see [save versions](save-versions.md).
+
+- A save is written beside the old one and swapped in only once it is whole (`SaveSystem.save_game`): `SaveCheck.written_whole` reads the file's own list of block lengths after it is closed, since a compressed file is only written then and a full disk showed no error before (2026-12-28).
+- A load looks at the whole save first (`SaveCheck.refusal`, in `SaveSystem.apply_snapshot`): a missing or broken part is refused before the land, the things or the players change.
+  It looks at the shape only: chunks, things with their id, kind and place, players with their place, vitals and what they carry.
+- A load into the running game (F9) drops what the game remembers but never saves (`LoadReset`, from `GameAuthority.from_save`): hand lines, a wolf pack's plan, a minute of fire spread, the tide each player last saw.
+  A new authority meta that holds something about players, things or hours goes in `LoadReset.keys`, unless its own `from_save` drops it.
+  `VoxelWorld.edit_count` goes up by one, so everything kept while no block changes (cellars, shelters, pens) looks again.
+- The save's other players wait aside (`NetSync.park_absent`) after every load, and the unlock lines start afresh.
