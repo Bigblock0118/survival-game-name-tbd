@@ -15,13 +15,13 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (b) Change some now (say which).
 4101. **Should crab apple and cherry juice take honey for mead, and the mash make jam, like berries?**
       **Answered (Block, 2026-12-24, on a card): (a), both, by the berry rules. First draft on main (pull request 1016).**
-      As built neither does: honey stirred into them does nothing, and there is no fruit jam.
+      As built on main (pull request 1016): honey stirred into crab apple or cherry juice turns it into must that ferments into fruit mead, and their mash cooks with honey, honeycomb or birch syrup into fruit jam, by the berry rules.
       Options:
       (a) Both, by the berry rules: honeyed juice ferments into a fruit mead, mash and honey cook into jam (recommended: data only, and it rounds the fruit out).
       (b) Leave them as built.
 4102. **What should the press's leftovers do?**
       **Answered (Block, 2026-12-24, on a card): (a), kept goats and sheep also eat apple pomace, as they eat linseed cake. First draft on main (pull request 1016).**
-      As built apple pomace is a little food and compost; cherry skins and stones are compost and paint a dark red mark like berry pulp.
+      As built on main (pull request 1016): apple pomace is a little food, compost, and feed for kept goats and sheep (portion 0.5, like linseed cake); cherry skins and stones are compost and paint a dark red mark like berry pulp.
       Options:
       (a) Also let kept goats and sheep eat apple pomace, as they eat linseed cake (recommended: farmers fed pomace to stock).
       (b) As built.

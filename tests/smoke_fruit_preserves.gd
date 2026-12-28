@@ -23,6 +23,7 @@ static func _test_mead(t) -> void:
 	if site == Vector3i(-1, -1, -1):
 		return
 	var saved_pos: Vector3 = a.players[1]["pos"]
+	var saved_frozen := a.survival_frozen
 	a.survival_frozen = true
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
 	for pair in [["crab_apple_juice", "crab_apple_must", "crab_apple_mead"], ["cherry_juice", "cherry_must", "cherry_mead"]]:
@@ -49,13 +50,13 @@ static func _test_mead(t) -> void:
 		t.check(sr.get("ok", false) and Liquids.kind(jent["stack"]) == must,
 			"%s sweetened into %s (%s)" % [juice, must, Liquids.kind(jent["stack"])])
 		var fh := float(Liquids.defs()[must]["ferment_h"])
-		a.clock.hours += fh + 1.0
-		Juicing.ferment(jent["stack"], a.clock.hours)
+		Juicing.ferment(jent["stack"], a.clock.hours + fh + 1.0)
 		t.check(Liquids.kind(jent["stack"]) == mead,
 			"%s fermented into %s (%s)" % [must, mead, Liquids.kind(jent["stack"])])
 		a.entities.remove(jid)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
+	a.survival_frozen = saved_frozen
 
 
 static func _test_jam(t) -> void:
@@ -64,6 +65,7 @@ static func _test_jam(t) -> void:
 	if site == Vector3i(-1, -1, -1):
 		return
 	var saved_pos: Vector3 = a.players[1]["pos"]
+	var saved_frozen := a.survival_frozen
 	a.survival_frozen = true
 	t._stand(Vector3(site.x + 0.5, site.y + 1, site.z + 2.5))
 	var was: int = a.world.get_block(site.x, site.y, site.z)
@@ -72,7 +74,7 @@ static func _test_jam(t) -> void:
 	var fire_pos := Vector3(site.x + 1.5, site.y + 1, site.z + 0.5)
 	var fid := a.entities.add({"type": "fire", "pos": fire_pos, "stage": "fuel", "stage_h": 0.0,
 		"lay": [], "tinder": {}, "cook": [], "burn_h": 6.0, "heat_v": 0.0, "ash": 0.0, "drill": 0})
-	for pair in [["crab_apple_mash", "crab_apple_jam"], ["cherry_mash", "cherry_jam"]]:
+	for pair in [["berry_mash", "berry_jam"], ["crab_apple_mash", "crab_apple_jam"], ["cherry_mash", "cherry_jam"]]:
 		var mash := str(pair[0])
 		var jam := str(pair[1])
 		t._clear_inv()
@@ -99,6 +101,7 @@ static func _test_jam(t) -> void:
 	a.world.set_block(site.x, site.y, site.z, was)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
+	a.survival_frozen = saved_frozen
 
 
 static func _test_pomace(t) -> void:

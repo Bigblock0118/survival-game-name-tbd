@@ -2,7 +2,7 @@
 
 Recolours only the jam pixels of `berry_jam.png` / `elderberry_jam.png` so the
 clay jar and tied cloth cover match the existing jam icons, exports matching
-ground models to `assets/models/voxel_items.json`, and optionally writes a
+ground models to `assets/models/voxel_items_fruit_preserves.json`, and optionally writes a
 side-by-side preview sheet (pure Python stdlib, no Pillow required).
 
 usage (from the repository root):
@@ -15,7 +15,7 @@ import sys
 import zlib
 
 ICON_DIR = "assets/textures/items"
-BOX_FILE = "assets/models/voxel_items.json"
+BOX_FILE = "assets/models/voxel_items_fruit_preserves.json"
 
 CLAY = [(176, 124, 84), (158, 108, 72), (192, 140, 96)]
 CLOTH = [(226, 214, 186), (210, 198, 170)]
@@ -159,13 +159,11 @@ def main():
     write_png_rgba(os.path.join(ICON_DIR, "crab_apple_jam.png"), w, h, crab)
     write_png_rgba(os.path.join(ICON_DIR, "cherry_jam.png"), w, h, cherry)
 
-    with open(BOX_FILE, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    data["crab_apple_jam"] = finish(jar(CRAB_APPLE))
-    data["cherry_jam"] = finish(jar(CHERRY))
-    out = {"_about": data.pop("_about")}
-    for k in sorted(data):
-        out[k] = data[k]
+    out = {
+        "_about": "Ground models for crab apple jam and cherry jam, matching their inventory icons (tools/items/fruit_preserves_art.py). Merged over voxel_items.json by VoxelItems.",
+        "cherry_jam": finish(jar(CHERRY)),
+        "crab_apple_jam": finish(jar(CRAB_APPLE)),
+    }
     with open(BOX_FILE, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=None, separators=(",", ":"))
 
