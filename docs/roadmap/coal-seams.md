@@ -2,7 +2,7 @@
 
 Asked for by Block (2026-12-28), one of three things he picked to work on next: "Coal seams: the game has no coal yet."
 Block's answer to question 288 (2026-12-18) already put coal with iron ("each with its own system: ... coal with iron"), and Kyle's suggestion list (`kyle-next-suggestions.md`) held coal back until Block's iron work landed; the bloomery and the forge are now on main, so coal is built now.
-Started 2026-12-28 on branch `claude/project-thread-ne6qnl` (draft pull request, see below); nothing is built until Block answers its questions.
+Started 2026-12-28 on branch `claude/project-thread-ne6qnl` (draft pull request 1006); nothing is built until Block answers its questions.
 
 ## What is there today
 
@@ -19,4 +19,4 @@ Started 2026-12-28 on branch `claude/project-thread-ne6qnl` (draft pull request,
 
 ## Open questions
 
-Asked on cards in the project thread; recorded in `docs/questions/` once the draft pull request has its number.
+Questions 100601 to 100603 in `docs/questions/q100600-coal-seams.md` (where coal lies, how it is found and dug, what it is for), asked on cards 2026-12-28.
