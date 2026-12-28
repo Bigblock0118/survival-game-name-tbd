@@ -52,7 +52,7 @@ Guide       G: field guide (recipes, materials, how things work),
             Ctrl+F or / searches it
 Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
-Goals       Tab: "Current goals" under Surroundings (click to fold)
+Goals       Tab: "Current goals" (click to fold)
 Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
 Bug report  F8 or Esc → Report a bug...: saved on this computer
             only, to share if you like

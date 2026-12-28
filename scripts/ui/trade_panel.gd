@@ -281,6 +281,8 @@ func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 			continue
 		var nd := Settlements.need(rec, Settlements.kind_of_stack(st), h)
 		var note := "they need this" if nd >= 1.2 else ("they have plenty" if nd < 0.6 else "")
+		if StackState.filled(st):
+			note = "empty it first"   # they'd trade for the vessel alone (Settlements.given)
 		var key := Storage.selection_key(st)
 		_row(_mine, st, left, note, func(n: int) -> void: _choose(_give, addr, key, n))
 	if Smithies.is_smith(authority.entities.get_entity(person_id)):
