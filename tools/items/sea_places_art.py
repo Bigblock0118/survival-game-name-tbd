@@ -4,7 +4,7 @@ and swans").
 
 - Voxel models of what grows on a boulder reef (plant.<species>_mature_<n>):
   snakelocks anemones, sea sponges (yellow branching and orange crusts) and
-  pink sea fans, merged into assets/models/voxel_plants.json (one entry a
+  pink sea fans, each with a lighter copy for further off (`_lod1`), merged into assets/models/voxel_plants.json (one entry a
   line; every other entry kept). Their far sprites come from
   tools/plants/far_sprites.py afterwards.
 - Box models of the items lying on the ground, merged into
@@ -202,6 +202,28 @@ def sponge_item(seed):
 PLANT_MODELS = {"anemones": anemones, "sea_sponges": sea_sponges, "sea_fans": sea_fans}
 
 
+def lighter(entry):
+    """The same stand in cells twice as large, for looking at from further off
+    than about 14 m (the "far" list in data/textures/sea_places.json): a cell
+    where at least 2 of its 8 small ones are filled, in their mean colour, so
+    tentacles and fans stay open. About a quarter of the triangles."""
+    big = {}
+    for x, y, z, *col in entry["c"]:
+        big.setdefault((x // 2, y // 2, z // 2), []).append(col)
+    cells = [[*k, *(round(sum(c[i] for c in cs) / len(cs)) for i in range(3))] for k, cs in sorted(big.items()) if len(cs) >= 2]
+    return {"v": entry["v"] * 2, "o": entry["o"], "c": cells}
+
+
+def plant_models():
+    out = {}
+    for sp, fn in PLANT_MODELS.items():
+        for var in (1, 2):
+            key = "plant.%s_mature_%d" % (sp, var)
+            out[key] = fn("mature", var).entry()
+            out[key + "_lod1"] = lighter(out[key])
+    return out
+
+
 def items():
     return {"anemones_raw": anemones_item(False, 61), "anemones_cooked": anemones_item(True, 62), "sea_sponge": sponge_item(63)}
 
@@ -231,7 +253,7 @@ def coat(sp):
 
 
 def write():
-    merge(PLANTS, {"plant.%s_mature_%d" % (sp, var): fn("mature", var).entry() for sp, fn in PLANT_MODELS.items() for var in (1, 2)},
+    merge(PLANTS, plant_models(),
           ["plant.%s_" % sp for sp in PLANT_MODELS])
     it = items()
     merge(SEA, it)

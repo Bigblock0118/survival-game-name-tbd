@@ -206,11 +206,15 @@ static func _boulders(t, a: GameAuthority, w: VoxelWorld, reef: Vector2) -> void
 			if VoxelDefs.harvest_class(w.gen.gen_ground(x, h, z)) == VoxelDefs.CLASS_STONE:
 				rock += 1
 	t.check(cols > 200 and rock * 20 >= cols * 19, "a boulder reef is bare rock (%d of %d)" % [rock, cols])
-	t.check(tall >= 2.0 and least >= 2.0, "its boulders stand tall but under the lowest tide (%.0f m, %.0f m of water over the top)" % [tall, least])
+	t.check(tall >= 2.0 and least >= 3.0, "its boulders stand tall but under the lowest tide (%.0f m, %.0f m of water over the top)" % [tall, least])
+	var low_tide := 0.0
+	for i in 2000:
+		low_tide = minf(low_tide, Sea.tide_m(i * 0.37))
 	var grows := {}
 	var kelp := 0
 	var walls := 0
 	var loose := 0
+	var shallow := INF   # the least water over the foot of a stand, at the lowest tide
 	for g in w.generated_entities:
 		var d: Dictionary = g
 		if str(d.get("type", "")) != "plant":
@@ -219,6 +223,8 @@ static func _boulders(t, a: GameAuthority, w: VoxelWorld, reef: Vector2) -> void
 		if Vector2(p.x, p.z).distance_to(reef) < 60.0 and SeaBiomes.in_boulders(p.x, p.z, -Basins.sea_dist_at(p.x, p.z, seed), seed):
 			grows[d["species"]] = int(grows.get(d["species"], 0)) + 1
 			kelp += int(d["species"] == "kelp")
+			if str(d["species"]) in ["anemones", "sea_sponges", "sea_fans"]:
+				shallow = minf(shallow, Basins.SEA_LEVEL + 1.0 + low_tide - p.y)
 			if d.has("wall"):
 				walls += 1
 				var on := p - PlantPlacement.WALL_OUT[int(d["wall"])] * 0.5
@@ -226,6 +232,7 @@ static func _boulders(t, a: GameAuthority, w: VoxelWorld, reef: Vector2) -> void
 	t.check(int(grows.get("anemones", 0)) > 10 and int(grows.get("sea_sponges", 0)) > 5 and int(grows.get("sea_fans", 0)) > 5,
 		"anemones, sponges and sea fans cover it (%s)" % grows)
 	t.check(walls > 10 and loose == 0, "on the boulders' sides as well as their tops (%d, %d with no rock behind)" % [walls, loose])
+	t.check(low_tide < -1.5 and shallow >= 0.95, "and at the lowest tide none of it stands out of the water (%.1f m over the highest foot, a sea fan is 0.7 m)" % shallow)
 	var up := PlantPlacement.wall_basis({"wall": 1}) * Vector3.UP
 	t.check(up.is_equal_approx(Vector3.LEFT) and PlantPlacement.wall_basis({}) == Basis.IDENTITY, "a stand on a side grows straight out from it")
 	t.check(kelp <= 2, "and kelp leaves it to them (%d)" % kelp)
