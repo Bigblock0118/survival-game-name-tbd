@@ -1,4 +1,4 @@
-# Draft animals (`Leading`, `Packs`, `Draft`)
+# Draft animals (`Leading`, `Packs`, `Draft`, `Carts`)
 
 This is how the game works right now: an early draft that may change.
 When a branch changes this system, it updates this file in the same pull request.
@@ -28,8 +28,18 @@ The herd itself is in [cattle](cattle.md).
   `Haulers.drag_to` slides the sledge after the ox, and `Haulers.pull_mult` slows the ox by its load and the ground, with the ox's own numbers from the hauler's `haul.ox`: `max_kg` 600 against a person's 220.
   The leader is slowed to the ox's pace once it is `taut_m` behind (`Draft.leader_mult`).
   When either of the pair is removed, `EntityManager.remove` lets the other loose (`Draft.on_removed`).
-- **For later loads:** a cart, a plough or the horse whim is hitched the same way once its `haul` has an `ox` part, or by setting the same two ids.
+- **The ox cart** (`Carts`; Block, 2026-12-28: "Bronze, carts: oxen pull them, so roads become worth building"):
+  - Its bed (`cart_bed`, with its axle and shafts) is set down as storage, and a `cart_wheel` is right-clicked on for each side, so a cart is put together where it stands, as question 109104 asks of big things.
+    The wheels are kept as stacks in the entity's `wheels`.
+  - A pair of wheels takes a bronze or iron bar for the pins and a saw for the round boards, which makes it bronze age.
+  - Only a yoked ox pulls it (`Carts.hitch_refusal`), and only with both wheels on; the ox stands between the shafts (`shafts` on the animal, so no rope traces are drawn).
+  - Hold E takes the wheels off one at a time once it is empty and unhitched, then the bed; it can't be picked up with its wheels on.
+  - The ground sets its pace (`Carts.ground_at`, the item's `haul.ground`): full pace on a "road", which is a trail worn to packed earth, tamped earth or gravel, paving, slabs, planks or brick; half on open grass; least in mud, peat and bog.
+    Rain that leaves the ground wetter than `wet_from` slows it off the road only, and frozen ground carries it better than soft ground.
+  - A step of more than `step_m` up or down, so a whole block but not a half, stops the cart and the ox with it, and tells the leader once (`Draft.follow`, `Haulers.drag_to` returning false).
+  - Drawn by `CartModels` from `assets/models/cart_models.json`; `CartRoll` turns the wheels as far as it has rolled.
+- **For later loads:** a plough or the horse whim is hitched the same way once its `haul` has an `ox` part, or by setting the same two ids.
 - **Co-op:** everything goes through `request_place`, `request_interact`, `request_take_up`, `request_drag` and `request_lift_down`, which clients already forward, and the walking runs on the host.
 - **Saves:** plain fields on the animal and the hauler, so no save version change.
 - **Keys:** a moulting sheep is plucked before E leads it, unless it is already on your rope; the target box says what E, hold E and right click do, milking included.
-- Numbers: `data/animals.json` "husbandry" "leading", `data/items.json` `plank_sledge`.
+- Numbers: `data/animals.json` "husbandry" "leading", `data/items.json` `plank_sledge`, `data/items/ox_cart.json`.

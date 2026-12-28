@@ -1351,6 +1351,15 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for it in Leading.GEAR:
 		if not items.has(it):
 			errors.append("animals.json husbandry leading: the '%s' item is missing" % it)
+	for it in items:
+		var ct: Dictionary = (items[it] as Dictionary).get("container", {}).get("haul", {}).get("cart", {})
+		if ct.is_empty():
+			continue
+		if not items.has(Carts.WHEEL) or float(ct.get("step_m", 0.0)) <= 0.0 or int(ct.get("wheels", 0)) <= 0:
+			errors.append("%s haul cart: needs a '%s' item, and wheels and step_m above 0" % [it, Carts.WHEEL])
+		for b in (ct.get("road", []) as Array) + (ct.get("mud", []) as Array):
+			if BlockRegistry.id(str(b)) < 0:
+				errors.append("%s haul cart: unknown block '%s'" % [it, b])
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):
