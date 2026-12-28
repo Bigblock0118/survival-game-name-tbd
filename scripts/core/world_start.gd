@@ -183,6 +183,13 @@ static func surroundings(m: Node) -> void:
 	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
 	bee_nests.setup(authority, player)
 	pausable(m, bee_nests)
+	var thrown := ThrownViews.new()   # a spear or throwing stick on its way (ThrowWindup)
+	thrown.setup(authority, player, m.views)
+	pausable(m, thrown)
+	m.thrown_views = thrown
+	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
+		if method == "request_throw":
+			thrown.show_throw(player.player_id, res))   # a client's own comes with the host's answer (main)
 	var harpoon_lines := HarpoonLineViews.new()   # a harpoon's line out to the animal fast on it (HarpoonLines)
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
