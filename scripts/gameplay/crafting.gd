@@ -221,6 +221,8 @@ static func edge_category(tool_id: String) -> String:
 
 static func tool_word(r: Dictionary) -> String:
 	if str(r.get("edge", "")) == "metal":
+		if str(r.get("form", "")) == "chisel":
+			return "a copper chisel"   # the timber frame's joints
 		if str(r.get("tool", "")) == "carve":
 			return "a copper knife or chisel"   # the juice press's screw thread
 		return "a copper adze" if str(r.get("form", "")) == "adze" else "a copper adze or axe"

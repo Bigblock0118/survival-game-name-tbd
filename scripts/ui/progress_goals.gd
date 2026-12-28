@@ -22,6 +22,7 @@ const GOALS := [
 	["copper", "Find copper"],
 	["charcoal", "Make charcoal"],
 	["casting", "Cast a copper tool"],
+	["timber_house", "Raise a timber house with a copper chisel"],
 	["tin", "Find tin on a granite moor"],
 	["furnace", "Smelt tin in a shaft furnace"],
 	["bronze", "Cast a bronze tool"],
@@ -84,6 +85,8 @@ func observe(f: Dictionary) -> void:
 			done["snare"] = true
 	if bool(f.get("dressed", false)):
 		done["clothes"] = true
+	if bool(f.get("timber_house", false)):
+		done["timber_house"] = true
 	var steps := ProgressHints.done_steps(f)
 	for g in STEP_GOALS:
 		if bool(steps.get(g, false)):

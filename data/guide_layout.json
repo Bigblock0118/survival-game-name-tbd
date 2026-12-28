@@ -144,6 +144,7 @@
 				"walls",
 				"plank_building",
 				"stone_brick_ladder",
+				"timber_house",
 				"beams",
 				"roofs",
 				"shelter",
@@ -455,7 +456,10 @@
 			"plank_floor",
 			"wooden_stairs",
 			"stone_block",
-			"brick_block"
+			"brick_block",
+			"framed_wall",
+			"framed_braced_wall",
+			"framed_plank_wall"
 		],
 		"Roofs, beams and posts": [
 			"beam",
@@ -558,6 +562,7 @@
 		"walls": "Wall pieces, whole wall blocks, doors, shutters and double doors.",
 		"plank_building": "Plank blocks, quarter-height plank floors and wooden stairs, and how to make them.",
 		"stone_brick_ladder": "Cut-stone and fired-brick wall blocks and the wooden ladder, and how to make them.",
+		"timber_house": "Pegged framed walls cut with a copper chisel, and what makes a room a timber house.",
 		"beams": "Hewing beams, trimming rafters and laying them across in one click.",
 		"roofs": "Starting a roof, its pitch, coverings and corners.",
 		"shelter": "How the game judges a room, insulation, a fire indoors and a house for winter.",
