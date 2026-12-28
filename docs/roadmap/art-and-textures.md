@@ -50,7 +50,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   Better held models are still open; animation is below.
 - **Next art (decided by Block):** once the tools and items are done and Block is happy with their models, add a basic character model, then design the look of the wildlife that has been implemented.
   Block then chose wildlife first (2026-12-16); the character body moved to the HUD and equipment screen work (`PlayerModel`).
-- **Seeing a spear thrown (asked for by Block, 2026-12-28: "spear throwing needs animation"):** the arm draws back while right click is held, the spear leaves on release and is seen flying to where it lands, for you and for co-op players (`docs/design/action-animations.md`); on branch `claude/project-thread-z1o06j` (pull request 1082), waiting for Block's look.
+- **Seeing a spear thrown (asked for by Block, 2026-12-28: "spear throwing needs animation"):** the arm draws back while right click is held, the spear leaves on release and is seen flying to where it lands, for you and for co-op players (`docs/design/action-animations.md`); first draft on main (pull request 1082), motion OK'd by Block on a preview, 2026-12-28.
   Holding right click keeps the throw drawn back and letting go throws (decided by Block, question 108201).
   Arrows and darts in flight are not part of it.
 
