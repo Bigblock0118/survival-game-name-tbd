@@ -11,7 +11,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 Block asked for a better HUD and a player inventory and equipment screen that shows the player model with its worn clothes, bags and belts.
 The plan below is a proposal in three steps; what Block hasn't confirmed is listed under "Open questions" (40–43).
 
-- **Smaller popups (asked for by Block, 2026-12-28; first draft on branch `claude/project-thread-ew01mx-popups`, pull request 1160, on top of pull request 1130; waits for Block's look).**
+- **Smaller popups (asked for by Block, 2026-12-28; first draft on main (pull request 1160); Block OK'd the look from before and after pictures, calm meters as pictures included).**
   The crosshair prompt hugs its text on a see-through pill with one or two actions on a line and a short work bar.
   Pickups become small icon lines, refusals get a coloured edge, and thoughts sit unboxed above the hotbar.
   The step and tip card moves to the bottom right, shows one tip at a time, and healthy meters shrink to small pictures.
