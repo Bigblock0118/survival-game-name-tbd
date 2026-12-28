@@ -3,7 +3,7 @@
 Asked for by Block (2026-12-27), from the short list of the missing blocks research ("these are good additions we can start on now as well"): items 1 and 2, iron ore in the rock (hematite and limonite) and a slate rock band.
 First draft on main (pull request 982): slate belts, the ironstone bed with hematite and limonite, their blocks, items, art, guide page and checks (save version 97).
 Bog iron under the fen's peat: first draft on main (pull request 995).
-Next: iron smelting in the bloomery (pull request 987), slate roofs later.
+Next: iron smelting in the bloomery (pull request 987), slate roofs (pull request 1007, `slate-roofs.md`).
 
 ## Scope
 

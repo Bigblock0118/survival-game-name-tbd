@@ -286,10 +286,11 @@ static func step(v: Dictionary, dt: float, ctx: Dictionary) -> Array:
 			v["asleep"] = false
 			v.erase("sleep_from")
 			events.append({"kind": "wake", "text": "You wake up shivering: too cold to sleep here. Find a warm, sheltered spot near a fire and dry off if you're wet."})
-		elif float(v["awake"]) <= 0.0:
+		elif float(v["awake"]) <= 0.0 and (float(v["zero_water_h"]) > 0.0 or float(v["starving_h"]) > 0.0):
+			# Rested, you may go on sleeping (Block, 2026-12-28), but not through dying of thirst or hunger.
 			v["asleep"] = false
 			v.erase("sleep_from")
-			events.append({"kind": "wake", "text": "You wake up rested."})
+			events.append({"kind": "wake", "text": "You wake rested, but parched or starving: you can't sleep any longer."})
 	else:
 		v["awake"] = float(v["awake"]) + (1.0 + act * float(fa["exertion_extra_per_hour"])) * fatigue_mult(v) * dt
 		if float(v["awake"]) >= float(fa["collapse_hours"]):

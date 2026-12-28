@@ -474,6 +474,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		return a._fail(pid, "")
 	if a.world.get_micro(mc.x, mc.y, mc.z) != VoxelDefs.WATER:
 		return a._fail(pid, "There's no water there.")
+	if not Sea.water_left(a.world, mc.x, mc.y, mc.z):
+		return a._fail(pid, "The tide has gone out there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away to drink.")
 	var iced := Ice.fill_refuse(a, pid, mc)
@@ -558,7 +560,7 @@ static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary)
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
-## is asleep. You wake when rested, when too cold, or on request_wake.
+## is asleep. Rested, you stay asleep (Block, 2026-12-28) until too cold, parched or starving, or request_wake.
 static func sleep(a: GameAuthority, pid: int, bed := Vector3i(0, -1, 0)) -> Dictionary:
 	if not a.players.has(pid):
 		return a._fail(pid, "")

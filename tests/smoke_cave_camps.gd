@@ -139,3 +139,23 @@ static func run(t) -> void:
 		if cave_motif != (str(c.get("style", "")) == "cave"):
 			mixed = true
 	t.check(not mixed, "outcrop carvings and cave paintings keep their own drawings")
+	# All 8 cave painting motifs are listed, selectable, and have valid art and guide pages.
+	var motifs: Array = CaveCamps.cfg().get("motifs", [])
+	t.check(motifs.size() == 8, "all 8 cave painting motifs are defined (%d)" % motifs.size())
+	var picked := {}
+	for k in 200:
+		var mk := int(WorldGenerator.hash3(k, 5, 0, w.world_seed + CaveCamps.SALT) * maxf(1.0, motifs.size()))
+		picked[str((motifs[mk % motifs.size()] as Dictionary)["id"])] = true
+	t.check(picked.size() == motifs.size(), "every cave painting motif can be selected (%d of %d)" % [picked.size(), motifs.size()])
+	var all_ok := true
+	var bad: Array = []
+	for m in motifs:
+		var mid := str(m["id"])
+		var cm := Carvings.motif(mid)
+		var decal := Carvings.decal_path({"motif": mid, "style": "cave"})
+		var sketch := Carvings.sketch_path(mid)
+		var page := str(m.get("page", ""))
+		if cm.is_empty() or not ResourceLoader.exists(decal) or not ResourceLoader.exists(sketch) or not GuideBook.exists(page) or not Paint.cave_mark(mid):
+			all_ok = false
+			bad.append(mid)
+	t.check(all_ok, "every cave painting motif has decal, sketch, guide page, and paint mark %s" % [bad])
