@@ -163,6 +163,12 @@ The things to leave alone:
   Mesh copies, packed meshes, compressed pictures, the texture array limit and how to measure: `.claude/rules/rendering.md`.
 - **Field guide pictures** (`{img:NAME}` in `data/guide.json`, files in `assets/guide/`) are shown to Block as previews before they go in, like other new art, and carry no numbers with units: the page text carries those through `Units`.
   A branch that adds or changes a system also adds or updates its field guide page, with a picture where the mechanic is easier shown than told (asked for by Block, 2026-12-18); pictures are drawn by `tools/guide/guide_art.py`, `guide_art2.py` and `guide_art3.py`.
+- **Keys go through `KeyBinds` (the player can change them; Block, 2026-12-28; `docs/design/key-binds.md`).** Code in play asks for a named action (`KeyBinds.held("use")`, `KeyBinds.hit(event, "use")`), never `KEY_E`; a new key is a row in `KeyBinds.ACTIONS`.
+  Hints and guide text still write the default key ("press E"), and it is swapped where it is shown (`PadPrompts.words`, `KeyBinds.words`, `badge` or `label`).
+- **Tips and hints follow every added thing (Block, 2026-12-28: "make sure tips and hints follow through all added content").**
+  A branch that adds content a player meets (an item, a block, an animal, a placed thing, a status or a system) gives it a first-time tip in its own `data/tips/<feature>.json`, shown the first time the thing is carried, looked at or felt, and says in the box under the crosshair what each key does at it (`docs/design/target-hints.md`).
+  Every field guide page has a tip or a reason in `no_tip`, or `tests/smoke_first_tips.gd` fails; the format is in `docs/design/progression-hints.md`.
+  When a change makes a tip or hint wrong, fix it in the same branch.
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies.
   Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`.
 - **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`, `season_look`) are declared in `project.godot` [shader_globals] and set by `WeatherView`; `spin_time` (the clock turning parts go by) is set by `SpinParts.tick`.

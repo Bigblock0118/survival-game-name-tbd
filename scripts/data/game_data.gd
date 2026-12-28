@@ -19,6 +19,8 @@ const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
 ## The field guide's chapters in reading order and a line for each page (Block, 2026-12-25).
 const GUIDE_LAYOUT_PATH := "res://data/guide_layout.json"
+## The first-time tips (FirstTips), with data/tips/*.json.
+const TIPS_PATH := "res://data/tips.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill", "materials",
@@ -125,6 +127,8 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
 	var gl := _read(GUIDE_LAYOUT_PATH, errors)
+	var tp := _read(TIPS_PATH, errors)
+	DataParts.merge_tips(tp, errors)   # data/tips/*.json
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
@@ -156,6 +160,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}), "search_words": gd.get("search_words", {}),
 		"guide_layout": gl,
+		"tips": tp.get("tips", {}), "no_tip": tp.get("no_tip", {}),
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
@@ -196,6 +201,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_metal(db, errors)
 	Smithing.validate(sg, db["recipes"], db["items"], errors)
 	_validate_climate(db, errors)
+	TipData.validate(db, errors)
 	ActionMotions.validate(mo, errors)
 	Emotes.validate(mo, errors)
 	return errors
@@ -442,6 +448,15 @@ static func guide_layout() -> Dictionary:
 ## ("firestarter" -> ["fire drill"]; question 3000), from data/guide.json.
 static func guide_search_words() -> Dictionary:
 	return _db()["search_words"]
+
+
+## The first-time tips by id (FirstTips), and the guide pages that need none.
+static func tips() -> Dictionary:
+	return _db()["tips"]
+
+
+static func no_tip() -> Dictionary:
+	return _db()["no_tip"]
 
 
 ## How to get an item that no recipe makes ("" = none written).
@@ -1348,6 +1363,15 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	for k in ["tame_per_fed", "reach", "cattle_bred", "portion_mult"]:
 		if hb.has("cattle") and float(hb["cattle"].get(k, 0.0)) <= 0.0:
 			errors.append("animals.json husbandry cattle: %s must be above 0" % k)
+	for k in ["halter_tame", "yoke_tame", "follow_m", "taut_m", "lose_m", "lead_mps", "lead_max", "tie_m", "hitch_m", "flock_per_fed"]:
+		if float(hb.get("leading", {}).get(k, 0.0)) <= 0.0:
+			errors.append("animals.json husbandry leading: %s must be above 0" % k)
+	for sp in hb.get("leading", {}).get("flock", []):
+		if not (hb.get("eats", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry leading flock: '%s' needs foods in eats" % sp)
+	for it in [Leading.HALTER, Leading.YOKE]:
+		if not items.has(it):
+			errors.append("animals.json husbandry leading: the '%s' item is missing" % it)
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):
@@ -1769,6 +1793,10 @@ static func _validate_survival(sv: Dictionary, errors: Array[String]) -> void:
 	for k in ["brine_l", "l_per_portion", "jar_mult", "soak_h", "soak_l"]:
 		if not bj.has(k):
 			errors.append("survival spoilage.salting.jar: missing '%s'" % k)
+	var sn: Dictionary = (sv["spoilage"] as Dictionary).get("snow_store", {})   # ColdStores (question 4303)
+	for k in ["min_lying_cm", "hand_kg", "spade_kg", "max_kg", "pack_s", "snow_c", "melt_kg_per_deg_h", "spades", "never"]:
+		if not sn.has(k):
+			errors.append("survival spoilage.snow_store: missing '%s'" % k)
 	var dp: Dictionary = (sv["spoilage"] as Dictionary).get("damp", {})   # DampStores (question 4301)
 	for k in ["damp_depth_m", "rain_min", "moulds_mult", "keep_mult", "moulds", "keeps"]:
 		if not dp.has(k):

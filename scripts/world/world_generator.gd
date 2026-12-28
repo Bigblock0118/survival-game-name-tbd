@@ -56,6 +56,9 @@ const BANK_REACH := 24.0
 # tapers under the water too (Block, 2026-12-20, question 920).
 const SHALLOW_RING := 1.0
 const SHALLOW_DEPTH := 0.5
+## Clay (Block, 2026-12-28: clay was too common): a bank within 6 m of water is clay where the clay noise is over CLAY_BANK_FROM (was -0.25, about three quarters of it), a still pond's bed where it is over CLAY_POND_FROM (was -0.1), the rest sand. Tuning numbers, as built until a playtest (question file q101800).
+const CLAY_BANK_FROM := 0.25
+const CLAY_POND_FROM := 0.3
 const RIVER_TOP := 24 + Basins.LIFT           # river level at the north edge (z = 0)
 const RIVER_STEP := 128         # the river drops a block every this many blocks (first region)
 const RIVER_STEP_FAR := 256     # and every this many beyond it, so far valleys stay shallow
@@ -2181,7 +2184,7 @@ func _column_data(i: int) -> void:
 				bed_half = (d2 & 1) == 1
 				water_top = maxi(ch_level, curtain)
 				if ch_kind == 3:
-					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > -0.1 else VoxelDefs.SAND
+					surface = VoxelDefs.CLAY if clayn.get_noise_2d(x, z) > CLAY_POND_FROM else VoxelDefs.SAND
 					# Still water settles mud on its floor, except in the shallow ring where the shore's sand lies (question 98803).
 					if surface == VoxelDefs.SAND and ch_depth > SHALLOW_DEPTH and clayn.get_noise_2d(x * 0.7 + 3000.0, z * 0.7) > -0.2:
 						surface = _mud
@@ -2214,7 +2217,7 @@ func _column_data(i: int) -> void:
 				surface = _mud
 				sub = _mud
 				soil = 2
-			elif wd < 6.0 and soil > 0 and clayn.get_noise_2d(x, z) > -0.25:
+			elif wd < 6.0 and soil > 0 and clayn.get_noise_2d(x, z) > CLAY_BANK_FROM:
 				surface = VoxelDefs.CLAY
 				sub = VoxelDefs.CLAY
 				soil = 3

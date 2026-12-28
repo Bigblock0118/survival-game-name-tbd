@@ -451,7 +451,7 @@ func _refresh_store(inv: Dictionary) -> void:
 		_store_title.text = "%s (%d x %d, %d of %d used)" % [Storage.name_of(e), g.x, g.y, Storage.used(e), store.size()]
 		_take.text = "Take up the lining" if Storage.is_pit(e) else "Pick it up"
 		_hitch.visible = Haulers.is_hauler(e)
-		_hitch.text = "Unhitch" if int(e.get("hitched", -1)) == pid else "Hitch up"
+		_hitch.text = "Unhitch" if int(e.get("hitched", -1)) == pid or e.has("ox") else "Hitch up"
 		_cut.visible = Haulers.is_hauler(e) and e.has("log")
 		_lift_off.visible = not Lifting.cargo_of(e).is_empty()
 		if _lift_off.visible:

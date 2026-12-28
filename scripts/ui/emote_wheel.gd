@@ -69,11 +69,11 @@ func close(cancel := false) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.keycode == KEY_B and not event.echo:
-		if event.pressed and not _open and (not can_open.is_valid() or bool(can_open.call())):
+	if KeyBinds.hit(event, "emotes") and not event.is_echo():
+		if event.is_pressed() and not _open and (not can_open.is_valid() or bool(can_open.call())):
 			open()
 			get_viewport().set_input_as_handled()
-		elif not event.pressed and _open:
+		elif not event.is_pressed() and _open:
 			close()
 			get_viewport().set_input_as_handled()
 		return

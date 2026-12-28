@@ -1,0 +1,20 @@
+{
+	"_about": "Field guide page for the walking traders with copper and salt (Block, 2026-12-28).",
+	"chapters": [
+		{
+			"id": "start",
+			"entries": [
+				{
+					"id": "traders",
+					"title": "Walking traders",
+					"text": [
+						"Once anyone has smelted copper, traders take to the paths. Each walks a round of the band camps in one stretch of country, stops about two days at each, and is back about every eight days. You will know one by the pack on their back.",
+						"They carry {item:copper_cake|copper ingots}, now and then {item:native_copper|copper nuggets}, {item:salt}, and small copper goods such as an {item:copper_awl|awl}, beads, fishhooks or a knife. The bands have no copper of their own.",
+						"[b]Meeting one.[/b] Press [b]E[/b] by a band's people: besides trading, they say whether the trader is there and when to expect the next visit. Then press [b]E[/b] by the trader to trade, as you would with a band.",
+						"A trader judges an offer as a band does, but remembers you separately: goodwill with a band doesn't count with the trader. Each round they come with a fresh pack."
+					]
+				}
+			]
+		}
+	]
+}

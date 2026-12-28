@@ -66,3 +66,16 @@ Every number below is tuning that can change after the next playtest.
   Both now say what is missing or how the part is used (`CraftWhy`).
   First draft on main (pull request 1052; `docs/report/2026-12-28-craft-why.md`).
 - **Next step:** Block plays the first day again, then meat and fish energy is raised part way (question 760).
+
+## Start steps that show what they need (asked for by Block, 2026-12-28)
+
+Block chose three of six suggestions for this pass (the other three are built in their own pull requests).
+First draft on main (pull request 1054); design in `docs/design/progression-hints.md`.
+
+- Soft outlines on what the current step needs, which can be turned off (decided by Block).
+- Pictures and keys in the tips, so there is less to read (decided by Block).
+- A more exact tip after a few minutes without progress, such as which way to look (decided by Block).
+- The outlines and the direction lines are one switch, off by default, and the tips say where to find it (decided by Block, 2026-12-28).
+
+Block OK'd the look (2026-12-28).
+The cards for steps 2 and 6 follow the hammerstone striking and the earth-wall shelter of pull requests 1050 and 1051.
