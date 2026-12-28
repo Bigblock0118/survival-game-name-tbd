@@ -15,6 +15,7 @@ static func run(t) -> void:
 	w.generate(PILLAR_SEED, true, [PILLAR])
 	_survey(t, w)
 	_pillar(t, w)
+	_domes(t)
 	w.free()
 
 
@@ -75,3 +76,24 @@ static func _pillar(t, w: VoxelWorld) -> void:
 		if p.y > Basins.SEA_LEVEL + 1.3 and Basins.sea_dist_at(p.x, p.z, PILLAR_SEED) < -3.0:
 			high += 1
 	t.check(high == 0, "and nothing is placed above it (%d)" % high)
+
+
+## The granite domes near the start, the only stream tin for kilometres, stand
+## on land in every world, and the quick look-up by region finds each.
+static func _domes(t) -> void:
+	var n := 0
+	var wet := 0
+	var none := 0
+	var lost := 0
+	for s in range(1, 101):
+		var d := Geology.domes(s)
+		none += 1 if d.is_empty() else 0
+		for i in range(0, d.size(), 3):
+			n += 1
+			var o := Basins.owner_at(d[i], d[i + 1], s)
+			if Basins.is_sea(Vector2i(int(o.x), int(o.y)), s):
+				wet += 1
+			if Geology.dome_of(floori(d[i] / Geology.REGION), floori(d[i + 1] / Geology.REGION), s).is_empty():
+				lost += 1
+	t.check(none == 0 and wet * 50 <= n and lost == 0,
+		"every world has a granite dome near the start, on land (%d domes over 100 seeds, %d in a sea basin, %d not found again)" % [n, wet, lost])

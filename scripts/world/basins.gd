@@ -1685,7 +1685,9 @@ static func _levels(gen: WorldGenerator, pts: PackedVector2Array, mouth: int, ba
 		var lv := lev[i + 1]
 		var target := ll + floori(t - rel)
 		if target > lv:
-			lv = target
+			# (A dome's stream may join the river to the sea where that has cut
+			# down far below the valley: it climbs from there a block at a point.)
+			lv = target if dstrata == null else lv + 1
 			run = 0.0
 		elif run >= rise:
 			var gh := cap[i] if dstrata != null else WorldGenerator.base_height(p.x, p.y, n["large"], n["detail"], n["hills"], n["ridge"], t)
@@ -1842,11 +1844,13 @@ static func _add_dome_streams(gen: WorldGenerator, bas: Dictionary) -> void:
 			continue
 		var dome := domes.slice(di, di + 3)
 		var chans: Array = bas["chans"]
-		# The nearest point of each channel, nearest channel first.
+		# The nearest point of each channel, nearest channel first, and the
+		# lake's own river to the sea after the rest: in many valleys it is the
+		# one within reach. Not a delta's side channels.
 		var cands: Array = []
 		for ci in chans.size():
 			var ch: Dictionary = chans[ci]
-			if ch.has("outflow"):
+			if ch.has("branch"):
 				continue
 			var cp: PackedVector2Array = ch["pts"]
 			var bi := -1
@@ -1857,8 +1861,8 @@ static func _add_dome_streams(gen: WorldGenerator, bas: Dictionary) -> void:
 					bd = d
 					bi = i
 			if bi >= 0:
-				cands.append([sqrt(bd), ci, bi])
-		cands.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+				cands.append([sqrt(bd), ci, bi, sqrt(bd) + (CELL * 4.0 if ch.has("outflow") else 0.0)])
+		cands.sort_custom(func(x: Array, y: Array) -> bool: return float(x[3]) < float(y[3]))
 		var strata: FastNoiseLite = Geology.noises(s)[0]
 		for cand in cands:
 			var ci: int = cand[1]
@@ -1881,7 +1885,7 @@ static func _add_dome_streams(gen: WorldGenerator, bas: Dictionary) -> void:
 			if float(cand[0]) < dome[2] * 0.3 or length < DOME_STREAM_MIN:
 				break   # water already runs through the dome's middle
 			if length > DOME_STREAM_MAX:
-				break   # the rest are farther still
+				continue
 			var key := _key(b, di / 3, DOME_STREAM_KIND)
 			var pts := _keep_in(_path(gen, [src, mouth], minf(14.0, length * 0.05), key), b, s)
 			if not _dome_stream_clear(bas, pts, ci):

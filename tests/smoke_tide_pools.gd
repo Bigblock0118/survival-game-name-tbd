@@ -8,6 +8,9 @@ extends RefCounted
 ## smoke_test.gd with `t` = the smoke test.
 
 
+const SeaShore := preload("res://tests/sea_shore.gd")
+
+
 static func run(t) -> void:
 	print("-- rock shelves and tide pools (question 4957)")
 	var seed: int = t.world.world_seed
@@ -183,11 +186,15 @@ static func _cliffs(t, seed: int) -> void:
 	var sb := Basins._near_sea(seed)
 	var lk := Basins.lake(sb, seed)
 	var at := Vector2.INF
-	for i in 40000:
-		var ang := i * 0.0007 * TAU
-		var rr := 100.0 + (i % 200) * 12.0
-		var p := Vector2(lk.x, lk.y) + Vector2(cos(ang), sin(ang)) * rr
-		if absf(mainland_dist(p.x, p.y, seed)) < 1.5 and TidePools.cliff_h(p.x, p.y, seed) > 8.0:
+	# The mainland's shore all the way round the sea nearest the start.
+	for i in 720:
+		var dir := Vector2.from_angle(i * 0.0087266)
+		var p := SeaShore.shore_from(Vector2(lk.x, lk.y), dir, seed)
+		for k in 8:   # back to the shore line itself
+			if mainland_dist(p.x, p.y, seed) < 0.75:
+				break
+			p -= dir * 0.5
+		if TidePools.cliff_h(p.x, p.y, seed) > 8.0 and absf(mainland_dist(p.x, p.y, seed)) < 1.5:
 			at = p
 			break
 	t.check(at != Vector2.INF, "found a stretch of sea cliff")

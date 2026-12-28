@@ -240,16 +240,33 @@ static func domes(world_seed: int) -> PackedFloat32Array:
 			if WorldGenerator.hash3(4, SALT + 41, 6, world_seed) >= DOME_SECOND:
 				break
 			ang += PI + (WorldGenerator.hash3(5, SALT + 42, 7, world_seed) - 0.5) * 2.0
-		var far: Array = DOME_FAR if k == 0 else DOME_FAR_2
-		var dist: float = float(far[0]) + WorldGenerator.hash3(6 + k, SALT + 43, 8, world_seed) * (float(far[1]) - float(far[0]))
-		var rx := floori((mid + cos(ang) * dist) / REGION)
-		var rz := floori((mid + sin(ang) * dist) / REGION)
-		for _try in 6:
-			if vent_of(rx, rz, world_seed).is_empty():
-				break
-			rx += 1 if cos(ang) >= 0.0 else -1
-		_append_dome(out, rx, rz, world_seed)
+		var dist := _dome_far(k, world_seed)
+		# On land: the seas are wide (Kyle, 2026-12-28), and a dome under one
+		# would leave no stream tin near the start, so one that would stand in
+		# a sea basin turns round the start, a little either way, to the first
+		# spot that is none. Its distance stays, so `_dome_far` can say at once
+		# that most regions have none.
+		for turn in 17:
+			@warning_ignore("integer_division")
+			var a := ang + 0.4 * ((turn + 1) / 2) * (1.0 if turn % 2 == 0 else -1.0)
+			var rx := floori((mid + cos(a) * dist) / REGION)
+			var rz := floori((mid + sin(a) * dist) / REGION)
+			if not vent_of(rx, rz, world_seed).is_empty():
+				continue   # a volcanic field is there
+			var owner := Basins.owner_at((rx + 0.5) * REGION, (rz + 0.5) * REGION, world_seed)
+			if Basins.is_sea(Vector2i(int(owner.x), int(owner.y)), world_seed):
+				continue
+			if out.size() > 0 and floori(out[0] / REGION) == rx and floori(out[1] / REGION) == rz:
+				continue   # the first dome's own region
+			_append_dome(out, rx, rz, world_seed)
+			break
 	return out
+
+
+## How far from the first map's middle dome k of `domes` stands, metres.
+static func _dome_far(k: int, world_seed: int) -> float:
+	var far: Array = DOME_FAR if k == 0 else DOME_FAR_2
+	return float(far[0]) + WorldGenerator.hash3(6 + k, SALT + 43, 8, world_seed) * (float(far[1]) - float(far[0]))
 
 
 static func _append_dome(out: PackedFloat32Array, rx: int, rz: int, world_seed: int) -> void:
@@ -316,10 +333,15 @@ static func nearest_dome(sd: int, point: Vector2) -> Vector2:
 static func dome_of(rx: int, rz: int, world_seed: int) -> PackedFloat32Array:
 	if rx >= 0 and rz >= 0 and rx * REGION < Basins.FIRST and rz * REGION < Basins.FIRST:
 		return PackedFloat32Array()   # never in the first map (and the common case: no work)
-	var d := domes(world_seed)
-	for i in range(0, d.size(), 3):
-		if floori(d[i] / REGION) == rx and floori(d[i + 1] / REGION) == rz:
-			return d.slice(i, i + 3)
+	# The original pair, when the region lies as far out as one of them (asked
+	# for every chunk column, so the land and sea round them isn't looked at
+	# for the others).
+	var out_m := Vector2((rx + 0.5) * REGION, (rz + 0.5) * REGION).distance_to(Vector2.ONE * Basins.FIRST * 0.5)
+	if minf(absf(out_m - _dome_far(0, world_seed)), absf(out_m - _dome_far(1, world_seed))) < REGION * 0.71:
+		var d := domes(world_seed)
+		for i in range(0, d.size(), 3):
+			if floori(d[i] / REGION) == rx and floori(d[i + 1] / REGION) == rz:
+				return d.slice(i, i + 3)
 	var r := Vector2i(rx, rz)
 	if _candidate(floori(float(rx) / FAR_TILE), floori(float(rz) / FAR_TILE), world_seed) == r:
 		return _far_dome(r, world_seed)

@@ -11,6 +11,9 @@ Asked for by Kyle, with Block's agreement passed on by Kyle; pull request 1083.
 - Big rivers end in muddy deltas with side channels, reeds, cattails and rushes, twice the ducks, geese and fish (`docs/design/deltas.md`).
 - Hot springs, vents, salt springs and river sources keep out of the sea.
   Kyle found a hot spring on a stone pillar at sea; springs never checked for the sea, on main too, and the bigger sea made it common.
+- Granite domes, the only stream tin near the start, never stand under the wider sea: one that would turns round the start onto land, and its stream may join the lake's river to the sea.
+- Cockles, razor clams and beach shells no longer grow in water deeper than they should: the depth was counted only as far as the most allowed, so deeper water passed (on main too).
+- Seals find their way back in from a wide shallow or a bay, where they could stay out for good (`HaulOuts.shore_spot`), and a gale's wash is laid on steep beaches too (`Flotsam.wash`).
 
 ## Loading time
 
@@ -20,6 +23,7 @@ Laying out a chunk column at the coast took 5.6 ms against main's 5.1 on the see
 
 New: `smoke_deltas`, `smoke_river_flow` (follows the current from the start lake to the sea), `smoke_sea_features` (no spring, vent, pond, ford or channel stands in the sea).
 Changed for the new land: `smoke_basins`, `smoke_sea`, `smoke_lake_inflow`, `smoke_islands`.
+The other sea steps now make their world at a stretch of open, sandy coast (`tests/sea_shore.gd`), since the shore straight in from the sea's middle can now be an island, a rock shelf or a delta.
 
 ## Save version
 

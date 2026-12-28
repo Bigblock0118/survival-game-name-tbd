@@ -1223,7 +1223,7 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 				continue
 			if wh.get("zone", "") == "meadow" and not SeaBiomes.in_meadow(x + 0.5, z + 0.5, out_m, gen.seed):
 				continue
-			var bed := _sea_bed(gen, x, z, ceili(float(deep[1])))
+			var bed := _sea_bed(gen, x, z, floori(float(deep[1])) + 1)   # one more than allowed, so deeper water shows
 			if bed.w < float(deep[0]) or bed.w > float(deep[1]):
 				continue
 			if not _sea_bed_is(gen, x, z, int(wh["bed"])):
