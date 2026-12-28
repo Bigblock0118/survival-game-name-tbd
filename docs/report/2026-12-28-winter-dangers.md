@@ -11,4 +11,5 @@ How each works is in [docs/design/winter-dangers.md](../design/winter-dangers.md
 - No new art or sound files: the ice sounds are the ice footstep, played lower and louder.
 - Tests: `tests/smoke_winter_dangers.gd`.
 - Not built: animals and boats on ice, snow load on roofs and avalanches (not picked).
-- The whiteout and the look of thin ice have not been seen on a graphics card yet.
+- Kyle tried the first blizzard on a graphics card and asked for "less white wash and more snow blowing to block your view" (2026-12-28): the haze is now light, and flakes and sheets of blown snow (`BlizzardSnow`) hide the land instead.
+- The new blowing snow has been seen only on the software renderer, and the look of thin ice not at all; both still need a graphics card, with a frame time check.
