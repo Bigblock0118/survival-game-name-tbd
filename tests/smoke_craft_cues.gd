@@ -45,6 +45,10 @@ static func run(t) -> void:
 	t.check(GhostPart.needs(wp) == ["birch_bark"], "a torch at its wrapping stage outlines the bark (%s)" % str(GhostPart.needs(wp)))
 	wp["stage"] = 0
 	t.check(GhostPart.needs(wp).is_empty(), "a stage that only cuts outlines nothing")
+	var clay := Crafting.make_workpiece(Quality.make_stack("stick"), Vector3.ZERO, "ground")
+	clay["recipe"] = "cob"
+	t.check(ClayForm.applies(clay) and GhostPart.needs(clay).is_empty(),
+		"clay formed by hand, which shows its own next piece, outlines no part")
 	wp["stage"] = 1
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)

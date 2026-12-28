@@ -13,6 +13,7 @@ This is an early draft that may change; a branch that changes it updates this fi
   When the join can't be made yet (no tool to carve the socket), nothing moves and the reason is said.
   F and the off-hand work as before.
 - **Faint part:** with Tip help on, a piece lying on the ground whose current stage uses a part shows that part, faint, resting on it.
+  Clay formed by hand is left out, since it shows its next piece in gold itself (`ClayForm.applies`).
 - **Rock spot:** with Tip help on and a hard cobble in hand, the solid rock under the crosshair takes a gold square where the blow lands.
 
 Tip help is Options, Gameplay, off by default; the faint part and the rock spot follow it (Block, question 114402).

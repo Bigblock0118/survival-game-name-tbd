@@ -15,9 +15,10 @@ const MOST := 3
 
 
 ## The items the piece's current stage takes (liquids have no shape to show).
+## None for clay formed by hand, which shows its next piece in gold itself.
 static func needs(e: Dictionary) -> Array[String]:
 	var out: Array[String] = []
-	if str(Crafting.recipe_of(e).get("kind", "")) != "steps":
+	if str(Crafting.recipe_of(e).get("kind", "")) != "steps" or ClayForm.applies(e):
 		return out
 	for k: String in Crafting.current_stage(e).get("uses", {}):
 		if GameData.items().has(k) and out.size() < MOST:
