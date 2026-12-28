@@ -57,7 +57,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 - **Decided: power passes only where the parts could carry it:** "the hammer physically cant transfer power through the way it was placed" (Block, 2026-12-28), so a machine takes and passes power only at the ends of its own shaft, in line.
 - **Decided: a machine beside a shaft:** "a belt and pulley over one block away, b joins by itself if within a block" (Block, 2026-12-28, answering the card "Choose how a machine set beside the side of a shaft gets its power."): right beside a shaft lying the same way it joins by a short belt drawn by itself; further off it is belted from a pulley in the run to a pulley at its end, as rope belts already do.
 - Set-down messages and the target box say why a piece isn't joined; machines turn their shaft to the drive beside them (`docs/design/mechanical-power.md`, "Joining").
-- Partly built on branch `claude/project-thread-vi83i7` after pull request 1019 merges (smoke step `smoke_drive_joins`); its side belt loss is a tuning question in its own question file.
+- First draft on branch `claude/project-thread-vi83i7` (pull request 1098, smoke step `smoke_drive_joins`); its side belt loss is question 109801, as built until a playtest.
 
 ### Step 3: more machines, each the powered form of a hand job
 

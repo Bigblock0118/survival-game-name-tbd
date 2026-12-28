@@ -826,7 +826,7 @@
 					"id": "machines",
 					"title": "Machines",
 					"text": [
-						"Each machine takes its turning from a {entry:power|shaft, gear box or belt} and does one job.",
+						"Each machine takes its turning from a {entry:power|shaft, gear box or belt} and does one job.", "[b]Joining a machine.[/b] A machine has its own shaft, and takes and passes on its turning only at that shaft's two ends, in line, like a length of shaft. Set it at the end of a run and it turns to meet it. Set it right beside a shaft lying the same way and a short belt joins the two by itself. For one further off, put a pulley in the run and belt it to a pulley at the machine's end. A machine that isn't joined says why when you look at it.",
 						"[b]The stamp mill.[/b] {recipe:stamp_mill}. Cams on its shaft lift three heavy stamps shod with stone and let them fall. Right-click ore, rubble, bones or shells into it and it crushes them as the crushing stone would, without you swinging.",
 						"[b]The saw mill.[/b] {recipe:saw_mill}. A crank on its shaft works a wooden sash up and down, with a copper blade standing in it. Right-click raw timber onto its carriage and it saws each piece into four planks of the same wood, twice what splitting with wedges gives.",
 						"[b]The mill bellows.[/b] {recipe:mill_bellows}. Cams on a shaft lift two leather bellows in turn, so the blast never stops. Set them down with their nozzles to a fire or furnace, and while the mill turns them they keep it blasting as pumping by hand does, so a furnace holds its heat with no one at the bellows. They take power only while the fire in front of them burns.",
