@@ -110,10 +110,29 @@ static func _pack_vessel(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshI
 	return true
 
 
+## Snow packed into a pit or round a box or basket (ColdStores, question
+## 4303): one shared mesh per size and height.
+static func _snow(e: Dictionary, root: Node3D) -> void:
+	var kg := ColdStores.snow_kg(e)
+	if kg <= 0.0 or not ColdStores.holds_snow(e):
+		return
+	var level := clampi(ceili(4.0 * kg / float(ColdStores.cfg()["max_kg"])), 1, 4)
+	var half := Vector2(0.13, 0.13)   # the bundles on a pit's floor
+	if not Storage.is_pit(e):
+		var item := str(e["item"]["item"])
+		var r := clampf(float(Storage.cdef(item).get("model", [0.18, 0.3])[0]), 0.1, 0.35)
+		half = Vector2(r, r * 0.75 if bool(Storage.cdef(item).get("box", false)) else r)
+	var snow := MeshInstance3D.new()
+	snow.name = "Snow"
+	snow.mesh = StoreVoxels.snow_bank(level, half.x, half.y)
+	root.add_child(snow)
+
+
 ## Placed storage: a basket or box sized by its container "model" (radius
 ## and height in metres), its surface art from assets/textures/storage/
 ## <item>.png wrapped round it (flat colour if there is none).
 static func _storage_mesh(ev: EntityViews, e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D) -> Material:
+	_snow(e, root)
 	# Bark boxes and lined pits have their own built models.
 	if Storage.is_pit(e) or String(e["item"]["item"]) == "bark_box":
 		return PieceMeshes.store_mesh(ev, e, root, mi, mat)

@@ -22,6 +22,9 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		if cargo != "":
 			b.info += "\n" + cargo
 	else:
+		var sl_snow := ColdStores.line(c.authority, e)   # packed snow (question 4303)
+		if sl_snow != "":
+			b.info += "\n" + sl_snow
 		var sr := StoreRooms.storage_line(c.authority, e)   # store rooms (Kyle, 2026-12-24)
 		if sr != "":
 			b.info += "\n" + sr
@@ -65,6 +68,16 @@ static func _drag_act(c: HintCtx, e: Dictionary) -> Array:
 	if int(e.get("hitched", -1)) == c.pid:
 		return ["Shift+E", "Let go of it", true]
 	return ["Shift+E", "Drag it", true]
+
+
+## Right click with bare hands or a spade while snow lies: pack a load in
+## (ColdStores, question 4303). `st` is the held stack, or null.
+static func rmb_snow(c: HintCtx, t: Dictionary, st: Variant) -> Array:
+	if c.authority == null or not ColdStores.wants(c.authority, c.pid, st, t):
+		return []
+	var e: Dictionary = c.entities.get_entity(int(t["id"]))
+	var verb := "Pack snow in" if Storage.is_pit(e) else "Pack snow round it"
+	return ["RMB", "%s (%s of %s)" % [verb, Units.mass(ColdStores.snow_kg(e), 0), Units.mass(float(ColdStores.cfg()["max_kg"]), 0)], true]
 
 
 ## Line a pit with the held item to store food in it.

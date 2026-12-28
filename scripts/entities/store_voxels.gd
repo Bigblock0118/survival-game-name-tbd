@@ -24,6 +24,9 @@ const WATER_BOIL := [Color8(216, 224, 230), Color8(200, 210, 218)]
 const POLE := [Color8(122, 92, 66), Color8(96, 72, 52), Color8(144, 108, 72)]
 const CORD := [Color8(196, 164, 112), Color8(164, 132, 86)]
 const WRAP := [Color8(132, 108, 76), Color8(150, 124, 88), Color8(118, 96, 66)]
+const SNOW := [Color8(244, 247, 252), Color8(234, 240, 249), Color8(250, 251, 253), Color8(220, 230, 244)]
+const SNOW_CELL := 0.03
+const SNOW_BANK := 0.11   # how far the packed snow reaches out from the store
 
 
 ## The mortar: a squat tapered stone, a darker worn hollow in its top, and a
@@ -130,6 +133,32 @@ static func _drying_rack(hung: bool) -> Mesh:
 	for side: float in [-0.45, 0.45]:
 		var c := Vector3(side, 0.85, 0)
 		g.box(c - Vector3(0.03, 0.035, 0.035), c + Vector3(0.03, 0.035, 0.035), CORD)
+	return g.mesh()
+
+
+## Snow packed round a store (ColdStores): a lumpy bank from half sizes
+## `hx`, `hz` out to SNOW_BANK further, higher against the store, `level`
+## (1-4) high.
+static func snow_bank(level: int, hx: float, hz: float) -> Mesh:
+	return VoxelShapes.cached("store.snow.%d.%.2f.%.2f" % [level, hx, hz], _snow_bank.bind(level, hx, hz))
+
+
+static func _snow_bank(level: int, hx: float, hz: float) -> Mesh:
+	var g := VoxelShapes.new(SNOW_CELL)
+	var nx := ceili((hx + SNOW_BANK) / SNOW_CELL)
+	var nz := ceili((hz + SNOW_BANK) / SNOW_CELL)
+	var tall := 1.0 + 1.5 * level   # cells against the store
+	for x in range(-nx, nx):
+		for z in range(-nz, nz):
+			var px := absf((x + 0.5) * SNOW_CELL)
+			var pz := absf((z + 0.5) * SNOW_CELL)
+			var out := maxf(px - hx, pz - hz)   # metres beyond the store's side
+			if out < 0.0 or out > SNOW_BANK:
+				continue
+			var h := absi((x * 73856093) ^ (z * 19349663))
+			var top := maxi(1, roundi(tall * (1.0 - 0.6 * out / SNOW_BANK)) - h % 2)
+			for y in top:
+				g.put(Vector3i(x, y, z), SNOW)
 	return g.mesh()
 
 

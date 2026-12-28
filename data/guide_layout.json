@@ -149,6 +149,7 @@
 				"shelter",
 				"cellars",
 				"store_rooms",
+				"snow_stores",
 				"smokehouses",
 				"rope_works"
 			]
@@ -563,6 +564,7 @@
 		"shelter": "How the game judges a room, insulation, a fire indoors and a house for winter.",
 		"cellars": "A deep closed room that keeps food cool.",
 		"store_rooms": "Closed rooms without a fire that keep stored food cooler and keep raiders out.",
+		"snow_stores": "Packing a pit or cellar with winter snow to keep food cold into summer.",
 		"smokehouses": "A closed room with a firebox and chimney for smoking food.",
 		"rope_works": "Rope ladders, rope bridges, hoists and pole tripods.",
 		"wild_plants": "Plants that grow in patches, gathering them, the seasons, berry bushes and fibre plants.",
