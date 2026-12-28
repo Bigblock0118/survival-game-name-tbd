@@ -63,6 +63,9 @@ func _processes(db: Dictionary, blocks: Dictionary, metals: Dictionary) -> void:
 		for part in mould.get("needs", {}):
 			_check(path + ".mould.needs", str(part), _items)
 		_refs(mould, path + ".mould", ["metals"], metals)
+		_refs(row.get("spin", {}), path + ".spin", ["material"], db["materials"])
+		_refs(row.get("tool", {}).get("ignite", {}).get("spark", {}),
+			path + ".tool.ignite.spark", ["stones"], db["materials"])
 		_fields(row, path, ["grinds_into", "bakes_into"])
 		for key in ["draws_into", "saws_into"]:
 			_fields(row.get(key, {}), path + "." + key, ["item"])
@@ -149,7 +152,11 @@ func _actions(db: Dictionary, trade: Dictionary) -> void:
 	var smelt: Dictionary = metal.get("smelting", {})
 	_refs(smelt.get("dross", {}), "metal.json smelting.dross", ["items", "skim_with"], _items)
 	_refs(smelt.get("pour_tongs", {}), "metal.json smelting.pour_tongs", ["heavy"], _items)
-	_fields(db["animals"].get("weirs", {}), "animals.json weirs", ["piece"])
+	var animals: Dictionary = db["animals"]
+	var traps: Dictionary = animals.get("traps", {})
+	_fields(animals.get("weirs", {}), "animals.json weirs", ["piece"])
+	_refs(animals.get("fish_ponds", {}), "animals.json fish_ponds", ["live_traps"], traps)
+	_refs(animals.get("tidal_weirs", {}), "animals.json tidal_weirs", ["traps"], traps)
 	_band(trade.get("band", {}), db["materials"])
 
 

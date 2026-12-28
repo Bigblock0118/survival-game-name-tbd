@@ -158,7 +158,7 @@ static func fuel_part(item_id: String) -> Dictionary:
 ## How thick the fire's smoke is, 0-1: charcoal burns with little smoke
 ## (question 287), so a fire mostly on charcoal hardly smokes.
 static func smoke_thickness(e: Dictionary) -> float:
-	return clampf(1.0 - float(cfg().get("coal_smoke_cut", 0.8)) * float(e.get("coal", 0.0)), 0.0, 1.0)
+	return clampf(1.0 - float(cfg().get("coal_smoke_cut", 0.8)) * CoalFuel.clean_share(e), 0.0, 1.0)   # (raw coal keeps its smoke)
 
 
 ## Fire laid on shale paving: a hearth (question 163).
@@ -514,7 +514,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	while true:
 		var take := 1
 		if not fuel_part(item).is_empty():
-			take = clampi(mini(int(c.get("charcoal_handful", 1)), int(st["count"])), 1, int(c["max_pieces"]) - (e["lay"] as Array).size())
+			take = clampi(mini(CoalFuel.handful(item), int(st["count"])), 1, int(c["max_pieces"]) - (e["lay"] as Array).size())
 		Inventory.remove(inv, addr, take)
 		for i in take:
 			(e["lay"] as Array).append(pc.duplicate())
@@ -646,6 +646,7 @@ static func _burn(e: Dictionary, pc: Dictionary) -> void:
 	e["heat_v"] = (float(e["heat_v"]) * float(e["burn_h"]) + piece_heat(pc) * h) / maxf(total, 0.0001)
 	var coal := 1.0 if not fuel_part(str(pc["item"])).is_empty() else 0.0
 	e["coal"] = (float(e.get("coal", 0.0)) * float(e["burn_h"]) + coal * h) / maxf(total, 0.0001)
+	CoalFuel.note_burn(e, str(pc["item"]), h, float(e["burn_h"]))   # raw coal and coke shares (question 100603)
 	e["burn_h"] = total
 	e["burn_kg"] = float(e.get("burn_kg", 0.0)) + float(GameData.item(pc["item"]).get("weight", 0.0))
 	if total >= low_h():
@@ -753,6 +754,7 @@ static func step(e: Dictionary, dt: float, fan := 1.0) -> Array:
 				_set_stage(e, "out")
 				e["heat_v"] = 0.0
 				e.erase("coal")
+				CoalFuel.clear(e)
 				out.append("The fire has gone out.")
 	out.append_array(Boiling.step(e, dt))
 	if e["stage"] in ["kindling", "fuel", "embers"] and not banked(e):

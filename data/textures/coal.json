@@ -1,0 +1,8 @@
+{
+	"_about": "Faces and icons of coal and coke, drawn by tools/ground/coal_textures.py and tools/items/coal_art.py (questions 100601 to 100603; preview previews/coal/coal_coke_v1.png, OK'd by Block 2026-12-28).",
+	"blocks": {
+		"COAL": {"top": ["coal_top"], "side": ["coal_side"], "bottom": ["coal_top"]},
+		"COAL_RUBBLE": {"all": ["coal_rubble"]}
+	},
+	"items": {"coal": "coal", "coke": "coke"}
+}
