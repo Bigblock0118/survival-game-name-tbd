@@ -30,6 +30,7 @@ const SPECIES := ["hare", "grouse", "trout", "wolf", "pike", "perch", "eel", "du
 	"cod", "herring", "flounder", "edible_crab", "lobster",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon", "eider", "gull", "puffin",
+	"sand_eel", "stickleback", "sand_goby", "hermit_crab",   # ShoreLifeModels
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale", "grey_seal", "harbour_seal", "walrus", "eurasian_otter", "orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel", "veined_squid", "curled_octopus", "elk", "lynx", "capercaillie"]
 ## Drawn centred on y 0 at their swimming depth (or a hand over the sea bed:
 ## bottom species), like the fish; the crabs, lobster and flounder lie flat
@@ -38,9 +39,10 @@ const SWIMMERS := ["trout", "pike", "perch", "eel", "cod", "herring", "flounder"
 	"orca", "lions_mane_jellyfish", "moon_jellyfish", "common_stingray", "conger_eel", "veined_squid", "curled_octopus",
 	"salmon", "grayling", "roach", "bream", "tench", "burbot",
 	"harbour_porpoise", "white_beaked_dolphin", "basking_shark", "minke_whale",
-	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon"]
+	"arctic_char", "chub", "dace", "minnow", "bullhead", "barbel", "rudd", "sturgeon",
+	"sand_eel", "stickleback", "sand_goby", "hermit_crab"]
 ## The stranded whale lies belly down on the beach, as they wash up.
-const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus"]
+const LIE_FLAT := ["flounder", "edible_crab", "lobster", "minke_whale", "common_stingray", "curled_octopus", "sand_goby", "hermit_crab"]
 
 ## Per species: the size of one coat pixel in metres (bigger animals have
 ## bigger pixels, like the reference models), the flat colour shown when the
@@ -330,6 +332,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 			_rudd(body, ctx, rig)
 		"sturgeon":
 			_sturgeon(body, ctx, rig)
+		"sand_eel", "stickleback", "sand_goby", "hermit_crab":
+			ShoreLifeModels.fill(body, sp, int(e.get("id", 0)), rig)   # beaches and tide pools (Kyle, 2026-12-28)
 	if dead:
 		_lay_down(body, sp, ctx)
 		root.scale = Vector3.ONE * Husbandry.scale_of(e)   # as the live one was drawn
@@ -361,7 +365,9 @@ static func _lay_down(body: Node3D, sp: String, ctx: Dictionary) -> void:
 		"veined_squid": Vector3(0.1, 0.1, 0.55), "curled_octopus": Vector3(0.5, 0.12, 0.5),
 		"arctic_char": Vector3(0.07, 0.1, 0.42), "chub": Vector3(0.07, 0.11, 0.42), "dace": Vector3(0.03, 0.06, 0.22),
 		"minnow": Vector3(0.014, 0.02, 0.08), "bullhead": Vector3(0.03, 0.03, 0.13), "barbel": Vector3(0.09, 0.11, 0.62),
-		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8)}[sp]
+		"rudd": Vector3(0.04, 0.1, 0.26), "sturgeon": Vector3(0.24, 0.26, 1.8),
+		"sand_eel": Vector3(0.01, 0.015, 0.17), "stickleback": Vector3(0.009, 0.017, 0.066),
+		"sand_goby": Vector3(0.012, 0.012, 0.078), "hermit_crab": Vector3(0.1, 0.056, 0.14)}[sp]
 	if bool(ctx["young"]) and sp in ["duck", "goose"]:
 		var k := 1.4 if sp == "goose" else 1.0   # the duckling or gosling (_chick)
 		size = Vector3(0.16, 0.3, 0.2) * k

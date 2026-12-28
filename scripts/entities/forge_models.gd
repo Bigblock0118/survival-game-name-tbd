@@ -19,6 +19,7 @@ const COURSES := 3
 const TOP := COURSE_H * COURSES   # the fire bed's rim, waist high
 const BOWL := 0.25         # half the fire bowl's width
 const BOWL_D := 0.15
+const COALS_M := TOP - BOWL_D + CELL * 2.0 - 0.02   # where metal is laid: a little into the coals as they glow, so it shows above them (Smithing)
 const BACK := 0.25         # the back wall's thickness
 const HOOD_Y := 1.5        # where the hood's front edge hangs
 const STACK_TOP := 2.6

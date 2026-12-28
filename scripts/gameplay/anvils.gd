@@ -143,7 +143,7 @@ static func mesh_hook(_ev: EntityViews, e: Dictionary, _root: Node3D, mi: MeshIn
 static func describe(e: Dictionary) -> String:
 	if item_of(e) == "iron_anvil":
 		return "An iron anvil on a sawn stump: hot work laid on its face takes fewer blows and comes out better."
-	return "A dressed stone anvil: lay hot work on its face to forge it. Iron is worked only on an anvil, beside a blown forge hearth."
+	return "A dressed stone anvil: lay hot work on its face to forge it. Iron is worked only on an anvil, hot from a blown forge."
 
 
 static func system_hooks() -> Dictionary:
