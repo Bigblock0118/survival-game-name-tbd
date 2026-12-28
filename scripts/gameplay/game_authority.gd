@@ -64,6 +64,7 @@ const TRAIL_CELLS_PER_FRAME := 1  # new active-area cells game trails are laid o
 const ENSURE_AHEAD_M := 128.0    # a region still being made within keep_m + this (+ URGENT_AHEAD_M) of a player makes the frame budget urgent; a world's start makes at once only the view's regions (WorldStart.start_reach)
 const ENSURE_NOW_M := 96.0       # while playing, only a region within this of a player is made at once (VoxelWorld.ensure_regions_near); further out a late one is waited for
 const REGION_AHEAD_M := 512.0    # regions within keep_m + this are made in the background (VoxelWorld.queue_regions_near; Block, question 3450)
+var region_ahead_m := REGION_AHEAD_M   # narrowed while F10 measures (Benchmark.hold_far_land)
 const SURVIVE_BUDGET_US := 2000   # frame time the tick spends catching the meters up after a time skip (PlayerSurvival.step_all)
 const REGION_BUDGET_MS := 6.0    # frame time each frame may spend making them (VoxelWorld.step_regions), from the shared FrameBudget
 const REGION_CHECK_S := 1.0      # seconds between looks at which regions to make in the background
@@ -792,7 +793,7 @@ func tick(delta: float) -> void:
 			rpts.append(at)
 			rahead.append(at)
 		_region_accum = 0.0
-		world.queue_regions_near(rpts, world.keep_m + REGION_AHEAD_M, rahead)
+		world.queue_regions_near(rpts, world.keep_m + region_ahead_m, rahead)
 	t = FrameTimes.lap("tick: unloading, region checks", t)
 	var pts_now := step_background_land()
 	Arrivals.step(self)   # a held joined player taken where they went once the land there is made

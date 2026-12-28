@@ -159,7 +159,7 @@ func _make_land_ahead(delta: float) -> void:
 	var pts := _known_points()
 	if _land_accum >= UNLOAD_INTERVAL:
 		_land_accum = 0.0
-		world.queue_regions_near(at, world.keep_m + REGION_AHEAD_M)
+		world.queue_regions_near(at, world.keep_m + region_ahead_m)
 		if far_land:
 			world.unload_far(pts)   # filled columns no player changed, far from every player: they fill again from the seed
 			FarLand.check(world, pts)   # far regions' land stowed whole, taken back before a player comes near
