@@ -8,7 +8,7 @@ Smelting is on `main`, so it no longer waits.
 - **Partly built, on branch `claude/project-thread-xkfulb` (pull request 1079)** (Claude Code, for Block, 2026-12-28).
 - Grey ore in some copper veins (Block, 2026-12-28, question 107901).
 - Its fumes make a player ill only when smelted under a roof (Block, 2026-12-28, question 107902).
-- Open: question 107903 ([file](../questions/q107900-arsenical-copper.md)); built as its recommended answer meanwhile (pull request 1079).
+- Open: questions 107903 and 107904 ([file](../questions/q107900-arsenical-copper.md)); 107903 is built as its recommended answer, and the village smith works plain copper only until 107904 is answered.
 
 ## Built on the branch
 
@@ -16,9 +16,8 @@ Smelting is on `main`, so it no longer waits.
 - Built as answered for questions 107901 and 107902, and to the recommended answer of 107903.
 
 - The art is approved (Block, 2026-12-28: "the art looks good").
-- A first-time tip for it (`data/tips/arsenical_copper.json`), read once pull request 1094 is on `main`.
+- A first-time tip for it (`data/tips/arsenical_copper.json`).
 
 ## Left to do
 
-- The save version from the merge queue and the generation golden file, since the start area's rock changes.
 - Numbers (shares, casting quality, fume time) are first drafts for a playtest.
