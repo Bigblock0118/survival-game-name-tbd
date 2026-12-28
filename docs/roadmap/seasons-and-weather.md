@@ -60,6 +60,9 @@ Numbers in `data/climate.json`; rules in `Calendar` (`scripts/core/calendar.gd`)
   Looks: `SnowView` (client side) builds a small cover map round the camera only while snow lies, so the block shader whitens top faces open to the sky (patchy at first, whole from a few cm), and the water shader shows ice by the current and snow on it.
   **Snow builds up (asked for by Kyle, 2026-12-26: "the more it snows it should build up"; he picked a raised snow layer near the player on a card over a shader-only look; first draft on main (pull request 936)):** near the camera (about 30 m) a snow surface stands over each open column as high as the snow lying there (from 2 cm up to 60 cm), with sides down to the ground where it steps, so grass, low plants and things on the ground are buried as it deepens and you stand in it; farther off the white tops go on alone.
   Footprints in snow are drawn on it.
+  **Trails in the snow (asked for by Kyle, 2026-12-28: "maybe we should leave a trail in the snow"; first draft on branch `claude/project-thread-nqw1hh`, pull request 1097):** walking presses a path into it, deeper each time, that new snow and drift fill again ([design](../design/snow-trails.md)).
+  **Deep snow hides the tall grass (Kyle, 2026-12-28: "snow should not show the grass in it"; same pull request):** from 20 cm it is out of sight and can't be pulled.
+  Next: Kyle's look at both on his graphics card.
   The tide flats near the player get their snow at low water too (Kyle, 2026-12-26: the flats near him were bare while far ground had snow).
   Next: Kyle's look on his graphics card.
   Field guide: seasons page.

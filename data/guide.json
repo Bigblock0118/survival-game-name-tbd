@@ -888,7 +888,7 @@
 					"id": "snow_ice",
 					"title": "Snow and ice",
 					"text": [
-						"[b]Snow lies[/b] where nothing covers overhead once it falls below freezing, and melts in a thaw or in rain. Deep snow slows your walking, but a {item:plank_sledge|sledge} slides far more easily over snow, ice and frozen ground. Tab's Surroundings panel tells you how deep it lies.",
+						"[b]Snow lies[/b] where nothing covers overhead once it falls below freezing, and melts in a thaw or in rain. Deep snow slows your walking, but a {item:plank_sledge|sledge} slides far more easily over snow, ice and frozen ground. Tab's Surroundings panel tells you how deep it lies. Walking presses a trail into deep snow, deeper each time you use it, until new snow and drift fill it in; animals leave trails too, so one can lead you to game. Snow deeper than about {cm:20} buries the tall grass: gather what you need before it falls.",
 						"{img:snow_ice}",
 						"[b]Ponds freeze[/b] in a cold spell, mostly in winter: one frosty night isn't enough, since the water has to cool first, then the ice thickens night by night. Shallow ponds and the edges of a lake freeze first; a deep lake's middle stays open about a week longer. The spring sun soon takes the ice. Ice from {cm:5} holds you, so you can walk across a frozen pond. Running water freezes thinner, and the middle of a stream or the river stays open. To drink or fill a container through the ice, carry a tool to break a hole. A fish trap left in frozen water catches nothing and comes out worn when you take it up. Never swim under ice: you can't come up through it, only back out through open water or a hole."
 					]

@@ -192,7 +192,7 @@ static func validate(db: Dictionary, errors: Array[String]) -> void:
 		errors.append("climate.json snow_trail: first must be at most 'most', and that at most 1")
 	var walkers: Dictionary = (db["animals"].get("footprints", {}) as Dictionary).get("walkers", {})
 	var sinks: Dictionary = c.get("sink", {})
-	for wk in sinks:
+	for wk: String in sinks:
 		if not walkers.has(wk):
 			errors.append("climate.json snow_trail: '%s' in sink leaves no footprints" % wk)
 		elif float(sinks[wk]) < 0.0 or float(sinks[wk]) > 1.0:
