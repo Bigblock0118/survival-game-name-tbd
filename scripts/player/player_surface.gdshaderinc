@@ -10,6 +10,11 @@
 // sheet's texels and multiplied by the sheet, 0.5 being unchanged. Anything
 // else (straps, tufts, baskets) has the tile projected from three sides in
 // object space, tiles repeats a metre, with only its vertex colour on it.
+//
+// The rigged body's layers (PeopleRig, rigged on) are laid out in full, since
+// a projected tile would crawl over a limb as it bends: UV is a place on the
+// sheet, or, from v = 1 down, a place on the tile alone, each whole step of v
+// a fifth darker (1 plain, 2 the foot of a tuft, 3 an underside).
 
 #define ENTITY_FILTER filter_nearest_mipmap
 #include "res://scripts/entities/entity_pages.gdshaderinc"
@@ -17,6 +22,7 @@ uniform float layer = -1.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 flat_colour : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform float tiles = 1.0;
+uniform bool rigged = false;
 // How rough the material is: fur and cloth 0.95, leather 0.72, skin 0.65,
 // bone 0.35 (PlayerModel.roughness_of; Block, 2026-12-28).
 uniform float rough = 0.95;
@@ -55,15 +61,15 @@ void vertex() {
 }
 
 void fragment() {
-	bool mapped = COLOR.a < 0.5;
+	bool on_sheet = rigged ? UV.y < 1.0 : COLOR.a < 0.5;
 	vec2 px = UV * SHEET_PX;
 	float r = rough;
 	float spec = 0.35;
 	vec3 col = flat_colour.rgb;
 	if (layer >= 0.0) {
 		vec2 uv;
-		if (mapped) {
-			uv = px / TILE_PX;
+		if (rigged || on_sheet) {
+			uv = px / TILE_PX * tiles;
 		} else {
 			// Box faces: take the dominant axis outright, so texels stay square.
 			vec3 a = abs(normalize(nrm));
@@ -71,8 +77,8 @@ void fragment() {
 		}
 		col = ent_tex(vec3(uv, layer)).rgb * tint.rgb;
 	}
-	col *= COLOR.rgb;
-	if (mapped) {
+	col *= rigged ? vec3(on_sheet ? 1.0 : 1.2 - 0.2 * floor(UV.y)) : COLOR.rgb;
+	if (on_sheet) {
 		col *= texture(sheet, UV).rgb * 2.0;
 	}
 #ifdef PLAYER_HEAD

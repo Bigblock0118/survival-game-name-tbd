@@ -616,20 +616,32 @@ def trade():
         p.grain(0.035)
 
 
+def lock():
+    """A strip for tufts of fur and locks of hair on the rigged people
+    (tools/players/rig): lit at the root, darker toward the tip."""
+    p = part("lock", 26, 6, 60)
+    for y in range(p.h):
+        p.shade(None, 0, y, p.w, 1, 0.02 + 0.26 * min(1.0, y / 34.0))
+
+
 def pack():
-    """Shelves, tallest first."""
+    """Shelves, tallest first; a part goes on the first shelf with room."""
     where = {}
-    x = y = PAD
-    row = 0
+    shelves = []   # [y, height, x so far]
+    y = PAD
     for p in sorted(PARTS, key=lambda q: (-q.h, -q.w, q.name)):
-        if x + p.w + PAD > SIZE:
-            x, y, row = PAD, y + row + PAD * 2, 0
-        if y + p.h + PAD > SIZE:
-            raise SystemExit("the sheet is full at " + p.name)
-        where[p.name] = (x, y)
-        x += p.w + PAD * 2
-        row = max(row, p.h)
-    print("used %d of %d rows" % (y + row + PAD, SIZE))
+        for s in shelves:
+            if p.h <= s[1] and s[2] + p.w + PAD <= SIZE:
+                break
+        else:
+            s = [y, p.h, PAD]
+            shelves.append(s)
+            y += p.h + PAD * 2
+            if y - PAD > SIZE:
+                raise SystemExit("the sheet is full at " + p.name)
+        where[p.name] = (s[2], s[0])
+        s[2] += p.w + PAD * 2
+    print("used %d of %d rows" % (y - PAD, SIZE))
     return where
 
 
@@ -647,6 +659,7 @@ def main():
         tunic(kind)
     shoes()
     trade()
+    lock()
     where = pack()
     out = ROOT / "assets/textures/player"
     out.mkdir(parents=True, exist_ok=True)

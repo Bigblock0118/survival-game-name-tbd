@@ -115,101 +115,98 @@ static func has_model(item_id: String) -> bool:
 	return false
 
 
-## The body with everything in `worn` on it.
-static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", look: Dictionary = {}) -> Node3D:
-	if not mat.is_valid():
-		mat = body_material
+## The body with everything in `worn` on it. `_mat` is no longer used: the
+## layers take their looks through rig_material.
+static func build(worn: Dictionary, _mat: Callable = Callable(), body := "male", look: Dictionary = {}) -> Node3D:
 	var female := body == "female"
+	var sex := "female" if female else "male"
 	var pl := look.duplicate()
 	pl["body"] = body
 	pl = PlayerLook.of({"body": body, "look": pl})
 	# The player's own skin, hair and eyes in place of the base looks.
 	var own := {str(SKIN): PlayerLook.skin_look(pl), str(HAIR): PlayerLook.hair_look(pl), str(EYES): PlayerLook.eye_look(pl)}
-	# One material per look in a model, however many boxes use it.
-	var made := {}
-	var base := mat
-	mat = func(lk: Array) -> Material:
-		var key := str(lk)
-		if not made.has(key):
-			made[key] = base.call(own[key] if own.has(key) else lk)
-		return made[key]
+	var plain := func(lk: Array) -> Material: return body_material(own.get(str(lk), lk))
 	var root := Node3D.new()
 	root.name = "PlayerModel"
-	root.set_meta("body", "female" if female else "male")
+	root.set_meta("body", sex)
 	root.set_meta("look", PlayerLook.key(pl))
+	_joints(root, female, PlayerLook.width(pl))
+	root.scale = Vector3.ONE * PlayerLook.height_scale(pl)
+	var hips := root.get_node("hips") as Node3D
+	var torso := hips.get_node("torso") as Node3D
+	var sk := PeopleRig.skeleton(root)
+	_person(sk, sex, pl, str(worn.get("hat", "")) != "", str(worn.get("shirt", "")) != "")
+	var mats: Dictionary = worn.get("mats", {})
+	for slot: String in ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face"]:
+		var id := str(worn.get(slot, ""))
+		if id == "":
+			continue
+		var tint := str(worn.get("tints", {}).get(slot, ""))
+		match slot:
+			"back":
+				_back_item(torso, id, painted_material(plain, tint))
+			"belt":
+				var hung: Array = worn.get("hangs", [])
+				_belt(hips, painted_material(plain, tint), id, hung)
+			_:
+				for l: Array in PeopleClothes.layers_of(id, str(mats.get(slot, ""))):
+					var looks := {}
+					for k: String in l[1]:
+						looks[k] = rig_material(painted_look(l[1][k], tint))
+					PeopleRig.wear(sk, sex, str(l[0]), looks)
+	# The map in the map slot hangs at the hip (Block, question 2145).
+	if str(worn.get("map", "")) != "":
+		_hip_map(hips, plain, str(worn["map"]))
+	sk.follow()
+	return root
+
+
+## The joints everything turns about. wide: the build's breadth, which the
+## head doesn't share.
+static func _joints(root: Node3D, female: bool, wide: float) -> void:
+	var d := _dims(female)
 	var hips := _pivot(root, "hips", Vector3(0, 0.94, 0))
 	if female:
 		# The same rig scaled down about the hips, feet kept on the ground.
 		hips.position.y = 0.94 * FEMALE_SCALE
 		hips.scale = Vector3.ONE * FEMALE_SCALE
 	var torso := _pivot(hips, "torso", Vector3.ZERO)
-	_body(root, hips, torso, mat, female, pl, str(worn.get("hat", "")) != "")
-	var wide := PlayerLook.width(pl)
+	var neck := _pivot(torso, "neck", Vector3(0, 0.46, 0))
+	for side: Array in [["l", 1.0], ["r", -1.0]]:
+		var sx: float = side[1]
+		var sh := _pivot(torso, "shoulder_" + str(side[0]), Vector3(sx * float(d["shoulder_x"]), 0.42, 0))
+		sh.rotation.z = sx * 0.03
+		_pivot(sh, "elbow_" + str(side[0]), Vector3(0, -0.29, 0)).rotation.x = -0.08
+		var hp := _pivot(hips, "hip_" + str(side[0]), Vector3(sx * float(d["hip_x"]), -0.03, 0))
+		_pivot(hp, "knee_" + str(side[0]), Vector3(0, -0.43, 0))
 	if not is_equal_approx(wide, 1.0):
 		hips.scale *= Vector3(wide, 1.0, wide)
-		var neck := torso.get_node("neck") as Node3D
 		neck.scale = Vector3(1.0 / wide, 1.0, 1.0 / wide)
-	root.scale = Vector3.ONE * PlayerLook.height_scale(pl)
-	_loincloth(hips, mat, female)
-	if female:
-		_bra(torso, mat, str(worn.get("shirt", "")) == "")
-	# Inner layers first, so the order of `worn` doesn't matter.
-	var order := ["pants", "shirt", "shoes", "gloves", "belt", "jacket", "back", "hat", "face"]
-	var mats: Dictionary = worn.get("mats", {})
-	var plain := mat
-	for slot in order:
-		if not worn.has(slot):
-			continue
-		var id := str(worn[slot])
-		if id == "":
-			continue
-		mat = painted_material(plain, str(worn.get("tints", {}).get(slot, "")))
-		match slot:
-			"shirt":
-				if id == "rough_fibre_tunic":
-					_fibre_tunic(hips, torso, mat, female)
-				elif id == "leather_tunic":
-					_leather_tunic(hips, torso, mat, female, leather_look(str(mats.get(slot, ""))))
-				elif id == "cloth_tunic":
-					_cloth_tunic(hips, torso, mat, female, cloth_look(str(mats.get(slot, ""))))
-				elif ClassClothes.SHIRTS.has(id):
-					ClassClothes.build(id, hips, torso, mat, female)   # a class's starting tunic (Classes)
-			"pants":
-				if id == "rough_fibre_leggings":
-					_fibre_leggings(hips, mat)
-				elif id == "leather_leggings":
-					_leather_leggings(hips, mat, leather_look(str(mats.get(slot, ""))))
-				elif id == "cloth_leggings":
-					_cloth_leggings(hips, mat, cloth_look(str(mats.get(slot, ""))))
-			"back":
-				_back_item(torso, id, mat)
-			"belt":
-				var hung: Array = worn.get("hangs", [])
-				_belt(hips, mat, id, hung)
-			"jacket":
-				if id == "fur_cloak":
-					_fur_cloak(torso, mat, fur_look(str(mats.get(slot, "")), FUR_WOLF))
-				elif id == "grass_rain_cape" or id == "bark_rain_cape":
-					_rain_cape(torso, mat, id == "bark_rain_cape")
-				elif id == "cloth_cloak":
-					_cloth_cloak(torso, mat, cloth_look(str(mats.get(slot, ""))))
-			"shoes":
-				if id == "foot_wraps":
-					_fur_foot_wraps(hips, mat, fur_look(str(mats.get(slot, "")), FUR_HARE))
-				elif id == "rough_fibre_wraps":
-					_fibre_wraps(hips, mat)
-				elif id == "moccasins":
-					_moccasins(hips, mat, leather_look(str(mats.get(slot, ""))))
-			"gloves":
-				if id == "fur_mitts":
-					_fur_mitts(torso, mat, fur_look(str(mats.get(slot, "")), FUR_HARE))
-			"hat":
-				if id == "fur_hat":
-					_fur_hat(torso, mat, fur_look(str(mats.get(slot, "")), FUR_LOOKS["beaver_hide"]))
-	# The map in the map slot hangs at the hip (Block, question 2145).
-	if str(worn.get("map", "")) != "":
-		_hip_map(hips, plain, str(worn["map"]))
-	return root
+
+
+## The person under the clothes: the body, the head by the look, hair, beard
+## and the plain fibre underclothes everyone has.
+static func _person(sk: Skeleton3D, sex: String, look: Dictionary, hatted: bool, shirted: bool) -> void:
+	var skin := rig_material(PlayerLook.skin_look(look))
+	var hair := rig_material(PlayerLook.hair_look(look))
+	var under := {"trim": rig_material(FIBRE_DARK)}
+	PeopleRig.wear(sk, sex, "body", {"skin": skin})
+	PeopleRig.wear(sk, sex, "loincloth", under)
+	if sex == "female":
+		PeopleRig.wear(sk, sex, "bra_band" if shirted else "bra", under, "bra")   # no straps under a shirt
+	var beard := str(look.get("beard", "none"))
+	var jaw := str(look.get("jaw", "average"))
+	var paint := str(Classes.spec(Classes.sanitize(look.get("class", Classes.DEFAULT))).get("paint", ""))
+	var face := PlayerFace.head_material(skin, PlayerLook.eye_look(look), PlayerLook.stubble_look(look), beard, paint)
+	PeopleRig.wear(sk, sex, "head_" + jaw, {"face": face}, PlayerFace.HEAD_NODE)
+	PeopleRig.wear(sk, sex, "nose_" + str(look.get("nose", "straight")), {"skin": skin}, "nose")
+	PeopleRig.wear(sk, sex, "brow_" + str(look.get("brow", "straight")), {"hair": hair}, "brow")
+	var style := str(look.get("style", "long" if sex == "female" else "short"))
+	var cut := style + ("_hat" if hatted and style in ["tied", "topknot"] else "")   # no bun or knot under a hat
+	PeopleRig.wear(sk, sex, "hair_" + cut, {"hair": hair, "cord": rig_material(CORD), "stubble": rig_material(PlayerLook.stubble_look(look))}, "hair")
+	if beard != "none" and beard != "stubble":   # stubble is painted on the head
+		var on_jaw := "_" + jaw if beard in ["short", "full", "shaggy"] and jaw in ["square", "long"] else ""
+		PeopleRig.wear(sk, sex, "beard_" + beard + on_jaw, {"hair": hair}, "beard")
 
 
 ## The fur look for a hide material (fallback when unknown or not given).
@@ -257,14 +254,24 @@ static func material(look: Array) -> Material:
 ## The body's material for a look: nearest-filtered texels, one repeat per
 ## metre for the surface.player_* layers (finer for other layers, such as a basket's).
 static func body_material(look: Array) -> Material:
+	return _shared_look(look, false)
+
+
+## The same look for a layer of the rigged body (PeopleRig), whose every face
+## says where it lies on the painted sheet.
+static func rig_material(look: Array) -> Material:
+	return _shared_look(look, true)
+
+
+static func _shared_look(look: Array, rigged: bool) -> Material:
 	var layer := BlockTextures.entity_layer(String(look[0])) if String(look[0]) != "" else -1
 	if layer < 0:
 		return _flat(look)
 	var pages := BlockTextures.entity_texture_pages()
-	return PlayerMesh.shared("mat|%s|%d|%s" % [look, layer, pages], func() -> Resource: return _surface(look, layer, pages)) as Material
+	return PlayerMesh.shared("mat|%s|%d|%s|%s" % [look, layer, pages, rigged], func() -> Resource: return _surface(look, layer, pages, rigged)) as Material
 
 
-static func _surface(look: Array, layer: int, pages: Array) -> ShaderMaterial:
+static func _surface(look: Array, layer: int, pages: Array, rigged := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(PLAYER_SHADER)
 	BlockTextures.bind_entity_pages(m, pages)
@@ -273,6 +280,7 @@ static func _surface(look: Array, layer: int, pages: Array) -> ShaderMaterial:
 	m.set_shader_parameter("tint", look[2])
 	m.set_shader_parameter("tiles", 1.0 if String(look[0]).begins_with("surface.player_") else 2.5)
 	m.set_shader_parameter("rough", roughness_of(look))
+	m.set_shader_parameter("rigged", rigged)
 	m.set_shader_parameter("sheet", load(PlayerMesh.SHEET))
 	return m
 
@@ -289,10 +297,11 @@ static func roughness_of(look: Array) -> float:
 
 
 static func _flat(look: Array) -> Material:
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = look[1]
-	sm.roughness = roughness_of(look)
-	return sm
+	return PlayerMesh.shared("flat|%s" % [look], func() -> Resource:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = look[1]
+		sm.roughness = roughness_of(look)
+		return sm) as Material
 
 
 # --- body -----------------------------------------------------------------------
@@ -300,15 +309,6 @@ static func _flat(look: Array) -> Material:
 ## The box helpers below for the body's parts built in other files (PlayerHair).
 static func pivot(parent: Node3D, n: String, at: Vector3) -> Node3D:
 	return _pivot(parent, n, at)
-
-
-## _tunic and _dims for the helpers that draw garments (ClassClothes).
-static func tunic(hips: Node3D, torso: Node3D, cloth: Material, edge: Material, female: bool, long_sleeves: bool, kind := "fibre") -> Node3D:
-	return _tunic(hips, torso, cloth, edge, female, long_sleeves, kind)
-
-
-static func dims(female: bool) -> Dictionary:
-	return _dims(female)
 
 
 static func box(parent: Node3D, at: Vector3, sz: Vector3, m: Material) -> MeshInstance3D:
@@ -368,35 +368,6 @@ static func _merged(parent: Node3D, n: String, boxes: Array, m: Material) -> Mes
 	return mi
 
 
-## A fringe of tufts hanging from a line a -> b at its height (y of a), each
-## between len_lo and len_hi long, standing out by `out` (the side the tufts
-## face) so they sit on the surface under them. seed makes the shapes repeat.
-static func _fringe(boxes: Array, a: Vector3, b: Vector3, out: Vector3, len_lo: float, len_hi: float, seed: int, w := 0.045, t := 0.03) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var n := maxi(1, int(ceil(a.distance_to(b) / (w * 0.8))))
-	for i in n + 1:
-		var k := float(i) / float(n)
-		var at := a.lerp(b, k)
-		var ln := rng.randf_range(len_lo, len_hi)
-		var ww := w * rng.randf_range(0.75, 1.2)
-		var tt := t * rng.randf_range(0.8, 1.3)
-		var along := (b - a).normalized()
-		var sz := Vector3(absf(along.x) * ww + absf(out.x) * tt, ln, absf(along.z) * ww + absf(out.z) * tt)
-		sz.x = maxf(sz.x, 0.02)
-		sz.z = maxf(sz.z, 0.02)
-		var jitter := out * rng.randf_range(0.0, t * 0.6) + Vector3(0, rng.randf_range(-0.012, 0.012), 0)
-		boxes.append([at + Vector3(0, -ln * 0.5 + 0.02, 0) + out * (tt * 0.5) + jitter, sz, 0.55])
-
-
-## A ring of tufts round a rectangle (half sizes hx, hz about c) hanging down.
-static func _tuft_ring(boxes: Array, c: Vector3, hx: float, hz: float, len_lo: float, len_hi: float, seed: int, w := 0.04, t := 0.028) -> void:
-	_fringe(boxes, c + Vector3(-hx, 0, hz), c + Vector3(hx, 0, hz), Vector3.BACK, len_lo, len_hi, seed, w, t)
-	_fringe(boxes, c + Vector3(-hx, 0, -hz), c + Vector3(hx, 0, -hz), Vector3.FORWARD, len_lo, len_hi, seed + 1, w, t)
-	_fringe(boxes, c + Vector3(hx, 0, -hz), c + Vector3(hx, 0, hz), Vector3.RIGHT, len_lo, len_hi, seed + 2, w, t)
-	_fringe(boxes, c + Vector3(-hx, 0, -hz), c + Vector3(-hx, 0, hz), Vector3.LEFT, len_lo, len_hi, seed + 3, w, t)
-
-
 ## Body sizes: the female body is a little narrower in the shoulders and
 ## wider in the hips (then scaled down as a whole about the hips).
 static func _dims(female: bool) -> Dictionary:
@@ -413,178 +384,9 @@ const HEAD := Vector3(0.27, 0.28, 0.27)
 const HEAD_Y := 0.21
 
 
-static func _body(root: Node3D, hips: Node3D, torso: Node3D, mat: Callable, female := false,
-		look: Dictionary = {}, hatted := false) -> void:
-	var skin: Material = mat.call(SKIN)
-	var d := _dims(female)
-	var pw: float = (d["pelvis"] as Vector3).x
-	# Pelvis and chest (hips pivot at 0.94 m).
-	PlayerMesh.part(hips, "pelvis", Vector3.ZERO, [[0.1, pw - 0.025, 0.185], [0.0, pw, 0.2], [-0.11, pw - 0.01, 0.195]], skin)
-	if female:
-		PlayerMesh.part(torso, "chest", Vector3.ZERO, [[0.485, 0.25, 0.14], [0.44, 0.335, 0.18], [0.345, 0.345, 0.235, 0.0205],
-			[0.265, 0.325, 0.23, 0.0195], [0.17, 0.288, 0.175], [0.03, 0.325, 0.185]], skin)
-	else:
-		PlayerMesh.part(torso, "chest", Vector3.ZERO, [[0.485, 0.28, 0.14], [0.44, 0.385, 0.19], [0.33, 0.4, 0.22],
-			[0.16, 0.34, 0.2], [0.03, 0.32, 0.188]], skin)
-	# Neck and a big cube head with block features.
-	var neck := _pivot(torso, "neck", Vector3(0, 0.46, 0))
-	PlayerMesh.part(neck, "neck", Vector3.ZERO, [[0.09, 0.115, 0.115], [0.02, 0.122, 0.12], [-0.01, 0.15, 0.13]], skin)
-	var hy := HEAD_Y
-	var hf := HEAD.z * 0.5 + 0.01   # the face's z
-	# The head with its eyes and paint, the nose and brows by the look: PlayerFace.
-	var paint := str(Classes.spec(Classes.sanitize(look.get("class", Classes.DEFAULT))).get("paint", ""))
-	var beard := str(look.get("beard", "none"))
-	var face := PlayerFace.head_material(skin, PlayerLook.eye_look(look), PlayerLook.stubble_look(look), beard, paint)
-	var jaw := PlayerFace.build_head(neck, face, hy, HEAD, str(look.get("jaw", "average")))
-	PlayerFace.build_nose(neck, skin, hy, hf, str(look.get("nose", "straight")))
-	PlayerFace.build_brows(neck, mat.call(HAIR), hy, hf, str(look.get("brow", "straight")))
-	for sx: float in [-1.0, 1.0]:
-		_box(neck, Vector3(sx * (HEAD.x * 0.5 + 0.009), hy - 0.005, 0.0), Vector3(0.024, 0.065, 0.045), skin)   # ears
-	# Hair and beard by the player's look (PlayerHair).
-	PlayerHair.build(neck, mat.call(HAIR), mat.call(CORD), str(look.get("style", "long" if female else "short")),
-		beard, hy, HEAD, hatted, mat.call(PlayerLook.stubble_look(look)), float(jaw[0]), float(jaw[1]))
-	# Arms: shoulder pivots, elbows below.
-	for side in [["l", 1.0], ["r", -1.0]]:
-		var sx: float = side[1]
-		var right := sx < 0.0
-		var sh := _pivot(torso, "shoulder_" + str(side[0]), Vector3(sx * float(d["shoulder_x"]), 0.42, 0))
-		sh.rotation.z = sx * 0.03
-		PlayerMesh.part(sh, "upper_arm", Vector3.ZERO, [[0.042, 0.082, 0.085], [0.008, 0.118, 0.122], [-0.1, 0.116, 0.118], [-0.29, 0.096, 0.1]], skin, right)
-		var el := _pivot(sh, "elbow_" + str(side[0]), Vector3(0, -0.29, 0))
-		el.rotation.x = -0.08
-		PlayerMesh.joint(el, 0.05, 0.094, skin)
-		PlayerMesh.part(el, "forearm", Vector3.ZERO, [[0.0, 0.096, 0.1], [-0.07, 0.106, 0.106], [-0.268, 0.074, 0.076]], skin, right)
-		PlayerMesh.part(el, "hand", Vector3.ZERO, [[-0.262, 0.07, 0.074], [-0.3, 0.078, 0.092, 0.003], [-0.345, 0.074, 0.086, 0.004], [-0.375, 0.052, 0.07, 0.006]], skin, right)
-		_box(el, Vector3(-sx * 0.014, -0.303, 0.054), Vector3(0.032, 0.056, 0.026), skin)   # thumb
-	# Legs: hip pivots, knees below; feet at the origin.
-	for side in [["l", 1.0], ["r", -1.0]]:
-		var sx: float = side[1]
-		var right := sx < 0.0
-		var hp := _pivot(hips, "hip_" + str(side[0]), Vector3(sx * float(d["hip_x"]), -0.03, 0))
-		PlayerMesh.part(hp, "thigh", Vector3.ZERO, [[0.02, 0.15, 0.168], [-0.07, 0.162, 0.17], [-0.26, 0.142, 0.148], [-0.43, 0.118, 0.126]], skin, right)
-		var kn := _pivot(hp, "knee_" + str(side[0]), Vector3(0, -0.43, 0))
-		PlayerMesh.joint(kn, 0.063, 0.116, skin)
-		PlayerMesh.part(kn, "shin", Vector3.ZERO, [[0.0, 0.118, 0.126], [-0.1, 0.132, 0.142, -0.008], [-0.28, 0.1, 0.106, -0.002], [-0.42, 0.092, 0.1]], skin, right)
-		PlayerMesh.part(kn, "foot", Vector3.ZERO, [[-0.385, 0.1, 0.116, 0.004], [-0.428, 0.136, 0.215, 0.022], [-0.48, 0.146, 0.25, 0.035]], skin, right)
-
-
-## A plain fibre loincloth: always there, under whatever is worn. A band
-## round the hips with a flap hanging at the front and the back.
-static func _loincloth(hips: Node3D, mat: Callable, female := false) -> void:
-	var p: Vector3 = _dims(female)["pelvis"]
-	var cloth: Material = mat.call(FIBRE_DARK)
-	_box(hips, Vector3(0, 0.03, 0), Vector3(p.x + 0.014, 0.07, p.z + 0.014), cloth)
-	_box(hips, Vector3(0, -0.07, p.z * 0.5 + 0.014), Vector3(p.x * 0.55, 0.15, 0.014), cloth)
-	_box(hips, Vector3(0, -0.06, -p.z * 0.5 - 0.014), Vector3(p.x * 0.55, 0.13, 0.014), cloth)
-
-
-## The female body's fibre bra (Block, Q62): a band round the chest that
-## covers the bust, with straps over the shoulders.
-static func _bra(torso: Node3D, mat: Callable, straps := true) -> void:
-	var cloth: Material = mat.call(FIBRE_DARK)
-	var bra := _pivot(torso, "bra", Vector3.ZERO)
-	PlayerMesh.part(bra, "", Vector3.ZERO, [[0.37, 0.352, 0.238, 0.02], [0.345, 0.357, 0.248, 0.0205], [0.255, 0.334, 0.236, 0.018]], cloth)
-	if not straps:
-		return   # hidden under a shirt
-	for sx: float in [-1.0, 1.0]:
-		_strap(bra, Vector3(sx * 0.1, 0.36, 0.13), Vector3(sx * 0.11, 0.487, 0.0), 0.03, 0.012, cloth)
-		_strap(bra, Vector3(sx * 0.11, 0.487, 0.0), Vector3(sx * 0.1, 0.36, -0.1), 0.03, 0.012, cloth)
-
-
-## A tunic's body in one material: the chest gathered in to the waist, a
-## skirt to mid-thigh that flares to its hem, and sleeves (long to the wrist
-## or short to above the elbow). The neck opening, seams, trim and hem are
-## painted (the sheet's tunic_, skirt_ and sleeve_ parts), in the cut of the
-## cloth: kind is "fibre", "leather" or "cloth". The front keeps its depth to
-## the waist, so aprons and straps lie on it.
-static func _tunic(hips: Node3D, torso: Node3D, cloth: Material, _edge: Material, female: bool, long_sleeves: bool, kind := "fibre") -> Node3D:
-	var t := _pivot(torso, "tunic", Vector3.ZERO)
-	if female:
-		PlayerMesh.part(t, "tunic_" + kind, Vector3.ZERO, [[0.49, 0.28, 0.16], [0.45, 0.355, 0.205], [0.355, 0.366, 0.262, 0.0195],
-			[0.255, 0.348, 0.258, 0.0185], [0.17, 0.318, 0.215, 0.004], [0.03, 0.345, 0.224]], cloth)
-	else:
-		PlayerMesh.part(t, "tunic_" + kind, Vector3.ZERO, [[0.49, 0.3, 0.165], [0.45, 0.4, 0.215], [0.35, 0.422, 0.245],
-			[0.16, 0.368, 0.24], [0.03, 0.35, 0.23]], cloth)
-	var p: Vector3 = _dims(female)["pelvis"]
-	PlayerMesh.part(hips, "skirt_" + kind, Vector3.ZERO, [[0.09, p.x + 0.012, 0.234], [0.07, p.x + 0.014, 0.238], [-0.03, p.x + 0.046, 0.26],
-		[-0.16, p.x + 0.07, 0.278], [-0.28, p.x + 0.104, 0.302]], cloth)
-	for side in ["l", "r"]:
-		var right: bool = side == "r"
-		var sh: Node3D = torso.get_node("shoulder_" + side)
-		if long_sleeves:
-			PlayerMesh.part(sh, "sleeve_" + kind, Vector3.ZERO, [[0.05, 0.096, 0.105], [0.01, 0.138, 0.144], [-0.1, 0.136, 0.138], [-0.295, 0.116, 0.122]], cloth, right)
-			var el: Node3D = sh.get_node("elbow_" + side)
-			PlayerMesh.joint(el, 0.061, 0.114, cloth)
-			PlayerMesh.part(el, "cuff_" + kind, Vector3.ZERO, [[0.0, 0.116, 0.122], [-0.06, 0.122, 0.126], [-0.21, 0.102, 0.104], [-0.245, 0.112, 0.114]], cloth, right)
-		else:
-			PlayerMesh.part(sh, "short_sleeve_" + kind, Vector3.ZERO, [[0.05, 0.096, 0.105], [0.01, 0.14, 0.146], [-0.1, 0.142, 0.146], [-0.188, 0.148, 0.152]], cloth, right)
-	return t
-
-
 ## How far a band round the waist of a tunic stands: x and z of its box.
 static func waist(female: bool, over := 0.02) -> Vector2:
 	return Vector2((_dims(female)["pelvis"] as Vector3).x + 0.014 + over, 0.238 + over)
-
-
-## Rough fibre starting tunic (decided by Block): to mid-thigh, short
-## sleeves, a thin cord tied round the waist.
-static func _fibre_tunic(hips: Node3D, torso: Node3D, mat: Callable, female := false) -> void:
-	_tunic(hips, torso, mat.call(FIBRE), mat.call(FIBRE_DARK), female, false)
-	var w := waist(female)
-	_box(hips, Vector3(0, 0.08, 0), Vector3(w.x, 0.02, w.y), mat.call(CORD))   # tie
-
-
-## Leggings from the waist to the ankle, loose at the thigh and gathered by
-## a turned band below the knee (Block's reference trousers); knees, seams
-## and the muddied hem are painted, by the kind of cloth as in _tunic.
-static func _leggings(hips: Node3D, cloth: Material, band: Material, kind := "fibre") -> void:
-	var female := str(hips.get_parent().get_meta("body", "male")) == "female"
-	var p: Vector3 = _dims(female)["pelvis"]
-	PlayerMesh.part(hips, "", Vector3.ZERO, [[0.08, p.x + 0.005, 0.212], [0.0, p.x + 0.022, 0.222], [-0.115, p.x + 0.02, 0.222]], cloth)
-	for side in ["l", "r"]:
-		var right: bool = side == "r"
-		var hp: Node3D = hips.get_node("hip_" + side)
-		PlayerMesh.part(hp, "trouser_" + kind, Vector3.ZERO, [[0.025, 0.166, 0.188], [-0.08, 0.182, 0.194], [-0.28, 0.166, 0.174], [-0.44, 0.146, 0.156]], cloth, right)
-		var kn: Node3D = hp.get_node("knee_" + side)
-		PlayerMesh.joint(kn, 0.077, 0.144, cloth)
-		PlayerMesh.part(kn, "shin_" + kind, Vector3.ZERO, [[0.0, 0.146, 0.156], [-0.07, 0.158, 0.17, -0.004], [-0.13, 0.15, 0.162, -0.006], [-0.32, 0.12, 0.126], [-0.375, 0.126, 0.132]], cloth, right)
-		_box(kn, Vector3(0, -0.068, -0.004), Vector3(0.168, 0.026, 0.18), band)   # band below the knee
-
-
-## Rough fibre starting leggings.
-static func _fibre_leggings(hips: Node3D, mat: Callable) -> void:
-	_leggings(hips, mat.call(FIBRE_DARK), mat.call(FIBRE))
-
-
-## Leather leggings: the same cut, with a laced seam down the outside.
-static func _leather_leggings(hips: Node3D, mat: Callable, look: Array) -> void:
-	var hide: Material = mat.call(look)
-	_leggings(hips, hide, mat.call(HIDE_DARK), "leather")   # the laced seam is painted
-
-
-## Cross lacing up the front of a foot: two thongs crossing at the instep
-## and a ring round the ankle (foot wraps, moccasins).
-static func _lacing(kn: Node3D, cord: Material, ring_y: float, half_w: float) -> void:
-	for sx: float in [-1.0, 1.0]:
-		_strap(kn, Vector3(-sx * half_w * 0.95, -0.425, 0.112), Vector3(sx * half_w * 0.8, ring_y - 0.004, half_w + 0.008), 0.022, 0.012, cord)
-	_box(kn, Vector3(0, ring_y, 0), Vector3(half_w * 2.0 + 0.012, 0.022, half_w * 2.0 + 0.018), cord)
-
-
-## A soft shoe round one foot, narrowing up to the ankle: name is the sheet's
-## foot part, w and l its width and length at the sole.
-static func _shoe(kn: Node3D, name: String, m: Material, w: float, l: float, right: bool) -> void:
-	PlayerMesh.part(kn, name, Vector3.ZERO, [[-0.385, w * 0.8, l * 0.56, 0.004], [-0.425, w * 0.96, l * 0.88, 0.025], [-0.482, w, l, 0.036]], m, right)
-
-
-## Rough fibre starting foot wraps, bound with cord.
-static func _fibre_wraps(hips: Node3D, mat: Callable) -> void:
-	var cloth: Material = mat.call(FIBRE)
-	var cord: Material = mat.call(CORD)
-	for side in ["l", "r"]:
-		var kn: Node3D = hips.get_node("hip_%s/knee_%s" % [side, side])
-		_shoe(kn, "wrap_foot", cloth, 0.162, 0.268, side == "r")
-		PlayerMesh.part(kn, "wrap_ankle", Vector3.ZERO, [[-0.295, 0.138, 0.144], [-0.35, 0.136, 0.142], [-0.42, 0.146, 0.156, 0.002]], cloth, side == "r")
-		_lacing(kn, cord, -0.34, 0.07)
 
 
 ## The container on the back, hung from the torso so it leans with it.
@@ -733,240 +535,6 @@ static func _hip_map(hips: Node3D, mat: Callable, item_id: String) -> void:
 	m.position = Vector3(0, -0.075, 0)
 	m.name = "map"
 	holder.add_child(m)
-
-
-# --- clothing (M4.1 hide work) ------------------------------------------------------
-
-## Fur cloak: a shaggy mantle round the shoulders over a cape down the back
-## to the knees, closed at the throat by a thong and a carved bone toggle
-## (Block chose the toggle).
-static func _fur_cloak(torso: Node3D, mat: Callable, look: Array = FUR_WOLF) -> void:
-	var fur: Material = mat.call(look)
-	var cloak := _pivot(torso, "cloak", Vector3.ZERO)
-	var tufts: Array = []
-	# The cape: a back panel from the shoulders to the knees, shaggy at the
-	# hem and along its edges.
-	tufts.append([Vector3(0, 0.0, -0.155), Vector3(0.5, 0.92, 0.05)])
-	_fringe(tufts, Vector3(-0.25, -0.43, -0.16), Vector3(0.25, -0.43, -0.16), Vector3.FORWARD, 0.05, 0.13, 11)
-	for sx: float in [-1.0, 1.0]:
-		tufts.append([Vector3(sx * 0.255, 0.05, -0.1), Vector3(0.04, 0.8, 0.12)])
-		_fringe(tufts, Vector3(sx * 0.275, 0.4, -0.15), Vector3(sx * 0.275, 0.4, -0.04), Vector3(sx, 0, 0), 0.5, 0.78, 21 + int(sx))
-	# The mantle: a thick collar over the shoulders with tufts all round,
-	# longest over the chest and back.
-	tufts.append([Vector3(0, 0.49, -0.01), Vector3(0.56, 0.08, 0.34)])
-	_tuft_ring(tufts, Vector3(0, 0.5, -0.01), 0.29, 0.18, 0.1, 0.24, 31, 0.05, 0.034)
-	_tuft_ring(tufts, Vector3(0, 0.53, -0.01), 0.24, 0.15, 0.06, 0.15, 41, 0.05, 0.03)
-	_merged(cloak, "fur", tufts, fur)
-	# The tie: a thong across the throat through a bone toggle.
-	var thong: Material = mat.call(HIDE_DARK)
-	var fz := 0.195
-	_box(cloak, Vector3(0, 0.43, fz), Vector3(0.12, 0.016, 0.014), thong)
-	_box(cloak, Vector3(0, 0.425, fz + 0.012), Vector3(0.075, 0.02, 0.02), mat.call(BONE)).name = "toggle"
-
-
-## Rain cape (Block, question 204; look after Block's improved rain cape
-## reference; slimmed for Kyle, 2026-12-18): three tiers from the shoulders
-## to the knees, each hanging just over the one below, close round the body
-## and only as wide as the chest, with short flaps over the upper arms so the
-## arms hang free, a low neckband and a knotted cord tie at the throat. The
-## grass cape has a short, fine straw fringe at each hem; the bark cape is in
-## sheets with brown cut edges and root stitches.
-static func _rain_cape(torso: Node3D, mat: Callable, bark: bool) -> void:
-	var look: Array = BIRCH if bark else GRASS
-	var m: Material = mat.call(look)
-	var cape := _pivot(torso, "cloak", Vector3.ZERO)
-	var shell: Array = []
-	var hang: Array = []
-	var edge: Array = []
-	var t := 0.022
-	var w0 := 0.46
-	var d0 := 0.318 if torso.has_node("bra") else 0.29   # clear of the female body's chest
-	for i in 3:
-		var top := 0.5 - float(i) * 0.29
-		var h := 0.34
-		var w := w0 + float(i) * 0.03
-		var d := d0 + float(i) * 0.018
-		var y := top - h * 0.5
-		var bot := top - h
-		shell.append([Vector3(0, y, -d * 0.5 + t * 0.5), Vector3(w, h, t)])                       # back
-		for sx: float in [-1.0, 1.0]:
-			shell.append([Vector3(sx * (w * 0.5 - t * 0.5), y, 0), Vector3(t, h, d)])               # sides
-			shell.append([Vector3(sx * (w * 0.25 + 0.01), y, d * 0.5 - t * 0.5), Vector3(w * 0.5 - 0.02, h, t)])   # front, open down the middle
-		if bark:
-			# brown cut edges along the hem, and root stitches below the top
-			for z: float in [-d * 0.5, d * 0.5]:
-				edge.append([Vector3(0, bot + 0.01, z + signf(z) * 0.003), Vector3(w + 0.006, 0.02, t + 0.004)])
-			for sx: float in [-1.0, 1.0]:
-				edge.append([Vector3(sx * (w * 0.5 + 0.002), bot + 0.01, 0), Vector3(t + 0.004, 0.02, d)])
-				for k in 2:
-					var sxk := sx * (0.08 + float(k) * 0.14)
-					edge.append([Vector3(sxk, top - 0.05, d * 0.5 + 0.003), Vector3(0.026, 0.026, 0.006)])
-					edge.append([Vector3(sxk, top - 0.05, -d * 0.5 - 0.003), Vector3(0.026, 0.026, 0.006)])
-		else:
-			_tuft_ring(hang, Vector3(0, bot + 0.012, 0), w * 0.5 + 0.002, d * 0.5 + 0.002, 0.025, 0.05, 50 + i * 7, 0.022, 0.012)
-	# Over the shoulders (short flaps over the upper arms), and a low band round the neck.
-	shell.append([Vector3(0, 0.505, 0), Vector3(w0, 0.03, d0)])
-	for sx: float in [-1.0, 1.0]:
-		shell.append([Vector3(sx * 0.29, 0.495, 0), Vector3(0.14, 0.03, 0.17)])
-		shell.append([Vector3(sx * 0.35, 0.4, 0), Vector3(0.02, 0.2, 0.17)])
-		for sz: float in [-1.0, 1.0]:
-			shell.append([Vector3(sx * 0.29, 0.4, sz * 0.075), Vector3(0.14, 0.2, 0.02)])
-		if not bark:
-			_tuft_ring(hang, Vector3(sx * 0.29, 0.31, 0), 0.07, 0.085, 0.02, 0.04, 70 + int(sx), 0.022, 0.012)
-	for sx: float in [-1.0, 1.0]:
-		shell.append([Vector3(sx * 0.1, 0.535, 0), Vector3(0.02, 0.04, 0.22)])
-		shell.append([Vector3(sx * 0.065, 0.535, 0.1), Vector3(0.09, 0.04, 0.02)])
-	shell.append([Vector3(0, 0.535, -0.1), Vector3(0.22, 0.04, 0.02)])
-	_merged(cape, "cape", shell, m)
-	if not hang.is_empty():
-		_merged(cape, "straw", hang, m)
-	if not edge.is_empty():
-		_merged(cape, "edges", edge, mat.call(HIDE_DARK))
-	# The tie: two loops and two hanging ends with knots, in cord.
-	var cord: Material = mat.call(CORD)
-	var fz := d0 * 0.5 + 0.006
-	_box(cape, Vector3(-0.03, 0.47, fz), Vector3(0.04, 0.024, 0.01), cord)
-	_box(cape, Vector3(0.03, 0.47, fz), Vector3(0.04, 0.024, 0.01), cord)
-	_box(cape, Vector3(0, 0.47, fz + 0.003), Vector3(0.018, 0.02, 0.016), cord).name = "knot"
-	for sx: float in [-1.0, 1.0]:
-		_box(cape, Vector3(sx * 0.012, 0.42 - (0.01 if sx > 0 else 0.0), fz), Vector3(0.01, 0.08, 0.01), cord)
-		_box(cape, Vector3(sx * 0.014, 0.375 - (0.01 if sx > 0 else 0.0), fz), Vector3(0.02, 0.018, 0.018), cord)
-
-
-## Foot wraps: fur bundled round each foot, bound with a leather band and
-## cross-laced thongs, with a shaggy fur cuff at the top (Block's reference
-## moccasin boots).
-static func _fur_foot_wraps(hips: Node3D, mat: Callable, look: Array = FUR_HARE) -> void:
-	var fur: Material = mat.call(look)
-	var band: Material = mat.call(HIDE_DARK)
-	var cord: Material = mat.call(CORD)
-	for side in ["l", "r"]:
-		var kn: Node3D = hips.get_node("hip_%s/knee_%s" % [side, side])
-		var wrap := _pivot(kn, "foot_wrap", Vector3.ZERO)
-		_shoe(wrap, "fur_foot", fur, 0.18, 0.29, side == "r")
-		PlayerMesh.part(wrap, "", Vector3.ZERO, [[-0.28, 0.158, 0.162], [-0.36, 0.15, 0.154], [-0.41, 0.156, 0.166]], band)
-		var cuff: Array = []
-		cuff.append([Vector3(0, -0.25, 0), Vector3(0.178, 0.08, 0.18), 0.94])
-		_tuft_ring(cuff, Vector3(0, -0.215, 0), 0.086, 0.088, 0.05, 0.1, 51 + side.length(), 0.035, 0.026)
-		_merged(wrap, "cuff", cuff, fur)
-		_lacing(wrap, cord, -0.335, 0.077)
-
-
-## Mitts: fur mittens with a thumb, and leather bracers bound round the
-## forearm with two cord rings (Block's reference bracers).
-static func _fur_mitts(torso: Node3D, mat: Callable, look: Array = FUR_HARE) -> void:
-	var fur: Material = mat.call(look)
-	var hide: Material = mat.call(HIDE)
-	var dark: Material = mat.call(HIDE_DARK)
-	var cord: Material = mat.call(CORD)
-	for side in ["l", "r"]:
-		var el: Node3D = torso.get_node("shoulder_%s/elbow_%s" % [side, side])
-		var mitt := _pivot(el, "mitt", Vector3.ZERO)
-		PlayerMesh.part(mitt, "", Vector3.ZERO, [[-0.25, 0.104, 0.098], [-0.31, 0.116, 0.112, 0.005], [-0.36, 0.106, 0.1, 0.006], [-0.388, 0.08, 0.078, 0.006]], fur)
-		_box(mitt, Vector3(0, -0.29, 0.065), Vector3(0.045, 0.065, 0.045), fur)   # thumb
-		_box(mitt, Vector3(0, -0.225, 0), Vector3(0.132, 0.066, 0.132), fur)   # cuff
-		# Bracer: overlapping leather bands up the forearm.
-		_box(mitt, Vector3(0, -0.165, 0), Vector3(0.126, 0.06, 0.126), dark)
-		_box(mitt, Vector3(0, -0.11, 0), Vector3(0.13, 0.06, 0.132), hide)
-		_box(mitt, Vector3(0, -0.055, 0), Vector3(0.136, 0.06, 0.136), dark)
-		for y: float in [-0.14, -0.08]:
-			_box(mitt, Vector3(0, y, 0), Vector3(0.142, 0.016, 0.142), cord)
-
-
-# --- leather and the new furs (M4.1 leftovers) ---------------------------------------
-
-## Leather tunic: to mid-thigh with sleeves to the wrist, laced at the
-## throat (three ties across the slit), a thong round the waist.
-static func _leather_tunic(hips: Node3D, torso: Node3D, mat: Callable, female: bool, look: Array) -> void:
-	var hide: Material = mat.call(look)
-	var lace: Material = mat.call(HIDE_DARK)
-	var tunic := _tunic(hips, torso, hide, lace, female, true, "leather")   # the laced throat is painted
-	tunic.name = "leather_tunic"
-	var w := waist(female, 0.024)
-	_box(hips, Vector3(0, 0.08, 0), Vector3(w.x, 0.026, w.y), lace)   # waist thong
-
-
-## Moccasins: soft leather shoes round the foot with a cuff, a seam over
-## the toes and cross lacing to the ankle.
-static func _moccasins(hips: Node3D, mat: Callable, look: Array) -> void:
-	var hide: Material = mat.call(look)
-	var lace: Material = mat.call(HIDE_DARK)
-	for side in ["l", "r"]:
-		var kn: Node3D = hips.get_node("hip_%s/knee_%s" % [side, side])
-		var shoe := _pivot(kn, "moccasin", Vector3.ZERO)
-		_shoe(shoe, "shoe_foot", hide, 0.16, 0.268, side == "r")   # the toe seam is painted
-		PlayerMesh.part(shoe, "shoe_ankle", Vector3.ZERO, [[-0.28, 0.146, 0.15], [-0.35, 0.136, 0.142], [-0.42, 0.146, 0.156, 0.002]], hide, side == "r")
-		_box(shoe, Vector3(0, -0.29, 0), Vector3(0.154, 0.028, 0.158), lace)   # turned top
-		_lacing(shoe, lace, -0.34, 0.07)
-
-
-## Fur hat: a fur cap over the crown with a light cord band and a thick
-## rolled brim (Block's reference hat).
-static func _fur_hat(torso: Node3D, mat: Callable, look: Array) -> void:
-	var neck: Node3D = torso.get_node("neck")
-	var fur: Material = mat.call(look)
-	var hat := _pivot(neck, "fur_hat", Vector3.ZERO)
-	var top := HEAD_Y + HEAD.y * 0.5
-	_box(hat, Vector3(0, top + 0.01, 0.0), Vector3(HEAD.x + 0.04, 0.1, HEAD.z + 0.04), fur)
-	_box(hat, Vector3(0, top - 0.035, 0.0), Vector3(HEAD.x + 0.056, 0.018, HEAD.z + 0.056), mat.call(CORD))   # band
-	_box(hat, Vector3(0, top - 0.072, 0.0), Vector3(HEAD.x + 0.06, 0.06, HEAD.z + 0.06), fur)   # brim
-
-
-# --- woven cloth (question 332) ---------------------------------------------------------
-
-## Cloth tunic: the tunic cut with sleeves to the wrist, a darker hemmed
-## neck, cuffs and hem, and a woven band tied round the waist.
-static func _cloth_tunic(hips: Node3D, torso: Node3D, mat: Callable, female: bool, look: Array) -> void:
-	var cloth: Material = mat.call(look)
-	var hem: Material = mat.call(cloth_dark(look))
-	var tunic := _tunic(hips, torso, cloth, hem, female, true, "cloth")
-	tunic.name = "cloth_tunic"
-	# After Block's reference sheet (2026-12-18): a V neck (painted) and a
-	# braided leather-brown belt with its end hanging at the front.
-	var w := waist(female, 0.026)
-	var braid: Material = mat.call(["surface.player_cord", Color(0.36, 0.23, 0.13), Color(0.52, 0.36, 0.24)])
-	var knot: Material = mat.call(["surface.player_cord", Color(0.26, 0.16, 0.09), Color(0.38, 0.26, 0.17)])
-	_box(hips, Vector3(0, 0.08, 0), Vector3(w.x, 0.036, w.y), braid)   # braided belt
-	var plaits: Array = []
-	for i in 7:
-		plaits.append([Vector3(w.x * (-0.42 + 0.14 * float(i)), 0.08 + (0.006 if i % 2 else -0.006), w.y * 0.5 + 0.003), Vector3(0.022, 0.012, 0.006)])
-	_merged(hips, "braid", plaits, knot)
-	_strap(hips, Vector3(w.x * 0.18, 0.07, w.y * 0.5 + 0.008), Vector3(w.x * 0.18, -0.07, w.y * 0.5 + 0.02), 0.024, 0.012, braid).name = "belt_end"
-
-
-## Cloth leggings: the leggings' cut in cloth, a drawstring at the waist and
-## darker bands at the knee and ankle.
-static func _cloth_leggings(hips: Node3D, mat: Callable, look: Array) -> void:
-	_leggings(hips, mat.call(look), mat.call(cloth_dark(look)), "cloth")
-	var female := str(hips.get_parent().get_meta("body", "male")) == "female"
-	var p: Vector3 = _dims(female)["pelvis"]
-	_box(hips, Vector3(0, 0.065, p.z * 0.5 + 0.01), Vector3(0.05, 0.012, 0.008), mat.call(CORD))   # drawstring knot
-
-
-## Cloth cloak: a wide length of cloth over the shoulders and down the back
-## to the knees, with a folded edge at the neck and a carved pin at the right
-## shoulder; darker hems.
-static func _cloth_cloak(torso: Node3D, mat: Callable, look: Array) -> void:
-	var cloth: Material = mat.call(look)
-	var hem: Material = mat.call(cloth_dark(look))
-	var cloak := _pivot(torso, "cloak", Vector3.ZERO)
-	var shell: Array = []
-	shell.append([Vector3(0, 0.03, -0.155), Vector3(0.52, 0.94, 0.026)])     # the back, shoulders to knees
-	for sx: float in [-1.0, 1.0]:
-		shell.append([Vector3(sx * 0.262, 0.12, -0.08), Vector3(0.026, 0.76, 0.16)])   # falls down the sides
-		shell.append([Vector3(sx * 0.2, 0.505, 0.0), Vector3(0.15, 0.03, 0.31)])        # over the shoulders
-		shell.append([Vector3(sx * 0.29, 0.4, 0.0), Vector3(0.03, 0.22, 0.2)])          # over the upper arms
-	shell.append([Vector3(-0.1, 0.3, 0.13), Vector3(0.2, 0.42, 0.024)])       # left front, pinned across
-	_merged(cloak, "cloth", shell, cloth)
-	var edges: Array = []
-	edges.append([Vector3(0, -0.435, -0.155), Vector3(0.524, 0.03, 0.03)])     # hem
-	edges.append([Vector3(0, 0.525, -0.02), Vector3(0.3, 0.04, 0.28)])         # folded neck edge
-	for sx: float in [-1.0, 1.0]:
-		edges.append([Vector3(sx * 0.262, -0.26, -0.08), Vector3(0.03, 0.03, 0.164)])
-	edges.append([Vector3(0.0, 0.3, 0.143), Vector3(0.02, 0.42, 0.006)])       # the front edge
-	_merged(cloak, "hems", edges, hem)
-	_box(cloak, Vector3(0.14, 0.45, 0.145), Vector3(0.09, 0.016, 0.016), mat.call(BONE)).name = "pin"
-
 
 
 static func worn_tints(inv: Dictionary) -> Dictionary:

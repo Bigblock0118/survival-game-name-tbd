@@ -55,82 +55,9 @@ static func head_material(skin: Material, iris: Array, stubble: Array, beard: St
 static func set_blink(model: Node3D, amount: float) -> void:
 	if model == null or not is_instance_valid(model):
 		return
-	var head := model.get_node_or_null("hips/torso/neck/" + HEAD_NODE) as GeometryInstance3D
+	var head := PeopleRig.worn_layer(model, HEAD_NODE)
 	if head != null:
 		head.set_instance_shader_parameter("blink", clampf(amount, 0.0, 1.0))
-
-
-## The brows, a low ridge in the hair's colour over each eye: hf is the
-## face's z, hy the head centre's height.
-static func build_brows(neck: Node3D, hair: Material, hy: float, hf: float, brow := "straight") -> void:
-	var b: Array = BROWS.get(brow, BROWS["straight"])
-	for sx: float in [-1.0, 1.0]:
-		var bn := PlayerModel.box(neck, Vector3(sx * (EYE_X + 0.003), hy + EYE_Y + float(b[0]), hf + 0.001), Vector3(float(b[3]), float(b[1]), float(b[2])), hair)
-		bn.rotation.z = sx * float(b[4])
-
-
-## Brow shapes (PlayerLook.BROWS; question 3202): [height above the eye,
-## thickness, depth, width, tilt (outer end down when below 0)].
-const BROWS := {
-	"straight": [0.026, 0.011, 0.01, 0.058, -0.08],
-	"heavy": [0.0245, 0.017, 0.0128, 0.064, -0.03],
-	"arched": [0.031, 0.009, 0.0094, 0.056, 0.14],
-	"thin": [0.028, 0.006, 0.0086, 0.054, -0.05],
-}
-
-## Nose shapes (PlayerLook.NOSES): [height of the bridge above the head's
-## centre, height of the foot below it, width at the bridge, at the foot, how
-## far the bridge and the foot stand off the face, a bump on the bridge].
-const NOSES := {
-	"straight": [0.012, -0.055, 0.026, 0.048, 0.012, 0.036, 0.0],
-	"small": [-0.008, -0.052, 0.022, 0.036, 0.006, 0.024, 0.0],
-	"broad": [0.006, -0.058, 0.034, 0.072, 0.012, 0.036, 0.0],
-	"hooked": [0.016, -0.058, 0.028, 0.044, 0.014, 0.036, 0.034],
-}
-
-
-## The nose under neck, by the look's nose shape: narrow at the bridge and
-## widest over the nostrils.
-static func build_nose(neck: Node3D, skin: Material, hy: float, hf: float, nose: String) -> void:
-	var n: Array = NOSES.get(nose, NOSES["straight"])
-	var top := float(n[0])
-	var foot := float(n[1])
-	var sink := 0.01   # into the face, so no gap shows
-	var row := func(y: float, w: float, out: float) -> Array: return [hy + y, w, out + sink, hf + (out - sink) * 0.5]
-	var rows: Array = [row.call(top, float(n[2]), float(n[4]))]
-	if float(n[6]) > 0.0:
-		rows.append(row.call(lerpf(top, foot, 0.35), float(n[2]) + 0.004, float(n[6])))
-	rows.append(row.call(foot + 0.018, float(n[3]), float(n[5])))
-	rows.append(row.call(foot, float(n[3]) * 0.9, float(n[5]) * 0.82))
-	PlayerMesh.part(neck, "", Vector3.ZERO, rows, skin)
-
-
-## The head under neck, by the look's jaw (PlayerLook.JAWS): it narrows to
-## the chin; a square jaw stays wide, a long or pointed chin reaches lower.
-## The face stays flat, for the eyes and the beards. Returns [how far the
-## jaw's sides stand out, how far the chin reaches down] for the beards.
-static func build_head(neck: Node3D, m: Material, hy: float, head: Vector3, jaw: String) -> Array:
-	var foot := -head.y * 0.5
-	# [height above the head's centre, width, depth], the face kept in one plane.
-	var shape: Array = [[-foot, head.x - 0.02, head.z - 0.02], [-foot - 0.02, head.x, head.z], [-0.055, head.x, head.z]]
-	var out := [0.0, 0.0]
-	match jaw:
-		"square":
-			shape[2] = [-0.045, head.x, head.z]
-			shape.append_array([[-0.07, head.x + 0.02, head.z], [-0.12, head.x + 0.016, head.z - 0.01], [foot, head.x - 0.004, head.z - 0.03]])
-			out = [0.011, 0.0]
-		"long":
-			shape.append_array([[-0.12, head.x - 0.03, head.z - 0.03], [foot - 0.028, head.x - 0.096, head.z - 0.08]])
-			out = [0.0, 0.028]
-		"pointed":
-			shape.append_array([[-0.11, head.x - 0.05, head.z - 0.03], [foot - 0.012, head.x - 0.15, head.z - 0.09]])
-		_:
-			shape.append_array([[-0.115, head.x - 0.024, head.z - 0.02], [foot, head.x - 0.066, head.z - 0.06]])
-	var rows: Array = []
-	for r: Array in shape:
-		rows.append([hy + float(r[0]), float(r[1]), float(r[2]), 0.01 + (head.z - float(r[2])) * 0.5])
-	PlayerMesh.part(neck, "head", Vector3.ZERO, rows, m).name = HEAD_NODE
-	return out
 
 
 ## Face paint by class (Classes, data/classes.json "paint"; Block chose a
