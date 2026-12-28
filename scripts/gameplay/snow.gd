@@ -282,6 +282,8 @@ static func lying_cm(world: VoxelWorld, pos: Vector3, hours: float) -> float:
 	var d := depth_cm(hours, Climate.latitude_at(world, pos), Climate.cool_at(world, pos))
 	if d <= 0.0:
 		return 0.0
+	if world != null and HotSprings.warm_at(world, pos.x, pos.z):
+		return 0.0   # the warm ground by a hot spring melts it
 	if world != null:
 		var b := Vector3i(floori(pos.x), floori(pos.y + 0.05), floori(pos.z))
 		if world.in_bounds_block(b.x, b.y, b.z) \

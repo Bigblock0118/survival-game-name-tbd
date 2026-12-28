@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cl118h13ibo81"
+path="res://.godot/imported/chalk_side.png-6cfaf9c9d346769a700fe3fc00131375.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/chalk_side.png"
+dest_files=["res://.godot/imported/chalk_side.png-6cfaf9c9d346769a700fe3fc00131375.image"]
+
+[params]
+

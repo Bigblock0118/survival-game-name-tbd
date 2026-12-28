@@ -60,11 +60,14 @@ var chunks := {}
 ##   blocks, and the hill share (0-255). Soil reads its traits from these
 ##   (Block, Q54).
 var columns := {}
-## Erratic boulders from the generator: block column Vector2i(x, z) ->
-## Vector2i(first y, last y) of granite, written when the column is filled.
+## Boulders from the generator: block column Vector2i(x, z) ->
+## Vector3i(first y, last y, block state): granite for the erratics, the
+## local rock for a rock boulder (MarkerStones.place_boulders); written when
+## the column is filled.
 var erratics := {}
 ## The generator that made this world, kept to fill chunk columns on demand.
 var gen: WorldGenerator = null
+var filling_dams := {}   # chunk column -> {pool id: upstream seed}, independent of column storage
 var water_over := {}   # chunk column -> {column index: [water top, current]} (dams' pools, Dams)
 var spills := {}       # block column Vector2i -> Vector3(strength, head m, m^3/s) where a dam spills
 var flow_version := 0  # bumped by mark_flow_changed
@@ -204,6 +207,7 @@ func generate(p_seed: int, threaded := true, near: Array = []) -> void:
 	_pack_size = 0
 	_pack_from = []
 	water_over.clear()
+	filling_dams.clear()
 	spills.clear()
 	erratics.clear()
 	filled.clear()
@@ -713,7 +717,7 @@ func base_water_surface(x: int, z: int) -> int:
 ## The generator's own current at (x, z), under any dam pool.
 func base_flow_at(x: int, z: int) -> Vector2:
 	var o = _base_over(x, z)
-	return flow_at(x, z) if o == null else (o as Array)[3]
+	return column_flow(x, z) if o == null else (o as Array)[3]
 
 
 func _base_over(x: int, z: int) -> Variant:
@@ -906,6 +910,17 @@ func wdist(x: int, z: int) -> float:
 
 ## Generator current at column (x, z) in m/s (x, z); zero where not loaded.
 func flow_at(x: int, z: int) -> Vector2:
+	var v := column_flow(x, z)
+	if filling_dams.is_empty() or v == Vector2.ZERO:
+		return v
+	var cc := Vector2i(x >> 4, z >> 4)
+	if filling_dams.has(cc):
+		return Dams.downstream_flow(self, Vector2i(x, z), v, filling_dams[cc])
+	return v
+
+
+## Record this unscaled current when a pool covers the channel.
+func column_flow(x: int, z: int) -> Vector2:
 	var c = column(Vector2i(x >> 4, z >> 4))
 	if c == null:
 		return Vector2.ZERO

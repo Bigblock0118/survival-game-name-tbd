@@ -38,6 +38,7 @@ static func entities_for_column(gen: WorldGenerator, cc: Vector2i, n: Dictionary
 	out.append_array(GroundStone.place_basin_slabs(gen, gen._bfords_of(Vector2i(floori(float(r.position.x) / WorldGenerator.REGION), floori(float(r.position.y) / WorldGenerator.REGION))), r))
 	out.append_array(_cave_finds(gen, cc))
 	out.append_array(_volcanic_stones(gen, r))
+	out.append_array(MarkerStones.place(gen, r))   # stones that show the rock below (Block, 2026-12-27)
 	return out
 
 

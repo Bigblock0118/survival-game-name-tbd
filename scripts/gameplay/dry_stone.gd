@@ -43,29 +43,36 @@ static func mode_text(item: String, fitted: bool) -> String:
 
 
 static func wants(item: String, target: Dictionary) -> bool:
-	return bool(target.get("fitted", false)) and fits(item) and target.get("kind", "") == "voxel"
+	var kind := str(target.get("kind", ""))
+	return bool(target.get("fitted", false)) and fits(item) and (kind == "voxel" or (kind == "water" and mortar_of(item) == ""))
 
 
 ## Fit one rubble item from slot addr as a dry stone cell in front of the aimed face.
 static func place(a: GameAuthority, pid: int, addr: String, item: String, target: Dictionary) -> Dictionary:
 	var world := a.world
-	var c: Vector3i = target["micro"] + target["normal"]
+	var c: Vector3i = target["micro"] if target["kind"] == "water" else target["micro"] + target["normal"]
 	var b := GameAuthority.block_of(c)
 	if not world.in_bounds_block(b.x, b.y, b.z):
 		return a._fail(pid, "Out of bounds.")
 	var cur := world.get_micro(c.x, c.y, c.z)
-	if cur == VoxelDefs.WATER and mortar_of(item) == "" and Sea.at(world, c.x >> 1, c.z >> 1) and not Sea.water_left(world, c.x, c.y, c.z):
-		cur = VoxelDefs.AIR   # sea flats the tide has left: a tidal weir is built at low water (TidalWeirs)
-	elif cur == VoxelDefs.WATER:
-		return a._fail(pid, "Stones can't be fitted under water." if mortar_of(item) == "" else "Bricks can't be laid under water.")
-	if cur != VoxelDefs.AIR:
+	if target["kind"] == "water":
+		if cur != VoxelDefs.WATER:
+			return a._fail(pid, "Aim at water over a solid bed.")
+		while c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.WATER:
+			c.y -= 1
+	if cur == VoxelDefs.WATER:
+		if mortar_of(item) != "":
+			return a._fail(pid, "Bricks can't be laid under water.")
+		if Sea.at(world, b.x, b.z) and Sea.water_left(world, c.x, c.y, c.z):
+			return a._fail(pid, "Wait for low tide to fit stones on the flats.")
+	elif cur != VoxelDefs.AIR:
 		return a._fail(pid, "That space is taken.")
-	while c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.AIR:
+	while cur == VoxelDefs.AIR and c.y > 0 and world.get_micro(c.x, c.y - 1, c.z) == VoxelDefs.AIR:
 		c.y -= 1
 	if not VoxelDefs.solid(world.get_micro(c.x, c.y - 1, c.z)):
 		return a._fail(pid, "Fitted stones need solid ground or stone under them." if mortar_of(item) == "" else "Bricks need solid ground or a course under them.")
 	var center := GameAuthority.micro_center(c)
-	if not a._in_reach(pid, center) and not a._in_reach(pid, GameAuthority.micro_center(target["micro"])):
+	if not a._in_reach(pid, center) and (target["kind"] == "water" or not a._in_reach(pid, GameAuthority.micro_center(target["micro"]))):
 		return a._fail(pid, "Too far away.")
 	var why := Digging.blocked_by_bodies(a, AABB(Vector3(c) * 0.5, Vector3.ONE * 0.5))
 	if why != "":

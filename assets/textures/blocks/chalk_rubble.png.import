@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://i3e0ggjjgs15"
+path="res://.godot/imported/chalk_rubble.png-38c12b557e98500ebd19e14b323a68dd.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/chalk_rubble.png"
+dest_files=["res://.godot/imported/chalk_rubble.png-38c12b557e98500ebd19e14b323a68dd.image"]
+
+[params]
+
