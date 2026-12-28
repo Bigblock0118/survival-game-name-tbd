@@ -931,6 +931,11 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	_actions.visible = not actions.is_empty()
 
 
+## Is the box under the crosshair up?
+func target_shown() -> bool:
+	return _target_box.visible
+
+
 ## The heat of the metal being forged, in the target box ({} for none; Smithing.gauge_for).
 func set_heat(gauge: Dictionary) -> void:
 	_heat.show_heat(gauge)

@@ -234,6 +234,9 @@ static func panels(m: Node) -> void:
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
 	inv_panel.play_requested.connect(m._close_panels)
+	var join_cue := JoinCue.new()   # R joins what is held with a carried part
+	hud.add_child(join_cue)
+	join_cue.setup(hud, authority, player)
 	var debug_menu := DebugMenu.new()
 	m.debug_menu = debug_menu
 	hud.add_child(debug_menu)
