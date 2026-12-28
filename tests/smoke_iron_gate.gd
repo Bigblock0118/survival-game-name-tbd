@@ -124,9 +124,10 @@ static func _bloom(t, a: GameAuthority, site: Vector3i) -> void:
 	t._select("iron_bloom")
 	var wid := int(a.request_place(1, "", {"kind": "entity", "id": int(ids[1]), "lay": true}).get("id", -1))
 	t.check(wid >= 0 and a.request_craft_choose(1, wid, "consolidate_bloom").get("ok", false), "a bloom is laid on the anvil to be beaten")
-	var r: Dictionary = t._work_with(wid, {"forge": "copper_hammer", "": ToolDefs.HAND}, 8)
 	var e := a.entities.get_entity(wid)
-	t.check(not r.get("ok", false) and str(r.get("reason", "")).contains("bronze or iron hammer") and int(e.get("stage", 0)) == 1 and int(e.get("hits", -1)) == 0,
+	var was: Array = Smithing.state_of(e)["shape"]
+	var r: Dictionary = t._work_with(wid, {"forge": "copper_hammer", "": ToolDefs.HAND}, 8)
+	t.check(not r.get("ok", false) and str(r.get("reason", "")).contains("bronze or iron hammer") and Smithing.state_of(e)["shape"] == was and int(e.get("strikes", 0)) == 0,
 		"a copper hammer can't beat the bloom (%s)" % r.get("reason", ""))
 	r = t._work_with(wid, {"forge": "copper_hammer:bronze", "": ToolDefs.HAND})
 	t.check(r.get("completed", false) and ItemDefs.stack_name(r.get("output", {})) == "Iron bar", "a bronze hammer beats it into an iron bar (%s)" % r.get("reason", ""))

@@ -45,6 +45,7 @@ const MOTIONS_PATH := "res://data/motions.json"
 const MOTION_PACK_PATH := "res://data/motion_pack.json"
 const HAND_MOVES_PATH := "res://data/hand_moves.json"
 const METAL_PATH := "res://data/metal.json"
+const SMITHING_PATH := "res://data/smithing.json"   # forging by hand (Smithing; Block, 2026-12-28)
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
 ## Block's wear slots (M4.1 hide work). "back" is the worn container.
@@ -146,6 +147,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	for k in (mpack.get("motions", {}) as Dictionary):
 		mo_m[k] = mpack["motions"][k]
 	var mt := _read(METAL_PATH, errors)
+	var sg := _read(SMITHING_PATH, errors)
 	var cv := _read(CAVES_PATH, errors)
 	var hm := _read(HAND_MOVES_PATH, errors)
 	HandMoves.merge_parts(hm, errors)
@@ -175,6 +177,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"climate": cl,
 		"motions": mo,
 		"metal": mt,
+		"smithing": sg,
 		"caves": cv,
 		"hand_moves": hm,
 		"errors": errors,
@@ -204,6 +207,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_lighting(db, errors)
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
+	Smithing.validate(sg, db["recipes"], db["items"], errors)
 	_validate_climate(db, errors)
 	TipData.validate(db, errors)
 	ActionMotions.validate(mo, errors)
@@ -360,6 +364,11 @@ static func maps_cfg(section: String) -> Variant:
 ## "crushed", "sluice", "fire_setting", "cave_in"), or {}.
 static func metal_cfg(section: String) -> Dictionary:
 	return _db().get("metal", {}).get(section, {})
+
+
+## Forging by hand: moves, heats, stocks and goal shapes (data/smithing.json, Smithing).
+static func smithing() -> Dictionary:
+	return _db().get("smithing", {})
 
 
 ## Copper working numbers (data/metal.json) and the charcoal clamp
@@ -846,6 +855,8 @@ static func _validate_plant_species(db: Dictionary, errors: Array[String]) -> vo
 				hs.append(str(stg3[0]))
 			if not hs.has(str(d["hidden_stage"])) or (d.get("months", {}) as Dictionary).has(str(d["hidden_stage"])):
 				errors.append("%s: hidden_stage must be one of its stages, one without months" % w)
+		if d.has("hidden_months") and (typeof(d["hidden_months"]) != TYPE_ARRAY or (d["hidden_months"] as Array).size() != 2):
+			errors.append("%s: hidden_months must be [first, last]" % w)
 		if d.has("dig") and not ["loosen", "cut"].has(str(d["dig"].get("with", "loosen"))):
 			errors.append("%s: dig 'with' must be loosen (digging tools) or cut (axes, sharp edges)" % w)
 		var dens_lo := -0.001 if str(d.get("where", "")) == "farmed" else 0.0   # farmed stands are never generated: density 0
@@ -1268,6 +1279,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
 		if not ["fresh", "sea", "both"].has(str(d.get("waters", "fresh"))) or (d.has("waters") and d.get("habitat", "") != "water"):
 			errors.append("%s: waters must be fresh, sea or both, on a water species" % w)
+		errors.append_array(ShoreLife.validate(sp, d))   # shore fish and hermit crabs
 		if float(d.get("spawn_chance", 1.0)) <= 0.0 or float(d.get("spawn_chance", 1.0)) > 1.0:
 			errors.append("%s: spawn_chance must be in (0, 1]" % w)
 		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
