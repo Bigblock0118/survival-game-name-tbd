@@ -40,7 +40,10 @@ float fbm(vec2 p) {
 	return v;
 }
 
+varying float lit_face;   // coals: a little darker on their sides, so lumps read
+
 void vertex() {
+	lit_face = 0.62 + 0.38 * clamp(NORMAL.y, 0.0, 1.0);
 	if (kind != 2) {
 		// Face the camera, turning only round the quad's own up axis.
 		vec3 up = MODEL_MATRIX[1].xyz;
@@ -66,7 +69,7 @@ vec3 heat_colour(vec3 c, float k) {
 // heat of a kiln or furnace reads by eye (Block, 2026-12-28).
 vec3 coal_colour(float k) {
 	vec3 orange = vec3(1.0, 0.47, 0.07);
-	vec3 yellow = vec3(1.0, 0.84, 0.22);
+	vec3 yellow = vec3(1.0, 0.82, 0.08);
 	vec3 white = vec3(1.0, 0.97, 0.86);
 	if (k < 0.8) {
 		return mix(orange, yellow, clamp((k - 0.5) / 0.3, 0.0, 1.0));
@@ -122,8 +125,8 @@ void fragment() {
 		float above = clamp((heat - 0.5) * 2.5, 0.0, 1.0);   // past a wood fire
 		if (above > 0.0) {
 			hot = mix(hot, coal_colour(heat) * (0.8 + 0.2 * glow), above);
-			glow = mix(glow, max(glow, 0.55 + 0.45 * n), above);   // less black crust
+			glow = mix(glow, max(glow, 0.35 + 0.65 * n), above);   // less black crust
 		}
-		ALBEDO = mix(srgb_to_linear(coal), srgb_to_linear(hot) * 2.0, glow * strength);
+		ALBEDO = mix(srgb_to_linear(coal), srgb_to_linear(hot) * (2.0 + 0.8 * above), glow * strength) * mix(1.0, lit_face, above);
 	}
 }

@@ -342,6 +342,8 @@ func open() -> void:
 	refresh()
 	refresh_goals()   # filled before it shows, not a second later with old goals (playtest finding 25)
 	_surround_t = 0.0
+	if not visible:
+		UiSounds.play(self, "ui_bag")
 	visible = true
 	size = get_combined_minimum_size()
 	# Centred, but never above the top edge (the title was cut off).

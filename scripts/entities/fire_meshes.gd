@@ -332,7 +332,7 @@ static func _fire_rest_burning(ev: EntityViews, e: Dictionary, root: Node3D, sta
 	elif heat_c >= HOT_COALS_C:
 		# A fire hotter than a wood fire: a glowing bed in its heat's colour
 		# over the pack's own (Block, 2026-12-28).
-		_fire_coals(ev, root, "embers", seed, hk, 0.09)
+		_hot_bed(ev, root, seed, hk)
 	if big > 0.0 and fx:
 		_pack_flames(ev, root, big, seed, hk)
 	elif big > 0.0:
@@ -390,13 +390,35 @@ static func _wild_fire_mesh(ev: EntityViews, e: Dictionary, root: Node3D) -> voi
 const HOT_COALS_C := 1000.0
 
 
-static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: float, hk := 0.5, lift := 0.02) -> void:
+static func _fire_coals(ev: EntityViews, root: Node3D, stage: String, seed: float, hk := 0.5) -> void:
 	var embers := stage == "embers"
 	var coals := VoxelShapes.cached_node("fire.coals.embers" if embers else "fire.coals", _coal_mesh.bind(embers))
 	coals.material_override = _flame_material(ev, 2, seed, 1.0 if stage == "embers" else 0.7, hk)
-	coals.position.y = lift
+	coals.position.y = 0.02
 	coals.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(coals)
+
+
+## The glowing bed of a hot fire, wide enough to cover the pack's embers.
+static func _hot_bed(ev: EntityViews, root: Node3D, seed: float, hk: float) -> void:
+	var bed := VoxelShapes.cached_node("fire.coals.hot", _hot_coal_mesh)
+	bed.material_override = _flame_material(ev, 2, seed, 1.0, hk)
+	bed.position.y = 0.11
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(bed)
+
+
+static func _hot_coal_mesh() -> Mesh:
+	# Lumps spread over the bed, with gaps the pack's embers show through.
+	var g := VoxelShapes.new(0.015)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 30:
+		var k := (i + 0.5) / 30.0
+		var at := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * sqrt(k) * 0.17
+		at.y = rng.randf_range(-0.012, 0.018) + 0.02 * (1.0 - k)
+		g.ball(at, rng.randf_range(0.022, 0.034), Color.WHITE, Vector3(1.0, 0.8, 1.0))
+	return g.mesh()
 
 
 ## Flame tongues from the pack's flipbook: a few camera-facing quads of

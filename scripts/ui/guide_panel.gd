@@ -426,6 +426,8 @@ func _on_tree_selected() -> void:
 
 ## Show a page ("entry:ID", "recipe:ID" or "item:ID").
 func open_page(page: String, remember := true) -> void:
+	if visible and page != _page and (_special(page) or GuideBook.exists(page)):
+		UiSounds.play(self, "ui_page")
 	if _special(page):
 		if remember and _page != "" and _page != page:
 			_history.append(_page)
@@ -779,6 +781,8 @@ func open_on(page := "") -> void:
 	var fresh := page == ""
 	if page == "" and _page == "":
 		page = GuideBook.CONTENTS
+	if not visible:
+		UiSounds.play(self, "ui_page")
 	visible = true
 	if page != "":
 		open_page(page)

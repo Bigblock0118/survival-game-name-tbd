@@ -29,6 +29,12 @@ The cuts were chosen by their waveforms, not by ear, so they wait for Block's li
 | `chop_3` | `chop_452554` | [axe chop into wood little debris.wav](https://freesound.org/people/kyles/sounds/452554/) by kyles | CC0 |
 | `ring_1` | `ring_270589` | [Anvil Hit 1](https://freesound.org/people/michorvath/sounds/270589/) by michorvath | CC0 |
 | `ring_2` | `ring_270588` | [Anvil Hit 2](https://freesound.org/people/michorvath/sounds/270588/) by michorvath | CC0 |
+| `ui_bag_1` | `bag_556319` | [BackpackJumpRustle.wav](https://freesound.org/people/JamGrif/sounds/556319/) by JamGrif | CC0 |
+| `ui_bag_2` | `bag_743265` | [Texture or Leather Rubbing Sound 2](https://freesound.org/people/qubodup/sounds/743265/) by qubodup | CC0 |
+| `ui_page_1` | `page_442858` | [Page Flip](https://freesound.org/people/qubodup/sounds/442858/) by qubodup | CC0 |
+| `ui_page_2` | `page_842183` | [Page Turn Free](https://freesound.org/people/AardsReal/sounds/842183/) by AardsReal | CC0 |
+| `ui_click_1` | `click_840321` | [Wooden Short Click!](https://freesound.org/people/Robo9418/sounds/840321/) by Robo9418 | CC0 |
+| `ui_click_2` | `click_878238` | [UI Click Wooden](https://freesound.org/people/Qvantor/sounds/878238/) by Qvantor | CC0 |
 | `crumble_1` | `crumble_569510` | [Stone Impact Rubble Debris 14](https://freesound.org/people/Sheyvan/sounds/569510/) by Sheyvan | CC0 |
 | `crumble_2` | `crumble_691986` | [Bag of rubble being tossed](https://freesound.org/people/Sadiquecat/sounds/691986/) by Sadiquecat | CC0 |
 | `crash` | `crash_139952` | [A Tree Falling Down.wav](https://freesound.org/people/ecfike/sounds/139952/) by ecfike | CC0 |

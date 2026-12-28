@@ -13,8 +13,8 @@ extends RefCounted
 const PLAIN := Color(1, 1, 1, 1)
 const GREEN := Color(0.78, 1.1, 0.6)        # sap still in it
 const PUNKY := Color(0.7, 0.66, 0.6)
-const WET_CLAY := Color(0.6, 0.53, 0.5)     # dark, a little warm
-const DRY_CLAY := Color(1.2, 1.1, 0.94)     # pale buff, bone dry
+const WET_CLAY := Color(0.56, 0.48, 0.45)    # dark, a little warm
+const DRY_CLAY := Color(1.52, 1.25, 0.86)     # pale buff, bone dry
 const STEPS := 8                            # wetness is drawn in steps
 
 
