@@ -12,7 +12,7 @@ name: Smoke test
 # number check in their place (decided by Block, 2026-12-22, to stop docs PRs
 # queuing behind eight Godot jobs each).
 # A draft pull request runs only the quick checks (the "changes" job here and
-# the lint): its shard and walk jobs are skipped whole, so their required checks
+# the lint): its shard, walk and boot test jobs are skipped whole, so their required checks
 # stay "expected" and a draft never looks tested. Marking the PR ready for
 # review starts the full run (Block, 2026-12-24; docs/roadmap/ci-speed.md).
 # A newer push to the same pull request cancels its older run still going.
@@ -359,7 +359,77 @@ jobs:
           name: walk-log-${{ strategy.job-index }}
           path: walk.log
 
-  # Runs when a shard or the walk failed too (that is what it reports), but not
+  # The boot test (asked for by Block, 2026-12-28): boots main.tscn, presses
+  # the real keys and clicks and reads the HUD, menus and prompts, which the
+  # smoke test doesn't. About 5 minutes. It has no required check of its own:
+  # the "smoke" job below fails when it does.
+  boot:
+    name: boot test
+    needs: changes
+    # Skipped whole on a draft, like the shards and the walk.
+    if: needs.changes.outputs.draft != 'true'
+    # On GitHub's runners, like the walk: F10's loading wait is timed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: "4.8-stable"
+    steps:
+      - name: Docs-only change, no boot test
+        if: needs.changes.outputs.code != 'true'
+        run: echo "Only docs changed; nothing to boot."
+
+      - uses: actions/checkout@v4
+        if: needs.changes.outputs.code == 'true'
+
+      - name: Cache Godot
+        id: cache-godot
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: needs.changes.outputs.code == 'true' && steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          chmod +x ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64
+
+      - name: Restore the import cache
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('**/*.import') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+
+      - name: Import project (builds the class_name cache)
+        if: needs.changes.outputs.code == 'true'
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
+
+      - name: Boot the game and press its keys
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          set -o pipefail
+          # It exits 1 on a failed check; the last line proves it got to the end.
+          timeout 900 ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . \
+            -s res://tests/boot_test.gd 2>&1 | tee boot.log
+          grep -qE "^BOOT TEST DONE" boot.log
+          if grep -q "SCRIPT ERROR" boot.log; then
+            echo "Script errors found while booting"; exit 1
+          fi
+
+      - name: Upload log
+        if: always() && needs.changes.outputs.code == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-log
+          path: boot.log
+
+  # Runs when a shard, the walk or the boot test failed too (that is what it reports), but not
   # when a newer push cancelled the run, so a cancelled run frees its runner.
   # On a draft it reports only the quick checks: the shards and the walk were
   # skipped, and their own required checks ("smoke shard N", "walk frame
@@ -369,11 +439,11 @@ jobs:
   smoke:
     name: smoke
     if: ${{ !cancelled() }}
-    needs: [changes, shard, walk]
+    needs: [changes, shard, walk, boot]
     # A few seconds of work, so always on GitHub's runners.
     runs-on: ubuntu-latest
     steps:
-      - name: Every shard and the walk passed
+      - name: Every shard, the walk and the boot test passed
         run: |
           if [ "${{ needs.changes.result }}" != "success" ]; then
             echo "The changes job failed (see its failed step: data keys, question numbers, known traps or item gaps): ${{ needs.changes.result }}"; exit 1
@@ -386,4 +456,7 @@ jobs:
           fi
           if [ "${{ needs.walk.result }}" != "success" ]; then
             echo "The walk frame-time check failed or was cut off: ${{ needs.walk.result }}"; exit 1
+          fi
+          if [ "${{ needs.boot.result }}" != "success" ]; then
+            echo "The boot test failed or was cut off: ${{ needs.boot.result }}"; exit 1
           fi
