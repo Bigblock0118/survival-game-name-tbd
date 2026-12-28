@@ -27,13 +27,22 @@ const PLANT_MIN_R := 0.15
 const PLANT_MAX_R := 0.4
 const PLANT_MIN_H := 0.25
 const PLANT_MAX_H := 0.7
+## A plant or a walking person further than this to the side of the look line
+## isn't met by it (raycast).
+const PLANT_BROAD_M := 0.75
+const PERSON_BROAD_M := 40.0
 ## How far behind where the look line enters a plant's box something else
 ## still wins the aim over the plant (raycast).
 const PLANT_SOFT_M := 0.9
 
 var entities := {}       # id -> Dictionary (has "id" and "type")
 var next_id := 1
+var clock: GameClock     # set by the authority: a plant's stage, where a walking person is (aim_box)
+var world: VoxelWorld    # and the water over seaweed
 var _buckets := {}       # Vector2i -> Array of ids
+var _solid := {}         # tree or stump id -> its AimShapes.solid boxes, worked out when someone is near
+var _plant_fit := {}     # plant id -> its aim_box this game hour
+var _plant_fit_hour := -1
 var _keys := {}          # id -> Array of bucket keys
 ## Items again on their own (FloatingItems looks only at items, among the
 ## thousands of trees and plants around a player).
@@ -187,6 +196,8 @@ func replace_all(list: Array, p_next_id: int) -> void:
 		_bucket_ver[key] = int(_bucket_ver.get(key, 0)) + 1
 	entities.clear()
 	_buckets.clear()
+	_solid.clear()
+	_plant_fit.clear()
 	_keys.clear()
 	_item_buckets.clear()
 	_item_keys.clear()
@@ -286,8 +297,13 @@ func to_save() -> Dictionary:
 	return {"list": list, "next_id": next_id}
 
 
+## The upright box round `e`: for buckets, reach and set-downs. What is aimed
+## at and hit follows the drawn shape instead (AimShapes, raycast).
 static func aabb_of(e: Dictionary) -> AABB:
 	var p: Vector3 = e["pos"]
+	var turned := AimShapes.placed(e)
+	if not turned.is_empty():
+		return (turned[0] as Transform3D) * (turned[1] as AABB)
 	match e["type"]:
 		"tree", "stump":
 			var r: float = e["radius"]
@@ -311,7 +327,7 @@ static func aabb_of(e: Dictionary) -> AABB:
 				return Forge.aabb(e)   # a forge hearth round the pit (question 99801)
 			if Oven.stage(e) >= 1:
 				return Oven.aabb(e)   # a clay oven over the pit (question 2213)
-			return AABB(p - Vector3(0.35, 0, 0.35), Vector3(0.7, 0.3, 0.7))
+			return AABB(p - Vector3(0.47, 0, 0.47), Vector3(0.94, 0.33, 0.94))   # its ring of stones
 		"woodpile":
 			return AABB(p - Vector3(0.45, 0, 0.3), Vector3(0.9, Woodpiles.height(e) + (0.15 if Charcoal.has_cover(e) else 0.0), 0.6))
 		"vessel":
@@ -385,6 +401,27 @@ static func plant_aabb(e: Dictionary) -> AABB:
 	return AABB(p - Vector3(v.x * 0.5, 0, v.z * 0.5), v)
 
 
+## The box a plant or person is aimed at by now: a plant's by its stage
+## (kept until the hour turns or it changes), lower where the tide has left
+## it; a person's where they are on their walk. Others: their upright box.
+func aim_box(e: Dictionary) -> AABB:
+	if clock == null:
+		return aabb_of(e)
+	if e["type"] == "person":
+		return Settlements.body_box(Settlements.pos_at(e, clock.hours))
+	if e["type"] != "plant":
+		return aabb_of(e)
+	var hour := floori(clock.hours)
+	if hour != _plant_fit_hour:
+		_plant_fit_hour = hour
+		_plant_fit.clear()
+	var id := int(e.get("id", -1))
+	if not _plant_fit.has(id):
+		_plant_fit[id] = AimShapes.plant(e, clock.hours)
+	var box: AABB = _plant_fit[id]
+	return AimShapes.laid(box, Sea.plant_reach(world, e)) if Sea.tide_plant(e) else box
+
+
 ## Solid colliders (trunks, stumps, and registered systems' solid parts)
 ## near a position, for the mover.
 func colliders_near(pos: Vector3) -> Array:
@@ -395,7 +432,9 @@ func colliders_near(pos: Vector3) -> Array:
 			for id in _buckets.get(k + Vector2i(dx, dz), []):
 				var e: Dictionary = entities[id]
 				if e["type"] == "tree" or e["type"] == "stump":
-					out.append(aabb_of(e))
+					if not _solid.has(id):
+						_solid[id] = AimShapes.solid(e)
+					out.append_array(_solid[id])
 				elif e["type"] == "fire" and e.has("kiln") and Kiln.stage(e) >= 1:
 					out.append(aabb_of(e))   # an updraft kiln's brick walls
 				elif e["type"] == "fire" and e.has("oven") and Oven.stage(e) >= 1:
@@ -433,11 +472,16 @@ func raycast(origin: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 					hit = TreeLogic.log_ray_hit(entities[id], origin, dir)
 				elif entities[id]["type"] == "item":
 					hit = ItemPick.ray_hit(entities[id], origin, dir, item_boxes)   # turned with its model
-				else:
-					var box := aabb_of(entities[id])
+				elif entities[id]["type"] == "plant" or entities[id]["type"] == "person":
+					var e: Dictionary = entities[id]
+					if not AimShapes._near_line(e["pos"], origin, dir, PLANT_BROAD_M if e["type"] == "plant" else PERSON_BROAD_M):
+						continue
+					var box := aim_box(e)
 					if box.has_point(origin):
 						continue
 					hit = box.intersects_ray(origin, dir)
+				else:
+					hit = AimShapes.ray_hit(entities[id], origin, dir)
 				if hit != null:
 					var d: float = (hit as Vector3).distance_to(origin)
 					if entities[id]["type"] == "plant":
@@ -581,6 +625,8 @@ func items_near(pos: Vector3, radius: float) -> Array:
 
 
 func _bucket_add(id: int, bump := true) -> void:
+	_solid.erase(id)
+	_plant_fit.erase(id)
 	var box := aabb_of(entities[id])
 	var keys := []
 	for bz in range(floori(box.position.z / BUCKET), floori(box.end.z / BUCKET) + 1):
@@ -606,6 +652,8 @@ func _bucket_add(id: int, bump := true) -> void:
 ## of a trip (question 91008). Its version stays, so `square_version` still
 ## moves.
 func _bucket_remove(id: int, bump := true) -> void:
+	_solid.erase(id)
+	_plant_fit.erase(id)
 	for key in _keys.get(id, []):
 		var b: Array = _buckets[key]
 		b.erase(id)

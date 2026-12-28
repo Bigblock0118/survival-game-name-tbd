@@ -1464,6 +1464,7 @@ static func prewarm_models() -> void:
 		LoadProgress.at(0.9)
 		v.prewarm()   # registered systems' parts (mills, shafts, machines), built from voxel cubes
 	VoxelTrees.prewarm()   # the far pictures of the voxel trees
+	AimShapes.prewarm()   # every animal's hit shape
 	FireModels.prewarm()   # the campfire's stages and its flame, smoke and spark pictures (the bug hunt, 2026-12-24)
 
 
