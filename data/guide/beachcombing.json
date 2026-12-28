@@ -1,0 +1,34 @@
+{
+	"_about": "Field guide page for beachcombing, driftwood and shell craft. Keep it in step with docs/design/beachcombing.md, Flotsam and data/climate.json flotsam.",
+	"chapters": [
+		{
+			"id": "food_stores",
+			"entries": [
+				{
+					"id": "beachcombing",
+					"title": "Beachcombing, driftwood and shell craft",
+					"text": [
+						"After a gale blows out along the coast, walk the tide line. Strong winds wash useful wood, seaweed and shells up onto beach sand above the high-water mark.",
+						"[b]After a gale.[/b] Each stretch of shore gets one wash per gale once the wind drops back down, waiting for you if you visit within a few days of the storm ending. Look above the water line for {item:driftwood}, green sticks, heaps of {item:bladderwrack} and {item:kelp}, now and then a {item:bone}, and sometimes a whole barkless log. Returning to the same stretch after you have checked it brings nothing more until the next gale.",
+						"[b]Driftwood.[/b] Driftwood arrives soaked through like green wood, so it barely burns straight off the beach. Stack it in a woodpile to dry first (about two game days), and then it burns like firewood. Bands along the coast also trade for it as fuel, though for a little less than regular firewood.",
+						"[b]Shell hooks and beads.[/b] A {item:mussel_shell} worked on a placed {item:sandstone_slab|sandstone slab} makes coastal gear. Snap and grind one shell into a {item:shell_fishhook|shell fishhook} ({recipe:shell_fishhook}), then tie it to {item:cordage} for a {item:shell_hook_line|shell hook and line} ({recipe:shell_hook_line}), which catches better than a gorge and line though less than a bone hook. Or break and grind a shell into three {item:shell_bead|shell beads} and bore them with an awl ({recipe:shell_beads}); twelve threaded on cordage make a {item:shell_bead_string|string of shell beads} ({recipe:shell_bead_string}) that bands value highly in trade as ornaments.",
+						"[b]What goes wrong.[/b] Nothing washes up while a gale is still blowing, and trying to burn fresh driftwood straight off the beach wastes heat and smoke. Shell beads cannot be worn on your body; they are trade goods."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"beachcombing": [
+			"driftwood",
+			"gale",
+			"wrack",
+			"shell beads"
+		],
+		"driftwood": [
+			"beachcombing",
+			"gale",
+			"shore"
+		]
+	}
+}

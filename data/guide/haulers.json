@@ -1,0 +1,42 @@
+{
+	"_about": "Field guide page for haulers (pole drag sled and plank sledge). Keep it in step with docs/design/haulers.md, Haulers and data/items.json container.haul.",
+	"chapters": [
+		{
+			"id": "food_stores",
+			"entries": [
+				{
+					"id": "haulers",
+					"title": "Pole drag sled and plank sledge",
+					"text": [
+						"When a pack and your hands are not enough, build a hauler you drag behind you: the {recipe:travois|pole drag sled} early on, or the {recipe:plank_sledge|plank sledge} once you can split planks. Both are placed storage you hitch to yourself and pull along.",
+						"[b]Making and placing.[/b] A {item:travois|pole drag sled} is lashed together from poles, sticks, willow rods and {item:cordage}, holding twelve slots. A {item:plank_sledge|plank sledge} takes raw timber carved into turned-up runners, planks and cordage, holding twenty-four slots and carrying far heavier loads. Set one down on the ground like a box.",
+						"[b]Hitching and dragging.[/b] Aim at a hauler and press Shift+E to hitch up without opening it (or open it with E and press \"Hitch up\"). Press Shift+E again while not aiming at a pile to drop the traces. The heavier the load the slower you walk, and worn trails pull easiest. Tall grass and rough, stony or wooded ground slow you down, the sledge most of all, while snow, ice and frozen ground let a sledge slide far more easily.",
+						"[b]Logs and full containers.[/b] While hauling, right-click a felled log beside the hauler with {item:cordage} to lash it on: a pole drag sled takes logs up to {m:3} long, a sledge up to {m:5}, or half as long again when lashed with rope (which you get back when untied). Open the panel and press \"Cut loose\" (or right-click cordage onto the hauler) to drop a lashed log. A full basket, box or jar carried in both hands can also be set on board with right click (two on a sledge, one on a pole drag sled) and lifted off from the panel.",
+						"[b]What goes wrong.[/b] Jumping down {m:3} or more, wading into deep water, dying or leaving a co-op game drops the traces where you are so the load stays behind instead of following you. You cannot pick up a hauler while it is hitched, has a log lashed on or carries a loaded container; unhitch and unload it first."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"travois": "Lash poles, sticks, willow rods and {item:cordage}: {recipe:travois}. See {entry:haulers|pole drag sled and plank sledge}.",
+		"plank_sledge": "Carve runners from raw timber and lash planks and {item:cordage} across them: {recipe:plank_sledge}. See {entry:haulers|pole drag sled and plank sledge}."
+	},
+	"search_words": {
+		"travois": [
+			"drag sled",
+			"sled",
+			"hauler"
+		],
+		"sledge": [
+			"sled",
+			"hauler",
+			"drag"
+		],
+		"haul": [
+			"travois",
+			"sledge",
+			"drag"
+		]
+	}
+}
