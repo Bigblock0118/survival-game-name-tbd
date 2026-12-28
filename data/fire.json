@@ -42,7 +42,8 @@
 		"larch": {"green": 0, "seasoned": 90, "deadwood": 85, "punky": 40},
 		"grass": {"fresh": 30, "retted": 90, "rotten": 25}, "mullein": {"fresh": 90, "retted": 95, "rotten": 30}
 	},
-	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) are tinder by their wood. Green scraps won't take a spark at all (0): season them in a woodpile first. Resinous pine catches best.",
+	"_wood_tinder_about": "Wood scraps (shavings and splinters from splitting) and sawdust (from sawing) are tinder by their wood. Green scraps or green sawdust won't take a spark at all (0): season them in a woodpile first. Sawdust is a little weaker than a tinder bundle (sawdust_dryness_mult).",
+	"sawdust_dryness_mult": 0.8,
 	"max_drill_factor": 4.0,
 
 	"_pieces_about": "What each item does on a fire. kindling: catches from tinder (if dry). fuel: catches once the kindling is going. Burn time = item weight (kg) x hours_per_kg x (ref_burn_rate / the wood's burn_rate trait), so dense slow woods (oak) last longest. hours_per_kg is 1.0 since Block's answer to question 2300 (2026-12-22: all wood burns twice as long; it was 0.5): a birch stick or piece of firewood about 24 game minutes, raw timber 3 game hours.",
@@ -57,10 +58,14 @@
 		"billet": "fuel",
 		"firewood": "fuel",
 		"driftwood": "fuel",
-		"charcoal": "fuel"
+		"charcoal": "fuel",
+		"coal": "fuel",
+		"coke": "fuel"
 	},
 	"_charcoal_fuel_about": "Charcoal as fuel (Block, question 287): charcoal is a fuel piece like raw timber. It burns as the 'charcoal' material (data/materials.json: hot and slow), and a right-click puts in a handful (charcoal_handful pieces) at a time. A fire's coal share (coal, the share of its burning time from charcoal) cuts its smoke: smoke from a fire is (1 - coal_smoke_cut x coal) as thick, for racks (Smoking) and for a room's smoke (Smokehouses.indoor_smoke).",
 	"charcoal_handful": 6,
+	"_coal_fuel_about": "Coal and coke (Block, 2026-12-28, question 100603: \"heat, smelting, forging, and coke\"; how the two differ is Claude's reading, open to Block or Kyle; CoalFuel). Both are fuels with a fuel_material, so they count in a fire's coal share like charcoal: the charcoal heat, the reducing bed for ore, the forge's heat. A fuel item's handful is how many pieces a right-click puts on (charcoal_handful when it has none). Raw coal (items with sulphurous) keeps its smoke (it doesn't count toward coal_smoke_cut), and smelting on it loses sulphur_q_loss of the metal's quality times the fire's raw coal share (the crucible's pool, the shaft furnace's cakes, the bloomery's bloom). Coke adds coke_c to the heat the fire drives a crucible, furnace or bloomery toward, times its share. Coke is baked in a finished kiln: coal set in the cold chamber (kiln_bakes_to on the item) and held at coke_level heat or more for coke_hours gives coke_per_coal coke a lump. bank_coal is the share of stream-bank and gravel-bar cobbles inside a coal basin that are washed-down coal lumps instead (question 100602 (a)). First-draft numbers, as built until a playtest.",
+	"coal_fuel": {"sulphur_q_loss": 0.25, "coke_c": 60.0, "coke_hours": 8.0, "coke_level": 1.0, "coke_per_coal": 1, "bank_coal": 0.35},
 	"coal_smoke_cut": 0.8,
 	"_hearth_about": "A hearth (Block, question 163: shale split into flat slabs for hearths and paving): a fire laid on shale paving keeps its embers hearth_embers_mult times longer, the stone holding the heat (first draft).",
 	"hearth_embers_mult": 1.5,

@@ -299,7 +299,7 @@ static func is_rock(gen: WorldGenerator, b: int, any_rock := true) -> bool:
 		return true
 	return any_rock and (b == VoxelDefs.LIMESTONE or b == VoxelDefs.CHERT or b == gen._geo_ids[1] or b == gen._geo_ids[2] \
 		or b == gen._geo_ids[5] or b == gen._geo_ids[6] or b == gen._geo_ids[7] \
-		or b == gen._geo_ids[8] or b == gen._geo_ids[9])   # (chalk and its flint band are rock too)
+		or b == gen._geo_ids[8] or b == gen._geo_ids[9] or b == gen._geo_ids[10])   # (chalk and its flint band, and coal, are rock too)
 
 
 ## Fissure caves: narrow cracks along region r's fault line, open to the

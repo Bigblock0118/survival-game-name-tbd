@@ -11,7 +11,7 @@ When a branch changes this system, it updates this file in the same pull request
 - `waters` says which water a fish lives in: `fresh` (lakes, rivers, streams; the default), `sea` (out at sea, `Sea.at`) or `both` (the eel).
   `Animals.in_waters` checks it for spawning (`Animals.habitat_spot`) and for trap catches (`Traps.lives_here`), so trout, pike and perch no longer spawn or bite in the sea, and the sea kinds only there.
 - `bottom` species (flounder, crabs, lobster) rest a hand above the bed (`Animals.bed_spot`) and follow it up and down as they move (`Animals._step_spot`), instead of keeping one depth.
-- `spawn_chance` is the share of spawn attempts that go ahead: the edible crab 0.5, the lobster 0.25, so a lobster is a rare find.
+- `spawn_chance` is the share of spawn attempts that go ahead: the edible crab 0.9 (up to 4 near a player, in ones and twos; Kyle, 2026-12-28: "not many crab around"), the lobster 0.25, so a lobster is a rare find.
 - Herring come in schools of 10 to 14 (`group`); a species' `school` {`herd_m`, `spread_m`} overrides the herd numbers (`AnimalGroups.herd_num`), so a school keeps within 2.5 m of its leader where a deer herd keeps within 7 m, and bolts together like a herd.
   Cod come in twos and threes; flounder, crabs and lobster alone.
 - Catching: the fish spear and harpoon as for any fish; hook and gorge lines catch cod and flounder; a net catches herring and flounder; the basket fish trap set in the sea catches edible crab, lobster and flounder (all scaled by the fish stock, which now includes the sea kinds).
@@ -71,7 +71,7 @@ Asked for by Kyle, 2026-12-24: "cod should be in deeper water to be more realist
   - Cod: adults near the bottom in deep water, `depth_m` 20 m and more as real adults live; in a world whose sea is less than 1.5 times that deep at its deepest (main's sea, 13 m) they keep to 5 m and more instead (`shallow_sea_m`, `FishHabits.DEEP_ROOM`), so with the deep sea of pull request 663 they are at 20 m; keeping low (`swim_at` 0.15 by day, 0.25 at night).
   - Herring: open water at least 3 m deep, low by day and near the surface at night, as schools rise after dark (`swim_at` 0.3, 0.8).
   - Flounder: on sand or mud, 0.5 to 20 m, feeding at night and lying still by day (`active` 17:00 to 09:00).
-  - Edible crab: on rock or gravel, at least 1 m, out foraging at night (18:00 to 07:00).
+  - Edible crab: on rock, gravel or sand, at least 1 m, out foraging at night (18:00 to 07:00).
   - Lobster: on rock or gravel, at least 2 m, out at night (19:00 to 06:00), hidden by day.
   Outside its active hours an animal rests: it flees later, and traps don't catch it then.
 - Not built: young cod in the kelp shallows (question 3851); fish moving up or down after they spawn as day turns to night (question 3852); seasonal moves inshore and offshore (question 3853).
@@ -85,7 +85,7 @@ Asked for by Kyle, 2026-12-24: "can we add dif sea biomes lie kelp forests in de
 - Rocky reefs (`SeaBiomes.is_reef`): patches about 44 m across, from 12 m out from the shore, in water 2 m deep or more; the generator leaves the bed there as bare rock from `Geology` (soil 0, a whole block on top), not sand or gravel.
   No new block state.
 - Kelp forests: kelp grows only on the reefs now (`where` "sea_reef", `GenPlacement.SEA_WHERE`, bed `ROCK_BED`), thick (density 0.06, patch cover 0.8), 2 to 24 m deep; about seven times as many stands as before along a coast.
-  Edible crabs and lobsters keep to rock and gravel (`beds`), so they find the reefs; adult cod hunt over them.
+  Edible crabs keep to rock, gravel and sand and lobsters to rock and gravel (`beds`), so they find the reefs; adult cod hunt over them.
 - Seagrass meadows (`SeaBiomes.in_meadow`): eelgrass grows only in its meadow patches on sand 0.4 to 4 m deep, from 3 to 140 m out (`where` "sea_meadow"), thick (density 0.2, patch cover 0.85); flounder keep to the sand round them.
 - Sea mussel beds (`sea_mussel_bed`, `where` "sea_rocks"): blue mussels on rock or gravel 0.4 to 2 m deep within 40 m of the shore, bared at low water; E gives 4 raw sea mussels (`sea_mussels_raw`) and a mussel shell.
   Raw sea mussels carry the raw shellfish risk and roast or boil into the same roasted and boiled mussels as freshwater ones.

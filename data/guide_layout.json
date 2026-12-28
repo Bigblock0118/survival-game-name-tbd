@@ -75,6 +75,7 @@
 			"takes": [],
 			"pages": [
 				"fire",
+				"sawdust",
 				"fire_keeping",
 				"woodpile",
 				"fire_spread",
@@ -171,6 +172,7 @@
 				"beekeeping",
 				"hive_raiders",
 				"juicing",
+				"fruit_preserves",
 				"smoking",
 				"salt",
 				"storage",
@@ -281,19 +283,21 @@
 				"bronze_stock_tools",
 				"socketed_axes",
 				"bloomery",
-				"forge"
+				"forge",
+				"coal"
 			]
 		},
 		{
 			"id": "machines",
 			"title": "Mills and machines",
 			"tab": "guides",
-			"about": "Grinding grain by hand, water and wind, and carrying a mill's power to machines.",
+			"about": "Grinding grain by hand, water and wind, carrying a mill's power to machines, and moving things between them.",
 			"takes": [],
 			"pages": [
 				"mills",
 				"power",
-				"machines"
+				"machines",
+				"moving_things"
 			]
 		},
 		{
@@ -307,6 +311,7 @@
 			"pages": [
 				"people",
 				"coop",
+				"pvp",
 				"text_chat",
 				"emotes"
 			]
@@ -345,6 +350,7 @@
 			"hematite_ore",
 			"limonite_ore",
 			"bog_iron",
+			"coal",
 			"stalagmite",
 			"stalactite",
 			"salt_crust",
@@ -389,6 +395,7 @@
 			"hematite_ore_rubble",
 			"limonite_ore_rubble",
 			"loose_bog_iron",
+			"coal_rubble",
 			"basalt_rubble",
 			"obsidian_rubble",
 			"loose_bricks",
@@ -457,6 +464,8 @@
 			"thatch_cap",
 			"bark_roof",
 			"bark_cap",
+			"slate_roof",
+			"slate_cap",
 			"sod_roof",
 			"sod_cap",
 			"bough_roof",
@@ -513,6 +522,7 @@
 		"remedies": "Healing plants and remedies that bring health back faster.",
 		"death": "Every way to die, making camp to wake there, and one life only worlds.",
 		"fire": "What you need for a fire, dry wood, and lighting it step by step.",
+		"sawdust": "Sawdust from sawing timber, used as tinder.",
 		"fire_keeping": "Feeding a fire, how hot it is, embers, banking it overnight, ash and cooking over it.",
 		"woodpile": "Splitting raw timber, kindling, and drying firewood in a woodpile.",
 		"fire_spread": "What catches fire, how wind spreads it, keeping your camp safe and putting a fire out.",
@@ -565,6 +575,7 @@
 		"beekeeping": "Hives of your own, and how the bees foretell the winter.",
 		"hive_raiders": "Badgers and bears that raid hives, and how to keep them off.",
 		"juicing": "Mashing and pressing berries into juice, wine, jam, dye and oil.",
+		"fruit_preserves": "Crab apple and cherry mead, jam and apple pomace feed.",
 		"smoking": "Drying and smoking food on a rack so it keeps far longer.",
 		"salt": "Salt springs, boiling brine into salt, and salting food and hides.",
 		"storage": "Bark boxes, racks, storage pits and hauling your stores.",
@@ -627,11 +638,14 @@
 		"socketed_axes": "Casting a socketed axe round a clay core and hafting it.",
 		"bloomery": "Building a clay bloomery, roasting ore, smelting a bloom and beating it into iron.",
 		"forge": "Building a forge hearth, anvils, the wooden and iron fans, and working iron hot by its glow.",
+		"coal": "Coal basins and their seams, finding coal, burning it, and baking it into coke in the kiln.",
 		"mills": "The saddle quern, the waterwheel mill and the post windmill.",
 		"power": "Shafts, gear boxes, rope belts and the clutch that carry a mill's turning.",
 		"machines": "The stamp mill, saw mill, mill bellows, trip hammer, threshing drum and rope frame.",
+		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
+		"pvp": "Whether players can hurt each other, the host's switch, and what happens when they do.",
 		"text_chat": "Typing to everyone in a co-op world, its limits and muting.",
 		"emotes": "The wheel of gestures on B.",
 		"worlds": "The start screen: continuing, starting and loading worlds.",

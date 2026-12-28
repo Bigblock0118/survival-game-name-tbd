@@ -185,7 +185,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 			continue
 		var got := float(ch["cu"])
 		var had := float(sh.get("pool", 0.0))
-		sh["pool_q"] = (float(sh.get("pool_q", 50.0)) * had + float(ch["q"]) * got) / maxf(had + got, 0.0001)
+		sh["pool_q"] = (float(sh.get("pool_q", 50.0)) * had + float(ch["q"]) * CoalFuel.sulphur_mult(e) * got) / maxf(had + got, 0.0001)   # (raw coal's sulphur)
 		sh["pool"] = had + got
 		charge.remove_at(i)
 	var lot := Smelting.lot_kg()

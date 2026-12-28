@@ -104,6 +104,7 @@ The top priorities for the next playtest, with who owns and drives each, are on 
 | M9 | Copper smelting (split from M8 by Block, 2026-12-18; question 284) | First draft on main | [m8-copper-bridge](docs/roadmap/m8-copper-bridge.md) |
 | Mills | Simple waterwheel mills and post windmills grinding grain (asked for by Block, 2026-12-21) | First draft on main | [mills](docs/roadmap/mills.md) |
 | Mechanical power | Shafts, gears and rope belts from the mills to a stamp mill, threshing drum and rope walk (asked for by Block, 2026-12-21) | First draft on main | [mechanical-power](docs/roadmap/mechanical-power.md) |
+| Automation | More machines and mechanical parts so lines of machines run by themselves (asked for by Block, 2026-12-28) | Step 1 first draft on main (pull request 1008); steps 2 and 3 planned | [automation](docs/roadmap/automation.md) |
 | Rope works | Rope ladders, rope bridges and hoist pulleys (Block, question 1560, 2026-12-21) | First drafts on main, every question (1740 to 1747) answered and built | [rope-works](docs/roadmap/rope-works.md) |
 | Later | Bronze, iron, kinetics, industry | Bronze and iron started (first drafts on main: bronze, the bloomery and first iron tools, the forge, anvils and fans); kinetics and industry not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
@@ -155,6 +156,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Wind and better weather effects (asked for by Block, 2026-12-18)](docs/roadmap/wind-and-weather-effects.md)
 - [Waterwheels and windmills (asked for by Block, 2026-12-21)](docs/roadmap/mills.md)
 - [Mechanical power: shafts, gears, belts and machines (asked for by Block, 2026-12-21)](docs/roadmap/mechanical-power.md)
+- [Machines and automation (asked for by Block, 2026-12-28)](docs/roadmap/automation.md)
 - [Rope works: ladders, bridges and hoist pulleys (Block, question 1560, 2026-12-21)](docs/roadmap/rope-works.md)
 - [World lighting (asked for by Block, 2026-12-17)](docs/roadmap/world-lighting.md)
 - [HUD and equipment screen (asked for by Block, 2026-12-16)](docs/roadmap/hud-and-equipment.md)
@@ -176,6 +178,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Start screen and main menu (asked for by Block, 2026-12-19)](docs/roadmap/m6-start-menu.md)
 - [Camps as respawn points (asked for by Block, 2026-12-20)](docs/roadmap/m6-camp-respawn.md)
 - [The Jimbo debuff, a playtest joke (asked for by Block, 2026-12-23)](docs/roadmap/m6-jimbo-debuff.md)
+- [PvP, players hurting each other (asked for by Kyle, 2026-12-28)](docs/roadmap/m6-pvp.md)
 - [Controller support (asked for by Block, 2026-12-24)](docs/roadmap/controller-support.md)
 - [Bug reports from the game (asked for by Block, 2026-12-23)](docs/roadmap/m6-bug-reports.md)
 - [Local playtest log: deaths, hints, stuck points, frame spikes (asked for by Block, 2026-12-24)](docs/roadmap/m6-playtest-log.md)
@@ -184,9 +187,11 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [The intended path from spawn to bronze, with what the game tells the player at each step (asked for by Block, 2026-12-24)](docs/roadmap/spawn-to-bronze-path.md)
 - [Later ages](docs/roadmap/later-ages.md)
 - [Iron ore and slate rock: hematite, limonite and a slate band in the rock, for the iron age and later slate roofs (asked for by Block, 2026-12-27)](docs/roadmap/iron-ore-and-slate.md)
+- [Slate roofs: roofing slates split from slate slabs, laid on the roof system (asked for by Block, 2026-12-28)](docs/roadmap/slate-roofs.md)
 - [The bloomery and the first iron: Iron Age step 1, then forges, anvils and blowers (asked for by Block, 2026-12-27)](docs/roadmap/bloomery.md)
 - [The iron forge, anvils and blowers: Iron Age step 2 (asked for by Block, 2026-12-27)](docs/roadmap/iron-forge.md)
 - [Chalk with flint bands: a chalk rock with black flint stripes in its faces (asked for by Block, 2026-12-27)](docs/roadmap/chalk-and-flint.md)
+- [Coal seams: black coal in the rock beds and its use as a fuel (asked for by Block, 2026-12-28)](docs/roadmap/coal-seams.md)
 - [Settlements, NPC people and trade (Block, question 2216, 2026-12-22; a simple test version for the Stone Age into copper built now, Block, 2026-12-23)](docs/roadmap/settlements-and-trade.md)
 - [Co-op (moved to the end of the plan; decided by Block)](docs/roadmap/coop-full.md)
 
