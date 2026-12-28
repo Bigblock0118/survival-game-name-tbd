@@ -66,7 +66,9 @@ Built, first draft on main (pull request 1089; `docs/design/forge.md`, "Forging 
 4. All 24 hot-forged recipes have a shape, the iron tool set's eight included; the recipes stay in the data as they are.
 5. The numbers are questions 108901 to 108904, as built until a playtest (`docs/questions/q108900-hand-forging.md`).
 
-Next step: Block or Kyle OK the look, then a playtest of the numbers in the forge test world.
+The look of the hot metal, the heat gauge and the shafts running into their machines was OK'd by Block (2026-12-28).
+
+Next step: a playtest of the numbers in the forge test world.
 
 ## Later steps (not decided)
 
