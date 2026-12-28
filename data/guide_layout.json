@@ -210,7 +210,8 @@
 				"sea_life",
 				"sea_places",
 				"fish_ponds",
-				"game_stocks"
+				"game_stocks",
+				"shore_life"
 			]
 		},
 		{
@@ -702,6 +703,7 @@
 		"mods": "Adding mods from a folder: new items, recipes and guide pages.",
 		"bug_reports": "Saving a bug report with a screenshot, and sending it to us.",
 		"band_quarrels": "Fighting a band's people, what it costs, and raids on your stores.",
-		"ash_marked": "The ash-marked bandits: who they are, when they come, the warning, fighting them and their rare camps."
+		"ash_marked": "The ash-marked bandits: who they are, when they come, the warning, fighting them and their rare camps.",
+		"shore_life": "Small fish in the shallows and hermit crabs in the tide pools, and how they hide."
 	}
 }

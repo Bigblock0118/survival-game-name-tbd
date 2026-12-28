@@ -75,7 +75,7 @@ static func depth_fits(species: String, depth: float) -> bool:
 ## The bed at (x, z) as "sand", "gravel", "rock" or "mud".
 static func bed_kind(a: GameAuthority, x: float, z: float, bed: float) -> String:
 	var m := a.world.get_micro(floori(x * 2.0), floori((bed - 0.1) * 2.0), floori(z * 2.0))
-	var nm := VoxelDefs.material_name(m)
+	var nm := VoxelDefs.material_name(m).to_lower()   # display names: "Sand", "Gravel"
 	if nm.contains("gravel"):
 		return "gravel"
 	if nm.contains("sand") and not nm.contains("sandstone"):

@@ -1235,6 +1235,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("%s: unknown carcass '%s'" % [w, d.get("carcass", "")])
 		if not ["fresh", "sea", "both", "lagoon"].has(str(d.get("waters", "fresh"))) or (d.has("waters") and d.get("habitat", "") != "water"):
 			errors.append("%s: waters must be fresh, sea, both or lagoon, on a water species" % w)
+		errors.append_array(ShoreLife.validate(sp, d))   # shore fish and hermit crabs
 		if float(d.get("spawn_chance", 1.0)) <= 0.0 or float(d.get("spawn_chance", 1.0)) > 1.0:
 			errors.append("%s: spawn_chance must be in (0, 1]" % w)
 		if (d.get("active", []) as Array).size() != 2 or (d.get("size", []) as Array).size() != 3:
