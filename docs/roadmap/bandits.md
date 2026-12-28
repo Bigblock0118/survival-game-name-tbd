@@ -20,6 +20,7 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 - Kyle asked for them (2026-12-28: "we need to add rare bandit camps around", "make them have potentially good loot there"): rare camps of the ash-marked placed about the world, to come across.
 - What happens at one (the coordinator's default, 2026-12-28, which Kyle can change; question 103408): two or three of the ash-marked keep a cold fire with a stash of stolen goods beside it, set on anyone who comes close, and once every guard is killed or driven off the camp stays empty and its stash is the player's.
   The other two choices Kyle can still pick: a new group moves into an emptied camp after a season, or the roaming groups come from the nearest camp and clearing the camps near you stops them there.
+- Rare (Kyle, 2026-12-28: "make sure bandit camps are rare"): about one 512 m square in ten.
 - The stash always holds a few common things (dried food, cordage, flint, furs), often something good (a stone axe or knife, a bow and arrows, a fur cloak, salt, honeycomb, obsidian) and now and then something rare (copper tools, beads or copper itself).
 - Status: first draft on branch `claude/project-thread-0youec` (draft pull request 1034), with `tests/smoke_bandit_camps.gd`, an F6 button that lays one out near the player, and a section on the "The ash-marked (bandits)" guide page.
 
@@ -40,6 +41,10 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 - The field guide page is written as what a band's elder tells the player about them.
 - Never a fantasy race or a real people: they are the same Stone Age people as the bands, drawn on the player body.
   Their look (the ash on their faces, their gear) is shown to Kyle as a preview before it goes in.
+
+## Kyle's try (2026-12-28)
+
+- Kyle fought the ash-marked on his PC (test copy 17) and said the fight is "okay for now untill we add more stuff to the game like wopeons": the fight stays as built, and gets another look once more weapons are in the game.
 
 ## Not built yet
 

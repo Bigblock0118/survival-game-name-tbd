@@ -33,7 +33,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       Options: (a) **no, for now** (recommended: keeps this first draft small); (b) a killed bandit's things brought to a band raise goodwill a little; (c) any band within a few hundred metres of a fight with the ash-marked gives the player some goodwill.
 
 103407. **The numbers of the camps of the ash-marked.**
-      Built (`data/fighting.json` "camps"): a 30% chance of one camp in each 512 m square (about one in every three squares), laid out once a player is within 180 m of its spot, never within 150 m of a band camp nor within 320 m of the start; 2 or 3 guards, out while a player is within 90 m, setting on one who comes within 22 m and chasing at most 60 m from their fire.
+      Built (`data/fighting.json` "camps"): a 10% chance of one camp in each 512 m square (about one in ten; Kyle, 2026-12-28: "make sure bandit camps are rare"), laid out once a player is within 180 m of its spot, never within 150 m of a band camp nor within 320 m of the start; 2 or 3 guards, out while a player is within 90 m, setting on one who comes within 22 m and chasing at most 60 m from their fire.
       The stash rolls three tiers: always 2 to 4 common things, a 45% chance of 1 or 2 good ones and a 10% chance of a rare copper one.
       **As built until a playtest (Block's rule, 2026-12-24).**
 

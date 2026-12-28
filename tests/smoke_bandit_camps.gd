@@ -20,6 +20,8 @@ static func run(t) -> void:
 		t.check(false, "a spot on land away from band camps for the camp checks")
 	else:
 		_camp(t, a, home)
+		_clear(a)
+		_jump_target(t, a, home)
 	_clear(a)
 	t._clear_inv()
 	a.settlements = saved_set
@@ -89,7 +91,7 @@ static func _rare(t, a: GameAuthority) -> void:
 		for z in 20:
 			if WorldGenerator.hash3(x, z, 1, sd) < float(BanditCamps.cfg()["chance"]):
 				n += 1
-	t.check(n > 60 and n < 180, "camps in about a third of the cells at most (%d of 400)" % n)
+	t.check(n > 15 and n < 70, "camps are rare: about one cell in ten (%d of 400)" % n)
 	var start: Array = BanditCamps.cfg()["keep_from_start"]
 	var p := Vector3(float(start[0]), 0, float(start[1]))
 	var got = BanditCamps._site(a, Vector2i(floori(p.x / 512.0), floori(p.z / 512.0)), p, 50.0)
@@ -166,3 +168,21 @@ static func _camp(t, a: GameAuthority, home: Vector3) -> void:
 	# Saved with the bands: no save format change.
 	var saved := Settlements.to_save(a)
 	t.check((saved.get(BanditCamps.KEY, {}) as Dictionary).size() >= 1, "camps are saved with the bands' records")
+
+
+## The F6 jump finds the nearest camp that may be kept, laid out or not.
+static func _jump_target(t, a: GameAuthority, home: Vector3) -> void:
+	var tg := BanditCamps.nearest_target(a, home)
+	t.check(not tg.is_empty(), "the F6 jump finds a camp within a few kilometres")
+	if tg.is_empty():
+		return
+	var skip := {str(tg["key"]): true}
+	var tg2 := BanditCamps.nearest_target(a, home, 8, skip)
+	t.check(tg2.is_empty() or str(tg2["key"]) != str(tg["key"]), "and passes over one it has tried")
+	var k := "jump,0"
+	var rec := BanditCamps.lay_out(a, k, home)
+	BanditCamps.records(a)[k] = rec
+	var look := BanditCamps.lookout(a, rec)
+	var d := Vector2(look.x - home.x, look.z - home.z).length()
+	t.check(d > float(BanditCamps.cfg()["guard_m"]), "it lands you outside the guards' watch (%s m)" % d)
+	BanditCamps.records(a).erase(k)

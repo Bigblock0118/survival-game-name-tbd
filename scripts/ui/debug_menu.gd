@@ -239,6 +239,7 @@ func _player_page() -> VBoxContainer:
 	var rb := _row(p, "Enemies")
 	_button(rb, "Bring the ash-marked (bandits) now", func(): authority.debug_bandits(pid))
 	_button(rb, "Make a bandit camp near me", func(): authority.debug_bandit_camp(pid))
+	_button(rb, "To the nearest bandit camp", func(): action.emit("to_bandit_camp"))
 	var r3 := _row(p, "Climate bands (flying)")
 	for what in BAND_JUMPS:
 		_button(r3, str(BAND_JUMPS[what][1]).capitalize(), func(): action.emit(what))

@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## A camp is a cold fire pit with a stash of stolen goods beside it, kept by
 ## two or three of the ash-marked. Each `cell_m` square of the world may hold
-## one (`chance`), never within band_keep_m of a band camp nor near the start.
+## one (`chance`, about one in ten; Kyle: "make sure bandit camps are rare"), never within band_keep_m of a band camp nor near the start.
 ## Nothing is made until a player comes within `lay_m`: then the site is
 ## chosen from the world seed and laid out (one record in
 ## `a.settlements["bandit_camps"]`, saved with the bands), so a world that is
@@ -317,3 +317,71 @@ static func debug_make(a: GameAuthority, pid: int) -> Dictionary:
 		return rec
 	a.feedback.emit(pid, "No room for a camp of the ash-marked here (water, steep ground, or a band's camp too near). Try more open ground.")
 	return {}
+
+
+## Debug (F6 jump, asked for by Kyle, 2026-12-28): the nearest camp that may
+## still be kept, within `max_cells` cells of `from`: {"key", "cell", "pos",
+## "laid"}, where an unlaid camp's pos is its first spot to try; {} if none.
+static func nearest_target(a: GameAuthority, from: Vector3, max_cells := 8, skip: Dictionary = {}) -> Dictionary:
+	var c := cfg()
+	var size := float(c.get("cell_m", 512.0))
+	var sd := a.world.world_seed + SALT
+	var start: Array = c.get("keep_from_start", [108, 128, 320])
+	var cc := _cell_of(from, size)
+	var recs := records(a)
+	var best := {}
+	var bd := INF
+	for dx in range(-max_cells, max_cells + 1):
+		for dz in range(-max_cells, max_cells + 1):
+			var cell := cc + Vector2i(dx, dz)
+			var k := "%d,%d" % [cell.x, cell.y]
+			if skip.has(k):
+				continue
+			var pos := Vector3.INF
+			var laid := false
+			if recs.has(k):
+				var r: Dictionary = recs[k]
+				if not r.has("pos") or bool(r.get("cleared", false)):
+					continue
+				pos = r["pos"]
+				laid = true
+			elif WorldGenerator.hash3(cell.x, cell.y, 1, sd) < float(c.get("chance", 0.1)):
+				pos = Vector3(cell.x * size + size * 0.5, 0, cell.y * size + size * 0.5)
+				if Vector2(pos.x - float(start[0]), pos.z - float(start[1])).length() < float(start[2]):
+					continue
+			else:
+				continue
+			var d := Vector2(pos.x - from.x, pos.z - from.z).length()
+			if d < bd:
+				bd = d
+				best = {"key": k, "cell": cell, "pos": pos, "laid": laid}
+	return best
+
+
+## Lay target `tg`'s camp out now, with a player standing near it (after the
+## jump made its land): its record, or {} when it has no room (marked none).
+static func lay_now(a: GameAuthority, tg: Dictionary, p: Vector3) -> Dictionary:
+	var k := str(tg["key"])
+	if records(a).has(k):
+		return records(a)[k]
+	var spot = _site(a, tg["cell"], p, INF)
+	if spot is Vector3:
+		records(a)[k] = lay_out(a, k, spot)
+		return records(a)[k]
+	if spot == null:
+		records(a)[k] = {"cell": k, "none": true}
+	return {}
+
+
+## Where to stand to look at camp `r`: on land beyond its guards' watch.
+static func lookout(a: GameAuthority, r: Dictionary) -> Vector3:
+	var at: Vector3 = r["pos"]
+	var d := float(cfg().get("guard_m", 22.0)) + 15.0
+	for i in 12:
+		var ang := float(i) * TAU / 12.0
+		var x := at.x + cos(ang) * d
+		var z := at.z + sin(ang) * d
+		var g = Animals.land_spot(a, x, z, a.world.ground_height_at(x, z, at.y + 30.0))
+		if g != null:
+			return g
+	return at + Vector3(d, 0, 0)
