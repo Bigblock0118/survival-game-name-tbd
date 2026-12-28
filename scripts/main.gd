@@ -131,6 +131,8 @@ func _exit_tree() -> void:
 ## Make the regions round `at` now, behind the loading screen or the load
 ## (WorldStart.ready_regions).
 func _ready_regions(at: Vector3) -> void:
+	if net != null:
+		net.long_step_ahead()   # online, the links wait out the long frame this is (NetSession; Kyle, pull request 1029)
 	WorldStart.ready_regions(world, at)
 
 
@@ -748,6 +750,8 @@ func bug_context() -> Dictionary:
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
 func _debug_action(what: String) -> void:
+	if what.begins_with("to_"):
+		net.long_step_ahead()   # an F6 jump can make far land in one frame: co-op waits for it (NetSession)
 	match what:
 		"help":
 			hud.toggle_help()
@@ -1101,6 +1105,7 @@ var _structure := {}      # the last structure class where the local player stan
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
 var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
+var step_guide: StepGuide   # outlines and the stuck line for the step shown
 
 
 ## I at a thing (or at nothing, for the held item): the character's remark,
@@ -1279,7 +1284,8 @@ func _update_hud(slow := true) -> void:
 	goals.observe(hf)
 	hf["asleep"] = bool(v.get("asleep", false))
 	var step := start_tips.update(hf, inv)
-	hud.set_step(step)
+	var step_id := start_tips.step_id()
+	hud.set_step(step, step_guide.card(step_id, hf, inv), start_tips.step + 1, StartTips.STEPS.size(), step_guide.update(step_id, hf, inv))
 	var hint := start_tips.hint_beside(hints, hf, step)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))

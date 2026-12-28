@@ -7,7 +7,7 @@ No pop-up tutorials; prefer the crosshair box and the craft panel; hints read as
 His priority: (1) contextual next-step hints, (2) a "Leads to" line on recipes, (3) a small goals list only if the first two are not enough.
 
 - **Built (first draft, branch `claude/project-thread-qfxlhv`):**
-  - **Next-step hints (`ProgressHints`, `scripts/ui/progress_hints.gd`):** one short line, first in the crosshair box and since 2026-12-18 in the tips box at the top right (see below) for the step after the furthest one the player has reached: sticks, a digging stick, a hammerstone, chert, sharp flakes, tinder, dry raw timber, a fire drill, a lit fire, then shelter.
+  - **Next-step hints (`ProgressHints`, `scripts/ui/progress_hints.gd`):** one short line, first in the crosshair box and since 2026-12-18 in the tips box at the top right (see below) for the step after the furthest one the player has reached: sticks, a digging stick, a hammerstone, chert, sharp flakes, tinder, dry raw timber, a fire drill, a lit fire, then shelter (extended through pottery, copper, charcoal, crucible, mould and casting, then tin, shaft furnace, bronze and bronze tools in pull request 840, and iron ore, iron bloom and wrought iron bars/tools in T-0231).
     Skipping a step never leaves an old hint behind.
     The hint for a stick in the hand aimed at the ground names right-click.
     The chert hint points to the nearest limestone hill by compass direction.
