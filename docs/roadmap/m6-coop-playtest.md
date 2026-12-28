@@ -74,7 +74,7 @@ His order: connection and player ids, the request bridge, remote player models, 
   - Invite follow-ups (decided by Block, 2026-12-23, questions 2600 and 2601): first draft on main (pull request 529).
     When the router gives no public address and there is no Tailscale address, the game looks the public IP up online (api.ipify.org) and invites with it (question 2600).
     Hosting copies the invite once by itself when the router's answer is in, and a message says so (question 2601).
-  - A long frame while playing (found in Kyle's playtest with Block, 2026-12-28, asked for by Kyle): first draft on branch `claude/coop-far-jump-link-1798431257` (pull request PRNUM).
+  - A long frame while playing (found in Kyle's playtest with Block, 2026-12-28, asked for by Kyle): first draft on branch `claude/coop-far-jump-link-1798431257` (pull request 1029).
     An F6 jump of 3 km froze Kyle's game 64 s making the land and the host dropped him at 60 s.
     The side about to make land at once (a far jump, a save loaded, a longer view) tells the other first, and both wait as for a join.
     Next step: CI, then a real far jump in co-op by Kyle with Block hosting (both need the build).
