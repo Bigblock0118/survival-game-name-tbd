@@ -74,8 +74,24 @@ static func place_region(w: VoxelWorld, r: Vector2i, outcrops: PackedVector2Arra
 			continue
 		# The search reads the ground around the outcrop: fill those columns
 		# on all threads first (one by one they held a frame ~250 ms).
-		w.prefill(w.columns_near(Vector3(outcrops[i].x, 0.0, outcrops[i].y), search_m() + 2))
+		w.prefill(search_columns(w, outcrops[i]))
 		place_one(w, r, outcrops[i], i)
+
+
+## Every chunk column the search around `oc` reads: the square it goes over
+## ring by ring (`find_face_some`, search_m out each way from the outcrop's
+## block), and up to 2 blocks past it (the block beside, the face's second
+## block, the air in front).
+static func search_columns(w: VoxelWorld, oc: Vector2) -> Array:
+	var reach := search_m() + 2
+	var cx := floori(oc.x)
+	var cz := floori(oc.y)
+	var out: Array = []
+	for z in range((cz - reach) >> 4, ((cz + reach) >> 4) + 1):
+		for x in range((cx - reach) >> 4, ((cx + reach) >> 4) + 1):
+			if w.in_map_column(x, z):
+				out.append(Vector2i(x, z))
+	return out
 
 
 ## The carving of outcrop `i` of region r, at `oc`, if it has a face: added
