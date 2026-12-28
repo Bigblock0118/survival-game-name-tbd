@@ -60,3 +60,5 @@ They are numbered here so the plan can point at them; what each decided is in `d
       **Answered by Block (2026-12-28, Gemini's questions): kilns, bloomeries, shaft furnaces and forges: fuel and ore or clay in, cold finished goods out; lighting, bellows and heat tending and hot iron work stay hands-on.**
 101922. **Should mines flood? The iron-age chain pump only makes sense if they do.**
       **Answered by Block (2026-12-28): "yes deep mines": deep mines flood, shallow ones don't; how deep, how fast and the cost on frames are worked out in the flooding slice.**
+101923. **Should chutes feed kilns before the Iron Age?**
+      **Answered by Block (2026-12-28): "keep til iron": chutes and hoppers load kilns, bloomeries, shaft furnaces and forges only from the iron tier.**
