@@ -21,12 +21,13 @@ It carries on an older plan of Block's: crafting was to move from patterns to ac
 - **Decided (Block, 2026-12-28):** clay forming works like the coil pots, laid piece by piece and smoothed in, not swept over from mark to mark: "The coil cost system worked well, can we do something similar with other clay forming, it's hard to tell from pictures but this looks a bit confusing."
   Shown the coil-style version as a video and a test build, Block answered "That looks good" (2026-12-28).
 - **Decided (Block, 2026-12-28, on a card):** paint, pitch and glue are built as the short plan below says ("Build it as planned"), scorching included.
-- **Partly built:** the rest of slice 3, those 18 crafts, is a first draft on branch `claude/project-thread-pldxbi` (pull request 1173): [design](../design/pitch-and-paint.md), [report](../report/2026-12-28-pitch-moves.md).
-  Pitch, tar, salve and paint had no quality to lower, so bad work gives a poor batch that works less well: picked by the project's coordinator (a Claude session), not yet put to Block.
+- **Partly built:** the rest of slice 3, those 18 crafts, is a first draft on main (pull request 1173): [design](../design/pitch-and-paint.md), [report](../report/2026-12-28-pitch-moves.md).
+  Pitch, tar, salve and paint had no quality to lower, so bad work gives a poor batch that works less well: picked by the project's coordinator (a Claude session); Block can change it.
+  Shown a video and test build 11 with that in it, Block answered "that looks good" (2026-12-28).
 - The rest under "Proposed" is not decided.
 - The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
 - Tuning numbers built for slice 1 are questions 109105 to 109107, for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), for clay questions 113301 and 113302 ([`q113300-clay-forming.md`](../questions/q113300-clay-forming.md)), and for pitch and paint questions 117301 and 117302 ([`q117300-pitch-and-paint.md`](../questions/q117300-pitch-and-paint.md)), as built until a playtest.
-- Next step: Block's look at paint, pitch and glue in a video and a test build, then its merge; after that slice 4, stone and grinding, starts with a short plan.
+- Next step: a short plan for slice 4, stone and grinding (with the metal tools' glue), for Block to approve before it is built.
 - Open: cob, mortar, plaster and limewash (slice 3's clay, on main) have no quality either, so rough work on them costs nothing although the game says it does; a poor batch could cover them too.
   What Block finds when playing slices 2 and 3 from main is fixed alongside it.
 - The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.

@@ -1,6 +1,6 @@
 # Pitch, paint, bark vessels and glued shafts: worked by hand
 
-First draft on branch `claude/project-thread-pldxbi` (pull request 1173), part of [hands-on crafting](../roadmap/hands-on-crafting.md).
+First draft on main (pull request 1173), part of [hands-on crafting](../roadmap/hands-on-crafting.md).
 The plan was approved by Block on a card ("Build it as planned", 2026-12-28).
 This is an early draft that may change; a branch that changes it updates this file.
 It covers 18 crafts, listed in `data/hand_moves/pitch.json`.
@@ -29,7 +29,7 @@ A craft with `"clay": "slab"` starts as things on a flat stone, and `SlabMoveMod
 
 Pitch, tar, salve and paint carry no quality, so there was nothing for bad work to lower.
 A batch with scorched, uneven or streaky places is a **poor batch** instead (`PoorBatch`, stack key `poor`, the share it lost).
-This way was picked by the project's coordinator (a Claude session) on 2026-12-28 from Block's rule that bad work only lowers quality (question 109103); Block has not been asked about it and can change it.
+This way was picked by the project's coordinator (a Claude session) on 2026-12-28 from Block's rule that bad work only lowers quality (question 109103); Block saw it described with the video and test build ("that looks good", 2026-12-28) and can change it.
 
 - **As glue** it gives less of the glue's bonus, and the worst gives none; it is never worse than leaving the glue out.
 - **As salve** it heals less.
