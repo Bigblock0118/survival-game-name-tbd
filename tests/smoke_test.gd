@@ -1062,7 +1062,8 @@ func _test_textures() -> void:
 	for sp in Animals.cfg("species"):
 		var alive := AnimalModels.build({"type": "animal", "species": sp, "id": 1})
 		var dead := AnimalModels.build({"type": "carcass", "species": sp, "step": 1, "spoil": 1.5}, 3)
-		if not (alive is AnimalRig) or dead == null or alive.get_node("Body").get_child_count() < 5:
+		var parts := 2 if ShoreLifeModels.has(String(sp)) else 5   # a small voxel fish is two whole meshes, front and tail
+		if not (alive is AnimalRig) or dead == null or alive.get_node("Body").get_child_count() < parts:
 			no_model.append(String(sp))
 		for tex_name in ["fur_hare", "fur_wolf", "feathers_grouse", "skin_trout", "flesh"]:
 			if BlockTextures.entity_layer("surface." + tex_name) < 0:

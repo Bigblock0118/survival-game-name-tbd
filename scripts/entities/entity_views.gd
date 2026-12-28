@@ -694,10 +694,14 @@ func _process_step(delta: float) -> void:
 			n.scale = sc
 		_animal_far(n, e, to, cam_at)
 		var lie := str(e.get("state", "")) == "bed"
-		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie"):
+		var tucked := ShoreLife.hidden(e)
+		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie") and bool(n.get_meta("tucked", false)) == tucked:
 			continue
 		n.set_meta("lie", lie)
+		n.set_meta("tucked", tucked)
 		for ch in n.get_children():
+			if ch is AnimalRig:
+				(ch as AnimalRig).tucked = tucked   # a hermit crab in its shell (ShoreLife)
 			if ch is AnimalRig and (ch as AnimalRig).lying != lie:
 				(ch as AnimalRig).lying = lie   # bedded down (AnimalBeds)
 				(ch as AnimalRig).lie_drop = Animals.size_of(e).y * 0.35
