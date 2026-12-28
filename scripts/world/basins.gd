@@ -472,12 +472,21 @@ static func _shoals_of(b: Vector2i, s: int) -> PackedVector4Array:
 	if not is_sea(b, s):
 		return out
 	var l := lake(b, s)
+	var land := _land_sides(b, s)
+	if land.is_empty():
+		return out
+	var sheets := _sheets(Rect2(cell_min(b), Vector2(CELL, CELL)), s)
+	var at_side := 0
 	var hn := WorldGenerator.hash3(b.x, SALT + 90, b.y, s)
 	var n := 0 if hn < 0.15 else (1 if hn < 0.5 else (2 if hn < 0.8 else 3))
 	for i in n:
-		var a := (float(i) + WorldGenerator.hash3(b.x, SALT + 91 + i * 5, b.y, s) * 0.8) * TAU / float(n)
-		var dir := Vector2(cos(a), sin(a))
-		var shore := _shore_on(b, l, dir, s)
+		var dir := Vector2.ZERO
+		var shore := Vector2(INF, INF)
+		while shore.x == INF and at_side < land.size():   # the next side with a shore of its own
+			var a := land[at_side] - WorldGenerator.hash3(b.x, SALT + 91 + i * 5, b.y, s) * 0.35
+			dir = Vector2(cos(a), sin(a))
+			shore = _shore_on(l, dir, s, sheets)
+			at_side += 1
 		if shore.x == INF:
 			continue
 		var hs := [WorldGenerator.hash3(b.x, SALT + 92 + i * 5, b.y, s), WorldGenerator.hash3(b.x, SALT + 93 + i * 5, b.y, s),
@@ -517,31 +526,41 @@ static func _shoals_of(b: Vector2i, s: int) -> PackedVector4Array:
 	return out
 
 
-## The point of sea basin b's own shore on bearing dir out from its middle
-## (its wobble, as in sea_dist), or INF where another sheet of sea comes
-## near enough to move it. Static.
-static func _shore_on(b: Vector2i, l: Vector4, dir: Vector2, s: int) -> Vector2:
+## The bearings from sea basin b's middle toward the land basins round it
+## (none out in the open sea), in an order from the seed. Static.
+static func _land_sides(b: Vector2i, s: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var l := lake(b, s)
+	var from := int(WorldGenerator.hash3(b.x, SALT + 74, b.y, s) * 8.0)
+	for i in 8:
+		var k := (from + i * 3) % 8
+		@warning_ignore("integer_division")
+		var nb := b + (Vector2i(k % 3 - 1, k / 3 - 1) if k < 4 else Vector2i((k + 1) % 3 - 1, (k + 1) / 3 - 1))
+		if not is_sea(nb, s):
+			var c := lake(nb, s)
+			out.append(Vector2(c.x - l.x, c.y - l.y).angle())
+	return out
+
+
+## The point of the mainland's shore on bearing dir out from sea basin b's
+## middle, or INF where the sea runs on past the basin that way (or another
+## basin's middle lies nearer, whose shore it is). `sheets`: the open water round it, `_sheets`.
+## Static.
+static func _shore_on(l: Vector4, dir: Vector2, s: int, sheets: PackedVector4Array) -> Vector2:
 	var c := Vector2(l.x, l.y)
-	var p1 := float(s % 628) * 0.01
-	var p2 := float((s / 7) % 628) * 0.01
-	var t := l.z
-	for k in 5:
+	var t := l.z * 0.7
+	for k in 10:
 		var q := c + dir * t
-		var wob := 0.5 * sin(q.x * 0.0073 + 2.0 * sin(q.y * 0.0031 + p1)) + 0.36 * sin(q.y * 0.0091 + 2.0 * sin(q.x * 0.0043 + p2)) \
-			+ 0.14 * sin((q.x + q.y) * 0.027 + p1 + p2)
-		t = l.z - wob * SEA_WOBBLE
-	var shore := c + dir * t
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			var nb := b + Vector2i(dx, dz)
-			if nb != b and is_sea(nb, s):
-				var l2 := lake(nb, s)
-				if shore.distance_to(Vector2(l2.x, l2.y)) < l2.z + SEA_WOBBLE + SEA_BLEND + 120.0:
+		var d := sea_dist(sheets, q.x, q.y, s)
+		if absf(d) < 2.0:
+			for o in sheets:
+				if o.z != SEA_OPEN_R and q.distance_to(Vector2(o.x, o.y)) < t - CELL * 0.35:
 					return Vector2(INF, INF)
-	# (a strait or the middle of four sea basins can cover it too)
-	if absf(sea_dist(_sheets(Rect2(shore, Vector2.ZERO), s), shore.x, shore.y, s)) > 40.0:
-		return Vector2(INF, INF)
-	return shore
+			return q
+		t += -d * 0.9
+		if t > CELL * 0.75 or t < 0.0:
+			break
+	return Vector2(INF, INF)
 
 
 ## The skerries and sea stacks of sea basin b, from the seed alone: none to
@@ -560,13 +579,22 @@ static func _skerries_of(b: Vector2i, s: int) -> PackedVector4Array:
 	if not is_sea(b, s):
 		return out
 	var l := lake(b, s)
+	var land := _land_sides(b, s)
+	if land.is_empty():
+		return out
+	var sheets := _sheets(Rect2(cell_min(b), Vector2(CELL, CELL)), s)
+	var at_side := 0
 	var hn := WorldGenerator.hash3(b.x, SALT + 110, b.y, s)
 	var n := 0 if hn < 0.3 else (1 if hn < 0.8 else 2)
 	for i in n:
-		# Half way between the shoals' bearings (shoals_of spaces them evenly).
-		var a := (float(i) + 0.5 + (WorldGenerator.hash3(b.x, SALT + 111 + i * 3, b.y, s) - 0.5) * 0.4) * TAU / float(maxi(n, 1)) + 0.9
-		var dir := Vector2(cos(a), sin(a))
-		var shore := _shore_on(b, l, dir, s)
+		# To the other side of the land's bearing than the shoals (shoals_of).
+		var dir := Vector2.ZERO
+		var shore := Vector2(INF, INF)
+		while shore.x == INF and at_side < land.size():
+			var a := land[land.size() - 1 - at_side] + 0.15 + WorldGenerator.hash3(b.x, SALT + 111 + i * 3, b.y, s) * 0.3
+			dir = Vector2(cos(a), sin(a))
+			shore = _shore_on(l, dir, s, sheets)
+			at_side += 1
 		if shore.x == INF:
 			continue
 		var mid := shore - dir * lerpf(SKERRY_OUT_LO, SKERRY_OUT_HI, WorldGenerator.hash3(b.x, SALT + 112 + i * 3, b.y, s))
@@ -582,9 +610,10 @@ static func _skerries_of(b: Vector2i, s: int) -> PackedVector4Array:
 	var hk := WorldGenerator.hash3(b.x, SALT + 120, b.y, s)
 	var k := 0 if hk < 0.45 else (1 if hk < 0.8 else (2 if hk < 0.95 else 3))
 	for i in k:
-		var a := WorldGenerator.hash3(b.x, SALT + 121 + i * 3, b.y, s) * TAU
+		var ha := WorldGenerator.hash3(b.x, SALT + 121 + i * 3, b.y, s) * land.size()
+		var a := land[int(ha) % land.size()] + (fposmod(ha, 1.0) - 0.5) * 1.1
 		var dir := Vector2(cos(a), sin(a))
-		var shore := _shore_on(b, l, dir, s)
+		var shore := _shore_on(l, dir, s, sheets)
 		if shore.x == INF:
 			continue
 		var h2 := WorldGenerator.hash3(b.x, SALT + 122 + i * 3, b.y, s)

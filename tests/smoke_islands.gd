@@ -192,7 +192,7 @@ static func _shoals(t, seed: int) -> void:
 		for bx in range(-6, 7):
 			var b := Vector2i(bx, bz)
 			var list := Basins.shoals_of(b, seed)
-			if Basins.is_sea(b, seed):
+			if Basins.is_sea(b, seed) and not Basins._land_sides(b, seed).is_empty():   # (the open sea has no shore)
 				seas += 1
 				if not list.is_empty():
 					with += 1
@@ -205,7 +205,7 @@ static func _shoals(t, seed: int) -> void:
 						bd = d
 						best = c
 						bank = list
-	t.check(seas > 0 and with * 2 > seas, "most sea basins have a shoal off their beach (%d of %d)" % [with, seas])
+	t.check(seas > 0 and with * 2 > seas, "most sea basins beside land have a shoal off their beach (%d of %d)" % [with, seas])
 	t.check(small, "a shoal's islets are small, smaller than any island out at sea")
 	if bd == INF:
 		t.check(false, "the test seed has a shoal to look at")
@@ -265,7 +265,7 @@ static func _skerries(t, seed: int) -> void:
 		for bx in range(-6, 7):
 			var b := Vector2i(bx, bz)
 			var list := Basins.skerries_of(b, seed)
-			if Basins.is_sea(b, seed):
+			if Basins.is_sea(b, seed) and not Basins._land_sides(b, seed).is_empty():   # (the open sea has no shore)
 				seas += 1
 				for c in list:
 					if c.w < -1.5:
@@ -279,7 +279,7 @@ static func _skerries(t, seed: int) -> void:
 				elif c.w >= Basins.SKERRY_W and (best.z == 0.0 or c.z > best.z and Vector2(c.x, c.y).length() < 6000.0):
 					best = c
 	t.check(seas > 0 and with * 2 >= seas and stacks > 0,
-		"most sea basins have skerries on a reef, and some sea stacks (%d of %d basins, %d stacks)" % [with, seas, stacks])
+		"most sea basins beside land have skerries on a reef, and some sea stacks (%d of %d basins, %d stacks)" % [with, seas, stacks])
 	if best.z == 0.0 or stack.z == 0.0:
 		t.check(false, "the test seed has a skerry and a sea stack to look at")
 		return
