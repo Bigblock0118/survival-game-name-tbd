@@ -66,7 +66,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   They lag 1 to 3 degrees behind a turn of the head, more for a heavier item, and a new item in the main hand comes up from below in 0.18 s.
   While a piece is held up and worked place by place they stay still, so the hand stays on the piece.
   The camera itself does not bob, and other players don't see any of this.
-- Hands working a piece, first person (asked for by Block, 2026-12-28; first draft on main once its pull request merges; `CraftStance`, `scripts/player/craft_stance.gd`, numbers in `data/motions.json` "fp_craft").
+- Hands working a piece, first person (asked for by Block, 2026-12-28; first draft on main, pull request 1182; `CraftStance`, `scripts/player/craft_stance.gd`, numbers in `data/motions.json` "fp_craft").
   While a piece is worked, the working hand comes in from the side, both hands come up to it and a free left hand steadies it.
   Each stroke flicks the way the work moved and makes the hand move's own gesture in place of the tool's swing: a cut tilts and draws back and drops shavings, a tie loops, a fit presses and twists, a mix smears.
   A hammer's strike keeps the tool's swing.
