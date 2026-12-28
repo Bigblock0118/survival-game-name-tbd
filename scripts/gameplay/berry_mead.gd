@@ -50,8 +50,10 @@ static func sweeten(a: GameAuthority, pid: int, id: int, v: Dictionary, st: Dict
 	a.inventory_changed.emit(pid)
 	a.entities.changed(id)
 	var ferment_h := float((Liquids.defs().get(must, {}) as Dictionary).get("ferment_h", 120.0))
-	a.feedback.emit(pid, "You stir %s of honey into the juice in the %s. Keep it from leaking and, in about %s, it ferments into berry mead." % [
-		Units.volume(need, 2), what, Fires.game_time(ferment_h)])
+	var mead_id := str((Liquids.defs().get(must, {}) as Dictionary).get("ferments_into", "berry_mead"))
+	var mead_name := str((Liquids.defs().get(mead_id, {}) as Dictionary).get("name", "berry mead"))
+	a.feedback.emit(pid, "You stir %s of honey into the juice in the %s. Keep it from leaking and, in about %s, it ferments into %s." % [
+		Units.volume(need, 2), what, Fires.game_time(ferment_h), mead_name])
 	return {"ok": true, "action": "sweeten_juice", "id": id, "moved_l": need}
 
 
