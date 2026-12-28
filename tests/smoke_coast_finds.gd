@@ -16,7 +16,6 @@ static func run(t) -> void:
 	# An open stretch of coast, then spots out from it.
 	var coast := SeaShore.open_shore(seed)
 	var shore := coast[0]
-	var toward := coast[1]
 	var at := Vector3(shore.x, 0.0, shore.y)
 	var w := VoxelWorld.new()
 	w.set_span(WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS, WorldGenerator.SPAN_REGIONS + 2, WorldGenerator.SPAN_REGIONS + 2)
