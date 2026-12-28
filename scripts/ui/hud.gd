@@ -52,7 +52,7 @@ Guide       G: field guide (recipes, materials, how things work),
             Ctrl+F or / searches it
 Hints       a note at the top right says what the next early step
             could be; H hides it, Esc → Options → Gameplay turns them off
-Goals       Tab: "Current goals" under Surroundings (click to fold)
+Goals       Tab: "Current goals" (click to fold)
 Units       Esc → Options... → Accessibility: metric (Celsius, kilograms, metres) or US
 Bug report  F8 or Esc → Report a bug...: saved on this computer
             only, to share if you like
@@ -188,6 +188,7 @@ var _clock: Label
 var _target_box: PanelContainer
 var _target: Label
 var _target_sub: Label
+var _heat: HeatGauge
 var _actions: VBoxContainer
 var _actions_key := ""
 var _target_title := ""
@@ -421,6 +422,8 @@ func _build_target() -> void:
 	_target_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_sub.custom_minimum_size = Vector2(360, 0)
 	_target_sub.modulate = Color(1, 1, 1, 0.75)
+	_heat = HeatGauge.new()
+	box.add_child(_heat)
 	_actions = VBoxContainer.new()
 	_actions.add_theme_constant_override("separation", 3)
 	_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1042,6 +1045,11 @@ func set_target(title: String, detail := "", actions: Array = []) -> void:
 	for a in actions:
 		_actions.add_child(_action_row(str(a[0]), str(a[1]), bool(a[2])))
 	_actions.visible = not actions.is_empty()
+
+
+## The heat of the metal being forged, in the target box ({} for none; Smithing.gauge_for).
+func set_heat(gauge: Dictionary) -> void:
+	_heat.show_heat(gauge)
 
 
 ## The next-step hint in the tips box, top right ("" hides it).

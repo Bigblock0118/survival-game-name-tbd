@@ -27,6 +27,8 @@ var _hands_look: Array = []
 ## Draw your own hands round the held item (FpHands; Block, question 175).
 var show_hands := true
 var _off_root: Node3D
+var guard_up := false    # the off-hand's shield raised in front (Guard; set by the player each frame)
+var _guard_k := 0.0      # how far it is raised, 0 to 1
 var _joint := false          # a piece is held up and worked (show_joint)
 var _joint_at := Vector3.ZERO
 var _joint_hid: Array = []   # the parts' models hidden meanwhile
@@ -56,6 +58,7 @@ func setup(camera: Camera3D) -> void:
 		"thud": _synth(0.18, 0.08, 26.0, 95.0, 0.5, false),
 		"chip": _synth(0.10, 0.6, 55.0, 2300.0, 0.35, false),
 		"chop": _synth(0.22, 0.22, 24.0, 300.0, 0.6, false),
+		"ring": _synth(0.45, 0.5, 9.0, 1850.0, 0.5, false),   # a hammer on hot metal on the anvil (Smithing)
 		"crumble": _synth(0.35, 0.15, 9.0, 0.0, 0.0, true),
 		"crash": _synth(1.6, 0.05, 2.2, 48.0, 0.6, true),
 		"place": _synth(0.15, 0.06, 30.0, 120.0, 0.4, false),
@@ -179,6 +182,32 @@ func burst(at: Vector3, normal: Vector3, color: Color, amount := 12) -> void:
 	cp.emitting = true
 
 
+var _forge_fx: CPUParticles3D
+
+## Small bright sparks off hot metal under the hammer, falling as they cool
+## (Block, 2026-12-28: "a better heat visual"); a blow that moves the metal
+## throws more.
+func forge_sparks(at: Vector3, moved: bool) -> void:
+	if _forge_fx == null:
+		_forge_fx = FireModels.sparks(3.0)
+		_forge_fx.preprocess = 0.0
+		_forge_fx.one_shot = true
+		_forge_fx.emitting = false
+		_forge_fx.explosiveness = 0.95
+		_forge_fx.lifetime = 0.55
+		_forge_fx.emission_sphere_radius = 0.03
+		_forge_fx.spread = 75.0
+		_forge_fx.initial_velocity_min = 0.9
+		_forge_fx.initial_velocity_max = 2.6
+		_forge_fx.gravity = Vector3(0.0, -7.0, 0.0)
+		_forge_fx.top_level = true
+		add_child(_forge_fx)
+	WorldOrigin.place(_forge_fx, at)
+	_forge_fx.amount = 26 if moved else 12
+	_forge_fx.restart()
+	_forge_fx.emitting = true
+
+
 ## Rebuild the off-hand model when what it holds changes ("" = empty):
 ## its held model, else its voxel item model scaled to the hand, held in a
 ## left fist (FpHands.build_off) so the part shows in the left hand
@@ -244,6 +273,13 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 			_aim_arms(arm_pose)
 	LightViews.mark_holder(_tool_pivot, LightViews.HOLDER_LAYERS[0])
 	_tool_pivot.remove_meta(WetLook.META)   # new meshes: WetLook puts its film back on
+
+
+## The metal being forged that the held tongs grip ({}: none), at its heat
+## (SmithModels.hold; Block, 2026-12-28: "the tongs should physically hold the
+## iron"). Called every frame after set_tool.
+func set_work(st: Dictionary, heat_c: float) -> void:
+	SmithModels.hold(_tool_pivot, st, StoneLooks.split(_tool_id)[0], heat_c)
 
 
 ## Wet hands and tool in first person (WetLook; Block, 2026-12-18), 0-1.
@@ -451,6 +487,7 @@ func current_motion() -> String:
 
 func _process(delta: float) -> void:
 	_pose_join(delta)
+	_pose_guard(delta)
 	if _motion == "" or _tool_pivot == null:
 		return
 	_motion_t += delta / maxf(0.05, _motion_len) * (-1.0 if _rewind else 1.0)
@@ -515,6 +552,18 @@ func _pose_join(delta: float) -> void:
 	_tool_root.position = TOOL_ROOT.lerp(FpHands._v(c.get("right"), TOOL_ROOT), k) + Vector3(0, wob, 0)
 	_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("left"), OFF_ROOT), k) - Vector3(0, wob, 0)
 	_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("left_turn"), OFF_TURN), k)
+
+
+## Swing the off-hand's shield up before the body while it is raised, and
+## back down after (Guard; data/motions.json "fp_guard").
+func _pose_guard(delta: float) -> void:
+	if _off_root == null or _join > 0.0 or (not guard_up and _guard_k == 0.0):
+		return
+	var c: Dictionary = GameData.motions().get("fp_guard", {})
+	_guard_k = move_toward(_guard_k, 1.0 if guard_up else 0.0, delta * float(c.get("ease", 8.0)))
+	var k := smoothstep(0.0, 1.0, _guard_k)
+	_off_root.position = OFF_ROOT.lerp(FpHands._v(c.get("at"), OFF_ROOT), k)
+	_off_root.rotation_degrees = OFF_TURN.lerp(FpHands._v(c.get("turn"), OFF_TURN), k)
 
 
 ## Hold a joined piece up and work it at `at` (before the camera): the models
@@ -624,6 +673,11 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			if res.get("completed", false):   # the last blow, or a soft stone crumbling
 				play("crumble", at, -4.0)
 				burst(at, normal, face.lightened(0.2), 16)
+		"forge":   # a hammer or chisel on hot metal (Smithing): a ring and a spray of sparks
+			play("ring", at, -4.0)
+			forge_sparks(at, res.has("move"))
+			if res.has("move"):
+				play("thud", at, -8.0)
 		"thrust", "blow":   # a spear's jab, or any strike along the look line (Thrust): a thud on a hit, a whiff past
 			if res.get("hit", false):
 				play("thud", at, -3.0)

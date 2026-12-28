@@ -26,10 +26,16 @@ static func quarry(a: GameAuthority, pid: int, mc: Vector3i, m: int) -> String:
 			rng.seed = hash([mc.x, mc.y, mc.z, iid, int(a.clock.hours * 60.0)])
 			if rng.randf() >= float(qd.get("chance", 0.0)):
 				continue
-			var st := Quality.make_stack(iid, 1, [{"material": str(qd["material"]), "condition": "sound"}]) if qd.has("material") \
-				else Quality.make_stack(iid, 1)
-			if a.give_stack(pid, st) == 0:
+			var n := int(qd.get("count", 1))
+			var st := Quality.make_stack(iid, n, [{"material": str(qd["material"]), "condition": "sound"}]) if qd.has("material") \
+				else Quality.make_stack(iid, n)
+			var got := a.give_stack(pid, st)
+			if got < n:
+				st["count"] = n - got
 				a._spawn_item(st, GameAuthority.micro_center(mc) + Vector3(0, 0.3, 0))
+			if qd.has("say"):
+				a.feedback.emit(pid, str(qd["say"]))   # picked out of loose ground (sling stones)
+				return iid
 			a.feedback.emit(pid, "A sound %s comes away whole from the broken %s." % [
 				ItemDefs.stack_name(st).to_lower(), VoxelDefs.material_name(m).to_lower()])
 			return iid

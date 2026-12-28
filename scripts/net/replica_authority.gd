@@ -13,6 +13,7 @@ const FORWARDED := {
 	"request_set_body": [TYPE_STRING],
 	"request_set_look": [TYPE_DICTIONARY],
 	"request_sneak": [TYPE_BOOL],
+	"request_guard": [TYPE_BOOL],
 	"request_climb": [TYPE_BOOL],
 	"request_land": [TYPE_FLOAT, TYPE_VECTOR3],
 	"request_emote": [TYPE_STRING],
@@ -82,6 +83,7 @@ const FORWARDED := {
 	"debug_set_block_prank": [TYPE_BOOL],   # PRANK: remove before release (Kyle, 2026-12-24); any player can flip it, the last change wins (Kyle, 2026-12-24)
 	"debug_set_god": [TYPE_BOOL],
 	"debug_strand_whale": [],
+	"debug_spawn_crab": [],
 }
 
 ## Callable(method: String, args: Array): sends a call to the host.
@@ -215,6 +217,10 @@ func update_player_facing(id: int, yaw: float) -> void:
 
 func request_sneak(_pid: int, on: bool) -> Dictionary:
 	return _send("request_sneak", [on])
+
+
+func request_guard(_pid: int, on: bool) -> Dictionary:
+	return _send("request_guard", [on])
 
 
 func request_climb(_pid: int, on: bool) -> Dictionary:
@@ -519,6 +525,10 @@ func debug_set_god(_pid: int, on: bool) -> void:
 
 func debug_strand_whale(_pid: int) -> void:
 	_send("debug_strand_whale", [])
+
+
+func debug_spawn_crab(_pid: int) -> void:
+	_send("debug_spawn_crab", [])
 
 
 func debug_set_weather(_pid: int, kind: String) -> void:
