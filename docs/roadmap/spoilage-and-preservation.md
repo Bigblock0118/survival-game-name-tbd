@@ -61,7 +61,8 @@ Simple spoilage comes in the Stone Age, with preservation right after it.
   - **Decided by Kyle (2026-12-24, question 4300 (a)): a fire warms the food stored in its room.** Built in the same pull request: food in storage in a closed room with a fire or embers keeps at the room's added warmth, so a cold store apart from the hut is worth building.
   - **Decided by Kyle (2026-12-24, question 4301 (a)): stores are damp or dry.** Built in the same pull request (`DampStores`): cellars, caves, deep-sunk store rooms and grass-lined pits are damp, and open storage is damp in the rain; lidded jars, sealed bark boxes, the raised cache and bark-lined pits keep dry; damp moulds dried and smoked food, grain, flour, nuts and bread faster, and keeps roots, cheese and raw meat a little better.
   - **Decided by Kyle (2026-12-24, question 4302 (b)): no mice or rats for now.**
-  - Open, with recommendations (questions 4303 to 4305): snow and ice stores, a raised granary, and the first-draft numbers.
+  - Snow stores (decided by Block, 2026-12-28, question 4303 (a)): snow packed into a pit or cellar in winter keeps it near freezing, melting away over weeks with the outside warmth; not built yet.
+  - Open, with recommendations (questions 4304 and 4305): a raised granary, and the first-draft numbers.
   - Next: Block's review, then a food playtest.
 - **Later:** cellars come with M5 building (see "M5: Building"), built as rooms that meet a cellar's criteria; smokehouses are built the same way (decided by Block, 2026-12-16).
   Cleanliness is designed (see "Food cleanliness") but not yet placed.
