@@ -48,10 +48,7 @@ func _build_write(box: VBoxContainer) -> void:
 	_write = VBoxContainer.new()
 	_write.add_theme_constant_override("separation", 8)
 	box.add_child(_write)
-	var title := Label.new()
-	title.text = "Report a bug"
-	title.add_theme_font_size_override("font_size", 20)
-	_write.add_child(title)
+	_write.add_child(UiStyle.title("Report a bug", "bug"))
 	var note := Label.new()
 	note.text = ("Say what went wrong and what you were doing just before. The report is saved on this "
 		+ "computer, and nobody sees it until you send it: the next page shows how. It holds what you write, "

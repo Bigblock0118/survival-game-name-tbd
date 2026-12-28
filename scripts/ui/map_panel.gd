@@ -41,7 +41,7 @@ func setup(a: GameAuthority) -> void:
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 20)
+	UiStyle.heading(_title)
 	box.add_child(_title)
 	_canvas = MapCanvas.new()
 	_canvas.custom_minimum_size = Vector2(520, 520)

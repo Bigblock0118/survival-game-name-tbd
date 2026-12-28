@@ -43,10 +43,7 @@ func _init() -> void:
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(520, 0)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Options"
-	title.add_theme_font_size_override("font_size", 20)
-	box.add_child(title)
+	box.add_child(UiStyle.title("Options", "options"))
 	_tabs = TabContainer.new()
 	_tabs.custom_minimum_size = Vector2(520, 360)
 	box.add_child(_tabs)

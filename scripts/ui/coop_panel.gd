@@ -70,10 +70,7 @@ func setup(n: NetSession, launch: Dictionary) -> void:
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(420, 0)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Co-op (playtest)"
-	title.add_theme_font_size_override("font_size", 20)
-	box.add_child(title)
+	box.add_child(UiStyle.title("Co-op (playtest)", "coop"))
 	_name = _row(box, "Your name", str(launch.get("name", CoopPrefs.last_name())))
 	_name.max_length = 24
 	_address = _row(box, "Host address", str(launch.get("address", CoopPrefs.last_address())))
