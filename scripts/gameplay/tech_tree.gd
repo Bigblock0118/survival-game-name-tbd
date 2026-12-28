@@ -23,8 +23,12 @@ static func cfg() -> Dictionary:
 	return GameData.discovery().get("tech_tree", {})
 
 
-## Note that player pid has had item_id (authority side).
-static func learn(a: GameAuthority, pid: int, item_id: String) -> void:
+## Note that player pid has had this stack (authority side). A bronze or
+## iron thing is noted as its metal too ("copper_pick~bronze"): it is the
+## copper item with another metal on it, and the drawn tree has its own boxes
+## for those.
+static func learn(a: GameAuthority, pid: int, st: Dictionary) -> void:
+	var item_id := str(st.get("item", ""))
 	if item_id == "" or not a.players.has(pid):
 		return
 	var p: Dictionary = a.players[pid]
@@ -33,9 +37,27 @@ static func learn(a: GameAuthority, pid: int, item_id: String) -> void:
 	var k: Dictionary = p["known"]
 	if k.size() < MAX_KNOWN:
 		k[item_id] = true
+		var key := metal_key(st)
+		if key != "":
+			k[key] = true
 
 
-## Everything player pid has come across: {item id: true}.
+## "item~metal" for a bronze or iron stack, "" for any other.
+static func metal_key(st: Dictionary) -> String:
+	var metal := str(ColdWork.metal_part(st).get("material", ""))
+	if not StoneLooks.is_metal(metal):
+		return ""
+	return str(st.get("item", "")) + StoneLooks.SEP + metal
+
+
+## True for a key that is an item, not a metal or journal note.
+static func _is_item(key: String) -> bool:
+	return not (key.contains(StoneLooks.SEP) or key.begins_with("journal:"))
+
+
+## Everything player pid has come across: {item id: true}, with "item~metal"
+## for bronze and iron things and "journal:<key>" for what the journal notes
+## that is no item (a forge built, bronze poured).
 static func known(a: GameAuthority, pid: int) -> Dictionary:
 	var out := {}
 	var p: Dictionary = a.players.get(pid, {})
@@ -45,20 +67,27 @@ static func known(a: GameAuthority, pid: int) -> Dictionary:
 		var key := str(en["k"])
 		if key.begins_with("made:") or key.begins_with("found:"):
 			out[key.get_slice(":", 1)] = true
+		elif not key.contains(":"):
+			out["journal:" + key] = true
 	if p.has("inventory"):
 		for st in Inventory.stacks(a.inventory(pid)):
 			out[str(st["item"])] = true
+			var mk := metal_key(st)
+			if mk != "":
+				out[mk] = true
 	return out
 
 
-## Everything the journal notes as made: {item id: true} (the drawn tree's
-## "made" boxes).
+## Everything the journal notes as made or built: {item id or "journal:<key>":
+## true} (the drawn tree's "made" boxes).
 static func made_set(a: GameAuthority, pid: int) -> Dictionary:
 	var out := {}
 	for en in Journal.entries(a, pid):
 		var key := str(en["k"])
 		if key.begins_with("made:"):
 			out[key.get_slice(":", 1)] = true
+		elif not key.contains(":"):
+			out["journal:" + key] = true
 	return out
 
 
@@ -156,6 +185,12 @@ static func _needs_text(rid: String, kn: Dictionary) -> String:
 	return ", ".join(parts)
 
 
+## "N things found, M of T recipes unlocked."
+static func count_line(kn: Dictionary, open: int) -> String:
+	var things := kn.keys().filter(func(k: Variant) -> bool: return _is_item(str(k))).size()
+	return str(cfg().get("count", "%d things found, %d of %d recipes unlocked.")) % [things, open, graph()["needs"].size()]
+
+
 ## The tech tree page as BBCode.
 static func page_text(a: GameAuthority, pid: int) -> String:
 	var c := cfg()
@@ -163,7 +198,7 @@ static func page_text(a: GameAuthority, pid: int) -> String:
 	var out := "[i]%s[/i]\n\n" % str(c.get("intro", ""))
 	var shown := revealed(kn)
 	var open := unlocked(kn)
-	out += str(c.get("count", "%d things found, %d of %d recipes unlocked.")) % [kn.size(), open.size(), graph()["needs"].size()]
+	out += count_line(kn, open.size())
 	if kn.is_empty():
 		return out + "\n\n" + str(c.get("empty", ""))
 	# Unlocked and not made yet: what the player can go and make now.
@@ -193,7 +228,7 @@ static func page_text(a: GameAuthority, pid: int) -> String:
 				order.append(id)
 	var rest: Array[String] = []
 	for id in kn:
-		if not order.has(str(id)):
+		if not order.has(str(id)) and _is_item(str(id)):
 			rest.append(str(id))
 	rest.sort_custom(func(x, y): return _name(x) < _name(y))
 	order.append_array(rest)

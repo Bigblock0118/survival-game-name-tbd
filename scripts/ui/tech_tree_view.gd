@@ -500,7 +500,7 @@ func _draw() -> void:
 				sub = "needs " + ", ".join(PackedStringArray(st.get("miss", [])))
 				subcol = Color(COL_SHORT, alpha)
 			TechGraph.READY:
-				sub = TechGraph.label("sub_ready")
+				sub = str(n2.get("ready", TechGraph.label("sub_ready")))
 				subcol = Color(COL_READY.darkened(0.45), alpha)
 		if hidden:
 			sub = TechGraph.label("state_far")

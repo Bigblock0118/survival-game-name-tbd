@@ -15,6 +15,7 @@ extends VBoxContainer
 signal open_page(page: String)
 signal list_requested
 
+const WAY_FULL := 12
 const CARD_W := 340.0
 const ICON_PX := 22     # pictures in the card's lists
 const OPENS_MAX := 10   # names listed under Opens; the rest are counted
@@ -262,8 +263,7 @@ func _update_counts(g: Dictionary, mode: String) -> void:
 
 
 func _update_head(g: Dictionary, kn: Dictionary) -> void:
-	var c := TechTree.cfg()
-	var t := str(c.get("count", "%d things found, %d of %d recipes unlocked.")) % [kn.size(), TechTree.unlocked(kn).size(), TechTree.graph()["needs"].size()]
+	var t := TechTree.count_line(kn, TechTree.unlocked(kn).size())
 	var nid := TechGraph.next_try(g, _states)
 	var next := TechGraph.label("nothing_next")
 	if nid != "":
@@ -381,13 +381,15 @@ func _show_info(nid: String) -> void:
 	var s := str(st.get("s", TechGraph.FAR))
 	_card_icon.texture = BlockTextures.icon(str(n["icon"]))
 	_card_name.text = str(n["name"])
-	_card_state.text = TechGraph.label("state_" + s)
+	_card_state.text = str(n["ready"]) if s == TechGraph.READY and n.has("ready") else TechGraph.label("state_" + s)
 	var state_col: Color = {TechGraph.MADE: TechTreeView.COL_MADE.darkened(0.2), TechGraph.READY: TechTreeView.COL_READY.darkened(0.4),
 		TechGraph.SHORT: TechTreeView.COL_SHORT}.get(s, UiStyle.INK_DIM)
 	_card_state.add_theme_color_override("font_color", state_col)
 	var miss: Array = st.get("miss", [])
 	if not miss.is_empty() and s != TechGraph.FAR:
 		_info.append_text("[color=#a8552f][b]Still needed: %s[/b][/color]\n" % ", ".join(PackedStringArray(miss)))
+	if str(n.get("about", "")) != "":
+		_info.append_text(str(n["about"]) + "\n")
 	var way := TechGraph.way_to(g, nid)
 	if way.size() > 1:
 		_way_list(g, way)
@@ -397,8 +399,17 @@ func _show_info(nid: String) -> void:
 		(tools if str(n["ins"][src]) == "tool" else needs).append(str(src))
 	needs.sort()
 	tools.sort()
-	if not needs.is_empty() or not tools.is_empty():
+	# Where any one of a few things will do (copper from ore, grains or
+	# nuggets), they are listed apart from what is always needed.
+	var either: Array = []
+	if bool(n.get("any_of", false)):
+		either = needs.filter(func(src: String) -> bool: return not _every_way(g, n, src))
+		needs = needs.filter(func(src: String) -> bool: return not either.has(src))
+	if not needs.is_empty() or not tools.is_empty() or not either.is_empty():
 		_title(TechGraph.label("needs"))
+		if not either.is_empty():
+			_info.append_text("  " + TechGraph.label("needs_one") + ":\n")
+			_list(either, "  ")
 		_list(needs)
 		_list(tools, "tool: ")
 	if not (n["does"] as Array).is_empty():
@@ -419,10 +430,16 @@ func _show_info(nid: String) -> void:
 			_info.append_text("  " + TechGraph.label("more_goods") % (opens.size() - OPENS_MAX) + "\n")
 		if hidden > 0:
 			_info.append_text("  %d more %s\n" % [hidden, TechGraph.label("unknown")])
-	var item := str(n["icon"])
-	if not str(nid).begins_with("group:") and GuideBook.exists("item:" + item):
-		_info.append_text("\n[url=page:item:%s]%s[/url]" % [item, TechGraph.label("guide_page")])
+	var page := str(n.get("page", "")) if n.has("virtual") else "item:" + str(n["icon"])
+	if not str(nid).begins_with("group:") and GuideBook.exists(page):
+		_info.append_text("\n[url=page:%s]%s[/url]" % [page, TechGraph.label("guide_page")])
 	_info.scroll_to_line(0)
+
+
+## Does every way to box n take box src?
+func _every_way(g: Dictionary, n: Dictionary, src: String) -> bool:
+	return (n["ways"] as Array).all(func(w: Dictionary) -> bool:
+		return (w["in"] as Array).any(func(i: Variant) -> bool: return str(g["of"].get(i, "")) == src))
 
 
 ## The steps to a box, one a line: what is done is ticked, the first step that
@@ -447,8 +464,13 @@ func _way_list(g: Dictionary, way: Array[String]) -> void:
 			now = x
 			break
 	_title(TechGraph.label("way"))
+	# A long way (iron is some forty steps) folds what is done into one line,
+	# so what is left to do is what shows.
+	var steps := way.filter(func(x: String) -> bool: return not bool(nodes[x]["leaf"]))
+	var fold := steps.size() > WAY_FULL
 	var number := 0
 	var unknown := 0
+	var folded := 0
 	var found: Array = []
 	for x in way:
 		if bool(nodes[x]["leaf"]):
@@ -456,6 +478,13 @@ func _way_list(g: Dictionary, way: Array[String]) -> void:
 				found.append(x)
 			continue
 		number += 1
+		if fold and done.has(x) and x != way[way.size() - 1]:
+			_unknown_steps(unknown)
+			unknown = 0
+			folded += 1
+			continue
+		_done_steps(folded)
+		folded = 0
 		if x != now and _ref(x, g) == TechGraph.label("unknown"):
 			unknown += 1
 			continue
@@ -469,10 +498,18 @@ func _way_list(g: Dictionary, way: Array[String]) -> void:
 		if x == now:
 			line += "  [b]%s[/b][/bgcolor]" % TechGraph.label("do_now")
 		_info.append_text(line + "\n")
+	_done_steps(folded)
 	_unknown_steps(unknown)
 	if not found.is_empty():
 		_info.append_text("[color=#6b5640]%s:[/color]\n" % TechGraph.label("found_on_way"))
 		_list(found)
+
+
+func _done_steps(count: int) -> void:
+	if count == 1:
+		_info.append_text("[color=#5c6b3a]%s[/color]\n" % TechGraph.label("step_done"))
+	elif count > 1:
+		_info.append_text("[color=#5c6b3a]%s[/color]\n" % (TechGraph.label("steps_done") % count))
 
 
 func _unknown_steps(count: int) -> void:

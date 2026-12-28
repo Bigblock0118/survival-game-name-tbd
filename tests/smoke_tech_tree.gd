@@ -32,7 +32,7 @@ static func run(t) -> void:
 	# Come across the rest: it unlocks.
 	t._clear_inv()
 	for id in miss:
-		TechTree.learn(a, 1, id)
+		TechTree.learn(a, 1, {"item": id})
 	kn = TechTree.known(a, 1)
 	t.check(kn.has("stone_axe_head"), "things found stay known once dropped")
 	t.check(TechTree.unlocked(kn).has("hafted_stone_axe"), "the hafted axe unlocks once everything it needs is found")

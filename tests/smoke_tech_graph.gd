@@ -117,8 +117,8 @@ static func run(t) -> void:
 		for src in nodes[nid]["main"]:
 			if nodes[nid]["ins"].get(src, "") == "tool":
 				tool_lines += 1
-	t.check(trunk.size() > 50 and trunk.size() < 140 and lines * 3 < ins_all,
-		"the trunk is %d boxes and draws %d lines, under a third of the %d links the data has" % [trunk.size(), lines, ins_all])
+	t.check(trunk.size() > 50 and trunk.size() < 160 and lines * 5 < ins_all * 2,
+		"the trunk is %d boxes and draws %d lines, under two fifths of the %d links the data has" % [trunk.size(), lines, ins_all])
 	t.check(tool_lines * 5 < lines, "tool lines are a small part of what is drawn (%d of %d)" % [tool_lines, lines])
 	t.check((hafted["main"] as Array).has("haft") and (hafted["main"] as Array).has("stone_axe_head") and not (hafted["main"] as Array).has("cordage")
 		and (hafted["common"] as Array).has("Cordage"), "the hafted axe is drawn joined to its head and haft; cordage is named in the box")
@@ -129,8 +129,9 @@ static func run(t) -> void:
 			if int(nodes[src]["depth"]) >= int(nodes[nid]["depth"]):
 				deeper = false
 	t.check(deeper, "a box is always a column right of the boxes it is drawn joined to")
-	t.check(not (nodes["copper_bar"]["main"] as Array).has("iron_bloom") and (nodes["iron_bloom"]["main"] as Array).has("tuyere")
+	t.check(not (nodes["copper_bar"]["main"] as Array).has("iron_bloom") and (nodes["iron_bloom"]["main"] as Array).has("bloomery")
 		and (nodes["copper_cake"]["main"] as Array).has("crucible"), "steps a station does are linked (crucible, bloomery) and an iron bar is no step to a copper bar")
+	_progression(t, g)
 	t.check(nodes["stone_hand_axe"]["era"] == "stone" and nodes["copper_axe"]["era"] == "copper" and nodes["iron_anvil"]["era"] == "iron",
 		"each box has an era for its stripe")
 	var way := TechGraph.way_to(g, str(g["of"]["copper_axe"]))
@@ -163,8 +164,9 @@ static func run(t) -> void:
 	t.check(panel._info.get_parsed_text().contains("Way there") and panel._info.get_parsed_text().contains("1 "), "a picked box lists the way to it in order")
 	panel._view.select("hafted_stone_axe")
 	t.check(panel._view._way.has("haft") and panel._view._way.has("hafted_stone_axe") and not panel._view._way.has("copper_axe"), "the picked box lights its way back")
+	var before: int = panel._view.vis.size()
 	panel._on_ends(true)
-	t.check(TechPrefs.ends() and panel._view.vis.size() > trunk_only.size() - 1, "show finished goods draws them")
+	t.check(TechPrefs.ends() and panel._view.vis.size() > before, "show finished goods draws them")
 	TechPrefs.set_ends(false, false)
 	panel._show_info("stone_hand_axe")
 	t.check(panel._info.get_parsed_text().contains("Does the work of"), "a tool says what work it does")
@@ -187,3 +189,52 @@ static func run(t) -> void:
 	gp.follow("recipe:hafted_stone_axe")
 	t.check(gp._text.visible and not gp._tech_panel.visible, "another page shows its text again")
 	gp.free()
+
+
+## Block, 2026-12-28: "keep it covering all progression". The boxes and steps
+## the recipes can't say (data/discovery.json), checked against each other.
+static func _progression(t, g: Dictionary) -> void:
+	var nodes: Dictionary = g["nodes"]
+	var boxes := {}
+	for box: Dictionary in TechGraph.cfg()["boxes"]:
+		boxes[str(box["id"])] = box
+	var unknown := []
+	for step: Dictionary in TechGraph.cfg()["steps"]:
+		var ids := [str(step["to"])]
+		for way: Array in step["ways"]:
+			ids.append_array(way)
+		for id in ids:
+			if not (boxes.has(str(id)) or GameData.has_item(str(id))):
+				unknown.append(id)
+	for nid: String in boxes:
+		var box: Dictionary = boxes[nid]
+		if not GuideBook.exists(str(box["page"])) or BlockTextures.icon(str(box["icon"])) == null:
+			unknown.append(nid)
+		for key: String in box["keys"]:
+			if not key.begins_with("journal:") and not GameData.has_item(key.get_slice(StoneLooks.SEP, 0)):
+				unknown.append(key)
+	t.check(unknown.is_empty(), "every step and box names real items, boxes, pictures and guide pages (%s)" % str(unknown.slice(0, 5)))
+	var way := TechGraph.way_to(g, "iron_tools")
+	var order := ["copper_cake", "bronze_metal", "bronze_pick", "iron_ore", "iron_bloom", "iron_bar", "iron_tools"]
+	var last := -1
+	var in_order := true
+	for id: String in order:
+		in_order = in_order and way.find(id) > last
+		last = way.find(id)
+	t.check(in_order and way.has("tin_cake") and way.has("bronze_hammer") and way.has("forge_hearth") and way.has("bloomery"),
+		"the way to iron goes through copper, tin, bronze, the bronze pick and hammer, the bloomery and the forge")
+	t.check(not (nodes["cast_axe_head"]["ins"] as Dictionary).has("copper_bar") and (nodes["cast_axe_head"]["ins"] as Dictionary).has("crucible")
+		and (nodes["cast_axe_head"]["common"] as Array).has(nodes["crucible"]["name"]),
+		"a copper head is cast from the crucible, not forged from a bar (that is iron's way); the crucible is named, not drawn")
+	var pick := {"item": "copper_pick", "state": {"parts": [{"role": "head", "material": "bronze"}]}}
+	var key := TechTree.metal_key(pick)
+	t.check(key == "copper_pick" + StoneLooks.SEP + "bronze" and TechTree.metal_key({"item": "copper_pick"}) == "",
+		"a bronze pick is noted apart from a copper one (%s)" % key)
+	var copper := TechGraph.states(g, {"copper_pick": true}, {})
+	var bronze := TechGraph.states(g, {"copper_pick": true, key: true}, {})
+	t.check(copper["iron_ore"]["s"] != TechGraph.READY and copper["bronze_pick"]["s"] != TechGraph.HAVE,
+		"a copper pick opens no iron ore")
+	t.check(bronze["bronze_pick"]["s"] == TechGraph.HAVE and bronze["iron_ore"]["s"] == TechGraph.READY,
+		"a bronze pick counts as the bronze pick box and puts iron ore within reach")
+	var built := TechGraph.states(g, {"journal:forge": true}, {"journal:forge": true})
+	t.check(built["forge_hearth"]["s"] == TechGraph.MADE, "a forge the journal notes as built counts as made")
