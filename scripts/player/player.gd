@@ -261,6 +261,8 @@ func _turn_outline(mirror: bool) -> bool:
 	if held != null and Maps.is_map(str(held["item"])):
 		return false
 	var e := _placeable_outline()
+	if e.is_empty() and target.get("kind", "") == "entity" and Smithing.handles(entities.get_entity(int(target["id"]))):
+		e = entities.get_entity(int(target["id"]))   # hot metal stood on end or hung over the edge (Smithing)
 	if e.is_empty():
 		return false
 	var res := authority.request_craft_orient(player_id, int(target["id"]), "flip_fit" if mirror else "turn_fit")
@@ -951,7 +953,11 @@ func _process_step(delta: float) -> void:
 	var stone := StoneStriking.held_look(authority, player_id)
 	if stone != "":
 		tid = stone   # a knapping stone shows in the hand, rougher shaped with each blow (Block, 2026-12-28)
+	var work := {} if held == null or not held.has("smith") else held as Dictionary
+	if not work.is_empty():
+		tid = Smithing.grip(authority, player_id)   # the tongs grip the metal (Block, 2026-12-28)
 	feedback.set_tool(str(held["item"]) if held != null and (Maps.is_map(str(held["item"])) or Lights.is_light(str(held["item"]))) else tid, FpHands.look_of(inv, PlayerLook.skin_look(authority.look_of(player_id))), pigment)
+	feedback.set_work(work, 0.0 if work.is_empty() else Smithing.now_c(authority, work["smith"]["wp"]))
 	feedback.set_offhand("" if off == null else ItemDefs.look_id(off), "" if off == null else str(off.get("tint", "")))
 	feedback.set_lights(Lights.glow(authority, held), Lights.glow(authority, off))
 	feedback.set_wet(WetLook.share(authority.vitals(player_id)))
@@ -1261,6 +1267,12 @@ func _update_target() -> void:
 			if hc >= 0:
 				t["cell"] = hc
 				t["position"] = HandWorkModels.cell_center(we, hc, dir)
+		elif we.get("type", "") == "workpiece" and Smithing.handles(we):
+			# Hot metal: the part of it aimed at (Smithing; Block, 2026-12-28).
+			var sc := SmithModels.cell_at(we, origin, dir)
+			if sc >= 0:
+				t["cell"] = sc
+				t["position"] = SmithModels.cell_center(we, sc)
 		elif we.get("type", "") == "workpiece":
 			# Knapping and carving where it lies (Block): the aimed cell.
 			var wc := WorkpieceModels.cell_at(we, origin, dir)
@@ -1387,6 +1399,8 @@ func _draw_highlight() -> void:
 			_weave_marks(e)
 		elif e.get("type", "") == "workpiece" and HandWorkModels.is_coil(e):
 			_coil_marks(e)
+		elif e.get("type", "") == "workpiece" and Smithing.handles(e):
+			_forge_marks(e)
 		elif e.get("type", "") == "workpiece" and str(Crafting.recipe_of(e).get("kind", "")) == "pattern":
 			_outline(e)
 			if target.has("cell"):
@@ -1421,6 +1435,27 @@ func _workpiece_cell(e: Dictionary, i: int) -> void:
 		if Crafting.outline(e, x, y) == "#":
 			c = Color(1.0, 0.85, 0.35, 0.55)   # part of the outline: striking it is a mistake
 	_box(WorkpieceModels.cell_box(e, i).grow(0.004), c)
+
+
+## Metal being forged: the goal's outline in gold round the parts not right
+## yet, faint where they are, and the aimed place boxed: white when a blow
+## there moves the metal, dim when it can't.
+func _forge_marks(e: Dictionary) -> void:
+	var ln := SmithModels.goal_lines(e)
+	for g: float in [0.0015, 0.0085, 0.01]:
+		_lines(SmithModels.goal_lines(e, g)["want"], Color(0.12, 0.06, 0.02, 1.0))   # a dark edge each side: gold alone is lost on yellow-hot metal
+	for g: float in [0.0035, 0.005, 0.0065]:
+		_lines(SmithModels.goal_lines(e, g)["want"], Color(1.0, 0.82, 0.3, 1.0))
+	_lines(ln["want"], Color(1.0, 0.82, 0.3, 1.0))
+	_lines(ln["right"], Color(1.0, 0.82, 0.3, 0.35))
+	if StepGuide.helping():
+		var next := Smithing.next_cell(e)
+		if next >= 0:
+			_lines(SmithModels.cell_lines(e, next), Color(0.55, 0.8, 1.0, 1.0))
+	if not target.has("cell"):
+		return
+	var can := Smithing.strike_refusal(authority, e) == "" and Smithing.tool_refusal(e, Inventory.held(authority.inventory(player_id))) == "" and Smithing.would(e, int(target["cell"]), tool_id()) == ""
+	_lines(SmithModels.cell_lines(e, int(target["cell"])), Color(1, 1, 1, 0.95 if can else 0.3))
 
 
 ## A weave where it lies: the row being worked framed in gold, the
@@ -1614,6 +1649,14 @@ func _place() -> void:
 			_last_hl_key = ""
 		return
 	if _work_cell(false) or _move_outline():
+		return
+	if RightClick.lifts_work(authority, player_id, target):
+		var rl := authority.request_take_up(player_id, target)   # metal off the anvil or out of the coals, in tongs (Block, 2026-12-28)
+		if rl.get("ok", false):
+			feedback.play("place", target.get("position", position), -8.0)
+			feedback.play_motion("place", 0.35)
+			acted.emit("request_take_up", rl, target)
+			_last_hl_key = ""
 		return
 	if RightClick.picks_up(authority, target, Input.is_key_pressed(KEY_SHIFT)):
 		_tap_e()   # right click on a thing lying on the ground picks it up, as E does (Block, 2026-12-26); Shift+right click is the old right click

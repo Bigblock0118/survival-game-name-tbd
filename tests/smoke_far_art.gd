@@ -7,6 +7,8 @@ extends RefCounted
 ## Own file so parallel branches don't collide in smoke_test.gd; run from
 ## there with `t` = the smoke test.
 
+const OlderTrees := preload("res://tests/older_trees.gd")
+
 
 static func run(t) -> void:
 	print("-- far plant sprites, seed heads and far trees")
@@ -83,6 +85,7 @@ static func _seed_heads(t) -> void:
 
 
 static func _far_trees(t) -> void:
+	OlderTrees.use(true)   # the trees the voxel ones replaced
 	for sp in ["pine", "spruce", "elm", "yew"]:
 		var looks := BlockTextures.far_trees(sp)
 		t.check(looks.size() == 3, "%s has 3 baked far views" % sp)
@@ -140,3 +143,4 @@ static func _far_trees(t) -> void:
 			"%s's far look goes over to its bare picture as the leaves fall" % key)
 	views.queue_free()
 	ents.queue_free()
+	OlderTrees.use(false)
