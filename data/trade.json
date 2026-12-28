@@ -46,6 +46,27 @@
       "furs": ["wolf_hide", "fox_hide", "beaver_hide", "hare_hide"]
     }
   },
+  "smith": {
+    "_doc": "The copper village smith (Block, 2026-12-28, questions 107001 to 107003; Smithies, SmithySites). from_m: how far the first smith's camp lies from where copper was first smelted. quality: the smith's own work, for new pieces and as the least a mended one comes back as. casts: what the smith makes, the copper it takes (kg) and its hours of work, the price on the balance bar. mend_share: mending costs at most this share of casting it anew. wait_h: game hours until a piece is ready. metal: what counts as copper brought, kg each. ground: what a smithy can stand on. All numbers as built until a playtest (question 107005).",
+    "from_m": [500.0, 1000.0],
+    "quality": 65.0,
+    "casts": {
+      "copper_axe": {"kg": 0.5, "work_h": 9.0},
+      "copper_pick": {"kg": 0.5, "work_h": 9.0},
+      "copper_adze": {"kg": 0.5, "work_h": 9.0},
+      "copper_hoe": {"kg": 0.5, "work_h": 8.0},
+      "copper_hammer": {"kg": 0.5, "work_h": 8.0},
+      "copper_chisel": {"kg": 0.5, "work_h": 6.0},
+      "copper_knife": {"kg": 0.5, "work_h": 6.0},
+      "copper_tongs": {"kg": 0.5, "work_h": 7.0}
+    },
+    "mend_share": 0.6,
+    "wait_h": {"cast": 8.0, "mend": 5.0},
+    "metal": {"copper_cake": 0.5, "copper_bar": 0.5, "native_copper": 0.03},
+    "wear": {"shirt": "smith_tunic"},
+    "tree_clear_m": 1.6,
+    "ground": ["grass", "trodden_grass", "forest_floor", "heath", "dirt", "packed_earth", "subsoil", "sand", "gravel", "clay"]
+  },
   "traders": {
     "_doc": "Walking traders with copper and salt (Block, 2026-12-28; Traders, docs/design/settlements.md), out once any player has smelted copper. Each trader walks a round of block_regions x block_regions neighbouring regions and stops stay_days at each region's band camp; a camp is reached at arrive_h and left at leave_h hours into the stop. goods: what the pack holds at the start of a round (as band.goods). from_m: how far off a trader is first and last seen, walking in and out. All numbers as built until a playtest (question 107004).",
     "block_regions": 2,
@@ -71,7 +92,7 @@
     "meat_raw": ["food", 0.5], "meat_cooked": ["food", 0.6], "meat_dried": ["food", 1.2], "meat_smoked": ["food", 1.4],
     "raspberries": ["food", 0.2], "blackberries": ["food", 0.2], "berries_dried": ["food", 0.4],
     "acorns": ["food", 0.15], "acorn_meal": ["food", 0.5], "cattail_flour": ["food", 0.6],
-    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "grain_flour": ["food", 0.6],
+    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "emmer_grain": ["food", 0.5], "domestic_barley_grain": ["food", 0.5], "grain_flour": ["food", 0.6],
     "honeycomb": ["food", 1.5], "bird_egg": ["food", 0.3], "tallow": ["food", 0.8], "young_cheese": ["food", 1.5], "hard_cheese": ["food", 2.5],
     "salt": ["salt", 1.5],
     "hare_pelt": ["hides", 0.6], "fox_pelt": ["hides", 1.2], "lynx_pelt": ["hides", 2.6], "wolf_pelt": ["hides", 2.0], "beaver_pelt": ["hides", 2.0], "otter_pelt": ["hides", 2.4], "seal_skin": ["hides", 2.2], "walrus_hide": ["hides", 3.0],

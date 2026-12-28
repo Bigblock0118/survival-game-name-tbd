@@ -559,6 +559,63 @@ static func _stage_at(p: Dictionary, hits: int) -> int:
 	return ss.size() - 1
 
 
+## The swings of the stages before stage `i` of plan["stages"].
+static func _hits_before(p: Dictionary, i: int) -> int:
+	var n := 0
+	for k in i:
+		n += int(p["stages"][k]["sg"]["hits"])
+	return n
+
+
+## What is being worked in the hands now, as a workpiece HandMoveModels can
+## draw and aim at: {"recipe", "stage", "hits", "spots", "src", "taken",
+## "worked", "id"}, plus "n" (the stage's spots) and "tool" (what does it).
+## {} when the hands' job isn't one of HandMoves' or can't go on.
+static func moving_piece(a: GameAuthority, pid: int) -> Dictionary:
+	var rid := match_recipe(a, pid)
+	if rid == "" or HandMoves.craft(rid).is_empty():
+		return {}
+	var p := plan(a, pid, rid)
+	if not bool(p["ok"]) or (p["stages"] as Array).is_empty():
+		return {}
+	var j: Dictionary = a.players[pid].get(JOB, {})
+	var mine := str(j.get("rid", "")) == rid and str(j.get("hands", "")) == _hands_key(a, pid) and int(j.get("join", -1)) == int(p.get("join", -1))
+	var hits := int(j.get("hits", 0)) if mine else 0
+	var at := _stage_at(p, hits)
+	var cur: Dictionary = p["stages"][at]
+	var n := int(cur["sg"]["hits"])
+	var here := clampi(hits - _hits_before(p, at), 0, n)
+	var inv := a.inventory(pid)
+	var out := {"recipe": rid, "stage": int(cur["index"]), "hits": here, "n": n, "id": 0,
+		"spots": HandMoves.done(j if mine else {}, here, n), "tool": str((cur["tool"] as Dictionary).get("item", ""))}
+	var rough := int(j.get("rough", 0)) if mine else 0
+	var pa := _piece_addr(a, pid)
+	var worked := []
+	var taken := {}
+	if pa != "":
+		var wp: Dictionary = Inventory.get_slot(inv, pa)["piece"]["wp"]
+		rough += int(wp.get("rough", 0))
+		out["src"] = wp["src"]
+		worked.append_array(wp.get("worked", []))
+		taken = (wp.get("taken", {}) as Dictionary).duplicate()
+	else:
+		var from := _stock_addr(a, pid, rid) if staged(GameData.recipe(rid)) else input_addr(a, pid, GameData.recipe(rid))
+		var st = Inventory.get_slot(inv, from)
+		if st == null:
+			return {}
+		out["src"] = st
+	for k in at:
+		worked.append(int(p["stages"][k]["index"]))
+	# What the hands hold for this join counts as part of it already.
+	for st in [Inventory.held(inv), _off(a, pid)]:
+		if st != null and not is_piece(st) and str(st["item"]) != str(out["src"]["item"]):
+			taken[str(st["item"])] = [st]
+	out["worked"] = worked
+	out["taken"] = taken
+	out["rough"] = rough
+	return out
+
+
 ## Seconds until the next swing (for the hold R loop), 0 when nothing fits.
 static func swing_seconds(a: GameAuthority, pid: int) -> float:
 	var rid := match_recipe(a, pid)
@@ -632,14 +689,20 @@ static func hint_text(a: GameAuthority, pid: int) -> String:
 			return "Hold R to join the %s: %s" % [name, str(p["why"]).to_lower()]
 		if j >= n:
 			return "Hold R to finish the %s as it is." % name
-		return "Hold R to %s (%s, part %d of %d)." % [_join_words(r, j), name, j + 1, n]
+		return "Hold R to %s (%s, part %d of %d).%s" % [_join_words(r, j), name, j + 1, n, _move_words(rid)]
 	if not bool(p["ok"]):
 		return "Hold R to make a %s in your hands: %s" % [name, str(p["why"]).to_lower()]
-	return "Hold R to make a %s in your hands." % name
+	return "Hold R to make a %s in your hands.%s" % [name, _move_words(rid)]
 
 
-## One swing of the job in the hands (hold R).
-static func work(a: GameAuthority, pid: int) -> Dictionary:
+## For joins worked by hand moves: how the hand gets to the marks while R is held.
+static func _move_words(rid: String) -> String:
+	return "" if HandMoves.craft(rid).is_empty() else " Look over the marks to move your hand to them."
+
+
+## One swing of the job in the hands (hold R), at the place aimed at on the
+## joint (`spot`, HandMoves; -1 for the next one).
+static func work(a: GameAuthority, pid: int, spot := -1) -> Dictionary:
 	if bool(a.vitals(pid).get("asleep", false)):
 		return a._fail(pid, "")
 	var rid := match_recipe(a, pid)
@@ -661,19 +724,34 @@ static func work(a: GameAuthority, pid: int) -> Dictionary:
 	var cur: Dictionary = ss[_stage_at(p, hits)]
 	var tool: Dictionary = cur["tool"]
 	var tool_id := str(tool.get("item", ToolDefs.HAND))
+	var look := HandMoves.look_of(rid, int(cur.get("index", -1)))
+	var n := int(cur["sg"]["hits"])
+	var before := _hits_before(p, _stage_at(p, hits))
+	var did := HandMoves.done(j, hits - before, n)
+	if not look.is_empty() and HandMoves.refused(did, n, spot):
+		return {"ok": false, "reason": "spot"}   # that place is done already
 	if not a._rate_ok(pid, Crafting.strike_seconds(cur["sg"], tool_id, float(tool.get("q", -1.0)), float(tool.get("edge", 1.0)))):
 		return {"ok": false, "reason": "rate"}
 	if hits == 0:
 		a.feedback.emit(pid, "Working in your hands: %s." % str(GameData.recipe(rid)["name"]).get_slice(" (", 0).to_lower())
-	hits += 1
+	var worked := 1   # places worked with this swing: each wears the tool and is practice
+	if not look.is_empty():
+		if spot >= 0:
+			worked = clampi(HandMoves.pace(a.skill_level(pid, Skills.kind_of(cur["sg"]))), 1, n - (hits - before))
+		j["rough"] = int(j.get("rough", 0)) + HandMoves.stroke(did, n, spot, worked, bool(look.get("order", false)))
+		j["spots"] = did
+	hits += worked
 	j["hits"] = hits
 	j["total"] = int(p["total"])
 	var out := {"ok": true, "action": "hand_craft", "recipe": rid, "progress": float(hits) / float(p["total"])}
+	if not look.is_empty():
+		out["move"] = str(look["move"])   # its sound and chips
 	if not tool.is_empty():
-		_wear_carried(a, pid, str(tool["addr"]), out)
-	Workpieces._practice(a, pid, Skills.kind_of(cur["sg"]), float(Skills.cfg()["xp_per_action"]))
+		_wear_carried(a, pid, str(tool["addr"]), out, float(worked))
+	Workpieces._practice(a, pid, Skills.kind_of(cur["sg"]), float(Skills.cfg()["xp_per_action"]) * worked)
 	var nxt := _stage_at(p, hits)
 	if hits < int(p["total"]) and nxt != _stage_at(p, hits - 1):
+		j.erase("spots")
 		a.feedback.emit(pid, "Done: %s. Next: %s." % [str(cur["sg"]["verb"]).to_lower(), str(ss[nxt]["sg"]["verb"]).to_lower()])
 	if hits >= int(p["total"]):
 		if int(p.get("join", -1)) >= 0:
@@ -684,13 +762,13 @@ static func work(a: GameAuthority, pid: int) -> Dictionary:
 
 ## A carried tool wears for a swing, as a held one does; a broken one leaves
 ## what survives (Salvage.broken_tool).
-static func _wear_carried(a: GameAuthority, pid: int, addr: String, res: Dictionary) -> void:
+static func _wear_carried(a: GameAuthority, pid: int, addr: String, res: Dictionary, mult := 1.0) -> void:
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
 	if st == null:
 		return
 	var tid := str(st["item"])
-	if Durability.wear(st, Durability.wear_cost(tid, -1)):
+	if Durability.wear(st, Durability.wear_cost(tid, -1) * mult):
 		var left := Salvage.broken_tool(a, st)
 		Inventory.remove(inv, addr, 1)
 		var dropped := -1
@@ -713,6 +791,9 @@ static func _finish(a: GameAuthority, pid: int, rid: String, p: Dictionary, out:
 	wp["recipe"] = rid
 	wp["by"] = pid
 	_take_stages(a, pid, r, p, wp)
+	var rough := int((a.players[pid].get(JOB, {}) as Dictionary).get("rough", 0))
+	if rough > 0:
+		wp["rough"] = rough
 	if bool(p.get("unbound", false)):
 		var ub: Array = wp.get("bonuses", [])
 		ub.append(Crafting.GLUE_ALONE.duplicate())   # glued, not bound (Block, 2026-12-25)
@@ -777,6 +858,7 @@ static func _take_stages(a: GameAuthority, pid: int, r: Dictionary, p: Dictionar
 ## off-hand's part to it; the last required one finishes the tool there.
 static func _finish_join(a: GameAuthority, pid: int, rid: String, p: Dictionary, out: Dictionary) -> Dictionary:
 	var r := GameData.recipe(rid)
+	var rough := int((a.players[pid].get(JOB, {}) as Dictionary).get("rough", 0))
 	var inv := a.inventory(pid)
 	var addr := _piece_addr(a, pid)
 	var wp: Dictionary
@@ -793,6 +875,8 @@ static func _finish_join(a: GameAuthority, pid: int, rid: String, p: Dictionary,
 	else:
 		wp = (Inventory.get_slot(inv, addr)["piece"]["wp"] as Dictionary).duplicate(true)
 	_take_stages(a, pid, r, p, wp)
+	if rough > 0:
+		wp["rough"] = int(wp.get("rough", 0)) + rough
 	var j := int(p["join"])
 	var js := joins(r)
 	# Finished only at the last join: with only optional joins left (a knife

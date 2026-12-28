@@ -107,8 +107,10 @@ func step_id() -> String:
 func hint_beside(hints: ProgressHints, f: Dictionary, step_text: String) -> Dictionary:
 	var shelter := showing() and str(STEPS[step]["id"]) == "shelter"
 	f["shelter_step"] = shelter
+	var shown := shelter or (step_text == "" and not pending())
+	f["quiet"] = not shown   # a first-time tip isn't used up unseen
 	var hint := hints.hint(f)
-	return hint if shelter or (step_text == "" and not pending()) else {}
+	return hint if shown else {}
 
 
 ## H while a step shows: on to the next one.

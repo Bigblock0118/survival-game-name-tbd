@@ -53,6 +53,9 @@ static func plan(a: GameAuthority, pid: int, st: Variant, target: Dictionary) ->
 		text = "Place the %s%s" % [ItemDefs.item_name(item).to_lower(), _shape_detail(int(p["state"]))]
 		if str(p.get("continues", "")) in ["below", "line"]:
 			text += ", in line with the wall"   # it copies the wall it continues (Block, question 2101)
+		var tip := str(GameData.item(item).get("place_hint", ""))
+		if tip != "":
+			text += " (%s)" % tip   # what a building block is for (round 3 of simpler building)
 	return _done("shape", p, boxes, text)
 
 
@@ -100,6 +103,8 @@ static func _level_beam(a: GameAuthority, pid: int, item: String, target: Dictio
 	var text := str(p["why"])
 	if p["ok"]:
 		text = "Lay a level beam %s long (%d × %s)" % [Units.length(float(blocks.size()), 0), int(p["need"]), ItemDefs.item_name(item).to_lower()]
+		if p.has("braced"):
+			text += ", braced with %d iron brackets" % int(p["braced"])
 	p["block"] = p.get("start", "")
 	p["state"] = blocks.size()
 	return _done("beam", p, boxes, text)

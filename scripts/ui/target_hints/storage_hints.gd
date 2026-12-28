@@ -22,13 +22,16 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 		if cargo != "":
 			b.info += "\n" + cargo
 	else:
+		var sl_snow := ColdStores.line(c.authority, e)   # packed snow (question 4303)
+		if sl_snow != "":
+			b.info += "\n" + sl_snow
 		var sr := StoreRooms.storage_line(c.authority, e)   # store rooms (Kyle, 2026-12-24)
 		if sr != "":
 			b.info += "\n" + sr
 		var dl := Storage.damp_line(c.authority, e)   # damp or rained on (question 4301)
 		if dl != "":
 			b.info += "\n" + dl
-	b.acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) else "Open it", true])
+	b.acts.append(["E", "Open it (Hitch up to drag it)" if Haulers.is_hauler(e) and not Carts.is_cart(e) else "Open it", true])
 	if Haulers.is_hauler(e):
 		b.acts.append(_drag_act(c, e))
 	elif Lifting.liftable(e):
@@ -56,6 +59,9 @@ static func rmb_lifted(c: HintCtx, t: Dictionary) -> Array:
 		if Haulers.is_hauler(e):
 			var lw := Lifting.load_refusal(c.authority, c.pid, e)
 			return ["RMB", "Set the %s on it" % nm if lw == "" else lw, lw == ""]
+	elif c.entity_type(t) == "animal" and Husbandry.is_kept(c.entities.get_entity(int(t["id"]))):
+		var pw := Packs.load_refusal(c.authority, c.pid, c.entities.get_entity(int(t["id"])))
+		return ["RMB", "Tie the %s onto its saddle" % nm if pw == "" else pw, pw == ""]
 	var why := Storage.placement_refusal(c.authority, c.pid, str(h["item"]["item"]), t)
 	return ["RMB", "Set the %s down here" % nm if why == "" else why, why == ""]
 
@@ -67,8 +73,20 @@ static func _drag_act(c: HintCtx, e: Dictionary) -> Array:
 	if e.has("ox"):
 		return ["Shift+E", "Unhitch the ox", true]
 	if not Draft.team_for(c.authority, c.pid, e).is_empty():
-		return ["Shift+E", "Hitch the ox to it", true]
+		return ["Shift+E", "Hitch the ox to it", not Carts.is_cart(e) or Carts.is_whole(e)]
+	if Carts.is_cart(e):
+		return ["Shift+E", "Lead a yoked ox up to pull it" if Carts.is_whole(e) else "Needs both wheels on first", false]
 	return ["Shift+E", "Drag it", true]
+
+
+## Right click with bare hands or a spade while snow lies: pack a load in
+## (ColdStores, question 4303). `st` is the held stack, or null.
+static func rmb_snow(c: HintCtx, t: Dictionary, st: Variant) -> Array:
+	if c.authority == null or not ColdStores.wants(c.authority, c.pid, st, t):
+		return []
+	var e: Dictionary = c.entities.get_entity(int(t["id"]))
+	var verb := "Pack snow in" if Storage.is_pit(e) else "Pack snow round it"
+	return ["RMB", "%s (%s of %s)" % [verb, Units.mass(ColdStores.snow_kg(e), 0), Units.mass(float(ColdStores.cfg()["max_kg"]), 0)], true]
 
 
 ## Line a pit with the held item to store food in it.
@@ -91,6 +109,8 @@ static func rmb_brine(c: HintCtx, t: Dictionary, st: Dictionary, item: String, n
 ## Right-click onto placed storage: put the held item in.
 static func rmb_put(c: HintCtx, t: Dictionary, st: Dictionary, item: String, name: String) -> Variant:
 	if c.entity_type(t) == "storage":
+		if Carts.wants(c.authority, item, t):
+			return ["RMB", "Put the wheel on it", true]
 		return ["RMB", "Put the %s in" % name, true]
 	return null
 

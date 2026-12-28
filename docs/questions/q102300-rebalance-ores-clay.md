@@ -13,6 +13,7 @@ Measured on the first map of the test seed (1,024 m square, a column every 4 m, 
 
 102302. **How much iron ore?**
         As built: `Geology.IRON_PATCH` -0.1 to 0.5 (the ironstone bed lies under about an eighth of the land instead of over half) and `Geology.IRON_THICK` 0.35 to 0.62 (fewer two-block-thick places); the fens' bog iron patches (`Fens.IRON_FROM`, question 99501) -0.05 to 0.2; ground lumps are kept with a share per ore (`markers.ore_keep` in `data/discovery.json`): copper 1.0, hematite 0.3, limonite 0.4.
+        Later the same day Block chose that iron needs bronze (question 107101), so iron ore leaves no lumps on the ground at all and only copper's share is left in `ore_keep`.
         Columns with iron ore in reach 13.0% to 2.4% of the land; iron lumps lying on the ground 195 to 17 on the map; the nearest hematite lump from a random spot 53 m to 219 m (middle).
         In the slate belt (Block's check sheet, test build 6: "iron is way to common"): ore within 2 blocks of the ground 6.3% to 1.2% of the belt; from a point in the belt the nearest such ore 28 m to 62 m away (middle), the nearest iron lump 49 m to 165 m.
         Why: Block found iron too easy to find; it should be a trip, not a stroll, and rarer than copper on the ground.

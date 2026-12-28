@@ -41,7 +41,11 @@ static func run(t) -> void:
 				break
 	var saved := {}
 	for p in wall:
-		for y in range(w.gen_height(p.x, p.y) + 1, top + 1):
+		# A dry half-height bank top is filled up (a block set on it goes into
+		# the step), or the pool's water runs through the gap under the wall.
+		var g := w.gen_height(p.x, p.y)
+		var from := g if w.is_half_block(p.x, g, p.y) and not w.is_wet_half(p.x, g, p.y) else g + 1
+		for y in range(from, top + 1):
 			saved[Vector3i(p.x, y, p.y)] = w.get_block_raw(p.x, y, p.y)
 			w.set_block(p.x, y, p.y, VoxelDefs.DIRT)
 	var up: Vector2i = c - along                     # just upstream of the dam

@@ -78,7 +78,8 @@ Craft       right mouse with material (stick, knapping stone, raw timber, stalks
             E on it: pick what to make from the list by the crosshair;
             knap/carve it where it lies: R turns the outline, right
             mouse moves it, left mouse strikes the aimed cell off
-            Assembly: hold left mouse on it, one step after another
+            Assembly: hold left mouse on it, one step after another;
+            where it shows gold marks, sweep along them
 Repair      right mouse with a worn stone tool or digging stick lays it
             down; hold left mouse on it to re-edge (a bit worse each time)
 Resin       hold left mouse on a spruce with a sharp flake to scrape
@@ -146,8 +147,8 @@ Strike      left mouse on an animal in reach: a club, throwing stick
 Thrust      left mouse with a spear, leister or harpoon: jab where
             you look, further than a club reaches; a thrust at a
             sprint hits harder but takes longer to recover from
-Throw       right mouse with a throwing stick or spear (pick it up
-            again where it lands)
+Throw       right mouse with a throwing stick or spear: hold to
+            keep it drawn back, let go to throw (pick it up again)
 Shoot       right mouse with a bow or spear-thrower; carry arrows or
             darts. The bow needs the off-hand empty
 Butcher     hold left mouse on a carcass with a flake, knife, scraper
@@ -193,6 +194,9 @@ var _target_title := ""
 ## Drop the crosshair box lower, clear of a piece being knapped or carved
 ## under the crosshair (main sets it while one is aimed at).
 var target_low := false
+## Set it just above the hotbar instead: a piece worked by hand moves is as
+## big as the view's middle (HandMoveHints).
+var target_bottom := false
 var _hint_row: HBoxContainer
 var _hint_key: Label   # "H hides", gone while a start step shows
 var _step_card: StepCard        # the start step (StartTips), above the hint
@@ -673,7 +677,7 @@ func _process_step(delta: float) -> void:
 	_bottom.size = _bottom.get_combined_minimum_size()
 	_bottom.position = Vector2(roundf((vs.x - _bottom.size.x) * 0.5), vs.y - _bottom.size.y - 12.0)
 	_target_box.size = _target_box.get_combined_minimum_size()
-	var drop := 34.0 if not target_low else vs.y * 0.17
+	var drop := vs.y * 0.5 if target_bottom else (34.0 if not target_low else vs.y * 0.17)   # kept above the hotbar below
 	_target_box.position = Vector2(roundf((vs.x - _target_box.size.x) * 0.5), roundf(minf(vs.y * 0.5 + drop, vs.y - _target_box.size.y - _bottom.size.y - 16.0)))
 	_clock_panel.size = _clock_panel.get_combined_minimum_size()
 	_vitals_panel.position = Vector2(left, _clock_panel.position.y + _clock_panel.size.y + 6.0)
@@ -683,6 +687,8 @@ func _process_step(delta: float) -> void:
 	if chat_height > 0.0:
 		msg_floor = minf(msg_floor, vs.y - 12.0 - chat_height - 10.0)
 	_msg_box.position = Vector2(left, msg_floor - _msg_box.size.y)
+	if target_bottom and _msg_box.size.y > 8.0:
+		_target_box.position.x = maxf(_target_box.position.x, left + _msg_box.size.x + 8.0)   # a small window: beside the messages, off the piece
 	_step_tips(delta)
 	_tips_box.size = _tips_box.get_combined_minimum_size()
 	var tips_y := 12.0
@@ -757,7 +763,7 @@ func message_count() -> int:
 
 ## F1 steps through the help pages, then closes.
 func toggle_help() -> void:
-	var pages := help_pages()
+	var pages := help_pages(PadPrompts.active())   # a pad in use: its page first
 	_help_page += 1
 	if _help_page >= pages.size():
 		_help_page = -1
@@ -774,13 +780,15 @@ func help_page() -> int:
 	return _help_page
 
 
-## The F1 help split into pages: [[title, text], ...] at each "## " line.
-static func help_pages() -> Array:
+## The F1 help split into pages: [[title, text], ...] at each "## " line, and
+## the pad's buttons as pages of their own (PadHelp), first or last.
+static func help_pages(pad_first := false) -> Array:
 	var out := []
 	for chunk in HELP.split("## ", false):
 		var nl := chunk.find("\n")
 		out.append([chunk.substr(0, nl).strip_edges(), chunk.substr(nl + 1).strip_edges()])
-	return out
+	var pad := PadHelp.pages()
+	return pad + out if pad_first else out + pad
 
 
 func toggle_perf() -> void:
