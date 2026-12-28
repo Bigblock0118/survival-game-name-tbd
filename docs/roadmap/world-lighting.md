@@ -33,4 +33,8 @@ The block pictures themselves are drawn again in a separate piece of work, also 
 - **Surface relief and puddles:** the height of each picture's surface goes in its alpha channel, and the block shader reads bumps, roughness (0.96 for soil and mortar to 0.72 for stone) and rain puddles in the low places from it, with no second texture array and no more texture reads.
 - **No repeating grid:** a slow change of brightness (7 to 9 percent) and warmth over 6 and 24 m of land, and ground pictures turned and mirrored at random per block.
 
-Built on branch `claude/project-thread-5wnyo1`; each part's cost is measured before it goes in.
+- **Damp banks:** a darker, glossier band about 0.35 m wide on ground beside water (asked for by Block later the same day).
+- **Foot of trunks and stones:** soft dark ground round them, on every preset (asked for by Block later the same day).
+
+First draft on main (pull request 1150): [block-looks.md](../design/block-looks.md) and [world-lighting.md](../design/world-lighting.md) say how each works.
+The measured costs are in the [report](../report/2026-12-28-terrain-look.md); numbers left for a playtest are questions 115001 to 115005.

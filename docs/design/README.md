@@ -20,6 +20,7 @@ Systems, one file each:
 - [Berry juice and berry wine](juicing.md): berries mashed in the mortar and strained through cloth or a grass basket into juice, fermenting into berry wine, raw elderberry juice (`Juicing`), crab apples and wild cherries dried, stewed and pressed into juice and their own wines, the press and linseed oil, its wood finish for wooden tools (`WoodFinish`).
 - [Best materials for each tool part](material-advice.md): which materials a tool part can really be and how they rank, shown on guide item pages, the "Choosing materials" page, inventory details and the knapping list (`MaterialAdvice`).
 - [Birch sap and syrup](sap-and-syrup.md): tapping birches, sap, syrup, birch wine, tap scars.
+- [Block looks](block-looks.md): corner shading, surface relief, puddles, land tone, turned pictures, damp banks, rings under trunks.
 - [Block states, palettes and per-block data](block-states.md): 16-bit block states from `data/blocks.json`, chunk palettes, per-block data.
 - [Block prank (a playtest joke, "Calm Seas" in game)](block-prank.md): the F6 switch beside Jimbo's, off by default and not saved, that strikes players with "block" in their name with lightning and lights fires at their feet, any player can flip it and the last change wins (`BlockPrank`).
 - [Bloomery and wrought iron](bloomery.md): a straw-tempered clay shaft built in courses on a fire pit, the tuyere's air set by an empty-handed right click, ore roasting, the iron bloom beaten into bars, iron worked only hot (`Bloomery`, `OreRoasting`).
