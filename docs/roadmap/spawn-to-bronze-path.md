@@ -16,9 +16,9 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 - **Made with:** recipe ids (`data/recipes.json`), items (`data/items.json`) and the code or design file that holds the numbers.
 - **Told by:** what the game says.
   - *Hint* is a line in the top-right tips box from `ProgressHints` (`scripts/ui/progress_hints.gd`; H hides it).
-    The ladder's steps, in order: sticks, digging stick, hammerstone, chert, edge, tinder, drill, fire, timber, hafted, shelter, pottery, copper, charcoal, crucible, mould, casting.
-    The hint is for the step after the furthest one reached, and the ladder stops after the first copper casting.
-  - *Goal* is a line under "Current goals" in the Tab panel (`ProgressGoals`): make a stone tool, make a hafted tool, light a fire, keep a fire through the night, build an enclosed shelter, fire a clay pot, find copper, make charcoal, cast a copper tool.
+    The ladder's steps, in order: sticks, digging stick, hammerstone, chert, edge, tinder, drill, fire, timber, hafted, shelter, pottery, copper, charcoal, crucible, mould, casting, tin, furnace, bronze, bronze tools, iron ore, iron bloom, iron tools.
+    The hint is for the step after the furthest one reached, and the ladder stops after forged wrought iron.
+  - *Goal* is a line under "Current goals" in the Tab panel (`ProgressGoals`): make a stone tool, make a hafted tool, light a fire, keep a fire through the night, build an enclosed shelter, build a Solid shelter, make a water container, make a snare for food, wear warm clothes, fire a clay pot, find copper, make charcoal, cast a copper tool, find tin on a granite moor, smelt tin in a shaft furnace, cast a bronze tool, pull an iron bloom, forge an iron bar or tool.
   - *Guide* is a page in the field guide (G), by its entry id in `data/guide.json`.
   - *Source* is the "where it comes from" line on an item's page (`sources` in `data/guide.json`); an item made by a recipe has that recipe's page instead.
   - *Thought* is what the character remarks on when inspecting something (`data/discovery.json` "thoughts").
@@ -51,14 +51,13 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 - **Do:** peel bark and shred it into tinder, carve a fire drill from two dry sticks, light a fire before dusk, feed it dry wood from dead fallen logs, then cut dry raw timber for a fire that lasts; at night stay by the fire, load it with a whole stack (Shift+right-click), bank the embers once a wooden spade is carried, and sleep beside it on leaf litter or with Z.
 - **Made with:** `tinder_from_bark` (and mullein, cotton grass or grass tinder), `fire_drill_sticks`, `fire_drill`; fire numbers in `data/fire.json` and `docs/design/fire.md`; wood burns twice as long, embers last and can be banked, the fire shows its fuel (PR 495, `docs/roadmap/m6-early-game-easing.md`); `Fires.hours_left`.
 - **Told by:**
-  - Hint: tinder, drill, fire (these say "Before dark" from 15:00), timber, then `night_back`, `night_load` and `night_sleep` from 18:00 to 07:00 once a fire has been lit.
+  - Hint: tinder, drill, fire (these say "Before dark" from 15:00), timber, then `night_back`, `night_load` and `night_sleep` from 18:00 to 07:00 once a fire has been lit, and post-shelter `night_shelter_back` / `night_shelter_load` once a shelter is built (at most once a night per line, hidden by H; pull request 1077).
   - Goal: light a fire; keep a fire going through the night.
   - Guide: `first_day` step 8, `fire`, `fire_keeping`, `woodpile`, `day_night`, `temperature`, `fatigue`.
   - Thoughts: `stick_drill`, `tinder`, `tinder_drill`, `drill`, `fire`, `fire_resin`, `fire_stick`.
   - Journal: "First fire".
 - **See it done:** the goals "Light a fire" and "Keep a fire going through the night" tick; the journal has "First fire".
-- **Gap:** the night lines stop once a shelter is built (`night_hint` runs only between the first fire and the shelter), so a player who has a shelter and a low fire at night sees no line.
-  This follows from the code's own comment, not from a playtest.
+- **Gap:** none (post-shelter night lines added in pull request 1077).
 
 ## 3. Cordage and the first hafted tool
 
@@ -114,7 +113,7 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
   - Guide: `pottery`, `fireclay`; source for `clay` ("Loosen clay with a good digging stick") and `clay_pot`.
   - Thoughts: `clay_block`, `clay_pot_sherds`, `potsherd`.
 - **See it done:** the goal "Fire a clay pot" ticks.
-- **Gap:** the hint line says "Shift+right-click to lay clay" but not where clay is found; that is in the guide's pottery page and the clay source line.
+- **Gap:** none (the pottery hint names pond and stream beds as the clay source since pull request 1077).
 
 ## 8. Charcoal, grog, fireclay and the crucible
 
@@ -145,13 +144,13 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 - **Do:** set the crucible in a deep bed of charcoal, load ore or native copper, watch its glow, carve a mould from a sandstone slab (or shape one in clay and fire it), carry tongs, pour, then hammer the edge hard, grind and haft.
 - **Made with:** `Smelting` (`data/metal.json` "smelting"), moulds `axe_mould`, `chisel_mould`, `knife_mould`, `hoe_mould`, `pick_mould`, `adze_mould`, `tong_jaws_mould` and their clay forms, `copper_axe`, `copper_chisel`, `copper_knife`, `copper_hoe`, `copper_pick`, `copper_adze`, `copper_tongs`, `leather_bellows` (optional: they only speed copper up, Block question 650), `tongs` (wooden tongs char fast); the end-to-end check is smoke step `smoke_copper_path`.
 - **Told by:**
-  - Hint: `mould`, then `casting` (the last ladder step).
+  - Hint: `mould`, then `casting` (moves on to `tin`).
   - Goal: cast a copper tool.
   - Guide: `smelting`, `furnaces`, `cold_hammering`; sources for `cast_axe_head`, `cast_chisel`, `cast_knife_blade`, `cast_hoe_blade`, `cast_pick_head`.
   - Thought: `cast_head`.
+  - Journal: "Poured a first casting" (pull request 840).
   - The crosshair box gives the crucible's glow and the fire's degrees (`FireHeat`).
 - **See it done:** the goal "Cast a copper tool" ticks; a hafted copper axe is in the pack.
-- **Gap:** after this step the hint ladder and the goals list are finished: nothing below is hinted.
 
 ## 11. The updraft kiln (a side branch, not needed for bronze)
 
@@ -166,12 +165,13 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 - **Made with:** the moor (`docs/design/granite-moor.md`, `Geology.domes`); `Panning` tin (`data/metal.json` panning "tin": `tin_sand`, two handfuls wash down to one `tin_stone`), `unfired_furnace_lining`, `unfired_tuyere`, `unfired_furnace_shaft` (each pit-fired), `leather_bellows` or `pot_bellows` (the shaft only reaches heat while the bellows work), `ShaftFurnace` (`data/metal.json` "shaft_furnace" "tin": five stones make one 0.5 kg `tin_cake`); a shaft holds one metal at a time; tin is kept only for bronze (Block question 2516).
   Checks: smoke steps `smoke_tin_smelting` and `smoke_moor_gives`.
 - **Told by:**
-  - Guide: `granite_moor` (its Tin paragraph), `panning`, `furnaces` (the bowl furnace, tuyere, shaft furnace, opening it, and Tin), `smelting`.
+  - Hint: `tin` (granite moor, panning black sand; changes once `tin_sand` is carried), `furnace` (changes once lining, tuyere and shaft are carried; pull request 840).
+  - Goal: find tin on a granite moor; smelt tin in a shaft furnace (pull request 840).
+  - Guide: `granite_moor` (its Tin paragraph), `panning`, `furnaces` (the bowl furnace, tuyere, shaft furnace, opening it, and Tin), `smelting`, plus pointers from `finding`, `wider_land` and `progression` (pull request 840).
   - Sources: `tin_sand`, `tin_stone`, `tin_cake`, `furnace_lining`, `furnace_shaft`, `tuyere`.
+  - Thoughts: `heather`, `tin_sand`, `tin_stone`, `furnace_parts`, `tin_ingot` (pull request 840).
+  - Journal: "Smelted tin in a shaft furnace" (pull request 840).
   - Crosshair box: the sluice line "Wash a panful of black tin sand" (`SluiceHints`), and the furnace's inspect text (`Furnace.describe`, `ShaftFurnace.describe`).
-- **No hint, no goal, no thought, no journal entry:** the ladder and the goals end at step 10, so nothing in the tips box, the Tab panel or the inspect remarks mentions tin, the moor, the furnace or bronze.
-- **No pointer to the moor:** the guide's "Where to find things" (`finding`), "The wider land" (`wider_land`) and "Tool stages and progression" (`progression`, which stops at copper) don't say that tin lies on a granite moor; only the moor's own page, the furnaces page and the tin items' source lines do.
-  A player who reads only the copper path learns of no reason to go looking for a granite dome.
 - **See it done:** `tin_cake` in the pack.
 
 ## 13. Bronze
@@ -179,8 +179,12 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
 - **Do:** bake a large crucible if casting more than a little, melt copper and tin together (best near 1 part tin to 9 of copper, which is nine copper ingots to one tin ingot or a piece of tin to every two copper ingots), read the crucible's description of the mix, pour at a good heat and cast with any copper mould.
 - **Made with:** `Smelting` alloy (`data/metal.json` smelting `alloy`, `tin_q` curve best from 8 to 12% tin, `q_mult` 1.1), `tin_pieces` (cut an ingot into five with a blade), `unfired_large_crucible` (holds 5 kg), the existing moulds; every copper mould casts bronze and keeps its item, named by `by_material` ("Bronze flat axe", "Bronze-jawed tongs"); a bronze pick breaks sound granite (Block question 3462).
   Checks: smoke steps `smoke_bronze` and `smoke_bronze_chain`.
-- **Told by:** Guide `furnaces` (its Bronze paragraph), `smelting` (the pick line); the crucible's own inspect text names the mix; tin's source lines.
-- **No hint, no goal and no thought:** the first bronze casting is not a goal and has no journal line.
+- **Told by:**
+  - Hint: `bronze` (1 part tin to 9 of copper; pull request 840).
+  - Goal: cast a bronze tool (pull request 840).
+  - Guide: `furnaces` (its Bronze paragraph), `smelting` (the pick line), `progression` ("Tin and bronze"); the crucible's own inspect text names the mix; tin's source lines.
+  - Thoughts: `tin_ingot`, `large_crucible` (pull request 840).
+  - Journal: "Poured the first bronze" (pull request 840).
 
 ## 14. The bronze toolset
 
@@ -191,19 +195,35 @@ Use it as the base for the playtest check sheets: each phase ends with what a te
   4. Make pot bellows (hold E to pump; a steadier and hotter blast than hand bellows).
   5. Forge riveted smith's tongs, which halve the blows of a hot forging stage and lift the large crucible; control the pour heat and skim the dross.
 - **Made with:** `copper_hammer`, `forge_copper_bar`, `forge_copper_sheet`, `forge_copper_wire`, `whetstone`, `ingot_mould`, `bronze_sickle`, `bronze_saw`, `socket_axe_mould`, `unfired_clay_core`, `knee_haft`, `socketed_axe`, `pot_bellows`, `smith_tongs`; `MetalHammer`, `Whetting`, `PotBellows`, `SmithTongs`, `MeltControl`, `HoeEdge` (the bronze hoe tills faster and wears slower); design in `docs/design/copper-working.md`, plan in `docs/roadmap/m8-copper-bridge.md`.
-- **Told by:** Guide `bronze_working`, `bronze_stock_tools`, `socketed_axes`, `pot_bellows`, `careful_pour`; item sources for `cast_hammer_head`, `cast_sickle_blade`, `clay_core`, `cast_socketed_axe_head`, `copper_bar`, `copper_sheet`, `copper_rivets`; recipe pages for the rest.
-- **No hint, no goal:** none of these is on the ladder or the goals list; a player finds them from the guide chapter "Survival", where these five pages end the list.
+- **Told by:**
+  - Hint: `bronze_tools` (metal hammer, anvil forging, whetstone, sickle, saw and socketed axe; pull request 840).
+  - Guide: `bronze_working`, `bronze_stock_tools`, `socketed_axes`, `pot_bellows`, `careful_pour`, `progression` ("Tin and bronze"); item sources for `cast_hammer_head`, `cast_sickle_blade`, `clay_core`, `cast_socketed_axe_head`, `copper_bar`, `copper_sheet`, `copper_rivets`; recipe pages for the rest.
 - **Open:** the hand-cranked wooden fan moved to the iron age and pot bellows stand in for it (Block, question 3970).
 - **See it done:** a bronze socketed axe or sickle in the pack.
+
+## 15. Iron
+
+- **Do:** (after bronze; Block, 2026-12-28) gather iron ore — bog iron under wet peat in a fen, or hematite or limonite from the ironstone bed in shale and slate — optionally roast it in an open fire, build a clay bloomery with straw-tempered clay and a fired tuyere, dry it, smelt ore on charcoal with the bellows and air band set right, break the front open and pull out the iron bloom, then build a raised stone or brick forge hearth with a blower and an anvil, and beat the bloom hot into iron bars and iron tools.
+- **Made with:** `bog_iron_ore`, `hematite_ore`, `limonite_ore`, `roasted_bog_iron`, `roasted_hematite`, `roasted_limonite`, `straw_clay`, `iron_bloom`, `consolidate_bloom`, `forge_iron_*`, `iron_hinge_straps`, `iron_anvil`, `stone_anvil`, `fan_blower`, `iron_fan`; `Bloomery`, `OreRoasting`, `Forge`, `Anvils`, `IronHeat`, `Machines` (kind `fan`, trip hammer on iron); iron stock and tools reuse copper item ids with material `wrought_iron` (`by_material`).
+  Design in `docs/design/bloomery.md` and `docs/design/forge.md`; checks in `smoke_bloomery`, `smoke_iron_hints`.
+- **Told by:**
+  - Hint: `iron_ore` (shale/slate beds and bog iron in fens), `iron_bloom` (clay bloomery, charcoal and roasting; changes once roasted ore is carried), `iron_tools` (anvil beside a blown forge for iron bars and tools).
+  - Goal: pull an iron bloom; forge an iron bar or tool.
+  - Guide: `bog_iron`, `slate_and_iron_ore`, `bloomery`, `forge`, `progression` ("Iron"); item sources for `bog_iron_ore`, `roasted_bog_iron`, `hematite_ore`, `limonite_ore`, `roasted_hematite`, `roasted_limonite`, `straw_clay`, `iron_bloom`.
+  - Thoughts: `hematite_ore`, `limonite_ore`, `bog_iron_ore`.
+  - Journal: "Built a bloomery", "Pulled the first iron bloom", "Built a forge hearth".
+- **See it done:** an iron bloom pulled, then a wrought iron bar or tool forged (not a copper or bronze one sharing the same item id); both iron goals tick.
+- **Gap:** `iron_bloom`, roasted ores and worked wrought iron items have no inspect thoughts yet (not added here while pull request 1023 edits `data/discovery.json`).
+  The bronze-to-iron gate itself is still being designed separately (Block, 2026-12-28).
 
 ## Gaps
 
 These are what the page found; each is a proposal until Block or Kyle choose it.
 They come from reading the code and data, and none was seen in a playtest.
 
-Status (2026-12-24): gaps 1 to 4 are built on main (pull request 840): the ladder goes on to tin, the shaft furnace, bronze and the smith's tools, the goals list gains the bronze goals, tin and the furnace parts have inspect thoughts, the journal notes the first casting, first tin and first bronze, and the guide points to the moor from `finding`, `wider_land` and `progression`.
+Status (2026-12-28): gaps 1 to 4 are built on main (pull request 840): the ladder goes on to tin, the shaft furnace, bronze and the smith's tools, the goals list gains the bronze goals, tin and the furnace parts have inspect thoughts, the journal notes the first casting, first tin and first bronze, and the guide points to the moor from `finding`, `wider_land` and `progression`.
 Gap 5 is built for goals only (a water container, a snare, warm clothes), with no new hint line.
-The phase notes below were written before that pull request and still say "no hint" for phases 12 to 14.
+Phase notes 12 to 14 above were updated to match `main`, and phase 15 (Iron) adds the iron hints, goals and `progression` guide paragraph (T-0231).
 
 1. **The ladder and goals end at the first copper casting.**
    Nothing hints at tin, the moor, the shaft furnace, bronze or the bronze tools, and the goals list has nothing after "Cast a copper tool".
@@ -218,12 +238,15 @@ The phase notes below were written before that pull request and still say "no hi
 5. **Food, water and hides have no ladder step and no goal.**
    They rely on the guide, the first-day tips and the survival warnings; the pelt and cold-clothes hints are the only hide lines.
 6. **The pottery hint doesn't say where clay is.**
-   It is in the guide's pottery page and the clay source line.
+   Built in pull request 1077: the hint now says clay is dug at a pond or stream bed.
 7. **The night lines end when a shelter is built.**
-   A player in a shelter with a low fire at night sees no night line.
+   Built in pull request 1077: post-shelter `night_shelter_back` and `night_shelter_load` show at most once a night per line, hidden by H.
 8. **The night-3 criterion hasn't been played uncoached.**
    It is a proposed checkpoint in STATUS.md, with Codex's question 3024.
    A scripted run in the smoke test now plays it from nothing (pull request 880); the uncoached playtest is still to be held.
+9. **No inspect thoughts for roasted iron ores, the iron bloom or worked iron items.**
+   `data/discovery.json` has thoughts for `hematite_ore`, `limonite_ore` and `bog_iron_ore`, and none for `roasted_hematite`, `roasted_limonite`, `roasted_bog_iron`, `iron_bloom` or worked wrought iron items.
+   Skipped while pull request 1023 edits `data/discovery.json`.
 
 What a playtest of this path should record, per phase: the time it took, whether the tester knew the next step without being told, which hint or guide page they used, and where they stopped.
 Phases 1 to 4 are the night-3 criterion; phases 7 to 10 are the existing copper end-to-end check run by hand; phases 12 to 14 have never been walked by a player from a fresh seed, and phase 12 needs the moor to exist near enough to reach.

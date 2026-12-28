@@ -30,6 +30,15 @@ static func run(t) -> void:
 static func _anger(t, a: GameAuthority, s: Dictionary) -> void:
 	var rec := Settlements.record(a, str(s["id"]))
 	rec["goodwill"] = {}
+	# Make the camp's land first: a step run before this one in the same
+	# process (smoke_world_fill's unload_far) can have dropped it, and a band
+	# only comes out once its land is made (Settlements.step).
+	var sp: Vector3 = s["pos"]
+	a.world.get_block(floori(sp.x), floori(sp.y), floori(sp.z))
+	for l in SettlementSites.lean_tos(s):
+		for piece in Camps.whole_blocks(l):
+			var pb: Vector3i = piece[0]
+			a.world.get_block(pb.x, pb.y, pb.z)
 	var lean: Dictionary = SettlementSites.lean_tos(s)[0]
 	var post: Array = []
 	for piece in Camps.whole_blocks(lean):
