@@ -272,6 +272,8 @@ static func cover_at(w: VoxelWorld, x: int, z: int) -> Vector3:
 	var g := w.gen_height(x, z)
 	if g < 0:
 		return Vector3(1e6, 0.0, 0.0)
+	if HotSprings.warm_at(w, x + 0.5, z + 0.5):
+		return Vector3(1e6, 0.0, 2.0)   # the warm ground by a hot spring keeps no snow (HotSprings)
 	var y := mini(g + UP, w.size_blocks.y - 1)
 	while y >= 0:
 		var m := w.get_block(x, y, z)

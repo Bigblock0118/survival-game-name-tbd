@@ -21,6 +21,7 @@ const ROCK := {
 	"sandstone": [Color8(196, 164, 114), Color8(214, 184, 134), Color8(178, 146, 100)],
 	"basalt": [Color8(84, 84, 86), Color8(70, 70, 72), Color8(98, 98, 100)],
 	"shale": [Color8(108, 110, 114), Color8(92, 94, 98), Color8(124, 126, 130)],
+	"slate": [Color8(80, 86, 98), Color8(70, 76, 88), Color8(90, 96, 108)],
 }
 const STICK := [Color8(150, 112, 74), Color8(132, 98, 66), Color8(164, 124, 84)]
 const STICK_END := Color8(204, 172, 128)

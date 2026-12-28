@@ -1,0 +1,36 @@
+{
+	"_about": "Hot springs in the volcanic fields (Block, 2026-12-27; HotSprings, SteamViews).",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "hot_springs",
+					"title": "Hot springs and steaming ground",
+					"text": [
+						"On the flank of an old volcano (see {entry:wider_land|the wider land}) warm water wells up into a small pool ringed by pale, crusted ground. Steam hangs over it and over the yellow patches of ground where more steam breaks out of the rock: look for the clouds, which are thickest on a cold day.",
+						"[b]The pool.[/b] Its water is about {c:40} all year and never freezes, and the snow melts off the pale sinter round it. Wade in up to your chest and it warms you instead of chilling you: a winter refuge, and a place to thaw out after a swim in the cold. Leave it wet in the cold and you chill again, so dry off by a fire. On a hot summer's day a long soak will overheat you. Its water is too hot and mineral to drink or to carry away.",
+						"[b]The vents.[/b] Yellow, sulphur-crusted ground marks where steam breaks out of the rock. Stand on it and the steam scalds you and throws you back: walk round it."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"geyser": [
+			"hot spring"
+		],
+		"fumarole": [
+			"vent"
+		],
+		"sulfur": [
+			"sulphur"
+		],
+		"volcano": [
+			"hot spring"
+		],
+		"steam": [
+			"hot spring"
+		]
+	}
+}

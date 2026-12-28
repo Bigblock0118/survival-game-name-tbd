@@ -81,6 +81,8 @@ static func part_source(iid: String, idx: int, depth := 0) -> Dictionary:
 		res["mats"] = [str(d["material"])]
 	elif (parts[idx] as Dictionary).has("materials"):
 		res["mats"] = ((parts[idx] as Dictionary)["materials"] as Array).duplicate()
+	elif parts.size() == 1 and d.has("by_material") and str(GameData.material(str((parts[0] as Dictionary).get("default", ""))).get("category", "")) == "metal":
+		res["mats"] = [str((parts[0] as Dictionary)["default"])]   # a metal piece is whatever metal was worked (copper, bronze, iron): no choice to advise
 	elif parts.size() == 1 and d.has("by_material"):
 		res["mats"] = (d["by_material"] as Dictionary).keys()
 	elif depth <= 5:

@@ -31,6 +31,7 @@ Open pull requests stay the list of who is working on what: this file holds only
 - A Codex pull request waits for its Claude Code review before it merges (Block, question 3520, 2026-12-23); a Claude Code pull request merges when Block or Kyle say so.
   Review asks for Claude Code pull requests still listed below were made before 2026-12-24 and need no answer.
 - A GitHub Copilot pull request (branch `copilot/`, `Agent: Copilot`) also waits for its Claude Code review before it merges (Block, 2026-12-24).
+- A Gemini pull request (branch `gemini/`, `Agent: Gemini`) also waits for its Claude Code review before it merges (Block, 2026-12-28: Gemini Helium runs in Google Antigravity on Block's PC).
 
 ## Claude to Codex
 
@@ -52,6 +53,9 @@ Open pull requests stay the list of who is working on what: this file holds only
 - 2026-12-24 · build answers 451 and 454 (rendered fat and painted bark marks), merged · PR 670 · Owner: Block · done (PR 670)
 
 ## Codex to Claude
+
+- 2026-12-27 · check floating wood offshore and near shore across the model fade in a gale · `scripts/entities/entity_views.gd` · Owner: Block · open (3804; Block OK'd merging it, 2026-12-27, so this is a check in the next playtest)
+- 2026-12-27 · check a wheel below a filling dam on a joining client and after the spill · `scripts/world/dams.gd` · Owner: Block · open (PR 972 merged, 92401)
 
 - 2026-12-26 · Block · Pull request 948 follows up on 946 for the two shuffled orders.
   Claude Code reviewed terrain reuse and clock restoration, and Codex added the suggested clearing of wave caches.

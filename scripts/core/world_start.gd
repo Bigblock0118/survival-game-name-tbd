@@ -146,6 +146,8 @@ static func surroundings(m: Node) -> void:
 	m.add_child(m.fall_mist)
 	m.leak_markers = LeakMarkers.new()   # where the room you stand in leaks, outlined in red
 	m.add_child(m.leak_markers)
+	m.load_markers = LoadMarkers.new()   # how loaded the beam you aim at, or every beam near you while you hold one, is
+	m.add_child(m.load_markers)
 	m.add_child(FarSea.new(w, renderer))   # the open sea out past the drawn chunks (Kyle's picture tour, 2026-12-26)
 	ambience.setup(authority, m.local_pid)
 	weather_view.lightning_struck.connect(ambience.thunder)
@@ -164,6 +166,9 @@ static func surroundings(m: Node) -> void:
 	var band_smoke := BandSmoke.new()   # smoke over the bands' camps, seen from far off (Settlements)
 	band_smoke.setup(authority, player)
 	pausable(m, band_smoke)
+	var steam := SteamViews.new()   # steam over hot springs and their vents, seen from far off (HotSprings)
+	steam.setup(authority, player)
+	pausable(m, steam)
 	var whales := WhaleSightings.new()   # whales surfacing out at sea, seen from the shore (sea animals)
 	whales.setup(authority, player)
 	pausable(m, whales)

@@ -306,6 +306,9 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 			if mid_d > -32.0:
 				inland = StormSurge.landward(world, cx * 16 + 8.0, cz * 16 + 8.0) * float(StormSurge.cfg()["flow_mps"])
 		tidal = whole != 0 and mid_d < Sea.TIDE_REACH + 12.0
+	# A hot spring's pool never freezes: its water is marked 254, a hair under
+	# fresh water's 255, which the water shader reads as open (HotSprings).
+	var hot_g := HotSprings.group_at(world, cx * 16, cz * 16) if world is VoxelWorld else PackedFloat32Array()
 	for lz in 16:
 		for lx in 16:
 			var ci := lx + lz * 16
@@ -339,6 +342,8 @@ func _flow_column(ox: int, oz: int, i: int, j: int) -> void:
 			_fj_bytes[bi] = clampi(int(round((0.5 + f.x / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 1] = clampi(int(round((0.5 + f.y / (2.0 * FLOW_MAX)) * 255.0)), 0, 255)
 			_fj_bytes[bi + 2] = 0
+			if wet and not hot_g.is_empty() and HotSprings.pool_dist(hot_g, cx * 16 + lx, cz * 16 + lz) <= 0.5:
+				_fj_bytes[bi + 3] = 254
 			if wet:
 				_fj_tops[k] = ts[ci]
 				_fj_wet.append(k)
@@ -603,7 +608,7 @@ func _collect_dirty() -> void:
 ## them on this thread, at most FILL_BUDGET a call.
 func _dispatch(now := false) -> void:
 	var ahead := not now and focus_node != null and is_instance_valid(focus_node)
-	var idle := ahead and world.prefill_poll()   # the last batch is in: the next can start
+	var idle := ahead and world.prefill_poll() and not world.fills_held()   # the last batch is in: the next can start (not while a region step waits for the workers to run out)
 	var batch: Array = []
 	var waiting := 0
 	var i := 0

@@ -899,6 +899,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if st == null and RightClick.target_type(self, target) == "fire":
+		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:
 		return _fail(pid, "Nothing selected to place.")
 	# Explicit back-slot action: only set a worn container down as storage.
@@ -1411,6 +1413,11 @@ func request_eat(pid: int, addr: String) -> Dictionary:
 func request_study_mushroom(pid: int) -> Dictionary:
 	return Mushrooms.study(self, pid)
 
+
+## I on a standing stone at block b: read the line it marks to the solstice
+## sunrise (Ruins; Block, question 95506).
+func request_study_ruin(pid: int, b: Vector3i) -> Dictionary:
+	return Ruins.study(self, pid, b)
 
 ## I at copper ore rock: the maps you carry mark it (ProspectFinds; Block, 2026-12-27).
 func request_study_outcrop(pid: int, mc: Vector3i) -> Dictionary:

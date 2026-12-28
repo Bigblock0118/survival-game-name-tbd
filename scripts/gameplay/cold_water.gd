@@ -19,6 +19,9 @@ static func cfg() -> Dictionary:
 ## sea lags the seasons most and swings least, rivers and ponds follow the
 ## air more closely. The fixed climate (tests) keeps water.water_c.
 static func water_c(world: VoxelWorld, pos: Vector3, hours: float) -> float:
+	var hot := HotSprings.water_c_at(world, floori(pos.x), floori(pos.z))   # a hot spring's pool is warm all year
+	if hot > 0.0:
+		return hot
 	if Climate.is_fixed():
 		return float(GameData.survival_cfg("water")["water_c"])
 	var sea := world != null and Sea.at(world, floori(pos.x), floori(pos.z))

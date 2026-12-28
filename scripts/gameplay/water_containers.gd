@@ -50,6 +50,8 @@ static func fill(a: GameAuthority, pid: int, addr: String, target: Dictionary) -
 		return a._fail(pid, iced)
 	if not bool(GameData.item(st["item"]).get("lift_full", true)):
 		return a._fail(pid, "Set the %s down and fill it from a bucket or skin." % ItemDefs.item_name(st["item"]).to_lower())
+	if HotSprings.hot_water_at(a.world, mc.x >> 1, mc.z >> 1):
+		return a._fail(pid, HotSprings.refuse_water())   # a hot spring's pool is for soaking only (question 98303)
 	var held := Liquids.kind(st)
 	if Salt.is_brine_water(a.world, mc.x >> 1, mc.z >> 1):
 		return _fill_brine(a, pid, st, target)   # a salt spring (question 2010) or the sea (question 2452)

@@ -800,7 +800,44 @@ static func _pack_material(src: StandardMaterial3D) -> StandardMaterial3D:
 
 
 ## Painted hides and other items without a grip model use their ground mesh.
-static func painted_fallback(item_id: String) -> Node3D:
+## An item with no held model, as held in a hand in first person (a part
+## held to join in the hands, HandAssembly; Block, 2026-12-27): its voxel
+## item model, a long thin one (a haft, a pole) stood up through the fist
+## and leaning with it (long_m long, its grip a third of the way up), any
+## other turned up toward the eye (size across), since its model is made to
+## lie on the ground. null when it has no voxel model.
+static func in_hand(item_id: String, size: float, long_m: float, lean_deg: float, face_deg: float) -> Node3D:
+	if not VoxelItems.has_model(item_id):
+		return null
+	var obj := Node3D.new()
+	var part := MeshInstance3D.new()
+	part.mesh = VoxelItems.mesh(item_id)
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var b := part.mesh.get_aabb()
+	var dims := [b.size.x, b.size.y, b.size.z]
+	var longest := maxf(b.size.x, b.size.z)
+	var others: Array = dims.duplicate()
+	others.erase(longest)
+	var long := longest > 2.5 * maxf(0.001, maxf(float(others[0]), float(others[1])))
+	var turn := Basis.IDENTITY
+	if long:
+		# Stand the long side up (y), then lean it forward like a held shaft.
+		turn = Basis(Vector3.BACK, PI * 0.5) if b.size.x >= b.size.z else Basis(Vector3.RIGHT, -PI * 0.5)
+		turn = Basis(Vector3.RIGHT, deg_to_rad(lean_deg)) * turn
+	else:
+		turn = Basis(Vector3.RIGHT, deg_to_rad(face_deg))
+	var fit := (long_m if long else size) / maxf(0.01, longest if long else b.get_longest_axis_size())
+	var centre := turn * (b.get_center() * fit)
+	part.transform = Transform3D(turn.scaled(Vector3.ONE * fit), -centre)
+	if long:
+		part.position += Basis(Vector3.RIGHT, deg_to_rad(lean_deg)) * Vector3(0, long_m / 6.0, 0)
+	else:
+		part.position += Vector3(0, size * 0.4, 0)   # sat on the fist, not inside it
+	obj.add_child(part)
+	return obj
+
+
+static func painted_fallback(item_id: String, size := 0.24) -> Node3D:
 	var obj := Node3D.new()
 	var part := MeshInstance3D.new()
 	part.mesh = VoxelItems.mesh(item_id) if VoxelItems.has_model(item_id) else EntityViews._shape_mesh(EntityViews.shape_of(item_id))
@@ -809,7 +846,7 @@ static func painted_fallback(item_id: String) -> Node3D:
 		surface.albedo_color = ItemDefs.color(item_id)
 		part.material_override = surface
 	var bounds := part.mesh.get_aabb()
-	var fit := 0.24 / maxf(0.01, bounds.get_longest_axis_size())
+	var fit := size / maxf(0.01, bounds.get_longest_axis_size())
 	part.scale = Vector3.ONE * fit
 	part.position = -bounds.get_center() * fit
 	obj.add_child(part)

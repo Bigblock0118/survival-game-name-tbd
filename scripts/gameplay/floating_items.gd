@@ -11,6 +11,45 @@ extends RefCounted
 const SINK := 0.08   # how far a floating item rides below the surface (m)
 
 
+## Only a buoyant item already settled at the waterline rides the sea.
+## Keep its centre for every piece of a pile and both levels of detail.
+static func wave_anchor(world: VoxelWorld, e: Dictionary) -> Vector3:
+	var p: Vector3 = e["pos"]
+	if world == null or absf(p.y + SINK - (Basins.SEA_LEVEL + 1.0)) > 0.001:
+		return Vector3.INF
+	if floats(e) and absf(surface_over(world, p) - p.y - SINK) < 0.001:
+		return p
+	return Vector3.INF
+
+
+## Record indices at batch creation. Never scan the scatter each frame.
+static func slots(entries: Array) -> Array:
+	var moving := []
+	for i in entries.size():
+		var entry: Array = entries[i]
+		if entry.size() > 3 and entry[3] != Vector3.INF:
+			moving.append([i, entry[0], entry[3]])
+	return moving
+
+
+static func draw_lift(world: VoxelWorld, p: Vector3) -> float:
+	return Sea.surface_shift(world, p.x, p.z) + SeaWaves.height(world, p.x, p.z)
+
+
+static func draw_waves(world: VoxelWorld, batches: Dictionary) -> void:
+	if world == null or batches.is_empty():
+		return
+	var lifts := {}
+	for mm: MultiMesh in batches:
+		for slot: Array in batches[mm]:
+			var p: Vector3 = slot[2]
+			if not lifts.has(p):
+				lifts[p] = draw_lift(world, p)
+			var xf: Transform3D = slot[1]
+			xf.origin.y += float(lifts[p])
+			mm.set_instance_transform(slot[0], xf)
+
+
 static func floats(st: Dictionary) -> bool:
 	var cats: Array = GameData.survival_cfg("water")["float_categories"]
 	var parts: Array = (st.get("state", {}) as Dictionary).get("parts", [])
@@ -90,6 +129,9 @@ static func step_all(a: GameAuthority, budget_us: int = -2) -> void:
 			wet.erase(id)
 			continue
 		var p: Vector3 = e["pos"]
+		if not filled_at(a.world, p):
+			wet.erase(id)   # its land was let go since the look found it
+			continue
 		var surf := surface_over(a.world, p)
 		if surf == -INF:
 			wet.erase(id)   # it came ashore, or was picked up and set down on land
@@ -103,6 +145,8 @@ static func step_all(a: GameAuthority, budget_us: int = -2) -> void:
 			# Against a bank (no water at the same level) or the map edge, it stops.
 			if n.x < a.world.min_blocks.x + 0.5 or n.z < a.world.min_blocks.z + 0.5 or n.x > a.world.size_blocks.x - 0.5 or n.z > a.world.size_blocks.z - 0.5:
 				break
+			if not filled_at(a.world, n):
+				break   # it waits at the edge of unfilled land rather than fill it now
 			var ns := surface_over(a.world, Vector3(n.x, q.y - 0.3, n.z))
 			if ns == -INF:
 				break
@@ -207,9 +251,16 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 ## 2026-12-19).
 static func _in_water(a: GameAuthority, e: Dictionary) -> bool:
 	var p: Vector3 = e["pos"]
-	# A column not filled yet is the generator's: dry there means dry, and
-	# reading its cells would fill it on this frame (a hitch).
-	if not a.world.filled.has(Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)) \
-			and a.world.water_surface(floori(p.x), floori(p.z)) < 0:
+	# A column not filled yet is left alone, wet or dry: reading its cells
+	# fills it on this frame. Items lying in a stream's unfilled columns took
+	# 12 to 400 ms a frame early in the Low walk (2026-12-28). It is looked at
+	# again once a player comes near enough to fill it.
+	if not filled_at(a.world, p):
 		return false
 	return surface_over(a.world, p) != -INF
+
+
+## True when the land under p has been filled, so its cells can be read
+## without filling it on this frame.
+static func filled_at(world: VoxelWorld, p: Vector3) -> bool:
+	return world.filled.has(Vector2i(floori(p.x) >> 4, floori(p.z) >> 4))

@@ -61,7 +61,7 @@ static func chamber(e: Dictionary) -> Array:
 
 
 static func is_lime(item_id: String) -> bool:
-	return item_id == str(cfg()["lime_item"])
+	return item_id == str(cfg()["lime_item"]) or bool(GameData.item(item_id).get("burns_to_lime", false))   # (chalk rubble burns to lime as limestone does)
 
 
 static func _hot(e: Dictionary) -> bool:

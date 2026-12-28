@@ -30,6 +30,7 @@ var range_end := 0.0              # 0: every part shown (no range)
 ## data)}, set before its first part.
 var looks := {}
 ## Part key -> {tile key -> [buffer, middle of its bounds (Vector3), shown]}.
+var riders := {}   # visible MultiMesh -> floating slots
 var _parts := {}
 ## "key|block" -> MultiMeshInstance3D drawing it.
 var _nodes := {}
@@ -48,7 +49,7 @@ static func block_of(tile: Vector2i) -> Vector2i:
 
 ## Set tile `tile`'s instances of part `key` (packed, `looks[key]["stride"]`
 ## floats each); an empty buffer removes them.
-func set_part(tile: Vector2i, key: String, buf: PackedFloat32Array) -> void:
+func set_part(tile: Vector2i, key: String, buf: PackedFloat32Array, slots: Array = []) -> void:
 	var by: Dictionary = _parts.get(key, {})
 	if buf.is_empty():
 		if by.has(tile):
@@ -58,7 +59,7 @@ func set_part(tile: Vector2i, key: String, buf: PackedFloat32Array) -> void:
 	if not _parts.has(key):
 		_parts[key] = by
 	var mid := _middle(key, buf)
-	by[tile] = [buf, mid, _in_range(mid)]
+	by[tile] = [buf, mid, _in_range(mid), slots]
 	_mark(key, block_of(tile))
 
 
@@ -91,6 +92,7 @@ func clear() -> void:
 	for n in _nodes.values():
 		(n as Node).queue_free()
 	_nodes.clear()
+	riders.clear()
 	_parts.clear()
 	_dirty.clear()
 
@@ -155,15 +157,19 @@ func _join(key: String, block: Vector2i) -> void:
 	var look: Dictionary = looks[key]
 	var stride: int = look["stride"]
 	var buf := PackedFloat32Array()
+	var moving := []
 	var by: Dictionary = _parts.get(key, {})
 	for tx in BLOCK:
 		for tz in BLOCK:
 			var e: Array = by.get(Vector2i(block.x * BLOCK + tx, block.y * BLOCK + tz), [])
 			if not e.is_empty() and bool(e[2]):
+				for slot: Array in e[3]:
+					moving.append([buf.size() / stride + int(slot[0]), slot[1], slot[2]])
 				buf.append_array(e[0])
 	var mi: MultiMeshInstance3D = _nodes.get(nk)
 	if buf.is_empty():
 		if mi != null:
+			riders.erase(mi.multimesh)
 			mi.queue_free()
 			_nodes.erase(nk)
 		return
@@ -183,6 +189,10 @@ func _join(key: String, block: Vector2i) -> void:
 	if mi.multimesh.instance_count != n:
 		mi.multimesh.instance_count = n
 	mi.multimesh.buffer = buf
+	if moving.is_empty():
+		riders.erase(mi.multimesh)
+	else:
+		riders[mi.multimesh] = moving
 
 
 ## The middle of the bounds of a part's instances, as the engine works them

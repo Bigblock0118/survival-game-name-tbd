@@ -129,6 +129,26 @@
     "wet_m": 3.0,
     "glint_max": 24
   },
+  "markers": {
+    "_doc": "Surface marker stones and rock boulders (Block, 2026-12-27; MarkerStones, docs/design/marker-stones.md). Loose stones lie on open ground and are the rock under the soil there: one chance per cell m cell, `chance` times exposed[soil depth] (soil depth 0 and 1; deeper soil counts 1). A rock block with no entry in rocks becomes the knapping stone material of its own name, if the knapping stone has one; chert counts as limestone. Over an ore block within ore_depth blocks under the soil (the panning depth) a lump of the ore's item lies, one chance per cell of ore_chance. Boulders (the granite erratics, 40 m cells as before, and the rock boulders of the local rock, one chance of boulders.chance per boulders.cell m cell) are blobs: a size class by its share, a radius range in blocks and a height range, an ellipse turned any way, higher in the middle. Tuning numbers, as built until a playtest.",
+    "cell": 8,
+    "chance": 0.05,
+    "exposed": [4.0, 2.0],
+    "ore_depth": 6,
+    "ore_chance": 0.1,
+    "rocks": {"chert": "limestone", "flint_band": "chalk"},
+    "ores": {"copper_ore": "copper_ore", "hematite_ore": "hematite_ore", "limonite_ore": "limonite_ore"},
+    "erratics": {"classes": [
+      {"share": 0.5, "radius": [0.8, 1.5], "tall": [1.0, 2.0]},
+      {"share": 0.35, "radius": [1.5, 2.6], "tall": [2.0, 3.0]},
+      {"share": 0.15, "radius": [2.6, 3.6], "tall": [3.0, 4.5]}
+    ]},
+    "boulders": {"cell": 96, "chance": 0.35, "classes": [
+      {"share": 0.4, "radius": [1.0, 1.8], "tall": [1.0, 2.5]},
+      {"share": 0.4, "radius": [1.8, 3.0], "tall": [2.0, 3.5]},
+      {"share": 0.2, "radius": [3.0, 4.2], "tall": [3.0, 5.0]}
+    ]}
+  },
   "journal": {
     "_doc": "The personal journal tab in the field guide (Block's aid 4; Journal). Entry texts by key; made, found and kill take the item or animal name.",
     "camp_m": 8.0,
@@ -147,6 +167,9 @@
       "casting": "Poured a first casting",
       "tin_smelted": "Smelted tin in a shaft furnace",
       "bronze": "Poured the first bronze",
+      "bloomery": "Built a bloomery",
+      "iron_bloom": "Pulled the first iron bloom",
+      "forge": "Built a forge hearth",
       "shelter": "First time in a real shelter",
       "camp": "Came upon an old camp",
       "cave_camp": "Came upon an old camp in a cave",
@@ -206,8 +229,8 @@
       "mode_found": "What I have found",
       "mode_all": "The whole tree",
       "segments": "Segments",
-      "ends": "Finished goods too",
-      "ends_tip": "Show things that lead to nothing else (baskets, clothes, huts). Off, the tree is the tools and parts that open other things.",
+      "ends": "Hide finished goods",
+      "ends_tip": "Hide things that lead to nothing else, including baskets, clothes and huts.",
       "all_on": "All on",
       "fit": "Fit",
       "list": "Open the list view",
@@ -392,6 +415,214 @@
       }
     }
   },
+  "ruins": {
+    "_doc": "Stone Age ruins beyond the first map (Block, question 95506 (a), 2026-12-27: all three kinds; Ruins, docs/design/ruins.md). World generation rolls each kind once per 512 m region outside the first map against its `chance` (question 95507, as built until a playtest), then tries up to `tries` places from the region's seed: open grass, dirt or heath over a `radius` footprint stepping at most `lean` blocks, `from_water_m` from water, clear of trees and `spacing_m` from the region's other ruins and `camp_m` from its camps and old work sites; standing stones take the highest of the first `pick_of` places that fit. Walking within `find_m` writes the kind's journal line once and says `found`, and every map you carry marks it with the `map_sign` sign named `map_name` (says `map_marked`). Journal lines in `journal`, all linking to the guide `page`. Standing stones: a ring of `ring_n` stones `ring_m` across with a lone stone `outlier_m` out along the sunrise, or (`row_share`) a row of `row_n` stones `row_m` apart along it; midwinter's sunrise for `winter_share` of them, midsummer's for the rest; stones `tall` blocks high of one `rock`, `gone` of the ring fallen; I on one within `study_m` says its `thoughts` and notes `studied`. Burial mound: earth `mound_m` across and `mound_h` high over a two-cell `cist_rock` cist holding `loot`; standing within `cist_reach_m` of the cist says `goods_found`. Hut ring: a `wall` footing `ring_m` from and to across, `gap` tumbled, door to the south-east (`door_dot`); a cold hearth (`ash`) and a midden `midden_m` behind it, of shells within `shell_sea_m` of the sea, fish bones within `fish_water_m` of water, game bones elsewhere (`midden`, `midden_found`).",
+    "tries": 60,
+    "spacing_m": 80.0,
+    "camp_m": 30.0,
+    "find_m": 10.0,
+    "study_m": 8.0,
+    "map_sign": "ruin",
+    "map_marked": "You mark the %s on your %s.",
+    "page": "entry:stone_age_ruins",
+    "link": "old stones and mounds",
+    "journal": {
+      "standing_stones": "Came upon standing stones raised long ago",
+      "stones_aligned": "Read the line of the standing stones to the sunrise",
+      "burial_mound": "Came upon an old burial mound",
+      "grave_goods": "Opened the stone grave in a burial mound",
+      "hut_ring": "Came upon the stone ring of an old hut"
+    },
+    "kinds": {
+      "standing_stones": {
+        "chance": 0.07,
+        "radius": 5,
+        "lean": 1,
+        "pick_of": 6,
+        "from_water_m": [
+          20.0,
+          600.0
+        ],
+        "tree_clear_m": 7.0,
+        "rock": [
+          "granite",
+          "sandstone"
+        ],
+        "tall": [
+          2,
+          3
+        ],
+        "ring_n": 11,
+        "ring_m": 4.5,
+        "outlier_m": 8.5,
+        "gone": 0.15,
+        "row_share": 0.35,
+        "row_n": 4,
+        "row_m": 2.5,
+        "winter_share": 0.5,
+        "found": "Tall stones stand on the rise, set upright by people long gone. They were raised with care, and on purpose.",
+        "studied": "The stones mark where the sun comes up on one day of the year. Where it rises tells the season.",
+        "map_name": "Standing stones",
+        "thoughts": {
+          "ring_summer": "From the middle of the ring, the lone stone outside it stands far round to the north-east. The sun rises there on the longest day of the year, and nowhere further north.",
+          "ring_winter": "From the middle of the ring, the lone stone outside it stands far round to the south-east. The sun rises there on the shortest day of the year, and nowhere further south.",
+          "row_summer": "The stones run in a line toward the north-east, where the sun rises on the longest day of the year. Each morning after it comes up a little further south.",
+          "row_winter": "The stones run in a line toward the south-east, where the sun rises on the shortest day of the year. Each morning after it comes up a little further north."
+        }
+      },
+      "burial_mound": {
+        "chance": 0.08,
+        "radius": 5,
+        "lean": 0,
+        "from_water_m": [
+          15.0,
+          400.0
+        ],
+        "tree_clear_m": 7.0,
+        "mound_m": 4.4,
+        "mound_h": 3,
+        "cist_rock": "sandstone",
+        "cist_reach_m": 1.6,
+        "loot": [
+          {
+            "item": "bone",
+            "count": 3
+          },
+          {
+            "item": "shell_bead_string",
+            "count": 1,
+            "chance": 0.7
+          },
+          {
+            "item": "chert_flake",
+            "count": 1
+          },
+          {
+            "item": "clay_pot",
+            "count": 1,
+            "chance": 0.6,
+            "q_mult": 0.8
+          },
+          {
+            "item": "red_ochre",
+            "count": 2,
+            "chance": 0.6
+          },
+          {
+            "item": "ground_axe_head",
+            "count": 1,
+            "chance": 0.35
+          },
+          {
+            "item": "arrowhead",
+            "count": 2,
+            "chance": 0.4
+          },
+          {
+            "item": "copper_bead",
+            "count": 2,
+            "chance": 0.2
+          }
+        ],
+        "found": "A long, round mound of earth, too even to be the land's own. Someone was laid to rest under it.",
+        "goods_found": "Stone slabs make a box under the earth. Inside lie bones, and the things they were buried with.",
+        "map_name": "Burial mound"
+      },
+      "hut_ring": {
+        "chance": 0.1,
+        "radius": 4,
+        "lean": 1,
+        "from_water_m": [
+          10.0,
+          250.0
+        ],
+        "tree_clear_m": 6.0,
+        "wall": "dry_stone_granite",
+        "ring_m": [
+          2.6,
+          3.6
+        ],
+        "gap": 0.12,
+        "door_dot": 0.93,
+        "ash": 0.6,
+        "midden_m": 5.5,
+        "shell_sea_m": 300.0,
+        "fish_water_m": 60.0,
+        "midden": {
+          "shell": [
+            {
+              "item": "mussel_shell",
+              "count": 6
+            },
+            {
+              "item": "oyster_shell",
+              "count": 3,
+              "chance": 0.6
+            },
+            {
+              "item": "cockle_shell",
+              "count": 3,
+              "chance": 0.6
+            },
+            {
+              "item": "potsherd",
+              "count": 2
+            },
+            {
+              "item": "bone",
+              "count": 1
+            }
+          ],
+          "fish": [
+            {
+              "item": "bone",
+              "count": 3
+            },
+            {
+              "item": "bone_fishhook",
+              "count": 1,
+              "chance": 0.5
+            },
+            {
+              "item": "potsherd",
+              "count": 3
+            },
+            {
+              "item": "wood_ash",
+              "count": 2
+            }
+          ],
+          "game": [
+            {
+              "item": "bone",
+              "count": 5
+            },
+            {
+              "item": "antler_tine",
+              "count": 1,
+              "chance": 0.6
+            },
+            {
+              "item": "potsherd",
+              "count": 3
+            },
+            {
+              "item": "scraper",
+              "count": 1,
+              "chance": 0.4
+            }
+          ]
+        },
+        "found": "A ring of tumbled stones, a door's gap on the south-east side and a cold hearth in the middle: the footing of a round hut.",
+        "midden_found": {
+          "shell": "Heaped behind it, broken shells: they lived off the shore.",
+          "fish": "Heaped behind it, small bones and a lost hook: they fished the water close by.",
+          "game": "Heaped behind it, split bones and a cast antler tine: they hunted."
+        },
+        "map_name": "Old hut ring"
+      }
+    }
+  },
   "teaching": {
     "_doc": "Teaching in co-op (Block's aid 6; Teaching): practising beside another player (awake, within near_m) who is at least min_gap skill levels ahead multiplies your skill gain by up to 1 + max_bonus, reached at a lead of full_gap levels. The teacher gains teacher_share of the learner's practice (Block, question 171).",
     "near_m": 6.0,
@@ -470,6 +701,10 @@
     {"id": "potsherd", "on": ["item:potsherd"], "with": [], "text": "Fired clay never softens again. Pounded to grit in a mortar, it would stiffen fresh clay against great heat."},
     {"id": "copper_ore", "on": ["item:copper_ore", "block:copper_ore"], "with": [], "text": "Green-stained stone, heavy for its size. Crushed on a rock, the greenest bits could be picked out."},
     {"id": "malachite", "on": ["item:malachite_grains", "item:picked_ore"], "with": [], "text": "Green and heavy. Enough of it, in a fire far hotter than wood gives, might run out as metal."},
+    {"id": "hematite_ore", "on": ["item:hematite_ore", "block:hematite_ore"], "with": [], "text": "Red-grey, far heavier than the rock round it, glinting like dull metal. Something is locked in this stone."},
+    {"id": "limonite_ore", "on": ["item:limonite_ore", "block:limonite_ore"], "with": [], "text": "Soft, rusty brown and heavy: the red bed gone to rust near the air. The same something is in it."},
+    {"id": "bog_iron_ore", "on": ["item:bog_iron_ore", "block:bog_iron"], "with": [], "text": "Rusty knobs packed under the peat, light for stone. The same something as the red bed."},
+    {"id": "slate", "on": ["item:slate_rubble", "block:slate"], "with": [], "text": "Darker and harder than shale, splitting into thin, even sheets: good paving for a floor or a hearth."},
     {"id": "native_copper", "on": ["item:native_copper"], "with": [], "text": "Soft enough to dent with a stone. Hammered cold it would take an edge; melted with more, it could be cast."},
     {"id": "charcoal", "on": ["item:charcoal"], "with": [], "text": "Light, black and clean. It burns hotter than any wood: hot enough, perhaps, to melt that green stone."},
     {"id": "crucible", "on": ["item:crucible"], "with": [], "text": "Thick-walled and small. Bedded deep in glowing charcoal, it could hold whatever melts."},

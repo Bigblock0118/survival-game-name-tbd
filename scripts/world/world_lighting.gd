@@ -39,6 +39,7 @@ var last := {}
 var _view_m := 160.0
 ## Sea fog where the eye is, 0-1, eased (SeaFog; Kyle, question 4954).
 var sea_fog := 0.0
+var fog_wanted := true   # the F6 Fog switch: off hides every kind of fog (Kyle, 2026-12-26)
 var _sea_fog_target := 0.0
 var _sea_fog_t := 0.0
 var _mist_y := NAN
@@ -148,6 +149,7 @@ func update(total_hours: float, eye_pos: Vector3, delta: float, shelter := "none
 	env.ambient_light_color = s["ambient"]
 	env.ambient_light_energy = (float(s["ambient_energy"]) + flash * 1.6) * cave_mult
 	env.background_energy_multiplier = 1.0 + flash * 2.5
+	env.fog_enabled = fog_wanted
 	env.fog_light_color = s["fog"]
 	env.fog_light_energy = float(s["fog_energy"]) * cave_mult
 	# Sea fog (question 4954): thicker fog toward a few tens of metres of

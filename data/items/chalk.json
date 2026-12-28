@@ -1,0 +1,94 @@
+{
+	"_about": "Chalk (Block, 2026-12-27, questions 98601 to 98603; docs/roadmap/chalk-and-flint.md): rubble from the soft white rock of the chalk downs, burned to quicklime in the kiln like limestone, or ground in the mortar to a white powder that stirs into water paint, works into fat for white paint, and stretches limewash.",
+	"items": {
+		"chalk_rubble": {
+			"name": "Chalk rubble",
+			"category": "bulk",
+			"material": "chalk",
+			"weight": 0.45,
+			"stack": 64,
+			"places_cell": "CHALK_RUBBLE",
+			"burns_to_lime": true,
+			"grinds_into": "chalk_powder",
+			"grind_work": 3,
+			"look": {
+				"shape": "rock",
+				"color": [
+					0.9,
+					0.89,
+					0.84
+				]
+			}
+		},
+		"chalk_powder": {
+			"name": "Chalk powder",
+			"category": "material",
+			"weight": 0.1,
+			"stack": 32,
+			"water_paint": {
+				"_about": "Right-click the powder at open water, or anywhere while carrying water, to stir it into daubs of white water paint (Paint.mix).",
+				"makes": "white_water_paint",
+				"count": 4,
+				"water_l": 0.1
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.94,
+					0.94,
+					0.9
+				]
+			}
+		},
+		"white_paint": {
+			"name": "Chalk paint",
+			"category": "material",
+			"weight": 0.05,
+			"stack": 16,
+			"paint": {
+				"_about": "Right-click the face of a whole solid block to paint a mark (C picks which; Paint). White chalk (Block, question 98603).",
+				"name": "white",
+				"colour": [
+					0.92,
+					0.92,
+					0.88
+				]
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.92,
+					0.92,
+					0.88
+				]
+			}
+		},
+		"white_water_paint": {
+			"name": "Chalk water paint",
+			"category": "material",
+			"weight": 0.06,
+			"stack": 16,
+			"paint": {
+				"_about": "Water paint (Block, question 155): see red_water_paint.",
+				"name": "white",
+				"colour": [
+					0.94,
+					0.94,
+					0.9
+				],
+				"water": {
+					"fade_days": 6.0,
+					"rain_wash_h": 4.0
+				}
+			},
+			"look": {
+				"shape": "pile",
+				"color": [
+					0.94,
+					0.94,
+					0.9
+				]
+			}
+		}
+	}
+}

@@ -537,7 +537,10 @@ func _build_tile(k: Vector2i) -> void:
 	for shape in SCATTER_SHAPES:
 		for key in [shape, FADE_PREFIX + shape]:
 			var list: Array = lists.get(key, [])
-			_set_part(k, key, _pack(list) if not list.is_empty() else PackedFloat32Array())
+			if list.is_empty():
+				_set_part(k, key, PackedFloat32Array())
+			else:
+				_batches.set_part(k, key, _pack(list), FloatingItems.slots(list))
 
 
 ## Put tile k's packed instance data for one part into the batches (empty:
@@ -691,6 +694,8 @@ func _process_step(delta: float) -> void:
 		_rebuild_models()
 	elif not _warm_left.is_empty():
 		_step_warm_trees()
+	FloatingItems.draw_waves(world, _batches.riders)
+	FloatingItems.draw_waves(world, _model_nodes.riders)
 
 
 static func _shape_mesh(shape: String) -> Mesh:
@@ -903,7 +908,7 @@ func _scatter_lists(scatter: Array) -> Dictionary:
 		if not lists.has(pre + shape):
 			lists[pre + shape] = []
 		lists[pre + shape].append([Transform3D(basis, p + Vector3(0, lift, 0)), item_color(e),
-			tex_data("detail." + ground_detail(e["item"]), 2, 1.25)])
+			tex_data("detail." + ground_detail(e["item"]), 2, 1.25), FloatingItems.wave_anchor(world, e)])
 	return lists
 
 
@@ -928,6 +933,7 @@ func _rebuild_models() -> void:
 			var xfs: Array[Transform3D] = [_scatter_model_xf(e, pair)]
 			if e["type"] == "item":
 				xfs = _pile_xfs(e, pair)   # a pile is drawn growing
+			var anchor := FloatingItems.wave_anchor(world, e) if e["type"] == "item" else Vector3.INF
 			var reach := INF
 			if e["type"] == "plant":
 				# Seaweed stands no higher than the water (SeaweedDroop).
@@ -939,7 +945,7 @@ func _rebuild_models() -> void:
 				if not models.has(mp):
 					models[mp] = []
 				for xf in xfs:
-					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp0)])
+					(models[mp] as Array).append([xf, Color.WHITE, model_band(pair, mp0), anchor])
 		# Pack trees: every one the dithered hand-over could show before the
 		# camera next moves MODEL_REFOCUS_M (the shaders pick by distance).
 		for e in entities.within_xz(_focus, TREE_MODEL_M + MODEL_REFOCUS_M, ["tree"]):
@@ -2134,6 +2140,7 @@ func _spawn_node(e: Dictionary, animate: bool) -> void:
 			root.position = (e["pos"] as Vector3)
 		"workpiece":
 			_workpiece_mesh(e, root, mat)
+			IronGlow.apply(root, e)   # hot iron glows by its heat (question 99804)
 		"fire":
 			FireMeshes._fire_mesh(self, e, root, mat)
 		"woodpile":

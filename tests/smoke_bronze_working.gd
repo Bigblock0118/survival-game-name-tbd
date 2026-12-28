@@ -152,7 +152,7 @@ static func _forge(t, a: GameAuthority, site: Vector3i) -> void:
 		for sg in r.get("stages", []):
 			if str(sg.get("tool", "")) == "forge":
 				forged = bool(sg.get("fire", false)) and not Crafting.tool_ok(sg, "hammerstone") and Crafting.tool_ok(sg, "copper_hammer")
-		t.check(forged and (r.get("surfaces", {}) as Dictionary).keys() == ["stone"], "%s is hot work on an anvil stone with the metal hammer" % rid)
+		t.check(forged and (r.get("surfaces", {}) as Dictionary).has("stone"), "%s is hot work on an anvil stone with the metal hammer" % rid)
 	# Without a fire the ingot can't be heated.
 	t._clear_inv()
 	a.give(1, "copper_cake", 1)

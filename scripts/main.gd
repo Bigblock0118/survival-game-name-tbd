@@ -58,6 +58,7 @@ var loading: LoadingScreen       # up while a world is made or loaded (Kyle, 202
 var weather_view: WeatherView   # rain and snow around the camera (seasons and weather)
 var fall_mist: FallMist         # spray and mist at the nearest waterfalls' feet (Kyle, question 644)
 var leak_markers: LeakMarkers   # red outlines on a leaking room's open gaps (the building review, round 2)
+var load_markers: LoadMarkers   # green, amber or red outlines on a beam or rafter by how much of its span it uses
 var snow_view: SnowView         # lying snow and ice in the block and water shaders (question 200)
 
 
@@ -769,13 +770,8 @@ func _debug_action(what: String) -> void:
 		"to_moor":
 			# For testing the moor (pull request 535): above the middle of the
 			# nearest granite dome, flying, since its land may not be made yet.
-			var domes := Geology.domes(world.world_seed)
 			var here := Vector2(player.position.x, player.position.z)
-			var best := Vector2.INF
-			for i in range(0, domes.size(), 3):
-				var c := Vector2(domes[i], domes[i + 1])
-				if here.distance_to(c) < here.distance_to(best):
-					best = c
+			var best := Geology.nearest_dome(world.world_seed, here)
 			if best == Vector2.INF:
 				hud.message("This world has no granite moor.")
 			else:
@@ -836,6 +832,8 @@ func _debug_action(what: String) -> void:
 			player.flying = true
 			_jump_far(DebugMenu.band_spot(what, player.position.x), "Crossing to %s" % DebugMenu.BAND_JUMPS[what][1], true)
 			hud.message("In %s, %s from the start, flying (V to land)." % [DebugMenu.BAND_JUMPS[what][1], Units.length(absf(player.position.z - WorldGenerator.TILT_SOUTH * 0.5), 0)], 8.0)
+		"fog_on", "fog_off":
+			lighting.fog_wanted = what == "fog_on"   # F6 Fog switch (Kyle, 2026-12-26)
 		"coop":
 			_open_coop()
 
@@ -1110,9 +1108,17 @@ func _on_inspected(target: Dictionary) -> void:
 	if Mushrooms.wants_study(authority, local_pid, target):
 		authority.request_study_mushroom(local_pid)   # I on a mushroom in hand studies it (question 2022)
 		return
+	var stones := Ruins.stones_of_target(authority.world, target)
+	if not stones.is_empty():
+		# A standing stone: the line it marks to the solstice sunrise (Ruins).
+		var m: Vector3i = target["micro"]
+		authority.request_study_ruin(local_pid, Vector3i(m.x >> 1, m.y >> 1, m.z >> 1))
+		hud.thought("\u201c%s\u201d" % Ruins.stones_thought(stones))
+		return
 	if str(target.get("kind", "")) == "":
 		# Aimed at the open sky: what it says of the way (SkyReading; Kyle, 2026-12-24).
-		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast)
+		var sky := SkyReading.line(player.look_dir(), authority.clock.hours, WorldOrigin.world_of(player).z, float(lighting.last.get("stars", 0.0)), lighting.overcast,
+			lighting.declination, Ruins.reads_sunrise(authority, local_pid))
 		if sky != "":
 			hud.thought(sky)
 			return
@@ -1189,6 +1195,8 @@ func _process(delta: float) -> void:
 		_structure = Shelters.evaluate(world, authority.players[local_pid]["pos"])
 		hud.set_structure(_structure)
 		leak_markers.show_for(_structure)
+	var held_now = Inventory.held(authority.inventory(local_pid))
+	load_markers.update(authority, str(held_now["item"]) if held_now != null else "", player.target, player.position, delta)
 	FrameTimes.lap("shelter check and the rest of main", t)
 
 

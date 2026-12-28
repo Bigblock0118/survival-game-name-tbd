@@ -100,11 +100,14 @@ static func _data(t) -> void:
 	# Ridged lumps and egg shapes both lie on the ground, the same item (Block, 2026-12-26).
 	for rock in ["granite", "limestone", "quartzite", "basalt"]:
 		var lump := "%s_cobble" % rock
-		t.check(VoxelItems.has_model(lump) and VoxelItems.has_model(lump + GroundLook.EGG), "a %s cobble has a ridged model and an egg model" % rock)
+		var all_there := VoxelItems.has_model(lump)
+		for st in GroundLook.STYLES:
+			all_there = all_there and VoxelItems.has_model(lump + st)
+		t.check(all_there, "a %s cobble has a ridged, an egg, a flat and an angular model" % rock)
 		var seen := {}
-		for id in range(1, 9):
+		for id in range(1, 17):
 			seen[GroundLook.variant(lump, id)] = true
-		t.check(seen.size() == 2 and GroundLook.variant(lump, 7) == GroundLook.variant(lump, 7), "%s cobbles lie as either shape, by id, the same each time" % rock)
+		t.check(seen.size() == 4 and GroundLook.variant(lump, 7) == GroundLook.variant(lump, 7), "%s cobbles lie in any of four looks, by id, the same each time (Block, 2026-12-27)" % rock)
 	t.check(GroundLook.variant("chert_nodule", 3) == "chert_nodule", "a stone with no egg model keeps its one look")
 	for rid in ["map_stone", "stone_maul", "rubbing_stone", "mortar_stone"]:
 		var rr := GameData.recipe(rid)
