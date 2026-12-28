@@ -48,7 +48,7 @@ const AIR := 0
 ## corner is multiplied by with 3, 2, 1 or 0 of the three cells that crowd it
 ## in front of the face solid (two solid sides shut the corner whatever lies
 ## between them), as drawn (sRGB, like SHADE).
-const CORNER_SHADE: Array[float] = [0.60, 0.74, 0.87, 1.0]
+const CORNER_SHADE: Array[float] = [0.42, 0.60, 0.80, 1.0]
 const CORNER_OPEN := 0xFF   # all four corners at level 3, two bits each
 ## Per face direction, the pad steps along the face so that its four corners
 ## (CORNERS) come in the order (0, 0), (1, 0), (1, 1), (0, 1) of (u, v).
@@ -748,6 +748,62 @@ static func _shape_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			ii.append(base + 3)
 
 
+## Faces of a built piece that fills its block (a plank, log or brick wall),
+## shaded at the corners like ground. `reach`: it stands on a half-height step
+## and its foot fills the half metre down to it (`_step_mode`).
+static func _wall_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, corners: PackedVector3Array, normals: PackedVector3Array, pad: PackedInt32Array,
+		coff: PackedInt32Array, cells: PackedInt32Array, op: PackedByteArray, occ: PackedByteArray, bits: PackedByteArray,
+		off: PackedInt32Array, p: int, m: int, bpos: Vector3, colors: PackedColorArray, side_as: PackedInt32Array,
+		shade: PackedFloat32Array, tex: PackedInt32Array, tint: float, h: int, reach: bool) -> void:
+	for d in 6:
+		if d == 3 and reach:
+			continue   # resting on the step's ground, which hides it
+		var q: int = p + off[d]
+		var col := _col(colors, side_as, shade, tex, m, d, tint)
+		var layer := _layer(tex, m, d, h)
+		if op[pad[q]] != 1:
+			_quad(vv, nn, cc, uu, ii, corners, normals, bpos, 1.0, d, col, layer, 0.0,
+				_corner_blocks(pad, occ, bits, q, FACE_U[d], FACE_V[d], CELL_NEAR[d], CELL_U[d], CELL_V[d]))
+		if not reach or d == 2:
+			continue
+		q -= P2
+		if op[pad[q]] == 1:
+			continue
+		for a in 2:
+			# The foot's half-metre cell in this block, its place along the face
+			# (u, v), and the cell in front of it.
+			var fx := (1 if d == 0 else 0) if d < 2 else a
+			var fz := (1 if d == 4 else 0) if d > 3 else a
+			if pad[q] == SUBDIV and op[cells[coff[q] + (1 - fx if d < 2 else fx) + (1 - fz if d > 3 else fz) * 2 + 4]] == 1:
+				continue
+			_quad(vv, nn, cc, uu, ii, corners, normals, bpos + Vector3(fx * CS, -CS, fz * CS), CS, d, col, layer, 0.0,
+				_corner_cell(pad, occ, bits, q, FACE_U[d], FACE_V[d], CELL_NEAR[d], CELL_U[d], CELL_V[d],
+				a if d == 0 or d == 5 else 1, 1 if d == 0 or d == 5 else a))
+
+
+## The feet of built walls that reach down to a half-height step fill the upper
+## half of the step's block: marked in `bits`, so they shade the corners of the
+## ground beside them. A chunk with no such wall in its palettes is passed over.
+static func _wall_feet(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array,
+		op: PackedByteArray, occ: PackedByteArray, bits: PackedByteArray) -> void:
+	var step_t: PackedByteArray = snap.get("step", PackedByteArray())
+	var palettes: Array = [snap["palette"]]
+	palettes.append_array(snap["npalette"])
+	var done := {}
+	for pal: PackedInt32Array in palettes:
+		for i in range(BlockRegistry.IDENTITY_MAX, pal.size()):
+			var m: int = pal[i]
+			if m >= step_t.size() or step_t[m] != STEP_REACH or occ[m] != 1 or done.has(m):
+				continue
+			done[m] = true
+			var p := pad.find(m)
+			while p >= 0:
+				if _step_mode(step_t, pad, coff, cells, op, p, m) == STEP_REACH:
+					bits[p - P2] |= 0xF0
+				p = pad.find(m, p + 1)
+
+
 ## How the piece m at pad index p stands (BlockRegistry step table): 0 on
 ## its own block's floor, STEP_REACH / STEP_LIE when the block under it is a
 ## step (its upper half open over solid ground: a half-height block or one
@@ -1349,11 +1405,11 @@ static func _half_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pack
 		return
 	# Top: always open (the block's own upper half is air). Its corners meet
 	# the upper halves beside it, so only a neighbour that isn't open or a half
-	# block itself can shade it.
+	# block itself (with no wall's foot in it, `_wall_feet`) can shade it.
 	var code := CORNER_OPEN
 	for i in 8:
 		var n: int = p + EDGE_NB[i]
-		if halfp[n] == 0 and occ[pad[n]] != 0:
+		if occ[pad[n]] != 0 and (halfp[n] == 0 or bits[n] > 15):
 			code = _corner_blocks(pad, occ, bits, p, 1, P, 4, 1, 2)
 			break
 	_quad(vv, nn, cc, uu, ii, corners, normals, bpos - Vector3(0.0, 0.5, 0.0), 1.0, 2, _col(colors, side_as, shade, tex, full, 2, tint),
@@ -1647,13 +1703,13 @@ static func build(snap: Dictionary) -> Dictionary:
 	var cell_u := PackedInt32Array(CELL_U)
 	var cell_v := PackedInt32Array(CELL_V)
 	var cell_near := PackedInt32Array(CELL_NEAR)
-	var occ := op.duplicate()   # what shades a face's corner: 0 open, 1 solid, 2 look at its cells (`bits`)
-	occ[SUBDIV] = 2
+	var occ: PackedByteArray = snap["crowd"]   # what shades a face's corner: 0 open, 1 solid, 2 look at its cells (`bits`)
 	var bits := PackedByteArray()
 	bits.resize(P * P * P)
 	var halfp := PackedByteArray()
 	halfp.resize(P * P * P)
 	_pad(snap, pad, coff, cells, halfp, op, bits)
+	_wall_feet(snap, pad, coff, cells, op, occ, bits)
 
 	var ov := PackedVector3Array()
 	var on := PackedVector3Array()
@@ -1778,6 +1834,11 @@ static func build(snap: Dictionary) -> Dictionary:
 					# A bare ridge beam: the roof beside it is carried on to it.
 					_carry_faces(ov, on, oc, ou, oi, corners, normals, pad, p, m, bpos, Vector3i(wx0 + x, wy0 + y, wz0 + z), roof_kind,
 						boxes, box_first, box_count, slopes, slope_first, slope_count, colors, side_as, shade, tex)
+				if shp[m] > 0 and occ[m] == 1:
+					_wall_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, occ, bits, off, p, m, bpos,
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z),
+						_step_mode(step_t, pad, coff, cells, op, p, m) == STEP_REACH)
+					continue
 				if shp[m] > 0:
 					_shape_faces(ov, on, oc, ou, oi, corners, normals, pad, op, off, p, m, bpos, boxes, box_first[m], box_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z),

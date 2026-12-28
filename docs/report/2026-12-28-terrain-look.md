@@ -6,7 +6,7 @@ How each works is in [block-looks.md](../design/block-looks.md) and [world-light
 ## Where the build differs from the message
 
 - Baked corner shading costs the graphics card nothing, but it isn't free: the mesher's worker threads have more to do (see below), and new land already waits on them.
-- Trees, posts, wall pieces and roofs aren't blocks, so the corner shading doesn't reach them; ambient occlusion (Medium and High) and the rings at trunks do.
+- Trees, posts, thin wall pieces and roofs don't fill a block, so the corner shading doesn't reach them; ambient occlusion (Medium and High) and the rings at trunks do.
 - Ambient occlusion was already on for High; it is now shorter and gentler there, and on for Medium.
 - The block pictures have no height yet, so the game works one out from their brightness when it loads, until the redrawn ones (pull request 1154) bring their own.
 - Limestone's sides aren't turned at random, since their beds have a direction; its tops are.

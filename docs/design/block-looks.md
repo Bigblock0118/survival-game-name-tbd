@@ -8,7 +8,9 @@ Nothing here adds a texture array, a layer, a material per block or a triangle.
   It goes into the vertex colour's red, green and blue; the alpha stays the daylight underground (`docs/design/caves.md`).
   A quad whose corners differ is split along its other diagonal when that is smoother.
   The shader clamps the vertex colour before use: with anti-aliasing on, a pixel at the rim of a face seen edge-on reads past the face, where the shading can run below 0, and on a real graphics card that gave broken pixels which bloom spread into white spots (the software renderer hides it).
-  Full, half and dug blocks count; posts, wall pieces, roofs, piece models and trees don't, and rely on ambient occlusion.
+  Full, half and dug blocks count, and so does a built piece that fills its whole block (plank, log, brick, stone, daub and framed walls; the `crowd` table in `BlockRegistry`), so rooms get dark corners.
+  Such a wall on a half-height step reaches down to the step, and its foot counts too (`_wall_feet`, `_wall_faces`).
+  Posts, thin wall pieces, floors, roofs, piece models and trees don't count, and rely on ambient occlusion.
   The snapshot carries the blocks of the chunks that touch only at an edge or corner (`nround`, `VoxelWorld._round_blocks`), and an edit redraws those chunks too (`_mark_edit`).
 - **Looks per picture** (`data/block_looks.json`, `BlockTextures._looks`): the lists `tone`, `stone` and `turn` name block pictures, and a face takes a look when every picture it picks from is listed.
   The mesh table carries it (`LOOK_AT`, `LOOK_TONE`, `LOOK_STONE`, `LOOK_TURN`), and the mesher writes it after the point of UV.x, in 32nds: 1 land tone, 2 stone, 4 times one of eight turns.

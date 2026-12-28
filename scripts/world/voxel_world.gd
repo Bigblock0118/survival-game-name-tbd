@@ -2119,6 +2119,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["nround"] = _round_blocks(cc)
 	var t := BlockRegistry.tables()
 	snap["solid"] = t["solid"]
+	snap["crowd"] = t["crowd"]
 	snap["colors"] = t["colors"]
 	snap["side_as"] = t["side_as"]
 	snap["shape"] = t["shape"]

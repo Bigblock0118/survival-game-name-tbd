@@ -11,8 +11,8 @@ extends MultiMeshInstance3D
 ## (-x, +x, -z, +z, metres), so a disc never hangs out over a step's edge.
 
 const FAR_M := 32.0
-const TREE_REACH_M := 0.45    # the ring round a trunk
-const STONE_REACH_M := 0.10   # round a stone
+const TREE_REACH_M := 0.60    # the ring round a trunk
+const STONE_REACH_M := 0.14   # round a stone
 const LIFT_M := 0.012         # over the ground, so the two don't fight
 const WALL_M := 4.0           # "no edge near"
 

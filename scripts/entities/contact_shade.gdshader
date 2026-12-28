@@ -6,7 +6,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, cull_back;
 
 uniform float far_m = 32.0;
-uniform float dark = 0.42;
+uniform float dark = 0.6;
 varying vec2 at;
 varying flat vec4 ends;
 varying float shown;

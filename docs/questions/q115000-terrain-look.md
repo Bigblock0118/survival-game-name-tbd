@@ -3,9 +3,9 @@
 Numbers in the terrain look Block asked for on 2026-12-28 (pull request 1150, `docs/design/block-looks.md`).
 Block gave the ranges for the land tone (7 to 9 percent), the roughness (0.96 to 0.72), the ambient occlusion's reach (about 0.6 m), the sky's share (0.6 to 0.8) and the damp band (about 0.35 m); these are the ones left open.
 
-115001. **How dark the corners get:** a block's corner is 0.87, 0.74 or 0.60 of its brightness with one, two or three cells crowding it (`ChunkMesher.CORNER_SHADE`).
-     Options: (a) **as built**; (b) lighter, so building interiors stay brighter; (c) darker.
-     Recommended: (a), since steps and corners read clearly and no corner looks painted black.
+115001. **How dark the corners get:** a block's corner is 0.80, 0.60 or 0.42 of its brightness with one, two or three cells crowding it (`ChunkMesher.CORNER_SHADE`).
+     The first version had 0.87, 0.74 and 0.60.
+     **Answered by Block (2026-12-28, on a card with before and after pictures):** "Stronger corners and rings"; the exact numbers are the session's.
      **As built until a playtest (Block's rule, 2026-12-24).**
 115002. **How deep the relief looks:** 0.03 m from the deepest crack to the surface (`relief_m` in `blocks.gdshader`).
      Options: (a) **as built**; (b) half; (c) deeper.
@@ -19,7 +19,7 @@ Block gave the ranges for the land tone (7 to 9 percent), the roughness (0.96 to
      Options: (a) **as built**; (b) lighter.
      Recommended: (a), since less didn't show beside bright water.
      **As built until a playtest (Block's rule, 2026-12-24).**
-115005. **How dark the ground is at a trunk's foot:** 42 percent at the trunk, gone 0.45 m from it.
-     Options: (a) **as built**; (b) fainter; (c) wider.
-     Recommended: (a), since ambient occlusion adds a little more on Medium and High.
+115005. **How dark the ground is at a trunk's foot:** 60 percent at the trunk, gone 0.60 m from it (`ContactShade`).
+     The first version had 42 percent and 0.45 m.
+     **Answered by Block (2026-12-28, on the same card as 115001):** "Stronger corners and rings"; the exact numbers are the session's.
      **As built until a playtest (Block's rule, 2026-12-24).**
