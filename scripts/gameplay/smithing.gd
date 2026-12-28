@@ -139,6 +139,29 @@ static func uses_of(rid: String) -> Dictionary:
 	return out
 
 
+## The first hammering stage the shaping stands for: it says which hammer the
+## recipe asks for (a bloom's names its "tool_metals", IronGate).
+static func hammer_stage(rid: String) -> Dictionary:
+	var rc := recipe_cfg(rid)
+	var ss := Crafting.stages(GameData.recipe(rid))
+	for i in range(int(rc["from"]), int(rc["to"]) + 1):
+		if str((ss[i] as Dictionary).get("tool", "")) == "forge":
+			return ss[i]
+	return {"tool": "forge"}
+
+
+## Why the held tool can't shape this piece, or "": a bloom takes a bronze or
+## iron hammer (Block, question 107101).
+static func tool_refusal(e: Dictionary, st: Variant) -> String:
+	var sg := hammer_stage(str(e["recipe"]))
+	var kind := tool_kind(ToolDefs.HAND if st == null else str((st as Dictionary)["item"]))
+	if kind == "" and not sg.has("tool_metals"):
+		return "Hold %s to shape it, or a copper or bronze chisel to punch and cut it." % Crafting.tool_word(sg)
+	if kind == "" or kind == SmithShape.HAMMER and not IronGate.tool_ok(sg, st):
+		return "Hold %s to beat it: a copper one is too soft for a bloom." % Crafting.tool_word(sg)
+	return ""
+
+
 # --- its heat -------------------------------------------------------------
 
 static func is_iron(e: Dictionary) -> bool:
@@ -486,8 +509,8 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, cell: int
 	var ht := a.held_tool(pid)
 	var kind := tool_kind(str(ht[0]))
 	var why := strike_refusal(a, e)
-	if why == "" and kind == "":
-		why = "Hold %s to shape it, or a copper or bronze chisel to punch and cut it." % Crafting.tool_word({"tool": "forge"})
+	if why == "":
+		why = tool_refusal(e, Inventory.held(a.inventory(pid)))
 	if why == "":
 		why = Hands.craft_reason(a, pid, ht[0], "forge")
 	if why == "":

@@ -2,6 +2,8 @@
 	"_about": "First-time tips for cattle, halters and ox teams (FirstTips; form in data/tips.json). They bring up the guide pages in data/guide/cattle.json.",
 	"tips": {
 		"cattle": {"page": "cattle", "when": {"have": ["aurochs_calf", "aurochs_horn"]}, "text": "Aurochs fed by hand in a pen grow tamer, and their calves start tamer still: that makes cattle."},
-		"draft_animals": {"page": "draft_animals", "when": {"have": ["rope_halter", "ox_yoke"]}, "text": "Right-click a halter onto a kept animal you have hand fed, then press E on it to lead it."}
+		"draft_animals": {"page": "draft_animals", "when": {"have": ["rope_halter", "ox_yoke"]}, "text": "Right-click a halter onto a kept animal you have hand fed, then press E on it to lead it."},
+		"pack_saddle": {"page": "draft_animals", "when": {"have": ["pack_saddle"]}, "text": "A pack saddle on a haltered cow holds two baskets: lift one with Shift+E, then right-click the saddle."},
+		"ox_cart": {"page": "ox_carts", "when": {"have": ["cart_bed", "cart_wheel"]}, "text": "Set the cart down, right-click a wheel on each side, then lead a yoked ox up and press Shift+E."}
 	}
 }

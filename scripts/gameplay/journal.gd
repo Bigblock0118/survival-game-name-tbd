@@ -60,10 +60,15 @@ static func found(a: GameAuthority, pid: int, item_id: String) -> void:
 static func step(a: GameAuthority, pid: int) -> void:
 	var p: Dictionary = a.players[pid]
 	var pos: Vector3 = p["pos"]
-	if not has(a, pid, "shelter"):
+	# The room check runs only while there is something left for it to note: the
+	# first shelter, or a timber house once anyone here has made a framed wall.
+	var house := not has(a, pid, "timber_house") and _framed_made(a)
+	if house or not has(a, pid, "shelter"):
 		var st := Shelters.evaluate(a.world, pos)
 		if str(st.get("class", "")) in ["shelter", "solid_shelter"]:
 			note(a, pid, "shelter")
+		if house and bool((st.get("timber", {}) as Dictionary).get("done", false)):
+			note(a, pid, "timber_house")
 	var near := float(cfg().get("camp_m", 8.0))
 	for s in Camps.sites_of(a.world):
 		if (s["pos"] as Vector3).distance_to(pos) <= near:
@@ -73,6 +78,14 @@ static func step(a: GameAuthority, pid: int) -> void:
 	OldSites.step(a, pid)
 	Ruins.step(a, pid)
 	Carvings.step(a, pid)
+
+
+static func _framed_made(a: GameAuthority) -> bool:
+	for id in a.players:
+		for wall in TimberHouse.WALLS:
+			if has(a, int(id), "made:" + str(wall)):
+				return true
+	return false
 
 
 # --- showing it (read-only; the guide panel, on host and clients) ---------------

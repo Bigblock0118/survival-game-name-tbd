@@ -1428,7 +1428,7 @@ func _forge_marks(e: Dictionary) -> void:
 			_lines(SmithModels.cell_lines(e, next), Color(0.55, 0.8, 1.0, 1.0))
 	if not target.has("cell"):
 		return
-	var can := Smithing.strike_refusal(authority, e) == "" and Smithing.would(e, int(target["cell"]), tool_id()) == ""
+	var can := Smithing.strike_refusal(authority, e) == "" and Smithing.tool_refusal(e, Inventory.held(authority.inventory(player_id))) == "" and Smithing.would(e, int(target["cell"]), tool_id()) == ""
 	_lines(SmithModels.cell_lines(e, int(target["cell"])), Color(1, 1, 1, 0.95 if can else 0.3))
 
 

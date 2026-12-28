@@ -19,7 +19,7 @@
 						"[b]On end and over the edge.[/b] Press R to turn the piece. Stood on end, a blow on its top drives the metal down, shorter and thicker. Hung over the anvil's edge, a blow bends the end down, or straightens it. A wrong blow never spoils a piece: spread what you narrowed, close a hole from its middle, drive up what you drew out too far.",
 						"[b]Reading the glow.[/b] The piece has a heat of its own. Each blow cools it, and so does the air. Copper and bronze move from about {c:500}, a dull glow. Iron wants a bright glow: hammered duller than that it cracks, and duller still it won't move at all. Left too long in a roaring fire iron burns, throwing white sparks. Cracks and burns cost the finished piece quality. When the glow dulls, lift the piece and lay it back in the coals.",
 						"[b]Working alone.[/b] A hand-cranked fan's blast lasts about 20 seconds after you let go, so one person can crank, heat, lift and hammer. An {item:iron_anvil|iron anvil} and {item:smith_tongs|smith's tongs} each save a blow on every move, so the piece keeps its heat longer.",
-						"[b]The trip hammer.[/b] A mill's trip hammer draws iron bars into sheet and beats blooms into bars, but only with a forge hearth burning, blown, right beside it: iron goes under it hot.",
+						"[b]The trip hammer.[/b] A mill's trip hammer draws iron bars into sheet and beats blooms into bars, but only with a forge hearth burning, blown, right beside it: iron goes under it hot. It needs no bronze hammer for a bloom, and chutes can feed it.",
 						"[b]Taking it down.[/b] Hold E on a cold forge with no fuel in it: every block and the tuyere come back whole. Hold E on an anvil with no work on it to pick it up."
 					]
 				}

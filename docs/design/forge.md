@@ -61,6 +61,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
 
 - **Nothing can be spoiled for good.** Every move but the cut has one that undoes it, and the cut never takes metal the goal needs.
   A search over every shape that can be reached found none its goal can't be reached from (all 24 recipes, 2 to 10 moves from the stock at best); `tests/smoke_smithing.gd` walks random ones.
+- **The hammer.** Any metal hammer shapes metal, but a bloom (into a bar or an iron anvil) takes a bronze or iron one (Block, question 107101): the recipe's own `tool_metals` says so, and `Smithing.tool_refusal` asks before the blow and in the target box.
 - **The heat is the piece's own** (`heat`, `heat_at`; numbers in `data/smithing.json` "heat" and `data/metal.json` "iron_heat").
   A right click on a fire lays metal in its coals (`Smithing.lay_in_fire`, two pieces a fire), where it comes toward the fire's heat over `fire_tau_h`; out of it, it cools over `cool_tau_h`, and each blow takes `blow_c` off (copper `copper_blow_c`).
   Copper and bronze move from `copper_work_c`.
@@ -95,6 +96,7 @@ Block chose "Real smithing moves" on a card after the first forge playtest: aim 
 ## The trip hammer on iron (question 99807 (a))
 
 - The trip hammer takes iron (an iron bloom or bar) only while a blown forge is within `trip_m` (`Machines.add`), and stalls on an iron load when none is (`Machines.step`).
+- It beats blooms with no bronze or iron hammer asked for, put in by hand or fed by a chute (Block, question 107102, 2026-12-28).
 - It beats an iron bloom into an iron bar (`iron_bloom` `draws_into` `copper_bar`) and a bar into sheet as for copper, the iron drawn hot (`annealed`).
 
 ## The rest of the iron tools and fittings

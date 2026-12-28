@@ -157,7 +157,8 @@ static func _every_recipe(t, a: GameAuthority, anvil: int) -> void:
 		if wid < 0:
 			t.check(false, "%s: its stock goes on the anvil" % rid)
 			continue
-		var res: Dictionary = HELP.shape(t, a, wid)
+		var hammer := "copper_hammer:bronze" if Smithing.hammer_stage(rid).has("tool_metals") else "copper_hammer"   # a bloom takes a bronze hammer (question 107101)
+		var res: Dictionary = HELP.shape(t, a, wid, hammer)
 		var blows := int(res.get("blows", 0))
 		var heats := int(res.get("heats", 0))
 		if not res.get("completed", false):

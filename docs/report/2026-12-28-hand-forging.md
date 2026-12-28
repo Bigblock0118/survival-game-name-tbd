@@ -20,3 +20,8 @@ Asked for by Block after the first forge playtest (2026-12-28): "forging also ne
 
 `tests/smoke_smithing.gd` (new): the moves, every recipe made through a player's requests, the coals, tongs, flaws and burns, and one player alone with the hand crank.
 The older forging checks were moved to the new way of working (`tests/smith_helper.gd` shapes a piece by following its outline); the ones about heating turns on the anvil went with the mechanic.
+
+## A bloom takes a bronze or iron hammer
+
+- Main brought in Block's rule that beating a bloom takes a bronze or iron hammer (question 107101), and hand forging now keeps it: a copper hammer is refused on a bloom before anything changes, and the target box says which hammer it needs.
+- Iron bars still shape under any metal hammer.

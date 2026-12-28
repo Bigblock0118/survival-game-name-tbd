@@ -46,7 +46,7 @@ static func holds(e: Dictionary) -> bool:
 		"beehive":
 			return not bool(e.get("bees", false))
 		"storage":
-			return Canoes.is_canoe(e) or Haulers.take_up_refusal(e).is_empty()
+			return Canoes.is_canoe(e) or Carts.can_take_wheel(e) or Haulers.take_up_refusal(e).is_empty()
 	return true
 
 
@@ -70,7 +70,10 @@ static func label(e: Dictionary) -> String:
 		"workpiece":
 			return "Pick it up"
 		"animal":
-			return "Take its yoke off" if Leading.has_yoke(e) else "Take its halter off"
+			return Leading.take_label(e)
+		"storage":
+			if Carts.can_take_wheel(e):
+				return "Take a wheel off it"
 	return "Pick it all up (with what's in it)"
 
 
@@ -174,6 +177,8 @@ static func _storage(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if Canoes.is_canoe(e):
 		Storage.open(a, pid, id, e)
 		return a.request_board(pid, true)
+	if Carts.can_take_wheel(e):
+		return Carts.take_wheel(a, pid, e)
 	var big := Storage.is_pit(e) or not Storage.carry_full(str(e["item"]["item"]))
 	var moved := 0
 	if big:
