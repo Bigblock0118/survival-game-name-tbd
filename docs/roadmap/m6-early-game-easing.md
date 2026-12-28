@@ -24,6 +24,10 @@ Every number below is tuning that can change after the next playtest.
   - Mullein leaves make very dry tinder (90%).
   - **Sticks as fuel (decided by Block, 2026-12-19, question 761; built, first draft):** once a fire is going, thick dry sticks count as fuel, so a fire fed only sticks reaches the fuel stage and full heat (`data/fire.json` `fuel_once_going`, `Fires.going`); sticks on tinder or new kindling are still kindling, and each lasts only minutes.
 - **A dry first day (asked for by Block, 2026-12-19; built):** no rain or snow before 06:00 on day 2, the weather fading back in over the morning; never overcast until then.
+  Asked for again by Block on 2026-12-28 ("No rain until the first morning, so a new player's first fire doesn't go out before they understand it"), and already met by this.
+- **A good start spot (asked for by Block, 2026-12-28):** "Always begin close to water, sticks, tinder and shelter materials."
+  A new world keeps the seed's first clear grass when all of it lies close, and otherwise starts at the nearest spot within 48 m that has it; land generation and saved worlds are unchanged (`docs/design/new-world-start.md`).
+  First draft on main (pull request 1053).
 - **Direct hints through the first night (asked for by Block, 2026-12-19; built, first draft):** the early hint lines say what to do and which key does it; raw timber comes after the first fire; from 15:00 the steps to a fire start with "Before dark:"; once a fire is lit and before a shelter, at night the hint says to go back to the fire, load it before sleeping, or sleep beside it (Z).
   The third start tip says to have a fire by dusk and sleep beside it.
   - **Fires while sleeping (decided by Block, 2026-12-19, question 762):** leave it as built: a fire burns at its usual rate while time runs fast in sleep, and loading it first is the player's job.

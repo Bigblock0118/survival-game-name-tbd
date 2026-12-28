@@ -1,0 +1,40 @@
+{
+	"_about": "Field guide page for fens, raised bogs and soft bog ground. Keep it in step with docs/design/fen-and-bog.md, docs/design/soft-ground.md, Fens and SoftGround.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "fen_and_bog",
+					"title": "Fens, raised bogs and soft ground",
+					"text": [
+						"Beyond the first map, some lakes sit inside a flat ring of wet ground called a [b]fen[/b], {m:30} to {m:110} wide out from the shore. They are commoner to the north than to the south, with almost no trees but a few small birches and wet hollows of bare peat.",
+						"[b]Raised bogs.[/b] Wide fens often hold a mounded lobe of pale green bog moss over deep peat, rising up to {m:1} above the surrounding fen. No trees grow on moss or peat, and the moss is the fen's softest ground.",
+						"[b]What grows and lies there.[/b] On the fen grass grow tussock sedge (giving {item:cut_grass}) and bog myrtle (giving {item:bog_myrtle_leaves}). On the mossy raised bog grow {item:cranberries|cranberry} bushes that fruit in autumn and can be eaten, dried or mashed like other berries. Bogbean grows right by the fen lake's shore as a wild water flower with nothing to gather. Under the peat of some bare, wet hollows lies {entry:bog_iron|bog iron}.",
+						"[b]Soft ground.[/b] Bog moss and wet {entry:soil_layers|mud} (whole, half-height or loose) are soft ground. You do not sink, but walking and sprinting are slowed to about three fifths speed and crossing tires you like sprinting even at a slow pace. Building pieces, whole blocks, dry stone and placed kits cannot be placed on soft ground, though loose material, fires, traps and things set down are allowed. Ground laid over soft ground walks firm.",
+						"[b]What goes wrong.[/b] Crossing a wide raised bog with a heavy load burns energy quickly and slows an escape from predators. Do not plan a camp or house on bog moss or mud; build on firm peat, grass or stone beside it instead."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"fen": [
+			"bog",
+			"peat",
+			"bog iron",
+			"cranberries"
+		],
+		"bog": [
+			"fen",
+			"bog moss",
+			"soft ground",
+			"peat"
+		],
+		"soft ground": [
+			"bog",
+			"mud",
+			"bog moss"
+		]
+	}
+}
