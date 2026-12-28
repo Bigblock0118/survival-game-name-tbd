@@ -65,7 +65,8 @@ const CHALK_WANDER := 110.0          # how far a belt wanders, metres (slow nois
 const CHALK_EDGE := 18.0             # ragged edge, metres (fast noise)
 const CHALK_THIN_FROM := 0.3        # belt strength from which the soil is thin
 const CHALK_FLINT_EVERY := 6         # a flint band in every slot of this many blocks of chalk (band 1 block, somewhere in its first 3)
-const CHALK_FLINT_PATCH := 0.65      # share of a band's 4 m patches that hold flint
+const CHALK_FLINT_PATCH := 0.65      # share of a band's patches that hold flint
+const CHALK_FLINT_WAVE := 1.6        # how far, in blocks, a band rises and falls along a face
 const REGION := 512
 ## Volcanic fields: one region in VOLCANO_CHANCE has one; in the first map
 ## exactly one of the three regions away from the start does (never the
@@ -383,14 +384,22 @@ static func chalk(x: float, z: float, world_seed: int, strata: FastNoiseLite, fo
 
 ## The block at k blocks above the bottom of the limestone beds, in chalk:
 ## chalk, with a band of flint (flint_band, one block) in each slot of
-## CHALK_FLINT_EVERY blocks at a height the seed picks (the band follows the
-## beds, so it folds with them), in 4 m patches. ore_ids: from ids().
+## CHALK_FLINT_EVERY blocks at a height the seed picks. The bands undulate a
+## block or two along the face (CHALK_FLINT_WAVE) instead of running dead level,
+## and fill in ragged patches of 2 to 4 m, so a cut shows broken, wandering
+## seams of flint (Block, 2026-12-28: the level, evenly dotted rows looked like
+## a domino). ore_ids: from ids().
 static func chalk_rock(x: int, y: int, z: int, world_seed: int, k: int, ore_ids: PackedInt32Array) -> int:
-	var slot := floori(float(k) / float(CHALK_FLINT_EVERY))
-	var at := k - slot * CHALK_FLINT_EVERY
+	var wave := roundi(CHALK_FLINT_WAVE * (0.65 * sin(x * 0.14 + z * 0.10) + 0.35 * sin(x * 0.31 - z * 0.23)))
+	var kk := k - wave
+	var slot := floori(float(kk) / float(CHALK_FLINT_EVERY))
+	var at := kk - slot * CHALK_FLINT_EVERY
 	if at != int(WorldGenerator.hash3(slot, SALT + 95, 0, world_seed) * 3.0):
 		return ore_ids[8]
-	if WorldGenerator.hash3(x >> 2, SALT + 96 + slot, z >> 2, world_seed) < CHALK_FLINT_PATCH:
+	# 4 m patches roughened by a 2 m hash, so the edge of a patch is ragged
+	var r := WorldGenerator.hash3(x >> 2, SALT + 96 + slot, z >> 2, world_seed) \
+		+ 0.5 * (WorldGenerator.hash3(x >> 1, SALT + 98 + slot, z >> 1, world_seed) - 0.5)
+	if r < CHALK_FLINT_PATCH:
 		return ore_ids[9]
 	return ore_ids[8]
 
