@@ -22,13 +22,13 @@ static func cfg() -> Dictionary:
 	return GameData.hand_moves()
 
 
-## Puts data/hand_moves/*.json (one file per slice) into `hm`: "looks" and
-## "shapes" beside its own, and each recipe of a "groups" entry as a recipe of
+## Puts data/hand_moves/*.json (one file per slice) into `hm`: "looks",
+## "shapes" and "sets" beside its own, and each recipe of a "groups" entry as a recipe of
 ## its own. A name given twice is an error.
 static func merge_parts(hm: Dictionary, errors: Array[String]) -> void:
 	for path in DataParts.files(PARTS_DIR):
 		var d := DataParts.read(path, errors)
-		var add := {"looks": d.get("looks", {}), "shapes": d.get("shapes", {}), "recipes": {}}
+		var add := {"looks": d.get("looks", {}), "shapes": d.get("shapes", {}), "sets": d.get("sets", {}), "recipes": {}}
 		for g: Dictionary in d.get("groups", []):
 			var entry := g.duplicate()
 			entry.erase("recipes")
@@ -194,7 +194,7 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 			errors.append("hand_moves.json: look '%s' has no known move" % k)
 		if str(looks[k].get("hint", "")) == "":
 			errors.append("hand_moves.json: look '%s' needs a hint" % k)
-		if not HandMoveModels.LOOKS.has(k) and not HideMoveModels.LOOKS.has(k):
+		if not HandMoveModels.LOOKS.has(k) and not HideMoveModels.LOOKS.has(k) and not ClayMoveModels.LOOKS.has(k):
 			errors.append("hand_moves.json: nothing draws look '%s'" % k)
 	for k in ["pace", "rough_loss", "rough_floor"]:
 		if not hm.has(k):
@@ -210,6 +210,9 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 		var rods: Array = c.get("rods", [])
 		if ss.is_empty() or ls.size() != ss.size():
 			errors.append("hand_moves.json: %s needs a look for each of its %d stages" % [rid, ss.size()])
+			continue
+		if c.has("clay"):
+			_validate_clay(hm, rid, c, ss, errors)
 			continue
 		var sheet := str(c.get("sheet", ""))
 		if sheet == "" and rods.is_empty():
@@ -228,3 +231,23 @@ static func validate(hm: Dictionary, recipes: Dictionary, errors: Array[String])
 				errors.append("hand_moves.json: %s stage %d names a rod it doesn't have" % [rid, i])
 			if str(l.get("look", "")) == "notches" and (l.get("at", []) as Array).size() != int(ss[i]["hits"]):
 				errors.append("hand_moves.json: %s stage %d needs a notch for each of its %d hits" % [rid, i, int(ss[i]["hits"])])
+
+
+## A craft that starts from clay: its start and looks are drawn, the shapes
+## are there, and a set has a brick or stone for each hit.
+static func _validate_clay(hm: Dictionary, rid: String, c: Dictionary, ss: Array, errors: Array[String]) -> void:
+	if not ClayMoveModels.STARTS.has(str(c["clay"])):
+		errors.append("hand_moves.json: %s has unknown start '%s'" % [rid, c["clay"]])
+	var ls: Array = c["stages"]
+	for i in ls.size():
+		var l: Dictionary = ls[i] if ls[i] is Dictionary else {"look": ls[i]}
+		var look := str(l.get("look", ""))
+		if not ClayMoveModels.LOOKS.has(look):
+			errors.append("hand_moves.json: %s has look '%s', which clay can't show" % [rid, look])
+		for w in ["lay", "smooth"]:   # the words for the two clicks (ClayForm)
+			if not ClayForm.PLAIN.has(look) and str((hm.get("looks", {}) as Dictionary).get(look, {}).get(w, "")) == "" and not (w == "smooth" and ClayForm.SINGLE.has(look)):
+				errors.append("hand_moves.json: look '%s' needs '%s', what that click does" % [look, w])
+		if look in ["shape", "hollow", "pegs"] and not (hm.get("shapes", {}) as Dictionary).has(str(l.get("shape", ""))):
+			errors.append("hand_moves.json: %s has unknown shape '%s'" % [rid, l.get("shape", "")])
+		if look == "set" and ((hm.get("sets", {}) as Dictionary).get(str(l.get("set", "")), []) as Array).size() != int(ss[i]["hits"]):
+			errors.append("hand_moves.json: %s stage %d needs a set with a piece for each of its %d hits" % [rid, i, int(ss[i]["hits"])])
