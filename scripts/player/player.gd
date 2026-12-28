@@ -87,6 +87,8 @@ var _boat_spin := 0.0     # how fast it is turning, radians a second (Canoes.ste
 var _boat_carry := Vector2.ZERO   # the current's push on the boat, gliding on over still gaps (RiverRuns)
 var _boat_speed := 0.0    # m/s along the heading (it glides on when you stop paddling)
 var _boat_left_t := 0.0   # just got out: don't sit down again before the authority hears
+var treading := false   # walking a treadwheel (Treadwheels; Block, question 100805 (a))
+var _tread_left_t := 0.0   # just stepped out: don't stand on the treads again before the authority hears
 var _boat_space := false  # Space was let go since sitting down (so the press that gets out is a new one)
 var _steer_sent := 0.0
 var _steer_t := 0.0
@@ -693,7 +695,9 @@ func _physics_process_step(delta: float) -> void:
 	var in_water := false
 	var boat := {} if flying else _boat_seat(delta)
 	boating = not boat.is_empty()
-	var ladder := {} if flying or boating else _ladder_hold(wish, delta)
+	var tread := {} if flying or boating else _tread_hold(delta)
+	treading = not tread.is_empty()
+	var ladder := {} if flying or boating or treading else _ladder_hold(wish, delta)
 	climbing = not ladder.is_empty()
 	if flying:
 		var vert := float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_CTRL))
@@ -703,6 +707,17 @@ func _physics_process_step(delta: float) -> void:
 		# Dugout canoes (Block, question 3531): W and S paddle, A and D turn, Space gets out.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
 		_step_boat(boat, input if keys else Vector2.ZERO, keys and Input.is_key_pressed(KEY_SPACE), delta)
+	elif treading:
+		# A treadwheel (Block, question 100805 (a)): you walk the treads in
+		# place while the wheel turns under you; Space steps out.
+		position = Treadwheels.seat_pos(tread)
+		velocity = Vector3.ZERO
+		on_floor = true
+		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep and Input.is_key_pressed(KEY_SPACE):
+			authority.request_tread(player_id, false)
+			_tread_left_t = 1.0
+			var out_dir := Vector3(0, 0, 1) if str(tread.get("axis", "x")) == "x" else Vector3(1, 0, 0)
+			position = (tread["pos"] as Vector3) + out_dir * 1.8 + Vector3(0, 0.05, 0)
 	elif climbing:
 		# Rope ladders (Block, question 1560): W up, S down, Space lets go.
 		var keys := Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED and not asleep
@@ -779,6 +794,14 @@ func _physics_process_step(delta: float) -> void:
 	var eye := (Canoes.eye_m(Canoes.riding(authority, player_id)) if boating else AnimalSenses.sneak_eye_m() if sneaking else EYE) * BodyBuild.reach_mult(authority, player_id)
 	camera.position.y = move_toward(camera.position.y, eye, delta * 3.0)
 	authority.update_player_position(player_id, position)
+
+
+## The treadwheel the player walks in this frame, or {} (Treadwheels).
+func _tread_hold(delta: float) -> Dictionary:
+	_tread_left_t = maxf(_tread_left_t - delta, 0.0)
+	if _tread_left_t > 0.0:
+		return {}
+	return Treadwheels.riding(authority, player_id)
 
 
 ## The canoe the player sits in this frame, or {} (Canoes). Sitting down
