@@ -121,7 +121,9 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - An order (`request_smith_order`, forwarded from co-op clients): a new copper tool for the metal it takes, or a worn or poor copper tool mended, paid for in goods on the trade window's balance bar (`Settlements.balance` with `work_h`), where goodwill counts as in any trade.
   Copper, tool and goods are taken together or not at all, and an ingot offered as payment can't also be the metal.
 - A cast piece is new and of the smith's own `quality`; mending brings the wear back to new and lifts every part poorer than that to it, never lowering a better one (`mended_piece`).
-  Only copper: bronze and iron are left alone.
+  Copper and arsenical copper (question 107904), never mixed; bronze and iron are left alone.
+  Arsenical tools are offered only to a player carrying arsenical ingots or bars, and the order's `key` names the metal.
+  The piece keeps the weighted share of arsenic of what was handed over, and its metal part is the smith's `quality` times `Arsenic.quality_mult` of that share, so badly mixed metal casts worse.
 - One order at a time for each player, kept on the band's record (`rec["orders"][pid]`) with the finished stack and the hour it is ready; E on the smith hands it over.
   If the smith or the whole band is gone when the player comes back (`SettlementGrowth`), the finished piece lies where the anvil stood and the shed stands empty (`leave_behind`, `rec["old_smithy"]`); it doesn't keep a new band from moving in.
 - Tests: `tests/smoke_smith.gd`.
