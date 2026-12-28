@@ -4,7 +4,7 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 
 ## Status
 
-- First draft on branch `claude/project-thread-msypmk` (pull request 1021); next step: full smoke shards, then ready.
+- First draft on main (pull request 1021); next step: a co-op playtest with PvP on, and questions 102103 and 102104.
 
 ## Plan
 
