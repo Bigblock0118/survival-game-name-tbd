@@ -15,6 +15,7 @@ extends RefCounted
 const DIR := "/trees/voxel/"
 const LOOKS := "res://data/voxel_trees.json"
 const META := "survival_voxel_trees"
+const PICTURES := "survival_voxel_tree_pictures"
 const PATTERNS := ["furrowed", "birch", "smooth"]
 const SHADER := "res://scripts/entities/voxel_tree.gdshader"
 const OPEN_SHADER := "res://scripts/entities/voxel_tree_open.gdshader"
@@ -97,6 +98,7 @@ static func material(path: String, part: String) -> ShaderMaterial:
 	mat.set_shader_parameter("tones", tones)
 	mat.set_shader_parameter("pattern", maxi(0, PATTERNS.find(String(c.get("pattern", "")))))
 	mat.shader = load(SHADER)
+	mat.set_shader_parameter("light_copy", bool(of.get("far", false)))
 	if part != "leaf":
 		var g := TreeGirth.shader_params(path, (of.get("model", {}) as Dictionary).get("girth", []))
 		for k in g:
@@ -113,6 +115,24 @@ static func material(path: String, part: String) -> ShaderMaterial:
 		mat.set_shader_parameter("leaf_turn", leaves["turn"])
 		mat.set_shader_parameter("spring_lift", SeasonLook.model_lift())
 	return mat
+
+
+## Load the far pictures of every voxel tree and keep them, behind the loading
+## screen: each kind's took 7 to 16 ms in the frame its first tree came into view
+## (EntityViews.prewarm_models).
+static func prewarm() -> void:
+	if Engine.has_meta(PICTURES):
+		return
+	var kept: Array[Texture2D] = []
+	for k in BlockTextures.model_keys():
+		if not (String(k).begins_with("tree.") and String(k).contains("~")):
+			continue
+		var imp: Dictionary = BlockTextures.model(String(k)).get("impostor", {})
+		for part in ["albedo", "normal", "bare"]:
+			if imp.has(part):
+				kept.append(load(String(imp[part])) as Texture2D)
+		LoadProgress.at(0.95)
+	Engine.set_meta(PICTURES, kept)
 
 
 ## The low trunk's points as drawn with this girth path (a cut's outline).
