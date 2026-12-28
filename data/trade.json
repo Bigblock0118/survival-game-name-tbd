@@ -12,7 +12,7 @@
     "map_sign": "Band camp"
   },
   "band": {
-    "_doc": "A Stone Age band: people (count from [lo, hi]) with a name and a role each; 'goods' is what they hold to trade at the start of each season (count from [lo, hi], chance to have it at all), 'copper_goods' joins it once any player has smelted copper (traders passing through; walking traders come later).",
+    "_doc": "A Stone Age band: people (count from [lo, hi]) with a name and a role each; 'goods' is what they hold to trade at the start of each season (count from [lo, hi], chance to have it at all), 'copper_goods' joins it once any player has smelted copper (traders passing through; walking traders come later). Peas and lentils are ready field seed (Block, 2026-12-28: camps sell it as a shortcut past taming the wild ones).",
     "name_parts": [["Al", "Ber", "Cal", "Dun", "El", "Far", "Gar", "Hol", "Is", "Kor", "Lun", "Mor", "Nar", "Os", "Ral", "Sel", "Tor", "Ul", "Ver", "Wen"], ["a", "en", "o", "ik", "an", "u", "ir", "el", "as", "un", "eth", "i"]],
     "people": [3, 5],
     "roles": ["hunter", "fisher", "gatherer", "toolmaker", "elder"],
@@ -33,7 +33,9 @@
       {"item": "bone_needle", "count": [1, 2], "chance": 0.5},
       {"item": "spear_point", "count": [1, 2], "chance": 0.5},
       {"item": "salt", "count": [2, 6], "chance": 0.4},
-      {"item": "beeswax", "count": [1, 4], "chance": 0.3}
+      {"item": "beeswax", "count": [1, 4], "chance": 0.3},
+      {"item": "peas", "count": [6, 18], "chance": 0.45},
+      {"item": "lentils", "count": [6, 18], "chance": 0.45}
     ],
     "copper_goods": [
       {"item": "copper_awl", "count": [1, 1], "chance": 0.8},
@@ -58,7 +60,7 @@
     "meat_raw": ["food", 0.5], "meat_cooked": ["food", 0.6], "meat_dried": ["food", 1.2], "meat_smoked": ["food", 1.4],
     "raspberries": ["food", 0.2], "blackberries": ["food", 0.2], "berries_dried": ["food", 0.4],
     "acorns": ["food", 0.15], "acorn_meal": ["food", 0.5], "cattail_flour": ["food", 0.6],
-    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "emmer_grain": ["food", 0.5], "domestic_barley_grain": ["food", 0.5], "grain_flour": ["food", 0.6],
+    "einkorn_grain": ["food", 0.4], "barley_grain": ["food", 0.4], "emmer_grain": ["food", 0.5], "domestic_barley_grain": ["food", 0.5], "grain_flour": ["food", 0.6], "wild_peas": ["food", 0.3], "peas": ["food", 0.4], "wild_lentils": ["food", 0.3], "lentils": ["food", 0.4],
     "honeycomb": ["food", 1.5], "bird_egg": ["food", 0.3], "tallow": ["food", 0.8], "young_cheese": ["food", 1.5], "hard_cheese": ["food", 2.5],
     "salt": ["salt", 1.5],
     "hare_pelt": ["hides", 0.6], "fox_pelt": ["hides", 1.2], "lynx_pelt": ["hides", 2.6], "wolf_pelt": ["hides", 2.0], "beaver_pelt": ["hides", 2.0], "otter_pelt": ["hides", 2.4], "seal_skin": ["hides", 2.2], "walrus_hide": ["hides", 3.0],

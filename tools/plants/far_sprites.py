@@ -44,7 +44,7 @@ YAW = 24.0         # degrees the model is turned before it is drawn
 SEEN = 0.66        # VoxelItems.SEEN
 FRAME_M = 0.6      # the sprite quad's own size in metres (EntityViews._cross_quads)
 FAR_ART = "data/far_art.json"
-MODEL_FILES = ["assets/models/voxel_plants.json", "assets/models/voxel_scenes.json"]
+MODEL_FILES = ["assets/models/voxel_plants.json", "assets/models/voxel_scenes.json", "assets/models/voxel_plants_pulses.json"]
 # The face shades (top, the two sides turned toward and away from the light).
 SHADE_TOP = 1.0
 SHADE_A = 0.86
@@ -140,9 +140,15 @@ def sprite_jobs(species_filter=None):
     """[(png path, model key)] for every plant sprite that has a voxel model."""
     with open("data/textures.json") as fh:
         t = json.load(fh)
+    entities = dict(t["entities"])
+    if os.path.isdir("data/textures"):   # per-feature parts (DataParts)
+        for name in sorted(os.listdir("data/textures")):
+            if name.endswith(".json"):
+                with open(os.path.join("data/textures", name)) as fh:
+                    entities.update(json.load(fh).get("entities", {}))
     models = load_models()
     jobs = []
-    for key, files in t["entities"].items():
+    for key, files in entities.items():
         if not key.startswith("plant.") or isinstance(files, str):
             continue
         sp_stage = key[len("plant."):]
