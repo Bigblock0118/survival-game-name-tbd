@@ -2,7 +2,8 @@ extends RefCounted
 ## Smoke checks for bog iron (Block, 2026-12-27, "Its own bog iron ore" on a
 ## card; Kyle's question 3105 (a); docs/roadmap/iron-ore-and-slate.md): in some
 ## of a fen's bare peat hollows a block of bog iron lies under the three blocks
-## of peat, dug like hard earth into loose nodules, collected as bog iron.
+## of peat, a hard crust that a bronze pick breaks into loose nodules, collected
+## as bog iron.
 ## Found by tests/step_finder.gd.
 
 
@@ -12,8 +13,8 @@ static func run(t) -> void:
 	var loose := BlockRegistry.id("loose_bog_iron")
 	var peat := BlockRegistry.id("peat")
 	t.check(bog > 0 and loose > 0, "bog iron and loose bog iron are blocks")
-	t.check(VoxelDefs.breaks_to(bog) == loose and VoxelDefs.harvest_class(bog) == VoxelDefs.harvest_class(peat),
-		"bog iron is dug like the peat over it, into loose bog iron")
+	t.check(VoxelDefs.breaks_to(bog) == loose and VoxelDefs.harvest_class(bog) == VoxelDefs.CLASS_STONE and IronGate.is_ore(bog),
+		"bog iron is a hard crust broken with a bronze pick into loose bog iron (Block, 2026-12-28, question 107101)")
 	t.check(ItemDefs.places_cell("bog_iron_ore") == loose and str(GameData.item("bog_iron_ore").get("category", "")) == "bulk",
 		"loose bog iron is collected as the bog iron item, a bulk ore")
 	t.check(str(GameData.item("bog_iron_ore").get("material", "")) == "bog_iron" and not GameData.material("bog_iron").is_empty(),

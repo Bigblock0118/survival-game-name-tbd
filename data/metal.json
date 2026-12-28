@@ -130,9 +130,9 @@
 		"anneal_s": 2.0
 	},
 
-	"_whetting_about": "Whetting bronze edges (Block, question 3466 (a): a sandstone whetstone held in the off hand restores a bronze tool's edge with a small quality loss; copper keeps its anneal-and-hammer re-edge; Whetting). With a whetstone in the off hand and a worn tool whose metal is one of materials in the main hand, right-click at nothing: after seconds the tool's wear is back to full, its quality drops q_loss points (never below min_q), and the whetstone wears stone_wear. Copper is too soft to take a whetted edge and is refused with a pointer to re-edging.",
+	"_whetting_about": "Whetting bronze and iron edges (Block, question 3466 (a) for bronze; iron added with the full iron tool set, 2026-12-28: a sandstone whetstone held in the off hand restores the tool's edge with a small quality loss; copper keeps its anneal-and-hammer re-edge; Whetting). With a whetstone in the off hand and a worn tool whose metal is one of materials in the main hand, right-click at nothing: after seconds the tool's wear is back to full, its quality drops q_loss points (never below min_q), and the whetstone wears stone_wear. Copper is too soft to take a whetted edge and is refused with a pointer to re-edging.",
 	"whetting": {
-		"materials": ["bronze"],
+		"materials": ["bronze", "wrought_iron"],
 		"seconds": 3.0,
 		"q_loss": 1.0,
 		"min_q": 5.0,
@@ -161,6 +161,8 @@
 		"stone_items": ["stone_block"], "brick_items": ["brick_block"], "courses": 3, "tuyere_item": "tuyere", "hood_blocks": 2,
 		"work_m": 2.2, "trip_m": 2.2, "clear_m": 0.5, "clear_h": 2.6
 	},
+	"_iron_gate_about": "Iron needs bronze first (IronGate; Block, on cards, 2026-12-28, question 107101). ores: the blocks (and their half blocks) that break only under a pick whose head is one of metals; The bloom recipes name the same metals in their stages' tool_metals.",
+	"iron_gate": {"ores": ["hematite_ore", "limonite_ore", "bog_iron"], "pick": "copper_pick", "metals": ["bronze", "wrought_iron"]},
 	"_iron_heat_about": "A hot iron piece's heat (IronHeat; Block, question 99804 (a)). Every turn of a heating stage, or an empty hand on a hammering stage (back into the fire), brings the piece share of the way to the forge's heat; each hammer blow takes blow_c off it, and it cools toward the air over cool_tau_h game hours (about a minute of play from yellow to red). Blows below work_c each add a flaw, and a turn in the fire that leaves it over burn_c burns it; the finished piece loses flaw_q quality points a flaw and burn_q a burn (never below 1). The iron anvil takes iron_anvil_blows more of a stage's hits a blow (question 99803 (a)). First draft numbers.",
 	"iron_heat": {"share": 0.45, "blow_c": 40.0, "cool_tau_h": 0.5, "work_c": 850.0, "burn_c": 1350.0, "flaw_q": 2.0, "burn_q": 4.0, "iron_anvil_blows": 1},
 	"_roasting_about": "Roasting iron ore (OreRoasting; Block, question 98703 (a): roasting helps but isn't needed): ore right-clicked onto a fire pit with no bloomery on it sits in the fire (up to max pieces); each piece roasts after roast_h game hours of the fire burning (embers count embers_mult) into the item it maps to in items, and E rakes the roasted pieces out.",

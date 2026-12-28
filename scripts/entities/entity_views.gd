@@ -615,6 +615,8 @@ func _process_step(delta: float) -> void:
 			n.rotation.z = lerp_angle(n.rotation.z, float(ride["roll"]), minf(1.0, delta * 8.0))
 		elif str(e.get("type", "")) == "animal":
 			to.y += SeaWaves.lift_of(e)   # sea animals ride the waves, so a trough leaves none in the air
+		elif e.has("ox") and world != null and Carts.is_cart(e):
+			to.y = Carts.drawn_y(world, e)   # heaved over a step, not jumping up it
 		if e.has("rider") and to.distance_to(cam_at) < 2.5:
 			n.position = to   # the canoe you sit in stays under you, not eased behind (Canoes)
 			var own: Variant = _own_boat_heading(e, id) if canoe else null
@@ -2317,6 +2319,9 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	if HandWorkModels.handles(e):
 		_hand_work_mesh(e, root, col)
 		return
+	if HandMoves.applies(e):
+		_hand_move_mesh(e, root)
+		return
 	if r.is_empty() or r["kind"] != "pattern":
 		_assembly_parts(e, root)
 		if _stock_model(e["src"], root, int(e.get("id", 0))):
@@ -2336,6 +2341,16 @@ func _workpiece_mesh(e: Dictionary, root: Node3D, mat: StandardMaterial3D) -> vo
 	# was struck off lying round it (WorkpieceModels).
 	var mi := MeshInstance3D.new()
 	mi.mesh = WorkpieceModels.mesh(e)
+	root.add_child(mi)
+
+
+## A piece worked by hand moves (HandMoves; question 109101): drawn as it is
+## now, each place worked so far changed.
+func _hand_move_mesh(e: Dictionary, root: Node3D) -> void:
+	var at := HandMoveModels.place(e).basis
+	var mi := MeshInstance3D.new()
+	mi.mesh = HandMoveModels.mesh(e)
+	mi.basis = at
 	root.add_child(mi)
 
 

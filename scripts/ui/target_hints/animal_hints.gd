@@ -27,6 +27,8 @@ static func animal(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 			b.acts.append(["E", "Tie it up here" if int(e.get("led", -1)) == c.pid else "Lead it", true])
 			if khi == Leading.YOKE and Cattle.is_line(e) and not Leading.has_yoke(e):
 				b.acts.append(["RMB", "Put the yoke on it", Leading.refusal(e, khi) == ""])
+			elif khi == Packs.SADDLE and Cattle.is_line(e) and not Packs.has_saddle(e):
+				b.acts.append(["RMB", "Put the pack saddle on it", Leading.refusal(e, khi) == ""])
 		elif khi == Leading.HALTER and Leading.can_lead(e):
 			b.acts.append(["RMB", "Put the halter on it", Leading.refusal(e, khi) == ""])
 		elif Husbandry.live_item(e["species"], Husbandry.is_young(e)) != "":

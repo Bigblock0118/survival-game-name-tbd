@@ -244,6 +244,10 @@ static func look_key(e: Dictionary) -> String:
 	if Cattle.is_line(e):
 		var g := Cattle.gear_of(e)
 		key += "|%d|%s%s%s" % [Cattle.coat_of(e) if Cattle.is_cattle(e) else -1, g["halter"], g["yoke"], g["pulling"]]
+		if g["saddle"]:
+			key += "|saddle"
+			for st in g["cargo"]:
+				key += "|" + str((st as Dictionary).get("item", ""))
 	return key
 
 

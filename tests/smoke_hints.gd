@@ -452,11 +452,12 @@ static func _goals(t) -> void:
 	g.observe(_f({"bark_container": 1, "snare": 1}, {"dressed": true}))
 	t.check(str(g.current()[0][0]) == "Fire a clay pot", "a water vessel, a snare and warm clothes tick off three goals, and the goals go on toward copper")
 	g.observe(_f({"clay_pot": 1, "native_copper": 1, "charcoal": 6}))
-	t.check(g.current().size() == 3 and str(g.current()[0][0]) == "Cast a copper tool" and str(g.current()[1][0]) == "Find tin on a granite moor",
-		"a pot, copper and charcoal tick off three copper goals, and the tin goals follow")
+	t.check(g.current().size() == 3 and str(g.current()[0][0]) == "Cast a copper tool" and str(g.current()[1][0]) == "Raise a timber house with a copper chisel"
+		and str(g.current()[2][0]) == "Find tin on a granite moor",
+		"a pot, copper and charcoal tick off three copper goals, and the timber house and tin goals follow")
 	g.observe(_f({"cast_axe_head": 1}))
-	t.check(str(g.current()[0][0]) == "Find tin on a granite moor" and str(g.current()[2][0]) == "Cast a bronze tool", "a first casting leaves the bronze goals")
-	g.observe(_f({"tin_cake": 1}, {"bronze": true}))
+	t.check(str(g.current()[0][0]) == "Raise a timber house with a copper chisel" and str(g.current()[1][0]) == "Find tin on a granite moor", "a first casting leaves the timber house and the bronze goals")
+	g.observe(_f({"tin_cake": 1}, {"bronze": true, "timber_house": true}))
 	t.check(g.current().size() == 2 and str(g.current()[0][0]) == "Pull an iron bloom" and str(g.current()[1][0]) == "Forge an iron bar or tool",
 		"tin, a furnace smelt and a bronze casting leave the iron goals")
 	g.observe(_f({"iron_bloom": 1}, {"iron": true}))

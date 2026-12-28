@@ -523,7 +523,7 @@ static func burn_block(a: GameAuthority, b: Vector3i) -> void:
 		else:
 			Shapes._remove_one(a, b)
 	elif Beams.is_run_state(s):
-		Beams._remove_run(a, b, Beams.id_at(world, b))
+		BeamBrackets.after_burn(a, b, Beams._remove_run(a, b, Beams.id_at(world, b)))
 	else:
 		Shapes._remove(a, b)
 
