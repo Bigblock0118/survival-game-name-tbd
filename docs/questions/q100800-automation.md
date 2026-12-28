@@ -20,6 +20,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 100804. **Should a line be able to sort things?**
       Options: (a) **a sorting gate on a chute, set to one item by right-clicking that item onto it**: that item goes one way, everything else the other; (b) **no sorting for now**: a machine refuses what it can't work and it waits in the hopper; (c) **sorting later, with iron**.
       Recommended: (a): without it one mixed store can't feed two machines, and it is one small piece.
+      **Answered by Block (2026-12-28, on a card): (a), a sorting gate on a chute ("Sorting gate on a chute"): set to one item by right-clicking that item onto it, that item goes one way and everything else the other.**
 100805. **Which new ways of making power should come?**
       Options: (a) **a treadwheel now, a horse whim once draft animals can be tamed**: a person walking in a big wheel turns a shaft anywhere, slower than a stream mill and tiring; (b) **the treadwheel only**; (c) **neither for now**: power only from water and wind.
       Recommended: (a): power away from streams makes machines worth building on any camp, and the whim waits for husbandry's draft animals.

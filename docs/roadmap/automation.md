@@ -25,6 +25,7 @@ Nothing here is decided yet: the parts below are a proposal, and the choices are
 
 - **Chute:** a sloping plank trough; things put in its top slide to its foot, one chute into the next.
 - **Hopper:** a funnel box that holds a few stacks and lets them down into whatever stands under its spout: a machine's hopper, a chute, a basket or box.
+- **Sorting gate (decided: Block, question 100804 (a), 2026-12-28):** a gate on a chute, set to one item by right-clicking that item onto it: that item goes one way, everything else the other.
 - **Machine outlets:** a machine with a chute, hopper or set-down store at its outlet side drops what it makes into it instead of keeping it for E.
 - **Belt conveyor:** a powered leather or cloth belt over wooden rollers that carries things level or up a gentle slope.
 - **Bucket elevator:** a powered chain or belt of small buckets that lifts things straight up between floors.
