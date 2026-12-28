@@ -242,7 +242,10 @@ What a probe of main found (2026-12-28, not committed):
   The timber house's three framed walls (pull request 1074) take their wood too: the frame, braces and pegs are recoloured and the daub filling stays.
   Not yet: item icons, ground models and held models by wood, other wooden parts (doors, beams, posts, ladders), and a different grain pattern per wood.
   Checks: `tests/smoke_wood_blocks.gd`.
-- **Varied-house test: first results on main (pull request 1147; the options are questions 114701 and 114702, open).**
+- **Varied-house test and its fixes, on main (pull request 1147; questions 114701 and 114702, answered by Block 2026-12-28 and built).**
+  Block's answer to the results (2026-12-28): "Those notes need to be used to improve the building system. Realism is a main goal, but we still want creative building and freedom."
+  Built: a crafted block may sit past what holds it by a reach that depends on the material (wood and planks two blocks, stone and brick one; question 114701, "Reach two blocks"), and the room check ignores a porch or overhang outside the walls (question 114702); see `docs/design/early-building.md` and `tests/smoke_house_varied.gd`.
+  The list below is what the test found before those fixes.
   Each house was built through the real placing rules (`request_place`, one block at a time, in any order a player could use), on main after pull request 1124.
   Pictures: `previews/varied-houses/` (earth and mixed, beams and thatch, refused stone).
   What worked:
