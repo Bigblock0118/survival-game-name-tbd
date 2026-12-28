@@ -745,6 +745,7 @@ func tick(delta: float) -> void:
 		FrameTimes.add(Animals.FT_SPAWN, ta)   # the F10 animals line in parts (Block, question 1920)
 		Animals.step_all(self, delta)
 		Strandings.step(self)   # now and then a dead whale on a beach (sea animals)
+		WildFliers.finds(self)   # and a half-eaten deer with ravens over it
 		HarpoonLines.tick(self)   # lines whose animal died or was let go
 	t = FrameTimes.lap("tick: animals", t)
 	if people:

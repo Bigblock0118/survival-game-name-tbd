@@ -395,6 +395,7 @@ static func validate(mo: Dictionary, errors: Array[String]) -> void:
 			errors.append("motions.json: by_kind has unknown kind '%s'" % k)
 	if not motions.has(str(mo.get("default", ""))):
 		errors.append("motions.json: default names no motion")
+	PeopleLife.validate(mo.get("camp_life", {}), errors)
 	var st: Dictionary = mo.get("stances", {})
 	for key in ["gait", "idle", "sit", "crouch", "swim"]:
 		if not st.has(key):

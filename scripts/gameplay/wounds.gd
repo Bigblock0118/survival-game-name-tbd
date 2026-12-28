@@ -97,7 +97,7 @@ static func _trail(a: GameAuthority, e: Dictionary, gap_m: float, rate: float) -
 		return
 	var last: Vector3 = e.get("drop_at", e["pos"])
 	if last.distance_to(e["pos"]) >= gap_m:
-		drop(a, e["pos"], rate)
+		drop(a, WildFliers.foot(e), rate)   # under a bird in the air or a climber
 		e["drop_at"] = e["pos"]
 
 

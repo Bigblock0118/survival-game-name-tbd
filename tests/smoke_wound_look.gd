@@ -38,6 +38,11 @@ static func run(t) -> void:
 	rig._process_step(1.0)
 	t.check(rig.flinch_amount() == 0.0 and is_zero_approx(rig.rotation.z), "then stands again")
 	t.check(rig.legs[rig.limp_leg].rotation.x > 0.3, "with the hurt leg held up")
+	rig.climbing = true
+	rig.rotation.x = -PI * 0.5
+	rig.flinch(1.0)
+	rig._process_step(0.1)
+	t.check(rig.rotation.x < -1.2, "one up a trunk stays head up as it reels")
 	node.free()
 
 	t.check(AimCue.gap(0.0, 1.0) > AimCue.gap(1.0, 1.0), "the ticks close as the draw comes back")

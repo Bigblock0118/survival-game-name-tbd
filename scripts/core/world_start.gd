@@ -241,6 +241,9 @@ static func panels(m: Node) -> void:
 	inv_panel.setup(authority, player)
 	inv_panel.guide_requested.connect(m._guide_from_inventory)
 	inv_panel.play_requested.connect(m._close_panels)
+	var join_cue := JoinCue.new()   # R joins what is held with a carried part
+	hud.add_child(join_cue)
+	join_cue.setup(hud, authority, player)
 	var debug_menu := DebugMenu.new()
 	m.debug_menu = debug_menu
 	hud.add_child(debug_menu)
@@ -269,7 +272,8 @@ static func panels(m: Node) -> void:
 	MaterialAdvice.warm()   # the crosshair's best-material lines, built now and not on the first look (the Low walk check's 340 ms frame)
 	guide_panel.journal_text = func() -> String: return Journal.page_text(m.authority, m.local_pid, m.hints.reached)
 	guide_panel.tech_text = func() -> String: return TechTree.page_text(m.authority, m.local_pid)
-	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid)}
+	guide_panel.tech_state = func() -> Dictionary: return {"known": TechTree.known(m.authority, m.local_pid), "made": TechTree.made_set(m.authority, m.local_pid), "seed": m.world.world_seed}
+	hud.pin_box.source = func() -> Dictionary: return TechPin.view(TechTree.known(m.authority, m.local_pid), m.world.world_seed)
 	# E on a workpiece: the short list by the crosshair (Block, question 780).
 	var craft_picker := CraftPicker.new()
 	m.craft_picker = craft_picker
