@@ -44,3 +44,17 @@ static func limit_processors(n: int) -> void:
 ## half a second, and the frame with it; the frame hitches pass, 2026-12-19).
 static func background_count() -> int:
 	return clampi(processors() - 2, 1, count())
+
+
+## Threads for a batch of chunk columns filled ahead of the player while
+## playing (`VoxelWorld.prefill_start`): one fewer than the pool has, so the
+## chunk meshes of the columns already in keep coming while a batch runs
+## (the land loading pass, asked for by Kyle, 2026-12-28).
+static func fill_count() -> int:
+	return maxi(1, count() - 1)
+
+
+## Threads the chunk mesher keeps busy while playing: all but one of the
+## machine's (the main thread needs a core too), at most `count()`.
+static func mesh_count() -> int:
+	return clampi(processors() - 1, 1, count())
