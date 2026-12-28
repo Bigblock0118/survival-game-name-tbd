@@ -176,7 +176,12 @@ static func water_spot(a: GameAuthority, x: float, z: float, min_depth: float) -
 	var p := Vector3(x, 0, z)
 	if not _in_world(a, p):
 		return null
-	var bed := a.world.ground_height_at(x, z, float(a.world.size_blocks.y) - 1.0)
+	var from_y := float(a.world.size_blocks.y) - 1.0
+	# The sea's bed from the generator's height where it still lies so
+	# (FishHabits.sea_bed), not by looking down through the whole sea.
+	var bed := FishHabits.sea_bed(a.world, x, z, from_y) if Sea.at(a.world, floori(x), floori(z)) else -1.0
+	if bed < 0.0:
+		bed = a.world.ground_height_at(x, z, from_y)
 	var top := bed
 	while _water_at(a, Vector3(x, top + 0.25, z)) and top < bed + 8.0:
 		top += 0.5
