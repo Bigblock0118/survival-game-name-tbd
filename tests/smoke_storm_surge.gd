@@ -155,8 +155,97 @@ static func run(t) -> void:
 		if w.get_micro(land.x * 2, base + j, land.y * 2) == VoxelDefs.WATER:
 			behind += 1
 	t.check(behind == 0, "water laid round a player who walked inland drains away behind them")
+	_on_the_move(t, a, w, Vector2(shore.x, shore.y), toward)
 	StormSurge.force(NAN)
 	c["player_reach_m"] = reach
+
+
+## A player on the move (Kyle, 2026-12-26: long straight walls of raised
+## water out at sea, the squares laid behind him as he flew along a coast in
+## a storm): a walk cut short starts again from the sea, the water behind
+## drains while the next walk is still going, and it counts as the surge's
+## for as long as any of it is left.
+static func _on_the_move(t, a: GameAuthority, w: VoxelWorld, shore: Vector2, toward: Vector2) -> void:
+	var c := StormSurge.cfg()
+	var p1 := shore - toward * 30.0
+	var p2 := shore - toward * 62.0
+	for q in [p1, p2]:
+		w.prefill(w.columns_near(Vector3(q.x, 0.0, q.y), 48.0))
+	var c1 := Vector2i(floori(p1.x), floori(p1.y))
+	var c2 := Vector2i(floori(p2.x), floori(p2.y))
+	var open := StormSurge._kind(w, c1.x, c1.y) == 1 and StormSurge._kind(w, c2.x, c2.y) == 1
+	t.check(open, "the test sea is open water 30 m and 62 m out from the shore")
+	if not open:
+		return
+	# Out to the first place, the walk done: water stands there.
+	a.players[1]["pos"] = Vector3(p1.x, Basins.SEA_LEVEL + 1.0, p1.y)
+	a.clock.hours += 1.0
+	_walk(a)
+	var r := int(c["player_reach_m"])
+	var old_cols: Array[Vector2i] = []
+	for dz in range(-r, r + 1, 4):
+		for dx in range(-r, r + 1, 4):
+			var col := c1 + Vector2i(dx, dz)
+			if (absi(col.x - c2.x) > r + 9 or absi(col.y - c2.y) > r + 9) and _cells(w, col) > 0:
+				old_cols.append(col)
+	t.check(old_cols.size() > 8 and StormSurge.up(w), "the surge's water stands round a player out at sea (%d columns looked at)" % old_cols.size())
+	# A step towards the second place, its walk cut short after the sea's part.
+	a.players[1]["pos"] = Vector3(lerpf(p1.x, p2.x, 0.5), Basins.SEA_LEVEL + 1.0, lerpf(p1.y, p2.y, 0.5))
+	a.clock.hours += float(c["update_h"]) + 0.01
+	var cut := false
+	for i in 4000:
+		StormSurge.step(a)
+		var st: Dictionary = a.surge.get(1, {})
+		if int(st.get("i", -1)) < 0:
+			break
+		if int(st.get("phase", 0)) >= 1:
+			cut = true
+			break
+	t.check(cut, "a walk can be caught part way, after the sea's columns")
+	# On to the second place before it is done.
+	a.players[1]["pos"] = Vector3(p2.x, Basins.SEA_LEVEL + 1.0, p2.y)
+	a.clock.hours += float(c["update_h"]) + 0.01
+	var before := 0
+	for col in old_cols:
+		before += 1 if _cells(w, col) > 0 else 0
+	var drained_busy := false
+	for i in 400:
+		StormSurge.step(a)
+		if int((a.surge.get(1, {}) as Dictionary).get("i", -1)) < 0:
+			break
+		var now := 0
+		for col in old_cols:
+			now += 1 if _cells(w, col) > 0 else 0
+		if now < before:
+			drained_busy = true
+			break
+	t.check(drained_busy, "the water behind a moving player drains while the next walk is still going")
+	# While any of it is left it is the surge's water, whatever the lift round the players says.
+	var was_on := {}
+	for pid in w.surge_spots:
+		was_on[pid] = w.surge_spots[pid]["on"]
+		w.surge_spots[pid]["on"] = false
+	t.check(w.surge_laid and StormSurge.up(w), "water waiting to be drained still counts as the surge's, so it is drawn level and not as walls")
+	for pid in was_on:
+		w.surge_spots[pid]["on"] = was_on[pid]
+	_walk(a)
+	t.check(_cells(w, c2) >= 2, "a walk that follows one cut short still raises the sea round the player (%d cells)" % _cells(w, c2))
+	var behind := 0
+	for col in old_cols:
+		behind += 1 if _cells(w, col) > 0 else 0
+	t.check(behind == 0, "and nothing is left standing where they were (%d columns)" % behind)
+	StormSurge.force(0.0)
+	_walk(a)
+	t.check(_cells(w, c2) == 0 and not w.surge_laid and not StormSurge.up(w), "with the storm over and all of it drained, no surge is up")
+
+
+## The surge's water cells over the sea's top in block column `col`.
+static func _cells(w: VoxelWorld, col: Vector2i) -> int:
+	var n := 0
+	for j in range(1, int(StormSurge.cfg()["max_cells"]) + 1):
+		if w.get_micro(col.x * 2, StormSurge.base_cell() + j, col.y * 2) == VoxelDefs.WATER:
+			n += 1
+	return n
 
 
 ## Step the surge until every walk and drain is done.
