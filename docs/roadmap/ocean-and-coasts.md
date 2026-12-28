@@ -159,3 +159,12 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
 - Waves on the deep sea (Kyle, 2026-12-23): first draft on main (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
   Next step: Kyle looks at the bigger storm sea (2026-12-26) on his PC, then checks questions 3802 to 3805 (`docs/questions/q3800-sea-waves.md`).
+
+## Under water (asked for by Kyle, 2026-12-28)
+
+- **Under water has to look like you are under water (asked for by Kyle, 2026-12-28: "under water needs to look like you are under water").**
+  Before, the view with your head under was the same clear air as above, with a dark lid for the surface.
+  First draft on main (pull request 1049): murky water by kind and depth, the surface seen from below, light rippling over the bed, shafts of sun, drifting specks and bubbles, in rivers, ponds and the sea alike (`docs/design/underwater-view.md`).
+  After the first pictures Kyle asked for murky water in lakes and ponds, blue water in the ocean, and a look of their own for rivers "with flowing water"; built that way.
+  Tried on his graphics card and approved (Kyle, 2026-12-28: "under water looks good").
+  How far you see and how fast it darkens are tuning numbers, question 104901.
