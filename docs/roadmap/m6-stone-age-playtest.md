@@ -43,6 +43,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 - **Current M6 assessment (Block, 2026-12-22):** survival rough (unclear what to do or why suffering, and repetitive gathering/maintenance), building rough, multiplayer working in co-op testing.
   The concrete survival priorities are early camp storage and fire maintenance: [combined early storage](storage-and-carrying.md) (started by Codex, taken over by Claude Code at Block's request, 2026-12-22) and [fire upkeep and feedback](m6-early-game-easing.md) (first draft on main, PR 495).
   Existing hints and goals are first drafts, not evidence that progression is understood; observe whether players can understand the next action and cause of suffering without developer coaching.
+  The tip wording on the loading screen, death screen and tips box was rewritten in plain sentences (asked for by Block, 2026-12-28: "most of the text in the tips screens arent worded right"; first draft on main).
   Keep the building follow-up in [building simplification](building-simplification.md) and use co-op to verify the survival fixes.
   Proposed playtest checkpoint: by the first night the players can organize their gathered stock and maintain a fire while making meaningful progress, without excessive repetitive clicks.
   The existing night-3 milestone success criteria remain unchanged.

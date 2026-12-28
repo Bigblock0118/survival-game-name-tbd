@@ -38,6 +38,8 @@ var _tech_panel: TechTreePanel   # the drawn tech tree, shown in place of the pa
 var _tech_list := false          # the tech tree page shows its list instead of the drawing
 var _wide := false               # the page column is as wide as it gets (the drawn tree)
 var _refit_waiting := false      # a second fit_screen is due next frame (_refit_next_frame)
+var _left: VBoxContainer         # the tabs and the page list, out of the way of the drawn tree
+var _nav: HBoxContainer          # the previous and next page buttons
 var _tab := "guides"   # the tab whose chapters the list shows (GuideBook.tabs)
 var _hits := {}   # GuideBook.find for the search box's text ("for")
 ## The player's journal page (Block's progression aid 4), set by main:
@@ -106,7 +108,7 @@ func setup() -> void:
 	title.add_theme_color_override("font_color", UiStyle.INK_HEAD)
 	top.add_child(title)
 	var hint := Label.new()
-	hint.text = "G or Esc closes  ·  Ctrl+F or / searches  ·  click a link to follow it"
+	KeyBinds.label(hint, "G or Esc closes  ·  Ctrl+F or / searches  ·  click a link to follow it")
 	hint.add_theme_color_override("font_color", UiStyle.INK_DIM)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(hint)
@@ -150,6 +152,7 @@ func setup() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 4)
 	cols.add_child(left)
+	_left = left
 	# Tabs over the list (Block, 2026-12-25: "We need 3-4 chapter tabs, such as
 	# guides, mechanics, blocks and items"), each showing its own chapters.
 	_tabs = TabBar.new()
@@ -205,6 +208,7 @@ func setup() -> void:
 	right.add_child(_preview)
 	var nav := HBoxContainer.new()
 	right.add_child(nav)
+	_nav = nav
 	_prev_btn = Button.new()
 	_prev_btn.focus_mode = Control.FOCUS_NONE
 	_prev_btn.clip_text = true
@@ -495,7 +499,15 @@ func _show_text() -> void:
 	var tree_on := _page == TECH and tech_text.is_valid() and tech_state.is_valid() and not _tech_list
 	_text.visible = not tree_on
 	_tech_panel.visible = tree_on
-	if tree_on != _wide:
+	# The drawn tree takes the whole book (Block, 2026-12-28: it "needs a lot
+	# more polishing"): the page list comes back for a search, or with Contents.
+	var list_on := not tree_on or searching()
+	var relay := list_on != _left.visible
+	_left.visible = list_on
+	_crumb.visible = not tree_on
+	_nav.visible = not tree_on
+	_page_title.visible = not tree_on
+	if tree_on != _wide or relay:
 		_wide = tree_on
 		if visible:
 			fit_screen()
@@ -514,7 +526,9 @@ func _show_text() -> void:
 		return
 	var body := GuideBook.text(_page, _full)
 	# keys as the pad's buttons while it is in use
-	body = _with_contents(PadPrompts.words(body), PadPrompts.words(GuideBook.summary(_page)))
+	if PadPrompts.active() or not _page in KeyBinds.PAD_PAGES:
+		body = PadPrompts.words(body)
+	body = _with_contents(body, PadPrompts.words(GuideBook.summary(_page)))
 	_text.text = GuideBook.highlight(body, str(_found_now()["query"])) if searching() else body
 
 
@@ -821,7 +835,7 @@ func fit_screen() -> void:
 	var want := (vp * SCREEN_SHARE).floor()
 	var list_w := clampf(want.x * LIST_SHARE, LIST_MIN, LIST_MAX)
 	_tree.custom_minimum_size.x = list_w
-	var room := want.x - list_w - 90.0   # the binding, page margins and column gap
+	var room := want.x - (list_w if _left.visible else 0.0) - 90.0   # the binding, page margins and column gap
 	_right.custom_minimum_size.x = maxf(PAGE_MIN, room if _wide else minf(room, READ_WIDTH * TextSize.factor()))
 	size = Vector2.ZERO
 	var least := get_combined_minimum_size()

@@ -24,7 +24,8 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
 - A record moves on only when looked at: when its people come out near a player, on E and on a trade (`Settlements.catch_up`).
   A new season since the last catch-up gives the band that season's goods (`season_goods`, from the seed, the site and the season number: each entry of `band.goods` with its chance and count range, some only in some seasons); of what players brought it, food and fuel (`camp.used_kinds`) have been used up and it keeps `camp.keep_share` (half, rounded up) of everything else beside the new goods (Block, question 3421; `Settlements.kept_at_turn`).
   The record's `brought` counts by item what players brought (`Settlements.trade` adds to it), so only players' goods are kept, never the band's own last-season goods; what is kept stays in `brought`, so it halves again at the next turn.
-- Copper: once any player's journal holds a key starting with one of `band.copper_journal` (smelted or cast copper picked up, a copper thing made) or a player carries an item starting with one of `band.copper_carried`, `copper` is set for good and `band.copper_goods` join each season's goods (a stand-in for walking traders, question 3424).
+- Copper: bands have none of their own; it comes with the walking traders (Block, question 3424; see below).
+  `Settlements.copper_known` turns true for good once any player's journal holds a key starting with one of `band.copper_journal` (smelted or cast copper picked up, a copper thing made) or a player carries an item starting with one of `band.copper_carried`, and the traders set out then.
 
 ## Worth, need and goodwill
 
@@ -92,6 +93,38 @@ Numbers are in `data/trade.json`, including `night.from` and `night.to` for band
   While angry the band does not mend its camp itself, so it is the player's to put right.
 - **Mending (question 3422):** when a band's people come out, before they appear, the band puts back every missing piece of its lean-tos where nothing else stands, and the leaf beds, in columns already made (`Settlements.mend`), at most `camp.mend_per_season` times a season (`mend_season`, `mends` in the record), so a camp can't be stripped for thatch and posts again and again (Block, question 3425).
   Mended pieces are player-edit blocks (kept in saves), not generator output.
+
+## Walking traders (`Traders`, `scripts/gameplay/traders.gd`)
+
+- Asked for by Block (2026-12-28: "traders bring copper and salt"); the plan is `docs/roadmap/traders-and-smiths.md`, the numbers are `data/trade.json` "traders" (question 107004, as built until a playtest).
+- One trader walks a round of `block_regions` by `block_regions` neighbouring regions and stops `stay_days` at each region's band camp, there from `arrive_h` to `leave_h` hours into the stop.
+  Where a trader is follows from the world seed and the clock alone (`Traders.stop`), so nothing ticks far from players and every machine agrees; a region with no band camp, or one whose band has moved away (`SettlementGrowth`), is an empty stop.
+- A trader is an entity of type `trader` with a person's fields, drawn by `PeopleViews`, made only when a player is near the camp: walking in from up to `from_m` away when the stop has just begun, already in camp when it began a while ago, and walking out when it ends (`leaving`: no trade then).
+  A walk is one straight line, so it goes only as far as nearly level dry ground reaches (`Traders._edge`).
+- The pack and each player's standing are a record like a band's in `a.settlements["traders"]`, saved and sent to clients with the bands'; the trade window, prices and goodwill are the bands' own (`Settlements.trades`, `record_of_person`).
+  A new round brings a fresh pack; what players traded in has been traded on.
+- A band's people say when the trader comes by or leaves, on E (`Settlements.says`, the one place where a person tells a player news).
+- Tests: `tests/smoke_traders.gd`.
+
+## The copper smith (`Smithies`, `scripts/gameplay/smithies.gd`; `SmithySites`, `scripts/world/smithy_sites.gd`)
+
+- Asked for by Block (2026-12-28: "a smith casts and mends your tools"; questions 107001 to 107003); the plan is `docs/roadmap/traders-and-smiths.md`, the numbers are `data/trade.json` "smith" (question 107005, as built until a playtest).
+- A band has a smith when one of its people has the role `smith`.
+  The first one is chosen once copper is known (`settle_first`): the nearest known camp `from_m` away from the player who had the copper, asked again as more land is made while none is that far.
+  Later ones come with settlement growth, whose specialists include a smith.
+  Other camps' people say where the first smith works (`Smithies.news`, through `Settlements.says`).
+- The smith joins and the smithy goes up between two visits, just before the people come out (`ready_camp`): a thatched shed of the lean-tos' own pieces, open at the front, its thatch coming down over the posts with no gap under the eaves, with a furnace and bellows before it, a stone anvil and a basket of charcoal.
+  `SmithySites.find_place` picks the flattest ground to one side of the fire and takes none with more than a block of slope, water, trees, or anything a player built or set down; with no room the smith works by the fire and looks again next visit.
+  The record keeps only where it stands (`rec["smithy"]`: `o`, `r`, `f`); its pieces, spots and things follow from that.
+- Taking a piece of the shed down is theft like a lean-to's, and the band puts missing pieces back at most once a season.
+  The furnace, bellows, anvil and basket carry `smithy` (the band's id) and can't be used, lifted or taken while the smith is there (`hands_off`); once the smith has moved on they are anyone's.
+- An order (`request_smith_order`, forwarded from co-op clients): a new copper tool for the metal it takes, or a worn or poor copper tool mended, paid for in goods on the trade window's balance bar (`Settlements.balance` with `work_h`), where goodwill counts as in any trade.
+  Copper, tool and goods are taken together or not at all, and an ingot offered as payment can't also be the metal.
+- A cast piece is new and of the smith's own `quality`; mending brings the wear back to new and lifts every part poorer than that to it, never lowering a better one (`mended_piece`).
+  Only copper: bronze and iron are left alone.
+- One order at a time for each player, kept on the band's record (`rec["orders"][pid]`) with the finished stack and the hour it is ready; E on the smith hands it over.
+  If the smith or the whole band is gone when the player comes back (`SettlementGrowth`), the finished piece lies where the anvil stood and the shed stands empty (`leave_behind`, `rec["old_smithy"]`); it doesn't keep a new band from moving in.
+- Tests: `tests/smoke_smith.gd`.
 
 ## Registry
 

@@ -98,3 +98,33 @@ Open questions 1140 to 1149 (`docs/questions/q1140-early-building.md`).
 
 - `GameData._validate_item` checks the item keys these systems read, so a renamed block fails at startup instead of making the use do nothing in play (added in the 2026-12-21 bug check): `dry_stone` names a block; each `finish` entry's `onto` and `makes` name blocks and `per_block` is at least 1; `tamp` has `power` and `swing` above 0; `lop` has a `tools` list and `per_tree` of at least 1.
   `bed_rest` (bough beds) is not checked yet.
+
+## The quickest first house (round 3 of simpler building, Block, 2026-12-28)
+
+- A wooden spade cuts `sod_block` (grass) and `dirt_block` (dirt) in about eight seconds each (`ToolDefs.CUT_YIELD`).
+  They place like any block and stay where they are put, so a ring two high with a roof over it, and a doorway, is a Solid shelter with no recipe; the guide page `earth_house` says so.
+- An item's `place_hint` (sod, dirt and the whole wall blocks) is added to its right-click line: "Place the sod block (a ring two high with a roof on top makes a hut)".
+  `PlaceGhost` adds it for shapes and `ItemHints.rmb_place` for the rest.
+- A whole wall block aimed at air with nothing below says "needs a wall, a post or solid ground under it. To roof a gap, lay a hewn beam across it first." (`Shapes.plan`).
+- Checks: `tests/smoke_earth_house.gd`.
+
+## Rough parts from gathered materials (Block, question 105601, 2026-12-28)
+
+- The rough log block is three raw timbers laid together in the hands (hold R, no tool).
+  It seals, covers and holds a roof, keeps little heat in (0.3), and is drawn as nine stepped round logs so the wall has grooves.
+- The brush wall is six boughs laid together in the hands, with no stakes or sticks.
+  It still holds a light roof (boughs, thatch or bark).
+
+## Wood on building blocks (Block, 2026-12-28)
+
+- The log block, rough log block, plank block, plank floor and wooden stairs have a `wood` property in `data/blocks.json`: "plain" first, then one value per wood in `data/materials.json`.
+  A world saved before it names the type alone, which `BlockRegistry.id_of_saved` reads as the plain state, so old saves load and look as they did.
+- `Shapes.place` takes the wood from the stack (`Shapes.wood_of`: its first part's material) and `Shapes.with_wood` picks the state; the stack, with its wood, stays in the block's data and comes back on take-down.
+  Generated camps and ruins lay plain pieces.
+- Looks are data, in `data/textures/wood_blocks.json`: `wood_colours` (a seasoned plank of each wood) and `wood_looks` groups (plank, hewn log, rough log) that name neutral grain pictures (`tools/items/wood_block_art.py` makes them from the approved art) and a shade per face.
+  `BlockTextures._wood_looks` writes a tint per face into the mesh table (stride 9) and `ChunkMesher._col` multiplies it into the vertex colour, so the mesher still reads nothing but its snapshot.
+  A rough log's side is the tree's own bark picture (`bark_<wood>`), drawn untinted; hazel and willow have none yet and take a darkened grain.
+- The timber house's framed walls have the property too, but their frame is wood and their filling is daub, so a tint would colour both: each wood has its own strip of recoloured tiles (`wood_frame_<wood>.png`, 7 tiles; `tools/items/wood_frame_art.py` finds the frame by the geometry the faces were drawn with and writes `data/textures/wood_frames.json`), drawn untinted (`faces_by_wood`, `strip#tile`).
+- Code and data that name one of these blocks look it up by type (`BlockRegistry.type_name`, `state_of`), never `BlockRegistry.id("plank_block")`, which is -1 now that the state is `plank_block[wood=plain]` (the ox cart's road list and `smoke_carts` were changed for this).
+- A new wooden block type gets the property and a group; its other states need no change.
+- Checks: `tests/smoke_wood_blocks.gd`.

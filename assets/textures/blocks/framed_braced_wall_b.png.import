@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cfnk8f37qyl4d"
+path="res://.godot/imported/framed_braced_wall_b.png-503716b6faa0c653b42e04f1826abee2.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/framed_braced_wall_b.png"
+dest_files=["res://.godot/imported/framed_braced_wall_b.png-503716b6faa0c653b42e04f1826abee2.image"]
+
+[params]
+

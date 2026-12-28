@@ -3272,7 +3272,10 @@ func _hold_last(tool: String) -> void:
 	if tool == ToolDefs.HAND:
 		inv["hotbar"][last] = null
 	else:
-		var st := Quality.make_stack(tool)
+		# "copper_hammer:bronze" is the copper hammer cast in bronze.
+		var metal := tool.get_slice(":", 1) if tool.contains(":") else ""
+		var st := Quality.make_stack(tool.get_slice(":", 0)) if metal == "" \
+			else Quality.make_stack(tool.get_slice(":", 0), 1, [{"material": metal, "condition": "work_hardened", "q": 50.0}])
 		st["q"] = 50.0
 		Durability.init(st)
 		inv["hotbar"][last] = st

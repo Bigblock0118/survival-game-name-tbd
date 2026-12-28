@@ -140,6 +140,7 @@ static func throw(a: GameAuthority, pid: int, dir: Vector3, roll := -1.0) -> Dic
 	if not a._rate_ok(pid, swing_seconds(tool_id, q)):
 		return {"ok": false, "reason": "rate"}
 	var res := _fly(a, pid, dir, roll, tool_id, damage(tool_id, "throw", q), "throw")
+	res["thrown"] = ItemDefs.look_id(st)   # what is seen to fly (ThrownViews)
 	if on_line:
 		# A harpoon on a line stays in the hand: fast in what it struck, or
 		# hauled back after a miss (HarpoonLines; Kyle, 2026-12-24).
