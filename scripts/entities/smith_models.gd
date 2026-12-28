@@ -295,7 +295,7 @@ static func cell_at(e: Dictionary, origin: Vector3, dir: Vector3) -> int:
 		b.position.z -= grow
 		b.size.z += grow * 2.0
 		var ends := AIM_PAD if i == 0 or i == shape.size() - 1 else 0.0
-		b = AABB(b.position - Vector3(ends, 0.0, AIM_PAD), b.size + Vector3(ends * 2.0, AIM_PAD, AIM_PAD * 2.0))
+		b = AABB(b.position - Vector3(ends, 0.0, AIM_PAD), b.size + Vector3(ends * 2.0, 0.0, AIM_PAD * 2.0))   # not upward: a slanting look would land nearer than it points
 		var h = b.intersects_ray(o, d)
 		if h == null:
 			continue

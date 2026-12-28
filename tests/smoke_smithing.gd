@@ -356,6 +356,21 @@ static func _look(t, a: GameAuthority, anvil: int) -> void:
 			hit[SmithShape.zone_of(c)] = true
 			hit["p%d" % SmithShape.part_of(c)] = true
 	t.check(hit.has(SmithShape.MIDDLE) and hit.has(SmithShape.TIP) and hit.has("p0") and hit.has("p3"), "aiming along the bar finds its parts and tips (%s)" % str(hit.keys()))
+	# From where a player stands, the place looked at is the place struck: both
+	# side edges, the middle and the tips, whichever side of the anvil.
+	var wrong := []
+	var hw := SmithModels.half_w((Smithing.state_of(e)["shape"] as Array)[1])
+	var xf := SmithModels.place(e)
+	var top := SmithModels.thick((Smithing.state_of(e)["shape"] as Array)[1])
+	for turn in 4:
+		var eye := p + Basis(Vector3.UP, float(turn) * PI * 0.5) * Vector3(0.1, 1.1, 0.95)
+		for zz: Array in [[0.85, SmithShape.SIDE], [0.3, SmithShape.MIDDLE], [0.0, SmithShape.MIDDLE], [-0.3, SmithShape.MIDDLE], [-0.85, SmithShape.SIDE]]:
+			var spot: Vector3 = xf * Vector3(-0.05, top, hw * float(zz[0]))
+			var look := (spot - eye).normalized()
+			var c := SmithModels.cell_at(e, eye, look)
+			if c < 0 or SmithShape.part_of(c) != 1 or SmithShape.zone_of(c) != int(zz[1]) or int(a.entities.raycast(eye, look, 5.0).get("id", -1)) != wid:
+				wrong.append([turn, zz[0], c])
+	t.check(wrong.is_empty(), "looking at a side edge or the middle from any side strikes that place (%s)" % str(wrong))
 	var ln := SmithModels.goal_lines(e)
 	t.check(not (ln["want"] as PackedVector3Array).is_empty(), "the goal's outline is drawn round it")
 	var n := SmithModels.node(e, 4)
