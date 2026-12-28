@@ -212,3 +212,31 @@ Mockups for the three options: `previews/building-round-2/` in the project folde
 - **Open idea, not decided (suggested by the coordinator, 2026-12-27): a ladder leaned up a wall from the ground.**
   The wooden ladder now hangs down from a ledge like the rope ladder; one stood on the ground and leant against a wall would need its own placing rule (a lean angle, what holds its foot and top).
   Nobody has chosen it, and it was not in option B; it stays here until Block or Kyle ask for it.
+
+## 6. Round 3: understandable first, then free (Block, 2026-12-28)
+
+Block's words: "building mechanics need to be more easily understood, and they need to allow a large amount of player creativity and still function", and "i have done very little with the building because it's hard to know what you need when most other games you can just pick up blocks and make house".
+So the order is the first house from what a player can pick up in the first day or two, then a test of varied houses (L-shape, two storeys, round hut, overhang, mixed materials, odd roofs).
+Block picked option C on a card ("A, then test varied houses first") and then wrote "optionb a + parts?", read as option A plus rough direct parts, with the varied-house test after.
+
+What a probe of main found (2026-12-28, not committed):
+- A ring of sod or dirt blocks two high with a roof of the same, cut with a wooden spade, is already a Solid shelter, with no recipe and no door (a doorway counts as an opening; `openings_max` is 3).
+  Nothing in the tips or the guide said so.
+  The first-night tip sent players to brush walls: for a 2 m room about 60 boughs, 16 stakes, 32 sticks and eight wall crafts, and boughs could not rest on them.
+- Cut-stone, log and plank blocks cannot roof even a 1 m gap on their own ("needs solid ground or a post under it"), while earth blocks float anywhere.
+- Cut-stone blocks refuse to place on tall grass.
+
+### Round 3 progress
+
+- **The quickest first house (part A): first draft on main once pull request 1056 merges.**
+  A guide page `earth_house`, first in the building chapter; a crafted block aimed at a gap says to lay a hewn beam across; a building block's right-click line says what it is for (`place_hint` in its item).
+  The start tip and shelter hints are written in pull request 1051 (agreed between the two threads): sod or dirt blocks first, brush walls and a bough roof second.
+  Checks: `tests/smoke_earth_house.gd`.
+- **Rough direct parts (option B's "parts"; decided by Block, question 105601: both): first draft on main once pull request 1056 merges (Block approved the rough log look, 2026-12-28: "that looks better we can go with that").**
+  The rough log block: three raw timbers laid together in the hands, no tool, bark on; a whole block that seals and holds a roof but keeps little heat in (0.3, against 0.55 for the hewn log block).
+  Its shape `rough_log_stack` is nine stepped round logs along x, so the wall shows grooves and bulging logs instead of a flat face (Block: "they look to flat").
+  The brush wall is now six boughs laid together in the hands, with no stakes or sticks, and still holds a bough roof.
+  Checks: `tests/smoke_rough_parts.gd`.
+- **Varied-house test: not started.**
+  L-shape, two storeys, round hut, overhang, mixed materials and odd roofs, each tried on main, with a picture of every house that worked or failed and a list of the rules that got in the way.
+- Open: whether earth blocks should keep floating anywhere (question 105602).

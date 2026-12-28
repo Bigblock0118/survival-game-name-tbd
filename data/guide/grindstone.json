@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide page for the grindstones (automation step 3; Block, questions 100807 (a), 101906 and 101917, 2026-12-28). Keep it in step with Grindstones and data/survival.json power grindstone.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "grindstones",
+					"title": "Grindstones",
+					"text": [
+						"A grindstone is a sandstone wheel turning over a trough of water. Hold a worn edge to it and it grinds the edge keen again, faster than a whetstone and taking less off the tool.",
+						"[b]The treadle grindstone.[/b] Peck a sandstone slab round into a {item:treadle_grindstone|treadle grindstone} ({recipe:treadle_grindstone}) and set it down on level ground. Select the worn tool, aim at the stone and hold right click: your foot works the treadle and the stone grinds the edge a stroke at a time until it is keen. It needs no mill and no one else.",
+						"[b]The powered grindstone.[/b] With copper tools you can build a heavier {item:grindstone|powered grindstone} ({recipe:grindstone}) with a leather belt up from a shaft stub at one side. Set it down beside a shaft and it turns its stub to the shaft; a mill, windmill or treadwheel then turns the stone, and it grinds faster than the treadle, faster still the more power reaches it. It stands still while its drive is still.",
+						"[b]What it grinds.[/b] Ground stone axes and adzes, and bronze and iron edges. Copper is too soft for it: re-edge copper with a hammer as before. A knapped flint or chert edge would only be blunted on the wheel, so knap a fresh one instead.",
+						"Nothing on a grindstone wears out, and nothing feeds it: grinding stays in your hands."
+					]
+				}
+			]
+		}
+	]
+}

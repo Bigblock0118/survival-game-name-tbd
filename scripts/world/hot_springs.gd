@@ -26,6 +26,7 @@ const BURN_SHARE := 0.8            # the burning part of a patch, share of its r
 const SINTER_M := 4.0              # sinter crust round the pool, metres from its edge
 const SINTER_WOBBLE := 1.4         # how far the crust's edge wanders, metres
 const SULPHUR_WOBBLE := 0.9        # how far a vent patch's edge wanders, metres
+const RAGGED_M := 0.9              # column by column, how far an edge is pushed in or out (grain), metres
 const WARM_M := 6.0                # snow melts and ice never forms this far from the pool's edge
 const POOL_DEPTH := [0.12, 0.38]   # how deep into the field (Geology.volcanic) the pool may lie
 const VENT_DEPTH := [0.2, 0.5]     # and the vents (soil stays whole there: Geology.THIN_FROM)
@@ -206,8 +207,16 @@ static func is_hot(p: Vector4) -> bool:
 
 ## Is the ground at (x, z) sinter crust, `d` metres from the pool's edge?
 ## Its edge wanders with `wob` (a noise, -1 to 1).
-static func sinter(d: float, wob: float) -> bool:
-	return d >= -0.5 and d < SINTER_M + wob * SINTER_WOBBLE
+static func sinter(d: float, wob: float, grain := 0.0) -> bool:
+	return d >= -0.5 and d - grain * RAGGED_M < SINTER_M + wob * SINTER_WOBBLE
+
+
+## A fixed pseudo-random number from -1 to 1 for block column (x, z): the grain
+## that frays the edge of the crusts column by column, so they don't end in a
+## clean line of block edges (Block, 2026-12-28). Static: workers call it.
+static func grain(x: int, z: int) -> float:
+	var h := fposmod(sin(float(x) * 12.9898 + float(z) * 78.233) * 43758.5453, 1.0)
+	return h * 2.0 - 1.0
 
 
 ## Metres from (x, z) to the nearest vent patch's edge (negative inside);
@@ -216,14 +225,16 @@ static func vent_dist(g: PackedFloat32Array, x: float, z: float) -> float:
 	var best := INF
 	var i := HEAD
 	while i + STRIDE <= g.size():
-		best = minf(best, Vector2(x + 0.5 - g[i], z + 0.5 - g[i + 1]).length() - g[i + 2])
+		var d := Vector2(x + 0.5 - g[i], z + 0.5 - g[i + 1])
+		# The patch is its round vent with lobes out to the sides (never less than the circle).
+		best = minf(best, d.length() - maxf(g[i + 2], lobed(g[i], g[i + 1], g[i + 2], atan2(d.y, d.x))))
 		i += STRIDE
 	return best
 
 
 ## Is the ground at (x, z) sulphur crust, `d` metres from a vent patch's edge?
-static func sulphur(d: float, wob: float) -> bool:
-	return d < SULPHUR_WOBBLE * wob
+static func sulphur(d: float, wob: float, grain := 0.0) -> bool:
+	return d - grain * RAGGED_M < SULPHUR_WOBBLE * wob
 
 
 ## The group whose pool, ring or vents hold block column (x, z), or empty.

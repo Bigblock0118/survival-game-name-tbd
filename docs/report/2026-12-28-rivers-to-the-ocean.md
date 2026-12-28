@@ -27,4 +27,4 @@ The other sea steps now make their world at a stretch of open, sandy coast (`tes
 
 ## Save version
 
-110: the same seed makes other land, seas and rivers, so old worlds are refused.
+111: the same seed makes other land, seas and rivers, so old worlds are refused.
