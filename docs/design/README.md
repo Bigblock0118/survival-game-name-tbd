@@ -67,6 +67,7 @@ Systems, one file each:
 - [HUD, field guide, player model and equipment](hud-and-equipment.md): HUD meters and badges, hurt flash and hit-direction marks (`HitMarks`), field guide, item uses, player model, wear slots, belts, pouches.
 - [Herding goats and sheep with drive fences](herding.md): drive fences turn goats and sheep, pits take them alive, a closed pen keeps a driven herd (`Herding`).
 - [Husbandry: young animals, pens, manure, milk and wool](husbandry.md): young animals, live traps, kept animals, pens, manure, carrying, milk, wool, dogs that follow or stay to guard, growl at danger, go off hungry and defend you (`Dogs`).
+- [Cattle from aurochs](cattle.md): kept aurochs that are fed by hand and bred grow tamer each generation until they are cattle, and give milk (`Cattle`).
 - [Hot springs and steaming ground](hot-springs.md): warm pools in the volcanic fields to soak in, never freezing and shedding snow, pale sinter ground round them, yellow sulphur vents that burn, steam plumes seen from far off (`HotSprings`, `SteamViews`).
 - [Inventory, off-hand and carrying](inventory.md): hotbar, back container, wear slots, off-hand, the map slot kept on death (`map:0`), stack sizes, stick bundles (`Bundles`), weight, setting things down on the ground and picking piles up, one or all (`GroundSpots`).
 - [Jimbo debuff (a playtest joke)](jimbo-debuff.md): the F6 switch, off by default and saved with the world, that holds back every player with "jimbo" in their name, the host's switch in co-op (`Jimbo`).

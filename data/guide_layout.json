@@ -250,7 +250,7 @@
 			"id": "farming",
 			"title": "Farming and keeping animals",
 			"tab": "guides",
-			"about": "Fields, grain from sowing to bread, and goats and sheep for milk and wool.",
+			"about": "Fields, grain from sowing to bread, and goats, sheep and cattle for milk and wool.",
 			"takes": [],
 			"pages": [
 				"farming",
@@ -259,6 +259,7 @@
 				"threshing",
 				"clay_oven",
 				"husbandry",
+				"cattle",
 				"dogs",
 				"dairy"
 			]
@@ -622,6 +623,7 @@
 		"threshing": "Beating grain free of its stalks and tossing it in the wind.",
 		"clay_oven": "Sourdough from any flour, and baking it in a domed clay oven.",
 		"husbandry": "Catching young animals, carrying them, keeping goats and sheep, and manure.",
+		"cattle": "Turning wild aurochs into cattle: catching, feeding, breeding tamer calves, and cow milk.",
 		"dogs": "Raising a wolf pup into a dog, telling it to follow or stay, its warnings, fights and feeding.",
 		"dairy": "Milk souring, curds and whey, and pressing and aging cheese.",
 		"panning": "Panning stream gravel for copper grains, and reading their colour.",

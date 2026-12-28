@@ -187,6 +187,9 @@ static func lives_here(a: GameAuthority, species: String, pos: Vector3) -> bool:
 		return Animals.in_waters(a, species, pos.x, pos.z)   # sea kinds in a trap set at sea only
 	if hab == "any":
 		return true
+	var biome: Variant = Animals.spec(species).get("biome", "")
+	if str(biome) != "" and not Animals.in_biome(biome, Wind.biome_at(a.world, pos.x, pos.z)):
+		return false   # the aurochs falls into pits in its wildwood only
 	var trees := a.entities.near(pos, 6.0, "tree").size()
 	if hab == "open":
 		return trees == 0
@@ -313,7 +316,7 @@ static func arms_from(angs: Array[float], dc: Dictionary) -> int:
 
 
 ## A pit's catch chances with its drive fences: two arms meeting at it
-## raise the species they turn by pit_mult, and goats and sheep ("only_driven",
+## raise the species they turn by pit_mult, and goats, sheep and aurochs ("only_driven",
 ## Block's question 421) are caught only then.
 static func driven_catch(catch: Dictionary, arms: int) -> Dictionary:
 	var dc: Dictionary = GameData.animals_cfg("drive_fences")
