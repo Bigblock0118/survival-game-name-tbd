@@ -7,8 +7,8 @@ See "Open questions" in `ROADMAP.md` for the rules.
      (a) A grey ore (fahlore) in place of part of the green ore in some copper veins, charged in the crucible with green ore (built).
      (b) Grey ore in veins of its own, far enough off to be a separate find.
      (c) No new ore: some copper deposits give hard copper, told by a garlic smell at the fire.
-107902. **Do the fumes of the grey ore make a player ill?** Asked of Block on a card, 2026-12-28.
-     (a) Only when it is smelted under a roof; in the open the smell is a warning and no more (recommended).
+107902. **Do the fumes of the grey ore make a player ill?** **Answered by Block on a card, 2026-12-28: (a).**
+     (a) Only when it is smelted under a roof; in the open the smell is a warning and no more (built).
      (b) Also outdoors for anyone standing close over the fire for long.
      (c) No illness, the garlic smell only.
 107903. **Does arsenical copper count as bronze where iron needs bronze** (question 107101, pull request 1071)?
