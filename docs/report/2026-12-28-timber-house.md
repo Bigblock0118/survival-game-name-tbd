@@ -8,4 +8,5 @@ Design: [timber house](../design/timber-house.md).
 - Nothing that could be made before is locked (Block, 2026-12-28): plank floors and doors are unchanged, except that a door hung on strap hinges is now marked.
 - A door hung on strap hinges before this change has no mark and doesn't count.
 - New step `smoke_timber_house`.
+- Also fixed: a thatch or slate roof on any whole wall block piece (log, plank, framed and the other wall blocks) showed a gap under its edges, because the mesher only filled it over full cube blocks (it did so on main too).
 - No save version change: new block and item names only.

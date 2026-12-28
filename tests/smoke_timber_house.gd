@@ -8,6 +8,7 @@ extends RefCounted
 static func run(t) -> void:
 	print("-- timber house (framed walls, plank floor, hinged door)")
 	_data(t)
+	_eaves(t)
 	var site: Vector3i = t._find_flat_site(170, 300)
 	t.check(site != Vector3i(-1, -1, -1), "found a flat site for the timber house")
 	if site == Vector3i(-1, -1, -1):
@@ -46,6 +47,33 @@ static func _data(t) -> void:
 				flagged += 1
 	t.check(flagged > 0, "a plank door can be hung on strap hinges")
 	t.check(ProgressGoals.GOALS.any(func(g) -> bool: return str(g[0]) == "timber_house"), "the goals list a timber house")
+
+
+## A roof piece on a whole wall block draws the wall on up to its slab, as on
+## a stone block: the eave strip and two gable wedges, 6 more triangles.
+static func _eaves(t) -> void:
+	var w: VoxelWorld = t.world
+	var site: Vector3i = t._find_flat_site(190, 300)
+	var b := site + Vector3i(0, 4, 0)
+	while (b.y & 15) == 0:
+		b.y += 1
+	var below := b + Vector3i(0, -1, 0)
+	for y in range(b.y - 2, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	var cc := Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)
+	var roof := BlockRegistry.state_of("thatch_roof", {"facing": "north", "pitch": "1_1", "part": "low", "frame": "none"})
+	var empty := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+	w.set_block(b.x, b.y, b.z, roof)
+	var roof_only := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+	for wall in ["framed_wall", "log_block"]:
+		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+		w.set_block(below.x, below.y, below.z, BlockRegistry.states_of_type(wall)[0])
+		var wall_only := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+		w.set_block(b.x, b.y, b.z, roof)
+		var both := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+		t.check(both - roof_only - wall_only + empty == 6, "a roof on a %s leaves no gap under the eave (%d extra triangles)" % [wall, both - roof_only - wall_only + empty])
+	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	w.set_block(below.x, below.y, below.z, VoxelDefs.AIR)
 
 
 ## Made in the hands: hewn beam in one, the other parts in the other.
