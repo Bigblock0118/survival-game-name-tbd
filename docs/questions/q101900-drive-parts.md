@@ -58,3 +58,5 @@ They are numbered here so the plan can point at them; what each decided is in `d
       **Answered by Block (2026-12-28, Gemini's questions): right-click tallow or linseed oil onto any drive piece to grease its whole joined run (or a machine) for a few game days, halving friction loss until it dries back.**
 101921. **Which heat stations should chutes and hoppers load and unload?**
       **Answered by Block (2026-12-28, Gemini's questions): kilns, bloomeries, shaft furnaces and forges: fuel and ore or clay in, cold finished goods out; lighting, bellows and heat tending and hot iron work stay hands-on.**
+101922. **Should mines flood? The iron-age chain pump only makes sense if they do.**
+      **Answered by Block (2026-12-28): "yes deep mines": deep mines flood, shallow ones don't; how deep, how fast and the cost on frames are worked out in the flooding slice.**

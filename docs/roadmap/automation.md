@@ -53,7 +53,7 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 ### Step 3: more machines, each the powered form of a hand job
 
 - **Decided:** all six, in this order, after moving things and the drive parts (Block, question 100807 (a), 2026-12-28).
-- **Decided:** the detailed design below, from Block's answers to Gemini's design questions (2026-12-28, questions 101906 to 101921 in `docs/questions/q101900-drive-parts.md`); the slices that build it are under "Step 3 slices".
+- **Decided:** the detailed design below, from Block's answers to Gemini's design questions (2026-12-28, questions 101906 to 101922 in `docs/questions/q101900-drive-parts.md`); the slices that build it are under "Step 3 slices".
 
 - **Grindstone:** a turning sandstone wheel that sharpens worn tools, faster than a whetstone.
   **Decided:** sharpening stays hands-on: hold a worn tool and hold E or right-click on the turning stone; no hopper sharpening; a hand-cranked or treadle grindstone comes before mills, and a powered one on a mill's drive with copper (Block, questions 101917 and 101906).
@@ -94,14 +94,15 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 6. **Water lifter (noria):** real water lifted in pulses, no perpetual loops.
 7. **Powered winch:** the hoist's drum, top lever and pull cord.
 8. **Overshot wheel:** on the bronze tier, fed from a dam's spill (question 1474 (b)).
-9. **Iron tier:** feeders for kilns, bloomeries, shaft furnaces and forges (fuel and charge in, cold goods out), and the deep-mine chain pump, which waits for mines that flood.
+9. **Deep mines flood:** groundwater seeps into deep mine workings (decided by Block, 2026-12-28: "yes deep mines"); how deep a working must be, how fast it fills, keeping it off the frame (event-driven, not ticking every cell) and what happens to mines already dug in old saves are worked out in this slice.
+10. **Iron tier:** feeders for kilns, bloomeries, shaft furnaces and forges (fuel and charge in, cold goods out), and the deep-mine chain pump that drains the flooded workings of slice 9.
 
 ### Where the answers meet what main has (Claude's reading, not Block's words, until Block has seen it)
 
 - **Grindstone and whetting:** Block's question 3466 lets only bronze be whetted, and copper is re-edged with a hammer; so the grindstone regrinds ground stone axes and adzes and whets bronze and iron, faster and with less quality lost than a whetstone, and copper stays on the hammer.
 - **Overshot wheel:** Block's question 1474 (b) said overshot wheels "now", fed only from a dam's spill, and it was never built; the newer answer (question 101906) puts it on the bronze tier, so it is built there, still fed from a dam's spill.
 - **Drive tiers:** copper pieces today carry more power than wood but lose the same to friction; question 101919 changes that mechanic on main, in slice 2.
-- **Water lifter and flooded mines:** mines do not flood today, so the noria lifts from streams, ponds and channels; whether mines should flood (for the iron chain pump) is new scope, and Block is asked first.
+- **Water lifter and flooded mines:** mines do not flood today, so the noria lifts from streams, ponds and channels; Block then decided that deep mines flood (slice 9), and the iron chain pump drains them.
 - **Chute-fed fires:** the feeders for kilns, bloomeries, shaft furnaces and forges come in the iron slice, as question 101906 lists them; whether kilns should be fed before iron is asked of Block.
 - **Fulling:** woven cloth whose yarn is wool already exists, and the fulling mill takes it.
 - **Treadwheel:** not in Block's list of ages; it stays a stone-age piece, as built in pull request 1019.
@@ -111,4 +112,4 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 - Every question (100801 to 100807, `docs/questions/q100800-automation.md`) answered by Block on cards (2026-12-28).
 - Step 1 (moving things): hoppers, chutes, the sorting gate, machine outlets, the belt conveyor and the bucket elevator, first draft on main (pull request 1008; `docs/design/chutes.md`, smoke step `smoke_chutes`), with their field guide page.
 - Step 2 (drive parts): crown gears, upright shafts, the flywheel, the full-bin trip, the leather drive belt and the treadwheel, first draft on main (pull request 1019; `docs/design/drive-parts.md`, smoke step `smoke_drive_parts`), with their field guide page.
-- Step 3 designed (Block, questions 101906 to 101921); not started; it comes as the slices above, each its own pull request with art previews first. The horse whim waits for draft animals.
+- Step 3 designed (Block, questions 101906 to 101922); not started; it comes as the slices above, each its own pull request with art previews first. The horse whim waits for draft animals.
