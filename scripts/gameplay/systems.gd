@@ -38,6 +38,7 @@ static func _list() -> Array:
 		Compost,
 		Mills,
 		DriveTrain,
+		Treadwheels,
 		Machines,
 		Chutes,
 		JuicePress,
