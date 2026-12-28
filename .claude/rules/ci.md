@@ -42,7 +42,7 @@ The gate itself (the smoke test, never merging a red check, the suite's steps, t
 - CI also boots the real game and presses its keys and buttons (`tests/boot_test.gd`, the `boot test` job; asked for by Block, 2026-12-28), about 5 minutes on a ready pull request.
   It has no required check of its own: the `smoke` check fails when it does.
 - **The fast tier (Block, 2026-12-28).** `godot --headless --path . -s res://tests/smoke_test.gd -- --fast` makes no world and runs only the steps in `tests/fast_steps.txt`, in under a minute.
-  The `fast tier` job runs it on draft pull requests (about 2 minutes with the checkout and import), the `smoke` check fails when it does, and the push hook in `.githooks/pre-push` runs it instead of the whole suite.
+  The `fast tier` job runs it on draft pull requests (about 70 s with the checkout and import), the `smoke` check fails when it does, and the push hook in `.githooks/pre-push` runs it instead of the whole suite.
   It catches only part of what the suite does (under a fifth of the checks), so it replaces nothing before a merge.
   A new step counts as slow: add it to the file only when it passes with `--fast` and takes a few seconds at most; `tests/smoke_step_list.gd` fails on a name there that is no step.
 - **Only shard 1 and a whole run make the test world twice (Block, 2026-12-28).** The second, single-threaded world shows that the generator is deterministic and takes about a minute; shards 2 to 4 and `--only` runs skip it, and shard 1 reuses it as its first fixture world.
