@@ -10,6 +10,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 106801. **Should peas and lentils need threshing like grain?** Built: they are picked already shelled, so what you gather is both the seed and the food.
       Options: (a) **keep them shelled** (recommended: grain already covers the threshing floor, and a second route to it adds chores without a new choice); (b) pods that are beaten on a threshing floor like ears.
+      Kept as (a) for now on the pick of the coordinating Claude session (2026-12-28). This is not a decision by Block or Kyle, and either can change it.
 
 106802. **Numbers.** Sow 3 seed a plot; a wild plot yields 6 and a field plot 10 before how well it grew; a pea harvest gives back 0.15 leaf strength and a lentil harvest 0.12; farm flax gives 6 stalks and 14 seed against wild flax's 4 and 10; camps have each seed (6 to 18) 45% of seasons; wild stands at density 0.035.
       Seed lines use grain's numbers (five good harvests).
