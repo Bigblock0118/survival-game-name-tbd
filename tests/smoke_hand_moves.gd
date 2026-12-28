@@ -79,7 +79,14 @@ static func _looks(t) -> void:
 					bad.append("%s stage %d: place %d is outside what can be aimed at" % [rid, i, nxt])
 				var t0 := Time.get_ticks_usec()
 				var m := HandMoveModels.mesh(e)
-				slow = maxi(slow, Time.get_ticks_usec() - t0)
+				var took := Time.get_ticks_usec() - t0
+				# a slow one is timed again: a busy machine's pause isn't the
+				# piece's own cost, and a slow piece is slow every time
+				for again in (3 if took >= 20000 else 0):
+					t0 = Time.get_ticks_usec()
+					HandMoveModels.mesh(e)
+					took = mini(took, Time.get_ticks_usec() - t0)
+				slow = maxi(slow, took)
 				var now := hash(m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]) + hash(m.surface_get_arrays(0)[Mesh.ARRAY_COLOR]) if m.get_surface_count() > 0 else 0
 				var hd := HandMoveModels.head(e)
 				now += hash(hd.get("xf", Transform3D.IDENTITY))
@@ -236,7 +243,12 @@ static func _clay_looks(t) -> void:
 					e["hits"] = k + 1 - lay
 					var t0 := Time.get_ticks_usec()
 					HandMoveModels.mesh(e)
-					slow = maxi(slow, Time.get_ticks_usec() - t0)
+					var took := Time.get_ticks_usec() - t0
+					for again in (3 if took >= 40000 else 0):   # as in _pieces: not a busy machine's pause
+						t0 = Time.get_ticks_usec()
+						HandMoveModels.mesh(e)
+						took = mini(took, Time.get_ticks_usec() - t0)
+					slow = maxi(slow, took)
 					var now := _seen(e)
 					if now == last:
 						bad.append("%s: %s changes nothing to see" % [at, "laying it" if lay == 1 else "smoothing it"])

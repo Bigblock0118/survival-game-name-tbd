@@ -103,6 +103,11 @@ static func hidden(e: Dictionary, hours: float) -> bool:
 	if e.get("type", "") != "plant":
 		return false
 	var pd := GameData.plant(str(e.get("species", "")))
+	# Spring carpets (the wildwood's wild leek) die back in mid summer until spring.
+	# Only stands marked spring_only: the valley's own leeks stay all year.
+	if bool(e.get("spring_only", false)) and pd.has("hidden_months") and not Climate.is_fixed():
+		if PlantGrowth.in_months(Calendar.month(hours), pd["hidden_months"]):
+			return true
 	if not pd.has("hidden_stage"):
 		return false
 	return PlantGrowth.stage(e, hours) == str(pd["hidden_stage"])
