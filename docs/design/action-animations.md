@@ -32,6 +32,15 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   `ActionMotions.unturn` takes the pack's turn ("fp_turn", 90 degrees for chop) back out of the baked keys, fading it in with how far the pack has turned, so the chop still starts and ends at rest and mid-swing the axe sits exactly where the pack swings it.
   A new axe-like tool whose head isn't forward at rest gets an "fp_head_turn" entry.
 
+- A blow lands when the tool does (Block, 2026-12-28: tool swings felt weightless; first draft on main, pull request 1152; `HitFeel`, `scripts/player/hit_feel.gd`, numbers in `data/motions.json` "impact_feel").
+  A swing's sounds and chips wait for the motion's "impact" instead of firing at the click (`ActionFeedback.on_swing`; a co-op host's answer joins the swing in `answer`, another player's blow is timed to their body by `later`).
+  A hand move on a piece, a fire or bow drill and a grindstone answer at once, since the piece changes as the hand passes or there is no blow.
+  On solid contact, never a miss, the held tool stops for "stop_ms" and the view dips and rolls by "dip_deg" and "roll_deg" and springs back; the aim leaves the dip out (`Player.look_dir`).
+  A soft swoosh sounds as the tool comes down.
+  Hand-made motions marked "snap" (strike, till, stab) speed up into the blow; baked motions keep the motion pack's timing.
+  The world still changes at the click: the authority has already answered, so a finished cell or tree goes then.
+  A new motion that strikes sets "impact" at its contact and, unless "default" suits it, a row in "impact_feel"; one with no blow needs a row of zeros.
+
 - Throwing by hand (Block, 2026-12-28: "spear throwing needs animation"; before it, the spear vanished from the hand on the click and was never seen to fly).
   Right click with a throwing stick or spear draws the arm back (`ThrowWindup`, `scripts/player/throw_windup.gd`), it waits there while the button is held, and it goes when the button is let go, so a quick click draws back and throws in one.
   `request_throw` is sent at the moment it leaves the hand, aimed where you look then; the throw's own rules are unchanged (`Hunting.throw`).
