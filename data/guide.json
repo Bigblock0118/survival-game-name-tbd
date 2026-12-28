@@ -91,7 +91,7 @@
 					"title": "Options and sound",
 					"text": [
 						"Open Options from the start screen or press Esc while playing. Press F1 for controls.",
-						"[b]Sound[/b] lets you adjust footsteps, animals, ambient sounds and music separately. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
+						"[b]Sound[/b] has separate sliders for footsteps, animals, ambient sounds and music, plus a [b]Wind volume[/b] slider. Turn on sound captions in [b]Accessibility[/b], where you can also change units, text size and mouse sensitivity.",
 						"For a smoother view, try a lower [b]Graphics[/b] preset. Press Apply or leave Options to see the change. Under [b]Gameplay[/b] you can change how often the game saves and turn first-day tips on or off."
 					]
 				},
@@ -125,8 +125,8 @@
 						"[b]Above the hotbar:[/b] what you're holding and what it's for. 1-8 or the mouse wheel changes it. Beside the hotbar are your off-hand, your back container and any tools hanging from your belt (see {entry:hands_belt|hands, belt and pouch}).",
 						"[b]Right of the hotbar:[/b] your load, as the exact weight against the heaviest load you can move. Weight only slows you down; it never stops you picking things up.",
 						"[b]Top left:[/b] the day and time, the air temperature and the temperature you need, the kind of shelter you stand in (see {entry:shelter|rooms and shelter}), then your meters with their exact numbers: [b]Body[/b] (core temperature), [b]Water[/b], [b]Food[/b] (energy), [b]Exhaustion[/b] (hours awake), [b]Clothes[/b] (wetness) and [b]Health[/b], and a [b]Diet[/b] line with your four nutrient groups. A meter that's fine fades back; one that has reached a stage lights up, and a message appears whenever one changes stage.",
-						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room.",
-						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body (in the look you chose on the character creator the first time you came into this world; it stays for the rest of that world), and a Surroundings panel with the weather, temperature, region, biome and what the room you're in needs to count as a better shelter, a cellar or a smokehouse.",
+						"[b]Badges[/b] under the meters say what is acting on you now: losing heat, a fire's or a room's warmth, a heavy load, a nutrient running low, smoke in the room, plus the summer heat badges Heating up and Cooling down.",
+						"[b]Tab[/b] opens the inventory and your equipment: the clothes you wear on a turnable model of your body (in the look you chose on the character creator the first time you came into this world; it stays for the rest of that world), and a Surroundings panel that lists every badge and shows the weather, temperature, region, biome and what the room you're in needs to count as a better shelter, a cellar or a smokehouse.",
 						"F1 lists every control and where each option is (Esc → Options...). G opens this guide. M reads a map you hold."
 					]
 				},
@@ -1209,7 +1209,7 @@
 						"A hand bellows blasts a fire in puffs. Pot bellows keep the air coming: two pots under leather, one cover going down while the other comes up.",
 						"[b]Making them.[/b] Stand two {item:clay_pot|fired clay pots} side by side, cut a round {item:leather} cover for each, tie it down tight with {item:cordage}, tie a {item:stick} to the middle of each cover and lead a {item:fireclay} pipe from each pot's foot into one nozzle ({recipe:pot_bellows}).",
 						"[b]Pumping.[/b] Set the {item:pot_bellows} down on the ground beside a fire or furnace, pipes to it, and hold E: the blast keeps up the whole time you pump and dies a moment after you stop. Pumping is work, so it tires you like any other.",
-						"[b]The heat.[/b] Their blast runs {dc:100} hotter than a {item:leather_bellows|hand bellows'}, so a crucible melts sooner and a shaft furnace smelts its charge faster. The hand bellows still work, only weaker. Through a tuyere, both blow harder still.",
+						"[b]The heat.[/b] Their blast runs {dc:100} hotter than a {item:leather_bellows|hand bellows'}, so a crucible melts sooner; with pot bellows, a shaft furnace smelts its charge in about three quarters of the time. The hand bellows still work, only weaker. Through a tuyere, both blow harder still.",
 						"[b]Taking them back.[/b] Once nothing burns in front of them, hold E to pick them up."
 					]
 				},
@@ -1855,7 +1855,7 @@
 						"A map is an item that remembers the land. Hold R with a map in hand to mark what's around you onto it: water, rock, hills and, on better maps, forest, your marks and worn trails. It needs a marking tool carried and your off-hand empty. M reads the map in hand.",
 						"{auto:map_tiers}",
 						"Each page is anchored where you first mark it, and better quality covers more ground. Your fires, storage and traps show as marks, and every player's last position shows as an arrow in their colour.",
-						"A stone or bark map wears with age: hold Shift+R to touch it up. A {item:map_bark|birch bark map} or {item:map_slab|wooden slab} in your map slot (F with it in hand, or drag it there on Tab) marks itself as you walk and shows as a minimap, with both hands free; the bark one still fades and cracks. The map slot stays with you when you die, and its map marks where you fell, so you can go back for your things; making camp marks your camp on it too. A wooden slab still loses some quality each time you die with it. A map you pick up or make goes in the empty map slot by itself. Old camps sometimes hold a worn bark map someone scratched of the land round them. The {item:map_bound|bound map}'s four pages turn by hand.",
+						"A stone or bark map wears with age: hold Shift+R to touch it up. A {item:map_bark|birch bark map} or {item:map_slab|wooden slab} in your map slot (F with it in hand, or drag it there on Tab) marks itself as you walk and shows as a minimap, with both hands free; the bark one still fades and cracks. The map slot stays with you when you die, and its map marks where you fell, so you can go back for your things; making camp marks your camp on it too. A wooden slab still loses some quality each time you die with it. A map you pick up or make goes in the empty map slot by itself. Old camps sometimes hold a worn bark map someone scratched of the land round them. The {item:map_bound|bound map}'s four pages turn by hand. A map you carry also marks an old work site you walk up to.",
 						"[b]Big pages.[/b] A page covers a lot of land: a good wooden slab covers {m:1280} a side. The minimap shows the land round you and moves with you; on the map screen (M) the mouse wheel zooms in and a drag moves round the page. When you walk off the edge of a bark or slab map in your map slot, it lays out its next page beside the last by itself and turns to it, until it has no pages left; then make another map for the new land.",
 						"[b]Signs.[/b] On the map screen (M), click a spot and pick a sign (a camp, fire, water, fishing, game, food, wood, stone, a cave, danger, a cache, a trap, a trail marker or a meeting place), give it a name if you like and mark it. Click a sign to change it, or right-click it to scrape it off. Marking one takes the same tool as marking the map, or a daub of paint. A scratched stone holds only a few signs a page, a bound map many; signs scratched on bark fade with its other marks."
 					]

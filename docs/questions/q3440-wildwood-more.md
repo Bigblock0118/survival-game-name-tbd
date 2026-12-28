@@ -42,7 +42,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
       (a) Numbers only (recommended, as built).
       (b) Give some a special use, such as ash for bows and spear shafts by rule.
 
-**Answered by Block (2026-12-24, on a card): (b), ash for bows and spear shafts by rule, as well as the numbers.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (b), ash for bows and spear shafts by rule, as well as the numbers.** Built on main (pull request 729; `docs/design/material-advice.md`).
 
 **Answered by Block (2026-12-24, on a card): (b), calves now: young aurochs that follow the herd.** Not built yet.
 
