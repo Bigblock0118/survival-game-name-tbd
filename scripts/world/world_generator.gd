@@ -2069,6 +2069,7 @@ func _column_data(i: int) -> void:
 			var rock_reef := false
 			var rock_shelf := false
 			var shoal := 0.0
+			var pebbles := false   # a lagoon's pebble bar (SeaPlaces)
 			var reef := 0.0
 			var estuary := 0.0   # how much this coast column lies in a river or stream's mouth: mudflats (question 98803)
 			if not seas.is_empty():
@@ -2104,6 +2105,16 @@ func _column_data(i: int) -> void:
 							sdeep = minf(sdeep, lerpf(sdeep, Basins.REEF_DEPTH, reef))
 						if Basins.rocky_isle(seas, x + 0.5, z + 0.5):
 							reef = 1.0   # (the bed round a skerry's foot is rock too)
+						# A fishing bank far out, and the boulders of a boulder reef (SeaPlaces; Kyle, 2026-12-28).
+						var knoll := false
+						if -sdist > float(SeaPlaces.TROUGH_SHORE[0]):
+							var bank := SeaPlaces.bank_lift(seas, x + 0.5, z + 0.5)
+							if bank != Vector3.ZERO:
+								sdeep = SeaPlaces.bank_depth(sdeep, bank, -sdist, x + 0.5, z + 0.5)
+								knoll = SeaPlaces.knoll_rock(bank, x + 0.5, z + 0.5, sd)
+						var boulders := reef <= 0.0 and shoal <= 0.0 and not knoll and SeaBiomes.in_boulders(x + 0.5, z + 0.5, -sdist, sd) and sdeep >= SeaBiomes.BOULDER_DEEP
+						if boulders:
+							sdeep -= SeaBiomes.boulder_rise(x + 0.5, z + 0.5, sdeep, sd)
 						if -sdist <= SHALLOW_RING:
 							sdeep = SHALLOW_DEPTH
 						if ch_kind == 0 or (ch_level <= Basins.SEA_LEVEL and sdeep > ch_depth):
@@ -2115,7 +2126,7 @@ func _column_data(i: int) -> void:
 							pool_extra = 0.0
 							# Sea biomes (Kyle, 2026-12-24): rocky reefs, bare rock
 							# on the bed, where the kelp forests grow (SeaBiomes).
-							rock_reef = SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd)
+							rock_reef = boulders or knoll or SeaBiomes.is_reef(x + 0.5, z + 0.5, -sdist, sdeep, sd)
 					elif ch_kind == 0 and soil > 0 and sdist < BEACH_M + bedn.get_noise_2d(x * 0.3, z * 0.3) * BEACH_VARY and fh < Basins.SEA_LEVEL + BEACH_RISE:
 						beach = true
 					# A rock shelf in place of the beach on some stretches, its
@@ -2158,6 +2169,24 @@ func _column_data(i: int) -> void:
 									fh = top
 									beach = false
 									rock_shelf = sdist < TidePools.CLIFF_BARE_M
+					# A lagoon behind its pebble bar (SeaPlaces; Kyle, 2026-12-28):
+					# still sea water that takes no tide, in from the shore.
+					if ch_kind == 0 and sdist >= 0.0 and wd_inland > SeaPlaces.LAGOON_RIVER_M:
+						var lag := SeaPlaces.lagoon_in(seas, x + 0.5, z + 0.5, sdist, sd)
+						if lag >= 0.0:
+							ch_kind = 5
+							ch_level = Basins.SEA_LEVEL
+							ch_depth = SeaPlaces.lagoon_depth(lag)
+							flow = Vector2.ZERO
+							curtain = -1
+							pool_extra = 0.0
+							beach = false
+						elif lag > -SeaPlaces.LAGOON_RIM_M:
+							fh = minf(fh, Basins.SEA_LEVEL + 1.0 + maxf(0.0, -lag - 2.0) * 0.3)
+						wd = minf(wd, -lag + STREAM_HALF_WIDTH)
+						if SeaPlaces.on_bar(seas, x + 0.5, z + 0.5, sdist, sd) and ch_kind == 0:
+							pebbles = true
+							fh = Basins.SEA_LEVEL + 1.0 + SeaPlaces.bar_rise(sdist)
 			var h := int(round(fh))
 			var water_top := -1
 			var bed_half := false
@@ -2203,6 +2232,10 @@ func _column_data(i: int) -> void:
 				soil = 0
 			elif bar:
 				pass
+			elif pebbles:
+				surface = VoxelDefs.GRAVEL
+				sub = VoxelDefs.GRAVEL
+				soil = 3
 			elif beach:
 				if soil > 0:
 					surface = _mud if estuary > 0.3 else VoxelDefs.SAND

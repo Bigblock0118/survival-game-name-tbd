@@ -209,6 +209,9 @@ static func seas_for(rect: Rect2, s: int, reach := SEA_COAST) -> PackedVector4Ar
 				for sk in skerries_of(b, s):
 					if mid.distance_to(Vector2(sk.x, sk.y)) < sk.z * (1.0 + ISLE_WOBBLE) + far:
 						out.append(sk)
+				for pl in SeaPlaces.places_of(b, s):
+					if mid.distance_to(Vector2(pl.x, pl.y)) < pl.z + far:
+						out.append(pl)
 			for d in [Vector2i(1, 0), Vector2i(0, 1)]:
 				var nb: Vector2i = b + d
 				if absi(nb.x - b0.x) > 1 or absi(nb.y - b0.y) > 1 or not is_sea(nb, s):
@@ -499,7 +502,7 @@ static func rocky_isle(seas: PackedVector4Array, x: float, z: float) -> bool:
 static func reef_lift(seas: PackedVector4Array, x: float, z: float) -> float:
 	var lift := 0.0
 	for c in seas:
-		if c.w > -1.5:
+		if c.w > -1.5 or c.w < -2.5:
 			continue
 		var d := c.z - Vector2(x, z).distance_to(Vector2(c.x, c.y))
 		if d > 0.0:

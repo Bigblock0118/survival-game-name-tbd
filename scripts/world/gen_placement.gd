@@ -787,6 +787,8 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			out.append_array(_place_sea(gen, sp, pd, dens, salt, taken, r, sea_basins, row[6]))
 			if pd.has("pools"):
 				out.append_array(_place_pools(gen, sp, float(pd["pools"]), salt + 31, taken, r))   # tide pools too (question 4957)
+			if pd.has("lagoon"):
+				out.append_array(_place_lagoon(gen, sp, float(pd["lagoon"]), salt + 37, taken, r, sea_basins))   # and lagoons (Kyle, 2026-12-28)
 			continue
 		for stands in by_sp.get(si, []):
 			for e in stands:
@@ -983,7 +985,10 @@ static func _plant_site(gen: WorldGenerator, where: String, x: int, z: int, tree
 	if not gen._inside(x, z, 1):
 		return Vector3.INF
 	if where == "stream_edge":
-		return _shallow_bed(gen, x, z)
+		var bed := _shallow_bed(gen, x, z)
+		if bed != Vector3.INF and SeaPlaces.in_lagoon_water(gen.seed, bed):
+			return Vector3.INF   # salt: no cattails or crayfish (Kyle's lagoons, 2026-12-28)
+		return bed
 	# The trees a woodland plant needs near it are looked for first: that
 	# reads only the cached trees, a fifth of what reading the ground costs,
 	# and most sites of an under-a-tree species have no such tree (a stand
@@ -1139,7 +1144,9 @@ const SEA_WHERE := {
 	# the rocky reefs, seagrass meadows on sheltered sand, mussel beds on the
 	# rock and gravel of the low-water line. "bed" ROCK_BED is any bare rock.
 	"sea_meadow": {"out": [3.0, 140.0], "deep": [0.4, 4.1], "bed": VoxelDefs.SAND, "zone": "meadow"},
-	"sea_reef": {"out": [12.0, 600.0], "deep": [2.0, 24.0], "bed": ROCK_BED},
+	"sea_reef": {"out": [12.0, 900.0], "deep": [2.0, 24.0], "bed": ROCK_BED, "zone": "reef"},
+	# The boulder reefs' animals that grow on rock (Kyle, 2026-12-28).
+	"sea_boulders": {"out": SeaBiomes.BOULDER_OUT, "deep": [2.0, 24.0], "bed": ROCK_BED, "zone": "boulders"},
 	"sea_rocks": {"out": [0.0, 40.0], "deep": [0.4, 2.1], "bed": ROCK_OR_GRAVEL},
 	"sea_oyster": {"out": [4.0, 150.0], "deep": [0.4, 6.1], "bed": ROCK_OR_GRAVEL},
 }
@@ -1181,6 +1188,9 @@ static func _place_sea(gen: WorldGenerator, sp: String, pd: Dictionary, dens: fl
 			if pd["where"] == "sea_island" and gen._surface(x, z) < Basins.SEA_LEVEL:
 				continue
 			if wh.get("zone", "") == "meadow" and not SeaBiomes.in_meadow(x + 0.5, z + 0.5, out_m, gen.seed):
+				continue
+			# Kelp leaves the boulder reefs to the anemones and sea fans.
+			if wh.get("zone", "") in ["reef", "boulders"] and SeaBiomes.in_boulders(x + 0.5, z + 0.5, out_m, gen.seed) != (wh["zone"] == "boulders"):
 				continue
 			var bed := _sea_bed(gen, x, z, ceili(float(deep[1])))
 			if bed.w < float(deep[0]) or bed.w > float(deep[1]):
@@ -1235,6 +1245,27 @@ static func _place_pools(gen: WorldGenerator, sp: String, dens: float, salt: int
 				continue
 			taken[Vector2i(x, z)] = true
 			out.append(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)))
+	return out
+
+
+## Eelgrass, cockles and shore crabs on a lagoon's bed (SeaPlaces; Kyle,
+## 2026-12-28): a chance `dens` per other block of it, in half a metre of
+## water or more.
+static func _place_lagoon(gen: WorldGenerator, sp: String, dens: float, salt: int, taken: Dictionary, r: Rect2i, seas: PackedVector4Array) -> Array:
+	var out: Array = []
+	if not SeaPlaces.any_lagoon(seas, Rect2(r)):
+		return out
+	for z in range(r.position.y + posmod(-r.position.y, 2), r.end.y, 2):
+		for x in range(r.position.x + posmod(-r.position.x, 2), r.end.x, 2):
+			if taken.has(Vector2i(x, z)) or not gen._inside(x, z, 1) or WorldGenerator.hash3(x, 71 + salt, z, gen.seed) > dens:
+				continue
+			if SeaPlaces.lagoon_in(seas, x + 0.5, z + 0.5, Basins.sea_dist(seas, x + 0.5, z + 0.5, gen.seed), gen.seed) < 0.0:
+				continue
+			var bed := _sea_bed(gen, x, z)
+			if bed.w < 0.4:
+				continue
+			taken[Vector2i(x, z)] = true
+			out.append(PlantPlacement.maybe_young(Gathering.make_plant(sp, Vector3(bed.x, bed.y, bed.z)), x, z, salt, gen.seed))
 	return out
 
 
