@@ -259,6 +259,14 @@ static func _fans(t, a: GameAuthority, site: Vector3i, fid: int) -> void:
 			"holding E cranks the %s: the forge blows as hot as under pot bellows (%s)" % [item, r.get("reason", "")])
 		t.check(not TakeUp.holds(e), "while a fire burns in front of it, hold E cranks rather than picks it up")
 		heats[item] = FireHeat.temp_c(a, fe)
+		t.check(DriveViews.machine_rate(e) > 0.0 and Machines.describe(e)[1] == "blowing, cranked by hand", "its crank is seen turning while it is cranked, and its box says so")
+		var parts: Array[String] = [item + ".frame", item + ".crank", item + ".pulley"]
+		t.check(parts.all(func(k: String) -> bool: return DriveViews.has_part(k)), "the %s has its still and turning parts" % item)
+		var was := a.clock.hours
+		a.clock.hours += 0.1
+		Machines.step(a, id, e, 0.1)
+		t.check(DriveViews.machine_rate(e) == 0.0 and not e.has("cranked"), "let go of, it runs down")
+		a.clock.hours = was
 		_still(fe)
 		fe["stage"] = "fuel"
 		fe["coal"] = 1.0

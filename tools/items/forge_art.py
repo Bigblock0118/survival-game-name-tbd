@@ -12,7 +12,8 @@ Each model is a grid of small cells, y up, standing on the ground. From them thi
   - the 64x64 inventory icons, `assets/textures/items/<id>.png`, drawn by
     tools/items/voxel_icons.py (the same three-quarter view as the other icons), and
   - the models, `assets/models/voxel_items_forge.json`: boxes in metres in the format of
-    voxel_items.json (VoxelItems.VOXEL_FORGE), drawn both lying as an item and set down.
+    voxel_items.json (VoxelItems.VOXEL_FORGE), drawn both lying as an item and set down, and
+  - the placed fans in parts, `assets/models/power_models_fans.json`, so their crank and pulley turn.
 
 Run from the repository root: python3 -I tools/items/forge_art.py [SHEET.png]
 Run `godot --headless --path . --import` afterwards for new icons.
@@ -29,6 +30,7 @@ from PIL import Image, ImageDraw   # noqa: E402
 
 ICON_DIR = "assets/textures/items"
 BOX_FILE = "assets/models/voxel_items_forge.json"
+PART_FILE = "assets/models/power_models_fans.json"
 V = 0.025
 
 STONE = [(198, 194, 184), (188, 184, 174), (206, 200, 188), (180, 176, 166)]
@@ -263,6 +265,46 @@ def hollow(g):
     return g
 
 
+def fan_parts(iron):
+    """A fan as it stands, in its still part and the two that turn: the crank with its shaft
+    and handle, and the pulley wheel. Same cells as the item, so the two always match.
+    Returns {part: [cells, height of the axle in cells]}."""
+    g = _fan(iron)
+    axle = 25 if iron else 17   # the fan's own axle, which the pulley sits on
+    crank_x, crank_axle = (-6, 30) if iron else (-4, 17)
+    parts = {"frame": [{}, 0], "crank": [{}, crank_axle], "pulley": [{}, axle]}
+    for (x, y, z), col in g.c.items():
+        if x < crank_x and y >= axle - 7 and -1 <= z <= 0:
+            k = "crank"
+        elif x >= 4 and y >= axle - 5:
+            k = "pulley"
+        else:
+            k = "frame"
+        parts[k][0][(x, y, z)] = col
+    return g, parts
+
+
+def write_fan_parts():
+    """The placed fans' parts (assets/models/power_models_fans.json, merged into DriveViews' parts)."""
+    out = {"_about": "Placed models of the wooden and iron fans in their still and turning parts (the crank, the belt pulley), merged into power_models.json's parts by DriveViews; each turning part about its pivot. Made by tools/items/forge_art.py; regenerate, don't hand-edit."}
+    pivots = {}
+    for item, iron in (("fan_blower", False), ("iron_fan", True)):
+        g, parts = fan_parts(iron)
+        xs, zs = [c[0] for c in g.c], [c[2] for c in g.c]
+        ox, oz = -(min(xs) + max(xs) + 1) * V / 2, -(min(zs) + max(zs) + 1) * V / 2   # centred as Grid.boxes() centres the item
+        for k, (cells, axle) in parts.items():
+            key = "%s.%s" % (item, k)
+            # A turning part's cells are measured from its axle, which runs along x at z 0.
+            o = [round(ox, 4), 0.0, round(oz, 4)] if k == "frame" else [round(ox, 4), round(-axle * V, 4), 0.0]
+            out[key] = {"v": V, "o": o, "c": sorted(list(p) + list(c) for p, c in cells.items())}
+            if k != "frame":
+                pivots[key] = [0, round(axle * V, 4), round(oz, 4)]
+            print("part", key, len(cells), "cells")
+    out["_pivots"] = pivots
+    with open(PART_FILE, "w") as f:
+        f.write("{\n" + ",\n".join('  "%s": %s' % (k, json.dumps(v, separators=(",", ":"))) for k, v in out.items()) + "\n}\n")
+
+
 MODELS = {"stone_anvil": stone_anvil, "iron_anvil": iron_anvil, "fan_blower": fan_blower, "iron_fan": iron_fan}
 
 
@@ -278,6 +320,7 @@ def main():
         print(key, len(d["c"]), "cells,", len(boxes[key]), "boxes")
     with open(BOX_FILE, "w") as f:
         f.write("{\n" + ",\n".join('  "%s": %s' % (k, json.dumps(v, separators=(",", ":"))) for k, v in boxes.items()) + "\n}\n")
+    write_fan_parts()
     if len(sys.argv) > 1:
         labels = [("stone_anvil", "Stone anvil"), ("iron_anvil", "Iron anvil on its stump"), ("fan_blower", "Wooden fan"), ("iron_fan", "Iron fan")]
         sheet = Image.new("RGBA", (16 + 260 * len(labels), 420), (226, 220, 206, 255))

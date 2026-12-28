@@ -7,7 +7,7 @@ Asked for by Block after the first forge playtest (2026-12-28): "forging also ne
 - Hot metal has a shape that every aimed blow changes: the tip draws out, the middle spreads, a side edge thickens, on end it is driven down, over the anvil's edge it bends, and a chisel punches holes.
 - A gold outline on the anvil shows the shape to reach, and the target box says what the next blow would do.
 - Metal is heated in the fire itself: right-click lays it in the coals, where it is seen to go down and glow; tongs lift it and grip it in the hand.
-- A turn of a fan's crank blasts for about 20 seconds, so one player can crank, lift and hammer. In the test one player makes an iron axe head in 4 heats and a little over a minute.
+- A turn of a fan's crank blasts for about 20 seconds, so one player can crank, lift and hammer; the crank and pulley are seen turning. In the test one player makes an iron axe head in 4 heats and a little over a minute.
 - All 24 hot-forged copper, bronze and iron recipes are made this way, with nothing changed in what they cost or give.
 
 ## What changed for the player

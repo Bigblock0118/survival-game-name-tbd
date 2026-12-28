@@ -17,8 +17,8 @@ extends RefCounted
 
 const FILE := "res://assets/models/power_models.json"
 ## Automation's parts, merged in: step 2's drive parts (tools/items/drive_parts_art.py)
-## and the grindstones (tools/items/grindstone_art.py).
-const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json"]
+## the grindstones (tools/items/grindstone_art.py) and the fans (tools/items/forge_art.py).
+const FILES_PARTS := ["res://assets/models/power_models_drive_parts.json", "res://assets/models/power_models_grindstone.json", "res://assets/models/power_models_fans.json"]
 const META := "survival_power_models"
 const RATE_S := 0.5
 ## How high a stamp is lifted before it drops, metres.
@@ -50,6 +50,8 @@ const TREAD_RAD_S := 0.6
 ## How fast a grindstone's stone turns while someone grinds on it, radians a
 ## second (a treadle about one turn a second).
 const GRIND_RAD_S := 6.0
+## How fast a fan's crank turns while someone cranks it, radians a second.
+const CRANK_RAD_S := 6.0
 
 var _pieces := {}   # id -> {"parts": [SpinParts state], "rate": float, "kind": String, "type": String}
 var _nets := {}     # DriveTrain.nets cache for the views
@@ -160,6 +162,12 @@ static func rate_of_w(w: float) -> float:
 	var lo := float(c.get("min_spin_rad_s", 0.35))
 	var hi := float(c.get("spin_rad_s", 2.2)) * 2.0   # shafts are geared up from the wheel
 	return lo + (hi - lo) * sqrt(clampf(w / maxf(1.0, float(c.get("max_w", 2500.0))), 0.0, 1.0))
+
+
+## How fast a machine's parts turn: by the power reaching it, or by hand.
+static func machine_rate(e: Dictionary) -> float:
+	var w := float(e.get("w", 0.0))
+	return CRANK_RAD_S if w <= 0.0 and bool(e.get("cranked", false)) else rate_of_w(w)
 
 
 ## Draw piece or machine `e` under `root` (placed at e["pos"]).
@@ -292,11 +300,12 @@ func build(e: Dictionary, root: Node3D) -> void:
 				for k in 2:
 					frame.add_child(_mover(rec, "bellows.top", pivot("bellows.top") + Vector3(-0.22 + 0.44 * k, 0, 0), Vector3.RIGHT, -BELLOWS_STROKE, float(k) * PI))
 			"fan":
-				# The wooden or iron fan as it stands (Block, question 99805 (b)).
-				var fm := MeshInstance3D.new()
+				# The wooden or iron fan (Block, question 99805 (b)): its crank
+				# and pulley turn while it is cranked by hand or belted.
 				var it := str((e.get("stack", {}) as Dictionary).get("item", "fan_blower"))
-				fm.mesh = VoxelItems.mesh(it) if VoxelItems.has_model(it) else null
-				frame.add_child(fm)
+				frame.add_child(_node(it + ".frame", true))
+				for part: String in [it + ".crank", it + ".pulley"]:
+					frame.add_child(_mover(rec, part, pivot(part), Vector3.RIGHT))
 			"conveyor", "elevator":
 				# The belt conveyor and bucket elevator as they stand
 				# (automation, Block, 2026-12-28; tools/items/chute_art.py),
@@ -338,7 +347,7 @@ func build(e: Dictionary, root: Node3D) -> void:
 					frame.add_child(top)
 		if DriveJoins.turns(e) and _ents != null:
 			_side_belts(frame, rec, e)
-		_set_rate(rec, rate_of_w(float(e.get("w", 0.0))))
+		_set_rate(rec, machine_rate(e))
 	_pieces[id] = rec
 	_rate_t = RATE_S   # work the speeds out again next frame
 
@@ -483,7 +492,7 @@ func update(e: Dictionary) -> bool:
 			_rate_t = RATE_S
 			return true
 		return false   # a belt tied or taken off: drawn again
-	_set_rate(_pieces[id], rate_of_w(float(e.get("w", 0.0))))
+	_set_rate(_pieces[id], machine_rate(e))
 	return true
 
 
