@@ -22,7 +22,7 @@ const SUBDIV := 255
 const IDENTITY_MAX := 64
 const HARVEST := {"none": 0, "soil": 1, "stone": 2, "unbreakable": 3, "loose": 4}
 const TYPE_KEYS := ["name", "label", "solid", "harvest", "breaks_to", "toughness", "yields", "falls", "repose", "side_as",
-	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "light_only", "hangs", "seals", "covers", "insulation", "half_of", "half_top", "model", "worn", "on_step"]
+	"color", "subdivides", "properties", "shape", "shape_by", "open_shape", "drops", "carries", "light_only", "hangs", "seals", "covers", "insulation", "half_of", "half_top", "model", "worn", "on_step", "ground"]
 const SHAPE_KEYS := ["boxes", "slopes", "quads"]
 const UNKNOWN := "unknown"
 ## How a piece stands over a half-height step (the `step` table; HalfSteps).
@@ -246,6 +246,11 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 	# beam along x or z, 0 anything else.
 	var roof_kind := PackedByteArray()
 	roof_kind.resize(size)
+	# Blocks a roof standing on them carries on up to its slab (the mesher's
+	# _roof_infill): 1 a built wall, 0 natural ground (`ground` in blocks.json),
+	# a loose heap (`falls`) or anything not a full block.
+	var wall := PackedByteArray()
+	wall.resize(size)
 	# How worn a ground top is (trails; `worn` in blocks.json): the mesher
 	# softens the edge where tops of different wear meet. 0: no blending.
 	var worn := PackedByteArray()
@@ -310,6 +315,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		if hv == "loose" and yields[s] == "":
 			errors.append("blocks.json: %s is loose but yields nothing" % tn)
 		falls[s] = 1 if bool(bd.get("falls", false)) else 0
+		wall[s] = 1 if solid[s] == 1 and falls[s] == 0 and not bool(bd.get("ground", false)) else 0
 		repose[s] = clampi(int(bd.get("repose", 1)), 1, 8)
 		side_as[s] = _type_state(bd.get("side_as", ""), type_names, type_first, tn, "side_as", errors, s)
 		var c: Array = bd.get("color", [1, 0, 1])
@@ -421,7 +427,7 @@ static func build(data: Dictionary, errors: Array[String]) -> Dictionary:
 		"shape": shape, "carries": carries, "light_only": light_only, "hangs": hangs, "drops": drops, "shape_names": shape_names,
 		"seals": seals, "covers": covers, "insulation": insul, "half_base": half, "half_variant": half_variant,
 		"half_top": half_top, "bed_half_variant": bed_half_variant, "piece": piece, "piece_models": piece_models,
-		"roof_kind": roof_kind, "worn": worn, "step": step, "sill": sill, "box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
+		"roof_kind": roof_kind, "wall": wall, "worn": worn, "step": step, "sill": sill, "box_first": bi[0], "box_count": bi[1], "boxes": bi[2],
 		"slope_first": si_[0], "slope_count": si_[1], "slopes": si_[2],
 		"quad_first": qi[0], "quad_count": qi[1], "quads": qi[2],
 		"unknown": int(ids.get(UNKNOWN, 0)), "errors": errors}
