@@ -36,7 +36,7 @@ static func in_water(kind: String) -> bool:
 
 
 ## What the set trap is called ("deadfall" for a set deadfall trigger).
-static func set_name(kind: String) -> String:
+static func trap_name(kind: String) -> String:
 	return str(kind_cfg(kind).get("set_name", ItemDefs.item_name(kind))).to_lower()
 
 
@@ -57,7 +57,7 @@ static func set_trap(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "")
 	var kind: String = st["item"]
 	var kc := kind_cfg(kind)
-	var nm := set_name(kind)
+	var nm := trap_name(kind)
 	var pos: Vector3
 	var aimed_log := {}
 	if target.get("kind", "") == "entity" and takes_log(kind):
@@ -566,7 +566,7 @@ static func bait(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	var st = Inventory.get_slot(inv, addr)
 	if st == null or not takes_bait(str(e["kind"]), st["item"]):
 		return a._fail(pid, "")
-	var nm := set_name(str(e["kind"]))
+	var nm := trap_name(str(e["kind"]))
 	if not a._in_reach(pid, e["pos"]):
 		return a._fail(pid, "Too far away.")
 	if str(e["catch"]) != "":
@@ -631,7 +631,7 @@ static func lure(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if st == null or not is_lure(st["item"]):
 		return a._fail(pid, "")
 	var lc := lure_cfg(st["item"])
-	var nm := set_name(str(e["kind"]))
+	var nm := trap_name(str(e["kind"]))
 	if not (lc.get("traps", []) as Array).has(e["kind"]):
 		return a._fail(pid, "%s works on a snare or deadfall on land, not on the %s." % [ItemDefs.item_name(st["item"]), nm])
 	if not a._in_reach(pid, e["pos"]):
@@ -667,7 +667,7 @@ static func break_chance(e: Dictionary) -> float:
 
 ## E on a trap: take the catch (left as a carcass by it), or take it up.
 static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
-	var nm := set_name(str(e["kind"]))
+	var nm := trap_name(str(e["kind"]))
 	if str(e["catch"]) != "" and bool(kind_cfg(e["kind"]).get("live", false)):
 		# A live trap (box trap): the animal comes out alive (Husbandry).
 		var lsp: String = e["catch"]
@@ -773,7 +773,7 @@ static func _give_back(a: GameAuthority, pid: int, e: Dictionary, with_trap: boo
 
 
 static func describe(e: Dictionary) -> String:
-	var t := "%s, %s" % [set_name(str(e["kind"])).capitalize(), "fallen" if is_sprung(e) else "set"]
+	var t := "%s, %s" % [trap_name(str(e["kind"])).capitalize(), "fallen" if is_sprung(e) else "set"]
 	var kept: Array = e.get("kept", [])
 	if not kept.is_empty():
 		t += " under a %s" % ItemDefs.item_name(str((kept[0] as Dictionary)["item"])).to_lower()
