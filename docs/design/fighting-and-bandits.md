@@ -45,14 +45,14 @@ Numbers are in `data/fighting.json`, read and checked by `Fighters` (`Fighters.v
 ## Camps of the ash-marked (`BanditCamps`, `scripts/gameplay/bandit_camps.gd`)
 
 - Asked for by Kyle (2026-12-28): rare camps about the world, each with a stash that may hold good things.
-- Each `cell_m` (512 m) square has one with `chance` (30%), from the world seed; nothing is made until a player is within `lay_m` (180 m) of its spot and the land there is made, so walking costs only a few hashes every `check_s` (4 s).
+- Each `cell_m` (512 m) square has one with `chance` (10%; Kyle: "make sure bandit camps are rare"), from the world seed; nothing is made until a player is within `lay_m` (180 m) of its spot and the land there is made, so walking costs only a few hashes every `check_s` (4 s).
   A spot on water, within `band_keep_m` of a band camp or within `keep_from_start` of the start is no camp.
 - A camp is a cold fire pit (`bandit_camp` on the fire entity) and a coiled grass storage basket beside it (`stash_item`), stocked from the `stash` tiers: each tier rolls its chance, then picks some of its goods without repeats (common, good, rare).
 - Its record (`a.settlements["bandit_camps"][cell]`: pos, fire, stash, guards left, group, out, cleared) is saved with the bands' records, so no save format change.
 - The guards (2 or 3, `guards`) are bandit entities with `camp` set, made at the fire while a player is within `wake_m` (90 m) and put away when every player is far (what they took goes into the stash); they don't count as the one roaming group.
   They keep watch (`guard`) and the whole camp sets on a player within `guard_m` (22 m), chasing only within `chase_m` (60 m) of their fire; calmed, or after robbing a player, they walk back to the fire and keep watch again, and what they took goes into the stash.
 - A guard killed, or fled out of sight, is one fewer; when none are left the camp is cleared for good and says so (`BanditCamps.lost_guard`; question 103408 is open on whether they come back).
-- F6 has "Make a bandit camp near me" (`BanditCamps.debug_make`, about `debug_m` off).
+- F6 has "Make a bandit camp near me" (`BanditCamps.debug_make`, about `debug_m` off) and "To the nearest bandit camp" (Kyle, 2026-12-28; `BanditCamps.nearest_target`, `lay_now`, `lookout`): a jump to the nearest camp still kept, laid out or not, landing on land beyond `guard_m`; host only.
 
 ## Band raids (`BandRaids`, `scripts/gameplay/band_raids.gd`)
 

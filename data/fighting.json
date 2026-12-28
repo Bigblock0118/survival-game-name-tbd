@@ -59,7 +59,7 @@
     "_doc": "Rare hidden camps of the ash-marked (Kyle, 2026-12-28; BanditCamps): each cell_m square may hold one (chance), laid out once a player is within lay_m, never within bandits.band_keep_m of a band camp nor within keep_from_start [x, z, m] of the start; guards (from [lo, hi]) come out while a player is within wake_m and set on anyone within guard_m; kill or drive off every guard and the camp is cleared for good. The stash rolls each tier in turn: its chance, then picks (from [lo, hi]) of its goods without repeats; good and rare tiers are Kyle's 'potentially good loot'. All numbers as built until a playtest (question 103407).",
     "check_s": 4.0,
     "cell_m": 512.0,
-    "chance": 0.3,
+    "chance": 0.1,
     "tries": 10,
     "lay_m": 180.0,
     "keep_from_start": [108, 128, 320],
