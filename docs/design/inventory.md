@@ -73,6 +73,7 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
     A full storage basket, plank box or storage jar lifted whole in both hands (Shift+E, `Lifting`; see [storage](storage.md)) counts in the carried weight too, slows you further by its own weight and stops sprinting.
     The HUD's load bar shows the exact weight against the heaviest load (`HUD.load_text`; Block, Q2).
 - The Tab screen (Block, 2026-12-28, kept in its own style and polished; `InventoryPanel`):
+  - Dragging one part of a two-handed join onto the other puts one in each hand and closes the screen ([craft cues](craft-cues.md)).
   - The title and the how-to line stay put, and everything under them is in a `FitScroll` (`scripts/ui/fit_scroll.gd`), which is as large as its content until the window runs out and scrolls after that, so nothing is cut off.
     A pad's D-pad scrolls the slot it moves to into view.
   - Three columns (Block, 2026-12-28): your figure with what you wear at the top left, what you carry in the middle, and the hovered item's details down the whole right side.
