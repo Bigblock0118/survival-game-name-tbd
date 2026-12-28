@@ -18,6 +18,8 @@ uniform float leaf_seen = 1.0;   // 0 leaves the leaves out (the bare far pictur
 // this piece (the trunk goes when the log shows) left out.
 uniform float cut_y = -1000.0;
 uniform bool hidden = false;
+uniform bool light_copy = false;   // the model for further off (VoxelTrees)
+uniform float shadow_back = 0.15;  // metres
 uniform vec3 still_at = vec3(0.0);   // where it stood (x, z) and 1
 uniform bool deciduous = false;
 uniform bool shoots = false;     // an evergreen with lime new shoots in spring
@@ -57,6 +59,19 @@ void vertex() {
 		VERTEX = vec3(0.0);
 	}
 	fade_show = fade_levels(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	if (light_copy) {
+		// The lighter copy throws the shadow of the full model too, from right
+		// by the camera on. Its 20 cm leaf cells stand proud of the 10 cm ones,
+		// so there it moves away from the light, or the crown would be blotched.
+		if (distance(CAMERA_POSITION_WORLD, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) > 0.01) {
+			fade_show.x = 1.0;
+			if (leaf) {
+				VERTEX -= normalize((inverse(MODEL_MATRIX) * vec4(CAMERA_DIRECTION_WORLD, 0.0)).xyz) * shadow_back;
+			}
+		} else if (fade_show.x <= 0.0) {
+			VERTEX = vec3(0.0);   // nothing of it to see here
+		}
+	}
 	// In steps, so a tree going over (its own place given) keeps its leaves.
 	vec2 spot = still_at.z > 0.5 ? still_at.xy : MODEL_MATRIX[3].xz + world_origin.xz;
 	tree_seed = floor(fract(dot(spot, vec2(0.1371, 0.0713))) * 64.0) / 64.0;

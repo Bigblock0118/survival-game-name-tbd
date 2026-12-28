@@ -9,7 +9,9 @@ extends RefCounted
 static func run(t) -> void:
 	print("-- voxel trees")
 	_models(t)
+	_branches(t)
 	_views(t)
+	_sooner(t)
 
 
 static func _models(t) -> void:
@@ -65,6 +67,87 @@ static func _models(t) -> void:
 		"a tree's shape is picked by its id, always the same one")
 
 
+## Real branches between the trunk and the leaves, and a trunk that narrows
+## evenly however thick the tree (both asked for by Kyle, 2026-12-28).
+static func _branches(t) -> void:
+	var bare: Array[String] = []
+	var bulge: Array[String] = []
+	for key in BlockTextures.model_keys():
+		if not (String(key).begins_with("tree.") and String(key).contains("~")):
+			continue
+		var m := BlockTextures.model(String(key))
+		var path := str((m["near"] as Array)[0])
+		var mesh := ModelMeshes.merged(path) as ArrayMesh
+		var tr := TreeGirth.trunk_of(path)
+		var c: Vector2 = tr["c"]
+		var top := mesh.get_aabb().end.y
+		var out := {}   # tenths of the height with wood well clear of the trunk
+		for s in mesh.get_surface_count():
+			if mesh.surface_get_name(s) == "branch":
+				for v: Vector3 in mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+					if Vector2(v.x, v.z).distance_to(c) > 1.0:
+						out[int(v.y / top * 10.0)] = true
+		if out.size() < 4:
+			bare.append("%s %s" % [key, out.keys()])
+		# The widest trunk adds less and less going up, never dropping off.
+		var girth: Array = m["girth"]
+		var r := float(tr["r"])
+		var last := -1.0
+		for i in 13:
+			var y := top * 0.05 * i
+			var add := TreeGirth.push(Vector3(c.x + r, y, c.y), c, r, 1.75, girth[0], girth[1]).x - c.x - r
+			if last >= 0.0 and last - add > r * 0.12:
+				bulge.append("%s at %.1f m" % [key, y])
+			last = add
+	t.check(bare.is_empty(), "every voxel tree has branches out from its trunk at several heights (%s)" % ", ".join(bare))
+	t.check(bulge.is_empty(), "a thick trunk narrows evenly, with no shoulder (%s)" % ", ".join(bulge.slice(0, 4)))
+
+
+## Trees come in at once (Kyle, 2026-12-28: "trees are slow"): every close
+## one in one pass, and the far ones ahead of the rest of their tiles.
+static func _sooner(t) -> void:
+	var ents := EntityManager.new()
+	var views := EntityViews.new(ents)
+	var at := Node3D.new()
+	t.get_root().add_child(ents)
+	t.get_root().add_child(views)
+	t.get_root().add_child(at)
+	at.position = Vector3(0, 1.7, 0)
+	views.focus_node = at
+	var n := 0
+	for sp: String in TreeLogic.SPECIES:
+		for r in [0.2, 0.45]:
+			ents.add(TreeLogic.make_tree(sp, Vector3(-14 + n % 6 * 5, 0, -12 + n / 6 * 5), 13.0, r), false)
+			n += 1
+	views._focus = at.position
+	views._rebuild_models()
+	var drawn := 0
+	var seen := {}
+	for e in ents.within_xz(at.position, 20.0, ["tree"]):
+		var m := TreeBark.pack(e)
+		seen[views._girth_path(e, m, str((m["far"] as Array)[0]), TreeBark.model_xf(e))] = true
+	for mp in seen:
+		drawn += 1 if views._model_nodes.count(String(mp)) > 0 else 0
+	t.check(seen.size() > 15 and drawn == seen.size(), "every tree close by is drawn in one pass (%d of %d kinds and thicknesses)" % [drawn, seen.size()])
+	# Tiles out at 200 m, full of plants: their trees are there first.
+	for i in 6:
+		ents.add(TreeLogic.make_tree("beech", Vector3(200, 0, i * 64 - 150), 15.0, 0.3), false)
+	views._dirty_tiles.clear()
+	var want := []
+	for i in 6:
+		want.append(EntityViews.tile_of(Vector3(200, 0, i * 64 - 150)))
+	var first := views._trees_first(want, 1000000)
+	var ok := first
+	for k in want:
+		ok = ok and views.tile_parts(k).size() == 1 and not views._tiles.has(k)
+	t.check(ok and not views._trees_first(want, 1000000), "far trees are drawn before the rest of their tiles, once")
+	views._free_tile(want[0])
+	t.check(views.tile_parts(want[0]).is_empty(), "and go when the tile does")
+	at.queue_free()
+	views.queue_free()
+	ents.queue_free()
+
+
 static func _views(t) -> void:
 	var ents := EntityManager.new()
 	var views := EntityViews.new(ents)
@@ -98,6 +181,20 @@ static func _views(t) -> void:
 			and (near_mat.get_shader_parameter("fade_out") as Vector2).is_equal_approx(far_mat.get_shader_parameter("fade_in"))
 	t.check(ok, "full, lighter and far trees hand over at the same distances, 25 m and 12.5 m on Low")
 	views.set_tree_distance(60.0)
+	# Right by the camera the lighter copy is there too, only for its shadow.
+	views.shadows = true
+	views._focus = Vector3(3, 1.7, 4)
+	views._rebuild_models()
+	var throws := {}
+	for mp in views._model_mmis:
+		var mmi := views._model_mmis[mp] as MultiMeshInstance3D
+		if mmi != null and views._model_nodes.count(String(mp)) > 0:
+			throws[TreeGirth.base_of(String(mp))] = mmi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	t.check(throws.get(near) == false and throws.get(far) == true and far_mat.get_shader_parameter("light_copy") == true
+		and near_mat.get_shader_parameter("light_copy") != true, "a tree close by throws its shadow from the lighter copy (%s)" % str(throws))
+	views.set_shadows(true)
+	t.check((views._model_mmis[views._girth_path(e, m, near, xf)] as MultiMeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"and still does after the Shadows option is set")
 	var leaf := mesh.surface_get_material(mesh.get_surface_count() - 1) as ShaderMaterial
 	var spruce := ModelMeshes.merged(str((BlockTextures.model("tree.spruce~0")["near"] as Array)[0]))
 	var needles := spruce.surface_get_material(spruce.get_surface_count() - 1) as ShaderMaterial
