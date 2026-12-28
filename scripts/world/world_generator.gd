@@ -587,6 +587,7 @@ func run(threaded: bool, all_regions := true) -> void:
 	world.set_meta(Camps.META, [])
 	world.set_meta(CaveCamps.META, [])
 	OldSites.reset(world)
+	Ruins.reset(world)
 	world.set_meta(SettlementSites.META, [])
 	world.set_meta(SettlementSites.LEAN_META, [])
 	_reset_network()
@@ -881,6 +882,12 @@ func _finish_job() -> Array:
 	# Old work sites that teach a technique (Block, question 2212), after those.
 	var old_sites: Array = _job["old_sites"] if _job.has("old_sites") else OldSites.place_region(self, r, _job["trees"])
 	for e in old_sites:
+		var p: Vector3 = e["pos"]
+		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
+		if by_col.has(cc):
+			(by_col[cc] as Array).append(e)
+	# Stone Age ruins beyond the first map (Block, question 95506), after those.
+	for e in Ruins.place_region(self, r, _job["trees"]):
 		var p: Vector3 = e["pos"]
 		var cc := Vector2i(floori(p.x) >> 4, floori(p.z) >> 4)
 		if by_col.has(cc):
