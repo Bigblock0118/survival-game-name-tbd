@@ -917,6 +917,8 @@ func request_place(pid: int, addr: String, target: Dictionary) -> Dictionary:
 	if addr == "":
 		addr = Inventory.selected_addr(inventory(pid))
 	var st = Inventory.get_slot(inventory(pid), addr)
+	if addr != "back:0" and ColdStores.wants(self, pid, st, target):
+		return ColdStores.pack(self, pid, int(target["id"]))   # snow into a pit or cellar (question 4303)
 	if st == null and RightClick.target_type(self, target) == "fire":
 		return Bloomery.set_air(self, pid, int(target["id"]), entities.get_entity(int(target["id"])))   # empty hand: the bloomery's tuyere (question 98702)
 	if st == null:
@@ -1165,6 +1167,14 @@ func request_board(pid: int, on: bool) -> Dictionary:
 ## Step out of a treadwheel (Space; Treadwheels.tread). E steps in.
 func request_tread(pid: int, on: bool) -> Dictionary:
 	return Treadwheels.tread(self, pid, on)
+
+
+## Hold right click on grindstone `id` with a worn tool selected: one stroke
+## of grinding its edge (Grindstones; Block, question 101917).
+func request_grind(pid: int, id: int) -> Dictionary:
+	if not players.has(pid) or _asleep(pid):
+		return _fail(pid, "")
+	return Grindstones.grind(self, pid, id)
 
 
 ## The seated player turned their canoe to `yaw` (Canoes.steer).

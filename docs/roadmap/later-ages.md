@@ -93,7 +93,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
   - **Arsenical copper:** copper smelted from mixed ores comes out harder, a step between copper and tin bronze.
 
 - **Suggested additions (Vintage Story comparison check, listed as suggestions by Block, question 2218, 2026-12-22; not decided):**
-  - **Carts pulled by oxen (decided by Block, 2026-12-28, as a bronze age landmark: "oxen pull them, so roads become worth building"):** first draft on main (pull request PRNUM; `Carts`; `docs/design/draft-animals.md`): a cart with plank wheels that rolls well only on roads, bogs down in mud and is heaved over a whole block's step at a crawl.
+  - **Carts pulled by oxen (decided by Block, 2026-12-28, as a bronze age landmark: "oxen pull them, so roads become worth building"):** first draft on main (pull request 1112; `Carts`; `docs/design/draft-animals.md`): a cart with plank wheels that rolls well only on roads, bogs down in mud and is heaved over a whole block's step at a crawl.
     Decided by Block on cards, 2026-12-28: "Slow off road, fast on roads", and up a full one-block step "Yes, but slowly".
   - **Hand carts and wheelbarrows** (still a suggestion) with bronze tools (wheels need finer woodworking).
   - **Pack animals** once animals are tamed: pack cattle are decided (Block, question 106404 (a), 2026-12-28; `farming-and-husbandry.md`); horses stay a suggestion.
