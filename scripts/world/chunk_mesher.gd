@@ -44,6 +44,31 @@ const CS := 0.5   # cell size
 ## +x-z, -x-z.
 const EDGE_NB := [1, -1, 18, -18, 19, 17, -17, -19]
 const AIR := 0
+## Corner shading (voxel ambient occlusion; Block, 2026-12-28): what a face's
+## corner is multiplied by with 3, 2, 1 or 0 of the three cells that crowd it
+## in front of the face solid (two solid sides shut the corner whatever lies
+## between them), as drawn (sRGB, like SHADE).
+const CORNER_SHADE: Array[float] = [0.60, 0.74, 0.87, 1.0]
+const CORNER_OPEN := 0xFF   # all four corners at level 3, two bits each
+## Per face direction, the pad steps along the face so that its four corners
+## (CORNERS) come in the order (0, 0), (1, 0), (1, 1), (0, 1) of (u, v).
+const FACE_U := [18, 324, 1, 18, 324, 1]
+const FACE_V := [324, 18, 18, 1, 1, 324]
+## The same two steps from cell to cell inside a block, and the first of the
+## four cells of the block in front that touch the face.
+const CELL_U := [2, 4, 1, 2, 4, 1]
+const CELL_V := [4, 2, 2, 1, 1, 4]
+const CELL_NEAR := [0, 1, 0, 4, 0, 2]
+## The chunks round a chunk that touch it only along a level edge or at a
+## corner (above and below its sides): the snapshot carries their blocks for
+## the corner shading ("nround", `VoxelWorld._round_blocks`).
+const ROUND := [
+	Vector3i(1, 1, 0), Vector3i(-1, 1, 0), Vector3i(0, 1, 1), Vector3i(0, 1, -1),
+	Vector3i(1, -1, 0), Vector3i(-1, -1, 0), Vector3i(0, -1, 1), Vector3i(0, -1, -1),
+	Vector3i(1, 1, 1), Vector3i(-1, 1, 1), Vector3i(1, 1, -1), Vector3i(-1, 1, -1),
+	Vector3i(1, -1, 1), Vector3i(-1, -1, 1), Vector3i(1, -1, -1), Vector3i(-1, -1, -1),
+]
+const ROUND_EDGES := 8   # the first ones touch along an edge (16 blocks), the rest at a corner (1)
 const BEDROCK := 1
 const GRASS := 6      # VoxelDefs.GRASS and CUT_SOD (literals: this runs on worker threads)
 const CUT_SOD := 18
@@ -531,9 +556,12 @@ static func _water_cells(wv: PackedVector3Array, wn: PackedVector3Array, wc: Pac
 					_curtain(wv, wn, wc, wu, wi, corners, normals, bpos, cx, cy, cz, d, fall, water_col)
 
 
+## One square face. `code`: its corner shading (_corner_code). A shaded one is
+## split along its brighter diagonal, so a dark corner fades the same way
+## whichever way the square lies.
 static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array,
 		corners: PackedVector3Array, normals: PackedVector3Array, origin: Vector3, s: float, d: int, col: Color, layer: float,
-		voff := 0.0) -> void:
+		voff := 0.0, code := CORNER_OPEN) -> void:
 	var base := vv.size()
 	var nrm: Vector3 = normals[d]
 	var k0 := d * 4
@@ -545,21 +573,124 @@ static func _quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColo
 	nn.append(nrm)
 	nn.append(nrm)
 	nn.append(nrm)
-	cc.append(col)
-	cc.append(col)
-	cc.append(col)
-	cc.append(col)
 	var uv := Vector2(layer, voff)
 	uu.append(uv)
 	uu.append(uv)
 	uu.append(uv)
 	uu.append(uv)
+	if code == CORNER_OPEN:
+		cc.append(col)
+		cc.append(col)
+		cc.append(col)
+		cc.append(col)
+	else:
+		var a := col.a
+		cc.append(Color(col * CORNER_SHADE[code & 3], a))
+		cc.append(Color(col * CORNER_SHADE[(code >> 2) & 3], a))
+		cc.append(Color(col * CORNER_SHADE[(code >> 4) & 3], a))
+		cc.append(Color(col * CORNER_SHADE[code >> 6], a))
+		if (code & 3) + ((code >> 4) & 3) < ((code >> 2) & 3) + (code >> 6):
+			ii.append(base + 1)
+			ii.append(base + 2)
+			ii.append(base + 3)
+			ii.append(base + 1)
+			ii.append(base + 3)
+			ii.append(base)
+			return
 	ii.append(base)
 	ii.append(base + 1)
 	ii.append(base + 2)
 	ii.append(base)
 	ii.append(base + 2)
 	ii.append(base + 3)
+
+
+## Corner shading ---------------------------------------------------------------
+## A corner is darker the more of the three cells round it, in the layer in
+## front of its face, are solid ground: crevices, the foot of a step, under an
+## overhang and the corners of a room. It goes into the vertex colour's red,
+## green and blue (the alpha is the daylight underground), so it costs the
+## graphics card nothing. Solid means a full or half block (`occ`: 0 open, 1
+## solid, 2 a subdivided block) or a cell of a subdivided one (`bits`: a bit a
+## cell, 0 for every other block); shapes, pieces and trees aren't in it.
+## Corner levels are packed two bits a corner in the order of CORNERS, 3 open
+## to 0 shut.
+
+## The corner levels of a whole block's face whose eight neighbours in front
+## (`l`eft, `r`ight, `d`own, `u`p and the four corners between) are whole
+## blocks or open: every solid one takes a level off the corners it touches,
+## and two sides that meet shut theirs.
+static func _corner_code(l: int, r: int, d: int, u: int, ld: int, rd: int, ru: int, lu: int) -> int:
+	return CORNER_OPEN - l * 65 - r * 20 - d * 5 - u * 80 - (ld | l & d) - (rd | r & d) * 4 - (ru | r & u) * 16 - (lu | l & u) * 64
+
+
+## The same where some of the eight are half blocks or dug: only the cells
+## that touch the corner count. `q` is the block in front, `near` the first of
+## its cells that touch the face, `su` and `sv` the steps between its cells.
+static func _corner_blocks(pad: PackedInt32Array, occ: PackedByteArray, bits: PackedByteArray,
+		q: int, fu: int, fv: int, near: int, su: int, sv: int) -> int:
+	var a: int = q - fu
+	var b: int = q + fu
+	var ml: int = (bits[a] if occ[pad[a]] == 2 else occ[pad[a]] * 255) >> near
+	var mr: int = (bits[b] if occ[pad[b]] == 2 else occ[pad[b]] * 255) >> near
+	a = q - fv
+	b = q + fv
+	var md: int = (bits[a] if occ[pad[a]] == 2 else occ[pad[a]] * 255) >> near
+	var mu: int = (bits[b] if occ[pad[b]] == 2 else occ[pad[b]] * 255) >> near
+	a -= fu
+	b += fu
+	var mld: int = (bits[a] if occ[pad[a]] == 2 else occ[pad[a]] * 255) >> near
+	var mru: int = (bits[b] if occ[pad[b]] == 2 else occ[pad[b]] * 255) >> near
+	a = q + fu - fv
+	b = q - fu + fv
+	var mrd: int = (bits[a] if occ[pad[a]] == 2 else occ[pad[a]] * 255) >> near
+	var mlu: int = (bits[b] if occ[pad[b]] == 2 else occ[pad[b]] * 255) >> near
+	var suv := su + sv
+	var l0: int = (ml >> su) & 1
+	var l1: int = (ml >> suv) & 1
+	var r0: int = mr & 1
+	var r1: int = (mr >> sv) & 1
+	var d0: int = (md >> sv) & 1
+	var d1: int = (md >> suv) & 1
+	var u0: int = mu & 1
+	var u1: int = (mu >> su) & 1
+	return CORNER_OPEN - l0 - d0 - ((mld >> suv) & 1 | l0 & d0) - (r0 + d1 + ((mrd >> sv) & 1 | r0 & d1)) * 4 \
+		- (r1 + u1 + (mru & 1 | r1 & u1)) * 16 - (l1 + u0 + ((mlu >> su) & 1 | l1 & u0)) * 64
+
+
+## The corner levels of a half-metre face: `q` the block its front cell is in,
+## (u, v) that cell's place in it along the face, 0 or 1.
+static func _corner_cell(pad: PackedInt32Array, occ: PackedByteArray, bits: PackedByteArray,
+		q: int, fu: int, fv: int, near: int, su: int, sv: int, u: int, v: int) -> int:
+	var qu: int = q + (fu if u == 1 else -fu)
+	var qv: int = q + (fv if v == 1 else -fv)
+	var qd: int = qu + qv - q
+	var m0: int = bits[q] if occ[pad[q]] == 2 else occ[pad[q]] * 255
+	var mu: int = bits[qu] if occ[pad[qu]] == 2 else occ[pad[qu]] * 255
+	var mv: int = bits[qv] if occ[pad[qv]] == 2 else occ[pad[qv]] * 255
+	var md: int = bits[qd] if occ[pad[qd]] == 2 else occ[pad[qd]] * 255
+	if m0 | mu | mv | md == 0:
+		return CORNER_OPEN
+	# The cell beside it along u, along v and across the corner: each once in
+	# its own block and once in the next one.
+	var au := near + (1 - u) * su + v * sv
+	var av := near + u * su + (1 - v) * sv
+	var ad := near + (1 - u) * su + (1 - v) * sv
+	var ui: int = (m0 >> au) & 1
+	var uo: int = (mu >> au) & 1
+	var vi: int = (m0 >> av) & 1
+	var vo: int = (mv >> av) & 1
+	var ii: int = (m0 >> ad) & 1
+	var oi: int = (mu >> ad) & 1
+	var io: int = (mv >> ad) & 1
+	var oo: int = (md >> ad) & 1
+	if u == 0:
+		if v == 0:
+			return _corner_code(uo, ui, vo, vi, oo, io, ii, oi)
+		return _corner_code(uo, ui, vi, vo, oi, ii, io, oo)
+	if v == 0:
+		return _corner_code(ui, uo, vo, vi, io, oo, oi, ii)
+	return _corner_code(ui, uo, vi, vo, ii, oi, oo, io)
 
 
 ## Faces of a shape block's boxes. A face on the block's boundary is hidden
@@ -1208,13 +1339,21 @@ static func _half_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pack
 		coff: PackedInt32Array, cells: PackedInt32Array, op: PackedByteArray, off: PackedInt32Array,
 		tdx: PackedInt32Array, tdy: PackedInt32Array, tdz: PackedInt32Array, p: int, bpos: Vector3,
 		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array,
-		tint: float, h: int, halfp: PackedByteArray, worn: PackedByteArray) -> void:
+		tint: float, h: int, halfp: PackedByteArray, worn: PackedByteArray, occ: PackedByteArray, bits: PackedByteArray) -> void:
 	var full: int = cells[coff[p]]
 	if op[full] == 0:
 		return
-	# Top: always open (the block's own upper half is air).
+	# Top: always open (the block's own upper half is air). Its corners meet
+	# the upper halves beside it, so only a neighbour that isn't open or a half
+	# block itself can shade it.
+	var code := CORNER_OPEN
+	for i in 8:
+		var n: int = p + EDGE_NB[i]
+		if halfp[n] == 0 and occ[pad[n]] != 0:
+			code = _corner_blocks(pad, occ, bits, p, 1, P, 4, 1, 2)
+			break
 	_quad(vv, nn, cc, uu, ii, corners, normals, bpos - Vector3(0.0, 0.5, 0.0), 1.0, 2, _col(colors, side_as, shade, tex, full, 2, tint),
-		_layer(tex, full, 2, h), _edge_code(pad, coff, cells, halfp, op, worn, p, full, true))
+		_layer(tex, full, 2, h), _edge_code(pad, coff, cells, halfp, op, worn, p, full, true), code)
 	for d in 6:
 		if d == 2:
 			continue
@@ -1227,7 +1366,7 @@ static func _half_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pack
 		if whole and op[nmat] == 1:
 			continue
 		if d == 3 and whole:
-			_quad(vv, nn, cc, uu, ii, corners, normals, bpos, 1.0, d, col, lay)
+			_quad(vv, nn, cc, uu, ii, corners, normals, bpos, 1.0, d, col, lay, 0.0, _corner_blocks(pad, occ, bits, q, P, 1, 4, 2, 1))
 			continue
 		# 0.5 m quads over the lower cell layer's face (the bottom: all four).
 		for a in 2:
@@ -1249,7 +1388,9 @@ static func _half_faces(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pack
 					var nz: int = (fz + tdz[d]) & 1
 					if op[cells[coff[q] + nx + nz * 2 + ny * 4]] == 1:
 						continue
-				_quad(vv, nn, cc, uu, ii, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay, voff)
+				_quad(vv, nn, cc, uu, ii, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay, voff,
+					_corner_cell(pad, occ, bits, q, FACE_U[d], FACE_V[d], CELL_NEAR[d], CELL_U[d], CELL_V[d],
+					fz if d == 0 or d == 3 else (fy if d == 1 or d == 4 else fx), fy if d == 0 or d == 5 else (fz if d == 1 else fx)))
 
 
 static func _arrays(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array, ii: PackedInt32Array) -> Array:
@@ -1307,7 +1448,7 @@ static func _add_half(cells: PackedInt32Array, full: int, top: int) -> void:
 ## blocks become SUBDIV with their cells, flagged in `halfp` so their side
 ## faces line their texture up with the half block's top.
 static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array, cells: PackedInt32Array,
-		halfp: PackedByteArray) -> void:
+		halfp: PackedByteArray, op: PackedByteArray, bits: PackedByteArray) -> void:
 	var center: PackedByteArray = snap["center"]
 	var lut := _lut(snap["palette"])
 	var hb: PackedInt32Array = snap.get("half_base", PackedInt32Array())
@@ -1325,6 +1466,7 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 					pad[dst + x] = SUBDIV
 					coff[dst + x] = cells.size()
 					halfp[dst + x] = 1
+					bits[dst + x] = op[hb[m]] * 15 + op[ht[m]] * 240
 					_add_half(cells, hb[m], ht[m])
 				else:
 					pad[dst + x] = m
@@ -1333,8 +1475,10 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 		var x: int = k & 15
 		var z: int = (k >> 4) & 15
 		var y: int = k >> 8
-		coff[(x + 1) + (z + 1) * P + (y + 1) * P2] = cells.size()
+		var at := (x + 1) + (z + 1) * P + (y + 1) * P2
+		coff[at] = cells.size()
 		_add_cells(cells, cm[k], lut)
+		bits[at] = _last_bits(cells, op)
 	var nb: Array = snap["nblocks"]
 	var nm: Array = snap["nmicro"]
 	var npal: Array = snap["npalette"]
@@ -1357,12 +1501,14 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 						pad[ix.y] = SUBDIV
 						coff[ix.y] = cells.size()
 						halfp[ix.y] = 1
+						bits[ix.y] = op[hb[m]] * 15 + op[ht[m]] * 240
 						_add_half(cells, hb[m], ht[m])
 						continue
 					pad[ix.y] = m
 					if m == SUBDIV:
 						coff[ix.y] = cells.size()
 						_add_cells(cells, micro[ix.x], nlut)
+						bits[ix.y] = _last_bits(cells, op)
 	# The diagonal chunks' columns at this chunk's vertical edges (block states).
 	var ne: Array = snap.get("nedge", [])
 	for e in ne.size():
@@ -1380,14 +1526,72 @@ static func _pad(snap: Dictionary, pad: PackedInt32Array, coff: PackedInt32Array
 					pad[dst] = SUBDIV
 					coff[dst] = cells.size()
 					cells.append_array(ec[ly])
+					bits[dst] = _last_bits(cells, op)
 				continue
 			if has_half and hb[m] != 0:
 				pad[dst] = SUBDIV
 				coff[dst] = cells.size()
 				halfp[dst] = 1
+				bits[dst] = op[hb[m]] * 15 + op[ht[m]] * 240
 				_add_half(cells, hb[m], ht[m])
 				continue
 			pad[dst] = m
+	# The chunks that touch this one along a level edge or at a corner, for
+	# the corner shading.
+	var nr: Array = snap.get("nround", [])
+	for e in nr.size():
+		if nr[e] == null:
+			continue
+		var dg: Vector3i = ROUND[e]
+		var dst := (17 if dg.x > 0 else 0 if dg.x < 0 else 1) + (17 if dg.z > 0 else 0 if dg.z < 0 else 1) * P \
+			+ (17 if dg.y > 0 else 0) * P2
+		var count := 16 if e < ROUND_EDGES else 1
+		var step_d := 1 if dg.x == 0 else P
+		var got: Array = nr[e]
+		if got.is_empty():   # all solid blocks
+			for i in count:
+				pad[dst] = BEDROCK
+				dst += step_d
+			continue
+		var bl: PackedByteArray = got[0]
+		var rpal: PackedInt32Array = got[1]
+		var rc: Dictionary = got[2]
+		var src := round_first(dg) if count == 16 else 0
+		var step_s := 1 if dg.x == 0 else 16
+		for i in count:
+			var raw: int = bl[src]
+			var m: int = SUBDIV if raw == SUBDIV else rpal[raw]
+			if m == SUBDIV:
+				if rc.has(src):
+					pad[dst] = SUBDIV
+					coff[dst] = cells.size()
+					for c in (rc[src] as PackedByteArray):
+						cells.append(rpal[c])
+					bits[dst] = _last_bits(cells, op)
+			elif has_half and hb[m] != 0:
+				pad[dst] = SUBDIV
+				coff[dst] = cells.size()
+				halfp[dst] = 1
+				bits[dst] = op[hb[m]] * 15 + op[ht[m]] * 240
+				_add_half(cells, hb[m], ht[m])
+			else:
+				pad[dst] = m
+			src += step_s
+			dst += step_d
+
+
+## Which of the 8 cells appended last are solid, a bit each (`bits` in build).
+static func _last_bits(cells: PackedInt32Array, op: PackedByteArray) -> int:
+	var n := cells.size() - 8
+	var out := 0
+	for ci in 8:
+		out |= op[cells[n + ci]] << ci
+	return out
+
+
+## The first block of the row a chunk at offset dg (ROUND) shares with this one.
+static func round_first(dg: Vector3i) -> int:
+	return (0 if dg.x >= 0 else 15) + (0 if dg.z >= 0 else 15) * 16 + (0 if dg.y > 0 else 15) * 256
 
 
 static func build(snap: Dictionary) -> Dictionary:
@@ -1434,9 +1638,18 @@ static func build(snap: Dictionary) -> Dictionary:
 	coff.resize(P * P * P)
 	coff.fill(-1)
 	var cells := PackedInt32Array()
+	var face_u := PackedInt32Array(FACE_U)
+	var face_v := PackedInt32Array(FACE_V)
+	var cell_u := PackedInt32Array(CELL_U)
+	var cell_v := PackedInt32Array(CELL_V)
+	var cell_near := PackedInt32Array(CELL_NEAR)
+	var occ := op.duplicate()   # what shades a face's corner: 0 open, 1 solid, 2 look at its cells (`bits`)
+	occ[SUBDIV] = 2
+	var bits := PackedByteArray()
+	bits.resize(P * P * P)
 	var halfp := PackedByteArray()
 	halfp.resize(P * P * P)
-	_pad(snap, pad, coff, cells, halfp)
+	_pad(snap, pad, coff, cells, halfp, op, bits)
 
 	var ov := PackedVector3Array()
 	var on := PackedVector3Array()
@@ -1485,7 +1698,7 @@ static func build(snap: Dictionary) -> Dictionary:
 					continue
 				if halfp[p] == 1:
 					_half_faces(ov, on, oc, ou, oi, corners, normals, pad, coff, cells, op, off, tdx, tdy, tdz, p, bpos,
-						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z), halfp, worn)
+						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z), halfp, worn, occ, bits)
 					if cells[coff[p] + 4] == WATER:
 						_water_cells(wv, wn, wc, wu, wi, corners, normals, pad, coff, cells, tdx, tdy, tdz, p, bpos, x, y, z, water_col)
 					continue
@@ -1508,10 +1721,11 @@ static func build(snap: Dictionary) -> Dictionary:
 							var ny: int = cy + tdy[d]
 							var nz: int = cz + tdz[d]
 							var open: bool
+							var q: int = p
 							if nx >= 0 and nx < 2 and ny >= 0 and ny < 2 and nz >= 0 and nz < 2:
 								open = op[cells[co + nx + nz * 2 + ny * 4]] == 0
 							else:
-								var q: int = p + off[d]
+								q = p + off[d]
 								var nmat: int = pad[q]
 								if nmat == SUBDIV:
 									open = op[cells[coff[q] + (nx & 1) + (nz & 1) * 2 + (ny & 1) * 4]] == 0
@@ -1521,7 +1735,9 @@ static func build(snap: Dictionary) -> Dictionary:
 								if tint < 0.0:
 									tint = _tint((wx0 + x) * 2 + cx, (wy0 + y) * 2 + cy, (wz0 + z) * 2 + cz, 1)
 								_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(cx, cy, cz) * CS, CS, d,
-									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh))
+									_col(colors, side_as, shade, tex, cm, d, tint), _layer(tex, cm, d, bh), 0.0,
+									_corner_cell(pad, occ, bits, q, face_u[d], face_v[d], cell_near[d if q != p else d ^ 1], cell_u[d], cell_v[d],
+									cz if d == 0 or d == 3 else (cy if d == 1 or d == 4 else cx), cy if d == 0 or d == 5 else (cz if d == 1 or d == 2 else cx)))
 					if wet:
 						_water_cells(wv, wn, wc, wu, wi, corners, normals, pad, coff, cells, tdx, tdy, tdz, p, bpos, x, y, z, water_col)
 					continue
@@ -1665,10 +1881,29 @@ static func build(snap: Dictionary) -> Dictionary:
 								var ny: int = (fy + tdy[d]) & 1
 								var nz: int = (fz + tdz[d]) & 1
 								if op[cells[nco + nx + nz * 2 + ny * 4]] == 0:
-									_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay)
+									_quad(ov, on, oc, ou, oi, corners, normals, bpos + Vector3(fx, fy, fz) * CS, CS, d, col, lay, 0.0,
+										_corner_cell(pad, occ, bits, q, face_u[d], face_v[d], cell_near[d], cell_u[d], cell_v[d],
+										fz if d == 0 or d == 3 else (fy if d == 1 or d == 4 else fx), fy if d == 0 or d == 5 else (fz if d == 1 or d == 2 else fx)))
 					elif op[nmat] == 0:
+						# Corner shading: most open faces have nothing beside them.
+						var fu: int = face_u[d]
+						var fv: int = face_v[d]
+						var nl: int = occ[pad[q - fu]]
+						var nr: int = occ[pad[q + fu]]
+						var nd: int = occ[pad[q - fv]]
+						var nu: int = occ[pad[q + fv]]
+						var nld: int = occ[pad[q - fu - fv]]
+						var nrd: int = occ[pad[q + fu - fv]]
+						var nru: int = occ[pad[q + fu + fv]]
+						var nlu: int = occ[pad[q - fu + fv]]
+						var near: int = nl | nr | nd | nu | nld | nrd | nru | nlu
+						var code := CORNER_OPEN
+						if near > 1:
+							code = _corner_blocks(pad, occ, bits, q, fu, fv, cell_near[d], cell_u[d], cell_v[d])
+						elif near == 1:
+							code = _corner_code(nl, nr, nd, nu, nld, nrd, nru, nlu)
 						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
-							_layer(tex, m, d, bh), _edge_code(pad, coff, cells, halfp, op, worn, p, m, false) if d == 2 else 0.0)
+							_layer(tex, m, d, bh), _edge_code(pad, coff, cells, halfp, op, worn, p, m, false) if d == 2 else 0.0, code)
 	_mark_surge(wv, wn, wc, wu, snap.get("surge", PackedInt32Array()), wy0, pad, coff, cells)
 	_mark_pools(wv, wn, wc, snap.get("tide_pools", PackedByteArray()), wy0)
 	# A fall over a slanting lip: one smooth sheet (Block, question 921).
