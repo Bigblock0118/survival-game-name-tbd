@@ -78,6 +78,11 @@ static func strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: 
 static func land_strike(a: GameAuthority, pid: int, id: int, e: Dictionary, tool_id: String, q: float, mult := 1.0) -> Dictionary:
 	var res := {"ok": true, "action": "strike"}
 	var dmg := damage(tool_id, "strike", q) * mult * Classes.mult(a, pid, "melee")
+	if Fighters.is_person(e):
+		# One of a band's people or a bandit (Fighters; Block, question 2265).
+		Fighters.struck(a, pid, id, e, dmg * Jimbo.strike_mult(a, pid), res)
+		a._wear_held(pid, tool_id, -1, res)
+		return res
 	# A leister's prongs are made for fish.
 	if Animals.spec(e["species"]).get("habitat", "") == "water":
 		dmg *= float(strike_data(tool_id).get("fish_mult", 1.0))
@@ -240,8 +245,24 @@ static func _fly(a: GameAuthority, pid: int, dir: Vector3, roll: float, tool_id:
 		if dist < td:
 			td = dist
 			target = e
+	# A person on the line before any animal (Fighters): a band's people or a bandit.
+	var pf := Fighters.on_line(a.entities, eye, d, td, slack)
+	if not pf.is_empty():
+		target = pf["e"]
+		td = float(pf["distance"])
 	var res := {"ok": true, "action": "throw"}
 	var land := eye + d * maxf(0.0, stop - 0.2)
+	if not target.is_empty() and Fighters.is_person(target):
+		if roll < 0.0:
+			roll = WorldGenerator.hash3(int(target["id"]), int(a.clock.hours * 3600.0), pid, 9917)
+		if roll < minf(1.0, hit_chance(tool_id, td, Fighters.in_fight(target)) * Classes.mult(a, pid, "throw_hit")):
+			land = pf["at"]
+			res["target"] = int(target["id"])
+			Fighters.struck(a, pid, int(target["id"]), target, dmg * Jimbo.strike_mult(a, pid), res)
+		else:
+			res["missed"] = true
+			a.feedback.emit(pid, "You missed %s." % Fighters.name_of(target))
+		target = {}
 	if not target.is_empty():
 		if roll < 0.0:
 			roll = WorldGenerator.hash3(int(target["id"]), int(a.clock.hours * 3600.0), pid, 9917)

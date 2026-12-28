@@ -1,0 +1,43 @@
+{
+  "_doc": "Fighting people and the ash-marked bandits (asked for by Kyle, 2026-12-28; plan docs/roadmap/bandits.md, design docs/design/fighting-and-bandits.md). 'fight': how any person fights (a band's people who are struck, and bandits), about as strong as a player (Block, question 2271). 'band': how a band takes it when one of its people is struck. 'bandits': when and where the ash-marked come, and what they take. Every number here is as built until a playtest (questions 103401 to 103499).",
+  "fight": {
+    "_doc": "hp: a person's health (a player has 100). flee_share: below this share of hp they break off and run. run_mps: how fast they run in a fight; plan_s: real seconds between the legs of a chase (one entity change each). swing_mult: their swings are this much slower than the same weapon in a player's hand; damage_mult scales its damage to a player; weapon_q: their weapons' quality. max_reach_m: the furthest they strike from, even with a spear. yield_health: a player beaten down to this health is let be (bandits rob them), unless the player strikes again after that, when they fight to kill (Block, question 2273). give_up_s: real seconds without being able to reach their foe before they give up.",
+    "hp": 100.0,
+    "flee_share": 0.35,
+    "run_mps": 4.4,
+    "plan_s": 0.4,
+    "swing_mult": 1.8,
+    "damage_mult": 1.0,
+    "weapon_q": 35.0,
+    "max_reach_m": 2.6,
+    "yield_health": 25.0,
+    "give_up_s": 40.0,
+    "flee_s": 25.0
+  },
+  "band": {
+    "_doc": "standing_hit_h: goodwill (hours of work) a band takes from the player who strikes one of its people; a killing takes it to the lowest (the goodwill cap's negative). chase_m: how far from their fire they chase. weapons: by role, what each of a band's people fights with.",
+    "standing_hit_h": 12.0,
+    "chase_m": 45.0,
+    "weapons": {"hunter": "wooden_spear", "fisher": "club", "gatherer": "club", "toolmaker": "club", "elder": "throwing_stick"}
+  },
+  "bandits": {
+    "_doc": "check_s: real seconds between spawn rolls; chance_per_h: chance per game hour a group comes for a player out in the wilds (times season_mult). from_day: no bandits before this game day, so the first nights stay the animals' and the cold's. band_keep_m: they never come, or follow, within this of a band camp. group: how many, [lo, hi]. spawn_m: how far off they show up; follow_m: how far they keep while they follow; follow_s: real seconds they follow before they attack. despawn_m: gone once this far from every player. take_stacks: how many stacks they take from a beaten player, the most valuable first (by what a band would give for them). weapons: what they fight with; loot: what each may carry of their own, [item, chance], dropped if they are killed.",
+    "check_s": 5.0,
+    "chance_per_h": 0.035,
+    "season_mult": {"spring": 1.0, "summer": 0.8, "autumn": 1.2, "winter": 1.8},
+    "from_day": 3,
+    "band_keep_m": 150.0,
+    "group": [2, 3],
+    "spawn_m": 50.0,
+    "follow_m": 28.0,
+    "follow_s": 30.0,
+    "despawn_m": 120.0,
+    "take_stacks": 3,
+    "weapons": ["club", "club", "wooden_spear", "throwing_stick"],
+    "loot": [["meat_dried", 0.5], ["cordage", 0.4], ["chert_flake", 0.3], ["fox_fur", 0.2]],
+    "wear": {
+      "all": {"shirt": "leather_tunic", "pants": "leather_leggings", "shoes": "moccasins", "jacket": "fur_cloak"},
+      "mats": {"shirt": "boar_hide", "pants": "boar_hide", "shoes": "boar_hide", "jacket": "wolf_hide"}
+    }
+  }
+}

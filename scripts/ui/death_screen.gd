@@ -25,6 +25,8 @@ const TIPS := {
 	"burns": "Lit fires burn. Step out of the flames at once.",
 	"fall": "Climb down rather than drop from high places. A heavy load makes a fall worse, and deep water breaks one.",
 	"heatstroke": "Summer sun, heavy clothes and hard work heat you up. Rest in the shade, drink, and cool off in water before you overheat.",
+	"bandit": "The ash-marked want your goods, not your life: once you're beaten down they rob you and go. Strike them again after that and they fight to kill. When they follow you, make for a band's camp.",
+	"person": "A band's people fight to drive you off. Once you're beaten down they let you be, unless you strike again.",
 }
 
 var _shade: ColorRect

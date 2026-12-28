@@ -66,6 +66,10 @@ static func find(world: VoxelWorld, em: EntityManager, eye: Vector3, dir: Vector
 		if dist < best_d:
 			best_d = dist
 			best = {"id": int(e["id"]), "at": hit, "distance": dist}
+	# One of a band's people or a bandit, if nearer (Fighters; Block, question 2265).
+	var pf := Fighters.on_line(em, eye, d, best_d, slack)
+	if not pf.is_empty():
+		best = {"id": int((pf["e"] as Dictionary)["id"]), "at": pf["at"], "distance": float(pf["distance"])}
 	return best
 
 
