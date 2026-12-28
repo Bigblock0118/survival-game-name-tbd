@@ -556,7 +556,7 @@ static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary)
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
-## is asleep. You wake when rested, when too cold, or on request_wake.
+## is asleep. Rested, you stay asleep (Block, 2026-12-28) until too cold, parched or starving, or request_wake.
 static func sleep(a: GameAuthority, pid: int, bed := Vector3i(0, -1, 0)) -> Dictionary:
 	if not a.players.has(pid):
 		return a._fail(pid, "")
