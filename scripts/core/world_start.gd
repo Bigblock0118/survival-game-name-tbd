@@ -87,7 +87,7 @@ static func world(m: Node, launch: Dictionary) -> void:
 	authority.far_entities = launch["mode"] != "join"   # a client keeps its own copy of everything (FarEntities)
 	authority.feedback.connect(func(pid, text):
 		if pid == m.local_pid:
-			m.hud.message(text, 6.0))
+			m.hud.message(text, 6.0, authority.refusing))
 	authority.player_respawned.connect(m._on_respawned)
 	authority.player_died.connect(m._on_died)
 	# Loading: the save brings every player's own spawn point with it

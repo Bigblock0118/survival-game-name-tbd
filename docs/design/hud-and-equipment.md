@@ -3,7 +3,9 @@
 Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (asked for by Block) so parallel pull requests stop editing the same lines. This is how the game works right now: an early draft that may change. When a branch changes this system, it updates this file in the same pull request.
 
 - HUD (made simpler at Block's ask, 2026-12-28): the meters are top left and the date and time box is bottom left, not merged.
-  Meters (`HudMeters`): bars with their numbers for Health, Food and Water (food and water as percentages; food is energy over `nutrition.max_kcal`) and Breath while it is short, in the art's colours greyed and darkened; then a sign each for body heat, wet clothes and Exhaustion, with the stage name and no bar; meters at their normal stage fade back.
+  Meters (`HudMeters`): bars with their numbers for Health, Food and Water (food and water as percentages; food is energy over `nutrition.max_kcal`) and Breath while it is short, in the art's colours greyed and darkened; then a sign each for body heat, wet clothes and Exhaustion, with the stage name and no bar.
+  A meter that needs no attention shrinks to its small picture, and a calm sign loses its word (Block, 2026-12-28).
+  The bar and its number come back when the meter reaches a stage, or for `JUMP_SHOW_MS` after it jumps by a point or more (a hurt, a meal, a drink).
   Date box (`HudDateBox`): time, day, season and weather with their pictures (`GlanceIcons`), the day bar, how warm the air feels (blue while losing heat) and the shelter you stand in.
   In a narrow window the date box moves up above the hotbar; the chat box and messages stack over it.
   The load is a sack and the weight, with "slowed" or "no sprint" and the limits on hover.
@@ -16,7 +18,16 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   The meters and status badges are worked out five times a second (`main.HUD_SLOW_S`, 0.2 s), not every frame: their warmth sums and text cost about 2 ms a frame (the stutter pass, asked for by Block, 2026-12-19; question 901 asks whether that beat is right).
   The crosshair, the target lines, the held item and everything else on the HUD still follow every frame, and a direct `main._update_hud()` refreshes all of it.
   While the local player is asleep the crosshair's target box and its right-click line are hidden, so they don't cover the sleeping text (the Stone Age playtest, 2026-12-24).
-  With the F3 overlay on, the tips box in the top right moves down below it (`HUD.perf_bottom`), so neither covers the other (the Stone Age playtest, 2026-12-24).
+  With the F3 overlay on, the card at the bottom right stays below it (`HUD.perf_bottom`), so neither covers the other (the Stone Age playtest, 2026-12-24).
+  Popups are small and keep off the middle of the screen (Block, 2026-12-28):
+  The crosshair box is a see-through pill (`UiStyle.pill`) as wide as its words, fading in after `HOVER_S` when the thing aimed at changes.
+  It shows the first state line and at most two actions you can do now (`HUD.compact_actions`), two short ones to a line, and "hold Shift for more" when something is left out; Shift (the sprint key), or working a piece, shows everything.
+  The work bar is `WORK_BAR` long under them.
+  Messages (bottom left, at most `MAX_MESSAGES`) wrap at `MSG_W`; a refusal or warning has a terracotta left edge (`UiStyle.warn_chip`, `message(..., warn)`), which `GameAuthority._fail` flags with `refusing` and a co-op host marks with `GameAuthority.WARN_MARK`.
+  Pickups and craft outputs are lines with no box, a picture and "+2 Chert stone" (`HudGains`, counted from the inventory, so moving things about shows nothing and a load or join is not a pickup: `HUD.reset_gains`).
+  Thoughts are slanted words with no box, centred above the hotbar (`HudThought`, `HUD.thought`).
+  The card (start step or next-step hint, and one tip) is at the bottom right, above the hotbar row in a narrow window and never over the minimap; one tip shows at a time for at most `TIP_S` and up to `TIP_QUEUE` wait.
+  The start step leaves its sentence off while its pictures and keys say it, until the player is stuck.
   F1 help is the `HELP` text split into pages at `## ` lines.
   Getting hurt (asked for by Kyle, 2026-12-20, first draft): `HurtEffects` (a full-screen `Control` over the HUD, under its panels, drawn by `hurt_effects.gdshader`) watches the local player's health each frame (`main._process`, not while paused) and never changes it, so co-op clients get it from the synced vitals.
   Health lost faster than `leak_per_s`, adding up to `min_drop`, is a hit: the rim flashes red (`flash_for`, fading over `fade_s`) and `hurt` makes `Player.flinch` jolt the camera (`kick_deg`, a pitch-down and random roll settling over `kick_s`) and play the synthesized `hurt` thud.

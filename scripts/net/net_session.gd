@@ -622,7 +622,7 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 func host_feedback(pid: int, text: String) -> void:
 	var peer := _peer_of(pid)
 	if peer > 0:
-		_h_feedback.rpc_id(peer, text)
+		_h_feedback.rpc_id(peer, (GameAuthority.WARN_MARK if authority.refusing else "") + text)
 
 
 func host_respawned(pid: int, pos: Vector3) -> void:

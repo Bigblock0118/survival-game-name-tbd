@@ -357,6 +357,7 @@ func _on_net_joined(pid: int) -> void:
 	# A player new to this world (no look chosen yet) gets the start tips too (Block, 2026-12-25).
 	start_tips.start(hud, "", PlayerLook.needs_choice(authority, pid), bool(GameSettings.get_value("gameplay", "start_tips")))
 	CharacterCreator.open_if_needed(self)   # the first time in this world: choose a look (question 3201)
+	hud.reset_gains()
 	hud.message("Joined as %s. The host saves the game." % str(authority.players[pid].get("name", "")), 8.0)
 	# The first frames make the land around where the host has us, which can
 	# take seconds: they still belong to the loading screen.
@@ -1035,7 +1036,7 @@ func _save(path: String, label: String, quick := false, final := false) -> bool:
 		SaveSlots.note_saved(world_id, clock.hours, _played_s)
 		_played_s = 0.0
 	else:
-		hud.message(r["error"])
+		hud.message(r["error"], 4.0, true)
 	return bool(r["ok"])
 
 
@@ -1056,7 +1057,7 @@ func _quickload() -> bool:
 		return false
 	var refusal := OneLife.reload_refusal(authority)
 	if refusal != "":
-		hud.message(refusal)
+		hud.message(refusal, 4.0, true)
 		return false
 	var path := SaveSlots.newest_save(world_id)
 	var err := "No save yet: Esc → Save (F5) makes one."
@@ -1069,7 +1070,7 @@ func _quickload() -> bool:
 		err = _load_save(path)
 		loading.finish()
 	if err != "":
-		hud.message(err)
+		hud.message(err, 4.0, true)
 		return false
 	if _menu_open:
 		_set_paused(false)
@@ -1083,6 +1084,7 @@ func _load_save(path: String) -> String:
 	var r := SaveSystem.load_game(path, world, entities, authority, clock)
 	if not r["ok"]:
 		return str(r["error"])
+	hud.reset_gains()   # what the save carries was not picked up just now
 	var pv: Dictionary = r["player_view"]
 	_ready_regions(pv["pos"])
 	player.position = pv["pos"]

@@ -380,9 +380,18 @@ static func entity_stack(e: Dictionary) -> Dictionary:
 	return st
 
 
+## True while `feedback` carries a refusal, so it can be shown as a warning.
+var refusing := false
+## In front of a refusal a co-op host sends a client (NetSession.host_feedback);
+## `HUD.message` takes it off.
+const WARN_MARK := "\u2063"
+
+
 func _fail(pid: int, text: String) -> Dictionary:
 	if text != "":
+		refusing = true
 		feedback.emit(pid, text)
+		refusing = false
 	return {"ok": false, "reason": text}
 
 
