@@ -11,10 +11,12 @@ Asked for by Block (2026-12-28): give the slate in the ground (pull request 982)
 - The Roofs field guide entry names roofing slates, and the item has a guide source line and recipe link.
 - No weight effect on the frame (Block, question 100702 (a)).
 
+- Block saw gaps along the eave and up the gable end of a slate roof on stone block walls: every roof covering shares the same piece shapes, so thatch, bark and sod had them too. `ChunkMesher._roof_infill` now carries a full wall block's own texture up to the slab under a straight roof piece (an eave strip and a gable wedge each end); roofs over posts, rafters or model wall panels are unchanged.
+
 ## Save version
 
 No bump: new block states and items only, the generator does not use them.
 
 ## Checks
 
-`tests/smoke_slate_roofs.gd` (a found step): the recipe, the covering, the roof and cap states and their drops, that slate does not burn while bark does, that slate keeps less heat in than thatch, an extra layer, and a swing returning the slates.
+`tests/smoke_slate_roofs.gd` (a found step): the recipe, the covering, the roof and cap states and their drops, that slate does not burn while bark does, that slate keeps less heat in than thatch, an extra layer, and a swing returning the slates, and the roof infill (6 extra triangles for a slate, thatch and bark piece on a wall block; none over a post).

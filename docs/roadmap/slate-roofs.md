@@ -15,6 +15,7 @@ First draft on branch `claude/project-thread-iv74h8` (pull request 1007): roofin
 - **Weight:** a slate roof is no heavier on the frame than thatch or bark; it lays on any frame that holds a roof (Block, question 100702 (a), against the recommendation of stouter rafters).
 - **The roof:** `slate_roof` and `slate_cap` use the thin bark roof shapes with a slate tile texture (`slate_roof.png`, courses of slates lapped like real ones); four slates to a block, reach 1 like thatch and bark.
 - **Slate does not burn** (it has no entry in `data/fire.json`), sheds rain and lasts, and keeps less heat in than thatch or sod (insulation 0.25; thatch 0.7, bark 0.35); extra layers raise it like any covering.
+- **No gaps (Block, 2026-12-28: "the roofs shouldn't have gaps"):** a roof piece on a full wall block carries the wall up to its slab at the eave and the gable ends, for every roof covering (`docs/design/beams-and-roofs.md`).
 - **Numbers as built until a playtest:** question 100703.
 
 ## Open questions

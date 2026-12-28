@@ -73,9 +73,63 @@ static func run(t) -> void:
 		"a swing takes the top layer off and gives its slates back")
 
 	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	_infill(t, site)
 	t._clear_inv()
 	a.update_player_position(1, saved_pos)
 	a.survival_frozen = false
+
+
+## Block (2026-12-28): "the roofs shouldn't have gaps". A straight roof piece
+## standing on a full wall block draws the wall on up to the slab: one strip
+## along the eave and a wedge at each gable end (three quads, 6 triangles); on
+## nothing, or on a wall of model panels or a post, it draws none.
+static func _infill(t, site: Vector3i) -> void:
+	var w: VoxelWorld = t.world
+	var b := site + Vector3i(0, 3, 0)
+	while (b.y & 15) == 0:
+		b.y += 1
+	for y in range(b.y - 2, b.y + 3):
+		w.set_block(b.x, y, b.z, VoxelDefs.AIR)
+	var cc := Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)
+	var wall := BlockRegistry.state_of("dry_stone_slate", {})
+	var below := b + Vector3i(0, -1, 0)
+	var empty := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])   # the ground in the chunk
+	for kind in ["slate", "thatch", "bark"]:
+		var roof := BlockRegistry.state_of(kind + "_roof", {"facing": "north", "pitch": "1_1", "part": "low", "frame": "none"})
+		w.set_block(b.x, b.y, b.z, roof)
+		var roof_only := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+		w.set_block(below.x, below.y, below.z, wall)
+		var wall_only := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+		w.set_block(b.x, b.y, b.z, roof)
+		var both := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+		t.check(both - roof_only - wall_only + empty == 6, "a %s roof piece on a wall block draws the wall up to its slab: eave strip and two gable wedges (%d extra triangles)" % [kind, both - roof_only - wall_only + empty])
+		# Roof pieces on both sides along the ridge leave no gable end: only the eave strip.
+		w.set_block(b.x + 1, b.y, b.z, roof)
+		w.set_block(b.x - 1, b.y, b.z, roof)
+		w.set_block(below.x + 1, below.y, below.z, wall)
+		w.set_block(below.x - 1, below.y, below.z, wall)
+		var run_with := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+		w.set_block(below.x + 1, below.y, below.z, VoxelDefs.AIR)
+		w.set_block(below.x - 1, below.y, below.z, VoxelDefs.AIR)
+		w.set_block(below.x, below.y, below.z, VoxelDefs.AIR)
+		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+		w.set_block(b.x + 1, b.y, b.z, VoxelDefs.AIR)
+		w.set_block(b.x - 1, b.y, b.z, VoxelDefs.AIR)
+		t.check(run_with > 0, "a row of %s roof pieces meshes" % kind)
+	# Over nothing there is nothing to carry on: no extra triangles.
+	var roof2 := BlockRegistry.state_of("slate_roof", {"facing": "north", "pitch": "1_1", "part": "low", "frame": "none"})
+	w.set_block(b.x, b.y, b.z, roof2)
+	var air_below := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+	w.set_block(b.x, b.y, b.z, BlockRegistry.state_of("slate_roof", {"facing": "north", "pitch": "1_1", "part": "low", "frame": "none", "corner": "outer"}))
+	w.set_block(b.x, b.y, b.z, roof2)
+	w.set_block(below.x, below.y, below.z, BlockRegistry.state_of("post", {}))
+	var on_post := int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+	var post_alone := 0
+	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	post_alone = int(ChunkMesher.build(w.snapshot_for_mesh(cc))["tris"])
+	t.check(on_post - post_alone == air_below - empty, "a roof piece over a post draws no wall infill (%d vs %d)" % [on_post - post_alone, air_below - empty])
+	w.set_block(below.x, below.y, below.z, VoxelDefs.AIR)
 
 
 static func _open_spot(w: VoxelWorld) -> Vector3i:
