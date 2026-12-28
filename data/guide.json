@@ -1557,7 +1557,7 @@
 					"id": "raiders",
 					"title": "Raiders",
 					"text": [
-						"Foxes and wolves raid food stores. Each game hour with no player nearby, an active raider may take a few portions from placed storage.",
+						"Foxes and wolves raid food stores, and so does the {entry:wild_animals|wolverine} in the far north, which also takes the catch out of your traps. Each game hour with no player nearby, an active raider may take a few portions from placed storage.",
 						"Food left lying on the ground is the first thing they take: it is as open as an unsealed basket, and a raider that would have raided a store takes food lying near it instead. Don't leave food out; store it.",
 						"Sealed containers and lined pits lose less, a burning fire nearby keeps raiders off, and the {recipe:raised_cache} loses nothing."
 					]
