@@ -103,4 +103,4 @@ A future implementation can build on systems already on `main` rather than inven
 
 ## Open questions
 
-Open questions for this plan are kept in their own numbered question file (opened with the draft pull request for this branch).
+Open questions 117401 to 117414 (mechanics and separate starting numbers) are in [docs/questions/q117400-lighting.md](../questions/q117400-lighting.md).
