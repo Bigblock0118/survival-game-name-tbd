@@ -682,7 +682,7 @@ def hair(rig, style, hatted=False):
     b = lambda c, s, taper=1.0, slot="hair", **kw: p.box(slot, "neck", c, s, taper, **kw)
     if style in ("short", "long", "tied", "braids"):
         b((0, TOP + 0.012, 0.005), (x + 0.02, 0.05, z + 0.02))
-        b((0, HY + 0.013, -z * 0.5 + 0.002), (x + 0.016, y * 0.82, 0.04))
+        b((0, HY + 0.013, -z * 0.5 + 0.002), (x + 0.024, y * 0.82, 0.04))   # clear of a square jaw's sides
         b((0, TOP - 0.025, HF - 0.007), (x + 0.016, 0.035, 0.03))
         for sx in (-1.0, 1.0):
             b((sx * (x * 0.5 + 0.006), HY + 0.05, -0.05), (0.022, y * 0.6, 0.18))
