@@ -1,0 +1,23 @@
+{
+	"_about": "Field guide page for bog iron (Block, 2026-12-27; docs/roadmap/iron-ore-and-slate.md). Keep it in step with Fens (scripts/world/fens.gd) and data/items/bog_iron.json.",
+	"chapters": [
+		{
+			"id": "land",
+			"entries": [
+				{
+					"id": "bog_iron",
+					"title": "Bog iron",
+					"text": [
+						"[b]Where it lies.[/b] In a fen, where iron-rich water seeps out of the ground, the iron settles under the peat as a crust of rusty nodules. Look in the fen's bare, wet peat hollows: in some of them, three blocks down, under the peat, lies a block-thick bed of {item:bog_iron_ore|bog iron}.",
+						"[b]Digging it.[/b] Dig out the peat first, then break the bog iron with a digging stick or a spade like hard earth, and scoop up the loose nodules. Not every hollow has it: where the peat goes straight down to the earth below, try another hollow.",
+						"[b]What it is for.[/b] Bog iron is a lean iron ore, softer and leaner than {item:hematite_ore|hematite} from the rock, and it was the first iron ore people smelted in the north. Smelt it in the {entry:bloomery|bloomery}; roasted in an open fire first, as {item:roasted_bog_iron|roasted bog iron}, it gives a bigger bloom."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"bog_iron_ore": "Dig through the peat of a fen's bare, wet hollows: in some, a bed of rusty bog iron lies under three blocks of peat. Break it and scoop up the nodules.",
+		"roasted_bog_iron": "Lay bog iron in an open fire for a couple of hours, then rake it out with E."
+	}
+}

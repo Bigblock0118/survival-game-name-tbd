@@ -29,6 +29,8 @@ const BOG_OUT := 0.82
 const BOG_EDGE := 8.0       # the bog's moss gives way to the fen over this, metres
 const BOG_RISE := 1.0       # a raised bog stands this far above the fen
 const PEAT_FROM := 0.38     # fen hollows this wet (noise) are bare peat
+const IRON_FROM := -0.05    # peat hollows where this patch noise is higher hold a bed of bog iron under the peat (Block, 2026-12-27)
+const IRON_SOIL := 4        # such a hollow's soil: three blocks of peat on one of bog iron (other peat lies three deep)
 const TREES_LOST := 0.92    # this share of the trees a fen's ground would have don't grow
 const POOL_EDGE := 7.0      # bogbean stands this close to the fen lake's water
 
