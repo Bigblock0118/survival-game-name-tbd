@@ -61,6 +61,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `HotStones`
 - `Hunting`
 - `Interactions`
+- `IronGate` (iron needs bronze: which pick breaks iron ore, which hammer beats a bloom by hand; question 107101)
 - `JarLids`
 - `GodMode` (the F6 god mode, nothing hurts and meters stay full; `debug_set_god`)
 - `Jimbo` (the F6 Jimbo debuff, a playtest joke; `debug_set_jimbo`)
@@ -107,6 +108,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `SaltPans` (the sun drying brine in a salt pan set down in the open; from the curing pass)
 - `SapTaps`
 - `Settlements` (the Stone Age bands' records, seasonal goods, goodwill and `request_trade`; their people near players)
+- `Smithies` (the copper smith: whose camp, orders to cast and mend, `request_smith_order`; the smithy itself is `SmithySites`)
 - `Traders` (walking traders with copper and salt: their round by the clock, their pack, coming into camps near players)
 - `Settling`
 - `ShaftFurnace`
@@ -143,6 +145,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `WildStocks` (game and fish stocks by land square: kills, catches and live takes thin them, they grow back over game weeks; question 2210)
 - `Whetting` (bronze edges whetted on a whetstone in the off hand; question 3466)
 - `Wind`
+- `WolfPacks` (how wolves hunt a player: the pack's plan, following, surrounding, striking, backing off)
 - `Woodpiles`
 - `Workpieces`
 - `Wounds`

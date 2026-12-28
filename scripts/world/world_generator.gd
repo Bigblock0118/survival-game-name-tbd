@@ -236,7 +236,7 @@ var _bog_moss: int = BlockRegistry.id("bog_moss")   # the living moss of a raise
 var _bog_iron: int = BlockRegistry.id("bog_iron")   # the bed of bog iron under some fen peat hollows (Fens.IRON_SOIL)
 var _subsoil: int = BlockRegistry.id("subsoil")   # the paler earth under the topsoil (question 98801)
 var _mud: int = BlockRegistry.id("mud")   # wet earth of still-water beds, muddy shores and estuary flats (question 98803)
-var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian, slate, hematite_ore, limonite_ore, chalk, flint_band, coal]
+var _geo_ids: PackedInt32Array = Geology.ids()   # [sandstone, shale, copper_ore, basalt, obsidian, slate, hematite_ore, limonite_ore, chalk, flint_band, coal, grey_copper_ore]
 ## Each built region's cave passages as laid out (Caves.layout, before the
 ## carving lowered the mouths; Caves.STRIDE floats each), for tools and tests.
 var cave_passages := {}
@@ -2239,9 +2239,10 @@ func _column_data(i: int) -> void:
 			# Pale sinter round a hot spring's pool and yellow sulphur ground at its steam vents (HotSprings).
 			if ch_kind == 0 and not bar and soil > 0 and not hot_group.is_empty():
 				var hw := clayn.get_noise_2d(x * 3.0, z * 3.0)
-				if HotSprings.sinter(HotSprings.pool_dist(hot_group, x, z), hw):
+				var gr := HotSprings.grain(x, z)
+				if HotSprings.sinter(HotSprings.pool_dist(hot_group, x, z), hw, gr):
 					surface = sinter_crust
-				if HotSprings.sulphur(HotSprings.vent_dist(hot_group, x, z), hw + 1.0):
+				if HotSprings.sulphur(HotSprings.vent_dist(hot_group, x, z), hw + 1.0, gr):
 					surface = sulphur_crust
 			# Quarter-block terrain (Block, playtest notes): dry soil keeps its
 			# height to the nearest 0.5 m, the top block a half block when the

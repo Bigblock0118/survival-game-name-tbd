@@ -183,6 +183,13 @@ static func surroundings(m: Node) -> void:
 	var bee_nests := BeeNestViews.new()   # bee nests, opened hollows and combs (Kyle's honeycomb plan)
 	bee_nests.setup(authority, player)
 	pausable(m, bee_nests)
+	var thrown := ThrownViews.new()   # a spear or throwing stick on its way (ThrowWindup)
+	thrown.setup(authority, player, m.views)
+	pausable(m, thrown)
+	m.thrown_views = thrown
+	player.acted.connect(func(method: String, res: Dictionary, _t: Dictionary) -> void:
+		if method == "request_throw":
+			thrown.show_throw(player.player_id, res))   # a client's own comes with the host's answer (main)
 	var harpoon_lines := HarpoonLineViews.new()   # a harpoon's line out to the animal fast on it (HarpoonLines)
 	harpoon_lines.setup(authority, player)
 	pausable(m, harpoon_lines)
@@ -276,6 +283,7 @@ static func panels(m: Node) -> void:
 	hud.add_child(emote_wheel)
 	emote_wheel.can_open = m._can_emote
 	emote_wheel.picked.connect(func(id): m.player.emote(id))
+	HotbarWheel.add(m, hud)   # hold LB or RB on a pad (Block, 2026-12-28)
 	# T: the co-op text chat at the bottom left (Chat, ChatBox; Block).
 	var chat_box := ChatBox.new()
 	m.chat_box = chat_box

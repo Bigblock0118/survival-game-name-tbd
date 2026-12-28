@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ba2luh264fs6j"
+path="res://.godot/imported/wood_rough.png-a3e4ebfdb8c04cfe3a497780aca55a51.image"
+
+[deps]
+
+source_file="res://assets/textures/blocks/wood_rough.png"
+dest_files=["res://.godot/imported/wood_rough.png-a3e4ebfdb8c04cfe3a497780aca55a51.image"]
+
+[params]
+

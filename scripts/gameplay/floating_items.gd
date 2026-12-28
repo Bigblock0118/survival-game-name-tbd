@@ -242,6 +242,14 @@ static func _scan(a: GameAuthority, sc: Dictionary, budget_us: int) -> void:
 				break
 			opened += 1
 			if ci >= cells.size():
+				# The next round starts SCAN_PERIOD_S after this one did, not
+				# at once: with few or no items in the active area (out at
+				# sea) the look went round its empty cells over and over, the
+				# whole budget of every frame (Kyle's F10 at sea, 2026-12-28:
+				# 0.9 ms a frame).
+				if not cells.is_empty() and now - int(sc.get("round_t", 0)) < int(SCAN_PERIOD_S * 1000000.0):
+					break
+				sc["round_t"] = now
 				# A round ends: what it didn't see has left the active area.
 				for id in wet.keys():
 					if not seen.has(id):

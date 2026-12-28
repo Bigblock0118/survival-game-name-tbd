@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for the grindstones (FirstTips; form in data/tips.json). It brings up the guide page in data/guide/grindstone.json.",
+	"tips": {
+		"grindstones": {"page": "grindstones", "when": {"have": ["treadle_grindstone", "grindstone"], "aim_entity": ["grindstone"]}, "text": "Hold a dull tool and hold right click on a grindstone to grind its edge back, a little at a time."}
+	}
+}
