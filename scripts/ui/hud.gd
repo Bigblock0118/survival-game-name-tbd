@@ -194,6 +194,7 @@ var _target_title := ""
 ## under the crosshair (main sets it while one is aimed at).
 var target_low := false
 var _hint_row: HBoxContainer
+var _hint_key: Label   # "H hides", gone while a start step shows
 var _step_row: HBoxContainer   # the start step (StartTips), above the hint
 var _step: Label
 var _hint: Label
@@ -464,9 +465,9 @@ func _build_tips() -> void:
 	_hint.custom_minimum_size = Vector2(TIPS_W - 80, 0)
 	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint.add_theme_color_override("font_color", Color(0.86, 0.8, 0.62))
-	var hk := _label(_hint_row, 11, false)
-	hk.text = "H hides"
-	hk.modulate = Color(1, 1, 1, 0.45)
+	_hint_key = _label(_hint_row, 11, false)
+	_hint_key.text = "H hides"
+	_hint_key.modulate = Color(1, 1, 1, 0.45)
 	_hint_row.visible = false
 	_tips_list = VBoxContainer.new()
 	_tips_list.add_theme_constant_override("separation", 6)
@@ -1052,6 +1053,7 @@ func set_hint(text: String) -> void:
 	text = PadPrompts.words(text)   # keys named as the pad's buttons while it is in use
 	_hint_row.visible = text != ""
 	_hint.text = text
+	_hint_key.visible = not _step_row.visible   # H skips the step while one shows
 	_tips_box.visible = _hint_row.visible or _step_row.visible or not _tips.is_empty()
 
 

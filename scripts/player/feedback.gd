@@ -531,6 +531,14 @@ func effects(res: Dictionary, target: Dictionary) -> void:
 			else:
 				play("chip" if stony else "thud", at, -4.0)
 				burst(at, normal, col, 8)
+		"strike_stone":   # a cobble struck on rock in the hand (StoneStriking): chips off the stone and the face
+			var face: Color = VoxelDefs.color(int(res.get("material", VoxelDefs.DIRT)))
+			play("chip", at, -3.0)
+			burst(at, normal, face, 8)
+			burst(at, normal, face.lightened(0.35), 6)
+			if res.get("completed", false):   # the last blow, or a soft stone crumbling
+				play("crumble", at, -4.0)
+				burst(at, normal, face.lightened(0.2), 16)
 		"thrust", "blow":   # a spear's jab, or any strike along the look line (Thrust): a thud on a hit, a whiff past
 			if res.get("hit", false):
 				play("thud", at, -3.0)
