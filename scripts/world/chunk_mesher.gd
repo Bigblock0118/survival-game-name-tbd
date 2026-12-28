@@ -47,6 +47,7 @@ const AIR := 0
 const BEDROCK := 1
 const GRASS := 6      # VoxelDefs.GRASS and CUT_SOD (literals: this runs on worker threads)
 const CUT_SOD := 18
+const STRIP := 0.25   # metres deep the earth strip under a roof on the ground is (_ground_strip)
 const WATER := 10
 const SUBDIV := 255
 const STEP_REACH := 1   # BlockRegistry.STEP_REACH (a literal: this runs on worker threads)
@@ -636,9 +637,10 @@ static func _step_mode(step_t: PackedByteArray, pad: PackedInt32Array, coff: Pac
 ## low edge, and at a gable end where the roof stops, the wedge between the
 ## wall's stepped edge and the slope's underside. Both are drawn with the wall
 ## block's own side texture, so the wall seems to carry on under the roof. Only
-## over a built wall block (`wall`): a roof that comes down to natural ground
-## is open there, or the ground would seem to stand up under it with its grass
-## edge again a metre up (Kyle, 2026-12-28). The sod on top of a turf wall roots
+## over a built wall block (`wall`): the ground under a roof that comes down to
+## it would seem to stand up with its grass edge again a metre up, so there
+## only a low strip of plain earth closes the gap under the eave
+## (`_ground_strip`; Kyle, 2026-12-28). The sod on top of a turf wall roots
 ## into grass while it waits for its roof, so grass over laid sod counts as the
 ## sod wall it is. A wall made of model panels fills its own gaps
 ## (`BuildingJoins`), and a roof on posts or rafters stays open. A piece with
@@ -651,8 +653,9 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 	var mb: int = pad[p - P2]
 	if mb == GRASS and p >= 2 * P2 and pad[p - 2 * P2] == CUT_SOD:
 		mb = CUT_SOD
-	if mb <= AIR or mb == SUBDIV or mb >= wall.size() or wall[mb] != 1:
+	if mb <= AIR or mb == SUBDIV or mb >= op.size() or op[mb] != 1:
 		return
+	var built := mb < wall.size() and wall[mb] == 1
 	var best := -1
 	var area := 0.0
 	for k in count:
@@ -688,6 +691,10 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 	if e_near:
 		var yl := lo.y + (rise if low_hi else 0.0)
 		var cl := (hi.z if along_z else hi.x) if low_hi else (lo.z if along_z else lo.x)
+		if not built:
+			_ground_strip(vv, nn, cc, uu, ii, normals, pad, op, roof_kind, p, bpos, lo, hi, yl, cl, along_z, low_hi,
+				colors, side_as, shade, tex, side_as[mb], h)
+			return
 		var a0 := lo.x if along_z else lo.z
 		var a1 := hi.x if along_z else hi.z
 		var v0 := Vector3(a0, 0.0, cl) if along_z else Vector3(cl, 0.0, a0)
@@ -696,6 +703,8 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		var t0 := Vector3(a0, yl, cl) if along_z else Vector3(cl, yl, a0)
 		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, [v0, v1, t1, t0], eave_n,
 			colors, side_as, shade, tex, mb, h)
+	if not built:
+		return
 	# Gable ends: the wedge between the wall and the slope's underside.
 	for e in 2:
 		var end_off: int = cross if e == 0 else -cross
@@ -715,6 +724,38 @@ static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 			pts = [Vector3(edge, 0.0, ca), Vector3(edge, 0.0, cb), Vector3(edge, yb, cb), Vector3(edge, ya, ca)]
 		else:
 			pts = [Vector3(ca, 0.0, edge), Vector3(cb, 0.0, edge), Vector3(cb, yb, edge), Vector3(ca, ya, edge)]
+		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, pts, d, colors, side_as, shade, tex, mb, h)
+
+
+## The low strip of plain earth (`mb`, what the ground's sides show) along the
+## eave of a roof piece that stands on natural ground, from the ground up to
+## the slab's low edge at `yl` (Kyle, 2026-12-28): STRIP deep, so it is there
+## from inside too, with its ends drawn where the roof stops.
+static func _ground_strip(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, normals: PackedVector3Array, pad: PackedInt32Array, op: PackedByteArray, roof_kind: PackedByteArray,
+		p: int, bpos: Vector3, lo: Vector3, hi: Vector3, yl: float, cl: float, along_z: bool, low_hi: bool,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int) -> void:
+	if yl <= 0.01 or yl > 0.5:
+		return   # the slab is on the ground already, or too far up for a low strip
+	var ci := cl - STRIP if low_hi else cl + STRIP
+	var a := Vector3(lo.x, 0.0, minf(cl, ci)) if along_z else Vector3(minf(cl, ci), 0.0, lo.z)
+	var b := Vector3(hi.x, yl, maxf(cl, ci)) if along_z else Vector3(maxf(cl, ci), yl, hi.z)
+	for d in 6:
+		if d == 3:
+			continue
+		if (d < 2) == along_z and d != 2:
+			var n: int = pad[p + OFF[d]]   # an end: hidden where the roof or a block goes on beside it
+			if n > AIR and n != SUBDIV and ((n < roof_kind.size() and roof_kind[n] == 3) or (n < op.size() and op[n] == 1)):
+				continue
+		var pts: Array
+		if d < 2:
+			var x := b.x if d == 0 else a.x
+			pts = [Vector3(x, a.y, a.z), Vector3(x, a.y, b.z), Vector3(x, b.y, b.z), Vector3(x, b.y, a.z)]
+		elif d == 2:
+			pts = [Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
+		else:
+			var z := b.z if d == 4 else a.z
+			pts = [Vector3(a.x, a.y, z), Vector3(b.x, a.y, z), Vector3(b.x, b.y, z), Vector3(a.x, b.y, z)]
 		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, pts, d, colors, side_as, shade, tex, mb, h)
 
 

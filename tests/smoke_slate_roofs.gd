@@ -135,8 +135,8 @@ static func _infill(t, site: Vector3i) -> void:
 
 ## Kyle (2026-12-28): a roof whose foot comes down to the ground drew the
 ## ground on up to its slab, a sheer wall of dirt with a second grass edge a
-## metre up. Natural ground and loose heaps are not walls; laid earth is, also
-## once the sod on top of a turf wall has rooted into grass.
+## metre up. Natural ground and loose heaps are not walls: only a low strip of
+## plain earth closes the gap under the eave. Laid earth is a wall, also once the sod on top of a turf wall has rooted into grass.
 static func _infill_ground(t, site: Vector3i) -> void:
 	var w: VoxelWorld = t.world
 	var b := site + Vector3i(0, 4, 0)
@@ -147,12 +147,43 @@ static func _infill_ground(t, site: Vector3i) -> void:
 	var roof := BlockRegistry.state_of("thatch_roof", {"facing": "north", "pitch": "2_1", "part": "low", "frame": "none"})
 	for nm in ["grass", "dirt", "sand", "trail_earth", "forest_floor", "limestone", "loose_dirt"]:
 		var extra := _extra_tris(w, b, roof, BlockRegistry.id(nm), VoxelDefs.AIR)
-		t.check(extra == 0, "a roof piece standing on %s doesn't draw the ground up under it (%d extra triangles)" % [nm, extra])
+		t.check(extra == 10, "a roof piece standing on %s has a low strip under its eave, no slab (%d extra triangles)" % [nm, extra])
+	_strip_look(t, w, b, roof)
 	for nm in ["cut_sod", "cut_dirt", "packed_earth", "cob", "brick_wall"]:
 		var extra := _extra_tris(w, b, roof, BlockRegistry.id(nm), VoxelDefs.AIR)
 		t.check(extra == 6, "a roof piece on a %s wall still closes the gap (%d extra triangles)" % [nm, extra])
 	var rooted := _extra_tris(w, b, roof, VoxelDefs.GRASS, VoxelDefs.CUT_SOD)
 	t.check(rooted == 6, "a turf wall whose top sod rooted into grass still closes the gap (%d extra triangles)" % rooted)
+
+
+## The strip on grass is plain dirt, without the grass edge, and low.
+static func _strip_look(t, w: VoxelWorld, b: Vector3i, roof: int) -> void:
+	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.GRASS)
+	w.set_block(b.x, b.y, b.z, roof)
+	var arr: Array = ChunkMesher.build(w.snapshot_for_mesh(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)))["opaque"]
+	var tex := BlockTextures.mesh_table()
+	var side: int = tex[VoxelDefs.GRASS * BlockTextures.STRIDE + ChunkMesher._face(0) * 2]
+	var dirt: int = tex[VoxelDefs.DIRT * BlockTextures.STRIDE + ChunkMesher._face(0) * 2]
+	var dirts: int = tex[VoxelDefs.DIRT * BlockTextures.STRIDE + ChunkMesher._face(0) * 2 + 1]
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var grassy := 0
+	var earth := 0
+	var top := 0.0
+	for i in vs.size():
+		var q := vs[i] - Vector3(b.x & 15, b.y & 15, b.z & 15)
+		if q.x < -0.01 or q.x > 1.01 or q.z < -0.01 or q.z > 1.01 or q.y < -0.01 or q.y > 2.5:
+			continue
+		var l := int(uvs[i].x)
+		if l == side and q.y > 0.01:
+			grassy += 1
+		elif l >= dirt and l < dirt + dirts:
+			earth += 1
+			top = maxf(top, q.y)
+	t.check(grassy == 0 and earth == 20 and top > 0.0 and top <= 0.5,
+		"the strip is plain dirt, no grass edge, and low (%d grass corners, %d dirt, %.2f m)" % [grassy, earth, top])
+	w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
+	w.set_block(b.x, b.y - 1, b.z, VoxelDefs.AIR)
 
 
 ## Triangles the roof piece at b draws beyond its own when it stands on
