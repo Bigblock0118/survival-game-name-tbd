@@ -345,10 +345,11 @@ static func _turtle(t, a: GameAuthority, at: Vector3) -> void:
 	# A small pool beside it: a hole 1 m deep filled with water.
 	var x := floori(at.x)
 	var z := floori(at.z) + 3
-	var y := roundi(at.y) - 1
 	var old := []
 	for dx in 2:
 		for dz in 2:
+			# The top block of each column, which may stand a little higher or lower.
+			var y := ceili(a.world.ground_height_at(x + dx + 0.5, z + dz + 0.5, 200.0)) - 1
 			old.append([Vector3i(x + dx, y, z + dz), a.world.get_block_raw(x + dx, y, z + dz)])
 			a.world.set_block(x + dx, y, z + dz, VoxelDefs.WATER)
 	_away(a, at)
