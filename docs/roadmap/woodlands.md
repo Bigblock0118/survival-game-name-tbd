@@ -1,7 +1,7 @@
 # Kinds of forest (asked for by Kyle, 2026-12-28)
 
 Part of the plan in `ROADMAP.md`.
-The design as built is in `docs/design/woodlands.md`; its open questions are in `docs/questions/` under this pull request's number.
+The design as built is in `docs/design/woodlands.md`; its open questions are 109201 and 109202 (`docs/questions/q109200-kinds-of-forest.md`).
 
 ## Decided
 
@@ -13,7 +13,7 @@ The design as built is in `docs/design/woodlands.md`; its open questions are in 
 
 ## Built
 
-- PRSTATUS
+- First draft on branch `claude/project-thread-clbw3v` (pull request 1092); next step: the full tests, then the save version.
 - Oak, birch, pine, spruce, ash and elm, and yew woods by the ground; spruce, pine, birch and larch woods in the taiga; beech woods and linden woods in the wildwood; alders along the water; a "Forest" line on the Surroundings panel; a guide page.
 - Ash, maple and alder now grow near the start's edge, not only in the wildwood and the floodplains, so their wood comes earlier.
 
