@@ -322,10 +322,9 @@ func _run() -> void:
 	await _test_weave_in_world(main, player)
 	# M3: survival meters through the real HUD and keys.
 	await _frames(2)
-	print("hud air: ", main.hud._air.text)
-	for k in main.hud._vital_rows:
-		print("  hud ", k, ": ", (main.hud._vital_rows[k][2] as Label).text)
-	print("  ", main.hud._diet.text)
+	print("hud air: ", main.hud._clock_panel.temp_text(), " ", main.hud._clock_panel.sky_text(), " ", main.hud.structure_text())
+	for k in main.hud._vitals_panel.rows:
+		print("  hud ", k, ": ", (main.hud._vitals_panel.rows[k][2] as Label).text)
 	main.authority.debug_give_stack(1, Quality.make_stack("fish_cooked", 2))
 	for a3 in Inventory.addresses(inv):
 		var st3 = Inventory.get_slot(inv, a3)
@@ -342,7 +341,7 @@ func _run() -> void:
 	_expect(eat_row.size() == 3 and str(eat_row[1]).begins_with("Eat") and main.hud._held_use.text.contains("eat"),
 		"with food held, the HUD offers RMB: eat")
 	player._place()
-	print("ate with right-click: ", float(main.authority.vitals(1)["kcal"]) > kcal_before, " hud: ", (main.hud._vital_rows["Food"][2] as Label).text)
+	print("ate with right-click: ", float(main.authority.vitals(1)["kcal"]) > kcal_before, " hud: ", (main.hud._vitals_panel.rows["Food"][2] as Label).text)
 	main.authority.vitals(1)["awake"] = 10.0
 	main.authority.debug_warmth_c = 15.0
 	player._unhandled_input(_key(KEY_Z))

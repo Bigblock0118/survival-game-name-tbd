@@ -11,7 +11,7 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
 Block asked for a better HUD and a player inventory and equipment screen that shows the player model with its worn clothes, bags and belts.
 The plan below is a proposal in three steps; what Block hasn't confirmed is listed under "Open questions" (40–43).
 
-- **HUD pass (first draft built).** Every exact number stays (Kyle, question 5).
+- **HUD pass (first draft built).** Every exact number stays on the meters (Kyle, question 5); question 113001 asks Kyle about the change below.
   A meter at its normal stage fades back; one that reaches a stage lights up.
   Status badges under the meters show what is acting on you now (`HudStatus`): losing heat or warming up, each warmth source with its degrees, a heavy load, a low nutrient group, asleep.
   A day bar under the clock.
@@ -19,6 +19,12 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   Food in a slot shows a freshness bar.
   A repeated message stacks ("x3").
   F1 help is split into pages by topic (F1 steps through them, then closes).
+- **Simpler HUD (asked for by Block, 2026-12-28; first draft on branch `claude/project-thread-ew01mx`, pull request 1130).**
+  "Overall should be simplified, health hunger/thirst. body temp, wet, and exhaustion should be indicated but it doesn't need a full bar", with exact data on an inventory screen (pull request 1129).
+  Meters top left, the date and time box moved to bottom left, bars keep their numbers in less bright colours, hunger as a percentage with calories and nutrition in a menu.
+  Block OK'd the look on a mock-up before it was built.
+- **Minimap and block coordinates (asked for by Block, 2026-12-28).** "We need to also improve the mini map display, and add a toggle for block coordinates."
+  Mock-up shown (birch bark map); not built until Block picks.
 - **Getting hurt effects (asked for by Kyle, 2026-12-20; first draft built on `claude/project-thread-69mqow`).** Losing health shows and sounds like being hurt, whatever hurt you (a bite, a goring, a burn, a cave-in, a sting).
   A hit flashes the screen rim red, harder for a bigger hit, the view jolts and tilts for a moment and a dull thud plays.
   Below a quarter of your health the rim stays dark red and beats with a heartbeat that quickens as health falls.

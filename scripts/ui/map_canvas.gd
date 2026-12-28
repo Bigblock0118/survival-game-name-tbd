@@ -42,6 +42,8 @@ const ZOOM_MAX := 8.0
 var view := {}
 var pixel := 1   ## > 1: the land is drawn this many times smaller, scaled up crisp
 var names := true   ## draw sign names (the minimap leaves them out)
+var washes := false   ## colour under water, woods and rock (the minimap; MapGuides)
+var guides := false   ## compass points, a scale bar and a halo under your arrow (the minimap)
 var interactive := false   ## clicks report the map spot and sign under the pointer; the wheel zooms and a drag pans
 var selected := -1   ## a hand sign drawn highlighted (the map screen)
 var pending = null   ## world spot (Vector2) a new sign is about to go on, drawn as a cross
@@ -519,6 +521,8 @@ func draw_tile(ci: CanvasItem, sh: Dictionary, t: Vector2i, cs: float) -> void:
 	var recs: Array = view.get("records", [])
 	var lw := maxf(1.0, roundf(cs / 7.0))
 	var aa := pixel <= 1
+	if washes:
+		MapGuides.wash(ci, origin, n, cs, g, Rect2i(x0, z0, x1 - x0, z1 - z0))
 	# Ground you have seen: a light stipple.
 	for cz in range(z0, z1):
 		for cx in range(x0, x1):
@@ -954,6 +958,8 @@ func draw_top(ci: CanvasItem, sz: Vector2) -> void:
 		var c: Color = ar["color"]
 		if not bool(ar["now"]):
 			c = c.lerp(surf, 0.35)
+		elif guides:
+			MapGuides.halo(ci, p)
 		# A leaf-shaped flint point, base notched.
 		var pts := PackedVector2Array([p + fwd * ln * 0.62, p + fwd * ln * 0.1 + sd * ln * 0.3, p - fwd * ln * 0.38 + sd * ln * 0.22,
 			p - fwd * ln * 0.22, p - fwd * ln * 0.38 - sd * ln * 0.22, p + fwd * ln * 0.1 - sd * ln * 0.3])
@@ -961,6 +967,8 @@ func draw_top(ci: CanvasItem, sz: Vector2) -> void:
 		ci.draw_line(p + fwd * ln * 0.5, p - fwd * ln * 0.15, c.lightened(0.3), 1.5)
 		pts.append(pts[0])
 		ci.draw_polyline(pts, ink, 1.6, true)
+	if guides:
+		MapGuides.compass_and_scale(ci, font, r, r.size.x / float(w[1]))
 
 
 ## Your camp on a live map (Block, question 2114): its sign where it is on
