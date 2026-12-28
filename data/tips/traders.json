@@ -1,5 +1,5 @@
 {
-	"_about": "First-time tip for the walking traders (Block, 2026-12-28), read once first-time tips (pull request 1094) are on main.",
+	"_about": "First-time tip for the walking traders (FirstTips; form in data/tips.json; Block, 2026-12-28).",
 	"tips": {
 		"traders": {"page": "traders", "when": {"aim_entity": ["trader"]}, "text": "A walking trader brings copper and salt for furs and food: press E to trade before they move on."}
 	}

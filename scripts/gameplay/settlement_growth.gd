@@ -191,6 +191,8 @@ static func _player_occupies(a: GameAuthority, s: Dictionary, rec: Dictionary) -
 			var et := str(e.get("type", ""))
 			if et == "fire" and str(e.get("band", "")) == sid and str(e.get("stage", "")) == "out":
 				continue   # the camp's own cold hearth
+			if str(e.get("smithy", "")) == sid:
+				continue   # left by the band's own smith (Smithies)
 			if et == "trap" and bool(e.get("generated", false)):
 				continue
 			return true
@@ -204,6 +206,10 @@ static func _player_occupies(a: GameAuthority, s: Dictionary, rec: Dictionary) -
 		var bed_b := Camps.bed_block(lean)
 		camp_blocks[bed_b] = true
 		camp_blocks[bed_b + (lean["fwd"] as Vector3i)] = true
+	for k in ["smithy", "old_smithy"]:
+		if rec.has(k):
+			for piece in SmithySites.pieces(rec[k]):
+				camp_blocks[piece[0]] = true
 	var cx0 := floori(center.x - clear_m) >> 4
 	var cx1 := floori(center.x + clear_m) >> 4
 	var cz0 := floori(center.z - clear_m) >> 4
@@ -413,7 +419,7 @@ static func _stamp_extra_shelter(w: VoxelWorld, s: Dictionary, rec: Dictionary) 
 		var base_p: Vector3 = pair[0]
 		var fwd: Vector3i = pair[1]
 		var cc := Vector2i(floori(base_p.x) >> 4, floori(base_p.z) >> 4)
-		if not w.filled.has(cc):
+		if not w.filled.has(cc) or SmithySites.near(rec, base_p):
 			continue
 		var gy := w.ground_height_at(base_p.x, base_p.z, g.y + 3.0)
 		var pos := Vector3(base_p.x, gy, base_p.z)

@@ -1,0 +1,55 @@
+{
+	"_about": "Automation step 3's first machine, the grindstone (Block, questions 100807 (a), 101906 and 101917, 2026-12-28; docs/roadmap/automation.md): the treadle grindstone before mills and the powered grindstone belted to a mill's drive (Grindstones).",
+	"items": {
+		"treadle_grindstone": {
+			"name": "Treadle grindstone",
+			"category": "part",
+			"stage": "refined",
+			"weight": 45.0,
+			"stack": 1,
+			"_about": "A 60 cm sandstone wheel on a wooden axle over a water trough, in a four-legged frame, turned by a foot treadle (or a hand crank on its other end) (Block, questions 101906 and 101917: a treadle grindstone before mills). Hold right click on it with a worn ground stone, bronze or iron tool to grind its edge keen again, faster than a whetstone and losing less (Grindstones).",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Frame and trough",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.62,
+					0.52,
+					0.38
+				]
+			}
+		},
+		"grindstone": {
+			"name": "Powered grindstone",
+			"category": "part",
+			"stage": "refined",
+			"weight": 70.0,
+			"stack": 1,
+			"_about": "An 84 cm sandstone wheel in a heavy frame over its trough, belted up from a drive shaft stub at one side, so a mill or treadwheel turns it (Block, question 101906: the powered grindstone with copper). Hold right click on it with a worn ground stone, bronze or iron tool to grind it, faster again than the treadle grindstone (Grindstones).",
+			"parts": [
+				{
+					"role": "vessel_wall",
+					"label": "Frame and trough",
+					"weight": 1.0,
+					"default": "oak",
+					"default_condition": "seasoned"
+				}
+			],
+			"look": {
+				"shape": "box",
+				"color": [
+					0.64,
+					0.54,
+					0.4
+				]
+			}
+		}
+	}
+}

@@ -24,6 +24,13 @@ static func run(t) -> void:
 	var had_p2 := a.players.has(2)
 	var saved_last_swing: int = int(a.players[1].get("last_swing", -100000))
 	a.survival_frozen = true
+	# Earlier steps of a shard leave copper carried or in a journal, which makes
+	# it known for good (Settlements.copper_known): start with neither.
+	var held := {}
+	for pid in a.players:
+		held[pid] = [a.players[pid]["inv"], a.players[pid].get("journal", [])]
+		a.players[pid]["inv"] = Inventory.create()
+		a.players[pid]["journal"] = []
 	var s: Dictionary = sites[0]
 	var sid := str(s["id"])
 	var sp: Vector3 = s["pos"]
@@ -42,6 +49,10 @@ static func run(t) -> void:
 	a.players[1]["vitals"] = saved_vitals
 	a.players[1]["last_swing"] = saved_last_swing
 	a.survival_frozen = saved_frozen
+	for pid in held:
+		if a.players.has(pid):
+			a.players[pid]["inv"] = held[pid][0]
+			a.players[pid]["journal"] = held[pid][1]
 
 
 static func _cleanup_entities(a: GameAuthority) -> void:

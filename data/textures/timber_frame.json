@@ -1,0 +1,9 @@
+{
+	"_about": "Faces and icons of the framed walls, drawn by tools/items/timber_frame_art.py.",
+	"blocks": {
+		"FRAMED_WALL": {"top": ["framed_wall_top"], "side": ["framed_wall", "framed_wall_b"], "bottom": ["framed_wall_top"]},
+		"FRAMED_BRACED_WALL": {"top": ["framed_wall_top"], "side": ["framed_braced_wall", "framed_braced_wall_b"], "bottom": ["framed_wall_top"]},
+		"FRAMED_PLANK_WALL": {"top": ["framed_wall_top"], "side": ["framed_plank_wall", "framed_plank_wall_b"], "bottom": ["framed_wall_top"]}
+	},
+	"items": {"framed_wall": "framed_wall", "framed_braced_wall": "framed_braced_wall", "framed_plank_wall": "framed_plank_wall"}
+}

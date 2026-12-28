@@ -16,4 +16,4 @@ static func fill(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	elif SettlementRaids.is_hostile(e):
 		b.info = "%s  ·  Fighting" % str(rec.get("name", "Band"))
 	else:
-		b.acts.append(["E", "Trade", true])
+		b.acts.append(["E", "Order or mend a copper tool, or trade" if Smithies.is_smith(e) else "Trade", true])
