@@ -18,7 +18,7 @@ signal closed
 
 const TABS := [["graphics", "Graphics"], ["sound", "Sound"], ["accessibility", "Accessibility"], ["gameplay", "Gameplay"]]
 ## Options shown after their tab's buttons rather than in table order.
-const AFTER_BUTTONS := ["accessibility/hud_auto", "accessibility/hud_width", "accessibility/text_size", "accessibility/outline_colours"]
+const AFTER_BUTTONS := ["accessibility/hud_auto", "accessibility/hud_width", "accessibility/text_size", "accessibility/outline_colours", "accessibility/menu_look"]
 
 var persist := true:      # tests set false so the settings file is never touched
 	set(v):
@@ -38,15 +38,12 @@ var _note: Label          # "Graphics changes wait for Apply" while some do
 func _init() -> void:
 	name = "OptionsPanel"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.95)))
+	MenuSkin.dress(self, Color(0.07, 0.07, 0.06, 0.95))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(520, 0)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Options"
-	title.add_theme_font_size_override("font_size", 20)
-	box.add_child(title)
+	box.add_child(UiStyle.title("Options", "options"))
 	_tabs = TabContainer.new()
 	_tabs.custom_minimum_size = Vector2(520, 360)
 	box.add_child(_tabs)
@@ -216,6 +213,8 @@ func refresh() -> void:
 	_note.visible = waiting
 	_units.text = Units.setting_name()
 	_hud_size.text = UiScale.setting_name()
+	if is_inside_tree():
+		MenuSkin.apply_all(get_tree())   # a no-op unless the menu look changed
 	_refreshing = false
 
 
@@ -242,6 +241,8 @@ static func _choice_text(o: Array, c: Variant) -> String:
 			return "%d fps" % int(c)
 		"gameplay/autosave_min":
 			return "Off" if int(c) == 0 else "Every %d min" % int(c)
+		"accessibility/menu_look":
+			return {"leather": "Dark leather", "parchment": "Parchment"}[c]
 		"accessibility/hud_width":
 			return {"full": "Full screen", "21:9": "21:9 (ultrawide)", "16:9": "16:9"}[c]
 	return str(c)

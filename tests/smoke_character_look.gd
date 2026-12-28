@@ -57,50 +57,55 @@ static func _clean(t) -> void:
 
 
 static func _skin_tint(m: Node3D) -> Color:
-	var head := m.get_node("hips/torso/neck").get_child(1) as MeshInstance3D
-	var mat := head.material_override as ShaderMaterial
+	var mat := _face(m)
 	return mat.get_shader_parameter("tint") if mat != null else Color(-1, -1, -1)
 
 
 ## The tallest point of a model, in its parent's space.
-static func _top(t, m: Node3D) -> float:
-	var hi := -INF
-	for mi in t._meshes(m):
-		hi = maxf(hi, (m.transform * t._model_xform(mi) * mi.get_aabb()).end.y)
-	return hi
+static func _top(m: Node3D) -> float:
+	return (m.transform * PeopleRig.bounds(m)).end.y
 
 
-static func _has_flat(m: Node3D, c: Color) -> bool:
-	for n in m.get_node("hips/torso/neck").get_children():
-		if n is MeshInstance3D and (n as MeshInstance3D).material_override is StandardMaterial3D:
-			if ((n as MeshInstance3D).material_override as StandardMaterial3D).albedo_color.is_equal_approx(c):
-				return true
-	return false
+## Whether the body wears the named cut of a layer ("hair" cut "hair_braids").
+static func _cut(m: Node3D, node: String, layer: String) -> bool:
+	var mi := PeopleRig.worn_layer(m, node)
+	return mi != null and mi.mesh == PeopleRig.layer("male", layer)["mesh"]
+
+
+## The head's own material, which draws the eyes, the stubble and the paint
+## (the painted eyes, 2026-12-28; before that they were boxes on the face).
+static func _face(m: Node3D) -> ShaderMaterial:
+	var head := PeopleRig.worn_layer(m, PlayerFace.HEAD_NODE)
+	var mat := head.get_surface_override_material(0) as ShaderMaterial if head != null else null
+	return mat if mat != null and mat.shader.resource_path == PlayerFace.HEAD_SHADER else null
+
+
+static func _iris(m: Node3D, c: Color) -> bool:
+	var f := _face(m)
+	return f != null and (f.get_shader_parameter("iris") as Color).is_equal_approx(c)
 
 
 static func _model(t) -> void:
 	var plain := PlayerModel.build({})
-	var neck := plain.get_node("hips/torso/neck")
-	t.check(neck.has_node("hair") and not neck.has_node("beard") and not neck.has_node("long_hair") and not neck.has_node("tail"),
+	t.check(_cut(plain, "hair", "hair_short") and PeopleRig.worn_layer(plain, "beard") == null,
 		"model: with no look, the old short hair and no beard")
 	t.check(_skin_tint(plain).is_equal_approx(Color(1, 1, 1)) and is_equal_approx(plain.scale.y, 1.0), "model: with no look, the old skin colour and height")
-	t.check(_has_flat(plain, PlayerFace.WHITE[1]) and _has_flat(plain, PlayerFace.PUPIL[1]) and _has_flat(plain, PlayerLook.EYE_COLOURS[0][1]),
-		"model: eyes have a white, a coloured iris and a pupil")
-	var base_top := _top(t, plain)
+	t.check(_iris(plain, PlayerLook.EYE_COLOURS[0][1]) and _face(plain).get_shader_parameter("face") != null,
+		"model: the head draws its eyes, with the iris in the look's colour")
+	var base_top := _top(plain)
 	plain.free()
 	var bearded := PlayerModel.build({}, Callable(), "male", {"beard": "full", "style": "tied", "skin": 5, "hair": 4, "eyes": 2})
-	var bn := bearded.get_node("hips/torso/neck")
-	t.check(bn.has_node("beard") and bn.has_node("tail") and not bn.has_node("long_hair"), "model: a full beard and hair tied back are drawn")
+	t.check(_cut(bearded, "beard", "beard_full") and _cut(bearded, "hair", "hair_tied"), "model: a full beard and hair tied back are drawn")
 	t.check(_skin_tint(bearded).is_equal_approx(PlayerLook.skin_look({"skin": 5})[2]), "model: the skin takes the chosen tone")
-	t.check(_has_flat(bearded, PlayerLook.EYE_COLOURS[2][1]), "model: the iris takes the chosen eye colour")
-	var hair_mat := (bn.get_node("hair") as MeshInstance3D).material_override as ShaderMaterial
+	t.check(_iris(bearded, PlayerLook.EYE_COLOURS[2][1]), "model: the iris takes the chosen eye colour")
+	var hair_mat := PeopleRig.worn_layer(bearded, "hair").get_surface_override_material(0) as ShaderMaterial
 	t.check(hair_mat != null and (hair_mat.get_shader_parameter("tint") as Color).is_equal_approx(PlayerLook.hair_look({"hair": 4})[2]),
 		"model: the hair takes the chosen colour")
 	t.check(str(bearded.get_meta("look", "")) == PlayerLook.key(PlayerLook.of({"look": {"beard": "full", "style": "tied", "skin": 5, "hair": 4, "eyes": 2}})),
 		"model: it carries its look's key")
 	bearded.free()
 	var tall := PlayerModel.build({"shirt": "rough_fibre_tunic"}, Callable(), "male", {"height": 4})
-	var tall_top := _top(t, tall)
+	var tall_top := _top(tall)
 	t.check(tall_top > base_top * 1.04 and is_equal_approx(tall.scale.y, PlayerLook.HEIGHTS[4][1]),
 		"model: a tall body stands taller (%s against %s)" % [Units.length(tall_top), Units.length(base_top)])
 	tall.free()
@@ -112,8 +117,8 @@ static func _model(t) -> void:
 	stocky.free()
 	var hatted := PlayerModel.build({"hat": "fur_hat"}, Callable(), "male", {"style": "tied"})
 	var cropped := PlayerModel.build({}, Callable(), "female", {"style": "cropped"})
-	t.check(hatted.get_node("hips/torso/neck").has_node("tail") and not cropped.get_node("hips/torso/neck").has_node("long_hair")
-		and cropped.has_node("hips/torso/bra"), "model: a cropped female body has no long hair; a tail still shows under a hat")
+	t.check(_cut(hatted, "hair", "hair_tied_hat") and _cut(cropped, "hair", "hair_cropped")
+		and PeopleRig.worn_layer(cropped, "bra") != null, "model: a cropped female body has no long hair; a tail still shows under a hat")
 	hatted.free()
 	cropped.free()
 	# More beards and styles (Block, 2026-12-23: "especially a long shaggy beard").
@@ -122,16 +127,16 @@ static func _model(t) -> void:
 	var lowest := {}
 	for be: String in ["full", "shaggy"]:
 		var bm := PlayerModel.build({}, Callable(), "male", {"beard": be})
-		var mi := bm.get_node("hips/torso/neck/beard") as MeshInstance3D
-		lowest[be] = mi.get_aabb().position.y
+		lowest[be] = PeopleRig.worn_layer(bm, "beard").mesh.get_aabb().position.y
 		bm.free()
 	t.check(float(lowest["shaggy"]) < float(lowest["full"]) - 0.1, "model: the long shaggy beard hangs well below a full beard")
 	var braided := PlayerModel.build({}, Callable(), "female", {"style": "braids"})
 	var knotted := PlayerModel.build({}, Callable(), "male", {"style": "topknot"})
 	var knot_hat := PlayerModel.build({"hat": "fur_hat"}, Callable(), "male", {"style": "topknot"})
 	var shaved := PlayerModel.build({}, Callable(), "male", {"style": "shaved", "beard": "stubble"})
-	t.check(braided.has_node("hips/torso/neck/braids") and knotted.has_node("hips/torso/neck/knot")
-		and not knot_hat.has_node("hips/torso/neck/knot") and shaved.has_node("hips/torso/neck/hair") and shaved.has_node("hips/torso/neck/beard"),
+	t.check(_cut(braided, "hair", "hair_braids") and _cut(knotted, "hair", "hair_topknot")
+		and _cut(knot_hat, "hair", "hair_topknot_hat") and _cut(shaved, "hair", "hair_shaved")
+		and (_face(shaved).get_shader_parameter("stubble") as Color).a > 0.5 and (_face(knotted).get_shader_parameter("stubble") as Color).a == 0.0,
 		"model: braids, a top knot (none under a hat), a shaved head and stubble are drawn")
 	for m: Node in [braided, knotted, knot_hat, shaved]:
 		m.free()
@@ -174,7 +179,7 @@ static func _views(t, a: GameAuthority) -> void:
 	var ev := EquipmentView.new()
 	ev.build(func(addr: String, hint: String) -> ItemSlot: return ItemSlot.new().setup(addr, true, hint))
 	ev.refresh(Inventory.create(), "male", "", {"beard": "full", "hair": 5})
-	t.check(ev.model() != null and ev.model().get_node("hips/torso/neck").has_node("beard") and ev.find_children("*", "LookPicker", true, false).is_empty(),
+	t.check(ev.model() != null and PeopleRig.worn_layer(ev.model(), "beard") != null and ev.find_children("*", "LookPicker", true, false).is_empty(),
 		"You column: the body shows the look, with no pickers (the look is chosen once)")
 	ev.free()
 	var p: Dictionary = a.players[1]

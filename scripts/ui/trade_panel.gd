@@ -44,14 +44,13 @@ func setup(a: GameAuthority) -> void:
 	authority.inventory_changed.connect(func(_p: int) -> void:
 		if visible:
 			refresh())
-	add_theme_stylebox_override("panel", HUD.panel_style(Color(0.07, 0.07, 0.06, 0.94)))
+	MenuSkin.dress(self, Color(0.07, 0.07, 0.06, 0.94))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(880, 0)
 	add_child(box)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 20)
-	_title.add_theme_font_override("font", UiStyle.heading_font())
+	UiStyle.heading(_title)
 	box.add_child(_title)
 	_standing = Label.new()
 	_standing.add_theme_font_size_override("font_size", 14)
@@ -282,6 +281,8 @@ func _rebuild(inv: Dictionary, stores: Array, rec: Dictionary) -> void:
 			continue
 		var nd := Settlements.need(rec, Settlements.kind_of_stack(st), h)
 		var note := "they need this" if nd >= 1.2 else ("they have plenty" if nd < 0.6 else "")
+		if StackState.filled(st):
+			note = "empty it first"   # they'd trade for the vessel alone (Settlements.given)
 		var key := Storage.selection_key(st)
 		_row(_mine, st, left, note, func(n: int) -> void: _choose(_give, addr, key, n))
 	if Smithies.is_smith(authority.entities.get_entity(person_id)):
