@@ -3,7 +3,7 @@
 Sounds for materials and actions (asked for by Block, 2026-12-28): stone struck, a stick snapping, a fired pot, wet wood hissing, a place on a piece worked well or badly, and the everyday chops, thuds, chips, crumbles, a falling tree, swings, hurts and the heartbeat, which were computer-made noise before.
 `tools/audio/make_materials.py SRC_DIR` rebuilds every file here; `SRC_DIR` holds the high-quality previews of the recordings below, saved under the names in "Source file".
 The recordings are CC0 (public domain) from Freesound (freesound.org); CC0 needs no credit, and the authors are listed by their Freesound page anyway, so every file's source and licence can be checked.
-The cuts were chosen by their waveforms, not by ear, so they wait for Block's listen.
+The cuts were chosen by their waveforms, not by ear; Block listened to clips of them and approved them on 2026-12-28.
 
 | Files | Source file | Recording (Freesound) | Licence |
 |---|---|---|---|

@@ -1,7 +1,8 @@
 # Materials you can see and hear
 
 Asked for by Block, 2026-12-28: make material laws audible and visible, and make quality tangible while a piece is being made.
-First draft on branch `claude/project-thread-pvbpoq` (pull request 1143); the pictures and sound clips wait for Block's check.
+First draft on main (pull request 1143); Block approved the pictures and sound clips on 2026-12-28.
+Not made yet: a rope creak, from Block's list of sounds.
 The design is in [material-look](../design/material-look.md).
 
 - Green wood looks greener than dry wood, hisses with white steam on a fire, and dry wood snaps crisply and smokes dark before it catches.

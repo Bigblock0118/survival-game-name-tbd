@@ -1,7 +1,8 @@
 # Materials you can see and hear
 
 Asked for by Block, 2026-12-28.
-On branch `claude/project-thread-pvbpoq` (pull request 1143), waiting for Block's look and listen.
+First draft on main (pull request 1143).
+Block approved the pictures and sound clips the same day.
 
 - Green and punky wood, and wet and drying clay, show up close, from afar and in the hands.
 - Hot fires show coals by heat, and glued pieces a glossy bead.
