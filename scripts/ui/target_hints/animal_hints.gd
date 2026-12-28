@@ -38,6 +38,8 @@ static func animal(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 
 static func trap(c: HintCtx, e: Dictionary, b: HintBox) -> void:
 	b.title = Traps.describe(e)
+	if Traps.stranded(c.authority, e):
+		b.info = "Stranded by the low tide." if str(e["catch"]) != "" else "Stranded by the low tide: catches nothing until the sea covers it again."
 	b.acts.append(["E", "Take the catch" if str(e["catch"]) != "" else "Take up the trap", true])
 
 

@@ -16,4 +16,5 @@ Berry juice itself is in `docs/design/juicing.md`.
 - No new `request_*`: both uses are `request_place` on a vessel entity.
   A dyed stack's keys ride along on the stack, so they sync and save with it.
 - Tests: `tests/smoke_dyes.gd` (step `smoke_dyes`).
-- Not built: dyes that fade or wash out, dyed thread, other dye plants (questions 1750 to 1752); berry paint and jam (questions 1463 and 1497).
+- First draft on main (pull request 400): berry paint and jam (questions 1463 and 1497).
+- Not built: dyes that fade or wash out, dyed thread, other dye plants (questions 1750 to 1752).

@@ -21,7 +21,7 @@ Answered questions stay, marked answered, so their numbers are never reused.
       Options: (a) as built; (b) the sun's path uses the same latitude, so far north the midday sun is lower (the day length already changes by latitude in `Calendar`).
       Claude's suggestion, not decided: (b), but it changes the light everywhere and needs a look on a graphics card.
 4904. **Should band camps' old bark maps show nearby islands?**
-      Not built: it waits for islands (pull request 627) on main.
+      Not built: islands are on main (pull request 627), so band camps' old bark maps could show them.
       Options: (a) yes, the islands within the old map's page drawn in outline; (b) no, only what is seen.
       Claude's suggestion, not decided: (a), so islands are a reason to set out.
 4905. **How should crew move between the host's updates in co-op?**
