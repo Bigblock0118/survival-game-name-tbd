@@ -306,6 +306,9 @@
 		{"name": "sulphur_crust_half", "label": "Sulphur-crusted ground", "half_of": "sulphur_crust", "harvest": "none", "toughness": 1.2, "color": [0.78, 0.68, 0.22]},
 		{"name": "coal", "label": "Coal", "solid": true, "harvest": "stone", "breaks_to": "coal_rubble", "toughness": 1.8, "insulation": 0.45, "color": [0.17, 0.17, 0.19]},
 		{"name": "coal_rubble", "label": "Broken coal", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "coal", "falls": true, "repose": 1, "insulation": 0.35, "color": [0.19, 0.19, 0.21]},
-		{"name": "coal_half", "label": "Coal", "half_of": "coal", "harvest": "none", "toughness": 1.8, "color": [0.17, 0.17, 0.19]}
+		{"name": "coal_half", "label": "Coal", "half_of": "coal", "harvest": "none", "toughness": 1.8, "color": [0.17, 0.17, 0.19]},
+		{"name": "grey_copper_ore", "label": "Grey copper ore", "solid": true, "harvest": "stone", "breaks_to": "grey_copper_ore_rubble", "toughness": 3.5, "insulation": 0.45, "color": [0.5, 0.47, 0.45]},
+		{"name": "grey_copper_ore_rubble", "label": "Grey ore rubble", "solid": true, "harvest": "loose", "toughness": 1.0, "yields": "grey_copper_ore", "falls": true, "repose": 1, "insulation": 0.35, "color": [0.52, 0.49, 0.47]},
+		{"name": "grey_copper_ore_half", "label": "Grey copper ore", "half_of": "grey_copper_ore", "harvest": "none", "toughness": 3.5, "color": [0.5, 0.47, 0.45]}
 	]
 }

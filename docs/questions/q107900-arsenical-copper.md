@@ -11,6 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      (a) Only when it is smelted under a roof; in the open the smell is a warning and no more (recommended).
      (b) Also outdoors for anyone standing close over the fire for long.
      (c) No illness, the garlic smell only.
-107903. **Does arsenical copper count as bronze where iron needs bronze** (question 107101, pull request 1071)? Asked of Block on a card, 2026-12-28.
-     (a) No: iron ore and blooms still take tin bronze, so the tin trip stays a real step (recommended).
-     (b) Yes: an arsenical copper pick and hammer work iron too.
+107903. **Does arsenical copper count as bronze where iron needs bronze** (question 107101, pull request 1071)?
+     Built as (a), no: iron ore and blooms still take tin bronze, so the tin trip stays a real step.
+     This is the project coordinator's reading of Block's answer to "Should players need bronze before they can work iron?" (yes, 2026-12-28), not an answer of its own; Block can change it.
+     (b) would be: an arsenical copper pick and hammer work iron too.

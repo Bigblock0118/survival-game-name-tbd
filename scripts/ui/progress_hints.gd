@@ -28,7 +28,8 @@ const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tind
 ## The copper age steps after the shelter (asked for by Block, 2026-12-18):
 ## each is done by carrying anything it or a later step makes.
 const FIRED := ["clay_pot", "clay_bowl", "storage_jar", "water_jar", "pot_lid", "clay_lamp", "potsherd", "grog", "fireclay", "unfired_crucible", "fireclay_pot"]
-const COPPER_FINDS := ["malachite_grains", "copper_ore", "native_copper", "crushed_ore", "picked_ore"]
+const COPPER_FINDS := ["malachite_grains", "copper_ore", "native_copper", "crushed_ore", "picked_ore",
+	"grey_copper_ore", "picked_grey_ore"]
 const CAST := ["copper_axe", "copper_knife", "copper_chisel", "copper_hoe", "copper_pick", "copper_adze", "copper_tongs", "copper_cake"]
 ## The bronze steps after the first casting (the spawn-to-bronze path page,
 ## 2026-12-24): tin is carried (black sand, washed stone, an ingot or a piece),

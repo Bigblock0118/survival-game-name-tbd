@@ -44,6 +44,11 @@ const FAULT_THROW := [4, 9]   # blocks the far side is dropped or raised by
 const CHERT_CHANCE := 0.035
 const ORE_FAULT_CHANCE := 0.22   # per block of sandstone or shale on a fault plane
 const ORE_CONTACT_CHANCE := 0.04 # per block at the sandstone-shale contact
+## Grey copper ore (fahlore; arsenical copper, question 107901 (a), built as
+## recommended): pockets of the fault copper, GREY_CELL blocks across, are the
+## grey ore that carries arsenic. GREY_SHARE of the pockets are grey.
+const GREY_CELL := 6
+const GREY_SHARE := 0.3
 const SALT := 131
 ## Slate belts (Block, question 98201 (a)): where the belt noise is near zero.
 ## Its zero line is moved to pass through a point of the first map, so every
@@ -179,11 +184,13 @@ static func _belt_zero(belt: FastNoiseLite, p: Vector2) -> Vector2:
 
 
 ## Block states [sandstone, shale, copper_ore, basalt, obsidian, slate,
-## hematite_ore, limonite_ore, chalk, flint_band, coal] (main thread; pass to workers).
+## hematite_ore, limonite_ore, chalk, flint_band, coal, grey_copper_ore] (main
+## thread; pass to workers).
 static func ids() -> PackedInt32Array:
 	return PackedInt32Array([BlockRegistry.id("sandstone"), BlockRegistry.id("shale"), BlockRegistry.id("copper_ore"),
 		BlockRegistry.id("basalt"), BlockRegistry.id("obsidian"), BlockRegistry.id("slate"), BlockRegistry.id("hematite_ore"),
-		BlockRegistry.id("limonite_ore"), BlockRegistry.id("chalk"), BlockRegistry.id("flint_band"), BlockRegistry.id("coal")])
+		BlockRegistry.id("limonite_ore"), BlockRegistry.id("chalk"), BlockRegistry.id("flint_band"), BlockRegistry.id("coal"),
+		BlockRegistry.id("grey_copper_ore")])
 
 
 ## The volcanic field of region (rx, rz): [vent x, vent z, radius], or empty
@@ -572,7 +579,8 @@ static func rock(x: int, y: int, z: int, world_seed: int, col: Vector4, ore_ids:
 		return VoxelDefs.CHERT if WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed) < CHERT_CHANCE else VoxelDefs.LIMESTONE
 	var roll := WorldGenerator.hash3(x, y - Basins.LIFT, z, world_seed + SALT)
 	if col.y > 0.0 and roll < ORE_FAULT_CHANCE * col.y:
-		return ore_ids[2]
+		var pocket := WorldGenerator.hash3(floori(float(x) / GREY_CELL), floori(float(y - Basins.LIFT) / GREY_CELL), floori(float(z) / GREY_CELL), world_seed + SALT + 41)
+		return ore_ids[11] if pocket < GREY_SHARE else ore_ids[2]
 	if absf(s - SHALE_FROM) < 1.0 and roll < ORE_CONTACT_CHANCE:
 		return ore_ids[2]
 	if s < SHALE_FROM:
