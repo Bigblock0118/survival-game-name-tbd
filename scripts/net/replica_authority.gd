@@ -64,6 +64,7 @@ const FORWARDED := {
 	"request_craft_take_back": [TYPE_INT],
 	"request_hand_work": [],
 	"request_hand_take_apart": [],
+	"request_mend": [TYPE_STRING],
 	"request_drink": [TYPE_VECTOR3I],
 	"request_eat": [TYPE_STRING],
 	"request_study_mushroom": [],
@@ -427,6 +428,10 @@ func request_hand_work(_pid: int) -> Dictionary:
 
 func request_hand_take_apart(_pid: int) -> Dictionary:
 	return _send("request_hand_take_apart", [])
+
+
+func request_mend(_pid: int, addr := "") -> Dictionary:
+	return _send("request_mend", [addr])
 
 
 func request_craft_orient(_pid: int, id: int, op: String) -> Dictionary:

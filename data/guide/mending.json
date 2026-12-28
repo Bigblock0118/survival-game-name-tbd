@@ -1,0 +1,21 @@
+{
+	"_about": "Field guide page for mending worn clothing with an awl, thread and matching patch (Block, 2026-12-28, on a card).",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "mending",
+					"title": "Mending worn clothes",
+					"text": [
+						"Worn clothes thin out over time, keep less warmth as they do, and fall apart when their condition reaches 0. Before a piece fails, you can mend it with an awl, thread and a matching patch.",
+						"[b]What you need.[/b] Carry a {item:bone_awl|bone awl}, {item:antler_awl|antler awl} or {item:copper_awl|copper awl} (held, in your off-hand, on your belt or in your pack), one length of {item:sinew}, {item:cordage}, {item:thread|spun thread} or {item:twine}, and one matching patch:",
+						"Hide and leather clothes (leather tunic, leggings, moccasins, leather belt) take {item:hide_scraps|hide scraps}, rawhide or {item:leather}. Fur clothes (cloak, hat, mitts, foot wraps) take a tanned fur piece, matching the garment's fur when you have it. Woven cloth clothes take {item:cloth|woven cloth}. A {item:cord_belt} takes cordage, twine or thread. A {item:grass_rain_cape} takes {item:cut_grass|cut grass} or {item:reeds}; a {item:bark_rain_cape} takes {item:birch_bark|birch bark}.",
+						"[b]How to mend.[/b] Hold an awl and right-click into open air to mend your most worn garment (worn clothes first, then carried). Starting rough fibre clothes never wear out and need no mending.",
+						"[b]Wear and best condition.[/b] Each mend restores most of the lost condition (75%), uses up one patch and one length of thread, and wears the awl a little. It also lowers the garment's best condition by 5% each time, down to a floor of 25%, so a heavily patched piece never holds as much warmth as a new one. Hover over a mended garment to see its best condition."
+					]
+				}
+			]
+		}
+	]
+}
