@@ -168,6 +168,12 @@ void vertex() {
 	if (world_pos.y > sea_top + 0.3 && COLOR.g <= 0.5) {
 		tide_a = 1.0;
 	}
+	// A tide pool (the mesher marks it in the colour's blue,
+	// ChunkMesher._mark_pools) keeps its water whatever the map says here.
+	// (FarSea's sheet is plain white and no pool.)
+	if (COLOR.b > 0.5 && far_sheet < 0.5) {
+		tide_a = 1.0;
+	}
 	float sea = clamp((1.0 - tide_a) / 0.247, 0.0, 1.0);
 	float level = tide_m + surge_m * (1.0 - smoothstep(surge_fade.x, surge_fade.y, distance(world_pos.xz, surge_at)));
 	float drop = level * sea;
