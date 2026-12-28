@@ -24,7 +24,8 @@ extends RefCounted
 
 const SECTION := "hints"
 const STEPS := ["sticks", "digging_stick", "hammerstone", "chert", "edge", "tinder", "drill", "fire", "timber", "hafted", "shelter",
-	"pottery", "copper", "charcoal", "crucible", "mould", "casting", "tin", "furnace", "bronze", "bronze_tools"]
+	"pottery", "copper", "charcoal", "crucible", "mould", "casting", "tin", "furnace", "bronze", "bronze_tools",
+	"iron_ore", "iron_bloom", "iron_tools"]
 ## The copper age steps after the shelter (asked for by Block, 2026-12-18):
 ## each is done by carrying anything it or a later step makes.
 const FIRED := ["clay_pot", "clay_bowl", "storage_jar", "water_jar", "pot_lid", "clay_lamp", "potsherd", "grog", "fireclay", "unfired_crucible", "fireclay_pot"]
@@ -38,6 +39,12 @@ const TIN_FINDS := ["tin_sand", "tin_stone", "tin_cake", "tin_piece"]
 const TIN_INGOTS := ["tin_cake", "tin_piece"]
 const FURNACE_PARTS := ["furnace_lining", "tuyere", "furnace_shaft"]
 const BRONZE_TOOLS := ["bronze_sickle", "bronze_saw", "socketed_axe", "smith_tongs"]
+## The iron steps after bronze (asked for by Block, 2026-12-28): iron ore
+## (raw or roasted), a bloom pulled from the bloomery, and wrought iron worked
+## into a bar, part or tool. Iron bars and tools reuse copper item ids with
+## material "wrought_iron", so `facts` checks stack materials (`iron_carried`).
+const IRON_ORES := ["bog_iron_ore", "hematite_ore", "limonite_ore", "roasted_bog_iron", "roasted_hematite", "roasted_limonite"]
+const ROASTED_IRON_ORES := ["roasted_bog_iron", "roasted_hematite", "roasted_limonite"]
 const FIRE_NEAR_M := 8.0
 const CHERT_ITEMS := ["chert_nodule", "chert_flake", "chert_core", "stone_hand_axe", "stone_axe_head", "scraper", "stone_knife"]
 const DRILLS := ["fire_drill", "bow_drill", "pyrite"]
@@ -56,6 +63,8 @@ const COMPASS := ["east", "south-east", "south", "south-west", "west", "north-we
 var dismissed := {}          # step id -> true (hidden with H)
 var reached := {}            # sticky steps reached this session ("fire", "shelter")
 var persist := true          # tests pass false so the settings file is left alone
+var _night_seen := {}        # post-shelter night line id -> night number last shown
+var _active_night := ""      # post-shelter night line currently showing (keeps it up until resolved or dismissed)
 
 
 func _init(load_settings := true) -> void:
@@ -160,6 +169,9 @@ static func done_steps(f: Dictionary) -> Dictionary:
 	d["furnace"] = _has_any(have, TIN_INGOTS)
 	d["bronze_tools"] = _has_any(have, BRONZE_TOOLS)
 	d["bronze"] = bool(f.get("bronze", false)) or bool(d["bronze_tools"])
+	d["iron_ore"] = _has_any(have, IRON_ORES)
+	d["iron_bloom"] = have.has("iron_bloom")
+	d["iron_tools"] = bool(f.get("iron", false))
 	return d
 
 
@@ -243,7 +255,7 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"shelter":
 			return str(shelter_hint(have)[1])
 		"pottery":
-			return "Shift+right-click to lay clay, press E and choose a pot. Shape it, let it dry, then fire it in a pit."
+			return "Dig clay at a pond or stream bed. Shift+right-click to lay it down, coil a pot, dry and pit-fire it."
 		"copper":
 			if have.has("panning_dish"):
 				return "Pan stream gravel for green copper grains, then look upstream for the ore. Crush and wash what you mine."
@@ -270,6 +282,14 @@ static func text_for(step: String, f: Dictionary) -> String:
 			return "For harder bronze, melt 1 part tin with 9 parts copper in a crucible and cast it in your moulds."
 		"bronze_tools":
 			return "Bronze brings a metal hammer, anvil work, a whetstone, sickle, saw and socketed axe (guide: Bronze working)."
+		"iron_ore":
+			return "Look for iron ore in shale and slate beds, or for bog iron in fens (guide: Slate and iron ore, Bog iron)."
+		"iron_bloom":
+			if _has_any(have, ROASTED_IRON_ORES):
+				return "Smelt your roasted ore in a clay bloomery with charcoal and bellows to get a bloom (guide: Bloomery)."
+			return "Smelt ore with charcoal in a clay bloomery to get a bloom. Roasting it first helps (guide: Bloomery)."
+		"iron_tools":
+			return "Beat the hot bloom on an anvil beside a forge with a blower to make iron bars and tools (guide: Forge)."
 	return ""
 
 
@@ -337,12 +357,22 @@ static func is_night(hour: float) -> bool:
 
 
 ## The first night (Block, 2026-12-19: guide the player through it): once a
-## fire has been lit and before there is a shelter, at night, [id, text] to
-## stay by the fire, load it with wood before sleeping, or sleep beside it;
-## [] otherwise. f["fire_h"] is the most game hours of wood left in a lit fire
-## near the player (facts).
+## fire has been lit, at night, [id, text] to stay by the fire, load it with
+## wood before sleeping, or sleep beside it; [] otherwise. Once a shelter is
+## built, the low/dead fire lines still show, worded for the shelter's fire,
+## and `hint` keeps each rare (at most once a night per line, hidden by H).
+## f["fire_h"] is the most game hours of wood left in a lit fire near the
+## player (facts).
 static func night_hint(f: Dictionary, done: Dictionary) -> Array:
-	if not bool(done.get("fire", false)) or bool(done.get("shelter", false)) or not is_night(float(f.get("hour", 12.0))):
+	if not bool(done.get("fire", false)) or not is_night(float(f.get("hour", 12.0))):
+		return []
+	if bool(done.get("shelter", false)):
+		if not bool(f.get("fire", false)):
+			return ["night_shelter_back", "Your shelter gets cold at night without heat. Light a fire by it, or go back to the one there."]
+		if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
+			if int(f.get("have", {}).get("wooden_spade", 0)) > 0:
+				return ["night_shelter_load", "The fire by your shelter is low, so load it with wood before you sleep, or bank the embers with your spade."]
+			return ["night_shelter_load", "The fire by your shelter is low, so load it with wood before you sleep (Shift+right-click adds the stack)."]
 		return []
 	if not bool(f.get("fire", false)):
 		return ["night_back", "Nights are cold away from a fire. Go back to yours, or light a new one, and stay beside it."]
@@ -351,6 +381,13 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 			return ["night_load", "Add more wood before you sleep (Shift+right-click adds a whole stack), or bank the embers with your spade."]
 		return ["night_load", "Add wood before you sleep: right-click timber or dry sticks on the fire (Shift adds the whole stack)."]
 	return ["night_sleep", "The fire will last. Sleep beside it on the ground (Z), or on a bed of leaf litter gathered under oaks (E)."]
+
+
+## Which night index `f` belongs to (evening 18:00..23:59 and following
+## morning 00:00..06:59 share one night id).
+static func night_id(f: Dictionary) -> int:
+	var day := int(f.get("day", 0))
+	return day if float(f.get("hour", 12.0)) >= NIGHT_FROM_H else day - 1
 
 
 ## A hint for what is in the hand, before the ladder: clay and limestone
@@ -467,6 +504,17 @@ static func bronze_carried(inv: Dictionary) -> bool:
 	return false
 
 
+## True when the player carries worked wrought iron: an iron bar, sheet, wire,
+## nail, head, tool, tongs, anvil or fan (any wrought_iron stack except a raw
+## bloom). Checks the stack's material via Bloomery.is_iron so copper or bronze
+## items that share the same id never count as iron.
+static func iron_carried(inv: Dictionary) -> bool:
+	for st in carried_stacks(inv):
+		if Bloomery.is_iron(st) and str(st.get("item", "")) != "iron_bloom":
+			return true
+	return false
+
+
 # --- per frame -----------------------------------------------------------------
 
 ## Facts for player `pid` from the authority (also a client's replica).
@@ -481,9 +529,10 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
 		fire_h = maxf(fire_h, Fires.hours_left(e))
-	return {"have": carried(inv), "bronze": bronze_carried(inv), "held": "" if held == null else str(held["item"]),
+	return {"have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
+		"day": floori(authority.clock.hours / 24.0) if authority.clock != null else 0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
 		"dressed": dressed_warm(inv),
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}
@@ -504,8 +553,22 @@ func hint(f: Dictionary) -> Dictionary:
 	if not held.is_empty() and not dismissed.has(held[0]):
 		return {"id": held[0], "text": held[1]}
 	var night := night_hint(f, done)
-	if not night.is_empty() and not dismissed.has(night[0]):
-		return {"id": night[0], "text": night[1]}
+	if not night.is_empty():
+		var nid := str(night[0])
+		if nid.begins_with("night_shelter_"):
+			var nidx := night_id(f)
+			if not dismissed.has(nid) and (_active_night == nid or int(_night_seen.get(nid, -999)) != nidx):
+				_active_night = nid
+				_night_seen[nid] = nidx
+				return {"id": nid, "text": night[1]}
+			if _active_night == nid:
+				_active_night = ""
+		else:
+			_active_night = ""
+			if not dismissed.has(nid):
+				return {"id": nid, "text": night[1]}
+	else:
+		_active_night = ""
 	var step := next_step(done)
 	var cold := cold_hint(f, done)
 	if not cold.is_empty():
