@@ -153,9 +153,19 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
 - Murky sea water (asked for by Kyle, 2026-12-24: "the ocean is way too clean looking and easy to see through"; he chose the darkness shown in before and after pictures): grey-green shallows, the bed gone within a few metres, dark over deep water, lakes and rivers unchanged; first draft on main (pull request 683), with a gentle swell on a calm sea (decided by Kyle); Kyle saw it on his graphics card ("looks good", "trees look better and so does water").
 - Where a mountain range meets the sea it comes down to the shore as sea cliffs, as merged (decided by Block, question 2458, 2026-12-23).
 - Rock shelves with tide pools (asked for by Kyle, 2026-12-24, question 4957): about 30% of the low coast is bare rock with pools of sea water that keep their water at low tide, holding weed and shore crabs; first draft on main (pull request 810) (`TidePools`, `docs/design/sea.md`).
+  They stay full at every low tide, also after a fast trip or beside a cliff, where they were drawn empty (asked for by Kyle, 2026-12-28): first draft on main (pull request 1046), seen on Kyle's graphics card and passed (2026-12-28).
   Low sea cliffs on part of the rocky shore, with sea caves at high-water level that the tide floods (question 4957; the low cliffs were the coordinator's pick for Kyle while he slept, 2026-12-24, not yet seen by Kyle): first draft in the same pull request.
   Nest ledges for bird cliffs (question 4956) come in their own pull request, after the sea stacks (pull request 659).
 - Next for the tides (decided by Block, question 2457, 2026-12-23; not built): filling, drinking, traps and floating items follow the tide, with shellfish beds on the bared flats when the shore biomes come.
 - Most lakes drain to the sea and a few inland lakes stay closed (Kyle's view, agreed by Block, question 2451, 2026-12-23); not built yet.
 - Waves on the deep sea (Kyle, 2026-12-23): first draft on main (pull request 643); its new smoke checks pass; not yet seen on a graphics card.
   Next step: Kyle looks at the bigger storm sea (2026-12-26) on his PC, then checks questions 3802 to 3805 (`docs/questions/q3800-sea-waves.md`).
+
+## Under water (asked for by Kyle, 2026-12-28)
+
+- **Under water has to look like you are under water (asked for by Kyle, 2026-12-28: "under water needs to look like you are under water").**
+  Before, the view with your head under was the same clear air as above, with a dark lid for the surface.
+  First draft on main (pull request 1049): murky water by kind and depth, the surface seen from below, light rippling over the bed, shafts of sun, drifting specks and bubbles, in rivers, ponds and the sea alike (`docs/design/underwater-view.md`).
+  After the first pictures Kyle asked for murky water in lakes and ponds, blue water in the ocean, and a look of their own for rivers "with flowing water"; built that way.
+  Tried on his graphics card and approved (Kyle, 2026-12-28: "under water looks good").
+  How far you see and how fast it darkens are tuning numbers, question 104901.

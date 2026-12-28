@@ -152,6 +152,9 @@ static func surroundings(m: Node) -> void:
 	m.add_child(m.leak_markers)
 	m.load_markers = LoadMarkers.new()   # how loaded the beam you aim at, or every beam near you while you hold one, is
 	m.add_child(m.load_markers)
+	m.step_guide = StepGuide.new()   # outlines what the start step needs near the player, and says where when stuck
+	m.step_guide.setup(authority, m.views, player)
+	pausable(m, m.step_guide)
 	m.add_child(FarSea.new(w, renderer))   # the open sea out past the drawn chunks (Kyle's picture tour, 2026-12-26)
 	ambience.setup(authority, m.local_pid)
 	weather_view.lightning_struck.connect(ambience.thunder)
@@ -169,6 +172,7 @@ static func surroundings(m: Node) -> void:
 	pausable(m, blaze_views)
 	var band_smoke := BandSmoke.new()   # smoke over the bands' camps, seen from far off (Settlements)
 	band_smoke.setup(authority, player)
+	band_smoke.lighting = m.lighting
 	pausable(m, band_smoke)
 	var steam := SteamViews.new()   # steam over hot springs and their vents, seen from far off (HotSprings)
 	steam.setup(authority, player)
@@ -192,6 +196,9 @@ static func surroundings(m: Node) -> void:
 	var footprints := FootprintViews.new()   # footprints and animal tracks in snow, mud and sand (Footprints)
 	footprints.setup(authority, player, m.local_pid)
 	pausable(m, footprints)
+	var underwater := UnderwaterView.new()   # the murk, the surface from below and light on the bed (Kyle)
+	underwater.setup(w, player, m.lighting, weather_view, renderer.water_material)
+	m.add_child(underwater)
 	var ink := InkClouds.new()   # ink a squid or octopus leaves when it bolts (Kyle)
 	ink.setup(authority, player)
 	pausable(m, ink)
