@@ -53,9 +53,11 @@ Threshing and crushing are their own branch and design file (`docs/design/poundi
   - Ground four to a mash in the mortar (`crab_apple_mash`, `cherry_mash`), strained or pressed like berry mash into `crab_apple_juice` (0.18 l a mash, leaving `apple_pomace`, a little food) or `cherry_juice` (0.12 l, leaving `cherry_pulp`, skins and stones: not food, paints dark red like berry pulp, dyes red).
   - The juices ferment by the same `Juicing.ferment` into `crab_apple_wine` (72 hours) and `cherry_wine` (48 hours), which sour into vinegar left open.
     The message on carried juice fermenting names what it became (`juicing` "fermented", a format), so it no longer says berry wine for every juice.
-  - Honey stirred into either juice does nothing yet, and there is no crab apple or cherry jam (question 4101).
-  - Icons and ground models from `tools/items/fruit_uses_art.py`; the press draws their mash and juice in its own colours (`PressVoxels`).
-  - Tests: `tests/smoke_fruit_uses.gd` (step `smoke_fruit_uses`).
+  - Honey stirred into either juice turns it into `crab_apple_must` or `cherry_must`, fermenting in 120 hours into `crab_apple_mead` or `cherry_mead` (`BerryMead`, `Juicing.ferment`, Block, question 4101 (a)).
+  - `crab_apple_mash` and `cherry_mash` boil down beside a fire with honey, honeycomb or birch syrup into `crab_apple_jam` and `cherry_jam` (data in `data/items/fruit-preserves.json`, recipes in `data/recipes.json`, icons and ground models from `tools/items/fruit_preserves_art.py`, ground boxes in `assets/models/voxel_items_fruit_preserves.json`).
+  - `PlaceUses.route` now checks Shift+right-click (`lay`) and `Workpieces.wants` before `Survival.is_food`, so Shift+right-click lays *any* food item wanted by a workpiece recipe (such as berry, crab apple or cherry mash for jam) instead of eating it.
+  - `apple_pomace` is also feed for kept goats and sheep (`data/animals.json` husbandry `eats` and `portions` 0.5, Block, question 4102 (a)).
+  - Tests: `tests/smoke_fruit_uses.gd` (step `smoke_fruit_uses`) and `tests/smoke_fruit_preserves.gd` (step `smoke_fruit_preserves`).
 - Straining through a cloth stains that cloth, and cloth can be dipped in juice to dye it (`Dyes`, `docs/design/dyes.md`).
 - Co-op: no new `request_*`; straining is a `request_place` on the vessel entity, and the press uses `request_place`, `request_swing` and `request_interact` on its entity, which syncs.
 - Tests: `tests/smoke_juicing.gd` (step `smoke_juicing`).

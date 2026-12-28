@@ -59,8 +59,9 @@ extends RefCounted
 ## Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan", "belt_conveyor": "conveyor", "bucket_elevator": "elevator"}
 const BLOWERS := ["bellows", "fan"]   # kinds that blow into the fire in front of them
+const CARRIERS := ["conveyor", "elevator"]   # kinds that move what they hold on (Chutes.carry; automation, Block, 2026-12-28)
 
 
 static func cfg(kind := "") -> Dictionary:
@@ -77,7 +78,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan", "conveyor": "Belt conveyor", "elevator": "Bucket elevator"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -114,7 +115,10 @@ static func demand(e: Dictionary) -> Array:
 	if str(e.get("kind", "")) in BLOWERS and bool(e.get("lit", false)):
 		var bc := cfg(str(e["kind"]))
 		return [float(bc.get("min_w", 20.0)), float(bc.get("max_w", 250.0))]
-	if batch(e).is_empty():
+	if str(e.get("kind", "")) in CARRIERS:
+		if loaded(e) <= 0:
+			return [0.0, 0.0]
+	elif batch(e).is_empty():
 		return [0.0, 0.0]
 	var c := cfg(str(e.get("kind", "")))
 	return [float(c.get("min_w", 20.0)), float(c.get("max_w", 500.0))]
@@ -219,6 +223,8 @@ static func start_hammered(wp: Dictionary, rid: String) -> void:
 
 
 static func accepts(kind: String, item_id: String) -> bool:
+	if kind in CARRIERS:
+		return not GameData.item(item_id).is_empty() and not GameData.item(item_id).has("container")
 	return not entry(kind, item_id).is_empty()
 
 
@@ -271,6 +277,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 		return false
 	if str(e.get("kind", "")) in BLOWERS:
 		return _blow(a, id, e, hours)
+	if str(e.get("kind", "")) in CARRIERS:
+		return Chutes.carry(a, id, e, hours)
 	if str(e.get("kind", "")) == "trip_hammer" and Bloomery.is_iron(e.get("load", {})) and Forge.blown_near(a, e["pos"], float(Forge.cfg()["trip_m"])).is_empty():
 		if float(e.get("w", 0.0)) != 0.0:
 			e["w"] = 0.0
@@ -421,7 +429,8 @@ static func _do_batch(e: Dictionary, b: Dictionary) -> void:
 	else:
 		Mortars._put_done(e, out)
 	for also in (en.get("also", {}) as Dictionary):
-		Mortars._put_done(e, Quality.make_stack(str(also), int(en["also"][also]) * int(b["sets"])))
+		var ap := [{"material": _fibre(one), "condition": _wood_condition(one)}] if kind == "saw" else []
+		Mortars._put_done(e, Quality.make_stack(str(also), int(en["also"][also]) * int(b["sets"]), ap))
 	if kind == "thresher":
 		_winnow(e)
 
@@ -532,6 +541,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		e["lit"] = false
 	elif kind != "rope_walk":
 		e["axis"] = DriveTrain.choose_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it
+	if kind in CARRIERS:
+		e["yaw"] = _snap_yaw(yaw)   # carries away from the player, one block's way
 	if kind == "rope_walk":
 		e["yaw"] = _snap_yaw(yaw)
 		var walk := _walk_length(a, c, walk_dir(e))
@@ -630,7 +641,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	e["w"] = DriveTrain.share_now(a, id)
 	a.entities.changed(id)
 	var pace := "It isn't turning now." if float(e["w"]) <= 0.0 else "It's working (%s)." % Units.power(float(e["w"]))
-	if batch(e).is_empty():
+	if batch(e).is_empty() and not kind in CARRIERS:
 		pace = "That isn't enough for one go yet."
 	a.feedback.emit(pid, "You put %d %s in (%d in it). %s" % [int(piece["count"]), ItemDefs.item_name(item).to_lower(), loaded(e), pace])
 	return {"ok": true, "action": "fill_machine", "id": id, "count": int(piece["count"])}

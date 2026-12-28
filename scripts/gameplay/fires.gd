@@ -89,9 +89,12 @@ static func piece_dry(pc: Dictionary) -> bool:
 	return moisture(cat, pc["condition"]) <= float(cfg()["max_moisture"])
 
 
-## Tinder dryness 0-100 from fire.json.
-static func tinder_dryness(material: String, condition: String) -> float:
-	return float(cfg().get("tinder", {}).get(material, {}).get(condition, 0.0))
+## Tinder dryness 0-100 from fire.json. Sawdust is a little weaker than a tinder bundle.
+static func tinder_dryness(material: String, condition: String, item_id := "") -> float:
+	var base := float(cfg().get("tinder", {}).get(material, {}).get(condition, 0.0))
+	if item_id == "sawdust":
+		return base * float(cfg().get("sawdust_dryness_mult", 0.8))
+	return base
 
 
 ## Game hours one piece burns: weight x hours_per_kg x ref / burn_rate.
@@ -155,7 +158,7 @@ static func fuel_part(item_id: String) -> Dictionary:
 ## How thick the fire's smoke is, 0-1: charcoal burns with little smoke
 ## (question 287), so a fire mostly on charcoal hardly smokes.
 static func smoke_thickness(e: Dictionary) -> float:
-	return clampf(1.0 - float(cfg().get("coal_smoke_cut", 0.8)) * float(e.get("coal", 0.0)), 0.0, 1.0)
+	return clampf(1.0 - float(cfg().get("coal_smoke_cut", 0.8)) * CoalFuel.clean_share(e), 0.0, 1.0)   # (raw coal keeps its smoke)
 
 
 ## Fire laid on shale paving: a hearth (question 163).
@@ -238,7 +241,7 @@ static func strokes_needed(e: Dictionary, tool_id: String, q: float, body_mult :
 	if ig.is_empty() or (e.get("tinder", {}) as Dictionary).is_empty():
 		return 0
 	var c := cfg()
-	var dry := tinder_dryness(e["tinder"]["material"], e["tinder"]["condition"]) / 100.0
+	var dry := tinder_dryness(e["tinder"]["material"], e["tinder"]["condition"], tinder_item(e["tinder"])) / 100.0
 	var factor := minf(float(c["max_drill_factor"]), 1.0 / maxf(0.01, dry * clampf(body_mult, 0.5, 1.0)))
 	return maxi(1, ceili(float(ig["strokes"]) * factor - 0.0001))
 
@@ -463,7 +466,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 			return a._fail(pid, "It already has tinder.")
 		if e["stage"] in BURNING:
 			return a._fail(pid, "It's already burning.")
-		var dry := tinder_dryness(part["material"], part["condition"])
+		var dry := tinder_dryness(part["material"], part["condition"], item)
 		if dry <= 0.0:
 			return a._fail(pid, "The %s is too green to take a spark: season it in a woodpile first." % ItemDefs.item_name(item).to_lower())
 		Inventory.remove(inv, addr, 1)
@@ -511,7 +514,7 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	while true:
 		var take := 1
 		if not fuel_part(item).is_empty():
-			take = clampi(mini(int(c.get("charcoal_handful", 1)), int(st["count"])), 1, int(c["max_pieces"]) - (e["lay"] as Array).size())
+			take = clampi(mini(CoalFuel.handful(item), int(st["count"])), 1, int(c["max_pieces"]) - (e["lay"] as Array).size())
 		Inventory.remove(inv, addr, take)
 		for i in take:
 			(e["lay"] as Array).append(pc.duplicate())
@@ -643,6 +646,7 @@ static func _burn(e: Dictionary, pc: Dictionary) -> void:
 	e["heat_v"] = (float(e["heat_v"]) * float(e["burn_h"]) + piece_heat(pc) * h) / maxf(total, 0.0001)
 	var coal := 1.0 if not fuel_part(str(pc["item"])).is_empty() else 0.0
 	e["coal"] = (float(e.get("coal", 0.0)) * float(e["burn_h"]) + coal * h) / maxf(total, 0.0001)
+	CoalFuel.note_burn(e, str(pc["item"]), h, float(e["burn_h"]))   # raw coal and coke shares (question 100603)
 	e["burn_h"] = total
 	e["burn_kg"] = float(e.get("burn_kg", 0.0)) + float(GameData.item(pc["item"]).get("weight", 0.0))
 	if total >= low_h():
@@ -750,6 +754,7 @@ static func step(e: Dictionary, dt: float, fan := 1.0) -> Array:
 				_set_stage(e, "out")
 				e["heat_v"] = 0.0
 				e.erase("coal")
+				CoalFuel.clear(e)
 				out.append("The fire has gone out.")
 	out.append_array(Boiling.step(e, dt))
 	if e["stage"] in ["kindling", "fuel", "embers"] and not banked(e):
@@ -994,7 +999,7 @@ static func describe(e: Dictionary, fan := 1.0) -> PackedStringArray:
 		out.append("Ash: %s%s." % [Units.mass(ash_kg(e)), ", choked: clear it with a wooden spade" if choked(e) else
 			" (chokes the fire at %s)" % Units.mass(float(c["ash_max_kg"]))])
 	if not (e["tinder"] as Dictionary).is_empty():
-		out.append("Tinder: %d%% dry." % roundi(tinder_dryness(e["tinder"]["material"], e["tinder"]["condition"])))
+		out.append("Tinder: %d%% dry." % roundi(tinder_dryness(e["tinder"]["material"], e["tinder"]["condition"], tinder_item(e["tinder"]))))
 	var counts := {}
 	for pc in e["lay"]:
 		var k := "%s %s" % [GameData.condition("wood", pc["condition"]).get("name", pc["condition"]).to_lower(), ItemDefs.item_name(pc["item"]).to_lower()]
