@@ -44,6 +44,7 @@ const MOTIONS_PATH := "res://data/motions.json"
 ## its motions replace motions.json's of the same name.
 const MOTION_PACK_PATH := "res://data/motion_pack.json"
 const HAND_MOVES_PATH := "res://data/hand_moves.json"
+const PLAYER_SHEET_PATH := "res://data/player_sheet.json"
 const METAL_PATH := "res://data/metal.json"
 const SMITHING_PATH := "res://data/smithing.json"   # forging by hand (Smithing; Block, 2026-12-28)
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
@@ -150,6 +151,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var sg := _read(SMITHING_PATH, errors)
 	var cv := _read(CAVES_PATH, errors)
 	var hm := _read(HAND_MOVES_PATH, errors)
+	var psh := _read(PLAYER_SHEET_PATH, errors)
 	HandMoves.merge_parts(hm, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
@@ -180,6 +182,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"smithing": sg,
 		"caves": cv,
 		"hand_moves": hm,
+		"player_sheet": psh,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -224,6 +227,11 @@ static func climate(section: String) -> Dictionary:
 ## Player action motions (data/motions.json, ActionMotions).
 static func motions() -> Dictionary:
 	return _db()["motions"]
+
+
+## Where the player's parts lie on their painted sheet (PlayerMesh).
+static func player_sheet() -> Dictionary:
+	return _db()["player_sheet"]
 
 
 ## Crafts worked by hand moves (data/hand_moves.json, HandMoves).
@@ -1307,6 +1315,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("%s: lays with must be [item, count] of known items" % w)
 		if d.has("fish_run"):
 			errors.append_array(FishRuns.validate(sp, d["fish_run"]))   # the eels' run (FishRuns)
+	errors.append_array(WildFliers.validate(an.get("species", {}), an))
 	# Game and fish stocks (WildStocks, question 2210): each species in one group at most.
 	var stocks: Dictionary = an.get("stocks", {})
 	if float(stocks.get("cell_m", 0.0)) <= 0.0:

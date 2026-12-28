@@ -471,7 +471,7 @@ static func name_page(a: GameAuthority, pid: int, addr: String, text: String) ->
 ## map (or paint, which a sign uses a daub of), a spot on the marked page, and
 ## room: a tier's "signs" caps how many a page holds. Signs scratched on bark
 ## fade like its other marks, and a touch-up refreshes them.
-static func add_sign(a: GameAuthority, pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
+static func add_sign(a: GameAuthority, pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String, show := false) -> Dictionary:
 	var st = Inventory.get_slot(a.inventory(pid), addr)
 	if st == null or not is_map(str(st["item"])) or (addr != Inventory.MAP_SLOT and addr != Inventory.selected_addr(a.inventory(pid))):
 		return a._fail(pid, "Hold the map in your hand, or put it in your map slot, to mark a sign on it.")
@@ -495,6 +495,8 @@ static func add_sign(a: GameAuthority, pid: int, addr: String, idx: int, x: floa
 	if Paint.is_paint(mtool):
 		Paint.use_daub(a, pid, mtool)
 	var sg := {"x": x, "z": z, "icon": icon, "name": label.strip_edges().left(24), "by": pid, "t": mark_time(a.clock.hours, tier_cfg(item), Paint.is_paint(mtool))}
+	if show:
+		sg["show"] = true   # a waypoint: pointed to from the map slot (MapMarkers)
 	if idx >= 0:
 		signs[idx] = sg
 	else:
@@ -715,12 +717,66 @@ static func view(a: GameAuthority, pid: int, addr: String) -> Dictionary:
 		var p: Dictionary = a.players[pid]
 		var pos: Vector3 = p["pos"]
 		arrows.append({"x": pos.x, "z": pos.z, "yaw": float(p.get("yaw", 0.0)), "color": player_color(pid), "pid": pid, "age_h": 0.0, "now": true})
+	if live:
+		var here: Vector3 = a.players[pid]["pos"]
+		out["here"] = Vector2(here.x, here.z)
+		arrows = _with_friends(a, pid, arrows)
+		out["ways"] = _waypoints(a, pages, fade_h)
+		var back: Variant = _way_back(pages, out["here"])
+		if back != null:
+			out["back"] = back
 	out["arrows"] = arrows
 	if live and camp_of(a, pid) is Dictionary:
 		var camp: Vector3 = (camp_of(a, pid) as Dictionary)["pos"]
 		var here: Vector3 = a.players[pid]["pos"]
 		out["home"] = {"x": camp.x, "z": camp.z, "d": Vector2(camp.x - here.x, camp.z - here.z).length()}   # the minimap points home (Block, question 2114)
 	return out
+
+
+## The arrows with every other player where they stand now, in place of
+## where the page last saw them (Block, 2026-12-28). Live maps only, and not
+## while PvP is on, when the others are opponents (question 113002).
+static func _with_friends(a: GameAuthority, pid: int, arrows: Array) -> Array:
+	if Pvp.is_on(a):
+		return arrows
+	var friends := []
+	var ids := {}
+	for other in a.players:
+		var p: Dictionary = a.players[other]
+		if int(other) == pid or not p.has("pos") or OneLife.is_out(a, int(other)):
+			continue
+		var pos: Vector3 = p["pos"]
+		ids[int(other)] = true
+		friends.append({"x": pos.x, "z": pos.z, "yaw": float(p.get("yaw", 0.0)), "color": player_color(int(other)), "pid": int(other),
+			"age_h": 0.0, "now": false, "name": Pvp.name_of(a, int(other))})
+	return arrows.filter(func(ar): return not ids.has(int(ar["pid"]))) + friends
+
+
+## The signs set to be pointed to, from every page of the map, so a waypoint
+## on another page still shows its side and distance.
+static func _waypoints(a: GameAuthority, pages: Array, fade_h: float) -> Array:
+	var out := []
+	for pg in pages:
+		for sg in (pg as Dictionary).get("signs", []):
+			if bool(sg.get("show", false)) and (fade_h <= 0.0 or a.clock.hours - float(sg.get("t", 0.0)) <= fade_h):
+				out.append({"x": float(sg["x"]), "z": float(sg["z"]), "icon": str(sg["icon"]), "name": str(sg.get("name", ""))})
+	return out
+
+
+## The nearest spot on a mapped page when `here` is off all of them, else null.
+static func _way_back(pages: Array, here: Vector2) -> Variant:
+	var best: Variant = null
+	for pg in pages:
+		if not bool((pg as Dictionary).get("anchored", false)):
+			continue
+		var half := float(pg["side"]) * 0.5
+		var c := Vector2(float(pg["c"][0]), float(pg["c"][1]))
+		var near := here.clamp(c - Vector2.ONE * half, c + Vector2.ONE * half)
+		if near == here:
+			return null
+		if best == null or here.distance_to(near) < here.distance_to(best):
+			best = near
+	return best
 
 
 ## A page's grid as it shows now: bark's faded squares left out, with how
