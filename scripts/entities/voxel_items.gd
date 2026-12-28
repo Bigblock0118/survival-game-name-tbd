@@ -454,8 +454,10 @@ static func _boxes_commit(made: Array) -> ArrayMesh:
 ## `from` and `to`: this job's share of the loading step (LoadProgress).
 static func prewarm(item_ids: Array, from := 0.0, to := 1.0) -> void:
 	var meshes: Dictionary = _cache()["meshes"]
+	var cached_items := ModelCache.load_items()
 	var jobs: Array = []   # [item id, true for a cell model, its boxes or cells]
 	var outs: Array = []   # a Dictionary per job, filled by its worker
+	var from_cache: Array = []   # [item id, true for a cell model, made, cell v]
 	for id in item_ids:
 		var item_id := String(id)
 		if meshes.has(item_id):
@@ -464,24 +466,44 @@ static func prewarm(item_ids: Array, from := 0.0, to := 1.0) -> void:
 			mesh(item_id)   # a scene's parts, merged (ModelMeshes)
 			continue
 		var cell_model := is_voxelized(item_id)
+		if cached_items.has(item_id):
+			var entry: Variant = cached_items[item_id]
+			if entry is Array and (entry as Array).size() == 2 and bool((entry as Array)[0]) == cell_model and (entry as Array)[1] is Array:
+				var cell_v := float(cells(item_id).get("v", 0.02)) if cell_model else 0.0
+				from_cache.append([item_id, cell_model, (entry as Array)[1], cell_v])
+				continue
 		jobs.append([item_id, cell_model, cells(item_id) if cell_model else boxes(item_id)])
 		outs.append({})
+	var build_from := from
+	if not from_cache.is_empty():
+		var cache_to := to if jobs.is_empty() else lerpf(from, to, 0.35)
+		build_from = cache_to
+		for i in from_cache.size():
+			LoadProgress.at(lerpf(from, cache_to, float(i) / from_cache.size()))
+			var fc: Array = from_cache[i]
+			if bool(fc[1]):
+				meshes[fc[0]] = _grid_commit(fc[2] as Array, float(fc[3]), false, "", true)
+			else:
+				meshes[fc[0]] = _boxes_commit(fc[2] as Array)
 	if jobs.is_empty():
 		return
 	if jobs.size() > 1 and WorkerThreads.count() > 1:
 		var gid := WorkerThreadPool.add_group_task(_prewarm_job.bind(jobs, outs), jobs.size(), WorkerThreads.count(), true, "voxel items")
-		LoadProgress.wait_group(gid, jobs.size(), from, lerpf(from, to, 0.85))
+		LoadProgress.wait_group(gid, jobs.size(), build_from, lerpf(build_from, to, 0.85))
 	else:
 		for i in jobs.size():
 			_prewarm_job(i, jobs, outs)
+	var built := {}
 	for i in jobs.size():
-		LoadProgress.at(lerpf(lerpf(from, to, 0.85), to, float(i) / jobs.size()))
+		LoadProgress.at(lerpf(lerpf(build_from, to, 0.85), to, float(i) / jobs.size()))
 		var job: Array = jobs[i]
 		var made: Array = (outs[i] as Dictionary)["made"]
+		built[job[0]] = [bool(job[1]), made]
 		if job[1]:
 			meshes[job[0]] = _grid_commit(made, float((job[2] as Dictionary).get("v", 0.02)), false, "", true)
 		else:
 			meshes[job[0]] = _boxes_commit(made)
+	ModelCache.store_items(built)
 
 
 ## One of `prewarm`'s jobs, on a worker thread: reads its own job, fills its
