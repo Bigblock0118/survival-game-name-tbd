@@ -56,6 +56,7 @@ const COMPASS := ["east", "south-east", "south", "south-west", "west", "north-we
 var dismissed := {}          # step id -> true (hidden with H)
 var reached := {}            # sticky steps reached this session ("fire", "shelter")
 var persist := true          # tests pass false so the settings file is left alone
+var first_tips := FirstTips.new()   # the tips for added content, once each
 
 
 func _init(load_settings := true) -> void:
@@ -66,6 +67,8 @@ func _init(load_settings := true) -> void:
 	if cf.load(Units.SETTINGS_PATH) == OK:
 		for id in cf.get_value(SECTION, "dismissed", []):
 			dismissed[str(id)] = true
+		for id in cf.get_value(SECTION, "met", []):
+			first_tips.met[str(id)] = true
 
 
 # --- facts -------------------------------------------------------------------
@@ -475,6 +478,17 @@ static func bronze_carried(inv: Dictionary) -> bool:
 static func facts(authority: GameAuthority, pid: int, target: Dictionary, structure: Dictionary) -> Dictionary:
 	var inv := authority.inventory(pid)
 	var held = Inventory.held(inv)
+	var aim_entity := ""   # what is looked at, for the first-time tips
+	var aim_blocks: Array = []
+	if str(target.get("kind", "")) == "entity" and authority.entities != null:
+		aim_entity = str(authority.entities.get_entity(int(target.get("id", -1))).get("type", ""))
+	elif str(target.get("kind", "")) == "voxel" and target.has("micro"):
+		var mc: Vector3i = target["micro"]
+		var bm := authority.world.get_block(mc.x >> 1, mc.y >> 1, mc.z >> 1)
+		if bm != VoxelDefs.SUBDIV:
+			aim_blocks.append(BlockRegistry.type_name(bm))
+		if target.has("material"):
+			aim_blocks.append(BlockRegistry.type_name(int(target["material"])))
 	var pos: Vector3 = authority.players.get(pid, {}).get("pos", Vector3.ZERO)
 	var fire_ids: Array = []
 	var fire_h := 0.0   # the most wood left in a lit fire near (night_hint)
@@ -486,6 +500,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"sheltered": SHELTERED.has(str(structure.get("class", ""))), "solid": str(structure.get("class", "")) == "solid_shelter",
 		"dressed": dressed_warm(inv),
+		"now": Time.get_ticks_msec() / 1000.0, "aim_entity": aim_entity, "aim_blocks": aim_blocks,
 		"hand_craft": HandAssembly.hint_text(authority, pid) if HandAssembly.is_piece(Inventory.get_slot(inv, Hands.OFFHAND)) or (held != null and (Inventory.get_slot(inv, Hands.OFFHAND) != null or HandAssembly.is_piece(held))) else ""}
 
 
@@ -521,6 +536,13 @@ func hint(f: Dictionary) -> Dictionary:
 	var first_map := map_hint(f, done)
 	if not first_map.is_empty() and not dismissed.has(first_map[0]) and not before_fire(step):
 		return {"id": first_map[0], "text": first_map[1]}
+	# The first time something added is met, its own tip comes before the ladder.
+	if not before_fire(step) and not bool(f.get("asleep", false)):
+		var first := first_tips.next(f, dismissed, GameData.tips())
+		if first.get("saved", false):
+			_save()
+		if first.has("text"):
+			return {"id": first["id"], "text": first["text"]}
 	var id := step
 	if step == "shelter":
 		id = str(shelter_hint(f.get("have", {}))[0])
@@ -541,6 +563,8 @@ func dismiss(step: String) -> void:
 	if step == "":
 		return
 	dismissed[step] = true
+	if step.begins_with(FirstTips.PREFIX):
+		first_tips.dismissed(step)
 	_save()
 
 
@@ -552,6 +576,7 @@ static func on() -> bool:
 ## Turning hints on again in Options shows the hidden ones again.
 func show_hidden() -> void:
 	dismissed.clear()
+	first_tips.forget()
 	_save()
 
 
@@ -561,4 +586,5 @@ func _save() -> void:
 	var cf := ConfigFile.new()
 	cf.load(Units.SETTINGS_PATH)
 	cf.set_value(SECTION, "dismissed", dismissed.keys())
+	cf.set_value(SECTION, "met", first_tips.met.keys())
 	cf.save(Units.SETTINGS_PATH)

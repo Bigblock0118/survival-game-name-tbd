@@ -19,6 +19,8 @@ const RECIPES_PATH := "res://data/recipes.json"
 const GUIDE_PATH := "res://data/guide.json"
 ## The field guide's chapters in reading order and a line for each page (Block, 2026-12-25).
 const GUIDE_LAYOUT_PATH := "res://data/guide_layout.json"
+## The first-time tips (FirstTips), with data/tips/*.json.
+const TIPS_PATH := "res://data/tips.json"
 ## Generated sections the field guide text may insert with {auto:NAME}.
 const GUIDE_AUTOS := ["stages", "tools_by_stage", "tiers", "quality", "curing", "surfaces", "mistakes", "fracture", "carry",
 	"flaws", "salvage", "repair", "skill", "materials",
@@ -124,6 +126,8 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	DataParts.merge_guide(gd, errors)   # data/guide/*.json
 	Mods.merge_data(it, rc, gd, mods, skipped)   # mods: items, recipes, guide pages (Block, 2026-12-24)
 	var gl := _read(GUIDE_LAYOUT_PATH, errors)
+	var tp := _read(TIPS_PATH, errors)
+	DataParts.merge_tips(tp, errors)   # data/tips/*.json
 	var sv := _read(SURVIVAL_PATH, errors)
 	var fr := _read(FIRE_PATH, errors)
 	var pl := _read(PLANTS_PATH, errors)
@@ -154,6 +158,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"skill": rc.get("skill", {}), "choices": rc.get("choices", {}),
 		"guide": gd.get("chapters", []), "sources": gd.get("sources", {}), "search_words": gd.get("search_words", {}),
 		"guide_layout": gl,
+		"tips": tp.get("tips", {}), "no_tip": tp.get("no_tip", {}),
 		"survival": sv,
 		"fire": fr,
 		"plants": pl,
@@ -192,6 +197,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	_validate_discovery(db, errors)
 	_validate_metal(db, errors)
 	_validate_climate(db, errors)
+	TipData.validate(db, errors)
 	ActionMotions.validate(mo, errors)
 	Emotes.validate(mo, errors)
 	return errors
@@ -433,6 +439,15 @@ static func guide_layout() -> Dictionary:
 ## ("firestarter" -> ["fire drill"]; question 3000), from data/guide.json.
 static func guide_search_words() -> Dictionary:
 	return _db()["search_words"]
+
+
+## The first-time tips by id (FirstTips), and the guide pages that need none.
+static func tips() -> Dictionary:
+	return _db()["tips"]
+
+
+static func no_tip() -> Dictionary:
+	return _db()["no_tip"]
 
 
 ## How to get an item that no recipe makes ("" = none written).
