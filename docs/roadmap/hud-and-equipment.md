@@ -24,7 +24,13 @@ The plan below is a proposal in three steps; what Block hasn't confirmed is list
   Meters top left, the date and time box moved to bottom left, bars keep their numbers in less bright colours, hunger as a percentage with calories and nutrition in a menu.
   Block OK'd the look on a mock-up before it was built.
 - **Minimap and block coordinates (asked for by Block, 2026-12-28).** "We need to also improve the mini map display, and add a toggle for block coordinates."
-  Mock-up shown (birch bark map); not built until Block picks.
+  Block picked "Build it as drawn" on the mock-up (birch bark map): colour washes for water, woods and rock, compass points, a scale bar and the facing, with coordinates off until N or Options switch them on.
+  First draft on the same pull request.
+  The X, Y and Z letters are yellow and the numbers white (Block, 2026-12-28).
+- **Players and waypoints on the maps (asked for by Block, 2026-12-28; first draft, pull request 1130).**
+  "Mini map and map screen also should show co-op players, and when a player travels off the map should show the marker on the side they traveled so they can still find there way back, as well as a system for markers that show the waypoint the same way off which edge it is."
+  A sign ticked "Show the way to it" is the waypoint (`docs/design/maps.md`).
+  Built on the reading that others show live only on live maps and not while PvP is on (question 113002).
 - **Getting hurt effects (asked for by Kyle, 2026-12-20; first draft built on `claude/project-thread-69mqow`).** Losing health shows and sounds like being hurt, whatever hurt you (a bite, a goring, a burn, a cave-in, a sting).
   A hit flashes the screen rim red, harder for a bigger hit, the view jolts and tilts for a moment and a dull thud plays.
   Below a quarter of your health the rim stays dark red and beats with a heartbeat that quickens as health falls.

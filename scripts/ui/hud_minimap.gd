@@ -5,6 +5,7 @@ extends PanelContainer
 ## (Block, 2026-12-28). With no map carried the coordinates show on their own.
 
 const SIZE := 250.0
+const AXIS := Color(0.97, 0.83, 0.3)   # the X, Y and Z letters in yellow, the numbers stay white (Block, 2026-12-28)
 ## Which way a heading points, going round from east (+X) by south (+Z).
 const HEADINGS: Array[String] = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"]
 
@@ -12,7 +13,8 @@ var canvas: MapCanvas
 var _map_part: VBoxContainer
 var _facing: Label
 var _open: Label
-var _coords: Label
+var _coords: HBoxContainer
+var _numbers: Array[Label] = []   # X, Y, Z
 var _has_map := false
 var _coords_on := false
 
@@ -44,8 +46,22 @@ func _init() -> void:
 	_facing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_open = HudMeters._label(row, 13)
 	_open.modulate = Color(1, 1, 1, 0.6)
-	_coords = HudMeters._label(box, 16)
-	_coords.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_coords = HBoxContainer.new()
+	_coords.alignment = BoxContainer.ALIGNMENT_CENTER
+	_coords.add_theme_constant_override("separation", 14)
+	_coords.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_coords)
+	for axis in ["X", "Y", "Z"]:
+		var pair := HBoxContainer.new()
+		pair.add_theme_constant_override("separation", 5)
+		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_coords.add_child(pair)
+		var letter := HudMeters._label(pair, 16)
+		letter.text = axis
+		letter.add_theme_color_override("font_color", AXIS)
+		var number := HudMeters._label(pair, 16)
+		number.add_theme_color_override("font_color", Color.WHITE)
+		_numbers.append(number)
 	_show_parts()
 
 
@@ -87,11 +103,12 @@ func set_coords(pos: Vector3, on: bool) -> void:
 	_coords_on = on
 	_show_parts()
 	if on:
-		_coords.text = "X %d    Y %d    Z %d" % [floori(pos.x), floori(pos.y), floori(pos.z)]
+		for i in 3:
+			_numbers[i].text = str(floori(pos[i]))
 
 
 func coords_text() -> String:
-	return _coords.text if _coords_on else ""
+	return "X %s    Y %s    Z %s" % [_numbers[0].text, _numbers[1].text, _numbers[2].text] if _coords_on else ""
 
 
 func facing_text() -> String:

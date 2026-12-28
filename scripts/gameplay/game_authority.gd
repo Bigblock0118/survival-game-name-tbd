@@ -1086,10 +1086,10 @@ func request_map_name(pid: int, addr: String, text: String) -> Dictionary:
 
 ## Mark a named sign on the map in slot `addr` at world (x, z); idx >= 0
 ## changes that sign (Maps.add_sign; asked for by Block, 2026-12-20).
-func request_map_sign(pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String) -> Dictionary:
+func request_map_sign(pid: int, addr: String, idx: int, x: float, z: float, icon: String, label: String, show := false) -> Dictionary:
 	if not players.has(pid) or _asleep(pid):
 		return _fail(pid, "")
-	return Maps.add_sign(self, pid, addr, idx, x, z, icon, label)
+	return Maps.add_sign(self, pid, addr, idx, x, z, icon, label, show)
 
 
 ## Scrape sign idx off the map in slot `addr` (Maps.remove_sign).
