@@ -171,6 +171,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return FishPonds.release(a, pid, addr, target)   # a live fish into a pond
 	if Husbandry.is_live_item(item):
 		return Husbandry.let_out(a, pid, addr, target)
+	if Workpieces.lays(st, target):
+		return Workpieces.place(a, pid, addr, target)   # onto a stump, a log or an anvil
 	if TallGrass.placing_blocked(a, item, target):
 		return a._fail(pid, "Tall grass grows here: pull or cut it first.")   # Kyle, 2026-12-20
 	if SoftGround.placing_blocked(a, item, target):
@@ -201,8 +203,6 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Mining.quench(a, pid, addr, target)   # water on fire-set rock (Block, question 602)
 	if WaterContainers.holds_water(item):
 		if bool(target.get("lay", false)) and target.get("kind", "") != "water":
-			if WaterContainers.water_l(st) <= 0.0 and Workpieces.wants(item, target):
-				return Workpieces.place(a, pid, addr, target)   # an empty pot laid down to break up for sherds
 			return Liquids.pour_out(a, pid, addr)   # Shift+right-click: pour it out
 		if target.get("kind", "") == "water":
 			if HotStones.is_vessel_item(item) and WaterContainers.water_l(st) >= WaterContainers.capacity(item) - 0.001:
@@ -215,8 +215,6 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Woodpiles.lay_new(a, pid, addr, target)
 	if Fires.is_tinder(item):
 		return Fires.lay_new(a, pid, addr, target)
-	if bool(target.get("lay", false)) and Workpieces.wants(item, target):
-		return Workpieces.place(a, pid, addr, target)
 	if Workpieces.wants(item, target) and (not EatHold.edible(a, pid, st) or not Workpieces.surface_at(a, target).has("error")):
 		return Workpieces.place(a, pid, addr, target)   # food too: a tap lays it down, held it is eaten (EatHold; Block, 2026-12-28)
 	if EatHold.edible(a, pid, st):

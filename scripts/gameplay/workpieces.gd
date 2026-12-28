@@ -41,6 +41,16 @@ static func wants(item: String, target: Dictionary) -> bool:
 	return not ItemDefs.placeable(item) or bool(target.get("lay", false))
 
 
+## Shift+right click (target "lay") with stock in hand lays it down to craft
+## with, whatever else the item could do there: a beam, slab or chute isn't
+## built, a spear isn't thrown, and grass and soft ground don't stop it.
+## A vessel with something in it is poured out instead.
+static func lays(st: Variant, target: Dictionary) -> bool:
+	if st == null or not bool(target.get("lay", false)) or not wants(str(st["item"]), target):
+		return false
+	return not WaterContainers.holds_water(str(st["item"])) or (target.get("kind", "") != "water" and WaterContainers.water_l(st) <= 0.0)
+
+
 static func place(a: GameAuthority, pid: int, addr: String, target: Dictionary) -> Dictionary:
 	var inv := a.inventory(pid)
 	var st = Inventory.get_slot(inv, addr)
