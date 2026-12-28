@@ -436,23 +436,23 @@ static func validate(c: Dictionary, errors: Array[String]) -> void:
 		errors.append("motions.json: no camp_life")
 		return
 	var poses: Dictionary = c.get("poses", {})
-	for name in poses:
+	for name: String in poses:
 		if not name in POSES:
 			errors.append("motions.json: camp_life has unknown pose '%s'" % name)
-		for j in (poses[name] as Dictionary):
+		for j: String in (poses[name] as Dictionary):
 			if j != "crouch" and j != "hips_pos" and not j in ActionMotions.JOINTS:
 				errors.append("motions.json: camp_life pose %s names unknown joint '%s'" % [name, j])
 	var roles: Dictionary = (c.get("roles", {}) as Dictionary).duplicate()
 	roles["default_role"] = c.get("default_role", {})
-	for name in roles:
+	for name: String in roles:
 		var r: Dictionary = roles[name]
 		if not str(r.get("carry", "")) in ["", "spear", "basket"]:
 			errors.append("motions.json: camp_life role %s carries unknown '%s'" % [name, str(r.get("carry", ""))])
-		for a in r.get("fire", []):
+		for a: Variant in r.get("fire", []):
 			if not str(a) in ["sit", "stir", "tend"]:
 				errors.append("motions.json: camp_life role %s has unknown fire work '%s'" % [name, str(a)])
 		if r.has("spear") and GameData.item(str(r["spear"])).is_empty():
 			errors.append("motions.json: camp_life role %s names unknown item '%s'" % [name, str(r["spear"])])
-	for k in (c.get("props", {}) as Dictionary):
+	for k: String in (c.get("props", {}) as Dictionary):
 		if GameData.item(str(c["props"][k])).is_empty():
 			errors.append("motions.json: camp_life props names unknown item '%s'" % str(c["props"][k]))

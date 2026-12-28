@@ -101,9 +101,9 @@ func _eyes(cam_pos: Vector3, has_cam: bool) -> Array:
 	if has_cam:
 		out.append(cam_pos)
 	for s: Dictionary in _shown.values():
-		var n = s["node"]
+		var n: Variant = s["node"]
 		if is_instance_valid(n) and (n as Node3D).is_inside_tree():
-			for body in (n as Node3D).get_tree().get_nodes_in_group(PeopleLife.PLAYER_BODIES):
+			for body: Node3D in (n as Node3D).get_tree().get_nodes_in_group(PeopleLife.PLAYER_BODIES):
 				out.append(WorldOrigin.world_of(body) + Vector3(0, 1.6, 0))
 			break
 	return out
