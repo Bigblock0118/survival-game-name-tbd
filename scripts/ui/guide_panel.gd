@@ -319,14 +319,14 @@ func _fill_tree() -> void:
 		var ji := _tree.create_item(root)
 		ji.set_text(0, "Your journal")
 		ji.set_metadata(0, JOURNAL)
-		ji.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		ji.set_custom_color(0, Color(UiStyle.INK_LINK))
 		if _page == JOURNAL:
 			ji.select(0)
 	if tech_text.is_valid() and _tab == "guides":
 		var ti := _tree.create_item(root)
 		ti.set_text(0, "Your tech tree")
 		ti.set_metadata(0, TECH)
-		ti.set_custom_color(0, Color(0.95, 0.86, 0.62))
+		ti.set_custom_color(0, Color(UiStyle.INK_LINK))
 		if _page == TECH:
 			ti.select(0)
 	var here := GuideBook.chapter_of(_page)

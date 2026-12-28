@@ -520,5 +520,5 @@ static func describe_food(item_id: String, food: Dictionary = {}) -> PackedStrin
 	if cooks != "":
 		lines.append("Better cooked: %s gives %d kcal (cooking comes with fire)" % [
 			GameData.item(cooks)["name"].to_lower(), int(food_of(cooks).get("kcal", 0))])
-	lines.append("Right-click it on the hotbar to eat one")
+	lines.append("Hold right click with it in hand to eat one")
 	return lines

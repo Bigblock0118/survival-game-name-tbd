@@ -20,7 +20,7 @@ Each finding was checked against `main` first; the ones that held up are fixed h
 2. Stations destroyed or stuck: the wooden spade, stations round one another, cracked cores, small blooms, coke ([fire](../design/fire.md), [bloomery](../design/bloomery.md)). First draft on main ([report](../report/2026-12-28-fire-stations.md)).
 3. Co-op, loading and saving ([co-op](../design/coop.md), [saving](../design/saving.md)). First draft on main (report `docs/report/2026-12-28-coop-and-loading.md`).
 4. Land filled in twice while the world is made ([regions](../design/regions-on-demand.md)). First draft on main (report `docs/report/2026-12-28-fill-once.md`).
-5. Right click, holding to eat, keys and menus. Not started.
+5. Right click, holding to eat ([inventory](../design/inventory.md)), keys and menus. First draft on main (report `docs/report/2026-12-28-hold-to-eat.md`).
 6. The crafting list, optional stages and joining by hand. Not started.
 7. The controller. Not started.
 8. Smaller fixes. Not started.

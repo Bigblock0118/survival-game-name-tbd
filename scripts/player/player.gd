@@ -85,6 +85,7 @@ var _e_bed := Vector3i.ZERO
 ## (HeldStop; vault task T-0137).
 var held_stop := HeldStop.new()
 var throw_windup := ThrowWindup.new()   # the spear drawn back while right click is held
+var eat_hold := EatHold.new()   # food eaten while right click is held, or a tap that lays it down (Block, 2026-12-28)
 var climbing := false   # holding on to a rope ladder (Climbing; Block, question 1560)
 var _let_go_t := 0.0     # just let go of a ladder: don't take hold again at once
 var _climb_sent := -1    # climbing as last told the authority (-1: not yet)
@@ -620,12 +621,18 @@ func c_settings() -> Dictionary:
 		"fitted": _fitted, "marker": _marker, "mark": _mark, "beam_pitch": _beam_pitch}
 
 
+## True when C is for the light carried: one in the main hand, or one in the
+## off hand while the main hand holds nothing C sets (a beam's pitch, how
+## rubble is laid...), so building by torchlight doesn't put the torch out.
 func _holds_light() -> bool:
 	var inv := authority.inventory(player_id)
-	for st in [Inventory.held(inv), Inventory.get_slot(inv, "offhand:0")]:
-		if st != null and Lights.is_light(str(st["item"])):
-			return true
-	return false
+	var st = Inventory.held(inv)
+	if st != null and Lights.is_light(str(st["item"])):
+		return true
+	var off = Inventory.get_slot(inv, "offhand:0")
+	if off == null or not Lights.is_light(str(off["item"])):
+		return false
+	return st == null or not CKeyHints.sets(str(st["item"]), c_settings())
 
 
 ## A wall panel, door or shutter in hand: placed across the middle of its
@@ -987,6 +994,7 @@ func _process_step(delta: float) -> void:
 	_update_target()
 	_step_guard()
 	throw_windup.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	eat_hold.step(self, Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT), delta)
 	_step_e_hold(delta)
 	_step_e_pump(delta)
 	_cooldown = maxf(0.0, _cooldown - delta)
@@ -1688,6 +1696,13 @@ func _place() -> void:
 			acted.emit("request_place", rd, target)
 			_last_hl_key = ""
 		return
+	if eat_hold.start(self):
+		return   # held, it is eaten; let go sooner, it was a tap (EatHold; Block, 2026-12-28)
+	tap_right_click()
+
+
+## What one right click does with whatever is in hand, food included.
+func tap_right_click() -> void:
 	if _work_cell(false) or _move_outline():
 		return
 	if RightClick.lifts_work(authority, player_id, target):
@@ -1701,10 +1716,10 @@ func _place() -> void:
 	if Guard.wants(authority, player_id, target, Input.is_key_pressed(KEY_SHIFT)):
 		_guard_held = true   # held right click raises the shield (_step_guard)
 		return
-	if RightClick.picks_up(authority, target, Input.is_key_pressed(KEY_SHIFT)):
+	var st = Inventory.held(authority.inventory(player_id))
+	if RightClick.picks_up(authority, target, Input.is_key_pressed(KEY_SHIFT), player_id, st):
 		_tap_e()   # right click on a thing lying on the ground picks it up, as E does (Block, 2026-12-26); Shift+right click is the old right click
 		return
-	var st = Inventory.held(authority.inventory(player_id))
 	if not Input.is_key_pressed(KEY_SHIFT) and ColdStores.wants(authority, player_id, st, target):
 		var rs := authority.request_place(player_id, "", target)   # pack snow into a pit or cellar (question 4303)
 		if rs.get("ok", false):
@@ -1714,14 +1729,8 @@ func _place() -> void:
 			acted.emit("request_place", rs, target)
 			_last_hl_key = ""
 		return
-	var into: bool = RightClick.target_type(authority, target) in ["fire", "woodpile", "storage"]   # fed or put in, not thrown
-	if st != null and RightClick.eats(authority, player_id, st["item"], target):
-		var re := authority.request_eat(player_id, "")   # right-click food: eat one
-		if re.get("ok", false):
-			feedback.play_motion("eat", 0.8)
-			acted.emit("request_eat", re, {})
-		return
-	if st != null and Spinning.is_spindle(str(st["item"])) and not into:
+	var into := RightClick.target_takes(authority, target)   # fed, hung or put in, not thrown
+	if st != null and Spinning.is_spindle(str(st["item"])) and not RightClick.target_type(authority, target) in ["fire", "woodpile", "storage"]:
 		return   # held right click spins (_process; Spinning)
 	if st != null and HarpoonLines.is_line_tool(str(st["item"])) and HarpoonLines.holding(authority, player_id):
 		return   # held right click hauls the line in (_process; HarpoonLines)

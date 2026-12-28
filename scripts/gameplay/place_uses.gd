@@ -217,10 +217,10 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Fires.lay_new(a, pid, addr, target)
 	if bool(target.get("lay", false)) and Workpieces.wants(item, target):
 		return Workpieces.place(a, pid, addr, target)
-	if Survival.is_food(item) or (Remedies.is_remedy(item) and Remedies.wants(a.vitals(pid), item)):
-		return a.request_eat(pid, addr)
-	if Workpieces.wants(item, target):
-		return Workpieces.place(a, pid, addr, target)
+	if Workpieces.wants(item, target) and (not EatHold.edible(a, pid, st) or not Workpieces.surface_at(a, target).has("error")):
+		return Workpieces.place(a, pid, addr, target)   # food too: a tap lays it down, held it is eaten (EatHold; Block, 2026-12-28)
+	if EatHold.edible(a, pid, st):
+		return a._fail(pid, EatHold.how(item))
 	if DryStone.wants(item, target):
 		return DryStone.place(a, pid, addr, item, target)   # rubble fitted as dry stone (Block, 2026-12-20), bricks laid in mortar (question 2031)
 	if Shapes.is_shape_item(item):
