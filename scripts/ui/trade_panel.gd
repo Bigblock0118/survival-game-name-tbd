@@ -101,7 +101,7 @@ func setup(a: GameAuthority) -> void:
 		refresh())
 	btns.add_child(clear)
 	var hint := Label.new()
-	hint.text = "Things are worth the work in them, by quality and how much they need that kind now. Giving more than you take earns their goodwill, which counts in later trades.  ·  E / Esc closes"
+	KeyBinds.label(hint, "Things are worth the work in them, by quality and how much they need that kind now. Giving more than you take earns their goodwill, which counts in later trades.  ·  E / Esc closes")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# A wrapping label measures its height at the width it has now, which is
 	# none before its first layout: one word a line, thousands of pixels tall,
@@ -375,7 +375,7 @@ func _do_trade() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+	if visible and KeyBinds.is_press(event) and KeyBinds.hit(event, "use"):
 		finished.emit()
 		get_viewport().set_input_as_handled()
 

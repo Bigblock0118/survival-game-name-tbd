@@ -6,6 +6,7 @@ First draft (stage 1 of `docs/roadmap/controller-support.md`; asked for by Block
 - It turns the pad into the keys and mouse buttons the game already reads, sent through `Input.parse_input_event`: a pad button sends its key's press when it goes down and the release when it comes up, so `Input.is_key_pressed` and every key handler see it as typed.
   Every hold (E, the left button, R, B) and every Shift or Ctrl rule works with the pad with no change to the scripts that read keys.
   Shift and Ctrl on a made key event follow what is held, as on a keyboard.
+- The layout names the default keys; a key the player has moved is sent as the one they chose (`KeyBinds`, `docs/design/key-binds.md`).
 - The layout is `data/controls.json`: a `play` table while the mouse is captured, a `menu` table while the cursor is shown, and a `play_layer` table used while the `layer_button` (View) is held; a tap of the layer button alone sends its own `play` binding.
   A button's release always sends what its press sent, even if the layer or the mode changed in between.
   `PadInput.check` names anything in the file that isn't a pad button, a key Godot knows by name or a mouse button; the smoke test runs it.

@@ -104,7 +104,7 @@ func open(info: Dictionary) -> void:
 	_title.text = t["title"]
 	_cause.text = t["cause"]
 	_body.text = t["body"]
-	_tip.text = t["tip"]
+	_tip.text = PadPrompts.words(t["tip"])
 	_tip.visible = t["tip"] != ""
 	var one_life := info.has("one_life_over") or info.has("one_life_out")   # no getting up again (OneLife)
 	_wake_btn.text = wake_label(info)
