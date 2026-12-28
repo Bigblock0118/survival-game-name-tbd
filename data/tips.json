@@ -144,7 +144,7 @@
 		"fruit_preserves": {"page": "fruit_preserves", "when": {"have": ["crab_apple_mash", "cherry_mash", "cherry_pulp"]}, "text": "Crab apples and cherries make mead and jam, the same ways as berry juice."},
 		"ground_stone": {"page": "ground_stone", "when": {"have": ["sandstone_slab"]}, "text": "Grinding a tough head on a sandstone slab makes an axe or adze that lasts much longer."},
 		"haulers": {"page": "haulers", "when": {"have": ["travois", "pole"]}, "text": "A pole drag sled or plank sledge carries far more than your back: Shift+E at it hitches up."},
-		"herding": {"page": "herding", "when": {"have": ["drive_fence"]}, "text": "Drive fences set in a wide V steer goats and sheep into a pen or a pit."},
+		"herding": {"page": "herding", "when": {"have": ["drive_fence"]}, "text": "Drive fences set like a wide funnel steer goats and sheep into a pen or a pit."},
 		"hot_springs": {"page": "hot_springs", "when": {"aim_block": ["sinter_crust", "sulphur_crust"]}, "text": "A hot spring's pool is for soaking, but the yellow steaming ground round it burns."},
 		"slate_and_iron_ore": {"page": "slate_and_iron_ore", "when": {"aim_block": ["slate", "hematite_ore", "limonite_ore"], "have": ["slate_rubble", "hematite_ore", "limonite_ore"]}, "text": "Slate breaks with a hammerstone and splits into roofing slates. Red bands in it are iron ore."},
 		"lifting": {"page": "lifting", "when": {"aim_entity": ["storage"]}, "text": "Shift+E lifts a full basket, box or jar whole, if it isn't too heavy."},
@@ -163,6 +163,7 @@
 		"settlement_growth": {"page": "settlement_growth", "when": {"aim_entity": ["person"]}, "text": "Camps you trade with and feed through winters grow. Ones left short can move away."}
 	},
 	"no_tip": {
+		"keys": "about the game's menus, not something met in the world",
 		"first_day": "the start steps and the controls tip teach it",
 		"worlds": "about the game's menus, not something met in the world",
 		"updates": "about the game's menus, not something met in the world",
