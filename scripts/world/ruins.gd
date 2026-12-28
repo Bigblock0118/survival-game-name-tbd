@@ -386,25 +386,22 @@ static func stamp(w: VoxelWorld, cols: Array = []) -> void:
 
 
 ## A post hole at ground block b: the ground's top drops half a block (a whole
-## ground block becomes its half, a half block goes and the one under it
-## becomes its half). Ground with no half form is left as it is.
+## ground block becomes its half; a half block goes, leaving the whole block
+## under it). Ground with no half form is left as it is.
 static func _hollow(w: VoxelWorld, b: Vector3i) -> void:
 	if not w.in_bounds_block(b.x, b.y, b.z) or w.get_block(b.x, b.y + 1, b.z) != VoxelDefs.AIR:
 		return
-	var hv: PackedInt32Array = BlockRegistry.tables()["half_variant"]
-	var at := b
-	var s := w.get_block_raw(b.x, b.y, b.z)
-	if w.is_half_block(b.x, b.y, b.z):
-		at = b + Vector3i.DOWN
-		s = w.get_block_raw(at.x, at.y, at.z)
-		if s < 0 or s >= hv.size() or hv[s] == 0 or w.is_half_block(at.x, at.y, at.z):
+	var m := VoxelDefs.AIR
+	if not w.is_half_block(b.x, b.y, b.z):
+		var hv: PackedInt32Array = BlockRegistry.tables()["half_variant"]
+		var s := w.get_block_raw(b.x, b.y, b.z)
+		if s < 0 or s >= hv.size() or hv[s] == 0:
 			return
-		w.set_block(b.x, b.y, b.z, VoxelDefs.AIR)
-		w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false
-	elif s < 0 or s >= hv.size() or hv[s] == 0:
+		m = hv[s]
+	elif w.get_block(b.x, b.y - 1, b.z) == VoxelDefs.AIR:
 		return
-	w.set_block(at.x, at.y, at.z, hv[s])
-	w.chunk_at(Vector3i(at.x >> 4, at.y >> 4, at.z >> 4)).modified = false   # generator output
+	w.set_block(b.x, b.y, b.z, m)
+	w.chunk_at(Vector3i(b.x >> 4, b.y >> 4, b.z >> 4)).modified = false   # generator output
 
 
 # --- what lies about -----------------------------------------------------------

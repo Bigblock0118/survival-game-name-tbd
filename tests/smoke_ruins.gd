@@ -177,7 +177,7 @@ static func _hut(t, w: VoxelWorld, s: Dictionary, ents: Array) -> void:
 		if str(pair[1]) == "hollow":
 			holes += 1
 			inside = inside and d.length() < float((Ruins.kind_cfg("hut_ring")["ring_m"] as Array)[0])
-			if w.is_half_block(b.x, b.y, b.z) or (w.get_block(b.x, b.y, b.z) == VoxelDefs.AIR and w.is_half_block(b.x, b.y - 1, b.z)):
+			if w.is_half_block(b.x, b.y, b.z) or (w.get_block(b.x, b.y, b.z) == VoxelDefs.AIR and w.get_block(b.x, b.y - 1, b.z) != VoxelDefs.AIR):
 				sunk += 1
 			continue
 		wall += 1
