@@ -7,7 +7,9 @@ extends RefCounted
 ## snow falling and the snow that drifts in fill it again, and a thaw takes it
 ## with the snow. Players and land animals leave them, light animals hardly
 ## any ("sink"). The snow layer near the camera is drawn with the path in it
-## (SnowTrailViews) and footprints lie at its bottom (FootprintViews).
+## (SnowTrailViews) and footprints lie at its bottom (FootprintViews). A path
+## slows a walker only by the snow left in it (`walk_ease`; Kyle, question
+## 109702).
 ##
 ## GameAuthority.trails "snow": Vector2i column -> [the pressed cells (4 by 4,
 ## bit x + 4 z), how far they lie below the snow round them in cm, the game
@@ -25,6 +27,8 @@ const Y := 3
 const CELLS := 4             # a column's cells along a side
 const CELL_M := 0.25
 const STRIDE_M := 0.2        # a longer move is pressed in steps of this
+const AHEAD_M := 0.55        # past the snow a walker's own feet have just pressed
+const STEP_M := 1.05         # a path this much higher or lower ahead still counts
 const GONE_CM := 0.5         # a path shallower than this has filled in
 const FADE_CHECKS := 500     # columns `fade` looks at in one call
 
@@ -156,13 +160,29 @@ static func _snow_near(a: GameAuthority, pos: Vector3) -> Dictionary:
 	return at[key]
 
 
-## How far (cm) the snow is pressed down right at `pos`: 0 off the path.
-static func groove_at(a: GameAuthority, pos: Vector3) -> float:
+## How far (cm) the snow is pressed down right at `pos`: 0 off the path, or
+## when its ground lies more than `reach` above or below.
+static func groove_at(a: GameAuthority, pos: Vector3, reach := 0.1) -> float:
 	var k := Vector2i(floori(pos.x), floori(pos.z))
 	var p: Array = all(a).get(k, [])
-	if p.is_empty() or (int(p[MASK]) & cell_bit(pos.x, pos.z)) == 0 or absf(float(p[Y]) - pos.y) > 0.1:
+	if p.is_empty() or (int(p[MASK]) & cell_bit(pos.x, pos.z)) == 0 or absf(float(p[Y]) - pos.y) > reach:
 		return 0.0
 	return groove(a, k, p)
+
+
+## How much faster than through untouched snow a walker at `pos` going along
+## `move` goes (1 off a path), on top of `Snow.walk_mult`: a path slows by the
+## snow left in it (Kyle, question 109702). Read just ahead of the feet, since
+## the snow under them is always pressed: breaking a new path stays slow.
+static func walk_ease(a: GameAuthority, pos: Vector3, move: Vector3) -> float:
+	var m := Vector3(move.x, 0.0, move.z)
+	if a.clock == null or all(a).is_empty() or m.length_squared() < 0.0001:
+		return 1.0
+	var pressed := groove_at(a, pos + m.normalized() * AHEAD_M, STEP_M)
+	if pressed <= 0.0:
+		return 1.0
+	var d := Snow.lying_cm(a.world, pos, a.clock.hours)
+	return Snow.depth_mult(maxf(0.0, d - pressed)) / Snow.depth_mult(d)
 
 
 ## Forget the paths that have filled in (from `Trails.fade`, once a game

@@ -79,9 +79,31 @@ static func _paths(t, a: GameAuthority, b: Vector3i, pos: Vector3) -> void:
 	for i in 8:
 		_walk(a, "player", b, -0.5, 3.5)
 	t.check(t._approx(SnowTrails.groove_at(a, on), depth * float(c["most"]), 0.1), "but never through to the ground")
+	_ease(t, a, on, depth)
 	a.trails["snow"] = {}
 	Trails.step(a, "player", on + Vector3(0, 1.0, 0), on + Vector3(0.5, 1.0, 0))
 	t.check(SnowTrails.all(a).is_empty(), "a jump over the snow presses nothing")
+
+
+## A path trodden down is easier to walk; breaking a new one isn't (Kyle, question 109702).
+static func _ease(t, a: GameAuthority, on: Vector3, depth: float) -> void:
+	var slow := Snow.walk_mult(a.world, on, a.clock.hours)
+	var ease := SnowTrails.walk_ease(a, on, Vector3(1, 0, 0))
+	var left := depth - SnowTrails.groove_at(a, on)
+	t.check(ease > 1.0 and t._approx(slow * ease, Snow.depth_mult(left), 0.001) and slow * ease <= 1.0,
+		"a trodden path slows only by the snow left in it (x%.2f, x%.2f beside it)" % [slow * ease, slow])
+	t.check(SnowTrails.walk_ease(a, on, Vector3(0, 0, 1)) == 1.0, "stepping off it is as slow as before")
+	t.check(SnowTrails.walk_ease(a, on, Vector3.ZERO) == 1.0, "standing still changes nothing")
+	a.trails["snow"] = {}
+	var worst := 1.0
+	for way: Vector3 in [Vector3(1, 0, 0), Vector3(1, 0, 1).normalized(), Vector3(-1, 0, 0.4).normalized()]:
+		a.trails["snow"] = {}
+		var at := on
+		for i in 20:
+			Trails.step(a, "player", at, at + way * 0.05)
+			at += way * 0.05
+			worst = maxf(worst, SnowTrails.walk_ease(a, at, way))
+	t.check(worst == 1.0, "breaking a new path is no faster for the snow the walker's own feet press")
 
 
 static func _light(t, a: GameAuthority, b: Vector3i) -> void:
