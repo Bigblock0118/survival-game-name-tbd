@@ -6,7 +6,8 @@ Smelting is on `main`, so it no longer waits.
 
 - The plan's wording: copper smelted from mixed ores comes out harder, a step between copper and tin bronze ([later ages](later-ages.md)).
 - **Partly built, on branch `claude/project-thread-xkfulb` (pull request 1079)** (Claude Code, for Block, 2026-12-28).
-- Open: questions 107901 to 107903 ([file](../questions/q107900-arsenical-copper.md)); building to the recommended answers meanwhile (pull request 1079).
+- Grey ore in some copper veins (Block, 2026-12-28, question 107901).
+- Open: questions 107902 and 107903 ([file](../questions/q107900-arsenical-copper.md)); building to the recommended answers meanwhile (pull request 1079).
 
 ## Built on the branch
 
@@ -18,6 +19,6 @@ Smelting is on `main`, so it no longer waits.
 
 ## Left to do
 
-- Block's answers to questions 107901 and 107902.
+- Block's answer to question 107902.
 - The save version from the merge queue and the generation golden file, since the start area's rock changes.
 - Numbers (shares, casting quality, fume time) are first drafts for a playtest.
