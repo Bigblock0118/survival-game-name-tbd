@@ -1,7 +1,7 @@
 # Kinds of forest (asked for by Kyle, 2026-12-28)
 
 Part of the plan in `ROADMAP.md`.
-The design as built is in `docs/design/woodlands.md`; its open questions are 109201 and 109202 (`docs/questions/q109200-kinds-of-forest.md`).
+The design as built is in `docs/design/woodlands.md`; its open questions are 113401 and 113402 (`docs/questions/q113400-kinds-of-forest.md`).
 
 ## Decided
 
