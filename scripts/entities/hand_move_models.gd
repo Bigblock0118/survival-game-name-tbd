@@ -374,7 +374,7 @@ static func _apply(e: Dictionary, rods: Array, lk: Dictionary, stage: int, did: 
 	var fs := _along(look, n, l)
 	var loose := HandMoves.loose_of(did) if bool(lk.get("order", false)) else []
 	if HaftMoveModels.LOOKS.has(look):
-		HaftMoveModels.apply(rod, look, did, n, loose, EntityViews.item_color(_used(e, stage)))
+		HaftMoveModels.apply(rod, look, did, n, loose, ClayMoveModels._palette(str(_used(e, stage)["item"]))[0])
 		return
 	var col := EntityViews.item_color(_used(e, stage)) if look in ["wrap", "coat"] else Color.WHITE
 	for s in rod["slices"]:

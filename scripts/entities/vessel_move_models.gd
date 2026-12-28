@@ -232,7 +232,7 @@ static func build(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pa
 			_box(to, _lid_of(s).merged({"out": s.get("out", "tan")}), lid[0], lid[1], lid[2], _lid_at(s), 3)
 	if up.has("handle"):
 		var h: Array = up["handle"]
-		_handle(to, s, h, EntityViews.item_color(HandMoveModels._used(e, int(h[3]))))
+		_handle(to, s, h, ClayMoveModels._palette(str(HandMoveModels._used(e, int(h[3]))["item"]))[0])
 
 
 static func _cube(to: Array, a: Vector3, b: Vector3, c: Color) -> void:
@@ -315,7 +315,7 @@ static func _seams(to: Array, e: Dictionary, s: Dictionary, up: Dictionary) -> v
 			if not did.has(k) or (j % 2 == 1 and not at_corner):
 				continue
 			var p := _at(rim[j], 0.0)
-			var fat := 0.012 if look == "pierce" else 0.013
+			var fat := 0.012 if look == "pierce" else 0.017
 			if look == "pierce":
 				_cube(to, Vector3(p.x - 0.005, top - 0.034, p.z - fat), Vector3(p.x + 0.005, top - 0.022, p.z + fat), col)
 				_cube(to, Vector3(p.x - fat, top - 0.034, p.z - 0.005), Vector3(p.x + fat, top - 0.022, p.z + 0.005), col)
@@ -392,9 +392,10 @@ static func _log(to: Array, e: Dictionary, s: Dictionary, up: Dictionary) -> voi
 			if (cut[0] as Array).has(best):
 				y = 0.05 + 0.008 * (absi(hash(c)) % 3)
 				col = col.darkened(0.22)
-		if (end[0] as Array).has(0 if c.x < 0 else int(end[1]) - 1) and not bark:
-			col = PITCH_SHEEN if absi(hash(c)) % 9 == 0 else _tone(PITCH, c.x, c.y)
 		_cube(to, Vector3(c.x * V, 0.0, c.y * V), Vector3((c.x + 1) * V, y, (c.y + 1) * V), col)
+		if (end[0] as Array).has(0 if c.x < 0 else int(end[1]) - 1) and not bark:   # only on the end grain
+			_cube(to, Vector3(c.x * V, y, c.y * V), Vector3((c.x + 1) * V, y + 0.004, (c.y + 1) * V),
+				PITCH_SHEEN if absi(hash(c)) % 9 == 0 else _tone(PITCH, c.x, c.y))
 	if up.has("bore_rim"):
 		for k in up["bore_rim"][0]:
 			var x := -hw if int(k) == 0 else hw

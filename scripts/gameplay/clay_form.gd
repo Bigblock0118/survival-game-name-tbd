@@ -38,6 +38,13 @@ static func forms(rid: String) -> bool:
 	return c.has("clay") and not PLAIN.has(str(HandMoves.look_of(rid, 0).get("look", "")))
 
 
+## What to do, said when the craft is picked.
+static func how_to(rid: String) -> String:
+	if str(HandMoves.craft(rid)["clay"]) == "slab":
+		return "Work it on the stone one gold place at a time: aim at the gold and left-click. Where something has to be pressed down after, right-click."
+	return "Form it piece by piece, like a coil pot. Left-click lays the next piece out to the gold line, then right-click smooths it in."
+
+
 static func total(e: Dictionary) -> int:
 	return maxi(1, int(Crafting.current_stage(e).get("hits", 1)))
 

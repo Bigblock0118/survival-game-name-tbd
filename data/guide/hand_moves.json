@@ -15,6 +15,8 @@
 						"[b]Hides[/b] are worked all over, in any order: scrape until the red is gone, rub the brains in until it is dark, stretch it until it is soft. A strip is cut round and round from the edge inward. [b]Clothes[/b] are cut out along the dark line first, and the rest of the skin falls away; then the seams are laced and sewn from the gold mark on.",
 						"[b]Too much scraping.[/b] Go on to the next patch when one is clean. If you stay on a clean patch you are warned, and after that it wears thin, which lowers the quality a little. Sweeping across clean patches does no harm.",
 						"[b]Clay, cob and daub.[/b] These are formed the way {entry:pottery|pots} are coiled. The finished shape stands in gold. Left click lays the next piece out to the gold line: a strip of a {recipe:unfired_axe_mould|mould}, a ring of a furnace wall, a brick, or half the heap folded over. Then right click smooths it in. Laid wide of the line it is uneven, and laid over a piece you haven't smoothed it leaves a seam.",
+						"[b]Pitch, tar and paint.[/b] These are worked on a flat stone, one gold place at a time. For {recipe:spruce_pitch|pitch} and {recipe:resin_salve|resin salve}, lay the resin by a fire and left click each lump to push it to the warm side. When it shines it is done: work a shining lump again and it scorches. Then fold in the ash, ochre, wax or fat like clay. For {recipe:birch_tar|birch tar}, roll the bark up, then scrape each strip of tar out to its gold ends. For {recipe:red_paint|paint}, grind round on the gold ring, wider each time, until no streaks are left.",
+						"[b]Bark boxes, tubs and pails.[/b] Hold the left mouse button and go from mark to mark: fold the sides up, pierce and stitch round the rim, then run pitch down each corner. {item:arrow|Arrows}, darts, the {recipe:sickle} and the tooth chisel are put together in your hands.",
 						"[b]Mistakes.[/b] A loose place lowers the quality a little. It never costs you the piece. The box under the crosshair lists loose and thin places with the other things that move the quality.",
 						"[b]Practice.[/b] As your {entry:skill|skill} grows, one stroke covers two places and later three, so a tenth stake goes much faster than the first."
 					]
@@ -24,6 +26,7 @@
 	],
 	"search_words": {
 		"hand moves": ["working a piece", "marks"],
-		"loose wrap": ["loose place", "winding"]
+		"loose wrap": ["loose place", "winding"],
+		"scorched": ["pitch", "resin"]
 	}
 }

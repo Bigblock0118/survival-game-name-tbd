@@ -56,7 +56,7 @@ static func apply(rod: Dictionary, look: String, did: Array, n: int, loose: Arra
 static func draw(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, s: Dictionary, x0: float, x1: float, r0: float, z: float, k: int) -> void:
 	var top := r0 + float(s["r"])
 	if s.has("vanes"):
-		var c := HandMoveModels._tone(s["vanes"][2])
+		var c := HideMoveModels._col(s["vanes"][2])
 		if k % 2 == 1:
 			c = c.darkened(0.14)
 		for side in 2:
@@ -68,5 +68,5 @@ static func draw(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pac
 		var c := HandMoveModels._tone(WorkpieceModels.FRESH_WOOD[1]).darkened(0.55) if g.a == 0.0 else HandMoveModels._tone(g).darkened(0.25 if k % 3 != 0 else 0.0)
 		HandMoveModels._put(verts, norms, cols, x0, x1, top - 0.004, top + (0.001 if g.a == 0.0 else 0.005), z - 0.006, z + 0.006, c)
 	if s.has("flake"):
-		var c := HandMoveModels._tone(s["flake"][0])
+		var c := HideMoveModels._col(s["flake"][0])
 		HandMoveModels._put(verts, norms, cols, x0, x1, top, top + float(s["flake"][1]), z - 0.0035, z + 0.0035, c if k % 2 == 0 else c.lightened(0.14))

@@ -22,10 +22,10 @@ const STONE := [Color8(140, 138, 132), Color8(152, 150, 144), Color8(130, 128, 1
 const EMBER := [Color8(226, 96, 32), Color8(74, 62, 58), Color8(176, 58, 24), Color8(60, 52, 50), Color8(120, 112, 106)]
 const TAR := [Color8(34, 26, 22), Color8(44, 34, 28), Color8(28, 22, 20)]
 const TAR_SHEEN := Color8(92, 78, 66)
-const SHINE := [Color8(226, 156, 44), Color8(236, 172, 62), Color8(214, 142, 36)]
+const SHINE := [Color8(212, 158, 84), Color8(222, 172, 98), Color8(202, 146, 72)]
 const GLINT := Color8(255, 238, 190)
 const SCORCH := [Color8(52, 34, 24), Color8(66, 44, 30), Color8(38, 28, 24)]
-const FAT := [Color8(244, 238, 220), Color8(228, 216, 188)]
+const FAT := [Color8(240, 226, 178), Color8(224, 204, 146)]
 
 
 ## A craft worked on a flat stone.
