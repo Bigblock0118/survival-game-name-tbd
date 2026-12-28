@@ -215,7 +215,7 @@ func shared_part(k: String) -> Dictionary:
 		"ice":
 			return {"holes": authority.ice_holes}   # broken ice, quickly: the one who fell stands on it on their own screen until told (ThinIce)
 		"rules":
-			return {"pvp": Pvp.is_on(authority)}   # the host's PvP switch (Kyle, 2026-12-28)
+			return {"pvp": Pvp.is_on(authority), "cheats": Cheats.is_on(authority)}   # the host's switches: PvP (Kyle, 2026-12-28), Allow debug / cheats (Block)
 		"debug":
 			return {"jimbo": Jimbo.is_on(authority), "block_prank": BlockPrank.is_on(authority)}   # PRANK: remove before release (Kyle, 2026-12-24) the "block_prank" key; Jimbo: the F6 Jimbo debuff, the host's switch (Block, 2026-12-23)
 	return {}
@@ -522,6 +522,7 @@ static func apply(d: Dictionary, world: VoxelWorld, entities: EntityManager, aut
 		authority.ice_holes = ThinIce.from_save((st["ice"] as Dictionary).get("holes"))
 	if st.has("rules"):
 		Pvp.set_on(authority, bool((st["rules"] as Dictionary).get("pvp", false)))
+		Cheats.set_on(authority, bool((st["rules"] as Dictionary).get("cheats", false)))
 	if st.has("debug"):
 		Jimbo.set_on(authority, bool((st["debug"] as Dictionary).get("jimbo", false)))
 		authority.set_meta(BlockPrank.META, bool((st["debug"] as Dictionary).get("block_prank", false)))   # PRANK: remove before release (Kyle, 2026-12-24)

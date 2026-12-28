@@ -152,6 +152,9 @@ func _start_world() -> void:
 	WorldStart.surroundings(self)
 	WorldStart.panels(self)
 	_start_net(launch)
+	Cheats.set_on(authority, Cheats.for_world(world_id, launch["mode"] == "join"))
+	if not Cheats.is_on(authority):
+		Cheats.clear(authority)
 	var loaded := _open_launched_world(launch)
 	if net.mode == "host":
 		NetSync.park_absent(authority, [1])   # the save's other players wait aside until they join: hosting began before the load brought them back (2026-12-28)
@@ -289,12 +292,17 @@ func _start_net(launch: Dictionary) -> void:
 		elif net.host(port, nm, open_port, coop_panel.password()) == OK:
 			NetSession.remember_name(nm))   # "Your name" starts with it next time (question 2431)
 	coop_panel.join_requested.connect(func(addr, port, nm):
+		# Joining leaves this world for the host's: save it first (Block, 2026-12-28).
+		if world_id != "" and not net.online() and not _save(SaveSlots.save_path(world_id), "Saved before joining"):
+			return
 		NetSession.set_launch({"mode": "join", "address": addr, "port": port, "name": nm, "password": coop_panel.password()})
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	coop_panel.leave_requested.connect(_leave_coop)
 	coop_panel.invite_status.connect(func(t): hud.message(t, 12.0))
 	net.status.connect(func(t): hud.message(t, 8.0))
+	net.put_back.connect(_on_put_back)
+	hud.cheats_toggled.connect(_set_cheats)
 	authority.feedback.connect(net.host_feedback)
 	authority.player_respawned.connect(net.host_respawned)
 	authority.player_died.connect(net.host_died)
@@ -438,6 +446,31 @@ func _leave_coop() -> void:
 	net.stop()
 	hud.message("Stopped hosting. The others' characters stay in the save for when they rejoin.", 8.0)
 	_close_panels()
+
+
+## Esc → Allow debug / cheats: the world's switch, the host's in co-op.
+func _set_cheats(on: bool) -> void:
+	if net.is_client():
+		return
+	Cheats.switch(authority, on)
+	SaveSlots.set_cheats(world_id, on)
+
+
+## The world's cheats are off (switched off, or a save made while flying):
+## come down, and close the F6 menu.
+func _keep_cheats_off() -> void:
+	if Cheats.is_on(authority):
+		return
+	if player.flying:
+		Cheats.land(player)
+	if debug_menu.visible:
+		_close_panels()
+
+
+func _on_put_back(pos: Vector3) -> void:
+	player.position = pos
+	Cheats.land(player)
+	hud.message(Cheats.HOST_OFF)
 
 
 ## The authority moved the player back to their spawn point after death.
@@ -675,7 +708,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open_guide(GuideTarget.page(player.target, entities, _target_info()[0]))
 		KEY_F6:
 			if not _menu_open:
-				_toggle_panel(debug_menu)
+				if Cheats.is_on(authority):
+					_toggle_panel(debug_menu)
+				else:
+					hud.message(Cheats.OFF)
 		"map":
 			_toggle_map()
 		KEY_F1:
@@ -695,7 +731,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		"chat":
 			# T opens the co-op chat line (Block, question 3230); Shift+T
 			# is the debug hour skip that T used to be.
-			if event.shift_pressed:
+			if event.shift_pressed and Cheats.is_on(authority):
 				debug_menu.skip_hours(1.0)
 			else:
 				_open_chat()
@@ -714,7 +750,7 @@ func _open_chat() -> void:
 	if _menu_open:
 		return
 	if net == null or not net.online():
-		hud.message("T opens the chat in a co-op game (Esc → Co-op...). Shift+T skips an hour (debug).")
+		hud.message("T opens the chat in a co-op game (Esc → Co-op...)." + (" Shift+T skips an hour (debug)." if Cheats.is_on(authority) else ""))
 		return
 	if not chat_box.is_open():
 		_close_panels()
@@ -755,6 +791,9 @@ func bug_context() -> Dictionary:
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
 func _debug_action(what: String) -> void:
+	if (what == "fly" or what.begins_with("to_")) and not Cheats.is_on(authority):
+		hud.message(Cheats.OFF)
+		return
 	if what.begins_with("to_"):
 		net.long_step_ahead()   # an F6 jump can make far land in one frame: co-op waits for it (NetSession)
 	match what:
@@ -1011,6 +1050,7 @@ func _set_paused(p: bool) -> void:
 	player.input_enabled = not p
 	_apply_pause()
 	hud.set_paused(p)
+	hud.show_cheats(Cheats.is_on(authority), net.is_client())
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if p else Input.MOUSE_MODE_CAPTURED)
 
 
@@ -1177,6 +1217,7 @@ func _process(delta: float) -> void:
 			t = FrameTimes.lap("autosave", t)
 	elif CharacterCreator.is_open(self) and not net.online():
 		authority.step_background_land()
+	_keep_cheats_off()
 	# The floating origin (docs/design/world-origin.md): the drawn world stays
 	# centred on the camera; game state keeps world coordinates.
 	WorldOrigin.follow(self, player.camera)

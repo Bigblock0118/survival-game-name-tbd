@@ -32,6 +32,8 @@ var _older := ""           # the world whose older saves are listed
 var host_on := false
 ## "One life only" on New game (OneLife; Block, question 1062).
 var one_life_on := false
+## "Allow debug / cheats" on New game (Cheats).
+var cheats_on := false
 var host_name := "Player"
 var host_port := NetSession.DEFAULT_PORT
 ## The join password while hosting ("" lets anyone join; JoinGuard). Not saved.
@@ -372,9 +374,16 @@ func _new_page() -> void:
 	ol.text = "One life only (the first death ends this world for good)"
 	ol.toggled.connect(func(on: bool): one_life_on = on)
 	_box.add_child(ol)
+	# The testing tools, off unless ticked (Block, 2026-12-28; Cheats).
+	cheats_on = false
+	var ch := CheckButton.new()
+	ch.name = "AllowCheats"
+	ch.text = "Allow debug / cheats (F6 menu, flying, skipping time)"
+	ch.toggled.connect(func(on: bool): cheats_on = on)
+	_box.add_child(ch)
 	_host_rows()
 	var row := _row()
-	var go := _button("Start", func(): new_game(name_edit.text, one_life_on), row)
+	var go := _button("Start", func(): new_game(name_edit.text, one_life_on, cheats_on), row)
 	go.name = "Start"
 	name_edit.text_submitted.connect(func(_t): go.pressed.emit())
 	_button("Back", func(): show_page("main"), row)
@@ -551,8 +560,8 @@ func _join_page() -> void:
 # --- starting the game ----------------------------------------------------------
 
 ## New game: a world folder of its own, played from a new world.
-func new_game(world_name: String, one_life := false) -> void:
-	var w := SaveSlots.create(world_name, SaveSlots.random_seed(), one_life)
+func new_game(world_name: String, one_life := false, cheats := false) -> void:
+	var w := SaveSlots.create(world_name, SaveSlots.random_seed(), one_life, cheats)
 	_start({"world": w["id"], "load": "", "seed": int(w["seed"]), "one_life": one_life})
 
 
