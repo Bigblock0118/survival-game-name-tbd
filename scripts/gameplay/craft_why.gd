@@ -7,8 +7,7 @@ extends RefCounted
 ## with something that has no right-click use. Read only; nothing here changes
 ## a rule. Refusals the authority already words stay where they are.
 
-const SHOWN := 3   # second parts named in one line, the earliest in the game first
-const MADE := 2    # things named for each of them
+const SHOWN := 2   # second parts named in one line, the earliest in the game first (more ran to three lines)
 const GENERIC := "Select a block, crafting material or food on the hotbar (1-8) to use it."
 const HANDS_EMPTY := "Hold R joins two parts, one in each hand (F moves one to your other hand)."
 
@@ -38,7 +37,7 @@ static func hands(a: GameAuthority, pid: int) -> String:
 		if ways.is_empty():
 			continue
 		var wrong := "" if pair[1] == null else "The %s doesn't join with the %s. " % [_name(pair[1]), _name(st)]
-		return wrong + _needs(_name(st), ways)
+		return wrong + _needs("The " + _name(st), ways)
 	if main != null and off != null:
 		return "The %s and the %s don't join in your hands.%s" % [_name(main), _name(off), _lay_words(main)]
 	if main == null:
@@ -54,7 +53,7 @@ static func right_click(a: GameAuthority, pid: int, st: Variant) -> String:
 	var name := _name(st)
 	var ways := _ways(a, pid, str(st["item"]))
 	if not ways.is_empty():
-		return "The %s isn't placed by itself. %s Then hold R." % [name, _needs(name, ways)]
+		return "The %s isn't placed by itself. %s Then hold R." % [name, _needs("It", ways)]
 	var makes := _made_from(str(st["item"]))
 	if makes != "":
 		return "The %s isn't placed or used on its own: it is a part of the %s. Carry it while you work on that." % [name, makes]
@@ -67,14 +66,13 @@ static func _name(st: Dictionary) -> String:
 
 ## "The axe haft needs the notched stone axe head in your other hand (F) to
 ## make the hafted stone axe.", or with several second parts, a short list.
-static func _needs(name: String, ways: Array) -> String:
+static func _needs(subject: String, ways: Array) -> String:
 	if ways.size() == 1 and (ways[0]["makes"] as Array).size() == 1:
-		return "The %s needs the %s in your other hand (F) to make the %s." % [name, ways[0]["other"], ways[0]["makes"][0]]
+		return "%s needs the %s in your other hand (F) to make the %s." % [subject, ways[0]["other"], ways[0]["makes"][0]]
 	var bits := PackedStringArray()
 	for i in mini(SHOWN, ways.size()):
-		var makes: Array = ways[i]["makes"]
-		bits.append("%s (%s)" % [ways[i]["other"], ", ".join(makes.slice(0, MADE))])
-	return "The %s needs a second part in your other hand (F): %s%s." % [name, "; ".join(bits), "; and more" if ways.size() > SHOWN else ""]
+		bits.append("%s (%s)" % [ways[i]["other"], ways[i]["makes"][0]])
+	return "%s needs one of these in your other hand (F): %s%s." % [subject, "; ".join(bits), "; and more" if ways.size() > SHOWN else ""]
 
 
 ## What `item` joins with in the hands, one entry for each second part:
