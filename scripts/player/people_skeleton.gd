@@ -66,8 +66,11 @@ func _drape() -> void:
 		var down := q * Vector3.DOWN
 		pitch[s] = atan2(down.z, -down.y)
 		var raised := smoothstep(-EASE, EASE, pitch[s])
-		_turn(first + s, Quaternion.IDENTITY.slerp(q, lerpf(KEEP, 1.0, raised)))
-		_turn(first + 2 + s, Quaternion.IDENTITY.slerp(q, lerpf(1.0, KEEP, raised)))
+		# Only the swing forward and back is shared out: a leg turned out to
+		# the side takes both halves of the cloth with it.
+		var aside := Quaternion(Vector3.RIGHT, pitch[s]) * q
+		_turn(first + s, Quaternion(Vector3.RIGHT, -pitch[s] * lerpf(KEEP, 1.0, raised)) * aside)
+		_turn(first + 2 + s, Quaternion(Vector3.RIGHT, -pitch[s] * lerpf(1.0, KEEP, raised)) * aside)
 	_turn(first + 4, poses[first + 2].basis.get_rotation_quaternion().slerp(
 		poses[first + 3].basis.get_rotation_quaternion(), smoothstep(-EASE, EASE, pitch[0] - pitch[1])))
 

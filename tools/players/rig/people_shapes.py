@@ -315,7 +315,7 @@ def cloak_w(c):
     way to the legs, and what lies over the upper arms lifts a little with
     them."""
     x, y, z = c
-    arm = 0.55 * smooth(0.2, 0.3, abs(x)) * smooth(0.12, 0.3, y)
+    arm = 0.55 * smooth(0.2, 0.3, abs(x)) * smooth(0.12, 0.3, y) * smooth(-0.13, -0.05, z)   # not the sheet down the back
     waist = smooth(0.24, -0.02, y)
     w = legs_w(c, smooth(0.075, -0.02, y))
     w["back"] = w.pop("back_l") + w.pop("back_r")
@@ -397,8 +397,8 @@ def tunic(rig, name, kind, long_sleeves):
     pw = dims(f)["pelvis"][0]
     # Down to the hips the skirt keeps the waist's cut, then it turns with
     # the legs; four corners across the front and back, one pair a leg.
-    p.stack("cloth", "skirt_" + kind, "hips", [(0.09, pw + 0.012, 0.234), (0.07, pw + 0.014, 0.238), (0.02, pw + 0.032, 0.25), (-0.03, pw + 0.046, 0.262), (-0.08, pw + 0.056, 0.27),
-            (-0.14, pw + 0.066, 0.276), (-0.21, pw + 0.085, 0.288), (-0.28, pw + 0.104, 0.302)],
+    p.stack("cloth", "skirt_" + kind, "hips", [(0.09, pw + 0.012, 0.234), (0.07, pw + 0.014, 0.238), (0.03, pw + 0.05, 0.252), (-0.03, pw + 0.064, 0.264), (-0.08, pw + 0.07, 0.27),
+            (-0.14, pw + 0.076, 0.276), (-0.21, pw + 0.085, 0.288), (-0.28, pw + 0.104, 0.302)],
             weights=[{"hips": 0.6, "torso": 0.4}, {"hips": 0.8, "torso": 0.2}] + [skirt_w] * 6, cols=[-0.022, 0.022], caps=(False, True))
     for s, _ in SIDES:
         r = s == "r"
