@@ -314,7 +314,7 @@ static func take_out(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	else:
 		got = [st.duplicate(true)]
 	for g in got:
-		if a.give_stack(pid, (g as Dictionary).duplicate(true)) == 0:
+		if not Pottery.hand_over(a, pid, g):
 			return a._fail(pid, a._room_for(pid, g["item"]))
 	list.remove_at(list.size() - 1)
 	a.entities.changed(id)
