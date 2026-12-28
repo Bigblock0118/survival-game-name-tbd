@@ -38,7 +38,8 @@ static func can_strike_line(tool_id: String) -> bool:
 
 ## How far a thrust (or another strike along the line) reaches, metres from the eye.
 static func reach_m(tool_id: String) -> float:
-	return float(Hunting.strike_data(tool_id).get("reach_m", ToolDefs.reach_m()))
+	var sd := Hunting.strike_data(tool_id)
+	return float(sd.get("reach_m", sd.get("blow_m", ToolDefs.reach_m())))   # blow_m: an axe's or knife's shorter blow, a halberd's longer one (Weapons)
 
 
 ## The animal a thrust from `eye` along `dir` meets first, or {} (and where
@@ -133,7 +134,8 @@ static func thrust(a: GameAuthority, pid: int, dir: Vector3) -> Dictionary:
 	if not pf.is_empty():
 		var pmult := float(sprint_cfg().get("damage_mult", 1.0)) if sprint else 1.0
 		res = {"ok": true, "action": "strike"}
-		Pvp.hit(a, pid, int(pf["pid"]), Hunting.damage(tool_id, "strike", q) * pmult * Classes.mult(a, pid, "melee"), res)
+		Pvp.hit(a, pid, int(pf["pid"]), Hunting.damage(tool_id, "strike", q) * pmult * Classes.mult(a, pid, "melee") * Weapons.edge_mult(a, pid, tool_id), res)
+		Weapons.stagger_player(a, int(pf["pid"]), tool_id, res)
 		a._wear_held(pid, tool_id, -1, res)
 		res["position"] = pf["at"]
 	elif f.is_empty():

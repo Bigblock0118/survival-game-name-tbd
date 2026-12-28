@@ -182,6 +182,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
 	Fighters.validate(errors)   # data/fighting.json (fighting people and bandits, Kyle, 2026-12-28)
 	DataRefs.new().validate(db, errors, Settlements.data())
+	Guard.validate(db, errors)   # shields and armour (Kyle, 2026-12-28)
 	Pvp.validate(db["survival"], errors)   # PvP numbers (Kyle, 2026-12-28)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)

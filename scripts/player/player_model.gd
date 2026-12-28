@@ -93,9 +93,9 @@ const GRASS_COIL := ["detail.fibre", Color(0.66, 0.6, 0.38), Color(0.84, 0.76, 0
 const MODELS := {
 	"back": ["bark_basket", "grass_basket", "storage_basket", "pack_frame", "withy_pack_basket", "cloth_sack"],
 	"belt": ["belt", "cord_belt", "leather_belt"],
-	"shirt": ["rough_fibre_tunic", "leather_tunic", "cloth_tunic", "hunter_vest", "forager_tunic", "toolmaker_tunic", "firekeeper_tunic", "herder_vest", "potter_tunic"],
+	"shirt": ["rough_fibre_tunic", "leather_tunic", "cloth_tunic", "hunter_vest", "forager_tunic", "toolmaker_tunic", "firekeeper_tunic", "herder_vest", "potter_tunic", "padded_tunic"],
 	"pants": ["rough_fibre_leggings", "leather_leggings", "cloth_leggings"],
-	"jacket": ["fur_cloak", "grass_rain_cape", "bark_rain_cape", "cloth_cloak"],
+	"jacket": ["fur_cloak", "grass_rain_cape", "bark_rain_cape", "cloth_cloak", "hide_armour"],
 	"shoes": ["rough_fibre_wraps", "foot_wraps", "moccasins"],
 	"gloves": ["fur_mitts"],
 	"hat": ["fur_hat"],
@@ -166,6 +166,8 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 					_leather_tunic(hips, torso, mat, female, leather_look(str(mats.get(slot, ""))))
 				elif id == "cloth_tunic":
 					_cloth_tunic(hips, torso, mat, female, cloth_look(str(mats.get(slot, ""))))
+				elif id == "padded_tunic":
+					ArmourClothes.padded_tunic(hips, torso, mat, female, cloth_look(str(mats.get(slot, ""))))
 				elif ClassClothes.SHIRTS.has(id):
 					ClassClothes.build(id, hips, torso, mat, female)   # a class's starting tunic (Classes)
 			"pants":
@@ -185,6 +187,8 @@ static func build(worn: Dictionary, mat: Callable = Callable(), body := "male", 
 					_fur_cloak(torso, mat, fur_look(str(mats.get(slot, "")), FUR_WOLF))
 				elif id == "grass_rain_cape" or id == "bark_rain_cape":
 					_rain_cape(torso, mat, id == "bark_rain_cape")
+				elif id == "hide_armour":
+					ArmourClothes.hide_armour(torso, mat, female, leather_look(str(mats.get(slot, ""))))
 				elif id == "cloth_cloak":
 					_cloth_cloak(torso, mat, cloth_look(str(mats.get(slot, ""))))
 			"shoes":
