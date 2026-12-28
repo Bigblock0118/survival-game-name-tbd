@@ -91,6 +91,12 @@ The details are first-draft ideas, and the open choices are under "Open question
   First draft on main (pull request 667); its open choices (one group or two, the numbers, raids by unseen animals) are questions 3840 to 3842.
 
 
+**Smarter wolves (asked for by Kyle, 2026-12-28: "lets try teh wolfs", wolves that plan, surround you and back off):** first draft on main (pull request 1096; `WolfPacks`, design in `docs/design/wolf-packs.md`, its numbers question 109601).
+Kyle asked for a trial of the LimboAI plugin for it: it works, but was a little slower than the same plan in our own code and the game's scripts would no longer compile without its library, so no plugin was added (`docs/report/2026-12-28-smarter-wolves.md`).
+**Decided (Kyle, 2026-12-28):** "use are own code for now"; LimboAI may be looked at again later.
+Only wolves changed; the hungry winter wolves (pull request 1057) hunt by the same plan.
+
+
 **Tracks to read and follow (decided by Block, question 2214, 2026-12-22: players and animals):** the snow footprints decided in question 78 are built for players and animals together.
 Animals leave tracks in snow, mud and sand that fade over hours, and the crosshair reads them ("deer tracks, a few hours old").
 Hours-old tracks can lead to a newly appeared animal or herd (Block, answer 3551), first draft on main (pull request 962).
