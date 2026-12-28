@@ -10,7 +10,7 @@ Asked for by Kyle, who found the sea empty and picked three places from a list; 
 - New items: raw and roasted anemones and the sea sponge.
 - F6 has a "Sea" row that jumps to each place, and the field guide has a page on them.
 
-How it works is in `docs/design/sea-places.md`; open questions are 104501 to 104504.
+How it works is in `docs/design/sea-places.md`; open questions are 108311 to 108314.
 
 ## Smoother flying over a reef
 

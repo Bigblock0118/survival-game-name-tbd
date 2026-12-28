@@ -2,7 +2,7 @@
 
 Asked for by Kyle (2026-12-28), who said the sea "feels empty" and picked three places from a list: fishing banks, boulder reefs and lagoons.
 The aim is that life is noticed there: most of the sea stays bare, and these three stand out.
-This is a first draft; the numbers are question 104501.
+This is a first draft; the numbers are question 108311.
 When a branch changes this system, it updates this file in the same pull request.
 
 ## Where they lie

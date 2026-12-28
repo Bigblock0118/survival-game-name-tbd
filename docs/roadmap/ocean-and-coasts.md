@@ -124,7 +124,7 @@ Agent: Claude Code, branch `claude/project-thread-ntstqf`.
    First draft on main (pull request 1045), new worlds only: the three places, what lives and grows on them, the birds and the shoal at a bank, F6 buttons to jump to each and a field guide page (`docs/design/sea-places.md`).
    This answers question 93711 for now (Kyle chose these three as the next biomes) and puts sea fans and sponges on boulder reefs near the shore; the bare reefs past 24 m (question 93715) stay as they are.
    Crab numbers are left to Kyle's thread on sea fish, crabs and seaweed.
-   Open questions 104501 to 104504 in `docs/questions/q104500-sea-places.md`.
+   Open questions 108311 to 108314 in `docs/questions/q108310-sea-places.md`.
    Next: Kyle looks at all three on his graphics card, then the save version bump and the full test run before it is marked ready.
 7. **Later:** bigger boats (islands are their first reason), the shore biomes of `docs/roadmap/biomes.md`.
 8. **Coast survival (asked for by Kyle, 2026-12-24).**
