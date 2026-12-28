@@ -22,7 +22,7 @@ const TIPS := {
 	"starvation": "Eat before you get very hungry. Hard work and shivering use up food quickly. Cattail roots by the water are an easy early meal.",
 	"illness": "Bad water and spoiled food make you ill. Boil pond water before you drink it, and don't eat food that has gone off.",
 	"drowning": "Keep an eye on your breath under water, and surface before it runs out.",
-	"burns": "Fire burns. If you step into the flames, get out at once.",
+	"burns": "Standing in fire burns you. If you step into the flames, get out at once.",
 	"fall": "Climb down from high places instead of jumping. A heavy load makes a fall hurt more, and deep water softens it.",
 	"heatstroke": "Summer sun, heavy clothes and hard work make you hot. Rest in the shade, drink, or cool off in water before you overheat.",
 }
