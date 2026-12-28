@@ -48,7 +48,6 @@ var _arms_aimed := false  # a baked motion has turned the FpHands forearms
 var _blend_from := Transform3D.IDENTITY
 var _blend_arms := {}
 var _blending := false
-var _textures: Array = []   # the entity texture pages, built once, on the first textured held part
 
 
 func setup(camera: Camera3D) -> void:
@@ -374,11 +373,9 @@ func _material(look: Array) -> Material:
 		mat.albedo_color = look[1]
 		mat.roughness = 1.0
 		return mat
-	if _textures.is_empty():
-		_textures = BlockTextures.entity_texture_pages()
 	var m := ShaderMaterial.new()
 	m.shader = load(EntityViews.SURFACE_SHADER)
-	BlockTextures.bind_entity_pages(m, _textures)
+	BlockTextures.bind_entity_pages(m, BlockTextures.entity_texture_pages())
 	m.set_shader_parameter("layer", float(layer))
 	m.set_shader_parameter("flat_colour", look[1])
 	m.set_shader_parameter("tint", look[2])

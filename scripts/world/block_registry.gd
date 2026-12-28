@@ -680,6 +680,22 @@ static func type_name(s: int) -> String:
 	return t["type_names"][ti] if ti >= 0 else "?"
 
 
+## State s with property `prop` set to `value` (the same type, the other
+## properties as they were), or s itself when the type has no such property
+## or value: a wooden piece takes the wood it is made of this way.
+static func with_property(s: int, prop: String, value: String) -> int:
+	var n := state_name(s)
+	var i := n.find("[")
+	if i < 0 or property(s, prop) == "":
+		return s
+	var parts := PackedStringArray()
+	for kv in n.substr(i + 1, n.length() - i - 2).split(","):
+		var p := kv.split("=")
+		parts.append("%s=%s" % [p[0], value] if p.size() == 2 and p[0] == prop else kv)
+	var out := id("%s[%s]" % [n.substr(0, i), ",".join(parts)])
+	return out if out >= 0 else s
+
+
 ## Every state of a block type, in order.
 static func states_of_type(type_name: String) -> PackedInt32Array:
 	var t := tables()

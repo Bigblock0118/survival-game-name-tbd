@@ -370,6 +370,8 @@ static func _validate_metal(db: Dictionary, errors: Array[String]) -> void:
 	for f in mt.get("sluice", {}).get("feed", []):
 		if not items.has(f):
 			errors.append("metal.json sluice feed %s: not an item" % f)
+	if not items.has(str(mt.get("tin_trough", {}).get("board", ""))):
+		errors.append("metal.json tin_trough board: not an item")
 	if not items.has(str(mt.get("crushed", {}).get("item", ""))):
 		errors.append("metal.json crushed item: not an item")
 	var tin: Dictionary = mt.get("shaft_furnace", {}).get("tin", {})
@@ -1395,7 +1397,7 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 		if float(ct.get("climb_m", 0.0)) < float(ct.get("step_m", 0.0)) or float((items[it]["container"]["haul"] as Dictionary).get("ground", {}).get("full_step", 0.0)) <= 0.0:
 			errors.append("%s haul cart: climb_m must be at least step_m, and ground needs a full_step above 0" % it)
 		for b in (ct.get("road", []) as Array) + (ct.get("mud", []) as Array):
-			if BlockRegistry.id(str(b)) < 0:
+			if BlockRegistry.state_of(str(b)) < 0:   # a block type (a plank floor has a state for every wood)
 				errors.append("%s haul cart: unknown block '%s'" % [it, b])
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
@@ -2325,6 +2327,7 @@ static func _validate_discovery(db: Dictionary, errors: Array[String]) -> void:
 				errors.append("discovery.json: ruins '%s' names an unknown block %s" % [kind, b])
 	if not ruins.is_empty() and not str(ruins.get("page", "")).begins_with("entry:"):
 		errors.append("discovery.json: ruins needs an entry: page")
+	errors.append_array(TinCamps.data_errors(dc.get("tin_camp", {}), items))
 	var ids := {}
 	for th in dc.get("thoughts", []):
 		if typeof(th) != TYPE_DICTIONARY or not th.has("id") or str(th.get("text", "")) == "" or not th.has("on"):

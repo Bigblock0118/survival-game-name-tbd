@@ -258,7 +258,7 @@
 		"min_w": 10.0,
 		"max_w": 2500.0,
 		"hopper": 128,
-		"grinds": ["acorns", "barley_grain", "cattail_root_dried", "einkorn_grain"],
+		"grinds": ["acorns", "barley_grain", "cattail_root_dried", "domestic_barley_grain", "einkorn_grain", "emmer_grain"],
 		"sample_h": 0.1,
 		"max_samples": 8,
 		"redraw_share": 0.2,

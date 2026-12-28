@@ -30,7 +30,7 @@ const TEXTURES_DIR := "res://data/textures/"
 const GUIDE_DIR := "res://data/guide/"
 const TIPS_DIR := "res://data/tips/"
 ## The tables a textures part may add to.
-const TEXTURE_TABLES := ["blocks", "entities", "models", "items"]
+const TEXTURE_TABLES := ["blocks", "entities", "models", "items", "wood_colours", "wood_looks"]
 
 
 ## The part files in a folder, by name ("" = none; a missing folder is fine).

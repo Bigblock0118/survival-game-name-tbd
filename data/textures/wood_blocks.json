@@ -1,0 +1,50 @@
+{
+	"_about": "The look of wooden building blocks by wood (Block, 2026-12-28: \"all wood building materials should have color and texture to match the tree they come from\"). A block type with a `wood` property (data/blocks.json) has one state per wood; BlockTextures._wood_looks gives each wood's states the group's neutral grain pictures (tools/items/wood_block_art.py) tinted to the wood's colour, or the tree's own bark where one is named. The \"plain\" state, which anything saved before the property keeps, stays as the block's own pictures in plank_parts.json, rough_log.json and textures.json.",
+	"wood_colours": {
+		"_about": "A seasoned, sun-weathered plank of each wood, as drawn (sRGB 0..1). Oak is the colour of the approved plank picture; the others are set from it by how pale, red or yellow the timber is.",
+		"oak": [0.54, 0.44, 0.31],
+		"birch": [0.76, 0.66, 0.50],
+		"hazel": [0.64, 0.51, 0.37],
+		"willow": [0.66, 0.55, 0.41],
+		"elm": [0.56, 0.43, 0.31],
+		"beech": [0.70, 0.54, 0.40],
+		"linden": [0.74, 0.64, 0.46],
+		"ash": [0.72, 0.61, 0.44],
+		"maple": [0.76, 0.63, 0.48],
+		"hornbeam": [0.74, 0.67, 0.55],
+		"crab_apple": [0.64, 0.45, 0.35],
+		"wild_cherry": [0.68, 0.43, 0.31],
+		"alder": [0.64, 0.41, 0.28],
+		"larch": [0.68, 0.47, 0.31],
+		"yew": [0.62, 0.40, 0.27],
+		"pine": [0.76, 0.60, 0.38],
+		"spruce": [0.78, 0.68, 0.50]
+	},
+	"wood_looks": {
+		"plank": {
+			"_about": "Plank block, plank floor and wooden stairs: split boards, pegged.",
+			"types": ["PLANK_BLOCK", "PLANK_FLOOR", "WOODEN_STAIRS"],
+			"top": ["wood_plank_top"], "side": ["wood_plank"], "bottom": ["wood_plank_top"],
+			"shade": {"top": 1.0, "side": 1.0, "bottom": 1.0}
+		},
+		"hewn_log": {
+			"_about": "Log block: two hewn wall logs, darker than a plank of the same wood.",
+			"types": ["LOG_BLOCK"],
+			"top": ["wood_log_top"], "side": ["wood_log"], "bottom": ["wood_log_top"],
+			"shade": {"top": 0.68, "side": 0.68, "bottom": 0.68}
+		},
+		"rough_log": {
+			"_about": "Rough log block: round logs with the bark on, so each side is the tree's own bark (hazel and willow have none drawn yet and take a darkened grain), the cut ends the wood's colour.",
+			"types": ["ROUGH_LOG_BLOCK"],
+			"top": ["wood_rough_top"], "side": ["wood_rough"], "bottom": ["wood_rough_top"],
+			"shade": {"top": 0.9, "side": 0.55, "bottom": 0.9},
+			"side_by_wood": {
+				"oak": "entities:bark_oak", "birch": "entities:bark_birch", "elm": "entities:bark_elm",
+				"beech": "entities:bark_beech", "linden": "entities:bark_linden", "ash": "entities:bark_ash",
+				"maple": "entities:bark_maple", "hornbeam": "entities:bark_hornbeam", "crab_apple": "entities:bark_crab_apple",
+				"wild_cherry": "entities:bark_wild_cherry", "alder": "entities:bark_alder", "larch": "entities:bark_larch",
+				"yew": "entities:bark_yew", "pine": "entities:bark_pine", "spruce": "entities:bark_spruce"
+			}
+		}
+	}
+}
