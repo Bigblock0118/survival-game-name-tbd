@@ -70,6 +70,7 @@ static func _joins(t) -> void:
 		"stopping hosting forgets the joins that were still waiting")
 	net.free()
 	a.free()
+	t.check(not t.world.on_filled.is_valid(), "a freed authority's column hook is not called again")
 
 
 static func _requests(t) -> void:

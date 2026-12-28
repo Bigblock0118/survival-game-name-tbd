@@ -113,10 +113,14 @@ func setup(w: VoxelWorld, e: EntityManager, c: GameClock) -> void:
 	world.log_edits = true
 	warmth_sources["fire"] = func(pid: int) -> float: return Fires.warmth_for(self, pid) * Classes.mult(self, pid, "fire_warmth")
 	warmth_sources["shelter"] = func(pid: int) -> float: return Shelters.warmth_for(self, pid)
-	world.on_filled = func(cc: Vector2i) -> void: Trails.restamp(self, cc)
+	world.on_filled = _on_column_filled   # not a lambda: one reads as valid after its authority is freed
 	warmth_sources["wind"] = func(pid: int) -> float: return Weather.wind_chill_for(self, pid)
 	warmth_sources["cave"] = func(pid: int) -> float: return Caves.warmth_for(self, pid)
 	inventory_changed.connect(func(pid: int) -> void: Maps.fill_found(self, pid))   # old maps found at camps
+
+
+func _on_column_filled(cc: Vector2i) -> void:
+	Trails.restamp(self, cc)
 
 
 func add_player(id: int, pos: Vector3) -> void:
