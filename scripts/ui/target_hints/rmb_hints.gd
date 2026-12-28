@@ -15,6 +15,9 @@ static func action(c: HintCtx, t: Dictionary) -> Array:
 	if Guard.wants(c.authority, c.pid, t, false):
 		return ["RMB", "Hold to raise your shield", true]
 	var st = c.held()
+	var snow := StorageHints.rmb_snow(c, t, st)   # bare hands or a spade, while snow lies (ColdStores)
+	if not snow.is_empty():
+		return snow
 	if st == null:
 		return FireHints.rmb_empty(c, t)
 	return CKeyHints.add_to(_action(c, t, st), str(st["item"]), c.c_settings)   # ends with what C is set to (question 2104)

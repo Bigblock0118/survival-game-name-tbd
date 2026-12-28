@@ -88,7 +88,8 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
       **Cattle from aurochs (asked for by Block, 2026-12-28, on a card: "Cattle first"; question 333):** the first animals that carry and pull are cattle, bred from the wildwood's aurochs, in four steps.
       Step one, first draft on main (pull request 1064; `Cattle`; `docs/design/cattle.md`): aurochs can be fed, driven into pens and pits (Block, question 1323 (c)) and bred, and a kept herd grows tamer each generation until it is cattle, which give milk.
       Feeding by hand tames an animal part way and its calves start where the parents got to (decided by Block, question 106401 (a), 2026-12-28).
-      Step two, not started: a halter and a yoke, leading an animal, and an ox that pulls the sledge.
+      Step two, first draft on main (pull request 1101; `Leading`, `Draft`; `docs/design/draft-animals.md`): a halter and a yoke, leading an animal, and an ox that pulls the plank sledge.
+      An animal tied up on its halter stays put outside a pen, and goats and sheep take the halter once hand fed a little (decided by Block, questions 110101 (a) and 110102 (a), 2026-12-28).
       The rope halter is made in the Stone Age and leads animals early; the carved yoke, and so pulling, needs copper tools (decided by Block, question 106403 (a), 2026-12-28).
       The yoke is made so the animal-powered whim (question 100805), a cart and a plough can use it later.
       Step three, not started: a pack saddle with two baskets, so a led cow carries goods over rough ground where a sledge drags badly; after the sledge and before carts (decided by Block, question 106404 (a), 2026-12-28).

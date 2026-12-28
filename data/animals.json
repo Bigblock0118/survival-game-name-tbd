@@ -6255,6 +6255,23 @@
 				"young": "Calf"
 			}
 		},
+		"_leading_about": "Leading and yoking (Block, 2026-12-28: halter in stone, yoke with copper; goats and sheep in flock take a halter too once hand fed, each full belly given by hand adding flock_per_fed; Leading, Draft). halter_tame and yoke_tame: how tame a grown one must be to take each. Led, it stops follow_m short of you at up to lead_mps and slips the rope past lose_m; you slow to a loaded ox's pace once it is taut_m behind; at most lead_max on your ropes. Tied up it keeps within tie_m of its spot. A yoked one is hitched to a load within hitch_m.",
+		"leading": {
+			"flock": [
+				"goat",
+				"sheep"
+			],
+			"flock_per_fed": 0.15,
+			"halter_tame": 0.25,
+			"yoke_tame": 0.6,
+			"follow_m": 3.0,
+			"taut_m": 4.5,
+			"lose_m": 14.0,
+			"lead_mps": 4.6,
+			"lead_max": 2,
+			"tie_m": 3.0,
+			"hitch_m": 6.0
+		},
 		"_manure_about": "Q138 (Block, 2026-12-18: both). Each kept animal drops one manure item where it stands every manure_h[species] game hours (a pile is skipped while pile_cap manure items already lie within pile_m), and the grass or dirt block under it gains dung_per_h fertility an hour (up to dung_max, kept in the block's per-block data 'dung'); tilling that block adds the dung to the plot's nutrients, so a moved pen leaves rich ground.",
 		"manure": {
 			"manure_h": {

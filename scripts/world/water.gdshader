@@ -167,6 +167,12 @@ void vertex() {
 	if (in_flow_map(map_uv) < 0.5) {
 		tide_a = abs(world_pos.y - sea_top) < 0.3 ? 0.0 : 1.0;
 	}
+	// A tide pool (the mesher marks it in the colour's blue,
+	// ChunkMesher._mark_pools) keeps its water whatever the map says here.
+	// (FarSea's sheet is plain white and no pool.)
+	if (COLOR.b > 0.5 && far_sheet < 0.5) {
+		tide_a = 1.0;
+	}
 	// Water standing above the sea's own height is never the sea, whatever
 	// the map says there. The map is made a little behind the player and
 	// read smoothed, so beside a shore, or over land that wasn't made yet

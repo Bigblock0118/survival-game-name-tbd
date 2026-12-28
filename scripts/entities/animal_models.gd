@@ -111,6 +111,9 @@ const LOOK := {
 	# down the spine, a pale ring round the muzzle, long pale horns, dark tips.
 	"aurochs": {"px": 0.06, "flat": Color(0.16, 0.12, 0.1),
 		"pale": Color(0.78, 0.7, 0.56), "dark": Color(0.08, 0.07, 0.06), "horn": Color(0.86, 0.8, 0.66)},
+	# Cattle bred from aurochs (CattleModels): one pale coat, tinted.
+	"cattle": {"px": 0.05, "flat": Color(0.8, 0.76, 0.7),
+		"pale": Color(0.84, 0.72, 0.62), "dark": Color(0.12, 0.1, 0.09), "horn": Color(0.86, 0.8, 0.66)},
 	# The taiga's animals (asked for by Kyle, 2026-12-24): the elk, dark
 	# brown with pale grey-brown legs and palmate antlers; the lynx, sandy grey
 	# with dark spots, a black-tipped stub tail and ear tufts; the
@@ -238,6 +241,20 @@ static func has_model(species: String) -> bool:
 	return species in SPECIES
 
 
+## What a live animal's look depends on besides its size: a change means its
+## model is built again (EntityViews), and one far mesh is shared per value
+## (AnimalFar).
+static func look_key(e: Dictionary) -> String:
+	var sp := str(e.get("species", ""))
+	var key := "%s|%s" % [sp, Husbandry.is_young(e)]
+	if Leading.is_flock(e) and Leading.has_halter(e):
+		key += "|halter"
+	if Cattle.is_line(e):
+		var g := Cattle.gear_of(e)
+		key += "|%d|%s%s%s" % [Cattle.coat_of(e) if Cattle.is_cattle(e) else -1, g["halter"], g["yoke"], g["pulling"]]
+	return key
+
+
 ## The model for an "animal" or "carcass" entity, or null for a species
 ## without one. steps_total: the carcass's number of butchery steps (from
 ## Butchery.steps(e).size()), so its look follows the work done.
@@ -256,6 +273,8 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		# down on chicks, stripes on piglets, no horns or tusks, a big head.
 		# A young one's carcass keeps that look and its small size.
 		"young": Husbandry.is_young(e),
+		"halter": Leading.has_halter(e),
+		"gear": Cattle.gear_of(e),
 	}
 	if dead:
 		# Going off: duller and greyer-green, darker still once rotten.
@@ -322,7 +341,15 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		"bear":
 			_bear(body, ctx, rig)
 		"aurochs":
-			_aurochs(body, ctx, rig)
+			if Cattle.is_cattle(e) or bool(ctx["young"]):
+				ctx["sp"] = "cattle"
+				var coat := Cattle.coat_of(e) if Cattle.is_cattle(e) else 0   # wild calves are red
+				if bool(ctx["young"]):
+					CattleModels.calf(body, ctx, rig, coat)
+				else:
+					CattleModels.grown(body, ctx, rig, coat)
+			else:
+				_aurochs(body, ctx, rig)
 		"elk":
 			_elk(body, ctx, rig)
 		"lynx":
@@ -2013,6 +2040,8 @@ static func _caprine(b: Node3D, ctx: Dictionary, rig: AnimalRig, sp: String) -> 
 				box(horn, Vector3(0.03 * s, 0.03, 0.1), Vector3(0.03, 0.08, 0.035), hm, Vector3(0.3, 0, 0))
 		if goat:
 			box(head, Vector3(0, -hl * 0.42, hl * 0.62), Vector3(0.04, 0.09, 0.04), dark)   # beard
+	if bool(ctx.get("halter", false)):
+		CattleModels.small_halter(ctx, head, W, hl)
 	var legs: Array[Node3D] = []
 	if young:
 		# Long legs under a short body: lift the body, legs reach the ground.
@@ -2631,6 +2660,7 @@ static func _aurochs(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 		rig.head = head
 		rig.tail = tail
 		rig.ears = ears
+	CattleModels.gear(ctx, b, head, mid, Vector3(W, H, L))
 
 
 ## Elk (asked for by Kyle, 2026-12-24): the deer's build made huge and
