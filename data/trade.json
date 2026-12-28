@@ -12,7 +12,7 @@
     "map_sign": "Band camp"
   },
   "band": {
-    "_doc": "A Stone Age band: people (count from [lo, hi]) with a name and a role each; 'goods' is what they hold to trade at the start of each season (count from [lo, hi], chance to have it at all), 'copper_goods' joins it once any player has smelted copper (traders passing through; walking traders come later).",
+    "_doc": "A Stone Age band: people (count from [lo, hi]) with a name and a role each; 'goods' is what they hold to trade at the start of each season (count from [lo, hi], chance to have it at all). Copper comes only with the walking traders (Block, question 3424; 'traders').",
     "name_parts": [["Al", "Ber", "Cal", "Dun", "El", "Far", "Gar", "Hol", "Is", "Kor", "Lun", "Mor", "Nar", "Os", "Ral", "Sel", "Tor", "Ul", "Ver", "Wen"], ["a", "en", "o", "ik", "an", "u", "ir", "el", "as", "un", "eth", "i"]],
     "people": [3, 5],
     "roles": ["hunter", "fisher", "gatherer", "toolmaker", "elder"],
@@ -35,13 +35,7 @@
       {"item": "salt", "count": [2, 6], "chance": 0.4},
       {"item": "beeswax", "count": [1, 4], "chance": 0.3}
     ],
-    "copper_goods": [
-      {"item": "copper_awl", "count": [1, 1], "chance": 0.8},
-      {"item": "copper_bead", "count": [2, 6], "chance": 0.7},
-      {"item": "copper_fishhook", "count": [1, 3], "chance": 0.6},
-      {"item": "copper_knife", "count": [1, 1], "chance": 0.25}
-    ],
-    "_copper_doc": "Copper reaches the bands once a player's journal shows smelted or cast copper (a key starting with one of these) or someone carries smelted or cast copper (an item id starting with one of copper_carried), as it reached Stone Age peoples by trade long before they smelted it.",
+    "_copper_doc": "Walking traders set out once a player's journal shows smelted or cast copper (a key starting with one of these) or someone carries smelted or cast copper (an item id starting with one of copper_carried), as it reached Stone Age peoples by trade long before they smelted it.",
     "copper_journal": ["found:copper_cake", "found:copper_bar", "found:cast_", "made:copper_", "made:cast_"],
     "copper_carried": ["copper_cake", "copper_bar", "cast_"],
     "_wear_doc": "What the people wear (PlayerModel), by season: hide tunics and leggings, moccasins, and furs in the cold.",
@@ -51,6 +45,25 @@
       "mats": {"shirt": "deer_hide", "pants": "deer_hide", "shoes": "boar_hide"},
       "furs": ["wolf_hide", "fox_hide", "beaver_hide", "hare_hide"]
     }
+  },
+  "traders": {
+    "_doc": "Walking traders with copper and salt (Block, 2026-12-28; Traders, docs/design/settlements.md), out once any player has smelted copper. Each trader walks a round of block_regions x block_regions neighbouring regions and stops stay_days at each region's band camp; a camp is reached at arrive_h and left at leave_h hours into the stop. goods: what the pack holds at the start of a round (as band.goods). from_m: how far off a trader is first and last seen, walking in and out. All numbers as built until a playtest (question 107004).",
+    "block_regions": 2,
+    "stay_days": 2,
+    "arrive_h": 9.0,
+    "leave_h": 41.0,
+    "from_m": 34.0,
+    "role": "trader",
+    "goods": [
+      {"item": "copper_cake", "count": [2, 5], "chance": 1.0},
+      {"item": "native_copper", "count": [2, 6], "chance": 0.5},
+      {"item": "salt", "count": [6, 16], "chance": 1.0},
+      {"item": "copper_awl", "count": [1, 2], "chance": 0.8},
+      {"item": "copper_bead", "count": [3, 8], "chance": 0.7},
+      {"item": "copper_fishhook", "count": [2, 4], "chance": 0.7},
+      {"item": "copper_knife", "count": [1, 1], "chance": 0.35}
+    ],
+    "wear": {"back": "pack_frame"}
   },
   "_items_doc": "What things are worth to the people: [kind, hours of work to get or make one, roughly]. Quality scales it (quality_mult at quality 0 and 100).",
   "items": {
