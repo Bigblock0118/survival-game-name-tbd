@@ -144,6 +144,10 @@ static func surroundings(m: Node) -> void:
 	weather_view.world = w
 	weather_view.entities = ents
 	m.add_child(weather_view)
+	var warmup := ShaderWarmup.new()   # first rain and first fire drawn once behind the loading screen
+	warmup.weather = weather_view
+	warmup.views = m.views
+	player.camera.add_child(warmup)
 	m.snow_view = SnowView.new(w, renderer.opaque_material, renderer.water_material)
 	m.add_child(m.snow_view)
 	m.fall_mist = FallMist.new(w)
