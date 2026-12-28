@@ -109,6 +109,7 @@ The top priorities for the next playtest, with who owns and drives each, are on 
 | Later | Bronze, iron, kinetics, industry | Bronze and iron started (first drafts on main: bronze, the bloomery and first iron tools, the forge, anvils and fans); kinetics and industry not started | [later-ages](docs/roadmap/later-ages.md) |
 | Art | Block and item textures (decided by Block; see "Art and textures") | Ongoing: every current item textured | [art-and-textures](docs/roadmap/art-and-textures.md) |
 | HUD and equipment | A tighter HUD, and a Tab equipment screen with the player model wearing clothes, bags and belts (asked for by Block, 2026-12-16) | First draft built | [hud-and-equipment](docs/roadmap/hud-and-equipment.md) |
+| Player and people models | Painted detail, shaped limbs and closed joints, then a rigged body with clothing layers (asked for by Block, 2026-12-28) | First draft of both steps on main (pull request 1145) | [character-models](docs/roadmap/character-models.md) |
 | Maps | Stone Age maps and the off-hand slot (decided by Block, 2026-12-16; see "Maps") | First draft on main | [maps](docs/roadmap/maps.md) |
 | Co-op | Full co-op, last: after the metal ages and industry (moved from M7; decided by Block). A minimal listen-server co-op came forward into M6 for the Stone Age playtest (decided by Block, 2026-12-16) | Planned | [coop-full](docs/roadmap/coop-full.md) |
 
@@ -162,6 +163,7 @@ On 2026-12-16 Block brought a minimal co-op (a listen server for 2–4 players) 
 - [Rope works: ladders, bridges and hoist pulleys (Block, question 1560, 2026-12-21)](docs/roadmap/rope-works.md)
 - [World lighting (asked for by Block, 2026-12-17)](docs/roadmap/world-lighting.md)
 - [HUD and equipment screen (asked for by Block, 2026-12-16)](docs/roadmap/hud-and-equipment.md)
+- [Player and people models: painted, shaped, then rigged (asked for by Block, 2026-12-28)](docs/roadmap/character-models.md)
 - [M4.1: Fish and small game (decided by Block)](docs/roadmap/m4-1-fish-and-small-game.md)
 - [M5: Building (decided by Block)](docs/roadmap/m5-building.md)
 - [Simpler building: walls, roofs and beams (asked for by Block, 2026-12-22; option C chosen by Block)](docs/roadmap/building-simplification.md)

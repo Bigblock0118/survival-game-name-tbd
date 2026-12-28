@@ -42,6 +42,8 @@ const ZOOM_MAX := 8.0
 var view := {}
 var pixel := 1   ## > 1: the land is drawn this many times smaller, scaled up crisp
 var names := true   ## draw sign names (the minimap leaves them out)
+var washes := false   ## colour under water, woods and rock (the minimap; MapGuides)
+var guides := false   ## compass points, a scale bar and a halo under your arrow (the minimap)
 var interactive := false   ## clicks report the map spot and sign under the pointer; the wheel zooms and a drag pans
 var selected := -1   ## a hand sign drawn highlighted (the map screen)
 var pending = null   ## world spot (Vector2) a new sign is about to go on, drawn as a cross
@@ -519,6 +521,8 @@ func draw_tile(ci: CanvasItem, sh: Dictionary, t: Vector2i, cs: float) -> void:
 	var recs: Array = view.get("records", [])
 	var lw := maxf(1.0, roundf(cs / 7.0))
 	var aa := pixel <= 1
+	if washes:
+		MapGuides.wash(ci, origin, n, cs, g, Rect2i(x0, z0, x1 - x0, z1 - z0))
 	# Ground you have seen: a light stipple.
 	for cz in range(z0, z1):
 		for cx in range(x0, x1):
@@ -941,8 +945,11 @@ func draw_top(ci: CanvasItem, sz: Vector2) -> void:
 			ci.draw_line(pp - d, pp + d, OCHRE, maxf(2.0, ps))
 	var w := window()
 	var cs := r.size.x / float(w[1]) * float(view["side"]) / int(view["n"])
+	var taken := []   # edge points in use
 	if view.has("home"):
-		_draw_home(ci, sz, ps, ink, halo, font)
+		var camp_at: Variant = _draw_home(ci, sz, ps, ink, halo, font)
+		if camp_at != null:
+			taken.append(camp_at)
 	for ar in view.get("arrows", []):
 		var p := to_local_pt(sz, float(ar["x"]), float(ar["z"]))
 		if not room.has_point(p):
@@ -952,8 +959,10 @@ func draw_top(ci: CanvasItem, sz: Vector2) -> void:
 		var sd := Vector2(-fwd.y, fwd.x)
 		var ln := clampf(cs * 0.9, 14.0, 26.0)
 		var c: Color = ar["color"]
-		if not bool(ar["now"]):
+		if not bool(ar["now"]) and not ar.has("name"):
 			c = c.lerp(surf, 0.35)
+		elif bool(ar["now"]) and guides:
+			MapGuides.halo(ci, p)
 		# A leaf-shaped flint point, base notched.
 		var pts := PackedVector2Array([p + fwd * ln * 0.62, p + fwd * ln * 0.1 + sd * ln * 0.3, p - fwd * ln * 0.38 + sd * ln * 0.22,
 			p - fwd * ln * 0.22, p - fwd * ln * 0.38 - sd * ln * 0.22, p + fwd * ln * 0.1 - sd * ln * 0.3])
@@ -961,26 +970,30 @@ func draw_top(ci: CanvasItem, sz: Vector2) -> void:
 		ci.draw_line(p + fwd * ln * 0.5, p - fwd * ln * 0.15, c.lightened(0.3), 1.5)
 		pts.append(pts[0])
 		ci.draw_polyline(pts, ink, 1.6, true)
+		if ar.has("name"):
+			MapMarkers.name_tag(ci, self, sz, p, str(ar["name"]))
+	if guides:
+		MapGuides.compass_and_scale(ci, font, r, r.size.x / float(w[1]))
+	MapMarkers.draw(ci, self, sz, taken)
 
 
 ## Your camp on a live map (Block, question 2114): its sign where it is on
 ## the page, or an arrow at the page's edge pointing toward it, with how far.
-func _draw_home(ci: CanvasItem, sz: Vector2, ps: float, ink: Color, halo: Color, font: Font) -> void:
+func _draw_home(ci: CanvasItem, sz: Vector2, ps: float, ink: Color, halo: Color, font: Font) -> Variant:
 	var h: Dictionary = view["home"]
 	var r := MapSurface.inner(sz)
 	var camp := to_local_pt(sz, float(h["x"]), float(h["z"]))
 	if r.has_point(camp):
 		for s in view.get("signs", []):
 			if str(s.get("auto", "")) == "camp" or (str(s["icon"]) == "camp" and Vector2(float(s["x"]) - float(h["x"]), float(s["z"]) - float(h["z"])).length() < 4.0):
-				return   # the map's own "My camp" sign shows it already
+				return null   # the map's own "My camp" sign shows it already
 		MapSigns.draw(ci, "camp", camp, ps, ink, OCHRE, Color(halo, 0.9))
-		return
+		return null
 	var from := r.get_center()
 	for ar in view.get("arrows", []):
 		if bool(ar["now"]):
 			from = to_local_pt(sz, float(ar["x"]), float(ar["z"]))
-	var inset := r.grow(-maxf(16.0, ps * 10.0))
-	var at := home_edge(inset, from, camp)
+	var at := home_edge(MapMarkers.inner_edge(self, sz), from, camp)
 	var dir := (camp - at).normalized()
 	var sd := Vector2(-dir.y, dir.x)
 	var ln := maxf(16.0, ps * 9.0)
@@ -996,6 +1009,7 @@ func _draw_home(ci: CanvasItem, sz: Vector2, ps: float, ink: Color, halo: Color,
 	tp = Vector2(clampf(tp.x, r.position.x + 2.0, r.end.x - tw - 2.0), clampf(tp.y, r.position.y + fs, r.end.y - 2.0)).round()
 	ci.draw_string_outline(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(halo, 0.95))
 	ci.draw_string(font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
+	return at
 
 
 ## Where the line from `from` toward `to` leaves rect `r` (`from` is kept
