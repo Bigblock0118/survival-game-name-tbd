@@ -49,6 +49,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `Gathering`
 - `GearWear`
 - `GroundSpots` (setting things down on the ground: spots, piles)
+- `Guard` (shields raised in the off-hand and worn armour: what is left of a blow on a player; `request_guard`)
 - `HandAssembly`
 - `HandLines` (a hand line fished from a canoe: bites by depth, hauling in; kept in the authority's meta, not saved)
 - `Hands` (the off-hand)
@@ -136,6 +137,7 @@ A new system's logic goes in a new focused helper that the authority forwards to
 - `WalkIns`
 - `WallFinishes` (daub on wattle, moss or daub chinking a log wall, lime plaster and limewash)
 - `WaterContainers`
+- `Weapons` (what a weapon adds to a strike: edge metal, its own reach, stagger)
 - `Weather`
 - `Weaving`
 - `WildStocks` (game and fish stocks by land square: kills, catches and live takes thin them, they grow back over game weeks; question 2210)

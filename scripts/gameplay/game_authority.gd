@@ -205,7 +205,7 @@ func speed_factor(pid: int) -> float:
 	return load_speed_factor(pid) * Survival.speed_mult(vitals(pid)) * Clothing.mobility(Inventory.worn_stacks(inventory(pid))) \
 		* Trails.ground_speed(self, players[pid]["pos"]) * Haulers.speed_mult(self, pid) * Lifting.speed_mult(self, pid) \
 		* (Snow.walk_mult(world, players[pid]["pos"], clock.hours) if clock != null else 1.0) * Jimbo.walk_mult(self, pid) \
-		* SoftGround.walk_mult(world, players[pid]["pos"])
+		* SoftGround.walk_mult(world, players[pid]["pos"]) * Guard.walk_mult(self, pid)
 
 
 ## The player took hold of a rope ladder or let go (Climbing; Block,
@@ -232,6 +232,12 @@ func request_sneak(pid: int, on: bool) -> Dictionary:
 		return {"ok": false}
 	players[pid]["sneak"] = on
 	return {"ok": true, "action": "sneak", "sneak": on}
+
+
+## The shield in the off-hand raised or lowered (right click held; Guard,
+## Kyle, 2026-12-28).
+func request_guard(pid: int, on: bool) -> Dictionary:
+	return Guard.set_up(self, pid, on)
 
 
 ## PvP on or off for this world (Kyle, 2026-12-28; Pvp): the host's switch in

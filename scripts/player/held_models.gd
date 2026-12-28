@@ -65,7 +65,7 @@ const CHERT_RED := Color(1.14, 0.97, 0.9)
 
 
 static func has_model(tool_id: String) -> bool:
-	return MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or MiningModels.has_model(tool_id) or CopperModels.has_held(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
+	return Weapons.has_held(tool_id) or MapModels.has_model(tool_id) or VesselModels.has_model(tool_id) or MiningModels.has_model(tool_id) or CopperModels.has_held(tool_id) or PACK.has(tool_id) or tool_id in ["digging_stick_improvised", "digging_stick_basic", "digging_stick_refined", "wooden_spade", "wooden_hoe",
 		"hammerstone", "stone_hand_axe", "hafted_stone_axe", "hafted_ground_axe", "hafted_stone_adze", "stone_knife", "tongs", "fire_drill", "bow_drill",
 		"wooden_mallet", "club", "flail", "throwing_stick", "wooden_spear", "leister", "scraper", "grass_brush",
 		"stone_tipped_spear", "bow", "spear_thrower", "bone_awl", "bone_needle", "antler_awl", "antler_needle", "pressure_flaker",
@@ -108,7 +108,8 @@ static func build(tool_id: String, mat: Callable) -> Node3D:
 		if inst == null:
 			inst = ModelMeshes.instance(near)
 		if inst != null:
-			inst.rotation_degrees = Vector3(0, -90, 0)
+			inst.rotation_degrees = Vector3(0, float(pack.get("turn", -90.0)), 0)   # a shield faces ahead as it is
+			t.rotation_degrees.x = float(pack.get("tilt", t.rotation_degrees.x))
 			inst.position.y = -float(pack.get("grip", 0.0))
 			t.add_child(inst)
 			if GameData.item(tool_id).has("light"):

@@ -431,6 +431,7 @@
 		"name_has": "block", "strike_s": 30.0, "fire_s": 45.0, "damage": 5.0, "min_health": 10.0
 	},
 
+	"guard": {"_about": "Shields and armour (Kyle, 2026-12-28; Guard, Armour). A raised shield covers its own arc in front; it is down for open_s after each blow you strike yourself; walking with it up goes at walk of your pace. armour_most: the most all your worn armour together stops of a blow.", "open_s": 0.5, "walk": 0.6, "armour_most": 0.5},
 	"pvp": {
 		"_about": "PvP (asked for by Kyle, 2026-12-28; Pvp): off by default, the host's switch in the Co-op menu, saved with the world. With it on, a strike, thrust, throw or shot that meets another player hurts them by the blow's animal damage times damage_mult. A player is hit as a box body_width_m wide and body_height_m tall (times their build), grown by aim_slack_m for strikes along the look line; a throw at a player moving at moving_mps or faster hits less often, like a running animal.",
 		"damage_mult": 1.0,

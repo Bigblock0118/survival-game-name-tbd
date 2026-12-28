@@ -4,7 +4,8 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 
 ## Status
 
-- In progress on branch `claude/project-thread-3nlgfy` (draft): the four Kyle wants to try first (1 to 4), then the rest (5 to 9).
+- First draft of all nine on branch `claude/project-thread-3nlgfy` (pull request 1084); next step: Kyle's or Block's look at the art, then a playtest of the numbers.
+- How it works: `docs/design/weapons.md`. Questions: `docs/questions/q108400-weapons.md`.
 
 ## Decided by Kyle (2026-12-28)
 
@@ -26,4 +27,5 @@ Part of the plan in `ROADMAP.md`. Record decisions, status and partly built work
 ## Left for later
 
 - Iron versions of the metal weapons, forged at the smith's forge.
-- Whether bandits and band people carry the new weapons is an open question.
+- Whether bandits and band people carry the new weapons is an open question (108401).
+- Pull request 1034's bandit blows go through `Guard.take`, so shields and armour stop them, in whichever of the two merges second.
