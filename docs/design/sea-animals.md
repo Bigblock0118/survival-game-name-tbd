@@ -25,6 +25,7 @@ When a branch changes this system, it updates this file in the same pull request
 ### Whales seen far out
 
 - `WhaleSightings` (`scripts/world/whale_sightings.gd`, added in `WorldStart.surroundings`) is a view only: no entity, nothing saved, nothing sent in co-op.
+  The whale is the small-voxel minke, or a fin whale model of its own (`SeaModels.swimmer`; Kyle, 2026-12-28, of the plain grey cone before it: "the model is horrible"): the head breaks the surface first, then the back as far as the fin, and it sinks forward with its tail bent under.
 - Now and then (`gap_s`), when there is sea at least `open_m` from the shore within `dist_m` (90 to 220 m) of the player, a whale swims by: it comes up three to six times, every 9 to 14 s, a long dark back rolling through the surface in an arc with a small fin near its tail and a blow of spray, then it dives and is gone.
   Three of four are minke whales (7.5 m, a small blow); the rest fin whales (18 m, a tall blow).
 - It reads only the sea's place from the seed (`Sea.shore_dist`) and the tide, never blocks.

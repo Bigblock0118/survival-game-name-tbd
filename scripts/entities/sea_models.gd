@@ -28,6 +28,12 @@ const RIG := {
 }
 
 
+## A whale only ever seen far out (WhaleSightings), so no animal of the game.
+const FAR_OUT := "fin_whale"
+## The metres a whale's model is made long.
+const LENGTH_M := {"minke_whale": 7.5, "fin_whale": 18.0}
+
+
 static func has(sp: String) -> bool:
 	return RIG.has(sp)
 
@@ -66,6 +72,7 @@ static func _shape(sp: String) -> Dictionary:
 static func prewarm() -> void:
 	for sp: String in RIG:
 		_shape(sp)
+	_shape(FAR_OUT)
 
 
 ## The species' parts under `b`, each on its pivot, and handed to the rig (null
@@ -102,6 +109,14 @@ static func build(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 	if r.size() > 2:
 		rig.legs = legs
 		rig.leg_phase = PackedFloat32Array(r[2] as Array)
+
+
+## The parts of `sp` under `b` with no rig, `length` metres long, for a view
+## that moves it itself (WhaleSightings). Returns its tail's pivot.
+static func swimmer(b: Node3D, sp: String, length: float) -> Node3D:
+	build(b, {"sp": sp, "skinned": false, "mul": Color.WHITE}, null)
+	b.scale = Vector3.ONE * length / LENGTH_M[sp]
+	return b.get_node_or_null("Tail") as Node3D
 
 
 ## The whole animal as one mesh for far off (AnimalFar.mesh_for).

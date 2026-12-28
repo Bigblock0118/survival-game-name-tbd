@@ -590,6 +590,37 @@ def minke_whale():
     return m
 
 
+def fin_whale():
+    """Only ever seen far out (WhaleSightings): twice the minke and far slimmer."""
+    l = 18.0
+    dark, slate, grey, white = (0.17, 0.17, 0.18), (0.25, 0.25, 0.26), (0.4, 0.4, 0.4), (0.87, 0.86, 0.82)
+
+    def paint(m, up):
+        z = m.Z / l
+        n = (m.blotch(1.6) - 0.5) * 0.4 + (m.grain() - 0.5) * 0.1
+        skin = m.mix(-(up + n), [(-0.2, dark), (0.4, slate), (0.6, grey), (9, white)])
+        chevron = np.abs(z - 0.24 + 0.1 * (1 - up)) < 0.012   # the pale V behind its head
+        skin[chevron & (up > 0.1)] = m.col(grey)
+        skin[(z > 0.3) & (up < 0.05) & (m.X < 0)] = m.col(white)   # its right jaw is white, its left dark
+        return skin
+    k = [(0.49, 0.008, -0.004, -0.016), (0.45, 0.026, 0.008, -0.034), (0.38, 0.044, 0.022, -0.052), (0.28, 0.056, 0.042, -0.066), (0.14, 0.064, 0.06, -0.074), (0.0, 0.062, 0.062, -0.07),
+         (-0.14, 0.05, 0.056, -0.056), (-0.27, 0.031, 0.043, -0.038), (-0.38, 0.013, 0.027, -0.022), (-0.44, 0.008, 0.012, -0.011)]
+    m, body, up, skin = cetacean("fin_whale", l, 0.2, 28, k, paint, -0.24, 2.1)
+    lines = (np.floor(np.abs(m.X) / m.v + 0.5).astype(int) % 2 == 1) & (up < -0.5) & (m.Z > 0.0) & (m.Z < 0.44 * l)
+    m.paint(lines, (0.6, 0.59, 0.57))
+    m.fill(m.ball((0, 0.03 * l, 0.32 * l), (0.012 * l, 0.012 * l, 0.03 * l)), dark)   # the splash guard before its blowholes
+    f, _, _ = m.fin(scaled([(-0.18, 0.035), (-0.215, 0.075), (-0.245, 0.092), (-0.24, 0.07), (-0.25, 0.03)], l))
+    m.fill(f & ~body & (m.Z >= -0.24 * l), dark)
+    m.fill(f & ~body & (m.Z < -0.24 * l), dark, "Tail")
+    m.fill((np.abs(m.X) < m.v * 0.51) & (m.Z < -0.25 * l) & (m.Z > -0.42 * l) & (m.Y > 0) & (m.Y < curve([(q[0] * l, q[2] * l) for q in k], m.Z)[0] + m.v), dark, "Tail")   # the ridge down its tail
+    flukes(m, -0.41 * l, 0.12 * l, 0.06 * l, 0, dark)
+    for s in (-1, 1):
+        f, _, _ = m.plate((s * 0.05 * l, -0.035 * l, 0.2 * l), (s * 0.7, -0.4, -0.75), (0, 0, 1), scaled([(-0.01, -0.014), (0, 0.016), (0.05, 0.014), (0.1, -0.008), (0.095, -0.016), (0.04, -0.017)], l), m.v * 1.6)
+        m.fill(f & ~body, slate)
+    eye(m, 0.04 * l, -0.008 * l, 0.3 * l, 0.1, glint=False)
+    return m
+
+
 def basking_shark():
     l = 7.0
     v = 0.072
@@ -828,7 +859,7 @@ def eurasian_otter():
 
 
 ALL = [cod, herring, flounder, common_stingray, conger_eel, edible_crab, lobster, veined_squid, curled_octopus,
-       harbour_porpoise, white_beaked_dolphin, orca, minke_whale, basking_shark, grey_seal, harbour_seal, walrus, eurasian_otter]
+       harbour_porpoise, white_beaked_dolphin, orca, minke_whale, fin_whale, basking_shark, grey_seal, harbour_seal, walrus, eurasian_otter]
 
 
 def main():
