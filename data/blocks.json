@@ -281,7 +281,7 @@
 		{"name": "moss_packed_dry_stone_slate", "label": "Moss-packed dry stone (slate)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "slate_rubble", "insulation": 0.65, "color": [0.3, 0.32, 0.37]},
 		{"name": "clay_packed_dry_stone_slate", "label": "Clay-packed dry stone (slate)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "slate_rubble", "insulation": 0.65, "color": [0.3, 0.32, 0.37]},
 		{"name": "limewashed_dry_stone_slate", "label": "Limewashed dry stone (slate)", "solid": true, "harvest": "loose", "toughness": 1.4, "yields": "slate_rubble", "insulation": 0.65, "color": [0.94, 0.94, 0.91]},
-		{"name": "bog_iron", "label": "Bog iron", "solid": true, "ground": true, "harvest": "soil", "breaks_to": "loose_bog_iron", "toughness": 1.6, "insulation": 0.5, "color": [0.33, 0.19, 0.11]},
+		{"name": "bog_iron", "label": "Bog iron crust", "solid": true, "ground": true, "harvest": "stone", "breaks_to": "loose_bog_iron", "toughness": 1.6, "insulation": 0.5, "color": [0.33, 0.19, 0.11]},
 		{"name": "loose_bog_iron", "label": "Loose bog iron", "solid": true, "harvest": "loose", "toughness": 1.2, "yields": "bog_iron_ore", "falls": true, "repose": 1, "insulation": 0.4, "color": [0.38, 0.21, 0.12]},
 		{"name": "wattle_daub_block", "label": "Wattle-and-daub block", "shape": "full_block", "drops": "wattle_daub_block", "carries": true, "seals": true, "covers": true, "insulation": 0.65, "color": [0.6, 0.51, 0.41]},
 		{"name": "log_block", "label": "Log block", "shape": "full_block", "properties": ["wood"], "drops": "log_block", "carries": true, "seals": true, "covers": true, "insulation": 0.55, "color": [0.42, 0.33, 0.24]},
