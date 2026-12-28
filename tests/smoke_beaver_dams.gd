@@ -49,6 +49,7 @@ static func run(t) -> void:
 		"the pond behind it stands at the dam's top (%d -> %d)" % [level, int(a.dams[pool]["level"]) if pool >= 0 else -1])
 	t.check(pool >= 0 and not (a.dams[pool]["spill"] as Array).is_empty(), "and spills over it")
 	_pond_edges_kept(t, a, w)
+	_held_at_ends(t, a, w, sites)
 	t.check(BeaverDams.lodge_near(w, lodge + Vector3(20, 0, 0), 40.0) != null and BeaverDams.lodge_near(w, lodge + Vector3(500, 0, 0), 40.0) == null,
 		"beavers find a lodge only near it")
 	t.check(bool(Animals.spec("beaver").get("near_lodge", false)), "beavers spawn around their lodge")
@@ -64,10 +65,12 @@ static func run(t) -> void:
 					and w.get_block(q.x, top, q.y) != VoxelDefs.WATER and w.get_block(q.x, top, q.y) != dam:
 				# Only the pond beside it at its height (not a higher reach of the stream).
 				var alone := true
+				var beside := false   # the stream's own water beside it, not only a bank half block the pond filled
 				for sd2 in Dams.SIDES:
 					var q2: Vector2i = q + sd2
 					alone = alone and ((a.dams[pool]["cols"] as Dictionary).has(q2) or w.water_surface(q2.x, q2.y) < top)
-				if alone:
+					beside = beside or ((a.dams[pool]["cols"] as Dictionary).has(q2) and w.base_water_surface(q2.x, q2.y) >= 0)
+				if alone and beside:
 					bank = Vector3i(q.x, top, q.y)
 	t.check(bank.x >= 0, "the pond has a bank at its own height")
 	var bank_fed := false
@@ -180,7 +183,9 @@ static func _pond_edges_kept(t, a: GameAuthority, w: VoxelWorld) -> void:
 			for dx in range(-6, 7):
 				for dz in range(-6, 7):
 					var b := Vector3i(cv.x + dx, y, cv.y + dz)
-					if not near.has(b) and w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) and w.is_half_block(b.x, b.y, b.z):
+					# A half block, or one the pond already filled the open half of.
+					if not near.has(b) and w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) \
+							and (w.is_half_block(b.x, b.y, b.z) or w.get_block(b.x, b.y, b.z) == VoxelDefs.SUBDIV):
 						near.append(b)
 		# A few passes, so water runs along a row of half blocks as it does in play.
 		for i in 12:
@@ -200,6 +205,63 @@ static func _pond_edges_kept(t, a: GameAuthority, w: VoxelWorld) -> void:
 	var n := WaterFlow.drain_stranded(w, chunks.keys())
 	t.check(not wet.is_empty() and n == 0,
 		"water a beaver pond lets into the bank's half blocks stays when the world loads (%d blocks wet, %d taken)" % [wet.size(), n])
+	for b in filled:
+		for ci in 8:
+			var mx := b.x * 2 + (ci & 1)
+			var my := b.y * 2 + (ci >> 2)
+			var mz := b.z * 2 + ((ci >> 1) & 1)
+			if w.get_micro(mx, my, mz) == VoxelDefs.WATER:
+				w.set_micro(mx, my, mz, VoxelDefs.AIR)
+	w.take_edits()
+
+
+## The pond is held by its dam all the way to the banks (Block, 2026-12-28:
+## "beaver dams make the water spread"). A half-height bank top at the dam's
+## height let the pond's water into its open upper half (WaterFlow) and on
+## along the bank, round the end of the dam, where it stood as raised slabs
+## a layer over the stream below. Now the dam is packed into such a bank,
+## and the pond counts the open half of a half block as open water.
+static func _held_at_ends(t, a: GameAuthority, w: VoxelWorld, sites: Array) -> void:
+	var packed := 0
+	for s in sites:
+		for b in s["blocks"]:
+			var v: Vector3i = b
+			if v.y == int(s["top"]) and w.gen_height(v.x, v.z) == v.y and w.gen.gen_is_half(v.x, v.y, v.z):
+				packed += 1
+	t.check(packed > 0, "a beaver dam reaching a half-height bank top is packed into it (%d blocks)" % packed)
+	var filled: Array[Vector3i] = []
+	var past: Array[Vector3i] = []
+	for s in sites:
+		var top := int(s["top"])
+		var o := Vector2i(int(s["x"]), int(s["z"]))
+		var up := Vector2(s["seed"] - o)
+		var pool := -1
+		for id in a.dams:
+			if a.dams[id]["seed"] == s["seed"] or (a.dams[id]["cols"] as Dictionary).has(s["seed"]):
+				pool = int(id)
+		if pool < 0 or int(a.dams[pool]["level"]) != top:
+			continue
+		# Let water run along the banks as it does in play: every open block
+		# at the pond's height near the dam, a few passes.
+		var near: Array[Vector3i] = []
+		for dx in range(-10, 11):
+			for dz in range(-10, 11):
+				var b := Vector3i(o.x + dx, top, o.y + dz)
+				if w.filled.has(Vector2i(b.x >> 4, b.z >> 4)) and w.get_block(b.x, b.y, b.z) in [VoxelDefs.AIR, VoxelDefs.SUBDIV]:
+					near.append(b)
+		for i in 16:
+			var any := false
+			for b in near:
+				var before := WaterFlow._wet(w, b)
+				if WaterFlow.fill(w, b) and not before:
+					filled.append(b)
+					any = true
+			if not any:
+				break
+		for b in near:
+			if Vector2(Vector2i(b.x, b.z) - o).dot(up) < 0.0 and WaterFlow._wet(w, b):
+				past.append(b)
+	t.check(past.is_empty(), "a beaver pond's water stays behind its dam: none stands at its height below the dam (%s)" % [past.slice(0, 6)])
 	for b in filled:
 		for ci in 8:
 			var mx := b.x * 2 + (ci & 1)

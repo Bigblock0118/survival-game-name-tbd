@@ -274,9 +274,26 @@ static func _fill(a: GameAuthority, id: int, y: int, blocks: Array) -> void:
 	var r := Rect2i()
 	for p in blocks:
 		var c: Vector2i = p
-		if w.get_block(c.x, y, c.y) != VoxelDefs.AIR:
+		var m := w.get_block(c.x, y, c.y)
+		if m == VoxelDefs.SUBDIV:
+			# A half block's open upper half (or a dug-down block's open cells).
+			var any := false
+			for ci in 8:
+				var mx := c.x * 2 + (ci & 1)
+				var my := y * 2 + (ci >> 2)
+				var mz := c.y * 2 + ((ci >> 1) & 1)
+				var cm := w.get_micro(mx, my, mz)
+				if cm == VoxelDefs.AIR:
+					w.set_micro(mx, my, mz, VoxelDefs.WATER)
+					any = true
+				elif cm == VoxelDefs.WATER:
+					any = true
+			if not any:
+				continue
+		elif m != VoxelDefs.AIR:
 			continue
-		w.set_block(c.x, y, c.y, VoxelDefs.WATER)
+		else:
+			w.set_block(c.x, y, c.y, VoxelDefs.WATER)
 		if not cols.has(c):
 			# The generator's own water here, to give back when it drains.
 			cols[c] = [w.water_surface(c.x, c.y), w.column_flow(c.x, c.y), y]
@@ -433,7 +450,7 @@ static func flood(a: GameAuthority, seed: Vector2i, y: int, cols: Dictionary, ne
 	while not todo.is_empty():
 		var c: Vector2i = todo.pop_back()
 		var below := w.get_block(c.x, y - 1, c.y)
-		if below == VoxelDefs.AIR:
+		if below == VoxelDefs.AIR and not _floored(w, c, y):
 			leaks.append(c)
 			if leaks.size() >= 64:
 				break
@@ -486,14 +503,39 @@ static func _fill_later(a: GameAuthority, need: Dictionary) -> void:
 		a.world.prefill_start(cols)
 
 
-## Can water stand at (c, y)? Open air, or this pool's own water.
+## Can water stand at (c, y)? Open air, or this pool's own water; or the
+## open upper half of a half block (a bank's half-height top, a block dug
+## down to half height), which water beside it fills (WaterFlow). Counting
+## those as walls let a beaver pond stand a layer over a bank of half
+## blocks while its water ran along them, round the end of the dam and
+## past it, standing as raised slabs beside the stream below (Block's
+## report, 2026-12-28).
 static func _open(w: VoxelWorld, c: Vector2i, y: int, cols: Dictionary) -> bool:
 	var m := w.get_block(c.x, y, c.y)
 	if m == VoxelDefs.AIR:
 		return true
+	if m == VoxelDefs.SUBDIV:
+		var runoff := cols.has(c) or y > w.water_surface(c.x, c.y)
+		for ci in range(4, 8):
+			var cm := w.get_micro(c.x * 2 + (ci & 1), y * 2 + 1, c.y * 2 + ((ci >> 1) & 1))
+			if cm == VoxelDefs.AIR or (cm == VoxelDefs.WATER and runoff):
+				return true
+		return false
 	# WaterFlow can fill a dug bypass before the dam check is due.
 	# Above the standing surface this is runoff, not another pool.
 	return m == VoxelDefs.WATER and (cols.has(c) or y > w.water_surface(c.x, c.y))
+
+
+## Block (c, y) holds water up off the block below it: its own lower half
+## is solid (a half-height block, or one dug down to half height).
+static func _floored(w: VoxelWorld, c: Vector2i, y: int) -> bool:
+	if w.get_block(c.x, y, c.y) != VoxelDefs.SUBDIV:
+		return false
+	for ci in 4:
+		var cm := w.get_micro(c.x * 2 + (ci & 1), y * 2, c.y * 2 + ((ci >> 1) & 1))
+		if cm == VoxelDefs.AIR or cm == VoxelDefs.WATER:
+			return false
+	return true
 
 
 ## The head of fall at a spill next to (x, z) within `reach` blocks (for
