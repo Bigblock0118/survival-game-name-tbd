@@ -30,9 +30,13 @@ Started 2026-12-27 on branch `claude/chalk-flint-bands` (draft pull request 986)
   Chalk gets no dry stone walls: it crumbles in frost and weathers away, which is why real chalk country built in flint and timber (decided by the design, open to Block).
 - **Items:** `chalk_rubble` (bulk, burns to lime in the kiln) and `chalk_powder` (ground from rubble in the mortar).
   `flint_band` breaks to `chalk_rubble` and frees a flint nodule 55% of the time (`quarried` entry on the flint item, as limestone does at 3%).
-- **Art:** chalk texture (white with fine grey flecks and faint bedding), flint band texture (chalk with black nodules in a row), rubble and half variants and the `chalk_rubble` icon, in the game's 64 x 64 stylised style; a preview goes to Block before any of it goes in.
+- **Art:** chalk texture (white with fine grey flecks and faint bedding), flint band texture (a wandering seam of lumpy flint pieces in the chalk, four looks for the side and two for the top, chosen per block), rubble and half variants and the `chalk_rubble` icon, in the game's 64 x 64 stylised style; a preview goes to Block before any of it goes in.
 - **Field guide:** a chalk page and the flint page updated: where flint lies, how to read a chalk face.
 - **How it fits the other rock branches:** pull request 982 puts slate belts into the shale beds and iron ore into an ironstone bed in the shale or slate; this branch only touches `Geology.rock`'s limestone branch (`s >= LIMESTONE_FROM`), so the two don't overlap, and hot springs (983) and boulders (984) read the rock below without changing it.
+- **Flint looked like a domino (Block, 2026-12-28, playing test build 6):** each flint block was a white square with three rows of identical black ovals, laid in dead-level rows of 4 m patches.
+  Redrawn as one wandering seam of lumpy pieces with a pale rind, in four side looks and two top looks (`tools/ground/chalk_textures.py`), and `Geology.chalk_rock` now lets a band rise and fall up to `CHALK_FLINT_WAVE` (1.6) blocks along a face and roughens the patch edges with a 2 m hash.
+  Block looked at a before and after picture (`previews/chalk/chalk_flint_natural_v1.png`): "that looks alot better" (2026-12-28).
+  The layout changes what the seed makes, so this branch took a save version of its own.
 - **Save version and generation golden:** this changes what the seed makes, so the branch takes main's next save version and writes `tests/golden/generation.txt` again only just before it is marked ready (Block, question 4600).
 
 ## Open questions

@@ -458,6 +458,8 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 
 ## What a death's cause reads as after "You died of ".
 static func cause_text(cause: String) -> String:
+	if cause.begins_with(Pvp.CAUSE):
+		return Pvp.cause_text(cause)   # killed by another player (PvP, Kyle)
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
 		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke"}.get(cause, cause)
 
@@ -559,7 +561,7 @@ static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary)
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
-## is asleep. You wake when rested, when too cold, or on request_wake.
+## is asleep. Rested, you stay asleep (Block, 2026-12-28) until too cold, parched or starving, or request_wake.
 static func sleep(a: GameAuthority, pid: int, bed := Vector3i(0, -1, 0)) -> Dictionary:
 	if not a.players.has(pid):
 		return a._fail(pid, "")

@@ -113,11 +113,13 @@
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
-		"strike_hammerstone": {"name": "Hammerstone (strike a hard cobble on rock)", "input": "chert_nodule", "output": "hammerstone", "count": 1, "kind": "steps", "tool": "",
-			"stones": ["granite", "quartzite", "basalt"], "refuse": "Only a hard, tough cobble takes the blows: granite, quartzite or basalt. Limestone, chalk, sandstone, shale and slate are too soft and crumble, and chert, flint, quartz and obsidian shatter, so knap those instead.",
-			"_about": "Block, 2026-12-25: the hammerstone is made by striking a hard stone on a rock to shape it, instead of lying ready on the banks, so the first tool is made like the rest. No tool: the stone itself is struck against solid rock (Block: 'strike one on a solid rock face'), so it is made only on rock. Only hard stones (Block, 2026-12-25, on a card: 'Only hard stones'): granite, quartzite and basalt; limestone is refused, and the brittle knapping stones shatter. It takes the knapping stone, the one item for every stone (Block, 2026-12-25: 'make the round stones the same item as the other stones').",
-			"stages": [{"verb": "Strike the cobble against the rock to knock off its rough corners", "tool": "", "hits": 4, "seconds": 0.8},
-				{"verb": "Batter both ends flat on the rock into pale striking faces", "tool": "", "hits": 3, "seconds": 0.8}],
+		"strike_hammerstone": {"name": "Hammerstone (strike a hard cobble on rock)", "input": "chert_nodule", "output": "hammerstone", "count": 1, "kind": "steps", "tool": "", "struck": true,
+			"stones": ["granite", "quartzite", "basalt"], "soft": ["limestone", "chalk", "sandstone", "shale", "slate"],
+			"soft_text": "Too soft. Try a harder, heavier stone.",
+			"brittle_text": "That stone would shatter. Knap it instead, and try a granite, quartzite or basalt cobble.",
+			"refuse": "Hold a granite, quartzite or basalt cobble and strike it on rock: left click, no crafting needed.",
+			"_about": "Block, 2026-12-25: the hammerstone is made by striking a hard stone on a rock to shape it, instead of lying ready on the banks. Block, 2026-12-28 ('Just hit it'): hold a hard cobble and left click rock or a boulder, with no workpiece and no pick list ('struck'; StoneStriking), about four blows, each showing on the stone. Only hard stones (Block, 2026-12-25, on a card: 'Only hard stones'): granite, quartzite and basalt. A soft cobble crumbles and says so (Block, 2026-12-28); a brittle knapping stone is not spent. It takes the knapping stone, the one item for every stone (Block, 2026-12-25).",
+			"stages": [{"verb": "Strike the cobble against rock until it is shaped, its ends battered pale", "tool": "", "hits": 4, "seconds": 0.8}],
 			"surfaces": {"stone": 1.0}, "parts": [{"from": "input"}]},
 
 		"sharp_flakes": {"name": "Sharp flakes (3)", "input": "chert_nodule", "output": "chert_flake", "count": 3, "skill": "knap",
@@ -1386,7 +1388,7 @@
 			"surfaces": {"wood": 1.0, "stone": 0.95, "ground": 0.9},
 			"parts": [{"from": "input"}]},
 
-		"saw_planks": {"name": "Sawn planks (4, from raw timber; uses a saw)", "input": "billet", "output": "plank", "count": 4,
+		"saw_planks": {"name": "Sawn planks (4, from raw timber; uses a saw)", "input": "billet", "output": "plank", "count": 4, "also": {"sawdust": 1},
 			"kind": "steps", "tool": "",
 			"_about": "Block, question 3469 (a), 2026-12-23: a bronze saw cuts raw timber into four planks by hand with no wedge, as the saw mill does, where splitting gives two.",
 			"stages": [
@@ -1802,6 +1804,15 @@
 			"surfaces": {"stone": 1.0, "ground": 1.0},
 			"parts": [{"from": "input"}]},
 
+		"roofing_slate": {"name": "Roofing slates (split a slate slab into 4)", "input": "slate_slab", "output": "roofing_slate", "count": 4,
+			"kind": "steps", "tool": "", "skill": "hammer",
+			"_about": "Block, question 100701 (a), 2026-12-28: one slab splits into four thin slates, trimmed square, with no other item.",
+			"stages": [
+				{"verb": "Split the slab along its layers into four thin sheets", "tool": "knap", "hits": 6, "seconds": 0.9},
+				{"verb": "Trim each sheet square with a hammerstone", "tool": "knap", "hits": 6, "seconds": 0.9}],
+			"surfaces": {"stone": 1.0, "ground": 1.0},
+			"parts": [{"from": "input"}]},
+
 		"saddle_quern": {"name": "Saddle quern (chip a dish into a sandstone slab)", "input": "sandstone_slab", "output": "saddle_quern", "count": 1,
 			"kind": "steps", "tool": "",
 			"stages": [
@@ -1951,6 +1962,18 @@
 			"parts": []},
 
 		"elderberry_jam": {"name": "Elderberry jam (elderberry mash, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "elderberry_mash", "output": "elderberry_jam", "count": 2,
+			"kind": "steps", "tool": "",
+			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": []},
+
+		"crab_apple_jam": {"name": "Crab apple jam (crab apple mash, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "crab_apple_mash", "output": "crab_apple_jam", "count": 2,
+			"kind": "steps", "tool": "",
+			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
+			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},
+			"parts": []},
+
+		"cherry_jam": {"name": "Cherry jam (cherry mash, 1 honeycomb, honey or birch syrup; beside a fire)", "input": "cherry_mash", "output": "cherry_jam", "count": 2,
 			"kind": "steps", "tool": "",
 			"stages": [{"verb": "Boil the mash down with honey beside the fire", "tool": "", "hits": 4, "seconds": 1.0, "uses": {"honeycomb": 1}, "fire": true, "alt": [{"uses": {"honey": 1}}, {"uses": {"birch_syrup": 1}}]}],
 			"surfaces": {"stone": 1.0, "wood": 1.0, "ground": 0.95},

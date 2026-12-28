@@ -512,6 +512,13 @@ func debug_set_block_prank(_pid: int, on: bool) -> void:
 	_send("debug_set_block_prank", [on])
 
 
+## PvP is the host's switch (Kyle, 2026-12-28): a client can't change it, so
+## it isn't forwarded.
+func set_pvp(pid: int, _on: bool) -> Dictionary:
+	feedback.emit(pid, "Only the host can switch PvP.")
+	return {"ok": false, "reason": "host"}
+
+
 ## The Jimbo debuff is the host's switch (Block, 2026-12-23): a client's
 ## debug menu can't change it, so it isn't in FORWARDED.
 func debug_set_jimbo(pid: int, _on: bool) -> void:

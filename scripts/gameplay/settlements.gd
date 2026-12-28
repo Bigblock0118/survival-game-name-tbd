@@ -253,6 +253,8 @@ static func words_for(ratio: float) -> String:
 
 ## How band `rec` feels about player pid, in words.
 static func standing_words(rec: Dictionary, pid: int) -> String:
+	if TraderAnger.is_angry(rec, pid):
+		return TraderAnger.words()   # they saw their camp taken apart (Block, 2026-12-28)
 	var g := goodwill(rec, pid)
 	for w in cfg("goodwill").get("words", []):
 		if g >= float(w["at"]):
@@ -429,6 +431,10 @@ static func interact(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dict
 	if rec.is_empty():
 		return a._fail(pid, "")
 	catch_up(a, rec)
+	TraderAnger.expire(a, rec)
+	var angry := TraderAnger.refusal(rec, pid, e)
+	if angry != "":
+		return a._fail(pid, angry)   # no trade window while they are angry
 	a.feedback.emit(pid, "%s, %s of %s. %s" % [str(e.get("name", "")), str(e.get("role", "")), str(rec["name"]), standing_words(rec, pid)])
 	return {"ok": true, "action": "open_trade", "id": id}
 
@@ -451,6 +457,10 @@ static func trade(a: GameAuthority, pid: int, id: int, give: Array, take: Array)
 	if rec.is_empty():
 		return a._fail(pid, "")
 	catch_up(a, rec)
+	TraderAnger.expire(a, rec)
+	var angry := TraderAnger.refusal(rec, pid, e)
+	if angry != "":
+		return a._fail(pid, angry)
 	var inv := a.inventory(pid)
 	var give_st: Array = []
 	var seen := {}
@@ -577,13 +587,19 @@ static func step(a: GameAuthority, delta: float) -> void:
 		if rec.is_empty():
 			continue
 		catch_up(a, rec)
-		mend(a, s, rec)
+		if not rec.has("anger"):
+			mend(a, s, rec)   # angry, they leave their camp as it is: it is the player's to put right
 		out[sid] = _come_out(a, s, rec, int(pc.get("max_near", 6)) - drawn)
 		drawn += (out[sid] as Array).size()
 		_greet(a, rec, near)
 	for sid in out:
 		var s := SettlementSites.site(a.world, sid)
+		var brec := record(a, sid)
+		if not brec.is_empty():
+			TraderAnger.tick(a, s, brec)
 		for e in out[sid]:
+			if not brec.is_empty() and TraderAnger.watch(a, brec, e):
+				continue   # angry: they stand and face the player
 			_walk_on(a, s, e)
 		if not (out[sid] as Array).is_empty():
 			keep_fire(a, s)
@@ -812,6 +828,7 @@ static func took_piece(a: GameAuthority, pid: int, b: Vector3i, res: Dictionary)
 		worth = unit_worth(Quality.make_stack(item, 1)) * n
 	worth = maxf(worth, float(cfg("camp").get("theft_min_h", 1.0)))
 	_goodwill_change(a, rec, pid, -worth)
+	TraderAnger.provoke(a, s, rec, pid, at)   # and they are angry (Block, 2026-12-28)
 	a.feedback.emit(pid, "That was part of %s's camp: they will hold it against you. %s" % [str(rec["name"]).trim_suffix("'s band"), standing_words(rec, pid)])
 	return rec
 
@@ -837,6 +854,7 @@ static func mend(a: GameAuthority, s: Dictionary, rec: Dictionary) -> int:
 			if w.get_block(b.x, b.y, b.z) != VoxelDefs.AIR or int(piece[2]) < 0:
 				continue
 			w.set_block(b.x, b.y, b.z, int(piece[2]))
+			TraderAnger.mended(rec, b)
 			var d: Dictionary = kinds.get(str(piece[1]), {})
 			if not d.is_empty():
 				w.set_block_data(b, Shapes.DATA_KEY, Camps._loot(d), 0.0)

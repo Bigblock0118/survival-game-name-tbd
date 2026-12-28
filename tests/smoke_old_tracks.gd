@@ -43,7 +43,7 @@ static func run(t) -> void:
 	Animals.add_wild(a, Animals.make("red_deer", pos), Vector3.LEFT)
 	var k := Vector2i(floori(near.x), floori(near.z))
 	t.check(prints.has(k) and prints[k][Footprints.WALKER] == "fox", "an arrival keeps fresher steps")
-	a.clock.hours += float(Footprints.cfg().life_h.snow)
+	a.clock.hours += Footprints.max_life_h()
 	Footprints.fade(a)
 	t.check(prints.is_empty(), "the old tracks expire through normal fading")
 	a.entities.free()

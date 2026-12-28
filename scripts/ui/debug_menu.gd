@@ -39,6 +39,19 @@ var _block: CheckButton
 var _block_who: Label
 var _client_debug: CheckButton
 var _open_size := Vector2.ZERO
+var _settle := 0   # frames left to re-fit after opening, while wrapped rows find their height
+var _cycled := false
+var _cycle_from := -1   # the tab to go back to after the first open has shown every page once
+var _title: Label
+var _scroll: ScrollContainer
+var _wide: Array[Label] = []   # the long wrapped notes; their width follows the screen
+
+## Widest a wrapped note gets, and the share of the screen the menu may fill
+## (Block's screenshot, 2026-12-28: the Player page ran off both sides of a
+## 2576 x 1080 screen, since its rows of buttons never wrapped).
+const TEXT_W := 900.0
+const SCREEN_FILL := 0.94
+const SETTLE_FRAMES := 6
 
 
 func setup(a: GameAuthority, c: GameClock) -> void:
@@ -48,9 +61,9 @@ func setup(a: GameAuthority, c: GameClock) -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 6)
 	add_child(outer)
-	var title := Label.new()
-	title.text = "DEBUG MENU   (F6 or Esc closes)"
-	outer.add_child(title)
+	_title = Label.new()
+	_title.text = "DEBUG MENU   (F6 or Esc closes)"
+	outer.add_child(_title)
 	_status = Label.new()
 	_status.modulate = Color(1, 1, 1, 0.7)
 	outer.add_child(_status)
@@ -58,7 +71,17 @@ func setup(a: GameAuthority, c: GameClock) -> void:
 	# Every page counts toward the size, so the panel keeps one size and place
 	# from tab to tab (the second Stone Age playtest, 2026-12-24: its buttons moved).
 	_tabs.use_hidden_tabs_for_min_size = true
-	outer.add_child(_tabs)
+	_tabs.tab_changed.connect(func(_i: int): _settle = maxi(_settle, 2))
+	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# The pages sit in a scroll box, so a screen smaller than a page scrolls it
+	# instead of letting the menu run off the edge.
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	outer.add_child(_scroll)
+	_scroll.add_child(_tabs)
 	spawn = SpawnPanel.new()
 	spawn.name = "Items"
 	spawn.setup(a)
@@ -70,22 +93,32 @@ func setup(a: GameAuthority, c: GameClock) -> void:
 	visible = false
 
 
+## A wrapped note whose width follows the screen (`_fit`).
+func _wide_label(text: String = "") -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(TEXT_W, 0)
+	_wide.append(l)
+	return l
+
+
 func _page(title: String, note: String) -> VBoxContainer:
 	var p := VBoxContainer.new()
 	p.name = title
 	p.add_theme_constant_override("separation", 8)
-	var l := Label.new()
-	l.text = note
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(860, 0)
+	var l := _wide_label(note)
 	l.modulate = Color(1, 1, 1, 0.75)
 	p.add_child(l)
 	return p
 
 
-func _row(parent: Control, caption: String) -> HBoxContainer:
-	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 8)
+## A caption and its buttons; the buttons wrap onto the next line when the
+## screen is narrower than the row.
+func _row(parent: Control, caption: String) -> HFlowContainer:
+	var r := HFlowContainer.new()
+	r.add_theme_constant_override("h_separation", 8)
+	r.add_theme_constant_override("v_separation", 6)
 	var l := Label.new()
 	l.text = caption
 	l.custom_minimum_size = Vector2(120, 0)
@@ -131,9 +164,7 @@ func _weather_page() -> VBoxContainer:
 		+ "Season jumps move the clock forward to the first day of that season at the same time of day, "
 		+ "so like any skip, everything cures for those days (it can take a moment) and your meters run "
 		+ "through up to 48 hours of it: tick Freeze meters on the Items page first.")
-	_weather_now = Label.new()
-	_weather_now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_weather_now.custom_minimum_size = Vector2(860, 0)
+	_weather_now = _wide_label()
 	p.add_child(_weather_now)
 	var r1 := _row(p, "Weather")
 	_weather_buttons[""] = _button(r1, "Natural", set_weather.bind(""))
@@ -258,20 +289,15 @@ func _jimbo_row(p: VBoxContainer) -> void:
 		_jimbo_refresh())
 	r.add_child(_jimbo)
 	_block_toggle(r)   # the Block prank sits beside it (Kyle, 2026-12-24)
-	var l := Label.new()
+	var l := _wide_label()
 	l.text = "When it's on, anyone with \"jimbo\" in their player name (any capitals) %s. " % Jimbo.effects_text() \
 		+ "It never takes items or health away by itself. In co-op only the host can switch it, and it counts for everyone. " \
 		+ "It isn't saved: every world starts with it off."
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(860, 0)
 	l.modulate = Color(1, 1, 1, 0.75)
 	p.add_child(l)
 	_jimbo_who = Label.new()
 	p.add_child(_jimbo_who)
-	var bl := Label.new()
-	bl.text = "Calm Seas: when on, the sea gets rough for some players. Any player can switch it, the last change wins; not saved."
-	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bl.custom_minimum_size = Vector2(860, 0)
+	var bl := _wide_label("Calm Seas: when on, the sea gets rough for some players. Any player can switch it, the last change wins; not saved.")
 	bl.modulate = Color(1, 1, 1, 0.75)
 	p.add_child(bl)
 	_block_who = Label.new()
@@ -281,7 +307,7 @@ func _jimbo_row(p: VBoxContainer) -> void:
 ## The Block prank (Kyle, 2026-12-24, a friendly joke): off by default, the
 ## host's switch in co-op, not saved.
 # PRANK: remove before release (Kyle, 2026-12-24): this toggle, _block / _block_who, their refresh in _jimbo_refresh and the "Calm Seas" label
-func _block_toggle(r: HBoxContainer) -> void:
+func _block_toggle(r: Control) -> void:
 	_block = CheckButton.new()
 	_block.text = "Calm Seas (a playtest joke, off by default)"   # PRANK: remove before release (Kyle, 2026-12-24); the Block lightning prank, named for the sea as a joke
 	_block.focus_mode = Control.FOCUS_NONE
@@ -345,6 +371,21 @@ func _update_status() -> void:
 func _process(_delta: float) -> void:
 	if visible:
 		_update_status()
+		if _settle > 0:
+			_settle -= 1
+			var n := _tabs.get_tab_count()
+			if _cycle_from >= 0:
+				# First open: a page on a hidden tab never lays out, so its wrapped
+				# rows would report too little height and the menu would grow when
+				# the tab was first shown; show each page once, unseen.
+				var step := SETTLE_FRAMES + n - _settle - 1
+				if step < n:
+					_tabs.current_tab = step
+				elif _settle == 0:
+					_tabs.current_tab = _cycle_from
+					_cycle_from = -1
+					modulate.a = 1.0
+			_fit()
 
 
 func open() -> void:
@@ -358,11 +399,44 @@ func open() -> void:
 		_god.set_pressed_no_signal(GodMode.shown_on(authority, pid))
 	_update_status()
 	visible = true
-	# Never smaller than when it last opened, so it opens in the same place.
-	_open_size = _open_size.max(get_combined_minimum_size())
-	size = _open_size
-	position = ((get_viewport_rect().size - size) * 0.5).round()
+	if not get_viewport().size_changed.is_connected(_refit):
+		get_viewport().size_changed.connect(_refit)   # a resized window re-fits the open menu
+	_fit()
+	# A wrapped row's height depends on the width it gets, and settles only over
+	# the first few layouts, so fit again for a few frames.
+	_settle = SETTLE_FRAMES
+	if _cycle_from < 0 and not _cycled:
+		_cycled = true
+		_cycle_from = _tabs.current_tab
+		_settle += _tabs.get_tab_count()
+		modulate.a = 0.0
+
+
+func _refit() -> void:
+	if visible:
+		_fit()
+
+
+## Size and place the menu: as big as its pages need, never bigger than the
+## screen (the pages scroll when it is smaller), and never smaller than when it
+## last opened, so it opens in the same place.
+func _fit() -> void:
+	var screen := get_viewport_rect().size
+	var note_w := clampf(screen.x * SCREEN_FILL - 64.0, 280.0, TEXT_W)
+	for l in _wide:
+		l.custom_minimum_size = Vector2(note_w, 0)
+	var chrome := Vector2(0.0, _title.get_combined_minimum_size().y + _status.get_combined_minimum_size().y + 12.0)
+	chrome += get_theme_stylebox("panel").get_minimum_size()
+	chrome += Vector2(_scroll.get_v_scroll_bar().get_combined_minimum_size().x, _scroll.get_h_scroll_bar().get_combined_minimum_size().y)
+	_open_size = _open_size.max(_tabs.get_combined_minimum_size() + chrome)
+	size = _open_size.min((screen * SCREEN_FILL).floor())
+	position = ((screen - size) * 0.5).round().max(Vector2.ZERO)
 
 
 func close() -> void:
+	if _cycle_from >= 0:   # closed while the first-open pass was still running
+		_tabs.current_tab = _cycle_from
+		_cycle_from = -1
+		modulate.a = 1.0
+	_settle = 0
 	visible = false

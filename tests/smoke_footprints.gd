@@ -84,7 +84,7 @@ static func _sand(t, a: GameAuthority, w: VoxelWorld, b: Vector3i) -> void:
 	t.check(views.drawn() == 0, "and none are drawn from far off")
 	views.queue_free()
 	# Fading forgets them, oldest first.
-	a.clock.hours += 30.0
+	a.clock.hours += Footprints.max_life_h()
 	t.check(Footprints.reading(a, b) == "", "a day later the sand is smooth")
 	_step(a, "hare", b, 2)
 	a.clock.hours += 10.0

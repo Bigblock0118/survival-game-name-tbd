@@ -1135,7 +1135,7 @@ static func auto(name: String) -> String:
 			for rid in GameData.recipes():
 				var r := GameData.recipe(rid)
 				var k: String = r.get("tool", "")
-				if done.has(k):
+				if done.has(k) or StoneStriking.is_struck(rid):
 					continue
 				done[k] = true
 				lines.append("  •  %s: %s" % [KIND_NAMES.get(k, k), _surface_line(r)])
@@ -1262,7 +1262,7 @@ static func auto(name: String) -> String:
 			for st in fa["stages"]:
 				lines.append("  •  [b]%s[/b] after %d h awake: %s" % [st["name"], int(st["above"]), _effects(st, "a warning")])
 			lines.append("  •  At [b]%d h[/b] you collapse and fall asleep where you stand." % int(fa["collapse_hours"]))
-			lines.append("Sleep needs at least %d h awake and a body temperature of at least %s. [b]%d h[/b] asleep on the bare ground clear all your exhaustion, however much you have; a better bed clears it sooner. A shorter sleep clears its share, never less than %d h of exhaustion for each of those hours. You wake when rested, or when you get too cold (below %s). While every player sleeps, time runs [b]x%d[/b]." % [
+			lines.append("Sleep needs at least %d h awake and a body temperature of at least %s. [b]%d h[/b] asleep on the bare ground clear all your exhaustion, however much you have; a better bed clears it sooner. A shorter sleep clears its share, never less than %d h of exhaustion for each of those hours. Rested, you can sleep on as long as you like and get up with Z; you wake by yourself only when you get too cold (below %s) or are parched or starving. While every player sleeps, time runs [b]x%d[/b]." % [
 				int(fa["min_to_sleep"]), Units.temp(float(fa["sleep_min_core_c"])), int(fa["full_rest_hours"]), int(ceilf(float(fa["full_rest_floor_h"]) / float(fa["full_rest_hours"]))),
 				Units.temp(float(fa["wake_below_core_c"])), int(fa["sleep_time_scale"])])
 		"respawn":
@@ -1576,9 +1576,14 @@ static func _recipe_text(rid: String, full := true) -> String:
 				sl[sl.size() - 1] += " Needs a burning fire or embers beside the workpiece."
 			if bool(sg.get("optional", false)):
 				sl[sl.size() - 1] += " Optional: skipped if you have none%s." % (", and it raises the quality (to %s)" % Percent.of(float(sg["glue"])) if sg.has("glue") else "")
-		lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
-			"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
-	lines.append("[b]Surfaces:[/b] " + _surface_line(r))
+		if StoneStriking.is_struck(rid):
+			lines.append("[b]Method:[/b] hold the cobble in your hand, aim at solid rock or a boulder and hold the left mouse button: %d blows of about %.1f s each. Nothing is laid down and there is no list to choose from. A soft cobble crumbles instead." % [
+				int(ss[0]["hits"]), float(ss[0]["seconds"])])
+		else:
+			lines.append("[b]Method:[/b] hold the left mouse button on the workpiece, %s. See %s.\n%s" % [
+				"one step after another" if ss.size() > 1 else "in one step", link("entry:timed_jobs"), "\n".join(sl)])
+	if not StoneStriking.is_struck(rid):
+		lines.append("[b]Surfaces:[/b] " + _surface_line(r))
 	var q_from := "the material's own quality, the surface, your tool's quality"
 	if r["kind"] == "repair":
 		q_from = "the tool's quality before, less %d%%" % roundi(100.0 * float(r["quality_loss"]))
