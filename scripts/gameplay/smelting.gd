@@ -362,6 +362,8 @@ static func target_c(a: GameAuthority, e: Dictionary) -> float:
 		t += float(c["blast_c"]) * Furnace.blast_mult(e)
 		if PotBellows.hot(a, e):
 			t += PotBellows.hot_c()   # pot bellows blow hotter than a hand bellows (Block, question 3972)
+		if Machines.iron_fan_blowing(a, e):
+			t += float(Machines.cfg("fan").get("iron_c", 80.0))   # the iron fan hotter still (Block, 2026-12-27)
 	return t
 
 

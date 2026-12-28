@@ -35,7 +35,15 @@ extends RefCounted
 ##   does (`Smelting.blasting`), topped up to keep_h ahead, so a furnace
 ##   holds its heat with no one at the bellows. It takes nothing in, asks for
 ##   power only while that fire burns (`lit`, read in its step), and takes
-##   its power from the ends of its cam shaft, across the way it blows.
+##   its power from the ends of its cam shaft, across the way it blows;
+## - the wooden fan (Block, question 99805 (b), 2026-12-27: cranked by hand
+##   or belted to a mill shaft so no one has to crank): a drum of vanes on an
+##   axle blowing through a spout into the fire in front of it, a blast as
+##   hot as pot bellows'. Belted to the mill it works as the bellows do;
+##   holding E cranks it by hand (`crank`). The iron fan (asked for by
+##   Block, 2026-12-27: "make metal blower as well") is the same kind with a
+##   riveted iron case: its blast runs iron_c hotter still (`iron_fan`,
+##   Smelting.target_c).
 ## A machine takes its power from a shaft, gear box, pulley or mill beside
 ## it (`ports`), asks for up to its kind's max_w while it has work, stalls
 ## below min_w, and does a batch whenever kj_per_kg of work a kilogram of
@@ -51,7 +59,8 @@ extends RefCounted
 ## Host only; clients draw the replicated entity.
 
 const TYPE := "machine"
-const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer"}
+const ITEMS := {"stamp_mill": "stamp_mill", "threshing_drum": "thresher", "rope_walk_jack": "rope_walk", "saw_mill": "saw", "mill_bellows": "bellows", "trip_hammer": "trip_hammer", "fan_blower": "fan", "iron_fan": "fan"}
+const BLOWERS := ["bellows", "fan"]   # kinds that blow into the fire in front of them
 
 
 static func cfg(kind := "") -> Dictionary:
@@ -68,7 +77,7 @@ static func is_machine(e: Dictionary) -> bool:
 
 
 static func kind_name(kind: String) -> String:
-	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer"}.get(kind, "Machine")
+	return {"stamp_mill": "Stamp mill", "thresher": "Threshing drum", "rope_walk": "Rope-making frame", "saw": "Saw mill", "bellows": "Mill bellows", "trip_hammer": "Trip hammer", "fan": "Wooden fan"}.get(kind, "Machine")
 
 
 static func loaded(e: Dictionary) -> int:
@@ -80,7 +89,7 @@ static func loaded(e: Dictionary) -> int:
 ## shaft (across the way they blow).
 static func ports(e: Dictionary) -> Array:
 	var kind := str(e.get("kind", ""))
-	if kind != "rope_walk" and kind != "bellows":
+	if kind != "rope_walk" and not kind in BLOWERS:
 		return DriveTrain.DIRS
 	var w := walk_dir(e)
 	var out := []
@@ -102,8 +111,8 @@ static func walk_dir(e: Dictionary) -> Vector2i:
 ## [min_w, max_w] the machine asks for: its kind's numbers while it has a
 ## batch it can do, nothing when idle (thrown out of gear).
 static func demand(e: Dictionary) -> Array:
-	if str(e.get("kind", "")) == "bellows" and bool(e.get("lit", false)):
-		var bc := cfg("bellows")
+	if str(e.get("kind", "")) in BLOWERS and bool(e.get("lit", false)):
+		var bc := cfg(str(e["kind"]))
 		return [float(bc.get("min_w", 20.0)), float(bc.get("max_w", 250.0))]
 	if batch(e).is_empty():
 		return [0.0, 0.0]
@@ -260,8 +269,13 @@ static func batch(e: Dictionary) -> Dictionary:
 static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool:
 	if hours <= 0.0:
 		return false
-	if str(e.get("kind", "")) == "bellows":
+	if str(e.get("kind", "")) in BLOWERS:
 		return _blow(a, id, e, hours)
+	if str(e.get("kind", "")) == "trip_hammer" and Bloomery.is_iron(e.get("load", {})) and Forge.blown_near(a, e["pos"], float(Forge.cfg()["trip_m"])).is_empty():
+		if float(e.get("w", 0.0)) != 0.0:
+			e["w"] = 0.0
+			return true
+		return false   # iron is drawn only hot from a blown forge beside it (question 99807)
 	Mortars.step_food(a, e, hours, a.clock.hours)   # grain waiting keeps spoiling
 	if batch(e).is_empty():
 		if float(e.get("w", 0.0)) != 0.0:
@@ -299,7 +313,8 @@ static func step(a: GameAuthority, id: int, e: Dictionary, hours: float) -> bool
 static func drawn(st: Dictionary, item_id: String) -> Dictionary:
 	var mp := ColdWork.metal_part(st)
 	var mat := str(mp.get("material", "copper"))
-	var out := Quality.make_stack(item_id, 1, [{"material": "copper" if mat == "" else mat, "condition": "work_hardened", "q": clampf(float(st.get("q", 1.0)), 1.0, 100.0)}])
+	var cond := "annealed" if mat == "wrought_iron" else "work_hardened"   # iron is drawn hot (question 99807), copper cold
+	var out := Quality.make_stack(item_id, 1, [{"material": "copper" if mat == "" else mat, "condition": cond, "q": clampf(float(st.get("q", 1.0)), 1.0, 100.0)}])
 	if st.has("tin"):
 		out["tin"] = st["tin"]   # drawn bronze keeps its tin share (question 3467)
 	return out
@@ -347,9 +362,13 @@ static func _blow(a: GameAuthority, id: int, e: Dictionary, hours: float) -> boo
 	shown = shown or (w > 0.0) != (old > 0.0) or absf(w - old) > float(Mills.cfg().get("redraw_share", 0.2)) * maxf(old, 1.0)
 	if joules > 0.0 or w > 0.0:
 		var now := a.clock.hours
-		var until := now + float(cfg("bellows").get("keep_h", 0.32))
+		var until := now + float(cfg(str(e["kind"])).get("keep_h", 0.32))
 		if float(f.get("blast_until", 0.0)) < until - 0.01:
 			f["blast_until"] = until
+			if str(e["kind"]) == "fan":
+				f["hot_until"] = until   # the fan blows as hot as pot bellows (PotBellows.hot)
+				if is_iron_fan(e):
+					f["fan_until"] = until   # the iron fan hotter still (Smelting.target_c)
 			a.entities.changed(int(f["id"]))
 	return shown
 
@@ -503,13 +522,13 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		return a._fail(pid, "There's something there already.")
 	var look: Vector3 = pos - (a.players[pid]["pos"] as Vector3)
 	var yaw := atan2(look.x, look.z)
-	if kind == "bellows":
+	if kind in BLOWERS:
 		yaw = _face_fire(a, pos, look)
 		if is_nan(yaw):
-			return a._fail(pid, "Set the bellows down beside a fire or furnace: the nozzles blow into the block in front of them.")
+			return a._fail(pid, "Set the %s down beside a fire or furnace: it blows into the block in front of it." % kind_name(kind).to_lower())
 	var e := {"type": TYPE, "kind": kind, "pos": pos, "yaw": yaw, "load": {}, "mid": {}, "work": 0.0, "done": [], "w": 0.0}
-	if kind == "bellows":
-		e["axis"] = "x" if absf(sin(yaw)) < 0.5 else "z"   # the cam shaft runs across the way they blow
+	if kind in BLOWERS:
+		e["axis"] = "x" if absf(sin(yaw)) < 0.5 else "z"   # the cam shaft (the fan's axle) runs across the way they blow
 		e["lit"] = false
 	elif kind != "rope_walk":
 		e["axis"] = DriveTrain.choose_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it
@@ -528,6 +547,10 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 	var line := "You set the %s down." % kind_name(kind).to_lower()
 	if kind == "bellows":
 		line = "You set the bellows down with their nozzles to the fire."
+	if kind == "fan" and is_iron_fan(e):
+		line = "You set the iron fan down with its spout to the fire. Hold E to crank it, or belt it to a mill shaft so it turns by itself."
+	elif kind == "fan":
+		line = "You set the fan down with its spout to the fire. Hold E to crank it, or belt it to a mill shaft so it turns by itself."
 	if kind == "rope_walk":
 		line = "You set the frame at the head of a %s walk: it lays %d at a time." % [Units.length(float(e["walk"]), 0), lays_at_once(float(e["walk"]))]
 	a.feedback.emit(pid, line + (" It's in gear with the mill's drive." if linked else " Join it to a mill with a shaft, gear box or belt."))
@@ -589,6 +612,8 @@ static func add(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: String
 	var item: String = st["item"]
 	if not accepts(kind, item):
 		return a._fail(pid, takes_line(kind))
+	if kind == "trip_hammer" and Bloomery.is_iron(st) and Forge.blown_near(a, e["pos"], float(Forge.cfg()["trip_m"])).is_empty():
+		return a._fail(pid, "Iron goes under the trip hammer only hot: keep a forge hearth burning with a blower going right beside it.")   # question 99807
 	var load: Dictionary = e["load"]
 	if not load.is_empty() and (load["item"] != item or not Inventory.same_kind(load, st)):
 		return a._fail(pid, "Let the %s finish first, or take it out (E)." % ItemDefs.item_name(load["item"]).to_lower())
@@ -657,14 +682,16 @@ static func aabb_of(e: Dictionary) -> AABB:
 static func describe(e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var kind := str(e.get("kind", ""))
-	out.append(kind_name(kind))
+	out.append("Iron fan" if is_iron_fan(e) else kind_name(kind))
 	var w := float(e.get("w", 0.0))
 	out.append("working, %s reaching it" % Units.power(w) if w > 0.0 else "still: no power reaching it")
-	if kind == "bellows":
+	if kind in BLOWERS:
 		if w > 0.0:
 			out[1] = "blowing, %s reaching it" % Units.power(w)
 		elif not bool(e.get("lit", false)):
 			out[1] = "still: no fire burning in front of it"
+		elif kind == "fan":
+			out[1] = "still: hold E to crank it, or belt it to a mill shaft"
 		return out
 	if kind == "rope_walk":
 		out.append("%s walk, %d at a time" % [Units.length(float(e.get("walk", 0.0)), 0), lays_at_once(float(e.get("walk", 0.0)))])
@@ -688,6 +715,8 @@ static func system_hooks() -> Dictionary:
 			"take_up": true,
 			"takes": true,
 			"step": step,
+			"take_up_if": take_up_if,
+			"hold_e": crank,
 			"use_on": _use_on,
 			"hint": PowerHints.fill_machine,
 			"mesh": DriveViews.mesh_for,
@@ -697,6 +726,50 @@ static func system_hooks() -> Dictionary:
 		"place_item": [is_machine_item, set_down],
 		"views": [DriveViews],
 	}
+
+
+## True for a fan with a riveted iron case (its stack is an iron_fan).
+static func is_iron_fan(e: Dictionary) -> bool:
+	return str((e.get("stack", {}) as Dictionary).get("item", "")) == "iron_fan"
+
+
+## True while an iron fan keeps the fire `f` blasting (`a` may be null: no).
+static func iron_fan_blowing(a: GameAuthority, f: Dictionary) -> bool:
+	return a != null and a.clock != null and float(f.get("fan_until", 0.0)) > a.clock.hours
+
+
+## Hold E picks a machine up, except a wooden fan with a fire burning in
+## front of it: holding E cranks it then (`crank`).
+static func take_up_if(e: Dictionary) -> bool:
+	return not (str(e.get("kind", "")) == "fan" and bool(e.get("lit", false)))
+
+
+## One turn of the fan's crank by hand (Block, question 99805 (b)): keeps the
+## fire in front blasting, as hot as pot bellows, hand_keep_h ahead.
+static func crank(a: GameAuthority, pid: int, id: int, e: Dictionary) -> Dictionary:
+	if str(e.get("kind", "")) != "fan":
+		return a._fail(pid, "")
+	if not a._in_reach(pid, a._closest_on(pid, aabb_of(e))):
+		return a._fail(pid, "Too far away.")
+	var f := fire_in_front(a, e)
+	var lit := not f.is_empty() and str(f["stage"]) in ["kindling", "fuel", "embers"]
+	if lit != bool(e.get("lit", false)):
+		e["lit"] = lit
+		a.entities.changed(id)
+	if not lit:
+		return a._fail(pid, "There's nothing burning in front of the spout to blow on. Hold E to pick the fan up.")
+	if not a._rate_ok(pid, PotBellows.stroke_s() * 0.8):
+		return {"ok": false, "reason": "rate"}
+	var until := a.clock.hours + float(cfg("fan").get("hand_keep_h", 0.02))
+	var first := not PotBellows.hot(a, f)
+	f["blast_until"] = maxf(float(f.get("blast_until", 0.0)), until)
+	f["hot_until"] = maxf(float(f.get("hot_until", 0.0)), until)
+	if is_iron_fan(e):
+		f["fan_until"] = maxf(float(f.get("fan_until", 0.0)), until)
+	a.entities.changed(int(f["id"]))
+	if first:
+		a.feedback.emit(pid, "You turn the crank and the fan hums: a steady blast roars through the spout and the coals go white.")
+	return {"ok": true, "action": "crank_fan", "id": id, "fire": int(f["id"])}
 
 
 ## Something right-clicked onto a machine: work into it.

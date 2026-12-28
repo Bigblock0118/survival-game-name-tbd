@@ -832,6 +832,8 @@ func _debug_action(what: String) -> void:
 			player.flying = true
 			_jump_far(DebugMenu.band_spot(what, player.position.x), "Crossing to %s" % DebugMenu.BAND_JUMPS[what][1], true)
 			hud.message("In %s, %s from the start, flying (V to land)." % [DebugMenu.BAND_JUMPS[what][1], Units.length(absf(player.position.z - WorldGenerator.TILT_SOUTH * 0.5), 0)], 8.0)
+		"fog_on", "fog_off":
+			lighting.fog_wanted = what == "fog_on"   # F6 Fog switch (Kyle, 2026-12-26)
 		"coop":
 			_open_coop()
 

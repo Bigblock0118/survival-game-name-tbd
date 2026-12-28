@@ -13,6 +13,7 @@
 		"iron_bloom": {"name": "Iron bloom", "category": "part", "stage": "refined", "weight": 0.75, "stack": 4,
 			"_about": "A lump of spongy iron soaked with slag, pulled glowing from the bloomery (Bloomery; Block, question 98704 (a)). Iron never melts in a bloomery: it gathers at the bottom as a bloom. Beaten hot on an anvil stone over three heats it squeezes out its slag and closes up into one iron bar (recipe consolidate_bloom); it keeps cold, so the beating can wait.",
 			"parts": [{"role": "metal_stock", "weight": 1.0, "default": "wrought_iron", "default_condition": "cast"}],
+			"draws_into": {"item": "copper_bar", "count": 1, "takes": 1},
 			"look": {"shape": "rock", "color": [0.36, 0.33, 0.32]}}
 	}
 }
