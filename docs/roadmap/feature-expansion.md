@@ -56,7 +56,7 @@ Extend the existing spoilage-and-preservation, farming-and-husbandry, and M5 cel
 - Connect threshing, winnowing, milling, flour, dough and baking into a coherent grain-to-food chain.
   Threshing floors, the saddle quern and the mills are on main; **decided by Block (2026-12-22, question 2213 (a)):** a clay bread oven and sourdough bread come first (first draft on main, pull request 496).
 - Continue planned dairy and cheese work and the existing smoking, drying, boiling and spoilage systems.
-  Milk souring, curds and cheese are a first draft on main (pull request 446, `docs/design/dairy.md`); salting young cheese before it hardens is decided and not built (question 2052).
+  Milk souring, curds and cheese are a first draft on main (pull request 446, `docs/design/dairy.md`); salting young cheese before it hardens is a first draft on main (pull request 610, question 2052).
 - Make storage conditions matter through a small number of understandable container or room properties (coolness, dryness, exposure and cleanliness), not per-item environmental simulation.
 - Add further preservation methods only when their ingredients, vessels and outputs connect to existing systems; soaking vessels are already suggested under later ages.
 - Avoid duplicating cellars, smokehouses, food cleanliness or preservation features already in the roadmap.
