@@ -97,10 +97,12 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 
 1. **Grindstone:** hand-cranked or treadle stone-age wheel and the powered copper one; hands-on sharpening (art preview first).
    **Decided:** the art (previews/automation/grindstone_v1.png): "grindsone good" (Block, 2026-12-28).
-   Partly built on a local branch stacked on pull request 1019 (`docs/design/grindstones.md`, smoke step `smoke_grindstone`); its pull request opens once 1019 merges; tuning numbers are questions in its own questions file.
+   First draft on branch `claude/project-thread-vi83i7` (`docs/design/grindstones.md`, smoke step `smoke_grindstone`); its pull request opens once pull request 1098 (how machines join the drive) merges; tuning numbers are questions in its own questions file.
 2. **Big water mill (the bronze age's big build):** a dam feeds a large overshot wheel that runs the saw, the powered winch and the grindstone (asked for by Block, 2026-12-28, as one of five landmark builds across the ages; moved up to right after the grindstone).
    It takes the overshot wheel, on the bronze tier and fed from a dam's spill (question 1474 (b)), and the powered winch, the hoist's drum with its top lever and pull cord (question 101914), into one slice, since the mill needs both; the saw and the grindstone are already built.
    It runs on the drive pieces already on main; bronze shafts come in the drive tiers slice.
+   **Decided: it waits for part-by-part building** (Block, 2026-12-28, on a card: "Wait for part-by-part building"), the shared way big things such as racks, boats and mills are put up part by part on the spot (`hands-on-crafting.md`, step 5, pull request 1091); the slices below don't wait for it.
+   Partly built: the overshot wheel, its wheelhouse, flume and spill gate, and the powered winch, set down whole; kept off `main` as a patch until part-by-part building lands, its art agreed by Block ("looks good", 2026-12-28).
 3. **Drive tiers and greasing:** lower friction for copper pieces, bronze and iron shafts, gear boxes, clutches and pulleys, the heavy machines' tier needs, and tallow or linseed greasing of a run.
 4. **Edge runner mill:** bark to tan liquor, linseed oil into a catch pot, clay and grog into fireclay from its own slots (the first multi-input machine and its slot filtering).
 5. **Lathe:** the pole lathe (copper) and the powered lathe (bronze).
@@ -126,4 +128,4 @@ Block answered every question of this plan on cards (2026-12-28); what each answ
 - Every question (100801 to 100807, `docs/questions/q100800-automation.md`) answered by Block on cards (2026-12-28).
 - Step 1 (moving things): hoppers, chutes, the sorting gate, machine outlets, the belt conveyor and the bucket elevator, first draft on main (pull request 1008; `docs/design/chutes.md`, smoke step `smoke_chutes`), with their field guide page.
 - Step 2 (drive parts): crown gears, upright shafts, the flywheel, the full-bin trip, the leather drive belt and the treadwheel, first draft on main (pull request 1019; `docs/design/drive-parts.md`, smoke step `smoke_drive_parts`), with their field guide page.
-- Step 3 designed (Block, questions 101906 to 101923); not started; it comes as the slices above, each its own pull request with art previews first. The horse whim waits for draft animals.
+- Step 3 designed (Block, questions 101906 to 101923); it comes as the slices above, each its own pull request with art previews first: the grindstone is first, the big water mill waits for part-by-part building, and the horse whim waits for draft animals.
