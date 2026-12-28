@@ -131,6 +131,8 @@ func _exit_tree() -> void:
 ## Make the regions round `at` now, behind the loading screen or the load
 ## (WorldStart.ready_regions).
 func _ready_regions(at: Vector3) -> void:
+	if net != null:
+		net.long_step_ahead()   # online, the links wait out the long frame this is (NetSession; Kyle, pull request 1029)
 	WorldStart.ready_regions(world, at)
 
 
@@ -748,6 +750,8 @@ func bug_context() -> Dictionary:
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
 func _debug_action(what: String) -> void:
+	if what.begins_with("to_"):
+		net.long_step_ahead()   # an F6 jump can make far land in one frame: co-op waits for it (NetSession)
 	match what:
 		"help":
 			hud.toggle_help()

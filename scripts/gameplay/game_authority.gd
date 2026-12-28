@@ -1163,6 +1163,11 @@ func request_board(pid: int, on: bool) -> Dictionary:
 	return Canoes.board(self, pid, on)
 
 
+## Step out of a treadwheel (Space; Treadwheels.tread). E steps in.
+func request_tread(pid: int, on: bool) -> Dictionary:
+	return Treadwheels.tread(self, pid, on)
+
+
 ## The seated player turned their canoe to `yaw` (Canoes.steer).
 ## A crew member in a boat started or stopped paddling (Canoes.paddle; Kyle, 2026-12-24).
 func request_paddle(pid: int, on: bool) -> Dictionary:
@@ -1228,6 +1233,12 @@ func request_hand_work(pid: int) -> Dictionary:
 
 func request_hand_take_apart(pid: int) -> Dictionary:
 	return HandAssembly.take_apart(self, pid)
+
+
+## Mend a worn or carried garment with an awl, thread and matching patch (Mending).
+## Empty `addr` picks the most worn mendable garment.
+func request_mend(pid: int, addr := "") -> Dictionary:
+	return Mending.mend(self, pid, addr)
 
 
 ## Debug only (F6 spawn panel): add a ready-made stack; whatever doesn't fit
