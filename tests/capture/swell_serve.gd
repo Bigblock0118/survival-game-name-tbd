@@ -150,6 +150,12 @@ func _run() -> void:
 				_say(dir, "bad", "cmd.json does not parse")
 				continue
 			notes.clear()
+			if got.has("size"):   # [wide, high] of the picture
+				var sz := Vector2i(int(got["size"][0]), int(got["size"][1]))
+				root.size = sz / 2
+				root.content_scale_size = sz
+				await process_frame
+				notes.append("picture %s" % root.get_texture().get_size())
 			if got.has("map"):
 				_map(got["map"], dir)
 			for sh2: Dictionary in got.get("shots", []):
@@ -158,6 +164,12 @@ func _run() -> void:
 				stills_dir = "" if bool(sh2.get("record", false)) else out_dir
 				await _film(sh2)
 			_say(dir, "done_" + str(got.get("id", "x")), "\n".join(notes))
+			if bool(got.get("restart", false)):   # start again with the script as it is on disk now
+				var again := OS.get_cmdline_args()
+				again.append("--")
+				again.append_array(OS.get_cmdline_user_args())
+				print("RESTART ", again, " pid ", OS.create_process(OS.get_executable_path(), again))
+				break
 			if bool(got.get("quit", false)):
 				break
 			idle = Time.get_ticks_msec()
@@ -318,7 +330,7 @@ func _stills(name: String, sh: Dictionary, eyes: Array, looks: Array, fov: float
 		await RenderingServer.frame_post_draw
 		var f := stills_dir.path_join("%s_%d.jpg" % [name, int(part * 100.0)])
 		var im := root.get_texture().get_image()
-		im.resize(960, 540, Image.INTERPOLATE_LANCZOS)
+		im.resize(im.get_width() / 2, im.get_height() / 2, Image.INTERPOLATE_LANCZOS)
 		im.save_jpg(f, 0.88)
 		notes.append("%s part %.2f tide %.2f waves %.2f eye %s fps %d" % [name, part, main.world.tide_m, float(SeaWaves.state(main.world, eyes[0].x, eyes[0].z, main.clock.hours)["total"]), eyes[0], Engine.get_frames_per_second()])
 	cover.visible = true
