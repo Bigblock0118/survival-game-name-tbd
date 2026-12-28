@@ -1706,9 +1706,11 @@ func _column_data(i: int) -> void:
 					break
 	# The sea near this chunk column (Basins.seas_for; empty inland).
 	var seas := PackedVector4Array()
+	var seas_all := PackedVector4Array()   # the same with its shoals' banks and reefs
 	var deltas := PackedVector4Array()   # the big rivers' muddy mouths near it (Deltas)
 	if not strip:
-		seas = Basins.seas_for(crect, sd, Basins.SEA_COAST, _net_isles)
+		seas_all = Basins.seas_for(crect, sd, Basins.SEA_COAST, _net_isles)
+		seas = Basins.without_banks(seas_all)
 		if not seas.is_empty():
 			deltas = Deltas.near(_net_chan.get(reg, []), crect)
 	# The volcanic field of this column's geology region (a chunk column never
@@ -2135,11 +2137,11 @@ func _column_data(i: int) -> void:
 						if -sdist > SEA_HOLE_FROM:
 							sdeep += SEA_HOLE * smoothstep(0.05, 0.45, bedn.get_noise_2d(x * 0.04 + 300.0, z * 0.04)) * smoothstep(SEA_HOLE_FROM, SEA_HOLE_FULL, -sdist)
 						# A shoal's sandbank: a wade deep, bare at low tide (Kyle).
-						shoal = Basins.shoal_lift(seas, x + 0.5, z + 0.5)
+						shoal = Basins.shoal_lift(seas_all, x + 0.5, z + 0.5)
 						if shoal > 0.0:
 							sdeep = lerpf(sdeep, SHALLOW_DEPTH, shoal)
 						# A reef round the skerries: rock tops just under the sea.
-						reef = Basins.reef_lift(seas, x + 0.5, z + 0.5)
+						reef = Basins.reef_lift(seas_all, x + 0.5, z + 0.5)
 						if reef > 0.0:
 							sdeep = minf(sdeep, lerpf(sdeep, Basins.REEF_DEPTH, reef))
 						if Basins.rocky_isle(seas, x + 0.5, z + 0.5):

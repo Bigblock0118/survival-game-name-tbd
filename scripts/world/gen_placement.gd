@@ -786,7 +786,7 @@ static func _place_scatter(gen: WorldGenerator, n: Dictionary, trees: Array, r: 
 			continue
 		if where.begins_with("sea_"):
 			if sea_basins == null:
-				sea_basins = Basins.seas_for(Rect2(r), gen.seed)   # once for every sea species
+				sea_basins = Basins.without_banks(Basins.seas_for(Rect2(r), gen.seed))   # once for every sea species
 				if not (sea_basins as PackedVector4Array).is_empty():
 					@warning_ignore("integer_division")
 					out_ms.resize((r.size.x / 2 + 1) * (r.size.y / 2 + 1))

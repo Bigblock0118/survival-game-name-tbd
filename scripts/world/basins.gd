@@ -362,9 +362,11 @@ static func sea_dist(seas: PackedVector4Array, x: float, z: float, s: int, with_
 	for c in seas:
 		if c.w <= 0.0:
 			continue
-		var d := isle_inside(c, x, z)
 		# (a skerry or stack joins the sea sharply: no beach of its own)
 		var k := ISLE_BLEND if c.w < SKERRY_W else minf(ISLE_BLEND, c.z * 0.3)
+		if c.z * (1.0 + ISLE_WOBBLE) - Vector2(x, z).distance_to(Vector2(c.x, c.y)) <= best - k:
+			continue   # too far off to change anything, whatever its shore's bays
+		var d := isle_inside(c, x, z)
 		var h := clampf(0.5 + 0.5 * (d - best) / k, 0.0, 1.0)
 		best = lerpf(best, d, h) + k * h * (1.0 - h)
 	return best
@@ -628,11 +630,21 @@ static func _skerries_of(b: Vector2i, s: int) -> PackedVector4Array:
 	return out
 
 
+## `seas` without the shoals' banks and the reefs (w below 0), which have no
+## part in where the shore lies: what sea_dist, isle_rise and rocky_isle need.
+static func without_banks(seas: PackedVector4Array) -> PackedVector4Array:
+	var out := PackedVector4Array()
+	for c in seas:
+		if c.w >= 0.0:
+			out.append(c)
+	return out
+
+
 ## Is (x, z) on bare rock out at sea: a skerry or a sea stack, a little past
 ## its shore too (no beach round them). Static.
 static func rocky_isle(seas: PackedVector4Array, x: float, z: float) -> bool:
 	for c in seas:
-		if c.w >= SKERRY_W and isle_inside(c, x, z) > -6.0:
+		if c.w >= SKERRY_W and Vector2(x, z).distance_to(Vector2(c.x, c.y)) < c.z * (1.0 + ISLE_WOBBLE) + 6.0 and isle_inside(c, x, z) > -6.0:
 			return true
 	return false
 
@@ -681,7 +693,7 @@ static func island_at(seas: PackedVector4Array, x: float, z: float) -> Vector4:
 	var best := Vector4.ZERO
 	var most := 0.0
 	for c in seas:
-		if c.w <= 0.0:
+		if c.w <= 0.0 or Vector2(x, z).distance_to(Vector2(c.x, c.y)) >= c.z * (1.0 + ISLE_WOBBLE):
 			continue
 		var d := isle_inside(c, x, z)
 		if d > most:
@@ -698,7 +710,7 @@ static func island_at(seas: PackedVector4Array, x: float, z: float) -> Vector4:
 static func isle_rise(seas: PackedVector4Array, x: float, z: float) -> float:
 	var top := -1.0
 	for c in seas:
-		if c.w <= 0.0:
+		if c.w <= 0.0 or Vector2(x, z).distance_to(Vector2(c.x, c.y)) >= c.z * (1.0 + ISLE_WOBBLE):
 			continue
 		var d := isle_inside(c, x, z)
 		if d <= 0.0:
