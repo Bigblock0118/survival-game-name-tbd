@@ -1221,6 +1221,7 @@ static func form(id: String) -> Dictionary:
 
 static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 	var an: Dictionary = db["animals"]
+	WolfPacks.validate(an, errors)
 	var items: Dictionary = db["items"]
 	var carc: Dictionary = an.get("carcass", {})
 	var sl: Dictionary = an.get("salt_licks", {})

@@ -29,15 +29,13 @@
 		"sneak_speed": 0.34,
 		"sneak_eye_m": 1.15
 	},
-	"_groups_about": "Herds and packs (animal AI pass, first draft): a species with group [min, max] spawns that many together (max_near counts individuals). Members keep within herd_m of the lowest-id member, the leader, and wander around it; when the leader is gone the next one leads. When one bolts, its herd, its own kind within alarm_m and any other prey within mixed_alarm_m bolt too, away from the same threat, for senses scare_s. Wolf packs: one wolf at a time (the lunger, taking turns every turn_s) closes in to bite; the others circle the player at circle_m. When the pack's leader is beaten off, the whole pack leaves.",
+	"_groups_about": "Herds and packs (animal AI pass, first draft): a species with group [min, max] spawns that many together (max_near counts individuals). Members keep within herd_m of the lowest-id member, the leader, and wander around it; when the leader is gone the next one leads. When one bolts, its herd, its own kind within alarm_m and any other prey within mixed_alarm_m bolt too, away from the same threat, for senses scare_s. A wolf pack circles a player at circle_m (wolf_pack). When the pack's leader is beaten off, the whole pack leaves.",
 	"groups": {
 		"herd_m": 7.0,
 		"spread_m": 3.0,
 		"alarm_m": 25.0,
 		"mixed_alarm_m": 8.0,
-		"circle_m": 5.0,
-		"circle_turn_s": 20.0,
-		"turn_s": 5.0
+		"circle_m": 5.0
 	},
 	"_wounds_about": "Wounds (animal AI pass, first draft): a hit of at least min_dmg that doesn't kill makes the animal bleed bleed_per_dmg health per game hour for each point of damage, halving every clot_h game hours. It slows as it weakens (down to slow_mult at no health), and bleeding_mult more while it still bleeds (Block, 2026-12-18) and bolts for twice as long. A bleeding land animal leaves a blood drop every drop_m it moves while it bleeds at least drop_min (a blood entity that fades after fade_h game hours). At no health it drops dead where it is, a carcass to find.",
 	"wounds": {
@@ -6427,5 +6425,28 @@
 		"raised_m": 1.0,
 		"walk_chance": 0.25
 	},
-	"_shore_life_about": "Small life of the beaches and tide pools (asked for by Kyle, 2026-12-28; ShoreLife; first-draft numbers): the keys of sand_eel, stickleback, sand_goby and hermit_crab that other water species don't have. shore: spawns in the strip of sea out_m metres off the shore line (with pools only: in a tide pool), along_m metres along the shore from the player. pools: only or also in tide pools; other species never. hides: sand (after fleeing after_s seconds over sand it buries itself, and it sleeps buried) or shell (draws into its shell instead of fleeing), for for_s seconds. rest_m: how high over the bed a bottom species' middle lies (0.04 when left out). despawn_m and calm_m: its own spawn.despawn_m, and the distance from which it is stepped 10 times a second instead of every frame."
+	"_shore_life_about": "Small life of the beaches and tide pools (asked for by Kyle, 2026-12-28; ShoreLife; first-draft numbers): the keys of sand_eel, stickleback, sand_goby and hermit_crab that other water species don't have. shore: spawns in the strip of sea out_m metres off the shore line (with pools only: in a tide pool), along_m metres along the shore from the player. pools: only or also in tide pools; other species never. hides: sand (after fleeing after_s seconds over sand it buries itself, and it sleeps buried) or shell (draws into its shell instead of fleeing), for for_s seconds. rest_m: how high over the bed a bottom species' middle lies (0.04 when left out). despawn_m and calm_m: its own spawn.despawn_m, and the distance from which it is stepped 10 times a second instead of every frame.",
+	"_wolf_pack_about": "How wolves hunt a player (Kyle, 2026-12-28; WolfPacks; first draft, numbers open until a playtest). The pack makes one plan every plan_s seconds (real ones) and drops it when nobody has used it for forget_s. It follows at shadow_m for shadow_s, spreading out, then closes to groups circle_m round the player, one place behind their back; the ring turns after their back at ring_turn_dps degrees a second at most. Once all are within placed_m of their places, or after gather_s, the wolf the player looks at least and within strike_from_m of the ring rushes in, bites once and springs back back_m for back_s; the next goes gap_s later. A rush lasts strike_s at most and breaks off when the player turns to face it (faced_deg either side of where they look) unless it is within commit_m. After bold_s of circling without a bite it comes at a facing player too. A player under weak_health, asleep or moving at running_mps or more is easy prey: no waiting. switch_m: how much nearer another player must be for the pack to change to them; turn_on_m: anyone this near a wolf is its target. lope_m: further than this from its place it runs, else it trots. Half the pack beaten off or dead: the rest leave.",
+	"wolf_pack": {
+		"plan_s": 0.25,
+		"forget_s": 20.0,
+		"shadow_m": 16.0,
+		"shadow_s": 10.0,
+		"ring_turn_dps": 40.0,
+		"placed_m": 2.5,
+		"gather_s": 6.0,
+		"strike_from_m": 4.0,
+		"strike_s": 4.0,
+		"commit_m": 2.5,
+		"faced_deg": 50.0,
+		"bold_s": 15.0,
+		"gap_s": 1.5,
+		"back_m": 8.0,
+		"back_s": 3.0,
+		"weak_health": 40.0,
+		"running_mps": 5.5,
+		"switch_m": 8.0,
+		"turn_on_m": 3.0,
+		"lope_m": 5.0
+	}
 }
