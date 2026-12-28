@@ -18,9 +18,11 @@ static func carcass_cfg(kind: String) -> Dictionary:
 
 static func make(animal: Dictionary) -> Dictionary:
 	var kind: String = Animals.spec(animal["species"])["carcass"]
-	var pos: Vector3 = animal["pos"]
+	var pos: Vector3 = WildFliers.foot(animal)   # shot in the air or up a tree, it falls to the ground
 	var c := {"type": "carcass", "species": animal["species"], "kind": kind, "pos": pos,
 		"yaw": float(animal.get("yaw", 0.0)), "step": 0, "work": 0, "spoil": 0.0}
+	if bool(animal.get("white", false)):
+		c["white"] = true   # in its winter coat (the mountain hare)
 	if Husbandry.is_young(animal):
 		c["young"] = true   # drawn and sized as the young one it was
 		c["yield"] = Husbandry.scale_of(animal)   # a young one gives less (Husbandry)

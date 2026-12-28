@@ -447,7 +447,7 @@ static func missing(animals: Dictionary) -> Array[String]:
 	var walkers: Dictionary = (animals.get("footprints", {}) as Dictionary).get("walkers", {})
 	var species: Dictionary = animals.get("species", {})
 	for sp: String in species:
-		if species[sp].get("habitat", "") != "water" and not walkers.has(sp):
+		if species[sp].get("habitat", "") != "water" and not walkers.has(sp) and not bool(species[sp].get("no_prints", false)):
 			out.append(sp)
 	return out
 

@@ -631,6 +631,10 @@ func _process_step(delta: float) -> void:
 		if not n.scale.is_equal_approx(sc):
 			n.scale = sc
 		_animal_far(n, e, to, cam_at)
+		if str(e.get("species", "")) in LandModels.POSED:
+			for ch in n.get_children():
+				if ch is AnimalRig:
+					LandModels.pose(ch as AnimalRig, e)   # flying, or up a trunk
 		var lie := str(e.get("state", "")) == "bed"
 		if bool(n.get_meta("lie", false)) == lie and n.has_meta("lie"):
 			continue
@@ -2575,6 +2579,8 @@ func _animal_mesh(e: Dictionary, root: Node3D, mi: MeshInstance3D, mat: Standard
 func _animal_far(n: Node3D, e: Dictionary, at: Vector3, cam: Vector3) -> void:
 	if not is_finite(cam.x):
 		return   # no camera known: every animal keeps its parts
+	if str(e.get("species", "")) in LandModels.FLIERS:
+		return   # watched in the air from afar: its wings have to show
 	var far := n.has_meta("far_mi") and (n.get_meta("far_mi") as MeshInstance3D).visible
 	var d2 := at.distance_squared_to(cam)
 	var go_far := d2 > AnimalFar.FAR_M * AnimalFar.FAR_M

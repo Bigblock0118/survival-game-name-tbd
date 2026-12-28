@@ -29,7 +29,7 @@ const RIG := {
 
 
 static func has(sp: String) -> bool:
-	return RIG.has(sp)
+	return RIG.has(sp) or LandModels.RIG.has(sp)
 
 
 static func _cache() -> Dictionary:
@@ -45,7 +45,7 @@ static func _shape(sp: String) -> Dictionary:
 	if cache.has(sp):
 		return cache[sp]
 	var out := {"v": 0.01, "far": null, "parts": []}
-	var scene := load(DIR + sp + ".scn") as PackedScene
+	var scene := load((LandModels.DIR if LandModels.RIG.has(sp) else DIR) + sp + ".scn") as PackedScene
 	if scene == null:
 		push_error("no sea model for " + sp)
 	else:
@@ -66,12 +66,14 @@ static func _shape(sp: String) -> Dictionary:
 static func prewarm() -> void:
 	for sp: String in RIG:
 		_shape(sp)
+	for sp: String in LandModels.RIG:
+		_shape(sp)
 
 
 ## The species' parts under `b`, each on its pivot, and handed to the rig (null
 ## for a carcass). ctx is AnimalModels.build's.
 static func build(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
-	var sp: String = ctx["sp"]
+	var sp: String = ctx.get("look", ctx["sp"])
 	var shape := _shape(sp)
 	var v: float = shape["v"]
 	var mat := material(v, bool(ctx["skinned"]), ctx["mul"])
@@ -94,9 +96,17 @@ static func build(b: Node3D, ctx: Dictionary, rig: AnimalRig) -> void:
 			rig.tail = pivot
 		elif rig != null and pname == "Head":
 			rig.head = pivot
+		elif rig != null and pname.begins_with("Ear"):
+			rig.ears.append(pivot)
+		elif pname.begins_with("Wing"):
+			pivot.visible = false   # spread in the air only (AnimalRig.flying)
+			if rig != null:
+				rig.wings.append(pivot)
+		elif rig != null and pname == "Folded":
+			rig.folded = pivot
 	if rig == null:
 		return
-	var r: Array = RIG[sp]
+	var r: Array = LandModels.RIG[sp] if LandModels.RIG.has(sp) else RIG[sp]
 	rig.gait = r[0]
 	rig.stride_m = float(r[1])
 	if r.size() > 2:
