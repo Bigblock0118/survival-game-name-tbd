@@ -22,6 +22,7 @@ static func run(t) -> void:
 		_camp(t, a, home)
 		_clear(a)
 		_jump_target(t, a, home)
+		_river(t, a, saved_pos)
 	_clear(a)
 	t._clear_inv()
 	a.settlements = saved_set
@@ -186,3 +187,34 @@ static func _jump_target(t, a: GameAuthority, home: Vector3) -> void:
 	var d := Vector2(look.x - home.x, look.z - home.z).length()
 	t.check(d > float(BanditCamps.cfg()["guard_m"]), "it lands you outside the guards' watch (%s m)" % d)
 	BanditCamps.records(a).erase(k)
+
+
+## Some camps sit by a river crossing: a bank of narrow flowing water.
+static func _river(t, a: GameAuthority, home: Vector3) -> void:
+	var found := []
+	var cc := Vector2i(floori(home.x / 512.0), floori(home.z / 512.0))
+	var worst := 0
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var t0 := Time.get_ticks_usec()
+			var g = BanditCamps._crossing_site(a, cc + Vector2i(dx, dz), home, INF)
+			worst = maxi(worst, Time.get_ticks_usec() - t0)
+			if g is Vector3:
+				found.append(g)
+	t.check(worst < 4000, "looking for a crossing in one cell stays short (worst %d us)" % worst)
+	var flowing := 0
+	for x in range(int(home.x) - 200, int(home.x) + 200, 4):
+		for z in range(int(home.z) - 200, int(home.z) + 200, 4):
+			if a.world.filled.has(Vector2i(x >> 4, z >> 4)) and a.world.flow_at(x, z).length() > 0.05:
+				flowing += 1
+	print("  river camps: %d crossings found, %d flowing samples near the test site" % [found.size(), flowing])
+	if flowing == 0:
+		t.check(true, "no river near the test site to put a crossing camp by")
+		return
+	t.check(not found.is_empty(), "a crossing is found by the river near the test site")
+	for g in found:
+		var gv: Vector3 = g
+		var wd := a.world.wdist(floori(gv.x), floori(gv.z))
+		t.check(wd <= float(BanditCamps.cfg()["bank_m"]) + 1.5 and a.world.water_surface(floori(gv.x), floori(gv.z)) < 0,
+			"a crossing camp stands on the bank, not in the water (%.1f m from it)" % wd)
+		t.check(BanditCamps._ford_dir(a.world, Vector2(gv.x, gv.z)) != Vector2.ZERO, "with the river narrow enough to ford there")

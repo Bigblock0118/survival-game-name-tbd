@@ -60,6 +60,7 @@ static func step(a: GameAuthority, delta: float) -> void:
 	var size := float(c.get("cell_m", 512.0))
 	var lay := float(c.get("lay_m", 180.0))
 	var recs := records(a)
+	var searched := 0   # one cell's site search per check at most, so no frame takes several
 	for pid in a.players:
 		var p: Vector3 = a.players[pid]["pos"]
 		var cc := _cell_of(p, size)
@@ -69,6 +70,12 @@ static func step(a: GameAuthority, delta: float) -> void:
 				var k := "%d,%d" % [cell.x, cell.y]
 				if recs.has(k):
 					continue
+				if WorldGenerator.hash3(cell.x, cell.y, 1, a.world.world_seed + SALT) >= float(c.get("chance", 0.1)):
+					recs[k] = {"cell": k, "none": true}   # most cells: no camp, decided at once
+					continue
+				if searched > 0:
+					continue
+				searched += 1
 				var spot = _site(a, cell, p, lay)
 				if spot is String:   # "wait": not near enough, or its land isn't made yet
 					continue
@@ -92,6 +99,13 @@ static func _site(a: GameAuthority, cell: Vector2i, p: Vector3, lay: float) -> V
 		return null
 	var edge := 40.0
 	var waiting := false
+	if WorldGenerator.hash3(cell.x, cell.y, 2, sd) < float(c.get("river_share", 0.4)):
+		# Some camps keep watch over a river crossing (Kyle, 2026-12-28): a
+		# river is a quick road, and a risky one. No crossing found on the
+		# land made so far, and the camp goes on the open ground as any other.
+		var ford = _crossing_site(a, cell, p, lay)
+		if ford is Vector3:
+			return ford
 	for k in int(c.get("tries", 10)):
 		var x := cell.x * size + edge + WorldGenerator.hash3(cell.x, cell.y, 10 + k, sd) * (size - 2.0 * edge)
 		var z := cell.y * size + edge + WorldGenerator.hash3(cell.x, cell.y, 40 + k, sd) * (size - 2.0 * edge)
@@ -109,6 +123,92 @@ static func _site(a: GameAuthority, cell: Vector2i, p: Vector3, lay: float) -> V
 			continue
 		return g
 	return "wait" if waiting else null
+
+
+## A river crossing in cell `cell`, on land a player has made within `lay`
+## of `p`: a bank spot by flowing water no wider than ford_m, with land on the
+## far side. Found by stepping down the generator's distance to water from
+## seeded points, so it follows whatever rivers the generator makes. A Vector3,
+## or null.
+static func _crossing_site(a: GameAuthority, cell: Vector2i, p: Vector3, lay: float) -> Variant:
+	var c := cfg()
+	var size := float(c.get("cell_m", 512.0))
+	var sd := a.world.world_seed + SALT
+	var w := a.world
+	for k in int(c.get("river_tries", 48)):
+		var x := cell.x * size + 24.0 + WorldGenerator.hash3(cell.x, cell.y, 100 + k, sd) * (size - 48.0)
+		var z := cell.y * size + 24.0 + WorldGenerator.hash3(cell.x, cell.y, 200 + k, sd) * (size - 48.0)
+		if Vector2(x - p.x, z - p.z).length() > lay:
+			continue
+		var bank := _to_bank(w, Vector2(x, z), size, cell)
+		if bank == Vector2.INF:
+			continue
+		var across := _ford_dir(w, bank)
+		if across == Vector2.ZERO:
+			continue
+		var g = Animals.land_spot(a, bank.x, bank.y, w.ground_height_at(bank.x, bank.y, p.y + 30.0))
+		if g == null or Bandits.near_band(a, g):
+			continue
+		var start: Array = c.get("keep_from_start", [108, 128, 320])
+		if Vector2((g as Vector3).x - float(start[0]), (g as Vector3).z - float(start[1])).length() < float(start[2]):
+			continue
+		return g
+	return null
+
+
+static func _made(w: VoxelWorld, q: Vector2) -> bool:
+	return w.filled.has(Vector2i(floori(q.x) >> 4, floori(q.y) >> 4))
+
+
+## Step from `q` down the generator's distance to water until about bank_m
+## from it, staying in `cell` and on made land; Vector2.INF if it doesn't get there.
+static func _to_bank(w: VoxelWorld, q: Vector2, size: float, cell: Vector2i) -> Vector2:
+	var bank := float(cfg().get("bank_m", 4.0))
+	for i in 12:
+		if not _made(w, q):
+			return Vector2.INF
+		var d := w.wdist(floori(q.x), floori(q.y))
+		if d == INF or d > 120.0:
+			return Vector2.INF   # far from any water
+		if d <= bank:
+			return q if w.water_surface(floori(q.x), floori(q.y)) < 0 else Vector2.INF
+		var gx := w.wdist(floori(q.x) + 2, floori(q.y)) - w.wdist(floori(q.x) - 2, floori(q.y))
+		var gz := w.wdist(floori(q.x), floori(q.y) + 2) - w.wdist(floori(q.x), floori(q.y) - 2)
+		var gr := Vector2(gx, gz)
+		if gr.length() < 0.01 or is_inf(gr.x) or is_inf(gr.y):
+			return Vector2.INF
+		q -= gr.normalized() * maxf(1.0, d - bank)
+		if floori(q.x / size) != cell.x or floori(q.y / size) != cell.y:
+			return Vector2.INF
+	return Vector2.INF
+
+
+## The way across flowing water from bank `b` when it is narrow enough to
+## ford (no wider than ford_m, land on the far side); Vector2.ZERO otherwise.
+static func _ford_dir(w: VoxelWorld, b: Vector2) -> Vector2:
+	var most := float(cfg().get("ford_m", 14.0))
+	for i in 8:
+		var dir := Vector2.from_angle(float(i) * TAU / 8.0)
+		var wet := 0
+		var flowing := false
+		var j := 1
+		while j <= int(most) + 8:
+			var q := b + dir * float(j)
+			if not _made(w, q):
+				break
+			var qx := floori(q.x)
+			var qz := floori(q.y)
+			if w.water_surface(qx, qz) >= 0:
+				wet += 1
+				flowing = flowing or w.flow_at(qx, qz).length() > 0.05
+			elif wet > 0:
+				if flowing and wet <= int(most):
+					return dir   # across and out the far side
+				break
+			elif j > 8:
+				break   # no water this way
+			j += 1
+	return Vector2.ZERO
 
 
 ## Lay out a camp at `at`: the cold fire, the stash beside it, and its guards'

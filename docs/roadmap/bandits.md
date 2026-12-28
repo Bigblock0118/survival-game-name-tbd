@@ -21,6 +21,8 @@ Next: Kyle's preview of the bandits' look (the ash on their faces), then a co-op
 - What happens at one (the coordinator's default, 2026-12-28, which Kyle can change; question 103408): two or three of the ash-marked keep a cold fire with a stash of stolen goods beside it, set on anyone who comes close, and once every guard is killed or driven off the camp stays empty and its stash is the player's.
   The other two choices Kyle can still pick: a new group moves into an emptied camp after a season, or the roaming groups come from the nearest camp and clearing the camps near you stops them there.
 - Rare (Kyle, 2026-12-28: "make sure bandit camps are rare"): about one 512 m square in ten.
+- Some camps keep watch over river crossings, so a river is a quick road but a risky one (Kyle, 2026-12-28, picking it with two other ideas: "all3 but make sure bandit camps are rare please"); they come out of the same one in ten, not on top of it.
+- F6 can jump to the nearest camp, landing outside the guards' watch (Kyle, 2026-12-28: "make a button to tp to bandit camps in the f6").
 - The stash always holds a few common things (dried food, cordage, flint, furs), often something good (a stone axe or knife, a bow and arrows, a fur cloak, salt, honeycomb, obsidian) and now and then something rare (copper tools, beads or copper itself).
 - Status: first draft on branch `claude/project-thread-0youec` (draft pull request 1034), with `tests/smoke_bandit_camps.gd`, an F6 button that lays one out near the player, and a section on the "The ash-marked (bandits)" guide page.
 
