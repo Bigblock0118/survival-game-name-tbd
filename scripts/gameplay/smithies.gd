@@ -320,6 +320,8 @@ static func order(a: GameAuthority, pid: int, id: int, kind: String, what: Strin
 	var angry := TraderAnger.refusal(rec, pid, e)
 	if angry != "":
 		return a._fail(pid, angry)
+	if SettlementRaids.is_hostile(e):
+		return a._fail(pid, "The smith won't take work right now.")
 	if not order_of(rec, pid).is_empty():
 		return a._fail(pid, "The smith is still at your last piece. " + order_words(rec, pid, a.clock.hours))
 	var inv := a.inventory(pid)

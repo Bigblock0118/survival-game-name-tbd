@@ -125,8 +125,16 @@ static func thrust(a: GameAuthority, pid: int, dir: Vector3) -> Dictionary:
 	var f := find(a.world, a.entities, eye, dir, tool_id)
 	var res: Dictionary
 	# PvP (Kyle, 2026-12-28): another player nearer on the line than any animal takes the blow.
-	var pf := Pvp.find(a, pid, eye, dir, float(f["distance"]) if not f.is_empty() else ground_stop(a.world, eye, dir, tool_id))
-	if not pf.is_empty():
+	var stop_d := float(f["distance"]) if not f.is_empty() else ground_stop(a.world, eye, dir, tool_id)
+	var pf := Pvp.find(a, pid, eye, dir, stop_d)
+	var person_stop := float(pf["distance"]) if not pf.is_empty() else stop_d
+	var nf := SettlementRaids.find_on_ray(a.world, a.entities, eye, dir, person_stop, float(Hunting.cfg().get("thrust_aim_m", 0.3)))
+	if not nf.is_empty():
+		var nmult := float(sprint_cfg().get("damage_mult", 1.0)) if sprint else 1.0
+		var pid_e: int = nf["id"]
+		res = SettlementRaids.land_strike(a, pid, pid_e, a.entities.get_entity(pid_e), tool_id, q, nmult)
+		res["position"] = nf["at"]
+	elif not pf.is_empty():
 		var pmult := float(sprint_cfg().get("damage_mult", 1.0)) if sprint else 1.0
 		res = {"ok": true, "action": "strike"}
 		Pvp.hit(a, pid, int(pf["pid"]), Hunting.damage(tool_id, "strike", q) * pmult * Classes.mult(a, pid, "melee"), res)

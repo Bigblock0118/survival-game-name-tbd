@@ -301,10 +301,11 @@ static func specialist_goods(world_seed: int, sid: String, sn: int, rec: Diction
 	return out
 
 
-## Clear hook for future raids (questions 2270 to 2275; host only). Raids are
-## not built yet; calling this reduces people and stores and abandons the camp
+## Clear hook for raids (questions 2270 to 2275; host only). Reduces people
+## (unless skip_people is true, when the caller already removed the specific
+## killed person) and stores (unless keep_stores is true) and abandons the camp
 ## if its population drops below min_people.
-static func mark_raided(a: GameAuthority, sid: String, severity := 1) -> Dictionary:
+static func mark_raided(a: GameAuthority, sid: String, severity := 1, skip_people := false, keep_stores := false) -> Dictionary:
 	if a is ReplicaAuthority:
 		return {}
 	var rec := Settlements.record(a, sid)
@@ -312,14 +313,16 @@ static func mark_raided(a: GameAuthority, sid: String, severity := 1) -> Diction
 		return {}
 	var c := cfg()
 	rec["raids"] = int(rec.get("raids", 0)) + 1
-	var stores: Array = rec.get("stores", [])
-	var keep := stores.size() / 2
-	rec["stores"] = stores.slice(0, keep)
-	var loss := maxi(1, severity * maxi(1, int(c.get("raid_loss", 1))))
+	if not keep_stores:
+		var stores: Array = rec.get("stores", [])
+		var keep := stores.size() / 2
+		rec["stores"] = stores.slice(0, keep)
 	var people: Array = rec.get("people", [])
-	for _i in mini(loss, people.size()):
-		_remove_one(people)
-	rec["people"] = people
+	if not skip_people:
+		var loss := maxi(1, severity * maxi(1, int(c.get("raid_loss", 1))))
+		for _i in mini(loss, people.size()):
+			_remove_one(people)
+		rec["people"] = people
 	rec["last_change"] = "raided"
 	rec["change_told"] = false
 	if people.size() < maxi(1, int(c.get("min_people", 2))):

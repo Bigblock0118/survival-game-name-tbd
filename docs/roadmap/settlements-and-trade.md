@@ -98,6 +98,7 @@ The proposal keeps it light, as the expansion direction asks, and pays nothing p
 ### Realism and tone
 
 - **Decided by Block (question 2265, 2026-12-22):** people can be hurt and fight back, and raids go both ways: a settlement can raid players, and players can raid a settlement.
+  First draft on main (pull request 1119; `SettlementRaids`, `docs/design/settlements.md`, `docs/questions/q111900-settlement-raids.md`).
   How fighting and raids work is questions 2270 to 2275 (`docs/questions/q2270-settlement-raids.md`): what makes a settlement raid, how people fight, raids while no player is near, what raiders are after, what raiding a settlement gives and costs, and one life worlds and co-op.
   - **What makes a settlement raid (Block, question 2270, 2026-12-22):** only causes players can see and change: low standing (after a theft or a raid of theirs), or a hungry season when a player's camp nearby holds plenty; they warn first (gestures, a sign left at the camp), and raid at most once a season.
   - **How people fight (Block, question 2271, 2026-12-22):** with the weapons of their age, the same as players' (clubs, spears, throwing sticks, then bows and copper), about as strong as a player; like animals they break off and flee when badly hurt, and their strikes use the same paths as players' (`Hunting`, `Thrust`).
@@ -146,8 +147,9 @@ Block's answers to the test version's questions (2026-12-23), first draft on mai
 
 Left for later steps (each with its age, as before):
 - Learning techniques from bands (step 2), farming villages (step 3), walking traders and smiths (step 4), towns and standard goods (step 5).
-- People being hurt, fighting back and raids both ways (questions 2265, 2270 to 2275): people can't be struck yet.
-- Growing and shrinking with supply (question 2269), founding a settlement (question 2261), gestures or speech beside the bar (question 2267).
+- Founding a settlement (question 2261), gestures or speech beside the bar (question 2267).
+- **Growing and shrinking with supply (question 2269):** first draft on main (pull request 1026; `SettlementGrowth`).
+- **People being hurt, fighting back and raids both ways (questions 2265, 2270 to 2275):** first draft on main (pull request 1119; `SettlementRaids`).
 - Their own art: tents, drying racks and work motions at the camp; people use the player body and camp lean-tos for now.
 
 ## Proposed build order (when: decided by Block, question 2268, then 2026-12-23; the steps themselves are a proposal)
