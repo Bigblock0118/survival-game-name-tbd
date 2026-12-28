@@ -29,7 +29,7 @@ static func build(id: String, hips: Node3D, torso: Node3D, mat: Callable, female
 	var front := 0.1525 if female else 0.1225   # the tunic's front (the bust's, for the female body)
 	match id:
 		"hunter_vest":
-			PlayerModel.tunic(hips, torso, mat.call(PlayerModel.HIDE), mat.call(PlayerModel.HIDE_DARK), female, false)
+			PlayerModel.tunic(hips, torso, mat.call(PlayerModel.HIDE), mat.call(PlayerModel.HIDE_DARK), female, false, "leather")
 			PlayerModel.box(torso, Vector3(0, 0.475, -0.005), Vector3(0.3, 0.05, 0.27), mat.call(PlayerModel.FUR_HARE))   # fur collar
 		"forager_tunic":
 			PlayerModel.tunic(hips, torso, mat.call(BAST), mat.call(PlayerModel.FIBRE_DARK), female, false)
@@ -69,14 +69,16 @@ static func build(id: String, hips: Node3D, torso: Node3D, mat: Callable, female
 			var p0: Vector3 = PlayerModel.dims(female)["pelvis"]
 			PlayerModel.box(hips, Vector3(-0.1, -0.03, (p0.z + 0.08) * 0.5 + 0.02), Vector3(0.07, 0.08, 0.03), leather)   # tool pouch
 	# The cord tie at the waist, as on the rough fibre tunic.
-	var p: Vector3 = PlayerModel.dims(female)["pelvis"]
-	PlayerModel.box(hips, Vector3(0, 0.08, 0), Vector3(p.x + 0.074, 0.02, p.z + 0.068), mat.call(PlayerModel.CORD))
+	var w := PlayerModel.waist(female)
+	PlayerModel.box(hips, Vector3(0, 0.08, 0), Vector3(w.x, 0.02, w.y), mat.call(PlayerModel.CORD))
 
 
-## An apron from the chest to the thigh with a strap round the neck.
+## An apron from the chest to the thigh with a strap round the neck, tied in
+## at the waist and hanging over the skirt's flare. Its stitching and grime
+## are painted (the sheet's apron_ parts).
 static func _apron(hips: Node3D, torso: Node3D, cloth: Material, cord: Material, female: bool, front: float) -> void:
-	PlayerModel.box(torso, Vector3(0, 0.25, front + 0.012), Vector3(0.3, 0.36, 0.016), cloth)
-	var p: Vector3 = PlayerModel.dims(female)["pelvis"]
-	PlayerModel.box(hips, Vector3(0, -0.11, (p.z + 0.08) * 0.5 + 0.012), Vector3(0.3, 0.26, 0.016), cloth)
+	var waist := PlayerModel.waist(female, 0.0).y * 0.5
+	PlayerMesh.part(torso, "apron_top", Vector3.ZERO, [[0.42, 0.24, 0.014, front + 0.004], [0.34, 0.29, 0.014, front + 0.009], [0.07, 0.29, 0.014, waist + 0.006]], cloth)
+	PlayerMesh.part(hips, "apron_low", Vector3.ZERO, [[0.07, 0.29, 0.014, waist + 0.006], [-0.21, 0.3, 0.014, 0.156]], cloth)
 	for sx: float in [-1.0, 1.0]:
-		PlayerModel.box(torso, Vector3(sx * 0.1, 0.45, front - 0.01), Vector3(0.02, 0.06, 0.02), cord)
+		PlayerModel._strap(torso, Vector3(sx * 0.1, 0.41, front + 0.006), Vector3(sx * 0.085, 0.497, 0.03), 0.02, 0.01, cord)

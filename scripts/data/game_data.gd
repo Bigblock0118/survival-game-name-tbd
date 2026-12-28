@@ -44,6 +44,7 @@ const MOTIONS_PATH := "res://data/motions.json"
 ## its motions replace motions.json's of the same name.
 const MOTION_PACK_PATH := "res://data/motion_pack.json"
 const HAND_MOVES_PATH := "res://data/hand_moves.json"
+const PLAYER_SHEET_PATH := "res://data/player_sheet.json"
 const METAL_PATH := "res://data/metal.json"
 const FIRE_STAGES := ["tinder", "kindling", "fuel", "embers"]
 const CATEGORIES := ["bulk", "block", "tool", "container", "food", "material", "part", "waste", "clothing", "ammo"]
@@ -148,6 +149,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	var mt := _read(METAL_PATH, errors)
 	var cv := _read(CAVES_PATH, errors)
 	var hm := _read(HAND_MOVES_PATH, errors)
+	var psh := _read(PLAYER_SHEET_PATH, errors)
 	HandMoves.merge_parts(hm, errors)
 	var db := {
 		"traits": m.get("traits", {}), "materials": m.get("materials", {}),
@@ -177,6 +179,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 		"metal": mt,
 		"caves": cv,
 		"hand_moves": hm,
+		"player_sheet": psh,
 		"errors": errors,
 	}
 	Engine.set_meta(META, db)
@@ -219,6 +222,11 @@ static func climate(section: String) -> Dictionary:
 ## Player action motions (data/motions.json, ActionMotions).
 static func motions() -> Dictionary:
 	return _db()["motions"]
+
+
+## Where the player's parts lie on their painted sheet (PlayerMesh).
+static func player_sheet() -> Dictionary:
+	return _db()["player_sheet"]
 
 
 ## Crafts worked by hand moves (data/hand_moves.json, HandMoves).

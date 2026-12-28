@@ -248,8 +248,10 @@ static func _models(t) -> void:
 	var one := PlayerModel.build({}, Callable(), "male", {"class": "potter"})   # one patch across the brow
 	var two := PlayerModel.build({}, Callable(), "male", {"class": "firekeeper"})   # two bands
 	var five := PlayerModel.build({}, Callable(), "male", {"class": "forager"})   # one dot and two pairs
-	var n1 := one.get_node("hips/torso/neck").get_child_count()
-	t.check(two.get_node("hips/torso/neck").get_child_count() == n1 + 1 and five.get_node("hips/torso/neck").get_child_count() == n1 + 4,
-		"classes: the class paint is drawn on the face")
+	# The head's shader draws each patch, both of a mirrored pair at once.
+	var n: Array = []
+	for m: Node in [one, two, five]:
+		n.append(int(((m.get_node("hips/torso/neck/" + PlayerFace.HEAD_NODE) as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("paints")))
+	t.check(n == [1, 2, 3], "classes: the class paint is drawn on the face (%s patches)" % str(n))
 	for m: Node in [one, two, five]:
 		m.free()

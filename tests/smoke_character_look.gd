@@ -70,12 +70,17 @@ static func _top(t, m: Node3D) -> float:
 	return hi
 
 
-static func _has_flat(m: Node3D, c: Color) -> bool:
-	for n in m.get_node("hips/torso/neck").get_children():
-		if n is MeshInstance3D and (n as MeshInstance3D).material_override is StandardMaterial3D:
-			if ((n as MeshInstance3D).material_override as StandardMaterial3D).albedo_color.is_equal_approx(c):
-				return true
-	return false
+## The head's own material, which draws the eyes, the stubble and the paint
+## (the painted eyes, 2026-12-28; before that they were boxes on the face).
+static func _face(m: Node3D) -> ShaderMaterial:
+	var head := m.get_node_or_null("hips/torso/neck/" + PlayerFace.HEAD_NODE) as MeshInstance3D
+	var mat := head.material_override as ShaderMaterial if head != null else null
+	return mat if mat != null and mat.shader.resource_path == PlayerFace.HEAD_SHADER else null
+
+
+static func _iris(m: Node3D, c: Color) -> bool:
+	var f := _face(m)
+	return f != null and (f.get_shader_parameter("iris") as Color).is_equal_approx(c)
 
 
 static func _model(t) -> void:
@@ -84,15 +89,15 @@ static func _model(t) -> void:
 	t.check(neck.has_node("hair") and not neck.has_node("beard") and not neck.has_node("long_hair") and not neck.has_node("tail"),
 		"model: with no look, the old short hair and no beard")
 	t.check(_skin_tint(plain).is_equal_approx(Color(1, 1, 1)) and is_equal_approx(plain.scale.y, 1.0), "model: with no look, the old skin colour and height")
-	t.check(_has_flat(plain, PlayerFace.WHITE[1]) and _has_flat(plain, PlayerFace.PUPIL[1]) and _has_flat(plain, PlayerLook.EYE_COLOURS[0][1]),
-		"model: eyes have a white, a coloured iris and a pupil")
+	t.check(_iris(plain, PlayerLook.EYE_COLOURS[0][1]) and _face(plain).get_shader_parameter("face") != null,
+		"model: the head draws its eyes, with the iris in the look's colour")
 	var base_top := _top(t, plain)
 	plain.free()
 	var bearded := PlayerModel.build({}, Callable(), "male", {"beard": "full", "style": "tied", "skin": 5, "hair": 4, "eyes": 2})
 	var bn := bearded.get_node("hips/torso/neck")
 	t.check(bn.has_node("beard") and bn.has_node("tail") and not bn.has_node("long_hair"), "model: a full beard and hair tied back are drawn")
 	t.check(_skin_tint(bearded).is_equal_approx(PlayerLook.skin_look({"skin": 5})[2]), "model: the skin takes the chosen tone")
-	t.check(_has_flat(bearded, PlayerLook.EYE_COLOURS[2][1]), "model: the iris takes the chosen eye colour")
+	t.check(_iris(bearded, PlayerLook.EYE_COLOURS[2][1]), "model: the iris takes the chosen eye colour")
 	var hair_mat := (bn.get_node("hair") as MeshInstance3D).material_override as ShaderMaterial
 	t.check(hair_mat != null and (hair_mat.get_shader_parameter("tint") as Color).is_equal_approx(PlayerLook.hair_look({"hair": 4})[2]),
 		"model: the hair takes the chosen colour")
@@ -131,7 +136,8 @@ static func _model(t) -> void:
 	var knot_hat := PlayerModel.build({"hat": "fur_hat"}, Callable(), "male", {"style": "topknot"})
 	var shaved := PlayerModel.build({}, Callable(), "male", {"style": "shaved", "beard": "stubble"})
 	t.check(braided.has_node("hips/torso/neck/braids") and knotted.has_node("hips/torso/neck/knot")
-		and not knot_hat.has_node("hips/torso/neck/knot") and shaved.has_node("hips/torso/neck/hair") and shaved.has_node("hips/torso/neck/beard"),
+		and not knot_hat.has_node("hips/torso/neck/knot") and shaved.has_node("hips/torso/neck/hair")
+		and (_face(shaved).get_shader_parameter("stubble") as Color).a > 0.5 and (_face(knotted).get_shader_parameter("stubble") as Color).a == 0.0,
 		"model: braids, a top knot (none under a hat), a shaved head and stubble are drawn")
 	for m: Node in [braided, knotted, knot_hat, shaved]:
 		m.free()
