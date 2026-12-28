@@ -191,6 +191,7 @@ static func step_all(a: GameAuthority, budget_us := -1) -> void:
 				GearWear.step(a, pid, step, act)
 				Clothing.step_wet(a, pid, step, float(ctx["air_c"]) + float(ctx["warmth_c"]) + float(ctx["sun_c"]))
 	for pid in live:
+		Blizzards.warn(a, pid)   # the sky warns before one (Kyle, 2026-12-28)
 		var after := Survival.status_key(a.players[pid]["vitals"])
 		if after != live[pid][2]:
 			announce_status(a, pid, live[pid][2], after)
