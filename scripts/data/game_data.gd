@@ -181,6 +181,7 @@ static func _load(mods: Array[String], skipped: Dictionary) -> Array[String]:
 	Footsteps.validate(db["sound"], errors)
 	Settlements.validate(errors)   # data/trade.json (settlements, first test version)
 	DataRefs.new().validate(db, errors, Settlements.data())
+	Pvp.validate(db["survival"], errors)   # PvP numbers (Kyle, 2026-12-28)
 	Jimbo.validate(db["survival"], errors)   # the Jimbo debuff's numbers (Block, 2026-12-23)
 	Classes.validate(errors)   # the classes on the character creator (Block, 2026-12-23)
 	errors.append_array(FallDamage.validate((db["survival"] as Dictionary).get("falls", {})))   # falls and sprains (question 3290)
@@ -1332,6 +1333,21 @@ static func _validate_animals(db: Dictionary, errors: Array[String]) -> void:
 			errors.append("animals.json husbandry dog warns: unknown species '%s'" % sp)
 	if not str(hb.get("dog", {}).get("fights", "defend")) in ["defend", "never", "any"]:
 		errors.append("animals.json husbandry dog fights: must be defend, never or any (question 95509: defend)")
+	for sp in hb.get("cattle", {}).get("species", []):
+		if not (an.get("species", {}) as Dictionary).has(sp) or not (hb.get("eats", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry cattle: '%s' needs to be a known species with foods in eats" % sp)
+	for k in ["tame_per_fed", "reach", "cattle_bred", "portion_mult"]:
+		if hb.has("cattle") and float(hb["cattle"].get(k, 0.0)) <= 0.0:
+			errors.append("animals.json husbandry cattle: %s must be above 0" % k)
+	for k in ["halter_tame", "yoke_tame", "follow_m", "taut_m", "lose_m", "lead_mps", "lead_max", "tie_m", "hitch_m", "flock_per_fed"]:
+		if float(hb.get("leading", {}).get(k, 0.0)) <= 0.0:
+			errors.append("animals.json husbandry leading: %s must be above 0" % k)
+	for sp in hb.get("leading", {}).get("flock", []):
+		if not (hb.get("eats", {}) as Dictionary).has(sp):
+			errors.append("animals.json husbandry leading flock: '%s' needs foods in eats" % sp)
+	for it in [Leading.HALTER, Leading.YOKE]:
+		if not items.has(it):
+			errors.append("animals.json husbandry leading: the '%s' item is missing" % it)
 	# Manure, milk and wool (Q138, Q333) and the compost heap (Q128).
 	for sp in (hb.get("manure", {}) as Dictionary).get("manure_h", {}):
 		if not (an.get("species", {}) as Dictionary).has(sp):
@@ -1594,6 +1610,19 @@ static func _validate_lighting(db: Dictionary, errors: Array[String]) -> void:
 		for f in ["sun_energy", "ambient_energy", "fog_energy", "stars"]:
 			if not key.has(f):
 				errors.append("lighting.json key %s: missing '%s'" % [str(e), f])
+	var uw: Dictionary = lt.get("under_water", {})
+	for k: String in ["min_light", "bed_light", "bed_light_to_m", "silt", "shafts", "ease_s"]:
+		if not uw.has(k):
+			errors.append("lighting.json under_water: missing '%s'" % k)
+	for kind: String in ["still", "river", "sea"]:
+		var wk: Dictionary = uw.get(kind, {})
+		if not (wk.get("colour") is Array and (wk["colour"] as Array).size() == 3):
+			errors.append("lighting.json under_water %s: 'colour' must be 3 numbers" % kind)
+		if float(wk.get("sight_m", 0.0)) < 1.0 or float(wk.get("dim_per_m", -1.0)) < 0.0:
+			errors.append("lighting.json under_water %s: sight_m must be at least 1 and dim_per_m not below 0" % kind)
+	var rv: Dictionary = uw.get("river", {})
+	if float(rv.get("full_mps", 0.0)) <= float(rv.get("still_mps", 0.0)):
+		errors.append("lighting.json under_water river: full_mps must be above still_mps")
 	var ey: Dictionary = lt.get("eyes", {})
 	if float(ey.get("max_boost", 0.0)) < 1.0:
 		errors.append("lighting.json eyes: max_boost must be at least 1")

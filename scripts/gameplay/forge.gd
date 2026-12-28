@@ -193,7 +193,7 @@ static func _lay(a: GameAuthority, pid: int, id: int, e: Dictionary, addr: Strin
 	if hood:
 		f["hood"] = true
 		Journal.note(a, pid, "forge")
-		text = "You raise the hood over the back of the hearth and carry its chimney up: the forge is finished. Light charcoal in its bowl, keep a blower going at the tuyere, and work iron on an anvil beside it."
+		text = "You raise the hood over the back of the hearth and carry its chimney up: the forge is finished. Light charcoal or coal in its bowl, keep a blower going at the tuyere, and work iron on an anvil beside it."
 	else:
 		f["courses"] = int(f["courses"]) + 1
 		var n := int(f["courses"])
@@ -318,7 +318,7 @@ static func describe(e: Dictionary) -> String:
 		else:
 			parts.append("Iron needs a blower going at the tuyere as well.")
 		if float(e.get("coal", 0.0)) < float(Smelting.cfg()["reduce_coal"]):
-			parts.append("Charcoal burns hotter than wood here.")
+			parts.append("Charcoal, coal or coke burns hotter than wood here.")
 	else:
-		parts.append("Light charcoal in its bowl and keep a blower going at the tuyere to work iron.")
+		parts.append("Light charcoal or coal in its bowl and keep a blower going at the tuyere to work iron.")
 	return "  ".join(parts)

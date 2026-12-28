@@ -1,0 +1,7 @@
+{
+	"_about": "First-time tips for cattle, halters and ox teams (FirstTips; form in data/tips.json). They bring up the guide pages in data/guide/cattle.json.",
+	"tips": {
+		"cattle": {"page": "cattle", "when": {"have": ["aurochs_calf", "aurochs_horn"]}, "text": "Aurochs fed by hand in a pen grow tamer, and their calves start tamer still: that makes cattle."},
+		"draft_animals": {"page": "draft_animals", "when": {"have": ["rope_halter", "ox_yoke"]}, "text": "Right-click a halter onto a kept animal you have hand fed, then press E on it to lead it."}
+	}
+}

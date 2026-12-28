@@ -84,7 +84,7 @@ func setup(a: GameAuthority) -> void:
 	_info.custom_minimum_size = Vector2(520, 0)
 	box.add_child(_info)
 	var hint := Label.new()
-	hint.text = "Hold R with the map in hand to mark it (Shift+R touches it up)  ·  click the map to mark a sign  ·  wheel zooms, drag moves  ·  F puts a bark or slab map in the map slot  ·  [ ] turn pages  ·  M / Esc closes"
+	KeyBinds.label(hint, "Hold R with the map in hand to mark it (Shift+R touches it up)  ·  click the map to mark a sign  ·  wheel zooms, drag moves  ·  F puts a bark or slab map in the map slot  ·  [ ] turn pages  ·  M / Esc closes")
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	box.add_child(hint)

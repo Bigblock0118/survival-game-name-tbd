@@ -644,7 +644,7 @@ static func work(a: GameAuthority, pid: int) -> Dictionary:
 		return a._fail(pid, "")
 	var rid := match_recipe(a, pid)
 	if rid == "":
-		return a._fail(pid, "Hold the two parts to join, one in each hand (F swaps the off-hand).")
+		return a._fail(pid, CraftWhy.hands(a, pid))   # what is missing, "" for a tool on its own
 	var p := plan(a, pid, rid)
 	if not bool(p["ok"]):
 		return a._fail(pid, str(p["why"]))

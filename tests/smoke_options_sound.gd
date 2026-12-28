@@ -89,7 +89,7 @@ static func _menu(t) -> void:
 	var tab_names := []
 	for c in op._tabs.get_children():
 		tab_names.append(String(c.name))
-	t.check(tab_names == ["Graphics", "Sound", "Accessibility", "Gameplay"], "it has graphics, sound, accessibility and gameplay tabs")
+	t.check(tab_names == ["Graphics", "Sound", "Accessibility", "Gameplay", "Keys"], "it has graphics, sound, accessibility, gameplay and keys tabs")
 	var seen := []
 	op.changed.connect(func(s, k): seen.append("%s/%s" % [s, k]))
 	(op.control("sound", "ambient") as HSlider).value = 35

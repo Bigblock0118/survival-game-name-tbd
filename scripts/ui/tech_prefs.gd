@@ -6,22 +6,24 @@ class_name TechPrefs
 ## CoopPrefs; the values sit in Engine metadata (CLAUDE.md on static vars).
 ## Tests pass persist = false so they never touch the player's file.
 
-const DEFAULT_ENDS := true
+## Finished goods are drawn only when asked (Block, 2026-12-28, question 103101,
+## replacing his question 91701 answer of on by default).
+const DEFAULT_ENDS := false
 const META := "tech_prefs"
 const SECTION := "tech_tree"
 
 
 static func _values() -> Dictionary:
 	if not Engine.has_meta(META):
-		var d := {"mode": TechGraph.MODE_FOUND, "off": "", "show_ends": DEFAULT_ENDS}
+		var d := {"mode": TechGraph.MODE_FOUND, "off": "", "show_goods": DEFAULT_ENDS}
 		var cf := ConfigFile.new()
 		if cf.load(Units.SETTINGS_PATH) == OK:
 			d["mode"] = clean_mode(str(cf.get_value(SECTION, "mode", TechGraph.MODE_FOUND)))
 			d["off"] = str(cf.get_value(SECTION, "off", ""))
-			# "show_ends", not the old "ends": the old key was written false with
-			# any other choice, so reading it would keep finished goods hidden from
-			# everyone who had used the tree (on by default, Block, question 91701).
-			d["show_ends"] = bool(cf.get_value(SECTION, "show_ends", DEFAULT_ENDS))
+			# "show_goods", not the older "ends" and "show_ends": those were
+			# written with the old default (finished goods on), so reading them
+			# would keep the old look for everyone who had used the tree.
+			d["show_goods"] = bool(cf.get_value(SECTION, "show_goods", DEFAULT_ENDS))
 		Engine.set_meta(META, d)
 	return Engine.get_meta(META)
 
@@ -41,13 +43,13 @@ static func set_mode(m: String, persist := true) -> void:
 		_save()
 
 
-## Whether finished goods that lead nowhere (baskets, clothes) are drawn too.
+## Whether finished goods (baskets, clothes, huts) are drawn too.
 static func ends() -> bool:
-	return bool(_values()["show_ends"])
+	return bool(_values()["show_goods"])
 
 
 static func set_ends(on: bool, persist := true) -> void:
-	_values()["show_ends"] = on
+	_values()["show_goods"] = on
 	if persist:
 		_save()
 
@@ -82,6 +84,7 @@ static func _save() -> void:
 	var v := _values()
 	for k in v:
 		cf.set_value(SECTION, k, v[k])
-	if cf.has_section_key(SECTION, "ends"):
-		cf.erase_section_key(SECTION, "ends")
+	for old in ["ends", "show_ends"]:
+		if cf.has_section_key(SECTION, old):
+			cf.erase_section_key(SECTION, old)
 	cf.save(Units.SETTINGS_PATH)

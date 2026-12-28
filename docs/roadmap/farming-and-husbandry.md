@@ -57,7 +57,7 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
     **Winter heaps and pen grass (Block, 422 and 423).** First draft on main (pull request 820). Larger heaps rot faster in the cold and grass spreads faster on dunged ground.
     **Manure** drops from kept animals in their pen, and the grass or dirt under a kept animal gains dung (per-block data `dung`, up to 0.4) that goes into the plot's nutrients when tilled, so a moved pen leaves rich ground.
     Fertilizers can now each fade at their own pace (`data/soil.json` "fertilizers": a number, or `add` and `half_h`): wood ash adds 0.15 fading by half in 20 game days, manure 0.25 in 50, compost 0.2 in 40; a plot keeps the mix (`fert_half`).
-    Still not built: rain watering plots.
+    Rain waters open plots (asked for by Block, 2026-12-28): first draft on main (`RainWater`; `docs/design/farming.md`).
     Open: questions 127, 422 and 423.
   - **Three soil nutrients, crop rotation and weeds, first draft built (Block, question 2211, 2026-12-22: three nutrients plus weeds), PR 494, merged 2026-12-22:** a plot keeps nitrogen, phosphorus and potassium (shown as leaf, root and ash strength); each crop feeds mostly on one (grain and nettles nitrogen, flax and dandelions potassium, ramps phosphorus) and its harvest takes most from that one; they come back toward the soil's own level, fastest while the plot lies fallow; fertilizers feed them in their own mix (wood ash potassium, manure nitrogen, bone meal phosphorus, compost all three).
     Weeds come up on a sown plot over days, faster with wild grass round it, slow the crop, and are pulled with E or hoed with a till tool.
@@ -85,7 +85,15 @@ Farming and husbandry begin in the Stone Age, start simple, and grow with techno
       Sheep moult in spring and summer: E on a kept adult plucks 4 raw wool, once every 60 days.
       Raw wool stuffs fur clothing (a stage `alt` with flag `wool`: warmer than grass, keeps most of it wet).
       Goats give a hide tanned like deer (leather, rawhide); sheep give a sheepskin tanned fleece-on into tanned sheepskin (cloak, foot wraps, mitts, hat) with 2 raw wool pulled off while scraping.
-      Aurochs tamed over generations come later, once aurochs exist.
+      **Cattle from aurochs (asked for by Block, 2026-12-28, on a card: "Cattle first"; question 333):** the first animals that carry and pull are cattle, bred from the wildwood's aurochs, in four steps.
+      Step one, first draft on main (pull request 1064; `Cattle`; `docs/design/cattle.md`): aurochs can be fed, driven into pens and pits (Block, question 1323 (c)) and bred, and a kept herd grows tamer each generation until it is cattle, which give milk.
+      Feeding by hand tames an animal part way and its calves start where the parents got to (decided by Block, question 106401 (a), 2026-12-28).
+      Step two, first draft on main (pull request 1101; `Leading`, `Draft`; `docs/design/draft-animals.md`): a halter and a yoke, leading an animal, and an ox that pulls the plank sledge.
+      An animal tied up on its halter stays put outside a pen, and goats and sheep take the halter once hand fed a little (decided by Block, questions 110101 (a) and 110102 (a), 2026-12-28).
+      The rope halter is made in the Stone Age and leads animals early; the carved yoke, and so pulling, needs copper tools (decided by Block, question 106403 (a), 2026-12-28).
+      The yoke is made so the animal-powered whim (question 100805), a cart and a plough can use it later.
+      Step three, not started: a pack saddle with two baskets, so a led cow carries goods over rough ground where a sledge drags badly; after the sledge and before carts (decided by Block, question 106404 (a), 2026-12-28).
+      Step four, not started: carts pulled by oxen, a bronze age landmark, "so roads become worth building" (decided by Block, 2026-12-28; `later-ages.md`).
       **Driving grown goats and sheep (Block, question 421, 2026-12-18; first draft, branch `claude/project-thread-d7t0ds`):** drive fences now turn goats and sheep; a wild grown one shut in a closed pen (6 or more cells, 6 or more fence, hurdle or wall pieces round it) becomes your kept animal, and so does the rest of its herd in there; a pit with two fence arms meeting at it can catch one, and E hauls it out alive (`Herding`).
       **A pit takes one or two herd members, not a whole herd (Block, question 1324, 2026-12-21; branch `claude/project-thread-6kltav`):** `pit_take` [1, 2], and E hauls them all out alive.
       **Milk keeping (Block, question 420 (a), 2026-12-18): milk sours over a day or two into soured milk, then curds and cheese keep it.**

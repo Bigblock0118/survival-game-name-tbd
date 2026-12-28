@@ -364,7 +364,7 @@ static func target_c(e: Dictionary) -> float:
 	var sc := Smelting.cfg()
 	var t := float(sc["ambient_c"])
 	if _burning(e):
-		t = lerpf(float(sc["wood_c"]), float(sc["charcoal_c"]), clampf(float(e.get("coal", 0.0)), 0.0, 1.0))
+		t = CoalFuel.fuel_c(e, sc)   # (coke burns hotter: question 100603)
 		if not is_open(e):
 			t += float(c["draft_c"]) + float(c["air_c"]) * air(e)
 	elif str(e.get("stage", "out")) == "embers":
@@ -414,7 +414,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> Array:
 			continue
 		var got := float(ch["fe"]) * (1.0 - lost)
 		var had := float(b.get("bloom", 0.0))
-		var q := clampf(float(c["q_base"]) + aq + float(ch.get("q", 0.0)), 1.0, 100.0)
+		var q := clampf((float(c["q_base"]) + aq + float(ch.get("q", 0.0))) * CoalFuel.sulphur_mult(e), 1.0, 100.0)   # (raw coal's sulphur)
 		b["bloom_q"] = (float(b.get("bloom_q", 50.0)) * had + q * got) / maxf(had + got, 0.0001)
 		b["bloom"] = had + got
 		list.remove_at(i)

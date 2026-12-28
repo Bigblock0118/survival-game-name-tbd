@@ -163,6 +163,8 @@ The things to leave alone:
   Mesh copies, packed meshes, compressed pictures, the texture array limit and how to measure: `.claude/rules/rendering.md`.
 - **Field guide pictures** (`{img:NAME}` in `data/guide.json`, files in `assets/guide/`) are shown to Block as previews before they go in, like other new art, and carry no numbers with units: the page text carries those through `Units`.
   A branch that adds or changes a system also adds or updates its field guide page, with a picture where the mechanic is easier shown than told (asked for by Block, 2026-12-18); pictures are drawn by `tools/guide/guide_art.py`, `guide_art2.py` and `guide_art3.py`.
+- **Keys go through `KeyBinds` (the player can change them; Block, 2026-12-28; `docs/design/key-binds.md`).** Code in play asks for a named action (`KeyBinds.held("use")`, `KeyBinds.hit(event, "use")`), never `KEY_E`; a new key is a row in `KeyBinds.ACTIONS`.
+  Hints and guide text still write the default key ("press E"), and it is swapped where it is shown (`PadPrompts.words`, `KeyBinds.words`, `badge` or `label`).
 - **Numbers with units shown to the player go through `Units`** (`Units.temp`, `temp_diff`, `mass`, `length`, `small`, `volume`), never a hard-coded "°C", "kg" or "m", so the metric/US setting applies.
   Guide text in `data/guide.json` writes them as `{c:37}`, `{dc:10}`, `{m:5}` or `{cm:5}`.
 - **Shader globals** (`wind_dir`, `wind_strength`, `wind_gust`, `rain_wet`, `rain_rate`, `season_look`) are declared in `project.godot` [shader_globals] and set by `WeatherView`; `spin_time` (the clock turning parts go by) is set by `SpinParts.tick`.
@@ -218,7 +220,7 @@ Two people work on this repository, each possibly with their own Claude session.
   - **Mark your work.** Branches start with `claude/` for Claude Code, `codex/` for Codex, `copilot/` for GitHub Copilot and `gemini/` for Gemini, and every pull request body has a line `Agent: Claude Code`, `Agent: Codex`, `Agent: Copilot` or `Agent: Gemini`, so each knows whose work it is reading.
     GitHub Copilot joined for Block's work on 2026-12-24 (Block): it reads this file and `AGENTS.md`, and takes tasks from Block's vault board like Codex.
     Below it goes a line `Owner: Block` or `Owner: Kyle`, naming the developer who asked for the work and decides how it goes, so it is clear who is driving a system and whom to ask (suggested by an outside review Block shared, 2026-12-23).
-    A line `Model:` names the model that did the work (for Claude Code: Haiku 5.5, Sonnet 5.5, Opus 5.5 or Fable 5.2, see "Model routing"), so what each kind of task costs can be seen and steered; an agent that can't tell leaves it out (Block, 2026-12-24, from the list in the ways-to-improve review he asked to have built).
+    A line `Model:` names the model that did the work (for Claude Code: Haiku 5.5, Sonnet 5.6, Opus 5.6 or Fable 5.2, see "Model routing"), so what each kind of task costs can be seen and steered; an agent that can't tell leaves it out (Block, 2026-12-24, from the list in the ways-to-improve review he asked to have built).
     `.github/pull_request_template.md` starts with both lines and has headings for what and why, the plan files changed, how it was tested, and the next step and handoff; a pull request opened through the API fills in the same headings.
   - **Open pull requests are the list of who is working on what.** Open a draft pull request with your first push and keep its description current (what, which roadmap and questions files it changes, its next step).
     Before starting, and before editing a file in `docs/roadmap/`, `docs/design/` or `docs/questions/`, list them: `gh api 'repos/Bigblock0118/survival-game-name-tbd/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'` (or the pull requests page).
@@ -346,14 +348,15 @@ Two people work on this repository, each possibly with their own Claude session.
   - stop for review.
   - If the user asks for a zip, build it in `dist/`, which is git-ignored (exclude `.godot/` and `dist/`).
 - **Don't expand scope unasked.** Raise open design decisions with the person you're working with instead of picking for them.
-- **Model routing (asked for by Block, 2026-12-20):** pick the Claude model by the task, for both developers' sessions.
+- **New features pause once outside testers have a date (Block, 2026-12-28).** From the day the first outside pair agrees to a date until Block and Kyle pass their own run, Block's sessions take only bugs, crash reporting and half-built work; Kyle chooses for Kyle's own work ([M6 playtest](docs/roadmap/m6-stone-age-playtest.md)).
+- **Model routing (asked for by Block, 2026-12-20; model names brought up to date 2026-12-28, asked for by Block):** pick the Claude model by the task, for both developers' sessions.
   - **Haiku 5.5:** small, localized, low-risk changes, mostly data or text.
-  - **Sonnet 5.5 (the default):** normal feature or bug work that follows existing patterns, done cleanly in one or two turns.
-  - **Opus 5.5:** when Sonnet needs several attempts and the result is still incomplete or inconsistent, misses related changes (co-op, data paths), or struggles with subtle correctness; and from the start for work across several systems, co-op, the authority and replication, or architectural decisions.
-  - **Fable 5.2, rarely:** only when Opus 5.5 at high effort has already failed on an important problem that is long-horizon, highly ambiguous or needs deep reasoning across many systems, so the cost is justified.
+  - **Sonnet 5.6 (the default):** normal feature or bug work that follows existing patterns, done cleanly in one or two turns.
+  - **Opus 5.6:** when Sonnet needs several attempts and the result is still incomplete or inconsistent, misses related changes (co-op, data paths), or struggles with subtle correctness; and from the start for work across several systems, co-op, the authority and replication, or architectural decisions.
+  - **Fable 5.2, rarely:** only when Opus 5.6 at high effort has already failed on an important problem that is long-horizon, highly ambiguous or needs deep reasoning across many systems, so the cost is justified.
     Most tasks that feel hard are handled by Opus once you move up from Sonnet.
   - When unsure, say which model you recommend and why in one sentence before starting.
-    A session can check itself with a prompt such as: "Assess this task: is it small enough for Haiku 5.5, normal work for Sonnet 5.5, does it need Opus 5.5 (several files, co-op or authority, architecture), or would it need Fable 5.2 only if Opus 5.5 at high effort fails? Recommend one in a sentence and say why."
+    A session can check itself with a prompt such as: "Assess this task: is it small enough for Haiku 5.5, normal work for Sonnet 5.6, does it need Opus 5.6 (several files, co-op or authority, architecture), or would it need Fable 5.2 only if Opus 5.6 at high effort fails? Recommend one in a sentence and say why."
   - When a model keeps failing, stop and ask whether to move up one model or break the task into smaller pieces, rather than retrying the same way.
 - **Procedures are skills in `.claude/skills/` (Block, 2026-12-25; `docs/roadmap/agent-tools.md`).** The steps of what every session repeats (starting work, running the tests, bumping the save version, adding an item, recording a question, reviewing another agent's pull request, an F10 run, the weekly playtest build, tracking down a failing check) are each a `SKILL.md` there, listed in `.claude/skills/README.md`.
   Claude Code loads one when the work calls for it, in a cloud thread and on a PC alike, and GitHub Copilot reads the folder too; other agents open the file that fits before they start.

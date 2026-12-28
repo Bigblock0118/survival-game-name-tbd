@@ -1,0 +1,24 @@
+{
+	"_about": "Field guide entry for crab apple and cherry mead, jam and apple pomace feed (Block, questions 4101 and 4102).",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "fruit_preserves",
+					"title": "Fruit mead, jam and pomace",
+					"text": [
+						"Crab apples and wild cherries follow the same preserve rules as berries (see {entry:juicing|juice and wine}).",
+						"[b]Fruit mead.[/b] Right-click a container holding honey onto a set-down, watertight vessel of crab apple juice or cherry juice to stir in honey. Kept sealed or un-leaking, the honeyed juice ferments in five days into crab apple mead or cherry mead.",
+						"[b]Fruit jam.[/b] Lay {item:crab_apple_mash} or {item:cherry_mash} on a surface beside a burning fire and boil it down with {item:honeycomb}, honey or {item:birch_syrup}: two jars of {item:crab_apple_jam} or {item:cherry_jam} that keep for months.",
+						"[b]Pomace as feed.[/b] Leftover {item:apple_pomace} from pressing crab apples can be fed to kept goats and sheep (rich feed, like {item:linseed_cake}) as well as eaten or composted."
+					]
+				}
+			]
+		}
+	],
+	"sources": {
+		"crab_apple_jam": "Boil {item:crab_apple_mash} down with honeycomb, honey or birch syrup beside a fire ({recipe:crab_apple_jam}).",
+		"cherry_jam": "Boil {item:cherry_mash} down with honeycomb, honey or birch syrup beside a fire ({recipe:cherry_jam})."
+	}
+}
