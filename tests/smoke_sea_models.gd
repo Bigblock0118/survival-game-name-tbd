@@ -12,7 +12,7 @@ static func _tris(mesh: Mesh) -> int:
 	return (mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 
 
-static func run(t) -> void:
+static func run(t: Variant) -> void:
 	print("-- sea animals' voxel models")
 	var bad: Array[String] = []
 	for sp: String in SeaModels.RIG:
@@ -52,3 +52,21 @@ static func run(t) -> void:
 		twin.free()
 	t.check(bad.is_empty(), "every sea voxel model has its size, moving parts, shared meshes and a far mesh (%s)" % ", ".join(bad))
 	t.check(SeaModels.RIG.size() == 18, "eighteen sea animals are voxel models")
+	# The whales seen far out (WhaleSightings) are drawn with these models too.
+	var off: Array[String] = []
+	for kind: String in WhaleSightings.cfg()["kinds"]:
+		if not WhaleSightings.MODELS.has(kind):
+			off.append(kind + ": no model")
+			continue
+		var length: float = float(WhaleSightings.cfg()["kinds"][kind]["length"])
+		var whale := Node3D.new()
+		var tail := SeaModels.swimmer(whale, str(WhaleSightings.MODELS[kind][0]), length)
+		var z := [0.0, 0.0]
+		for mi: MeshInstance3D in whale.find_children("*", "MeshInstance3D", true, false):
+			var b := (mi.get_parent() as Node3D).transform * mi.transform * mi.get_aabb()
+			z = [minf(z[0], b.position.z), maxf(z[1], b.end.z)]
+		var long: float = (float(z[1]) - float(z[0])) * whale.scale.z
+		if tail == null or absf(long - length) > length * 0.1:
+			off.append("%s: %.1f m, not %.1f" % [kind, long, length])
+		whale.free()
+	t.check(off.is_empty(), "the whales far out are voxel models of their length with a tail that bends (%s)" % ", ".join(off))
