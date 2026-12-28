@@ -44,3 +44,5 @@ This is how the game works right now: an early draft that may change. When a bra
 - A far view leans away from the light in the shadow pass (`tree_impostor.gdshader`), so its own shadow no longer draws a straight dark line down half the crown.
 - Making them again after a change of shape, in this order (each tool's first lines have its command): `tools/trees/dump_tree_shapes.gd`, `voxel_trees.py`, `save_voxel_trees.gd`, `bake_voxel_trees.gd`, then an import.
   Changing only colours needs `data/voxel_trees.json` and the bake.
+- Trial lighting, off in the game until Block has looked (`voxel_tree.gdshaderinc`; Block's tree audit, 2026-12-28): `crown_dome` and `dome_up` light the leaves as a rounded crown, `leaf_back` lets the sun through them, `foot_dark` darkens the wood in the lowest metre, and `noise_fade` (also in `tree_impostor.gdshader`) hands over with fine noise in place of the 4x4 grid.
+  The far views and the bake don't have the lighting yet; give it to them before turning it on.

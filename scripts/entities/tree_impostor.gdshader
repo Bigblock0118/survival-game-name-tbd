@@ -47,6 +47,8 @@ uniform vec4 leaf_turn = vec4(0.2, 0.6, 0.45, 0.95);
 uniform vec3 twig_col = vec3(0.24, 0.21, 0.19);
 // 1 where the near model bends in the wind (the voxel trees), else 0.
 uniform float sway = 0.0;
+// As on the voxel models: fine noise in place of the grid (on trial).
+uniform bool noise_fade = false;
 // Fresh spring leaves (Kyle, 2026-12-19): SeasonLook.model_lift().
 uniform vec3 spring_lift = vec3(0.45, 1.22, 1.12);
 
@@ -134,7 +136,8 @@ void fragment() {
 	// pixel groups a graphics card takes mip levels from, and real cards then
 	// read the wrong mip on the pixels kept, which showed as a dotted pattern
 	// across crowns being handed over (Block, 2026-12-26; pack_tree.gdshader).
-	bool dither_out = bayer4(FRAGCOORD.xy) >= show_in;
+	float grid = noise_fade ? fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) : bayer4(FRAGCOORD.xy);
+	bool dither_out = grid >= show_in;
 	vec2 ua = cell_uv(frame_a, UV);
 	vec2 ub = cell_uv(frame_b, UV);
 	vec4 ca = texture(albedo_tex, ua);

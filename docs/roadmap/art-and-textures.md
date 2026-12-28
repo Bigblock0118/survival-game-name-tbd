@@ -46,6 +46,10 @@ Part of the plan in `ROADMAP.md`, moved into its own file on 2026-12-18 (asked f
     The voxel trees already keep trunk, branches and leaves as separate parts of each model, so the branches can be shown and taken away on their own.
     How it would work is question 108503.
 - **Trees move in the wind (asked for by Block, 2026-12-28; first draft on main with the overlapping hand-overs):** trunks bend above 3 m and leaves stir, driven by the same wind as the grass, near and far (`docs/design/voxel-trees.md`).
+- **Tree look trial (asked for by Block, 2026-12-28; partly built, branch `claude/project-thread-owsnbq`, pull request 1158):** one oak and one spruce are tried first and shown beside grass, dirt and a person at dawn, noon and dusk, before any other species changes.
+  Block's audit suggests rounded crown light, sun through the leaves, a darker trunk foot, noise in place of the dot grid, and handing over to the far view at about 45 to 55 m.
+  Built as shader settings that are off in the game (`docs/design/voxel-trees.md`); next step: Block looks at the pictures (questions 115802 and 115803).
+  The hand-over distance is not changed: a light copy is 20,000 to 72,000 triangles, so it needs a cheaper copy or a frame-time run first.
   Next step: a look on a graphics card, with its frame time.
 - **Old textures refreshed by Kyle with ChatGPT art (2026-12-24, asked for by Kyle):** the legacy item icons and voxel ground models are PR 705; the tree bark, leaf and needle, leaf cards (20 files; end grain is PR 731's) are on branch `claude/project-thread-uecmuj`.
   Still to refresh, in order from the old-textures list: soil, grass, rock and mineral blocks, animal coats and surfaces, flat plant sprites; baked far views of pine, spruce, elm and yew need `tools/trees/bake_built_impostors.gd` run again.

@@ -7,3 +7,10 @@ Asked for by Block; pull request 1158.
 - The model now fades out over 2 m instead of 4, after the far view has faded in over 1.5 m. Dots still show in those 2 m: a crown's near side looks taller from below than a flat picture at its trunk. Leaning the picture toward the camera was tried and made it far too wide.
 - Voxel trees bend and their leaves stir in the wind, near and far.
 - Not tried on a graphics card, and frame time is not measured.
+
+## Trial lighting on an oak and a spruce
+
+- Block's tree audit describes the trees the voxel trees replaced. Its lighting ideas are tried on the voxel trees, as shader settings that are off in the game.
+- At dawn, noon and dusk the oak shows a clear rounded, sunlit crown. The spruce changes little, and the dark trunk foot hardly shows on the oak's dark bark.
+- Noise in place of the grid makes the dots less regular but doesn't remove them.
+- Pictures come from a scratch script on the look-check scene of pull request 1153 (lavapipe). Nothing was measured on a graphics card.

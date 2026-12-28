@@ -31,12 +31,20 @@ uniform int bake = 0;            // 0 the game; tools/trees/bake_voxel_trees.gd:
 // The crown's middle and half size, for the crown depth.
 uniform vec3 crown_c = vec3(0.0, 6.0, 0.0);
 uniform vec3 crown_r = vec3(3.0, 4.0, 3.0);
+// Lighting on trial for one oak and one spruce (Block's tree audit,
+// 2026-12-28). All off in the game until Block has seen the pictures.
+uniform float crown_dome = 0.0;   // leaf light: 0 the cube's own face, 1 a rounded crown
+uniform float dome_up = 0.6;      // how far the rounded crown's light tips toward the sky
+uniform float leaf_back = 0.0;    // sun coming through the leaves
+uniform float foot_dark = 0.0;    // wood darker toward the ground, the lowest metre
+uniform bool noise_fade = false;  // fine noise for the hand-over dots, not the 4x4 grid
 
 varying flat vec2 fade_show;
 varying vec3 at;
 varying flat vec3 face;
 varying flat float upper;
 varying flat float tree_seed;
+varying float above;
 
 float tone_noise(vec3 q) {
 	vec3 i = floor(q);
@@ -79,6 +87,7 @@ void vertex() {
 	if (bake == 0 && !hidden) {
 		vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float up = wp.y - MODEL_MATRIX[3].y;
+		above = up;
 		vec3 push = tree_sway(spot, up);
 		if (leaf) {
 			push += leaf_flutter(wp + world_origin, up);
@@ -105,7 +114,7 @@ vec3 bark_colour(vec3 cell) {
 }
 
 void fragment() {
-	bool dither_out = fade_hidden(fade_show, FRAGCOORD.xy);
+	bool dither_out = noise_fade ? fade_hidden_noise(fade_show, FRAGCOORD.xy) : fade_hidden(fade_show, FRAGCOORD.xy);
 	vec3 n = normalize(face);
 	// The cell this face belongs to (a hair over the edge, or a face lying
 	// exactly between two cells would flicker between them).
@@ -144,6 +153,15 @@ void fragment() {
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.1;
 	if (bake == 0) {
+		if (leaf) {
+			if (crown_dome > 0.0) {
+				vec3 dome = normalize((at - crown_c) / crown_r + vec3(0.0, dome_up, 0.0));
+				NORMAL = normalize(mix(NORMAL, normalize(mat3(VIEW_MATRIX) * (mat3(MODEL_MATRIX) * dome)), crown_dome));
+			}
+			BACKLIGHT = col * vec3(0.45, 0.55, 0.22) * leaf_back;
+		} else {
+			col *= 1.0 - foot_dark * (1.0 - smoothstep(0.0, 1.0, above));
+		}
 		ALBEDO = col;
 	} else {
 		ALBEDO = vec3(0.0);
