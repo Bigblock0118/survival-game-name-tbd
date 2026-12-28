@@ -1,0 +1,99 @@
+# Hands-on crafting (asked for by Block, 2026-12-28)
+
+Part of the plan in `ROADMAP.md`.
+Record decisions, status and partly built work for this part of the plan here.
+
+**Asked for by Block (2026-12-28):** "work on ways to make all crafting an actual player process beyon just clicking".
+Earlier the same day, about forging: "forging also needs actual in world crafting not just click through steps".
+It carries on an older plan of Block's: crafting was to move from patterns to actions once the core systems were there ([follow-ups](follow-ups.md), "Follow-ups from M2").
+
+## Status
+
+- **Decided (Block, 2026-12-28, on a card, question 109101):** a piece is worked by aiming at the places that need work and sweeping over them; each one changes as it is worked, in the same time as now.
+- **Decided (Block, 2026-12-28, on a card, question 109102):** as a skill grows, one stroke covers two or three places, so making the same thing again is quick but still done by hand.
+- **Decided (Block, 2026-12-28, on a card, question 109103):** bad work only lowers the quality and never loses the piece; knapping can still break, as now.
+- **Decided (Block, 2026-12-28, on a card, question 109104):** big things such as racks, boats and mills are put up part by part where they will stand, and several players can work on one; small things are still made on the ground.
+- **Partly built:** slice 1 (below), 18 crafts of the first day, is a first draft on main (pull request 1091), handed to Block as a test build with pictures ("looks good", 2026-12-28): [design](../design/hand-moves.md), [report](../report/2026-12-28-hand-moves.md).
+- **Partly built:** slice 2, 106 hide, leather and cloth crafts, is a first draft on main (pull request 1127): [report](../report/2026-12-28-hide-moves.md).
+  Block answered the first slice's test build, asked whether hides, clay and grinding should work this way too, with "looks good" (2026-12-28).
+  Block OK'd its look and asked for it to go in and be played from main ("Merge it, and will test from main build. Then begin the clay systems.", 2026-12-28), so how it plays is still to be tried.
+- The rest under "Proposed" is not decided.
+- The questions behind these answers, 109101 to 109104, are in [`docs/questions/q109100-hands-on-crafting.md`](../questions/q109100-hands-on-crafting.md).
+- Tuning numbers built for slice 1 are questions 109105 to 109107, and for slice 2 questions 112701 and 112702 ([`q112700-hide-moves.md`](../questions/q112700-hide-moves.md)), as built until a playtest.
+- Next step: slice 3, starting with clay (asked for by Block, 2026-12-28), then mortar, paint, pitch and glue.
+  What Block finds when playing slice 2 from main is fixed alongside it.
+- The thread adding machines waits for slice 5 with its big water mill, so it is told when slice 5's design starts.
+
+## Where crafting stands (counted on main at cc6a5987, 2026-12-28)
+
+`data/recipes.json` has 481 recipes.
+
+- 52 are already done by aiming at the piece: 17 knapped or carved outlines, 21 weaves and cords, and 14 coil pots.
+- The other 429 (410 step recipes and 19 repairs) have 1,057 steps, and every one of them is worked the same way: look at the piece and hold the left mouse button (or R, in the hands) until the count runs out.
+  The piece doesn't change until the step ends, where the player aims makes no difference, and grinding, sewing and tying feel the same.
+- The middle recipe takes about 9 seconds of work and nine in ten take under 20; the longest, a ground axe head, takes 68.
+- Forging's steps are being replaced by real smithing moves in pull request 1089 and are left to it.
+
+So the time spent is mostly fine; what is missing is that the player decides and sees something with each stroke.
+
+## Proposed: one set of hand moves that every recipe uses
+
+Writing 429 crafts by hand would never be finished or stay consistent.
+Instead each step's verb picks one of a few moves, and the move works on the piece's own model.
+
+- A step shows **work spots** on the piece: the places that still need doing.
+  The player aims at one and works it, and that spot changes at once: bark comes off, a wrap of cord appears, the skin goes pale where it was scraped.
+- A step with 10 swings today has 10 spots, so it takes the same time as now.
+  Balance, tool speed, skill and wear stay as they are.
+- Where the player works matters: each move has one simple thing to get right (below).
+- The next good spot is always marked, so nobody has to guess, and holding the button while sweeping along the piece keeps working. It is not one click per spot.
+
+| Move | Steps today (about) | What the player does | What there is to get right | What they see |
+| --- | --- | --- | --- | --- |
+| Cut: whittle, hew, split, trim | 310 | Sweep the blade along the wood or the marked line | Work along the grain, away from the end already thinned | Shavings fall, pale wood shows, the point forms |
+| Tie: lash, bind, lace, sew, twine | 205 | Go round the joint, or from hole to hole along the seam | Follow the order; a skipped hole or wrap is a loose spot | Each wrap or stitch appears and pulls tight |
+| Fit: lay, seat, peg, fold, press | 170 | Put each part where its outline shows | The right part in the right place, turned with R | The thing stands up part by part |
+| Strike: chip, hammer, drive, crush | 140 | Hit the marked place | Hit high spots and wedges square, not the thin edge | Chips fly, the wedge sinks, the crack runs |
+| Rub: scrape, grind, stretch, brush | 115 | Sweep back and forth over the whole face | Cover all of it; staying on a finished patch wears it thin | The worked patch changes colour and spreads |
+| Mix: knead, tread, mash, stir | 55 | Stir round in the pot, or step on the heap to tread it | Stop when it is even; too wet or dry shows in its colour | Colours blend until it is one |
+| Heat: warm, melt, dip | 20 | Hold the piece over the fire and lift it off | Lift it when it shines, before it smokes | It softens, shines, then smokes |
+
+The numbers come from sorting each step by its verb and tool, so they are close, not exact.
+
+### What a few crafts would be like
+
+- **Stake:** sweep a flake down one end of the stick; bark peels where the blade passes and the point forms.
+- **Stone axe:** carve the socket where it is marked, push the head in, then wind the cord: each sweep across the joint lays one wrap, crossing over and under the head.
+- **Wolf pelt:** the skin lies flesh side up; scrape every patch until it is pale, then brush it.
+- **Fur cloak:** cut along the drawn line, then sew from hole to hole down the seam.
+- **Cob:** pile the clay, sand and grass and walk on it until the colour is even.
+- **Drying rack:** set four poles where their outlines stand, lay the bars across, and lash each corner.
+
+### Keeping it from getting tedious
+
+Block has said crafting in the world must not feel cumbersome (2026-12-26), so these hold for every move:
+
+- No craft takes longer than today.
+- No precise clicking: a sweep near a spot counts, on a mouse and on a controller.
+- No timing bars or pop-up mini-games; everything is read from the piece itself.
+- Making the same thing again gets quicker: a practised stroke covers two or three places (question 109102).
+
+## How it would be built
+
+- `data/recipes.json` stays as it is. A table maps each verb and tool to its move, and a step can name its own `move` where the table is wrong.
+- A focused helper, `HandMoves`, gives a step its spots from the piece's model and says what a stroke at a spot does; `game_authority.gd` only forwards to it.
+- The stroke goes to the host with the spot aimed at, like a knapping strike does (`request_craft_strike`), so co-op works the same way and other players see the piece change.
+- The spots already done are kept in the workpiece; an older piece still loads, so the save version is unchanged.
+- Trip hammers and other machines keep working by count.
+- It follows forging's `Smithing` helper (pull request 1089) for aiming and drawing where the two can share code.
+
+## Proposed order, one pull request each
+
+1. **The first day:** cut and tie, for stakes, snares, torches, the stone axe, knife and spear. Every player meets these in the first hour, and they prove the idea.
+2. **Hides and clothes:** scrape, stretch and sew.
+3. **Clay, mortar and paint; pitch and glue:** mix and heat.
+4. **Stone and grinding:** strike and rub, for querns, moulds, ground axes, copper cold-work.
+5. **Big things:** racks, boxes, sledges, boats and mills, put up part by part (question 109104).
+6. **Work at stations,** which is not in `recipes.json` and also runs on a held button: mortar, threshing floor, crushing stone, spinning, butchery. Looked at once the moves have been played.
+
+Each slice brings its field guide page and tips, and is tried in a test build before the next one starts (Block chose to play slice 2 from main while slice 3 is built, 2026-12-28).

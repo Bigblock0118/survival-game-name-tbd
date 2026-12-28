@@ -1,0 +1,6 @@
+{
+	"_about": "First-time tip for crafts worked place by place (HandMoves; form in data/tips.json). It brings up the guide page in data/guide/hand_moves.json.",
+	"tips": {
+		"hand_moves": {"page": "hand_moves", "when": {"have": ["haft", "stake", "cordage"]}, "text": "Stakes, torches and axes are worked by hand: sweep over the marks on the piece, the gold one first."}
+	}
+}

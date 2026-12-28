@@ -119,6 +119,28 @@ static func at(world: VoxelWorld, x: int, z: int) -> bool:
 	return pool_depth(x, z, world.world_seed, sdist) > 0.0
 
 
+## For the mesher (ChunkMesher._mark_pools): 1 for each block column of chunk
+## `cc` that is a tide pool (x + z * 16); empty when the chunk holds none.
+static func mesh_input(world: VoxelWorld, cc: Vector3i) -> PackedByteArray:
+	var out := PackedByteArray()
+	if cc.y != Basins.SEA_LEVEL >> 4 or not world.has_column_data():
+		return out
+	var seas := Basins.seas_for(Rect2(cc.x * 16, cc.z * 16, 16, 16), world.world_seed, SHELF_IN_M)
+	if seas.is_empty():
+		return out
+	for z in 16:
+		for x in 16:
+			var bx := cc.x * 16 + x
+			var bz := cc.z * 16 + z
+			var sdist := Basins.sea_dist(seas, bx + 0.5, bz + 0.5, world.world_seed)
+			if pool_depth(bx, bz, world.world_seed, sdist) <= 0.0 or world.water_surface(bx, bz) != Basins.SEA_LEVEL:
+				continue
+			if out.is_empty():
+				out.resize(256)
+			out[x + z * 16] = 1
+	return out
+
+
 ## The height of the sea cliff at (x, z) over high water, m (0 where the
 ## shore is no cliff; below CLIFF_MIN at a cliff's ends, where it is a
 ## shelf), before the generator lowers it near rivers (CLIFF_RIVER_M).

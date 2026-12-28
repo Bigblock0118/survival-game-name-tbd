@@ -146,6 +146,9 @@ var tide_eases := false
 ## How far storm surges lift the sea round each player now: player id ->
 ## {"at": Vector2, "m": metres over the tide, ...} (StormSurge.ease_spot).
 var surge_spots := {}
+## True while water a storm surge laid is still in the world, waiting to be
+## drained or under a player's surge (the host's StormSurge.step sets it).
+var surge_laid := false
 var tide_at_us := -1
 ## Game hour the sea's waves are read at (Sea.refresh); -1 turns them off
 ## (a fixed climate), and the sea state lately worked out (SeaWaves.state).
@@ -339,6 +342,7 @@ func _finish_fill(cc: Vector2i) -> void:
 	CaveCamps.stamp(self, [cc])
 	OldSites.stamp(self, [cc])
 	Ruins.stamp(self, [cc])
+	TinCamps.stamp(self, [cc])
 	SettlementSites.stamp(self, [cc])   # band camps' lean-tos (settlements)
 	BeaverDams.stamp(self, [cc])
 	Caves.stamp(self, cc)
@@ -2029,6 +2033,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["half_top"] = t["half_top"]
 	snap["piece"] = t["piece"]
 	snap["roof_kind"] = t["roof_kind"]
+	snap["wall"] = t["wall"]
 	snap["step"] = t["step"]
 	snap["sill"] = t["sill"]
 	snap["worn"] = t["worn"]
@@ -2047,6 +2052,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	# around the chunk; empty when the chunk is wholly above the ground.
 	snap["sky"] = Caves.sky_input(self, cc)
 	snap["surge"] = StormSurge.mesh_input(self, cc)
+	snap["tide_pools"] = TidePools.mesh_input(self, cc)
 	snap["fall_sheet"] = FallSheet.for_column(self, cc.x, cc.z)
 	var cv := GameData.caves_cfg()
 	snap["sky_lit"] = float(cv.get("lit_m", 2.0))

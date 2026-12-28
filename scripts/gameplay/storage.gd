@@ -482,7 +482,7 @@ static func take_entity(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary
 ## Food inside spoils at the storage's rate, out of the sun; a pit is
 ## cooler. Everything else cures as if carried. True if what shows changed.
 static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) -> bool:
-	if hours <= 0.0 or (used(e) == 0 and Lifting.cargo_of(e).is_empty()):
+	if hours <= 0.0 or (used(e) == 0 and Lifting.cargo_of(e).is_empty() and ColdStores.snow_kg(e) <= 0.0):
 		return false
 	var stacks := []
 	for c in contents(e):
@@ -505,10 +505,21 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 	var mult := spoil_mult(e)
 	if a.world != null:
 		mult *= LimeWash.spoil_mult(a.world, e["pos"])   # a limewashed room keeps food cleaner
+	# Snow (ColdStores, question 4303): cold and damp while any is left.
+	var pool := float(place.get("snow_kg", 0.0))
+	var own := ColdStores.snow_kg(e)
+	var shown := ColdStores.shown(own)
+	var dry := DampStores.keeps_dry(e)
 	for i in slices:
 		var t := now_h - hours + (i + 0.5) * dt
-		var m := Spoilage.temp_mult(keep_air_c(place, t)) * mult
-		var wet := bool(place["damp"]) or DampStores.rained_on(bool(place["open_sky"]), place["where"], t)
+		var air := open_air_c(place, t)
+		var snowy := pool > 0.0
+		var m := Spoilage.temp_mult(ColdStores.chill_c(air) if snowy else air) * mult
+		var wet := bool(place["damp"]) or (snowy and not dry) or DampStores.rained_on(bool(place["open_sky"]), place["where"], t)
+		if snowy:
+			var melted := minf(pool, ColdStores.melt_kg(air, dt))
+			own -= melted * (own / pool)
+			pool -= melted
 		for st in stacks:
 			if Spoilage.advance(st, dt, m * DampStores.mult(str(st["item"]), wet)):   # damp moulds dried food (question 4301)
 				changed = true
@@ -516,6 +527,9 @@ static func step(a: GameAuthority, e: Dictionary, hours: float, now_h: float) ->
 		changed = true
 	if BrineJars.soak(e, hours):
 		changed = true
+	if ColdStores.snow_kg(e) > 0.0:
+		ColdStores.set_snow(e, own)
+		changed = changed or ColdStores.shown(ColdStores.snow_kg(e)) != shown
 	return changed or Spoilage._tags(stacks) != before
 
 
@@ -530,6 +544,7 @@ static func keep_place(a: GameAuthority, e: Dictionary) -> Dictionary:
 	# Damp or dry (Kyle, question 4301): rain only reaches what stands open to the sky.
 	var open_sky := not DampStores.keeps_dry(e) and not is_pit(e) and Weather.exposed(a.world, e["pos"])
 	return {"cool": float(pit_cfg().get("pit_cool_c", 0.0)) if is_pit(e) else 0.0, "cellar": cellar,
+		"snow_kg": ColdStores.pool_kg(a, e, room),   # packed snow (question 4303)
 		"even": float(room["even"]), "heat_c": float(room.get("heat_c", 0.0)),   # a fire in the room (question 4300)
 		"damp": DampStores.damp_place(e, room, cave), "open_sky": open_sky, "where": Weather.place(a.world, e["pos"]),
 		"lat": Climate.latitude_at(a.world, e["pos"]), "up_c": Climate.cool_at(a.world, e["pos"])}   # the air and ground where it stands
@@ -537,6 +552,12 @@ static func keep_place(a: GameAuthority, e: Dictionary) -> Dictionary:
 
 ## The temperature (°C) things in placed storage feel at game hour `t`.
 static func keep_air_c(place: Dictionary, t: float) -> float:
+	var air := open_air_c(place, t)
+	return ColdStores.chill_c(air) if float(place.get("snow_kg", 0.0)) > 0.0 else air
+
+
+## The same without any packed snow: what melts it (ColdStores).
+static func open_air_c(place: Dictionary, t: float) -> float:
 	var lat := float(place["lat"])
 	var up := float(place.get("up_c", 0.0))   # colder up high (question 3225)
 	var air := Survival.air_c(t, lat, up)
@@ -552,7 +573,8 @@ static func damp_line(a: GameAuthority, e: Dictionary) -> String:
 	if a == null or a.clock == null or Raiders.food_portions(e) == 0:
 		return ""
 	var place := keep_place(a, e)
-	return DampStores.line(bool(place["damp"]), DampStores.rained_on(bool(place["open_sky"]), place["where"], a.clock.hours))
+	var snowy := float(place.get("snow_kg", 0.0)) > 0.0 and not DampStores.keeps_dry(e)
+	return DampStores.line(bool(place["damp"]) or snowy, DampStores.rained_on(bool(place["open_sky"]), place["where"], a.clock.hours))
 
 
 ## Player-facing lines for the HUD.

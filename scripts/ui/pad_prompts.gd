@@ -147,8 +147,10 @@ static func texture(button: String, pad_style := "") -> Texture2D:
 ## marks as keys are changed: a click word, a key after press/hold/tap, a key
 ## in brackets, Tab and Esc. The rest of the sentence is left alone.
 static func words(text: String) -> String:
-	if not active() or text == "":
+	if text == "":
 		return text
+	if not active():
+		return KeyBinds.words(text)   # the keys the player put them on
 	return words_for(text, _keys(), style())
 
 

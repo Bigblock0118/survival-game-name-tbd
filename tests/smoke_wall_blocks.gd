@@ -37,8 +37,12 @@ static func _data(t) -> void:
 	for c in BLOCKS:
 		var ty := str(c[1])
 		var ss := BlockRegistry.states_of_type(ty)
-		t.check(ss.size() == 1, "%s is one block state, with no facing or inset" % ty)
-		if ss.size() == 1:
+		# One state per wood (the wood property), and no facing or inset.
+		var woods := {}
+		for st: int in ss:
+			woods[BlockRegistry.property(st, "wood")] = true
+		t.check(not ss.is_empty() and woods.size() == ss.size(), "%s is one block state per wood, with no facing or inset" % ty)
+		if not ss.is_empty():
 			var s: int = ss[0]
 			t.check(VoxelDefs.is_shape(s) and VoxelDefs.seals(s) and VoxelDefs.drops(s) == str(c[0]),
 				"a %s closes its block and comes back as itself" % ty)

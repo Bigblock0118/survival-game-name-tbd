@@ -37,6 +37,7 @@ var _spawn_point := Vector3.ZERO
 ## for us when joined).
 var net: NetSession
 var remote_players: RemotePlayers
+var thrown_views: ThrownViews
 var emote_wheel: EmoteWheel
 var chat_box: ChatBox
 var hit_marks: HitMarks   # red marks at the screen edge toward what threw you (Block, question 1112)
@@ -131,6 +132,8 @@ func _exit_tree() -> void:
 ## Make the regions round `at` now, behind the loading screen or the load
 ## (WorldStart.ready_regions).
 func _ready_regions(at: Vector3) -> void:
+	if net != null:
+		net.long_step_ahead()   # online, the links wait out the long frame this is (NetSession; Kyle, pull request 1029)
 	WorldStart.ready_regions(world, at)
 
 
@@ -367,6 +370,8 @@ func _on_net_joined(pid: int) -> void:
 func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 	player.held_stopped(method, res)   # a held left click or E the host stopped (HeldStop)
 	match method:
+		"request_throw":
+			thrown_views.show_throw(local_pid, res)
 		"request_swing", "request_scoop":
 			player.feedback.effects(res, args[0])
 		"request_place":
@@ -394,6 +399,8 @@ func _on_net_result(method: String, args: Array, res: Dictionary) -> void:
 ## they hit.
 func _on_net_acted(pid: int, method: String, res: Dictionary, target: Dictionary) -> void:
 	remote_players.act(pid, method, res)
+	if method == "request_throw":
+		thrown_views.show_throw(pid, res)
 	if method in ["request_swing", "request_scoop", "request_thrust"] and target.has("position"):
 		player.feedback.effects(res, target)
 	elif method == "request_place" and res.get("ok", false) and res.has("position"):
@@ -629,11 +636,11 @@ func _notification(what: int) -> void:
 ## Tab toggles the inventory. Godot uses Tab to move focus between buttons,
 ## so it is caught here, before the GUI sees it (except while typing).
 func _input(event: InputEvent) -> void:
-	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
+	if not _ready_done or not KeyBinds.is_press(event):
 		return
 	if hud.death.visible or CharacterCreator.is_open(self):   # only the death screen's or the character creator's buttons while up
 		return
-	if event.keycode == KEY_TAB and not _menu_open:
+	if KeyBinds.hit(event, "inventory") and not _menu_open:
 		if get_viewport().gui_get_focus_owner() is LineEdit:
 			return
 		_toggle_panel(inv_panel)
@@ -641,11 +648,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _ready_done or not (event is InputEventKey) or not event.pressed or event.echo:
+	if not _ready_done or not KeyBinds.is_press(event):
 		return
 	if hud.death.visible or CharacterCreator.is_open(self):
 		return
-	match event.keycode:
+	match KeyBinds.action_or_key(event):
 		KEY_ESCAPE:
 			if hud.options_open():
 				hud.options.close()
@@ -657,7 +664,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_close_panels()
 			else:
 				_set_paused(not _menu_open)
-		KEY_G:
+		"guide":
 			if _menu_open:
 				pass
 			elif guide_panel.visible:
@@ -669,7 +676,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F6:
 			if not _menu_open:
 				_toggle_panel(debug_menu)
-		KEY_M:
+		"map":
 			_toggle_map()
 		KEY_F1:
 			_debug_action("help")
@@ -685,14 +692,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_bug_report()
 		KEY_F10:
 			_debug_action("benchmark")
-		KEY_T:
+		"chat":
 			# T opens the co-op chat line (Block, question 3230); Shift+T
 			# is the debug hour skip that T used to be.
 			if event.shift_pressed:
 				debug_menu.skip_hours(1.0)
 			else:
 				_open_chat()
-		KEY_H:
+		"hint":
 			if _menu_open:
 				pass
 			elif start_tips.showing():
@@ -748,6 +755,8 @@ func bug_context() -> Dictionary:
 
 ## Debug and game actions shared by the hotkeys and the debug menu.
 func _debug_action(what: String) -> void:
+	if what.begins_with("to_"):
+		net.long_step_ahead()   # an F6 jump can make far land in one frame: co-op waits for it (NetSession)
 	match what:
 		"help":
 			hud.toggle_help()
@@ -950,11 +959,11 @@ func _on_pick_chosen(id: int, rid: String) -> void:
 		return
 	var r := GameData.recipe(rid)
 	if Weaving.is_weave(r):
-		hud.tip("Weave it where it lies, row by row: left click passes the weft (the strand you weave in) over a crossing, right click under it. On the row marked out, a gold bar shows over and a blue mark under.", 10.0)
+		hud.tip("Weave one row at a time. At each crossing, left-click passes the weft (the strand you weave in) over, and right-click passes it under. In the marked row, gold bars mean over and blue marks mean under.", 10.0)
 	elif Coiling.is_coil(r):
-		hud.tip("Build the pot where it stands, from the base up: aim beside it at the next coil's height, as far out as the gold outline, and left click to lay the coil; right click smooths it into the one below.", 10.0)
+		hud.tip("Build the pot from the base up. Aim beside it, at the next coil's height and as far out as the gold outline. Left-click to lay the coil, then right-click to smooth it into the one below.", 10.0)
 	elif r["kind"] == "pattern":
-		hud.tip("Strike off the material outside the gold outline, cell by cell from the rim (left click). Before the first strike, R turns the outline and right click moves it.", 10.0)
+		hud.tip("Left-click to strike away the material outside the gold outline, working in from the edge. Before your first strike, press R to turn the outline or right-click to move it.", 10.0)
 
 
 ## The workpiece under the crosshair, or -1.
@@ -1099,8 +1108,10 @@ var _cave_t := 0.0        # seconds until the eye's daylight underground is chec
 var _cave_sky := 1.0      # the eye's daylight share underground (Caves.eye_sky)
 var _structure := {}      # the last structure class where the local player stands
 var hints := ProgressHints.new()   # next-step hints for the local player (H hides one)
+var _unlock_notes := UnlockNotes.new()   # one tips line per newly unlocked recipe (Block, question 4122)
 var goals := ProgressGoals.new()   # the local player's early goals (Tab, under Surroundings)
 var start_tips := StartTips.new()   # the start steps, each shown until done or skipped (H)
+var step_guide: StepGuide   # outlines and the stuck line for the step shown
 
 
 ## I at a thing (or at nothing, for the held item): the character's remark,
@@ -1207,7 +1218,7 @@ func _playtest_step(delta: float) -> void:
 	var walking := not _menu_open and not get_tree().paused and player.input_enabled and not player.flying and not player.boating \
 		and not player.climbing and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED \
 		and not bool(authority.vitals(local_pid).get("asleep", false)) \
-		and (Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_D))
+		and (KeyBinds.held("forward") or KeyBinds.held("left") or KeyBinds.held("back") or KeyBinds.held("right"))
 	var held = Inventory.held(authority.inventory(local_pid))
 	_playtest.step(delta, player.position, walking, str(held["item"]) if held != null else "", clock.hours)
 
@@ -1236,6 +1247,7 @@ func _update_lighting(delta: float) -> void:
 ## pass, 2026-12-19). The rest of the HUD follows every frame.
 const HUD_SLOW_S := 0.2
 var _hud_slow_t := 0.0
+var _badges: Array = []   # the HUD badges showing, by name
 var _losing_heat := false   # the Losing heat badge, for the warm clothes hint (ProgressHints.cold_hint)
 
 
@@ -1253,8 +1265,12 @@ func _update_hud(slow := true) -> void:
 		_losing_heat = felt < Survival.comfort_c(v, worn) - 0.05
 		hud.set_vitals(v, authority.air_c(local_pid), felt, warmth, worn)
 		one_life_hud.set_state(OneLife.is_on(authority), OneLife.is_over(authority), spectator.status_text())
-		hud.set_status(HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
-			PlayerSurvival.cold_causes(authority, local_pid)))
+		var badges := HudStatus.badges(v, felt, warmth, authority.load_speed_factor(local_pid), authority.can_sprint_load(local_pid), worn, bool(authority.players.get(local_pid, {}).get("smoky", false)),
+			PlayerSurvival.cold_causes(authority, local_pid))
+		_badges = badges.map(func(b): return str(b[0]))
+		if FoodPoisoning.is_ill(v):
+			_badges.append("ill")   # one name for every poisoning badge
+		hud.set_status(badges)
 	hud.set_sleeping(bool(v.get("asleep", false)), "Sleeping...  %s\nTime runs %.0f times as fast.  %s  Z to get up." % [
 		clock.label(), clock.time_scale, ("Rested; sleep on or get up." if float(v["awake"]) <= 0.0 else "%.0f h of exhaustion left." % float(v["awake"]))])
 	hud.set_inventory(inv)
@@ -1262,6 +1278,9 @@ func _update_hud(slow := true) -> void:
 	var info := _target_info()
 	var awp := _aimed_workpiece()
 	hud.target_low = awp >= 0 and str(Crafting.recipe_of(entities.get_entity(awp)).get("kind", "")) in ["pattern", "weave", "coil"]
+	hud.target_bottom = player.target.has("spot") or player.hand_join.working()
+	if player.hand_join.working():
+		info = HandMoveHints.hands(player.hand_join.piece)
 	if craft_picker.visible:
 		info = ["", "", []]   # the pick list stands in for the crosshair box
 	elif bool(v.get("asleep", false)):
@@ -1269,13 +1288,19 @@ func _update_hud(slow := true) -> void:
 	hud.set_target(info[0], info[1], info[2])
 	var hf := ProgressHints.facts(authority, local_pid, player.target, _structure)
 	hf["cold"] = _losing_heat
+	hf["status"] = _badges   # the HUD badges' names, for the first-time tips
+	hf["now"] = Time.get_ticks_msec() / 1000.0   # they run only on the live HUD's clock
 	goals.observe(hf)
 	hf["asleep"] = bool(v.get("asleep", false))
 	var step := start_tips.update(hf, inv)
-	hud.set_step(step)
+	var step_id := start_tips.step_id()
+	hud.set_step(step, step_guide.card(step_id, hf, inv), start_tips.step + 1, StartTips.STEPS.size(), step_guide.update(step_id, hf, inv))
 	var hint := start_tips.hint_beside(hints, hf, step)
 	_hint_id = str(hint.get("id", ""))
 	hud.set_hint(str(hint.get("text", "")))
+	var uline := _unlock_notes.poll(authority, local_pid, float(hf["now"]), ProgressHints.on())
+	if uline != "":
+		hud.tip(uline)
 	_playtest.hint(_hint_id, str(hint.get("text", "")))
 	hud.set_progress(maxf(maxf(Maps.work_progress(authority, local_pid), maxf(player.take_up_progress(), HandAssembly.progress(authority, local_pid))),
 		authority.work_progress(local_pid, player.target) if not player.target.is_empty() else 0.0))
