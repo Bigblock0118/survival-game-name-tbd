@@ -22,7 +22,7 @@ Numbers live in `data/discovery.json`.
      Shown as a quoted line in a warmer colour (`HUD.thought`).
      Read-only, like the hints (no `request_*`), so every co-op player gets their own.
    - **Asked for by Block (2026-12-28):** I is a tool for finding out: key things say something when looked at with nothing else carried ("Soft enough to shape..." at raw clay).
-     Partly built (branch `claude/project-thread-uxolp5`): bare thoughts for stones by their rock, many blocks and wild plants, and a block's half, rubble and loose forms count as the block.
+     First draft on main (pull request 1151): bare thoughts for stones by their rock, many blocks and wild plants, and a block's half, rubble and loose forms count as the block.
 2. **Abandoned camps:** world generation places a few old campsites: a cold fire pit with a drill beside it, a snare on a game trail, a half-built lean-to, a knapping spot with flakes and a broken axe head.
    The player learns by seeing what was possible and can loot a few starter parts.
    - **Built (first draft, branch `claude/progression-camps`):** `Camps` (`scripts/world/camps.gd`) places five camps per 512 m region (`data/discovery.json` "camps"): the first 30 to 70 m from the spawn area with every part, the others spread over the map at least 90 m apart, each with a cold fire pit plus two of the other parts.
@@ -62,9 +62,9 @@ Numbers live in `data/discovery.json`.
      First draft on main (pull request 728; `TechTree`, `docs/design/progression-aids.md`): each thing picked up or made opens the recipes it goes into, a recipe unlocks once everything it needs has been come across, and needs not found yet show as ???.
      Decided by Block (2026-12-28, question 4122): a tips line the first time a recipe unlocks, at most one a minute. First draft on main (pull request 1118; `UnlockNotes`, `scripts/ui/unlock_notes.gd`).
      Changed by Block the same day: one grouped line at once on first pickup ("Clay found — opens pottery, bricks & kiln work (G)") and a small unread dot on newly opened tech tree and guide nodes, instead of the trickle.
-     Partly built (branch `claude/project-thread-uxolp5`); the dot on tech tree boxes needs the hook in pull request 1146.
+     First draft on main (pull request 1151); the dot on tech tree boxes also needs the hook in pull request 1146.
    - **Fewer places that push advice (decided by Block, 2026-12-28):** "Let StartTips cover only the first few minutes (controls + first stone/fire) and then retire; merge the rest into pull-based discovery (I to inspect, G Journal/Tech Tree, and your optional Pinned Project)."
-     Partly built (branch `claude/project-thread-uxolp5`): the start steps end with the first fire (the shelter step Block asked for that week goes with it), the next step along the road is no longer shown on screen, and the journal lists the early goals.
+     First draft on main (pull request 1151): the start steps end with the first fire (the shelter step Block asked for that week goes with it), the next step along the road is no longer shown on screen, and the journal lists the early goals.
      Kept on screen, as the building session's reading since the message named neither: warnings (the first night by a fire, cold, spoiling pelt or fish, two parts in the hands) and the first-time tips Block asked for on all added content.
      "Current goals" is off the Tab screen too (its list is in the journal); the tech tree's "Next to try" line gives way to the pinned project in pull request 1146.
      Open: questions 4120 and 4121 (`docs/questions/q4120-tech-tree.md`).

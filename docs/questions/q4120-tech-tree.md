@@ -14,4 +14,4 @@ These are Claude's suggestions for later, not decisions.
       Should a short line in the tips box say "Unlocked: hafted stone axe (field guide)" the first time a recipe unlocks?
       Suggestion: yes, at most one line a minute so picking up a pile of new things doesn't flood the box.
       **Answered by Block (2026-12-28, on a card): yes ("One tips line, at most a minute"): the tips box says "Unlocked: hafted stone axe (field guide)" the first time a recipe unlocks, no more than one line a minute.** First draft on main (pull request 1118; `UnlockNotes`, `scripts/ui/unlock_notes.gd`).
-      **Changed by Block the same day (2026-12-28): one immediate grouped line on first pickup, naming what it opens, plus a small unread dot on newly opened tech tree and guide nodes, instead of one line a minute.** Partly built (branch `claude/project-thread-uxolp5`).
+      **Changed by Block the same day (2026-12-28): one immediate grouped line on first pickup, naming what it opens, plus a small unread dot on newly opened tech tree and guide nodes, instead of one line a minute.** First draft on main (pull request 1151).
