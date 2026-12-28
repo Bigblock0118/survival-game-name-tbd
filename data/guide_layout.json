@@ -171,6 +171,7 @@
 				"beekeeping",
 				"hive_raiders",
 				"juicing",
+				"fruit_preserves",
 				"smoking",
 				"salt",
 				"storage",
@@ -309,6 +310,7 @@
 			"pages": [
 				"people",
 				"coop",
+				"pvp",
 				"text_chat",
 				"emotes"
 			]
@@ -569,6 +571,7 @@
 		"beekeeping": "Hives of your own, and how the bees foretell the winter.",
 		"hive_raiders": "Badgers and bears that raid hives, and how to keep them off.",
 		"juicing": "Mashing and pressing berries into juice, wine, jam, dye and oil.",
+		"fruit_preserves": "Crab apple and cherry mead, jam and apple pomace feed.",
 		"smoking": "Drying and smoking food on a rack so it keeps far longer.",
 		"salt": "Salt springs, boiling brine into salt, and salting food and hides.",
 		"storage": "Bark boxes, racks, storage pits and hauling your stores.",
@@ -638,6 +641,7 @@
 		"moving_things": "Hoppers, chutes, the sorting gate, the belt conveyor and the bucket elevator that move things between stores and machines.",
 		"people": "Hunter-gatherer bands, their camps, what they trade and how to stay on good terms.",
 		"coop": "Hosting and joining a co-op game, others' things, and teaching each other.",
+		"pvp": "Whether players can hurt each other, the host's switch, and what happens when they do.",
 		"text_chat": "Typing to everyone in a co-op world, its limits and muting.",
 		"emotes": "The wheel of gestures on B.",
 		"worlds": "The start screen: continuing, starting and loading worlds.",
