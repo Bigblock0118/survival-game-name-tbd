@@ -19,7 +19,7 @@ Ore, blooms, bars and tools keep working, and an iron bar still forges under a c
 
 ## Save version
 
-Taking the loose lumps off the ground changes what the seed makes, so this takes main's next save version in its last merge of main, and `tests/golden/generation.txt` is written again.
+Taking the loose lumps off the ground changes what the seed makes, so this takes save version 112, and `tests/golden/generation.txt` is written again.
 
 ## Checks
 

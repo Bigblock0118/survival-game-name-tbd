@@ -55,3 +55,17 @@ Numbers are in `data/metal.json` ("forge", "iron_heat") and `data/survival.json`
 - The trip hammer takes iron (an iron bloom or bar) only while a blown forge is within `trip_m` (`Machines.add`), and stalls on an iron load when none is (`Machines.step`).
 - It beats blooms with no bronze or iron hammer asked for, put in by hand or fed by a chute (Block, question 107102, 2026-12-28).
 - It beats an iron bloom into an iron bar (`iron_bloom` `draws_into` `copper_bar`) and a bar into sheet as for copper, the iron drawn hot (`annealed`).
+
+## The rest of the iron tools and fittings
+
+Block picked "Full set, forged from bars" on a card (2026-12-28); plan in `docs/roadmap/iron-forge.md`.
+
+- One iron bar on an anvil forges a chisel blank, an adze blade, a hoe blade, a sickle blade or a spade shoe, or two brackets (`forge_iron_*`); one iron sheet makes the saw (`iron_saw`) or a set of strap fittings (`forge_iron_straps`).
+- The chisel, adze, hoe, sickle and saw are the copper and bronze items with their part in wrought iron, named by `by_material` in `data/items.json`, and are finished and hafted by the same recipes.
+  Their icons and models are recoloured along iron's ramp (`StoneLooks`); the bronze-made sickle and saw keep their wooden handles and cord.
+  The iron hoe tills better than the copper one.
+- The iron sickle and saw are kept keen on a whetstone, like bronze (`metal.json` "whetting").
+- The iron-shod spade (`iron_shod_spade`) is the shoe laid on the ground or an anvil, a carried wooden spade pared to take it, and four nails, no forge needed; it loosens, scoops and cuts sod harder than bare wood, lasts far longer, and leaves its shoe when it breaks.
+- Brackets brace a level beam (`BeamBrackets`, `docs/design/beams-and-roofs.md`).
+- Strap fittings give a plank door or shutter a better bonus, "Iron-banded", higher with iron strap hinges too (`alt` on the lashing stage).
+

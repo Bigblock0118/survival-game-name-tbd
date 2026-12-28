@@ -118,9 +118,9 @@
 		"anneal_s": 2.0
 	},
 
-	"_whetting_about": "Whetting bronze edges (Block, question 3466 (a): a sandstone whetstone held in the off hand restores a bronze tool's edge with a small quality loss; copper keeps its anneal-and-hammer re-edge; Whetting). With a whetstone in the off hand and a worn tool whose metal is one of materials in the main hand, right-click at nothing: after seconds the tool's wear is back to full, its quality drops q_loss points (never below min_q), and the whetstone wears stone_wear. Copper is too soft to take a whetted edge and is refused with a pointer to re-edging.",
+	"_whetting_about": "Whetting bronze and iron edges (Block, question 3466 (a) for bronze; iron added with the full iron tool set, 2026-12-28: a sandstone whetstone held in the off hand restores the tool's edge with a small quality loss; copper keeps its anneal-and-hammer re-edge; Whetting). With a whetstone in the off hand and a worn tool whose metal is one of materials in the main hand, right-click at nothing: after seconds the tool's wear is back to full, its quality drops q_loss points (never below min_q), and the whetstone wears stone_wear. Copper is too soft to take a whetted edge and is refused with a pointer to re-edging.",
 	"whetting": {
-		"materials": ["bronze"],
+		"materials": ["bronze", "wrought_iron"],
 		"seconds": 3.0,
 		"q_loss": 1.0,
 		"min_q": 5.0,
