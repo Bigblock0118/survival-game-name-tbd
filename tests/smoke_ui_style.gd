@@ -99,8 +99,8 @@ static func run(t) -> void:
 	var outer: Control = ip._scroll.body
 	var row: Control = ip._surround.get_parent().get_parent()
 	t.check(row.get_parent().get_parent().get_parent() == outer and ip._goals.get_parent().get_parent() == row,
-		"Surroundings and goals sit side by side under the gear columns, beside the details")
-	t.check(ip._surround.get_theme_font_size("font_size") >= 14 and ip._details.get_theme_font_size("font_size") >= 14
+		"what is acting on you and the goals sit side by side beside the details")
+	t.check(ip._surround.get_theme_font_size("normal_font_size") >= 14 and ip._details.get_theme_font_size("font_size") >= 14
 		and ip._details.vertical_alignment == VERTICAL_ALIGNMENT_TOP, "inventory reading text is 14 px or more, details from the top")
 	t.check(ip.position.y >= 0.0, "the inventory opens with its title on screen")
 	ip.queue_free()

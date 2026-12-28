@@ -70,7 +70,13 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   - The title and the how-to line stay put, and everything under them is in a `FitScroll` (`scripts/ui/fit_scroll.gd`), which is as large as its content until the window runs out and scrolls after that, so nothing is cut off.
     A pad's D-pad scrolls the slot it moves to into view.
   - The item details stand the whole height on the right.
-    Left of them are what you wear, your slots and hotbar, and under those Surroundings, Shelter and camp, and Current goals side by side, so a long description doesn't push them off the screen.
+    Left of them, from the top (Block, 2026-12-28): what there is to read, then what you wear and your slots, with the hotbar at the very bottom and the basket directly above it.
+  - What there is to read, in three bands:
+    `GlanceBar`, small pictures for the time, season, weather, wind, temperature and shelter (the shared `GlanceIcons`, also for the HUD), each with the short answer large and the exact figures small under it;
+    `VitalsSheet`, your body in exact figures (health, body heat, water, food as a percentage and calories, hours awake, wet, breath, nutrition), the numbers the HUD only hints at;
+    and three columns, "Right now" (every status badge spelled out), "Shelter and camp" (the next step; "All shelter needs" lists every tier, cellar and smokehouse) and "Current goals".
+    `InventoryPanel.surroundings_text()` still gives the whole report in words.
+  - An item's details show what it is and does; "How the quality is worked out" opens the parts' figures and how its materials rank (`DetailLines`).
   - A slot on this screen draws its painted icon alone, with no cut-off name; hovering shows the whole name large over the details.
     An item with no painted icon keeps its name, and so do the HUD's slots.
   - An empty wear slot or belt loop says what goes in it in the middle of the slot.

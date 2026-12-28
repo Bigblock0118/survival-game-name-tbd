@@ -35,12 +35,37 @@ static func run(t) -> void:
 	var screen: Vector2 = p.get_viewport_rect().size
 	var end := p.position + p.get_combined_minimum_size()
 	t.check(p.position.y >= 0.0 and end.y <= screen.y, "the inventory opens inside the screen (%s on %s)" % [str(end), str(screen)])
+	# The words on top, your slots under them, the hotbar last (Block, 2026-12-28).
+	var slots: Node = p._hotbar_row.get_parent()
+	var main_col: Node = p._glance.get_parent()
+	t.check(slots.get_child(slots.get_child_count() - 1) == p._hotbar_row
+		and slots.get_parent().get_parent() == main_col and main_col.get_child(0) == p._glance,
+		"the words are on top and the hotbar is last")
+	var words: String = p._glance.words()
+	t.check(words.contains("time: 08:00") or words.contains("Day "), "the top bar shows the day and time")
+	t.check(words.contains("temperature: Feels ") and words.contains("you need "), "and the temperature with what you need")
+	var body: String = p._vitals.words()
+	for w in ["Health ", "Body ", "Water ", " kcal", "Awake ", "Wet ", "Breath ", "Nutrition:", "%  ·  "]:
+		t.check(body.contains(w), "the exact figures include %s" % w.strip_edges())
+	t.check(p._load.text.contains(" / "), "the load shows the most you can carry")
+	t.check(p.surroundings_text().contains("Structure: "), "all of it is still there in words")
+	var closed: String = p._shelter.text
+	p._shelter_btn.pressed.emit()
+	t.check(p._shelter.text.length() > closed.length(), "All shelter needs lists more")
+	p._shelter_btn.pressed.emit()
 	var at := p.position
 	p._on_hover("hotbar:0")
 	p._fit()
 	end = p.position + p.get_combined_minimum_size()
 	t.check(end.y <= screen.y and p.position == at,
 		"hovering a tool doesn't push it off the screen or move it (%s)" % str(end))
+	var short: String = p._details.text
+	t.check(p._numbers_btn.visible and short.contains("Made from:") and not short.contains("Weighted mean"),
+		"a tool's details leave the working-out behind a button")
+	p._numbers_btn.pressed.emit()
+	t.check(p._details.text.contains("Weighted mean") and p._details.text.length() > short.length(),
+		"the button shows the exact figures")
+	p._numbers_btn.pressed.emit()
 	# A smaller window: it stays inside, and the rest is there to scroll to.
 	t.get_root().size = Vector2i(1280, 720)
 	p._place()

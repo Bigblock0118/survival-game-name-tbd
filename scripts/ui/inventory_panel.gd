@@ -58,8 +58,15 @@ var _board: Button   # "Get in" a dugout canoe (Canoes; Block, question 3531)
 var _you: EquipmentView
 ## Weather, temperature, date, season, region and structure status
 ## (Surroundings; Block's shelter decisions, "Player feedback").
-var _surround: Label
-var _shelter: Label           # the structure you are in and your camp, beside it
+var _glance: GlanceBar        # time, season, weather, wind, temperature, shelter
+var _vitals: VitalsSheet      # your body in exact figures
+var _surround: RichTextLabel  # what is acting on you now
+var _shelter: Label           # what would make this shelter better, and your camp
+var _shelter_btn: Button
+var shelter_open := false     # every shelter need listed
+var _numbers_btn: Button
+var numbers_open := false     # the working-out of the hovered item's quality
+var _surround_full := ""      # the whole report in words
 var _surround_t := 0.0
 var goals: ProgressGoals    # set by main: the local player's early goals
 var goals_open := true      # the goals list unfolded (kept in user://settings.cfg)
@@ -85,7 +92,7 @@ func setup(a: GameAuthority, p: Player) -> void:
 	outer.add_child(title)
 	_hint = Label.new()
 	var hint := _hint
-	hint.text = "Drag to move  ·  Ctrl+drag moves one  ·  Shift+click: hotbar <-> basket (or <-> open storage), clothing on and off  ·  Right-click splits  ·  Tab / Esc closes"
+	hint.text = "Drag to move  ·  Ctrl+drag: just one  ·  Shift+click: send across, or put on  ·  Right-click: split  ·  Tab / Esc closes"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.modulate = Color(1, 1, 1, 0.65)
 	outer.add_child(hint)
@@ -99,59 +106,54 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 22)
 	body.add_child(cols)
-	# The details stand the whole height on the right; everything else is beside them.
+	# The details stand the whole height on the right; beside them, from the
+	# top: what there is to read, your slots, and the hotbar at the bottom
+	# (Block, 2026-12-28).
 	var main_col := VBoxContainer.new()
 	main_col.add_theme_constant_override("separation", 10)
 	cols.add_child(main_col)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 22)
-	main_col.add_child(top)
-	# You: the body with the wear slots beside it (EquipmentView).
-	var you_col := VBoxContainer.new()
-	you_col.add_child(_caption("Worn"))
-	_you = EquipmentView.new()
-	_you.build(_new_slot)
-	you_col.add_child(_you)
-	# Surroundings and goals run wide under your gear (Block, after the M6
-	# playtest: the narrow column was hard to read), beside the details, so a
-	# long description doesn't push them off the screen.
+	_glance = GlanceBar.new()
+	main_col.add_child(_glance)
+	_vitals = VitalsSheet.new()
+	main_col.add_child(_vitals)
 	var info := HBoxContainer.new()
 	info.add_theme_constant_override("separation", 22)
+	main_col.add_child(info)
 	var sur_col := VBoxContainer.new()
 	sur_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sur_col.size_flags_stretch_ratio = 0.8
 	info.add_child(sur_col)
-	sur_col.add_child(_caption("Surroundings"))
-	_surround = Label.new()
-	_surround.add_theme_font_size_override("font_size", INFO_FONT)
-	_surround.add_theme_constant_override("line_spacing", 2)
+	sur_col.add_child(_caption("Right now"))
+	_surround = RichTextLabel.new()
+	_surround.bbcode_enabled = true
+	_surround.fit_content = true
+	_surround.scroll_active = false
+	_surround.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_surround.add_theme_font_size_override("normal_font_size", INFO_FONT)
+	_surround.add_theme_color_override("default_color", UiStyle.TEXT)
 	_surround.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# A starting width, or the first measure wraps a word a line and comes out
 	# thousands of pixels tall (the screen opened off centre).
-	_surround.custom_minimum_size.x = 320
-	_surround.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_surround.custom_minimum_size.x = 400
 	sur_col.add_child(_surround)
 	var shelter_col := VBoxContainer.new()
 	shelter_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shelter_col.size_flags_stretch_ratio = 1.4
 	info.add_child(shelter_col)
 	shelter_col.add_child(_caption("Shelter and camp"))
 	_shelter = Label.new()
 	_shelter.add_theme_font_size_override("font_size", INFO_FONT)
 	_shelter.add_theme_constant_override("line_spacing", 2)
 	_shelter.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_shelter.custom_minimum_size.x = 420
+	_shelter.custom_minimum_size.x = 400
 	shelter_col.add_child(_shelter)
+	_shelter_btn = _fold_button(func() -> void:
+		shelter_open = not shelter_open
+		refresh_surroundings())
+	shelter_col.add_child(_shelter_btn)
 	var goal_col := VBoxContainer.new()
 	goal_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	goal_col.size_flags_stretch_ratio = 0.8
 	info.add_child(goal_col)
 	# Current goals (ProgressGoals; Block, M6 playtest): folds away on its header.
-	_goals_btn = Button.new()
-	_goals_btn.flat = true
-	_goals_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_goals_btn.add_theme_font_size_override("font_size", 14)
-	_goals_btn.pressed.connect(func():
+	_goals_btn = _fold_button(func() -> void:
 		goals_open = not goals_open
 		_save_goals_open()
 		refresh_goals())
@@ -163,14 +165,26 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_goals.custom_minimum_size.x = 240
 	_goals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	goal_col.add_child(_goals)
+	main_col.add_child(HSeparator.new())
+	var gear := HBoxContainer.new()
+	gear.add_theme_constant_override("separation", 22)
+	main_col.add_child(gear)
+	# You: the body with the wear slots beside it (EquipmentView).
+	var you_col := VBoxContainer.new()
+	you_col.add_child(_caption("Worn"))
+	_you = EquipmentView.new()
+	_you.build(_new_slot)
+	you_col.add_child(_you)
 	var cf := ConfigFile.new()
 	if cf.load(Units.SETTINGS_PATH) == OK:
 		goals_open = bool(cf.get_value(ProgressHints.SECTION, "goals_open", true))
 	refresh_goals()
-	top.add_child(you_col)
+	gear.add_child(you_col)
+	# Your slots sit at the bottom, the hotbar last of all.
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
-	top.add_child(left)
+	left.size_flags_vertical = Control.SIZE_SHRINK_END
+	gear.add_child(left)
 	# Open storage (a placed basket or box): its slot grid on top.
 	_store_box = VBoxContainer.new()
 	_store_box.add_theme_constant_override("separation", 4)
@@ -215,6 +229,22 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_store_box.add_child(_store_grid)
 	_store_box.add_child(HSeparator.new())
 	_store_box.visible = false
+	# The load and the drop strip stay above the slots.
+	var load_row := HBoxContainer.new()
+	load_row.add_theme_constant_override("separation", 6)
+	left.add_child(load_row)
+	var load_icon := TextureRect.new()
+	load_icon.texture = GlanceIcons.icon("load")
+	load_icon.custom_minimum_size = Vector2(20, 20)
+	load_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	load_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	load_row.add_child(load_icon)
+	_load = Label.new()
+	_load.add_theme_font_size_override("font_size", INFO_FONT)
+	load_row.add_child(_load)
+	_drop = DropZone.new()
+	_drop.panel = self
+	left.add_child(_drop)
 	# Back + basket.
 	var back_row := HBoxContainer.new()
 	back_row.add_theme_constant_override("separation", 12)
@@ -273,12 +303,6 @@ func setup(a: GameAuthority, p: Player) -> void:
 	var inv := authority.inventory(pid)
 	for i in Inventory.hotbar_size(inv):
 		_hotbar_row.add_child(_new_slot("hotbar:%d" % i, str(i + 1)))
-	_load = Label.new()
-	_load.add_theme_font_size_override("font_size", 13)
-	left.add_child(_load)
-	_drop = DropZone.new()
-	_drop.panel = self
-	left.add_child(_drop)
 	# Details.
 	var dp := PanelContainer.new()
 	dp.add_theme_stylebox_override("panel", HUD.panel_style(Color(0, 0, 0, 0.3)))
@@ -303,6 +327,11 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_title.visible = false
 	dbox.add_child(_title)
 	dbox.add_child(_details)
+	_numbers_btn = _fold_button(func() -> void:
+		numbers_open = not numbers_open
+		_show_details())
+	_numbers_btn.visible = false
+	dbox.add_child(_numbers_btn)
 	_uses = RichTextLabel.new()
 	_uses.bbcode_enabled = true
 	_uses.fit_content = true
@@ -315,10 +344,19 @@ func setup(a: GameAuthority, p: Player) -> void:
 	_uses.meta_underlined = true
 	_uses.meta_clicked.connect(func(meta): guide_requested.emit(str(meta)))
 	dbox.add_child(_uses)
-	main_col.add_child(HSeparator.new())
-	main_col.add_child(info)
 	visible = false
 	add_child(InventoryPad.new(self))   # picking up and moving stacks with a pad
+
+
+## A flat text button that shows or folds away more words.
+func _fold_button(pressed: Callable) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", INFO_FONT)
+	b.pressed.connect(pressed)
+	return b
 
 
 func _caption(t: String) -> Label:
@@ -497,8 +535,7 @@ func refresh() -> void:
 		slot.store_id = _shown_store
 		slot.show_stack(Inventory.get_slot(inv, addr), addr == sel)
 	var w := authority.carry_kg(pid)
-	_load.text = "Load %s   speed %s%s" % [Units.mass(w), Percent.of(authority.speed_factor(pid)),
-		"" if authority.can_sprint(pid) else "   (too heavy to sprint)"]
+	_load.text = HUD.load_text(w, authority.load_speed_factor(pid), authority.can_sprint_load(pid), authority.heavy_kg())
 	_show_details()
 	_fit()
 
@@ -592,6 +629,7 @@ func _show_details() -> void:
 	var st = Inventory.get_slot(authority.inventory_view(pid), hovered) if hovered != "" else null
 	if st == null:
 		_title.visible = false
+		_numbers_btn.visible = false
 		_details.text = empty_help()
 		_set_uses("")
 		return
@@ -604,7 +642,8 @@ func _show_details() -> void:
 	var cl := Cords.describe(st)   # how much a cord, twine or rope holds (question 1491)
 	if cl != "":
 		lines.append(cl)
-	lines.append_array(MaterialAdvice.describe(st))   # how its materials rank, what it is good for
+	var ranking := MaterialAdvice.describe(st)   # how its materials rank, what it is good for
+	lines.append_array(ranking)
 	var sl := Salting.describe(st)   # salted food fills more (question 2016)
 	if sl != "":
 		lines.append(sl)
@@ -612,12 +651,18 @@ func _show_details() -> void:
 		lines.append(Maps.describe(st))
 	elif Hands.two_handed(str(st["item"])):
 		lines.append("Takes both hands: it can't go in the off-hand.")
-	lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
+	if int((st as Dictionary).get("count", 1)) > 1 or (st as Dictionary).has("contents"):
+		lines.append("Weight here: %s" % Units.mass(Inventory.stack_weight(st)))
 	# What the character makes of it, with what they carry (Thoughts).
 	var th := Thoughts.remark_item(authority, pid, str(st["item"]))
 	if not th.is_empty():
 		lines.append("")
 		lines.append(Thoughts.quoted(th))
+	var views := DetailLines.split(lines, ranking)
+	_numbers_btn.visible = (views["short"] as PackedStringArray).size() < (views["full"] as PackedStringArray).size()
+	_numbers_btn.text = "▾ How the quality is worked out" if numbers_open else "▸ How the quality is worked out"
+	if not numbers_open:
+		lines = views["short"]
 	_title.visible = not lines.is_empty()
 	_title.text = lines[0] if _title.visible else ""
 	_details.text = "\n".join(lines.slice(1))
@@ -655,16 +700,25 @@ class DropZone extends PanelContainer:
 
 
 func refresh_surroundings() -> void:
-	# The report's first block is the day and weather; the rest is shelter and camp.
-	var text := Surroundings.text(Surroundings.report(authority, pid))
-	var cut := text.find("\n\n")
-	var now := text.left(cut)
+	var r := Surroundings.report(authority, pid)
+	var v := authority.vitals(pid)
+	var worn := Inventory.worn_stacks(authority.inventory_view(pid))
+	_glance.show_report(r, Survival.comfort_c(v, worn), SummerHeat.heating(v))
+	_vitals.show_vitals(v)
 	# What each HUD badge means: their tooltips can't be hovered while playing.
-	var acting := HudStatus.explained(HudStatus.of(authority, pid))
+	var badges := HudStatus.of(authority, pid)
+	var now := PackedStringArray()
+	for b in badges:
+		now.append("[color=#%s]%s[/color]\n%s" % [(b[1] as Color).to_html(false), str(b[0]), str(b[2])])
+	if now.is_empty():
+		now.append("Nothing is bothering you.")
+	_surround.text = "\n\n".join(now)
+	_shelter.text = Surroundings.shelter_text(r, shelter_open)
+	_shelter_btn.text = "▾ Fewer shelter needs" if shelter_open else "▸ All shelter needs"
+	_surround_full = Surroundings.text(r)
+	var acting := HudStatus.explained(badges)
 	if acting != "":
-		now += "\n\nActing on you now:\n" + acting
-	_surround.text = now
-	_shelter.text = text.substr(cut + 2)
+		_surround_full += "\n\nActing on you now:\n" + acting
 
 
 func refresh_goals() -> void:
@@ -686,8 +740,9 @@ func _save_goals_open() -> void:
 	cf.save(Units.SETTINGS_PATH)
 
 
+## Where you are and what acts on you, all of it in words.
 func surroundings_text() -> String:
-	return _surround.text + "\n\n" + _shelter.text
+	return _surround_full
 
 
 func _process(delta: float) -> void:
