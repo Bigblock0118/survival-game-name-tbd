@@ -102,6 +102,7 @@
 			],
 			"pages": [
 				"workpieces",
+				"hand_moves",
 				"pattern_work",
 				"timed_jobs",
 				"knapping_stones",
@@ -564,6 +565,7 @@
 		"stews": "Several foods boiled together in a clay pot into filling stew.",
 		"fire_hardening": "Hardening a digging stick's point in the fire so it lasts longer.",
 		"workpieces": "Crafting starts by laying a material down on a rock, stump, log or the ground.",
+		"hand_moves": "Crafts worked by sweeping from mark to mark on the piece, on the ground or in your hands.",
 		"pattern_work": "Knapping stone and carving wood cell by cell to an outline, and what a mistake costs.",
 		"timed_jobs": "Jobs done in steps by holding the mouse: twisting, binding, seating and stitching.",
 		"knapping_stones": "Every stone that knaps, from flint to obsidian, how each behaves, and heat-treating chert.",

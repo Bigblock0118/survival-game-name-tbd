@@ -64,7 +64,7 @@ const FORWARDED := {
 	"request_craft_strike": [TYPE_INT, TYPE_INT],
 	"request_craft_weave": [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	"request_craft_take_back": [TYPE_INT],
-	"request_hand_work": [],
+	"request_hand_work": [TYPE_INT],
 	"request_hand_take_apart": [],
 	"request_mend": [TYPE_STRING],
 	"request_drink": [TYPE_VECTOR3I],
@@ -432,8 +432,8 @@ func request_craft_choose(_pid: int, id: int, recipe_id: String) -> Dictionary:
 	return _send("request_craft_choose", [id, recipe_id])
 
 
-func request_hand_work(_pid: int) -> Dictionary:
-	return _send("request_hand_work", [])
+func request_hand_work(_pid: int, spot := -1) -> Dictionary:
+	return _send("request_hand_work", [spot])
 
 
 func request_hand_take_apart(_pid: int) -> Dictionary:
