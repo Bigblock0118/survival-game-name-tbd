@@ -62,6 +62,8 @@ static func badges(v: Dictionary, felt_c: float, warmth: Dictionary, load_speed 
 	if FallDamage.sprained(v):
 		out.append(["Sprained ankle", BAD, "You hurt your ankle in a fall: you limp (%s speed) and can't sprint for about %d more game hours. Only time heals it." % [
 			Percent.of(float(FallDamage.effect(v)["speed"])), ceili(FallDamage.sprain_left(v))]])
+	for b in Frostbite.badges(v):
+		out.append([b[0], BAD if b[2] else COLD, b[1]])
 	# Keep an actionable reminder after the stage-change toast disappears.
 	# The smoke and breath warnings already give more immediate instructions.
 	if not smoky and float(v.get("breath", 100.0)) > 30.0:

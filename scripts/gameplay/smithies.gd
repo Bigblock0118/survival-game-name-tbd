@@ -2,6 +2,8 @@ class_name Smithies
 extends RefCounted
 ## The copper village smith (Block, 2026-12-28: "a smith casts and mends your
 ## tools"; docs/roadmap/traders-and-smiths.md, questions 107001 to 107003).
+## They work arsenical copper too (Block, question 107904): the two metals are
+## never mixed, and a piece keeps its arsenic.
 ##
 ## A band has a smith when one of its people has the role "smith": the first
 ## one joins the nearest camp from_m away from where copper was first smelted
@@ -191,20 +193,26 @@ static func _metal(st: Dictionary) -> String:
 	return str((parts[0] as Dictionary).get("material", ""))
 
 
-## Kilos of copper in one of `st` the smith can melt, 0 for anything else.
-static func copper_kg(st: Dictionary) -> float:
+## The metals the smith works: plain copper and arsenical copper. Tin bronze
+## and iron are left alone.
+static func works(metal: String) -> bool:
+	return metal == "copper" or metal == Arsenic.metal()
+
+
+## Kilos of `metal` in one of `st` the smith can melt, 0 for anything else.
+static func copper_kg(st: Dictionary, metal := "copper") -> float:
 	var kg := float((cfg().get("metal", {}) as Dictionary).get(str(st["item"]), 0.0))
-	return kg if kg > 0.0 and _metal(st) == "copper" else 0.0
+	return kg if kg > 0.0 and _metal(st) == metal else 0.0
 
 
-## The slots player `inv` would hand over for `kg` of copper, big pieces
+## The slots player `inv` would hand over for `kg` of `metal`, big pieces
 ## first: [[address, count], ...], or [] when they haven't enough.
-static func copper_slots(inv: Dictionary, kg: float) -> Array:
+static func copper_slots(inv: Dictionary, kg: float, metal := "copper") -> Array:
 	var have: Array = []
 	for addr in Inventory.addresses(inv):
 		var st = Inventory.get_slot(inv, addr)
-		if st != null and Inventory.area_of(addr) in Settlements.TRADE_AREAS and copper_kg(st) > 0.0:
-			have.append([copper_kg(st), addr, int(st["count"])])
+		if st != null and Inventory.area_of(addr) in Settlements.TRADE_AREAS and copper_kg(st, metal) > 0.0:
+			have.append([copper_kg(st, metal), addr, int(st["count"])])
 	have.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]) if x[0] != y[0] else str(x[1]) < str(y[1]))
 	var out: Array = []
 	var left := kg
@@ -217,26 +225,55 @@ static func copper_slots(inv: Dictionary, kg: float) -> Array:
 	return out if left <= 0.0001 else []
 
 
-## A tool as the smith makes it, new and of the smith's own quality.
-static func cast_piece(item_id: String) -> Dictionary:
+## The arsenic share, by weight, of the arsenical copper in `slots`
+## (copper_slots' form); 0 for none.
+static func arsenic_in(inv: Dictionary, slots: Array) -> float:
+	var kg := 0.0
+	var ars := 0.0
+	for h in slots:
+		var st: Dictionary = Inventory.get_slot(inv, str(h[0]))
+		var m := copper_kg(st, Arsenic.metal()) * int(h[1])
+		kg += m
+		ars += m * Arsenic.in_stock(st)
+	return 0.0 if kg <= 0.0 else ars / kg
+
+
+## The quality of the smith's own work in `metal`: arsenical copper casts
+## better or worse by its arsenic, as in your own crucible.
+static func smith_q(metal := "copper", arsenic := 0.0) -> float:
 	var q := float(cfg().get("quality", 65.0))
+	return clampf(q * Arsenic.quality_mult(arsenic), 1.0, 100.0) if metal == Arsenic.metal() else q
+
+
+## A tool as the smith makes it, new and of the smith's own quality, its
+## metal part in `metal`.
+static func cast_piece(item_id: String, metal := "copper", arsenic := 0.0) -> Dictionary:
 	var choices: Array = []
 	for pd in GameData.item(item_id).get("parts", []):
-		choices.append({"q": q})
-	return Quality.make_stack(item_id, 1, choices)
+		var ch := {"q": float(cfg().get("quality", 65.0))}
+		if choices.is_empty() and metal == Arsenic.metal():
+			ch = {"q": smith_q(metal, arsenic), "material": metal}
+		choices.append(ch)
+	var out := Quality.make_stack(item_id, 1, choices)
+	if metal == Arsenic.metal():
+		out["arsenic"] = arsenic
+	return out
 
 
 ## Tool `st` as it comes back from the smith: like new, and no part poorer
-## than the smith's own work. {} when it isn't a copper tool the smith knows,
-## or there is nothing to better.
+## than the smith's own work. {} when it isn't a copper or arsenical copper
+## tool the smith knows, or there is nothing to better.
 static func mended_piece(st: Dictionary) -> Dictionary:
-	if not casts().has(str(st["item"])) or _metal(st) != "copper":
+	var metal := _metal(st)
+	if not casts().has(str(st["item"])) or not works(metal):
 		return {}
 	var out := st.duplicate(true)
 	var state: Dictionary = out.get("state", {})
 	var calc: Array = []
 	for p in state.get("parts", []):
-		p["q"] = maxf(float(p["q"]), float(cfg().get("quality", 65.0)))
+		# The metal part, first, is only as good as the smith can make that metal.
+		var least := smith_q(metal, Arsenic.in_stock(st)) if calc.is_empty() else float(cfg().get("quality", 65.0))
+		p["q"] = maxf(float(p["q"]), least)
 		calc.append({"q": p["q"], "weight": float(p["weight"])})
 	var q := float(Quality.compute(calc, state.get("mods", []), str(state.get("stage", GameData.item(str(st["item"]))["stage"])))["final"])
 	out["q"] = maxf(float(st.get("q", 0.0)), q)
@@ -261,9 +298,10 @@ static func work_h(kind: String, item_id: String, st := {}) -> float:
 
 
 ## What the smith can do for player pid now, for the trade window: [{"kind",
-## "what": item id or inventory address, "key": the tool's snapshot, "st": how
-## it comes back, "work_h", "note", "ok": the copper is there}, ...], tools
-## they could have mended first.
+## "what": item id or inventory address, "key": the tool's snapshot, or for
+## casting the metal ("" plain copper), "st": how it comes back, "work_h",
+## "note", "ok": the metal is there}, ...], tools they could have mended first.
+## Arsenical copper tools are offered only while the player carries some.
 static func offers(inv: Dictionary) -> Array:
 	var out: Array = []
 	for addr in Inventory.addresses(inv):
@@ -276,12 +314,31 @@ static func offers(inv: Dictionary) -> Array:
 			if float(better["q"]) > float(st.get("q", 0.0)) + 0.5:
 				note = "comes back like new, and better made (%s)" % Quality.tier(float(better["q"])).to_lower()
 			out.append({"kind": "mend", "what": addr, "key": Storage.selection_key(st), "st": better, "work_h": work_h("mend", str(st["item"]), st), "note": note, "ok": true})
-	for id in casts():
-		var kg := float(casts()[id]["kg"])
-		var ok := not copper_slots(inv, kg).is_empty()
-		out.append({"kind": "cast", "what": str(id), "key": "", "st": cast_piece(str(id)), "work_h": work_h("cast", str(id)),
-			"note": "takes %s of your copper" % Units.mass(kg) if ok else "bring %s of copper" % Units.mass(kg), "ok": ok})
+	var metals: Array[String] = ["copper"]
+	if _carries(inv, Arsenic.metal()):
+		metals.append(Arsenic.metal())
+	for metal in metals:
+		var hard := metal == Arsenic.metal()
+		var word := "arsenical copper" if hard else "copper"
+		for id in casts():
+			var kg := float(casts()[id]["kg"])
+			var slots := copper_slots(inv, kg, metal)
+			var ok := not slots.is_empty()
+			var note := "takes %s of your %s" % [Units.mass(kg), word] if ok else "bring %s of %s" % [Units.mass(kg), word]
+			var share := arsenic_in(inv, slots) if hard else 0.0
+			if hard and ok:
+				note += ": " + Arsenic.words(share)
+			out.append({"kind": "cast", "what": str(id), "key": metal if hard else "", "st": cast_piece(str(id), metal, share),
+				"work_h": work_h("cast", str(id)), "note": note, "ok": ok})
 	return out
+
+
+static func _carries(inv: Dictionary, metal: String) -> bool:
+	for addr in Inventory.addresses(inv):
+		var st = Inventory.get_slot(inv, addr)
+		if st != null and Inventory.area_of(addr) in Settlements.TRADE_AREAS and copper_kg(st, metal) > 0.0:
+			return true
+	return false
 
 
 static func order_of(rec: Dictionary, pid: int) -> Dictionary:
@@ -301,7 +358,8 @@ static func order_words(rec: Dictionary, pid: int, hours: float) -> String:
 
 
 ## Player pid leaves an order with smith `id` (host): `kind` and `what` as in
-## `offers` (`key` the tool's snapshot for mending), `give` the goods for the
+## `offers` (`key` the tool's snapshot for mending, the metal for casting),
+## `give` the goods for the
 ## work, as Settlements.trade's. The copper, the tool and the goods are taken
 ## together or not at all.
 static func order(a: GameAuthority, pid: int, id: int, kind: String, what: String, key: String, give: Array) -> Dictionary:
@@ -334,12 +392,13 @@ static func order(a: GameAuthority, pid: int, id: int, kind: String, what: Strin
 	var hours := 0.0
 	match kind:
 		"cast":
-			if not casts().has(what):
+			var metal := "copper" if key == "" else key
+			if not casts().has(what) or not works(metal):
 				return a._fail(pid, "The smith doesn't make that.")
-			hand = copper_slots(trial, float(casts()[what]["kg"]))
+			hand = copper_slots(trial, float(casts()[what]["kg"]), metal)
 			if hand.is_empty():
-				return a._fail(pid, "Bring %s of copper for that." % Units.mass(float(casts()[what]["kg"])))
-			out = cast_piece(what)
+				return a._fail(pid, "Bring %s of %s for that." % [Units.mass(float(casts()[what]["kg"])), "arsenical copper" if metal == Arsenic.metal() else "copper"])
+			out = cast_piece(what, metal, arsenic_in(trial, hand) if metal == Arsenic.metal() else 0.0)
 			hours = work_h(kind, what)
 		"mend":
 			var st = Inventory.get_slot(trial, what) if Inventory.valid_address(trial, what) and Inventory.area_of(what) in Settlements.TRADE_AREAS else null

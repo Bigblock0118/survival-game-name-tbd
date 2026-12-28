@@ -64,7 +64,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
 
 **Answered by Block (2026-12-24, on a card): (a), edible raw as built, pressed for oil in a follow-up.** First draft on main (pull request 904): three raw nuts press into lamp oil.
 
-**Answered by Block (2026-12-24, on a card): (a), let the existing wild leek grow in wide carpets in spring.** Not built yet.
+**Answered by Block (2026-12-24, on a card): (a), let the existing wild leek grow in wide carpets in spring.** First draft on main (pull request 1121): `ramps` carpets the wildwood's leaf-litter floor in wide, ragged spring patches (`GenPlacement._place_wildwood_ramps`) and dies back from mid summer through winter (`hidden_months` `[4, 11]` in `data/plants.json`; `docs/design/wildwood.md`).
 
 **Answered by Block (2026-12-24, on a card): (a), about 4 degrees south.** As built.
 

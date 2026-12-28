@@ -145,6 +145,10 @@ static func merged(path: String) -> Mesh:
 		out = TreeGirth.widened(path)
 		cache[key] = out
 		return out
+	if VoxelTrees.is_voxel(path):
+		out = VoxelTrees.mesh(path)   # one mesh already, drawn as it is
+		cache[key] = out
+		return out
 	var n := instance(path)
 	if n != null:
 		out = ArrayMesh.new()

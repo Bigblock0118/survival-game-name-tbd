@@ -24,6 +24,8 @@ static func rmb_set_down(c: HintCtx, t: Dictionary, _st: Dictionary, item: Strin
 static func rmb_lay(c: HintCtx, t: Dictionary, _st: Dictionary, item: String, name: String) -> Variant:
 	if c.entity_type(t) != Anvils.TYPE:
 		return null
+	if Smithing.is_piece(item):
+		return ["RMB", "Lay the %s on the anvil" % Smithing.held_name(_st), true]
 	if GameData.recipes_for_input(item).is_empty():
 		return ["RMB", "Only work to forge goes on the anvil", false]
 	return ["RMB", "Lay the %s on the anvil" % name, true]
