@@ -39,7 +39,8 @@ Kyle asked for the walls to be tracked down and fixed ("do all", 2026-12-28).
   Now the drain goes first each frame with a third of the surge's time, and the water counts as the surge's for as long as any of it is laid (`VoxelWorld.surge_laid`).
   A walk that is cut short also starts the next one from its first part.
 - **Tests.** `tests/smoke_storm_surge.gd` has a player on the move: the water behind drains while the next walk is still going, and it still counts as the surge's with no lift round any player (both fail on main), a walk after one cut short raises the sea, and nothing is left when the storm is over.
-- **Not checked:** a look on a real graphics card in a storm, and co-op (a client still works out "up" from its own place, the limit `docs/design/storm-surge.md` already lists).
+- **Looked at on a real card:** Kyle flew along the sea in a gale in a test copy with this branch in it (2026-12-28) and saw no walls left behind.
+- **Not checked:** co-op (a client still works out "up" from its own place, the limit `docs/design/storm-surge.md` already lists).
 - The pale wedge (4) was not reproduced; it looks like the corner of a raised square too.
 
 ## To look at on a real card
