@@ -1,0 +1,22 @@
+{
+	"_about": "Field guide page for the quickest first house: sod and dirt blocks cut with a wooden spade (round 3 of simpler building, Block, 2026-12-28: building is hard to start because other games let you pick up blocks and make a house). Keep it in step with ToolDefs.CUT_YIELD and the shelter numbers in data/survival.json.",
+	"chapters": [
+		{
+			"id": "building_chapter",
+			"entries": [
+				{
+					"id": "earth_house",
+					"title": "The quickest house: sod and dirt blocks",
+					"text": [
+						"You can build a first house without a single wall recipe. A {recipe:wooden_spade} (carved from one raw timber) cuts whole blocks out of the ground: hold the left mouse button on grass for a {item:sod_block}, on dirt for a {item:dirt_block}. Carry them and right-click each one down like any block.",
+						"Stand a ring of them two blocks high round the room you want, leave one gap for a doorway, and roof it with more blocks laid across the top. Earth blocks stay where you set them, so a roof of them needs no beam. A doorway counts as one opening and a shelter may have a few, so you do not need a door the first night. The panel at the top left names what the room is and how many gaps it still has open, and the red outlines show where they are.",
+						"A room of this kind can count as a [b]Solid shelter[/b], the best class: earth keeps heat in well. Each block takes the spade about eight seconds, so cut them from one patch.",
+						"[b]Rough parts from what you gather.[/b] Three raw timbers laid together in your hands (no tool, no shaping) make a {recipe:rough_log_block}: bark on, gappy, quick, and good for holding up a roof. Six boughs laid together make a {recipe:brush_wall}: light and cheap, with a light roof of boughs on top. Both are the rough version of the hewn log block and the wattle wall, and either can be swapped out for the better wall later.",
+						"Brush walls and bough roofs, wattle and thatch, logs, planks, stone and brick are the other ways to build, each needing more crafting than a block of earth but each with its own look and its own warmth. Start with earth, then swap a wall for a better one when you have the parts: taking a block down gives it back.",
+						"Crafted blocks (cut stone, logs, planks) need something under them to stand on. They cannot roof a gap by themselves: lay a hewn beam or a rafter across first, then put the roof on it."
+					]
+				}
+			]
+		}
+	]
+}

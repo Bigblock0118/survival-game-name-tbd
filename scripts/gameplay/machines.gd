@@ -90,6 +90,8 @@ static func loaded(e: Dictionary) -> int:
 ## shaft (across the way they blow).
 static func ports(e: Dictionary) -> Array:
 	var kind := str(e.get("kind", ""))
+	if DriveJoins.turns(e):
+		return DriveTrain.axis_dirs(str(e["axis"]))   # only at its shaft's ends, in line (DriveJoins; Block, 2026-12-28)
 	if kind != "rope_walk" and not kind in BLOWERS:
 		return DriveTrain.DIRS
 	var w := walk_dir(e)
@@ -542,7 +544,7 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		e["axis"] = "x" if absf(sin(yaw)) < 0.5 else "z"   # the cam shaft (the fan's axle) runs across the way they blow
 		e["lit"] = false
 	elif kind != "rope_walk":
-		e["axis"] = DriveTrain.choose_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it
+		e["axis"] = DriveJoins.machine_axis(a, pid, c, pos)   # its shaft lines up with the drive beside it, a shaft or mill first
 	if kind in CARRIERS:
 		e["yaw"] = _snap_yaw(yaw)   # carries away from the player, one block's way
 	if kind == "rope_walk":
@@ -566,7 +568,8 @@ static func set_down(a: GameAuthority, pid: int, addr: String, target: Dictionar
 		line = "You set the fan down with its spout to the fire. Hold E to crank it, or belt it to a mill shaft so it turns by itself."
 	if kind == "rope_walk":
 		line = "You set the frame at the head of a %s walk: it lays %d at a time." % [Units.length(float(e["walk"]), 0), lays_at_once(float(e["walk"]))]
-	a.feedback.emit(pid, line + (" It's in gear with the mill's drive." if linked else " Join it to a mill with a shaft, gear box or belt."))
+	var why := "" if linked else DriveJoins.why_unjoined(a, e)
+	a.feedback.emit(pid, line + (" It's in gear with the mill's drive." if linked else (" It isn't joined: %s." % why if why != "" else " Join it to a mill with a shaft, gear box or belt at its shaft's end.")))
 	return {"ok": true, "action": "set_machine", "id": id, "kind": kind, "linked": linked}
 
 

@@ -49,7 +49,7 @@ static func _check_assets(t) -> void:
 static func _check_camps(t) -> void:
 	var found := {}
 	for sn in 12:
-		for st in Settlements.season_goods(1234, "0:0", sn, "spring", false):
+		for st in Settlements.season_goods(1234, "0:0", sn, "spring"):
 			found[str(st.get("item", ""))] = true
 	t.check(found.has("peas") and found.has("lentils"), "band camps sell field pea and lentil seed some seasons")
 

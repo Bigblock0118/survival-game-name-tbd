@@ -41,9 +41,13 @@ static func scale_for(longest: float) -> float:
 ## same every time, in co-op and after a reload.
 static func variant(look: String, id: int) -> String:
 	var looks: Array[String] = [look]
-	for st in STYLES:
-		if VoxelItems.has_model(look + st):
-			looks.append(look + st)
+	# A recoloured look ("<item>~<stone>") is the item's one model: has_model
+	# reads past the "~", so a twin's suffix on it would only lose the colour
+	# (bronze and iron bars drawn as copper).
+	if not look.contains(StoneLooks.SEP):
+		for st in STYLES:
+			if VoxelItems.has_model(look + st):
+				looks.append(look + st)
 	return looks[absi(id) % looks.size()]
 
 

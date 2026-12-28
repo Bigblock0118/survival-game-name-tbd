@@ -50,7 +50,7 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 		return true
 	if Storage.is_placeable(item) or Storage.wants_pit(a, pid, item, target):
 		return true
-	if Husbandry.wants_milk(a, item, target):
+	if Husbandry.wants_milk(a, item, target) or Leading.wants(a, item, target):
 		return true
 	if Mortars.is_mortar_item(item) or Bees.is_hive_item(item) or DryingRacks.is_rack_item(item) or HotStones.is_pit_liner(item):
 		return true
@@ -83,6 +83,8 @@ static func sends(a: GameAuthority, pid: int, item: String, target: Dictionary) 
 	if Sealing.is_pitch(item) and Sealing.wants(a, pid, target):
 		return true
 	if Smokehouses.wants_hang(a, item, target) or Lights.wants(a, item, target) or Clothing.wants_treat(a.inventory(pid), item, target):
+		return true
+	if Mending.wants(a.inventory(pid), item, target):
 		return true
 	if Lights.is_torch(item) and FireSpread.wants_torch(a, Inventory.get_slot(a.inventory(pid), Inventory.selected_addr(a.inventory(pid))), target):
 		return true

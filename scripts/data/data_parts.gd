@@ -9,6 +9,7 @@ extends RefCounted
 ## The game reads the big file first, then every *.json in its folder in name
 ## order, and merges them in:
 ## - data/items/NAME.json: {"items": {id: {...}}}, appended to the item table.
+## - data/tips/NAME.json: "tips" and "no_tip", appended to data/tips.json.
 ## - data/textures/NAME.json: any of "blocks", "entities", "models", "items",
 ##   each {key: {...}}, appended to that table of data/textures.json.
 ## - data/guide/NAME.json: "chapters" ([{"id", "title"?, "entries": [...]}]: a
@@ -27,6 +28,7 @@ extends RefCounted
 const ITEMS_DIR := "res://data/items/"
 const TEXTURES_DIR := "res://data/textures/"
 const GUIDE_DIR := "res://data/guide/"
+const TIPS_DIR := "res://data/tips/"
 ## The tables a textures part may add to.
 const TEXTURE_TABLES := ["blocks", "entities", "models", "items"]
 
@@ -79,6 +81,12 @@ static func merge_textures(base: Dictionary, errors: Array[String], dir: String 
 ## parsed data/recipes.json. Only mods add recipes this way so far.
 static func merge_recipes(base: Dictionary, errors: Array[String], paths: Array[String]) -> void:
 	_merge_tables(base, ["recipes"], "data/recipes.json", paths, errors)
+
+
+## Merge data/tips/*.json (or `dir`) into the parsed data/tips.json
+## (FirstTips).
+static func merge_tips(base: Dictionary, errors: Array[String], dir: String = TIPS_DIR) -> void:
+	_merge_tables(base, ["tips", "no_tip"], "data/tips.json", files(dir), errors)
 
 
 ## Merge data/guide/*.json (or `dir`), then `extra`, into the parsed
