@@ -52,7 +52,7 @@ Every number below is tuning that can change after the next playtest.
   A soft cobble teaches: "Limestone crumbles with 'Too soft. Try a harder, heavier stone.'"
   The crosshair on rock says "Strike to shape a hammerstone", and "a few hard cobbles always lie near the start, close to bare rock".
   As built: the prompt shows every time a hard cobble is held, not only the first; a new world lays three granite cobbles by the bare rock nearest the start, and where none shows within 24 m it sets a small granite boulder there.
-  First draft on branch `claude/project-thread-w4es4s` (pull request 1050; `docs/report/2026-12-28-hammerstone-strike.md`).
+  First draft on main (pull request 1050; `docs/report/2026-12-28-hammerstone-strike.md`); Block OK'd the look of the strike stages (2026-12-28).
 - **Blade flakes, a handle and pressure flaking (decided by Block, 2026-12-25):** "flakes should have a more blade shape, be able to add a handle, and use a pressure flaker to make a higher quility".
   Sharp flakes are drawn as long, narrow blades; carrying a pressure flaker while striking them adds an optional retouch that raises their quality, as for points and scrapers.
   The handle is the stone knife (a flake set in a slotted stick), which now holds with glue alone or cordage alone, both together best (Block, on a card: "Glue or cordage, either").
