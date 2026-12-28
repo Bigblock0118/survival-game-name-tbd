@@ -692,6 +692,7 @@ static func step(a: GameAuthority, e: Dictionary, dt: float) -> void:
 		return   # left by the tide: back to the water (TideStrand)
 	if Weapons.staggered(a, e):
 		return   # reeling from a war club's blow (Weapons)
+	FishHabits.sink_with_tide(a, e)   # swimmers stay under the falling tide's surface
 	SeaSurfacing.step(a, e)   # porpoises and dolphins rise to breathe (sea animals)
 	if HaulOuts.step(a, e, dt):
 		return   # seals, walrus and otters: hauled out, or off to sea (HaulOuts)
