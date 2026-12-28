@@ -1,0 +1,185 @@
+class_name CattleModels
+extends RefCounted
+## Models of cattle bred from aurochs (Cattle, docs/design/cattle.md): the
+## aurochs' build made smaller and squarer with shorter horns, in one of four
+## coats (fixed by the animal's id), the calf, and the gear worn on it: the
+## rope halter and the carved yoke. Built from AnimalModels' shared boxes and
+## materials; called from AnimalModels.build.
+
+## One pale coat texture, tinted: [coat tint, patch tint or alpha 0 for none].
+const COATS := [
+	[Color(0.62, 0.3, 0.17), Color(0, 0, 0, 0)],            # red
+	[Color(0.24, 0.2, 0.18), Color(0.95, 0.92, 0.86)],      # black with white patches
+	[Color(0.8, 0.63, 0.42), Color(0, 0, 0, 0)],            # dun
+	[Color(0.5, 0.29, 0.18), Color(0.95, 0.9, 0.82)],       # brown with white patches
+]
+const ROPE := Color(0.72, 0.6, 0.4)
+const YOKE := Color(0.66, 0.47, 0.29)
+const YOKE_DARK := Color(0.45, 0.31, 0.19)
+
+
+## Which of COATS this animal wears.
+static func coat_of(id: int) -> int:
+	return posmod(id * 7 + 3, COATS.size())
+
+
+## A grown cow or ox. `gear`: {"halter": bool, "yoke": bool, "pulling": bool}.
+static func grown(b: Node3D, ctx: Dictionary, rig: AnimalRig, coat: int, gear: Dictionary) -> void:
+	var c: Array = COATS[coat]
+	var fur := AnimalModels._coat(ctx, c[0])
+	var patched := (c[1] as Color).a > 0.0
+	var patch := AnimalModels._coat(ctx, c[1]) if patched else fur
+	var pale := AnimalModels._m(ctx, "pale")
+	var dark := AnimalModels._m(ctx, "dark")
+	var hoof := AnimalModels._part(ctx, AnimalModels.LOOK["cattle"]["dark"])
+	var L := 1.9
+	var H := 0.76
+	var W := 0.68
+	var leg_l := 0.7
+	var mid := leg_l + H * 0.5
+	AnimalModels.box(b, Vector3(0, mid + 0.01, L * 0.24), Vector3(W, H + 0.02, L * 0.5), fur)          # chest and shoulders
+	AnimalModels.box(b, Vector3(0, mid - 0.01, -L * 0.24), Vector3(W * 0.96, H * 0.95, L * 0.5), fur)  # barrel and rump
+	AnimalModels.box(b, Vector3(0, leg_l - 0.02, -L * 0.02), Vector3(W * 0.7, 0.1, L * 0.5), patch if patched else fur)   # the belly
+	if patched and not bool(ctx["skinned"]):
+		_patches(b, patch, mid, L, H, W)
+	var neck := AnimalModels._pivot(b, Vector3(0, mid + H * 0.2, L * 0.47), "Neck")
+	neck.rotation.x = 0.25
+	AnimalModels.box(neck, Vector3(0, 0.06, 0.18), Vector3(W * 0.56, H * 0.62, 0.48), fur)
+	AnimalModels.box(neck, Vector3(0, -H * 0.34, 0.12), Vector3(W * 0.16, 0.14, 0.36), fur)             # dewlap
+	var head := AnimalModels._pivot(b, Vector3(0, mid + H * 0.46, L * 0.47 + 0.4), "Head")
+	head.rotation.x = 0.4
+	AnimalModels.box(head, Vector3(0, 0.0, 0.12), Vector3(0.32, 0.32, 0.3), fur)
+	AnimalModels.box(head, Vector3(0, -0.04, 0.36), Vector3(0.25, 0.23, 0.26), fur)
+	if patched and not bool(ctx["skinned"]):
+		AnimalModels.box(head, Vector3(0, 0.03, 0.27), Vector3(0.12, 0.27, 0.36), patch)               # the blaze
+	AnimalModels.box(head, Vector3(0, -0.05, 0.5), Vector3(0.26, 0.21, 0.05), pale)
+	AnimalModels.box(head, Vector3(0, -0.03, 0.53), Vector3(0.19, 0.12, 0.014), AnimalModels._flat(AnimalModels.NOSE * ctx["mul"], true))
+	AnimalModels.box(head, Vector3(0, 0.17, 0.06), Vector3(0.24, 0.05, 0.16), fur)                     # the forelock
+	AnimalModels._box_eyes(head, 0.162, 0.04, 0.2, 0.03)
+	var ears: Array[Node3D] = []
+	var hm := AnimalModels._part(ctx, AnimalModels.LOOK["cattle"]["horn"])
+	for s: float in [-1.0, 1.0]:
+		var ear := AnimalModels._pivot(head, Vector3(0.16 * s, 0.05, 0.0), "Ear")
+		ear.rotation = Vector3(0, 0, -1.4 * s)
+		AnimalModels.box(ear, Vector3(0, 0.09, 0), Vector3(0.1, 0.18, 0.035), fur)
+		ears.append(ear)
+		# Short horns: out, then up.
+		var horn := AnimalModels._pivot(head, Vector3(0.12 * s, 0.16, 0.02), "Horn")
+		AnimalModels.box(horn, Vector3(0.09 * s, 0.02, 0.01), Vector3(0.18, 0.08, 0.08), hm, Vector3(0, 0, 0.15 * s))
+		AnimalModels.box(horn, Vector3(0.18 * s, 0.1, 0.04), Vector3(0.065, 0.17, 0.065), hm, Vector3(0.25, 0, 0.1 * s))
+		AnimalModels.box(horn, Vector3(0.17 * s, 0.2, 0.07), Vector3(0.045, 0.06, 0.045), dark, Vector3(0.25, 0, 0.1 * s))
+	var tail := AnimalModels._pivot(b, Vector3(0, mid + H * 0.42, -L * 0.49), "Tail")
+	AnimalModels.box(tail, Vector3(0, -0.3, -0.03), Vector3(0.05, 0.6, 0.05), fur)
+	AnimalModels.box(tail, Vector3(0, -0.66, -0.03), Vector3(0.09, 0.16, 0.09), patch if patched else dark)
+	var legs: Array[Node3D] = []
+	for z: float in [L * 0.36, -L * 0.4]:
+		for s: float in [-1.0, 1.0]:
+			var front := z > 0.0
+			legs.append(AnimalModels._leg(b, Vector3(W * 0.32 * s, leg_l + 0.05, z), "LegF" if front else "LegH",
+				leg_l + 0.05, 0.19 if front else 0.21, 0.12, fur, patch, hoof, 0.09, 0.15))
+	AnimalModels._legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.6, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+	if bool(gear.get("halter", false)):
+		_halter(ctx, head)
+	if bool(gear.get("yoke", false)):
+		_yoke(ctx, b, mid, L, H, W, bool(gear.get("pulling", false)))
+
+
+## White patches, a different few on each side, each of overlapping boxes so
+## no edge runs straight across the body.
+static func _patches(b: Node3D, patch: Material, mid: float, L: float, H: float, W: float) -> void:
+	# [side, z, y, length, height], in shares of L and H from the body's middle.
+	for p: Array in [
+			[-1, -0.33, 0.02, 0.2, 0.5], [-1, -0.27, 0.24, 0.24, 0.34], [-1, -0.38, -0.2, 0.14, 0.3],
+			[-1, 0.12, -0.24, 0.24, 0.4], [-1, 0.17, -0.02, 0.13, 0.3],
+			[1, -0.12, 0.2, 0.26, 0.42], [1, -0.06, -0.02, 0.17, 0.36], [1, -0.18, 0.3, 0.14, 0.26],
+			[1, 0.33, -0.22, 0.18, 0.36], [1, -0.4, -0.24, 0.14, 0.34]]:
+		AnimalModels.box(b, Vector3(W * 0.42 * p[0], mid + H * p[2], L * p[1]), Vector3(W * 0.19, H * p[4], L * p[3]), patch)
+	AnimalModels.box(b, Vector3(-W * 0.16, mid + H * 0.44, -L * 0.27), Vector3(W * 0.7, H * 0.13, L * 0.24), patch)   # over the back
+
+
+## A calf, drawn at a grown one's size (Husbandry.scale_of makes it small):
+## long legs, a short body, a big head and no horns.
+static func calf(b: Node3D, ctx: Dictionary, rig: AnimalRig, coat: int) -> void:
+	var c: Array = COATS[coat]
+	var fur := AnimalModels._coat(ctx, c[0])
+	var patched := (c[1] as Color).a > 0.0
+	var patch := AnimalModels._coat(ctx, c[1]) if patched else fur
+	var pale := AnimalModels._m(ctx, "pale")
+	var hoof := AnimalModels._part(ctx, AnimalModels.LOOK["cattle"]["dark"])
+	var L := 1.5
+	var H := 0.62
+	var W := 0.52
+	var leg_l := 0.84
+	var mid := leg_l + H * 0.5
+	AnimalModels.box(b, Vector3(0, mid, 0), Vector3(W, H, L), fur)
+	if patched and not bool(ctx["skinned"]):
+		_patches(b, patch, mid, L, H, W)
+	var neck := AnimalModels._pivot(b, Vector3(0, mid + H * 0.25, L * 0.46), "Neck")
+	neck.rotation.x = -0.35
+	AnimalModels.box(neck, Vector3(0, 0.08, 0.14), Vector3(W * 0.55, H * 0.6, 0.42), fur)
+	var head := AnimalModels._pivot(b, Vector3(0, mid + H * 0.72, L * 0.46 + 0.32), "Head")
+	head.rotation.x = 0.35
+	AnimalModels.box(head, Vector3(0, 0.0, 0.14), Vector3(0.38, 0.38, 0.34), fur)
+	AnimalModels.box(head, Vector3(0, -0.06, 0.38), Vector3(0.28, 0.24, 0.2), fur)
+	AnimalModels.box(head, Vector3(0, -0.07, 0.49), Vector3(0.29, 0.21, 0.05), pale)
+	AnimalModels.box(head, Vector3(0, -0.04, 0.52), Vector3(0.2, 0.12, 0.014), AnimalModels._flat(AnimalModels.NOSE * ctx["mul"], true))
+	if patched and not bool(ctx["skinned"]):
+		AnimalModels.box(head, Vector3(0, 0.04, 0.26), Vector3(0.14, 0.32, 0.34), patch)
+	AnimalModels._box_eyes(head, 0.192, 0.03, 0.22, 0.045)
+	var ears: Array[Node3D] = []
+	for s: float in [-1.0, 1.0]:
+		var ear := AnimalModels._pivot(head, Vector3(0.18 * s, 0.1, 0.02), "Ear")
+		ear.rotation = Vector3(0, 0, -1.4 * s)
+		AnimalModels.box(ear, Vector3(0, 0.12, 0), Vector3(0.14, 0.24, 0.045), fur)
+		ears.append(ear)
+	var tail := AnimalModels._pivot(b, Vector3(0, mid + H * 0.4, -L * 0.49), "Tail")
+	AnimalModels.box(tail, Vector3(0, -0.24, -0.03), Vector3(0.06, 0.48, 0.06), fur)
+	var legs: Array[Node3D] = []
+	for z: float in [L * 0.38, -L * 0.4]:
+		for s: float in [-1.0, 1.0]:
+			legs.append(AnimalModels._leg(b, Vector3(W * 0.3 * s, leg_l + 0.05, z), "LegF" if z > 0.0 else "LegH",
+				leg_l + 0.05, 0.17, 0.12, fur, patch, hoof, 0.09, 0.15))
+	AnimalModels._legs(rig, legs, [0.0, PI, PI, 0.0], leg_l * 1.6, "quad")
+	if rig != null:
+		rig.head = head
+		rig.tail = tail
+		rig.ears = ears
+
+
+## A rope halter: a loop round the muzzle, cheek ropes up to one behind the
+## ears, a knot under the jaw and a short end hanging from it.
+static func _halter(ctx: Dictionary, head: Node3D) -> void:
+	var rope := AnimalModels._part(ctx, ROPE)
+	var t := 0.035
+	AnimalModels.box(head, Vector3(0, 0.085, 0.38), Vector3(0.29, t, t), rope)
+	AnimalModels.box(head, Vector3(0, -0.165, 0.38), Vector3(0.29, t, t), rope)
+	AnimalModels.box(head, Vector3(0, 0.17, -0.03), Vector3(0.35, t, t), rope)
+	for s: float in [-1.0, 1.0]:
+		AnimalModels.box(head, Vector3(0.14 * s, -0.04, 0.38), Vector3(t, 0.28, t), rope)
+		AnimalModels.box(head, Vector3(0.17 * s, 0.05, 0.17), Vector3(t, t, 0.44), rope, Vector3(0.24, 0, 0))
+		AnimalModels.box(head, Vector3(0.17 * s, 0.1, -0.03), Vector3(t, 0.16, t), rope)
+	AnimalModels.box(head, Vector3(0, -0.2, 0.36), Vector3(0.07, 0.07, 0.07), rope)
+	AnimalModels.box(head, Vector3(0, -0.36, 0.3), Vector3(t, 0.3, t), rope, Vector3(0.4, 0, 0))
+
+
+## A single ox's yoke: a carved beam resting on the neck before the withers,
+## bent down at both ends and a bow round the throat; while it pulls, ropes back
+## along the flanks to the load.
+static func _yoke(ctx: Dictionary, b: Node3D, mid: float, L: float, H: float, W: float, pulling: bool) -> void:
+	var wood := AnimalModels._part(ctx, YOKE)
+	var dark := AnimalModels._part(ctx, YOKE_DARK)
+	var rope := AnimalModels._part(ctx, ROPE)
+	var y := mid + H * 0.5 + 0.09
+	var z := L * 0.47 + 0.06
+	AnimalModels.box(b, Vector3(0, y, z), Vector3(W * 0.7, 0.13, 0.15), wood)
+	for s: float in [-1.0, 1.0]:
+		AnimalModels.box(b, Vector3(W * 0.45 * s, y - 0.05, z), Vector3(0.24, 0.12, 0.14), wood, Vector3(0, 0, -0.45 * s))
+		AnimalModels.box(b, Vector3(W * 0.6 * s, y - 0.12, z), Vector3(0.05, 0.16, 0.17), dark)            # the notch the rope sits in
+		AnimalModels.box(b, Vector3(W * 0.34 * s, y - 0.34, z), Vector3(0.05, 0.6, 0.05), dark)             # the bow's sides
+		if pulling:
+			AnimalModels.box(b, Vector3(W * 0.6 * s, y - 0.27, z - L * 0.5), Vector3(0.035, 0.035, L), rope, Vector3(-0.13, 0, 0))
+	AnimalModels.box(b, Vector3(0, y - 0.64, z), Vector3(W * 0.72, 0.05, 0.05), dark)                       # and its foot under the throat

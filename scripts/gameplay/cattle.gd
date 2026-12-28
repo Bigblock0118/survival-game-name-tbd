@@ -103,3 +103,8 @@ static func describe(e: Dictionary) -> String:
 	if not is_line(e):
 		return ""
 	return ", %d%% tame" % percent(e)
+
+
+## The gear on it, for its model: {"halter", "yoke", "pulling"}.
+static func gear_of(e: Dictionary) -> Dictionary:
+	return {"halter": e.has("halter"), "yoke": e.has("yoke"), "pulling": e.has("pulls")}

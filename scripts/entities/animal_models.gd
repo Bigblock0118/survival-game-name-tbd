@@ -103,6 +103,9 @@ const LOOK := {
 	# down the spine, a pale ring round the muzzle, long pale horns, dark tips.
 	"aurochs": {"px": 0.06, "flat": Color(0.16, 0.12, 0.1),
 		"pale": Color(0.78, 0.7, 0.56), "dark": Color(0.08, 0.07, 0.06), "horn": Color(0.86, 0.8, 0.66)},
+	# Cattle bred from aurochs (CattleModels): one pale coat, tinted.
+	"cattle": {"px": 0.05, "flat": Color(0.8, 0.76, 0.7),
+		"pale": Color(0.84, 0.72, 0.62), "dark": Color(0.12, 0.1, 0.09), "horn": Color(0.86, 0.8, 0.66)},
 	# The taiga's animals (asked for by Kyle, 2026-12-24): the elk, dark
 	# brown with pale grey-brown legs and palmate antlers; the lynx, sandy grey
 	# with dark spots, a black-tipped stub tail and ear tufts; the
@@ -310,7 +313,15 @@ static func build(e: Dictionary, steps_total := 0) -> Node3D:
 		"bear":
 			_bear(body, ctx, rig)
 		"aurochs":
-			_aurochs(body, ctx, rig)
+			if Cattle.is_cattle(e) or bool(ctx["young"]):
+				ctx["sp"] = "cattle"
+				var coat := CattleModels.coat_of(int(e.get("id", 0))) if Cattle.is_cattle(e) else 0   # wild calves are red
+				if bool(ctx["young"]):
+					CattleModels.calf(body, ctx, rig, coat)
+				else:
+					CattleModels.grown(body, ctx, rig, coat, Cattle.gear_of(e))
+			else:
+				_aurochs(body, ctx, rig)
 		"elk":
 			_elk(body, ctx, rig)
 		"lynx":

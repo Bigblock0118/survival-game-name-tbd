@@ -1,0 +1,4 @@
+{
+	"_about": "Cattle: the coat tinted by CattleModels, and the halter, yoke and calf icons (tools/items/cattle_art.py).",
+	"entities": {"surface.coat_cattle": "surface_coat_cattle"}
+}
