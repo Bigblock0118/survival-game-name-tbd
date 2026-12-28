@@ -86,6 +86,9 @@ static func swim_burn(a: GameAuthority, pid: int, depth: float) -> float:
 static func move_activity(a: GameAuthority, pid: int, real_s: float) -> float:
 	var act := Survival.cfg("activity")
 	var mps := float(a.players[pid].get("move_m", 0.0)) / maxf(real_s, 0.001)
+	var tread := Treadwheels.activity(a, pid)   # walking a treadwheel tires you (question 100805 (a))
+	if tread >= 0.0:
+		return tread
 	var climb := Climbing.activity(a, pid, mps)   # a ladder climb works like sprinting (question 1744)
 	if climb >= 0.0:
 		return climb
@@ -455,6 +458,8 @@ static func die(a: GameAuthority, pid: int, cause: String) -> void:
 
 ## What a death's cause reads as after "You died of ".
 static func cause_text(cause: String) -> String:
+	if cause.begins_with(Pvp.CAUSE):
+		return Pvp.cause_text(cause)   # killed by another player (PvP, Kyle)
 	return {"hypothermia": "the cold (hypothermia)", "thirst": "thirst", "starvation": "starvation",
 		"illness": "illness", "drowning": "drowning", "burns": "burns (you stood in a fire)", "fall": "a fall", "heatstroke": "heatstroke"}.get(cause, cause)
 
@@ -472,6 +477,8 @@ static func drink(a: GameAuthority, pid: int, mc: Vector3i) -> Dictionary:
 		return a._fail(pid, "")
 	if a.world.get_micro(mc.x, mc.y, mc.z) != VoxelDefs.WATER:
 		return a._fail(pid, "There's no water there.")
+	if not Sea.water_left(a.world, mc.x, mc.y, mc.z):
+		return a._fail(pid, "The tide has gone out there.")
 	if not a._in_reach(pid, GameAuthority.micro_center(mc)):
 		return a._fail(pid, "Too far away to drink.")
 	var iced := Ice.fill_refuse(a, pid, mc)
@@ -556,7 +563,7 @@ static func use_remedy(a: GameAuthority, pid: int, addr: String, st: Dictionary)
 
 
 ## Lie down and sleep where you are (Z). Time runs faster once every player
-## is asleep. You wake when rested, when too cold, or on request_wake.
+## is asleep. Rested, you stay asleep (Block, 2026-12-28) until too cold, parched or starving, or request_wake.
 static func sleep(a: GameAuthority, pid: int, bed := Vector3i(0, -1, 0)) -> Dictionary:
 	if not a.players.has(pid):
 		return a._fail(pid, "")

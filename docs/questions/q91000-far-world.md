@@ -11,7 +11,7 @@ See "Open questions" in `ROADMAP.md` for the rules.
      The southern wildwood and Kyle's taiga are placed by latitude, so they move out with the climate.
      Recommended: (a), which reads "start at 10k" as where the changes begin.
      **Answered by Block (2026-12-26, on a card): (a), no edge; the climate stays as at the start for 10 km each way, then changes over the next 10 km and holds.**
-     Not built yet: Block asked for a plan before any change (2026-12-26), so pull request 910 is parked until he agrees it.
+     First draft on main (pull request 910). Block asked for a plan before any change (2026-12-26), then agreed it and pull request 910 merged.
      The border itself is question 91001.
      **Changed by Block later the same day (2026-12-26): three bands north and south instead of one start band and one stretch of change.**
      His words: "the climate should be 3 bands of shift north and south temerate being the largest then the midlle clime north or south being a bit smaller and the extreme climates being the shortest bands".

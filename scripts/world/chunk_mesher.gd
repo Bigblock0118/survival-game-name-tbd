@@ -45,6 +45,9 @@ const CS := 0.5   # cell size
 const EDGE_NB := [1, -1, 18, -18, 19, 17, -17, -19]
 const AIR := 0
 const BEDROCK := 1
+const GRASS := 6      # VoxelDefs.GRASS and CUT_SOD (literals: this runs on worker threads)
+const CUT_SOD := 18
+const STRIP := 0.25   # metres deep the earth strip under a roof on the ground is (_ground_strip)
 const WATER := 10
 const SUBDIV := 255
 const STEP_REACH := 1   # BlockRegistry.STEP_REACH (a literal: this runs on worker threads)
@@ -354,6 +357,23 @@ static func _mark_surge(wv: PackedVector3Array, wn: PackedVector3Array, wc: Pack
 				wc[k].r = clampf(float(Basins.SEA_LEVEL + over - bed) / WATER_OWN, 0.0, 1.0)
 
 
+## Mark a tide pool's water in the colour's blue, so the shader keeps it at its
+## own level whatever the tide. `pools` has 1 for each pool column of the
+## chunk (TidePools.mesh_input; empty with none). The flow map can't be
+## trusted with it: it is read smoothed, so a cliff beside a pool drew the
+## pool down, and after a fast trip the pools past its edge were taken for the
+## sea and stood empty at low tide (Kyle, 2026-12-28).
+static func _mark_pools(wv: PackedVector3Array, wn: PackedVector3Array, wc: PackedColorArray, pools: PackedByteArray, wy0: int) -> void:
+	if pools.is_empty():
+		return
+	for q in range(0, wv.size(), 4):
+		var mid: Vector3 = (wv[q] + wv[q + 1] + wv[q + 2] + wv[q + 3]) * 0.25 - wn[q] * 0.25
+		if wy0 + floori(mid.y) > Basins.SEA_LEVEL or pools[clampi(floori(mid.x), 0, 15) + clampi(floori(mid.z), 0, 15) * 16] == 0:
+			continue
+		for k in range(q, q + 4):
+			wc[k].b = 1.0
+
+
 ## _water_corner for a surge's water `over` blocks over the sea's top one: a
 ## column with air there and the sea under it counts as the sea, up to the
 ## same level.
@@ -609,6 +629,158 @@ static func _step_mode(step_t: PackedByteArray, pad: PackedInt32Array, coff: Pac
 		if op[cells[co + ci]] == 1:
 			return step_t[m]
 	return 0
+
+
+## A straight roof piece standing on a solid wall block draws the wall on up
+## to the slab so the roof has no gaps (Block, 2026-12-28: "the roofs shouldn't
+## have gaps"): along the eave, the strip between the wall's top and the slab's
+## low edge, and at a gable end where the roof stops, the wedge between the
+## wall's stepped edge and the slope's underside. Both are drawn with the wall
+## block's own side texture, so the wall seems to carry on under the roof. Only
+## over a built wall block (`wall`): the ground under a roof that comes down to
+## it would seem to stand up with its grass edge again a metre up, so there
+## only a low strip of plain earth closes the gap under the eave
+## (`_ground_strip`; Kyle, 2026-12-28). The sod on top of a turf wall roots
+## into grass while it waits for its roof, so grass over laid sod counts as the
+## sod wall it is. A wall made of model panels fills its own gaps
+## (`BuildingJoins`), and a roof on posts or rafters stays open. A piece with
+## another roof piece beside it (the way the roof runs on, or down the slope)
+## has no eave or gable end there.
+static func _roof_infill(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, normals: PackedVector3Array, pad: PackedInt32Array, op: PackedByteArray,
+		roof_kind: PackedByteArray, wall: PackedByteArray, p: int, bpos: Vector3, slopes: PackedFloat32Array, first: int, count: int,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, h: int) -> void:
+	var mb: int = pad[p - P2]
+	if mb == GRASS and p >= 2 * P2 and pad[p - 2 * P2] == CUT_SOD:
+		mb = CUT_SOD
+	if mb <= AIR or mb == SUBDIV or mb >= op.size() or op[mb] != 1:
+		return
+	var built := mb < wall.size() and wall[mb] == 1
+	var best := -1
+	var area := 0.0
+	for k in count:
+		var i := (first + k) * 8
+		var a := (slopes[i + 3] - slopes[i]) * (slopes[i + 5] - slopes[i + 2])
+		if a > area:
+			area = a
+			best = i
+	if best < 0:
+		return
+	var lo := Vector3(slopes[best], slopes[best + 1], slopes[best + 2])
+	var hi := Vector3(slopes[best + 3], slopes[best + 4], slopes[best + 5])
+	var sx := slopes[best + 6]
+	var sz := slopes[best + 7]
+	if (sx == 0.0) == (sz == 0.0):
+		return   # flat or diagonal: no eave or gable end to close
+	var along_z := sx == 0.0   # the slab rises along z, so its gable ends are the x faces
+	var rise := sz if along_z else sx
+	# The low edge is on the far side of the rise (the slab climbs toward the other).
+	var low_hi := rise < 0.0   # the low edge is at the high coordinate (+z or +x)
+	var step := P if along_z else 1   # pad offset along that axis
+	var cross := 1 if along_z else P   # pad offset along the ridge
+	# Eave: the strip from the block's floor to the slab's low edge's underside.
+	var eave_n := 4 if (along_z and low_hi) else 5 if along_z else 0 if low_hi else 1
+	var e_off: int = step if low_hi else -step
+	var e_near := true
+	for dy in 3:
+		var n: int = pad[p + e_off - dy * P2]
+		if n > AIR and n != SUBDIV and n < roof_kind.size() and roof_kind[n] == 3:
+			e_near = false
+		if dy == 0 and n > AIR and n != SUBDIV and n < op.size() and op[n] == 1:
+			e_near = false   # a wall right beside it hides the strip
+	if e_near:
+		var yl := lo.y + (rise if low_hi else 0.0)
+		var cl := (hi.z if along_z else hi.x) if low_hi else (lo.z if along_z else lo.x)
+		if not built:
+			_ground_strip(vv, nn, cc, uu, ii, normals, pad, op, roof_kind, p, bpos, lo, hi, yl, cl, along_z, low_hi,
+				colors, side_as, shade, tex, side_as[mb], h)
+			return
+		var a0 := lo.x if along_z else lo.z
+		var a1 := hi.x if along_z else hi.z
+		var v0 := Vector3(a0, 0.0, cl) if along_z else Vector3(cl, 0.0, a0)
+		var v1 := Vector3(a1, 0.0, cl) if along_z else Vector3(cl, 0.0, a1)
+		var t1 := Vector3(a1, yl, cl) if along_z else Vector3(cl, yl, a1)
+		var t0 := Vector3(a0, yl, cl) if along_z else Vector3(cl, yl, a0)
+		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, [v0, v1, t1, t0], eave_n,
+			colors, side_as, shade, tex, mb, h)
+	if not built:
+		return
+	# Gable ends: the wedge between the wall and the slope's underside.
+	for e in 2:
+		var end_off: int = cross if e == 0 else -cross
+		var n2: int = pad[p + end_off]
+		if n2 > AIR and n2 != SUBDIV and n2 < op.size() and (op[n2] == 1 or (n2 < roof_kind.size() and roof_kind[n2] == 3)):
+			continue
+		if n2 == SUBDIV:
+			continue
+		var d := (0 if e == 0 else 1) if along_z else (4 if e == 0 else 5)
+		var edge := (hi.x if e == 0 else lo.x) if along_z else (hi.z if e == 0 else lo.z)
+		var ca := lo.z if along_z else lo.x
+		var cb := hi.z if along_z else hi.x
+		var ya := lo.y   # underside at the far (high) end of the climb
+		var yb := lo.y + rise
+		var pts: Array
+		if along_z:
+			pts = [Vector3(edge, 0.0, ca), Vector3(edge, 0.0, cb), Vector3(edge, yb, cb), Vector3(edge, ya, ca)]
+		else:
+			pts = [Vector3(ca, 0.0, edge), Vector3(cb, 0.0, edge), Vector3(cb, yb, edge), Vector3(ca, ya, edge)]
+		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, pts, d, colors, side_as, shade, tex, mb, h)
+
+
+## The low strip of plain earth (`mb`, what the ground's sides show) along the
+## eave of a roof piece that stands on natural ground, from the ground up to
+## the slab's low edge at `yl` (Kyle, 2026-12-28): STRIP deep, so it is there
+## from inside too, with its ends drawn where the roof stops.
+static func _ground_strip(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, normals: PackedVector3Array, pad: PackedInt32Array, op: PackedByteArray, roof_kind: PackedByteArray,
+		p: int, bpos: Vector3, lo: Vector3, hi: Vector3, yl: float, cl: float, along_z: bool, low_hi: bool,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int) -> void:
+	if yl <= 0.01 or yl > 0.5:
+		return   # the slab is on the ground already, or too far up for a low strip
+	var ci := cl - STRIP if low_hi else cl + STRIP
+	var a := Vector3(lo.x, 0.0, minf(cl, ci)) if along_z else Vector3(minf(cl, ci), 0.0, lo.z)
+	var b := Vector3(hi.x, yl, maxf(cl, ci)) if along_z else Vector3(maxf(cl, ci), yl, hi.z)
+	for d in 6:
+		if d == 3:
+			continue
+		if (d < 2) == along_z and d != 2:
+			var n: int = pad[p + OFF[d]]   # an end: hidden where the roof or a block goes on beside it
+			if n > AIR and n != SUBDIV and ((n < roof_kind.size() and roof_kind[n] == 3) or (n < op.size() and op[n] == 1)):
+				continue
+		var pts: Array
+		if d < 2:
+			var x := b.x if d == 0 else a.x
+			pts = [Vector3(x, a.y, a.z), Vector3(x, a.y, b.z), Vector3(x, b.y, b.z), Vector3(x, b.y, a.z)]
+		elif d == 2:
+			pts = [Vector3(a.x, b.y, a.z), Vector3(b.x, b.y, a.z), Vector3(b.x, b.y, b.z), Vector3(a.x, b.y, b.z)]
+		else:
+			var z := b.z if d == 4 else a.z
+			pts = [Vector3(a.x, a.y, z), Vector3(b.x, a.y, z), Vector3(b.x, b.y, z), Vector3(a.x, b.y, z)]
+		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, pts, d, colors, side_as, shade, tex, mb, h)
+
+
+## One face of a roof infill: four points in the block's own space, drawn with
+## block `mb`'s texture for face `d`.
+static func _infill_quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, normals: PackedVector3Array, bpos: Vector3, pts: Array, d: int, colors: PackedColorArray,
+		side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int) -> void:
+	var base := vv.size()
+	var col := _col(colors, side_as, shade, tex, mb, d, 1.0)
+	var uv := Vector2(_layer(tex, mb, d, h), 0.0)
+	var wind: Vector3 = ((pts[1] as Vector3) - (pts[0] as Vector3)).cross((pts[2] as Vector3) - (pts[0] as Vector3))
+	if wind.dot(normals[d]) > 0.0:
+		pts = [pts[3], pts[2], pts[1], pts[0]]   # wind it to face out
+	for q in 4:
+		vv.append(bpos + (pts[q] as Vector3))
+		nn.append(normals[d])
+		cc.append(col)
+		uu.append(uv)
+	ii.append(base)
+	ii.append(base + 1)
+	ii.append(base + 2)
+	ii.append(base)
+	ii.append(base + 2)
+	ii.append(base + 3)
 
 
 ## Faces of a shape block's sloped slabs (rafters, roofs): boxes sheared
@@ -1169,6 +1341,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	# keeps its flat colour.
 	var piece: PackedInt32Array = snap.get("piece", PackedInt32Array())
 	var roof_kind: PackedByteArray = snap.get("roof_kind", PackedByteArray())
+	var wall: PackedByteArray = snap.get("wall", PackedByteArray())   # built wall blocks (_roof_infill)
 	var step_t: PackedByteArray = snap.get("step", PackedByteArray())   # how a piece stands over a half-height step
 	var sill_t: PackedFloat32Array = snap.get("sill", PackedFloat32Array())   # a door's threshold over a step
 	var worn: PackedByteArray = snap.get("worn", PackedByteArray())
@@ -1199,6 +1372,7 @@ static func build(snap: Dictionary) -> Dictionary:
 	var wi := PackedInt32Array()
 	var water_col: Color = colors[WATER]
 	water_col.g = 0.0   # 1 marks a storm surge's water (_mark_surge)
+	water_col.b = 0.0   # 1 marks a tide pool's water (_mark_pools)
 	water_col.a = 1.0   # the alpha is daylight underground (the water shader's AO)
 
 	var cc: Vector3i = snap["coord"]
@@ -1280,6 +1454,9 @@ static func build(snap: Dictionary) -> Dictionary:
 				if shp[m] > 0 and m < slope_count.size() and slope_count[m] > 0:
 					_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, slopes, slope_first[m], slope_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
+					if m < roof_kind.size() and roof_kind[m] == 3:
+						_roof_infill(ov, on, oc, ou, oi, normals, pad, op, roof_kind, wall, p, bpos, slopes, slope_first[m], slope_count[m],
+							colors, side_as, shade, tex, _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if shp[m] > 0 and m < roof_kind.size() and (roof_kind[m] == 1 or roof_kind[m] == 2):
 					# A ridge cap below the roof edges beside it: close the ridge.
@@ -1412,6 +1589,7 @@ static func build(snap: Dictionary) -> Dictionary:
 						_quad(ov, on, oc, ou, oi, corners, normals, bpos, 1.0, d, _col(colors, side_as, shade, tex, m, d, btint),
 							_layer(tex, m, d, bh), _edge_code(pad, coff, cells, halfp, op, worn, p, m, false) if d == 2 else 0.0)
 	_mark_surge(wv, wn, wc, wu, snap.get("surge", PackedInt32Array()), wy0, pad, coff, cells)
+	_mark_pools(wv, wn, wc, snap.get("tide_pools", PackedByteArray()), wy0)
 	# A fall over a slanting lip: one smooth sheet (Block, question 921).
 	FallSheet.apply(wv, wn, snap.get("fall_sheet", {}), wx0, wz0)
 	# Daylight underground (caves, question 661): in the colour's alpha.

@@ -58,12 +58,14 @@ Numbers live in `data/discovery.json`.
    - **A tech tree page beside the journal (asked for by Kyle, 2026-12-24):** "a tech tree that opens up with the new things you pick up; it will unlock the thing it can be used to craft with".
      Decided by Kyle (2026-12-24): the tree only reveals; crafting stays open and so does every other guide page (Block's question 8 stands).
      First draft on main (pull request 728; `TechTree`, `docs/design/progression-aids.md`): each thing picked up or made opens the recipes it goes into, a recipe unlocks once everything it needs has been come across, and needs not found yet show as ???.
-     Open: questions 4120 to 4122 (`docs/questions/q4120-tech-tree.md`).
+     Decided by Block (2026-12-28, question 4122): a tips line "Unlocked: ... (field guide)" the first time a recipe unlocks, at most one a minute; not built yet (vault task for Gemini).
+     Open: questions 4120 and 4121 (`docs/questions/q4120-tech-tree.md`).
    - **A drawn tech tree (asked for by Block, 2026-12-26, plan approved on a card the same day: "Build it, reveal-only"):** "a true tree showing what each tool unlocks and growing to aid direction to progress, toggleable settings to only show certain segments".
      First draft on main (pull request 917): the same page drawn as boxes joined by lines, laid out by making step (`CraftOrder`), a Show choice (next steps, what I have found, the whole tree), segment toggles, and a click on a box showing what it needs and opens.
      Still reveal-only: nothing is locked (Kyle's design and Block's question 8 stand).
-     Decided by Block (2026-12-27, question 91701): finished goods (baskets, clothes, huts) are drawn by default and the toggle hides them. This is a first draft on main (pull request 993).
-     Decided by Block (2026-12-27, question 91702): a tool line goes from every tool that can do the work, including later alternatives. This is a first draft on main (pull request 993).
+     Decided by Block (2026-12-28, question 103101, from his build 6 check sheet "its too difficult to follow the tech tree through progression", on a card from three mock-ups): the tree is a pruned trunk (only tools, stations and the materials leading to them are boxes, one line per real need, plain materials named in the box), finished goods are off by default and listed under the box that opens them, and a tap on a box lights its way back and lists it in the panel.
+     This replaces his answers of 2026-12-27 to questions 91701 (finished goods on by default) and 91702 (a line from every tool that can do the work).
+     First draft on main (pull request 1031); Block looked at the picture and said "all good" (2026-12-28).
      The list stays as the page's second view; Kyle's data (`TechTree.known`, the recipe graph) is reused unchanged.
 5. **Clues in the world:** a chert nodule glints on wet gravel, a stump's cut face shows the notch, a felled log shows where it would split, and the place-preview outline appears for building parts before the player can afford them.
    Block approved the preview (2026-12-17, "Go").

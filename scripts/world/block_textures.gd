@@ -123,8 +123,11 @@ static func reload_textures() -> bool:
 			errors.append("textures.json: entity texture %s must be named kind.species (kinds: %s)" % [key, ", ".join(ENTITY_KINDS)])
 			continue
 		var in_blocks := BLOCK_ENTITY_KINDS.has(parts[0])
-		var dest: Array[Image] = images if in_blocks else entity_images
-		var dest_names: Array[String] = names if in_blocks else entity_names
+		var dest: Array[Image] = images
+		var dest_names: Array[String] = names
+		if not in_blocks:
+			dest = entity_images
+			dest_names = entity_names
 		# A list of files gives look variants on consecutive layers.
 		var files: Array = ents[key] if ents[key] is Array else [ents[key]]
 		var first := dest.size()

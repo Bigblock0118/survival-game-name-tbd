@@ -1,8 +1,10 @@
 class_name TechTreePanel
 extends HBoxContainer
-## The field guide's drawn tech tree page (asked for by Block, 2026-12-26):
-## the choices on the left (Show, segments, zoom), the drawn tree in the
-## middle (`TechTreeView`) and what the picked box needs and opens under it.
+## The field guide's drawn tech tree page (asked for by Block, 2026-12-26;
+## rebuilt as the trunk tree with a way-there line, 2026-12-28): the choices on
+## the left (Show, segments, zoom), the drawn tree in the middle
+## (`TechTreeView`) and, under it, the way to the picked box in the order to do
+## it, what it needs and what it opens.
 ## Only reveals: nothing is locked (Kyle's design, Block's question 8).
 ##
 ## `refresh` takes what the player has: {"known": {item id: true}, "made":
@@ -13,7 +15,8 @@ signal open_page(page: String)
 signal list_requested
 
 const LEFT_W := 214.0
-const INFO_H := 104.0
+const INFO_H := 150.0
+const OPENS_MAX := 10   # names listed under Opens; the rest are counted
 
 var _view: TechTreeView
 var _info: RichTextLabel
@@ -108,7 +111,7 @@ func setup() -> void:
 	_info.custom_minimum_size = Vector2(0, INFO_H)
 	right.add_child(_info)
 	_mode_boxes[TechPrefs.mode()].set_pressed_no_signal(true)
-	_ends_box.set_pressed_no_signal(not TechPrefs.ends())
+	_ends_box.set_pressed_no_signal(TechPrefs.ends())
 	var off := TechPrefs.off()
 	for id in _seg_boxes:
 		(_seg_boxes[id] as CheckBox).set_pressed_no_signal(not off.has(id))
@@ -205,7 +208,7 @@ func _on_mode(on: bool, mode: String) -> void:
 
 
 func _on_ends(on: bool) -> void:
-	TechPrefs.set_ends(not on)
+	TechPrefs.set_ends(on)
 	_rebuild(true)
 
 
@@ -255,7 +258,8 @@ func _ref(nid: String, g: Dictionary) -> String:
 	return mark + str(n["name"])
 
 
-## The text under the tree: the picked box, what it needs and what it opens.
+## The text under the tree: the way to the picked box in the order to do it,
+## what it needs and what it opens.
 func _show_info(nid: String) -> void:
 	var g := TechGraph.graph()
 	if nid == "" or not (g["nodes"] as Dictionary).has(nid):
@@ -265,6 +269,9 @@ func _show_info(nid: String) -> void:
 	var st: Dictionary = _states.get(nid, {})
 	var s := str(st.get("s", TechGraph.FAR))
 	var out := "[b]%s[/b]  [color=#8a7a5a]%s[/color]" % [n["name"], TechGraph.label("state_" + s)]
+	var way := TechGraph.way_to(g, nid)
+	if way.size() > 1:
+		out += "\n[b]%s:[/b] %s" % [TechGraph.label("way"), _way_text(g, way)]
 	var needs := PackedStringArray()
 	for src in n["ins"]:
 		var pre := "tool: " if str(n["ins"][src]) == "tool" else ""
@@ -280,13 +287,17 @@ func _show_info(nid: String) -> void:
 	var opens := PackedStringArray()
 	var hidden := 0
 	for o in n["outs"]:
-		if _view.vis.has(o) or not _view.mask_far:
-			opens.append(_ref(str(o), g))
-		else:
+		var os := str((_states.get(o, {}) as Dictionary).get("s", TechGraph.FAR))
+		if os == TechGraph.FAR and _view.mask_far and not _view.vis.has(o):
 			hidden += 1
+		else:
+			opens.append(_ref(str(o), g))
 	opens.sort()
 	if not opens.is_empty() or hidden > 0:
-		var t := ", ".join(opens)
+		var shown := opens.slice(0, OPENS_MAX)
+		var t := ", ".join(shown)
+		if opens.size() > OPENS_MAX:
+			t += ", " + TechGraph.label("more_goods") % (opens.size() - OPENS_MAX)
 		if hidden > 0:
 			t += (", " if t != "" else "") + "%d more %s" % [hidden, TechGraph.label("unknown")]
 		out += "\n[b]%s:[/b] %s" % [TechGraph.label("opens"), t]
@@ -296,6 +307,46 @@ func _show_info(nid: String) -> void:
 	_info.text = out
 
 
+## The steps to a box as one line: "1 ✓ Hammerstone, 2 Axe haft (do this now), ...",
+## then what is found in the world on the way. The first step that is not done
+## and whose own needs are, is the one to do now.
+func _way_text(g: Dictionary, way: Array[String]) -> String:
+	var nodes: Dictionary = g["nodes"]
+	var done := {}
+	for x in way:
+		var sx := str((_states.get(x, {}) as Dictionary).get("s", TechGraph.FAR))
+		if sx == TechGraph.MADE or sx == TechGraph.HAVE or bool(nodes[x]["leaf"]):
+			done[x] = true
+	var now := ""
+	for x in way:
+		if done.has(x):
+			continue
+		var ready := true
+		for p in nodes[x]["main"]:
+			if not done.has(p):
+				ready = false
+		if ready:
+			now = x
+			break
+	var parts := PackedStringArray()
+	var found := PackedStringArray()
+	for x in way:
+		if bool(nodes[x]["leaf"]):
+			found.append(_ref(x, g))
+			continue
+		var t := "%d %s" % [parts.size() + 1, _ref(x, g)]
+		if x == now:
+			t += " [color=#a8552f]([b]%s[/b])[/color]" % TechGraph.label("do_now")
+		parts.append(t)
+	var out := ", ".join(parts)
+	if not found.is_empty():
+		out += "\n[color=#8a7a5a]%s: %s[/color]" % [TechGraph.label("found_on_way"), ", ".join(found)]
+	return out
+
+
 func _legend() -> String:
-	return "[color=#547f3d]■[/color] %s   [color=#c4941f]■[/color] %s   [color=#a95430]■[/color] %s   [color=#a89570]■[/color] %s\nLines: [color=#6b5438]brown[/color] needs it, [color=#386685]blue[/color] a tool for it, [color=#577a3d]green[/color] made from it." % [
-		TechGraph.label("state_made"), TechGraph.label("state_ready"), TechGraph.label("state_short"), TechGraph.label("state_far")]
+	var eras := ""
+	for rule in TechGraph.cfg().get("eras", []):
+		eras += "   [color=#%s]▌[/color]%s" % [str(rule["color"]), rule["name"]]
+	return "[color=#547f3d]■[/color] %s   [color=#c4941f]■[/color] %s   [color=#a95430]■[/color] %s   [color=#a89570]■[/color] %s\nStripe, by age:%s\nLines: one for each thing a box needs (a plain material such as cordage is named in the box instead). [color=#d4661a]Orange[/color] is the way back from the picked box." % [
+		TechGraph.label("state_made"), TechGraph.label("state_ready"), TechGraph.label("state_short"), TechGraph.label("state_far"), eras]

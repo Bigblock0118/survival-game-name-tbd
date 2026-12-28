@@ -50,7 +50,7 @@ func show_stack(st: Variant, is_selected := false) -> void:
 	shown_key = Storage.selection_key(st) if interactive and store_id >= 0 else ""
 	selected = is_selected
 	tooltip_text = ""
-	var k := hash([st, is_selected, dim, key_hint])
+	var k := hash([st, is_selected, dim, key_hint, KeyBinds.stamp() if key_hint != "" else 0])
 	if _drawn and k == _drawn_key:
 		return
 	_drawn = true
@@ -124,7 +124,7 @@ func _draw() -> void:
 	draw_style_box(_box(look), r)
 	var font := get_theme_default_font()
 	if key_hint != "":
-		draw_string(font, Vector2(4, 13), key_hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
+		draw_string(font, Vector2(4, 13), KeyBinds.badge(key_hint), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, 0.55))
 	if stack == null:
 		return
 	var st: Dictionary = stack

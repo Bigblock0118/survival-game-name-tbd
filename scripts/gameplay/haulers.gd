@@ -48,6 +48,8 @@ static func take_up_refusal(e: Dictionary) -> String:
 		return Canoes.take_up_refusal(e)
 	if int(e.get("hitched", -1)) >= 0:
 		return "Unhitch the hauler before picking it up."
+	if e.has("ox"):
+		return "Unhitch the ox before picking it up."
 	if e.has("log"):
 		return "Cut the lashed log loose before picking up the hauler."
 	return ""
@@ -96,6 +98,9 @@ static func toggle_at(a: GameAuthority, pid: int, id: int) -> Dictionary:
 
 
 static func _hitch(a: GameAuthority, pid: int, e: Dictionary) -> Dictionary:
+	var team := Draft.toggle(a, pid, e)   # an ox put in or taken out (Draft)
+	if not team.is_empty():
+		return team
 	if e.has("hitched") and int(e["hitched"]) != pid:
 		return a._fail(pid, "Someone else is pulling it.")
 	var boat_why := Canoes.hitch_refusal(a, e, pid)
@@ -133,8 +138,12 @@ static func follow(a: GameAuthority, pid: int, from: Vector3, to: Vector3) -> vo
 		unhitch(a, pid)
 		a.feedback.emit(pid, "You let go of the traces.")
 		return
-	var hc := haul_cfg(str(e["item"]["item"]))
-	var rope := float(hc.get("rope_m", 1.6))
+	drag_to(a, e, to, float(haul_cfg(str(e["item"]["item"])).get("rope_m", 1.6)))
+
+
+## Slide a hauler after whoever pulls it (a player, or an ox: Draft), now at
+## `to`, on `rope` metres of traces.
+static func drag_to(a: GameAuthority, e: Dictionary, to: Vector3, rope: float) -> void:
 	var p: Vector3 = e["pos"]
 	var flat := Vector2(to.x - p.x, to.z - p.z)
 	var d := flat.length()
@@ -304,12 +313,17 @@ static func speed_mult(a: GameAuthority, pid: int) -> float:
 	var e := hitched_to(a, pid)
 	if e.is_empty():
 		return 1.0
-	var hc := haul_cfg(str(e["item"]["item"]))
-	var share := load_kg(e) / maxf(1.0, float(hc.get("max_kg", 100.0)))
-	var m := lerpf(float(hc.get("empty_mult", 0.9)), float(hc.get("full_mult", 0.55)), clampf(share, 0.0, 1.0))
+	return pull_mult(a, e, haul_cfg(str(e["item"]["item"])))
+
+
+## How a hauler's load and the ground under it slow its puller, whose own
+## numbers (max_kg, empty_mult, full_mult, over_mult) are `who`.
+static func pull_mult(a: GameAuthority, e: Dictionary, who: Dictionary) -> float:
+	var share := load_kg(e) / maxf(1.0, float(who.get("max_kg", 100.0)))
+	var m := lerpf(float(who.get("empty_mult", 0.9)), float(who.get("full_mult", 0.55)), clampf(share, 0.0, 1.0))
 	if share > 1.0:
-		m = float(hc.get("over_mult", 0.25))
-	var g: Dictionary = hc.get("ground", {})
+		m = float(who.get("over_mult", 0.25))
+	var g: Dictionary = haul_cfg(str(e["item"]["item"])).get("ground", {})
 	# Snow and ice ease a sledge a lot, but a hauler never pulls you along.
 	return minf(1.0, m * float(g.get(ground_at(a, e["pos"]), 1.0)))
 
@@ -317,7 +331,11 @@ static func speed_mult(a: GameAuthority, pid: int) -> float:
 ## The target panel's line for a hauler.
 static func describe(a: GameAuthority, e: Dictionary) -> String:
 	var hc := haul_cfg(str(e["item"]["item"]))
+	if e.has("ox"):
+		hc = Draft.ox_cfg(e)   # what the ox can pull
 	var t := "Load %s of %s" % [Units.mass(load_kg(e)), Units.mass(float(hc.get("max_kg", 100.0)))]
+	if e.has("ox"):
+		t += ", hitched to an ox"
 	if e.has("hitched"):
 		t += ", hitched"
 	if e.has("log"):

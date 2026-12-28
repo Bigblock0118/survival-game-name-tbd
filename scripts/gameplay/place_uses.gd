@@ -15,6 +15,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Bees.start_mead(a, pid, addr)
 	if Clothing.wants_treat(a.inventory(pid), item, target):
 		return Clothing.treat(a, pid, addr)
+	if Mending.wants(a.inventory(pid), item, target):
+		return Mending.use(a, pid, addr, target)   # mend worn clothes with an awl, thread and patch (Block, 2026-12-28)
 	if WoodFinish.wants(a, pid, st, target):
 		return WoodFinish.use(a, pid, addr, target)   # linseed oil into a wooden tool or a weir hurdle (Block, question 1757)
 	if Salting.wants(a, pid, st, target):
@@ -71,6 +73,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		var fe := a.entities.get_entity(int(target["id"]))
 		if Systems.owns(str(fe.get("type", ""))):
 			return Systems.use_on(a, pid, int(target["id"]), fe, addr, st, target)   # a registered system's own (a sluice, a threshing floor, a compost bin, a mill's hopper, a machine...)
+		if Leading.wants(a, item, target):
+			return Leading.put_on(a, pid, int(target["id"]), fe, addr)   # a halter or a yoke
 		if Husbandry.wants_milk(a, item, target):
 			return Husbandry.milk(a, pid, int(target["id"]), fe, addr)
 		if fe.get("type", "") == "fire":
@@ -207,6 +211,8 @@ static func route(a: GameAuthority, pid: int, addr: String, st: Dictionary, targ
 		return Woodpiles.lay_new(a, pid, addr, target)
 	if Fires.is_tinder(item):
 		return Fires.lay_new(a, pid, addr, target)
+	if bool(target.get("lay", false)) and Workpieces.wants(item, target):
+		return Workpieces.place(a, pid, addr, target)
 	if Survival.is_food(item) or (Remedies.is_remedy(item) and Remedies.wants(a.vitals(pid), item)):
 		return a.request_eat(pid, addr)
 	if Workpieces.wants(item, target):
