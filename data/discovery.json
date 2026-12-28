@@ -544,6 +544,8 @@
         ],
         "gap": 0.12,
         "door_dot": 0.93,
+        "posts": 8,
+        "post_m": 1.8,
         "ash": 0.6,
         "midden_m": 5.5,
         "shell_sea_m": 300.0,
@@ -613,7 +615,7 @@
             }
           ]
         },
-        "found": "A ring of tumbled stones, a door's gap on the south-east side and a cold hearth in the middle: the footing of a round hut.",
+        "found": "A ring of tumbled stones, a door's gap on the south-east side, the holes where roof posts stood and a cold hearth in the middle: the footing of a round hut.",
         "midden_found": {
           "shell": "Heaped behind it, broken shells: they lived off the shore.",
           "fish": "Heaped behind it, small bones and a lost hook: they fished the water close by.",

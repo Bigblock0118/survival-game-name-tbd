@@ -47,6 +47,8 @@ static func run(t) -> void:
 		w.prefill(w.columns_near(s["pos"], 16.0))
 		for pair in s["blocks"]:
 			var b: Vector3i = pair[0]
+			if str(pair[1]) == "hollow":
+				continue   # a post hole: checked in _hut
 			var want := VoxelDefs.AIR if str(pair[1]) == "air" else BlockRegistry.state_of(str(pair[1]))
 			if w.get_block(b.x, b.y, b.z) != want:
 				why = "%s at %s is %d, not %s" % [kind, b, w.get_block(b.x, b.y, b.z), pair[1]]
@@ -166,12 +168,24 @@ static func _hut(t, w: VoxelWorld, s: Dictionary, ents: Array) -> void:
 	var door := Ruins.rise_dir(true)
 	var in_door := 0
 	var g: Vector3 = s["pos"]
+	var holes := 0
+	var sunk := 0
+	var inside := true
 	for pair in s["blocks"]:
 		var b: Vector3i = pair[0]
+		var d := Vector2(b.x + 0.5 - g.x, b.z + 0.5 - g.z)
+		if str(pair[1]) == "hollow":
+			holes += 1
+			inside = inside and d.length() < float((Ruins.kind_cfg("hut_ring")["ring_m"] as Array)[0])
+			if w.is_half_block(b.x, b.y, b.z) or (w.get_block(b.x, b.y, b.z) == VoxelDefs.AIR and w.is_half_block(b.x, b.y - 1, b.z)):
+				sunk += 1
+			continue
 		wall += 1
-		if Vector2(b.x + 0.5 - g.x, b.z + 0.5 - g.z).normalized().dot(door) > 0.95:
+		if d.normalized().dot(door) > 0.95:
 			in_door += 1
 	t.check(wall >= 10 and in_door == 0, "the wall footing rings the hearth with its door to the south-east (%d stones, %d in the door)" % [wall, in_door])
+	t.check(holes >= 6 and inside, "a ring of post holes lies inside the wall (%d)" % holes)
+	t.check(sunk >= holes - 1, "each post hole is a half-block hollow in the ground (%d of %d)" % [sunk, holes])
 
 
 ## Walking up notes each kind once, reaching into the cist notes the goods,

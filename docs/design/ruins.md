@@ -1,6 +1,6 @@
 # Stone Age ruins (current design)
 
-Decided by Block (question 95506 (a), 2026-12-27: all three kinds; plan idea 4 in `docs/roadmap/mod-inspired-features.md`); first draft on main (pull request 957; Block said yes to merging it, 2026-12-27); how rare they are is question 95507 (as built until a playtest); open questions 95701 to 95704 (`docs/questions/q95700-stone-age-ruins.md`).
+Decided by Block (question 95506 (a), 2026-12-27: all three kinds; plan idea 4 in `docs/roadmap/mod-inspired-features.md`); first draft on main (pull request 957; Block said yes to merging it, 2026-12-27); how rare they are is question 95507 (as built until a playtest); questions 95701 to 95703 answered by Block (2026-12-28) and 95704 as built until a playtest (`docs/questions/q95700-stone-age-ruins.md`).
 
 - `Ruins` (`scripts/world/ruins.gd`; numbers, loot and texts in `data/discovery.json` "ruins") leaves rare places earlier people built, as a reason to cross the larger world.
   No tech unlock and no fight: the reward is knowledge, a find and a landmark.
@@ -10,7 +10,7 @@ Decided by Block (question 95506 (a), 2026-12-27: all three kinds; plan idea 4 i
     Standing stones take the highest of the first places that fit, so they stand on a rise.
   - `burial_mound`: a turfed earth mound three blocks high over a cist of two air cells walled and roofed with sandstone; the grave goods lie in it (bones, a flake, often a shell bead string, a pot or red ochre, sometimes a ground axe head, arrowheads or copper beads).
     Its floor is levelled to whole blocks; it is reached by digging.
-  - `hut_ring`: a ring of dry stone footing one block high with the door gap facing the midwinter sunrise (south-east), a cold fire pit in the middle and a midden of loose items behind it, opposite the door: shells within 300 m of the sea, fish bones and a bone hook within 60 m of water, game bones, an antler tine and a scraper elsewhere.
+  - `hut_ring`: a ring of dry stone footing one block high with the door gap facing the midwinter sunrise (south-east), a ring of `posts` (8) half-block post holes `post_m` (1.8 m) from the middle inside the wall where the roof posts stood (Block, question 95701 (b), 2026-12-28; a ground block drops to its half, a half block goes and the one under it drops to its half, laid by `Ruins.stamp` as a "hollow" entry), a cold fire pit in the middle and a midden of loose items behind it, opposite the door: shells within 300 m of the sea, fish bones and a bone hook within 60 m of water, game bones, an antler tine and a scraper elsewhere.
 - Placement (`Ruins.place_region`, called from `WorldGenerator._finish_job` after the old work sites, before the band camps, which keep clear of them):
   - none in the first map's four regions (`WorldGenerator.in_first_map`);
   - each region rolls once per kind against its `chance` from the seed (standing stones 0.07, burial mound 0.08, hut ring 0.10; question 95507), then tries up to `tries` places from the region's seed: grass, dirt or heath over the footprint, stepping at most `lean` blocks (none for a mound), the kind's distance from water, clear of trees, 80 m from the region's other ruins and 30 m from its camps and old work sites (only the region's own count, so a region comes out the same whichever were made before it);
