@@ -95,6 +95,10 @@ func _process(delta: float) -> void:
 ## ground where the steam comes out, so the spot is marked (Block, 2026-12-28).
 ## Made once the ground there has loaded, since it sits on the real surface.
 func _add_mouth(key: String, pos: Vector3) -> void:
+	# Reading the height of a column that isn't filled yet would fill it here on the
+	# main thread (a 2 s frame in the walk test): wait until it is made.
+	if not authority.world.filled.has(Vector2i(floori(pos.x * 2.0) >> 5, floori(pos.z * 2.0) >> 5)):
+		return
 	var h := authority.world.ground_height_at(pos.x, pos.z, pos.y + 6.0)
 	if h < pos.y - 3.0 or h > pos.y + 6.0:
 		return   # the ground there isn't made yet: try again next check
