@@ -1,0 +1,14 @@
+{
+	"tips": {
+		"map_waypoints": {
+			"page": "maps",
+			"when": {
+				"have": [
+					"map_bark",
+					"map_slab"
+				]
+			},
+			"text": "On the map screen (M), tick \"Show the way to it\" on a sign and your minimap points to it from anywhere."
+		}
+	}
+}

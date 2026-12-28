@@ -56,4 +56,10 @@ Part of "Current design" in `CLAUDE.md`, moved into its own file on 2026-12-18 (
   Marking one needs the tool the map needs (or a daub of paint) and a marked page; a tier's `signs` caps a page (stone 4, bark 8, slab 16, bound 24; question 1242).
   Signs on bark fade with its other marks (`fade_days`), and a touch-up refreshes those still there.
   Since pull request 670 (Codex, Q454), a daub doubles the lifetime of the cells or signs it marks. An offset in the existing fade timestamp preserves the ordinary expiry test. A live survey never shortens the remaining life of paint.
+- **Players and waypoints (asked for by Block, 2026-12-28):** `MapMarkers` (`scripts/ui/map_markers.gd`) draws them on the minimap and the map screen.
+  Every other player shows live on a live map in the map slot, by name, in their arrow colour, in place of where the page last saw them; not out players, and nobody while PvP is on (question 113002).
+  A sign marked with "Show the way to it" (`show` on the sign; `request_map_sign`'s last argument) is a waypoint: ringed in blue on the page, and taken from every page of the map (`Maps.view`'s `ways`).
+  A player or waypoint off the part of the page shown sits at the edge on the side it is, with its distance; so does your own arrow on the map screen once you walk off the page, and, on the minimap off every mapped page, an arrow back to the nearest one ("Map 80 m").
+  Markers that would sit on each other slide apart along the edge.
+  An older save's signs have no `show` and load unchanged, so no save version bump.
 - **Seen from a boat (Kyle, 2026-12-24):** sitting in a boat, a live map in the map slot also marks land and water out to its tier's `sea_sight_m`, coarser far off (`SeaSighting`; `docs/design/finding-the-way.md`).
