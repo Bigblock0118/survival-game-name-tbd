@@ -27,6 +27,8 @@ var _hands_look: Array = []
 ## Draw your own hands round the held item (FpHands; Block, question 175).
 var show_hands := true
 var _off_root: Node3D
+## Breathing, bob, sway and the raise of a new item (HandCarry).
+var carry: HandCarry
 var guard_up := false    # the off-hand's shield raised in front (Guard; set by the player each frame)
 var _guard_k := 0.0      # how far it is raised, 0 to 1
 var _joint := false          # a piece is held up and worked (show_joint)
@@ -97,16 +99,18 @@ func setup(camera: Camera3D) -> void:
 		cp.top_level = true
 		add_child(cp)
 		_particles.append(cp)
+	carry = HandCarry.new(TOOL_ROOT)
+	camera.add_child(carry)
 	_tool_root = Node3D.new()
 	_tool_root.position = TOOL_ROOT
-	camera.add_child(_tool_root)
+	carry.raise.add_child(_tool_root)
 	_tool_pivot = Node3D.new()
 	_tool_root.add_child(_tool_pivot)
 	# The off-hand (Hands): what the left hand holds, lower left.
 	_off_root = Node3D.new()
 	_off_root.position = OFF_ROOT
 	_off_root.rotation_degrees = OFF_TURN
-	camera.add_child(_off_root)
+	carry.add_child(_off_root)
 
 
 ## Short mono 16-bit sound: filtered noise with exponential decay, plus an
@@ -257,6 +261,8 @@ func set_tool(tool_id: String, hands_look: Array = PlayerModel.SKIN, pigment := 
 	var same_grip := tool_id == _tool_id
 	var arm_pose := _arm_points() if same_grip else {}
 	_tool_id = tool_id
+	if carry != null:
+		carry.hold(StoneLooks.split(tool_id)[0])
 	_hands_look = hands_look
 	for c in _tool_pivot.get_children():
 		_tool_pivot.remove_child(c)
@@ -584,6 +590,8 @@ func show_joint(on: bool, at := Vector3.ZERO) -> void:
 				(c as Node3D).visible = true
 		_joint_hid.clear()
 	_joint = on
+	if carry != null:
+		carry.steady = on
 
 
 ## The working hand presses down for a stroke on the piece held up.
