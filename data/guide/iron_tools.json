@@ -1,0 +1,23 @@
+{
+	"_about": "Field guide page for the rest of the iron tool set and the iron building fittings (Block, 2026-12-28, on a card: full set, forged from bars). Keep it in step with the forge_iron_* and iron_saw recipes, iron_shod_spade, BeamBrackets and the plank door and shutter alts.",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "iron_tools",
+					"title": "Iron tools and fittings",
+					"text": [
+						"Once you have a {entry:forge|blown forge} and an anvil, the rest of the tool set comes out of iron bars and sheet. Iron is never cast: every head is forged hot.",
+						"[b]Chisel, adze, hoe and sickle.[/b] Forge the head from one bar: a chisel blank ({recipe:forge_iron_chisel}), an adze blade ({recipe:forge_iron_adze_head}), a hoe blade ({recipe:forge_iron_hoe_blade}) or a sickle blade ({recipe:forge_iron_sickle_blade}). Then finish and haft it the same way as the copper or bronze one. The iron hoe breaks ground much faster than a wooden or copper hoe.",
+						"[b]The saw.[/b] An {recipe:iron_saw|iron saw} is beaten out of one iron sheet, its teeth cut and set, and riveted into a wooden handle.",
+						"[b]The spade shoe.[/b] Forge an {item:iron_spade_shoe|iron shoe} from a bar. Lay it down with a {item:wooden_spade|wooden spade} carried, pare the blade's end to take it and nail it on: an {item:iron_shod_spade|iron-shod spade} digs faster and lasts far longer. When the wood finally gives out, the shoe is saved for the next one.",
+						"[b]Keeping an edge.[/b] A worn iron sickle or saw is brought back with a whetstone, like bronze (see {entry:bronze_working|whetting}).",
+						"[b]Brackets.[/b] One bar makes two {item:iron_bracket|iron brackets}. Hold two in your off hand while you set a level beam that is a little too long to bear: they brace its ends, and the beam spans about a third further. If the beam comes down the brackets come back with the timber.",
+						"[b]Strap fittings.[/b] One sheet makes a set of {item:iron_straps|strap fittings}. Work them into a plank door or shutter along with the nails for an iron-banded one, better made than any other. Iron strap hinges ({recipe:iron_hinge_straps}) can hang it as well."
+					]
+				}
+			]
+		}
+	]
+}

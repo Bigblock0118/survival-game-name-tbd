@@ -276,6 +276,8 @@ static func text_for(step: String, f: Dictionary) -> String:
 		"tin":
 			if have.has("tin_sand"):
 				return "With two handfuls of black tin sand, swirl your panning dish in water. The tin stone stays behind."
+			if bool(f.get("worn_copper", false)):
+				return "A copper smith at a camp can make your worn copper tool like new. Ask the people at any camp the way."
 			return "Copper alone is soft. To harden it, find tin: pan the streams of a far granite moor for black sand."
 		"furnace":
 			if _has_all(have, FURNACE_PARTS):
@@ -309,14 +311,14 @@ static func hafted_hint(have: Dictionary) -> Array:
 	# An unfinished piece in the pack: its first parts are already in it. It
 	# may be another tool than the axe, so no part is assumed.
 	if have.has(HandAssembly.PIECE):
-		return ["hafted_bind", "Hold the unfinished tool, put its next part in your off-hand (F) and hold R. An axe needs cordage."]
+		return ["hafted_bind", "Hold the unfinished tool, its next part (an axe: cordage) in the off-hand (F): hold R and look over the marks."]
 	if not have.has("stone_axe_head"):
 		return ["hafted_head", "Lay another knapping stone on rock, press E and knap it into a Notched stone axe head."]
 	if not have.has("haft"):
 		return ["hafted_haft", "Lay a stick down, press E and use a sharp flake to carve it into an axe haft."]
 	# Joined in the hands only (Block, 2026-12-26; HandAssembly): the hint used
 	# to say press E, which the game refuses (the early hurdles check, 2026-12-28).
-	return ["hafted_bind", "Hold the haft, put the axe head in your off-hand (F) and hold R. Then do the same with cordage."]
+	return ["hafted_bind", "Axe head in your off-hand (F), haft in hand: hold R and look over the marks. Then the same with cordage."]
 
 
 ## The shelter step in parts (asked for by the M5 work: building is hard to
@@ -373,14 +375,14 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 		if not bool(f.get("fire", false)):
 			return ["night_shelter_back", "Your shelter gets cold at night without heat. Light a fire by it, or go back to the one there."]
 		if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
-			if int(f.get("have", {}).get("wooden_spade", 0)) > 0:
+			if _has_spade(f):
 				return ["night_shelter_load", "The fire by your shelter is low, so load it with wood before you sleep, or bank the embers with your spade."]
 			return ["night_shelter_load", "The fire by your shelter is low, so load it with wood before you sleep (Shift+right-click adds the stack)."]
 		return []
 	if not bool(f.get("fire", false)):
 		return ["night_back", "Nights are cold away from a fire. Go back to yours, or light a new one, and stay beside it."]
 	if float(f.get("fire_h", 0.0)) < LOAD_FIRE_H:
-		if int(f.get("have", {}).get("wooden_spade", 0)) > 0:
+		if _has_spade(f):
 			return ["night_load", "Add more wood before you sleep (Shift+right-click adds a whole stack), or bank the embers with your spade."]
 		return ["night_load", "Add wood before you sleep: right-click timber or dry sticks on the fire (Shift adds the whole stack)."]
 	return ["night_sleep", "The fire will last. Sleep beside it on the ground (Z), or on a bed of leaf litter gathered under oaks (E)."]
@@ -391,6 +393,12 @@ static func night_hint(f: Dictionary, done: Dictionary) -> Array:
 static func night_id(f: Dictionary) -> int:
 	var day := int(f.get("day", 0))
 	return day if float(f.get("hour", 12.0)) >= NIGHT_FROM_H else day - 1
+
+
+## A spade that can bank a fire's embers is carried.
+static func _has_spade(f: Dictionary) -> bool:
+	var have: Dictionary = f.get("have", {})
+	return int(have.get("wooden_spade", 0)) + int(have.get("iron_shod_spade", 0)) > 0
 
 
 ## A hint for what is in the hand, before the ladder: clay and limestone
@@ -507,6 +515,15 @@ static func bronze_carried(inv: Dictionary) -> bool:
 	return false
 
 
+## True when the player carries a copper tool worn past half that a copper
+## smith would take in (Smithies; Block, 2026-12-28).
+static func worn_copper(inv: Dictionary) -> bool:
+	for st in carried_stacks(inv):
+		if Smithies.casts().has(str(st["item"])) and absf(Durability.fraction(st) - 0.25) <= 0.25 and not Smithies.mended_piece(st).is_empty():
+			return true
+	return false
+
+
 ## True when the player carries worked wrought iron: an iron bar, sheet, wire,
 ## nail, head, tool, tongs, anvil or fan (any wrought_iron stack except a raw
 ## bloom). Checks the stack's material via Bloomery.is_iron so copper or bronze
@@ -543,7 +560,7 @@ static func facts(authority: GameAuthority, pid: int, target: Dictionary, struct
 	for e in Fires.fires_near(authority.entities, pos, FIRE_NEAR_M, Fires.LIT):
 		fire_ids.append(int(e["id"]))
 		fire_h = maxf(fire_h, Fires.hours_left(e))
-	return {"have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "held": "" if held == null else str(held["item"]),
+	return {"have": carried(inv), "bronze": bronze_carried(inv), "iron": iron_carried(inv), "worn_copper": worn_copper(inv), "held": "" if held == null else str(held["item"]),
 		"aim": str(target.get("kind", "")), "pos": pos, "fire": not fire_ids.is_empty(), "fire_ids": fire_ids, "fire_h": fire_h, "outcrops": authority.world.outcrops,
 		"hour": authority.clock.hour_of_day() if authority.clock != null else 12.0,
 		"day": floori(authority.clock.hours / 24.0) if authority.clock != null else 0,

@@ -780,7 +780,8 @@ static func _ground_strip(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pa
 ## One face of a roof infill: four points in the block's own space, drawn with
 ## block `mb`'s texture for face `d`. Drawn from both sides: a wall's infill
 ## stands in the roof's cell, so from indoors it is seen from behind. The
-## ground strip is a closed box, so it asks for the outer side only.
+## ground strip and a carried-up post are closed, so they ask for the outer
+## side only.
 static func _infill_quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
 		ii: PackedInt32Array, normals: PackedVector3Array, bpos: Vector3, pts: Array, d: int, colors: PackedColorArray,
 		side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, mb: int, h: int, both_sides := true) -> void:
@@ -806,6 +807,54 @@ static func _infill_quad(vv: PackedVector3Array, nn: PackedVector3Array, cc: Pac
 		uu.append(uv)
 	for k in [4, 6, 5, 4, 7, 6]:
 		ii.append(base + k)
+
+
+## A post under a straight roof piece is drawn on up to the slab, so it carries
+## the thatch instead of ending short of it (Block, 2026-12-28: "the roofs
+## shouldn't have gaps"; found on the copper smith's shed). `mb` is the block
+## under the roof piece: any shape of one upright box narrower than its block
+## and as tall as it.
+static func _post_up(vv: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, uu: PackedVector2Array,
+		ii: PackedInt32Array, normals: PackedVector3Array, mb: int, bpos: Vector3, slopes: PackedFloat32Array, first: int, count: int,
+		boxes: PackedFloat32Array, box_first: PackedInt32Array, box_count: PackedInt32Array, shp: PackedInt32Array,
+		colors: PackedColorArray, side_as: PackedInt32Array, shade: PackedFloat32Array, tex: PackedInt32Array, h: int) -> void:
+	if mb <= AIR or mb == SUBDIV or mb >= box_count.size() or shp[mb] <= 0 or box_count[mb] != 1:
+		return
+	var bi := box_first[mb] * 6
+	# A centimetre in from the post's own sides: a rafter is as wide as a post,
+	# and two faces in one plane flicker.
+	var x0 := boxes[bi] + 0.01
+	var z0 := boxes[bi + 2] + 0.01
+	var x1 := boxes[bi + 3] - 0.01
+	var z1 := boxes[bi + 5] - 0.01
+	if boxes[bi + 1] > 0.0 or boxes[bi + 4] < 1.0 or x1 - x0 > 0.5 or z1 - z0 > 0.5:
+		return
+	var best := -1
+	var area := 0.0
+	for k in count:
+		var i := (first + k) * 8
+		var a := (slopes[i + 3] - slopes[i]) * (slopes[i + 5] - slopes[i + 2])
+		if a > area:
+			area = a
+			best = i
+	if best < 0:
+		return
+	# The slab's underside over each corner of the post.
+	var tops := PackedFloat32Array()
+	for c in [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]:
+		var tx := ((c as Vector2).x - slopes[best]) / maxf(0.001, slopes[best + 3] - slopes[best])
+		var tz := ((c as Vector2).y - slopes[best + 2]) / maxf(0.001, slopes[best + 5] - slopes[best + 2])
+		tops.append(slopes[best + 1] + slopes[best + 6] * tx + slopes[best + 7] * tz)
+	if maxf(maxf(tops[0], tops[1]), maxf(tops[2], tops[3])) <= 0.0:
+		return
+	var at := [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]
+	for k in 4:
+		var a: Vector2 = at[k]
+		var b: Vector2 = at[(k + 1) % 4]
+		var ya := maxf(0.0, tops[k])
+		var yb := maxf(0.0, tops[(k + 1) % 4])
+		_infill_quad(vv, nn, cc, uu, ii, normals, bpos, [Vector3(a.x, 0.0, a.y), Vector3(b.x, 0.0, b.y), Vector3(b.x, yb, b.y), Vector3(a.x, ya, a.y)],
+			[5, 0, 4, 1][k], colors, side_as, shade, tex, mb, h, false)
 
 
 ## Faces of a shape block's sloped slabs (rafters, roofs): boxes sheared
@@ -1477,6 +1526,9 @@ static func build(snap: Dictionary) -> Dictionary:
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					continue
 				if shp[m] > 0 and m < slope_count.size() and slope_count[m] > 0:
+					if m < roof_kind.size() and roof_kind[m] == 3:
+						_post_up(ov, on, oc, ou, oi, normals, pad[p - P2], bpos, slopes, slope_first[m], slope_count[m], boxes, box_first,
+							box_count, shp, colors, side_as, shade, tex, _hash(wx0 + x, wy0 + y, wz0 + z))
 					_slope_faces(ov, on, oc, ou, oi, corners, normals, m, bpos, slopes, slope_first[m], slope_count[m],
 						colors, side_as, shade, tex, _tint(wx0 + x, wy0 + y, wz0 + z, 0), _hash(wx0 + x, wy0 + y, wz0 + z))
 					if m < roof_kind.size() and roof_kind[m] == 3:
