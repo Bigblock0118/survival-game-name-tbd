@@ -74,6 +74,10 @@ His order: connection and player ids, the request bridge, remote player models, 
   - Invite follow-ups (decided by Block, 2026-12-23, questions 2600 and 2601): first draft on main (pull request 529).
     When the router gives no public address and there is no Tailscale address, the game looks the public IP up online (api.ipify.org) and invites with it (question 2600).
     Hosting copies the invite once by itself when the router's answer is in, and a message says so (question 2601).
+  - A long frame while playing (found in Kyle's playtest with Block, 2026-12-28, asked for by Kyle): first draft on branch `claude/coop-far-jump-link-1798431257` (pull request 1029).
+    An F6 jump of 3 km froze Kyle's game 64 s making the land and the host dropped him at 60 s.
+    The side about to make land at once (a far jump, a save loaded, a longer view) tells the other first, and both wait as for a join.
+    Next step: CI, then a real far jump in co-op by Kyle with Block hosting (both need the build).
   - A joiner's land (found by the 2026-12-23 bug test, asked for by Kyle): first draft on main (pull request 589).
     A joined game makes the land ahead of its own player in the background as the host does, instead of each region at once when first read (the joiner froze 8.5 s walking 180 m from where it joined, on a 4-core machine with no graphics card).
     A generated thing the host removed in land a client hasn't made yet no longer stands again for that client when it makes the land.
