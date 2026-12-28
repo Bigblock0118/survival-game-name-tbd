@@ -41,4 +41,4 @@ Claude Code loads this file by itself when a session reads or edits a matching f
 
 ## Before the pull request
 
-- Add smoke checks for the new key, save round trip and forwarded call: nothing fails by itself when one of the lines above is forgotten.
+- Add smoke checks for the new key, the save round trip and the forwarded call.
