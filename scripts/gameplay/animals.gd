@@ -1119,32 +1119,7 @@ static func _step_wolf(a: GameAuthority, e: Dictionary, dt: float) -> void:
 	if Predators.hunting(e):
 		Predators._stop(a, e, 0.0)   # a player close by: it turns on them
 	e["state"] = "hunt"
-	var fear := float(s["fire_fear_m"])
-	var fire := _burning_fire_near(a, pp, fear)
-	if fire.is_empty():
-		fire = _burning_fire_near(a, pos, fear)
-	if not fire.is_empty():
-		# Keep to the edge of the firelight, facing the player.
-		var fp: Vector3 = fire["pos"]
-		var out := pos - fp
-		out.y = 0.0
-		if out.length() < 0.01:
-			out = Vector3(1, 0, 0)
-		e["goal"] = fp + out.normalized() * (fear + 1.0)
-		_move(a, e, float(s["walk"]), dt)
-		return
-	# A pack takes turns: one wolf closes in to bite, the others circle.
-	if float(np[1]) < 15.0 and not AnimalGroups.is_lunger(a, e):
-		e["goal"] = AnimalGroups.circle_spot(a, e, pp)
-		_move(a, e, float(s["walk"]) * 2.0, dt)
-		return
-	if float(np[1]) > float(s["bite_m"]):
-		e["goal"] = pp
-		_move(a, e, float(s["run"]) if float(np[1]) < 15.0 else float(s["walk"]) * 2.0, dt)
-		return
-	if a.clock.hours - float(e["bite_h"]) >= bite_hours(s):
-		e["bite_h"] = a.clock.hours
-		bite(a, np[0], e)
+	WolfPacks.hunt(a, e, np, dt)   # follow, surround, strike, back off (Kyle, 2026-12-28)
 
 
 static func bite(a: GameAuthority, pid: int, e: Dictionary) -> void:
@@ -1230,6 +1205,8 @@ static func hurt(a: GameAuthority, e: Dictionary, dmg: float, pid: int = -1) -> 
 			e["state"] = "flee"
 			if e["species"] == "wolf":
 				AnimalGroups.pack_breaks(a, e)
+		elif e["species"] == "wolf":
+			WolfPacks.back_off(a, e)
 		elif bool(s.get("charge", false)):
 			e["state"] = "charge"
 	else:
@@ -1256,7 +1233,7 @@ static func describe(a: GameAuthority, e: Dictionary) -> String:
 		"flee":
 			t += ", running"
 		"hunt":
-			t += ", closing in"
+			t += ", " + WolfPacks.describe(e)
 		"charge":
 			t += ", charging"
 		"leave":

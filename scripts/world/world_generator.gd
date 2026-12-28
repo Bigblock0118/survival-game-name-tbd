@@ -2239,9 +2239,10 @@ func _column_data(i: int) -> void:
 			# Pale sinter round a hot spring's pool and yellow sulphur ground at its steam vents (HotSprings).
 			if ch_kind == 0 and not bar and soil > 0 and not hot_group.is_empty():
 				var hw := clayn.get_noise_2d(x * 3.0, z * 3.0)
-				if HotSprings.sinter(HotSprings.pool_dist(hot_group, x, z), hw):
+				var gr := HotSprings.grain(x, z)
+				if HotSprings.sinter(HotSprings.pool_dist(hot_group, x, z), hw, gr):
 					surface = sinter_crust
-				if HotSprings.sulphur(HotSprings.vent_dist(hot_group, x, z), hw + 1.0):
+				if HotSprings.sulphur(HotSprings.vent_dist(hot_group, x, z), hw + 1.0, gr):
 					surface = sulphur_crust
 			# Quarter-block terrain (Block, playtest notes): dry soil keeps its
 			# height to the nearest 0.5 m, the top block a half block when the
