@@ -18,7 +18,7 @@ const META := "game_settings"
 const PRESET_NAMES := ["Low", "Medium", "High"]
 const PRESETS := [
 	{"view_m": 96, "grass_m": 24, "grass_detail_m": 6, "tree_m": 30, "animal_m": 96, "shadows": false, "msaa": 0, "render_scale": 75, "ssao": false, "shadow_m": 40, "bloom": false, "light_shadows": false},
-	{"view_m": 160, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "animal_m": 128, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": false, "shadow_m": 60, "bloom": true, "light_shadows": false},
+	{"view_m": 160, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "animal_m": 128, "shadows": true, "msaa": 2, "render_scale": 100, "ssao": true, "shadow_m": 60, "bloom": true, "light_shadows": false},
 	{"view_m": 300, "grass_m": 92, "grass_detail_m": 12, "tree_m": 60, "animal_m": 160, "shadows": true, "msaa": 4, "render_scale": 100, "ssao": true, "shadow_m": 100, "bloom": true, "light_shadows": true},
 ]
 
