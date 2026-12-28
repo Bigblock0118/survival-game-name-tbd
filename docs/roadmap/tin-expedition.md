@@ -22,7 +22,7 @@ Status: first draft on main (pull request 1075): the camp, its trough and the el
 
 ## The old tinners' camp (first draft built)
 
-Block on the sketch (2026-12-28): "camp looks really good".
+Block on the sketch (2026-12-28): "camp looks really good"; on the pictures of it in the game, among others: "looks good".
 Its numbers are questions 107501 and 107502 (`docs/questions/q107500-tin-camp.md`).
 
 - One stands on each granite moor, on level ground beside its stream or the nearest one to it, placed from the seed and laid as the land fills, as `Ruins` and `OldSites` are.

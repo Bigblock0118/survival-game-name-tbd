@@ -2033,6 +2033,7 @@ func snapshot_for_mesh(cc: Vector3i) -> Dictionary:
 	snap["half_top"] = t["half_top"]
 	snap["piece"] = t["piece"]
 	snap["roof_kind"] = t["roof_kind"]
+	snap["wall"] = t["wall"]
 	snap["step"] = t["step"]
 	snap["sill"] = t["sill"]
 	snap["worn"] = t["worn"]
