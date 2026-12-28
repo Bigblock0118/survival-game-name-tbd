@@ -1,0 +1,5 @@
+{
+	"_about": "Icons and held model of the iron spade shoe, iron-shod spade, bracket and strap fittings, drawn by tools/items/iron_tools_art.py. The other iron tools are the copper and bronze ones recoloured along wrought iron's ramp (StoneLooks).",
+	"items": {"iron_spade_shoe": "iron_spade_shoe", "iron_shod_spade": "iron_shod_spade", "iron_bracket": "iron_bracket", "iron_straps": "iron_straps"},
+	"models": {"held.iron_shod_spade": "voxel:iron_shod_spade"}
+}

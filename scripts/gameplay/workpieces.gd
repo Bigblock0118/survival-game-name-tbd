@@ -382,8 +382,9 @@ static func _ruin(a: GameAuthority, pid: int, id: int, e: Dictionary, kind: Stri
 
 
 ## Steps and repair work: one swing (hold LMB on the workpiece) on the
-## current stage.
-static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
+## current stage. `spot`: the place on the piece it was aimed at (HandMoves),
+## -1 for the next one.
+static func swing(a: GameAuthority, pid: int, id: int, spot := -1) -> Dictionary:
 	var e := _reach_wp(a, pid, id)
 	if e.is_empty():
 		return a._fail(pid, "")
@@ -414,26 +415,41 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 			return IronHeat.reheat(a, pid, id, e)   # an empty hand puts it back in the fire (question 99804)
 	elif bool(sg.get("fire", false)) and not Resin.fire_near(a, e["pos"]):
 		return a._fail(pid, "To %s you need a burning fire or embers right beside the workpiece." % str(sg["verb"]).to_lower())
-	if not Crafting.tool_ok(sg, ht[0]):
+	if not Crafting.tool_ok(sg, ht[0]) or not IronGate.tool_ok(sg, Inventory.held(a.inventory(pid))):   # a bloom takes a bronze hammer
 		return a._fail(pid, "Hold %s on the hotbar to %s." % [Crafting.tool_word(sg), str(sg["verb"]).to_lower()])
 	var uses: Dictionary = sg.get("uses", {})
 	var dry := bool(r.get("dry_wood", false))
 	var miss := missing(a, pid, uses, dry)
 	if miss != "":
 		return a._fail(pid, "You need %s to %s." % [miss, str(sg["verb"]).to_lower()])
+	var look := HandMoves.stage_look(e)
+	var did := HandMoves.done(e, int(e["hits"]), int(sg["hits"]))
+	if not look.is_empty() and HandMoves.refused(did, int(sg["hits"]), spot):
+		return {"ok": false, "reason": "spot"}   # that place is done already
 	if not a._rate_ok(pid, Crafting.strike_seconds(sg, ht[0], ht[1], ht[2])):
 		return {"ok": false, "reason": "rate"}
 	var per := maxi(MetalHammer.per_blow(sg, ht[0]), SmithTongs.per_blow(a, pid, sg))   # smith's tongs hold the hot piece (question 4410)
 	per += Anvils.extra_blows(e, sg)   # the iron anvil takes fewer blows (question 99803)
 	var step := mini(per, int(sg["hits"]) - int(e["hits"]))   # a metal hammer takes fewer blows (question 3464)
+	var worked := 1   # places worked with this swing: each wears the tool and is practice
+	if not look.is_empty():
+		if spot >= 0:
+			step = mini(maxi(step, HandMoves.pace(a.skill_level(pid, Skills.kind_of(sg)))), int(sg["hits"]) - int(e["hits"]))
+		worked = maxi(1, step)
+		var loose := HandMoves.stroke(did, int(sg["hits"]), spot, worked, bool(look.get("order", false)))
+		e["spots"] = did
+		if loose > 0:
+			e["rough"] = int(e.get("rough", 0)) + loose
 	e["hits"] = int(e["hits"]) + maxi(1, step)
 	ColdWork.hit(e, sg, maxi(1, step))
 	if iron:
 		IronHeat.after_hit(a, pid, e, sg, maxi(1, step))   # the piece heats in the fire or cools under the hammer (question 99804)
 	var out := {"ok": true, "action": "craft", "progress": Crafting.progress(e), "stage": int(e.get("stage", 0))}
+	if not look.is_empty():
+		out["move"] = str(look["move"])   # its sound and chips
 	if sg.get("tool", "") != "":
-		a._wear_held(pid, ht[0], -1, out)
-	_practice(a, pid, Skills.kind_of(sg), float(Skills.cfg()["xp_per_action"]))
+		a._wear_held(pid, ht[0], -1, out, float(worked))
+	_practice(a, pid, Skills.kind_of(sg), float(Skills.cfg()["xp_per_action"]) * worked)
 	if int(e["hits"]) < int(sg["hits"]):
 		a.entities.changed(id)
 		return out
@@ -473,6 +489,7 @@ static func swing(a: GameAuthority, pid: int, id: int) -> Dictionary:
 		e["stage_tq"] = tq
 	e["stage"] = int(e.get("stage", 0)) + 1
 	e["hits"] = 0
+	e.erase("spots")
 	if HandAssembly.staged(r) and int(e["stage"]) == HandAssembly.hands_from(r):
 		return HandAssembly.prepare(a, pid, id, e, out)   # the rest is hafted in the hands (Block, 2026-12-26)
 	var nxt: Dictionary = ss[int(e["stage"])]
