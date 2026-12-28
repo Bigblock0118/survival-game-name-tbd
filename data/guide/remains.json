@@ -1,0 +1,33 @@
+{
+	"_about": "Field guide page for player remains after death. Keep it in step with docs/design/remains.md, Remains and data/survival.json respawn.",
+	"chapters": [
+		{
+			"id": "survival",
+			"entries": [
+				{
+					"id": "remains",
+					"title": "Remains where you fell",
+					"text": [
+						"When you die carrying anything, your body stays lying where you fell with all of your gear heaped beside it in one pile. Your worn clothes stay on you when you wake, and your carried map stays with you and marks where you fell (see {entry:death|death and respawn}).",
+						"[b]What stays.[/b] Everything from your hotbar, back container, off-hand and belt tools goes into the heap beside your body. Dying with nothing carried leaves no remains behind. Your body wears the look and clothing you had on when you fell, making it easy to spot from a distance.",
+						"[b]Collecting your gear.[/b] Aim at your remains to see how many items lie there. Press [b]E[/b] to take the next stack that fits in your hands or pack, or hold [b]E[/b] to pull up everything that fits. Once the last item is taken, the body disappears.",
+						"[b]Spoilage and decay.[/b] Food in the heap spoils as if lying on the ground, and materials cure the same way, though animal raiders do not raid the heap. After thirty game days, the body fades away and anything still left scatters onto the ground as loose stacks.",
+						"[b]In co-op.[/b] Anyone may take from anyone's remains, and the owner receives a message saying who took what. In a one life only world, an out player's remains stay for the others to recover."
+					]
+				}
+			]
+		}
+	],
+	"search_words": {
+		"remains": [
+			"corpse",
+			"body",
+			"death",
+			"gear"
+		],
+		"corpse": [
+			"remains",
+			"death"
+		]
+	}
+}

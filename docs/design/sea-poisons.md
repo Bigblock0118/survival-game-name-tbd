@@ -25,7 +25,7 @@ All of it is a first draft, and every number is a draft until a playtest.
 
 ## Not built yet
 
-- Seal liver (too much vitamin A) waits for the seals of pull request 797.
+- Seal liver (too much vitamin A): first draft on main (pull request 937).
 - Raw shark meat: the only shark in the game is the basking shark, whose meat isn't poisonous; the poisonous one is the Greenland shark (question 5131).
 - Mussel poles and oyster cultch from the shellfish farms (pull request 787) take up a bloom once both merge.
 - Open questions 5130 to 5134 in `docs/questions/q5130-sea-poisons.md`.
