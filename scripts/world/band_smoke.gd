@@ -21,6 +21,7 @@ const LIFE_S := 36.0
 
 var authority: GameAuthority
 var focus_node: Node3D
+var lighting: WorldLighting   # its latest state dims the smoke at night (set by WorldStart)
 var _cols := {}      # band site id -> CPUParticles3D
 var _mesh: QuadMesh  # one puff mesh and material for every column
 var _timer := 0.0
@@ -77,6 +78,8 @@ func _process(delta: float) -> void:
 		var n: CPUParticles3D = _cols[id]
 		n.emitting = not bool(col["near"])
 		n.gravity = g
+	if _mesh != null and lighting != null and not lighting.last.is_empty():
+		(_mesh.material as StandardMaterial3D).albedo_color = tint(FallMist.daylight(lighting.last))
 
 
 ## The wind's pull on the column: it leans downwind, more in a strong wind.
@@ -86,6 +89,14 @@ func _drift() -> Vector3:
 	var dir: Vector2 = w["dir"]
 	var push := minf(float(w["mean_ms"]) * 0.008, 0.07)
 	return Vector3(dir.x * push, 0.0, dir.y * push)
+
+
+## The smoke's colour by how bright the sky is (0-1): it is unshaded, so at
+## night it is dimmed here, like the waterfalls' mist, or it glows in the dark.
+static func tint(light: float) -> Color:
+	var c := FallMist.NIGHT_TINT.lerp(Color.WHITE, light) * (0.12 + 0.88 * light)
+	c.a = 1.0
+	return c
 
 
 ## One column of smoke: big, slow, pale puffs rising about height_m.
@@ -112,12 +123,6 @@ static func column(seed_v: int, mesh: Mesh) -> CPUParticles3D:
 	p.angular_velocity_min = -4.0
 	p.angular_velocity_max = 4.0
 	p.anim_offset_max = 1.0
-	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.25))
-	sc.add_point(Vector2(1.0, 1.0))
-	p.scale_amount_curve = sc
-	p.scale_amount_min = 0.85
-	p.scale_amount_max = 1.15
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(0.6, 0.6, 0.6, 0.0))
 	ramp.set_color(1, Color(0.72, 0.72, 0.72, 0.0))
@@ -140,6 +145,10 @@ static func puff_mesh() -> QuadMesh:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# The engine hides a dead puff by scaling it to nothing, which this billboard
+	# mode ignores unless told to keep the scale: once a column stopped, its dead
+	# puffs hung over the camp's fire as one big ball (Kyle, 2026-12-28).
+	m.billboard_keep_scale = true
 	m.particles_anim_h_frames = 2
 	m.particles_anim_v_frames = 2
 	m.particles_anim_loop = false
