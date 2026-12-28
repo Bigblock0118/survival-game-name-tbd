@@ -118,8 +118,12 @@ static func args_ok(method: String, args: Array) -> bool:
 	for i in want.size():
 		if typeof(args[i]) != int(want[i]):
 			return false
+	if not RequestCheck.sound(args):
+		return false
 	if method in ["request_move", "request_quick_move"]:
 		return Storage.selection_valid(args[-1])
+	if RequestCheck.AIMED.has(method):
+		return RequestCheck.target_ok(args[-1])
 	return true
 
 

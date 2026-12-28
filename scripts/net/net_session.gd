@@ -245,6 +245,10 @@ func stop() -> void:
 	_peer_pid.clear()
 	_heard_ms.clear()
 	_link.clear()
+	_hellos.clear()   # joins still waiting for their land: answered in the next game hosted, to whoever has that number then
+	_joining.clear()
+	_ignore_moves_until.clear()
+	Arrivals.clear(authority)
 	_joined = false
 	_pending.clear()
 	if multiplayer.multiplayer_peer != null:
@@ -480,16 +484,11 @@ func _take_hello(peer: int, args: Array, held_done := false) -> void:
 		_h_refused.rpc_id(peer, pass_why)
 		return
 	var key := str(cred.get("key", ""))
-	var player_name_clean := p_name.strip_edges().left(24)
-	if player_name_clean == "":
-		player_name_clean = "Player"
-	for pid in _peer_pid.values():
-		if str(authority.players[pid].get("name", "")) == player_name_clean:
-			_h_refused.rpc_id(peer, "Someone called %s is already playing. Type another name in Your name and join again." % player_name_clean)
-			return
-	if player_name_clean == str(authority.players[1].get("name", "")):
-		player_name_clean += " 2"
-	var out_why := OneLife.join_refusal(authority, player_name_clean)
+	var player_name_clean := join_name(authority, p_name)
+	if name_taken(authority, player_name_clean, _peer_pid.values()):
+		_h_refused.rpc_id(peer, "Someone called %s is already playing. Type another name in Your name and join again." % player_name_clean)
+		return
+	var out_why := OneLife.join_refusal(authority, player_name_clean, key)
 	if out_why != "":   # out of a one-life world for good (Block, question 1700)
 		_h_refused.rpc_id(peer, out_why)
 		return
@@ -523,6 +522,27 @@ func _take_hello(peer: int, args: Array, held_done := false) -> void:
 	_announce("%s joined the game." % player_name_clean)
 
 
+## The name a joiner who typed `sent` plays under: "Player" for none, and a
+## " 2" after the host's own name.
+static func join_name(a: GameAuthority, sent: String) -> String:
+	var out := sent.strip_edges().left(24)
+	if out == "":
+		out = "Player"
+	if out == str(a.players[1].get("name", "")):
+		out += " 2"
+	return out
+
+
+## Is one of the players connected now called `player_name`? Asked with the
+## " 2" already on: two friends who both typed the host's name were both let
+## in as it (Block, 2026-12-28).
+static func name_taken(a: GameAuthority, player_name: String, connected: Array) -> bool:
+	for pid in connected:
+		if str((a.players.get(pid, {}) as Dictionary).get("name", "")) == player_name:
+			return true
+	return false
+
+
 ## A join or a leave: a system line in everyone's chat (Chat).
 func _announce(text: String) -> void:
 	print("[co-op] ", text)
@@ -553,7 +573,8 @@ func _c_request(method: String, args: Array) -> void:
 	if world_paused and not talk:
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "paused"})
 		return
-	if not ReplicaAuthority.args_ok(method, args) or not authority.players.has(pid):
+	if not ReplicaAuthority.args_ok(method, args) or not authority.players.has(pid) \
+			or not RequestCheck.near(method, args, authority.players[pid]["pos"]):
 		_h_result.rpc_id(peer, method, args, {"ok": false, "reason": "refused"})
 		return
 	if not talk and OneLife.request_refusal(authority, pid) != "":   # out of a one-life world: watching only
@@ -613,7 +634,7 @@ func _c_move(pos: Vector3, yaw: float) -> void:
 		_settle(peer, Time.get_ticks_msec())   # its world is made: it is playing
 	if not authority.players.has(pid) or Time.get_ticks_msec() < int(_ignore_moves_until.get(pid, 0)):
 		return
-	if not pos.is_finite() or world_paused:
+	if not RequestCheck.place_ok(world, pos) or not is_finite(yaw) or world_paused:
 		return
 	var t0 := Time.get_ticks_usec()
 	if _put_back_flyer(peer, pid, pos):

@@ -611,6 +611,10 @@ static func join_player(a: GameAuthority, player_name: String, spawn: Vector3) -
 			a.players[pid] = a.away[pid]
 			a.away.erase(pid)
 			a.add_player(pid, a.players[pid]["pos"])
+			# When they last swung is this computer's running time then, which can
+			# be hours ahead of now after the host started the game again: every
+			# swing was refused as too soon until it had run that long.
+			a.players[pid]["last_swing"] = -100000
 			return pid
 	var next := 2
 	for pid in a.players.keys() + a.away.keys():
@@ -630,6 +634,7 @@ static func leave_player(a: GameAuthority, pid: int) -> void:
 	Haulers.unhitch(a, pid)   # drop the traces, so someone else can pull the hauler while they're away
 	var p: Dictionary = a.players[pid]
 	p.erase("open_store")
+	GodMode.forget(a, pid)
 	a.away[pid] = p
 	a.players.erase(pid)
 	PlayerSurvival.update_time_scale(a)
